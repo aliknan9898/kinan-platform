@@ -8,9 +8,29 @@ Server-to-server API for approved partner stores. The contract is `docs/partner-
 - Quotes, orders and everything after them (shipments, cancellations, returns, documents, webhooks) answer `503`
   until the owner sets `PARTNER_ORDERS_ENABLED=1`. They need PostgreSQL.
 
+## Copyable catalogue integration
+
+Open [the partner catalogue guide](https://kinan.shop/docs/partner-api) for copyable cURL commands, the product
+field reference, and the downloadable Node.js 22+ client. In **Admin → Partner API (B2B)**, use **Issue sandbox
+catalogue key** for read-only imports. Send the guide separately and pass the key through a private channel.
+
+Set `KINAN_PARTNER_KEY` in your server environment or secret manager before running the client. Set
+`KINAN_MARKET` and `KINAN_LOCALE` for the destination and content language. The client defaults to DE and en.
+
+```bash
+node partner-catalogue.mjs kinan-catalogue.json
+node partner-catalogue.mjs kinan-catalogue.json --sync
+```
+
+The first run exports every eligible product, then applies changes from the snapshot cursor. Subsequent runs with
+`--sync` apply updates and withdrawals and rebuild automatically on cursor expiry. The JSON contains the store
+scope, cursor and full partner product records. Each successful run replaces the file atomically. Schedule a single
+run per file and use a different file for each store, environment, market and locale. The script reads the catalogue
+and updates a local JSON replica. Your storefront integration is responsible for publishing updates and withdrawals.
+
 ## 1. Get a key
 
-A KINAN admin creates your organisation and store (Admin → Suppliers & channels → Partner API) and issues a
+A KINAN admin creates your organisation and store (Admin → Partner API (B2B)) and issues a
 **sandbox key** (`knp_test_…`). The key is shown once. KINAN stores only a SHA-256 hash.
 
 To rotate a key, ask KINAN for a second key, switch to it, then have the old one revoked. Keys work until they are revoked.

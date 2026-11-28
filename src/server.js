@@ -182,7 +182,7 @@ const aboutPages = new Map([
   ['/about/en/seller', 'about-seller-en.html']
 ]);
 
-const MIME = { '.css': 'text/css; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.svg': 'image/svg+xml', '.png': 'image/png', '.jpg': 'image/jpeg', '.webp': 'image/webp', '.webmanifest': 'application/manifest+json', '.woff': 'font/woff', '.txt': 'text/plain; charset=utf-8', '.pdf': 'application/pdf' };
+const MIME = { '.css': 'text/css; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.mjs': 'text/javascript; charset=utf-8', '.svg': 'image/svg+xml', '.png': 'image/png', '.jpg': 'image/jpeg', '.webp': 'image/webp', '.webmanifest': 'application/manifest+json', '.woff': 'font/woff', '.txt': 'text/plain; charset=utf-8', '.pdf': 'application/pdf' };
 function asset(res, rel, cache = 'public, max-age=3600') {
   const name = path.basename(rel);
   const type = MIME[path.extname(name)];
@@ -1549,6 +1549,7 @@ const server = http.createServer(async (req, res) => {
         return page(res, 'admin-ebay.html');
       }
       if (p === '/admin') return page(res, 'admin.html');
+      if (p === '/docs/partner-api' || p === '/docs/partner-api/') return page(res, 'partner-guide.html');
       if (p === '/warehouse/libya') return page(res, 'warehouse-libya.html');
       if (p === '/warehouse') return page(res, 'warehouse.html');
       if (p === '/download' || p === '/apps') return page(res, 'download.html');

@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>KINAN Partner API · Catalogue guide</title>
+  <link rel="icon" href="/assets/icon-192.png">
+  <link rel="stylesheet" href="/assets/partner-guide.css">
+  <script defer src="/assets/partner-guide.js"></script>
+</head>
+<body>
+<main>
+  <header>
+    <img src="/assets/icon-192.png" width="36" height="36" alt="">
+    <strong>KINAN</strong>
+    <a href="/api/partner/v1/openapi.json">OpenAPI</a>
+  </header>
+  <h1>Partner catalogue API</h1>
+  <p>Import the products enabled for your store, then sync changes to prices, availability and listings.</p>
+  <section aria-labelledby="connect">
+    <h2 id="connect">Connect your store</h2>
+    <p>Ask KINAN for a store key with <code>catalog:read</code>. Start with a sandbox key and save it as <code>KINAN_PARTNER_KEY</code> in your server environment. Keep the key out of website code and shared logs.</p>
+    <p>The sandbox returns sample products. Live access is issued separately to approved stores.</p>
+    <div class="settings">
+      <label>Market <input id="market" maxlength="2" value="DE" aria-describedby="settings-help"></label>
+      <label>Content locale <input id="locale" maxlength="5" value="en" aria-describedby="settings-help"></label>
+      <label>Product ID <input id="product" maxlength="83" value="kp_sbx_lamp" aria-describedby="settings-help"></label>
+    </div>
+    <p id="settings-help">Use a market from <code>/me</code> and a product ID returned by the catalogue.</p>
+    <div class="command"><h3>Verify access</h3><button type="button" data-copy="me">Copy</button><pre id="me" tabindex="0"><code>curl -fsS -H "Authorization: Bearer ${KINAN_PARTNER_KEY}" https://kinan.shop/api/partner/v1/me</code></pre></div>
+    <div class="command"><h3>Fetch a page of products</h3><button type="button" data-copy="page">Copy</button><pre id="page" tabindex="0"><code>curl -fsS -H "Authorization: Bearer ${KINAN_PARTNER_KEY}" 'https://kinan.shop/api/partner/v1/catalog/products?market=DE&amp;locale=en&amp;limit=100'</code></pre></div>
+    <div class="command"><h3>Fetch one product</h3><button type="button" data-copy="detail">Copy</button><pre id="detail" tabindex="0"><code>curl -fsS -H "Authorization: Bearer ${KINAN_PARTNER_KEY}" 'https://kinan.shop/api/partner/v1/catalog/products/kp_sbx_lamp?market=DE&amp;locale=en'</code></pre></div>
+    <p id="copy-state" role="status"></p>
+  </section>
+  <section aria-labelledby="all">
+    <h2 id="all">Export or sync the full catalogue</h2>
+    <p><a href="/assets/partner-catalogue.mjs" download="partner-catalogue.mjs">Download the Node.js 22+ script</a>. It follows every page, applies changes and writes a JSON file with product data and its sync cursor. Schedule one run at a time per output file.</p>
+    <div class="command"><h3>First export</h3><button type="button" data-copy="export">Copy</button><pre id="export" tabindex="0"><code>KINAN_MARKET=DE KINAN_LOCALE=en node partner-catalogue.mjs kinan-catalogue.json</code></pre></div>
+    <div class="command"><h3>Incremental sync</h3><button type="button" data-copy="sync">Copy</button><pre id="sync" tabindex="0"><code>KINAN_MARKET=DE KINAN_LOCALE=en node partner-catalogue.mjs kinan-catalogue.json --sync</code></pre></div>
+    <p>For your own integration, pass each <code>next_cursor</code> back to the catalogue until it is null. Take the final <code>sync_cursor</code> to <code>/catalog/changes</code>, apply events in order, and save the next cursor with your changes. An <code>upsert</code> updates the product. A <code>withdraw</code> means unpublish it.</p>
+  </section>
+  <section aria-labelledby="fields">
+    <h2 id="fields">Product data</h2>
+    <dl>
+      <dt>Content and media</dt><dd>Product ID, version, title, description, category, locale, image URLs and alt text.</dd>
+      <dt>Variants and inventory</dt><dd>Variant ID, SKU, options, availability, minimum order quantity and weight or dimensions where available. Quantity is included only where stock is controlled.</dd>
+      <dt>Wholesale price</dt><dd>EUR cents per unit, before tax and delivery. Set your own retail price. An ordering quote supplies binding totals when that capability is enabled.</dd>
+      <dt>Publication and shipping</dt><dd>Publication status, compliance information and origin where provided. Check eligibility for the selected destination before listing products.</dd>
+    </dl>
+  </section>
+  <section id="errors" aria-labelledby="errors-title">
+    <h2 id="errors-title">Resolve API errors</h2>
+    <dl>
+      <dt>400 · Invalid input or cursor</dt><dd>Check the market, locale and cursor. Keep a separate cursor per store, environment, market and locale.</dd>
+      <dt>401 or 403 · Access denied</dt><dd>Check the Bearer key and its <code>catalog:read</code> scope.</dd>
+      <dt>404 or 422 · Product or market unavailable</dt><dd>Check <code>/me</code> and use IDs from the current market’s catalogue.</dd>
+      <dt>410 · Cursor expired</dt><dd>Start a fresh export. The sync script does this automatically.</dd>
+      <dt>429 or 503 · Retry later</dt><dd>Respect <code>Retry-After</code> when present. Share the request ID with KINAN support if the error persists.</dd>
+    </dl>
+  </section>
+  <section lang="ar" dir="rtl">
+    <h2>البدء بالعربية</h2>
+    <p>اطلب مفتاح اختبار بصلاحية <bdi>catalog:read</bdi> واحفظه في متغير الخادم <bdi>KINAN_PARTNER_KEY</bdi>. انسخ أمر التحقق من الاتصال، ثم حدّد السوق واللغة من بيانات حسابك. نزّل السكربت وانسخ أمر التصدير للحصول على ملف JSON كامل. استخدم أمر المزامنة على نفس الملف لتحديث الأسعار والمخزون وحذف المنتجات المسحوبة من الملف.</p>
+  </section>
+</main>
+</body>
+</html>

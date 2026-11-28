@@ -1,0 +1,19 @@
+:root { color-scheme: light; font: 16px/1.6 system-ui, sans-serif; color: #1e2530; background: #f7f8fb; }
+body { margin: 0; }
+main { box-sizing: border-box; max-width: 920px; margin: auto; padding: 24px clamp(16px, 5vw, 48px) 48px; }
+header { display: flex; align-items: center; gap: 12px; }
+header a { margin-inline-start: auto; }
+h1 { line-height: 1.12; font-size: clamp(2rem, 6vw, 3.2rem); margin: 36px 0 12px; }
+h2, h3 { margin: 0; }
+section { margin-top: 24px; padding: clamp(16px, 4vw, 28px); border: 1px solid #dfe3ec; border-radius: 16px; background: #fff; }
+a { color: #3d278f; }
+.settings { display: flex; flex-wrap: wrap; gap: 12px; }
+label { display: grid; gap: 4px; font-weight: 600; }
+input, button { font: inherit; border: 1px solid #b7b2cb; border-radius: 8px; padding: 7px 12px; }
+button { background: #442e98; color: #fff; cursor: pointer; }
+button:disabled { opacity: .55; cursor: default; }
+.command { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 8px; margin-block: 18px; }
+pre { grid-column: 1 / -1; overflow: auto; margin: 0; padding: 12px; border-radius: 8px; background: #f1eef8; white-space: pre-wrap; overflow-wrap: anywhere; }
+dt { font-weight: 700; }
+dd { margin: 0 0 12px; }
+#copy-state:empty { display: none; }
