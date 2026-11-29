@@ -597,7 +597,7 @@ async function reclassify({ all = true } = {}) {
 }
 
 function publicDepartments() {
-  const live = db.listings.all((l) => l.status === 'active' && l.sourcing && DEPARTMENTS[l.sourcing.dept] && list(l.collections).includes(l.sourcing.dept));
+  const live = db.listings.peek((l) => l.status === 'active' && l.sourcing && DEPARTMENTS[l.sourcing.dept] && list(l.collections).includes(l.sourcing.dept));
   const out = [];
   for (const [id, d] of Object.entries(DEPARTMENTS)) {
     const mine = live.filter((l) => l.sourcing.dept === id);

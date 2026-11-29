@@ -15,8 +15,8 @@ const abs = (u) => (u && u.startsWith('/') ? config.publicBaseUrl + u : u);
 const plain = (s) => String(s || '').replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ').trim();
 
 function liveProducts() {
-  const active = new Map(db.sellers.all((s) => s.status === 'active').map((s) => [s.id, s]));
-  return db.listings.all((l) => l.status === 'active' && active.has(l.seller_id)).map((l) => ({ l, s: active.get(l.seller_id) }));
+  const active = new Map(db.sellers.peek((s) => s.status === 'active').map((s) => [s.id, s]));
+  return db.listings.peek((l) => l.status === 'active' && active.has(l.seller_id)).map((l) => ({ l, s: active.get(l.seller_id) }));
 }
 const images = (l) => [...(l.own_images || []).map((u, i) => require('./services/catalog').photoUrl(l, i, u)), ...(l.images || [])];
 
