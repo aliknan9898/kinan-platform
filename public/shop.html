@@ -1072,6 +1072,16 @@ const toBase = (v) => { const r = (cfg.fx && cfg.fx.rates && cfg.fx.rates[Locale
 let lyRoute = '';
 // view=card: every list below renders product cards only, so the server sends just what a card shows
 const catalogQuery = (extra) => new URLSearchParams({ limit: 100, view: 'card', sort: filters.sort, ...(isLY() && lyRoute ? { route: lyRoute } : {}), ...(hasAddress() ? { country: Locale.get().country } : {}), ...(filters.min_price ? { min_price: toBase(filters.min_price) } : {}), ...(filters.max_price ? { max_price: toBase(filters.max_price) } : {}), ...extra }).toString();
+const catalogPageSize = 24;
+let firstCatalog;
+function fetchCatalogPage(query) {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(new Error('Catalog request timed out')), 12000);
+  const promise = api(`/api/catalog?${query}`, 'GET', undefined, { signal: controller.signal })
+    .finally(() => clearTimeout(timer));
+  return { query, country: window.KinanCountry, controller, promise };
+}
+
 const emptyFiltered = () => filters.min_price || filters.max_price;
 
 /** Calls next() once when `el` comes within about two screens of view (endless scrolling). Browsers without
@@ -1111,7 +1121,7 @@ async function home(q = '', category = '') {
   // The catalog API is paginated; keep fetching subsequent pages on demand.
   // Reset the cursor when search, category or toolbar filters change.
   let requestVersion = 0;
-  const pageSize = 24;
+  let pageRequest;
   const load = async (append = false) => {
     append = append === true;
     const version = ++requestVersion;
@@ -1123,14 +1133,19 @@ async function home(q = '', category = '') {
       const wrap = results.querySelector('#catalog-more-wrap');
       if (wrap) wrap.innerHTML = `<p class="muted">${KinanLang.t('Loading more products…')}</p>`;
     }
-    const query = catalogQuery({ q, limit: pageSize, offset: existing, ...(category ? { category } : {}) });
-    let timeout;
+    const query = catalogQuery({ q, limit: catalogPageSize, offset: existing, ...(category ? { category } : {}) });
+    pageRequest?.controller.abort();
+    const prefetched = firstCatalog;
+    firstCatalog = null;
+    if (prefetched?.query === query && prefetched.country === window.KinanCountry && !prefetched.controller.signal.aborted) {
+      pageRequest = prefetched;
+    } else {
+      prefetched?.controller.abort();
+      pageRequest = fetchCatalogPage(query);
+    }
     try {
-      const d = await Promise.race([
-        api(`/api/catalog?${query}`),
-        new Promise((_, reject) => { timeout = setTimeout(() => reject(new Error('Catalog request timed out')), 12000); })
-      ]);
-      if (version !== requestVersion || !v.isConnected || $('#view') !== v) return;
+      const d = await pageRequest.promise;
+      if (version !== requestVersion || !results.isConnected) return;
       const items = d.items || [];
       followPrices(query, items);
       const total = Number(d.total) || 0;
@@ -1150,8 +1165,9 @@ async function home(q = '', category = '') {
         results.insertAdjacentHTML('beforeend', '<div id="catalog-more-wrap" style="text-align:center;padding:24px 0;min-height:60px"></div>');
         watchMore(results.querySelector('#catalog-more-wrap'), () => load(true));
       }
+      return true;
     } catch (e) {
-      if (version !== requestVersion || !v.isConnected || $('#view') !== v) return;
+      if (version !== requestVersion || !results.isConnected || e.name === 'AbortError') return;
       if (append) {
         const wrap = results.querySelector('#catalog-more-wrap');
         if (wrap) {
@@ -1163,14 +1179,13 @@ async function home(q = '', category = '') {
         results.querySelector('#retry-catalog')?.addEventListener('click', () => { void load(); });
       }
       console.warn('[catalog] failed to load', e.message);
-    } finally { clearTimeout(timeout); }
+    }
   };
   wireToolbar(load); renderLocaleChip();
-  if ($('#seenrow')) fillSeen($('#seenrow'));
   // Prioritize the visible product grid. Secondary shelves should not compete for
   // network connections or CPU while the main catalogue is loading.
-  await load();
-  if (!v.isConnected || $('#view') !== v) return;
+  if (!await load()) return;
+  if ($('#seenrow')) fillSeen($('#seenrow'));
   const secondary = [];
   if ($('#dealstrip')) secondary.push(async () => {
     const el = $('#dealstrip');
@@ -2541,6 +2556,12 @@ function wireInstall() {
     history.replaceState(null, '', `/shop#/orders/${encodeURIComponent(backFromPay)}`);
     if (params.get('redirect_status') === 'succeeded') await api(`/api/buyer/orders/${encodeURIComponent(backFromPay)}/confirm-card`, 'POST').catch(() => {});
     else if (params.get('redirect_status') === 'failed') setTimeout(() => toast('The payment did not go through. You can try again from the order.'), 600);
+  }
+  const savedCountry = DeliveryCountry.get();
+  if (savedCountry && savedCountry !== 'LY' && !hasAddress() && ['', '#', '#/'].includes(location.hash)) {
+    window.KinanCountry = savedCountry;
+    firstCatalog = fetchCatalogPage(catalogQuery({ q: '', limit: catalogPageSize, offset: 0 }));
+    firstCatalog.promise.catch(() => {}); // The home route may consume the result after configuration loads.
   }
   const configReady = api('/api/config/public').catch(() => cfg);
   sessionReady = api('/api/me').then(asMe).catch(() => null).then((user) => {

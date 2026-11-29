@@ -73,7 +73,7 @@ const anyEnforced = () => Object.values(config().markets).includes('enforce');
 // db.<collection>.get() scans the whole list; the shop needs constant-time reads, so a Map mirrors the collection.
 let index = null; let ver = 0;
 function idx() {
-  if (!index) { index = new Map(); for (const d of db.eligibility.all()) index.set(d.id, d); }
+  if (!index) { index = new Map(); for (const d of db.eligibility.peek()) index.set(d.id, d); }
   return index;
 }
 const bump = () => { ver++; };
@@ -145,6 +145,16 @@ function forMarket(l, cc) {
   const skus = eligibleSkus(l, cc);
   if (skus === null) return l;
   return skus.length ? { ...l, skus } : null;
+}
+/** Reuse one market configuration and one timestamp throughout a catalogue scan. */
+function marketView(cc) {
+  const c = config();
+  if (!cc || !isMarket(cc) || modeOf(cc, c) !== 'enforce') return null;
+  const at = now();
+  return (l) => {
+    const skus = (l.skus || []).filter((s) => s.stock > 0 && variantState(l, s, cc, at, c).state === 'eligible');
+    return skus.length ? { ...l, skus } : null;
+  };
 }
 /** Why a listing cannot be bought in a market (for direct links and the cart). */
 function reasonFor(l, cc) {
@@ -432,7 +442,7 @@ function retry({ listing_ids = [], country = null } = {}) {
 }
 
 module.exports = {
-  STATES, config, saveConfig, limitFor, modeOf, enforced, anyEnforced, version, routeOf, variantState, eligibleSkus, forMarket, reasonFor, lineStatus,
+  STATES, config, saveConfig, limitFor, modeOf, enforced, anyEnforced, version, routeOf, variantState, eligibleSkus, forMarket, marketView, reasonFor, lineStatus,
   classify, decide, verifyOne, tick, nextTasks, noteDemand, backfill, legacyFor, report, detail, retry, removeListing, writeRecord, recordOf,
   _setVerifier, _reset: () => { index = null; ver++; }, SupplierError
 };

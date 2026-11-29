@@ -267,34 +267,58 @@ function imageData(kind, id, n) {
 }
 
 /** Buyer catalog: only active listings of active sellers. Cost is never exposed to buyers. */
+let browseIndex;
+const newest = (l) => l.review?.decided_at || l.created_at;
+
+function publicListings() {
+  const version = `${db.version('listings')}|${db.version('sellers')}`;
+  if (browseIndex?.version === version) return browseIndex;
+  const sellers = new Map(db.sellers.peek((s) => s.status === 'active').map((s) => [s.id, s]));
+  const listings = db.listings.peek((l) => l.status === 'active' && sellers.has(l.seller_id));
+  browseIndex = { version, sellers, listings, newestFirst: [...listings].sort((a, b) => newest(b) - newest(a)) };
+  return browseIndex;
+}
+
+function availableView(country) {
+  if (!country) return (listing) => listing;
+  const market = require('./eligibility').marketView(country);
+  if (market) return market;
+  const cj = require('./cj');
+  return (listing) => cj.noDelivery(listing, country) ? null : listing;
+}
+
+/** Category counts use the same visibility rules as browse, without building product or shipping views. */
+function categoryCounts(country) {
+  const project = availableView(country);
+  const counts = Object.create(null);
+  for (const listing of publicListings().listings) {
+    if (!project(listing)) continue;
+    const category = listing.category || 'other';
+    counts[category] = (counts[category] || 0) + 1;
+  }
+  return counts;
+}
+
 function browse({ q = '', seller_id, category, collection, group, sort = 'new', min_price, max_price, limit = 40, offset = 0, country, view } = {}) {
-  const activeSellers = new Map(db.sellers.peek((s) => s.status === 'active').map((s) => [s.id, s]));
+  const source = publicListings();
+  const activeSellers = source.sellers;
+  const priceQuery = min_price || max_price || sort === 'price_asc' || sort === 'price_desc';
   const needle = String(q).toLowerCase().trim();
   const lo = Number(min_price) || 0; const hi = Number(max_price) || Infinity;
   const ccx = /^[A-Z]{2}$/.test(String(country || '')) ? country : null;
-  const cjs = ccx ? require('./cj') : null;
-  // Products CJ cannot deliver to the shopper's country are left out (they could not be ordered there anyway)
-  const E = require('./eligibility');
-  // Enforced market: only listings with at least one eligible, in-stock variant, each reduced to those variants —
-  // filtered here, before sorting, counting and paging
-  const market = ccx && E.enforced(ccx);
-  // read without copying: copying every product (descriptions, options) on each request was most of the time spent here.
-  // Nothing below modifies a listing (forMarket returns a new object); the views built for the page are new objects.
-  const listings = db.listings.peek((l) => l.status === 'active' && activeSellers.has(l.seller_id) && !(cjs && !market && cjs.noDelivery(l, ccx))
-    && (!seller_id || l.seller_id === seller_id)
+  const project = availableView(ccx);
+  const listings = (priceQuery ? source.listings : source.newestFirst).filter((l) => (!seller_id || l.seller_id === seller_id)
     && (!category || (l.category || 'other') === category)
     && (!collection || (l.collections || []).includes(collection)) && (!group || l.collection_group === group || l.sourcing?.group === group)
     && (!needle || l.title.toLowerCase().includes(needle) || (l.title_ar || '').includes(needle) || (l.keywords || []).some((k) => k.includes(needle) || needle.includes(k)) || (activeSellers.get(l.seller_id).shop_name || '').toLowerCase().includes(needle)))
-    .map((l) => (market ? E.forMarket(l, ccx) : l)).filter(Boolean);
+    .map(project).filter(Boolean);
   const start = Number(offset) || 0;
   const count = limit === 100000 ? listings.length : Math.min(Number(limit) || 40, 100);
-  const newest = (l) => l.review?.decided_at || l.created_at;
   // Most storefront requests sort by recency without a price filter. Sort lightweight
   // listing records first, then construct expensive buyer views for the requested page only.
   // Price sorts and filters compute prices first and build full views only for the page.
   let page; let total;
-  if (!min_price && !max_price && !['price_asc', 'price_desc'].includes(sort)) {
-    listings.sort((a, b) => newest(b) - newest(a));
+  if (!priceQuery) {
     total = listings.length;
     page = listings.slice(start, start + count).map((l) => toBuyerView(l, activeSellers.get(l.seller_id), ccx));
   } else {
@@ -316,7 +340,7 @@ function browse({ q = '', seller_id, category, collection, group, sort = 'new', 
       }));
   }
   // With the customer's country: the price of one piece delivered to them (shipping included)
-  const cc = /^[A-Z]{2}$/.test(String(country || '')) ? country : null;
+  const cc = ccx;
   if (cc) {
     const shipping = require('./shipping'); const cj = require('./cj');
     for (const p of page) {
@@ -543,5 +567,5 @@ function similar(id, limit = 12, country = null) {
   return { items: out.sort((a, b) => b.sc - a.sc || b.at - a.at).slice(0, limit).map((x) => toBuyerView(x.o, activeSellers.get(x.o.seller_id), country)) };
 }
 
-module.exports = { delivery, many, similar,
+module.exports = { delivery, many, similar, categoryCounts,
   optionGroups, checkMargins, photoUrl, imageData, logoUrl, publishManual, toYuan, propsLabel, approve, reject, sellerSetStatus, preview, publish, resync, resyncStale, browse, buyerListing, normalizeProduct, defaultPrice };

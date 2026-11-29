@@ -4,6 +4,7 @@
 const http = require('http');
 const fs = require('fs');
 const path = require('path');
+const { monitorEventLoopDelay, performance } = require('node:perf_hooks');
 const { config, configProblems } = require('./config');
 const db = require('./db');
 const auth = require('./auth');
@@ -42,6 +43,7 @@ const { httpError } = auth;
 const zlib = require('zlib');
 /** Send text compressed (brotli or gzip, whichever the browser accepts) when it is worth it — pages and lists shrink ~8×. */
 function endCompressed(res, status, headers, text) {
+  if (res.destroyed || res.writableEnded) return;
   const buf = Buffer.isBuffer(text) ? text : Buffer.from(String(text));
   const ae = String(res.req?.headers?.['accept-encoding'] || '');
   const h = { ...headers, Vary: 'Accept-Encoding' };
@@ -76,8 +78,13 @@ const memo = new Map();
 function cached(key, ms, fn) {
   const hit = memo.get(key);
   if (hit && Date.now() - hit.at < ms) return hit.value;
+  const started = performance.now();
   const value = fn();
-  if (memo.size > 500) memo.clear();
+  const category = key.split(/[?|:]/, 1)[0];
+  const duration = Math.round(performance.now() - started);
+  if (duration >= 250) console.warn('[perf] slow cache fill', { category, ms: duration });
+  memo.delete(key);
+  if (memo.size >= 96) memo.delete(memo.keys().next().value);
   memo.set(key, { at: Date.now(), value });
   return value;
 }
@@ -437,8 +444,8 @@ r('GET', '/api/catalog/:id', null, async ({ req, url, params }) => {
 r('GET', '/api/catalog/:id/reviews', null, async ({ params }) => growth.reviewsFor(params.id));
 r('GET', '/api/shops', null, async () => shopSvc.listShops());
 r('GET', '/api/shops/:id', null, async ({ params }) => shopSvc.getShop(params.id));
-r('GET', '/api/categories', null, async ({ req, url }) => { const cc = countryOf(req, url); if (cc === 'LY' && libya.open()) { const counts = Object.fromEntries(libya.shopInfo().categories.map((c) => [c.id, c.count])); return shipping.CATEGORIES.map(([id, en, ar]) => ({ id, en, ar, count: counts[id] || 0 })); } return cached(`categories|${cc}|${db.version('listings')}|${eligibility.version()}`, 60e3, () => {
-  const counts = {}; for (const p of catalog.browse({ limit: 100000, ...(cc ? { country: cc } : {}) }).items) counts[p.category] = (counts[p.category] || 0) + 1;
+r('GET', '/api/categories', null, async ({ req, url }) => { const cc = countryOf(req, url); if (cc === 'LY' && libya.open()) { const counts = Object.fromEntries(libya.shopInfo().categories.map((c) => [c.id, c.count])); return shipping.CATEGORIES.map(([id, en, ar]) => ({ id, en, ar, count: counts[id] || 0 })); } return cached(`categories|${cc}|${db.version('listings')}|${db.version('sellers')}|${eligibility.version()}`, 60e3, () => {
+  const counts = catalog.categoryCounts(cc);
   return shipping.CATEGORIES.map(([id, en, ar]) => ({ id, en, ar, count: counts[id] || 0 }));
 }); });
 /**
@@ -1843,6 +1850,16 @@ if (require.main === module && process.env.KINAN_COPY_MODE === '1') {
   growth.ensureWelcome();
   const problems = configProblems();
   if (problems.length) console.warn('[config]', problems.join(' | '));
+  const eventLoop = monitorEventLoopDelay({ resolution: 50 });
+  eventLoop.enable();
+  setInterval(() => {
+    const lag = Math.round(eventLoop.max / 1e6);
+    eventLoop.reset();
+    const { rss, heapUsed } = process.memoryUsage();
+    if (lag >= 250 || rss >= 350 * 1024 ** 2) {
+      console.warn('[perf] runtime pressure', { event_loop_max_ms: lag, rss_mib: Math.round(rss / 1024 ** 2), heap_mib: Math.round(heapUsed / 1024 ** 2) });
+    }
+  }, 30000).unref();
   server.listen(config.port, '0.0.0.0', () => {
     console.log(`Kinan on :${config.port}  store: /  seller: /seller  admin: /admin  warehouse: /warehouse`);
     console.log(`OAuth callback: ${config.redirectUri}`);

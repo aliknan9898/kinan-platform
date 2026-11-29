@@ -38,3 +38,21 @@ test('paging 24 at a time returns every product once, newest first', () => {
   assert.strictEqual(total, 60); assert.strictEqual(seen.length, 60); assert.strictEqual(new Set(seen).size, 60);
   assert.strictEqual(seen[0], 'l59');
 });
+
+test('catalogue index refreshes after seller and listing changes', () => {
+  assert.strictEqual(catalog.categoryCounts().home, 60);
+  db.sellers.update('s1', { status: 'paused' });
+  try {
+    assert.strictEqual(catalog.categoryCounts().home, undefined);
+    assert.strictEqual(catalog.browse().total, 0);
+  } finally {
+    db.sellers.update('s1', { status: 'active' });
+  }
+  db.listings.update('l59', { status: 'paused' });
+  try {
+    assert.strictEqual(catalog.categoryCounts().home, 59);
+    assert.strictEqual(catalog.browse({ limit: 1 }).items[0].id, 'l58');
+  } finally {
+    db.listings.update('l59', { status: 'active' });
+  }
+});
