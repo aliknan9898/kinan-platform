@@ -2119,6 +2119,14 @@ function account(openSection = '') {
     <div class="stack acct">
       <div class="panel acct-profile"><div dir="auto"><b>${esc(me.name || 'Kinan customer')}</b><div class="muted">${esc(me.email || me.phone || '')}</div></div>
         <a class="btn ghost" href="#/orders">Your orders</a></div>
+      ${section('profile', 'Profile and security', `<form class="stack" id="acname"><label class="stack small" style="gap:4px"><b>${KinanLang.t('Your name')}</b><input name="name" maxlength="80" autocomplete="name" required value="${esc(me.name || '')}"></label>
+          <div class="muted small">${KinanLang.t('E-mail')}: <bdi dir="ltr">${esc(me.email || me.phone || '')}</bdi></div><button class="btn sm" type="submit">${KinanLang.t('Save name')}</button></form>
+        <details class="panel flat"><summary><b>${KinanLang.t('Change password')}</b></summary><form class="stack" id="acpass" style="margin-top:8px">
+          <label class="stack small" style="gap:4px">${KinanLang.t('Current password')}<input type="password" name="current" autocomplete="current-password" required></label>
+          <label class="stack small" style="gap:4px">${KinanLang.t('New password')}<input type="password" name="password" autocomplete="new-password" minlength="8" required></label>
+          <p class="muted small" style="margin:0">${KinanLang.t('At least 8 characters. You stay signed in here; other devices are signed out.')}</p>
+          <button class="btn sm" type="submit">${KinanLang.t('Change password')}</button></form></details>
+        <details class="panel flat"><summary><b>${KinanLang.t('Delete my account')}</b></summary><div class="stack" id="acdel" style="margin-top:8px"><div class="skeleton" style="height:40px"></div></div></details>`)}
       ${section('delivery', 'Delivery addresses', '<div class="stack" id="addrbook"><div class="skeleton" style="height:48px"></div></div>')}
       ${section('payments', 'Payments and rewards', `<div class="stack" id="cardbox"></div>
         <a class="acrow" href="#/wallet"><span class="acticon">${ICONS.wallet}</span><span><b>Wallet</b><div class="muted small">Refunds and shipping differences</div></span><b id="acwallet"></b></a>
@@ -2132,11 +2140,61 @@ function account(openSection = '') {
         ${KinanTheme.button('btn ghost', true)}
         <div class="stack" id="pushbox"></div>`)}
       ${section('invite', 'Invite friends', '<div class="stack" id="invite"><div class="skeleton" style="height:48px"></div></div>')}
+      ${section('history', 'Browse history', '<div class="stack" id="achist"><div class="skeleton" style="height:120px"></div></div>')}
+      ${section('help', 'Help and support', `${cfg.ai ? `<a class="acrow" href="#" id="acassist"><span class="acticon">✨</span><span><b>${KinanLang.t('Shopping assistant')}</b><div class="muted small">${KinanLang.t('Questions about products, orders and delivery')}</div></span><span class="muted flip-rtl">›</span></a>` : ''}
+        <a class="acrow" href="#/orders"><span class="acticon">${ICONS.box}</span><span><b>${KinanLang.t('Track an order or ask for a return')}</b><div class="muted small">${KinanLang.t('Open the order, then Track parcel or Return')}</div></span><span class="muted flip-rtl">›</span></a>
+        <a class="acrow" href="mailto:support@kinan.shop"><span class="acticon">✉️</span><span><b>${KinanLang.t('E-mail support')}</b><div class="muted small"><bdi dir="ltr">support@kinan.shop</bdi></div></span><span class="muted flip-rtl">›</span></a>`)}
+      ${section('legal', 'Terms and privacy', `<a class="acrow" href="/terms" target="_blank" rel="noopener"><span class="acticon">📄</span><span><b>${KinanLang.t('Terms of Service')}</b><div class="muted small">${KinanLang.t('Orders, delivery, returns and refunds')}</div></span><span class="muted flip-rtl">›</span></a>
+        <a class="acrow" href="/privacy" target="_blank" rel="noopener"><span class="acticon">🔒</span><span><b>${KinanLang.t('Privacy Policy')}</b><div class="muted small">${KinanLang.t('What we keep about you and why')}</div></span><span class="muted flip-rtl">›</span></a>
+        <a class="acrow" href="/legal" target="_blank" rel="noopener"><span class="acticon">🏢</span><span><b>${KinanLang.t('Legal notice')}</b><div class="muted small">${KinanLang.t('Who runs Kinan')}</div></span><span class="muted flip-rtl">›</span></a>`)}
       <button class="btn danger" id="out" type="button">Sign out</button>
       <p class="muted">Want to sell on Kinan? <a href="/seller">Open the Seller Center</a></p>
     </div>`;
   const panels = [...view.querySelectorAll('details[data-section]')];
   const loaders = {
+    profile: async () => {
+      const nf = view.querySelector('#acname');
+      nf.onsubmit = async (e) => {
+        e.preventDefault(); const b = nf.querySelector('button'); b.disabled = true;
+        try { const u = await api('/api/buyer/profile', 'PATCH', { name: nf.name.value.trim() }); me = { ...me, ...u }; view.querySelector('.acct-profile b').textContent = me.name; toast(KinanLang.t('Saved')); } catch (err) { toast(err.message); }
+        b.disabled = false;
+      };
+      const pf = view.querySelector('#acpass');
+      pf.onsubmit = async (e) => {
+        e.preventDefault(); const b = pf.querySelector('button'); b.disabled = true;
+        try { await api('/api/buyer/password', 'POST', { current: pf.current.value, password: pf.password.value }); pf.reset(); toast(KinanLang.t('Password changed')); } catch (err) { toast(err.message); }
+        b.disabled = false;
+      };
+      const box = view.querySelector('#acdel');
+      try {
+        const c = await api('/api/buyer/account/delete');
+        if (!box.isConnected) return;
+        if (!c.can_delete) {
+          box.innerHTML = `<p class="small">${KinanLang.t('You can delete your account once your open orders and returns are finished.')}${c.open_orders.length ? ` (${c.open_orders.length} ${KinanLang.t('open orders')})` : ''}</p>`;
+          return;
+        }
+        box.innerHTML = `<p class="small">${KinanLang.t('This deletes your account and personal details. Order records we must keep by law are kept without your details. This cannot be undone.')}</p>
+          ${c.wallet_balance > 0 ? `<p class="small"><b>${KinanLang.t('Your wallet balance will be lost')}: ${money(c.wallet_balance)}</b></p>` : ''}
+          <form class="stack" id="acdelf">${c.needs_password ? `<label class="stack small" style="gap:4px">${KinanLang.t('Password')}<input type="password" name="password" autocomplete="current-password" required></label>` : ''}
+          <label class="stack small" style="gap:4px">${KinanLang.t('Type DELETE to confirm')}<input name="confirm" autocomplete="off" required pattern="DELETE"></label>
+          <button class="btn danger sm" type="submit">${KinanLang.t('Delete my account')}</button></form>`;
+        const df = box.querySelector('#acdelf');
+        df.onsubmit = async (e) => {
+          e.preventDefault(); const b = df.querySelector('button'); b.disabled = true;
+          try { await api('/api/buyer/account/delete', 'POST', { confirm: df.confirm.value, ...(df.password ? { password: df.password.value } : {}) }); me = null; toast(KinanLang.t('Your account was deleted')); location.hash = '#/'; } catch (err) { b.disabled = false; toast(err.message); }
+        };
+      } catch (err) { if (box.isConnected) box.innerHTML = `<div class="error" role="alert">${esc(err.message)}</div>`; }
+    },
+    history: async () => {
+      const box = view.querySelector('#achist');
+      const ids = Seen.get().slice(0, 24);
+      const d = ids.length ? await api(`/api/catalog/many?ids=${encodeURIComponent(ids.join(','))}`).catch(() => ({ items: [] })) : { items: [] };
+      if (!box.isConnected) return;
+      if (!d.items.length) { box.innerHTML = `<p class="muted small">${KinanLang.t('Products you open appear here. Only this device keeps this list.')}</p>`; return; }
+      box.innerHTML = `<div class="xstrip">${d.items.map(productCard).join('')}</div>
+        <div class="row" style="justify-content:space-between;align-items:center"><span class="muted small">${KinanLang.t('Only this device keeps this list.')}</span><button class="btn sm ghost" type="button" id="achistclear">${KinanLang.t('Clear history')}</button></div>`;
+      box.querySelector('#achistclear').onclick = () => { try { localStorage.removeItem('kinan_seen'); } catch { /* private mode */ } box.innerHTML = `<p class="muted small">${KinanLang.t('History cleared')}</p>`; };
+    },
     delivery: async () => {
       const box = view.querySelector('#addrbook');
       await Book.sync();
@@ -2186,6 +2244,7 @@ function account(openSection = '') {
     account('preferences');
     view.querySelector(`#curbox [data-cur="${b.dataset.cur}"]`)?.focus({ preventScroll: true });
   });
+  view.querySelector('#acassist')?.addEventListener('click', (e) => { e.preventDefault(); document.getElementById('asbtn')?.click(); });
   view.querySelector('#out').onclick = async () => { await api('/api/auth/logout', 'POST').catch(() => {}); me = null; toast('Signed out'); location.hash = '#/'; };
   wireInstall();
 }
