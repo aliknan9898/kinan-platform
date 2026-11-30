@@ -309,6 +309,8 @@ const K = (() => {
       '.jrny[data-leg="11"]{--from:50%;--to:62.5%}.jrny[data-leg="12"]{--from:75%;--to:87.5%}' +
       '.jrny[data-leg]{--marker-radius:15px;--travel-time:1.15s;--trail-angle:90deg}' +
       '.jrny-trail{position:absolute;top:5px;inset-inline-start:var(--from);width:calc(var(--to) - var(--from));height:4px;border-radius:4px;z-index:1;pointer-events:none;background:linear-gradient(var(--trail-angle),#047857,#34d399 72%,#d1fae5);box-shadow:0 0 7px #34d399}' +
+      '.jrny[data-leg="12"] .jrny-trail{display:none}' + // delivered: the glow stops, the van stands alone on the finished line
+
       '.jrny-trail{overflow:hidden}.jrny.in-transit .jrny-trail:after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,transparent 25%,#ecfdf5 50%,transparent 75%);background-size:35% 100%;background-repeat:no-repeat;animation:jrnyShimmer 2s linear infinite}' +
       '@keyframes jrnyShimmer{from{background-position:-55% 0}to{background-position:155% 0}}[dir=rtl] .jrny.in-transit .jrny-trail:after{animation-direction:reverse}' +
       '.jrny-marker{position:absolute;top:-8px;inset-inline-start:calc(var(--to) - var(--marker-radius));width:30px;height:30px;display:grid;place-items:center;z-index:2;color:#fff;background:var(--jade,#036747);border-radius:50%;pointer-events:none}' +
