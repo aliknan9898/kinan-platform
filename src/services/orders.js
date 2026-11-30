@@ -346,10 +346,16 @@ async function payWithWallet(orderId, buyer) {
   const o = db.orders.get(orderId);
   if (!o || o.buyer_id !== buyer.id) throw httpError(404, 'Not found');
   if (o.status !== 'pending_payment') throw httpError(409, 'This order is already paid');
+  // `balance` already excludes what this order holds (wallet_applied): the rest (o.total) must fit in what is left
   if (shop.walletOf(buyer.id).balance < o.total) throw httpError(409, 'Your wallet balance is not enough for this order');
   if (o.payment?.provider === 'stripe') await stripe.cancelIntent(o.payment.intent_id);
-  shop.walletEntry(buyer.id, -o.total, `Payment for order ${o.id.slice(-8).toUpperCase()}`, { order_id: o.id, kind: 'payment' });
-  db.orders.update(o.id, (x) => ({ ...x, payment: { ...x.payment, provider: 'wallet', intent_id: `wallet_${o.id}` } }));
+  // Re-read after the await: a second click, the card webhook or a cancel may have changed the order meanwhile
+  const now = db.orders.get(o.id);
+  if (!now || now.status !== 'pending_payment') throw httpError(409, 'This order is already paid');
+  if (now.wallet_applied !== o.wallet_applied || now.total !== o.total) throw httpError(409, 'The order changed — please try again');
+  const part = o.wallet_applied && !o.wallet_debited ? money(o.wallet_applied) : 0; // the wallet part already put on the order
+  shop.walletEntry(buyer.id, -money(o.total + part), `Payment for order ${o.id.slice(-8).toUpperCase()}`, { order_id: o.id, kind: 'payment' });
+  db.orders.update(o.id, (x) => ({ ...x, ...(part ? { wallet_debited: true } : {}), payment: { ...x.payment, provider: 'wallet', intent_id: `wallet_${o.id}` } }));
   return markPaid(o.id, { provider: 'wallet', intent_id: `wallet_${o.id}` });
 }
 

@@ -1492,6 +1492,8 @@ const server = http.createServer(async (req, res) => {
   let actCtx = null; // customer / seller actions: Admin → Activity log (src/activity.js)
   try {
     if (p === '/healthz') return send(res, 200, 'ok');
+    // HTTPS only from now on for browsers that visited the live site (not set on plain-HTTP local runs)
+    if (String(req.headers['x-forwarded-proto'] || '').split(',')[0].trim() === 'https') res.setHeader('Strict-Transport-Security', 'max-age=31536000');
     // Send visitors of the old *.onrender.com address to the main domain (pages only; API calls and webhooks keep working)
     const host = String(req.headers.host || '').toLowerCase();
     const mainHost = new URL(config.publicBaseUrl).host;

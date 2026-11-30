@@ -59,9 +59,21 @@ function getShop(id) {
 // ---------------- Wallet ----------------
 // Ledger of signed amounts per buyer: credits (refunds, shipping overpay) and debits (payments, shipping underpay).
 
+/**
+ * Wallet balance that can still be spent. Money put on an unpaid order with "Use my wallet" is only taken when the
+ * card pays the rest (orders.markPaid), so until then it is reserved: it must not be spent again on another order.
+ * `ledger` is the plain sum of the entries; `reserved` lists what unpaid orders hold.
+ */
+function walletReserved(userId) {
+  return db.orders.peek((o) => o.buyer_id === userId && o.status === 'pending_payment' && o.wallet_applied > 0 && !o.wallet_debited)
+    .map((o) => ({ order_id: o.id, amount: money(o.wallet_applied) }));
+}
 function walletOf(userId) {
   const entries = db.wallet.all((w) => w.user_id === userId).sort((a, b) => b.created_at - a.created_at);
-  return { currency: config.currency, balance: money(entries.reduce((a, w) => a + w.amount, 0)), entries: entries.slice(0, 100) };
+  const ledger = money(entries.reduce((a, w) => a + w.amount, 0));
+  const reserved = walletReserved(userId);
+  const held = money(reserved.reduce((a, r) => a + r.amount, 0));
+  return { currency: config.currency, balance: money(ledger - held), ledger, reserved: held, reserved_orders: reserved, entries: entries.slice(0, 100) };
 }
 
 function walletEntry(userId, amount, reason, extra = {}) {
