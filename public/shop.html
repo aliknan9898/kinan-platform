@@ -1924,7 +1924,7 @@ async function checkout() {
       <label class="opt"><input type="checkbox" name="hold"><span><b>Store in the warehouse</b><small>Keep this order up to ${cfg.storage_days || 30} days and ship it in one box with your next orders. Tap “Ship now” any time.</small></span><span>Free</span></label>` : ''}
       <div class="error" id="ce"></div>
       <button class="btn" id="go">Continue to payment</button>
-      <p class="muted">Your address is only used to deliver your order. By placing your order you agree to the <a href="/terms" target="_blank">Terms of Service</a>; import taxes may apply in your country.</p>
+      <p class="muted">By placing your order you agree to the <a href="/terms" target="_blank" rel="noopener">Terms and Conditions</a>. See <a href="/shipping">Shipping and delivery</a> and <a href="/refunds">Refunds, returns and disputes</a>.</p>
     </form>
     <aside class="panel sum" aria-label="Order summary"><div class="summeta small" id="kmeta" aria-live="polite">${esc(KinanLang.t('Choose a country to see delivery, taxes and the final total.'))}</div>${items.map((x) => `<div class="small"><span>${x.qty} × ${esc(x.title.slice(0, 40))}${x.title.length > 40 ? '…' : ''}</span><span>${money(x.price * x.qty, cur)}</span></div>`).join('')}
       <div class="subt"><span>Subtotal</span><span id="ksubtotal">${money(sub, cur)}</span></div>
@@ -3149,7 +3149,7 @@ function wireInstall() {
   if (loginError) {
     if (sessionReady) await sessionReady;
     signin(encodeURIComponent('/'), 'in', loginError);
-  } else if (!DeliveryCountry.get() && catalogRoute()) {
+  } else if (!DeliveryCountry.get() && catalogRoute() && params.get('cookies') !== '1') {
     $('#view').innerHTML = skeletonGrid();
     countrySelector({ first: true, after: () => route().then(() => offerOrderNotifications()).catch(() => {}) });
   } else {

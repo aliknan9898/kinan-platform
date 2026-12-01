@@ -44,6 +44,8 @@ test('growth features', async () => {
   await api('POST', '/api/auth/register', { role: 'buyer', email: 'b@x.com', password: 'buyerpass1', name: 'Badr' });
   const b = await login('b@x.com', 'buyerpass1');
   await api('GET', '/api/me', null, b, { Cookie: `kinan_ref=${ref.code}` });
+  assert.ok(!db.users.find((u) => u.email === 'b@x.com').referred_by);
+  await api('GET', '/api/me', null, b, { Cookie: `kinan_ref=${ref.code}; kinan_consent_v2=001` });
   assert.strictEqual(db.users.find((u) => u.email === 'b@x.com').referred_by, db.users.find((u) => u.email === 'a@x.com').id);
 
   // coupon: WELCOME10 on first order (10% of 50 = 5)

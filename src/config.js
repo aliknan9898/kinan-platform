@@ -46,13 +46,15 @@ const config = {
 
   // Legal identity shown on the sites (footer, Terms, Privacy, Legal notice)
   operator: {
-    name: e.OPERATOR_NAME || 'Ali Almadhoun Mohammed Kinan',
+    name: e.OPERATOR_NAME || 'KINAN COMMERCE LTD',
     tradingName: e.TRADING_NAME || 'Kinan',
-    country: e.OPERATOR_COUNTRY || 'Malta',
+    country: e.OPERATOR_COUNTRY || 'United Kingdom',
+    jurisdiction: e.COMPANY_JURISDICTION || 'England and Wales',
     address: e.OPERATOR_ADDRESS || '',       // business address required before public launch
     companyNumber: e.COMPANY_NUMBER || '',   // set once the company is registered
     vatNumber: e.VAT_NUMBER || '',
-    email: e.CONTACT_EMAIL || ''
+    email: e.CONTACT_EMAIL || '',
+    phone: e.CONTACT_PHONE || ''
   },
 
   // First admin is created on startup if no admin exists
@@ -95,6 +97,8 @@ function configProblems() {
   if (!config.mail.brevoKey || !config.mail.from) p.push('BREVO_API_KEY + MAIL_FROM (emails, password reset)');
   if (!config.databaseUrl) p.push('DATABASE_URL (data is lost on restart)');
   if (!config.operator.address) p.push('OPERATOR_ADDRESS (legal notice)');
+  if (!config.operator.companyNumber) p.push('COMPANY_NUMBER (legal notice)');
+  if (!config.operator.phone) p.push('CONTACT_PHONE (legal pages)');
   return p;
 }
 

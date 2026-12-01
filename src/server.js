@@ -133,7 +133,7 @@ function page(res, file, { stripe: withStripe = false, head = '', title = '', bo
   if (head || meta) html = html.replace('</head>', `${meta}${head}\n</head>`);
   // Readable content for search engines and AI crawlers; the app replaces it as soon as it starts
   if (body) html = html.replace('<main id="view" class="wrap"></main>', `<main id="view" class="wrap">${body}</main>`);
-  endCompressed(res, 200, headers, html);
+  endCompressed(res, 200, headers, legal.decoratePage(html, file));
 }
 
 /**
@@ -387,7 +387,7 @@ r('GET', '/api/me', auth.ROLES, async ({ req, user }) => {
   const full = user.role === 'buyer' ? db.users.get(user.id) : null;
   if (full && !full.referred_by && !full.ref_checked && Date.now() - (full.created_at || 0) < 3600e3) {
     const m = (req.headers.cookie || '').match(/(?:^|;\s*)kinan_ref=([A-Za-z0-9_-]{3,24})/);
-    if (m) { growth.attachReferrer(full, m[1]); db.users.update(full.id, { ref_checked: true }); }
+    if (m && /(?:^|;\s*)kinan_consent_v2=[01]{2}1(?:;|$)/.test(req.headers.cookie || '')) { growth.attachReferrer(full, m[1]); db.users.update(full.id, { ref_checked: true }); }
   }
   return user;
 });
