@@ -81,6 +81,7 @@ async function search(kw, country) {
   return findAll(j, ['itemId', 'item_id', 'product_id', 'productId']).map((x) => ({
     id: String(x.itemId || x.item_id || x.product_id || x.productId),
     title: String(x.title || x.subject || x.product_title || ''),
+    image: x.itemMainPicUrl || x.itemMainPic || x.item_main_pic || x.item_main_pic_url || x.itemMainImage || x.itemImage || x.product_main_image_url || x.productMainImageUrl || x.imageUrl || x.image || null,
     orders: supplierOrders(x.orders, x.lastest_volume, x.volume, x.sales),
     price: num(x.targetSalePrice, x.salePrice, x.target_sale_price, x.sale_price, x.app_sale_price),
     rating: num(x.evaluateRate, x.evaluate_rate, x.score)

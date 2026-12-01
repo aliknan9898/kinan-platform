@@ -679,9 +679,9 @@ r('PUT', '/api/buyer/addresses', BUYER, async ({ req, user }) => {
 });
 r('GET', '/api/buyer/points', BUYER, async ({ user }) => require('./services/points').info(user.id));
 r('POST', '/api/buyer/points/redeem', BUYER, async ({ req, user }) => { throttleLight(req); return require('./services/points').redeem(user.id, (await readJson(req)).points); });
-r('POST', '/api/search/image', null, async ({ req, url }) => {
+r('POST', '/api/search/image', null, async ({ req }) => {
   throttleLight(req); photoLimit(req);
-  return require('./services/visual').search((await readJson(req)).image, { country: countryOf(req, url), city: req.headers['x-kinan-city'] });
+  return require('./services/visual').search((await readJson(req)).image, { recognitionOnly: true });
 });
 r('POST', '/api/search/image/suppliers', null, async ({ req, url }) => {
   throttleLight(req);

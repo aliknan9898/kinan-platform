@@ -65,6 +65,11 @@
   .search .scam { flex: none; width: 36px; height: 36px; border: 0; border-radius: 50%; background: transparent; color: var(--muted); cursor: pointer; display: grid; place-items: center; }
   .search .scam:hover { background: var(--chip); color: var(--ink, inherit); }
   .search .scam svg { width: 21px; height: 21px; }
+  .photo-ali-result { padding: 0 0 12px; overflow: hidden; display: grid; align-content: start; gap: 8px; color: var(--ink); text-decoration: none; }
+  .photo-ali-result b, .photo-ali-result .small { padding-inline: 12px; overflow-wrap: anywhere; }
+  .photo-ali-image { aspect-ratio: 1; background: var(--chip); display: grid; place-items: center; overflow: hidden; }
+  .photo-ali-image img { width: 100%; height: 100%; object-fit: contain; }
+  .photo-ali-image svg { width: 36px; height: 36px; color: var(--muted); }
   .photohead { display: flex; gap: 14px; align-items: center; margin: 6px 0 12px; }
   .photohead img { width: 84px; height: 84px; object-fit: cover; border-radius: 14px; border: 1px solid var(--line); }
   .ptsline { color: var(--brand, #0f7a5c); font-weight: 600; font-size: 13.5px; }
@@ -2776,55 +2781,37 @@ async function searchByPhoto(file) {
   photoResult = { image: data, loading: true };
   if (location.hash === '#/photo') photoPage(); else location.hash = '#/photo';
   try {
-    const local = await api('/api/search/image', 'POST', { image: data });
+    const recognized = await api('/api/search/image', 'POST', { image: data });
     if (!isCurrent()) return;
-    photoResult = { image: data, ...local, supplierLoading: Boolean(country && local.query) };
+    if (!recognized.query) {
+      photoResult = { image: data, message: recognized.message };
+    } else {
+      const { providers } = await api('/api/search/image/suppliers', 'POST', { query: recognized.query, criteria: recognized.criteria });
+      if (!isCurrent()) return;
+      const result = providers.find((provider) => provider.source === 'aliexpress');
+      photoResult = { image: data, query: recognized.query, items: result?.items || [],
+        ...(result?.status !== 'ok' ? { error: 'AliExpress search is unavailable right now' } : {}) };
+    }
   } catch (e) {
     if (!isCurrent()) return;
     photoResult = { image: data, error: e.message };
   }
   if (location.hash === '#/photo') photoPage();
-  if (!photoResult.supplierLoading) return;
-
-  try {
-    const { providers } = await api('/api/search/image/suppliers', 'POST', { query: photoResult.query, criteria: photoResult.criteria });
-    if (!isCurrent()) return;
-    Object.assign(photoResult, { providers, supplierLoading: false });
-  } catch {
-    if (!isCurrent()) return;
-    Object.assign(photoResult, { supplierError: true, supplierLoading: false });
-  }
-  const section = $('#photo-suppliers');
-  if (location.hash === '#/photo' && section) section.innerHTML = supplierPhotoResults(photoResult);
-}
-
-function supplierPhotoResults(result) {
-  const section = (content) => `<section class="panel stack"><h2>${KinanLang.t('External matches')}</h2>${content}</section>`;
-  if (result.supplierLoading) return section(`<p class="muted" role="status">${KinanLang.t('Searching connected marketplaces…')}</p>`);
-  const providers = result.providers || [];
-  const names = { cj: 'CJdropshipping', aliexpress: 'AliExpress', ebay: 'eBay' };
-  const failed = result.supplierError || providers.some((p) => p.status !== 'ok');
-  const matches = providers.filter((p) => p.items.length).map((provider) => `<div class="stack">
-    <h3 data-no-tr>${esc(names[provider.source] || '')}</h3>
-    <ul class="stack">${provider.items.map((item) => `<li><a href="${esc(item.url)}" target="_blank" rel="noopener noreferrer" dir="auto" data-no-tr>${esc(item.title)}</a></li>`).join('')}</ul></div>`).join('');
-  if (!providers.length && !failed) return '';
-  const message = failed ? 'Some marketplaces could not be searched' : matches ? '' : 'No matches on connected marketplaces';
-  return section(matches + (message ? `<p class="muted" role="status">${KinanLang.t(message)}</p>` : ''));
 }
 
 function photoPage() {
   const v = $('#view'); const r = photoResult;
   if (!r) { location.hash = '#/'; return; }
-  const head = `<div class="photohead"><img src="${r.image}" alt=""><div><h1 style="font-size:22px">${r.loading ? 'Looking at your photo…' : r.error ? 'Search by photo' : r.query ? 'Looks like' : 'Search by photo'}</h1>${r.query ? `<p><b>${esc(r.query)}</b></p>` : ''}<button class="btn quiet" type="button" id="again">Another photo</button></div></div>`;
-  if (r.loading) { v.innerHTML = `<a class="back" href="#/">${ICONS.back} Shop</a>${head}${skeletonGrid()}`; }
-  else if (r.error) { v.innerHTML = `<a class="back" href="#/">${ICONS.back} Shop</a>${head}<div class="empty"><h3>${esc(r.error)}</h3></div>`; }
-  else {
-    const chips = (r.alternatives || []).map((a) => `<a class="chip" href="#/search/${encodeURIComponent(a)}">${esc(a)}</a>`).join('');
-    v.innerHTML = `<a class="back" href="#/">${ICONS.back} Shop</a>${head}${chips ? `<div class="cats">${chips}</div>` : ''}
-      ${r.items.length ? `<div class="sechead"><h2>Similar products</h2></div><div class="grid">${r.items.map(productCard).join('')}</div>` : `<div class="empty"><h3>${esc(r.message || 'No similar products yet')}</h3><p>Try another photo, or search with words.</p></div>`}
-      <div id="photo-suppliers">${supplierPhotoResults(r)}</div>`;
-  }
-  const a = $('#again'); if (a) a.onclick = () => $('#scamfile').click();
+  const head = `<div class="photohead"><img src="${esc(r.image)}" alt=""><div><h1 style="font-size:22px">${KinanLang.t('AliExpress photo search')}</h1>${r.query ? `<p dir="auto" data-no-tr><b>${esc(r.query)}</b></p>` : ''}<button class="btn quiet" type="button" id="again">${KinanLang.t('Another photo')}</button></div></div>`;
+  const items = r.items || [];
+  const content = r.loading ? `<p class="muted" role="status">${KinanLang.t('Searching AliExpress…')}</p>${skeletonGrid()}`
+    : items.length ? `<div class="grid photo-ali-grid">${items.map((item) => `<a class="panel photo-ali-result" href="${esc(item.url)}" target="_blank" rel="noopener noreferrer">
+        <div class="photo-ali-image">${item.image ? K.img(item.image, 450, 'alt="" loading="lazy"') : ICONS.box}</div>
+        <b dir="auto" data-no-tr>${esc(item.title)}</b><span class="muted small">${KinanLang.t('View on AliExpress')}</span>
+      </a>`).join('')}</div>`
+    : `<div class="empty"><h3>${esc(KinanLang.t(r.error || r.message || 'No matching products on AliExpress'))}</h3></div>`;
+  v.innerHTML = `<a class="back" href="#/">${ICONS.back} Shop</a>${head}${content}`;
+  $('#again').onclick = () => $('#scamfile').click();
 }
 
 async function walletPage() {

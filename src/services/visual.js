@@ -94,7 +94,7 @@ async function search(image, market) {
     });
   } catch (e) { throw httpError(503, 'Search by photo is busy — try again in a moment'); }
   if (!d.found || !String(d.query || '').trim()) return { query: '', alternatives: [], items: [], message: 'No product found in this photo' };
-  const items = match(d, 40, market);
+  const items = market?.recognitionOnly ? [] : match(d, 40, market);
   return { query: String(d.query).trim().slice(0, 80), alternatives: (d.alternatives || []).map((x) => String(x).trim().slice(0, 60)).filter(Boolean).slice(0, 6), category: d.category || '', criteria: constraints(d), items };
 }
 
