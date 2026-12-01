@@ -904,6 +904,42 @@ const VIEWS = {
       $('#trgo').onclick = async () => { $('#trgo').disabled = true; try { await api('/api/admin/trends/run', 'POST', {}); toast('Scanning — refresh in a few minutes'); } catch (e) { toast(e.message); } };
     }).catch((e) => { const el = $('#trendscard'); if (el) el.innerHTML = `<h2>📈 Winning products &amp; keywords</h2><p class="warn">${esc(e.message)}</p>`; });
     trendsCard();
+    const keywordAnchor = $('#aluracard') || $('#keywords');
+    if (keywordAnchor) {
+      keywordAnchor.insertAdjacentHTML('afterend', '<div class="card" id="amazonkwcard"><h2>Amazon search keywords</h2><p class="muted" aria-live="polite">Loading…</p></div>');
+      const card = $('#amazonkwcard');
+      const amazonCard = async () => {
+        if (!card.isConnected) return;
+        try {
+          const a = await api('/api/admin/amazon-keywords');
+          card.innerHTML = `<h2>Amazon search keywords</h2>
+            <p><span class="pill ${a.configured ? 'ok' : ''}">${a.configured ? 'DataForSEO configured' : 'DataForSEO not configured'}</span></p>
+            <p><span>Live products processed</span> <b dir="ltr">${a.products_done}/${a.products_live}</b></p>
+            <p><span>Spend today (USD)</span> <b dir="ltr">${a.used_today.toFixed(5)} / ${a.daily.toFixed(5)}</b></p>
+            ${a.paused_until ? `<p class="small warn"><span>Paused until</span> <time>${esc(new Date(a.paused_until).toLocaleString())}</time></p>` : ''}
+            ${a.last_error ? `<p class="small bad">${esc(a.last_error)}</p>` : ''}
+            <p class="row"><button class="btn" ${!a.configured || a.running || a.paused_until || a.used_today >= a.daily ? 'disabled' : ''}>Update keywords now</button><span class="muted" aria-live="polite">${a.running ? 'Updating keywords…' : ''}</span></p>
+            ${a.top.length ? `<details ${card.querySelector('details')?.open ? 'open' : ''}><summary>Busiest Amazon phrases</summary><table><thead><tr><th>Search</th><th>Searches per month</th></tr></thead><tbody>${a.top.map((x) => `<tr><td dir="auto" data-no-tr style="overflow-wrap:anywhere">${esc(x.text)}</td><td>${esc(x.volume.toLocaleString())}</td></tr>`).join('')}</tbody></table></details>` : ''}`;
+          const button = card.querySelector('button');
+          const message = card.querySelector('[aria-live]');
+          button.onclick = async () => {
+            button.disabled = true;
+            message.textContent = 'Updating keywords…';
+            try {
+              await api('/api/admin/amazon-keywords/run', 'POST');
+              setTimeout(amazonCard, 1000);
+            } catch {
+              message.textContent = 'Could not start keyword update';
+              button.disabled = false;
+            }
+          };
+          if (a.running) setTimeout(amazonCard, 5000);
+        } catch {
+          card.innerHTML = '<h2>Amazon search keywords</h2><p class="bad">Could not load Amazon keyword status</p>';
+        }
+      };
+      amazonCard();
+    }
     const kwCard = () => api('/api/admin/keywords').then((k) => {
       const el = $('#keywords'); if (!el) return;
       const setup = `<details ${k.configured ? '' : 'open'}><summary>Setup</summary><ol class="small">
