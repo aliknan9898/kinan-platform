@@ -106,4 +106,10 @@ function companyLines() {
   return o.companyNumber ? [o.name, o.address, `Registered in ${o.registeredIn}, company no. ${o.companyNumber}`].filter(Boolean) : [];
 }
 
-module.exports = { config, configProblems, companyLines };
+/** One short legal line for the bottom of documents: "KINAN COMMERCE LTD · Registered in England and Wales, no. … · address". */
+function companyFooter() {
+  const o = config.operator;
+  return o.companyNumber ? `${o.name} · Registered in ${o.registeredIn}, company no. ${o.companyNumber} · Registered office: ${o.address}` : '';
+}
+
+module.exports = { config, configProblems, companyLines, companyFooter };
