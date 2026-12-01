@@ -945,6 +945,7 @@ r('GET', '/api/admin/advertising', ADMIN, async ({ url }) => {
   }
   return cached(`advertising|${platform}|${from}|${to}`, 60e3, () => advertising.report(platform, from, to));
 });
+r('GET', '/api/admin/social/status', ADMIN, async () => cached('admin-social-status', 30e3, () => require('./services/social').connections()));
 r('GET', '/api/admin/instagram/status', ADMIN, async () => require('./services/instagram').checkConnection());
 r('GET', '/api/admin/kinan', ADMIN, async ({ url }) => require('./services/kinanDash').dashboard({ days: url.searchParams.get('days') }));
 r('GET', '/api/admin/kinan/products.csv', ADMIN, async ({ url, res }) => {
@@ -1638,6 +1639,11 @@ const server = http.createServer(async (req, res) => {
       if (p === '/catalogue' || p === '/catalog') return page(res, 'catalogue.html');
       if (p === '/robots.txt') { res.writeHead(200, { 'Content-Type': 'text/plain; charset=utf-8', 'Cache-Control': 'public, max-age=3600' }); return res.end(seo.robots()); }
       if (p === '/sitemap.xml') { res.writeHead(200, { 'Content-Type': 'application/xml; charset=utf-8', 'Cache-Control': 'public, max-age=1800' }); return res.end(seo.sitemap()); }
+      if (p === '/feeds/meta.xml' && process.env.META_CATALOG_FEED_ENABLED === '1') {
+        const feed = await cached('meta-catalog-feed', 300e3, () => seo.metaCatalogFeed());
+        res.writeHead(200, { 'Content-Type': 'application/xml; charset=utf-8', 'Cache-Control': 'public, max-age=300' });
+        return res.end(feed);
+      }
       if (p === '/feeds/google.xml') { res.writeHead(200, { 'Content-Type': 'application/xml; charset=utf-8', 'Cache-Control': 'public, max-age=1800' }); return res.end(seo.merchantFeed()); }
       if (p === '/reset') return page(res, 'reset.html');
       if (legal.PAGES[p]) {

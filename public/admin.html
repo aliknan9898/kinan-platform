@@ -971,8 +971,9 @@ const VIEWS = {
     v.innerHTML = `
       <div class="card" id="aecard"><h2>AliExpress</h2><p class="muted">Loading…</p></div>
       ${isAdmin() ? `<div class="card" id="tbcard"><h2>Supplier integration — Kinan’s account</h2><p class="muted">Loading…</p></div>
-      <div class="card"><h2>Instagram</h2><div class="row"><button type="button" class="btn ghost" id="instagram-check">Check connection</button>
-        <span class="muted" id="instagram-status" role="status">@kinanshop4u</span></div></div>` : ''}
+      <div class="card"><h2>Social media</h2>
+        <button type="button" class="btn ghost" id="social-check">Check accounts</button>
+        <div id="social-status" role="status" aria-live="polite"></div></div>` : ''}
       <div class="card" id="bgcard"><h2>Banggood</h2><p class="muted">Loading…</p></div>
       <div class="card" id="nsscard"><h2>NextSmartShip — China warehouse &amp; shipping</h2><p class="muted">Loading…</p></div>
       ${isAdmin() ? '<div class="card" id="setupcard"><h2>Setup status</h2><p class="muted">Loading…</p></div>' : ''}`;
@@ -1050,27 +1051,44 @@ const VIEWS = {
       }).catch(() => {});
       const f = $('#nssf'); if (f) f.onsubmit = async (e) => { e.preventDefault(); const x = Object.fromEntries(new FormData(f)); try { await api('/api/admin/nss/settings', 'PUT', { auto_create: Boolean(x.auto_create), auto_ship: Boolean(x.auto_ship), shipping: x.shipping, max_days: Number(x.max_days) }); $('#nssm').textContent = 'Saved.'; } catch (err) { $('#nssm').textContent = err.message; } };
     }).catch(() => {});
-    const instagramCheck = v.querySelector('#instagram-check');
-    if (instagramCheck) instagramCheck.onclick = async () => {
-      const status = v.querySelector('#instagram-status');
-      instagramCheck.disabled = true;
-      status.textContent = 'Checking Instagram…';
+    const socialCheck = v.querySelector('#social-check');
+    if (socialCheck) socialCheck.onclick = async () => {
+      const status = v.querySelector('#social-status');
+      const tr = (label) => KinanLang.t(label);
+      socialCheck.disabled = true;
+      status.textContent = tr('Checking social accounts…');
       try {
-        const result = await api('/api/admin/instagram/status');
-        const messages = {
-          connected: `Connected to @${result.username}`,
-          wrong_account: `Expected @kinanshop4u, received @${result.username}`,
-          not_configured: 'Set INSTAGRAM_ACCESS_TOKEN on the server.',
-          invalid_account_id: 'INSTAGRAM_ACCOUNT_ID must be numeric.',
-          meta_error: `Meta rejected the request (HTTP ${result.httpStatus}${result.code ? `, code ${result.code}` : ''}). Check token and permissions.`,
-          unexpected_response: 'Meta did not return an Instagram username.',
-          unavailable: 'Could not complete the request to Meta. Try again.',
+        const result = await api('/api/admin/social/status');
+        if (renderSeq !== startedView) return;
+        const accounts = { facebook: 'Facebook', instagram: 'Instagram', tiktok: 'TikTok', whatsapp: 'WhatsApp Business', telegram: 'Telegram' };
+        const labels = {
+          connected: 'Account verified', wrong_account: 'Different account connected', not_configured: 'Setup required',
+          invalid_account_id: 'Invalid account ID', meta_error: 'Provider rejected the connection',
+          provider_error: 'Provider rejected the connection', authorization_required: 'Authorization required',
+          configured: 'Configured', rate_limit: 'Provider rate limit reached', unavailable: 'Connection check unavailable',
+          unexpected_response: 'Unexpected provider response',
         };
-        status.textContent = messages[result.status] || 'Unknown connection status.';
+        status.replaceChildren();
+        const list = document.createElement('ul');
+        for (const [channel, name] of Object.entries(accounts)) {
+          const info = result[channel];
+          const row = document.createElement('li');
+          row.textContent = `${tr(name)} · ${tr(labels[info?.status] || 'Connection check unavailable')}${info?.account ? ` (${info.account})` : ''}`;
+          list.append(row);
+        }
+        status.append(list);
+        if (result.catalogEnabled) {
+          const link = document.createElement('a');
+          link.href = '/feeds/meta.xml';
+          link.textContent = tr('Open Meta catalog feed');
+          status.append(link);
+        } else {
+          status.append(tr('Meta catalog feed disabled'));
+        }
       } catch {
-        status.textContent = 'Could not run the connection check.';
+        status.textContent = tr('Connection check unavailable');
       } finally {
-        instagramCheck.disabled = false;
+        socialCheck.disabled = false;
       }
     };
     api('/api/admin/aliexpress').then((aeS) => {
