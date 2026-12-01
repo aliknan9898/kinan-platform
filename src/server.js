@@ -1288,6 +1288,9 @@ r('GET', '/api/admin/reviews', CARE, async () => db.reviews.all().sort((a, b) =>
 r('PATCH', '/api/admin/reviews/:id', CARE, async ({ req, params }) => { const x = db.reviews.get(params.id); if (!x) throw httpError(404, 'Not found'); const b = await readJson(req); growth.resetRatings(); return db.reviews.update(x.id, { status: b.status === 'hidden' ? 'hidden' : 'published' }); });
 r('POST', '/api/admin/orders/:id/cancel', FIN, async ({ params, user }) => orders.decorate(await orders.cancelOrder(params.id, user.id)));
 r('GET', '/api/admin/staff-roles', ADMIN, async () => auth.STAFF_ROLES);
+// One-off notices to all sellers (owner only; each seller gets each notice once)
+r('GET', '/api/admin/notices/:id', ADMIN, async ({ user, params }) => { if (!user.owner) throw httpError(403, 'Owner only'); return require('./services/notices').preview(params.id) || Promise.reject(httpError(404, 'Unknown notice')); });
+r('POST', '/api/admin/notices/:id/send', ADMIN, async ({ user, params }) => { if (!user.owner) throw httpError(403, 'Owner only'); return require('./services/notices').send(params.id) || Promise.reject(httpError(404, 'Unknown notice')); });
 /** Admin → Users: Kinan's own store and the staff who run it (owner only). */
 r('GET', '/api/admin/kinan-store', ADMIN, async ({ user }) => {
   if (!user.owner) throw httpError(403, 'Owner only');
