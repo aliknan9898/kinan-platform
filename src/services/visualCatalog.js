@@ -98,45 +98,75 @@ function shown(u) {
 
 // ---------------- AliExpress search: by photo, then by words ----------------
 
-// VERIFY: the dropshipping image search method and its argument shape must be confirmed in the AliExpress console
-// (App Management → API permissions). The account's answer is remembered: a permission refusal switches image search
-// off for 12 hours and the words search is used alone.
-const IMAGE_METHOD = () => process.env.AE_IMAGE_SEARCH_METHOD || 'aliexpress.ds.image.searchV2';
-const imageState = { status: 'untested', checked_at: null, off_until: 0, reason: null };
-const PERMISSION = /permission|not authori[sz]ed|insufficient|InvalidApi|api.*(not|does not) exist|isv\.|access.?denied|appkey|not.*(open|available).*app/i;
+// AliExpress dropshipping image search. Documented shape (aliexpress.ds.image.search): flat parameters target_language,
+// target_currency, product_cnt (≤150), sort, shpt_to and image_file_bytes (the image, at most 100 KB). The newer
+// aliexpress.ds.image.searchV2 is tried first and the older name when the gateway does not know it; the method that
+// answers is remembered. VERIFY in the AliExpress console (App Management → API permissions) which one the app has.
+// Backing off keeps shoppers from waiting: a permission refusal → 12 h, an unknown method on both names → 12 h,
+// any other failure → 1 h, a timeout → 15 min. The words search is always used as well.
+const IMAGE_METHODS = () => [...new Set([process.env.AE_IMAGE_SEARCH_METHOD, 'aliexpress.ds.image.searchV2', 'aliexpress.ds.image.search'].filter(Boolean))];
+const IMAGE_MAX_BYTES = 100 * 1024;
+const imageState = { status: 'untested', method: null, checked_at: null, off_until: 0, reason: null };
+const UNKNOWN_METHOD = /InvalidApi|invalid.?method|api.*(not|does not) exist|method.*not.*(exist|found)|isv\.invalid-method/i;
+const PERMISSION = /permission|not authori[sz]ed|insufficient|isv\.|access.?denied|appkey|not.*(open|available).*app/i;
 
 function withTimeout(promise, ms) {
   let t;
   return Promise.race([promise, new Promise((resolve) => { t = setTimeout(() => resolve({ timeout: true }), ms); })]).finally(() => clearTimeout(t));
 }
 
+/** The base64 bytes of a JPEG/PNG/WebP data URL, or null when it is not one or is over AliExpress's 100 KB limit. */
+function imageBytes(dataUrl) {
+  const m = String(dataUrl || '').match(/^data:image\/(?:jpeg|png|webp);base64,([A-Za-z0-9+/=]+)$/);
+  if (!m) return null;
+  const size = Math.floor(m[1].length * 3 / 4) - (m[1].endsWith('==') ? 2 : m[1].endsWith('=') ? 1 : 0);
+  return size > 0 && size <= IMAGE_MAX_BYTES ? m[1] : null;
+}
+
+function backOff(status, reason, ms) {
+  Object.assign(imageState, { status, checked_at: now(), reason: String(reason || '').slice(0, 160), off_until: now() + ms });
+}
+
 async function byImage(image, country) {
   if (process.env.AE_IMAGE_SEARCH === '0') return { status: 'off', rows: [] };
   if (imageState.off_until > now()) return { status: 'unsupported', rows: [] };
-  const bytes = String(image || '').split(',')[1];
+  const bytes = imageBytes(image);
   if (!bytes) return { status: 'skipped', rows: [] };
-  try {
-    const ae = require('../aliexpress/client');
-    const tok = await require('./aliexpress').token();
-    const j = await withTimeout(ae.call(IMAGE_METHOD(), {
-      param0: { image_file_bytes: bytes, product_cnt: 30, shpt_to: supplierCode('aliexpress', country), target_currency: String(config.currency).toUpperCase(), target_language: 'EN', sort: 'LAST_VOLUME_DESC' }
-    }, tok), 9000);
-    if (j && j.timeout) return { status: 'timeout', rows: [] };
+  const ae = require('../aliexpress/client');
+  const params = { image_file_bytes: bytes, product_cnt: 40, shpt_to: supplierCode('aliexpress', country), target_currency: String(config.currency).toUpperCase(), target_language: 'EN', sort: 'LAST_VOLUME_DESC' };
+  const methods = imageState.method ? [imageState.method] : IMAGE_METHODS();
+  let lastError = null;
+  for (const method of methods) {
+    let j;
+    try {
+      const tok = await require('./aliexpress').token();
+      j = await withTimeout(ae.call(method, params, tok), 9000);
+    } catch (e) {
+      lastError = e;
+      const text = `${e.message} ${e.code || ''}`;
+      if (UNKNOWN_METHOD.test(text)) continue; // try the other name
+      if (PERMISSION.test(text)) {
+        backOff('no_permission', `${method}: ${e.message}`, 12 * 3600e3);
+        console.warn(`[visual] AliExpress refused ${method} for this app — words search only for 12 h:`, e.message);
+        return { status: 'unsupported', rows: [] };
+      }
+      backOff('error', `${method}: ${e.message}`, 3600e3);
+      return { status: 'error', rows: [] };
+    }
+    if (j && j.timeout) { backOff('timeout', `${method}: no answer in 9 s`, 15 * 60e3); return { status: 'timeout', rows: [] }; }
     const rows = require('./aeSourcing').findAll(j, ['itemId', 'item_id', 'product_id', 'productId']).map((x) => ({
       id: String(x.itemId || x.item_id || x.product_id || x.productId),
       title: String(x.title || x.subject || x.product_title || ''),
       image: x.product_main_image_url || x.itemMainPic || x.item_main_pic || x.itemMainPicUrl || x.image || null,
-      orders: (() => { const n = Number(String(x.lastest_volume ?? x.orders ?? x.volume ?? '').replace(/[,+\s]/g, '')); return Number.isSafeInteger(n) && String(x.lastest_volume ?? x.orders ?? x.volume ?? '').trim() !== '' ? n : null; })(),
+      orders: (() => { const raw = String(x.lastest_volume ?? x.orders ?? x.volume ?? '').trim(); const n = Number(raw.replace(/[,+\s]/g, '')); return raw !== '' && Number.isSafeInteger(n) ? n : null; })(),
       via: 'image'
     })).filter((x) => ID.test(x.id));
-    Object.assign(imageState, { status: 'ok', checked_at: now(), reason: null });
+    Object.assign(imageState, { status: 'ok', method, checked_at: now(), reason: null, off_until: 0 });
     return { status: 'ok', rows };
-  } catch (e) {
-    const denied = PERMISSION.test(String(e.message)) || PERMISSION.test(String(e.code || ''));
-    Object.assign(imageState, { status: denied ? 'no_permission' : 'error', checked_at: now(), reason: String(e.message).slice(0, 160), off_until: denied ? now() + 12 * 3600e3 : 0 });
-    if (denied) console.warn('[visual] AliExpress image search refused for this account — words search only for 12 h:', e.message);
-    return { status: denied ? 'unsupported' : 'error', rows: [] };
   }
+  backOff('unknown_method', `none of ${methods.join(', ')} is available: ${lastError?.message || ''}`, 12 * 3600e3);
+  imageState.method = null;
+  return { status: 'unsupported', rows: [] };
 }
 
 async function byWords(query, country) {
@@ -482,9 +512,9 @@ async function adopt(ref, optionId, country, user) {
 function capability() {
   const aes = require('./aliexpress');
   return {
-    connected: aes.apiReady(), words_search: 'aliexpress.ds.text.search', image_search: { method: IMAGE_METHOD(), ...imageState, enabled: process.env.AE_IMAGE_SEARCH !== '0' },
+    connected: aes.apiReady(), words_search: 'aliexpress.ds.text.search', image_search: { methods: IMAGE_METHODS(), max_image_kb: IMAGE_MAX_BYTES / 1024, ...imageState, enabled: process.env.AE_IMAGE_SEARCH !== '0' },
     product_details: 'aliexpress.ds.product.get', shipping: 'aliexpress.ds.freight.query'
   };
 }
 
-module.exports = { find, quotes, preview, adopt, capability, seal, open, brandClean, productImage, _reset() { quoteCache.clear(); adoptions.clear(); adopting = false; Object.assign(imageState, { status: 'untested', checked_at: null, off_until: 0, reason: null }); } };
+module.exports = { find, quotes, preview, adopt, capability, seal, open, brandClean, productImage, _reset() { quoteCache.clear(); adoptions.clear(); adopting = false; Object.assign(imageState, { status: 'untested', method: null, checked_at: null, off_until: 0, reason: null }); } };
