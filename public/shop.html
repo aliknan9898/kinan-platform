@@ -208,6 +208,19 @@
   .track ul { margin: 0; padding: 0; }
   .orderrow { display: grid; grid-template-columns: 1fr auto; gap: 6px 12px; padding: 14px 0; border-bottom: 1px solid var(--line); text-decoration: none; color: inherit; }
   .orderrow:last-child { border-bottom: 0; }
+  /* Orders list: a small photo + product name per order, a compact reference, and a select-to-delete mode */
+  .orderrow.olist { grid-template-columns: 56px minmax(0, 1fr) auto; align-items: center; }
+  .oselecting .orderrow.olist { grid-template-columns: 24px 44px minmax(0, 1fr) auto; gap: 6px 10px; }
+  .oselecting .othumb { width: 44px; height: 44px; }
+  .orderrow .ocheck { display: none; align-items: center; justify-content: center; }
+  .oselecting .orderrow .ocheck { display: flex; }
+  .orderrow .ocheck input { width: 20px; height: 20px; accent-color: var(--jade); }
+  .oselecting .orderrow[data-hide="0"] { opacity: .45; }
+  .othumb { width: 56px; height: 56px; border-radius: var(--r-md); overflow: hidden; background: var(--chip); display: grid; place-items: center; }
+  .othumb img { width: 100%; height: 100%; object-fit: cover; }
+  .otitle { font-weight: 600; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; line-height: 1.3; }
+  .oref { font-size: 12px; letter-spacing: .02em; margin-top: 2px; }
+  .oselbar { position: sticky; bottom: calc(env(safe-area-inset-bottom, 0px) + 72px); z-index: 5; display: flex; gap: 8px; align-items: center; justify-content: space-between; flex-wrap: wrap; padding: 10px 12px; margin-top: 10px; border: 1px solid var(--line); border-radius: var(--r-md); background: var(--card, var(--bg)); box-shadow: 0 6px 20px rgba(0,0,0,.18); }
   .pagehead { padding: 22px 0 12px; display: flex; align-items: end; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
   .install { display: none; }
   footer { border-top: 1px solid var(--line); padding: 22px 0 30px; margin-top: 12px; }
@@ -1911,11 +1924,45 @@ async function ordersList() {
   const LY_STATUS = { pending_confirmation: ['بانتظار التأكيد', 'Awaiting confirmation'], confirmed: ['تم التأكيد', 'Confirmed'], packed: ['تم التجهيز', 'Packed'], dispatched: ['في الطريق', 'On its way'], delivery_attempted: ['محاولة توصيل', 'Delivery attempted'], rescheduled: ['أعيدت جدولة التوصيل', 'Rescheduled'], delivered: ['تم التسليم', 'Delivered'], refused: ['رُفض الاستلام', 'Refused'], returned_to_sender: ['أعيد للمرسل', 'Returned to sender'], cancelled: ['أُلغي', 'Cancelled'], returned: ['مُرتجع', 'Returned'] };
   const lyHtml = ly.length ? `<h2 style="margin:18px 0 8px" data-no-tr>${esc(cs('lyOrders'))}</h2><div class="panel" data-no-tr>${ly.map((o) => `<div class="orderrow"><div><b>${esc(o.id.slice(-8).toUpperCase())}</b><div class="muted">${date(o.created_at, false)} · ${esc(o.recipient.city || '')} · ${o.lines.reduce((a, l) => a + l.qty, 0)}</div>${(o.tracking_history || []).map((event) => `<div class="small">${esc(KinanLang.lang === 'ar' ? event.ar : event.en)} · ${date(event.at, false)}</div>`).join('')}${o.deliveries.map((d) => `<div class="small">${esc(KinanLang.lang === 'ar' ? d.label.ar : d.label.en)}${d.tracking ? ` · ${esc(d.tracking)}` : ''}</div>`).join('')}</div>
       <div style="text-align:end"><b>${money(o.totals.total_lyd, 'LYD')}</b><div>${pill((LY_STATUS[o.delivery_status] || [o.delivery_status, o.delivery_status])[KinanLang.lang === 'ar' ? 0 : 1], '')}</div><div class="small muted">${esc(o.payment.method === 'cod' ? cs('lyCod') : '')}</div></div></div>`).join('')}</div>` : '';
-  v.innerHTML = `<div class="pagehead"><h1>Your orders</h1></div>${lyHtml}${list.length ? `<div class="panel">${list.map((o) => {
+  const HIDEABLE = ['delivered', 'cancelled', 'refunded'];
+  const canHide = list.some((o) => HIDEABLE.includes(o.status));
+  v.innerHTML = `<div class="pagehead"><h1>Your orders</h1>${canHide ? '<button class="btn ghost sm" id="osel" type="button">Select</button>' : ''}</div>${lyHtml}${list.length ? `<div class="panel" id="olist">${list.map((o) => {
     const [label, cls] = ORDER_STATUS[o.status] || [o.status_label, ''];
-    return `<a class="orderrow" href="#/orders/${esc(o.id)}"><div><b>Order ${esc(o.id.slice(-8).toUpperCase())}</b><div class="muted">${date(o.created_at, false)} · ${o.lines.reduce((a, l) => a + l.qty, 0)} item(s)</div></div>
-      <div style="text-align:end"><b>${money(o.total, o.currency)}</b><div>${pill(label, cls)}</div>${o.hold ? `<div>${pill('Stored', 'warn')}</div>` : ''}</div></a>`; }).join('')}</div>`
+    const first = o.lines[0] || {}; const more = o.lines.length - 1;
+    const pic = o.lines.map((l) => l.image).find(Boolean);
+    return `<a class="orderrow olist" href="#/orders/${esc(o.id)}" data-oid="${esc(o.id)}" data-hide="${HIDEABLE.includes(o.status) ? 1 : 0}">
+      <span class="ocheck"><input type="checkbox" tabindex="-1" aria-label="Select order" ${HIDEABLE.includes(o.status) ? '' : 'disabled'}></span>
+      <span class="othumb">${pic ? K.img(pic, 120, 'alt="" loading="lazy"') : ''}</span>
+      <div style="min-width:0"><div class="otitle" data-no-tr>${esc(first.title || '')}${more > 0 ? ` <span class="muted small">+${more}</span>` : ''}</div><div class="muted oref"><span data-no-tr>#${esc(o.id.slice(-8).toUpperCase())}</span> · ${date(o.created_at, false)} · ${o.lines.reduce((a, l) => a + l.qty, 0)} item(s)</div></div>
+      <div style="text-align:end"><b>${money(o.total, o.currency)}</b><div>${pill(label, cls)}</div>${o.hold ? `<div>${pill('Stored', 'warn')}</div>` : ''}</div></a>`; }).join('')}</div>
+    <div class="oselbar" id="oselbar" hidden><label class="row" style="gap:8px;align-items:center"><input type="checkbox" id="oall" style="width:20px;height:20px;accent-color:var(--jade)"><span>Select all</span></label><span class="muted small" id="ocount" data-no-tr></span><span class="row" style="gap:8px"><button class="btn ghost sm" id="ocancel" type="button">Cancel</button><button class="btn sm" id="odel" type="button" disabled>Delete</button></span></div>`
     : ly.length ? '' : `<div class="empty"><h3>No orders yet</h3><p>When you place an order, you can follow it here.</p><a class="btn" href="#/">Start shopping</a></div>`}`;
+  wireOrderSelect();
+}
+/** Select-to-delete on the orders list. "Delete" only removes finished orders from the customer's own list; the order is kept. */
+function wireOrderSelect() {
+  const btn = $('#osel'); const box = $('#olist'); if (!btn || !box) return;
+  const bar = $('#oselbar'); const all = $('#oall'); const del = $('#odel');
+  const boxes = () => $$('#olist .orderrow[data-hide="1"] input');
+  const sync = () => { const n = boxes().filter((c) => c.checked).length; del.disabled = !n; del.textContent = n ? `${KinanLang.t('Delete')} (${n})` : KinanLang.t('Delete'); $('#ocount').textContent = ''; all.checked = n > 0 && n === boxes().length; };
+  const setMode = (on) => { box.classList.toggle('oselecting', on); bar.hidden = !on; btn.hidden = on; if (!on) boxes().forEach((c) => { c.checked = false; }); sync(); };
+  btn.onclick = () => setMode(true);
+  $('#ocancel').onclick = () => setMode(false);
+  all.onchange = () => { boxes().forEach((c) => { c.checked = all.checked; }); sync(); };
+  box.onclick = (e) => {
+    if (!box.classList.contains('oselecting')) return;
+    const row = e.target.closest('.orderrow'); if (!row) return;
+    e.preventDefault();
+    if (row.dataset.hide !== '1') { toast(KinanLang.t('Only delivered or cancelled orders can be deleted')); return; }
+    const c = row.querySelector('input'); c.checked = !c.checked; sync();
+  };
+  del.onclick = async () => {
+    const ids = $$('#olist .orderrow[data-hide="1"]').filter((r) => r.querySelector('input').checked).map((r) => r.dataset.oid);
+    if (!ids.length || !confirm(KinanLang.t('Delete the selected orders from your list? Your receipts and records are kept.'))) return;
+    del.disabled = true;
+    try { await api('/api/buyer/orders/hide', 'POST', { ids }); toast(KinanLang.t('Deleted from your list')); ordersList(); }
+    catch (e) { toast(e.message); del.disabled = false; }
+  };
 }
 
 const STEPS = [['paid', 'Order confirmed'], ['procuring', 'Preparing your order'], ['awaiting_parcels', 'Quality check'], ['ready_to_ship', 'Checked and packed'], ['shipped', 'Dispatched — in transit to you'], ['delivered', 'Delivered']];

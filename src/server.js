@@ -585,7 +585,24 @@ r('POST', '/api/track', null, async ({ req }) => {
   const b = await readJson(req);
   try { return await require('./services/publicTrack').lookup({ ref: b.ref, email: b.email }); } catch (e) { if (e.status === 404) recordFailure(ip); throw e; }
 });
-r('GET', '/api/buyer/orders', BUYER, async ({ user }) => db.orders.all((o) => o.buyer_id === user.id).sort((a, b) => b.created_at - a.created_at).map(orders.buyerView));
+/** Orders the customer removed from their own list: finished ones only. The order record itself is kept (law, returns, support). */
+const BUYER_HIDEABLE = new Set(['delivered', 'cancelled', 'refunded']);
+const buyerHidden = (userId) => new Set(db.users.get(userId)?.hidden_orders || []);
+r('GET', '/api/buyer/orders', BUYER, async ({ user }) => {
+  const hidden = buyerHidden(user.id);
+  return db.orders.all((o) => o.buyer_id === user.id && !hidden.has(o.id)).sort((a, b) => b.created_at - a.created_at).map(orders.buyerView);
+});
+r('POST', '/api/buyer/orders/hide', BUYER, async ({ req, user }) => {
+  const ids = [...new Set((await readJson(req)).ids || [])].filter((id) => typeof id === 'string');
+  if (!ids.length || ids.length > 200) throw httpError(400, 'Choose between 1 and 200 orders');
+  for (const id of ids) {
+    const o = db.orders.get(id); if (!o || o.buyer_id !== user.id) throw httpError(404, 'Not found');
+    if (!BUYER_HIDEABLE.has(o.status)) throw httpError(409, 'Only delivered or cancelled orders can be deleted from your list');
+    if (db.returns.all((x) => x.order_id === o.id).some((x) => ['requested', 'approved'].includes(x.status))) throw httpError(409, 'This order has an open return — it stays in your list until the return is finished');
+  }
+  db.users.update(user.id, (u) => ({ ...u, hidden_orders: [...new Set([...(u.hidden_orders || []), ...ids])].slice(-5000) }));
+  return { hidden: ids.length };
+});
 r('GET', '/api/buyer/orders/:id', BUYER, async ({ user, params }) => {
   let o = db.orders.get(params.id); if (!o || o.buyer_id !== user.id) throw httpError(404, 'Not found');
   o = await require('./services/tracking').freshen(o.id); // the latest steps of the parcel when the customer opens it
