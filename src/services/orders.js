@@ -84,14 +84,23 @@ function checkPostal(address) {
 /** Customers pay in the currency they chose in the app (USD, EUR or GBP), otherwise the one for their country (UK GBP,
  *  Europe EUR); the order itself stays in the sale currency (USD). */
 const PAY_CURRENCIES = ['USD', 'EUR', 'GBP'];
-function chargeFor(total, country, chosen) {
+function chargeFor(total, country, chosen, lines = null, rest = null) {
   const fx = require('./fx');
   const pick = String(chosen || '').toUpperCase();
   const cur = PAY_CURRENCIES.includes(pick) && (pick === config.currency.toUpperCase() || fx.chargeRate(pick)) ? pick : fx.currencyFor(country);
   if (cur === config.currency.toUpperCase()) return {};
   const rate = fx.chargeRate(cur);
-  return rate ? { charge: { currency: cur.toLowerCase(), rate, total: money(total * rate) } } : {};
+  if (!rate) return {};
+  // Charm prices were set in this currency: charge exactly the shown unit prices, plus the rest (shipping, fees,
+  // discounts) converted — so the card is charged what the customer saw, to the cent
+  if (lines && rest !== null && lines.length && lines.every((l) => l.local_cur === cur && Number.isFinite(l.local_price))) {
+    const local = lines.reduce((a, l) => a + l.local_price * l.qty, 0);
+    return { charge: { currency: cur.toLowerCase(), rate, total: money(Math.max(0, local + rest * rate)) } };
+  }
+  return { charge: { currency: cur.toLowerCase(), rate, total: money(total * rate) } };
 }
+/** Shipping + packaging − discounts of an order (everything except the item prices), in the sale currency. */
+const restOf = (o) => (Number(o.shipping_fee) || 0) + (Number(o.packaging_fee) || 0) - (Number(o.discount) || 0);
 
 const PACKAGING = { standard: 0, no_boxes: 0, protect: Number(process.env.PACKAGING_PROTECT_FEE ?? 2) };
 const STORAGE_DAYS = Number(process.env.STORAGE_DAYS || 30);
@@ -159,7 +168,7 @@ async function checkout(buyer, { items, shipping_address, packaging = 'standard'
       image: (l.own_images || []).length ? catalog.photoUrl(l, 0, l.own_images[0]) : (l.images || [])[0] || null,
       ...(l.source === 'manual' || (l.source === 'aliexpress' && !sku.ae_sku_id) ? { own_stock: true } : {}), // typed-in stock, not synced from an API
       ...(l.last_synced_at ? { checked_at: l.last_synced_at } : {}), // when stock and price were last confirmed with the supplier
-      qty, price: routePrice?.price ?? require('./deals').priceOf(l, sku), ...(!routePrice && require('./deals').dealFor(l) ? { deal_pct: require('./deals').dealFor(l).pct, list_price: sku.price } : {}), cost_cny: sku.cost_cny
+      qty, ...(() => { if (routePrice) return { price: routePrice.price }; const cp = require('./charm').shopPrice(l, sku, address.country_code, require('./deals').priceOf(l, sku), payCur); return { price: cp.price, local_price: cp.local, local_cur: cp.cur }; })(), ...(!routePrice && require('./deals').dealFor(l) ? { deal_pct: require('./deals').dealFor(l).pct, list_price: sku.price } : {}), cost_cny: sku.cost_cny
     });
   }
   if (undeliverable.length) {
@@ -221,7 +230,7 @@ async function checkout(buyer, { items, shipping_address, packaging = 'standard'
     ...(!includedShipping && freeEu ? { free_shipping: { amount: freeEu, over: fso } } : {}),
     ...(imp.fee ? { import_fee: imp.fee, import_detail: imp } : {}),
     packaging: warehouseItems ? packaging : 'standard', packaging_fee: packagingFee, hold: Boolean(hold) && warehouseItems,
-    total: money(Math.max(0, subtotal + shipping + packagingFee - discount)), ...chargeFor(money(Math.max(0, subtotal + shipping + packagingFee - discount)), address.country_code, payCur), ...(payCur ? { pay_currency: payCur } : {}), shipping_address: address, shipping_quote: { weight_kg: ship.weight_kg, chargeable_kg: ship.chargeable_kg ?? null, zone: ship.zone, days: ship.days },
+    total: money(Math.max(0, subtotal + shipping + packagingFee - discount)), ...chargeFor(money(Math.max(0, subtotal + shipping + packagingFee - discount)), address.country_code, payCur, lines, shipping + packagingFee - discount), ...(payCur ? { pay_currency: payCur } : {}), shipping_address: address, shipping_quote: { weight_kg: ship.weight_kg, chargeable_kg: ship.chargeable_kg ?? null, zone: ship.zone, days: ship.days },
     ...(cjShip ? { cj_shipping: { method: cjShip.method, methods: cjShip.methods || {}, origins: cjShip.origins || {}, fee: cjShip.fee, days: cjShip.days, estimated: Boolean(cjShip.estimated) } } : {}),
     ...(bgShip ? { bg_shipping: { fee: bgShip.fee, days: bgShip.days, methods: bgShip.methods || [], estimated: Boolean(bgShip.estimated) } } : {}),
     status: 'pending_payment', sub_orders: [], timeline: [{ at: now(), event: 'created' }],
@@ -373,7 +382,7 @@ async function applyWallet(orderId, buyer) {
   if (bal >= o.total) return payWithWallet(orderId, buyer);
   const w = money(bal); const rest = money(o.total - w);
   if (o.payment?.provider === 'stripe') await stripe.cancelIntent(o.payment.intent_id);
-  const ch = chargeFor(rest, o.shipping_address?.country_code, o.pay_currency);
+  const ch = chargeFor(rest, o.shipping_address?.country_code, o.pay_currency, o.lines, restOf(o) - w);
   return db.orders.update(o.id, (x) => {
     const { charge, ...y } = x;
     return { ...y, ...ch, wallet_applied: w, total: rest, payment: { provider: 'stripe' }, timeline: log(x, 'wallet_applied', { amount: w }) };
@@ -384,7 +393,7 @@ function removeWallet(orderId, buyer) {
   if (!o || o.buyer_id !== buyer.id) throw httpError(404, 'Not found');
   if (o.status !== 'pending_payment' || !o.wallet_applied) return o;
   const full = money(o.total + o.wallet_applied);
-  return db.orders.update(o.id, (x) => { const { charge, wallet_applied, ...y } = x; return { ...y, ...chargeFor(full, o.shipping_address?.country_code, o.pay_currency), total: full, payment: { provider: 'stripe' } }; });
+  return db.orders.update(o.id, (x) => { const { charge, wallet_applied, ...y } = x; return { ...y, ...chargeFor(full, o.shipping_address?.country_code, o.pay_currency, o.lines, restOf(o)), total: full, payment: { provider: 'stripe' } }; });
 }
 
 /** Products typed in by hand keep their own stock count: take it when paid, give it back on cancel. */
@@ -694,8 +703,9 @@ function buyerView(o) {
   if (!o.charge) return v;
   // The customer paid in EUR / GBP: show every amount in that currency, at the rate of the payment
   const r = o.charge.rate; const c = (n) => (n ? money(n * r) : n);
-  return { ...v, currency: o.charge.currency, subtotal: c(v.subtotal), shipping_fee: c(v.shipping_fee), total: o.charge.total, discount: c(v.discount), bundle_discount: c(v.bundle_discount), wallet_applied: c(v.wallet_applied), packaging_fee: c(v.packaging_fee), shipping_due: c(v.shipping_due),
-    shipping_settled: v.shipping_settled ? { ...v.shipping_settled, diff: c(v.shipping_settled.diff) } : null, lines: v.lines.map((l) => ({ ...l, price: c(l.price) })), charged: { currency: o.charge.currency, total: o.charge.total } };
+  const chCur = String(o.charge.currency).toUpperCase(); const exact = o.lines.length && o.lines.every((l) => l.local_cur === chCur && Number.isFinite(l.local_price));
+  return { ...v, currency: o.charge.currency, subtotal: exact ? money(o.lines.reduce((a, l) => a + l.local_price * l.qty, 0)) : c(v.subtotal), shipping_fee: c(v.shipping_fee), total: o.charge.total, discount: c(v.discount), bundle_discount: c(v.bundle_discount), wallet_applied: c(v.wallet_applied), packaging_fee: c(v.packaging_fee), shipping_due: c(v.shipping_due),
+    shipping_settled: v.shipping_settled ? { ...v.shipping_settled, diff: c(v.shipping_settled.diff) } : null, lines: v.lines.map((l, i) => ({ ...l, price: exact ? o.lines[i].local_price : c(l.price) })), charged: { currency: o.charge.currency, total: o.charge.total } };
 }
 function buyerViewBase(o) {
   const shipment = o.shipment_id ? db.shipments.get(o.shipment_id) : null;

@@ -533,7 +533,7 @@ r('POST', '/api/shipping/quote', null, async ({ req }) => {
     const picked = pricing.select(l, sku, cc, qty);
     const priced = l.status === 'active' ? pricing.priceFor(l, picked, cc, rules) : null;
     if (l.status === 'active' && !priced && pricing.routeFor(l, picked, cc, rules)) throw httpError(409, 'The delivered price is awaiting verification.');
-    subtotal += (priced?.price ?? require('./services/deals').priceOf(l, picked)) * qty;
+    subtotal += (priced?.price ?? require('./services/charm').shopPrice(l, picked, cc, require('./services/deals').priceOf(l, picked)).price) * qty;
     if (priced) hasRoutePrice = true; else extra.push(it);
   }
   const c = await cjs.quote(extra, cc);

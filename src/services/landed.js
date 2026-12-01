@@ -74,6 +74,12 @@ function priceFor(l, s, cc = null) {
   return money(c);
 }
 
+/** The lowest price that loses nothing on one unit (supplier + shipping + card fees, no margin): the checkout guard's line. */
+function breakEven(l, s, cc = null) {
+  const cost = unitCost(l, s, cc);
+  return cost > 0 ? (cost + FEE_FIXED()) / (1 - FEE_PCT()) : 0;
+}
+
 /** Net Kinan keeps on one line (price × qty) for a destination, after supplier, shipping and card fees. */
 function netOf(l, s, price, qty = 1, cc = null) {
   return money(price * qty * (1 - FEE_PCT()) - unitCost(l, s, cc) * qty);
@@ -150,4 +156,4 @@ function rules() {
   return { net_margin_pct: Math.round(MARGIN() * 100), card_fee_pct: Math.round(FEE_PCT() * 1000) / 10, card_fee_fixed: FEE_FIXED(), eu_duty_eur: DUTY_EUR(), eu_handling_per_ae_parcel: HANDLING(), ae_default_ship: AE_SHIP() };
 }
 
-module.exports = { minPrice, priceFor, unitCost, aeShip, netOf, importCharges, guard, repriceKinan, rules, isEU, originOf, VAT };
+module.exports = { minPrice, priceFor, breakEven, unitCost, aeShip, netOf, importCharges, guard, repriceKinan, rules, isEU, originOf, VAT };

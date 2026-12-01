@@ -417,7 +417,8 @@ function buyerPrice(l, s, country) {
   const pricing = require('./routePricing');
   const selected = pricing.select(l, s, country);
   const priced = pricing.priceFor(l, selected, country);
-  return priced ? { price: priced.price, landed_price: true } : { price: require('./deals').priceOf(l, s) };
+  // approved delivered prices (shipping included) keep their verified figure; every other price is charm-priced
+  return priced ? { price: priced.price, landed_price: true } : { price: require('./charm').shopPrice(l, s, country, require('./deals').priceOf(l, s)).price };
 }
 
 function toBuyerViewRaw(l, seller, country) {
