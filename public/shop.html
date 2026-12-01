@@ -2787,7 +2787,7 @@ async function searchByPhoto(file) {
   if (!photoResult.supplierLoading) return;
 
   try {
-    const { providers } = await api('/api/search/image/suppliers', 'POST', { query: photoResult.query });
+    const { providers } = await api('/api/search/image/suppliers', 'POST', { query: photoResult.query, criteria: photoResult.criteria });
     if (!isCurrent()) return;
     Object.assign(photoResult, { providers, supplierLoading: false });
   } catch {

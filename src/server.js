@@ -685,8 +685,8 @@ r('POST', '/api/search/image', null, async ({ req, url }) => {
 });
 r('POST', '/api/search/image/suppliers', null, async ({ req, url }) => {
   throttleLight(req);
-  const { query } = await readJson(req);
-  return { providers: await require('./services/visualSuppliers').search(query, countryOf(req, url)) };
+  const { query, criteria } = await readJson(req);
+  return { providers: await require('./services/visualSuppliers').search(query, countryOf(req, url), criteria) };
 });
 r('GET', '/api/buyer/wallet', BUYER, async ({ user }) => shopSvc.walletOf(user.id));
 r('POST', '/api/buyforme/parse', null, async ({ req }) => { throttleLight(req); const b = await readJson(req); return require('./services/buyforme').parse(b.text || b.link); });
