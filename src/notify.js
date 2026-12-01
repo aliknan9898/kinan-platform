@@ -143,9 +143,9 @@ function sellerApproved(s) {
   push.toUser(s.user_id, { title: 'Your shop is open 🎉', body: `Welcome to Kinan! “${s.shop_name}” is ready — add your first product now.`, url: '/seller#/add', ar: { title: 'تم فتح حسابك بنجاح 🎉', body: `مرحباً بك في كنان! متجرك «${s.shop_name}» جاهز، أضف أول منتج الآن.` } });
   fire(mailer.send({ to: u?.email, key: `seller-approved:${s.id}`, kind: 'seller', app: 'seller',
     subject: '🎉 Your Kinan shop is open',
-    ar: { subject: '🎉 تم فتح حسابك بنجاح', title: `مبروك ${n}! تم فتح حسابك بنجاح 🎉`, lines: [`يسعدنا أن نرحّب بك رسمياً في عائلة كنان. متجرك «${s.shop_name}» أصبح مفعّلاً.`, 'ابدأ الآن بإضافة منتجاتك من تاوباو أو علي إكسبرس أو CJ أو يدوياً. يراجع فريقنا كل منتج قبل ظهوره للعملاء.', 'نتمنى لك مبيعات كثيرة ونجاحاً كبيراً. نحن معك في كل خطوة، ويمكنك الرد على هذه الرسالة في أي وقت.'], button: { text: 'أضف أول منتج', url: `${base()}/seller#/add` } },
+    ar: { subject: '🎉 تم فتح حسابك بنجاح', title: `مبروك ${n}! تم فتح حسابك بنجاح 🎉`, lines: [`يسعدنا أن نرحّب بك رسمياً في عائلة كنان. متجرك «${s.shop_name}» أصبح مفعّلاً.`, 'ابدأ الآن باستيراد منتجاتك من الموردين المدعومين أو أضفها يدوياً. يراجع فريقنا كل منتج قبل ظهوره للعملاء.', 'نتمنى لك مبيعات كثيرة ونجاحاً كبيراً. نحن معك في كل خطوة، ويمكنك الرد على هذه الرسالة في أي وقت.'], button: { text: 'أضف أول منتج', url: `${base()}/seller#/add` } },
     title: `Congratulations ${n}! Your shop is open 🎉`,
-    lines: [`We are delighted to welcome you to the Kinan family. Your shop “${s.shop_name}” is now active.`, 'Start adding products from Taobao, AliExpress, CJ or by hand. Our team reviews each product before customers see it.', 'We wish you many sales and great success. We are with you every step — just reply to this email any time.'],
+    lines: [`We are delighted to welcome you to the Kinan family. Your shop “${s.shop_name}” is now active.`, 'Start importing products from supported suppliers or add them manually. Our team reviews each product before customers see it.', 'We wish you many sales and great success. We are with you every step — just reply to this email any time.'],
     button: { text: 'Add your first product', url: `${base()}/seller#/add` } }));
 }
 

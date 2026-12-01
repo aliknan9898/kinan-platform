@@ -144,7 +144,7 @@ K.offerInstall({ name: 'Kinan Seller', icon: '/assets/icon-seller-192.png' });
 let me = null, shop = null, cfg = { currency: 'usd', cny_rate: 7.2 };
 let draft = null; // product being imported or edited
 
-const PRODUCT_STATUS = { pending_review: ['In review', 'warn'], active: ['Live', 'ok'], paused: ['Paused', ''], rejected: ['Needs changes', 'bad'], unavailable: ['Unavailable on Taobao', 'bad'] };
+const PRODUCT_STATUS = { pending_review: ['In review', 'warn'], active: ['Live', 'ok'], paused: ['Paused', ''], rejected: ['Needs changes', 'bad'], unavailable: ['Unavailable from supplier', 'bad'] };
 const PO_STATUS_CLS = (s) => /WAIT_BUYER_P/.test(s) ? 'warn' : /CREATE_FAILED|TRADE_CLOSED/.test(s) ? 'bad' : 'ok';
 const NAV = [['#/', 'Dashboard', ICONS.home], ['#/products', 'Products', ICONS.shop], ['#/add', 'Add product', ICONS.plus], ['#/orders', 'Orders', ICONS.box], ['#/earnings', 'Earnings', ICONS.wallet], ['#/ebay', 'eBay', ICONS.tag || ICONS.shop], ['#/settings', 'Account', ICONS.user]];
 
@@ -200,7 +200,7 @@ function takeNext() {
 }
 
 function approvalBanner() {
-  if (shop.status === 'pending') return `<div class="banner"><div><b>Your shop is waiting for approval</b><div class="small">Kinan reviews new sellers before they can publish. Meanwhile, connect your Taobao account and prepare products.</div></div></div>`;
+  if (shop.status === 'pending') return `<div class="banner"><div><b>Your shop is waiting for approval</b><div class="small">Kinan reviews new sellers before they can publish. Meanwhile, connect your supplier account and prepare products.</div></div></div>`;
   if (shop.status === 'suspended') return `<div class="banner" style="background:color-mix(in srgb,var(--bad) 10%,var(--surface))"><div><b>Your shop is suspended</b><div class="small">Your products are hidden from buyers. Contact Kinan support for details.</div></div></div>`;
   return '';
 }
@@ -210,8 +210,8 @@ function taobaoCard() {
   if (cfg.taobao_kinan) return '';
   // Connected: nothing to show, unless the authorization is about to expire
   if (t.connected && !t.needs_reauth_soon) return '';
-  if (t.connected) return `<div class="banner ok"><div><b>Taobao account connected</b><div class="small">${t.account ? esc(t.account) + ' · ' : ''}Orders are bought from this account.${t.needs_reauth_soon ? ' <span class="warn">Authorization expires soon — reconnect to keep orders flowing.</span>' : ''}</div></div>${t.needs_reauth_soon ? '<button class="btn sm" data-connect>Reconnect</button>' : ''}</div>`;
-  return `<div class="banner"><div><b>Connect your Taobao account</b><div class="small">You need a Taobao Distribution Platform account to import products. Kinan buys each order from your account and ships it to our China warehouse.</div></div><button class="btn" data-connect>Connect Taobao</button></div>`;
+  if (t.connected) return `<div class="banner ok"><div><b>Supplier account connected</b><div class="small">${t.account ? esc(K.supplierCopy(t.account)) + ' · ' : ''}Orders are bought from this account.${t.needs_reauth_soon ? ' <span class="warn">Authorization expires soon — reconnect to keep orders flowing.</span>' : ''}</div></div>${t.needs_reauth_soon ? '<button class="btn sm" data-connect>Reconnect</button>' : ''}</div>`;
+  return `<div class="banner"><div><b>Connect your supplier account</b><div class="small">You need a supplier distribution account to import products. Kinan buys each order from your account and ships it to our China warehouse.</div></div><button class="btn" data-connect>Connect supplier</button></div>`;
 }
 function wireConnect() {
   $$('[data-connect]').forEach((b) => b.onclick = async () => {
@@ -231,7 +231,7 @@ async function dashboard() {
   const toPay = cfg.taobao_kinan ? 0 : summary.awaiting;
   v.innerHTML = `<div class="head"><div><h1>Hello, ${esc(shop.shop_name)}</h1><p class="muted">Here’s what needs your attention today.</p></div><a class="btn" href="#/add">Add product</a></div>
     ${approvalBanner()}${taobaoCard()}
-    ${toPay ? `<div class="banner" style="background:color-mix(in srgb,var(--bad) 9%,var(--surface))"><div><b>${toPay} order${toPay > 1 ? 's' : ''} waiting for your payment to Taobao</b><div class="small">Unpaid purchase orders are closed by Taobao at the deadline and the buyer is refunded.</div></div><a class="btn" href="#/orders">Pay now</a></div>` : ''}
+    ${toPay ? `<div class="banner" style="background:color-mix(in srgb,var(--bad) 9%,var(--surface))"><div><b>${toPay} order${toPay > 1 ? 's' : ''} waiting for your supplier payment</b><div class="small">Unpaid purchase orders are closed by the supplier at the deadline and the buyer is refunded.</div></div><a class="btn" href="#/orders">Pay now</a></div>` : ''}
     <div class="kpis">
       <a class="kpi" href="#/ebay"><span>Sell on eBay</span><b>🏷</b></a>
       <a class="kpi" href="#/products"><span>Live products</span><b>${count('active')}</b></a>
@@ -258,7 +258,7 @@ async function dashboard() {
 function attentionPanel(summary, toPay) {
   const { counts, earnings: earn } = summary;
   const rows = [
-    [toPay, 'Orders waiting for your Taobao payment', '#/orders', 'bad'],
+    [toPay, 'Orders waiting for your supplier payment', '#/orders', 'bad'],
     [summary.problems, 'Orders with a purchase problem', '#/orders', 'bad'],
     [counts.rejected, 'Products that need changes', '#/products', 'bad'],
     [counts.unavailable, 'Products unavailable at the supplier', '#/products', 'warn'],
@@ -318,15 +318,15 @@ async function products() {
         <div style="min-width:0;display:grid;gap:4px"><div class="t">${esc(p.title)}</div>
           <div class="row">${pill(lab, cls)}<span class="muted">${money(lo, p.currency)}${hi !== lo ? ` – ${money(hi, p.currency)}` : ''} · ${p.skus.length} option${p.skus.length > 1 ? 's' : ''}</span></div>
           ${p.status === 'rejected' && p.review?.reason ? `<div class="small bad">Kinan’s note: ${esc(p.review.reason)}</div>` : ''}
-          ${p.sync_error ? `<div class="small warn">${esc(p.sync_error)}</div>` : ''}
+          ${p.sync_error ? `<div class="small warn">${esc(K.supplierCopy(p.sync_error))}</div>` : ''}
           ${p.ai_review?.at && p.ai_review.decision === 'ok' ? `<div class="small muted">✓ Checked by Kinan AI${[p.ai_review.removed_photos ? `${p.ai_review.removed_photos} photo(s) taken off` : '', (p.ai_review.photo_issues || []).some((x) => x.verdict === 'fix') ? 'some photos have text or blur — upload cleaner ones if you can' : ''].filter(Boolean).map((x) => ` · ${x}`).join('')}</div>` : ''}
           ${p.price_alert?.skus?.length ? `<div class="small bad">${p.supplier_hidden ? "Kinan price went up" : "Supplier price went up"} — ${p.price_alert.skus.map((s) => `${esc(s.props || 'Standard')}: price ${money(s.price, p.currency)} < cost ${money(s.cost, p.currency)}`).join('; ')}.${p.price_alert.paused ? ' Paused to avoid a loss.' : ''} Raise the price.</div>` : ''}</div>
         <div class="row acts">
           ${p.supplier_hidden ? `<button class="btn sm ghost" data-kprice="${esc(p.id)}">Change price</button>` : `<a class="btn sm ghost" href="${['manual', 'aliexpress'].includes(p.source) ? '#/manual/' : '#/edit/'}${esc(p.id)}">Edit</a>`}
           ${p.status === 'active' ? `<button class="btn sm ghost" data-st="paused" data-id="${esc(p.id)}">Pause</button>` : ''}
           ${p.status === 'paused' ? `<button class="btn sm" data-st="active" data-id="${esc(p.id)}">Go live</button>` : ''}
-          ${p.source === 'kinan' || p.supplier_hidden ? '<span class="pill">Kinan catalogue · Kinan ships it</span>' : p.source === 'cj' ? `<span class="pill">${shop?.supplier_imports ? 'CJdropshipping' : 'Kinan'} · ships direct</span><button class="btn sm quiet" data-sync="${esc(p.id)}">Refresh</button>` : p.source === 'aliexpress' ? `<span class="pill">${shop?.supplier_imports ? 'AliExpress' : 'Kinan'} · ships direct</span>${p.ae_product_id && cfg.aliexpress?.import ? `<button class="btn sm quiet" data-sync="${esc(p.id)}">Refresh</button>` : ''}` : p.source === 'manual' ? '<span class="muted small">Added manually</span>' : `<button class="btn sm quiet" data-sync="${esc(p.id)}" title="Refresh cost and stock from Taobao">Refresh</button>`}
-        </div></div>`; }).join('') || `<div class="empty"><h3>${list.length ? 'Nothing in this list' : 'No products yet'}</h3><p>Paste a Taobao link to import your first product.</p><a class="btn" href="#/add">Add product</a></div>`}</section>
+          ${p.source === 'kinan' || p.supplier_hidden ? '<span class="pill">Kinan catalogue · Kinan ships it</span>' : p.source === 'cj' ? `<span class="pill">${shop?.supplier_imports ? 'CJdropshipping' : 'Kinan'} · ships direct</span><button class="btn sm quiet" data-sync="${esc(p.id)}">Refresh</button>` : p.source === 'aliexpress' ? `<span class="pill">${shop?.supplier_imports ? 'AliExpress' : 'Kinan'} · ships direct</span>${p.ae_product_id && cfg.aliexpress?.import ? `<button class="btn sm quiet" data-sync="${esc(p.id)}">Refresh</button>` : ''}` : p.source === 'manual' ? '<span class="muted small">Added manually</span>' : `<button class="btn sm quiet" data-sync="${esc(p.id)}" title="Refresh supplier cost and stock">Refresh</button>`}
+        </div></div>`; }).join('') || `<div class="empty"><h3>${list.length ? 'Nothing in this list' : 'No products yet'}</h3><p>Paste a supplier link to import your first product.</p><a class="btn" href="#/add">Add product</a></div>`}</section>
     <p class="muted">New products and changes to titles, descriptions or photos are reviewed by Kinan before buyers see them. Price changes go live right away.</p>`;
   v.insertAdjacentHTML('beforeend', sellerPager(result));
   wireSellerPager((page) => { productPage = page; products(); });
@@ -666,7 +666,7 @@ async function manualForm(id, aeFlag) {
   const m = { source: ex ? (ex.source === 'aliexpress' ? 'aliexpress' : 'taobao') : (aeFlag ? 'aliexpress' : 'taobao'), images: [...(ex?.own_images || []), ...(ex?.source === 'aliexpress' ? ex.images || [] : [])], variants: ex ? ex.skus.map((s) => ({ name: s.props, price: s.price, stock: s.stock, cost_cny: (ex.source === 'aliexpress' ? s.cost_sale : s.cost_cny) ?? '' })) : [{ name: '', price: '', stock: 99, cost_cny: '' }] };
   v.innerHTML = `<div class="head"><div><a class="muted" href="#/add" style="text-decoration:none">← Add product</a><h1>${ex ? 'Edit product' : 'Add a product manually'}</h1></div></div>
     <form class="panel stack" id="mf" style="max-width:760px">
-      <div class="stack" style="gap:6px"><b>Where does it come from?</b><div class="seg" id="srcseg"><button type="button" data-src="taobao">Taobao</button><button type="button" data-src="aliexpress">AliExpress</button></div>
+      <div class="stack" style="gap:6px"><b>Where does it come from?</b><div class="seg" id="srcseg"><button type="button" data-src="taobao">${ex ? 'Supplier platform' : 'Taobao'}</button><button type="button" data-src="aliexpress">AliExpress</button></div>
         <span class="muted small" id="srchint"></span></div>
       <label class="field"><span id="linklabel">Link</span><input name="source_link" placeholder="Paste the product link or share text" value="${esc(ex?.source_link || '')}"><span class="muted small">Only Kinan sees this — we use it to buy the item when it sells.</span></label>
       <label class="field">Title (shown to customers)<input name="title" required maxlength="200" value="${esc(ex?.title || '')}" placeholder="e.g. Splash-proof fleece-lined tactical jacket"></label>
@@ -705,7 +705,7 @@ async function manualForm(id, aeFlag) {
   };
   const paintSrc = () => {
     $$('#srcseg button').forEach((b) => b.classList.toggle('on', b.dataset.src === m.source));
-    $('#linklabel').textContent = m.source === 'aliexpress' ? 'AliExpress link' : 'Taobao / Tmall link';
+    $('#linklabel').textContent = m.source === 'aliexpress' ? 'AliExpress link' : ex ? 'Supplier link' : 'Taobao / Tmall link';
     $('#srchint').textContent = m.source === 'aliexpress' ? `Ships straight from AliExpress to the customer (about ${cfg.aliexpress?.delivery_days || '7–15'} days). Cost is in ${String(cfg.currency || 'usd').toUpperCase()}.` : 'Ships to Kinan’s China warehouse, is checked, then sent to the customer with their other items. Cost is in CNY (¥).';
     paintVars();
   };
@@ -756,21 +756,21 @@ function editorScreen() {
       <div class="stack-lg">
         <section class="panel stack"><h2>Details</h2>
           <label class="field">Title buyers will see<input name="title" required maxlength="200" value="${esc(d.title)}"></label>
-          <span class="muted">Write a clear English title. Taobao titles are often in Chinese and full of keywords.</span>
+          <span class="muted">Write a clear English title. Supplier titles are often in Chinese and full of keywords.</span>
           <label class="field">Description<textarea name="description" rows="6" maxlength="5000" placeholder="Material, size, what’s in the box…">${esc(d.description)}</textarea></label>
           <label class="field">Search keywords<input name="keywords" maxlength="600" value="${esc((d.keywords || []).join(', '))}" placeholder="e.g. winter jacket, waterproof, hiking"><span class="muted small">Separate with commas. Customers who search these words find your product.</span></label>
           ${catSelect(d.category)}
           <div class="panel flat stack aibox" id="aibox"></div>
         </section>
         <section class="panel stack"><h2>Photos</h2>
-          ${noMaterial ? '<div class="callout">This item comes from Taobao’s general catalog, so its Taobao photos can’t be used. Add your own photos — buyers won’t see the product without them.</div>'
-            : d.taobao_images.length ? `<div class="small muted">From Taobao</div><div class="photos">${d.taobao_images.slice(0, 8).map((u) => `<img src="${esc(u)}" alt="" referrerpolicy="no-referrer" loading="lazy">`).join('')}</div>` : ''}
+          ${noMaterial ? '<div class="callout">This item comes from the supplier’s general catalog, so its original photos can’t be used. Add your own photos — buyers won’t see the product without them.</div>'
+            : d.taobao_images.length ? `<div class="small muted">${d.mode === 'new' ? 'From Taobao' : 'Supplier photos'}</div><div class="photos">${d.taobao_images.slice(0, 8).map((u) => `<img src="${esc(u)}" alt="" referrerpolicy="no-referrer" loading="lazy">`).join('')}</div>` : ''}
           <label class="field">Your own photos (one https link per line, shown first)<textarea name="own_images" rows="3" placeholder="https://…">${esc(d.own_images.join('\n'))}</textarea></label>
           <label class="check"><input type="checkbox" name="rights" ${d.own_images.length ? 'checked' : ''}><span>I own these photos or have permission to use them.</span></label>
         </section>
         <section class="panel stack"><div class="row between"><h2>Prices</h2>
             <div class="row small"><span class="muted">Markup</span><input id="mk" type="number" min="0" max="500" value="${esc(shop.default_markup_pct)}" style="width:80px;min-height:36px">%<button type="button" class="btn sm quiet" id="mkgo">Apply to all</button></div></div>
-          <div class="scroll"><table><thead><tr><th>Option</th><th>Taobao cost</th><th>Your price (${esc(cfg.currency.toUpperCase())})</th><th>Margin</th><th>Stock</th></tr></thead><tbody>
+          <div class="scroll"><table><thead><tr><th>Option</th><th>Supplier cost</th><th>Your price (${esc(cfg.currency.toUpperCase())})</th><th>Margin</th><th>Stock</th></tr></thead><tbody>
             ${d.skus.map((s, i) => `<tr><td>${esc(variantLabel(s.props))}</td><td class="muted">¥${num(s.cost_cny)} <span class="small">(${money(costInSale(s.cost_cny), cfg.currency)})</span></td>
               <td><input class="price-in" type="number" min="0.01" step="0.01" required value="${esc(s.price)}" data-p="${i}"></td>
               <td class="margin" data-m="${i}"></td><td>${s.stock >= 200 ? '200+' : s.stock}</td></tr>`).join('')}
@@ -846,7 +846,7 @@ function orderRow(o) {
   // Direct (supplier-to-customer) purchases describe the same thing as the order status in more detail: show one pill.
   const pills = p && p.direct
     ? pill(p.status_label, ['AE_SHIPPED', 'AE_DELIVERED'].includes(p.status) ? 'ok' : p.status === 'AE_CANCELLED' ? 'bad' : 'warn')
-    : pill(o.status_label, tone(o.status)) + (p ? pill(p.manual ? p.status_label : `Taobao: ${p.status_label}`, PO_STATUS_CLS(p.status)) : '');
+    : pill(o.status_label, tone(o.status)) + (p ? pill(p.manual ? p.status_label : `Supplier: ${p.status_label}`, PO_STATUS_CLS(p.status)) : '');
   const purchases = o.purchases || (p ? [p] : []);
   const parcels = purchases.map((part, i) => {
     const links = (part.logistics || []).map((x) => {
@@ -868,7 +868,7 @@ function orderRow(o) {
     <ul class="olines">${o.lines.map((l) => `<li><span class="qty">${l.qty}×</span><span dir="auto">${esc(l.title)}${l.props ? ` <span class="muted">(${esc(variantLabel(l.props))})</span>` : ''}</span></li>`).join('')}</ul>
     <div class="row opills">${pills}${due && p.pay_deadline ? `<span class="small bad">Pay by ${date(p.pay_deadline)}</span>` : ''}</div>
     ${parcels}
-    <div class="row oacts">${due && !cfg.taobao_kinan ? `<button class="btn sm" data-pay="${esc(o.id)}">Pay Taobao</button>` : ''}${purchases.some((part) => !part.manual && (!part.direct || (part.logistics || []).length)) ? `<button class="btn sm ghost" data-osync="${esc(o.id)}">${p.direct ? 'Refresh tracking' : 'Refresh'}</button>` : ''}<button class="btn sm quiet" data-msgs="${esc(o.id)}">Messages</button></div>
+    <div class="row oacts">${due && !cfg.taobao_kinan ? `<button class="btn sm" data-pay="${esc(o.id)}">Pay supplier</button>` : ''}${purchases.some((part) => !part.manual && (!part.direct || (part.logistics || []).length)) ? `<button class="btn sm ghost" data-osync="${esc(o.id)}">${p.direct ? 'Refresh tracking' : 'Refresh'}</button>` : ''}<button class="btn sm quiet" data-msgs="${esc(o.id)}">Messages</button></div>
     ${isCancelled(o) ? `<div class="row"><button type="button" class="btn sm ghost" data-ohide="${esc(o.id)}">Remove from my list</button></div>` : ''}
     <div class="stack" data-mbox="${esc(o.id)}" hidden></div></div></details>`;
 }
@@ -878,7 +878,7 @@ function isCancelled(o) {
   return ['cancelled', 'refunded'].includes(o.status) || (parts.length > 0 && parts.every((part) => /CANCEL/i.test(part.status || '')));
 }
 function wireOrderActions() {
-  $$('[data-pay]').forEach((b) => b.onclick = async () => { if (!confirm('Pay this purchase order from your Taobao Distribution account balance?')) return; b.disabled = true; try { await api(`/api/seller/orders/${b.dataset.pay}/pay`, 'POST'); toast('Payment sent to Taobao'); } catch (e) { toast(e.message); } route(); });
+  $$('[data-pay]').forEach((b) => b.onclick = async () => { if (!confirm('Pay this purchase order from your supplier account balance?')) return; b.disabled = true; try { await api(`/api/seller/orders/${b.dataset.pay}/pay`, 'POST'); toast('Payment sent to the supplier'); } catch (e) { toast(e.message); } route(); });
   $$('[data-osync]').forEach((b) => b.onclick = async () => { b.disabled = true; try { await api(`/api/seller/orders/${b.dataset.osync}/sync`, 'POST'); toast('Order updated'); } catch (e) { toast(e.message); } route(); });
   $$('[data-ohide]').forEach((b) => b.onclick = async () => { b.disabled = true; try { await api(`/api/seller/orders/${b.dataset.ohide}/hide`, 'POST'); b.closest('details.ocard')?.remove(); toast('Removed from your list'); } catch (e) { b.disabled = false; toast(e.message); } });
   const all = $('#ohideall'); if (all) all.onclick = async () => { if (!confirm('Remove all cancelled orders from your list? Kinan keeps its records; they just stop showing here.')) return; all.disabled = true; try { const r = await api('/api/seller/orders/hide-cancelled', 'POST'); toast(`${r.hidden} removed from your list`); } catch (e) { toast(e.message); } route(); };
@@ -889,7 +889,7 @@ async function orders() {
   orderPage = result.page;
   const list = result.items;
   const cancelled = list.filter(isCancelled); const active = list.filter((o) => !isCancelled(o));
-  v.innerHTML = `<div class="head"><div><h1>Orders</h1><p class="muted">${cfg.taobao_kinan ? 'Kinan orders and pays the supplier for every order and ships it to the customer — nothing to do on your side. ' : shop.taobao?.connected ? `For products imported from Taobao, Kinan creates a purchase order from your account. ${shop.auto_pay ? 'Automatic payment is on.' : 'Pay each one before its deadline.'} Kinan buys AliExpress and manually added products for you.` : 'Kinan buys AliExpress and manually added products for you.'}</p></div></div>
+  v.innerHTML = `<div class="head"><div><h1>Orders</h1><p class="muted">${cfg.taobao_kinan ? 'Kinan orders and pays the supplier for every order and ships it to the customer — nothing to do on your side. ' : shop.taobao?.connected ? `For imported products, Kinan creates a purchase order from your account. ${shop.auto_pay ? 'Automatic payment is on.' : 'Pay each one before its deadline.'} Kinan buys AliExpress and manually added products for you.` : 'Kinan buys AliExpress and manually added products for you.'}</p></div></div>
     <section class="panel">${active.map(orderRow).join('') || `<div class="empty"><h3>${cancelled.length ? 'No open orders' : 'No orders yet'}</h3><p>Paid orders for your products appear here.</p></div>`}</section>
     ${cancelled.length ? `<details class="panel ocancelled"><summary><b>Cancelled orders</b> <span class="muted">(${cancelled.length})</span></summary>${cancelled.map(orderRow).join('')}<div class="row" style="padding-top:12px"><button type="button" class="btn sm ghost" id="ohideall">Remove all cancelled from my list</button></div></details>` : ''}
     <p class="muted">Buyer names and addresses stay private. Kinan takes care of delivery to the buyer.</p>`;
@@ -1066,7 +1066,7 @@ function settings() {
         <div class="row"><label class="btn sm quiet" style="cursor:pointer">Upload<input type="file" accept="image/png,image/jpeg,image/webp" id="logofile" hidden></label><button type="button" class="btn sm ghost" id="logorm">Remove</button></div></div></div>
       <label class="field">Shop description<textarea name="description" maxlength="600" rows="3" placeholder="What you sell and why customers will love it">${esc(shop.description || '')}</textarea></label>
       <label class="field">Return policy<textarea name="return_policy" maxlength="1500" rows="4" placeholder="e.g. Returns accepted within 7 days of delivery only if the item arrives damaged or different from the listing.">${esc(shop.return_policy || '')}</textarea><span class="muted small">Shown on your shop page and on every product. Keep it clear — international returns are expensive.</span></label>
-      <label class="field">Default markup on Taobao cost (%)<input name="default_markup_pct" type="number" min="0" max="500" value="${esc(shop.default_markup_pct)}"></label>
+      <label class="field">Default markup on supplier cost (%)<input name="default_markup_pct" type="number" min="0" max="500" value="${esc(shop.default_markup_pct)}"></label>
       <div class="row"><button class="btn">Save</button><span class="muted">Commission: ${esc(shop.profit_commission_pct ?? 20)}% of profit (${esc(shop.commission_pct)}% of the price on products you ship yourself) · Status: ${esc(shop.status)}</span></div>
     </form>
     ${shop.status === 'active' ? `<section class="panel row between" style="max-width:640px"><span><b>Your shop in Kinan Shop</b><br><span class="muted small">See your store the way customers do.</span></span><a class="btn sm ghost" href="/#/s/${esc(shop.id)}" target="_blank" rel="noopener">View shop</a></section>` : ''}
@@ -1286,7 +1286,7 @@ function wireInstall() {
   // which comes back without the #part
   if (!me && location.hash && location.hash !== '#/') rememberNext(location.hash);
   if (me) takeNext();
-  if (!me) authScreen('in', loginError); else { route(); if (connected) toast('Taobao account connected'); }
+  if (!me) authScreen('in', loginError); else { route(); if (connected) toast('Supplier account connected'); }
   K.registerSW();
   try { K.presence('seller'); } catch { /* optional */ }
 })();

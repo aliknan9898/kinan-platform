@@ -81,3 +81,27 @@ test('emails use the app colour and the KINAN name', () => {
   assert.ok(!/#0e7c66|#141b3a/.test(shop + seller), 'old colours gone');
   assert.match(shop, /#036747/); assert.match(seller, /#4b319b/); assert.match(shop, />KINAN</);
 });
+
+test('supplier branding is confined to adding a product in the seller UI', async () => {
+  const vm = require('node:vm');
+  const location = { pathname: '/shop', hash: '#/request' };
+  const error = 'Taobao authorization expired — تاوباو';
+  const context = {
+    location, URLSearchParams,
+    window: { addEventListener() {} },
+    document: { addEventListener() {} },
+    fetch: async () => ({ ok: false, status: 409, json: async () => ({ error }) })
+  };
+  const K = vm.runInNewContext(read('assets/common.js') + '\nK', context);
+  assert.equal(K.supplierCopy('Taobao'), 'Supplier');
+  await assert.rejects(K.api('/api/buyforme/parse'), /Supplier authorization expired — المورد/);
+  location.pathname = '/seller';
+  location.hash = '#/add';
+  await assert.rejects(K.api('/api/seller/import'), (err) => err.message === error);
+  location.hash = '#/manual/existing-product';
+  await assert.rejects(K.api('/api/seller/products/existing-product'), /Supplier authorization expired/);
+  assert.match(read('seller.html'), /<b>From Taobao<\/b>/);
+  for (const page of ['shop', 'admin', 'warehouse', 'legal/terms', 'legal/privacy']) {
+    assert.doesNotMatch(read(page + '.html'), /Taobao|تاوباو/);
+  }
+});
