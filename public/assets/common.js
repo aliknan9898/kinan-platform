@@ -15,6 +15,13 @@ const K = (() => {
   const date = (t, withTime = true) => t ? new Date(Number(t)).toLocaleString(locale(), withTime ? { dateStyle: 'medium', timeStyle: 'short' } : { dateStyle: 'medium' }) : '—';
   const plain = (html) => String(html || '').replace(/<style[\s\S]*?<\/style>|<script[\s\S]*?<\/script>/gi, '').replace(/<[^>]+>/g, ' ').replace(/&nbsp;/g, ' ').replace(/\s+/g, ' ').trim();
 
+  const supplierCopy = (value) => String(value ?? '')
+    .replace(/\bTAOBAO_APP_KEY\b/g, 'supplier API key')
+    .replace(/\bTAOBAO_APP_SECRET\b/g, 'supplier API secret')
+    .replace(/\bdistributor\.taobao\.global\b/gi, 'the supplier portal')
+    .replace(/\btaobao\b/gi, 'Supplier')
+    .replace(/تاوباو/g, 'المورد');
+
   let onUnauthorized = null;
   async function api(path, method = 'GET', body, { signal } = {}) {
     // The shop's delivery country (set once the customer confirms it) goes with every request; catalogue answers
@@ -29,7 +36,11 @@ const K = (() => {
     }
     if (r.status === 401 && onUnauthorized) onUnauthorized();
     if (r.status === 503 && j.maintenance) maintenanceScreen(j);
-    if (!r.ok) throw Object.assign(new Error(j.error || r.statusText || 'Request failed'), { status: r.status, code: j.code, details: j.details });
+    if (!r.ok) {
+      const message = j.error || r.statusText || 'Request failed';
+      const addingProduct = /^\/seller\/?$/.test(location.pathname) && /^#\/(?:add|review|manual\/?)(?:$|\?)/.test(location.hash);
+      throw Object.assign(new Error(addingProduct ? message : supplierCopy(message)), { status: r.status, code: j.code, details: j.details });
+    }
     return j;
   }
 
@@ -352,7 +363,7 @@ const K = (() => {
     var list = ev.length ? '<ul class="jrny-ev">' + ev.slice(0, 3).map(row).join('') + '</ul>' + (ev.length > 3 ? '<details><summary class="small">' + esc(tr('All updates')) + ' (' + ev.length + ')</summary><ul class="jrny-ev">' + ev.slice(3).map(row).join('') + '</ul></details>' : '') : '';
     return '<div class="trk">' + bar + bad + list + '</div>';
   }
-  return { journey, sized, img, presence, googleButton, takeLoginError, $, $$, esc, money, num, date, plain, api, toast, brand, LOGO, ORDER_STATUS, pill, ICONS, registerSW, footer, SOCIAL, offerInstall, installSheet, isIOS, isStandalone, pushPanel, enablePush, pushState, analyticsConsent, track, set onUnauthorized(f) { onUnauthorized = f; } };
+  return { supplierCopy, journey, sized, img, presence, googleButton, takeLoginError, $, $$, esc, money, num, date, plain, api, toast, brand, LOGO, ORDER_STATUS, pill, ICONS, registerSW, footer, SOCIAL, offerInstall, installSheet, isIOS, isStandalone, pushPanel, enablePush, pushState, analyticsConsent, track, set onUnauthorized(f) { onUnauthorized = f; } };
 })();
 
 /* Script errors on this page go to the server (and from there to Sentry, when it is set up): at most 5 per page view,

@@ -2,7 +2,7 @@
 // Proprietary and confidential. See LICENSE.
 'use strict';
 /**
- * Buyer orders → per-seller Taobao purchase orders → China warehouse → outbound shipment.
+ * Buyer orders → per-seller Warehouse purchase orders → China warehouse → outbound shipment.
  *
  * Lifecycle (order.status):
  *  pending_payment → paid → procuring → awaiting_parcels → ready_to_ship → shipped → delivered
@@ -35,10 +35,10 @@ const log = (order, event, extra = {}) => [...(order.timeline || []), { at: now(
 
 const TB_STATUS_LABEL = {
   ...aliexpress.LABEL,
-  MANUAL_TO_BUY: 'To buy by hand on Taobao', MANUAL_BOUGHT: 'Bought — waiting for Taobao to ship',
+  MANUAL_TO_BUY: 'To buy manually from the supplier', MANUAL_BOUGHT: 'Bought — waiting for supplier shipment',
   LOCAL_PENDING: 'Submitting', BULIDING: 'Being created', BUILDING: 'Being created',
   WAIT_BUYER_P: 'Awaiting seller payment', WAIT_BUYER_PAY: 'Awaiting seller payment',
-  WAIT_SELLER_SEND_GOODS: 'Paid, awaiting Taobao shipment', WAIT_BUYER_CONFIRM_GOODS: 'Shipped to warehouse',
+  WAIT_SELLER_SEND_GOODS: 'Paid, awaiting supplier shipment', WAIT_BUYER_CONFIRM_GOODS: 'Shipped to warehouse',
   TRADE_CLOSED: 'Closed', CREATE_FAILED: 'Creation failed'
 };
 const ORDER_STATUS_LABEL = {
@@ -455,7 +455,7 @@ async function procure(orderId) {
     } catch (e) {
       sub.status = 'CREATE_FAILED';
       sub.error = /GOODS_UN_BUILD_RELATION|B-10-00-005/.test(String(e.code) + e.message)
-        ? 'Check mp_id/mp_sku_id, channel PANAMA_DG, and that Kinan’s Taobao account is connected (Admin → Overview)'
+        ? 'Check mp_id/mp_sku_id, channel PANAMA_DG, and that Kinan’s supplier account is connected (Admin → Overview)'
         : e.message;
     }
     db.orders.update(o.id, { sub_orders: subs });
@@ -519,7 +519,7 @@ async function syncSub(orderId, outer) {
   for (const lg of sub.logistics) {
     if (!db.parcels.find((p) => p.tracking === lg.tracking)) {
       db.parcels.insert({ order_id: o.id, seller_id: sub.seller_id, outer_purchase_id: outer, tracking: lg.tracking, carrier: lg.carrier, mp_sku_id: lg.mp_sku_id, status: 'expected' });
-      try { require('../push').telegram(`📦 Taobao parcel on its way to the NSS China warehouse: ${lg.carrier || ''} ${lg.tracking} (order ${o.id.slice(-8).toUpperCase()}). Create the receiving order at NSS — Admin → NextSmartShip lists the SKU and quantity.`); } catch { /* optional */ }
+      try { require('../push').telegram(`📦 Supplier parcel on its way to the NSS China warehouse: ${lg.carrier || ''} ${lg.tracking} (order ${o.id.slice(-8).toUpperCase()}). Create the receiving order at NSS — Admin → NextSmartShip lists the SKU and quantity.`); } catch { /* optional */ }
     }
   }
   db.orders.update(o.id, (x) => ({ ...x, sub_orders: x.sub_orders.map((s) => (s.outer_purchase_id === outer ? sub : s)) }));
@@ -642,7 +642,7 @@ async function cancelOrder(orderId, by) {
   for (const s of cjSubs) await cj.cancel(s);
   if (cjSubs.length) db.orders.update(o.id, (x) => ({ ...x, sub_orders: x.sub_orders.map((s) => cjSubs.find((c) => c.outer_purchase_id === s.outer_purchase_id) || s) }));
   if (o.sub_orders.some((s) => s.status === 'WAIT_BUYER_CONFIRM_GOODS')) {
-    throw httpError(409, 'A Taobao seller already shipped part of this order — use the after-sales (refund) flow');
+    throw httpError(409, 'A supplier already shipped part of this order — use the after-sales (refund) flow');
   }
   for (const s of o.sub_orders) {
     if (s.direct) continue; // AliExpress / CJ handled above

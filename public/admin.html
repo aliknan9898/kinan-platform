@@ -242,7 +242,7 @@ let googleSignin = false; let cfg = {};
 // [tab, label, roles that see it]
 const ALL_TABS = [
   ['smart-import', 'Smart Import Center', 'admin'],
-  ['smart-import-taobao','Taobao','admin'],['smart-import-aliexpress','AliExpress','admin'],['smart-import-cj','CJdropshipping','admin'],
+  ['smart-import-taobao','Supplier platform','admin'],['smart-import-aliexpress','AliExpress','admin'],['smart-import-cj','CJdropshipping','admin'],
   ['smart-import-1688','1688','admin'],['smart-import-buckydrop','BuckyDrop','admin'],['smart-import-hiobuy','HIOBuy','admin'],['smart-import-banggood','Banggood','admin'],
   ['overview','Overview','*'],['team-orders','Order status','operator'],['team','Staff & activity','owner'],['control','Control centre','admin'],['partners','Partner API (B2B)','admin'],['imports','Live Imports','admin'],['ai-tools','AI & Product Research','*'],
   ['connections','Integrations','*'],['tools','Admin Tools','admin'],['kinan','KINAN Business','admin'],['advertising','Advertising','admin'],['mail','KINAN Email','owner operator'],['platforms','Product Catalog','admin'],['listings','Product Review','admin'],['cj','CJdropshipping','admin procurement'],['ebay','eBay','admin'],
@@ -870,7 +870,7 @@ const VIEWS = {
       const usd = (n) => `$${Number(n || 0).toFixed(n < 1 ? 3 : 2)}`;
       if (!st.enabled) {
         el.innerHTML = `<h2>AI assistant</h2><p><span class="pill warn">Not switched on</span></p>
-          <p class="muted">Everything is ready: sellers get “Improve with AI” (title, description, Arabic, keywords and a photo check) when adding or editing a product from Taobao, CJ, Banggood or by hand, and Kinan’s own products — including the Christmas Shop — are rewritten automatically.</p>
+          <p class="muted">Everything is ready: sellers get “Improve with AI” (title, description, Arabic, keywords and a photo check) when adding or editing a product from suppliers or by hand, and Kinan’s own products — including the Christmas Shop — are rewritten automatically.</p>
           <p class="muted">To switch it on: create an API key at <a href="https://platform.claude.com" target="_blank" rel="noopener">platform.claude.com</a> → Keys, then add <code>ANTHROPIC_API_KEY</code> in Render → Environment. Optional: <code>AI_MODEL</code> (default <code>${esc(st.model)}</code>).</p>
           <p class="muted small">${esc(st.pending)} Kinan products are waiting to be rewritten. With ${esc(st.model)} that costs about ${usd(st.pending * (st.price_per_million.input * 0.0015 + st.price_per_million.output * 0.0006))}.</p>`;
         return;
@@ -960,7 +960,7 @@ const VIEWS = {
     const startedView = renderSeq;
     v.innerHTML = `
       <div class="card" id="aecard"><h2>AliExpress</h2><p class="muted">Loading…</p></div>
-      ${isAdmin() ? `<div class="card" id="tbcard"><h2>Taobao — Kinan’s account</h2><p class="muted">Loading…</p></div>
+      ${isAdmin() ? `<div class="card" id="tbcard"><h2>Supplier integration — Kinan’s account</h2><p class="muted">Loading…</p></div>
       <div class="card"><h2>Instagram</h2><div class="row"><button type="button" class="btn ghost" id="instagram-check">Check connection</button>
         <span class="muted" id="instagram-status" role="status">@kinanshop4u</span></div></div>` : ''}
       <div class="card" id="bgcard"><h2>Banggood</h2><p class="muted">Loading…</p></div>
@@ -969,10 +969,16 @@ const VIEWS = {
     if (isAdmin()) api('/api/admin/overview').then((d) => {
       if (renderSeq !== startedView) return;
       $('#setupcard').innerHTML = `<h2>Setup status</h2>
-        ${d.config_problems.length ? `<p class="warn">Missing: ${d.config_problems.map((x) => `<code>${esc(x)}</code>`).join(' ')}</p>` : '<p class="ok">Configuration complete.</p>'}
-        <p class="muted">Taobao Callback URL: <code>${esc(d.webhook_urls.oauth_callback)}</code><br>
-        Taobao Message Service: <code>${esc(d.webhook_urls.taobao)}</code><br>Stripe Webhook: <code>${esc(d.webhook_urls.stripe)}</code><br>
+        ${d.config_problems.length ? `<p class="warn">Missing: ${d.config_problems.map((x) => `<code>${esc(K.supplierCopy(x))}</code>`).join(' ')}</p>` : '<p class="ok">Configuration complete.</p>'}
+        <p class="muted"><button class="btn ghost" type="button" id="copy-supplier-callback">Copy supplier callback URL</button><br>
+        <button class="btn ghost" type="button" id="copy-supplier-webhook">Copy supplier webhook URL</button><br>Stripe Webhook: <code>${esc(d.webhook_urls.stripe)}</code><br>
         Messages waiting to be processed: ${d.inbox_backlog}</p>`;
+      for (const [id, url] of [['#copy-supplier-callback', d.webhook_urls.oauth_callback], ['#copy-supplier-webhook', d.webhook_urls.taobao]]) {
+        $(id).onclick = async () => {
+          try { await navigator.clipboard.writeText(url); toast('Copied'); }
+          catch { toast('Could not copy the link'); }
+        };
+      }
     }).catch((error) => {
       if (renderSeq === startedView) $('#setupcard').innerHTML = `<h2>Setup status</h2><p class="err">${esc(error.message)}</p>`;
     });
@@ -1001,13 +1007,13 @@ const VIEWS = {
     }).catch(() => {});
     if (isAdmin()) api('/api/admin/taobao').then((t) => {
       const el = $('#tbcard'); if (!el) return;
-      el.innerHTML = `<h2>Taobao — Kinan’s account</h2>
-        <p>${t.connected ? `<span class="pill ok">Connected</span> ${esc(t.account || '')}${t.needs_reauth_soon ? ' <span class="pill warn">Expires soon — reconnect</span>' : ''}` : t.configured ? '<span class="pill warn">Not connected</span>' : '<span class="pill warn">Not set up</span> Add <code>TAOBAO_APP_KEY</code> and <code>TAOBAO_APP_SECRET</code>.'}</p>
-        <p class="muted">Every seller imports Taobao products through this one account — sellers never sign in to Taobao. Kinan creates and pays each purchase order; the Taobao cost is deducted from the seller’s earnings.</p>
-        ${isAdmin() ? `<div class="row">${t.configured ? `<button class="btn" id="tbconn">${t.connected ? 'Reconnect' : 'Connect Kinan’s Taobao account'}</button>` : ''}${t.connected ? '<button class="btn ghost" id="tbdis">Disconnect</button>' : ''}
-          <label><input type="checkbox" id="tbauto" ${t.prefs.auto_pay ? 'checked' : ''}> Pay purchase orders automatically from Kinan’s Taobao balance</label><span class="muted" id="tbm"></span></div>` : ''}`;
+      el.innerHTML = `<h2>Supplier integration — Kinan’s account</h2>
+        <p>${t.connected ? `<span class="pill ok">Connected</span> ${esc(K.supplierCopy(t.account))}${t.needs_reauth_soon ? ' <span class="pill warn">Expires soon — reconnect</span>' : ''}` : t.configured ? '<span class="pill warn">Not connected</span>' : '<span class="pill warn">Not set up</span> Configure the supplier API credentials on the server.'}</p>
+        <p class="muted">Sellers import products through this account without signing in to the supplier platform. Kinan creates and pays each purchase order; the supplier cost is deducted from the seller’s earnings.</p>
+        ${isAdmin() ? `<div class="row">${t.configured ? `<button class="btn" id="tbconn">${t.connected ? 'Reconnect' : 'Connect Kinan’s supplier account'}</button>` : ''}${t.connected ? '<button class="btn ghost" id="tbdis">Disconnect</button>' : ''}
+          <label><input type="checkbox" id="tbauto" ${t.prefs.auto_pay ? 'checked' : ''}> Pay purchase orders automatically from Kinan’s supplier balance</label><span class="muted" id="tbm"></span></div>` : ''}`;
       const c = $('#tbconn'); if (c) c.onclick = async () => { try { location.href = (await api('/api/admin/taobao/connect', 'POST')).url; } catch (e) { alert(e.message); } };
-      const d = $('#tbdis'); if (d) d.onclick = async () => { if (confirm('Disconnect Kinan’s Taobao account? Sellers will not be able to import from Taobao until you connect it again.')) { await api('/api/admin/taobao/disconnect', 'POST'); render(); } };
+      const d = $('#tbdis'); if (d) d.onclick = async () => { if (confirm('Disconnect Kinan’s supplier account? Sellers will not be able to import from this supplier until you reconnect it.')) { await api('/api/admin/taobao/disconnect', 'POST'); render(); } };
       const a = $('#tbauto'); if (a) a.onchange = async () => { try { await api('/api/admin/taobao/settings', 'PUT', { auto_pay: a.checked }); $('#tbm').textContent = 'Saved'; } catch (e) { $('#tbm').textContent = e.message; } };
     }).catch(() => {});
     api('/api/admin/nss').then((n) => {
@@ -1016,7 +1022,7 @@ const VIEWS = {
       const p = n.prefs;
       el.innerHTML = `<h2>NextSmartShip — China warehouse &amp; shipping</h2>
         <p>${n.connected ? `<span class="pill ok">Connected</span> ${esc(n.customer_code || '')} · balance <b>$${Number(n.balance?.available_amount || 0).toFixed(2)}</b>${n.balance?.frozen_amount ? ` (+$${Number(n.balance.frozen_amount).toFixed(2)} on hold)` : ''}` : `<span class="pill bad">Not connected</span> ${esc(n.error || '')}`}</p>
-        <p class="muted">Paid orders with Taobao / manual items are created at NextSmartShip with the customer’s address. When the goods arrive at the NSS China warehouse, the order ships automatically and the customer gets the tracking. Test-payment orders are never sent automatically. Top up the balance in the NSS portal.</p>
+        <p class="muted">Paid orders with supplier or manually added items are created at NextSmartShip with the customer’s address. When the goods arrive at the NSS China warehouse, the order ships automatically and the customer gets the tracking. Test-payment orders are never sent automatically. Top up the balance in the NSS portal.</p>
         ${isAdmin() ? `<form class="row" id="nssf"><label><input type="checkbox" name="auto_create" ${p.auto_create ? 'checked' : ''}> Create orders at NSS automatically</label>
           <label><input type="checkbox" name="auto_ship" ${p.auto_ship ? 'checked' : ''}> Ship automatically when the goods arrive</label>
           <label>Shipping <select name="shipping"><option value="cheapest" ${p.shipping === 'cheapest' ? 'selected' : ''}>Cheapest</option><option value="balanced" ${p.shipping === 'balanced' ? 'selected' : ''}>Cheapest within max days</option><option value="fastest" ${p.shipping === 'fastest' ? 'selected' : ''}>Fastest</option></select></label>
@@ -1025,10 +1031,10 @@ const VIEWS = {
       api('/api/admin/nss/receivings').then((r) => {
         const box = $('#nssrecv'); if (!box) return;
         box.innerHTML = `<h3 style="margin-top:12px">Receiving orders to create at NSS (${r.list.length})</h3>
-          <p class="muted small">NSS needs a receiving order for every parcel a Taobao seller sends to their China warehouse — created by hand in the NSS portal (Inbound → Create receiving), before the parcel arrives. One parcel = one receiving: add the tracking number (no spaces) and the products below. Turn on the labelling service (0.10 $/unit) so NSS sticks the barcode.</p>
+          <p class="muted small">NSS needs a receiving order for every parcel a supplier sends to their China warehouse — created by hand in the NSS portal (Inbound → Create receiving), before the parcel arrives. One parcel = one receiving: add the tracking number (no spaces) and the products below. Turn on the labelling service (0.10 $/unit) so NSS sticks the barcode.</p>
           ${r.list.length ? r.list.map((x) => `<div class="stack" style="border-top:1px solid var(--line);padding:8px 0"><div class="row" style="justify-content:space-between"><span>Order <b>${esc(x.order)}</b> · ${esc(x.carrier)} <code>${esc(x.tracking)}</code> <button class="btn ghost" data-copy="${esc(x.tracking)}">Copy</button></span><button class="btn" data-recv="${esc(x.id)}">Created at NSS ✓</button></div>
-            <table class="small"><tr><th>SKU</th><th>Barcode</th><th>Product</th><th>Qty</th></tr>${x.items.map((i) => `<tr><td><code>${esc(i.sku)}</code></td><td><code>${esc(i.barcode)}</code></td><td>${esc(i.name)}</td><td>${i.qty}</td></tr>`).join('')}</table></div>`).join('') : '<p class="muted small">Nothing to do — new Taobao parcels appear here as soon as the seller ships.</p>'}
-          <details><summary class="small">NSS China warehouse address (for Taobao)</summary><pre class="small" style="white-space:pre-wrap">${esc(`${r.address.name}\n${r.address.mobile}\n${r.address.state} ${r.address.city} ${r.address.district}\n${r.address.detail}\n${r.address.zip} ${r.address.country}`)}</pre></details>`;
+            <table class="small"><tr><th>SKU</th><th>Barcode</th><th>Product</th><th>Qty</th></tr>${x.items.map((i) => `<tr><td><code>${esc(i.sku)}</code></td><td><code>${esc(i.barcode)}</code></td><td>${esc(i.name)}</td><td>${i.qty}</td></tr>`).join('')}</table></div>`).join('') : '<p class="muted small">Nothing to do — new supplier parcels appear here as soon as the seller ships.</p>'}
+          <details><summary class="small">NSS China warehouse address for suppliers</summary><pre class="small" style="white-space:pre-wrap">${esc(`${r.address.name}\n${r.address.mobile}\n${r.address.state} ${r.address.city} ${r.address.district}\n${r.address.detail}\n${r.address.zip} ${r.address.country}`)}</pre></details>`;
         box.querySelectorAll('[data-copy]').forEach((b) => b.onclick = async () => { try { await navigator.clipboard.writeText(b.dataset.copy); b.textContent = 'Copied'; } catch { /* ignore */ } });
         box.querySelectorAll('[data-recv]').forEach((b) => b.onclick = async () => { await api(`/api/admin/nss/receivings/${b.dataset.recv}`, 'POST', { done: true }); b.closest('.stack').remove(); });
       }).catch(() => {});
@@ -1246,7 +1252,7 @@ const VIEWS = {
     const list = await api('/api/admin/cj/orders').catch(() => []);
     $('#cjorders').innerHTML = `<table><thead><tr><th>Order</th><th>To</th><th>CJ order</th><th>Method</th><th>CJ cost</th><th>Status</th><th>Tracking</th></tr></thead><tbody>
       ${list.flatMap((o) => o.parts.map((s) => `<tr data-id="${esc(o.id)}" style="cursor:pointer"><td><code>${esc(o.id.slice(-8))}</code><div class="muted">${date(o.created_at)}</div></td><td>${esc(o.country || '')}</td><td>${esc(s.cj_order || '—')}${s.sandbox ? ' <span class="pill bad">SANDBOX</span>' : ''}</td><td>${esc(s.method || o.cj_shipping?.method || '—')}</td><td>${s.amount ? fmtUsd(s.amount) : '—'}</td>
-        <td><span class="pill ${s.status === 'AE_DELIVERED' ? 'ok' : s.error || s.status === 'AE_CANCELLED' ? 'bad' : 'warn'}">${esc(s.label)}</span>${s.error ? `<div class="err">${esc(s.error)}</div>` : ''}</td><td>${s.tracking ? esc(s.tracking.tracking) : '—'}</td></tr>`)).join('') || '<tr><td colspan="7" class="muted">No CJ orders yet.</td></tr>'}</tbody></table>`;
+        <td><span class="pill ${s.status === 'AE_DELIVERED' ? 'ok' : s.error || s.status === 'AE_CANCELLED' ? 'bad' : 'warn'}">${esc(s.label)}</span>${s.error ? `<div class="err">${esc(K.supplierCopy(s.error))}</div>` : ''}</td><td>${s.tracking ? esc(s.tracking.tracking) : '—'}</td></tr>`)).join('') || '<tr><td colspan="7" class="muted">No CJ orders yet.</td></tr>'}</tbody></table>`;
     v.querySelectorAll('#cjorders tr[data-id]').forEach((tr) => tr.onclick = () => openOrder(tr.dataset.id));
     v.insertAdjacentHTML('afterbegin', '<div class="card" id="srccard"><h2>AI catalog builder</h2><p class="muted">Loading…</p></div>');
     sourcingCard();
@@ -1266,7 +1272,7 @@ const VIEWS = {
 
   async sellers(v) {
     const list = await api('/api/admin/sellers');
-    v.innerHTML = `<div class="card"><h2>Sellers</h2><div class="scroll"><table><thead><tr><th>Shop</th><th>Email</th><th>Identity</th><th>Taobao</th><th>Products</th><th>Sales</th><th>Commission %</th><th>Status</th><th></th></tr></thead><tbody>
+    v.innerHTML = `<div class="card"><h2>Sellers</h2><div class="scroll"><table><thead><tr><th>Shop</th><th>Email</th><th>Identity</th><th>Supplier account</th><th>Products</th><th>Sales</th><th>Commission %</th><th>Status</th><th></th></tr></thead><tbody>
       ${list.sort((a, b) => (b.verification.state === 'submitted') - (a.verification.state === 'submitted')).map((s) => `<tr><td><b>${esc(s.shop_name)}</b></td><td class="muted">${esc(s.email)}</td>
         <td>${{ none: '<span class="pill">Not sent</span>', submitted: `<button class="btn" data-kyc="${esc(s.id)}">Review</button>`, approved: `<button class="btn ghost" data-kyc="${esc(s.id)}">✓ Verified</button>`, rejected: `<button class="btn ghost" data-kyc="${esc(s.id)}">Correction asked</button>` }[s.verification.state] || ''}</td>
         <td>${s.taobao.connected ? `<span class="pill ok">Connected</span>${s.taobao.needs_reauth_soon ? ' <span class="pill warn">Expires soon</span>' : ''}` : '<span class="pill bad">Not connected</span>'}</td>
@@ -1274,7 +1280,7 @@ const VIEWS = {
         <td><input type="number" min="0" max="50" step="0.5" value="${s.commission_pct}" style="width:70px" data-com="${esc(s.id)}"></td>
         <td><span class="pill ${statusClass(s.status)}">${{ pending:'Awaiting approval', active:'Active', suspended:'Suspended' }[s.status]}</span></td>
         <td class="row">${s.status === 'active' ? `<button class="btn ghost" data-st="suspended" data-id="${esc(s.id)}">Suspend</button>` : s.status === 'suspended' && s.verification.state === 'approved' ? `<button class="btn" data-st="active" data-id="${esc(s.id)}">Re-activate</button>` : s.verification.state === 'submitted' ? '<span class="muted">Review identity first</span>' : '<span class="muted">Waiting for the seller to verify</span>'}</td></tr>`).join('') || '<tr><td colspan="9" class="muted">No sellers</td></tr>'}
-      </tbody></table></div><p class="muted">Each seller connects their own Distribution Platform account; Taobao purchases are made and paid from that account.</p></div>`;
+      </tbody></table></div><p class="muted">Each seller connects their own Distribution Platform account; supplier purchases are made and paid from that account.</p></div>`;
     v.querySelectorAll('[data-st]').forEach((b) => b.onclick = async () => { b.disabled = true; try { await api(`/api/admin/sellers/${b.dataset.id}`, 'PATCH', { status: b.dataset.st }); } catch (e) { alert(e.message); } render(); });
     v.querySelectorAll('[data-com]').forEach((i) => i.onchange = async () => { try { await api(`/api/admin/sellers/${i.dataset.com}`, 'PATCH', { commission_pct: Number(i.value) }); } catch (e) { alert(e.message); render(); } });
     v.querySelectorAll('[data-kyc]').forEach((b) => b.onclick = () => openKyc(b.dataset.kyc));
@@ -1321,7 +1327,7 @@ const VIEWS = {
   async listings(v) {
     const filter = v.dataset.lf || 'pending_review';
     const list = await api('/api/admin/listings' + (filter === 'all' ? '' : `?status=${filter}`));
-    const LST = { pending_review:'Awaiting review', active:'Live for buyers', paused:'Paused by seller', rejected:'Rejected', unavailable:'Unavailable on Taobao' };
+    const LST = { pending_review:'Awaiting review', active:'Live for buyers', paused:'Paused by seller', rejected:'Rejected', unavailable:'Unavailable from supplier' };
     const F = [['pending_review','Awaiting review'],['active','Live'],['rejected','Rejected'],['all','All']];
     v.innerHTML = `<div class="card"><div class="row" style="justify-content:space-between"><h2>Product review</h2>
         <div class="row">${F.map(([k, t]) => `<button class="btn ${k === filter ? '' : 'ghost'}" data-lf="${k}">${t}</button>`).join('')}</div></div>
@@ -1339,7 +1345,7 @@ const VIEWS = {
             <div class="row" style="align-items:flex-start;gap:12px">
               ${l.status === 'pending_review' || l.status === 'rejected' ? `<input type="checkbox" data-sel="${esc(l.id)}" style="width:22px;height:22px;margin-top:24px" aria-label="Select">` : ''}
               ${img ? `<img src="${esc(img)}" alt="" referrerpolicy="no-referrer" style="width:72px;height:72px;object-fit:cover;border-radius:8px;border:1px solid var(--line)">` : '<div class="muted" style="width:72px;height:72px;border:1px dashed var(--line);border-radius:8px;display:grid;place-items:center;font-size:11px;text-align:center">No photos</div>'}
-              <div><b>${esc(l.title)}</b>${l.title_ar ? `<div dir="rtl">${esc(l.title_ar)} <span class="muted">(${l.ar_manual ? 'Arabic by seller' : 'automatic Arabic'})</span></div>` : ''}<div class="muted">${esc(l.category || 'no category')} · ${esc(l.shop)} · ${l.source === 'aliexpress' ? `<span class="pill">AliExpress · ships direct</span>${l.source_link ? ` · <a href="${esc((l.source_link.match(/https?:\/\/\S+/) || ['https://www.aliexpress.com/item/' + l.ae_product_id + '.html'])[0])}" target="_blank" rel="noopener noreferrer">AliExpress link</a>` : ''}` : l.source === 'manual' ? `<span class="warn">Added manually</span>${l.source_link ? ` · <a href="${esc((l.source_link.match(/https?:\/\/\S+/) || [''])[0])}" target="_blank" rel="noopener noreferrer">Taobao link</a>` : ' · no link'}${l.weight_kg ? ` · ${esc(l.weight_kg)} kg` : ''}` : `Taobao <code>${esc(l.taobao_item_id)}</code> · ${l.item_type === 'WITHOUT_MATERIAL' ? '<span class="warn">General item: seller photos only</span>' : 'Distribution Platform item'}`}</div>
+              <div><b>${esc(l.title)}</b>${l.title_ar ? `<div dir="rtl">${esc(l.title_ar)} <span class="muted">(${l.ar_manual ? 'Arabic by seller' : 'automatic Arabic'})</span></div>` : ''}<div class="muted">${esc(l.category || 'no category')} · ${esc(l.shop)} · ${l.source === 'aliexpress' ? `<span class="pill">AliExpress · ships direct</span>${l.source_link ? ` · <a href="${esc((l.source_link.match(/https?:\/\/\S+/) || ['https://www.aliexpress.com/item/' + l.ae_product_id + '.html'])[0])}" target="_blank" rel="noopener noreferrer">AliExpress link</a>` : ''}` : l.source === 'manual' ? `<span class="warn">Added manually</span>${l.source_link ? ` · <a href="${esc((l.source_link.match(/https?:\/\/\S+/) || [''])[0])}" target="_blank" rel="noopener noreferrer">Open supplier link</a>` : ' · no link'}${l.weight_kg ? ` · ${esc(l.weight_kg)} kg` : ''}` : `Supplier item <code>${esc(l.taobao_item_id)}</code> · ${l.item_type === 'WITHOUT_MATERIAL' ? '<span class="warn">General item: seller photos only</span>' : 'Distribution Platform item'}`}</div>
                 <div class="muted">Submitted ${date(l.review?.submitted_at || l.created_at)}${l.review?.reason ? ` · <span class="bad">Rejection reason: ${esc(l.review.reason)}</span>` : ''}</div></div>
             </div>
             <span class="pill ${l.status === 'active' ? 'ok' : l.status === 'rejected' || l.status === 'unavailable' ? 'bad' : 'warn'}">${esc(LST[l.status] || l.status)}</span>
@@ -1666,7 +1672,7 @@ VIEWS.mail = async (v) => {
 const importPanel = '<div class="card" id="import-live" aria-live="polite"><h2>Live product imports</h2><p class="muted">Connecting to AliExpress and CJ import status…</p></div>';
 
 const supplierBadges = {
-  taobao: ['TB','#ff9b58'], aliexpress: ['AE','#ff8682'], cj: ['CJ','#ffd173'],
+  taobao: ['SP','#ff9b58'], aliexpress: ['AE','#ff8682'], cj: ['CJ','#ffd173'],
   '1688': ['1688','#ffc08b'], buckydrop: ['BD','#83b8ff'], hiobuy: ['HB','#70d6ca'], banggood: ['BG','#d1afff']
 };
 const supplierPanels = { review: 'supplier-review', usage: 'supplier-usage', settings: 'supplier-settings' };
@@ -1950,8 +1956,8 @@ VIEWS.kinan = async (v) => {
           <tr><td>Out of stock</td><td class="num ${d.catalog.out_of_stock ? 'warn' : ''}">${d.catalog.out_of_stock}</td></tr>
           <tr><td>Never sold</td><td class="num">${d.catalog.never_sold}</td></tr>
           ${Object.entries(d.catalog.by_status).map(([s2, n]) => `<tr><td class="muted">Status: ${esc(s2)}</td><td class="num">${n}</td></tr>`).join('')}
-          <tr><td class="muted">Warehouses</td><td class="num">${Object.entries(d.catalog.by_warehouse).map(([w, n]) => `${esc(w)} ${n}`).join(' · ')}</td></tr>
-          <tr><td class="muted">Sources</td><td class="num">${Object.entries(d.catalog.by_source).map(([w, n]) => `${esc(w)} ${n}`).join(' · ')}</td></tr></table></div>
+          <tr><td class="muted">Warehouses</td><td class="num">${Object.entries(d.catalog.by_warehouse).map(([w, n]) => `${esc(K.supplierCopy(w))} ${n}`).join(' · ')}</td></tr>
+          <tr><td class="muted">Sources</td><td class="num">${Object.entries(d.catalog.by_source).map(([w, n]) => `${esc(K.supplierCopy(w))} ${n}`).join(' · ')}</td></tr></table></div>
       </div>`;
   } else if (KB.sub === 'products') {
     const F = { all: ['All', () => true], live: ['Live', (p) => p.status === 'active'], selling: ['Selling', (p) => p.units > 0], never: ['Never sold', (p) => p.status === 'active' && !p.ever_sold], low: ['Margin < 20%', (p) => p.margin_pct !== null && p.margin_pct < 20], oos: ['Out of stock', (p) => p.status === 'active' && p.stock <= 0], ebay: ['On eBay', (p) => p.ebay === 'live'], xmas: ['🎄 Christmas', (p) => p.collections.includes('christmas') || p.collections.includes('xmas')], other: ['Not live', (p) => p.status !== 'active'] };
@@ -2016,11 +2022,11 @@ VIEWS.requests = async (v) => {
   const RS = { new: ['New', 'warn'], quoted: ['Price offered', 'ok'], listed: ['Listed in shop', 'ok'], declined: ['Declined', 'bad'], accepted: ['Accepted — in cart', 'ok'] };
   v.innerHTML = `<div class="card"><div class="row" style="justify-content:space-between"><h2>Item requests</h2>
       <div class="row">${[['new','New'],['quoted','Quoted'],['accepted','Accepted'],['listed','Listed'],['declined','Declined'],['all','All']].map(([k, t]) => `<button class="btn ${k === filter ? '' : 'ghost'}" data-rf="${k}">${t} (${k === 'all' ? all.length : all.filter((r) => r.status === k).length})</button>`).join('')}</div></div>
-      <p class="muted">Buy for me: customers paste a Taobao, Tmall, 1688, AliExpress or JD link. Check the item, then send the final price per item (shipping is added at checkout). When the customer accepts, it becomes a private product of the Kinan shop and goes through checkout, procurement and the warehouse like any order.</p></div>
+      <p class="muted">Buy for me: customers paste a product link from a supported marketplace. Check the item, then send the final price per item (shipping is added at checkout). When the customer accepts, it becomes a private product of the Kinan shop and goes through checkout, procurement and the warehouse like any order.</p></div>
     ${list.map((r) => `<div class="card" style="display:grid;gap:8px">
       <div class="row" style="justify-content:space-between"><div><b>${esc(r.buyer)}</b> <span class="muted">· ${date(r.created_at)} · Qty ${r.qty}</span></div><span class="pill ${RS[r.status][1]}">${RS[r.status][0]}</span></div>
-      ${r.link ? `<a href="${esc(/^https?:/i.test(r.link) ? r.link : 'https://item.taobao.com/item.htm?id=' + r.link)}" target="_blank" rel="noopener noreferrer" style="word-break:break-all">${esc(r.link)}</a>` : ''}
-      ${r.title ? `<div><b>${esc(r.title)}</b>${r.platform_name ? ` <span class="pill">${esc(r.platform_name)}</span>` : ''}</div>` : r.platform_name ? `<div><span class="pill">${esc(r.platform_name)}</span></div>` : ''}
+      ${r.link ? `<a href="${esc(/^https?:/i.test(r.link) ? r.link : 'https://item.taobao.com/item.htm?id=' + r.link)}" target="_blank" rel="noopener noreferrer" style="word-break:break-all">Open supplier link</a>` : ''}
+      ${r.title ? `<div><b>${esc(r.title)}</b>${r.platform_name ? ` <span class="pill">${esc(K.supplierCopy(r.platform_name))}</span>` : ''}</div>` : r.platform_name ? `<div><span class="pill">${esc(K.supplierCopy(r.platform_name))}</span></div>` : ''}
       ${r.variant ? `<div>Option: ${esc(r.variant)}</div>` : ''}
       ${r.note ? `<div>${esc(r.note)}</div>` : ''}
       ${r.price_cny ? `<div class="muted">Customer saw ¥${r.price_cny}${r.estimate ? ` · estimate ${fmt(r.estimate.per_item, r.estimate.currency)} per item before shipping (${fmt(r.estimate.total, r.estimate.currency)} delivered)` : ''}</div>` : ''}
@@ -2203,7 +2209,7 @@ VIEWS.countries = async (v) => {
     try {
       const r = await api(`/api/admin/eligibility/listing/${encodeURIComponent(id)}`);
       const list = r.rows.filter((x) => !cc || x.country === cc).filter((x) => cc || x.state !== 'pending_verification' || x.verified_at || x.last_error);
-      box.innerHTML = `<p><b>${esc(r.title)}</b> · ${esc(r.source)} · route ${esc(r.route)} <button class="btn sm ghost" id="eretry">Check again${cc ? ` (${cc})` : ''}</button></p>
+      box.innerHTML = `<p><b>${esc(r.title)}</b> · ${esc(K.supplierCopy(r.source))} · route ${esc(r.route)} <button class="btn sm ghost" id="eretry">Check again${cc ? ` (${cc})` : ''}</button></p>
         <div class="scroll"><table><thead><tr><th>Country</th><th>Variant</th><th>State</th><th>Reason</th><th>Days</th><th>Fee</th><th>Verified</th><th>Expires</th><th>Next retry</th><th>Last error</th></tr></thead><tbody>
         ${list.map((x) => `<tr><td>${x.country}</td><td>${esc(x.props || x.variant)}${x.in_stock ? '' : ' <span class="muted">(no stock)</span>'}</td><td>${esc(x.state)}</td><td class="muted small">${esc(x.reason || '')}</td><td>${x.max_days ?? '—'}</td><td>${x.fee ?? '—'}</td><td class="small">${when(x.verified_at)}</td><td class="small">${when(x.expires_at)}</td><td class="small">${when(x.next_retry_at)}</td><td class="small">${x.last_error ? esc(`${x.last_error.kind}: ${x.last_error.message}`) : ''}</td></tr>`).join('') || '<tr><td colspan="10" class="muted">No checks recorded yet (enter a country to see pending ones).</td></tr>'}</tbody></table></div>`;
       $('#eretry').onclick = () => act(() => api('/api/admin/eligibility/retry', 'POST', { listing_ids: [id], ...(cc ? { country: cc } : {}) }), (x) => `${x.queued} checks queued.`);
@@ -2596,22 +2602,22 @@ async function openOrder(id) {
         ${o.nss.hold_reason ? `<div class="err">${esc(o.nss.hold_reason)}</div>` : ''}${o.nss.error ? `<div class="err">${esc(o.nss.error)}</div>` : ''}
         ${canBuy() ? `<div class="row">${['open', 'on_hold'].includes(o.nss.status) ? '<button class="btn" data-nss="options">Ship now…</button>' : ''}<button class="btn ghost" data-nss="sync">Refresh</button></div><div id="nssopts"></div>` : ''}`
       : `<div class="muted">Not at NextSmartShip yet.${o.nss?.error ? ` <span class="err">${esc(o.nss.error)}</span>` : ''}</div>${canBuy() && !['pending_payment', 'cancelled', 'refunded'].includes(o.status) ? '<div class="row"><button class="btn ghost" data-nss="create">Create at NextSmartShip</button></div>' : ''}`}</div>` : ''}
-    <h2>${o.sub_orders.every((s) => s.direct) ? 'Supplier orders' : o.sub_orders.some((s) => s.direct) ? 'Supplier and Taobao orders' : 'Taobao purchase orders'}</h2>
+    <h2>${o.sub_orders.every((s) => s.direct) ? 'Supplier orders' : o.sub_orders.some((s) => s.direct) ? 'Direct and warehouse purchase orders' : 'Warehouse purchase orders'}</h2>
     ${o.sub_orders.map((s) => `<div class="sub"><div class="row" style="justify-content:space-between"><b>${esc(s.shop)}</b><span class="pill ${s.status === 'CREATE_FAILED' || s.status === 'TRADE_CLOSED' ? 'bad' : s.status === 'WAIT_BUYER_CONFIRM_GOODS' ? 'ok' : 'warn'}">${esc(s.status_label)}</span></div>
       <div class="muted"><code>${esc(s.outer_purchase_id)}</code> · ${esc((s.purchase_ids || []).join(', ') || '—')}${s.pay_deadline && /WAIT_BUYER_P/.test(s.status) ? ` · pay by ${date(s.pay_deadline)}` : ''}</div>
-      ${s.error ? `<div class="err">${esc(s.error)}</div>` : ''}
+      ${s.error ? `<div class="err">${esc(K.supplierCopy(s.error))}</div>` : ''}
       ${s.direct ? `<div style="display:grid;gap:6px;margin-top:6px"><div class="muted">Ships straight to the customer · ${s.source === 'cj' ? `CJdropshipping order${s.sandbox ? ' <span class="pill bad">SANDBOX</span>' : ''}${s.cj_method ? ` · ${esc(s.cj_method)}` : ''}${s.cj_amount ? ` · CJ cost $${esc(s.cj_amount)}` : ''}` : s.source === 'banggood' ? `Banggood order${s.sale_record_id ? ` (Kinan ref ${esc(s.sale_record_id)})` : ''}${s.bg_status ? ` · ${esc(s.bg_status)}` : ''}${s.bg_amount ? ` · Banggood cost $${esc(s.bg_amount)}` : ''}` : 'AliExpress order'}: ${esc((s.purchase_ids || []).join(', ') || '—')}${(s.logistics || []).length ? ` · tracking ${s.logistics.map((x) => esc(`${x.carrier || ''} ${x.tracking}`)).join(', ')}` : ''}</div>
         ${(s.links || []).map((x) => `<div class="muted">${x.qty} × ${esc(x.title)}${x.props ? ` (${esc(x.props)})` : ''} ${(x.link.match(/https?:\/\/\S+/) || [])[0] ? `· <a href="${esc(x.link.match(/https?:\/\/\S+/)[0])}" target="_blank" rel="noopener noreferrer">Open on ${s.source === 'cj' ? 'CJ' : s.source === 'banggood' ? 'Banggood' : 'AliExpress'}</a>` : ''}</div>`).join('')}
         ${s.source === 'banggood' && s.status === 'AE_PLACED' ? '<div class="muted">Banggood’s API cannot pay: open banggood.com → ApiOrderList, pay this dropship order, then press “Paid on Banggood”.</div>' : ''}
         ${s.status === 'AE_TO_BUY' && !['cj', 'banggood'].includes(s.source) ? `<div class="muted">Order it on AliExpress with the customer’s address: <code>${esc([a.name, a.line1, a.line2, a.city, a.state, a.postal_code, a.country, a.phone].filter(Boolean).join(', '))}</code> <button class="btn ghost" data-copyaddr>Copy</button></div>` : ''}
         ${canBuy() && !['AE_DELIVERED', 'AE_CANCELLED'].includes(s.status) ? `<div class="row"><input placeholder="AliExpress order no." data-aeo="${esc(s.outer_purchase_id)}" value="${esc((s.purchase_ids || []).join(','))}" style="width:170px"><input placeholder="Tracking number" data-aet="${esc(s.outer_purchase_id)}" style="flex:1;min-width:150px"><input placeholder="Carrier" data-aec="${esc(s.outer_purchase_id)}" style="width:110px">
           <button class="btn" data-aesave="${esc(s.outer_purchase_id)}">Save</button>${s.status === 'AE_SHIPPED' ? `<button class="btn ghost" data-aedel="${esc(s.outer_purchase_id)}">Mark delivered</button>` : ''}${s.status === 'AE_TO_BUY' && (aeApi || ['cj', 'banggood'].includes(s.source)) ? `<button class="btn ghost" data-aeplace="${esc(s.outer_purchase_id)}">${s.source === 'cj' ? 'Order on CJ' : s.source === 'banggood' ? 'Order on Banggood' : 'Place via API'}</button>` : ''}${s.source === 'cj' && s.status === 'AE_PLACED' ? `<button class="btn" data-cjpay="${esc(s.outer_purchase_id)}">Pay on CJ</button>` : ''}${s.source === 'banggood' && s.status === 'AE_PLACED' ? `<button class="btn" data-cjpay="${esc(s.outer_purchase_id)}">Paid on Banggood</button>` : ''}</div>` : ''}</div>` : ''}
-      ${s.manual ? `<div class="stack" style="display:grid;gap:6px;margin-top:6px">${(s.links || []).map((x) => `<div class="muted">${x.qty} × ${esc(x.title)}${x.props ? ` (${esc(x.props)})` : ''} ${(x.link.match(/https?:\/\/\S+/) || [])[0] ? `· <a href="${esc(x.link.match(/https?:\/\/\S+/)[0])}" target="_blank" rel="noopener noreferrer">Open on Taobao</a>` : x.link ? `· <code>${esc(x.link.slice(0, 80))}</code>` : '· no link'}</div>`).join('')}
-        ${canBuy() && ['MANUAL_TO_BUY', 'MANUAL_BOUGHT'].includes(s.status) ? `<div class="row"><input placeholder="Taobao order no." data-mo="${esc(s.outer_purchase_id)}" value="${esc((s.purchase_ids || []).join(','))}" style="width:170px"><input placeholder="Tracking to warehouse (when shipped)" data-mt="${esc(s.outer_purchase_id)}" style="flex:1;min-width:180px"><button class="btn" data-mb="${esc(s.outer_purchase_id)}">${s.status === 'MANUAL_TO_BUY' ? 'Mark bought' : 'Save tracking'}</button></div>` : ''}</div>` : ''}
+      ${s.manual ? `<div class="stack" style="display:grid;gap:6px;margin-top:6px">${(s.links || []).map((x) => `<div class="muted">${x.qty} × ${esc(x.title)}${x.props ? ` (${esc(x.props)})` : ''} ${(x.link.match(/https?:\/\/\S+/) || [])[0] ? `· <a href="${esc(x.link.match(/https?:\/\/\S+/)[0])}" target="_blank" rel="noopener noreferrer">Open supplier link</a>` : x.link ? `· <code>${esc(x.link.slice(0, 80))}</code>` : '· no link'}</div>`).join('')}
+        ${canBuy() && ['MANUAL_TO_BUY', 'MANUAL_BOUGHT'].includes(s.status) ? `<div class="row"><input placeholder="Supplier order no." data-mo="${esc(s.outer_purchase_id)}" value="${esc((s.purchase_ids || []).join(','))}" style="width:170px"><input placeholder="Tracking to warehouse (when shipped)" data-mt="${esc(s.outer_purchase_id)}" style="flex:1;min-width:180px"><button class="btn" data-mb="${esc(s.outer_purchase_id)}">${s.status === 'MANUAL_TO_BUY' ? 'Mark bought' : 'Save tracking'}</button></div>` : ''}</div>` : ''}
       ${(s.logistics || []).length ? `<div class="muted">Shipping: ${s.logistics.map((x) => esc(`${x.carrier || ''} ${x.tracking}`)).join(' · ')}</div>` : ''}</div>`).join('') || '<p class="muted">Not created yet.</p>'}
     <div class="row">
       ${canBuy() && ['paid', 'attention'].includes(o.status) ? '<button class="btn" data-a="procure">Retry purchase</button>' : ''}
-      ${canBuy() && o.sub_orders.some((s) => /WAIT_BUYER_P/.test(s.status)) ? '<button class="btn" data-a="pay-taobao">Pay Taobao</button>' : ''}
+      ${canBuy() && o.sub_orders.some((s) => /WAIT_BUYER_P/.test(s.status)) ? '<button class="btn" data-a="pay-taobao">Pay supplier</button>' : ''}
       <button class="btn ghost" data-a="sync">Sync</button>
       ${canMoney() && !['shipped', 'delivered', 'cancelled', 'refunded'].includes(o.status) ? '<button class="btn ghost bad" data-a="cancel">Cancel & refund</button>' : ''}
       <button class="btn ghost" id="close">Close</button></div>
@@ -2668,7 +2674,7 @@ async function openOrder(id) {
   if (q.get('aliexpress') === 'connected' || q.get('taobao') === 'connected') tab = 'connections';
   if (loginError || q.get('aliexpress')) history.replaceState(null, '', '/admin');
   if (q.get('aliexpress') === 'connected') setTimeout(() => alert('AliExpress account connected'), 300);
-  if (q.get('taobao') === 'connected') setTimeout(() => alert('Kinan’s Taobao account connected — sellers can now import from Taobao without signing in'), 300);
+  if (q.get('taobao') === 'connected') setTimeout(() => alert('Kinan’s supplier account connected — sellers can now import without signing in'), 300);
   googleSignin = await fetch('/api/config/public').then((r) => r.json()).then((c) => { cfg = c || {}; return Boolean(c.google_signin); }).catch(() => false);
   api('/api/me').then(asMe).then((u) => (STAFF_LOGIN.includes(u.role) ? boot(u) : u.role === 'warehouse' ? (location.href = '/warehouse') : showLogin(loginError || 'You are signed in to the shop with a customer account — use Continue with Google with the admin Gmail'))).catch(() => showLogin(loginError));
 })();

@@ -2528,9 +2528,9 @@ async function requestPage() {
   if (!requireBuyer('/request')) return;
   const list = await api('/api/buyer/requests');
   const loc = Locale.get();
-  $('#view').innerHTML = `<div class="pagehead"><div><a class="back" href="#/">${ICONS.back} Shop</a><h1 style="margin-top:6px">Buy for me</h1><p class="muted">Paste any product link from Taobao, Tmall, 1688, AliExpress or JD. We buy it, check it at our China warehouse and ship it to you.</p></div></div>
+  $('#view').innerHTML = `<div class="pagehead"><div><a class="back" href="#/">${ICONS.back} Shop</a><h1 style="margin-top:6px">Buy for me</h1><p class="muted">Paste a product link from a supported marketplace. We buy it, check it at our China warehouse and ship it to you.</p></div></div>
     <div class="two"><form class="panel stack" id="rf" autocomplete="off">
-      <label class="field">Product link<textarea name="link" rows="3" placeholder="Paste the link, or the whole text the Taobao app copies when you tap Share" required></textarea></label>
+      <label class="field">Product link<textarea name="link" rows="3" placeholder="Paste the link or the text copied when you tap Share" required></textarea></label>
       <div id="plat" class="small"></div>
       <label class="field">Product name <span class="muted">(optional)</span><input name="title" maxlength="200"></label>
       <div class="row" style="gap:10px;align-items:end">
@@ -2545,9 +2545,9 @@ async function requestPage() {
       <p class="muted small">Kinan checks the item and confirms the final price, usually within a day. You pay only after you accept it.</p>
     </form>
     <aside class="panel"><h3 style="margin-bottom:6px">Your requests</h3>${list.length ? list.map((r) => { const [t, c] = REQ[r.status] || [r.status, '']; return `<div class="stack" style="gap:4px;padding:12px 0;border-bottom:1px solid var(--line)">
-        <div class="row between"><span class="muted small">${date(r.created_at, false)}${r.platform_name ? ` · ${esc(r.platform_name)}` : ''} · Qty ${r.qty}</span>${pill(t, c)}</div>
+        <div class="row between"><span class="muted small">${date(r.created_at, false)}${r.platform_name ? ` · ${esc(K.supplierCopy(r.platform_name))}` : ''} · Qty ${r.qty}</span>${pill(t, c)}</div>
         ${r.title ? `<b class="small">${esc(r.title)}</b>` : ''}
-        ${r.link ? `<a class="small" href="${esc(/^https?:/i.test(r.link) ? r.link : 'https://item.taobao.com/item.htm?id=' + r.link)}" target="_blank" rel="noopener noreferrer" style="word-break:break-all">${esc(r.link.length > 70 ? r.link.slice(0, 70) + '…' : r.link)}</a>` : ''}
+        ${r.link ? `<a class="small" href="${esc(/^https?:/i.test(r.link) ? r.link : 'https://item.taobao.com/item.htm?id=' + r.link)}" target="_blank" rel="noopener noreferrer" style="word-break:break-all">Open supplier link</a>` : ''}
         ${r.variant ? `<span class="small">${esc(r.variant)}</span>` : ''}${r.note ? `<span class="small muted">${esc(r.note)}</span>` : ''}
         ${r.estimate && r.status === 'new' ? `<span class="small muted">Estimate: ${money(r.estimate.total, r.currency)} delivered</span>` : ''}
         ${r.quote ? `<span><b>${money(r.quote, r.currency)}</b> <span class="muted small">per item · shipping added at checkout</span>${localPrice(r.quote) ? ` <span class="lp">${localPrice(r.quote)}</span>` : ''}</span>` : ''}
@@ -2571,7 +2571,7 @@ async function requestPage() {
   };
   f.link.oninput = () => { clearTimeout(pt); pt = setTimeout(async () => {
     const v = f.link.value.trim(); const el = $('#plat'); if (!v) { el.innerHTML = ''; return; }
-    try { const r = await api('/api/buyforme/parse', 'POST', { text: v }); el.innerHTML = `${pill(r.platform_name, 'ok')}${r.item_id ? ` <span class="muted">Item ${esc(r.item_id)}</span>` : ''}`; if (r.title && !f.title.value) f.title.value = r.title; }
+    try { const r = await api('/api/buyforme/parse', 'POST', { text: v }); el.innerHTML = `${pill(K.supplierCopy(r.platform_name), 'ok')}${r.item_id ? ` <span class="muted">Item ${esc(r.item_id)}</span>` : ''}`; if (r.title && !f.title.value) f.title.value = r.title; }
     catch (err) { el.innerHTML = `<span class="error">${esc(err.message)}</span>`; }
   }, 350); };
   f.price_cny.oninput = f.qty.oninput = () => { clearTimeout(et); et = setTimeout(showEstimate, 300); };
