@@ -692,7 +692,9 @@ r('POST', '/api/search/image/suppliers', null, async ({ req, url }) => {
 r('POST', '/api/search/image/products', null, async ({ req, url }) => {
   throttleLight(req); photoLimit(req);
   const b = await readJson(req);
-  const image = typeof b.image === 'string' && /^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(b.image) && b.image.length <= 3.5 * 1024 * 1024 ? b.image : null;
+  // the supplier's image search takes at most 100 KB: the shop sends a small copy for it (visualCatalog checks the size)
+  const pick = typeof b.search_image === 'string' ? b.search_image : b.image;
+  const image = typeof pick === 'string' && pick.length <= 200 * 1024 && /^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(pick) ? pick : null;
   return require('./services/visualCatalog').find({ image, recognized: { query: b.query, alternatives: b.alternatives, criteria: b.criteria }, country: countryOf(req, url) });
 });
 r('POST', '/api/search/image/quotes', null, async ({ req, url }) => { throttleLight(req); return require('./services/visualCatalog').quotes((await readJson(req)).refs, countryOf(req, url)); });

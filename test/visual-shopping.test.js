@@ -218,11 +218,11 @@ test('add to cart refuses products that break the publishing rules or cannot shi
 test('shop page: the photo search starts at once, sends the photo to KINAN search and fills prices card by card', async () => {
   const html = fs.readFileSync(path.join(__dirname, '../public/shop.html'), 'utf8');
   assert.doesNotMatch(html.slice(html.indexOf('// ---------- search by photo'), html.indexOf('async function walletPage(')), /AliExpress|aliexpress\.com/);
-  const code = html.slice(html.indexOf('async function searchByPhoto('), html.indexOf('function photoCard('));
+  const code = html.slice(html.indexOf('async function searchPhoto('), html.indexOf('function photoCard('));
   const calls = [];
   const context = {
     photoSearchVersion: 0, photoResult: null, window: { KinanCountry: 'MT' }, location: { hash: '#/photo' },
-    shrinkPhoto: async () => 'image-bytes', photoPage() {}, paintPhotoCards() {}, toast() {},
+    shrinkPhoto: async (f, max) => (max ? 'data:image/jpeg;base64,' + 'A'.repeat(max === 640 ? 200000 : 4000) : 'image-bytes'), photoPage() {}, paintPhotoCards() {}, toast() {},
     api: async (url, method, body) => {
       calls.push({ url, body });
       if (url === '/api/search/image') return { query: 'dog harness', alternatives: ['pet harness'], criteria: { required: [['harness']] } };
@@ -233,8 +233,40 @@ test('shop page: the photo search starts at once, sends the photo to KINAN searc
   await vm.runInNewContext(code + '\nsearchByPhoto({ name: "photo" });', context);
   await new Promise((r) => setTimeout(r, 20));
   assert.deepEqual(JSON.parse(JSON.stringify(calls.map((c) => c.url))), ['/api/search/image', '/api/search/image/products', '/api/search/image/quotes']);
-  assert.equal(calls[1].body.image, 'image-bytes');
+  assert.equal(calls[1].body.image, undefined, 'the full photo is not sent twice');
+  assert.equal(calls[1].body.search_image, 'data:image/jpeg;base64,' + 'A'.repeat(4000), 'a copy under 100 KB for the supplier image search');
   assert.deepEqual(JSON.parse(JSON.stringify(calls[2].body)), { refs: ['vp_a', 'vp_b'] });
   assert.deepEqual(context.photoResult.items.map((x) => x.price), [9.99, 9.99]);
   assert.ok(html.includes("[/^#\\/photo\\/item\\/([\\w-]+)$/, photoItemPage]"), 'the KINAN product page route exists');
+});
+
+test('image search: flat documented parameters, the older method name as fallback, 100 KB limit, back-off', async (t) => {
+  fakeAliExpress(t, { imageError: null });
+  const seen = [];
+  t.mock.method(aeClient, 'call', async (method, params) => {
+    seen.push({ method, params });
+    if (method === 'aliexpress.ds.image.searchV2') throw new aeClient.AliExpressError('Invalid method', { code: 'InvalidApi' });
+    return { result: { data: { products: { product: [{ product_id: ROWS[0].id, product_title: ROWS[0].title, product_main_image_url: ROWS[0].image, lastest_volume: '1500' }] } } } };
+  });
+  const small = 'data:image/jpeg;base64,/9j/4AAQ';
+  const r = await V.find({ image: small, recognized: MOTO, country: 'GB' });
+  assert.deepEqual(seen.map((x) => x.method), ['aliexpress.ds.image.searchV2', 'aliexpress.ds.image.search']);
+  assert.deepEqual(Object.keys(seen[1].params).sort(), ['image_file_bytes', 'product_cnt', 'shpt_to', 'sort', 'target_currency', 'target_language']);
+  assert.equal(seen[1].params.image_file_bytes, '/9j/4AAQ', 'raw base64, no data: prefix and no param0 wrapper');
+  assert.equal(seen[1].params.shpt_to, 'GB');
+  assert.equal(V.capability().image_search.method, 'aliexpress.ds.image.search');
+  assert.equal(r.items[0].title, 'Motorcycle Brake Lever and Handlebar Grips Kit CNC');
+  await V.find({ image: small, recognized: MOTO, country: 'GB' });
+  assert.deepEqual(seen.slice(2).map((x) => x.method), ['aliexpress.ds.image.search'], 'the method that answered is remembered');
+  // over 100 KB: not sent to AliExpress at all
+  seen.length = 0;
+  await V.find({ image: 'data:image/jpeg;base64,' + 'A'.repeat(140 * 1024), recognized: MOTO, country: 'GB' });
+  assert.equal(seen.length, 0);
+  // any other failure: one hour without image search, shoppers do not wait for it
+  t.mock.method(aeClient, 'call', async (method) => { seen.push({ method }); throw new Error('System Error'); });
+  await V.find({ image: small, recognized: MOTO, country: 'GB' });
+  await V.find({ image: small, recognized: MOTO, country: 'GB' });
+  assert.equal(seen.length, 1);
+  assert.equal(V.capability().image_search.status, 'error');
+  assert.ok(V.capability().image_search.off_until > Date.now() + 50 * 60e3);
 });
