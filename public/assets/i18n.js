@@ -29,6 +29,22 @@
   root.setAttribute('dir', lang === 'ar' ? 'rtl' : 'ltr');
 
   var AR = {
+    'Terms and Conditions': 'الشروط والأحكام',
+    'Refunds, returns and disputes': 'المبالغ المستردة والإرجاع والنزاعات',
+    'Shipping and delivery': 'الشحن والتوصيل',
+    'Contact us': 'اتصل بنا',
+    'Cookie settings': 'إعدادات ملفات تعريف الارتباط',
+    'Cookies and privacy': 'ملفات تعريف الارتباط والخصوصية',
+    'We use necessary storage to run the shop. Choose whether to allow optional analytics, advertising and referral cookies.': 'نستخدم التخزين الضروري لتشغيل المتجر. اختر ما إذا كنت تسمح بملفات التحليلات والإعلانات والإحالات الاختيارية.',
+    'Accept optional cookies': 'قبول ملفات تعريف الارتباط الاختيارية',
+    'Reject optional cookies': 'رفض ملفات تعريف الارتباط الاختيارية',
+    'Choose by purpose': 'الاختيار حسب الغرض',
+    'Analytics': 'التحليلات',
+    'Advertising': 'الإعلانات',
+    'Referral rewards': 'مكافآت الإحالة',
+    'Save choices': 'حفظ الاختيارات',
+    'By placing your order you agree to the': 'بتقديم طلبك فإنك توافق على',
+
     'Available for pickup': 'الطرد جاهز للاستلام من المكتب',
     'Collect the parcel from the office shown in the carrier notice before its deadline. Uncollected parcels may be returned to the sender.': 'استلم طردك من المكتب المحدد في إشعار الناقل قبل انتهاء المهلة. قد يُعاد الطرد إلى المرسل إذا لم تستلمه.',
     'Check the carrier notice for redelivery or pickup. If pickup is confirmed, collect your parcel before the stated deadline to avoid return.': 'راجع إشعار الناقل لمعرفة خيارات إعادة التوصيل أو الاستلام. إذا أكد الناقل الاستلام من المكتب، استلم الطرد قبل المهلة لتجنب إرجاعه.',

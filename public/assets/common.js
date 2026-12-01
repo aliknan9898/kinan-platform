@@ -113,10 +113,11 @@ const K = (() => {
     ['Instagram', 'https://www.instagram.com/kinanshop4u', '<rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.5" cy="6.5" r="0.6"/>'],
     ['TikTok', 'https://www.tiktok.com/@kinan.shop4u', '<path d="M14 3v11.5a3.5 3.5 0 1 1-3.5-3.5"/><path d="M14 3c.5 3 2.5 5 5.5 5"/>']
   ];
-  function footer(owner = 'Ali Almadhoun Mohammed Kinan') {
+  function footer(owner = 'KINAN COMMERCE LTD') {
+    const company = $('meta[name="kinan-company-line"]')?.content || `© ${new Date().getFullYear()} ${owner}.`;
     const social = SOCIAL.map(([n, u, d]) => `<a href="${u}" target="_blank" rel="noopener" aria-label="Kinan on ${n}" title="${n}"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg></a>`).join('');
-    return `<footer class="sitefoot"><div class="wrap"><nav class="social" aria-label="Follow Kinan">${social}</nav><nav aria-label="Legal"><a href="/#/track">Track order</a><a href="/catalogue">Catalogue</a><a href="/">About kinan</a><a href="/terms">Terms</a><a href="/seller-terms">Seller Terms</a><a href="/privacy">Privacy</a><a href="/legal">Legal notice</a></nav>
-      <p>© ${new Date().getFullYear()} ${esc(owner)}. All rights reserved. Kinan is a trading name of ${esc(owner)}.</p></div></footer>`;
+    return `<footer class="sitefoot"><div class="wrap"><nav class="social" aria-label="Follow Kinan">${social}</nav><nav aria-label="Legal"><a href="/#/track">Track order</a><a href="/catalogue">Catalogue</a><a href="/">About kinan</a><a href="/terms">Terms</a><a href="/seller-terms">Seller Terms</a><a href="/privacy">Privacy</a><a href="/legal">Legal notice</a><a href="/refunds">Refunds, returns and disputes</a><a href="/shipping">Shipping and delivery</a><a href="/contact">Contact us</a><a href="/shop?cookies=1">Cookie settings</a></nav>
+      <p>${esc(company)}</p></div></footer>`;
   }
 
   function registerSW() {
@@ -124,8 +125,45 @@ const K = (() => {
   }
 
   // ---------- analytics: loaded only after the visitor accepts cookies ----------
-  let tracking = null; // { ga, clarity, meta, tiktok } once loaded
-  const consent = () => { try { return localStorage.getItem('kinan_consent'); } catch { return null; } };
+  let tracking = null;
+  let activeChoice = null;
+  const consent = () => (document.cookie || '').match(/(?:^|;\s*)kinan_consent_v2=([01]{3})(?:;|$)/)?.[1] || null;
+  function setCookie(name, value, maxAge, domain = '') {
+    document.cookie = `${name}=${value}; Max-Age=${maxAge}; Path=/; SameSite=Lax${location.protocol === 'https:' ? '; Secure' : ''}${domain ? `; Domain=${domain}` : ''}`;
+  }
+  function forgetOptionalCookies(choice) {
+    for (const entry of (document.cookie || '').split(';')) {
+      const name = entry.trim().split('=')[0];
+      if ((choice[0] === '0' && /^(_ga(?:_|$)|_gid$|_gat(?:_|$)|_clck$|_clsk$)/.test(name)) ||
+          (choice[1] === '0' && /^(_fbp$|_fbc$|_ttp$|ttcsid(?:_|$)|ttclid$)/.test(name)) ||
+          (choice[2] === '0' && name === 'kinan_ref')) {
+        setCookie(name, '', 0);
+        if (/(^|\.)kinan\.shop$/.test(location.hostname)) setCookie(name, '', 0, 'kinan.shop');
+      }
+    }
+  }
+  function rememberReferral(choice = consent()) {
+    if (choice?.[2] !== '1') return;
+    const params = new URLSearchParams(location.search);
+    const ref = params.get('ref');
+    if (!ref || !/^[A-Za-z0-9_-]{3,24}$/.test(ref)) return;
+    setCookie('kinan_ref', ref, 30 * 86400);
+    params.delete('ref');
+    history.replaceState(null, '', location.pathname + (params.size ? `?${params}` : '') + location.hash);
+  }
+
+  function applyConsent(a, choice) {
+    if (!choice) return;
+    rememberReferral(choice);
+    const allowed = {
+      ga: choice[0] === '1' ? a?.ga : null, clarity: choice[0] === '1' ? a?.clarity : null,
+      meta: choice[1] === '1' ? a?.meta : null, tiktok: choice[1] === '1' ? a?.tiktok : null
+    };
+    if (Object.values(allowed).some(Boolean)) {
+      activeChoice = choice;
+      startAnalytics(allowed);
+    }
+  }
   function loadScript(src) { const s = document.createElement('script'); s.async = true; s.src = src; document.head.append(s); }
   function startAnalytics(a) {
     if (tracking || !a) return; tracking = a;
@@ -134,20 +172,59 @@ const K = (() => {
     if (a.meta) { const f = window.fbq = function () { f.callMethod ? f.callMethod.apply(f, arguments) : f.queue.push(arguments); }; f.push = f; f.loaded = true; f.version = '2.0'; f.queue = []; loadScript('https://connect.facebook.net/en_US/fbevents.js'); f('init', a.meta); f('track', 'PageView'); }
     if (a.tiktok) { const t = window.ttq = window.ttq || []; ['page', 'track', 'identify'].forEach((m) => { t[m] = function () { t.push([m].concat([].slice.call(arguments))); }; }); loadScript(`https://analytics.tiktok.com/i18n/pixel/events.js?sdkid=${a.tiktok}&lib=ttq`); t.page(); }
   }
-  /** Shows the cookie choice once (EU rules); starts analytics only if accepted. */
   function analyticsConsent(a) {
-    if (!a) return;
-    const c = consent();
-    if (c === 'yes') return startAnalytics(a);
-    if (c === 'no' || document.getElementById('kinan-consent')) return;
-    const el = document.createElement('div'); el.id = 'kinan-consent'; el.className = 'consent';
-    el.innerHTML = '<p>We use cookies to understand how Kinan is used and to improve it. <a href="/privacy" target="_blank">Privacy</a></p><div class="row"><button class="btn sm" data-c="yes" type="button">Accept</button><button class="btn sm ghost" data-c="no" type="button">Only necessary</button></div>';
-    el.querySelectorAll('[data-c]').forEach((b) => b.onclick = () => { try { localStorage.setItem('kinan_consent', b.dataset.c); } catch {} el.remove(); if (b.dataset.c === 'yes') startAnalytics(a); });
+    const choice = consent();
+    forgetOptionalCookies(choice || '000');
+    applyConsent(a, choice);
+    const params = new URLSearchParams(location.search);
+    const settings = params.get('cookies') === '1';
+    if ((choice && !settings) || document.getElementById('kinan-consent')) return;
+    const el = document.createElement('section');
+    el.id = 'kinan-consent';
+    el.className = 'consent';
+    el.setAttribute('aria-labelledby', 'kinan-consent-title');
+    el.innerHTML = `<strong id="kinan-consent-title">Cookie settings</strong>
+      <p>We use necessary storage to run the shop. Choose whether to allow optional analytics, advertising and referral cookies.</p>
+      <a href="/privacy#cookies">Cookies and privacy</a>
+      <div class="row"><button class="btn sm" data-choice="111" type="button">Accept optional cookies</button>
+      <button class="btn sm" data-choice="000" type="button">Reject optional cookies</button></div>
+      <details ${settings ? 'open' : ''}><summary>Choose by purpose</summary>
+      <label><input type="checkbox" data-purpose="0" ${choice?.[0] === '1' ? 'checked' : ''}> Analytics</label>
+      <label><input type="checkbox" data-purpose="1" ${choice?.[1] === '1' ? 'checked' : ''}> Advertising</label>
+      <label><input type="checkbox" data-purpose="2" ${choice?.[2] === '1' ? 'checked' : ''}> Referral rewards</label>
+      <button class="btn sm ghost" data-choice="custom" type="button">Save choices</button></details>`;
+    el.querySelectorAll('[data-choice]').forEach((button) => {
+      button.onclick = () => {
+        const next = button.dataset.choice === 'custom'
+          ? Array.from(el.querySelectorAll('[data-purpose]'), (input) => input.checked ? '1' : '0').join('')
+          : button.dataset.choice;
+        setCookie('kinan_consent_v2', next, 180 * 86400);
+        const saved = consent();
+        try { localStorage.setItem('kinan_consent_changed', String(Date.now())); } catch { /* cookies can still apply */ }
+        forgetOptionalCookies(saved || '000');
+        const url = new URL(location.href);
+        url.searchParams.delete('cookies');
+        if (next[2] === '0') url.searchParams.delete('ref');
+        history.replaceState(null, '', url.pathname + url.search + url.hash);
+        el.remove();
+        if (tracking && saved !== activeChoice) location.reload();
+        else applyConsent(a, saved);
+      };
+    });
     document.body.append(el);
   }
+  // Existing tabs must stop initialized vendor scripts after consent changes elsewhere.
+  function checkTrackingChoice() {
+    if (tracking && consent() !== activeChoice) location.reload();
+  }
+  window.addEventListener('storage', (event) => { if (event.key === 'kinan_consent_changed') checkTrackingChoice(); });
+  window.addEventListener('pageshow', checkTrackingChoice);
+  document.addEventListener('visibilitychange', checkTrackingChoice);
+  rememberReferral();
+
   /** Shop events → whichever tools are loaded. name: view_item | add_to_cart | begin_checkout | purchase */
   function track(name, p = {}) {
-    if (!tracking) return;
+    if (!tracking || consent() !== activeChoice) return;
     // A purchase is reported once per order, whichever page sees the payment first (card, redirect back, order page)
     if (name === 'purchase') { const k = `kinan_purchase_${p.id}`; try { if (!p.id || localStorage.getItem(k)) return; localStorage.setItem(k, '1'); } catch { /* private mode: send */ } }
     try {
@@ -191,14 +268,6 @@ const K = (() => {
     const b = el.querySelector('[data-push]');
     if (b) b.onclick = async () => { b.disabled = true; try { if (b.dataset.push === 'on') { await enablePush(app); toast('Notifications are on'); } else { await disablePush(); toast('Notifications are off'); } } catch (e) { toast(e.message); } pushPanel(el, app, { showTitle }); };
   }
-
-  // ---------- invited by a friend: ?ref=CODE is remembered for 30 days ----------
-  (() => {
-    const q = new URLSearchParams(location.search); const ref = q.get('ref');
-    if (!ref || !/^[A-Za-z0-9_-]{3,24}$/.test(ref)) return;
-    document.cookie = `kinan_ref=${ref}; max-age=${30 * 86400}; path=/; samesite=lax${location.protocol === 'https:' ? '; secure' : ''}`;
-    q.delete('ref'); history.replaceState(null, '', location.pathname + (q.toString() ? `?${q}` : '') + location.hash);
-  })();
 
   // ---------- one-tap install (opened from the download page with ?install=1) ----------
   let installEvent = null;

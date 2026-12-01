@@ -100,16 +100,19 @@ API reference in `docs/API.md`. Suggested stack: React Native (Expo) with the St
 Set `STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET` and `STRIPE_PUBLISHABLE_KEY`. Without them the store runs in test mode with a "Pay (test)" button.
 
 ## Legal pages
-`/terms` (buyers), `/seller-terms`, `/privacy`, `/legal` (legal notice). They are filled from these settings, so update them once the company is registered:
+`/terms`, `/seller-terms`, `/privacy`, `/refunds`, `/shipping`, `/contact` and `/legal` use the public company records below. Check existing production overrides before release.
 
-| Variable | Example |
+| Variable | Value or source |
 |---|---|
-| `OPERATOR_NAME` | `Ali Almadhoun Mohammed Kinan` (later the company name) |
+| `OPERATOR_NAME` | `KINAN COMMERCE LTD` |
 | `TRADING_NAME` | `Kinan` |
-| `OPERATOR_COUNTRY` | `Malta` |
-| `OPERATOR_ADDRESS` | Business address (required before public launch) |
-| `COMPANY_NUMBER`, `VAT_NUMBER` | After registration |
-| `CONTACT_EMAIL` | Public support / legal contact address |
+| `OPERATOR_COUNTRY` | `United Kingdom` |
+| `COMPANY_JURISDICTION` | `England and Wales` |
+| `OPERATOR_ADDRESS`, `COMPANY_NUMBER` | Registered office and company number from Companies House |
+| `CONTACT_EMAIL`, `CONTACT_PHONE` | Published support email and business telephone |
+| `VAT_NUMBER` | Set once applicable |
+
+Verify the identity details, the seller of record, the services processing personal data and actual customs disclosures before publication. Update any provider-specific cookie lifetimes and international transfer safeguards from the active provider configuration and agreements.
 
 ## Ownership
 Copyright (c) 2026 Ali Almadhoun Mohammed Kinan. All rights reserved. See `LICENSE` and `NOTICE`.

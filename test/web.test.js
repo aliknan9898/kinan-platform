@@ -92,14 +92,15 @@ test('reads /product/get in the format of the official sample response', () => {
   assert.deepStrictEqual(p.images, [], 'WITHOUT_MATERIAL: no Taobao photos');
 });
 
-test('legal pages are served with the owner and no third-party requests', async () => {
-  for (const p of ['/terms', '/seller-terms', '/privacy', '/legal']) {
+test('legal pages show the UK operator and block third-party scripts', async () => {
+  for (const p of ['/terms', '/seller-terms', '/privacy', '/refunds', '/shipping', '/contact', '/legal']) {
     const r = await fetch(base + p);
     assert.strictEqual(r.status, 200, p);
     const html = await r.text();
-    assert.ok(html.includes('Ali Almadhoun Mohammed Kinan'), `${p} names the owner`);
+    assert.ok(html.includes('KINAN COMMERCE LTD'), `${p} names the operator`);
     assert.ok(!/\{\{\w+\}\}/.test(html), `${p} has no unfilled placeholders`);
     assert.match(r.headers.get('content-security-policy'), /script-src 'none'/);
+    assert.match(html, /href="\/shop\?cookies=1"/);
   }
   for (const p of ['/shop', '/seller', '/admin', '/warehouse']) {
     const html = await (await fetch(base + p)).text();
