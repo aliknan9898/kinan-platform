@@ -288,6 +288,21 @@ function availableView(country) {
   return (listing) => cj.noDelivery(listing, country) ? null : listing;
 }
 
+/** Rank lightweight eligible listings before building public product views. */
+function rankedProducts(country, score, limit) {
+  const { listings, sellers } = publicListings();
+  const project = availableView(country);
+  const matches = [];
+  for (const listing of listings) {
+    const points = score(listing);
+    if (!points) continue;
+    const visible = project(listing);
+    if (visible) matches.push({ listing: visible, points });
+  }
+  return matches.sort((a, b) => b.points - a.points || newest(b.listing) - newest(a.listing))
+    .slice(0, limit).map(({ listing }) => toBuyerView(listing, sellers.get(listing.seller_id), country));
+}
+
 /** Category counts use the same visibility rules as browse, without building product or shipping views. */
 function categoryCounts(country) {
   const project = availableView(country);
@@ -570,4 +585,4 @@ function similar(id, limit = 12, country = null) {
 }
 
 module.exports = { delivery, many, similar, categoryCounts,
-  optionGroups, checkMargins, photoUrl, imageData, logoUrl, publishManual, toYuan, propsLabel, approve, reject, sellerSetStatus, preview, publish, resync, resyncStale, browse, buyerListing, normalizeProduct, defaultPrice };
+  rankedProducts, optionGroups, checkMargins, photoUrl, imageData, logoUrl, publishManual, toYuan, propsLabel, approve, reject, sellerSetStatus, preview, publish, resync, resyncStale, browse, buyerListing, normalizeProduct, defaultPrice };

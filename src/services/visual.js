@@ -6,7 +6,6 @@
  * (the words a shopper would type, plus a few alternatives), and Kinan finds the closest products.
  * The photo is used for this one question only and is not kept.
  */
-const db = require('../db');
 const { httpError } = require('../auth');
 
 const IMG = /^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/;
@@ -26,28 +25,31 @@ const SCHEMA = {
 };
 
 /** Score live products against the AI's words: title words count most, keywords and category help. */
-function match(d, limit = 40) {
-  const catalog = require('./catalog');
-  const all = catalog.browse({ limit: 100000 }).items;
-  const main = words(d.query); const alt = [...new Set((d.alternatives || []).flatMap(words))].filter((w) => !main.includes(w));
-  const col = words(d.colour)[0];
-  const scored = [];
-  for (const p of all) {
-    const l = db.listings.get(p.id); if (!l) continue;
-    const t = new Set(words(`${l.title} ${(l.keywords || []).join(' ')}`));
-    let s = 0;
-    for (const w of main) if (t.has(w) || [...t].some((x) => x.length > 3 && (x.startsWith(w) || w.startsWith(x)))) s += 3;
-    for (const w of alt) if (t.has(w)) s += 1;
-    if (!s) continue;
-    if (main.length && main.every((w) => t.has(w))) s += 4; // every main word: a close match
-    if (d.category && (l.category || 'other') === d.category) s += 1;
-    if (col && t.has(col)) s += 1;
-    scored.push({ p, s });
+function match(d, limit = 40, { country, city } = {}) {
+  const libya = require('./libya');
+  if (country === 'LY' && libya.open()) {
+    const queries = [d.query, ...(d.alternatives || [])].slice(0, 4);
+    const offers = queries.flatMap((q) => libya.browse({ q, city, limit }).items);
+    return [...new Map(offers.map((offer) => [offer.id, offer])).values()].slice(0, limit);
   }
-  return scored.sort((a, b) => b.s - a.s || b.p.listed_at - a.p.listed_at).slice(0, limit).map((x) => x.p);
+  const main = words(d.query);
+  const alt = [...new Set((d.alternatives || []).flatMap(words))].filter((w) => !main.includes(w));
+  const colour = words(d.colour)[0];
+  return require('./catalog').rankedProducts(country, (listing) => {
+    const tokens = words(listing.title + ' ' + (listing.keywords || []).join(' '));
+    const exact = new Set(tokens);
+    let score = 0;
+    for (const word of main) if (exact.has(word) || tokens.some((x) => x.length > 3 && (x.startsWith(word) || word.startsWith(x)))) score += 3;
+    for (const word of alt) if (exact.has(word)) score += 1;
+    if (!score) return 0;
+    if (main.length && main.every((word) => exact.has(word))) score += 4;
+    if (d.category && (listing.category || 'other') === d.category) score += 1;
+    if (colour && exact.has(colour)) score += 1;
+    return score;
+  }, limit);
 }
 
-async function search(image) {
+async function search(image, market) {
   const img = String(image || '');
   if (!IMG.test(img)) throw httpError(400, 'Choose a photo (JPEG, PNG or WebP)');
   if (img.length > 3.5 * 1024 * 1024) throw httpError(413, 'The photo is too large');
@@ -63,7 +65,7 @@ async function search(image) {
     });
   } catch (e) { throw httpError(503, 'Search by photo is busy — try again in a moment'); }
   if (!d.found || !String(d.query || '').trim()) return { query: '', alternatives: [], items: [], message: 'No product found in this photo' };
-  const items = match(d);
+  const items = match(d, 40, market);
   return { query: String(d.query).trim().slice(0, 80), alternatives: (d.alternatives || []).map((x) => String(x).trim().slice(0, 60)).filter(Boolean).slice(0, 6), category: d.category || '', items };
 }
 
