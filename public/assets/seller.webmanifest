@@ -7,7 +7,7 @@
  "display": "standalone",
  "description": "Run your Kinan shop: add products from the Kinan catalogue, manage orders and earnings.",
  "background_color": "#ffffff",
- "theme_color": "#4b319b",
+ "theme_color": "#ffffff",
  "icons": [
   {
    "src": "/assets/icon-seller-192.png",
