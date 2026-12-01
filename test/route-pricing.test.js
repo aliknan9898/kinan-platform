@@ -1,4 +1,5 @@
 'use strict';
+process.env.CHARM_PRICES = '0'; // exact-price fixtures below; charm prices have their own tests (charm.test.js)
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
