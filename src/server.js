@@ -841,6 +841,14 @@ r('POST', '/api/seller/orders/hide-cancelled', SELLER, async ({ seller }) => {
   if (ids.length) hideOrders(seller, ids);
   return { hidden: ids.length };
 });
+/** Several cancelled orders at once (the Select mode of the Orders page). All-or-nothing: an open order refuses the whole batch. */
+r('POST', '/api/seller/orders/hide', SELLER, async ({ req, seller }) => {
+  const ids = [...new Set((await readJson(req)).ids || [])].filter((id) => typeof id === 'string');
+  if (!ids.length || ids.length > 200) throw httpError(400, 'Choose between 1 and 200 orders');
+  for (const id of ids) if (!sellerCancelled(orders.sellerView(sellerOrder(seller, id), seller.id))) throw httpError(409, 'Only cancelled orders can be removed from your list');
+  hideOrders(seller, ids);
+  return { hidden: ids.length };
+});
 r('POST', '/api/seller/orders/:id/hide', SELLER, async ({ seller, params }) => {
   const o = sellerOrder(seller, params.id);
   if (!sellerCancelled(orders.sellerView(o, seller.id))) throw httpError(409, 'Only cancelled orders can be removed from your list');

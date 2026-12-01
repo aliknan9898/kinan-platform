@@ -722,4 +722,13 @@ test('Seller Center: cancelled orders can be removed from the seller list (their
   assert.ok(list.includes(open.id));
   assert.strictEqual(db.orders.get(gone.id).status, 'cancelled', 'the order itself is untouched');
   assert.strictEqual((await api('POST', `/api/seller/orders/${gone.id}/hide`, null, null)).status, 401);
+  // Select mode: several at once, all-or-nothing, and the card carries a product photo
+  const g2 = mk('cancelled'); const g3 = mk('refunded');
+  assert.strictEqual((await api('POST', '/api/seller/orders/hide', { ids: [g2.id, open.id] }, sTok)).status, 409, 'an open order refuses the batch');
+  assert.ok((await ids()).includes(g2.id), 'nothing hidden by a refused batch');
+  assert.strictEqual((await api('POST', '/api/seller/orders/hide', { ids: [] }, sTok)).status, 400);
+  const bulk = await api('POST', '/api/seller/orders/hide', { ids: [g2.id, g3.id] }, sTok);
+  assert.strictEqual(bulk.status, 200); assert.strictEqual(bulk.body.hidden, 2);
+  list = await ids(); assert.ok(!list.includes(g2.id) && !list.includes(g3.id) && list.includes(open.id));
+  assert.strictEqual((await api('POST', '/api/seller/orders/hide', { ids: [g2.id] }, null)).status, 401);
 });

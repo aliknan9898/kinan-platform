@@ -733,7 +733,7 @@ function sellerView(o, sellerId) {
   const purchases = parts.map(viewPart);
   return {
     id: o.id, status: o.status, status_label: ORDER_STATUS_LABEL[o.status], created_at: o.created_at, currency: o.currency,
-    lines: lines.map(({ title, props, qty, price, cost_cny }) => ({ title, props, qty, price, cost_cny })),
+    lines: lines.map(({ title, props, qty, price, cost_cny, image }) => ({ title, props, qty, price, cost_cny, image: require('./media').hosted(image) || null })),
     revenue: money(lines.reduce((a, l) => a + l.price * l.qty, 0)),
     cost_cny: money(lines.reduce((a, l) => a + l.cost_cny * l.qty, 0)),
     purchase: purchases.find((part) => !part.direct) || purchases[0] || null,
