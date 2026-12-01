@@ -5,7 +5,9 @@
  * Kinan Shop extras: public store profiles, the buyer wallet, and custom item requests.
  * Linked to the Seller Center (profile fields) and the Admin dashboard (wallet adjustments, requests).
  */
+const crypto = require('node:crypto');
 const db = require('../db');
+const { CATEGORIES } = require('./shipping');
 const { config } = require('../config');
 const { httpError } = require('../auth');
 
@@ -17,21 +19,93 @@ const str = (v, max) => String(v ?? '').trim().slice(0, max);
 const LOGO_RE = /^data:image\/(png|jpeg|webp);base64,[A-Za-z0-9+/=]+$/;
 const MAX_LOGO = 300 * 1024; // characters of the data URL
 
+const MAX_COVER = 640 * 1024;
+const CATEGORY_IDS = new Set(CATEGORIES.map(([id]) => id));
+
+function profileImage(value, limit, invalid, oversized) {
+  if (value === null || value === '') return null;
+  if (typeof value !== 'string' || value.length > limit) throw httpError(400, oversized);
+  if (!LOGO_RE.test(value)) throw httpError(400, invalid);
+  return value;
+}
+
 /** Validate the profile fields a seller may edit. Returns a patch. */
 function profilePatch(b) {
   const patch = {};
   if (b.description !== undefined) patch.description = str(b.description, 600);
   if (b.return_policy !== undefined) patch.return_policy = str(b.return_policy, 1500);
-  if (b.logo !== undefined) {
-    if (b.logo === null || b.logo === '') patch.logo = null;
-    else {
-      const l = String(b.logo);
-      if (!LOGO_RE.test(l)) throw httpError(400, 'Logo must be a PNG, JPEG or WebP image');
-      if (l.length > MAX_LOGO) throw httpError(400, 'Logo is too large — use an image under 200 KB');
-      patch.logo = l;
-    }
+  if (b.logo !== undefined) patch.logo = profileImage(b.logo, MAX_LOGO, 'Logo must be a PNG, JPEG or WebP image', 'Logo is too large — use an image under 200 KB');
+  if (b.cover !== undefined) patch.cover = profileImage(b.cover, MAX_COVER, 'Cover must be a PNG, JPEG or WebP image', 'Cover image is too large');
+  if (b.sections !== undefined) {
+    if (!Array.isArray(b.sections) || b.sections.length > CATEGORY_IDS.size) throw httpError(400, 'Invalid shop sections');
+    const seen = new Set();
+    patch.sections = b.sections.map((section) => {
+      const category = section?.category;
+      if (!CATEGORY_IDS.has(category) || seen.has(category)) throw httpError(400, 'Invalid shop sections');
+      seen.add(category);
+      return { category, title: str(section.title, 60) };
+    });
   }
   return patch;
+}
+
+function coverUrl(s) {
+  if (!s.cover) return null;
+  const version = crypto.createHash('sha256').update(s.cover).digest('hex').slice(0, 12);
+  return '/img/c/' + s.id + '?v=' + version;
+}
+
+function storefrontSections(s) {
+  if (Array.isArray(s.sections)) return s.sections;
+  const categories = new Set(
+    db.listings.peek((l) => l.seller_id === s.id && l.status === 'active').map((l) => l.category || 'other')
+  );
+  for (const offer of db.ly_offers.peek((o) => o.seller_id === s.id && o.status === 'published')) categories.add(offer.category || 'other');
+  return CATEGORIES.filter(([id]) => categories.has(id)).map(([category]) => ({ category, title: '' }));
+}
+
+function shopReviewId(shopId, userId) {
+  return 'rev_shop_' + crypto.createHash('sha256').update(JSON.stringify([shopId, userId])).digest('hex').slice(0, 32);
+}
+
+function deliveredPurchase(shopId, buyerId) {
+  const fromShop = (o) => o.buyer_id === buyerId && o.lines?.some((l) => l.seller_id === shopId);
+  return db.orders.find((o) => o.status === 'delivered' && fromShop(o)) ||
+    db.ly_orders.find((o) => o.delivery_status === 'delivered' && fromShop(o));
+}
+
+function reviewAccess(shopId, buyerId) {
+  activeShop(shopId);
+  const reviewed = Boolean(db.reviews.get(shopReviewId(shopId, buyerId)));
+  return { reviewed, can_review: !reviewed && Boolean(deliveredPurchase(shopId, buyerId)) };
+}
+
+async function addShopReview(shopId, user, b) {
+  activeShop(shopId);
+  const id = shopReviewId(shopId, user.id);
+  if (db.reviews.get(id)) throw httpError(409, 'You have already reviewed this shop');
+  const order = deliveredPurchase(shopId, user.id);
+  if (!order) throw httpError(403, 'You can review a shop after receiving an order from it');
+  const rating = Number(b.rating);
+  if (!Number.isInteger(rating) || rating < 1 || rating > 5) throw httpError(400, 'Choose 1 to 5 stars');
+  const review = await db.reviews.insertOnce({
+    id, kind: 'shop', seller_id: shopId, order_id: order.id, user_id: user.id,
+    name: str(user.name, 60).split(/\s+/)[0] || 'Kinan customer',
+    rating, text: str(b.text, 1500), status: 'published'
+  });
+  if (!review) throw httpError(409, 'You have already reviewed this shop');
+  return require('./growth').publicReview(review);
+}
+
+function shopReviews(id, offset) {
+  activeShop(id);
+  const list = db.reviews.peek((r) => r.kind === 'shop' && r.seller_id === id && r.status === 'published').sort((a, b) => b.created_at - a.created_at);
+  const start = Math.max(0, Math.floor(Number(offset) || 0));
+  return {
+    average: list.length ? Math.round(list.reduce((sum, r) => sum + r.rating, 0) * 10 / list.length) / 10 : null,
+    count: list.length,
+    reviews: list.slice(start, start + 12).map(require('./growth').publicReview)
+  };
 }
 
 const DEFAULT_RETURNS = 'Returns are accepted only for items that arrive damaged or different from the listing. Contact Kinan support within 7 days of delivery with photos.';
@@ -40,7 +114,7 @@ function publicShop(s, { full = false } = {}) {
   const products = db.listings.all((l) => l.seller_id === s.id && l.status === 'active').length;
   return {
     id: s.id, name: s.shop_name, logo: require('./catalog').logoUrl(s), description: s.description || '', products,
-    since: s.created_at, ...(full ? { return_policy: s.return_policy || DEFAULT_RETURNS } : {})
+    since: s.created_at, ...(full ? { return_policy: s.return_policy || DEFAULT_RETURNS, cover: coverUrl(s), sections: storefrontSections(s) } : {})
   };
 }
 
@@ -49,12 +123,13 @@ function listShops() {
     .sort((a, b) => b.products - a.products);
 }
 
-function getShop(id) {
+function activeShop(id) {
   const s = db.sellers.get(id);
-  if (s && s.system) throw httpError(404, 'Shop not found');
-  if (!s || s.status !== 'active') throw httpError(404, 'Shop not found');
-  return publicShop(s, { full: true });
+  if (!s || s.system || s.status !== 'active') throw httpError(404, 'Shop not found');
+  return s;
 }
+
+function getShop(id) { return publicShop(activeShop(id), { full: true }); }
 
 // ---------------- Wallet ----------------
 // Ledger of signed amounts per buyer: credits (refunds, shipping overpay) and debits (payments, shipping underpay).
@@ -147,4 +222,4 @@ function answerRequest(id, b) {
   return out;
 }
 
-module.exports = { profilePatch, publicShop, listShops, getShop, walletOf, walletEntry, adminAdjust, createRequest, buyerRequestView, adminRequests, answerRequest, DEFAULT_RETURNS };
+module.exports = { profilePatch, storefrontSections, reviewAccess, addShopReview, shopReviews, publicShop, listShops, getShop, walletOf, walletEntry, adminAdjust, createRequest, buyerRequestView, adminRequests, answerRequest, DEFAULT_RETURNS };

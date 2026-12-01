@@ -139,6 +139,25 @@ function collection(name, prefix) {
       const next = guard(d);
       load(name).push(next); persist(name, next.id); return clone(next);
     },
+    /** Insert a stable ID once, including across processes sharing PostgreSQL. */
+    async insertOnce(doc) {
+      const rows = load(name);
+      if (rows.some((d) => d.id === doc.id)) return null;
+      const next = guard({ created_at: Date.now(), updated_at: Date.now(), ...doc });
+      if (pool) {
+        const result = await pool.query(
+          'INSERT INTO kinan_docs (coll, id, doc, updated_at) VALUES ($1, $2, $3, now()) ON CONFLICT (coll, id) DO NOTHING',
+          [name, next.id, JSON.stringify(next)]
+        );
+        if (!result.rowCount) return null;
+        rows.push(next);
+        versions[name] = version(name) + 1;
+      } else {
+        rows.push(next);
+        persist(name, next.id);
+      }
+      return clone(next);
+    },
     update(key, patch) {
       const list = load(name);
       const i = list.findIndex((d) => d.id === key);

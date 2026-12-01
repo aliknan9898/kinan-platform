@@ -222,7 +222,7 @@ function resetRatings() { rcache = null; }
 /** Rating summary per product, for product cards (one pass over all reviews). */
 function ratingMap() {
   const m = new Map();
-  for (const r of db.reviews.all((x) => x.status === 'published')) { const a = m.get(r.listing_id) || { s: 0, n: 0 }; a.s += r.rating; a.n++; m.set(r.listing_id, a); }
+  for (const r of db.reviews.peek((x) => x.status === 'published' && x.kind !== 'shop')) { const a = m.get(r.listing_id) || { s: 0, n: 0 }; a.s += r.rating; a.n++; m.set(r.listing_id, a); }
   return m;
 }
 function reviewPhoto(id, n) {

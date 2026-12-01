@@ -339,11 +339,11 @@ function toShop(x, lang = 'ar') {
   };
 }
 /** The Libya catalogue: published offers only, filtered before paging and counting. Never other markets' products. */
-function browse({ q = '', category = '', collection = '', route = '', city = '', featured = '', sort = 'new', limit = 40, offset = 0 } = {}) {
+function browse({ q = '', category = '', seller_id = '', collection = '', route = '', city = '', featured = '', sort = 'new', limit = 40, offset = 0 } = {}) {
   if (!open()) return { total: 0, items: [], market: LY, closed: true };
   const c = city ? findCity(city) : null;
   const n = norm(q);
-  const rows = db.ly_offers.all((o) => o.status === 'published' && (!category || o.category === category) && (!collection || list(o.collections).includes(collection)) && (!route || o.route === route) && (!featured || o.featured)
+  const rows = db.ly_offers.all((o) => o.status === 'published' && (!seller_id || o.seller_id === seller_id) && (!category || o.category === category) && (!collection || list(o.collections).includes(collection)) && (!route || o.route === route) && (!featured || o.featured)
     && (!n || norm(o.title_ar).includes(n) || norm(o.title_en).includes(n))).map((o) => offerFor(o, c)).filter(Boolean).map((x) => toShop(x));
   const order = { price_asc: (a, b) => a.min_price - b.min_price, price_desc: (a, b) => b.min_price - a.min_price }[sort] || ((a, b) => (b.featured - a.featured) || 0);
   rows.sort(order);
