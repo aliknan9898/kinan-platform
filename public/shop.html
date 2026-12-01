@@ -959,7 +959,7 @@ async function route() {
   const h = location.hash || '#/';
   // The catalog can render without a session, but account and checkout routes
   // must wait so a signed-in buyer is not sent to sign in again.
-  if (sessionReady && !/^#\/(?:$|search\/|c\/)/.test(h) && h !== '#') {
+  if (sessionReady && !/^#\/(?:$|search\/|c\/|deals$)/.test(h) && h !== '#') {
     await sessionReady;
     if (h !== (location.hash || '#/')) return;
   }
@@ -1224,18 +1224,12 @@ async function home(q = '', category = '') {
     }
   };
   wireToolbar(load); renderLocaleChip();
-  // Prioritize the visible product grid. Secondary shelves should not compete for
-  // network connections or CPU while the main catalogue is loading.
+  // The deals shelf sits above the grid. Start both requests before waiting for either.
+  const dealStrip = v.querySelector('#dealstrip');
+  if (dealStrip) void paintDealCards(dealStrip, { shelf: true });
   if (!await load()) return;
   if ($('#seenrow')) fillSeen($('#seenrow'));
   const secondary = [];
-  if ($('#dealstrip')) secondary.push(async () => {
-    const el = $('#dealstrip');
-    const d = await api(`/api/catalog/many?ids=${encodeURIComponent(cfg.deals.ids.join(','))}`);
-    if (!el?.isConnected) return;
-    if (d.items.length) el.innerHTML = d.items.map(productCard).join('');
-    else el.closest('#dealsrow')?.remove();
-  });
   $$('[data-aisle]').forEach((el) => secondary.push(async () => {
     const d = await api(`/api/catalog?${catalogQuery({ collection: el.dataset.aisle, limit: 12 })}`);
     if (!el.isConnected) return;
@@ -2638,15 +2632,37 @@ document.addEventListener('click', async (e) => {
     try { await K.enablePush('shop'); toast(KinanLang.t('We will let you know when the sale starts')); e.target.closest('#campnotify')?.remove(); } catch (err) { toast(err.message); }
   }
 });
+async function paintDealCards(el, { shelf = false } = {}) {
+  const ids = cfg.deals?.ids || [];
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), 12000);
+  try {
+    const { items } = ids.length
+      ? await api('/api/catalog/many?ids=' + encodeURIComponent(ids.join(',')), 'GET', undefined, { signal: controller.signal })
+      : { items: [] };
+    if (!el.isConnected) return;
+    if (items.length) {
+      const cards = shelf ? items : [...items].sort((a, b) => (b.deal?.pct || 0) - (a.deal?.pct || 0));
+      el.innerHTML = cards.map(productCard).join('');
+    } else if (shelf) {
+      el.closest('#dealsrow')?.remove();
+    } else {
+      el.innerHTML = `<div class="empty"><h3>${KinanLang.t('No deals right now')}</h3><p>${KinanLang.t('New deals every day at midnight')}</p><a class="btn" href="#/">${KinanLang.t('Back to shop')}</a></div>`;
+    }
+  } catch {
+    if (!el.isConnected) return;
+    el.innerHTML = `<div class="empty" role="status"><p>${KinanLang.t('Deals could not load')}</p><button type="button" class="btn sm ghost">${KinanLang.t('Try again')}</button></div>`;
+    const retry = el.querySelector('button');
+    retry.onclick = async () => { retry.disabled = true; await paintDealCards(el, { shelf }); };
+  } finally { clearTimeout(timer); }
+}
+
 async function dealsPage() {
   const v = $('#view');
   const c = cfg.campaign && cfg.campaign.live ? cfg.campaign : null;
   const title = c ? `🖤 ${esc(KinanLang.lang === 'ar' ? c.name_ar : c.name)}` : `🔥 ${KinanLang.t('Today’s deals')}`;
   v.innerHTML = `<div class="pagehead"><div><a class="back" href="#/">${ICONS.back} ${KinanLang.t('Back to shop')}</a><h2 style="margin-top:6px">${title}</h2>${cfg.deals ? `<p class="muted">${KinanLang.t('New deals every day at midnight')} · ${KinanLang.t('Ends in')} <span class="countdown" data-countdown="${cfg.deals.ends}" data-no-tr></span></p>` : ''}</div></div><div class="grid" id="dealgrid">${Array.from({ length: 8 }, () => '<div class="skeleton" style="aspect-ratio:1"></div>').join('')}</div>`;
-  if (!cfg.deals || !cfg.deals.ids.length) { $('#dealgrid').outerHTML = `<div class="empty"><h3>${KinanLang.t('No deals right now')}</h3><p>${KinanLang.t('New deals every day at midnight')}</p><a class="btn" href="#/">${KinanLang.t('Back to shop')}</a></div>`; return; }
-  const d = await api(`/api/catalog/many?ids=${encodeURIComponent(cfg.deals.ids.join(','))}`).catch(() => ({ items: [] }));
-  const items = d.items.sort((a, b) => (b.deal?.pct || 0) - (a.deal?.pct || 0));
-  $('#dealgrid').innerHTML = items.length ? items.map(productCard).join('') : `<div class="empty"><h3>${KinanLang.t('No deals right now')}</h3></div>`;
+  await paintDealCards(v.querySelector('#dealgrid'));
 }
 
 async function pointsPage() {
