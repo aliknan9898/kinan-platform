@@ -162,7 +162,7 @@ function sharePage(res, kind, id) {
       return page(res, 'shop.html', { stripe: true, title: `${p.title} — ${price} | Kinan Shop`, body: raw && raw.status === 'active' ? seo.ssrProduct(raw, db.sellers.get(raw.seller_id)) : '', head: shareHead({ title: `${p.title} — ${price}`, description: `${p.shop ? `Sold by ${p.shop.name} on Kinan Shop. ` : ''}${(p.description || '').replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 160) || 'Delivered to your door with tracking.'}`, image: p.images[0], url: `/p/${p.id}`, type: 'product', price: p.min_price.toFixed(2), currency: p.currency, hash: `#/p/${p.id}` }) + (raw && raw.status === 'active' ? seo.productJsonLd(raw, db.sellers.get(raw.seller_id)) : '<meta name="robots" content="noindex">') });
     }
     const s = shopSvc.getShop(id);
-    return page(res, 'shop.html', { stripe: true, title: `${s.name} — Kinan Shop`, body: seo.ssrList({ title: s.name, intro: s.description, seller_id: s.id }), head: shareHead({ title: `${s.name} on Kinan Shop`, description: s.description || `${s.products} products, delivered to your door with tracking.`, image: s.logo, url: `/s/${s.id}`, hash: `#/s/${s.id}` }) });
+    return page(res, 'shop.html', { stripe: true, title: `${s.name} — Kinan Shop`, body: seo.ssrList({ title: s.name, intro: s.description, seller_id: s.id }), head: shareHead({ title: `${s.name} on Kinan Shop`, description: s.description || `${s.products} products, delivered to your door with tracking.`, image: s.cover || s.logo, url: `/s/${s.id}`, hash: `#/s/${s.id}` }) });
   } catch { return page(res, 'shop.html', { stripe: true, head: '<meta name="robots" content="noindex">' }); } // unavailable product or shop: not a copy of the homepage for search engines
 }
 
@@ -444,6 +444,12 @@ r('GET', '/api/catalog/:id', null, async ({ req, url, params }) => {
 r('GET', '/api/catalog/:id/reviews', null, async ({ params }) => growth.reviewsFor(params.id));
 r('GET', '/api/shops', null, async () => shopSvc.listShops());
 r('GET', '/api/shops/:id', null, async ({ params }) => shopSvc.getShop(params.id));
+r('GET', '/api/shops/:id/reviews', null, async ({ params, url }) => shopSvc.shopReviews(params.id, url.searchParams.get('offset')));
+r('GET', '/api/buyer/shops/:id/review', BUYER, async ({ params, user }) => shopSvc.reviewAccess(params.id, user.id));
+r('POST', '/api/buyer/shops/:id/review', BUYER, async ({ req, params, user }) => {
+  throttleLight(req);
+  return shopSvc.addShopReview(params.id, user, await readJson(req));
+});
 r('GET', '/api/categories', null, async ({ req, url }) => { const cc = countryOf(req, url); if (cc === 'LY' && libya.open()) { const counts = Object.fromEntries(libya.shopInfo().categories.map((c) => [c.id, c.count])); return shipping.CATEGORIES.map(([id, en, ar]) => ({ id, en, ar, count: counts[id] || 0 })); } return cached(`categories|${cc}|${db.version('listings')}|${db.version('sellers')}|${eligibility.version()}`, 60e3, () => {
   const counts = catalog.categoryCounts(cc);
   return shipping.CATEGORIES.map(([id, en, ar]) => ({ id, en, ar, count: counts[id] || 0 }));
@@ -649,7 +655,7 @@ r('POST', '/api/buyer/wishlist/:id', BUYER, async ({ user, params }) => growth.s
 r('DELETE', '/api/buyer/wishlist/:id', BUYER, async ({ user, params }) => growth.unsave(user, params.id));
 r('GET', '/api/buyer/wishlist/:id', BUYER, async ({ user, params }) => ({ saved: growth.isSaved(user, params.id) }));
 r('POST', '/api/buyer/orders/:id/reviews', BUYER, async ({ req, user, params }) => { const r = growth.addReview(db.users.get(user.id), params.id, await readJson(req)); return { ...growth.publicReview(r), points: r.points || 0 }; });
-r('GET', '/api/buyer/reviews', BUYER, async ({ user }) => db.reviews.all((x) => x.user_id === user.id).map((x) => ({ order_id: x.order_id, listing_id: x.listing_id, rating: x.rating })));
+r('GET', '/api/buyer/reviews', BUYER, async ({ user }) => db.reviews.all((x) => x.user_id === user.id && x.kind !== 'shop').map((x) => ({ order_id: x.order_id, listing_id: x.listing_id, rating: x.rating })));
 r('PUT', '/api/buyer/cart', BUYER, async ({ req, user }) => growth.saveCart(user, (await readJson(req)).items));
 r('GET', '/api/push/key', null, async () => ({ key: require('./push').vapid().publicKey }));
 r('POST', '/api/push/subscribe', auth.ROLES, async ({ req, user }) => require('./push').subscribe(user, await readJson(req)));
@@ -703,7 +709,7 @@ r('DELETE', '/api/push/devices', auth.ROLES, async ({ req, user }) => require('.
 /** Set SELLER_SUPPLIER_IMPORTS=0 to restrict supplier imports to Kinan and the owner. */
 const supplierAllowed = (s) => process.env.SELLER_SUPPLIER_IMPORTS !== '0' || (s && (s.id === require('./services/buyforme').systemSeller().id || auth.isOwner(db.users.get(s.user_id))));
 const supplierGate = (user, seller) => { if (user && user.role !== 'seller') return undefined; if (!supplierAllowed(seller)) throw httpError(403, 'Add products from the Kinan catalogue'); return undefined; };
-const sellerSelf = (s) => ({ profit_commission_pct: Number(s.profit_commission_pct ?? config.profitCommissionPct), supplier_imports: supplierAllowed(s), verification: (({ state, reason, submitted_at }) => ({ state, reason, submitted_at }))(require('./services/kyc').view(s)), id: s.id, shop_name: s.shop_name, logo: s.logo || null, description: s.description || '', return_policy: s.return_policy || '', status: s.status, commission_pct: s.commission_pct, default_markup_pct: s.default_markup_pct ?? 30, auto_pay: s.auto_pay, taobao: sellerAuth.status(s), terms_ok: s.terms?.version === auth.SELLER_TERMS_VERSION, terms_version: auth.SELLER_TERMS_VERSION });
+const sellerSelf = (s) => ({ profit_commission_pct: Number(s.profit_commission_pct ?? config.profitCommissionPct), supplier_imports: supplierAllowed(s), verification: (({ state, reason, submitted_at }) => ({ state, reason, submitted_at }))(require('./services/kyc').view(s)), id: s.id, shop_name: s.shop_name, logo: s.logo || null, cover: s.cover || null, sections: shopSvc.storefrontSections(s), description: s.description || '', return_policy: s.return_policy || '', status: s.status, commission_pct: s.commission_pct, default_markup_pct: s.default_markup_pct ?? 30, auto_pay: s.auto_pay, taobao: sellerAuth.status(s), terms_ok: s.terms?.version === auth.SELLER_TERMS_VERSION, terms_version: auth.SELLER_TERMS_VERSION });
 r('GET', '/api/seller/me', SELLER, async ({ seller }) => sellerSelf(seller));
 // Identity verification: details + document + live selfie, then the admin approves the shop
 // Seller Terms: sellers who signed up before this version (or with Google/Facebook) accept them once in the Seller Center
@@ -1245,7 +1251,7 @@ r('GET', '/api/admin/collections/:id/export.csv', ADMIN, async ({ params, res })
 r('GET', '/api/admin/coupons', ADMIN, async () => db.coupons.all().sort((a, b) => b.created_at - a.created_at).map(({ used_by, ...c }) => c));
 r('POST', '/api/admin/coupons', ADMIN, async ({ req }) => growth.saveCoupon(await readJson(req)));
 r('PATCH', '/api/admin/coupons/:id', ADMIN, async ({ req, params }) => { const c = db.coupons.get(params.id); if (!c) throw httpError(404, 'Not found'); const b = await readJson(req); return Object.keys(b).length === 1 && 'active' in b ? db.coupons.update(c.id, { active: Boolean(b.active) }) : growth.saveCoupon({ ...c, ...b }, c.id); });
-r('GET', '/api/admin/reviews', CARE, async () => db.reviews.all().sort((a, b) => b.created_at - a.created_at).slice(0, 200).map((x) => ({ ...growth.publicReview(x), status: x.status, listing_id: x.listing_id, title: db.listings.get(x.listing_id)?.title || '' })));
+r('GET', '/api/admin/reviews', CARE, async () => db.reviews.all().sort((a, b) => b.created_at - a.created_at).slice(0, 200).map((x) => ({ ...growth.publicReview(x), status: x.status, listing_id: x.listing_id, title: x.kind === 'shop' ? (db.sellers.get(x.seller_id)?.shop_name || '') : (db.listings.get(x.listing_id)?.title || '') })));
 r('PATCH', '/api/admin/reviews/:id', CARE, async ({ req, params }) => { const x = db.reviews.get(params.id); if (!x) throw httpError(404, 'Not found'); const b = await readJson(req); growth.resetRatings(); return db.reviews.update(x.id, { status: b.status === 'hidden' ? 'hidden' : 'published' }); });
 r('POST', '/api/admin/orders/:id/cancel', FIN, async ({ params, user }) => orders.decorate(await orders.cancelOrder(params.id, user.id)));
 r('GET', '/api/admin/staff-roles', ADMIN, async () => auth.STAFF_ROLES);
@@ -1596,7 +1602,7 @@ const server = http.createServer(async (req, res) => {
         res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8', 'X-Frame-Options': 'DENY', 'X-Content-Type-Options': 'nosniff', 'Cache-Control': 'public, max-age=300', 'Content-Security-Policy': "default-src 'self'; img-src 'self' data:; style-src 'self' 'unsafe-inline'; font-src 'self'; script-src 'none'; base-uri 'none'; form-action 'none'" });
         return res.end(legal.render(p));
       }
-      const im = p.match(/^\/img\/(l|s|r)\/([\w-]{1,80})(?:\/(\d{1,2}))?$/);
+      const im = p.match(/^\/img\/(l|s|r|c)\/([\w-]{1,80})(?:\/(\d{1,2}))?$/);
       if (im) {
         const img = im[1] === 'r' ? growth.reviewPhoto(im[2], im[3]) : catalog.imageData(im[1], im[2], im[3]);
         if (!img) return send(res, 404, { error: 'Not found' });

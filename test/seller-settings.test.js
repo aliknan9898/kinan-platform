@@ -12,15 +12,16 @@ const settingsScript = html.split('// ---------- settings ----------')[1].split(
 test('seller account puts language under display preferences and keeps shop saving available', async () => {
   const elements = new Map();
   const element = (id) => {
-    if (!elements.has(id)) elements.set(id, { innerHTML: '', style: {} });
+    if (!elements.has(id)) elements.set(id, { innerHTML: '', style: {}, querySelector: element, focus() {} });
     return elements.get(id);
   };
   const writes = [];
   let notifications;
   let routed = false;
-  const shop = { id: 's1', shop_name: 'Atlas', status: 'active' };
+  const shop = { id: 's1', shop_name: 'Atlas', status: 'active', sections: [{ category: 'home', title: 'Kitchen' }, { category: 'toys', title: 'Games' }] };
   const context = {
     shop,
+    cfg: { categories: [{ id: 'home', en: 'Home' }, { id: 'toys', en: 'Toys' }] },
     $: element,
     $$: () => [element('signout')],
     taobaoCard: () => '',
@@ -44,13 +45,18 @@ test('seller account puts language under display preferences and keeps shop savi
   assert.equal(notifications[0], element('#seller-notification-settings'));
   assert.equal(notifications[2].showTitle, false);
   assert.equal(element('signout').onclick, context.signOut);
+  const sectionList = element('#store-section-list');
+  sectionList.oninput({ target: { dataset: { sectionTitle: '1' }, value: 'Family games' } });
+  sectionList.onclick({ target: { closest: () => ({ dataset: { sectionAction: 'up', index: '1' } }) } });
+  assert.ok(sectionList.innerHTML.indexOf('Family games') < sectionList.innerHTML.indexOf('Kitchen'));
   const value = (text) => ({ value: text });
   await element('#stf').onsubmit({ preventDefault() {}, target: {
-    shop_name: value('  Atlas updated  '), description: value('Tools'), return_policy: value('Returns'), default_markup_pct: value('15')
+    querySelector: element, shop_name: value('  Atlas updated  '), description: value('Tools'), return_policy: value('Returns'), default_markup_pct: value('15')
   } });
   assert.equal(writes[0][0], '/api/seller/me');
   assert.equal(writes[0][1], 'PATCH');
   assert.equal(writes[0][2].shop_name, 'Atlas updated');
   assert.equal(writes[0][2].default_markup_pct, 15);
+  assert.equal(JSON.stringify(writes[0][2].sections), JSON.stringify([{ category: 'toys', title: 'Family games' }, { category: 'home', title: 'Kitchen' }]));
   assert.equal(routed, true);
 });

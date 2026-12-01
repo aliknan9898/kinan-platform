@@ -262,6 +262,7 @@ function imageData(kind, id, n) {
   // Not for unreviewed or rejected uploads
   if (kind === 'l') { const l = db.listings.get(id); if (l && ['active', 'paused', 'unavailable', 'private'].includes(l.status)) u = (l.own_images || [])[Number(n) || 0]; }
   if (kind === 's') u = db.sellers.get(id)?.logo;
+  if (kind === 'c') { const seller = db.sellers.get(id); if (seller?.status === 'active' && !seller.system) u = seller.cover; }
   const m = /^data:(image\/(?:png|jpeg|webp));base64,(.+)$/.exec(u || '');
   return m ? { type: m[1], body: Buffer.from(m[2], 'base64') } : null;
 }

@@ -98,6 +98,10 @@
   .settings-group[open] > summary::after { transform: rotate(225deg); }
   .settings-content { padding: 0 18px 18px; min-width: 0; }
   .settings-content .langpick { grid-template-columns: repeat(auto-fit, minmax(min(150px, 100%), 1fr)); }
+  .seller-cover-preview { aspect-ratio: 4 / 1; background: var(--chip); border-radius: var(--r-md); overflow: hidden; display: grid; place-items: center; }
+  .seller-cover-preview img { width: 100%; height: 100%; object-fit: cover; }
+  .store-section-row { border: 1px solid var(--line); border-radius: var(--r-md); padding: 10px 12px; }
+  .seller-settings button[hidden] { display: none; }
   .settings-signout { justify-self: start; }
 
   .kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 12px; }
@@ -1114,6 +1118,92 @@ async function earnings() {
 }
 
 // ---------- settings ----------
+function storefrontEditor(form) {
+  const sections = (shop.sections || []).map((section) => ({ ...section }));
+  const categories = cfg.categories || [];
+  const coverInput = form.querySelector('#coverfile');
+  const coverPreview = form.querySelector('#coverprev');
+  const coverRemove = form.querySelector('#coverrm');
+  const select = form.querySelector('#store-category');
+  const add = form.querySelector('#store-add-section');
+  const list = form.querySelector('#store-section-list');
+  let sectionsChanged = false;
+  let cover = shop.cover || null;
+  let coverRead = Promise.resolve();
+  let coverVersion = 0;
+  const categoryName = (c) => (KinanLang.lang === 'ar' ? c.ar : c.en) || c.en || c.id;
+  const paintCover = () => {
+    coverPreview.innerHTML = cover ? `<img src="${esc(cover)}" alt="">` : '<span class="muted small">No cover image</span>';
+    coverRemove.hidden = !cover;
+  };
+  coverRemove.onclick = () => { coverVersion++; cover = null; coverInput.value = ''; paintCover(); };
+  coverInput.onchange = () => {
+    const file = coverInput.files[0];
+    if (!file) return;
+    const version = ++coverVersion;
+    coverRead = (async () => {
+      let bitmap;
+      try {
+        bitmap = await createImageBitmap(file);
+        if (version !== coverVersion) return;
+        const scale = Math.min(1, 1200 / bitmap.width, 600 / bitmap.height);
+        const canvas = document.createElement('canvas');
+        canvas.width = Math.max(1, Math.round(bitmap.width * scale));
+        canvas.height = Math.max(1, Math.round(bitmap.height * scale));
+        canvas.getContext('2d').drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+        const data = canvas.toDataURL('image/jpeg', 0.82);
+        if (data.length > 640 * 1024) throw new Error('Cover image is too large');
+        cover = data;
+        paintCover();
+      } catch (error) {
+        if (version === coverVersion) toast(KinanLang.t(error.message === 'Cover image is too large' ? error.message : 'Could not read that image'));
+      } finally { bitmap?.close(); }
+    })();
+  };
+
+  function paintSections(focusIndex) {
+    const remaining = categories.filter((c) => !sections.some((s) => s.category === c.id));
+    select.innerHTML = '<option value="">Choose a category</option>' + remaining.map((c) => `<option value="${esc(c.id)}">${esc(categoryName(c))}</option>`).join('');
+    select.disabled = !remaining.length;
+    add.disabled = true;
+    list.innerHTML = sections.map((section, index) => {
+      const c = categories.find((item) => item.id === section.category);
+      const name = c ? categoryName(c) : section.category;
+      return `<div class="store-section-row stack">
+        <label class="field"><b>${esc(name)}</b><input data-section-title="${index}" maxlength="60" value="${esc(section.title)}" placeholder="Custom section name (optional)" dir="auto"></label>
+        <div class="row"><button type="button" class="btn sm ghost" data-section-action="up" data-index="${index}" ${index === 0 ? 'disabled' : ''}>Move up</button>
+        <button type="button" class="btn sm ghost" data-section-action="down" data-index="${index}" ${index === sections.length - 1 ? 'disabled' : ''}>Move down</button>
+        <button type="button" class="btn sm quiet" data-section-action="remove" data-index="${index}">Remove</button></div></div>`;
+    }).join('');
+    if (focusIndex !== undefined) (list.querySelector('[data-section-title="' + focusIndex + '"]') || select).focus();
+  }
+  select.onchange = () => { add.disabled = !select.value; };
+  add.onclick = () => {
+    if (!select.value) return;
+    sectionsChanged = true;
+    sections.push({ category: select.value, title: '' });
+    paintSections(sections.length - 1);
+  };
+  list.oninput = (e) => {
+    const index = e.target.dataset.sectionTitle;
+    if (index !== undefined) { sectionsChanged = true; sections[index].title = e.target.value; }
+  };
+  list.onclick = (e) => {
+    const button = e.target.closest('[data-section-action]');
+    if (!button) return;
+    const index = Number(button.dataset.index);
+    const action = button.dataset.sectionAction;
+    sectionsChanged = true;
+    const [section] = sections.splice(index, 1);
+    const next = action === 'up' ? index - 1 : action === 'down' ? index + 1 : index;
+    if (action !== 'remove') sections.splice(next, 0, section);
+    paintSections(Math.min(next, sections.length - 1));
+  };
+  paintCover();
+  paintSections();
+  return async () => { await coverRead; return { cover, ...(sectionsChanged ? { sections } : {}) }; };
+}
+
 function settings() {
   const supplierConnection = taobaoCard();
   $('#view').innerHTML = `<div class="head"><h1>Account</h1></div>
@@ -1125,10 +1215,23 @@ function settings() {
             <label class="field">Shop name<input name="shop_name" required maxlength="80" value="${esc(shop.shop_name)}"></label>
             <div class="row" style="gap:14px"><div id="logoprev"></div><div class="stack" style="gap:6px"><b>Shop logo</b><span class="muted small">Square PNG, JPEG or WebP. Shown to customers in Kinan Shop.</span>
               <div class="row"><label class="btn sm quiet" style="cursor:pointer">Upload<input type="file" accept="image/png,image/jpeg,image/webp" id="logofile" hidden></label><button type="button" class="btn sm ghost" id="logorm">Remove</button></div></div></div>
+            <div class="stack">
+              <h3>Storefront cover</h3>
+              <div id="coverprev" class="seller-cover-preview"></div>
+              <p class="muted small">Use a wide PNG, JPEG or WebP image.</p>
+              <div class="row"><label class="btn sm quiet" style="cursor:pointer">Upload cover<input type="file" id="coverfile" accept="image/png,image/jpeg,image/webp" hidden></label><button type="button" class="btn sm ghost" id="coverrm">Remove</button></div>
+            </div>
+            <div class="stack">
+              <h3>Shop sections</h3>
+              <p class="muted small">Choose product categories, name their sections and set the order customers see.</p>
+              <div id="store-section-list" class="stack"></div>
+              <label class="field">Product category<select id="store-category"></select></label>
+              <div class="row"><button type="button" class="btn sm ghost" id="store-add-section">Add section</button></div>
+            </div>
             <label class="field">Shop description<textarea name="description" maxlength="600" rows="3" placeholder="What you sell and why customers will love it">${esc(shop.description || '')}</textarea></label>
             <label class="field">Return policy<textarea name="return_policy" maxlength="1500" rows="4" placeholder="e.g. Returns accepted within 7 days of delivery only if the item arrives damaged or different from the listing.">${esc(shop.return_policy || '')}</textarea><span class="muted small">Shown on your shop page and on every product. Keep it clear — international returns are expensive.</span></label>
             <label class="field">Default markup on supplier cost (%)<input name="default_markup_pct" type="number" min="0" max="500" value="${esc(shop.default_markup_pct)}"></label>
-            <div class="row"><button class="btn">Save</button><span class="muted">Commission: ${esc(shop.profit_commission_pct ?? 20)}% of profit (${esc(shop.commission_pct)}% of the price on products you ship yourself) · Status: ${esc(shop.status)}</span></div>
+            <div class="row"><button type="submit" class="btn">Save</button><span class="muted">Commission: ${esc(shop.profit_commission_pct ?? 20)}% of profit (${esc(shop.commission_pct)}% of the price on products you ship yourself) · Status: ${esc(shop.status)}</span></div>
           </form>
           ${shop.status === 'active' ? `<div class="row between"><span><b>Your shop in Kinan Shop</b><br><span class="muted small">See your store the way customers do.</span></span><a class="btn sm ghost" href="/shop#/s/${esc(shop.id)}" target="_blank" rel="noopener">View shop</a></div>` : ''}
         </div>
@@ -1171,11 +1274,23 @@ function settings() {
     img.onerror = () => toast('Could not read that image');
     img.src = url;
   };
+  const form = $('#stf');
+  const storefrontFields = storefrontEditor(form);
   K.pushPanel($('#seller-notification-settings'), 'seller', { showTitle: false });
-  $('#stf').onsubmit = async (e) => {
-    e.preventDefault(); const f = e.target;
-    try { shop = await api('/api/seller/me', 'PATCH', { shop_name: f.shop_name.value.trim(), logo, description: f.description.value, return_policy: f.return_policy.value, default_markup_pct: Number(f.default_markup_pct.value) }); toast('Settings saved'); route(); }
-    catch (err) { toast(err.message); }
+  form.onsubmit = async (e) => {
+    e.preventDefault();
+    const f = e.target;
+    const submit = f.querySelector('[type=submit]');
+    submit.disabled = true;
+    try {
+      const storefront = await storefrontFields();
+      shop = await api('/api/seller/me', 'PATCH', {
+        shop_name: f.shop_name.value.trim(), logo, description: f.description.value, return_policy: f.return_policy.value,
+        default_markup_pct: Number(f.default_markup_pct.value), ...storefront
+      });
+      toast('Settings saved'); route();
+    } catch (err) { toast(err.message); }
+    finally { submit.disabled = false; }
   };
 }
 
