@@ -312,3 +312,44 @@ test('Admin: coverage by country and supplier, variant detail, bounded retries; 
   assert.equal((await api('GET', '/api/admin/eligibility', null, { token: T.buyer })).status, 403);
   assert.equal((await api('PATCH', '/api/admin/eligibility/config', { markets: { XX: 'enforce' } }, { token: T.owner })).status, 400);
 });
+
+test('supplier outage after expiry: verified products stay in the enforced shop for the grace period, then go pending', async () => {
+  // Regression (1 Dec 2026): CJ points ran out for a day, verified results expired and the enforced shop emptied.
+  ROUTES.vGrace = { IE: { max: 8 } };
+  const g = cjListing('Grace teapot', [{ vid: 'vGrace' }]);
+  enforce('IE');
+  await E.verifyOne(db.listings.get(g.id), g.skus[0], 'IE');
+  const sku = g.skus[0].mp_sku_id; const DAY = 86400e3;
+  const rec = E.recordOf(g.id, 'IE', sku, 'cj_direct');
+  const shown = async () => (await api('GET', '/api/catalog?q=grace%20teapot', null, { country: 'IE' })).body.total;
+  assert.equal(await shown(), 1);
+  // expired with no failed re-check and no pause: pending, as before (the handoff rule)
+  E.writeRecord(g.id, 'IE', sku, 'cj_direct', { ...rec, expires_at: Date.now() - DAY });
+  assert.equal(E.variantState(db.listings.get(g.id), g.skus[0], 'IE').state, 'pending_verification');
+  // the re-check hit CJ's points limit: the last valid answer keeps counting
+  pointsOut = true;
+  await E.verifyOne(db.listings.get(g.id), g.skus[0], 'IE');
+  pointsOut = false;
+  const after = E.recordOf(g.id, 'IE', sku, 'cj_direct');
+  assert.equal(after.last_error.kind, 'quota');
+  assert.equal(E.variantState(db.listings.get(g.id), g.skus[0], 'IE').state, 'eligible', 'kept during the outage');
+  E.writeRecord(g.id, 'IE', sku, 'cj_direct', { ...after, max_days: 8 }); // bump the catalogue cache key
+  assert.equal(await shown(), 1, 'still listed in the shop');
+  // over the transit limit stays hidden even in the grace period
+  E.writeRecord(g.id, 'IE', sku, 'cj_direct', { ...after, max_days: 40 });
+  assert.equal(E.variantState(db.listings.get(g.id), g.skus[0], 'IE').state, 'over_limit');
+  // past the grace period: pending
+  E.writeRecord(g.id, 'IE', sku, 'cj_direct', { ...after, expires_at: Date.now() - 8 * DAY });
+  assert.equal(E.variantState(db.listings.get(g.id), g.skus[0], 'IE').state, 'pending_verification');
+  // a supplier pause (no error on this record yet) also keeps an expired eligible result
+  E.writeRecord(g.id, 'IE', sku, 'cj_direct', { ...rec, expires_at: Date.now() - DAY, last_error: null });
+  E.pauseSupplier('cj', 'quota', 'no points');
+  assert.equal(E.variantState(db.listings.get(g.id), g.skus[0], 'IE').state, 'eligible');
+  // an expired "unavailable" answer is never revived
+  E.writeRecord(g.id, 'IE', sku, 'cj_direct', { ...rec, state: 'unavailable', expires_at: Date.now() - DAY });
+  assert.equal(E.variantState(db.listings.get(g.id), g.skus[0], 'IE').state, 'pending_verification');
+  // a successful re-check replaces the stale answer
+  db.settings.update('eligibility_state', { ...db.settings.get('eligibility_state'), paused: {} });
+  E.writeRecord(g.id, 'IE', sku, 'cj_direct', rec);
+  assert.equal(E.variantState(db.listings.get(g.id), g.skus[0], 'IE').state, 'eligible');
+});
