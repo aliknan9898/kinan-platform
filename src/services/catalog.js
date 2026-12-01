@@ -371,12 +371,28 @@ function browse({ q = '', seller_id, category, collection, group, sort = 'new', 
       if (fee !== null && fee !== undefined) { p.ship_fee = Math.round(fee * 100) / 100; p.delivered_price = Math.round((p.min_price + fee) * 100) / 100; }
       else if (['cj', 'banggood'].includes(l.source)) p.ship_pending = true;
     }
+    if (limit !== 100000) withEta(page, cc); // many() adds it to the few products it returns
   }
   return { total, items: view === 'card' ? page.map(cardView) : page };
 }
 
+/**
+ * Delivery time on product cards ("Delivery 5–9 days"): the same estimate as the product page (delivery()), in days
+ * after dispatch, for the shopper's country. `eta: [min, max]`; `eta_known` when it was measured, not a default.
+ */
+function withEta(items, cc) {
+  if (!cc) return items;
+  for (const p of items) {
+    try {
+      const d = delivery(p.id, cc);
+      if (d.min_days > 0 && d.max_days > 0) { p.eta = [d.min_days, d.max_days]; if (d.known) p.eta_known = true; }
+    } catch { /* no estimate: the card shows none */ }
+  }
+  return items;
+}
+
 /** Only what a product card in a grid shows (view=card): a fraction of the full product, so lists load fast. */
-const CARD_FIELDS = ['id', 'title', 'title_ar', 'currency', 'shop', 'listed_at', 'category', 'min_price', 'delivered_price', 'ship_fee', 'ship_pending', 'ship_extra', 'ships_from', 'rating', 'reviews', 'deal', 'was_min_price', 'no_delivery'];
+const CARD_FIELDS = ['id', 'title', 'title_ar', 'currency', 'shop', 'listed_at', 'category', 'min_price', 'delivered_price', 'ship_fee', 'ship_pending', 'ship_extra', 'ships_from', 'rating', 'reviews', 'deal', 'was_min_price', 'no_delivery', 'eta', 'eta_known'];
 function cardView(p) {
   const out = {}; for (const k of CARD_FIELDS) if (p[k] !== undefined) out[k] = p[k];
   out.images = (p.images || []).slice(0, 1);
@@ -510,7 +526,7 @@ function many(ids, country = null) {
   const want = [...new Set(String(ids || '').split(',').map((x) => x.trim()).filter((x) => /^[\w-]{3,40}$/.test(x)))].slice(0, 30);
   if (!want.length) return { items: [] };
   const all = new Map(browse({ limit: 100000, country: country || undefined }).items.filter((p) => want.includes(p.id)).map((p) => [p.id, p]));
-  return { items: want.map((id) => all.get(id)).filter(Boolean) };
+  return { items: withEta(want.map((id) => all.get(id)).filter(Boolean), /^[A-Z]{2}$/.test(String(country || '')) ? country : null) };
 }
 
 /**
@@ -581,7 +597,7 @@ function similar(id, limit = 12, country = null) {
     for (const w of words(`${o.title} ${(o.keywords || []).join(' ')}`)) if (mine.has(w)) sc += 2;
     if (sc >= 3) out.push({ o, sc, at: newest(o) });
   }
-  return { items: out.sort((a, b) => b.sc - a.sc || b.at - a.at).slice(0, limit).map((x) => toBuyerView(x.o, activeSellers.get(x.o.seller_id), country)) };
+  return { items: withEta(out.sort((a, b) => b.sc - a.sc || b.at - a.at).slice(0, limit).map((x) => toBuyerView(x.o, activeSellers.get(x.o.seller_id), country)), cc) };
 }
 
 module.exports = { delivery, many, similar, categoryCounts,

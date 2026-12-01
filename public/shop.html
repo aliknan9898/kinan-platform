@@ -331,6 +331,7 @@
   .xmas-hero button.pill { background: #f6c453; color: #3a1405; border-color: #f6c453; cursor: pointer; font: inherit; font-weight: 700; font-size: 13.5px; }
   .xmas-hero .pill::before { display: none; }
   .xmas-hero .xh-tree { position: absolute; inset-inline-end: -10px; bottom: -14px; font-size: 120px; opacity: .22; pointer-events: none; line-height: 1; }
+  .cardeta { margin-top: 2px; } .cardeta b { color: var(--ink); font-weight: 600; }
   .euship { color: #0f6b47; font-weight: 600; }
   [data-theme="dark"] .euship { color: #5fd3a3; }
   @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .euship { color: #5fd3a3; } }
@@ -1092,7 +1093,12 @@ function productCard(p) {
   const img = p.images[0];
   return `<a class="card" href="#/p/${esc(p.id)}" data-pid="${esc(p.id)}">
     <div class="ph">${img ? `${K.img(img, 350, 'alt="" loading="lazy"')}` : noImg}${p.deal ? `<span class="dealbadge">−${p.deal.pct}%</span>` : ''}<span class="tag" data-price>${money(p.delivered_price ?? p.min_price, p.currency)}</span></div>
-    <div class="body"><div class="t" dir="auto">${esc(T(p))}</div>${p.deal && p.was_min_price ? `<div class="small"><s class="muted">${money(p.was_min_price, p.currency)}</s> <b class="dealtxt">${KinanLang.t('Deal')}</b></div>` : ''}${p.rating ? stars(p.rating, p.reviews) : ''}${p.route_label ? `<div>${lyRouteBadge(p)}</div>` : `<div class="muted small" data-shipnote>${p.delivered_price != null ? 'Incl. shipping' : p.ship_pending ? 'Calculating shipping…' : '+ shipping'}</div>`}${p.ships_from && EU_WH.has(p.ships_from) ? '<div class="small euship">Ships from Europe</div>' : p.ships_from === 'GB' ? '<div class="small euship">Ships from the UK</div>' : ''}${p.shop ? `<div class="muted row" style="gap:6px">${shopLogo(p.shop, 'sm')}<span>${esc(p.shop.name)}</span></div>` : ''}</div></a>`;
+    <div class="body"><div class="t" dir="auto">${esc(T(p))}</div>${p.deal && p.was_min_price ? `<div class="small"><s class="muted">${money(p.was_min_price, p.currency)}</s> <b class="dealtxt">${KinanLang.t('Deal')}</b></div>` : ''}${p.rating ? stars(p.rating, p.reviews) : ''}${p.route_label ? `<div>${lyRouteBadge(p)}</div>` : `<div class="muted small" data-shipnote>${p.delivered_price != null ? 'Incl. shipping' : p.ship_pending ? 'Calculating shipping…' : '+ shipping'}</div>`}${cardEta(p)}${p.ships_from && EU_WH.has(p.ships_from) ? '<div class="small euship">Ships from Europe</div>' : p.ships_from === 'GB' ? '<div class="small euship">Ships from the UK</div>' : ''}${p.shop ? `<div class="muted row" style="gap:6px">${shopLogo(p.shop, 'sm')}<span>${esc(p.shop.name)}</span></div>` : ''}</div></a>`;
+}
+/** Delivery time under each product card: the server's estimate for this country, else the measured time. */
+function cardEta(p) {
+  const days = p.eta ? (p.eta[0] < p.eta[1] ? `${p.eta[0]}–${p.eta[1]}` : String(p.eta[1])) : realDays(p, window.KinanCountry || Locale.get().country);
+  return days ? `<div class="small muted cardeta">🚚 ${KinanLang.t('Delivery')} <b dir="ltr">${esc(days)}</b> ${KinanLang.t('days')}</div>` : '';
 }
 const EU_WH = new Set(['DE', 'FR', 'ES', 'IT', 'PL', 'CZ', 'NL', 'BE', 'AT', 'HU', 'PT', 'IE', 'SE', 'DK']);
 const depts = () => (cfg.collections || []).filter((c) => c.kind === 'department');

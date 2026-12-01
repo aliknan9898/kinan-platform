@@ -56,3 +56,14 @@ test('catalogue index refreshes after seller and listing changes', () => {
     db.listings.update('l59', { status: 'active' });
   }
 });
+
+test('cards show the delivery time for the shopper country, the same as the product page', () => {
+  db.listings.update('l3', { fulfillment: 'direct', sourcing: { gb_min: 5, gb_days: 9 } });
+  const page = catalog.browse({ limit: 100, view: 'card', country: 'GB' }).items;
+  const l3 = page.find((p) => p.id === 'l3');
+  const d = catalog.delivery('l3', 'GB');
+  assert.deepStrictEqual(l3.eta, [d.min_days, d.max_days]); assert.deepStrictEqual(l3.eta, [5, 9]); assert.strictEqual(l3.eta_known, true);
+  assert.ok(page.every((p) => Array.isArray(p.eta) && p.eta[0] > 0 && p.eta[0] <= p.eta[1]), 'every card has a delivery time');
+  assert.ok(!('eta' in catalog.browse({ limit: 5, view: 'card' }).items[0]), 'no country: no estimate');
+  assert.deepStrictEqual(catalog.many('l30,l31', 'GB').items[0].eta, catalog.browse({ limit: 100, view: 'card', country: 'GB' }).items.find((p) => p.id === 'l30').eta, 'recently viewed / wishlist cards too');
+});
