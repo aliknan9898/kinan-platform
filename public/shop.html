@@ -65,12 +65,10 @@
   .search .scam { flex: none; width: 36px; height: 36px; border: 0; border-radius: 50%; background: transparent; color: var(--muted); cursor: pointer; display: grid; place-items: center; }
   .search .scam:hover { background: var(--chip); color: var(--ink, inherit); }
   .search .scam svg { width: 21px; height: 21px; }
-  .photo-ali-result { padding: 0 0 12px; overflow: hidden; display: grid; align-content: start; gap: 8px; color: var(--ink); text-decoration: none; }
-  .photo-ali-result b, .photo-ali-result .small { padding-inline: 12px; overflow-wrap: anywhere; }
-  .photo-ali-image { aspect-ratio: 1; background: var(--chip); display: grid; place-items: center; overflow: hidden; }
-  .photo-ali-image img { width: 100%; height: 100%; object-fit: contain; }
-  .photo-ali-image svg { width: 36px; height: 36px; color: var(--muted); }
   .photohead { display: flex; gap: 14px; align-items: center; margin: 6px 0 12px; }
+  .photosec { font-size: 18px; margin: 18px 0 10px; }
+  .photo-card .pill { display: inline-block; margin-top: 2px; }
+  .photo-card .tag.muted { font-size: 12px; opacity: .85; }
   .photohead img { width: 84px; height: 84px; object-fit: cover; border-radius: 14px; border: 1px solid var(--line); }
   .ptsline { color: var(--brand, #0f7a5c); font-weight: 600; font-size: 13.5px; }
   .ptsbig { font-size: 34px; font-weight: 700; letter-spacing: -.02em; }
@@ -956,7 +954,7 @@ function trackResult(t) {
 const routes = [
   [/^#\/?$/, home], [/^#\/search\/(.+)$/, (q) => home(decodeURIComponent(q))], [/^#\/s\/([\w-]+)$/, shopPage],
   [/^#\/p\/([\w-]+)$/, product], [/^#\/cart$/, cart], [/^#\/add\/(.+)$/, addLink], [/^#\/checkout$/, checkout], [/^#\/ly-checkout$/, lyCheckout], [/^#\/pay\/([\w-]+)$/, pay],
-  [/^#\/shops$/, shopsList], [/^#\/c\/([\w-]+)$/, (c) => home('', c)], [/^#\/x\/([\w-]+)(?:\/([\w-]+))?$/, (c, g) => collectionPage(c, g || '')], [/^#\/wallet$/, walletPage], [/^#\/points$/, pointsPage], [/^#\/deals$/, dealsPage], [/^#\/giftcards(?:\/([\w-]+))?$/, (c) => giftcardsPage(c || '')], [/^#\/photo$/, photoPage], [/^#\/request$/, requestPage], [/^#\/saved$/, savedPage],
+  [/^#\/shops$/, shopsList], [/^#\/c\/([\w-]+)$/, (c) => home('', c)], [/^#\/x\/([\w-]+)(?:\/([\w-]+))?$/, (c, g) => collectionPage(c, g || '')], [/^#\/wallet$/, walletPage], [/^#\/points$/, pointsPage], [/^#\/deals$/, dealsPage], [/^#\/giftcards(?:\/([\w-]+))?$/, (c) => giftcardsPage(c || '')], [/^#\/photo$/, photoPage], [/^#\/photo\/item\/([\w-]+)$/, photoItemPage], [/^#\/request$/, requestPage], [/^#\/saved$/, savedPage],
   [/^#\/track(?:\/([\w%-]+))?$/, trackPage], [/^#\/orders$/, ordersList], [/^#\/orders\/([\w-]+)$/, orderDetail], [/^#\/account$/, account], [/^#\/signin(?:\/(.+))?$/, (next) => signin(next)]
 ];
 async function route() {
@@ -2778,7 +2776,8 @@ async function searchByPhoto(file) {
   let data;
   try { data = await shrinkPhoto(file); } catch (e) { if (isCurrent()) toast(e.message); return; }
   if (!isCurrent()) return;
-  photoResult = { image: data, loading: true };
+  // The search starts as soon as the photo is chosen or taken: first what it shows, then the products
+  photoResult = { image: data, loading: 'look' };
   if (location.hash === '#/photo') photoPage(); else location.hash = '#/photo';
   try {
     const recognized = await api('/api/search/image', 'POST', { image: data });
@@ -2786,32 +2785,158 @@ async function searchByPhoto(file) {
     if (!recognized.query) {
       photoResult = { image: data, message: recognized.message };
     } else {
-      const { providers } = await api('/api/search/image/suppliers', 'POST', { query: recognized.query, criteria: recognized.criteria });
+      photoResult = { image: data, loading: 'search', query: recognized.query };
+      if (location.hash === '#/photo') photoPage();
+      const found = await api('/api/search/image/products', 'POST', { image: data, query: recognized.query, alternatives: recognized.alternatives, criteria: recognized.criteria });
       if (!isCurrent()) return;
-      const result = providers.find((provider) => provider.source === 'aliexpress');
-      photoResult = { image: data, query: recognized.query, items: result?.items || [],
-        ...(result?.status !== 'ok' ? { error: 'AliExpress search is unavailable right now' } : {}) };
+      photoResult = { image: data, query: recognized.query, items: found.items || [], ...(found.items && found.items.length ? {} : { message: found.message || 'We could not find a product close to your photo' }) };
     }
   } catch (e) {
     if (!isCurrent()) return;
     photoResult = { image: data, error: e.message };
   }
   if (location.hash === '#/photo') photoPage();
+  photoPrices(version);
+}
+
+// Prices arrive card by card (3 at a time): KINAN's price for the customer's country, or "price unavailable"
+async function photoPrices(version) {
+  for (let round = 0; round < 4; round++) {
+    const r = photoResult; if (!r || !r.items || version !== photoSearchVersion) return;
+    const refs = r.items.filter((x) => x.price_status === 'pending').slice(0, 3).map((x) => x.ref);
+    if (!refs.length) return;
+    let got;
+    try { got = await api('/api/search/image/quotes', 'POST', { refs }); } catch { got = { quotes: refs.map((ref) => ({ ref, price_status: 'unavailable', reason: 'Price unavailable right now — try again later' })) }; }
+    if (version !== photoSearchVersion || photoResult !== r) return;
+    for (const q of got.quotes || []) { const it = r.items.find((x) => x.ref === q.ref); if (it) Object.assign(it, q, { image: it.image || q.image || null }); }
+    if (location.hash === '#/photo') paintPhotoCards();
+  }
+  // cards further down are priced when opened
+  const r = photoResult; if (r && r.items) { r.items.forEach((x) => { if (x.price_status === 'pending') x.price_status = 'open'; }); if (location.hash === '#/photo') paintPhotoCards(); }
+}
+
+function photoCard(item) {
+  const href = item.listing_id ? `#/p/${esc(item.listing_id)}` : `#/photo/item/${esc(item.ref)}`;
+  const tag = item.price_status === 'ready' ? money(item.price, item.currency)
+    : item.price_status === 'pending' ? KinanLang.t('Calculating price…')
+    : item.price_status === 'open' ? KinanLang.t('See price') : KinanLang.t('Price unavailable');
+  const note = item.price_status === 'unavailable' || item.price_status === 'review' ? (item.reason || 'Price unavailable — not for sale until Kinan verifies it') : item.days ? `${KinanLang.t('Delivery')} ${item.days} ${KinanLang.t('days')}` : '';
+  const duty = item.price_status === 'ready' && item.import_duty_at_checkout ? `<div class="muted small">${esc(KinanLang.t('+ EU import duty at checkout'))}</div>` : '';
+  return `<a class="card photo-card" href="${href}" data-ref="${esc(item.ref)}">
+    <div class="ph">${item.image ? K.img(item.image, 350, 'alt="" loading="lazy"') : noImg}<span class="tag${item.price_status === 'ready' ? '' : ' muted'}" data-price>${esc(tag)}</span></div>
+    <div class="body"><div class="t" dir="auto" data-no-tr>${esc(item.title)}</div>
+      <div class="small"><span class="pill ${item.match === 'exact' ? 'ok' : ''}">${esc(KinanLang.t(item.match === 'exact' ? 'Exact match' : 'Similar'))}</span></div>
+      ${note ? `<div class="muted small">${esc(KinanLang.t(note))}</div>` : ''}${duty}
+      <div class="muted small">${esc(KinanLang.t('Sold by'))} <b>Kinan</b></div></div></a>`;
+}
+function paintPhotoCards() {
+  const r = photoResult; const box = $('#photocards'); if (!box || !r || !r.items) return;
+  const exact = r.items.filter((x) => x.match === 'exact'); const similar = r.items.filter((x) => x.match !== 'exact');
+  box.innerHTML = (exact.length ? `<h2 class="photosec">${esc(KinanLang.t('Matching products'))}</h2><div class="grid">${exact.map(photoCard).join('')}</div>` : '')
+    + (similar.length ? `<h2 class="photosec">${esc(KinanLang.t('Similar products'))}</h2><div class="grid">${similar.map(photoCard).join('')}</div>` : '');
 }
 
 function photoPage() {
   const v = $('#view'); const r = photoResult;
   if (!r) { location.hash = '#/'; return; }
-  const head = `<div class="photohead"><img src="${esc(r.image)}" alt=""><div><h1 style="font-size:22px">${KinanLang.t('AliExpress photo search')}</h1>${r.query ? `<p dir="auto" data-no-tr><b>${esc(r.query)}</b></p>` : ''}<button class="btn quiet" type="button" id="again">${KinanLang.t('Another photo')}</button></div></div>`;
+  const head = `<div class="photohead"><img src="${esc(r.image)}" alt=""><div><h1 style="font-size:22px">${esc(KinanLang.t('Search by photo'))}</h1>${r.query ? `<p dir="auto" class="muted">${esc(KinanLang.t('Looks like'))} <b data-no-tr>${esc(r.query)}</b></p>` : ''}<button class="btn quiet" type="button" id="again">${esc(KinanLang.t('Another photo'))}</button></div></div>`;
   const items = r.items || [];
-  const content = r.loading ? `<p class="muted" role="status">${KinanLang.t('Searching AliExpress…')}</p>${skeletonGrid()}`
-    : items.length ? `<div class="grid photo-ali-grid">${items.map((item) => `<a class="panel photo-ali-result" href="${esc(item.url)}" target="_blank" rel="noopener noreferrer">
-        <div class="photo-ali-image">${item.image ? K.img(item.image, 450, 'alt="" loading="lazy"') : ICONS.box}</div>
-        <b dir="auto" data-no-tr>${esc(item.title)}</b><span class="muted small">${KinanLang.t('View on AliExpress')}</span>
-      </a>`).join('')}</div>`
-    : `<div class="empty"><h3>${esc(KinanLang.t(r.error || r.message || 'No matching products on AliExpress'))}</h3></div>`;
+  const content = r.loading ? `<p class="muted" role="status">${esc(KinanLang.t(r.loading === 'look' ? 'Looking at your photo…' : 'Searching Kinan for this product…'))}</p>${skeletonGrid()}`
+    : items.length ? '<div id="photocards"></div>'
+    : `<div class="empty"><h3>${esc(KinanLang.t(r.error || r.message || 'We could not find a product close to your photo'))}</h3><p class="muted">${esc(KinanLang.t('Try another photo, or search with words.'))}</p></div>`;
   v.innerHTML = `<a class="back" href="#/">${ICONS.back} Shop</a>${head}${content}`;
+  if (items.length) paintPhotoCards();
   $('#again').onclick = () => $('#scamfile').click();
+}
+
+// A product found by photo that Kinan does not sell yet: Kinan's own page (photos, options, price for the customer's
+// country). "Add to cart" checks stock, shipping and price again and puts it through Kinan's product review first.
+async function photoItemPage(ref) {
+  const v = $('#view');
+  v.innerHTML = `<div class="pdp"><div class="skeleton" style="aspect-ratio:1"></div><div class="stack"><div class="skeleton" style="height:32px"></div><div class="skeleton" style="height:120px"></div></div></div>`;
+  let p;
+  try { p = await api(`/api/search/image/item/${encodeURIComponent(ref)}`); } catch (e) {
+    v.innerHTML = `<a class="back" href="#/photo">${ICONS.back} ${esc(KinanLang.t('Search by photo'))}</a><div class="empty"><h3>${esc(KinanLang.t(e.message))}</h3></div>`; return;
+  }
+  if (!location.hash.startsWith(`#/photo/item/${ref}`)) return;
+  if (p.listing_id) { location.replace(`#/p/${p.listing_id}`); return; }
+  let sku = p.skus.find((s) => s.purchasable) || p.skus.find((s) => s.in_stock) || p.skus[0]; let qty = 1; let imgIdx = 0; let optImg = false;
+  const days = p.delivery ? (p.delivery.min_days && p.delivery.min_days < p.delivery.max_days ? `${p.delivery.min_days}–${p.delivery.max_days}` : String(p.delivery.max_days)) : '';
+  v.innerHTML = `<a class="back" href="#/photo">${ICONS.back} ${esc(KinanLang.t('Search by photo'))}</a>
+    <div class="pdp">
+      <div class="gallery"><div class="main" id="mainimg"></div>
+        ${p.images.length > 1 ? `<div class="thumbs">${p.images.map((u, i) => `<button data-i="${i}" aria-label="Photo ${i + 1}">${K.img(u, 120, 'alt="" loading="lazy"')}</button>`).join('')}</div>` : ''}</div>
+      <div class="stack-lg" style="align-content:start">
+        <div class="stack">
+          <div class="muted row" style="gap:8px">${shopLogo({ name: p.shop.name }, 'sm')}<span>${esc(KinanLang.t('Sold by'))} <b>${esc(p.shop.name)}</b></span></div>
+          <h1 style="font-size:clamp(22px,3.4vw,30px)" dir="auto" data-no-tr>${esc(p.title)}</h1>
+          <div id="price"></div>
+        </div>
+        ${p.option_groups ? `<div class="stack" id="optgroups">${p.option_groups.map((g, gi) => `<div class="optgroup"><div class="oghead"><b>${esc(optName(g.name))}:</b><span data-ogsel="${gi}"></span></div>
+          <div class="variants">${g.values.map((o) => `<button type="button" data-og="${gi}" data-ov="${esc(o.value)}" class="${o.image ? 'pic' : ''}">${o.image ? K.img(o.image, 120, 'alt="" loading="lazy"') : ''}<span>${esc(o.value)}</span></button>`).join('')}</div></div>`).join('')}</div>`
+        : p.skus.length > 1 ? `<div class="stack"><h3>${esc(KinanLang.t('Option'))}</h3><div class="variants" id="variants">${p.skus.map((s) => `<button data-sku="${esc(s.id)}" ${s.in_stock ? '' : 'disabled'}>${esc(variantLabel(s.props))}</button>`).join('')}</div></div>` : ''}
+        <div class="row"><div class="qty"><button type="button" id="qm" aria-label="Less">−</button><input id="qv" inputmode="numeric" value="1" aria-label="Quantity"><button type="button" id="qp" aria-label="More">+</button></div><span class="muted" id="stock"></span></div>
+        <div class="row"><button class="btn" id="add" style="flex:1">${esc(KinanLang.t('Add to cart'))}</button></div>
+        <div class="small" id="photonote" role="status"></div>
+        ${days ? `<div class="panel flat stack small"><div class="eta"><div><span class="muted">${esc(KinanLang.t('Delivery'))}</span><b>${esc(days)} ${esc(KinanLang.t('days'))}</b></div><div><span class="muted">Tracking</span><b>Included</b></div></div>
+          <div class="muted">This item is sent in its own parcel, so it may arrive separately from your other items.</div></div>` : ''}
+        ${p.safety ? `<details class="panel flat small"><summary><b>${KinanLang.t('Product safety')}</b></summary><div class="desc" style="margin-top:8px"><ul style="margin:0 0 8px;padding-inline-start:18px">${p.safety.warnings.map((w) => `<li dir="auto">${esc(w)}</li>`).join('')}</ul><p><b>${KinanLang.t('EU responsible person')}:</b> ${esc(p.safety.responsible.name)}, ${esc(p.safety.responsible.address)}, ${esc(p.safety.responsible.email)}</p>${p.safety.manufacturer ? `<p><b>${KinanLang.t('Manufacturer')}:</b> ${esc(p.safety.manufacturer.name)}${p.safety.manufacturer.address ? `, ${esc(p.safety.manufacturer.address)}` : ''}</p>` : ''}</div></details>` : ''}
+        <details class="panel flat small"><summary><b>${esc(KinanLang.t('Returns'))}</b></summary><p class="desc" style="margin-top:8px">${esc(p.return_policy || 'Returns are accepted only for items that arrive damaged or different from the listing. Contact Kinan support within 7 days of delivery with photos.')}</p></details>
+        ${p.description ? `<details class="panel flat pdesc"><summary><b>${KinanLang.t('About this product')}</b></summary><p class="desc" dir="auto" data-no-tr style="margin-top:8px">${esc(p.description)}</p></details>` : ''}
+      </div>
+    </div>`;
+  const note = (text, kind = 'muted') => { const el = $('#photonote'); if (el) el.innerHTML = text ? `<span class="${kind}">${esc(KinanLang.t(text))}</span>` : ''; };
+  const paint = () => {
+    const img = optImg && sku.image ? sku.image : p.images[imgIdx];
+    $('#mainimg').innerHTML = img ? K.img(img, 640, `alt="${esc(p.title)}"`) : noImg;
+    $$('.thumbs button').forEach((b) => b.classList.toggle('on', Number(b.dataset.i) === imgIdx));
+    $$('#variants button').forEach((b) => b.classList.toggle('on', b.dataset.sku === sku.id));
+    $('#price').innerHTML = sku.price_status === 'ready'
+      ? `<span class="tag lg">${money(sku.price * qty, p.currency)}</span> <span class="muted small">${esc(KinanLang.t('Price for delivery to'))} ${esc(countryName(window.KinanCountry || Locale.get().country))}</span>${p.import_duty_at_checkout ? `<div class="muted small">${esc(KinanLang.t('+ EU import duty at checkout'))}</div>` : ''}`
+      : `<span class="tag lg muted">${esc(KinanLang.t('Price unavailable'))}</span>`;
+    $('#stock').textContent = KinanLang.t(sku.in_stock ? (sku.stock < 20 ? `Only ${sku.stock} left` : 'In stock') : 'Out of stock');
+    const ok = p.purchasable && sku.purchasable;
+    $('#add').disabled = !ok;
+    note(ok ? '' : p.reason || (sku.price_status === 'ready' ? 'This option cannot be bought right now — choose another' : 'Price unavailable — not for sale until Kinan verifies it'), 'warn');
+    $('#qv').value = qty;
+  };
+  $$('.thumbs button').forEach((b) => b.onclick = () => { imgIdx = Number(b.dataset.i); optImg = false; paint(); });
+  $$('#variants button').forEach((b) => b.onclick = () => { sku = p.skus.find((s) => s.id === b.dataset.sku); qty = Math.min(qty, Math.max(1, sku.stock)); optImg = true; paint(); });
+  if (p.option_groups) {
+    let pick = [...(sku.pick || [])];
+    const match = (pk) => p.skus.find((s) => s.pick && s.pick.every((x, i) => x === pk[i]));
+    const paintOpts = () => {
+      $$('[data-og]').forEach((b) => {
+        const gi = Number(b.dataset.og); const val = b.dataset.ov; const t = match(pick.map((x, i) => (i === gi ? val : x)));
+        b.classList.toggle('on', pick[gi] === val); b.classList.toggle('na', !t || !t.in_stock);
+        b.disabled = !p.skus.some((s) => s.pick && s.pick[gi] === val && s.in_stock);
+      });
+      $$('[data-ogsel]').forEach((el) => { el.textContent = pick[Number(el.dataset.ogsel)] || ''; });
+    };
+    $$('[data-og]').forEach((b) => b.onclick = () => {
+      const gi = Number(b.dataset.og); pick[gi] = b.dataset.ov;
+      let s = match(pick);
+      if (!s || !s.in_stock) { const ok = p.skus.filter((x) => x.pick && x.pick[gi] === pick[gi] && x.in_stock); s = ok.sort((a, c) => c.pick.filter((x, i) => x === pick[i]).length - a.pick.filter((x, i) => x === pick[i]).length)[0] || s; if (s) pick = [...s.pick]; }
+      if (s) { sku = s; qty = Math.min(qty, Math.max(1, sku.stock)); optImg = true; }
+      paintOpts(); paint();
+    });
+    paintOpts();
+  }
+  const setQty = (n) => { qty = Math.max(1, Math.min(Number(n) || 1, sku.stock || 1, 999)); paint(); };
+  $('#qm').onclick = () => setQty(qty - 1); $('#qp').onclick = () => setQty(qty + 1); $('#qv').onchange = (e) => setQty(e.target.value);
+  $('#add').onclick = async () => {
+    if (!requireBuyer(`/photo/item/${ref}`)) return;
+    const btn = $('#add'); btn.disabled = true; note('Checking stock, shipping and price…');
+    try {
+      const out = await api(`/api/search/image/item/${encodeURIComponent(ref)}/cart`, 'POST', { option: sku.id });
+      if (out.state === 'active' && out.listing_id) {
+        if (out.item) { Cart.add({ ...out.item, qty }); toast(KinanLang.t('Added to cart')); }
+        location.hash = `#/p/${out.listing_id}`; return;
+      }
+      p.purchasable = false; p.reason = out.message; paint();
+    } catch (e) { note(e.message, 'bad'); btn.disabled = false; }
+  };
+  paint();
 }
 
 async function walletPage() {

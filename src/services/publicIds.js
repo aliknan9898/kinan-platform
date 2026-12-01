@@ -53,4 +53,4 @@ function itemsOut(items) {
 const DIRECT_STATE = { AE_TO_BUY: 'ordering', AE_PLACED: 'ordering', AE_PAID: 'preparing', AE_SHIPPED: 'shipped', AE_DELIVERED: 'delivered', AE_CANCELLED: 'review' };
 const directState = (code) => DIRECT_STATE[code] || 'ordering';
 
-module.exports = { skuPub, skuIn, itemsIn, itemsOut, directState, _resetKey() { key = null; } };
+module.exports = { skuPub, skuIn, itemsIn, itemsOut, directState, secret, _resetKey() { key = null; } };

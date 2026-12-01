@@ -688,6 +688,17 @@ r('POST', '/api/search/image/suppliers', null, async ({ req, url }) => {
   const { query, criteria } = await readJson(req);
   return { providers: await require('./services/visualSuppliers').search(query, countryOf(req, url), criteria) };
 });
+// Camera search inside KINAN (services/visualCatalog.js): ranked KINAN cards, their prices, the product page, add to cart
+r('POST', '/api/search/image/products', null, async ({ req, url }) => {
+  throttleLight(req); photoLimit(req);
+  const b = await readJson(req);
+  const image = typeof b.image === 'string' && /^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(b.image) && b.image.length <= 3.5 * 1024 * 1024 ? b.image : null;
+  return require('./services/visualCatalog').find({ image, recognized: { query: b.query, alternatives: b.alternatives, criteria: b.criteria }, country: countryOf(req, url) });
+});
+r('POST', '/api/search/image/quotes', null, async ({ req, url }) => { throttleLight(req); return require('./services/visualCatalog').quotes((await readJson(req)).refs, countryOf(req, url)); });
+r('GET', '/api/search/image/item/:ref', null, async ({ req, url, params }) => { throttleLight(req); return require('./services/visualCatalog').preview(params.ref, countryOf(req, url)); });
+r('POST', '/api/search/image/item/:ref/cart', BUYER, async ({ req, url, params, user }) => { throttleLight(req); return require('./services/visualCatalog').adopt(params.ref, (await readJson(req)).option || null, countryOf(req, url), user); });
+r('GET', '/api/admin/visual/status', ADMIN, async () => require('./services/visualCatalog').capability());
 r('GET', '/api/buyer/wallet', BUYER, async ({ user }) => shopSvc.walletOf(user.id));
 r('POST', '/api/buyforme/parse', null, async ({ req }) => { throttleLight(req); const b = await readJson(req); return require('./services/buyforme').parse(b.text || b.link); });
 r('POST', '/api/buyforme/estimate', null, async ({ req }) => { throttleLight(req); return require('./services/buyforme').estimate(await readJson(req)); });
