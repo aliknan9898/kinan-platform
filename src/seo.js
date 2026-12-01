@@ -57,6 +57,39 @@ function merchantFeed() {
   return `<?xml version="1.0" encoding="UTF-8"?>\n<rss version="2.0" xmlns:g="http://base.google.com/ns/1.0"><channel><title>Kinan Shop</title><link>${xml(config.publicBaseUrl)}</link><description>Products delivered to your door</description>\n${items.join('\n')}\n</channel></rss>\n`;
 }
 
+/** Scheduled Meta catalog source. Each advertised price and availability refer to the same SKU. */
+function metaCatalogFeed() {
+  const items = [];
+  const currency = config.currency.toUpperCase();
+  for (const { l, s } of liveProducts()) {
+    const title = plain(l.title);
+    if (!title) continue;
+    const fallbackImage = images(l).map(abs).find((url) => /^https:\/\//i.test(url));
+    for (const sku of l.skus || []) {
+      const price = Number(sku.price);
+      const image = /^https:\/\//i.test(sku.image) ? sku.image : fallbackImage;
+      if (!sku.mp_sku_id || !image || !Number.isFinite(price) || price <= 0) continue;
+      const fields = {
+        id: `${l.id}-${sku.mp_sku_id}`,
+        item_group_id: l.id,
+        title: plain(sku.props ? `${title} — ${sku.props}` : title).slice(0, 150),
+        description: (plain(l.description) || title).slice(0, 5000),
+        link: abs(`/p/${encodeURIComponent(l.id)}`),
+        image_link: image,
+        price: `${price.toFixed(2)} ${currency}`,
+        availability: sku.stock > 0 ? 'in stock' : 'out of stock',
+        condition: 'new',
+        brand: s.shop_name || 'KINAN',
+      };
+      items.push(`<item>${Object.entries(fields).map(([field, value]) => `<g:${field}>${xml(value)}</g:${field}>`).join('')}</item>`);
+    }
+  }
+  return `<?xml version="1.0" encoding="UTF-8"?>
+<rss version="2.0" xmlns:g="http://base.google.com/ns/1.0"><channel><title>KINAN Shop</title><link>${xml(config.publicBaseUrl)}</link><description>KINAN product catalog</description>
+${items.join('\n')}
+</channel></rss>`;
+}
+
 const catName = (l) => (require('./services/shipping').CATEGORIES.find(([id]) => id === (l.category || 'other')) || [])[1] || '';
 
 /** OpenAI (ChatGPT shopping) product feed, JSON Lines — https://developers.openai.com/commerce/product-feeds/spec */
@@ -210,4 +243,4 @@ function verificationMeta() {
   return `${g ? `<meta name="google-site-verification" content="${g}">` : ''}${b ? `<meta name="msvalidate.01" content="${b}">` : ''}`;
 }
 
-module.exports = { robots, sitemap, merchantFeed, openaiFeed, llmsTxt, ssrProduct, ssrList, siteJsonLd, listJsonLd, liveProducts, indexNowKey, indexNowTick, productJsonLd, analytics, analyticsCsp, verificationMeta };
+module.exports = { robots, sitemap, merchantFeed, metaCatalogFeed, openaiFeed, llmsTxt, ssrProduct, ssrList, siteJsonLd, listJsonLd, liveProducts, indexNowKey, indexNowTick, productJsonLd, analytics, analyticsCsp, verificationMeta };
