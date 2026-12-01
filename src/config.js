@@ -45,11 +45,13 @@ const config = {
   profitCommissionPct: Number(e.SELLER_PROFIT_COMMISSION_PCT || 20),
 
   // Legal identity shown on the sites (footer, Terms, Privacy, Legal notice)
+  // (UK Companies Act: name, number, place of registration and registered office on the website and invoices)
   operator: {
     name: e.OPERATOR_NAME || 'KINAN COMMERCE LTD',
     tradingName: e.TRADING_NAME || 'Kinan',
-    country: e.OPERATOR_COUNTRY || 'England and Wales',
-    address: e.OPERATOR_ADDRESS || '71-75 Shelton Street, Covent Garden, London, WC2H 9JQ, United Kingdom',
+    country: e.OPERATOR_COUNTRY || 'United Kingdom',
+    registeredIn: e.OPERATOR_REGISTERED_IN || 'England and Wales', // place of registration; also the governing law
+    address: e.OPERATOR_ADDRESS || '71-75 Shelton Street, Covent Garden, London, WC2H 9JQ, United Kingdom', // registered office
     companyNumber: e.COMPANY_NUMBER || '17613327',
     vatNumber: e.VAT_NUMBER || '',
     email: e.CONTACT_EMAIL || ''
@@ -98,4 +100,16 @@ function configProblems() {
   return p;
 }
 
-module.exports = { config, configProblems };
+/** The company's legal lines for invoices, statements and e-mails (UK Companies Act); [] before it is registered. */
+function companyLines() {
+  const o = config.operator;
+  return o.companyNumber ? [o.name, o.address, `Registered in ${o.registeredIn}, company no. ${o.companyNumber}`].filter(Boolean) : [];
+}
+
+/** One short legal line for the bottom of documents: "KINAN COMMERCE LTD · Registered in England and Wales, no. … · address". */
+function companyFooter() {
+  const o = config.operator;
+  return o.companyNumber ? `${o.name} · Registered in ${o.registeredIn}, company no. ${o.companyNumber} · Registered office: ${o.address}` : '';
+}
+
+module.exports = { config, configProblems, companyLines, companyFooter };

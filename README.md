@@ -106,7 +106,8 @@ Set `STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET` and `STRIPE_PUBLISHABLE_KEY`. W
 |---|---|
 | `OPERATOR_NAME` | `KINAN COMMERCE LTD` |
 | `TRADING_NAME` | `Kinan` |
-| `OPERATOR_COUNTRY` | `England and Wales` |
+| `OPERATOR_COUNTRY` | `United Kingdom` |
+| `OPERATOR_REGISTERED_IN` | `England and Wales` |
 | `OPERATOR_ADDRESS` | 71-75 Shelton Street, Covent Garden, London, WC2H 9JQ, United Kingdom |
 | `COMPANY_NUMBER` | `17613327` |
 | `VAT_NUMBER` | Set only when a VAT registration number has been issued |

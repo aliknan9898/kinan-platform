@@ -92,15 +92,13 @@ test('reads /product/get in the format of the official sample response', () => {
   assert.deepStrictEqual(p.images, [], 'WITHOUT_MATERIAL: no Taobao photos');
 });
 
-test('legal pages identify the registered company and no third-party requests', async () => {
+test('legal pages are served with the company details and no third-party requests', async () => {
   for (const p of ['/terms', '/seller-terms', '/privacy', '/legal']) {
     const r = await fetch(base + p);
     assert.strictEqual(r.status, 200, p);
     const html = await r.text();
-    assert.match(html, /KINAN COMMERCE LTD/, p);
-    assert.match(html, /17613327/, p);
-    assert.match(html, /England and Wales/, p);
-    if (p === '/legal') assert.match(html, /71-75 Shelton Street, Covent Garden, London, WC2H 9JQ, United Kingdom/);
+    assert.ok(html.includes('KINAN COMMERCE LTD') && html.includes('17613327') && html.includes('71-75 Shelton Street, Covent Garden, London, WC2H 9JQ, United Kingdom') && html.includes('England and Wales'), `${p} names the company, its number, jurisdiction and registered office`);
+    assert.ok(!html.includes('Malta') && !html.includes('IDPC'), `${p} no longer refers to Malta`);
     assert.ok(!/\{\{\w+\}\}/.test(html), `${p} has no unfilled placeholders`);
     assert.match(r.headers.get('content-security-policy'), /script-src 'none'/);
   }

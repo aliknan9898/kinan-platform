@@ -3142,7 +3142,7 @@ function wireInstall() {
   renderCountryChip();
   await loadLibya();
   const catalogRoute = () => /^#?\/?(?:$|search\/|c\/|x\/|p\/|deals|s\/)/.test((location.hash || '#/').replace(/^#/, '#'));
-  $('#foot').innerHTML = K.footer(cfg.operator?.name);
+  $('#foot').innerHTML = K.footer(cfg.operator);
   K.analyticsConsent(cfg.analytics);
   if (cfg.whatsapp) { const a = document.createElement('a'); a.className = 'wafab'; a.href = `https://wa.me/${cfg.whatsapp}?text=${encodeURIComponent('Hello Kinan')}`; a.target = '_blank'; a.rel = 'noopener'; a.setAttribute('aria-label', 'WhatsApp'); a.innerHTML = WA; document.body.append(a); }
   assistantButton();
