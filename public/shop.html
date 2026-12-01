@@ -2751,6 +2751,7 @@ async function pointsPage() {
 
 // ---------- search by photo ----------
 let photoResult = null;
+let photoSearchVersion = 0;
 function shrinkPhoto(file, max = 900) {
   return new Promise((resolve, reject) => {
     const img = new Image(); const url = URL.createObjectURL(file);
@@ -2766,14 +2767,51 @@ function shrinkPhoto(file, max = 900) {
 }
 async function searchByPhoto(file) {
   if (!file) return;
+  const version = ++photoSearchVersion;
+  const country = window.KinanCountry;
+  const isCurrent = () => version === photoSearchVersion && country === window.KinanCountry;
   let data;
-  try { data = await shrinkPhoto(file); } catch (e) { toast(e.message); return; }
+  try { data = await shrinkPhoto(file); } catch (e) { if (isCurrent()) toast(e.message); return; }
+  if (!isCurrent()) return;
   photoResult = { image: data, loading: true };
   if (location.hash === '#/photo') photoPage(); else location.hash = '#/photo';
-  try { photoResult = { image: data, ...(await api('/api/search/image', 'POST', { image: data })) }; }
-  catch (e) { photoResult = { image: data, error: e.message }; }
+  try {
+    const local = await api('/api/search/image', 'POST', { image: data });
+    if (!isCurrent()) return;
+    photoResult = { image: data, ...local, supplierLoading: Boolean(country && local.query) };
+  } catch (e) {
+    if (!isCurrent()) return;
+    photoResult = { image: data, error: e.message };
+  }
   if (location.hash === '#/photo') photoPage();
+  if (!photoResult.supplierLoading) return;
+
+  try {
+    const { providers } = await api('/api/search/image/suppliers', 'POST', { query: photoResult.query });
+    if (!isCurrent()) return;
+    Object.assign(photoResult, { providers, supplierLoading: false });
+  } catch {
+    if (!isCurrent()) return;
+    Object.assign(photoResult, { supplierError: true, supplierLoading: false });
+  }
+  const section = $('#photo-suppliers');
+  if (location.hash === '#/photo' && section) section.innerHTML = supplierPhotoResults(photoResult);
 }
+
+function supplierPhotoResults(result) {
+  const section = (content) => `<section class="panel stack"><h2>${KinanLang.t('External matches')}</h2>${content}</section>`;
+  if (result.supplierLoading) return section(`<p class="muted" role="status">${KinanLang.t('Searching connected marketplaces…')}</p>`);
+  const providers = result.providers || [];
+  const names = { cj: 'CJdropshipping', aliexpress: 'AliExpress', ebay: 'eBay' };
+  const failed = result.supplierError || providers.some((p) => p.status !== 'ok');
+  const matches = providers.filter((p) => p.items.length).map((provider) => `<div class="stack">
+    <h3 data-no-tr>${esc(names[provider.source] || '')}</h3>
+    <ul class="stack">${provider.items.map((item) => `<li><a href="${esc(item.url)}" target="_blank" rel="noopener noreferrer" dir="auto" data-no-tr>${esc(item.title)}</a></li>`).join('')}</ul></div>`).join('');
+  if (!providers.length && !failed) return '';
+  const message = failed ? 'Some marketplaces could not be searched' : matches ? '' : 'No matches on connected marketplaces';
+  return section(matches + (message ? `<p class="muted" role="status">${KinanLang.t(message)}</p>` : ''));
+}
+
 function photoPage() {
   const v = $('#view'); const r = photoResult;
   if (!r) { location.hash = '#/'; return; }
@@ -2783,7 +2821,8 @@ function photoPage() {
   else {
     const chips = (r.alternatives || []).map((a) => `<a class="chip" href="#/search/${encodeURIComponent(a)}">${esc(a)}</a>`).join('');
     v.innerHTML = `<a class="back" href="#/">${ICONS.back} Shop</a>${head}${chips ? `<div class="cats">${chips}</div>` : ''}
-      ${r.items.length ? `<div class="sechead"><h2>Similar products</h2></div><div class="grid">${r.items.map(productCard).join('')}</div>` : `<div class="empty"><h3>${esc(r.message || 'No similar products yet')}</h3><p>Try another photo, or search with words.</p></div>`}`;
+      ${r.items.length ? `<div class="sechead"><h2>Similar products</h2></div><div class="grid">${r.items.map(productCard).join('')}</div>` : `<div class="empty"><h3>${esc(r.message || 'No similar products yet')}</h3><p>Try another photo, or search with words.</p></div>`}
+      <div id="photo-suppliers">${supplierPhotoResults(r)}</div>`;
   }
   const a = $('#again'); if (a) a.onclick = () => $('#scamfile').click();
 }
