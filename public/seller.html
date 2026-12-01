@@ -27,6 +27,9 @@
   .kyc h3 i { font-style: normal; width: 26px; height: 26px; border-radius: 50%; display: inline-grid; place-items: center; background: var(--jade); color: #fff; font-size: 14px; }
   .kyc .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
   @media (max-width: 560px) { .kyc .grid-2 { grid-template-columns: 1fr; } }
+  .passscan { border: 1.5px solid color-mix(in srgb, var(--jade) 35%, var(--line)); background: color-mix(in srgb, var(--jade) 6%, var(--surface)); }
+  .kyc .filled { border-color: var(--jade); background: color-mix(in srgb, var(--jade) 7%, var(--surface)); }
+  #passbtn.busy { opacity: .6; pointer-events: none; }
   .docbox { border: 1.5px dashed var(--line); border-radius: var(--r-md); padding: 12px; display: grid; gap: 8px; justify-items: start; }
   .docbox img { max-width: 100%; max-height: 180px; border-radius: 10px; object-fit: contain; background: var(--chip, #f1f3f7); }
   .cam { position: relative; width: 100%; max-width: 360px; aspect-ratio: 3 / 4; border-radius: 18px; overflow: hidden; background: #111; }
@@ -228,6 +231,7 @@ function takeNext() {
 
 function approvalBanner() {
   if (shop.status === 'pending') return `<div class="banner"><div><b>Your shop is waiting for approval</b><div class="small">Kinan reviews new sellers before they can publish. Meanwhile, connect your supplier account and prepare products.</div></div></div>`;
+  if (shop.status === 'paused') return `<div class="banner" style="background:color-mix(in srgb,var(--warn) 12%,var(--surface))"><div><b>Your shop is paused</b><div class="small">Kinan has switched your shop off for now: your products are hidden from buyers. Your orders and earnings are safe. Contact Kinan support to switch it back on.</div></div></div>`;
   if (shop.status === 'suspended') return `<div class="banner" style="background:color-mix(in srgb,var(--bad) 10%,var(--surface))"><div><b>Your shop is suspended</b><div class="small">Your products are hidden from buyers. Contact Kinan support for details.</div></div></div>`;
   return '';
 }
@@ -1321,6 +1325,9 @@ async function verifyScreen() {
       <div class="steps"><span>1 · Your details</span><span>2 · Your shop</span><span>3 · ID document</span><span>4 · Live selfie</span></div></div>
     ${k.state === 'rejected' ? `<div class="banner" style="background:color-mix(in srgb,var(--bad) 10%,var(--surface))"><div><b>Please correct your application</b><div class="small">${esc(k.reason || '')}</div></div></div>` : ''}
     <form id="kf" class="stack" style="gap:16px" novalidate>
+      <section class="panel stack passscan"><div class="row" style="gap:12px;flex-wrap:nowrap;align-items:flex-start"><span style="font-size:28px;line-height:1">🛂</span><div class="stack" style="gap:4px"><b>Have a passport? Fill in the form from a photo</b><span class="muted small">Take a clear photo of the page with your photo, the two lines of letters at the bottom included. We fill in your name, date of birth, nationality and passport details — check them before sending.</span></div></div>
+        <div class="row"><label class="btn" style="cursor:pointer" id="passbtn">📷 Scan my passport<input type="file" accept="image/*" capture="environment" hidden id="passfile"></label></div>
+        <div class="small" id="passst" role="status"></div></section>
       <section class="panel stack"><h3><i>1</i>Your details</h3>
         <label class="field">Full name (as on your document)<input name="full_name" required maxlength="100" autocomplete="name" value="${esc(d.full_name || me.name || '')}"></label>
         <div class="grid-2"><label class="field">Date of birth<input name="date_of_birth" type="date" required value="${esc(d.date_of_birth || '')}"></label>
@@ -1369,6 +1376,25 @@ async function verifyScreen() {
     const file = e.target.files[0]; if (!file) return;
     try { photos[box.dataset.doc] = await resizeImage(file, 1600); box.querySelector('[data-prev]').innerHTML = `<img src="${photos[box.dataset.doc]}" alt="">`; } catch (err) { toast(err.message); }
   }; });
+  // Passport scan: the photo page fills in the details and is used as the document photo
+  $('#passfile').onchange = async (e) => {
+    const file = e.target.files[0]; e.target.value = ''; if (!file) return;
+    const st = $('#passst'); const btn = $('#passbtn');
+    st.innerHTML = `<span class="muted">${KinanLang.t('Reading your passport…')}</span>`; btn.classList.add('busy');
+    try {
+      const image = await resizeImage(file, 1600);
+      const r = await api('/api/seller/verification/scan', 'POST', { image });
+      const set = (name, v) => { if (v && f[name]) { f[name].value = v; f[name].classList.add('filled'); } };
+      set('full_name', r.full_name); set('date_of_birth', r.date_of_birth); set('nationality', r.nationality);
+      set('id_number', r.id_number); set('id_expiry', r.id_expiry);
+      f.id_type.value = 'passport'; paintDocType();
+      photos.id_front = image; $('[data-doc="id_front"] [data-prev]').innerHTML = `<img src="${image}" alt="">`;
+      st.innerHTML = r.checked
+        ? `<span class="ok">✓ ${KinanLang.t('Details filled in from your passport. Check them, then add your phone, address and shop.')}</span>`
+        : `<span class="warn">${KinanLang.t('We filled in what we could read. Check every field carefully — some may be wrong or missing.')}</span>`;
+    } catch (err) { st.innerHTML = `<span class="error">${esc(err.message)}</span>`; }
+    btn.classList.remove('busy');
+  };
   // Live selfie with the front camera; phones without camera access in the browser use the camera app instead
   let stream = null;
   const stop = () => { if (stream) { stream.getTracks().forEach((t) => t.stop()); stream = null; } };

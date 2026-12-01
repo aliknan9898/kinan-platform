@@ -743,6 +743,17 @@ r('POST', '/api/seller/terms', SELLER, async ({ req, user }) => {
 });
 r('GET', '/api/seller/verification', SELLER, async ({ seller }) => require('./services/kyc').view(seller));
 r('POST', '/api/seller/verification', SELLER, async ({ req, seller, user }) => require('./services/kyc').submit(seller, user, await readJson(req)));
+// Sign-up: read the passport photo page and fill in the identity form (the seller checks it before sending)
+const passportScans = new Map();
+r('POST', '/api/seller/verification/scan', SELLER, async ({ req, seller }) => {
+  if (seller.kyc?.state === 'approved') throw httpError(409, 'Your identity is already verified');
+  const day = new Date().toISOString().slice(0, 10); const key = `${seller.id}|${day}`;
+  const n = (passportScans.get(key) || 0) + 1;
+  if (n > 8) throw httpError(429, 'Too many tries today — please fill in the form by hand');
+  passportScans.set(key, n); if (passportScans.size > 5000) passportScans.clear();
+  const b = await readJson(req);
+  return require('./services/passport').readPassport(b?.image);
+});
 r('PATCH', '/api/seller/me', SELLER, async ({ req, seller }) => {
   const b = await readJson(req); const patch = shopSvc.profilePatch(b);
   if (b.shop_name) patch.shop_name = String(b.shop_name).slice(0, 80);
@@ -1544,7 +1555,7 @@ async function runReclassify(s) {
 }
 
 /** Kinan store staff (role kinan_store) run the shop, never its money: payouts, bank details, Stripe, terms, supplier payments. */
-const STORE_STAFF_BLOCKED = /^\/api\/seller\/(payouts|payout-methods|stripe\/|terms$|verification$|ebay\/(connect|disconnect)$|orders\/[^/]+\/pay$|ebay\/orders\/[^/]+\/pay$)/;
+const STORE_STAFF_BLOCKED = /^\/api\/seller\/(payouts|payout-methods|stripe\/|terms$|verification(\/scan)?$|ebay\/(connect|disconnect)$|orders\/[^/]+\/pay$|ebay\/orders\/[^/]+\/pay$)/;
 /** Routes used by Kinan Shop customers (site and apps); errors there are shown to customers. */
 const CUSTOMER_PATH = /^\/(api\/(buyer|catalog|shops|categories|shipping|search|assistant|buyforme|auth|me|push|config|presence)(\/|$)|invoice\/)/;
 const server = http.createServer(async (req, res) => {
@@ -1776,7 +1787,7 @@ const server = http.createServer(async (req, res) => {
         auditCtx.user = ctx.user || user;
         if (ctx.user?.store_staff && STORE_STAFF_BLOCKED.test(p)) throw httpError(403, 'Only the owner can do this for the Kinan store');
         const needsSellerTerms = p.startsWith('/api/seller/') && ctx.seller &&
-          !['/api/seller/terms', '/api/seller/verification'].includes(p) &&
+          !['/api/seller/terms', '/api/seller/verification', '/api/seller/verification/scan'].includes(p) &&
           (req.method !== 'GET' || p === '/api/seller/taobao/connect');
         if (needsSellerTerms && ctx.seller.terms?.version !== auth.SELLER_TERMS_VERSION) {
           throw httpError(403, 'Please accept the current Seller Terms in Seller Center');

@@ -89,6 +89,16 @@
   th { color:var(--muted); font-weight:500; font-size:12px; }
   th, td { text-align:start; padding:9px 6px; border-bottom:1px solid var(--line); vertical-align:middle; }
   .scroll { overflow-x:auto; }
+  .shoplist { display:grid; grid-template-columns:repeat(auto-fill,minmax(320px,1fr)); gap:12px; }
+  .shoprow { display:grid; gap:12px; margin:0; }
+  .shoplogo { width:44px; height:44px; border-radius:50%; object-fit:cover; flex:none; display:grid; place-items:center; font-weight:700; background:color-mix(in srgb, var(--jade, #0f6b47) 12%, transparent); }
+  .shopstats { display:grid; grid-template-columns:repeat(2,1fr); gap:8px; }
+  .shopstats > div { display:grid; gap:2px; padding:8px 10px; border:1px solid var(--line); border-radius:10px; }
+  .shopstats span { font-size:12px; color:var(--muted); }
+  .shopstats input { width:64px; }
+  .shopstats .pill { justify-self:start; align-self:start; }
+  .sgn { opacity:.7; font-weight:400; }
+  @media (max-width: 420px) { .shoplist { grid-template-columns:1fr; } }
   .pill { display:inline-block; font-size:12px; padding:1px 9px; border-radius:99px; border:1px solid currentColor; white-space:nowrap; }
   .ok { color:var(--ok); } .warn { color:var(--warn); } .bad { color:var(--bad); } .muted { color:var(--muted); font-size:13px; }
   a.btn, summary.btn { display:inline-block; text-decoration:none; }
@@ -207,7 +217,7 @@ const $ = (s, el = document) => el.querySelector(s);
 const esc = (v) => String(v ?? '').replace(/[&<>"']/g, (c) => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[c]));
 const fmt = (n, cur) => (Number(n) || 0).toLocaleString('en-GB', { style: cur ? 'currency' : undefined, currency: cur ? cur.toUpperCase() : undefined, maximumFractionDigits: 2 });
 const date = (t) => t ? new Date(Number(t)).toLocaleString('en-GB', { dateStyle: 'medium', timeStyle: 'short' }) : '—';
-const statusClass = (s) => ({ delivered:'ok', shipped:'ok', ready_to_ship:'ok', active:'ok', attention:'bad', cancelled:'bad', refunded:'bad', suspended:'bad', pending:'warn' }[s] || 'warn');
+const statusClass = (s) => ({ delivered:'ok', shipped:'ok', ready_to_ship:'ok', active:'ok', attention:'bad', cancelled:'bad', refunded:'bad', suspended:'bad', pending:'warn', paused:'warn' }[s] || 'warn');
 
 async function api(path, method = 'GET', body) {
   const r = await fetch(path, { method, headers: { 'Content-Type': 'application/json' }, body: body ? JSON.stringify(body) : undefined, credentials: 'same-origin' });
@@ -1272,16 +1282,46 @@ const VIEWS = {
 
   async sellers(v) {
     const list = await api('/api/admin/sellers');
-    v.innerHTML = `<div class="card"><h2>Sellers</h2><div class="scroll"><table><thead><tr><th>Shop</th><th>Email</th><th>Identity</th><th>Supplier account</th><th>Products</th><th>Sales</th><th>Commission %</th><th>Status</th><th></th></tr></thead><tbody>
-      ${list.sort((a, b) => (b.verification.state === 'submitted') - (a.verification.state === 'submitted')).map((s) => `<tr><td><b>${esc(s.shop_name)}</b></td><td class="muted">${esc(s.email)}</td>
-        <td>${{ none: '<span class="pill">Not sent</span>', submitted: `<button class="btn" data-kyc="${esc(s.id)}">Review</button>`, approved: `<button class="btn ghost" data-kyc="${esc(s.id)}">✓ Verified</button>`, rejected: `<button class="btn ghost" data-kyc="${esc(s.id)}">Correction asked</button>` }[s.verification.state] || ''}</td>
-        <td>${s.taobao.connected ? `<span class="pill ok">Connected</span>${s.taobao.needs_reauth_soon ? ' <span class="pill warn">Expires soon</span>' : ''}` : '<span class="pill bad">Not connected</span>'}</td>
-        <td>${s.listings}</td><td>${fmt(s.gross)}</td>
-        <td><input type="number" min="0" max="50" step="0.5" value="${s.commission_pct}" style="width:70px" data-com="${esc(s.id)}"></td>
-        <td><span class="pill ${statusClass(s.status)}">${{ pending:'Awaiting approval', active:'Active', suspended:'Suspended' }[s.status]}</span></td>
-        <td class="row">${s.status === 'active' ? `<button class="btn ghost" data-st="suspended" data-id="${esc(s.id)}">Suspend</button>` : s.status === 'suspended' && s.verification.state === 'approved' ? `<button class="btn" data-st="active" data-id="${esc(s.id)}">Re-activate</button>` : s.verification.state === 'submitted' ? '<span class="muted">Review identity first</span>' : '<span class="muted">Waiting for the seller to verify</span>'}</td></tr>`).join('') || '<tr><td colspan="9" class="muted">No sellers</td></tr>'}
-      </tbody></table></div><p class="muted">Each seller connects their own Distribution Platform account; supplier purchases are made and paid from that account.</p></div>`;
-    v.querySelectorAll('[data-st]').forEach((b) => b.onclick = async () => { b.disabled = true; try { await api(`/api/admin/sellers/${b.dataset.id}`, 'PATCH', { status: b.dataset.st }); } catch (e) { alert(e.message); } render(); });
+    // Which group a shop is in: identity to review first, then waiting, live, paused, suspended
+    const group = (x) => (x.verification.state === 'submitted' ? 'review' : x.status === 'active' ? 'active' : x.status === 'paused' ? 'paused' : x.status === 'suspended' ? 'suspended' : 'pending');
+    const GROUPS = [['all', 'All'], ['review', 'Identity to review'], ['active', 'Active'], ['paused', 'Paused'], ['pending', 'Waiting'], ['suspended', 'Suspended']];
+    const count = (g) => (g === 'all' ? list.length : list.filter((x) => group(x) === g).length);
+    const tabNow = v.dataset.sg && GROUPS.some(([g]) => g === v.dataset.sg) ? v.dataset.sg : (count('review') ? 'review' : 'all');
+    const q = (v.dataset.sq || '').toLowerCase();
+    const shown = list.filter((x) => (tabNow === 'all' || group(x) === tabNow) && (!q || `${x.shop_name} ${x.email || ''} ${x.verification.name || ''}`.toLowerCase().includes(q)))
+      .sort((a, b) => (b.official - a.official) || (b.listings - a.listings) || String(a.shop_name).localeCompare(b.shop_name));
+    const STATUS = { active: ['Active', 'ok'], paused: ['Paused', 'warn'], pending: ['Waiting for approval', 'warn'], suspended: ['Suspended', 'bad'] };
+    const ID = { none: ['Identity not sent', ''], submitted: ['Identity to review', 'warn'], approved: ['Identity verified', 'ok'], rejected: ['Correction asked', 'bad'] };
+    const logo = (x) => x.logo ? `<img class="shoplogo" src="${esc(x.logo)}" alt="">` : `<span class="shoplogo">${esc(String(x.shop_name || '?').trim().charAt(0).toUpperCase())}</span>`;
+    const actions = (x) => {
+      const b = [];
+      if (x.verification.state === 'submitted') b.push(`<button class="btn sm" data-kyc="${esc(x.id)}">Review identity</button>`);
+      else if (x.verification.state !== 'none') b.push(`<button class="btn sm ghost" data-kyc="${esc(x.id)}">Identity</button>`);
+      if (x.status === 'active') b.push(`<button class="btn sm ghost" data-st="paused" data-id="${esc(x.id)}" data-ask="pause" data-name="${esc(x.shop_name)}">⏸ Pause</button>`);
+      if (x.status === 'paused') b.push(`<button class="btn sm" data-st="active" data-id="${esc(x.id)}">▶ Switch on</button>`);
+      if (x.status === 'suspended' && x.verification.state === 'approved') b.push(`<button class="btn sm" data-st="active" data-id="${esc(x.id)}">Re-activate</button>`);
+      if (!x.official && (x.status === 'active' || x.status === 'paused')) b.push(`<button class="btn sm ghost danger" data-st="suspended" data-id="${esc(x.id)}" data-ask="suspend" data-name="${esc(x.shop_name)}">Suspend</button>`);
+      if (x.status === 'active') b.push(`<a class="btn sm ghost" href="/#/s/${esc(x.id)}" target="_blank" rel="noopener">View shop</a>`);
+      return b.join('');
+    };
+    v.innerHTML = `<div class="card"><div class="row" style="justify-content:space-between;flex-wrap:wrap;gap:8px"><h2 style="margin:0">Shops <span class="muted">(${list.length})</span></h2>
+        <form id="sq" class="row" style="gap:6px;flex:1;max-width:360px"><input name="q" value="${esc(v.dataset.sq || '')}" placeholder="Search shop, email or name" style="flex:1"><button class="btn sm">Search</button></form></div>
+        <div class="row sgtabs" style="gap:6px;flex-wrap:wrap;margin-top:10px">${GROUPS.map(([g, t]) => `<button class="btn sm ${g === tabNow ? '' : 'ghost'}" data-sg="${g}">${t} <span class="sgn">${count(g)}</span></button>`).join('')}</div>
+        <p class="muted small" style="margin:10px 0 0"><b>Pause</b> switches a shop off for a while: its products disappear from Kinan Shop, its orders and earnings stay. <b>Suspend</b> is for rule breaking.</p></div>
+      <div class="shoplist">${shown.map((x) => `<div class="card shoprow">
+        <div class="row" style="gap:12px;flex-wrap:nowrap;align-items:center">${logo(x)}<div style="min-width:0;flex:1"><b>${esc(x.shop_name)}</b>${x.official ? ' <span class="pill ok">Kinan</span>' : ''}<div class="muted small" style="overflow:hidden;text-overflow:ellipsis">${esc(x.email || '—')}${x.verification.name ? ` · ${esc(x.verification.name)}` : ''}</div></div>
+          <span class="pill ${STATUS[x.status]?.[1] || ''}">${STATUS[x.status]?.[0] || esc(x.status)}</span></div>
+        <div class="shopstats"><div><b>${x.listings}</b><span>Live products</span></div><div><b>${fmt(x.gross)}</b><span>Sales</span></div>
+          <div><label><input type="number" min="0" max="50" step="0.5" value="${x.commission_pct}" data-com="${esc(x.id)}" aria-label="Commission %"> %</label><span>Commission</span></div>
+          <div><span class="pill ${ID[x.verification.state]?.[1] || ''}">${ID[x.verification.state]?.[0] || ''}</span>${x.paused_at ? `<span>Paused ${esc(new Date(x.paused_at).toLocaleDateString())}</span>` : ''}</div></div>
+        <div class="row" style="gap:6px;flex-wrap:wrap">${actions(x)}</div></div>`).join('') || '<div class="card muted">No shops here.</div>'}</div>`;
+    v.querySelectorAll('[data-sg]').forEach((b) => b.onclick = () => { v.dataset.sg = b.dataset.sg; render(); });
+    v.querySelector('#sq').onsubmit = (e) => { e.preventDefault(); v.dataset.sq = e.target.q.value.trim(); render(); };
+    v.querySelectorAll('[data-st]').forEach((b) => b.onclick = async () => {
+      const ASK = { pause: 'Pause this shop? Its products disappear from Kinan Shop until you switch it back on.', suspend: 'Suspend this shop? Use this for rule breaking; to switch a shop off for a while, use Pause.' };
+      if (b.dataset.ask && !confirm(`${b.dataset.name}\n\n${KinanLang.t(ASK[b.dataset.ask])}`)) return;
+      b.disabled = true; try { await api(`/api/admin/sellers/${b.dataset.id}`, 'PATCH', { status: b.dataset.st }); } catch (e) { alert(e.message); } render();
+    });
     v.querySelectorAll('[data-com]').forEach((i) => i.onchange = async () => { try { await api(`/api/admin/sellers/${i.dataset.com}`, 'PATCH', { commission_pct: Number(i.value) }); } catch (e) { alert(e.message); render(); } });
     v.querySelectorAll('[data-kyc]').forEach((b) => b.onclick = () => openKyc(b.dataset.kyc));
   },

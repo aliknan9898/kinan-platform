@@ -156,7 +156,7 @@ function decideMethod(sellerId, id, { action, note, reference }, admin) {
 }
 
 function requestWithdrawal(seller, { amount, method_id }) {
-  if (seller.status !== 'active') throw httpError(403, 'Your shop is not active');
+  if (!['active', 'paused'].includes(seller.status)) throw httpError(403, 'Your shop is not active'); // a paused shop keeps its earnings
   const bal = sellerBalance(seller.id);
   const a = money(amount);
   if (!(a >= minWithdrawal())) throw httpError(400, `The minimum withdrawal is ${minWithdrawal()} ${config.currency.toUpperCase()}`);

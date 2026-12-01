@@ -13,7 +13,15 @@
     'Sections': 'الأقسام', 'Loading…': 'جارٍ التحميل…', 'Open': 'فتح', 'Close': 'إغلاق', 'Cancel': 'إلغاء', 'OK': 'حسناً', 'Link': 'ربط', 'Next': 'التالي', 'Steps': 'الخطوات',
     'Sign in to the admin dashboard': 'تسجيل الدخول إلى لوحة الإدارة', 'Sign in to the warehouse': 'تسجيل الدخول إلى المستودع',
     'Procurement': 'المشتريات', 'Finance': 'المالية', 'Support': 'الدعم', 'Operator': 'موظف تشغيل', 'Libya staff': 'موظف ليبيا',
-    'Kinan store': 'متجر كنان', 'Open in Seller Center': 'فتح في مركز البائعين', 'View the shop': 'عرض المتجر', 'Limited': 'محدود',
+    'Kinan store': 'متجر كنان', 'Shops': 'المتاجر', 'Identity to review': 'هوية للمراجعة', 'Active': 'نشط', 'Paused': 'متوقف مؤقتاً', 'Waiting': 'بانتظار الموافقة',
+    'Waiting for approval': 'بانتظار الموافقة', 'Suspended': 'موقوف', 'All': 'الكل', 'Search shop, email or name': 'ابحث بالمتجر أو البريد أو الاسم', 'Search': 'بحث',
+    'Identity not sent': 'لم تُرسل الهوية', 'Identity verified': 'الهوية موثّقة', 'Correction asked': 'طُلب تصحيح', 'Review identity': 'مراجعة الهوية', 'Identity': 'الهوية',
+    '⏸ Pause': '⏸ إيقاف مؤقت', '▶ Switch on': '▶ تشغيل', 'Re-activate': 'إعادة التفعيل', 'Suspend': 'إيقاف نهائي', 'View shop': 'عرض المتجر',
+    'Live products': 'منتجات معروضة', 'Sales': 'المبيعات', 'Commission': 'العمولة', 'No shops here.': 'لا توجد متاجر هنا.', 'Kinan': 'كنان',
+    'switches a shop off for a while: its products disappear from Kinan Shop, its orders and earnings stay.': 'يوقف المتجر لفترة: تختفي منتجاته من متجر كنان، وتبقى طلباته وأرباحه.',
+    'is for rule breaking.': 'للمخالفات.',
+    'Pause this shop? Its products disappear from Kinan Shop until you switch it back on.': 'إيقاف هذا المتجر مؤقتاً؟ ستختفي منتجاته من متجر كنان حتى تعيد تشغيله.',
+    'Suspend this shop? Use this for rule breaking; to switch a shop off for a while, use Pause.': 'إيقاف هذا المتجر نهائياً؟ استخدمه للمخالفات؛ لإيقافه لفترة استخدم «إيقاف مؤقت».', 'Open in Seller Center': 'فتح في مركز البائعين', 'View the shop': 'عرض المتجر', 'Limited': 'محدود',
     "Kinan's own shop. You and the staff with the “Kinan store” role run it in Seller Center: profile and logo, products, orders and messages. Payouts, bank details and terms stay with you.": 'متجر كنان الخاص. تديره أنت والموظفون بدور «متجر كنان» من مركز البائعين: الملف والشعار، المنتجات، الطلبات والرسائل. السحوبات وبيانات البنك والشروط تبقى لك وحدك.',
     'To add someone, use “Add staff member” below with the role “Kinan store”.': 'لإضافة موظف، استخدم «إضافة موظف» بالأسفل واختر الدور «متجر كنان».',
     'Runs the Kinan store in Seller Center: shop profile, products, orders and messages (no payouts, bank details or terms)': 'يدير متجر كنان من مركز البائعين: ملف المتجر، المنتجات، الطلبات والرسائل (بدون السحوبات أو بيانات البنك أو الشروط)',
@@ -125,6 +133,6 @@
     [/^Admin API (\S+)$/, 'Admin API $1'], [/^(WooCommerce|Shopify) · (.+) · (sandbox|live)$/, '$1 · $2 · $3'], [/^Sync: (.+)$/, 'المزامنة: $1'], [/^Send this link to the shop owner \(valid for (\d+) minutes\): $/, 'أرسل هذا الرابط لصاحب المتجر (صالح $1 دقائق): '],
     [/^Waiting for handoff: (\d+)$/, 'بانتظار التسليم للتنفيذ: $1'], [/^Handoff failing: (\d+)$/, 'تسليم متعثر: $1'], [/^Return (.+)$/, 'إرجاع $1'],
     [/^(\d+) queued · (\d+) delivered in 24 h · (\d+) failed for good$/, '$1 بالانتظار · $2 وصلت خلال 24 ساعة · $3 فشلت نهائياً'],
-    [/^(\d+) products · (\d+) store staff$/, '$1 منتج · $2 موظف للمتجر'], [/^(\d+) h ago$/, 'منذ $1 ساعة'], [/^(\d+) days ago$/, 'منذ $1 يوم'], [/^less than an hour ago$/, 'منذ أقل من ساعة']
+    [/^Paused (.+)$/, 'متوقف منذ $1'], [/^Pause$/, 'إيقاف مؤقت'], [/^(\d+) products · (\d+) store staff$/, '$1 منتج · $2 موظف للمتجر'], [/^(\d+) h ago$/, 'منذ $1 ساعة'], [/^(\d+) days ago$/, 'منذ $1 يوم'], [/^less than an hour ago$/, 'منذ أقل من ساعة']
   ]);
 })();
