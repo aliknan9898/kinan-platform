@@ -12,7 +12,11 @@
     'Admin': 'الإدارة', 'Warehouse': 'المستودع', 'Warehouse · China': 'المستودع · الصين', 'Admin dashboard': 'لوحة الإدارة', 'Kinan Shop': 'متجر كنان', 'Seller Center': 'مركز البائعين',
     'Sections': 'الأقسام', 'Loading…': 'جارٍ التحميل…', 'Open': 'فتح', 'Close': 'إغلاق', 'Cancel': 'إلغاء', 'OK': 'حسناً', 'Link': 'ربط', 'Next': 'التالي', 'Steps': 'الخطوات',
     'Sign in to the admin dashboard': 'تسجيل الدخول إلى لوحة الإدارة', 'Sign in to the warehouse': 'تسجيل الدخول إلى المستودع',
-    'Procurement': 'المشتريات', 'Finance': 'المالية', 'Support': 'الدعم',
+    'Procurement': 'المشتريات', 'Finance': 'المالية', 'Support': 'الدعم', 'Operator': 'موظف تشغيل', 'Libya staff': 'موظف ليبيا',
+    'Kinan store': 'متجر كنان', 'Open in Seller Center': 'فتح في مركز البائعين', 'View the shop': 'عرض المتجر', 'Limited': 'محدود',
+    "Kinan's own shop. You and the staff with the “Kinan store” role run it in Seller Center: profile and logo, products, orders and messages. Payouts, bank details and terms stay with you.": 'متجر كنان الخاص. تديره أنت والموظفون بدور «متجر كنان» من مركز البائعين: الملف والشعار، المنتجات، الطلبات والرسائل. السحوبات وبيانات البنك والشروط تبقى لك وحدك.',
+    'To add someone, use “Add staff member” below with the role “Kinan store”.': 'لإضافة موظف، استخدم «إضافة موظف» بالأسفل واختر الدور «متجر كنان».',
+    'Runs the Kinan store in Seller Center: shop profile, products, orders and messages (no payouts, bank details or terms)': 'يدير متجر كنان من مركز البائعين: ملف المتجر، المنتجات، الطلبات والرسائل (بدون السحوبات أو بيانات البنك أو الشروط)',
     // ---- employee workspace ----
     'Staff & activity': 'الموظفون وسجل النشاط', 'Operator': 'موظف عمليات', 'Add an employee': 'إضافة موظف',
     'Login email': 'بريد تسجيل الدخول', 'Initial password': 'كلمة المرور الأولية',
@@ -121,6 +125,6 @@
     [/^Admin API (\S+)$/, 'Admin API $1'], [/^(WooCommerce|Shopify) · (.+) · (sandbox|live)$/, '$1 · $2 · $3'], [/^Sync: (.+)$/, 'المزامنة: $1'], [/^Send this link to the shop owner \(valid for (\d+) minutes\): $/, 'أرسل هذا الرابط لصاحب المتجر (صالح $1 دقائق): '],
     [/^Waiting for handoff: (\d+)$/, 'بانتظار التسليم للتنفيذ: $1'], [/^Handoff failing: (\d+)$/, 'تسليم متعثر: $1'], [/^Return (.+)$/, 'إرجاع $1'],
     [/^(\d+) queued · (\d+) delivered in 24 h · (\d+) failed for good$/, '$1 بالانتظار · $2 وصلت خلال 24 ساعة · $3 فشلت نهائياً'],
-    [/^(\d+) h ago$/, 'منذ $1 ساعة'], [/^(\d+) days ago$/, 'منذ $1 يوم'], [/^less than an hour ago$/, 'منذ أقل من ساعة']
+    [/^(\d+) products · (\d+) store staff$/, '$1 منتج · $2 موظف للمتجر'], [/^(\d+) h ago$/, 'منذ $1 ساعة'], [/^(\d+) days ago$/, 'منذ $1 يوم'], [/^less than an hour ago$/, 'منذ أقل من ساعة']
   ]);
 })();

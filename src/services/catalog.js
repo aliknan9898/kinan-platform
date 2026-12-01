@@ -252,7 +252,8 @@ async function resyncStale(maxAgeMs = 6 * 3600e3) {
 const crypto = require('crypto');
 const ver = (str) => crypto.createHash('sha1').update(str).digest('hex').slice(0, 8);
 function photoUrl(l, i, u) { return /^data:/.test(u) ? `/img/l/${l.id}/${i}?v=${ver(u)}` : u; }
-function logoUrl(seller) { return seller?.logo ? (/^data:/.test(seller.logo) ? `/img/s/${seller.id}?v=${ver(seller.logo)}` : seller.logo) : null; }
+/** The shop's own logo; the Kinan store shows the KINAN logo until it uploads one. */
+function logoUrl(seller) { return seller?.logo ? (/^data:/.test(seller.logo) ? `/img/s/${seller.id}?v=${ver(seller.logo)}` : seller.logo) : seller?.official ? '/assets/logo-main.png' : null; }
 /** The product page gallery: the product photos, then each option's own photo (so choosing a colour can show it). */
 function galleryOf(l) { const g = visibleImages(l); for (const s of l.skus || []) if (s.image && !g.includes(s.image) && g.length < 24) g.push(s.image); return g; }
 function visibleImages(l) { const own = l.own_images || []; return [...own.map((u, i) => photoUrl(l, i, u)), ...(l.images || [])]; }

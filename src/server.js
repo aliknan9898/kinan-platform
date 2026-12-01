@@ -1277,6 +1277,13 @@ r('GET', '/api/admin/reviews', CARE, async () => db.reviews.all().sort((a, b) =>
 r('PATCH', '/api/admin/reviews/:id', CARE, async ({ req, params }) => { const x = db.reviews.get(params.id); if (!x) throw httpError(404, 'Not found'); const b = await readJson(req); growth.resetRatings(); return db.reviews.update(x.id, { status: b.status === 'hidden' ? 'hidden' : 'published' }); });
 r('POST', '/api/admin/orders/:id/cancel', FIN, async ({ params, user }) => orders.decorate(await orders.cancelOrder(params.id, user.id)));
 r('GET', '/api/admin/staff-roles', ADMIN, async () => auth.STAFF_ROLES);
+/** Admin → Users: Kinan's own store and the staff who run it (owner only). */
+r('GET', '/api/admin/kinan-store', ADMIN, async ({ user }) => {
+  if (!user.owner) throw httpError(403, 'Owner only');
+  const s = auth.kinanStore();
+  return { id: s.id, name: s.shop_name, logo: catalog.logoUrl(s), products: db.listings.peek((l) => l.seller_id === s.id && l.status === 'active').length,
+    staff: db.users.all((u) => u.role === 'kinan_store').map((u) => ({ id: u.id, name: u.name || '', email: u.email, status: u.status })) };
+});
 r('GET', '/api/admin/users', PEOPLE, async () => admin.users().map((u) => (u.role === 'buyer' ? { ...u, wallet: shopSvc.walletOf(u.id).balance } : u)));
 r('POST', '/api/admin/users/:id/reset-link', ['admin', 'support'], async ({ params, user }) => {
   const u = db.users.get(params.id); if (!u) throw httpError(404, 'User not found');
@@ -1401,7 +1408,7 @@ r('POST', '/api/admin/staff', ADMIN, async ({ user, req }) => {
   requireOwner(user);
   const body = await readJson(req);
   const mailboxes = teamMailboxes(body?.mailboxes);
-  if (['operator', 'ly_staff'].includes(body?.role) && (typeof body.name !== 'string' || !body.name.trim() || body.name.trim().length > 100 || auth.ownerEmail(body.email))) {
+  if (['operator', 'ly_staff', 'kinan_store'].includes(body?.role) && (typeof body.name !== 'string' || !body.name.trim() || body.name.trim().length > 100 || auth.ownerEmail(body.email))) {
     throw httpError(400, 'Enter an employee name and a separate login email');
   }
   return auth.createStaff({ ...body, mailboxes });
@@ -1536,6 +1543,8 @@ async function runReclassify(s) {
   return st;
 }
 
+/** Kinan store staff (role kinan_store) run the shop, never its money: payouts, bank details, Stripe, terms, supplier payments. */
+const STORE_STAFF_BLOCKED = /^\/api\/seller\/(payouts|payout-methods|stripe\/|terms$|verification$|ebay\/(connect|disconnect)$|orders\/[^/]+\/pay$|ebay\/orders\/[^/]+\/pay$)/;
 /** Routes used by Kinan Shop customers (site and apps); errors there are shown to customers. */
 const CUSTOMER_PATH = /^\/(api\/(buyer|catalog|shops|categories|shipping|search|assistant|buyforme|auth|me|push|config|presence)(\/|$)|invoice\/)/;
 const server = http.createServer(async (req, res) => {
@@ -1765,6 +1774,7 @@ const server = http.createServer(async (req, res) => {
         auditCtx = { user, params: ctx.params };
         Object.assign(ctx, auth.requireRole(user, ...rt.roles));
         auditCtx.user = ctx.user || user;
+        if (ctx.user?.store_staff && STORE_STAFF_BLOCKED.test(p)) throw httpError(403, 'Only the owner can do this for the Kinan store');
         const needsSellerTerms = p.startsWith('/api/seller/') && ctx.seller &&
           !['/api/seller/terms', '/api/seller/verification'].includes(p) &&
           (req.method !== 'GET' || p === '/api/seller/taobao/connect');
