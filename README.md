@@ -104,11 +104,12 @@ Set `STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET` and `STRIPE_PUBLISHABLE_KEY`. W
 
 | Variable | Example |
 |---|---|
-| `OPERATOR_NAME` | `Ali Almadhoun Mohammed Kinan` (later the company name) |
+| `OPERATOR_NAME` | `KINAN COMMERCE LTD` |
 | `TRADING_NAME` | `Kinan` |
-| `OPERATOR_COUNTRY` | `Malta` |
-| `OPERATOR_ADDRESS` | Business address (required before public launch) |
-| `COMPANY_NUMBER`, `VAT_NUMBER` | After registration |
+| `OPERATOR_COUNTRY` | `England and Wales` |
+| `OPERATOR_ADDRESS` | 71-75 Shelton Street, Covent Garden, London, WC2H 9JQ, United Kingdom |
+| `COMPANY_NUMBER` | `17613327` |
+| `VAT_NUMBER` | Set only when a VAT registration number has been issued |
 | `CONTACT_EMAIL` | Public support / legal contact address |
 
 ## Ownership

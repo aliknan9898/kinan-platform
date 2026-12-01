@@ -46,11 +46,11 @@ const config = {
 
   // Legal identity shown on the sites (footer, Terms, Privacy, Legal notice)
   operator: {
-    name: e.OPERATOR_NAME || 'Ali Almadhoun Mohammed Kinan',
+    name: e.OPERATOR_NAME || 'KINAN COMMERCE LTD',
     tradingName: e.TRADING_NAME || 'Kinan',
-    country: e.OPERATOR_COUNTRY || 'Malta',
-    address: e.OPERATOR_ADDRESS || '',       // business address required before public launch
-    companyNumber: e.COMPANY_NUMBER || '',   // set once the company is registered
+    country: e.OPERATOR_COUNTRY || 'England and Wales',
+    address: e.OPERATOR_ADDRESS || '71-75 Shelton Street, Covent Garden, London, WC2H 9JQ, United Kingdom',
+    companyNumber: e.COMPANY_NUMBER || '17613327',
     vatNumber: e.VAT_NUMBER || '',
     email: e.CONTACT_EMAIL || ''
   },

@@ -35,7 +35,7 @@ function render(pathname) {
     TITLE: page[1], UPDATED, YEAR: new Date().getFullYear(),
     OPERATOR: esc(o.name), TRADING: esc(o.tradingName), COUNTRY: esc(o.country),
     ADDRESS: esc(o.address || o.country), COMPANY: esc(o.companyNumber || 'Registration in progress'), VAT: esc(o.vatNumber || 'Not yet registered'),
-    COMPANY_SENTENCE: o.companyNumber ? `Kinan is a trading name of ${esc(o.name)}, registered under number ${esc(o.companyNumber)}.` : '',
+    COMPANY_SENTENCE: o.companyNumber ? `Kinan is a trading name of ${esc(o.name)}, registered under number ${esc(o.companyNumber)} in ${esc(o.country)}.` : '',
     EMAIL: email, CURRENCY: esc(config.currency.toUpperCase()), COMMISSION: esc(config.defaultCommissionPct), PROFIT_COMMISSION: esc(config.profitCommissionPct),
     NAV: Object.entries(PAGES).map(([href, [, t]]) => `<a href="${href}"${href === pathname ? ' aria-current="page"' : ''}>${t}</a>`).join(''),
     FOOTER: footer()
