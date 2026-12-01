@@ -134,9 +134,17 @@ function ssrListBuild({ title, intro, collection, category, seller_id, limit = 1
   return `<h1>${h(title)}</h1>${intro ? `<p>${h(intro)}</p>` : ''}${cardsHtml(list)}
 <nav aria-label="Categories">${cats.map((c) => `<a href="/c/${h(c)}">${h((require('./services/shipping').CATEGORIES.find(([id]) => id === c) || [c, c])[1])}</a>`).join(' · ')}${require('./services/seasonal').publicInfo().length ? ' · <a href="/christmas">Christmas Shop</a>' : ''}</nav>`;
 }
+/** The company behind Kinan for search engines: legal name, company number, registered office. */
+function orgLegal() {
+  const o = config.operator;
+  if (!o.companyNumber) return {};
+  const [street, area, city, postcode] = String(o.address || '').split(',').map((x) => x.trim());
+  return { legalName: o.name, identifier: { '@type': 'PropertyValue', propertyID: `Companies House (${o.registeredIn})`, value: o.companyNumber },
+    address: { '@type': 'PostalAddress', streetAddress: [street, area].filter(Boolean).join(', '), addressLocality: city, postalCode: postcode, addressCountry: 'GB' } };
+}
 function siteJsonLd() {
   return `<script type="application/ld+json">${JSON.stringify({ '@context': 'https://schema.org', '@graph': [
-    { '@type': 'Organization', '@id': abs('/#org'), name: 'Kinan', url: abs('/'), logo: abs('/assets/icon-512.png'), email: 'support@kinan.shop', sameAs: ['https://www.instagram.com/kinanshop4u', 'https://www.tiktok.com/@kinan.shop4u'] },
+    { '@type': 'Organization', '@id': abs('/#org'), name: 'Kinan', ...orgLegal(), url: abs('/'), logo: abs('/assets/icon-512.png'), email: 'support@kinan.shop', sameAs: ['https://www.instagram.com/kinanshop4u', 'https://www.tiktok.com/@kinan.shop4u'] },
     { '@type': 'WebSite', '@id': abs('/#site'), name: 'Kinan Shop', url: abs('/'), publisher: { '@id': abs('/#org') }, inLanguage: ['en', 'ar'] }
   ] }).replace(/</g, '\\u003c')}</script>`;
 }

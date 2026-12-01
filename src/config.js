@@ -100,4 +100,10 @@ function configProblems() {
   return p;
 }
 
-module.exports = { config, configProblems };
+/** The company's legal lines for invoices, statements and e-mails (UK Companies Act); [] before it is registered. */
+function companyLines() {
+  const o = config.operator;
+  return o.companyNumber ? [o.name, o.address, `Registered in ${o.registeredIn}, company no. ${o.companyNumber}`].filter(Boolean) : [];
+}
+
+module.exports = { config, configProblems, companyLines };

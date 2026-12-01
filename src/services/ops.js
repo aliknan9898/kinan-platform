@@ -242,7 +242,9 @@ function sellerStatementPdf(seller, { from, to } = {}) {
     doc.text(`Seller ID ${String(seller.id).slice(-8).toUpperCase()}`, L, 131, { size: 9, color: MUTED });
     doc.text(`Issued ${day()}`, R, 104, { size: 9, color: MUTED, align: 'right' });
     doc.text(`Currency ${cur}`, R, 118, { size: 9, color: MUTED, align: 'right' });
-    return 150;
+    // Who issues the statement: the company (name, registered office, number)
+    let yy = 132; for (const t of require('../config').companyLines()) for (const ln of doc.wrap(t, 260, 8)) { doc.text(ln, R, yy, { size: 8, color: MUTED, align: 'right' }); yy += 11; }
+    return Math.max(150, yy + 10);
   };
   y = header(true);
 
