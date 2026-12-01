@@ -63,6 +63,19 @@
   .osum .ot { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; flex: 1; }
   .ocancelled > summary { cursor: pointer; padding: 6px 0; }
   .ocard:last-child { border-bottom: 0; }
+  /* Order cards: small product photo + name first, compact #reference, and a select-to-remove mode for cancelled orders */
+  .ohead.oh2 { align-items: center; }
+  .ohead .omain { display: flex; gap: 10px; align-items: center; min-width: 0; flex: 1; }
+  .othumb { flex: none; width: 48px; height: 48px; border-radius: 10px; overflow: hidden; background: var(--chip); display: grid; place-items: center; }
+  .othumb img { width: 100%; height: 100%; object-fit: cover; }
+  .otitle { font-weight: 600; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; line-height: 1.3; }
+  .oref { font-size: 12px; }
+  .ocheck { display: none; flex: none; }
+  .ocheck input { width: 20px; height: 20px; accent-color: var(--jade); }
+  .oselecting .ocheck { display: flex; }
+  .oselecting details.ocard:not([data-hide="1"]) { opacity: .45; }
+  .oselecting #ohideall { display: none; }
+  .oselbar { position: sticky; bottom: calc(env(safe-area-inset-bottom, 0px) + 76px); z-index: 5; display: flex; gap: 8px; align-items: center; justify-content: space-between; flex-wrap: wrap; padding: 10px 12px; margin: 10px 0; border: 1px solid var(--line); border-radius: 12px; background: var(--card, var(--bg)); box-shadow: 0 6px 20px rgba(0,0,0,.18); }
   .ohead { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; }
   .oamt { display: grid; justify-items: end; gap: 2px; text-align: end; font-size: 16px; }
   .olines { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; font-size: 14px; }
@@ -860,10 +873,12 @@ function orderRow(o) {
   }).join('');
   const items = o.lines.reduce((n, l) => n + l.qty, 0);
   // closed by default: the summary shows what to scan (order, amount, first item, status); the rest opens on tap
-  return `<details class="ocard" data-order="${esc(o.id)}">
-    <summary><header class="ohead"><div><b>Order <bdi dir="ltr">${esc(o.id.slice(-8).toUpperCase())}</bdi></b><div class="muted small">${date(o.created_at)}</div></div>
+  const pic = o.lines.map((l) => l.image).find(Boolean);
+  return `<details class="ocard" data-order="${esc(o.id)}" data-hide="${isCancelled(o) ? 1 : 0}">
+    <summary><header class="ohead oh2"><div class="omain"><span class="ocheck"><input type="checkbox" tabindex="-1" aria-label="Select order" ${isCancelled(o) ? '' : 'disabled'}></span><span class="othumb">${pic ? K.img(pic, 120, 'alt="" loading="lazy"') : ''}</span>
+      <div style="min-width:0"><div class="otitle" dir="auto">${esc(o.lines[0]?.title || '')}${o.lines.length > 1 ? ` <span class="muted small">+${o.lines.length - 1}</span>` : ''}</div><div class="muted oref"><bdi dir="ltr">#${esc(o.id.slice(-8).toUpperCase())}</bdi> · ${date(o.created_at)} · ${items}×</div></div></div>
       <div class="oamt"><b>${money(o.revenue, o.currency)}</b>${o.cost_cny ? `<span class="muted small">cost ¥${num(o.cost_cny)}</span>` : ''}</div></header>
-      <div class="osum"><span class="ot" dir="auto">${items}× ${esc(o.lines[0]?.title || '')}${o.lines.length > 1 ? ` <span class="muted">+${o.lines.length - 1} more</span>` : ''}</span>${pills}<svg class="ochev" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></div></summary>
+      <div class="osum"><span class="ot"></span>${pills}<svg class="ochev" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></div></summary>
     <div class="obody">
     <ul class="olines">${o.lines.map((l) => `<li><span class="qty">${l.qty}×</span><span dir="auto">${esc(l.title)}${l.props ? ` <span class="muted">(${esc(variantLabel(l.props))})</span>` : ''}</span></li>`).join('')}</ul>
     <div class="row opills">${pills}${due && p.pay_deadline ? `<span class="small bad">Pay by ${date(p.pay_deadline)}</span>` : ''}</div>
@@ -883,17 +898,49 @@ function wireOrderActions() {
   $$('[data-ohide]').forEach((b) => b.onclick = async () => { b.disabled = true; try { await api(`/api/seller/orders/${b.dataset.ohide}/hide`, 'POST'); b.closest('details.ocard')?.remove(); toast('Removed from your list'); } catch (e) { b.disabled = false; toast(e.message); } });
   const all = $('#ohideall'); if (all) all.onclick = async () => { if (!confirm('Remove all cancelled orders from your list? Kinan keeps its records; they just stop showing here.')) return; all.disabled = true; try { const r = await api('/api/seller/orders/hide-cancelled', 'POST'); toast(`${r.hidden} removed from your list`); } catch (e) { toast(e.message); } route(); };
 }
+/** Select mode: tick cancelled orders and remove them from this list in one go. Kinan keeps the orders; they just stop showing here. */
+function wireOrderSelect() {
+  $('#view').classList.remove('oselecting'); // a fresh render starts outside Select mode
+  const btn = $('#osel'); if (!btn) return;
+  const view = $('#view'); const bar = $('#oselbar'); const all = $('#oall'); const del = $('#odel');
+  const boxes = () => $$('details.ocard[data-hide="1"] .ocheck input');
+  const sync = () => { const n = boxes().filter((c) => c.checked).length; del.disabled = !n; del.textContent = n ? `${KinanLang.t('Delete')} (${n})` : KinanLang.t('Delete'); all.checked = n > 0 && n === boxes().length; };
+  const setMode = (on) => {
+    view.classList.toggle('oselecting', on); bar.hidden = !on; btn.hidden = on;
+    const box = $('details.ocancelled'); if (box && on) box.open = true;
+    if (!on) boxes().forEach((c) => { c.checked = false; }); sync();
+  };
+  btn.onclick = () => setMode(true);
+  $('#ocancel').onclick = () => setMode(false);
+  all.onchange = () => { boxes().forEach((c) => { c.checked = all.checked; }); sync(); };
+  $$('details.ocard > summary').forEach((sum) => sum.addEventListener('click', (e) => {
+    if (!view.classList.contains('oselecting')) return;
+    e.preventDefault();
+    const card = sum.parentElement;
+    if (card.dataset.hide !== '1') { toast(KinanLang.t('Only cancelled orders can be removed from your list')); return; }
+    const c = card.querySelector('.ocheck input'); c.checked = !c.checked; sync();
+  }));
+  del.onclick = async () => {
+    const ids = $$('details.ocard[data-hide="1"]').filter((c) => c.querySelector('.ocheck input').checked).map((c) => c.dataset.order);
+    if (!ids.length || !confirm(KinanLang.t('Remove the selected orders from your list? Kinan keeps its records; they just stop showing here.'))) return;
+    del.disabled = true;
+    try { const r = await api('/api/seller/orders/hide', 'POST', { ids }); toast(`${r.hidden} ${KinanLang.t('removed from your list')}`); orders(); }
+    catch (e) { toast(e.message); del.disabled = false; }
+  };
+}
 async function orders() {
   const v = $('#view'); v.innerHTML = '<div class="skeleton" style="height:240px"></div>';
   const result = await api(`/api/seller/orders?page=${orderPage}`);
   orderPage = result.page;
   const list = result.items;
   const cancelled = list.filter(isCancelled); const active = list.filter((o) => !isCancelled(o));
-  v.innerHTML = `<div class="head"><div><h1>Orders</h1><p class="muted">${cfg.taobao_kinan ? 'Kinan orders and pays the supplier for every order and ships it to the customer — nothing to do on your side. ' : shop.taobao?.connected ? `For imported products, Kinan creates a purchase order from your account. ${shop.auto_pay ? 'Automatic payment is on.' : 'Pay each one before its deadline.'} Kinan buys AliExpress and manually added products for you.` : 'Kinan buys AliExpress and manually added products for you.'}</p></div></div>
+  v.innerHTML = `<div class="head"><div class="row between" style="gap:10px;align-items:center;width:100%"><h1>Orders</h1>${cancelled.length ? '<button type="button" class="btn sm ghost" id="osel">Select</button>' : ''}</div><div><p class="muted">${cfg.taobao_kinan ? 'Kinan orders and pays the supplier for every order and ships it to the customer — nothing to do on your side. ' : shop.taobao?.connected ? `For imported products, Kinan creates a purchase order from your account. ${shop.auto_pay ? 'Automatic payment is on.' : 'Pay each one before its deadline.'} Kinan buys AliExpress and manually added products for you.` : 'Kinan buys AliExpress and manually added products for you.'}</p></div></div>
     <section class="panel">${active.map(orderRow).join('') || `<div class="empty"><h3>${cancelled.length ? 'No open orders' : 'No orders yet'}</h3><p>Paid orders for your products appear here.</p></div>`}</section>
     ${cancelled.length ? `<details class="panel ocancelled"><summary><b>Cancelled orders</b> <span class="muted">(${cancelled.length})</span></summary>${cancelled.map(orderRow).join('')}<div class="row" style="padding-top:12px"><button type="button" class="btn sm ghost" id="ohideall">Remove all cancelled from my list</button></div></details>` : ''}
+    <div class="oselbar" id="oselbar" hidden><label class="row" style="gap:8px;align-items:center"><input type="checkbox" id="oall" style="width:20px;height:20px;accent-color:var(--jade)"><span>Select all</span></label><span class="row" style="gap:8px"><button type="button" class="btn sm ghost" id="ocancel">Cancel</button><button type="button" class="btn sm" id="odel" disabled>Delete</button></span></div>
     <p class="muted">Buyer names and addresses stay private. Kinan takes care of delivery to the buyer.</p>`;
   v.insertAdjacentHTML('beforeend', sellerPager(result));
+  wireOrderSelect();
   wireSellerPager((page) => { orderPage = page; orders(); });
   wireOrderActions();
   $$('[data-msgs]').forEach((b) => b.onclick = async () => {
