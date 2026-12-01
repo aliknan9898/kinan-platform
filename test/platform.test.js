@@ -679,6 +679,31 @@ test('review fixes: stock, photo access, test payments, cleanup, client IP', asy
   assert.strictEqual(clientIp({ headers: {}, socket: { remoteAddress: '10.0.0.1' } }), '10.0.0.1');
 });
 
+test('Shop: a customer can delete finished orders from their own list; open orders, open returns and other people\'s orders stay', async () => {
+  await api('POST', '/api/auth/register', { role: 'buyer', email: 'hide1@x.com', password: 'buyerpass1', name: 'Hana' });
+  await api('POST', '/api/auth/register', { role: 'buyer', email: 'hide2@x.com', password: 'buyerpass1', name: 'Omar' });
+  const tok = await login('hide1@x.com', 'buyerpass1'); const other = await login('hide2@x.com', 'buyerpass1');
+  const me = db.users.find((u) => u.email === 'hide1@x.com'); const them = db.users.find((u) => u.email === 'hide2@x.com');
+  const line = { line_no: 1, title: 'Gloves', props: '', qty: 1, price: 3.99, image: 'https://img/g.jpg' };
+  const mk = (buyer, status) => db.orders.insert({ buyer_id: buyer.id, status, currency: 'EUR', total: 3.99, created_at: Date.now(), lines: [line], sub_orders: [] });
+  const unpaid = mk(me, 'pending_payment'); const done = mk(me, 'delivered'); const gone = mk(me, 'cancelled'); const back = mk(me, 'delivered'); const theirs = mk(them, 'cancelled');
+  db.returns.insert({ order_id: back.id, buyer_id: me.id, status: 'requested' });
+  const ids = async (t) => (await api('GET', '/api/buyer/orders', null, t)).body.map((o) => o.id);
+  assert.ok((await api('GET', '/api/buyer/orders', null, tok)).body.find((o) => o.id === done.id).lines[0].image, 'the list carries a product photo');
+  assert.strictEqual((await api('POST', '/api/buyer/orders/hide', { ids: [unpaid.id] }, tok)).status, 409, 'an unpaid order stays');
+  assert.strictEqual((await api('POST', '/api/buyer/orders/hide', { ids: [back.id] }, tok)).status, 409, 'an open return keeps the order');
+  assert.strictEqual((await api('POST', '/api/buyer/orders/hide', { ids: [theirs.id] }, tok)).status, 404, 'not someone else\'s order');
+  assert.strictEqual((await api('POST', '/api/buyer/orders/hide', { ids: [] }, tok)).status, 400);
+  assert.strictEqual((await api('POST', '/api/buyer/orders/hide', { ids: [done.id] }, null)).status, 401);
+  const ok = await api('POST', '/api/buyer/orders/hide', { ids: [done.id, gone.id, done.id] }, tok);
+  assert.strictEqual(ok.status, 200); assert.strictEqual(ok.body.hidden, 2);
+  const list = await ids(tok);
+  assert.ok(!list.includes(done.id) && !list.includes(gone.id) && list.includes(unpaid.id) && list.includes(back.id));
+  assert.ok((await ids(other)).includes(theirs.id));
+  assert.strictEqual(db.orders.get(done.id).status, 'delivered', 'the order record is untouched');
+  assert.strictEqual((await api('GET', `/api/buyer/orders/${done.id}`, null, tok)).status, 200, 'still reachable by its link (receipts, support)');
+});
+
 test('Seller Center: cancelled orders can be removed from the seller list (their view only), open ones cannot', async () => {
   const sTok = await login('s1@x.com', 'sellerpass');
   const seller = db.sellers.find((s) => s.user_id === db.users.find((u) => u.email === 's1@x.com').id);
