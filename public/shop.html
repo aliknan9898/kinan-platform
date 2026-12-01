@@ -1085,6 +1085,7 @@ function followPrices(query, items, tries = 0) {
   }, tries < 5 ? 3000 : 6000);
 }
 function productCard(p) {
+  Pdp.remember(p);
   const img = p.images[0];
   return `<a class="card" href="#/p/${esc(p.id)}" data-pid="${esc(p.id)}">
     <div class="ph">${img ? `${K.img(img, 350, 'alt="" loading="lazy"')}` : noImg}${p.deal ? `<span class="dealbadge">−${p.deal.pct}%</span>` : ''}<span class="tag" data-price>${money(p.delivered_price ?? p.min_price, p.currency)}</span></div>
@@ -1510,10 +1511,72 @@ async function lyProduct(id) {
   $('#qm').onclick = () => setQ(qty - 1); $('#qp').onclick = () => setQ(qty + 1); $('#qv').onchange = (e) => setQ(Math.floor(Number(e.target.value)) || 1);
   $('#add').onclick = () => { if (!sku) return; Cart.add({ listing_id: p.id, mp_sku_id: sku.mp_sku_id, qty, title, props: p.skus.length > 1 ? sku.props : '', price: sku.price, currency: 'LYD', image: p.images[0] || null, ly: true, route: p.route }); toast(KinanLang.t('Added to cart')); };
 }
+/**
+ * Product pages without waiting: product details are fetched ahead of the tap (cards on screen, a finger or the mouse
+ * on a card) and kept for a short while per delivery country. Prefetches do not count as product views; opening the
+ * page refreshes it in the background (and counts the view), repainting only if the price or stock changed.
+ */
+const Pdp = (() => {
+  const FRESH = 120e3; const cache = new Map(); const inflight = new Map(); const cards = new Map();
+  const key = (id) => `${id}|${window.KinanCountry || ''}`;
+  const url = (id, pre) => `/api/catalog/${encodeURIComponent(id)}${pre ? '?prefetch=1' : ''}`;
+  const put = (id, data) => { cache.set(key(id), { at: Date.now(), data }); if (cache.size > 120) cache.delete(cache.keys().next().value); return data; };
+  const fetchOne = (id, pre) => {
+    const k = key(id) + (pre ? '' : '!');
+    if (inflight.has(k)) return inflight.get(k);
+    const job = api(url(id, pre)).then((d) => put(id, d)).finally(() => inflight.delete(k));
+    inflight.set(k, job); return job;
+  };
+  const sig = (d) => JSON.stringify([d.skus, d.availability, d.min_price]);
+  let queue = []; let busy = 0;
+  const pump = () => {
+    while (busy < 2 && queue.length) {
+      const id = queue.shift(); if (cache.get(key(id)) && Date.now() - cache.get(key(id)).at < FRESH) continue;
+      busy++; fetchOne(id, true).then((d) => { const u = d.images && d.images[0]; if (u) { const im = new Image(); im.referrerPolicy = 'no-referrer'; im.src = K.sized(u, 640); } }).catch(() => {}).finally(() => { busy--; pump(); });
+    }
+  };
+  return {
+    remember(p) { if (p && p.id) cards.set(p.id, p); },
+    card: (id) => cards.get(id) || null,
+    fresh(id) { const h = cache.get(key(id)); return h && Date.now() - h.at < FRESH ? h.data : null; },
+    load: (id) => fetchOne(id, false),
+    prefetch(id, urgent) {
+      if (!id || String(id).startsWith('lyo_') || navigator.connection?.saveData) return;
+      const h = cache.get(key(id)); if (h && Date.now() - h.at < FRESH) return;
+      queue = queue.filter((x) => x !== id); urgent ? queue.unshift(id) : queue.push(id); if (queue.length > 24) queue.length = 24; pump();
+    },
+    revalidate(id, shown) {
+      fetchOne(id, false).then((d) => { if (sig(d) !== sig(shown) && location.hash.startsWith(`#/p/${id}`)) product(id); }).catch(() => {});
+    },
+    preview(c) {
+      const img = c.images && c.images[0];
+      return `<a class="back" href="#/">${ICONS.back} All products</a><div class="pdp"><div class="gallery"><div class="main">${img ? K.img(img, 350, 'alt=""') : noImg}</div></div>
+        <div class="stack-lg" style="align-content:start"><div class="stack"><h1 style="font-size:clamp(22px,3.4vw,30px)" dir="auto">${esc(T(c))}</h1>
+        <div class="price" style="font-size:26px;font-weight:700">${money(c.delivered_price ?? c.min_price, c.currency)}</div></div>
+        <div class="skeleton" style="height:44px"></div><div class="skeleton" style="height:120px"></div></div></div>`;
+    }
+  };
+})();
+// Fetch ahead: a finger down or the mouse on a card (opens ~instantly), and cards that scroll into view (idle, 2 at a time)
+document.addEventListener('pointerdown', (e) => { const a = e.target.closest && e.target.closest('a[data-pid]'); if (a) Pdp.prefetch(a.dataset.pid, true); }, { passive: true, capture: true });
+document.addEventListener('pointerover', (e) => { const a = e.target.closest && e.target.closest('a[data-pid]'); if (a) Pdp.prefetch(a.dataset.pid, true); }, { passive: true });
+const pdpSeen = 'IntersectionObserver' in window ? new IntersectionObserver((entries) => {
+  for (const en of entries) if (en.isIntersecting) { pdpSeen.unobserve(en.target); Pdp.prefetch(en.target.dataset.pid); }
+}, { rootMargin: '100px' }) : null;
+if (pdpSeen) new MutationObserver(() => { for (const a of document.querySelectorAll('a[data-pid]:not([data-pf])')) { a.dataset.pf = '1'; pdpSeen.observe(a); } }).observe(document.getElementById('view') || document.body, { childList: true, subtree: true });
+
 async function product(id) {
   if (String(id).startsWith('lyo_')) return lyProduct(id);
-  const v = $('#view'); v.innerHTML = `<div class="pdp"><div class="skeleton" style="aspect-ratio:1"></div><div class="stack"><div class="skeleton" style="height:32px"></div><div class="skeleton" style="height:120px"></div></div></div>`;
-  const p = await api(`/api/catalog/${encodeURIComponent(id)}`);
+  const v = $('#view');
+  // Instant product page: a product fetched ahead (card seen or touched) opens at once; otherwise the card the
+  // customer tapped is shown straight away (photo, name, price) while the rest arrives.
+  let p = Pdp.fresh(id);
+  if (!p) {
+    const c = Pdp.card(id);
+    v.innerHTML = c ? Pdp.preview(c) : `<div class="pdp"><div class="skeleton" style="aspect-ratio:1"></div><div class="stack"><div class="skeleton" style="height:32px"></div><div class="skeleton" style="height:120px"></div></div></div>`;
+    p = await Pdp.load(id);
+    if (!location.hash.startsWith(`#/p/${id}`)) return; // the customer moved on while it loaded
+  } else Pdp.revalidate(id, p);
   if (p.availability && p.availability.available === false) { unavailableProduct(p); return; }
   let sku = p.skus.find((s) => s.in_stock) || p.skus[0]; let qty = 1; let imgIdx = 0;
   const desc = plain(TD(p));
@@ -1579,7 +1642,7 @@ async function product(id) {
   };
   const paint = () => {
     const img = p.images[imgIdx];
-    $('#mainimg').innerHTML = img ? `${K.img(img, 640, `alt="${esc(p.title)}"`)}` : noImg;
+    $('#mainimg').innerHTML = img ? `${K.img(img, 640, `alt="${esc(p.title)}" style="background:url('${esc(K.sized(img, 350))}') center/cover no-repeat"`)}` : noImg;
     $$('.thumbs button').forEach((b) => b.classList.toggle('on', Number(b.dataset.i) === imgIdx));
     landed();
     $$('#variants button').forEach((b) => b.classList.toggle('on', b.dataset.sku === sku.mp_sku_id));

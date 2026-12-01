@@ -440,7 +440,8 @@ r('GET', '/api/catalog/:id', null, async ({ req, url, params }) => {
     const base = catalog.buyerListing(params.id);
     return { ...base, skus: [], option_groups: null, availability: { country: 'LY', available: false, reason: offer ? 'see_libya_offer' : 'market_not_open', ...(offer ? { ly_offer: offer.id } : {}) } };
   }
-  const out = catalog.buyerListing(params.id, cc); try { ops.countView(db.listings.get(params.id), clientIp(req)); } catch { /* stats are best effort */ } return out; });
+  // prefetch=1: the shop fetched it ahead of a tap (Pdp in shop.html) — not a product view; the real open counts it
+  const out = catalog.buyerListing(params.id, cc); if (url.searchParams.get('prefetch') !== '1') { try { ops.countView(db.listings.get(params.id), clientIp(req)); } catch { /* stats are best effort */ } } return out; });
 r('GET', '/api/catalog/:id/reviews', null, async ({ params }) => growth.reviewsFor(params.id));
 r('GET', '/api/shops', null, async () => shopSvc.listShops());
 r('GET', '/api/shops/:id', null, async ({ params }) => shopSvc.getShop(params.id));
