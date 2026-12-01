@@ -2,11 +2,13 @@
 // Proprietary and confidential. See LICENSE.
 'use strict';
 /**
- * Seller sign-up: fill in the identity form from a photo of the passport.
- * The AI reads the photo page, including the two machine-readable lines at the bottom (MRZ). The MRZ carries check
- * digits: when they match, the name, dates, number and nationality come from it (exact); otherwise from what the AI
- * read on the page, marked as not checked. The seller always checks the form before sending it, and an admin still
- * reviews every application. The photo is not stored here (the form sends it with the application as before).
+ * Seller sign-up: fill in the identity form from a photo of an identity document — passport, national ID card,
+ * residence permit or driving licence, printed in Arabic or English. Handwritten documents are refused.
+ * The AI reads the document, including its machine-readable zone (MRZ) when it has one: passports (TD3, 2 × 44),
+ * ID cards and residence permits (TD1, 3 × 30, usually on the back; TD2, 2 × 36). The MRZ carries check digits:
+ * when they match, the values come from it (exact); otherwise from what the AI read, marked as not checked.
+ * The seller always checks the form before sending it, and an admin still reviews every application.
+ * The photo is not stored here (the form sends it with the application as before).
  */
 const { httpError } = require('../auth');
 
@@ -67,49 +69,98 @@ function parseMrz(line1, line2, now = new Date()) {
   };
 }
 
+const titleCase = (x) => String(x || '').toLowerCase().replace(/(^|[\s'-])\p{L}/gu, (m) => m.toUpperCase());
+const mrzNames = (field) => { const parts = field.split('<<'); return { surname: parts[0].replace(/</g, ' ').trim(), given: parts.slice(1).join(' ').replace(/</g, ' ').replace(/\s+/g, ' ').trim() }; };
+const fromNames = ({ surname, given }) => ({ full_name: titleCase([given, surname].filter(Boolean).join(' ')), surname: titleCase(surname), given_names: titleCase(given) });
+
+/** ID card / residence permit MRZ, TD1: three lines of 30 characters (usually on the back of the card). */
+function parseTd1(l1, l2, l3, now = new Date()) {
+  const a = cleanLine(l1).padEnd(30, '<').slice(0, 30); const b = cleanLine(l2).padEnd(30, '<').slice(0, 30); const c = cleanLine(l3).padEnd(30, '<').slice(0, 30);
+  if (!/^[IAC]/.test(a) || cleanLine(l2).length < 28) return null;
+  // A long document number continues in the optional field (its check digit then follows it, before a '<')
+  let number = a.slice(5, 14); let numberOk;
+  if (a[14] === '<' && a.slice(15).replace(/<+$/, '').length > 1) { const rest = a.slice(15).replace(/<+$/, ''); number += rest.slice(0, -1); numberOk = checkDigit(number) === rest.slice(-1); } else numberOk = checkDigit(number) === a[14];
+  const dob = b.slice(0, 6); const exp = b.slice(8, 14);
+  const checks = { number: numberOk, birth: checkDigit(dob) === b[6], expiry: checkDigit(exp) === b[14], composite: checkDigit(a.slice(5, 30) + b.slice(0, 7) + b.slice(8, 15) + b.slice(18, 29)) === b[29] };
+  return { kind: 'card', ...fromNames(mrzNames(c)), id_number: number.replace(/</g, ''), date_of_birth: mrzDate(dob, 'birth', now), id_expiry: mrzDate(exp, 'expiry', now), nationality: alpha2(b.slice(15, 18)), issuing_country: alpha2(a.slice(2, 5)), checks, valid: Object.values(checks).every(Boolean) };
+}
+/** TD2 (older ID cards and residence permits): two lines of 36 characters. */
+function parseTd2(l1, l2, now = new Date()) {
+  const a = cleanLine(l1).padEnd(36, '<').slice(0, 36); const b = cleanLine(l2).padEnd(36, '<').slice(0, 36);
+  if (!/^[IAC]/.test(a) || cleanLine(l2).length < 34) return null;
+  const number = b.slice(0, 9); const dob = b.slice(13, 19); const exp = b.slice(21, 27);
+  const checks = { number: checkDigit(number) === b[9], birth: checkDigit(dob) === b[19], expiry: checkDigit(exp) === b[27], composite: checkDigit(b.slice(0, 10) + b.slice(13, 20) + b.slice(21, 35)) === b[35] };
+  return { kind: 'card', ...fromNames(mrzNames(a.slice(5))), id_number: number.replace(/</g, ''), date_of_birth: mrzDate(dob, 'birth', now), id_expiry: mrzDate(exp, 'expiry', now), nationality: alpha2(b.slice(10, 13)), issuing_country: alpha2(a.slice(2, 5)), checks, valid: Object.values(checks).every(Boolean) };
+}
+/** Whichever MRZ the lines are: passport (TD3), ID card (TD1) or TD2. */
+function parseAnyMrz(lines, now = new Date()) {
+  const L = (lines || []).map(cleanLine).filter((x) => x.length >= 25);
+  if (L.length >= 3 && L[0].length <= 32) return parseTd1(L[0], L[1], L[2], now);
+  if (L.length >= 2 && L[0].length >= 40) return parseMrz(L[0], L[1], now);
+  if (L.length >= 2) return parseTd2(L[0], L[1], now);
+  return null;
+}
+
 const SCHEMA = {
   type: 'object',
   properties: {
-    is_passport: { type: 'boolean', description: 'true only if the photo shows the photo page of a passport' },
-    mrz_line1: { type: 'string', description: 'First machine-readable line at the bottom (starts with P<), exactly as printed, 44 characters, < for fillers. Empty if not readable.' },
-    mrz_line2: { type: 'string', description: 'Second machine-readable line, exactly as printed, 44 characters. Empty if not readable.' },
-    surname: { type: 'string' }, given_names: { type: 'string' },
-    passport_number: { type: 'string' }, nationality: { type: 'string', description: '3-letter code as printed (e.g. GBR, LBY)' },
-    date_of_birth: { type: 'string', description: 'YYYY-MM-DD' }, date_of_expiry: { type: 'string', description: 'YYYY-MM-DD' },
-    sex: { type: 'string', description: 'M, F or empty' }
+    document_type: { type: 'string', enum: ['passport', 'national_id', 'residence_permit', 'driving_licence', 'other', 'none'], description: 'none = not an identity document' },
+    side: { type: 'string', enum: ['front', 'back'], description: 'back = the side without the photo (often with the machine-readable lines)' },
+    printed: { type: 'boolean', description: 'true if the name, number and dates are printed by machine; false if any of them is handwritten' },
+    language: { type: 'string', enum: ['arabic', 'english', 'both', 'other'] },
+    mrz_lines: { type: 'array', items: { type: 'string' }, description: 'The machine-readable lines (letters, digits and <) exactly as printed, top to bottom; empty if there are none' },
+    full_name_latin: { type: 'string', description: 'Full name in Latin letters as printed (given names then surname); empty if not printed in Latin letters' },
+    full_name_arabic: { type: 'string', description: 'Full name in Arabic as printed; empty if none' },
+    document_number: { type: 'string' },
+    nationality: { type: 'string', description: 'Country code or name as printed (e.g. LBY, Libya, ليبيا)' },
+    date_of_birth: { type: 'string', description: 'YYYY-MM-DD, Gregorian calendar, only if printed as a Gregorian date; empty otherwise' },
+    date_of_expiry: { type: 'string', description: 'YYYY-MM-DD, Gregorian calendar, only if printed as a Gregorian date; empty otherwise' }
   },
-  required: ['is_passport', 'mrz_line1', 'mrz_line2', 'surname', 'given_names', 'passport_number', 'nationality', 'date_of_birth', 'date_of_expiry', 'sex']
+  required: ['document_type', 'side', 'printed', 'language', 'mrz_lines', 'full_name_latin', 'full_name_arabic', 'document_number', 'nationality', 'date_of_birth', 'date_of_expiry']
 };
-const SYSTEM = 'You read identity documents for a marketplace seller verification. Copy what is printed, character by character. Never guess or invent a value: leave it empty when it cannot be read. Do not describe the person.';
+const SYSTEM = 'You read identity documents (passports, ID cards, residence permits, driving licences) in Arabic or English for a marketplace seller verification. Copy what is printed, character by character; write digits as 0-9. Never guess, translate a name, or convert a Hijri date: leave a value empty when it is not printed or not readable. Do not describe the person.';
 
-const isoDate = (v) => (/^\d{4}-\d{2}-\d{2}$/.test(String(v || '')) ? String(v) : null);
+const TYPES = ['passport', 'national_id', 'residence_permit', 'driving_licence'];
+// Arabic-Indic and Persian digits → 0-9
+const digits = (v) => String(v || '').replace(/[٠-٩]/g, (d) => String(d.charCodeAt(0) - 0x660)).replace(/[۰-۹]/g, (d) => String(d.charCodeAt(0) - 0x6f0));
+const isoDate = (v) => { const x = digits(v).trim(); if (!/^\d{4}-\d{2}-\d{2}$/.test(x)) return null; const d = new Date(`${x}T00:00:00Z`); return Number.isNaN(d.getTime()) || d.toISOString().slice(0, 10) !== x ? null : x; };
+const NATION_NAMES = { libya: 'LY', 'ليبيا': 'LY', 'ليبي': 'LY', 'ليبية': 'LY', 'united kingdom': 'GB', britain: 'GB', malta: 'MT', 'مالطا': 'MT', egypt: 'EG', 'مصر': 'EG', 'مصري': 'EG', tunisia: 'TN', 'تونس': 'TN', 'تونسي': 'TN', algeria: 'DZ', 'الجزائر': 'DZ', morocco: 'MA', 'المغرب': 'MA', 'مغربي': 'MA', sudan: 'SD', 'السودان': 'SD', syria: 'SY', 'سوريا': 'SY', 'سوري': 'SY', jordan: 'JO', 'الأردن': 'JO', 'أردني': 'JO', iraq: 'IQ', 'العراق': 'IQ', 'عراقي': 'IQ', 'saudi arabia': 'SA', 'السعودية': 'SA', 'سعودي': 'SA', 'united arab emirates': 'AE', 'الإمارات': 'AE', palestine: 'PS', 'فلسطين': 'PS', 'فلسطيني': 'PS', lebanon: 'LB', 'لبنان': 'LB', 'لبناني': 'LB', yemen: 'YE', 'اليمن': 'YE', 'يمني': 'YE', turkey: 'TR', 'türkiye': 'TR', italy: 'IT', germany: 'DE', france: 'FR', spain: 'ES' };
+const nation = (v) => { const raw = String(v || '').trim(); return alpha2(raw.replace(/\s+/g, '')) || NATION_NAMES[raw.toLowerCase()] || null; };
 
-/** Read a passport photo (data URL) and return the form fields. `ask` is the AI call (tests pass a fake). */
-async function readPassport(image, { ask = (req) => require('./ai').structured(req), now = new Date() } = {}) {
-  if (!/^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(String(image || ''))) throw httpError(400, 'Add a photo of your passport (JPG or PNG)');
+/**
+ * Read an identity document photo (data URL) and return the form fields.
+ * `side` is 'front' or 'back'; `mrz_only` when only the machine-readable lines were found (the back of an ID card).
+ * `ask` is the AI call (tests pass a fake).
+ */
+async function readDocument(image, { ask = (req) => require('./ai').structured(req), now = new Date() } = {}) {
+  if (!/^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(String(image || ''))) throw httpError(400, 'Add a photo of your identity document (JPG or PNG)');
   if (image.length > 1.6 * 1024 * 1024) throw httpError(413, 'The photo is too large — try again');
   let r;
   try {
-    r = await ask({ system: SYSTEM, name: 'passport', description: 'The passport fields', schema: SCHEMA, text: 'Read this passport photo page.', images: [image], maxTokens: 600, timeoutMs: 45000, kind: 'kyc', requireAllImages: true });
+    r = await ask({ system: SYSTEM, name: 'identity_document', description: 'The identity document fields', schema: SCHEMA, text: 'Read this identity document photo.', images: [image], maxTokens: 800, timeoutMs: 45000, kind: 'kyc', requireAllImages: true });
   } catch (e) {
-    if (e.status === 503 || e.status === 429) throw httpError(503, 'Passport reading is not available right now — please fill in the form by hand');
+    if (e.status === 503 || e.status === 429) throw httpError(503, 'Document reading is not available right now — please fill in the form by hand');
     throw httpError(502, 'We could not read the photo — please fill in the form by hand');
   }
-  if (!r || r.is_passport === false) throw httpError(422, 'This does not look like a passport photo page — take a clear photo of the page with your photo');
-  const mrz = r.mrz_line1 && r.mrz_line2 ? parseMrz(r.mrz_line1, r.mrz_line2, now) : null;
+  if (!r || !r.document_type || r.document_type === 'none') throw httpError(422, 'This does not look like an identity document — take a clear photo of your passport or ID card');
+  if (r.printed === false) throw httpError(422, 'Handwritten documents are not accepted — use a printed passport or ID card');
+  if (r.language === 'other') throw httpError(422, 'Use a document printed in Arabic or English');
+  const mrz = parseAnyMrz(r.mrz_lines, now);
+  const aiType = TYPES.includes(r.document_type) ? r.document_type : null;
+  const side = r.side === 'back' ? 'back' : 'front';
   if (mrz?.valid) {
-    return { source: 'mrz', checked: true, id_type: 'passport', full_name: mrz.full_name, date_of_birth: mrz.date_of_birth, nationality: mrz.nationality, id_number: mrz.id_number, id_expiry: mrz.id_expiry };
+    const id_type = mrz.kind !== 'card' ? 'passport' : aiType && aiType !== 'passport' ? aiType : 'national_id';
+    return { source: 'mrz', checked: true, side, id_type, full_name: mrz.full_name, date_of_birth: mrz.date_of_birth, nationality: mrz.nationality, id_number: mrz.id_number, id_expiry: mrz.id_expiry };
   }
-  // No readable MRZ: what the AI read on the page, for the seller to check
-  const title = (x) => String(x || '').trim().toLowerCase().replace(/(^|[\s'-])\p{L}/gu, (m) => m.toUpperCase());
+  // No readable machine-readable zone: what the AI read on the document, for the seller to check
+  const name = String(r.full_name_latin || '').trim() ? titleCase(r.full_name_latin) : String(r.full_name_arabic || '').trim();
   const out = {
-    source: 'page', checked: false, id_type: 'passport',
-    full_name: [title(r.given_names), title(r.surname)].filter(Boolean).join(' ').slice(0, 100),
-    date_of_birth: isoDate(r.date_of_birth), nationality: alpha2(r.nationality),
-    id_number: String(r.passport_number || '').replace(/[^A-Za-z0-9]/g, '').toUpperCase().slice(0, 40) || null, id_expiry: isoDate(r.date_of_expiry)
+    source: 'page', checked: false, side, id_type: aiType || null,
+    full_name: name.replace(/\s+/g, ' ').slice(0, 100), date_of_birth: isoDate(r.date_of_birth), nationality: nation(r.nationality),
+    id_number: digits(r.document_number).replace(/[^A-Za-z0-9]/g, '').toUpperCase().slice(0, 40) || null, id_expiry: isoDate(r.date_of_expiry)
   };
-  if (!out.full_name && !out.id_number) throw httpError(422, 'We could not read this passport — take a sharper photo without glare, or fill in the form by hand');
+  if (!out.full_name && !out.id_number) throw httpError(422, 'We could not read this document — take a sharper photo without glare, or fill in the form by hand');
   return out;
 }
 
-module.exports = { readPassport, parseMrz, checkDigit, alpha2 };
+module.exports = { readDocument, readPassport: readDocument, parseMrz, parseTd1, parseTd2, parseAnyMrz, checkDigit, alpha2, nation };

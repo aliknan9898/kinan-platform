@@ -1325,8 +1325,8 @@ async function verifyScreen() {
       <div class="steps"><span>1 · Your details</span><span>2 · Your shop</span><span>3 · ID document</span><span>4 · Live selfie</span></div></div>
     ${k.state === 'rejected' ? `<div class="banner" style="background:color-mix(in srgb,var(--bad) 10%,var(--surface))"><div><b>Please correct your application</b><div class="small">${esc(k.reason || '')}</div></div></div>` : ''}
     <form id="kf" class="stack" style="gap:16px" novalidate>
-      <section class="panel stack passscan"><div class="row" style="gap:12px;flex-wrap:nowrap;align-items:flex-start"><span style="font-size:28px;line-height:1">🛂</span><div class="stack" style="gap:4px"><b>Have a passport? Fill in the form from a photo</b><span class="muted small">Take a clear photo of the page with your photo, the two lines of letters at the bottom included. We fill in your name, date of birth, nationality and passport details — check them before sending.</span></div></div>
-        <div class="row"><label class="btn" style="cursor:pointer" id="passbtn">📷 Scan my passport<input type="file" accept="image/*" capture="environment" hidden id="passfile"></label></div>
+      <section class="panel stack passscan"><div class="row" style="gap:12px;flex-wrap:nowrap;align-items:flex-start"><span style="font-size:28px;line-height:1">🪪</span><div class="stack" style="gap:4px"><b>Fill in the form from your ID</b><span class="muted small">Passport, national ID card, residence permit or driving licence — printed in Arabic or English. Handwritten documents are not accepted. Take a clear photo of the page with your photo (for an ID card, scan the back too). We fill in your name, date of birth, nationality and document details — check them before sending.</span></div></div>
+        <div class="row"><label class="btn" style="cursor:pointer" id="passbtn">📷 Scan my ID<input type="file" accept="image/*" capture="environment" hidden id="passfile"></label></div>
         <div class="small" id="passst" role="status"></div></section>
       <section class="panel stack"><h3><i>1</i>Your details</h3>
         <label class="field">Full name (as on your document)<input name="full_name" required maxlength="100" autocomplete="name" value="${esc(d.full_name || me.name || '')}"></label>
@@ -1376,22 +1376,26 @@ async function verifyScreen() {
     const file = e.target.files[0]; if (!file) return;
     try { photos[box.dataset.doc] = await resizeImage(file, 1600); box.querySelector('[data-prev]').innerHTML = `<img src="${photos[box.dataset.doc]}" alt="">`; } catch (err) { toast(err.message); }
   }; });
-  // Passport scan: the photo page fills in the details and is used as the document photo
+  // ID scan: a printed passport / ID card / residence permit / licence (Arabic or English) fills in the details;
+  // the photo becomes the document photo (front or back side)
   $('#passfile').onchange = async (e) => {
     const file = e.target.files[0]; e.target.value = ''; if (!file) return;
     const st = $('#passst'); const btn = $('#passbtn');
-    st.innerHTML = `<span class="muted">${KinanLang.t('Reading your passport…')}</span>`; btn.classList.add('busy');
+    st.innerHTML = `<span class="muted">${KinanLang.t('Reading your document…')}</span>`; btn.classList.add('busy');
     try {
       const image = await resizeImage(file, 1600);
       const r = await api('/api/seller/verification/scan', 'POST', { image });
       const set = (name, v) => { if (v && f[name]) { f[name].value = v; f[name].classList.add('filled'); } };
+      if (r.id_type) { f.id_type.value = r.id_type; paintDocType(); }
       set('full_name', r.full_name); set('date_of_birth', r.date_of_birth); set('nationality', r.nationality);
       set('id_number', r.id_number); set('id_expiry', r.id_expiry);
-      f.id_type.value = 'passport'; paintDocType();
-      photos.id_front = image; $('[data-doc="id_front"] [data-prev]').innerHTML = `<img src="${image}" alt="">`;
-      st.innerHTML = r.checked
-        ? `<span class="ok">✓ ${KinanLang.t('Details filled in from your passport. Check them, then add your phone, address and shop.')}</span>`
-        : `<span class="warn">${KinanLang.t('We filled in what we could read. Check every field carefully — some may be wrong or missing.')}</span>`;
+      const slot = r.side === 'back' && f.id_type.value !== 'passport' ? 'id_back' : 'id_front';
+      photos[slot] = image; $(`[data-doc="${slot}"] [data-prev]`).innerHTML = `<img src="${image}" alt="">`;
+      const needBack = f.id_type.value !== 'passport' && !photos.id_back && !k.has?.id_back;
+      st.innerHTML = (r.checked
+        ? `<span class="ok">✓ ${KinanLang.t('Details filled in from your document. Check them, then add your phone, address and shop.')}</span>`
+        : `<span class="warn">${KinanLang.t('We filled in what we could read. Check every field carefully — some may be wrong or missing.')}</span>`)
+        + (needBack ? `<div class="muted">${KinanLang.t('Now scan the back of your card too (or add its photo below).')}</div>` : '');
     } catch (err) { st.innerHTML = `<span class="error">${esc(err.message)}</span>`; }
     btn.classList.remove('busy');
   };

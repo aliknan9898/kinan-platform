@@ -743,7 +743,7 @@ r('POST', '/api/seller/terms', SELLER, async ({ req, user }) => {
 });
 r('GET', '/api/seller/verification', SELLER, async ({ seller }) => require('./services/kyc').view(seller));
 r('POST', '/api/seller/verification', SELLER, async ({ req, seller, user }) => require('./services/kyc').submit(seller, user, await readJson(req)));
-// Sign-up: read the passport photo page and fill in the identity form (the seller checks it before sending)
+// Sign-up: read a printed identity document (passport, ID card, residence permit, licence; Arabic or English) and fill in the identity form (the seller checks it before sending)
 const passportScans = new Map();
 r('POST', '/api/seller/verification/scan', SELLER, async ({ req, seller }) => {
   if (seller.kyc?.state === 'approved') throw httpError(409, 'Your identity is already verified');
@@ -752,7 +752,7 @@ r('POST', '/api/seller/verification/scan', SELLER, async ({ req, seller }) => {
   if (n > 8) throw httpError(429, 'Too many tries today — please fill in the form by hand');
   passportScans.set(key, n); if (passportScans.size > 5000) passportScans.clear();
   const b = await readJson(req);
-  return require('./services/passport').readPassport(b?.image);
+  return require('./services/passport').readDocument(b?.image);
 });
 r('PATCH', '/api/seller/me', SELLER, async ({ req, seller }) => {
   const b = await readJson(req); const patch = shopSvc.profilePatch(b);
