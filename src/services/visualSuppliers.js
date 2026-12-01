@@ -62,7 +62,7 @@ async function run(source, adapter, query, country) {
     try {
       const raw = await adapter.search(query, country);
       const unique = new Map(raw.filter(Boolean).map((item) => [item.url, item]));
-      const value = { source, status: 'ok', items: [...unique.values()].slice(0, 6) };
+      const value = { source, status: 'ok', items: [...unique.values()].slice(0, 30) };
       cache.delete(key);
       if (cache.size >= MAX_CACHE) cache.delete(cache.keys().next().value);
       cache.set(key, { value, until: Date.now() + TTL });
@@ -74,18 +74,20 @@ async function run(source, adapter, query, country) {
   return request;
 }
 
-async function search(input, country) {
+async function search(input, country, criteria) {
   const query = typeof input === 'string' ? input.trim().replace(/\s+/g, ' ') : '';
   if (!query || query.length > 80 || !/^[\p{L}\p{N} &'()+,./-]+$/u.test(query)) throw httpError(400, 'Invalid product search');
   if (!isMarket(country)) throw httpError(400, 'Choose a delivery country');
+  const matchesTitle = require('./visual').titleMatcher(criteria);
   const providers = Object.entries(adapters).filter(([, adapter]) => adapter.ready());
   return Promise.all(providers.map(async ([source, adapter]) => {
     let timeout;
     try {
-      return await Promise.race([
+      const response = await Promise.race([
         run(source, adapter, query, country),
         new Promise((resolve) => { timeout = setTimeout(() => resolve({ source, status: 'unavailable', items: [] }), 6500); })
       ]);
+      return { ...response, items: response.items.filter((item) => matchesTitle(item.title)).slice(0, 6) };
     } finally { clearTimeout(timeout); }
   }));
 }

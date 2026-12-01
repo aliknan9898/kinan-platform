@@ -86,3 +86,38 @@ test('the shop renders local matches before supplier responses and never forward
   await pending;
   assert.equal(context.photoResult.supplierLoading, false);
 });
+
+test('a photographed motorcycle kit requires the correct vehicle and both components', (t) => {
+  const visual = require('../src/services/visual');
+  const data = {
+    query: 'motorcycle brake levers handlebar grips',
+    alternatives: ['motorbike brake lever grip kit'],
+    required: [['motorcycle', 'motorbike'], ['brake lever'], ['grip']],
+    excluded: ['bicycle', 'lever cover']
+  };
+  const titles = [
+    'Motorcycle Brake Lever and Handlebar Grips Kit',
+    'Motorbike Brake Levers + Grips Set',
+    'Motorcycle Brake Lever Covers and Grips Set',
+    'Motorcycle Handlebar Grips',
+    'Bicycle Brake Lever and Grips'
+  ];
+  t.mock.method(require('../src/services/catalog'), 'rankedProducts', (country, score) => titles.filter((title) => score({ title })));
+  assert.deepEqual(visual.match(data), titles.slice(0, 2));
+});
+
+test('applies the photographed product constraints to supplier results before display', async (t) => {
+  t.mock.method(require('../src/cj/client'), 'enabled', () => true);
+  t.mock.method(require('../src/services/aliexpress'), 'apiReady', () => false);
+  t.mock.method(require('../src/ebay/client'), 'connected', () => false);
+  t.mock.method(require('../src/services/cj'), 'search', async () => ({ items: [
+    { pid: 'CJ321', title: 'Bicycle Brake Lever and Grips' },
+    { pid: 'CJ322', title: 'Motorcycle Handlebar Grips' },
+    { pid: 'CJ323', title: 'Motorcycle Brake Levers and Grips Kit' }
+  ] }));
+  const [result] = await supplierSearch.search('motorcycle brake lever grip kit', 'MT', {
+    required: [['motorcycle'], ['brake lever'], ['grip']], excluded: ['bicycle']
+  });
+  assert.equal(result.items.length, 1);
+  assert.match(result.items[0].url, /CJ323/);
+});
