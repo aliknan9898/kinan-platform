@@ -97,7 +97,7 @@ test('legal pages are served with the company details and no third-party request
     const r = await fetch(base + p);
     assert.strictEqual(r.status, 200, p);
     const html = await r.text();
-    assert.ok(html.includes('KINAN COMMERCE LTD') && html.includes('17613327') && html.includes('WC2H 9JQ'), `${p} names the company, its number and registered office`);
+    assert.ok(html.includes('KINAN COMMERCE LTD') && html.includes('17613327') && html.includes('71-75 Shelton Street, Covent Garden, London, WC2H 9JQ, United Kingdom') && html.includes('England and Wales'), `${p} names the company, its number, jurisdiction and registered office`);
     assert.ok(!html.includes('Malta') && !html.includes('IDPC'), `${p} no longer refers to Malta`);
     assert.ok(!/\{\{\w+\}\}/.test(html), `${p} has no unfilled placeholders`);
     assert.match(r.headers.get('content-security-policy'), /script-src 'none'/);
