@@ -173,6 +173,50 @@ function collection(name, prefix) {
   };
 }
 
+const settings = collection('settings', 'set');
+
+/** Read shared job state from PostgreSQL, where another replica may have updated it. */
+settings.shared = async (key, client = pool) => {
+  if (!client) return settings.get(key);
+  const { rows } = await client.query("SELECT doc FROM kinan_docs WHERE coll = 'settings' AND id = $1", [key]);
+  return rows[0]?.doc;
+};
+
+/** Serialize a paid job across replicas and persist reservations before calling its provider. */
+settings.withExclusive = async (key, run) => {
+  if (!pool) {
+    return run(settings.get(key) || {}, async (doc) => {
+      if (settings.get(key)) settings.update(key, doc);
+      else settings.insert({ ...doc, id: key });
+    });
+  }
+  const client = await pool.connect();
+  let locked = false;
+  let unlockError;
+  try {
+    const { rows } = await client.query('SELECT pg_try_advisory_lock(1263095361, hashtext($1)) AS locked', [key]);
+    locked = rows[0].locked;
+    if (!locked) return null;
+    return await run(await settings.shared(key, client) || {}, async (doc) => {
+      const next = { created_at: Date.now(), ...doc, id: key, updated_at: Date.now() };
+      await client.query(
+        "INSERT INTO kinan_docs (coll, id, doc) VALUES ('settings', $1, $2) ON CONFLICT (coll, id) DO UPDATE SET doc = EXCLUDED.doc, updated_at = now()",
+        [key, JSON.stringify(next)]
+      );
+      const rows = load('settings');
+      const index = rows.findIndex((row) => row.id === key);
+      if (index < 0) rows.push(next);
+      else rows[index] = next;
+    });
+  } finally {
+    if (locked) {
+      try { await client.query('SELECT pg_advisory_unlock(1263095361, hashtext($1))', [key]); }
+      catch (err) { unlockError = err; }
+    }
+    client.release(unlockError);
+  }
+};
+
 /** Everything except sign-in sessions and one-time tokens, for backups. */
 function exportAll() {
   const skip = new Set(['sessions', 'tokens', 'oauth_states', 'inbox']);
@@ -184,6 +228,6 @@ module.exports = {
   get mode() { return pool ? 'postgres' : 'json'; },
   pgPool: () => pool, // for the scheduled-jobs lock (src/jobOwner.js); null in JSON mode
   pendingWrites: () => pending.size,
-  ...Object.fromEntries(COLLECTIONS.map(([name, prefix]) => [name === 'oauth_states' ? 'oauthStates' : name, collection(name, prefix)])),
+  ...Object.fromEntries(COLLECTIONS.map(([name, prefix]) => [name === 'oauth_states' ? 'oauthStates' : name, name === 'settings' ? settings : collection(name, prefix)])),
   _reset() { cache.clear(); }
 };

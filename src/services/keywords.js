@@ -125,7 +125,7 @@ async function ideas(seeds, { geos = GEOS(), lang = LANG() } = {}) {
 const STOP = new Set(['the', 'a', 'an', 'and', 'or', 'for', 'with', 'of', 'in', 'to', 'set', 'pcs', 'piece', 'new', 'hot', 'sale', '2024', '2025', '2026', 'style', 'creative', 'portable', 'mini']);
 const words = (s) => String(s || '').toLowerCase().replace(/[^\p{L}\p{N} ]+/gu, ' ').split(/\s+/).filter((w) => w.length > 2 && !STOP.has(w));
 const GENERIC = new Set(['best', 'cheap', 'buy', 'uk', 'large', 'small', 'big', 'women', 'womens', 'men', 'mens', 'kids', 'girls', 'boys', 'baby', 'gift', 'gifts', 'online', 'sale', 'black', 'white', 'red', 'blue', 'pink', 'green', 'grey', 'gray', 'gold', 'silver', 'home', 'outdoor', 'indoor', 'christmas', 'xmas', 'cute', 'funny', 'personalised', 'electric', 'wireless', 'waterproof', 'adjustable', 'heavy', 'duty', 'medium', 'xl', 'pack']);
-const BRANDS = /\b(apple|iphone|samsung|nike|adidas|disney|lego|ikea|amazon|ebay|aliexpress|temu|shein|dyson|philips|bosch|xiaomi|huawei|sony|gucci|chanel|marvel|pokemon|barbie)\b/i;
+const BRANDS = /\b(apple|iphone|ipad|airpods?|samsung|galaxy|nike|adidas|disney|lego|ikea|amazon|ebay|etsy|aliexpress|temu|shein|dyson|philips|bosch|xiaomi|huawei|sony|bose|beats|jbl|stanley|yeti|gucci|chanel|louis vuitton|marvel|pokemon|barbie|hello kitty|harry potter|star wars)\b/i;
 
 /** Seeds for one product: its current keywords, then short phrases from the title. */
 function seedsFor(l) {
@@ -195,4 +195,4 @@ async function checkAccount() {
 /** The admin pressed "Update now": ask Google again even during a pause (the owner may have just fixed the account). */
 function unblock() { saveState({ blocked_until: 0 }); }
 
-module.exports = { accessToken, unblock, checkAccount, configured, connected, authUrl, handleCallback, disconnect, ideas, improve, tick, status, seedsFor, _cache: cache };
+module.exports = { words, GENERIC, BRANDS, accessToken, unblock, checkAccount, configured, connected, authUrl, handleCallback, disconnect, ideas, improve, tick, status, seedsFor, _cache: cache };

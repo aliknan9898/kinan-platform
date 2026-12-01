@@ -1128,6 +1128,16 @@ r('POST', '/api/admin/backup/email', ADMIN, async () => { const k = `backup:${ne
 r('GET', '/api/admin/collections/:id', ADMIN, async ({ params }) => { const sz = require('./services/seasonal'); return { state: sz.state(params.id), rows: sz.rows(params.id) }; });
 r('GET', '/api/admin/trends', ADMIN, async () => require('./services/trends').status());
 r('POST', '/api/admin/trends/run', ADMIN, async () => { require('./services/trends').tick({ force: true }).catch((e) => console.warn('[trends]', e.message)); return { started: true }; });
+r('GET', '/api/admin/amazon-keywords', ADMIN, async () => require('./services/amazonKeywords').status());
+r('POST', '/api/admin/amazon-keywords/run', ADMIN, async () => {
+  const keywords = require('./services/amazonKeywords');
+  const status = await keywords.status();
+  if (!status.configured) throw httpError(409, 'Amazon keywords is not configured');
+  if (status.running || status.paused_until || status.used_today >= status.daily) throw httpError(429, 'Amazon keyword updates are currently unavailable');
+  keywords.tick().catch(() => console.warn('[amazon-keywords] Background job failed'));
+  return { started: true };
+});
+r('POST', '/api/admin/amazon-keywords/product/:id', ADMIN, async ({ params }) => require('./services/amazonKeywords').improve(params.id));
 r('GET', '/api/admin/keywords', ADMIN, async () => require('./services/keywords').status());
 r('GET', '/api/admin/keywords/connect', ADMIN, async () => ({ url: require('./services/keywords').authUrl() }));
 r('POST', '/api/admin/keywords/disconnect', ADMIN, async () => { require('./services/keywords').disconnect(); return require('./services/keywords').status(); });
@@ -1841,6 +1851,7 @@ function startJobs() {
   every(60e3, () => require('./services/autoreview').tick());
   every(15 * 60e3, () => require('./services/ebay').tick());
   every(3600e3, () => require('./services/points').settle()); // Kinan points for delivered orders
+  every(3600e3, () => require('./services/amazonKeywords').tick());
   every(3600e3, () => require('./services/keywords').tick());
   // Kinan's supplier products: keep every price at 20% net after all costs (supplier, shipping, card fees)
   every(3600e3, () => { const r = require('./services/landed').repriceKinan(); if (r.changed) console.log(`[pricing] ${r.changed} product(s) repriced to ${r.rule.net_margin_pct}% net`); });
