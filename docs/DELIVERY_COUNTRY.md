@@ -42,6 +42,7 @@ Part 1 of the Delivery Country handoff: covers sections 1–7. The Libya market 
   - `over_limit` and expiry are worked out when a record is read, from the stored upper delivery estimate and the country's current limit. Changing a limit therefore needs no new supplier calls.
   - A missing estimate counts as pending.
   - An expired record counts as pending and is queued again.
+  - Exception (outage grace): an expired `eligible` record still counts as eligible for `grace_days` (default 7) after expiry when its re-check could not run — a temporary supplier failure was recorded since the last verification (quota, throttling, auth, timeout), or the supplier is paused. It is still queued again; a successful re-check replaces it, and past the grace period it is pending. Expired `unavailable` / `over_limit` records are never revived.
 - **Routes:**
 
 | Listings | Route | How eligibility is decided |

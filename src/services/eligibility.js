@@ -34,7 +34,9 @@ const STATE_ID = 'eligibility_state';
 
 // ---------------- configuration ----------------
 // default transit limit: 3 weeks (owner's rule, 23 Nov 2026)
-const DEFAULTS = { default_max_days: 21, max_days: {}, ttl_days: { eligible: 14, unavailable: 7, over_limit: 7 }, markets: {}, batch: 40 };
+// grace_days: how long an expired *eligible* result keeps counting while the supplier cannot be asked again (quota,
+// throttling, auth, timeouts). Without it an outage of the supplier API empties the enforced shop (1 Dec 2026).
+const DEFAULTS = { default_max_days: 21, max_days: {}, ttl_days: { eligible: 14, unavailable: 7, over_limit: 7 }, grace_days: 7, markets: {}, batch: 40 };
 function config() {
   const c = db.settings.get(CONFIG_ID) || {};
   return { ...DEFAULTS, ...c, max_days: { ...(c.max_days || {}) }, ttl_days: { ...DEFAULTS.ttl_days, ...(c.ttl_days || {}) }, markets: { ...(c.markets || {}) } };
@@ -59,7 +61,7 @@ function saveConfig(b = {}) {
   }
   if (b.rollback === true) for (const [cc] of MARKETS) next.markets[cc] = 'shadow';
   if (b.batch !== undefined) next.batch = Math.min(200, Math.max(1, Math.floor(Number(b.batch) || 40)));
-  const doc = { id: CONFIG_ID, default_max_days: next.default_max_days, max_days: next.max_days, ttl_days: next.ttl_days, markets: next.markets, batch: next.batch };
+  const doc = { id: CONFIG_ID, default_max_days: next.default_max_days, max_days: next.max_days, ttl_days: next.ttl_days, grace_days: next.grace_days, markets: next.markets, batch: next.batch };
   if (db.settings.get(CONFIG_ID)) db.settings.update(CONFIG_ID, doc); else db.settings.insert(doc);
   bump();
   return config();
@@ -119,7 +121,14 @@ function derived(l, cc) {
 /** The state a stored record has now (expiry and the current transit limit applied). */
 function effective(rec, cc, at = now(), c = config()) {
   if (!rec || !rec.state) return { state: 'pending_verification', reason: 'not_checked' };
-  if (rec.expires_at && rec.expires_at <= at) return { ...rec, state: 'pending_verification', reason: 'expired' };
+  if (rec.expires_at && rec.expires_at <= at) {
+    // Stale-while-unverifiable: an eligible result whose re-check could not run (temporary supplier failure since the
+    // last verification, or the supplier is paused) keeps counting for grace_days after expiry. A re-check that runs
+    // and answers replaces it as usual; past the grace period it is pending like any expired record.
+    const grace = Math.max(0, Number(c.grace_days) || 0) * DAY;
+    const blocked = Boolean(rec.last_error) || Boolean(rec.supplier && pausedSuppliers(at).has(rec.supplier));
+    if (!(rec.state === 'eligible' && grace && blocked && at < rec.expires_at + grace)) return { ...rec, state: 'pending_verification', reason: 'expired' };
+  }
   if (rec.state === 'eligible' || rec.state === 'over_limit') {
     if (!(Number(rec.max_days) > 0)) return { ...rec, state: 'pending_verification', reason: 'no_estimate' };
     return Number(rec.max_days) > limitFor(cc, c) ? { ...rec, state: 'over_limit', reason: 'transit_over_limit' } : { ...rec, state: 'eligible' };
@@ -228,12 +237,21 @@ const _setVerifier = (supplier, fn) => { VERIFIERS[supplier] = fn; };
 function runState() { return db.settings.get(STATE_ID) || { id: STATE_ID, paused: {}, stats: {} }; }
 function saveState(patch) { const cur = runState(); const doc = { ...cur, ...patch, id: STATE_ID }; if (db.settings.get(STATE_ID)) db.settings.update(STATE_ID, doc); else db.settings.insert(doc); return doc; }
 function pauseSupplier(supplier, kind, message) {
+  pausedMemo.at = 0;
   const until = kind === 'quota' && supplier === 'cj' ? (() => { try { return require('../cj/client').retryAt(); } catch { return now() + 20 * 60e3; } })()
     : kind === 'auth' ? now() + 3600e3 : kind === 'throttled' ? now() + 2 * 60e3 : now() + 10 * 60e3;
   const st = runState();
   saveState({ paused: { ...(st.paused || {}), [supplier]: { until, kind, message: String(message || '').slice(0, 160), at: now() } } });
 }
 const supplierPaused = (supplier) => { const p = runState().paused?.[supplier]; return p && p.until > now() ? p : null; };
+/** Suppliers paused right now, memoised briefly: read once per catalogue scan instead of once per variant. */
+let pausedMemo = { at: 0, set: new Set() };
+function pausedSuppliers(at = now()) {
+  if (at - pausedMemo.at < 5000 && at >= pausedMemo.at) return pausedMemo.set;
+  const set = new Set(Object.entries(runState().paused || {}).filter(([, p]) => p && p.until > at).map(([k]) => k));
+  pausedMemo = { at, set };
+  return set;
+}
 
 /** Check one variant × country with the supplier and store the outcome. */
 async function verifyOne(l, sku, cc) {
@@ -443,6 +461,6 @@ function retry({ listing_ids = [], country = null } = {}) {
 
 module.exports = {
   STATES, config, saveConfig, limitFor, modeOf, enforced, anyEnforced, version, routeOf, variantState, eligibleSkus, forMarket, marketView, reasonFor, lineStatus,
-  classify, decide, verifyOne, tick, nextTasks, noteDemand, backfill, legacyFor, report, detail, retry, removeListing, writeRecord, recordOf,
+  classify, decide, verifyOne, pauseSupplier, tick, nextTasks, noteDemand, backfill, legacyFor, report, detail, retry, removeListing, writeRecord, recordOf,
   _setVerifier, _reset: () => { index = null; ver++; }, SupplierError
 };
