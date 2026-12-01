@@ -92,12 +92,13 @@ test('reads /product/get in the format of the official sample response', () => {
   assert.deepStrictEqual(p.images, [], 'WITHOUT_MATERIAL: no Taobao photos');
 });
 
-test('legal pages are served with the owner and no third-party requests', async () => {
+test('legal pages are served with the company details and no third-party requests', async () => {
   for (const p of ['/terms', '/seller-terms', '/privacy', '/legal']) {
     const r = await fetch(base + p);
     assert.strictEqual(r.status, 200, p);
     const html = await r.text();
-    assert.ok(html.includes('Ali Almadhoun Mohammed Kinan'), `${p} names the owner`);
+    assert.ok(html.includes('KINAN COMMERCE LTD') && html.includes('17613327') && html.includes('WC2H 9JQ'), `${p} names the company, its number and registered office`);
+    assert.ok(!html.includes('Malta') && !html.includes('IDPC'), `${p} no longer refers to Malta`);
     assert.ok(!/\{\{\w+\}\}/.test(html), `${p} has no unfilled placeholders`);
     assert.match(r.headers.get('content-security-policy'), /script-src 'none'/);
   }

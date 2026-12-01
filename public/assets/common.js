@@ -113,10 +113,14 @@ const K = (() => {
     ['Instagram', 'https://www.instagram.com/kinanshop4u', '<rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.5" cy="6.5" r="0.6"/>'],
     ['TikTok', 'https://www.tiktok.com/@kinan.shop4u', '<path d="M14 3v11.5a3.5 3.5 0 1 1-3.5-3.5"/><path d="M14 3c.5 3 2.5 5 5.5 5"/>']
   ];
-  function footer(owner = 'Ali Almadhoun Mohammed Kinan') {
+  // The company's details (UK Companies Act): name, number, place of registration, registered office
+  const COMPANY = { name: 'KINAN COMMERCE LTD', company_number: '17613327', registered_in: 'England and Wales', address: '71-75 Shelton Street, Covent Garden, London, WC2H 9JQ, United Kingdom' };
+  function footer(op) {
+    const o = op && typeof op === 'object' ? { ...COMPANY, ...Object.fromEntries(Object.entries(op).filter(([, v]) => v)) } : { ...COMPANY, ...(op ? { name: op } : {}) };
+    const owner = o.name;
     const social = SOCIAL.map(([n, u, d]) => `<a href="${u}" target="_blank" rel="noopener" aria-label="Kinan on ${n}" title="${n}"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg></a>`).join('');
     return `<footer class="sitefoot"><div class="wrap"><nav class="social" aria-label="Follow Kinan">${social}</nav><nav aria-label="Legal"><a href="/#/track">Track order</a><a href="/catalogue">Catalogue</a><a href="/">About kinan</a><a href="/terms">Terms</a><a href="/seller-terms">Seller Terms</a><a href="/privacy">Privacy</a><a href="/legal">Legal notice</a></nav>
-      <p>© ${new Date().getFullYear()} ${esc(owner)}. All rights reserved. Kinan is a trading name of ${esc(owner)}.</p></div></footer>`;
+      <p>© ${new Date().getFullYear()} ${esc(owner)}. All rights reserved. Kinan is a trading name of ${esc(owner)}.</p>${o.company_number ? `<p class="small">${esc(`Registered in ${o.registered_in}, company no. ${o.company_number}. Registered office: ${o.address}.`)}</p>` : ''}</div></footer>`;
   }
 
   function registerSW() {

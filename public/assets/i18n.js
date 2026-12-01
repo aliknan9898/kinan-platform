@@ -384,6 +384,7 @@
     [/^Commission: (.+)% · Status: (\w+)$/, function (m, c, st) { return 'العمولة: ' + c + '% · الحالة: ' + ({ active: 'نشط', pending: 'بانتظار الموافقة', suspended: 'موقوف' }[st] || st); }],
     [/^(\d+) products · (.+)$/, '$1 منتج · $2'], [/^On Kinan since (.+)$/, 'على كنان منذ $1'], [/^· On Kinan since (.+)$/, '· على كنان منذ $1'],
     [/^© (\d{4}) (.+)\. All rights reserved\. Kinan is a trading name of (.+)\.$/, '© $1 $2. جميع الحقوق محفوظة. كنان اسم تجاري لـ $3.'],
+    [/^Registered in England and Wales, company no\. (\d+)\. Registered office: (.+)\.$/, 'مسجّلة في إنجلترا وويلز، رقم الشركة $1. المقر المسجّل: $2.'],
     [/^(.+) · Qty (\d+)$/, '$1 · الكمية $2'],
     [/^(\d+) × (.+)$/, '$1 × $2'],
     [/^★ Earn (\d+) Kinan points$/, '★ اكسب $1 نقطة من كنان'], [/^Thanks for your review! \+(\d+) Kinan points$/, 'شكراً على تقييمك! +$1 نقطة من كنان'], [/^(.+) more on the way$/, 'و$1 نقطة قادمة'], [/^Use at checkout · until (.+)$/, 'استخدمه عند الدفع · حتى $1'],

@@ -85,7 +85,7 @@ table{width:100%;border-collapse:collapse;margin-top:20px}th,td{padding:8px 6px;
 .cols{display:grid;grid-template-columns:1fr 1fr;gap:20px;margin-top:20px}.btn{display:inline-block;margin:0 0 12px;padding:8px 14px;border-radius:8px;background:#036747;color:#fff;text-decoration:none;font-weight:600;border:0;cursor:pointer}
 @media print{body{background:#fff}.p{border:0;margin:0;max-width:none}.noprint{display:none}}</style></head><body><div class="p">
 <a class="btn noprint" href="/invoice/${o.id}.pdf">Download PDF</a> <button class="btn noprint" onclick="print()" style="background:#172923">Print</button>
-<div class="top"><div><div class="brand"><img src="/assets/logo-main.png" alt="">KINAN</div><div class="m">${esc(op.tradingName || 'Kinan')}<br>${esc(op.email || 'support@kinan.shop')}${op.vatNumber ? `<br>VAT ${esc(op.vatNumber)}` : ''}${op.companyNumber ? `<br>Company ${esc(op.companyNumber)}` : ''}</div></div>
+<div class="top"><div><div class="brand"><img src="/assets/logo-main.png" alt="">KINAN</div><div class="m">${esc(op.tradingName || 'Kinan')}<br>${esc(op.email || 'support@kinan.shop')}${op.vatNumber ? `<br>VAT ${esc(op.vatNumber)}` : ''}${op.companyNumber ? `<br>${esc(op.name)}<br>${esc(op.address)}<br>Registered in ${esc(op.registeredIn)}, company no. ${esc(op.companyNumber)}` : ''}</div></div>
 <div style="text-align:end"><h1>Invoice</h1><div>${no}</div><div class="m">Date: ${day(o.paid_at || o.created_at)}<br>Order: ${o.id.slice(-8).toUpperCase()}</div></div></div>
 <div class="cols"><div><b>Bill to</b><div>${esc(a.name || buyer.name || '')}<br>${esc(buyer.email || '')}</div></div>
 <div><b>Ship to</b><div>${esc(a.name || '')}<br>${esc(a.line1 || '')}${a.line2 ? `, ${esc(a.line2)}` : ''}<br>${esc(a.city || '')} ${esc(a.postal_code || '')}<br>${esc(a.country || '')}</div></div></div>
@@ -117,8 +117,8 @@ function invoicePdf(o) {
     doc.text('INVOICE', R, 70, { size: 20, bold: true, color: INK, align: 'right' });
     if (!first) { doc.text(no, R, 96, { size: 9, color: MUTED, align: 'right' }); return 120; }
     let yy = 108;
-    // The owner's personal name and home address are not printed on customer invoices
-    for (const t of [op.tradingName || 'Kinan', op.email || 'support@kinan.shop', op.vatNumber ? `VAT ${op.vatNumber}` : '', op.companyNumber ? `Company ${op.companyNumber}` : '', 'kinan.shop'].filter(Boolean)) { doc.text(t, L, yy, { size: 8.5, color: MUTED }); yy += 12; }
+    // The company's name, registered office and number (UK Companies Act); never the owner's home address
+    for (const t of [op.tradingName || 'Kinan', op.email || 'support@kinan.shop', op.vatNumber ? `VAT ${op.vatNumber}` : '', ...(op.companyNumber ? [op.name, op.address, `Registered in ${op.registeredIn}, company no. ${op.companyNumber}`] : []), 'kinan.shop'].filter(Boolean)) for (const ln of doc.wrap(t, 300, 8.5)) { doc.text(ln, L, yy, { size: 8.5, color: MUTED }); yy += 12; }
     const meta = [['Invoice no.', no], ['Date', day(o.paid_at || o.created_at)], ['Order', o.id.slice(-8).toUpperCase()]];
     meta.forEach(([k, v], i) => { doc.text(k, R - 150, 108 + i * 14, { size: 9, color: MUTED }); doc.text(v, R, 108 + i * 14, { size: 9, bold: true, align: 'right' }); });
     return Math.max(yy, 108 + meta.length * 14) + 14;

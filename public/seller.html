@@ -197,7 +197,7 @@ function shell() {
       <div class="foot"><div class="small"><b>${esc(shop?.shop_name || '')}</b><div class="muted">${esc(me.email)}</div></div><div class="row">${KinanTheme.button('btn ghost sm')}<button class="btn ghost sm" data-out>Sign out</button></div></div>
     </aside>
     <div><div class="mtop mob-only">${K.brand('Seller')}<span class="row" style="gap:6px">${KinanTheme.button('btn sm ghost')}<a class="btn sm quiet" href="#/settings">${esc((shop?.shop_name || '').slice(0, 18))}</a></span></div>
-    <main class="content" id="view"></main>${K.footer(cfg.operator?.name)}</div></div>
+    <main class="content" id="view"></main>${K.footer(cfg.operator)}</div></div>
     <nav class="tabbar">${NAV.filter(([href]) => href !== '#/ebay').map(([href, t, ic]) => `<a href="${href}" class="${isOn(href) ? 'on' : ''}">${ic}${t === 'Add product' ? 'Add' : t}</a>`).join('')}</nav>`;
   document.body.classList.add('has-tabbar');
   $$('[data-out]').forEach((b) => b.onclick = signOut);
@@ -1311,7 +1311,7 @@ async function verifyScreen() {
       <div style="font-size:44px">⏳</div><h2>Your application is being reviewed</h2>
       <p class="muted">Thank you, ${esc(k.details?.full_name || '')}. Kinan checks your details and documents, usually within 1–2 working days. We will email you and you can start adding products as soon as your shop is approved.</p>
       <div class="muted small">Sent ${new Date(k.submitted_at).toLocaleString()}</div>
-      <button class="btn ghost" id="kref">Check again</button></section></div>${K.footer(cfg.operator?.name)}`;
+      <button class="btn ghost" id="kref">Check again</button></section></div>${K.footer(cfg.operator)}`;
     $$('[data-out]').forEach((b) => b.onclick = signOut);
     $('#kref').onclick = async () => { await refreshShop(); route(); };
     return;
@@ -1365,7 +1365,7 @@ async function verifyScreen() {
       <label class="row" style="gap:10px;align-items:flex-start;flex-wrap:nowrap"><input type="checkbox" name="agree" style="margin-top:4px;flex:none;width:20px;height:20px"><span class="small">I confirm that this information is true and belongs to me, and I agree to the <a href="/seller-terms" target="_blank">Seller Terms</a> and <a href="/privacy" target="_blank">Privacy Policy</a>. Kinan uses my documents only to verify my identity.</span></label>
       <div class="error" id="kerr"></div>
       <button class="btn" id="ksend" style="min-height:52px">Send for approval</button>
-    </form></div>${K.footer(cfg.operator?.name)}`;
+    </form></div>${K.footer(cfg.operator)}`;
   $$('[data-out]').forEach((b) => b.onclick = signOut);
   const f = $('#kf');
   let btype = d.business_type === 'company' ? 'company' : 'individual';
@@ -1477,7 +1477,7 @@ function authScreen(mode = 'in', msg = '') {
       <button class="btn">${mode === 'in' ? 'Sign in' : 'Open shop'}</button>
       ${mode === 'up' ? guideBox() : ''}
       <a class="muted" href="/">Go to the Kinan store</a>
-    ${mode === 'in' ? '<a class="muted small" href="/reset?app=seller">Forgot your password?</a>' : ''}</form></div>${K.footer(cfg.operator?.name)}`;
+    ${mode === 'in' ? '<a class="muted small" href="/reset?app=seller">Forgot your password?</a>' : ''}</form></div>${K.footer(cfg.operator)}`;
   $$('.seg button').forEach((b) => b.onclick = () => authScreen(b.dataset.m));
   $('#af').onsubmit = async (e) => {
     e.preventDefault(); const f = Object.fromEntries(new FormData(e.target));
