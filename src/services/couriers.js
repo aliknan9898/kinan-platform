@@ -15,6 +15,8 @@ const e = process.env;
 const money = (n) => Math.round(Number(n) * 100) / 100;
 
 // ---------------- Tracking links ----------------
+const ups = require('./ups');
+
 const CARRIERS = [
   ['dhl', 'DHL Express', /dhl/i, 'https://www.dhl.com/global-en/home/tracking/tracking-express.html?submit=1&tracking-id={n}'],
   ['aramex', 'Aramex', /aramex/i, 'https://www.aramex.com/track/results?ShipmentNumber={n}'],
@@ -41,7 +43,7 @@ const DHL_BASE = () => (e.DHL_TEST === '1' ? 'https://express.api.dhl.com/mydhla
 const ARAMEX_BASE = () => e.ARAMEX_API_URL || 'https://ws.aramex.net/ShippingAPI.V2';
 
 function status() {
-  return { dhl: dhlOn(), aramex: aramexOn(), carriers: CARRIERS.map(([key, label]) => ({ key, label })) };
+  return { dhl: dhlOn(), aramex: aramexOn(), ups: ups.enabled(), carriers: CARRIERS.map(([key, label]) => ({ key, label })) };
 }
 
 async function http(url, opts) {
@@ -142,11 +144,11 @@ async function aramexLabel(order, p) {
 async function rates(order, dims) {
   if (!order.shipping_address?.country_code) throw httpError(400, 'The customer’s country is not recognised — ship this one by hand');
   const p = parcel(dims); const out = []; const errors = [];
-  for (const [on, fn, name] of [[dhlOn, dhlRates, 'DHL'], [aramexOn, aramexRates, 'Aramex']]) {
+  for (const [on, fn, name] of [[dhlOn, dhlRates, 'DHL'], [aramexOn, aramexRates, 'Aramex'], [ups.enabled, ups.rates, 'UPS']]) {
     if (!on()) continue;
     try { out.push(...await fn(order, p)); } catch (err) { errors.push(`${name}: ${err.message.replace(/^\w+: /, '')}`); }
   }
-  if (!dhlOn() && !aramexOn()) throw httpError(503, 'No courier account is connected — enter the tracking number by hand');
+  if (!dhlOn() && !aramexOn() && !ups.enabled()) throw httpError(503, 'No courier account is connected — enter the tracking number by hand');
   return { parcel: p, rates: out.sort((x, y) => x.price - y.price), errors };
 }
 
