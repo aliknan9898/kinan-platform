@@ -8,10 +8,10 @@ const vm = require('node:vm');
 
 const html = fs.readFileSync(path.join(__dirname, '../public/shop.html'), 'utf8');
 const helper = html.slice(html.indexOf('async function paintDealCards('), html.indexOf('async function dealsPage('));
-const route = html.slice(html.indexOf('async function route()'), html.indexOf("window.addEventListener('hashchange', route)"));
+const route = html.slice(html.indexOf('const browsingPage ='), html.indexOf('function requireBuyer('));
 
 test('home starts deals before waiting for the main catalogue response', async () => {
-  const block = html.slice(html.indexOf("  const dealStrip = v.querySelector"), html.indexOf("  if ($('#seenrow'))"));
+  const block = html.slice(html.indexOf("  const dealStrip = v.querySelector"), html.indexOf("  const seen = v.querySelector('#seenrow')"));
   const events = [];
   let release;
   const pending = new Promise((resolve) => { release = resolve; });
@@ -33,7 +33,11 @@ test('the deals page opens while session verification is still pending', async (
     renderTabbar() {},
     $: () => ({}),
     routes: [[/^#\/deals$/, () => { opened = true; }]],
-    window: { scrollTo() {} }
+    me: null,
+    history: {},
+    Locale: { get: () => ({}) },
+    hasAddress: () => false,
+    window: { scrollTo() {}, addEventListener() {} }
   });
   assert.equal(opened, true);
 });
