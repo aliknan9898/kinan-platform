@@ -88,8 +88,10 @@ test('supplier list filters, paginates, and omits raw supplier fields', async ()
   const { data } = await request('/banggood/products?page=2&status=paused&q=matching');
   assert.equal(data.total, 28);
   assert.equal(data.items.length, 3);
-  assert.deepEqual(Object.keys(data.items[0]), ['id', 'title', 'status']);
-  for (const filter of ['page=0', 'page=1&page=2', 'status=bad', 'foreign=1']) {
+  assert.equal(data.items[0].privateData, undefined);
+  assert.equal(data.items[0].profit, null);
+  assert.equal(data.items[0].shipping, null);
+  for (const filter of ['page=0', 'page=1&page=2', 'status=bad', 'foreign=1', 'country=ZZ']) {
     assert.equal((await request('/banggood/products?' + filter)).status, 400);
   }
 });
@@ -120,4 +122,24 @@ test('shadow API requires admin access and keeps execution off by default', asyn
   const { data } = await request('/cj/shadow');
   assert.equal(data.liveDiscovery, false);
   assert.equal(data.job, null);
+});
+
+test('supplier product summaries use stored destination quotes and display zero shipping', async () => {
+  const product = db.listings.insert({ source: 'aliexpress', fulfillment: 'direct', seller_id: 'sel_kinan',
+    title: 'Lamp', title_ar: 'مصباح', images: ['https://example.test/lamp.png'],
+    skus: [{ price: 4, stock: 0 }, { price: 20, cost_sale: 8, stock: 2 }],
+    sourcing: { delivery_by_country: { GB: { fee: 0, min: 4, days: 7 }, DE: { fee: 3, days: 9 } } } });
+  const gb = (await request('/aliexpress/products?q=' + product.id)).data.items[0];
+  const de = (await request('/aliexpress/products?country=DE&q=' + product.id)).data.items[0];
+  const mt = (await request('/aliexpress/products?country=MT&q=' + product.id)).data.items[0];
+  assert.equal(gb.image, 'https://example.test/lamp.png');
+  assert.equal(gb.titleAr, 'مصباح');
+  assert.equal(gb.price, 20);
+  assert.equal(gb.cost, 8);
+  assert.equal(gb.shipping, 0);
+  assert.deepEqual(gb.delivery, { min: 4, max: 7 });
+  assert.equal(de.shipping, 3);
+  assert.equal(Math.round((gb.profit - de.profit) * 100), 300);
+  assert.equal(mt.profit, null);
+  assert.equal(mt.delivery, null);
 });
