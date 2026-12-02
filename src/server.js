@@ -1412,6 +1412,29 @@ r('GET', '/api/app-status', null, async () => appControl.status());
 r('GET', '/api/admin/control', ADMIN, async () => appControl.get());
 r('POST', '/api/admin/control', ADMIN, async ({ req, user }) => appControl.set(await readJson(req), user));
 // Partner API administration (owner/admin only): organisations, stores, entitlements, keys, sandbox simulation
+// Partner self-service (services: partner/onboarding.js): apply, one-time key link, admin review
+const partnerApplyHits = new Map();
+r('POST', '/api/partner/apply', null, async ({ req }) => {
+  throttleLight(req);
+  const ip = clientIp(req); const now = Date.now(); const h = (partnerApplyHits.get(ip) || []).filter((t) => now - t < 3600e3);
+  if (h.length >= 5) throw httpError(429, 'Too many applications from this connection — try again later');
+  h.push(now); partnerApplyHits.set(ip, h); if (partnerApplyHits.size > 5000) partnerApplyHits.clear();
+  return require('./partner/onboarding').apply(await readJson(req));
+});
+r('POST', '/api/partner/keys/reveal', null, async ({ req }) => { const ip = clientIp(req); throttle(ip); throttleLight(req); try { return require('./partner/onboarding').reveal((await readJson(req)).token); } catch (e) { if (e.status === 404) recordFailure(ip); throw e; } });
+r('GET', '/api/partner/info', null, async () => ({ platforms: require('./partner/onboarding').PLATFORMS, markets: require('./partner/store').MARKETS, live: require('./partner/store').liveEnabled() }));
+r('GET', '/api/admin/partners/applications', ADMIN, async () => require('./partner/onboarding').list());
+r('POST', '/api/admin/partners/applications/:id/approve', ADMIN, async ({ req, user, params }) => require('./partner/onboarding').approve(params.id, await readJson(req), user));
+r('POST', '/api/admin/partners/applications/:id/reject', ADMIN, async ({ req, user, params }) => require('./partner/onboarding').reject(params.id, (await readJson(req)).reason, user));
+// Offer a KINAN product to partner stores (live catalogue): { eligible: true | false }
+r('POST', '/api/admin/partners/products/:id/publication', ADMIN, async ({ req, params }) => {
+  const id = String(params.id).match(/lst_[A-Za-z0-9]+/)?.[0]; const l = id && db.listings.get(id);
+  if (!l || l.seller_id !== require('./services/buyforme').systemSeller().id || !['cj', 'aliexpress'].includes(l.source)) throw httpError(404, 'Only KINAN’s own AliExpress or CJ products can be offered to partners');
+  const eligible = (await readJson(req)).eligible !== false;
+  db.listings.update(l.id, { partner_publication: eligible ? 'eligible' : 'review_required' });
+  require('./partner/catalog').sync('live', { force: true });
+  return { id: l.id, partner_publication: eligible ? 'eligible' : 'review_required', partner_product_id: `kp_${l.id.replace(/^lst_/, '')}` };
+});
 r('GET', '/api/admin/partners', ADMIN, async () => { const C = require('./partner/catalog'); C.sync('sandbox'); C.sync('live'); return { ...require('./partner/store').overview(), health: ['sandbox', 'live'].map((e) => C.health(e)) }; });
 r('POST', '/api/admin/partners/orgs', ADMIN, async ({ req, user }) => require('./partner/store').createOrg(await readJson(req), user));
 r('POST', '/api/admin/partners/orgs/:id/stores', ADMIN, async ({ req, user, params }) => require('./partner/store').createStore(params.id, await readJson(req), user));
@@ -1688,6 +1711,7 @@ const server = http.createServer(async (req, res) => {
       }
       if (p === '/admin') return page(res, 'admin.html');
       if (p === '/docs/partner-api' || p === '/docs/partner-api/') return page(res, 'partner-guide.html');
+      if (p === '/partners' || p === '/partners/') return page(res, 'partners.html', { title: 'KINAN Partners — sell KINAN products in your shop' });
       if (p === '/warehouse/libya') return page(res, 'warehouse-libya.html');
       if (p === '/warehouse') return page(res, 'warehouse.html');
       if (p === '/download' || p === '/apps') return page(res, 'download.html');

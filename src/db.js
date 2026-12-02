@@ -21,7 +21,9 @@ const COLLECTIONS = [['users', 'usr'], ['sessions', 'ses'], ['sellers', 'sel'], 
   // Libya market (services/libya.js)
   ['ly_offers', 'lyo'], ['ly_cities', 'lyc'], ['ly_locations', 'lyl'], ['ly_stock', 'lys'], ['ly_moves', 'lym'], ['ly_reservations', 'lyr'], ['ly_orders', 'lyord'], ['ly_inbound', 'lyp'], ['ly_cash', 'lyk'], ['ly_returns', 'lyt'],
   // Partner API (B2B): organisations, stores, hashed keys, projected state, change feed, synthetic sandbox catalogue
-  ['partner_orgs', 'por'], ['partner_stores', 'pst'], ['partner_keys', 'pky'], ['partner_state', 'pps'], ['partner_changes', 'pch'], ['partner_sandbox', 'psb']];
+  ['partner_orgs', 'por'], ['partner_stores', 'pst'], ['partner_keys', 'pky'], ['partner_state', 'pps'], ['partner_changes', 'pch'], ['partner_sandbox', 'psb'],
+  // Partner self-service: applications, one-time key links, the products a store picked
+  ['partner_applications', 'pap'], ['partner_reveals', 'prv'], ['partner_selections', 'psl']];
 
 let pool = null;          // pg Pool when DATABASE_URL is used
 const cache = new Map();

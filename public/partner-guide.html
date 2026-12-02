@@ -17,6 +17,20 @@
   </header>
   <h1>Partner catalogue API</h1>
   <p>Import the products enabled for your store, then sync changes to prices, availability and listings.</p>
+  <section aria-labelledby="start">
+    <h2 id="start">Start here — no code needed</h2>
+    <ol>
+      <li><a href="/partners#/apply">Apply on the partner page</a> (2 minutes). After approval you get an email with a one-time link to your keys.</li>
+      <li>Open <a href="/partners#/portal">My products</a>, paste your key, then paste KINAN product links to pick products.</li>
+      <li>Download the ready file for <b>Shopify</b>, <b>WooCommerce</b> or any platform (CSV) with your own markup, and import it in your shop.</li>
+    </ol>
+    <p>Developers can do the same with three calls:</p>
+    <div class="command"><h3>Pick a product by link or id</h3><button type="button" data-copy="pick">Copy</button><pre id="pick" tabindex="0"><code>curl -fsS -X POST -H "Authorization: Bearer ${KINAN_PARTNER_KEY}" -H "Content-Type: application/json" \
+  -d '{"product":"kp_sbx_lamp"}' https://kinan.shop/api/partner/v1/selections</code></pre></div>
+    <div class="command"><h3>List my products</h3><button type="button" data-copy="mine">Copy</button><pre id="mine" tabindex="0"><code>curl -fsS -H "Authorization: Bearer ${KINAN_PARTNER_KEY}" "https://kinan.shop/api/partner/v1/selections?market=DE"</code></pre></div>
+    <div class="command"><h3>Download a Shopify file</h3><button type="button" data-copy="csv">Copy</button><pre id="csv" tabindex="0"><code>curl -fsS -H "Authorization: Bearer ${KINAN_PARTNER_KEY}" -o kinan-shopify.csv \
+  "https://kinan.shop/api/partner/v1/selections/export?format=shopify&amp;market=DE&amp;markup=40"</code></pre></div>
+  </section>
   <section aria-labelledby="connect">
     <h2 id="connect">Connect your store</h2>
     <p>Ask KINAN for a store key with <code>catalog:read</code>. Start with a sandbox key and save it as <code>KINAN_PARTNER_KEY</code> in your server environment. Keep the key out of website code and shared logs.</p>
@@ -60,6 +74,7 @@
   </section>
   <section lang="ar" dir="rtl">
     <h2>البدء بالعربية</h2>
+    <p><b>بدون برمجة:</b> قدّم من <a href="/partners#/apply">صفحة الشركاء</a>، وبعد الموافقة يصلك بريد برابط مفاتيحك. افتح <a href="/partners#/portal">منتجاتي</a>، الصق مفتاحك ثم روابط منتجات KINAN، ونزّل ملف Shopify أو WooCommerce أو CSV لأي منصة واستورده في متجرك.</p>
     <p>اطلب مفتاح اختبار بصلاحية <bdi>catalog:read</bdi> واحفظه في متغير الخادم <bdi>KINAN_PARTNER_KEY</bdi>. انسخ أمر التحقق من الاتصال، ثم حدّد السوق واللغة من بيانات حسابك. نزّل السكربت وانسخ أمر التصدير للحصول على ملف JSON كامل. استخدم أمر المزامنة على نفس الملف لتحديث الأسعار والمخزون وحذف المنتجات المسحوبة من الملف.</p>
   </section>
 </main>

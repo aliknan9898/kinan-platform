@@ -206,15 +206,17 @@ test('paused store and rate limit', async () => {
   process.env.PARTNER_RATE_PER_MIN = '1000';
 });
 
-test('wholesale pricing: 30% floor (worked example) and catalogue prices never under it', async () => {
-  assert.strictEqual(P.floorMinor(1625), 2322);
-  const c = P.contribution(2400, 1625); assert.strictEqual(c.contribution_minor, 775); assert.ok(Math.abs(c.margin - 0.3229) < 1e-3);
+test('wholesale pricing: 10% net after a 3% payment allowance (worked example) and catalogue prices never under it', async () => {
+  // €16.25 of costs → 16.25 / (1 − 0.10 − 0.03) = €18.68 (rounded up); at €24.00 KINAN keeps 24.00 − 16.25 − 0.72 = €7.03
+  assert.strictEqual(P.floorMinor(1625), 1868);
+  const c = P.contribution(2400, 1625); assert.strictEqual(c.contribution_minor, 703); assert.ok(Math.abs(c.margin - 0.2929) < 1e-3);
+  assert.ok(P.contribution(1868, 1625).margin >= 0.0999);
   const fx = require('../src/partner/sandbox-fixtures.json').products.flatMap((p) => p.variants.map((v) => [`kv_sbx_${v.key}`, v.cost_minor]));
   const cost = Object.fromEntries(fx);
   const { items } = await fullSnapshot(kA, 'DE');
   for (const p of items) for (const v of p.variants) {
     const unit = v.wholesale_unit_price_ex_tax.amount_minor; const k = db.partner_sandbox.all().flatMap((x) => x.variants).find((x) => `kv_sbx_${x.key}` === v.variant_id);
-    assert.ok(P.contribution(unit, k.cost_minor).margin >= 0.2999, `${v.variant_id} margin`); assert.ok(cost[v.variant_id]);
+    assert.ok(P.contribution(unit, k.cost_minor).margin >= 0.0999, `${v.variant_id} margin`); assert.ok(cost[v.variant_id]);
   }
 });
 

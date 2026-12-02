@@ -27,7 +27,7 @@ Batch 1 was built on the development branch `fix/chatgpt-security-db-ci-20261118
   - `knp_test_`/`knp_live_` + 32 base62 characters, stored as a SHA-256 hash and a lookup prefix.
   - Shown once, with scopes, revocation and last-used time.
   - Live keys are blocked unless `PARTNER_LIVE_ENABLED=1`.
-- **Entitlements per store:** markets, categories, excluded products, locales, and a price-list markup over the 30% floor (with a version).
+- **Entitlements per store:** markets, categories, excluded products, locales, and a price-list markup over the 10% floor (with a version).
 - **Change feed:**
   - Per-environment sequence; upsert and withdraw events per market.
   - Store-scoped events when that store's entitlements or price list change.
@@ -41,7 +41,8 @@ Batch 1 was built on the development branch `fix/chatgpt-security-db-ci-20261118
   - Admin simulator to change stock, cost or availability, or reset.
 - **Pricing:** `src/partner/pricing.js`.
   - Floor = `F / (1 − m − r)`, or `F / (1 − m − r·(1+t))` when the fee is charged on the gross amount; rounded up.
-  - Default target `PARTNER_TARGET_MARGIN=0.30`. Worked example from the brief: €16.25 → €23.22, and €24.00 → 32.29%.
+  - Default target `PARTNER_TARGET_MARGIN=0.10` and `PARTNER_FEE_RATE=0.03` (owner decision 2 Dec 2026; was 30% / 0%). Worked example: €16.25 → €18.68; at €24.00 the margin is 29.29%.
+  - Live product cost = supplier price + supplier shipping (`landed.unitCost`), without KINAN's shop margin.
 - **Errors:** RFC 9457 problem+json and an `X-Request-Id` on every response. Per-store token-bucket rate limit (`PARTNER_RATE_PER_MIN`, default 120) with `Retry-After`.
 - **Admin:** Admin → Suppliers & channels → Partner API (B2B), in English and Arabic.
   - Organisations and stores
@@ -58,7 +59,7 @@ Batch 1 was built on the development branch `fix/chatgpt-security-db-ci-20261118
   - tampered, foreign and expired cursors
   - scopes and revoked keys
   - pause and rate limit
-  - the 30% floor
+  - the 10% floor
   - public API regression
 
 ## Batch 2 — delivered (sandbox, behind `PARTNER_ORDERS_ENABLED=1`)
@@ -84,14 +85,14 @@ Batch 1 was built on the development branch `fix/chatgpt-security-db-ci-20261118
 - **Recipient data:** AES-256-GCM at rest. Live needs `PARTNER_PII_KEY`; the sandbox derives a key.
 - **Pricing:**
   - Quotes per origin: DE warehouse and CN direct with import handling. Shipping and handling are priced to the floor.
-  - The basket contribution is checked against `PARTNER_TARGET_MARGIN` (30%) with `PARTNER_FEE_RATE`; quotes below it are refused.
+  - The basket contribution is checked against `PARTNER_TARGET_MARGIN` (10%, owner decision 2 Dec 2026; was 30%) with `PARTNER_FEE_RATE` (3%); quotes below it are refused.
   - `PARTNER_QUOTE_TTL_MIN` defaults to 15.
 - **Tests:** `test/partner-orders.test.js` runs on a real, isolated PostgreSQL 16: locally with `KINAN_TEST_PG=1`, and in CI through a postgres service. It covers:
   - 30 concurrent identical requests
   - two Node processes × 25 retries
   - a crash after COMMIT
   - key/body conflict, reused reference, expired quote, postcode mismatch, stock race
-  - 30% floor with a 3% fee and two origins
+  - 10% floor with a 3% fee and two origins
   - reservation timeout
   - store isolation and scopes
   - the off switch
