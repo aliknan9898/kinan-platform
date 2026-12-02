@@ -971,26 +971,82 @@ const routes = [
   [/^#\/shops$/, shopsList], [/^#\/c\/([\w-]+)$/, (c) => home('', c)], [/^#\/x\/([\w-]+)(?:\/([\w-]+))?$/, (c, g) => collectionPage(c, g || '')], [/^#\/wallet$/, walletPage], [/^#\/points$/, pointsPage], [/^#\/deals$/, dealsPage], [/^#\/giftcards(?:\/([\w-]+))?$/, (c) => giftcardsPage(c || '')], [/^#\/photo$/, photoPage], [/^#\/photo\/item\/([\w-]+)$/, photoItemPage], [/^#\/request$/, requestPage], [/^#\/saved$/, savedPage],
   [/^#\/track(?:\/([\w%-]+))?$/, trackPage], [/^#\/orders$/, ordersList], [/^#\/orders\/([\w-]+)$/, orderDetail], [/^#\/account$/, account], [/^#\/signin(?:\/(.+))?$/, (next) => signin(next)]
 ];
+const browsingPage = (hash) => /^#\/(?:$|(?:search|c|x|s)\/|(?:shops|deals)$)/.test(hash);
+const browseViews = new Map();
+const scrollPositions = new Map();
+let displayedPage = null;
+const shopHash = () => !location.hash || location.hash === '#' ? '#/' : location.hash;
+const deliveryContext = () => JSON.stringify([window.KinanCountry, window.KinanCity, Locale.get(), hasAddress(), me?.id]);
+if ('scrollRestoration' in history) history.scrollRestoration = 'manual';
+
+function rememberPage(map, key, value, limit) {
+  map.delete(key);
+  map.set(key, value);
+  if (map.size > limit) map.delete(map.keys().next().value);
+}
+
 async function route() {
   renderTabbar();
-  const h = location.hash || '#/';
-  // The catalog can render without a session, but account and checkout routes
-  // must wait so a signed-in buyer is not sent to sign in again.
-  if (sessionReady && !/^#\/(?:$|search\/|c\/|deals$)/.test(h) && h !== '#') {
+  const h = shopHash();
+  // Account and checkout need the buyer session before their page is opened.
+  if (sessionReady && !/^#\/(?:$|search\/|c\/|deals$)/.test(h)) {
     await sessionReady;
-    if (h !== (location.hash || '#/')) return;
+    if (h !== shopHash()) return;
   }
-  const v = $('#view');
-  for (const [re, fn] of routes) {
-    const m = h.match(re);
-    if (m) {
-      try { await fn(...m.slice(1)); } catch (e) { v.innerHTML = `<div class="empty"><h3>Something went wrong</h3><p>${esc(e.message)}</p><a class="btn ghost" href="#/">Back to shop</a></div>`; }
-      window.scrollTo(0, 0); return;
+  const match = routes.find(([pattern]) => pattern.test(h));
+  if (!match) { location.hash = '#/'; return; }
+  const [pattern, render] = match;
+  const context = deliveryContext();
+  const previous = displayedPage;
+  const switching = previous && previous.hash !== h;
+  if (switching) {
+    const key = previous.context + previous.hash;
+    rememberPage(scrollPositions, key, window.scrollY, 24);
+    if (previous.ready && browsingPage(previous.hash)) {
+      previous.filters = filters;
+      previous.lyRoute = lyRoute;
+      previous.strips = $$('.xstrip', previous.view).map((el) => [el, el.scrollLeft]);
+      previous.savedAt = Date.now();
+      previous.view.dispatchEvent(new Event('browsehide'));
+      rememberPage(browseViews, key, previous, 6);
     }
   }
-  location.hash = '#/';
+  const key = context + h;
+  const cached = switching && browseViews.get(key);
+  const oldView = $('#view');
+  if (cached) browseViews.delete(key);
+  if (cached && Date.now() - cached.savedAt < 5 * 60e3) {
+    displayedPage = cached;
+    oldView.replaceWith(cached.view);
+    filters = cached.filters;
+    lyRoute = cached.lyRoute;
+    Search.set(h.startsWith('#/search/') ? decodeURIComponent(h.slice('#/search/'.length)) : '');
+    renderLocaleChip();
+    for (const [el, left] of cached.strips) el.scrollLeft = left;
+    window.scrollTo(0, scrollPositions.get(key) || 0);
+    cached.view.dispatchEvent(new Event('browseshow'));
+    return;
+  }
+  const view = previous ? oldView.cloneNode(false) : oldView;
+  if (previous) oldView.replaceWith(view);
+  const back = previous?.hash === '#/photo' || (previous && browsingPage(previous.hash)) ? previous.hash : '#/';
+  const page = { hash: h, context, view, ready: false, back };
+  displayedPage = page;
+  const top = switching ? (scrollPositions.get(key) || 0) : 0;
+  window.scrollTo(0, 0);
+  try {
+    const loaded = await render(...h.match(pattern).slice(1));
+    if (displayedPage !== page || h !== shopHash()) return;
+    page.ready = loaded !== false;
+    if (top) window.scrollTo(0, top);
+  } catch (e) {
+    if (displayedPage !== page || h !== shopHash()) return;
+    view.innerHTML = `<div class="empty"><h3>Something went wrong</h3><p>${esc(e.message)}</p><a class="btn ghost" href="#/">Back to shop</a></div>`;
+  }
 }
-window.addEventListener('hashchange', route);
+window.addEventListener('hashchange', () => {
+  if (displayedPage?.hash !== shopHash()) void route();
+});
 
 function requireBuyer(next) {
   if (me && me.role === 'buyer') return true;
@@ -1092,13 +1148,15 @@ let priceTimer = null;
 function followPrices(query, items, tries = 0) {
   clearTimeout(priceTimer);
   if (!items.some((x) => x.ship_pending) || tries > 25) return;
+  const view = $('#view');
   priceTimer = setTimeout(async () => {
-    const d = await api(`/api/catalog?${query}`).catch(() => null); if (!d) return;
+    if (!view.isConnected) return;
+    const d = await api(`/api/catalog?${query}`).catch(() => null); if (!d || !view.isConnected) return;
     for (const p of d.items) {
-      const card = document.querySelector(`[data-pid="${CSS.escape(p.id)}"]`); if (!card) continue;
-      if (p.delivered_price != null) { card.querySelector('[data-price]').textContent = money(p.delivered_price, p.currency); card.querySelector('[data-shipnote]').textContent = KinanLang.t('Incl. shipping'); }
+      const card = view.querySelector(`[data-pid="${CSS.escape(p.id)}"]`); if (!card) continue;
+      if (p.delivered_price != null) { card.querySelector('[data-price]').textContent = money(p.delivered_price, p.currency); const note = card.querySelector('[data-shipnote]'); if (note) note.textContent = KinanLang.t('Incl. shipping'); }
     }
-    if (document.querySelector('[data-pid]')) followPrices(query, d.items, tries + 1);
+    if (view.querySelector('[data-pid]')) followPrices(query, d.items, tries + 1);
   }, tries < 5 ? 3000 : 6000);
 }
 function productCard(p) {
@@ -1162,8 +1220,9 @@ function watchMore(el, next) {
   if (!el) return;
   if (!('IntersectionObserver' in window)) {
     el.innerHTML = `<button type="button" class="btn">${KinanLang.t('Show more products')}</button>`;
-    el.querySelector('button').onclick = () => { void next(); };
-    return;
+    const button = el.querySelector('button');
+    button.onclick = () => { void next(); };
+    return () => button.remove();
   }
   const io = new IntersectionObserver((entries) => {
     if (!entries.some((e) => e.isIntersecting)) return;
@@ -1171,6 +1230,7 @@ function watchMore(el, next) {
     if (el.isConnected) void next();
   }, { rootMargin: '0px 0px 1600px 0px' });
   io.observe(el);
+  return () => io.disconnect();
 }
 
 async function home(q = '', category = '') {
@@ -1188,16 +1248,24 @@ async function home(q = '', category = '') {
     ${isLY() ? `<div class="lychips" role="group" data-no-tr>${[['', cs('lyAll')], ['local', cs('lyLocal')], ['china', cs('lyChina')]].map(([r, t]) => `<button type="button" data-lyroute="${r}" aria-pressed="${lyRoute === r}">${esc(t)}</button>`).join('')}</div>${!lyCity() ? `<p class="muted small" data-no-tr>${esc(cs('lyCityPrompt'))}</p>` : ''}` : ''}
     ${toolbar()}
     <div id="results">${skeletonGrid()}</div>`;
-  $$('[data-lyroute]').forEach((b) => b.onclick = () => { lyRoute = b.dataset.lyroute; home(q, category); });
+  $$('[data-lyroute]').forEach((b) => b.onclick = () => { lyRoute = b.dataset.lyroute; void route(); });
   Search.set(q);
   // The catalog API is paginated; keep fetching subsequent pages on demand.
   // Reset the cursor when search, category or toolbar filters change.
   let requestVersion = 0;
   let pageRequest;
+  let stopMore;
+  const armMore = () => {
+    stopMore?.();
+    const more = v.querySelector('#catalog-more-wrap');
+    if (v.isConnected && more && !more.hasChildNodes()) stopMore = watchMore(more, () => load(true));
+  };
+  v.addEventListener('browsehide', () => stopMore?.());
+  v.addEventListener('browseshow', armMore);
   const load = async (append = false) => {
     append = append === true;
     const version = ++requestVersion;
-    const results = $('#results');
+    const results = v.querySelector('#results');
     if (!results) return;
     const existing = append ? (results.querySelector('.grid')?.children.length || 0) : 0;
     if (!append) results.innerHTML = skeletonGrid();
@@ -1217,9 +1285,9 @@ async function home(q = '', category = '') {
     }
     try {
       const d = await pageRequest.promise;
-      if (version !== requestVersion || !results.isConnected) return;
+      if (version !== requestVersion || !v.contains(results)) return;
       const items = d.items || [];
-      followPrices(query, items);
+      if (v.isConnected) followPrices(query, items);
       const total = Number(d.total) || 0;
       if (append) {
         const grid = results.querySelector('.grid');
@@ -1235,11 +1303,11 @@ async function home(q = '', category = '') {
       if (items.length && shown < total) {
         // Endless scrolling: the next products load by themselves well before the shopper reaches the end
         results.insertAdjacentHTML('beforeend', '<div id="catalog-more-wrap" style="text-align:center;padding:24px 0;min-height:60px"></div>');
-        watchMore(results.querySelector('#catalog-more-wrap'), () => load(true));
+        armMore();
       }
       return true;
     } catch (e) {
-      if (version !== requestVersion || !results.isConnected || e.name === 'AbortError') return;
+      if (version !== requestVersion || !v.contains(results) || e.name === 'AbortError') return;
       if (append) {
         const wrap = results.querySelector('#catalog-more-wrap');
         if (wrap) {
@@ -1257,31 +1325,34 @@ async function home(q = '', category = '') {
   // The deals shelf sits above the grid. Start both requests before waiting for either.
   const dealStrip = v.querySelector('#dealstrip');
   if (dealStrip) void paintDealCards(dealStrip, { shelf: true });
-  if (!await load()) return;
-  if ($('#seenrow')) fillSeen($('#seenrow'));
+  if (!await load()) return false;
+  if (!v.isConnected) return;
+  const seen = v.querySelector('#seenrow'); if (seen) fillSeen(seen);
   const secondary = [];
-  $$('[data-aisle]').forEach((el) => secondary.push(async () => {
+  $$('[data-aisle]', v).forEach((el) => secondary.push(async () => {
     const d = await api(`/api/catalog?${catalogQuery({ collection: el.dataset.aisle, limit: 12 })}`);
-    if (!el.isConnected) return;
+    if (!v.contains(el)) return;
     if (d.items.length) el.innerHTML = d.items.map(productCard).join('');
     else el.closest('.aisle')?.remove();
   }));
-  if ($('#xstrip')) secondary.push(async () => {
-    const el = $('#xstrip');
+  const xstrip = v.querySelector('#xstrip');
+  if (xstrip) secondary.push(async () => {
+    const el = xstrip;
     const d = await api(`/api/catalog?${catalogQuery({ collection: 'christmas', limit: 12 })}`);
-    if (!el?.isConnected) return;
+    if (!v.contains(el)) return;
     if (d.items.length) el.innerHTML = d.items.map(productCard).join('');
     else el.remove();
   });
   secondary.push(async () => {
     const cs = await api('/api/categories');
-    const el = $('#cats'); if (!el) return;
+    const el = v.querySelector('#cats'); if (!el) return;
     const shown = cs.filter((item) => item.count > 0);
     if (shown.length) el.innerHTML = `<a class="chip ${category ? '' : 'on'}" href="#/">All</a>${shown.map((item) => `<a class="chip ${item.id === category ? 'on' : ''}" href="#/c/${item.id}">${esc(item.en)}</a>`).join('')}`;
   });
   // At most two optional requests at once, instead of a burst of 6-8.
+  const pageContext = deliveryContext();
   const workers = Array.from({ length: Math.min(2, secondary.length) }, async () => {
-    while (secondary.length && v.isConnected && $('#view') === v) {
+    while (secondary.length && deliveryContext() === pageContext) {
       const task = secondary.shift();
       try { await task(); } catch { /* optional shelves are best effort */ }
     }
@@ -1308,10 +1379,10 @@ async function collectionPage(id, group = '') {
   $('#xcode').onclick = async () => { try { await navigator.clipboard.writeText('XMAS10'); } catch { /* shown below */ } toast(KinanLang.t('Code XMAS10 copied — use it at checkout')); };
   $('#xshare').onclick = () => shareLink(`${location.origin}/christmas`, 'Kinan Christmas Shop');
   const load = async () => {
-    $('#results').innerHTML = skeletonGrid();
+    v.querySelector('#results').innerHTML = skeletonGrid();
     const query = catalogQuery({ collection: id, ...(group ? { group } : {}) });
-    const d = await api(`/api/catalog?${query}`); followPrices(query, d.items);
-    $('#results').innerHTML = d.items.length ? `<div class="grid">${d.items.map(productCard).join('')}</div>` : '<div class="empty"><h3>No products match</h3><p>Try a different price range.</p></div>';
+    const d = await api(`/api/catalog?${query}`); if (v.isConnected) followPrices(query, d.items);
+    v.querySelector('#results').innerHTML = d.items.length ? `<div class="grid">${d.items.map(productCard).join('')}</div>` : '<div class="empty"><h3>No products match</h3><p>Try a different price range.</p></div>';
   };
   wireToolbar(load); await load();
 }
@@ -1330,10 +1401,10 @@ async function departmentPage(c, group = '') {
     ${toolbar()}<div id="results">${skeletonGrid()}</div>`;
   $('#dshare').onclick = () => shareLink(`${location.origin}/shop/${c.id}`, `Kinan ${c.name}`);
   const load = async () => {
-    $('#results').innerHTML = skeletonGrid();
+    v.querySelector('#results').innerHTML = skeletonGrid();
     const query = catalogQuery({ collection: c.id, ...(group ? { group } : {}) });
-    const d = await api(`/api/catalog?${query}`); followPrices(query, d.items);
-    $('#results').innerHTML = d.items.length ? `<div class="grid">${d.items.map(productCard).join('')}</div>` : '<div class="empty"><h3>No products match</h3><p>Try a different price range.</p></div>';
+    const d = await api(`/api/catalog?${query}`); if (v.isConnected) followPrices(query, d.items);
+    v.querySelector('#results').innerHTML = d.items.length ? `<div class="grid">${d.items.map(productCard).join('')}</div>` : '<div class="empty"><h3>No products match</h3><p>Try a different price range.</p></div>';
   };
   wireToolbar(load); await load();
 }
@@ -1606,12 +1677,12 @@ async function product(id) {
     const c = Pdp.card(id);
     v.innerHTML = c ? Pdp.preview(c) : `<div class="pdp"><div class="skeleton" style="aspect-ratio:1"></div><div class="stack"><div class="skeleton" style="height:32px"></div><div class="skeleton" style="height:120px"></div></div></div>`;
     p = await Pdp.load(id);
-    if (!location.hash.startsWith(`#/p/${id}`)) return; // the customer moved on while it loaded
+    if (!v.isConnected || location.hash !== `#/p/${id}`) return;
   } else Pdp.revalidate(id, p);
   if (p.availability && p.availability.available === false) { unavailableProduct(p); return; }
   let sku = p.skus.find((s) => s.in_stock) || p.skus[0]; let qty = 1; let imgIdx = 0;
   const desc = plain(TD(p));
-  v.innerHTML = `<a class="back" href="#/">${ICONS.back} All products</a>
+  v.innerHTML = `<a class="back" href="${esc(displayedPage?.back || '#/')}">${ICONS.back} ${KinanLang.t('Back to shop')}</a>
     <div class="pdp">
       <div class="gallery">
         <div class="main" id="mainimg"></div>
@@ -1652,8 +1723,8 @@ async function product(id) {
   Seen.add(p.id);
   loadQA(p);
   showEta(p.id);
-  api(`/api/catalog/${encodeURIComponent(p.id)}/together`).then((d) => boughtTogether(p, d)).catch(() => {});
-  api(`/api/catalog/${encodeURIComponent(p.id)}/similar`).then((d) => { const el = $('#similar'); if (el && d.items.length) el.innerHTML = stripSection(KinanLang.t('Similar products'), d.items); }).catch(() => {});
+  api(`/api/catalog/${encodeURIComponent(p.id)}/together`).then((d) => { if (v.isConnected) boughtTogether(p, d); }).catch(() => {});
+  api(`/api/catalog/${encodeURIComponent(p.id)}/similar`).then((d) => { const el = v.querySelector('#similar'); if (el && d.items.length) el.innerHTML = stripSection(KinanLang.t('Similar products'), d.items); }).catch(() => {});
   fillSeen($('#seenrow'), p.id);
   api(`/api/catalog/${encodeURIComponent(p.id)}/reviews`).then((r) => {
     if (!r.count) return;
