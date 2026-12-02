@@ -29,6 +29,11 @@
   root.setAttribute('dir', lang === 'ar' ? 'rtl' : 'ltr');
 
   var AR = {
+    'Open gallery': 'افتح الاستوديو',
+    'Looking for more matches…': 'جارٍ البحث عن المزيد من المنتجات المطابقة…',
+    'More matches from your photo': 'خيارات أخرى مطابقة لصورتك',
+    'This product needs Kinan verification before ordering': 'يتحقق KINAN من هذا المنتج قبل إتاحته للطلب',
+
     'Available for pickup': 'الطرد جاهز للاستلام من المكتب',
     'Collect the parcel from the office shown in the carrier notice before its deadline. Uncollected parcels may be returned to the sender.': 'استلم طردك من المكتب المحدد في إشعار الناقل قبل انتهاء المهلة. قد يُعاد الطرد إلى المرسل إذا لم تستلمه.',
     'Check the carrier notice for redelivery or pickup. If pickup is confirmed, collect your parcel before the stated deadline to avoid return.': 'راجع إشعار الناقل لمعرفة خيارات إعادة التوصيل أو الاستلام. إذا أكد الناقل الاستلام من المكتب، استلم الطرد قبل المهلة لتجنب إرجاعه.',

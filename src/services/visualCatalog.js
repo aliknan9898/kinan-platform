@@ -4,11 +4,8 @@
 /**
  * Camera search inside KINAN: from the shopper's photo to a KINAN product page.
  *
- *  1. find   — AliExpress (Kinan's connected dropshipping account) is searched with the photo itself when the account
- *              may use image search, and always with the words the AI read from the photo (a second phrase when the
- *              first finds too little). Every title is ranked against the photographed product: exact matches first,
- *              then truly similar ones; bicycle parts, covers and lone components are dropped (services/visual.js).
- *              Products Kinan already sells are recognised by their supplier id and open their own KINAN page.
+ *  1. find   — search Kinan's deliverable catalogue first. If it has no exact match, rank AliExpress image/keyword
+ *              results and CJ keyword results against the product features recognized in the photo.
  *  2. quote  — KINAN's sale price for the shopper's country and currency, worked out with the same rules as every other
  *              Kinan product (landed.js margin price → charm.js price in the customer's currency) from the supplier's
  *              live price and the real shipping fee to that country. No reliable price → "price unavailable".
@@ -33,6 +30,8 @@ const REF_TTL = 24 * 3600e3;
 const QUOTE_TTL = 30 * 60e3;
 const MAX_RESULTS = 24;
 const ID = /^\d{9,20}$/;
+const CJ_ID = /^[A-Za-z0-9-]{8,64}$/;
+const REVIEW = 'This product needs Kinan verification before ordering';
 
 // ---------------- opaque references (no supplier id in the shopper's browser) ----------------
 
@@ -43,16 +42,16 @@ function refKey() {
  * An encrypted, expiring reference to one supplier product (product id + supplier order count), short enough for a
  * page address: "vp_" + base64url(iv 12 · tag 12 · "id.orders.minutes").
  */
-function seal(id, orders = null) {
+function seal(id, orders = null, source = 'aliexpress') {
   const iv = crypto.randomBytes(12);
   const c = crypto.createCipheriv('aes-256-gcm', refKey(), iv, { authTagLength: 12 });
-  const text = `${id}.${Number.isSafeInteger(orders) && orders >= 0 ? orders.toString(36) : ''}.${Math.floor(now() / 60e3).toString(36)}`;
+  const text = `${id}.${Number.isSafeInteger(orders) && orders >= 0 ? orders.toString(36) : ''}.${Math.floor(now() / 60e3).toString(36)}${source === 'cj' ? '.cj' : ''}`;
   const body = Buffer.concat([c.update(text, 'utf8'), c.final()]);
   return `vp_${Buffer.concat([iv, c.getAuthTag(), body]).toString('base64url')}`;
 }
 function open(ref) {
   const s = String(ref || '');
-  if (!/^vp_[A-Za-z0-9_-]{40,77}$/.test(s)) throw httpError(400, 'Invalid product reference');
+  if (!/^vp_[A-Za-z0-9_-]{40,135}$/.test(s)) throw httpError(400, 'Invalid product reference');
   let parts;
   try {
     const raw = Buffer.from(s.slice(3), 'base64url');
@@ -60,9 +59,9 @@ function open(ref) {
     d.setAuthTag(raw.subarray(12, 24));
     parts = Buffer.concat([d.update(raw.subarray(24)), d.final()]).toString('utf8').split('.');
   } catch { throw httpError(400, 'Invalid product reference'); }
-  const [id, o, t] = parts;
-  if (!ID.test(String(id)) || !(now() - parseInt(t, 36) * 60e3 < REF_TTL)) throw httpError(410, 'This search has expired — search with the photo again');
-  return { id, orders: o ? parseInt(o, 36) : null };
+  const [id, o, t, source] = parts;
+  if (!(source === 'cj' ? CJ_ID : ID).test(String(id)) || !(now() - parseInt(t, 36) * 60e3 < REF_TTL)) throw httpError(410, 'This search has expired — search with the photo again');
+  return { id, orders: o ? parseInt(o, 36) : null, ...(source === 'cj' ? { source } : {}) };
 }
 
 // ---------------- KINAN branding of supplier text ----------------
@@ -74,6 +73,7 @@ function brandClean(text, max = 5000) {
     .replace(/[\w.+-]+@[\w-]+\.[\w.]+/g, ' ')
     .replace(/\b(ali\s*express|alibaba|ali\s*baba)\s+(choice|plaza|official)\b/gi, ' ')
     .replace(/\b(ali\s*express|aliexpress\.\w+|alibaba|taobao|1688|tmall|ali\s*baba)\b/gi, ' ')
+    .replace(/\b(cj\s*dropshipping|cjdropshipping|cj\s*drop\s*shipping)\b/gi, ' ')
     .replace(/\b(choice|plaza)\s+(store|official)\b/gi, ' ')
     .replace(/\b(item|product|sku)\s*(id|no\.?|number)?\s*[:#]?\s*\d{9,20}\b/gi, ' ')
     .replace(/\b\d{12,20}\b/g, ' ')
@@ -81,12 +81,13 @@ function brandClean(text, max = 5000) {
     .replace(/\s+([,.;:!?])/g, '$1').replace(/\s+/g, ' ').trim().slice(0, max);
 }
 
-function productImage(value) {
+function productImage(value, source = 'aliexpress') {
   if (typeof value !== 'string' || value.length > 2000) return null;
   try {
     const url = new URL(value.startsWith('//') ? 'https:' + value : value);
+    const hosts = source === 'cj' ? /(^|\.)(cjdropshipping\.com|cjdropshipping\.cn|cjpacket\.com)$/i : /(^|\.)(alicdn\.com|aliexpress-media\.com)$/i;
     if (!['https:', 'http:'].includes(url.protocol) || url.username || url.password || url.port ||
-        !/(^|\.)(alicdn\.com|aliexpress-media\.com)$/i.test(url.hostname)) return null;
+        !hosts.test(url.hostname)) return null;
     url.protocol = 'https:';
     return url.href;
   } catch { return null; }
@@ -185,10 +186,71 @@ async function find({ image = null, recognized = {}, country } = {}) {
   if (!isMarket(country)) throw httpError(400, 'Choose a delivery country');
   const query = cleanPhrase(recognized.query);
   if (!validPhrase(query)) throw httpError(400, 'Invalid product search');
-  if (!require('./aliexpress').apiReady()) return { status: 'unavailable', items: [], message: 'Search by photo is not available right now' };
+  const rank = rankFor(recognized);
+  const local = localMatches(recognized, country);
+  if (local.some((item) => item.match === 'exact')) return { status: 'ok', query, items: local };
+  const searches = await Promise.allSettled([
+    findAliExpress(image, recognized, country, rank),
+    withDeadline(findCJ(query, country, rank), 12000)
+  ]);
+  const rows = searches.flatMap((result) => result.status === 'fulfilled' ? result.value.rows : []);
+  const cards = rows.sort(compareMatches).map((row) => cardFor(row, country)).filter(Boolean);
+  const unique = new Map();
+  for (const card of [...local, ...cards]) {
+    const key = card.listing_id || card.ref;
+    if (!unique.has(key) || unique.get(key).match !== 'exact') unique.set(key, card);
+  }
+  const items = [...unique.values()].sort((a, b) => Number(b.match === 'exact') - Number(a.match === 'exact')).slice(0, MAX_RESULTS);
+  if (items.length) return { status: 'ok', query, items };
+  const anyOk = searches.some((result) => result.status === 'fulfilled' && result.value.ok);
+  return { status: anyOk ? 'none' : 'unavailable', items, query,
+    message: anyOk ? 'We could not find a product close to your photo' : 'Search by photo is busy — try again in a moment' };
+}
+
+function rankFor(recognized) {
   const visual = require('./visual');
+  const query = cleanPhrase(recognized.query);
   const criteria = visual.constraints({ ...(recognized.criteria || {}), query });
-  const rank = visual.relevance(criteria);
+  if (!criteria.required.length && validPhrase(query)) return visual.relevance(visual.constraints({ required: [[query]], query }));
+  return visual.relevance(criteria);
+}
+
+function localMatches(recognized, country) {
+  if (!isMarket(country) || !validPhrase(cleanPhrase(recognized.query))) return [];
+  const rank = rankFor(recognized);
+  const products = require('./catalog').rankedProducts(country, (listing) => rank(listing.title)?.score || 0, MAX_RESULTS);
+  return products.map((p) => ({
+    listing_id: p.id, title: brandClean(p.title, 200), title_ar: p.title_ar ? brandClean(p.title_ar, 200) : null,
+    image: p.images?.[0] || null, match: rank(p.title).tier, in_kinan: true, shop: p.shop?.name,
+    price: p.delivered_price ?? p.min_price, currency: p.currency, price_status: 'ready'
+  }));
+}
+
+const compareMatches = (a, b) => (a.tier === b.tier ? 0 : a.tier === 'exact' ? -1 : 1) || b.score - a.score || (b.orders || 0) - (a.orders || 0);
+
+async function withDeadline(operation, ms, fallback = { ok: false, rows: [] }) {
+  let timer;
+  try {
+    return await Promise.race([operation, new Promise((resolve) => { timer = setTimeout(() => resolve(fallback), ms); })]);
+  } finally { clearTimeout(timer); }
+}
+
+async function findCJ(query, country, rank) {
+  if (!require('../cj/client').enabled()) return { ok: false, rows: [] };
+  const { items } = await require('./cj').search({ q: query, country: supplierCode('cj', country), size: 20 });
+  const rows = new Map();
+  for (const { pid, title, image } of items) {
+    if (!CJ_ID.test(pid) || rows.has(pid)) continue;
+    const fit = rank(title);
+    const photo = productImage(image, 'cj');
+    if (fit && photo && brandClean(title, 200)) rows.set(pid, { id: pid, title, image: photo, ...fit, source: 'cj' });
+  }
+  return { ok: true, rows: [...rows.values()] };
+}
+
+async function findAliExpress(image, recognized, country, rank) {
+  if (!require('./aliexpress').apiReady()) return { ok: false, rows: [] };
+  const query = cleanPhrase(recognized.query);
   const seen = new Map();
   const add = (rows, phraseIndex) => {
     for (const row of rows) {
@@ -204,33 +266,30 @@ async function find({ image = null, recognized = {}, country } = {}) {
     }
   };
   const sources = {};
+  const ends = now() + 18000;
+  const withinBudget = (result) => withDeadline(result, Math.max(0, ends - now()), { status: 'unavailable', rows: [] });
   // 1. the photo itself, when the account may use image search
-  if (image) { const r = await byImage(image, country); sources.image = r.status; add(r.rows, 0); }
+  if (image) { const r = await withinBudget(withDeadline(byImage(image, country), 6500, { status: 'unavailable', rows: [] })); sources.image = r.status; add(r.rows, 0); }
   // 2. the words; a second (and third) phrase when the first finds too few exact matches
   const phrases = [query, ...list(recognized.alternatives).map(cleanPhrase).filter(validPhrase)].filter((x, i, a) => a.indexOf(x) === i).slice(0, 3);
   sources.words = [];
   for (const [i, phrase] of phrases.entries()) {
+    if (now() >= ends) break;
     const exact = [...seen.values()].filter((x) => x.tier === 'exact').length;
     if (i > 0 && (exact >= 6 || (i > 1 && seen.size >= 8))) break;
-    const r = await byWords(phrase, country);
+    const r = await withinBudget(byWords(phrase, country));
     sources.words.push(r.status);
     add(r.rows, i);
   }
-  const ranked = [...seen.values()].sort((a, b) => (a.tier === b.tier ? 0 : a.tier === 'exact' ? -1 : 1) || b.score - a.score || (b.orders || 0) - (a.orders || 0)).slice(0, MAX_RESULTS);
-  const items = ranked.map((x) => cardFor(x, country)).filter(Boolean);
-  const anyOk = sources.image === 'ok' || sources.words.includes('ok');
-  if (!items.length) {
-    return { status: anyOk ? 'none' : 'unavailable', items: [], query, kind: criteria.kind,
-      message: anyOk ? 'We could not find a product close to your photo' : 'Search by photo is busy — try again in a moment' };
-  }
-  return { status: 'ok', query, kind: criteria.kind, items };
+  return { ok: sources.image === 'ok' || sources.words.includes('ok'), rows: [...seen.values()] };
 }
 
 // ---------------- products Kinan already sells ----------------
 
-function existingFor(aeId) {
-  const kinan = require('./buyforme').systemSeller().id;
-  const all = db.listings.all((l) => String(l.ae_product_id || '') === aeId && ['active', 'pending_review'].includes(l.status));
+function existingFor(id, source) {
+  const kinan = require('./buyforme').SYSTEM_SELLER;
+  const field = source === 'cj' ? 'cj_pid' : 'ae_product_id';
+  const all = db.listings.all((l) => String(l[field] || '') === id && ['active', 'pending_review'].includes(l.status));
   return all.find((l) => l.seller_id === kinan && l.status === 'active') || all.find((l) => l.status === 'active') || all.find((l) => l.seller_id === kinan) || null;
 }
 
@@ -239,17 +298,18 @@ function existingCard(l, country) {
   try {
     const v = require('./catalog').buyerListing(l.id, country);
     if (v.availability && v.availability.available === false) return { listing_id: l.id, price_status: 'unavailable', reason: 'Not available for delivery to your country' };
-    return { listing_id: l.id, price: v.min_price, currency: v.currency, price_status: 'ready', image: v.images?.[0] || null, title: brandClean(v.title, 200) };
+    return { listing_id: l.id, price: v.min_price, currency: v.currency, price_status: 'ready', shop: v.shop?.name, image: v.images?.[0] || null, title: brandClean(v.title, 200) };
   } catch { return null; }
 }
 
 function cardFor(x, country) {
-  const base = { ref: seal(x.id, x.orders), title: brandClean(x.title, 200), image: x.image ? shown(x.image) : null, match: x.tier };
-  const l = existingFor(x.id);
+  const base = { ref: seal(x.id, x.orders, x.source), title: brandClean(x.title, 200), image: x.image ? shown(x.image) : null, match: x.tier };
+  const l = existingFor(x.id, x.source);
   if (l) {
     const e = existingCard(l, country);
     if (e) return { ...base, ...e, image: e.image || base.image, title: e.title || base.title, in_kinan: true };
   }
+  if (x.source === 'cj') return { ...base, price_status: 'review', reason: REVIEW };
   const q = quoteCache.get(`${x.id}|${country}`);
   if (q && q.until > now()) return { ...base, ...publicQuote(q.value), image: base.image || q.value.image || null };
   return { ...base, price_status: 'pending' };
@@ -349,13 +409,16 @@ async function inspect(id, orders, country, { fresh = false } = {}) {
 async function quotes(refs, country) {
   if (!isMarket(country)) throw httpError(400, 'Choose a delivery country');
   if (!Array.isArray(refs) || !refs.length || refs.length > 3) throw httpError(400, 'Ask for 1 to 3 prices at a time');
-  if (!require('./aliexpress').apiReady()) return { quotes: refs.map((ref) => ({ ref, price_status: 'unavailable', purchasable: false, reason: REASONS.supplier })) };
   const out = [];
   for (const ref of refs) {
-    const { id, orders } = open(ref);
-    const l = existingFor(id);
+    const { id, orders, source } = open(ref);
+    const l = existingFor(id, source);
     const e = l && existingCard(l, country);
     if (e) { out.push({ ref, ...e, in_kinan: true }); continue; }
+    if (source === 'cj' || !require('./aliexpress').apiReady()) {
+      out.push({ ref, price_status: 'unavailable', purchasable: false, reason: source === 'cj' ? REVIEW : REASONS.supplier });
+      continue;
+    }
     const q = await inspect(id, orders, country);
     out.push({ ref, ...publicQuote(q), ...(q.image ? { image: q.image } : {}) });
   }
@@ -385,9 +448,10 @@ function optionView(p, vl, country, fee) {
 
 async function preview(ref, country) {
   if (!isMarket(country)) throw httpError(400, 'Choose a delivery country');
-  const { id, orders } = open(ref);
-  const l = existingFor(id);
+  const { id, orders, source } = open(ref);
+  const l = existingFor(id, source);
   if (l && l.status === 'active') return { ref, listing_id: l.id };
+  if (source === 'cj') return previewCJ(ref, id);
   if (!require('./aliexpress').apiReady()) throw httpError(503, 'Search by photo is not available right now');
   const q = await inspect(id, orders, country);
   if (!q.product) throw httpError(q.reason === 'out_of_stock' ? 404 : 503, REASONS[q.reason] || REASONS.supplier);
@@ -404,6 +468,24 @@ async function preview(ref, country) {
     purchasable: !reason, ...(reason ? { reason: reason === 'review' ? 'This product is being checked by Kinan' : REASONS[reason] } : {}),
     safety: require('./gpsr').forListing({ title: p.title, description: p.description }),
     return_policy: seller.return_policy || null, preview: true
+  };
+}
+
+async function previewCJ(ref, id) {
+  let p;
+  try { p = await require('./cj').fetchProduct({ pid: id }); } catch { throw httpError(503, 'Search by photo is busy — try again in a moment'); }
+  const image = (url) => {
+    const safe = productImage(url, 'cj');
+    return safe ? shown(safe) : null;
+  };
+  return {
+    ref, title: brandClean(p.title, 200), description: brandClean(p.description),
+    images: p.images.map(image).filter(Boolean), currency: config.currency, shop: { name: 'Kinan' },
+    skus: p.skus.map((sku, index) => ({
+      id: `o_${index}`, props: brandClean(sku.props, 120), image: image(sku.image),
+      stock: 0, in_stock: false, price_status: 'unavailable', purchasable: false
+    })),
+    reason: REVIEW, purchasable: false, preview: true, review_required: true
   };
 }
 
@@ -433,12 +515,13 @@ function cartItem(listingId, country, optionId, chosen) {
 async function adopt(ref, optionId, country, user) {
   if (!user || user.role !== 'buyer') throw httpError(401, 'Sign in to add this product to your cart');
   if (!isMarket(country)) throw httpError(400, 'Choose a delivery country');
-  const { id, orders } = open(ref);
-  const existing = existingFor(id);
+  const { id, orders, source } = open(ref);
+  const existing = existingFor(id, source);
   if (existing) {
     if (existing.status !== 'active') return { state: 'pending_review', message: 'This product is being checked by Kinan' };
     return { state: 'active', listing_id: existing.id, item: cartItem(existing.id, country, optionId, null) };
   }
+  if (source === 'cj') throw httpError(409, REVIEW);
   if (!require('./aliexpress').apiReady()) throw httpError(503, 'Search by photo is not available right now');
   adoptLimit(user.id);
   if (adopting) throw httpError(429, 'Kinan is checking another product — try again in a moment');
@@ -517,4 +600,4 @@ function capability() {
   };
 }
 
-module.exports = { find, quotes, preview, adopt, capability, seal, open, brandClean, productImage, _reset() { quoteCache.clear(); adoptions.clear(); adopting = false; Object.assign(imageState, { status: 'untested', method: null, checked_at: null, off_until: 0, reason: null }); } };
+module.exports = { find, localMatches, quotes, preview, adopt, capability, seal, open, brandClean, productImage, _reset() { quoteCache.clear(); adoptions.clear(); adopting = false; Object.assign(imageState, { status: 'untested', method: null, checked_at: null, off_until: 0, reason: null }); } };
