@@ -8,7 +8,8 @@
  *  1. Round DOWN to the nearest price ending in .99 or .89 (20.40 → 19.99, 20.95 → 20.89, 7.00 → 6.99).
  *  2. A price just above a round number drops under it (20.99 → 19.99, 10.89 → 9.99, 100.99 → 99.99), but only when
  *     that costs at most CHARM_MAX_DROP_PCT (10%) of the price. Round numbers: 5s under 10, 10s under 100, 50s above.
- *  3. Never under the break-even price (supplier + shipping + card fees): Kinan may earn less, never lose. When the
+ *  3. Never under the break-even price (supplier + shipping + card fees; for Kinan's own products, never under the
+ *     all-inclusive 5%-net price of the customer's country, see landed.js). When the
  *     rounded-down price would lose, the next .89 / .99 above the break-even is used instead (a few cents up at most).
  *  4. Prices under 1, and products already priced under their break-even (the checkout guard handles those), are left as they are.
  *
@@ -62,6 +63,8 @@ function floorOf(l, s, cc) {
   const landed = require('./landed');
   if (l.fulfillment === 'direct' && Number(s.cost_sale) > 0) {
     if (l.from_kinan) { try { return require('./kinanCatalog').lineCost(l, s); } catch { return 0; } }
+    // Kinan's own products never round below the all-inclusive margin price (5% net, duty and tax of `cc` included)
+    if (cc && landed.isOwn(l)) return landed.minPrice(l, s, cc);
     return landed.breakEven(l, s, cc || null);
   }
   const cost = s.cost_sale !== undefined && s.cost_sale !== null && Number(s.cost_sale) > 0 ? Number(s.cost_sale) : Number(s.cost_cny) > 0 ? Number(s.cost_cny) / config.cnyRate : 0;

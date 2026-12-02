@@ -49,14 +49,24 @@ function dealFor(l) {
   return x ? { pct: x.pct, ends: d.ends, campaign: d.campaign || null, min_margin: d.min_margin || null } : null;
 }
 /** The price a shopper pays for this option right now. */
-function priceOf(l, s) {
+/**
+ * The list price of an option for a destination: Kinan's own supplier-shipped products are priced all-inclusive for the
+ * customer's country (duty and tax included, landed.js); everything else has one price.
+ */
+function listOf(l, s, cc = null) {
+  const landed = require('./landed');
+  return cc && landed.isOwn(l) && Number(s.cost_sale) > 0 ? landed.priceFor(l, s, cc) : s.price;
+}
+function priceOf(l, s, cc = null) {
+  const list = listOf(l, s, cc);
   const d = dealFor(l);
-  if (!d) return s.price;
+  if (!d) return list;
   const cost = Number(s.cost_sale) || 0;
-  const p = money(s.price * (1 - d.pct / 100));
-  // a deal never goes under the 20%-net price of a supplier-shipped product
-  const floor = l.fulfillment === 'direct' ? require('./landed').minPrice(l, s) : 0;
-  return Math.min(s.price, Math.max(p, floor, cost ? money(cost * (d.min_margin || MIN_MARGIN())) : 0));
+  const p = money(list * (1 - d.pct / 100));
+  // a deal never goes under the net-margin price of a supplier-shipped product (all-inclusive for Kinan's own)
+  const landed = require('./landed');
+  const floor = l.fulfillment === 'direct' ? landed.minPrice(l, s, landed.isOwn(l) ? cc : null) : 0;
+  return Math.min(list, Math.max(p, floor, cost ? money(cost * (d.min_margin || MIN_MARGIN())) : 0));
 }
 
 const sameDay = (d) => d && d.day === dayInfo().day && (d.campaign || null) === (camp()?.id || null);
@@ -223,4 +233,4 @@ function publicDeals() {
   return { ends: d.ends, ids: d.items.map((x) => x.id), count: d.items.length, max_pct: Math.max(...d.items.map((x) => x.pct)), campaign: d.campaign || null };
 }
 
-module.exports = { tick, current, dealFor, priceOf, publicDeals, dayInfo, candidates, roomFor, prefs, setPrefs, addItem, removeItem, adminView, listingId };
+module.exports = { listOf, tick, current, dealFor, priceOf, publicDeals, dayInfo, candidates, roomFor, prefs, setPrefs, addItem, removeItem, adminView, listingId };

@@ -168,13 +168,13 @@ async function checkout(buyer, { items, shipping_address, packaging = 'standard'
       image: (l.own_images || []).length ? catalog.photoUrl(l, 0, l.own_images[0]) : (l.images || [])[0] || null,
       ...(l.source === 'manual' || (l.source === 'aliexpress' && !sku.ae_sku_id) ? { own_stock: true } : {}), // typed-in stock, not synced from an API
       ...(l.last_synced_at ? { checked_at: l.last_synced_at } : {}), // when stock and price were last confirmed with the supplier
-      qty, ...(() => { if (routePrice) return { price: routePrice.price }; const cp = require('./charm').shopPrice(l, sku, address.country_code, require('./deals').priceOf(l, sku), payCur); return { price: cp.price, local_price: cp.local, local_cur: cp.cur }; })(), ...(!routePrice && require('./deals').dealFor(l) ? { deal_pct: require('./deals').dealFor(l).pct, list_price: sku.price } : {}), cost_cny: sku.cost_cny
+      qty, ...(() => { if (routePrice) return { price: routePrice.price }; const cp = require('./charm').shopPrice(l, sku, address.country_code, require('./deals').priceOf(l, sku, address.country_code), payCur); return { price: cp.price, local_price: cp.local, local_cur: cp.cur }; })(), ...(!routePrice && require('./deals').dealFor(l) ? { deal_pct: require('./deals').dealFor(l).pct, list_price: require('./deals').listOf(l, sku, address.country_code) } : {}), cost_cny: sku.cost_cny
     });
   }
   if (undeliverable.length) {
     throw Object.assign(httpError(409, `${undeliverable.length === 1 ? `“${undeliverable[0].title}” cannot` : `${undeliverable.length} items cannot`} be delivered to ${address.country}. Remove ${undeliverable.length === 1 ? 'it' : 'them'} to continue.`), { code: 'NOT_DELIVERABLE', details: { country: market, lines: undeliverable } });
   }
-  // Never sell at a loss: Kinan's own supplier products are repriced to the 20%-net price, sellers' are refused
+  // Never sell at a loss: Kinan's own supplier products are repriced to the all-inclusive net-margin price, sellers' are refused
   const landed = require('./landed');
   const short = landed.guard(lines.filter((l) => !l.route_pricing), address.country_code);
   if (short.length) {
@@ -188,7 +188,12 @@ async function checkout(buyer, { items, shipping_address, packaging = 'standard'
   const ship = require('./shipping').quote(lines.map((l) => ({ listing_id: l.listing_id, qty: l.qty })), address.country_code || address.country);
   // EU import duty (€3 + VAT per item line from outside the EU) and AliExpress's handling fee, charged at cost
   const extraLines = lines.filter((l) => !l.route_pricing);
-  const imp = landed.importCharges(extraLines, address.country_code);
+  const imp0 = landed.importCharges(extraLines, address.country_code);
+  // Kinan's own products: duty and tax are in the price; the cart is grouped into the parcels it really ships in and what
+  // that saves (fees once per parcel, EU duty once per item line…) is taken off, what it adds (a threshold crossed) is added
+  const cons = landed.consolidate(extraLines.filter((x) => x.direct).map((x) => { const l = db.listings.get(x.listing_id); return { listing: l, sku: l?.skus.find((k) => k.mp_sku_id === x.mp_sku_id), qty: x.qty }; }), address.country_code);
+  const imp = { ...imp0, fee: money((imp0.fee || 0) + Math.max(0, cons.adjustment)) };
+  const consSaving = cons.adjustment < 0 ? money(-cons.adjustment) : 0;
   // CJ items: CJ's real shipping price to the customer's country
   const cjShip = await cj.quote(lines.filter((l) => l.source === 'cj').map((l) => ({ listing_id: l.listing_id, mp_sku_id: l.mp_sku_id, qty: l.qty })), address.country_code);
   // Banggood items: Banggood's real shipping price to the customer's country
@@ -216,7 +221,7 @@ async function checkout(buyer, { items, shipping_address, packaging = 'standard'
   const disc = coupon ? require('./growth').couponFor(coupon, buyer, subtotal) : null;
   // Bought together: the bundle saving on items that go with another item in the cart
   const bundle = includedShipping ? { amount: 0 } : require('./together').discount(lines);
-  const discount = money((disc ? disc.discount : 0) + bundle.amount);
+  const discount = money((disc ? disc.discount : 0) + bundle.amount + consSaving);
   // The shop sends the total it showed: if the revalidated total for the real address differs, nothing is ordered and
   // the customer sees the new figures and confirms again
   const total = money(Math.max(0, subtotal + shipping + packagingFee - discount));
@@ -225,10 +230,11 @@ async function checkout(buyer, { items, shipping_address, packaging = 'standard'
   }
   const order = db.orders.insert({
     buyer_id: buyer.id, lines, currency: config.currency, subtotal, shipping_fee: shipping,
-    ...(disc || bundle.amount ? { discount } : {}), ...(disc ? { coupon_code: disc.code, coupon_id: disc.coupon_id, coupon_discount: disc.discount } : {}),
+    ...(disc || bundle.amount || consSaving ? { discount } : {}), ...(disc ? { coupon_code: disc.code, coupon_id: disc.coupon_id, coupon_discount: disc.discount } : {}),
     ...(bundle.amount ? { bundle_discount: bundle.amount, bundle_lines: bundle.lines } : {}),
     ...(!includedShipping && freeEu ? { free_shipping: { amount: freeEu, over: fso } } : {}),
     ...(imp.fee ? { import_fee: imp.fee, import_detail: imp } : {}),
+    ...(cons.parcels.length ? { consolidation: { saving: consSaving, extra: money(Math.max(0, cons.adjustment)), parcels: cons.parcels, tax_status: cons.tax_status } } : {}),
     packaging: warehouseItems ? packaging : 'standard', packaging_fee: packagingFee, hold: Boolean(hold) && warehouseItems,
     total: money(Math.max(0, subtotal + shipping + packagingFee - discount)), ...chargeFor(money(Math.max(0, subtotal + shipping + packagingFee - discount)), address.country_code, payCur, lines, shipping + packagingFee - discount), ...(payCur ? { pay_currency: payCur } : {}), shipping_address: address, shipping_quote: { weight_kg: ship.weight_kg, chargeable_kg: ship.chargeable_kg ?? null, zone: ship.zone, days: ship.days },
     ...(cjShip ? { cj_shipping: { method: cjShip.method, methods: cjShip.methods || {}, origins: cjShip.origins || {}, fee: cjShip.fee, days: cjShip.days, estimated: Boolean(cjShip.estimated) } } : {}),

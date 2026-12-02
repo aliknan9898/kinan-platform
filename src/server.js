@@ -526,6 +526,7 @@ r('POST', '/api/shipping/quote', null, async ({ req }) => {
   let hasRoutePrice = false;
   let subtotal = 0;
   const extra = [];
+  const consolidateLines = [];
   for (const it of items) {
     const l = db.listings.get(it?.listing_id);
     const sku = l?.skus?.find((s) => s.mp_sku_id === it.mp_sku_id);
@@ -534,19 +535,25 @@ r('POST', '/api/shipping/quote', null, async ({ req }) => {
     const picked = pricing.select(l, sku, cc, qty);
     const priced = l.status === 'active' ? pricing.priceFor(l, picked, cc, rules) : null;
     if (l.status === 'active' && !priced && pricing.routeFor(l, picked, cc, rules)) throw httpError(409, 'The delivered price is awaiting verification.');
-    subtotal += (priced?.price ?? require('./services/charm').shopPrice(l, picked, cc, require('./services/deals').priceOf(l, picked)).price) * qty;
+    subtotal += (priced?.price ?? require('./services/charm').shopPrice(l, picked, cc, require('./services/deals').priceOf(l, picked, cc)).price) * qty;
+    if (!priced) consolidateLines.push({ listing: l, sku: picked, qty });
     if (priced) hasRoutePrice = true; else extra.push(it);
   }
   const c = await cjs.quote(extra, cc);
   const g = await require('./services/banggood').quote(extra, cc);
   const bundle = hasRoutePrice ? { amount: 0 } : require('./services/together').forItems(items);
-  const imp = require('./services/landed').importCharges(extra, cc);
+  const landed = require('./services/landed');
+  const imp0 = landed.importCharges(extra, cc);
+  // Kinan's own products: duty and tax are in the price; the cart is grouped into the parcels it ships in (consolidation)
+  const cons = landed.consolidate(consolidateLines, cc);
+  const imp = { ...imp0, fee: Math.round(((imp0.fee || 0) + Math.max(0, cons.adjustment)) * 100) / 100 };
   const pricedOut = hasRoutePrice ? { pricing_subtotal: Math.round(subtotal * 100) / 100 } : {};
+  const consOut = consolidateLines.some((x) => landed.isOwn(x.listing)) ? { taxes_included: true, ...(cons.adjustment < 0 ? { consolidation_saving: -cons.adjustment } : {}), parcels: cons.parcels.length, tax_status: cons.tax_status } : {};
   const impOut = imp.fee ? { import_fee: imp.fee, import: imp } : {};
-  if (!c && !g) return { ...q, ...pricedOut, fee: Math.round((q.fee + imp.fee) * 100) / 100, ...(imp.fee ? { note: undefined } : {}), ...impOut, ...(bundle.amount ? { bundle_discount: bundle.amount } : {}) };
+  if (!c && !g) return { ...q, ...pricedOut, ...consOut, fee: Math.round((q.fee + imp.fee) * 100) / 100, ...(imp.fee ? { note: undefined } : {}), ...impOut, ...(bundle.amount ? { bundle_discount: bundle.amount } : {}) };
   const fe = cjs.freeEu(extra, c);
   const extraFee = (c?.fee || 0) - fe.free + (g?.fee || 0) + imp.fee;
-  return { ...q, ...pricedOut, fee: Math.round((q.fee + extraFee) * 100) / 100, free_shipping: fe, ...(c ? { cj: c } : {}), ...(g ? { banggood: g } : {}), ...impOut, days: q.fee ? q.days : c?.days || g?.days || q.days, note: extraFee ? undefined : q.note, ...(bundle.amount ? { bundle_discount: bundle.amount } : {}) };
+  return { ...q, ...pricedOut, ...consOut, fee: Math.round((q.fee + extraFee) * 100) / 100, free_shipping: fe, ...(c ? { cj: c } : {}), ...(g ? { banggood: g } : {}), ...impOut, days: q.fee ? q.days : c?.days || g?.days || q.days, note: extraFee ? undefined : q.note, ...(bundle.amount ? { bundle_discount: bundle.amount } : {}) };
 });
 r('GET', '/api/config/public', null, async () => ({ payments_paused: process.env.PAYMENTS_PAUSED === '1' || appControl.get().checkout === false, signups_paused: appControl.get().signups === false, currency: config.currency, shipping_flat: config.shippingFlat, payments: stripe.demoMode() ? 'demo' : 'stripe', stripe_publishable_key: config.stripePublishableKey || null, cny_rate: config.cnyRate, google_signin: google.enabled(), google_native: require('./nativeAuth').googleEnabled(), apple_signin: require('./nativeAuth').appleEnabled(), facebook_signin: facebook.enabled(), phone_signin: phoneAuth.enabled(), aliexpress: { import: aliexpress.apiReady(), delivery_days: config.aliexpress.deliveryDays }, cj: require('./cj/client').enabled(), banggood: require('./banggood/client').enabled(), taobao_kinan: sellerAuth.platformConnected(), ai: require('./services/ai').enabled(), deals: require('./services/deals').publicDeals(), campaign: require('./services/campaigns').publicInfo(), ebay_icon: (() => { const d = db.settings.get('ebay_icon'); return d ? `/brand/ebay-icon?v=${d.at}` : null; })(), free_shipping_over: require('./cj/client').enabled() ? Number(cjs.prefs().free_ship_over) || 0 : 0, points: { per_unit: require('./services/points').PER_UNIT(), value: require('./services/points').VALUE() }, collections: [...require('./services/seasonal').publicInfo(), ...require('./services/sourcing').publicDepartments()], countries: [...require('./countries').MARKETS].sort((a, b) => a[1].localeCompare(b[1], 'en')), categories: shipping.CATEGORIES.map(([id, en, ar]) => ({ id, en, ar })), packaging: orders.PACKAGING, storage_days: orders.STORAGE_DAYS, fx: fx.publicRates(), currency_by_country: Object.fromEntries(COUNTRIES.map(([c]) => [c, fx.currencyFor(c)]).filter(([, v]) => v !== 'USD')), analytics: seo.analytics(), whatsapp: String(process.env.WHATSAPP_NUMBER || '').replace(/\D/g, '') || null, app_links: Object.fromEntries(Object.entries({ shop_android: process.env.SHOP_ANDROID_URL, shop_ios: process.env.SHOP_IOS_URL, seller_android: process.env.SELLER_ANDROID_URL, seller_ios: process.env.SELLER_IOS_URL }).filter(([, v]) => /^https:\/\//.test(v || ''))), brand: 'Kinan', operator: { name: config.operator.name, email: config.operator.email || null, company_number: config.operator.companyNumber || null, registered_in: config.operator.registeredIn || null, address: config.operator.address || null } }));
 
@@ -704,6 +711,9 @@ r('POST', '/api/search/image/quotes', null, async ({ req, url }) => { throttleLi
 r('GET', '/api/search/image/item/:ref', null, async ({ req, url, params }) => { throttleLight(req); return require('./services/visualCatalog').preview(params.ref, countryOf(req, url)); });
 r('POST', '/api/search/image/item/:ref/cart', BUYER, async ({ req, url, params, user }) => { throttleLight(req); return require('./services/visualCatalog').adopt(params.ref, (await readJson(req)).option || null, countryOf(req, url), user); });
 r('GET', '/api/admin/visual/status', ADMIN, async () => require('./services/visualCatalog').capability());
+// Import duty and tax per country (all-inclusive prices of Kinan's own products, services/taxes.js)
+r('GET', '/api/admin/taxes', ADMIN, async () => ({ countries: require('./services/taxes').table(), rules: require('./services/landed').rules() }));
+r('PUT', '/api/admin/taxes/:cc', ADMIN, async ({ req, params, user }) => require('./services/taxes').setOverride(params.cc, await readJson(req), user));
 r('GET', '/api/buyer/wallet', BUYER, async ({ user }) => shopSvc.walletOf(user.id));
 r('POST', '/api/buyforme/parse', null, async ({ req }) => { throttleLight(req); const b = await readJson(req); return require('./services/buyforme').parse(b.text || b.link); });
 r('POST', '/api/buyforme/estimate', null, async ({ req }) => { throttleLight(req); return require('./services/buyforme').estimate(await readJson(req)); });

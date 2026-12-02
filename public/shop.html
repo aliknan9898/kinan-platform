@@ -1778,7 +1778,7 @@ async function product(id) {
     el.innerHTML = `<button class="locchip" type="button"></button>
       <div><span>${q.fee ? `Item ${money(itemTotal, p.currency)} + shipping ${money(q.fee, p.currency)}` : 'Shipping included'}</span> · <span>arrives in about</span> <b>${esc(days)} days</b></div>
       ${q.weight_kg ? '<div class="muted">Shipping is checked by the real weight — if it weighs less, we refund the difference to your wallet.</div>' : ''}
-      <div class="muted">${q.pricing_subtotal !== undefined && !q.fee ? 'Shipping and approved import charges are included in this price.' : q.import_fee ? `Delivery includes the EU import duty (${money(q.import_fee, p.currency)}) — nothing more to pay on delivery.` : 'Import duties or VAT may be charged by your country’s customs on delivery.'}</div>`;
+      <div class="muted">${q.pricing_subtotal !== undefined && !q.fee ? 'Shipping and approved import charges are included in this price.' : q.taxes_included ? 'Import duty and taxes for your country are included in this price — nothing more to pay on delivery.' : q.import_fee ? `Delivery includes the EU import duty (${money(q.import_fee, p.currency)}) — nothing more to pay on delivery.` : 'Import duties or VAT may be charged by your country’s customs on delivery.'}</div>`;
     renderLocaleChip();
   }
   // Opening a product without an address: ask for it (the customer can still look around)
@@ -1893,9 +1893,11 @@ async function cart() {
     </div>`;
   if (savedAddress().country_code && items.length) api('/api/shipping/quote', 'POST', { items: items.map(({ listing_id, mp_sku_id, qty }) => ({ listing_id, mp_sku_id, qty })), country_code: savedAddress().country_code }).then((q) => {
     if (!$('#cship')) return; const quotedSub = q.pricing_subtotal ?? sub; $('#cship').textContent = q.fee ? money(q.fee, cur) : 'Included';
-    const bd = Number(q.bundle_discount) || 0;
+    const bd = Number(q.bundle_discount) || 0; const cs = Number(q.consolidation_saving) || 0;
     if (bd) $('#cship').parentElement.insertAdjacentHTML('afterend', `<div><span>${KinanLang.t('Bought together')}</span><span class="dealtxt">−${money(bd, cur)}</span></div>`);
-    $('#ctot').innerHTML = `${money(quotedSub + q.fee - bd, cur)}${localPrice(quotedSub + q.fee - bd) ? `<div class="lp" style="font-weight:400">${localPrice(quotedSub + q.fee - bd)}</div>` : ''}`;
+    if (cs) $('#cship').parentElement.insertAdjacentHTML('afterend', `<div><span>${KinanLang.t('Combined shipping saving')}</span><span class="dealtxt">−${money(cs, cur)}</span></div>`);
+    const ct = quotedSub + q.fee - bd - cs;
+    $('#ctot').innerHTML = `${money(ct, cur)}${localPrice(ct) ? `<div class="lp" style="font-weight:400">${localPrice(ct)}</div>` : ''}`;
   }).catch(() => {});
   $('#cartcc')?.addEventListener('click', () => countrySelector());
   const upd = (i, q) => { const c = Cart.get(); if (q <= 0) c.splice(i, 1); else c[i].qty = Math.min(q, items[i].max || 999); Cart.set(c); cart(); };
@@ -2018,6 +2020,7 @@ async function checkout() {
       <div id="kpack" hidden><span>Extra protection</span><span id="kpackv"></span></div>
       <div id="kdisc" hidden><span>Discount <code id="kcode"></code></span><span id="kdiscv" class="amt pos"></span></div>
       <div id="kbundle" hidden><span>${KinanLang.t('Bought together')}</span><span class="dealtxt"></span></div>
+      <div id="kcons" hidden><span>${KinanLang.t('Combined shipping saving')}</span><span class="dealtxt"></span></div>
       <form class="row" id="cpf" style="gap:6px;flex-wrap:nowrap"><input name="code" placeholder="Discount code" autocomplete="off" style="flex:1;min-width:0;text-transform:uppercase"><button class="btn sm ghost">Apply</button></form><div class="small" id="cpm"></div>
       <div class="total"><span>Total</span><span id="ktot">${money(sub, cur)}</span></div><p class="muted small" id="ktax"></p></aside></div>`;
   let lastFee = 0;
@@ -2026,9 +2029,9 @@ async function checkout() {
   let approvedPrice = false;
   let quoteRequest = 0;
   let coupon = null;
-  let bundleOff = 0;
+  let bundleOff = 0; let consOff = 0;
   let shownTotal = null; let quoted = false;
-  const paintTotal = () => { const t = Math.max(0, quotedSub + lastFee + extras() - (coupon ? coupon.discount : 0) - bundleOff); shownTotal = quoted ? Math.round(t * 100) / 100 : null; { const kb = $('#kbundle'); if (kb) { kb.hidden = !bundleOff; kb.querySelector('span:last-child').textContent = '−' + money(bundleOff, cur); } } $('#kdisc').hidden = !coupon; if (coupon) { $('#kcode').textContent = coupon.code; $('#kdiscv').textContent = '−' + money(coupon.discount, cur); } $('#ktot').innerHTML = `${money(t, cur)}${localPrice(t) ? `<div class="lp" style="font-weight:400">${localPrice(t)}</div>` : ''}`; $('#kpack').hidden = !extras(); $('#kpackv').textContent = money(extras(), cur); };
+  const paintTotal = () => { const t = Math.max(0, quotedSub + lastFee + extras() - (coupon ? coupon.discount : 0) - bundleOff - consOff); { const kc = $('#kcons'); if (kc) { kc.hidden = !consOff; kc.querySelector('span:last-child').textContent = '−' + money(consOff, cur); } } shownTotal = quoted ? Math.round(t * 100) / 100 : null; { const kb = $('#kbundle'); if (kb) { kb.hidden = !bundleOff; kb.querySelector('span:last-child').textContent = '−' + money(bundleOff, cur); } } $('#kdisc').hidden = !coupon; if (coupon) { $('#kcode').textContent = coupon.code; $('#kdiscv').textContent = '−' + money(coupon.discount, cur); } $('#ktot').innerHTML = `${money(t, cur)}${localPrice(t) ? `<div class="lp" style="font-weight:400">${localPrice(t)}</div>` : ''}`; $('#kpack').hidden = !extras(); $('#kpackv').textContent = money(extras(), cur); };
   const requote = async () => {
     const code = $('#af').country_code.value; if (!code) return;
     const request = ++quoteRequest;
@@ -2040,13 +2043,13 @@ async function checkout() {
       $('#cpf').hidden = approvedPrice;
       quotedSub = q.pricing_subtotal ?? sub;
       $('#ksubtotal').textContent = money(quotedSub, cur);
-      lastFee = q.fee || 0; bundleOff = Number(q.bundle_discount) || 0; quoted = true;
+      lastFee = q.fee || 0; bundleOff = Number(q.bundle_discount) || 0; consOff = Number(q.consolidation_saving) || 0; quoted = true;
       const imp = Number(q.import_fee) || 0; const ship = Math.max(0, (q.fee || 0) - imp);
       $('#kship').textContent = ship ? money(ship, cur) : KinanLang.t('Included');
       $('#kimp').hidden = !imp; if (imp) $('#kimpv').textContent = money(imp, cur);
       const days = q.days || (items.every((x) => x.direct) ? null : '');
       $('#kmeta').innerHTML = `<div><span>${esc(KinanLang.t('Deliver to'))}</span><b>${esc(KinanLang.t(countryName(code)))}</b></div><div><span>${esc(KinanLang.t('Currency'))}</span><b dir="ltr">${esc(String(cur).toUpperCase())}</b></div><div><span>${esc(KinanLang.t('Delivery'))}</span><b>${days ? `${esc(days)} ${esc(KinanLang.t('days'))}` : esc(KinanLang.t('Supplier estimate on each item'))}</b></div>`;
-      $('#ktax').textContent = approvedPrice && !q.fee ? 'Approved import charges are included in the item price.' : imp ? KinanLang.t('EU import duty and handling are included in the total above.') : KinanLang.t('Import taxes or fees may apply in your country and are not included above.');
+      $('#ktax').textContent = approvedPrice && !q.fee ? 'Approved import charges are included in the item price.' : q.taxes_included ? KinanLang.t('Import duty and taxes are included in the prices above — nothing more to pay on delivery.') : imp ? KinanLang.t('EU import duty and handling are included in the total above.') : KinanLang.t('Import taxes or fees may apply in your country and are not included above.');
       $('#kshipnote').textContent = [q.weight_kg ? `${q.weight_kg} kg estimated · arrives in about ${q.days} days. If your parcel weighs less, we refund the difference to your wallet.` : '', q.cj?.fee ? `Includes ${money(q.cj.fee, cur)} for items that ship separately${q.cj.days ? ` (about ${String(q.cj.days).replace('-', '–')} days)` : ''}.` : '', q.import_fee ? `Includes the EU import duty (${money(q.import_fee, cur)}) — nothing more to pay on delivery.` : ''].filter(Boolean).join(' ');
       paintTotal();
     } catch {}
@@ -3046,7 +3049,7 @@ async function photoItemPage(ref) {
     $$('.thumbs button').forEach((b) => b.classList.toggle('on', Number(b.dataset.i) === imgIdx));
     $$('#variants button').forEach((b) => b.classList.toggle('on', b.dataset.sku === sku.id));
     $('#price').innerHTML = sku.price_status === 'ready'
-      ? `<span class="tag lg">${money(sku.price * qty, p.currency)}</span> <span class="muted small">${esc(KinanLang.t('Price for delivery to'))} ${esc(countryName(window.KinanCountry || Locale.get().country))}</span>${p.import_duty_at_checkout ? `<div class="muted small">${esc(KinanLang.t('+ EU import duty at checkout'))}</div>` : ''}`
+      ? `<span class="tag lg">${money(sku.price * qty, p.currency)}</span> <span class="muted small">${esc(KinanLang.t('Price for delivery to'))} ${esc(countryName(window.KinanCountry || Locale.get().country))}</span>${p.taxes_included ? `<div class="muted small">${esc(KinanLang.t('Import duty and taxes for your country are included in this price — nothing more to pay on delivery.'))}</div>` : ''}`
       : `<span class="tag lg muted">${esc(KinanLang.t('Price unavailable'))}</span>`;
     if (p.review_required) { note(p.reason); return; }
     $('#stock').textContent = KinanLang.t(sku.in_stock ? (sku.stock < 20 ? `Only ${sku.stock} left` : 'In stock') : 'Out of stock');

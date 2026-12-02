@@ -1,24 +1,34 @@
+// Copyright (c) 2026 Ali Almadhoun Mohammed Kinan. All rights reserved.
+// Proprietary and confidential. See LICENSE.
 'use strict';
 /**
- * Landed cost and Kinan's prices: every product that ships straight from a supplier (AliExpress, CJ, Banggood) is
- * priced so that Kinan keeps NET_MARGIN (20%) of what the customer pays, after every cost:
- *   • the supplier's price (cost_sale) and, for AliExpress, the supplier's shipping (AliExpress charges it apart;
- *     CJ / Banggood shipping is charged to the customer at checkout at its real price)
+ * Landed cost and Kinan's prices. Every product Kinan sells itself that ships straight from a supplier (AliExpress, CJ,
+ * Banggood) has an ALL-INCLUSIVE price for the customer's country: Kinan keeps NET_MARGIN (5%) of what the customer pays
+ * after every cost:
+ *   • the supplier's price (cost_sale) and, for AliExpress, the supplier's shipping (AliExpress charges it apart)
+ *   • import duty and consumption tax (VAT / GST / sales tax) of the destination, and per-line / per-parcel customs fees
+ *     (taxes.js — one profile per country: EU €3 per item line ≤ €150, UK VAT with the £135 duty relief, US duty, …)
  *   • card + currency-conversion fees (PAYMENT_FEE_PCT of the price + PAYMENT_FEE_FIXED per order)
- *   • to the EU from outside the EU (since 1 July 2026): €3 customs duty per item line + the country's VAT on it, and
- *     AliExpress's import handling fee per parcel — charged to the customer at checkout, at cost, as "import duty"
  *
- *   price = (supplier price + supplier shipping + fixed fee share) ÷ (1 − margin − card fee %)
+ *   price = (costs + fixed duties and fees) ÷ ((1 − duty %) ÷ (1 + tax %) − card fee % − margin)
  *
- * Settings (Render → Environment): KINAN_NET_MARGIN_PCT (20), PAYMENT_FEE_PCT (4 = card ~2.5% + conversion ~1.5%),
- * PAYMENT_FEE_FIXED (0.35), EU_DUTY_EUR (3), EU_IMPORT_HANDLING (2.55, per AliExpress parcel), AE_DEFAULT_SHIP (2.5).
+ * Duty is worked out on the customs value (the price without tax), tax on the whole price, so both are covered.
+ * A product page shows the price of one unit sent on its own. At checkout the cart is grouped into the parcels it really
+ * ships in (consolidate): fees counted once per parcel, EU duty once per item line, the card's fixed fee once per order,
+ * and value thresholds per parcel — what that saves goes back to the customer, what it adds (a threshold crossed) is shown.
+ *
+ * Without a destination (stored option prices, eBay, partner catalogue) the price has no import taxes: the destination
+ * adds its own. Sellers' own products are priced by the seller and keep the old EU import charge at checkout.
+ *
+ * Settings (Render → Environment): KINAN_NET_MARGIN_PCT (5), PAYMENT_FEE_PCT (4 = card ~2.5% + conversion ~1.5%),
+ * PAYMENT_FEE_FIXED (0.35), EU_DUTY_EUR (3), EU_IMPORT_HANDLING (2.55, sellers' AliExpress parcels), AE_DEFAULT_SHIP (2.5).
  */
 const db = require('../db');
 
 const money = (v) => Math.round(Number(v) * 100) / 100;
 const list = (v) => (Array.isArray(v) ? v : []);
 const env = (k, d) => { const v = Number(process.env[k]); return Number.isFinite(v) && process.env[k] !== '' && process.env[k] != null ? v : d; };
-const MARGIN = () => Math.min(60, Math.max(0, env('KINAN_NET_MARGIN_PCT', 20))) / 100;
+const MARGIN = () => Math.min(60, Math.max(0, env('KINAN_NET_MARGIN_PCT', 5))) / 100;
 const FEE_PCT = () => Math.min(15, Math.max(0, env('PAYMENT_FEE_PCT', 4))) / 100;
 const FEE_FIXED = () => Math.max(0, env('PAYMENT_FEE_FIXED', 0.35));
 const DUTY_EUR = () => Math.max(0, env('EU_DUTY_EUR', 3));
@@ -60,10 +70,49 @@ function aeShip(l, cc) {
 /** What one unit costs Kinan before card fees (supplier price + AliExpress shipping). */
 function unitCost(l, s, cc = null) { return money((Number(s.cost_sale) || 0) + aeShip(l, cc)); }
 
-/** The lowest price that keeps the net margin after every cost (one unit on its own order). */
+/** Kinan's own supplier-shipped product (all-inclusive prices); sellers price their own products. */
+function isOwn(l) {
+  if (!isDirect(l) || l.from_kinan) return false;
+  try { return l.seller_id === require('./buyforme').systemSeller().id; } catch { return l.seller_id === 'sel_kinan'; }
+}
+
+const TAXES = () => require('./taxes');
+const sameCustoms = (a, b) => { a = String(a || '').toUpperCase(); b = String(b || '').toUpperCase(); return Boolean(a) && (a === b || (isEU(a) && isEU(b))); };
+/**
+ * The price a parcel to `cc` must reach so that, after duty, tax, fees and card fees, Kinan keeps `margin` of it.
+ * units: [{ cost (one unit, sale currency), qty, line (item line key) }]. `fixed`: add the card's fixed fee (once per order).
+ * Returns { price, duty, tax, fees, value, mode } — mode: 'flat' (EU €3 per line), 'ad_valorem', 'free' (under the threshold).
+ */
+function parcelPrice(units, cc, margin = MARGIN(), { fixed = true, origin = 'CN' } = {}) {
+  let p = TAXES().profile(cc);
+  // shipped from inside the destination's customs area (an EU warehouse to an EU address, UK to UK…): tax only, no customs
+  if (sameCustoms(origin, cc)) p = { ...p, duty: 0, duty_free_upto: Infinity, flat_line: 0, fee_line: 0, fee_parcel: 0 };
+  const lines = new Set(units.map((u) => u.line)).size;
+  const goods = units.reduce((a, u) => a + (Number(u.cost) || 0) * (Number(u.qty) || 1), 0);
+  const fees = p.fee_parcel + p.fee_line * lines + (fixed ? FEE_FIXED() : 0);
+  const v = p.vat / 100;
+  const k = (d) => Math.max(0.2, (1 - d) / (1 + v) - FEE_PCT() - margin);
+  const done = (price, duty, mode) => ({ price, value: price / (1 + v), duty, tax: price * v / (1 + v), fees, mode, profile: p });
+  if (p.flat_line > 0) {
+    const flat = p.flat_line * lines;
+    const price = (goods + fees + flat) / k(0);
+    if (price / (1 + v) <= p.flat_line_upto + 1e-9) return done(price, flat, 'flat');
+  } else {
+    const price = (goods + fees) / k(0);
+    if (price / (1 + v) <= p.duty_free_upto + 1e-9) return done(price, 0, 'free');
+  }
+  const price = (goods + fees) / k(p.duty / 100);
+  return done(price, price / (1 + v) * p.duty / 100, 'ad_valorem');
+}
+
+/**
+ * The lowest price that keeps the net margin after every cost (one unit on its own order). With a destination and
+ * Kinan's own product: all-inclusive (duty, tax and customs fees of that country included).
+ */
 function minPrice(l, s, cc = null) {
   const cost = unitCost(l, s, cc);
   if (!(cost > 0)) return 0;
+  if (cc && isOwn(l)) return money(parcelPrice([{ cost, qty: 1, line: l.id }], cc, MARGIN(), { origin: originOf(l, s) }).price);
   return money((cost + FEE_FIXED()) / Math.max(0.2, 1 - MARGIN() - FEE_PCT()));
 }
 /** Kinan's shop price: the margin price, ending in .99 (never under it). */
@@ -74,20 +123,64 @@ function priceFor(l, s, cc = null) {
   return money(c);
 }
 
-/** The lowest price that loses nothing on one unit (supplier + shipping + card fees, no margin): the checkout guard's line. */
+/** The lowest price that loses nothing on one unit (no margin; duty and tax included for Kinan's own products): the checkout guard's line. */
 function breakEven(l, s, cc = null) {
   const cost = unitCost(l, s, cc);
-  return cost > 0 ? (cost + FEE_FIXED()) / (1 - FEE_PCT()) : 0;
+  if (!(cost > 0)) return 0;
+  if (cc && isOwn(l)) return parcelPrice([{ cost, qty: 1, line: l.id }], cc, 0, { origin: originOf(l, s) }).price;
+  return (cost + FEE_FIXED()) / (1 - FEE_PCT());
 }
 
-/** Net Kinan keeps on one line (price × qty) for a destination, after supplier, shipping and card fees. */
+/** Net Kinan keeps on one line (price × qty) for a destination, after supplier, shipping, card fees and (own products) duty and tax. */
 function netOf(l, s, price, qty = 1, cc = null) {
-  return money(price * qty * (1 - FEE_PCT()) - unitCost(l, s, cc) * qty);
+  const gross = price * qty;
+  if (cc && isOwn(l)) {
+    const p = TAXES().profile(cc); const tax = gross * p.vat / (100 + p.vat);
+    const duty = parcelPrice([{ cost: unitCost(l, s, cc), qty, line: l.id }], cc, MARGIN(), { fixed: false, origin: originOf(l, s) });
+    return money(gross * (1 - FEE_PCT()) - tax - duty.duty - duty.fees - unitCost(l, s, cc) * qty);
+  }
+  return money(gross * (1 - FEE_PCT()) - unitCost(l, s, cc) * qty);
+}
+
+/** The parcel a line ships in: one per AliExpress product (different AliExpress stores ship apart), one per CJ / Banggood warehouse. */
+function parcelKey(l, s) {
+  const sup = supplierOf(l);
+  return sup === 'aliexpress' ? `ae:${l.id}:${originOf(l, s)}` : `${sup}:${originOf(l, s)}`;
 }
 
 /**
- * EU import charges for a cart going to `cc`: €3 duty + VAT on it for every product line that ships from outside the
- * EU, and AliExpress's handling fee once per AliExpress parcel. Charged at cost (plus the card fee on it).
+ * Consolidation for a cart of Kinan's own products going to `cc`: the lines grouped into the parcels they ship in, and
+ * the difference between what those parcels really cost (fees once per parcel, EU duty once per item line, card fixed fee
+ * once per order, thresholds per parcel) and what the one-unit prices assumed.
+ * lines: [{ listing, sku, qty }]. Returns { adjustment (negative = the customer saves), parcels: [...] }.
+ */
+function consolidate(lines, cc) {
+  cc = String(cc || '').toUpperCase();
+  const own = lines.filter((x) => x.listing && x.sku && isOwn(x.listing) && Number(x.sku.cost_sale) > 0);
+  if (!cc || !own.length) return { adjustment: 0, parcels: [] };
+  let single = 0;
+  const groups = new Map();
+  for (const x of own) {
+    const cost = unitCost(x.listing, x.sku, cc); const qty = Math.max(1, Math.floor(Number(x.qty) || 1));
+    const origin = originOf(x.listing, x.sku);
+    single += parcelPrice([{ cost, qty: 1, line: x.listing.id }], cc, MARGIN(), { origin }).price * qty;
+    const key = parcelKey(x.listing, x.sku);
+    if (!groups.has(key)) groups.set(key, { origin, units: [] });
+    groups.get(key).units.push({ cost, qty, line: x.listing.id });
+  }
+  let real = 0; let first = true; const parcels = [];
+  for (const [key, { origin, units }] of groups) {
+    const r = parcelPrice(units, cc, MARGIN(), { fixed: first, origin }); first = false;
+    real += r.price;
+    parcels.push({ key: key.split(':')[0], items: units.reduce((a, u) => a + u.qty, 0), lines: new Set(units.map((u) => u.line)).size, mode: r.mode, duty: money(r.duty), tax: money(r.tax), fees: money(r.fees) });
+  }
+  return { adjustment: money(real - single), parcels, tax_status: TAXES().profile(cc).status };
+}
+
+/**
+ * EU import charges for sellers' supplier-shipped products in a cart going to `cc` (Kinan's own products include them in
+ * the price): €3 duty + VAT on it for every product line that ships from outside the EU, and AliExpress's handling fee
+ * once per AliExpress parcel. Charged at cost (plus the card fee on it).
  */
 function importCharges(items, cc) {
   cc = String(cc || '').toUpperCase();
@@ -95,7 +188,7 @@ function importCharges(items, cc) {
   const lines = new Set(); const aeParcels = new Set();
   for (const it of items) {
     const l = db.listings.get(it.listing_id);
-    if (!isDirect(l)) continue;
+    if (!isDirect(l) || isOwn(l)) continue; // Kinan's own products: duty and tax are in the price (consolidate)
     let s = null;
     if (it.mp_sku_id !== undefined) { s = list(l.skus).find((x) => x.mp_sku_id === it.mp_sku_id) || list(l.skus).find((x) => x.mp_sku_id === require('./publicIds').skuIn(l, it.mp_sku_id)) || null; }
     if (s) s = require('./shipsFrom').pick(l, s, cc, Number(it.qty) || 1);
@@ -121,9 +214,8 @@ function guard(lines, cc) {
     if (!ln.direct) continue;
     const l = db.listings.get(ln.listing_id); if (!l) continue;
     const s = list(l.skus).find((x) => x.mp_sku_id === ln.mp_sku_id); if (!s || !(Number(s.cost_sale) > 0)) continue;
-    const cost = ln.seller_cost != null && l.from_kinan ? null : unitCost(l, s, cc); // a Kinan-catalogue copy: the seller pays the Kinan price
-    if (cost === null) continue;
-    const need = (cost + FEE_FIXED()) / (1 - FEE_PCT());
+    if (ln.seller_cost != null && l.from_kinan) continue; // a Kinan-catalogue copy: the seller pays the Kinan price
+    const need = breakEven(l, s, cc);
     if (ln.price + 1e-9 >= need) continue;
     out.push({ line: ln, listing: l, sku: s, need: money(need), own: l.seller_id === kinan });
   }
@@ -147,7 +239,7 @@ function repriceKinan({ ids = null, dry = false } = {}) {
       if (samples.length < 8) samples.push({ id: l.id, title: String(l.title).slice(0, 50), was: s.price, now: p, cost: s.cost_sale, ship: aeShip(l) });
       return { ...s, price: p };
     });
-    if (touched) { changed++; if (!dry) db.listings.update(l.id, { skus, priced_at: Date.now(), price_rule: `net ${Math.round(MARGIN() * 100)}%` }); }
+    if (touched) { changed++; if (!dry) db.listings.update(l.id, { skus, priced_at: Date.now(), price_rule: `net ${Math.round(MARGIN() * 100)}% (taxes added per country)` }); }
   }
   return { changed, sku_up: up, sku_down: down, samples, rule: rules() };
 }
@@ -156,4 +248,4 @@ function rules() {
   return { net_margin_pct: Math.round(MARGIN() * 100), card_fee_pct: Math.round(FEE_PCT() * 1000) / 10, card_fee_fixed: FEE_FIXED(), eu_duty_eur: DUTY_EUR(), eu_handling_per_ae_parcel: HANDLING(), ae_default_ship: AE_SHIP() };
 }
 
-module.exports = { minPrice, priceFor, breakEven, unitCost, aeShip, netOf, importCharges, guard, repriceKinan, rules, isEU, originOf, VAT };
+module.exports = { minPrice, priceFor, breakEven, unitCost, aeShip, netOf, importCharges, guard, repriceKinan, rules, isEU, originOf, VAT, isOwn, parcelPrice, consolidate };

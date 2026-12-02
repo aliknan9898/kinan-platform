@@ -79,6 +79,8 @@ function discount(lines) {
   for (const ln of lines) {
     const partner = [...inCart].find((other) => other !== ln.listing_id && (forListingCached(other).includes(ln.listing_id)));
     if (!partner) continue;
+    // Kinan's own supplier products are already at the 5%-net all-inclusive price: no room for a bundle discount
+    if (require('./landed').isOwn(db.listings.get(ln.listing_id))) continue;
     const cost = Number(ln.cost_sale) || 0;
     let off = money(ln.price * pct / 100);
     if (cost) off = Math.max(0, Math.min(off, money(ln.price - cost * FLOOR)));

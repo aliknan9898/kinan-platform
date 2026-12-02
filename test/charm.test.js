@@ -33,7 +33,9 @@ test('never under break-even: the next .89 / .99 above it instead, and loss pric
 test('the shop shows and charges the same .99 price in euros, to the cent', async () => {
   db.settings.insert({ id: 'set_fx', base: 'USD', rates: { CNY: 7.2, EUR: 0.92, GBP: 0.79 }, updated_at: Date.now(), source: 'test' });
   const fx = require('../src/services/fx'); const rate = fx.chargeRate('EUR');
-  const seller = require('../src/services/buyforme').systemSeller();
+  // a seller's own supplier product: its stored price is the shop price (Kinan's own products are priced per country,
+  // all-inclusive — see landed.test.js)
+  const seller = db.sellers.insert({ shop_name: 'Charm shop', status: 'active' });
   const listing = db.listings.insert({ seller_id: seller.id, status: 'active', title: 'Charm fixture', source: 'aliexpress', fulfillment: 'direct',
     ae_from: 'CN', last_synced_at: Date.now(), currency: 'usd', skus: [{ mp_sku_id: 'charm-sku', price: 25, cost_sale: 5, stock: 20, props: 'Standard' }] });
   const catalog = require('../src/services/catalog');

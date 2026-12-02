@@ -91,7 +91,11 @@ test('CJ end to end: import → checkout → sandbox order paid → shipped → 
   const cust = await login('c@x.com', 'buyerpass1');
   const addr = { name: 'Max Muster', phone: '+4917', country_code: 'DE', city: 'Berlin', line1: 'Hauptstr 1', postal_code: '10115' };
   const o = (await api('POST', '/api/buyer/checkout', { items: [{ listing_id: l.id, mp_sku_id: 'cj_V1', qty: 1 }], shipping_address: addr }, cust)).body;
-  assert.strictEqual(o.shipping_fee, 4.2); assert.strictEqual(o.total, 19.2);
+  assert.strictEqual(o.shipping_fee, 4.2);
+  // Kinan's own CJ product: the all-inclusive price for Germany (VAT and EU duty included, 5% net), CJ shipping on top
+  { const L = require('../src/services/landed'); const db = require('../src/db'); const ll = db.listings.get(l.id); const ss = ll.skus.find((x) => x.mp_sku_id === 'cj_V1');
+    assert.ok(o.subtotal >= L.minPrice(ll, ss, 'DE') - 0.01, `${o.subtotal} covers ${L.minPrice(ll, ss, 'DE')}`);
+    assert.strictEqual(o.total, Math.round((o.subtotal + 4.2) * 100) / 100); }
   await api('POST', `/api/buyer/orders/${o.id}/demo-pay`, null, cust);
 
   // Demo payment → CJ sandbox order with the customer's address, then paid from the CJ balance

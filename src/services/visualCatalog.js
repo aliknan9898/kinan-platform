@@ -333,7 +333,7 @@ function salePrice(vl, sku, country, fee) {
   if (!(Number(sku.cost_sale) > 0) || !Number.isFinite(Number(fee))) return null;
   // The shop's shipping rule must cover the real fee to this country; otherwise the price would not be reliable
   if (Number(fee) > landed.aeShip(vl, country) + 0.005) return null;
-  const base = landed.priceFor(vl, sku);
+  const base = landed.priceFor(vl, sku, country); // all-inclusive: duty and tax of the shopper's country
   if (!(base > 0)) return null;
   return require('./charm').shopPrice(vl, { ...sku, price: base }, country, base).price;
 }
@@ -398,7 +398,7 @@ async function inspect(id, orders, country, { fresh = false } = {}) {
   const vl = virtualListing(p, quote, country);
   const price = pick && quote ? salePrice(vl, pick, country, quote.fee) : null;
   const value = {
-    product: p, quote, image, rules: r, problem, import_duty: require('./landed').isEU(country) && !require('./landed').isEU(quote?.from || 'CN'),
+    product: p, quote, image, rules: r, problem, import_duty: false,
     price_status: price ? 'ready' : 'unavailable', price, days: quote?.days || null,
     purchasable: Boolean(price) && !problem, reason: !price ? (problem === 'out_of_stock' || problem === 'no_shipping' ? problem : 'no_price') : problem
   };
@@ -464,7 +464,7 @@ async function preview(ref, country) {
     ref, title: brandClean(p.title, 200), description: brandClean(p.description), images: p.images.map(productImage).filter(Boolean).map(shown),
     currency: config.currency, shop: { name: seller.shop_name || 'Kinan' }, ...opts,
     delivery: q.quote ? { min_days: q.quote.min || null, max_days: q.quote.days } : null,
-    ...(require('./landed').isEU(country) && !require('./landed').isEU(q.quote?.from || 'CN') ? { import_duty_at_checkout: true } : {}),
+    taxes_included: true,
     purchasable: !reason, ...(reason ? { reason: reason === 'review' ? 'This product is being checked by Kinan' : REASONS[reason] } : {}),
     safety: require('./gpsr').forListing({ title: p.title, description: p.description }),
     return_policy: seller.return_policy || null, preview: true
