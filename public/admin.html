@@ -1862,7 +1862,7 @@ async function smartImportSupplier(v, source) {
         const days = item.delivery ? (item.delivery.min === item.delivery.max ? item.delivery.max : item.delivery.min + '–' + item.delivery.max) : '—';
         const metrics = [['Sale price', value(item.price)], ['Supplier cost', value(item.cost)], ['Shipping', value(item.shipping)], ['Est. profit', value(item.profit)], ['Delivery (days)', days]];
         return `<article class="supplier-product"><div class="supplier-product-head">
-          ${item.image ? K.img(item.image, 120, 'class="supplier-product-thumb" alt="" loading="lazy" decoding="async"') : '<span class="supplier-product-thumb" aria-hidden="true">—</span>'}
+          ${item.image ? `<img src="${esc(item.image)}" class="supplier-product-thumb" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer">` : '<span class="supplier-product-thumb" aria-hidden="true">—</span>'}
           <div><h3 title="${esc(title)}" dir="auto">${esc(short)}</h3><span class="muted small">${esc(statuses[item.status] || 'Unknown')}</span></div></div>
           <dl>${metrics.map(([label, metric]) => `<div><dt>${label}</dt><dd dir="auto">${esc(metric)}</dd></div>`).join('')}</dl>
           <button type="button" class="btn ghost" data-review-row="${index}">Dry run</button>
