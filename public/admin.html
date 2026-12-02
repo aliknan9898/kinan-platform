@@ -202,6 +202,30 @@
   .supplier-actions a:focus-visible, .supplier-ai:focus-visible { outline:2px solid var(--accent); outline-offset:2px; border-radius:4px; }
   .supplier-ai { grid-column:1/-1; }
   .supplier-ai p { color:var(--sw-muted); margin:3px 0 0; font-size:13px; }
+  .supplier-toolbar, .supplier-filter, .supplier-pager { display:flex; flex-wrap:wrap; align-items:end; gap:10px; }
+  .supplier-toolbar { justify-content:space-between; margin-block-end:12px; }
+  .supplier-toolbar nav { display:flex; gap:8px; flex-wrap:wrap; }
+  .supplier-overview { display:grid; gap:8px; grid-template-columns:repeat(auto-fit,minmax(100px,1fr)); margin-block:12px; }
+  .supplier-overview div, .supplier-product dt { color:var(--muted); }
+  .supplier-overview div { border:1px solid var(--line); background:var(--card); padding:10px; border-radius:10px; display:grid; }
+  .supplier-overview b { font-size:19px; color:var(--ink); }
+  .supplier-filter label { display:grid; min-width:0; gap:4px; }
+  .supplier-filter input, .supplier-filter select { max-width:100%; }
+  .supplier-products { display:grid; gap:10px; }
+  .supplier-product { min-width:0; display:grid; grid-template-columns:minmax(180px,1.3fr) minmax(0,2fr) auto; align-items:center; gap:12px; border:1px solid var(--line); border-radius:12px; padding:10px; background:var(--card); }
+  .supplier-product-head { display:flex; align-items:center; min-width:0; gap:10px; }
+  .supplier-product-thumb { width:52px; height:52px; object-fit:cover; background:var(--chip); border-radius:8px; display:grid; place-items:center; flex:none; }
+  .supplier-product h3 { margin:0; font-size:14px; overflow:hidden; display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow-wrap:anywhere; }
+  .supplier-product dl { display:grid; grid-template-columns:repeat(5,minmax(0,1fr)); gap:6px; margin:0; }
+  .supplier-product dl div { background:var(--chip); padding:6px; border-radius:7px; min-width:0; overflow-wrap:anywhere; }
+  .supplier-product dt { font-size:11px; }
+  .supplier-product dd { margin:2px 0 0; font-weight:700; font-variant-numeric:tabular-nums; }
+  .supplier-review-result { grid-column:1/-1; overflow-wrap:anywhere; }
+  .supplier-pager { margin-top:12px; }
+  @media(max-width:980px) {
+    .supplier-product { grid-template-columns:minmax(0,1fr) auto; }
+    .supplier-product dl { grid-column:1/-1; grid-row:2; grid-template-columns:repeat(auto-fit,minmax(84px,1fr)); }
+  }
   .supplier-target { scroll-margin-top:110px; }
   @media (max-width:620px) { .supplier-grid { grid-template-columns:1fr; } }
 </style>
@@ -1765,21 +1789,34 @@ VIEWS['smart-import'] = async (v) => {
 async function smartImportSupplier(v, source) {
   const base = smartImportUrl + '/' + source;
   const supplier = (await api(smartImportUrl)).find((item) => item.source === source);
-  const { policy } = supplier;
-  v.innerHTML = '<div class="row"><button type="button" class="btn ghost" data-go="smart-import">← All suppliers</button></div>' +
-    '<section id="supplier-settings" class="card supplier-target" tabindex="-1" aria-label="Supplier settings">' +
-    '<h2>Import policy</h2><p class="muted">Dry run uses existing records. Automatic publishing and external AI are off.</p>' +
-    '<form data-policy><label>Minimum sales <input name="minSales" type="number" min="0" max="100000000" required></label> ' +
-    '<label>Maximum shipping days <input name="maxShippingDays" type="number" min="1" max="90" required></label> ' +
-    '<label>Minimum net margin (%) <input name="marginPercent" type="number" min="0" max="100" step="any" required></label> ' +
-    '<button class="btn">Save policy</button> <output aria-live="polite"></output></form></section>' +
-    '<section id="supplier-usage" class="card supplier-target" tabindex="-1" aria-label="Points and tokens"><h2>Points &amp; tokens</h2><p data-supplier-usage role="status">Loading usage…</p></section>' +
-    '<div class="card" data-shadow><h2>Shadow import</h2><p data-shadow-status role="status"></p><div data-shadow-controls></div></div>' +
-    '<div id="supplier-review" class="card supplier-target" tabindex="-1" aria-label="Import and review"><h2>Supplier products</h2><form data-filters><label>Search <input type="search" name="q" maxlength="100" placeholder="Title or listing ID"></label> ' +
-    '<label>Status <select name="status"><option value="">All</option><option value="active">Published</option><option value="pending_review">Pending review</option>' +
-    '<option value="rejected">Rejected</option><option value="paused">Paused</option><option value="unavailable">Unavailable</option>' +
-    '<option value="private">Private</option><option value="draft">Draft</option></select></label> <button class="btn ghost">Filter</button></form>' +
-    '<p data-result role="status"></p><div data-products></div><output data-review aria-live="polite"></output></div>';
+  const { policy, counts } = supplier;
+  const path = '#section/' + smartImportTab(source);
+  const links = [['review', 'Supplier products'], ['settings', 'Import policy'], ['usage', 'Points & tokens']];
+  v.innerHTML = `<div class="supplier-toolbar"><button type="button" class="btn ghost" data-go="smart-import">← All suppliers</button>
+    <nav aria-label="Supplier workspace">${links.map(([key, label]) => `<a class="btn ghost" href="${path}/${key}">${label}</a>`).join('')}</nav></div>
+    <div class="supplier-overview">${[['Catalogue', counts.total], ['Published', counts.published], ['Pending review', counts.pending], ['Rejected', counts.rejected]].map(([label, count]) =>
+      `<div><span>${label}</span><b>${fmt(count)}</b></div>`).join('')}</div>
+    <section id="supplier-review" class="card supplier-target" tabindex="-1" aria-label="Import and review">
+      <h2>Supplier products</h2>
+      <p class="muted small">Prices use the lowest-priced in-stock option when available. Profit is estimated per unit for KINAN direct orders with a saved shipping price.</p>
+      <form class="supplier-filter" data-filters>
+        <label>Search <input type="search" name="q" maxlength="100" placeholder="Title or listing ID"></label>
+        <label>Status <select name="status"><option value="">All</option><option value="active">Published</option><option value="pending_review">Pending review</option>
+          <option value="rejected">Rejected</option><option value="paused">Paused</option><option value="unavailable">Unavailable</option>
+          <option value="private">Private</option><option value="draft">Draft</option></select></label>
+        <label>Shipping destination <select name="country"><option value="GB">United Kingdom</option><option value="DE">Germany</option><option value="MT">Malta</option><option value="US">United States</option></select></label>
+        <button class="btn ghost">Filter</button>
+      </form><p data-result role="status"></p><div data-products></div>
+    </section>
+    <section id="supplier-settings" class="card supplier-target" tabindex="-1" aria-label="Supplier settings">
+      <h2>Import policy</h2><p class="muted">Dry run uses existing records. Automatic publishing and external AI are off.</p>
+      <form class="supplier-filter" data-policy><label>Minimum sales <input name="minSales" type="number" min="0" max="100000000" required></label>
+      <label>Maximum shipping days <input name="maxShippingDays" type="number" min="1" max="90" required></label>
+      <label>Minimum net margin (%) <input name="marginPercent" type="number" min="0" max="100" step="any" required></label>
+      <button class="btn">Save policy</button> <output aria-live="polite"></output></form>
+    </section>
+    <section id="supplier-usage" class="card supplier-target" tabindex="-1" aria-label="Points and tokens"><h2>Points &amp; tokens</h2><p data-supplier-usage role="status">Loading usage…</p></section>
+    <div class="card" data-shadow><h2>Shadow import</h2><p data-shadow-status role="status"></p><div data-shadow-controls></div></div>`;
   const form = v.querySelector('[data-policy]');
   const field = (name) => form.elements.namedItem(name);
   field('minSales').value = policy.minSales;
@@ -1794,20 +1831,18 @@ async function smartImportSupplier(v, source) {
       await api(base, 'PUT', { minSales: field('minSales').valueAsNumber,
         maxShippingDays: field('maxShippingDays').valueAsNumber, minMargin: field('marginPercent').valueAsNumber / 100 });
       output.textContent = 'Policy saved.';
-      v.querySelector('[data-review]').textContent = '';
+      rows.querySelectorAll('[data-review]').forEach((review) => { review.textContent = ''; });
     } catch (error) { output.textContent = error.message; }
     finally { button.disabled = false; }
   };
   const filters = v.querySelector('[data-filters]');
   const rows = v.querySelector('[data-products]');
   const result = v.querySelector('[data-result]');
-  const review = v.querySelector('[data-review]');
   let query = new URLSearchParams();
   let loadId = 0;
   async function load(page) {
     const currentLoad = ++loadId;
     result.textContent = 'Loading products…';
-    review.textContent = '';
     rows.replaceChildren();
     query.set('page', page);
     try {
@@ -1817,11 +1852,23 @@ async function smartImportSupplier(v, source) {
       if (data.page > pages) return load(pages);
       result.textContent = data.total ? data.total + ' products · Page ' + data.page + ' of ' + pages : 'No matching products.';
       if (!data.items.length) return;
-      rows.innerHTML = '<div class="scroll"><table><thead><tr><th>Product</th><th>Status</th><th>Review</th></tr></thead><tbody>' +
-        data.items.map((item, index) => '<tr><td>' + esc(item.title || item.id) + '</td><td>' + esc(item.status || 'Unknown') +
-          '</td><td><button type="button" class="btn ghost" data-review-row="' + index + '">Dry run</button></td></tr>').join('') +
-        '</tbody></table></div><button type="button" class="btn ghost" data-prev>Previous</button> ' +
-        '<button type="button" class="btn ghost" data-next>Next</button>';
+      const amount = new Intl.NumberFormat(undefined, { style:'currency', currency:data.currency });
+      const value = (n) => n == null ? '—' : amount.format(n);
+      const statuses = { active:'Published', pending_review:'Pending review', rejected:'Rejected', paused:'Paused', unavailable:'Unavailable', private:'Private', draft:'Draft' };
+      rows.innerHTML = '<div class="supplier-products">' + data.items.map((item, index) => {
+        const title = String((document.documentElement.dir === 'rtl' && item.titleAr) || item.title || item.id).trim();
+        const letters = Array.from(title);
+        const short = letters.length > 64 ? letters.slice(0, 61).join('').replace(/\s+\S*$/, '') + '…' : title;
+        const days = item.delivery ? (item.delivery.min === item.delivery.max ? item.delivery.max : item.delivery.min + '–' + item.delivery.max) : '—';
+        const metrics = [['Sale price', value(item.price)], ['Supplier cost', value(item.cost)], ['Shipping', value(item.shipping)], ['Est. profit', value(item.profit)], ['Delivery (days)', days]];
+        return `<article class="supplier-product"><div class="supplier-product-head">
+          ${item.image ? K.img(item.image, 120, 'class="supplier-product-thumb" alt="" loading="lazy" decoding="async"') : '<span class="supplier-product-thumb" aria-hidden="true">—</span>'}
+          <div><h3 title="${esc(title)}" dir="auto">${esc(short)}</h3><span class="muted small">${esc(statuses[item.status] || 'Unknown')}</span></div></div>
+          <dl>${metrics.map(([label, metric]) => `<div><dt>${label}</dt><dd dir="auto">${esc(metric)}</dd></div>`).join('')}</dl>
+          <button type="button" class="btn ghost" data-review-row="${index}">Dry run</button>
+          <output class="supplier-review-result" data-review aria-live="polite"></output></article>`;
+      }).join('') + '</div><div class="supplier-pager"><button type="button" class="btn ghost" data-prev>Previous</button>' +
+        '<button type="button" class="btn ghost" data-next>Next</button></div>';
       const prev = rows.querySelector('[data-prev]');
       const next = rows.querySelector('[data-next]');
       prev.disabled = data.page === 1;
@@ -1832,6 +1879,7 @@ async function smartImportSupplier(v, source) {
         button.onclick = async () => {
           button.disabled = true;
           const item = data.items[Number(button.dataset.reviewRow)];
+          const review = button.closest('article').querySelector('[data-review]');
           try {
             const outcome = await api(base + '/review', 'POST', { listingId: item.id });
             if (currentLoad !== loadId) return;
