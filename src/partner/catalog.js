@@ -86,11 +86,10 @@ function baseFromSandbox(p) {
 }
 function liveProducts() {
   if (!require('./store').liveEnabled()) return [];
-  const kc = require('../services/kinanCatalog');
   return db.listings.all((l) => l.status === 'active' && ['cj', 'aliexpress'].includes(l.source) && l.seller_id === require('../services/buyforme').systemSeller().id)
-    .map((l) => ({ l, kc }));
+    .map((l) => ({ l }));
 }
-function baseFromLive({ l, kc }) {
+function baseFromLive({ l }) {
   const skus = (l.skus || []).filter((s) => s.cost_sale > 0);
   const tr = { en: l.title }; if (l.title_ar) tr.ar = l.title_ar;
   const ds = { en: String(l.description || '').slice(0, 4000) }; if (l.description_ar) ds.ar = String(l.description_ar).slice(0, 4000);
@@ -98,7 +97,9 @@ function baseFromLive({ l, kc }) {
     product_id: `kp_${String(l.id).replace(/^lst_/, '')}`, category_id: (l.collections || [])[0] || l.category || 'general',
     markets: ['DE'], ships_from: 'CN', title: tr, description: ds,
     media: (l.images || []).slice(0, 8).map((u) => ({ url: String(u), alt: { en: l.title } })),
-    variants: skus.map((s) => ({ variant_id: `kv_${String(s.mp_sku_id)}`, sku: `KIN-${String(s.mp_sku_id).slice(-10).toUpperCase()}`, options: { option: { en: s.props || 'Standard' } }, weight_grams: s.weight_g || null, dimensions_mm: null, stock: Math.max(0, Number(s.stock) || 0), quantity_backed: false, cost_minor: Math.round(kc.lineCost(l, s) * 100), min_order_quantity: 1 })),
+    // cost = what KINAN pays (supplier price + supplier shipping), not KINAN's shop price: the partner margin
+    // (pricing.js) is the only margin on a wholesale price
+    variants: skus.map((s) => ({ variant_id: `kv_${String(s.mp_sku_id)}`, sku: `KIN-${String(s.mp_sku_id).slice(-10).toUpperCase()}`, options: { option: { en: s.props || 'Standard' } }, weight_grams: s.weight_g || null, dimensions_mm: null, stock: Math.max(0, Number(s.stock) || 0), quantity_backed: false, cost_minor: Math.round(require('../services/landed').unitCost(l, s) * 100), min_order_quantity: 1 })),
     // Live products need publication evidence (manufacturer, responsible person, warnings) before partners may list them
     compliance: { publication_status: l.partner_publication === 'eligible' ? 'eligible' : 'review_required', warnings: [], resources: [] },
     active: skus.length > 0 && l.partner_publication === 'eligible'
