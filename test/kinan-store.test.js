@@ -14,7 +14,7 @@ const { server } = require('../src/server');
 test('Kinan store: run by the owner and store staff, money stays with the owner', async (t) => {
   auth.bootstrapAdmin();
   // an earlier version marked the owner's personal shop official: that is cleared
-  db.sellers.insert({ id: 'old_official', user_id: null, status: 'active', shop_name: 'Owner shop', official: true });
+  db.sellers.insert({ id: 'old_official', user_id: null, status: 'active', shop_name: 'Old system shop', system: true, official: true });
   await new Promise((r) => server.listen(0, r)); t.after(() => server.close());
   const base = `http://127.0.0.1:${server.address().port}`;
   const api = async (method, p, body, token, headers = {}) => {
@@ -53,6 +53,14 @@ test('Kinan store: run by the owner and store staff, money stays with the owner'
   assert.strictEqual((await api('GET', '/api/admin/kinan-store', null, sara)).status, 403);
   assert.strictEqual((await api('GET', '/api/admin/kinan-store', null, owner)).body.staff[0].email, 'sara@x.com');
 
+  // the Kinan store has a shop page: official badge, cover, description, highlights; sections biggest first
+  for (const [i, c] of ['home', 'home', 'home', 'beauty'].entries()) db.listings.insert({ id: `lst_k${i}`, seller_id: store.id, status: 'active', category: c, title: 'x', currency: 'USD', images: [], skus: [{ mp_sku_id: `k${i}`, price: 9, stock: 1 }] });
+  const page = await api('GET', `/api/shops/${store.id}`);
+  assert.strictEqual(page.status, 200, JSON.stringify(page.body));
+  assert.strictEqual(page.body.official, true); assert.strictEqual(page.body.cover, '/assets/kinan-store-cover.jpg');
+  assert.ok(page.body.description.startsWith("Kinan's official store")); assert.strictEqual(page.body.highlights.length, 4);
+  assert.deepStrictEqual(page.body.sections.map((x) => x.category), ['home', 'beauty']);
+  assert.strictEqual((await api('GET', '/api/shops/old_official')).status, 404, 'other system shops stay hidden');
   // a seller with no logo still shows none; the Kinan store shows the KINAN logo on product cards
   const catalog = require('../src/services/catalog');
   assert.strictEqual(catalog.logoUrl({ id: 's', shop_name: 'X' }), null);

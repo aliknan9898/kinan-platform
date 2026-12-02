@@ -124,6 +124,9 @@
   .storefront-rating-link { justify-self: start; }
   #shop-reviews-title { scroll-margin-block-start: 80px; }
   .storefront-identity .slogo { flex: none; }
+  .official-pill { width: fit-content; font-size: 12px; }
+  .storefront-highlights { list-style: none; margin: 0; padding: 0 16px 16px; display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 6px; }
+  .storefront-highlights li { padding: 7px 10px; border: 1px solid var(--line); border-radius: 10px; font-size: 13px; line-height: 1.35; background: var(--surface); }
   .storefront-description { padding: 0 16px 16px; white-space: pre-wrap; overflow-wrap: anywhere; }
   .storefront-sections { flex-wrap: wrap; }
   .storefront-review { padding-top: 12px; border-top: 1px solid var(--line); }
@@ -1356,13 +1359,14 @@ async function shopPage(sellerId) {
   view.innerHTML = `<a class="back" href="#/shops">${ICONS.back} Shops</a>
     <div class="storefront stack-lg">
       <header class="panel storefront-hero">
-        <div class="storefront-cover">${sh.cover ? `<img src="${esc(sh.cover)}" alt="" fetchpriority="high">` : ''}</div>
+        <div class="storefront-cover">${sh.cover ? `<img src="${esc(KinanLang.lang === 'ar' && sh.cover === '/assets/kinan-store-cover.jpg' ? '/assets/kinan-store-cover-ar.jpg' : sh.cover)}" alt="" fetchpriority="high">` : ''}</div>
         <div class="storefront-identity">
           ${shopLogo(sh, 'lg')}
-          <div class="stack" style="gap:4px;min-width:0"><h1 dir="auto">${esc(sh.name)}</h1><button type="button" class="btn sm quiet storefront-rating-link" id="shop-rating" aria-label="Shop reviews">Shop reviews</button></div>
+          <div class="stack" style="gap:4px;min-width:0"><h1 dir="auto">${esc(sh.name)}</h1>${sh.official ? '<span class="pill ok official-pill">Official Kinan store</span>' : ''}<button type="button" class="btn sm quiet storefront-rating-link" id="shop-rating" aria-label="Shop reviews">Shop reviews</button></div>
           <button type="button" class="btn sm quiet" id="sshare">${ICONS.share} Share</button>
         </div>
         ${sh.description ? `<p class="storefront-description" dir="auto">${esc(sh.description)}</p>` : ''}
+        ${sh.highlights?.length ? `<ul class="storefront-highlights">${sh.highlights.map((h) => `<li>${esc(h)}</li>`).join('')}</ul>` : ''}
       </header>
       <section class="stack" aria-labelledby="store-products">
         <h2 id="store-products">Products</h2>

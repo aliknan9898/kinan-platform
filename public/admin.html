@@ -1463,10 +1463,19 @@ const VIEWS = {
     const ROLE = { admin:'Admin', seller:'Seller', buyer:'Buyer', warehouse:'Warehouse', procurement:'Procurement', finance:'Finance', support:'Support', operator:'Operator', ly_staff:'Libya staff', kinan_store:'Kinan store' };
     const roles = me.owner ? await api('/api/admin/staff-roles') : null;
     const store = me.owner ? await api('/api/admin/kinan-store').catch(() => null) : null;
+    const wireStore = () => { const f = v.querySelector('#ksadd'); if (f) f.onsubmit = async (e) => { e.preventDefault(); const b = f.querySelector('button'); b.disabled = true; try { await api('/api/admin/staff', 'POST', { name: f.name.value.trim(), email: f.email.value.trim(), password: f.password.value, role: 'kinan_store' }); f.reset(); render(); } catch (err) { alert(err.message); b.disabled = false; } }; };
+    setTimeout(wireStore, 0);
     v.innerHTML = `${store ? `<div class="card"><h2>Kinan store</h2><div class="row" style="gap:12px;align-items:center">${store.logo ? `<img src="${esc(store.logo)}" alt="" width="48" height="48" style="border-radius:50%;object-fit:cover">` : ''}<div><b>${esc(store.name)}</b><br><span class="muted">${store.products} products · ${store.staff.length} store staff</span></div></div>
         <p class="muted">Kinan's own shop. You and the staff with the “Kinan store” role run it in Seller Center: profile and logo, products, orders and messages. Payouts, bank details and terms stay with you.</p>
         <div class="row"><a class="btn" href="/seller" target="_blank" rel="noopener">Open in Seller Center</a><a class="btn ghost" href="/#/s/${esc(store.id)}" target="_blank" rel="noopener">View the shop</a></div>
-        ${store.staff.length ? `<ul style="margin:10px 0 0;padding-inline-start:18px">${store.staff.map((x) => `<li>${esc(x.name || x.email)} <span class="muted">${esc(x.email)} · ${esc(x.status)}</span></li>`).join('')}</ul>` : '<p class="muted">To add someone, use “Add staff member” below with the role “Kinan store”.</p>'}</div>` : ''}
+        ${store.staff.length ? `<ul style="margin:10px 0 0;padding-inline-start:18px">${store.staff.map((x) => `<li>${esc(x.name || x.email)} <span class="muted">${esc(x.email)} · ${esc(x.status)}</span></li>`).join('')}</ul>` : '<p class="muted">No store staff yet.</p>'}
+        <details style="margin-top:10px"><summary><b>Add a store employee</b></summary>
+          <form id="ksadd" class="stack" style="margin-top:10px;max-width:420px" autocomplete="off">
+            <label class="field">Name<input name="name" required maxlength="80"></label>
+            <label class="field">Email (their sign-in name)<input name="email" type="email" required maxlength="120"></label>
+            <label class="field">Password (you choose it and give it to them)<input name="password" type="password" required minlength="10" autocomplete="new-password"></label>
+            <p class="muted small">They sign in at kinan.shop/seller and run only the Kinan store: profile, products, orders and messages. No payouts, bank details or Admin.</p>
+            <button class="btn">Add employee</button></form></details></div>` : ''}
       ${roles ? `<div class="card"><h2>Add staff member</h2><form class="row" id="sf">
         <input name="name" placeholder="Name" required><input name="email" type="email" placeholder="Email" required>
         <input name="password" type="password" placeholder="Password (8+)" minlength="8" required>

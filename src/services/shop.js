@@ -57,11 +57,12 @@ function coverUrl(s) {
 
 function storefrontSections(s) {
   if (Array.isArray(s.sections)) return s.sections;
-  const categories = new Set(
-    db.listings.peek((l) => l.seller_id === s.id && l.status === 'active').map((l) => l.category || 'other')
-  );
-  for (const offer of db.ly_offers.peek((o) => o.seller_id === s.id && o.status === 'published')) categories.add(offer.category || 'other');
-  return CATEGORIES.filter(([id]) => categories.has(id)).map(([category]) => ({ category, title: '' }));
+  // Each category the shop sells in is a section; the biggest first
+  const count = new Map();
+  for (const l of db.listings.peek((x) => x.seller_id === s.id && x.status === 'active')) count.set(l.category || 'other', (count.get(l.category || 'other') || 0) + 1);
+  for (const offer of db.ly_offers.peek((o) => o.seller_id === s.id && o.status === 'published')) count.set(offer.category || 'other', (count.get(offer.category || 'other') || 0) + 1);
+  return CATEGORIES.filter(([id]) => count.has(id)).sort((a, b) => (count.get(b[0]) - count.get(a[0])) || ((a[0] === 'other') - (b[0] === 'other')))
+    .map(([category]) => ({ category, title: '' }));
 }
 
 function shopReviewId(shopId, userId) {
@@ -108,13 +109,22 @@ function shopReviews(id, offset) {
   };
 }
 
+// The official Kinan store: what it shows until the owner or store staff write their own (Seller Center → Shop profile)
+const KINAN_STORE = {
+  description: "Kinan's official store. Thousands of products for your home, fashion, beauty, tech, kids and gifts — chosen and checked by our team, with tracked delivery across the UK and Europe, secure card payment and help from real people.",
+  cover: '/assets/kinan-store-cover.jpg',
+  highlights: ['🚚 Tracked delivery to the UK and Europe', '🔒 Secure card payment', '🛡️ Help if an item arrives damaged', '💬 Support: support@kinan.shop']
+};
+
 const DEFAULT_RETURNS = 'Returns are accepted only for items that arrive damaged or different from the listing. Contact Kinan support within 7 days of delivery with photos.';
 
 function publicShop(s, { full = false } = {}) {
   const products = db.listings.all((l) => l.seller_id === s.id && l.status === 'active').length;
+  const official = Boolean(s.official);
   return {
-    id: s.id, name: s.shop_name, logo: require('./catalog').logoUrl(s), description: s.description || '', products,
-    since: s.created_at, ...(full ? { return_policy: s.return_policy || DEFAULT_RETURNS, cover: coverUrl(s), sections: storefrontSections(s) } : {})
+    id: s.id, name: s.shop_name, logo: require('./catalog').logoUrl(s), description: s.description || (official ? KINAN_STORE.description : ''), products,
+    since: s.created_at, ...(official ? { official: true } : {}),
+    ...(full ? { return_policy: s.return_policy || DEFAULT_RETURNS, cover: coverUrl(s) || (official ? KINAN_STORE.cover : null), sections: storefrontSections(s), ...(official ? { highlights: KINAN_STORE.highlights } : {}) } : {})
   };
 }
 
@@ -125,7 +135,7 @@ function listShops() {
 
 function activeShop(id) {
   const s = db.sellers.get(id);
-  if (!s || s.system || s.status !== 'active') throw httpError(404, 'Shop not found');
+  if (!s || (s.system && !s.official) || s.status !== 'active') throw httpError(404, 'Shop not found'); // the Kinan store has a shop page
   return s;
 }
 
