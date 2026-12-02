@@ -8,6 +8,28 @@ Server-to-server API for approved partner stores. The contract is `docs/partner-
 - Quotes, orders and everything after them (shipments, cancellations, returns, documents, webhooks) answer `503`
   until the owner sets `PARTNER_ORDERS_ENABLED=1`. They need PostgreSQL.
 
+## Start here (shop owners, no code)
+
+1. **Apply** at `https://kinan.shop/partners` (business name, website or app link, platform, email, markets).
+2. **Approval** by a KINAN admin (Admin → Partner API (B2B) → Applications) creates the organisation, the store and a
+   sandbox key (plus a live key once `PARTNER_LIVE_ENABLED=1`). The applicant gets an email with a **one-time link**
+   (7 days) that shows the keys once; the keys are stored only as hashes, the link copy is encrypted and deleted when shown.
+3. **Pick products** at `/partners#/portal`: paste the key, then KINAN product links (`https://kinan.shop/p/lst_…`)
+   or ids (`kp_…`). Sandbox keys see the sample products (`kp_sbx_…`).
+4. **Import** the ready CSV: Shopify (Products → Import), WooCommerce (Products → Import) or any platform (generic CSV),
+   with a suggested retail price from the markup you choose. Shopify and WooCommerce can also be connected directly
+   (runbooks below).
+
+Live stores only see KINAN products the admin offered to partners (Admin → Partner API → "Offer to partners", or
+`POST /api/admin/partners/products/:id/publication`).
+
+| Call | What it does |
+|---|---|
+| `POST /selections` `{ "product": "<link or id>" }` | Pick a product (201, or 200 if already picked) |
+| `GET /selections?market=DE` | Your picked products, priced for your store |
+| `DELETE /selections/{product_id}` | Remove one |
+| `GET /selections/export?format=shopify\|woocommerce\|generic&market=DE&markup=40` | CSV file for your platform |
+
 ## Copyable catalogue integration
 
 Open [the partner catalogue guide](https://kinan.shop/docs/partner-api) for copyable cURL commands, the product

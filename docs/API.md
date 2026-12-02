@@ -107,6 +107,12 @@ total) and `parcels`. A parcel that crosses a value threshold adds the differenc
 
 ## Partner API (B2B, server-to-server)
 
+Self-service: shops apply at `/partners` (`POST /api/partner/apply`, `GET /api/partner/info`); admins review under
+`/api/admin/partners/applications` (`…/:id/approve`, `…/:id/reject`); approval emails a one-time link that calls
+`POST /api/partner/keys/reveal`. Admins offer products to live partners with `POST /api/admin/partners/products/:id/publication`.
+Partners pick products with `/api/partner/v1/selections` (by link or id) and download CSV files for Shopify, WooCommerce
+or any platform from `/api/partner/v1/selections/export`.
+
 Approved partner stores use `/api/partner/v1` with their own store keys (`Authorization: Bearer knp_test_…`), not Buyer
 or Seller sessions. Contract: `docs/partner-api/openapi.json` (also `GET /api/partner/v1/openapi.json`); quickstart:
 `docs/partner-api/README.md`; status and limits: `docs/partner-api/STATUS.md`. Batch 1 is the catalogue; Batch 2 quotes
