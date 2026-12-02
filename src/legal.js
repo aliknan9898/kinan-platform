@@ -15,6 +15,9 @@ const PAGES = {
   '/terms': ['terms.html', 'Terms of Service'],
   '/seller-terms': ['seller-terms.html', 'Seller Terms'],
   '/privacy': ['privacy.html', 'Privacy Policy'],
+  '/contact': ['contact.html', 'Contact us'],
+  '/shipping': ['shipping.html', 'Shipping and delivery'],
+  '/refunds': ['refunds.html', 'Returns and refunds'],
   '/legal': ['notice.html', 'Legal notice']
 };
 const esc = (v) => String(v ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -22,7 +25,7 @@ const esc = (v) => String(v ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '
 function footer() {
   const o = config.operator;
   return `<footer class="sitefoot"><div class="wrap">
-    <nav aria-label="Legal"><a href="/terms">Terms</a><a href="/seller-terms">Seller Terms</a><a href="/privacy">Privacy</a><a href="/legal">Legal notice</a><a href="/seller">Sell on Kinan</a></nav>
+    <nav aria-label="Legal"><a href="/terms">Terms</a><a href="/seller-terms">Seller Terms</a><a href="/privacy">Privacy</a><a href="/legal">Legal notice</a><a href="/contact">Contact us</a><a href="/shipping">Shipping and delivery</a><a href="/refunds">Returns and refunds</a><a href="/seller">Sell on Kinan</a></nav>
     <p>© ${new Date().getFullYear()} ${esc(o.name)}. All rights reserved. Kinan is a trading name of ${esc(o.name)}${o.companyNumber ? `, registered in ${esc(o.registeredIn)}, company no. ${esc(o.companyNumber)}. Registered office: ${esc(o.address)}` : ''}.</p></div></footer>`;
 }
 

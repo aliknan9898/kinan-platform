@@ -98,7 +98,7 @@ test('legal pages are served with the company details and no third-party request
     assert.strictEqual(r.status, 200, p);
     const html = await r.text();
     assert.ok(html.includes('KINAN COMMERCE LTD') && html.includes('17613327') && html.includes('71-75 Shelton Street, Covent Garden, London, WC2H 9JQ, United Kingdom') && html.includes('England and Wales'), `${p} names the company, its number, jurisdiction and registered office`);
-    assert.ok(!html.includes('Malta') && !html.includes('IDPC'), `${p} no longer refers to Malta`);
+    assert.doesNotMatch(html, /registered in Malta|laws of Malta|IDPC/i);
     assert.ok(!/\{\{\w+\}\}/.test(html), `${p} has no unfilled placeholders`);
     assert.match(r.headers.get('content-security-policy'), /script-src 'none'/);
   }
@@ -157,4 +157,14 @@ test('the landing page preserves legacy checkout, sign-in, referral and shop boo
     window: { location: { href: base + '/?campaign=demo#/track', replace(url) { destination = url; } } }
   });
   assert.strictEqual(destination, base + '/shop?campaign=demo#/track');
+});
+
+test('merchant transparency pages distinguish operating location and registered office', async () => {
+  for (const [route, expected] of [['/contact', /operations from Malta/], ['/shipping', /dispatch country/],
+    ['/refunds', /sections 7–9/], ['/legal', /Business operations<\/th><td>Malta/],
+    ['/terms', /registered office.*shipping and delivery policy/]]) {
+    const response = await fetch(base + route);
+    assert.equal(response.status, 200);
+    assert.match(await response.text(), expected);
+  }
 });
