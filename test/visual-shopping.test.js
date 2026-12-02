@@ -177,7 +177,7 @@ test('both suppliers contribute when no catalogue match exists, and a CJ result 
 test('card prices: KINAN rules for the shopper’s country; unreliable or undeliverable → price unavailable', async (t) => {
   const calls = fakeAliExpress(t);
   const ref = V.seal('1005000000000101', 1500);
-  // UK: $10 + $2 shipping, 20% net after card fees → 16.99 (landed.js), charm-priced (charm.js)
+  // UK: $10 + $2 shipping + 20% VAT (no duty under £135), 5% net after card fees → 16.99 (landed.js), charm-priced
   const [gb] = (await V.quotes([ref], 'GB')).quotes;
   assert.deepEqual({ status: gb.price_status, price: gb.price, ok: gb.purchasable }, { status: 'ready', price: 16.99, ok: true });
   await V.quotes([ref], 'GB');
@@ -205,11 +205,11 @@ test('KINAN product page: photos, options with their own price, no supplier iden
   assert.equal(p.shop.name, 'Kinan');
   assert.equal(p.images.length, 5);
   assert.deepEqual(p.option_groups.map((g) => g.name), ['Color']);
-  assert.deepEqual(p.skus.map((s) => [s.props, s.price, s.purchasable]), [['Red', 16.99, true], ['Black', 22.99, true]]);
+  assert.deepEqual(p.skus.map((s) => [s.props, s.price, s.purchasable]), [['Red', 16.99, true], ['Black', 23.99, true]]);
   assert.ok(p.skus.every((s) => /^o_/.test(s.id)));
   assert.equal(p.purchasable, true);
   assert.deepEqual(p.delivery, { min_days: 5, max_days: 8 });
-  assert.equal((await V.preview(V.seal('1005000000000101', 1500), 'MT')).import_duty_at_checkout, true, 'EU shoppers are told about import duty');
+  assert.equal((await V.preview(V.seal('1005000000000101', 1500), 'MT')).taxes_included, true, 'EU prices include import duty and VAT');
   const json = JSON.stringify(p);
   assert.doesNotMatch(json, /aliexpress|choice store|our store|1005000000000101|"AE1"|"1"/i);
   // unverified demand (no order count): shown, not for sale
@@ -248,7 +248,7 @@ test('add to cart: rechecks, imports through the review gate, then returns the K
   assert.doesNotMatch(l.title + l.description, /aliexpress|choice store|our store/i, 'the KINAN listing carries no supplier branding');
   assert.equal(out.item.listing_id, l.id);
   assert.match(out.item.mp_sku_id, /^v_/, 'public option id only');
-  assert.ok(out.item.price >= 22.99 - 0.01, 'Kinan’s margin price for the chosen option');
+  assert.ok(out.item.price >= 23.99 - 0.01, 'Kinan’s all-inclusive price for the chosen option');
   // a later search for the same product links to this listing instead of importing it again
   assert.equal((await V.preview(ref, 'GB')).listing_id, l.id);
   // 3. rejected by the review: removed, never sold

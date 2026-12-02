@@ -38,7 +38,9 @@ test('approved price is shared by catalog, quote and checkout without duplicated
   const product = catalog.buyerListing(listing.id, 'DE');
   assert.equal(product.skus[0].price, 19.99);
   assert.equal(catalog.browse({ country: 'DE' }).items.find((p) => p.id === listing.id).delivered_price, 19.99);
-  assert.equal(catalog.buyerListing(listing.id, 'GB').skus[0].price, 25);
+  // no approved route to the UK: Kinan's all-inclusive price for the UK (landed.js), not the German delivered price
+  { const L = require('../src/services/landed'); const l2 = db.listings.get(listing.id);
+    assert.equal(catalog.buyerListing(listing.id, 'GB').skus[0].price, require('../src/services/charm').shopPrice(l2, l2.skus[0], 'GB', L.priceFor(l2, l2.skus[0], 'GB')).price); }
   const items = [{ listing_id: listing.id, mp_sku_id: product.skus[0].mp_sku_id, qty: 1 }];
   const { server } = require('../src/server');
   await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve));

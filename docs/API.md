@@ -79,6 +79,12 @@ Register a URL scheme in the app (e.g. `myseller://`) and pass it as `return_to`
 | PATCH | `/api/seller/me` | seller | Also accepts `logo` (data URL ≤ 200 KB), `description`, `return_policy` |
 | GET/POST | `/api/admin/wallet/:userId` | admin | POST `{ amount, reason }` — negative to deduct |
 | GET | `/api/admin/requests` · PATCH `/api/admin/requests/:id` | admin | `{ status: new\|quoted\|listed\|declined, reply, quote, listing_id }` |
+| GET | `/api/admin/taxes` | admin | Import duty and tax profile of every market (`vat`, `duty`, `duty_free_upto`, `flat_line`, `fee_line`, `fee_parcel`, `status`: verified / estimated / override) and the pricing rules (5% net) |
+| PUT | `/api/admin/taxes/:cc` | admin | Override one country's profile, numbers in the sale currency: `{ vat, duty, duty_free_upto, flat_line, flat_line_upto, fee_line, fee_parcel }`, or `{ remove: true }` |
+
+`POST /api/shipping/quote` also returns, for Kinan's own supplier products, `taxes_included: true` (duty and tax of the
+country are in the item prices), `consolidation_saving` (what grouping the cart into its real parcels saves; taken off the
+total) and `parcels`. A parcel that crosses a value threshold adds the difference to `import_fee`.
 
 ## Native app additions (Kinan Shop iOS / Android)
 | Method | Path | Who | Notes |
