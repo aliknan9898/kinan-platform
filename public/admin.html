@@ -1307,6 +1307,7 @@ const VIEWS = {
   async sellers(v) {
     const list = await api('/api/admin/sellers');
     const notice = me.owner ? await api('/api/admin/notices/company-uk-2026-12').catch(() => null) : null;
+    const brands = me.owner ? await api('/api/admin/brand-shops').catch(() => null) : null;
     // Which group a shop is in: identity to review first, then waiting, live, paused, suspended
     const group = (x) => (x.verification.state === 'submitted' ? 'review' : x.status === 'active' ? 'active' : x.status === 'paused' ? 'paused' : x.status === 'suspended' ? 'suspended' : 'pending');
     const GROUPS = [['all', 'All'], ['review', 'Identity to review'], ['active', 'Active'], ['paused', 'Paused'], ['pending', 'Waiting'], ['suspended', 'Suspended']];
@@ -1336,6 +1337,11 @@ const VIEWS = {
           <p><b>${esc(notice.subject)}</b></p>${notice.lines.map((l) => `<p class="small">${esc(l)}</p>`).join('')}
           <p class="muted small">Sellers who use Kinan in Arabic get the Arabic version. Each seller gets it once.</p>
           <button class="btn" id="sendnotice">Send to ${notice.to_send} sellers</button></details>` : notice && notice.already_sent ? `<p class="muted small" style="margin:10px 0 0">✓ Company notice sent to ${notice.already_sent} sellers.</p>` : ''}
+        ${brands ? `<details class="card" style="margin:12px 0 0"><summary><b>Company shops</b> — <span class="muted">${brands.filter((x) => x.exists).length} / ${brands.length} created</span></summary>
+          <p class="muted small">Ten specialised shops run by the company under their own names, filled from the Kinan catalogue every day. Each shop page says it is operated by KINAN COMMERCE LTD.</p>
+          <ul style="margin:6px 0;padding-inline-start:18px">${brands.map((x) => `<li><b>${esc(x.name)}</b> <span class="muted small">${esc(x.depts.join(', '))} · ${esc(x.email)} · ${x.exists ? `${x.products} products` : 'not created'}</span></li>`).join('')}</ul>
+          <div class="row" style="gap:8px;flex-wrap:wrap">${brands.some((x) => !x.exists) ? '<button class="btn" id="bsmake">Create the shops and download the sign-in PDF</button>' : ''}${brands.some((x) => x.exists) ? '<button class="btn ghost" id="bsreset">New temporary passwords (PDF)</button>' : ''}</div>
+          <p class="muted small">The PDF is shown only once. Keep it private; each shop must choose its own password at the first sign-in.</p></details>` : ''}
         <p class="muted small" style="margin:10px 0 0"><b>Pause</b> switches a shop off for a while: its products disappear from Kinan Shop, its orders and earnings stay. <b>Suspend</b> is for rule breaking.</p></div>
       <div class="shoplist">${shown.map((x) => `<div class="card shoprow">
         <div class="row" style="gap:12px;flex-wrap:nowrap;align-items:center">${logo(x)}<div style="min-width:0;flex:1"><b>${esc(x.shop_name)}</b>${x.official ? ' <span class="pill ok">Kinan</span>' : ''}<div class="muted small" style="overflow:hidden;text-overflow:ellipsis">${esc(x.email || '—')}${x.verification.name ? ` · ${esc(x.verification.name)}` : ''}</div></div>
@@ -1345,6 +1351,13 @@ const VIEWS = {
           <div><span class="pill ${ID[x.verification.state]?.[1] || ''}">${ID[x.verification.state]?.[0] || ''}</span>${x.paused_at ? `<span>Paused ${esc(new Date(x.paused_at).toLocaleDateString())}</span>` : ''}</div></div>
         <div class="row" style="gap:6px;flex-wrap:wrap">${actions(x)}</div></div>`).join('') || '<div class="card muted">No shops here.</div>'}</div>`;
     v.querySelectorAll('[data-sg]').forEach((b) => b.onclick = () => { v.dataset.sg = b.dataset.sg; render(); });
+    const brandPdf = async (reset) => {
+      const r = await api('/api/admin/brand-shops', 'POST', { reset });
+      if (r.pdf) { const a = document.createElement('a'); a.href = `data:application/pdf;base64,${r.pdf}`; a.download = `kinan-shop-sign-in-${new Date().toISOString().slice(0, 10)}.pdf`; document.body.appendChild(a); a.click(); a.remove(); }
+      alert(`${KinanLang.t('Shops created')}: ${r.created}`); render();
+    };
+    const bm = v.querySelector('#bsmake'); if (bm) bm.onclick = async () => { bm.disabled = true; try { await brandPdf(false); } catch (e) { alert(e.message); bm.disabled = false; } };
+    const br = v.querySelector('#bsreset'); if (br) br.onclick = async () => { if (!confirm(KinanLang.t('Give every company shop a new temporary password? The old passwords stop working.'))) return; br.disabled = true; try { await brandPdf(true); } catch (e) { alert(e.message); br.disabled = false; } };
     const sn = v.querySelector('#sendnotice');
     if (sn) sn.onclick = async () => {
       if (!confirm(KinanLang.t('Send this email to all sellers now?'))) return;

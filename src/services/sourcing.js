@@ -147,7 +147,7 @@ function prefs() {
     batch: Math.min(1000, Math.max(1, Math.floor(Number(p.batch) || 100))),
     daily: p.daily !== false, per_day: Math.min(1000, Math.max(0, Math.floor(Number(p.per_day ?? 1000)))),
     markup_pct: Math.min(400, Math.max(10, Number(p.markup_pct) || 70)),
-    min_cost: Math.max(0, Number(p.min_cost ?? 2)), max_cost: Math.min(300, Math.max(2, Number(p.max_cost) || 40)),
+    min_cost: Math.max(0, Number(p.min_cost ?? 2)), max_cost: Math.min(300, Math.max(2, Number(p.max_cost) || 80)),
     min_listed: p.demand_rule_99 ? Math.max(0, Math.floor(Number(p.min_listed ?? MIN_DEMAND))) : MIN_DEMAND, min_stock: Math.max(1, Math.floor(Number(p.min_stock) || 20)),
     max_days_eu: deliveryLimit(p.max_days_eu, 2, p.delivery_limit_3w),
     max_days_gb: deliveryLimit(p.max_days_gb, 2, p.delivery_limit_3w),

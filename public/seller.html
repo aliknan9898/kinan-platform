@@ -207,6 +207,7 @@ async function signOut() { await api('/api/auth/logout', 'POST').catch(() => {})
 const routes = [[/^#\/?$/, dashboard], [/^#\/products$/, products], [/^#\/add$/, addStart], [/^#\/catalog(?:\?(.*))?$/, catalogPage], [/^#\/edit\/([\w-]+)$/, editProduct], [/^#\/review$/, editorScreen], [/^#\/manual(?:\/([\w-]+)|\?(ae))?$/, manualForm], [/^#\/orders$/, orders], [/^#\/earnings$/, earnings], [/^#\/ebay$/, ebayPage], [/^#\/settings$/, settings]];
 async function route() {
   if (!me) return;
+  if (me.must_change_password) return newPasswordScreen();
   if (shop && shop.terms_ok === false) return termsScreen();
   if (needsVerification()) { try { await verifyScreen(); } catch (e) { $('#app').innerHTML = `<div class="kyc"><div class="empty"><h3>Couldn’t load this page</h3><p>${esc(e.message)}</p><button class="btn ghost" onclick="route()">Try again</button></div></div>`; } return; }
   shell();
@@ -219,6 +220,23 @@ async function route() {
 }
 window.addEventListener('hashchange', route);
 const refreshShop = async () => { shop = await api('/api/seller/me'); };
+/** Shops created by the company start with a temporary password: the first sign-in asks for a new one. */
+function newPasswordScreen() {
+  $('#app').innerHTML = `<div class="kyc"><section class="panel stack" style="max-width:440px;margin:40px auto">
+    <h2>Choose your own password</h2><p class="muted">You signed in with a temporary password. Choose a new one (at least 10 characters) to open your shop.</p>
+    <form id="npf" class="stack" autocomplete="off">
+      <label class="field">Temporary password<input name="current" type="password" required autocomplete="current-password"></label>
+      <label class="field">New password<input name="password" type="password" required minlength="10" autocomplete="new-password"></label>
+      <label class="field">New password again<input name="again" type="password" required minlength="10" autocomplete="new-password"></label>
+      <div class="small error" id="nperr" role="alert"></div>
+      <button class="btn">Save and continue</button></form></section></div>`;
+  $('#npf').onsubmit = async (e) => {
+    e.preventDefault(); const f = e.target; const err = $('#nperr'); err.textContent = '';
+    if (f.password.value !== f.again.value) { err.textContent = KinanLang.t('The two new passwords are not the same'); return; }
+    try { await api('/api/seller/password', 'POST', { current: f.current.value, password: f.password.value }); me = { ...me, must_change_password: false }; await refreshShop(); route(); toast('Password saved'); }
+    catch (x) { err.textContent = x.message; }
+  };
+}
 const NEXT_KEY = 'kinan_seller_next';
 function rememberNext(h) { try { localStorage.setItem(NEXT_KEY, JSON.stringify({ h, at: Date.now() })); } catch { /* private mode */ } }
 /** After signing in: go to the page the person was opening (saved less than 30 minutes ago). */

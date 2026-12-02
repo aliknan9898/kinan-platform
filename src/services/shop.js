@@ -51,6 +51,7 @@ function profilePatch(b) {
 
 function coverUrl(s) {
   if (!s.cover) return null;
+  if (/^\/assets\//.test(s.cover)) return s.cover; // a cover shipped with the site (company shops)
   const version = crypto.createHash('sha256').update(s.cover).digest('hex').slice(0, 12);
   return '/img/c/' + s.id + '?v=' + version;
 }
@@ -123,7 +124,7 @@ function publicShop(s, { full = false } = {}) {
   const official = Boolean(s.official);
   return {
     id: s.id, name: s.shop_name, logo: require('./catalog').logoUrl(s), description: s.description || (official ? KINAN_STORE.description : ''), products,
-    since: s.created_at, ...(official ? { official: true } : {}),
+    since: s.created_at, ...(official ? { official: true } : {}), ...(s.operated_by_company ? { operator: require('../config').config.operator.name } : {}),
     ...(full ? { return_policy: s.return_policy || DEFAULT_RETURNS, cover: coverUrl(s) || (official ? KINAN_STORE.cover : null), sections: storefrontSections(s), ...(official ? { highlights: KINAN_STORE.highlights } : {}) } : {})
   };
 }

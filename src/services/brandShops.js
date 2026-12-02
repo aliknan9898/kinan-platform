@@ -1,0 +1,138 @@
+// Copyright (c) 2026 Ali Almadhoun Mohammed Kinan. All rights reserved.
+// Proprietary and confidential. See LICENSE.
+'use strict';
+/**
+ * Specialised shops run by the company itself (KINAN COMMERCE LTD), each under its own brand name: one shop per
+ * kind of product, filled from the Kinan catalogue (the products Kinan sources and reviews) at Kinan's retail price.
+ *
+ * - The owner creates them once from Admin → Shops. Each gets a seller login (shop e-mail + a random temporary
+ *   password). The passwords are generated on the server and returned once, inside a PDF for the owner; only their
+ *   hashes are stored. They must be changed at the first sign-in. They are never in the code, the logs or the chat.
+ * - Every shop page says the shop is operated by KINAN COMMERCE LTD (the trader behind it: UK/EU consumer law).
+ * - fill(): adds the catalogue products of the shop's departments that it does not have yet (a daily job).
+ */
+const crypto = require('crypto');
+const db = require('../db');
+const auth = require('../auth');
+const { config } = require('../config');
+
+const SHOPS = [
+  { slug: 'casanova', name: 'Casa Nova', depts: ['home-kitchen'], colors: ['#C2410C', '#FFF4EC'],
+    en: 'Smart kitchen tools, cookware, storage and everything that makes home life easier — practical, good-looking and easy to clean.',
+    ar: 'أدوات مطبخ ذكية، وأواني طبخ، وتنظيم وتخزين، وكل ما يسهّل الحياة في البيت — عملية وجميلة وسهلة التنظيف.' },
+  { slug: 'lumenloft', name: 'Lumen & Loft', depts: ['home-decor'], colors: ['#7C5C2E', '#FBF6EC'],
+    en: 'Lighting, wall décor, bedding and fragrance to make every room warm and personal.',
+    ar: 'إضاءة، وديكور جدران، ومفروشات، وروائح تجعل كل غرفة دافئة وتشبهك.' },
+  { slug: 'greenpatio', name: 'Green Patio', depts: ['garden-outdoor'], colors: ['#2F6B3A', '#EFF7EE'],
+    en: 'Solar lights, gardening tools, camping and patio essentials for life outdoors.',
+    ar: 'إضاءة شمسية، وأدوات الحدائق، ومستلزمات التخييم والجلسات الخارجية.' },
+  { slug: 'pawhaven', name: 'Paw Haven', depts: ['pets'], colors: ['#B45309', '#FFF7E6'],
+    en: 'Toys, beds, feeding and grooming for dogs and cats — chosen for happy, comfortable pets.',
+    ar: 'ألعاب، وأسرّة، وتغذية، وعناية للكلاب والقطط — مختارة لراحة وسعادة حيواناتك.' },
+  { slug: 'glowtheory', name: 'Glow Theory', depts: ['beauty'], colors: ['#BE185D', '#FDF0F6'],
+    en: 'Hair styling, skin-care tools, nails and wellness — beauty tools for every day.',
+    ar: 'تصفيف الشعر، وأدوات العناية بالبشرة، والأظافر، والاسترخاء — أدوات جمال لكل يوم.' },
+  { slug: 'peakmotion', name: 'Peak Motion', depts: ['sports'], colors: ['#1D4ED8', '#EEF3FF'],
+    en: 'Home fitness, cycling, swimming and running gear to keep you moving.',
+    ar: 'معدات اللياقة المنزلية، والدراجات، والسباحة، والجري لتبقى في حركة دائماً.' },
+  { slug: 'voltcorner', name: 'Volt Corner', depts: ['electronics', 'phone'], colors: ['#0E7490', '#ECFBFE'],
+    en: 'Audio, smart gadgets, chargers, cases and phone accessories that work with your devices.',
+    ar: 'سماعات، وأجهزة ذكية، وشواحن، وأغطية، وإكسسوارات هواتف تناسب أجهزتك.' },
+  { slug: 'drivegear', name: 'Drive Gear', depts: ['car'], colors: ['#374151', '#F2F4F7'],
+    en: 'Car organisers, phone holders, cleaning and in-car tech for every journey.',
+    ar: 'منظمات السيارة، وحوامل الهاتف، والتنظيف، وتقنيات السيارة لكل رحلة.' },
+  { slug: 'littlenest', name: 'Little Nest', depts: ['baby-kids', 'toys'], colors: ['#7C3AED', '#F5F0FF'],
+    en: 'Baby care, feeding, kids room and toys that are safe, fun and made to last.',
+    ar: 'العناية بالرضّع، والتغذية، وغرفة الأطفال، وألعاب آمنة وممتعة وتدوم.' },
+  { slug: 'urbanthread', name: 'Urban Thread', depts: ['fashion'], colors: ['#111827', '#F6F5F2'],
+    en: 'Bags, watches, jewellery and everyday accessories with a clean modern style.',
+    ar: 'حقائب، وساعات، ومجوهرات، وإكسسوارات يومية بأسلوب عصري أنيق.' }
+];
+
+const emailOf = (s) => `${s.slug}@kinan.shop`;
+const findShop = (s) => db.sellers.find((x) => x.brand_slug === s.slug);
+/** A random temporary password: 14 characters, letters and digits that are easy to read (no 0/O, 1/l/I). */
+function tempPassword() {
+  const A = 'ABCDEFGHJKMNPQRSTUVWXYZabcdefghjkmnpqrstuvwxyz23456789';
+  let out = ''; const bytes = crypto.randomBytes(32);
+  for (let i = 0; out.length < 14; i++) out += A[bytes[i] % A.length];
+  return `${out.slice(0, 5)}-${out.slice(5, 10)}-${out.slice(10)}`;
+}
+const description = (s) => `${s.en}\n\n${s.ar}`;
+
+/** Create the shops that do not exist yet; with `reset`, give every brand shop a new temporary password. */
+function create({ reset = false } = {}) {
+  const out = [];
+  for (const s of SHOPS) {
+    let seller = findShop(s); let password = null;
+    if (!seller) {
+      password = tempPassword();
+      const email = emailOf(s);
+      if (auth.usersByEmail(email).length) throw auth.httpError(409, `${email} is already used by another account`);
+      const user = db.users.insert({ email, name: s.name, role: 'seller', status: 'active', pass: auth.hashPassword(password), must_change_password: true, created_by: 'brand_shops' });
+      seller = db.sellers.insert({
+        user_id: user.id, shop_name: s.name, brand_slug: s.slug, operated_by_company: true, status: 'active', verified_manually: true,
+        commission_pct: 0, auto_pay: false, taobao: null, description: description(s), return_policy: '',
+        logo: `/assets/shop-${s.slug}-logo.png`, cover: `/assets/shop-${s.slug}-cover.jpg`,
+        terms: { version: auth.SELLER_TERMS_VERSION, accepted_at: Date.now(), by: 'company' }
+      });
+      db.users.update(user.id, { seller_id: seller.id });
+    } else if (reset) {
+      password = tempPassword();
+      db.users.update(seller.user_id, { pass: auth.hashPassword(password), must_change_password: true });
+      for (const x of db.sessions.all((y) => y.user_id === seller.user_id)) db.sessions.remove(x.id);
+    }
+    out.push({ slug: s.slug, name: s.name, id: seller.id, email: emailOf(s), password, specialty: s.en.split(' — ')[0].split('.')[0] });
+  }
+  return out;
+}
+
+/** Add the catalogue products of each brand shop's departments it does not have yet (up to `max` per shop per run). */
+async function fill({ max = 60 } = {}) {
+  const kc = require('./kinanCatalog');
+  const kinan = require('./buyforme').systemSeller().id;
+  const res = {};
+  for (const s of SHOPS) {
+    const seller = findShop(s); if (!seller || seller.status !== 'active') continue;
+    const have = new Set(db.listings.peek((l) => l.seller_id === seller.id && l.from_kinan && l.status !== 'removed').map((l) => l.from_kinan));
+    const want = db.listings.peek((l) => l.seller_id === kinan && l.status === 'active' && ['cj', 'aliexpress'].includes(l.source) && !have.has(l.id)
+      && (l.collections || []).some((c) => s.depts.includes(c)) && (l.images || []).length >= 3 && (l.skus || []).some((k) => k.stock > 0 && k.cost_sale > 0))
+      .sort((a, b) => (Number(b.sourcing?.quality) || 0) - (Number(a.sourcing?.quality) || 0) || (b.created_at || 0) - (a.created_at || 0))
+      .slice(0, max);
+    let added = 0;
+    for (const l of want) {
+      // Same price as in the Kinan store; never under the Kinan price
+      const prices = {};
+      for (const k of l.skus || []) if (k.cost_sale > 0) { const kp = kc.kinanPrice(k, l); prices[k.mp_sku_id] = Math.round(Math.max(Number(k.price) || 0, kp * 1.15, kp + 1) * 100) / 100; }
+      try { kc.add(seller, l.id, { prices }, { picked: true }); added++; } catch { /* sold out or changed: next */ }
+      if (added % 10 === 0) await new Promise((r) => setImmediate(r)); // keep the site responsive
+    }
+    res[s.slug] = added;
+  }
+  return res;
+}
+
+/** The credentials PDF for the owner (only the shops whose password was just set). */
+function credentialsPdf(list) {
+  const { PDF } = require('../pdf');
+  const doc = new PDF({ title: 'Shop sign-in details', author: config.operator.name });
+  const L = 48; const R = doc.w - 48; const INK = '#14213D'; const MUTED = '#5F6B7A';
+  doc.text('Shop sign-in details — CONFIDENTIAL', L, 60, { size: 16, bold: true, color: INK });
+  doc.text(`${config.operator.name} · created ${new Date().toISOString().slice(0, 10)}`, L, 80, { size: 9, color: MUTED });
+  let y = 104;
+  for (const ln of doc.wrap('Sign in at https://kinan.shop/seller. Each password is temporary: the shop must choose a new one at the first sign-in. Keep this file private, give each person only their own line, and delete the file once the passwords are changed.', R - L, 9)) { doc.text(ln, L, y, { size: 9, color: MUTED }); y += 12; }
+  y += 10;
+  doc.text('Shop', L, y, { size: 9, bold: true, color: INK }); doc.text('Specialty', L + 120, y, { size: 9, bold: true, color: INK });
+  doc.text('Username (e-mail)', L + 270, y, { size: 9, bold: true, color: INK }); doc.text('Temporary password', R, y, { size: 9, bold: true, color: INK, align: 'right' });
+  y += 6; doc.line(L, y, R, y, { color: '#D0D5DD', width: 0.6 }); y += 16;
+  for (const s of list.filter((x) => x.password)) {
+    doc.text(s.name, L, y, { size: 10, bold: true, color: INK });
+    doc.text(String(s.specialty).slice(0, 28), L + 120, y, { size: 8.5, color: MUTED });
+    doc.text(s.email, L + 270, y, { size: 9.5, color: INK });
+    doc.text(s.password, R, y, { size: 10.5, bold: true, color: INK, align: 'right' });
+    y += 24;
+  }
+  return doc.toBuffer();
+}
+
+module.exports = { SHOPS, create, fill, credentialsPdf, tempPassword };

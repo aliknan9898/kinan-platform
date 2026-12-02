@@ -1366,6 +1366,7 @@ async function shopPage(sellerId) {
           <button type="button" class="btn sm quiet" id="sshare">${ICONS.share} Share</button>
         </div>
         ${sh.description ? `<p class="storefront-description" dir="auto">${esc(sh.description)}</p>` : ''}
+        ${sh.operator ? `<p class="small muted" style="padding:0 16px 12px;margin:0">${esc(KinanLang.t('Operated by KINAN COMMERCE LTD'))}</p>` : ''}
         ${sh.highlights?.length ? `<ul class="storefront-highlights">${sh.highlights.map((h) => `<li>${esc(h)}</li>`).join('')}</ul>` : ''}
       </header>
       <section class="stack" aria-labelledby="store-products">

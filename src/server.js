@@ -714,6 +714,20 @@ r('POST', '/api/buyer/password', BUYER, async ({ req, user }) => {
   throttle(clientIp(req));
   try { return require('./services/account').changePassword(user, await readJson(req), auth.tokenFromRequest(req)); } catch (e) { if (e.status === 401) recordFailure(clientIp(req)); throw e; }
 });
+// Seller (and Kinan store staff) password: also replaces a temporary password
+r('POST', '/api/seller/password', SELLER, async ({ req, user }) => {
+  throttle(clientIp(req));
+  const b = await readJson(req); const u = db.users.get(user.id);
+  if (!u?.pass) throw httpError(409, 'This account has no password — use “Forgot password”');
+  if (!auth.checkPassword(String(b?.current || ''), u.pass)) { recordFailure(clientIp(req)); throw httpError(401, 'Your current password is not correct'); }
+  const next = String(b?.password || '');
+  if (next.length < 10) throw httpError(400, 'The new password must be at least 10 characters');
+  if (next === b.current) throw httpError(400, 'Choose a password different from the temporary one');
+  db.users.update(u.id, { pass: auth.hashPassword(next), must_change_password: false });
+  const keep = auth.tokenFromRequest(req); const crypto = require('crypto'); const keepHash = keep ? crypto.createHash('sha256').update(keep).digest('hex') : null;
+  for (const s of db.sessions.all((x) => x.user_id === u.id && x.token_hash !== keepHash)) db.sessions.remove(s.id);
+  return { ok: true };
+});
 r('GET', '/api/buyer/account/delete', BUYER, async ({ user }) => require('./services/account').deletionCheck(user));
 r('POST', '/api/buyer/account/delete', BUYER, async ({ req, res, user }) => {
   throttle(clientIp(req));
@@ -1288,6 +1302,21 @@ r('GET', '/api/admin/reviews', CARE, async () => db.reviews.all().sort((a, b) =>
 r('PATCH', '/api/admin/reviews/:id', CARE, async ({ req, params }) => { const x = db.reviews.get(params.id); if (!x) throw httpError(404, 'Not found'); const b = await readJson(req); growth.resetRatings(); return db.reviews.update(x.id, { status: b.status === 'hidden' ? 'hidden' : 'published' }); });
 r('POST', '/api/admin/orders/:id/cancel', FIN, async ({ params, user }) => orders.decorate(await orders.cancelOrder(params.id, user.id)));
 r('GET', '/api/admin/staff-roles', ADMIN, async () => auth.STAFF_ROLES);
+// Specialised shops run by the company (owner only). Temporary passwords are returned once, inside the PDF.
+r('GET', '/api/admin/brand-shops', ADMIN, async ({ user }) => {
+  if (!user.owner) throw httpError(403, 'Owner only');
+  const B = require('./services/brandShops');
+  return B.SHOPS.map((s) => { const x = db.sellers.find((y) => y.brand_slug === s.slug); return { slug: s.slug, name: s.name, depts: s.depts, email: `${s.slug}@kinan.shop`, exists: Boolean(x), id: x?.id || null, status: x?.status || null, products: x ? db.listings.peek((l) => l.seller_id === x.id && l.status === 'active').length : 0 }; });
+});
+r('POST', '/api/admin/brand-shops', ADMIN, async ({ req, user }) => {
+  if (!user.owner) throw httpError(403, 'Owner only');
+  const B = require('./services/brandShops');
+  const b = await readJson(req);
+  const shops = B.create({ reset: b?.reset === true });
+  const fresh = shops.filter((s) => s.password);
+  setImmediate(() => B.fill({ max: 60 }).then((r) => console.log('[brand-shops] filled', JSON.stringify(r))).catch((e) => console.warn('[brand-shops] fill', e.message)));
+  return { created: fresh.length, shops: shops.map(({ password, ...s }) => s), ...(fresh.length ? { pdf: B.credentialsPdf(shops).toString('base64') } : {}) };
+});
 // One-off notices to all sellers (owner only; each seller gets each notice once)
 r('GET', '/api/admin/notices/:id', ADMIN, async ({ user, params }) => { if (!user.owner) throw httpError(403, 'Owner only'); return require('./services/notices').preview(params.id) || Promise.reject(httpError(404, 'Unknown notice')); });
 r('POST', '/api/admin/notices/:id/send', ADMIN, async ({ user, params }) => { if (!user.owner) throw httpError(403, 'Owner only'); return require('./services/notices').send(params.id) || Promise.reject(httpError(404, 'Unknown notice')); });
@@ -1792,6 +1821,8 @@ const server = http.createServer(async (req, res) => {
         Object.assign(ctx, auth.requireRole(user, ...rt.roles));
         auditCtx.user = ctx.user || user;
         if (ctx.user?.store_staff && STORE_STAFF_BLOCKED.test(p)) throw httpError(403, 'Only the owner can do this for the Kinan store');
+        // A temporary password (shops created by the company) must be replaced before anything else
+        if (p.startsWith('/api/seller/') && p !== '/api/seller/password' && p !== '/api/seller/me' && db.users.get(ctx.user?.id)?.must_change_password) throw httpError(403, 'Please choose a new password first');
         const needsSellerTerms = p.startsWith('/api/seller/') && ctx.seller &&
           !['/api/seller/terms', '/api/seller/verification', '/api/seller/verification/scan'].includes(p) &&
           (req.method !== 'GET' || p === '/api/seller/taobao/connect');
@@ -1847,6 +1878,7 @@ function startJobs() {
   every(config.orderSyncMinutes * 60e3, orders.syncOpen);
   every(30 * 60e3, () => require('./services/tracking').refreshOpen()); // parcel steps + milestone notices (left the country, arrived, out for delivery, delivered)
   every(3600e3, catalog.resyncStale);
+  every(3600e3, async () => { if (new Date().getUTCHours() === 6) { const r = await require('./services/brandShops').fill({ max: 40 }); console.log('[brand-shops] daily fill', JSON.stringify(r)); } });
   every(6 * 3600e3, sellerAuth.refreshAllDue);
   every(3600e3, async () => cleanup());
   every(3600e3, async () => warehouse.releaseExpired());

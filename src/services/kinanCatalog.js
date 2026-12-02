@@ -20,6 +20,7 @@ const kinanId = () => require('./buyforme').systemSeller().id;
 let curListing = null;
 const kinanPrice = (s, l = curListing) => money(Math.max(Number(s.cost_sale || 0) * (1 + PCT() / 100), l ? require('./landed').minPrice(l, s) : 0));
 
+const isOffered = (l) => l.seller_id === kinanId() && l.status === 'active' && ['cj', 'aliexpress'].includes(l.source) && list(l.skus).some((s) => s.stock > 0 && s.cost_sale > 0);
 const offered = () => db.listings.all((l) => l.seller_id === kinanId() && l.status === 'active' && ['cj', 'aliexpress'].includes(l.source) && list(l.skus).some((s) => s.stock > 0 && s.cost_sale > 0));
 
 /** One page of the catalogue, without supplier details. */
@@ -61,11 +62,12 @@ function details(seller, id) {
 }
 
 /** Add a catalogue product to the seller's shop with their prices ({ prices: { mp_sku_id: price } } or { markup_pct }). */
-function add(seller, id, b = {}) {
+function add(seller, id, b = {}, { picked = false } = {}) {
   if (seller.status !== 'active') throw httpError(403, 'Your shop must be approved before adding products');
   id = original(id);
   const src = db.listings.get(id);
-  if (!src || !offered().some((x) => x.id === id)) throw httpError(404, 'This product is not in the Kinan catalogue any more');
+  // `picked`: the caller already chose an offered product (brandShops.fill), so the whole catalogue is not scanned again
+  if (!src || !(picked ? isOffered(src) : offered().some((x) => x.id === id))) throw httpError(404, 'This product is not in the Kinan catalogue any more');
   if (db.listings.find((l) => l.seller_id === seller.id && l.from_kinan === id && l.status !== 'removed')) throw httpError(409, 'This product is already in your shop');
   const pct = b.markup_pct !== undefined && b.markup_pct !== '' ? Math.min(500, Math.max(0, Number(b.markup_pct))) : null;
   const skus = list(src.skus).filter((s) => s.cost_sale > 0).map((s) => {

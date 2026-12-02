@@ -33,7 +33,7 @@ function prefs() {
     max_days: require('./sourcing').deliveryLimit(p.max_days, 3, p.delivery_limit_3w),
     min_orders: p.demand_rule_99 ? Math.max(MIN_SUPPLIER_ORDERS, Math.floor(Number(p.min_orders) || 0)) : MIN_SUPPLIER_ORDERS,
     markup_pct: Math.min(400, Math.max(10, Number(p.markup_pct) || require('./sourcing').prefs().markup_pct)),
-    min_cost: Math.max(0, Number(p.min_cost ?? 1)), max_cost: Math.min(300, Math.max(2, Number(p.max_cost) || 40))
+    min_cost: Math.max(0, Number(p.min_cost ?? 1)), max_cost: Math.min(300, Math.max(2, Number(p.max_cost) || 80))
   };
 }
 function savePrefs(b = {}) {
