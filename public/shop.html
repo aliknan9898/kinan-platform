@@ -65,6 +65,12 @@
   .search .scam { flex: none; width: 36px; height: 36px; border: 0; border-radius: 50%; background: transparent; color: var(--muted); cursor: pointer; display: grid; place-items: center; }
   .search .scam:hover { background: var(--chip); color: var(--ink, inherit); }
   .search .scam svg { width: 21px; height: 21px; }
+  #photo-source { box-sizing: border-box; inline-size: min(360px, calc(100% - 32px)); padding: 18px; border: 1px solid var(--line); border-radius: 20px; background: var(--paper, var(--surface, Canvas)); color: var(--ink); }
+  #photo-source::backdrop { background: rgb(0 0 0 / 55%); }
+  #photo-source .btn { min-block-size: 46px; }
+  .photo-progress { margin-block: 12px; }
+  .photo-progress progress { display: block; inline-size: 100%; block-size: 7px; accent-color: var(--brand, #059669); }
+  @media (prefers-reduced-motion: reduce) { .photo-progress progress { display: none; } }
   .photohead { display: flex; gap: 14px; align-items: center; margin: 6px 0 12px; }
   .photosec { font-size: 18px; margin: 18px 0 10px; }
   .photo-card .pill { display: inline-block; margin-top: 2px; }
@@ -411,6 +417,7 @@ dialog.cdlg { width: min(520px, 100vw); max-height: min(720px, 100dvh); border-r
       <button type="button" class="sclear" aria-label="Clear">×</button>
       <button type="button" class="scam" id="scam" aria-label="Search by photo" title="Search by photo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8.5A2.5 2.5 0 0 1 6.5 6h1.6l1.4-2h5l1.4 2h1.6A2.5 2.5 0 0 1 20 8.5v8A2.5 2.5 0 0 1 17.5 19h-11A2.5 2.5 0 0 1 4 16.5z"/><circle cx="12" cy="12.3" r="3.4"/></svg></button>
       <input type="file" accept="image/*" id="scamfile" hidden>
+      <input type="file" accept="image/*" capture="environment" id="scamcapture" hidden>
       <button class="sgo" aria-label="Search"><span id="sgoicon"></span><b>Search</b></button>
       <div class="ssug" id="ssug" role="listbox"></div>
     </form>
@@ -838,8 +845,10 @@ const TD = (p) => (KinanLang.lang === 'ar' && p.description_ar) || p.description
 // ---------- shell ----------
 $('#brand').innerHTML = K.brand('Shop');
 $('#sicon').innerHTML = ICONS.search;
-$('#scam').onclick = () => $('#scamfile').click();
-$('#scamfile').onchange = (e) => { const f = e.target.files[0]; e.target.value = ''; searchByPhoto(f); };
+$('#scam').onclick = photoSource;
+for (const input of ['#scamfile', '#scamcapture']) {
+  $(input).onchange = (e) => { const file = e.target.files[0]; e.target.value = ''; searchByPhoto(file); };
+}
 $('#sgoicon').innerHTML = ICONS.search;
 $('#nav-sell').innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 9.5 5 4.5h14l1.5 5"/><path d="M3.5 9.5a2.8 2.8 0 0 0 5.6 0 2.9 2.9 0 0 0 5.8 0 2.8 2.8 0 0 0 5.6 0"/><path d="M5 12v7.5h14V12"/><path d="M10 19.5v-4.5h4v4.5"/></svg>';
 $('#nav-orders').innerHTML = ICONS.box;
@@ -1639,7 +1648,7 @@ async function product(id) {
         <div class="stack" id="qa"></div>
       </div>
     </div>
-    <div id="together"></div><div id="similar"></div><div id="seenrow"></div>`;
+    <div id="together"></div><div data-photo-alternatives="${esc(p.id)}">${photoAlternatives(p.id)}</div><div id="similar"></div><div id="seenrow"></div>`;
   Seen.add(p.id);
   loadQA(p);
   showEta(p.id);
@@ -2774,6 +2783,25 @@ async function pointsPage() {
 // ---------- search by photo ----------
 let photoResult = null;
 let photoSearchVersion = 0;
+function photoSource() {
+  const d = document.createElement('dialog');
+  d.id = 'photo-source';
+  d.dir = KinanLang.lang === 'ar' ? 'rtl' : 'ltr';
+  d.setAttribute('aria-labelledby', 'photo-source-title');
+  d.innerHTML = `<form method="dialog" class="stack">
+    <h2 id="photo-source-title">${esc(KinanLang.t('Search by photo'))}</h2>
+    <button class="btn" type="button" data-picker="scamcapture">${esc(KinanLang.t('Open camera'))}</button>
+    <button class="btn ghost" type="button" data-picker="scamfile">${esc(KinanLang.t('Open gallery'))}</button>
+    <button class="btn quiet">${esc(KinanLang.t('Cancel'))}</button>
+  </form>`;
+  d.addEventListener('close', () => d.remove(), { once: true });
+  for (const button of $$('[data-picker]', d)) button.onclick = () => {
+    d.close();
+    $('#' + button.dataset.picker).click();
+  };
+  document.body.append(d);
+  d.showModal();
+}
 function shrinkPhoto(file, max = 900, quality = 0.82) {
   return new Promise((resolve, reject) => {
     const img = new Image(); const url = URL.createObjectURL(file);
@@ -2804,41 +2832,47 @@ async function searchByPhoto(file) {
   try { data = await shrinkPhoto(file); } catch (e) { if (isCurrent()) toast(e.message); return; }
   if (!isCurrent()) return;
   // The search starts as soon as the photo is chosen or taken: first what it shows, then the products
-  photoResult = { image: data, loading: 'look' };
+  photoResult = { image: data, loading: 'look', country };
   if (location.hash === '#/photo') photoPage(); else location.hash = '#/photo';
   try {
-    const recognized = await api('/api/search/image', 'POST', { image: data });
+    const recognized = await api('/api/search/image', 'POST', { image: data, include_catalog: true });
     if (!isCurrent()) return;
     if (!recognized.query) {
-      photoResult = { image: data, message: recognized.message };
+      photoResult = { image: data, country, message: recognized.message };
     } else {
-      photoResult = { image: data, loading: 'search', query: recognized.query };
-      if (location.hash === '#/photo') photoPage();
-      const small = await searchPhoto(file).catch(() => null);
-      if (!isCurrent()) return;
-      const found = await api('/api/search/image/products', 'POST', { search_image: small, query: recognized.query, alternatives: recognized.alternatives, criteria: recognized.criteria });
-      if (!isCurrent()) return;
-      photoResult = { image: data, query: recognized.query, items: found.items || [], ...(found.items && found.items.length ? {} : { message: found.message || 'We could not find a product close to your photo' }) };
+      const items = recognized.items || [];
+      photoResult = { image: data, country, query: recognized.query, items };
+      if (!items.some((item) => item.match === 'exact')) {
+        photoResult.loading = 'search';
+        if (location.hash === '#/photo') photoPage();
+        const small = await searchPhoto(file).catch(() => null);
+        if (!isCurrent()) return;
+        const found = await api('/api/search/image/products', 'POST', { search_image: small, query: recognized.query, alternatives: recognized.alternatives, criteria: recognized.criteria });
+        if (!isCurrent()) return;
+        photoResult = { ...photoResult, loading: null, items: found.items || items, message: found.message };
+      }
     }
   } catch (e) {
     if (!isCurrent()) return;
-    photoResult = { image: data, error: e.message };
+    photoResult = { ...photoResult, loading: null, error: e.message };
   }
   if (location.hash === '#/photo') photoPage();
+  else refreshPhotoAlternatives();
   photoPrices(version);
 }
 
 // Prices arrive card by card (3 at a time): KINAN's price for the customer's country, or "price unavailable"
 async function photoPrices(version) {
   for (let round = 0; round < 4; round++) {
-    const r = photoResult; if (!r || !r.items || version !== photoSearchVersion) return;
+    const r = photoResult; if (!r?.items || version !== photoSearchVersion || r.country !== window.KinanCountry) return;
     const refs = r.items.filter((x) => x.price_status === 'pending').slice(0, 3).map((x) => x.ref);
     if (!refs.length) return;
     let got;
     try { got = await api('/api/search/image/quotes', 'POST', { refs }); } catch { got = { quotes: refs.map((ref) => ({ ref, price_status: 'unavailable', reason: 'Price unavailable right now — try again later' })) }; }
-    if (version !== photoSearchVersion || photoResult !== r) return;
+    if (version !== photoSearchVersion || photoResult !== r || r.country !== window.KinanCountry) return;
     for (const q of got.quotes || []) { const it = r.items.find((x) => x.ref === q.ref); if (it) Object.assign(it, q, { image: it.image || q.image || null }); }
     if (location.hash === '#/photo') paintPhotoCards();
+    else refreshPhotoAlternatives();
   }
   // cards further down are priced when opened
   const r = photoResult; if (r && r.items) { r.items.forEach((x) => { if (x.price_status === 'pending') x.price_status = 'open'; }); if (location.hash === '#/photo') paintPhotoCards(); }
@@ -2851,12 +2885,12 @@ function photoCard(item) {
     : item.price_status === 'open' ? KinanLang.t('See price') : KinanLang.t('Price unavailable');
   const note = item.price_status === 'unavailable' || item.price_status === 'review' ? (item.reason || 'Price unavailable — not for sale until Kinan verifies it') : item.days ? `${KinanLang.t('Delivery')} ${item.days} ${KinanLang.t('days')}` : '';
   const duty = item.price_status === 'ready' && item.import_duty_at_checkout ? `<div class="muted small">${esc(KinanLang.t('+ EU import duty at checkout'))}</div>` : '';
-  return `<a class="card photo-card" href="${href}" data-ref="${esc(item.ref)}">
+  return `<a class="card photo-card" href="${href}" data-ref="${esc(item.ref || item.listing_id)}">
     <div class="ph">${item.image ? K.img(item.image, 350, 'alt="" loading="lazy"') : noImg}<span class="tag${item.price_status === 'ready' ? '' : ' muted'}" data-price>${esc(tag)}</span></div>
-    <div class="body"><div class="t" dir="auto" data-no-tr>${esc(item.title)}</div>
+    <div class="body"><div class="t" dir="auto" data-no-tr>${esc(T(item))}</div>
       <div class="small"><span class="pill ${item.match === 'exact' ? 'ok' : ''}">${esc(KinanLang.t(item.match === 'exact' ? 'Exact match' : 'Similar'))}</span></div>
       ${note ? `<div class="muted small">${esc(KinanLang.t(note))}</div>` : ''}${duty}
-      <div class="muted small">${esc(KinanLang.t('Sold by'))} <b>Kinan</b></div></div></a>`;
+      <div class="muted small">${esc(KinanLang.t('Sold by'))} <b>${esc(item.shop || 'Kinan')}</b></div></div></a>`;
 }
 function paintPhotoCards() {
   const r = photoResult; const box = $('#photocards'); if (!box || !r || !r.items) return;
@@ -2867,15 +2901,32 @@ function paintPhotoCards() {
 
 function photoPage() {
   const v = $('#view'); const r = photoResult;
-  if (!r) { location.hash = '#/'; return; }
+  if (!r || r.country !== window.KinanCountry) { location.hash = '#/'; return; }
   const head = `<div class="photohead"><img src="${esc(r.image)}" alt=""><div><h1 style="font-size:22px">${esc(KinanLang.t('Search by photo'))}</h1>${r.query ? `<p dir="auto" class="muted">${esc(KinanLang.t('Looks like'))} <b data-no-tr>${esc(r.query)}</b></p>` : ''}<button class="btn quiet" type="button" id="again">${esc(KinanLang.t('Another photo'))}</button></div></div>`;
   const items = r.items || [];
-  const content = r.loading ? `<p class="muted" role="status">${esc(KinanLang.t(r.loading === 'look' ? 'Looking at your photo…' : 'Searching Kinan for this product…'))}</p>${skeletonGrid()}`
-    : items.length ? '<div id="photocards"></div>'
+  const message = r.loading === 'look' ? 'Looking at your photo…' : 'Looking for more matches…';
+  const progress = r.loading ? `<div class="photo-progress stack" role="status"><p class="muted">${esc(KinanLang.t(message))}</p><progress aria-label="${esc(KinanLang.t(message))}"></progress></div>` : '';
+  const content = items.length ? '<div id="photocards"></div>'
+    : r.loading ? skeletonGrid()
     : `<div class="empty"><h3>${esc(KinanLang.t(r.error || r.message || 'We could not find a product close to your photo'))}</h3><p class="muted">${esc(KinanLang.t('Try another photo, or search with words.'))}</p></div>`;
-  v.innerHTML = `<a class="back" href="#/">${ICONS.back} Shop</a>${head}${content}`;
+  v.innerHTML = `<a class="back" href="#/">${ICONS.back} Shop</a>${head}${progress}${content}`;
   if (items.length) paintPhotoCards();
-  $('#again').onclick = () => $('#scamfile').click();
+  $('#again').onclick = photoSource;
+}
+
+function photoAlternatives(key) {
+  const result = photoResult;
+  if (!result || result.country !== window.KinanCountry) return '';
+  const items = result.items || [];
+  const identifies = (item) => item.listing_id === key || item.ref === key;
+  if (!items.some(identifies)) return '';
+  const other = items.filter((item) => !identifies(item)).slice(0, 8);
+  return other.length ? `<section class="stack"><h2 class="photosec">${esc(KinanLang.t('More matches from your photo'))}</h2><div class="grid">${other.map(photoCard).join('')}</div></section>` : '';
+}
+
+function refreshPhotoAlternatives() {
+  const section = $('[data-photo-alternatives]');
+  if (section) section.innerHTML = photoAlternatives(section.dataset.photoAlternatives);
 }
 
 // A product found by photo that Kinan does not sell yet: Kinan's own page (photos, options, price for the customer's
@@ -2884,10 +2935,13 @@ async function photoItemPage(ref) {
   const v = $('#view');
   v.innerHTML = `<div class="pdp"><div class="skeleton" style="aspect-ratio:1"></div><div class="stack"><div class="skeleton" style="height:32px"></div><div class="skeleton" style="height:120px"></div></div></div>`;
   let p;
+  const country = window.KinanCountry;
+  const current = () => location.hash === `#/photo/item/${ref}` && country === window.KinanCountry;
   try { p = await api(`/api/search/image/item/${encodeURIComponent(ref)}`); } catch (e) {
+    if (!current()) return;
     v.innerHTML = `<a class="back" href="#/photo">${ICONS.back} ${esc(KinanLang.t('Search by photo'))}</a><div class="empty"><h3>${esc(KinanLang.t(e.message))}</h3></div>`; return;
   }
-  if (!location.hash.startsWith(`#/photo/item/${ref}`)) return;
+  if (!current()) return;
   if (p.listing_id) { location.replace(`#/p/${p.listing_id}`); return; }
   let sku = p.skus.find((s) => s.purchasable) || p.skus.find((s) => s.in_stock) || p.skus[0]; let qty = 1; let imgIdx = 0; let optImg = false;
   const days = p.delivery ? (p.delivery.min_days && p.delivery.min_days < p.delivery.max_days ? `${p.delivery.min_days}–${p.delivery.max_days}` : String(p.delivery.max_days)) : '';
@@ -2903,9 +2957,9 @@ async function photoItemPage(ref) {
         </div>
         ${p.option_groups ? `<div class="stack" id="optgroups">${p.option_groups.map((g, gi) => `<div class="optgroup"><div class="oghead"><b>${esc(optName(g.name))}:</b><span data-ogsel="${gi}"></span></div>
           <div class="variants">${g.values.map((o) => `<button type="button" data-og="${gi}" data-ov="${esc(o.value)}" class="${o.image ? 'pic' : ''}">${o.image ? K.img(o.image, 120, 'alt="" loading="lazy"') : ''}<span>${esc(o.value)}</span></button>`).join('')}</div></div>`).join('')}</div>`
-        : p.skus.length > 1 ? `<div class="stack"><h3>${esc(KinanLang.t('Option'))}</h3><div class="variants" id="variants">${p.skus.map((s) => `<button data-sku="${esc(s.id)}" ${s.in_stock ? '' : 'disabled'}>${esc(variantLabel(s.props))}</button>`).join('')}</div></div>` : ''}
-        <div class="row"><div class="qty"><button type="button" id="qm" aria-label="Less">−</button><input id="qv" inputmode="numeric" value="1" aria-label="Quantity"><button type="button" id="qp" aria-label="More">+</button></div><span class="muted" id="stock"></span></div>
-        <div class="row"><button class="btn" id="add" style="flex:1">${esc(KinanLang.t('Add to cart'))}</button></div>
+        : p.skus.length > 1 ? `<div class="stack"><h3>${esc(KinanLang.t('Option'))}</h3><div class="variants" id="variants">${p.skus.map((s) => `<button data-sku="${esc(s.id)}" ${s.in_stock || p.review_required ? '' : 'disabled'}>${esc(variantLabel(s.props))}</button>`).join('')}</div></div>` : ''}
+        ${p.review_required ? '' : `<div class="row"><div class="qty"><button type="button" id="qm" aria-label="Less">−</button><input id="qv" inputmode="numeric" value="1" aria-label="Quantity"><button type="button" id="qp" aria-label="More">+</button></div><span class="muted" id="stock"></span></div>
+        <div class="row"><button class="btn" id="add" style="flex:1">${esc(KinanLang.t('Add to cart'))}</button></div>`}
         <div class="small" id="photonote" role="status"></div>
         ${days ? `<div class="panel flat stack small"><div class="eta"><div><span class="muted">${esc(KinanLang.t('Delivery'))}</span><b>${esc(days)} ${esc(KinanLang.t('days'))}</b></div><div><span class="muted">Tracking</span><b>Included</b></div></div>
           <div class="muted">This item is sent in its own parcel, so it may arrive separately from your other items.</div></div>` : ''}
@@ -2913,7 +2967,7 @@ async function photoItemPage(ref) {
         <details class="panel flat small"><summary><b>${esc(KinanLang.t('Returns'))}</b></summary><p class="desc" style="margin-top:8px">${esc(p.return_policy || 'Returns are accepted only for items that arrive damaged or different from the listing. Contact Kinan support within 7 days of delivery with photos.')}</p></details>
         ${p.description ? `<details class="panel flat pdesc"><summary><b>${KinanLang.t('About this product')}</b></summary><p class="desc" dir="auto" data-no-tr style="margin-top:8px">${esc(p.description)}</p></details>` : ''}
       </div>
-    </div>`;
+    </div><div data-photo-alternatives="${esc(ref)}">${photoAlternatives(ref)}</div>`;
   const note = (text, kind = 'muted') => { const el = $('#photonote'); if (el) el.innerHTML = text ? `<span class="${kind}">${esc(KinanLang.t(text))}</span>` : ''; };
   const paint = () => {
     const img = optImg && sku.image ? sku.image : p.images[imgIdx];
@@ -2923,6 +2977,7 @@ async function photoItemPage(ref) {
     $('#price').innerHTML = sku.price_status === 'ready'
       ? `<span class="tag lg">${money(sku.price * qty, p.currency)}</span> <span class="muted small">${esc(KinanLang.t('Price for delivery to'))} ${esc(countryName(window.KinanCountry || Locale.get().country))}</span>${p.import_duty_at_checkout ? `<div class="muted small">${esc(KinanLang.t('+ EU import duty at checkout'))}</div>` : ''}`
       : `<span class="tag lg muted">${esc(KinanLang.t('Price unavailable'))}</span>`;
+    if (p.review_required) { note(p.reason); return; }
     $('#stock').textContent = KinanLang.t(sku.in_stock ? (sku.stock < 20 ? `Only ${sku.stock} left` : 'In stock') : 'Out of stock');
     const ok = p.purchasable && sku.purchasable;
     $('#add').disabled = !ok;
@@ -2951,6 +3006,7 @@ async function photoItemPage(ref) {
     });
     paintOpts();
   }
+  if (p.review_required) { paint(); return; }
   const setQty = (n) => { qty = Math.max(1, Math.min(Number(n) || 1, sku.stock || 1, 999)); paint(); };
   $('#qm').onclick = () => setQty(qty - 1); $('#qp').onclick = () => setQty(qty + 1); $('#qv').onchange = (e) => setQty(e.target.value);
   $('#add').onclick = async () => {

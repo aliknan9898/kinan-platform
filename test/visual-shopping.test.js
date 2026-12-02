@@ -121,6 +121,59 @@ test('a product Kinan already sells opens its own KINAN page with its catalogue 
   db.listings.remove(l.id);
 });
 
+test('an exact live catalogue match skips both supplier APIs and keeps similar products', async (t) => {
+  const calls = fakeAliExpress(t);
+  const cjClient = require('../src/cj/client');
+  const cj = require('../src/services/cj');
+  t.mock.method(cjClient, 'enabled', () => true);
+  const cjSearch = t.mock.method(cj, 'search', async () => ({ items: [] }));
+  const seller = require('../src/services/buyforme').systemSeller();
+  const base = { seller_id: seller.id, source: 'manual', status: 'active', currency: 'usd', images: [], skus: [{ price: 20, stock: 5 }] };
+  const exact = db.listings.insert({ ...base, title: 'Motorcycle Brake Lever and Grips Kit' });
+  const similar = db.listings.insert({ ...base, title: 'Motorcycle Brake Clutch Levers Set' });
+  const draft = db.listings.insert({ ...base, status: 'pending_review', title: 'Motorcycle Brake Lever Grips Kit' });
+  t.after(() => [exact, similar, draft].forEach((item) => db.listings.remove(item.id)));
+  const result = await V.find({ recognized: MOTO, country: 'GB' });
+  assert.deepEqual(result.items.map((row) => [row.listing_id, row.match]), [[exact.id, 'exact'], [similar.id, 'similar']]);
+  assert.equal(calls.words.length, 0);
+  assert.equal(cjSearch.mock.callCount(), 0);
+});
+
+test('both suppliers contribute when no catalogue match exists, and a CJ result opens a KINAN preview', async (t) => {
+  fakeAliExpress(t);
+  const cjClient = require('../src/cj/client');
+  const cj = require('../src/services/cj');
+  const pid = '1234567890123456789';
+  const image = 'https://cf.cjdropshipping.com/kit.jpg';
+  t.mock.method(cjClient, 'enabled', () => true);
+  const search = t.mock.method(cj, 'search', async () => ({ items: [
+    { pid, title: 'Motorcycle Brake Lever Grips Kit CJdropshipping', image },
+    { pid: 'bicycle-kit-1', title: 'Bicycle Brake Lever Grips Kit', image }
+  ] }));
+  t.mock.method(cj, 'fetchProduct', async ({ pid: value }) => {
+    assert.equal(value, pid);
+    return { title: 'Brake Lever Grips Kit CJdropshipping', description: 'Details https://cjdropshipping.com/item', images: [image], skus: [{ props: 'Red', image, cj_vid: 'private-id', cost_sale: 4 }] };
+  });
+  const result = await V.find({ recognized: MOTO, country: 'GB' });
+  assert.equal(search.mock.callCount(), 1);
+  assert.equal(search.mock.calls[0].arguments[0].country, 'GB');
+  const card = result.items.find((item) => item.price_status === 'review');
+  assert.ok(result.items.some((item) => item.price_status === 'pending'));
+  assert.ok(card);
+  assert.equal(result.items.some((item) => /bicycle/i.test(item.title)), false);
+  const preview = await V.preview(card.ref, 'GB');
+  assert.equal(preview.shop.name, 'Kinan');
+  assert.equal(preview.skus[0].props, 'Red');
+  assert.equal(preview.purchasable, false);
+  assert.doesNotMatch(JSON.stringify(preview), /private-id|https:\/\/cjdropshipping.com|cost_sale/i);
+  await assert.rejects(V.adopt(card.ref, 'o_0', 'GB', { role: 'buyer' }), /verification/);
+  t.mock.method(aes, 'apiReady', () => false);
+  assert.equal((await V.find({ recognized: MOTO, country: 'GB' })).items.length, 1, 'CJ works independently');
+  t.mock.method(cj, 'search', async () => { throw new Error('Supplier timeout'); });
+  t.mock.method(aes, 'apiReady', () => true);
+  assert.ok((await V.find({ recognized: MOTO, country: 'GB' })).items.length, 'AliExpress works independently');
+});
+
 test('card prices: KINAN rules for the shopper’s country; unreliable or undeliverable → price unavailable', async (t) => {
   const calls = fakeAliExpress(t);
   const ref = V.seal('1005000000000101', 1500);
@@ -233,11 +286,22 @@ test('shop page: the photo search starts at once, sends the photo to KINAN searc
   await vm.runInNewContext(code + '\nsearchByPhoto({ name: "photo" });', context);
   await new Promise((r) => setTimeout(r, 20));
   assert.deepEqual(JSON.parse(JSON.stringify(calls.map((c) => c.url))), ['/api/search/image', '/api/search/image/products', '/api/search/image/quotes']);
+  assert.equal(calls[0].body.include_catalog, true);
+  assert.match(html, /capture="environment" id="scamcapture"/);
+  assert.match(html, /data-picker="scamfile"/);
   assert.equal(calls[1].body.image, undefined, 'the full photo is not sent twice');
   assert.equal(calls[1].body.search_image, 'data:image/jpeg;base64,' + 'A'.repeat(4000), 'a copy under 100 KB for the supplier image search');
   assert.deepEqual(JSON.parse(JSON.stringify(calls[2].body)), { refs: ['vp_a', 'vp_b'] });
   assert.deepEqual(context.photoResult.items.map((x) => x.price), [9.99, 9.99]);
   assert.ok(html.includes("[/^#\\/photo\\/item\\/([\\w-]+)$/, photoItemPage]"), 'the KINAN product page route exists');
+  calls.length = 0;
+  context.api = async (url) => {
+    calls.push({ url });
+    return { query: 'dog harness', items: [{ listing_id: 'lst_dog', match: 'exact', price_status: 'ready' }] };
+  };
+  await vm.runInNewContext('searchByPhoto({ name: "photo" });', context);
+  assert.deepEqual(calls.map((call) => call.url), ['/api/search/image']);
+  assert.equal(context.photoResult.items[0].listing_id, 'lst_dog');
 });
 
 test('image search: flat documented parameters, the older method name as fallback, 100 KB limit, back-off', async (t) => {
