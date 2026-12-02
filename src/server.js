@@ -1320,6 +1320,14 @@ r('POST', '/api/admin/brand-shops', ADMIN, async ({ req, user }) => {
   setImmediate(() => B.fill({ max: 60 }).then((r) => console.log('[brand-shops] filled', JSON.stringify(r))).catch((e) => console.warn('[brand-shops] fill', e.message)));
   return { created: fresh.length, shops: shops.map(({ password, ...s }) => s), ...(fresh.length ? { pdf: B.credentialsPdf(shops).toString('base64') } : {}) };
 });
+// Admin → Deals & sales: today's deals, their settings, and sale campaigns
+r('GET', '/api/admin/deals', ADMIN, async () => require('./services/deals').adminView());
+r('PUT', '/api/admin/deals/settings', ADMIN, async ({ req }) => { const D = require('./services/deals'); D.setPrefs(await readJson(req)); return D.adminView(); });
+r('POST', '/api/admin/deals/refresh', ADMIN, async () => { const D = require('./services/deals'); await D.tick({ force: true }); return D.adminView(); });
+r('POST', '/api/admin/deals/items', ADMIN, async ({ req }) => { const D = require('./services/deals'); const b = await readJson(req); const out = D.addItem(b?.id, b?.pct); return { ...out, view: D.adminView() }; });
+r('DELETE', '/api/admin/deals/items/:id', ADMIN, async ({ params }) => { const D = require('./services/deals'); D.removeItem(params.id); return D.adminView(); });
+r('POST', '/api/admin/campaigns', ADMIN, async ({ req }) => { require('./services/campaigns').create(await readJson(req)); return require('./services/deals').adminView(); });
+r('DELETE', '/api/admin/campaigns/:id', ADMIN, async ({ params }) => { require('./services/campaigns').remove(params.id); return require('./services/deals').adminView(); });
 // One-off notices to all sellers (owner only; each seller gets each notice once)
 r('GET', '/api/admin/notices/:id', ADMIN, async ({ user, params }) => { if (!user.owner) throw httpError(403, 'Owner only'); return require('./services/notices').preview(params.id) || Promise.reject(httpError(404, 'Unknown notice')); });
 r('POST', '/api/admin/notices/:id/send', ADMIN, async ({ user, params }) => { if (!user.owner) throw httpError(403, 'Owner only'); return require('./services/notices').send(params.id) || Promise.reject(httpError(404, 'Unknown notice')); });

@@ -7,6 +7,8 @@
  * message when the sale opens. A week before, the shop shows a "starts in" teaser.
  *   CAMPAIGNS_JSON  optional list to replace the built-in one: [{ id, name, name_ar, start, end, count, max_pct, min_margin }]
  *                   start/end are Malta times "YYYY-MM-DDTHH:MM".
+ * Admin → Deals & sales can add more campaigns (kept in settings `campaigns_admin`) and delete those; the built-in
+ * or env list is read-only there.
  */
 const db = require('../db');
 
@@ -25,15 +27,63 @@ function maltaTime(s) {
   return guess - (shown - guess);
 }
 
+const ADMIN_ID = 'campaigns_admin';
+const httpError = (status, message) => Object.assign(new Error(message), { status });
+const custom = () => (db.settings.get(ADMIN_ID)?.list || []);
+
 function all() {
   let list = BUILT_IN;
   try { if (process.env.CAMPAIGNS_JSON) list = JSON.parse(process.env.CAMPAIGNS_JSON); } catch { list = BUILT_IN; }
-  return (Array.isArray(list) ? list : []).map((c) => ({
+  list = [...(Array.isArray(list) ? list : []), ...custom().map((c) => ({ ...c, admin: true }))];
+  return list.map((c) => ({
     id: String(c.id), name: String(c.name || 'Sale'), name_ar: String(c.name_ar || c.name || 'تخفيضات'),
     starts: maltaTime(c.start), ends: maltaTime(c.end),
     count: Math.min(80, Math.max(1, Number(c.count) || 40)), max_pct: Math.min(60, Math.max(5, Number(c.max_pct) || 30)),
-    min_margin: Math.max(1.05, Number(c.min_margin) || 1.15), teaser_days: Math.max(0, Number(c.teaser_days ?? 7))
+    min_margin: Math.max(1.05, Number(c.min_margin) || 1.15), teaser_days: Math.max(0, Number(c.teaser_days ?? 7)),
+    start: c.start, end: c.end, admin: Boolean(c.admin)
   })).filter((c) => c.starts < c.ends);
+}
+
+/** Admin → Deals & sales: every campaign with its state. */
+function adminList(now = Date.now()) {
+  return all().map((c) => ({ id: c.id, name: c.name, name_ar: c.name_ar, start: c.start, end: c.end, starts: c.starts, ends: c.ends, count: c.count, max_pct: c.max_pct, min_margin: c.min_margin, teaser_days: c.teaser_days, editable: c.admin, state: now >= c.ends ? 'ended' : now >= c.starts ? 'live' : now >= c.starts - c.teaser_days * 86400e3 ? 'teaser' : 'planned' }))
+    .sort((a, b) => a.starts - b.starts);
+}
+
+/** A new sale from Admin. Dates are Malta "YYYY-MM-DDTHH:MM"; it may not overlap another sale. */
+function create(b = {}, now = Date.now()) {
+  const name = String(b.name || '').trim().slice(0, 40);
+  const nameAr = String(b.name_ar || '').trim().slice(0, 40);
+  if (!name) throw httpError(400, 'Name the sale');
+  const start = String(b.start || '').slice(0, 16); const end = String(b.end || '').slice(0, 16);
+  const starts = maltaTime(start); const ends = maltaTime(end);
+  if (!Number.isFinite(starts) || !Number.isFinite(ends)) throw httpError(400, 'Start and end: date and time');
+  if (ends <= starts) throw httpError(400, 'The sale must end after it starts');
+  if (ends <= now) throw httpError(400, 'This sale would already be over');
+  if (ends - starts > 31 * 86400e3) throw httpError(400, 'A sale can last 31 days at most');
+  const count = Number(b.count ?? 30); const maxPct = Number(b.max_pct ?? 30);
+  if (!(Number.isInteger(count) && count >= 1 && count <= 80)) throw httpError(400, 'Deals per day: 1 to 80');
+  if (!(maxPct >= 10 && maxPct <= 60)) throw httpError(400, 'Biggest discount: 10% to 60%');
+  const teaser = Number(b.teaser_days ?? 3);
+  if (!(Number.isInteger(teaser) && teaser >= 0 && teaser <= 14)) throw httpError(400, 'Teaser: 0 to 14 days before');
+  const clash = all().find((c) => c.starts < ends && starts < c.ends);
+  if (clash) throw httpError(409, `It overlaps “${clash.name}”`);
+  const base = name.toLowerCase().replace(/[^a-z0-9]+/g, '').slice(0, 24) || 'sale';
+  let id = `${base}${start.slice(0, 4)}`; for (let i = 2; all().some((c) => c.id === id); i++) id = `${base}${start.slice(0, 4)}_${i}`;
+  const c = { id, name, name_ar: nameAr || name, start, end, count, max_pct: Math.round(maxPct), min_margin: 1.15, teaser_days: teaser, created_at: now };
+  const list = [...custom(), c];
+  if (db.settings.get(ADMIN_ID)) db.settings.update(ADMIN_ID, { list }); else db.settings.insert({ id: ADMIN_ID, list });
+  console.log(`[campaigns] added ${name} ${start} → ${end}`);
+  return c;
+}
+
+/** Delete a sale added from Admin (the built-in ones cannot be deleted here). */
+function remove(id) {
+  const list = custom();
+  if (!list.some((c) => c.id === id)) throw httpError(404, 'Only a sale added here can be deleted');
+  db.settings.update(ADMIN_ID, { list: list.filter((c) => c.id !== id) });
+  console.log(`[campaigns] deleted ${id}`);
+  return { deleted: id };
 }
 
 /** The campaign running now (or null). */
@@ -67,4 +117,4 @@ function announce(c) {
   return users.length;
 }
 
-module.exports = { all, active, upcoming, publicInfo, announce, maltaTime };
+module.exports = { all, active, upcoming, publicInfo, announce, maltaTime, adminList, create, remove };

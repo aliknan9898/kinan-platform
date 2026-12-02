@@ -293,7 +293,7 @@ const ALL_TABS = [
   ['connections','Integrations','*'],['tools','Admin Tools','admin'],['kinan','KINAN Business','admin'],['advertising','Advertising','admin'],['mail','KINAN Email','owner operator'],['platforms','Product Catalog','admin'],['listings','Product Review','admin'],['cj','CJdropshipping','admin procurement'],['ebay','eBay','admin'],
   ['exceptions','Exceptions','*'],['orders','Orders','*'],['shipping','Shipping','admin'],['countries','Delivery countries','admin'],['libya','Libya (ليبيا)','owner admin procurement finance support ly_staff'],['returns','Returns','admin finance support'],['requests','Item Requests','admin procurement support'],
   ['sellers','Sellers','admin'],['users','Users','admin finance support'],['activity','Activity log','admin'],['reviews','Reviews','admin support'],
-  ['pricing','Pricing studio','owner'],['reports','Reports & Analytics','admin finance'],['payouts','Withdrawals','admin finance'],['coupons','Discount Codes','admin'],['backup','Backup & Data','admin']
+  ['pricing','Pricing studio','owner'],['reports','Reports & Analytics','admin finance'],['payouts','Withdrawals','admin finance'],['deals','Deals & sales','admin'],['coupons','Discount Codes','admin'],['backup','Backup & Data','admin']
 ];
 const smartImportUrl = '/api/admin/smart-import';
 const smartImportTab = (source) => 'smart-import-' + source;
@@ -303,14 +303,14 @@ const NAV_GROUPS = [
   ['Orders & delivery',['orders','returns','requests','shipping','countries']],
   ['Catalogue & sourcing',['platforms','listings','imports','ai-tools','cj']],
   ['Smart Import',['smart-import', ...smartImportTabs]],
-  ['Pricing & finance',['pricing','coupons','reports','payouts']],
+  ['Pricing & finance',['pricing','deals','coupons','reports','payouts']],
   ['Libya',['libya']],
   ['Sales channels',['ebay','partners','advertising','kinan','connections']],
   ['Customers & team',['mail','users','sellers','reviews','team','activity']],
   ['Settings & data',['control','tools','backup']]
 ];
 const QUICK_SECTIONS = ['overview','orders','platforms','pricing','libya','exceptions','team-orders','mail'];
-const NAV_KEYWORDS = { pricing:'price costs margin customs تسعير أسعار جمارك', platforms:'products inventory منتجات مخزون', listings:'approval مراجعة منتجات', orders:'sales checkout طلبات', shipping:'warehouse tracking شحن تتبع مستودع', imports:'activity sync استيراد', connections:'instagram ebay social تكاملات ربط', libya:'LY ليبيا', payouts:'payments finance مال سحب', mail:'support بريد دعم' };
+const NAV_KEYWORDS = { deals:'offers sale campaign discount christmas عروض تخفيضات خصم حملة', pricing:'price costs margin customs تسعير أسعار جمارك', platforms:'products inventory منتجات مخزون', listings:'approval مراجعة منتجات', orders:'sales checkout طلبات', shipping:'warehouse tracking شحن تتبع مستودع', imports:'activity sync استيراد', connections:'instagram ebay social تكاملات ربط', libya:'LY ليبيا', payouts:'payments finance مال سحب', mail:'support بريد دعم' };
 const sectionLabel = (id) => TABS.find(([key]) => key === id)?.[1];
 const activeGroup = () => NAV_GROUPS.find(([, ids]) => ids.includes(tab))?.[0] || '';
 const navText = (...values) => values.map((value) => String(value || '').normalize('NFKD').replace(/\p{M}/gu,'').toLowerCase()).join(' ');
@@ -2215,6 +2215,75 @@ VIEWS.backup = async (v) => {
   $('#osnow').onclick = async () => { $('#osnow').disabled = true; try { const r = await api('/api/admin/backup/offsite', 'POST'); $('#osr').textContent = r.skipped || `Saved ${r.key}`; } catch (e) { $('#osr').textContent = e.message; } $('#osnow').disabled = false; offsite(); };
   offsite();
   $('#bk').onclick = async () => { $('#bk').disabled = true; try { const r = await api('/api/admin/backup/email', 'POST'); $('#bkr').textContent = r.status === 'sent' ? `Sent to ${r.to}` : r.skipped || r.status || 'Done'; } catch (e) { $('#bkr').textContent = e.message; } $('#bk').disabled = false; };
+};
+
+/** Deals & sales: today's deals (a new set every midnight, Malta), their settings, and sale campaigns. */
+VIEWS.deals = async (v) => {
+  const paint = (d) => {
+    const p = d.prefs; const e = d.effective;
+    const state = p.paused ? '<span class="pill bad">Paused</span>' : d.campaign?.live ? `<span class="pill ok">🖤 ${esc(d.campaign.name)}</span>` : d.live ? '<span class="pill ok">Live</span>' : '<span class="pill warn">No deals today</span>';
+    const yr = new Date().getFullYear(); const nextYr = (m, day) => (Date.now() > new Date(yr, m, day).getTime() ? yr + 1 : yr);
+    const xy = nextYr(11, 26);
+    const TPL = {
+      christmas: { name: 'Christmas Sale', name_ar: 'تخفيضات الكريسماس', start: `${xy}-12-18T00:00`, end: `${xy}-12-26T00:00`, count: 30, max_pct: 30, teaser_days: 3 },
+      newyear: { name: 'Boxing Day & New Year', name_ar: 'تخفيضات نهاية العام', start: `${xy}-12-26T00:00`, end: `${xy + 1}-01-03T00:00`, count: 30, max_pct: 30, teaser_days: 0 }
+    };
+    const STATE = { live: '<span class="pill ok">Live</span>', teaser: '<span class="pill warn">Teaser showing</span>', planned: '<span class="pill">Planned</span>', ended: '<span class="pill muted">Ended</span>' };
+    v.innerHTML = `
+      <div class="card"><div class="row" style="justify-content:space-between;gap:8px;flex-wrap:wrap"><h2 style="margin:0">🔥 <span>Today’s deals</span> ${state}</h2>
+        <div class="row" style="gap:8px;flex-wrap:wrap"><button class="btn" id="dlnew">Pick new deals now</button><button class="btn ghost" id="dlpause">${p.paused ? 'Resume deals' : 'Pause deals'}</button></div></div>
+        <p class="muted small"><span>${d.items.length} product(s)</span>${d.ends ? ` · <span>until</span> <span dir="ltr">${esc(date(d.ends))}</span>` : ''} · <span>A new set is picked automatically every day at midnight (Malta)</span> · <span>${d.candidates} product(s) qualify (live, in stock, photo, enough margin)</span> · <span>The deal price never goes under ${Math.round((e.min_margin - 1) * 100)}% above cost.</span></p>
+        <form id="dlset" class="row" style="gap:8px;flex-wrap:wrap;align-items:end">
+          <label class="small">Deals per day<br><input name="count" type="number" min="0" max="40" step="1" value="${p.count ?? ''}" placeholder="${d.defaults.count}" style="width:90px"></label>
+          <label class="small">Biggest discount %<br><input name="max_pct" type="number" min="10" max="50" step="5" value="${p.max_pct ?? ''}" placeholder="${d.defaults.max_pct}" style="width:90px"></label>
+          <button class="btn ghost">Save</button><span class="muted small">${d.campaign?.live ? `During ${esc(d.campaign.name)} the sale’s numbers apply (${e.count} a day, up to ${e.max_pct}%).` : `Now: ${e.count} a day, up to ${e.max_pct}%. Empty = default.`}</span></form>
+        <form id="dladd" class="row" style="gap:8px;flex-wrap:wrap;align-items:end;margin-top:10px">
+          <label class="small" style="flex:1;min-width:220px">Add a product (id or shop link)<br><input name="id" required placeholder="lst_… or https://kinan.shop/#/p/…"></label>
+          <label class="small">Discount %<br><input name="pct" type="number" min="5" max="60" step="1" placeholder="auto" style="width:80px"></label>
+          <button class="btn ghost">Add to today</button></form>
+        <p class="small" id="dlm" role="status"></p>
+        <div style="overflow-x:auto"><table><thead><tr><th></th><th>Product</th><th>Price</th><th>Deal</th><th>Stock</th><th></th></tr></thead><tbody>
+        ${d.items.map((x) => x.missing ? `<tr><td></td><td class="muted">${esc(x.id)} (deleted)</td><td></td><td>−${x.pct}%</td><td></td><td><button class="btn ghost sm" data-dlrm="${esc(x.id)}">Remove</button></td></tr>` : `<tr>
+          <td>${x.image ? `<img src="${esc(x.image)}" alt="" style="width:44px;height:44px;object-fit:cover;border-radius:6px" referrerpolicy="no-referrer" loading="lazy">` : ''}</td>
+          <td><a href="/#/p/${esc(x.id)}" target="_blank" rel="noopener">${esc(String(x.title || '').slice(0, 70))}</a>${x.by_admin ? ' <span class="pill">Added by you</span>' : ''}${x.status !== 'active' ? ' <span class="pill bad">Not live</span>' : ''}</td>
+          <td>${x.price != null ? fmt(x.price, x.currency) : '—'}</td><td><b>−${x.pct}%</b>${x.deal_price != null ? `<br><small>${fmt(x.deal_price, x.currency)}</small>` : ''}</td><td>${x.stock ?? '—'}</td>
+          <td><button class="btn ghost sm" data-dlrm="${esc(x.id)}">Remove</button></td></tr>`).join('') || '<tr><td colspan="6" class="muted">No deals right now.</td></tr>'}
+        </tbody></table></div></div>
+
+      <div class="card"><h2>🖤 Sale campaigns</h2>
+        <p class="muted small">During a sale the daily deals get bigger (more products, deeper discounts, still above cost), the shop shows a banner with a countdown, and shoppers who allowed notifications get one message when it opens. Before it starts, the shop shows a “starts in” teaser.</p>
+        <div style="overflow-x:auto"><table><thead><tr><th>Sale</th><th>From</th><th>To</th><th>Deals / day</th><th>Up to</th><th></th><th></th></tr></thead><tbody>
+        ${d.campaigns.map((c) => `<tr><td><b>${esc(c.name)}</b><br><small class="muted" dir="rtl">${esc(c.name_ar)}</small></td><td>${esc(date(c.starts))}</td><td>${esc(date(c.ends))}</td><td>${c.count}</td><td>${c.max_pct}%</td><td>${STATE[c.state] || ''}</td>
+          <td>${c.editable && c.state !== 'ended' ? `<button class="btn ghost sm" data-cprm="${esc(c.id)}" data-n="${esc(c.name)}">Delete</button>` : ''}</td></tr>`).join('') || '<tr><td colspan="7" class="muted">No sales yet.</td></tr>'}
+        </tbody></table></div>
+        <details style="margin-top:10px"${d.campaigns.some((c) => c.state !== 'ended') ? '' : ' open'}><summary><b>New sale</b></summary>
+          <p class="row" style="gap:8px;flex-wrap:wrap;margin-top:8px"><span class="small muted">Quick fill:</span><button type="button" class="btn ghost sm" data-tpl="christmas">🎄 Christmas</button><button type="button" class="btn ghost sm" data-tpl="newyear">🎆 Boxing Day &amp; New Year</button></p>
+          <form id="cpnew" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:8px 12px">
+            <label class="small">Name<input name="name" required maxlength="40"></label>
+            <label class="small">Arabic name<input name="name_ar" maxlength="40" dir="rtl"></label>
+            <label class="small">Starts (Malta time)<input name="start" type="datetime-local" required></label>
+            <label class="small">Ends (Malta time)<input name="end" type="datetime-local" required></label>
+            <label class="small">Deals per day<input name="count" type="number" min="1" max="80" value="30"></label>
+            <label class="small">Biggest discount %<input name="max_pct" type="number" min="10" max="60" value="30"></label>
+            <label class="small">Teaser (days before)<input name="teaser_days" type="number" min="0" max="14" value="3"></label>
+            <div style="grid-column:1/-1"><button class="btn">Add sale</button> <span class="small" id="cpm" role="status"></span></div></form></details></div>`;
+
+    const msg = (t, bad) => { const m = $('#dlm'); m.textContent = t; m.className = `small ${bad ? 'err' : 'muted'}`; };
+    const run = async (fn, out = msg) => { try { const r = await fn(); if (r?.prefs) paint(r); return r; } catch (err) { out(err.message, true); } };
+    $('#dlnew').onclick = (ev) => { if (!confirm('Replace today’s deals with a new set now?')) return; ev.target.disabled = true; msg('Picking…'); run(() => api('/api/admin/deals/refresh', 'POST')); };
+    $('#dlpause').onclick = () => { if (!p.paused && !confirm('Pause all deals? Prices go back to normal straight away.')) return; run(() => api('/api/admin/deals/settings', 'PUT', { paused: !p.paused })); };
+    $('#dlset').onsubmit = (ev) => { ev.preventDefault(); const f = ev.target; run(() => api('/api/admin/deals/settings', 'PUT', { count: f.count.value === '' ? null : Number(f.count.value), max_pct: f.max_pct.value === '' ? null : Number(f.max_pct.value) })); };
+    $('#dladd').onsubmit = async (ev) => { ev.preventDefault(); const f = ev.target;
+      const r = await run(() => api('/api/admin/deals/items', 'POST', { id: f.id.value, pct: f.pct.value === '' ? null : Number(f.pct.value) }));
+      if (r?.view) { paint(r.view); msg(r.capped ? `Added at −${r.pct}% (the most this product’s margin allows).` : `Added at −${r.pct}%.`); } };
+    v.querySelectorAll('[data-dlrm]').forEach((b) => b.onclick = () => run(() => api(`/api/admin/deals/items/${encodeURIComponent(b.dataset.dlrm)}`, 'DELETE')));
+    const cpm = (t, bad) => { const m = $('#cpm'); m.textContent = t; m.className = `small ${bad ? 'err' : 'muted'}`; };
+    v.querySelectorAll('[data-tpl]').forEach((b) => b.onclick = () => { const t = TPL[b.dataset.tpl]; const f = $('#cpnew'); for (const [k, val] of Object.entries(t)) if (f[k]) f[k].value = val; });
+    $('#cpnew').onsubmit = (ev) => { ev.preventDefault(); const f = ev.target;
+      run(() => api('/api/admin/campaigns', 'POST', { name: f.name.value, name_ar: f.name_ar.value, start: f.start.value, end: f.end.value, count: Number(f.count.value), max_pct: Number(f.max_pct.value), teaser_days: Number(f.teaser_days.value) }), cpm); };
+    v.querySelectorAll('[data-cprm]').forEach((b) => b.onclick = () => { if (confirm(`Delete “${b.dataset.n}”?`)) run(() => api(`/api/admin/campaigns/${encodeURIComponent(b.dataset.cprm)}`, 'DELETE')); });
+  };
+  paint(await api('/api/admin/deals'));
 };
 
 VIEWS.coupons = async (v) => {

@@ -6,15 +6,25 @@
  * departments, with room in the margin; each gets 10–20% off until midnight. The discount is applied where prices
  * are read (shop, cart, checkout), so the stored prices and the CJ price sync are never touched.
  *   DEALS_COUNT (12) · DEALS_MAX_PCT (20) · DEALS_MIN_MARGIN (1.2 = the deal price stays ≥ 120% of the CJ cost)
+ * Admin → Deals & sales can change the count and the biggest discount, pause the deals, take a product out of
+ * today's deals or put one in (never below the margin floor). Order of precedence: sale campaign → admin → env.
  */
 const db = require('../db');
 
 const SID = 'deals';
+const PREFS = 'deals_prefs';
+const httpError = (status, message) => Object.assign(new Error(message), { status });
+const num = (v) => (v === null || v === undefined || v === '' ? null : Number(v));
+/** What the admin set (null = not set, the env default applies). */
+function prefs() {
+  const p = db.settings.get(PREFS) || {};
+  return { count: Number.isFinite(p.count) ? p.count : null, max_pct: Number.isFinite(p.max_pct) ? p.max_pct : null, paused: Boolean(p.paused), at: p.at || null };
+}
 const TZ = 'Europe/Malta';
 // During a sale campaign (Black Friday…) the campaign's bigger numbers apply
 const camp = () => require('./campaigns').active();
-const COUNT = () => camp()?.count ?? Math.min(40, Math.max(0, Math.floor(Number(process.env.DEALS_COUNT ?? 12))));
-const MAX_PCT = () => camp()?.max_pct ?? Math.min(50, Math.max(5, Number(process.env.DEALS_MAX_PCT ?? 20)));
+const COUNT = () => camp()?.count ?? Math.min(40, Math.max(0, Math.floor(Number(prefs().count ?? process.env.DEALS_COUNT ?? 12))));
+const MAX_PCT = () => camp()?.max_pct ?? Math.min(50, Math.max(5, Number(prefs().max_pct ?? process.env.DEALS_MAX_PCT ?? 20)));
 const MIN_MARGIN = () => camp()?.min_margin ?? Math.max(1.05, Number(process.env.DEALS_MIN_MARGIN ?? 1.2));
 const money = (v) => Math.round(Number(v) * 100) / 100;
 
@@ -27,6 +37,7 @@ function dayInfo(now = Date.now()) {
 }
 
 function current() {
+  if (prefs().paused) return null;
   const d = db.settings.get(SID);
   return d && Date.now() < d.ends ? d : null;
 }
@@ -50,20 +61,25 @@ function priceOf(l, s) {
 
 const sameDay = (d) => d && d.day === dayInfo().day && (d.campaign || null) === (camp()?.id || null);
 
+/** How deep a discount this product can take (its cheapest option with stock ≥ 5), or null when none. */
+function roomFor(l, maxPct = MAX_PCT()) {
+  const s = [...(l.skus || [])].filter((k) => k.stock >= 5).sort((a, b) => a.price - b.price)[0];
+  if (!s || !(s.price > 0)) return null;
+  const cost = Number(s.cost_sale) || 0;
+  const floor = l.fulfillment === 'direct' ? require('./landed').minPrice(l, s) : 0;
+  const room = cost ? Math.floor((1 - Math.max(cost * MIN_MARGIN(), floor) / s.price) * 100) : maxPct;
+  return { pct: Math.min(maxPct, room), sku: s, known: Boolean(cost || floor) };
+}
+
 /** Products that can be a deal: live, in stock, photos, enough margin for at least 10% off. */
 function candidates() {
   const sellers = new Set(db.sellers.all((s) => s.status === 'active').map((s) => s.id));
   const recent = new Set((db.settings.get(SID)?.history || []).flat());
   const out = [];
   for (const l of db.listings.all((x) => x.status === 'active' && sellers.has(x.seller_id) && (x.images || []).length)) {
-    const s = [...(l.skus || [])].filter((k) => k.stock >= 5).sort((a, b) => a.price - b.price)[0];
-    if (!s || !(s.price > 0)) continue;
-    const cost = Number(s.cost_sale) || 0;
-    const floor = l.fulfillment === 'direct' ? require('./landed').minPrice(l, s) : 0;
-    const room = cost ? Math.floor((1 - Math.max(cost * MIN_MARGIN(), floor) / s.price) * 100) : MAX_PCT();
-    const pct = Math.min(MAX_PCT(), room);
-    if (pct < 10) continue;
-    out.push({ l, pct: Math.floor(pct / 5) * 5, recent: recent.has(l.id), eu: Boolean(l.cj_from && l.cj_from !== 'CN'), dept: l.sourcing?.dept || (l.collections || [])[0] || l.category || 'other' });
+    const r = roomFor(l);
+    if (!r || r.pct < 10) continue;
+    out.push({ l, pct: Math.floor(r.pct / 5) * 5, recent: recent.has(l.id), eu: Boolean(l.cj_from && l.cj_from !== 'CN'), dept: l.sourcing?.dept || (l.collections || [])[0] || l.category || 'other' });
   }
   // fresh products first, then European stock, then newest
   return out.sort((a, b) => (a.recent - b.recent) || (b.eu - a.eu) || ((b.l.created_at || 0) - (a.l.created_at || 0))).slice(0, 80);
@@ -118,10 +134,93 @@ async function tick({ force = false } = {}) {
   } finally { busy = false; }
 }
 
+// ---- Admin → Deals & sales ----
+
+function setPrefs(b = {}) {
+  const p = prefs();
+  const next = { count: p.count, max_pct: p.max_pct, paused: p.paused };
+  if ('count' in b) { const n = num(b.count); if (n !== null && !(Number.isInteger(n) && n >= 0 && n <= 40)) throw httpError(400, 'Deals per day: a whole number from 0 to 40'); next.count = n; }
+  if ('max_pct' in b) { const n = num(b.max_pct); if (n !== null && !(n >= 10 && n <= 50)) throw httpError(400, 'Biggest discount: from 10% to 50%'); next.max_pct = n === null ? null : Math.round(n); }
+  if ('paused' in b) next.paused = b.paused === true;
+  const doc = { ...next, at: Date.now() };
+  if (db.settings.get(PREFS)) db.settings.update(PREFS, doc); else db.settings.insert({ id: PREFS, ...doc });
+  console.log(`[deals] settings: ${next.paused ? 'paused' : 'on'}, ${next.count ?? 'default'} a day, up to ${next.max_pct ?? 'default'}%`);
+  return prefs();
+}
+
+/** A listing id from an id, a shop link (…/#/p/<id>) or a product page link (…/p/<id>). */
+function listingId(x) {
+  const t = String(x || '').trim();
+  const m = t.match(/\/p\/([A-Za-z0-9_-]{1,80})/);
+  return m ? m[1] : (/^[A-Za-z0-9_-]{1,80}$/.test(t) ? t : null);
+}
+
+function today() {
+  const d = db.settings.get(SID);
+  if (!d || !(Date.now() < d.ends)) throw httpError(409, 'No deals for today yet — press “Pick new deals now” first');
+  return d;
+}
+
+/** Put a product in today's deals (or change its discount). The discount is capped by the product's margin room. */
+function addItem(idOrLink, pct) {
+  const id = listingId(idOrLink);
+  if (!id) throw httpError(400, 'Paste a product id or its link');
+  const l = db.listings.get(id);
+  if (!l || l.status !== 'active') throw httpError(404, 'No live product with this id');
+  const seller = db.sellers.get(l.seller_id);
+  if (!seller || seller.status !== 'active') throw httpError(409, 'This product’s shop is not active');
+  if (!(l.images || []).length) throw httpError(409, 'This product has no photo');
+  const r = roomFor(l, 60);
+  if (!r) throw httpError(409, 'Not enough stock for a deal (an option with at least 5 in stock is needed)');
+  if (!r.known) r.pct = Math.min(r.pct, MAX_PCT()); // cost unknown: no deeper than the usual daily deals
+  if (r.pct < 5) throw httpError(409, 'Not enough margin for a deal on this product');
+  const want = num(pct) ?? Math.min(MAX_PCT(), r.pct);
+  if (!(want >= 5 && want <= 60)) throw httpError(400, 'Discount: from 5% to 60%');
+  const final = Math.min(Math.round(want), r.pct);
+  const d = today();
+  const items = (d.items || []).filter((x) => x.id !== id);
+  items.unshift({ id, pct: final, by_admin: true });
+  db.settings.update(SID, { items });
+  return { id, pct: final, capped: final < Math.round(want), room: r.pct };
+}
+
+function removeItem(id) {
+  const d = today();
+  const items = (d.items || []).filter((x) => x.id !== id);
+  if (items.length === (d.items || []).length) throw httpError(404, 'This product is not in today’s deals');
+  db.settings.update(SID, { items });
+  return { removed: id, left: items.length };
+}
+
+function adminView() {
+  const d = db.settings.get(SID);
+  const p = prefs();
+  const live = Boolean(d && Date.now() < d.ends) && !p.paused;
+  const items = ((d && Date.now() < d.ends && d.items) || []).map((x) => {
+    const l = db.listings.get(x.id);
+    if (!l) return { id: x.id, pct: x.pct, missing: true };
+    const s = [...(l.skus || [])].filter((k) => k.price > 0).sort((a, b) => a.price - b.price)[0];
+    return {
+      id: x.id, pct: x.pct, by_admin: Boolean(x.by_admin), title: l.title, image: (l.images || [])[0] || null, status: l.status,
+      currency: l.currency || 'USD', price: s?.price ?? null, deal_price: s && live ? priceOf(l, s) : null, stock: s?.stock ?? null
+    };
+  });
+  const C = require('./campaigns');
+  return {
+    prefs: p,
+    defaults: { count: Math.min(40, Math.max(0, Math.floor(Number(process.env.DEALS_COUNT ?? 12)))), max_pct: Math.min(50, Math.max(5, Number(process.env.DEALS_MAX_PCT ?? 20))) },
+    effective: { count: COUNT(), max_pct: MAX_PCT(), min_margin: MIN_MARGIN() },
+    live, day: d?.day || null, ends: d?.ends || null, picked_at: d?.at || null, next_refresh: dayInfo().ends,
+    items, candidates: candidates().length,
+    campaign: camp() ? C.publicInfo() : null,
+    campaigns: C.adminList()
+  };
+}
+
 function publicDeals() {
   const d = current();
   if (!d || !d.items.length) return null;
   return { ends: d.ends, ids: d.items.map((x) => x.id), count: d.items.length, max_pct: Math.max(...d.items.map((x) => x.pct)), campaign: d.campaign || null };
 }
 
-module.exports = { tick, current, dealFor, priceOf, publicDeals, dayInfo, candidates };
+module.exports = { tick, current, dealFor, priceOf, publicDeals, dayInfo, candidates, roomFor, prefs, setPrefs, addItem, removeItem, adminView, listingId };
