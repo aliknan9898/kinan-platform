@@ -13,6 +13,8 @@ const { server } = require('../src/server');
 
 test('Kinan store: run by the owner and store staff, money stays with the owner', async (t) => {
   auth.bootstrapAdmin();
+  // an earlier version marked the owner's personal shop official: that is cleared
+  db.sellers.insert({ id: 'old_official', user_id: null, status: 'active', shop_name: 'Owner shop', official: true });
   await new Promise((r) => server.listen(0, r)); t.after(() => server.close());
   const base = `http://127.0.0.1:${server.address().port}`;
   const api = async (method, p, body, token, headers = {}) => {
@@ -25,6 +27,8 @@ test('Kinan store: run by the owner and store staff, money stays with the owner'
   const store = (await api('GET', '/api/admin/kinan-store', null, owner)).body;
   assert.ok(store.id); assert.strictEqual(store.logo, '/assets/logo-main.png'); assert.deepStrictEqual(store.staff, []);
   assert.strictEqual(db.sellers.get(store.id).official, true);
+  assert.strictEqual(store.id, require('../src/services/buyforme').systemSeller().id, 'the "Kinan" shop on product cards');
+  assert.strictEqual(store.name, 'Kinan'); assert.strictEqual(db.sellers.get('old_official').official, false);
   assert.strictEqual((await api('GET', '/api/seller/me', null, owner)).body.id, store.id, 'the owner runs the same store');
 
   // the owner adds a store employee

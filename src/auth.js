@@ -45,22 +45,14 @@ const isOwner = (u) => Boolean(u && u.email && ownerEmail(u.email) && (u.role ==
 const publicUser = (u) => u && { id: u.id, email: u.email, name: u.name, role: u.role, status: u.status, seller_id: u.seller_id, owner: isOwner(u) || undefined, ...(u.delivery_country ? { delivery_country: u.delivery_country } : {}), ...(u.role === 'ly_staff' ? { ly_perms: u.ly_perms || [] } : {}) };
 
 /**
- * Kinan's own store (`official: true`): run by the owner and by staff with the kinan_store role. The first time, it is
- * the owner's seller shop with the most products (the one customers already see), created if there is none yet.
+ * Kinan's own store (`official: true`): the "Kinan" shop buyers see on product cards — the system shop that holds
+ * Kinan's sourced products (buyforme.systemSeller). Run by the owner and by staff with the kinan_store role.
+ * Exactly one shop is official; an earlier choice (the owner's personal shop) is cleared.
  */
 function kinanStore() {
-  const official = db.sellers.find((x) => x.official);
-  if (official) return official;
-  const owners = db.users.all((u) => isOwner(u));
-  const theirs = owners.filter((u) => u.seller_id).map((u) => db.sellers.get(u.seller_id)).filter(Boolean);
-  const count = (sid) => db.listings.peek((l) => l.seller_id === sid).length;
-  let s = theirs.sort((a, b) => count(b.id) - count(a.id))[0];
-  if (!s) {
-    const owner = owners.find((u) => u.role === 'admin') || owners[0];
-    if (!owner) throw httpError(503, 'The Kinan store is not set up yet');
-    s = ownerSeller(owner);
-  }
-  return db.sellers.update(s.id, { official: true });
+  const s = require('./services/buyforme').systemSeller();
+  for (const x of db.sellers.all((y) => y.official && y.id !== s.id)) db.sellers.update(x.id, { official: false });
+  return s.official ? s : db.sellers.update(s.id, { official: true });
 }
 
 /** The owner's seller shop: the Kinan store once it exists (created on first use, already approved). */
