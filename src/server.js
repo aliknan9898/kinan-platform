@@ -47,7 +47,7 @@ function endCompressed(res, status, headers, text) {
   const buf = Buffer.isBuffer(text) ? text : Buffer.from(String(text));
   const ae = String(res.req?.headers?.['accept-encoding'] || '');
   const h = { ...headers, Vary: 'Accept-Encoding' };
-  if (buf.length < 1024 || res.req?.method === 'HEAD') {
+  if (buf.length < 1024 || res.req?.isHead) {
     res.writeHead(status, h);
     return res.end(buf);
   }
@@ -1562,6 +1562,9 @@ const STORE_STAFF_BLOCKED = /^\/api\/seller\/(payouts|payout-methods|stripe\/|te
 /** Routes used by Kinan Shop customers (site and apps); errors there are shown to customers. */
 const CUSTOMER_PATH = /^\/(api\/(buyer|catalog|shops|categories|shipping|search|assistant|buyforme|auth|me|push|config|presence)(\/|$)|invoice\/)/;
 const server = http.createServer(async (req, res) => {
+  // HEAD = GET without the body (link checkers — banks, uptime monitors — use it). Node already leaves the body out
+  // of HEAD responses (decided when the response was created), so the page is routed as a GET.
+  if (req.method === 'HEAD') { req.isHead = true; req.method = 'GET'; }
   const url = new URL(req.url, 'http://localhost');
   const p = url.pathname;
   let auditCtx = null; // set for routes that need a role: the admin audit trail records who did it
