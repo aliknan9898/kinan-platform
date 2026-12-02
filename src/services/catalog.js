@@ -243,8 +243,9 @@ async function resync(listingId) {
 }
 
 async function resyncStale(maxAgeMs = 6 * 3600e3) {
-  for (const l of db.listings.all((x) => !['manual', 'cj', 'banggood'].includes(x.source) && ['active', 'pending_review'].includes(x.status) && Date.now() - Math.max(x.last_synced_at || 0, x.sync_tried_at || 0) > maxAgeMs)) {
-    await resync(l.id);
+  const due = db.listings.peek((x) => !['manual', 'cj', 'banggood'].includes(x.source) && ['active', 'pending_review'].includes(x.status) && Date.now() - Math.max(x.last_synced_at || 0, x.sync_tried_at || 0) > maxAgeMs).map((x) => x.id);
+  for (const id of due) {
+    await resync(id);
   }
 }
 
@@ -316,7 +317,7 @@ function categoryCounts(country) {
   return counts;
 }
 
-function browse({ q = '', seller_id, category, collection, group, sort = 'new', min_price, max_price, limit = 40, offset = 0, country, view } = {}) {
+function browse({ q = '', seller_id, category, collection, group, sort = 'new', min_price, max_price, limit = 40, offset = 0, country, view, ids } = {}) {
   const source = publicListings();
   const activeSellers = source.sellers;
   const priceQuery = min_price || max_price || sort === 'price_asc' || sort === 'price_desc';
@@ -324,7 +325,8 @@ function browse({ q = '', seller_id, category, collection, group, sort = 'new', 
   const lo = Number(min_price) || 0; const hi = Number(max_price) || Infinity;
   const ccx = /^[A-Z]{2}$/.test(String(country || '')) ? country : null;
   const project = availableView(ccx);
-  const listings = (priceQuery ? source.listings : source.newestFirst).filter((l) => (!seller_id || l.seller_id === seller_id)
+  const only = ids ? new Set(ids) : null; // many(): just these products, same visibility rules
+  const listings = (priceQuery ? source.listings : source.newestFirst).filter((l) => (!only || only.has(l.id)) && (!seller_id || l.seller_id === seller_id)
     && (!category || (l.category || 'other') === category)
     && (!collection || (l.collections || []).includes(collection)) && (!group || l.collection_group === group || l.sourcing?.group === group)
     && (!needle || l.title.toLowerCase().includes(needle) || (l.title_ar || '').includes(needle) || (l.keywords || []).some((k) => k.includes(needle) || needle.includes(k)) || (activeSellers.get(l.seller_id).shop_name || '').toLowerCase().includes(needle)))
@@ -526,7 +528,8 @@ function sellerSetStatus(l, status) {
 function many(ids, country = null) {
   const want = [...new Set(String(ids || '').split(',').map((x) => x.trim()).filter((x) => /^[\w-]{3,40}$/.test(x)))].slice(0, 30);
   if (!want.length) return { items: [] };
-  const all = new Map(browse({ limit: 100000, country: country || undefined }).items.filter((p) => want.includes(p.id)).map((p) => [p.id, p]));
+  // Only the wanted products are priced and shipped (was: the whole catalogue, seconds with thousands of products)
+  const all = new Map(browse({ ids: want, limit: 100000, country: country || undefined }).items.map((p) => [p.id, p]));
   return { items: withEta(want.map((id) => all.get(id)).filter(Boolean), /^[A-Z]{2}$/.test(String(country || '')) ? country : null) };
 }
 
@@ -588,7 +591,7 @@ function similar(id, limit = 12, country = null) {
   const activeSellers = new Map(db.sellers.all((s) => s.status === 'active').map((s) => [s.id, s]));
   const newest = (x) => x.review?.decided_at || x.created_at;
   const out = [];
-  for (const raw of db.listings.all((x) => x.status === 'active' && activeSellers.has(x.seller_id) && x.id !== id)) {
+  for (const raw of db.listings.peek((x) => x.status === 'active' && activeSellers.has(x.seller_id) && x.id !== id)) { // read-only: no copy of every product
     const o = cc ? E.forMarket(raw, cc) : raw;
     if (!o) continue;
     let sc = 0;

@@ -119,7 +119,7 @@ const KINAN_STORE = {
 const DEFAULT_RETURNS = 'Returns are accepted only for items that arrive damaged or different from the listing. Contact Kinan support within 7 days of delivery with photos.';
 
 function publicShop(s, { full = false } = {}) {
-  const products = db.listings.all((l) => l.seller_id === s.id && l.status === 'active').length;
+  const products = db.listings.peek((l) => l.seller_id === s.id && l.status === 'active').length;
   const official = Boolean(s.official);
   return {
     id: s.id, name: s.shop_name, logo: require('./catalog').logoUrl(s), description: s.description || (official ? KINAN_STORE.description : ''), products,

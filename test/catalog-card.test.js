@@ -67,3 +67,12 @@ test('cards show the delivery time for the shopper country, the same as the prod
   assert.ok(!('eta' in catalog.browse({ limit: 5, view: 'card' }).items[0]), 'no country: no estimate');
   assert.deepStrictEqual(catalog.many('l30,l31', 'GB').items[0].eta, catalog.browse({ limit: 100, view: 'card', country: 'GB' }).items.find((p) => p.id === 'l30').eta, 'recently viewed / wishlist cards too');
 });
+
+test('many(): only the asked products, same visibility rules as the catalogue, in the asked order', () => {
+  const ids = catalog.browse({ limit: 3, view: 'card' }).items.map((p) => p.id);
+  assert.ok(ids.length >= 2);
+  const r = catalog.many([...ids].reverse().concat('lst_missing_1').join(','));
+  assert.deepStrictEqual(r.items.map((p) => p.id), [...ids].reverse(), 'asked order, unknown ids dropped');
+  const hidden = db.listings.insert({ id: 'lst_hidden_x', seller_id: 's1', status: 'private', title: 'Hidden', currency: 'USD', images: [], skus: [{ mp_sku_id: 'hx', price: 1, stock: 1 }] });
+  assert.deepStrictEqual(catalog.many(`${hidden.id},${ids[0]}`).items.map((p) => p.id), [ids[0]], 'a product the catalogue hides stays hidden');
+});
