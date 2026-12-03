@@ -21,15 +21,16 @@ test('rolls over on Monday in Malta and ranks each category by paid units and re
     { paid_at: week - 86400e3, status: 'refunded', lines: [{ listing_id: '2', qty: 90 }] },
     { paid_at: week - 3600e3, status: 'paid', lines: [{ listing_id: '3', qty: 90 }] }
   ]);
-  assert.deepEqual(edition.sections.map((s) => s.id), ['home', 'toys']);
-  assert.deepEqual(edition.sections[0].items.map((p) => p.id), ['1', '0', '8', '7', '6', '5', '4', '3']);
-  assert.equal(edition.sections[0].items[0].highlight, 'popular');
-  assert.equal(edition.sections[0].items[2].highlight, 'recent');
+  assert.equal(edition.sections.length, 10);
+  assert.deepEqual(edition.sections.filter((s) => s.items.length).map((s) => s.id), ['home', 'toys']);
+  assert.deepEqual(edition.sections.find((s) => s.id === 'home').items.map((p) => p.id), ['1', '0', '8', '7', '6', '5', '4', '3']);
+  assert.equal(edition.sections.find((s) => s.id === 'home').items[0].highlight, 'popular');
+  assert.equal(edition.sections.find((s) => s.id === 'home').items[2].highlight, 'recent');
 });
 
 test('one weekly PDF per subscribed active customer; no sends before the delivery window', async (t) => {
   const home = { id: 'test-mug', title: 'Ceramic mug', title_ar: 'كوب سيراميك', min_price: 8, currency: 'USD', highlight: 'recent' };
-  const edition = { week: '2026-11-30', sections: [
+  const edition = { week: '2026-11-30', section_count: 10, sections: [
     { id: 'home', en: 'Home & kitchen', ar: 'المنزل والمطبخ', items: [home] },
     { id: 'toys', en: 'Toys', ar: 'ألعاب', items: [{ ...home, id: 'test-toy', title: 'Toy' }] }
   ] };
@@ -53,7 +54,7 @@ test('one weekly PDF per subscribed active customer; no sends before the deliver
   const file = Buffer.from(calls[0].attachments[0].content, 'base64');
   assert.match(file.toString('latin1'), /^%PDF-1\.7/);
   assert.match(file.toString('latin1'), /IBMPlexSansArabic/);
-  assert.match(file.toString('latin1'), /\/Count 4/);
+  assert.match(file.toString('latin1'), /\/Count 2/);
   assert.match(calls[0].attachments[0].name, /-ar\.pdf$/);
 });
 
@@ -119,4 +120,13 @@ test('catalogue uses the account session and keeps personalised responses out of
   assert.match(pdf.headers.get('content-disposition'), /-ar\.pdf/);
   assert.equal(pdf.headers.get('cache-control'), 'private, no-store');
   await pdf.arrayBuffer();
+});
+
+
+test('the weekly catalogue PDF has exactly ten category pages even if an eligibility filter empties a section', () => {
+  const edition = catalogue.assemble(Date.UTC(2026, 10, 30), [], []);
+  const personal = catalogue.personalize(edition, catalogue.readerPreferences({ lang: 'ar' }));
+  assert.equal(personal.sections.length, 10);
+  const file = catalogue.formatPdf(personal, 'ar');
+  assert.match(file.body.toString('latin1'), /\/Count 10\b/);
 });
