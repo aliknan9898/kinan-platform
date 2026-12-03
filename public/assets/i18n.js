@@ -33,6 +33,12 @@
   root.setAttribute('dir', lang === 'ar' ? 'rtl' : 'ltr');
 
   var AR = {
+    'Request warehouse photo inspection': 'طلب فحص بالصور في المستودع',
+    'Applies to eligible items only. We’ll hold the warehouse shipment until you approve the photos.': 'ينطبق على المنتجات المؤهلة فقط. ستبقى شحنة المستودع بانتظار موافقتك على الصور.',
+    'Photo inspection requested. We’ll notify you when the photos are ready.': 'تم طلب الفحص بالصور. سنخطرك عندما تصبح الصور جاهزة.',
+    'Photo inspection is unavailable for these products': 'الفحص بالصور غير متاح لهذه المنتجات',
+    'Inspection photos changed. Refresh the order before reviewing.': 'تغيّرت صور الفحص. حدّث صفحة الطلب قبل مراجعتها.',
+
     'Open gallery': 'افتح الاستوديو',
     'Looking for more matches…': 'جارٍ البحث عن المزيد من المنتجات المطابقة…',
     'More matches from your photo': 'خيارات أخرى مطابقة لصورتك',

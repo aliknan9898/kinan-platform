@@ -55,8 +55,10 @@ function readback(p) {
   const next = !o ? 'Put it on the unmatched shelf and link it to an order'
     : p.status === 'qc_failed' ? 'Keep it apart: quality check failed'
       : got < ps.length ? `Store it: ${ps.length - got} more parcel(s) for this order to come`
-        : 'All parcels are here: take QC photos, then pack the order';
-  return { order_ref: o ? o.id.slice(-8).toUpperCase() : null, item: line ? `${line.title}${line.props ? ` — ${line.props}` : ''} × ${line.qty}` : null, shop: db.sellers.get(p.seller_id)?.shop_name || null,
+        : o.qc_requested && o.qc_review !== 'approved'
+          ? (o.qc_review === 'pending' ? 'Wait for the buyer to approve inspection photos' : 'Take inspection photos for the requested items')
+          : 'All parcels are here: pack and ship the order';
+  return { inspection_order_id: o?.qc_requested && o.status === 'ready_to_ship' ? o.id : null, order_ref: o ? o.id.slice(-8).toUpperCase() : null, item: line ? `${line.title}${line.props ? ` — ${line.props}` : ''} × ${line.qty}` : null, shop: db.sellers.get(p.seller_id)?.shop_name || null,
     parcels_received: got, parcels_total: ps.length, location: p.location || null, weight_g: p.weight_g || null, received_at: p.received_at || null, next };
 }
 
@@ -72,12 +74,21 @@ function assign(parcelId, orderId) {
 const money = (n) => Math.round(Number(n) * 100) / 100;
 const sameAddress = (a, b) => ['country_code', 'city', 'line1', 'postal_code', 'name'].every((k) => String(a?.[k] || '').trim().toLowerCase() === String(b?.[k] || '').trim().toLowerCase());
 
+function inspectionBlocksShipping(order) {
+  if (order.qc_requested === true) return order.qc_review !== 'approved';
+  return order.qc_review === 'problem';
+}
+
+function canShip(order) {
+  return order.status === 'ready_to_ship' && !order.hold && !inspectionBlocksShipping(order);
+}
+
 /**
  * Pack all received parcels of an order into one outbound shipment.
  * `with` = other ready orders of the same customer and address to put in the same box (consolidation):
  * the customer paid shipping per order, so the saving from one combined box goes back to their wallet.
  */
-function ship(orderId, { carrier, tracking, weight_g, cost, label, with: withIds = [] }, staff) {
+function shippingGroup(orderId, withIds = []) {
   const o = db.orders.get(orderId);
   if (!o) throw httpError(404, 'Order not found');
   const group = [o, ...[...new Set((Array.isArray(withIds) ? withIds : []).map(String))].filter((id) => id !== o.id).map((id) => db.orders.get(id))];
@@ -85,9 +96,15 @@ function ship(orderId, { carrier, tracking, weight_g, cost, label, with: withIds
     if (!x) throw httpError(404, 'Order not found');
     if (x.status !== 'ready_to_ship') throw httpError(409, `Order ${x.id.slice(-8)} is not ready to ship (all parcels must be received and pass QC)`);
     if (x.hold) throw httpError(409, `Order ${x.id.slice(-8)}: the customer asked us to store it until they tap “Ship now”`);
-    if (x.qc_review === 'problem') throw httpError(409, `Order ${x.id.slice(-8)}: the customer reported a problem with the check photos — Kinan support must resolve it first`);
+    if (inspectionBlocksShipping(x)) throw httpError(409, 'Wait for the buyer to approve inspection photos');
     if (x !== o && (x.buyer_id !== o.buyer_id || !sameAddress(x.shipping_address, o.shipping_address))) throw httpError(400, 'Only orders of the same customer going to the same address can share a box');
   }
+  return group;
+}
+
+function ship(orderId, { carrier, tracking, weight_g, cost, label, with: withIds = [] }, staff) {
+  const group = shippingGroup(orderId, withIds);
+  const [o] = group;
   if (!carrier || !tracking) throw httpError(400, 'Carrier and tracking number are required');
   const parcels = db.parcels.all((p) => group.some((x) => x.id === p.order_id) && p.status === 'received');
   const s = db.shipments.insert({
@@ -138,12 +155,15 @@ const IMG = /^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/;
 function addQcPhotos(orderId, images, staff) {
   const o = db.orders.get(orderId);
   if (!o) throw httpError(404, 'Order not found');
-  if (['pending_payment', 'cancelled', 'refunded', 'shipped', 'delivered'].includes(o.status)) throw httpError(409, 'Photos can be added only while the order is in the warehouse');
+  if (o.qc_requested !== true) throw httpError(409, 'The buyer did not request photo inspection');
+  if (o.status !== 'ready_to_ship') throw httpError(409, 'Receive all parcels before submitting inspection photos');
+  if (o.qc_review === 'approved') throw httpError(409, 'The buyer has already approved the photos');
   const list = (Array.isArray(images) ? images : []).map(String);
   if (!list.length) throw httpError(400, 'Add at least one photo');
-  if ((o.qc_photos || []).length + list.length > 8) throw httpError(400, 'Up to 8 photos per order');
+  if (list.length > 8) throw httpError(400, 'Up to 8 photos per order');
   for (const im of list) { if (!IMG.test(im)) throw httpError(400, 'Photos must be JPEG, PNG or WebP'); if (im.length > 500 * 1024) throw httpError(400, 'A photo is too large'); }
-  const out = db.orders.update(o.id, (x) => ({ ...x, qc_photos: [...(x.qc_photos || []), ...list.map((data) => ({ data, at: Date.now(), by: staff.id }))], qc_review: 'pending', qc_at: Date.now(), timeline: [...x.timeline, { at: Date.now(), event: 'qc_photos' }] }));
+  const at = Math.max(Date.now(), (o.qc_at || 0) + 1);
+  const out = db.orders.update(o.id, (x) => ({ ...x, qc_photos: list.map((data) => ({ data, at, by: staff.id })), qc_review: 'pending', qc_note: null, qc_at: at, timeline: [...x.timeline, { at, event: 'qc_photos' }] }));
   try { notify.qcPhotos && notify.qcPhotos(out); } catch { /* email is best effort */ }
   return { photos: out.qc_photos.length, review: out.qc_review };
 }
@@ -155,13 +175,20 @@ function qcPhoto(order, n) {
 }
 
 /** Customer: photos look right (ship it) or something is wrong (Kinan support looks before it ships). */
-function qcDecision(order, buyer, { ok, note }) {
+function qcDecision(order, buyer, { ok, note, revision }) {
   if (order.buyer_id !== buyer.id) throw httpError(404, 'Not found');
   if (!(order.qc_photos || []).length) throw httpError(409, 'There are no check photos for this order yet');
   if (['shipped', 'delivered'].includes(order.status)) throw httpError(409, 'This order has already shipped');
+  if (order.qc_requested === true) {
+    if (typeof ok !== 'boolean' || revision !== order.qc_at || order.qc_review !== 'pending' || order.status !== 'ready_to_ship') {
+      throw httpError(409, 'Inspection photos changed. Refresh the order before reviewing.');
+    }
+  }
   const review = ok ? 'approved' : 'problem';
   if (!ok) require('../push').telegram(`⚠️ Customer reported a problem with the warehouse photos — order ${order.id.slice(-8).toUpperCase()}: ${String(note || '').slice(0, 200)}`);
-  return db.orders.update(order.id, (x) => ({ ...x, qc_review: review, qc_note: ok ? null : String(note || '').slice(0, 500), timeline: [...x.timeline, { at: Date.now(), event: `qc_${review}` }] }));
+  const updated = db.orders.update(order.id, (x) => ({ ...x, qc_review: review, qc_note: ok ? null : String(note || '').slice(0, 500), timeline: [...x.timeline, { at: Date.now(), event: `qc_${review}` }] }));
+  if (ok && updated.qc_requested) { try { notify.qcApproved(updated); } catch { /* email is best effort */ } }
+  return updated;
 }
 
 // ---------------- Storage: ship several orders together ----------------
@@ -211,7 +238,7 @@ function inventory() {
       in_stock: parcels.filter((p) => p.status === 'received').length,
       qc_failed: parcels.filter((p) => p.status === 'qc_failed').length,
       unmatched: parcels.filter((p) => p.unmatched).length,
-      ready_orders: db.orders.all((o) => o.status === 'ready_to_ship').length,
+      ready_orders: db.orders.all(canShip).length,
       in_transit: db.shipments.all((s) => s.status === 'in_transit').length
     },
     by_location: byLocation
@@ -228,8 +255,10 @@ function lists() {
   const readyOrders = db.orders.all((o) => ['ready_to_ship', 'awaiting_parcels', 'attention'].includes(o.status)).map((o) => {
     const ps = db.parcels.all((p) => p.order_id === o.id);
     return { id: o.id, status: o.status, status_label: orders.ORDER_STATUS_LABEL[o.status], destination: `${o.shipping_address.city}, ${o.shipping_address.country}`, recipient: o.shipping_address.name, parcels_total: ps.length, parcels_received: ps.filter((p) => p.status === 'received').length, items: o.lines.reduce((a, l) => a + l.qty, 0), weight_g: ps.reduce((a, p) => a + (Number(p.weight_g) || 0), 0) || null, country_code: o.shipping_address.country_code || null,
+      can_ship: canShip(o), qc_requested: o.qc_requested === true,
+      inspection_items: o.lines.filter((line) => line.photo_inspection).map(({ title, props, qty }) => ({ title, props, qty })),
       hold: Boolean(o.hold), ship_group: o.ship_group || null, packaging: o.packaging || 'standard', qc_photos: (o.qc_photos || []).length, qc_review: o.qc_review || null, qc_note: o.qc_note || null,
-      combine_with: db.orders.all((x) => x.id !== o.id && x.buyer_id === o.buyer_id && x.status === 'ready_to_ship' && !x.hold && sameAddress(x.shipping_address, o.shipping_address)).map((x) => x.id) };
+      combine_with: db.orders.all((x) => x.id !== o.id && x.buyer_id === o.buyer_id && canShip(x) && sameAddress(x.shipping_address, o.shipping_address)).map((x) => x.id) };
   });
   return {
     expected: db.parcels.all((p) => p.status === 'expected').map(parcelView),
@@ -239,4 +268,4 @@ function lists() {
   };
 }
 
-module.exports = { receive, assign, ship, settleGroup, markDelivered, inventory, lists, addQcPhotos, qcPhoto, qcDecision, releaseStored, releaseExpired, PARCEL_LABEL };
+module.exports = { shippingGroup, receive, assign, ship, settleGroup, markDelivered, inventory, lists, addQcPhotos, qcPhoto, qcDecision, releaseStored, releaseExpired, PARCEL_LABEL };

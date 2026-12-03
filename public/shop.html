@@ -1817,6 +1817,11 @@ async function checkout() {
   // lines that cannot be delivered to the chosen country are resolved in the cart first
   if (DeliveryCountry.get()) { const c = await api('/api/cart/check', 'POST', { country: DeliveryCountry.get(), items: items.map(({ listing_id, mp_sku_id, qty }) => ({ listing_id, mp_sku_id, qty })) }).catch(() => null); if (c && !c.ok) { location.hash = '#/cart'; return; } }
   if (cfg.payments_paused) { $('#view').innerHTML = `<div class="panel" style="text-align:center;padding:28px"><h2>${KinanLang.t('Checkout is paused for a short while')}</h2><p class="muted">${KinanLang.t('Your cart is saved. Please come back soon to complete your order.')}</p><a class="btn" href="#/">${KinanLang.t('Keep shopping')}</a></div>`; return; }
+  const checkoutView = $('#view');
+  const products = await Promise.all([...new Set(items.map((item) => item.listing_id))]
+    .map((id) => api(`/api/catalog/${encodeURIComponent(id)}?prefetch=1`).catch(() => null)));
+  if (!checkoutView.isConnected || location.hash !== '#/checkout') return;
+  const inspectionAvailable = products.some((product) => product?.photo_inspection_available);
   const a = { name: me.name || '', ...savedAddress() };
   a.country_code ||= DeliveryCountry.get() || '';
   const cur = items[0].currency || cfg.currency;
@@ -1843,6 +1848,7 @@ async function checkout() {
         <label class="opt"><input type="radio" name="packaging" value="protect"><span><b>Extra protection</b><small>Bubble wrap and a stronger box for fragile items.</small></span><span>${money((cfg.packaging || {}).protect || 2, cur)}</span></label>
       </fieldset>
       <label class="opt"><input type="checkbox" name="hold"><span><b>Store in the warehouse</b><small>Keep this order up to ${cfg.storage_days || 30} days and ship it in one box with your next orders. Tap “Ship now” any time.</small></span><span>Free</span></label>` : ''}
+      ${inspectionAvailable ? '<label class="opt"><input type="checkbox" name="photo_inspection"><span><b>Request warehouse photo inspection</b><small>Applies to eligible items only. We’ll hold the warehouse shipment until you approve the photos.</small></span></label>' : ''}
       <div class="error" id="ce"></div>
       <button class="btn" id="go">Continue to payment</button>
       <p class="muted">Your address is only used to deliver your order. By placing your order you agree to the <a href="/terms" target="_blank">Terms of Service</a>; import taxes may apply in your country.</p>
@@ -1947,13 +1953,13 @@ async function checkout() {
     paintTotal();
   };
   $('#af').onsubmit = async (e) => {
-    e.preventDefault(); const { packaging = 'standard', hold, ...addr } = Object.fromEntries(new FormData(e.target));
+    e.preventDefault(); const { packaging = 'standard', hold, photo_inspection, ...addr } = Object.fromEntries(new FormData(e.target));
     // Keep it in the address book: update the chosen address, or add it when it is a new one
     const sid = $('#abook') ? $('#abook').value : Book.selectedId();
     Book.upsert({ ...Object.fromEntries(ADDR_KEYS.map((k) => [k, addr[k] ?? (Book.list().find((x) => x.id === sid) || {})[k] ?? ''])), ...(sid ? { id: sid } : {}) });
     $('#go').disabled = true; $('#go').textContent = 'Placing order…';
     const place = async (expected) => {
-      const o = await api('/api/buyer/checkout', 'POST', { items: items.map(({ listing_id, mp_sku_id, qty }) => ({ listing_id, mp_sku_id, qty })), shipping_address: addr, packaging, hold: Boolean(hold), coupon: coupon ? coupon.code : '', currency: Locale.get().currency, ...(expected != null ? { expected_total: expected } : {}) });
+      const o = await api('/api/buyer/checkout', 'POST', { items: items.map(({ listing_id, mp_sku_id, qty }) => ({ listing_id, mp_sku_id, qty })), shipping_address: addr, packaging, hold: Boolean(hold), photo_inspection: Boolean(photo_inspection), coupon: coupon ? coupon.code : '', currency: Locale.get().currency, ...(expected != null ? { expected_total: expected } : {}) });
       Cart.set([]);
       pushStore.set('sessionStorage', pushOrderKey, o.id);
       K.track('begin_checkout', { currency: o.currency, value: o.total });
@@ -2167,8 +2173,9 @@ async function orderDetail(id) {
         <div class="muted small">${d.items.map(esc).join(' · ')}</div>
         ${d.tracking.length ? d.tracking.map((t) => `<div class="row between"><span><b>${esc(t.carrier || 'Tracking')}</b> · <code>${esc(t.number)}</code></span>${t.url ? `<a class="btn sm" href="${esc(t.url)}" target="_blank" rel="noopener">Track parcel</a>` : ''}</div>`).join('') : '<div class="muted small">You’ll get a tracking number as soon as it ships.</div>'}${trackSteps(d.track, o.id, d.tracking[0]?.number)}</div>`).join('')}
       ${o.hold && !ended ? `<div class="panel stack"><div class="row between"><h3>Stored in our warehouse</h3>${pill('Stored', 'warn')}</div><p class="muted small">We keep it${o.hold_until ? ` free until ${date(o.hold_until, false)}` : ''} and ship it in one box with your other stored orders.</p><button class="btn" id="shipnow">Ship my stored orders now</button></div>` : ''}
+      ${o.qc.requested && !o.qc.photos && !['cancelled', 'refunded'].includes(o.status) ? '<p class="panel muted">Photo inspection requested. We’ll notify you when the photos are ready.</p>' : ''}
       ${o.qc.photos ? `<div class="panel stack"><div class="row between"><h3>Photos from our warehouse</h3>${o.qc.review === 'approved' ? pill('You approved', 'ok') : o.qc.review === 'problem' ? pill('Problem reported', 'bad') : o.qc.review === 'resolved' ? pill('Resolved', 'ok') : pill('Please check', 'warn')}</div>
-        <div class="qcg">${Array.from({ length: o.qc.photos }, (_, i) => `<a href="/api/buyer/orders/${esc(o.id)}/qc/${i}" target="_blank"><img src="/api/buyer/orders/${esc(o.id)}/qc/${i}" alt="Photo ${i + 1}" loading="lazy"></a>`).join('')}</div>
+        <div class="qcg">${Array.from({ length: o.qc.photos }, (_, i) => `<a href="/api/buyer/orders/${esc(o.id)}/qc/${i}?v=${esc(o.qc.revision || '')}" target="_blank"><img src="/api/buyer/orders/${esc(o.id)}/qc/${i}?v=${esc(o.qc.revision || '')}" alt="Photo ${i + 1}" loading="lazy"></a>`).join('')}</div>
         ${o.qc.review === 'pending' && !['shipped', 'delivered'].includes(o.status) ? `<p class="muted small">Your items arrived and we checked them. Is everything right?</p><div class="row"><button class="btn" id="qcok">Looks good — ship it</button><button class="btn ghost" id="qcbad">Something is wrong</button></div><div id="qcf"></div>` : ''}
         ${o.qc.review === 'problem' ? `<p class="small">Thanks — Kinan support will contact you before we ship.${o.qc.note ? ` <span class="muted">“${esc(o.qc.note)}”</span>` : ''}</p>` : ''}</div>` : ''}
       ${o.shipping_due ? `<div class="panel row between warn"><span>Your parcel weighed more than estimated. Extra shipping: <b>${money(o.shipping_due, o.currency)}</b></span><button class="btn sm" id="paydue">Pay from wallet</button></div>` : ''}
@@ -2225,10 +2232,10 @@ async function orderDetail(id) {
     box.innerHTML = `<div class="panel row between"><span>🔔 ${KinanLang.t('Get a notification when your order ships and arrives')}</span><button class="btn sm" id="ordpushbtn" type="button">${KinanLang.t('Turn on')}</button></div>`;
     $('#ordpushbtn').onclick = async (e) => { e.target.disabled = true; try { await K.enablePush('shop'); toast(KinanLang.t('Notifications are on')); box.innerHTML = ''; } catch (err) { toast(err.message); e.target.disabled = false; } };
   }).catch(() => {});
-  const qok = $('#qcok'); if (qok) qok.onclick = async () => { qok.disabled = true; try { await api(`/api/buyer/orders/${o.id}/qc`, 'POST', { ok: true }); toast('Thank you — we’ll ship it soon'); orderDetail(o.id); } catch (e) { toast(e.message); qok.disabled = false; } };
+  const qok = $('#qcok'); if (qok) qok.onclick = async () => { qok.disabled = true; try { await api(`/api/buyer/orders/${o.id}/qc`, 'POST', { ok: true, revision: o.qc.revision }); toast('Thank you — we’ll ship it soon'); orderDetail(o.id); } catch (e) { toast(e.message); qok.disabled = false; } };
   const qbad = $('#qcbad'); if (qbad) qbad.onclick = () => {
     $('#qcf').innerHTML = `<form class="stack" id="qcff"><label class="field">What is wrong?<textarea name="note" rows="3" maxlength="500" required></textarea></label><button class="btn">Send to Kinan support</button></form>`;
-    $('#qcff').onsubmit = async (e) => { e.preventDefault(); try { await api(`/api/buyer/orders/${o.id}/qc`, 'POST', { ok: false, note: e.target.note.value }); toast('Sent — we will contact you'); orderDetail(o.id); } catch (err) { toast(err.message); } };
+    $('#qcff').onsubmit = async (e) => { e.preventDefault(); try { await api(`/api/buyer/orders/${o.id}/qc`, 'POST', { ok: false, revision: o.qc.revision, note: e.target.note.value }); toast('Sent — we will contact you'); orderDetail(o.id); } catch (err) { toast(err.message); } };
   };
   const pd = $('#paydue'); if (pd) pd.onclick = async () => { pd.disabled = true; try { await api(`/api/buyer/orders/${o.id}/pay-shipping-due`, 'POST'); toast('Paid'); orderDetail(o.id); } catch (e) { toast(e.message); pd.disabled = false; } };
   const c = $('#cancel');

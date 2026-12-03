@@ -298,7 +298,8 @@ test('catalog price filtering and sorting preserve pagination and product detail
     q: 'Browse Price Fixture', sort: 'price_desc', min_price: 10, max_price: 25, limit: 1, offset: 1
   });
   assert.equal(page.total, 2);
-  const { return_policy, safety, ...card } = catalog.buyerListing(selected.id);
+  const { return_policy, safety, photo_inspection_available, ...card } = catalog.buyerListing(selected.id);
+  assert.equal(photo_inspection_available, false);
   assert.deepEqual(page.items, [card]);
 });
 

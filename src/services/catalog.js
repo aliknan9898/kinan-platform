@@ -490,11 +490,20 @@ function toBuyerViewRaw(l, seller, country) {
   };
 }
 
+function photoInspectionAvailable(listing) {
+  if (listing.fulfillment === 'direct') return false;
+  if (['taobao', '1688'].includes(String(listing.source || '').toLowerCase()) || listing.taobao_item_id) return true;
+  try {
+    const host = new URL(listing.source_link).hostname.toLowerCase();
+    return ['taobao.com', '1688.com'].some((domain) => host === domain || host.endsWith('.' + domain));
+  } catch { return false; }
+}
+
 function buyerListing(id, country = null) {
   const l = db.listings.get(id);
   const s = l && db.sellers.get(l.seller_id);
   if (!l || !['active', 'private'].includes(l.status) || !s || s.status !== 'active') throw httpError(404, 'Product not available');
-  const extra = { return_policy: s.return_policy || null, safety: require('./gpsr').forListing(l) };
+  const extra = { photo_inspection_available: photoInspectionAvailable(l), return_policy: s.return_policy || null, safety: require('./gpsr').forListing(l) };
   const E = require('./eligibility');
   const cc = /^[A-Z]{2}$/.test(String(country || '')) ? country : null;
   if (!cc || !E.enforced(cc)) return { ...toBuyerView(l, s, cc), ...extra };
@@ -621,5 +630,5 @@ function similar(id, limit = 12, country = null) {
   return { items: withEta(out.sort((a, b) => b.sc - a.sc || b.at - a.at).slice(0, limit).map((x) => toBuyerView(x.o, activeSellers.get(x.o.seller_id), country)), cc) };
 }
 
-module.exports = { delivery, many, similar, categoryCounts,
+module.exports = { photoInspectionAvailable, delivery, many, similar, categoryCounts,
   rankedProducts, optionGroups, checkMargins, photoUrl, imageData, logoUrl, publishManual, toYuan, propsLabel, approve, reject, sellerSetStatus, preview, publish, resync, resyncStale, browse, buyerListing, normalizeProduct, defaultPrice };

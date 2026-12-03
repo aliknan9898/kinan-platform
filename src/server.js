@@ -640,8 +640,8 @@ r('POST', '/api/buyer/orders/:id/pay-shipping-due', BUYER, async ({ user, params
   const o = db.orders.get(params.id); if (!o || o.buyer_id !== user.id) throw httpError(404, 'Not found');
   return orders.buyerView(shipping.payShippingDue(o, user));
 });
-r('GET', '/api/buyer/orders/:id/qc/:n', BUYER, async ({ user, params, res }) => { const o = db.orders.get(params.id); if (!o || o.buyer_id !== user.id) throw httpError(404, 'Not found'); return sendImage(res, warehouse.qcPhoto(o, params.n)); });
-r('POST', '/api/buyer/orders/:id/qc', BUYER, async ({ req, user, params }) => { const o = db.orders.get(params.id); if (!o) throw httpError(404, 'Not found'); return orders.buyerView(warehouse.qcDecision(o, user, await readJson(req))); });
+r('GET', '/api/buyer/orders/:id/qc/:n', BUYER, async ({ user, params, res, url }) => { const o = db.orders.get(params.id); if (!o || o.buyer_id !== user.id || (o.qc_requested && url.searchParams.get('v') !== String(o.qc_at))) throw httpError(404, 'Not found'); return sendImage(res, warehouse.qcPhoto(o, params.n)); });
+r('POST', '/api/buyer/orders/:id/qc', BUYER, async ({ req, user, params }) => { const body = await readJson(req); const o = db.orders.get(params.id); if (!o) throw httpError(404, 'Not found'); return orders.buyerView(warehouse.qcDecision(o, user, body)); });
 r('POST', '/api/buyer/ship-stored', BUYER, async ({ user }) => warehouse.releaseStored(user));
 r('POST', '/api/buyer/coupon', BUYER, async ({ req, user }) => { throttleLight(req); const b = await readJson(req); return growth.couponFor(b.code, user, Number(b.subtotal) || 0); });
 r('GET', '/api/buyer/referral', BUYER, async ({ user }) => growth.referralInfo(db.users.get(user.id)));
@@ -1152,6 +1152,7 @@ r('POST', '/api/admin/aliexpress/connect', ADMIN, async () => ({ url: aliexpress
 r('POST', '/api/admin/aliexpress/disconnect', ADMIN, async () => aliexpress.disconnect());
 r('POST', '/api/admin/orders/:id/qc-resolved', CARE, async ({ req, params }) => {
   const o = db.orders.get(params.id); if (!o) throw httpError(404, 'Not found');
+  if (o.qc_requested) throw httpError(409, 'Wait for the buyer to approve inspection photos');
   const b = await readJson(req);
   return orders.decorate(db.orders.update(o.id, (x) => ({ ...x, qc_review: 'resolved', qc_resolution: String(b.note || '').slice(0, 500), timeline: [...x.timeline, { at: Date.now(), event: 'qc_resolved' }] })));
 });
@@ -1591,9 +1592,8 @@ r('POST', '/api/warehouse/orders/:id/rates', WH, async ({ req, params }) => {
   return couriers.rates(o, await readJson(req));
 });
 r('POST', '/api/warehouse/orders/:id/label', WH, async ({ req, params, user }) => {
-  const o = db.orders.get(params.id); if (!o) throw httpError(404, 'Order not found');
-  if (o.status !== 'ready_to_ship') throw httpError(409, 'Order is not ready to ship');
   const b = await readJson(req);
+  const [o] = warehouse.shippingGroup(params.id, b.with);
   const out = await couriers.label(o, b, b);
   const s = warehouse.ship(o.id, { carrier: out.carrier, tracking: out.tracking, weight_g: b.weight_g, cost: out.cost, label: out.label, with: b.with }, user);
   return { ...s, label: s.label ? { type: s.label.type } : null };
