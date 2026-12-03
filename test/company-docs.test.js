@@ -33,3 +33,24 @@ test('customer invoice (HTML and PDF) and seller statement PDF carry the company
   if (inv === null) return; // pdftotext not installed here
   for (const [name, t] of [['invoice PDF', inv], ['statement PDF', st]]) for (const want of ['KINAN COMMERCE LTD', '17613327', 'WC2H 9JQ']) assert.ok(t.replace(/\s+/g, ' ').includes(want), `${name}: ${want}`);
 });
+
+test('brand stamps match the document and seller verification status', () => {
+  const ops = require('../src/services/ops');
+  const seller = { id: 'sel_stamp123', status: 'active', shop_name: 'Atlas' };
+  const time = Date.now();
+  const order = { id: 'ord_stamp123', created_at: time, paid_at: time, currency: 'USD',
+    lines: [{ title: 'Lamp', qty: 1, price: 18 }], subtotal: 18, shipping_fee: 2, total: 20 };
+  const imageCount = (pdf) => (pdf.toString('latin1').match(/\/Subtype \/Image\b/g) || []).length;
+  assert.match(ops.invoiceHtml(order), /kinan-stamp-company\.png/);
+  assert.equal(imageCount(ops.invoicePdf(order).body), 2);
+  assert.equal(imageCount(ops.sellerStatementPdf(seller).body), 1);
+  assert.equal(imageCount(ops.sellerStatementPdf({ ...seller, kyc: { state: 'approved' } }).body), 2);
+
+  const mailer = require('../src/mailer');
+  const initialUrl = config.publicBaseUrl;
+  config.publicBaseUrl = 'https://kinan.example';
+  try {
+    assert.match(mailer.layout({ title: 'Order confirmed', stamp: 'shop' }), /kinan-stamp-shop\.png/);
+    assert.doesNotMatch(mailer.layout({ title: 'Password reset' }), /kinan-stamp-shop\.png/);
+  } finally { config.publicBaseUrl = initialUrl; }
+});

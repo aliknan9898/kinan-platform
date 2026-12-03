@@ -20,7 +20,7 @@ function orderPaid(o) {
   // The invoice (PDF with the Kinan logo) goes with the confirmation
   let attachments; try { const f = require('./services/ops').invoicePdf(o); attachments = [{ name: f.name, content: f.body.toString('base64') }]; } catch (e) { console.error('[invoice] pdf', e.message); }
   const items = `${o.lines.map((l) => l.title).slice(0, 4).join('، ')}${o.lines.length > 4 ? '…' : ''}`;
-  fire(mailer.send({ to: emailOf(o.buyer_id), key: `paid:${o.id}`, kind: 'order', subject: `Order ${ref(o)} confirmed`, title: 'Thank you — your order is confirmed',
+  fire(mailer.send({ to: emailOf(o.buyer_id), key: `paid:${o.id}`, kind: 'order', stamp: 'shop', subject: `Order ${ref(o)} confirmed`, title: 'Thank you — your order is confirmed',
     ar: { subject: `تم تأكيد طلبك ${ref(o)} ✅`, title: 'شكراً لك، تم تأكيد طلبك', lines: [`استلمنا دفعتك بقيمة ${total}.`, `${o.lines.reduce((a, l) => a + l.qty, 0)} قطعة: ${items}.`, ...(attachments ? ['فاتورتك مرفقة بهذه الرسالة بصيغة PDF.'] : []), 'سنراسلك مجدداً عند شحن الطلب مع رقم التتبع.'], button: { text: 'عرض طلبك', url: `${base()}/#/orders/${o.id}` } },
     lines: [`We received your payment of ${total}.`, `${o.lines.reduce((a, l) => a + l.qty, 0)} item(s): ${o.lines.map((l) => l.title).slice(0, 4).join(', ')}${o.lines.length > 4 ? '…' : ''}.`, ...(attachments ? ['Your invoice is attached to this email as a PDF.'] : []), 'We will email you again when it ships, with a tracking number.'],
     button: { text: 'View your order', url: `${base()}/#/orders/${o.id}` }, attachments }));
