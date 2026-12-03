@@ -467,7 +467,7 @@ function releaseExpired(at = now()) {
   }
   return n;
 }
-function checkout(buyer, b = {}) {
+function checkout(buyer, b = {}, staffOrder = null) {
   const q = quote({ items: b.items, city_id: b.recipient?.city_id, area_id: b.recipient?.area_id });
   if (!q.ok) throw httpError(409, 'Some items cannot be delivered to this address', { code: 'NOT_DELIVERABLE', details: { lines: q.lines.filter((l) => !l.ok) } });
   const r = b.recipient || {};
@@ -487,6 +487,7 @@ function checkout(buyer, b = {}) {
   const res = reserve(id, q.lines); // throws before anything is saved when stock is gone
   const order = db.ly_orders.insert({
     id, market: LY, currency: 'LYD', buyer_id: buyer.id,
+    ...(staffOrder ? { staff_order: staffOrder } : {}),
     recipient: { name, phone: tel, city_id: q.city.id, city: q.city.name_ar, area_id: q.area?.id || null, area: q.area?.name_ar || null, address, landmark: str(r.landmark, 200) || null, ...(pin ? { pin } : {}) },
     lines: q.lines.map((l) => ({ offer_id: l.offer_id, variant_id: l.variant_id, title: l.title, props: l.props, qty: l.qty, price_lyd: l.price_lyd, line_total_lyd: l.line_total, route: l.route, location_id: l.location_id || null, seller_id: l.seller_id, import_quote_lyd: l.import_quote_lyd || 0 })),
     deliveries: q.deliveries.map((d) => ({ ...d, status: 'pending', history: [] })),
@@ -497,6 +498,21 @@ function checkout(buyer, b = {}) {
   });
   if (method === 'cod') cashEntry(null, { order_id: id, kind: 'expected', amount_lyd: q.totals.total_lyd, key: `expected:${id}` });
   return buyerOrder(order);
+}
+function createStaffOrder(user, body = {}) {
+  need(user, 'orders');
+  const key = str(body.key, 100);
+  if (!key || !Number.isFinite(body.expected_total_lyd)) {
+    throw httpError(400, 'An order reference and a confirmed quote are required');
+  }
+  const existing = db.ly_orders.find((order) => order.staff_order?.actor_id === user.id && order.staff_order.key === key);
+  if (existing) return buyerOrder(existing);
+  const email = str(body.buyer_email, 254).toLowerCase();
+  const buyer = db.users.find((account) => account.role === 'buyer' && account.email === email);
+  if (!buyer) throw httpError(404, 'Customer account not found');
+  const created = checkout(buyer, body, { actor_id: user.id, key });
+  note(user, 'staff_order', created.id, { buyer_id: buyer.id });
+  return created;
 }
 const TRACKING_STAGES = {
   china_inbound: ['On the way to KINAN’s fulfilment centre', 'طلبك في الطريق إلى مركز تجهيز KINAN'],
@@ -725,7 +741,7 @@ function refund(user, id, b = {}) {
   return saved;
 }
 
-module.exports = {
+module.exports = { createStaffOrder,
   LY, ROUTES, ROUTE_LABEL, FUNCS, config, saveConfig, open, funcsOf, need,
   saveCity, findCity, publicCities, routeOk, saveLocation, adjustStock, stockOf, free,
   saveOffer, reviewOffer, setStatus, publishable, bulk, searchOffers, viewForStaff,

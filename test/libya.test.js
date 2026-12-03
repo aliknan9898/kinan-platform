@@ -29,6 +29,13 @@ const T = {}; const C = {}; const O = {}; let loc;
 const recipient = (extra = {}) => ({ name: 'سالم علي', phone: '091 234 5678', city_id: C.tripoli.id, area_id: C.tripoli.areas[0].id, address: 'شارع عمر المختار', landmark: 'قرب المسجد', ...extra });
 let keyN = 0; const key = (p = 'ev') => `${p}-${Date.now()}-${keyN++}`;
 
+// The former public market checks now exercise the same pricing and reservation logic internally.
+function marketCheckout(body, who) {
+  const buyer = db.users.find((user) => user.email === `ly${who}@x.com`);
+  try { return { status: 201, body: LYS.checkout(buyer, body) }; }
+  catch (error) { return { status: error.status, body: { code: error.code, details: error.details } }; }
+}
+
 test('setup: owner opens Libya with two cities, a stock location and approved offers', async () => {
   T.owner = await login('boss@x.com', 'adminpass1');
   for (const who of ['a', 'b']) {
@@ -55,12 +62,12 @@ test('setup: owner opens Libya with two cities, a stock location and approved of
   assert.equal((await api('PATCH', '/api/admin/ly/config', { enabled: true }, { token: T.owner })).body.enabled, true);
 });
 
-test('Libya stays closed to customers until the owner opens it; then its own catalogue in LYD', async () => {
+test('Libya order entry stays paused until the owner enables it', async () => {
   LYS.saveConfig({ enabled: false });
-  assert.equal((await api('GET', '/api/catalog', null, { country: 'LY' })).body.items.some((p) => String(p.id).startsWith('lyo_')), false);
-  assert.equal((await api('POST', '/api/ly/checkout', { items: [], recipient: recipient() }, { token: T.a })).body.code, 'MARKET_CLOSED');
+  assert.equal(LYS.browse().items.some((p) => String(p.id).startsWith('lyo_')), false);
+  assert.equal((await marketCheckout({ items: [], recipient: recipient() }, 'a')).body.code, 'MARKET_CLOSED');
   LYS.saveConfig({ enabled: true });
-  const info = (await api('GET', '/api/ly/info')).body;
+  const info = LYS.shopInfo();
   assert.equal(info.currency, 'LYD'); assert.ok(info.cities.some((c) => c.name_ar === 'طرابلس'));
   assert.ok(info.categories.some((c) => c.id === 'home'));
 });
@@ -68,24 +75,24 @@ test('Libya stays closed to customers until the owner opens it; then its own cat
 test('China route missing a shipping quote: the import offer stays unpublished until a verified quote exists', async () => {
   const r = await api('POST', `/api/admin/ly/offers/${O.china.id}/status`, { status: 'published' }, { token: T.owner });
   assert.equal(r.status, 409); assert.equal(r.body.code, 'NOT_PUBLISHABLE'); assert.ok(r.body.details.why.includes('missing_china_quote'));
-  assert.ok(!(await api('GET', '/api/catalog', null, { country: 'LY' })).body.items.some((p) => p.id === O.china.id));
+  assert.ok(!LYS.browse().items.some((p) => p.id === O.china.id));
   assert.equal((await api('POST', `/api/admin/ly/offers/${O.china.id}/review`, { china_quote: { quote_lyd: 12 } }, { token: T.owner })).status, 400, 'a quote needs its evidence');
   await api('POST', `/api/admin/ly/offers/${O.china.id}/review`, { china_quote: { quote_lyd: 12, evidence: 'Cargo rate card Nov 2026', includes: 'Air freight + clearance' } }, { token: T.owner });
   assert.equal((await api('POST', `/api/admin/ly/offers/${O.china.id}/status`, { status: 'published' }, { token: T.owner })).status, 200);
-  const items = (await api('GET', '/api/catalog', null, { country: 'LY', city: C.tripoli.id })).body.items;
+  const items = LYS.browse({ city: C.tripoli.id }).items;
   const ch = items.find((p) => p.id === O.china.id);
   assert.equal(ch.route_label.ar, 'يُشحن من الصين'); assert.equal(ch.delivery.min_days, 18);
   assert.equal(items.find((p) => p.id === O.lamp.id).route_label.ar, 'متوفر داخل ليبيا');
   // a route that loses its verification takes the offer down from the shop
   await api('PATCH', `/api/admin/ly/cities/${C.tripoli.id}`, { routes: { china: { ...C.tripoli.routes.china, verified: false } } }, { token: T.owner });
   await api('PATCH', `/api/admin/ly/cities/${C.benghazi.id}`, { routes: { china: { ...C.benghazi.routes.china, verified: false } } }, { token: T.owner });
-  assert.ok(!(await api('GET', '/api/catalog', null, { country: 'LY' })).body.items.some((p) => p.id === O.china.id));
+  assert.ok(!LYS.browse().items.some((p) => p.id === O.china.id));
   await api('PATCH', `/api/admin/ly/cities/${C.tripoli.id}`, { routes: { china: { ...C.tripoli.routes.china, verified: true } } }, { token: T.owner });
   await api('PATCH', `/api/admin/ly/cities/${C.benghazi.id}`, { routes: { china: { ...C.benghazi.routes.china, verified: true } } }, { token: T.owner });
 });
 
-test('select Libya or switch: Libya offers in LYD; a Libya-only offer disappears for Canada', async () => {
-  const ly = (await api('GET', '/api/catalog?q=lamp', null, { country: 'LY' })).body;
+test('Libya offers use LYD and stay outside the international checkout', async () => {
+  const ly = LYS.browse({ q: 'lamp' });
   assert.equal(ly.items[0].id, O.lamp.id); assert.equal(ly.items[0].currency, 'LYD'); assert.equal(ly.items[0].min_price, 45);
   assert.ok(ly.check_city, 'before a city is chosen: a prompt to check local delivery');
   assert.ok(!('cost_lyd' in ly.items[0]) && !JSON.stringify(ly.items[0]).includes('cost'), 'no margins in the shop');
@@ -93,38 +100,38 @@ test('select Libya or switch: Libya offers in LYD; a Libya-only offer disappears
   assert.ok(!ca.items.some((p) => p.id === O.lamp.id), 'not in Canada search');
   assert.equal((await api('GET', `/api/catalog/${O.lamp.id}`, null, { country: 'CA' })).status, 404, 'not in Canada detail');
   const chk = (await api('POST', '/api/cart/check', { country: 'CA', items: [{ listing_id: O.lamp.id, mp_sku_id: O.lamp.variants[0].id, qty: 1 }] })).body;
-  assert.equal(chk.lines[0].reason, 'libya_only', 'not in Canada checkout');
+  assert.equal(chk.lines[0].reason, 'not_available', 'not in Canada checkout');
   const co = await api('POST', '/api/buyer/checkout', { items: [{ listing_id: O.lamp.id, mp_sku_id: O.lamp.variants[0].id, qty: 1 }], shipping_address: { name: 'A', phone: '+1 555 0100', country_code: 'CA', city: 'Toronto', line1: '1 King', postal_code: 'M5H 2N2' } }, { token: T.a });
   assert.equal(co.status, 409);
   const main = await api('POST', '/api/buyer/checkout', { items: [{ listing_id: O.lamp.id, mp_sku_id: O.lamp.variants[0].id, qty: 1 }], shipping_address: { name: 'A', phone: '+218911111111', country_code: 'LY', city: 'Tripoli', line1: 'x' } }, { token: T.a });
-  assert.equal(main.body.code, 'USE_LIBYA_CHECKOUT');
+  assert.equal(main.body.code, 'DESTINATION_UNAVAILABLE');
 });
 
 test('an offer that delivers to one city: visible there; an unsupported final address cannot pass checkout', async () => {
-  const trip = (await api('GET', '/api/catalog', null, { country: 'LY', city: C.tripoli.id })).body.items;
-  const ben = (await api('GET', '/api/catalog', null, { country: 'LY', city: C.benghazi.id })).body.items;
+  const trip = LYS.browse({ city: C.tripoli.id }).items;
+  const ben = LYS.browse({ city: C.benghazi.id }).items;
   assert.ok(trip.some((p) => p.id === O.lamp.id)); assert.ok(!ben.some((p) => p.id === O.lamp.id), 'local stock is not offered in Benghazi');
   assert.equal(trip.find((p) => p.id === O.lamp.id).delivery.fee_lyd, 10);
-  const d = (await api('GET', `/api/catalog/${O.lamp.id}?city=${C.benghazi.id}`, null, { country: 'LY' })).body;
+  const d = LYS.offerView(O.lamp.id, C.benghazi.id);
   assert.equal(d.availability.available, false); assert.equal(d.availability.reason, 'not_delivered_to_city');
-  const r = await api('POST', '/api/ly/checkout', { items: [{ offer_id: O.lamp.id, variant_id: O.lamp.variants[0].id, qty: 1 }], recipient: recipient({ city_id: C.benghazi.id, area_id: undefined }) }, { token: T.a });
+  const r = await marketCheckout({ items: [{ offer_id: O.lamp.id, variant_id: O.lamp.variants[0].id, qty: 1 }], recipient: recipient({ city_id: C.benghazi.id, area_id: undefined }) }, 'a');
   assert.equal(r.status, 409); assert.equal(r.body.code, 'NOT_DELIVERABLE'); assert.equal(r.body.details.lines[0].reason, 'route_not_covered');
 });
 
 test('checkout: validated phone, area, LYD total with a separate delivery charge per route, COD rules', async () => {
   const items = [{ offer_id: O.lamp.id, variant_id: O.lamp.variants[0].id, qty: 2 }, { offer_id: O.china.id, variant_id: O.china.variants[0].id, qty: 1 }];
-  const q = (await api('POST', '/api/ly/quote', { items, city_id: C.tripoli.id, area_id: C.tripoli.areas[0].id })).body;
+  const q = (await api('POST', '/api/admin/ly/quote', { items, city_id: C.tripoli.id, area_id: C.tripoli.areas[0].id }, { token: T.owner })).body;
   assert.deepEqual(q.deliveries.map((d) => [d.route, d.fee_lyd]), [['local', 10], ['china', 27]], 'two deliveries, each with its own charge (China: route fee + import quote)');
   assert.equal(q.totals.total_lyd, 45 * 2 + 60 + 10 + 27);
   assert.equal(q.payment.cod, false); assert.equal(q.payment.cod_reason, 'cod_not_on_route', 'no COD for the imported part by default');
-  assert.equal((await api('POST', '/api/ly/checkout', { items, recipient: recipient() }, { token: T.a })).body.code, 'COD_UNAVAILABLE');
-  assert.equal((await api('POST', '/api/ly/checkout', { items, recipient: recipient(), payment: 'online' }, { token: T.a })).body.code, 'PAYMENT_UNAVAILABLE', 'online payment off until verified');
+  assert.equal((await marketCheckout({ items, recipient: recipient() }, 'a')).body.code, 'COD_UNAVAILABLE');
+  assert.equal((await marketCheckout({ items, recipient: recipient(), payment: 'online' }, 'a')).body.code, 'PAYMENT_UNAVAILABLE', 'online payment off until verified');
   const one = [items[0]];
-  assert.equal((await api('POST', '/api/ly/checkout', { items: one, recipient: recipient({ phone: '12345' }) }, { token: T.a })).body.code, 'RECIPIENT_INVALID');
-  assert.equal((await api('POST', '/api/ly/checkout', { items: one, recipient: recipient({ area_id: undefined }) }, { token: T.a })).body.code, 'AREA_REQUIRED');
-  assert.equal((await api('POST', '/api/ly/checkout', { items: one, recipient: recipient({ area_id: C.tripoli.areas[1].id }) }, { token: T.a })).body.code, 'COD_UNAVAILABLE', 'COD off in that area');
-  assert.equal((await api('POST', '/api/ly/checkout', { items: one, recipient: recipient(), expected_total_lyd: 1 }, { token: T.a })).body.code, 'TOTAL_CHANGED');
-  const r = await api('POST', '/api/ly/checkout', { items: one, recipient: recipient(), expected_total_lyd: 100 }, { token: T.a });
+  assert.equal((await marketCheckout({ items: one, recipient: recipient({ phone: '12345' }) }, 'a')).body.code, 'RECIPIENT_INVALID');
+  assert.equal((await marketCheckout({ items: one, recipient: recipient({ area_id: undefined }) }, 'a')).body.code, 'AREA_REQUIRED');
+  assert.equal((await marketCheckout({ items: one, recipient: recipient({ area_id: C.tripoli.areas[1].id }) }, 'a')).body.code, 'COD_UNAVAILABLE', 'COD off in that area');
+  assert.equal((await marketCheckout({ items: one, recipient: recipient(), expected_total_lyd: 1 }, 'a')).body.code, 'TOTAL_CHANGED');
+  const r = await marketCheckout({ items: one, recipient: recipient(), expected_total_lyd: 100 }, 'a');
   assert.equal(r.status, 201, JSON.stringify(r.body));
   assert.equal(r.body.recipient.phone, '+218912345678'); assert.equal(r.body.totals.total_lyd, 100); assert.equal(r.body.payment.method, 'cod');
   const saved = db.ly_orders.get(r.body.id);
@@ -134,27 +141,27 @@ test('checkout: validated phone, area, LYD total with a separate delivery charge
   T.codOrder = r.body.id;
   // a city that needs a map pin
   await api('PATCH', `/api/admin/ly/cities/${C.tripoli.id}`, { require_pin: true }, { token: T.owner });
-  assert.equal((await api('POST', '/api/ly/checkout', { items: one, recipient: recipient() }, { token: T.a })).body.code, 'PIN_REQUIRED');
+  assert.equal((await marketCheckout({ items: one, recipient: recipient() }, 'a')).body.code, 'PIN_REQUIRED');
   await api('PATCH', `/api/admin/ly/cities/${C.tripoli.id}`, { require_pin: false }, { token: T.owner });
 });
 
 test('two customers try to buy the last local unit: one reservation succeeds; cancellation or expiry releases it once', async () => {
   const items = [{ offer_id: O.last.id, variant_id: O.last.variants[0].id, qty: 1 }];
-  const [r1, r2] = await Promise.all([api('POST', '/api/ly/checkout', { items, recipient: recipient() }, { token: T.a }), api('POST', '/api/ly/checkout', { items, recipient: recipient() }, { token: T.b })]);
+  const [r1, r2] = await Promise.all([marketCheckout({ items, recipient: recipient() }, 'a'), marketCheckout({ items, recipient: recipient() }, 'b')]);
   const codes = [r1.status, r2.status].sort();
   assert.deepEqual(codes, [201, 409]);
   const lost = r1.status === 409 ? r1 : r2; assert.ok(['OUT_OF_STOCK', 'NOT_DELIVERABLE'].includes(lost.body.code));
   const won = (r1.status === 201 ? r1 : r2).body;
   const sid = `${O.last.id}|${O.last.variants[0].id}|${loc.id}`;
   assert.deepEqual([db.ly_stock.get(sid).available, db.ly_stock.get(sid).reserved], [1, 1]);
-  assert.ok(!(await api('GET', '/api/catalog', null, { country: 'LY', city: C.tripoli.id })).body.items.some((p) => p.id === O.last.id), 'sold out while reserved');
+  assert.ok(!LYS.browse({ city: C.tripoli.id }).items.some((p) => p.id === O.last.id), 'sold out while reserved');
   // cancellation releases once
   assert.equal((await api('POST', `/api/admin/ly/orders/${won.id}/events`, { type: 'cancel', key: key('c'), reason: 'customer asked' }, { token: T.owner })).status, 200);
   assert.equal(db.ly_stock.get(sid).reserved, 0);
   assert.equal(LYS.release(db.ly_orders.get(won.id).reservation_id, 'again'), false, 'a second release changes nothing');
   assert.equal(db.ly_stock.get(sid).reserved, 0);
   // expiry releases once too
-  const again = (await api('POST', '/api/ly/checkout', { items, recipient: recipient() }, { token: T.b })).body;
+  const again = (await marketCheckout({ items, recipient: recipient() }, 'b')).body;
   const res = db.ly_orders.get(again.id).reservation_id;
   db.ly_reservations.update(res, { expires_at: Date.now() - 1 });
   assert.equal(LYS.releaseExpired(), 1); assert.equal(LYS.releaseExpired(), 0);
@@ -216,7 +223,7 @@ test('staff with catalogue access only: Libya listings yes; settlement, financia
 
 test('returned stock is inspected: only approved units go back to sellable stock; refund and stock changes are audited', async () => {
   // a delivered order of 2 lamps
-  const o = (await api('POST', '/api/ly/checkout', { items: [{ offer_id: O.lamp.id, variant_id: O.lamp.variants[0].id, qty: 2 }], recipient: recipient() }, { token: T.a })).body;
+  const o = (await marketCheckout({ items: [{ offer_id: O.lamp.id, variant_id: O.lamp.variants[0].id, qty: 2 }], recipient: recipient() }, 'a')).body;
   const ev = (type, extra = {}) => api('POST', `/api/admin/ly/orders/${o.id}/events`, { type, key: key(type), ...extra }, { token: T.owner });
   for (const t of ['confirm', 'pack', 'dispatch']) await ev(t);
   await ev('deliver');
@@ -240,7 +247,7 @@ test('returned stock is inspected: only approved units go back to sellable stock
 });
 
 test('the buyer sees their Libya orders; Admin export and overview are scoped to Libya', async () => {
-  const mine = (await api('GET', '/api/ly/orders', null, { token: T.a })).body;
+  const mine = LYS.buyerOrders(db.users.find((user) => user.email === 'lya@x.com'));
   assert.ok(mine.length >= 2 && mine.every((o) => o.currency === 'LYD'));
   assert.ok(!JSON.stringify(mine).includes('location_id'), 'no internal stock locations for customers');
   const csv = await fetch(`${base}/api/admin/ly/orders/export`, { headers: { Authorization: `Bearer ${T.owner}` } }).then((r) => r.text());
@@ -286,4 +293,35 @@ test('Libya inbound cartons reconcile split orders and preserve tracking on a re
   assert.deepEqual(stages(), ['libya_partial', 'libya_received']);
   assert.equal((await receive(first.body.label, [2])).body.received_at, first.body.received_at);
   assert.deepEqual(stages(), ['libya_partial', 'libya_received']);
+});
+
+
+test('Libya storefront endpoints and the warehouse shortcut are retired', async () => {
+  const config = await api('GET', '/api/config/public');
+  assert.equal(config.body.countries.some(([code]) => code === 'LY'), false);
+  assert.deepEqual((await api('GET', '/api/catalog?country=LY')).body, (await api('GET', '/api/catalog')).body);
+  assert.equal((await api('GET', `/api/catalog/${O.lamp.id}`, null, { country: 'LY' })).status, 404);
+  assert.equal((await api('GET', '/api/ly/info')).status, 404);
+  assert.equal((await api('POST', '/api/ly/checkout', {}, { token: T.a })).status, 404);
+  assert.equal((await api('GET', '/admin/libya/receiving', null, { token: T.a })).status, 403);
+  assert.equal((await api('GET', '/admin/libya/receiving', null, { token: T.owner })).status, 200);
+  const old = await fetch(base + '/warehouse/libya', { redirect: 'manual' });
+  assert.equal(old.headers.get('location'), '/warehouse');
+});
+
+test('Admin can quote and create a Libya order once per submission key', async () => {
+  const items = [{ offer_id: O.lamp.id, variant_id: O.lamp.variants[0].id, qty: 1 }];
+  const address = recipient();
+  const quoteBody = { items, city_id: address.city_id, area_id: address.area_id };
+  assert.equal((await api('POST', '/api/admin/ly/quote', quoteBody, { token: T.a })).status, 403);
+  const settings = { token: T.owner };
+  const quote = (await api('POST', '/api/admin/ly/quote', quoteBody, settings)).body;
+  assert.equal(quote.ok, true);
+  const payload = { items, recipient: address, buyer_email: 'lya@x.com', expected_total_lyd: quote.totals.total_lyd, key: key('staff') };
+  assert.equal((await api('POST', '/api/admin/ly/orders', payload, { token: T.a })).status, 403);
+  const created = await api('POST', '/api/admin/ly/orders', payload, settings);
+  assert.equal(created.status, 200, JSON.stringify(created.body));
+  const retry = await api('POST', '/api/admin/ly/orders', payload, settings);
+  assert.equal(retry.body.id, created.body.id);
+  assert.equal(db.ly_orders.all((order) => order.staff_order?.key === payload.key).length, 1);
 });

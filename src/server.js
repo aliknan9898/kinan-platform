@@ -396,7 +396,7 @@ r('GET', '/api/me', auth.ROLES, async ({ req, user }) => {
 /** The shopper's delivery country: ?country= or the X-Kinan-Country header the shop sends; only Kinan markets. */
 function countryOf(req, url) {
   const raw = String((url && url.searchParams.get('country')) || req.headers['x-kinan-country'] || '').trim().toUpperCase();
-  return require('./countries').isMarket(raw) ? raw : null;
+  return require('./countries').isPublicMarket(raw) ? raw : null;
 }
 const eligibility = require('./services/eligibility');
 const libya = require('./services/libya');
@@ -409,9 +409,9 @@ r('POST', '/api/client-error', null, async ({ req }) => {
 });
 r('GET', '/api/catalog', null, async ({ req, url }) => {
   const cc = countryOf(req, url);
-  // Libya open: its own catalogue (Libya offers in LYD), never other markets' products
-  if (cc === 'LY' && libya.open()) return libya.browse({ ...Object.fromEntries(url.searchParams), city: url.searchParams.get('city') || req.headers['x-kinan-city'] || '' });
-  const params = { ...Object.fromEntries(url.searchParams), ...(cc ? { country: cc } : {}) };
+  const params = { ...Object.fromEntries(url.searchParams) };
+  delete params.country;
+  if (cc) params.country = cc;
   // the delivery country and the eligibility data are part of the key: a change in either gives fresh results
   const out = await cached(`catalog?${new URLSearchParams(params)}|${db.version('listings')}|${db.version('sellers')}|${eligibility.version()}|${db.version('settings')}`, 30e3, () => catalog.browse(params));
   // what customers look for (free trends engine): only real searches, first page
@@ -422,10 +422,9 @@ r('GET', '/api/catalog/lines', null, async ({ url }) => require('./services/test
 r('GET', '/api/admin/test-basket', ADMIN, async ({ url }) => require('./services/testOrder').basket(Object.fromEntries(url.searchParams)));
 r('GET', '/api/catalog/many', null, async ({ req, url }) => {
   const cc = countryOf(req, url);
-  if (cc === 'LY' && libya.open()) return { items: String(url.searchParams.get('ids') || '').split(',').slice(0, 30).map((id) => { try { const v = libya.offerView(id.trim(), req.headers['x-kinan-city']); return v.availability.available ? v : null; } catch { return null; } }).filter(Boolean) };
   return catalog.many(url.searchParams.get('ids'), cc);
 });
-r('GET', '/api/catalog/:id/similar', null, async ({ req, url, params }) => { const cc = countryOf(req, url); if (cc === 'LY' && libya.open()) { const o = db.ly_offers.get(params.id); return { items: o ? libya.browse({ category: o.category, city: req.headers['x-kinan-city'] || '', limit: 13 }).items.filter((x) => x.id !== o.id).slice(0, 12) : [] }; } return cached(`similar:${params.id}|${cc}|${db.version('listings')}|${db.version('sellers')}|${eligibility.version()}|${db.version('settings')}`, 60e3, () => catalog.similar(params.id, 12, cc)); });
+r('GET', '/api/catalog/:id/similar', null, async ({ req, url, params }) => { const cc = countryOf(req, url); return cached(`similar:${params.id}|${cc}|${db.version('listings')}|${db.version('sellers')}|${eligibility.version()}|${db.version('settings')}`, 60e3, () => catalog.similar(params.id, 12, cc)); });
 r('GET', '/api/catalog/:id/questions', null, async ({ params }) => require('./services/assistant').questionsFor(params.id));
 r('POST', '/api/catalog/:id/questions', BUYER, async ({ req, params, user }) => { throttleLight(req); return require('./services/assistant').ask(db.users.get(user.id), params.id, (await readJson(req)).question); });
 r('POST', '/api/assistant', null, async ({ req, url }) => { throttleLight(req); photoLimit(req); const b = await readJson(req); return require('./services/assistant').chat({ messages: b.messages, currency: b.currency, lang: b.lang, country: countryOf(req, url) }); });
@@ -433,13 +432,7 @@ r('GET', '/api/admin/questions', ADMIN, async () => require('./services/assistan
 r('POST', '/api/admin/questions/:id', ADMIN, async ({ req, params }) => require('./services/assistant').answer(params.id, (await readJson(req)).answer));
 r('GET', '/api/catalog/:id', null, async ({ req, url, params }) => {
   const cc = countryOf(req, url);
-  // Libya offers exist only in the Libya market; shared products seen from Libya point to their Libya offer if any
-  if (String(params.id).startsWith('lyo_')) { if (cc !== 'LY') throw httpError(404, 'Product not available'); return libya.offerView(params.id, url.searchParams.get('city') || req.headers['x-kinan-city'] || ''); }
-  if (cc === 'LY' && libya.open()) {
-    const offer = db.ly_offers.find((o) => o.product_id === params.id && o.status === 'published');
-    const base = catalog.buyerListing(params.id);
-    return { ...base, skus: [], option_groups: null, availability: { country: 'LY', available: false, reason: offer ? 'see_libya_offer' : 'market_not_open', ...(offer ? { ly_offer: offer.id } : {}) } };
-  }
+  if (String(params.id).startsWith('lyo_')) throw httpError(404, 'Product not available');
   // prefetch=1: the shop fetched it ahead of a tap (Pdp in shop.html) — not a product view; the real open counts it
   const out = catalog.buyerListing(params.id, cc); if (url.searchParams.get('prefetch') !== '1') { try { ops.countView(db.listings.get(params.id), clientIp(req)); } catch { /* stats are best effort */ } } return out; });
 r('GET', '/api/catalog/:id/reviews', null, async ({ params }) => growth.reviewsFor(params.id));
@@ -451,7 +444,7 @@ r('POST', '/api/buyer/shops/:id/review', BUYER, async ({ req, params, user }) =>
   throttleLight(req);
   return shopSvc.addShopReview(params.id, user, await readJson(req));
 });
-r('GET', '/api/categories', null, async ({ req, url }) => { const cc = countryOf(req, url); if (cc === 'LY' && libya.open()) { const counts = Object.fromEntries(libya.shopInfo().categories.map((c) => [c.id, c.count])); return shipping.CATEGORIES.map(([id, en, ar]) => ({ id, en, ar, count: counts[id] || 0 })); } return cached(`categories|${cc}|${db.version('listings')}|${db.version('sellers')}|${eligibility.version()}`, 60e3, () => {
+r('GET', '/api/categories', null, async ({ req, url }) => { const cc = countryOf(req, url); return cached(`categories|${cc}|${db.version('listings')}|${db.version('sellers')}|${eligibility.version()}`, 60e3, () => {
   const counts = catalog.categoryCounts(cc);
   return shipping.CATEGORIES.map(([id, en, ar]) => ({ id, en, ar, count: counts[id] || 0 }));
 }); });
@@ -462,18 +455,11 @@ r('GET', '/api/categories', null, async ({ req, url }) => { const cc = countryOf
 r('POST', '/api/cart/check', null, async ({ req, url }) => {
   throttleLight(req);
   const b = await readJson(req);
-  const cc = require('./countries').isMarket(String(b.country || '').toUpperCase()) ? String(b.country).toUpperCase() : countryOf(req, url);
+  const cc = require('./countries').isPublicMarket(String(b.country || '').toUpperCase()) ? String(b.country).toUpperCase() : countryOf(req, url);
   if (!cc) throw httpError(400, 'Choose a delivery country');
-  if (cc === 'LY' && libya.open()) {
-    const city = String(b.city || req.headers['x-kinan-city'] || '');
-    const raw = Array.isArray(b.items) ? b.items.slice(0, 100) : [];
-    if (city) { try { const q = libya.quote({ items: raw, city_id: city, area_id: b.area || undefined }); return { country: cc, enforced: true, ok: q.ok, lines: q.lines.map((l) => ({ listing_id: raw[l.i].listing_id, mp_sku_id: raw[l.i].mp_sku_id, ok: l.ok, ...(l.ok ? {} : { reason: l.reason }) })) }; } catch (e) { if (!['AREA_REQUIRED'].includes(e.code)) throw e; } }
-    const lines = raw.map((it) => { const o = db.ly_offers.get(String(it.listing_id || '')); const ok = Boolean(o && o.status === 'published' && (o.variants || []).some((v) => v.id === it.mp_sku_id && v.active !== false)); return { listing_id: it.listing_id, mp_sku_id: it.mp_sku_id, ok, ...(ok ? {} : { reason: 'not_available_in_libya' }) }; });
-    return { country: cc, enforced: true, ok: lines.every((x) => x.ok), lines };
-  }
   const items = require('./services/publicIds').itemsIn(Array.isArray(b.items) ? b.items.slice(0, 100) : []);
   const lines = items.map((it, i) => {
-    if (String(it.listing_id || '').startsWith('lyo_')) return { listing_id: it.listing_id, mp_sku_id: (b.items[i] || {}).mp_sku_id, ok: false, reason: 'libya_only' };
+    if (String(it.listing_id || '').startsWith('lyo_')) return { listing_id: it.listing_id, mp_sku_id: (b.items[i] || {}).mp_sku_id, ok: false, reason: 'not_available' };
     const l = db.listings.get(it.listing_id);
     const seller = l && db.sellers.get(l.seller_id);
     const pub = (Array.isArray(b.items) && b.items[i]) || {};
@@ -491,7 +477,7 @@ r('POST', '/api/cart/check', null, async ({ req, url }) => {
 r('POST', '/api/country/confirm', null, async ({ req }) => {
   throttleLight(req);
   const cc = String((await readJson(req)).country || '').toUpperCase();
-  if (!require('./countries').isMarket(cc)) throw httpError(400, 'Unknown delivery country');
+  if (!require('./countries').isPublicMarket(cc)) throw httpError(400, 'Unknown delivery country');
   eligibility.noteDemand(cc);
   return { ok: true, country: cc, enforced: eligibility.enforced(cc) };
 });
@@ -514,11 +500,12 @@ r('GET', '/api/geo/country', null, async ({ req, url }) => {
   }
   if (!detected) detected = String(req.headers['cf-ipcountry'] || '').toUpperCase() || null;
   found = detected === 'UK' ? 'GB' : detected;
-  return { country: C.isMarket(found) ? found : null, detected: found || null, in_scope: C.isMarket(found) };
+  return { country: C.isPublicMarket(found) ? found : null, detected: found === 'LY' ? null : found || null, in_scope: C.isPublicMarket(found) };
 });
 r('POST', '/api/shipping/prepare', null, async ({ req }) => { throttleLight(req); const b = await readJson(req); return cjs.prepareCountry(String(b.country_code || '').toUpperCase()); });
 r('POST', '/api/shipping/quote', null, async ({ req }) => {
   const b = await readJson(req); const items = require('./services/publicIds').itemsIn(Array.isArray(b.items) ? b.items.slice(0, 100).filter((x) => x && typeof x === 'object') : []);
+  if (require('./countries').countryCode(b.country_code || b.country) === 'LY') throw httpError(400, 'Choose a delivery country');
   const q = shipping.quote(items, b.country_code || b.country);
   const cc = q.country_code || require('./countries').countryCode(b.country_code || b.country);
   const pricing = require('./services/routePricing');
@@ -555,7 +542,7 @@ r('POST', '/api/shipping/quote', null, async ({ req }) => {
   const extraFee = (c?.fee || 0) - fe.free + (g?.fee || 0) + imp.fee;
   return { ...q, ...pricedOut, ...consOut, fee: Math.round((q.fee + extraFee) * 100) / 100, free_shipping: fe, ...(c ? { cj: c } : {}), ...(g ? { banggood: g } : {}), ...impOut, days: q.fee ? q.days : c?.days || g?.days || q.days, note: extraFee ? undefined : q.note, ...(bundle.amount ? { bundle_discount: bundle.amount } : {}) };
 });
-r('GET', '/api/config/public', null, async () => ({ payments_paused: process.env.PAYMENTS_PAUSED === '1' || appControl.get().checkout === false, signups_paused: appControl.get().signups === false, currency: config.currency, shipping_flat: config.shippingFlat, payments: stripe.demoMode() ? 'demo' : 'stripe', stripe_publishable_key: config.stripePublishableKey || null, cny_rate: config.cnyRate, google_signin: google.enabled(), google_native: require('./nativeAuth').googleEnabled(), apple_signin: require('./nativeAuth').appleEnabled(), facebook_signin: facebook.enabled(), phone_signin: phoneAuth.enabled(), aliexpress: { import: aliexpress.apiReady(), delivery_days: config.aliexpress.deliveryDays }, cj: require('./cj/client').enabled(), banggood: require('./banggood/client').enabled(), taobao_kinan: sellerAuth.platformConnected(), ai: require('./services/ai').enabled(), deals: require('./services/deals').publicDeals(), campaign: require('./services/campaigns').publicInfo(), ebay_icon: (() => { const d = db.settings.get('ebay_icon'); return d ? `/brand/ebay-icon?v=${d.at}` : null; })(), free_shipping_over: require('./cj/client').enabled() ? Number(cjs.prefs().free_ship_over) || 0 : 0, points: { per_unit: require('./services/points').PER_UNIT(), value: require('./services/points').VALUE() }, collections: [...require('./services/seasonal').publicInfo(), ...require('./services/sourcing').publicDepartments()], countries: [...require('./countries').MARKETS].sort((a, b) => a[1].localeCompare(b[1], 'en')), categories: shipping.CATEGORIES.map(([id, en, ar]) => ({ id, en, ar })), packaging: orders.PACKAGING, storage_days: orders.STORAGE_DAYS, fx: fx.publicRates(), currency_by_country: Object.fromEntries(COUNTRIES.map(([c]) => [c, fx.currencyFor(c)]).filter(([, v]) => v !== 'USD')), analytics: seo.analytics(), whatsapp: String(process.env.WHATSAPP_NUMBER || '').replace(/\D/g, '') || null, app_links: Object.fromEntries(Object.entries({ shop_android: process.env.SHOP_ANDROID_URL, shop_ios: process.env.SHOP_IOS_URL, seller_android: process.env.SELLER_ANDROID_URL, seller_ios: process.env.SELLER_IOS_URL }).filter(([, v]) => /^https:\/\//.test(v || ''))), brand: 'Kinan', operator: { name: config.operator.name, email: config.operator.email || null, company_number: config.operator.companyNumber || null, registered_in: config.operator.registeredIn || null, address: config.operator.address || null } }));
+r('GET', '/api/config/public', null, async () => ({ payments_paused: process.env.PAYMENTS_PAUSED === '1' || appControl.get().checkout === false, signups_paused: appControl.get().signups === false, currency: config.currency, shipping_flat: config.shippingFlat, payments: stripe.demoMode() ? 'demo' : 'stripe', stripe_publishable_key: config.stripePublishableKey || null, cny_rate: config.cnyRate, google_signin: google.enabled(), google_native: require('./nativeAuth').googleEnabled(), apple_signin: require('./nativeAuth').appleEnabled(), facebook_signin: facebook.enabled(), phone_signin: phoneAuth.enabled(), aliexpress: { import: aliexpress.apiReady(), delivery_days: config.aliexpress.deliveryDays }, cj: require('./cj/client').enabled(), banggood: require('./banggood/client').enabled(), taobao_kinan: sellerAuth.platformConnected(), ai: require('./services/ai').enabled(), deals: require('./services/deals').publicDeals(), campaign: require('./services/campaigns').publicInfo(), ebay_icon: (() => { const d = db.settings.get('ebay_icon'); return d ? `/brand/ebay-icon?v=${d.at}` : null; })(), free_shipping_over: require('./cj/client').enabled() ? Number(cjs.prefs().free_ship_over) || 0 : 0, points: { per_unit: require('./services/points').PER_UNIT(), value: require('./services/points').VALUE() }, collections: [...require('./services/seasonal').publicInfo(), ...require('./services/sourcing').publicDepartments()], countries: require('./countries').publicMarkets().sort((a, b) => a[1].localeCompare(b[1], 'en')), categories: shipping.CATEGORIES.map(([id, en, ar]) => ({ id, en, ar })), packaging: orders.PACKAGING, storage_days: orders.STORAGE_DAYS, fx: fx.publicRates(), currency_by_country: Object.fromEntries(COUNTRIES.map(([c]) => [c, fx.currencyFor(c)]).filter(([, v]) => v !== 'USD')), analytics: seo.analytics(), whatsapp: String(process.env.WHATSAPP_NUMBER || '').replace(/\D/g, '') || null, app_links: Object.fromEntries(Object.entries({ shop_android: process.env.SHOP_ANDROID_URL, shop_ios: process.env.SHOP_IOS_URL, seller_android: process.env.SELLER_ANDROID_URL, seller_ios: process.env.SELLER_IOS_URL }).filter(([, v]) => /^https:\/\//.test(v || ''))), brand: 'Kinan', operator: { name: config.operator.name, email: config.operator.email || null, company_number: config.operator.companyNumber || null, registered_in: config.operator.registeredIn || null, address: config.operator.address || null } }));
 
 // Buyer
 // Idempotency-Key (optional, sent by the apps): the same key from the same customer returns the same order instead of a new one,
@@ -1218,12 +1205,17 @@ require('./routes/ebayAdmin').register(r, ADMIN, { readJson, send });
 r('GET', '/api/admin/ebay', ADMIN, async () => require('./services/ebay').status());
 r('GET', '/api/admin/delivery-audit', ADMIN, async () => require('./services/deliveryAudit').status());
 // ---------------- Libya market (services/libya.js) ----------------
-r('GET', '/api/ly/info', null, async () => libya.shopInfo());
-r('POST', '/api/ly/quote', null, async ({ req }) => { throttleLight(req); const b = await readJson(req); return libya.quote({ items: b.items, city_id: b.city_id, area_id: b.area_id }); });
-r('POST', '/api/ly/checkout', BUYER, async ({ req, user }) => { const o = libya.checkout(user, await readJson(req)); await db.flush(); return o; });
-r('GET', '/api/ly/orders', BUYER, async ({ user }) => libya.buyerOrders(user));
 // Libya Admin: every route is scoped to Libya data; libya.need() checks the function (catalog, stock, orders, coverage, finance)
 const LYR = ['admin', 'procurement', 'warehouse', 'support', 'finance', 'ly_staff'];
+r('POST', '/api/admin/ly/quote', LYR, async ({ req, user }) => {
+  libya.need(user, 'orders');
+  return libya.quote(await readJson(req));
+});
+r('POST', '/api/admin/ly/orders', LYR, async ({ req, user }) => {
+  const result = libya.createStaffOrder(user, await readJson(req));
+  await db.flush();
+  return result;
+});
 r('GET', '/api/admin/ly/overview', LYR, async ({ user, url }) => libya.overview(user, Object.fromEntries(url.searchParams)));
 r('GET', '/api/admin/ly/config', LYR, async ({ user }) => { if (!libya.funcsOf(user).length) throw httpError(403, 'No Libya access'); return { ...libya.config(), functions: libya.funcsOf(user) }; });
 r('PATCH', '/api/admin/ly/config', LYR, async ({ req, user }) => {
@@ -1712,7 +1704,13 @@ const server = http.createServer(async (req, res) => {
       if (p === '/admin') return page(res, 'admin.html');
       if (p === '/docs/partner-api' || p === '/docs/partner-api/') return page(res, 'partner-guide.html');
       if (p === '/partners' || p === '/partners/') return page(res, 'partners.html', { title: 'KINAN Partners — sell KINAN products in your shop' });
-      if (p === '/warehouse/libya') return page(res, 'warehouse-libya.html');
+      if (p === '/warehouse/libya') { res.writeHead(302, { Location: '/warehouse' }); return res.end(); }
+      if (p === '/admin/libya/receiving') {
+        const user = auth.authenticate(req);
+        auth.requireRole(user, ...LYR);
+        libya.need(user, 'stock');
+        return page(res, 'warehouse-libya.html');
+      }
       if (p === '/warehouse') return page(res, 'warehouse.html');
       if (p === '/download' || p === '/apps') return page(res, 'download.html');
       if (p === '/catalogue' || p === '/catalog') return page(res, 'catalogue.html');

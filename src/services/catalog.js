@@ -447,7 +447,21 @@ function toBuyerView(l, seller, country = null) {
     option_groups: v.option_groups ? v.option_groups.map((g) => ({ ...g, values: g.values.map((x) => (x.image ? { ...x, image: h(x.image) } : x)) })) : v.option_groups
   };
 }
+function productOnlyPrice(l, s, country) {
+  const landed = require('./landed');
+  if (country || !landed.isOwn(l) || !(Number(s.cost_sale) > 0) || !landed.aeShip(l, null)) return null;
+  return landed.priceFor(l, s, null, { productOnly: true });
+}
 function buyerPrice(l, s, country) {
+  const itemPrice = productOnlyPrice(l, s, country);
+  if (itemPrice !== null) {
+    const deals = require('./deals');
+    const base = deals.listOf(l, s);
+    const dealPrice = deals.priceOf(l, s);
+    const discount = base > 0 ? Math.max(0, base - dealPrice) : 0;
+    const floor = require('./landed').minPrice(l, s, null, { productOnly: true });
+    return { price: Math.round(Math.max(floor, itemPrice - discount) * 100) / 100 };
+  }
   const pricing = require('./routePricing');
   const selected = pricing.select(l, s, country);
   const priced = pricing.priceFor(l, selected, country);
@@ -467,11 +481,11 @@ function toBuyerViewRaw(l, seller, country) {
     ...(() => { const so = l.sourcing || {}; if (so.delivery_by_country) return { ship_days_exact: true, ship_days: Object.fromEntries(Object.entries(so.delivery_by_country).map(([country, quote]) => [country, [quote.min || null, quote.days]])) }; const d = {}; if (so.gb_days) d.GB = [so.gb_min || null, so.gb_days]; if (so.eu_days) d.EU = [so.eu_min || null, so.eu_days]; return Object.keys(d).length ? { ship_days: d } : {}; })(),
     min_price: Math.min(...require('./shipsFrom').visibleSkus(l).map((s) => buyerPrice(l, s, country).price)), ...require('./growth').ratingFor(l.id),
     ...(() => { const no = l.source === 'cj' ? require('./cj').noDeliveryList(l) : []; return no.length ? { no_delivery: no } : {}; })(),
-    ...(() => { const d = require('./deals').dealFor(l); return d ? { deal: d, was_min_price: Math.min(...l.skus.map((s) => require('./deals').listOf(l, s, country))) } : {}; })(),
+    ...(() => { const d = require('./deals').dealFor(l); return d ? { deal: d, was_min_price: Math.min(...l.skus.map((s) => (productOnlyPrice(l, s, country) ?? require('./deals').listOf(l, s, country)))) } : {}; })(),
     // AliExpress "Ships From" is hidden: one option per colour/size, Kinan picks the warehouse for each address
     ...(() => { const vis = require('./shipsFrom').visibleSkus(l); const og = optionGroups(vis); return {
       option_groups: og ? og.groups : null,
-      skus: vis.map((s, i) => { const price = buyerPrice(l, s, country); return { mp_sku_id: require('./publicIds').skuPub(l.id, s.mp_sku_id), props: og ? og.picks[i].join(' / ') : s.props, ...(og ? { pick: og.picks[i] } : {}), ...(s.image ? { image: s.image } : {}), ...price, ...(!price.landed_price && require('./deals').dealFor(l) ? { was: require('./deals').listOf(l, s, country) } : {}), in_stock: s.stock > 0, stock: Math.min(s.stock, 200) }; })
+      skus: vis.map((s, i) => { const price = buyerPrice(l, s, country); return { mp_sku_id: require('./publicIds').skuPub(l.id, s.mp_sku_id), props: og ? og.picks[i].join(' / ') : s.props, ...(og ? { pick: og.picks[i] } : {}), ...(s.image ? { image: s.image } : {}), ...price, ...(!price.landed_price && require('./deals').dealFor(l) ? { was: (productOnlyPrice(l, s, country) ?? require('./deals').listOf(l, s, country)) } : {}), in_stock: s.stock > 0, stock: Math.min(s.stock, 200) }; })
     }; })()
   };
 }

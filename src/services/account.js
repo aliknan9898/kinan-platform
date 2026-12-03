@@ -40,7 +40,7 @@ function updateProfile(user, b = {}) {
   if (b.delivery_country !== undefined) {
     // the delivery country the customer confirmed in the shop (kept with their other preferences)
     const cc = String(b.delivery_country || '').toUpperCase();
-    if (!require('../countries').isMarket(cc)) throw httpError(400, 'Choose one of Kinan\'s delivery countries');
+    if (!require('../countries').isPublicMarket(cc)) throw httpError(400, 'Choose one of Kinan\'s delivery countries');
     patch.delivery_country = cc;
   }
   if (!Object.keys(patch).length) throw httpError(400, 'Nothing to change');
