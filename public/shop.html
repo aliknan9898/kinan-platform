@@ -393,6 +393,7 @@ dialog.cdlg { width: min(520px, 100vw); max-height: min(720px, 100dvh); border-r
 .cline-why { color: var(--bad, #b42318); font-size: 13px; font-weight: 600; }
 .cartblock { display: grid; gap: 8px; justify-items: start; padding: 12px 14px; border-radius: 12px; background: color-mix(in srgb, var(--bad, #b42318) 8%, var(--surface)); color: var(--ink); font-size: 14px; }
 
+.multibuy{margin-top:6px;font-size:.92em;display:flex;gap:6px;align-items:center;flex-wrap:wrap;color:var(--ok,#1a7f4b)}
 </style>
 </head>
 <body class="has-tabbar">
@@ -1677,14 +1678,20 @@ async function product(id) {
     const q = await api('/api/shipping/quote', 'POST', { items: [{ listing_id: p.id, mp_sku_id: sku.mp_sku_id, qty }], country_code: country }).catch(() => null);
     if (my !== lq || !pr.isConnected || country !== DeliveryCountry.get()) return;
     if (!q) { pr.innerHTML = `<span class="tag lg">${money(sku.price * qty, p.currency)}</span> <span class="muted small">+ shipping</span>`; return; }
-    const itemTotal = q.pricing_subtotal ?? sku.price * qty;
+    // 2+ of a Kinan product: import charges and fees are paid once for the line, the cart gives that back
+    const itemTotal = Math.max(0, (q.pricing_subtotal ?? sku.price * qty) - (Number(q.consolidation_saving) || 0));
     const total = itemTotal + (q.fee || 0);
     const days = q.cj?.days ? String(q.cj.days).replace('-', '–') : realDays(p, country) || (p.fulfillment === 'direct' ? (cfg.aliexpress?.delivery_days || '10–15') : (() => { const m = String(q.days || '7–15').match(/(\d+)\D+(\d+)/); return m ? `${Number(m[1]) + 3}–${Math.min(15, Number(m[2]) + 7)}` : '10–15'; })());
-    pr.innerHTML = `<span class="tag lg">${money(total, p.currency)}</span> <span class="muted small">${q.fee ? 'including shipping' : 'shipping included'}${qty > 1 ? ` · ${qty} pcs` : ''}</span>`;
+    pr.innerHTML = `<span class="tag lg">${money(total, p.currency)}</span> <span class="muted small">${q.fee ? 'including shipping' : 'shipping included'}${qty > 1 ? ` · ${qty} pcs` : ''}</span>`
+      + (sku.each2 && qty < 2 ? `<div class="multibuy"><b>${esc(KinanLang.t('Buy 2 or more'))}:</b> <span>${money(sku.each2, p.currency)}</span> <span>${esc(KinanLang.t('each'))}</span> <button type="button" class="btn ghost sm" id="buy2">${esc(KinanLang.t('Choose 2'))}</button></div>` : '')
+      + (qty > 1 && q.consolidation_saving ? `<div class="multibuy">${esc(KinanLang.t('You save'))} <b>${money(q.consolidation_saving, p.currency)}</b> ${esc(KinanLang.t('on import charges by buying more than one'))}</div>` : '');
+    const b2 = $('#buy2'); if (b2) b2.onclick = () => setQty(2);
+    const inc = q.included || {};
+    const incParts = [inc.duty > 0 ? `${KinanLang.t('import duty')} ${money(inc.duty, p.currency)}` : '', inc.handling > 0 ? `${KinanLang.t('customs handling fee')} ${money(inc.handling, p.currency)}` : '', inc.tax > 0 ? `${KinanLang.t('VAT / tax')} ${money(inc.tax, p.currency)}` : ''].filter(Boolean);
     el.innerHTML = `<button class="locchip" type="button"></button>
       <div><span>${q.fee ? `Item ${money(itemTotal, p.currency)} + shipping ${money(q.fee, p.currency)}` : 'Shipping included'}</span> · <span>arrives in about</span> <b>${esc(days)} days</b></div>
       ${q.weight_kg ? '<div class="muted">Shipping is checked by the real weight — if it weighs less, we refund the difference to your wallet.</div>' : ''}
-      <div class="muted">${q.pricing_subtotal !== undefined && !q.fee ? 'Shipping and approved import charges are included in this price.' : q.taxes_included ? 'Import duty and taxes for your country are included in this price — nothing more to pay on delivery.' : q.import_fee ? `Delivery includes the EU import duty (${money(q.import_fee, p.currency)}) — nothing more to pay on delivery.` : 'Import duties or VAT may be charged by your country’s customs on delivery.'}</div>`;
+      <div class="muted">${q.pricing_subtotal !== undefined && !q.fee ? 'Shipping and approved import charges are included in this price.' : q.taxes_included ? (incParts.length ? `${esc(KinanLang.t('Price includes'))} ${esc(incParts.join(' + '))} — ${esc(KinanLang.t('nothing more to pay on delivery.'))}` : 'Import duty and taxes for your country are included in this price — nothing more to pay on delivery.') : q.import_fee ? `Delivery includes the EU import duty (${money(q.import_fee, p.currency)}) — nothing more to pay on delivery.` : 'Import duties or VAT may be charged by your country’s customs on delivery.'}</div>`;
     renderLocaleChip();
   }
   $$('.thumbs button').forEach((b) => b.onclick = () => { imgIdx = Number(b.dataset.i); paint(); });

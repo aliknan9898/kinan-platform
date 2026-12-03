@@ -337,6 +337,13 @@ function browse({ q = '', seller_id, category, collection, group, sort = 'new', 
   // listing records first, then construct expensive buyer views for the requested page only.
   // Price sorts and filters compute prices first and build full views only for the page.
   let page; let total;
+  // EU and UK customers: products that ship from inside their customs area first (cheaper — no import duty or EU
+  // handling fee — and faster), newest first within each group
+  if (!priceQuery && !only && ccx && (ccx === 'GB' || require('./landed').isEU(ccx)) && (sort === 'new' || !sort)) {
+    const near = []; const far = [];
+    for (const l of listings) (shipsLocal(l, ccx) ? near : far).push(l);
+    listings.length = 0; listings.push(...near, ...far);
+  }
   if (!priceQuery) {
     total = listings.length;
     page = listings.slice(start, start + count).map((l) => toBuyerView(l, activeSellers.get(l.seller_id), ccx));
@@ -467,9 +474,38 @@ function buyerPrice(l, s, country) {
   const priced = pricing.priceFor(l, selected, country);
   // approved delivered prices (shipping included) keep their verified figure; every other price is charm-priced
   if (priced) return { price: priced.price, landed_price: true };
-  // Kinan's own supplier products: the all-inclusive price for this country (duty and tax included, landed.js)
+  // Kinan's own supplier products: the all-inclusive price for this country (duty and tax included, landed.js), for the
+  // warehouse copy that really ships to this customer (an EU warehouse for an EU address: no EU import duty) — the same
+  // copy and price the cart and the order use
   const own = country && require('./landed').isOwn(l);
-  return { price: require('./charm').shopPrice(l, s, country, require('./deals').priceOf(l, s, country)).price, ...(own ? { taxes_included: true } : {}) };
+  const price = require('./charm').shopPrice(l, selected, country, require('./deals').priceOf(l, selected, country)).price;
+  const each2 = own ? multiBuy(l, selected, country, price) : null;
+  return { price, ...(own ? { taxes_included: true } : {}), ...(each2 ? { each2 } : {}) };
+}
+
+/**
+ * Kinan's own products: import charges and fees are paid once per product line, whatever the quantity, so 2 or more
+ * of the same item cost less each. The price each from 2 pieces (what the cart charges after its consolidation saving),
+ * or null when it saves under 3%.
+ */
+function multiBuy(l, s, country, price) {
+  if (!(Number(s.cost_sale) > 0) || !(Number(s.stock) >= 2) || !(price > 0)) return null;
+  const landed = require('./landed');
+  const cost = landed.unitCost(l, s, country); const origin = landed.originOf(l, s);
+  const one = landed.parcelPrice([{ cost, qty: 1, line: l.id }], country, undefined, { origin }).price;
+  const two = landed.parcelPrice([{ cost, qty: 2, line: l.id }], country, undefined, { origin }).price;
+  const save = (2 * one - two) / 2;
+  if (!(save > 0) || save / price < 0.03) return null;
+  return Math.round((price - save) * 100) / 100;
+}
+
+/** Where a Kinan direct product ships from, against the customer's customs area: true = from inside it (no import duty). */
+function shipsLocal(l, cc) {
+  if (!l || l.fulfillment !== 'direct') return true; // sellers' own and warehouse products are not ranked by origin
+  const SF = require('./shipsFrom'); const landed = require('./landed');
+  const local = (o) => { o = String(o || '').toUpperCase(); return o === cc || (landed.isEU(cc) && landed.isEU(o)); };
+  if (SF.applies(l)) return (l.skus || []).some((s) => s.stock > 0 && local(SF.originOfSku(s)));
+  return local(landed.originOf(l));
 }
 
 function toBuyerViewRaw(l, seller, country) {

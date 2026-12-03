@@ -535,7 +535,10 @@ r('POST', '/api/shipping/quote', null, async ({ req }) => {
   const cons = landed.consolidate(consolidateLines, cc);
   const imp = { ...imp0, fee: Math.round(((imp0.fee || 0) + Math.max(0, cons.adjustment)) * 100) / 100 };
   const pricedOut = hasRoutePrice ? { pricing_subtotal: Math.round(subtotal * 100) / 100 } : {};
-  const consOut = consolidateLines.some((x) => landed.isOwn(x.listing)) ? { taxes_included: true, ...(cons.adjustment < 0 ? { consolidation_saving: -cons.adjustment } : {}), parcels: cons.parcels.length, tax_status: cons.tax_status } : {};
+  // what the price includes, for the customer: import duty, customs handling fees (EU €2 per line …) and VAT / tax
+  const incl = cons.parcels.reduce((a, x) => ({ duty: a.duty + (x.duty || 0), handling: a.handling + (x.handling || 0), tax: a.tax + (x.tax || 0) }), { duty: 0, handling: 0, tax: 0 });
+  const r2 = (v) => Math.round(v * 100) / 100;
+  const consOut = consolidateLines.some((x) => landed.isOwn(x.listing)) ? { taxes_included: true, ...(cons.adjustment < 0 ? { consolidation_saving: -cons.adjustment } : {}), parcels: cons.parcels.length, tax_status: cons.tax_status, included: { duty: r2(incl.duty), handling: r2(incl.handling), tax: r2(incl.tax) } } : {};
   const impOut = imp.fee ? { import_fee: imp.fee, import: imp } : {};
   if (!c && !g) return { ...q, ...pricedOut, ...consOut, fee: Math.round((q.fee + imp.fee) * 100) / 100, ...(imp.fee ? { note: undefined } : {}), ...impOut, ...(bundle.amount ? { bundle_discount: bundle.amount } : {}) };
   const fe = cjs.freeEu(extra, c);

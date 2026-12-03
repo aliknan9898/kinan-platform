@@ -172,7 +172,9 @@ function consolidate(lines, cc) {
   for (const [key, { origin, units }] of groups) {
     const r = parcelPrice(units, cc, MARGIN(), { fixed: first, origin }); first = false;
     real += r.price;
-    parcels.push({ key: key.split(':')[0], items: units.reduce((a, u) => a + u.qty, 0), lines: new Set(units.map((u) => u.line)).size, mode: r.mode, duty: money(r.duty), tax: money(r.tax), fees: money(r.fees) });
+    const nLines = new Set(units.map((u) => u.line)).size;
+    parcels.push({ key: key.split(':')[0], items: units.reduce((a, u) => a + u.qty, 0), lines: nLines, mode: r.mode, duty: money(r.duty), tax: money(r.tax), fees: money(r.fees),
+      handling: money((Number(r.profile.fee_parcel) || 0) + (Number(r.profile.fee_line) || 0) * nLines) });
   }
   return { adjustment: money(real - single), parcels, tax_status: TAXES().profile(cc).status };
 }
