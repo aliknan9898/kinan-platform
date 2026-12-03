@@ -379,7 +379,7 @@ async function quote(items, countryCode) {
   for (const x of lines) {
     try {
       const o = choose(await shipOptions(x.l.bg_pid, x.l.bg_warehouse || 'CN', x.s.bg_poa, x.qty, countryCode));
-      if (o) { fee += o.fee; methods.push({ listing_id: x.l.id, mp_sku_id: x.s.mp_sku_id, code: o.code }); days = o.days; } else { fee += FALLBACK; estimated = true; }
+      if (o) { fee += o.fee; methods.push({ listing_id: x.l.id, mp_sku_id: x.s.mp_sku_id, code: o.code, days: o.days || null }); days = o.days; } else { fee += FALLBACK; estimated = true; }
     } catch { fee += FALLBACK; estimated = true; }
   }
   return { fee: money(fee), method: methods.length ? 'Banggood' : null, methods, days, estimated };

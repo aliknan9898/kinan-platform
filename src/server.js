@@ -514,7 +514,8 @@ r('POST', '/api/shipping/quote', null, async ({ req }) => {
   let subtotal = 0;
   const extra = [];
   const consolidateLines = [];
-  for (const it of items) {
+  const deliveryLines = [];
+  for (const [index, it] of items.entries()) {
     const l = db.listings.get(it?.listing_id);
     const sku = l?.skus?.find((s) => s.mp_sku_id === it.mp_sku_id);
     if (!sku || !['active', 'private'].includes(l.status)) { extra.push(it); continue; }
@@ -524,10 +525,35 @@ r('POST', '/api/shipping/quote', null, async ({ req }) => {
     if (l.status === 'active' && !priced && pricing.routeFor(l, picked, cc, rules)) throw httpError(409, 'The delivered price is awaiting verification.');
     subtotal += (priced?.price ?? require('./services/charm').shopPrice(l, picked, cc, require('./services/deals').priceOf(l, picked, cc)).price) * qty;
     if (!priced) consolidateLines.push({ listing: l, sku: picked, qty });
+    deliveryLines.push({ index, listing: l, sku: picked, routePriced: Boolean(priced) });
     if (priced) hasRoutePrice = true; else extra.push(it);
   }
   const c = await cjs.quote(extra, cc);
   const g = await require('./services/banggood').quote(extra, cc);
+  const groups = new Map();
+  const eligibility = require('./services/eligibility');
+  for (const { index, listing, sku, routePriced } of deliveryLines) {
+    const direct = listing.fulfillment === 'direct';
+    let key = direct ? index : 'warehouse';
+    let days = direct ? null : q.days;
+    if (direct && !routePriced && listing.source === 'cj') {
+      const warehouse = listing.cj_from || 'CN';
+      key = `cj:${warehouse}`;
+      days = c?.days_by_warehouse?.[warehouse] || null;
+    } else if (direct && !routePriced && listing.source === 'banggood') {
+      days = g?.methods.find((method) => method.listing_id === listing.id && method.mp_sku_id === sku.mp_sku_id)?.days || null;
+    } else if (direct && cc && eligibility.enforced(cc)) {
+      const estimate = eligibility.variantState(listing, sku, cc);
+      if (estimate.state === 'eligible' && Number(estimate.max_days) > 0) {
+        const min = Number(estimate.min_days) || Number(estimate.max_days);
+        const max = Number(estimate.max_days);
+        days = min === max ? String(max) : `${min}–${max}`;
+      }
+    }
+    if (!groups.has(key)) groups.set(key, { kind: direct ? 'direct' : 'warehouse', days, line_indexes: [] });
+    groups.get(key).line_indexes.push(index);
+  }
+  const deliveryOut = { delivery_groups: [...groups.values()] };
   const bundle = hasRoutePrice ? { amount: 0 } : require('./services/together').forItems(items);
   const landed = require('./services/landed');
   const imp0 = landed.importCharges(extra, cc);
@@ -540,10 +566,10 @@ r('POST', '/api/shipping/quote', null, async ({ req }) => {
   const r2 = (v) => Math.round(v * 100) / 100;
   const consOut = consolidateLines.some((x) => landed.isOwn(x.listing)) ? { taxes_included: true, ...(cons.adjustment < 0 ? { consolidation_saving: -cons.adjustment } : {}), parcels: cons.parcels.length, tax_status: cons.tax_status, included: { duty: r2(incl.duty), handling: r2(incl.handling), tax: r2(incl.tax) } } : {};
   const impOut = imp.fee ? { import_fee: imp.fee, import: imp } : {};
-  if (!c && !g) return { ...q, ...pricedOut, ...consOut, fee: Math.round((q.fee + imp.fee) * 100) / 100, ...(imp.fee ? { note: undefined } : {}), ...impOut, ...(bundle.amount ? { bundle_discount: bundle.amount } : {}) };
+  if (!c && !g) return { ...q, ...pricedOut, ...consOut, ...deliveryOut, fee: Math.round((q.fee + imp.fee) * 100) / 100, ...(imp.fee ? { note: undefined } : {}), ...impOut, ...(bundle.amount ? { bundle_discount: bundle.amount } : {}) };
   const fe = cjs.freeEu(extra, c);
   const extraFee = (c?.fee || 0) - fe.free + (g?.fee || 0) + imp.fee;
-  return { ...q, ...pricedOut, ...consOut, fee: Math.round((q.fee + extraFee) * 100) / 100, free_shipping: fe, ...(c ? { cj: c } : {}), ...(g ? { banggood: g } : {}), ...impOut, days: q.fee ? q.days : c?.days || g?.days || q.days, note: extraFee ? undefined : q.note, ...(bundle.amount ? { bundle_discount: bundle.amount } : {}) };
+  return { ...q, ...pricedOut, ...consOut, ...deliveryOut, fee: Math.round((q.fee + extraFee) * 100) / 100, free_shipping: fe, ...(c ? { cj: c } : {}), ...(g ? { banggood: g } : {}), ...impOut, days: q.fee ? q.days : c?.days || g?.days || q.days, note: extraFee ? undefined : q.note, ...(bundle.amount ? { bundle_discount: bundle.amount } : {}) };
 });
 r('GET', '/api/config/public', null, async () => ({ payments_paused: process.env.PAYMENTS_PAUSED === '1' || appControl.get().checkout === false, signups_paused: appControl.get().signups === false, currency: config.currency, shipping_flat: config.shippingFlat, payments: stripe.demoMode() ? 'demo' : 'stripe', stripe_publishable_key: config.stripePublishableKey || null, cny_rate: config.cnyRate, google_signin: google.enabled(), google_native: require('./nativeAuth').googleEnabled(), apple_signin: require('./nativeAuth').appleEnabled(), facebook_signin: facebook.enabled(), phone_signin: phoneAuth.enabled(), aliexpress: { import: aliexpress.apiReady(), delivery_days: config.aliexpress.deliveryDays }, cj: require('./cj/client').enabled(), banggood: require('./banggood/client').enabled(), taobao_kinan: sellerAuth.platformConnected(), ai: require('./services/ai').enabled(), deals: require('./services/deals').publicDeals(), campaign: require('./services/campaigns').publicInfo(), ebay_icon: (() => { const d = db.settings.get('ebay_icon'); return d ? `/brand/ebay-icon?v=${d.at}` : null; })(), free_shipping_over: require('./cj/client').enabled() ? Number(cjs.prefs().free_ship_over) || 0 : 0, points: { per_unit: require('./services/points').PER_UNIT(), value: require('./services/points').VALUE() }, collections: [...require('./services/seasonal').publicInfo(), ...require('./services/sourcing').publicDepartments()], countries: require('./countries').publicMarkets().sort((a, b) => a[1].localeCompare(b[1], 'en')), categories: shipping.CATEGORIES.map(([id, en, ar]) => ({ id, en, ar })), packaging: orders.PACKAGING, storage_days: orders.STORAGE_DAYS, fx: fx.publicRates(), currency_by_country: Object.fromEntries(COUNTRIES.map(([c]) => [c, fx.currencyFor(c)]).filter(([, v]) => v !== 'USD')), analytics: seo.analytics(), whatsapp: String(process.env.WHATSAPP_NUMBER || '').replace(/\D/g, '') || null, app_links: Object.fromEntries(Object.entries({ shop_android: process.env.SHOP_ANDROID_URL, shop_ios: process.env.SHOP_IOS_URL, seller_android: process.env.SELLER_ANDROID_URL, seller_ios: process.env.SELLER_IOS_URL }).filter(([, v]) => /^https:\/\//.test(v || ''))), brand: 'Kinan', operator: { name: config.operator.name, email: config.operator.email || null, company_number: config.operator.companyNumber || null, registered_in: config.operator.registeredIn || null, address: config.operator.address || null } }));
 
