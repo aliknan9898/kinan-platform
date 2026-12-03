@@ -105,7 +105,8 @@ const restOf = (o) => (Number(o.shipping_fee) || 0) + (Number(o.packaging_fee) |
 const PACKAGING = { standard: 0, no_boxes: 0, protect: Number(process.env.PACKAGING_PROTECT_FEE ?? 2) };
 const STORAGE_DAYS = Number(process.env.STORAGE_DAYS || 30);
 
-async function checkout(buyer, { items, shipping_address, packaging = 'standard', hold = false, coupon = '', currency = '', expected_total }, { idem_key_hash = null, idem_body_hash = null } = {}) {
+async function checkout(buyer, { items, shipping_address, packaging = 'standard', hold = false, photo_inspection = false, coupon = '', currency = '', expected_total }, { idem_key_hash = null, idem_body_hash = null } = {}) {
+  if (typeof photo_inspection !== 'boolean') throw httpError(400, 'Invalid photo inspection choice');
   const payCur = PAY_CURRENCIES.includes(String(currency).toUpperCase()) ? String(currency).toUpperCase() : null;
   if (!Object.prototype.hasOwnProperty.call(PACKAGING, packaging)) throw httpError(400, 'Unknown packaging option');
   if (!Array.isArray(items) || !items.length) throw httpError(400, 'Cart is empty');
@@ -159,6 +160,7 @@ async function checkout(buyer, { items, shipping_address, packaging = 'standard'
     if (!routePrice && pricing.routeFor(l, sku, address.country_code, pricingRules)) throw httpError(409, 'The delivered price is awaiting verification.');
     lines.push({
       ...(routePrice ? { route_pricing: { ...routePrice, revision: pricingRules.revision } } : {}),
+      ...(photo_inspection && catalog.photoInspectionAvailable(l) ? { photo_inspection: true } : {}),
       line_no: String(lines.length + 1), listing_id: l.id, seller_id: l.seller_id,
       mp_id: l.mp_id, mp_sku_id: sku.mp_sku_id, title: l.title, props: require('./shipsFrom').split(sku).props, ...(require('./shipsFrom').originOfSku(sku) ? { ships_from: require('./shipsFrom').originOfSku(sku) } : {}),
       ...(l.source === 'manual' ? { manual: true, source_link: l.source_link || '' } : {}),
@@ -173,6 +175,9 @@ async function checkout(buyer, { items, shipping_address, packaging = 'standard'
   }
   if (undeliverable.length) {
     throw Object.assign(httpError(409, `${undeliverable.length === 1 ? `“${undeliverable[0].title}” cannot` : `${undeliverable.length} items cannot`} be delivered to ${address.country}. Remove ${undeliverable.length === 1 ? 'it' : 'them'} to continue.`), { code: 'NOT_DELIVERABLE', details: { country: market, lines: undeliverable } });
+  }
+  if (photo_inspection && !lines.some((line) => line.photo_inspection)) {
+    throw httpError(409, 'Photo inspection is unavailable for these products');
   }
   // Never sell at a loss: Kinan's own supplier products are repriced to the all-inclusive net-margin price, sellers' are refused
   const landed = require('./landed');
@@ -239,7 +244,7 @@ async function checkout(buyer, { items, shipping_address, packaging = 'standard'
     total: money(Math.max(0, subtotal + shipping + packagingFee - discount)), ...chargeFor(money(Math.max(0, subtotal + shipping + packagingFee - discount)), address.country_code, payCur, lines, shipping + packagingFee - discount), ...(payCur ? { pay_currency: payCur } : {}), shipping_address: address, shipping_quote: { weight_kg: ship.weight_kg, chargeable_kg: ship.chargeable_kg ?? null, zone: ship.zone, days: ship.days },
     ...(cjShip ? { cj_shipping: { method: cjShip.method, methods: cjShip.methods || {}, origins: cjShip.origins || {}, fee: cjShip.fee, days: cjShip.days, estimated: Boolean(cjShip.estimated) } } : {}),
     ...(bgShip ? { bg_shipping: { fee: bgShip.fee, days: bgShip.days, methods: bgShip.methods || [], estimated: Boolean(bgShip.estimated) } } : {}),
-    status: 'pending_payment', sub_orders: [], timeline: [{ at: now(), event: 'created' }],
+    qc_requested: photo_inspection, status: 'pending_payment', sub_orders: [], timeline: [{ at: now(), event: 'created' }],
     ...(idem_key_hash ? { idem_key_hash, idem_body_hash } : {}) // the app's Idempotency-Key, saved with the order itself: a retry after a restart finds it
   });
   const payment = await stripe.createPaymentIntent(order);
@@ -719,7 +724,7 @@ function buyerViewBase(o) {
     id: o.id, status: o.status, status_label: ORDER_STATUS_LABEL[o.status], currency: o.currency,
     subtotal: o.subtotal, shipping_fee: o.shipping_fee, total: o.total, created_at: o.created_at,
     discount: o.discount || 0, coupon_code: o.coupon_code || null, bundle_discount: o.bundle_discount || 0, wallet_applied: o.wallet_applied || 0, packaging: o.packaging || 'standard', packaging_fee: o.packaging_fee || 0, hold: Boolean(o.hold), hold_until: o.hold && o.paid_at ? o.paid_at + STORAGE_DAYS * 86400e3 : null, ship_group: o.ship_group || null,
-    qc: { photos: (o.qc_photos || []).length, review: o.qc_review || null, note: o.qc_note || null, at: o.qc_at || null },
+    qc: { requested: o.qc_requested === true, revision: o.qc_at || null, photos: (o.qc_photos || []).length, review: o.qc_review || null, note: o.qc_note || null, at: o.qc_at || null },
     shipping_due: o.shipping_due || 0, shipping_settled: o.shipping_settled ? { result: o.shipping_settled.result, diff: o.shipping_settled.diff, actual_weight_kg: o.shipping_settled.actual_weight_kg } : null, shipping_days: o.shipping_quote?.days || null,
     lines: o.lines.map(({ line_no, title, props, qty, price, image, listing_id, direct }) => ({ line_no, title, props, qty, price, image: require('./media').hosted(image), listing_id, direct: Boolean(direct) })),
     shipping_address: o.shipping_address,

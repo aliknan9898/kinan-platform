@@ -272,7 +272,16 @@ async function onScan(e, update = false) {
     const head = !r.matched ? KT('Unknown parcel — recorded for manual matching') : p.status === 'qc_failed' ? KT('Recorded with QC failure') : r.updated ? KT('Updated') : KT('Received');
     out.innerHTML = `<div class="result ${tone}"><b>${esc(head)}</b> <code>${esc(p.tracking)}</code>${facts}</div>`;
     form.reset(); form.tracking.focus();
-    load();
+    load().then(() => {
+      const order = data?.orders.find((entry) => entry.id === rb.inspection_order_id);
+      if (!out.isConnected || !order || order.qc_review === 'approved' || order.qc_review === 'pending') return;
+      const button = document.createElement('button');
+      button.type = 'button';
+      button.className = 'btn ghost';
+      button.textContent = KT('Add inspection photos');
+      button.onclick = () => openInspection(order);
+      out.append(button);
+    });
   } catch (err) { out.innerHTML = `<div class="result bad" role="alert">${esc(err.message)}</div>`; }
   finally { btn.disabled = false; }
 }
@@ -333,6 +342,7 @@ function renderControls() {
 function filterRows(rows, status, query) {
   const terms = query.toLowerCase().trim().split(/\s+/).filter(Boolean);
   return rows.filter((row) => {
+    if (status === 'ready_to_ship' && row.can_ship === false) return false;
     if (status === 'unmatched' ? !row.unmatched : status === 'hold' ? !row.hold : status && row.status !== status) return false;
     const searchFields = [row.id, row.order_id, row.tracking, row.carrier, row.item, row.shop, row.location, row.recipient,
       typeof row.destination === 'string' ? row.destination : row.destination?.city, row.destination?.country];
@@ -391,8 +401,22 @@ async function load() {
 function shrink(file) {
   return new Promise((res, rej) => {
     const img = new Image(); const u = URL.createObjectURL(file);
-    img.onload = () => { const k = Math.min(1, 1280 / Math.max(img.width, img.height)); const c = document.createElement('canvas'); c.width = Math.round(img.width * k); c.height = Math.round(img.height * k); c.getContext('2d').drawImage(img, 0, 0, c.width, c.height); URL.revokeObjectURL(u); res(c.toDataURL('image/jpeg', 0.72)); };
-    img.onerror = () => rej(new Error('Could not read the photo'));
+    img.onload = () => {
+      const canvas = document.createElement('canvas');
+      let scale = Math.min(1, 1280 / Math.max(img.width, img.height));
+      try {
+        for (let attempt = 0; attempt < 4; attempt++, scale *= .7) {
+          canvas.width = Math.max(1, Math.round(img.width * scale));
+          canvas.height = Math.max(1, Math.round(img.height * scale));
+          canvas.getContext('2d').drawImage(img, 0, 0, canvas.width, canvas.height);
+          const jpeg = canvas.toDataURL('image/jpeg', .72);
+          if (jpeg.length <= 500 * 1024) { res(jpeg); return; }
+        }
+        rej(new Error('A photo is too large'));
+      } catch (error) { rej(error); }
+      finally { URL.revokeObjectURL(u); }
+    };
+    img.onerror = () => { URL.revokeObjectURL(u); rej(new Error('Could not read the photo')); };
     img.src = u;
   });
 }
@@ -450,10 +474,67 @@ function openShip(o) {
   };
 }
 
+function openInspection(order) {
+  const d = $('#dlg');
+  const body = $('#dlgBody');
+  let files = [];
+  body.innerHTML = `<h2>Inspection photos</h2>
+    <ul>${order.inspection_items.map((item) => `<li>${esc(item.title)} ${esc(item.props || '')} × ${esc(item.qty)}</li>`).join('')}</ul>
+    <form class="dlg" id="inspection-form">
+      <label>Take a photo<input name="camera" type="file" accept="image/*" capture="environment"></label>
+      <label>Choose photos<input name="gallery" type="file" accept="image/*" multiple></label>
+      <ul id="inspection-files"></ul>
+      <p class="err" role="status" id="inspection-error"></p>
+      <div class="row"><button class="btn" type="submit" disabled>Send photos to buyer</button><button class="btn ghost" type="button" id="inspection-close">Close</button></div>
+    </form>`;
+  const form = $('#inspection-form');
+  const submit = form.querySelector('[type=submit]');
+  const error = $('#inspection-error');
+  const close = $('#inspection-close');
+  const inputs = form.querySelectorAll('input');
+  const paint = () => {
+    $('#inspection-files').innerHTML = files.map((file, i) => `<li>${esc(file.name)} <button type="button" data-remove-photo="${i}">${esc(KT('Remove'))}</button></li>`).join('');
+    form.querySelectorAll('[data-remove-photo]').forEach((button) => button.onclick = () => {
+      files.splice(Number(button.dataset.removePhoto), 1);
+      paint();
+    });
+    submit.disabled = !files.length;
+  };
+  inputs.forEach((input) => input.onchange = () => {
+    const next = [...input.files];
+    input.value = '';
+    if (files.length + next.length > 8) { error.textContent = KT('Up to 8 photos per order'); return; }
+    error.textContent = '';
+    files.push(...next);
+    paint();
+  });
+  form.onsubmit = async (e) => {
+    e.preventDefault();
+    if (submit.disabled) return;
+    form.querySelectorAll('button, input').forEach((control) => { control.disabled = true; });
+    error.textContent = '';
+    try {
+      const images = await Promise.all(files.map(shrink));
+      await api(`/api/warehouse/orders/${encodeURIComponent(order.id)}/qc-photos`, 'POST', { images });
+      d.close();
+      load();
+    } catch (err) {
+      error.textContent = KT(err.message);
+      form.querySelectorAll('button, input').forEach((control) => { control.disabled = false; });
+    }
+  };
+  close.onclick = () => d.close();
+  d.showModal();
+}
+
 /** Pack-and-dispatch steps for one order: parcels in → QC photos → customer check → ready → shipped. */
 function packSteps(o) {
   const all = o.parcels_total > 0 && o.parcels_received >= o.parcels_total;
-  const steps = [[all, `${o.parcels_received}/${o.parcels_total} ${KT('in')}`], [o.qc_photos > 0, KT('Photos')], [!o.qc_photos ? false : ['approved', 'resolved'].includes(o.qc_review) || !o.qc_review, KT('Checked')], [o.status === 'ready_to_ship' && !o.hold && o.qc_review !== 'problem', KT('Pack & ship')]];
+  const steps = [[all, `${o.parcels_received}/${o.parcels_total} ${KT('in')}`]];
+  if (o.qc_requested || o.qc_photos) {
+    steps.push([o.qc_photos > 0, KT('Photos')], [['approved', 'resolved'].includes(o.qc_review), KT('Checked')]);
+  }
+  steps.push([o.can_ship, KT('Pack & ship')]);
   const cur = steps.findIndex(([done]) => !done);
   return `<ol class="psteps" aria-label="${esc(KT('Steps'))}">${steps.map(([done, t], i) => `<li class="${done ? 'done' : i === cur ? 'cur' : ''}">${esc(t)}</li>`).join('')}</ol>`;
 }
@@ -479,17 +560,14 @@ const LISTS = {
       ${rows.map((o) => `<tr><td><code>${esc(o.id.slice(-8))}</code>${packSteps(o)}</td><td>${esc(o.recipient)}</td><td>${esc(o.destination)}</td><td>${o.items}</td><td>${o.parcels_received}/${o.parcels_total}</td>
         <td><span class="pill ${o.status === 'ready_to_ship' ? 'ok' : o.status === 'attention' ? 'bad' : 'warn'}">${esc(o.status_label)}</span>
           ${o.hold ? '<div><span class="pill warn">Stored — wait for customer</span></div>' : ''}${o.packaging !== 'standard' ? `<div><span class="pill">${o.packaging === 'protect' ? 'Extra protection' : 'Remove boxes'}</span></div>` : ''}
-          ${o.qc_photos ? `<div class="muted">${o.qc_photos} photo(s) · ${({ pending: 'customer checking', approved: 'customer OK', problem: '<b class="bad">customer problem</b>', resolved: 'resolved' })[o.qc_review] || ''}</div>` : ''}
+          ${o.qc_requested && !o.qc_photos ? '<div class="muted">Photo inspection requested</div>' : ''}
+          ${o.qc_photos ? `<div class="muted"><span class="pill ${o.qc_review === 'approved' ? 'ok' : o.qc_review === 'problem' ? 'bad' : 'warn'}">${esc(KT(({ pending: 'Awaiting buyer approval', approved: 'Buyer approved photos', problem: 'Buyer reported a problem', resolved: 'Resolved' })[o.qc_review] || 'Inspection photos'))}</span></div>` : ''}
           ${o.combine_with.length ? `<div class="muted">+${o.combine_with.length} more ready for this customer</div>` : ''}</td>
-        <td><div class="row" style="gap:6px">${o.status === 'ready_to_ship' && !o.hold && o.qc_review !== 'problem' ? `<button class="btn" data-ship="${esc(o.id)}">Ship…</button>` : o.status === 'ready_to_ship' ? '' : '<span class="muted">Awaiting parcels</span>'}
-          <label class="btn ghost" style="cursor:pointer">Photos<input type="file" accept="image/*" capture="environment" multiple hidden data-qc="${esc(o.id)}"></label></div></td></tr>`).join('') || '<tr><td colspan="7" class="muted">No orders</td></tr>'}
+        <td><div class="row" style="gap:6px">${o.can_ship ? `<button class="btn" data-ship="${esc(o.id)}">Ship…</button>` : o.status === 'ready_to_ship' ? '' : '<span class="muted">Awaiting parcels</span>'}
+          ${o.qc_requested && o.status === 'ready_to_ship' && o.qc_review !== 'approved' ? `<button class="btn ghost" data-qc="${esc(o.id)}">${o.qc_photos ? 'Replace inspection photos' : 'Add inspection photos'}</button>` : ''}</div></td></tr>`).join('') || '<tr><td colspan="7" class="muted">No orders</td></tr>'}
       </tbody></table></div>`;
     el.querySelectorAll('[data-ship]').forEach((b) => b.onclick = () => openShip(data.orders.find((o) => o.id === b.dataset.ship)));
-    el.querySelectorAll('[data-qc]').forEach((inp) => inp.onchange = async () => {
-      const files = [...inp.files].slice(0, 8); if (!files.length) return;
-      try { const images = await Promise.all(files.map(shrink)); await api(`/api/warehouse/orders/${inp.dataset.qc}/qc-photos`, 'POST', { images }); load(); }
-      catch (e) { alert(e.message); }
-    });
+    el.querySelectorAll('[data-qc]').forEach((button) => button.onclick = () => openInspection(data.orders.find((order) => order.id === button.dataset.qc)));
   },
   shipments(el, rows) {
     el.innerHTML = `<div class="scroll"><table><thead><tr><th>Order</th><th>Carrier</th><th>Tracking no.</th><th>Destination</th><th>Parcels</th><th>Shipped at</th><th>Status</th><th></th></tr></thead><tbody>

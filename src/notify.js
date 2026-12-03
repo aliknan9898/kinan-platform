@@ -118,10 +118,26 @@ function trackingStage(o, sub, code, event) {
 
 function qcPhotos(o) {
   push.toUser(o.buyer_id, { title: 'Photos of your items are ready', body: `Order ${ref(o)} — check them before we ship`, url: `/#/orders/${o.id}`, tag: `qc-${o.id}`, ar: { title: 'صور منتجاتك جاهزة 📸', body: `الطلب ${ref(o)} — راجعها قبل أن نشحن` } });
-  fire(mailer.send({ to: emailOf(o.buyer_id), key: `qc:${o.id}:${(o.qc_photos || []).length}`, kind: 'order', subject: `Photos of your order ${ref(o)} are ready`, title: 'Your items arrived at our warehouse',
+  fire(mailer.send({ to: emailOf(o.buyer_id), key: `qc:${o.id}:${o.qc_at}`, kind: 'order', subject: `Photos of your order ${ref(o)} are ready`, title: 'Your items arrived at our warehouse',
     lines: [...shippingDetails(o), 'We checked your items and took photos. Have a look and tell us if everything is right before we ship.'],
     ar: { subject: `صور طلبك ${ref(o)} جاهزة 📸`, title: 'وصلت منتجاتك إلى مستودعنا', lines: [...shippingDetails(o, true), 'فحصنا منتجاتك والتقطنا لها صوراً. ألقِ نظرة وأخبرنا إن كان كل شيء صحيحاً قبل الشحن.'], button: { text: 'شاهد الصور', url: `${base()}/#/orders/${o.id}` } },
     button: { text: 'See the photos', url: `${base()}/#/orders/${o.id}` } }));
+}
+
+function qcApproved(order) {
+  const uploader = db.users.get(order.qc_photos?.[0]?.by);
+  if (!uploader || !['warehouse', 'admin'].includes(uploader.role) || !uploader.email) return;
+  const title = 'The buyer approved the inspection photos';
+  const arabicTitle = 'وافق المشتري على صور الفحص';
+  const url = `${base()}/warehouse`;
+  fire(mailer.send({ to: uploader.email, key: `qc-approved:${order.id}:${order.qc_at}`, app: 'warehouse',
+    subject: `${title} — ${ref(order)}`, title,
+    lines: [`Order ${ref(order)}. Open the warehouse dashboard to continue shipping when ready.`],
+    button: { text: 'Open warehouse', url },
+    ar: { subject: `${arabicTitle} — ${ref(order)}`, title: arabicTitle,
+      lines: [`الطلب ${ref(order)}. افتح لوحة المستودع لمتابعة الشحن عند الجاهزية.`],
+      button: { text: 'فتح المستودع', url } }
+  }));
 }
 
 const firstName = (u) => String(u?.name || '').trim().split(/\s+/)[0] || '';
@@ -254,4 +270,4 @@ function libyaTracking(order, event) {
     button: { text: 'Track your order', url: base() + path } }));
 }
 
-module.exports = { libyaTracking, trackingStage, STAGES, priceAlert, orderPaid, orderShipped, orderDelivered, sellerApproved, sellerUnderReview, customerWelcome, sellerKycRejected, listingDecision, requestAnswered, passwordReset, payoutUpdate, payoutMethodChanged, payoutMethodUpdate, returnUpdate, qcPhotos };
+module.exports = { qcApproved, libyaTracking, trackingStage, STAGES, priceAlert, orderPaid, orderShipped, orderDelivered, sellerApproved, sellerUnderReview, customerWelcome, sellerKycRejected, listingDecision, requestAnswered, passwordReset, payoutUpdate, payoutMethodChanged, payoutMethodUpdate, returnUpdate, qcPhotos };

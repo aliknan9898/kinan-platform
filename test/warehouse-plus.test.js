@@ -46,7 +46,14 @@ test('packing, storage, combined box and photos', async () => {
   const addr = { name: 'C', phone: '+966', country_code: 'SA', city: 'Riyadh', line1: 'St 1' };
   const buy = async (extra) => (await api('POST', '/api/buyer/checkout', { items: [{ listing_id: p.id, mp_sku_id: p.skus[0].mp_sku_id, qty: 1 }], shipping_address: addr, ...extra }, cust)).body;
 
-  const o1 = await buy({ packaging: 'protect', hold: true });
+  const unavailable = await buy({ photo_inspection: true });
+  assert.match(unavailable.error, /unavailable/);
+  db.listings.update(p.id, { source_link: 'https://detail.1688.com/offer/123456789.html' });
+  assert.strictEqual((await api('GET', `/api/catalog/${p.id}`)).body.photo_inspection_available, true);
+  const o1 = await buy({ packaging: 'protect', hold: true, photo_inspection: true });
+  assert.strictEqual(o1.qc.requested, true);
+  assert.strictEqual((await api('POST', `/api/warehouse/orders/${o1.id}/qc-photos`, { images: [PNG] }, boss)).status, 409);
+
   assert.strictEqual(o1.packaging_fee, 2); assert.strictEqual(o1.total, o1.subtotal + o1.shipping_fee + 2); assert.strictEqual(o1.hold, true);
   assert.strictEqual((await api('POST', '/api/buyer/checkout', { items: [{ listing_id: p.id, mp_sku_id: p.skus[0].mp_sku_id, qty: 1 }], shipping_address: addr, packaging: 'gold' }, cust)).status, 400);
   const o2 = await buy({ hold: true });
@@ -58,20 +65,35 @@ test('packing, storage, combined box and photos', async () => {
   const ship = (id, body) => api('POST', `/api/warehouse/orders/${id}/ship`, { carrier: 'DHL Express', tracking: 'TRK1', weight_g: 1000, ...body }, wh);
   assert.match((await ship(o1.id)).body.error, /store it/);
 
-  // photos → customer reports problem → blocked until resolved
-  assert.strictEqual((await api('POST', `/api/warehouse/orders/${o1.id}/qc-photos`, { images: [PNG, PNG] }, wh)).body.photos, 2);
-  const img = await api('GET', `/api/buyer/orders/${o1.id}/qc/1`, null, cust);
-  assert.strictEqual(img.status, 200); assert.strictEqual(img.headers.get('content-type'), 'image/png');
-  const other = (await api('POST', '/api/auth/register', { role: 'buyer', email: 'z@x.com', password: 'buyerpass1', name: 'Z' }), await login('z@x.com', 'buyerpass1'));
-  assert.strictEqual((await api('GET', `/api/buyer/orders/${o1.id}/qc/0`, null, other)).status, 404);
-  await api('POST', `/api/buyer/orders/${o1.id}/qc`, { ok: false, note: 'Wrong colour' }, cust);
-
+  assert.strictEqual(o2.qc.requested, false);
+  assert.strictEqual((await api('POST', `/api/warehouse/orders/${o2.id}/qc-photos`, { images: [PNG] }, wh)).status, 409);
   const rel = (await api('POST', '/api/buyer/ship-stored', null, cust)).body;
   assert.strictEqual(rel.released, 2);
-  const ov = (await api('GET', '/api/warehouse/overview', null, wh)).body.orders.find((x) => x.id === o1.id);
-  assert.deepStrictEqual(ov.combine_with, [o2.id]);
-  assert.match((await ship(o1.id, { with: [o2.id] })).body.error, /problem/);
-  await api('POST', `/api/admin/orders/${o1.id}/qc-resolved`, { note: 'Customer OK with colour' }, boss);
+  const upload = (images) => api('POST', `/api/warehouse/orders/${o1.id}/qc-photos`, { images }, wh);
+  const detail = async () => (await api('GET', `/api/buyer/orders/${o1.id}`, null, cust)).body;
+  const decide = (body) => api('POST', `/api/buyer/orders/${o1.id}/qc`, body, cust);
+  const ov = async () => (await api('GET', '/api/warehouse/overview', null, wh)).body.orders;
+  assert.strictEqual((await ship(o1.id)).status, 409);
+  assert.strictEqual((await ship(o2.id, { with: [o1.id] })).status, 409);
+  assert.strictEqual((await api('POST', `/api/warehouse/orders/${o1.id}/label`, {}, wh)).status, 409);
+  assert.deepStrictEqual((await ov()).find((x) => x.id === o2.id).combine_with, []);
+  assert.strictEqual((await upload([PNG, PNG])).body.photos, 2);
+  const first = (await detail()).qc.revision;
+  const img = await api('GET', `/api/buyer/orders/${o1.id}/qc/1?v=${first}`, null, cust);
+  assert.strictEqual(img.status, 200);
+  assert.strictEqual(img.headers.get('content-type'), 'image/png');
+  const other = (await api('POST', '/api/auth/register', { role: 'buyer', email: 'z@x.com', password: 'buyerpass1', name: 'Z' }), await login('z@x.com', 'buyerpass1'));
+  assert.strictEqual((await api('GET', `/api/buyer/orders/${o1.id}/qc/0?v=${first}`, null, other)).status, 404);
+  assert.strictEqual((await ship(o1.id)).status, 409);
+  assert.strictEqual((await decide({ ok: false, note: 'Wrong colour', revision: first })).status, 200);
+  assert.strictEqual((await api('POST', `/api/admin/orders/${o1.id}/qc-resolved`, { note: 'Bypass' }, boss)).status, 409);
+  assert.strictEqual((await upload([PNG])).body.photos, 1);
+  assert.strictEqual((await decide({ ok: true, revision: first })).status, 409);
+  const latest = (await detail()).qc.revision;
+  assert.strictEqual((await decide({ ok: true, revision: latest })).status, 200);
+  assert.strictEqual((await upload([PNG])).status, 409);
+  assert.strictEqual((await ov()).find((x) => x.id === o1.id).can_ship, true);
+  assert.deepStrictEqual((await ov()).find((x) => x.id === o1.id).combine_with, [o2.id]);
 
   // one box for both: paid 2× shipping, one combined price → saving to wallet
   const paid = db.orders.get(o1.id).shipping_fee + db.orders.get(o2.id).shipping_fee;
@@ -84,4 +106,15 @@ test('packing, storage, combined box and photos', async () => {
   // delivering one delivers the box
   await api('POST', `/api/warehouse/orders/${o1.id}/delivered`, null, wh);
   assert.strictEqual(db.orders.get(o2.id).status, 'delivered');
+});
+
+
+test('photo inspection applies only to Taobao and 1688 routes through the warehouse', () => {
+  const available = require('../src/services/catalog').photoInspectionAvailable;
+  assert.ok(available({ taobao_item_id: '42' }));
+  assert.ok(available({ source: '1688', fulfillment: 'warehouse' }));
+  assert.ok(available({ source: 'manual', source_link: 'https://item.taobao.com/item.htm?id=42' }));
+  assert.ok(!available({ source: 'taobao', fulfillment: 'direct' }));
+  assert.ok(!available({ source: 'cj', fulfillment: 'warehouse' }));
+  assert.ok(!available({ source_link: 'https://fake-taobao.com/item.htm?id=42' }));
 });
