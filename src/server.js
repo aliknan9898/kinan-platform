@@ -747,6 +747,8 @@ r('DELETE', '/api/push/devices', auth.ROLES, async ({ req, user }) => require('.
 // Seller
 /** Set SELLER_SUPPLIER_IMPORTS=0 to restrict supplier imports to Kinan and the owner. */
 const supplierAllowed = (s) => process.env.SELLER_SUPPLIER_IMPORTS !== '0' || (s && (s.id === require('./services/buyforme').systemSeller().id || auth.isOwner(db.users.get(s.user_id))));
+// Affiliate model: Kinan buys from every supplier. Sellers' own Taobao accounts are off unless the owner enables them.
+const sellerOwnTaobao = () => process.env.SELLER_TAOBAO_ACCOUNTS === '1';
 const supplierGate = (user, seller) => { if (user && user.role !== 'seller') return undefined; if (!supplierAllowed(seller)) throw httpError(403, 'Add products from the Kinan catalogue'); return undefined; };
 const sellerSelf = (s) => ({ profit_commission_pct: Number(s.profit_commission_pct ?? config.profitCommissionPct), supplier_imports: supplierAllowed(s), verification: (({ state, reason, submitted_at }) => ({ state, reason, submitted_at }))(require('./services/kyc').view(s)), id: s.id, shop_name: s.shop_name, logo: s.logo || null, cover: s.cover || null, sections: shopSvc.storefrontSections(s), description: s.description || '', return_policy: s.return_policy || '', status: s.status, commission_pct: s.commission_pct, default_markup_pct: s.default_markup_pct ?? 30, auto_pay: s.auto_pay, taobao: sellerAuth.status(s), terms_ok: s.terms?.version === auth.SELLER_TERMS_VERSION, terms_version: auth.SELLER_TERMS_VERSION });
 r('GET', '/api/seller/me', SELLER, async ({ seller }) => sellerSelf(seller));
@@ -787,6 +789,7 @@ r('POST', '/api/admin/taobao/connect', ADMIN, async () => {
 r('PUT', '/api/admin/taobao/settings', ADMIN, async ({ req }) => sellerAuth.savePrefs(await readJson(req)));
 r('POST', '/api/admin/taobao/disconnect', ADMIN, async () => { sellerAuth.disconnectPlatform(); return sellerAuth.platformStatus(); });
 r('GET', '/api/seller/taobao/connect', SELLER, async ({ seller, url }) => {
+  if (!sellerOwnTaobao()) throw httpError(403, 'Kinan buys from Taobao for you, so no Taobao account is needed');
   const rt = url.searchParams.get('return_to');
   if (!config.appKey) throw httpError(503, 'Taobao connection is not set up on Kinan yet. Please try again later.');
   if (rt && !safeReturnTo(rt)) throw httpError(400, 'return_to must be this site or an app URL scheme');
@@ -917,7 +920,7 @@ r('GET', '/api/seller/orders', SELLER, async ({ seller, url }) => {
   return url.searchParams.has('page') ? sellerPage(rows, url, map) : rows.map(map);
 });
 const sellerSub = (seller, id) => { const o = db.orders.get(id); const s = o?.sub_orders.find((x) => x.seller_id === seller.id && !x.direct && !x.manual); if (!s) throw httpError(404, 'Not found'); return { o, s }; };
-r('POST', '/api/seller/orders/:id/pay', SELLER, async ({ seller, params }) => { if (sellerAuth.platformConnected()) throw httpError(403, 'Kinan pays Taobao for this order'); const { o, s } = sellerSub(seller, params.id); return orders.paySub(o.id, s.outer_purchase_id); });
+r('POST', '/api/seller/orders/:id/pay', SELLER, async ({ seller, params }) => { if (sellerAuth.platformConnected() || !sellerOwnTaobao()) throw httpError(403, 'Kinan pays the supplier for this order'); const { o, s } = sellerSub(seller, params.id); return orders.paySub(o.id, s.outer_purchase_id); });
 r('POST', '/api/seller/orders/:id/sync', SELLER, async ({ seller, params }) => {
   const o = sellerOrder(seller, params.id);
   const parts = (o.sub_orders || []).filter((part) => part.seller_id === seller.id && !part.manual);
@@ -1664,7 +1667,7 @@ const server = http.createServer(async (req, res) => {
       }
       const aboutPage = aboutPages.get(p.replace(/\/$/, ''));
       if (aboutPage) return page(res, aboutPage, { head: seo.siteJsonLd() });
-      if (p === '/shop' || p === '/shop/') return page(res, 'shop.html', { stripe: true, head: seo.siteJsonLd() + `<link rel="canonical" href="${attr(config.publicBaseUrl)}/shop">`, body: seo.ssrList({ title: 'Kinan Shop — delivered to your door', intro: 'Shop home and kitchen, fashion, electronics, beauty, toys and gifts from independent sellers and Kinan. Delivered to Europe, the UK and worldwide with tracking.', limit: 60 }) });
+      if (p === '/shop' || p === '/shop/') return page(res, 'shop.html', { stripe: true, head: seo.siteJsonLd() + `<link rel="canonical" href="${attr(config.publicBaseUrl)}/shop">`, body: seo.ssrList({ title: 'Kinan Shop — delivered to your door', intro: 'Shop home and kitchen, fashion, electronics, beauty, toys and gifts on Kinan. Delivered to Europe, the UK and worldwide with tracking.', limit: 60 }) });
       const catPage = p.match(/^\/c\/([a-z_]{2,20})$/);
       if (catPage) {
         const cat = shipping.CATEGORIES.find(([id]) => id === catPage[1]);

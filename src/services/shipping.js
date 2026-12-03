@@ -25,8 +25,8 @@ const cleanCategory = (c) => (CATEGORY_IDS.has(c) ? c : 'other');
 
 const ZONES = [
   ['gulf', 'Gulf', ['SA', 'AE', 'KW', 'QA', 'BH', 'OM']],
-  ['levant', 'Levant, Iraq & Yemen', ['JO', 'IQ', 'LB', 'PS', 'SY', 'YE']],
-  ['africa', 'North Africa', ['EG', 'LY', 'TN', 'DZ', 'MA', 'SD', 'MR']],
+  ['levant', 'Levant', ['JO', 'LB', 'PS']],
+  ['africa', 'North Africa', ['EG', 'LY', 'TN', 'DZ', 'MA', 'MR']],
   ['europe', 'Europe & Turkey', ['TR', 'MT', 'GB', 'DE', 'FR', 'IT', 'ES', 'NL', 'BE', 'SE', 'NO', 'DK', 'AT', 'CH', 'IE', 'PL', 'GR', 'CY']],
   ['other', 'Rest of the world', []]
 ];

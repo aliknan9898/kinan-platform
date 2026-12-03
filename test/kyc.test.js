@@ -128,5 +128,5 @@ test('Seller Terms: needed to open a shop, recorded with the version; older shop
   assert.strictEqual((await api('GET', '/api/seller/dashboard', null, tok)).body.counts.active, 35);
 
   const page = await fetch(`${base}/seller-terms`); const html = await page.text();
-  assert.match(html, /Version 2026-11-14/); assert.doesNotMatch(html, /\{\{\w+\}\}/, 'all placeholders filled');
+  assert.match(html, /Version 2026-12-03/); assert.doesNotMatch(html, /\{\{\w+\}\}/, 'all placeholders filled');
 });

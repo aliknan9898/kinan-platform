@@ -78,7 +78,7 @@ const isStaff = (u) => u && (u.role === 'admin' || Object.hasOwn(STAFF_ROLES, u.
 const usersByEmail = (email) => db.users.all((u) => u.email === String(email || '').trim().toLowerCase());
 
 // The Seller Terms version a seller must accept (public/legal/seller-terms.html); a new version asks sellers again
-const SELLER_TERMS_VERSION = '2026-11-14';
+const SELLER_TERMS_VERSION = '2026-12-03';
 function register({ email, password, name, role, shop_name, lang, accept_terms, ip }) {
   if (!['buyer', 'seller'].includes(role)) throw httpError(400, 'Account type not allowed');
   if (role === 'seller' && accept_terms !== true) throw httpError(400, 'Please read and accept the Seller Terms to open your shop');
