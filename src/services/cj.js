@@ -373,16 +373,16 @@ async function quote(items, countryCode) {
   if (!countryCode) return { fee: 0, method: null, days: null, pending_country: true };
   // Items kept in different CJ warehouses (China, Germany…) travel as separate parcels: one price per warehouse
   const groups = new Map(); for (const x of lines) { if (!groups.has(x.from)) groups.set(x.from, { items: [], storage: [] }); const g = groups.get(x.from); g.items.push({ vid: x.vid, qty: x.qty }); g.storage.push(...x.storage); }
-  let fee = 0; const methods = {}; const origins = {}; const fees = {}; const days = []; let estimated = false; let note;
+  let fee = 0; const methods = {}; const origins = {}; const fees = {}; const days = []; const daysByWarehouse = {}; let estimated = false; let note;
   for (const [from, g] of groups) {
     try {
       const { opt, origin } = await optionFrom(countryCode, g.items, from, g.storage);
       if (!opt) { fee += FALLBACK; fees[from] = FALLBACK; estimated = true; note = 'CJ has no shipping method to this country for these items'; continue; }
-      fee += opt.fee; fees[from] = money(opt.fee); methods[from] = opt.method; if (origin !== from) origins[from] = origin; if (opt.days) days.push(opt.days);
+      fee += opt.fee; fees[from] = money(opt.fee); methods[from] = opt.method; if (origin !== from) origins[from] = origin; if (opt.days) { days.push(opt.days); daysByWarehouse[from] = opt.days; }
     } catch (e) { fee += FALLBACK; fees[from] = FALLBACK; estimated = true; note = e.message; }
   }
   const one = Object.values(methods);
-  return { fee: money(fee), fees, method: groups.size === 1 ? one[0] || null : null, methods, origins, days: days.join(' / ') || null, ...(estimated ? { estimated: true, note } : {}) };
+  return { fee: money(fee), fees, method: groups.size === 1 ? one[0] || null : null, methods, origins, days_by_warehouse: daysByWarehouse, days: days.join(' / ') || null, ...(estimated ? { estimated: true, note } : {}) };
 }
 
 // ---------------- orders ----------------

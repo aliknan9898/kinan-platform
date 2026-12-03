@@ -1757,6 +1757,19 @@ async function addLink(spec) {
   location.replace('#/cart');
 }
 
+function deliveryGroups(quote, items) {
+  const groups = quote.delivery_groups || [];
+  if (!groups.length) return '';
+  const t = (label) => esc(KinanLang.t(label));
+  return `<p><b>${t('Delivery estimates')}</b></p>${groups.map((group) => {
+    const titles = group.line_indexes.map((index) => items[index]).filter(Boolean)
+      .map((item) => `${item.title}${item.props ? ` (${item.props})` : ''}`);
+    const label = group.kind === 'warehouse' ? 'Warehouse delivery' : 'Direct delivery';
+    const estimate = group.days ? `${esc(group.days)} ${t('days')}` : t('Delivery time unavailable');
+    return `<p><b>${t(label)} · ${estimate}</b><br><span class="muted">${titles.map(esc).join(' · ')}</span></p>`;
+  }).join('')}`;
+}
+
 async function cart() {
   const v = $('#view'); await Cart.migrate(); let items = Cart.get();
   if (!items.length) { v.innerHTML = `<div class="empty"><h3>Your cart is empty</h3><p>Find something you like and add it here.</p><a class="btn" href="#/">Browse products</a></div>`; return; }
@@ -1796,14 +1809,17 @@ async function cart() {
         <div><span>Subtotal</span><span>${money(sub, cur)}</span></div>
         <div><span>Shipping${country ? ` to ${esc(countryName(country))}` : ''}</span><span id="cship">${country ? '…' : 'At checkout'}</span></div>
         <div class="total"><span>Total</span><span id="ctot">${money(sub, cur)}${country ? '' : ' + shipping'}</span></div>
-        ${items.some((x) => x.direct) && items.some((x) => !x.direct) ? '<p class="muted small">Items marked “Ships separately” arrive in their own parcel. Everything else is packed together.</p>' : new Set(items.map((x) => x.shop_id).filter(Boolean)).size > 1 && !items.some((x) => x.direct) ? '<p class="muted small">Items from different shops are packed together and arrive in one parcel.</p>' : ''}
+        <section id="cdelivery" class="small" aria-live="polite" data-no-tr></section>
         ${blocked.length ? `<div class="cartblock" role="alert" data-no-tr>${esc(cs('cartBlocked', marketName(country)))} <button type="button" class="btn sm ghost" id="cartcc">${esc(cs('changeCountry'))}</button></div>` : ''}
         <a class="btn block" href="#/checkout" ${items.length && !blocked.length ? '' : 'aria-disabled="true" tabindex="-1" style="pointer-events:none;opacity:.5"'}>Check out</a>
         <a class="btn block ghost" href="#/">Keep shopping</a>
       </aside>
     </div>`;
-  if (country && items.length) api('/api/shipping/quote', 'POST', { items: items.map(({ listing_id, mp_sku_id, qty }) => ({ listing_id, mp_sku_id, qty })), country_code: country }).then((q) => {
-    if (!$('#cship')) return; const quotedSub = q.pricing_subtotal ?? sub; $('#cship').textContent = q.fee ? money(q.fee, cur) : 'Included';
+  const deliverySummary = $('#cdelivery');
+  if (country && items.length && !blocked.length) api('/api/shipping/quote', 'POST', { items: items.map(({ listing_id, mp_sku_id, qty }) => ({ listing_id, mp_sku_id, qty })), country_code: country }).then((q) => {
+    if (!deliverySummary.isConnected) return;
+    deliverySummary.innerHTML = deliveryGroups(q, items);
+    const quotedSub = q.pricing_subtotal ?? sub; $('#cship').textContent = q.fee ? money(q.fee, cur) : 'Included';
     const bd = Number(q.bundle_discount) || 0; const cs = Number(q.consolidation_saving) || 0;
     if (bd) $('#cship').parentElement.insertAdjacentHTML('afterend', `<div><span>${KinanLang.t('Bought together')}</span><span class="dealtxt">−${money(bd, cur)}</span></div>`);
     if (cs) $('#cship').parentElement.insertAdjacentHTML('afterend', `<div><span>${KinanLang.t('Combined shipping saving')}</span><span class="dealtxt">−${money(cs, cur)}</span></div>`);
@@ -1860,7 +1876,7 @@ async function checkout() {
       <button class="btn" id="go">Continue to payment</button>
       <p class="muted">Your address is only used to deliver your order. By placing your order you agree to the <a href="/terms" target="_blank">Terms of Service</a>; import taxes may apply in your country.</p>
     </form>
-    <aside class="panel sum" aria-label="Order summary"><div class="summeta small" id="kmeta" aria-live="polite">${esc(KinanLang.t('Choose a country to see delivery, taxes and the final total.'))}</div>${items.map((x) => `<div class="small"><span>${x.qty} × ${esc(x.title.slice(0, 40))}${x.title.length > 40 ? '…' : ''}</span><span>${money(x.price * x.qty, cur)}</span></div>`).join('')}
+    <aside class="panel sum" aria-label="Order summary"><div class="summeta small" id="kmeta" aria-live="polite">${esc(KinanLang.t('Choose a country to see delivery, taxes and the final total.'))}</div><section id="kdelivery" class="small" aria-live="polite" data-no-tr></section>${items.map((x) => `<div class="small"><span>${x.qty} × ${esc(x.title.slice(0, 40))}${x.title.length > 40 ? '…' : ''}</span><span>${money(x.price * x.qty, cur)}</span></div>`).join('')}
       <div class="subt"><span>Subtotal</span><span id="ksubtotal">${money(sub, cur)}</span></div>
       <div><span>Shipping</span><span id="kship">Choose a country</span></div>
       <div id="kimp" hidden><span>Import duty & handling</span><span id="kimpv"></span></div><div class="muted small" id="kshipnote"></div>
@@ -1880,11 +1896,14 @@ async function checkout() {
   let shownTotal = null; let quoted = false;
   const paintTotal = () => { const t = Math.max(0, quotedSub + lastFee + extras() - (coupon ? coupon.discount : 0) - bundleOff - consOff); { const kc = $('#kcons'); if (kc) { kc.hidden = !consOff; kc.querySelector('span:last-child').textContent = '−' + money(consOff, cur); } } shownTotal = quoted ? Math.round(t * 100) / 100 : null; { const kb = $('#kbundle'); if (kb) { kb.hidden = !bundleOff; kb.querySelector('span:last-child').textContent = '−' + money(bundleOff, cur); } } $('#kdisc').hidden = !coupon; if (coupon) { $('#kcode').textContent = coupon.code; $('#kdiscv').textContent = '−' + money(coupon.discount, cur); } $('#ktot').innerHTML = `${money(t, cur)}${localPrice(t) ? `<div class="lp" style="font-weight:400">${localPrice(t)}</div>` : ''}`; $('#kpack').hidden = !extras(); $('#kpackv').textContent = money(extras(), cur); };
   const requote = async () => {
+    const deliverySummary = $('#kdelivery');
+    deliverySummary.replaceChildren();
     const code = $('#af').country_code.value; if (!code) return;
     const request = ++quoteRequest;
     quoted = false; shownTotal = null;
     try { const q = await api('/api/shipping/quote', 'POST', { items: items.map(({ listing_id, mp_sku_id, qty }) => ({ listing_id, mp_sku_id, qty })), country_code: code });
-      if (request !== quoteRequest || !$('#ksubtotal')) return;
+      if (request !== quoteRequest || !deliverySummary.isConnected) return;
+      deliverySummary.innerHTML = deliveryGroups(q, items);
       approvedPrice = q.pricing_subtotal !== undefined;
       if (approvedPrice) coupon = null;
       $('#cpf').hidden = approvedPrice;
@@ -1894,10 +1913,9 @@ async function checkout() {
       const imp = Number(q.import_fee) || 0; const ship = Math.max(0, (q.fee || 0) - imp);
       $('#kship').textContent = ship ? money(ship, cur) : KinanLang.t('Included');
       $('#kimp').hidden = !imp; if (imp) $('#kimpv').textContent = money(imp, cur);
-      const days = q.days || (items.every((x) => x.direct) ? null : '');
-      $('#kmeta').innerHTML = `<div><span>${esc(KinanLang.t('Deliver to'))}</span><b>${esc(KinanLang.t(countryName(code)))}</b></div><div><span>${esc(KinanLang.t('Currency'))}</span><b dir="ltr">${esc(String(cur).toUpperCase())}</b></div><div><span>${esc(KinanLang.t('Delivery'))}</span><b>${days ? `${esc(days)} ${esc(KinanLang.t('days'))}` : esc(KinanLang.t('Supplier estimate on each item'))}</b></div>`;
+      $('#kmeta').innerHTML = `<div><span>${esc(KinanLang.t('Deliver to'))}</span><b>${esc(KinanLang.t(countryName(code)))}</b></div><div><span>${esc(KinanLang.t('Currency'))}</span><b dir="ltr">${esc(String(cur).toUpperCase())}</b></div>`;
       $('#ktax').textContent = approvedPrice && !q.fee ? 'Approved import charges are included in the item price.' : q.taxes_included ? KinanLang.t('Import duty and taxes are included in the prices above — nothing more to pay on delivery.') : imp ? KinanLang.t('EU import duty and handling are included in the total above.') : KinanLang.t('Import taxes or fees may apply in your country and are not included above.');
-      $('#kshipnote').textContent = [q.weight_kg ? `${q.weight_kg} kg estimated · arrives in about ${q.days} days. If your parcel weighs less, we refund the difference to your wallet.` : '', q.cj?.fee ? `Includes ${money(q.cj.fee, cur)} for items that ship separately${q.cj.days ? ` (about ${String(q.cj.days).replace('-', '–')} days)` : ''}.` : '', q.import_fee ? `Includes the EU import duty (${money(q.import_fee, cur)}) — nothing more to pay on delivery.` : ''].filter(Boolean).join(' ');
+      $('#kshipnote').textContent = q.weight_kg ? KinanLang.t('If your parcel weighs less, we refund the difference to your wallet.') : '';
       paintTotal();
     } catch {}
   };
@@ -2171,6 +2189,12 @@ async function orderDetail(id) {
   const [label, cls] = ORDER_STATUS[o.status] || [o.status_label, ''];
   const ended = ['cancelled', 'refunded'].includes(o.status);
   const a = o.shipping_address;
+  const t = (label) => esc(KinanLang.t(label));
+  const parcels = [...new Set([o.tracking?.number, ...(o.direct || []).flatMap((delivery) => delivery.tracking.map((tracking) => tracking.number))].filter(Boolean))];
+  const canReport = !ended && o.status !== 'pending_payment';
+  const reportButton = (number) => canReport && number
+    ? `<button type="button" class="btn sm ghost" data-report-parcel="${esc(number)}">${t('Report a delivery problem')}</button>`
+    : '';
   $('#view').innerHTML = `<div class="pagehead"><div><a class="back" href="#/orders">${ICONS.back} Orders</a><h1 style="margin-top:6px">Order ${esc(o.id.slice(-8).toUpperCase())}</h1><p class="muted">Placed ${date(o.created_at)}</p></div>${pill(label, cls)}</div>
     <div class="two"><div class="stack-lg">
       ${o.status === 'pending_payment' ? `<div class="panel row between"><span>This order is waiting for payment.</span><a class="btn" href="#/pay/${esc(o.id)}">Pay now</a></div>` : ''}
@@ -2178,7 +2202,7 @@ async function orderDetail(id) {
       ${(() => { const per = cfg?.points?.per_unit || 0; const pts = Math.floor(Math.max(0, (o.subtotal || 0) - (o.discount || 0)) * per); if (!per || !pts || ['pending_payment', 'cancelled', 'refunded'].includes(o.status)) return ''; return o.status === 'delivered' ? `<div class="panel row"><span>★ ${KinanLang.t('This order earned you')} <b>${pts.toLocaleString()}</b> ${KinanLang.t('Kinan points')}</span><a class="btn ghost sm" href="#/points">${KinanLang.t('Your points')}</a></div>` : `<div class="panel row"><span>⏳ ${KinanLang.t('You will earn')} <b>${pts.toLocaleString()}</b> ${KinanLang.t('Kinan points when this order is delivered')}</span></div>`; })()}
       ${(o.direct || []).map((d) => `<div class="panel stack"><div class="row between"><h3>${o.all_direct ? 'Delivery' : 'Separate parcel'}</h3>${pill(d.label, ['AE_SHIPPED', 'AE_DELIVERED'].includes(d.status) ? 'ok' : 'warn')}</div>
         <div class="muted small">${d.items.map(esc).join(' · ')}</div>
-        ${d.tracking.length ? d.tracking.map((t) => `<div class="row between"><span><b>${esc(t.carrier || 'Tracking')}</b> · <code>${esc(t.number)}</code></span>${t.url ? `<a class="btn sm" href="${esc(t.url)}" target="_blank" rel="noopener">Track parcel</a>` : ''}</div>`).join('') : '<div class="muted small">You’ll get a tracking number as soon as it ships.</div>'}${trackSteps(d.track, o.id, d.tracking[0]?.number)}</div>`).join('')}
+        ${d.tracking.length ? d.tracking.map((t) => `<div class="row between"><span><b>${esc(t.carrier || 'Tracking')}</b> · <code>${esc(t.number)}</code></span>${t.url ? `<a class="btn sm" href="${esc(t.url)}" target="_blank" rel="noopener">Track parcel</a>` : ''}${reportButton(t.number)}</div>`).join('') : '<div class="muted small">You’ll get a tracking number as soon as it ships.</div>'}${trackSteps(d.track, o.id, d.tracking[0]?.number)}</div>`).join('')}
       ${o.hold && !ended ? `<div class="panel stack"><div class="row between"><h3>Stored in our warehouse</h3>${pill('Stored', 'warn')}</div><p class="muted small">We keep it${o.hold_until ? ` free until ${date(o.hold_until, false)}` : ''} and ship it in one box with your other stored orders.</p><button class="btn" id="shipnow">Ship my stored orders now</button></div>` : ''}
       ${o.qc.requested && !o.qc.photos && !['cancelled', 'refunded'].includes(o.status) ? '<p class="panel muted">Photo inspection requested. We’ll notify you when the photos are ready.</p>' : ''}
       ${o.qc.photos ? `<div class="panel stack"><div class="row between"><h3>Photos from our warehouse</h3>${o.qc.review === 'approved' ? pill('You approved', 'ok') : o.qc.review === 'problem' ? pill('Problem reported', 'bad') : o.qc.review === 'resolved' ? pill('Resolved', 'ok') : pill('Please check', 'warn')}</div>
@@ -2187,7 +2211,7 @@ async function orderDetail(id) {
         ${o.qc.review === 'problem' ? `<p class="small">Thanks — Kinan support will contact you before we ship.${o.qc.note ? ` <span class="muted">“${esc(o.qc.note)}”</span>` : ''}</p>` : ''}</div>` : ''}
       ${o.shipping_due ? `<div class="panel row between warn"><span>Your parcel weighed more than estimated. Extra shipping: <b>${money(o.shipping_due, o.currency)}</b></span><button class="btn sm" id="paydue">Pay from wallet</button></div>` : ''}
       ${o.shipping_settled?.result === 'credited' ? `<div class="panel flat small">Your parcel weighed ${o.shipping_settled.actual_weight_kg} kg, less than estimated — we added ${money(-o.shipping_settled.diff, o.currency)} to your <a href="#/wallet">wallet</a>.</div>` : ''}
-      ${o.tracking ? `<div class="panel stack"><h3>Tracking</h3><div class="row between"><span><b>${esc(o.tracking.carrier)}</b> · <code>${esc(o.tracking.number)}</code></span>${o.tracking.url ? `<a class="btn sm" href="${esc(o.tracking.url)}" target="_blank" rel="noopener">Track parcel</a>` : ''}</div><div class="muted">Shipped ${date(o.tracking.shipped_at)}</div>${trackSteps(o.tracking.track, o.id, o.tracking.number)}</div>` : ''}
+      ${o.tracking ? `<div class="panel stack"><h3>Tracking</h3><div class="row between"><span><b>${esc(o.tracking.carrier)}</b> · <code>${esc(o.tracking.number)}</code></span>${o.tracking.url ? `<a class="btn sm" href="${esc(o.tracking.url)}" target="_blank" rel="noopener">Track parcel</a>` : ''}${reportButton(o.tracking.number)}</div><div class="muted">Shipped ${date(o.tracking.shipped_at)}</div>${trackSteps(o.tracking.track, o.id, o.tracking.number)}</div>` : ''}
       <div class="panel">${o.lines.map((l) => `<div class="line">${l.image ? `${K.img(l.image, 120, 'alt=""')}` : '<div class="thumb"></div>'}<div><a href="#/p/${esc(l.listing_id)}" style="text-decoration:none;font-weight:600">${esc(l.title)}</a><div class="muted">${esc(variantLabel(l.props, ''))} · Qty ${l.qty}</div></div><b>${money(l.price * l.qty, o.currency)}</b></div>`).join('')}</div>
     </div>
     <aside class="stack">
@@ -2195,6 +2219,16 @@ async function orderDetail(id) {
       <div class="panel stack small"><h3>Delivery address</h3><div>${esc(a.name)}<br>${esc(a.line1)}${a.line2 ? `, ${esc(a.line2)}` : ''}<br>${esc(a.city)} ${esc(a.postal_code)}<br>${esc(a.country)}<br>${esc(a.phone)}</div></div>
       ${o.status !== 'pending_payment' ? `<a class="btn ghost" href="/invoice/${esc(o.id)}.pdf" target="_blank" rel="noopener">Invoice (PDF)</a>` : ''}
       ${['pending_payment', 'paid'].includes(o.status) ? '<button class="btn danger" id="cancel">Cancel order</button>' : ''}
+      ${canReport ? `<details class="panel stack" id="deliveryreport" data-no-tr><summary>${t('Report a delivery problem')}</summary>
+        <form class="stack" id="deliveryreportform">
+          ${parcels.length ? `<label class="field">${t('Parcel')}<select name="parcel"><option value="">${t('Entire order')}</option>${parcels.map((number) => `<option value="${esc(number)}">${esc(number)}</option>`).join('')}</select></label>` : ''}
+          <label class="field">${t('Reason')}<select name="reason" required><option value="">${t('Choose…')}</option>
+            ${['Parcel is late', 'Marked delivered but not received', 'Parcel arrived damaged', 'Other delivery problem'].map((reason) => `<option value="${esc(reason)}">${t(reason)}</option>`).join('')}
+          </select></label>
+          <label class="field">${t('Tell us what happened')}<textarea name="details" maxlength="1500" rows="3" required></textarea></label>
+          <p role="status" id="deliveryreportstatus" hidden></p>
+          <button type="submit" class="btn">${t('Send to Kinan support')}</button>
+        </form></details>` : ''}
       ${o.status !== 'pending_payment' ? '<div class="panel stack" id="msgbox"></div>' : ''}
       ${cfg.whatsapp ? `<a class="btn ghost" href="https://wa.me/${esc(cfg.whatsapp)}?text=${encodeURIComponent(`Hello Kinan, about my order ${o.id.slice(-8).toUpperCase()}: `)}" target="_blank" rel="noopener">${WA} Help on WhatsApp</a>` : ''}
       ${o.status === 'delivered' ? '<div class="panel stack" id="revbox"></div>' : ''}
@@ -2213,6 +2247,40 @@ async function orderDetail(id) {
     $('#msgf').onsubmit = async (e) => { e.preventDefault(); const f = e.target; try { await api(`/api/buyer/orders/${o.id}/messages`, 'POST', { thread: f.thread ? f.thread.value : 'kinan', text: f.text.value }); paintMsgs(); } catch (err) { toast(err.message); } };
   };
   paintMsgs();
+  const report = $('#deliveryreportform');
+  if (report) {
+    const status = $('#deliveryreportstatus');
+    const submit = report.querySelector('button[type="submit"]');
+    $$('[data-report-parcel]').forEach((button) => {
+      button.onclick = () => {
+        report.closest('details').open = true;
+        report.elements.parcel.value = button.dataset.reportParcel;
+        report.elements.reason.focus();
+      };
+    });
+    report.onsubmit = async (event) => {
+      event.preventDefault();
+      if (submit.disabled) return;
+      const details = report.elements.details.value.trim();
+      if (!details) { report.elements.details.focus(); return; }
+      const reason = report.elements.reason.value;
+      const parcel = report.elements.parcel?.value;
+      const text = [reason, parcel && `Tracking: ${parcel}`, details].filter(Boolean).join('\n');
+      submit.disabled = true;
+      status.hidden = true;
+      try {
+        await api(`/api/buyer/orders/${o.id}/messages`, 'POST', { thread: 'kinan', text });
+        report.reset();
+        status.textContent = KinanLang.t('Report sent. Replies appear in Messages.');
+        if (report.isConnected) paintMsgs();
+      } catch (err) {
+        status.textContent = err.message;
+      } finally {
+        status.hidden = false;
+        submit.disabled = false;
+      }
+    };
+  }
   if ($('#revbox')) api('/api/buyer/reviews').then((mine) => {
     const lines = o.lines.filter((l, i, arr) => arr.findIndex((x) => x.listing_id === l.listing_id) === i);
     const done = mine.filter((r) => r.order_id === o.id);

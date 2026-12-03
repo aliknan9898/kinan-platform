@@ -60,3 +60,34 @@ test('a parcel that crosses the EU €150 threshold: the extra duty is charged, 
     assert.ok(order.total >= real);
   });
 });
+
+test('mixed cart quotes warehouse and direct delivery estimates independently', async (t) => {
+  const make = (source, fulfillment, warehouse) => db.listings.insert({
+    seller_id: kinan().id, status: 'active', source, fulfillment, title: 'Test item', currency: 'usd',
+    cj_from: warehouse, skus: [{ mp_sku_id: 'S1', price: 12, stock: 5 }]
+  });
+  const listings = [
+    make('manual', 'warehouse'),
+    make('cj', 'direct', 'DE'),
+    make('cj', 'direct', 'CN'),
+    make('manual', 'warehouse'),
+    make('banggood', 'direct'),
+    make('banggood', 'direct')
+  ];
+  t.mock.method(require('../src/services/cj'), 'quote', async () => ({
+    fee: 0, days: '3–5', days_by_warehouse: { DE: '3–5' }
+  }));
+  t.mock.method(require('../src/services/banggood'), 'quote', async () => ({
+    fee: 0, days: '11–15', methods: [{ listing_id: listings[4].id, mp_sku_id: 'S1', days: '11–15' }]
+  }));
+  await withServer(async (base) => {
+    const q = await quote(base, listings.map((l) => ({ listing_id: l.id, mp_sku_id: 'S1', qty: 1 })));
+    assert.deepEqual(q.delivery_groups, [
+      { kind: 'warehouse', days: q.days, line_indexes: [0, 3] },
+      { kind: 'direct', days: '3–5', line_indexes: [1] },
+      { kind: 'direct', days: null, line_indexes: [2] },
+      { kind: 'direct', days: '11–15', line_indexes: [4] },
+      { kind: 'direct', days: null, line_indexes: [5] }
+    ]);
+  });
+});
