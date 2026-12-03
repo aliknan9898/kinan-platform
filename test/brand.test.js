@@ -34,6 +34,15 @@ test('web manifests reference icons that exist with the declared size', () => {
   }
 });
 
+test('the installed Seller app uses the same light chrome color as its page', () => {
+  const manifest = JSON.parse(read('assets/seller.webmanifest'));
+  const html = read('seller.html');
+  assert.match(html, /rel="manifest" href="\/assets\/seller\.webmanifest"/);
+  assert.equal(manifest.theme_color, '#ffffff');
+  assert.equal(manifest.theme_color, manifest.background_color);
+  assert.equal(html.match(/name="theme-color" content="([^"]+)"/)[1], manifest.theme_color);
+});
+
 test('pages use the new artwork and no longer link the retired SVG mark', () => {
   for (const page of ['shop.html', 'seller.html', 'admin.html', 'warehouse.html', 'download.html', 'reset.html', 'legal/_shell.html']) {
     const html = read(page);
