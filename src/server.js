@@ -546,11 +546,19 @@ r('GET', '/api/config/public', null, async () => ({ payments_paused: process.env
 
 // Buyer
 const weeklyCatalogue = require('./services/weeklyCatalogue');
-r('GET', '/api/catalogue/weekly', null, async () => weeklyCatalogue.current());
-r('GET', '/api/catalogue/weekly/pdf', null, async ({ res, url }) => {
-  const file = weeklyCatalogue.download(weeklyCatalogue.current(), url.searchParams.get('lang'));
-  res.writeHead(200, { 'Content-Type': 'application/pdf', 'Content-Disposition': `attachment; filename="${file.name}"`,
-    'Content-Length': file.body.length, 'Cache-Control': 'no-cache', 'X-Content-Type-Options': 'nosniff' });
+function cataloguePreferences(req, url) {
+  const identity = auth.authenticate(req);
+  const buyer = identity?.role === 'buyer' ? db.users.get(identity.id) : undefined;
+  return weeklyCatalogue.readerPreferences(buyer, url.searchParams.get('lang'));
+}
+r('GET', '/api/catalogue/weekly', null, async ({ req, url }) =>
+  weeklyCatalogue.personalize(weeklyCatalogue.current(), cataloguePreferences(req, url)));
+r('GET', '/api/catalogue/weekly/pdf', null, async ({ req, res, url }) => {
+  const preferences = cataloguePreferences(req, url);
+  const edition = weeklyCatalogue.personalize(weeklyCatalogue.current(), preferences);
+  const file = await weeklyCatalogue.download(edition, preferences);
+  res.writeHead(200, { 'Content-Type': 'application/pdf', 'Content-Disposition': 'attachment; filename="' + file.name + '"',
+    'Content-Length': file.body.length, 'Cache-Control': 'private, no-store', 'X-Content-Type-Options': 'nosniff' });
   res.end(file.body);
 });
 r('GET', '/api/buyer/catalogue-subscription', BUYER, async ({ user }) => ({
@@ -569,9 +577,10 @@ r('POST', '/api/admin/catalogue/test-email', ADMIN, async ({ user, req }) => {
   throttleLight(req);
   const body = await readJson(req);
   const lang = body.lang === 'ar' ? 'ar' : 'en';
-  const edition = weeklyCatalogue.current();
-  const file = weeklyCatalogue.formatPdf(edition, lang, { sample: true });
-  const result = await weeklyCatalogue.deliver({ ...user, weekly_catalogue_lang: lang }, file, edition, true);
+  const prefs = weeklyCatalogue.readerPreferences({ lang });
+  const edition = weeklyCatalogue.personalize(weeklyCatalogue.current(), prefs);
+  const file = await weeklyCatalogue.download(edition, prefs, { sample: true });
+  const result = await weeklyCatalogue.deliver({ ...user, lang }, file, edition, true);
   return { status: result?.status || 'not_sent', edition: edition.week };
 });
 // Idempotency-Key (optional, sent by the apps): the same key from the same customer returns the same order instead of a new one,

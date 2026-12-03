@@ -52,7 +52,7 @@
   .sect { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; padding-bottom: 8px; border-bottom: 3px solid var(--brand); margin-bottom: 10px; }
   .sect h2 { font-size: 26px; }
   .sect span { color: var(--muted); font-size: 13px; }
-  .grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+  .grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
   @media (max-width: 600px) { .grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } .ctitle h1 { font-size: 38px; } .cfoot, .steps { grid-template-columns: minmax(0, 1fr); } }
   .item { border: 1px solid var(--line); border-radius: 12px; overflow: hidden; display: flex; flex-direction: column; break-inside: avoid; background: #fff; }
   .item .ph { aspect-ratio: 1; background: var(--paper); }
@@ -91,7 +91,7 @@
   <button type="button" id="subscription" hidden></button>
   <a id="signin" href="/shop#/signin" hidden>Sign in for weekly emails</a>
   <span class="sp"></span>
-  <button type="button" id="lang" data-lang-toggle data-no-tr></button>
+  <button type="button" id="lang" data-no-tr></button>
   <button type="button" class="go" id="print">Download PDF</button>
 </div></div>
 <p class="status" id="status" role="status">Loading the catalogue…</p>
@@ -109,6 +109,11 @@ const qs = (o) => new URLSearchParams(Object.entries(o).filter(([, v]) => v !== 
 const get = (p) => fetch(p, { credentials: 'same-origin' }).then((r) => { if (!r.ok) throw new Error(`HTTP ${r.status}`); return r.json(); });
 
 $('#lang').textContent = AR() ? 'English' : 'العربية';
+$('#lang').onclick = async () => {
+  const language = AR() ? 'en' : 'ar';
+  try { await K.api('/api/buyer/profile', 'PATCH', { lang: language }); } catch { /* guest preference */ }
+  KinanLang.set(language);
+};
 $('#print').onclick = () => { location.href = `/api/catalogue/weekly/pdf?lang=${AR() ? 'ar' : 'en'}`; };
 
 function $(s) { return document.querySelector(s); }
@@ -120,7 +125,7 @@ function itemCard(p) {
   const url = `${ORIGIN}/p/${encodeURIComponent(p.id)}`;
   return `<article class="item"><div class="ph">${p.images && p.images[0] ? K.img(p.images[0], 350, 'alt="" loading="eager" decoding="async"') : ''}</div>
     <div class="bd"><div class="t" dir="auto">${esc(title)}</div>
-      <div class="pr">${money(price, p.currency)}<small>${esc(T('Excludes shipping'))}</small></div>
+      <div class="pr">${money(price, p.currency)}<small>${esc(T(p.delivered ? 'Delivered price' : 'Excludes shipping'))}</small></div>
       <div class="mq" title="${esc(url)}">${qr(url, '#172923')}</div>
       ${p.highlight ? `<div class="shop">${esc(T(p.highlight === 'popular' ? 'Most ordered' : 'Latest arrivals'))}</div>` : ''}</div></article>`;
 }
@@ -179,7 +184,8 @@ async function subscription() {
 (async () => {
   subscription().catch(() => {});
   try {
-    const edition = await get('/api/catalogue/weekly');
+    const edition = await get('/api/catalogue/weekly?lang=' + (AR() ? 'ar' : 'en'));
+    if (edition.language !== KinanLang.lang) { KinanLang.set(edition.language); return; }
     $('#dep').innerHTML += edition.sections.filter((section) => section.items.length)
       .map((section) => `<option value="${esc(section.id)}">${esc(AR() ? section.ar : section.en)}</option>`).join('');
     if (q.get('dep') && edition.sections.some((section) => section.id === q.get('dep'))) $('#dep').value = q.get('dep');

@@ -2435,7 +2435,9 @@ function account(openSection = '') {
     activate(panel);
   }
   view.querySelectorAll('#curbox [data-cur]').forEach((b) => b.onclick = () => {
-    Locale.set({ cur: b.dataset.cur || null });
+    const currency = b.dataset.cur || null;
+    Locale.set({ cur: currency });
+    if (me?.role === 'buyer') api('/api/buyer/profile', 'PATCH', { display_currency: currency }).catch(() => {});
     Book.sync?.();
     toast(`${KinanLang.t('Currency')}: ${Locale.get().currency}`);
     account('preferences');
@@ -3065,7 +3067,10 @@ function signin(next, mode = 'in', msg = '') {
       if (mode === 'up') await api('/api/auth/register', 'POST', { ...f, role: 'buyer' });
       const r = await api('/api/auth/login', 'POST', { email: f.email, password: f.password, app: 'shop' });
       if (asMe(r.user).role !== 'buyer') { await api('/api/auth/logout', 'POST'); return signin(encodeURIComponent(next), mode, 'This is not a customer account. Sellers sign in at the Seller Center.'); }
-      me = asMe(r.user); linkPendingPush(); toast(mode === 'up' ? 'Welcome to Kinan' : 'Signed in'); Book.sync();
+      me = asMe(r.user);
+      if (me.display_currency !== undefined) Locale.set({ cur: me.display_currency });
+      else if (Locale.get().cur) api('/api/buyer/profile', 'PATCH', { display_currency: Locale.get().cur }).catch(() => {});
+      linkPendingPush(); toast(mode === 'up' ? 'Welcome to Kinan' : 'Signed in'); Book.sync();
       location.hash = '#' + next; if (location.hash === '#' + next) route();
     } catch (err) { signin(encodeURIComponent(next), mode, err.message); }
   };
@@ -3101,6 +3106,10 @@ function wireInstall() {
   const configReady = api('/api/config/public').catch(() => cfg);
   sessionReady = api('/api/me').then(asMe).catch(() => null).then((user) => {
     me = user;
+    if (me?.role === 'buyer') {
+      if (me.display_currency !== undefined) Locale.set({ cur: me.display_currency });
+      else if (Locale.get().cur) api('/api/buyer/profile', 'PATCH', { display_currency: Locale.get().cur }).catch(() => {});
+    }
     linkPendingPush();
     Cart.sync(); Book.sync();
     // keep the account and this device in step: an account without a country takes this device's

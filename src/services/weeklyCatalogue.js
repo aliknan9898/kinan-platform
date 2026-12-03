@@ -11,7 +11,8 @@ const mailer = require('../mailer');
 
 const WEEK = 7 * 86400e3;
 const KEY = 'weekly_catalogue';
-const PAGE_SIZE = 6;
+const PAGE_SIZE = 8;
+const logo = require('fs').readFileSync(require('path').join(__dirname, '../../public/assets/logo-main-print.jpg'));
 const brand = '#036747';
 const origin = () => config.publicBaseUrl.replace(/\/$/, '');
 
@@ -45,7 +46,7 @@ function assemble(week, listings, orders) {
   for (const [id, en, ar] of CATEGORIES) {
     const pool = recent.filter((p) => (known.has(p.category) ? p.category : 'other') === id);
     if (!pool.length) continue;
-    const popular = pool.filter((p) => sold.has(p.id)).sort((a, b) => sold.get(b.id) - sold.get(a.id)).slice(0, 3);
+    const popular = pool.filter((p) => sold.has(p.id)).sort((a, b) => sold.get(b.id) - sold.get(a.id)).slice(0, 4);
     const popularIds = new Set(popular.map((p) => p.id));
     const items = [...popular.map((p) => ({ ...p, highlight: 'popular' })),
       ...pool.filter((p) => !popularIds.has(p.id)).slice(0, PAGE_SIZE - popular.length).map((p) => ({ ...p, highlight: 'recent' }))];
@@ -100,60 +101,134 @@ function qr(pdf, url, x, y, size) {
   pdf.path(commands.join(' '), x + cell * 4, y + cell * 4, cell, { fill: '#172923' });
 }
 
-let pdfEdition;
-const pdfFiles = new Map();
-function download(edition, lang) {
-  const language = lang === 'ar' ? 'ar' : 'en';
-  const key = JSON.stringify(edition);
-  if (key !== pdfEdition) { pdfEdition = key; pdfFiles.clear(); }
-  if (!pdfFiles.has(language)) pdfFiles.set(language, formatPdf(edition, language));
-  return pdfFiles.get(language);
+function readerPreferences(user = {}, fallbackLanguage = 'en') {
+  const { isPublicMarket } = require('../countries');
+  const fx = require('./fx');
+  const savedCountry = user.addresses?.find((address) => address.id === user.address_selected)?.country_code;
+  const country = [user.delivery_country, savedCountry].find(isPublicMarket) || null;
+  const preferred = fx.CHARGE.includes(user.display_currency) ? user.display_currency : null;
+  const selected = preferred || (country && fx.currencyFor(country)) || config.currency.toUpperCase();
+  const currency = fx.chargeRate(selected) ? selected : config.currency.toUpperCase();
+  const language = [user.lang, user.weekly_catalogue_lang, fallbackLanguage].find((lang) => lang === 'ar' || lang === 'en') || 'en';
+  return { country, currency, language, rate: fx.chargeRate(currency) || 1 };
 }
 
-function formatPdf(edition, lang = 'en', { sample = false } = {}) {
+function personalize(edition, { country, currency, rate, language }) {
+  const ids = edition.sections.flatMap((section) => section.items.map((p) => p.id));
+  const live = new Map(catalog.browse({ ids, limit: 100, country }).items.map((p) => [p.id, p]));
+  const sections = edition.sections.map((section) => ({ ...section, items: section.items.flatMap((product) => {
+    const match = live.get(product.id);
+    if (!match) return [];
+    const inStock = match.skus.filter((sku) => sku.in_stock);
+    if (!inStock.length) return [];
+    const price = Math.min(...inStock.map((sku) => sku.price));
+    const delivered = country && price === match.min_price ? match.delivered_price : undefined;
+    const base = (match.currency || config.currency).toUpperCase();
+    const converted = base === config.currency.toUpperCase();
+    return [{ ...product, title: match.title, title_ar: match.title_ar, images: (match.images || []).slice(0, 1),
+      min_price: Math.round((delivered ?? price) * (converted ? rate : 1) * 100) / 100,
+      currency: converted ? currency : base, delivered: delivered != null }];
+  }) })).filter((section) => section.items.length);
+  return { week: edition.week, language, country, sections };
+}
+
+const pdfFiles = new Map();
+async function download(edition, preferences, { sample = false } = {}) {
+  const key = JSON.stringify([edition, preferences, sample]);
+  if (pdfFiles.has(key)) return pdfFiles.get(key);
+  const task = require('./cataloguePhotos').editionPhotos(edition)
+    .then((photos) => formatPdf(edition, preferences.language, { sample, photos }));
+  if (pdfFiles.size >= 8) pdfFiles.delete(pdfFiles.keys().next().value);
+  pdfFiles.set(key, task);
+  try { return await task; }
+  catch (error) { pdfFiles.delete(key); throw error; }
+}
+
+function formatPdf(edition, lang = 'en', { sample = false, photos = new Map() } = {}) {
   const ar = lang === 'ar';
-  const pdf = new PDF({ title: 'KINAN Weekly Catalogue', author: 'KINAN COMMERCE LTD' });
+  const label = (en, arabic) => ar ? arabic : en;
+  const pdf = new PDF({ width: 612, height: 792, title: 'KINAN Weekly Catalogue', author: 'KINAN COMMERCE LTD' });
   const align = ar ? 'right' : 'left';
-  const edge = ar ? 551 : 44;
+  const edge = ar ? 576 : 36;
   const pages = edition.sections.filter((section) => section.items.length);
-  for (const [index, section] of (pages.length ? pages : [{ en: 'Catalogue', ar: 'الكتالوج', items: [] }]).entries()) {
-    if (index) pdf.addPage();
-    pdf.rect(0, 0, pdf.w, 151, { fill: brand });
-    pdf.text('KINAN.shop', edge, 48, { size: 25, align, color: '#ffffff', bold: true });
-    pdf.text(sample ? (ar ? 'نسخة اختبار' : 'TEST EDITION') : (ar ? 'الكتالوج الأسبوعي' : 'Weekly catalogue'), edge, 76, { align, color: '#e8f3ec', size: 12 });
-    pdf.text(edition.week, edge, 100, { align, size: 11, color: '#e8f3ec' });
-    pdf.text(ar ? section.ar : section.en, edge, 133, { align, size: 21, bold: true, color: '#ffffff' });
+  const country = edition.country && (ar ? require('../countries').countryNameAr(edition.country) : require('../countries').countryName(edition.country));
+  const footer = (n) => {
+    pdf.text(label('KINAN.shop · Catalogue', 'كتالوج KINAN.shop'), edge, 773, { align, size: 8, color: '#55655e' });
+    pdf.text(String(n), ar ? 36 : 576, 773, { align: ar ? 'left' : 'right', size: 8, color: '#55655e' });
+    pdf.rect(26, 782, 392, 10, { fill: brand });
+    pdf.rect(418, 782, 168, 10, { fill: '#ffbd00' });
+  };
+  const catalogueUrl = origin() + '/catalogue';
+  const productUrl = (p) => sample ? catalogueUrl : origin() + '/p/' + encodeURIComponent(p.id);
+  const picture = (p, x, y, w, h) => {
+    pdf.rect(x, y, w, h, { fill: '#e8f3ec', radius: 5 });
+    const data = photos.get(p.id);
+    if (data) { try { pdf.imageCover(data, x, y, w, h); return; } catch { /* use the QR when the source image is invalid */ } }
+    pdf.text('KINAN.shop', x + w / 2, y + h / 2, { align: 'center', size: 12, color: brand, bold: true });
+  };
+
+  pdf.imageCover(logo, ar ? 540 : 36, 16, 36, 36);
+  pdf.text('KINAN.shop', ar ? 529 : 83, 43, { size: 23, align, bold: true });
+  pdf.text(label('Weekly catalogue', 'الكتالوج الأسبوعي'), edge, 111, { size: 31, align, bold: true });
+  pdf.text(label('Latest arrivals and the most ordered products', 'أحدث المنتجات والأكثر طلبًا'), edge, 137, { align, size: 12, color: '#55655e' });
+  pdf.text([sample ? label('TEST EDITION', 'نسخة اختبار') : '', edition.week, country].filter(Boolean).join(' · '),
+    edge, 163, { align, size: 11, bold: true, color: brand });
+  const all = pages.flatMap((section) => section.items);
+  const cover = [...all.filter((p) => photos.has(p.id)), ...all.filter((p) => !photos.has(p.id))].slice(0, 4);
+  cover.forEach((p, index) => {
+    const col = index % 2;
+    picture(p, (ar ? 576 - 196 - col * 205 : 36 + col * 205), 185 + Math.floor(index / 2) * 151, 196, 143);
+  });
+  pdf.rect(26, 502, 560, 246, { fill: '#e8f3ec' });
+  pdf.text(label('Browse this week’s selection', 'تصفّح اختيارات هذا الأسبوع'), edge, 649, { align, size: 15, bold: true });
+  pdf.text(label('Scan a product code to view the item in KINAN Shop.', 'امسح رمز المنتج لعرضه في متجر KINAN.'), edge, 675, { align, size: 10 });
+  qr(pdf, catalogueUrl, ar ? 45 : 475, 651, 83);
+  footer(1);
+
+  for (const [sectionIndex, section] of pages.entries()) {
+    pdf.addPage();
+    pdf.text(ar ? section.ar : section.en, edge, 37, { align, size: 21, bold: true });
+    pdf.line(36, 51, 576, 51, { color: brand, width: 2 });
     for (const [i, p] of section.items.entries()) {
-      const y = 172 + i * 99;
-      const codeX = ar ? 57 : 470;
-      const match = /^\/img\/l\/[^/]+\/(\d+)(?:\?|$)/.exec(p.images?.[0] || '');
-      const photo = match && catalog.imageData('l', p.id, Number(match[1]));
-      const jpeg = photo?.type === 'image/jpeg' && photo.body.length <= 120 * 1024 ? photo.body : null;
-      const textX = ar ? (jpeg ? 456 : 534) : (jpeg ? 139 : 61);
-      pdf.rect(44, y, 507, 86, { fill: i % 2 ? '#f5f7f4' : '#e8f3ec', radius: 8 });
-      pdf.text(p.highlight === 'popular' ? (ar ? 'الأكثر طلباً' : 'Most ordered') : (ar ? 'وصل حديثاً' : 'Latest arrivals'),
-        textX, y + 20, { align, size: 9, color: brand, bold: true });
+      const col = ar ? 3 - i % 4 : i % 4;
+      const x = 36 + col * 137;
+      const y = 62 + Math.floor(i / 4) * 331;
+      const w = 129;
+      const tx = ar ? x + w - 8 : x + 8;
+      pdf.rect(x, y, w, 320, { fill: '#ffffff', stroke: '#e3e9e4', radius: 6 });
+      picture(p, x + 1, y + 1, w - 2, 191);
       const title = ar ? p.title_ar || p.title : p.title;
-      if (jpeg) {
-        try { pdf.image(jpeg, ar ? 473 : 57, y + 9, 68, 68); } catch { /* a bad catalogue photo must not delay the edition */ }
-      }
-      const lines = pdf.wrap(title, jpeg ? 315 : 390, 13, true);
-      lines.slice(0, 2).forEach((line, n) => pdf.text(line, textX, y + 39 + n * 15, { align, size: 13, bold: true }));
-      pdf.text(`${String(p.currency).toUpperCase()} ${p.min_price.toFixed(2)}`, textX, y + 73, { align, size: 11 });
-      qr(pdf, sample ? `${origin()}/catalogue` : `${origin()}/p/${encodeURIComponent(p.id)}`, codeX, y + 9, 68);
+      const lines = pdf.wrap(title, w - 16, 9.5, true);
+      lines.slice(0, 3).forEach((line, n) => pdf.text(n === 2 && lines.length > 3 ? line.slice(0, -2) + '…' : line,
+        tx, y + 210 + n * 12, { align, size: 9.5, bold: true }));
+      const price = new Intl.NumberFormat('en-GB', { style: 'currency', currency: String(p.currency).toUpperCase() }).format(p.min_price);
+      pdf.text(price, tx, y + 264, { align, size: 10, bold: true, color: brand });
+      pdf.text(p.delivered ? label('Delivered price', 'السعر مع التوصيل') : label('Excludes shipping', 'دون الشحن'),
+        tx, y + 279, { align, size: 7.5, color: '#55655e' });
+      pdf.text(p.highlight === 'popular' ? label('Most ordered', 'الأكثر طلباً') : label('Latest arrivals', 'وصل حديثاً'),
+        tx, y + 305, { align, size: 7.5, color: '#55655e' });
+      qr(pdf, productUrl(p), ar ? x + 5 : x + w - 44, y + 246, 40);
     }
-    if (!section.items.length) pdf.text(ar ? 'لا توجد منتجات متاحة لهذا الإصدار' : 'No products in this edition', edge, 197, { align, size: 13 });
-    pdf.line(44, 785, 551, 785);
-    pdf.text(ar ? 'سعر المنتج دون الشحن. السعر النهائي يظهر عند الدفع.' : 'Product prices exclude shipping. Final prices are shown at checkout.', edge, 806, { align, size: 9, color: '#55655e' });
-    pdf.text(String(index + 1), ar ? 44 : 551, 827, { align: ar ? 'left' : 'right', size: 9, color: '#55655e' });
+    footer(sectionIndex + 2);
   }
-  return { name: `KINAN-catalogue-${edition.week}-${ar ? 'ar' : 'en'}.pdf`, body: pdf.toBuffer() };
+
+  pdf.addPage();
+  pdf.rect(26, 26, 560, 728, { fill: brand, radius: 15 });
+  pdf.imageCover(logo, 279, 154, 54, 54);
+  pdf.text('KINAN.shop', 306, 260, { align: 'center', size: 43, color: '#ffffff', bold: true });
+  pdf.text(label('Discover more products in KINAN Shop', 'اكتشف المزيد من المنتجات في متجر KINAN'), 306, 308,
+    { align: 'center', size: 16, color: '#ffffff' });
+  pdf.text(label('Check the current price and delivery at checkout.', 'تحقّق من السعر الحالي والتوصيل عند الدفع.'), 306, 335,
+    { align: 'center', size: 11, color: '#e8f3ec' });
+  qr(pdf, catalogueUrl, 248, 387, 116);
+  footer(pages.length + 2);
+  return { name: ['KINAN-catalogue', edition.week, ar ? 'ar' : 'en'].join('-') + '.pdf', body: pdf.toBuffer() };
 }
 
 function deliver(user, file, edition, test = false) {
   const name = `${test ? '[TEST] ' : ''}KINAN weekly catalogue · ${edition.week}`;
   return mailer.send({ to: user.email, key: test ? undefined : `weekly-catalogue:${edition.week}:${user.id}`, kind: 'weekly_catalogue',
-    lang: user.weekly_catalogue_lang || user.lang || 'en', subject: name, title: name,
+    lang: readerPreferences(user).language, subject: name, title: name,
     lines: ['Browse this week’s latest and most ordered products in the attached PDF.',
       'You can stop weekly emails in the catalogue page when signed in.'],
     button: { text: 'Open catalogue and email preferences', url: `${origin()}/catalogue` },
@@ -184,14 +259,20 @@ async function tick(now = Date.now()) {
     for (const { id } of pending) {
       const user = db.users.get(id);
       if (!user || user.status !== 'active' || user.weekly_catalogue !== true || user.weekly_catalogue_attempt === edition.week) continue;
-      const lang = (user.weekly_catalogue_lang || user.lang) === 'ar' ? 'ar' : 'en';
-      if (!files.has(lang)) files.set(lang, download(edition, lang));
+      const preferences = readerPreferences(user);
+      const key = JSON.stringify(preferences);
+      if (!files.has(key)) {
+        const personal = personalize(edition, preferences);
+        files.set(key, hasProducts(personal) ? await download(personal, preferences) : null);
+      }
+      const file = files.get(key);
+      if (!file) continue;
       // Record the attempt before any network call, so a crash after provider acceptance cannot send twice.
       db.users.update(id, { weekly_catalogue_attempt: edition.week });
       await db.flush();
-      if (db.users.get(id)?.weekly_catalogue === true) await deliver(user, files.get(lang), edition);
+      if (db.users.get(id)?.weekly_catalogue === true) await deliver(user, file, edition);
     }
   } finally { running = false; }
 }
 
-module.exports = { PAGE_SIZE, weekStart, assemble, current, download, formatPdf, deliver, tick };
+module.exports = { PAGE_SIZE, weekStart, assemble, current, readerPreferences, personalize, download, formatPdf, deliver, tick };

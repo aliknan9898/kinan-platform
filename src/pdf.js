@@ -127,6 +127,18 @@ class PDF {
     this.ops.push(`q ${num(w)} 0 0 ${num(h)} ${num(x)} ${num(this.h - y - h)} cm /Im${i + 1} Do Q`);
     return this;
   }
+  /** Fill a rectangle using the centre crop of a JPEG without stretching it. */
+  imageCover(jpeg, x, y, w, h) {
+    const { width, height } = jpegSize(jpeg);
+    if (!(width > 0) || !(height > 0)) throw new Error('pdf: invalid image dimensions');
+    const scale = Math.max(w / width, h / height);
+    const iw = width * scale;
+    const ih = height * scale;
+    this.ops.push(['q', num(x), num(this.h - y - h), num(w), num(h), 're W n'].join(' '));
+    this.image(jpeg, x + (w - iw) / 2, y + (h - ih) / 2, iw, ih);
+    this.ops.push('Q');
+    return this;
+  }
   /** Width of a string in points. */
   width(text, size = 10, bold = false) {
     const f = bold ? this.f.bold : this.f.regular;
