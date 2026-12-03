@@ -147,7 +147,7 @@ async function download(edition, preferences, { sample = false } = {}) {
 function formatPdf(edition, lang = 'en', { sample = false, photos = new Map() } = {}) {
   const ar = lang === 'ar';
   const label = (en, arabic) => ar ? arabic : en;
-  const pdf = new PDF({ width: 612, height: 792, title: 'KINAN Weekly Catalogue', author: 'KINAN COMMERCE LTD' });
+  const pdf = new PDF({ width: 612, height: 792, title: 'KINAN Weekly Catalogue', author: 'KINAN COMMERCE LTD', arabicTypeface: ar });
   const align = ar ? 'right' : 'left';
   const edge = ar ? 576 : 36;
   const pages = edition.sections.filter((section) => section.items.length);
@@ -198,15 +198,16 @@ function formatPdf(edition, lang = 'en', { sample = false, photos = new Map() } 
       pdf.rect(x, y, w, 320, { fill: '#ffffff', stroke: '#e3e9e4', radius: 6 });
       picture(p, x + 1, y + 1, w - 2, 191);
       const title = ar ? p.title_ar || p.title : p.title;
-      const lines = pdf.wrap(title, w - 16, 9.5, true);
+      const titleSize = ar ? 11 : 9.5;
+      const lines = pdf.wrap(title, w - 16, titleSize, true);
       lines.slice(0, 3).forEach((line, n) => pdf.text(n === 2 && lines.length > 3 ? line.slice(0, -2) + '…' : line,
-        tx, y + 210 + n * 12, { align, size: 9.5, bold: true }));
+        tx, y + 210 + n * 13, { align, size: titleSize, bold: true }));
       const price = new Intl.NumberFormat('en-GB', { style: 'currency', currency: String(p.currency).toUpperCase() }).format(p.min_price);
       pdf.text(price, tx, y + 264, { align, size: 10, bold: true, color: brand });
       pdf.text(p.delivered ? label('Delivered price', 'السعر مع التوصيل') : label('Excludes shipping', 'دون الشحن'),
-        tx, y + 279, { align, size: 7.5, color: '#55655e' });
+        tx, y + 279, { align, size: ar ? 9 : 7.5, color: '#43574d' });
       pdf.text(p.highlight === 'popular' ? label('Most ordered', 'الأكثر طلباً') : label('Latest arrivals', 'وصل حديثاً'),
-        tx, y + 305, { align, size: 7.5, color: '#55655e' });
+        tx, y + 305, { align, size: ar ? 9 : 7.5, color: '#43574d' });
       qr(pdf, productUrl(p), ar ? x + 5 : x + w - 44, y + 246, 40);
     }
     footer(sectionIndex + 2);

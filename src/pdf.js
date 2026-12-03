@@ -12,8 +12,40 @@ const path = require('path');
 const zlib = require('zlib');
 
 // ---------------- TrueType font: cmap + widths ----------------
+// The store ships Plex Arabic as WOFF. PDF's FontFile2 requires the underlying TrueType stream.
+function unpackWoff(woff) {
+  const count = woff.readUInt16BE(12);
+  const buffer = Buffer.alloc(woff.readUInt32BE(16));
+  const power = 2 ** Math.floor(Math.log2(count));
+  buffer.writeUInt32BE(woff.readUInt32BE(4), 0);
+  [count, power * 16, Math.log2(power), (count - power) * 16].forEach((value, i) => buffer.writeUInt16BE(value, 4 + i * 2));
+  let offset = 12 + count * 16;
+  let adjustment = 0;
+  for (let i = 0; i < count; i++) {
+    const source = 44 + i * 20;
+    const target = 12 + i * 16;
+    const start = woff.readUInt32BE(source + 4);
+    const compressed = woff.readUInt32BE(source + 8);
+    const length = woff.readUInt32BE(source + 12);
+    const data = woff.subarray(start, start + compressed);
+    (compressed < length ? zlib.inflateSync(data) : data).copy(buffer, offset);
+    woff.copy(buffer, target, source, source + 4);
+    buffer.writeUInt32BE(woff.readUInt32BE(source + 16), target + 4);
+    buffer.writeUInt32BE(offset, target + 8);
+    buffer.writeUInt32BE(length, target + 12);
+    if (woff.toString('ascii', source, source + 4) === 'head') adjustment = offset + 8;
+    offset += Math.ceil(length / 4) * 4;
+  }
+  buffer.writeUInt32BE(0, adjustment);
+  let checksum = 0;
+  for (let i = 0; i < buffer.length; i += 4) checksum = (checksum + buffer.readUInt32BE(i)) >>> 0;
+  buffer.writeUInt32BE((0xb1b0afba - checksum) >>> 0, adjustment);
+  return buffer;
+}
+
 function loadFont(file) {
-  const buf = fs.readFileSync(file);
+  const source = fs.readFileSync(file);
+  const buf = file.endsWith('.woff') ? unpackWoff(source) : source;
   const tables = {};
   const n = buf.readUInt16BE(4);
   for (let i = 0; i < n; i++) { const o = 12 + i * 16; tables[buf.toString('ascii', o, o + 4)] = { off: buf.readUInt32BE(o + 8), len: buf.readUInt32BE(o + 12) }; }
@@ -45,6 +77,15 @@ function loadFont(file) {
 const FONT_DIR = path.join(__dirname, '..', 'assets', 'fonts');
 let FONTS = null;
 const fonts = () => FONTS || (FONTS = { regular: loadFont(path.join(FONT_DIR, 'DejaVuSans.ttf')), bold: loadFont(path.join(FONT_DIR, 'DejaVuSans-Bold.ttf')) });
+
+let PLEX;
+function plexFonts() {
+  const assets = path.join(__dirname, '..', 'public', 'assets');
+  return PLEX || (PLEX = {
+    regular: loadFont(path.join(assets, 'plexar-regular.woff')),
+    bold: loadFont(path.join(assets, 'plexar-bold.woff'))
+  });
+}
 
 // ---------------- Arabic shaping + right-to-left order ----------------
 // [isolated, final, initial, medial]; two forms = joins only to the letter before it
@@ -113,9 +154,16 @@ const hexColor = (h) => { const m = String(h).replace('#', ''); return [0, 2, 4]
 const num = (n) => (Math.round(n * 100) / 100).toString();
 
 class PDF {
-  constructor({ width = 595.28, height = 841.89, title = 'Document', author = '' } = {}) {
+  constructor({ width = 595.28, height = 841.89, title = 'Document', author = '', arabicTypeface = false } = {}) {
     this.w = width; this.h = height; this.title = title; this.author = author;
-    this.pages = []; this.f = fonts(); this.f.regular.used = new Map(); this.f.bold.used = new Map();
+    this.pages = [];
+    const assign = (source, id) => ({ ...source, id, used: new Map() });
+    const base = fonts();
+    this.f = { regular: assign(base.regular, 'F1'), bold: assign(base.bold, 'F2') };
+    if (arabicTypeface) {
+      const plex = plexFonts();
+      this.arabic = { regular: assign(plex.regular, 'F3'), bold: assign(plex.bold, 'F4') };
+    }
     this.addPage();
   }
   addPage() { this.ops = []; this.pages.push(this.ops); return this; }
@@ -139,20 +187,40 @@ class PDF {
     this.ops.push('Q');
     return this;
   }
+  glyphs(text, bold) {
+    const weight = bold ? 'bold' : 'regular';
+    const base = this.f[weight];
+    const arabic = this.arabic?.[weight];
+    return visual(text).map((code) => {
+      const font = arabic && isRTL(code) && arabic.map.has(code) ? arabic : base;
+      const id = font.map.get(code) || font.map.get(0x3f) || 0;
+      return { font, id, code, advance: (font.widths[id] || 0) / font.upm };
+    });
+  }
   /** Width of a string in points. */
   width(text, size = 10, bold = false) {
-    const f = bold ? this.f.bold : this.f.regular;
-    return visual(text).reduce((a, c) => a + (f.widths[f.map.get(c) || 0] || 0), 0) * size / f.upm;
+    return this.glyphs(text, bold).reduce((sum, g) => sum + g.advance, 0) * size;
   }
-  /** Draw text; x,y = baseline from the TOP-left corner. align: left | right | center (x is that edge). */
+  /** Draw text from the top left. Measure and draw with the same font for each glyph. */
   text(str, x, y, { size = 10, bold = false, color = '#172923', align = 'left' } = {}) {
     if (str === undefined || str === null || str === '') return this;
-    const f = bold ? this.f.bold : this.f.regular;
-    const gids = visual(str).map((c) => { const g = f.map.get(c) || f.map.get(0x3F) || 0; f.used.set(g, c); return g; });
-    const w = gids.reduce((a, g) => a + (f.widths[g] || 0), 0) * size / f.upm;
-    const left = align === 'right' ? x - w : align === 'center' ? x - w / 2 : x;
-    const hex = gids.map((g) => g.toString(16).padStart(4, '0')).join('');
-    this.ops.push(`BT /${bold ? 'F2' : 'F1'} ${num(size)} Tf ${hexColor(color)} rg ${num(left)} ${num(this.h - y)} Td <${hex}> Tj ET`);
+    const glyphs = this.glyphs(str, bold);
+    const w = glyphs.reduce((sum, g) => sum + g.advance, 0) * size;
+    let left = align === 'right' ? x - w : align === 'center' ? x - w / 2 : x;
+    let i = 0;
+    while (i < glyphs.length) {
+      const font = glyphs[i].font;
+      let hex = '';
+      let width = 0;
+      do {
+        const { id, code, advance } = glyphs[i++];
+        font.used.set(id, code);
+        hex += id.toString(16).padStart(4, '0');
+        width += advance;
+      } while (i < glyphs.length && glyphs[i].font === font);
+      this.ops.push(['BT /' + font.id, num(size), 'Tf', hexColor(color), 'rg', num(left), num(this.h - y), 'Td <' + hex + '> Tj ET'].join(' '));
+      left += width * size;
+    }
     return this;
   }
   /** Split text into lines no wider than maxWidth. */
@@ -217,14 +285,16 @@ class PDF {
       const tu = add(stream('', Buffer.from(cmap)));
       return add(`<< /Type /Font /Subtype /Type0 /BaseFont /${name} /Encoding /Identity-H /DescendantFonts [${cid} 0 R] /ToUnicode ${tu} 0 R >>`);
     };
-    const f1 = fontObj(this.f.regular, 'AAAAAA+DejaVuSans'); const f2 = fontObj(this.f.bold, 'AAAAAB+DejaVuSans-Bold');
+    const entries = [[this.f.regular, 'AAAAAA+DejaVuSans'], [this.f.bold, 'AAAAAB+DejaVuSans-Bold']];
+    if (this.arabic) entries.push([this.arabic.regular, 'AAAAAC+IBMPlexSansArabic'], [this.arabic.bold, 'AAAAAD+IBMPlexSansArabic-Bold']);
+    const fontRefs = entries.map(([font, name]) => '/' + font.id + ' ' + fontObj(font, name) + ' 0 R').join(' ');
     const imgs = (this.images || []).map((im) => add(Buffer.concat([Buffer.from(`<< /Type /XObject /Subtype /Image /Width ${im.width} /Height ${im.height} /ColorSpace /${im.comps === 1 ? 'DeviceGray' : im.comps === 4 ? 'DeviceCMYK' : 'DeviceRGB'} /BitsPerComponent 8 /Filter /DCTDecode /Length ${im.buf.length} >>\nstream\n`), im.buf, Buffer.from('\nendstream')])));
     const xo = imgs.length ? ` /XObject << ${imgs.map((id, i) => `/Im${i + 1} ${id} 0 R`).join(' ')} >>` : '';
     const pagesId = objs.length + 1 + this.pages.length * 2; // reserved below
     const pageIds = [];
     for (const ops of this.pages) {
       const c = add(stream('', Buffer.from(ops.join('\n'))));
-      pageIds.push(add(`<< /Type /Page /Parent ${pagesId} 0 R /MediaBox [0 0 ${num(this.w)} ${num(this.h)}] /Resources << /Font << /F1 ${f1} 0 R /F2 ${f2} 0 R >>${xo} >> /Contents ${c} 0 R >>`));
+      pageIds.push(add(`<< /Type /Page /Parent ${pagesId} 0 R /MediaBox [0 0 ${num(this.w)} ${num(this.h)}] /Resources << /Font << ${fontRefs} >>${xo} >> /Contents ${c} 0 R >>`));
     }
     const pages = add(`<< /Type /Pages /Kids [${pageIds.map((p) => `${p} 0 R`).join(' ')}] /Count ${pageIds.length} >>`);
     if (pages !== pagesId) throw new Error('pdf: object numbering');

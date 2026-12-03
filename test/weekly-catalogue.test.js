@@ -52,6 +52,7 @@ test('one weekly PDF per subscribed active customer; no sends before the deliver
   assert.deepEqual(calls.map((m) => m.to), ['yes@example.test']);
   const file = Buffer.from(calls[0].attachments[0].content, 'base64');
   assert.match(file.toString('latin1'), /^%PDF-1\.7/);
+  assert.match(file.toString('latin1'), /IBMPlexSansArabic/);
   assert.match(file.toString('latin1'), /\/Count 4/);
   assert.match(calls[0].attachments[0].name, /-ar\.pdf$/);
 });
