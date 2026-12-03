@@ -85,7 +85,8 @@
   .olines li { display: flex; gap: 6px; min-width: 0; } .olines li > span:last-child { min-width: 0; overflow-wrap: anywhere; }
   .olines .qty { flex: none; font-weight: 700; color: var(--ink-2); }
   .opills { gap: 6px; }
-  .otrack { display: grid; gap: 2px; } .otrack .trk { font-variant-numeric: tabular-nums; word-break: break-all; }
+  .otrack { display: grid; gap: 2px; } .otrack bdi.trk { font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+  .otrack .jrny > div, .otrack .jrny-ev { min-width: 0; overflow-wrap: anywhere; }
   .oacts { gap: 8px; flex-wrap: wrap; } .oacts .btn { flex: 1 1 auto; }
   @media (min-width: 761px) { .oacts .btn { flex: 0 0 auto; } }
   .mtop .row { flex-wrap: nowrap; min-width: 0; }
