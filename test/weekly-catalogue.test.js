@@ -130,3 +130,47 @@ test('the weekly catalogue PDF has exactly ten category pages even if an eligibi
   const file = catalogue.formatPdf(personal, 'ar');
   assert.match(file.body.toString('latin1'), /\/Count 10\b/);
 });
+
+test('PDF embeds R2 WebP, local PNG and fallback product gallery photos as compact JPEGs', async (t) => {
+  const sharp = require('sharp');
+  const cataloguePhotos = require('../src/services/cataloguePhotos');
+  const catalogue = require('../src/services/catalog');
+  const source = sharp({ create: { width: 850, height: 900, channels: 4, background: '#008b5a' } });
+  const png = await source.clone().png().toBuffer();
+  const webp = await source.clone().webp().toBuffer();
+  const previous = process.env.R2_PUBLIC_URL;
+  process.env.R2_PUBLIC_URL = 'https://catalogue-cdn.example.test';
+  t.after(() => {
+    if (previous === undefined) delete process.env.R2_PUBLIC_URL;
+    else process.env.R2_PUBLIC_URL = previous;
+  });
+  const r2 = 'https://catalogue-cdn.example.test/p/abcdef.webp';
+  const original = 'https://img.alicdn.com/item-original.png';
+  const requests = [];
+  t.mock.method(catalogue, 'imageData', () => ({ type: 'image/png', body: png }));
+  t.mock.method(globalThis, 'fetch', async (url, options) => {
+    requests.push(String(url));
+    assert.equal(options.redirect, 'error');
+    if (String(url) === r2) return new Response(webp, { headers: { 'Content-Type': 'image/webp' } });
+    if (String(url) === original) return new Response(png, { headers: { 'Content-Type': 'image/png' } });
+    return new Response(null, { status: 404 });
+  });
+  const items = [
+    { id: 'pdf-r2', images: [r2] },
+    { id: 'pdf-local', images: ['/img/l/pdf-local/0'] },
+    { id: 'pdf-gallery', images: ['https://unknown.example/blocked.png', original] }
+  ].map((item) => ({ ...item, title: 'Fixture photo', currency: 'USD', min_price: 10 }));
+  const edition = { week: '2026-11-30', sections: [{ en: 'Home', ar: 'المنزل', items }] };
+  const photos = await cataloguePhotos.editionPhotos(edition);
+  assert.equal(photos.size, 3);
+  assert.deepEqual(requests.sort(), [r2, original, original + '_350x350q75.jpg'].sort());
+  for (const body of photos.values()) {
+    const meta = await sharp(body).metadata();
+    assert.equal(meta.format, 'jpeg');
+    assert.ok(meta.width <= 420);
+    assert.ok(body.length <= 60 * 1024);
+  }
+  const pdf = require('../src/services/weeklyCatalogue').formatPdf(edition, 'en', { photos });
+  const embedded = pdf.body.toString('latin1').match(/\/Subtype \/Image/g);
+  assert.equal(embedded.length, 4, 'three product photos and the KINAN logo');
+});
