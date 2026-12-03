@@ -1217,6 +1217,10 @@ r('POST', '/api/admin/keywords/disconnect', ADMIN, async () => { require('./serv
 r('POST', '/api/admin/keywords/run', ADMIN, async () => { const k = require('./services/keywords'); k.unblock(); require('./cj/client').background(() => k.tick({ max: 100 })).catch(() => {}); return { started: true }; });
 r('POST', '/api/admin/keywords/ideas', ADMIN, async ({ req }) => { const b = await readJson(req); return { ideas: (await require('./services/keywords').ideas(String(b.seeds || '').split(/[,\n]+/))).sort((a, c) => c.volume - a.volume).slice(0, 100) }; });
 r('POST', '/api/admin/keywords/product/:id', ADMIN, async ({ params }) => require('./services/keywords').improve(params.id));
+// Alura (Etsy keyword research): status, a run now, one product
+r('GET', '/api/admin/alura', ADMIN, async () => require('./services/alura').status());
+r('POST', '/api/admin/alura/run', ADMIN, async () => { const a = require('./services/alura'); a.unblock(); require('./cj/client').background(() => a.tick({ max: 15 })).catch(() => {}); return { started: true }; });
+r('POST', '/api/admin/alura/product/:id', ADMIN, async ({ params }) => require('./services/alura').improve(params.id));
 r('GET', '/api/catalog/:id/delivery', null, async ({ params, url }) => catalog.delivery(params.id, url.searchParams.get('country')));
 r('GET', '/api/catalog/:id/together', null, async ({ req, url, params }) => require('./services/together').view(params.id, countryOf(req, url)));
 r('GET', '/api/admin/media', ADMIN, async () => require('./services/media').status());
@@ -2004,6 +2008,7 @@ function startJobs() {
   every(15 * 60e3, () => require('./services/ebay').tick());
   every(3600e3, () => require('./services/points').settle()); // Kinan points for delivered orders
   every(3600e3, () => require('./services/keywords').tick());
+  every(3600e3, () => require('./services/alura').tick()); // Etsy search phrases from Alura, within the daily credit budget
   // Kinan's supplier products: keep every price at 20% net after all costs (supplier, shipping, card fees)
   every(3600e3, () => { const r = require('./services/landed').repriceKinan(); if (r.changed) console.log(`[pricing] ${r.changed} product(s) repriced to ${r.rule.net_margin_pct}% net`); });
   setTimeout(() => {

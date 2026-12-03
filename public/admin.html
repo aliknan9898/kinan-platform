@@ -910,7 +910,7 @@ const VIEWS = {
       <div class="card" id="aicard"><h2>AI assistant</h2><p class="muted">Loading…</p></div>
       <div class="card" id="qacard" hidden></div>
       <div class="card" id="trendscard"><h2>📈 Winning products &amp; keywords</h2><p class="muted">Loading…</p></div>
-      <div class="card" id="keywords"><h2>Google Keyword Planner</h2><p class="muted">Loading…</p></div>` : ''}`;
+      <div class="card" id="keywords"><h2>Google Keyword Planner</h2><p class="muted">Loading…</p></div><div class="card" id="aluracard"><h2>Alura — Etsy keywords</h2><p class="muted">Loading…</p></div>` : ''}`;
     const aiReviewCard = () => api('/api/admin/ai-review').then((a) => {
       const el = $('#aireview'); if (!el) return;
       if (!a.enabled) { el.innerHTML = '<h2>🤖 AI product review</h2><p class="muted">Off. Add <code>GEMINI_API_KEY</code> (free from aistudio.google.com) or <code>ANTHROPIC_API_KEY</code> in Render → Environment. Every product — imported or added by hand — is then checked automatically: title, description, keywords (English + Arabic), category and photos.</p>'; return; }
@@ -986,6 +986,17 @@ const VIEWS = {
       const f = $('#kwf'); if (f) f.onsubmit = async (e) => { e.preventDefault(); $('#kwres').textContent = 'Asking Google…'; try { const x = await api('/api/admin/keywords/ideas', 'POST', { seeds: f.seeds.value }); $('#kwres').innerHTML = `<table><tr><th>Search</th><th>Monthly</th><th>Competition</th><th>Top-of-page bid</th></tr>${x.ideas.slice(0, 40).map((i) => `<tr><td>${esc(i.text)}</td><td>${i.volume.toLocaleString()}</td><td>${esc(i.competition)}</td><td>${i.bid_high ? `${i.bid_low.toFixed(2)}–${i.bid_high.toFixed(2)}` : '—'}</td></tr>`).join('')}</table>`; } catch (err) { $('#kwres').textContent = err.message; } };
     }).catch(() => {});
     kwCard();
+    const aluraCard = () => api('/api/admin/alura').then((a) => {
+      const el = $('#aluracard'); if (!el) return;
+      el.innerHTML = `<h2>🏷️ Alura — Etsy keywords</h2>
+        <p class="muted">What buyers really search on Etsy (monthly searches, competition) for each live product. The best relevant phrases are added to the product's keywords — no brand names, every word must describe the product. About 4 credits per product, refreshed every 90 days.</p>
+        <p>${a.configured ? '<span class="pill ok">Connected</span>' : '<span class="pill">Not set up</span>'} · <b>${a.products_done}</b> of ${a.products_live} live products done · ${a.used_today}/${a.daily} credits today${a.credits_remaining !== null ? ` · ${a.credits_remaining.toLocaleString()} left this month` : ''}</p>
+        ${a.paused_until ? `<p class="small warn">Paused until ${new Date(a.paused_until).toLocaleString()}</p>` : ''}${a.last_error ? `<p class="small bad">${esc(a.last_error)}</p>` : ''}
+        ${a.configured ? '<p class="row"><button class="btn" id="alrun">Update keywords now</button><span class="muted" id="alm"></span></p>' : '<p class="small">Setup: Alura → Settings → API → create a key, then Render → Environment: <code>ALURA_API_KEY</code>. Optional: <code>ALURA_DAILY_CREDITS</code> (60).</p>'}
+        ${a.top.length ? `<details><summary>Busiest Etsy searches found</summary><table><tr><th>Search</th><th>Etsy / month</th><th>Google / month</th><th>Competition</th><th>Product</th></tr>${a.top.map((x) => `<tr><td>${esc(x.text)}</td><td>${x.etsy.toLocaleString()}</td><td>${(x.google || 0).toLocaleString()}</td><td>${esc(x.competition || '—')}</td><td><a href="/p/${esc(x.id)}" target="_blank" rel="noopener">${esc(x.product)}</a></td></tr>`).join('')}</table></details>` : ''}`;
+      const b = $('#alrun'); if (b) b.onclick = async () => { b.disabled = true; await api('/api/admin/alura/run', 'POST'); $('#alm').textContent = 'Started — about 20 products an hour within the daily credits'; setTimeout(aluraCard, 30000); };
+    }).catch(() => {});
+    aluraCard();
     api('/api/admin/questions').then((qs) => {
       const el = $('#qacard'); if (!el || !qs.length) return; el.hidden = false;
       el.innerHTML = `<h2>Customer questions (${qs.length})</h2><p class="muted">The AI could not answer these from the product details. Your answer is shown on the product page and the customer gets a notification. Leave it empty and press Hide to remove a question.</p>
