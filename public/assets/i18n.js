@@ -13,18 +13,22 @@
   // on the server (/i18n/<lang>.json) and kept in this browser.
   var LANGS = ['en', 'ar', 'fr', 'de', 'it', 'es'];
   var NAMES = { en: 'English', ar: 'العربية', fr: 'Français', de: 'Deutsch', it: 'Italiano', es: 'Español' };
+  var only = ((root.getAttribute && root.getAttribute('data-langs')) || '').split(/\s+/).filter(Boolean);
+  var supported = only.length ? LANGS.filter(function (l) { return only.indexOf(l) >= 0; }) : LANGS;
   function phoneLang() {
-    var list = (navigator.languages && navigator.languages.length ? navigator.languages : [navigator.language || 'en']);
-    for (var i = 0; i < list.length; i++) { var l = String(list[i] || '').slice(0, 2).toLowerCase(); if (LANGS.indexOf(l) >= 0) return l; }
-    return 'en';
+    var list = navigator.languages && navigator.languages.length ? navigator.languages : [navigator.language || 'en'];
+    for (var i = 0; i < list.length; i++) {
+      var candidate = String(list[i] || '').slice(0, 2).toLowerCase();
+      if (supported.indexOf(candidate) >= 0) return candidate;
+    }
+    return supported.indexOf('en') >= 0 ? 'en' : supported[0];
   }
-  function pick() {
-    try { var s = localStorage.getItem(KEY); if (LANGS.indexOf(s) >= 0) return s; } catch (e) { /* private mode */ }
-    return phoneLang();
+  function mode() {
+    try { var saved = localStorage.getItem(KEY); if (supported.indexOf(saved) >= 0) return saved; } catch (e) { /* private mode */ }
+    return 'auto';
   }
-  var ONLY = ((root.getAttribute && root.getAttribute('data-langs')) || '').split(/\s+/).filter(Boolean);
-  var lang = pick();
-  if (ONLY.length && ONLY.indexOf(lang) < 0) lang = ONLY.indexOf('en') >= 0 ? 'en' : ONLY[0];
+  var savedMode = mode();
+  var lang = savedMode === 'auto' ? phoneLang() : savedMode;
   root.setAttribute('lang', lang);
   root.setAttribute('dir', lang === 'ar' ? 'rtl' : 'ltr');
 
@@ -481,8 +485,7 @@
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
 
   /** 'auto' follows the phone's language; 'ar' / 'en' is the person's own choice. */
-  function mode() { try { var s = localStorage.getItem(KEY); if (LANGS.indexOf(s) >= 0) return s; } catch (e) { /* private mode */ } return 'auto'; }
-  function set(l) { try { if (l === 'auto') localStorage.removeItem(KEY); else localStorage.setItem(KEY, l); } catch (e) { /* ignore */ } location.reload(); }
+  function set(l) { if (l !== 'auto' && supported.indexOf(l) < 0) return; try { if (l === 'auto') localStorage.removeItem(KEY); else localStorage.setItem(KEY, l); } catch (e) { /* ignore */ } location.reload(); }
   document.addEventListener('click', function (e) {
     var p = e.target.closest && e.target.closest('[data-lang-set]');
     if (p) { e.preventDefault(); if (p.getAttribute('data-lang-set') !== mode()) set(p.getAttribute('data-lang-set')); return; }
@@ -491,7 +494,7 @@
   });
   var phone = NAMES[phoneLang()];
   window.KinanLang = {
-    lang: lang, t: tr, set: set, langs: ONLY.length ? ONLY : LANGS, names: NAMES,
+    lang: lang, t: tr, set: set, langs: supported, names: NAMES,
     /** Extra Arabic phrases and patterns for one app (admin, warehouse); call before the page is drawn. */
     add: function (dict, patterns) {
       for (var k in dict) if (Object.prototype.hasOwnProperty.call(dict, k) && !Object.prototype.hasOwnProperty.call(AR, k)) AR[k] = dict[k];
@@ -509,7 +512,7 @@
       var opt = function (v, label, sub) { return '<button type="button" data-lang-set="' + v + '" data-no-tr class="langopt' + (m === v ? ' on' : '') + '">' + '<b>' + label + '</b>' + (sub ? '<small>' + sub + '</small>' : '') + '</button>'; };
       return '<div class="langpick" role="radiogroup">' +
         opt('auto', lang === 'ar' ? 'لغة الهاتف' : tr('Phone language'), (lang === 'ar' ? 'تلقائي · ' : tr('Automatic') + ' · ') + phone) +
-        LANGS.map(function (l) { return opt(l, NAMES[l], ''); }).join('') + '</div>';
+        supported.map(function (l) { return opt(l, NAMES[l], ''); }).join('') + '</div>';
     },
     /** The language setting folded away: one row showing the current choice; tap it to see the options. */
     folded: function (title, note, cls) {

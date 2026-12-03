@@ -291,7 +291,7 @@ const ALL_TABS = [
   ['smart-import-1688','1688','admin'],['smart-import-buckydrop','BuckyDrop','admin'],['smart-import-hiobuy','HIOBuy','admin'],['smart-import-banggood','Banggood','admin'],
   ['overview','Overview','*'],['team-orders','Order status','operator'],['team','Staff & activity','owner'],['control','Control centre','admin'],['partners','Partner API (B2B)','admin'],['imports','Live Imports','admin'],['ai-tools','AI & Product Research','*'],
   ['connections','Integrations','*'],['tools','Admin Tools','admin'],['kinan','KINAN Business','admin'],['advertising','Advertising','admin'],['mail','KINAN Email','owner operator'],['platforms','Product Catalog','admin'],['listings','Product Review','admin'],['cj','CJdropshipping','admin procurement'],['ebay','eBay','admin'],
-  ['exceptions','Exceptions','*'],['orders','Orders','*'],['shipping','Shipping','admin'],['countries','Delivery countries','admin'],['libya','Libya (ليبيا)','owner admin procurement finance support ly_staff'],['returns','Returns','admin finance support'],['requests','Item Requests','admin procurement support'],
+  ['exceptions','Exceptions','*'],['orders','Orders','*'],['shipping','Shipping','admin'],['countries','Delivery countries','admin'],['libya','Libya','owner admin procurement finance support ly_staff'],['returns','Returns','admin finance support'],['requests','Item Requests','admin procurement support'],
   ['sellers','Sellers','admin'],['users','Users','admin finance support'],['activity','Activity log','admin'],['reviews','Reviews','admin support'],
   ['pricing','Pricing studio','owner'],['reports','Reports & Analytics','admin finance'],['payouts','Withdrawals','admin finance'],['deals','Deals & sales','admin'],['coupons','Discount Codes','admin'],['backup','Backup & Data','admin']
 ];
@@ -2443,25 +2443,28 @@ VIEWS.countries = async (v) => {
 VIEWS.libya = async (v, sub) => {
   const cfgL = await api('/api/admin/ly/config');
   const F = new Set(cfgL.functions); const owner = Boolean(me.owner);
-  const tabs = [['overview', 'Overview', true], ['offers', 'Products', F.has('catalog')], ['stock', 'Stock', F.has('stock')], ['coverage', 'Coverage & shipping', F.has('coverage') || F.has('stock')], ['orders', 'Orders', F.has('orders')], ['returns', 'Returns', F.has('orders')], ['cash', 'Payments & settlement', F.has('finance')], ['settings', 'Settings', owner || F.has('finance') || F.has('coverage')], ['staff', 'Libya staff', owner]].filter((t) => t[2]);
+  const tabs = [['overview', 'Overview', true], ['offers', 'Products', F.has('catalog')], ['stock', 'Stock', F.has('stock')], ['coverage', 'Coverage & shipping', F.has('coverage') || F.has('stock')], ['orders', 'Orders', F.has('orders')], ['shipping', 'Libya shipping', F.has('stock') || F.has('orders')], ['returns', 'Returns', F.has('orders')], ['cash', 'Payments & settlement', F.has('finance')], ['settings', 'Settings', owner || F.has('finance') || F.has('coverage')], ['staff', 'Libya staff', owner]].filter((t) => t[2]);
   sub = tabs.some(([k]) => k === sub) ? sub : (window.__lySub && tabs.some(([k]) => k === window.__lySub) ? window.__lySub : 'overview');
   window.__lySub = sub;
   const LYD = (n) => `${(Number(n) || 0).toFixed(3)} LYD`;
   const when = (t) => (t ? new Date(t).toLocaleString() : '—');
   const k = (p) => `${p}-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
-  v.innerHTML = `<div class="card" style="display:grid;gap:12px"><div class="row" style="justify-content:space-between"><h2>Libya</h2><span class="pill ${cfgL.enabled ? 'ok' : ''}">${cfgL.enabled ? 'Open to customers' : 'Closed to customers'}</span></div>
+  v.innerHTML = `<div class="card" style="display:grid;gap:12px"><div class="row" style="justify-content:space-between"><h2>Libya</h2><span class="pill ${cfgL.enabled ? 'ok' : ''}">${cfgL.enabled ? 'Order entry enabled' : 'Order entry paused'}</span></div>
     <div class="row" role="tablist">${tabs.map(([key, label]) => `<button class="btn ${key === sub ? '' : 'ghost'} sm" data-lysub="${key}" role="tab" aria-selected="${key === sub}">${label}</button>`).join('')}</div>
     <div class="error" id="lymsg" role="status"></div><div id="lybody"><p class="muted">Loading…</p></div></div>`;
   v.querySelectorAll('[data-lysub]').forEach((b) => b.onclick = () => VIEWS.libya(v, b.dataset.lysub));
-  const body = $('#lybody'); const msg = (t) => { $('#lymsg').textContent = t || ''; };
+  const body = $('#lybody'); const msg = (t) => { $('#lymsg').textContent = KinanLang.t(t || ''); };
   const run = async (fn, okText) => { try { const r = await fn(); msg(okText ? (typeof okText === 'function' ? okText(r) : okText) : ''); return r; } catch (e) { msg(e.message); return null; } };
   const [cities, locations] = await Promise.all([api('/api/admin/ly/cities'), api('/api/admin/ly/locations')]);
-  const cityName = (id) => (cities.find((c) => c.id === id) || {}).name_ar || '—';
+  const cityName = (id) => {
+    const city = cities.find((c) => c.id === id);
+    return (KinanLang.lang === 'ar' ? city?.name_ar : city?.name_en || city?.name_ar) || '—';
+  };
 
   if (sub === 'overview') {
     const q = new URLSearchParams(window.__lyFilter || {});
     const o = await api(`/api/admin/ly/overview?${q}`);
-    body.innerHTML = `<form class="row" id="lyfilt"><label>City <select name="city"><option value="">All</option>${cities.map((c) => `<option value="${c.id}" ${q.get('city') === c.id ? 'selected' : ''}>${esc(c.name_ar)}</option>`).join('')}</select></label>
+    body.innerHTML = `<form class="row" id="lyfilt"><label>City <select name="city"><option value="">All</option>${cities.map((c) => `<option value="${c.id}" ${q.get('city') === c.id ? 'selected' : ''}>${esc(cityName(c.id))}</option>`).join('')}</select></label>
         <label>Route <select name="route"><option value="">All</option>${['local', 'china', 'direct'].map((r) => `<option ${q.get('route') === r ? 'selected' : ''}>${r}</option>`).join('')}</select></label>
         <label>Location <select name="location_id"><option value="">All</option>${locations.map((l) => `<option value="${l.id}" ${q.get('location_id') === l.id ? 'selected' : ''}>${esc(l.name)}</option>`).join('')}</select></label>
         <label>Seller <input name="seller_id" value="${esc(q.get('seller_id') || '')}" style="width:120px"></label>
@@ -2490,8 +2493,8 @@ VIEWS.libya = async (v, sub) => {
           <button class="btn">Create draft</button></form></details>
       <div class="row"><b id="lysel">0 selected</b><select id="lybk"><option value="">Bulk change…</option><option value="publish">Publish</option><option value="pause">Pause</option><option value="feature">Feature</option><option value="price">Change prices by %</option></select><input id="lybpct" type="number" placeholder="%" style="width:80px"><button class="btn ghost sm" id="lybprev">Preview</button><span id="lybres" class="muted small"></span></div>
       <div class="scroll"><table><thead><tr><th></th><th>Product</th><th>Route</th><th>Status</th><th>Prices (LYD)</th><th>Ready to publish</th><th></th></tr></thead><tbody>
-      ${list.map((o) => `<tr><td><input type="checkbox" data-sel="${o.id}" style="width:auto"></td><td><b dir="rtl">${esc(o.title_ar)}</b><div class="muted small">${esc(o.title_en || '')} · ${esc(o.id)}${o.product_id ? ` · linked ${esc(o.product_id)}` : ''}</div></td><td>${esc(o.route)}</td><td><span class="pill ${o.status === 'published' ? 'ok' : ''}">${esc(o.status)}</span>${o.featured ? ' ★' : ''}</td>
-        <td class="small">${o.variants.map((x) => `${esc(x.props)}: ${x.price_lyd}${x.cost_lyd != null && F.has('finance') ? ` <span class="muted">(cost ${x.cost_lyd})</span>` : ''}`).join('<br>')}</td>
+      ${list.map((o) => `<tr><td><input type="checkbox" data-sel="${o.id}" style="width:auto"></td><td><b dir="auto">${esc(KinanLang.lang === 'ar' ? o.title_ar : o.title_en || o.title_ar)}</b><div class="muted small">${esc(o.id)}${o.product_id ? ` · linked ${esc(o.product_id)}` : ''}</div></td><td>${esc(o.route)}</td><td><span class="pill ${o.status === 'published' ? 'ok' : ''}">${esc(o.status)}</span>${o.featured ? ' ★' : ''}</td>
+        <td class="small">${o.variants.map((x) => `${esc(x.props)}: ${x.price_lyd} <code>${esc(x.id)}</code>${x.cost_lyd != null && F.has('finance') ? ` <span class="muted">(cost ${x.cost_lyd})</span>` : ''}`).join('<br>')}</td>
         <td class="small">${o.publishable.ok ? '✓' : esc(o.publishable.why.join(', '))}</td>
         <td><div class="row" style="gap:4px">${o.approved_content ? '' : `<button class="btn ghost sm" data-appr="${o.id}">Approve content</button>`}
           ${o.status !== 'published' ? `<button class="btn sm" data-st="${o.id}" data-to="published">Publish</button>` : `<button class="btn ghost sm" data-st="${o.id}" data-to="paused">Pause</button>`}
@@ -2551,7 +2554,7 @@ VIEWS.libya = async (v, sub) => {
       <div class="row"><label class="row" style="gap:6px"><input type="checkbox" name="require_pin" ${c?.require_pin ? 'checked' : ''} style="width:auto"> Map pin required</label><label class="row" style="gap:6px"><input type="checkbox" name="active" ${!c || c.active !== false ? 'checked' : ''} style="width:auto"> Active</label></div>
       <textarea name="areas" rows="2" placeholder="Service areas, one per line: Arabic name | English name | no-cod">${esc((c?.areas || []).map((a) => [a.name_ar, a.name_en, a.cod === false ? 'no-cod' : ''].filter(Boolean).join(' | ')).join('\n'))}</textarea>
       ${['local', 'china', 'direct'].map((r) => routeRow(c || {}, r)).join('')}${F.has('coverage') ? `<button class="btn sm">${c ? 'Save city' : 'Add city'}</button>` : ''}</form>`;
-    body.innerHTML = `${F.has('stock') ? `<h3>Stock locations</h3><form class="row" id="lyloc"><input name="name" placeholder="Location name" required><select name="city_id">${cities.map((c) => `<option value="${c.id}">${esc(c.name_ar)}</option>`).join('')}</select><input name="seller_id" placeholder="Seller id (seller-owned, optional)"><button class="btn sm">Add location</button></form>
+    body.innerHTML = `${F.has('stock') ? `<h3>Stock locations</h3><form class="row" id="lyloc"><input name="name" placeholder="Location name" required><select name="city_id">${cities.map((c) => `<option value="${c.id}">${esc(cityName(c.id))}</option>`).join('')}</select><input name="seller_id" placeholder="Seller id (seller-owned, optional)"><button class="btn sm">Add location</button></form>
       <p class="small">${locations.map((l) => `${esc(l.name)} · ${esc(cityName(l.city_id))}${l.seller_id ? ` · seller ${esc(l.seller_id)}` : ''}`).join(' — ') || 'No locations yet.'}</p>` : ''}
       <h3>Cities, areas and delivery routes</h3><p class="muted small">Manual operation first: enter the courier and fees you have agreed. A China or direct route only sells once “verified” is ticked; carrier APIs come later, after their credentials and behaviour are checked.</p>
       ${cities.map(cityForm).join('')}${F.has('coverage') ? `<details><summary><b>Add a city</b></summary>${cityForm(null)}</details>` : ''}`;
@@ -2565,6 +2568,97 @@ VIEWS.libya = async (v, sub) => {
     });
   }
 
+  if (sub === 'shipping') {
+    body.innerHTML = `<div class="stack" style="gap:18px">
+      ${F.has('stock') ? '<div class="row"><a class="btn" href="/admin/libya/receiving">Receive international carton</a></div>' : ''}
+      ${F.has('stock') && F.has('orders') ? `<form id="ly-carton" class="stack">
+        <h3>Register international carton</h3>
+        <label>International tracking number<input name="tracking" required maxlength="80"></label>
+        <label>Supplier tracking numbers<input name="sources" maxlength="16000"></label>
+        <label>Carton lines (order ID, line number, quantity)<textarea name="lines" required rows="3"></textarea></label>
+        <button class="btn">Register carton</button>
+      </form>` : ''}
+      ${F.has('orders') ? `<form id="ly-create" class="stack">
+        <h3>Create Libya order</h3>
+        <label>Customer account email<input name="buyer_email" type="email" required></label>
+        <label>Recipient<input name="name" required maxlength="80"></label>
+        <label>Phone<input name="phone" type="tel" required></label>
+        <label>City<select name="city_id" required><option value="">Choose…</option>${cities.filter((c) => c.active).map((c) => `<option value="${esc(c.id)}">${esc(cityName(c.id))}</option>`).join('')}</select></label>
+        <label>Area<select name="area_id"></select></label>
+        <label>Delivery address<input name="address" required maxlength="300"></label>
+        <label>Landmark<input name="landmark" maxlength="200"></label>
+        <div class="row"><label>Latitude<input name="lat" type="number" step="any"></label><label>Longitude<input name="lon" type="number" step="any"></label></div>
+        <label>Order lines (offer ID, variant ID, quantity)<textarea name="lines" required rows="3"></textarea></label>
+        <div class="row"><button class="btn">Calculate delivery</button><button type="button" class="btn" id="ly-create-confirm" disabled>Confirm order</button></div>
+        <div id="ly-quote-result" role="status"></div>
+      </form>` : ''}
+    </div>`;
+    const parseRows = (input) => input.trim().split(/\n/).map((line) => line.split(',').map((field) => field.trim()));
+    const carton = $('#ly-carton');
+    if (carton) carton.onsubmit = async (e) => {
+      e.preventDefault();
+      const f = Object.fromEntries(new FormData(carton));
+      const button = carton.querySelector('button');
+      button.disabled = true;
+      const result = await run(() => api('/api/admin/ly/inbound', 'POST', {
+        tracking: f.tracking, source_tracking: f.sources.split(/[\s,]+/).filter(Boolean),
+        items: parseRows(f.lines).map(([order_id, line, qty]) => ({ order_id, line_index: Number(line) - 1, qty: Number(qty) }))
+      }), 'Carton registered');
+      button.disabled = false;
+      if (result) carton.reset();
+    };
+    const form = $('#ly-create');
+    if (!form) return;
+    const confirmButton = $('#ly-create-confirm');
+    const quoteResult = $('#ly-quote-result');
+    const calculate = form.querySelector('button[type="submit"], button:not([type])');
+    let pending = null;
+    const selectArea = () => {
+      const city = cities.find((c) => c.id === form.city_id.value);
+      form.area_id.innerHTML = '<option value="">Choose…</option>' + (city?.areas || []).filter((a) => a.active !== false)
+        .map((a) => `<option value="${esc(a.id)}">${esc(KinanLang.lang === 'ar' ? a.name_ar : a.name_en || a.name_ar)}</option>`).join('');
+    };
+    selectArea();
+    form.city_id.onchange = selectArea;
+    form.oninput = () => {
+      pending = null;
+      confirmButton.disabled = true;
+      quoteResult.textContent = '';
+    };
+    form.onsubmit = async (e) => {
+      e.preventDefault();
+      const fields = Object.fromEntries(new FormData(form));
+      const recipient = Object.fromEntries(['name', 'phone', 'city_id', 'area_id', 'address', 'landmark', 'lat', 'lon'].filter((key) => fields[key]).map((key) => [key, fields[key]]));
+      const items = parseRows(fields.lines).map(([offer_id, variant_id, qty]) => ({ offer_id, variant_id, qty: Number(qty) }));
+      calculate.disabled = confirmButton.disabled = true;
+      pending = null;
+      const quote = await run(() => api('/api/admin/ly/quote', 'POST', { items, city_id: recipient.city_id, area_id: recipient.area_id }));
+      calculate.disabled = false;
+      if (!quote || JSON.stringify(fields) !== JSON.stringify(Object.fromEntries(new FormData(form)))) return;
+      if (!quote.ok || !quote.payment.cod) { quoteResult.textContent = KinanLang.t('Delivery or cash on delivery is unavailable for this order'); return; }
+      quoteResult.innerHTML = `<div>${esc(KinanLang.t('Subtotal'))} · ${LYD(quote.totals.items_lyd)}</div>
+        ${quote.deliveries.map((delivery) => `<div>${esc(KinanLang.lang === 'ar' ? delivery.label.ar : delivery.label.en)} · ${LYD(delivery.fee_lyd)}</div>`).join('')}
+        <strong>${esc(KinanLang.t('Total'))} · ${LYD(quote.totals.total_lyd)}</strong>`;
+      pending = { items, recipient, buyer_email: fields.buyer_email, payment: 'cod', expected_total_lyd: quote.totals.total_lyd, key: k('staff') };
+      confirmButton.disabled = false;
+    };
+    confirmButton.onclick = async () => {
+      if (!pending || !form.reportValidity()) return;
+      const payload = pending;
+      calculate.disabled = confirmButton.disabled = true;
+      const order = await run(() => api('/api/admin/ly/orders', 'POST', payload));
+      calculate.disabled = false;
+      confirmButton.disabled = pending !== payload;
+      if (order) {
+        pending = null;
+        confirmButton.disabled = true;
+        quoteResult.textContent = order.id;
+        form.reset();
+        selectArea();
+      }
+    };
+  }
+
   if (sub === 'orders') {
     const q = window.__lyOrdQ || {};
     const list = await api(`/api/admin/ly/orders?${new URLSearchParams(q)}`);
@@ -2576,10 +2670,10 @@ VIEWS.libya = async (v, sub) => {
       const stage = ['china_inbound', 'china_received', 'international_transit'].find((key) => !history.has(key));
       return stage ? [stage] : [];
     }
-    body.innerHTML = `<form class="row" id="lyord"><input name="q" placeholder="Order, customer, phone, city or tracking" value="${esc(q.q || '')}"><select name="status"><option value="">Any status</option>${Object.keys(NEXT).concat(['cancelled', 'returned']).map((x) => `<option ${q.status === x ? 'selected' : ''}>${x}</option>`).join('')}</select><select name="city"><option value="">Any city</option>${cities.map((c) => `<option value="${c.id}" ${q.city === c.id ? 'selected' : ''}>${esc(c.name_ar)}</option>`).join('')}</select><button class="btn ghost sm">Search</button><a class="btn ghost sm" href="/api/admin/ly/orders/export?${new URLSearchParams(q)}">Export CSV</a></form>
+    body.innerHTML = `<form class="row" id="lyord"><input name="q" placeholder="Order, customer, phone, city or tracking" value="${esc(q.q || '')}"><select name="status"><option value="">Any status</option>${Object.keys(NEXT).concat(['cancelled', 'returned']).map((x) => `<option ${q.status === x ? 'selected' : ''}>${x}</option>`).join('')}</select><select name="city"><option value="">Any city</option>${cities.map((c) => `<option value="${c.id}" ${q.city === c.id ? 'selected' : ''}>${esc(cityName(c.id))}</option>`).join('')}</select><button class="btn ghost sm">Search</button><a class="btn ghost sm" href="/api/admin/ly/orders/export?${new URLSearchParams(q)}">Export CSV</a></form>
       <div class="scroll"><table><thead><tr><th>Order</th><th>Customer</th><th>City / area</th><th>Lines</th><th>Status</th><th>Payment</th><th>Actions</th></tr></thead><tbody>
-      ${list.map((o) => `<tr><td><b>${esc(o.id.slice(-8).toUpperCase())}</b><div class="small muted">${when(o.created_at)}</div></td><td>${esc(o.recipient.name)}<div class="small" dir="ltr">${esc(o.recipient.phone)}</div></td><td>${esc(o.recipient.city)}${o.recipient.area ? ` / ${esc(o.recipient.area)}` : ''}<div class="small muted">${esc(o.recipient.address)}${o.recipient.landmark ? ` · ${esc(o.recipient.landmark)}` : ''}${o.recipient.pin ? ` · <a target="_blank" rel="noopener" href="https://www.openstreetmap.org/?mlat=${o.recipient.pin.lat}&mlon=${o.recipient.pin.lon}">pin</a>` : ''}</div></td>
-        <td class="small">${o.lines.map((l) => `${l.qty} × ${esc(l.title)} (${esc(l.route)})`).join('<br>')}</td><td><span class="pill">${esc(o.delivery_status)}</span>${o.deliveries.map((d) => d.tracking ? `<div class="small">${esc(d.tracking)}</div>` : '').join('')}</td>
+      ${list.map((o) => `<tr><td><code>${esc(o.id)}</code><div class="small muted">${when(o.created_at)}</div></td><td>${esc(o.recipient.name)}<div class="small" dir="ltr">${esc(o.recipient.phone)}</div></td><td>${esc(o.recipient.city)}${o.recipient.area ? ` / ${esc(o.recipient.area)}` : ''}<div class="small muted">${esc(o.recipient.address)}${o.recipient.landmark ? ` · ${esc(o.recipient.landmark)}` : ''}${o.recipient.pin ? ` · <a target="_blank" rel="noopener" href="https://www.openstreetmap.org/?mlat=${o.recipient.pin.lat}&mlon=${o.recipient.pin.lon}">pin</a>` : ''}</div></td>
+        <td class="small">${o.lines.map((l, index) => `${index + 1}. ${l.qty} × ${esc(l.title)} (${esc(l.route)})`).join('<br>')}</td><td><span class="pill">${esc(o.delivery_status)}</span>${o.deliveries.map((d) => d.tracking ? `<div class="small">${esc(d.tracking)}</div>` : '').join('')}</td>
         <td class="small">${esc(o.payment.method)} · ${esc(o.payment.status)}<br>${LYD(o.totals.total_lyd)}<br>settlement: ${esc(o.settlement_status)}</td>
         <td><div class="row" style="gap:4px">${[...nextImport(o), ...(NEXT[o.delivery_status] || [])].map((t) => `<button class="btn ghost sm" data-ev="${o.id}" data-t="${t}">${t.replace(/_/g, ' ')}</button>`).join('')}${['delivered', 'returned_to_sender', 'refused'].includes(o.delivery_status) ? `<button class="btn ghost sm" data-ret="${o.id}">Return</button>` : ''}</div></td></tr>`).join('') || '<tr><td colspan="7" class="muted">No Libya orders.</td></tr>'}</tbody></table></div>`;
     $('#lyord').onsubmit = (e) => { e.preventDefault(); window.__lyOrdQ = Object.fromEntries([...new FormData(e.target)].filter(([, x]) => x)); VIEWS.libya(v, 'orders'); };
@@ -2617,7 +2711,7 @@ VIEWS.libya = async (v, sub) => {
   if (sub === 'settings') {
     const c = cfgL;
     body.innerHTML = `<form class="stack" id="lyset" style="display:grid;gap:10px">
-      ${owner ? `<label class="row" style="gap:6px"><input type="checkbox" name="enabled" ${c.enabled ? 'checked' : ''} style="width:auto"> <b>Open Libya to customers</b> (owner only; keep closed until one complete order and return have been tested)</label>` : ''}
+      ${owner ? `<label class="row" style="gap:6px"><input type="checkbox" name="enabled" ${c.enabled ? 'checked' : ''} style="width:auto"> <b>Enable Libya order entry</b> (owner only; keep closed until one complete order and return have been tested)</label>` : ''}
       ${owner || F.has('finance') ? `<label class="row" style="gap:6px"><input type="checkbox" name="cod" ${c.cod ? 'checked' : ''} style="width:auto"> Cash on delivery where areas, routes and couriers allow it</label>
       <label class="row" style="gap:6px"><input type="checkbox" name="cod_imported" ${c.cod_imported ? 'checked' : ''} style="width:auto"> Allow COD for imported (China / direct) orders</label>
       <label>COD limit per order (LYD) <input name="cod_max_lyd" type="number" min="0" value="${c.cod_max_lyd}" style="width:120px"></label>
@@ -2630,7 +2724,7 @@ VIEWS.libya = async (v, sub) => {
       if (owner) b.enabled = Boolean(fd.get('enabled'));
       if (owner || F.has('finance')) Object.assign(b, { cod: Boolean(fd.get('cod')), cod_imported: Boolean(fd.get('cod_imported')), online_payment: Boolean(fd.get('online_payment')), cod_max_lyd: Number(fd.get('cod_max_lyd')) });
       if (owner || F.has('coverage')) Object.assign(b, { reservation_hours: Number(fd.get('reservation_hours')), route_limits: Object.fromEntries(['local', 'china', 'direct'].map((r) => [r, { max_days: Number(fd.get(`lim.${r}`)), apply: Boolean(fd.get(`apply.${r}`)) }])) });
-      if (b.enabled && !c.enabled && !confirm('Open Libya to customers now? Libya offers and the Libya checkout become live.')) return;
+      if (b.enabled && !c.enabled && !confirm('Enable Libya order entry now? Libya offers and the Libya checkout become live.')) return;
       if (await run(() => api('/api/admin/ly/config', 'PATCH', b), 'Saved.')) VIEWS.libya(v, 'settings');
     };
   }

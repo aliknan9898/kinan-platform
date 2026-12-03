@@ -109,15 +109,15 @@ function parcelPrice(units, cc, margin = MARGIN(), { fixed = true, origin = 'CN'
  * The lowest price that keeps the net margin after every cost (one unit on its own order). With a destination and
  * Kinan's own product: all-inclusive (duty, tax and customs fees of that country included).
  */
-function minPrice(l, s, cc = null) {
-  const cost = unitCost(l, s, cc);
+function minPrice(l, s, cc = null, { productOnly = false } = {}) {
+  const cost = productOnly ? Number(s.cost_sale) || 0 : unitCost(l, s, cc);
   if (!(cost > 0)) return 0;
   if (cc && isOwn(l)) return money(parcelPrice([{ cost, qty: 1, line: l.id }], cc, MARGIN(), { origin: originOf(l, s) }).price);
   return money((cost + FEE_FIXED()) / Math.max(0.2, 1 - MARGIN() - FEE_PCT()));
 }
 /** Kinan's shop price: the margin price, ending in .99 (never under it). */
-function priceFor(l, s, cc = null) {
-  const p = minPrice(l, s, cc);
+function priceFor(l, s, cc = null, options) {
+  const p = minPrice(l, s, cc, options);
   if (!p) return Number(s.price) || 0;
   let c = Math.ceil(p) - 0.01; if (c + 1e-9 < p) c += 1;
   return money(c);

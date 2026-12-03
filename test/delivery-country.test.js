@@ -64,11 +64,11 @@ test('setup: owner, buyer, a shop', async () => {
   assert.ok(T.owner && T.buyer);
 });
 
-test('canonical markets: Europe incl. GB, CA, AU, NZ, US, Libya and the earlier countries; one list for the API', async () => {
+test('canonical markets: Europe incl. GB, CA, AU, NZ, US and the earlier countries; Libya is managed in Admin', async () => {
   const cfg = (await api('GET', '/api/config/public')).body;
   const codes = cfg.countries.map((c) => c[0]);
-  for (const c of ['GB', 'DE', 'FR', 'NO', 'CH', 'UA', 'IS', 'VA', 'CA', 'AU', 'NZ', 'US', 'LY', 'SA', 'AE', 'TR']) assert.ok(codes.includes(c), c);
-  for (const c of ['RU', 'BY', 'UK', 'XK']) assert.ok(!codes.includes(c), `${c} is not a market`);
+  for (const c of ['GB', 'DE', 'FR', 'NO', 'CH', 'UA', 'IS', 'VA', 'CA', 'AU', 'NZ', 'US', 'SA', 'AE', 'TR']) assert.ok(codes.includes(c), c);
+  for (const c of ['RU', 'BY', 'UK', 'XK', 'LY']) assert.ok(!codes.includes(c), `${c} is not a market`);
   assert.ok(cfg.countries.every((c) => c.length === 4 && c[2]), 'English and Arabic names and a region');
 });
 
@@ -275,8 +275,8 @@ test('checkout: the real address decides, postal codes are checked, a changed to
   // Libya has no route yet: even a warehouse product cannot be ordered there once Libya is enforced
   enforce('LY');
   const ly = await api('POST', '/api/buyer/checkout', { items: item, shipping_address: { name: 'B', phone: '+218 91 000 0000', country_code: 'LY', city: 'Tripoli', line1: 'Street 1' } }, { token: T.buyer });
-  assert.equal(ly.status, 409); assert.equal(ly.body.details.lines[0].reason, 'unavailable');
-  assert.equal((await api('GET', '/api/catalog', null, { country: 'LY' })).body.total, 0, 'a selectable market can have an empty catalogue');
+  assert.equal(ly.status, 409); assert.equal(ly.body.code, 'DESTINATION_UNAVAILABLE');
+  assert.deepEqual((await api('GET', '/api/catalog', null, { country: 'LY' })).body, (await api('GET', '/api/catalog')).body);
 });
 
 test('delivery country preference: saved for signed-in customers; geo lookup answers only markets', async () => {
@@ -352,4 +352,23 @@ test('supplier outage after expiry: verified products stay in the enforced shop 
   db.settings.update('eligibility_state', { ...db.settings.get('eligibility_state'), paused: {} });
   E.writeRecord(g.id, 'IE', sku, 'cj_direct', rec);
   assert.equal(E.variantState(db.listings.get(g.id), g.skus[0], 'IE').state, 'eligible');
+});
+
+test('without a destination a KINAN direct product shows its item price, excluding the embedded supplier freight', async () => {
+  const landed = require('../src/services/landed');
+  const seller = require('../src/services/buyforme').systemSeller();
+  const sku = { mp_sku_id: 'test-item-only', props: 'One', price: 19.99, cost_sale: 10, stock: 5 };
+  const listing = db.listings.insert({
+    seller_id: seller.id, status: 'active', source: 'aliexpress', fulfillment: 'direct',
+    title: 'Destination-free price fixture', description: 'Destination-free price fixture', category: 'home',
+    images: ['https://img.example/item.jpg'], currency: 'usd', review: { state: 'approved' }, skus: [sku],
+    sourcing: { gb_fee: 5, eu_fee: 7 }
+  });
+  const expected = landed.priceFor(listing, sku, null, { productOnly: true });
+  assert.ok(expected < landed.priceFor(listing, sku));
+  const card = (await api('GET', '/api/catalog?q=Destination-free%20price&view=card')).body.items[0];
+  const detail = (await api('GET', `/api/catalog/${listing.id}`)).body;
+  assert.equal(card.min_price, expected);
+  assert.equal(card.delivered_price, undefined);
+  assert.equal(detail.skus[0].price, expected);
 });

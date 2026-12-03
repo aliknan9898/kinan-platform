@@ -1,6 +1,6 @@
 <!doctype html>
 <!-- Copyright (c) 2026 Ali Almadhoun Mohammed Kinan. All rights reserved. Proprietary — see LICENSE. -->
-<html lang="en">
+<html lang="en" dir="ltr" data-langs="en ar">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
@@ -347,7 +347,7 @@
   @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .euship { color: #5fd3a3; } }
 .trk{border-top:1px solid var(--line,#e5e7eb);padding-top:10px;display:grid;gap:8px}.trkl{list-style:none;margin:0;padding:0 0 0 14px;border-inline-start:2px solid var(--brand,#0f766e);display:grid;gap:10px}.trkl li{position:relative}.trkl li:before{content:'';position:absolute;inset-inline-start:-20px;top:5px;width:10px;height:10px;border-radius:50%;background:var(--brand,#0f766e)}
 
-/* ---------- delivery country (first-launch selector, header, availability) ---------- */
+/* ---------- delivery country (optional selector, header, availability) ---------- */
 .deliverbar { border-top: 1px solid var(--line); }
 .deliverbar .wrap { min-height: 36px !important; gap: 8px; }
 .cchip { display: inline-flex; align-items: center; gap: 8px; border: 0; background: none; color: var(--ink-2); font: 500 13.5px var(--font-body); padding: 6px 2px; cursor: pointer; border-radius: 8px; }
@@ -393,18 +393,6 @@ dialog.cdlg { width: min(520px, 100vw); max-height: min(720px, 100dvh); border-r
 .cline-why { color: var(--bad, #b42318); font-size: 13px; font-weight: 600; }
 .cartblock { display: grid; gap: 8px; justify-items: start; padding: 12px 14px; border-radius: 12px; background: color-mix(in srgb, var(--bad, #b42318) 8%, var(--surface)); color: var(--ink); font-size: 14px; }
 
-/* ---------- Libya market ---------- */
-.lybar { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; padding: 8px 0; font-size: 13.5px; }
-.lybar select { width: auto; min-height: 36px; padding: 6px 10px; border-radius: 10px; }
-.lybar .lyhint { color: var(--ink-2); }
-.lyroute { display: inline-flex; align-items: center; gap: 6px; font: 600 12px var(--font-body); padding: 3px 9px; border-radius: 99px; background: var(--jade-soft, #e3f3ec); color: var(--jade); }
-.lyroute.imp { background: color-mix(in srgb, var(--marigold, #f2bb03) 22%, var(--surface)); color: var(--ink); }
-.lychips { display: flex; gap: 8px; flex-wrap: wrap; margin: 4px 0 12px; }
-.lychips button { border: 1px solid var(--line); background: var(--surface); color: var(--ink); border-radius: 99px; padding: 7px 14px; font: 600 13px var(--font-body); cursor: pointer; }
-.lychips button[aria-pressed="true"] { background: var(--jade); border-color: var(--jade); color: var(--jade-ink, #fff); }
-.lydel { border: 1px solid var(--line); border-radius: 14px; padding: 12px 14px; display: grid; gap: 6px; }
-.lydel h4 { margin: 0; font-size: 14.5px; display: flex; justify-content: space-between; gap: 8px; }
-.lysum > div:not(.lydel) { display: flex; justify-content: space-between; gap: 10px; }
 </style>
 </head>
 <body class="has-tabbar">
@@ -429,7 +417,7 @@ dialog.cdlg { width: min(520px, 100vw); max-height: min(720px, 100dvh); border-r
     <button class="iconbtn" data-theme-toggle aria-label="Dark mode"></button>
     <a class="iconbtn" href="#/cart" aria-label="Cart" id="nav-cart"></a>
   </div>
-  <div class="deliverbar"><div class="wrap"><button type="button" class="cchip" id="cchip" aria-haspopup="dialog" data-no-tr></button><span id="lybar" class="lybar" hidden data-no-tr></span></div></div>
+  <div class="deliverbar"><div class="wrap"><button type="button" class="cchip" id="cchip" aria-haspopup="dialog" data-no-tr></button></div></div>
 </header>
 <main id="view" class="wrap"></main>
 <div id="foot"></div>
@@ -490,7 +478,7 @@ const Cart = {
   }
 };
 const countryName = (c) => ((cfg.countries || []).find(([k]) => k === c) || [c, c])[1];
-const savedAddress = () => { try { return JSON.parse(localStorage.getItem('kinan_addr') || '{}'); } catch { return {}; } };
+const savedAddress = () => { try { const address = JSON.parse(localStorage.getItem('kinan_addr') || '{}'); return address.country_code === 'LY' ? {} : address; } catch { return {}; } };
 
 // ---------- where the customer is and which currency they read prices in ----------
 const PIN_IC = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21s-7-6.2-7-11.5a7 7 0 0 1 14 0C19 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/></svg>';
@@ -514,36 +502,20 @@ function tzCountry() {
   return '';
 }
 /** The delivery country the customer confirmed (see DeliveryCountry below), or null. */
-function confirmedCountry() { try { const v = JSON.parse(localStorage.getItem('kinan_country') || 'null'); return v && /^[A-Z]{2}$/.test(v.code) ? v.code : null; } catch { return null; } }
+function confirmedCountry() { try { const v = JSON.parse(localStorage.getItem('kinan_country') || 'null'); return v && v.code !== 'LY' && /^[A-Z]{2}$/.test(v.code) ? v.code : null; } catch { return null; } }
 const Locale = {
   get() {
     let s = {}; try { s = JSON.parse(localStorage.getItem('kinan_locale') || '{}'); } catch {}
     if (s.v !== 2) s = {}; // older versions saved a guess from the phone language (often "US"): guess again
-    const guess = savedAddress().country_code || tzCountry() || (navigator.language.split('-')[1] || '').toUpperCase() || 'US';
-    // the delivery country the customer confirmed wins; then a saved address, an earlier choice, a guess
-    const country = confirmedCountry() || savedAddress().country_code || s.country || guess;
+    const country = confirmedCountry();
     // the currency chosen in Account (USD / EUR / GBP) wins over the country's
     const own = ['USD', 'EUR', 'GBP'].includes(s.cur) && (s.cur === String(cfg.currency || 'usd').toUpperCase() || (cfg.fx && cfg.fx.rates && cfg.fx.rates[s.cur])) ? s.cur : null;
-    return { country, currency: own || currencyFor(country), cur: own, chosen: Boolean(s.country || savedAddress().country_code) };
+    return { country, currency: own || (country ? currencyFor(country) : String(cfg.currency || 'USD').toUpperCase()), cur: own, chosen: Boolean(confirmedCountry()) };
   },
   set(v) { try { localStorage.setItem('kinan_locale', JSON.stringify({ ...Locale.get(), ...v, v: 2 })); } catch {} }
 };
 /** Prices are already shown in the customer's own currency: no second, approximate price any more. */
 function localPrice() { return ''; }
-/** Dialog: where the order goes. The country decides the shipping price and the currency (USD / EUR / GBP). */
-function pickLocale(after, first = false) {
-  const cur = Locale.get(); const d = document.createElement('dialog');
-  d.innerHTML = `<form method="dialog" class="stack" style="padding:20px;max-width:420px"><h2>${first ? 'Where should we deliver?' : 'Deliver to'}</h2>
-    <p class="muted" style="margin:0">Choose your country to see the full price with shipping, in your currency.</p>
-    <label>Country<select name="country">${KinanLang.sortCountries(cfg.countries).map(([c, n]) => `<option value="${esc(c)}" ${c === cur.country ? 'selected' : ''}>${esc(n)}</option>`).join('')}</select></label>
-    <div class="muted small" id="curnote"></div>
-    <div class="row"><button class="btn" value="ok">Save</button>${first ? '' : '<button class="btn ghost" value="cancel">Cancel</button>'}</div></form>`;
-  document.body.append(d);
-  const note = () => { const c = currencyFor(d.querySelector('[name=country]').value); d.querySelector('#curnote').textContent = `Prices and payment in ${({ USD: 'US dollars (USD)', EUR: 'euros (EUR)', GBP: 'pounds sterling (GBP)' })[c] || c}.`; };
-  d.querySelector('[name=country]').onchange = note; note();
-  d.onclose = () => { if (d.returnValue === 'ok' || first) { const f = d.querySelector('form'); Locale.set({ country: f.country.value }); renderLocaleChip(); if (after) after(); } d.remove(); };
-  d.showModal();
-}
 /** The customer's full delivery address (kept on this phone, used at checkout). */
 const hasAddress = () => { const a = savedAddress(); return Boolean(a.country_code && a.city && a.line1 && a.name && a.phone); };
 /** Several delivery addresses; the chosen one is used for prices and checkout. Kept on the phone and in the account. */
@@ -583,7 +555,7 @@ const Book = {
 };
 const addrLine = (a) => [a.line1, a.line2, a.city, a.postal_code, countryName(a.country_code)].filter(Boolean).join(', ');
 function addressDialog(after, { first = false, edit = null } = {}) {
-  const a = edit ? { ...edit } : first || !Book.list().length ? { name: (me && me.name) || '', ...savedAddress() } : { name: (me && me.name) || '' }; if (!a.country_code) a.country_code = Locale.get().country;
+  const a = edit ? { ...edit } : first || !Book.list().length ? { name: (me && me.name) || '', ...savedAddress() } : { name: (me && me.name) || '' }; if (!a.country_code) a.country_code = DeliveryCountry.get() || '';
   const d = document.createElement('dialog'); d.className = 'addrdlg';
   d.innerHTML = `<form class="stack" style="padding:20px;max-width:460px" novalidate><h2 style="margin:0">${edit ? 'Edit address' : first ? 'Where should we deliver?' : 'Delivery address'}</h2>
     <p class="muted" style="margin:0">Add your full address to see the exact price with shipping, in your currency. We keep it for checkout.</p>
@@ -615,10 +587,10 @@ function addressDialog(after, { first = false, edit = null } = {}) {
   };
   d.showModal();
 }
-function localeLabel() { const l = Locale.get(); const a = savedAddress(); return `<span>${esc(hasAddress() ? `${a.city}, ${countryName(l.country)}` : countryName(l.country))}</span> · ${esc({ USD: '$ USD', EUR: '€ EUR', GBP: '£ GBP' }[l.currency] || l.currency)}`; }
+function localeLabel() { const l = Locale.get(); const a = savedAddress(); if (!DeliveryCountry.get()) return esc(cs('field')); return `<span>${esc(hasAddress() ? `${a.city}, ${countryName(l.country)}` : countryName(l.country))}</span> · ${esc({ USD: '$ USD', EUR: '€ EUR', GBP: '£ GBP' }[l.currency] || l.currency)}`; }
 function renderLocaleChip() { $$('.locchip').forEach((b) => { b.innerHTML = `${PIN_IC}<span>Deliver to</span> <b>${localeLabel()}</b>`; b.onclick = () => addressDialog(route); }); }
 
-// ---------- delivery country: first-launch selector, header chip, change flow ----------
+// ---------- delivery country: optional selector, header chip, change flow ----------
 const CSTR = {
   title: ['Where should we deliver your order?', 'أين تريد استلام طلبك؟'],
   sub: ['We’ll show products that ship to your country.', 'نعرض المنتجات المتاحة للشحن إلى بلدك'],
@@ -636,7 +608,7 @@ const CSTR = {
   outside: ['We don’t deliver to %s yet. Choose another country.', 'لا نوصل إلى %s حاليًا. اختر بلدًا آخر'],
   found: ['Is this right? We found: %s', 'هل هذا صحيح؟ وجدنا: %s'],
   suggested: ['Suggested', 'مقترح'],
-  europe: ['Europe', 'أوروبا'], americas: ['North America', 'أمريكا الشمالية'], oceania: ['Oceania', 'أوقيانوسيا'], libya: ['Libya', 'ليبيا'], other: ['More countries', 'دول أخرى'],
+  europe: ['Europe', 'أوروبا'], americas: ['North America', 'أمريكا الشمالية'], oceania: ['Oceania', 'أوقيانوسيا'], other: ['More countries', 'دول أخرى'],
   close: ['Close', 'إغلاق'],
   changeCountry: ['Change country', 'تغيير البلد'],
   unavailTitle: ['Not available in %s', 'غير متاح في %s'],
@@ -649,22 +621,9 @@ const CSTR = {
   why_variant_not_found: ['This option is no longer available.', 'هذا الخيار لم يعد متاحًا.'],
   cartBlocked: ['Some items can’t be delivered to %s. Remove them or change the country to check out.', 'بعض المنتجات لا يمكن توصيلها إلى %s. احذفها أو غيّر البلد لإتمام الطلب.'],
   changed: ['Delivery country: %s', 'بلد التوصيل: %s'],
+  productOnly: ['Product price · shipping excluded', 'سعر المنتج دون الشحن'],
   totalChanged: ['The total is now %s after we checked your address. Confirm to continue.', 'أصبح الإجمالي %s بعد التحقق من عنوانك. أكّد للمتابعة.'],
   confirmTotal: ['Confirm and continue', 'تأكيد ومتابعة'],
-  lyCity: ['Your city', 'مدينتك'], lyCityPrompt: ['Choose your city to check local delivery', 'اختر مدينتك للتحقق من التوصيل المحلي'], lyAll: ['All', 'الكل'],
-  lyLocal: ['In stock in Libya', 'متوفر داخل ليبيا'], lyChina: ['Ships from China', 'يُشحن من الصين'], lyDirect: ['Ships direct from the supplier', 'شحن مباشر من المورد'],
-  lyArea: ['Area', 'المنطقة'], lyLandmark: ['Landmark (optional)', 'علامة مميزة (اختياري)'], lyAddress: ['Street and building', 'الشارع والمبنى'], lyName: ['Recipient name', 'اسم المستلم'], lyPhone: ['Mobile number', 'رقم الهاتف المحمول'],
-  lyPin: ['Add a map pin', 'إضافة موقع على الخريطة'], lyPinOk: ['Pin added', 'تمت إضافة الموقع'], lyPinNeeded: ['This city needs a map pin for delivery.', 'هذه المدينة تتطلب تحديد الموقع على الخريطة للتوصيل.'],
-  lyDelivery: ['Delivery', 'التوصيل'], lyDays: ['%s days', '%s أيام'], lyItems: ['Items', 'المنتجات'], lyTotal: ['Total', 'الإجمالي'], lyIncludes: ['Includes: %s', 'يشمل: %s'], lyDue: ['Payable on delivery in addition: %s', 'يُدفع عند الاستلام إضافةً: %s'],
-  lyCod: ['Cash on delivery', 'الدفع عند الاستلام'], lyCodNo: ['Cash on delivery is not available for this order (%s).', 'الدفع عند الاستلام غير متاح لهذا الطلب (%s).'], lyOnlineSoon: ['Online payment for Libya is coming soon.', 'الدفع الإلكتروني في ليبيا قريبًا.'],
-  lyPlace: ['Place order', 'تأكيد الطلب'], lyPlaced: ['Your order is placed. We will call you to confirm it.', 'تم تسجيل طلبك. سنتصل بك لتأكيده.'], lyOrders: ['KINAN orders', 'طلبات KINAN'], lyCheckout: ['Delivery details', 'بيانات التوصيل'],
-  lyClosed: ['Kinan Libya is opening soon.', 'متجر كنان في ليبيا يفتح قريبًا.'], lyNoCity: ['We don’t deliver this product to your city yet.', 'لا نوصل هذا المنتج إلى مدينتك حاليًا.'],
-  lySeparate: ['Each delivery arrives separately, with its own charge.', 'كل شحنة تصل بشكل منفصل وبرسوم خاصة بها.'],
-  why_not_delivered_to_city: ['We don’t deliver this product to your city yet.', 'لا نوصل هذا المنتج إلى مدينتك حاليًا.'], why_libya_only: ['Available only in Libya.', 'متاح في ليبيا فقط.'],
-  why_not_available_in_libya: ['Not available in Libya.', 'غير متاح في ليبيا.'], why_see_libya_offer: ['Available in Libya as a local offer.', 'متاح في ليبيا كعرض محلي.'],
-  why_route_not_covered: ['No delivery to this city for this product.', 'لا يوجد توصيل لهذا المنتج إلى هذه المدينة.'], why_route_not_verified: ['Delivery route not confirmed yet.', 'مسار التوصيل غير مؤكد بعد.'],
-  why_missing_china_quote: ['Shipping price not confirmed yet.', 'سعر الشحن غير مؤكد بعد.'], why_invalid_quantity: ['Check the quantity.', 'تحقق من الكمية.'],
-  cod_off: ['off', 'غير مفعّل'], cod_not_in_area: ['not in your area', 'غير متاح في منطقتك'], cod_not_on_route: ['not for this delivery', 'غير متاح لهذه الشحنة'], cod_not_for_imports: ['not for imported items', 'غير متاح للمنتجات المستوردة'], cod_over_limit: ['order too large', 'قيمة الطلب كبيرة'], cod_no_carrier: ['no courier yet', 'لا توجد شركة توصيل بعد']
 };
 const cs = (k, arg) => { const v = (CSTR[k] || [k, k])[KinanLang.lang === 'ar' ? 1 : 0]; return arg === undefined ? v : v.replace('%s', arg); };
 const CHEV = '<svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg>';
@@ -677,7 +636,7 @@ const DeliveryCountry = {
   get: () => confirmedCountry(),
   /** Confirm a country: kept on this device (and the account), the catalogue reloads, the cart is checked again. */
   set(code, { quiet = false } = {}) {
-    if (!/^[A-Z]{2}$/.test(code || '')) return;
+    if (!markets().some((market) => market.code === code)) return;
     const prev = DeliveryCountry.get();
     try { localStorage.setItem(DeliveryCountry.KEY, JSON.stringify({ code, at: Date.now(), v: 1 })); } catch {}
     window.KinanCountry = code;
@@ -685,39 +644,17 @@ const DeliveryCountry = {
     if (me && me.role === 'buyer' && me.delivery_country !== code) { me.delivery_country = code; api('/api/buyer/profile', 'PATCH', { delivery_country: code }).catch(() => {}); }
     api('/api/country/confirm', 'POST', { country: code }).catch(() => {});
     renderCountryChip(); renderLocaleChip();
-    loadLibya().then(() => { if (prev !== code && !quiet) { toast(cs('changed', marketName(code))); route(); } });
+    if (prev !== code && !quiet) { toast(cs('changed', marketName(code))); route(); }
   },
   /** Choices made before this feature (an explicit country, or the account's) count as confirmed. */
   migrate() {
     if (DeliveryCountry.get()) return;
     let old = {}; try { old = JSON.parse(localStorage.getItem('kinan_locale') || '{}'); } catch {}
     const known = (c) => markets().some((m) => m.code === c);
-    const code = (me && me.delivery_country) || (old.v === 2 && old.country) || savedAddress().country_code;
+    const code = [me?.delivery_country, old.v === 2 && old.country, savedAddress().country_code].find(known);
     if (code && known(code)) { try { localStorage.setItem(DeliveryCountry.KEY, JSON.stringify({ code, at: Date.now(), v: 1, migrated: true })); } catch {} }
   }
 };
-// ---------- Libya: own catalogue in LYD, city choice, route labels ----------
-let lyInfo = null;
-const isLY = () => DeliveryCountry.get() === 'LY' && lyInfo && lyInfo.open;
-const lyCity = () => { try { return localStorage.getItem('kinan_ly_city') || ''; } catch { return ''; } };
-const lyCityObj = () => (lyInfo?.cities || []).find((c) => c.id === lyCity()) || null;
-const lyName = (x) => (x ? (KinanLang.lang === 'ar' ? x.name_ar : x.name_en || x.name_ar) : '');
-async function loadLibya() {
-  if (DeliveryCountry.get() !== 'LY') { lyInfo = null; window.KinanCity = undefined; renderLyBar(); return; }
-  lyInfo = await api('/api/ly/info').catch(() => null);
-  window.KinanCity = lyCity() || undefined;
-  // Arabic by default for Libya, unless the customer chose a language themselves
-  if (lyInfo && lyInfo.open && KinanLang.mode && KinanLang.mode() === 'auto' && KinanLang.lang !== 'ar') { try { if (!sessionStorage.getItem('ly_ar')) { sessionStorage.setItem('ly_ar', '1'); KinanLang.set('ar'); } } catch {} }
-  renderLyBar();
-}
-function renderLyBar() {
-  const bar = $('#lybar'); if (!bar) return;
-  if (!isLY()) { bar.hidden = true; bar.innerHTML = ''; return; }
-  bar.hidden = false;
-  bar.innerHTML = `<label class="lyhint" for="lycity">${esc(lyCity() ? cs('lyCity') : cs('lyCityPrompt'))}</label><select id="lycity"><option value="">—</option>${lyInfo.cities.map((c) => `<option value="${esc(c.id)}" ${c.id === lyCity() ? 'selected' : ''}>${esc(lyName(c))}</option>`).join('')}</select>`;
-  bar.querySelector('#lycity').onchange = (e) => { try { localStorage.setItem('kinan_ly_city', e.target.value); } catch {} window.KinanCity = e.target.value || undefined; route(); };
-}
-const lyRouteBadge = (p) => (p.route_label ? `<span class="lyroute ${p.route === 'local' ? '' : 'imp'}" data-no-tr>${esc(KinanLang.lang === 'ar' ? p.route_label.ar : p.route_label.en)}</span>` : '');
 function renderCountryChip() {
   const b = $('#cchip'); if (!b) return;
   const code = DeliveryCountry.get();
@@ -726,7 +663,7 @@ function renderCountryChip() {
   b.onclick = () => countrySelector();
 }
 /**
- * The country selector. first = shown before the catalogue when no country is confirmed (cannot be dismissed).
+ * Open the country selector on demand, leaving the catalogue available until a choice is confirmed.
  * Searchable list (combobox + listbox), keyboard: arrows, Home/End, Enter; location only on request.
  */
 function locateDeliveryCountry() {
@@ -738,7 +675,7 @@ function locateDeliveryCountry() {
   });
 }
 
-function countrySelector({ first = false, after = null } = {}) {
+function countrySelector() {
   document.querySelector('dialog.cdlg')?.remove();
   const all = markets();
   const guess = (() => { const t = tzCountry(); return all.some((m) => m.code === t) ? t : null; })();
@@ -747,7 +684,7 @@ function countrySelector({ first = false, after = null } = {}) {
   const ar = KinanLang.lang === 'ar';
   const d = document.createElement('dialog'); d.className = 'cdlg'; d.setAttribute('data-no-tr', ''); d.setAttribute('aria-labelledby', 'ctitle'); d.dir = ar ? 'rtl' : 'ltr';
   d.innerHTML = `<form method="dialog" novalidate>
-    <div class="chead">${first ? '' : `<button type="button" class="cclose" aria-label="${esc(cs('close'))}">×</button>`}
+    <div class="chead"><button type="button" class="cclose" aria-label="${esc(cs('close'))}">×</button>
       <div class="cemblem" aria-hidden="true">${PIN_IC}</div>
       <h2 id="ctitle">${esc(cs('title'))}</h2><p class="csub">${esc(cs('sub'))}</p></div>
     <div class="ctools">
@@ -766,7 +703,7 @@ function countrySelector({ first = false, after = null } = {}) {
   const paint = () => {
     const term = norm(q.value.trim());
     const match = (m) => !term || norm(m.en).includes(term) || norm(m.ar).includes(term) || m.code.toLowerCase() === term;
-    const order = ['europe', 'americas', 'oceania', 'libya', 'other'];
+    const order = ['europe', 'americas', 'oceania', 'other'];
     const sorted = all.filter(match).sort((a, b) => nameOf(a).localeCompare(nameOf(b), ar ? 'ar' : 'en'));
     const groups = [];
     if (!term && suggested) { const m = all.find((x) => x.code === suggested); if (m) groups.push(['suggested', [m]]); }
@@ -809,14 +746,14 @@ function countrySelector({ first = false, after = null } = {}) {
     locateDeliveryCountry().then((r) => {
         if (seq !== locSeq) return;
         if (!r.country) return fail(r.detected ? 'outside' : 'failed', r.detected ? (new Intl.DisplayNames([KinanLang.lang], { type: 'region' }).of(r.detected) || r.detected) : undefined);
-        btn.removeAttribute('aria-busy'); suggested = r.country; q.value = ''; paint(); choose(r.country);
+        btn.removeAttribute('aria-busy'); suggested = all.some((market) => market.code === r.country) ? r.country : null; if (!suggested) return fail('failed'); q.value = ''; paint(); choose(r.country);
         status.className = 'cstatus'; status.textContent = cs('found', marketName(r.country)); ok.focus();
     }).catch((err) => fail(err?.code === 1 ? 'denied' : 'failed'));
   };
-  const done = () => { if (!chosen) return; const code = chosen; d.close(); d.remove(); DeliveryCountry.set(code, { quiet: first }); if (after) after(code); };
+  const done = () => { if (!chosen) return; const code = chosen; d.close(); d.remove(); DeliveryCountry.set(code); };
   ok.onclick = done;
-  if (!first) { d.querySelector('.cclose').onclick = () => { d.close(); d.remove(); }; d.addEventListener('cancel', () => d.remove()); }
-  else d.addEventListener('cancel', (e) => e.preventDefault());
+  d.querySelector('.cclose').onclick = () => { d.close(); d.remove(); };
+  d.addEventListener('cancel', () => d.remove());
   paint(); choose(chosen); ok.disabled = !chosen;
   d.showModal(); setTimeout(() => q.focus(), 30);
   return d;
@@ -967,7 +904,7 @@ function trackResult(t) {
 }
 const routes = [
   [/^#\/?$/, home], [/^#\/search\/(.+)$/, (q) => home(decodeURIComponent(q))], [/^#\/s\/([\w-]+)$/, shopPage],
-  [/^#\/p\/([\w-]+)$/, product], [/^#\/cart$/, cart], [/^#\/add\/(.+)$/, addLink], [/^#\/checkout$/, checkout], [/^#\/ly-checkout$/, lyCheckout], [/^#\/pay\/([\w-]+)$/, pay],
+  [/^#\/p\/([\w-]+)$/, product], [/^#\/cart$/, cart], [/^#\/add\/(.+)$/, addLink], [/^#\/checkout$/, checkout], [/^#\/pay\/([\w-]+)$/, pay],
   [/^#\/shops$/, shopsList], [/^#\/c\/([\w-]+)$/, (c) => home('', c)], [/^#\/x\/([\w-]+)(?:\/([\w-]+))?$/, (c, g) => collectionPage(c, g || '')], [/^#\/wallet$/, walletPage], [/^#\/points$/, pointsPage], [/^#\/deals$/, dealsPage], [/^#\/giftcards(?:\/([\w-]+))?$/, (c) => giftcardsPage(c || '')], [/^#\/photo$/, photoPage], [/^#\/photo\/item\/([\w-]+)$/, photoItemPage], [/^#\/request$/, requestPage], [/^#\/saved$/, savedPage],
   [/^#\/track(?:\/([\w%-]+))?$/, trackPage], [/^#\/orders$/, ordersList], [/^#\/orders\/([\w-]+)$/, orderDetail], [/^#\/account$/, account], [/^#\/signin(?:\/(.+))?$/, (next) => signin(next)]
 ];
@@ -976,7 +913,7 @@ const browseViews = new Map();
 const scrollPositions = new Map();
 let displayedPage = null;
 const shopHash = () => !location.hash || location.hash === '#' ? '#/' : location.hash;
-const deliveryContext = () => JSON.stringify([window.KinanCountry, window.KinanCity, Locale.get(), hasAddress(), me?.id]);
+const deliveryContext = () => JSON.stringify([window.KinanCountry, Locale.get(), hasAddress(), me?.id]);
 if ('scrollRestoration' in history) history.scrollRestoration = 'manual';
 
 function rememberPage(map, key, value, limit) {
@@ -1004,7 +941,6 @@ async function route() {
     rememberPage(scrollPositions, key, window.scrollY, 24);
     if (previous.ready && browsingPage(previous.hash)) {
       previous.filters = filters;
-      previous.lyRoute = lyRoute;
       previous.strips = $$('.xstrip', previous.view).map((el) => [el, el.scrollLeft]);
       previous.savedAt = Date.now();
       previous.view.dispatchEvent(new Event('browsehide'));
@@ -1019,7 +955,6 @@ async function route() {
     displayedPage = cached;
     oldView.replaceWith(cached.view);
     filters = cached.filters;
-    lyRoute = cached.lyRoute;
     Search.set(h.startsWith('#/search/') ? decodeURIComponent(h.slice('#/search/'.length)) : '');
     renderLocaleChip();
     for (const [el, left] of cached.strips) el.scrollLeft = left;
@@ -1164,7 +1099,7 @@ function productCard(p) {
   const img = p.images[0];
   return `<a class="card" href="#/p/${esc(p.id)}" data-pid="${esc(p.id)}">
     <div class="ph">${img ? `${K.img(img, 350, 'alt="" loading="lazy"')}` : noImg}${p.deal ? `<span class="dealbadge">−${p.deal.pct}%</span>` : ''}<span class="tag" data-price>${money(p.delivered_price ?? p.min_price, p.currency)}</span></div>
-    <div class="body"><div class="t" dir="auto">${esc(T(p))}</div>${p.deal && p.was_min_price ? `<div class="small"><s class="muted">${money(p.was_min_price, p.currency)}</s> <b class="dealtxt">${KinanLang.t('Deal')}</b></div>` : ''}${p.rating ? stars(p.rating, p.reviews) : ''}${p.route_label ? `<div>${lyRouteBadge(p)}</div>` : `<div class="muted small" data-shipnote>${p.delivered_price != null ? 'Incl. shipping' : p.ship_pending ? 'Calculating shipping…' : '+ shipping'}</div>`}${cardEta(p)}${p.ships_from && EU_WH.has(p.ships_from) ? '<div class="small euship">Ships from Europe</div>' : p.ships_from === 'GB' ? '<div class="small euship">Ships from the UK</div>' : ''}${p.shop ? `<span class="muted row cardshop" role="link" tabindex="0" data-shop="${esc(p.shop.id)}" style="gap:6px">${shopLogo(p.shop, 'sm')}<span>${esc(p.shop.name)}</span></span>` : ''}</div></a>`;
+    <div class="body"><div class="t" dir="auto">${esc(T(p))}</div>${p.deal && p.was_min_price ? `<div class="small"><s class="muted">${money(p.was_min_price, p.currency)}</s> <b class="dealtxt">${KinanLang.t('Deal')}</b></div>` : ''}${p.rating ? stars(p.rating, p.reviews) : ''}<div class="muted small" data-shipnote>${!DeliveryCountry.get() ? esc(cs('productOnly')) : p.delivered_price != null ? 'Incl. shipping' : p.ship_pending ? 'Calculating shipping…' : '+ shipping'}</div>${cardEta(p)}${p.ships_from && EU_WH.has(p.ships_from) ? '<div class="small euship">Ships from Europe</div>' : p.ships_from === 'GB' ? '<div class="small euship">Ships from the UK</div>' : ''}${p.shop ? `<span class="muted row cardshop" role="link" tabindex="0" data-shop="${esc(p.shop.id)}" style="gap:6px">${shopLogo(p.shop, 'sm')}<span>${esc(p.shop.name)}</span></span>` : ''}</div></a>`;
 }
 // The shop name and logo on a card open the shop (the rest of the card opens the product)
 const openCardShop = (e) => {
@@ -1175,6 +1110,7 @@ const openCardShop = (e) => {
 document.addEventListener('click', openCardShop, true); document.addEventListener('keydown', openCardShop, true);
 /** Delivery time under each product card: the server's estimate for this country, else the measured time. */
 function cardEta(p) {
+  if (!DeliveryCountry.get()) return '';
   const days = p.eta ? (p.eta[0] < p.eta[1] ? `${p.eta[0]}–${p.eta[1]}` : String(p.eta[1])) : realDays(p, window.KinanCountry || Locale.get().country);
   return days ? `<div class="small muted cardeta">🚚 ${KinanLang.t('Delivery')} <b dir="ltr">${esc(days)}</b> ${KinanLang.t('days')}</div>` : '';
 }
@@ -1199,9 +1135,8 @@ function wireToolbar(reload) {
   f.onsubmit = (e) => { e.preventDefault(); filters = { sort: f.sort.value, min_price: f.min_price.value, max_price: f.max_price.value }; reload(); };
 }
 const toBase = (v) => { const r = (cfg.fx && cfg.fx.rates && cfg.fx.rates[Locale.get().currency]) || 1; return String(Math.round((Number(v) / r) * 100) / 100); };
-let lyRoute = '';
 // view=card: every list below renders product cards only, so the server sends just what a card shows
-const catalogQuery = (extra) => new URLSearchParams({ limit: 100, view: 'card', sort: filters.sort, ...(isLY() && lyRoute ? { route: lyRoute } : {}), ...(hasAddress() ? { country: Locale.get().country } : {}), ...(filters.min_price ? { min_price: toBase(filters.min_price) } : {}), ...(filters.max_price ? { max_price: toBase(filters.max_price) } : {}), ...extra }).toString();
+const catalogQuery = (extra) => new URLSearchParams({ limit: 100, view: 'card', sort: filters.sort, ...(filters.min_price ? { min_price: toBase(filters.min_price) } : {}), ...(filters.max_price ? { max_price: toBase(filters.max_price) } : {}), ...extra }).toString();
 const catalogPageSize = 24;
 let firstCatalog;
 function fetchCatalogPage(query) {
@@ -1245,10 +1180,8 @@ async function home(q = '', category = '') {
     ${!q && !category && depts().length ? `<div class="sechead"><h2>${KinanLang.t('Shop by department')}</h2></div><div class="depts">${depts().map((d) => `<a class="dept" href="#/x/${esc(d.id)}"><span class="di">${d.image ? `${K.img(d.image, 350, 'alt="" loading="lazy"')}` : d.emoji}</span><b>${esc(KinanLang.lang === 'ar' && d.name_ar ? d.name_ar : d.name)}</b><span class="n">${d.count}</span></a>`).join('')}</div>${depts().slice(0, 4).map((d) => `<section class="aisle"><div class="sechead"><h2>${d.emoji} ${esc(KinanLang.lang === 'ar' && d.name_ar ? d.name_ar : d.name)}</h2><a href="#/x/${esc(d.id)}">${KinanLang.t('See all')} →</a></div><div class="xstrip" data-aisle="${esc(d.id)}"></div></section>`).join('')}` : ''}
     <div class="cats" id="cats"></div>
     <div class="sechead"><h2>${q ? 'Products' : category ? esc((cfg.categories || []).find((c) => c.id === category)?.en || 'Products') : 'All products'}</h2></div>
-    ${isLY() ? `<div class="lychips" role="group" data-no-tr>${[['', cs('lyAll')], ['local', cs('lyLocal')], ['china', cs('lyChina')]].map(([r, t]) => `<button type="button" data-lyroute="${r}" aria-pressed="${lyRoute === r}">${esc(t)}</button>`).join('')}</div>${!lyCity() ? `<p class="muted small" data-no-tr>${esc(cs('lyCityPrompt'))}</p>` : ''}` : ''}
     ${toolbar()}
     <div id="results">${skeletonGrid()}</div>`;
-  $$('[data-lyroute]').forEach((b) => b.onclick = () => { lyRoute = b.dataset.lyroute; void route(); });
   Search.set(q);
   // The catalog API is paginated; keep fetching subsequent pages on demand.
   // Reset the cursor when search, category or toolbar filters change.
@@ -1587,32 +1520,6 @@ function unavailableProduct(p) {
   $('#uchange').onclick = () => countrySelector();
   api(`/api/catalog/${encodeURIComponent(p.id)}/similar`).then((d) => { const el = $('#similar'); if (el && d.items.length) el.innerHTML = `<div class="sechead"><h2>${KinanLang.t('You may also like')}</h2></div><div class="grid">${d.items.slice(0, 8).map(productCard).join('')}</div>`; }).catch(() => {});
 }
-/** A Libya offer: LYD price, route, delivery for the chosen city, options, add to cart. */
-async function lyProduct(id) {
-  const v = $('#view');
-  if (!isLY()) { v.innerHTML = `<div class="empty" data-no-tr><h3>${esc(cs('why_libya_only'))}</h3><button class="btn" id="lyswitch">${esc(cs('changeCountry'))}</button></div>`; $('#lyswitch').onclick = () => countrySelector(); return; }
-  const p = await api(`/api/catalog/${encodeURIComponent(id)}`);
-  const ok = p.availability?.available !== false;
-  let sku = (p.skus || []).find((x) => x.in_stock) || null; let qty = 1;
-  const title = KinanLang.lang === 'ar' ? (p.title_ar || p.title) : (p.title || p.title_ar);
-  const desc = KinanLang.lang === 'ar' ? (p.description_ar || p.description) : (p.description || p.description_ar);
-  const d = p.delivery;
-  v.innerHTML = `<a class="back" href="#/">${ICONS.back} ${esc(KinanLang.t('All products'))}</a>
-    <div class="pdp" data-no-tr><div class="gallery"><div class="main">${p.images[0] ? K.img(p.images[0], 700, 'alt=""') : noImg}</div></div>
-      <div class="stack-lg" style="align-content:start">
-        <div class="stack">${lyRouteBadge(p)}<h1 style="font-size:clamp(22px,3.4vw,30px)" dir="auto">${esc(title)}</h1><div><span class="tag lg" id="lyprice">${money(sku ? sku.price : p.min_price, 'LYD')}</span></div></div>
-        ${!ok ? `<div class="unavail" role="status"><p style="margin:0">${esc(cs(`why_${p.availability.reason}`))}</p></div>` : ''}
-        ${(p.skus || []).length > 1 ? `<div class="variants" id="lyvars">${p.skus.map((x) => `<button type="button" data-v="${esc(x.mp_sku_id)}" ${x.in_stock ? '' : 'disabled'} class="${sku && x.mp_sku_id === sku.mp_sku_id ? 'on' : ''}">${esc(x.props)}</button>`).join('')}</div>` : ''}
-        <div class="row"><div class="qty"><button type="button" id="qm" aria-label="−">−</button><input id="qv" inputmode="numeric" value="1" aria-label="Quantity"><button type="button" id="qp" aria-label="+">+</button></div></div>
-        <div class="row"><button class="btn" id="add" style="flex:1" ${ok && sku ? '' : 'disabled'}>${esc(KinanLang.t('Add to cart'))}</button></div>
-        <div class="lydel small">${d ? `<h4><span>${esc(cs('lyDelivery'))} · ${esc(lyName(lyCityObj()))}</span><b>${money(d.fee_lyd, 'LYD')}</b></h4><div>${esc(cs('lyDays', d.min_days && d.max_days ? `${d.min_days}–${d.max_days}` : d.max_days || '—'))}</div>${d.includes ? `<div class="muted">${esc(cs('lyIncludes', d.includes))}</div>` : ''}${d.due_on_delivery_lyd ? `<div class="muted">${esc(cs('lyDue', money(d.due_on_delivery_lyd, 'LYD')))}${d.due_on_delivery_note ? ` — ${esc(d.due_on_delivery_note)}` : ''}</div>` : ''}` : `<div>${esc(cs('lyCityPrompt'))}</div>`}</div>
-        ${desc ? `<details class="panel flat pdesc"><summary><b>${KinanLang.t('About this product')}</b></summary><p class="desc" dir="auto" style="margin-top:8px">${esc(plain(desc))}</p></details>` : ''}
-      </div></div>`;
-  $$('#lyvars [data-v]').forEach((b) => b.onclick = () => { sku = p.skus.find((x) => x.mp_sku_id === b.dataset.v); $$('#lyvars [data-v]').forEach((y) => y.classList.toggle('on', y === b)); $('#lyprice').textContent = money(sku.price, 'LYD'); });
-  const setQ = (n) => { qty = Math.max(1, Math.min(sku?.stock || 1, n)); $('#qv').value = qty; };
-  $('#qm').onclick = () => setQ(qty - 1); $('#qp').onclick = () => setQ(qty + 1); $('#qv').onchange = (e) => setQ(Math.floor(Number(e.target.value)) || 1);
-  $('#add').onclick = () => { if (!sku) return; Cart.add({ listing_id: p.id, mp_sku_id: sku.mp_sku_id, qty, title, props: p.skus.length > 1 ? sku.props : '', price: sku.price, currency: 'LYD', image: p.images[0] || null, ly: true, route: p.route }); toast(KinanLang.t('Added to cart')); };
-}
 /**
  * Product pages without waiting: product details are fetched ahead of the tap (cards on screen, a finger or the mouse
  * on a card) and kept for a short while per delivery country. Prefetches do not count as product views; opening the
@@ -1668,7 +1575,6 @@ const pdpSeen = 'IntersectionObserver' in window ? new IntersectionObserver((ent
 if (pdpSeen) new MutationObserver(() => { for (const a of document.querySelectorAll('a[data-pid]:not([data-pf])')) { a.dataset.pf = '1'; pdpSeen.observe(a); } }).observe(document.getElementById('view') || document.body, { childList: true, subtree: true });
 
 async function product(id) {
-  if (String(id).startsWith('lyo_')) return lyProduct(id);
   const v = $('#view');
   // Instant product page: a product fetched ahead (card seen or touched) opens at once; otherwise the card the
   // customer tapped is shown straight away (photo, name, price) while the rest arrives.
@@ -1695,7 +1601,7 @@ async function product(id) {
           <div id="price"></div>
           ${p.deal ? `<div class="dealline"><span class="dealbadge" style="position:static">−${p.deal.pct}%</span><span>${KinanLang.t('Today’s deal · ends in')}</span><span class="countdown" data-countdown="${p.deal.ends}" data-no-tr></span></div>` : ''}
           <div id="ptsline" class="ptsline"></div>
-          ${p.ships_from && Number(cfg.free_shipping_over) > 0 ? `<div class="small muted">🚚 ${KinanLang.t('Free delivery from European warehouses over')} ${money(cfg.free_shipping_over, p.currency)}</div>` : ''}
+          ${DeliveryCountry.get() && p.ships_from && Number(cfg.free_shipping_over) > 0 ? `<div class="small muted">🚚 ${KinanLang.t('Free delivery from European warehouses over')} ${money(cfg.free_shipping_over, p.currency)}</div>` : ''}
           <div id="klarna" class="klarna-msg"></div>
         </div>
         ${p.option_groups ? `<div class="stack" id="optgroups">${p.option_groups.map((g, gi) => `<div class="optgroup"><div class="oghead"><b>${esc(optName(g.name))}:</b><span data-ogsel="${gi}"></span></div>
@@ -1705,13 +1611,13 @@ async function product(id) {
         <div class="row"><button class="btn" id="add" style="flex:1">Add to cart</button><button class="btn ghost" id="buy" style="flex:1">Buy now</button></div>
         <div class="row"><button class="btn quiet" id="share">${ICONS.share} Share</button><button class="btn quiet heart" id="save" type="button">${HEART} <span>Save</span></button>${p.rating ? `<a href="#reviews" class="small" style="text-decoration:none">${stars(p.rating, p.reviews)}</a>` : ''}</div>
         <div class="landed small" id="landed"></div><div class="arrive small" id="eta"></div>
-        <div class="panel flat stack small">
+        ${DeliveryCountry.get() ? `<div class="panel flat stack small">
           <div><b>Shipping:</b> priced for your address · tracking included</div>
           ${p.fulfillment === 'direct' ? `<div class="eta"><div><span class="muted">Delivery</span><b>${esc(realDays(p, Locale.get().country) || cfg.aliexpress?.delivery_days || '10–15')} days</b></div><div><span class="muted">Tracking</span><b>Included</b></div></div>
           <div class="muted">This item is sent in its own parcel, so it may arrive separately from your other items.</div>`
           : `<div class="eta"><div><span class="muted">Preparing your order</span><b>3–7 days</b></div><div><span class="muted">Delivery</span><b>7–15 days</b></div></div>
           <div class="muted">Every item is checked before it ships to you. You get a tracking number as soon as your parcel leaves.</div>`}
-        </div>
+        </div>` : ''}
         ${p.safety ? `<details class="panel flat small"><summary><b>${KinanLang.t('Product safety')}</b></summary><div class="desc" style="margin-top:8px"><ul style="margin:0 0 8px;padding-inline-start:18px">${p.safety.warnings.map((w) => `<li dir="auto">${esc(w)}</li>`).join('')}</ul><p><b>${KinanLang.t('EU responsible person')}:</b> ${esc(p.safety.responsible.name)}, ${esc(p.safety.responsible.address)} · <a href="mailto:${esc(p.safety.responsible.email)}">${esc(p.safety.responsible.email)}</a></p>${p.safety.manufacturer ? `<p><b>${KinanLang.t('Manufacturer')}:</b> ${esc(p.safety.manufacturer.name)}${p.safety.manufacturer.address ? `, ${esc(p.safety.manufacturer.address)}` : ''}</p>` : ''}</div></details>` : ''}
         ${p.return_policy !== undefined ? `<details class="panel flat small"><summary><b>Returns</b></summary><p class="desc" style="margin-top:8px">${esc(p.return_policy || 'Returns are accepted only for items that arrive damaged or different from the listing. Contact Kinan support within 7 days of delivery with photos.')}</p></details>` : ''}
         ${desc ? `<details class="panel flat pdesc"><summary><b>${KinanLang.t('About this product')}</b></summary><p class="desc" dir="auto" style="margin-top:8px">${esc(desc)}</p></details>` : ''}
@@ -1748,7 +1654,7 @@ async function product(id) {
     $$('.thumbs button').forEach((b) => b.classList.toggle('on', Number(b.dataset.i) === imgIdx));
     landed();
     $$('#variants button').forEach((b) => b.classList.toggle('on', b.dataset.sku === sku.mp_sku_id));
-    const noShip = hasAddress() && (p.no_delivery || []).includes(Locale.get().country);
+    const noShip = (p.no_delivery || []).includes(DeliveryCountry.get());
     $('#stock').textContent = noShip ? `${KinanLang.t('Does not deliver to')} ${countryName(Locale.get().country)}` : sku.in_stock ? (sku.stock < 20 ? `Only ${sku.stock} left` : 'In stock') : 'Out of stock';
     $('#add').disabled = $('#buy').disabled = !sku.in_stock || noShip;
     $('#qv').value = qty;
@@ -1760,20 +1666,20 @@ async function product(id) {
   let lq = 0;
   async function landed() {
     const el = $('#landed'); const pr = $('#price'); if (!el || !pr) return; const my = ++lq;
-    if (!hasAddress()) {
-      pr.innerHTML = `<button type="button" class="btn" id="addaddr">Add your address to see the price with shipping</button>`;
-      el.innerHTML = `<div class="muted">The price shown includes shipping to your address. Product only: <b>${money(sku.price * qty, p.currency)}</b></div>`;
-      $('#addaddr').onclick = () => addressDialog(() => paint());
+    const country = DeliveryCountry.get();
+    if (!country) {
+      pr.innerHTML = `<span class="tag lg">${money(sku.price * qty, p.currency)}</span> <span class="muted small">${esc(cs('productOnly'))}</span>`;
+      el.innerHTML = `<button type="button" class="btn ghost" id="choose-pdp-country">${esc(cs('field'))}</button>`;
+      $('#choose-pdp-country').onclick = () => countrySelector();
       return;
     }
-    const loc = Locale.get();
     pr.innerHTML = `<span class="tag lg" style="opacity:.55">…</span>`;
-    const q = await api('/api/shipping/quote', 'POST', { items: [{ listing_id: p.id, mp_sku_id: sku.mp_sku_id, qty }], country_code: loc.country }).catch(() => null);
-    if (my !== lq) return;
+    const q = await api('/api/shipping/quote', 'POST', { items: [{ listing_id: p.id, mp_sku_id: sku.mp_sku_id, qty }], country_code: country }).catch(() => null);
+    if (my !== lq || !pr.isConnected || country !== DeliveryCountry.get()) return;
     if (!q) { pr.innerHTML = `<span class="tag lg">${money(sku.price * qty, p.currency)}</span> <span class="muted small">+ shipping</span>`; return; }
     const itemTotal = q.pricing_subtotal ?? sku.price * qty;
     const total = itemTotal + (q.fee || 0);
-    const days = q.cj?.days ? String(q.cj.days).replace('-', '–') : realDays(p, loc.country) || (p.fulfillment === 'direct' ? (cfg.aliexpress?.delivery_days || '10–15') : (() => { const m = String(q.days || '7–15').match(/(\d+)\D+(\d+)/); return m ? `${Number(m[1]) + 3}–${Math.min(15, Number(m[2]) + 7)}` : '10–15'; })());
+    const days = q.cj?.days ? String(q.cj.days).replace('-', '–') : realDays(p, country) || (p.fulfillment === 'direct' ? (cfg.aliexpress?.delivery_days || '10–15') : (() => { const m = String(q.days || '7–15').match(/(\d+)\D+(\d+)/); return m ? `${Number(m[1]) + 3}–${Math.min(15, Number(m[2]) + 7)}` : '10–15'; })());
     pr.innerHTML = `<span class="tag lg">${money(total, p.currency)}</span> <span class="muted small">${q.fee ? 'including shipping' : 'shipping included'}${qty > 1 ? ` · ${qty} pcs` : ''}</span>`;
     el.innerHTML = `<button class="locchip" type="button"></button>
       <div><span>${q.fee ? `Item ${money(itemTotal, p.currency)} + shipping ${money(q.fee, p.currency)}` : 'Shipping included'}</span> · <span>arrives in about</span> <b>${esc(days)} days</b></div>
@@ -1781,8 +1687,6 @@ async function product(id) {
       <div class="muted">${q.pricing_subtotal !== undefined && !q.fee ? 'Shipping and approved import charges are included in this price.' : q.taxes_included ? 'Import duty and taxes for your country are included in this price — nothing more to pay on delivery.' : q.import_fee ? `Delivery includes the EU import duty (${money(q.import_fee, p.currency)}) — nothing more to pay on delivery.` : 'Import duties or VAT may be charged by your country’s customs on delivery.'}</div>`;
     renderLocaleChip();
   }
-  // Opening a product without an address: ask for it (the customer can still look around)
-  if (!hasAddress()) setTimeout(() => { if (!document.querySelector('dialog[open]') && location.hash.startsWith('#/p/')) addressDialog(() => paint(), { first: true }); }, 500);
   $$('.thumbs button').forEach((b) => b.onclick = () => { imgIdx = Number(b.dataset.i); paint(); });
   // Choosing an option shows its own photo (colour, model…) when it has one
   const showSku = (s) => { const gi = (p.option_groups || []).findIndex((g) => g.values.some((v) => v.image)); const u = s?.image || (gi >= 0 && s?.pick ? p.option_groups[gi].values.find((v) => v.value === s.pick[gi])?.image : null); const i = u ? p.images.indexOf(u) : -1; if (i >= 0) imgIdx = i; };
@@ -1881,17 +1785,17 @@ async function cart() {
             <div class="row"><div class="qty"><button data-dec="${i}" aria-label="Less">−</button><input value="${x.qty}" data-q="${i}" inputmode="numeric" aria-label="Quantity"><button data-inc="${i}" aria-label="More">+</button></div><button class="btn sm ghost" data-rm="${i}">Remove</button></div></div>
           <b>${money(x.price * x.qty, x.currency)}</b></div>`).join('') : '<div class="empty"><h3>Nothing left in your cart</h3></div>'}</div>
       <aside class="panel sum">
-        ${freeBar(items, byId)}
+        ${country ? freeBar(items, byId) : ''}
         <div><span>Subtotal</span><span>${money(sub, cur)}</span></div>
-        <div><span>Shipping${savedAddress().country_code ? ` to ${esc(countryName(savedAddress().country_code))}` : ''}</span><span id="cship">${savedAddress().country_code ? '…' : 'At checkout'}</span></div>
-        <div class="total"><span>Total</span><span id="ctot">${money(sub, cur)}${savedAddress().country_code ? '' : ' + shipping'}</span></div>
+        <div><span>Shipping${country ? ` to ${esc(countryName(country))}` : ''}</span><span id="cship">${country ? '…' : 'At checkout'}</span></div>
+        <div class="total"><span>Total</span><span id="ctot">${money(sub, cur)}${country ? '' : ' + shipping'}</span></div>
         ${items.some((x) => x.direct) && items.some((x) => !x.direct) ? '<p class="muted small">Items marked “Ships separately” arrive in their own parcel. Everything else is packed together.</p>' : new Set(items.map((x) => x.shop_id).filter(Boolean)).size > 1 && !items.some((x) => x.direct) ? '<p class="muted small">Items from different shops are packed together and arrive in one parcel.</p>' : ''}
         ${blocked.length ? `<div class="cartblock" role="alert" data-no-tr>${esc(cs('cartBlocked', marketName(country)))} <button type="button" class="btn sm ghost" id="cartcc">${esc(cs('changeCountry'))}</button></div>` : ''}
-        <a class="btn block" href="${items.some((x) => String(x.listing_id).startsWith('lyo_')) ? '#/ly-checkout' : '#/checkout'}" ${items.length && !blocked.length ? '' : 'aria-disabled="true" tabindex="-1" style="pointer-events:none;opacity:.5"'}>Check out</a>
+        <a class="btn block" href="#/checkout" ${items.length && !blocked.length ? '' : 'aria-disabled="true" tabindex="-1" style="pointer-events:none;opacity:.5"'}>Check out</a>
         <a class="btn block ghost" href="#/">Keep shopping</a>
       </aside>
     </div>`;
-  if (savedAddress().country_code && items.length) api('/api/shipping/quote', 'POST', { items: items.map(({ listing_id, mp_sku_id, qty }) => ({ listing_id, mp_sku_id, qty })), country_code: savedAddress().country_code }).then((q) => {
+  if (country && items.length) api('/api/shipping/quote', 'POST', { items: items.map(({ listing_id, mp_sku_id, qty }) => ({ listing_id, mp_sku_id, qty })), country_code: country }).then((q) => {
     if (!$('#cship')) return; const quotedSub = q.pricing_subtotal ?? sub; $('#cship').textContent = q.fee ? money(q.fee, cur) : 'Included';
     const bd = Number(q.bundle_discount) || 0; const cs = Number(q.consolidation_saving) || 0;
     if (bd) $('#cship').parentElement.insertAdjacentHTML('afterend', `<div><span>${KinanLang.t('Bought together')}</span><span class="dealtxt">−${money(bd, cur)}</span></div>`);
@@ -1907,77 +1811,6 @@ async function cart() {
   $$('[data-rm]').forEach((b) => b.onclick = () => upd(+b.dataset.rm, 0));
 }
 
-/** Libya checkout: recipient, city and area, landmark, optional map pin; one delivery per route; cash on delivery. */
-async function lyCheckout() {
-  if (!requireBuyer('/ly-checkout')) return;
-  const v = $('#view');
-  if (!isLY()) { location.hash = '#/cart'; return; }
-  const items = Cart.get().filter((x) => String(x.listing_id).startsWith('lyo_'));
-  if (!items.length) { location.hash = '#/cart'; return; }
-  const prev = (() => { try { return JSON.parse(localStorage.getItem('kinan_ly_addr') || '{}'); } catch { return {}; } })();
-  let cityId = lyCity() || prev.city_id || ''; let pin = null; let lastTotal = null; let qseq = 0;
-  const cities = lyInfo.cities;
-  v.innerHTML = `<div class="pagehead" data-no-tr><div><a class="back" href="#/cart">${ICONS.back} ${esc(KinanLang.t('Cart'))}</a><h1 style="margin-top:6px">${esc(cs('lyCheckout'))}</h1></div></div>
-    <div class="two" data-no-tr><form class="panel stack" id="lyf" novalidate>
-      <div class="grid-2"><label class="field">${esc(cs('lyName'))}<input name="name" required autocomplete="name" value="${esc(prev.name || me.name || '')}"></label>
-      <label class="field">${esc(cs('lyPhone'))}<input name="phone" type="tel" required autocomplete="tel" inputmode="tel" placeholder="09X XXX XXXX" dir="ltr" value="${esc(prev.phone || '')}"></label></div>
-      <div class="grid-2"><label class="field">${esc(cs('lyCity'))}<select name="city_id" required><option value="">—</option>${cities.map((c) => `<option value="${esc(c.id)}" ${c.id === cityId ? 'selected' : ''}>${esc(lyName(c))}</option>`).join('')}</select></label>
-      <label class="field">${esc(cs('lyArea'))}<select name="area_id"></select></label></div>
-      <label class="field">${esc(cs('lyAddress'))}<input name="address" required autocomplete="address-line1" value="${esc(prev.address || '')}"></label>
-      <label class="field">${esc(cs('lyLandmark'))}<input name="landmark" value="${esc(prev.landmark || '')}"></label>
-      <div id="lypinrow" hidden><p class="small muted">${esc(cs('lyPinNeeded'))}</p><button type="button" class="btn ghost sm" id="lypin">${esc(cs('lyPin'))}</button> <span class="small" id="lypinmsg"></span></div>
-      <fieldset class="opts" id="lypay"></fieldset>
-      <div class="error" id="lye" role="alert"></div>
-      <button class="btn" id="lygo" disabled>${esc(cs('lyPlace'))}</button>
-    </form>
-    <aside class="panel sum lysum" id="lysum" aria-live="polite"><div class="skeleton" style="height:120px"></div></aside></div>`;
-  const f = $('#lyf');
-  const paintAreas = () => { const c = cities.find((x) => x.id === f.city_id.value); f.area_id.innerHTML = c && c.areas.length ? c.areas.map((a) => `<option value="${esc(a.id)}" ${a.id === prev.area_id ? 'selected' : ''}>${esc(lyName(a))}</option>`).join('') : '<option value="">—</option>'; f.area_id.disabled = !(c && c.areas.length); $('#lypinrow').hidden = !(c && c.require_pin); };
-  const reasonText = (r) => cs(`why_${r}`) !== `why_${r}` ? cs(`why_${r}`) : r;
-  const requote = async () => {
-    const seq = ++qseq; $('#lygo').disabled = true;
-    if (!f.city_id.value) { $('#lysum').innerHTML = `<p>${esc(cs('lyCityPrompt'))}</p>`; return; }
-    try {
-      const q = await api('/api/ly/quote', 'POST', { items: items.map(({ listing_id, mp_sku_id, qty }) => ({ offer_id: listing_id, variant_id: mp_sku_id, qty })), city_id: f.city_id.value, area_id: f.area_id.value || undefined });
-      if (seq !== qseq) return;
-      lastTotal = q.ok ? q.totals.total_lyd : null;
-      const bad = q.lines.filter((l) => !l.ok);
-      $('#lysum').innerHTML = `${q.deliveries.map((d) => `<div class="lydel"><h4><span>${esc(KinanLang.lang === 'ar' ? d.label.ar : d.label.en)}</span><b>${money(d.fee_lyd, 'LYD')}</b></h4>
-          ${d.lines.map((i) => `<div class="small">${items[i].qty} × ${esc(items[i].title)}</div>`).join('')}
-          <div class="small muted">${esc(cs('lyDays', d.min_days && d.max_days ? `${d.min_days}–${d.max_days}` : d.max_days || '—'))}${d.includes ? ` · ${esc(cs('lyIncludes', d.includes))}` : ''}</div>
-          ${d.due_on_delivery_lyd ? `<div class="small">${esc(cs('lyDue', money(d.due_on_delivery_lyd, 'LYD')))}${d.due_on_delivery_note ? ` — ${esc(d.due_on_delivery_note)}` : ''}</div>` : ''}</div>`).join('')}
-        ${q.deliveries.length > 1 ? `<p class="small muted">${esc(cs('lySeparate'))}</p>` : ''}
-        ${bad.length ? `<div class="cartblock">${bad.map((l) => `${esc(items[l.i]?.title || '')}: ${esc(reasonText(l.reason))}`).join('<br>')}</div>` : ''}
-        <div><span>${esc(cs('lyItems'))}</span><span>${money(q.totals.items_lyd, 'LYD')}</span></div>
-        <div><span>${esc(cs('lyDelivery'))}</span><span>${money(q.totals.delivery_lyd, 'LYD')}</span></div>
-        <div class="total"><span>${esc(cs('lyTotal'))}</span><span>${money(q.totals.total_lyd, 'LYD')}</span></div>
-        ${q.totals.due_on_delivery_extra_lyd ? `<p class="small">${esc(cs('lyDue', money(q.totals.due_on_delivery_extra_lyd, 'LYD')))}</p>` : ''}`;
-      $('#lypay').innerHTML = `${q.payment.cod ? `<label class="opt"><input type="radio" name="payment" value="cod" checked><span><b>${esc(cs('lyCod'))}</b></span><span>${money(q.totals.total_lyd, 'LYD')}</span></label>` : `<p class="small">${esc(cs('lyCodNo', cs(q.payment.cod_reason)))}</p>`}${q.payment.online ? '' : `<p class="small muted">${esc(cs('lyOnlineSoon'))}</p>`}`;
-      $('#lygo').disabled = !(q.ok && q.payment.cod);
-    } catch (e) { if (seq === qseq) { $('#lysum').innerHTML = `<p class="error">${esc(e.message)}</p>`; } }
-  };
-  f.city_id.onchange = () => { try { localStorage.setItem('kinan_ly_city', f.city_id.value); } catch {} window.KinanCity = f.city_id.value || undefined; renderLyBar(); paintAreas(); requote(); };
-  f.area_id.onchange = requote;
-  $('#lypin').onclick = () => { const m = $('#lypinmsg'); if (!navigator.geolocation) { m.textContent = cs('failed'); return; } navigator.geolocation.getCurrentPosition((pos) => { pin = { lat: pos.coords.latitude, lon: pos.coords.longitude }; m.textContent = cs('lyPinOk'); }, () => { m.textContent = cs('denied'); }, { timeout: 10000 }); };
-  paintAreas(); requote();
-  f.onsubmit = async (e) => {
-    e.preventDefault(); $('#lye').textContent = '';
-    const b = Object.fromEntries(new FormData(f));
-    try { localStorage.setItem('kinan_ly_addr', JSON.stringify({ name: b.name, phone: b.phone, city_id: b.city_id, area_id: b.area_id, address: b.address, landmark: b.landmark })); } catch {}
-    $('#lygo').disabled = true;
-    const send = async (expected) => api('/api/ly/checkout', 'POST', { items: items.map(({ listing_id, mp_sku_id, qty }) => ({ offer_id: listing_id, variant_id: mp_sku_id, qty })), recipient: { name: b.name, phone: b.phone, city_id: b.city_id, area_id: b.area_id || undefined, address: b.address, landmark: b.landmark, ...(pin ? { lat: pin.lat, lon: pin.lon } : {}) }, payment: 'cod', ...(expected != null ? { expected_total_lyd: expected } : {}) });
-    const done = (o) => { Cart.set(Cart.get().filter((x) => !String(x.listing_id).startsWith('lyo_'))); toast(cs('lyPlaced')); location.hash = '#/orders'; offerOrderNotifications(o.id).catch(() => {}); };
-    try { done(await send(lastTotal)); }
-    catch (err) {
-      if (err.code === 'TOTAL_CHANGED' && err.details) {
-        $('#lye').innerHTML = `${esc(cs('totalChanged', money(err.details.total_lyd, 'LYD')))} <button type="button" class="btn sm" id="lyok">${esc(cs('confirmTotal'))}</button>`;
-        $('#lyok').onclick = async () => { try { done(await send(err.details.total_lyd)); } catch (e2) { $('#lye').textContent = e2.message; } };
-        requote();
-      } else if (err.code === 'NOT_DELIVERABLE' && err.details) { $('#lye').innerHTML = err.details.lines.map((l) => `${esc(items.find((x) => x.listing_id === l.offer_id)?.title || '')}: ${esc(reasonText(l.reason))}`).join('<br>'); requote(); }
-      else { $('#lye').textContent = err.message; $('#lygo').disabled = false; }
-    }
-  };
-}
 async function checkout() {
   if (!requireBuyer('/checkout')) return;
   const items = Cart.get(); if (!items.length) { location.hash = '#/cart'; return; }
@@ -1985,6 +1818,7 @@ async function checkout() {
   if (DeliveryCountry.get()) { const c = await api('/api/cart/check', 'POST', { country: DeliveryCountry.get(), items: items.map(({ listing_id, mp_sku_id, qty }) => ({ listing_id, mp_sku_id, qty })) }).catch(() => null); if (c && !c.ok) { location.hash = '#/cart'; return; } }
   if (cfg.payments_paused) { $('#view').innerHTML = `<div class="panel" style="text-align:center;padding:28px"><h2>${KinanLang.t('Checkout is paused for a short while')}</h2><p class="muted">${KinanLang.t('Your cart is saved. Please come back soon to complete your order.')}</p><a class="btn" href="#/">${KinanLang.t('Keep shopping')}</a></div>`; return; }
   const a = { name: me.name || '', ...savedAddress() };
+  a.country_code ||= DeliveryCountry.get() || '';
   const cur = items[0].currency || cfg.currency;
   const sub = items.reduce((s, x) => s + x.price * x.qty, 0);
   $('#view').innerHTML = `<div class="pagehead"><div><a class="back" href="#/cart">${ICONS.back} Cart</a><h1 style="margin-top:6px">Delivery address</h1></div></div>
@@ -2232,13 +2066,10 @@ async function pay(id) {
 async function ordersList() {
   if (!requireBuyer('/orders')) return;
   const v = $('#view'); v.innerHTML = '<div class="pagehead"><h1>Your orders</h1></div><div class="skeleton" style="height:160px"></div>';
-  const [list, ly] = await Promise.all([api('/api/buyer/orders'), api('/api/ly/orders').catch(() => [])]);
-  const LY_STATUS = { pending_confirmation: ['بانتظار التأكيد', 'Awaiting confirmation'], confirmed: ['تم التأكيد', 'Confirmed'], packed: ['تم التجهيز', 'Packed'], dispatched: ['في الطريق', 'On its way'], delivery_attempted: ['محاولة توصيل', 'Delivery attempted'], rescheduled: ['أعيدت جدولة التوصيل', 'Rescheduled'], delivered: ['تم التسليم', 'Delivered'], refused: ['رُفض الاستلام', 'Refused'], returned_to_sender: ['أعيد للمرسل', 'Returned to sender'], cancelled: ['أُلغي', 'Cancelled'], returned: ['مُرتجع', 'Returned'] };
-  const lyHtml = ly.length ? `<h2 style="margin:18px 0 8px" data-no-tr>${esc(cs('lyOrders'))}</h2><div class="panel" data-no-tr>${ly.map((o) => `<div class="orderrow"><div><b>${esc(o.id.slice(-8).toUpperCase())}</b><div class="muted">${date(o.created_at, false)} · ${esc(o.recipient.city || '')} · ${o.lines.reduce((a, l) => a + l.qty, 0)}</div>${(o.tracking_history || []).map((event) => `<div class="small">${esc(KinanLang.lang === 'ar' ? event.ar : event.en)} · ${date(event.at, false)}</div>`).join('')}${o.deliveries.map((d) => `<div class="small">${esc(KinanLang.lang === 'ar' ? d.label.ar : d.label.en)}${d.tracking ? ` · ${esc(d.tracking)}` : ''}</div>`).join('')}</div>
-      <div style="text-align:end"><b>${money(o.totals.total_lyd, 'LYD')}</b><div>${pill((LY_STATUS[o.delivery_status] || [o.delivery_status, o.delivery_status])[KinanLang.lang === 'ar' ? 0 : 1], '')}</div><div class="small muted">${esc(o.payment.method === 'cod' ? cs('lyCod') : '')}</div></div></div>`).join('')}</div>` : '';
+  const list = await api('/api/buyer/orders');
   const HIDEABLE = ['delivered', 'cancelled', 'refunded'];
   const canHide = list.some((o) => HIDEABLE.includes(o.status));
-  v.innerHTML = `<div class="pagehead"><h1>Your orders</h1>${canHide ? '<button class="btn ghost sm" id="osel" type="button">Select</button>' : ''}</div>${lyHtml}${list.length ? `<div class="panel" id="olist">${list.map((o) => {
+  v.innerHTML = `<div class="pagehead"><h1>Your orders</h1>${canHide ? '<button class="btn ghost sm" id="osel" type="button">Select</button>' : ''}</div>${list.length ? `<div class="panel" id="olist">${list.map((o) => {
     const [label, cls] = ORDER_STATUS[o.status] || [o.status_label, ''];
     const first = o.lines[0] || {}; const more = o.lines.length - 1;
     const pic = o.lines.map((l) => l.image).find(Boolean);
@@ -3255,8 +3086,8 @@ function wireInstall() {
     else if (params.get('redirect_status') === 'failed') setTimeout(() => toast('The payment did not go through. You can try again from the order.'), 600);
   }
   const savedCountry = DeliveryCountry.get();
-  if (savedCountry && savedCountry !== 'LY' && !hasAddress() && ['', '#', '#/'].includes(location.hash)) {
-    window.KinanCountry = savedCountry;
+  if (['', '#', '#/'].includes(location.hash)) {
+    window.KinanCountry = savedCountry || undefined;
     firstCatalog = fetchCatalogPage(catalogQuery({ q: '', limit: catalogPageSize, offset: 0 }));
     firstCatalog.promise.catch(() => {}); // The home route may consume the result after configuration loads.
   }
@@ -3270,12 +3101,11 @@ function wireInstall() {
     if (me && me.role === 'buyer' && local && me.delivery_country !== local) { me.delivery_country = local; api('/api/buyer/profile', 'PATCH', { delivery_country: local }).catch(() => {}); }
   }).finally(() => { sessionReady = null; });
   cfg = await configReady;
-  // Delivery country: earlier choices count; otherwise wait briefly for the account, then ask before the catalogue
+  // Restore an explicit device, account or address choice without blocking browsing with a dialog.
   DeliveryCountry.migrate();
   if (!DeliveryCountry.get() && sessionReady) { await Promise.race([sessionReady, new Promise((r) => setTimeout(r, 1500))]); DeliveryCountry.migrate(); }
   window.KinanCountry = DeliveryCountry.get() || undefined;
   renderCountryChip();
-  await loadLibya();
   const catalogRoute = () => /^#?\/?(?:$|search\/|c\/|x\/|p\/|deals|s\/)/.test((location.hash || '#/').replace(/^#/, '#'));
   $('#foot').innerHTML = K.footer(cfg.operator);
   K.analyticsConsent(cfg.analytics);
@@ -3284,9 +3114,6 @@ function wireInstall() {
   if (loginError) {
     if (sessionReady) await sessionReady;
     signin(encodeURIComponent('/'), 'in', loginError);
-  } else if (!DeliveryCountry.get() && catalogRoute()) {
-    $('#view').innerHTML = skeletonGrid();
-    countrySelector({ first: true, after: () => route().then(() => offerOrderNotifications()).catch(() => {}) });
   } else {
     route().then(() => { if (catalogRoute()) return offerOrderNotifications(); }).catch(() => {});
   }

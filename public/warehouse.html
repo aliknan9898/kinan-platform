@@ -204,7 +204,7 @@ function wireCams(root) {
   });
 }
 function boot(user) {
-  $('#app').innerHTML = `<header><a class="brand" href="/warehouse"><img class="brand-mark" src="/assets/logo-main.png" width="32" height="32" alt=""><span dir="ltr">KINAN</span><small>Warehouse · China</small></a><div class="row"><a class="btn ghost" href="/warehouse/libya">Libya receiving</a>${user.role === 'admin' ? '<a class="btn ghost" href="/admin">Admin dashboard</a>' : ''}${KinanLang.button('btn ghost')}${KinanTheme.button('btn ghost')}<span class="muted">${esc(user.name || user.email)}</span><button class="btn ghost" id="lo">Sign out</button></div></header>
+  $('#app').innerHTML = `<header><a class="brand" href="/warehouse"><img class="brand-mark" src="/assets/logo-main.png" width="32" height="32" alt=""><span dir="ltr">KINAN</span><small>Warehouse · China</small></a><div class="row">${user.role === 'admin' ? '<a class="btn ghost" href="/admin">Admin dashboard</a>' : ''}${KinanLang.button('btn ghost')}${KinanTheme.button('btn ghost')}<span class="muted">${esc(user.name || user.email)}</span><button class="btn ghost" id="lo">Sign out</button></div></header>
   <main>
     <div class="workspace-head"><div><h1>Warehouse operations</h1><p class="muted" id="overview-status" role="status">Loading warehouse data…</p></div><button class="btn ghost" type="button" id="refresh">Refresh warehouse</button></div>
     <div class="counts" id="counts"></div>

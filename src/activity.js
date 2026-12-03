@@ -37,7 +37,6 @@ const ACTIONS = {
   'POST /api/buyer/requests/:id/accept': ['shopping', 'Accepted an item offer'],
   // orders
   'POST /api/buyer/checkout': ['orders', 'Placed an order'],
-  'POST /api/ly/checkout': ['orders', 'Placed an order (Libya)'],
   'POST /api/buyer/orders/:id/cancel': ['orders', 'Cancelled an order'],
   'POST /api/buyer/orders/:id/qc': ['orders', 'Answered a quality check'],
   'POST /api/buyer/ship-stored': ['orders', 'Asked to ship stored items'],

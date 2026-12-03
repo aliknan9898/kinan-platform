@@ -65,6 +65,8 @@ function countryCode(v) {
 const countryName = (code) => BY_CODE.get(code) || code;
 const countryNameAr = (code) => AR_BY_CODE.get(code) || countryName(code);
 const isMarket = (code) => BY_CODE.has(String(code || '').toUpperCase());
+const publicMarkets = () => MARKETS.filter(([code]) => code !== 'LY');
+const isPublicMarket = (code) => isMarket(code) && String(code).toUpperCase() !== 'LY';
 const regionOf = (code) => (MARKETS.find(([c]) => c === code) || [])[3] || null;
 
 /**
@@ -75,4 +77,4 @@ const regionOf = (code) => (MARKETS.find(([c]) => c === code) || [])[3] || null;
 const SUPPLIER_CODES = {};
 const supplierCode = (supplier, code) => (SUPPLIER_CODES[supplier] && SUPPLIER_CODES[supplier][code]) || code;
 
-module.exports = { MARKETS, COUNTRIES, countryCode, countryName, countryNameAr, isMarket, regionOf, supplierCode };
+module.exports = { MARKETS, COUNTRIES, countryCode, countryName, countryNameAr, isMarket, isPublicMarket, publicMarkets, regionOf, supplierCode };
