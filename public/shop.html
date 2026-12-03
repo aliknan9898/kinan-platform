@@ -2330,7 +2330,7 @@ function account(openSection = '') {
           <label class="stack small" style="gap:4px">${KinanLang.t('New password')}<input type="password" name="password" autocomplete="new-password" minlength="8" required></label>
           <p class="muted small" style="margin:0">${KinanLang.t('At least 8 characters. You stay signed in here; other devices are signed out.')}</p>
           <button class="btn sm" type="submit">${KinanLang.t('Change password')}</button></form></details>
-        <details class="panel flat"><summary><b>${KinanLang.t('Delete my account')}</b></summary><div class="stack" id="acdel" style="margin-top:8px"><div class="skeleton" style="height:40px"></div></div></details>`)}
+        <details class="panel flat"><summary><b>${KinanLang.t('Delete my account')}</b></summary><p class="small"><a href="/delete-account">${KinanLang.t('Open the account deletion page')}</a></p><div class="stack" id="acdel" style="margin-top:8px"><div class="skeleton" style="height:40px"></div></div></details>`)}
       ${section('delivery', 'Delivery addresses', '<div class="stack" id="addrbook"><div class="skeleton" style="height:48px"></div></div>')}
       ${section('payments', 'Payments and rewards', `<div class="stack" id="cardbox"></div>
         <a class="acrow" href="#/wallet"><span class="acticon">${ICONS.wallet}</span><span><b>Wallet</b><div class="muted small">Refunds and shipping differences</div></span><b id="acwallet"></b></a>
@@ -2377,15 +2377,15 @@ function account(openSection = '') {
           box.innerHTML = `<p class="small">${KinanLang.t('You can delete your account once your open orders and returns are finished.')}${c.open_orders.length ? ` (${c.open_orders.length} ${KinanLang.t('open orders')})` : ''}</p>`;
           return;
         }
-        box.innerHTML = `<p class="small">${KinanLang.t('This deletes your account and personal details. Order records we must keep by law are kept without your details. This cannot be undone.')}</p>
-          ${c.wallet_balance > 0 ? `<p class="small"><b>${KinanLang.t('Your wallet balance will be lost')}: ${money(c.wallet_balance)}</b></p>` : ''}
+        box.innerHTML = `<p class="small">${KinanLang.t('Account deletion is permanent. Some order or payment records may be kept when required.')}</p>
+          ${c.wallet_balance > 0 ? `<label class="small"><input type="checkbox" form="acdelf" name="forfeit_wallet" required> <b>${KinanLang.t('Your wallet balance will be lost')}: ${money(c.wallet_balance)}</b></label>` : ''}
           <form class="stack" id="acdelf">${c.needs_password ? `<label class="stack small" style="gap:4px">${KinanLang.t('Password')}<input type="password" name="password" autocomplete="current-password" required></label>` : ''}
           <label class="stack small" style="gap:4px">${KinanLang.t('Type DELETE to confirm')}<input name="confirm" autocomplete="off" required pattern="DELETE"></label>
           <button class="btn danger sm" type="submit">${KinanLang.t('Delete my account')}</button></form>`;
         const df = box.querySelector('#acdelf');
         df.onsubmit = async (e) => {
           e.preventDefault(); const b = df.querySelector('button'); b.disabled = true;
-          try { await api('/api/buyer/account/delete', 'POST', { confirm: df.confirm.value, ...(df.password ? { password: df.password.value } : {}) }); me = null; toast(KinanLang.t('Your account was deleted')); location.hash = '#/'; } catch (err) { b.disabled = false; toast(err.message); }
+          try { await api('/api/buyer/account/delete', 'POST', { confirm: df.confirm.value, forfeit_wallet: Boolean(df.elements.forfeit_wallet?.checked), ...(df.password ? { password: df.password.value } : {}) }); me = null; toast(KinanLang.t('Your account was deleted')); location.hash = '#/'; } catch (err) { b.disabled = false; toast(err.message); }
         };
       } catch (err) { if (box.isConnected) box.innerHTML = `<div class="error" role="alert">${esc(err.message)}</div>`; }
     },
