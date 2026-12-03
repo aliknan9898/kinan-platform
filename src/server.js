@@ -545,6 +545,35 @@ r('POST', '/api/shipping/quote', null, async ({ req }) => {
 r('GET', '/api/config/public', null, async () => ({ payments_paused: process.env.PAYMENTS_PAUSED === '1' || appControl.get().checkout === false, signups_paused: appControl.get().signups === false, currency: config.currency, shipping_flat: config.shippingFlat, payments: stripe.demoMode() ? 'demo' : 'stripe', stripe_publishable_key: config.stripePublishableKey || null, cny_rate: config.cnyRate, google_signin: google.enabled(), google_native: require('./nativeAuth').googleEnabled(), apple_signin: require('./nativeAuth').appleEnabled(), facebook_signin: facebook.enabled(), phone_signin: phoneAuth.enabled(), aliexpress: { import: aliexpress.apiReady(), delivery_days: config.aliexpress.deliveryDays }, cj: require('./cj/client').enabled(), banggood: require('./banggood/client').enabled(), taobao_kinan: sellerAuth.platformConnected(), ai: require('./services/ai').enabled(), deals: require('./services/deals').publicDeals(), campaign: require('./services/campaigns').publicInfo(), ebay_icon: (() => { const d = db.settings.get('ebay_icon'); return d ? `/brand/ebay-icon?v=${d.at}` : null; })(), free_shipping_over: require('./cj/client').enabled() ? Number(cjs.prefs().free_ship_over) || 0 : 0, points: { per_unit: require('./services/points').PER_UNIT(), value: require('./services/points').VALUE() }, collections: [...require('./services/seasonal').publicInfo(), ...require('./services/sourcing').publicDepartments()], countries: require('./countries').publicMarkets().sort((a, b) => a[1].localeCompare(b[1], 'en')), categories: shipping.CATEGORIES.map(([id, en, ar]) => ({ id, en, ar })), packaging: orders.PACKAGING, storage_days: orders.STORAGE_DAYS, fx: fx.publicRates(), currency_by_country: Object.fromEntries(COUNTRIES.map(([c]) => [c, fx.currencyFor(c)]).filter(([, v]) => v !== 'USD')), analytics: seo.analytics(), whatsapp: String(process.env.WHATSAPP_NUMBER || '').replace(/\D/g, '') || null, app_links: Object.fromEntries(Object.entries({ shop_android: process.env.SHOP_ANDROID_URL, shop_ios: process.env.SHOP_IOS_URL, seller_android: process.env.SELLER_ANDROID_URL, seller_ios: process.env.SELLER_IOS_URL }).filter(([, v]) => /^https:\/\//.test(v || ''))), brand: 'Kinan', operator: { name: config.operator.name, email: config.operator.email || null, company_number: config.operator.companyNumber || null, registered_in: config.operator.registeredIn || null, address: config.operator.address || null } }));
 
 // Buyer
+const weeklyCatalogue = require('./services/weeklyCatalogue');
+r('GET', '/api/catalogue/weekly', null, async () => weeklyCatalogue.current());
+r('GET', '/api/catalogue/weekly/pdf', null, async ({ res, url }) => {
+  const file = weeklyCatalogue.download(weeklyCatalogue.current(), url.searchParams.get('lang'));
+  res.writeHead(200, { 'Content-Type': 'application/pdf', 'Content-Disposition': `attachment; filename="${file.name}"`,
+    'Content-Length': file.body.length, 'Cache-Control': 'no-cache', 'X-Content-Type-Options': 'nosniff' });
+  res.end(file.body);
+});
+r('GET', '/api/buyer/catalogue-subscription', BUYER, async ({ user }) => ({
+  enabled: db.users.get(user.id)?.weekly_catalogue === true
+}));
+r('PUT', '/api/buyer/catalogue-subscription', BUYER, async ({ req, user }) => {
+  const { enabled, lang } = await readJson(req);
+  if (typeof enabled !== 'boolean') throw httpError(400, 'Choose whether to receive the weekly catalogue');
+  if (user.owner && db.users.get(user.id)?.role !== 'buyer') throw httpError(403, 'A customer account is required');
+  db.users.update(user.id, { weekly_catalogue: enabled, weekly_catalogue_lang: lang === 'ar' ? 'ar' : 'en' });
+  await db.flush();
+  return { enabled };
+});
+r('POST', '/api/admin/catalogue/test-email', ADMIN, async ({ user, req }) => {
+  requireOwner(user);
+  throttleLight(req);
+  const body = await readJson(req);
+  const lang = body.lang === 'ar' ? 'ar' : 'en';
+  const edition = weeklyCatalogue.current();
+  const file = weeklyCatalogue.formatPdf(edition, lang, { sample: true });
+  const result = await weeklyCatalogue.deliver({ ...user, weekly_catalogue_lang: lang }, file, edition, true);
+  return { status: result?.status || 'not_sent', edition: edition.week };
+});
 // Idempotency-Key (optional, sent by the apps): the same key from the same customer returns the same order instead of a new one,
 // so a double tap or a retry after a dropped connection never creates (and charges) two orders. Kept 24 hours.
 const checkoutsInFlight = new Map();
@@ -1914,6 +1943,9 @@ function startJobs() {
   if (require('./partner/pg').enabled()) { try { require('./partner/pg').pool() && require('./partner/http').startWorkers(); } catch (e) { console.warn('[partner] workers not started:', e.message); } }
   // Scheduled jobs are background work: their CJ calls wait behind anything a person is doing
   const every = (ms, fn) => setInterval(() => Promise.resolve(require('./cj/client').background(fn)).catch(() => {}), ms).unref();
+  const updateCatalogue = () => weeklyCatalogue.tick().catch((error) => console.warn('[weekly catalogue]', error.message));
+  void updateCatalogue();
+  every(5 * 60e3, updateCatalogue);
   every(30e3, webhooks.processInbox);
   every(3600e3, () => webhooks.checkUnpaidCards()); // card payments whose webhook failed or never came
   every(10 * 60e3, () => require('./services/media').tick()); // supplier photos → Kinan's own storage (off unless R2_* is set)

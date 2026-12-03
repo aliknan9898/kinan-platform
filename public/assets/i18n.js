@@ -33,6 +33,16 @@
   root.setAttribute('dir', lang === 'ar' ? 'rtl' : 'ltr');
 
   var AR = {
+    'Weekly catalogue': 'الكتالوج الأسبوعي',
+    'Latest arrivals and the most ordered products.': 'أحدث المنتجات والأكثر طلبًا.',
+    'Latest arrivals': 'وصل حديثًا',
+    'Most ordered': 'الأكثر طلبًا',
+    'Excludes shipping': 'دون الشحن',
+    'Week of': 'أسبوع',
+    'Get the weekly catalogue by email': 'استلم الكتالوج الأسبوعي بالبريد',
+    'Stop weekly catalogue emails': 'إيقاف رسائل الكتالوج الأسبوعي',
+    'Sign in for weekly emails': 'سجّل الدخول لاستلام الكتالوج أسبوعيًا',
+
     'Request warehouse photo inspection': 'طلب فحص بالصور في المستودع',
     'Applies to eligible items only. We’ll hold the warehouse shipment until you approve the photos.': 'ينطبق على المنتجات المؤهلة فقط. ستبقى شحنة المستودع بانتظار موافقتك على الصور.',
     'Photo inspection requested. We’ll notify you when the photos are ready.': 'تم طلب الفحص بالصور. سنخطرك عندما تصبح الصور جاهزة.',
