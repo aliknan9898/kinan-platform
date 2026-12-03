@@ -73,7 +73,7 @@ function build(week) {
         const p = catalog.buyerListing(item.id);
         const price = Math.min(...p.skus.filter((sku) => sku.in_stock).map((sku) => sku.price));
         if (!Number.isFinite(price)) return [];
-        return [{ ...item, title: p.title, title_ar: p.title_ar, images: (p.images || []).slice(0, 1),
+        return [{ ...item, title: p.title, title_ar: p.title_ar, images: (p.images || []).slice(0, 3),
           min_price: price, currency: p.currency || config.currency, shop: p.shop && { name: p.shop.name } }];
       } catch (error) {
         if (error.status !== 404) throw error;
@@ -129,7 +129,7 @@ function personalize(edition, { country, currency, rate, language }) {
     const delivered = country && price === match.min_price ? match.delivered_price : undefined;
     const base = (match.currency || config.currency).toUpperCase();
     const converted = base === config.currency.toUpperCase();
-    return [{ ...product, title: match.title, title_ar: match.title_ar, images: (match.images || []).slice(0, 1),
+    return [{ ...product, title: match.title, title_ar: match.title_ar, images: (match.images || []).slice(0, 3),
       min_price: Math.round((delivered ?? price) * (converted ? rate : 1) * 100) / 100,
       currency: converted ? currency : base, delivered: delivered != null }];
   }) }));
@@ -139,11 +139,17 @@ function personalize(edition, { country, currency, rate, language }) {
 const pdfFiles = new Map();
 async function download(edition, preferences, { sample = false } = {}) {
   const key = JSON.stringify([edition, preferences, sample]);
-  if (pdfFiles.has(key)) return pdfFiles.get(key);
-  const task = require('./cataloguePhotos').editionPhotos(edition)
-    .then((photos) => formatPdf(edition, preferences.language, { sample, photos }));
+  const cached = pdfFiles.get(key);
+  if (cached?.until > Date.now()) return cached.task;
+  const entry = { until: Date.now() + 3600e3 };
+  const expected = edition.sections.flatMap((section) => section.items).filter((item) => item.images?.length).length;
+  const task = require('./cataloguePhotos').editionPhotos(edition).then((photos) => {
+    if (photos.size < expected) entry.until = Date.now() + 3 * 60e3;
+    return formatPdf(edition, preferences.language, { sample, photos });
+  });
   if (pdfFiles.size >= 8) pdfFiles.delete(pdfFiles.keys().next().value);
-  pdfFiles.set(key, task);
+  entry.task = task;
+  pdfFiles.set(key, entry);
   try { return await task; }
   catch (error) { pdfFiles.delete(key); throw error; }
 }

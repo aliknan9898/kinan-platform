@@ -1,7 +1,11 @@
 'use strict';
 
 const catalog = require('./catalog');
-const MAX_IMAGE = 110 * 1024;
+const sharp = require('sharp');
+
+const MAX_INPUT = 3 * 1024 * 1024;
+const MAX_IMAGE = 60 * 1024;
+const RASTER = /^(?:image\/(?:jpeg|jpg|png|webp|avif|gif)|application\/octet-stream)(?:;|$)/i;
 const CDN = /^(?:[a-z0-9-]+\.)*(?:alicdn\.com|aliexpress-media\.com|cjdropshipping\.com|staticbg\.com)$/i;
 
 function remotePhoto(raw) {
@@ -9,28 +13,42 @@ function remotePhoto(raw) {
     const url = new URL(raw);
     if (url.protocol !== 'https:' || url.username || url.password || url.port) return null;
     const r2 = String(process.env.R2_PUBLIC_URL || '').replace(/\/$/, '');
-    if (r2 && url.href.startsWith(r2 + '/') && /\/p\/[a-f0-9]+\.jpg$/.test(url.pathname)) return url;
-    if (!CDN.test(url.hostname)) return null;
-    if (/(^|\.)alicdn\.com$/.test(url.hostname) && /\.(jpe?g|png)$/i.test(url.pathname) && !url.search) url.pathname += '_350x350q75.jpg';
-    if (/(^|\.)cjdropshipping\.com$/.test(url.hostname) && !url.search) {
-      url.searchParams.set('x-oss-process', 'image/resize,w_350,m_lfit/format,jpg/quality,q_75');
-    }
-    return url;
+    if (r2 && url.href.startsWith(r2 + '/') && /\/p\/[a-f0-9]+\.(?:jpg|jpeg|png|webp|avif|gif)$/i.test(url.pathname)) return url;
+    return CDN.test(url.hostname) ? url : null;
   } catch { return null; }
 }
 
-async function photo(item) {
-  const match = /^\/img\/l\/[^/]+\/(\d+)(?:\?|$)/.exec(item.images?.[0] || '');
-  if (match) {
-    const local = catalog.imageData('l', item.id, Number(match[1]));
-    return local?.type === 'image/jpeg' && local.body.length <= MAX_IMAGE ? local.body : null;
+function thumbnail(url) {
+  const sized = new URL(url);
+  if (/(^|\.)alicdn\.com$/.test(sized.hostname) && /\.(jpe?g|png)$/i.test(sized.pathname) && !sized.search) {
+    sized.pathname += '_350x350q75.jpg';
   }
-  const url = remotePhoto(item.images?.[0]);
-  if (!url) return null;
+  if (/(^|\.)cjdropshipping\.com$/.test(sized.hostname) && !sized.search) {
+    sized.searchParams.set('x-oss-process', 'image/resize,w_350,m_lfit/format,jpg/quality,q_75');
+  }
+  return sized;
+}
+
+async function normalize(buffer) {
+  if (!buffer?.length || buffer.length > MAX_INPUT) return null;
+  try {
+    const source = sharp(buffer, { limitInputPixels: 16_000_000, animated: false });
+    const { format } = await source.metadata();
+    if (!['jpeg', 'png', 'webp', 'heif', 'gif'].includes(format)) return null;
+    for (const [width, quality] of [[420, 76], [300, 58]]) {
+      const jpeg = await source.clone().rotate().resize({ width, height: width * 2, fit: 'inside', withoutEnlargement: true })
+        .flatten({ background: '#ffffff' }).jpeg({ quality }).toBuffer();
+      if (jpeg.length <= MAX_IMAGE) return jpeg;
+    }
+  } catch { /* Corrupt or unsupported input, try the next product photo. */ }
+  return null;
+}
+
+async function fetchPhoto(url) {
   try {
     const response = await fetch(url, { signal: AbortSignal.timeout(2200), redirect: 'error' });
-    if (!response.ok || !response.body || !/^image\/jpeg(?:;|$)/i.test(response.headers.get('content-type') || '') ||
-        Number(response.headers.get('content-length')) > MAX_IMAGE) {
+    if (!response.ok || !response.body || !RASTER.test(response.headers.get('content-type') || '') ||
+        Number(response.headers.get('content-length')) > MAX_INPUT) {
       await response.body?.cancel();
       return null;
     }
@@ -39,12 +57,30 @@ async function photo(item) {
     let size = 0;
     for (;;) {
       const { done, value } = await reader.read();
-      if (done) return size ? Buffer.concat(chunks, size) : null;
+      if (done) return normalize(Buffer.concat(chunks, size));
       size += value.byteLength;
-      if (size > MAX_IMAGE) { await reader.cancel(); return null; }
+      if (size > MAX_INPUT) { await reader.cancel(); return null; }
       chunks.push(value);
     }
   } catch { return null; }
+}
+
+async function photo(item) {
+  for (const image of (item.images || []).slice(0, 3)) {
+    const match = /^\/img\/l\/([^/]+)\/(\d+)(?:\?|$)/.exec(image || '');
+    if (match) {
+      const local = match[1] === item.id && catalog.imageData('l', item.id, Number(match[2]));
+      const jpeg = await normalize(local?.body);
+      if (jpeg) return jpeg;
+      continue;
+    }
+    const url = remotePhoto(image);
+    if (!url) continue;
+    const sized = thumbnail(url);
+    const jpeg = await fetchPhoto(sized) || (sized.href !== url.href && await fetchPhoto(url));
+    if (jpeg) return jpeg;
+  }
+  return null;
 }
 
 const cache = new Map();
@@ -53,12 +89,14 @@ async function editionPhotos(edition) {
   const bytes = [];
   for (let i = 0; i < items.length; i += 12) {
     bytes.push(...await Promise.all(items.slice(i, i + 12).map((item) => {
-      const key = item.id + '|' + item.images?.[0];
+      const key = JSON.stringify([item.id, item.images]);
       const existing = cache.get(key);
       if (existing && existing.until > Date.now()) return existing.body;
       if (cache.size >= 110) cache.delete(cache.keys().next().value);
-      const body = photo(item);
-      cache.set(key, { body, until: Date.now() + 3600e3 });
+      const entry = { body: null, until: Date.now() + 3600e3 };
+      const body = photo(item).then((jpeg) => { if (!jpeg) entry.until = Date.now() + 3 * 60e3; return jpeg; });
+      entry.body = body;
+      cache.set(key, entry);
       return body;
     })));
   }
