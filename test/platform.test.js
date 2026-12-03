@@ -10,6 +10,7 @@ const path = require('path');
 const crypto = require('crypto');
 
 process.env.SELLER_SUPPLIER_IMPORTS = '1'; // these tests import from suppliers as a seller (in production that is Kinan only)
+process.env.SELLER_TAOBAO_ACCOUNTS = '1'; // legacy flow: sellers connect and pay their own Taobao account (off in production)
 process.env.DATA_DIR = fs.mkdtempSync(path.join(os.tmpdir(), 'plat-'));
 Object.assign(process.env, {
   TAOBAO_APP_KEY: 'appk', TAOBAO_APP_SECRET: 'apps', TAOBAO_API_URL: 'http://taobao.mock/rest',
