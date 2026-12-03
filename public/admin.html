@@ -1702,6 +1702,8 @@ VIEWS.mail = async (v) => {
   if (view !== renderSeq) return;
   v.innerHTML = `<section class="card">
     <h2>KINAN Email</h2>
+    ${me.owner ? '<div class="row"><button type="button" class="btn ghost" id="catalogue-test">Send catalogue test to my email</button><span id="catalogue-test-status" role="status"></span></div>' : ''}
+
     <p class="muted">${status.configured ? 'Choose an address to read or send mail.' : 'A KINAN mailbox must be connected and assigned to your account.'}</p>
     <div style="overflow-x:auto"><table class="mail-table">
       <thead><tr><th>Address</th><th>Purpose</th><th>Setup</th><th>Actions</th></tr></thead>
@@ -1719,6 +1721,17 @@ VIEWS.mail = async (v) => {
     </table></div>
     <p class="small muted" id="mail-feedback" role="status"></p>
   </section><section id="mail-compose"></section><section id="mail-inbox"></section>`;
+  const catalogueTest = v.querySelector('#catalogue-test');
+  if (catalogueTest) catalogueTest.onclick = async () => {
+    catalogueTest.disabled = true;
+    const output = v.querySelector('#catalogue-test-status');
+    try {
+      const result = await api('/api/admin/catalogue/test-email', 'POST', { lang: KinanLang.lang });
+      output.textContent = KinanLang.t(result.status === 'sent' ? 'Catalogue test sent' : 'Catalogue test could not be sent');
+    } catch (error) { output.textContent = error.message; }
+    finally { catalogueTest.disabled = false; }
+  };
+
   const inbox = v.querySelector('#mail-inbox');
   const composer = v.querySelector('#mail-compose');
   function openComposer(address, message) {

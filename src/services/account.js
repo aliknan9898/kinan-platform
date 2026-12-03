@@ -43,6 +43,12 @@ function updateProfile(user, b = {}) {
     if (!require('../countries').isPublicMarket(cc)) throw httpError(400, 'Choose one of Kinan\'s delivery countries');
     patch.delivery_country = cc;
   }
+  if (b.display_currency !== undefined) {
+    if (b.display_currency !== null && !require('./fx').CHARGE.includes(b.display_currency)) {
+      throw httpError(400, 'Choose a supported currency');
+    }
+    patch.display_currency = b.display_currency;
+  }
   if (!Object.keys(patch).length) throw httpError(400, 'Nothing to change');
   return auth.publicUser(db.users.update(u.id, patch));
 }
