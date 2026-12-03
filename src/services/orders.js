@@ -25,7 +25,7 @@ const provider = (src) => (src === 'cj' ? cj : src === 'banggood' ? banggood : a
 const LABELS_OF = (src) => (src === 'cj' ? cj.LABEL : src === 'banggood' ? banggood.LABEL : null);
 const notify = require('../notify');
 const { httpError } = require('../auth');
-const { countryCode, countryName } = require('../countries');
+const { countryCode, countryName, isRestrictedDestination } = require('../countries');
 
 const money = (n) => Math.round(Number(n) * 100) / 100;
 const pick = (o, ...k) => { for (const x of k) if (o && o[x] !== undefined && o[x] !== null) return o[x]; return undefined; };
@@ -72,7 +72,7 @@ const POSTAL = {
   PT: /^\d{4}-?\d{3}$/, SE: /^\d{3} ?\d{2}$/, DK: /^\d{4}$/, NO: /^\d{4}$/, FI: /^\d{5}$/, CZ: /^\d{3} ?\d{2}$/, SK: /^\d{3} ?\d{2}$/, GR: /^\d{3} ?\d{2}$/,
   HU: /^\d{4}$/, RO: /^\d{6}$/, BG: /^\d{4}$/, HR: /^\d{5}$/, SI: /^\d{4}$/, LU: /^\d{4}$/, MT: /^[A-Z]{3} ?\d{4}$/i, CY: /^\d{4}$/, EE: /^\d{5}$/, LV: /^(LV-)?\d{4}$/i, LT: /^(LT-)?\d{5}$/i
 };
-const POSTAL_OPTIONAL = new Set(['IE', 'AE', 'QA', 'HK', 'LY', 'SY', 'YE', 'BH', 'PS', 'MR', 'SD', 'IQ', 'LB', 'JO', 'KW', 'OM']);
+const POSTAL_OPTIONAL = new Set(['IE', 'AE', 'QA', 'HK', 'LY', 'BH', 'PS', 'MR', 'LB', 'JO', 'KW', 'OM']);
 function checkPostal(address) {
   const cc = address.country_code; const pc = String(address.postal_code || '').trim();
   if (POSTAL_OPTIONAL.has(cc)) return;
@@ -114,6 +114,8 @@ async function checkout(buyer, { items, shipping_address, packaging = 'standard'
   // Owner's switch while the card payment provider is being changed: no order, no payment attempt
   if (process.env.PAYMENTS_PAUSED === '1') throw httpError(503, 'Checkout is paused for a short while — your cart is saved. Please try again soon.');
   const address = validateAddress(shipping_address);
+  // Sanctioned and high-risk destinations are never served, whatever the app sends (code, free-text name or region)
+  if (isRestrictedDestination(address)) throw Object.assign(httpError(409, 'Delivery is not available for this destination'), { code: 'DESTINATION_UNAVAILABLE' });
   // Libya shipments are managed by the separate Admin workflow.
   if (address.country_code === 'LY') throw Object.assign(httpError(409, 'Delivery is not available for this destination'), { code: 'DESTINATION_UNAVAILABLE' });
   // Delivery eligibility (enforced markets): the order's real address decides, whatever country the customer browsed

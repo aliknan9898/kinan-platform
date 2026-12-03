@@ -276,6 +276,11 @@ test('checkout: the real address decides, postal codes are checked, a changed to
   enforce('LY');
   const ly = await api('POST', '/api/buyer/checkout', { items: item, shipping_address: { name: 'B', phone: '+218 91 000 0000', country_code: 'LY', city: 'Tripoli', line1: 'Street 1' } }, { token: T.buyer });
   assert.equal(ly.status, 409); assert.equal(ly.body.code, 'DESTINATION_UNAVAILABLE');
+  // Sanctioned destinations are refused at checkout, by code, by free-text name and by occupied Ukrainian region
+  for (const bad of [{ country_code: 'SY', city: 'Damascus' }, { country: 'Iraq', city: 'Baghdad' }, { country: 'Cuba', city: 'Havana' }, { country_code: 'UA', city: 'Sevastopol', postal_code: '99000' }]) {
+    const res = await api('POST', '/api/buyer/checkout', { items: item, shipping_address: { name: 'B', phone: '+1 555 000 0000', line1: 'Street 1', ...bad } }, { token: T.buyer });
+    assert.equal(res.status, 409, JSON.stringify(bad)); assert.equal(res.body.code, 'DESTINATION_UNAVAILABLE');
+  }
   assert.deepEqual((await api('GET', '/api/catalog', null, { country: 'LY' })).body, (await api('GET', '/api/catalog')).body);
 });
 

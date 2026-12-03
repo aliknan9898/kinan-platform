@@ -9,8 +9,9 @@
  * Libya (LY, its dedicated catalogue comes in a later release), and the countries Kinan already served before this list
  * (Arab markets, Turkey, Malaysia, Indonesia, Pakistan), kept at the owner's request.
  *
- * Territory exceptions (documented, not selectable): Russia (RU) and Belarus (BY) are left out (sanctions and supplier
- * restrictions); Kosovo has no ISO 3166-1 code (XK is a user-assigned code that suppliers do not share); the Crown
+ * Territory exceptions (documented, not selectable): sanctioned and high-risk destinations (RESTRICTED below, which
+ * includes Russia, Belarus, Iraq, Syria, Yemen and Sudan) are left out — Kinan does not deliver to them, source from them
+ * or onboard sellers there; Kosovo has no ISO 3166-1 code (XK is a user-assigned code that suppliers do not share); the Crown
  * dependencies and overseas territories (GI, IM, JE, GG, FO, GL, AX) are not separate markets. Transcontinental Caucasus
  * states (GE, AM, AZ) and Kazakhstan are not included. Supplier-specific codes are mapped in supplierCode().
  */
@@ -39,13 +40,45 @@ const MARKETS = [
   // Countries served before this list (kept)
   ['SA', 'Saudi Arabia', 'السعودية', 'other'], ['AE', 'United Arab Emirates', 'الإمارات', 'other'], ['KW', 'Kuwait', 'الكويت', 'other'],
   ['QA', 'Qatar', 'قطر', 'other'], ['BH', 'Bahrain', 'البحرين', 'other'], ['OM', 'Oman', 'عُمان', 'other'],
-  ['JO', 'Jordan', 'الأردن', 'other'], ['IQ', 'Iraq', 'العراق', 'other'], ['LB', 'Lebanon', 'لبنان', 'other'],
-  ['PS', 'Palestine', 'فلسطين', 'other'], ['SY', 'Syria', 'سوريا', 'other'], ['YE', 'Yemen', 'اليمن', 'other'],
+  ['JO', 'Jordan', 'الأردن', 'other'], ['LB', 'Lebanon', 'لبنان', 'other'], ['PS', 'Palestine', 'فلسطين', 'other'],
   ['EG', 'Egypt', 'مصر', 'other'], ['TN', 'Tunisia', 'تونس', 'other'], ['DZ', 'Algeria', 'الجزائر', 'other'],
-  ['MA', 'Morocco', 'المغرب', 'other'], ['SD', 'Sudan', 'السودان', 'other'], ['MR', 'Mauritania', 'موريتانيا', 'other'],
+  ['MA', 'Morocco', 'المغرب', 'other'], ['MR', 'Mauritania', 'موريتانيا', 'other'],
   ['TR', 'Turkey', 'تركيا', 'other'], ['MY', 'Malaysia', 'ماليزيا', 'other'], ['ID', 'Indonesia', 'إندونيسيا', 'other'],
   ['PK', 'Pakistan', 'باكستان', 'other']
 ];
+/**
+ * Sanctioned and high-risk destinations Kinan never serves (payment-partner acceptable-use policies). They are not in
+ * MARKETS, and checkout refuses them even when an older app sends a free-text country name. Libya (LY) is handled by its
+ * own closed market (docs/LIBYA.md) and is not listed here.
+ */
+const RESTRICTED = [
+  ['AF', 'Afghanistan', 'أفغانستان'], ['BY', 'Belarus', 'بيلاروسيا'], ['BI', 'Burundi', 'بوروندي'],
+  ['CF', 'Central African Republic', 'جمهورية أفريقيا الوسطى'], ['TD', 'Chad', 'تشاد'], ['CG', 'Congo', 'الكونغو'],
+  ['CD', 'Democratic Republic of the Congo', 'جمهورية الكونغو الديمقراطية'], ['CU', 'Cuba', 'كوبا'], ['ER', 'Eritrea', 'إريتريا'],
+  ['IQ', 'Iraq', 'العراق'], ['IR', 'Iran', 'إيران'], ['MM', 'Myanmar', 'ميانمار'], ['KP', 'North Korea', 'كوريا الشمالية'],
+  ['RU', 'Russia', 'روسيا'], ['SO', 'Somalia', 'الصومال'], ['SS', 'South Sudan', 'جنوب السودان'], ['SD', 'Sudan', 'السودان'],
+  ['SY', 'Syria', 'سوريا'], ['VE', 'Venezuela', 'فنزويلا'], ['YE', 'Yemen', 'اليمن']
+];
+const RESTRICTED_CODES = new Set(RESTRICTED.map(([c]) => c));
+const RESTRICTED_NAMES = new Set([
+  ...RESTRICTED.flatMap(([, en, ar]) => [en.toLowerCase(), ar]),
+  'burma', 'russian federation', 'iran (islamic republic of)', 'syrian arab republic', 'dprk', "democratic people's republic of korea",
+  'republic of the congo', 'congo-brazzaville', 'congo-kinshasa', 'drc', 'العراق', 'سورية', 'روسيا الاتحادية'
+]);
+/** Occupied regions of Ukraine (Crimea, Sevastopol, and the Donetsk, Luhansk, Zaporizhzhia and Kherson oblasts). */
+const RESTRICTED_UA = /crimea|krym|sevastopol|donetsk|luhansk|lugansk|zaporizh|zaporozh|kherson|крим|крым|севастоп|донецьк|донецк|луганськ|луганск|запоріж|запорож|херсон|القرم|دونيتسك|لوهانسك|زابوريجيا|خيرسون/i;
+
+/** True when a delivery address points to a sanctioned or high-risk destination (by code, name or Ukrainian region). */
+function isRestrictedDestination(address) {
+  const a = address || {};
+  const code = String(a.country_code || '').trim().toUpperCase();
+  const name = String(a.country || '').trim();
+  if (RESTRICTED_CODES.has(code) || (/^[A-Za-z]{2}$/.test(name) && RESTRICTED_CODES.has(name.toUpperCase()))) return true;
+  if (RESTRICTED_NAMES.has(name.toLowerCase()) || RESTRICTED_NAMES.has(name)) return true;
+  const ua = code === 'UA' || /^(ua|ukraine|україна|украина|أوكرانيا)$/i.test(name);
+  return ua && RESTRICTED_UA.test([a.state, a.city, a.line1, a.line2, a.postal_code].map((v) => String(v || '')).join(' '));
+}
+
 /** [code, English name] pairs (the shape older callers use). */
 const COUNTRIES = MARKETS.map(([code, en]) => [code, en]);
 const BY_CODE = new Map(COUNTRIES);
@@ -77,4 +110,4 @@ const regionOf = (code) => (MARKETS.find(([c]) => c === code) || [])[3] || null;
 const SUPPLIER_CODES = {};
 const supplierCode = (supplier, code) => (SUPPLIER_CODES[supplier] && SUPPLIER_CODES[supplier][code]) || code;
 
-module.exports = { MARKETS, COUNTRIES, countryCode, countryName, countryNameAr, isMarket, isPublicMarket, publicMarkets, regionOf, supplierCode };
+module.exports = { MARKETS, RESTRICTED, isRestrictedDestination, COUNTRIES, countryCode, countryName, countryNameAr, isMarket, isPublicMarket, publicMarkets, regionOf, supplierCode };
