@@ -67,6 +67,13 @@ async function dailyBackup() {
   return { status: rec?.status, size: f.body.length };
 }
 
+const approvedStampIssuer = () => config.operator.companyNumber === '17613327' &&
+  config.operator.name.trim().toUpperCase() === 'KINAN COMMERCE LTD';
+const stampImages = {};
+function stampImage(kind) {
+  return stampImages[kind] ||= require('fs').readFileSync(require('path').join(__dirname, '..', '..', 'assets', 'document-stamps', kind + '.jpg'));
+}
+
 // ---------------- Invoices ----------------
 function invoiceHtml(o) {
   const buyer = db.users.get(o.buyer_id) || {};
@@ -92,6 +99,7 @@ table{width:100%;border-collapse:collapse;margin-top:20px}th,td{padding:8px 6px;
 <table><thead><tr><th>Item</th><th class="r">Qty</th><th class="r">Price</th><th class="r">Amount</th></tr></thead><tbody>${rows}
 ${line('Subtotal', fmt(o.subtotal))}${line('Shipping', fmt(o.shipping_fee))}${o.packaging_fee ? line('Extra protection', fmt(o.packaging_fee)) : ''}${o.discount ? line(`Discount${o.coupon_code ? ` (${esc(o.coupon_code)})` : ''}`, `−${fmt(o.discount)}`) : ''}${line('Total', fmt(o.total), 'tot')}</tbody></table>
 <p class="m">${o.paid_at ? `Paid ${day(o.paid_at)} · ${esc({ stripe: 'card', wallet: 'Kinan wallet', demo: 'TEST payment — no money received' }[o.payment?.provider] || o.payment?.provider || '')}` : 'Not paid yet'}. Import duties or VAT charged by the destination country on delivery are not included.</p>
+${approvedStampIssuer() ? '<img src="/assets/kinan-stamp-company.png" width="118" height="118" alt="KINAN COMMERCE LTD" style="display:block;margin:16px 0">' : ''}
 <div class="m" style="margin-top:28px;padding-top:12px;border-top:1px solid #e3e9e4;text-align:center">Questions? ${esc(op.email || 'support@kinan.shop')} · kinan.shop${require('../config').companyFooter() ? `<br>${esc(require('../config').companyFooter())}` : ''}</div>
 </div></body></html>`;
 }
@@ -156,8 +164,11 @@ function invoicePdf(o) {
   }
 
   // Totals
-  if (y > doc.h - 200) { doc.addPage(); y = header(false); }
+  const stamp = approvedStampIssuer();
+  if (y > doc.h - (stamp ? 235 : 200)) { doc.addPage(); y = header(false); }
   y += 6; const tx = R - 230;
+  const stampY = y - 10;
+  if (stamp) doc.image(stampImage('company'), L, stampY, 90, 90);
   const sum = (label, v, strong) => {
     doc.text(label, tx, y, { size: strong ? 11 : 9.5, bold: strong, color: strong ? INK : MUTED });
     doc.text(v, R - 10, y, { size: strong ? 12 : 9.5, bold: strong, align: 'right', color: strong ? JADE : INK }); y += strong ? 20 : 16;
@@ -170,6 +181,7 @@ function invoicePdf(o) {
   sum('Total', fmt(o.total), true);
 
   // Payment status + footer
+  if (stamp) y = Math.max(y, stampY + 90);
   y += 10;
   const method = { stripe: 'card', wallet: 'Kinan wallet', demo: 'TEST payment — no money received' }[o.payment?.provider] || o.payment?.provider || '';
   const paidLine = o.paid_at ? `Paid ${day(o.paid_at)}${method ? ` · ${method}` : ''}${o.payment?.mode === 'test' ? ' (test mode)' : ''}` : 'Not paid yet';
@@ -292,6 +304,20 @@ function sellerStatementPdf(seller, { from, to } = {}) {
   for (const t of doc.wrap('Sales are your sale price; Kinan’s commission and, for items Kinan buys for you, the purchase cost are deducted. Earnings become available when the customer receives the order. Withdrawals appear on the date they were sent.', R - L, 7.5)) { doc.text(t, L, y, { size: 7.5, color: MUTED }); y += 10; }
   const legal = doc.wrap(require('../config').companyFooter(), R - L, 7.5);
   const fb = doc.h - 40 - legal.length * 10;
+  if (approvedStampIssuer() && seller.status === 'active' && seller.kyc?.state === 'approved') {
+    const w = 113; const h = w * 300 / 480;
+    if (y + h > fb - 20) { doc.addPage(); y = header(false); }
+    doc.image(stampImage('seller'), L, y, w, h);
+    const stampField = (value, row) => {
+      const field = String(value);
+      const available = w * 0.57;
+      const size = Math.min(5, 5 * available / (doc.width(field, 5, true) || available));
+      doc.text(field, L + w * 436 / 480, y + w * row / 480, { size, bold: true, color: JADE, align: 'right' });
+    };
+    stampField(seller.shop_name || 'Shop', 200);
+    stampField(seller.id, 236);
+  }
+
   doc.line(L, fb - 16, R, fb - 16, { color: LINE, width: 0.6 });
   doc.text('Kinan Seller Center · kinan.shop/seller', L, fb, { size: 8, color: MUTED });
   doc.text('support@kinan.shop', R, fb, { size: 8, color: MUTED, align: 'right' });
