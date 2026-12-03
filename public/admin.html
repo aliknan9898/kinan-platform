@@ -501,6 +501,50 @@ function gpsrCard() {
     $('#gpsrf').onsubmit = async (ev) => { ev.preventDefault(); try { await api('/api/admin/gpsr', 'PUT', Object.fromEntries(new FormData(ev.target))); gpsrCard(); } catch (err) { $('#gpsrm').textContent = err.message; } };
   }).catch(() => {});
 }
+/** Admin → eBay: the owner's own stock (e.g. the dog lead in Malta) as one listing with colour options. */
+function ebayOwnCard() {
+  const el = $('#ebown'); if (!el) return;
+  return api('/api/admin/ebay/own').then((d) => {
+    el.innerHTML = `<h2>📦 <span>Own stock → eBay UK</span></h2>
+      <p class="muted small">Your own products (not CJ): fixed price, sent from Malta with MaltaPost (buyer pays postage), one listing with a photo per colour. ${d.connected ? `Signed in to eBay as <b>${esc(d.account || '')}</b> (${esc(d.env)}).` : '<b class="bad">Kinan is not signed in to eBay.</b>'}</p>
+      ${d.items.map((x) => `<form class="ebownf" data-key="${esc(x.key)}" style="border-top:1px solid var(--line,#e5e5e5);padding-top:10px;margin-top:10px">
+        <div class="row" style="gap:10px;align-items:center;flex-wrap:wrap">${x.listing_id ? `<span class="pill ok">Live on eBay</span> <span class="small">Item ID <b dir="ltr">${esc(x.listing_id)}</b></span> <a href="${esc(x.url)}" target="_blank" rel="noopener">Open on eBay</a>` : x.ended_at ? '<span class="pill">Ended</span>' : '<span class="pill warn">Not on eBay yet</span>'}</div>
+        ${x.last_error ? `<p class="small err">Last try stopped at “${esc(x.last_error.stage)}”: ${esc(x.last_error.message)}</p>` : ''}
+        ${(x.notes || []).length ? `<p class="small muted">${x.notes.map(esc).join(' · ')}</p>` : ''}
+        <label class="small">Title (max 80)<input name="title" maxlength="80" value="${esc(x.title)}" required></label>
+        <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:8px 12px;margin-top:6px">
+          <label class="small">Price £<input name="price" type="number" step="0.01" min="0.99" value="${x.price}"></label>
+          <label class="small">Postage UK £<input name="postage_uk" type="number" step="0.01" min="0" value="${x.postage_uk}"></label>
+          <label class="small">Postage Europe £<input name="postage_europe" type="number" step="0.01" min="0" value="${x.postage_europe}"></label>
+          <label class="small">Handling days<input name="handling_days" type="number" min="1" max="10" value="${x.handling_days}"></label></div>
+        <div class="row" style="gap:10px;flex-wrap:wrap;margin-top:8px">${x.variants.map((v) => `<label class="small" style="display:flex;gap:8px;align-items:center;border:1px solid var(--line,#e5e5e5);border-radius:10px;padding:6px">
+          <img src="${esc(v.image)}" alt="" style="width:56px;height:56px;object-fit:cover;border-radius:8px"><span>${esc(v.colour)}<br><input name="qty_${esc(v.colour)}" data-colour="${esc(v.colour)}" type="number" min="0" max="999" value="${v.qty}" style="width:70px"></span></label>`).join('')}</div>
+        <div class="row" style="gap:6px;margin-top:8px">${x.images.map((u) => `<img src="${esc(u)}" alt="" style="width:44px;height:44px;object-fit:cover;border-radius:6px">`).join('')}<span class="small muted">shared photos</span></div>
+        <details style="margin-top:8px"><summary class="small">Description (HTML)</summary><textarea name="description" rows="12" style="width:100%;font-family:monospace;font-size:12px">${esc(x.description)}</textarea></details>
+        <div class="row" style="gap:8px;margin-top:10px;flex-wrap:wrap"><button class="btn ghost" data-act="save">Save</button><button class="btn" data-act="publish" ${d.connected ? '' : 'disabled'}>${x.listing_id ? 'Update on eBay' : 'Publish on eBay'}</button>${x.listing_id ? '<button class="btn ghost" data-act="end">End listing</button>' : ''}<span class="small" role="status" data-m></span></div>
+      </form>`).join('')}`;
+    el.querySelectorAll('.ebownf').forEach((f) => {
+      const m = (t, bad) => { const s = f.querySelector('[data-m]'); s.textContent = t; s.className = `small ${bad ? 'err' : 'muted'}`; };
+      const F = f.elements; const body = () => ({ title: F.title.value, price: Number(F.price.value), postage_uk: Number(F.postage_uk.value), postage_europe: Number(F.postage_europe.value), handling_days: Number(F.handling_days.value), description: F.description.value,
+        variants: [...f.querySelectorAll('[data-colour]')].map((i) => ({ colour: i.dataset.colour, qty: Number(i.value) })) });
+      f.onsubmit = (ev) => ev.preventDefault();
+      f.querySelectorAll('[data-act]').forEach((b) => b.onclick = async (ev) => {
+        ev.preventDefault(); const key = f.dataset.key; const act = b.dataset.act;
+        try {
+          if (act === 'end') { if (!confirm('End this listing on eBay?')) return; await api(`/api/admin/ebay/own/${key}/end`, 'POST'); return ebayOwnCard(); }
+          await api(`/api/admin/ebay/own/${key}`, 'PUT', body());
+          if (act === 'save') { m('Saved'); return; }
+          const b2 = body(); const n = b2.variants.reduce((a, v) => a + v.qty, 0);
+          if (!confirm(`Publish on eBay UK now?\n\n${b2.title}\n£${b2.price.toFixed(2)} + postage £${b2.postage_uk.toFixed(2)} (UK) / £${b2.postage_europe.toFixed(2)} (Europe)\n${n} in stock: ${b2.variants.map((v) => `${v.colour} ${v.qty}`).join(', ')}\n\nThe listing goes live for buyers straight away.`)) return;
+          b.disabled = true; m('Publishing… (up to a minute)');
+          const r = await api(`/api/admin/ebay/own/${key}/publish`, 'POST');
+          await ebayOwnCard();
+          const s = $(`.ebownf[data-key="${key}"] [data-m]`); if (s) { s.textContent = `Live: item ${r.listing_id}`; s.className = 'small ok'; }
+        } catch (err) { b.disabled = false; m(err.message, true); }
+      });
+    });
+  }).catch((err) => { el.innerHTML = `<h2>📦 <span>Own stock → eBay UK</span></h2><p class="err">${esc(err.message)}</p>`; });
+}
 function ebayCard() {
   return api('/api/admin/ebay').then((e) => {
       const el = $('#ebay'); if (!el) return;
@@ -1195,6 +1239,7 @@ const VIEWS = {
         <td>${r.ebay_url ? `<a href="${esc(r.ebay_url)}" target="_blank" rel="noopener">eBay</a>` : ''}${r.status === 'live' ? ` <button class="btn ghost" data-ebend="${esc(r.id)}">End</button>` : `<button class="btn ghost" data-eblist="${esc(r.id)}">List</button>`}</td></tr>`).join('')}</tbody></table></div>` : '<p class="muted">Nothing here yet.</p>';
     };
     v.innerHTML = `
+      <div class="card" id="ebown"><h2>📦 <span>Own stock → eBay UK</span></h2><p class="muted">Loading…</p></div>
       <div class="card"><h2>eBay — overview</h2>
         <div class="row" style="gap:24px;flex-wrap:wrap">
           <div><div class="muted small">On eBay</div><b style="font-size:1.4em">${S.live}</b></div>
@@ -1214,7 +1259,7 @@ const VIEWS = {
           <a href="/api/admin/ebay/products.csv" download><button type="button" class="btn ghost">Download CSV</button></a><span class="muted" id="ebpm"></span></div>
         <div id="ebrows">${table()}</div></div>
       <div class="card"><h2>eBay orders</h2>${d.orders.length ? `<div style="overflow-x:auto"><table><thead><tr><th>Date</th><th>eBay order</th><th>Buyer</th><th>Items</th><th>Total</th><th>Fees</th><th>CJ cost</th><th>Profit</th><th>Status</th><th>Tracking</th></tr></thead><tbody>${d.orders.map((o) => `<tr><td>${new Date(o.created).toLocaleString()}</td><td>${esc(o.ebay_order)}</td><td>${esc(o.buyer)} ${esc(o.country)}</td><td class="small">${esc(o.items)}</td><td>${money(o.total)}</td><td>${money(o.fees)}</td><td>${money(o.cj_cost)}</td><td><b>${money(o.profit)}</b></td><td>${esc(o.status)}</td><td class="small">${o.tracking.map(esc).join(', ') || '—'}${o.tracking_sent ? ' ✓ sent to eBay' : ''}</td></tr>`).join('')}</tbody></table></div>` : '<p class="muted">No eBay orders yet. Paid eBay orders appear here within 15 minutes and are sent to CJ automatically.</p>'}</div>`;
-    ebayCard();
+    ebayCard(); ebayOwnCard();
     const bind = () => {
       v.querySelectorAll('[data-eblist]').forEach((b) => b.onclick = async () => { b.disabled = true; b.textContent = 'Listing…'; try { await api('/api/admin/ebay/list', 'POST', { listing_id: b.dataset.eblist }); VIEWS.ebay(v); } catch (err) { alert(err.message); b.disabled = false; b.textContent = 'List'; } });
       v.querySelectorAll('#ebrows [data-ebend]').forEach((b) => b.onclick = async () => { if (!confirm('End this eBay listing?')) return; try { await api(`/api/admin/ebay/end/${b.dataset.ebend}`, 'POST'); VIEWS.ebay(v); } catch (err) { alert(err.message); } });
