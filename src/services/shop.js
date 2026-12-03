@@ -93,10 +93,10 @@ async function addShopReview(shopId, user, b) {
   const review = await db.reviews.insertOnce({
     id, kind: 'shop', seller_id: shopId, order_id: order.id, user_id: user.id,
     name: str(user.name, 60).split(/\s+/)[0] || 'Kinan customer',
-    rating, text: str(b.text, 1500), status: 'published'
+    rating, text: str(b.text, 1500), status: 'pending' // published after Kinan checks it (Admin → Reviews)
   });
   if (!review) throw httpError(409, 'You have already reviewed this shop');
-  return require('./growth').publicReview(review);
+  return { ...require('./growth').publicReview(review), pending: true };
 }
 
 function shopReviews(id, offset) {

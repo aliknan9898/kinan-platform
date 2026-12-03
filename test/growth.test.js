@@ -63,6 +63,10 @@ test('growth features', async () => {
   db.orders.update(o.id, { status: 'delivered' });
   assert.ok((await api('POST', `/api/buyer/orders/${o.id}/reviews`, { listing_id: p.id, rating: 4, text: 'Nice', photos: [PNG] }, b)).status < 300);
   assert.strictEqual((await api('POST', `/api/buyer/orders/${o.id}/reviews`, { listing_id: p.id, rating: 5 }, b)).status, 409);
+  assert.strictEqual((await api('GET', `/api/catalog/${p.id}/reviews`)).body.count, 0, 'waits for approval');
+  const pend = (await api('GET', '/api/admin/reviews?status=pending', null, boss)).body;
+  assert.strictEqual(pend.length, 1); assert.strictEqual((await api('GET', pend[0].photos[0], null, boss)).status, 200, 'admin sees the photo before approving');
+  assert.strictEqual((await api('PATCH', `/api/admin/reviews/${pend[0].id}`, { status: 'published' }, boss)).status, 200);
   const rv = (await api('GET', `/api/catalog/${p.id}/reviews`)).body;
   assert.strictEqual(rv.average, 4); assert.strictEqual((await api('GET', rv.reviews[0].photos[0])).status, 200);
   assert.strictEqual((await api('GET', `/api/catalog/${p.id}`)).body.rating, 4);

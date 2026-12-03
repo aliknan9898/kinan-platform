@@ -691,7 +691,7 @@ r('POST', '/api/buyer/wishlist/:id', BUYER, async ({ user, params }) => growth.s
 r('DELETE', '/api/buyer/wishlist/:id', BUYER, async ({ user, params }) => growth.unsave(user, params.id));
 r('GET', '/api/buyer/wishlist/:id', BUYER, async ({ user, params }) => ({ saved: growth.isSaved(user, params.id) }));
 r('POST', '/api/buyer/orders/:id/reviews', BUYER, async ({ req, user, params }) => { const r = growth.addReview(db.users.get(user.id), params.id, await readJson(req)); return { ...growth.publicReview(r), points: r.points || 0 }; });
-r('GET', '/api/buyer/reviews', BUYER, async ({ user }) => db.reviews.all((x) => x.user_id === user.id && x.kind !== 'shop').map((x) => ({ order_id: x.order_id, listing_id: x.listing_id, rating: x.rating })));
+r('GET', '/api/buyer/reviews', BUYER, async ({ user }) => db.reviews.all((x) => x.user_id === user.id && x.kind !== 'shop').map((x) => ({ order_id: x.order_id, listing_id: x.listing_id, rating: x.rating, status: x.status || 'published', ...(x.status === 'rejected' && x.reject_reason ? { reason: x.reject_reason } : {}) })));
 r('PUT', '/api/buyer/cart', BUYER, async ({ req, user }) => growth.saveCart(user, (await readJson(req)).items));
 r('GET', '/api/push/key', null, async () => ({ key: require('./push').vapid().publicKey }));
 r('POST', '/api/push/subscribe', auth.ROLES, async ({ req, user }) => require('./push').subscribe(user, await readJson(req)));
@@ -1348,8 +1348,17 @@ r('GET', '/api/admin/collections/:id/export.csv', ADMIN, async ({ params, res })
 r('GET', '/api/admin/coupons', ADMIN, async () => db.coupons.all().sort((a, b) => b.created_at - a.created_at).map(({ used_by, ...c }) => c));
 r('POST', '/api/admin/coupons', ADMIN, async ({ req }) => growth.saveCoupon(await readJson(req)));
 r('PATCH', '/api/admin/coupons/:id', ADMIN, async ({ req, params }) => { const c = db.coupons.get(params.id); if (!c) throw httpError(404, 'Not found'); const b = await readJson(req); return Object.keys(b).length === 1 && 'active' in b ? db.coupons.update(c.id, { active: Boolean(b.active) }) : growth.saveCoupon({ ...c, ...b }, c.id); });
-r('GET', '/api/admin/reviews', CARE, async () => db.reviews.all().sort((a, b) => b.created_at - a.created_at).slice(0, 200).map((x) => ({ ...growth.publicReview(x), status: x.status, listing_id: x.listing_id, title: x.kind === 'shop' ? (db.sellers.get(x.seller_id)?.shop_name || '') : (db.listings.get(x.listing_id)?.title || '') })));
-r('PATCH', '/api/admin/reviews/:id', CARE, async ({ req, params }) => { const x = db.reviews.get(params.id); if (!x) throw httpError(404, 'Not found'); const b = await readJson(req); growth.resetRatings(); return db.reviews.update(x.id, { status: b.status === 'hidden' ? 'hidden' : 'published' }); });
+// Reviews: nothing is public until Kinan approves it (text and photos); pending first
+r('GET', '/api/admin/reviews', CARE, async ({ url }) => {
+  const want = url.searchParams.get('status');
+  const rank = { pending: 0 };
+  return db.reviews.all((x) => !want || (x.status || 'published') === want).sort((a, b) => (rank[a.status] ?? 1) - (rank[b.status] ?? 1) || b.created_at - a.created_at).slice(0, 300).map(growth.adminReview);
+});
+r('GET', '/api/admin/reviews/:id/photo/:n', CARE, async ({ params, res }) => {
+  const img = growth.adminPhoto(params.id, params.n); if (!img) throw httpError(404, 'Photo not found');
+  res.writeHead(200, { 'Content-Type': img.type, 'Content-Length': img.body.length, 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff' }); res.end(img.body);
+});
+r('PATCH', '/api/admin/reviews/:id', CARE, async ({ req, params, user }) => growth.adminReview(growth.moderate(params.id, await readJson(req), user.id)));
 r('POST', '/api/admin/orders/:id/cancel', FIN, async ({ params, user }) => orders.decorate(await orders.cancelOrder(params.id, user.id)));
 r('GET', '/api/admin/staff-roles', ADMIN, async () => auth.STAFF_ROLES);
 // Specialised shops run by the company (owner only). Temporary passwords are returned once, inside the PDF.
