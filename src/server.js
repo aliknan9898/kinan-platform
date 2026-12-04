@@ -5,6 +5,7 @@ const http = require('http');
 const fs = require('fs');
 const path = require('path');
 const { monitorEventLoopDelay, performance } = require('node:perf_hooks');
+const jobMemory = require('./jobMemory');
 const { config, configProblems } = require('./config');
 const db = require('./db');
 const auth = require('./auth');
@@ -1341,7 +1342,7 @@ r('POST', '/api/admin/eligibility/run', ADMIN, async () => { require('./cj/clien
 // Owner only: the backfill writes data, the configuration switches what customers see
 r('POST', '/api/admin/eligibility/backfill', ADMIN, async ({ req, user }) => { const b = await readJson(req); if (b.apply) requireOwner(user); return eligibility.backfill({ apply: b.apply === true }); });
 r('PATCH', '/api/admin/eligibility/config', ADMIN, async ({ req, user }) => { requireOwner(user); return eligibility.saveConfig(await readJson(req)); });
-r('POST', '/api/admin/delivery-audit', ADMIN, async () => { require('./cj/client').background(() => require('./services/deliveryAudit').run({ restart: true })).catch(() => {}); return { started: true }; });
+r('POST', '/api/admin/delivery-audit', ADMIN, async () => { require('./cj/client').background(jobMemory.track('delivery-audit-start', () => require('./services/deliveryAudit').run({ restart: true }))).catch(() => {}); return { started: true }; });
 r('GET', '/api/admin/ae-sourcing', ADMIN, async () => require('./services/aeSourcing').status());
 r('PUT', '/api/admin/ae-sourcing', ADMIN, async ({ req }) => require('./services/aeSourcing').savePrefs(await readJson(req)));
 r('POST', '/api/admin/ae-sourcing/run', ADMIN, async ({ req }) => { const A = require('./services/aeSourcing'); if (A._running()) throw httpError(409, 'Already running'); const n = Number((await readJson(req)).count) || undefined; require('./cj/client').background(() => A.run({ count: n }, 'admin')).catch((e) => console.warn('[ae-sourcing]', e.message)); return { started: true }; });
@@ -2009,7 +2010,7 @@ function startJobs() {
   every(5 * 60e3, updateCatalogue);
   every(30e3, webhooks.processInbox);
   every(3600e3, () => webhooks.checkUnpaidCards()); // card payments whose webhook failed or never came
-  every(10 * 60e3, () => require('./services/media').tick()); // supplier photos → Kinan's own storage (off unless R2_* is set)
+  every(10 * 60e3, jobMemory.track('product-media', () => require('./services/media').tick())); // supplier photos → Kinan's own storage (off unless R2_* is set)
   every(3600e3, async () => { if (new Date().getUTCHours() === 3) require('./services/account').redactDeletedOrders(); }); // retention for deleted accounts (off unless ORDER_PII_RETENTION_DAYS is set)
   every(config.orderSyncMinutes * 60e3, orders.syncOpen);
   every(30 * 60e3, () => require('./services/tracking').refreshOpen()); // parcel steps + milestone notices (left the country, arrived, out for delivery, delivered)
@@ -2032,10 +2033,10 @@ function startJobs() {
     }
     console.log(`[ae-option-photos] ${n} AliExpress products refreshed, ${withPics} with option photos`);
   }, 150e3).unref?.();
-  setTimeout(() => { if (!db.settings.get('delivery_audit_v1')) { db.settings.insert({ id: 'delivery_audit_v1', at: Date.now() }); require('./cj/client').background(() => require('./services/deliveryAudit').run({ restart: true })).catch((e) => console.warn('[delivery-audit]', e.message)); } }, 90e3).unref?.();
-  every(30 * 60e3, () => require('./services/deliveryAudit').tick());
+  setTimeout(() => { if (!db.settings.get('delivery_audit_v1')) { db.settings.insert({ id: 'delivery_audit_v1', at: Date.now() }); require('./cj/client').background(jobMemory.track('delivery-audit-start', () => require('./services/deliveryAudit').run({ restart: true }))).catch((e) => console.warn('[delivery-audit]', e.message)); } }, 90e3).unref?.();
+  every(30 * 60e3, jobMemory.track('delivery-audit', () => require('./services/deliveryAudit').tick()));
   // delivery eligibility per variant × country: a bounded, quota-aware pass of the verification queue every 5 minutes
-  every(5 * 60e3, () => require('./services/eligibility').tick());
+  every(5 * 60e3, jobMemory.track('delivery-eligibility', () => require('./services/eligibility').tick()));
   // Libya: stock held by unconfirmed orders goes back once their hold expires
   every(15 * 60e3, async () => require('./services/libya').releaseExpired());
   // AliExpress catalog builder (same rules as CJ: ≤10 days delivery, AI review, clean photos) — every 30 minutes, first run 4 minutes after start
@@ -2046,8 +2047,8 @@ function startJobs() {
   every(3600e3, async () => { if (new Date().getUTCHours() === 2) await ops.dailyBackup(); });
   every(3600e3, () => require('./services/backup').tick()); // encrypted off-site backup to the private R2 bucket (off until BACKUP_ENCRYPTION_KEY + R2 keys are set)
   every(10 * 60e3, () => require('./services/translate').translatePending());
-  every(60e3, () => require('./services/autoreview').tick());
-  every(15 * 60e3, () => require('./services/ebay').tick());
+  every(60e3, jobMemory.track('ai-product-review', () => require('./services/autoreview').tick()));
+  every(15 * 60e3, jobMemory.track('ebay-sync', () => require('./services/ebay').tick()));
   every(3600e3, () => require('./services/points').settle()); // Kinan points for delivered orders
   every(3600e3, () => require('./services/keywords').tick());
   // Kinan's supplier products: keep every price at 20% net after all costs (supplier, shipping, card fees)
@@ -2106,12 +2107,14 @@ if (require.main === module && process.env.KINAN_COPY_MODE === '1') {
   if (problems.length) console.warn('[config]', problems.join(' | '));
   const eventLoop = monitorEventLoopDelay({ resolution: 50 });
   eventLoop.enable();
+  const heapLimit = jobMemory.heapLimitMib();
+  console.info('[perf] memory limit', { heap_limit_mib: heapLimit });
   setInterval(() => {
     const lag = Math.round(eventLoop.max / 1e6);
     eventLoop.reset();
-    const { rss, heapUsed } = process.memoryUsage();
-    if (lag >= 250 || rss >= 350 * 1024 ** 2) {
-      console.warn('[perf] runtime pressure', { event_loop_max_ms: lag, rss_mib: Math.round(rss / 1024 ** 2), heap_mib: Math.round(heapUsed / 1024 ** 2) });
+    const memory = jobMemory.snapshot();
+    if (lag >= 250 || memory.rss_mib >= 350 || memory.heap_mib >= heapLimit * 0.8) {
+      console.warn('[perf] runtime pressure', { event_loop_max_ms: lag, ...memory, active_jobs: jobMemory.activeJobs() });
     }
   }, 30000).unref();
   server.listen(config.port, '0.0.0.0', () => {

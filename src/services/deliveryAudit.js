@@ -14,7 +14,7 @@ const now = () => Date.now();
 const state = () => db.settings.get(ID) || {};
 const save = (patch) => (db.settings.get(ID) ? db.settings.update(ID, patch) : db.settings.insert({ id: ID, ...patch }));
 
-const live = () => db.listings.all((l) => l.status === 'active' && ['cj', 'aliexpress'].includes(l.source)).sort((a, b) => String(a.id).localeCompare(String(b.id)));
+const live = () => db.listings.peek((l) => l.status === 'active' && ['cj', 'aliexpress'].includes(l.source)).sort((a, b) => String(a.id).localeCompare(String(b.id)));
 
 /** Fastest known delivery (days) to the UK and to the EU, asking the supplier when it is not known yet. */
 async function fastest(l, max) {
