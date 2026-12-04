@@ -89,10 +89,14 @@ function writeRecord(listingId, cc, skuId, route, rec) {
   const id = docId(listingId, cc);
   const cur = idx().get(id);
   const next = cur ? { ...cur, v: { ...cur.v, [skuId]: { ...(cur.v[skuId] || {}), [route]: rec } } } : { id, listing_id: listingId, country: cc, v: { [skuId]: { [route]: rec } } };
-  const before = effective(cur?.v?.[skuId]?.[route], cc).state;
+  const prior = cur?.v?.[skuId]?.[route];
+  const before = effective(prior, cc).state;
   const saved = cur ? db.eligibility.update(id, next) : db.eligibility.insert(next);
   idx().set(id, saved);
-  if (effective(rec, cc).state !== before) bump();
+  const priceChanged = route === 'ae_direct' && (prior?.fee !== rec.fee
+    || prior?.origin !== rec.origin || prior?.currency !== rec.currency
+    || (prior?.expires_at <= now() && rec.expires_at > now()));
+  if (effective(rec, cc).state !== before || priceChanged) bump();
   return rec;
 }
 const recordOf = (listingId, cc, skuId, route) => idx().get(docId(listingId, cc))?.v?.[skuId]?.[route] || null;
