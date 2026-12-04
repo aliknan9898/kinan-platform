@@ -190,7 +190,7 @@ async function checkout(buyer, { items, shipping_address, packaging = 'standard'
     try { require('../push').telegram(`⚠️ Checkout stopped: ${short.map((x) => `${String(x.listing.title).slice(0, 40)} sold at ${x.line.price}, real cost ${x.need}${x.own ? ' (repriced)' : ' (seller price too low)'}`).join(' · ')}`); } catch { /* best effort */ }
     throw httpError(409, own.length ? `The price of “${String(own[0].listing.title).slice(0, 60)}” has just been updated — please check your cart` : `“${String(short[0].listing.title).slice(0, 60)}” cannot be delivered to your country at this price right now`);
   }
-  for (const ln of lines) if (ln.direct) { const l = db.listings.get(ln.listing_id); const s = l?.skus.find((x) => x.mp_sku_id === ln.mp_sku_id); if (l && s) { ln.supplier_ship = landed.aeShip(l, address.country_code); ln.unit_cost = landed.unitCost(l, s, address.country_code); } }
+  for (const ln of lines) if (ln.direct) { const l = db.listings.get(ln.listing_id); const s = l?.skus.find((x) => x.mp_sku_id === ln.mp_sku_id); if (l && s) { ln.supplier_ship = landed.aeShip(l, address.country_code, s); ln.unit_cost = landed.unitCost(l, s, address.country_code); } }
   const subtotal = money(lines.reduce((s, x) => s + x.price * x.qty, 0));
   const ship = require('./shipping').quote(lines.map((l) => ({ listing_id: l.listing_id, qty: l.qty })), address.country_code || address.country);
   // EU import duty (€3 + VAT per item line from outside the EU) and AliExpress's handling fee, charged at cost

@@ -56,8 +56,17 @@ function originOf(l, s = null) {
 const isDirect = (l) => l && l.fulfillment === 'direct';
 
 /** AliExpress shipping Kinan pays for one unit (charged by AliExpress apart from the price); the dearer of UK / EU when the country is not known. */
-function aeShip(l, cc) {
+function aeShip(l, cc, sku = null) {
   if (!isDirect(l) || supplierOf(l) !== 'aliexpress') return 0;
+  if (cc && sku && l.source === 'aliexpress') {
+    const eligibility = require('./eligibility');
+    const quote = eligibility.recordOf(l.id, cc, sku.mp_sku_id, 'ae_direct');
+    const fee = quote?.fee;
+    if (quote?.state === 'eligible' && quote.expires_at > Date.now()
+        && quote.origin === originOf(l, sku)
+        && quote.currency === String(require('../config').config.currency).toUpperCase()
+        && typeof fee === 'number' && Number.isFinite(fee) && fee >= 0) return fee;
+  }
   const so = l.sourcing || {};
   const gb = Number.isFinite(Number(so.gb_fee)) && so.gb_fee !== null ? Number(so.gb_fee) : null;
   const eu = Number.isFinite(Number(so.eu_fee)) && so.eu_fee !== null ? Number(so.eu_fee) : null;
@@ -68,7 +77,7 @@ function aeShip(l, cc) {
 }
 
 /** What one unit costs Kinan before card fees (supplier price + AliExpress shipping). */
-function unitCost(l, s, cc = null) { return money((Number(s.cost_sale) || 0) + aeShip(l, cc)); }
+function unitCost(l, s, cc = null) { return money((Number(s.cost_sale) || 0) + aeShip(l, cc, s)); }
 
 /** Kinan's own supplier-shipped product (all-inclusive prices); sellers price their own products. */
 function isOwn(l) {

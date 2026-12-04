@@ -63,3 +63,58 @@ test('the quote says what the price includes: duty, EU handling fee, VAT', () =>
   const src = fs.readFileSync(path.join(__dirname, '../src/server.js'), 'utf8');
   assert.match(src, /included: \{ duty: r2\(incl\.duty\), handling: r2\(incl\.handling\), tax: r2\(incl\.tax\) \}/);
 });
+
+test('Malta uses the fresh AliExpress quote for the selected warehouse variant, including free shipping', () => {
+  const l = ae('Malta route lamp', Date.now());
+  const [china, spain] = l.skus;
+  const E = require('../src/services/eligibility');
+  const currency = require('../src/config').config.currency.toUpperCase();
+  const baseline = catalog.buyerListing(l.id, 'MT').skus[0].price;
+  const write = (s, fields) => E.writeRecord(l.id, 'MT', s.mp_sku_id, 'ae_direct', {
+    state: 'eligible', max_days: 5, origin: 'ES', currency, expires_at: Date.now() + 3600000, ...fields
+  });
+
+  write(spain, { fee: 0, origin: 'CN' });
+  assert.equal(L.aeShip(l, 'MT', spain), 2, 'different warehouse');
+  write(spain, { fee: 0, currency: 'INVALID' });
+  assert.equal(L.aeShip(l, 'MT', spain), 2, 'different currency');
+  write(spain, { fee: 0, expires_at: Date.now() - 1 });
+  assert.equal(L.aeShip(l, 'MT', spain), 2, 'expired quote');
+  write(spain, { fee: 1 });
+  const version = E.version();
+  write(spain, { fee: 0 });
+  assert.notEqual(E.version(), version, 'a price-only change invalidates catalog caches');
+  assert.equal(L.aeShip(l, 'MT', spain), 0);
+  assert.equal(L.aeShip(l, 'MT', china), 2, 'price stays tied to the selected variant');
+  assert.equal(L.aeShip(l, 'DE', spain), 2, 'price stays tied to the destination');
+
+  const price = catalog.buyerListing(l.id, 'MT').skus[0].price;
+  const cart = require('../src/services/charm').shopPrice(l, spain, 'MT', require('../src/services/deals').priceOf(l, spain, 'MT')).price;
+  assert.equal(price, cart);
+  assert.ok(price < baseline);
+  assert.ok(price >= L.breakEven(l, spain, 'MT'));
+  console.log(`Malta fixture (base sale currency): ${baseline} -> ${price}`);
+});
+
+test('Malta catalog cards compare the deal and regular price including the same shipping cost', () => {
+  const l = db.listings.insert({ seller_id: kinan(), status: 'active', fulfillment: 'warehouse',
+    title: 'Malta warehouse deal', images: ['https://x/1.jpg'], currency: 'usd', weight_kg: 0.1,
+    skus: [{ mp_sku_id: 'warehouse-deal', props: '', price: 10, stock: 10 }] });
+  db.settings.insert({ id: 'deals', ends: Date.now() + 60000, items: [{ id: l.id, pct: 20 }] });
+  const product = catalog.buyerListing(l.id, 'MT');
+  const [card] = catalog.browse({ country: 'MT', ids: [l.id], view: 'card' }).items;
+  assert.ok(card.ship_fee > 0);
+  assert.equal(card.was_min_price, Math.round((product.was_min_price + card.ship_fee) * 100) / 100);
+  assert.ok(card.was_min_price > card.delivered_price);
+  assert.ok(card.deal.pct < product.deal.pct);
+});
+
+test('a configured deal disappears when the margin floor leaves the price unchanged', () => {
+  const l = ae('Malta price floor', Date.now());
+  const original = catalog.buyerListing(l.id, 'MT');
+  db.settings.update('deals', { items: [{ id: l.id, pct: 10 }], min_margin: 10 });
+  const product = catalog.buyerListing(l.id, 'MT');
+  assert.equal(product.min_price, original.min_price);
+  assert.equal(product.deal, undefined);
+  assert.equal(product.was_min_price, undefined);
+});

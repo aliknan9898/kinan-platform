@@ -378,7 +378,14 @@ function browse({ q = '', seller_id, category, collection, group, sort = 'new', 
         else if (l.source === 'banggood') fee = require('./banggood').cachedFee(l, cc);
         else { const cheapest = [...l.skus].sort((a, b) => a.price - b.price)[0]; fee = shipping.quote([{ listing_id: l.id, mp_sku_id: cheapest?.mp_sku_id, qty: 1 }], cc).fee; }
       } catch { fee = null; }
-      if (fee !== null && fee !== undefined) { p.ship_fee = Math.round(fee * 100) / 100; p.delivered_price = Math.round((p.min_price + fee) * 100) / 100; }
+      if (fee !== null && fee !== undefined) {
+        p.ship_fee = Math.round(fee * 100) / 100;
+        p.delivered_price = Math.round((p.min_price + fee) * 100) / 100;
+        if (p.deal) {
+          p.was_min_price = Math.round((p.was_min_price + fee) * 100) / 100;
+          setDisplayDeal(p, p.deal, p.was_min_price, p.delivered_price);
+        }
+      }
       else if (['cj', 'banggood'].includes(l.source)) p.ship_pending = true;
     }
     if (limit !== 100000) withEta(page, cc); // many() adds it to the few products it returns
@@ -459,7 +466,7 @@ function productOnlyPrice(l, s, country) {
   if (country || !landed.isOwn(l) || !(Number(s.cost_sale) > 0) || !landed.aeShip(l, null)) return null;
   return landed.priceFor(l, s, null, { productOnly: true });
 }
-function buyerPrice(l, s, country) {
+function buyerPrice(l, s, country, deal = null) {
   const itemPrice = productOnlyPrice(l, s, country);
   if (itemPrice !== null) {
     const deals = require('./deals');
@@ -467,7 +474,8 @@ function buyerPrice(l, s, country) {
     const dealPrice = deals.priceOf(l, s);
     const discount = base > 0 ? Math.max(0, base - dealPrice) : 0;
     const floor = require('./landed').minPrice(l, s, null, { productOnly: true });
-    return { price: Math.round(Math.max(floor, itemPrice - discount) * 100) / 100 };
+    const price = Math.round(Math.max(floor, itemPrice - discount) * 100) / 100;
+    return { price, ...(deal && itemPrice > price ? { was: itemPrice } : {}) };
   }
   const pricing = require('./routePricing');
   const selected = pricing.select(l, s, country);
@@ -478,9 +486,12 @@ function buyerPrice(l, s, country) {
   // warehouse copy that really ships to this customer (an EU warehouse for an EU address: no EU import duty) — the same
   // copy and price the cart and the order use
   const own = country && require('./landed').isOwn(l);
-  const price = require('./charm').shopPrice(l, selected, country, require('./deals').priceOf(l, selected, country)).price;
+  const charm = require('./charm');
+  const deals = require('./deals');
+  const price = charm.shopPrice(l, selected, country, deals.priceOf(l, selected, country)).price;
+  const was = deal ? charm.shopPrice(l, selected, country, deals.listOf(l, selected, country)).price : 0;
   const each2 = own ? multiBuy(l, selected, country, price) : null;
-  return { price, ...(own ? { taxes_included: true } : {}), ...(each2 ? { each2 } : {}) };
+  return { price, ...(was > price ? { was } : {}), ...(own ? { taxes_included: true } : {}), ...(each2 ? { each2 } : {}) };
 }
 
 /**
@@ -508,22 +519,38 @@ function shipsLocal(l, cc) {
   return local(landed.originOf(l));
 }
 
+function setDisplayDeal(view, deal, was, price) {
+  const discount = was > price && price > 0 ? Math.floor((was - price) / was * 100 + 1e-8) : 0;
+  if (deal && discount > 0) {
+    view.deal = { ...deal, pct: discount };
+    view.was_min_price = was;
+  } else {
+    delete view.deal;
+    delete view.was_min_price;
+  }
+}
+
 function toBuyerViewRaw(l, seller, country) {
-  return {
+  const deal = require('./deals').dealFor(l);
+  const variants = require('./shipsFrom').visibleSkus(l);
+  const prices = variants.map((sku) => buyerPrice(l, sku, country, deal));
+  const cheapest = prices.reduce((best, entry) => entry.price < best.price ? entry : best, { price: Infinity });
+  const view = {
     id: l.id, title: l.title, images: galleryOf(l), description: l.description, title_ar: l.title_ar || '', description_ar: l.description_ar || '',
     currency: l.currency, shop: seller ? { id: seller.id, name: seller.shop_name, logo: logoUrl(seller) } : null,
     listed_at: l.review?.decided_at || l.created_at, fulfillment: l.fulfillment || 'warehouse', ...(['cj', 'banggood'].includes(l.source) ? { ship_extra: true } : {}), category: l.category || 'other', ...((l.collections || []).length ? { collections: l.collections } : {}), ...(l.cj_from && l.cj_from !== 'CN' ? { ships_from: l.cj_from } : {}),
     // the real delivery time found when the product was checked (to the UK and to the EU): [fastest, slowest] days
     ...(() => { const so = l.sourcing || {}; if (so.delivery_by_country) return { ship_days_exact: true, ship_days: Object.fromEntries(Object.entries(so.delivery_by_country).map(([country, quote]) => [country, [quote.min || null, quote.days]])) }; const d = {}; if (so.gb_days) d.GB = [so.gb_min || null, so.gb_days]; if (so.eu_days) d.EU = [so.eu_min || null, so.eu_days]; return Object.keys(d).length ? { ship_days: d } : {}; })(),
-    min_price: Math.min(...require('./shipsFrom').visibleSkus(l).map((s) => buyerPrice(l, s, country).price)), ...require('./growth').ratingFor(l.id),
+    min_price: cheapest.price, ...require('./growth').ratingFor(l.id),
     ...(() => { const no = l.source === 'cj' ? require('./cj').noDeliveryList(l) : []; return no.length ? { no_delivery: no } : {}; })(),
-    ...(() => { const d = require('./deals').dealFor(l); return d ? { deal: d, was_min_price: Math.min(...l.skus.map((s) => (productOnlyPrice(l, s, country) ?? require('./deals').listOf(l, s, country)))) } : {}; })(),
     // AliExpress "Ships From" is hidden: one option per colour/size, Kinan picks the warehouse for each address
-    ...(() => { const vis = require('./shipsFrom').visibleSkus(l); const og = optionGroups(vis); return {
+    ...(() => { const og = optionGroups(variants); return {
       option_groups: og ? og.groups : null,
-      skus: vis.map((s, i) => { const price = buyerPrice(l, s, country); return { mp_sku_id: require('./publicIds').skuPub(l.id, s.mp_sku_id), props: og ? og.picks[i].join(' / ') : s.props, ...(og ? { pick: og.picks[i] } : {}), ...(s.image ? { image: s.image } : {}), ...price, ...(!price.landed_price && require('./deals').dealFor(l) ? { was: (productOnlyPrice(l, s, country) ?? require('./deals').listOf(l, s, country)) } : {}), in_stock: s.stock > 0, stock: Math.min(s.stock, 200) }; })
+      skus: variants.map((s, i) => ({ mp_sku_id: require('./publicIds').skuPub(l.id, s.mp_sku_id), props: og ? og.picks[i].join(' / ') : s.props, ...(og ? { pick: og.picks[i] } : {}), ...(s.image ? { image: s.image } : {}), ...prices[i], in_stock: s.stock > 0, stock: Math.min(s.stock, 200) }))
     }; })()
   };
+  setDisplayDeal(view, deal, cheapest.was, cheapest.price);
+  return view;
 }
 
 function photoInspectionAvailable(listing) {

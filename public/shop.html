@@ -1090,7 +1090,20 @@ function followPrices(query, items, tries = 0) {
     const d = await api(`/api/catalog?${query}`).catch(() => null); if (!d || !view.isConnected) return;
     for (const p of d.items) {
       const card = view.querySelector(`[data-pid="${CSS.escape(p.id)}"]`); if (!card) continue;
-      if (p.delivered_price != null) { card.querySelector('[data-price]').textContent = money(p.delivered_price, p.currency); const note = card.querySelector('[data-shipnote]'); if (note) note.textContent = KinanLang.t('Incl. shipping'); }
+      if (p.delivered_price != null) {
+        card.querySelector('[data-price]').textContent = money(p.delivered_price, p.currency);
+        const note = card.querySelector('[data-shipnote]');
+        if (note) note.textContent = KinanLang.t('Incl. shipping');
+        const badge = card.querySelector('.dealbadge');
+        const offer = card.querySelector('[data-deal-price]');
+        if (badge && offer && p.deal) {
+          badge.textContent = `−${p.deal.pct}%`;
+          offer.querySelector('s').textContent = money(p.was_min_price, p.currency);
+        } else if (!p.deal) {
+          badge?.remove();
+          offer?.remove();
+        }
+      }
     }
     if (view.querySelector('[data-pid]')) followPrices(query, d.items, tries + 1);
   }, tries < 5 ? 3000 : 6000);
@@ -1100,7 +1113,7 @@ function productCard(p) {
   const img = p.images[0];
   return `<a class="card" href="#/p/${esc(p.id)}" data-pid="${esc(p.id)}">
     <div class="ph">${img ? `${K.img(img, 350, 'alt="" loading="lazy"')}` : noImg}${p.deal ? `<span class="dealbadge">−${p.deal.pct}%</span>` : ''}<span class="tag" data-price>${money(p.delivered_price ?? p.min_price, p.currency)}</span></div>
-    <div class="body"><div class="t" dir="auto">${esc(T(p))}</div>${p.deal && p.was_min_price ? `<div class="small"><s class="muted">${money(p.was_min_price, p.currency)}</s> <b class="dealtxt">${KinanLang.t('Deal')}</b></div>` : ''}${p.rating ? stars(p.rating, p.reviews) : ''}<div class="muted small" data-shipnote>${!DeliveryCountry.get() ? esc(cs('productOnly')) : p.delivered_price != null ? 'Incl. shipping' : p.ship_pending ? 'Calculating shipping…' : '+ shipping'}</div>${cardEta(p)}${p.ships_from && EU_WH.has(p.ships_from) ? '<div class="small euship">Ships from Europe</div>' : p.ships_from === 'GB' ? '<div class="small euship">Ships from the UK</div>' : ''}${p.shop ? `<span class="muted row cardshop" role="link" tabindex="0" data-shop="${esc(p.shop.id)}" style="gap:6px">${shopLogo(p.shop, 'sm')}<span>${esc(p.shop.name)}</span></span>` : ''}</div></a>`;
+    <div class="body"><div class="t" dir="auto">${esc(T(p))}</div>${p.deal && p.was_min_price ? `<div class="small" data-deal-price><s class="muted">${money(p.was_min_price, p.currency)}</s> <b class="dealtxt">${KinanLang.t('Deal')}</b></div>` : ''}${p.rating ? stars(p.rating, p.reviews) : ''}<div class="muted small" data-shipnote>${!DeliveryCountry.get() ? esc(cs('productOnly')) : p.delivered_price != null ? 'Incl. shipping' : p.ship_pending ? 'Calculating shipping…' : '+ shipping'}</div>${cardEta(p)}${p.ships_from && EU_WH.has(p.ships_from) ? '<div class="small euship">Ships from Europe</div>' : p.ships_from === 'GB' ? '<div class="small euship">Ships from the UK</div>' : ''}${p.shop ? `<span class="muted row cardshop" role="link" tabindex="0" data-shop="${esc(p.shop.id)}" style="gap:6px">${shopLogo(p.shop, 'sm')}<span>${esc(p.shop.name)}</span></span>` : ''}</div></a>`;
 }
 // The shop name and logo on a card open the shop (the rest of the card opens the product)
 const openCardShop = (e) => {
