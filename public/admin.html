@@ -63,6 +63,11 @@
   .admin-quick { display:flex; gap:7px; flex-wrap:wrap; margin-bottom:16px; }
   .admin-quick button[aria-current="page"] { color:var(--accent); border-color:var(--accent); }
   .admin-shell main { max-width:none; padding:0; align-content:start; }
+  .admin-directory { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(230px,100%),1fr)); gap:12px; }
+  .admin-directory section { padding:14px; border:1px solid var(--line); border-radius:10px; background:var(--card); }
+  .admin-directory h3 { font-size:14px; margin:0 0 8px; }
+  .admin-directory .row { gap:6px; flex-wrap:wrap; }
+  .overview-data { display:grid; gap:16px; }
   .overview-priority { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:16px; }
   @media(max-width:1100px) { .overview-priority { grid-template-columns:minmax(0,1fr); } }
   @media(max-width:900px) {
@@ -254,11 +259,12 @@ const fmt = (n, cur) => (Number(n) || 0).toLocaleString('en-GB', { style: cur ? 
 const date = (t) => t ? new Date(Number(t)).toLocaleString('en-GB', { dateStyle: 'medium', timeStyle: 'short' }) : '—';
 const statusClass = (s) => ({ delivered:'ok', shipped:'ok', ready_to_ship:'ok', active:'ok', attention:'bad', cancelled:'bad', refunded:'bad', suspended:'bad', pending:'warn', paused:'warn' }[s] || 'warn');
 
-async function api(path, method = 'GET', body) {
-  const r = await fetch(path, { method, headers: { 'Content-Type': 'application/json' }, body: body ? JSON.stringify(body) : undefined, credentials: 'same-origin' });
-  const j = await r.json().catch(() => ({}));
-  if (r.status === 401) { showLogin(); throw new Error(j.error || 'Please sign in'); }
-  if (!r.ok) throw new Error(j.error || r.statusText);
+async function api(path, method = 'GET', body, signal) {
+  const r = await fetch(path, { method, signal, headers: { 'Content-Type': 'application/json' }, body: body ? JSON.stringify(body) : undefined, credentials: 'same-origin' });
+  const j = await r.json().catch(() => null);
+  if (r.status === 401) { showLogin(); throw new Error(j?.error || 'Please sign in'); }
+  if (!r.ok) throw new Error(j?.error || `${KinanLang.t('Request failed')} (HTTP ${r.status})`);
+  if (j === null) throw new Error(KinanLang.t('Invalid server response'));
   return j;
 }
 
@@ -299,17 +305,17 @@ const smartImportUrl = '/api/admin/smart-import';
 const smartImportTab = (source) => 'smart-import-' + source;
 const smartImportTabs = ALL_TABS.map(([id]) => id).filter((id) => id.startsWith('smart-import-'));
 const NAV_GROUPS = [
-  ['Workspace',['overview','exceptions','team-orders']],
-  ['Orders & delivery',['orders','returns','requests','shipping','countries']],
+  ['Workspace',['overview','exceptions','control','team-orders']],
+  ['Orders & fulfilment',['orders','shipping','countries','returns','requests']],
   ['Catalogue & sourcing',['platforms','listings','imports','ai-tools','cj']],
   ['Smart Import',['smart-import', ...smartImportTabs]],
-  ['Pricing & finance',['pricing','deals','coupons','reports','payouts']],
+  ['Pricing & finance',['pricing','payouts','reports','deals','coupons']],
   ['Libya',['libya']],
-  ['Sales channels',['ebay','partners','advertising','kinan','connections']],
-  ['Customers & team',['mail','users','sellers','reviews','team','activity']],
-  ['Settings & data',['control','tools','backup']]
+  ['Sales & marketing',['kinan','ebay','advertising','partners']],
+  ['Customers & sellers',['users','sellers','reviews','mail']],
+  ['Team & system',['team','activity','connections','backup','tools']]
 ];
-const QUICK_SECTIONS = ['overview','orders','platforms','pricing','libya','exceptions','team-orders','mail'];
+const QUICK_SECTIONS = ['overview','exceptions','orders','platforms','control','team-orders','libya'];
 const NAV_KEYWORDS = { deals:'offers sale campaign discount christmas عروض تخفيضات خصم حملة', pricing:'price costs margin customs تسعير أسعار جمارك', platforms:'products inventory منتجات مخزون', listings:'approval مراجعة منتجات', orders:'sales checkout طلبات', shipping:'warehouse tracking شحن تتبع مستودع', imports:'activity sync استيراد', connections:'instagram ebay social تكاملات ربط', libya:'LY ليبيا', payouts:'payments finance مال سحب', mail:'support بريد دعم' };
 const sectionLabel = (id) => TABS.find(([key]) => key === id)?.[1];
 const activeGroup = () => NAV_GROUPS.find(([, ids]) => ids.includes(tab))?.[0] || '';
@@ -430,7 +436,7 @@ function boot(user) {
 async function ctlChip() {
   const el = $('#ctlchip'); if (!el) return;
   const c = await api('/api/app-status').catch(() => null); if (!c) return;
-  const off = [c.shop === 'maintenance' && 'Shop in maintenance', c.seller === 'maintenance' && 'Seller Center in maintenance', c.checkout === false && 'Checkout paused', c.signups === false && 'Sign-ups paused'].filter(Boolean);
+  const off = [c.shop === 'maintenance' && 'Shop in maintenance', c.seller === 'maintenance' && 'Seller Center in maintenance', (c.checkout === false || c.payments_paused) && 'Checkout paused', c.signups === false && 'Sign-ups paused'].filter(Boolean);
   el.innerHTML = off.length ? `<button type="button" class="ctlchip" title="${esc(off.join(' · '))}"><span aria-hidden="true">⏸ </span><span>${esc(off[0])}</span>${off.length > 1 ? `<span> +${off.length - 1}</span>` : ''}</button>` : '';
   const b = el.querySelector('button'); if (b) b.onclick = () => openSection('control');
 }
@@ -468,8 +474,19 @@ async function render() {
   const v = previous.cloneNode(false);
   v.innerHTML = '<p class="muted">Loading…</p>';
   previous.replaceWith(v);
-  v.addEventListener('click', (e) => { const b = e.target.closest('[data-go]'); if (b) openSection(b.dataset.go); });
-  try { await VIEWS[tab](v); } catch (e) { if (run === renderSeq) v.innerHTML = `<div class="card err">${esc(e.message)}</div>`; }
+  v.addEventListener('click', (e) => {
+    const button = e.target.closest('[data-go], [data-reload]');
+    if (!button) return;
+    if (button.hasAttribute('data-reload')) render();
+    else openSection(button.dataset.go);
+  });
+  try {
+    await VIEWS[tab](v);
+  } catch (error) {
+    if (run === renderSeq) {
+      v.innerHTML = `<div class="card"><p class="err" role="alert">${esc(error.message || KinanLang.t('Request failed'))}</p><button class="btn ghost" data-reload>Try again</button></div>`;
+    }
+  }
 }
 
 function tgCard() {
@@ -840,10 +857,11 @@ const VIEWS = {
     const hd = $('#phide'); if (hd) hd.onclick = () => { partnerKeyShown.v = null; render(); };
   },
   async control(v) {
-    const c = await api('/api/admin/control');
+    const [c, status] = await Promise.all([api('/api/admin/control'), api('/api/app-status').catch(() => null)]);
     const isOff = (k, offv) => c[k] === offv;
     const local = (t) => { if (!t) return ''; const d = new Date(t); const z = (n) => String(n).padStart(2, '0'); return `${d.getFullYear()}-${z(d.getMonth() + 1)}-${z(d.getDate())}T${z(d.getHours())}:${z(d.getMinutes())}`; };
     v.innerHTML = `<p class="muted" style="margin-top:0">Switch parts of KINAN off for maintenance or updates and back on. The admin dashboard, the warehouse, sign-in, payments already made and supplier/carrier updates (webhooks) always keep working. While you are signed in here you still see the apps as normal, so you can check them before reopening.</p>
+      ${status?.payments_paused ? '<div class="card warn" role="status">Checkout is paused by the server configuration.</div>' : ''}
       <div class="ctl">${CTL.map(([k, title, help, offv]) => { const off = isOff(k, offv); return `<section class="sw ${off ? 'off' : ''}" aria-labelledby="sw-${k}">
         <div class="state"><h3 id="sw-${k}">${esc(title)}</h3><span class="badge">${off ? (offv === 'maintenance' ? 'Maintenance' : 'Paused') : (offv === 'maintenance' ? 'Running' : 'On')}</span></div>
         <p>${esc(help)}</p>
@@ -903,25 +921,62 @@ const VIEWS = {
   advertising: (view) => window.KinanAdvertising.render(view, api, esc),
   async overview(v) {
     const startedView = renderSeq;
+    const get = (path) => api(path, 'GET', undefined, AbortSignal.timeout(10000));
     const live = async () => {
       if (document.hidden || renderSeq !== startedView || !$('#live')) return;
-      try { const l = await api('/api/admin/live'); if (renderSeq !== startedView) return; $('#lvShop').textContent = fmt(l.shop); $('#lvSeller').textContent = fmt(l.seller); $('#lvPeak').textContent = `Today's peak: ${l.peak_today.shop} shop · ${l.peak_today.seller} seller`; } catch { /* retry next time */ }
+      try { const l = await get('/api/admin/live'); if (renderSeq !== startedView) return; $('#lvShop').textContent = fmt(l.shop); $('#lvSeller').textContent = fmt(l.seller); $('#lvPeak').textContent = `Today's peak: ${l.peak_today.shop} shop · ${l.peak_today.seller} seller`; } catch { /* retry next time */ }
     };
-    const [d, ctl, exq] = await Promise.all([api('/api/admin/overview'), api('/api/app-status').catch(() => null), api('/api/admin/exceptions').catch(() => null)]);
+    const directory = `<div class="card">
+      <h2>Manage KINAN</h2>
+      <div class="admin-directory">${NAV_GROUPS.map(([name, ids]) => {
+        const links = ids.filter((id) => id !== 'overview' && sectionLabel(id));
+        if (!links.length) return '';
+        return `<section><h3>${esc(name)}</h3><div class="row">${links.map((id) =>
+          `<button type="button" class="btn ghost" data-go="${id}">${esc(sectionLabel(id))}</button>`
+        ).join('')}${name === 'Orders & fulfilment' && isAdmin() ? '<a class="btn ghost" href="/warehouse">Warehouse</a>' : ''}</div></section>`;
+      }).join('')}</div>
+    </div>`;
+    v.innerHTML = `<div class="today"></div><div class="overview-data"><p class="muted" role="status">Loading…</p></div>${directory}`;
+    const today = v.querySelector('.today');
+    const data = v.querySelector('.overview-data');
+    const tasks = [];
+    function addStatus(id, request, format) {
+      const label = sectionLabel(id);
+      if (!label) return;
+      const button = document.createElement('button');
+      button.type = 'button';
+      button.className = 'tday';
+      button.dataset.go = id;
+      const update = ([value, detail, tone]) => {
+        button.className = `tday ${tone}`;
+        button.innerHTML = `<span>${esc(label)}</span><b>${esc(value)}</b><small>${esc(detail)}</small>`;
+      };
+      update(['—', 'Loading…', '']);
+      today.append(button);
+      tasks.push(request.then(format).then(update).catch(() => update(['—', 'Could not load', 'warn'])));
+    }
+    const overview = get('/api/admin/overview');
+    if (sectionLabel('control')) addStatus('control', get('/api/app-status'), (c) => {
+      const paused = [c.shop === 'maintenance' && 'Shop', c.seller === 'maintenance' && 'Seller Center',
+        (c.checkout === false || c.payments_paused) && 'Checkout', c.signups === false && 'Sign-ups'].filter(Boolean);
+      return [paused.length ? KinanLang.t('Paused') : 'All open', paused.map((item) => KinanLang.t(item)).join(', '), paused.length ? 'warn' : 'ok'];
+    });
+    if (sectionLabel('exceptions')) addStatus('exceptions', get('/api/admin/exceptions?summary=1'), (e) => [
+      e.total, e.urgent ? `${e.urgent} · ${KinanLang.t('Urgent')}` : '', e.urgent ? 'bad' : e.total ? 'warn' : 'ok'
+    ]);
+    addStatus('listings', overview, ({ kpis }) => [fmt(kpis.listings_pending), 'Awaiting review', kpis.listings_pending ? 'warn' : 'ok']);
+    addStatus('orders', overview, ({ kpis }) => [fmt(kpis.orders_30d), 'Orders (30 days)', '']);
+    let d;
+    try {
+      d = await overview;
+    } catch {
+      data.innerHTML = `<div class="card"><p class="err" role="alert">Overview data is temporarily unavailable.</p><button class="btn ghost" data-reload>Try again</button></div>`;
+      return Promise.all(tasks);
+    }
     if (renderSeq !== startedView) return;
     const k = d.kpis; const c = d.currency;
-    const paused = ctl ? [ctl.shop === 'maintenance' && 'Shop', ctl.seller === 'maintenance' && 'Seller Center', ctl.checkout === false && 'Checkout', ctl.signups === false && 'Sign-ups'].filter(Boolean) : [];
-    const high = exq ? exq.items.filter((x) => x.severity === 'high').length : 0;
-    const today = [
-      ['control', paused.length ? 'Paused' : 'All open', paused.length ? paused.join(', ') : 'Shop, Seller Center, checkout and sign-ups are on', paused.length ? 'warn' : 'ok'],
-      ['exceptions', exq ? String(exq.total) : '—', exq ? (exq.total ? `${high} urgent · open the queue` : 'Nothing went wrong') : 'Could not load', high ? 'bad' : exq && exq.total ? 'warn' : 'ok'],
-      ['listings', String(k.listings_pending ?? 0), 'Products waiting for your approval', k.listings_pending ? 'warn' : 'ok'],
-      ['orders', String(k.orders_30d ?? 0), 'Orders in the last 30 days', '']
-    ].filter(([t]) => TABS.some(([key]) => key === t));
     const max = Math.max(1, ...d.daily.map((x) => x.revenue));
-    v.innerHTML = `
-      <div class="today">${today.map(([t, big, small, tone]) => `<button type="button" class="tday ${tone}" data-go="${t}"><span>${esc(TABS.find(([key]) => key === t)[1])}</span><b>${esc(big)}</b><small>${esc(small)}</small></button>`).join('')}</div>
-      ${isAdmin() ? '<div class="card row"><strong>Supplier workspace</strong><button type="button" class="btn ghost" data-go="smart-import">Open Smart Import Center →</button></div>' : ''}
+    data.innerHTML = `
       <div class="live" id="live"><div class="lv"><i></i><span>Live on Shop</span><b id="lvShop">…</b></div><div class="lv"><i></i><span>Live on Seller</span><b id="lvSeller">…</b></div><small class="muted" id="lvPeak"></small></div>
       <div class="kpis">
         <div class="kpi"><span>Revenue (30 days)</span><b>${fmt(k.revenue_30d, c)}</b></div>
@@ -930,10 +985,9 @@ const VIEWS = {
         <div class="kpi"><span>Payable to sellers</span><b>${fmt(k.payable_to_sellers, c)}</b></div>
         <div class="kpi"><span>Active sellers</span><b>${fmt(k.active_sellers)}</b></div>
         <div class="kpi"><span>Live products</span><b>${fmt(k.listings)}</b></div>
-        
-      </div>
+        </div>
       <div class="overview-priority">
-      <div class="card"><h2>Alerts</h2>${d.alerts.length ? `<ul class="alerts">${d.alerts.map((a) => `<li class="${a.kind === 'order' || a.kind === 'pay_deadline' ? 'bad' : 'warn'}">${esc(a.text)}</li>`).join('')}</ul>` : '<p class="muted">No alerts.</p>'}</div>
+      <div class="card"><h2>Alerts</h2>${d.alerts_total > d.alerts.length ? `<p class="muted">${fmt(d.alerts.length)} / ${fmt(d.alerts_total)}</p>` : ''}${d.alerts.length ? `<ul class="alerts">${d.alerts.map((a) => `<li class="${a.kind === 'order' || a.kind === 'pay_deadline' ? 'bad' : 'warn'}">${esc(a.text)}</li>`).join('')}</ul>` : '<p class="muted">No alerts.</p>'}</div>
       <div class="card"><h2>Daily revenue (14 days)</h2>
         <div class="bars">${d.daily.map((x) => `<div title="${esc(x.date)}: ${fmt(x.revenue, c)}"><i style="height:${(x.revenue / max) * 100}%"></i><small>${esc(x.date.slice(3))}</small></div>`).join('')}</div></div>
       </div>
@@ -945,6 +999,7 @@ const VIEWS = {
       </div>`;
     live();
     window.__live = setInterval(live, 15e3);
+    await Promise.all(tasks);
   },
 
   async 'ai-tools'(v) {
@@ -1484,14 +1539,17 @@ const VIEWS = {
 
   async listings(v) {
     const filter = v.dataset.lf || 'pending_review';
-    const list = await api('/api/admin/listings' + (filter === 'all' ? '' : `?status=${filter}`));
+    const query = new URLSearchParams({ page: v.dataset.lp || '1' });
+    if (filter !== 'all') query.set('status', filter);
+    const { items: list, page, pages, total } = await api(`/api/admin/listings?${query}`);
+    v.dataset.lp = page;
     const LST = { pending_review:'Awaiting review', active:'Live for buyers', paused:'Paused by seller', rejected:'Rejected', unavailable:'Unavailable from supplier' };
     const F = [['pending_review','Awaiting review'],['active','Live'],['rejected','Rejected'],['all','All']];
     v.innerHTML = `<div class="card"><div class="row" style="justify-content:space-between"><h2>Product review</h2>
         <div class="row">${F.map(([k, t]) => `<button class="btn ${k === filter ? '' : 'ghost'}" data-lf="${k}">${t}</button>`).join('')}</div></div>
         <p class="muted">Products imported by sellers are hidden from the buyer app until you approve them. Price changes do not need re-approval; changing the title or photos sends a product back to review.</p>
         ${list.some((l) => l.status === 'pending_review' || l.status === 'rejected') ? `<div class="row" id="bulkbar" style="position:sticky;top:0;background:var(--card,#fff);z-index:5;padding:8px 0;border-top:1px solid var(--line);gap:8px;flex-wrap:wrap">
-          <label class="row" style="gap:6px"><input type="checkbox" id="selall"> <b>Select all</b></label><span class="muted" id="selcount">0 selected</span>
+          <label class="row" style="gap:6px"><input type="checkbox" id="selall"> <b>Select this page</b></label><span class="muted" id="selcount">0 selected</span>
           <button class="btn" id="bulkok" disabled>Approve & publish selected</button>
           <input id="bulkreason" placeholder="Rejection reason for the selected (shown to sellers)" style="flex:1;min-width:200px">
           <button class="btn ghost bad" id="bulkno" disabled>Reject selected</button><span class="muted" id="bulkmsg"></span></div>` : ''}</div>
@@ -1518,7 +1576,17 @@ const VIEWS = {
               <input placeholder="Rejection reason (shown to the seller)" style="flex:1;min-width:200px" data-reason="${esc(l.id)}">
               <button class="btn ghost bad" data-reject="${esc(l.id)}">Reject</button></div>` : ''}
         </div>`; }).join('') || '<div class="card muted">No products here.</div>'}`;
-    v.querySelectorAll('[data-lf]').forEach((b) => b.onclick = () => { v.dataset.lf = b.dataset.lf; render(); });
+    if (pages > 1) v.insertAdjacentHTML('beforeend', `<div class="card row">
+      <button class="btn ghost" data-lp="${page - 1}" ${page === 1 ? 'disabled' : ''}>Previous</button>
+      <span class="muted">${fmt(page)} / ${fmt(pages)} · ${fmt(total)}</span>
+      <button class="btn ghost" data-lp="${page + 1}" ${page === pages ? 'disabled' : ''}>Next</button></div>`);
+    v.querySelectorAll('[data-lp]').forEach((button) => button.onclick = () => {
+      v.dataset.lp = button.dataset.lp;
+      render();
+      $('#viewtitle').focus();
+      window.scrollTo(0, 0);
+    });
+    v.querySelectorAll('[data-lf]').forEach((b) => b.onclick = () => { v.dataset.lf = b.dataset.lf; v.dataset.lp = '1'; render(); });
     v.querySelectorAll('[data-approve]').forEach((b) => b.onclick = async () => { b.disabled = true; try { await api(`/api/admin/listings/${b.dataset.approve}/approve`, 'POST'); } catch (e) { alert(e.message); } render(); });
     // Select all / several, then approve or reject them together
     const sels = [...v.querySelectorAll('[data-sel]')]; const picked = () => sels.filter((c) => c.checked).map((c) => c.dataset.sel);

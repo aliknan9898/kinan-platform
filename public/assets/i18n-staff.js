@@ -6,6 +6,13 @@
 (function () {
   if (!window.KinanLang) return;
   KinanLang.add({
+    'Manage KINAN': 'إدارة كنان', 'Orders & fulfilment': 'الطلبات والتنفيذ',
+    'Sales & marketing': 'المبيعات والتسويق', 'Customers & sellers': 'العملاء والبائعون',
+    'Team & system': 'الفريق والنظام', 'All open': 'جميع الخدمات مفعّلة', 'Urgent': 'عاجلة',
+    'Request failed': 'تعذّر تنفيذ الطلب', 'Invalid server response': 'استجابة غير صالحة من الخادم',
+    'Overview data is temporarily unavailable.': 'بيانات النظرة العامة غير متاحة مؤقتًا.',
+    'Try again': 'حاول مجددًا', 'Previous': 'السابق', 'Select this page': 'تحديد عناصر هذه الصفحة',
+    'Checkout is paused by the server configuration.': 'الدفع موقوف من إعدادات الخادم.',
     'Supplier products': 'منتجات المورد', 'Import policy': 'سياسة الاستيراد', 'Points & tokens': 'النقاط والتوكنات',
     'Shipping destination': 'وجهة الشحن', 'United Kingdom': 'المملكة المتحدة', 'Germany': 'ألمانيا',
     'Malta': 'مالطا', 'United States': 'الولايات المتحدة', 'Sale price': 'سعر البيع',

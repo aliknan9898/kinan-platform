@@ -27,7 +27,7 @@ function summary() {
   const kinan = require('./buyforme').systemSeller().id;
   const today = new Date(); today.setHours(0, 0, 0, 0);
   const by = {};
-  for (const l of db.listings.all()) {
+  for (const l of db.listings.peek()) {
     const k = platformOf(l);
     const b = by[k] || (by[k] = { id: k, total: 0, status: {}, kinan_shop: 0, sellers: new Set(), today: 0, days: [] });
     b.total++; b.status[l.status] = (b.status[l.status] || 0) + 1;
@@ -47,7 +47,7 @@ function summary() {
 /** One platform's products, newest first, with search, status filter and pages. */
 function products(platform, { status = '', q = '', page = 1, per = 30 } = {}) {
   const words = String(q).toLowerCase().split(/\s+/).filter(Boolean);
-  let items = db.listings.all((l) => platformOf(l) === platform && (!status || l.status === status) && words.every((w) => `${l.title} ${l.id} ${l.cj_pid || ''} ${l.ae_product_id || ''}`.toLowerCase().includes(w)));
+  let items = db.listings.peek((l) => platformOf(l) === platform && (!status || l.status === status) && words.every((w) => `${l.title} ${l.id} ${l.cj_pid || ''} ${l.ae_product_id || ''}`.toLowerCase().includes(w)));
   if (!items.length && !db.listings.find((l) => platformOf(l) === platform)) throw httpError(404, 'No products from this platform');
   items.sort((a, b) => (b.created_at || 0) - (a.created_at || 0));
   const total = items.length; const pg = Math.max(1, Math.floor(Number(page) || 1));

@@ -1550,7 +1550,12 @@ r('POST', '/api/admin/partners/privacy/:id/done', ADMIN, async ({ params }) => c
 r('POST', '/api/admin/partners/webhooks/deliveries/:id/replay', ADMIN, async ({ params }) => require('./partner/webhooks').adminReplay(params.id));
 r('POST', '/api/admin/partners/orders/:id/settle', ADMIN, async ({ req, user, params }) => { const b = await readJson(req); const o = await require('./partner/orders').settle(params.id, { mode: b.mode || 'settled', actor: user.email || user.id }); return { id: o.id, payment_state: o.payment_state }; });
 r('POST', '/api/admin/partners/sandbox/simulate', ADMIN, async ({ req }) => { const b = await readJson(req); return b.reset ? require('./partner/catalog').resetSandbox() : require('./partner/catalog').simulate(b.product, b); });
-r('GET', '/api/admin/exceptions', STAFF, async ({ url, user }) => require('./services/exceptions').list({ area: url.searchParams.get('area') || '', provider: url.searchParams.get('provider') || '', result: url.searchParams.get('result') || '', mine: url.searchParams.get('mine') || '' }, user));
+r('GET', '/api/admin/exceptions', STAFF, async ({ url, user }) => {
+  const exceptions = require('./services/exceptions');
+  if (url.searchParams.get('summary') === '1') return exceptions.summary();
+  const filters = Object.fromEntries(url.searchParams);
+  return exceptions.list(filters, user);
+});
 r('POST', '/api/admin/exceptions/assign', STAFF, async ({ req, user }) => { const b = await readJson(req); return require('./services/exceptions').assign(b.key, { assignee_id: b.assignee_id, note: b.note }, user); });
 /** Admin → Activity log: customer and seller actions plus the staff audit trail, newest first, filtered. */
 r('GET', '/api/admin/activity', ADMIN, async ({ url, user }) => {
@@ -1639,7 +1644,7 @@ r('GET', '/api/admin/team-orders', OPERATOR, async () =>
 r('GET', '/api/admin/platforms', ADMIN, async () => require('./services/platforms').summary());
 r('GET', '/api/admin/platforms/:id', ADMIN, async ({ params, url }) => require('./services/platforms').products(params.id, { status: url.searchParams.get('status') || '', q: url.searchParams.get('q') || '', page: url.searchParams.get('page') || 1 }));
 r('POST', '/api/admin/platforms/product/:id/status', ADMIN, async ({ req, params, user }) => require('./services/platforms').setStatus(params.id, (await readJson(req)).status, user));
-r('GET', '/api/admin/listings', ADMIN, async ({ url }) => admin.listings({ status: url.searchParams.get('status') || undefined }));
+r('GET', '/api/admin/listings', ADMIN, async ({ url }) => admin.listings({ status: url.searchParams.get('status') || undefined, page: url.searchParams.get('page') ?? undefined }));
 // Many at once from the review queue: each one approved or rejected on its own, failures listed
 r('POST', '/api/admin/sourcing/reclassify', ADMIN, async () => { const s = require('./services/sourcing'); require('./cj/client').background(() => runReclassify(s)).catch(() => {}); return { started: true }; });
 r('POST', '/api/admin/listings/bulk', ADMIN, async ({ req, user }) => {
