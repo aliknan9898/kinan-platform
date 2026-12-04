@@ -224,7 +224,7 @@ function release(id, why) {
   db.listings.update(l.id, { status: 'active', review: { ...l.review, state: 'approved', decided_at: Date.now(), note: `Live without AI check: ${why}` } });
   return true;
 }
-function releaseAll(why) { let n = 0; for (const l of db.listings.all(isHeld)) if (release(l.id, why)) n++; if (n) console.log(`[ai-review] ${n} held product(s) put live: ${why}`); return n; }
+function releaseAll(why) { let n = 0; for (const l of db.listings.peek(isHeld)) if (release(l.id, why)) n++; if (n) console.log(`[ai-review] ${n} held product(s) put live: ${why}`); return n; }
 
 /** Put a product back the way it was before the AI review, and don't review it again until it changes. */
 function revert(id) {
@@ -243,10 +243,12 @@ function count() {
   const u = db.settings.get('ai_review_usage'); const n = u && u.day === today() ? u.n + 1 : 1;
   if (u) db.settings.update('ai_review_usage', { day: today(), n }); else db.settings.insert({ id: 'ai_review_usage', day: today(), n });
 }
-function queue() {
+function reviewCandidates() {
   const rank = (l) => (l.status === 'pending_review' ? 0 : l.status === 'active' ? 1 : 2);
-  return db.listings.all(needsReview).sort((a, b) => rank(a) - rank(b) || (b.created_at || 0) - (a.created_at || 0));
+  return db.listings.peek(needsReview).sort((a, b) => rank(a) - rank(b) || (b.created_at || 0) - (a.created_at || 0));
 }
+
+function queue() { return structuredClone(reviewCandidates()); }
 
 let running = false; let pauseUntil = 0;
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -254,11 +256,11 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 async function tick({ max = 12 } = {}) {
   if (!on()) { releaseAll('the automatic AI review is off'); return 0; }
   // nothing stays hidden for more than a day waiting for the AI (quota used up, daily limit reached…)
-  for (const l of db.listings.all((x) => isHeld(x) && Date.now() - (x.review.submitted_at || 0) > 24 * 3600e3)) release(l.id, 'not checked within 24 hours');
+  for (const l of db.listings.peek((x) => isHeld(x) && Date.now() - (x.review.submitted_at || 0) > 24 * 3600e3)) release(l.id, 'not checked within 24 hours');
   if (running || Date.now() < pauseUntil) return 0;
   running = true; let n = 0;
   try {
-    const pending = queue().filter((l) => !reviewing.has(l.id)).slice(0, max);
+    const pending = reviewCandidates().filter((l) => !reviewing.has(l.id)).slice(0, max);
     const size = batchSize();
     for (let offset = 0; offset < pending.length;) {
       const seats = Math.min(size, Math.floor(dailyCap() - usage()));
@@ -290,15 +292,15 @@ async function tick({ max = 12 } = {}) {
 
 /** For the admin dashboard. */
 function status() {
-  const all = db.listings.all((l) => STATUSES.includes(l.status) || l.ai_review);
+  const all = db.listings.peek((l) => STATUSES.includes(l.status) || l.ai_review);
   const reviewed = all.filter((l) => l.ai_review?.at);
   return {
     enabled: ai.enabled(), running: on(), provider: ai.provider(), model: ai.enabled() ? ai.model() : null,
-    waiting: queue().length, reviewed: reviewed.length, stopped: reviewed.filter((l) => l.ai_review.decision === 'stopped' && l.status === 'rejected').length,
+    waiting: db.listings.peek(needsReview).length, reviewed: reviewed.length, stopped: reviewed.filter((l) => l.ai_review.decision === 'stopped' && l.status === 'rejected').length,
     today: usage(), daily_cap: dailyCap(), concurrency: batchSize(), paused_until: pauseUntil > Date.now() ? pauseUntil : null,
     recent: reviewed.sort((a, b) => b.ai_review.at - a.ai_review.at).slice(0, 30).map((l) => ({
       id: l.id, title: l.title, before_title: l.ai_review.before?.title || null, status: l.status, decision: l.ai_review.decision, reason: l.ai_review.reason,
-      changed: l.ai_review.changed || [], removed_photos: l.ai_review.removed_photos || 0, notes: l.ai_review.notes || [], at: l.ai_review.at, can_undo: Boolean(l.ai_review.before)
+      changed: structuredClone(l.ai_review.changed || []), removed_photos: l.ai_review.removed_photos || 0, notes: structuredClone(l.ai_review.notes || []), at: l.ai_review.at, can_undo: Boolean(l.ai_review.before)
     }))
   };
 }

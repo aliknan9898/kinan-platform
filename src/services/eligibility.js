@@ -299,9 +299,9 @@ const due = (rec, at) => !rec || !rec.state || (rec.next_retry_at || 0) <= at ||
  * The next checks to run. Per market: first one variant (the cheapest in stock) of each listing with no eligible
  * variant yet, so a listing can appear as soon as one variant passes; then the remaining variants.
  */
-function nextTasks(limit) {
+function selectTasks(limit = Infinity) {
   const at = now(); const out = []; const c = config();
-  const live = db.listings.all((l) => ['active', 'private'].includes(l.status) && supplierOf(l)).sort((a, b) => String(a.id).localeCompare(String(b.id)));
+  const live = db.listings.peek((l) => ['active', 'private'].includes(l.status) && supplierOf(l)).sort((a, b) => String(a.id).localeCompare(String(b.id)));
   for (const cc of marketOrder()) {
     const second = [];
     for (const l of live) {
@@ -312,7 +312,8 @@ function nextTasks(limit) {
       const hasEligible = stocked.some((s) => effective(recordOf(l.id, cc, s.mp_sku_id, route), cc, at, c).state === 'eligible');
       for (const [i, s] of stocked.entries()) {
         if (!due(recordOf(l.id, cc, s.mp_sku_id, route), at)) continue;
-        (i === 0 && !hasEligible ? out : second).push({ l, sku: s, cc });
+        if (i === 0 && !hasEligible) out.push({ l, sku: s, cc });
+        else if (second.length < limit) second.push({ l, sku: s, cc });
         if (out.length >= limit) return out;
       }
     }
@@ -320,6 +321,9 @@ function nextTasks(limit) {
   }
   return out;
 }
+
+// External callers receive detached documents. The worker fetches each selected listing only when needed.
+function nextTasks(limit) { return structuredClone(selectTasks(limit)); }
 
 let running = false; const inFlight = new Set();
 const CONCURRENCY = { cj: 1, aliexpress: 2 };
@@ -329,7 +333,7 @@ async function tick({ limit } = {}) {
   running = true;
   const stats = { checked: 0, eligible: 0, unavailable: 0, over_limit: 0, pending: 0, errors: {}, started_at: now() };
   try {
-    const tasks = nextTasks(Math.min(500, limit || config().batch));
+    const tasks = selectTasks(Math.min(500, limit || config().batch));
     const queues = { cj: [], aliexpress: [] };
     for (const t of tasks) queues[supplierOf(t.l)].push(t);
     const worker = async (supplier) => {
@@ -342,7 +346,7 @@ async function tick({ limit } = {}) {
         try {
           const fresh = db.listings.get(t.l.id);
           if (!fresh) continue;
-          const sku = fresh.skus.find((s) => s.mp_sku_id === t.sku.mp_sku_id) || t.sku;
+          const sku = fresh.skus.find((s) => s.mp_sku_id === t.sku.mp_sku_id) || structuredClone(t.sku);
           const r = await verifyOne(fresh, sku, t.cc);
           stats.checked++;
           if (r.error) stats.errors[r.error] = (stats.errors[r.error] || 0) + 1;
