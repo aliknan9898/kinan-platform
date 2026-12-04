@@ -43,7 +43,7 @@ function set(patch = {}, by) {
 /** Public view (no names): what the apps need to show a banner or a maintenance screen. */
 function status() {
   const c = get();
-  return { shop: c.shop, seller: c.seller, checkout: c.checkout, signups: c.signups, message_en: c.message_en, message_ar: c.message_ar, until: c.until, updated_at: c.updated_at || null };
+  return { shop: c.shop, seller: c.seller, checkout: c.checkout, payments_paused: process.env.PAYMENTS_PAUSED === '1', signups: c.signups, message_en: c.message_en, message_ar: c.message_ar, until: c.until, updated_at: c.updated_at || null };
 }
 
 // Paths that always work, whatever the switches say.
