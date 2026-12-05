@@ -76,7 +76,9 @@ test('the management directory and exception count stay usable when overview fai
   const cards = [];
   const statusArea = { append: (card) => cards.push(card) };
   const metrics = {};
-  const view = { querySelector: (selector) => selector === '.today' ? statusArea : metrics };
+  const search = { addEventListener() {} };
+  const nodes = { '.today': statusArea, '.overview-data': metrics, '.admin-directory-search': search };
+  const view = { querySelector: (selector) => nodes[selector], querySelectorAll: () => [] };
   const calls = [];
   const routes = {
     '/api/admin/exceptions?summary=1': { total: 8, urgent: 2 },
@@ -92,7 +94,7 @@ test('the management directory and exception count stay usable when overview fai
     NAV_GROUPS: [['Workspace', ['overview', 'control', 'exceptions']], ['Pricing & finance', ['pricing']]],
     sectionLabel: (id) => ({ control: 'Control centre', exceptions: 'Exceptions' }[id]),
     KinanLang: { t: (message) => message },
-    esc: String
+    adminLabel: (key, label) => label, esc: String
   });
   await renderer(view);
   assert.match(view.innerHTML, /Manage KINAN/);

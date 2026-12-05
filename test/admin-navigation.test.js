@@ -42,3 +42,13 @@ test('supplier panel links resolve to the supplier view only for admins', () => 
   assert.equal(fixture({ role: 'admin' }, hash).tab, 'smart-import-cj');
   assert.equal(fixture({ role: 'operator' }, hash).hash, null);
 });
+
+
+test('maintenance and delivery tools follow the existing role boundaries and use labeled icons', () => {
+  const owner = fixture({ role: 'admin', owner: true }, '#section/system-health');
+  assert.equal(owner.tab, 'system-health');
+  assert.match(owner.nav, /data-t="system-health"[^>]*><svg[^>]*aria-hidden="true"[^]*?<span>System health<\/span>/);
+  assert.equal(fixture({ role: 'admin' }, '#section/system-health').hash, null);
+  assert.equal(fixture({ role: 'admin' }, '#section/delivery-audit').tab, 'delivery-audit');
+  assert.equal(fixture({ role: 'procurement' }, '#section/delivery-audit').hash, null);
+});

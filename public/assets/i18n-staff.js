@@ -6,6 +6,21 @@
 (function () {
   if (!window.KinanLang) return;
   KinanLang.add({
+    'Related sections': 'أقسام مرتبطة', 'System health': 'صحة النظام', 'Current server instance': 'خادم التطبيق الحالي',
+    'JavaScript memory': 'ذاكرة JavaScript', 'Process memory': 'ذاكرة العملية',
+    'Pending database writes': 'عمليات حفظ بانتظار الكتابة', 'Instance uptime': 'مدة تشغيل الخادم',
+    'Local data store': 'مخزن بيانات محلي', 'Service controls': 'حالة خدمات المنصة',
+    'Tracked jobs on this instance': 'المهام المرصودة على هذا الخادم', 'No tracked jobs running here.': 'لا توجد مهام مرصودة قيد التشغيل على هذا الخادم.',
+    'Delivery audit': 'تدقيق التوصيل', 'Catalogue delivery audit': 'تدقيق توصيل الكتالوج',
+    'Delivery is managed per country. Use Delivery countries to verify or retry individual products.': 'يُدار التوصيل حسب الدولة. استخدم قسم دول التوصيل للتحقق من المنتجات وإعادة المحاولة.',
+    'Products checked': 'المنتجات التي تم فحصها', 'Products paused': 'المنتجات الموقوفة',
+    'Delivery limit (days)': 'الحد الأقصى للتوصيل بالأيام', 'Audit status': 'حالة التدقيق',
+    'Per-country delivery': 'التوصيل حسب الدولة', 'Waiting for supplier': 'بانتظار المورد',
+    'Run delivery audit': 'تشغيل تدقيق التوصيل', 'In progress': 'قيد التنفيذ', 'Completed': 'مكتمل', 'Ready': 'جاهز',
+    'Run this audit? Products over the delivery limit may be paused.': 'هل تريد تشغيل التدقيق؟ قد يتوقف عرض المنتجات التي تتجاوز حد مدة التوصيل.',
+    'Delivery audit started. Refresh to see progress.': 'بدأ تدقيق التوصيل. حدّث الصفحة لمتابعة التقدم.',
+    'Delivery is managed per country': 'يُدار التوصيل حسب الدولة.',
+    'Delivery audit is already active': 'تدقيق التوصيل قيد التشغيل بالفعل.',
     'Libya workspace': 'مساحة عمل ليبيا', 'Preparation mode': 'وضع التجهيز', 'Preparation': 'التجهيز',
     'Fulfilment': 'التنفيذ والشحن', 'Administration': 'الإدارة',
     'Prepare products, stock and delivery coverage. Delivery quotes are previews. Order entry is paused.': 'جهّز المنتجات والمخزون وتغطية التوصيل. عروض أسعار التوصيل للمعاينة. تسجيل الطلبات موقوف.',
