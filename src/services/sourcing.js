@@ -525,7 +525,7 @@ function tick() {
 
 function status() {
   const s = state(); const p = prefs();
-  const mine = db.listings.all((l) => l.sourcing);
+  const mine = db.listings.peek((l) => l.sourcing);
   const per = Object.fromEntries(Object.keys(DEPARTMENTS).map((d) => [d, { live: 0, waiting: 0, ebay: 0 }]));
   for (const l of mine) { const x = per[l.sourcing.dept]; if (!x) continue; if (l.status === 'active') x.live++; else if (l.status === 'pending_review') x.waiting++; if (l.ebay?.listing_id) x.ebay++; }
   const run = activeRun || (s.run ? { ...s.run, running: false } : null);

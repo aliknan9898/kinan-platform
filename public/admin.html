@@ -295,7 +295,7 @@ function showLogin(msg = '') {
   renderSeq++;
   clearInterval(window.__live);
   clearInterval(window.__teamPresence);
-  clearInterval(window.__importMonitor);
+  stopImportMonitor();
   $('#app').innerHTML = `<form class="card login" id="lf"><a class="brand" href="/admin"><img class="brand-mark" src="/assets/logo-main.png" width="32" height="32" alt=""><span dir="ltr">KINAN</span><small>Admin</small></a><h2>Sign in to the admin dashboard</h2>
     ${googleSignin ? `<a class="gbtn" href="/auth/google?app=admin"><svg viewBox="0 0 48 48" width="18" height="18" aria-hidden="true"><path fill="#EA4335" d="M24 9.5c3.5 0 6.6 1.2 9.1 3.6l6.8-6.8C35.8 2.4 30.3 0 24 0 14.6 0 6.6 5.4 2.7 13.3l7.9 6.1C12.5 13.6 17.8 9.5 24 9.5z"/><path fill="#4285F4" d="M46.1 24.6c0-1.6-.1-3.1-.4-4.6H24v9h12.4c-.5 2.9-2.2 5.3-4.6 6.9l7.4 5.7c4.3-4 6.9-9.9 6.9-17z"/><path fill="#FBBC05" d="M10.6 28.6c-.5-1.4-.8-3-.8-4.6s.3-3.2.8-4.6l-7.9-6.1C1 16.6 0 20.2 0 24s1 7.4 2.7 10.7l7.9-6.1z"/><path fill="#34A853" d="M24 48c6.5 0 11.9-2.1 15.9-5.8l-7.4-5.7c-2.1 1.4-4.8 2.2-8.5 2.2-6.2 0-11.5-4.1-13.4-9.8l-7.9 6.1C6.6 42.6 14.6 48 24 48z"/></svg>Continue with Google</a><div class="ordiv"><span>or with email</span></div>` : ''}
     <input name="email" type="email" placeholder="Email" required autocomplete="username">
@@ -516,7 +516,7 @@ function openSection(section, businessTab, updateUrl = true) {
 let renderSeq = 0;
 async function render() {
   const run = ++renderSeq;
-  clearInterval(window.__importMonitor);
+  stopImportMonitor();
   clearInterval(window.__live);
   $('#viewtitle').textContent = sectionLabel(tab) || 'Overview';
   $('#viewgroup').textContent = activeGroup();
@@ -2275,11 +2275,23 @@ VIEWS.imports = (v) => {
   monitorImports();
 };
 
+let importMonitor;
+function stopImportMonitor() {
+  importMonitor?.abort();
+  importMonitor = null;
+}
 function monitorImports() {
+  stopImportMonitor();
+  const controller = new AbortController();
+  importMonitor = controller;
   const startedView = renderSeq;
+  const previous = new Map();
   const refreshImports = async () => {
     const panel = document.getElementById('import-live');
-    if (!panel || renderSeq !== startedView) return;
+    if (controller.signal.aborted || !panel || renderSeq !== startedView) return;
+    if (document.hidden) return schedule(10000);
+    const signal = AbortSignal.any([controller.signal, AbortSignal.timeout(8000)]);
+    let failed = false;
     const sources = [
       ['AliExpress', '/api/admin/ae-sourcing', (s) => s.current || s.last || {}, (s) => Boolean(s.running)],
       ['CJ catalog builder', '/api/admin/sourcing', (s) => s.run || {}, (s) => Boolean(s.running)],
@@ -2287,7 +2299,7 @@ function monitorImports() {
     ];
     const results = await Promise.all(sources.map(async ([name, url, runOf, activeOf]) => {
       try {
-        const s = await api(url); const r = runOf(s) || {};
+        const s = await api(url, 'GET', undefined, signal); const r = runOf(s) || {};
         const running = activeOf(s);
         const start = Number(r.started_at || 0), end = running ? Date.now() : Number(r.done_at || r.finished_at || 0);
         const elapsed = start && end > start ? (end - start) / 60000 : 0;
@@ -2302,7 +2314,7 @@ function monitorImports() {
           (r.added_titles || []).slice(-5).reverse().map((title) => `<li>${esc(title)}</li>`);
         const reasons = Object.entries(r.reasons || {}).sort((a, b) => b[1] - a[1]).slice(0, 4)
           .map(([reason, count]) => `<li>${esc(reason)} · ${Number(count) || 0}</li>`);
-        return `<div style="padding:12px 0;border-top:1px solid var(--line)"><div class="row" style="justify-content:space-between"><b>${esc(name)}</b><span class="pill ${running ? 'warn' : 'ok'}">${running ? '● Running' : 'Idle / last run'}</span></div>
+        const html = `<div style="padding:12px 0;border-top:1px solid var(--line)"><div class="row" style="justify-content:space-between"><b>${esc(name)}</b><span class="pill ${running ? 'warn' : 'ok'}">${running ? '● Running' : 'Idle / last run'}</span></div>
           <p class="small">Added <b>${added}</b> · Checked ${checked} · Skipped ${skipped} · Speed <b>${rate} products/min</b></p>
           ${daily}
           ${running && r.current ? `<p class="small">Checking <b>${esc(r.current)}</b></p>` : ''}
@@ -2312,13 +2324,21 @@ function monitorImports() {
           ${progress === null ? '' : `<progress max="100" value="${progress}" style="width:100%"></progress><small class="muted">${progress}% of target</small>`}
           ${r.error ? `<p class="err small">${esc(String(r.error).slice(0,250))}</p>` : ''}
           ${start ? `<p class="muted small">Started ${new Date(start).toLocaleString()}</p>` : ''}</div>`;
-      } catch (e) { return `<p class="err small">${esc(name)}: ${esc(e.message)}</p>`; }
+        previous.set(url, html);
+        return html;
+      } catch {
+        failed = true;
+        return `${previous.get(url) || `<p class="small"><b>${esc(name)}</b></p>`}<p class="muted small">${esc(KinanLang.t('Import status unavailable. Retrying shortly.'))}</p>`;
+      }
     }));
-    if (document.getElementById('import-live') === panel && renderSeq === startedView)
-      panel.innerHTML = '<h2>Live product imports</h2><p class="muted small">Refreshes every 10 seconds · daily Telegram report uses Malta time</p>' + results.join('');
+    if (controller.signal.aborted || document.getElementById('import-live') !== panel || renderSeq !== startedView) return;
+    panel.innerHTML = '<h2>Live product imports</h2><p class="muted small">Updates automatically · daily Telegram report uses Malta time</p>' + results.join('');
+    schedule(failed ? 30000 : 10000);
   };
+  let timer;
+  function schedule(delay) { timer = setTimeout(refreshImports, delay); }
+  controller.signal.addEventListener('abort', () => clearTimeout(timer), { once: true });
   void refreshImports();
-  window.__importMonitor = setInterval(refreshImports, 10000);
 }
 
 // ---------- ⭐ Kinan business: Kinan's own products, sales, profit, eBay and the other shops ----------
