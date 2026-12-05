@@ -6,6 +6,8 @@
 (function () {
   if (!window.KinanLang) return;
   KinanLang.add({
+    'Import status unavailable. Retrying shortly.': 'حالة الاستيراد غير متاحة مؤقتًا. ستتم إعادة المحاولة قريبًا.',
+    'Updates automatically · daily Telegram report uses Malta time': 'يتحدّث تلقائيًا · تقرير Telegram اليومي بتوقيت مالطا',
     'Related sections': 'أقسام مرتبطة', 'System health': 'صحة النظام', 'Current server instance': 'خادم التطبيق الحالي',
     'JavaScript memory': 'ذاكرة JavaScript', 'Process memory': 'ذاكرة العملية',
     'Pending database writes': 'عمليات حفظ بانتظار الكتابة', 'Instance uptime': 'مدة تشغيل الخادم',
