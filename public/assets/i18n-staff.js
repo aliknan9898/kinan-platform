@@ -6,6 +6,16 @@
 (function () {
   if (!window.KinanLang) return;
   KinanLang.add({
+    'Libya workspace': 'مساحة عمل ليبيا', 'Preparation mode': 'وضع التجهيز', 'Preparation': 'التجهيز',
+    'Fulfilment': 'التنفيذ والشحن', 'Administration': 'الإدارة',
+    'Prepare products, stock and delivery coverage. Delivery quotes are previews. Order entry is paused.': 'جهّز المنتجات والمخزون وتغطية التوصيل. عروض أسعار التوصيل للمعاينة. تسجيل الطلبات موقوف.',
+    'Delivery coverage': 'تغطية التوصيل', 'Configured': 'تم الإعداد', 'Pending setup': 'بانتظار الإعداد',
+    'Stock locations': 'مواقع المخزون', 'Market currency': 'عملة السوق', 'Libyan dinar': 'الدينار الليبي',
+    'Preview a delivery quote': 'معاينة تكلفة التوصيل', 'Online payment requires a Libya payment provider.': 'يتطلّب الدفع الإلكتروني مزوّد دفع خاصًا بليبيا.',
+    'Enable internal Libya order entry now?': 'هل تريد تفعيل تسجيل طلبات ليبيا داخليًا الآن؟',
+    'Product readiness': 'جاهزية المنتج', 'Mark ready for Libya': 'تجهيز لليبيا',
+    'Create a separate Libya product': 'أنشئ منتجًا مستقلًا خاصًا بليبيا.',
+    'Libya operations are locked for preparation': 'عمليات ليبيا مغلقة خلال التجهيز.',
     'Manage KINAN': 'إدارة كنان', 'Orders & fulfilment': 'الطلبات والتنفيذ',
     'Sales & marketing': 'المبيعات والتسويق', 'Customers & sellers': 'العملاء والبائعون',
     'Team & system': 'الفريق والنظام', 'All open': 'جميع الخدمات مفعّلة', 'Urgent': 'عاجلة',
