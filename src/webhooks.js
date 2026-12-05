@@ -18,6 +18,75 @@ function taobao(rawBody, headers) {
   return { status: 200, body: 'ok' };
 }
 
+const receiver = process.env.RENDER_SERVICE_ID || null;
+const supplierHandlers = {
+  cj: (msg) => require('./services/cj').handleQueuedWebhook(msg),
+  nss: (msg) => require('./services/nss').onWebhook(msg)
+};
+
+async function queueSupplier(source, raw) {
+  let msg;
+  try { msg = JSON.parse(raw); } catch { return { status: 400, body: { ok: false } }; }
+  if (!msg || typeof msg !== 'object' || Array.isArray(msg)) return { status: 400, body: { ok: false } };
+  const identity = source === 'cj' && msg.messageId ? String(msg.messageId) : raw;
+  const id = `msg_${source}_${crypto.createHash('sha256').update(identity).digest('hex')}`;
+  try {
+    await db.inbox.insertOnce({ id, source, receiver, msg, processed: false });
+    return { status: 200, body: { ok: true } };
+  } catch {
+    // A provider can retry an event we failed to persist.
+    console.error(`[${source}] could not persist webhook`);
+    return { status: 503, body: { ok: false } };
+  }
+}
+
+async function applySupplierEvent(item) {
+  const pool = db.pgPool();
+  let client;
+  let locked = false;
+  try {
+    if (pool) {
+      client = await pool.connect();
+      const lock = await client.query('SELECT pg_try_advisory_lock(4219, hashtext($1)) AS acquired', [item.id]);
+      locked = lock.rows[0].acquired;
+      if (!locked) return;
+      const saved = await client.query("SELECT doc FROM kinan_docs WHERE coll = 'inbox' AND id = $1", [item.id]);
+      const current = saved.rows[0]?.doc;
+      db.inbox.refreshCached(item.id, current);
+      if (!current || current.processed || (current.retry_at || 0) > Date.now()) return;
+      item = current;
+    }
+    try {
+      await supplierHandlers[item.source](item.msg);
+      db.inbox.update(item.id, { processed: true, processed_at: Date.now(), msg: null });
+    } catch {
+      const attempts = (item.attempts || 0) + 1;
+      const retryAt = Date.now() + Math.min(3600e3, 30000 * 2 ** Math.min(attempts - 1, 7));
+      db.inbox.update(item.id, { attempts, retry_at: retryAt });
+      console.warn(`[${item.source}] webhook processing failed (attempt ${attempts})`);
+    }
+    await db.flush();
+  } finally {
+    if (client) {
+      try {
+        if (locked) await client.query('SELECT pg_advisory_unlock(4219, hashtext($1))', [item.id]);
+        client.release();
+      } catch (error) { client.release(error); }
+    }
+  }
+}
+
+let supplierRun;
+async function processSupplierInbox() {
+  if (supplierRun) return supplierRun;
+  supplierRun = (async () => {
+    const pending = db.inbox.peek((item) => Object.hasOwn(supplierHandlers, item.source)
+      && item.receiver === receiver && !item.processed && (item.retry_at || 0) <= Date.now()).slice(0, 25);
+    for (const item of pending) await applySupplierEvent(item);
+  })();
+  try { await supplierRun; } finally { supplierRun = null; }
+}
+
 /**
  * Stripe: verify signature, answer at once, act in the background (idempotent).
  * The event is marked processed only once its work succeeded: if it fails, Stripe's next delivery of the same event
@@ -113,4 +182,4 @@ async function processInbox() {
   } finally { running = false; }
 }
 
-module.exports = { taobao, stripeHook, processInbox, checkUnpaidCards };
+module.exports = { taobao, stripeHook, processInbox, checkUnpaidCards, queueSupplier, processSupplierInbox };

@@ -1867,8 +1867,9 @@ const server = http.createServer(async (req, res) => {
       const raw = await readRaw(req);
       // CJ checks the address with an unsigned test call when webhooks are registered: answer 200 but only act on signed messages
       if (!cjs.verify(raw, req.headers.sign)) { if (req.headers.sign) console.warn('[cj] webhook with a bad signature — ignored'); return send(res, 200, { ok: true }); }
-      send(res, 200, { ok: true }); // CJ wants an answer within 3 seconds: work after replying
-      setImmediate(() => { try { const m = JSON.parse(raw.toString('utf8')); const out = cjs.handleWebhook(m); if (!out.ignored) console.log('[cj] webhook', m.type, JSON.stringify(out)); } catch (e) { console.error('[cj] webhook', e.message); } });
+      const out = await webhooks.queueSupplier('cj', raw);
+      send(res, out.status, out.body);
+      if (out.status === 200) setImmediate(retrySupplierInbox);
       return;
     }
     if (p === '/webhooks/ebay/deletion') {
@@ -1878,8 +1879,9 @@ const server = http.createServer(async (req, res) => {
       if (req.method !== 'POST') return send(res, 200, { ok: true });
       const raw = await readRaw(req); const n = require('./services/nss');
       if (!n.verify(raw, req.headers['x-nss-signature'])) { if (req.headers['x-nss-signature']) console.warn('[nss] webhook with a bad signature — ignored'); return send(res, 200, { ok: true }); }
-      send(res, 200, { ok: true });
-      setImmediate(() => { try { n.onWebhook(JSON.parse(raw)).catch((e) => console.error('[nss] webhook', e.message)); } catch (e) { console.error('[nss] webhook', e.message); } });
+      const out = await webhooks.queueSupplier('nss', raw);
+      send(res, out.status, out.body);
+      if (out.status === 200) setImmediate(retrySupplierInbox);
       return;
     }
     if (p === '/webhooks/stripe' && req.method === 'POST') {
@@ -2028,6 +2030,10 @@ function cleanup(now = Date.now()) {
   return n;
 }
 
+function retrySupplierInbox() {
+  webhooks.processSupplierInbox().catch(() => console.error('[webhooks] supplier inbox unavailable'));
+}
+
 function startJobs() {
   // Partner API upkeep (fulfilment, webhooks, Shopify connector) when the owner has switched ordering on
   if (require('./partner/pg').enabled()) { try { require('./partner/pg').pool() && require('./partner/http').startWorkers(); } catch (e) { console.warn('[partner] workers not started:', e.message); } }
@@ -2151,6 +2157,9 @@ if (require.main === module && process.env.KINAN_COPY_MODE === '1') {
     console.log(`Kinan on :${config.port}  store: /  seller: /seller  admin: /admin  warehouse: /warehouse`);
     console.log(`OAuth callback: ${config.redirectUri}`);
   });
+  // Each receiver retries its own inbox; pending events are also loaded when it restarts.
+  retrySupplierInbox();
+  setInterval(retrySupplierInbox, 30e3).unref();
   // one process runs the scheduled jobs: see src/jobOwner.js (RUN_JOBS, JOBS_SERVICE, PostgreSQL advisory lock)
   require('./jobOwner').run(startJobs, { pool: db.pgPool() }).catch((e) => console.error('[jobs]', e.message));
   try { require('./services/kyc').enforce(); } catch (e) { console.error('[kyc]', e.message); }

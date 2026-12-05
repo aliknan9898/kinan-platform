@@ -157,9 +157,20 @@ function collection(name, prefix) {
         versions[name] = version(name) + 1;
       } else {
         rows.push(next);
-        persist(name, next.id);
+        try { persist(name, next.id); } catch (error) {
+          rows.pop();
+          throw error;
+        }
       }
       return clone(next);
+    },
+    // Refresh a cached record from a read of PostgreSQL without writing it back.
+    refreshCached(key, doc) {
+      const rows = load(name);
+      const index = rows.findIndex((row) => row.id === key);
+      if (index < 0) return;
+      if (doc) rows[index] = doc;
+      else rows.splice(index, 1);
     },
     update(key, patch) {
       const list = load(name);

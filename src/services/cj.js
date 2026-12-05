@@ -512,11 +512,9 @@ function trackEvents(raw) {
     .filter((e) => e.text).sort((a, b) => String(b.at).localeCompare(String(a.at))).slice(0, 40);
 }
 
-const seen = new Map();
 /** Handle one webhook message (already verified). Returns what changed, for logs and tests. */
-function handleWebhook(msg) {
+function handleWebhook(msg, refresh = (listing) => { resync(listing).catch(() => {}); }) {
   if (!msg || typeof msg !== 'object') return { ignored: 'empty' };
-  if (msg.messageId) { if (seen.has(msg.messageId)) return { ignored: 'duplicate' }; seen.set(msg.messageId, now()); if (seen.size > 5000) seen.delete(seen.keys().next().value); }
   const t = String(msg.type || '').toUpperCase(); const p = msg.params || {};
   const orders = require('./orders');
   if (t === 'ORDER' || t === 'LOGISTIC') {
@@ -558,7 +556,7 @@ function handleWebhook(msg) {
     const ls = db.listings.all((l) => l.source === 'cj' && l.cj_pid === pid);
     for (const l of ls) {
       if (Number(p.productStatus) === 2 || msg.messageType === 'DELETE') db.listings.update(l.id, { status: l.status === 'active' ? 'unavailable' : l.status, sync_error: 'Off sale on CJdropshipping' });
-      else resync(l).catch(() => {});
+      else refresh(l);
     }
     return { products: ls.length };
   }
@@ -571,6 +569,18 @@ function handleWebhook(msg) {
     return { stock_updates: n };
   }
   return { ignored: t || 'unknown type' };
+}
+
+async function handleQueuedWebhook(msg) {
+  const listings = [];
+  const result = handleWebhook(msg, (listing) => listings.push(listing));
+  for (const listing of listings) {
+    const updated = await resync(listing);
+    if (updated?.sync_error && updated.sync_tried_at > (listing.sync_tried_at || 0)) {
+      throw new Error('Supplier product refresh failed');
+    }
+  }
+  return result;
 }
 
 /** CJ products imported before options were grouped: fetch them again once to get option names and pictures. */
@@ -690,5 +700,5 @@ async function registerWebhooks() {
 
 module.exports = { deliveryDays, noDelivery, noDeliveryList, freeEu,
   prefs, savePrefs, status, balance, parseRef, normalize, fetchProduct, preview, search, categories, publish, resync, resyncStale,
-  freightOptions, optionFrom, cachedFee, prepareCountry, choose, quote, newDirectSub, place, pay, sync, applyOrder, cancel, verify, handleWebhook, trackEvents, registerWebhooks, upgradeOptions, autoPrefs, saveAutoPrefs, autoState, importBestSellers, autoTick, guessCategory, BLOCK, STATUS, LABEL
+  freightOptions, optionFrom, cachedFee, prepareCountry, choose, quote, newDirectSub, place, pay, sync, applyOrder, cancel, verify, handleWebhook, handleQueuedWebhook, trackEvents, registerWebhooks, upgradeOptions, autoPrefs, saveAutoPrefs, autoState, importBestSellers, autoTick, guessCategory, BLOCK, STATUS, LABEL
 };
