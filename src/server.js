@@ -1276,6 +1276,18 @@ r('PUT', '/api/admin/ebay/icon', ADMIN, async ({ req }) => {
 require('./routes/ebayAdmin').register(r, ADMIN, { readJson, send });
 r('GET', '/api/admin/ebay', ADMIN, async () => require('./services/ebay').status());
 r('GET', '/api/admin/delivery-audit', ADMIN, async () => require('./services/deliveryAudit').status());
+r('GET', '/api/admin/system/health', ADMIN, async ({ user }) => {
+  requireOwner(user);
+  const control = appControl.status();
+  return {
+    checked_at: Date.now(),
+    uptime_seconds: Math.floor(process.uptime()),
+    memory: { ...jobMemory.snapshot(), heap_limit_mib: jobMemory.heapLimitMib() },
+    database: { mode: db.mode, pending_writes: db.pendingWrites() },
+    active_jobs: jobMemory.activeJobs(),
+    controls: { shop: control.shop, seller: control.seller, checkout_paused: control.checkout === false || control.payments_paused, signups: control.signups }
+  };
+});
 // ---------------- Libya market (services/libya.js) ----------------
 // Libya Admin: every route is scoped to Libya data; libya.need() checks the function (catalog, stock, orders, coverage, finance)
 const LYR = ['admin', 'procurement', 'warehouse', 'support', 'finance', 'ly_staff'];
@@ -1350,7 +1362,15 @@ r('POST', '/api/admin/eligibility/run', ADMIN, async () => { require('./cj/clien
 // Owner only: the backfill writes data, the configuration switches what customers see
 r('POST', '/api/admin/eligibility/backfill', ADMIN, async ({ req, user }) => { const b = await readJson(req); if (b.apply) requireOwner(user); return eligibility.backfill({ apply: b.apply === true }); });
 r('PATCH', '/api/admin/eligibility/config', ADMIN, async ({ req, user }) => { requireOwner(user); return eligibility.saveConfig(await readJson(req)); });
-r('POST', '/api/admin/delivery-audit', ADMIN, async () => { require('./cj/client').background(jobMemory.track('delivery-audit-start', () => require('./services/deliveryAudit').run({ restart: true }))).catch(() => {}); return { started: true }; });
+r('POST', '/api/admin/delivery-audit', ADMIN, async ({ user }) => {
+  requireOwner(user);
+  const audit = require('./services/deliveryAudit');
+  const status = audit.status();
+  if (status.per_country) throw httpError(409, 'Delivery is managed per country');
+  if (status.active || status.running) throw httpError(409, 'Delivery audit is already active');
+  require('./cj/client').background(jobMemory.track('delivery-audit-start', () => audit.run({ restart: true }))).catch((e) => console.warn('[delivery-audit]', e.message));
+  return { started: true };
+});
 r('GET', '/api/admin/ae-sourcing', ADMIN, async () => require('./services/aeSourcing').status());
 r('PUT', '/api/admin/ae-sourcing', ADMIN, async ({ req }) => require('./services/aeSourcing').savePrefs(await readJson(req)));
 r('POST', '/api/admin/ae-sourcing/run', ADMIN, async ({ req }) => { const A = require('./services/aeSourcing'); if (A._running()) throw httpError(409, 'Already running'); const n = Number((await readJson(req)).count) || undefined; require('./cj/client').background(() => A.run({ count: n }, 'admin')).catch((e) => console.warn('[ae-sourcing]', e.message)); return { started: true }; });

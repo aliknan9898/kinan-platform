@@ -77,6 +77,6 @@ async function run({ restart = false } = {}) {
 }
 /** Background: continue an unfinished pass. */
 async function tick() { if (state().active) return run(); return null; }
-function status() { const s = state(); return { active: Boolean(s.active), checked: s.checked || 0, hidden: (s.paused || []).length, waiting: s.waiting || null, finished_at: s.finished_at || null, max_days: MAX_DAYS() }; }
+function status() { const s = state(); return { active: Boolean(s.active), running, per_country: require('./eligibility').anyEnforced(), checked: s.checked || 0, hidden: (s.paused || []).length, waiting: s.waiting || null, finished_at: s.finished_at || null, max_days: MAX_DAYS() }; }
 
 module.exports = { run, tick, status, fastest, MAX_DAYS };

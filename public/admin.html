@@ -60,7 +60,7 @@
   .admin-heading { display:grid; gap:3px; margin-bottom:14px; }
   .admin-content h1 { font-size:clamp(23px,3vw,32px); line-height:1.2; margin:0; }
   .admin-section { color:var(--muted); font-size:13px; }
-  .admin-quick { display:flex; gap:7px; flex-wrap:wrap; margin-bottom:16px; }
+  .admin-quick { margin-bottom:16px; }
   .admin-quick button[aria-current="page"] { color:var(--accent); border-color:var(--accent); }
   .admin-shell main { max-width:none; padding:0; align-content:start; }
   .ly-workspace { display:grid; gap:16px; }
@@ -73,10 +73,23 @@
   .ly-nav button { white-space:normal; text-align:start; }
   #lybody { min-width:0; display:grid; gap:12px; }
   #lybody .row { flex-wrap:wrap; }
-  .admin-directory { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(230px,100%),1fr)); gap:12px; }
-  .admin-directory section { padding:14px; border:1px solid var(--line); border-radius:10px; background:var(--card); }
-  .admin-directory h3 { font-size:14px; margin:0 0 8px; }
-  .admin-directory .row { gap:6px; flex-wrap:wrap; }
+  .admin-icon { inline-size:18px; block-size:18px; flex:none; vertical-align:middle; }
+  .admin-menu nav button, .admin-quick .btn { display:inline-flex; align-items:center; gap:8px; }
+  .nav-group summary .admin-icon { margin-inline:5px 7px; color:var(--accent); }
+  .admin-directory { display:grid; gap:14px; }
+  .admin-directory [hidden] { display:none; }
+  .admin-directory section { min-width:0; }
+  .admin-directory h3 { display:flex; align-items:center; gap:8px; font-size:14px; margin:0 0 8px; }
+  .admin-directory h3 .admin-icon { color:var(--accent); }
+  .admin-directory-search { width:min(100%,360px); margin-block-end:14px; }
+  .admin-links { display:grid; grid-template-columns:repeat(auto-fill,minmax(min(150px,100%),1fr)); gap:8px; }
+  .admin-link { display:flex; align-items:center; gap:8px; min-height:46px; width:100%; padding:8px 10px; text-align:start; text-decoration:none; overflow-wrap:anywhere; }
+  .admin-link .admin-icon { color:var(--accent); }
+  .admin-quick { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(138px,100%),1fr)); gap:8px; }
+  .admin-quick .btn { min-height:42px; white-space:normal; text-align:start; }
+  .admin-viewlinks { display:flex; flex-wrap:wrap; gap:8px; margin-bottom:16px; }
+  .admin-viewlinks[hidden] { display:none; }
+  .admin-viewlinks .btn { display:inline-flex; align-items:center; gap:7px; }
   .overview-data { display:grid; gap:16px; }
   .overview-priority { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:16px; }
   @media(max-width:1100px) { .overview-priority { grid-template-columns:minmax(0,1fr); } }
@@ -306,7 +319,7 @@ const ALL_TABS = [
   ['smart-import-taobao','Supplier platform','admin'],['smart-import-aliexpress','AliExpress','admin'],['smart-import-cj','CJdropshipping','admin'],
   ['smart-import-1688','1688','admin'],['smart-import-buckydrop','BuckyDrop','admin'],['smart-import-hiobuy','HIOBuy','admin'],['smart-import-banggood','Banggood','admin'],
   ['overview','Overview','*'],['team-orders','Order status','operator'],['team','Staff & activity','owner'],['control','Control centre','admin'],['partners','Partner API (B2B)','admin'],['imports','Live Imports','admin'],['ai-tools','AI & Product Research','*'],
-  ['connections','Integrations','*'],['tools','Admin Tools','admin'],['kinan','KINAN Business','admin'],['advertising','Advertising','admin'],['mail','KINAN Email','owner operator'],['platforms','Product Catalog','admin'],['listings','Product Review','admin'],['cj','CJdropshipping','admin procurement'],['ebay','eBay','admin'],
+  ['connections','Integrations','*'],['tools','Admin Tools','admin'],['system-health','System health','owner'],['delivery-audit','Delivery audit','admin'],['kinan','KINAN Business','admin'],['advertising','Advertising','admin'],['mail','KINAN Email','owner operator'],['platforms','Product Catalog','admin'],['listings','Product Review','admin'],['cj','CJdropshipping','admin procurement'],['ebay','eBay','admin'],
   ['exceptions','Exceptions','*'],['orders','Orders','*'],['shipping','Shipping','admin'],['countries','Delivery countries','admin'],['libya','Libya','owner admin procurement finance support ly_staff'],['returns','Returns','admin finance support'],['requests','Item Requests','admin procurement support'],
   ['sellers','Sellers','admin'],['users','Users','admin finance support'],['activity','Activity log','admin'],['reviews','Reviews','admin support'],
   ['pricing','Pricing studio','owner'],['reports','Reports & Analytics','admin finance'],['payouts','Withdrawals','admin finance'],['deals','Deals & sales','admin'],['coupons','Discount Codes','admin'],['backup','Backup & Data','admin']
@@ -316,25 +329,60 @@ const smartImportTab = (source) => 'smart-import-' + source;
 const smartImportTabs = ALL_TABS.map(([id]) => id).filter((id) => id.startsWith('smart-import-'));
 const NAV_GROUPS = [
   ['Workspace',['overview','exceptions','control','team-orders']],
-  ['Orders & fulfilment',['orders','shipping','countries','returns','requests']],
+  ['Orders & fulfilment',['orders','shipping','countries','delivery-audit','returns','requests']],
   ['Catalogue & sourcing',['platforms','listings','imports','ai-tools','cj']],
   ['Smart Import',['smart-import', ...smartImportTabs]],
   ['Pricing & finance',['pricing','payouts','reports','deals','coupons']],
   ['Libya',['libya']],
   ['Sales & marketing',['kinan','ebay','advertising','partners']],
   ['Customers & sellers',['users','sellers','reviews','mail']],
-  ['Team & system',['team','activity','connections','backup','tools']]
+  ['Team & system',['system-health','team','activity','connections','backup','tools']]
 ];
-const QUICK_SECTIONS = ['overview','exceptions','orders','platforms','control','team-orders','libya'];
+const QUICK_SECTIONS = ['overview','exceptions','orders','platforms','control','team-orders','mail','libya'];
 const NAV_KEYWORDS = { deals:'offers sale campaign discount christmas عروض تخفيضات خصم حملة', pricing:'price costs margin customs تسعير أسعار جمارك', platforms:'products inventory منتجات مخزون', listings:'approval مراجعة منتجات', orders:'sales checkout طلبات', shipping:'warehouse tracking شحن تتبع مستودع', imports:'activity sync استيراد', connections:'instagram ebay social تكاملات ربط', libya:'LY ليبيا', payouts:'payments finance مال سحب', mail:'support بريد دعم' };
 const sectionLabel = (id) => TABS.find(([key]) => key === id)?.[1];
 const activeGroup = () => NAV_GROUPS.find(([, ids]) => ids.includes(tab))?.[0] || '';
 const navText = (...values) => values.map((value) => String(value || '').normalize('NFKD').replace(/\p{M}/gu,'').toLowerCase()).join(' ');
+const GROUP_ICON = {
+  Workspace: 'home', 'Orders & fulfilment': 'truck', 'Catalogue & sourcing': 'box',
+  'Smart Import': 'download', 'Pricing & finance': 'wallet', Libya: 'pin', 'Sales & marketing': 'chart',
+  'Customers & sellers': 'people', 'Team & system': 'gear'
+};
+const SECTION_ICON = {
+  exceptions:'alert', control:'sliders', orders:'list', 'team-orders':'list', shipping:'truck', countries:'pin',
+  'delivery-audit':'check', returns:'return', requests:'list', listings:'check', imports:'download', 'ai-tools':'sparkle',
+  pricing:'tag', payouts:'wallet', reports:'chart', deals:'tag', coupons:'tag', mail:'mail',
+  connections:'link', activity:'list', backup:'download', 'system-health':'pulse', warehouse:'box'
+};
+const ICON_PATHS = {
+  home:'M3 11 12 3l9 8v9H3z M9 20v-6h6v6', truck:'M3 5h11v12H3z M14 9h4l3 4v4h-7 M7 17v2 M17 17v2',
+  box:'M4 6 12 3l8 3v12l-8 3-8-3z M4 6l8 3 8-3 M12 9v12', download:'M12 3v12m-4-4 4 4 4-4 M4 17v4h16v-4',
+  wallet:'M4 5h15v14H4z M19 10h-6v4h6 M15 12h1', pin:'M12 21s6-6 6-12a6 6 0 1 0-12 0c0 6 6 12 6 12z M12 9h.01',
+  chart:'M4 4v16h16 M8 16v-4m4 4V8m4 8V5', people:'M16 21H4v-3a4 4 0 0 1 4-4h4a4 4 0 0 1 4 4z M10 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8m7 3a4 4 0 0 1 4 4v3',
+  gear:'M4 7h16M4 12h16M4 17h16 M8 5v4m8 1v4m-6 1v4', sliders:'M6 4v16m6-16v16m6-16v16 M3 9h6m0 7h6m0-7h6',
+  alert:'M12 3 2 20h20z M12 9v4m0 3h.01', list:'M8 6h12M8 12h12M8 18h12M4 6h.01M4 12h.01M4 18h.01',
+  check:'M5 4h14v16H5z M8 12l3 3 5-6', return:'M8 5l-4 4 4 4 M4 9h12a4 4 0 0 1 0 8h-4',
+  sparkle:'M12 3l2 7 7 2-7 2-2 7-2-7-7-2 7-2z', tag:'M4 4h8l8 8-8 8-8-8z M8 8h.01',
+  mail:'M3 5h18v14H3z M3 7l9 7 9-7', link:'M10 8l2-2a4 4 0 0 1 6 6l-2 2m-2 2-2 2a4 4 0 0 1-6-6l2-2m1 5 6-6',
+  pulse:'M3 12h5l3-6 3 12 2-6h5'
+};
+function adminIcon(key) {
+  const icon = SECTION_ICON[key] || GROUP_ICON[key] || GROUP_ICON[NAV_GROUPS.find(([, ids]) => ids.includes(key))?.[0]] || 'list';
+  return `<svg class="admin-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="${ICON_PATHS[icon]}"/></svg>`;
+}
+const adminLabel = (key, label) => `${adminIcon(key)}<span>${esc(label)}</span>`;
+const ADMIN_RELATED = {
+  orders:['exceptions','shipping','countries','returns'], shipping:['countries','delivery-audit','orders'],
+  countries:['shipping','delivery-audit'], 'delivery-audit':['countries','shipping'],
+  platforms:['listings','smart-import','pricing'], listings:['platforms','ai-tools'],
+  control:['system-health','connections','backup'], 'system-health':['control','connections','backup'],
+  connections:['smart-import','ebay','partners'], mail:['users','sellers','team'], libya:[]
+};
 function adminNav() {
   return NAV_GROUPS.map(([name, ids]) => {
     const links = ids.filter((id) => sectionLabel(id));
-    return links.length ? `<details class="nav-group" data-group="${esc(name)}"${name === activeGroup() ? ' open' : ''}><summary>${esc(name)}</summary><div class="nav-items">${links.map((key) =>
-      `<button type="button" data-t="${key}">${esc(sectionLabel(key))}</button>`).join('')}</div></details>` : '';
+    return links.length ? `<details class="nav-group" data-group="${esc(name)}"${name === activeGroup() ? ' open' : ''}><summary>${adminLabel(name, name)}</summary><div class="nav-items">${links.map((key) =>
+      `<button type="button" data-t="${key}">${adminLabel(key, sectionLabel(key))}</button>`).join('')}</div></details>` : '';
   }).join('');
 }
 function hashSection() {
@@ -369,7 +417,8 @@ function boot(user) {
       </div>
       <div class="admin-content">
         <div class="admin-heading"><span class="admin-section" id="viewgroup"></span><h1 id="viewtitle" tabindex="-1"></h1></div>
-        <div class="admin-quick" id="adminquick" role="group" aria-label="Quick access">${QUICK_SECTIONS.filter(sectionLabel).map((key) => `<button type="button" class="btn ghost" data-t="${key}">${esc(sectionLabel(key))}</button>`).join('')}</div>
+        <div class="admin-quick" id="adminquick" role="group" aria-label="Quick access">${QUICK_SECTIONS.filter(sectionLabel).map((key) => `<button type="button" class="btn ghost" data-t="${key}">${adminLabel(key, sectionLabel(key))}</button>`).join('')}</div>
+        <div class="admin-viewlinks" id="adminrelated" aria-label="Related sections" hidden></div>
         <main id="view" aria-labelledby="viewtitle"></main>
       </div>
     </div>
@@ -422,7 +471,7 @@ function boot(user) {
     setMenu(open);
     if (open) search.focus();
   };
-  ['#adminnav', '#adminquick'].forEach((id) => {
+  ['#adminnav', '#adminquick', '#adminrelated'].forEach((id) => {
     $(id).addEventListener('click', (event) => {
       const button = event.target.closest('[data-t]');
       if (!button) return;
@@ -481,6 +530,10 @@ async function render() {
     }
     else button.removeAttribute('aria-current');
   });
+  const related = $('#adminrelated');
+  const links = (ADMIN_RELATED[tab] || []).filter(sectionLabel);
+  related.hidden = links.length === 0;
+  related.innerHTML = links.map((key) => `<button type="button" class="btn ghost sm" data-t="${key}">${adminLabel(key, sectionLabel(key))}</button>`).join('');
   const previous = $('#view');
   const v = previous.cloneNode(false);
   v.innerHTML = '<p class="muted">Loading…</p>';
@@ -867,16 +920,66 @@ const VIEWS = {
     const cp = $('#pcopy'); if (cp) cp.onclick = () => navigator.clipboard?.writeText(partnerKeyShown.v.key).then(() => toast('Copied'));
     const hd = $('#phide'); if (hd) hd.onclick = () => { partnerKeyShown.v = null; render(); };
   },
+  async 'system-health'(v) {
+    const d = await api('/api/admin/system/health', 'GET', undefined, AbortSignal.timeout(10000));
+    const stats = [
+      ['JavaScript memory', `${fmt(d.memory.heap_mib)} / ${fmt(d.memory.heap_limit_mib)} MiB`],
+      ['Process memory', `${fmt(d.memory.rss_mib)} MiB`],
+      ['Pending database writes', fmt(d.database.pending_writes)],
+      ['Instance uptime', `${fmt(Math.floor(d.uptime_seconds / 60))} min`]
+    ];
+    const controls = [['Kinan Shop', d.controls.shop === 'maintenance'], ['Seller Center', d.controls.seller === 'maintenance'],
+      ['Checkout', d.controls.checkout_paused], ['Sign-ups', d.controls.signups === false]];
+    v.innerHTML = `<div class="card">
+      <div class="row"><h2>Current server instance</h2><button class="btn ghost sm" data-reload>Refresh</button></div>
+      <p class="muted small"><time datetime="${new Date(d.checked_at).toISOString()}">${esc(date(d.checked_at))}</time> · ${esc(d.database.mode === 'postgres' ? 'PostgreSQL' : 'Local data store')}</p>
+      <div class="kpis">${stats.map(([label, value]) => `<div class="kpi"><span>${label}</span><b dir="ltr">${esc(value)}</b></div>`).join('')}</div>
+    </div>
+    <div class="card"><h2>Service controls</h2><div class="kpis">
+      ${controls.map(([label, paused]) => `<div class="kpi"><span>${label}</span><b>${paused ? 'Paused' : 'On'}</b></div>`).join('')}
+    </div></div>
+    <div class="card"><h2>Tracked jobs on this instance</h2>${d.active_jobs.length ? `<ul>${d.active_jobs.map((job) => `<li><bdi>${esc(job.job)}</bdi> · ${fmt(job.elapsed_ms / 1000)} s</li>`).join('')}</ul>` : '<p class="muted">No tracked jobs running here.</p>'}</div>`;
+  },
+  async 'delivery-audit'(v) {
+    const d = await api('/api/admin/delivery-audit', 'GET', undefined, AbortSignal.timeout(10000));
+    const active = d.active || d.running;
+    v.innerHTML = `<div class="card">
+      <div class="row"><h2>Catalogue delivery audit</h2><button class="btn ghost sm" data-reload>Refresh</button></div>
+      ${d.per_country ? '<p class="muted">Delivery is managed per country. Use Delivery countries to verify or retry individual products.</p>' : ''}
+      <div class="kpis">
+        <div class="kpi"><span>Products checked</span><b>${fmt(d.checked)}</b></div>
+        <div class="kpi"><span>Products paused</span><b>${fmt(d.hidden)}</b></div>
+        <div class="kpi"><span>Delivery limit (days)</span><b>${fmt(d.max_days)}</b></div>
+        <div class="kpi"><span>Audit status</span><b>${d.per_country ? 'Per-country delivery' : d.waiting ? 'Waiting for supplier' : active ? 'In progress' : d.finished_at ? 'Completed' : 'Ready'}</b></div>
+      </div>
+      ${d.finished_at ? `<p class="muted"><time datetime="${new Date(d.finished_at).toISOString()}">${esc(date(d.finished_at))}</time></p>` : ''}
+      ${me.owner && !d.per_country && !active ? '<p><button class="btn ghost" data-audit-start>Run delivery audit</button></p>' : ''}
+      <p class="muted" role="status" data-audit-result></p>
+    </div>`;
+    const start = v.querySelector('[data-audit-start]');
+    if (start) start.onclick = async () => {
+      if (!confirm(KinanLang.t('Run this audit? Products over the delivery limit may be paused.'))) return;
+      start.disabled = true;
+      const result = v.querySelector('[data-audit-result]');
+      try {
+        await api('/api/admin/delivery-audit', 'POST');
+        result.textContent = KinanLang.t('Delivery audit started. Refresh to see progress.');
+      } catch (error) {
+        result.textContent = KinanLang.t(error.message);
+        start.disabled = false;
+      }
+    };
+  },
   async control(v) {
     const [c, status] = await Promise.all([api('/api/admin/control'), api('/api/app-status').catch(() => null)]);
     const isOff = (k, offv) => c[k] === offv;
     const local = (t) => { if (!t) return ''; const d = new Date(t); const z = (n) => String(n).padStart(2, '0'); return `${d.getFullYear()}-${z(d.getMonth() + 1)}-${z(d.getDate())}T${z(d.getHours())}:${z(d.getMinutes())}`; };
     v.innerHTML = `<p class="muted" style="margin-top:0">Switch parts of KINAN off for maintenance or updates and back on. The admin dashboard, the warehouse, sign-in, payments already made and supplier/carrier updates (webhooks) always keep working. While you are signed in here you still see the apps as normal, so you can check them before reopening.</p>
       ${status?.payments_paused ? '<div class="card warn" role="status">Checkout is paused by the server configuration.</div>' : ''}
-      <div class="ctl">${CTL.map(([k, title, help, offv]) => { const off = isOff(k, offv); return `<section class="sw ${off ? 'off' : ''}" aria-labelledby="sw-${k}">
-        <div class="state"><h3 id="sw-${k}">${esc(title)}</h3><span class="badge">${off ? (offv === 'maintenance' ? 'Maintenance' : 'Paused') : (offv === 'maintenance' ? 'Running' : 'On')}</span></div>
+      <div class="ctl">${CTL.map(([k, title, help, offv]) => { const off = isOff(k, offv); const serverPause = k === 'checkout' && status?.payments_paused; return `<section class="sw ${off || serverPause ? 'off' : ''}" aria-labelledby="sw-${k}">
+        <div class="state"><h3 id="sw-${k}">${esc(title)}</h3><span class="badge">${off || serverPause ? (offv === 'maintenance' ? 'Maintenance' : 'Paused') : (offv === 'maintenance' ? 'Running' : 'On')}</span></div>
         <p>${esc(help)}</p>
-        <button class="btn ${off ? '' : 'ghost'}" data-sw="${k}" data-to="${off ? (offv === 'maintenance' ? 'open' : 'true') : (offv === 'maintenance' ? 'maintenance' : 'false')}">${off ? (offv === 'maintenance' ? 'Reopen' : 'Turn back on') : (offv === 'maintenance' ? 'Start maintenance' : 'Pause')}</button></section>`; }).join('')}</div>
+        <button class="btn ${off ? '' : 'ghost'}" ${off && serverPause ? 'disabled' : ''} data-sw="${k}" data-to="${off ? (offv === 'maintenance' ? 'open' : 'true') : (offv === 'maintenance' ? 'maintenance' : 'false')}">${off ? (offv === 'maintenance' ? 'Reopen' : 'Turn back on') : (offv === 'maintenance' ? 'Start maintenance' : 'Pause')}</button></section>`; }).join('')}</div>
       <form class="ctlmsg" id="ctlform"><h3 style="margin:0">Message on the maintenance page</h3>
         <label>English<textarea name="message_en" maxlength="400" placeholder="Kinan is being updated. Please come back soon.">${esc(c.message_en || '')}</textarea></label>
         <label>العربية<textarea name="message_ar" maxlength="400" dir="rtl" placeholder="نقوم بتحديث كنان الآن. يُرجى العودة بعد قليل.">${esc(c.message_ar || '')}</textarea></label>
@@ -937,17 +1040,35 @@ const VIEWS = {
       if (document.hidden || renderSeq !== startedView || !$('#live')) return;
       try { const l = await get('/api/admin/live'); if (renderSeq !== startedView) return; $('#lvShop').textContent = fmt(l.shop); $('#lvSeller').textContent = fmt(l.seller); $('#lvPeak').textContent = `Today's peak: ${l.peak_today.shop} shop · ${l.peak_today.seller} seller`; } catch { /* retry next time */ }
     };
-    const directory = `<div class="card">
-      <h2>Manage KINAN</h2>
+    const directory = `<section class="card" aria-labelledby="admin-directory-title">
+      <h2 id="admin-directory-title">Manage KINAN</h2>
+      <input class="admin-directory-search" type="search" aria-label="Find a section" placeholder="Find a section">
       <div class="admin-directory">${NAV_GROUPS.map(([name, ids]) => {
         const links = ids.filter((id) => id !== 'overview' && sectionLabel(id));
         if (!links.length) return '';
-        return `<section><h3>${esc(name)}</h3><div class="row">${links.map((id) =>
-          `<button type="button" class="btn ghost" data-go="${id}">${esc(sectionLabel(id))}</button>`
-        ).join('')}${name === 'Orders & fulfilment' && isAdmin() ? '<a class="btn ghost" href="/warehouse">Warehouse</a>' : ''}</div></section>`;
+        return `<section data-directory-group="${esc(name)}"><h3>${adminLabel(name, name)}</h3><div class="admin-links">${links.map((id) =>
+          `<button type="button" class="btn ghost admin-link" data-go="${id}">${adminLabel(id, sectionLabel(id))}</button>`
+        ).join('')}${name === 'Orders & fulfilment' && isAdmin() ? `<a class="btn ghost admin-link" data-app-link href="/warehouse">${adminLabel('warehouse', 'Warehouse')}</a>` : ''}</div></section>`;
       }).join('')}</div>
-    </div>`;
+      <p class="muted" role="status" data-directory-empty hidden>No matching sections</p>
+    </section>`;
     v.innerHTML = `<div class="today"></div><div class="overview-data"><p class="muted" role="status">Loading…</p></div>${directory}`;
+    const search = v.querySelector('.admin-directory-search');
+    const groups = [...v.querySelectorAll('[data-directory-group]')];
+    search.addEventListener('input', () => {
+      const terms = navText(search.value).trim().split(/\s+/).filter(Boolean);
+      groups.forEach((group) => {
+        const links = [...group.querySelectorAll('.admin-link')];
+        links.forEach((link) => {
+          const key = link.dataset.go;
+          const name = group.dataset.directoryGroup;
+          const haystack = navText(key, link.textContent, name, KinanLang.t(name), NAV_KEYWORDS[key]);
+          link.hidden = !terms.every((term) => haystack.includes(term));
+        });
+        group.hidden = links.every((link) => link.hidden);
+      });
+      v.querySelector('[data-directory-empty]').hidden = groups.some((group) => !group.hidden);
+    });
     const today = v.querySelector('.today');
     const data = v.querySelector('.overview-data');
     const tasks = [];
@@ -960,7 +1081,7 @@ const VIEWS = {
       button.dataset.go = id;
       const update = ([value, detail, tone]) => {
         button.className = `tday ${tone}`;
-        button.innerHTML = `<span>${esc(label)}</span><b>${esc(value)}</b><small>${esc(detail)}</small>`;
+        button.innerHTML = `<span>${adminLabel(id, label)}</span><b>${esc(value)}</b><small>${esc(detail)}</small>`;
       };
       update(['—', 'Loading…', '']);
       today.append(button);

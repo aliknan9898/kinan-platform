@@ -63,3 +63,32 @@ test('over HTTP: 503 page with Retry-After, JSON for the API, webhooks still ans
   C.set({ shop: 'open' }, admin);
   assert.strictEqual((await fetch(base + '/')).status, 200);
 });
+
+test('health telemetry is owner-only and reports the effective checkout pause', async (t) => {
+  const auth = require('../src/auth');
+  const { config } = require('../src/config');
+  const ownerEmail = 'owner-health@kinan.test';
+  config.adminGoogleEmails.push(ownerEmail);
+  t.after(() => config.adminGoogleEmails.splice(config.adminGoogleEmails.indexOf(ownerEmail), 1));
+  const owner = db.users.insert({ email: ownerEmail, role: 'admin', status: 'active' });
+  const headers = (user) => ({ Authorization: 'Bearer ' + auth.createSession(user).token });
+  const ownerHeaders = headers(owner);
+  assert.strictEqual((await fetch(base + '/api/admin/system/health', { headers: headers(admin) })).status, 403);
+  const old = process.env.PAYMENTS_PAUSED;
+  process.env.PAYMENTS_PAUSED = '1';
+  t.after(() => { if (old === undefined) delete process.env.PAYMENTS_PAUSED; else process.env.PAYMENTS_PAUSED = old; });
+  const result = await fetch(base + '/api/admin/system/health', { headers: ownerHeaders });
+  assert.strictEqual(result.status, 200);
+  const data = await result.json();
+  assert.strictEqual(data.controls.checkout_paused, true);
+  assert.strictEqual(data.database.mode, 'json');
+  assert.ok(data.memory.heap_limit_mib > 0);
+  assert.deepStrictEqual(Object.keys(data).sort(), ['active_jobs', 'checked_at', 'controls', 'database', 'memory', 'uptime_seconds']);
+
+  const audit = require('../src/services/deliveryAudit');
+  t.mock.method(audit, 'status', () => ({ per_country: true }));
+  assert.strictEqual((await fetch(base + '/api/admin/delivery-audit', { method: 'POST', headers: headers(admin) })).status, 403);
+  const blocked = await fetch(base + '/api/admin/delivery-audit', { method: 'POST', headers: ownerHeaders });
+  assert.strictEqual(blocked.status, 409);
+  assert.strictEqual((await blocked.json()).error, 'Delivery is managed per country');
+});
