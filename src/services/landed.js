@@ -237,7 +237,7 @@ function guard(lines, cc) {
 function repriceKinan({ ids = null, dry = false } = {}) {
   const kinan = require('./buyforme').systemSeller().id;
   let changed = 0; let up = 0; let down = 0; const samples = [];
-  for (const l of db.listings.all((x) => x.seller_id === kinan && isDirect(x) && (!ids || ids.includes(x.id)))) {
+  for (const l of db.listings.peek((x) => x.seller_id === kinan && isDirect(x) && (!ids || ids.includes(x.id)))) {
     let touched = false;
     // every warehouse copy of an option ("Ships From") gets the dearest copy's price: the margin holds whichever ships
     const SF = require('./shipsFrom'); const groupMax = new Map();

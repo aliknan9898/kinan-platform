@@ -45,3 +45,12 @@ test('memory tracking clears concurrent jobs after success and failure without l
   assert.doesNotMatch(JSON.stringify(logger.mock.calls.map(({ arguments: args }) => args)), /private payload/);
   assert.ok(jobMemory.heapLimitMib() > 0);
 });
+
+test('media candidate selection uses shallow records and deduplicates photos in order', (t) => {
+  const media = require('../src/services/media');
+  db.listings.insert({ id: 'photo-1', status: 'active', images: ['https://cdn.example/a.png', 'https://cdn.example/b.png'],
+    skus: [{ image: 'https://cdn.example/a.png' }, { image: 'https://cdn.example/c.png' }] });
+  db.media.insert({ url: 'https://cdn.example/b.png', hosted: 'https://media.example/b.png' });
+  t.mock.method(db.listings, 'all', () => { throw new Error('Deep copy of the listing collection'); });
+  assert.deepEqual(media._pending(2), ['https://cdn.example/a.png', 'https://cdn.example/c.png']);
+});

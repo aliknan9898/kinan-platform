@@ -94,8 +94,8 @@ function report(now = Date.now()) {
   const stuck = open.filter((o) => now - o.paid_at > 3 * 86400e3);
   const lines = [`☀️ Kinan — ${malta(now).day}`, '', `🛒 Last 24 h: ${paid.length} paid order(s), ${sales} ${cur}${ebayOrders ? ` (${ebayOrders} from eBay)` : ''}`];
   if (open.length) lines.push(`📦 Being handled: ${open.length}${stuck.length ? ` — ⚠️ ${stuck.length} paid more than 3 days ago` : ''}`);
-  const newProducts = db.listings.all((l) => l.status === 'active' && (l.created_at || 0) >= since).length;
-  const live = db.listings.all((l) => l.status === 'active').length;
+  const newProducts = db.listings.peek((l) => l.status === 'active' && (l.created_at || 0) >= since).length;
+  const live = db.listings.peek((l) => l.status === 'active').length;
   lines.push(`🧺 Products live: ${live}${newProducts ? ` (+${newProducts} new)` : ''}`);
   try {
     const u = require('../cj/client').usage();
@@ -104,8 +104,8 @@ function report(now = Date.now()) {
   try {
     const es = require('../ebay/client').status();
     if (es.configured) {
-      const onEbay = db.listings.all((l) => l.ebay?.listing_id).length;
-      const failed = db.listings.all((l) => l.ebay?.error && !l.ebay?.listing_id);
+      const onEbay = db.listings.peek((l) => l.ebay?.listing_id).length;
+      const failed = db.listings.peek((l) => l.ebay?.error && !l.ebay?.listing_id);
       const blk = require('./ebay').blocker();
       const hold = blk?.kind === 'hold';
       try { const ai = require('./ai'); if (ai.claudeKey()) { const c = ai.claudeCredit(); lines.push(`🤖 Claude: spent $${c.spent.toFixed(2)} of $${c.credit} · left ≈ $${c.left.toFixed(2)}${c.days_left != null ? ` (about ${c.days_left} days)` : ''}`); } } catch { /* optional */ }

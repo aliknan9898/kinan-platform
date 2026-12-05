@@ -138,8 +138,8 @@ function dashboard({ days = 30 } = {}) {
     const lastSale = led.filter((x) => x.seller_id === s.id).map((x) => db.orders.get(x.order_id)?.paid_at || 0).sort((a, b) => b - a)[0] || null;
     const owner = s.user_id ? db.users.get(s.user_id) : null;
     return { id: s.id, shop_name: s.shop_name, status: s.status, verification: s.kyc?.state || null, email: owner?.email || null, created_at: s.created_at,
-      products: db.listings.all((l) => l.seller_id === s.id && l.status === 'active').length,
-      pending_products: db.listings.all((l) => l.seller_id === s.id && l.status === 'pending_review').length,
+      products: db.listings.peek((l) => l.seller_id === s.id && l.status === 'active').length,
+      pending_products: db.listings.peek((l) => l.seller_id === s.id && l.status === 'pending_review').length,
       orders: new Set(myLed.map((x) => x.order_id)).size, sales: money(myLed.reduce((a, x) => a + Number(x.gross || 0), 0)),
       commission: money(myLed.reduce((a, x) => a + Number(x.commission || 0), 0)), commission_pct: s.commission_pct, last_sale: lastSale,
       terms_ok: s.terms?.version === require('../auth').SELLER_TERMS_VERSION, ebay: s.ebay?.mode || null };

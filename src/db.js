@@ -62,9 +62,10 @@ async function flush() {
       const batch = [...pending.values()]; pending.clear();
       // One transaction per batch: a crash or a failed statement never leaves half of a change saved
       // (e.g. a seller's ledger line without the order marked paid). Pools without connect() (test doubles) write directly.
-      const client = typeof pool.connect === 'function' ? await pool.connect().catch(() => null) : null;
-      const q = client ? (sql, params) => client.query(sql, params) : (sql, params) => pool.query(sql, params);
+      let client;
       try {
+        if (typeof pool.connect === 'function') client = await pool.connect();
+        const q = (sql, params) => (client || pool).query(sql, params);
         if (client) await q('BEGIN');
         // Index only collections touched by this batch: avoid a full scan per document.
         const batchIndexes = new Map();
@@ -80,7 +81,7 @@ async function flush() {
         if (client) await q('COMMIT');
         failures = 0;
       } catch (e) {
-        if (client) await q('ROLLBACK').catch(() => {});
+        if (client) await client.query('ROLLBACK').catch(() => {});
         for (const x of batch) { const key = `${x.coll}\u0000${x.id}`; if (!pending.has(key)) pending.set(key, x); } // preserve newer writes
         failures += 1;
         console.error(`[db] write to PostgreSQL failed (${failures}): ${e.message}`);

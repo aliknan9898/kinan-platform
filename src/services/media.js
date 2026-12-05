@@ -76,18 +76,18 @@ function hosted(u) {
 
 /** Supplier photos of the live catalogue that have no Kinan copy yet (main gallery first, then option photos). */
 function pending(limit = PER_RUN) {
-  const done = new Map(db.media.all().map((d) => [d.url, d]));
-  const out = [];
-  for (const l of db.listings.all((x) => x.status === 'active')) {
+  const done = new Map(db.media.peek().map((d) => [d.url, d]));
+  const out = new Set();
+  for (const l of db.listings.peek((x) => x.status === 'active')) {
     for (const u of [...(l.images || []), ...(l.skus || []).map((s) => s.image)]) {
-      if (!external(u) || out.includes(u)) continue;
+      if (!external(u) || out.has(u)) continue;
       const d = done.get(u);
       if (d && (d.hosted || (d.tries || 0) >= TRIES)) continue;
-      out.push(u);
-      if (out.length >= limit) return out;
+      out.add(u);
+      if (out.size >= limit) return [...out];
     }
   }
-  return out;
+  return [...out];
 }
 
 const EXT = { 'image/jpeg': 'jpg', 'image/png': 'png', 'image/webp': 'webp', 'image/gif': 'gif', 'image/avif': 'avif' };
