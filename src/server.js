@@ -1281,7 +1281,7 @@ r('GET', '/api/admin/delivery-audit', ADMIN, async () => require('./services/del
 const LYR = ['admin', 'procurement', 'warehouse', 'support', 'finance', 'ly_staff'];
 r('POST', '/api/admin/ly/quote', LYR, async ({ req, user }) => {
   libya.need(user, 'orders');
-  return libya.quote(await readJson(req));
+  return libya.quote(await readJson(req), { preview: true });
 });
 r('POST', '/api/admin/ly/orders', LYR, async ({ req, user }) => {
   const result = libya.createStaffOrder(user, await readJson(req));
@@ -1289,13 +1289,17 @@ r('POST', '/api/admin/ly/orders', LYR, async ({ req, user }) => {
   return result;
 });
 r('GET', '/api/admin/ly/overview', LYR, async ({ user, url }) => libya.overview(user, Object.fromEntries(url.searchParams)));
-r('GET', '/api/admin/ly/config', LYR, async ({ user }) => { if (!libya.funcsOf(user).length) throw httpError(403, 'No Libya access'); return { ...libya.config(), functions: libya.funcsOf(user) }; });
+r('GET', '/api/admin/ly/config', LYR, async ({ user }) => { if (!libya.funcsOf(user).length) throw httpError(403, 'No Libya access'); return { ...libya.config(), enabled: libya.open(), operations_available: libya.operationsAvailable(), online_payment: false, functions: libya.funcsOf(user) }; });
 r('PATCH', '/api/admin/ly/config', LYR, async ({ req, user }) => {
   const b = await readJson(req);
   if (!libya.funcsOf(user).some((f) => ['coverage', 'finance'].includes(f))) throw httpError(403, 'Your account cannot change Libya settings');
   // opening Libya to customers and payment rules: the owner; COD/payment settings: owner or authorised finance
-  if (b.enabled !== undefined) requireOwner(user);
+  if (b.enabled !== undefined) {
+    requireOwner(user);
+    if (b.enabled === true && !libya.operationsAvailable()) throw httpError(409, 'Libya operations are locked for preparation');
+  }
   if (['online_payment', 'cod', 'cod_imported', 'cod_max_lyd'].some((k) => b[k] !== undefined)) libya.need(user, 'finance');
+  if (b.online_payment === true) throw httpError(409, 'Online payment is not available for Libya yet');
   if (['reservation_hours', 'route_limits'].some((k) => b[k] !== undefined)) libya.need(user, 'coverage');
   return libya.saveConfig(b);
 });
@@ -1327,6 +1331,10 @@ r('GET', '/api/admin/ly/cash', LYR, async ({ user, url }) => libya.cashSummary(u
 r('POST', '/api/admin/ly/cash/remit', LYR, async ({ req, user }) => libya.remit(user, await readJson(req)));
 r('GET', '/api/admin/ly/cash/export', LYR, async ({ user, res }) => { const s = libya.cashSummary(user); const esc = (v) => `"${String(v ?? '').replace(/"/g, '""')}"`; res.writeHead(200, { 'Content-Type': 'text/csv; charset=utf-8', 'Content-Disposition': 'attachment; filename="kinan-libya-cash.csv"' }); res.end(['order,kind,amount_lyd,carrier_fee_lyd,settlement_ref,at', ...s.entries.map((e) => [e.order_id, e.kind, e.amount_lyd, e.carrier_fee_lyd, e.settlement_ref || '', new Date(e.at).toISOString()].map(esc).join(','))].join('\n')); });
 // Owner: what each Libya employee may do
+r('GET', '/api/admin/ly/staff', ADMIN, async ({ user }) => {
+  requireOwner(user);
+  return db.users.peek((u) => u.role === 'ly_staff').map(({ id, name, email, ly_perms }) => ({ id, name, email, ly_perms }));
+});
 r('PATCH', '/api/admin/ly/staff/:id', ADMIN, async ({ req, user, params }) => {
   requireOwner(user);
   const u = db.users.get(params.id); if (!u || u.role !== 'ly_staff') throw httpError(404, 'Libya employee not found');
@@ -2038,7 +2046,7 @@ function startJobs() {
   // delivery eligibility per variant × country: a bounded, quota-aware pass of the verification queue every 5 minutes
   every(5 * 60e3, jobMemory.track('delivery-eligibility', () => require('./services/eligibility').tick()));
   // Libya: stock held by unconfirmed orders goes back once their hold expires
-  every(15 * 60e3, async () => require('./services/libya').releaseExpired());
+  if (libya.operationsAvailable()) every(15 * 60e3, async () => libya.releaseExpired());
   // AliExpress catalog builder (same rules as CJ: ≤10 days delivery, AI review, clean photos) — every 30 minutes, first run 4 minutes after start
   const sourceAliExpress = jobMemory.track('aliexpress-sourcing', () => require('./services/aeSourcing').tick());
   setTimeout(() => sourceAliExpress().catch(() => {}), 4 * 60e3).unref?.();

@@ -7,7 +7,7 @@
  *
  * Collections (table kinan_docs, no schema migration):
  *   ly_offers     — what Libya sells: own Arabic copy, photos, LYD prices, route (local · china · direct), status,
- *                   optional link to a shared product (product_id / variant sku_ref) and seller. History of changes.
+ *                   legacy product references, local seller references and change history.
  *   ly_cities     — cities with aliases, service areas and route coverage (fees, delivery estimates, COD, carrier).
  *   ly_locations  — stock locations in Libya (Kinan's, or a seller's).
  *   ly_stock      — available / reserved per offer variant × location ("<offer>|<variant>|<location>").
@@ -60,7 +60,11 @@ function saveConfig(b = {}) {
   if (db.settings.get(CFG)) db.settings.update(CFG, doc); else db.settings.insert(doc);
   return config();
 }
-const open = () => config().enabled === true;
+const operationsAvailable = () => process.env.LIBYA_OPERATIONS_ENABLED === '1';
+const open = () => operationsAvailable() && config().enabled === true;
+function requireOperations() {
+  if (!operationsAvailable()) throw httpError(409, 'Libya operations are locked for preparation', { code: 'MARKET_CLOSED' });
+}
 
 // ---------------- permissions ----------------
 /**
@@ -148,7 +152,6 @@ function saveLocation(user, b = {}, id = null) {
   const name = str(b.name ?? cur?.name, 80); if (!name) throw httpError(400, 'Name the stock location');
   const city = findCity(b.city_id ?? cur?.city_id); if (!city) throw httpError(400, 'Choose the location\'s city');
   const seller_id = b.seller_id !== undefined ? (b.seller_id ? str(b.seller_id, 40) : null) : cur?.seller_id || null;
-  if (seller_id && !db.sellers.get(seller_id)) throw httpError(400, 'Unknown seller');
   const doc = { name, city_id: city.id, kind: seller_id ? 'seller' : 'kinan', seller_id, active: b.active !== undefined ? b.active !== false : cur ? cur.active !== false : true };
   return cur ? db.ly_locations.update(id, doc) : db.ly_locations.insert(doc);
 }
@@ -194,26 +197,25 @@ function cleanVariants(vs, cur = []) {
   if (out.some((v) => v.price_lyd < 0)) throw httpError(400, 'Prices cannot be negative');
   return out;
 }
-/** Create a Libya-only offer, or attach an existing shared product (product_id) to Libya. Always starts as a draft. */
+/** Create an independent Libya draft. Preserve historical catalogue references on edits. */
 function saveOffer(user, b = {}, id = null) {
   need(user, 'catalog');
   const cur = id ? db.ly_offers.get(id) : null;
   if (id && !cur) throw httpError(404, 'Offer not found');
   const canCost = funcsOf(user).includes('finance');
-  const product_id = b.product_id !== undefined ? (b.product_id ? str(b.product_id, 40) : null) : cur?.product_id || null;
-  const shared = product_id ? db.listings.get(product_id) : null;
-  if (product_id && !shared) throw httpError(400, 'Unknown shared product');
+  const product_id = cur?.product_id || null;
+  if (b.product_id && str(b.product_id, 40) !== product_id) throw httpError(400, 'Create a separate Libya product');
   const route = b.route !== undefined ? str(b.route, 10) : cur?.route || 'local';
   if (!ROUTES.includes(route)) throw httpError(400, 'Route must be local, china or direct');
-  let variants = b.variants !== undefined ? cleanVariants(b.variants, cur?.variants || []) : cur?.variants || (shared ? cleanVariants(shared.skus.map((s) => ({ props: s.props, sku_ref: s.mp_sku_id, weight_kg: shared.weight_kg || 0 }))) : []);
+  let variants = b.variants !== undefined ? cleanVariants(b.variants, cur?.variants || []) : cur?.variants || [];
   // margins (cost) are only for the owner and authorised finance staff: other editors keep what is stored
   if (!canCost) variants = variants.map((v) => ({ ...v, cost_lyd: (cur?.variants || []).find((x) => x.id === v.id)?.cost_lyd ?? null }));
   const doc = {
-    market: LY, route, product_id, seller_id: b.seller_id !== undefined ? (b.seller_id ? str(b.seller_id, 40) : null) : cur?.seller_id || shared?.seller_id || null,
-    title_ar: str(b.title_ar ?? cur?.title_ar ?? shared?.title_ar, 200), title_en: str(b.title_en ?? cur?.title_en ?? shared?.title, 200),
-    description_ar: str(b.description_ar ?? cur?.description_ar ?? shared?.description_ar, 5000), description_en: str(b.description_en ?? cur?.description_en ?? shared?.description, 5000),
-    images: b.images !== undefined ? list(b.images).map((u) => str(u, 600)).filter((u) => /^https:\/\//.test(u)).slice(0, 12) : cur?.images || (shared ? list(shared.images).slice(0, 12) : []),
-    category: str(b.category ?? cur?.category ?? shared?.category ?? 'other', 40), collections: b.collections !== undefined ? list(b.collections).map((x) => str(x, 40)).filter(Boolean).slice(0, 10) : cur?.collections || [],
+    market: LY, route, product_id, seller_id: b.seller_id !== undefined ? (b.seller_id ? str(b.seller_id, 40) : null) : cur?.seller_id || null,
+    title_ar: str(b.title_ar ?? cur?.title_ar, 200), title_en: str(b.title_en ?? cur?.title_en, 200),
+    description_ar: str(b.description_ar ?? cur?.description_ar, 5000), description_en: str(b.description_en ?? cur?.description_en, 5000),
+    images: b.images !== undefined ? list(b.images).map((u) => str(u, 600)).filter((u) => /^https:\/\//.test(u)).slice(0, 12) : cur?.images || [],
+    category: str(b.category ?? cur?.category ?? 'other', 40), collections: b.collections !== undefined ? list(b.collections).map((x) => str(x, 40)).filter(Boolean).slice(0, 10) : cur?.collections || [],
     featured: b.featured !== undefined ? b.featured === true : Boolean(cur?.featured), variants,
     status: cur?.status || 'draft', approved_content: cur?.approved_content || false,
     china: cur?.china || null, direct: cur?.direct || null
@@ -367,7 +369,7 @@ function shopInfo() {
   const offers = db.ly_offers.all((o) => o.status === 'published');
   const cats = {}; for (const o of offers) cats[o.category] = (cats[o.category] || 0) + 1;
   const cols = {}; for (const o of offers) for (const k of list(o.collections)) cols[k] = (cols[k] || 0) + 1;
-  return { open: c.enabled, currency: 'LYD', cities: c.enabled ? publicCities() : [], payment: { cod: c.cod, online: c.online_payment }, route_labels: ROUTE_LABEL,
+  return { open: open(), currency: 'LYD', cities: open() ? publicCities() : [], payment: { cod: c.cod, online: false }, route_labels: ROUTE_LABEL,
     categories: Object.entries(cats).map(([id, count]) => ({ id, count })), collections: Object.entries(cols).map(([id, count]) => ({ id, count })) };
 }
 
@@ -378,8 +380,8 @@ function phone(v) { const m = String(v || '').replace(/[\s()-]/g, '').match(PHON
  * Lines priced for a city: each line's route, availability and price; one delivery (with its own charge) per route.
  * Nothing is reserved here. Used by the cart, the checkout page and checkout itself (which then reserves).
  */
-function quote({ items = [], city_id, area_id } = {}) {
-  if (!open()) throw httpError(409, 'Kinan does not sell in Libya yet', { code: 'MARKET_CLOSED' });
+function quote({ items = [], city_id, area_id } = {}, { preview = false } = {}) {
+  if (!preview && !open()) throw httpError(409, 'Kinan does not sell in Libya yet', { code: 'MARKET_CLOSED' });
   const city = findCity(city_id); if (!city || city.active === false) throw httpError(400, 'Choose your city', { code: 'CITY_REQUIRED' });
   const area = area_id ? list(city.areas).find((a) => a.id === area_id && a.active !== false) : null;
   if (list(city.areas).length && !area) throw httpError(400, 'Choose your area', { code: 'AREA_REQUIRED' });
@@ -419,7 +421,7 @@ function quote({ items = [], city_id, area_id } = {}) {
     market: LY, currency: 'LYD', city: { id: city.id, name_ar: city.name_ar, name_en: city.name_en }, area: area ? { id: area.id, name_ar: area.name_ar } : null, require_pin: Boolean(city.require_pin),
     ok: lines.length > 0 && lines.every((l) => l.ok), lines, deliveries,
     totals: { items_lyd, delivery_lyd, total_lyd: total, included: ['items', 'delivery', ...(deliveries.some((d) => d.import_lyd) ? ['import'] : [])], due_on_delivery_extra_lyd: due_extra },
-    payment: { cod: !codWhy, cod_reason: codWhy, online: c.online_payment === true }
+    payment: { cod: !codWhy, cod_reason: codWhy, online: false }
   };
 }
 function holdHours() { return config().reservation_hours; }
@@ -501,6 +503,7 @@ function checkout(buyer, b = {}, staffOrder = null) {
 }
 function createStaffOrder(user, body = {}) {
   need(user, 'orders');
+  if (!open()) throw httpError(409, 'Libya operations are locked for preparation', { code: 'MARKET_CLOSED' });
   const key = str(body.key, 100);
   if (!key || !Number.isFinite(body.expected_total_lyd)) {
     throw httpError(400, 'An order reference and a confirmed quote are required');
@@ -583,6 +586,7 @@ function updateOrderStatus(id, to, data, user) {
  */
 function orderEvent(user, id, b = {}) {
   need(user, 'orders');
+  requireOperations();
   const key = str(b.key, 100);
   if (!/^[\w:.-]{6,100}$/.test(key)) throw httpError(400, 'Every update needs a unique key (6–100 letters, digits, : . - _)');
   const o = db.ly_orders.get(id); if (!o) throw httpError(404, 'Order not found');
@@ -632,6 +636,7 @@ function cashEntry(user, { order_id, kind, amount_lyd, carrier_fee_lyd = 0, key,
 /** Finance: the carrier remitted cash for these orders (reference from the carrier's statement). */
 function remit(user, { order_ids = [], settlement_ref, amounts = {}, key }) {
   need(user, 'finance');
+  requireOperations();
   const ref = str(settlement_ref, 80); if (!ref) throw httpError(400, 'Enter the settlement reference');
   const k = str(key, 100); if (!/^[\w:.-]{6,100}$/.test(k)) throw httpError(400, 'A settlement needs a unique key');
   const out = [];
@@ -695,6 +700,7 @@ function exportOrders(user, filters = {}) {
 // ---------------- returns ----------------
 function openReturn(user, orderId, b = {}) {
   need(user, 'orders');
+  requireOperations();
   const o = db.ly_orders.get(orderId); if (!o) throw httpError(404, 'Order not found');
   if (!['delivered', 'returned_to_sender', 'refused'].includes(o.delivery_status)) throw httpError(409, 'Only delivered or returned orders can be returned');
   const lines = list(b.lines).map((l) => ({ line: Math.floor(Number(l.line)), qty: Math.floor(Number(l.qty)) })).filter((l) => o.lines[l.line] && l.qty >= 1 && l.qty <= o.lines[l.line].qty);
@@ -707,6 +713,7 @@ function openReturn(user, orderId, b = {}) {
 /** Inspection: per line how many units are fit to sell again. Only those go back to stock, once. */
 function inspectReturn(user, id, b = {}) {
   need(user, 'stock');
+  requireOperations();
   const r = db.ly_returns.get(id); if (!r) throw httpError(404, 'Return not found');
   if (r.restocked) return { ...r, duplicate: true };
   const o = db.ly_orders.get(r.order_id);
@@ -730,6 +737,7 @@ function inspectReturn(user, id, b = {}) {
 /** Refund (finance only), recorded in the audit log; never twice for the same key. */
 function refund(user, id, b = {}) {
   need(user, 'finance');
+  requireOperations();
   const r = db.ly_returns.get(id); if (!r) throw httpError(404, 'Return not found');
   if (r.refund) return { ...r, duplicate: true };
   const amount = lyd(b.amount_lyd); if (!(amount > 0)) throw httpError(400, 'Enter the refund amount');
@@ -742,7 +750,7 @@ function refund(user, id, b = {}) {
 }
 
 module.exports = { createStaffOrder,
-  LY, ROUTES, ROUTE_LABEL, FUNCS, config, saveConfig, open, funcsOf, need,
+  LY, ROUTES, ROUTE_LABEL, FUNCS, config, saveConfig, operationsAvailable, requireOperations, open, funcsOf, need,
   saveCity, findCity, publicCities, routeOk, saveLocation, adjustStock, stockOf, free,
   saveOffer, reviewOffer, setStatus, publishable, bulk, searchOffers, viewForStaff,
   browse, offerView, shopInfo, quote, checkout, buyerOrders, phone,

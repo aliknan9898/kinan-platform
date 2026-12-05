@@ -18,6 +18,7 @@ function lookup(value) {
 function register(user, body) {
   libya.need(user, 'stock');
   libya.need(user, 'orders');
+  libya.requireOperations();
   const tracking = normalize(body.tracking);
   if (!/^[A-Z0-9-]{1,80}$/.test(tracking) || tracking.startsWith('KN-LY-')) throw httpError(400, 'Invalid international tracking number');
   if (lookup(tracking)) throw httpError(409, 'Tracking number is already registered');
@@ -57,6 +58,7 @@ function scan(user, code) {
 
 function receive(user, code, quantities) {
   libya.need(user, 'stock');
+  libya.requireOperations();
   const parcel = lookup(code);
   if (!parcel) throw httpError(404, 'Carton is awaiting matching');
   if (parcel.received_at) {

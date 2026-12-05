@@ -8,7 +8,7 @@ const assert = require('node:assert/strict');
 const os = require('os'); const fs = require('fs'); const path = require('path');
 
 process.env.DATA_DIR = fs.mkdtempSync(path.join(os.tmpdir(), 'libya-'));
-Object.assign(process.env, { ADMIN_EMAIL: 'boss@x.com', ADMIN_PASSWORD: 'adminpass1', PUBLIC_BASE_URL: 'https://kinan.example', AI_AUTO_REVIEW: 'off', CAMPAIGNS_JSON: '[]', XMAS_AUTO: '0' });
+Object.assign(process.env, { ADMIN_EMAIL: 'boss@x.com', ADMIN_PASSWORD: 'adminpass1', PUBLIC_BASE_URL: 'https://kinan.example', AI_AUTO_REVIEW: 'off', CAMPAIGNS_JSON: '[]', XMAS_AUTO: '0', LIBYA_OPERATIONS_ENABLED: '1' });
 for (const k of ['STRIPE_SECRET_KEY', 'CJ_API_KEY', 'GEMINI_API_KEY', 'ANTHROPIC_API_KEY', 'DATABASE_URL']) delete process.env[k];
 
 const auth = require('../src/auth');
@@ -324,4 +324,42 @@ test('Admin can quote and create a Libya order once per submission key', async (
   const retry = await api('POST', '/api/admin/ly/orders', payload, settings);
   assert.equal(retry.body.id, created.body.id);
   assert.equal(db.ly_orders.all((order) => order.staff_order?.key === payload.key).length, 1);
+});
+
+
+test('preparation lock blocks activation and order writes even with an old enabled setting', async () => {
+  const prior = process.env.LIBYA_OPERATIONS_ENABLED;
+  delete process.env.LIBYA_OPERATIONS_ENABLED;
+  try {
+    assert.equal(LYS.config().enabled, true);
+    assert.equal(LYS.open(), false);
+    const owner = { token: T.owner };
+    const before = [db.ly_orders, db.ly_reservations, db.ly_cash, db.ly_stock].map((collection) => collection.all());
+    const address = recipient();
+    const items = [{ offer_id: O.lamp.id, variant_id: O.lamp.variants[0].id, qty: 1 }];
+    const settings = await api('GET', '/api/admin/ly/config', null, owner);
+    assert.equal(settings.body.enabled, false);
+    assert.equal(settings.body.operations_available, false);
+    assert.equal((await api('PATCH', '/api/admin/ly/config', { enabled: true }, owner)).status, 409);
+    assert.equal((await api('PATCH', '/api/admin/ly/config', { online_payment: true }, owner)).status, 409);
+    assert.equal((await api('GET', '/api/admin/ly/staff', null, { token: T.a })).status, 403);
+    const staff = await api('GET', '/api/admin/ly/staff', null, owner);
+    assert.equal(staff.status, 200);
+    assert.ok(staff.body.every((employee) => Object.keys(employee).every((key) => ['id', 'name', 'email', 'ly_perms'].includes(key))));
+    const quote = await api('POST', '/api/admin/ly/quote', { items, city_id: address.city_id, area_id: address.area_id }, owner);
+    assert.equal(quote.body.ok, true);
+    assert.equal(quote.body.payment.online, false);
+    const blocked = await api('POST', '/api/admin/ly/orders', { items, recipient: address, buyer_email: 'lya@x.com', expected_total_lyd: quote.body.totals.total_lyd, key: key('closed') }, owner);
+    assert.equal(blocked.status, 409);
+    assert.equal(blocked.body.code, 'MARKET_CLOSED');
+    for (const route of ['/inbound', '/inbound/receive', '/orders/old/events', '/orders/old/returns', '/returns/old/inspect', '/returns/old/refund', '/cash/remit']) {
+      const locked = await api('POST', '/api/admin/ly' + route, {}, owner);
+      assert.equal(locked.body.code, 'MARKET_CLOSED', route);
+    }
+    assert.deepEqual([db.ly_orders, db.ly_reservations, db.ly_cash, db.ly_stock].map((collection) => collection.all()), before);
+    assert.equal((await api('GET', '/api/ly/info')).status, 404);
+    const linked = await api('POST', '/api/admin/ly/offers', { product_id: 'lst_international', title_ar: 'اختبار' }, owner);
+    assert.equal(linked.status, 400);
+    assert.equal(linked.body.error, 'Create a separate Libya product');
+  } finally { process.env.LIBYA_OPERATIONS_ENABLED = prior; }
 });
