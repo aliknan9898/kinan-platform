@@ -133,3 +133,25 @@ test('the partner page is served', async () => {
   const html = await r.text();
   assert.match(html, /id="apply"/); assert.match(html, /\/api\/partner\/v1\/selections\/export/); assert.match(html, /#\/keys/);
 });
+
+test('public Seller pages connect both languages to the partner portal and downloadable guides', async () => {
+  for (const [locale, seller] of [['ar', '/about/seller/'], ['en', '/about/en/seller/']]) {
+    const page = await call(seller);
+    assert.equal(page.status, 200);
+    const html = await page.text();
+    const guidePath = `/assets/kinan-partner-guide-${locale}.pdf`;
+    assert.ok(html.includes(`href="/partners?lang=${locale}"`));
+    assert.ok(html.includes(`href="${guidePath}" download`));
+
+    const guide = await call(guidePath);
+    assert.equal(guide.status, 200);
+    assert.equal(guide.headers.get('content-type'), 'application/pdf');
+    assert.equal(Buffer.from(await guide.arrayBuffer()).subarray(0, 5).toString(), '%PDF-');
+  }
+
+  const portal = await (await call('/partners')).text();
+  assert.match(portal, /id="pkey" type="password"/);
+  assert.match(portal, /id="pdf-guide"/);
+  const sitemap = await (await call('/sitemap.xml')).text();
+  assert.match(sitemap, /\/partners<\/loc>/);
+});

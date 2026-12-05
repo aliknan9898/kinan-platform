@@ -219,6 +219,9 @@
     'Always up to date': 'محدّث دائماً', 'New features arrive by themselves.': 'الميزات الجديدة تصلك تلقائياً.', 'Light on storage': 'خفيف على الذاكرة', 'Takes almost no space on your phone.': 'لا يكاد يشغل مساحة على هاتفك.',
     'Chrome may also show an “Install” banner at the bottom — tapping it does the same.': 'قد يُظهر Chrome أيضاً شريط "تثبيت" في الأسفل — الضغط عليه يؤدي نفس الغرض.',
     // ---- seller center ----
+    'Partner API (B2B)': 'واجهة الشركاء (B2B)',
+    'Import KINAN products into your own online store or app.': 'استورد منتجات KINAN إلى متجرك الإلكتروني أو تطبيقك.',
+    'Open partner portal and guide': 'افتح بوابة الشركاء والدليل',
     'Dashboard': 'الرئيسية', 'Add': 'إضافة', 'Add product': 'إضافة منتج', 'Earnings': 'الأرباح', 'Settings': 'الإعدادات', 'Kinan Seller Center': 'مركز بائعي كنان',
     'Here’s what needs your attention today.': 'إليك ما يحتاج انتباهك اليوم.', 'Recent orders': 'أحدث الطلبات', 'Live products': 'المنتجات المعروضة', 'Live': 'معروض', 'In review': 'قيد المراجعة', 'Needs changes': 'يحتاج تعديلات', 'Paused': 'متوقف',
     'Unavailable from supplier': 'غير متوفر لدى المورد', 'Pause': 'إيقاف', 'Go live': 'اعرضه الآن', 'Refresh': 'تحديث', 'Refreshing…': 'جارٍ التحديث…', 'Cost and stock updated': 'تم تحديث التكلفة والمخزون', 'Added manually': 'أُضيف يدوياً',

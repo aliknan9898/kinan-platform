@@ -1141,6 +1141,11 @@ async function earnings() {
 }
 
 // ---------- settings ----------
+const partnerEntry = () => `<div class="panel stack">
+  <b>Partner API (B2B)</b>
+  <span class="muted small">Import KINAN products into your own online store or app.</span>
+  <a href="/partners?lang=${KinanLang.lang === 'ar' ? 'ar' : 'en'}">Open partner portal and guide</a>
+</div>`;
 function storefrontEditor(form) {
   const sections = (shop.sections || []).map((section) => ({ ...section }));
   const categories = cfg.categories || [];
@@ -1278,6 +1283,7 @@ function settings() {
           <div class="row"><button type="button" class="btn quiet" id="installbtn" style="display:none">Install Seller Center</button></div>
         </div>
       </details>
+      ${partnerEntry()}
       <button type="button" class="btn danger settings-signout" data-out>Sign out</button>
     </div>`;
   wireConnect(); wireInstall();
@@ -1495,6 +1501,7 @@ function authScreen(mode = 'in', msg = '') {
       <div class="error">${esc(msg)}</div>
       <button class="btn">${mode === 'in' ? 'Sign in' : 'Open shop'}</button>
       ${mode === 'up' ? guideBox() : ''}
+      ${partnerEntry()}
       <a class="muted" href="/">Go to the Kinan store</a>
     ${mode === 'in' ? '<a class="muted small" href="/reset?app=seller">Forgot your password?</a>' : ''}</form></div>${K.footer(cfg.operator)}`;
   $$('.seg button').forEach((b) => b.onclick = () => authScreen(b.dataset.m));

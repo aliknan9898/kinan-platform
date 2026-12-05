@@ -41,6 +41,7 @@ test('seller account puts language under display preferences and keeps shop savi
   assert.match(markup, /<summary><b>Display preferences<\/b><\/summary>(?:(?!<\/details>)[\s\S])*data-test-language-picker/);
   assert.match(markup, /<summary><b>Shop settings<\/b><\/summary>\s*<div[^>]*>\s*<form[^>]*id="stf"/);
   assert.match(markup, /href="\/shop#\/s\/s1"/);
+  assert.match(markup, /href="\/partners\?lang=en"/);
   assert.doesNotMatch(markup, /<summary><b>Supplier account/);
   assert.equal(notifications[0], element('#seller-notification-settings'));
   assert.equal(notifications[2].showTitle, false);
