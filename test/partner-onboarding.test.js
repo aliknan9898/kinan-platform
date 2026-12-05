@@ -155,3 +155,11 @@ test('public Seller pages connect both languages to the partner portal and downl
   const sitemap = await (await call('/sitemap.xml')).text();
   assert.match(sitemap, /\/partners<\/loc>/);
 });
+
+test('partner FAQ dark background overrides its default surface', async () => {
+  const page = await (await call('/partners')).text();
+  const base = page.indexOf('details { background: #fff;');
+  const dark = page.indexOf('@media (prefers-color-scheme: dark)');
+  assert.ok(base >= 0 && dark > base);
+  assert.match(page.slice(dark, page.indexOf('</style>', dark)), /details \{ background: #192f26; \}/);
+});

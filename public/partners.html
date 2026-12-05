@@ -42,13 +42,13 @@
       .bar nav { margin-inline-start: 0; width: 100%; }
       .two { grid-template-columns: minmax(0, 1fr); gap: 8px; }
     }
+    details { background: #fff; border: 1px solid var(--line); border-radius: 12px; padding: 10px 14px; margin-bottom: 8px; } summary { font-weight: 700; cursor: pointer; }
     @media (prefers-color-scheme: dark) {
       :root { color-scheme: dark; --bg: #10211b; --ink: #e8f3ec; --mut: #b6c8bc; --line: #40574b; --soft: #244337; --g2: #a4dec0; }
       header, .bar nav a, .bar button, .card, .btn.ghost, .chips label, input, select, textarea, .key, table, details { background: #192f26; }
       .btn.ghost, .pill { color: var(--g2); border-color: var(--g2); }
     }
     .hide { display: none !important; }
-    details { background: #fff; border: 1px solid var(--line); border-radius: 12px; padding: 10px 14px; margin-bottom: 8px; } summary { font-weight: 700; cursor: pointer; }
   </style>
 </head>
 <body>
