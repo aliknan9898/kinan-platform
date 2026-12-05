@@ -40,6 +40,40 @@ function set(patch = {}, by) {
   return status();
 }
 
+/** Save a single maintenance message and its translation together. */
+async function save(patch, by) {
+  if (patch.message === undefined) return set(patch, by);
+  const { message, ...settings } = patch;
+  if (typeof message !== 'string' || message.length > 400) {
+    throw httpError(400, 'Enter a maintenance message of up to 400 characters.');
+  }
+
+  const original = message.trim();
+  const { message_ar, message_en } = get();
+  if (!original) return set({ ...settings, message_ar: '', message_en: '' }, by);
+  if (message_ar && message_en && [message_ar, message_en].includes(original)) {
+    return set(settings, by);
+  }
+
+  const arabicLetters = original.match(/(?=\p{Script=Arabic})\p{L}/gu)?.length || 0;
+  const latinLetters = original.match(/(?=\p{Script=Latin})\p{L}/gu)?.length || 0;
+  const source = arabicLetters && arabicLetters >= latinLetters ? 'ar' : 'en';
+  const target = source === 'ar' ? 'en' : 'ar';
+  let translated;
+  try {
+    [translated] = await require('./translate').translate([original], target);
+    if (typeof translated !== 'string' || !translated.trim()) throw new Error('Empty translation');
+  } catch {
+    throw httpError(503, 'Translation is unavailable. Your changes were not saved. Try again.');
+  }
+
+  const current = get();
+  if (current.message_ar !== message_ar || current.message_en !== message_en) {
+    throw httpError(409, 'The maintenance message changed. Reload the page and try again.');
+  }
+  return set({ ...settings, [`message_${source}`]: original, [`message_${target}`]: translated.trim() }, by);
+}
+
 /** Public view (no names): what the apps need to show a banner or a maintenance screen. */
 function status() {
   const c = get();
@@ -110,4 +144,4 @@ ${seller ? '' : '<p style="margin-top:16px;font-size:14px">Your orders and payme
 </main></body></html>`;
 }
 
-module.exports = { get, set, status, gate, refusal, page, DEFAULTS, _reset: () => { cache = null; } };
+module.exports = { get, set, save, status, gate, refusal, page, DEFAULTS, _reset: () => { cache = null; } };

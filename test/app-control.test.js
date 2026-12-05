@@ -92,3 +92,33 @@ test('health telemetry is owner-only and reports the effective checkout pause', 
   assert.strictEqual(blocked.status, 409);
   assert.strictEqual((await blocked.json()).error, 'Delivery is managed per country');
 });
+
+test('admin can save one maintenance message in either language', async (t) => {
+  const translate = require('../src/services/translate');
+  const translations = { 'Back in ten minutes.': 'نعود بعد عشر دقائق.', 'سنعود الساعة 9.': 'We will be back at 9.' };
+  const translator = t.mock.method(translate, 'translate', async ([source], target) => {
+    assert.strictEqual(target, source === 'Back in ten minutes.' ? 'ar' : 'en');
+    return [translations[source]];
+  });
+  const headers = { 'content-type': 'application/json', authorization: 'Bearer ' + require('../src/auth').createSession(admin).token };
+  const post = (body) => fetch(base + '/api/admin/control', { method: 'POST', headers, body: JSON.stringify(body) });
+  for (const [source, en, ar] of [
+    ['Back in ten minutes.', 'Back in ten minutes.', 'نعود بعد عشر دقائق.'],
+    ['سنعود الساعة 9.', 'We will be back at 9.', 'سنعود الساعة 9.']
+  ]) {
+    const response = await post({ message: source });
+    assert.strictEqual(response.status, 200);
+    const saved = await response.json();
+    assert.deepStrictEqual([saved.message_en, saved.message_ar], [en, ar]);
+  }
+  assert.strictEqual((await post({ message: 'We will be back at 9.', until: null })).status, 200);
+  assert.strictEqual(translator.mock.callCount(), 2, 'saving the time reuses the saved translations');
+
+  translator.mock.mockImplementation(async () => { throw new Error('Provider failed'); });
+  const failed = await post({ message: 'New message', until: '2026-12-10T09:00:00Z' });
+  assert.strictEqual(failed.status, 503);
+  assert.strictEqual(C.get().message_en, 'We will be back at 9.');
+  assert.strictEqual(C.get().until, null);
+  assert.strictEqual((await post({ message: '   ' })).status, 200);
+  assert.deepStrictEqual([C.get().message_en, C.get().message_ar], ['', '']);
+});

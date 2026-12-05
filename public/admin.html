@@ -981,8 +981,8 @@ const VIEWS = {
         <p>${esc(help)}</p>
         <button class="btn ${off ? '' : 'ghost'}" ${off && serverPause ? 'disabled' : ''} data-sw="${k}" data-to="${off ? (offv === 'maintenance' ? 'open' : 'true') : (offv === 'maintenance' ? 'maintenance' : 'false')}">${off ? (offv === 'maintenance' ? 'Reopen' : 'Turn back on') : (offv === 'maintenance' ? 'Start maintenance' : 'Pause')}</button></section>`; }).join('')}</div>
       <form class="ctlmsg" id="ctlform"><h3 style="margin:0">Message on the maintenance page</h3>
-        <label>English<textarea name="message_en" maxlength="400" placeholder="Kinan is being updated. Please come back soon.">${esc(c.message_en || '')}</textarea></label>
-        <label>العربية<textarea name="message_ar" maxlength="400" dir="rtl" placeholder="نقوم بتحديث كنان الآن. يُرجى العودة بعد قليل.">${esc(c.message_ar || '')}</textarea></label>
+        <label>Maintenance message<textarea name="message" maxlength="400" dir="auto" placeholder="${esc(KinanLang.t('Kinan is being updated. Please come back soon.'))}">${esc((KinanLang.lang === 'ar' ? c.message_ar || c.message_en : c.message_en || c.message_ar) || '')}</textarea></label>
+        <p class="muted small" style="margin:0">Write in Arabic or English. The other language is translated when you save.</p>
         <label>Expected back (optional)<input type="datetime-local" name="until" value="${esc(local(c.until))}"></label>
         <div class="row"><button class="btn">Save message</button><a class="btn ghost" href="/" target="_blank" rel="noopener">Check the shop</a><a class="btn ghost" href="/seller" target="_blank" rel="noopener">Check Seller Center</a></div>
         <p class="muted small" style="margin:0">${c.updated_at ? `Last change ${esc(date(c.updated_at))}${c.updated_by ? ` by ${esc(c.updated_by)}` : ''}.` : 'No changes yet.'} Every change is in the audit trail.</p>
@@ -997,8 +997,18 @@ const VIEWS = {
     });
     $('#ctlform').onsubmit = async (e) => {
       e.preventDefault(); const f = e.target;
-      try { await api('/api/admin/control', 'POST', { message_en: f.message_en.value, message_ar: f.message_ar.value, until: f.until.value ? new Date(f.until.value).toISOString() : null }); toast('Message saved'); render(); }
-      catch (err) { $('#ctlerr').textContent = err.message; }
+      const button = f.querySelector('button');
+      button.disabled = true;
+      $('#ctlerr').textContent = '';
+      try {
+        await api('/api/admin/control', 'POST', { message: f.elements.message.value, until: f.until.value ? new Date(f.until.value).toISOString() : null });
+        toast('Message saved');
+        render();
+      } catch (err) {
+        $('#ctlerr').textContent = KinanLang.t(err.message);
+      } finally {
+        button.disabled = false;
+      }
     };
   },
   async exceptions(v) {
