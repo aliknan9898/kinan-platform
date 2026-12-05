@@ -72,3 +72,31 @@ test('PostgreSQL retry preserves the newest document after a transient failure',
   assert.strictEqual(JSON.parse(saved[1]).total, 3);
   assert.strictEqual(db.pendingWrites(), 0);
 });
+
+test('a failed connection acquisition retries the entire transaction without writing through the pool', async () => {
+  const calls = [];
+  let attempts = 0;
+  class TransactionPool extends FakePool {
+    async query(sql) {
+      assert.doesNotMatch(sql, /^(INSERT|DELETE)/, 'writes require a transaction client');
+      return super.query(sql);
+    }
+
+    async connect() {
+      if (++attempts === 1) throw new Error('test connection failure');
+      return {
+        query: async (sql, params) => { calls.push(sql.split(' ')[0]); return /^(INSERT|DELETE)/.test(sql) ? super.query(sql, params) : {}; },
+        release: () => { calls.push('release'); }
+      };
+    }
+  }
+
+  const db = freshDb();
+  await db.init({ Pool: TransactionPool });
+  db.orders.insert({ id: 'transaction-order', total: 10 });
+  db.ledger.insert({ id: 'transaction-ledger', net: 9 });
+  await db.flush();
+  assert.strictEqual(attempts, 2);
+  assert.deepStrictEqual(calls, ['BEGIN', 'INSERT', 'INSERT', 'COMMIT', 'release']);
+  assert.strictEqual(db.pendingWrites(), 0);
+});

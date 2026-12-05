@@ -348,7 +348,7 @@ async function run(opts = {}, by = 'admin') {
   const target = Math.min(1000, Math.max(1, Math.floor(Number(opts.count) || p.batch)));
   running = true; stopAsked = false;
   const kinan = require('./buyforme').systemSeller();
-  const have = new Set(db.listings.all((l) => l.source === 'cj').map((l) => l.cj_pid));
+  const have = new Set(db.listings.peek((l) => l.source === 'cj').map((l) => l.cj_pid));
   const s0 = state();
   const triedKey = photosOnly ? 'photos_tried' : 'tried';
   const rulesKey = photosOnly ? 'photos_delivery_rules' : 'delivery_rules';

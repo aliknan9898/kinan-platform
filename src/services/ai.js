@@ -380,7 +380,7 @@ function savePrefs(b = {}) {
 /** Products of Kinan's own shop (CJ, Banggood, AliExpress, Taobao) whose copy has not been rewritten yet. */
 function pending() {
   const kinan = require('./buyforme').systemSeller();
-  return db.listings.all((l) => l.seller_id === kinan.id && l.status === 'active' && !l.ai_copy_at && !l.ai_review?.at && !l.xmas); // products checked by the automatic review are done too // seasonal products are written by seasonal.polish()
+  return db.listings.peek((l) => l.seller_id === kinan.id && l.status === 'active' && !l.ai_copy_at && !l.ai_review?.at && !l.xmas); // products checked by the automatic review are done too // seasonal products are written by seasonal.polish()
 }
 let improving = false;
 /** Rewrite up to `max` Kinan products, 8 per call. The previous text is kept in ai_prev for undo. */

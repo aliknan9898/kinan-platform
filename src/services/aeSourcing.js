@@ -141,7 +141,7 @@ async function run({ count } = {}, by = 'auto') {
   if (!target) return { skipped: 'daily limit reached' };
   running = true; stopAsked = false;
   const kinan = require('./buyforme').systemSeller();
-  const have = new Set(db.listings.all((l) => l.ae_product_id).map((l) => String(l.ae_product_id)));
+  const have = new Set(db.listings.peek((l) => l.ae_product_id).map((l) => String(l.ae_product_id)));
   // products refused under different rules (delivery days, price range) get a second look when the rules change
   const rules = `v4-any-market|${DELIVERY_MARKETS.join(",")}|${p.max_days}|${p.min_cost}|${p.max_cost}|${p.min_orders}`;
   const tried = new Set(s0.rules === rules ? list(s0.tried) : []);

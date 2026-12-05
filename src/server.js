@@ -1213,7 +1213,7 @@ r('POST', '/api/seller/products/cj/preview', SELLER, async ({ req, seller, user 
 r('POST', '/api/seller/products/cj', SELLER, async ({ req, seller, user }) => supplierGate(user, seller) || cjs.publish(seller, pickPublish(await readJson(req))));
 r('POST', '/api/admin/cj/preview', ADMIN, async ({ req }) => cjs.preview(require('./services/buyforme').systemSeller(), (await readJson(req)).ref));
 r('POST', '/api/admin/cj/import', ADMIN, async ({ req }) => cjs.publish(require('./services/buyforme').systemSeller(), await readJson(req)));
-r('GET', '/api/admin/cj/bestsellers', ADMIN, async () => ({ prefs: cjs.autoPrefs(), state: cjs.autoState(), count: db.listings.all((l) => l.cj_auto).length }));
+r('GET', '/api/admin/cj/bestsellers', ADMIN, async () => ({ prefs: cjs.autoPrefs(), state: cjs.autoState(), count: db.listings.peek((l) => l.cj_auto).length }));
 r('PUT', '/api/admin/cj/bestsellers', ADMIN, async ({ req }) => cjs.saveAutoPrefs(await readJson(req)));
 r('POST', '/api/admin/cj/bestsellers/run', ADMIN, async ({ req }) => { if (!require('./cj/client').enabled()) throw httpError(503, 'CJdropshipping is not connected'); const b = await readJson(req).catch(() => ({})); cjs.importBestSellers(b.count ? { count: b.count } : {}, 'admin').catch((e) => console.error('[cj] best sellers', e.message)); return { started: true }; });
 r('GET', '/api/admin/cj/orders', STAFF, async () => db.orders.all((o) => (o.sub_orders || []).some((s) => s.source === 'cj')).sort((a, b) => b.created_at - a.created_at).slice(0, 200)
@@ -2040,7 +2040,9 @@ function startJobs() {
   // Libya: stock held by unconfirmed orders goes back once their hold expires
   every(15 * 60e3, async () => require('./services/libya').releaseExpired());
   // AliExpress catalog builder (same rules as CJ: ≤10 days delivery, AI review, clean photos) — every 30 minutes, first run 4 minutes after start
-  setTimeout(() => require('./services/aeSourcing').tick(), 4 * 60e3).unref?.(); every(15 * 60e3, () => require('./services/aeSourcing').tick()); // as fast as possible (owner, 17 Nov)
+  const sourceAliExpress = jobMemory.track('aliexpress-sourcing', () => require('./services/aeSourcing').tick());
+  setTimeout(() => sourceAliExpress().catch(() => {}), 4 * 60e3).unref?.();
+  every(15 * 60e3, sourceAliExpress);
   every(5 * 60e3, () => require('./services/deals').tick());
   every(60e3, () => require('./services/telegram').tick()); // link the owner's Telegram; morning report // today's deals: new ones at midnight (Malta)
   setTimeout(() => require('./services/deals').tick().catch(() => {}), 20e3); // abandoned cart: after 1 hour, then after a day with a code
@@ -2050,9 +2052,9 @@ function startJobs() {
   every(60e3, jobMemory.track('ai-product-review', () => require('./services/autoreview').tick()));
   every(15 * 60e3, jobMemory.track('ebay-sync', () => require('./services/ebay').tick()));
   every(3600e3, () => require('./services/points').settle()); // Kinan points for delivered orders
-  every(3600e3, () => require('./services/keywords').tick());
+  every(3600e3, jobMemory.track('google-keywords', () => require('./services/keywords').tick()));
   // Kinan's supplier products: keep every price at 20% net after all costs (supplier, shipping, card fees)
-  every(3600e3, () => { const r = require('./services/landed').repriceKinan(); if (r.changed) console.log(`[pricing] ${r.changed} product(s) repriced to ${r.rule.net_margin_pct}% net`); });
+  every(3600e3, jobMemory.track('catalog-repricing', () => { const r = require('./services/landed').repriceKinan(); if (r.changed) console.log(`[pricing] ${r.changed} product(s) repriced to ${r.rule.net_margin_pct}% net`); }));
   setTimeout(() => {
     const L = require('./services/landed'); const r = L.repriceKinan();
     console.log(`[pricing] start: ${r.changed} product(s) repriced (${r.sku_up} options up, ${r.sku_down} down) — rule ${JSON.stringify(r.rule)} samples ${JSON.stringify(r.samples.slice(0, 4))}`);
@@ -2064,7 +2066,7 @@ function startJobs() {
   setTimeout(() => require('./cj/client').background(() => require('./services/keywords').checkAccount()).catch((e) => console.warn('[keywords] check:', e.message)), 45e3);
   every(10 * 60e3, () => require('./services/uilang').tick()); // French, German, Italian, Spanish
   setTimeout(() => require('./services/uilang').tick().catch(() => {}), 90e3); // start translating soon after a deploy
-  every(20 * 60e3, () => require('./services/sourcing').tick());
+  every(20 * 60e3, jobMemory.track('supplier-sourcing', () => require('./services/sourcing').tick()));
   every(5 * 60e3, () => require('./services/importDigest').tick()); // jobOwner already limits jobs to one process
   every(5 * 60e3, () => require('./services/payouts').tick()); // PayPal payouts follow-up and payout-day sending // checked every 20 min (a deploy no longer pushes it back an hour); it only runs when there is room today
   setTimeout(() => Promise.resolve(require('./cj/client').background(() => require('./services/sourcing').tick())).catch(() => {}), 3 * 60e3); // AI catalog builder: the daily batch, and resuming a paused run // eBay: orders in, tracking out, hourly price/stock // AI review of new and changed products
@@ -2073,7 +2075,7 @@ function startJobs() {
   every(3600e3, () => require('./cj/client').background(() => cjs.autoTick()));
   every(30 * 60e3, () => require('./services/nss').tick());
   every(3600e3, async () => { const sz = require('./services/seasonal'); sz.autoStart(); await sz.polish('christmas', 40); }); // also resumes an import CJ's limits paused
-  every(3600e3, () => require('./services/ai').tick());
+  every(3600e3, jobMemory.track('catalog-copy', () => require('./services/ai').tick()));
   every(3 * 3600e3, () => seo.indexNowTick().catch((e) => console.warn('[seo] IndexNow:', e.message)));
   setTimeout(() => seo.indexNowTick().catch((e) => console.warn('[seo] IndexNow:', e.message)), 5 * 60e3).unref();
   setTimeout(() => require('./cj/client').background(() => cjs.autoTick()).catch((e) => console.warn('[cj] best sellers:', e.message)), 90e3).unref();
