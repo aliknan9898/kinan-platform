@@ -182,19 +182,26 @@ const validPhrase = (s) => s && /^[\p{L}\p{N} &'()+,./-]+$/u.test(s);
  * Supplier products for a photographed product, ranked: [{ ref, title, image, match: 'exact'|'similar', … }].
  * `recognized` is what /api/search/image returned (query, alternatives, criteria). The photo is used only for this search.
  */
-async function find({ image = null, recognized = {}, country } = {}) {
+async function find({ image = null, recognized = {}, country, aliOnly = false, buyer = null } = {}) {
   if (!isMarket(country)) throw httpError(400, 'Choose a delivery country');
   const query = cleanPhrase(recognized.query);
   if (!validPhrase(query)) throw httpError(400, 'Invalid product search');
   const rank = rankFor(recognized);
   const local = localMatches(recognized, country);
   if (local.some((item) => item.match === 'exact')) return { status: 'ok', query, items: local };
-  const searches = await Promise.allSettled([
-    findAliExpress(image, recognized, country, rank),
-    withDeadline(findCJ(query, country, rank), 12000)
-  ]);
-  const rows = searches.flatMap((result) => result.status === 'fulfilled' ? result.value.rows : []);
-  const cards = rows.sort(compareMatches).map((row) => cardFor(row, country)).filter(Boolean);
+  const tasks = [findAliExpress(image, recognized, country, rank, aliOnly)];
+  if (!aliOnly) tasks.push(withDeadline(findCJ(query, country, rank), 12000));
+  const searches = await Promise.allSettled(tasks);
+  const rows = searches.flatMap((result) => result.status === 'fulfilled' ? result.value.rows : []).sort(compareMatches);
+  const cards = rows.map((row) => cardFor(row, country)).filter(Boolean);
+  if (aliOnly && buyer?.role === 'buyer' && !adopting) {
+    const best = rows.findIndex((row) => row.via === 'image' && row.tier === 'exact');
+    const card = cards[best];
+    if (card && !card.in_kinan) {
+      card.importing = true;
+      void adopt(card.ref, null, country, buyer, { automatic: true }).catch(() => {});
+    }
+  }
   const unique = new Map();
   for (const card of [...local, ...cards]) {
     const key = card.listing_id || card.ref;
@@ -248,7 +255,7 @@ async function findCJ(query, country, rank) {
   return { ok: true, rows: [...rows.values()] };
 }
 
-async function findAliExpress(image, recognized, country, rank) {
+async function findAliExpress(image, recognized, country, rank, fast = false) {
   if (!require('./aliexpress').apiReady()) return { ok: false, rows: [] };
   const query = cleanPhrase(recognized.query);
   const seen = new Map();
@@ -270,6 +277,7 @@ async function findAliExpress(image, recognized, country, rank) {
   const withinBudget = (result) => withDeadline(result, Math.max(0, ends - now()), { status: 'unavailable', rows: [] });
   // 1. the photo itself, when the account may use image search
   if (image) { const r = await withinBudget(withDeadline(byImage(image, country), 6500, { status: 'unavailable', rows: [] })); sources.image = r.status; add(r.rows, 0); }
+  if (fast && [...seen.values()].some((row) => row.via === 'image' && row.tier === 'exact')) return { ok: true, rows: [...seen.values()] };
   // 2. the words; a second (and third) phrase when the first finds too few exact matches
   const phrases = [query, ...list(recognized.alternatives).map(cleanPhrase).filter(validPhrase)].filter((x, i, a) => a.indexOf(x) === i).slice(0, 3);
   sources.words = [];
@@ -398,7 +406,7 @@ async function inspect(id, orders, country, { fresh = false } = {}) {
   const vl = virtualListing(p, quote, country);
   const price = pick && quote ? salePrice(vl, pick, country, quote.fee) : null;
   const value = {
-    product: p, quote, image, rules: r, problem, import_duty: false,
+    product: p, quote, quotedSkuId: pick?.ae_sku_id, image, rules: r, problem, import_duty: false,
     price_status: price ? 'ready' : 'unavailable', price, days: quote?.days || null,
     purchasable: Boolean(price) && !problem, reason: !price ? (problem === 'out_of_stock' || problem === 'no_shipping' ? problem : 'no_price') : problem
   };
@@ -406,7 +414,7 @@ async function inspect(id, orders, country, { fresh = false } = {}) {
 }
 
 /** Prices for result cards (at most 3 per call; the shop asks for the next ones while the first are shown). */
-async function quotes(refs, country) {
+async function quotes(refs, country, statusOnly = false) {
   if (!isMarket(country)) throw httpError(400, 'Choose a delivery country');
   if (!Array.isArray(refs) || !refs.length || refs.length > 3) throw httpError(400, 'Ask for 1 to 3 prices at a time');
   const out = [];
@@ -415,6 +423,7 @@ async function quotes(refs, country) {
     const l = existingFor(id, source);
     const e = l && existingCard(l, country);
     if (e) { out.push({ ref, ...e, in_kinan: true }); continue; }
+    if (statusOnly) { out.push({ ref }); continue; }
     if (source === 'cj' || !require('./aliexpress').apiReady()) {
       out.push({ ref, price_status: 'unavailable', purchasable: false, reason: source === 'cj' ? REVIEW : REASONS.supplier });
       continue;
@@ -512,7 +521,7 @@ function cartItem(listingId, country, optionId, chosen) {
   return { listing_id: v.id, mp_sku_id: s.mp_sku_id, title: v.title, shop_id: v.shop?.id, direct: true, props: v.skus.length > 1 ? s.props : '', price: s.price, currency: v.currency, image: s.image || v.images[0] || null };
 }
 
-async function adopt(ref, optionId, country, user) {
+async function adopt(ref, optionId, country, user, { automatic = false } = {}) {
   if (!user || user.role !== 'buyer') throw httpError(401, 'Sign in to add this product to your cart');
   if (!isMarket(country)) throw httpError(400, 'Choose a delivery country');
   const { id, orders, source } = open(ref);
@@ -544,7 +553,7 @@ async function adopt(ref, optionId, country, user) {
     let l;
     try { l = await aes.publish(kinan, { link: id }); } catch (e) { throw httpError(409, 'This product cannot be added right now — try again later'); }
     const r = q.rules;
-    const keep = l.skus.filter((s) => s.stock >= r.min_stock && s.cost_sale >= r.min_cost && s.cost_sale <= r.max_cost);
+    const keep = l.skus.filter((s) => (!automatic || s.ae_sku_id === q.quotedSkuId) && s.stock >= r.min_stock && s.cost_sale >= r.min_cost && s.cost_sale <= r.max_cost);
     if (!keep.length) { db.listings.remove(l.id); throw httpError(409, 'Stock or price changed — try again'); }
     const landed = require('./landed');
     const sourcing = {
@@ -575,6 +584,7 @@ async function adopt(ref, optionId, country, user) {
       ...(list(d.keywords).length ? { keywords: list(d.keywords).slice(0, 12) } : {}),
       sourcing: { ...x.sourcing, dept: dp, group: sec, ai: 'ok', quality: Number(d.quality) || null, reason: String(d.reason || '').slice(0, 200) }
     }));
+    if (db.listings.get(l.id).status !== 'active') return { state: 'pending_review', message: 'This product is being checked by Kinan' };
     landed.repriceKinan({ ids: [l.id] });
     // 4. the delivery answer becomes this option's eligibility record for the shopper's country
     try {

@@ -760,9 +760,9 @@ r('POST', '/api/search/image/products', null, async ({ req, url }) => {
   // the supplier's image search takes at most 100 KB: the shop sends a small copy for it (visualCatalog checks the size)
   const pick = typeof b.search_image === 'string' ? b.search_image : b.image;
   const image = typeof pick === 'string' && pick.length <= 200 * 1024 && /^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(pick) ? pick : null;
-  return require('./services/visualCatalog').find({ image, recognized: { query: b.query, alternatives: b.alternatives, criteria: b.criteria }, country: countryOf(req, url) });
+  return require('./services/visualCatalog').find({ image, recognized: { query: b.query, alternatives: b.alternatives, criteria: b.criteria }, country: countryOf(req, url), aliOnly: true, buyer: auth.authenticate(req) });
 });
-r('POST', '/api/search/image/quotes', null, async ({ req, url }) => { throttleLight(req); return require('./services/visualCatalog').quotes((await readJson(req)).refs, countryOf(req, url)); });
+r('POST', '/api/search/image/quotes', null, async ({ req, url }) => { throttleLight(req); const b = await readJson(req); return require('./services/visualCatalog').quotes(b.refs, countryOf(req, url), b.status_only === true); });
 r('GET', '/api/search/image/item/:ref', null, async ({ req, url, params }) => { throttleLight(req); return require('./services/visualCatalog').preview(params.ref, countryOf(req, url)); });
 r('POST', '/api/search/image/item/:ref/cart', BUYER, async ({ req, url, params, user }) => { throttleLight(req); return require('./services/visualCatalog').adopt(params.ref, (await readJson(req)).option || null, countryOf(req, url), user); });
 r('GET', '/api/admin/visual/status', ADMIN, async () => require('./services/visualCatalog').capability());
