@@ -91,7 +91,7 @@ test('AliExpress builder: only fast, AI-approved products with clean photos are 
   ]);
 });
 
-test('AliExpress revisits a feed page after its AI review hits quota', async (t) => {
+test('AliExpress saves a candidate during an AI quota outage and retries it without rediscovery', async (t) => {
   const id = '1005000000000001';
   db.listings.remove(db.listings.find((row) => row.ae_product_id === id).id);
   db.settings.remove('ae_sourcing');
@@ -107,8 +107,24 @@ test('AliExpress revisits a feed page after its AI review hits quota', async (t)
   assert.equal(interrupted.reasons['AI rate or quota limit'], 1);
   assert.equal(db.listings.find((row) => row.ae_product_id === id), undefined);
 
+  assert.equal(A.status().ai_backlog, 1);
+  assert.ok(A.status().ai_retry_after > Date.now());
+  assert.equal(interrupted.queries.details, 1);
+  assert.equal(interrupted.queries.freight, 11);
+  assert.equal(interrupted.queries.review, 1);
+  assert.equal(await A.tick(), null, 'the scheduler honors the saved cooldown');
+
+  const source = aeClient.call;
+  t.mock.method(aeClient, 'call', (method, params) => {
+    assert.equal(method, 'aliexpress.ds.freight.query', 'retry the saved product before calling discovery feeds');
+    return source(method, params);
+  });
   available = true;
-  assert.equal((await A.run({ count: 1 }, 'test')).added, 1);
+  const resumed = await A.run({ count: 1 }, 'test');
+  assert.equal(resumed.added, 1);
+  assert.equal(resumed.queries.discovery, 0);
+  assert.equal(A.status().ai_backlog, 0);
+  assert.equal(A.status().ai_retry_after, null);
   assert.equal(db.listings.find((row) => row.ae_product_id === id).sourcing.keyword, 'DS_UK_FastDelivery');
 });
 

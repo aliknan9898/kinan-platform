@@ -2322,6 +2322,10 @@ function monitorImports() {
         const daily = name === 'AliExpress' && s.prefs
           ? `<p class="small">Today <b>${Number(s.today) || 0} / ${Number(s.prefs.per_day) || 0}</b> added · minimum ${Number(s.prefs.min_orders) || 0} supplier orders</p>`
           : '';
+        const aliWork = name === 'AliExpress' && r.queries
+          ? `<p class="small"><span>Waiting for AI review</span> <b>${Number(s.ai_backlog) || 0}</b> · <span>Product checks</span> ${Number(r.queries.details) || 0} · <span>Shipping checks</span> ${Number(r.queries.freight) || 0} · <span>AI review attempts</span> ${Number(r.queries.review) || 0}</p>
+          ${Number(s.ai_retry_after) > Date.now() ? `<p class="small muted"><span>Automatic retry after</span> ${esc(new Date(s.ai_retry_after).toLocaleString())}</p>` : ''}`
+          : '';
         const recent = Array.isArray(r.last) ? r.last.slice(0, 5).map((p) =>
           `<li><a href="/p/${encodeURIComponent(p.id)}" target="_blank" rel="noopener">${esc(p.title)}</a></li>`) :
           (r.added_titles || []).slice(-5).reverse().map((title) => `<li>${esc(title)}</li>`);
@@ -2330,6 +2334,7 @@ function monitorImports() {
         const html = `<div style="padding:12px 0;border-top:1px solid var(--line)"><div class="row" style="justify-content:space-between"><b>${esc(name)}</b><span class="pill ${running ? 'warn' : 'ok'}">${running ? '● Running' : 'Idle / last run'}</span></div>
           <p class="small">Added <b>${added}</b> · Checked ${checked} · Skipped ${skipped} · Speed <b>${rate} products/min</b></p>
           ${daily}
+          ${aliWork}
           ${running && r.current ? `<p class="small">Checking <b>${esc(r.current)}</b></p>` : ''}
           ${recent.length ? `<div class="small">Newest additions<ul>${recent.join('')}</ul></div>` : ''}
           ${reasons.length ? `<div class="small">Top skip reasons<ul>${reasons.join('')}</ul></div>` : ''}
