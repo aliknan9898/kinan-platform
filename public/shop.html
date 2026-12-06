@@ -135,7 +135,6 @@
   .storefront-highlights { list-style: none; margin: 0; padding: 0 16px 16px; display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 6px; }
   .storefront-highlights li { padding: 7px 10px; border: 1px solid var(--line); border-radius: 10px; font-size: 13px; line-height: 1.35; background: var(--surface); }
   .storefront-description { padding: 0 16px 16px; white-space: pre-wrap; overflow-wrap: anywhere; }
-  .storefront-sections { flex-wrap: wrap; }
   .storefront-review { padding-top: 12px; border-top: 1px solid var(--line); }
   .storefront-review p { white-space: pre-wrap; overflow-wrap: anywhere; }
   .storefront-stars { display: inline-flex; gap: 6px; align-items: center; flex-wrap: wrap; font-size: 13px; }
@@ -1417,13 +1416,8 @@ async function shopPage(sellerId) {
         ${sh.operator ? `<p class="small muted" style="padding:0 16px 12px;margin:0">${esc(KinanLang.t('Operated by KINAN COMMERCE LTD'))}</p>` : ''}
         ${sh.highlights?.length ? `<ul class="storefront-highlights">${sh.highlights.map((h) => `<li>${esc(h)}</li>`).join('')}</ul>` : ''}
       </header>
-      <section class="stack" aria-labelledby="store-products">
-        <h2 id="store-products">Products</h2>
-        ${sh.sections?.length ? `<div class="cats storefront-sections" id="store-sections" role="group" aria-label="Shop sections">
-          <button type="button" class="chip on" data-category="" aria-pressed="true">All products</button>
-          ${sh.sections.map((s) => `<button type="button" class="chip" data-category="${esc(s.category)}" aria-pressed="false" ${s.title ? 'data-no-tr' : ''}>${esc(s.title || (cfg.categories || []).find((c) => c.id === s.category)?.[KinanLang.lang === 'ar' ? 'ar' : 'en'] || s.category)}</button>`).join('')}
-        </div>` : ''}
-        ${toolbar()}<div id="results">${skeletonGrid()}</div>
+      <section class="stack" aria-label="${esc(KinanLang.t('Products'))}">
+        <div id="results">${skeletonGrid()}</div>
         <button type="button" class="btn ghost" id="shop-more-products" hidden>Show more products</button>
       </section>
       <section class="panel stack" aria-labelledby="shop-reviews-title">
@@ -1437,14 +1431,13 @@ async function shopPage(sellerId) {
   const layout = view.querySelector('.storefront');
   const results = layout.querySelector('#results');
   const more = layout.querySelector('#shop-more-products');
-  let category = '';
   let offset = 0;
   let requestVersion = 0;
   const load = async (append = false) => {
     const version = ++requestVersion;
     if (!append) { offset = 0; results.innerHTML = skeletonGrid(); more.hidden = true; }
     more.disabled = true;
-    const sq = catalogQuery({ seller_id: sellerId, category, limit: 24, offset });
+    const sq = new URLSearchParams({ seller_id: sellerId, view: 'card', limit: catalogPageSize, offset }).toString();
     try {
       const d = await api('/api/catalog?' + sq);
       if (version !== requestVersion || !layout.isConnected) return;
@@ -1460,16 +1453,6 @@ async function shopPage(sellerId) {
       else results.innerHTML = `<p class="err">${esc(error.message)}</p>`;
     } finally { if (version === requestVersion) more.disabled = false; }
   };
-  layout.querySelectorAll('#store-sections button').forEach((button) => {
-    button.onclick = () => {
-      category = button.dataset.category;
-      layout.querySelectorAll('#store-sections button').forEach((item) => {
-        item.classList.toggle('on', item === button);
-        item.setAttribute('aria-pressed', String(item === button));
-      });
-      void load();
-    };
-  });
   more.onclick = () => load(true);
   layout.querySelector('#sshare').onclick = () => shareLink(location.origin + '/s/' + sh.id, sh.name);
   layout.querySelector('#shop-rating').onclick = () => {
@@ -1477,7 +1460,6 @@ async function shopPage(sellerId) {
     heading.scrollIntoView({ block: 'start' });
     heading.focus({ preventScroll: true });
   };
-  wireToolbar(() => load());
   void load();
 
   function renderReviews(data, loadNext, append = false) {
