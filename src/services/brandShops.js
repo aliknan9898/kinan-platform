@@ -82,6 +82,14 @@ function tempPassword() {
 }
 const description = (s) => `${s.en}\n\n${s.ar}`;
 
+function localizedDescription(seller, lang) {
+  const definition = seller.operated_by_company && SHOPS.find((shop) => shop.slug === seller.brand_slug);
+  // Keep seller-authored edits intact. Existing seeded descriptions contain both languages.
+  if (!definition || seller.description !== description(definition)) return seller.description;
+  return lang === 'ar' ? definition.ar : definition.en;
+}
+
+
 /** Create the shops that do not exist yet; with `reset`, give every brand shop a new temporary password. */
 function create({ reset = false, shared = false, owner = null } = {}) {
   if (reset) {
@@ -167,4 +175,4 @@ function credentialsPdf(list) {
   return doc.toBuffer();
 }
 
-module.exports = { SHOPS, create, fill, credentialsPdf, tempPassword, approvePending, isCompanyApproved };
+module.exports = { SHOPS, create, fill, credentialsPdf, tempPassword, approvePending, isCompanyApproved, localizedDescription };
