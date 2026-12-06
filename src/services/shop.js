@@ -119,18 +119,18 @@ const KINAN_STORE = {
 
 const DEFAULT_RETURNS = 'Returns are accepted only for items that arrive damaged or different from the listing. Contact Kinan support within 7 days of delivery with photos.';
 
-function publicShop(s, { full = false } = {}) {
+function publicShop(s, { full = false, lang = 'en' } = {}) {
   const products = db.listings.peek((l) => l.seller_id === s.id && l.status === 'active' && !require('./kinanCatalog').hideOriginal(l)).length;
   const official = Boolean(s.official);
   return {
-    id: s.id, name: s.shop_name, logo: require('./catalog').logoUrl(s), description: s.description || (official ? KINAN_STORE.description : ''), products,
+    id: s.id, name: s.shop_name, logo: require('./catalog').logoUrl(s), description: require('./brandShops').localizedDescription(s, lang) || (official ? KINAN_STORE.description : ''), products,
     since: s.created_at, ...(official ? { official: true } : {}), ...(s.operated_by_company ? { operator: require('../config').config.operator.name } : {}),
     ...(full ? { return_policy: s.return_policy || DEFAULT_RETURNS, cover: coverUrl(s) || (official ? KINAN_STORE.cover : null), sections: storefrontSections(s), ...(official ? { highlights: KINAN_STORE.highlights } : {}) } : {})
   };
 }
 
-function listShops() {
-  return db.sellers.all((s) => s.status === 'active').map((s) => publicShop(s)).filter((s) => s.products > 0)
+function listShops(lang) {
+  return db.sellers.all((s) => s.status === 'active').map((s) => publicShop(s, { lang })).filter((s) => s.products > 0)
     .sort((a, b) => b.products - a.products);
 }
 
@@ -157,7 +157,7 @@ function activeShop(id) {
   return s;
 }
 
-function getShop(id) { return publicShop(activeShop(id), { full: true }); }
+function getShop(id, lang) { return publicShop(activeShop(id), { full: true, lang }); }
 
 // ---------------- Wallet ----------------
 // Ledger of signed amounts per buyer: credits (refunds, shipping overpay) and debits (payments, shipping underpay).

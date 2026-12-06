@@ -19,8 +19,8 @@ test('company shops: create, PDF, first sign-in, fill', async (t) => {
   for (let i = 0; i < 6; i++) db.listings.insert({ id: `lst_src${i}`, seller_id: kinan.id, status: 'active', source: 'cj', category: 'home', collections: [i < 4 ? 'home-kitchen' : 'pets'], title: `Item ${i}`, currency: 'USD', images: ['a', 'b', 'c'], skus: [{ mp_sku_id: `v${i}`, price: 20, cost_sale: 8, stock: 10 }], fulfillment: 'direct', created_at: Date.now() - i });
   await new Promise((r) => server.listen(0, r)); t.after(() => server.close());
   const base = `http://127.0.0.1:${server.address().port}`;
-  const api = async (method, p, body, token) => {
-    const res = await fetch(base + p, { method, headers: { 'Content-Type': 'application/json', ...(token ? { Authorization: `Bearer ${token}` } : {}) }, body: body ? JSON.stringify(body) : undefined });
+  const api = async (method, p, body, token, lang) => {
+    const res = await fetch(base + p, { method, headers: { 'Content-Type': 'application/json', ...(lang ? { 'X-Kinan-Lang': lang } : {}), ...(token ? { Authorization: `Bearer ${token}` } : {}) }, body: body ? JSON.stringify(body) : undefined });
     return { status: res.status, body: await res.json().catch(() => ({})) };
   };
   const owner = (await api('POST', '/api/auth/login', { email: 'owner@x.com', password: 'adminpass1' })).body.token;
@@ -59,6 +59,20 @@ test('company shops: create, PDF, first sign-in, fill', async (t) => {
   assert.strictEqual(page.body.name, 'Casa Nova'); assert.strictEqual(page.body.logo, '/assets/shop-casanova-logo.png');
   assert.strictEqual(page.body.cover, '/assets/shop-casanova-cover.jpg'); assert.strictEqual(page.body.operator, 'KINAN COMMERCE LTD');
   for (const s of B.SHOPS) for (const f of [`${s.slug}-logo.png`, `${s.slug}-cover.jpg`]) assert.ok(fs.existsSync(path.join(__dirname, '..', 'public', 'assets', 'shop-' + f)), f);
+
+  for (const lang of ['en', 'ar']) {
+    for (const brand of B.SHOPS) {
+      const companyShop = made.body.shops.find((x) => x.slug === brand.slug);
+      const detail = await api('GET', `/api/shops/${companyShop.id}`, null, null, lang);
+      assert.strictEqual(detail.body.description, brand[lang]);
+    }
+    const shops = await api('GET', '/api/shops', null, null, lang);
+    assert.strictEqual(shops.body.find((x) => x.id === shop.id).description, B.SHOPS[0][lang]);
+  }
+  const savedDescription = shop.description;
+  db.sellers.update(shop.id, { description: 'Owner-authored description' });
+  assert.strictEqual((await api('GET', `/api/shops/${shop.id}`, null, null, 'ar')).body.description, 'Owner-authored description');
+  db.sellers.update(shop.id, { description: savedDescription });
 
   // first sign-in: nothing but the password change until it is done
   if (pw) {
