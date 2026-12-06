@@ -277,7 +277,8 @@ function publicListings() {
   const version = `${db.version('listings')}|${db.version('sellers')}`;
   if (browseIndex?.version === version) return browseIndex;
   const sellers = new Map(db.sellers.peek((s) => s.status === 'active').map((s) => [s.id, s]));
-  const listings = db.listings.peek((l) => l.status === 'active' && sellers.has(l.seller_id));
+  const { hideOriginal } = require('./kinanCatalog');
+  const listings = db.listings.peek((l) => l.status === 'active' && sellers.has(l.seller_id) && !hideOriginal(l));
   browseIndex = { version, sellers, listings, newestFirst: [...listings].sort((a, b) => newest(b) - newest(a)) };
   return browseIndex;
 }
@@ -565,7 +566,7 @@ function photoInspectionAvailable(listing) {
 function buyerListing(id, country = null) {
   const l = db.listings.get(id);
   const s = l && db.sellers.get(l.seller_id);
-  if (!l || !['active', 'private'].includes(l.status) || !s || s.status !== 'active') throw httpError(404, 'Product not available');
+  if (!l || !['active', 'private'].includes(l.status) || !s || s.status !== 'active' || require('./kinanCatalog').hideOriginal(l)) throw httpError(404, 'Product not available');
   const extra = { photo_inspection_available: photoInspectionAvailable(l), return_policy: s.return_policy || null, safety: require('./gpsr').forListing(l) };
   const E = require('./eligibility');
   const cc = /^[A-Z]{2}$/.test(String(country || '')) ? country : null;
@@ -677,10 +678,11 @@ function similar(id, limit = 12, country = null) {
   const mine = words(`${l.title} ${(l.keywords || []).join(' ')}`);
   // Score the raw records of the visible catalogue (same rule as browse(): active product of an active shop), then build
   // buyer views only for the few shown. Building a view for every product made each product page wait ~150 ms.
-  const activeSellers = new Map(db.sellers.all((s) => s.status === 'active').map((s) => [s.id, s]));
+  const { sellers: activeSellers, listings } = publicListings();
   const newest = (x) => x.review?.decided_at || x.created_at;
   const out = [];
-  for (const raw of db.listings.peek((x) => x.status === 'active' && activeSellers.has(x.seller_id) && x.id !== id)) { // read-only: no copy of every product
+  for (const raw of listings) {
+    if (raw.id === id) continue;
     const o = cc ? E.forMarket(raw, cc) : raw;
     if (!o) continue;
     let sc = 0;

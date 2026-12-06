@@ -464,7 +464,7 @@ r('POST', '/api/cart/check', null, async ({ req, url }) => {
     const l = db.listings.get(it.listing_id);
     const seller = l && db.sellers.get(l.seller_id);
     const pub = (Array.isArray(b.items) && b.items[i]) || {};
-    if (!l || !['active', 'private'].includes(l.status) || !seller || seller.status !== 'active') return { listing_id: pub.listing_id, mp_sku_id: pub.mp_sku_id, ok: false, reason: 'not_available' };
+    if (!l || !['active', 'private'].includes(l.status) || !seller || seller.status !== 'active' || require('./services/kinanCatalog').hideOriginal(l)) return { listing_id: pub.listing_id, mp_sku_id: pub.mp_sku_id, ok: false, reason: 'not_available' };
     return { listing_id: pub.listing_id, mp_sku_id: pub.mp_sku_id, ...eligibility.lineStatus(l, it.mp_sku_id, cc) };
   });
   return { country: cc, enforced: eligibility.enforced(cc), ok: lines.every((x) => x.ok), lines };

@@ -60,7 +60,7 @@ function storefrontSections(s) {
   if (Array.isArray(s.sections)) return s.sections;
   // Each category the shop sells in is a section; the biggest first
   const count = new Map();
-  for (const l of db.listings.peek((x) => x.seller_id === s.id && x.status === 'active')) count.set(l.category || 'other', (count.get(l.category || 'other') || 0) + 1);
+  for (const l of db.listings.peek((x) => x.seller_id === s.id && x.status === 'active' && !require('./kinanCatalog').hideOriginal(x))) count.set(l.category || 'other', (count.get(l.category || 'other') || 0) + 1);
   for (const offer of db.ly_offers.peek((o) => o.seller_id === s.id && o.status === 'published')) count.set(offer.category || 'other', (count.get(offer.category || 'other') || 0) + 1);
   return CATEGORIES.filter(([id]) => count.has(id)).sort((a, b) => (count.get(b[0]) - count.get(a[0])) || ((a[0] === 'other') - (b[0] === 'other')))
     .map(([category]) => ({ category, title: '' }));
@@ -120,7 +120,7 @@ const KINAN_STORE = {
 const DEFAULT_RETURNS = 'Returns are accepted only for items that arrive damaged or different from the listing. Contact Kinan support within 7 days of delivery with photos.';
 
 function publicShop(s, { full = false } = {}) {
-  const products = db.listings.peek((l) => l.seller_id === s.id && l.status === 'active').length;
+  const products = db.listings.peek((l) => l.seller_id === s.id && l.status === 'active' && !require('./kinanCatalog').hideOriginal(l)).length;
   const official = Boolean(s.official);
   return {
     id: s.id, name: s.shop_name, logo: require('./catalog').logoUrl(s), description: s.description || (official ? KINAN_STORE.description : ''), products,
