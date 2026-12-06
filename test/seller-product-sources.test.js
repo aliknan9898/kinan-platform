@@ -24,9 +24,10 @@ test('Seller recognizes product links and mobile share text by their exact host 
   }
   assert.equal(classify('https://kinan.shop@example.org/product/123'), null);
   assert.equal(classify('Missing product link'), null);
+  assert.equal(classify('kinan.shop/p/lst_123').link, 'https://kinan.shop/p/lst_123');
 });
 
-test('one Seller link field previews a supplier and preserves the link when the request fails', async () => {
+function mountLinkForm(handle) {
   const view = {};
   const elements = new Map();
   const element = (selector) => {
@@ -37,6 +38,11 @@ test('one Seller link field previews a supplier and preserves the link when the 
   const requests = [];
   const context = {
     URL,
+    setTimeout: (callback) => queueMicrotask(callback),
+    catalogAdd: (...args) => { requests.push(args); return Promise.resolve(); },
+    K: { img: (url) => `<img src="${url}">` },
+    money: (price, currency) => `${price} ${currency}`,
+    plain: String,
     $: (selector) => selector === '#view' ? view : element(selector),
     $$: (selector) => {
       if (selector === '[data-product-tool]' || selector === '.product-tool-mark img') return [];
@@ -52,13 +58,22 @@ test('one Seller link field previews a supplier and preserves the link when the 
     async api(route, method, body) {
       if (route === '/api/seller/ebay') return { products: [] };
       requests.push([route, method, { ...body }]);
-      throw new Error('Supplier preview is unavailable');
+      return handle(route);
     },
   };
   vm.runInNewContext(importer + '\naddStart();', context);
   const input = element('#product-link');
+  const form = element('#product-link-form');
+  const submit = () => form.onsubmit({ preventDefault() {} });
+  return { input, form, submit, requests, panels, element, view };
+}
+
+test('one Seller link field previews a supplier and preserves the link when the request fails', async () => {
+  const { input, submit, requests, panels, element } = mountLinkForm(() => {
+    throw new Error('Supplier preview is unavailable');
+  });
   input.value = 'https://item.taobao.com/item.htm?id=123456789';
-  await element('#product-link-form').onsubmit({ preventDefault() {} });
+  await submit();
   assert.deepEqual(requests, [['/api/seller/products/preview', 'POST', { link: input.value }]]);
   assert.deepEqual(panels.filter((panel) => !panel.hidden).map((panel) => panel.dataset.productSource), ['taobao']);
   assert.equal(input.value, 'https://item.taobao.com/item.htm?id=123456789');
@@ -76,4 +91,51 @@ test('platform cards render registered tools with a local logo and an accessible
   assert.match(card({ id: 'new-supplier', label: 'New supplier', logo: '/assets/new.png', href: '#/new-supplier' }),
     /href="#\/new-supplier"[\s\S]*src="\/assets\/new.png"[\s\S]*New supplier/);
   assert.match(card(sources.find((source) => source.id === 'taobao')), /aria-controls="product-panel-taobao"[\s\S]*Currently unavailable/);
+});
+
+test('pasting a Kinan share link previews a store listing even outside the resale catalogue', async () => {
+  const { input, form, submit, requests, element } = mountLinkForm((route) => {
+    if (route === '/api/catalog/lst_123?prefetch=1') {
+      return { title: 'Desk lamp', images: ['/image.jpg'], min_price: 19.99, currency: 'EUR' };
+    }
+    throw Object.assign(new Error('Outside the resale catalogue'), { status: 404 });
+  });
+  const pasted = new Promise((resolve) => {
+    form.requestSubmit = () => resolve(submit());
+  });
+  input.onpaste();
+  input.value = 'Desk lamp 「https://kinan.shop/p/lst_123?ref=123」';
+  await pasted;
+  assert.deepEqual(requests.map(([route]) => route), [
+    '/api/catalog/lst_123?prefetch=1', '/api/seller/kinan-catalog/lst_123',
+  ]);
+  const preview = element('#external-product-preview').innerHTML;
+  assert.match(preview, /Desk lamp/);
+  assert.match(preview, /image\.jpg/);
+  assert.match(preview, /19\.99 EUR/);
+  assert.match(preview, /not available for resale/);
+  assert.doesNotMatch(preview, /Set selling price/);
+  assert.equal(input.readOnly, false);
+});
+
+test('a Kinan shop hash link offers pricing only when the listing has a catalogue offer', async () => {
+  const { input, submit, requests, element, view } = mountLinkForm((route) => (
+    route.startsWith('/api/catalog/') ? { title: 'Desk lamp' } : { id: 'lst_original' }
+  ));
+  input.value = 'https://www.kinan.shop/shop#/p/lst_copy?ref=123';
+  await submit();
+  assert.deepEqual(requests.map(([route]) => route), [
+    '/api/catalog/lst_copy?prefetch=1', '/api/seller/kinan-catalog/lst_copy',
+  ]);
+  assert.match(element('#external-product-preview').innerHTML, /id="kinan-link-price"/);
+  element('#kinan-link-price').onclick();
+  assert.equal(requests.at(-1)[0], 'lst_original');
+  assert.equal(requests.at(-1)[1], element('#kinan-link-pricing'));
+  assert.ok(view.innerHTML.indexOf('id="product-panel-banggood"') < view.innerHTML.indexOf('id="product-tools"'));
+  assert.ok(view.innerHTML.indexOf('id="external-product-preview"') < view.innerHTML.indexOf('id="product-tools"'));
+  requests.length = 0;
+  input.value = 'https://kinan.shop/shop?ref=lst_copy';
+  await submit();
+  assert.deepEqual(requests, []);
+  assert.match(element('#product-link-error').textContent, /Paste the link of a product page/);
 });
