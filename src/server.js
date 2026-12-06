@@ -437,7 +437,7 @@ r('GET', '/api/catalog/:id', null, async ({ req, url, params }) => {
   // prefetch=1: the shop fetched it ahead of a tap (Pdp in shop.html) — not a product view; the real open counts it
   const out = catalog.buyerListing(params.id, cc); if (url.searchParams.get('prefetch') !== '1') { try { ops.countView(db.listings.get(params.id), clientIp(req)); } catch { /* stats are best effort */ } } return out; });
 r('GET', '/api/catalog/:id/reviews', null, async ({ params }) => growth.reviewsFor(params.id));
-r('GET', '/api/shops', null, async () => shopSvc.listShops());
+r('GET', '/api/shops', null, async ({ url }) => url.searchParams.has('q') ? shopSvc.searchShops(url.searchParams.get('q')) : shopSvc.listShops());
 r('GET', '/api/shops/:id', null, async ({ params }) => shopSvc.getShop(params.id));
 r('GET', '/api/shops/:id/reviews', null, async ({ params, url }) => shopSvc.shopReviews(params.id, url.searchParams.get('offset')));
 r('GET', '/api/buyer/shops/:id/review', BUYER, async ({ params, user }) => shopSvc.reviewAccess(params.id, user.id));

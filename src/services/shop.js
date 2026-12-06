@@ -134,6 +134,23 @@ function listShops() {
     .sort((a, b) => b.products - a.products);
 }
 
+const shopSearchKey = (name) => String(name || '').normalize('NFKD').toLowerCase()
+  .replace(/\p{M}/gu, '').replace(/[^\p{L}\p{N}]+/gu, ' ').trim();
+
+function searchShops(query) {
+  const q = shopSearchKey(String(query || '').slice(0, 100));
+  if (!q) return [];
+  return db.sellers.peek((s) => s.status === 'active' && (!s.system || s.official))
+    .map((s) => {
+      const key = shopSearchKey(s.shop_name);
+      return { s, key, rank: key === q ? 0 : key.startsWith(q) ? 1 : key.includes(q) ? 2 : 3 };
+    })
+    .filter(({ rank }) => rank < 3)
+    .sort((a, b) => a.rank - b.rank || a.key.localeCompare(b.key))
+    .slice(0, 6)
+    .map(({ s }) => ({ id: s.id, name: s.shop_name, logo: require('./catalog').logoUrl(s) }));
+}
+
 function activeShop(id) {
   const s = db.sellers.get(id);
   if (!s || (s.system && !s.official) || s.status !== 'active') throw httpError(404, 'Shop not found'); // the Kinan store has a shop page
@@ -233,4 +250,4 @@ function answerRequest(id, b) {
   return out;
 }
 
-module.exports = { profilePatch, storefrontSections, reviewAccess, addShopReview, shopReviews, publicShop, listShops, getShop, walletOf, walletEntry, adminAdjust, createRequest, buyerRequestView, adminRequests, answerRequest, DEFAULT_RETURNS };
+module.exports = { profilePatch, storefrontSections, reviewAccess, addShopReview, shopReviews, publicShop, listShops, searchShops, getShop, walletOf, walletEntry, adminAdjust, createRequest, buyerRequestView, adminRequests, answerRequest, DEFAULT_RETURNS };
