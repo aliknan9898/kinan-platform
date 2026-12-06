@@ -86,7 +86,7 @@ function candidates() {
   const sellers = new Set(db.sellers.all((s) => s.status === 'active').map((s) => s.id));
   const recent = new Set((db.settings.get(SID)?.history || []).flat());
   const out = [];
-  for (const l of db.listings.peek((x) => x.status === 'active' && sellers.has(x.seller_id) && (x.images || []).length)) {
+  for (const l of db.listings.peek((x) => x.status === 'active' && sellers.has(x.seller_id) && (x.images || []).length && !require('./kinanCatalog').hideOriginal(x))) {
     const r = roomFor(l);
     if (!r || r.pct < 10) continue;
     out.push({ l, pct: Math.floor(r.pct / 5) * 5, recent: recent.has(l.id), eu: Boolean(l.cj_from && l.cj_from !== 'CN'), dept: l.sourcing?.dept || (l.collections || [])[0] || l.category || 'other' });

@@ -143,7 +143,11 @@ function effective(rec, cc, at = now(), c = config()) {
 function variantState(l, sku, cc, at = now(), c = config()) {
   if (cc === 'LY') return { state: 'unavailable', reason: 'market_not_open' };
   if (!supplierOf(l)) return derived(l, cc);
-  return effective(recordOf(l.id, cc, sku.mp_sku_id, routeOf(l)), cc, at, c);
+  const route = routeOf(l);
+  const own = recordOf(l.id, cc, sku.mp_sku_id, route);
+  // A Kinan catalogue copy retains the original SKU and supplier route.
+  const inherited = !own && l.from_kinan ? recordOf(l.from_kinan, cc, sku.mp_sku_id, route) : null;
+  return effective(own || inherited, cc, at, c);
 }
 /**
  * Raw variants a customer in `cc` may buy: in stock and eligible. null = this market is not enforced (shop unchanged).

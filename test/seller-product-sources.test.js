@@ -6,7 +6,8 @@ const vm = require('node:vm');
 const { directory } = require('../src/services/sellerProductSources');
 
 const sellerPage = fs.readFileSync(path.join(__dirname, '../public/seller.html'), 'utf8');
-const importer = sellerPage.slice(sellerPage.indexOf('const sourceDomains'), sellerPage.indexOf('const catSelect'));
+const notice = sellerPage.slice(sellerPage.indexOf('function offerNotice'), sellerPage.indexOf('async function catalogAdd'));
+const importer = notice + sellerPage.slice(sellerPage.indexOf('const sourceDomains'), sellerPage.indexOf('const catSelect'));
 
 test('Seller recognizes product links and mobile share text by their exact host domains', () => {
   const classify = vm.runInNewContext(importer + '\nclassifyProductLink;', { URL });
@@ -107,7 +108,7 @@ test('pasting a Kinan share link previews a store listing even outside the resal
   input.value = 'Desk lamp 「https://kinan.shop/p/lst_123?ref=123」';
   await pasted;
   assert.deepEqual(requests.map(([route]) => route), [
-    '/api/catalog/lst_123?prefetch=1', '/api/seller/kinan-catalog/lst_123',
+    '/api/seller/kinan-catalog/lst_123', '/api/catalog/lst_123?prefetch=1',
   ]);
   const preview = element('#external-product-preview').innerHTML;
   assert.match(preview, /Desk lamp/);
@@ -120,13 +121,14 @@ test('pasting a Kinan share link previews a store listing even outside the resal
 
 test('a Kinan shop hash link offers pricing only when the listing has a catalogue offer', async () => {
   const { input, submit, requests, element, view } = mountLinkForm((route) => (
-    route.startsWith('/api/catalog/') ? { title: 'Desk lamp' } : { id: 'lst_original' }
+    { id: 'lst_original', title: 'Desk lamp', competing_offers: [{ shop_name: 'Casa Nova', price: 24.99, currency: 'EUR' }] }
   ));
   input.value = 'https://www.kinan.shop/shop#/p/lst_copy?ref=123';
   await submit();
   assert.deepEqual(requests.map(([route]) => route), [
-    '/api/catalog/lst_copy?prefetch=1', '/api/seller/kinan-catalog/lst_copy',
+    '/api/seller/kinan-catalog/lst_copy',
   ]);
+  assert.match(element('#external-product-preview').innerHTML, /Casa Nova.*24\.99 EUR/);
   assert.match(element('#external-product-preview').innerHTML, /id="kinan-link-price"/);
   element('#kinan-link-price').onclick();
   assert.equal(requests.at(-1)[0], 'lst_original');

@@ -234,6 +234,8 @@
     'Other ways to add products': 'طرق أخرى لإضافة المنتجات',
     'Paste a valid product link.': 'الصق رابط منتج صالحًا.',
     'Paste the link of a product page on kinan.shop': 'الصق رابط صفحة منتج من kinan.shop.',
+    'Other stores selling this product': 'متاجر أخرى تعرض هذا المنتج',
+    'You can still add it and set your own price.': 'يمكنك إضافة المنتج وتحديد سعر البيع الخاص بك.',
     'This Kinan product is not available for resale.': 'هذا المنتج من كنان غير متاح لإعادة البيع.',
     'Store price': 'سعر المتجر',
     'Set selling price': 'حدد سعر البيع',

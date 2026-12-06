@@ -12,7 +12,7 @@ const TTL = 7 * 86400e3;
 const PCT = () => Math.min(20, Math.max(0, Number(process.env.BUNDLE_PCT ?? 5)));
 const FLOOR = 1.1;
 const money = (v) => Math.round(Number(v) * 100) / 100;
-const live = (l) => l && l.status === 'active' && (l.skus || []).some((s) => s.stock > 0) && ((l.images || []).length || (l.own_images || []).length);
+const live = (l) => l && l.status === 'active' && !require('./kinanCatalog').hideOriginal(l) && (l.skus || []).some((s) => s.stock > 0) && ((l.images || []).length || (l.own_images || []).length);
 
 /** Products bought in the same paid order as this one, most often first. */
 function fromOrders(id) {

@@ -131,7 +131,7 @@ async function checkout(buyer, { items, shipping_address, packaging = 'standard'
     const qty = Math.floor(Number(it.qty));
     if (!(qty >= 1 && qty <= 999)) throw httpError(400, 'Invalid quantity');
     let l = db.listings.get(it.listing_id);
-    if (!l || !(l.status === 'active' || (l.status === 'private' && l.private_for === buyer.id))) throw httpError(409, 'An item in the cart is no longer available');
+    if (!l || !(l.status === 'active' || (l.status === 'private' && l.private_for === buyer.id)) || require('./kinanCatalog').hideOriginal(l)) throw httpError(409, 'An item in the cart is no longer available');
     const seller = db.sellers.get(l.seller_id);
     if (!seller || seller.status !== 'active') throw httpError(409, 'The shop of one of the items is unavailable');
     // Fresh stock/cost before taking money
