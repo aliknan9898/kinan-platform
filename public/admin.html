@@ -1711,6 +1711,7 @@ const VIEWS = {
             </div>
             <span class="pill ${l.status === 'active' ? 'ok' : l.status === 'rejected' || l.status === 'unavailable' ? 'bad' : 'warn'}">${esc(LST[l.status] || l.status)}</span>
           </div>
+          ${l.source === 'aliexpress' && l.status === 'pending_review' && l.review?.note ? `<div class="muted small">${esc(KinanLang.t(l.review.note))}</div>` : ''}
           <div class="scroll"><table><thead><tr><th>Variant</th><th>Cost (CNY)</th><th>Sale price</th><th>Margin</th><th>Stock</th></tr></thead><tbody>
             ${l.skus.map((s) => `<tr><td>${esc(s.props || 'Standard')}</td><td>${s.cost_cny === null || s.cost_cny === undefined ? '—' : fmt(s.cost_cny)}</td><td>${fmt(s.price, l.currency)}</td>
               <td class="${s.margin_pct === null ? 'muted' : s.margin_pct < 10 ? 'bad' : s.margin_pct < 25 ? 'warn' : 'ok'}">${s.margin_pct === null ? '—' : s.margin_pct + '%'}</td><td>${s.stock >= 200 ? '200+' : s.stock}</td></tr>`).join('')}
@@ -2318,13 +2319,13 @@ function monitorImports() {
         const elapsed = start && end > start ? (end - start) / 60000 : 0;
         const added = Number(r.added || 0), checked = Number(r.checked || 0), skipped = Number(r.skipped || 0);
         const rate = elapsed > 0 ? (added / elapsed).toFixed(2) : '—';
-        const progress = Number(r.target) > 0 ? Math.min(100, Math.round(added / r.target * 100)) : null;
+        const progress = Number(r.target) > 0 ? Math.min(100, Math.round((added + (Number(r.staged) || 0)) / r.target * 100)) : null;
         const daily = name === 'AliExpress' && s.prefs
-          ? `<p class="small">Today <b>${Number(s.today) || 0} / ${Number(s.prefs.per_day) || 0}</b> added · minimum ${Number(s.prefs.min_orders) || 0} supplier orders</p>`
+          ? `<p class="small">Today <b>${(Number(s.today) || 0) + (Number(s.today_staged) || 0)} / ${Number(s.prefs.per_day) || 0}</b> <span>Daily intake</span> · minimum ${Number(s.prefs.min_orders) || 0} supplier orders</p>`
           : '';
         const aliWork = name === 'AliExpress' && r.queries
-          ? `<p class="small"><span>Waiting for AI review</span> <b>${Number(s.ai_backlog) || 0}</b> · <span>Product checks</span> ${Number(r.queries.details) || 0} · <span>Shipping checks</span> ${Number(r.queries.freight) || 0} · <span>AI review attempts</span> ${Number(r.queries.review) || 0}</p>
-          ${Number(s.ai_retry_after) > Date.now() ? `<p class="small muted"><span>Automatic retry after</span> ${esc(new Date(s.ai_retry_after).toLocaleString())}</p>` : ''}`
+          ? `<p class="small"><span>Local checks passed today</span> <b>${Number(s.today_staged) || 0}</b> · <span>Waiting for AI review</span> <b>${Number(s.ai_backlog) || 0}</b> · <span>Product checks</span> ${Number(r.queries.details) || 0} · <span>Shipping checks</span> ${Number(r.queries.freight) || 0} · <span>AI review attempts</span> ${Number(r.queries.review) || 0}</p>
+          ${Number(s.ai_retry_after) > Date.now() ? `<p class="small muted"><span>AI review retry after</span> ${esc(new Date(s.ai_retry_after).toLocaleString())}</p>` : ''}`
           : '';
         const recent = Array.isArray(r.last) ? r.last.slice(0, 5).map((p) =>
           `<li><a href="/p/${encodeURIComponent(p.id)}" target="_blank" rel="noopener">${esc(p.title)}</a></li>`) :

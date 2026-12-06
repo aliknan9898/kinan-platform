@@ -115,6 +115,23 @@ function compare(listings, feedback = []) {
   };
 }
 
+// A zero-call intake check. It evaluates metadata and distinct links, not photo content.
+function checkIntake(listing) {
+  const links = new Map();
+  for (const image of Array.isArray(listing.images) ? listing.images : []) {
+    if (typeof image !== 'string') continue;
+    try {
+      const url = new URL(image);
+      if (url.protocol !== 'https:' || url.username || url.password) continue;
+      const key = url.origin + url.pathname;
+      if (!links.has(key)) links.set(key, image);
+    } catch { /* malformed link */ }
+  }
+  if (words(listing.title).size < 2) return { reason: 'Local intake: insufficient product title' };
+  if (links.size < 3) return { reason: 'Local intake: fewer than three distinct photo links' };
+  return { images: [...links.values()] };
+}
+
 const dashboard = () => compare(db.listings.all(), db.product_review_feedback.all());
 
-module.exports = { compare, dashboard, record, recordFull };
+module.exports = { compare, dashboard, record, recordFull, checkIntake };

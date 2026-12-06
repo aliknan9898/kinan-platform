@@ -43,6 +43,7 @@ function fingerprint(l) {
 const waitingForXmasCopy = (l) => l.xmas && l.xmas.copy !== 'ai' && !l.xmas.copy_failed;
 function needsReview(l) {
   if (!l || !STATUSES.includes(l.status) || waitingForXmasCopy(l)) return false;
+  if (l.source === 'aliexpress' && l.status === 'pending_review' && l.sourcing?.ai === 'pending') return false;
   const r = l.ai_review;
   if (!r) return true;
   if (r.off || r.mode === 'photos') return false;
