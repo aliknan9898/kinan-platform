@@ -816,7 +816,20 @@ const supplierAllowed = (s) => process.env.SELLER_SUPPLIER_IMPORTS !== '0' || (s
 const sellerOwnTaobao = () => process.env.SELLER_TAOBAO_ACCOUNTS === '1';
 const supplierGate = (user, seller) => { if (user && user.role !== 'seller') return undefined; if (!supplierAllowed(seller)) throw httpError(403, 'Add products from the Kinan catalogue'); return undefined; };
 const sellerSelf = (s) => ({ profit_commission_pct: Number(s.profit_commission_pct ?? config.profitCommissionPct), supplier_imports: supplierAllowed(s), verification: (({ state, reason, submitted_at }) => ({ state, reason, submitted_at }))(require('./services/kyc').view(s)), id: s.id, shop_name: s.shop_name, logo: s.logo || null, cover: s.cover || null, sections: shopSvc.storefrontSections(s), description: s.description || '', return_policy: s.return_policy || '', status: s.status, commission_pct: s.commission_pct, default_markup_pct: s.default_markup_pct ?? 30, auto_pay: s.auto_pay, taobao: sellerAuth.status(s), terms_ok: s.terms?.version === auth.SELLER_TERMS_VERSION, terms_version: auth.SELLER_TERMS_VERSION });
-r('GET', '/api/seller/me', SELLER, async ({ seller }) => sellerSelf(seller));
+function sellerProductSources(profile) {
+  const logo = db.settings.get('ebay_icon');
+  const imports = profile.supplier_imports;
+  return require('./services/sellerProductSources').directory({
+    taobao: imports && Boolean(sellerAuth.platformConnected() || profile.taobao?.connected),
+    aliexpress: imports && aliexpress.apiReady(),
+    cj: imports && require('./cj/client').enabled(),
+    banggood: imports && require('./banggood/client').enabled(),
+  }, logo ? `/brand/ebay-icon?v=${logo.at}` : null);
+}
+r('GET', '/api/seller/me', SELLER, async ({ seller }) => {
+  const profile = sellerSelf(seller);
+  return { ...profile, product_sources: sellerProductSources(profile) };
+});
 // Identity verification: details + document + live selfie, then the admin approves the shop
 // Seller Terms: sellers who signed up before this version (or with Google/Facebook) accept them once in the Seller Center
 r('POST', '/api/seller/terms', SELLER, async ({ req, user }) => {

@@ -229,6 +229,8 @@
     'New products and changes to titles, descriptions or photos are reviewed by Kinan before buyers see them. Price changes go live right away.': 'تراجع كنان المنتجات الجديدة وأي تغيير في العناوين أو الأوصاف أو الصور قبل أن يراها المشترون. تغييرات الأسعار تظهر فوراً.',
     'Get product details': 'جلب بيانات المنتج',
     'Getting product details…': 'جارٍ جلب بيانات المنتج…',
+    'Currently unavailable': 'غير متاح حاليًا',
+    'Taobao / Tmall': 'تاوباو / تيمول',
     'Other ways to add products': 'طرق أخرى لإضافة المنتجات',
     'Paste a valid product link.': 'الصق رابط منتج صالحًا.',
     'Source price': 'السعر في الموقع الأصلي',
