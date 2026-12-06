@@ -39,6 +39,7 @@ function mountLinkForm(handle) {
   const context = {
     URL,
     setTimeout: (callback) => queueMicrotask(callback),
+    catalogAdd: (...args) => { requests.push(args); return Promise.resolve(); },
     K: { img: (url) => `<img src="${url}">` },
     money: (price, currency) => `${price} ${currency}`,
     plain: String,
@@ -64,7 +65,7 @@ function mountLinkForm(handle) {
   const input = element('#product-link');
   const form = element('#product-link-form');
   const submit = () => form.onsubmit({ preventDefault() {} });
-  return { input, form, submit, requests, panels, element };
+  return { input, form, submit, requests, panels, element, view };
 }
 
 test('one Seller link field previews a supplier and preserves the link when the request fails', async () => {
@@ -118,7 +119,7 @@ test('pasting a Kinan share link previews a store listing even outside the resal
 });
 
 test('a Kinan shop hash link offers pricing only when the listing has a catalogue offer', async () => {
-  const { input, submit, requests, element } = mountLinkForm((route) => (
+  const { input, submit, requests, element, view } = mountLinkForm((route) => (
     route.startsWith('/api/catalog/') ? { title: 'Desk lamp' } : { id: 'lst_original' }
   ));
   input.value = 'https://www.kinan.shop/shop#/p/lst_copy?ref=123';
@@ -126,7 +127,12 @@ test('a Kinan shop hash link offers pricing only when the listing has a catalogu
   assert.deepEqual(requests.map(([route]) => route), [
     '/api/catalog/lst_copy?prefetch=1', '/api/seller/kinan-catalog/lst_copy',
   ]);
-  assert.match(element('#external-product-preview').innerHTML, /href="#\/catalog\?add=lst_original"/);
+  assert.match(element('#external-product-preview').innerHTML, /id="kinan-link-price"/);
+  element('#kinan-link-price').onclick();
+  assert.equal(requests.at(-1)[0], 'lst_original');
+  assert.equal(requests.at(-1)[1], element('#kinan-link-pricing'));
+  assert.ok(view.innerHTML.indexOf('id="product-panel-banggood"') < view.innerHTML.indexOf('id="product-tools"'));
+  assert.ok(view.innerHTML.indexOf('id="external-product-preview"') < view.innerHTML.indexOf('id="product-tools"'));
   requests.length = 0;
   input.value = 'https://kinan.shop/shop?ref=lst_copy';
   await submit();
