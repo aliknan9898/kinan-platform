@@ -91,10 +91,11 @@ test('AliExpress builder: only fast, AI-approved products with clean photos are 
   ]);
 });
 
-test('AliExpress revisits a feed page after its AI review hits quota', async (t) => {
+test('AliExpress saves a candidate during an AI quota outage and retries it without rediscovery', async (t) => {
   const id = '1005000000000001';
   db.listings.remove(db.listings.find((row) => row.ae_product_id === id).id);
   db.settings.remove('ae_sourcing');
+  A.savePrefs({ local_intake: false });
   const original = ai.structured;
   let available = false;
   t.mock.method(ai, 'structured', async (request) => {
@@ -107,8 +108,24 @@ test('AliExpress revisits a feed page after its AI review hits quota', async (t)
   assert.equal(interrupted.reasons['AI rate or quota limit'], 1);
   assert.equal(db.listings.find((row) => row.ae_product_id === id), undefined);
 
+  assert.equal(A.status().ai_backlog, 1);
+  assert.ok(A.status().ai_retry_after > Date.now());
+  assert.equal(interrupted.queries.details, 1);
+  assert.equal(interrupted.queries.freight, 11);
+  assert.equal(interrupted.queries.review, 1);
+  assert.equal(await A.tick(), null, 'the scheduler honors the saved cooldown');
+
+  const source = aeClient.call;
+  t.mock.method(aeClient, 'call', (method, params) => {
+    assert.equal(method, 'aliexpress.ds.freight.query', 'retry the saved product before calling discovery feeds');
+    return source(method, params);
+  });
   available = true;
-  assert.equal((await A.run({ count: 1 }, 'test')).added, 1);
+  const resumed = await A.run({ count: 1 }, 'test');
+  assert.equal(resumed.added, 1);
+  assert.equal(resumed.queries.discovery, 0);
+  assert.equal(A.status().ai_backlog, 0);
+  assert.equal(A.status().ai_retry_after, null);
   assert.equal(db.listings.find((row) => row.ae_product_id === id).sourcing.keyword, 'DS_UK_FastDelivery');
 });
 
@@ -163,4 +180,35 @@ test('the option checked for delivery is one inside the price range (cheapest fi
   const l = db.listings.find((x) => x.ae_product_id === id);
   assert.ok(l, `added: ${JSON.stringify(st.reasons)}`);
   assert.ok(freightAsked.length && freightAsked.every((x) => !String(x).includes(`B${id}`)), 'the out-of-range XL option is never checked');
+});
+
+
+test('free local intake keeps importing during AI cooldown and never publishes drafts', async (t) => {
+  const ids = ['1005000000000021', '1005000000000022', '1005000000000023'];
+  ids.forEach((id) => { PRODUCTS[id] = { title: 'Desk lamp', days: 6, imgs: 4, keep: true }; });
+  const supplierCall = aeClient.call;
+  t.mock.method(aeClient, 'call', (method, params) => method === 'aliexpress.ds.recommend.feed.get'
+    ? Promise.resolve({ products: ids.map((product_id) => ({ product_id, lastest_volume: 1200 })) })
+    : supplierCall(method, params));
+  const attempts = t.mock.method(ai, 'structured', async () => { throw Object.assign(new Error('quota'), { status: 429 }); });
+  const old = db.settings.get('ae_sourcing');
+  db.settings.remove('ae_sourcing');
+  A.savePrefs({ local_intake: true, per_day: 3, per_run: 2 });
+  const batch = await A.run({}, 'test');
+  assert.equal(batch.added, 0);
+  assert.equal(batch.staged, 2);
+  assert.equal(attempts.mock.callCount(), 1);
+  assert.equal((await A.tick()).staged, 1);
+  assert.equal(attempts.mock.callCount(), 1);
+  assert.equal(A.status().today_staged, 3);
+  assert.equal((await A.tick()).skipped, 'daily limit reached');
+  for (const id of ids) {
+    const draft = db.listings.find((row) => row.ae_product_id === id);
+    assert.equal(draft.status, 'pending_review');
+    assert.equal(draft.sourcing.ebay_ok, false);
+    assert.equal(require('../src/services/autoreview').needsReview(draft), false, 'local drafts do not consume automatic AI quota');
+    assert.equal(require('../src/services/eligibility').variantState(draft, draft.skus[0], 'GB').state, 'eligible');
+  }
+  db.settings.remove('ae_sourcing');
+  if (old) db.settings.insert(old);
 });

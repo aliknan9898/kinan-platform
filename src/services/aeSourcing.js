@@ -19,6 +19,9 @@ const SID = 'ae_sourcing';
 // destinations checked at import (any one within the limit is enough); the eligibility queue checks every market afterwards
 const DELIVERY_MARKETS = ['GB', 'US', 'DE', 'FR', 'ES', 'IT', 'PL', 'MT', 'CA', 'AU', 'NZ'];
 const DAILY_TARGET = 1000;
+const MAX_AI_BACKLOG = 150;
+const AI_RETRY_DELAY = 15 * 60e3;
+const AI_QUOTA_DELAY = 60 * 60e3;
 // Owner's rule (23 Nov 2026): at least 99 orders ("99+")
 const MIN_SUPPLIER_ORDERS = 99;
 
@@ -28,6 +31,7 @@ function prefs() {
   const p = state().prefs || {};
   return {
     enabled: p.enabled !== false,
+    local_intake: p.local_intake !== false,
     per_run: Math.min(150, Math.max(1, Math.floor(Number(p.per_run) === 50 ? 150 : Number(p.per_run) || 150))),
     per_day: Math.min(DAILY_TARGET, Math.max(0, Math.floor(Number(p.per_day ?? DAILY_TARGET) || 0))),
     max_days: require('./sourcing').deliveryLimit(p.max_days, 3, p.delivery_limit_3w),
@@ -41,6 +45,7 @@ function savePrefs(b = {}) {
   const next = { ...cur, max_days: prefs().max_days, min_orders: prefs().min_orders, delivery_limit_3w: true, demand_rule_99: true };
   for (const k of ['per_run', 'per_day', 'max_days', 'min_orders', 'markup_pct', 'min_cost', 'max_cost']) if (b[k] !== undefined && b[k] !== '') next[k] = Number(b[k]);
   if (b.enabled !== undefined) next.enabled = Boolean(b.enabled);
+  if (typeof b.local_intake === 'boolean') next.local_intake = b.local_intake;
   save({ prefs: next }); return prefs();
 }
 
@@ -126,6 +131,18 @@ async function freight(productId, skuId, country) {
   return opts[0] || null;
 }
 
+function saveDelivery(id, verified) {
+  // the delivery answers become eligibility records for this option, one per checked country
+  try {
+    const E = require('./eligibility'); const kept = db.listings.get(id); const ks = kept.skus.find((x) => x.ae_sku_id === verified.skuId) || kept.skus[0];
+    const life = E.config().ttl_days;
+    for (const [country, q] of Object.entries(verified.results)) {
+      const ok = q && Number(q.days) > 0;
+      E.writeRecord(id, country, ks.mp_sku_id, 'ae_direct', { state: ok ? 'eligible' : 'unavailable', reason: ok ? 'verified' : 'no_route', supplier: 'aliexpress', origin: q?.from || null, method: q?.method || null, min_days: ok ? (Number(q.min) || Number(q.days)) : null, max_days: ok ? Number(q.days) : null, fee: q?.fee ?? null, currency: String(config.currency || 'usd').toUpperCase(), verified_at: now(), expires_at: now() + (ok ? life.eligible : life.unavailable) * 86400e3, attempts: 0, next_retry_at: now() + ((ok ? life.eligible : life.unavailable) - 1) * 86400e3, last_error: null });
+    }
+  } catch (e) { console.warn('[ae-sourcing] eligibility', e.message); }
+}
+
 let running = false;
 let activeRun = null; let stopAsked = false;
 
@@ -136,7 +153,7 @@ async function run({ count } = {}, by = 'auto') {
   if (!aes.status().connected) return { skipped: 'AliExpress account not connected' };
   const p = prefs();
   const today = new Date().toISOString().slice(0, 10);
-  const s0 = state(); const doneToday = s0.day === today ? s0.day_added || 0 : 0;
+  const s0 = state(); const doneToday = s0.day === today ? (s0.day_added || 0) + (s0.day_staged || 0) : 0;
   const target = Math.min(150, Math.max(0, Math.floor(Number(count) || p.per_run)), Math.max(0, p.per_day - doneToday));
   if (!target) return { skipped: 'daily limit reached' };
   running = true; stopAsked = false;
@@ -146,15 +163,22 @@ async function run({ count } = {}, by = 'auto') {
   const rules = `v4-any-market|${DELIVERY_MARKETS.join(",")}|${p.max_days}|${p.min_cost}|${p.max_cost}|${p.min_orders}`;
   const tried = new Set(s0.rules === rules ? list(s0.tried) : []);
   if (s0.rules !== rules) save({ rules, tried: [] });
-  const st = { started_at: now(), by, target, added: 0, checked: 0, skipped: 0, reasons: {}, by_dept: {}, last: [], running: true };
+  const pending = new Map(list(s0.ai_backlog).filter(({ c }) => c?.id && !have.has(c.id)).map((entry) => [entry.c.id, entry]));
+  const attempted = new Set();
+  const st = { started_at: now(), by, target, added: 0, checked: 0, skipped: 0, reasons: {}, by_dept: {}, last: [], running: true,
+    queries: { discovery: 0, details: 0, freight: 0, import: 0, review: 0 }, deferred: 0, staged: 0 };
+  const saveBacklog = (patch = {}) => save({ ai_backlog: [...pending.values()], ...patch });
   activeRun = st;
   const added = [];
+  let localOnly = p.local_intake && Number(s0.ai_retry_after) > now();
   let cur = {}; // what is known about the product being checked, for the log
   const skip = (why, id) => { st.skipped++; st.reasons[why] = (st.reasons[why] || 0) + 1; if (id) tried.add(id); console.log(`[ae-sourcing] ✗ ${id || cur.id} ${why}${cur.cost != null ? ` · cost ${cur.cost}` : ''}${cur.days ? ` · ${cur.days} days` : ''}`); };
   const q = src.queue(src.prefs());
   const start = Number(s0.cursor) || 0; let fails = 0; let aiFails = 0;
   // where candidates come from: AliExpress's fast/local feeds first (a few pages each run), then the department keywords
   async function* candidates() {
+    yield* [...pending.values()];
+    st.queries.discovery++;
     let fl = []; try { fl = await feeds(); } catch (e) { console.warn('[ae-sourcing] feeds:', e.message); }
     const pages = state().feed_pages || {};
     const general = { kw: '', dept: Object.keys(src.DEPARTMENTS)[0], group: Object.keys(src.DEPARTMENTS[Object.keys(src.DEPARTMENTS)[0]].groups)[0] };
@@ -162,7 +186,7 @@ async function run({ count } = {}, by = 'auto') {
       for (let k = 0; k < 2; k++) {
         const pg = (pages[f.name] || 0) + 1;
         let items = [];
-        try { items = await feedItems(f.name, pg); } catch (e) { console.warn('[ae-sourcing] feed', f.name, e.message); break; }
+        try { st.queries.discovery++; items = await feedItems(f.name, pg); } catch (e) { console.warn('[ae-sourcing] feed', f.name, e.message); break; }
         for (const c of items.filter((x) => !have.has(x.id) && !tried.has(x.id) && x.orders >= p.min_orders)) yield { c, item: { ...general, kw: f.name } };
         pages[f.name] = items.length ? pg : 0;
         save({ feed_pages: pages });
@@ -177,7 +201,7 @@ async function run({ count } = {}, by = 'auto') {
     for (let qi = 0; qi < q.length; qi++) {
       const item = q[(start + qi) % q.length];
       let found;
-      try { found = await search(item.kw, 'GB'); fails = 0; if (state().search_error) save({ search_error: null, search_off_until: 0 }); } catch (e) {
+      try { st.queries.discovery++; found = await search(item.kw, 'GB'); fails = 0; if (state().search_error) save({ search_error: null, search_off_until: 0 }); } catch (e) {
         // one keyword AliExpress cannot search: skip it; two app-wide refusals in a row: pause keyword search
         fails++; console.warn('[ae-sourcing] search', item.kw, e.message);
         if (fails >= 2 && /SEARCH_ERROR/i.test(e.message)) {
@@ -196,10 +220,16 @@ async function run({ count } = {}, by = 'auto') {
   }
   try {
     for await (const { c, item } of candidates()) {
-        if (st.added >= target || stopAsked || new Date().toISOString().slice(0, 10) !== today) break;
+      if (st.added + st.staged >= target || stopAsked || new Date().toISOString().slice(0, 10) !== today) break;
+      if (attempted.has(c.id)) continue;
+      attempted.add(c.id);
+      let retry = false;
+      try {
+        if (c.orders < p.min_orders || have.has(c.id)) continue;
         st.checked++; cur = { id: c.id }; st.current = c.title || c.id;
         let prod;
-        try { prod = await aes.fetchProduct(c.id, 'GB'); } catch (e) { skip('product details not available', c.id); continue; }
+        try { st.queries.details++; prod = await aes.fetchProduct(c.id, 'GB'); }
+        catch (e) { retry = pending.has(c.id); skip('product details not available', retry ? null : c.id); continue; }
         const inStock = prod.skus.filter((s) => s.stock >= 5);
         if (!inStock.length) { skip('out of stock', c.id); continue; }
         const cost = Math.min(...inStock.map((s) => s.cost_sale)); cur.cost = cost;
@@ -218,6 +248,7 @@ async function run({ count } = {}, by = 'auto') {
             if (!sku.ae_sku_id) continue;
             const quotes = {}; const results = {};
             for (const country of DELIVERY_MARKETS) {
+              st.queries.freight++;
               const quote = await freight(c.id, sku.ae_sku_id, require('../countries').supplierCode('aliexpress', country));
               results[country] = quote || null;
               if (country === 'GB' && quote && (!gb || quote.days < gb.days)) gb = quote;
@@ -235,6 +266,7 @@ async function run({ count } = {}, by = 'auto') {
             }
           }
         } catch (e) {
+          retry = pending.has(c.id);
           skip('delivery check failed', null);
           console.warn('[ae-sourcing] freight', c.id, e.message);
           continue;
@@ -245,7 +277,8 @@ async function run({ count } = {}, by = 'auto') {
         const eu = verified.quotes.DE || null;
         // add (not visible until the AI keeps it)
         let l;
-        try { l = await aes.publish(kinan, { link: c.id }); } catch (e) { skip(`import failed: ${e.message.slice(0, 60)}`, c.id); continue; }
+        try { st.queries.import++; l = await aes.publish(kinan, { link: c.id }); }
+        catch (e) { retry = pending.has(c.id); skip(`import failed: ${e.message.slice(0, 60)}`, retry ? null : c.id); continue; }
         const sku = l.skus.find((s) => s.ae_sku_id === verified.skuId && s.stock >= 5);
         if (!sku || sku.cost_sale < p.min_cost || sku.cost_sale > p.max_cost) {
           db.listings.remove(l.id);
@@ -253,19 +286,55 @@ async function run({ count } = {}, by = 'auto') {
           continue;
         }
         db.listings.update(l.id, { status: 'pending_review', ae_from: gb.from || null, skus: [{ ...sku, price: money(Math.max(0.5, sku.cost_sale * (1 + p.markup_pct / 100))) }] });
-        const d = await src.curate(db.listings.get(l.id), item);
+        let d;
+        if (!localOnly) {
+          st.queries.review++;
+          d = await src.curate(db.listings.get(l.id), item);
+        }
+        if (p.local_intake && (localOnly || !d || d.error)) {
+          if (!localOnly) {
+            localOnly = true;
+            save({ ai_retry_after: now() + (d?.status === 429 ? AI_QUOTA_DELAY : AI_RETRY_DELAY) });
+          }
+          const intake = require('./localProductReview').checkIntake(l);
+          if (intake.reason) {
+            db.listings.remove(l.id);
+            skip(intake.reason, c.id);
+            continue;
+          }
+          const dept = src.DEPARTMENTS[item.dept];
+          saveDelivery(l.id, verified);
+          db.listings.update(l.id, {
+            images: intake.images, collections: [item.dept], collection_group: item.group, category: dept.category,
+            review: { state: 'pending', submitted_at: now(), note: 'Local intake passed. Photo content and product quality require review.' },
+            sourcing: { source: 'aliexpress', dept: item.dept, group: item.group, keyword: item.kw, orders: c.orders, cost, ai: 'pending', ebay_ok: false },
+          });
+          have.add(c.id);
+          st.staged++;
+          const day = new Date().toISOString().slice(0, 10);
+          save((x) => ({ ...x, day, day_staged: (x.day === day ? x.day_staged || 0 : 0) + 1, day_added: x.day === day ? x.day_added || 0 : 0 }));
+          if (st.added + st.staged >= target || stopAsked) break;
+          continue;
+        }
         if (!d || d.error) {
-          db.listings.remove(l.id);
           const limited = d?.status === 429;
+          retry = true;
+          pending.set(c.id, { c, item });
+          saveBacklog();
+          db.listings.remove(l.id);
+          st.deferred++;
           skip(limited ? 'AI rate or quota limit' : d?.error ? 'AI not reachable' : 'AI is off', null);
           aiFails++;
-          if (!d || limited || aiFails >= 3) {
-            st.error = limited ? 'AI rate or quota limit reached — retrying on a later run' : 'AI unavailable — AliExpress products wait for review';
+          if (!d || limited || aiFails >= 3 || pending.size >= MAX_AI_BACKLOG) {
+            const ai_retry_after = now() + (limited ? AI_QUOTA_DELAY : AI_RETRY_DELAY);
+            saveBacklog({ ai_retry_after });
+            st.error = limited ? 'AI rate or quota limit reached — candidate saved for retry' : 'AI unavailable — candidates saved for retry';
             stopAsked = true;
             break;
           }
           continue;
         }
+        if (state().ai_retry_after) save({ ai_retry_after: 0 });
         aiFails = 0;
         const minQ = src.prefs().min_quality;
         const reason = src.reviewRejection(l.id, d, minQ);
@@ -280,15 +349,7 @@ async function run({ count } = {}, by = 'auto') {
           sourcing: { source: 'aliexpress', dept, group: sec, keyword: item.kw, orders: c.orders, rating: c.rating, from: gb.from, cost, at: now(), gb_days: verified.quotes.GB?.days || null, gb_min: verified.quotes.GB?.min || null, gb_fee: verified.quotes.GB?.fee ?? null, eu_days: eu?.days || null, eu_min: eu?.min || null, eu_fee: eu?.fee ?? null, delivery_by_country: Object.fromEntries(Object.entries(verified.quotes).map(([country, quote]) => [country, { min: quote.min, days: quote.days, fee: quote.fee }])),
             ai: 'ok', quality: Number(d.quality) || null, reason: String(d.reason || '').slice(0, 200), ebay_ok: false, ebay_title: String(d.ebay_title || '').slice(0, 80) }
         }));
-        // the delivery answers become eligibility records for this option, one per checked country
-        try {
-          const E = require('./eligibility'); const kept = db.listings.get(l.id); const ks = kept.skus.find((x) => x.ae_sku_id === verified.skuId) || kept.skus[0];
-          const life = E.config().ttl_days;
-          for (const [country, q] of Object.entries(verified.results)) {
-            const ok = q && Number(q.days) > 0;
-            E.writeRecord(l.id, country, ks.mp_sku_id, 'ae_direct', { state: ok ? 'eligible' : 'unavailable', reason: ok ? 'verified' : 'no_route', supplier: 'aliexpress', origin: q?.from || null, method: q?.method || null, min_days: ok ? (Number(q.min) || Number(q.days)) : null, max_days: ok ? Number(q.days) : null, fee: q?.fee ?? null, currency: String(config.currency || 'usd').toUpperCase(), verified_at: now(), expires_at: now() + (ok ? life.eligible : life.unavailable) * 86400e3, attempts: 0, next_retry_at: now() + ((ok ? life.eligible : life.unavailable) - 1) * 86400e3, last_error: null });
-          }
-        } catch (e) { console.warn('[ae-sourcing] eligibility', e.message); }
+        saveDelivery(l.id, verified);
         require('./translate').translateListing(l.id).catch(() => {});
         console.log(`[ae-sourcing] ✓ ${c.id} added · cost ${cost} · ${gb.days} days (${Object.keys(verified.quotes).join(', ')})`);
         have.add(c.id); st.added++; st.by_dept[dept] = (st.by_dept[dept] || 0) + 1;
@@ -296,19 +357,29 @@ async function run({ count } = {}, by = 'auto') {
         added.push({ id: l.id, title: d.ebay_title || fresh.title, dept, from: gb.from || 'AE', quality: Number(d.quality) || null, eu: eu?.days || null, gb: verified.quotes.GB?.days || null, cost, price: Math.min(...fresh.skus.map((s) => s.price)), kw: list(d.keywords).slice(0, 4), listed: null });
         st.last = [{ id: l.id, title: fresh.title }, ...st.last].slice(0, 12);
         const addedDay = new Date().toISOString().slice(0, 10);
-        save((x) => ({ ...x, day: addedDay, day_added: (x.day === addedDay ? x.day_added || 0 : 0) + 1 }));
+        save((x) => ({ ...x, day: addedDay, day_added: (x.day === addedDay ? x.day_added || 0 : 0) + 1, day_staged: x.day === addedDay ? x.day_staged || 0 : 0 }));
+        if (st.added + st.staged >= target || stopAsked) break;
+      } finally {
+        if (!retry && pending.delete(c.id)) saveBacklog();
+      }
     }
   } finally {
     running = false; activeRun = null; st.running = false; st.finished_at = now();
-    save((x) => ({ ...x, last: st, tried: [...tried].slice(-3000) }));
+    save((x) => ({ ...x, last: st, ai_backlog: [...pending.values()], tried: [...tried].slice(-3000) }));
   }
   console.log(`[ae-sourcing] done: added ${st.added}, checked ${st.checked}, skipped ${st.skipped} ${JSON.stringify(st.reasons)} fastest UK delivery (days): ${JSON.stringify(st.days || {})} per market (checked/passed): ${Object.entries(st.markets || {}).map(([k, v]) => `${k} ${v.checked}/${v.passed}`).join(', ')}${st.error ? ` — ${st.error}` : ''}`);
   require('./importDigest').record('AliExpress', st, added.map((item) => ({ ...item, status: 'active' })));
   return st;
 }
 
-async function tick() { if (!prefs().enabled) return null; return run({}, 'auto').catch((e) => console.warn('[ae-sourcing]', e.message)); }
-function status() { return { prefs: prefs(), running, current: activeRun, last: state().last || null, today: state().day === new Date().toISOString().slice(0, 10) ? state().day_added || 0 : 0 }; }
+async function tick() { const p = prefs(); if (!p.enabled || (!p.local_intake && Number(state().ai_retry_after) > now())) return null; return run({}, 'auto').catch((e) => console.warn('[ae-sourcing]', e.message)); }
+function status() {
+  const snapshot = state();
+  return { prefs: prefs(), running, current: activeRun, last: snapshot.last || null,
+    ai_backlog: list(snapshot.ai_backlog).length, ai_retry_after: snapshot.ai_retry_after || null,
+    today: snapshot.day === new Date().toISOString().slice(0, 10) ? snapshot.day_added || 0 : 0,
+    today_staged: snapshot.day === new Date().toISOString().slice(0, 10) ? snapshot.day_staged || 0 : 0 };
+}
 function stop() { stopAsked = true; return status(); }
 
 module.exports = { prefs, savePrefs, run, tick, status, stop, search, freight, feeds, feedItems, findAll, _running: () => running };
