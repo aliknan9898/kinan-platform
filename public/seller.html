@@ -155,6 +155,8 @@
   .ebayico.img { background: #fff; border: 1px solid var(--line); box-shadow: none; padding: 5px; } .ebayico.img::after { display: none; } .ebayico img { width: 100%; height: 100%; object-fit: contain; }
   .product-source-box { max-width: 720px; min-width: 0; grid-template-columns: minmax(0, 1fr); overflow-wrap: anywhere; }
   .product-source-box [data-product-source][hidden] { display: none; }
+  .product-source-box.link-import [data-product-source] > form > label,
+  .product-source-box.link-import [data-product-source] > form > button { display: none; }
   .srchead { display: flex; gap: 12px; align-items: flex-start; }
   .srcico { flex: none; width: 40px; height: 40px; border-radius: 12px; display: grid; place-items: center; font-weight: 800; color: #fff; }
   .srcico.tb { background: #ff5000; } .srcico.ae { background: #e62e04; font-size: 14px; } .srcico.mn { background: var(--jade); }
@@ -206,7 +208,7 @@ function shell() {
 }
 async function signOut() { await api('/api/auth/logout', 'POST').catch(() => {}); me = null; shop = null; authScreen(); }
 
-const routes = [[/^#\/?$/, dashboard], [/^#\/products$/, products], [/^#\/add$/, addStart], [/^#\/catalog(?:\?(.*))?$/, catalogPage], [/^#\/edit\/([\w-]+)$/, editProduct], [/^#\/review$/, editorScreen], [/^#\/manual(?:\/([\w-]+)|\?(ae))?$/, manualForm], [/^#\/orders$/, orders], [/^#\/earnings$/, earnings], [/^#\/ebay$/, ebayPage], [/^#\/settings$/, settings]];
+const routes = [[/^#\/?$/, dashboard], [/^#\/products$/, products], [/^#\/add$/, addStart], [/^#\/catalog(?:\?(.*))?$/, catalogPage], [/^#\/edit\/([\w-]+)$/, editProduct], [/^#\/review$/, editorScreen], [/^#\/manual(?:\/([\w-]+)|\?(ae|link))?$/, manualForm], [/^#\/orders$/, orders], [/^#\/earnings$/, earnings], [/^#\/ebay$/, ebayPage], [/^#\/settings$/, settings]];
 async function route() {
   if (!me) return;
   if (me.must_change_password) return newPasswordScreen();
@@ -457,30 +459,50 @@ async function catalogAdd(id) {
     catch (e) { $('#ke').textContent = e.message; $('#kgo').disabled = false; }
   };
 }
+const sourceDomains = {
+  kinan: ['kinan.shop'],
+  taobao: ['taobao.com', 'taobao.global', 'tb.cn', 'tmall.com', 'tmall.hk'],
+  aliexpress: ['aliexpress.com', 'aliexpress.us', 'aliexpress.ru'],
+  cj: ['cjdropshipping.com'],
+  banggood: ['banggood.com'],
+};
+function classifyProductLink(text) {
+  const match = text.trim().match(/https?:\/\/[^\s「」【】"'<>，。]+/i);
+  if (!match) return null;
+  let url;
+  try { url = new URL(match[0]); } catch { return null; }
+  if (url.username || url.password || url.port || url.href.length > 500) return null;
+  const source = Object.keys(sourceDomains).find((key) => sourceDomains[key].some((domain) =>
+    url.hostname === domain || url.hostname.endsWith('.' + domain)));
+  return { link: url.href, source: source || 'external' };
+}
+
+let externalProductDraft = null;
 function addStart() {
   const v = $('#view');
   const connected = cfg.taobao_kinan || shop.taobao?.connected;
   const sup = Boolean(shop?.supplier_imports);
-  v.innerHTML = `<div class="head"><div><h1>Add product</h1><p class="muted">Choose where your product comes from.</p></div></div>
+  v.innerHTML = `<div class="head"><div><h1>Add product</h1></div></div>
     <section class="panel stack product-source-box">
-      <label class="field" for="product-source">Product source
-        <select id="product-source">
-          <option value="kinan">Kinan catalogue</option>
-          <option value="taobao">Taobao / Tmall</option>
-          <option value="aliexpress">AliExpress</option>
-          <option value="cj">CJdropshipping</option>
-          <option value="banggood">Banggood</option>
-          <option value="manual">Add manually</option>
-          <option value="csv">Upload a spreadsheet</option>
-          <option value="ebay">Sell on eBay</option>
-        </select>
-      </label>
-      <section class="stack" data-product-source="kinan"><div class="srchead"><span class="srcico mn">K</span><div><b>From the Kinan catalogue</b><div class="muted small">Ready products, checked by Kinan, with clear photos and delivery in 15 days or less. You set your price; Kinan buys and ships each order.</div></div></div>
-        <a class="btn" href="#/catalog">Browse the Kinan catalogue</a>
-        <form class="stack" id="klink" style="gap:6px"><label class="small muted" for="klinkin">Or paste a Kinan product link</label>
-          <div class="row" style="gap:8px"><input id="klinkin" placeholder="https://kinan.shop/#/p/…" style="flex:1;min-width:0" autocomplete="off"><button class="btn ghost">Add</button></div>
-          <span class="error small" id="klinkerr"></span></form>
-      </section>
+      <form class="stack" id="product-link-form">
+        <label class="field" for="product-link">Product link
+          <input id="product-link" type="text" inputmode="url" autocomplete="off" dir="ltr" required maxlength="2000" placeholder="Paste a product link or share text">
+        </label>
+        <button class="btn" id="product-link-preview">Get product details</button>
+        <div class="error small" id="product-link-error" role="alert"></div>
+      </form>
+      <div id="external-product-preview" class="stack"></div>
+      <details id="product-tools">
+        <summary>Other ways to add products</summary>
+        <div class="row" style="margin-top:10px">
+          <a class="btn sm ghost" href="#/catalog">Browse the Kinan catalogue</a>
+          <a class="btn sm ghost" href="#/manual">Add manually</a>
+          <button type="button" class="btn sm ghost" data-product-tool="csv">Upload a spreadsheet</button>
+          <button type="button" class="btn sm ghost" data-product-tool="cj">Search CJ</button>
+          <button type="button" class="btn sm ghost" data-product-tool="banggood">From Banggood</button>
+          <button type="button" class="btn sm ghost" data-product-tool="ebay">Sell on eBay</button>
+        </div>
+      </details>
       <section class="stack" data-product-source="taobao" hidden><div class="srchead"><span class="srcico tb">淘</span><div><b>From Taobao</b><div class="muted small">Ships to Kinan’s China warehouse, is checked, then sent with the customer’s other items.</div></div></div>
         ${sup && connected ? `<form class="stack" id="lf"><label class="field">Taobao or Tmall link<input name="link" required placeholder="https://item.taobao.com/item.htm?id=…" autocomplete="off"></label>
           <span class="muted small">You can also paste just the product ID.</span><div class="error" id="taobao-import-error" role="alert"></div><button class="btn" id="go">Import product</button></form>`
@@ -499,9 +521,6 @@ function addStart() {
           <div class="stack" style="margin-top:10px"><label class="field">Category<select id="bgcatsel"><option value="">Loading…</option></select></label><div id="bglist" class="stack"></div></div></details>
         <div id="bgprev" class="stack"></div>` : `<p class="small">${sup ? 'Supplier connection is unavailable.' : 'Supplier import is disabled for this account.'}</p>`}
       </section>
-      <section class="stack" data-product-source="manual" hidden><div class="srchead"><span class="srcico mn">✎</span><div><b>Add manually</b><div class="muted small">${sup ? 'Any Taobao item — type it in yourself. Kinan buys it when it sells.' : 'Your own product — type in the title, photos, options and price.'}</div></div></div>
-        <a class="btn ghost" href="#/manual">Add manually</a>
-      </section>
       <section class="stack" data-product-source="csv" hidden><div class="srchead"><span class="srcico mn">⇪</span><div><b>Upload a spreadsheet</b><div class="muted small">Many products at once from Excel or Google Sheets (saved as CSV).</div></div></div>
         <p class="small">Columns: title, price, stock, option, cost_cny, category, weight_kg, source_link, image_urls, description. Rows with the same title become one product with options. Leave the price empty to use your markup on cost_cny.</p>
         <div class="row"><a class="btn ghost sm" id="csvtpl" download="kinan-products.csv">Download template</a><label class="btn sm" style="cursor:pointer">Choose CSV file<input type="file" accept=".csv,text/csv" hidden id="csvf"></label></div>
@@ -511,11 +530,23 @@ function addStart() {
         <a class="ebaycta" href="#/ebay">${cfg.ebay_icon ? `<span class="srcico ebayico img"><img src="${esc(cfg.ebay_icon)}" alt="eBay"></span>` : '<span class="srcico ebayico">eBay</span>'}<div><b>Sell on eBay</b><div class="muted small">Your products from European and UK warehouses can also be sold on Kinan’s eBay shop. Kinan ships every order.</div><div class="small" id="ebaystat"></div></div><span class="btn sm">Open</span></a>
       </section>
     </section>`;
-  const source = $('#product-source');
   const panels = $$('[data-product-source]', v);
-  source.onchange = () => {
-    panels.forEach((panel) => { panel.hidden = panel.dataset.productSource !== source.value; });
+  const externalPreview = $('#external-product-preview');
+  const box = $('.product-source-box');
+  const showSource = (key, fromLink) => {
+    box.classList.toggle('link-import', fromLink);
+    panels.forEach((panel) => { panel.hidden = panel.dataset.productSource !== key; });
   };
+  const error = $('#product-link-error');
+  const previewButton = $('#product-link-preview');
+  $$('[data-product-tool]', v).forEach((button) => {
+    button.onclick = () => {
+      if (previewButton.disabled) return;
+      externalPreview.innerHTML = '';
+      error.textContent = '';
+      showSource(button.dataset.productTool, false);
+    };
+  });
   const ebayStatus = $('#ebaystat');
   api('/api/seller/ebay').then((d) => { if (!ebayStatus.isConnected) return; const live = d.products.filter((p) => p.status === 'live').length; const ready = d.products.filter((p) => p.status === 'ready').length;
     ebayStatus.innerHTML = !d.enabled ? '<span class="pill">Off</span>' : d.mode === 'own' ? (d.own?.connected ? `<span class="pill ok">Your eBay account</span> ${live} on eBay · ${ready} ready` : '<span class="pill warn">Connect your eBay account</span>') : d.approved ? `<span class="pill ok">Kinan’s eBay shop</span> ${live} on eBay · ${ready} ready` : '<span class="pill warn">Waiting for Kinan’s approval</span>'; }).catch(() => {});
@@ -533,11 +564,12 @@ function addStart() {
   };
   wireConnect();
   const aef = $('#aef');
-  if (aef) aef.onsubmit = async (e) => {
-    e.preventDefault(); const link = e.target.link.value.trim(); $('#aee').textContent = '';
+  const importAliExpress = async (link) => {
+    $('#aee').textContent = ''; $('#aeprev').innerHTML = '';
     $('#aego').disabled = true; $('#aego').textContent = 'Fetching from AliExpress…';
     try {
       const p = await api('/api/seller/products/aliexpress/preview', 'POST', { link });
+      if (!box.isConnected) return;
       $('#aeprev').innerHTML = `<div class="stack" style="margin-top:8px"><div class="row" style="gap:12px">${p.images[0] ? `<img src="${esc(p.images[0])}" alt="" referrerpolicy="no-referrer" style="width:72px;height:72px;object-fit:cover;border-radius:10px">` : ''}<label class="field" style="flex:1">Title<input id="aet" value="${esc(p.title)}" maxlength="200"></label></div><label class="field">Description<textarea id="aed" rows="5" maxlength="5000">${esc(plain(p.description))}</textarea></label><input type="hidden" id="aek" value=""><div class="panel flat stack aibox" id="aeai"></div><div id="aecat">${catSelect('')}</div>
         <table class="small" style="width:100%"><thead><tr><th style="text-align:left">Option</th><th>Cost</th><th>Your price</th></tr></thead><tbody>${p.skus.map((k) => `<tr><td>${esc(k.props || 'Standard')}</td><td style="text-align:center">${money(k.cost_sale, cfg.currency)}</td><td><input type="number" step="0.01" min="0" data-aep="${esc(k.mp_sku_id)}" value="${k.suggested_price}" style="min-height:34px"></td></tr>`).join('')}</tbody></table>
         <button class="btn" id="aepub">Submit for review</button></div>`;
@@ -549,9 +581,10 @@ function addStart() {
         try { await api('/api/seller/products/aliexpress', 'POST', { link, title: $('#aet').value, description: $('#aed').value, keywords: $('#aek').value || undefined, prices, category }); toast('Sent to Kinan for review'); location.hash = '#/products'; }
         catch (err) { $('#aee').textContent = err.message; $('#aepub').disabled = false; }
       };
-    } catch (err) { $('#aee').textContent = err.message; }
+    } catch (err) { if (!box.isConnected) return; $('#aee').textContent = err.message; }
     $('#aego').disabled = false; $('#aego').textContent = 'Import from AliExpress';
   };
+  if (aef) aef.onsubmit = (e) => { e.preventDefault(); return importAliExpress(aef.link.value.trim()); };
   const bgform = $('#bgform');
   const bgOpen = (ref) => { bgform.ref.value = ref; bgform.requestSubmit(); $('#bgprev').scrollIntoView({ behavior: 'smooth', block: 'start' }); };
   const bgList = async (cat, page = 1) => {
@@ -574,11 +607,12 @@ function addStart() {
       sel.onchange = () => { if (sel.value) bgList(sel.value); };
     } catch (err) { sel.innerHTML = '<option value="">—</option>'; $('#bglist').innerHTML = `<p class="error">${esc(err.message)}</p>`; }
   };
-  if (bgform) bgform.onsubmit = async (e) => {
-    e.preventDefault(); const ref = e.target.ref.value.trim(); $('#bge').textContent = '';
+  const importBanggood = async (ref) => {
+    $('#bge').textContent = ''; $('#bgprev').innerHTML = '';
     $('#bggo').disabled = true; $('#bggo').textContent = 'Loading from Banggood…';
     try {
       const p = await api('/api/seller/products/banggood/preview', 'POST', { ref });
+      if (!box.isConnected) return;
       $('#bgprev').innerHTML = `<div class="stack" style="margin-top:8px"><div class="row" style="gap:12px">${p.images[0] ? `<img src="${esc(p.images[0])}" alt="" referrerpolicy="no-referrer" style="width:72px;height:72px;object-fit:cover;border-radius:10px">` : ''}<label class="field" style="flex:1">Title<input id="bgt" value="${esc(p.title)}" maxlength="200"></label></div><label class="field">Description<textarea id="bgd" rows="5" maxlength="5000">${esc(plain(p.description))}</textarea></label><input type="hidden" id="bgk" value=""><div class="panel flat stack aibox" id="bgai"></div>
         <p class="muted small" style="margin:0">Ships from the <b>${esc(p.warehouse)}</b> warehouse${p.warehouses.length > 1 ? ` (also in ${esc(p.warehouses.filter((w) => w !== p.warehouse).join(', '))})` : ''}.</p><div id="bgcat">${catSelect('')}</div>
         <div class="scroll"><table class="small" style="width:100%"><thead><tr><th style="text-align:left">Option</th><th>Banggood cost</th><th>Stock</th><th>Your price</th></tr></thead><tbody>${p.skus.map((k) => `<tr><td>${esc(k.props || 'Standard')}</td><td style="text-align:center">$${Number(k.cost_sale).toFixed(2)}</td><td style="text-align:center">${k.stock}</td><td><input type="number" step="0.01" min="0" data-bgp="${esc(k.mp_sku_id)}" value="${k.suggested_price}" style="min-height:34px"></td></tr>`).join('')}</tbody></table></div>
@@ -591,14 +625,16 @@ function addStart() {
         try { await api('/api/seller/products/banggood', 'POST', { ref: p.bg_pid, title: $('#bgt').value, description: $('#bgd').value, keywords: $('#bgk').value || undefined, prices, category }); toast('Sent to Kinan for review'); location.hash = '#/products'; }
         catch (err) { $('#bge').textContent = err.message; $('#bgpub').disabled = false; }
       };
-    } catch (err) { $('#bgprev').innerHTML = ''; $('#bge').textContent = err.message; }
+    } catch (err) { if (!box.isConnected) return; $('#bgprev').innerHTML = ''; $('#bge').textContent = err.message; }
     $('#bggo').disabled = false; $('#bggo').textContent = 'Import from Banggood';
   };
+  if (bgform) bgform.onsubmit = (e) => { e.preventDefault(); return importBanggood(bgform.ref.value.trim()); };
   const cjf = $('#cjf');
   const cjOpen = async (ref) => {
     $('#cje').textContent = ''; $('#cjprev').innerHTML = '<p class="muted small">Loading from CJ…</p>';
     try {
       const p = await api('/api/seller/products/cj/preview', 'POST', { ref });
+      if (!box.isConnected) return;
       $('#cjprev').innerHTML = `<div class="stack" style="margin-top:8px"><div class="row" style="gap:12px">${p.images[0] ? `<img src="${esc(p.images[0])}" alt="" referrerpolicy="no-referrer" style="width:72px;height:72px;object-fit:cover;border-radius:10px">` : ''}<label class="field" style="flex:1">Title<input id="cjt" value="${esc(p.title)}" maxlength="200"></label></div><label class="field">Description<textarea id="cjd" rows="5" maxlength="5000">${esc(plain(p.description))}</textarea></label><input type="hidden" id="cjk" value=""><div class="panel flat stack aibox" id="cjai"></div><div id="cjcat">${catSelect('')}</div>
         <table class="small" style="width:100%"><thead><tr><th style="text-align:left">Option</th><th>CJ cost</th><th>Stock</th><th>Your price</th></tr></thead><tbody>${p.skus.map((k) => `<tr><td>${esc(k.props || 'Standard')}</td><td style="text-align:center">$${Number(k.cost_sale).toFixed(2)}</td><td style="text-align:center">${k.stock}</td><td><input type="number" step="0.01" min="0" data-cjp="${esc(k.mp_sku_id)}" value="${k.suggested_price}" style="min-height:34px"></td></tr>`).join('')}</tbody></table>
         <button class="btn" id="cjpub">Submit for review</button></div>`;
@@ -610,7 +646,7 @@ function addStart() {
         try { await api('/api/seller/products/cj', 'POST', { ref: p.cj_pid, title: $('#cjt').value, description: $('#cjd').value, keywords: $('#cjk').value || undefined, prices, category }); toast('Sent to Kinan for review'); location.hash = '#/products'; }
         catch (err) { $('#cje').textContent = err.message; $('#cjpub').disabled = false; }
       };
-    } catch (err) { $('#cjprev').innerHTML = ''; $('#cje').textContent = err.message; }
+    } catch (err) { if (!box.isConnected) return; $('#cjprev').innerHTML = ''; $('#cje').textContent = err.message; }
   };
   if (cjf) cjf.onsubmit = async (e) => {
     e.preventDefault(); const q = e.target.q.value.trim();
@@ -620,18 +656,19 @@ function addStart() {
       const r = await api(`/api/cj/search?q=${encodeURIComponent(q)}`);
       $('#cjprev').innerHTML = r.items.map((x) => `<div class="row" style="gap:10px">${x.image ? `<img src="${esc(x.image)}" alt="" loading="lazy" referrerpolicy="no-referrer" style="width:56px;height:56px;object-fit:cover;border-radius:8px">` : ''}<div style="flex:1;min-width:0"><div class="small"><b>${esc(x.title)}</b></div><div class="muted small">CJ cost $${esc(x.cost ?? '—')}</div></div><button class="btn sm ghost" type="button" data-cjpid="${esc(x.pid)}">Choose</button></div>`).join('') || '<p class="muted small">Nothing found.</p>';
       $$('[data-cjpid]').forEach((b) => b.onclick = () => cjOpen(b.dataset.cjpid));
-    } catch (err) { $('#cjprev').innerHTML = ''; $('#cje').textContent = err.message; }
+    } catch (err) { if (!box.isConnected) return; $('#cjprev').innerHTML = ''; $('#cje').textContent = err.message; }
     $('#cjgo').disabled = false;
   };
   const lf = $('#lf');
-  if (lf) lf.onsubmit = async (e) => {
-    e.preventDefault(); const link = e.target.link.value.trim();
+  const importTaobao = async (link) => {
     const button = $('#go'); const error = $('#taobao-import-error');
     button.disabled = true; button.textContent = 'Fetching from Taobao…';
     error.textContent = '';
     try {
       const p = await api('/api/seller/products/preview', 'POST', { link });
+      if (!box.isConnected) return;
       const existing = (await api('/api/seller/products')).find((x) => x.taobao_item_id === p.taobao_item_id);
+      if (!box.isConnected) return;
       if (existing) { toast('You already have this product — opening it'); location.hash = `#/edit/${existing.id}`; return; }
       draft = { mode: 'new', link: p.taobao_item_id, taobao_item_id: p.taobao_item_id, item_type: p.item_type, title: p.title, description: plain(p.description), taobao_images: p.images, own_images: [], skus: p.skus.map((s) => ({ ...s, price: s.suggested_price })) };
       location.hash = '#/review';
@@ -641,14 +678,67 @@ function addStart() {
       button.textContent = 'Import product';
     }
   };
-  const kl = $('#klink');
-  if (kl) kl.onsubmit = async (e) => {
+  if (lf) lf.onsubmit = (e) => { e.preventDefault(); return importTaobao(lf.link.value.trim()); };
+  const importKinan = async (link) => {
+    const id = (link.match(/lst_[A-Za-z0-9]+/) || [])[0];
+    if (!id) throw new Error('Paste the link of a product page on kinan.shop');
+    await api(`/api/seller/kinan-catalog/${id}`);
+    if (box.isConnected) location.hash = `#/catalog?add=${encodeURIComponent(id)}`;
+  };
+
+  const imports = {
+    kinan: importKinan,
+    taobao: lf && importTaobao,
+    aliexpress: aef && importAliExpress,
+    cj: cjf && cjOpen,
+    banggood: bgform && importBanggood,
+  };
+  $('#product-link-form').onsubmit = async (e) => {
     e.preventDefault();
-    const raw = $('#klinkin').value.trim(); const id = (raw.match(/lst_[A-Za-z0-9]+/) || [])[0];
-    if (!id) { $('#klinkerr').textContent = 'Paste the link of a product page on kinan.shop'; return; }
-    $('#klinkerr').textContent = '';
-    try { await api(`/api/seller/kinan-catalog/${id}`); location.hash = `#/catalog?add=${encodeURIComponent(id)}`; }
-    catch (er) { $('#klinkerr').textContent = er.message; }
+    if (previewButton.disabled) return;
+    const productLink = classifyProductLink($('#product-link').value);
+    externalPreview.innerHTML = '';
+    error.textContent = '';
+    showSource(null, true);
+    if (!productLink) {
+      error.textContent = 'Paste a valid product link.';
+      return;
+    }
+    const { link, source } = productLink;
+    previewButton.disabled = true;
+    previewButton.textContent = 'Getting product details…';
+    try {
+      if (source !== 'external') {
+        showSource(source, true);
+        await imports[source]?.(link);
+        return;
+      }
+      const product = await api('/api/seller/products/link-preview', 'POST', { link });
+      if (!externalPreview.isConnected) return;
+      externalPreview.innerHTML = `<div class="stack">
+        <b data-no-tr>${esc(product.title)}</b>
+        <span class="muted small" dir="ltr">${esc(product.host)}</span>
+        ${product.description ? `<p data-no-tr>${esc(product.description)}</p>` : ''}
+        ${product.price != null ? `<div class="row"><span>Source price</span><strong>${esc(money(product.price, product.currency))}</strong></div>` : ''}
+        <button type="button" class="btn ghost" id="use-external-product">Continue to manual review</button>
+      </div>`;
+      $('#use-external-product').onclick = () => {
+        externalProductDraft = { ...product, link };
+        location.hash = '#/manual?link';
+      };
+    } catch (err) {
+      error.textContent = err.message;
+      if (source === 'external' && err.status === 422 && externalPreview.isConnected) {
+        externalPreview.innerHTML = '<button type="button" class="btn ghost" id="use-external-product">Continue to manual review</button>';
+        $('#use-external-product').onclick = () => {
+          externalProductDraft = { link };
+          location.hash = '#/manual?link';
+        };
+      }
+    } finally {
+      previewButton.disabled = false;
+      previewButton.textContent = 'Get product details';
+    }
   };
 }
 const catSelect = (cur) => `<label class="field">Category<select name="category" required><option value="">Choose…</option>${(cfg.categories || []).map((c) => `<option value="${c.id}" ${c.id === cur ? 'selected' : ''}>${esc(c.en)}</option>`).join('')}</select></label>`;
@@ -735,18 +825,19 @@ function aiBox(el, { read, apply, removePhoto, applyTranslations = true }) {
   };
 }
 
-async function manualForm(id, aeFlag) {
+async function manualForm(id, mode) {
+  const imported = mode === 'link' ? externalProductDraft : null;
   const v = $('#view');
   if (shop.status !== 'active') { v.innerHTML = `<div class="head"><h1>Add product</h1></div>${approvalBanner()}`; return; }
   const ex = id ? await api('/api/seller/products/' + encodeURIComponent(id)) : null;
   if (id && !ex) throw new Error('Product not found');
-  const m = { source: ex ? (ex.source === 'aliexpress' ? 'aliexpress' : 'taobao') : (aeFlag ? 'aliexpress' : 'taobao'), images: [...(ex?.own_images || []), ...(ex?.source === 'aliexpress' ? ex.images || [] : [])], variants: ex ? ex.skus.map((s) => ({ name: s.props, price: s.price, stock: s.stock, cost_cny: (ex.source === 'aliexpress' ? s.cost_sale : s.cost_cny) ?? '' })) : [{ name: '', price: '', stock: 99, cost_cny: '' }] };
+  const m = { source: ex ? (ex.source === 'aliexpress' ? 'aliexpress' : 'taobao') : (imported ? 'manual' : mode === 'ae' ? 'aliexpress' : 'taobao'), images: [...(ex?.own_images || []), ...(ex?.source === 'aliexpress' ? ex.images || [] : [])], variants: ex ? ex.skus.map((s) => ({ name: s.props, price: s.price, stock: s.stock, cost_cny: (ex.source === 'aliexpress' ? s.cost_sale : s.cost_cny) ?? '' })) : [{ name: '', price: '', stock: 99, cost_cny: '' }] };
   v.innerHTML = `<div class="head"><div><a class="muted" href="#/add" style="text-decoration:none">← Add product</a><h1>${ex ? 'Edit product' : 'Add a product manually'}</h1></div></div>
     <form class="panel stack" id="mf" style="max-width:760px">
-      <div class="stack" style="gap:6px"><b>Where does it come from?</b><div class="seg" id="srcseg"><button type="button" data-src="taobao">${ex ? 'Supplier platform' : 'Taobao'}</button><button type="button" data-src="aliexpress">AliExpress</button></div>
+      <div class="stack" style="gap:6px;${imported ? 'display:none' : ''}"><b>Where does it come from?</b><div class="seg" id="srcseg"><button type="button" data-src="taobao">${ex ? 'Supplier platform' : 'Taobao'}</button><button type="button" data-src="aliexpress">AliExpress</button></div>
         <span class="muted small" id="srchint"></span></div>
-      <label class="field"><span id="linklabel">Link</span><input name="source_link" placeholder="Paste the product link or share text" value="${esc(ex?.source_link || '')}"><span class="muted small">Only Kinan sees this — we use it to buy the item when it sells.</span></label>
-      <label class="field">Title (shown to customers)<input name="title" required maxlength="200" value="${esc(ex?.title || '')}" placeholder="e.g. Splash-proof fleece-lined tactical jacket"></label>
+      <label class="field"><span id="linklabel">Link</span><input name="source_link" placeholder="Paste the product link or share text" value="${esc(ex?.source_link || imported?.link || '')}"><span class="muted small">Only Kinan sees this — we use it to buy the item when it sells.</span></label>
+      <label class="field">Title (shown to customers)<input name="title" required maxlength="200" value="${esc(ex?.title || imported?.title || '')}" placeholder="e.g. Splash-proof fleece-lined tactical jacket"></label>
       <div class="stack" style="gap:6px"><b>Photos</b><span class="muted small">Up to 6. Use your own photos or ones you have the right to use.</span>
         <div class="photos" id="ph"></div>
         <label class="btn sm quiet" style="cursor:pointer;justify-self:start">Add photos<input type="file" accept="image/*" multiple hidden id="pf"></label></div>
@@ -755,7 +846,7 @@ async function manualForm(id, aeFlag) {
         <button type="button" class="btn sm ghost" id="addv" style="justify-self:start">+ Add option</button></div>
       <div class="grid-2">${catSelect(ex?.category)}<label class="field">Weight per item (kg)<input name="weight_kg" type="number" step="0.01" min="0" value="${esc(ex?.weight_kg ?? '')}" placeholder="e.g. 0.6"><span class="muted small">Used to price shipping. Leave empty to use 0.5 kg.</span></label></div>
       <div class="panel flat stack aibox" id="aibox"></div>
-      <label class="field">Description<textarea name="description" rows="5" maxlength="5000">${esc(ex?.description || '')}</textarea></label>
+      <label class="field">Description<textarea name="description" rows="5" maxlength="5000">${esc(ex?.description || imported?.description || '')}</textarea></label>
       <label class="field">Search keywords<input name="keywords" maxlength="600" value="${esc((ex?.keywords || []).join(', '))}" placeholder="e.g. winter jacket, waterproof, hiking"><span class="muted small">Separate with commas. Customers who search these words find your product.</span></label>
       <details class="panel flat" id="ardet" ${ex?.ar_manual ? 'open' : ''}><summary><b>Arabic title and description</b> <span class="muted small">(optional)</span></summary>
         <p class="muted small" style="margin:8px 0">Leave empty and Kinan translates your product into Arabic automatically. Write it yourself for the best result.</p>
@@ -782,7 +873,7 @@ async function manualForm(id, aeFlag) {
   };
   const paintSrc = () => {
     $$('#srcseg button').forEach((b) => b.classList.toggle('on', b.dataset.src === m.source));
-    $('#linklabel').textContent = m.source === 'aliexpress' ? 'AliExpress link' : ex ? 'Supplier link' : 'Taobao / Tmall link';
+    $('#linklabel').textContent = m.source === 'aliexpress' ? 'AliExpress link' : ex || imported ? 'Supplier link' : 'Taobao / Tmall link';
     $('#srchint').textContent = m.source === 'aliexpress' ? `Ships straight from AliExpress to the customer (about ${cfg.aliexpress?.delivery_days || '7–15'} days). Cost is in ${String(cfg.currency || 'usd').toUpperCase()}.` : 'Ships to Kinan’s China warehouse, is checked, then sent to the customer with their other items. Cost is in CNY (¥).';
     paintVars();
   };
