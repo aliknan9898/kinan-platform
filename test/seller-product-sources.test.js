@@ -3,6 +3,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const test = require('node:test');
 const vm = require('node:vm');
+const { directory } = require('../src/services/sellerProductSources');
 
 const sellerPage = fs.readFileSync(path.join(__dirname, '../public/seller.html'), 'utf8');
 const importer = sellerPage.slice(sellerPage.indexOf('const sourceDomains'), sellerPage.indexOf('const catSelect'));
@@ -38,7 +39,7 @@ test('one Seller link field previews a supplier and preserves the link when the 
     URL,
     $: (selector) => selector === '#view' ? view : element(selector),
     $$: (selector) => {
-      if (selector === '[data-product-tool]') return [];
+      if (selector === '[data-product-tool]' || selector === '.product-tool-mark img') return [];
       assert.equal(selector, '[data-product-source]');
       panels = Array.from(view.innerHTML.matchAll(/data-product-source="([^"]+)" hidden>/g),
         ([, productSource]) => ({ dataset: { productSource }, hidden: true }));
@@ -63,4 +64,16 @@ test('one Seller link field previews a supplier and preserves the link when the 
   assert.equal(input.value, 'https://item.taobao.com/item.htm?id=123456789');
   assert.equal(element('#taobao-import-error').textContent, 'Supplier preview is unavailable');
   assert.equal(element('#product-link-preview').disabled, false);
+});
+
+test('platform cards render registered tools with a local logo and an accessible action', () => {
+  const sources = directory({ taobao: false, cj: true }, '/brand/ebay-icon?v=123');
+  assert.equal(sources.find((source) => source.id === 'taobao').available, false);
+  assert.equal(sources.find((source) => source.id === 'cj').available, true);
+  assert.equal(sources.find((source) => source.id === 'ebay').logo, '/brand/ebay-icon?v=123');
+  for (const { logo } of directory({})) assert.ok(fs.existsSync(path.join(__dirname, '../public', logo)), logo);
+  const card = vm.runInNewContext(importer + '\nproductToolCard;', { esc: String });
+  assert.match(card({ id: 'new-supplier', label: 'New supplier', logo: '/assets/new.png', href: '#/new-supplier' }),
+    /href="#\/new-supplier"[\s\S]*src="\/assets\/new.png"[\s\S]*New supplier/);
+  assert.match(card(sources.find((source) => source.id === 'taobao')), /aria-controls="product-panel-taobao"[\s\S]*Currently unavailable/);
 });
