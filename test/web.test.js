@@ -111,6 +111,15 @@ test('legal pages are served with the company details and no third-party request
   assert.strictEqual((await fetch(base + '/assets/FONTS-OFL.txt')).status, 200);
 });
 
+test('seller storefront puts the product grid below the header without filters', async () => {
+  const html = await (await fetch(base + '/shop')).text();
+  const storefront = html.split('async function shopPage(')[1].split('function renderReviews(')[0];
+  assert.match(storefront, /<\/header>\s*<section[^>]*>\s*<div id="results">/);
+  assert.doesNotMatch(storefront, /store-products|store-sections|toolbar\(|wireToolbar\(|catalogQuery\(/);
+  assert.match(storefront, /seller_id: sellerId, view: 'card', limit: catalogPageSize, offset/);
+  assert.match(storefront, /more\.onclick = \(\) => load\(true\)/);
+});
+
 test('integrated kinan pages retain the dedicated storefront and seller portal', async () => {
   for (const [page, lang, sellerLink] of [
     ['/', 'ar', '/about/seller/'],
