@@ -49,6 +49,11 @@ global.fetch = async (url, opts = {}) => {
     assert.strictEqual(aeSign(params, path), params.sign, `bad AliExpress signature ${path || params.method}`);
     aeMock.calls.push(params.method || path);
     const ok = (j) => ({ status: 200, text: async () => JSON.stringify(j) });
+    if (path === '/auth/token/create' && params.code === 'secondary') {
+      return ok({ code: '0', access_token: 'AE_SECONDARY_AT', refresh_token: 'AE_SECONDARY_RT', expires_in: 2592000, account: 'second@ae' });
+    }
+    if (params.method === 'aliexpress.ds.product.get') aeMock.lastProductSession = params.session;
+    if (params.method === 'aliexpress.ds.order.create') aeMock.lastOrderSession = params.session;
     if (path === '/auth/token/create') return ok({ code: '0', access_token: 'AE_AT', refresh_token: 'AE_RT', expires_in: 2592000, account: 'kinan@ae' });
     if (params.method === 'aliexpress.ds.product.get') return ok({ aliexpress_ds_product_get_response: { result: { ae_item_base_info_dto: { subject: 'Silicone phone case', product_id: 1005006000111, detail: '<p>Soft case</p>' }, ae_multimedia_info_dto: { image_urls: 'https://ae01.alicdn.com/a.jpg;https://ae01.alicdn.com/b.jpg' }, ae_item_sku_info_dtos: { ae_item_sku_info_d_t_o: [{ sku_id: '111', sku_attr: '14:200#Red', offer_sale_price: '3.20', sku_available_stock: 50, ae_sku_property_dtos: { ae_sku_property_d_t_o: [{ sku_property_value: 'Red' }] } }] } }, rsp_code: 200 } });
     if (params.method === 'aliexpress.ds.order.create') { aeMock.lastOrder = JSON.parse(params.param_place_order_request4_open_api_d_t_o); return ok({ aliexpress_ds_order_create_response: { result: { is_success: true, order_list: { number: [8123456789] } } } }); }
@@ -497,7 +502,29 @@ test('AliExpress, API mode: connect, import by link, order placed and synced aut
   assert.strictEqual((await api('GET', '/api/admin/aliexpress', null, aTok)).body.mode, 'api');
   assert.strictEqual((await api('GET', '/api/config/public')).body.aliexpress.import, true);
 
+  async function connectAccount(path, code) {
+    const start = await api('POST', path, null, aTok);
+    const callback = new URL('/oauth/aliexpress/callback', base);
+    callback.searchParams.set('code', code);
+    callback.searchParams.set('state', new URL(start.body.url).searchParams.get('state'));
+    return (await realFetch(callback, { redirect: 'manual' })).headers.get('location');
+  }
+  const addAccount = '/api/admin/aliexpress/accounts/connect';
+  assert.match(await connectAccount(addAccount, 'c1'), /login_error=/, 'the default cannot be added twice');
+  assert.strictEqual(await connectAccount(addAccount, 'secondary'), '/admin?aliexpress=connected');
+  assert.match(await connectAccount('/api/admin/aliexpress/connect', 'secondary'), /login_error=/, 'reconnect cannot replace the default');
+  const connected = (await api('GET', '/api/admin/aliexpress', null, aTok)).body;
+  assert.strictEqual(connected.account, 'kinan@ae');
+  assert.deepStrictEqual(connected.additional_accounts.map((account) => account.account), ['second@ae']);
+  assert.doesNotMatch(JSON.stringify(connected), /AE_(SECONDARY_)?(AT|RT)/);
+  const checkPath = `/api/admin/aliexpress/accounts/${connected.additional_accounts[0].id}/test`;
+  assert.strictEqual((await api('POST', checkPath, { link: '1005006000111' }, sTok)).status, 403);
+  const check = await api('POST', checkPath, { link: '1005006000111' }, aTok);
+  assert.deepStrictEqual(check.body, { product_id: '1005006000111', title: 'Silicone phone case' });
+  assert.strictEqual(aeMock.lastProductSession, 'AE_SECONDARY_AT');
+
   const prev = (await api('POST', '/api/seller/products/aliexpress/preview', { link: 'https://ar.aliexpress.com/item/1005006000111.html?spm=x' }, sTok)).body;
+  assert.strictEqual(aeMock.lastProductSession, 'AE_AT');
   assert.deepStrictEqual([prev.title, prev.skus[0].props, prev.skus[0].cost_sale, prev.skus[0].suggested_price], ['Silicone phone case', 'Red', 3.2, 4.16]);
   const pub = await api('POST', '/api/seller/products/aliexpress', { link: 'https://ar.aliexpress.com/item/1005006000111.html', prices: { [prev.skus[0].mp_sku_id]: 9.99 } }, sTok);
   assert.strictEqual(pub.status, 201, JSON.stringify(pub.body));
@@ -511,6 +538,7 @@ test('AliExpress, API mode: connect, import by link, order placed and synced aut
   await api('POST', `/api/buyer/orders/${o.id}/demo-pay`, null, bTok);
   let full = (await api('GET', `/api/admin/orders/${o.id}`, null, aTok)).body;
   assert.deepStrictEqual([full.sub_orders[0].status, full.sub_orders[0].purchase_ids], ['AE_PLACED', ['8123456789']]);
+  assert.strictEqual(aeMock.lastOrderSession, 'AE_AT');
   assert.deepStrictEqual([aeMock.lastOrder.logistics_address.country, aeMock.lastOrder.logistics_address.full_name, aeMock.lastOrder.product_items[0].sku_attr], ['AE', 'Omar', '14:200#Red'], 'placed with the customer address');
   // AliExpress ships it → sync picks up tracking
   aeMock.status = 'WAIT_BUYER_ACCEPT_GOODS';

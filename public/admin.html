@@ -1357,12 +1357,47 @@ const VIEWS = {
     api('/api/admin/aliexpress').then((aeS) => {
       if (renderSeq !== startedView) return;
       const aeEl = $('#aecard'); if (!aeEl) return; // the admin moved to another tab while this was loading
+      const aeText = (key) => esc(KinanLang.t(key));
+      const extraAccounts = aeS.additional_accounts || [];
       aeEl.innerHTML = `<h2>AliExpress</h2>
         <p>${aeS.mode === 'api' ? `<span class="pill ok">Connected</span> ${esc(aeS.account || '')} — products import from a link; orders are placed automatically.${aeS.needs_reauth_soon ? ' <span class="pill warn">Reconnect soon</span>' : ''}`
           : aeS.api_configured ? '<span class="pill warn">Not connected</span> Connect Kinan’s AliExpress account to place orders automatically.'
           : '<span class="pill warn">Manual mode</span> Sellers add AliExpress products by hand and you order them on AliExpress yourself. Add <code>ALIEXPRESS_APP_KEY</code> and <code>ALIEXPRESS_APP_SECRET</code> to switch on automatic import and ordering.'}</p>
         <p class="muted">AliExpress items ship straight to the customer (about ${esc(aeS.delivery_days)} days). Callback URL for the AliExpress app: <code>${esc(aeS.redirect_uri)}</code></p>
-        <div class="row">${aeS.api_configured && isAdmin() ? `<button class="btn" id="aeconn">${aeS.connected ? 'Reconnect' : 'Connect AliExpress account'}</button>` : ''}${aeS.connected && isAdmin() ? '<button class="btn ghost" id="aedis">Disconnect</button>' : ''}</div>`;
+        <div class="row">${aeS.api_configured && isAdmin() ? `<button class="btn" id="aeconn">${aeS.connected ? 'Reconnect' : 'Connect AliExpress account'}</button>` : ''}${aeS.connected && isAdmin() ? '<button class="btn ghost" id="aedis">Disconnect</button>' : ''}
+          ${aeS.api_configured && isAdmin() ? `<button class="btn ghost" type="button" id="aeadd">${aeText('Add AliExpress account')}</button>` : ''}</div>
+        ${extraAccounts.length ? `<h3>${aeText('Additional AliExpress accounts')}</h3>
+          <p class="muted">${aeText('The default account handles orders and standard imports.')}</p>
+          ${extraAccounts.map((account) => `<div>
+            <p><bdi>${esc(account.account)}</bdi> <span class="pill ${account.needs_reauth_soon ? 'warn' : 'ok'}">${aeText(account.needs_reauth_soon ? 'Reconnect soon' : 'Connected')}</span></p>
+            ${isAdmin() ? `<form data-ae-test="${esc(account.id)}">
+              <label>${aeText('AliExpress product link or ID')} <input name="link" required maxlength="500" dir="ltr"></label>
+              <button class="btn ghost" type="submit">${aeText('Test product access')}</button>
+              <p role="status"></p>
+            </form>` : ''}
+          </div>`).join('')}` : ''}`;
+      const aeAdd = aeEl.querySelector('#aeadd');
+      if (aeAdd) aeAdd.onclick = async () => {
+        try { location.href = (await api('/api/admin/aliexpress/accounts/connect', 'POST')).url; }
+        catch (error) { alert(KinanLang.t(error.message)); }
+      };
+      aeEl.querySelectorAll('[data-ae-test]').forEach((form) => {
+        form.onsubmit = async (event) => {
+          event.preventDefault();
+          const button = form.querySelector('button');
+          const result = form.querySelector('[role="status"]');
+          button.disabled = true;
+          result.textContent = '';
+          try {
+            const product = await api(`/api/admin/aliexpress/accounts/${encodeURIComponent(form.dataset.aeTest)}/test`, 'POST', { link: form.elements.link.value });
+            result.textContent = product.title;
+          } catch (error) {
+            result.textContent = KinanLang.t(error.message);
+          } finally {
+            button.disabled = false;
+          }
+        };
+      });
       const aeC = $('#aeconn'); if (aeC) aeC.onclick = async () => { try { location.href = (await api('/api/admin/aliexpress/connect', 'POST')).url; } catch (e) { alert(e.message); } };
       const x = $('#aedis'); if (x) x.onclick = async () => { if (confirm('Disconnect AliExpress? New AliExpress orders will need to be placed by hand.')) { await api('/api/admin/aliexpress/disconnect', 'POST'); render(); } };
     }).catch((error) => {
