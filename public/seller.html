@@ -447,23 +447,24 @@ async function catalogPage(qs = '') {
   $$('[data-kadd]').forEach((b) => b.onclick = () => catalogAdd(b.dataset.kadd));
   if (P.get('add')) catalogAdd(P.get('add')).catch((e) => toast(e.message));
 }
-async function catalogAdd(id) {
-  const box = $('#kdlg'); box.innerHTML = '<div class="skeleton" style="height:160px"></div>'; box.scrollIntoView({ behavior: 'smooth' });
-  const d = await api(`/api/seller/kinan-catalog/${id}`);
+async function catalogAdd(id, box = $('#kdlg'), offer = null) {
+  box.innerHTML = '<div class="skeleton" style="height:160px"></div>'; box.scrollIntoView({ behavior: 'smooth' });
+  const d = offer || await api(`/api/seller/kinan-catalog/${id}`);
+  if (!box.isConnected) return;
   box.innerHTML = `<div class="panel stack"><h2 style="margin:0">${esc(d.title)}</h2>
     <div class="photos">${d.images.slice(0, 6).map((u) => `<img src="${esc(u)}" alt="" loading="lazy" referrerpolicy="no-referrer">`).join('')}</div>
     <div class="scroll"><table class="small" style="width:100%"><thead><tr><th style="text-align:left">Option</th><th>Kinan price</th><th>Your price</th><th>Your profit*</th></tr></thead><tbody>
       ${d.options.map((o) => `<tr><td>${esc(o.props)}</td><td class="num">${o.kinan_price.toFixed(2)}</td><td class="num"><input type="number" step="0.01" min="${(o.kinan_price + 0.01).toFixed(2)}" data-kp="${o.kinan_price}" data-sku="${esc(o.mp_sku_id)}" value="${o.suggested_price.toFixed(2)}" style="width:90px"></td><td class="num" data-pf></td></tr>`).join('')}</tbody></table></div>
     <p class="muted small">*Before Kinan’s commission: ${esc(shop?.profit_commission_pct ?? 20)}% of this profit. ${d.delivery_days ? `Delivery to the customer: about ${esc(d.delivery_days)} days.` : ''}</p>
     <div class="row"><button class="btn" id="kgo">Add to my shop</button><button class="btn ghost" id="kno" type="button">Cancel</button><span class="error" id="ke"></span></div></div>`;
-  const calc = () => $$('[data-sku]').forEach((i) => { const pf = Number(i.value) - Number(i.dataset.kp); i.closest('tr').querySelector('[data-pf]').innerHTML = `<b class="${pf > 0 ? 'ok' : 'bad'}">${pf.toFixed(2)}</b>`; });
-  $$('[data-sku]').forEach((i) => i.oninput = calc); calc();
-  $('#kno').onclick = () => { box.innerHTML = ''; };
-  $('#kgo').onclick = async () => {
-    const prices = {}; $$('[data-sku]').forEach((i) => { prices[i.dataset.sku] = Number(i.value); });
-    $('#kgo').disabled = true;
+  const calc = () => $$('[data-sku]', box).forEach((i) => { const pf = Number(i.value) - Number(i.dataset.kp); i.closest('tr').querySelector('[data-pf]').innerHTML = `<b class="${pf > 0 ? 'ok' : 'bad'}">${pf.toFixed(2)}</b>`; });
+  $$('[data-sku]', box).forEach((i) => i.oninput = calc); calc();
+  $('#kno', box).onclick = () => { box.innerHTML = ''; };
+  $('#kgo', box).onclick = async () => {
+    const prices = {}; $$('[data-sku]', box).forEach((i) => { prices[i.dataset.sku] = Number(i.value); });
+    $('#kgo', box).disabled = true;
     try { await api(`/api/seller/kinan-catalog/${id}`, 'POST', { prices }); toast('Added to your shop — it is live'); route(); }
-    catch (e) { $('#ke').textContent = e.message; $('#kgo').disabled = false; }
+    catch (e) { $('#ke', box).textContent = e.message; $('#kgo', box).disabled = false; }
   };
 }
 const sourceDomains = {
@@ -508,18 +509,6 @@ function addStart() {
         <div class="error small" id="product-link-error" role="alert"></div>
       </form>
       <div id="external-product-preview" class="stack"></div>
-      <details id="product-tools">
-        <summary>Other ways to add products</summary>
-        <div class="stack" style="margin-top:12px">
-          <div class="product-tool-grid">
-            ${(shop.product_sources || []).map((source) => productToolCard(source)).join('')}
-          </div>
-          <div class="product-tool-grid">
-            ${productToolCard({ id: 'manual', label: 'Add manually', href: '#/manual' }, '✎')}
-            ${productToolCard({ id: 'csv', label: 'Upload a spreadsheet', panel: 'csv' }, '⇪')}
-          </div>
-        </div>
-      </details>
       <section class="stack" id="product-panel-taobao" data-product-source="taobao" hidden><div class="srchead"><span class="srcico tb">淘</span><div><b>From Taobao</b><div class="muted small">Ships to Kinan’s China warehouse, is checked, then sent with the customer’s other items.</div></div></div>
         ${sup && connected ? `<form class="stack" id="lf"><label class="field">Taobao or Tmall link<input name="link" required placeholder="https://item.taobao.com/item.htm?id=…" autocomplete="off"></label>
           <span class="muted small">You can also paste just the product ID.</span><div class="error" id="taobao-import-error" role="alert"></div><button class="btn" id="go">Import product</button></form>`
@@ -546,6 +535,18 @@ function addStart() {
       <section id="product-panel-ebay" data-product-source="ebay" hidden>
         <a class="ebaycta" href="#/ebay">${cfg.ebay_icon ? `<span class="srcico ebayico img"><img src="${esc(cfg.ebay_icon)}" alt="eBay"></span>` : '<span class="srcico ebayico">eBay</span>'}<div><b>Sell on eBay</b><div class="muted small">Your products from European and UK warehouses can also be sold on Kinan’s eBay shop. Kinan ships every order.</div><div class="small" id="ebaystat"></div></div><span class="btn sm">Open</span></a>
       </section>
+      <details id="product-tools">
+        <summary>Other ways to add products</summary>
+        <div class="stack" style="margin-top:12px">
+          <div class="product-tool-grid">
+            ${(shop.product_sources || []).map((source) => productToolCard(source)).join('')}
+          </div>
+          <div class="product-tool-grid">
+            ${productToolCard({ id: 'manual', label: 'Add manually', href: '#/manual' }, '✎')}
+            ${productToolCard({ id: 'csv', label: 'Upload a spreadsheet', panel: 'csv' }, '⇪')}
+          </div>
+        </div>
+      </details>
     </section>`;
   const panels = $$('[data-product-source]', v);
   const tools = $$('[data-product-tool]', v);
@@ -723,9 +724,12 @@ function addStart() {
       ${product.description ? `<p dir="auto" data-no-tr>${esc(plain(product.description).slice(0, 500))}</p>` : ''}
       ${product.min_price > 0 ? `<div class="row"><span>Store price</span><strong>${esc(money(product.min_price, product.currency))}</strong></div>` : ''}
       ${offer
-        ? `<a class="btn ghost" href="#/catalog?add=${encodeURIComponent(offer.id)}">Set selling price</a>`
+        ? '<button type="button" class="btn ghost" id="kinan-link-price">Set selling price</button><div id="kinan-link-pricing"></div>'
         : '<p class="muted small">This Kinan product is not available for resale.</p>'}
     </div>`;
+    if (offer) $('#kinan-link-price').onclick = () => {
+      catalogAdd(offer.id, $('#kinan-link-pricing'), offer).catch((err) => { error.textContent = err.message; });
+    };
   };
 
   const imports = {
