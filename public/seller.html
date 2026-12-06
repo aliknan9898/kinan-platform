@@ -475,12 +475,14 @@ const sourceDomains = {
 };
 function classifyProductLink(text) {
   const match = text.trim().match(/https?:\/\/[^\s「」【】"'<>，。]+/i);
-  if (!match) return null;
+  const bare = text.trim().match(/^(?:[a-z0-9-]+\.)+[a-z]{2,}(?:[/?#][^\s]*)?$/i);
+  if (!match && !bare) return null;
   let url;
-  try { url = new URL(match[0]); } catch { return null; }
-  if (url.username || url.password || url.port || url.href.length > 500) return null;
+  try { url = new URL(match ? match[0] : 'https://' + bare[0]); } catch { return null; }
+  if (url.username || url.password || url.port) return null;
   const source = Object.keys(sourceDomains).find((key) => sourceDomains[key].some((domain) =>
     url.hostname === domain || url.hostname.endsWith('.' + domain)));
+  if (url.href.length > (source === 'kinan' ? 2000 : 500)) return null;
   return { link: url.href, source: source || 'external' };
 }
 
@@ -702,10 +704,28 @@ function addStart() {
   };
   if (lf) lf.onsubmit = (e) => { e.preventDefault(); return importTaobao(lf.link.value.trim()); };
   const importKinan = async (link) => {
-    const id = (link.match(/lst_[A-Za-z0-9]+/) || [])[0];
+    const url = new URL(link);
+    const productPath = /^\/p\/([\w-]{1,80})\/?$/;
+    const hashPath = url.hash.slice(1).split('?')[0];
+    const id = (hashPath.match(productPath) || url.pathname.match(productPath))?.[1];
     if (!id) throw new Error('Paste the link of a product page on kinan.shop');
-    await api(`/api/seller/kinan-catalog/${id}`);
-    if (box.isConnected) location.hash = `#/catalog?add=${encodeURIComponent(id)}`;
+    const [product, offer] = await Promise.all([
+      api(`/api/catalog/${id}?prefetch=1`),
+      api(`/api/seller/kinan-catalog/${id}`).catch((err) => {
+        if (err.status !== 404) throw err;
+        return null;
+      }),
+    ]);
+    if (!externalPreview.isConnected) return;
+    externalPreview.innerHTML = `<div class="stack">
+      ${product.images?.[0] ? K.img(product.images[0], 240, 'class="thumb" alt=""') : ''}
+      <b dir="auto" data-no-tr>${esc(product.title)}</b>
+      ${product.description ? `<p dir="auto" data-no-tr>${esc(plain(product.description).slice(0, 500))}</p>` : ''}
+      ${product.min_price > 0 ? `<div class="row"><span>Store price</span><strong>${esc(money(product.min_price, product.currency))}</strong></div>` : ''}
+      ${offer
+        ? `<a class="btn ghost" href="#/catalog?add=${encodeURIComponent(offer.id)}">Set selling price</a>`
+        : '<p class="muted small">This Kinan product is not available for resale.</p>'}
+    </div>`;
   };
 
   const imports = {
@@ -715,10 +735,15 @@ function addStart() {
     cj: cjf && cjOpen,
     banggood: bgform && importBanggood,
   };
-  $('#product-link-form').onsubmit = async (e) => {
+  const linkForm = $('#product-link-form');
+  const linkInput = $('#product-link');
+  linkInput.onpaste = () => setTimeout(() => {
+    if (linkForm.isConnected && linkInput.value.trim()) linkForm.requestSubmit();
+  }, 0);
+  linkForm.onsubmit = async (e) => {
     e.preventDefault();
     if (previewButton.disabled) return;
-    const productLink = classifyProductLink($('#product-link').value);
+    const productLink = classifyProductLink(linkInput.value);
     externalPreview.innerHTML = '';
     error.textContent = '';
     showSource(null, true);
@@ -728,6 +753,7 @@ function addStart() {
     }
     const { link, source } = productLink;
     previewButton.disabled = true;
+    linkInput.readOnly = true;
     previewButton.textContent = 'Getting product details…';
     try {
       if (source !== 'external') {
@@ -759,6 +785,7 @@ function addStart() {
       }
     } finally {
       previewButton.disabled = false;
+      linkInput.readOnly = false;
       previewButton.textContent = 'Get product details';
     }
   };
