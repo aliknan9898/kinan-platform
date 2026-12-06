@@ -149,11 +149,12 @@
   .preview-card .tag { position: absolute; inset-inline-start: 10px; bottom: 10px; }
   .vrow { display: grid; grid-template-columns: 2fr 1fr 1fr 1fr auto; gap: 8px; align-items: end; padding-bottom: 8px; border-bottom: 1px solid var(--line); }
   @media (max-width: 600px) { .vrow { grid-template-columns: 1fr 1fr 1fr auto; } .vrow .vname { grid-column: 1 / -1; } }
-  .ebaycta { display: flex; align-items: center; gap: 14px; text-decoration: none; color: inherit; margin-bottom: 14px; max-width: 1100px; border: 1.5px solid var(--jade, #0e7c66); }
+  .ebaycta { display: flex; align-items: center; flex-wrap: wrap; gap: 12px; text-decoration: none; color: inherit; }
   .ebaycta > div { flex: 1; } .ebayico { width: 46px; height: 46px; background: linear-gradient(135deg, var(--jade, #4b319b), #13245a); color: #fff; font-size: 14px; font-weight: 800; letter-spacing: -.2px; position: relative; box-shadow: 0 4px 12px rgba(14,124,102,.25); }
   .ebayico::after { content: ""; position: absolute; top: 5px; inset-inline-end: 5px; width: 7px; height: 7px; border-radius: 50%; background: #f4b400; }
   .ebayico.img { background: #fff; border: 1px solid var(--line); box-shadow: none; padding: 5px; } .ebayico.img::after { display: none; } .ebayico img { width: 100%; height: 100%; object-fit: contain; }
-  .srcgrid { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 12px; align-items: start; max-width: 1100px; }
+  .product-source-box { max-width: 720px; min-width: 0; grid-template-columns: minmax(0, 1fr); overflow-wrap: anywhere; }
+  .product-source-box [data-product-source][hidden] { display: none; }
   .srchead { display: flex; gap: 12px; align-items: flex-start; }
   .srcico { flex: none; width: 40px; height: 40px; border-radius: 12px; display: grid; place-items: center; font-weight: 800; color: #fff; }
   .srcico.tb { background: #ff5000; } .srcico.ae { background: #e62e04; font-size: 14px; } .srcico.mn { background: var(--jade); }
@@ -456,48 +457,68 @@ async function catalogAdd(id) {
     catch (e) { $('#ke').textContent = e.message; $('#kgo').disabled = false; }
   };
 }
-function addStart(err = '') {
+function addStart() {
   const v = $('#view');
   const connected = cfg.taobao_kinan || shop.taobao?.connected;
   const sup = Boolean(shop?.supplier_imports);
   v.innerHTML = `<div class="head"><div><h1>Add product</h1><p class="muted">Choose where your product comes from.</p></div></div>
-    <a class="panel ebaycta" href="#/ebay">${cfg.ebay_icon ? `<span class="srcico ebayico img"><img src="${esc(cfg.ebay_icon)}" alt="eBay"></span>` : '<span class="srcico ebayico">eBay</span>'}<div><b>Sell on eBay</b><div class="muted small">Your products from European and UK warehouses can also be sold on Kinan’s eBay shop. Kinan ships every order.</div><div class="small" id="ebaystat"></div></div><span class="btn sm">Open</span></a>
-    <div class="srcgrid">
-      <section class="panel stack srccard"><div class="srchead"><span class="srcico mn">K</span><div><b>From the Kinan catalogue</b><div class="muted small">Ready products, checked by Kinan, with clear photos and delivery in 15 days or less. You set your price; Kinan buys and ships each order.</div></div></div>
+    <section class="panel stack product-source-box">
+      <label class="field" for="product-source">Product source
+        <select id="product-source">
+          <option value="kinan">Kinan catalogue</option>
+          <option value="taobao">Taobao / Tmall</option>
+          <option value="aliexpress">AliExpress</option>
+          <option value="cj">CJdropshipping</option>
+          <option value="banggood">Banggood</option>
+          <option value="manual">Add manually</option>
+          <option value="csv">Upload a spreadsheet</option>
+          <option value="ebay">Sell on eBay</option>
+        </select>
+      </label>
+      <section class="stack" data-product-source="kinan"><div class="srchead"><span class="srcico mn">K</span><div><b>From the Kinan catalogue</b><div class="muted small">Ready products, checked by Kinan, with clear photos and delivery in 15 days or less. You set your price; Kinan buys and ships each order.</div></div></div>
         <a class="btn" href="#/catalog">Browse the Kinan catalogue</a>
         <form class="stack" id="klink" style="gap:6px"><label class="small muted" for="klinkin">Or paste a Kinan product link</label>
           <div class="row" style="gap:8px"><input id="klinkin" placeholder="https://kinan.shop/#/p/…" style="flex:1;min-width:0" autocomplete="off"><button class="btn ghost">Add</button></div>
           <span class="error small" id="klinkerr"></span></form>
       </section>
-      <section class="panel stack srccard"><div class="srchead"><span class="srcico tb">淘</span><div><b>From Taobao</b><div class="muted small">Ships to Kinan’s China warehouse, is checked, then sent with the customer’s other items.</div></div></div>
+      <section class="stack" data-product-source="taobao" hidden><div class="srchead"><span class="srcico tb">淘</span><div><b>From Taobao</b><div class="muted small">Ships to Kinan’s China warehouse, is checked, then sent with the customer’s other items.</div></div></div>
         ${sup && connected ? `<form class="stack" id="lf"><label class="field">Taobao or Tmall link<input name="link" required placeholder="https://item.taobao.com/item.htm?id=…" autocomplete="off"></label>
-          <span class="muted small">You can also paste just the product ID.</span><div class="error">${esc(err)}</div><button class="btn" id="go">Import product</button></form>`
+          <span class="muted small">You can also paste just the product ID.</span><div class="error" id="taobao-import-error" role="alert"></div><button class="btn" id="go">Import product</button></form>`
         : `<p class="small">${sup ? 'Supplier connection is unavailable.' : 'Supplier import is disabled for this account.'}</p>`}
       </section>
-      <section class="panel stack srccard"><div class="srchead"><span class="srcico ae">AE</span><div><b>From AliExpress</b><div class="muted small">Ships straight to the customer · about ${esc(cfg.aliexpress?.delivery_days || '7–15')} days.</div></div></div>
+      <section class="stack" data-product-source="aliexpress" hidden><div class="srchead"><span class="srcico ae">AE</span><div><b>From AliExpress</b><div class="muted small">Ships straight to the customer · about ${esc(cfg.aliexpress?.delivery_days || '7–15')} days.</div></div></div>
         ${sup && cfg.aliexpress?.import ? `<form class="stack" id="aef"><label class="field">AliExpress link<input name="link" required placeholder="Share link from the app, or …/item/1005….html" autocomplete="off"></label><div class="error" id="aee"></div><button class="btn" id="aego">Import from AliExpress</button></form><div id="aeprev"></div>`
         : sup ? `<p class="small">Add the title, photos and price yourself; Kinan orders it on AliExpress when it sells.</p><a class="btn" href="#/manual?ae">Add AliExpress product</a>` : `<p class="small">Supplier import is disabled for this account.</p>`}
       </section>
-      <section class="panel stack srccard"><div class="srchead"><span class="srcico ae" style="background:#1f6feb">CJ</span><div><b>From CJdropshipping</b><div class="muted small">Ships from CJ straight to the customer. Kinan orders and pays CJ for you; shipping is added at checkout.</div></div></div>
+      <section class="stack" data-product-source="cj" hidden><div class="srchead"><span class="srcico ae" style="background:#1f6feb">CJ</span><div><b>From CJdropshipping</b><div class="muted small">Ships from CJ straight to the customer. Kinan orders and pays CJ for you; shipping is added at checkout.</div></div></div>
         ${sup && cfg.cj ? `<form class="stack" id="cjf"><label class="field">Search CJ, or paste a CJ link / SKU<input name="q" required placeholder="e.g. desk lamp — or https://cjdropshipping.com/product/…-p-….html" autocomplete="off"></label><div class="error" id="cje"></div><button class="btn" id="cjgo">Search CJ</button></form><div id="cjprev" class="stack"></div>` : `<p class="small">${sup ? 'Supplier connection is unavailable.' : 'Supplier import is disabled for this account.'}</p>`}
       </section>
-      <section class="panel stack srccard"><div class="srchead"><span class="srcico ae" style="background:#ff6e26">BG</span><div><b>From Banggood</b><div class="muted small">Ships from Banggood straight to the customer — from its UK warehouse when it has the item. Kinan orders it for you; shipping is added at checkout.</div></div></div>
+      <section class="stack" data-product-source="banggood" hidden><div class="srchead"><span class="srcico ae" style="background:#ff6e26">BG</span><div><b>From Banggood</b><div class="muted small">Ships from Banggood straight to the customer — from its UK warehouse when it has the item. Kinan orders it for you; shipping is added at checkout.</div></div></div>
         ${sup && cfg.banggood ? `<form class="stack" id="bgform"><label class="field">Banggood link or product ID<input name="ref" required placeholder="https://www.banggood.com/…-p-1234567.html" autocomplete="off"></label><div class="error" id="bge"></div><button class="btn" id="bggo">Import from Banggood</button></form>
         <details id="bgbrowse"><summary class="small" style="cursor:pointer"><b>Or browse Banggood by category</b></summary>
           <div class="stack" style="margin-top:10px"><label class="field">Category<select id="bgcatsel"><option value="">Loading…</option></select></label><div id="bglist" class="stack"></div></div></details>
         <div id="bgprev" class="stack"></div>` : `<p class="small">${sup ? 'Supplier connection is unavailable.' : 'Supplier import is disabled for this account.'}</p>`}
       </section>
-      <section class="panel stack srccard"><div class="srchead"><span class="srcico mn">✎</span><div><b>Add manually</b><div class="muted small">${sup ? 'Any Taobao item — type it in yourself. Kinan buys it when it sells.' : 'Your own product — type in the title, photos, options and price.'}</div></div></div>
+      <section class="stack" data-product-source="manual" hidden><div class="srchead"><span class="srcico mn">✎</span><div><b>Add manually</b><div class="muted small">${sup ? 'Any Taobao item — type it in yourself. Kinan buys it when it sells.' : 'Your own product — type in the title, photos, options and price.'}</div></div></div>
         <a class="btn ghost" href="#/manual">Add manually</a>
       </section>
-      <section class="panel stack srccard"><div class="srchead"><span class="srcico mn">⇪</span><div><b>Upload a spreadsheet</b><div class="muted small">Many products at once from Excel or Google Sheets (saved as CSV).</div></div></div>
+      <section class="stack" data-product-source="csv" hidden><div class="srchead"><span class="srcico mn">⇪</span><div><b>Upload a spreadsheet</b><div class="muted small">Many products at once from Excel or Google Sheets (saved as CSV).</div></div></div>
         <p class="small">Columns: title, price, stock, option, cost_cny, category, weight_kg, source_link, image_urls, description. Rows with the same title become one product with options. Leave the price empty to use your markup on cost_cny.</p>
         <div class="row"><a class="btn ghost sm" id="csvtpl" download="kinan-products.csv">Download template</a><label class="btn sm" style="cursor:pointer">Choose CSV file<input type="file" accept=".csv,text/csv" hidden id="csvf"></label></div>
         <div id="csvout"></div>
       </section>
-    </div>`;
-  api('/api/seller/ebay').then((d) => { const el = $('#ebaystat'); if (!el) return; const live = d.products.filter((p) => p.status === 'live').length; const ready = d.products.filter((p) => p.status === 'ready').length;
-    el.innerHTML = !d.enabled ? '<span class="pill">Off</span>' : d.mode === 'own' ? (d.own?.connected ? `<span class="pill ok">Your eBay account</span> ${live} on eBay · ${ready} ready` : '<span class="pill warn">Connect your eBay account</span>') : d.approved ? `<span class="pill ok">Kinan’s eBay shop</span> ${live} on eBay · ${ready} ready` : '<span class="pill warn">Waiting for Kinan’s approval</span>'; }).catch(() => {});
+      <section data-product-source="ebay" hidden>
+        <a class="ebaycta" href="#/ebay">${cfg.ebay_icon ? `<span class="srcico ebayico img"><img src="${esc(cfg.ebay_icon)}" alt="eBay"></span>` : '<span class="srcico ebayico">eBay</span>'}<div><b>Sell on eBay</b><div class="muted small">Your products from European and UK warehouses can also be sold on Kinan’s eBay shop. Kinan ships every order.</div><div class="small" id="ebaystat"></div></div><span class="btn sm">Open</span></a>
+      </section>
+    </section>`;
+  const source = $('#product-source');
+  const panels = $$('[data-product-source]', v);
+  source.onchange = () => {
+    panels.forEach((panel) => { panel.hidden = panel.dataset.productSource !== source.value; });
+  };
+  const ebayStatus = $('#ebaystat');
+  api('/api/seller/ebay').then((d) => { if (!ebayStatus.isConnected) return; const live = d.products.filter((p) => p.status === 'live').length; const ready = d.products.filter((p) => p.status === 'ready').length;
+    ebayStatus.innerHTML = !d.enabled ? '<span class="pill">Off</span>' : d.mode === 'own' ? (d.own?.connected ? `<span class="pill ok">Your eBay account</span> ${live} on eBay · ${ready} ready` : '<span class="pill warn">Connect your eBay account</span>') : d.approved ? `<span class="pill ok">Kinan’s eBay shop</span> ${live} on eBay · ${ready} ready` : '<span class="pill warn">Waiting for Kinan’s approval</span>'; }).catch(() => {});
   $('#csvtpl').href = 'data:text/csv;charset=utf-8,' + encodeURIComponent('\ufefftitle,price,stock,option,cost_cny,category,weight_kg,source_link,image_urls,description\nWaterproof jacket,39,20,Black / L,129,men,0.9,https://item.taobao.com/item.htm?id=123,https://img.alicdn.com/example1.jpg,Warm fleece lining\nWaterproof jacket,39,15,Black / XL,129,men,0.9,,,\n');
   $('#csvf').onchange = async (e) => {
     const file = e.target.files[0]; if (!file) return;
@@ -605,14 +626,20 @@ function addStart(err = '') {
   const lf = $('#lf');
   if (lf) lf.onsubmit = async (e) => {
     e.preventDefault(); const link = e.target.link.value.trim();
-    $('#go').disabled = true; $('#go').textContent = 'Fetching from Taobao…';
+    const button = $('#go'); const error = $('#taobao-import-error');
+    button.disabled = true; button.textContent = 'Fetching from Taobao…';
+    error.textContent = '';
     try {
       const p = await api('/api/seller/products/preview', 'POST', { link });
       const existing = (await api('/api/seller/products')).find((x) => x.taobao_item_id === p.taobao_item_id);
       if (existing) { toast('You already have this product — opening it'); location.hash = `#/edit/${existing.id}`; return; }
       draft = { mode: 'new', link: p.taobao_item_id, taobao_item_id: p.taobao_item_id, item_type: p.item_type, title: p.title, description: plain(p.description), taobao_images: p.images, own_images: [], skus: p.skus.map((s) => ({ ...s, price: s.suggested_price })) };
       location.hash = '#/review';
-    } catch (err2) { addStart(err2.message); }
+    } catch (err2) {
+      error.textContent = err2.message;
+      button.disabled = false;
+      button.textContent = 'Import product';
+    }
   };
   const kl = $('#klink');
   if (kl) kl.onsubmit = async (e) => {
