@@ -70,3 +70,36 @@ test('returning in a different delivery market renders fresh results and starts 
   assert.equal(context.window.scrollY, 0);
   assert.deepEqual(renders, ['#/', '#/p/lamp', '#/']);
 });
+
+
+test('search displays a shop logo and opens the shop while product suggestions are still loading', async () => {
+  const block = html.slice(html.indexOf('const shopMatches ='), html.indexOf('K.onUnauthorized ='));
+  const box = {
+    innerHTML: '', classList: { toggle() {}, remove() {} },
+    addEventListener(event, fn) { this[event] = fn; },
+    querySelectorAll() { return []; }
+  };
+  const input = {
+    value: 'Little Ne', addEventListener(event, fn) { this[event] = fn; }, blur() {}
+  };
+  const form = { q: input, querySelector: () => ({}), classList: { toggle() {} } };
+  const context = {
+    $: (id) => id === '#sf' ? form : box,
+    clearTimeout, setTimeout, URLSearchParams, esc: String,
+    ICONS: { search: '<svg></svg>' }, shopLogo: (shop) => `<img src="${shop.logo}" alt="">`,
+    location: { hash: '#/' },
+    api: (url) => url.startsWith('/api/shops?')
+      ? Promise.resolve([{ id: 'sel_nest', name: 'Little Nest', logo: '/assets/shop-littlenest-logo.png' }])
+      : new Promise(() => {})
+  };
+  vm.runInNewContext(block, context);
+  input.blur = () => {};
+  input.focus();
+  await new Promise((resolve) => setImmediate(resolve));
+  assert.match(box.innerHTML, /href="#\/s\/sel_nest".*shop-littlenest-logo\.png.*Little Nest/);
+  const links = [{ getAttribute: () => '#/s/sel_nest', classList: { toggle() {} }, dataset: {} }];
+  box.querySelectorAll = () => links;
+  input.keydown({ key: 'ArrowDown', preventDefault() {} });
+  form.onsubmit({ preventDefault() {} });
+  assert.equal(context.location.hash, '#/s/sel_nest');
+});

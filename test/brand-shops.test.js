@@ -41,6 +41,18 @@ test('company shops: create, PDF, first sign-in, fill', async (t) => {
   assert.strictEqual(again.body.created, 0); assert.ok(!again.body.pdf);
   assert.strictEqual(db.sellers.all((s) => s.brand_slug).length, 10);
 
+  const exactMatch = await api('GET', '/api/shops?q=LiTTLe%20nEST');
+  assert.deepStrictEqual(exactMatch.body, [{
+    id: made.body.shops.find((x) => x.slug === 'littlenest').id,
+    name: 'Little Nest', logo: '/assets/shop-littlenest-logo.png'
+  }]);
+  assert.strictEqual((await api('GET', '/api/shops?q=Lumen%20Lo')).body[0].name, 'Lumen & Loft');
+  assert.deepStrictEqual((await api('GET', '/api/shops?q=nonexistent')).body, []);
+  const littleShop = exactMatch.body[0];
+  db.sellers.update(littleShop.id, { status: 'paused' });
+  assert.deepStrictEqual((await api('GET', '/api/shops?q=Little')).body, []);
+  db.sellers.update(littleShop.id, { status: 'active' });
+
   // shop page: own name, logo, cover, description, operator
   const shop = db.sellers.find((s) => s.brand_slug === 'casanova');
   const page = await api('GET', `/api/shops/${shop.id}`);

@@ -89,6 +89,7 @@
   .ssug a { display: grid; grid-template-columns: 40px minmax(0, 1fr) auto; gap: 10px; align-items: center; padding: 6px 10px; border-radius: 12px; text-decoration: none; color: inherit; font-size: 14px; }
   .ssug a:hover, .ssug a.on { background: var(--chip); }
   .ssug a .si { width: 40px; height: 40px; border-radius: 10px; background: var(--chip); object-fit: cover; display: grid; place-items: center; color: var(--muted); overflow: hidden; }
+  .ssug a .si .slogo { width: 100%; height: 100%; border: 0; border-radius: inherit; }
   .ssug a .si svg { width: 18px; height: 18px; }
   .ssug a span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .ssug a small { color: var(--muted); }
@@ -402,7 +403,7 @@ dialog.cdlg { width: min(520px, 100vw); max-height: min(720px, 100dvh); border-r
     <span id="brand"></span>
     <form class="search grow" id="sf" role="search" autocomplete="off">
       <span class="sico" id="sicon"></span>
-      <input name="q" type="search" enterkeyhint="search" placeholder="Search products or shops" aria-label="Search products" autocomplete="off">
+      <input name="q" type="search" enterkeyhint="search" placeholder="Search products or shops" aria-label="Search products or shops" autocomplete="off">
       <button type="button" class="sclear" aria-label="Clear">×</button>
       <button type="button" class="scam" id="scam" aria-label="Search by photo" title="Search by photo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8.5A2.5 2.5 0 0 1 6.5 6h1.6l1.4-2h5l1.4 2h1.6A2.5 2.5 0 0 1 20 8.5v8A2.5 2.5 0 0 1 17.5 19h-11A2.5 2.5 0 0 1 4 16.5z"/><circle cx="12" cy="12.3" r="3.4"/></svg></button>
       <input type="file" accept="image/*" id="scamfile" hidden>
@@ -805,13 +806,14 @@ function renderTabbar() {
   }).join('');
 }
 // ---------- search bar with suggestions ----------
+const shopMatches = (q) => api(`/api/shops?${new URLSearchParams({ q })}`);
 const Search = (() => {
   const f = $('#sf'), input = f.q, box = $('#ssug');
   const KEY = 'kinan_recent_q';
   const recent = () => { try { return JSON.parse(localStorage.getItem(KEY) || '[]'); } catch { return []; } };
   const remember = (q) => { try { localStorage.setItem(KEY, JSON.stringify([q, ...recent().filter((x) => x.toLowerCase() !== q.toLowerCase())].slice(0, 6))); } catch {} };
   let timer = null, seq = 0, idx = -1;
-  const close = () => { box.classList.remove('open'); idx = -1; };
+  const close = () => { clearTimeout(timer); seq++; box.classList.remove('open'); idx = -1; };
   const sync = () => f.classList.toggle('has-text', input.value.length > 0);
   const go = (q) => { q = q.trim(); close(); input.blur(); if (q) remember(q); location.hash = q ? `#/search/${encodeURIComponent(q)}` : '#/'; };
   const open = (html) => { box.innerHTML = html; box.classList.toggle('open', Boolean(html)); idx = -1; };
@@ -819,17 +821,28 @@ const Search = (() => {
     const r = recent();
     open(r.length ? `<div class="sh"><span>Recent searches</span><button type="button" data-clear>Clear</button></div>${r.map((q) => `<a href="#/search/${encodeURIComponent(q)}" data-q="${esc(q)}"><span class="si">${ICONS.search}</span><span>${esc(q)}</span></a>`).join('')}` : '');
   }
-  async function suggest(q) {
+  function suggest(q) {
     const my = ++seq;
-    try {
-      const d = await api(`/api/catalog?${new URLSearchParams({ q, limit: 6, view: 'card' })}`);
+    let shops = [], products = [];
+    const paint = () => {
       if (my !== seq || input.value.trim() !== q) return;
-      open(`<a href="#/search/${encodeURIComponent(q)}" data-q="${esc(q)}"><span class="si">${ICONS.search}</span><span>Search for “${esc(q)}”</span></a>` +
-        d.items.map((p) => `<a href="#/p/${esc(p.id)}">${p.images[0] ? `<img class="si" src="${esc(p.images[0])}" alt="" loading="lazy" referrerpolicy="no-referrer">` : `<span class="si">${ICONS.box}</span>`}<span dir="auto">${esc(T(p))}</span><small>${money(p.min_price, p.currency)}</small></a>`).join(''));
-    } catch {}
+      const selected = idx >= 0 ? box.querySelectorAll('a')[idx]?.getAttribute('href') : null;
+      open(shops.map((shop) => `<a href="#/s/${encodeURIComponent(shop.id)}"><span class="si">${shopLogo(shop)}</span><span dir="auto" data-no-tr>${esc(shop.name)}</span><small>Shop</small></a>`).join('') +
+        `<a href="#/search/${encodeURIComponent(q)}" data-q="${esc(q)}"><span class="si">${ICONS.search}</span><span>Search for “${esc(q)}”</span></a>` +
+        products.map((p) => `<a href="#/p/${esc(p.id)}">${p.images[0] ? `<img class="si" src="${esc(p.images[0])}" alt="" loading="lazy" referrerpolicy="no-referrer">` : `<span class="si">${ICONS.box}</span>`}<span dir="auto">${esc(T(p))}</span><small>${money(p.min_price, p.currency)}</small></a>`).join(''));
+      if (selected) {
+        const links = [...box.querySelectorAll('a')];
+        idx = links.findIndex((link) => link.getAttribute('href') === selected);
+        links[idx]?.classList.add('on');
+      }
+    };
+    paint();
+    shopMatches(q).then((matches) => { shops = matches; paint(); }).catch(() => {});
+    api(`/api/catalog?${new URLSearchParams({ q, limit: 6, view: 'card' })}`)
+      .then((d) => { products = d.items || []; paint(); }).catch(() => {});
   }
   input.addEventListener('input', () => {
-    sync(); clearTimeout(timer); const q = input.value.trim();
+    close(); sync(); const q = input.value.trim();
     if (!q) return showRecent();
     timer = setTimeout(() => suggest(q), 220);
   });
@@ -838,7 +851,8 @@ const Search = (() => {
     const items = [...box.querySelectorAll('a')];
     if (e.key === 'Escape') return close();
     if (!items.length || !['ArrowDown', 'ArrowUp'].includes(e.key)) return;
-    e.preventDefault(); idx = (idx + (e.key === 'ArrowDown' ? 1 : -1) + items.length) % items.length;
+    e.preventDefault();
+    idx = idx < 0 ? (e.key === 'ArrowDown' ? 0 : items.length - 1) : (idx + (e.key === 'ArrowDown' ? 1 : -1) + items.length) % items.length;
     items.forEach((a, i) => a.classList.toggle('on', i === idx));
   });
   box.addEventListener('mousedown', (e) => e.preventDefault());
@@ -847,15 +861,15 @@ const Search = (() => {
     const a = e.target.closest('a'); if (!a) return;
     if (a.dataset.q) { e.preventDefault(); input.value = a.dataset.q; sync(); go(a.dataset.q); } else close();
   });
-  input.addEventListener('blur', () => setTimeout(close, 120));
+  input.addEventListener('blur', () => setTimeout(() => { if (document.activeElement !== input) close(); }, 120));
   f.querySelector('.sclear').onclick = () => { input.value = ''; sync(); input.focus(); showRecent(); };
   f.onsubmit = (e) => {
     e.preventDefault();
     const sel = idx >= 0 ? box.querySelectorAll('a')[idx] : null;
-    if (sel) { if (sel.dataset.q) return go(sel.dataset.q); close(); location.hash = sel.getAttribute('href'); return; }
+    if (sel) { if (sel.dataset.q) return go(sel.dataset.q); close(); input.blur(); location.hash = sel.getAttribute('href'); return; }
     go(input.value);
   };
-  return { set(q) { input.value = q || ''; sync(); } };
+  return { set(q) { close(); input.value = q || ''; sync(); } };
 })();
 
 K.onUnauthorized = () => { me = null; };
@@ -1192,11 +1206,18 @@ async function home(q = '', category = '') {
     ${!q && !category && cfg.deals ? `<section class="aisle" id="dealsrow"><div class="sechead deals-head"><h2>🔥 ${KinanLang.t('Today’s deals')}</h2><span class="row" style="gap:10px"><span class="countdown" data-countdown="${cfg.deals.ends}" data-no-tr></span><a href="#/deals">${KinanLang.t('See all')} →</a></span></div><div class="xstrip" id="dealstrip">${Array.from({ length: 4 }, () => '<div class="skeleton" style="aspect-ratio:1"></div>').join('')}</div></section>` : ''}
     ${!q && !category ? '<div id="seenrow"></div>' : ''}
     ${!q && !category && depts().length ? `<div class="sechead"><h2>${KinanLang.t('Shop by department')}</h2></div><div class="depts">${depts().map((d) => `<a class="dept" href="#/x/${esc(d.id)}"><span class="di">${d.image ? `${K.img(d.image, 350, 'alt="" loading="lazy"')}` : d.emoji}</span><b>${esc(KinanLang.lang === 'ar' && d.name_ar ? d.name_ar : d.name)}</b><span class="n">${d.count}</span></a>`).join('')}</div>${depts().slice(0, 4).map((d) => `<section class="aisle"><div class="sechead"><h2>${d.emoji} ${esc(KinanLang.lang === 'ar' && d.name_ar ? d.name_ar : d.name)}</h2><a href="#/x/${esc(d.id)}">${KinanLang.t('See all')} →</a></div><div class="xstrip" data-aisle="${esc(d.id)}"></div></section>`).join('')}` : ''}
+    ${q ? '<div id="matching-shops"></div>' : ''}
     <div class="cats" id="cats"></div>
     <div class="sechead"><h2>${q ? 'Products' : category ? esc((cfg.categories || []).find((c) => c.id === category)?.en || 'Products') : 'All products'}</h2></div>
     ${toolbar()}
     <div id="results">${skeletonGrid()}</div>`;
   Search.set(q);
+  const matchPanel = v.querySelector('#matching-shops');
+  if (matchPanel) void shopMatches(q).then((matches) => {
+    if (!v.contains(matchPanel) || !matches.length) return;
+    matchPanel.innerHTML = `<section><div class="sechead"><h2>Shops</h2></div>
+      <div class="shopgrid">${matches.map((sh) => `<a class="panel shopcard" href="#/s/${encodeURIComponent(sh.id)}">${shopLogo(sh, 'lg')}<b dir="auto" data-no-tr>${esc(sh.name)}</b></a>`).join('')}</div></section>`;
+  }).catch(() => {});
   // The catalog API is paginated; keep fetching subsequent pages on demand.
   // Reset the cursor when search, category or toolbar filters change.
   let requestVersion = 0;
