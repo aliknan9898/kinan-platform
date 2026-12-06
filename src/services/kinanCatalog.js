@@ -20,22 +20,26 @@ const kinanId = () => require('./buyforme').systemSeller().id;
 let curListing = null;
 const kinanPrice = (s, l = curListing) => money(Math.max(Number(s.cost_sale || 0) * (1 + PCT() / 100), l ? require('./landed').minPrice(l, s) : 0));
 
-const isOffered = (l) => l.seller_id === kinanId() && l.status === 'active' && ['cj', 'aliexpress'].includes(l.source) && list(l.skus).some((s) => s.stock > 0 && s.cost_sale > 0);
-const offered = () => db.listings.all((l) => l.seller_id === kinanId() && l.status === 'active' && ['cj', 'aliexpress'].includes(l.source) && list(l.skus).some((s) => s.stock > 0 && s.cost_sale > 0));
+const isOffered = (l, supplierShopId) => l.seller_id === supplierShopId && l.status === 'active' && ['cj', 'aliexpress'].includes(l.source) && list(l.skus).some((s) => s.stock > 0 && s.cost_sale > 0);
 
 /** One page of the catalogue, without supplier details. */
 function browse(seller, { q = '', dept = '', page = 1 } = {}) {
-  const mine = new Set(db.listings.all((l) => l.seller_id === seller.id && l.from_kinan && l.status !== 'removed').map((l) => l.from_kinan));
+  const mine = new Set(db.listings.peek((l) => l.seller_id === seller.id && l.from_kinan && l.status !== 'removed').map((l) => l.from_kinan));
+  const supplierShopId = kinanId();
   const words = String(q).toLowerCase().split(/\s+/).filter(Boolean);
-  let items = offered().filter((l) => (!dept || list(l.collections).includes(dept)) && words.every((w) => `${l.title} ${list(l.keywords).join(' ')}`.toLowerCase().includes(w)));
+  const items = db.listings.peek((l) => {
+    if (!isOffered(l, supplierShopId) || (dept && !list(l.collections).includes(dept))) return false;
+    if (!words.length) return true;
+    const searchText = `${l.title} ${list(l.keywords).join(' ')}`.toLowerCase();
+    return words.every((word) => searchText.includes(word));
+  });
   items.sort((a, b) => (Number(b.sourcing?.quality) || 0) - (Number(a.sourcing?.quality) || 0) || (b.created_at || 0) - (a.created_at || 0));
   const per = 24; const total = items.length; const pg = Math.max(1, Math.floor(Number(page) || 1));
-  items = items.slice((pg - 1) * per, pg * per);
   const D = require('./sourcing').DEPARTMENTS;
   return {
     pct: PCT(), total, page: pg, pages: Math.max(1, Math.ceil(total / per)),
     departments: Object.entries(D).map(([id, d]) => ({ id, name: d.name || id })),
-    items: items.map((l) => {
+    items: items.slice((pg - 1) * per, pg * per).map((l) => {
       const skus = list(l.skus).filter((s) => s.stock > 0 && s.cost_sale > 0);
       const kp = Math.min(...skus.map((s) => kinanPrice(s, l)));
       return {
@@ -54,7 +58,7 @@ const original = (id) => { const l = db.listings.get(id); return l?.from_kinan ?
 function details(seller, id) {
   id = original(id);
   const l = db.listings.get(id);
-  if (!l || !offered().some((x) => x.id === id)) throw httpError(404, 'This product is not in the Kinan catalogue any more');
+  if (!l || !isOffered(l, kinanId())) throw httpError(404, 'This product is not in the Kinan catalogue any more');
   return {
     id: l.id, title: l.title, description: l.description, images: list(l.images), pct: PCT(), delivery_days: l.sourcing?.gb_days || l.sourcing?.eu_days || null,
     options: list(l.skus).filter((s) => s.stock > 0 && s.cost_sale > 0).map((s) => ({ mp_sku_id: s.mp_sku_id, props: s.props || 'Standard', stock: s.stock, kinan_price: kinanPrice(s, l), suggested_price: money(Math.max(kinanPrice(s, l) * 1.4, kinanPrice(s, l) + 2)) }))
@@ -62,12 +66,11 @@ function details(seller, id) {
 }
 
 /** Add a catalogue product to the seller's shop with their prices ({ prices: { mp_sku_id: price } } or { markup_pct }). */
-function add(seller, id, b = {}, { picked = false } = {}) {
+function add(seller, id, b = {}) {
   if (seller.status !== 'active') throw httpError(403, 'Your shop must be approved before adding products');
   id = original(id);
   const src = db.listings.get(id);
-  // `picked`: the caller already chose an offered product (brandShops.fill), so the whole catalogue is not scanned again
-  if (!src || !(picked ? isOffered(src) : offered().some((x) => x.id === id))) throw httpError(404, 'This product is not in the Kinan catalogue any more');
+  if (!src || !isOffered(src, kinanId())) throw httpError(404, 'This product is not in the Kinan catalogue any more');
   if (db.listings.find((l) => l.seller_id === seller.id && l.from_kinan === id && l.status !== 'removed')) throw httpError(409, 'This product is already in your shop');
   const pct = b.markup_pct !== undefined && b.markup_pct !== '' ? Math.min(500, Math.max(0, Number(b.markup_pct))) : null;
   const skus = list(src.skus).filter((s) => s.cost_sale > 0).map((s) => {
