@@ -68,9 +68,34 @@ test('company shops: create, PDF, first sign-in, fill', async (t) => {
   assert.ok(copy && copy.skus[0].price >= 20);
   assert.deepStrictEqual(await B.fill({ max: 10 }).then((x) => x.casanova), 0, 'never twice');
 
-  // reset: new temporary passwords for all, old sessions closed
-  const reset = await api('POST', '/api/admin/brand-shops', { reset: true }, owner);
-  assert.ok(reset.body.pdf); assert.strictEqual(db.users.find((x) => x.email === 'casanova@kinan.shop').must_change_password, true);
+  // Existing shops moved to pending by older deployments stay open after owner approval.
+  const outsider = db.sellers.insert({ shop_name: 'Independent seller', status: 'pending', operated_by_company: false });
+  B.SHOPS.forEach(({ slug }) => {
+    const seller = db.sellers.find((entry) => entry.brand_slug === slug);
+    db.sellers.update(seller.id, { status: 'pending', company_approval: null });
+  });
+  const activation = await api('POST', '/api/admin/brand-shops', { activate: true }, owner);
+  assert.strictEqual(activation.body.activated, 10);
+  assert.strictEqual((await api('POST', '/api/admin/brand-shops', { activate: true }, owner)).body.activated, 0);
+  require('../src/services/kyc').enforce();
+  assert.strictEqual(db.sellers.get(shop.id).status, 'active');
+  assert.strictEqual(db.sellers.get(outsider.id).status, 'pending');
+
+  // Reset the company logins to one generated password, forcing each account to change it.
+  const reset = await api('POST', '/api/admin/brand-shops', { reset: true, shared: true }, owner);
+  assert.ok(reset.body.pdf);
+  fs.writeFileSync(pdfFile, Buffer.from(reset.body.pdf, 'base64'));
+  if (text) {
+    const sharedPdf = execFileSync('pdftotext', ['-layout', pdfFile, '-'], { encoding: 'utf8' });
+    const sharedPassword = sharedPdf.match(/casanova@kinan\.shop\s+(\S+)/)[1];
+    for (const { slug } of B.SHOPS) {
+      const row = sharedPdf.split('\n').find((line) => line.includes(slug + '@kinan.shop'));
+      assert.strictEqual(row.trim().split(/\s+/).at(-1), sharedPassword);
+      const account = db.users.find((entry) => entry.email === slug + '@kinan.shop');
+      assert.ok(auth.checkPassword(sharedPassword, account.pass));
+      assert.strictEqual(account.must_change_password, true);
+    }
+  }
   // not for anyone but the owner
   const buyer = await api('POST', '/api/auth/register', { role: 'buyer', email: 'b@x.com', password: 'buyerpass1', name: 'B' });
   const bt = (await api('POST', '/api/auth/login', { email: 'b@x.com', password: 'buyerpass1' })).body.token;

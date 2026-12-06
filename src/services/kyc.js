@@ -112,9 +112,10 @@ function decide(sellerId, { approve, reason } = {}, by) {
 /** Every seller except the owner's own shop must be verified: shops opened before verification existed go back to "pending" until they send it. */
 function enforce() {
   const { isOwner } = require('../auth');
+  const { isCompanyApproved } = require('./brandShops');
   let n = 0;
   for (const sl of db.sellers.all((x) => !x.system && x.status === 'active' && x.kyc?.state !== 'approved')) {
-    if (isOwner(db.users.get(sl.user_id))) continue;
+    if (isOwner(db.users.get(sl.user_id)) || isCompanyApproved(sl)) continue;
     db.sellers.update(sl.id, { status: 'pending', kyc_required_at: Date.now() }); n++;
   }
   if (n) console.log(`[kyc] ${n} unverified shop(s) moved to pending until they verify`);

@@ -105,7 +105,7 @@ function sellers() {
     return {
       id: s.id, shop_name: s.shop_name, status: s.status, commission_pct: s.commission_pct, auto_pay: s.auto_pay,
       email: u?.email, created_at: s.created_at, taobao: sellerAuth.status(s), verification: require('./kyc').summary(s),
-      logo: require('./catalog').logoUrl(s), official: Boolean(s.official), paused_at: s.paused_at || null,
+      logo: require('./catalog').logoUrl(s), official: Boolean(s.official), company_approved: require('./brandShops').isCompanyApproved(s), paused_at: s.paused_at || null,
       listings: db.listings.peek((l) => l.seller_id === s.id && l.status === 'active').length,
       gross: money(led.reduce((a, l) => a + l.gross, 0)), net: money(led.reduce((a, l) => a + l.net, 0))
     };
@@ -121,7 +121,7 @@ function updateSeller(id, { status, commission_pct, verified_manually }) {
     // Pause: a temporary switch-off of a working shop (its products disappear from Kinan Shop); Resume puts it back
     if (status === 'paused' && s.status !== 'active') throw httpError(409, 'Only an active shop can be paused');
     const resuming = status === 'active' && s.status === 'paused';
-    if (status === 'active' && !resuming && s.kyc?.state !== 'approved' && !verified_manually && !s.official && !require('../auth').isOwner(db.users.get(s.user_id))) throw httpError(409, 'This seller has not been verified yet — open Review in the Identity column first');
+    if (status === 'active' && !resuming && s.kyc?.state !== 'approved' && !verified_manually && !require('./brandShops').isCompanyApproved(s) && !s.official && !require('../auth').isOwner(db.users.get(s.user_id))) throw httpError(409, 'This seller has not been verified yet — open Review in the Identity column first');
     patch.status = status;
     patch.paused_at = status === 'paused' ? Date.now() : null;
     if (status === 'active' && verified_manually && s.kyc?.state !== 'approved') patch.kyc = { ...(s.kyc || {}), state: 'approved', decided_at: Date.now(), reason: null, manual: true };

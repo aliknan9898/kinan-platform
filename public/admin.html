@@ -1583,7 +1583,7 @@ const VIEWS = {
       else if (x.verification.state !== 'none') b.push(`<button class="btn sm ghost" data-kyc="${esc(x.id)}">Identity</button>`);
       if (x.status === 'active') b.push(`<button class="btn sm ghost" data-st="paused" data-id="${esc(x.id)}" data-ask="pause" data-name="${esc(x.shop_name)}">⏸ Pause</button>`);
       if (x.status === 'paused') b.push(`<button class="btn sm" data-st="active" data-id="${esc(x.id)}">▶ Switch on</button>`);
-      if (x.status === 'suspended' && x.verification.state === 'approved') b.push(`<button class="btn sm" data-st="active" data-id="${esc(x.id)}">Re-activate</button>`);
+      if (x.status === 'suspended' && (x.verification.state === 'approved' || x.company_approved)) b.push(`<button class="btn sm" data-st="active" data-id="${esc(x.id)}">Re-activate</button>`);
       if (!x.official && (x.status === 'active' || x.status === 'paused')) b.push(`<button class="btn sm ghost danger" data-st="suspended" data-id="${esc(x.id)}" data-ask="suspend" data-name="${esc(x.shop_name)}">Suspend</button>`);
       if (x.status === 'active') b.push(`<a class="btn sm ghost" href="/#/s/${esc(x.id)}" target="_blank" rel="noopener">View shop</a>`);
       return b.join('');
@@ -1598,7 +1598,7 @@ const VIEWS = {
         ${brands ? `<details class="card" style="margin:12px 0 0"><summary><b>Company shops</b> — <span class="muted">${brands.filter((x) => x.exists).length} / ${brands.length} created</span></summary>
           <p class="muted small">Ten specialised shops run by the company under their own names, filled from the Kinan catalogue every day. Each shop page says it is operated by KINAN COMMERCE LTD.</p>
           <ul style="margin:6px 0;padding-inline-start:18px">${brands.map((x) => `<li><b>${esc(x.name)}</b> <span class="muted small">${esc(x.depts.join(', '))} · ${esc(x.email)} · ${x.exists ? `${x.products} products` : 'not created'}</span></li>`).join('')}</ul>
-          <div class="row" style="gap:8px;flex-wrap:wrap">${brands.some((x) => !x.exists) ? '<button class="btn" id="bsmake">Create the shops and download the sign-in PDF</button>' : ''}${brands.some((x) => x.exists) ? '<button class="btn ghost" id="bsreset">New temporary passwords (PDF)</button>' : ''}</div>
+          <div class="row" style="gap:8px;flex-wrap:wrap">${brands.some((x) => !x.exists) ? '<button class="btn" id="bsmake">Create the shops and download the sign-in PDF</button>' : ''}${brands.some((x) => x.status === 'pending') ? '<button class="btn" id="bsactivate">Approve and open company shops</button>' : ''}${brands.some((x) => x.exists) ? '<button class="btn ghost" id="bsreset">New temporary passwords (PDF)</button>' : ''}${brands.every((x) => x.exists) ? '<button class="btn ghost" id="bsshared">Shared temporary password (PDF)</button>' : ''}</div>
           <p class="muted small">The PDF is shown only once. Keep it private; each shop must choose its own password at the first sign-in.</p></details>` : ''}
         <p class="muted small" style="margin:10px 0 0"><b>Pause</b> switches a shop off for a while: its products disappear from Kinan Shop, its orders and earnings stay. <b>Suspend</b> is for rule breaking.</p></div>
       <div class="shoplist">${shown.map((x) => `<div class="card shoprow">
@@ -1606,16 +1606,29 @@ const VIEWS = {
           <span class="pill ${STATUS[x.status]?.[1] || ''}">${STATUS[x.status]?.[0] || esc(x.status)}</span></div>
         <div class="shopstats"><div><b>${x.listings}</b><span>Live products</span></div><div><b>${fmt(x.gross)}</b><span>Sales</span></div>
           <div><label><input type="number" min="0" max="50" step="0.5" value="${x.commission_pct}" data-com="${esc(x.id)}" aria-label="Commission %"> %</label><span>Commission</span></div>
-          <div><span class="pill ${ID[x.verification.state]?.[1] || ''}">${ID[x.verification.state]?.[0] || ''}</span>${x.paused_at ? `<span>Paused ${esc(new Date(x.paused_at).toLocaleDateString())}</span>` : ''}</div></div>
+          <div><span class="pill ${x.company_approved ? 'ok' : ID[x.verification.state]?.[1] || ''}">${x.company_approved ? 'Company shop approved' : ID[x.verification.state]?.[0] || ''}</span>${x.paused_at ? `<span>Paused ${esc(new Date(x.paused_at).toLocaleDateString())}</span>` : ''}</div></div>
         <div class="row" style="gap:6px;flex-wrap:wrap">${actions(x)}</div></div>`).join('') || '<div class="card muted">No shops here.</div>'}</div>`;
     v.querySelectorAll('[data-sg]').forEach((b) => b.onclick = () => { v.dataset.sg = b.dataset.sg; render(); });
-    const brandPdf = async (reset) => {
-      const r = await api('/api/admin/brand-shops', 'POST', { reset });
+    const brandPdf = async (reset, shared = false) => {
+      const r = await api('/api/admin/brand-shops', 'POST', { reset, shared });
       if (r.pdf) { const a = document.createElement('a'); a.href = `data:application/pdf;base64,${r.pdf}`; a.download = `kinan-shop-sign-in-${new Date().toISOString().slice(0, 10)}.pdf`; document.body.appendChild(a); a.click(); a.remove(); }
       alert(`${KinanLang.t('Shops created')}: ${r.created}`); render();
     };
     const bm = v.querySelector('#bsmake'); if (bm) bm.onclick = async () => { bm.disabled = true; try { await brandPdf(false); } catch (e) { alert(e.message); bm.disabled = false; } };
     const br = v.querySelector('#bsreset'); if (br) br.onclick = async () => { if (!confirm(KinanLang.t('Give every company shop a new temporary password? The old passwords stop working.'))) return; br.disabled = true; try { await brandPdf(true); } catch (e) { alert(e.message); br.disabled = false; } };
+    const ba = v.querySelector('#bsactivate');
+    if (ba) ba.onclick = async () => {
+      if (!confirm(KinanLang.t('Open the pending KINAN COMMERCE LTD shops to customers?'))) return;
+      ba.disabled = true;
+      try { await api('/api/admin/brand-shops', 'POST', { activate: true }); render(); }
+      catch (e) { alert(e.message); ba.disabled = false; }
+    };
+    const bs = v.querySelector('#bsshared');
+    if (bs) bs.onclick = async () => {
+      if (!confirm(KinanLang.t('Set one temporary password for all company shops? This signs them out and replaces their current passwords.'))) return;
+      bs.disabled = true;
+      try { await brandPdf(true, true); } catch (e) { alert(e.message); bs.disabled = false; }
+    };
     const sn = v.querySelector('#sendnotice');
     if (sn) sn.onclick = async () => {
       if (!confirm(KinanLang.t('Send this email to all sellers now?'))) return;
