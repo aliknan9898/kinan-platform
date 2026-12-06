@@ -136,7 +136,7 @@ async function fill({ max = 60 } = {}) {
       // Same price as in the Kinan store; never under the Kinan price
       const prices = {};
       for (const k of l.skus || []) if (k.cost_sale > 0) { const kp = kc.kinanPrice(k, l); prices[k.mp_sku_id] = Math.round(Math.max(Number(k.price) || 0, kp * 1.15, kp + 1) * 100) / 100; }
-      try { kc.add(seller, l.id, { prices }, { picked: true }); added++; } catch { /* sold out or changed: next */ }
+      try { kc.add(seller, l.id, { prices }); added++; } catch { /* sold out or changed: next */ }
       if (added % 10 === 0) await new Promise((r) => setImmediate(r)); // keep the site responsive
     }
     res[s.slug] = added;
