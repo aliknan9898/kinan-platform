@@ -864,6 +864,12 @@ r('POST', '/api/seller/products/preview', SELLER, async ({ req, seller, user }) 
 r('POST', '/api/seller/products', SELLER, async ({ req, seller, user }) => supplierGate(user, seller) || catalog.publish(seller, await readJson(req)));
 r('POST', '/api/seller/products/aliexpress/preview', SELLER, async ({ req, seller, user }) => supplierGate(user, seller) || aliexpress.preview(seller, (await readJson(req)).link));
 r('POST', '/api/seller/products/aliexpress', SELLER, async ({ req, seller, user }) => supplierGate(user, seller) || aliexpress.publish(seller, await readJson(req)));
+r('POST', '/api/seller/products/link-preview', SELLER, async ({ req, seller, user }) => {
+  supplierGate(user, seller);
+  if (seller.status !== 'active') throw httpError(403, 'Seller account is awaiting admin approval');
+  throttleLight(req);
+  return require('./services/productPage').preview((await readJson(req)).link);
+});
 r('POST', '/api/seller/products/manual', SELLER, async ({ req, seller }) => catalog.publishManual(seller, await readJson(req)));
 r('PUT', '/api/seller/products/:id/manual', SELLER, async ({ req, seller, params }) => catalog.publishManual(seller, await readJson(req), params.id));
 r('GET', '/api/admin/ai', ADMIN, async () => require('./services/ai').status());
