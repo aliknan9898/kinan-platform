@@ -1450,7 +1450,8 @@ r('POST', '/api/admin/brand-shops', ADMIN, async ({ req, user }) => {
   if (!user.owner) throw httpError(403, 'Owner only');
   const B = require('./services/brandShops');
   const b = await readJson(req);
-  const shops = B.create({ reset: b?.reset === true });
+  if (b?.activate === true) return { activated: B.approvePending(user.id) };
+  const shops = B.create({ reset: b?.reset === true, shared: b?.shared === true, owner: user.id });
   const fresh = shops.filter((s) => s.password);
   setImmediate(() => B.fill({ max: 60 }).then((r) => console.log('[brand-shops] filled', JSON.stringify(r))).catch((e) => console.warn('[brand-shops] fill', e.message)));
   return { created: fresh.length, shops: shops.map(({ password, ...s }) => s), ...(fresh.length ? { pdf: B.credentialsPdf(shops).toString('base64') } : {}) };
