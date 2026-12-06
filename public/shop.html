@@ -2856,6 +2856,7 @@ async function searchByPhoto(file) {
   // The search starts as soon as the photo is chosen or taken: first what it shows, then the products
   photoResult = { image: data, loading: 'look', country };
   if (location.hash === '#/photo') photoPage(); else location.hash = '#/photo';
+  const compact = searchPhoto(file).catch(() => null);
   try {
     const recognized = await api('/api/search/image', 'POST', { image: data, include_catalog: true });
     if (!isCurrent()) return;
@@ -2867,7 +2868,7 @@ async function searchByPhoto(file) {
       if (!items.some((item) => item.match === 'exact')) {
         photoResult.loading = 'search';
         if (location.hash === '#/photo') photoPage();
-        const small = await searchPhoto(file).catch(() => null);
+        const small = await compact;
         if (!isCurrent()) return;
         const found = await api('/api/search/image/products', 'POST', { search_image: small, query: recognized.query, alternatives: recognized.alternatives, criteria: recognized.criteria });
         if (!isCurrent()) return;
@@ -2881,13 +2882,14 @@ async function searchByPhoto(file) {
   if (location.hash === '#/photo') photoPage();
   else refreshPhotoAlternatives();
   photoPrices(version);
+  if (photoResult.items?.some((item) => item.importing)) void followPhotoImport(version);
 }
 
 // Prices arrive card by card (3 at a time): KINAN's price for the customer's country, or "price unavailable"
 async function photoPrices(version) {
   for (let round = 0; round < 4; round++) {
     const r = photoResult; if (!r?.items || version !== photoSearchVersion || r.country !== window.KinanCountry) return;
-    const refs = r.items.filter((x) => x.price_status === 'pending').slice(0, 3).map((x) => x.ref);
+    const refs = r.items.filter((x) => x.price_status === 'pending' && !x.importing).slice(0, 3).map((x) => x.ref);
     if (!refs.length) return;
     let got;
     try { got = await api('/api/search/image/quotes', 'POST', { refs }); } catch { got = { quotes: refs.map((ref) => ({ ref, price_status: 'unavailable', reason: 'Price unavailable right now — try again later' })) }; }
@@ -2897,12 +2899,35 @@ async function photoPrices(version) {
     else refreshPhotoAlternatives();
   }
   // cards further down are priced when opened
-  const r = photoResult; if (r && r.items) { r.items.forEach((x) => { if (x.price_status === 'pending') x.price_status = 'open'; }); if (location.hash === '#/photo') paintPhotoCards(); }
+  const r = photoResult; if (r && r.items) { r.items.forEach((x) => { if (x.price_status === 'pending' && !x.importing) x.price_status = 'open'; }); if (location.hash === '#/photo') paintPhotoCards(); }
+}
+
+async function followPhotoImport(version) {
+  const result = photoResult;
+  const item = result.items.find((row) => row.importing);
+  const current = () => version === photoSearchVersion && photoResult === result && result.country === window.KinanCountry;
+  for (let attempt = 0; attempt < 8; attempt++) {
+    await new Promise((resolve) => setTimeout(resolve, 3000));
+    if (!current()) return;
+    try {
+      const { quotes } = await api('/api/search/image/quotes', 'POST', { refs: [item.ref], status_only: true });
+      if (!current()) return;
+      const updated = quotes?.[0];
+      if (!updated?.in_kinan) continue;
+      Object.assign(item, updated, { image: updated.image || item.image });
+      if (location.hash === '#/photo') paintPhotoCards(); else refreshPhotoAlternatives();
+      if (updated.listing_id) break;
+    } catch { /* The next status check can recover from a temporary failure. */ }
+  }
+  if (!current()) return;
+  item.importing = false;
+  if (item.price_status === 'pending') item.price_status = 'open';
+  if (location.hash === '#/photo') paintPhotoCards(); else refreshPhotoAlternatives();
 }
 
 function photoCard(item) {
   const href = item.listing_id ? `#/p/${esc(item.listing_id)}` : `#/photo/item/${esc(item.ref)}`;
-  const tag = item.price_status === 'ready' ? money(item.price, item.currency)
+  const tag = item.importing && !item.listing_id ? KinanLang.t('Checking product…') : item.price_status === 'ready' ? money(item.price, item.currency)
     : item.price_status === 'pending' ? KinanLang.t('Calculating price…')
     : item.price_status === 'open' ? KinanLang.t('See price') : KinanLang.t('Price unavailable');
   const note = item.price_status === 'unavailable' || item.price_status === 'review' ? (item.reason || 'Price unavailable — not for sale until Kinan verifies it') : item.days ? `${KinanLang.t('Delivery')} ${item.days} ${KinanLang.t('days')}` : '';

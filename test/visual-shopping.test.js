@@ -268,6 +268,35 @@ test('add to cart refuses products that break the publishing rules or cannot shi
   await assert.rejects(V.adopt(V.seal('1005000000000203', 2000), null, 'GB', buyer), /stock/);
 });
 
+test('fast camera search returns an exact result before background import review finishes', async (t) => {
+  const match = { ...ROWS[0], id: '1005000000000401' };
+  const calls = fakeAliExpress(t, { rows: [match], imageError: null });
+  const cj = require('../src/services/cj');
+  const cjSearch = t.mock.method(cj, 'search', async () => ({ items: [] }));
+  t.mock.method(aes, 'publish', async (seller, { link }) => db.listings.insert({ seller_id: seller.id, source: 'aliexpress', fulfillment: 'direct', ae_product_id: link, title: 'Imported kit', images: product(link).images, currency: 'usd', status: 'pending_review', skus: product(link).skus }));
+  const src = require('../src/services/sourcing');
+  let release;
+  let reached;
+  const waiting = new Promise((resolve) => { reached = resolve; });
+  t.mock.method(src, 'curate', () => { reached(); return new Promise((resolve) => { release = resolve; }); });
+  const args = { image: 'data:image/jpeg;base64,/9j/4AAQ', recognized: MOTO, country: 'GB', aliOnly: true };
+  const guest = await V.find(args);
+  assert.equal(guest.items[0].importing, undefined);
+  const result = await V.find({ ...args, buyer: { role: 'buyer', id: 'usr_fast_camera' } });
+  assert.equal(result.items[0].importing, true);
+  assert.equal(calls.words.length, 0);
+  assert.equal(cjSearch.mock.callCount(), 0);
+  await waiting;
+  const pending = db.listings.find((l) => l.ae_product_id === match.id);
+  assert.equal(pending.status, 'pending_review');
+  assert.deepEqual(pending.skus.map((sku) => sku.ae_sku_id), ['1']);
+  const status = await V.quotes([result.items[0].ref], 'GB', true);
+  assert.equal(status.quotes[0].price_status, 'review');
+  release(null);
+  await new Promise((resolve) => setImmediate(resolve));
+  db.listings.remove(pending.id);
+});
+
 test('shop page: the photo search starts at once, sends the photo to KINAN search and fills prices card by card', async () => {
   const html = fs.readFileSync(path.join(__dirname, '../public/shop.html'), 'utf8');
   assert.doesNotMatch(html.slice(html.indexOf('// ---------- search by photo'), html.indexOf('async function walletPage(')), /AliExpress|aliexpress\.com/);
