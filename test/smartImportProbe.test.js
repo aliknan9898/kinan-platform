@@ -20,7 +20,7 @@ test('probe defaults off, rejects unknown and unsupported operations, and valida
   await assert.rejects(probe.request('cj', { action: 'discover', q: 'test', country: 'GB' }), { status: 403 });
   process.env.SMART_IMPORT_V2_PROBE = '1';
   await assert.rejects(probe.request('unknown', {}), { status: 404 });
-  for (const supplier of ['taobao', '1688', 'buckydrop', 'hiobuy']) {
+  for (const supplier of ['taobao', '1688', 'buckydrop']) {
     await assert.rejects(probe.request(supplier, {}), { status: 501 });
   }
   await assert.rejects(probe.request('cj', { action: 'quote', sku: 'bad', country: 'XX' }), { status: 400 });
@@ -54,5 +54,27 @@ test('read adapters share identical calls, persist an isolated operation budget 
   await assert.rejects(probe.request('banggood', quote), { status: 429, message: 'Supplier temporarily limited' });
   await assert.rejects(probe.request('banggood', quote), { status: 429, message: 'Supplier probe is cooling down' });
   assert.equal(shipment.mock.callCount(), 1);
+  assert.equal(db.listings.peek().length, 0);
+});
+
+
+test('HIOBuy 1688 trial stays off until configured and sends only bounded read requests', async (t) => {
+  const input = { action: 'image', image: 'data:image/jpeg;base64,/9j/4AAQ' };
+  await assert.rejects(probe.request('hiobuy', input), { status: 403 });
+  process.env.HIOBUY_IMAGE_PROBE = '1';
+  await assert.rejects(probe.request('hiobuy', input), { status: 501 });
+  process.env.HIOBUY_API_KEY = 'test-key-not-real';
+  t.after(() => { delete process.env.HIOBUY_IMAGE_PROBE; delete process.env.HIOBUY_API_KEY; });
+  const supplier = t.mock.method(global, 'fetch', async (url, opts) => {
+    assert.equal(url, 'https://api.hiobuy.com/v1/products/search-by-image');
+    assert.equal(opts.headers.Authorization, 'Bearer test-key-not-real');
+    assert.equal(JSON.parse(opts.body).channel, '1688');
+    assert.equal(JSON.parse(opts.body).image_base64, '/9j/4AAQ');
+    return { ok: true, json: async () => ({ items: [{ id: '123456789', title: { translated: 'Test lamp' }, price: { display_amount: 12.5 } }] }) };
+  });
+  await assert.rejects(probe.request('hiobuy', { ...input, image: 'data:image/jpeg;base64,YQ==' }), { status: 400 });
+  assert.deepEqual((await probe.request('hiobuy', input)).data, [{ id: '123456789', title: 'Test lamp', price: 12.5, currency: 'CNY' }]);
+  assert.equal((await probe.request('hiobuy', input)).cached, true);
+  assert.equal(supplier.mock.callCount(), 1);
   assert.equal(db.listings.peek().length, 0);
 });
