@@ -1,5 +1,7 @@
 'use strict';
 
+const { createHash } = require('node:crypto');
+const hiobuy = require('./hiobuy');
 const { httpError } = require('../auth');
 const { isMarket } = require('../countries');
 const { SUPPLIERS } = require('./smartImportPolicy');
@@ -13,6 +15,7 @@ const cache = new Map();
 const inFlight = new Map();
 
 const adapters = {
+  hiobuy: { image: hiobuy.imageSearch },
   cj: {
     discover: async ({ q, page, country }) => (await require('./cj').search({ q, page, country, size: 20 })).items,
     quote: ({ sku, country, origin }) => require('./cj').freightOptions(country, [{ vid: sku, qty: 1 }], origin)
@@ -29,10 +32,16 @@ const adapters = {
 
 function capability(source) {
   if (!SUPPLIERS.includes(source)) throw httpError(404, 'Unknown supplier');
+  if (source === 'hiobuy') return { enabled: hiobuy.enabled(), readOnly: hiobuy.configured(), dailyOperationsLimit: DAILY_LIMIT };
   return { enabled: enabled(), readOnly: Boolean(adapters[source]), dailyOperationsLimit: DAILY_LIMIT };
 }
 
 function validate(source, input) {
+  if (source === 'hiobuy') {
+    if (input?.action !== 'image' || Object.keys(input).some((key) => !['action', 'image'].includes(key))) throw httpError(400, 'Invalid probe fields');
+    hiobuy.imageBytes(input.image);
+    return { action: 'image', image: input.image };
+  }
   if (!input || Object.getPrototypeOf(input) !== Object.prototype || !['discover', 'quote'].includes(input.action)) {
     throw httpError(400, 'Invalid probe request');
   }
@@ -68,7 +77,7 @@ async function request(source, input) {
   if (!caps.enabled) throw httpError(403, 'Supplier probe is disabled');
   if (!caps.readOnly) throw httpError(501, 'Supplier API contract is not available in KINAN');
   const params = validate(source, input);
-  const key = JSON.stringify([source, params]);
+  const key = source === 'hiobuy' ? source + ':' + createHash('sha256').update(params.image).digest('hex') : JSON.stringify([source, params]);
   const hit = cache.get(key);
   if (hit?.until > Date.now()) return { ...hit.result, cached: true };
   if (inFlight.has(key)) return inFlight.get(key);

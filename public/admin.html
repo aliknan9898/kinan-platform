@@ -2136,6 +2136,11 @@ async function smartImportSupplier(v, source) {
       <button class="btn">Save policy</button> <output aria-live="polite"></output></form>
     </section>
     <section id="supplier-usage" class="card supplier-target" tabindex="-1" aria-label="Points and tokens"><h2>Points &amp; tokens</h2><p data-supplier-usage role="status">Loading usage…</p></section>
+    ${source === 'hiobuy' ? `<section class="card"><h2>1688 image search trial</h2>
+      <p class="muted small">The selected image is sent to HIOBuy for matching.</p>
+      <form class="row" data-hiobuy-image><label>Choose a JPEG or PNG image under 1 MB <input name="photo" type="file" accept="image/jpeg,image/png" required></label>
+      <button class="btn" disabled>Search by image</button></form>
+      <p data-hiobuy-status role="status"></p><ul data-hiobuy-results></ul></section>` : ''}
     <div class="card" data-shadow><h2>Shadow import</h2><p data-shadow-status role="status"></p><div data-shadow-controls></div></div>`;
   const form = v.querySelector('[data-policy]');
   const field = (name) => form.elements.namedItem(name);
@@ -2218,7 +2223,46 @@ async function smartImportSupplier(v, source) {
     load(1);
   };
   focusSupplierPanel(v);
-  await Promise.all([load(1), smartImportShadow(v, base)]);
+  await Promise.all([load(1), smartImportShadow(v, base), source === 'hiobuy' ? hiobuyTrial(v, base) : null]);
+}
+
+async function hiobuyTrial(v, base) {
+  const form = v.querySelector('[data-hiobuy-image]');
+  const button = form.querySelector('button');
+  const status = v.querySelector('[data-hiobuy-status]');
+  const results = v.querySelector('[data-hiobuy-results]');
+  try {
+    const capability = await api(base + '/probe');
+    button.disabled = !capability.enabled || !capability.readOnly;
+    if (button.disabled) status.textContent = KinanLang.t('HIOBuy is not configured');
+  } catch (error) { status.textContent = error.message; }
+  form.onsubmit = async (event) => {
+    event.preventDefault();
+    if (button.disabled) return;
+    const file = form.elements.namedItem('photo').files[0];
+    results.replaceChildren();
+    if (!file || file.size > 1024 * 1024 || !['image/png', 'image/jpeg'].includes(file.type)) {
+      status.textContent = KinanLang.t('Choose a JPEG or PNG image under 1 MB');
+      return;
+    }
+    button.disabled = true;
+    try {
+      const image = await new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = () => resolve(reader.result);
+        reader.onerror = reject;
+        reader.readAsDataURL(file);
+      });
+      const { data } = await api(base + '/probe', 'POST', { action: 'image', image });
+      status.textContent = data.length ? '' : KinanLang.t('No matching products.');
+      for (const product of data) {
+        const row = document.createElement('li');
+        row.textContent = product.title + ' · ' + product.id + (product.price == null ? '' : ' · ' + fmt(product.price, product.currency));
+        results.append(row);
+      }
+    } catch (error) { status.textContent = error.message; }
+    finally { button.disabled = false; }
+  };
 }
 
 async function smartImportShadow(v, base) {
