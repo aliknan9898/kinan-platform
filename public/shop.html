@@ -1667,7 +1667,7 @@ async function product(id) {
   };
   const paint = () => {
     const img = p.images[imgIdx];
-    $('#mainimg').innerHTML = img ? `${K.img(img, 640, `alt="${esc(p.title)}" style="background:url('${esc(K.sized(img, 350))}') center/cover no-repeat"`)}` : noImg;
+    $('#mainimg').innerHTML = img ? K.img(img, 640, `alt="${esc(p.title)}"`) : noImg;
     $$('.thumbs button').forEach((b) => b.classList.toggle('on', Number(b.dataset.i) === imgIdx));
     landed();
     $$('#variants button').forEach((b) => b.classList.toggle('on', b.dataset.sku === sku.mp_sku_id));
