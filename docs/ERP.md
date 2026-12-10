@@ -116,3 +116,33 @@ Each posting = a pure `build*Lines()` (exact GBP pennies, balanced by constructi
   commit: stock alerts, the order timeline, one shared shipment and the "shipped" e-mail/push per order on kinan.shop.
   Inert (503) unless `ERP_ENABLED=1` and the secret is set. Costs are booked at `ERP_FX_USD_GBP`.
 - Migration 008 adds `carrier_requests` and `warehouse_webhook_events`.
+
+## Reverse logistics (RMA) and admin ERP dashboard (`src/services/rmaService.js`, `src/services/adminErpService.js`)
+- **Path 1 `DAMAGED_DEFECTIVE`** — `POST /api/rma` with https photo/video URLs (jpg/png/webp/heic/mp4/mov/webm) within
+  `ERP_RMA_RETURN_DAYS` (14) of delivery → `UNDER_REVIEW`. Admin approves a free replacement (zero-value `paid` shop
+  order with `replacement_of`) or a full card refund. Nothing is shipped back to China. Every approval opens a
+  `supplier_disputes` row (TaoWorld / Taobao / 1688, domestic tracking number, claim in CNH pro rata of COGS).
+- **Path 2 `CHANGE_OF_MIND`** (UK/EU destinations only, statutory 14 days):
+  - value ≤ `ERP_RMA_LOW_VALUE_GBP` (45.00) → `OFFERED`: 50 % partial refund (keep item), 110 % store credit (wallet),
+    or full refund on return (kept so the statutory right is never removed).
+  - value > 45 → `AWAITING_RETURN` with a label to the local hub (`ERP_RETURN_HUB_UK` / `ERP_RETURN_HUB_EU`). Hub
+    inspection (`RESELLABLE` / `REFURBISH` / `WRITE_OFF`) adds rows to `local_hub_inventory` and refunds automatically.
+- **Path 3 `UNDELIVERED_RTS`** — warehouse webhook event `TRACKING_UPDATE` (`FAILED_DELIVERY`, `AVAILABLE_FOR_PICKUP`,
+  `RETURNED_TO_SENDER`, `DELIVERED`) stored in `carrier_tracking_events` (deduplicated). Failed/pickup → customer
+  reschedule alert (push + e-mail, EN/AR) with a `pickup_deadline` (`ERP_PICKUP_HOLD_DAYS`); RTS → routed to the
+  local hub; `DELIVERED` marks the shop order delivered.
+- **Money**: card refunds go through `stripe.refund` with idempotency key `rma_<code>` and are **off** unless
+  `ERP_RMA_CARD_REFUNDS=1` (409 `RMA_CARD_REFUNDS_DISABLED`). The RMA is claimed before the Stripe call and reverted on
+  failure. Ledger: refunds DEBIT `SALES_RETURNS_ALLOWANCES` / CREDIT `STRIPE_CLEARING`; store credit DEBIT
+  `SALES_RETURNS_ALLOWANCES` (item value) + `RETURNS_GOODWILL_EXPENSE` (the extra 10 %) / CREDIT
+  `STORE_CREDIT_LIABILITY`. View `erp_order_net_profitability` (migration 009) is net of returns.
+- **Admin API** (admin role; ledger also finance): `GET /api/admin/consolidation`, `POST …/:id/release` (all parcels
+  in), `POST …/:id/split` (ready orders stay, waiting orders and their parcels move to a new group);
+  `GET /api/admin/ledger`, `POST /api/admin/ledger/approvals/:orderId`; `GET /api/admin/rma`,
+  `POST /api/admin/rma/:id/decide` (`refund|replacement|reject|close`), `POST /api/admin/rma/:id/inspect` (warehouse).
+  Customer: `POST/GET /api/rma`, `POST /api/rma/:id/choose`. All answer 503 while `ERP_ENABLED` is off.
+- **Dashboard**: `/admin/erp-dashboard` (EN/AR, RTL) — groups with progress, actual vs volumetric weight, net shipping
+  margin, Force Release / Split; ledger KPIs, trial balance, auto-pay approvals, packaging stock alerts; RMA queue.
+- `erpOrderHooks.onOrderPaid(order)` books payment (real Stripe fee), assigns the consolidation group and checks the
+  auto-pay cap in one transaction. **Not yet wired** into the Stripe webhook (owner decision).
+- End-to-end test: `test/erp-e2e.test.js`. Deployment checklist: `docs/ERP_DEPLOYMENT.md`.

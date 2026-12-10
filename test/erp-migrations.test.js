@@ -16,7 +16,7 @@ const ups = () => fs.readdirSync(DIR).filter((f) => /^\d{3}_.*\.sql$/.test(f) &&
 const downs = () => ups().map((f) => f.replace(/\.sql$/, '.down.sql')).reverse();
 const sql = (f) => fs.readFileSync(path.join(DIR, f), 'utf8');
 const ERP_TABLES = ['shipping_rate_cards', 'packaging_materials_inventory', 'consolidation_groups', 'inbound_supplier_parcels',
-  'outbound_packages', 'ledger_entries', 'rma_requests', 'order_logistics', 'procurement_approvals', 'outbound_package_materials', 'carrier_requests', 'warehouse_webhook_events', 'erp_schema_migrations'];
+  'outbound_packages', 'ledger_entries', 'rma_requests', 'order_logistics', 'procurement_approvals', 'outbound_package_materials', 'carrier_requests', 'warehouse_webhook_events', 'supplier_disputes', 'local_hub_inventory', 'carrier_tracking_events', 'erp_schema_migrations'];
 
 test('every ERP migration has a rollback file', () => {
   assert.ok(ups().length >= 4);
@@ -139,6 +139,7 @@ test('ERP migrations (PostgreSQL)', { skip: !RUN && 'set KINAN_TEST_PG=1 with a 
     });
 
     await t.test('004 alters a relational orders table only when one exists', async () => {
+      await q('DROP VIEW erp_order_net_profitability'); // 009 view, depends on order_logistics
       await apply('007_erp_dual_mode_consolidation.down.sql');
       await apply('005_erp_treasury.down.sql'); // its view depends on order_logistics
       await q('CREATE TABLE orders (id text PRIMARY KEY)');
@@ -154,6 +155,7 @@ test('ERP migrations (PostgreSQL)', { skip: !RUN && 'set KINAN_TEST_PG=1 with a 
       await apply('004_erp_order_logistics.sql'); // restore for the full rollback below
       await apply('005_erp_treasury.sql');
       await apply('007_erp_dual_mode_consolidation.sql');
+      await apply('009_erp_rma_engine.sql');
     });
 
     await t.test('rollback removes every ERP object; re-apply works', async () => {

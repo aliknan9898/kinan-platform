@@ -11,6 +11,8 @@
        "occurred_at": "ISO-8601", "data": { ... } }
      PARCEL_ARRIVED     data: { cn_tracking_no, weight_kg, l_cm, w_cm, h_cm }
      PACKAGE_DISPATCHED data: { group_code, tracking_no, carrier_order_id?, weight_kg, l_cm, w_cm, h_cm, packaging_sku? }
+     TRACKING_UPDATE    data: { tracking_no, status: IN_TRANSIT | FAILED_DELIVERY | AVAILABLE_FOR_PICKUP | RETURNED_TO_SENDER
+                                | DELIVERED, location? }   (last mile → rmaService.handleCarrierTrackingEvent, Path 3)
 
    Idempotency: the event row (warehouse_webhook_events, primary key event_id) is inserted in the SAME transaction as
    the event's effects. A re-delivery finds the row and returns 200 { duplicate: true } without touching the ledger; a
@@ -25,7 +27,7 @@ const gateway = require('./carrierGateway');
 const { mode } = require('./adapters');
 
 const TOLERANCE_S = 300;
-const TYPES = new Set(['PARCEL_ARRIVED', 'PACKAGE_DISPATCHED']);
+const TYPES = new Set(['PARCEL_ARRIVED', 'PACKAGE_DISPATCHED', 'TRACKING_UPDATE']);
 let log = console;
 function setLogger(l) { log = l || console; }
 
@@ -64,6 +66,11 @@ function validate(e) {
     if (!/^GRP-[0-9A-Z]{4,12}$/.test(String(d.group_code || ''))) problems.push('data.group_code');
     if (!/^[A-Za-z0-9-]{6,40}$/.test(String(d.tracking_no || ''))) problems.push('data.tracking_no');
     problems.push(...dims.map((k) => `data.${k}`));
+  }
+  if (e.event_type === 'TRACKING_UPDATE') {
+    if (!/^[A-Za-z0-9-]{6,40}$/.test(String(d.tracking_no || ''))) problems.push('data.tracking_no');
+    if (!require('../rmaService').TRACKING.includes(String(d.status || '').toUpperCase())) problems.push('data.status');
+    if (e.occurred_at !== undefined && Number.isNaN(new Date(e.occurred_at).getTime())) problems.push('occurred_at');
   }
   return problems;
 }
@@ -134,6 +141,10 @@ async function handleWarehouseWebhook(rawBody, headers = {}, deps = {}) {
         const r = await A.handleInboundParcelArrival(String(d.cn_tracking_no).trim(), { weightKg: num(d.weight_kg), l: num(d.l_cm), w: num(d.w_cm), h: num(d.h_cm) }, { client: c, now });
         const p = (await c.query('SELECT order_id FROM inbound_supplier_parcels WHERE cn_tracking_no = $1', [String(d.cn_tracking_no).trim()])).rows[0];
         result = { type: e.event_type, order_id: p && p.order_id, group_code: r.group && r.group.group_code, group_status: r.group && r.group.status, released: Boolean(r.group && r.group.carrier_locked), parcel_duplicate: Boolean(r.duplicate) };
+      } else if (e.event_type === 'TRACKING_UPDATE') {
+        const r = await require('../rmaService').handleCarrierTrackingEvent({ event_id: e.event_id, tracking_no: String(d.tracking_no), status: String(d.status).toUpperCase(),
+          occurred_at: e.occurred_at || now.toISOString(), location: d.location || null }, { client: c, deps: deps.rmaDeps });
+        result = { type: e.event_type, status: String(d.status).toUpperCase(), tracking_no: String(d.tracking_no), unknown_package: Boolean(r.unknown), rts: r };
       } else {
         const r = await gateway.processWarehouseDispatchAndPostLedger(c, {
           carrier: e.carrier, groupCode: d.group_code, trackingNo: String(d.tracking_no), carrierOrderId: d.carrier_order_id ? String(d.carrier_order_id) : null,
@@ -141,7 +152,8 @@ async function handleWarehouseWebhook(rawBody, headers = {}, deps = {}) {
         }, { fxUsdToGbp: deps.fxUsdToGbp });
         result = { type: e.event_type, ...r };
       }
-      await c.query('UPDATE warehouse_webhook_events SET result = $2 WHERE event_id = $1', [e.event_id, { ...result, stock_alerts: undefined }]);
+      const stored = { ...result, stock_alerts: undefined, rts: result.rts ? { alerts: result.rts.alerts.length, delivered: result.rts.delivered, routed: result.rts.routed } : undefined };
+      await c.query('UPDATE warehouse_webhook_events SET result = $2 WHERE event_id = $1', [e.event_id, stored]);
       return { duplicate: false, result };
     });
   } catch (err) {
@@ -158,6 +170,9 @@ async function handleWarehouseWebhook(rawBody, headers = {}, deps = {}) {
   if (r.type === 'PACKAGE_DISPATCHED' && !r.duplicate) {
     await sideEffects(() => require('../repackAndVolumetricEngine').sendStockAlerts(r.stock_alerts, deps.notify), 'stock alerts');
     await sideEffects(() => shop.shipped(r.order_ids, { carrier: r.carrier, trackingNo: r.tracking_no, groupCode: r.group_code }), 'customer tracking');
+  }
+  if (r.type === 'TRACKING_UPDATE') {
+    await sideEffects(() => require('../rmaService').afterTrackingEvent(r.rts, { deps: deps.rmaDeps, occurredAt: e.occurred_at || now.toISOString() }), 'tracking follow-up');
   }
   return { status: 200, body: { ok: true, duplicate: false, event_type: r.type, group_code: r.group_code || null } };
 }

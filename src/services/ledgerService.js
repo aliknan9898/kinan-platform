@@ -12,7 +12,8 @@
      STRIPE_CLEARING, STRIPE_FEES, SALES_REVENUE, SHIPPING_COLLECTED, COGS_SUPPLIER, WORLDFIRST_CNH_WALLET,
      WISE_GBP, WISE_EUR, WISE_USD, CARRIER_PREPAID_USD, BANK_FEES, FX_GAIN_LOSS,
      SHIPPING_EXPENSE_DDP, REPACKAGING_EXPENSE, PACKAGING_MATERIALS_EXPENSE,
-     SHIPPING_COST_RECOVERY, SHIPPING_MARGIN (posted by autoConsolidationService.allocateConsolidatedCostToOrders)
+     SHIPPING_COST_RECOVERY, SHIPPING_MARGIN (posted by autoConsolidationService.allocateConsolidatedCostToOrders),
+     SALES_RETURNS_ALLOWANCES, STORE_CREDIT_LIABILITY, RETURNS_GOODWILL_EXPENSE (returns, services/rmaService.js)
 
    NOT wired into checkout, the Stripe webhook or any scheduled job yet (owner approval required). */
 'use strict';
@@ -26,7 +27,8 @@ const ACCOUNTS = Object.freeze({
   COGS_SUPPLIER: 'COGS_SUPPLIER', WORLDFIRST_CNH_WALLET: 'WORLDFIRST_CNH_WALLET', CARRIER_PREPAID_USD: 'CARRIER_PREPAID_USD',
   WISE: { GBP: 'WISE_GBP', EUR: 'WISE_EUR', USD: 'WISE_USD' }, BANK_FEES: 'BANK_FEES', FX_GAIN_LOSS: 'FX_GAIN_LOSS',
   SHIPPING_EXPENSE_DDP: 'SHIPPING_EXPENSE_DDP', REPACKAGING_EXPENSE: 'REPACKAGING_EXPENSE', PACKAGING_MATERIALS_EXPENSE: 'PACKAGING_MATERIALS_EXPENSE',
-  SHIPPING_COST_RECOVERY: 'SHIPPING_COST_RECOVERY', SHIPPING_MARGIN: 'SHIPPING_MARGIN'
+  SHIPPING_COST_RECOVERY: 'SHIPPING_COST_RECOVERY', SHIPPING_MARGIN: 'SHIPPING_MARGIN',
+  SALES_RETURNS_ALLOWANCES: 'SALES_RETURNS_ALLOWANCES', STORE_CREDIT_LIABILITY: 'STORE_CREDIT_LIABILITY', RETURNS_GOODWILL_EXPENSE: 'RETURNS_GOODWILL_EXPENSE'
 });
 const WALLETS = [{ account: 'WORLDFIRST_CNH_WALLET', currency: 'CNH' }, { account: 'CARRIER_PREPAID_USD', currency: 'USD' }];
 
@@ -353,16 +355,51 @@ async function checkLowBalances(client, { now = new Date(), notify = null } = {}
   return { alerts, balances: report };
 }
 
-/** Net profit per order in GBP (view erp_order_profitability). */
+/** Net profit per order in GBP, net of returns (view erp_order_net_profitability, migration 009). */
 async function getOrderTrueProfitability(client, { orderId = null, limit = 100, offset = 0 } = {}) {
   const { rows } = await client.query(
-    `SELECT * FROM erp_order_profitability WHERE ($1::text IS NULL OR order_id = $1)
+    `SELECT * FROM erp_order_net_profitability WHERE ($1::text IS NULL OR order_id = $1)
       ORDER BY first_posted_at DESC, order_id LIMIT $2 OFFSET $3`, [orderId, Math.min(1000, Math.max(1, limit)), Math.max(0, offset)]);
   return orderId ? rows[0] || null : rows;
 }
 
+// ---------------------------------------------------------------------------------------------------------------
+// 6. Returns (RMA)
+// ---------------------------------------------------------------------------------------------------------------
+
+/**
+ * A card refund paid back through Stripe (full or partial), in GBP at the order's booked rate.
+ *   DEBIT SALES_RETURNS_ALLOWANCES / CREDIT STRIPE_CLEARING. Stripe keeps its original fee (no fee line).
+ */
+function buildRefundLines({ order_id: orderId, rma_code: code, amount_gbp: amount, kind = 'Refund' }) {
+  const p = scaled(amount, 2, 'amount_gbp');
+  if (p <= 0n) throw fail('LEDGER_BAD_AMOUNT', 'refund must be positive');
+  const d = `${kind}, ${code}, order ${orderId}`;
+  return balancedOrThrow([gbpLine(ACCOUNTS.SALES_RETURNS_ALLOWANCES, 'DEBIT', p, d), gbpLine(ACCOUNTS.STRIPE_CLEARING, 'CREDIT', p, d)].map((l) => ({ ...l, order_id: orderId })));
+}
+async function postCustomerRefund(client, r) {
+  return ledger.post(client, { key: `rma-refund:${r.rma_id}`, order_id: r.order_id, description: `Customer refund ${r.rma_code}`, lines: buildRefundLines(r) });
+}
+
+/**
+ * Store credit instead of a refund: the item value is a return allowance, the extra (e.g. 10%) a goodwill expense,
+ * and the whole voucher a liability until the customer spends it.
+ *   DEBIT SALES_RETURNS_ALLOWANCES value + DEBIT RETURNS_GOODWILL_EXPENSE (credit − value) / CREDIT STORE_CREDIT_LIABILITY credit
+ */
+function buildStoreCreditLines({ order_id: orderId, rma_code: code, value_gbp: value, credit_gbp: credit }) {
+  const v = scaled(value, 2, 'value_gbp'); const c = scaled(credit, 2, 'credit_gbp');
+  if (v <= 0n || c < v) throw fail('LEDGER_BAD_AMOUNT', 'store credit must be at least the item value');
+  const d = `Store credit voucher, ${code}, order ${orderId}`;
+  return balancedOrThrow([gbpLine(ACCOUNTS.SALES_RETURNS_ALLOWANCES, 'DEBIT', v, d), c > v ? gbpLine(ACCOUNTS.RETURNS_GOODWILL_EXPENSE, 'DEBIT', c - v, `Goodwill top-up, ${code}`) : null,
+    gbpLine(ACCOUNTS.STORE_CREDIT_LIABILITY, 'CREDIT', c, d)].filter(Boolean).map((l) => ({ ...l, order_id: orderId })));
+}
+async function postStoreCreditIssued(client, r) {
+  return ledger.post(client, { key: `rma-credit:${r.rma_id}`, order_id: r.order_id, description: `Store credit ${r.rma_code}`, lines: buildStoreCreditLines(r) });
+}
+
 module.exports = {
   ACCOUNTS, CURRENCIES, setLogger, totals,
+  buildRefundLines, postCustomerRefund, buildStoreCreditLines, postStoreCreditIssued,
   resolveStripeSettlement, buildOrderPaidLines, postCustomerOrderPaid,
   buildProcurementLines, postChinaProcurement,
   buildTreasuryLines, postTreasuryTransfer,

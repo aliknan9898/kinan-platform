@@ -1,0 +1,214 @@
+<!doctype html>
+<html lang="en" dir="ltr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>ERP &amp; Logistics | Kinan Admin</title>
+<link rel="stylesheet" href="/assets/fonts.css">
+<link rel="stylesheet" href="/assets/kinan.css">
+<style>
+:root { --ink: #172923; --muted: #55655e; --line: #e3e9e4; --brand: #036747; --warn: #b26a00; --bad: #b3261e; --bg: #f5f7f4; }
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--ink); font: 15px/1.5 "Instrument Sans", "IBM Plex Sans Arabic", system-ui, sans-serif; }
+[dir="rtl"] body, html[dir="rtl"] { font-family: "IBM Plex Sans Arabic", "Instrument Sans", system-ui, sans-serif; }
+header { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; justify-content: space-between; padding: 14px 20px; background: #fff; border-block-end: 1px solid var(--line); }
+header h1 { font-size: 20px; margin: 0; }
+nav { display: flex; gap: 8px; flex-wrap: wrap; }
+main { max-width: 1280px; margin: 0 auto; padding: 16px; display: grid; gap: 16px; }
+section { background: #fff; border: 1px solid var(--line); border-radius: 12px; padding: 16px; overflow-x: auto; }
+section h2 { margin: 0 0 12px; font-size: 17px; }
+.kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 10px; }
+.kpi { border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; }
+.kpi b { display: block; font-size: 20px; }
+.kpi span { color: var(--muted); font-size: 13px; }
+table { width: 100%; border-collapse: collapse; font-size: 14px; }
+th, td { text-align: start; padding: 8px 6px; border-block-end: 1px solid var(--line); vertical-align: top; }
+th { color: var(--muted); font-weight: 600; font-size: 13px; }
+td.num { font-variant-numeric: tabular-nums; text-align: end; white-space: nowrap; }
+.bar { position: relative; inline-size: 140px; block-size: 10px; background: var(--line); border-radius: 99px; overflow: hidden; margin-block-start: 4px; }
+.bar i { position: absolute; inset-block: 0; inset-inline-start: 0; background: var(--brand); border-radius: 99px; }
+.pill { display: inline-block; padding: 1px 8px; border-radius: 99px; font-size: 12px; font-weight: 600; background: var(--line); }
+.pill.warn { background: #fff4cc; color: #6b4d00; } .pill.bad { background: #fde7e5; color: var(--bad); } .pill.ok { background: #e2f3ea; color: var(--brand); }
+.neg { color: var(--bad); } .pos { color: var(--brand); }
+button { font: inherit; font-size: 13px; padding: 5px 10px; border-radius: 8px; border: 1px solid var(--brand); background: var(--brand); color: #fff; cursor: pointer; margin: 2px; }
+button.ghost { background: #fff; color: var(--brand); } button.danger { border-color: var(--bad); background: #fff; color: var(--bad); }
+button:disabled { opacity: .5; cursor: default; }
+.muted { color: var(--muted); font-size: 13px; }
+#toast { position: fixed; inset-block-end: 16px; inset-inline-start: 50%; transform: translateX(-50%); background: var(--ink); color: #fff; padding: 10px 16px; border-radius: 10px; display: none; max-width: 90vw; }
+[dir="rtl"] #toast { transform: translateX(50%); }
+.grid2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(380px, 1fr)); gap: 16px; }
+</style>
+</head>
+<body>
+<header>
+  <h1 data-t="title">ERP &amp; Logistics</h1>
+  <nav>
+    <a class="muted" href="/admin" data-t="back">← Kinan Admin</a>
+    <button class="ghost" id="lang" type="button">العربية</button>
+    <button class="ghost" id="refresh" type="button" data-t="refresh">Refresh</button>
+  </nav>
+</header>
+<main>
+  <section aria-labelledby="h-groups">
+    <h2 id="h-groups" data-t="groups">Consolidation groups</h2>
+    <table><thead><tr>
+      <th data-t="group">Group</th><th data-t="status">Status</th><th data-t="arrivals">Arrivals</th><th data-t="weight">Actual / volumetric (kg)</th>
+      <th data-t="paid">Shipping paid</th><th data-t="cost">Logistics cost</th><th data-t="margin">Net margin</th><th data-t="sla">SLA</th><th data-t="actions">Actions</th>
+    </tr></thead><tbody id="groups"></tbody></table>
+  </section>
+
+  <section aria-labelledby="h-ledger">
+    <h2 id="h-ledger" data-t="ledger">Double-entry ledger</h2>
+    <div class="kpis" id="kpis"></div>
+  </section>
+
+  <div class="grid2">
+    <section aria-labelledby="h-approvals">
+      <h2 id="h-approvals" data-t="approvals">Auto-Pay Cap approvals</h2>
+      <table><thead><tr><th data-t="order">Order</th><th data-t="cnh">CNH</th><th data-t="gbp">Order £</th><th data-t="why">Why</th><th></th></tr></thead><tbody id="approvals"></tbody></table>
+    </section>
+    <section aria-labelledby="h-stock">
+      <h2 id="h-stock" data-t="stock">KINAN packaging stock</h2>
+      <table><thead><tr><th>SKU</th><th data-t="available">Available</th><th data-t="threshold">Alert at</th><th></th></tr></thead><tbody id="stock"></tbody></table>
+    </section>
+  </div>
+
+  <section aria-labelledby="h-balances">
+    <h2 id="h-balances" data-t="balances">Trial balance (GBP)</h2>
+    <table><thead><tr><th data-t="account">Account</th><th data-t="balance">Balance (Dr − Cr)</th></tr></thead><tbody id="balances"></tbody></table>
+  </section>
+
+  <section aria-labelledby="h-rma">
+    <h2 id="h-rma" data-t="rma">Returns (RMA) queue</h2>
+    <table><thead><tr><th>RMA</th><th data-t="order">Order</th><th data-t="type">Type</th><th data-t="status">Status</th><th data-t="value">Value £</th><th data-t="evidence">Evidence</th><th data-t="actions">Actions</th></tr></thead><tbody id="rma"></tbody></table>
+  </section>
+</main>
+<div id="toast" role="status" aria-live="polite"></div>
+<script>
+'use strict';
+const AR = {
+  title: 'نظام ERP واللوجستيات', back: '→ لوحة كنان', refresh: 'تحديث', groups: 'مجموعات التجميع', group: 'المجموعة', status: 'الحالة', arrivals: 'الوصول',
+  weight: 'الوزن الفعلي / الحجمي (كغ)', paid: 'الشحن المدفوع', cost: 'تكلفة اللوجستيات', margin: 'صافي هامش الشحن', sla: 'مهلة SLA', actions: 'إجراءات',
+  ledger: 'دفتر القيد المزدوج', approvals: 'موافقات سقف الدفع التلقائي', order: 'الطلب', cnh: 'يوان CNH', gbp: 'قيمة الطلب £', why: 'السبب',
+  stock: 'مخزون تغليف KINAN', available: 'المتاح', threshold: 'حد التنبيه', balances: 'ميزان المراجعة (GBP)', account: 'الحساب', balance: 'الرصيد (مدين − دائن)',
+  rma: 'قائمة طلبات الإرجاع', type: 'النوع', value: 'القيمة £', evidence: 'الإثبات',
+  release: 'تحرير الآن', split: 'فصل الطرود الناقصة (شحن الجاهز الآن)', approve: 'موافقة', reject: 'رفض', refund: 'استرداد', replace: 'بديل مجاني', inspect: 'تم الاستلام في المركز', close: 'إغلاق',
+  postings: 'قيود', debit: 'مجموع المدين', credit: 'مجموع الدائن', balancedOk: 'متوازن', balancedBad: 'غير متوازن!', none: 'لا شيء', confirm: 'تأكيد؟', done: 'تم', reason: 'السبب (يظهر للعميل):',
+  condition: 'الحالة: RESELLABLE أو REFURBISH أو WRITE_OFF'
+};
+const EN = {
+  release: 'Force Release Now', split: 'Split Missing Parcels (Ship Ready Items Now)', approve: 'Approve', reject: 'Reject', refund: 'Refund', replace: 'Free replacement', inspect: 'Received at hub', close: 'Close',
+  postings: 'postings', debit: 'Total debit', credit: 'Total credit', balancedOk: 'Balanced', balancedBad: 'NOT balanced!', none: 'Nothing here', confirm: 'Are you sure?', done: 'Done', reason: 'Reason (shown to the customer):',
+  condition: 'Condition: RESELLABLE, REFURBISH or WRITE_OFF'
+};
+let lang = localStorage.getItem('kinan-erp-lang') === 'ar' ? 'ar' : 'en';
+const t = (k) => (lang === 'ar' ? AR[k] : EN[k]) || k;
+const fmt = (n, cur = '£') => (n === null || n === undefined || n === '' ? '—' : `${String(n).startsWith('-') ? '−' : ''}${cur}${Math.abs(Number(n)).toFixed(2)}`);
+const el = (tag, props = {}, ...kids) => { const e = document.createElement(tag); for (const [k, v] of Object.entries(props)) { if (k === 'class') e.className = v; else if (k === 'on') e.addEventListener('click', v); else e.setAttribute(k, v); } for (const c of kids) if (c !== null && c !== undefined) e.append(c instanceof Node ? c : document.createTextNode(String(c))); return e; };
+const toast = (msg) => { const b = document.querySelector('#toast'); b.textContent = msg; b.style.display = 'block'; clearTimeout(toast.t); toast.t = setTimeout(() => { b.style.display = 'none'; }, 4000); };
+
+function applyLang() {
+  document.documentElement.lang = lang; document.documentElement.dir = lang === 'ar' ? 'rtl' : 'ltr';
+  document.querySelector('#lang').textContent = lang === 'ar' ? 'English' : 'العربية';
+  for (const n of document.querySelectorAll('[data-t]')) { n.dataset.en = n.dataset.en || n.textContent; n.textContent = lang === 'ar' ? (AR[n.dataset.t] || n.dataset.en) : n.dataset.en; }
+}
+
+async function api(path, body) {
+  const r = await fetch(path, body ? { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) } : { headers: { Accept: 'application/json' } });
+  const j = await r.json().catch(() => ({}));
+  if (!r.ok) throw new Error(j.error || j.message || `HTTP ${r.status}`);
+  return j;
+}
+async function act(btn, path, body, question) {
+  if (question && !confirm(question)) return;
+  btn.disabled = true;
+  try { await api(path, body || {}); toast(t('done')); await load(); } catch (e) { toast(e.message); } finally { btn.disabled = false; }
+}
+
+function renderGroups(list) {
+  const tb = document.querySelector('#groups'); tb.replaceChildren();
+  if (!list.length) tb.append(el('tr', {}, el('td', { colspan: 9, class: 'muted' }, t('none'))));
+  for (const g of list) {
+    const level = g.status === 'EXCEPTION_HOLD' ? 'bad' : g.status === 'READY_FOR_REPACK' ? 'ok' : g.status === 'WAITING_PARCELS' ? 'warn' : '';
+    const bar = el('div', { class: 'bar', role: 'progressbar', 'aria-valuemin': 0, 'aria-valuemax': 100, 'aria-valuenow': g.progress_pct }); const fill = el('i'); fill.style.inlineSize = `${g.progress_pct}%`; bar.append(fill);
+    const margin = g.net_shipping_margin_gbp;
+    const actions = el('td');
+    if (g.can_force_release) actions.append(el('button', { type: 'button', on: (e) => act(e.currentTarget, `/api/admin/consolidation/${g.id}/release`, null, `${t('release')} ${g.group_code}?`) }, t('release')));
+    if (g.can_split) actions.append(el('button', { type: 'button', class: 'ghost', on: (e) => act(e.currentTarget, `/api/admin/consolidation/${g.id}/split`, null, `${t('split')} — ${g.group_code}?`) }, t('split')));
+    tb.append(el('tr', {},
+      el('td', {}, el('b', {}, g.group_code), el('div', { class: 'muted' }, `${g.orders} · ${g.destination_country}${g.package ? ` · ${g.package.carrier} ${g.package.tracking_no || ''}` : ''}`)),
+      el('td', {}, el('span', { class: `pill ${level}` }, g.status), g.ddp_order ? el('div', { class: 'muted' }, `DDP ${g.ddp_order.carrier}: ${g.ddp_order.status}`) : null),
+      el('td', {}, `${g.arrived_parcels}/${g.expected_parcels}`, bar),
+      el('td', { class: 'num' }, `${g.weight.actual_kg ?? '—'} / ${g.weight.volumetric_kg ?? '—'}`, g.weight.chargeable_kg ? el('div', { class: 'muted' }, `⇒ ${g.weight.chargeable_kg}`) : null),
+      el('td', { class: 'num' }, fmt(g.shipping_paid_gbp)),
+      el('td', { class: 'num' }, fmt(g.logistics_cost_gbp)),
+      el('td', { class: `num ${margin === null ? '' : String(margin).startsWith('-') ? 'neg' : 'pos'}` }, fmt(margin)),
+      el('td', { class: 'muted' }, new Date(g.max_sla_deadline).toLocaleString(lang === 'ar' ? 'ar' : 'en-GB')),
+      actions));
+  }
+}
+
+function renderLedger(s) {
+  const k = document.querySelector('#kpis'); k.replaceChildren();
+  const kpi = (v, label, cls = '') => el('div', { class: `kpi ${cls}` }, el('b', {}, v), el('span', {}, label));
+  k.append(kpi(fmt(s.totals.debit), t('debit')), kpi(fmt(s.totals.credit), t('credit')), kpi(String(s.totals.postings), t('postings')),
+    kpi(s.totals.balanced ? `✓ ${t('balancedOk')}` : `✗ ${t('balancedBad')}`, '', s.totals.balanced ? 'pos' : 'neg'));
+  for (const w of s.wallets.balances) k.append(kpi(`${Number(w.balance).toFixed(2)} ${w.currency}`, w.account, s.wallets.alerts.some((a) => a.account === w.account) ? 'neg' : ''));
+
+  const ap = document.querySelector('#approvals'); ap.replaceChildren();
+  if (!s.approvals.length) ap.append(el('tr', {}, el('td', { colspan: 5, class: 'muted' }, t('none'))));
+  for (const a of s.approvals) {
+    ap.append(el('tr', {}, el('td', {}, a.order_id), el('td', { class: 'num' }, Number(a.amount_cnh).toFixed(2)), el('td', { class: 'num' }, fmt(a.order_gbp)), el('td', { class: 'muted' }, (a.reasons || []).join('; ')),
+      el('td', {}, el('button', { type: 'button', on: (e) => act(e.currentTarget, `/api/admin/ledger/approvals/${a.order_id}`, { approve: true }, `${t('approve')} ${a.amount_cnh} CNH?`) }, t('approve')),
+        el('button', { type: 'button', class: 'danger', on: (e) => act(e.currentTarget, `/api/admin/ledger/approvals/${a.order_id}`, { approve: false }, t('confirm')) }, t('reject')))));
+  }
+  const st = document.querySelector('#stock'); st.replaceChildren();
+  for (const p of s.packaging) st.append(el('tr', {}, el('td', {}, p.sku, el('div', { class: 'muted' }, p.warehouse_code)), el('td', { class: 'num' }, p.available_qty), el('td', { class: 'num' }, p.low_stock_threshold),
+    el('td', {}, el('span', { class: `pill ${p.level === 'critical' ? 'bad' : p.level === 'warning' ? 'warn' : 'ok'}` }, p.level))));
+  const bl = document.querySelector('#balances'); bl.replaceChildren();
+  for (const b of s.balances) bl.append(el('tr', {}, el('td', {}, b.account_code), el('td', { class: 'num' }, fmt(b.balance_gbp))));
+}
+
+function renderRma(list) {
+  const tb = document.querySelector('#rma'); tb.replaceChildren();
+  if (!list.length) tb.append(el('tr', {}, el('td', { colspan: 7, class: 'muted' }, t('none'))));
+  for (const r of list) {
+    const a = el('td');
+    const btn = (label, body, cls = '', ask = t('confirm')) => a.append(el('button', { type: 'button', class: cls, on: (e) => act(e.currentTarget, `/api/admin/rma/${r.id}/decide`, body, ask) }, label));
+    if (r.rma_type === 'DAMAGED_DEFECTIVE' && r.status === 'UNDER_REVIEW') {
+      btn(t('refund'), { action: 'refund' }, '', `${t('refund')} ${fmt(r.item_value_gbp)}?`);
+      btn(t('replace'), { action: 'replacement' }, 'ghost');
+    }
+    if (r.status === 'AWAITING_RETURN') {
+      a.append(el('button', { type: 'button', class: 'ghost', on: (e) => { const c = prompt(t('condition'), 'RESELLABLE'); if (c) act(e.currentTarget, `/api/admin/rma/${r.id}/inspect`, { condition: c.trim().toUpperCase() }); } }, t('inspect')));
+    }
+    if (r.rma_type === 'UNDELIVERED_RTS' && ['APPROVED', 'AWAITING_RETURN', 'OPEN'].includes(r.status)) {
+      if (r.status !== 'OPEN') btn(t('refund'), { action: 'refund' });
+      btn(t('close'), { action: 'close' }, 'ghost');
+    }
+    if (['UNDER_REVIEW', 'OFFERED', 'OPEN'].includes(r.status) && r.rma_type !== 'UNDELIVERED_RTS') {
+      a.append(el('button', { type: 'button', class: 'danger', on: (e) => { const note = prompt(t('reason')); if (note) act(e.currentTarget, `/api/admin/rma/${r.id}/decide`, { action: 'reject', note }); } }, t('reject')));
+    }
+    const ev = el('td'); (r.evidence_urls || []).forEach((u, i) => { if (/^https:\/\//.test(u)) ev.append(el('a', { href: u, target: '_blank', rel: 'noopener noreferrer' }, `#${i + 1} `)); });
+    const level = ['REFUNDED', 'RESOLVED', 'CLOSED'].includes(r.status) ? 'ok' : r.status === 'REJECTED' ? 'bad' : 'warn';
+    tb.append(el('tr', {}, el('td', {}, el('b', {}, r.rma_code || r.id.slice(0, 8)), r.supplier_platform ? el('div', { class: 'muted' }, `${r.supplier_platform} dispute: ${r.dispute_status}`) : null),
+      el('td', {}, r.order_id), el('td', {}, r.rma_type, r.carrier_status ? el('div', { class: 'muted' }, r.carrier_status) : null),
+      el('td', {}, el('span', { class: `pill ${level}` }, r.status), r.resolution_path ? el('div', { class: 'muted' }, r.resolution_path) : null),
+      el('td', { class: 'num' }, fmt(r.item_value_gbp)), ev, a));
+  }
+}
+
+async function load() {
+  const results = await Promise.allSettled([api('/api/admin/consolidation'), api('/api/admin/ledger'), api('/api/admin/rma')]);
+  if (results[0].status === 'fulfilled') renderGroups(results[0].value); else toast(results[0].reason.message);
+  if (results[1].status === 'fulfilled') renderLedger(results[1].value);
+  if (results[2].status === 'fulfilled') renderRma(results[2].value);
+}
+document.querySelector('#lang').addEventListener('click', () => { lang = lang === 'ar' ? 'en' : 'ar'; localStorage.setItem('kinan-erp-lang', lang); applyLang(); load(); });
+document.querySelector('#refresh').addEventListener('click', load);
+applyLang(); load();
+setInterval(() => { if (document.visibilityState === 'visible') load(); }, 60e3);
+</script>
+</body>
+</html>
