@@ -90,9 +90,10 @@ CREATE TABLE IF NOT EXISTS consolidation_groups (
   updated_at             timestamptz NOT NULL DEFAULT now(),
   CONSTRAINT consolidation_groups_window_before_sla CHECK (merge_window_until <= max_sla_deadline)
 );
--- At most one OPEN group per customer + address: two concurrent checkouts cannot open duplicate groups.
+-- At most one COLLECTING group per customer + address: two concurrent checkouts cannot open duplicate groups.
+-- A group whose merge window closed (WAITING_PARCELS) no longer accepts orders, so it does not block a new one.
 CREATE UNIQUE INDEX IF NOT EXISTS consolidation_groups_one_open
-  ON consolidation_groups (customer_id, address_fingerprint) WHERE status IN ('COLLECTING', 'WAITING_PARCELS');
+  ON consolidation_groups (customer_id, address_fingerprint) WHERE status = 'COLLECTING';
 CREATE INDEX IF NOT EXISTS consolidation_groups_status_deadline ON consolidation_groups (status, max_sla_deadline);
 CREATE INDEX IF NOT EXISTS consolidation_groups_customer ON consolidation_groups (customer_id, created_at DESC);
 DROP TRIGGER IF EXISTS consolidation_groups_touch ON consolidation_groups;
