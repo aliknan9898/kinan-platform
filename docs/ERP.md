@@ -91,3 +91,28 @@ Each posting = a pure `build*Lines()` (exact GBP pennies, balanced by constructi
   `node src/workers/consolidationWorker.js --once`.
 - Migration 007 replaces the one-open-group index (now: open AND unlocked), adds `order_logistics.item_weight_kg`, and
   counts the shipping reclassification accounts in the profitability view.
+
+## Carrier gateway (`src/services/carriers/`)
+- `adapters.js` — one interface for SFC (primary; `SFC_CUSTOMER_CODE=Y7422`, `SFC_APP_KEY`, `SFC_API_TOKEN`,
+  `SFC_API_BASE_URL`) and 4PX (fallback; `FOURPX_APP_KEY`, `FOURPX_APP_SECRET`, optional `FOURPX_API_BASE_URL`).
+  **Live paths, field names and the 4PX signature are marked VERIFY**: confirm them in each carrier's sandbox before
+  going live. Paths/methods are overridable: `SFC_ASN_PATH`, `SFC_ORDER_PATH`, `FOURPX_ASN_METHOD`, `FOURPX_ORDER_METHOD`.
+- `CARRIER_MOCK_MODE` — on unless set to `false`: no network, deterministic `MOCK-…` references. `CARRIER_MOCK_FAIL=SFC`
+  simulates an SFC outage (exercises the 4PX fallback) on staging. MOCK and LIVE requests never satisfy each other.
+- `carrierGateway.submitAdvanceShippingNotice(parcel)` — registers the domestic tracking number (Taobao / 1688 /
+  TaoWorld) with the group's receiver tag. The first accepted ASN pins the group's carrier.
+- `carrierGateway.dispatchConsolidatedDdpOrder(groupId)` — READY_FOR_REPACK groups only. Sends every inbound tracking
+  number, VAS (`removeSupplierPackaging`, `removeSupplierInvoices`, `packagingSku` chosen by the Phase 3 optimiser,
+  card + sticker inserts), customs (`UK_EORI_NUMBER` for GB, `EU_IOSS_NUMBER` for the EU, HS codes, declared values in
+  the order currency) and the recipient. Falls back SFC → 4PX only for an unpinned group and a retryable failure.
+- Exactly-once: `carrier_requests` is claimed (row lock) before the HTTP call and closed after it; the recipient is
+  never stored there. A request stuck in SUBMITTING over 2 minutes can be retried; the carrier's duplicate-reference
+  check (group code / domestic tracking number) covers a crash between call and commit.
+- `POST /webhooks/warehouse` (`warehouseWebhook.js`) — HMAC-SHA256 (`WAREHOUSE_WEBHOOK_SECRET`) over
+  `${X-Kinan-Timestamp}.${body}` in `X-Kinan-Signature: sha256=<hex>`, 5-minute window. Events `PARCEL_ARRIVED`
+  (→ `handleInboundParcelArrival`) and `PACKAGE_DISPATCHED` (→ `processWarehouseDispatchAndPostLedger`: pack record,
+  allocation + shipping margin, logistics expense, packaging stock, DISPATCHED). The event row and its effects commit
+  together, so a re-delivered event id never posts twice; failures roll back and answer non-2xx for a retry. After
+  commit: stock alerts, the order timeline, one shared shipment and the "shipped" e-mail/push per order on kinan.shop.
+  Inert (503) unless `ERP_ENABLED=1` and the secret is set. Costs are booked at `ERP_FX_USD_GBP`.
+- Migration 008 adds `carrier_requests` and `warehouse_webhook_events`.

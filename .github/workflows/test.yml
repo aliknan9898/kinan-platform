@@ -29,7 +29,7 @@ jobs:
       - run: npm install --no-audit --no-fund
       - run: npm test
       - name: Partner API, shop connectors, region-move copy and ERP migrations on real PostgreSQL
-        run: node --test --test-concurrency=1 test/partner-orders.test.js test/partner-fulfilment.test.js test/partner-shopify.test.js test/partner-woocommerce.test.js test/move-db.test.js test/erp-migrations.test.js test/erp-services.test.js test/ledger-service.test.js test/repack-volumetric.test.js test/auto-consolidation.test.js
+        run: node --test --test-concurrency=1 test/partner-orders.test.js test/partner-fulfilment.test.js test/partner-shopify.test.js test/partner-woocommerce.test.js test/move-db.test.js test/erp-migrations.test.js test/erp-services.test.js test/ledger-service.test.js test/repack-volumetric.test.js test/auto-consolidation.test.js test/carrier-gateway.test.js
         env:
           KINAN_TEST_PG: '1'
       - run: node --check src/server.js

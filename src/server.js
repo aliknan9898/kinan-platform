@@ -1904,6 +1904,12 @@ const server = http.createServer(async (req, res) => {
       if (out.status === 200) setImmediate(retrySupplierInbox);
       return;
     }
+    if (p === '/webhooks/warehouse') {
+      // SFC / 4PX warehouse events (ERP). Inert unless ERP_ENABLED=1 and WAREHOUSE_WEBHOOK_SECRET are set (503 otherwise).
+      if (req.method !== 'POST') return send(res, 405, { ok: false });
+      const out = await require('./services/carriers/warehouseWebhook').handleWarehouseWebhook(await readRaw(req), req.headers);
+      return send(res, out.status, out.body);
+    }
     if (p === '/webhooks/stripe' && req.method === 'POST') {
       const out = await webhooks.stripeHook(await readRaw(req), req.headers);
       return send(res, out.status, out.body);
