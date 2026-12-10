@@ -68,7 +68,7 @@ test('ERP services (PostgreSQL)', { skip: !RUN && 'set KINAN_TEST_PG=1 with a lo
     groupId = a.group.id;
     const g = await one('SELECT * FROM consolidation_groups WHERE id = $1', [groupId]);
     assert.strictEqual(g.expected_parcel_count, 2);
-    assert.match(g.group_code, /^GRP-[0-9A-Z]{8}$/);
+    assert.match(g.group_code, /^GRP-[0-9A-Z]{6}$/);
     assert.strictEqual(Number((await one('SELECT count(*) AS n FROM consolidation_groups')).n), 1);
     // a retry of the same order does not count its parcels again
     const again = await join('ord_aaaaaaaaaaaaaaaa', 1, '4.99');
@@ -134,7 +134,7 @@ test('ERP services (PostgreSQL)', { skip: !RUN && 'set KINAN_TEST_PG=1 with a lo
     await pool.query("UPDATE packaging_materials_inventory SET stock_qty = 0 WHERE sku = 'PKG-KINAN-BOX-S'");
     await assert.rejects(pack('0.3'), { code: 'ERP_PACKAGING_OUT_OF_STOCK' });
     assert.strictEqual(Number((await one('SELECT count(*) AS n FROM outbound_packages WHERE consolidation_group_id = $1', [g2.group.id])).n), 0);
-    assert.strictEqual((await one("SELECT status FROM inbound_supplier_parcels WHERE cn_tracking_no = 'YT0000000003'")).status, 'MEASURED');
+    assert.strictEqual((await one("SELECT status FROM inbound_supplier_parcels WHERE cn_tracking_no = 'YT0000000003'")).status, 'ARRIVED_WAREHOUSE');
   });
 
   await t.test('group past its SLA with parcels missing goes to EXCEPTION_HOLD', async () => {

@@ -61,28 +61,34 @@ test('allocation: whole pennies that always add up to the total', () => {
   }
 });
 
-test('address fingerprint ignores formatting but not the recipient', () => {
-  const a = { name: 'Ali K', line1: '1 High Street', city: 'London', postal_code: 'SW1A 1AA', country_code: 'GB' };
+test('address fingerprint: country, postcode, street and the last 9 phone digits', () => {
+  const a = { name: 'Ali K', line1: '1 High Street', line2: 'Flat 2', city: 'London', postal_code: 'SW1A 1AA', country_code: 'GB', phone: '+44 7700 900123' };
   const fp = addressFingerprint(a);
   assert.match(fp, /^[0-9a-f]{64}$/);
-  assert.strictEqual(addressFingerprint({ ...a, name: '  ali   k ', line1: '1, HIGH  street', postal_code: 'sw1a1aa', country_code: 'gb' }), fp);
-  assert.notStrictEqual(addressFingerprint({ ...a, name: 'Someone Else' }), fp);
+  // formatting, country prefix of the phone, city and recipient name do not matter
+  assert.strictEqual(addressFingerprint({ ...a, line1: '1, HIGH  street', line2: 'flat 2.', postal_code: 'sw1a1aa', country_code: 'gb', phone: '07700-900123', name: 'Someone', city: 'LONDON' }), fp);
   assert.notStrictEqual(addressFingerprint({ ...a, line1: '2 High Street' }), fp);
+  assert.notStrictEqual(addressFingerprint({ ...a, line2: 'Flat 3' }), fp);
+  assert.notStrictEqual(addressFingerprint({ ...a, postal_code: 'SW1A 2AA' }), fp);
+  assert.notStrictEqual(addressFingerprint({ ...a, phone: '+44 7700 900124' }), fp);
+  assert.notStrictEqual(addressFingerprint({ ...a, country_code: 'IE' }), fp);
   assert.throws(() => addressFingerprint({ ...a, country_code: '' }), /country_code/);
+  assert.throws(() => addressFingerprint({ ...a, line1: '', line2: '' }), /line1/);
 });
 
-test('group status rules', () => {
+test('release rule: all parcels in AND window over → READY; SLA passed with parcels missing → EXCEPTION_HOLD', () => {
   const now = new Date('2026-12-10T12:00:00Z');
   const g = (o) => ({ status: 'COLLECTING', expected_parcel_count: 2, arrived_parcel_count: 0, carrier_locked: false,
-    merge_window_until: new Date('2026-12-11T00:00:00Z'), max_sla_deadline: new Date('2026-12-20T00:00:00Z'), ...o });
+    merge_window_until: new Date('2026-12-11T00:00:00Z'), max_sla_deadline: new Date('2026-12-15T00:00:00Z'), ...o });
   assert.strictEqual(nextStatus(g({}), now), 'COLLECTING');
-  assert.strictEqual(nextStatus(g({ arrived_parcel_count: 2 }), now), 'COLLECTING');                 // window still open
+  assert.strictEqual(nextStatus(g({ arrived_parcel_count: 2 }), now), 'COLLECTING');                       // all in, window open
   assert.strictEqual(nextStatus(g({ merge_window_until: now }), now), 'WAITING_PARCELS');
   assert.strictEqual(nextStatus(g({ merge_window_until: now, arrived_parcel_count: 2 }), now), 'READY_FOR_REPACK');
-  assert.strictEqual(nextStatus(g({ carrier_locked: true, arrived_parcel_count: 2 }), now), 'READY_FOR_REPACK');
-  assert.strictEqual(nextStatus(g({ status: 'WAITING_PARCELS', arrived_parcel_count: 2 }), now), 'READY_FOR_REPACK');
-  assert.strictEqual(nextStatus(g({ status: 'WAITING_PARCELS', max_sla_deadline: now }), now), 'EXCEPTION_HOLD');
-  assert.strictEqual(nextStatus(g({ merge_window_until: now, max_sla_deadline: now }), now), 'EXCEPTION_HOLD');
+  assert.strictEqual(nextStatus(g({ merge_window_until: now, arrived_parcel_count: 3 }), now), 'READY_FOR_REPACK'); // extra parcel
+  assert.strictEqual(nextStatus(g({ status: 'WAITING_PARCELS', arrived_parcel_count: 2 }), now), 'COLLECTING'); // window re-opened by a merge
+  assert.strictEqual(nextStatus(g({ status: 'WAITING_PARCELS', merge_window_until: now, max_sla_deadline: now }), now), 'EXCEPTION_HOLD');
+  assert.strictEqual(nextStatus(g({ merge_window_until: now, max_sla_deadline: now, arrived_parcel_count: 2 }), now), 'READY_FOR_REPACK'); // complete wins
+  assert.strictEqual(nextStatus(g({ expected_parcel_count: 0, merge_window_until: now }), now), 'WAITING_PARCELS');
   for (const s of ['READY_FOR_REPACK', 'DISPATCHED', 'EXCEPTION_HOLD']) assert.strictEqual(nextStatus(g({ status: s, merge_window_until: now }), now), s);
 });
 

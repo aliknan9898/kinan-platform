@@ -70,3 +70,24 @@ Each posting = a pure `build*Lines()` (exact GBP pennies, balanced by constructi
   materials (`outbound_package_materials`, migration 006); a missing card/sticker is skipped with a warning, a missing
   carton blocks packing. `markDispatched` decrements stock once; a short stock record is clamped at 0 and raised as a
   critical alert. `dispatchPackage()` sends alerts (Telegram when linked) only after the commit.
+
+## Dual-mode auto-consolidation (`src/services/autoConsolidationService.js`, `src/workers/consolidationWorker.js`)
+- `assignOrderToConsolidationGroup(order)` — call after payment is confirmed. Address fingerprint = SHA-256 of
+  (country, normalised postcode, normalised street line1+line2, last 9 phone digits); recipient name and city are ignored,
+  so `+44 7700 900123` and `07700 900123` match. Joins the open, unlocked group (`COLLECTING`/`WAITING_PARCELS`) for
+  (customer, fingerprint): `expected_parcel_count += parcels`, window = min(max(window, now) + 6 h, SLA). Otherwise opens
+  `GRP-XXXXXX` with a 12 h window and 5-day SLA. Returns the warehouse receiver tag `KINAN-Y7422 #GRP-XXXXXX`
+  (prefix from `ERP_WAREHOUSE_RECEIVER_PREFIX`). Idempotent per order; concurrent checkouts land in one group.
+- `handleInboundParcelArrival(cnTrackingNo, {weightKg,l,w,h})` — parcel → `ARRIVED_WAREHOUSE`, `arrived_parcel_count += 1`,
+  then `evaluateAndReleaseGroup`: release (`READY_FOR_REPACK`, `carrier_locked = TRUE`) only when all parcels are in AND
+  the window has ended. Once locked, new orders open a new group.
+- `allocateConsolidatedCostToOrders(groupId, totalGbp)` — locked groups only. Split by measured parcel weight per order
+  (fallback: declared item weight, then even), largest-remainder pennies. Posts per paid order: DEBIT `SHIPPING_COLLECTED`,
+  CREDIT `SHIPPING_COST_RECOVERY` (allocated cost), CREDIT/DEBIT `SHIPPING_MARGIN` (gain/loss). Revenue in
+  `erp_order_profitability` is unchanged. Re-run with the same total is a no-op; a different total → `ERP_ALLOCATION_LOCKED`.
+- Worker: every 15 min `sweep` releases groups whose window ended with all parcels in, moves others to `WAITING_PARCELS`,
+  and flags groups past `max_sla_deadline` with parcels missing as `EXCEPTION_HOLD` (one admin alert each). Runs only with
+  `ERP_ENABLED=1` and `ERP_CONSOLIDATION_WORKER=1`; it is NOT registered in `src/server.js` (owner approval). Manual tick:
+  `node src/workers/consolidationWorker.js --once`.
+- Migration 007 replaces the one-open-group index (now: open AND unlocked), adds `order_logistics.item_weight_kg`, and
+  counts the shipping reclassification accounts in the profitability view.

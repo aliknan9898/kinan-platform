@@ -139,6 +139,7 @@ test('ERP migrations (PostgreSQL)', { skip: !RUN && 'set KINAN_TEST_PG=1 with a 
     });
 
     await t.test('004 alters a relational orders table only when one exists', async () => {
+      await apply('007_erp_dual_mode_consolidation.down.sql');
       await apply('005_erp_treasury.down.sql'); // its view depends on order_logistics
       await q('CREATE TABLE orders (id text PRIMARY KEY)');
       await apply('004_erp_order_logistics.sql', false);
@@ -152,6 +153,7 @@ test('ERP migrations (PostgreSQL)', { skip: !RUN && 'set KINAN_TEST_PG=1 with a 
       await q('DROP TABLE orders');
       await apply('004_erp_order_logistics.sql'); // restore for the full rollback below
       await apply('005_erp_treasury.sql');
+      await apply('007_erp_dual_mode_consolidation.sql');
     });
 
     await t.test('rollback removes every ERP object; re-apply works', async () => {
