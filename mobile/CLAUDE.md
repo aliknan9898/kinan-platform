@@ -30,8 +30,9 @@ lib/
       presentation/ screens, widgets, providers (Riverpod notifiers)
 ```
 - Dependencies point inwards: `presentation → domain ← data`. `domain` imports no Flutter, Dio or JSON code.
-- Features never import each other's `data/` or `presentation/`. Shared code moves to `core/` (only when two
-  features need it), or features talk through `domain` interfaces.
+- Features never import each other's `data/` or `presentation/`. Another feature is reached only through its
+  `domain/` or its `<feature>_module.dart` (public providers). Shared state moves to `core/` (e.g. `core/session`
+  holds `AuthState`, used by every feature). Cross-feature wiring lives in `lib/composition.dart`.
 - Screens hold no business logic and never call `ApiClient` / Dio directly: screen → notifier → use case →
   repository → data source.
 - JSON models map the backend's snake_case exactly (see `docs/API.md` in the repository root); entities are the app's
@@ -64,6 +65,9 @@ lib/
 - Android backups exclude app data (`allowBackup=false`, `data_extraction_rules.xml`).
 - HTTPS only. Cleartext exists only in the `dev` flavor, only to `10.0.2.2` / `localhost`. `AppConfig` refuses a prod
   build that points anywhere but `https://kinan.shop`.
+- Sign-out and account deletion wipe EVERY local trace through `localDataErasersProvider` (tokens, profile cache,
+  cart, push token, Google SDK account). A feature that stores anything on the phone MUST add its eraser in
+  `lib/composition.dart` and a test.
 - Logging: `SafeLogInterceptor` (dev / staging) prints method, path, status, time — never bodies, query strings,
   headers or personal data. No `print` (`avoid_print`).
 - Payment card data never touches app code: Stripe's SDK (PaymentSheet / Apple Pay / Google Pay) collects it.

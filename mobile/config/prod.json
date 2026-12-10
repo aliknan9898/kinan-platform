@@ -2,5 +2,7 @@
   "FLAVOR": "prod",
   "API_BASE_URL": "https://kinan.shop",
   "API_PREFIX": "/api",
-  "ENABLE_HTTP_LOGS": false
+  "ENABLE_HTTP_LOGS": false,
+  "GOOGLE_SERVER_CLIENT_ID": "",
+  "GOOGLE_IOS_CLIENT_ID": ""
 }

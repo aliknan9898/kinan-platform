@@ -4,10 +4,14 @@
 import 'dart:async';
 
 import 'package:dio/dio.dart';
+import 'package:flutter/widgets.dart' show WidgetsBinding;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../config/app_config.dart';
 import '../network/api_client.dart';
+import '../push/push_token_registry.dart';
+import '../session/session_controller.dart';
+import '../storage/local_data_eraser.dart';
 import '../storage/token_store.dart';
 
 /// Set once in main() from the build's defines: `ProviderScope(overrides: [appConfigProvider.overrideWithValue(c)])`.
@@ -41,3 +45,20 @@ final dioProvider = Provider<Dio>((ref) {
 });
 
 final apiClientProvider = Provider<ApiClient>((ref) => ApiClient(ref.watch(dioProvider)));
+
+/// Replaced by the FCM / APNs implementation once the backend takes native device tokens.
+final pushTokenRegistryProvider = Provider<PushTokenRegistry>((ref) => const NoopPushTokenRegistry());
+
+/// Everything personal the app keeps on the phone, erased on sign-out and on account deletion. The core list covers
+/// core storage; `main.dart` overrides it to add the features' own data (cart, Google SDK account) — see
+/// `lib/composition.dart`. Order: the session token goes first, so nothing can be sent as the customer afterwards.
+final localDataErasersProvider = Provider<List<LocalDataEraser>>((ref) => coreLocalDataErasers(ref));
+
+List<LocalDataEraser> coreLocalDataErasers(Ref ref) => [
+  CallbackEraser('tokens', ref.read(tokenStoreProvider).clear),
+  CallbackEraser('profile', ref.read(profileCacheProvider).clear),
+  CallbackEraser('push', ref.read(pushTokenRegistryProvider).clearLocal),
+];
+
+/// The customer's language for backend texts (`lang`): Arabic or English, from the device locale.
+final appLanguageProvider = Provider<String>((ref) => WidgetsBinding.instance.platformDispatcher.locale.languageCode == 'ar' ? 'ar' : 'en');

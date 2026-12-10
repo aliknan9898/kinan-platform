@@ -2,5 +2,7 @@
   "FLAVOR": "staging",
   "API_BASE_URL": "",
   "API_PREFIX": "/api",
-  "ENABLE_HTTP_LOGS": true
+  "ENABLE_HTTP_LOGS": true,
+  "GOOGLE_SERVER_CLIENT_ID": "",
+  "GOOGLE_IOS_CLIENT_ID": ""
 }

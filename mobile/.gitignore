@@ -46,3 +46,6 @@ app.*.map.json
 
 # Widget Preview related
 .widget_preview/
+
+# The repository root ignores data/ (backend JSON database). Clean Architecture data layers are source code:
+!lib/**/data/

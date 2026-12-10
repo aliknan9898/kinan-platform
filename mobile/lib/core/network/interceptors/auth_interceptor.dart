@@ -46,6 +46,10 @@ class AuthInterceptor extends Interceptor {
 
   /// `Options(extra: {AuthInterceptor.skipAuth: true})` for requests that must go without a token.
   static const skipAuth = 'kinan.skip_auth';
+
+  /// `Options(extra: {AuthInterceptor.authIsCredentialCheck: true})`: a 401 here means "wrong password / sign in
+  /// again to confirm" (e.g. account deletion), NOT an expired session: no refresh, no sign-out.
+  static const authIsCredentialCheck = 'kinan.auth_is_credential_check';
   static const _retried = 'kinan.auth_retried';
   static const _sentToken = 'kinan.sent_token';
 
@@ -57,9 +61,11 @@ class AuthInterceptor extends Interceptor {
 
   @override
   Future<void> onRequest(RequestOptions options, RequestInterceptorHandler handler) async {
-    options.headers.remove('Authorization');
     options.extra.remove(_sentToken);
+    // skipAuth requests keep whatever Authorization header the caller set (or none); all others always carry the
+    // CURRENT stored token, so a retry after a refresh never re-sends a stale one.
     if (options.extra[skipAuth] != true) {
+      options.headers.remove('Authorization');
       final t = await _tokens.read();
       if (t != null) {
         options.headers['Authorization'] = 'Bearer ${t.accessToken}';
@@ -73,7 +79,11 @@ class AuthInterceptor extends Interceptor {
   Future<void> onError(DioException err, ErrorInterceptorHandler handler) async {
     final o = err.requestOptions;
     final sent = o.extra[_sentToken];
-    if (err.response?.statusCode != 401 || o.extra[skipAuth] == true || o.extra[_retried] == true || sent is! String) {
+    if (err.response?.statusCode != 401 ||
+        o.extra[skipAuth] == true ||
+        o.extra[authIsCredentialCheck] == true ||
+        o.extra[_retried] == true ||
+        sent is! String) {
       return handler.next(err);
     }
     final current = await _tokens.read();

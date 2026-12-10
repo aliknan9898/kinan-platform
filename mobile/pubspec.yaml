@@ -39,6 +39,13 @@ dependencies:
   dio: ^5.11.1
   flutter_secure_storage: ^11.2.0
   uuid: ^4.7.0
+  sign_in_with_apple: ^8.2.0
+  google_sign_in: ^7.2.0
+  crypto: ^3.0.8
+  shared_preferences: ^2.5.6
+  flutter_localizations:
+    sdk: flutter
+  intl: ^0.20.2
 
 dev_dependencies:
   flutter_test:
@@ -56,6 +63,7 @@ dev_dependencies:
 
 # The following section is specific to Flutter packages.
 flutter:
+  generate: true
 
   # The following line ensures that the Material Icons font is
   # included with your application, so that you can use the icons in

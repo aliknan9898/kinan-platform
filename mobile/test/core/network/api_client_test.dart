@@ -2,9 +2,7 @@
 // Proprietary and confidential. See LICENSE.
 
 import 'dart:async';
-import 'dart:convert';
 import 'dart:math';
-import 'dart:typed_data';
 
 import 'package:dio/dio.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -15,30 +13,7 @@ import 'package:kinan_shop/core/network/interceptors/auth_interceptor.dart';
 import 'package:kinan_shop/core/network/interceptors/retry_interceptor.dart';
 import 'package:kinan_shop/core/storage/token_store.dart';
 
-/// Records every attempt (with a snapshot of its headers) and answers from [handler].
-class FakeAdapter implements HttpClientAdapter {
-  FakeAdapter(this.handler);
-  final FutureOr<ResponseBody> Function(RequestOptions o, int call) handler;
-  final List<({String method, String path, Map<String, dynamic> headers})> calls = [];
-
-  @override
-  Future<ResponseBody> fetch(RequestOptions o, Stream<Uint8List>? body, Future<void>? cancel) async {
-    calls.add((method: o.method, path: o.uri.path, headers: Map.of(o.headers)));
-    return handler(o, calls.length);
-  }
-
-  @override
-  void close({bool force = false}) {}
-}
-
-ResponseBody json(int status, Object body, {Map<String, List<String>> headers = const {}}) => ResponseBody.fromString(
-  jsonEncode(body),
-  status,
-  headers: {
-    Headers.contentTypeHeader: [Headers.jsonContentType],
-    ...headers,
-  },
-);
+import '../../support/fake_http.dart';
 
 class FakeRefresher implements SessionRefresher {
   FakeRefresher(this.answer);
