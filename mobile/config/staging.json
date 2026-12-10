@@ -1,0 +1,6 @@
+{
+  "FLAVOR": "staging",
+  "API_BASE_URL": "",
+  "API_PREFIX": "/api",
+  "ENABLE_HTTP_LOGS": true
+}
