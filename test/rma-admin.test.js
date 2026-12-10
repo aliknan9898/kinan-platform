@@ -29,6 +29,18 @@ test('card refunds stay off without ERP_RMA_CARD_REFUNDS=1 (no Stripe call)', as
   await assert.rejects(RMA.defaults.refundCard({ payment: { provider: 'stripe', intent_id: 'pi_x' } }, '5.00', 'k'), { code: 'RMA_CARD_REFUNDS_DISABLED' });
 });
 
+test('carrier "delivered" never overwrites a cancelled or refunded shop order', () => {
+  const db = require('../src/db');
+  const notify = require('../src/notify'); const real = notify.orderDelivered; notify.orderDelivered = () => {};
+  try {
+    for (const [status, want] of [['refunded', 'refunded'], ['cancelled', 'cancelled'], ['shipped', 'delivered']]) {
+      const o = db.orders.insert({ buyer_id: 'usr_x', lines: [], status, timeline: [] });
+      RMA.defaults.markDelivered(o, new Date('2026-12-12T10:00:00Z'));
+      assert.strictEqual(db.orders.get(o.id).status, want, status);
+    }
+  } finally { notify.orderDelivered = real; }
+});
+
 test('RMA engine and admin ERP actions on PostgreSQL', { skip: process.env.KINAN_TEST_PG !== '1' && 'set KINAN_TEST_PG=1 with a local kinan_test database' }, async (t) => {
   const { Pool } = require('pg');
   const schema = `erp_rma_${crypto.randomBytes(4).toString('hex')}`;
@@ -53,10 +65,18 @@ test('RMA engine and admin ERP actions on PostgreSQL', { skip: process.env.KINAN
   const delivered = new Date('2026-12-05T10:00:00Z');
   const orders = new Map();
   const calls = { refunds: [], wallet: [], replacements: [], alerts: [], delivered: [], admin: [] };
-  let refundFails = false;
+  let refundFails = false; // Stripe answered with a refusal (definite: nothing paid)
+  let refundTimesOut = false; // no answer (unknown outcome)
+  const shopReturns = new Map();
   const deps = {
     getOrder: (id) => orders.get(id),
-    refundCard: async (o, amount, key) => { if (refundFails) throw Object.assign(new Error('card declined'), { code: 'STRIPE' }); calls.refunds.push([o.id, String(amount), key]); return { id: `re_${calls.refunds.length}` }; },
+    cardRefundsEnabled: () => true,
+    shopReturnLines: (id) => shopReturns.get(id) || [],
+    refundCard: async (o, amount, key) => {
+      if (refundFails) throw Object.assign(new Error('card declined'), { code: 'card_declined', status: 402 });
+      if (refundTimesOut) throw Object.assign(new Error('The operation was aborted due to timeout'), { name: 'TimeoutError' });
+      calls.refunds.push([o.id, String(amount), key]); return { id: `re_${calls.refunds.length}` };
+    },
     creditWallet: (o, amount, rma) => calls.wallet.push([o.id, String(amount), rma.rma_code]),
     createReplacementOrder: (o, refs, rma) => { calls.replacements.push([o.id, refs, rma.rma_code]); return { id: 'ord_ffffff000001' }; },
     notifyCustomer: (o, a) => calls.alerts.push([o.id, a.kind]),
@@ -90,15 +110,16 @@ test('RMA engine and admin ERP actions on PostgreSQL', { skip: process.env.KINAN
     const r = await RMA.openRma({ orderId: o.id, customerId: 'usr_alice', type: 'DAMAGED_DEFECTIVE', lines: ['1'], evidenceUrls: ['https://cdn.example.test/crack.jpg', 'https://cdn.example.test/unbox.mp4'] }, { deps, now });
     assert.deepStrictEqual([r.status, r.item_value_gbp, r.item_value_order, r.order_currency], ['UNDER_REVIEW', '20.00', '20.00', 'GBP']);
     await assert.rejects(RMA.openRma({ orderId: o.id, type: 'DAMAGED_DEFECTIVE', lines: ['2'], evidenceUrls: ['https://cdn.example.test/b.png'] }, { deps, now }), { code: 'RMA_ALREADY_OPEN' });
-    // Stripe fails: nothing booked, the RMA goes back to review (the dispute stays open: the defect is real).
+    // Stripe refuses: nothing booked, the RMA goes back to review and the supplier claim opened for it is withdrawn.
     refundFails = true;
     await assert.rejects(RMA.decideRma(r.id, 'refund', { deps, adminId: 'usr_boss' }), { message: 'card declined' });
     refundFails = false;
-    assert.strictEqual((await one('SELECT status FROM rma_requests WHERE id = $1', [r.id])).status, 'UNDER_REVIEW');
+    assert.deepStrictEqual(await one('SELECT status, supplier_dispute_status FROM rma_requests WHERE id = $1', [r.id]), { status: 'UNDER_REVIEW', supplier_dispute_status: 'NOT_APPLICABLE' });
+    assert.strictEqual((await one('SELECT status FROM supplier_disputes WHERE rma_id = $1', [r.id])).status, 'WITHDRAWN');
     assert.deepStrictEqual(await lines(o.id, ['SALES_RETURNS_ALLOWANCES']), []);
     const done = await RMA.decideRma(r.id, 'refund', { deps, adminId: 'usr_boss' });
     assert.deepStrictEqual([done.status, done.resolution_path, done.refund_amount_gbp, done.stripe_refund_id, done.supplier_dispute_status], ['REFUNDED', 'FULL_REFUND', '20.00', 're_1', 'PENDING']);
-    assert.deepStrictEqual(calls.refunds, [[o.id, '20.00', `rma_${r.rma_code}`]]);
+    assert.deepStrictEqual(calls.refunds, [[o.id, '20.00', `rma_${r.rma_code}_FULL_REFUND_20.00`]]);
     assert.deepStrictEqual(await lines(o.id, ['SALES_RETURNS_ALLOWANCES', 'STRIPE_CLEARING']), [['SALES_RETURNS_ALLOWANCES', 'DEBIT', '20.00'], ['STRIPE_CLEARING', 'CREDIT', '20.00'], ['STRIPE_CLEARING', 'DEBIT', '33.49']]);
     const d = await one('SELECT supplier_platform, cn_tracking_no, claim_amount_cnh, status, cardinality(evidence_urls) AS ev FROM supplier_disputes WHERE rma_id = $1', [r.id]);
     assert.deepStrictEqual(d, { supplier_platform: '1688', cn_tracking_no: 'YT_RMA_0001', claim_amount_cnh: '60.0000', status: 'OPEN', ev: 2 }); // 20/30 of 90 CNH
@@ -134,7 +155,7 @@ test('RMA engine and admin ERP actions on PostgreSQL', { skip: process.env.KINAN
     const r2 = await RMA.openRma({ orderId: o2.id, type: 'CHANGE_OF_MIND' }, { deps, now });
     const half = await RMA.chooseOffer(r2.id, 'PARTIAL_REFUND_KEEP_ITEM', { deps });
     assert.deepStrictEqual([half.status, half.resolution_path, half.refund_amount_gbp], ['REFUNDED', 'PARTIAL_REFUND', '5.00']); // 4.995 rounds half up
-    assert.deepStrictEqual(calls.refunds.at(-1), [o2.id, '5.00', `rma_${r2.rma_code}`]);
+    assert.deepStrictEqual(calls.refunds.at(-1), [o2.id, '5.00', `rma_${r2.rma_code}_PARTIAL_REFUND_5.00`]);
   });
 
   await t.test('Path 2 > £45: label to the UK local hub, inspection → hub stock + refund; outside UK/EU not eligible', async () => {
@@ -143,8 +164,12 @@ test('RMA engine and admin ERP actions on PostgreSQL', { skip: process.env.KINAN
     assert.deepStrictEqual([r.status, r.resolution_path, r.return_hub], ['AWAITING_RETURN', 'RETURN_TO_LOCAL_HUB', 'UK-HUB']);
     assert.match(r.return_label_ref, /^RTN-[0-9A-F]{8}$/);
     await assert.rejects(RMA.recordHubInspection(r.id, { condition: 'RESELLABLE', adminId: 'usr_wh', refundGbp: '40.00' }), { code: 'RMA_NOTE_REQUIRED' });
-    const done = await RMA.recordHubInspection(r.id, { condition: 'RESELLABLE', adminId: 'usr_wh', deps });
-    assert.deepStrictEqual([done.status, done.inspection_condition, done.refund_amount_gbp], ['REFUNDED', 'RESELLABLE', '60.00']);
+    // Warehouse inspection: stock + agreed amount, but no money moves; the admin's refund decision pays it.
+    const before = calls.refunds.length;
+    const inspected = await RMA.recordHubInspection(r.id, { condition: 'RESELLABLE', adminId: 'usr_wh', deps });
+    assert.deepStrictEqual([inspected.status, inspected.resolution_path, inspected.inspection_condition, inspected.refund_amount_gbp, calls.refunds.length], ['APPROVED', 'FULL_REFUND', 'RESELLABLE', '60.00', before]);
+    const done = await RMA.decideRma(r.id, 'refund', { deps, adminId: 'usr_boss' });
+    assert.deepStrictEqual([done.status, done.refund_amount_gbp], ['REFUNDED', '60.00']);
     const stock = (await pool.query('SELECT hub_code, title, qty, condition, status FROM local_hub_inventory WHERE rma_id = $1', [r.id])).rows;
     assert.deepStrictEqual(stock, [{ hub_code: 'UK-HUB', title: 'Item 1', qty: 1, condition: 'RESELLABLE', status: 'IN_STOCK' }]);
 
@@ -192,6 +217,71 @@ test('RMA engine and admin ERP actions on PostgreSQL', { skip: process.env.KINAN
     await RMA.afterTrackingEvent(d, { deps, occurredAt: '2026-12-13T15:00:00Z' });
     assert.deepStrictEqual(calls.delivered.at(-1), [o3.id, '2026-12-13T15:00:00.000Z']);
     assert.strictEqual((await RMA.handleCarrierTrackingEvent({ event_id: 'trk_000006', tracking_no: 'UNKNOWN0001', status: 'DELIVERED' }, { deps })).unknown, true);
+  });
+
+  await t.test('each item is compensated once (any RMA type, shop returns too)', async () => {
+    const o = await paidOrder({ prices: [20, 10] });
+    const r = await RMA.openRma({ orderId: o.id, type: 'CHANGE_OF_MIND', lines: ['1'] }, { deps, now });
+    await RMA.chooseOffer(r.id, 'STORE_CREDIT', { deps });
+    await assert.rejects(RMA.openRma({ orderId: o.id, type: 'CHANGE_OF_MIND', lines: ['1'] }, { deps, now }), { code: 'RMA_ALREADY_CLAIMED' });
+    await assert.rejects(RMA.openRma({ orderId: o.id, type: 'DAMAGED_DEFECTIVE', evidenceUrls: ['https://cdn.example.test/x.jpg'] }, { deps, now }), { code: 'RMA_ALREADY_CLAIMED' }); // all lines include 1
+    shopReturns.set(o.id, ['2']);
+    await assert.rejects(RMA.openRma({ orderId: o.id, type: 'CHANGE_OF_MIND', lines: ['2'] }, { deps, now }), { code: 'RMA_ALREADY_CLAIMED' });
+    // A rejected RMA does not block a new one.
+    const o2 = await paidOrder({ prices: [20] });
+    const bad = await RMA.openRma({ orderId: o2.id, type: 'DAMAGED_DEFECTIVE', evidenceUrls: ['https://cdn.example.test/y.jpg'] }, { deps, now });
+    await RMA.decideRma(bad.id, 'reject', { deps, adminId: 'usr_boss', note: 'photo shows no damage' });
+    assert.strictEqual((await RMA.openRma({ orderId: o2.id, type: 'CHANGE_OF_MIND' }, { deps, now })).status, 'OFFERED');
+  });
+
+  await t.test('refunds: unknown outcome stays APPROVED (same key on retry, no other option); offers without card refunds', async () => {
+    const o = await paidOrder({ prices: [9.99] });
+    const r = await RMA.openRma({ orderId: o.id, type: 'CHANGE_OF_MIND' }, { deps, now });
+    refundTimesOut = true;
+    await assert.rejects(RMA.chooseOffer(r.id, 'PARTIAL_REFUND_KEEP_ITEM', { deps }), { code: 'RMA_REFUND_UNCONFIRMED' });
+    refundTimesOut = false;
+    assert.deepStrictEqual(await one('SELECT status, resolution_path FROM rma_requests WHERE id = $1', [r.id]), { status: 'APPROVED', resolution_path: 'PARTIAL_REFUND' });
+    await assert.rejects(RMA.chooseOffer(r.id, 'STORE_CREDIT', { deps }), { code: 'RMA_STATE' }); // no second payout
+    const done = await RMA.chooseOffer(r.id, 'PARTIAL_REFUND_KEEP_ITEM', { deps });
+    assert.deepStrictEqual([done.status, calls.refunds.at(-1)[2]], ['REFUNDED', `rma_${r.rma_code}_PARTIAL_REFUND_5.00`]);
+    // Card refunds off: no partial refund is offered; an RMA without offers answers 409, not 500.
+    const o2 = await paidOrder({ prices: [12] });
+    const off = await RMA.openRma({ orderId: o2.id, type: 'CHANGE_OF_MIND' }, { deps: { ...deps, cardRefundsEnabled: () => false }, now });
+    assert.deepStrictEqual(off.offers.map((x) => x.option), ['STORE_CREDIT', 'RETURN_FOR_FULL_REFUND']);
+    await assert.rejects(RMA.chooseOffer(off.id, 'PARTIAL_REFUND_KEEP_ITEM', { deps }), { code: 'RMA_STATE' });
+    const o3 = await paidOrder({ prices: [12] });
+    const dmg = await RMA.openRma({ orderId: o3.id, type: 'DAMAGED_DEFECTIVE', evidenceUrls: ['https://cdn.example.test/z.jpg'] }, { deps, now });
+    await assert.rejects(RMA.chooseOffer(dmg.id, 'STORE_CREDIT', { deps }), { code: 'RMA_STATE' });
+    // Inspected change of mind with a deduction: a refused refund keeps it APPROVED with the agreed amount.
+    const o4 = await paidOrder({ prices: [70] });
+    const big = await RMA.openRma({ orderId: o4.id, type: 'CHANGE_OF_MIND' }, { deps, now });
+    refundFails = true;
+    await assert.rejects(RMA.recordHubInspection(big.id, { condition: 'REFURBISH', adminId: 'usr_boss', refundGbp: '50.00', note: 'scuffed corner', refund: true, deps }), { message: 'card declined' });
+    refundFails = false;
+    assert.deepStrictEqual(await one('SELECT status, resolution_path, refund_amount_gbp FROM rma_requests WHERE id = $1', [big.id]), { status: 'APPROVED', resolution_path: 'FULL_REFUND', refund_amount_gbp: '50.00' });
+    const paid = await RMA.decideRma(big.id, 'refund', { deps, adminId: 'usr_boss' });
+    assert.deepStrictEqual([paid.status, paid.refund_amount_gbp, calls.refunds.at(-1)[1]], ['REFUNDED', '50.00', '50.00']);
+  });
+
+  await t.test('Path 3: refused RTS refund keeps it actionable; stale and post-return events change nothing', async () => {
+    const addr = { line1: '3 Erin Way', phone: '+44 7700 900333' };
+    const o = await paidOrder({ prices: [18], deliveredAt: null, buyer: 'usr_erin', address: addr });
+    const g = await A.assignOrderToConsolidationGroup(o, { now });
+    await pool.query("INSERT INTO outbound_packages (consolidation_group_id, carrier_code, service_code, international_tracking_no, status) VALUES ($1, 'SFC', 'SFC-EUR-PLUS', 'SFCGB7000009', 'PACKED')", [g.group_id]);
+    const ev = (id, status, at) => RMA.handleCarrierTrackingEvent({ event_id: id, tracking_no: 'SFCGB7000009', status, occurred_at: at }, { deps });
+    await ev('trk_e00001', 'RETURNED_TO_SENDER', '2026-12-14T10:00:00Z');
+    const late = await ev('trk_e00002', 'FAILED_DELIVERY', '2026-12-12T10:00:00Z'); // older, arrives later
+    assert.deepStrictEqual([late.stale, late.alerts.length], [true, 0]);
+    const delivered = await ev('trk_e00003', 'DELIVERED', '2026-12-15T10:00:00Z'); // newer, but the parcel is going to the hub
+    assert.deepStrictEqual(delivered.delivered, []);
+    const rts = await one("SELECT id, status, resolution_path FROM rma_requests WHERE rma_type = 'UNDELIVERED_RTS' AND order_id = $1", [o.id]);
+    assert.deepStrictEqual([rts.status, rts.resolution_path], ['AWAITING_RETURN', 'RETURN_TO_LOCAL_HUB']);
+    await RMA.recordHubInspection(rts.id, { condition: 'RESELLABLE', adminId: 'usr_wh', deps });
+    refundFails = true;
+    await assert.rejects(RMA.decideRma(rts.id, 'refund', { deps, adminId: 'usr_boss' }), { message: 'card declined' });
+    refundFails = false;
+    assert.deepStrictEqual(await one('SELECT status, resolution_path FROM rma_requests WHERE id = $1', [rts.id]), { status: 'APPROVED', resolution_path: 'RETURN_TO_LOCAL_HUB' });
+    assert.strictEqual((await RMA.decideRma(rts.id, 'close', { deps, adminId: 'usr_boss', note: 'Re-delivered by courier' })).status, 'CLOSED');
   });
 
   await t.test('admin: force release (all in, window open), split (ship the ready order, keep waiting for the rest)', async () => {

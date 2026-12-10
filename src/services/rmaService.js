@@ -59,9 +59,15 @@ function deliveredAt(o) {
 // ---------------------------------------------------------------------------------------------------------------
 const defaults = {
   getOrder: (id) => require('../db').orders.get(id),
+  /** Card refunds through the RMA engine (ERP_RMA_CARD_REFUNDS=1, owner approval). Off: no card options are offered. */
+  cardRefundsEnabled: () => process.env.ERP_RMA_CARD_REFUNDS === '1',
+  /** Lines of this order already in a shop return (services/money.js) that was not rejected. */
+  shopReturnLines(orderId) {
+    return require('../db').returns.all((r) => r.order_id === orderId && r.status !== 'rejected').flatMap((r) => (r.lines || []).map(String));
+  },
   /** Card refund in the order currency. Off unless ERP_RMA_CARD_REFUNDS=1. Returns { id }. */
   async refundCard(order, amountOrder, key) {
-    if (process.env.ERP_RMA_CARD_REFUNDS !== '1') throw fail('RMA_CARD_REFUNDS_DISABLED', 'card refunds from the RMA engine are switched off (ERP_RMA_CARD_REFUNDS=1 needs owner approval); offer store credit or refund from the orders page', 409);
+    if (process.env.ERP_RMA_CARD_REFUNDS !== '1') throw fail('RMA_CARD_REFUNDS_DISABLED', 'Card refunds are processed by our team; this refund was not sent automatically.', 409);
     if (!order.payment || order.payment.provider !== 'stripe') throw fail('RMA_NOT_CARD_PAID', 'this order was not paid by card', 409);
     const r = await require('../payments/stripe').refund(order, Number(amountOrder), key);
     return { id: r && r.id };
@@ -72,19 +78,32 @@ const defaults = {
     if (db.wallet.find((w) => w.rma_id === rma.id)) return;
     require('./shop').walletEntry(order.buyer_id, Number(amountOrder), `Store credit — ${rma.rma_code} (order ${order.id.slice(-8).toUpperCase()})`, { order_id: order.id, kind: 'store_credit', rma_id: rma.id });
   },
-  /** Free replacement: a zero-value paid order with the same items and address. Idempotent per RMA. */
-  createReplacementOrder(order, lineRefs, rma) {
+  /**
+   * Free replacement: a zero-value paid shop order with the same items and address, then handed to the shop's normal
+   * procurement (sub-orders, supplier purchase, NSS) like any paid order. No seller sale is booked (the cost is
+   * claimed from the supplier through supplier_disputes). Idempotent per RMA.
+   */
+  async createReplacementOrder(order, lineRefs, rma) {
     const db = require('../db');
-    const existing = db.orders.find((o) => o.rma_code === rma.rma_code);
-    if (existing) return { id: existing.id };
-    const lines = (order.lines || []).filter((l) => lineRefs.includes(String(l.line_no))).map((l, i) => ({ ...l, line_no: String(i + 1), price: 0 }));
-    const o = db.orders.insert({ buyer_id: order.buyer_id, lines, currency: order.currency, subtotal: 0, shipping_fee: 0, total: 0, status: 'paid', shipping_address: order.shipping_address,
-      payment: { provider: 'replacement', amount: 0 }, replacement_of: order.id, rma_code: rma.rma_code, timeline: [{ at: Date.now(), event: 'created', by: 'rma', note: `Replacement for ${order.id}` }] });
+    let o = db.orders.find((x) => x.rma_code === rma.rma_code);
+    if (!o) {
+      const lines = (order.lines || []).filter((l) => lineRefs.includes(String(l.line_no))).map((l, i) => ({ ...l, line_no: String(i + 1), price: 0 }));
+      const at = Date.now();
+      o = db.orders.insert({ buyer_id: order.buyer_id, lines, currency: order.currency, subtotal: 0, shipping_fee: 0, packaging: order.packaging || 'standard', packaging_fee: 0, total: 0,
+        status: 'paid', paid_at: at, shipping_address: order.shipping_address, sub_orders: [], qc_requested: false, hold: false,
+        payment: { provider: 'replacement', status: 'succeeded', amount: 0 }, replacement_of: order.id, rma_code: rma.rma_code,
+        timeline: [{ at, event: 'created', by: 'rma', note: `Replacement for ${order.id} (${rma.rma_code})` }, { at, event: 'paid', by: 'rma' }] });
+    }
+    if (!(o.sub_orders || []).length) {
+      try { await require('./orders').procure(o.id); } catch (e) { log.warn(`[rma] replacement ${o.id} procurement: ${e.message}`); }
+      setImmediate(() => { try { require('./nss').onPaid(o.id).catch(() => {}); } catch { /* optional */ } });
+    }
     return { id: o.id };
   },
+  /** Carrier says delivered: only orders still on their way change (never cancelled / refunded ones). */
   markDelivered(order, at) {
     const db = require('../db');
-    if (order.status === 'delivered') return;
+    if (!['shipped', 'procuring', 'paid', 'in_transit'].includes(order.status)) return;
     db.orders.update(order.id, (x) => ({ ...x, status: 'delivered', timeline: [...(x.timeline || []), { at: at.getTime(), event: 'delivered', by: 'carrier' }] }));
     try { require('../notify').orderDelivered(db.orders.get(order.id)); } catch (e) { log.warn(`[rma] delivered notice: ${e.message}`); }
   },
@@ -169,12 +188,20 @@ async function openRma(input, options = {}) {
 
   return withTx(options, async (c) => {
     const v = await valueOf(c, order, input.lines);
+    // Each item is compensated once: refuse lines already in a live or settled RMA (any type) or in a shop return.
+    const taken = (await c.query(
+      `SELECT rma_code, line_refs FROM rma_requests
+        WHERE order_id = $1 AND status <> 'REJECTED' AND NOT (rma_type = 'UNDELIVERED_RTS' AND status = 'CLOSED') AND line_refs && $2::text[]`, [order.id, v.refs])).rows;
+    const inShop = new Set((deps.shopReturnLines(order.id) || []).map(String));
+    if (taken.length || v.refs.some((x) => inShop.has(x))) {
+      throw fail('RMA_ALREADY_CLAIMED', 'these items already have a return or refund', 409, { rmas: taken.map((x) => x.rma_code) });
+    }
     const row = { rma_code: code(), status: 'UNDER_REVIEW', resolution_path: null, offers: null, return_hub: null, return_label_ref: null };
     if (type === 'CHANGE_OF_MIND') {
       if (v.gbpValue <= cents(LOW_VALUE_GBP())) {
         row.status = 'OFFERED';
         row.offers = [
-          { option: 'PARTIAL_REFUND_KEEP_ITEM', percent: 50, amount_gbp: fixed(pctOf(v.gbpValue, 50), 2), amount_order: fixed(pctOf(v.orderValue, 50), 2), currency: v.currency },
+          ...(deps.cardRefundsEnabled() ? [{ option: 'PARTIAL_REFUND_KEEP_ITEM', percent: 50, amount_gbp: fixed(pctOf(v.gbpValue, 50), 2), amount_order: fixed(pctOf(v.orderValue, 50), 2), currency: v.currency }] : []),
           { option: 'STORE_CREDIT', percent: 110, amount_gbp: fixed(pctOf(v.gbpValue, 110), 2), amount_order: fixed(pctOf(v.orderValue, 110), 2), currency: v.currency },
           { option: 'RETURN_FOR_FULL_REFUND', percent: 100, amount_gbp: fixed(v.gbpValue, 2), amount_order: fixed(v.orderValue, 2), currency: v.currency }
         ];
@@ -218,15 +245,38 @@ async function claim(id, from, set) {
   });
 }
 
-/** Card refund of (gbp, orderAmount). The RMA must already be claimed as APPROVED with this path. */
+/** Idempotency key of one refund: the same RMA, path and amount always give the same key (a retry never pays twice). */
+const refundKey = (rma, path, orderAmount) => `rma_${rma.rma_code}_${path}_${fixed(cents(orderAmount), 2)}`;
+/** A refusal we know Stripe (or our own guard) gave: nothing was paid. Anything else (timeout, network) is unknown. */
+const definiteFailure = (e) => Boolean(e && ((typeof e.code === 'string' && /^RMA_/.test(e.code)) || e.status === 402 || e.definite === true));
+
+/** Withdraw a supplier claim opened for an RMA that ends up not compensated. */
+async function withdrawDispute(c, rmaId) {
+  await c.query("UPDATE supplier_disputes SET status = 'WITHDRAWN' WHERE rma_id = $1 AND status = 'OPEN'", [rmaId]);
+  await c.query("UPDATE rma_requests SET supplier_dispute_status = 'NOT_APPLICABLE' WHERE id = $1 AND supplier_dispute_status = 'PENDING'", [rmaId]);
+}
+
+/**
+ * Card refund of (gbp, orderAmount). The RMA must already be claimed as APPROVED with this path.
+ * Definite refusal → back to `previous` (a supplier claim opened for it is withdrawn). Unknown outcome (timeout,
+ * network) → stays APPROVED so only a retry with the same key can follow: never another option, never a second payment.
+ */
 async function payRefund(rma, deps, { path, gbp, orderAmount, kind, previous }) {
   const order = deps.getOrder(rma.order_id);
   let refund;
   try {
-    refund = await deps.refundCard(order, orderAmount, `rma_${rma.rma_code}`);
+    refund = await deps.refundCard(order, orderAmount, refundKey(rma, path, orderAmount));
   } catch (e) {
-    await erp.tx((c) => c.query('UPDATE rma_requests SET status = $2, resolution_path = $3, refund_amount_gbp = NULL, refund_amount_order = NULL, note = $4 WHERE id = $1 AND status = $5',
-      [rma.id, previous.status, previous.resolution_path, `Refund failed: ${String(e.message).slice(0, 200)}`, 'APPROVED']));
+    if (!definiteFailure(e)) {
+      await erp.tx((c) => c.query('UPDATE rma_requests SET note = $2 WHERE id = $1', [rma.id, `Refund outcome unknown, retry the same refund: ${String(e.message).slice(0, 200)}`]));
+      throw Object.assign(new Error('The refund could not be confirmed. Retry the same refund; it will not be paid twice.'), { code: 'RMA_REFUND_UNCONFIRMED', status: 502 });
+    }
+    await erp.tx(async (c) => {
+      const keep = previous.status === 'APPROVED'; // an inspected return keeps its agreed amount for the next attempt
+      const r = await c.query(`UPDATE rma_requests SET status = $2, resolution_path = $3, note = $4${keep ? '' : ', refund_amount_gbp = NULL, refund_amount_order = NULL'} WHERE id = $1 AND status = 'APPROVED' RETURNING id`,
+        [rma.id, previous.status, previous.resolution_path, `Refund failed: ${String(e.message).slice(0, 200)}`]);
+      if (r.rows.length && previous.status !== 'APPROVED') await withdrawDispute(c, rma.id);
+    });
     throw e;
   }
   return erp.tx(async (c) => {
@@ -253,6 +303,7 @@ async function chooseOffer(rmaId, option, options = {}) {
   const current = (await erp.tx((c) => c.query('SELECT * FROM rma_requests WHERE id = $1', [rmaId]))).rows[0];
   if (!current || (options.customerId && current.customer_id !== options.customerId)) throw fail('RMA_NOT_FOUND', 'return not found', 404);
   const offer = (current.offers || []).find((o) => o.option === option);
+  if (!offer) throw fail('RMA_STATE', `return ${current.rma_code} has no ${option} offer`, 409);
   // A retry of an interrupted choice (APPROVED with the same path) continues where it stopped.
   const resumable = (path) => (r) => r.status === 'OFFERED' || (r.status === 'APPROVED' && r.resolution_path === path);
   if (option === 'PARTIAL_REFUND_KEEP_ITEM') {
@@ -282,7 +333,7 @@ async function openSupplierDispute(c, rma) {
   const claimCnh = orderTotal > 0n ? share(cogs, part, orderTotal) : cogs;
   await c.query(
     `INSERT INTO supplier_disputes (rma_id, order_id, supplier_platform, cn_tracking_no, claim_amount_cnh, evidence_urls)
-     VALUES ($1, $2, $3, $4, $5, $6) ON CONFLICT (rma_id) DO NOTHING`,
+     VALUES ($1, $2, $3, $4, $5, $6) ON CONFLICT (rma_id) DO UPDATE SET status = 'OPEN' WHERE supplier_disputes.status = 'WITHDRAWN'`,
     [rma.id, rma.order_id, parcels[0] ? parcels[0].supplier_platform : 'UNKNOWN', parcels[0] ? parcels[0].cn_tracking_no : null, fixed(claimCnh, 4), rma.evidence_urls || []]);
   await c.query("UPDATE rma_requests SET supplier_dispute_status = 'PENDING' WHERE id = $1 AND supplier_dispute_status = 'NOT_APPLICABLE'", [rma.id]);
 }
@@ -305,6 +356,7 @@ async function decideRma(rmaId, action, options = {}) {
   if (action === 'reject') {
     if (!note) throw fail('RMA_NOTE_REQUIRED', 'tell the customer why', 400);
     const r = await claim(rmaId, (x) => ['UNDER_REVIEW', 'OFFERED', 'OPEN'].includes(x.status), { status: 'REJECTED', resolution_path: 'REJECTED', note, ...decided });
+    await erp.tx((c) => withdrawDispute(c, r.id));
     if (order) deps.notifyCustomer(order, { kind: 'RMA_UPDATE', rma_code: r.rma_code, status: 'REJECTED', message: `Your return was not accepted: ${note}`, message_ar: `لم يُقبل طلب الإرجاع: ${note}` });
     return r;
   }
@@ -312,22 +364,34 @@ async function decideRma(rmaId, action, options = {}) {
     return claim(rmaId, (x) => x.rma_type === 'UNDELIVERED_RTS' && ['OPEN', 'APPROVED', 'AWAITING_RETURN'].includes(x.status), { status: 'CLOSED', note, ...decided });
   }
   if (action === 'refund') {
-    const okState = (x) => (x.rma_type === 'DAMAGED_DEFECTIVE' && x.status === 'UNDER_REVIEW') || (x.rma_type === 'UNDELIVERED_RTS' && ['APPROVED', 'AWAITING_RETURN'].includes(x.status))
+    const okState = (x) => x && ((x.rma_type === 'DAMAGED_DEFECTIVE' && x.status === 'UNDER_REVIEW') || (x.rma_type === 'UNDELIVERED_RTS' && ['APPROVED', 'AWAITING_RETURN'].includes(x.status)))
       || (x.status === 'APPROVED' && x.resolution_path === 'FULL_REFUND'); // resume
     const r = await erp.tx(async (c) => {
       const x = (await c.query('SELECT * FROM rma_requests WHERE id = $1 FOR UPDATE', [rmaId])).rows[0];
+      if (!x) throw fail('RMA_NOT_FOUND', 'return not found', 404);
       if (!okState(x)) throw fail('RMA_STATE', `return ${x.rma_code} is ${x.status}: cannot refund`, 409);
-      const y = (await c.query("UPDATE rma_requests SET status = 'APPROVED', resolution_path = 'FULL_REFUND', refund_amount_gbp = item_value_gbp, refund_amount_order = item_value_order, decided_by = $2, decided_at = now(), note = COALESCE($3, note) WHERE id = $1 RETURNING *", [rmaId, decided.decided_by, note])).rows[0];
+      // A refund already agreed (inspected return, interrupted attempt) keeps its amount; a new decision refunds the item value.
+      const agreed = x.status === 'APPROVED' && x.resolution_path === 'FULL_REFUND' && x.refund_amount_gbp != null;
+      const y = (await c.query(
+        `UPDATE rma_requests SET status = 'APPROVED', resolution_path = 'FULL_REFUND',
+                refund_amount_gbp = CASE WHEN $4 THEN refund_amount_gbp ELSE item_value_gbp END, refund_amount_order = CASE WHEN $4 THEN refund_amount_order ELSE item_value_order END,
+                decided_by = $2, decided_at = now(), note = COALESCE($3, note) WHERE id = $1 RETURNING *`, [rmaId, decided.decided_by, note, agreed])).rows[0];
       if (y.rma_type === 'DAMAGED_DEFECTIVE') await openSupplierDispute(c, { ...y, __order: order });
-      return { y, previous: { status: x.status === 'APPROVED' ? 'UNDER_REVIEW' : x.status, resolution_path: x.status === 'APPROVED' ? null : x.resolution_path } };
+      // Where a refused refund goes back to, so the admin can act again.
+      const previous = x.status !== 'APPROVED' || x.resolution_path !== 'FULL_REFUND' ? { status: x.status, resolution_path: x.resolution_path }
+        : { DAMAGED_DEFECTIVE: { status: 'UNDER_REVIEW', resolution_path: null }, CHANGE_OF_MIND: { status: 'APPROVED', resolution_path: 'FULL_REFUND' },
+          UNDELIVERED_RTS: { status: 'APPROVED', resolution_path: 'RETURN_TO_LOCAL_HUB' } }[x.rma_type];
+      return { y, previous };
     });
-    const out = await payRefund(r.y, deps, { path: 'FULL_REFUND', gbp: r.y.item_value_gbp, orderAmount: r.y.item_value_order, kind: 'Full refund', previous: r.previous });
+    const out = await payRefund(r.y, deps, { path: 'FULL_REFUND', gbp: r.y.refund_amount_gbp, orderAmount: r.y.refund_amount_order, kind: r.y.rma_type === 'CHANGE_OF_MIND' ? 'Refund after return to local hub' : 'Full refund', previous: r.previous });
     if (order) deps.notifyCustomer(order, { kind: 'RMA_UPDATE', rma_code: out.rma_code, status: 'REFUNDED', message: `We refunded ${out.refund_amount_order} ${out.order_currency} to your card.`, message_ar: `أعدنا ${out.refund_amount_order} ${out.order_currency} إلى بطاقتك.` });
     return out;
   }
   if (action === 'replacement') {
     const r = await erp.tx(async (c) => {
       const x = (await c.query('SELECT * FROM rma_requests WHERE id = $1 FOR UPDATE', [rmaId])).rows[0];
+      if (!x) throw fail('RMA_NOT_FOUND', 'return not found', 404);
+      if (!order) throw fail('RMA_ORDER_NOT_FOUND', 'the order of this return was not found', 404);
       if (!(x.rma_type === 'DAMAGED_DEFECTIVE' && (x.status === 'UNDER_REVIEW' || (x.status === 'APPROVED' && x.resolution_path === 'REPLACEMENT')))) throw fail('RMA_STATE', `return ${x.rma_code} is ${x.status}: cannot replace`, 409);
       const y = (await c.query("UPDATE rma_requests SET status = 'APPROVED', resolution_path = 'REPLACEMENT', decided_by = $2, decided_at = now(), note = COALESCE($3, note) WHERE id = $1 RETURNING *", [rmaId, decided.decided_by, note])).rows[0];
       await openSupplierDispute(c, { ...y, __order: order });
@@ -343,9 +407,11 @@ async function decideRma(rmaId, action, options = {}) {
 
 /**
  * The local hub received a return (Path 2 > £45, or a return-for-refund choice) or an uncollected parcel (Path 3).
- * Each line goes into local_hub_inventory. Change-of-mind returns are then refunded (item value, or a lower amount
- * with a note when the item came back damaged); RTS parcels wait for the admin's refund / close decision.
- * { condition: RESELLABLE | REFURBISH | WRITE_OFF, adminId, refundGbp?, note? }
+ * Each line goes into local_hub_inventory. A change-of-mind return becomes APPROVED / FULL_REFUND with the agreed
+ * amount (item value, or a lower amount with a note when the item came back damaged); the card refund is sent at once
+ * only when `refund: true` (an admin inspecting) — warehouse staff never move money: the admin's refund decision pays it.
+ * RTS parcels wait for the admin's refund / close decision.
+ * { condition: RESELLABLE | REFURBISH | WRITE_OFF, adminId, refundGbp?, note?, refund? }
  */
 async function recordHubInspection(rmaId, options = {}) {
   const deps = depsOf(options);
@@ -381,8 +447,8 @@ async function recordHubInspection(rmaId, options = {}) {
     const y = (await c.query("UPDATE rma_requests SET inspection_condition = $2, status = 'APPROVED', note = COALESCE($3, note) WHERE id = $1 RETURNING *", [x.id, condition, note])).rows[0];
     return { y, refund: null };
   });
-  if (!r.refund) return r.y;
-  return payRefund(r.y, deps, { path: 'FULL_REFUND', gbp: r.refund.gbp, orderAmount: r.refund.order, kind: 'Refund after return to local hub', previous: { status: 'AWAITING_RETURN', resolution_path: 'RETURN_TO_LOCAL_HUB' } });
+  if (!r.refund || options.refund !== true) return r.y;
+  return payRefund(r.y, deps, { path: 'FULL_REFUND', gbp: r.refund.gbp, orderAmount: r.refund.order, kind: 'Refund after return to local hub', previous: { status: 'APPROVED', resolution_path: 'FULL_REFUND' } });
 }
 
 // ---------------------------------------------------------------------------------------------------------------
@@ -406,12 +472,17 @@ async function handleCarrierTrackingEvent(event, options = {}) {
     const ins = await c.query('INSERT INTO carrier_tracking_events (event_id, tracking_no, status, occurred_at, location) VALUES ($1, $2, $3, $4, $5) ON CONFLICT (event_id) DO NOTHING RETURNING event_id',
       [event.event_id, String(event.tracking_no), status, at, event.location ? String(event.location).slice(0, 200) : null]);
     if (!ins.rows.length) return { duplicate: true, alerts: [], delivered: [], routed: [] };
+    // Events can arrive out of order: one older than the latest known event for this parcel is stored, not applied.
+    const newer = (await c.query('SELECT 1 FROM carrier_tracking_events WHERE tracking_no = $1 AND occurred_at > $2 AND event_id <> $3 LIMIT 1', [String(event.tracking_no), at, event.event_id])).rows.length;
+    if (newer) return { duplicate: false, stale: true, alerts: [], delivered: [], routed: [] };
     const pkg = (await c.query('SELECT consolidation_group_id FROM outbound_packages WHERE international_tracking_no = $1', [String(event.tracking_no)])).rows[0];
     if (!pkg) return { duplicate: false, unknown: true, alerts: [], delivered: [], routed: [] };
     const orderIds = (await c.query('SELECT order_id FROM order_logistics WHERE consolidation_group_id = $1 ORDER BY order_id', [pkg.consolidation_group_id])).rows.map((r) => r.order_id);
     const out = { duplicate: false, alerts: [], delivered: [], routed: [] };
     for (const orderId of orderIds) {
       const open = (await c.query("SELECT * FROM rma_requests WHERE order_id = $1 AND rma_type = 'UNDELIVERED_RTS' AND status NOT IN ('REJECTED', 'REFUNDED', 'CLOSED', 'RESOLVED') FOR UPDATE", [orderId])).rows[0];
+      // A parcel already returned to sender / at the hub is handled there (inspection, refund or close).
+      if (open && ['AWAITING_RETURN', 'APPROVED'].includes(open.status)) continue;
       if (status === 'DELIVERED') {
         if (open) await c.query("UPDATE rma_requests SET status = 'CLOSED', carrier_status = 'DELIVERED', note = COALESCE(note, 'Delivered after rescheduling') WHERE id = $1", [open.id]);
         out.delivered.push(orderId);

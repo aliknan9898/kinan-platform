@@ -1615,7 +1615,7 @@ r('GET', '/api/admin/ledger', FIN, async () => erpCall(() => require('./services
 r('POST', '/api/admin/ledger/approvals/:id', ADMIN, async ({ req, params, user }) => { const b = await readJson(req); return erpCall(() => require('./services/adminErpService').decideApproval(params.id, { approve: b.approve === true, adminId: user.id })); });
 r('GET', '/api/admin/rma', RMA_DESK, async ({ url }) => erpCall(() => require('./services/rmaService').listRmas({ status: url.searchParams.get('status') || null, limit: url.searchParams.get('limit') })));
 r('POST', '/api/admin/rma/:id/decide', ADMIN, async ({ req, params, user }) => { const b = await readJson(req); return erpCall(() => require('./services/rmaService').decideRma(params.id, String(b.action || ''), { adminId: user.id, note: b.note })); });
-r('POST', '/api/admin/rma/:id/inspect', WH, async ({ req, params, user }) => { const b = await readJson(req); return erpCall(() => require('./services/rmaService').recordHubInspection(params.id, { condition: b.condition, refundGbp: b.refund_gbp, note: b.note, adminId: user.id })); });
+r('POST', '/api/admin/rma/:id/inspect', WH, async ({ req, params, user }) => { const b = await readJson(req); return erpCall(() => require('./services/rmaService').recordHubInspection(params.id, { condition: b.condition, refundGbp: b.refund_gbp, note: b.note, adminId: user.id, refund: user.role === 'admin' })); });
 // Customers: their own returns only
 r('POST', '/api/rma', BUYER, async ({ req, user }) => {
   const b = await readJson(req); const rma = require('./services/rmaService');

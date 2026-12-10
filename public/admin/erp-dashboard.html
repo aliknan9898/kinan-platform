@@ -183,6 +183,9 @@ function renderRma(list) {
     if (r.status === 'AWAITING_RETURN') {
       a.append(el('button', { type: 'button', class: 'ghost', on: (e) => { const c = prompt(t('condition'), 'RESELLABLE'); if (c) act(e.currentTarget, `/api/admin/rma/${r.id}/inspect`, { condition: c.trim().toUpperCase() }); } }, t('inspect')));
     }
+    if (r.rma_type !== 'UNDELIVERED_RTS' && r.status === 'APPROVED' && r.resolution_path === 'FULL_REFUND') {
+      btn(t('refund'), { action: 'refund' }, '', `${t('refund')} ${fmt(r.refund_amount_gbp || r.item_value_gbp)}?`); // inspected or interrupted refund
+    }
     if (r.rma_type === 'UNDELIVERED_RTS' && ['APPROVED', 'AWAITING_RETURN', 'OPEN'].includes(r.status)) {
       if (r.status !== 'OPEN') btn(t('refund'), { action: 'refund' });
       btn(t('close'), { action: 'close' }, 'ghost');

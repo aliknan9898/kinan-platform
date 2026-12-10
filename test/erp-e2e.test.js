@@ -189,6 +189,8 @@ test('ERP end to end: checkout → Stripe → WorldFirst → SFC → consolidati
     assert.deepStrictEqual([rep.status, rep.body.status, rep.body.resolution_path, rep.body.supplier_dispute_status], [200, 'RESOLVED', 'REPLACEMENT', 'PENDING']);
     const replacement = db.orders.get(rep.body.replacement_order_id);
     assert.deepStrictEqual([replacement.total, replacement.replacement_of, replacement.payment.provider], [0, orderB.id, 'replacement']);
+    assert.ok(Array.isArray(replacement.sub_orders) && replacement.sub_orders.length >= 1, JSON.stringify(replacement.sub_orders)); // handed to procurement
+    assert.strictEqual(replacement.lines[0].price, 0);
     const dispute = await one('SELECT supplier_platform, status FROM supplier_disputes WHERE rma_id = $1', [bad.body.id]);
     assert.deepStrictEqual(dispute, { supplier_platform: '1688', status: 'OPEN' });
     const mine = (await api('GET', '/api/rma', null, buyer)).body;

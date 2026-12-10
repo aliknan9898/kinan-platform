@@ -123,17 +123,26 @@ Each posting = a pure `build*Lines()` (exact GBP pennies, balanced by constructi
   order with `replacement_of`) or a full card refund. Nothing is shipped back to China. Every approval opens a
   `supplier_disputes` row (TaoWorld / Taobao / 1688, domestic tracking number, claim in CNH pro rata of COGS).
 - **Path 2 `CHANGE_OF_MIND`** (UK/EU destinations only, statutory 14 days):
-  - value ≤ `ERP_RMA_LOW_VALUE_GBP` (45.00) → `OFFERED`: 50 % partial refund (keep item), 110 % store credit (wallet),
-    or full refund on return (kept so the statutory right is never removed).
+  - value ≤ `ERP_RMA_LOW_VALUE_GBP` (45.00) → `OFFERED`: 50 % partial refund (keep item; only while card refunds are
+    on), 110 % store credit (wallet), or full refund on return (kept so the statutory right is never removed).
   - value > 45 → `AWAITING_RETURN` with a label to the local hub (`ERP_RETURN_HUB_UK` / `ERP_RETURN_HUB_EU`). Hub
-    inspection (`RESELLABLE` / `REFURBISH` / `WRITE_OFF`) adds rows to `local_hub_inventory` and refunds automatically.
+    inspection (`RESELLABLE` / `REFURBISH` / `WRITE_OFF`) adds rows to `local_hub_inventory` and fixes the agreed refund
+    (`APPROVED` / `FULL_REFUND`). Warehouse staff never move money: the refund is paid by an admin (Refund button, or an
+    admin's own inspection).
 - **Path 3 `UNDELIVERED_RTS`** — warehouse webhook event `TRACKING_UPDATE` (`FAILED_DELIVERY`, `AVAILABLE_FOR_PICKUP`,
   `RETURNED_TO_SENDER`, `DELIVERED`) stored in `carrier_tracking_events` (deduplicated). Failed/pickup → customer
   reschedule alert (push + e-mail, EN/AR) with a `pickup_deadline` (`ERP_PICKUP_HOLD_DAYS`); RTS → routed to the
   local hub; `DELIVERED` marks the shop order delivered.
-- **Money**: card refunds go through `stripe.refund` with idempotency key `rma_<code>` and are **off** unless
-  `ERP_RMA_CARD_REFUNDS=1` (409 `RMA_CARD_REFUNDS_DISABLED`). The RMA is claimed before the Stripe call and reverted on
-  failure. Ledger: refunds DEBIT `SALES_RETURNS_ALLOWANCES` / CREDIT `STRIPE_CLEARING`; store credit DEBIT
+- **Each item is compensated once**: lines already in a non-rejected RMA (any type) or a shop return
+  (`services/money.js`) are refused with `RMA_ALREADY_CLAIMED`.
+- **Money**: card refunds go through `stripe.refund` with idempotency key `rma_<code>_<path>_<amount>` and are **off**
+  unless `ERP_RMA_CARD_REFUNDS=1` (409 `RMA_CARD_REFUNDS_DISABLED`). The RMA is claimed (`APPROVED`) before the Stripe
+  call. A refusal from Stripe reverts it (and withdraws a supplier claim opened for it); an unknown outcome (timeout,
+  network) keeps it `APPROVED` (502 `RMA_REFUND_UNCONFIRMED`) so only a retry with the same key can follow.
+- **Tracking events** older than the latest one for the parcel are stored but not applied; a parcel already returned
+  to the hub is not touched by later events; "delivered" never changes a cancelled or refunded shop order.
+- **Replacement**: a zero-value paid shop order handed to the shop's procurement (`orders.procure`, NSS) like any paid
+  order; no seller sale is booked (the cost is claimed from the supplier). Ledger: refunds DEBIT `SALES_RETURNS_ALLOWANCES` / CREDIT `STRIPE_CLEARING`; store credit DEBIT
   `SALES_RETURNS_ALLOWANCES` (item value) + `RETURNS_GOODWILL_EXPENSE` (the extra 10 %) / CREDIT
   `STORE_CREDIT_LIABILITY`. View `erp_order_net_profitability` (migration 009) is net of returns.
 - **Admin API** (admin role; ledger also finance): `GET /api/admin/consolidation`, `POST …/:id/release` (all parcels
