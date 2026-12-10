@@ -32,3 +32,24 @@ KINAN_TEST_PG=1 node --test test/erp-migrations.test.js test/erp-services.test.j
 1. Set `ERP_ENABLED=1` on Render (applies migrations on first use).
 2. Load real SFC / 4PX rate cards and packaging stock.
 3. Wire `joinGroup` / ledger posting into the paid-order path, and `sweep` into the scheduled jobs.
+
+## Accounting engine (`src/services/ledgerService.js`)
+Each posting = a pure `build*Lines()` (exact GBP pennies, balanced by construction) + `post*()` (idempotent write).
+
+| Hook | Debit | Credit | Idempotency key |
+|---|---|---|---|
+| `postCustomerOrderPaid` | STRIPE_CLEARING (net), STRIPE_FEES | SALES_REVENUE, SHIPPING_COLLECTED | `stripe:<pi>:paid` |
+| `postChinaProcurement` | COGS_SUPPLIER (CNH) | WORLDFIRST_CNH_WALLET (CNH) | `procurement:<platform>:<ref>` |
+| `postTreasuryTransfer` | target wallet, BANK_FEES, FX_GAIN_LOSS (loss) | WISE_<GBP/EUR/USD>, FX_GAIN_LOSS (gain) | `treasury:<transfer_id>` |
+| `postLogisticsAndRepackCost` | SHIPPING_EXPENSE_DDP, REPACKAGING_EXPENSE, PACKAGING_MATERIALS_EXPENSE | CARRIER_PREPAID_USD | `logistics:<package id>` |
+
+- Stripe fee: read from the charge's BalanceTransaction (`stripe.retrieveBalanceTransaction`, read-only). Call
+  `resolveStripeSettlement()` **before** opening the DB transaction. Missing permission or not yet settled → fallback
+  fee (`ERP_STRIPE_FALLBACK_FEE_PCT` 3.25 + `ERP_STRIPE_FALLBACK_FEE_FIXED_GBP` 0.20), a warning, and `[ESTIMATED]`
+  in the description. Network/5xx errors are thrown so the caller retries.
+- Procurement is refused unless `reserveAutoPay()` gave AUTO_APPROVED or the owner APPROVED it (`decideProcurement`),
+  and never above the approved CNH amount. Caps: `ERP_AUTOPAY_MAX_CNH` 1400, `ERP_AUTOPAY_MAX_GBP` 150,
+  `ERP_AUTOPAY_DAILY_CAP_CNH` 7000 (Europe/London day; serialised by an advisory lock).
+- Treasury spread over `ERP_MAX_FX_SPREAD_PCT` (5%) is refused unless `allow_large_spread`.
+- `checkLowBalances()`: alert when a wallet's balance (own currency) < its average daily spend over the last 3 days.
+- `getOrderTrueProfitability()` reads view `erp_order_profitability` (migration 005).

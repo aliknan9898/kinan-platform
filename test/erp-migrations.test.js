@@ -16,7 +16,7 @@ const ups = () => fs.readdirSync(DIR).filter((f) => /^\d{3}_.*\.sql$/.test(f) &&
 const downs = () => ups().map((f) => f.replace(/\.sql$/, '.down.sql')).reverse();
 const sql = (f) => fs.readFileSync(path.join(DIR, f), 'utf8');
 const ERP_TABLES = ['shipping_rate_cards', 'packaging_materials_inventory', 'consolidation_groups', 'inbound_supplier_parcels',
-  'outbound_packages', 'ledger_entries', 'rma_requests', 'order_logistics', 'erp_schema_migrations'];
+  'outbound_packages', 'ledger_entries', 'rma_requests', 'order_logistics', 'procurement_approvals', 'erp_schema_migrations'];
 
 test('every ERP migration has a rollback file', () => {
   assert.ok(ups().length >= 4);
@@ -139,6 +139,7 @@ test('ERP migrations (PostgreSQL)', { skip: !RUN && 'set KINAN_TEST_PG=1 with a 
     });
 
     await t.test('004 alters a relational orders table only when one exists', async () => {
+      await apply('005_erp_treasury.down.sql'); // its view depends on order_logistics
       await q('CREATE TABLE orders (id text PRIMARY KEY)');
       await apply('004_erp_order_logistics.sql', false);
       await apply('004_erp_order_logistics.sql', false); // idempotent on the ALTER path too
@@ -150,6 +151,7 @@ test('ERP migrations (PostgreSQL)', { skip: !RUN && 'set KINAN_TEST_PG=1 with a 
       assert.deepStrictEqual(after, ['id']);
       await q('DROP TABLE orders');
       await apply('004_erp_order_logistics.sql'); // restore for the full rollback below
+      await apply('005_erp_treasury.sql');
     });
 
     await t.test('rollback removes every ERP object; re-apply works', async () => {
