@@ -16,7 +16,7 @@ const ups = () => fs.readdirSync(DIR).filter((f) => /^\d{3}_.*\.sql$/.test(f) &&
 const downs = () => ups().map((f) => f.replace(/\.sql$/, '.down.sql')).reverse();
 const sql = (f) => fs.readFileSync(path.join(DIR, f), 'utf8');
 const ERP_TABLES = ['shipping_rate_cards', 'packaging_materials_inventory', 'consolidation_groups', 'inbound_supplier_parcels',
-  'outbound_packages', 'ledger_entries', 'rma_requests', 'order_logistics', 'procurement_approvals', 'erp_schema_migrations'];
+  'outbound_packages', 'ledger_entries', 'rma_requests', 'order_logistics', 'procurement_approvals', 'outbound_package_materials', 'erp_schema_migrations'];
 
 test('every ERP migration has a rollback file', () => {
   assert.ok(ups().length >= 4);

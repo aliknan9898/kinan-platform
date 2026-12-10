@@ -102,9 +102,10 @@ test('ERP services (PostgreSQL)', { skip: !RUN && 'set KINAN_TEST_PG=1 with a lo
     assert.strictEqual(r.package.total_logistics_cost_gbp, '9.34');  // same case as erp-calc.test.js
     assert.strictEqual(r.package.chargeable_weight_kg, '0.650');
     assert.deepStrictEqual(r.allocations.map((a) => [a.order_id, a.amount_gbp]), [['ord_aaaaaaaaaaaaaaaa', '6.23'], ['ord_bbbbbbbbbbbbbbbb', '3.11']]); // 400 g : 200 g
-    assert.strictEqual(r.low_stock, true);                            // 101 → 100, threshold 100
+    assert.deepStrictEqual(r.materials.map((m) => m.sku), ['PKG-KINAN-BOX-S']); // card/sticker not stocked here: skipped
+    assert.strictEqual(r.warnings.length, 2);
     assert.strictEqual((await pack()).duplicate, true);
-    assert.strictEqual((await one("SELECT stock_qty FROM packaging_materials_inventory WHERE sku = 'PKG-KINAN-BOX-S'")).stock_qty, 100);
+    assert.strictEqual((await one("SELECT stock_qty FROM packaging_materials_inventory WHERE sku = 'PKG-KINAN-BOX-S'")).stock_qty, 101); // decremented at dispatch
     const ol = (await pool.query('SELECT order_id, shipping_paid_gbp, allocated_logistics_cost_gbp FROM order_logistics ORDER BY order_id')).rows;
     assert.deepStrictEqual(ol.map((o) => [o.shipping_paid_gbp, o.allocated_logistics_cost_gbp]), [['4.99', '6.23'], ['2.50', '3.11']]);
     assert.strictEqual(Number((await one("SELECT count(*) AS n FROM inbound_supplier_parcels WHERE status = 'CONSOLIDATED'")).n), 2);
@@ -112,8 +113,12 @@ test('ERP services (PostgreSQL)', { skip: !RUN && 'set KINAN_TEST_PG=1 with a lo
 
   await t.test('dispatch is idempotent and final; a new order then opens a new group', async () => {
     const send = (no) => erp.tx((c) => G.markDispatched(c, { groupId, carrierOrderId: 'SFC-ORDER-1', trackingNo: no }));
-    assert.strictEqual((await send('SFCGB000000001')).group.status, 'DISPATCHED');
+    const sent = await send('SFCGB000000001');
+    assert.strictEqual(sent.group.status, 'DISPATCHED');
+    assert.deepStrictEqual(sent.materials_consumed, [{ sku: 'PKG-KINAN-BOX-S', qty: 1, stock_left: 100 }]);
+    assert.deepStrictEqual(sent.stock_alerts.map((a) => [a.level, a.stock_qty]), [['warning', 100]]); // 101 → 100, threshold 100
     assert.strictEqual((await send('SFCGB000000001')).duplicate, true);
+    assert.strictEqual((await one("SELECT stock_qty FROM packaging_materials_inventory WHERE sku = 'PKG-KINAN-BOX-S'")).stock_qty, 100); // once only
     await assert.rejects(send('SFCGB000000002'), { code: 'ERP_ALREADY_DISPATCHED' });
     const next = await erp.tx((c) => G.joinGroup(c, { orderId: 'ord_cccccccccccccccc', customerId: 'usr_buyer1', address: ADDR, expectedParcels: 1, now: hours(80) }));
     assert.notStrictEqual(next.group.id, groupId);

@@ -157,11 +157,11 @@ async function recordArrival(client, { cnTrackingNo, weightKg, l, w, h, now = ne
 }
 
 /**
- * Pack a READY_FOR_REPACK group into one outbound box: price it on the active rate card, take one packaging unit
- * from stock, lock the carrier, mark parcels CONSOLIDATED and split the GBP cost over the group's orders by weight.
+ * Pack a READY_FOR_REPACK group into one outbound box: price it on the active rate card, check the carton and branded
+ * inserts are in stock (decremented at dispatch), lock the carrier, mark parcels CONSOLIDATED and split the GBP cost over the group's orders by weight.
  * Idempotent: packing an already packed group returns the existing package.
  */
-async function packGroup(client, { groupId, carrierCode, serviceCode, packagingSku, warehouseCode = 'SFC-Y7422', dims, actualWeightKg, fxUsdToGbp }) {
+async function packGroup(client, { groupId, carrierCode, serviceCode, packagingSku, warehouseCode = 'SFC-Y7422', dims, actualWeightKg, fxUsdToGbp, includeCard = true, includeSticker = true }) {
   const g = (await client.query('SELECT * FROM consolidation_groups WHERE id = $1 FOR UPDATE', [groupId])).rows[0];
   if (!g) throw err('ERP_GROUP_NOT_FOUND', 'consolidation group not found', 404);
   const packed = await client.query('SELECT * FROM outbound_packages WHERE consolidation_group_id = $1', [groupId]);
@@ -176,18 +176,10 @@ async function packGroup(client, { groupId, carrierCode, serviceCode, packagingS
     "SELECT * FROM inbound_supplier_parcels WHERE consolidation_group_id = $1 AND status = 'MEASURED' ORDER BY created_at, id", [groupId])).rows;
   if (!parcels.length) throw err('ERP_NO_PARCELS', `group ${g.group_code} has no measured parcels`);
 
-  const stock = (await client.query(
-    `UPDATE packaging_materials_inventory SET stock_qty = stock_qty - 1
-      WHERE sku = $1 AND warehouse_code = $2 AND stock_qty >= 1 AND max_weight_kg >= $3 RETURNING *`,
-    [packagingSku, warehouseCode, String(actualWeightKg)])).rows[0];
-  if (!stock) {
-    const pk = (await client.query('SELECT stock_qty, max_weight_kg FROM packaging_materials_inventory WHERE sku = $1 AND warehouse_code = $2', [packagingSku, warehouseCode])).rows[0];
-    if (!pk) throw err('ERP_PACKAGING_UNKNOWN', `packaging ${packagingSku} is not stocked at ${warehouseCode}`);
-    throw pk.stock_qty < 1 ? err('ERP_PACKAGING_OUT_OF_STOCK', `${packagingSku} is out of stock at ${warehouseCode}`)
-      : err('ERP_PACKAGING_TOO_SMALL', `${packagingSku} holds at most ${pk.max_weight_kg} kg`);
-  }
+  // Stock is checked (and locked) now, and decremented when the box is dispatched (markDispatched).
+  const pack = await require('../services/repackAndVolumetricEngine').reservePackaging(client, { cartonSku: packagingSku, warehouseCode, actualWeightKg, includeCard, includeSticker });
 
-  const q = quotePackage({ card, dims, actualWeightKg, parcelCount: parcels.length, packagingCostUsd: stock.unit_cost_usd, fxUsdToGbp });
+  const q = quotePackage({ card, dims, actualWeightKg, parcelCount: parcels.length, packagingCostUsd: pack.packaging_cost_usd, fxUsdToGbp });
   const pkg = (await client.query(
     `INSERT INTO outbound_packages (consolidation_group_id, carrier_code, service_code, packaging_sku, packaging_warehouse_code,
        final_l_cm, final_w_cm, final_h_cm, actual_weight_kg, volumetric_divisor, volumetric_weight_kg, chargeable_weight_kg,
@@ -196,6 +188,7 @@ async function packGroup(client, { groupId, carrierCode, serviceCode, packagingS
     [groupId, carrierCode, serviceCode, packagingSku, warehouseCode, String(dims.l), String(dims.w), String(dims.h), q.actual_weight_kg,
       q.volumetric_divisor, q.volumetric_weight_kg, q.chargeable_weight_kg, q.shipping_cost_usd, q.repack_total_fee_usd,
       q.packaging_cost_usd, q.fx_usd_to_gbp, q.total_logistics_cost_gbp])).rows[0];
+  await require('../services/repackAndVolumetricEngine').recordPackageMaterials(client, pkg.id, warehouseCode, pack.materials);
   await client.query("UPDATE inbound_supplier_parcels SET status = 'CONSOLIDATED' WHERE id = ANY($1::uuid[])", [parcels.map((p) => p.id)]);
   await client.query('UPDATE consolidation_groups SET carrier_locked = true, version = version + 1 WHERE id = $1', [groupId]);
 
@@ -207,7 +200,7 @@ async function packGroup(client, { groupId, carrierCode, serviceCode, packagingS
   const allocations = allocatePence(q.total_logistics_cost_gbp, orders.map((o) => ({ order_id: o.order_id, basis: fixed(grams.get(o.order_id), 3) })));
   for (const a of allocations) await client.query('UPDATE order_logistics SET allocated_logistics_cost_gbp = $2 WHERE order_id = $1', [a.order_id, a.amount_gbp]);
 
-  return { package: pkg, quote: q, allocations, low_stock: stock.stock_qty <= stock.low_stock_threshold, stock_left: stock.stock_qty, duplicate: false };
+  return { package: pkg, quote: q, allocations, materials: pack.materials, warnings: pack.warnings, duplicate: false };
 }
 
 /** The carrier accepted the box: store its references and close the group. Idempotent for the same tracking number. */
@@ -224,7 +217,9 @@ async function markDispatched(client, { groupId, carrierOrderId, trackingNo }) {
   const updated = (await client.query(
     "UPDATE outbound_packages SET carrier_order_id = $2, international_tracking_no = $3, status = 'HANDED_TO_CARRIER' WHERE id = $1 RETURNING *",
     [pkg.id, carrierOrderId, trackingNo])).rows[0];
-  return { group: await setStatus(client, g, 'DISPATCHED'), package: updated, duplicate: false };
+  // The box has left: decrement its packaging stock now (alerts are returned, to be sent after the commit).
+  const stock = await require('../services/repackAndVolumetricEngine').consumePackagingOnDispatch(client, pkg.id);
+  return { group: await setStatus(client, g, 'DISPATCHED'), package: updated, materials_consumed: stock.consumed, stock_alerts: stock.alerts, duplicate: false };
 }
 
 module.exports = { addressFingerprint, nextStatus, advance, sweep, joinGroup, registerParcel, recordArrival, packGroup, markDispatched };

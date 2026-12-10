@@ -53,3 +53,20 @@ Each posting = a pure `build*Lines()` (exact GBP pennies, balanced by constructi
 - Treasury spread over `ERP_MAX_FX_SPREAD_PCT` (5%) is refused unless `allow_large_spread`.
 - `checkLowBalances()`: alert when a wallet's balance (own currency) < its average daily spend over the last 3 days.
 - `getOrderTrueProfitability()` reads view `erp_order_profitability` (migration 005).
+
+## Repackaging and checkout shipping (`src/services/repackAndVolumetricEngine.js`)
+- `calculateChargeableWeight({ lengthCm, widthCm, heightCm, actualWeightKg, divisor = 8000, stepKg = 0.05 })`:
+  `ceil(max(actual, L×W×H/divisor) / step) × step`, computed in whole grams (no float noise such as 0.15000000000000002).
+- `optimizeRepackaging(items, { catalog, rateCard, parcelCount, includeCard, includeSticker, fxUsdToGbp })`:
+  supplier packaging stripped (volume × 0.78; each side × ∛0.78), +10% wrap buffer, rotation allowed; picks the
+  cheapest of PKG-KINAN-BAG-M / BOX-S / BOX-L that fits by size, volume and max weight; +0.18 kg tare; adds
+  PKG-KINAN-CARD and PKG-KINAN-STICKER unless disabled. Cost USD = base + chargeable × per_kg + repack (+ box fee
+  for 2+ parcels) + branded packaging. Volumetric weight is taken from the carton's own size.
+- `estimateCheckoutShipping(cartItems, country, { fxUsdToGbp })`: cheapest active rate card; one supplier parcel per
+  seller by default. Item sizes come from the cart line, the listing SKU or the listing (`length_cm`, `width_cm`,
+  `height_cm`, `weight_kg`). **Listings have no size fields today**: a cart with any item lacking size or weight is
+  refused (`ERP_ITEM_DIMENSIONS_MISSING`) so checkout keeps its current quote rather than under-charging.
+- Stock: `packGroup` checks availability (stock minus boxes packed but not dispatched) and records the bill of
+  materials (`outbound_package_materials`, migration 006); a missing card/sticker is skipped with a warning, a missing
+  carton blocks packing. `markDispatched` decrements stock once; a short stock record is clamped at 0 and raised as a
+  critical alert. `dispatchPackage()` sends alerts (Telegram when linked) only after the commit.
