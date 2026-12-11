@@ -1,0 +1,90 @@
+---
+# KINAN Shop — Android-only pipeline on Bitrise (no Mac needed). The Flutter app lives in mobile/.
+# iOS / TestFlight are deliberately not configured yet.
+format_version: '23'
+default_step_lib_source: https://github.com/bitrise-io/bitrise-steplib.git
+project_type: flutter
+
+meta:
+  bitrise.io:
+    stack: linux-docker-android-22.04
+    machine_type_id: standard
+
+app:
+  envs:
+    - FLUTTER_VERSION: 3.50.2
+    - MOBILE_DIR: mobile
+    - BITRISE_FLUTTER_PROJECT_LOCATION: mobile
+
+trigger_map:
+  - push_branch: main
+    workflow: android-release
+  - push_branch: feat/mobile-*
+    workflow: android-release
+  - pull_request_source_branch: '*'
+    workflow: android-release
+
+workflows:
+  android-release:
+    summary: Analyze, test and build a universal release APK with a public install page (QR code + link).
+    steps:
+      - git-clone@8: {}
+      - set-java-version@1:
+          inputs:
+            # Android Lint (AGP 9) needs Java 21.
+            - set_java_version: '21'
+      - flutter-installer@0:
+          inputs:
+            - version: $FLUTTER_VERSION
+            - is_update: 'false'
+      - script@1:
+          title: pub get, analyze, test
+          inputs:
+            - content: |-
+                #!/usr/bin/env bash
+                set -euo pipefail
+                cd "$MOBILE_DIR"
+                flutter pub get
+                flutter analyze
+                flutter test
+      - script@1:
+          title: Release signing (Bitrise Code Signing keystore, else test key)
+          inputs:
+            - content: |-
+                #!/usr/bin/env bash
+                # A keystore uploaded under App settings > Code Signing gives every build the same signature,
+                # so new versions install over old ones. Without it the APK is signed with a test key.
+                # The keystore and passwords are never committed or printed.
+                set -euo pipefail
+                cd "$MOBILE_DIR/android"
+                if [ -n "${BITRISEIO_ANDROID_KEYSTORE_URL:-}" ]; then
+                  ks="$PWD/app/release-upload.jks"
+                  curl -fsSL -o "$ks" "$BITRISEIO_ANDROID_KEYSTORE_URL"
+                  {
+                    echo "storeFile=$ks"
+                    echo "storePassword=$BITRISEIO_ANDROID_KEYSTORE_PASSWORD"
+                    echo "keyAlias=$BITRISEIO_ANDROID_KEYSTORE_ALIAS"
+                    echo "keyPassword=$BITRISEIO_ANDROID_KEYSTORE_PRIVATE_KEY_PASSWORD"
+                  } > key.properties
+                  echo "Signing with the uploaded release keystore."
+                else
+                  envman add --key KINAN_VERIFY_BUILD --value 1
+                  echo "No keystore uploaded: test-key signed APK (install-only, not for Google Play)."
+                fi
+      - script@1:
+          title: Build universal release APK
+          inputs:
+            - content: |-
+                #!/usr/bin/env bash
+                set -euo pipefail
+                cd "$MOBILE_DIR"
+                flutter build apk --release --flavor prod --dart-define-from-file=config/prod.json
+                out="$BITRISE_DEPLOY_DIR/KINAN-${BITRISE_BUILD_NUMBER}.apk"
+                cp build/app/outputs/flutter-apk/app-prod-release.apk "$out"
+                envman add --key KINAN_APK_PATH --value "$out"
+                rm -f android/key.properties android/app/release-upload.jks
+      - deploy-to-bitrise-io@2:
+          inputs:
+            - deploy_path: $KINAN_APK_PATH
+            - is_enable_public_page: 'true'
+            - notify_user_groups: none
