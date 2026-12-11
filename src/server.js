@@ -504,8 +504,9 @@ r('GET', '/api/geo/country', null, async ({ req, url }) => {
   return { country: C.isPublicMarket(found) ? found : null, detected: found === 'LY' ? null : found || null, in_scope: C.isPublicMarket(found) };
 });
 r('POST', '/api/shipping/prepare', null, async ({ req }) => { throttleLight(req); const b = await readJson(req); return cjs.prepareCountry(String(b.country_code || '').toUpperCase()); });
-r('POST', '/api/shipping/quote', null, async ({ req }) => {
-  const b = await readJson(req); const items = require('./services/publicIds').itemsIn(Array.isArray(b.items) ? b.items.slice(0, 100).filter((x) => x && typeof x === 'object') : []);
+/** Delivered price of a cart to a country (public). Shared by the website route and the app's /api/v1 estimate. */
+const shippingQuote = async (b) => {
+  const items = require('./services/publicIds').itemsIn(Array.isArray(b.items) ? b.items.slice(0, 100).filter((x) => x && typeof x === 'object') : []);
   if (require('./countries').countryCode(b.country_code || b.country) === 'LY') throw httpError(400, 'Choose a delivery country');
   const q = shipping.quote(items, b.country_code || b.country);
   const cc = q.country_code || require('./countries').countryCode(b.country_code || b.country);
@@ -571,7 +572,8 @@ r('POST', '/api/shipping/quote', null, async ({ req }) => {
   const fe = cjs.freeEu(extra, c);
   const extraFee = (c?.fee || 0) - fe.free + (g?.fee || 0) + imp.fee;
   return { ...q, ...pricedOut, ...consOut, ...deliveryOut, fee: Math.round((q.fee + extraFee) * 100) / 100, free_shipping: fe, ...(c ? { cj: c } : {}), ...(g ? { banggood: g } : {}), ...impOut, days: q.fee ? q.days : c?.days || g?.days || q.days, note: extraFee ? undefined : q.note, ...(bundle.amount ? { bundle_discount: bundle.amount } : {}) };
-});
+};
+r('POST', '/api/shipping/quote', null, async ({ req }) => shippingQuote(await readJson(req)));
 r('GET', '/api/config/public', null, async () => ({ payments_paused: process.env.PAYMENTS_PAUSED === '1' || appControl.get().checkout === false, signups_paused: appControl.get().signups === false, currency: config.currency, shipping_flat: config.shippingFlat, payments: stripe.demoMode() ? 'demo' : 'stripe', stripe_publishable_key: config.stripePublishableKey || null, cny_rate: config.cnyRate, google_signin: google.enabled(), google_native: require('./nativeAuth').googleEnabled(), apple_signin: require('./nativeAuth').appleEnabled(), facebook_signin: facebook.enabled(), phone_signin: phoneAuth.enabled(), aliexpress: { import: aliexpress.apiReady(), delivery_days: config.aliexpress.deliveryDays }, cj: require('./cj/client').enabled(), banggood: require('./banggood/client').enabled(), taobao_kinan: sellerAuth.platformConnected(), ai: require('./services/ai').enabled(), deals: require('./services/deals').publicDeals(), campaign: require('./services/campaigns').publicInfo(), ebay_icon: (() => { const d = db.settings.get('ebay_icon'); return d ? `/brand/ebay-icon?v=${d.at}` : null; })(), free_shipping_over: require('./cj/client').enabled() ? Number(cjs.prefs().free_ship_over) || 0 : 0, points: { per_unit: require('./services/points').PER_UNIT(), value: require('./services/points').VALUE() }, collections: [...require('./services/seasonal').publicInfo(), ...require('./services/sourcing').publicDepartments()], countries: require('./countries').publicMarkets().sort((a, b) => a[1].localeCompare(b[1], 'en')), categories: shipping.CATEGORIES.map(([id, en, ar]) => ({ id, en, ar })), packaging: orders.PACKAGING, storage_days: orders.STORAGE_DAYS, fx: fx.publicRates(), currency_by_country: Object.fromEntries(COUNTRIES.map(([c]) => [c, fx.currencyFor(c)]).filter(([, v]) => v !== 'USD')), analytics: seo.analytics(), whatsapp: String(process.env.WHATSAPP_NUMBER || '').replace(/\D/g, '') || null, app_links: Object.fromEntries(Object.entries({ shop_android: process.env.SHOP_ANDROID_URL, shop_ios: process.env.SHOP_IOS_URL, seller_android: process.env.SELLER_ANDROID_URL, seller_ios: process.env.SELLER_IOS_URL }).filter(([, v]) => /^https:\/\//.test(v || ''))), brand: 'Kinan', operator: { name: config.operator.name, email: config.operator.email || null, company_number: config.operator.companyNumber || null, registered_in: config.operator.registeredIn || null, address: config.operator.address || null } }));
 
 // Buyer
@@ -1293,6 +1295,8 @@ r('PUT', '/api/admin/ebay/icon', ADMIN, async ({ req }) => {
   return { icon: `/brand/ebay-icon?v=${doc.at}` };
 });
 require('./routes/ebayAdmin').register(r, ADMIN, { readJson, send });
+// The app's versioned API (/api/v1): estimate, tracking, returns with direct evidence uploads
+require('./routes/mobileV1').register(r, { BUYER, STAFF, WH }, { readJson, httpError, throttleLight, shippingQuote });
 r('GET', '/api/admin/ebay', ADMIN, async () => require('./services/ebay').status());
 r('GET', '/api/admin/delivery-audit', ADMIN, async () => require('./services/deliveryAudit').status());
 r('GET', '/api/admin/system/health', ADMIN, async ({ user }) => {
@@ -1597,6 +1601,32 @@ r('POST', '/api/admin/partners/connections/:id/orders/:oid/retry', ADMIN, async 
 r('POST', '/api/admin/partners/connections/:id/disconnect', ADMIN, async ({ params }) => connectorsOn().adminDisconnect(params.id));
 r('POST', '/api/admin/partners/privacy/:id/done', ADMIN, async ({ params }) => connectorsOn().adminPrivacyDone(params.id));
 r('POST', '/api/admin/partners/webhooks/deliveries/:id/replay', ADMIN, async ({ params }) => require('./partner/webhooks').adminReplay(params.id));
+
+// ERP / logistics (PostgreSQL ERP tables). Every route answers 503 unless ERP_ENABLED=1.
+const erpOn = () => { if (!require('./erp/pg').enabled()) throw httpError(503, 'The ERP is not enabled on this server'); };
+const erpCall = async (fn) => {
+  erpOn();
+  try { return await fn(); } catch (e) {
+    if (e && e.code && /^(ERP|RMA|LEDGER|CARRIER)_/.test(e.code)) throw Object.assign(httpError(Number(e.status) >= 400 && Number(e.status) < 600 ? Number(e.status) : 409, e.message), { code: e.code });
+    throw e;
+  }
+};
+const RMA_DESK = ['admin', 'support'];
+r('GET', '/api/admin/consolidation', ADMIN, async ({ url }) => erpCall(() => require('./services/adminErpService').listConsolidation({ limit: url.searchParams.get('limit') })));
+r('POST', '/api/admin/consolidation/:id/release', ADMIN, async ({ params, user }) => erpCall(() => require('./services/adminErpService').forceRelease(params.id, { adminId: user.id })));
+r('POST', '/api/admin/consolidation/:id/split', ADMIN, async ({ params, user }) => erpCall(() => require('./services/adminErpService').splitMissing(params.id, { adminId: user.id })));
+r('GET', '/api/admin/ledger', FIN, async () => erpCall(() => require('./services/adminErpService').ledgerSummary()));
+r('POST', '/api/admin/ledger/approvals/:id', ADMIN, async ({ req, params, user }) => { const b = await readJson(req); return erpCall(() => require('./services/adminErpService').decideApproval(params.id, { approve: b.approve === true, adminId: user.id })); });
+r('GET', '/api/admin/rma', RMA_DESK, async ({ url }) => erpCall(() => require('./services/rmaService').listRmas({ status: url.searchParams.get('status') || null, limit: url.searchParams.get('limit') })));
+r('POST', '/api/admin/rma/:id/decide', ADMIN, async ({ req, params, user }) => { const b = await readJson(req); return erpCall(() => require('./services/rmaService').decideRma(params.id, String(b.action || ''), { adminId: user.id, note: b.note })); });
+r('POST', '/api/admin/rma/:id/inspect', WH, async ({ req, params, user }) => { const b = await readJson(req); return erpCall(() => require('./services/rmaService').recordHubInspection(params.id, { condition: b.condition, refundGbp: b.refund_gbp, note: b.note, adminId: user.id, refund: user.role === 'admin' })); });
+// Customers: their own returns only
+r('POST', '/api/rma', BUYER, async ({ req, user }) => {
+  const b = await readJson(req); const rma = require('./services/rmaService');
+  return erpCall(async () => rma.customerView(await rma.openRma({ orderId: String(b.order_id || ''), customerId: user.id, type: b.type, lines: Array.isArray(b.lines) ? b.lines.map(String) : undefined, evidenceUrls: b.evidence_urls, note: b.note })));
+});
+r('GET', '/api/rma', BUYER, async ({ user }) => erpCall(async () => (await require('./services/rmaService').listRmas({ customerId: user.id })).map(require('./services/rmaService').customerView)));
+r('POST', '/api/rma/:id/choose', BUYER, async ({ req, params, user }) => { const b = await readJson(req); const rma = require('./services/rmaService'); return erpCall(async () => rma.customerView(await rma.chooseOffer(params.id, String(b.option || ''), { customerId: user.id }))); });
 r('POST', '/api/admin/partners/orders/:id/settle', ADMIN, async ({ req, user, params }) => { const b = await readJson(req); const o = await require('./partner/orders').settle(params.id, { mode: b.mode || 'settled', actor: user.email || user.id }); return { id: o.id, payment_state: o.payment_state }; });
 r('POST', '/api/admin/partners/sandbox/simulate', ADMIN, async ({ req }) => { const b = await readJson(req); return b.reset ? require('./partner/catalog').resetSandbox() : require('./partner/catalog').simulate(b.product, b); });
 r('GET', '/api/admin/exceptions', STAFF, async ({ url, user }) => {
@@ -1783,6 +1813,15 @@ const server = http.createServer(async (req, res) => {
       res.writeHead(301, { Location: config.publicBaseUrl + req.url });
       return res.end();
     }
+    // App link verification files (Apple / Google fetch them; served even during maintenance). See services/appLinks.js
+    if (req.method === 'GET' && (p.startsWith('/.well-known/') || p === '/apple-app-site-association')) {
+      const file = require('./services/appLinks').wellKnown(p);
+      if (file !== undefined) {
+        if (!file) return send(res, 404, 'Not configured');
+        res.writeHead(200, { 'Content-Type': 'application/json', 'Cache-Control': 'public, max-age=3600', 'X-Content-Type-Options': 'nosniff' });
+        return res.end(JSON.stringify(file));
+      }
+    }
     // Control centre: maintenance and pauses set by the owner (webhooks, staff apps and sign-in always pass)
     const held = appControl.gate(req.method, p, () => { try { return auth.authenticate(req); } catch { return null; } });
     if (held) {
@@ -1825,6 +1864,9 @@ const server = http.createServer(async (req, res) => {
         res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store', 'X-Frame-Options': 'DENY', 'X-Content-Type-Options': 'nosniff', 'Content-Security-Policy': "default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; base-uri 'none'; form-action 'none'" });
         return res.end(ops.invoiceHtml(o));
       }
+      // App Links / Universal Links to an order (the app opens it directly; the site shows it in the shop)
+      const od = p.match(/^\/orders\/([\w-]{1,80})$/);
+      if (od) { res.writeHead(302, { Location: `/#/orders/${od[1]}`, 'Cache-Control': 'no-store' }); return res.end(); }
       const sh = p.match(/^\/(p|s)\/([\w-]{1,80})$/);
       if (sh) return sharePage(res, sh[1], sh[2]);
       const dep = p.match(/^\/shop\/([a-z-]{2,30})$/);
@@ -1838,6 +1880,10 @@ const server = http.createServer(async (req, res) => {
       if (p === '/admin/ebay') {
         auth.requireRole(auth.authenticate(req), ...ADMIN);
         return page(res, 'admin-ebay.html');
+      }
+      if (p === '/admin/erp-dashboard' || p === '/admin/erp') {
+        auth.requireRole(auth.authenticate(req), ...ADMIN);
+        return page(res, 'admin/erp-dashboard.html');
       }
       if (p === '/admin') return page(res, 'admin.html');
       if (p === '/docs/partner-api' || p === '/docs/partner-api/') return page(res, 'partner-guide.html');
@@ -1903,6 +1949,12 @@ const server = http.createServer(async (req, res) => {
       send(res, out.status, out.body);
       if (out.status === 200) setImmediate(retrySupplierInbox);
       return;
+    }
+    if (p === '/webhooks/warehouse') {
+      // SFC / 4PX warehouse events (ERP). Inert unless ERP_ENABLED=1 and WAREHOUSE_WEBHOOK_SECRET are set (503 otherwise).
+      if (req.method !== 'POST') return send(res, 405, { ok: false });
+      const out = await require('./services/carriers/warehouseWebhook').handleWarehouseWebhook(await readRaw(req), req.headers);
+      return send(res, out.status, out.body);
     }
     if (p === '/webhooks/stripe' && req.method === 'POST') {
       const out = await webhooks.stripeHook(await readRaw(req), req.headers);
@@ -2019,7 +2071,7 @@ const server = http.createServer(async (req, res) => {
       if (auditCtx) { try { require('./audit').record({ req, path: p, user: auditCtx.user, status: res.statusCode >= 300 && res.writableEnded ? res.statusCode : 200, params: auditCtx.params }); } catch (e) { console.error('[audit]', e.message); } }
       if (actCtx) { try { require('./activity').record({ req, method: req.method, pattern: actCtx.pattern, path: p, user: ctx.user || actCtx.user, status: res.statusCode >= 300 && res.writableEnded ? res.statusCode : 200, params: actCtx.params, out }); } catch (e) { console.error('[activity]', e.message); } }
       if (res.writableEnded) return; // handler wrote its own response (e.g. a CSV download)
-      return send(res, req.method === 'POST' && /register|checkout|products$|manual$|products\/aliexpress$|staff|requests$/.test(p) ? 201 : 200, out ?? { ok: true });
+      return send(res, req.method === 'POST' && /register|checkout$|products$|manual$|products\/aliexpress$|staff|requests$/.test(p) ? 201 : 200, out ?? { ok: true });
     }
     send(res, 404, { error: 'Not found' });
   } catch (e) {

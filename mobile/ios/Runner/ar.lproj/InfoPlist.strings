@@ -1,0 +1,5 @@
+/* Permission texts shown by iOS (Arabic). */
+"CFBundleDisplayName" = "متجر كِنان";
+"NSCameraUsageDescription" = "يستخدم كِنان الكاميرا فقط عندما تختار تصوير منتج تالف أو خاطئ لإرفاقه بطلب الإرجاع.";
+"NSMicrophoneUsageDescription" = "يسجّل كِنان الصوت فقط عندما تختار تصوير فيديو لمنتج تالف أو خاطئ لإرفاقه بطلب الإرجاع.";
+"NSPhotoLibraryUsageDescription" = "يتيح لك كِنان اختيار صور أو فيديوهات لمنتج تالف أو خاطئ لإرفاقها بطلب الإرجاع. تتم مشاركة ما تختاره فقط.";

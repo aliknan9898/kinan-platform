@@ -1,0 +1,15 @@
+{
+  "applinks": {
+    "details": [
+      {
+        "appIDs": ["APPLE_TEAM_ID.shop.kinan.app"],
+        "components": [
+          { "/": "/p/*", "comment": "KINAN Shop /p/*" },
+          { "/": "/s/*", "comment": "KINAN Shop /s/*" },
+          { "/": "/orders/*", "comment": "KINAN Shop /orders/*" },
+          { "/": "/shop", "comment": "KINAN Shop /shop" }
+        ]
+      }
+    ]
+  }
+}
