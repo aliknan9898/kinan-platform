@@ -47,6 +47,8 @@ abstract final class AppTheme {
     const side = BorderSide(color: AppColors.border);
     const buttonShape = RoundedRectangleBorder(borderRadius: AppRadius.control);
     const buttonSize = Size(double.infinity, AppSpacing.buttonHeight);
+    const tapSize = Size(AppSpacing.tapTarget, AppSpacing.tapTarget);
+    const focusSide = BorderSide(color: AppColors.emerald, width: 2);
 
     return ThemeData(
       useMaterial3: true,
@@ -83,18 +85,13 @@ abstract final class AppTheme {
       outlinedButtonTheme: OutlinedButtonThemeData(
         style: OutlinedButton.styleFrom(foregroundColor: AppColors.navy, side: side, minimumSize: buttonSize, shape: buttonShape),
       ),
-      textButtonTheme: TextButtonThemeData(
-        style: TextButton.styleFrom(
-          foregroundColor: AppColors.emerald700,
-          minimumSize: const Size(AppSpacing.tapTarget, AppSpacing.tapTarget),
-        ),
-      ),
+      textButtonTheme: TextButtonThemeData(style: TextButton.styleFrom(foregroundColor: AppColors.emerald700, minimumSize: tapSize)),
       inputDecorationTheme: const InputDecorationTheme(
         filled: true,
         fillColor: AppColors.surface,
         border: OutlineInputBorder(borderRadius: AppRadius.control, borderSide: side),
         enabledBorder: OutlineInputBorder(borderRadius: AppRadius.control, borderSide: side),
-        focusedBorder: OutlineInputBorder(borderRadius: AppRadius.control, borderSide: BorderSide(color: AppColors.emerald, width: 2)),
+        focusedBorder: OutlineInputBorder(borderRadius: AppRadius.control, borderSide: focusSide),
       ),
       navigationBarTheme: const NavigationBarThemeData(
         backgroundColor: AppColors.surface,
