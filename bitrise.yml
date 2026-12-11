@@ -149,22 +149,26 @@ workflows:
                 envman add --key KINAN_AAB_PATH --value "$out"
                 python3 -I tool/check_merged_manifest.py
                 rm -f android/key.properties android/app/release-upload.jks
+      # Store the signed AAB first, so it can be downloaded for the first manual Play Console upload.
+      - deploy-to-bitrise-io@2:
+          inputs:
+            - deploy_path: $KINAN_AAB_PATH
+            - notify_user_groups: none
+      # Google requires the very first upload to be manual; until the service account is added this step is skipped.
       - google-play-deploy@3:
+          run_if: '{{getenv "BITRISEIO_PLAY_SERVICE_ACCOUNT_URL" | ne ""}}'
           inputs:
             - service_account_json_key_path: $BITRISEIO_PLAY_SERVICE_ACCOUNT_URL
             - package_name: shop.kinan.app
             - app_path: $KINAN_AAB_PATH
             - track: internal
             - status: draft
-      - deploy-to-bitrise-io@2:
-          inputs:
-            - deploy_path: $KINAN_AAB_PATH
 
   # ---------------------------------------------------------------------------------------------------------------
   # App Store / TestFlight (manual start only, cloud Mac). Needs, in Bitrise:
   #   Workspace settings > Integrations > Apple service connection (App Store Connect API key: .p8, Key ID, Issuer ID)
-  #   and this app connected to it (App settings > Integrations). Signing certificates and profiles are created
-  #   automatically with that key: no Mac, no Keychain.
+  #   and this app connected to it (App settings > Integrations), plus an Apple Distribution certificate (.p12) under
+  #   App settings > Code Signing. Provisioning profiles are then created automatically with the API key: no Mac.
   ios-appstore:
     summary: Signed IPA (App Store distribution) -> App Store Connect / TestFlight.
     meta:
