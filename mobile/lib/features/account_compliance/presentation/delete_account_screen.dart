@@ -72,10 +72,10 @@ class _DeleteAccountScreenState extends ConsumerState<DeleteAccountScreen> {
   Widget _body(BuildContext context, AppLocalizations t, DeletionEligibility e) {
     final ui = ref.watch(deleteAccountControllerProvider);
     final theme = Theme.of(context);
-    final wallet = e.walletBalanceMinor > 0;
-    final ready = e.canDelete && _understood && (!wallet || _forfeit) && !ui.busy;
+    final balance = e.refundBalanceMinor > 0;
+    final ready = e.canDelete && _understood && (!balance || _forfeit) && !ui.busy;
     final ctrl = ref.read(deleteAccountControllerProvider.notifier);
-    void go(ReauthProof p) => ctrl.delete(p, forfeitWallet: wallet && _forfeit);
+    void go(ReauthProof p) => ctrl.delete(p, forfeitRefundBalance: balance && _forfeit);
     final error = _refusalText(t, ui.outcome);
 
     return ListView(
@@ -97,14 +97,14 @@ class _DeleteAccountScreenState extends ConsumerState<DeleteAccountScreen> {
         _Section(title: t.deleteKeptHeading, body: t.deleteKeptBody),
         if (e.openOrders > 0) _Blocker(key: const Key('delete.blocked.orders'), text: t.deleteBlockedOrders(e.openOrders)),
         if (e.openReturns > 0) _Blocker(key: const Key('delete.blocked.returns'), text: t.deleteBlockedReturns),
-        if (wallet) ...[
-          Text(t.deleteWalletNotice((e.walletBalanceMinor / 100).toStringAsFixed(2))),
+        if (balance) ...[
+          Text(t.deleteRefundBalanceNotice((e.refundBalanceMinor / 100).toStringAsFixed(2))),
           CheckboxListTile(
             key: const Key('delete.forfeit'),
             contentPadding: EdgeInsetsDirectional.zero,
             value: _forfeit,
             onChanged: e.canDelete ? (v) => setState(() => _forfeit = v ?? false) : null,
-            title: Text(t.deleteWalletForfeit),
+            title: Text(t.deleteRefundBalanceForfeit),
           ),
         ],
         CheckboxListTile(
@@ -201,7 +201,7 @@ class _DeleteAccountScreenState extends ConsumerState<DeleteAccountScreen> {
       DeletionRefusal.notSignedIn => t.deleteErrNotSignedIn,
       DeletionRefusal.failed => t.deleteErrFailed,
       // Server-side blockers that appeared after the check: the backend's own text explains them.
-      DeletionRefusal.openOrders || DeletionRefusal.openReturns || DeletionRefusal.walletBalance => o.message ?? t.deleteErrFailed,
+      DeletionRefusal.openOrders || DeletionRefusal.openReturns || DeletionRefusal.refundBalance => o.message ?? t.deleteErrFailed,
     };
   }
 }

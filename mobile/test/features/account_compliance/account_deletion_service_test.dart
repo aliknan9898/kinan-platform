@@ -14,10 +14,10 @@ class FakeRepo implements AccountDeletionRepository {
   final calls = <({String? password, bool forfeit})>[];
   @override
   Future<DeletionEligibility> check() async =>
-      const DeletionEligibility(openOrders: 0, openReturns: 0, walletBalanceMinor: 0, needsPassword: true, canDelete: true);
+      const DeletionEligibility(openOrders: 0, openReturns: 0, refundBalanceMinor: 0, needsPassword: true, canDelete: true);
   @override
-  Future<void> delete({String? password, required bool forfeitWallet}) async {
-    calls.add((password: password, forfeit: forfeitWallet));
+  Future<void> delete({String? password, required bool forfeitRefundBalance}) async {
+    calls.add((password: password, forfeit: forfeitRefundBalance));
     if (error != null) throw error!;
   }
 }
@@ -58,7 +58,7 @@ void main() {
   });
 
   test('success: the password goes to the server once, every local store is wiped, the app returns to guest', () async {
-    final out = await svc().deleteAccount(proof: const PasswordProof('pw'), forfeitWallet: true);
+    final out = await svc().deleteAccount(proof: const PasswordProof('pw'), forfeitRefundBalance: true);
     expect(out, isA<DeletionSucceeded>());
     expect((out as DeletionSucceeded).wipeFailures, isEmpty);
     expect(repo.calls.single, (password: 'pw', forfeit: true));
@@ -86,7 +86,7 @@ void main() {
     ('reauth', 401, DeletionRefusal.reauthRequired),
     ('open_orders', 409, DeletionRefusal.openOrders),
     ('open_returns', 409, DeletionRefusal.openReturns),
-    ('wallet_balance', 409, DeletionRefusal.walletBalance),
+    ('wallet_balance', 409, DeletionRefusal.refundBalance),
     (null, 403, DeletionRefusal.notAllowed),
     (null, 500, DeletionRefusal.failed),
   ]) {

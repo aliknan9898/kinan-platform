@@ -37,15 +37,15 @@
     }
   },
   "deleteBlockedReturns": "You have an open return. You can delete the account once it is finished.",
-  "deleteWalletNotice": "Your wallet still holds {amount}. It will be lost when the account is deleted.",
-  "@deleteWalletNotice": {
+  "deleteRefundBalanceNotice": "You still have a refund balance of {amount}. It will be lost when the account is deleted.",
+  "@deleteRefundBalanceNotice": {
     "placeholders": {
       "amount": {
         "type": "String"
       }
     }
   },
-  "deleteWalletForfeit": "I give up my wallet balance",
+  "deleteRefundBalanceForfeit": "I give up my refund balance",
   "deleteUnderstand": "I understand that my account will be deleted permanently",
   "deletePasswordLabel": "Password",
   "deletePasswordHelp": "Enter your password to confirm it's you.",

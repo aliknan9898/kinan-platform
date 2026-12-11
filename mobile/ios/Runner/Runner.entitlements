@@ -5,7 +5,9 @@
        * Sign in with Apple (App Store Guideline 4.8)
        * Push Notifications (APNs; Firebase delivers through it). "development" here: Xcode writes "production" into
          App Store / TestFlight builds from the distribution provisioning profile.
-       * Associated Domains: Universal Links for https://kinan.shop (file: /.well-known/apple-app-site-association). -->
+       * Associated Domains: Universal Links for https://kinan.shop (file: /.well-known/apple-app-site-association).
+       * Apple Pay: merchant ID merchant.shop.kinan.app (KINAN COMMERCE LTD), used by Stripe PaymentSheet for physical
+         goods (Guideline 3.1.3(e)); Stripe needs the merchant's Apple Pay certificate (docs/READINESS_CHECKLIST.md). -->
 <plist version="1.0">
 <dict>
 	<key>com.apple.developer.applesignin</key>
@@ -17,6 +19,10 @@
 	<key>com.apple.developer.associated-domains</key>
 	<array>
 		<string>applinks:kinan.shop</string>
+	</array>
+	<key>com.apple.developer.in-app-payments</key>
+	<array>
+		<string>merchant.shop.kinan.app</string>
 	</array>
 </dict>
 </plist>

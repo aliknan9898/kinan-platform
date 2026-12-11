@@ -80,6 +80,8 @@
             </intent-filter>
             <meta-data android:name="photopicker_activity:0:required" android:value=""/>
         </service>
+        <!-- Google Pay in Stripe PaymentSheet (card payments for physical goods; the name is Google's API flag). -->
+        <meta-data android:name="com.google.android.gms.wallet.api.enabled" android:value="true"/>
         <!-- Don't delete the meta-data below.
              This is used by the Flutter tool to generate GeneratedPluginRegistrant.java -->
         <meta-data

@@ -90,12 +90,12 @@ class AppLocalizationsAr extends AppLocalizations {
   String get deleteBlockedReturns => 'لديك طلب إرجاع مفتوح. يمكنك حذف الحساب بعد انتهائه.';
 
   @override
-  String deleteWalletNotice(String amount) {
-    return 'لا يزال في محفظتك $amount، وسيُفقد عند حذف الحساب.';
+  String deleteRefundBalanceNotice(String amount) {
+    return 'لا يزال لديك رصيد مبالغ مستردة بقيمة $amount، وسيُفقد عند حذف الحساب.';
   }
 
   @override
-  String get deleteWalletForfeit => 'أتنازل عن رصيد محفظتي';
+  String get deleteRefundBalanceForfeit => 'أتنازل عن رصيد المبالغ المستردة';
 
   @override
   String get deleteUnderstand => 'أفهم أن حسابي سيُحذف نهائيًا';

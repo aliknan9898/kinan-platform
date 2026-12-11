@@ -99,10 +99,18 @@ flutter {
     source = "../.."
 }
 
+dependencies {
+    // AppCompat / MaterialComponents themes (styles.xml) used by Stripe PaymentSheet.
+    implementation("com.google.android.material:material:1.12.0")
+}
+
 // A production bundle for Google Play must be signed with the upload key, never the debug key.
+// KINAN_VERIFY_BUILD=1 (pull-request CI only) lets the build be checked without the key; that bundle is
+// debug-signed, is never uploaded anywhere, and Play would reject it.
+val verifyOnly = System.getenv("KINAN_VERIFY_BUILD") == "1"
 gradle.taskGraph.whenReady {
     val storeBuild = allTasks.any { it.name == "bundleProdRelease" || it.name == "assembleProdRelease" }
-    if (storeBuild && !hasReleaseKey) {
+    if (storeBuild && !hasReleaseKey && !verifyOnly) {
         throw GradleException("Release signing is not configured: create android/key.properties (see key.properties.example).")
     }
 }

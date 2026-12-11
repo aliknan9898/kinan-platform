@@ -227,17 +227,17 @@ abstract class AppLocalizations {
   /// **'You have an open return. You can delete the account once it is finished.'**
   String get deleteBlockedReturns;
 
-  /// No description provided for @deleteWalletNotice.
+  /// No description provided for @deleteRefundBalanceNotice.
   ///
   /// In en, this message translates to:
-  /// **'Your wallet still holds {amount}. It will be lost when the account is deleted.'**
-  String deleteWalletNotice(String amount);
+  /// **'You still have a refund balance of {amount}. It will be lost when the account is deleted.'**
+  String deleteRefundBalanceNotice(String amount);
 
-  /// No description provided for @deleteWalletForfeit.
+  /// No description provided for @deleteRefundBalanceForfeit.
   ///
   /// In en, this message translates to:
-  /// **'I give up my wallet balance'**
-  String get deleteWalletForfeit;
+  /// **'I give up my refund balance'**
+  String get deleteRefundBalanceForfeit;
 
   /// No description provided for @deleteUnderstand.
   ///

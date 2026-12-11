@@ -105,6 +105,19 @@ total) and `parcels`. A parcel that crosses a value threshold adds the differenc
 - `X-Kinan-Lang` accepts en, ar, fr, de, it, es. Messages not yet translated arrive in English.
 - Image search, the assistant and other light limits count per signed-in account (per IP when signed out).
 
+## App API v1 (`/api/v1`, KINAN Shop Flutter app)
+Stable contract for the app over the existing services (`src/routes/mobileV1.js`). Money is an integer in minor units
+next to its ISO currency (`fee_minor` + `currency`). Errors as everywhere: `{error, code?}`.
+
+| Method | Path | Who | Notes |
+|---|---|---|---|
+| POST | `/api/v1/checkout/estimate-shipping` | public | `{items[{listing_id, mp_sku_id, qty}], country_code, currency?}` → `{country_code, currency, fee_minor, import_fee_minor, taxes_included, ddp, included{duty_minor, handling_minor, tax_minor}?, display{currency, rate, fee_minor}, delivery_window{min_days, max_days, unit: calendar_days\|business_days}?, groups[], note?}`. Same fee as `/api/shipping/quote`. `unit` follows `DELIVERY_DAYS_UNIT` (`business` → business days; default calendar days). |
+| GET | `/api/v1/orders/:id/tracking` | buyer (own) | `{order_id, status, status_label, placed_at, delivery_window?, consolidation{group_code, status, parcels_expected, parcels_arrived, package_status}?, shipments[{source: consolidated\|warehouse\|direct, carrier: EUB\|SFC\|4PX\|OTHER, carrier_name, tracking_number, url, stage, events[{at, text, place}]}]}`. `consolidation` is null without the ERP. |
+| POST | `/api/v1/rma/uploads` | buyer (own order) | `{order_id, files[{content_type, size_bytes}]}` (1–6; images jpeg/png/webp/heic ≤ 10 MB, videos mp4/mov/webm ≤ 50 MB) → `{uploads[{method:"PUT", upload_url, headers, evidence_url, expires_at}]}`. The phone PUTs straight to private R2 (15 min, type and size signed). 503 `UPLOADS_UNAVAILABLE` until `RMA_R2_BUCKET` + R2 keys are set. ≤ 30 slots per order per day. |
+| POST | `/api/v1/rma` | buyer (own order) | `{order_id, type: DAMAGED_DEFECTIVE\|CHANGE_OF_MIND, evidence_urls[], lines?, note?}`; each evidence URL must be the caller's slot for that order (24 h) and uploaded (`RMA_BAD_EVIDENCE` / `RMA_EVIDENCE_MISSING`, 422). Returns the app view of the return: store-credit offers are not included (card refunds only). 503 `RMA_UNAVAILABLE` until the ERP returns engine is present and `ERP_ENABLED=1`. |
+| GET | `/api/v1/rma` | buyer | `{returns[]}`, same view. |
+| GET | `/api/v1/rma/evidence/:id.:ext` | staff, warehouse | 302 to a 5-minute read link on the private bucket. |
+
 ## Partner API (B2B, server-to-server)
 
 Self-service: shops apply at `/partners` (`POST /api/partner/apply`, `GET /api/partner/info`); admins review under

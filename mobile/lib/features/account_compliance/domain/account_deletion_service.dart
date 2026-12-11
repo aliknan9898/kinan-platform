@@ -40,8 +40,8 @@ enum DeletionRefusal {
   openOrders,
   openReturns,
 
-  /// Store credit left: confirm giving it up (forfeitWallet).
-  walletBalance,
+  /// Refund balance left: confirm giving it up (forfeitRefundBalance).
+  refundBalance,
 
   /// The owner / staff account cannot be deleted from the app.
   notAllowed,
@@ -86,7 +86,7 @@ class AccountDeletionService {
 
   Future<DeletionEligibility> check() => _repo.check();
 
-  Future<DeletionOutcome> deleteAccount({required ReauthProof proof, bool forfeitWallet = false}) async {
+  Future<DeletionOutcome> deleteAccount({required ReauthProof proof, bool forfeitRefundBalance = false}) async {
     final user = _currentUser();
     if (user == null) return const DeletionRefused(DeletionRefusal.notSignedIn);
     try {
@@ -100,7 +100,7 @@ class AccountDeletionService {
       }, e.message);
     }
     try {
-      await _repo.delete(password: proof is PasswordProof ? proof.password : null, forfeitWallet: forfeitWallet);
+      await _repo.delete(password: proof is PasswordProof ? proof.password : null, forfeitRefundBalance: forfeitRefundBalance);
     } on AccountDeletionException catch (e) {
       if (e.offline) return DeletionRefused(DeletionRefusal.failed, e.message);
       final reason = switch (e.code) {
@@ -108,7 +108,7 @@ class AccountDeletionService {
         'reauth' => DeletionRefusal.reauthRequired,
         'open_orders' => DeletionRefusal.openOrders,
         'open_returns' => DeletionRefusal.openReturns,
-        'wallet_balance' => DeletionRefusal.walletBalance,
+        'wallet_balance' => DeletionRefusal.refundBalance,
         _ when e.status == 403 => DeletionRefusal.notAllowed,
         _ => null,
       };

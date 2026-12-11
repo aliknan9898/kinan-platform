@@ -6,7 +6,7 @@ class DeletionEligibility {
   const DeletionEligibility({
     required this.openOrders,
     required this.openReturns,
-    required this.walletBalanceMinor,
+    required this.refundBalanceMinor,
     required this.needsPassword,
     required this.canDelete,
   });
@@ -15,8 +15,8 @@ class DeletionEligibility {
   final int openOrders;
   final int openReturns;
 
-  /// Store credit that is lost on deletion unless used first (minor units of the store currency).
-  final int walletBalanceMinor;
+  /// Refund balance (credit from refunds of physical-goods orders) that is lost on deletion unless used first (minor units of the store currency).
+  final int refundBalanceMinor;
 
   /// True: confirm with the password. False (Apple / Google / phone accounts): confirm by signing in again.
   final bool needsPassword;
@@ -27,7 +27,7 @@ abstract interface class AccountDeletionRepository {
   Future<DeletionEligibility> check();
 
   /// Deletes the signed-in account. Throws [AccountDeletionException] with the backend's code on refusal.
-  Future<void> delete({String? password, required bool forfeitWallet});
+  Future<void> delete({String? password, required bool forfeitRefundBalance});
 }
 
 class AccountDeletionException implements Exception {

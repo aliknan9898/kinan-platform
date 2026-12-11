@@ -3,7 +3,7 @@
 # Proprietary and confidential. See LICENSE.
 """Static checks of the app's native store configuration (no Android SDK / Xcode needed).
 
-Run from mobile/:  python3 -I tool/check_native_config.py      (CI: .github/workflows/mobile.yml)
+Run from mobile/:  python3 -I tool/check_native_config.py      (CI: .github/workflows/mobile-ci.yml)
 Fails (exit 1) when a store rule from mobile/CLAUDE.md is broken: permissions, SDK levels, R8, signing, app links,
 usage descriptions, entitlements, privacy manifest, localisation of permission texts, well-known templates.
 """

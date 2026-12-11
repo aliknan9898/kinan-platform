@@ -80,3 +80,20 @@ class ApiClient {
     }
   }
 }
+
+/// The second, deliberately bare client: direct uploads to pre-signed storage URLs (return evidence on R2).
+/// No base URL and NO interceptors — the customer's Bearer token, idempotency keys and retries must never reach a
+/// third-party storage host. Only https URLs are accepted (see `HttpEvidenceUploader`).
+Dio createUploadDio({HttpClientAdapter? adapter}) {
+  final dio = Dio(
+    BaseOptions(
+      connectTimeout: AppConfig.connectTimeout,
+      // A 50 MB video on a slow mobile connection: generous send timeout, short answer timeout.
+      sendTimeout: const Duration(minutes: 10),
+      receiveTimeout: AppConfig.receiveTimeout,
+      responseType: ResponseType.plain,
+    ),
+  );
+  if (adapter != null) dio.httpClientAdapter = adapter;
+  return dio;
+}

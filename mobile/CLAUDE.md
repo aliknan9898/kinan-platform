@@ -41,7 +41,12 @@ lib/
 ## 2. State management & networking
 - **Riverpod** (`flutter_riverpod`). No global singletons, no `setState` for data that comes from the API.
 - **One Dio** from `core/network/api_client.dart` (`dioProvider` / `apiClientProvider`). Never `Dio()` or
-  `http` elsewhere. Interceptor order is fixed: idempotency → auth → retry → safe log.
+  `http` elsewhere. Interceptor order is fixed: idempotency → auth → retry → safe log. The only other client is
+  `createUploadDio()` (`uploadDioProvider`): bare, no interceptors, https pre-signed storage URLs only, so the
+  session token never reaches a storage host.
+- Repositories call the backend through `KinanApiClient` (`core/network/kinan_api_client.dart`): every path is in
+  `KinanPaths`, answers are read with `JsonReader` (a wrong type → `ApiException` code `BAD_RESPONSE`). App-specific
+  routes live under `/api/v1` (`src/routes/mobileV1.js`, `docs/API.md`) and use integer minor units.
 - **Idempotency**: every POST / PUT / PATCH / DELETE gets an `Idempotency-Key` (UUID v4) once; all retries reuse it.
   A user-triggered repeat of the same action (e.g. checkout after an error) MUST pass the same key again.
 - **Retries**: automatic only when the request cannot have reached the server, or for safe methods. A non-idempotent
@@ -80,7 +85,7 @@ lib/
 | Guest browsing | 5.1.1(v) | Catalogue, search and product pages work signed out. Sign-in is asked only at checkout, orders, returns, account. |
 | Sign in with Apple | 4.8 | Offered on iOS wherever Google Sign-In (or any third-party login) is offered, same prominence. Backend: `POST /api/auth/apple`. |
 | Account deletion | 5.1.1(v) | In-app flow (Account → Delete account): explain consequences, confirm, call `GET`/`POST /api/buyer/account/delete`, sign out locally. No "e-mail us" substitute. Sign in with Apple users: revoke the Apple token server-side. |
-| Physical goods payments | 3.1.3(e) | Goods are paid with Stripe (cards, Apple Pay). NO In-App Purchase for physical goods. Anything digital (memberships, paid features) MUST use IAP — ask the owner first. |
+| Physical goods payments | 3.1.3(e) | Goods are paid with Stripe PaymentSheet (cards, Apple Pay merchant `merchant.shop.kinan.app`, Google Pay). NO In-App Purchase for physical goods. The app offers no stored value, store credit, points, top-ups, gift cards or subscriptions and calls no wallet / points endpoint (`tool/check_store_compliance.py`, CI). The account-deletion screen discloses a leftover refund balance (backend field `wallet_balance`) as "refund balance". Anything digital MUST use IAP — ask the owner first. |
 | Privacy manifest | — | `ios/Runner/PrivacyInfo.xcprivacy`: no tracking; collected types (name, e-mail, phone, address, purchase history, user ID, photos for returns) for App Functionality. Update it, the App Store privacy labels and Play Data Safety together. Declare every required-reason API (e.g. `UserDefaults` → CA92.1) a plugin starts using. |
 | No tracking without ATT | 5.1.2 | No ad SDKs / IDFA. Adding any analytics or attribution SDK needs owner approval and a privacy review. |
 | Permissions | 5.1.1 | Ask at the moment of use with a specific `NS…UsageDescription`; photos for returns via the system picker (PHPicker), no full library access. |

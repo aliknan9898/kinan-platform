@@ -9,6 +9,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../config/app_config.dart';
 import '../network/api_client.dart';
+import '../network/kinan_api_client.dart';
 import '../push/push_providers.dart';
 import '../push/push_token_registry.dart';
 import '../session/session_controller.dart';
@@ -46,6 +47,12 @@ final dioProvider = Provider<Dio>((ref) {
 });
 
 final apiClientProvider = Provider<ApiClient>((ref) => ApiClient(ref.watch(dioProvider)));
+
+/// Typed access to the backend (paths + checked JSON), used by the feature repositories.
+final kinanApiClientProvider = Provider<KinanApiClient>((ref) => KinanApiClient(ref.watch(apiClientProvider)));
+
+/// Bare client for direct uploads to pre-signed storage URLs (no auth header, no interceptors).
+final uploadDioProvider = Provider<Dio>((ref) => createUploadDio());
 
 /// This phone's push registration: the FCM service when push is configured for the build, otherwise a no-op.
 final pushTokenRegistryProvider = Provider<PushTokenRegistry>(

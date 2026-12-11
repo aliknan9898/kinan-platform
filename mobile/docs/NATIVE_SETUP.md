@@ -1,5 +1,7 @@
 # Native setup — owner checklist (iOS, Android, push, deep links)
 
+The short list of keys and certificates (Apple Pay, APNs, Firebase, upload key, Stripe) is `READINESS_CHECKLIST.md`.
+
 Everything in the repository is ready; the items below need accounts or secrets and are done by the owner.
 Nothing here is committed: no keys, no `google-services.json`, no `key.properties`.
 

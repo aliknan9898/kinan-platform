@@ -1,0 +1,116 @@
+// Copyright (c) 2026 Ali Almadhoun Mohammed Kinan. All rights reserved.
+// Proprietary and confidential. See LICENSE.
+
+import 'package:dio/dio.dart' show Options;
+
+import '../error/api_exception.dart';
+import '../money/money.dart';
+import 'api_client.dart';
+import 'interceptors/idempotency_interceptor.dart';
+
+/// Every backend path the app calls, relative to the API base (`https://kinan.shop/api/`). One place to compare with
+/// the backend (`src/server.js`, `src/routes/mobileV1.js`) and `docs/API_CONTRACT.md`.
+abstract final class KinanPaths {
+  // Shop configuration (FX display rates, Stripe publishable key, payment switch)
+  static const configPublic = 'config/public';
+
+  // Catalogue (public, guests included)
+  static const catalog = 'catalog';
+  static String product(String id) => 'catalog/${Uri.encodeComponent(id)}';
+
+  // Versioned app API (/api/v1)
+  static const estimateShipping = 'v1/checkout/estimate-shipping';
+  static String orderTracking(String orderId) => 'v1/orders/${Uri.encodeComponent(orderId)}/tracking';
+  static const rmaUploads = 'v1/rma/uploads';
+  static const rma = 'v1/rma';
+
+  // Orders and card payment (Stripe PaymentIntent of the order)
+  static String order(String id) => 'buyer/orders/${Uri.encodeComponent(id)}';
+  static String cardPayment(String orderId) => 'buyer/orders/${Uri.encodeComponent(orderId)}/card-payment';
+  static String confirmCard(String orderId) => 'buyer/orders/${Uri.encodeComponent(orderId)}/confirm-card';
+}
+
+/// Typed JSON access for the data layer: a field of the wrong type is a contract break and surfaces as
+/// [ApiException] (code `BAD_RESPONSE`) instead of a crash somewhere in the UI.
+extension type const JsonReader(Map<String, dynamic> json) {
+  static Never _bad(String field) => throw ApiException(ApiErrorKind.unknown, code: 'BAD_RESPONSE', message: 'Unexpected answer ($field)');
+
+  String str(String k) => switch (json[k]) {
+    final String v when v.isNotEmpty => v,
+    _ => _bad(k),
+  };
+  String? strOrNull(String k) => switch (json[k]) {
+    final String v when v.isNotEmpty => v,
+    _ => null,
+  };
+  int integer(String k) => switch (json[k]) {
+    final num v when v == v.roundToDouble() => v.toInt(),
+    _ => _bad(k),
+  };
+  int? intOrNull(String k) => switch (json[k]) {
+    final num v when v == v.roundToDouble() => v.toInt(),
+    _ => null,
+  };
+  double? numOrNull(String k) => switch (json[k]) {
+    final num v => v.toDouble(),
+    _ => null,
+  };
+  bool flag(String k) => json[k] == true;
+  JsonReader? objOrNull(String k) => switch (json[k]) {
+    final Map<String, dynamic> m => JsonReader(m),
+    _ => null,
+  };
+  List<JsonReader> objects(String k) => switch (json[k]) {
+    final List<dynamic> l => [
+      for (final e in l)
+        if (e is Map<String, dynamic>) JsonReader(e),
+    ],
+    null => const [],
+    _ => _bad(k),
+  };
+  List<String> strings(String k) => switch (json[k]) {
+    final List<dynamic> l => [
+      for (final e in l)
+        if (e is String) e,
+    ],
+    _ => const [],
+  };
+
+  /// `{k}_minor` + currency → [Money].
+  Money money(String minorKey, String currency) => Money(integer(minorKey), currency.toUpperCase());
+
+  /// A legacy major-unit number (`price: 12.5`) → [Money].
+  Money moneyFromMajor(String k, String currency) => switch (json[k]) {
+    final num v => Money.fromMajor(v, currency),
+    _ => _bad(k),
+  };
+
+  /// Milliseconds since the epoch (the backend's timestamps) → UTC [DateTime].
+  DateTime? timeOrNull(String k) => switch (json[k]) {
+    final num v when v > 0 => DateTime.fromMillisecondsSinceEpoch(v.toInt(), isUtc: true),
+    final String v => DateTime.tryParse(v)?.toUtc(),
+    _ => null,
+  };
+}
+
+/// The typed client the feature repositories use: [KinanPaths] + JSON-object answers decoded through [JsonReader].
+class KinanApiClient {
+  KinanApiClient(this._api);
+  final ApiClient _api;
+
+  Future<T> getObject<T>(String path, T Function(JsonReader r) decode, {Map<String, dynamic>? query}) async =>
+      decode(JsonReader(_object(await _api.get<Object?>(path, query: query))));
+
+  Future<T> postObject<T>(String path, Object? body, T Function(JsonReader r) decode, {String? idempotencyKey}) async {
+    final options = idempotencyKey == null ? null : _withKey(idempotencyKey);
+    return decode(JsonReader(_object(await _api.post<Object?>(path, data: body, options: options))));
+  }
+
+  /// A user-repeated action (retry after an error) sends the same key, so the backend can return the first result.
+  static Options _withKey(String key) => Options(headers: {IdempotencyInterceptor.header: key});
+
+  static Map<String, dynamic> _object(Object? body) => switch (body) {
+    final Map<String, dynamic> m => m,
+    _ => throw const ApiException(ApiErrorKind.unknown, code: 'BAD_RESPONSE', message: 'Unexpected answer'),
+  };
+}

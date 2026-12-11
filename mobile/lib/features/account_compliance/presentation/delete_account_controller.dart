@@ -32,10 +32,10 @@ class DeleteAccountController extends Notifier<DeleteAccountUi> {
   DeleteAccountUi build() => const DeleteAccountUi();
 
   /// One deletion at a time; a second tap while busy is ignored (no double POST).
-  Future<void> delete(ReauthProof proof, {required bool forfeitWallet}) async {
+  Future<void> delete(ReauthProof proof, {required bool forfeitRefundBalance}) async {
     if (state.busy) return;
     state = DeleteAccountUi(busy: true, codeSent: state.codeSent);
-    final outcome = await ref.read(accountDeletionServiceProvider).deleteAccount(proof: proof, forfeitWallet: forfeitWallet);
+    final outcome = await ref.read(accountDeletionServiceProvider).deleteAccount(proof: proof, forfeitRefundBalance: forfeitRefundBalance);
     if (!ref.mounted) return;
     state = DeleteAccountUi(outcome: outcome, codeSent: state.codeSent);
   }

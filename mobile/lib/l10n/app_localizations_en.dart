@@ -90,12 +90,12 @@ class AppLocalizationsEn extends AppLocalizations {
   String get deleteBlockedReturns => 'You have an open return. You can delete the account once it is finished.';
 
   @override
-  String deleteWalletNotice(String amount) {
-    return 'Your wallet still holds $amount. It will be lost when the account is deleted.';
+  String deleteRefundBalanceNotice(String amount) {
+    return 'You still have a refund balance of $amount. It will be lost when the account is deleted.';
   }
 
   @override
-  String get deleteWalletForfeit => 'I give up my wallet balance';
+  String get deleteRefundBalanceForfeit => 'I give up my refund balance';
 
   @override
   String get deleteUnderstand => 'I understand that my account will be deleted permanently';
