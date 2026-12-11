@@ -7,22 +7,47 @@ import 'package:material_ui/material_ui.dart' show Banner, Widget;
 import 'package:kinan_shop/app.dart';
 import 'package:kinan_shop/core/config/app_config.dart';
 import 'package:kinan_shop/core/di/providers.dart';
+import 'package:kinan_shop/core/money/money.dart';
 import 'package:kinan_shop/core/storage/token_store.dart';
+import 'package:kinan_shop/features/auth/auth_module.dart';
+import 'package:kinan_shop/features/cart_checkout/cart_module.dart';
+import 'package:kinan_shop/features/cart_checkout/data/local_cart_store.dart';
+import 'package:kinan_shop/features/catalog/catalog_module.dart';
+import 'package:kinan_shop/features/catalog/domain/product.dart';
+
+import '../support/test_app.dart';
+
+/// Offline catalogue: the shell's first frame must not depend on the network.
+class _EmptyCatalog implements CatalogRepository {
+  @override
+  Future<CatalogPage> browse({String? query, String? category, int offset = 0, int limit = 40, String? country}) async =>
+      const CatalogPage(items: [], total: 0);
+  @override
+  Future<ProductDetail> product(String id, {String? country}) => throw UnimplementedError();
+  @override
+  Future<FxRates> fxRates() async => const FxRates(base: 'USD', rates: {});
+}
 
 void main() {
   Widget app(String flavor, String url) => ProviderScope(
     overrides: [
       appConfigProvider.overrideWithValue(AppConfig.parse(flavor: flavor, apiBaseUrl: url)),
       tokenStoreProvider.overrideWithValue(InMemoryTokenStore()),
+      catalogRepositoryProvider.overrideWithValue(_EmptyCatalog()),
+      localCartStoreProvider.overrideWithValue(InMemoryLocalCartStore()),
+      appleSignInServiceProvider.overrideWithValue(FakeApple(available: false)),
+      googleSignInServiceProvider.overrideWithValue(FakeGoogle()),
     ],
     child: const KinanApp(),
   );
 
   testWidgets('opens without sign-in (guest browsing); non-prod builds carry a flavor banner', (tester) async {
     await tester.pumpWidget(app('dev', 'http://10.0.2.2:3000'));
+    await tester.pumpAndSettle();
     expect(find.text('KINAN'), findsOneWidget);
     expect(find.byWidgetPredicate((w) => w is Banner && w.message == 'DEV'), findsOneWidget);
     await tester.pumpWidget(app('prod', 'https://kinan.shop'));
+    await tester.pumpAndSettle();
     expect(find.byType(Banner), findsNothing);
   });
 

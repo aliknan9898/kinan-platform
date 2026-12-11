@@ -26,13 +26,14 @@ void main() {
     final app = TestApp((o, _) {
       final route = '${o.method} ${o.uri.path}';
       if (route == 'GET /api/catalog') return json(200, catalog);
-      if (route == 'GET /api/config/public')
+      if (route == 'GET /api/config/public') {
         return json(200, {
           'fx': {
             'base': 'USD',
             'rates': {'EUR': 0.5},
           },
         });
+      }
       return json(200, {'items': <Object>[]});
     });
     addTearDown(app.dispose);
