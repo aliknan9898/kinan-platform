@@ -61,6 +61,21 @@ async function retrieveIntent(id) {
   return stripe(`/payment_intents/${id}`, null, null, 'GET');
 }
 
+/**
+ * Read-only: the BalanceTransaction of a PaymentIntent's charge (Stripe's actual fee, net and FX rate).
+ * Errors carry the HTTP status (e.g. 403 when a restricted key lacks balance-read permission).
+ */
+async function retrieveBalanceTransaction(intentId) {
+  if (demoMode() || !/^pi_[\w]+$/.test(String(intentId))) return null;
+  const res = await fetch(`${config.stripeApiUrl}/payment_intents/${intentId}?expand[]=latest_charge.balance_transaction`, {
+    headers: { Authorization: `Bearer ${config.stripeSecretKey}` }, signal: AbortSignal.timeout(20000)
+  });
+  const j = await res.json().catch(() => ({}));
+  if (!res.ok) throw Object.assign(new Error(j.error?.message || `Stripe error ${res.status}`), { httpStatus: res.status, code: j.error?.code, type: j.error?.type });
+  const bt = j.latest_charge?.balance_transaction;
+  return bt && typeof bt === 'object' ? bt : null; // null: not settled yet (balance transaction still pending creation)
+}
+
 /** Cancel an unpaid PaymentIntent (e.g. the order was paid from the wallet instead). Best effort. */
 async function cancelIntent(id) {
   if (demoMode() || !/^pi_[\w]+$/.test(String(id))) return null;
@@ -246,4 +261,4 @@ async function checkoutUrl({ amount, currency, name, order_id, success_url, canc
   return s.url;
 }
 
-module.exports = { form, checkoutUrl, customerFor, deleteCustomer, cardSetup, listCards, removeCard, attachCustomer, chargeOf, isTestPayment, createPaymentIntent, retrieveIntent, cancelIntent, refundIntent, refund, verifyWebhook, demoMode, toMinor, setup, status, webhookSecrets };
+module.exports = { form, checkoutUrl, customerFor, deleteCustomer, cardSetup, listCards, removeCard, attachCustomer, chargeOf, isTestPayment, createPaymentIntent, retrieveIntent, retrieveBalanceTransaction, cancelIntent, refundIntent, refund, verifyWebhook, demoMode, toMinor, setup, status, webhookSecrets };

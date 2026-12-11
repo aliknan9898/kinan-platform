@@ -1601,6 +1601,32 @@ r('POST', '/api/admin/partners/connections/:id/orders/:oid/retry', ADMIN, async 
 r('POST', '/api/admin/partners/connections/:id/disconnect', ADMIN, async ({ params }) => connectorsOn().adminDisconnect(params.id));
 r('POST', '/api/admin/partners/privacy/:id/done', ADMIN, async ({ params }) => connectorsOn().adminPrivacyDone(params.id));
 r('POST', '/api/admin/partners/webhooks/deliveries/:id/replay', ADMIN, async ({ params }) => require('./partner/webhooks').adminReplay(params.id));
+
+// ERP / logistics (PostgreSQL ERP tables). Every route answers 503 unless ERP_ENABLED=1.
+const erpOn = () => { if (!require('./erp/pg').enabled()) throw httpError(503, 'The ERP is not enabled on this server'); };
+const erpCall = async (fn) => {
+  erpOn();
+  try { return await fn(); } catch (e) {
+    if (e && e.code && /^(ERP|RMA|LEDGER|CARRIER)_/.test(e.code)) throw Object.assign(httpError(Number(e.status) >= 400 && Number(e.status) < 600 ? Number(e.status) : 409, e.message), { code: e.code });
+    throw e;
+  }
+};
+const RMA_DESK = ['admin', 'support'];
+r('GET', '/api/admin/consolidation', ADMIN, async ({ url }) => erpCall(() => require('./services/adminErpService').listConsolidation({ limit: url.searchParams.get('limit') })));
+r('POST', '/api/admin/consolidation/:id/release', ADMIN, async ({ params, user }) => erpCall(() => require('./services/adminErpService').forceRelease(params.id, { adminId: user.id })));
+r('POST', '/api/admin/consolidation/:id/split', ADMIN, async ({ params, user }) => erpCall(() => require('./services/adminErpService').splitMissing(params.id, { adminId: user.id })));
+r('GET', '/api/admin/ledger', FIN, async () => erpCall(() => require('./services/adminErpService').ledgerSummary()));
+r('POST', '/api/admin/ledger/approvals/:id', ADMIN, async ({ req, params, user }) => { const b = await readJson(req); return erpCall(() => require('./services/adminErpService').decideApproval(params.id, { approve: b.approve === true, adminId: user.id })); });
+r('GET', '/api/admin/rma', RMA_DESK, async ({ url }) => erpCall(() => require('./services/rmaService').listRmas({ status: url.searchParams.get('status') || null, limit: url.searchParams.get('limit') })));
+r('POST', '/api/admin/rma/:id/decide', ADMIN, async ({ req, params, user }) => { const b = await readJson(req); return erpCall(() => require('./services/rmaService').decideRma(params.id, String(b.action || ''), { adminId: user.id, note: b.note })); });
+r('POST', '/api/admin/rma/:id/inspect', WH, async ({ req, params, user }) => { const b = await readJson(req); return erpCall(() => require('./services/rmaService').recordHubInspection(params.id, { condition: b.condition, refundGbp: b.refund_gbp, note: b.note, adminId: user.id, refund: user.role === 'admin' })); });
+// Customers: their own returns only
+r('POST', '/api/rma', BUYER, async ({ req, user }) => {
+  const b = await readJson(req); const rma = require('./services/rmaService');
+  return erpCall(async () => rma.customerView(await rma.openRma({ orderId: String(b.order_id || ''), customerId: user.id, type: b.type, lines: Array.isArray(b.lines) ? b.lines.map(String) : undefined, evidenceUrls: b.evidence_urls, note: b.note })));
+});
+r('GET', '/api/rma', BUYER, async ({ user }) => erpCall(async () => (await require('./services/rmaService').listRmas({ customerId: user.id })).map(require('./services/rmaService').customerView)));
+r('POST', '/api/rma/:id/choose', BUYER, async ({ req, params, user }) => { const b = await readJson(req); const rma = require('./services/rmaService'); return erpCall(async () => rma.customerView(await rma.chooseOffer(params.id, String(b.option || ''), { customerId: user.id }))); });
 r('POST', '/api/admin/partners/orders/:id/settle', ADMIN, async ({ req, user, params }) => { const b = await readJson(req); const o = await require('./partner/orders').settle(params.id, { mode: b.mode || 'settled', actor: user.email || user.id }); return { id: o.id, payment_state: o.payment_state }; });
 r('POST', '/api/admin/partners/sandbox/simulate', ADMIN, async ({ req }) => { const b = await readJson(req); return b.reset ? require('./partner/catalog').resetSandbox() : require('./partner/catalog').simulate(b.product, b); });
 r('GET', '/api/admin/exceptions', STAFF, async ({ url, user }) => {
@@ -1855,6 +1881,10 @@ const server = http.createServer(async (req, res) => {
         auth.requireRole(auth.authenticate(req), ...ADMIN);
         return page(res, 'admin-ebay.html');
       }
+      if (p === '/admin/erp-dashboard' || p === '/admin/erp') {
+        auth.requireRole(auth.authenticate(req), ...ADMIN);
+        return page(res, 'admin/erp-dashboard.html');
+      }
       if (p === '/admin') return page(res, 'admin.html');
       if (p === '/docs/partner-api' || p === '/docs/partner-api/') return page(res, 'partner-guide.html');
       if (p === '/partners' || p === '/partners/') return page(res, 'partners.html', { title: 'KINAN Partners — sell KINAN products in your shop' });
@@ -1919,6 +1949,12 @@ const server = http.createServer(async (req, res) => {
       send(res, out.status, out.body);
       if (out.status === 200) setImmediate(retrySupplierInbox);
       return;
+    }
+    if (p === '/webhooks/warehouse') {
+      // SFC / 4PX warehouse events (ERP). Inert unless ERP_ENABLED=1 and WAREHOUSE_WEBHOOK_SECRET are set (503 otherwise).
+      if (req.method !== 'POST') return send(res, 405, { ok: false });
+      const out = await require('./services/carriers/warehouseWebhook').handleWarehouseWebhook(await readRaw(req), req.headers);
+      return send(res, out.status, out.body);
     }
     if (p === '/webhooks/stripe' && req.method === 'POST') {
       const out = await webhooks.stripeHook(await readRaw(req), req.headers);
