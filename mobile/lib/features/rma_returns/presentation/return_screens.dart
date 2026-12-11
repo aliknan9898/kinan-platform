@@ -175,7 +175,11 @@ class _ReturnFormState extends ConsumerState<_ReturnForm> {
         ),
         if (_error != null) ...[
           const SizedBox(height: AppSpacing.sm),
-          Text(_error!, key: const Key('return.error'), style: theme.textTheme.bodyMedium?.copyWith(color: AppColors.error)),
+          Text(
+            _error!,
+            key: const Key('return.error'),
+            style: theme.textTheme.bodyMedium?.copyWith(color: AppColors.error),
+          ),
         ],
         const SizedBox(height: AppSpacing.lg),
         FilledButton(

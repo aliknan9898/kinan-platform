@@ -20,6 +20,7 @@ import 'domain/payment.dart';
 /// Public providers of the cart feature.
 
 export 'presentation/cart_controller.dart' show CartController, CartState, cartControllerProvider;
+
 final localCartStoreProvider = Provider<LocalCartStore>((ref) => PrefsLocalCartStore());
 final remoteCartSourceProvider = Provider<RemoteCartSource>((ref) => ApiRemoteCartSource(ref.watch(apiClientProvider)));
 final cartMergeServiceProvider = Provider<CartMergeService>(

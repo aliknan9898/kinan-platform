@@ -144,9 +144,7 @@ class _CartLineTile extends ConsumerWidget {
     final product = ref.watch(productDetailProvider(line.listingId)).value;
     final prices = ref.watch(displayPricesProvider).value;
     final v = _variantOf(product, line.mpSkuId);
-    final title = product == null
-        ? line.title
-        : (lang == 'ar' && (product.titleAr ?? '').isNotEmpty ? product.titleAr! : product.title);
+    final title = product == null ? line.title : (lang == 'ar' && (product.titleAr ?? '').isNotEmpty ? product.titleAr! : product.title);
     final image = v?.imageUrl ?? (product == null || product.images.isEmpty ? null : product.images.first);
     final controller = ref.read(cartControllerProvider.notifier);
     return Card(
@@ -169,15 +167,14 @@ class _CartLineTile extends ConsumerWidget {
                   if (v != null && v.label.isNotEmpty) Text(v.label, style: Theme.of(context).textTheme.bodySmall),
                   if (v != null && !v.inStock)
                     Text(t.productOutOfStock, style: Theme.of(context).textTheme.bodySmall?.copyWith(color: AppColors.error)),
-                  if (v != null && prices != null) ...[const SizedBox(height: AppSpacing.xs), PriceText(prices.show(v.price).times(line.qty))],
+                  if (v != null && prices != null) ...[
+                    const SizedBox(height: AppSpacing.xs),
+                    PriceText(prices.show(v.price).times(line.qty)),
+                  ],
                   const SizedBox(height: AppSpacing.sm),
                   Row(
                     children: [
-                      QuantityStepper(
-                        value: line.qty,
-                        max: CartLine.maxQty,
-                        onChanged: (q) => controller.setQty(line.key, q),
-                      ),
+                      QuantityStepper(value: line.qty, max: CartLine.maxQty, onChanged: (q) => controller.setQty(line.key, q)),
                       const Spacer(),
                       IconButton(
                         key: Key('cart.remove.${line.key}'),

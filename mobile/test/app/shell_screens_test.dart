@@ -18,14 +18,7 @@ void main() {
   final catalog = {
     'total': 1,
     'items': [
-      {
-        'id': 'lst_1',
-        'title': 'Desk lamp',
-        'title_ar': 'مصباح مكتب',
-        'currency': 'USD',
-        'min_price': 20,
-        'images': <Object>[],
-      },
+      {'id': 'lst_1', 'title': 'Desk lamp', 'title_ar': 'مصباح مكتب', 'currency': 'USD', 'min_price': 20, 'images': <Object>[]},
     ],
   };
 
@@ -33,7 +26,13 @@ void main() {
     final app = TestApp((o, _) {
       final route = '${o.method} ${o.uri.path}';
       if (route == 'GET /api/catalog') return json(200, catalog);
-      if (route == 'GET /api/config/public') return json(200, {'fx': {'base': 'USD', 'rates': {'EUR': 0.5}}});
+      if (route == 'GET /api/config/public')
+        return json(200, {
+          'fx': {
+            'base': 'USD',
+            'rates': {'EUR': 0.5},
+          },
+        });
       return json(200, {'items': <Object>[]});
     });
     addTearDown(app.dispose);

@@ -46,12 +46,12 @@ class SignInRequiredScreen extends StatelessWidget {
     return Scaffold(
       appBar: AppBar(title: Text(t.linkSignInTitle)),
       body: SignInGate(
-        child: const Center(child: Icon(Icons.check_circle, size: 64, color: AppColors.emerald)),
         // Guests: why sign-in is needed, then the same sign-in choices as everywhere else.
         guestHeader: Padding(
           padding: const EdgeInsetsDirectional.fromSTEB(24, 24, 24, 0),
           child: Text(t.linkSignInBody, key: const Key('link.signin')),
         ),
+        child: const Center(child: Icon(Icons.check_circle, size: 64, color: AppColors.emerald)),
       ),
     );
   }

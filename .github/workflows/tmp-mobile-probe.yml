@@ -22,6 +22,12 @@ jobs:
           channel: stable
           cache: true
       - run: flutter pub get
+      - name: regenerate localizations
+        run: |
+          flutter gen-l10n
+          echo "=====L10N-BEGIN====="
+          git --no-pager diff -- lib/l10n
+          echo "=====L10N-END====="
       - name: format diff
         run: |
           dart format --line-length 140 $(find lib test -name '*.dart' ! -name 'app_localizations*.dart') > /dev/null

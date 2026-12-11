@@ -23,10 +23,7 @@ class AppShell extends ConsumerWidget {
     final count = ref.watch(cartControllerProvider.select((c) => c.itemCount));
     Widget cartIcon(IconData icon) => Badge(isLabelVisible: count > 0, label: Text('$count'), child: Icon(icon));
     return Scaffold(
-      body: IndexedStack(
-        index: tab.index,
-        children: const [HomeScreen(accountRoute: null), SearchScreen(), CartScreen(), AccountScreen()],
-      ),
+      body: IndexedStack(index: tab.index, children: const [HomeScreen(accountRoute: null), SearchScreen(), CartScreen(), AccountScreen()]),
       bottomNavigationBar: NavigationBar(
         selectedIndex: tab.index,
         onDestinationSelected: (i) => ref.read(shellTabProvider.notifier).show(ShellTab.values[i]),

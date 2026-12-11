@@ -2,7 +2,7 @@
 // Proprietary and confidential. See LICENSE.
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:intl/intl.dart';
+import 'package:intl/intl.dart' show DateFormat;
 import 'package:material_ui/material_ui.dart';
 import 'package:uuid/uuid.dart';
 
@@ -44,7 +44,11 @@ class OrderStatusChip extends StatelessWidget {
     };
     return Container(
       padding: const EdgeInsetsDirectional.symmetric(horizontal: AppSpacing.sm, vertical: 2),
-      decoration: BoxDecoration(color: bg, borderRadius: BorderRadius.circular(999), border: Border.all(color: AppColors.border)),
+      decoration: BoxDecoration(
+        color: bg,
+        borderRadius: BorderRadius.circular(999),
+        border: Border.all(color: AppColors.border),
+      ),
       child: Text(
         orderStatusText(AppLocalizations.of(context), status),
         style: Theme.of(context).textTheme.labelSmall?.copyWith(color: fg, fontWeight: FontWeight.w600),
@@ -309,7 +313,10 @@ class _ShipmentCard extends StatelessWidget {
               Text(e.text, style: theme.textTheme.bodyMedium),
               if (e.at != null || (e.place ?? '').isNotEmpty)
                 Text(
-                  [if (e.at != null) DateFormat.yMMMd(lang).add_Hm().format(e.at!.toLocal()), e.place ?? ''].where((s) => s.isNotEmpty).join(' · '),
+                  [
+                    if (e.at != null) DateFormat.yMMMd(lang).add_Hm().format(e.at!.toLocal()),
+                    e.place ?? '',
+                  ].where((s) => s.isNotEmpty).join(' · '),
                   style: theme.textTheme.bodySmall,
                 ),
             ],

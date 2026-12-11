@@ -195,7 +195,11 @@ class _SignInPanelState extends ConsumerState<SignInPanel> {
             ),
           if (_error != null) ...[
             const SizedBox(height: AppSpacing.md),
-            Text(_error!, key: const Key('signin.error'), style: theme.textTheme.bodyMedium?.copyWith(color: AppColors.error)),
+            Text(
+              _error!,
+              key: const Key('signin.error'),
+              style: theme.textTheme.bodyMedium?.copyWith(color: AppColors.error),
+            ),
           ],
         ],
       ),
@@ -205,7 +209,14 @@ class _SignInPanelState extends ConsumerState<SignInPanel> {
 
 /// Identical size, shape and type for every sign-in provider.
 class _ProviderButton extends StatelessWidget {
-  const _ProviderButton({super.key, required this.label, required this.icon, required this.busy, required this.onPressed, this.dark = false});
+  const _ProviderButton({
+    super.key,
+    required this.label,
+    required this.icon,
+    required this.busy,
+    required this.onPressed,
+    this.dark = false,
+  });
   final String label;
   final IconData icon;
   final bool busy;
@@ -222,9 +233,7 @@ class _ProviderButton extends StatelessWidget {
         foregroundColor: fg,
         side: BorderSide(color: dark ? Colors.black : AppColors.border),
       ),
-      icon: busy
-          ? SizedBox.square(dimension: 18, child: CircularProgressIndicator(strokeWidth: 2, color: fg))
-          : Icon(icon, color: fg),
+      icon: busy ? SizedBox.square(dimension: 18, child: CircularProgressIndicator(strokeWidth: 2, color: fg)) : Icon(icon, color: fg),
       label: Text(label),
     );
   }

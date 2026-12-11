@@ -218,7 +218,7 @@ class _ProductBodyState extends ConsumerState<_ProductBody> {
             padding: const EdgeInsetsDirectional.all(AppSpacing.lg),
             child: FilledButton(
               key: const Key('product.add'),
-              onPressed: canBuy ? () => _add(v!, title) : null,
+              onPressed: canBuy ? () => _add(v, title) : null,
               child: Text(v != null && !v.inStock ? t.productOutOfStock : t.addToCart),
             ),
           ),

@@ -161,9 +161,7 @@ class _CheckoutFormState extends ConsumerState<_CheckoutForm> {
           _order ??
           await ref.read(checkoutRepositoryProvider).placeOrder(lines: lines, address: _address, idempotencyKey: key, currency: _currency);
       _order = order;
-      final outcome = order.awaitingPayment
-          ? await ref.read(payOrderServiceProvider).pay(order.id, attemptKey: '$key-pay')
-          : const Paid();
+      final outcome = order.awaitingPayment ? await ref.read(payOrderServiceProvider).pay(order.id, attemptKey: '$key-pay') : const Paid();
       if (!mounted) return;
       switch (outcome) {
         case Paid():
@@ -203,17 +201,18 @@ class _CheckoutFormState extends ConsumerState<_CheckoutForm> {
     final e = _estimate;
     final window = e?.window;
 
-    Widget field(TextEditingController c, String label, {String? Function(String?)? validator, TextInputType? type, String? hint}) => Padding(
-      padding: const EdgeInsetsDirectional.only(bottom: AppSpacing.md),
-      child: TextFormField(
-        controller: c,
-        keyboardType: type,
-        validator: validator,
-        autofillHints: hint == null ? null : [hint],
-        textInputAction: TextInputAction.next,
-        decoration: InputDecoration(labelText: label),
-      ),
-    );
+    Widget field(TextEditingController c, String label, {String? Function(String?)? validator, TextInputType? type, String? hint}) =>
+        Padding(
+          padding: const EdgeInsetsDirectional.only(bottom: AppSpacing.md),
+          child: TextFormField(
+            controller: c,
+            keyboardType: type,
+            validator: validator,
+            autofillHints: hint == null ? null : [hint],
+            textInputAction: TextInputAction.next,
+            decoration: InputDecoration(labelText: label),
+          ),
+        );
 
     return Column(
       children: [

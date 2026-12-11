@@ -12,6 +12,7 @@ import 'domain/order_tracking.dart';
 /// Public providers of the orders / tracking feature.
 
 export 'presentation/orders_screens.dart' show OrderDetailScreen, OrdersScreen;
+
 final orderTrackingRepositoryProvider = Provider<OrderTrackingRepository>(
   (ref) => OrderTrackingRepositoryImpl(ref.watch(kinanApiClientProvider)),
 );

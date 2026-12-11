@@ -23,9 +23,7 @@ void main() {
   );
 
   test('checkout: items, address with ISO country, currency and the Idempotency-Key; total from the answer', () async {
-    final adapter = FakeAdapter(
-      (o, _) => json(200, {'id': 'o_42', 'status': 'pending_payment', 'currency': 'GBP', 'total': 59.9}),
-    );
+    final adapter = FakeAdapter((o, _) => json(200, {'id': 'o_42', 'status': 'pending_payment', 'currency': 'GBP', 'total': 59.9}));
     final repo = CheckoutRepositoryImpl(kinanClient(adapter, token: 'tok'));
     final order = await repo.placeOrder(
       lines: const [CartLine(listingId: 'lst_1', mpSkuId: 'v_1', qty: 2)],

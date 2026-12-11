@@ -1,7 +1,7 @@
 // Copyright (c) 2026 Ali Almadhoun Mohammed Kinan. All rights reserved.
 // Proprietary and confidential. See LICENSE.
 
-import 'package:intl/intl.dart';
+import 'package:intl/intl.dart' show NumberFormat;
 import 'package:material_ui/material_ui.dart';
 
 import '../../l10n/app_localizations.dart';
@@ -52,10 +52,7 @@ class MessageView extends StatelessWidget {
             Icon(icon, size: 48, color: KinanColors.of(context).textMuted),
             const SizedBox(height: AppSpacing.md),
             Text(message, textAlign: TextAlign.center, style: Theme.of(context).textTheme.bodyLarge),
-            if (label != null) ...[
-              const SizedBox(height: AppSpacing.lg),
-              OutlinedButton(onPressed: onAction, child: Text(label)),
-            ],
+            if (label != null) ...[const SizedBox(height: AppSpacing.lg), OutlinedButton(onPressed: onAction, child: Text(label))],
           ],
         ),
       ),
@@ -125,7 +122,9 @@ class DdpBadge extends StatelessWidget {
         children: [
           Icon(Icons.verified, size: compact ? 12 : 16, color: c.ddpIcon),
           const SizedBox(width: AppSpacing.xs),
-          Flexible(child: Text(t.ddpIncluded, maxLines: 1, overflow: TextOverflow.ellipsis, style: style)),
+          Flexible(
+            child: Text(t.ddpIncluded, maxLines: 1, overflow: TextOverflow.ellipsis, style: style),
+          ),
         ],
       ),
     );
@@ -163,7 +162,10 @@ class QuantityStepper extends StatelessWidget {
   Widget build(BuildContext context) {
     final t = AppLocalizations.of(context);
     return DecoratedBox(
-      decoration: BoxDecoration(border: Border.all(color: AppColors.border), borderRadius: AppRadius.control),
+      decoration: BoxDecoration(
+        border: Border.all(color: AppColors.border),
+        borderRadius: AppRadius.control,
+      ),
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
