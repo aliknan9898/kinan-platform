@@ -91,7 +91,9 @@ function writeRecord(listingId, cc, skuId, route, rec) {
   const next = cur ? { ...cur, v: { ...cur.v, [skuId]: { ...(cur.v[skuId] || {}), [route]: rec } } } : { id, listing_id: listingId, country: cc, v: { [skuId]: { [route]: rec } } };
   const prior = cur?.v?.[skuId]?.[route];
   const before = effective(prior, cc).state;
-  const saved = cur ? db.eligibility.update(id, next) : db.eligibility.insert(next);
+  // The index keeps the stored document itself, not a copy: a copy per rewritten record held the collection in memory
+  // twice over time and pushed the server past its heap limit (11 Dec 2026).
+  const saved = cur ? db.eligibility.update(id, next, { live: true }) : db.eligibility.insert(next, { live: true });
   idx().set(id, saved);
   const priceChanged = route === 'ae_direct' && (prior?.fee !== rec.fee
     || prior?.origin !== rec.origin || prior?.currency !== rec.currency

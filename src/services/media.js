@@ -65,7 +65,9 @@ function external(u) {
 let index = null; let indexVer = -1;
 function hostedIndex() {
   const v = db.version('media');
-  if (!index || v !== indexVer) { index = new Map(db.media.all((d) => d.hosted).map((d) => [d.url, d.hosted])); indexVer = v; }
+  // peek(), not all(): every copied photo bumps the version, and a full copy of the collection on each catalogue
+  // request during the photo job caused memory spikes.
+  if (!index || v !== indexVer) { index = new Map(db.media.peek((d) => d.hosted).map((d) => [d.url, d.hosted])); indexVer = v; }
   return index;
 }
 /** The link customers should see for an image: Kinan's copy when there is one, else the original. */
@@ -127,7 +129,7 @@ async function tick() {
 }
 
 function status() {
-  const all = db.media.all();
+  const all = db.media.peek();
   return { enabled: enabled(), copied: all.filter((d) => d.hosted).length, failed: all.filter((d) => !d.hosted && (d.tries || 0) >= TRIES).length, waiting: enabled() ? pending(100000).length : null };
 }
 

@@ -11,7 +11,7 @@
     "node": "22.x"
   },
   "scripts": {
-    "start": "node src/server.js",
+    "start": "node --max-old-space-size=$(node scripts/heap-size.js) src/server.js",
     "test": "node --test test/*.test.js",
     "backup:restore": "node scripts/restore-backup.js",
     "smoke": "node scripts/smoke.js",

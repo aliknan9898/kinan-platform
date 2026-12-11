@@ -313,6 +313,8 @@ r('POST', '/api/auth/register', null, async ({ req }) => {
   if (list.length >= 30) throw httpError(429, 'Too many new accounts from this network — try again later');
   const out = auth.register({ ...(await readJson(req)), lang: reqLang(req), ip: ip });
   list.push(now); signups.set(ip, list);
+  // One entry per network ever seen would grow for the life of the process: drop networks idle for over an hour.
+  if (signups.size > 5000) for (const [k, v] of signups) if (now - v[v.length - 1] > 3600e3) signups.delete(k);
   if (out?.role === 'seller' || out?.user?.role === 'seller') require('./push').telegram(`🏪 New seller signed up — approve them in the admin dashboard\n${config.publicBaseUrl}/admin`);
   return out;
 });

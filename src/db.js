@@ -137,10 +137,14 @@ function collection(name, prefix) {
     peek: (pred) => (pred ? load(name).filter(pred) : load(name).slice()),
     get: (key) => clone(load(name).find((d) => d.id === key)),
     find: (pred) => clone(load(name).find(pred)),
-    insert(doc) {
+    /**
+     * Returns a copy by default. `{ live: true }` returns the stored document itself, for in-memory indexes that must
+     * not hold a second copy of the collection. READ ONLY — never modify what it returns.
+     */
+    insert(doc, { live = false } = {}) {
       const d = { id: doc.id || id(prefix), created_at: Date.now(), updated_at: Date.now(), ...doc };
       const next = guard(d);
-      load(name).push(next); persist(name, next.id); return clone(next);
+      load(name).push(next); persist(name, next.id); return live ? next : clone(next);
     },
     /** Insert a stable ID once, including across processes sharing PostgreSQL. */
     async insertOnce(doc) {
@@ -172,13 +176,14 @@ function collection(name, prefix) {
       if (doc) rows[index] = doc;
       else rows.splice(index, 1);
     },
-    update(key, patch) {
+    /** Like insert(): a copy by default, the stored document with `{ live: true }` (READ ONLY). */
+    update(key, patch, { live = false } = {}) {
       const list = load(name);
       const i = list.findIndex((d) => d.id === key);
       if (i < 0) return null;
       const next = typeof patch === 'function' ? patch(clone(list[i])) : { ...list[i], ...patch };
       list[i] = { ...guard(next, list[i]), id: list[i].id, updated_at: Date.now() };
-      persist(name, list[i].id); return clone(list[i]);
+      persist(name, list[i].id); return live ? list[i] : clone(list[i]);
     },
     remove(key) {
       const list = load(name); const i = list.findIndex((d) => d.id === key);
