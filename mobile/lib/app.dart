@@ -10,6 +10,7 @@ import 'core/deep_link/deep_link_providers.dart';
 import 'core/di/providers.dart';
 import 'core/push/push_notification_service.dart';
 import 'core/push/push_providers.dart';
+import 'core/theme/app_theme.dart';
 import 'features/account_compliance/presentation/account_screen.dart';
 import 'features/catalog/presentation/home_screen.dart';
 import 'l10n/app_localizations.dart';
@@ -68,7 +69,7 @@ class _KinanAppState extends ConsumerState<KinanApp> {
       scaffoldMessengerKey: _messenger,
       onGenerateTitle: (c) => AppLocalizations.of(c).appTitle,
       debugShowCheckedModeBanner: false,
-      theme: ThemeData(colorSchemeSeed: const Color(0xFF0F766E), useMaterial3: true),
+      theme: AppTheme.light(),
       localizationsDelegates: AppLocalizations.localizationsDelegates,
       supportedLocales: AppLocalizations.supportedLocales,
       home: const HomeScreen(accountRoute: AccountScreen.routeName),
