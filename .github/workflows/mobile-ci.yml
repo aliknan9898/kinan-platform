@@ -72,6 +72,39 @@ jobs:
       - run: flutter build appbundle --release --flavor prod --dart-define-from-file=config/prod.json
       - run: python3 -I tool/check_merged_manifest.py
 
+  # Feature-branch pushes and manual runs: an installable test APK (prod flavor, kinan.shop) kept 14 days as an artifact.
+  # Signed with the debug key (KINAN_VERIFY_BUILD=1): for sideloading on test phones only, never for Google Play.
+  android-test-apk:
+    if: github.event_name == 'push' || github.event_name == 'workflow_dispatch'
+    needs: analyze-test
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    defaults:
+      run:
+        working-directory: mobile
+    env:
+      KINAN_VERIFY_BUILD: '1'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: ${{ env.FLUTTER_VERSION }}
+          channel: stable
+          cache: true
+      - run: flutter pub get
+      - run: flutter build apk --release --flavor prod --dart-define-from-file=config/prod.json
+      - run: cp build/app/outputs/flutter-apk/app-prod-release.apk "KINAN-test-${GITHUB_SHA::7}.apk"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: kinan-android-test-apk
+          path: mobile/KINAN-test-*.apk
+          retention-days: 14
+          if-no-files-found: error
+
   # Pull requests: the iOS app compiles in Release and archives (xcarchive) without signing.
   # Signing, the App ID capabilities and per-flavor schemes are checked on a Mac by the owner (docs/READINESS_CHECKLIST.md).
   ios-archive:
