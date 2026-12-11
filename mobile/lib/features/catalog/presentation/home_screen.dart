@@ -4,6 +4,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../../core/session/auth_state.dart';
 import '../../../core/session/session_controller.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_theme.dart';
@@ -43,6 +44,20 @@ class HomeScreen extends ConsumerWidget {
         child: CustomScrollView(
           slivers: [
             const SliverToBoxAdapter(child: _TrustCard()),
+            SliverPadding(
+              padding: const EdgeInsetsDirectional.fromSTEB(AppSpacing.lg, AppSpacing.md, AppSpacing.lg, 0),
+              sliver: SliverToBoxAdapter(
+                child: Text(
+                  switch (session) {
+                    AuthenticatedState(:final user) => t.homeSignedInGreeting(user.name.isEmpty ? user.email : user.name),
+                    ExpiredState() => t.homeExpired,
+                    GuestState() => t.homeGuestGreeting,
+                  },
+                  key: const Key('home.status'),
+                  style: Theme.of(context).textTheme.bodyMedium,
+                ),
+              ),
+            ),
             ...page.when<List<Widget>>(
               loading: () => [const SliverFillRemaining(hasScrollBody: false, child: LoadingView())],
               error: (e, _) => [
