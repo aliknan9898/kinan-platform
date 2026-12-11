@@ -186,7 +186,7 @@ workflows:
                 flutter pub get
                 flutter analyze
                 flutter test
-                flutter build ios --release --config-only --build-number "$BITRISE_BUILD_NUMBER" \
+                flutter build ios --release --config-only --no-codesign --build-number "$BITRISE_BUILD_NUMBER" \
                   --dart-define-from-file=config/prod.json
       - xcode-archive@5:
           inputs:
@@ -194,7 +194,7 @@ workflows:
             - scheme: Runner
             - distribution_method: app-store
             - automatic_code_signing: api-key
-      - deploy-to-itunesconnect@2:
+      - deploy-to-itunesconnect-application-loader@2:
           inputs:
             - connection: api_key
       - deploy-to-bitrise-io@2: {}
