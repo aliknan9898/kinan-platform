@@ -87,3 +87,114 @@ workflows:
             - deploy_path: $KINAN_APK_PATH
             - is_enable_public_page: 'true'
             - notify_user_groups: none
+
+  # ---------------------------------------------------------------------------------------------------------------
+  # Google Play (manual start only). Needs, in Bitrise:
+  #   App settings > Code Signing > Android Keystore (upload key)          -> BITRISEIO_ANDROID_KEYSTORE_*
+  #   App settings > Code Signing > Generic file storage, ID PLAY_SERVICE_ACCOUNT (Play API JSON key)
+  #                                                                         -> BITRISEIO_PLAY_SERVICE_ACCOUNT_URL
+  # Uploads a signed App Bundle to the Internal testing track as a draft; promotion to production is done by the
+  # owner in Play Console.
+  android-play:
+    summary: Signed App Bundle (AAB) -> Google Play Internal testing (draft).
+    steps:
+      - git-clone@8: {}
+      - set-java-version@1:
+          inputs:
+            - set_java_version: '21'
+      - flutter-installer@0:
+          inputs:
+            - version: $FLUTTER_VERSION
+            - is_update: 'false'
+      - script@1:
+          title: pub get, analyze, test
+          inputs:
+            - content: |-
+                #!/usr/bin/env bash
+                set -euo pipefail
+                cd "$MOBILE_DIR"
+                flutter pub get
+                flutter analyze
+                flutter test
+      - script@1:
+          title: Upload-key signing (required)
+          inputs:
+            - content: |-
+                #!/usr/bin/env bash
+                set -euo pipefail
+                if [ -z "${BITRISEIO_ANDROID_KEYSTORE_URL:-}" ]; then
+                  echo "Upload the Android keystore under App settings > Code Signing first." >&2
+                  exit 1
+                fi
+                cd "$MOBILE_DIR/android"
+                ks="$PWD/app/release-upload.jks"
+                curl -fsSL -o "$ks" "$BITRISEIO_ANDROID_KEYSTORE_URL"
+                {
+                  echo "storeFile=$ks"
+                  echo "storePassword=$BITRISEIO_ANDROID_KEYSTORE_PASSWORD"
+                  echo "keyAlias=$BITRISEIO_ANDROID_KEYSTORE_ALIAS"
+                  echo "keyPassword=$BITRISEIO_ANDROID_KEYSTORE_PRIVATE_KEY_PASSWORD"
+                } > key.properties
+      - script@1:
+          title: Build signed App Bundle
+          inputs:
+            - content: |-
+                #!/usr/bin/env bash
+                set -euo pipefail
+                cd "$MOBILE_DIR"
+                flutter build appbundle --release --flavor prod --build-number "$BITRISE_BUILD_NUMBER" \
+                  --dart-define-from-file=config/prod.json
+                out="$BITRISE_DEPLOY_DIR/KINAN-${BITRISE_BUILD_NUMBER}.aab"
+                cp build/app/outputs/bundle/prodRelease/app-prod-release.aab "$out"
+                envman add --key KINAN_AAB_PATH --value "$out"
+                python3 -I tool/check_merged_manifest.py
+                rm -f android/key.properties android/app/release-upload.jks
+      - google-play-deploy@3:
+          inputs:
+            - service_account_json_key_path: $BITRISEIO_PLAY_SERVICE_ACCOUNT_URL
+            - package_name: shop.kinan.app
+            - app_path: $KINAN_AAB_PATH
+            - track: internal
+            - status: draft
+      - deploy-to-bitrise-io@2:
+          inputs:
+            - deploy_path: $KINAN_AAB_PATH
+
+  # ---------------------------------------------------------------------------------------------------------------
+  # App Store / TestFlight (manual start only, cloud Mac). Needs, in Bitrise:
+  #   Workspace settings > Integrations > Apple service connection (App Store Connect API key: .p8, Key ID, Issuer ID)
+  #   and this app connected to it (App settings > Integrations). Signing certificates and profiles are created
+  #   automatically with that key: no Mac, no Keychain.
+  ios-appstore:
+    summary: Signed IPA (App Store distribution) -> App Store Connect / TestFlight.
+    meta:
+      bitrise.io:
+        stack: osx-xcode-latest-stable
+    steps:
+      - git-clone@8: {}
+      - flutter-installer@0:
+          inputs:
+            - version: $FLUTTER_VERSION
+            - is_update: 'false'
+      - script@1:
+          title: pub get, analyze, test, Xcode config
+          inputs:
+            - content: |-
+                #!/usr/bin/env bash
+                set -euo pipefail
+                cd "$MOBILE_DIR"
+                flutter pub get
+                flutter analyze
+                flutter test
+                flutter build ios --release --config-only --build-number "$BITRISE_BUILD_NUMBER" \
+                  --dart-define-from-file=config/prod.json
+      - xcode-archive@5:
+          inputs:
+            - project_path: $MOBILE_DIR/ios/Runner.xcworkspace
+            - scheme: Runner
+            - distribution_method: app-store
+            - automatic_code_signing: api-key
+      - deploy-to-itunesconnect@2:
+          inputs:
+            - connection: api_key
+      - deploy-to-bitrise-io@2: {}
