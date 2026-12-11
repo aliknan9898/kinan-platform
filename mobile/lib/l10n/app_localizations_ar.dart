@@ -21,7 +21,8 @@ class AppLocalizationsAr extends AppLocalizations {
   }
 
   @override
-  String get homeExpired => 'انتهت جلستك. سجّل الدخول مجددًا عند الدفع — يمكنك متابعة التصفح.';
+  String get homeExpired =>
+      'انتهت جلستك. سجّل الدخول مجددًا عند الدفع — يمكنك متابعة التصفح.';
 
   @override
   String get accountTitle => 'الحساب';
@@ -42,22 +43,26 @@ class AppLocalizationsAr extends AppLocalizations {
   String get deleteRemovedHeading => 'يُحذف فورًا';
 
   @override
-  String get deleteRemovedProfile => 'ملفك الشخصي: الاسم والبريد الإلكتروني ورقم الهاتف';
+  String get deleteRemovedProfile =>
+      'ملفك الشخصي: الاسم والبريد الإلكتروني ورقم الهاتف';
 
   @override
   String get deleteRemovedAddresses => 'عناوين التوصيل المحفوظة';
 
   @override
-  String get deleteRemovedSignIn => 'جلسات تسجيل الدخول والربط مع Apple أو Google';
+  String get deleteRemovedSignIn =>
+      'جلسات تسجيل الدخول والربط مع Apple أو Google';
 
   @override
   String get deleteRemovedCards => 'بطاقات الدفع المحفوظة';
 
   @override
-  String get deleteRemovedOther => 'قائمة الأمنيات والسلة وإعدادات الإشعارات، وكل ما يحفظه التطبيق على هذا الهاتف';
+  String get deleteRemovedOther =>
+      'قائمة الأمنيات والسلة وإعدادات الإشعارات، وكل ما يحفظه التطبيق على هذا الهاتف';
 
   @override
-  String get deleteRemovedReviews => 'تبقى التقييمات التي كتبتها على المنتجات باسم «عميل كِنان»';
+  String get deleteRemovedReviews =>
+      'تبقى التقييمات التي كتبتها على المنتجات باسم «عميل كِنان»';
 
   @override
   String get deleteKeptHeading => 'يُحتفظ به لأن القانون البريطاني يفرضه';
@@ -70,7 +75,8 @@ class AppLocalizationsAr extends AppLocalizations {
   String get deleteChecking => 'جارٍ التحقق من حسابك…';
 
   @override
-  String get deleteCheckFailed => 'تعذّر التحقق من حسابك. تحقّق من الاتصال وحاول مجددًا.';
+  String get deleteCheckFailed =>
+      'تعذّر التحقق من حسابك. تحقّق من الاتصال وحاول مجددًا.';
 
   @override
   String get retry => 'حاول مجددًا';
@@ -87,7 +93,8 @@ class AppLocalizationsAr extends AppLocalizations {
   }
 
   @override
-  String get deleteBlockedReturns => 'لديك طلب إرجاع مفتوح. يمكنك حذف الحساب بعد انتهائه.';
+  String get deleteBlockedReturns =>
+      'لديك طلب إرجاع مفتوح. يمكنك حذف الحساب بعد انتهائه.';
 
   @override
   String deleteRefundBalanceNotice(String amount) {
@@ -107,7 +114,8 @@ class AppLocalizationsAr extends AppLocalizations {
   String get deletePasswordHelp => 'أدخل كلمة المرور لتأكيد هويتك.';
 
   @override
-  String get deleteReauthHelp => 'لتأكيد هويتك، سجّل الدخول مجددًا بالطريقة التي تستخدمها في كِنان.';
+  String get deleteReauthHelp =>
+      'لتأكيد هويتك، سجّل الدخول مجددًا بالطريقة التي تستخدمها في كِنان.';
 
   @override
   String get deleteWithPassword => 'احذف حسابي';
@@ -137,7 +145,8 @@ class AppLocalizationsAr extends AppLocalizations {
   String get deleteDone => 'تم حذف حسابك.';
 
   @override
-  String get deleteSessionEnded => 'تم تسجيل خروجك. إن كان حسابك لا يزال موجودًا، سجّل الدخول وحاول مجددًا.';
+  String get deleteSessionEnded =>
+      'تم تسجيل خروجك. إن كان حسابك لا يزال موجودًا، سجّل الدخول وحاول مجددًا.';
 
   @override
   String get deleteErrWrongPassword => 'كلمة المرور غير صحيحة.';
@@ -146,25 +155,30 @@ class AppLocalizationsAr extends AppLocalizations {
   String get deleteErrReauth => 'يرجى تأكيد هويتك مجددًا ثم حذف الحساب.';
 
   @override
-  String get deleteErrMismatch => 'تسجيل الدخول هذا لحساب آخر. استخدم الحساب المسجّل به حاليًا.';
+  String get deleteErrMismatch =>
+      'تسجيل الدخول هذا لحساب آخر. استخدم الحساب المسجّل به حاليًا.';
 
   @override
-  String get deleteErrNotAllowed => 'لا يمكن حذف هذا الحساب من التطبيق. يرجى التواصل مع الدعم.';
+  String get deleteErrNotAllowed =>
+      'لا يمكن حذف هذا الحساب من التطبيق. يرجى التواصل مع الدعم.';
 
   @override
   String get deleteErrNotSignedIn => 'سجّل الدخول لحذف حسابك.';
 
   @override
-  String get deleteErrFailed => 'تعذّر الوصول إلى كِنان. ربما لم يُحذف حسابك — حاول مجددًا.';
+  String get deleteErrFailed =>
+      'تعذّر الوصول إلى كِنان. ربما لم يُحذف حسابك — حاول مجددًا.';
 
   @override
-  String get deleteWebLink => 'يمكنك أيضًا حذف حسابك من موقع kinan.shop (الحساب ← حذف الحساب).';
+  String get deleteWebLink =>
+      'يمكنك أيضًا حذف حسابك من موقع kinan.shop (الحساب ← حذف الحساب).';
 
   @override
   String get linkSignInTitle => 'سجّل الدخول لعرض هذه الصفحة';
 
   @override
-  String get linkSignInBody => 'هذه الصفحة خاصة بطلباتك. سجّل الدخول بالحساب الذي أجرى الطلب وستُفتح تلقائيًا.';
+  String get linkSignInBody =>
+      'هذه الصفحة خاصة بطلباتك. سجّل الدخول بالحساب الذي أجرى الطلب وستُفتح تلقائيًا.';
 
   @override
   String get linkProductTitle => 'المنتج';
@@ -196,8 +210,403 @@ class AppLocalizationsAr extends AppLocalizations {
   }
 
   @override
-  String get linkComingSoon => 'تفاصيل هذه الصفحة ستتوفر في تحديث لاحق للتطبيق.';
+  String get linkComingSoon =>
+      'تفاصيل هذه الصفحة ستتوفر في تحديث لاحق للتطبيق.';
 
   @override
   String get notificationView => 'عرض';
+
+  @override
+  String get errorNetwork => 'لا يوجد اتصال. تحقق من الإنترنت وحاول مجدداً.';
+
+  @override
+  String get errorGeneric => 'حدث خطأ ما. يرجى المحاولة مرة أخرى.';
+
+  @override
+  String get ddpIncluded => 'شامل الرسوم والضرائب';
+
+  @override
+  String get qtyLess => 'تقليل';
+
+  @override
+  String get qtyMore => 'زيادة';
+
+  @override
+  String get navHome => 'الرئيسية';
+
+  @override
+  String get navSearch => 'بحث';
+
+  @override
+  String get navCart => 'السلة';
+
+  @override
+  String get navAccount => 'الحساب';
+
+  @override
+  String get homeFeatured => 'الأكثر رواجاً';
+
+  @override
+  String get homeEmpty => 'منتجات جديدة في الطريق.';
+
+  @override
+  String get homeTrust =>
+      'السعر الذي تراه هو ما تدفعه: الرسوم الجمركية وضريبة القيمة المضافة مشمولة، ولا شيء إضافي عند الاستلام.';
+
+  @override
+  String get searchHint => 'ابحث عن المنتجات';
+
+  @override
+  String get searchStart => 'ابحث في كتالوج كنان كاملاً.';
+
+  @override
+  String searchNoResults(String query) {
+    return 'لا توجد نتائج لـ «$query»';
+  }
+
+  @override
+  String get productNotAvailable => 'غير متاح للتوصيل إلى بلدك.';
+
+  @override
+  String get productOutOfStock => 'غير متوفر';
+
+  @override
+  String get productChooseOption => 'اختر خياراً';
+
+  @override
+  String get addToCart => 'أضف إلى السلة';
+
+  @override
+  String get addedToCart => 'أُضيف إلى سلتك';
+
+  @override
+  String get viewCart => 'عرض السلة';
+
+  @override
+  String get productDescription => 'الوصف';
+
+  @override
+  String productSoldBy(String shop) {
+    return 'يبيعه $shop';
+  }
+
+  @override
+  String deliveryBusinessDays(int min, int max) {
+    return 'التوصيل خلال $min–$max يوم عمل';
+  }
+
+  @override
+  String deliveryCalendarDays(int min, int max) {
+    return 'التوصيل خلال $min–$max يوماً';
+  }
+
+  @override
+  String get returns14 => 'إرجاع خلال 14 يوماً';
+
+  @override
+  String get securePayment => 'دفع آمن عبر Apple Pay أو Google Pay أو البطاقة';
+
+  @override
+  String get cartTitle => 'السلة';
+
+  @override
+  String get cartEmpty => 'سلتك فارغة.';
+
+  @override
+  String get cartStartShopping => 'ابدأ التسوق';
+
+  @override
+  String get cartRemove => 'إزالة';
+
+  @override
+  String get cartSubtotal => 'المجموع الفرعي';
+
+  @override
+  String get cartSubtotalNote => 'يُؤكَّد التوصيل والإجمالي النهائي عند الدفع.';
+
+  @override
+  String get cartCheckout => 'إتمام الشراء';
+
+  @override
+  String get cartSyncPending =>
+      'محفوظة على هذا الهاتف، وستُزامَن مع حسابك عند عودة الاتصال.';
+
+  @override
+  String get checkoutTitle => 'إتمام الشراء';
+
+  @override
+  String get checkoutAddress => 'عنوان التوصيل';
+
+  @override
+  String get fieldName => 'الاسم الكامل';
+
+  @override
+  String get fieldPhone => 'الهاتف (لشركة التوصيل)';
+
+  @override
+  String get fieldCountry => 'الدولة';
+
+  @override
+  String get fieldCity => 'المدينة';
+
+  @override
+  String get fieldLine1 => 'العنوان - السطر 1';
+
+  @override
+  String get fieldLine2 => 'العنوان - السطر 2 (اختياري)';
+
+  @override
+  String get fieldPostcode => 'الرمز البريدي';
+
+  @override
+  String get fieldRequired => 'مطلوب';
+
+  @override
+  String get checkoutDelivery => 'التوصيل';
+
+  @override
+  String get checkoutDeliveryFree => 'مجاني';
+
+  @override
+  String get checkoutEstimating => 'جارٍ حساب التوصيل…';
+
+  @override
+  String get checkoutTotalNote =>
+      'تُخصم من بطاقتك قيمة الطلب الظاهرة في نافذة الدفع.';
+
+  @override
+  String get checkoutPay => 'تأكيد الطلب والدفع';
+
+  @override
+  String get checkoutPaid => 'تم استلام الدفع. شكراً لك!';
+
+  @override
+  String get checkoutProcessing => 'يجري تأكيد الدفع، وسيتحدّث طلبك قريباً.';
+
+  @override
+  String get checkoutCancelled =>
+      'أُلغي الدفع. طلبك محفوظ ويمكنك الدفع من صفحة طلباتك.';
+
+  @override
+  String get checkoutFailed => 'لم تتم عملية الدفع، ولم يُخصم أي مبلغ.';
+
+  @override
+  String get checkoutUnavailable =>
+      'الدفع بالبطاقة غير متاح الآن. طلبك محفوظ ويمكنك الدفع من صفحة طلباتك.';
+
+  @override
+  String get signInTitle => 'سجّل الدخول للمتابعة';
+
+  @override
+  String get signInSubtitle => 'تتبّع طلباتك وأدر المرتجعات وأتمم الشراء.';
+
+  @override
+  String get signInApple => 'المتابعة باستخدام Apple';
+
+  @override
+  String get signInGoogle => 'المتابعة باستخدام Google';
+
+  @override
+  String get signInEmail => 'المتابعة بالبريد الإلكتروني';
+
+  @override
+  String get fieldEmail => 'البريد الإلكتروني';
+
+  @override
+  String get fieldPassword => 'كلمة المرور';
+
+  @override
+  String get signInSubmit => 'تسجيل الدخول';
+
+  @override
+  String get registerSubmit => 'إنشاء حساب';
+
+  @override
+  String get signInShowRegister => 'جديد في كنان؟ أنشئ حساباً';
+
+  @override
+  String get signInShowLogin => 'لديك حساب؟ سجّل الدخول';
+
+  @override
+  String get signInFailed => 'فشل تسجيل الدخول. حاول مرة أخرى.';
+
+  @override
+  String get signInWrongPassword =>
+      'البريد الإلكتروني أو كلمة المرور غير صحيحة.';
+
+  @override
+  String get signInPasswordRule => '8 أحرف على الأقل';
+
+  @override
+  String get ordersTitle => 'الطلبات';
+
+  @override
+  String get ordersEmpty => 'لا توجد طلبات بعد.';
+
+  @override
+  String orderItems(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count منتج',
+      many: '$count منتجاً',
+      few: '$count منتجات',
+      two: 'منتجان',
+      one: 'منتج واحد',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get statusPendingPayment => 'بانتظار الدفع';
+
+  @override
+  String get statusPaid => 'مدفوع';
+
+  @override
+  String get statusProcessing => 'قيد التجهيز';
+
+  @override
+  String get statusShipped => 'في الطريق';
+
+  @override
+  String get statusDelivered => 'تم التوصيل';
+
+  @override
+  String get statusCancelled => 'ملغى';
+
+  @override
+  String get statusRefunded => 'مسترد';
+
+  @override
+  String get statusAttention => 'يحتاج متابعة';
+
+  @override
+  String get orderPayNow => 'ادفع الآن';
+
+  @override
+  String get orderConsolidationTitle => 'تُجمع طرودك في شحنة واحدة';
+
+  @override
+  String orderParcelsArrived(int arrived, int expected) {
+    return '$arrived من $expected طرود في مستودعنا';
+  }
+
+  @override
+  String get consCollecting => 'نجمع طرودك';
+
+  @override
+  String get consWaiting => 'بانتظار الطرود';
+
+  @override
+  String get consReady => 'تُعبَّأ في طرد واحد';
+
+  @override
+  String get consDispatched => 'شُحنت إليك';
+
+  @override
+  String get consOnHold => 'معلّقة، يراجعها فريقنا';
+
+  @override
+  String get orderShipments => 'تتبّع الطرود';
+
+  @override
+  String get orderNoTrackingYet => 'يظهر التتبّع هنا فور شحن طردك.';
+
+  @override
+  String get orderOpenCarrier => 'فتح صفحة شركة الشحن';
+
+  @override
+  String get orderReturn => 'إرجاع أو الإبلاغ عن مشكلة';
+
+  @override
+  String get returnsTitle => 'المرتجعات';
+
+  @override
+  String get returnsEmpty => 'لا توجد مرتجعات.';
+
+  @override
+  String get returnTypeDamaged => 'تالف أو معيب';
+
+  @override
+  String get returnTypeChangeOfMind => 'غيّرت رأيي';
+
+  @override
+  String get returnEvidence => 'صور أو فيديو قصير';
+
+  @override
+  String get returnEvidenceHint =>
+      'مطلوبة للمنتجات التالفة أو المعيبة. حتى 6 ملفات.';
+
+  @override
+  String get returnAddFromLibrary => 'اختر من المعرض';
+
+  @override
+  String get returnTakePhoto => 'التقط صورة';
+
+  @override
+  String get returnNote => 'أخبرنا بما حدث (اختياري)';
+
+  @override
+  String get returnSubmit => 'إرسال الطلب';
+
+  @override
+  String returnSubmitted(String code) {
+    return 'تم إرسال الطلب $code. سنرد خلال يومي عمل.';
+  }
+
+  @override
+  String get returnUploading => 'جارٍ الرفع…';
+
+  @override
+  String get returnErrNoEvidence => 'أضف صورة أو فيديو واحداً على الأقل للضرر.';
+
+  @override
+  String get returnErrTooMany => 'حتى 6 ملفات فقط.';
+
+  @override
+  String get returnErrTooLarge =>
+      'أحد الملفات كبير جداً (الصور حتى 10 ميغابايت والفيديو حتى 50 ميغابايت).';
+
+  @override
+  String get returnErrUnsupported => 'نوع الملف غير مدعوم.';
+
+  @override
+  String get returnStatusUnderReview => 'قيد المراجعة';
+
+  @override
+  String get returnStatusOffered => 'العرض جاهز';
+
+  @override
+  String get returnStatusApproved => 'مقبول';
+
+  @override
+  String get returnStatusAwaiting => 'بانتظار المنتج';
+
+  @override
+  String get returnStatusRefunded => 'مسترد';
+
+  @override
+  String get returnStatusResolved => 'مُغلق';
+
+  @override
+  String get returnStatusRejected => 'غير مقبول';
+
+  @override
+  String get accountGuestBody => 'سجّل الدخول لعرض طلباتك ومرتجعاتك.';
+
+  @override
+  String get accountSignIn => 'تسجيل الدخول';
+
+  @override
+  String get accountOrders => 'الطلبات';
+
+  @override
+  String get accountReturns => 'المرتجعات';
+
+  @override
+  String get accountCurrency => 'العملة';
+
+  @override
+  String get accountCurrencyAuto => 'تلقائي';
 }

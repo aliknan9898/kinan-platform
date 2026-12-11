@@ -34,7 +34,7 @@ jobs:
           echo "=====PATCH-BEGIN====="
           git --no-pager diff -- lib test ':!lib/l10n/app_localizations*.dart'
           echo "=====PATCH-END====="
-          git checkout -- lib test
+          git checkout -- test $(git diff --name-only -- lib | grep -v '^mobile/lib/l10n/' | sed 's#^mobile/##')
       - name: analyze
         continue-on-error: true
         run: flutter analyze --no-fatal-infos 2>&1 | grep -E "error|warning|info|issues" || true
