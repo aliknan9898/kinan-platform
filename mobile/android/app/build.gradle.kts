@@ -1,12 +1,27 @@
+import java.io.FileInputStream
+import java.util.Properties
+
 plugins {
     id("com.android.application")
     // The Flutter Gradle Plugin must be applied after the Android and Kotlin Gradle plugins.
     id("dev.flutter.flutter-gradle-plugin")
 }
 
+// Release signing (Google Play upload key). android/key.properties is gitignored and never committed; copy
+// key.properties.example and fill it on the release machine / CI secret store only.
+val keystoreProperties = Properties()
+val keystorePropertiesFile = rootProject.file("key.properties")
+if (keystorePropertiesFile.exists()) {
+    FileInputStream(keystorePropertiesFile).use { keystoreProperties.load(it) }
+}
+val hasReleaseKey = listOf("storeFile", "storePassword", "keyAlias", "keyPassword")
+    .all { !keystoreProperties.getProperty(it).isNullOrBlank() }
+
 android {
     namespace = "shop.kinan.app"
-    compileSdk = flutter.compileSdkVersion
+    // API 36 (Android 16). Google Play has required targetSdk 36 for new apps and updates since 31 Aug 2026,
+    // so 35 can no longer be uploaded; compileSdk is never lower than targetSdk.
+    compileSdk = maxOf(flutter.compileSdkVersion, 36)
     ndkVersion = flutter.ndkVersion
 
     compileOptions {
@@ -17,9 +32,10 @@ android {
     defaultConfig {
         // Production id. dev / staging add a suffix (see productFlavors), so all three install side by side.
         applicationId = "shop.kinan.app"
-        minSdk = flutter.minSdkVersion
+        // Firebase (BoM 35, push) requires Android 7.0 / API 24.
+        minSdk = maxOf(flutter.minSdkVersion, 24)
         // Google Play: new apps and updates must target API 36 (Android 16) since 31 Aug 2026. Never lower this.
-        targetSdk = maxOf(flutter.targetSdkVersion, 36)
+        targetSdk = 36
         // Uses the version code from pubspec.yaml. When using split APKs, 1000 * ABI_VERSION
         // is added automatically by Flutter. (https://developer.android.com/studio/build/configure-apk-splits#configure-APK-versions)
         // You can force using the value of versionCode by specifying the `-P force-version-code-ignoring-abi=true`
@@ -49,11 +65,26 @@ android {
         }
     }
 
+    signingConfigs {
+        if (hasReleaseKey) {
+            create("release") {
+                storeFile = file(keystoreProperties.getProperty("storeFile"))
+                storePassword = keystoreProperties.getProperty("storePassword")
+                keyAlias = keystoreProperties.getProperty("keyAlias")
+                keyPassword = keystoreProperties.getProperty("keyPassword")
+            }
+        }
+    }
+
     buildTypes {
         release {
-            // Store signing (upload key) is configured in Phase "release" from key.properties, never committed.
-            // Until then release builds use the debug key and cannot be uploaded to Google Play.
-            signingConfig = signingConfigs.getByName("debug")
+            // Without key.properties a release build is signed with the debug key: fine for local testing,
+            // refused for the Play bundle (see the check at the end of this file).
+            signingConfig = signingConfigs.getByName(if (hasReleaseKey) "release" else "debug")
+            // R8: shrink, optimise and obfuscate code; drop unused resources.
+            isMinifyEnabled = true
+            isShrinkResources = true
+            proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
         }
     }
 }
@@ -66,4 +97,12 @@ kotlin {
 
 flutter {
     source = "../.."
+}
+
+// A production bundle for Google Play must be signed with the upload key, never the debug key.
+gradle.taskGraph.whenReady {
+    val storeBuild = allTasks.any { it.name == "bundleProdRelease" || it.name == "assembleProdRelease" }
+    if (storeBuild && !hasReleaseKey) {
+        throw GradleException("Release signing is not configured: create android/key.properties (see key.properties.example).")
+    }
 }

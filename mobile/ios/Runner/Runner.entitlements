@@ -1,12 +1,22 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
-<!-- Sign in with Apple (App Store Guideline 4.8). The App IDs shop.kinan.app(.dev/.staging) must have the
-     "Sign in with Apple" capability enabled in the Apple Developer account, or signing fails. -->
+<!-- Capabilities of shop.kinan.app (and .dev / .staging). Each must be enabled on the App ID in the Apple Developer
+     account, or signing fails (docs/NATIVE_SETUP.md):
+       * Sign in with Apple (App Store Guideline 4.8)
+       * Push Notifications (APNs; Firebase delivers through it). "development" here: Xcode writes "production" into
+         App Store / TestFlight builds from the distribution provisioning profile.
+       * Associated Domains: Universal Links for https://kinan.shop (file: /.well-known/apple-app-site-association). -->
 <plist version="1.0">
 <dict>
 	<key>com.apple.developer.applesignin</key>
 	<array>
 		<string>Default</string>
+	</array>
+	<key>aps-environment</key>
+	<string>development</string>
+	<key>com.apple.developer.associated-domains</key>
+	<array>
+		<string>applinks:kinan.shop</string>
 	</array>
 </dict>
 </plist>

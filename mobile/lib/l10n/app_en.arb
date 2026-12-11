@@ -3,7 +3,13 @@
   "appTitle": "KINAN",
   "homeGuestGreeting": "Browse freely — no account needed.",
   "homeSignedInGreeting": "Signed in as {name}",
-  "@homeSignedInGreeting": {"placeholders": {"name": {"type": "String"}}},
+  "@homeSignedInGreeting": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
   "homeExpired": "Your session ended. Sign in again at checkout — you can keep browsing.",
   "accountTitle": "Account",
   "signOut": "Sign out",
@@ -23,10 +29,22 @@
   "deleteCheckFailed": "We couldn't check your account. Check your connection and try again.",
   "retry": "Try again",
   "deleteBlockedOrders": "{count, plural, =1{You have 1 order on its way.} other{You have {count} orders on their way.}} You can delete the account once they are delivered or cancelled.",
-  "@deleteBlockedOrders": {"placeholders": {"count": {"type": "int"}}},
+  "@deleteBlockedOrders": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "deleteBlockedReturns": "You have an open return. You can delete the account once it is finished.",
   "deleteWalletNotice": "Your wallet still holds {amount}. It will be lost when the account is deleted.",
-  "@deleteWalletNotice": {"placeholders": {"amount": {"type": "String"}}},
+  "@deleteWalletNotice": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
   "deleteWalletForfeit": "I give up my wallet balance",
   "deleteUnderstand": "I understand that my account will be deleted permanently",
   "deletePasswordLabel": "Password",
@@ -48,5 +66,47 @@
   "deleteErrNotAllowed": "This account can't be deleted from the app. Please contact support.",
   "deleteErrNotSignedIn": "Sign in to delete your account.",
   "deleteErrFailed": "We couldn't reach KINAN. Your account may not have been deleted — try again.",
-  "deleteWebLink": "You can also delete your account on kinan.shop (Account → Delete account)."
+  "deleteWebLink": "You can also delete your account on kinan.shop (Account → Delete account).",
+  "linkSignInTitle": "Sign in to view this",
+  "linkSignInBody": "This page belongs to your orders. Sign in with the account that placed the order and it opens automatically.",
+  "linkProductTitle": "Product",
+  "linkShopTitle": "Shop",
+  "linkOrderTitle": "Order {id}",
+  "@linkOrderTitle": {
+    "placeholders": {
+      "id": {
+        "type": "String"
+      }
+    }
+  },
+  "linkGroupTitle": "Shipment group {code}",
+  "@linkGroupTitle": {
+    "placeholders": {
+      "code": {
+        "type": "String"
+      }
+    }
+  },
+  "linkTrackingTitle": "Tracking",
+  "linkTrackingBody": "{carrier} {number}",
+  "@linkTrackingBody": {
+    "placeholders": {
+      "carrier": {
+        "type": "String"
+      },
+      "number": {
+        "type": "String"
+      }
+    }
+  },
+  "linkReturnTitle": "Return {code}",
+  "@linkReturnTitle": {
+    "placeholders": {
+      "code": {
+        "type": "String"
+      }
+    }
+  },
+  "linkComingSoon": "Details for this page arrive in a later update of the app.",
+  "notificationView": "View"
 }

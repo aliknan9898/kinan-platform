@@ -7,7 +7,11 @@ import 'package:dio/dio.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:kinan_shop/composition.dart';
 import 'package:kinan_shop/core/config/app_config.dart';
+import 'package:kinan_shop/core/deep_link/app_link_source.dart';
+import 'package:kinan_shop/core/deep_link/deep_link_providers.dart';
 import 'package:kinan_shop/core/di/providers.dart';
+import 'package:kinan_shop/core/push/push_messaging.dart';
+import 'package:kinan_shop/core/push/push_providers.dart';
 import 'package:kinan_shop/core/network/api_client.dart';
 import 'package:kinan_shop/core/push/push_token_registry.dart';
 import 'package:kinan_shop/core/session/profile_cache.dart';
@@ -49,6 +53,42 @@ class FakeApple implements AppleSignInService {
   }
 }
 
+/// Opened links (Universal Links / App Links), pushed by the test.
+class FakeLinks implements AppLinkSource {
+  final controller = StreamController<Uri>.broadcast();
+  @override
+  Stream<Uri> get links => controller.stream;
+}
+
+/// Firebase Messaging stand-in.
+class FakeMessaging implements PushMessaging {
+  bool allow = true;
+  String? token = 'fcm-token-1';
+  int deletes = 0;
+  PushMessage? initial;
+  final opened = StreamController<PushMessage>.broadcast();
+  final foreground = StreamController<PushMessage>.broadcast();
+  final refresh = StreamController<String>.broadcast();
+  @override
+  Future<bool> requestPermission() async => allow;
+  @override
+  Future<String?> getToken() async => token;
+  @override
+  Stream<String> get onTokenRefresh => refresh.stream;
+  @override
+  Future<void> deleteToken() async {
+    deletes++;
+    token = null;
+  }
+
+  @override
+  Future<PushMessage?> initialMessage() async => initial;
+  @override
+  Stream<PushMessage> get onOpened => opened.stream;
+  @override
+  Stream<PushMessage> get onForeground => foreground.stream;
+}
+
 class FakePush implements PushTokenRegistry {
   int cleared = 0;
   int unregistered = 0;
@@ -60,11 +100,18 @@ class FakePush implements PushTokenRegistry {
 
 /// The real providers and wiring (composition included), with every device / network edge replaced by a fake.
 class TestApp {
-  TestApp(FutureOr<ResponseBody> Function(RequestOptions o, int call) handler, {AuthTokens? session})
-    : adapter = FakeAdapter(handler),
-      tokens = InMemoryTokenStore(session) {
+  TestApp(
+    FutureOr<ResponseBody> Function(RequestOptions o, int call) handler, {
+    AuthTokens? session,
+    PushMessaging? messaging,
+    AppLinkSource? links,
+  }) : adapter = FakeAdapter(handler),
+       tokens = InMemoryTokenStore(session) {
     container = ProviderContainer(
       overrides: [
+        pushMessagingProvider.overrideWithValue(messaging),
+        devicePlatformProvider.overrideWithValue('ios'),
+        appLinkSourceProvider.overrideWithValue(links ?? FakeLinks()),
         appConfigProvider.overrideWithValue(config),
         appLanguageProvider.overrideWithValue('en'),
         tokenStoreProvider.overrideWithValue(tokens),
@@ -72,7 +119,8 @@ class TestApp {
         localCartStoreProvider.overrideWithValue(cart),
         googleSignInServiceProvider.overrideWithValue(google),
         appleSignInServiceProvider.overrideWithValue(apple),
-        pushTokenRegistryProvider.overrideWithValue(push),
+        // With a messaging fake the real PushNotificationService is the registry; otherwise a counting fake.
+        if (messaging == null) pushTokenRegistryProvider.overrideWithValue(push),
         dioProvider.overrideWith((ref) {
           final dio = createDio(
             config: ref.watch(appConfigProvider),

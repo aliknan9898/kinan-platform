@@ -47,8 +47,12 @@ class AuthController {
   Future<void> signInWithApple(String lang) => _done(_repo.signInWithApple(lang: lang));
   Future<void> signInWithGoogle(String lang) => _done(_repo.signInWithGoogle(lang: lang));
 
-  /// Ends the session on the server (best effort), wipes every piece of local personal data, returns to guest.
+  /// Stops pushes to this phone, ends the session on the server (both best effort), wipes every piece of local
+  /// personal data, returns to guest. The push token is removed first: it needs the session that is about to end.
   Future<void> signOut() async {
+    try {
+      await _ref.read(pushTokenRegistryProvider).unregister();
+    } catch (_) {}
     await _repo.signOutRemote();
     await wipeLocalData(_ref.read(localDataErasersProvider));
     _session.becameGuest();

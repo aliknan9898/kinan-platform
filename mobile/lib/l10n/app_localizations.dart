@@ -364,6 +364,72 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'You can also delete your account on kinan.shop (Account → Delete account).'**
   String get deleteWebLink;
+
+  /// No description provided for @linkSignInTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Sign in to view this'**
+  String get linkSignInTitle;
+
+  /// No description provided for @linkSignInBody.
+  ///
+  /// In en, this message translates to:
+  /// **'This page belongs to your orders. Sign in with the account that placed the order and it opens automatically.'**
+  String get linkSignInBody;
+
+  /// No description provided for @linkProductTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Product'**
+  String get linkProductTitle;
+
+  /// No description provided for @linkShopTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Shop'**
+  String get linkShopTitle;
+
+  /// No description provided for @linkOrderTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Order {id}'**
+  String linkOrderTitle(String id);
+
+  /// No description provided for @linkGroupTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Shipment group {code}'**
+  String linkGroupTitle(String code);
+
+  /// No description provided for @linkTrackingTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Tracking'**
+  String get linkTrackingTitle;
+
+  /// No description provided for @linkTrackingBody.
+  ///
+  /// In en, this message translates to:
+  /// **'{carrier} {number}'**
+  String linkTrackingBody(String carrier, String number);
+
+  /// No description provided for @linkReturnTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Return {code}'**
+  String linkReturnTitle(String code);
+
+  /// No description provided for @linkComingSoon.
+  ///
+  /// In en, this message translates to:
+  /// **'Details for this page arrive in a later update of the app.'**
+  String get linkComingSoon;
+
+  /// No description provided for @notificationView.
+  ///
+  /// In en, this message translates to:
+  /// **'View'**
+  String get notificationView;
 }
 
 class _AppLocalizationsDelegate extends LocalizationsDelegate<AppLocalizations> {

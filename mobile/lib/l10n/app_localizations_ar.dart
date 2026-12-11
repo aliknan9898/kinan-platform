@@ -159,4 +159,45 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get deleteWebLink => 'يمكنك أيضًا حذف حسابك من موقع kinan.shop (الحساب ← حذف الحساب).';
+
+  @override
+  String get linkSignInTitle => 'سجّل الدخول لعرض هذه الصفحة';
+
+  @override
+  String get linkSignInBody => 'هذه الصفحة خاصة بطلباتك. سجّل الدخول بالحساب الذي أجرى الطلب وستُفتح تلقائيًا.';
+
+  @override
+  String get linkProductTitle => 'المنتج';
+
+  @override
+  String get linkShopTitle => 'المتجر';
+
+  @override
+  String linkOrderTitle(String id) {
+    return 'الطلب $id';
+  }
+
+  @override
+  String linkGroupTitle(String code) {
+    return 'مجموعة الشحن $code';
+  }
+
+  @override
+  String get linkTrackingTitle => 'التتبع';
+
+  @override
+  String linkTrackingBody(String carrier, String number) {
+    return '$carrier $number';
+  }
+
+  @override
+  String linkReturnTitle(String code) {
+    return 'الإرجاع $code';
+  }
+
+  @override
+  String get linkComingSoon => 'تفاصيل هذه الصفحة ستتوفر في تحديث لاحق للتطبيق.';
+
+  @override
+  String get notificationView => 'عرض';
 }

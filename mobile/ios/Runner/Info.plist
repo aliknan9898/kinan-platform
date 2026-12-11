@@ -24,6 +24,25 @@
 	<string>????</string>
 	<key>CFBundleVersion</key>
 	<string>$(FLUTTER_BUILD_NUMBER)</string>
+	<key>CFBundleLocalizations</key>
+	<array>
+		<string>en</string>
+		<string>ar</string>
+	</array>
+	<key>NSCameraUsageDescription</key>
+	<string>KINAN uses the camera only when you choose to take photos or a video of a damaged or wrong item for a return.</string>
+	<key>NSMicrophoneUsageDescription</key>
+	<string>KINAN records sound only when you choose to film a video of a damaged or wrong item for a return.</string>
+	<key>NSPhotoLibraryUsageDescription</key>
+	<string>KINAN lets you choose photos or videos of a damaged or wrong item to attach to a return. Only the items you pick are shared.</string>
+	<key>FlutterDeepLinkingEnabled</key>
+	<false/>
+	<key>UIBackgroundModes</key>
+	<array>
+		<string>remote-notification</string>
+	</array>
+	<key>ITSAppUsesNonExemptEncryption</key>
+	<false/>
 	<key>LSRequiresIPhoneOS</key>
 	<true/>
 	<key>UIApplicationSceneManifest</key>

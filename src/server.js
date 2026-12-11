@@ -1783,6 +1783,15 @@ const server = http.createServer(async (req, res) => {
       res.writeHead(301, { Location: config.publicBaseUrl + req.url });
       return res.end();
     }
+    // App link verification files (Apple / Google fetch them; served even during maintenance). See services/appLinks.js
+    if (req.method === 'GET' && (p.startsWith('/.well-known/') || p === '/apple-app-site-association')) {
+      const file = require('./services/appLinks').wellKnown(p);
+      if (file !== undefined) {
+        if (!file) return send(res, 404, 'Not configured');
+        res.writeHead(200, { 'Content-Type': 'application/json', 'Cache-Control': 'public, max-age=3600', 'X-Content-Type-Options': 'nosniff' });
+        return res.end(JSON.stringify(file));
+      }
+    }
     // Control centre: maintenance and pauses set by the owner (webhooks, staff apps and sign-in always pass)
     const held = appControl.gate(req.method, p, () => { try { return auth.authenticate(req); } catch { return null; } });
     if (held) {
@@ -1825,6 +1834,9 @@ const server = http.createServer(async (req, res) => {
         res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store', 'X-Frame-Options': 'DENY', 'X-Content-Type-Options': 'nosniff', 'Content-Security-Policy': "default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; base-uri 'none'; form-action 'none'" });
         return res.end(ops.invoiceHtml(o));
       }
+      // App Links / Universal Links to an order (the app opens it directly; the site shows it in the shop)
+      const od = p.match(/^\/orders\/([\w-]{1,80})$/);
+      if (od) { res.writeHead(302, { Location: `/#/orders/${od[1]}`, 'Cache-Control': 'no-store' }); return res.end(); }
       const sh = p.match(/^\/(p|s)\/([\w-]{1,80})$/);
       if (sh) return sharePage(res, sh[1], sh[2]);
       const dep = p.match(/^\/shop\/([a-z-]{2,30})$/);

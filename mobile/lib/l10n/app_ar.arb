@@ -45,5 +45,16 @@
   "deleteErrNotAllowed": "لا يمكن حذف هذا الحساب من التطبيق. يرجى التواصل مع الدعم.",
   "deleteErrNotSignedIn": "سجّل الدخول لحذف حسابك.",
   "deleteErrFailed": "تعذّر الوصول إلى كِنان. ربما لم يُحذف حسابك — حاول مجددًا.",
-  "deleteWebLink": "يمكنك أيضًا حذف حسابك من موقع kinan.shop (الحساب ← حذف الحساب)."
+  "deleteWebLink": "يمكنك أيضًا حذف حسابك من موقع kinan.shop (الحساب ← حذف الحساب).",
+  "linkSignInTitle": "سجّل الدخول لعرض هذه الصفحة",
+  "linkSignInBody": "هذه الصفحة خاصة بطلباتك. سجّل الدخول بالحساب الذي أجرى الطلب وستُفتح تلقائيًا.",
+  "linkProductTitle": "المنتج",
+  "linkShopTitle": "المتجر",
+  "linkOrderTitle": "الطلب {id}",
+  "linkGroupTitle": "مجموعة الشحن {code}",
+  "linkTrackingTitle": "التتبع",
+  "linkTrackingBody": "{carrier} {number}",
+  "linkReturnTitle": "الإرجاع {code}",
+  "linkComingSoon": "تفاصيل هذه الصفحة ستتوفر في تحديث لاحق للتطبيق.",
+  "notificationView": "عرض"
 }

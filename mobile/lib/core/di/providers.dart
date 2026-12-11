@@ -9,6 +9,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../config/app_config.dart';
 import '../network/api_client.dart';
+import '../push/push_providers.dart';
 import '../push/push_token_registry.dart';
 import '../session/session_controller.dart';
 import '../storage/local_data_eraser.dart';
@@ -46,8 +47,10 @@ final dioProvider = Provider<Dio>((ref) {
 
 final apiClientProvider = Provider<ApiClient>((ref) => ApiClient(ref.watch(dioProvider)));
 
-/// Replaced by the FCM / APNs implementation once the backend takes native device tokens.
-final pushTokenRegistryProvider = Provider<PushTokenRegistry>((ref) => const NoopPushTokenRegistry());
+/// This phone's push registration: the FCM service when push is configured for the build, otherwise a no-op.
+final pushTokenRegistryProvider = Provider<PushTokenRegistry>(
+  (ref) => ref.watch(pushNotificationServiceProvider) ?? const NoopPushTokenRegistry(),
+);
 
 /// Everything personal the app keeps on the phone, erased on sign-out and on account deletion. The core list covers
 /// core storage; `main.dart` overrides it to add the features' own data (cart, Google SDK account) — see

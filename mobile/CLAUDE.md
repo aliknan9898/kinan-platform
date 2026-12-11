@@ -72,7 +72,7 @@ lib/
   headers or personal data. No `print` (`avoid_print`).
 - Payment card data never touches app code: Stripe's SDK (PaymentSheet / Apple Pay / Google Pay) collects it.
 - Untrusted content (product HTML, seller text) is rendered as text or sanitized — never in an unrestricted WebView.
-- Deep links / universal links are validated against an allowlist of paths before navigation.
+- Deep links / universal links are validated against an allowlist of paths before navigation (`core/deep_link/deep_link_parser.dart`: https, `kinan.shop` only, strict id / `GRP-` / `RMA-` / tracking formats). Push `data` goes through the same parser. The allowlist, the Android intent-filter, `LINK_PATHS` in `src/services/appLinks.js` and `deploy/well-known/` change together. Signed-in-only targets wait for sign-in.
 
 ## 4. Apple App Store (MUST)
 | Rule | Guideline | How the app complies |
@@ -87,8 +87,9 @@ lib/
 
 ## 5. Google Play (MUST)
 - **targetSdk ≥ 36** (Play requires API 36 for new apps and updates since 31 Aug 2026). `android/app/build.gradle.kts`
-  enforces `maxOf(flutter.targetSdkVersion, 36)`; raise it every year before Google's deadline.
-- **Minimal permissions**: `INTERNET` only today. Never add location, contacts, phone, SMS, call log, broad storage or
+  sets `targetSdk = 36` and `compileSdk = maxOf(flutter.compileSdkVersion, 36)`; raise both every year before Google's
+  deadline. minSdk is 24 (Firebase). `tool/check_native_config.py` (run in CI) fails below 36.
+- **Minimal permissions**: the app manifest declares `INTERNET` only and strips storage / media / camera / AD_ID with `tools:node="remove"`; firebase_messaging adds `POST_NOTIFICATIONS`, `WAKE_LOCK`, `ACCESS_NETWORK_STATE`. Never add location, contacts, phone, SMS, call log, broad storage or
   `READ_MEDIA_IMAGES` / `READ_MEDIA_VIDEO`. Return (RMA) photos and videos use the **Android Photo Picker**
   (`image_picker` / `ActivityResultContracts.PickVisualMedia`), which needs no permission. Every new permission needs
   owner approval and a Data Safety update.
