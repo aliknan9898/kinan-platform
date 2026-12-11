@@ -62,7 +62,8 @@ import 'app_localizations_en.dart';
 /// be consistent with the languages listed in the AppLocalizations.supportedLocales
 /// property.
 abstract class AppLocalizations {
-  AppLocalizations(String locale) : localeName = intl.Intl.canonicalizedLocale(locale.toString());
+  AppLocalizations(String locale)
+    : localeName = intl.Intl.canonicalizedLocale(locale.toString());
 
   final String localeName;
 
@@ -70,7 +71,8 @@ abstract class AppLocalizations {
     return Localizations.of<AppLocalizations>(context, AppLocalizations)!;
   }
 
-  static const LocalizationsDelegate<AppLocalizations> delegate = _AppLocalizationsDelegate();
+  static const LocalizationsDelegate<AppLocalizations> delegate =
+      _AppLocalizationsDelegate();
 
   /// A list of this localizations delegate along with the default localizations
   /// delegates.
@@ -81,13 +83,17 @@ abstract class AppLocalizations {
   /// Additional delegates can be added by appending to this list in
   /// MaterialApp. This list does not have to be used at all if a custom list
   /// of delegates is preferred or required.
-  static const List<LocalizationsDelegate<dynamic>> localizationsDelegates = <LocalizationsDelegate<dynamic>>[
-    delegate,
-    ...GlobalMaterialLocalizations.delegates,
-  ];
+  static const List<LocalizationsDelegate<dynamic>> localizationsDelegates =
+      <LocalizationsDelegate<dynamic>>[
+        delegate,
+        ...GlobalMaterialLocalizations.delegates,
+      ];
 
   /// A list of this localizations delegate's supported locales.
-  static const List<Locale> supportedLocales = <Locale>[Locale('ar'), Locale('en')];
+  static const List<Locale> supportedLocales = <Locale>[
+    Locale('ar'),
+    Locale('en'),
+  ];
 
   /// No description provided for @appTitle.
   ///
@@ -430,9 +436,736 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'View'**
   String get notificationView;
+
+  /// No description provided for @errorNetwork.
+  ///
+  /// In en, this message translates to:
+  /// **'No connection. Check your internet and try again.'**
+  String get errorNetwork;
+
+  /// No description provided for @errorGeneric.
+  ///
+  /// In en, this message translates to:
+  /// **'Something went wrong. Please try again.'**
+  String get errorGeneric;
+
+  /// No description provided for @ddpIncluded.
+  ///
+  /// In en, this message translates to:
+  /// **'Duties & taxes included'**
+  String get ddpIncluded;
+
+  /// No description provided for @qtyLess.
+  ///
+  /// In en, this message translates to:
+  /// **'Fewer'**
+  String get qtyLess;
+
+  /// No description provided for @qtyMore.
+  ///
+  /// In en, this message translates to:
+  /// **'More'**
+  String get qtyMore;
+
+  /// No description provided for @navHome.
+  ///
+  /// In en, this message translates to:
+  /// **'Home'**
+  String get navHome;
+
+  /// No description provided for @navSearch.
+  ///
+  /// In en, this message translates to:
+  /// **'Search'**
+  String get navSearch;
+
+  /// No description provided for @navCart.
+  ///
+  /// In en, this message translates to:
+  /// **'Cart'**
+  String get navCart;
+
+  /// No description provided for @navAccount.
+  ///
+  /// In en, this message translates to:
+  /// **'Account'**
+  String get navAccount;
+
+  /// No description provided for @homeFeatured.
+  ///
+  /// In en, this message translates to:
+  /// **'Popular now'**
+  String get homeFeatured;
+
+  /// No description provided for @homeEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'New products are on their way.'**
+  String get homeEmpty;
+
+  /// No description provided for @homeTrust.
+  ///
+  /// In en, this message translates to:
+  /// **'The price you see is the price you pay: import duties and VAT are included, nothing more to pay on delivery.'**
+  String get homeTrust;
+
+  /// No description provided for @searchHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Search products'**
+  String get searchHint;
+
+  /// No description provided for @searchStart.
+  ///
+  /// In en, this message translates to:
+  /// **'Search the whole KINAN catalogue.'**
+  String get searchStart;
+
+  /// No description provided for @searchNoResults.
+  ///
+  /// In en, this message translates to:
+  /// **'No results for “{query}”'**
+  String searchNoResults(String query);
+
+  /// No description provided for @productNotAvailable.
+  ///
+  /// In en, this message translates to:
+  /// **'Not available for delivery to your country.'**
+  String get productNotAvailable;
+
+  /// No description provided for @productOutOfStock.
+  ///
+  /// In en, this message translates to:
+  /// **'Out of stock'**
+  String get productOutOfStock;
+
+  /// No description provided for @productChooseOption.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose an option'**
+  String get productChooseOption;
+
+  /// No description provided for @addToCart.
+  ///
+  /// In en, this message translates to:
+  /// **'Add to cart'**
+  String get addToCart;
+
+  /// No description provided for @addedToCart.
+  ///
+  /// In en, this message translates to:
+  /// **'Added to your cart'**
+  String get addedToCart;
+
+  /// No description provided for @viewCart.
+  ///
+  /// In en, this message translates to:
+  /// **'View cart'**
+  String get viewCart;
+
+  /// No description provided for @productDescription.
+  ///
+  /// In en, this message translates to:
+  /// **'Description'**
+  String get productDescription;
+
+  /// No description provided for @productSoldBy.
+  ///
+  /// In en, this message translates to:
+  /// **'Sold by {shop}'**
+  String productSoldBy(String shop);
+
+  /// No description provided for @deliveryBusinessDays.
+  ///
+  /// In en, this message translates to:
+  /// **'Delivered in {min}–{max} business days'**
+  String deliveryBusinessDays(int min, int max);
+
+  /// No description provided for @deliveryCalendarDays.
+  ///
+  /// In en, this message translates to:
+  /// **'Delivered in {min}–{max} days'**
+  String deliveryCalendarDays(int min, int max);
+
+  /// No description provided for @returns14.
+  ///
+  /// In en, this message translates to:
+  /// **'14-day returns'**
+  String get returns14;
+
+  /// No description provided for @securePayment.
+  ///
+  /// In en, this message translates to:
+  /// **'Secure payment with Apple Pay, Google Pay or card'**
+  String get securePayment;
+
+  /// No description provided for @cartTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Cart'**
+  String get cartTitle;
+
+  /// No description provided for @cartEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'Your cart is empty.'**
+  String get cartEmpty;
+
+  /// No description provided for @cartStartShopping.
+  ///
+  /// In en, this message translates to:
+  /// **'Start shopping'**
+  String get cartStartShopping;
+
+  /// No description provided for @cartRemove.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove'**
+  String get cartRemove;
+
+  /// No description provided for @cartSubtotal.
+  ///
+  /// In en, this message translates to:
+  /// **'Subtotal'**
+  String get cartSubtotal;
+
+  /// No description provided for @cartSubtotalNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Delivery and the final total are confirmed at checkout.'**
+  String get cartSubtotalNote;
+
+  /// No description provided for @cartCheckout.
+  ///
+  /// In en, this message translates to:
+  /// **'Checkout'**
+  String get cartCheckout;
+
+  /// No description provided for @cartSyncPending.
+  ///
+  /// In en, this message translates to:
+  /// **'Saved on this phone. It will sync with your account when you are back online.'**
+  String get cartSyncPending;
+
+  /// No description provided for @checkoutTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Checkout'**
+  String get checkoutTitle;
+
+  /// No description provided for @checkoutAddress.
+  ///
+  /// In en, this message translates to:
+  /// **'Delivery address'**
+  String get checkoutAddress;
+
+  /// No description provided for @fieldName.
+  ///
+  /// In en, this message translates to:
+  /// **'Full name'**
+  String get fieldName;
+
+  /// No description provided for @fieldPhone.
+  ///
+  /// In en, this message translates to:
+  /// **'Phone (for the courier)'**
+  String get fieldPhone;
+
+  /// No description provided for @fieldCountry.
+  ///
+  /// In en, this message translates to:
+  /// **'Country'**
+  String get fieldCountry;
+
+  /// No description provided for @fieldCity.
+  ///
+  /// In en, this message translates to:
+  /// **'City'**
+  String get fieldCity;
+
+  /// No description provided for @fieldLine1.
+  ///
+  /// In en, this message translates to:
+  /// **'Address line 1'**
+  String get fieldLine1;
+
+  /// No description provided for @fieldLine2.
+  ///
+  /// In en, this message translates to:
+  /// **'Address line 2 (optional)'**
+  String get fieldLine2;
+
+  /// No description provided for @fieldPostcode.
+  ///
+  /// In en, this message translates to:
+  /// **'Postcode'**
+  String get fieldPostcode;
+
+  /// No description provided for @fieldRequired.
+  ///
+  /// In en, this message translates to:
+  /// **'Required'**
+  String get fieldRequired;
+
+  /// No description provided for @checkoutDelivery.
+  ///
+  /// In en, this message translates to:
+  /// **'Delivery'**
+  String get checkoutDelivery;
+
+  /// No description provided for @checkoutDeliveryFree.
+  ///
+  /// In en, this message translates to:
+  /// **'Free'**
+  String get checkoutDeliveryFree;
+
+  /// No description provided for @checkoutEstimating.
+  ///
+  /// In en, this message translates to:
+  /// **'Calculating delivery…'**
+  String get checkoutEstimating;
+
+  /// No description provided for @checkoutTotalNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Your card is charged the order total shown on the payment sheet.'**
+  String get checkoutTotalNote;
+
+  /// No description provided for @checkoutPay.
+  ///
+  /// In en, this message translates to:
+  /// **'Place order and pay'**
+  String get checkoutPay;
+
+  /// No description provided for @checkoutPaid.
+  ///
+  /// In en, this message translates to:
+  /// **'Payment received. Thank you!'**
+  String get checkoutPaid;
+
+  /// No description provided for @checkoutProcessing.
+  ///
+  /// In en, this message translates to:
+  /// **'Your payment is being confirmed. Your order will update shortly.'**
+  String get checkoutProcessing;
+
+  /// No description provided for @checkoutCancelled.
+  ///
+  /// In en, this message translates to:
+  /// **'Payment cancelled. Your order is saved: you can pay from your orders.'**
+  String get checkoutCancelled;
+
+  /// No description provided for @checkoutFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'The payment did not go through. You have not been charged.'**
+  String get checkoutFailed;
+
+  /// No description provided for @checkoutUnavailable.
+  ///
+  /// In en, this message translates to:
+  /// **'Card payment is not available right now. Your order is saved: you can pay from your orders.'**
+  String get checkoutUnavailable;
+
+  /// No description provided for @signInTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Sign in to continue'**
+  String get signInTitle;
+
+  /// No description provided for @signInSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Track orders, manage returns and check out.'**
+  String get signInSubtitle;
+
+  /// No description provided for @signInApple.
+  ///
+  /// In en, this message translates to:
+  /// **'Continue with Apple'**
+  String get signInApple;
+
+  /// No description provided for @signInGoogle.
+  ///
+  /// In en, this message translates to:
+  /// **'Continue with Google'**
+  String get signInGoogle;
+
+  /// No description provided for @signInEmail.
+  ///
+  /// In en, this message translates to:
+  /// **'Continue with email'**
+  String get signInEmail;
+
+  /// No description provided for @fieldEmail.
+  ///
+  /// In en, this message translates to:
+  /// **'Email'**
+  String get fieldEmail;
+
+  /// No description provided for @fieldPassword.
+  ///
+  /// In en, this message translates to:
+  /// **'Password'**
+  String get fieldPassword;
+
+  /// No description provided for @signInSubmit.
+  ///
+  /// In en, this message translates to:
+  /// **'Sign in'**
+  String get signInSubmit;
+
+  /// No description provided for @registerSubmit.
+  ///
+  /// In en, this message translates to:
+  /// **'Create account'**
+  String get registerSubmit;
+
+  /// No description provided for @signInShowRegister.
+  ///
+  /// In en, this message translates to:
+  /// **'New to KINAN? Create an account'**
+  String get signInShowRegister;
+
+  /// No description provided for @signInShowLogin.
+  ///
+  /// In en, this message translates to:
+  /// **'Already have an account? Sign in'**
+  String get signInShowLogin;
+
+  /// No description provided for @signInFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Sign-in failed. Please try again.'**
+  String get signInFailed;
+
+  /// No description provided for @signInWrongPassword.
+  ///
+  /// In en, this message translates to:
+  /// **'Email or password is not correct.'**
+  String get signInWrongPassword;
+
+  /// No description provided for @signInPasswordRule.
+  ///
+  /// In en, this message translates to:
+  /// **'At least 8 characters'**
+  String get signInPasswordRule;
+
+  /// No description provided for @ordersTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Orders'**
+  String get ordersTitle;
+
+  /// No description provided for @ordersEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'No orders yet.'**
+  String get ordersEmpty;
+
+  /// No description provided for @orderItems.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 item} other{{count} items}}'**
+  String orderItems(int count);
+
+  /// No description provided for @statusPendingPayment.
+  ///
+  /// In en, this message translates to:
+  /// **'Awaiting payment'**
+  String get statusPendingPayment;
+
+  /// No description provided for @statusPaid.
+  ///
+  /// In en, this message translates to:
+  /// **'Paid'**
+  String get statusPaid;
+
+  /// No description provided for @statusProcessing.
+  ///
+  /// In en, this message translates to:
+  /// **'Being prepared'**
+  String get statusProcessing;
+
+  /// No description provided for @statusShipped.
+  ///
+  /// In en, this message translates to:
+  /// **'On its way'**
+  String get statusShipped;
+
+  /// No description provided for @statusDelivered.
+  ///
+  /// In en, this message translates to:
+  /// **'Delivered'**
+  String get statusDelivered;
+
+  /// No description provided for @statusCancelled.
+  ///
+  /// In en, this message translates to:
+  /// **'Cancelled'**
+  String get statusCancelled;
+
+  /// No description provided for @statusRefunded.
+  ///
+  /// In en, this message translates to:
+  /// **'Refunded'**
+  String get statusRefunded;
+
+  /// No description provided for @statusAttention.
+  ///
+  /// In en, this message translates to:
+  /// **'Needs attention'**
+  String get statusAttention;
+
+  /// No description provided for @orderPayNow.
+  ///
+  /// In en, this message translates to:
+  /// **'Pay now'**
+  String get orderPayNow;
+
+  /// No description provided for @orderConsolidationTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Your parcels are combined into one delivery'**
+  String get orderConsolidationTitle;
+
+  /// No description provided for @orderParcelsArrived.
+  ///
+  /// In en, this message translates to:
+  /// **'{arrived} of {expected} parcels at our hub'**
+  String orderParcelsArrived(int arrived, int expected);
+
+  /// No description provided for @consCollecting.
+  ///
+  /// In en, this message translates to:
+  /// **'Collecting your parcels'**
+  String get consCollecting;
+
+  /// No description provided for @consWaiting.
+  ///
+  /// In en, this message translates to:
+  /// **'Waiting for parcels'**
+  String get consWaiting;
+
+  /// No description provided for @consReady.
+  ///
+  /// In en, this message translates to:
+  /// **'Being packed into one parcel'**
+  String get consReady;
+
+  /// No description provided for @consDispatched.
+  ///
+  /// In en, this message translates to:
+  /// **'Dispatched to you'**
+  String get consDispatched;
+
+  /// No description provided for @consOnHold.
+  ///
+  /// In en, this message translates to:
+  /// **'On hold, our team is checking'**
+  String get consOnHold;
+
+  /// No description provided for @orderShipments.
+  ///
+  /// In en, this message translates to:
+  /// **'Parcel tracking'**
+  String get orderShipments;
+
+  /// No description provided for @orderNoTrackingYet.
+  ///
+  /// In en, this message translates to:
+  /// **'Tracking appears here as soon as your parcel ships.'**
+  String get orderNoTrackingYet;
+
+  /// No description provided for @orderOpenCarrier.
+  ///
+  /// In en, this message translates to:
+  /// **'Open the carrier\'s page'**
+  String get orderOpenCarrier;
+
+  /// No description provided for @orderReturn.
+  ///
+  /// In en, this message translates to:
+  /// **'Return or report a problem'**
+  String get orderReturn;
+
+  /// No description provided for @returnsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Returns'**
+  String get returnsTitle;
+
+  /// No description provided for @returnsEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'No returns.'**
+  String get returnsEmpty;
+
+  /// No description provided for @returnTypeDamaged.
+  ///
+  /// In en, this message translates to:
+  /// **'Damaged or faulty'**
+  String get returnTypeDamaged;
+
+  /// No description provided for @returnTypeChangeOfMind.
+  ///
+  /// In en, this message translates to:
+  /// **'Changed my mind'**
+  String get returnTypeChangeOfMind;
+
+  /// No description provided for @returnEvidence.
+  ///
+  /// In en, this message translates to:
+  /// **'Photos or a short video'**
+  String get returnEvidence;
+
+  /// No description provided for @returnEvidenceHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Required for damaged or faulty items. Up to 6 files.'**
+  String get returnEvidenceHint;
+
+  /// No description provided for @returnAddFromLibrary.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose from library'**
+  String get returnAddFromLibrary;
+
+  /// No description provided for @returnTakePhoto.
+  ///
+  /// In en, this message translates to:
+  /// **'Take a photo'**
+  String get returnTakePhoto;
+
+  /// No description provided for @returnNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Tell us what happened (optional)'**
+  String get returnNote;
+
+  /// No description provided for @returnSubmit.
+  ///
+  /// In en, this message translates to:
+  /// **'Send request'**
+  String get returnSubmit;
+
+  /// No description provided for @returnSubmitted.
+  ///
+  /// In en, this message translates to:
+  /// **'Request {code} sent. We reply within 2 business days.'**
+  String returnSubmitted(String code);
+
+  /// No description provided for @returnUploading.
+  ///
+  /// In en, this message translates to:
+  /// **'Uploading…'**
+  String get returnUploading;
+
+  /// No description provided for @returnErrNoEvidence.
+  ///
+  /// In en, this message translates to:
+  /// **'Add at least one photo or video of the damage.'**
+  String get returnErrNoEvidence;
+
+  /// No description provided for @returnErrTooMany.
+  ///
+  /// In en, this message translates to:
+  /// **'Up to 6 files.'**
+  String get returnErrTooMany;
+
+  /// No description provided for @returnErrTooLarge.
+  ///
+  /// In en, this message translates to:
+  /// **'A file is too large (photos up to 10 MB, videos up to 50 MB).'**
+  String get returnErrTooLarge;
+
+  /// No description provided for @returnErrUnsupported.
+  ///
+  /// In en, this message translates to:
+  /// **'This file type is not supported.'**
+  String get returnErrUnsupported;
+
+  /// No description provided for @returnStatusUnderReview.
+  ///
+  /// In en, this message translates to:
+  /// **'Under review'**
+  String get returnStatusUnderReview;
+
+  /// No description provided for @returnStatusOffered.
+  ///
+  /// In en, this message translates to:
+  /// **'Offer ready'**
+  String get returnStatusOffered;
+
+  /// No description provided for @returnStatusApproved.
+  ///
+  /// In en, this message translates to:
+  /// **'Approved'**
+  String get returnStatusApproved;
+
+  /// No description provided for @returnStatusAwaiting.
+  ///
+  /// In en, this message translates to:
+  /// **'Waiting for the item'**
+  String get returnStatusAwaiting;
+
+  /// No description provided for @returnStatusRefunded.
+  ///
+  /// In en, this message translates to:
+  /// **'Refunded'**
+  String get returnStatusRefunded;
+
+  /// No description provided for @returnStatusResolved.
+  ///
+  /// In en, this message translates to:
+  /// **'Resolved'**
+  String get returnStatusResolved;
+
+  /// No description provided for @returnStatusRejected.
+  ///
+  /// In en, this message translates to:
+  /// **'Not accepted'**
+  String get returnStatusRejected;
+
+  /// No description provided for @accountGuestBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Sign in to see your orders and returns.'**
+  String get accountGuestBody;
+
+  /// No description provided for @accountSignIn.
+  ///
+  /// In en, this message translates to:
+  /// **'Sign in'**
+  String get accountSignIn;
+
+  /// No description provided for @accountOrders.
+  ///
+  /// In en, this message translates to:
+  /// **'Orders'**
+  String get accountOrders;
+
+  /// No description provided for @accountReturns.
+  ///
+  /// In en, this message translates to:
+  /// **'Returns'**
+  String get accountReturns;
+
+  /// No description provided for @accountCurrency.
+  ///
+  /// In en, this message translates to:
+  /// **'Currency'**
+  String get accountCurrency;
+
+  /// No description provided for @accountCurrencyAuto.
+  ///
+  /// In en, this message translates to:
+  /// **'Automatic'**
+  String get accountCurrencyAuto;
 }
 
-class _AppLocalizationsDelegate extends LocalizationsDelegate<AppLocalizations> {
+class _AppLocalizationsDelegate
+    extends LocalizationsDelegate<AppLocalizations> {
   const _AppLocalizationsDelegate();
 
   @override
@@ -441,7 +1174,8 @@ class _AppLocalizationsDelegate extends LocalizationsDelegate<AppLocalizations> 
   }
 
   @override
-  bool isSupported(Locale locale) => <String>['ar', 'en'].contains(locale.languageCode);
+  bool isSupported(Locale locale) =>
+      <String>['ar', 'en'].contains(locale.languageCode);
 
   @override
   bool shouldReload(_AppLocalizationsDelegate old) => false;

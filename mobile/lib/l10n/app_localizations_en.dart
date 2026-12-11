@@ -21,7 +21,8 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get homeExpired => 'Your session ended. Sign in again at checkout — you can keep browsing.';
+  String get homeExpired =>
+      'Your session ended. Sign in again at checkout — you can keep browsing.';
 
   @override
   String get accountTitle => 'Account';
@@ -36,28 +37,33 @@ class AppLocalizationsEn extends AppLocalizations {
   String get deleteTitle => 'Delete your account';
 
   @override
-  String get deleteIntro => 'Deleting your account is permanent. It cannot be undone.';
+  String get deleteIntro =>
+      'Deleting your account is permanent. It cannot be undone.';
 
   @override
   String get deleteRemovedHeading => 'Deleted straight away';
 
   @override
-  String get deleteRemovedProfile => 'Your profile: name, email address and phone number';
+  String get deleteRemovedProfile =>
+      'Your profile: name, email address and phone number';
 
   @override
   String get deleteRemovedAddresses => 'Your saved delivery addresses';
 
   @override
-  String get deleteRemovedSignIn => 'Your sign-in sessions and the link to Sign in with Apple or Google';
+  String get deleteRemovedSignIn =>
+      'Your sign-in sessions and the link to Sign in with Apple or Google';
 
   @override
   String get deleteRemovedCards => 'Saved payment cards';
 
   @override
-  String get deleteRemovedOther => 'Your wishlist, cart and notification settings, and everything stored in this app on this phone';
+  String get deleteRemovedOther =>
+      'Your wishlist, cart and notification settings, and everything stored in this app on this phone';
 
   @override
-  String get deleteRemovedReviews => 'Reviews you wrote stay on the products, shown as “Kinan customer”';
+  String get deleteRemovedReviews =>
+      'Reviews you wrote stay on the products, shown as “Kinan customer”';
 
   @override
   String get deleteKeptHeading => 'Kept because UK law requires it';
@@ -70,7 +76,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get deleteChecking => 'Checking your account…';
 
   @override
-  String get deleteCheckFailed => 'We couldn\'t check your account. Check your connection and try again.';
+  String get deleteCheckFailed =>
+      'We couldn\'t check your account. Check your connection and try again.';
 
   @override
   String get retry => 'Try again';
@@ -87,7 +94,8 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get deleteBlockedReturns => 'You have an open return. You can delete the account once it is finished.';
+  String get deleteBlockedReturns =>
+      'You have an open return. You can delete the account once it is finished.';
 
   @override
   String deleteRefundBalanceNotice(String amount) {
@@ -98,7 +106,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get deleteRefundBalanceForfeit => 'I give up my refund balance';
 
   @override
-  String get deleteUnderstand => 'I understand that my account will be deleted permanently';
+  String get deleteUnderstand =>
+      'I understand that my account will be deleted permanently';
 
   @override
   String get deletePasswordLabel => 'Password';
@@ -107,7 +116,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get deletePasswordHelp => 'Enter your password to confirm it\'s you.';
 
   @override
-  String get deleteReauthHelp => 'To confirm it\'s you, sign in again with the method you use for KINAN.';
+  String get deleteReauthHelp =>
+      'To confirm it\'s you, sign in again with the method you use for KINAN.';
 
   @override
   String get deleteWithPassword => 'Delete my account';
@@ -137,28 +147,34 @@ class AppLocalizationsEn extends AppLocalizations {
   String get deleteDone => 'Your account has been deleted.';
 
   @override
-  String get deleteSessionEnded => 'You\'ve been signed out. If your account still exists, sign in and try again.';
+  String get deleteSessionEnded =>
+      'You\'ve been signed out. If your account still exists, sign in and try again.';
 
   @override
   String get deleteErrWrongPassword => 'That password isn\'t correct.';
 
   @override
-  String get deleteErrReauth => 'Please confirm it\'s you again, then delete the account.';
+  String get deleteErrReauth =>
+      'Please confirm it\'s you again, then delete the account.';
 
   @override
-  String get deleteErrMismatch => 'That sign-in belongs to a different account. Use the account you are signed in with.';
+  String get deleteErrMismatch =>
+      'That sign-in belongs to a different account. Use the account you are signed in with.';
 
   @override
-  String get deleteErrNotAllowed => 'This account can\'t be deleted from the app. Please contact support.';
+  String get deleteErrNotAllowed =>
+      'This account can\'t be deleted from the app. Please contact support.';
 
   @override
   String get deleteErrNotSignedIn => 'Sign in to delete your account.';
 
   @override
-  String get deleteErrFailed => 'We couldn\'t reach KINAN. Your account may not have been deleted — try again.';
+  String get deleteErrFailed =>
+      'We couldn\'t reach KINAN. Your account may not have been deleted — try again.';
 
   @override
-  String get deleteWebLink => 'You can also delete your account on kinan.shop (Account → Delete account).';
+  String get deleteWebLink =>
+      'You can also delete your account on kinan.shop (Account → Delete account).';
 
   @override
   String get linkSignInTitle => 'Sign in to view this';
@@ -197,8 +213,408 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get linkComingSoon => 'Details for this page arrive in a later update of the app.';
+  String get linkComingSoon =>
+      'Details for this page arrive in a later update of the app.';
 
   @override
   String get notificationView => 'View';
+
+  @override
+  String get errorNetwork =>
+      'No connection. Check your internet and try again.';
+
+  @override
+  String get errorGeneric => 'Something went wrong. Please try again.';
+
+  @override
+  String get ddpIncluded => 'Duties & taxes included';
+
+  @override
+  String get qtyLess => 'Fewer';
+
+  @override
+  String get qtyMore => 'More';
+
+  @override
+  String get navHome => 'Home';
+
+  @override
+  String get navSearch => 'Search';
+
+  @override
+  String get navCart => 'Cart';
+
+  @override
+  String get navAccount => 'Account';
+
+  @override
+  String get homeFeatured => 'Popular now';
+
+  @override
+  String get homeEmpty => 'New products are on their way.';
+
+  @override
+  String get homeTrust =>
+      'The price you see is the price you pay: import duties and VAT are included, nothing more to pay on delivery.';
+
+  @override
+  String get searchHint => 'Search products';
+
+  @override
+  String get searchStart => 'Search the whole KINAN catalogue.';
+
+  @override
+  String searchNoResults(String query) {
+    return 'No results for “$query”';
+  }
+
+  @override
+  String get productNotAvailable =>
+      'Not available for delivery to your country.';
+
+  @override
+  String get productOutOfStock => 'Out of stock';
+
+  @override
+  String get productChooseOption => 'Choose an option';
+
+  @override
+  String get addToCart => 'Add to cart';
+
+  @override
+  String get addedToCart => 'Added to your cart';
+
+  @override
+  String get viewCart => 'View cart';
+
+  @override
+  String get productDescription => 'Description';
+
+  @override
+  String productSoldBy(String shop) {
+    return 'Sold by $shop';
+  }
+
+  @override
+  String deliveryBusinessDays(int min, int max) {
+    return 'Delivered in $min–$max business days';
+  }
+
+  @override
+  String deliveryCalendarDays(int min, int max) {
+    return 'Delivered in $min–$max days';
+  }
+
+  @override
+  String get returns14 => '14-day returns';
+
+  @override
+  String get securePayment =>
+      'Secure payment with Apple Pay, Google Pay or card';
+
+  @override
+  String get cartTitle => 'Cart';
+
+  @override
+  String get cartEmpty => 'Your cart is empty.';
+
+  @override
+  String get cartStartShopping => 'Start shopping';
+
+  @override
+  String get cartRemove => 'Remove';
+
+  @override
+  String get cartSubtotal => 'Subtotal';
+
+  @override
+  String get cartSubtotalNote =>
+      'Delivery and the final total are confirmed at checkout.';
+
+  @override
+  String get cartCheckout => 'Checkout';
+
+  @override
+  String get cartSyncPending =>
+      'Saved on this phone. It will sync with your account when you are back online.';
+
+  @override
+  String get checkoutTitle => 'Checkout';
+
+  @override
+  String get checkoutAddress => 'Delivery address';
+
+  @override
+  String get fieldName => 'Full name';
+
+  @override
+  String get fieldPhone => 'Phone (for the courier)';
+
+  @override
+  String get fieldCountry => 'Country';
+
+  @override
+  String get fieldCity => 'City';
+
+  @override
+  String get fieldLine1 => 'Address line 1';
+
+  @override
+  String get fieldLine2 => 'Address line 2 (optional)';
+
+  @override
+  String get fieldPostcode => 'Postcode';
+
+  @override
+  String get fieldRequired => 'Required';
+
+  @override
+  String get checkoutDelivery => 'Delivery';
+
+  @override
+  String get checkoutDeliveryFree => 'Free';
+
+  @override
+  String get checkoutEstimating => 'Calculating delivery…';
+
+  @override
+  String get checkoutTotalNote =>
+      'Your card is charged the order total shown on the payment sheet.';
+
+  @override
+  String get checkoutPay => 'Place order and pay';
+
+  @override
+  String get checkoutPaid => 'Payment received. Thank you!';
+
+  @override
+  String get checkoutProcessing =>
+      'Your payment is being confirmed. Your order will update shortly.';
+
+  @override
+  String get checkoutCancelled =>
+      'Payment cancelled. Your order is saved: you can pay from your orders.';
+
+  @override
+  String get checkoutFailed =>
+      'The payment did not go through. You have not been charged.';
+
+  @override
+  String get checkoutUnavailable =>
+      'Card payment is not available right now. Your order is saved: you can pay from your orders.';
+
+  @override
+  String get signInTitle => 'Sign in to continue';
+
+  @override
+  String get signInSubtitle => 'Track orders, manage returns and check out.';
+
+  @override
+  String get signInApple => 'Continue with Apple';
+
+  @override
+  String get signInGoogle => 'Continue with Google';
+
+  @override
+  String get signInEmail => 'Continue with email';
+
+  @override
+  String get fieldEmail => 'Email';
+
+  @override
+  String get fieldPassword => 'Password';
+
+  @override
+  String get signInSubmit => 'Sign in';
+
+  @override
+  String get registerSubmit => 'Create account';
+
+  @override
+  String get signInShowRegister => 'New to KINAN? Create an account';
+
+  @override
+  String get signInShowLogin => 'Already have an account? Sign in';
+
+  @override
+  String get signInFailed => 'Sign-in failed. Please try again.';
+
+  @override
+  String get signInWrongPassword => 'Email or password is not correct.';
+
+  @override
+  String get signInPasswordRule => 'At least 8 characters';
+
+  @override
+  String get ordersTitle => 'Orders';
+
+  @override
+  String get ordersEmpty => 'No orders yet.';
+
+  @override
+  String orderItems(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count items',
+      one: '1 item',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get statusPendingPayment => 'Awaiting payment';
+
+  @override
+  String get statusPaid => 'Paid';
+
+  @override
+  String get statusProcessing => 'Being prepared';
+
+  @override
+  String get statusShipped => 'On its way';
+
+  @override
+  String get statusDelivered => 'Delivered';
+
+  @override
+  String get statusCancelled => 'Cancelled';
+
+  @override
+  String get statusRefunded => 'Refunded';
+
+  @override
+  String get statusAttention => 'Needs attention';
+
+  @override
+  String get orderPayNow => 'Pay now';
+
+  @override
+  String get orderConsolidationTitle =>
+      'Your parcels are combined into one delivery';
+
+  @override
+  String orderParcelsArrived(int arrived, int expected) {
+    return '$arrived of $expected parcels at our hub';
+  }
+
+  @override
+  String get consCollecting => 'Collecting your parcels';
+
+  @override
+  String get consWaiting => 'Waiting for parcels';
+
+  @override
+  String get consReady => 'Being packed into one parcel';
+
+  @override
+  String get consDispatched => 'Dispatched to you';
+
+  @override
+  String get consOnHold => 'On hold, our team is checking';
+
+  @override
+  String get orderShipments => 'Parcel tracking';
+
+  @override
+  String get orderNoTrackingYet =>
+      'Tracking appears here as soon as your parcel ships.';
+
+  @override
+  String get orderOpenCarrier => 'Open the carrier\'s page';
+
+  @override
+  String get orderReturn => 'Return or report a problem';
+
+  @override
+  String get returnsTitle => 'Returns';
+
+  @override
+  String get returnsEmpty => 'No returns.';
+
+  @override
+  String get returnTypeDamaged => 'Damaged or faulty';
+
+  @override
+  String get returnTypeChangeOfMind => 'Changed my mind';
+
+  @override
+  String get returnEvidence => 'Photos or a short video';
+
+  @override
+  String get returnEvidenceHint =>
+      'Required for damaged or faulty items. Up to 6 files.';
+
+  @override
+  String get returnAddFromLibrary => 'Choose from library';
+
+  @override
+  String get returnTakePhoto => 'Take a photo';
+
+  @override
+  String get returnNote => 'Tell us what happened (optional)';
+
+  @override
+  String get returnSubmit => 'Send request';
+
+  @override
+  String returnSubmitted(String code) {
+    return 'Request $code sent. We reply within 2 business days.';
+  }
+
+  @override
+  String get returnUploading => 'Uploading…';
+
+  @override
+  String get returnErrNoEvidence =>
+      'Add at least one photo or video of the damage.';
+
+  @override
+  String get returnErrTooMany => 'Up to 6 files.';
+
+  @override
+  String get returnErrTooLarge =>
+      'A file is too large (photos up to 10 MB, videos up to 50 MB).';
+
+  @override
+  String get returnErrUnsupported => 'This file type is not supported.';
+
+  @override
+  String get returnStatusUnderReview => 'Under review';
+
+  @override
+  String get returnStatusOffered => 'Offer ready';
+
+  @override
+  String get returnStatusApproved => 'Approved';
+
+  @override
+  String get returnStatusAwaiting => 'Waiting for the item';
+
+  @override
+  String get returnStatusRefunded => 'Refunded';
+
+  @override
+  String get returnStatusResolved => 'Resolved';
+
+  @override
+  String get returnStatusRejected => 'Not accepted';
+
+  @override
+  String get accountGuestBody => 'Sign in to see your orders and returns.';
+
+  @override
+  String get accountSignIn => 'Sign in';
+
+  @override
+  String get accountOrders => 'Orders';
+
+  @override
+  String get accountReturns => 'Returns';
+
+  @override
+  String get accountCurrency => 'Currency';
+
+  @override
+  String get accountCurrencyAuto => 'Automatic';
 }

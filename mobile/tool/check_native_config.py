@@ -92,7 +92,11 @@ def ios():
     types = {d['NSPrivacyCollectedDataType'].replace('NSPrivacyCollectedDataType', '') for d in pm['NSPrivacyCollectedDataTypes']}
     check(types >= {'Name', 'EmailAddress', 'PhysicalAddress', 'PurchaseHistory', 'CrashData'}, f'iOS: collected types missing: {types}')
     check(all(d['NSPrivacyCollectedDataTypeTracking'] is False for d in pm['NSPrivacyCollectedDataTypes']), 'iOS: a data type is marked as tracking')
-    check(re.search(r"^platform :ios, '1[5-9]\.\d'", (ROOT / 'ios/Podfile').read_text(), re.M), 'iOS: Podfile platform must be >= 15.0 (Firebase)')
+    # Plugins come in through Swift Package Manager (no CocoaPods): the Xcode project carries the minimum iOS version.
+    pbx = (ROOT / 'ios/Runner.xcodeproj/project.pbxproj').read_text()
+    targets = [float(v) for v in re.findall(r'IPHONEOS_DEPLOYMENT_TARGET = (\d+\.\d+);', pbx)]
+    check(targets and min(targets) >= 15.0, f'iOS: deployment target must be >= 15.0 (Firebase), got {targets}')
+    check(not (ROOT / 'ios/Podfile').exists(), 'iOS: no Podfile — every plugin is a Swift Package; a Podfile re-adds CocoaPods hooks')
 
 
 def well_known():

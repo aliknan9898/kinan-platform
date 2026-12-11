@@ -11,6 +11,8 @@ import 'data/rma_repository_impl.dart';
 import 'domain/return_case.dart';
 import 'domain/rma_media.dart';
 
+export 'presentation/return_screens.dart' show ReturnRequestScreen, ReturnsScreen;
+
 final rmaMediaPickerProvider = Provider<RmaMediaPicker>((ref) => SystemRmaMediaPicker());
 final rmaRepositoryProvider = Provider<RmaRepository>((ref) => RmaRepositoryImpl(ref.watch(kinanApiClientProvider)));
 final evidenceUploaderProvider = Provider<EvidenceUploader>((ref) => HttpEvidenceUploader(ref.watch(uploadDioProvider)));

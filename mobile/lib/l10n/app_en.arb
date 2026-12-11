@@ -108,5 +108,184 @@
     }
   },
   "linkComingSoon": "Details for this page arrive in a later update of the app.",
-  "notificationView": "View"
+  "notificationView": "View",
+  "errorNetwork": "No connection. Check your internet and try again.",
+  "errorGeneric": "Something went wrong. Please try again.",
+  "ddpIncluded": "Duties & taxes included",
+  "qtyLess": "Fewer",
+  "qtyMore": "More",
+  "navHome": "Home",
+  "navSearch": "Search",
+  "navCart": "Cart",
+  "navAccount": "Account",
+  "homeFeatured": "Popular now",
+  "homeEmpty": "New products are on their way.",
+  "homeTrust": "The price you see is the price you pay: import duties and VAT are included, nothing more to pay on delivery.",
+  "searchHint": "Search products",
+  "searchStart": "Search the whole KINAN catalogue.",
+  "searchNoResults": "No results for “{query}”",
+  "@searchNoResults": {
+    "placeholders": {
+      "query": {
+        "type": "String"
+      }
+    }
+  },
+  "productNotAvailable": "Not available for delivery to your country.",
+  "productOutOfStock": "Out of stock",
+  "productChooseOption": "Choose an option",
+  "addToCart": "Add to cart",
+  "addedToCart": "Added to your cart",
+  "viewCart": "View cart",
+  "productDescription": "Description",
+  "productSoldBy": "Sold by {shop}",
+  "@productSoldBy": {
+    "placeholders": {
+      "shop": {
+        "type": "String"
+      }
+    }
+  },
+  "deliveryBusinessDays": "Delivered in {min}–{max} business days",
+  "@deliveryBusinessDays": {
+    "placeholders": {
+      "min": {
+        "type": "int"
+      },
+      "max": {
+        "type": "int"
+      }
+    }
+  },
+  "deliveryCalendarDays": "Delivered in {min}–{max} days",
+  "@deliveryCalendarDays": {
+    "placeholders": {
+      "min": {
+        "type": "int"
+      },
+      "max": {
+        "type": "int"
+      }
+    }
+  },
+  "returns14": "14-day returns",
+  "securePayment": "Secure payment with Apple Pay, Google Pay or card",
+  "cartTitle": "Cart",
+  "cartEmpty": "Your cart is empty.",
+  "cartStartShopping": "Start shopping",
+  "cartRemove": "Remove",
+  "cartSubtotal": "Subtotal",
+  "cartSubtotalNote": "Delivery and the final total are confirmed at checkout.",
+  "cartCheckout": "Checkout",
+  "cartSyncPending": "Saved on this phone. It will sync with your account when you are back online.",
+  "checkoutTitle": "Checkout",
+  "checkoutAddress": "Delivery address",
+  "fieldName": "Full name",
+  "fieldPhone": "Phone (for the courier)",
+  "fieldCountry": "Country",
+  "fieldCity": "City",
+  "fieldLine1": "Address line 1",
+  "fieldLine2": "Address line 2 (optional)",
+  "fieldPostcode": "Postcode",
+  "fieldRequired": "Required",
+  "checkoutDelivery": "Delivery",
+  "checkoutDeliveryFree": "Free",
+  "checkoutEstimating": "Calculating delivery…",
+  "checkoutTotalNote": "Your card is charged the order total shown on the payment sheet.",
+  "checkoutPay": "Place order and pay",
+  "checkoutPaid": "Payment received. Thank you!",
+  "checkoutProcessing": "Your payment is being confirmed. Your order will update shortly.",
+  "checkoutCancelled": "Payment cancelled. Your order is saved: you can pay from your orders.",
+  "checkoutFailed": "The payment did not go through. You have not been charged.",
+  "checkoutUnavailable": "Card payment is not available right now. Your order is saved: you can pay from your orders.",
+  "signInTitle": "Sign in to continue",
+  "signInSubtitle": "Track orders, manage returns and check out.",
+  "signInApple": "Continue with Apple",
+  "signInGoogle": "Continue with Google",
+  "signInEmail": "Continue with email",
+  "fieldEmail": "Email",
+  "fieldPassword": "Password",
+  "signInSubmit": "Sign in",
+  "registerSubmit": "Create account",
+  "signInShowRegister": "New to KINAN? Create an account",
+  "signInShowLogin": "Already have an account? Sign in",
+  "signInFailed": "Sign-in failed. Please try again.",
+  "signInWrongPassword": "Email or password is not correct.",
+  "signInPasswordRule": "At least 8 characters",
+  "ordersTitle": "Orders",
+  "ordersEmpty": "No orders yet.",
+  "orderItems": "{count, plural, =1{1 item} other{{count} items}}",
+  "@orderItems": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "statusPendingPayment": "Awaiting payment",
+  "statusPaid": "Paid",
+  "statusProcessing": "Being prepared",
+  "statusShipped": "On its way",
+  "statusDelivered": "Delivered",
+  "statusCancelled": "Cancelled",
+  "statusRefunded": "Refunded",
+  "statusAttention": "Needs attention",
+  "orderPayNow": "Pay now",
+  "orderConsolidationTitle": "Your parcels are combined into one delivery",
+  "orderParcelsArrived": "{arrived} of {expected} parcels at our hub",
+  "@orderParcelsArrived": {
+    "placeholders": {
+      "arrived": {
+        "type": "int"
+      },
+      "expected": {
+        "type": "int"
+      }
+    }
+  },
+  "consCollecting": "Collecting your parcels",
+  "consWaiting": "Waiting for parcels",
+  "consReady": "Being packed into one parcel",
+  "consDispatched": "Dispatched to you",
+  "consOnHold": "On hold, our team is checking",
+  "orderShipments": "Parcel tracking",
+  "orderNoTrackingYet": "Tracking appears here as soon as your parcel ships.",
+  "orderOpenCarrier": "Open the carrier's page",
+  "orderReturn": "Return or report a problem",
+  "returnsTitle": "Returns",
+  "returnsEmpty": "No returns.",
+  "returnTypeDamaged": "Damaged or faulty",
+  "returnTypeChangeOfMind": "Changed my mind",
+  "returnEvidence": "Photos or a short video",
+  "returnEvidenceHint": "Required for damaged or faulty items. Up to 6 files.",
+  "returnAddFromLibrary": "Choose from library",
+  "returnTakePhoto": "Take a photo",
+  "returnNote": "Tell us what happened (optional)",
+  "returnSubmit": "Send request",
+  "returnSubmitted": "Request {code} sent. We reply within 2 business days.",
+  "@returnSubmitted": {
+    "placeholders": {
+      "code": {
+        "type": "String"
+      }
+    }
+  },
+  "returnUploading": "Uploading…",
+  "returnErrNoEvidence": "Add at least one photo or video of the damage.",
+  "returnErrTooMany": "Up to 6 files.",
+  "returnErrTooLarge": "A file is too large (photos up to 10 MB, videos up to 50 MB).",
+  "returnErrUnsupported": "This file type is not supported.",
+  "returnStatusUnderReview": "Under review",
+  "returnStatusOffered": "Offer ready",
+  "returnStatusApproved": "Approved",
+  "returnStatusAwaiting": "Waiting for the item",
+  "returnStatusRefunded": "Refunded",
+  "returnStatusResolved": "Resolved",
+  "returnStatusRejected": "Not accepted",
+  "accountGuestBody": "Sign in to see your orders and returns.",
+  "accountSignIn": "Sign in",
+  "accountOrders": "Orders",
+  "accountReturns": "Returns",
+  "accountCurrency": "Currency",
+  "accountCurrencyAuto": "Automatic"
 }

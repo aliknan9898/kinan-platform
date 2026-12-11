@@ -47,6 +47,11 @@ android {
     // One flavor per backend environment. Run with the matching define file, e.g.
     //   flutter run --flavor dev --dart-define-from-file=config/dev.json
     // lib/core/config/app_config.dart refuses to start when the flavor and the define file disagree.
+    // AGP 9 turns resValues off by default; the flavors set the launcher name (app_name) with resValue.
+    buildFeatures {
+        resValues = true
+    }
+
     flavorDimensions += "environment"
     productFlavors {
         create("dev") {

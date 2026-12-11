@@ -13,7 +13,7 @@ Nothing here is committed: no keys, no `google-services.json`, no `key.propertie
 3. Create an **APNs auth key (.p8)** and upload it to Firebase (Project settings → Cloud Messaging → Apple app).
    The backend never holds the APNs key: iOS pushes go FCM → APNs.
 4. Team ID (10 characters) → Render env `APPLE_TEAM_ID` (public value).
-5. Run `pod install` on a Mac (Podfile: iOS 15.0, required by Firebase).
+5. No CocoaPods step: every plugin is a Swift Package that Xcode resolves itself (minimum iOS 15.0 in the Xcode project, required by Firebase).
 
 ## 2. Firebase
 1. Create the project; add the Android apps (`shop.kinan.app`, `.dev`, `.staging`) and the iOS apps.
