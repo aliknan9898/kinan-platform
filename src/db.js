@@ -91,7 +91,12 @@ async function flush() {
       }
     }
   })();
-  try { await flushing; } finally { flushing = null; }
+  try { await flushing; } finally {
+    flushing = null;
+    // A write that landed after the loop's last pending check but before `flushing` was cleared was refused a timer by
+    // schedule() (it saw a flush in progress). Pick it up now so it is not stranded until some unrelated later write.
+    if (pending.size) schedule();
+  }
 }
 /** A change counter per collection (caches of public lists use it to know when to refresh). */
 const versions = {};

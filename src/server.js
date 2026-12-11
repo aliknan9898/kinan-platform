@@ -247,6 +247,8 @@ function throttle(ip) {
 function recordFailure(ip) {
   const now = Date.now(); const a = attempts.get(ip) || { n: 0, t: now };
   a.n += 1; attempts.set(ip, a);
+  // Entries were only dropped when the same IP came back: prune expired ones so many one-off IPs cannot grow the map forever
+  if (attempts.size > 5000) for (const [k, v] of attempts) if (now - v.t > 15 * 60e3) attempts.delete(k);
 }
 
 /** Light per-IP limit for public helpers (link reading, estimates): 120 calls per 10 minutes. */
@@ -313,6 +315,7 @@ r('POST', '/api/auth/register', null, async ({ req }) => {
   if (list.length >= 30) throw httpError(429, 'Too many new accounts from this network — try again later');
   const out = auth.register({ ...(await readJson(req)), lang: reqLang(req), ip: ip });
   list.push(now); signups.set(ip, list);
+  if (signups.size > 5000) for (const [k, v] of signups) if (!v.some((t) => now - t < 3600e3)) signups.delete(k);
   if (out?.role === 'seller' || out?.user?.role === 'seller') require('./push').telegram(`🏪 New seller signed up — approve them in the admin dashboard\n${config.publicBaseUrl}/admin`);
   return out;
 });
@@ -1798,7 +1801,9 @@ const server = http.createServer(async (req, res) => {
   // HEAD = GET without the body (link checkers — banks, uptime monitors — use it). Node already leaves the body out
   // of HEAD responses (decided when the response was created), so the page is routed as a GET.
   if (req.method === 'HEAD') { req.isHead = true; req.method = 'GET'; }
-  const url = new URL(req.url, 'http://localhost');
+  // An unparseable request target (e.g. "GET http://[ HTTP/1.1") must get a 400, not an unhandled rejection and a hung socket.
+  let url;
+  try { url = new URL(req.url, 'http://localhost'); } catch { return send(res, 400, { error: 'Bad request' }); }
   const p = url.pathname;
   let auditCtx = null; // set for routes that need a role: the admin audit trail records who did it
   let actCtx = null; // customer / seller actions: Admin → Activity log (src/activity.js)
