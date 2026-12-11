@@ -1,0 +1,317 @@
+// Copyright (c) 2026 Ali Almadhoun Mohammed Kinan. All rights reserved.
+// Proprietary and confidential. See LICENSE.
+
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:uuid/uuid.dart';
+
+import '../../../core/deep_link/app_route.dart';
+import '../../../core/deep_link/deep_link_providers.dart';
+import '../../../core/theme/app_colors.dart';
+import '../../../core/theme/app_theme.dart';
+import '../../../core/ui/widgets.dart';
+import '../../../l10n/app_localizations.dart';
+import '../../auth/auth_module.dart';
+import '../../catalog/catalog_module.dart';
+import '../cart_module.dart';
+import '../domain/checkout.dart';
+import '../domain/delivery_estimate.dart';
+import '../domain/payment.dart';
+
+/// UK + EU delivery countries offered at checkout: (English, Arabic).
+const shippingCountries = <String, (String, String)>{
+  'GB': ('United Kingdom', 'المملكة المتحدة'),
+  'IE': ('Ireland', 'أيرلندا'),
+  'FR': ('France', 'فرنسا'),
+  'DE': ('Germany', 'ألمانيا'),
+  'NL': ('Netherlands', 'هولندا'),
+  'BE': ('Belgium', 'بلجيكا'),
+  'LU': ('Luxembourg', 'لوكسمبورغ'),
+  'ES': ('Spain', 'إسبانيا'),
+  'PT': ('Portugal', 'البرتغال'),
+  'IT': ('Italy', 'إيطاليا'),
+  'MT': ('Malta', 'مالطا'),
+  'AT': ('Austria', 'النمسا'),
+  'DK': ('Denmark', 'الدنمارك'),
+  'SE': ('Sweden', 'السويد'),
+  'FI': ('Finland', 'فنلندا'),
+  'PL': ('Poland', 'بولندا'),
+  'CZ': ('Czechia', 'التشيك'),
+  'SK': ('Slovakia', 'سلوفاكيا'),
+  'HU': ('Hungary', 'المجر'),
+  'SI': ('Slovenia', 'سلوفينيا'),
+  'HR': ('Croatia', 'كرواتيا'),
+  'RO': ('Romania', 'رومانيا'),
+  'BG': ('Bulgaria', 'بلغاريا'),
+  'GR': ('Greece', 'اليونان'),
+  'CY': ('Cyprus', 'قبرص'),
+  'EE': ('Estonia', 'إستونيا'),
+  'LV': ('Latvia', 'لاتفيا'),
+  'LT': ('Lithuania', 'ليتوانيا'),
+};
+
+/// Checkout: delivery address → backend order (idempotent) → Stripe PaymentSheet (cards, Apple Pay, Google Pay).
+/// Physical goods only (Guideline 3.1.3(e)). Guests sign in here first; their cart is merged automatically.
+class CheckoutScreen extends ConsumerWidget {
+  const CheckoutScreen({super.key});
+
+  static Route<void> route() => MaterialPageRoute<void>(builder: (_) => const CheckoutScreen());
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) => Scaffold(
+    appBar: AppBar(title: Text(AppLocalizations.of(context).checkoutTitle)),
+    body: const SignInGate(child: _CheckoutForm()),
+  );
+}
+
+class _CheckoutForm extends ConsumerStatefulWidget {
+  const _CheckoutForm();
+
+  @override
+  ConsumerState<_CheckoutForm> createState() => _CheckoutFormState();
+}
+
+class _CheckoutFormState extends ConsumerState<_CheckoutForm> {
+  final _form = GlobalKey<FormState>();
+  final _name = TextEditingController();
+  final _phone = TextEditingController();
+  final _city = TextEditingController();
+  final _line1 = TextEditingController();
+  final _line2 = TextEditingController();
+  final _postcode = TextEditingController();
+  late String _country = shippingCountries.containsKey(ref.read(deviceCountryProvider)) ? ref.read(deviceCountryProvider)! : 'GB';
+
+  DeliveryEstimate? _estimate;
+  bool _estimating = false;
+  bool _working = false;
+
+  /// One key per (cart, address, currency): a retry after an error re-sends the same key, so the backend returns the
+  /// same order instead of creating a second one.
+  String? _key;
+  String? _keyFingerprint;
+  PlacedOrder? _order;
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) => _estimateDelivery());
+  }
+
+  @override
+  void dispose() {
+    for (final c in [_name, _phone, _city, _line1, _line2, _postcode]) {
+      c.dispose();
+    }
+    super.dispose();
+  }
+
+  String? get _currency {
+    final c = ref.read(displayPricesProvider).value?.currency;
+    return c == 'EUR' || c == 'GBP' ? c : null;
+  }
+
+  ShippingAddress get _address => ShippingAddress(
+    name: _name.text,
+    phone: _phone.text,
+    countryCode: _country,
+    city: _city.text,
+    line1: _line1.text,
+    line2: _line2.text,
+    postalCode: _postcode.text,
+  );
+
+  Future<void> _estimateDelivery() async {
+    final lines = ref.read(cartControllerProvider).lines;
+    if (lines.isEmpty || !mounted) return;
+    setState(() => _estimating = true);
+    try {
+      final e = await ref.read(deliveryEstimateRepositoryProvider).estimate(lines, countryCode: _country, currency: _currency);
+      if (mounted) setState(() => _estimate = e);
+    } catch (_) {
+      if (mounted) setState(() => _estimate = null);
+    } finally {
+      if (mounted) setState(() => _estimating = false);
+    }
+  }
+
+  String _idempotencyKey() {
+    final lines = ref.read(cartControllerProvider).lines;
+    final fp = [...lines.map((l) => '${l.key}x${l.qty}'), ..._address.toJson().values, _currency ?? ''].join('|');
+    if (fp != _keyFingerprint || _key == null) {
+      _keyFingerprint = fp;
+      _key = const Uuid().v4();
+      _order = null;
+    }
+    return _key!;
+  }
+
+  void _snack(String text) => ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(text)));
+
+  Future<void> _placeAndPay() async {
+    final t = AppLocalizations.of(context);
+    if (!_form.currentState!.validate()) return;
+    final cart = ref.read(cartControllerProvider.notifier);
+    await cart.syncNow();
+    final lines = ref.read(cartControllerProvider).lines;
+    if (lines.isEmpty) return;
+    setState(() => _working = true);
+    try {
+      final key = _idempotencyKey();
+      final order =
+          _order ??
+          await ref.read(checkoutRepositoryProvider).placeOrder(lines: lines, address: _address, idempotencyKey: key, currency: _currency);
+      _order = order;
+      final outcome = order.awaitingPayment
+          ? await ref.read(payOrderServiceProvider).pay(order.id, attemptKey: '$key-pay')
+          : const Paid();
+      if (!mounted) return;
+      switch (outcome) {
+        case Paid():
+          await _finish(order, t.checkoutPaid);
+        case PayProcessing():
+          await _finish(order, t.checkoutProcessing);
+        case PayUnavailable():
+          await _finish(order, t.checkoutUnavailable);
+        case PayCancelled():
+          _snack(t.checkoutCancelled);
+        case PayFailed(:final message):
+          _snack((message ?? '').isNotEmpty ? message! : t.checkoutFailed);
+      }
+    } catch (e) {
+      if (mounted) _snack(errorText(t, e));
+    } finally {
+      if (mounted) setState(() => _working = false);
+    }
+  }
+
+  /// The order exists: empty the cart and open the order (its page shows payment state and tracking).
+  Future<void> _finish(PlacedOrder order, String message) async {
+    final navigator = Navigator.of(context);
+    final links = ref.read(deepLinkNavigatorProvider);
+    _snack(message);
+    await ref.read(cartControllerProvider.notifier).clearAfterOrder();
+    navigator.popUntil((r) => r.isFirst);
+    links.open(OrderRoute(order.id));
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final t = AppLocalizations.of(context);
+    final theme = Theme.of(context);
+    final lang = Localizations.localeOf(context).languageCode;
+    String? need(String? v) => (v ?? '').trim().isEmpty ? t.fieldRequired : null;
+    final e = _estimate;
+    final window = e?.window;
+
+    Widget field(TextEditingController c, String label, {String? Function(String?)? validator, TextInputType? type, String? hint}) => Padding(
+      padding: const EdgeInsetsDirectional.only(bottom: AppSpacing.md),
+      child: TextFormField(
+        controller: c,
+        keyboardType: type,
+        validator: validator,
+        autofillHints: hint == null ? null : [hint],
+        textInputAction: TextInputAction.next,
+        decoration: InputDecoration(labelText: label),
+      ),
+    );
+
+    return Column(
+      children: [
+        Expanded(
+          child: Form(
+            key: _form,
+            child: AutofillGroup(
+              child: ListView(
+                padding: const EdgeInsetsDirectional.all(AppSpacing.lg),
+                children: [
+                  Text(t.checkoutAddress, style: theme.textTheme.titleMedium),
+                  const SizedBox(height: AppSpacing.md),
+                  field(_name, t.fieldName, validator: need, hint: AutofillHints.name),
+                  field(_phone, t.fieldPhone, validator: need, type: TextInputType.phone, hint: AutofillHints.telephoneNumber),
+                  Padding(
+                    padding: const EdgeInsetsDirectional.only(bottom: AppSpacing.md),
+                    child: DropdownButtonFormField<String>(
+                      key: const Key('checkout.country'),
+                      initialValue: _country,
+                      isExpanded: true,
+                      decoration: InputDecoration(labelText: t.fieldCountry),
+                      items: [
+                        for (final MapEntry(key: code, value: (en, ar)) in shippingCountries.entries)
+                          DropdownMenuItem(value: code, child: Text(lang == 'ar' ? ar : en)),
+                      ],
+                      onChanged: (v) {
+                        if (v == null) return;
+                        setState(() => _country = v);
+                        _estimateDelivery();
+                      },
+                    ),
+                  ),
+                  field(_city, t.fieldCity, validator: need, hint: AutofillHints.addressCity),
+                  field(_line1, t.fieldLine1, validator: need, hint: AutofillHints.streetAddressLine1),
+                  field(_line2, t.fieldLine2, hint: AutofillHints.streetAddressLine2),
+                  field(_postcode, t.fieldPostcode, hint: AutofillHints.postalCode),
+                  const SizedBox(height: AppSpacing.md),
+                  Card(
+                    child: Padding(
+                      padding: const EdgeInsetsDirectional.all(AppSpacing.lg),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Row(
+                            children: [
+                              Expanded(child: Text(t.checkoutDelivery, style: theme.textTheme.titleSmall)),
+                              if (_estimating)
+                                Text(t.checkoutEstimating, style: theme.textTheme.bodySmall)
+                              else if (e != null)
+                                e.displayFee.minor == 0
+                                    ? Text(t.checkoutDeliveryFree, style: theme.textTheme.titleSmall?.copyWith(color: AppColors.emerald700))
+                                    : PriceText(e.displayFee),
+                            ],
+                          ),
+                          if (window != null) ...[
+                            const SizedBox(height: AppSpacing.xs),
+                            Text(
+                              window.unit == DayUnit.businessDays
+                                  ? t.deliveryBusinessDays(window.minDays, window.maxDays)
+                                  : t.deliveryCalendarDays(window.minDays, window.maxDays),
+                              style: theme.textTheme.bodyMedium,
+                            ),
+                          ],
+                          const SizedBox(height: AppSpacing.sm),
+                          const DdpBadge(),
+                          const SizedBox(height: AppSpacing.sm),
+                          Text(t.checkoutTotalNote, style: theme.textTheme.bodySmall),
+                        ],
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: AppSpacing.md),
+                  Row(
+                    children: [
+                      const Icon(Icons.lock_outline, size: 18, color: AppColors.textSecondary),
+                      const SizedBox(width: AppSpacing.sm),
+                      Expanded(child: Text(t.securePayment, style: theme.textTheme.bodySmall)),
+                    ],
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+        SafeArea(
+          top: false,
+          child: Padding(
+            padding: const EdgeInsetsDirectional.all(AppSpacing.lg),
+            child: FilledButton(
+              key: const Key('checkout.pay'),
+              onPressed: _working ? null : _placeAndPay,
+              child: _working
+                  ? const SizedBox.square(dimension: 22, child: CircularProgressIndicator(strokeWidth: 2, color: AppColors.surface))
+                  : Text(t.checkoutPay),
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+}

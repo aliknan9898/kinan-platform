@@ -12,6 +12,7 @@ import 'data/social/google_sign_in_service.dart';
 import 'domain/auth_repository.dart';
 
 export 'presentation/auth_controller.dart' show AuthController, authControllerProvider;
+export 'presentation/sign_in_panel.dart' show SignInGate, SignInPanel;
 
 /// Public providers of the auth feature (other features may import this file and auth/domain only).
 final appleSignInServiceProvider = Provider<AppleSignInService>((ref) => const PluginAppleSignInService());

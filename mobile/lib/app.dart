@@ -11,10 +11,9 @@ import 'core/di/providers.dart';
 import 'core/push/push_notification_service.dart';
 import 'core/push/push_providers.dart';
 import 'core/theme/app_theme.dart';
-import 'features/account_compliance/presentation/account_screen.dart';
-import 'features/catalog/presentation/home_screen.dart';
 import 'l10n/app_localizations.dart';
 import 'routing/app_routes.dart';
+import 'routing/app_shell.dart';
 
 /// Root widget. Guest browsing is the default — no screen may require sign-in except checkout, orders, returns and
 /// account (App Store Guideline 5.1.1). English + Arabic (RTL) from the first screen.
@@ -72,7 +71,7 @@ class _KinanAppState extends ConsumerState<KinanApp> {
       theme: AppTheme.light(),
       localizationsDelegates: AppLocalizations.localizationsDelegates,
       supportedLocales: AppLocalizations.supportedLocales,
-      home: const HomeScreen(accountRoute: AccountScreen.routeName),
+      home: const AppShell(),
       onGenerateRoute: onGenerateAppRoute,
     );
     if (config.isProd) return app;

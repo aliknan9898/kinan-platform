@@ -9,6 +9,8 @@ import 'package:kinan_shop/core/push/push_messaging.dart';
 import 'package:kinan_shop/core/session/auth_state.dart';
 import 'package:kinan_shop/core/session/session_controller.dart';
 import 'package:kinan_shop/features/auth/auth_module.dart';
+import 'package:kinan_shop/features/catalog/presentation/product_screen.dart';
+import 'package:kinan_shop/features/orders_tracking/orders_module.dart';
 import 'package:kinan_shop/routing/app_routes.dart';
 
 import '../support/fake_http.dart';
@@ -59,15 +61,16 @@ void main() {
     await start(tester);
     links.controller.add(Uri.parse('https://kinan.shop/p/lst_7'));
     await tester.pumpAndSettle();
-    expect(find.byType(LinkTargetScreen), findsOneWidget);
-    expect(find.text('lst_7'), findsOneWidget);
+    expect(find.byWidgetPredicate((w) => w is ProductScreen && w.listingId == 'lst_7'), findsOneWidget);
+    expect(find.byType(SignInRequiredScreen), findsNothing);
   });
 
   testWidgets('a link that is not on the allowlist does nothing', (tester) async {
     await start(tester);
     links.controller.add(Uri.parse('https://evil.example/orders/1'));
     await tester.pumpAndSettle();
-    expect(find.byType(LinkTargetScreen), findsNothing);
+    expect(find.byType(ProductScreen), findsNothing);
+    expect(find.byType(OrderDetailScreen), findsNothing);
     expect(find.byType(SignInRequiredScreen), findsNothing);
   });
 
@@ -94,8 +97,8 @@ void main() {
       const PushMessage(data: {'kind': 'tracking', 'order_id': 'o9', 'carrier': '4PX', 'tracking_number': '4PX0012345'}),
     );
     await tester.pumpAndSettle();
-    expect(find.text('Tracking'), findsOneWidget);
-    expect(find.textContaining('4PX 4PX0012345'), findsOneWidget);
+    expect(find.byWidgetPredicate((w) => w is OrderDetailScreen && w.orderId == 'o9'), findsOneWidget);
+    expect(find.text('Order o9'), findsOneWidget);
   });
 
   testWidgets('cold start: the tap that launched the app opens once the first screen is up', (tester) async {
@@ -107,7 +110,7 @@ void main() {
     addTearDown(stop);
     await tester.pumpWidget(UncontrolledProviderScope(container: app.container, child: const KinanApp()));
     await tester.pumpAndSettle();
-    expect(find.text('lst_cold'), findsOneWidget);
+    expect(find.byWidgetPredicate((w) => w is ProductScreen && w.listingId == 'lst_cold'), findsOneWidget);
   });
 
   testWidgets('foreground notification on an open app: banner with "View" opens the route', (tester) async {
@@ -119,7 +122,7 @@ void main() {
     await tester.tap(find.text('View'));
     await tester.pumpAndSettle();
     expect(find.text('Order o3'), findsWidgets);
-    expect(find.byType(LinkTargetScreen), findsOneWidget);
+    expect(find.byWidgetPredicate((w) => w is OrderDetailScreen && w.orderId == 'o3'), findsOneWidget);
   });
 
   testWidgets('sign-out removes this phone\'s push token BEFORE the session ends, then drops it locally', (tester) async {

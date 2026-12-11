@@ -68,6 +68,9 @@ class CartController extends Notifier<CartState> {
 
   Future<void> remove(String key) => setQty(key, 0);
 
+  /// Empties the cart after an order was placed (the order now holds the items), on this phone and in the account.
+  Future<void> clearAfterOrder() => _serial(() => _persist(const []));
+
   /// Retries a pending sync (e.g. when the app comes back online or before checkout).
   Future<void> syncNow() => _serial(() async {
     if (ref.read(sessionProvider) is AuthenticatedState) await _mergeIntoAccount();

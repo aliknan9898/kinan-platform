@@ -5,9 +5,23 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/di/providers.dart';
 import 'data/order_tracking_repository_impl.dart';
+import 'data/orders_repository_impl.dart';
+import 'domain/order_summary.dart';
 import 'domain/order_tracking.dart';
 
 /// Public providers of the orders / tracking feature.
+
+export 'presentation/orders_screens.dart' show OrderDetailScreen, OrdersScreen;
 final orderTrackingRepositoryProvider = Provider<OrderTrackingRepository>(
   (ref) => OrderTrackingRepositoryImpl(ref.watch(kinanApiClientProvider)),
+);
+
+final ordersRepositoryProvider = Provider<OrdersRepository>((ref) => OrdersRepositoryImpl(ref.watch(kinanApiClientProvider)));
+
+/// The signed-in customer's orders, newest first. Re-read when the screen opens again (autoDispose).
+final ordersListProvider = FutureProvider.autoDispose<List<OrderSummary>>((ref) => ref.watch(ordersRepositoryProvider).list());
+
+/// Live tracking of one order (status, consolidation group, parcels and their events).
+final orderTrackingProvider = FutureProvider.autoDispose.family<OrderTracking, String>(
+  (ref, orderId) => ref.watch(orderTrackingRepositoryProvider).tracking(orderId),
 );

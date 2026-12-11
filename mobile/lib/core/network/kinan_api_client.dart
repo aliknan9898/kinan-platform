@@ -28,6 +28,8 @@ abstract final class KinanPaths {
   static String order(String id) => 'buyer/orders/${Uri.encodeComponent(id)}';
   static String cardPayment(String orderId) => 'buyer/orders/${Uri.encodeComponent(orderId)}/card-payment';
   static String confirmCard(String orderId) => 'buyer/orders/${Uri.encodeComponent(orderId)}/confirm-card';
+  static const checkout = 'buyer/checkout';
+  static const orders = 'buyer/orders';
 }
 
 /// Typed JSON access for the data layer: a field of the wrong type is a contract break and surfaces as
@@ -107,6 +109,16 @@ class KinanApiClient {
   }
 
   /// A user-repeated action (retry after an error) sends the same key, so the backend can return the first result.
+  /// For routes that answer a JSON array (e.g. `GET /api/buyer/orders`); non-object entries are skipped.
+  Future<List<T>> getList<T>(String path, T Function(JsonReader r) decode, {Map<String, dynamic>? query}) async {
+    final body = await _api.get<Object?>(path, query: query);
+    if (body is! List<dynamic>) throw const ApiException(ApiErrorKind.unknown, code: 'BAD_RESPONSE', message: 'Unexpected answer');
+    return [
+      for (final e in body)
+        if (e is Map<String, dynamic>) decode(JsonReader(e)),
+    ];
+  }
+
   static Options _withKey(String key) => Options(headers: {IdempotencyInterceptor.header: key});
 
   static Map<String, dynamic> _object(Object? body) => switch (body) {

@@ -1,0 +1,37 @@
+# TEMPORARY development aid on feat/mobile-ui-screens: prints the dart format diff, analyzer and test results in one run.
+# Removed before the branch is proposed for review.
+name: tmp-mobile-probe
+on:
+  push:
+    branches: [feat/mobile-ui-screens]
+    paths: ['mobile/**', '.github/workflows/tmp-mobile-probe.yml']
+permissions:
+  contents: read
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    defaults:
+      run:
+        working-directory: mobile
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: '3.50.2'
+          channel: stable
+          cache: true
+      - run: flutter pub get
+      - name: format diff
+        run: |
+          dart format --line-length 140 $(find lib test -name '*.dart' ! -name 'app_localizations*.dart') > /dev/null
+          echo "=====PATCH-BEGIN====="
+          git --no-pager diff -- lib test ':!lib/l10n/app_localizations*.dart'
+          echo "=====PATCH-END====="
+          git checkout -- lib test
+      - name: analyze
+        continue-on-error: true
+        run: flutter analyze --no-fatal-infos 2>&1 | grep -E "error|warning|info|issues" || true
+      - name: test
+        continue-on-error: true
+        run: flutter test --reporter expanded 2>&1 | grep -vE "^\s*$" | tail -150
