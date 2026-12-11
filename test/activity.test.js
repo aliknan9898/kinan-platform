@@ -42,7 +42,8 @@ test('activity log: who did what, when, with type and result', async (t) => {
   const profile = all.items.find((x) => x.action === 'Updated the profile');
   assert.strictEqual(profile.category, 'account'); assert.strictEqual(profile.actor.role, 'buyer'); assert.ok(profile.at > 0 && profile.ok);
   const raw = JSON.stringify(db.activity.all());
-  for (const secret of ['buyerpass1', 'wrong-password', '7900']) assert.ok(!raw.includes(secret), `${secret} must not be stored`);
+  // Match the phone as typed: a bare '7900' also turns up by chance inside stored timestamps and random ids (flaky CI).
+  for (const secret of ['buyerpass1', 'wrong-password', '7900 0000']) assert.ok(!raw.includes(secret), `${secret} must not be stored`);
   assert.ok(!all.items.some((x) => x.actor?.role === 'admin'), 'the admin sign-in is staff activity, not here');
 
   // filters
