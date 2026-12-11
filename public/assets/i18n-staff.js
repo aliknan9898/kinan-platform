@@ -272,7 +272,19 @@
     'Unknown parcel — recorded for manual matching': 'طرد غير معروف — سُجّل للمطابقة اليدوية', 'No order linked': 'غير مرتبط بطلب', 'parcels here': 'طرود هنا', 'location': 'الموقع', 'Order': 'الطلب',
     'Weight must be in grams, between 1 and 70000 g': 'يجب أن يكون الوزن بالغرام، بين 1 و70000 غ', 'is that right? Weights are in grams.': 'هل هذا صحيح؟ الأوزان بالغرام.',
     'Put it on the unmatched shelf and link it to an order': 'ضعه على رف غير المطابق واربطه بطلب', 'Keep it apart: quality check failed': 'اعزله: فشل فحص الجودة', 'All parcels are here: take QC photos, then pack the order': 'كل الطرود وصلت: التقط صور الفحص ثم غلّف الطلب',
-    'Photos': 'الصور', 'Checked': 'تم التحقق', 'Pack & ship': 'تغليف وشحن', 'in': 'وصل', 'Parcel is already packed in a shipment': 'الطرد مغلّف بالفعل في شحنة', 'Tracking number is required': 'رقم التتبع مطلوب', 'Open order': 'فتح الطلب'
+    'Photos': 'الصور', 'Checked': 'تم التحقق', 'Pack & ship': 'تغليف وشحن', 'in': 'وصل', 'Parcel is already packed in a shipment': 'الطرد مغلّف بالفعل في شحنة', 'Tracking number is required': 'رقم التتبع مطلوب', 'Open order': 'فتح الطلب',
+    'Add AliExpress account': 'ربط حساب AliExpress إضافي',
+    'Additional AliExpress accounts': 'حسابات AliExpress الإضافية',
+    'The default account handles orders and standard imports.': 'يُستخدم الحساب الافتراضي للطلبات والاستيراد المعتاد.',
+    'AliExpress product link or ID': 'رابط منتج AliExpress أو رقمه',
+    'Test product access': 'اختبار الوصول إلى المنتج',
+    'Reconnect soon': 'أعد الربط قريبًا',
+    'Sign in to a different AliExpress account to add it.': 'سجّل الدخول إلى حساب AliExpress مختلف لإضافته.',
+    'Reconnect with the default AliExpress account or use Add AliExpress account.': 'أعد ربط الحساب الافتراضي أو استخدم زر ربط حساب AliExpress إضافي.',
+    'This AliExpress account is already connected as an additional account.': 'حساب AliExpress هذا مرتبط بالفعل كحساب إضافي.',
+    'AliExpress did not identify both accounts. Verify the default account before adding another.': 'لم يحدد AliExpress هوية الحسابين. تحقّق من الحساب الافتراضي قبل إضافة حساب آخر.',
+    'Additional AliExpress account not found': 'تعذّر العثور على حساب AliExpress الإضافي',
+    'Enter a full AliExpress product link or a product ID': 'أدخل رابط منتج AliExpress الكامل أو رقمه'
   }, [
     [/^(\d+) product\(s\)$/, '$1 منتج'], [/^(\d+) product\(s\) qualify \(live, in stock, photo, enough margin\)$/, '$1 منتج مؤهل (منشور، متوفر، بصورة، وبهامش كافٍ)'],
     [/^The deal price never goes under (\d+)% above cost\.$/, 'سعر العرض لا يقل أبداً عن التكلفة + $1٪.'], [/^Now: (\d+) a day, up to (\d+)%\. Empty = default\.$/, 'الآن: $1 عرضاً يومياً، بخصم حتى $2٪. الحقل الفارغ = الافتراضي.'],

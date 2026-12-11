@@ -20,11 +20,25 @@ const { httpError } = require('../auth');
 const money = (n) => Math.round(Number(n) * 100) / 100;
 const now = () => Date.now();
 const SETTINGS_ID = 'set_aliexpress';
+const ADDITIONAL_PREFIX = 'set_aliexpress_account_';
 const STATE_TTL = 10 * 60e3;
 
-// ---------------- Platform connection (one AliExpress account: Kinan's) ----------------
+// ---------------- Platform connections ----------------
 
-function account() { return db.settings.get(SETTINGS_ID) || null; }
+function account(id = SETTINGS_ID) { return db.settings.get(id) || null; }
+
+function additionalAccounts() {
+  return db.settings.peek((row) => row.id.startsWith(ADDITIONAL_PREFIX) && Boolean(row.access_token));
+}
+
+function accountName(t) {
+  const name = t.account || t.user_nick || t.seller_id;
+  return typeof name === 'string' || typeof name === 'number' ? String(name).trim() : '';
+}
+
+function accountKey(name) {
+  return name.trim().toLowerCase();
+}
 
 function status() {
   const a = account();
@@ -33,28 +47,33 @@ function status() {
     api_configured: ae.enabled(), connected, mode: ae.enabled() && connected ? 'api' : 'manual',
     account: a?.account || null, expires_at: a?.expires_at || null,
     needs_reauth_soon: connected && a.expires_at && a.expires_at - now() < 7 * 86400e3,
+    additional_accounts: additionalAccounts().map((row) => ({
+      id: row.id, account: row.account, expires_at: row.expires_at || null,
+      needs_reauth_soon: Boolean(row.expires_at && row.expires_at - now() < 7 * 86400e3)
+    })),
     delivery_days: config.aliexpress.deliveryDays
   };
 }
-const apiReady = () => status().mode === 'api';
+const apiReady = () => ae.enabled() && Boolean(account()?.access_token);
 
-function authorizeUrl() {
+function authorizeUrl(additional = false) {
   if (!ae.enabled()) throw httpError(503, 'Add ALIEXPRESS_APP_KEY and ALIEXPRESS_APP_SECRET on the server first');
   const state = crypto.randomBytes(20).toString('base64url');
-  db.oauthStates.insert({ id: `ae_${state}`, kind: 'aliexpress', expires_at: now() + STATE_TTL });
+  db.oauthStates.insert({ id: `ae_${state}`, kind: 'aliexpress', additional, expires_at: now() + STATE_TTL });
   const q = new URLSearchParams({ response_type: 'code', force_auth: 'true', redirect_uri: config.aliexpress.redirectUri, client_id: config.aliexpress.appKey, state });
   return `${config.aliexpress.apiUrl}${ae.API.AUTHORIZE}?${q}`;
 }
 
-function saveToken(t) {
+function saveToken(t, id = SETTINGS_ID) {
+  const current = account(id);
   const doc = {
-    access_token: t.access_token, refresh_token: t.refresh_token || account()?.refresh_token || null,
+    access_token: t.access_token, refresh_token: t.refresh_token || current?.refresh_token || null,
     expires_at: t.expires_in ? now() + Number(t.expires_in) * 1000 : (t.expire_time ? Number(t.expire_time) : null),
     refresh_expires_at: t.refresh_expires_in ? now() + Number(t.refresh_expires_in) * 1000 : (t.refresh_token_valid_time ? Number(t.refresh_token_valid_time) : null),
-    account: t.account || t.user_nick || t.seller_id || null, connected_at: account()?.connected_at || now()
+    account: accountName(t) || current?.account || null, connected_at: current?.connected_at || now()
   };
   if (!doc.access_token) throw httpError(502, 'AliExpress did not return an access token');
-  return account() ? db.settings.update(SETTINGS_ID, doc) : db.settings.insert({ id: SETTINGS_ID, ...doc });
+  return current ? db.settings.update(id, doc) : db.settings.insert({ id, ...doc });
 }
 
 async function handleCallback(code, state) {
@@ -62,14 +81,41 @@ async function handleCallback(code, state) {
   if (state) db.oauthStates.remove(`ae_${state}`);
   if (!st || st.kind !== 'aliexpress' || st.expires_at < now()) throw httpError(400, 'Link expired — start the connection again from the admin dashboard');
   if (!code) throw httpError(400, 'AliExpress did not authorize the connection');
-  return saveToken(await ae.system(ae.API.TOKEN_CREATE, { code }));
+  const credentials = await ae.system(ae.API.TOKEN_CREATE, { code });
+  const primary = account();
+  const primaryName = accountKey(accountName(primary || {}));
+  const name = accountKey(accountName(credentials));
+  if (st.additional) {
+    if (!name || (primary?.access_token && !primaryName)) {
+      throw httpError(409, 'AliExpress did not identify both accounts. Verify the default account before adding another.');
+    }
+    if (name === primaryName) throw httpError(409, 'Sign in to a different AliExpress account to add it.');
+    const id = ADDITIONAL_PREFIX + crypto.createHash('sha256').update(name).digest('base64url');
+    return saveToken(credentials, id);
+  }
+  if (primary?.access_token && primaryName && name !== primaryName) {
+    throw httpError(409, 'Reconnect with the default AliExpress account or use Add AliExpress account.');
+  }
+  if (name && additionalAccounts().some((row) => accountKey(accountName(row)) === name)) {
+    throw httpError(409, 'This AliExpress account is already connected as an additional account.');
+  }
+  return saveToken(credentials);
 }
 
-async function token() {
-  const a = account();
+async function token(id = SETTINGS_ID) {
+  const a = account(id);
   if (!a?.access_token) throw httpError(503, 'AliExpress account is not connected');
   if (a.expires_at && a.expires_at - now() < 3600e3 && a.refresh_token) {
-    try { return saveToken(await ae.system(ae.API.TOKEN_REFRESH, { refresh_token: a.refresh_token })).access_token; } catch { /* use the old one while it lasts */ }
+    let refreshed;
+    try {
+      refreshed = await ae.system(ae.API.TOKEN_REFRESH, { refresh_token: a.refresh_token });
+    } catch { /* use the old one while it lasts */ }
+    const current = account(id);
+    if (!current?.access_token) throw httpError(503, 'AliExpress account is not connected');
+    if (refreshed?.access_token && current.access_token === a.access_token && current.refresh_token === a.refresh_token) {
+      return saveToken(refreshed, id).access_token;
+    }
+    return current.access_token;
   }
   return a.access_token;
 }
@@ -136,9 +182,19 @@ function normalizeProduct(r, productId) {
   return { ae_product_id: String(base.product_id || productId), title: String(base.subject || `AliExpress ${productId}`).slice(0, 200), description: String(base.detail || base.mobile_detail || '').replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 5000), images, skus };
 }
 
-async function fetchProduct(productId, shipTo = 'GB') {
-  const r = await ae.call(ae.API.PRODUCT_GET, { product_id: productId, ship_to_country: shipTo, target_currency: String(config.currency).toUpperCase(), target_language: 'EN' }, await token());
+async function fetchProduct(productId, shipTo = 'GB', accountId = SETTINGS_ID) {
+  const r = await ae.call(ae.API.PRODUCT_GET, { product_id: productId, ship_to_country: shipTo, target_currency: String(config.currency).toUpperCase(), target_language: 'EN' }, await token(accountId));
   return normalizeProduct(r, productId);
+}
+
+async function testAdditionalAccount(id, link) {
+  if (typeof id !== 'string' || !id.startsWith(ADDITIONAL_PREFIX) || !account(id)?.access_token) {
+    throw httpError(404, 'Additional AliExpress account not found');
+  }
+  const productId = productIdFromLink(link);
+  if (!productId) throw httpError(400, 'Enter a full AliExpress product link or a product ID');
+  const product = await fetchProduct(productId, 'GB', id);
+  return { product_id: product.ae_product_id, title: product.title };
 }
 
 const suggested = (cost, markupPct) => money(Math.max(0.5, cost * (1 + Number(markupPct ?? 30) / 100)));
@@ -274,5 +330,5 @@ function manualUpdate(sub, { ae_order_no, tracking, carrier, delivered } = {}) {
 
 module.exports = { splitPhone,
   status, apiReady, authorizeUrl, handleCallback, disconnect, productIdFromLink, resolveProductId, isAliExpressLink, normalizeProduct,
-  token, fetchProduct, preview, publish, resync, newDirectSub, place, sync, manualUpdate, LABEL, DS_STATUS
+  token, fetchProduct, testAdditionalAccount, preview, publish, resync, newDirectSub, place, sync, manualUpdate, LABEL, DS_STATUS
 };

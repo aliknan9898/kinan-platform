@@ -1244,6 +1244,8 @@ r('GET', '/api/admin/cj/orders', STAFF, async () => db.orders.all((o) => (o.sub_
   .map((o) => ({ id: o.id, status: o.status, created_at: o.created_at, country: o.shipping_address?.country_code, cj_shipping: o.cj_shipping || null, parts: o.sub_orders.filter((s) => s.source === 'cj').map((s) => ({ outer_purchase_id: s.outer_purchase_id, status: s.status, label: cjs.LABEL[s.status] || s.status, cj_order: s.purchase_ids?.[0] || null, amount: s.cj_amount ?? null, method: s.cj_method || null, sandbox: Boolean(s.sandbox), error: s.error || null, tracking: (s.logistics || [])[0] || null })) })));
 r('GET', '/api/admin/aliexpress', STAFF, async () => ({ ...aliexpress.status(), redirect_uri: config.aliexpress.redirectUri }));
 r('POST', '/api/admin/aliexpress/connect', ADMIN, async () => ({ url: aliexpress.authorizeUrl() }));
+r('POST', '/api/admin/aliexpress/accounts/connect', ADMIN, async () => ({ url: aliexpress.authorizeUrl(true) }));
+r('POST', '/api/admin/aliexpress/accounts/:id/test', ADMIN, async ({ req, params }) => aliexpress.testAdditionalAccount(params.id, (await readJson(req)).link));
 r('POST', '/api/admin/aliexpress/disconnect', ADMIN, async () => aliexpress.disconnect());
 r('POST', '/api/admin/orders/:id/qc-resolved', CARE, async ({ req, params }) => {
   const o = db.orders.get(params.id); if (!o) throw httpError(404, 'Not found');
