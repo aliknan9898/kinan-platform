@@ -151,7 +151,9 @@ const cookieName = (role) => (role === 'seller' ? 'ssid' : 'sid');
 const sellerContext = (req) => req.headers['x-kinan-app'] === 'seller' || /^\/(api\/seller|seller)(\/|$|\?|\.)/.test(req.url || '');
 function readCookie(req, name) {
   const c = (req.headers.cookie || '').split(';').map((x) => x.trim()).find((x) => x.startsWith(`${name}=`));
-  return c ? decodeURIComponent(c.slice(name.length + 1)) : null;
+  if (!c) return null;
+  // A malformed cookie value (e.g. a stray "%") is treated as absent rather than failing the whole request with a 500.
+  try { return decodeURIComponent(c.slice(name.length + 1)); } catch { return null; }
 }
 function tokenFromRequest(req) {
   const h = req.headers.authorization || '';
