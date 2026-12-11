@@ -1543,7 +1543,7 @@ r('PATCH', '/api/admin/requests/:id', CARE, async ({ req, params }) => shopSvc.a
 // Control centre (owner switches): maintenance for the shop / Seller Center, pause checkout or sign-ups
 r('GET', '/api/app-status', null, async () => appControl.status());
 r('GET', '/api/admin/control', ADMIN, async () => appControl.get());
-r('POST', '/api/admin/control', ADMIN, async ({ req, user }) => appControl.set(await readJson(req), user));
+r('POST', '/api/admin/control', ADMIN, async ({ req, user }) => appControl.save(await readJson(req), user));
 // Partner API administration (owner/admin only): organisations, stores, entitlements, keys, sandbox simulation
 // Partner self-service (services: partner/onboarding.js): apply, one-time key link, admin review
 const partnerApplyHits = new Map();
