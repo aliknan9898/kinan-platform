@@ -800,7 +800,7 @@ function renderTabbar() {
   const h = location.hash || '#/'; const n = Cart.count();
   const tabs = [['#/', 'Shop', ICONS.shop], ['#/cart', 'Cart', ICONS.cart], ['#/orders', 'Orders', ICONS.box], ['#/account', 'Account', ICONS.user]];
   $('#tabbar').innerHTML = tabs.map(([href, t, ic]) => {
-    const on = href === '#/' ? (h === '#/' || h.startsWith('#/p/') || h.startsWith('#/s/') || h.startsWith('#/search') || h.startsWith('#/shops') || h.startsWith('#/c/') || h.startsWith('#/x/')) : href === '#/account' ? (h.startsWith(href) || h.startsWith('#/wallet') || h.startsWith('#/request')) : h.startsWith(href);
+    const on = href === '#/' ? (h === '#/' || h.startsWith('#/p/') || h.startsWith('#/lv/') || h.startsWith('#/s/') || h.startsWith('#/search') || h.startsWith('#/shops') || h.startsWith('#/c/') || h.startsWith('#/x/')) : href === '#/account' ? (h.startsWith(href) || h.startsWith('#/wallet') || h.startsWith('#/request')) : h.startsWith(href);
     return `<a href="${href}" class="${on ? 'on' : ''}">${ic}${t}${href === '#/cart' && n ? `<span class="badge">${n}</span>` : ''}</a>`;
   }).join('');
 }
@@ -918,7 +918,7 @@ function trackResult(t) {
 }
 const routes = [
   [/^#\/?$/, home], [/^#\/search\/(.+)$/, (q) => home(decodeURIComponent(q))], [/^#\/s\/([\w-]+)$/, shopPage],
-  [/^#\/p\/([\w-]+)$/, product], [/^#\/cart$/, cart], [/^#\/add\/(.+)$/, addLink], [/^#\/checkout$/, checkout], [/^#\/pay\/([\w-]+)$/, pay],
+  [/^#\/p\/([\w-]+)$/, product], [/^#\/lv\/([\w-]+)$/, livePage], [/^#\/cart$/, cart], [/^#\/add\/(.+)$/, addLink], [/^#\/checkout$/, checkout], [/^#\/pay\/([\w-]+)$/, pay],
   [/^#\/shops$/, shopsList], [/^#\/c\/([\w-]+)$/, (c) => home('', c)], [/^#\/x\/([\w-]+)(?:\/([\w-]+))?$/, (c, g) => collectionPage(c, g || '')], [/^#\/wallet$/, walletPage], [/^#\/points$/, pointsPage], [/^#\/deals$/, dealsPage], [/^#\/giftcards(?:\/([\w-]+))?$/, (c) => giftcardsPage(c || '')], [/^#\/photo$/, photoPage], [/^#\/photo\/item\/([\w-]+)$/, photoItemPage], [/^#\/request$/, requestPage], [/^#\/saved$/, savedPage],
   [/^#\/track(?:\/([\w%-]+))?$/, trackPage], [/^#\/orders$/, ordersList], [/^#\/orders\/([\w-]+)$/, orderDetail], [/^#\/account$/, account], [/^#\/signin(?:\/(.+))?$/, (next) => signin(next)]
 ];
@@ -1209,7 +1209,8 @@ async function home(q = '', category = '') {
     <div class="cats" id="cats"></div>
     <div class="sechead"><h2>${q ? 'Products' : category ? esc((cfg.categories || []).find((c) => c.id === category)?.en || 'Products') : 'All products'}</h2></div>
     ${toolbar()}
-    <div id="results">${skeletonGrid()}</div>`;
+    <div id="results">${skeletonGrid()}</div>
+    ${q && cfg.live_catalog ? '<div id="liveres"></div>' : ''}`;
   Search.set(q);
   const matchPanel = v.querySelector('#matching-shops');
   if (matchPanel) void shopMatches(q).then((matches) => {
@@ -1294,6 +1295,7 @@ async function home(q = '', category = '') {
   if (dealStrip) void paintDealCards(dealStrip, { shelf: true });
   if (!await load()) return false;
   if (!v.isConnected) return;
+  if (q && cfg.live_catalog) void liveResults(v, q);
   const seen = v.querySelector('#seenrow'); if (seen) fillSeen(seen);
   const secondary = [];
   $$('[data-aisle]', v).forEach((el) => secondary.push(async () => {
@@ -1542,6 +1544,97 @@ function unavailableProduct(p) {
  * on a card) and kept for a short while per delivery country. Prefetches do not count as product views; opening the
  * page refreshes it in the background (and counts the view), repainting only if the price or stock changed.
  */
+// ---------- Live global catalogue (/api/live/*, services/aeLive.js) ----------
+// Products fetched on demand: they are not stored until a shopper adds one to the cart. Shown below the shop's own
+// results while the owner has the live catalogue switched on (cfg.live_catalog).
+function liveCard(p) {
+  const href = p.live ? `#/lv/${esc(p.id)}` : `#/p/${esc(p.id)}`;
+  return `<a class="card" href="${href}">
+    <div class="ph">${p.image ? `${K.img(p.image, 350, 'alt="" loading="lazy"')}` : noImg}<span class="tag">${money(p.min_price, p.currency)}</span></div>
+    <div class="body"><div class="t" dir="auto">${esc(p.title)}</div><div class="muted small">+ shipping</div></div></a>`;
+}
+async function liveResults(v, q) {
+  const box = v.querySelector('#liveres'); if (!box) return;
+  let page = 0; let busy = false;
+  const more = async () => {
+    if (busy) return; busy = true;
+    const grid = box.querySelector('.grid'); const btn = box.querySelector('#livemore');
+    if (btn) btn.disabled = true;
+    try {
+      const d = await api(`/api/live/search?${new URLSearchParams({ q, page: String(page + 1) })}`);
+      if (!v.contains(box)) return;
+      page = d.page;
+      if (!d.items.length && !grid) { box.innerHTML = ''; return; }
+      if (!grid) box.innerHTML = `<section><div class="sechead"><h2>${KinanLang.t('More from our global catalogue')}</h2></div><div class="grid"></div><div style="text-align:center;padding:16px 0" id="livemorewrap"></div></section>`;
+      box.querySelector('.grid').insertAdjacentHTML('beforeend', d.items.map(liveCard).join(''));
+      const wrap = box.querySelector('#livemorewrap');
+      wrap.innerHTML = d.has_more && page < 10 ? `<button type="button" class="btn ghost" id="livemore">${KinanLang.t('Show more products')}</button>` : '';
+      wrap.querySelector('#livemore')?.addEventListener('click', () => { void more(); });
+    } catch (e) {
+      // 404: switched off; 503: busy. The shop's own results are already on screen, so stay quiet.
+      if (btn) { btn.disabled = false; btn.textContent = KinanLang.t('Try again'); }
+      console.warn('[live] search', e.message);
+    } finally { busy = false; }
+  };
+  await more();
+}
+async function livePage(id) {
+  const v = $('#view');
+  v.innerHTML = `<div class="pagehead"><div><a class="back" href="javascript:history.back()">${ICONS.back} ${KinanLang.t('Back')}</a></div></div>${skeletonGrid()}`;
+  let p;
+  try { p = await api(`/api/live/${encodeURIComponent(id)}`); } catch (e) {
+    if (location.hash !== `#/lv/${id}`) return;
+    v.innerHTML = `<div class="empty" role="alert"><h3>${KinanLang.t('Product not available')}</h3><p>${esc(e.message || '')}</p><a class="btn" href="#/">${KinanLang.t('Continue shopping')}</a></div>`;
+    return;
+  }
+  if (location.hash !== `#/lv/${id}`) return;
+  if (p.redirect) { location.replace(`#/p/${p.id}`); return; }
+  const skus = p.skus || [];
+  let sku = skus[0] || null; let qty = 1;
+  const imgs = [...new Set([...(p.images || []), ...skus.map((s) => s.image).filter(Boolean)])].slice(0, 16);
+  v.innerHTML = `<div class="pagehead"><div><a class="back" href="javascript:history.back()">${ICONS.back} ${KinanLang.t('Back')}</a></div></div>
+    <div class="pdp">
+      <div class="gallery"><div class="xstrip" id="lvimgs">${imgs.map((u) => `<div class="ph">${K.img(u, 700, 'alt="" loading="lazy"')}</div>`).join('') || noImg}</div></div>
+      <div class="stack" style="gap:12px">
+        <h1 dir="auto" style="font-size:1.25rem;margin:0">${esc(p.title)}</h1>
+        <div class="price" style="font-size:1.4rem;font-weight:700" id="lvprice">${sku ? money(sku.price, p.currency) : ''}</div>
+        ${skus.length > 1 ? `<label class="stack" style="gap:4px"><span class="muted small">${KinanLang.t('Option')}</span><select id="lvsku">${skus.map((s, i) => `<option value="${i}">${esc(s.props || `#${i + 1}`)} — ${money(s.price, p.currency)}</option>`).join('')}</select></label>` : ''}
+        <label class="row" style="gap:8px"><span class="muted small">${KinanLang.t('Qty')}</span><input id="lvqty" type="number" min="1" max="99" value="1" style="width:80px"></label>
+        <div class="muted small" id="lvdelivery">${DeliveryCountry.get() ? KinanLang.t('Checking delivery…') : esc(cs('productOnly'))}</div>
+        ${sku ? `<button type="button" class="btn" id="lvadd">${KinanLang.t('Add to cart')}</button>` : `<p class="muted">${KinanLang.t('Out of stock')}</p>`}
+        ${p.description ? `<details><summary>${KinanLang.t('Description')}</summary><p dir="auto" style="white-space:pre-line">${esc(p.description)}</p></details>` : ''}
+      </div>
+    </div>`;
+  const deliveryLine = async () => {
+    const el = v.querySelector('#lvdelivery'); const cc = DeliveryCountry.get();
+    if (!el || !cc || !sku) return;
+    try {
+      const d = await api(`/api/live/${encodeURIComponent(id)}/delivery?${new URLSearchParams({ sku: sku.mp_sku_id })}`);
+      if (!v.contains(el)) return;
+      el.textContent = d.available ? `${KinanLang.t('Delivery')}: ${d.min_days}–${d.max_days} ${KinanLang.t('days')} · ${marketName(cc)}` : `${KinanLang.t('Not available for delivery to')} ${marketName(cc)}`;
+      const add = v.querySelector('#lvadd'); if (add) add.disabled = !d.available;
+    } catch { el.textContent = ''; }
+  };
+  v.querySelector('#lvsku')?.addEventListener('change', (e) => { sku = skus[Number(e.target.value)] || skus[0]; v.querySelector('#lvprice').innerHTML = money(sku.price, p.currency); void deliveryLine(); });
+  v.querySelector('#lvqty')?.addEventListener('change', (e) => { qty = Math.min(99, Math.max(1, Math.floor(Number(e.target.value) || 1))); e.target.value = qty; });
+  v.querySelector('#lvadd')?.addEventListener('click', async (e) => {
+    if (!requireBuyer(`/lv/${id}`)) return;
+    const btn = e.currentTarget; btn.disabled = true; const label = btn.textContent; btn.textContent = KinanLang.t('Adding…');
+    try {
+      // the server re-reads price and stock and creates the real product; the cart then works as for any product
+      const out = await api(`/api/live/${encodeURIComponent(id)}/cart`, 'POST', { sku: sku.mp_sku_id });
+      Cart.add({ listing_id: out.listing_id, mp_sku_id: out.mp_sku_id, qty, title: p.title, direct: true, props: skus.length > 1 ? variantLabel(sku.props) : '', price: out.price, currency: out.currency, image: sku.image || p.images[0] || null });
+      if (out.price !== sku.price) toast(`${KinanLang.t('Price updated')}: ${money(out.price, out.currency)}`);
+      else toast(KinanLang.t('Added to cart'));
+      location.hash = `#/p/${out.listing_id}`;
+    } catch (err) {
+      toast(err.message || KinanLang.t('Try again'));
+      btn.disabled = false; btn.textContent = label;
+    }
+  });
+  void deliveryLine();
+}
+
 const Pdp = (() => {
   const FRESH = 120e3; const cache = new Map(); const inflight = new Map(); const cards = new Map();
   const key = (id) => `${id}|${window.KinanCountry || ''}`;

@@ -180,3 +180,15 @@ test('settings are validated and the storage report is read-only', () => {
   assert.strictEqual(rep.idle_after_days, 7, 'minimum window');
   assert.strictEqual(db.listings.all().length, n, 'report removes nothing');
 });
+
+test('shop page: live results and live product page are wired, and only shown when the server says so', () => {
+  const html = fs.readFileSync(path.join(__dirname, '..', 'public', 'shop.html'), 'utf8');
+  assert.ok(html.includes("[/^#\\/lv\\/([\\w-]+)$/, livePage]"), 'route for live product pages');
+  assert.ok(html.includes("q && cfg.live_catalog ? '<div id=\"liveres\"></div>'"), 'live results only when switched on');
+  assert.ok(html.includes('if (q && cfg.live_catalog) void liveResults(v, q);'));
+  assert.ok(/\/api\/live\/\$\{encodeURIComponent\(id\)\}\/cart`, 'POST'/.test(html), 'add to cart goes through the server');
+  assert.ok(/requireBuyer\(`\/lv\/\$\{id\}`\)/.test(html), 'sign-in before materialising');
+  const server = fs.readFileSync(path.join(__dirname, '..', 'src', 'server.js'), 'utf8');
+  assert.ok(server.includes("live_catalog: require('./services/aeLive').ready()"), 'public config flag');
+  assert.strictEqual(L.ready(), false, 'flag is false while switched off');
+});
