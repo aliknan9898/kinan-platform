@@ -86,6 +86,20 @@ Register a URL scheme in the app (e.g. `myseller://`) and pass it as `return_to`
 country are in the item prices), `consolidation_saving` (what grouping the cart into its real parcels saves; taken off the
 total) and `parcels`. A parcel that crosses a value threshold adds the difference to `import_fee`.
 
+## Live AliExpress catalogue (on demand, `services/aeLive.js`)
+Products are fetched from AliExpress when a shopper asks and kept only in a size-limited in-memory cache; a listing is
+created only when a shopper adds the product to the cart. Off by default: every public route answers `404` until an
+admin sets `enabled: true`. Product ids are opaque (`lv_…`); supplier ids, costs and exact stock are never returned.
+
+| Method | Path | Who | Notes |
+|---|---|---|---|
+| GET | `/api/live/search?q=&page=&country=` | public | `{ q, page, items[{ id, live, title, image, min_price, currency, rating }], has_more }`. An item with `live: false` already exists as a listing: open `/api/catalog/:id` |
+| GET | `/api/live/:id?country=` | public | Live product page `{ id, live, title, description, images, skus[{ mp_sku_id, props, opts, image, price, in_stock, low_stock }], min_price, available }`, or `{ id, live: false, redirect }` when it is already a listing |
+| GET | `/api/live/:id/delivery?country=&sku=` | public | `{ country, available, min_days, max_days, fee, currency, reason? }` |
+| POST | `/api/live/:id/cart` | buyer | Body `{ sku }` (variant id from the live page, optional). Re-reads price and stock from AliExpress, creates or reuses the listing, records delivery for the country. Returns `{ listing_id, mp_sku_id, price, currency }` — put these in the cart as usual. `409` out of stock / under review, `422` not sold by Kinan, `503` catalogue busy (retry) |
+| GET/PUT | `/api/admin/ae-live` | admin | Status and settings: `enabled`, `pause_bulk_import` (default true: the bulk importer stops while live is on), `markup_pct` (null = importer's), `search_ttl_min`, `product_ttl_min`, `delivery_ttl_min`, `max_cache_mb`, `max_pending_calls`, `page_size` |
+| GET | `/api/admin/ae-live/storage?days=60` | admin | Read-only report: AliExpress listings, their size, eligibility documents, and products no cart, wishlist or order used in `days`. Removes nothing |
+
 ## Native app additions (Kinan Shop iOS / Android)
 | Method | Path | Who | Notes |
 |---|---|---|---|

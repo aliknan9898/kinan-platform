@@ -440,6 +440,12 @@ r('GET', '/api/catalog/:id', null, async ({ req, url, params }) => {
   // prefetch=1: the shop fetched it ahead of a tap (Pdp in shop.html) — not a product view; the real open counts it
   const out = catalog.buyerListing(params.id, cc); if (url.searchParams.get('prefetch') !== '1') { try { ops.countView(db.listings.get(params.id), clientIp(req)); } catch { /* stats are best effort */ } } return out; });
 r('GET', '/api/catalog/:id/reviews', null, async ({ params }) => growth.reviewsFor(params.id));
+// Live AliExpress catalogue (services/aeLive.js): fetched on demand, cached in memory with a size limit, stored only
+// when a shopper adds a product to the cart. Answers 404 while the owner has not switched it on.
+r('GET', '/api/live/search', null, async ({ req, url }) => { throttleLight(req); return require('./services/aeLive').search({ q: url.searchParams.get('q'), page: url.searchParams.get('page'), country: countryOf(req, url) }); });
+r('GET', '/api/live/:id', null, async ({ req, url, params }) => { throttleLight(req); return require('./services/aeLive').product(params.id, { country: countryOf(req, url) }); });
+r('GET', '/api/live/:id/delivery', null, async ({ req, url, params }) => { throttleLight(req); return require('./services/aeLive').delivery(params.id, { country: countryOf(req, url), sku: url.searchParams.get('sku') }); });
+r('POST', '/api/live/:id/cart', BUYER, async ({ req, url, params }) => { throttleLight(req); const b = await readJson(req); return require('./services/aeLive').materialize(params.id, { country: countryOf(req, url), sku: b.sku ? String(b.sku).slice(0, 40) : null }); });
 r('GET', '/api/shops', null, async ({ req, url }) => url.searchParams.has('q') ? shopSvc.searchShops(url.searchParams.get('q')) : shopSvc.listShops(reqLang(req)));
 r('GET', '/api/shops/:id', null, async ({ req, params }) => shopSvc.getShop(params.id, reqLang(req)));
 r('GET', '/api/shops/:id/reviews', null, async ({ params, url }) => shopSvc.shopReviews(params.id, url.searchParams.get('offset')));
@@ -1401,6 +1407,9 @@ r('GET', '/api/admin/ae-sourcing', ADMIN, async () => require('./services/aeSour
 r('PUT', '/api/admin/ae-sourcing', ADMIN, async ({ req }) => require('./services/aeSourcing').savePrefs(await readJson(req)));
 r('POST', '/api/admin/ae-sourcing/run', ADMIN, async ({ req }) => { const A = require('./services/aeSourcing'); if (A._running()) throw httpError(409, 'Already running'); const n = Number((await readJson(req)).count) || undefined; require('./cj/client').background(() => A.run({ count: n }, 'admin')).catch((e) => console.warn('[ae-sourcing]', e.message)); return { started: true }; });
 r('POST', '/api/admin/ae-sourcing/stop', ADMIN, async () => require('./services/aeSourcing').stop());
+r('GET', '/api/admin/ae-live', ADMIN, async () => require('./services/aeLive').status());
+r('PUT', '/api/admin/ae-live', ADMIN, async ({ req }) => require('./services/aeLive').saveSettings(await readJson(req)));
+r('GET', '/api/admin/ae-live/storage', ADMIN, async ({ url }) => require('./services/aeLive').storageReport({ days: url.searchParams.get('days') }));
 // eBay: the owner's own stock (fixed price, sent from Malta), published only when the owner presses Publish
 r('GET', '/api/admin/ebay/own', ADMIN, async () => require('./services/ebayOwn').view());
 r('PUT', '/api/admin/ebay/own/:key', ADMIN, async ({ req, params }) => require('./services/ebayOwn').save(params.key, await readJson(req)));
