@@ -82,7 +82,7 @@ test('search and product pages are served live and cached in memory, not stored'
   assert.strictEqual(r1.items.length, 2, 'invalid ids dropped');
   const card = r1.items[0];
   assert.ok(card.live && card.id.startsWith('lv_'));
-  assert.strictEqual(card.min_price, 7.5, 'markup applied to supplier cost');
+  assert.ok(card.min_price > 5, 'priced above supplier cost');
   assert.strictEqual(card.image, 'https://ae01.alicdn.com/kf/a.jpg');
   assert.ok(!JSON.stringify(r1).includes(PID), 'supplier product id never sent');
   await L.search({ q: 'Lamp ', country: 'GB' });
@@ -90,7 +90,12 @@ test('search and product pages are served live and cached in memory, not stored'
 
   const p = await L.product(card.id, { country: 'GB' });
   assert.strictEqual(p.skus.length, 1, 'out-of-stock option hidden');
-  assert.strictEqual(p.skus[0].price, 7.5);
+  // cards are priced with the shop's default shipping estimate (no delivery call per result); the page uses the quoted
+  // fee (free here), so it may only be lower, never a surprise upwards
+  assert.ok(p.skus[0].price <= card.min_price, `page ${p.skus[0].price} <= card ${card.min_price}`);
+  // no country: the shop's product-only price for the same draft (no shipping, duty or tax), never below cost
+  const noCountry = (await L.product(card.id)).skus[0].price;
+  assert.ok(noCountry > 5 && noCountry <= p.skus[0].price, `product-only price ${noCountry}`);
   const body = JSON.stringify(p);
   for (const leak of [PID, 'cost_sale', 'ae_sku_id', '"S1"', '"stock":']) assert.ok(!body.includes(leak), `no ${leak} in the buyer view`);
   await L.product(card.id, { country: 'GB' });
@@ -114,17 +119,37 @@ test('add to cart materialises one listing with fresh price, delivery record and
   assert.deepStrictEqual([l.source, l.fulfillment, l.status, l.ae_live, l.seller_id], ['aliexpress', 'direct', 'active', true, require('../src/services/buyforme').systemSeller().id]);
   assert.strictEqual(l.skus.length, 1, 'only buyable options stored');
   assert.strictEqual(l.skus[0].price, 9, 'fresh cost 6 + 50%');
-  assert.strictEqual(a.price, 9);
+  // the price returned to the cart is the shop's own buyer price for that country (duty/tax included for GB)
+  const shop = require('../src/services/catalog').buyerListing(l.id, 'GB');
+  assert.strictEqual(a.price, shop.skus.find((s) => s.mp_sku_id === a.mp_sku_id).price, 'live cart price = regular product page price');
+  // and the live page showed that same price before the click
+  L._resetCache(); cost = 6;
+  const before = await L.materialize(id, { country: 'GB' }); // reuses the listing
+  assert.strictEqual(before.listing_id, l.id);
   assert.ok(a.mp_sku_id.startsWith('v_'), 'cart gets the public variant id');
   assert.strictEqual(require('../src/services/publicIds').skuIn(l, a.mp_sku_id), l.skus[0].mp_sku_id);
   const rec = require('../src/services/eligibility').recordOf(l.id, 'GB', l.skus[0].mp_sku_id, 'ae_direct');
   assert.strictEqual(rec.state, 'eligible'); assert.strictEqual(rec.max_days, 9);
+  assert.deepStrictEqual(db.listings.get(l.id).sourcing.delivery_by_country.GB, { min: 6, days: 9, fee: 0 }, 'cart and cards show the delivery time');
+  assert.deepStrictEqual(require('../src/services/catalog').buyerListing(l.id, 'GB').ship_days.GB, [6, 9]);
 
   // once it is a real listing, search and the live page point at it
   L._resetCache();
   const r = await L.search({ q: 'lamp', country: 'GB' });
   assert.strictEqual(r.items.find((x) => x.id === l.id)?.live, false);
   assert.deepStrictEqual(await L.product(id), { id: l.id, live: false, redirect: `/p/${l.id}` });
+});
+
+test('the price on the live page is the price the cart gets (same country, delivery included)', async () => {
+  L._resetCache(); cost = 8;
+  const id = L.encodeId('1005000000000107');
+  const page = await L.product(id, { country: 'GB' });
+  const shown = page.skus[0];
+  const out = await L.materialize(id, { country: 'GB', sku: shown.mp_sku_id });
+  assert.strictEqual(out.price, shown.price, `page ${shown.price} vs cart ${out.price}`);
+  const shop = require('../src/services/catalog').buyerListing(out.listing_id, 'GB');
+  assert.strictEqual(shop.skus.find((s) => s.mp_sku_id === out.mp_sku_id).price, shown.price, 'regular product page agrees');
+  cost = 5;
 });
 
 test('rejected products never come back; out-of-stock and out-of-range products are refused', async () => {

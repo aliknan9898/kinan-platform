@@ -76,6 +76,28 @@ function requireReady() {
 const markupPct = () => { const m = settings().markup_pct; return Number(m) > 0 ? Number(m) : require('./aeSourcing').prefs().markup_pct; };
 const priceOf = (cost) => money(Math.max(0.5, Number(cost) * (1 + markupPct() / 100)));
 
+/**
+ * The listing a live product would become (never stored). Shown prices go through the shop's own buyer pricing
+ * (catalog.buyerPrice: landed price with duty and tax for Kinan's own products, charm pricing, deals) on this draft,
+ * so the live page, the cart and checkout show the same figure.
+ */
+function draftListing(p, delivery = null) {
+  return {
+    // The stored listing reads this country's shipping fee from its eligibility record (landed.aeShip). The draft has no
+    // record (it is never stored), so the same quoted fee is given through the fields aeShip falls back to: with gb_fee
+    // and eu_fee both set to it, aeShip returns that fee for any country. The draft is only used for this one country.
+    ...(delivery ? { sourcing: { source: 'aliexpress', live: true, from: delivery.from || null,
+      ...(typeof delivery.fee === 'number' && delivery.fee >= 0 ? { gb_fee: delivery.fee, eu_fee: delivery.fee } : {}),
+      delivery_by_country: { [delivery.cc]: { min: delivery.min, days: delivery.days, fee: delivery.fee } } } } : {}),
+    id: `lvd_${p.ae_product_id}`, seller_id: require('./buyforme').systemSeller().id, source: 'aliexpress', fulfillment: 'direct',
+    ae_product_id: p.ae_product_id, item_type: 'ALIEXPRESS', title: p.title, images: p.images || [], currency: config.currency, status: 'active',
+    skus: (p.skus || []).filter((s) => s.stock > 0).map((s) => ({ ...s, price: priceOf(s.cost_sale) }))
+  };
+}
+function shownPrice(l, s, cc) {
+  try { const out = require('./catalog').buyerPrice(l, s, cc || null); return Number(out.price) > 0 ? money(out.price) : s.price; } catch { return s.price; }
+}
+
 // ---------------- cache ----------------
 
 let cache = null;
@@ -176,9 +198,10 @@ async function search({ q, page = 1, country } = {}) {
   for (const x of items) {
     const ex = existingListing(x.id);
     if (blocked(ex)) continue;
+    const draft = draftListing({ ae_product_id: x.id, title: x.title, images: x.image ? [x.image] : [], skus: [{ mp_sku_id: 'card', ae_sku_id: 'card', stock: 1, cost_sale: x.cost }] });
     cards.push({
       id: ex && ex.status === 'active' ? ex.id : encodeId(x.id), live: !(ex && ex.status === 'active'),
-      title: x.title, image: x.image ? hosted(x.image) : null, min_price: priceOf(x.cost), currency: config.currency, rating: x.rating
+      title: x.title, image: x.image ? hosted(x.image) : null, min_price: shownPrice(draft, draft.skus[0], country), currency: config.currency, rating: x.rating
     });
   }
   return { q: term, page: pg, items: cards, has_more: items.length >= st.page_size };
@@ -195,10 +218,11 @@ async function productRaw(productId, cc) {
 }
 
 /** Buyer view of a live product. No supplier cost, supplier ids or exact stock leave the server. */
-function toView(publicId, p) {
-  const skus = p.skus.filter((s) => s.stock > 0).map((s) => ({
+function toView(publicId, p, cc, delivery = null) {
+  const draft = draftListing(p, delivery);
+  const skus = draft.skus.map((s) => ({
     mp_sku_id: skuPubLive(p.ae_product_id, s.ae_sku_id || s.mp_sku_id), props: s.props, ...(s.opts ? { opts: s.opts } : {}),
-    ...(s.image ? { image: hosted(s.image) } : {}), price: priceOf(s.cost_sale), in_stock: true, low_stock: s.stock < 5
+    ...(s.image ? { image: hosted(s.image) } : {}), price: shownPrice(draft, s, cc), in_stock: true, low_stock: s.stock < 5
   }));
   return {
     id: publicId, live: true, title: p.title, description: p.description, images: p.images.map(hosted), currency: config.currency,
@@ -217,7 +241,13 @@ async function product(publicId, { country } = {}) {
   const cc = /^[A-Z]{2}$/.test(String(country || '')) ? country : null;
   let p;
   try { p = await productRaw(pid, cc); } catch (e) { if (e.status) throw e; throw httpError(502, 'This product could not be loaded — try again'); }
-  return toView(publicId, p);
+  // with a country, price the draft with its delivery quote (cached) exactly as the real listing will be priced
+  let delivery = null;
+  if (cc) {
+    const s = pickSku(p);
+    try { const q = s ? await deliveryRaw(pid, s.ae_sku_id, cc) : null; if (q && Number(q.days) > 0) delivery = { cc, from: q.from, min: Number(q.min) || Number(q.days), days: Number(q.days), fee: q.fee ?? null }; } catch { /* priced without it */ }
+  }
+  return toView(publicId, p, cc, delivery);
 }
 
 // ---------------- delivery (per country, on demand) ----------------
@@ -287,7 +317,7 @@ async function materialize(publicId, { country, sku } = {}) {
         source_link: `https://www.aliexpress.com/item/${fresh.ae_product_id}.html`, taobao_item_id: null, mp_id: null, item_type: 'ALIEXPRESS',
         title: fresh.title, description: fresh.description, custom_description: true, images: intake.images, own_images: [],
         begin_amount: 1, currency: config.currency, category: require('./shipping').cleanCategory(null),
-        skus: fresh.skus.filter((s) => s.stock > 0).map((s) => ({ ...s, price: priceOf(s.cost_sale) })),
+        skus: draftListing(fresh).skus,
         last_synced_at: now(), sync_error: null, ae_live: true, ae_live_at: now(),
         status: 'active', review: { state: 'approved', decided_at: now(), decided_by: 'ae_live', note: 'Added from the live AliExpress catalogue when a shopper chose it' }
       });
@@ -298,7 +328,7 @@ async function materialize(publicId, { country, sku } = {}) {
     const target = l.skus.find((s) => String(s.ae_sku_id) === String(chosen.ae_sku_id));
     if (!target) throw httpError(409, 'This option is no longer available');
     if (cc) await recordDelivery(l, target, pid, cc);
-    return { listing_id: l.id, mp_sku_id: require('./publicIds').skuPub(l.id, target.mp_sku_id), price: target.price, currency: config.currency };
+    return { listing_id: l.id, mp_sku_id: require('./publicIds').skuPub(l.id, target.mp_sku_id), price: shownPrice(db.listings.get(l.id), target, cc), currency: config.currency };
   })();
   making.set(pid, run);
   try { return await run; } finally { if (making.get(pid) === run) making.delete(pid); }
@@ -317,6 +347,16 @@ async function recordDelivery(l, sku, pid, cc) {
     currency: String(config.currency || 'usd').toUpperCase(), verified_at: now(), expires_at: now() + (ok ? life.eligible : life.unavailable) * 86400e3,
     attempts: 0, next_retry_at: now() + ((ok ? life.eligible : life.unavailable) - 1) * 86400e3, last_error: null
   });
+  // the shop's delivery estimates (cards, cart, product page) read sourcing.delivery_by_country, as for imported products
+  if (ok) {
+    db.listings.update(l.id, (x) => ({
+      ...x,
+      sourcing: {
+        ...(x.sourcing || {}), source: 'aliexpress', live: true, from: q.from || x.sourcing?.from || null,
+        delivery_by_country: { ...(x.sourcing?.delivery_by_country || {}), [cc]: { min: Number(q.min) || Number(q.days), days: Number(q.days), fee: q.fee ?? null } }
+      }
+    }));
+  }
 }
 
 // ---------------- storage report (read-only) ----------------
