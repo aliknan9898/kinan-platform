@@ -46,6 +46,9 @@ Errors: `404` (off / not available), `409` (out of stock / under review), `422` 
    "Price updated". Then open `ProductScreen(listingId)`.
 7. Routing: `lib/routing/app_routes.dart` + `lib/core/deep_link/app_route.dart` — route `/lv/:id`
    (and deep link `kinan.shop/#/lv/:id`).
+   Per `mobile/CLAUDE.md` §3 the deep-link allowlist (`core/deep_link/deep_link_parser.dart`: strict `lv_[A-Za-z0-9_-]{20,77}`),
+   the Android intent-filter, `LINK_PATHS` in `src/services/appLinks.js` and `deploy/well-known/` change together —
+   or leave deep links out of this first version.
 8. l10n (`lib/l10n/*.arb`, en + ar): `liveSectionTitle`, `liveShowMore`, `livePriceUpdated`, `liveBusy`,
    `liveNotAvailable`, `liveDeliveryDays`, `liveNotDeliverable`. Arabic RTL checked.
 
