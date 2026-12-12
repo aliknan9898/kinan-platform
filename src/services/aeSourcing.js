@@ -372,7 +372,14 @@ async function run({ count } = {}, by = 'auto') {
   return st;
 }
 
-async function tick() { const p = prefs(); if (!p.enabled || (!p.local_intake && Number(state().ai_retry_after) > now())) return null; return run({}, 'auto').catch((e) => console.warn('[ae-sourcing]', e.message)); }
+/** The live AliExpress catalogue (aeLive.js) serves products on demand; while it is on, bulk importing can pause. */
+function pausedByLiveCatalog() { try { const L = require('./aeLive'); return L.enabled() && L.settings().pause_bulk_import === true; } catch { return false; } }
+async function tick() {
+  const p = prefs();
+  if (!p.enabled || (!p.local_intake && Number(state().ai_retry_after) > now())) return null;
+  if (pausedByLiveCatalog()) return { skipped: 'live catalogue on — bulk import paused' };
+  return run({}, 'auto').catch((e) => console.warn('[ae-sourcing]', e.message));
+}
 function status() {
   const snapshot = state();
   return { prefs: prefs(), running, current: activeRun, last: snapshot.last || null,
