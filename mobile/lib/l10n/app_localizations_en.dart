@@ -1243,4 +1243,19 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get acBackToAccount => 'Account';
+
+  @override
+  String get ordYourOrders => 'Your orders';
+
+  @override
+  String get ordEmptyTitle => 'No orders yet';
+
+  @override
+  String get ordEmptyBody => 'When you place an order, you can follow it here.';
+
+  @override
+  String get ordStartShopping => 'Start shopping';
+
+  @override
+  String get ordAwaitingPayment => 'This order is waiting for payment.';
 }

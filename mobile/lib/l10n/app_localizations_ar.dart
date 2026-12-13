@@ -1256,4 +1256,19 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get acBackToAccount => 'حسابي';
+
+  @override
+  String get ordYourOrders => 'طلباتك';
+
+  @override
+  String get ordEmptyTitle => 'لا توجد طلبات بعد';
+
+  @override
+  String get ordEmptyBody => 'عندما تطلب، يمكنك متابعة طلبك من هنا.';
+
+  @override
+  String get ordStartShopping => 'ابدأ التسوق';
+
+  @override
+  String get ordAwaitingPayment => 'هذا الطلب بانتظار الدفع.';
 }

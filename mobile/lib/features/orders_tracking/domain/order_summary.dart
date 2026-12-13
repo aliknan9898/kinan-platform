@@ -14,6 +14,7 @@ class OrderSummary {
     this.placedAt,
     this.firstTitle,
     this.imageUrl,
+    this.moreLines = 0,
   });
 
   final String id;
@@ -27,6 +28,9 @@ class OrderSummary {
   final DateTime? placedAt;
   final String? firstTitle;
   final String? imageUrl;
+
+  /// Order lines after the first one (the website's "+N").
+  final int moreLines;
 
   bool get delivered => status == 'delivered';
   bool get closed => const {'cancelled', 'refunded'}.contains(status);

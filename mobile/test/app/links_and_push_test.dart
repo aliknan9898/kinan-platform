@@ -99,7 +99,7 @@ void main() {
     );
     await tester.pumpAndSettle();
     expect(find.byWidgetPredicate((w) => w is OrderDetailScreen && w.orderId == 'o9'), findsOneWidget);
-    expect(find.text('Order o9'), findsOneWidget);
+    expect(find.text('Order O9'), findsOneWidget);
   });
 
   testWidgets('cold start: the tap that launched the app opens once the first screen is up', (tester) async {
@@ -122,7 +122,7 @@ void main() {
     expect(find.text('Shipped\nOrder o3'), findsOneWidget);
     await tester.tap(find.text('View'));
     await tester.pumpAndSettle();
-    expect(find.text('Order o3'), findsWidgets);
+    expect(find.text('Order O3'), findsWidgets);
     expect(find.byWidgetPredicate((w) => w is OrderDetailScreen && w.orderId == 'o3'), findsOneWidget);
   });
 

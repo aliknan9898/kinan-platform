@@ -386,5 +386,10 @@
   "acSavedIntro": "نراسلك عندما ينخفض سعر أحدها أو يعود للتوفر.",
   "acPriceDropped": "انخفض السعر من {price}",
   "acCancel": "إلغاء",
-  "acBackToAccount": "حسابي"
+  "acBackToAccount": "حسابي",
+  "ordYourOrders": "طلباتك",
+  "ordEmptyTitle": "لا توجد طلبات بعد",
+  "ordEmptyBody": "عندما تطلب، يمكنك متابعة طلبك من هنا.",
+  "ordStartShopping": "ابدأ التسوق",
+  "ordAwaitingPayment": "هذا الطلب بانتظار الدفع."
 }

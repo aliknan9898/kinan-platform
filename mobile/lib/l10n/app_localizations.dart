@@ -2410,6 +2410,36 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Account'**
   String get acBackToAccount;
+
+  /// No description provided for @ordYourOrders.
+  ///
+  /// In en, this message translates to:
+  /// **'Your orders'**
+  String get ordYourOrders;
+
+  /// No description provided for @ordEmptyTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'No orders yet'**
+  String get ordEmptyTitle;
+
+  /// No description provided for @ordEmptyBody.
+  ///
+  /// In en, this message translates to:
+  /// **'When you place an order, you can follow it here.'**
+  String get ordEmptyBody;
+
+  /// No description provided for @ordStartShopping.
+  ///
+  /// In en, this message translates to:
+  /// **'Start shopping'**
+  String get ordStartShopping;
+
+  /// No description provided for @ordAwaitingPayment.
+  ///
+  /// In en, this message translates to:
+  /// **'This order is waiting for payment.'**
+  String get ordAwaitingPayment;
 }
 
 class _AppLocalizationsDelegate extends LocalizationsDelegate<AppLocalizations> {

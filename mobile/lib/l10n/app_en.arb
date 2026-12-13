@@ -618,5 +618,10 @@
     }
   },
   "acCancel": "Cancel",
-  "acBackToAccount": "Account"
+  "acBackToAccount": "Account",
+  "ordYourOrders": "Your orders",
+  "ordEmptyTitle": "No orders yet",
+  "ordEmptyBody": "When you place an order, you can follow it here.",
+  "ordStartShopping": "Start shopping",
+  "ordAwaitingPayment": "This order is waiting for payment."
 }

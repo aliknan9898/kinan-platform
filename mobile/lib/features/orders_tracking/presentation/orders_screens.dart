@@ -7,6 +7,9 @@ import 'package:material_ui/material_ui.dart';
 import 'package:uuid/uuid.dart';
 
 import '../../../core/theme/app_colors.dart';
+import '../../../core/ui/kinan_ui.dart';
+import '../../../core/ui/shell_tab.dart';
+import '../../catalog/catalog_module.dart' show StorePage;
 import '../../../core/theme/app_theme.dart';
 import '../../../core/ui/widgets.dart';
 import '../../../l10n/app_localizations.dart';
@@ -31,33 +34,26 @@ String orderStatusText(AppLocalizations t, String status) => switch (status) {
   _ => t.statusAttention,
 };
 
+/// `pill(label, cls)` of the website's ORDER_STATUS table.
+PillTone orderStatusTone(String status) => switch (status) {
+  'delivered' || 'paid' || 'shipped' => PillTone.ok,
+  'cancelled' || 'refunded' || 'attention' => PillTone.bad,
+  'pending_payment' => PillTone.warn,
+  _ => PillTone.neutral,
+};
+
 class OrderStatusChip extends StatelessWidget {
   const OrderStatusChip({super.key, required this.status});
   final String status;
 
   @override
-  Widget build(BuildContext context) {
-    final (bg, fg) = switch (status) {
-      'delivered' => (AppColors.emerald50, AppColors.emerald800),
-      'cancelled' || 'refunded' || 'attention' => (AppColors.errorBackground, AppColors.error),
-      _ => (AppColors.background, AppColors.navy),
-    };
-    return Container(
-      padding: const EdgeInsetsDirectional.symmetric(horizontal: AppSpacing.sm, vertical: 2),
-      decoration: BoxDecoration(
-        color: bg,
-        borderRadius: BorderRadius.circular(999),
-        border: Border.all(color: AppColors.border),
-      ),
-      child: Text(
-        orderStatusText(AppLocalizations.of(context), status),
-        style: Theme.of(context).textTheme.labelSmall?.copyWith(color: fg, fontWeight: FontWeight.w600),
-      ),
-    );
-  }
+  Widget build(BuildContext context) => KPill(orderStatusText(AppLocalizations.of(context), status), tone: orderStatusTone(status));
 }
 
-/// The signed-in customer's orders (guests see the sign-in panel).
+/// Short reference the website shows (`#` + last 8 characters of the id, upper case).
+String orderRef(String id) => (id.length > 8 ? id.substring(id.length - 8) : id).toUpperCase();
+
+/// The signed-in customer's orders (`ordersList()` in public/shop.html); guests see the sign-in panel.
 class OrdersScreen extends StatelessWidget {
   const OrdersScreen({super.key});
 
@@ -67,10 +63,7 @@ class OrdersScreen extends StatelessWidget {
   );
 
   @override
-  Widget build(BuildContext context) => Scaffold(
-    appBar: AppBar(title: Text(AppLocalizations.of(context).ordersTitle)),
-    body: const SignInGate(child: _OrdersList()),
-  );
+  Widget build(BuildContext context) => const StorePage(child: SignInGate(child: _OrdersList()));
 }
 
 class _OrdersList extends ConsumerWidget {
@@ -79,66 +72,115 @@ class _OrdersList extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final t = AppLocalizations.of(context);
+    final type = KinanType.of(context);
     final lang = Localizations.localeOf(context).languageCode;
     return ref
         .watch(ordersListProvider)
         .when(
           loading: () => const LoadingView(),
           error: (e, _) => ErrorView(error: e, onRetry: () => ref.invalidate(ordersListProvider)),
-          data: (orders) => orders.isEmpty
-              ? MessageView(key: const Key('orders.empty'), icon: Icons.receipt_long_outlined, message: t.ordersEmpty)
-              : RefreshIndicator(
-                  onRefresh: () => ref.refresh(ordersListProvider.future),
-                  child: ListView.separated(
-                    padding: const EdgeInsetsDirectional.all(AppSpacing.lg),
-                    itemCount: orders.length,
-                    separatorBuilder: (_, _) => const SizedBox(height: AppSpacing.md),
-                    itemBuilder: (context, i) => _OrderTile(order: orders[i], lang: lang),
+          data: (orders) => RefreshIndicator(
+            onRefresh: () => ref.refresh(ordersListProvider.future),
+            child: ListView(
+              physics: const AlwaysScrollableScrollPhysics(),
+              padding: const EdgeInsetsDirectional.all(AppSpacing.page),
+              children: [
+                Text(t.ordYourOrders, style: type.h1),
+                const SizedBox(height: AppSpacing.lg),
+                if (orders.isEmpty)
+                  KEmptyState(
+                    key: const Key('orders.empty'),
+                    title: t.ordEmptyTitle,
+                    message: t.ordEmptyBody,
+                    action: KButton(label: t.ordStartShopping, onPressed: () => ref.read(shellTabProvider.notifier).show(ShellTab.shop)),
+                  )
+                else
+                  KPanel(
+                    padding: EdgeInsetsDirectional.zero,
+                    child: Column(
+                      children: [
+                        for (final (i, o) in orders.indexed) ...[
+                          if (i > 0) Divider(height: 1, color: context.k.line),
+                          _OrderRow(order: o, lang: lang),
+                        ],
+                      ],
+                    ),
                   ),
-                ),
+              ],
+            ),
+          ),
         );
   }
 }
 
-class _OrderTile extends StatelessWidget {
-  const _OrderTile({required this.order, required this.lang});
+/// `.orderrow`: thumbnail, title, "#REF · date · N items", total and status pill.
+class _OrderRow extends StatelessWidget {
+  const _OrderRow({required this.order, required this.lang});
   final OrderSummary order;
   final String lang;
 
   @override
   Widget build(BuildContext context) {
     final t = AppLocalizations.of(context);
+    final k = context.k;
+    final type = KinanType.of(context);
     final placed = order.placedAt;
-    return Card(
-      child: InkWell(
-        key: Key('orders.${order.id}'),
-        onTap: () => Navigator.of(context).push(OrderDetailScreen.route(order.id)),
-        child: Padding(
-          padding: const EdgeInsetsDirectional.all(AppSpacing.md),
-          child: Row(
-            children: [
-              ClipRRect(
-                borderRadius: AppRadius.control,
-                child: SizedBox.square(dimension: 64, child: NetImage(order.imageUrl)),
+    return InkWell(
+      key: Key('orders.${order.id}'),
+      onTap: () => Navigator.of(context).push(OrderDetailScreen.route(order.id)),
+      child: Padding(
+        padding: const EdgeInsetsDirectional.all(AppSpacing.md),
+        child: Row(
+          children: [
+            ClipRRect(
+              borderRadius: AppRadius.md,
+              child: ColoredBox(
+                color: k.soft,
+                child: SizedBox.square(dimension: 56, child: order.imageUrl == null ? null : NetImage(order.imageUrl)),
               ),
-              const SizedBox(width: AppSpacing.md),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(order.firstTitle ?? t.linkOrderTitle(order.id), maxLines: 1, overflow: TextOverflow.ellipsis),
-                    Text(
-                      [if (placed != null) DateFormat.yMMMd(lang).format(placed.toLocal()), t.orderItems(order.itemCount)].join(' · '),
-                      style: Theme.of(context).textTheme.bodySmall,
+            ),
+            const SizedBox(width: AppSpacing.md),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text.rich(
+                    TextSpan(
+                      text: order.firstTitle ?? t.linkOrderTitle(orderRef(order.id)),
+                      children: [
+                        if (order.moreLines > 0)
+                          TextSpan(
+                            text: ' +${order.moreLines}',
+                            style: type.body(size: 13, color: k.muted),
+                          ),
+                      ],
                     ),
-                    const SizedBox(height: AppSpacing.xs),
-                    OrderStatusChip(status: order.status),
-                  ],
-                ),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: type.body(size: 14, weight: FontWeight.w600),
+                  ),
+                  const SizedBox(height: 2),
+                  Text(
+                    [
+                      '#${orderRef(order.id)}',
+                      if (placed != null) DateFormat.yMMMd(lang).format(placed.toLocal()),
+                      t.orderItems(order.itemCount),
+                    ].join(' · '),
+                    style: type.body(size: 13, color: k.muted),
+                  ),
+                ],
               ),
-              PriceText(order.total),
-            ],
-          ),
+            ),
+            const SizedBox(width: AppSpacing.sm),
+            Column(
+              crossAxisAlignment: CrossAxisAlignment.end,
+              children: [
+                PriceText(order.total),
+                const SizedBox(height: 4),
+                OrderStatusChip(status: order.status),
+              ],
+            ),
+          ],
         ),
       ),
     );
@@ -156,9 +198,8 @@ class OrderDetailScreen extends StatelessWidget {
   );
 
   @override
-  Widget build(BuildContext context) => Scaffold(
-    appBar: AppBar(title: Text(AppLocalizations.of(context).linkOrderTitle(orderId))),
-    body: SignInGate(child: _OrderDetail(orderId: orderId)),
+  Widget build(BuildContext context) => StorePage(
+    child: SignInGate(child: _OrderDetail(orderId: orderId)),
   );
 }
 
@@ -197,6 +238,31 @@ class _OrderDetailState extends ConsumerState<_OrderDetail> {
     }
   }
 
+  /// The website's page head: "← Orders", "Order REF" and the status pill.
+  Widget _head(BuildContext context, {String? status}) {
+    final t = AppLocalizations.of(context);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        KBackLink(label: t.ordersTitle, onTap: () => Navigator.of(context).maybePop()),
+        const SizedBox(height: 6),
+        Row(
+          children: [
+            Expanded(child: Text(t.linkOrderTitle(orderRef(widget.orderId)), style: KinanType.of(context).h1)),
+            if (status != null) OrderStatusChip(status: status),
+          ],
+        ),
+      ],
+    );
+  }
+
+  Widget _withHead(BuildContext context, Widget body) => Column(
+    children: [
+      Padding(padding: const EdgeInsetsDirectional.fromSTEB(AppSpacing.page, AppSpacing.page, AppSpacing.page, 0), child: _head(context)),
+      Expanded(child: body),
+    ],
+  );
+
   @override
   Widget build(BuildContext context) {
     final t = AppLocalizations.of(context);
@@ -204,16 +270,18 @@ class _OrderDetailState extends ConsumerState<_OrderDetail> {
     return ref
         .watch(orderTrackingProvider(widget.orderId))
         .when(
-          loading: () => const LoadingView(),
-          error: (e, _) => ErrorView(error: e, onRetry: () => ref.invalidate(orderTrackingProvider(widget.orderId))),
+          loading: () => _withHead(context, const LoadingView()),
+          error: (e, _) => _withHead(context, ErrorView(error: e, onRetry: () => ref.invalidate(orderTrackingProvider(widget.orderId)))),
           data: (o) => RefreshIndicator(
             onRefresh: () => ref.refresh(orderTrackingProvider(widget.orderId).future),
             child: ListView(
-              padding: const EdgeInsetsDirectional.all(AppSpacing.lg),
+              padding: const EdgeInsetsDirectional.all(AppSpacing.page),
               children: [
+                _head(context, status: o.status),
+                const SizedBox(height: AppSpacing.md),
                 Row(
                   children: [
-                    Expanded(child: OrderStatusChip(status: o.status)),
+                    const Spacer(),
                     if (o.window != null)
                       Text(
                         o.window!.unit == DayUnit.businessDays
@@ -225,7 +293,14 @@ class _OrderDetailState extends ConsumerState<_OrderDetail> {
                 ),
                 if (o.status == 'pending_payment') ...[
                   const SizedBox(height: AppSpacing.lg),
-                  FilledButton(key: const Key('order.pay'), onPressed: _paying ? null : _pay, child: Text(t.orderPayNow)),
+                  KPanel(
+                    child: Row(
+                      children: [
+                        Expanded(child: Text(t.ordAwaitingPayment)),
+                        KButton(key: const Key('order.pay'), label: t.orderPayNow, busy: _paying, onPressed: _paying ? null : _pay),
+                      ],
+                    ),
+                  ),
                 ],
                 if (o.consolidation != null) ...[const SizedBox(height: AppSpacing.lg), ConsolidationCard(progress: o.consolidation!)],
                 const SizedBox(height: AppSpacing.lg),

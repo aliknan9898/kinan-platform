@@ -20,7 +20,8 @@ class OrdersRepositoryImpl implements OrdersRepository {
       itemCount: lines.fold(0, (n, l) => n + (l.intOrNull('qty') ?? 1)),
       placedAt: r.timeOrNull('created_at'),
       firstTitle: lines.isEmpty ? null : lines.first.strOrNull('title'),
-      imageUrl: lines.isEmpty ? null : lines.first.strOrNull('image'),
+      imageUrl: lines.map((l) => l.strOrNull('image')).nonNulls.where((u) => u.isNotEmpty).firstOrNull,
+      moreLines: lines.isEmpty ? 0 : lines.length - 1,
     );
   });
 }
