@@ -7,8 +7,10 @@ import '../../core/di/providers.dart';
 import '../../core/session/session_controller.dart';
 import '../auth/auth_module.dart';
 import 'data/account_deletion_repository_impl.dart';
+import 'data/account_profile_repository_impl.dart';
 import 'domain/account_deletion_repository.dart';
 import 'domain/account_deletion_service.dart';
+import 'domain/account_profile.dart';
 
 final accountDeletionRepositoryProvider = Provider<AccountDeletionRepository>(
   (ref) => AccountDeletionRepositoryImpl(ref.watch(apiClientProvider)),
@@ -24,3 +26,10 @@ final accountDeletionServiceProvider = Provider<AccountDeletionService>(
     onWiped: () => ref.read(sessionProvider.notifier).becameGuest(),
   ),
 );
+
+final accountProfileRepositoryProvider = Provider<AccountProfileRepository>(
+  (ref) => AccountProfileRepositoryImpl(ref.watch(kinanApiClientProvider)),
+);
+
+/// The signed-in customer's address book (server-side only; nothing is kept on the phone).
+final addressBookProvider = FutureProvider.autoDispose<AddressBook>((ref) => ref.watch(accountProfileRepositoryProvider).addresses());

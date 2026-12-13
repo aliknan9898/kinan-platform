@@ -6,6 +6,7 @@ import 'package:dio/dio.dart' show Options;
 import '../error/api_exception.dart';
 import '../money/money.dart';
 import 'api_client.dart';
+import 'interceptors/auth_interceptor.dart';
 import 'interceptors/idempotency_interceptor.dart';
 
 /// Every backend path the app calls, relative to the API base (`https://kinan.shop/api/`). One place to compare with
@@ -123,8 +124,18 @@ class KinanApiClient {
   Future<T> getObject<T>(String path, T Function(JsonReader r) decode, {Map<String, dynamic>? query}) async =>
       decode(JsonReader(_object(await _api.get<Object?>(path, query: query))));
 
-  Future<T> postObject<T>(String path, Object? body, T Function(JsonReader r) decode, {String? idempotencyKey}) async {
-    final options = idempotencyKey == null ? null : _withKey(idempotencyKey);
+  /// [credentialCheck]: a 401 means "the password typed is wrong", not "the session ended" (no refresh, no sign-out).
+  Future<T> postObject<T>(
+    String path,
+    Object? body,
+    T Function(JsonReader r) decode, {
+    String? idempotencyKey,
+    bool credentialCheck = false,
+  }) async {
+    var options = idempotencyKey == null ? null : _withKey(idempotencyKey);
+    if (credentialCheck) {
+      options = (options ?? Options()).copyWith(extra: {...?options?.extra, AuthInterceptor.authIsCredentialCheck: true});
+    }
     return decode(JsonReader(_object(await _api.post<Object?>(path, data: body, options: options))));
   }
 

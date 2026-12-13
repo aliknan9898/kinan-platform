@@ -863,3 +863,84 @@ class KFold extends StatelessWidget {
     );
   }
 }
+
+/// `details.panel.acct-section`: a folding panel with a bold 54px summary and a jade chevron; any content inside.
+class KDisclosure extends StatelessWidget {
+  const KDisclosure({super.key, required this.title, required this.children, this.initiallyExpanded = false});
+  final String title;
+  final List<Widget> children;
+  final bool initiallyExpanded;
+
+  @override
+  Widget build(BuildContext context) {
+    final k = context.k;
+    return KPanel(
+      padding: EdgeInsetsDirectional.zero,
+      child: Theme(
+        data: Theme.of(context).copyWith(dividerColor: Colors.transparent),
+        child: Material(
+          type: MaterialType.transparency,
+          child: ExpansionTile(
+            initiallyExpanded: initiallyExpanded,
+            minTileHeight: 54,
+            iconColor: k.jade,
+            collapsedIconColor: k.jade,
+            tilePadding: const EdgeInsetsDirectional.symmetric(horizontal: 16),
+            title: Text(title, style: KinanType.of(context).body(weight: FontWeight.w700)),
+            expandedCrossAxisAlignment: CrossAxisAlignment.stretch,
+            childrenPadding: const EdgeInsetsDirectional.fromSTEB(16, 0, 16, 16),
+            children: [Column(crossAxisAlignment: CrossAxisAlignment.stretch, spacing: 12, children: children)],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// `.acrow`: icon, bold title with a muted line under it, and a chevron; one tap target.
+class KLinkRow extends StatelessWidget {
+  const KLinkRow({super.key, required this.leading, required this.title, this.subtitle, required this.onTap, this.trailing});
+  final Widget leading;
+  final String title;
+  final String? subtitle;
+  final VoidCallback onTap;
+  final Widget? trailing;
+
+  @override
+  Widget build(BuildContext context) {
+    final k = context.k;
+    final type = KinanType.of(context);
+    return InkWell(
+      onTap: onTap,
+      borderRadius: AppRadius.md,
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(minHeight: 48),
+        child: Padding(
+          padding: const EdgeInsetsDirectional.symmetric(vertical: 6),
+          child: Row(
+            spacing: 12,
+            children: [
+              Container(
+                width: 36,
+                height: 36,
+                alignment: Alignment.center,
+                decoration: BoxDecoration(color: k.chip, borderRadius: AppRadius.md),
+                child: leading,
+              ),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(title, style: type.body(weight: FontWeight.w700)),
+                    if (subtitle != null) Text(subtitle!, style: type.body(size: 13, color: k.muted)),
+                  ],
+                ),
+              ),
+              trailing ?? Icon(Directionality.of(context) == TextDirection.rtl ? Icons.chevron_left : Icons.chevron_right, color: k.muted),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}

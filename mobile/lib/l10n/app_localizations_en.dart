@@ -1031,4 +1031,216 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get whyVariantNotFound => 'This option is no longer available.';
+
+  @override
+  String get signInToKinan => 'Sign in to Kinan';
+
+  @override
+  String get createKinanAccount => 'Create your Kinan account';
+
+  @override
+  String get signInTab => 'Sign in';
+
+  @override
+  String get createAccountTab => 'Create account';
+
+  @override
+  String get forgotPassword => 'Forgot your password?';
+
+  @override
+  String get registerAgree => 'At least 8 characters. By creating an account you agree to the';
+
+  @override
+  String get termsOfService => 'Terms of Service';
+
+  @override
+  String get andWord => 'and';
+
+  @override
+  String get privacyPolicy => 'Privacy Policy';
+
+  @override
+  String get fieldNameShort => 'Name';
+
+  @override
+  String get signedInToast => 'Signed in';
+
+  @override
+  String get welcomeToast => 'Welcome to Kinan';
+
+  @override
+  String get orWithEmail => 'or with email';
+
+  @override
+  String get acKinanCustomer => 'Kinan customer';
+
+  @override
+  String get acYourOrders => 'Your orders';
+
+  @override
+  String get acProfileSecurity => 'Profile and security';
+
+  @override
+  String get acYourName => 'Your name';
+
+  @override
+  String get acEmail => 'E-mail';
+
+  @override
+  String get acSaveName => 'Save name';
+
+  @override
+  String get acChangePassword => 'Change password';
+
+  @override
+  String get acCurrentPassword => 'Current password';
+
+  @override
+  String get acNewPassword => 'New password';
+
+  @override
+  String get acPasswordHint => 'At least 8 characters. You stay signed in here; other devices are signed out.';
+
+  @override
+  String get acPasswordChanged => 'Password changed';
+
+  @override
+  String get acDeleteMyAccount => 'Delete my account';
+
+  @override
+  String get acDeliveryAddresses => 'Delivery addresses';
+
+  @override
+  String get acAddressesIntro => 'Choose where your orders go. Prices with shipping follow the chosen address.';
+
+  @override
+  String get acShippingHere => 'Shipping here';
+
+  @override
+  String get acAddAddress => '+ Add an address';
+
+  @override
+  String get acNoAddress => 'No address yet.';
+
+  @override
+  String get acRemoveAddress => 'Remove this address?';
+
+  @override
+  String get acShipsHereToast => 'Orders will ship to this address';
+
+  @override
+  String get acEditAddress => 'Edit address';
+
+  @override
+  String get acSaveAddress => 'Save address';
+
+  @override
+  String get acAddressLabel => 'Name for this address (optional)';
+
+  @override
+  String get acAddressLabelHint => 'Home, Work…';
+
+  @override
+  String get acEdit => 'Edit';
+
+  @override
+  String get acLine1 => 'Street and number';
+
+  @override
+  String get acLine2 => 'Apartment, building (optional)';
+
+  @override
+  String get acState => 'State / province (optional)';
+
+  @override
+  String get acPostcode => 'Postcode';
+
+  @override
+  String get acSavedShops => 'Saved items and shops';
+
+  @override
+  String get acShops => 'Shops';
+
+  @override
+  String get acAllShops => 'All Kinan shops';
+
+  @override
+  String get acSavedItems => 'Saved items';
+
+  @override
+  String get acSavedItemsSub => 'We email you when a price drops or an item is back';
+
+  @override
+  String get acPreferences => 'Preferences';
+
+  @override
+  String get acLanguage => 'Language';
+
+  @override
+  String get acLanguageSub => 'The app and our emails use this language.';
+
+  @override
+  String get acCurrency => 'Currency';
+
+  @override
+  String get acCurrencySub => 'Prices are shown and charged in this currency.';
+
+  @override
+  String get acAuto => 'Auto';
+
+  @override
+  String get acHelp => 'Help and support';
+
+  @override
+  String get acTrackOrReturn => 'Track an order or ask for a return';
+
+  @override
+  String get acTrackOrReturnSub => 'Open the order, then Track parcel or Return';
+
+  @override
+  String get acEmailSupport => 'E-mail support';
+
+  @override
+  String get acLegal => 'Terms and privacy';
+
+  @override
+  String get acTermsSub => 'Orders, delivery, returns and refunds';
+
+  @override
+  String get acPrivacySub => 'What we keep about you and why';
+
+  @override
+  String get acLegalNotice => 'Legal notice';
+
+  @override
+  String get acLegalNoticeSub => 'Who runs Kinan';
+
+  @override
+  String get acWantToSell => 'Want to sell on Kinan?';
+
+  @override
+  String get acOpenSellerCenter => 'Open the Seller Center';
+
+  @override
+  String get acSaved => 'Saved';
+
+  @override
+  String get acNothingSaved => 'Nothing saved yet';
+
+  @override
+  String get acNothingSavedSub => 'Tap Save on any product to keep it here.';
+
+  @override
+  String get acSavedIntro => 'We email you when one of these gets cheaper or comes back in stock.';
+
+  @override
+  String acPriceDropped(String price) {
+    return 'Price dropped from $price';
+  }
+
+  @override
+  String get acCancel => 'Cancel';
+
+  @override
+  String get acBackToAccount => 'Account';
 }

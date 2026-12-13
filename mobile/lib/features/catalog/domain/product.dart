@@ -195,6 +195,10 @@ abstract interface class CatalogRepository {
 
   /// Saved products of the signed-in customer (`/api/buyer/wishlist`).
   Future<bool> isSaved(String listingId);
+
+  /// The signed-in customer's saved products, newest first.
+  Future<List<SavedItem>> savedItems();
+
   Future<void> setSaved(String listingId, {required bool saved});
 }
 

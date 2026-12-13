@@ -189,4 +189,11 @@ void main() {
       skip: skip,
     );
   }
+  for (final (name, tab) in [('native_account_guest', ShellTab.account), ('native_orders_guest', ShellTab.orders)]) {
+    testWidgets(
+      name,
+      (t) => shoot(t, name, height: 1200, then: (t, c) async => c.read(shellTabProvider.notifier).show(tab)),
+      skip: skip,
+    );
+  }
 }

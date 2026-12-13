@@ -289,3 +289,29 @@ class ShippingQuote {
   /// Delivered price: items + shipping.
   Money total(Money unitPrice, int qty) => Money(items(unitPrice, qty).minor + fee.minor, fee.currency);
 }
+
+/// A product the customer saved (`GET /api/buyer/wishlist`): price now and when saved, so a drop shows.
+class SavedItem {
+  const SavedItem({
+    required this.listingId,
+    required this.title,
+    this.titleAr,
+    this.imageUrl,
+    this.price,
+    this.priceWhenSaved,
+    this.inStock = true,
+  });
+  final String listingId;
+  final String title;
+  final String? titleAr;
+  final String? imageUrl;
+  final Money? price;
+  final Money? priceWhenSaved;
+  final bool inStock;
+
+  String titleFor(String lang) => lang == 'ar' && (titleAr ?? '').isNotEmpty ? titleAr! : title;
+
+  /// The price went down since it was saved.
+  bool get dropped =>
+      price != null && priceWhenSaved != null && price!.currency == priceWhenSaved!.currency && price!.minor < priceWhenSaved!.minor;
+}

@@ -1044,4 +1044,216 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get whyVariantNotFound => 'هذا الخيار لم يعد متاحًا.';
+
+  @override
+  String get signInToKinan => 'تسجيل الدخول إلى كنان';
+
+  @override
+  String get createKinanAccount => 'أنشئ حسابك في كنان';
+
+  @override
+  String get signInTab => 'تسجيل الدخول';
+
+  @override
+  String get createAccountTab => 'إنشاء حساب';
+
+  @override
+  String get forgotPassword => 'نسيت كلمة المرور؟';
+
+  @override
+  String get registerAgree => '8 أحرف على الأقل. بإنشاء الحساب فإنك توافق على';
+
+  @override
+  String get termsOfService => 'شروط الخدمة';
+
+  @override
+  String get andWord => 'و';
+
+  @override
+  String get privacyPolicy => 'سياسة الخصوصية';
+
+  @override
+  String get fieldNameShort => 'الاسم';
+
+  @override
+  String get signedInToast => 'تم تسجيل الدخول';
+
+  @override
+  String get welcomeToast => 'أهلاً بك في كنان';
+
+  @override
+  String get orWithEmail => 'أو بالبريد الإلكتروني';
+
+  @override
+  String get acKinanCustomer => 'عميل كنان';
+
+  @override
+  String get acYourOrders => 'طلباتك';
+
+  @override
+  String get acProfileSecurity => 'الملف الشخصي والأمان';
+
+  @override
+  String get acYourName => 'اسمك';
+
+  @override
+  String get acEmail => 'البريد الإلكتروني';
+
+  @override
+  String get acSaveName => 'حفظ الاسم';
+
+  @override
+  String get acChangePassword => 'تغيير كلمة المرور';
+
+  @override
+  String get acCurrentPassword => 'كلمة المرور الحالية';
+
+  @override
+  String get acNewPassword => 'كلمة المرور الجديدة';
+
+  @override
+  String get acPasswordHint => '8 أحرف على الأقل. تبقى مسجلاً هنا، ويُسجَّل خروجك من الأجهزة الأخرى.';
+
+  @override
+  String get acPasswordChanged => 'تم تغيير كلمة المرور';
+
+  @override
+  String get acDeleteMyAccount => 'حذف حسابي';
+
+  @override
+  String get acDeliveryAddresses => 'عناوين التوصيل';
+
+  @override
+  String get acAddressesIntro => 'اختر إلى أين تُشحن طلباتك. الأسعار مع الشحن تتبع العنوان المختار.';
+
+  @override
+  String get acShippingHere => 'الشحن إلى هنا';
+
+  @override
+  String get acAddAddress => '+ أضف عنواناً';
+
+  @override
+  String get acNoAddress => 'لا يوجد عنوان بعد.';
+
+  @override
+  String get acRemoveAddress => 'حذف هذا العنوان؟';
+
+  @override
+  String get acShipsHereToast => 'ستُشحن الطلبات إلى هذا العنوان';
+
+  @override
+  String get acEditAddress => 'تعديل العنوان';
+
+  @override
+  String get acSaveAddress => 'حفظ العنوان';
+
+  @override
+  String get acAddressLabel => 'اسم لهذا العنوان (اختياري)';
+
+  @override
+  String get acAddressLabelHint => 'المنزل، العمل…';
+
+  @override
+  String get acEdit => 'تعديل';
+
+  @override
+  String get acLine1 => 'الشارع والرقم';
+
+  @override
+  String get acLine2 => 'الشقة أو المبنى (اختياري)';
+
+  @override
+  String get acState => 'المنطقة / المحافظة (اختياري)';
+
+  @override
+  String get acPostcode => 'الرمز البريدي';
+
+  @override
+  String get acSavedShops => 'المحفوظات والمتاجر';
+
+  @override
+  String get acShops => 'المتاجر';
+
+  @override
+  String get acAllShops => 'كل متاجر كنان';
+
+  @override
+  String get acSavedItems => 'المحفوظات';
+
+  @override
+  String get acSavedItemsSub => 'نراسلك عند انخفاض السعر أو عودة المنتج';
+
+  @override
+  String get acPreferences => 'التفضيلات';
+
+  @override
+  String get acLanguage => 'اللغة';
+
+  @override
+  String get acLanguageSub => 'يستخدم التطبيق ورسائلنا الإلكترونية هذه اللغة.';
+
+  @override
+  String get acCurrency => 'العملة';
+
+  @override
+  String get acCurrencySub => 'تُعرض الأسعار ويتم الدفع بهذه العملة.';
+
+  @override
+  String get acAuto => 'تلقائي';
+
+  @override
+  String get acHelp => 'المساعدة والدعم';
+
+  @override
+  String get acTrackOrReturn => 'تتبع طلب أو اطلب إرجاعاً';
+
+  @override
+  String get acTrackOrReturnSub => 'افتح الطلب ثم اختر تتبع الطرد أو الإرجاع';
+
+  @override
+  String get acEmailSupport => 'راسل الدعم';
+
+  @override
+  String get acLegal => 'الشروط والخصوصية';
+
+  @override
+  String get acTermsSub => 'الطلبات والتوصيل والإرجاع والاسترداد';
+
+  @override
+  String get acPrivacySub => 'ما نحفظه عنك ولماذا';
+
+  @override
+  String get acLegalNotice => 'إشعار قانوني';
+
+  @override
+  String get acLegalNoticeSub => 'من يدير كنان';
+
+  @override
+  String get acWantToSell => 'تريد البيع على كنان؟';
+
+  @override
+  String get acOpenSellerCenter => 'افتح مركز البائعين';
+
+  @override
+  String get acSaved => 'تم الحفظ';
+
+  @override
+  String get acNothingSaved => 'لا توجد محفوظات بعد';
+
+  @override
+  String get acNothingSavedSub => 'اضغط حفظ على أي منتج ليظهر هنا.';
+
+  @override
+  String get acSavedIntro => 'نراسلك عندما ينخفض سعر أحدها أو يعود للتوفر.';
+
+  @override
+  String acPriceDropped(String price) {
+    return 'انخفض السعر من $price';
+  }
+
+  @override
+  String get acCancel => 'إلغاء';
+
+  @override
+  String get acBackToAccount => 'حسابي';
 }

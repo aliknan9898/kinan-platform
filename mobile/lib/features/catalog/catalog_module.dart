@@ -184,3 +184,6 @@ class CatalogFeed extends Notifier<CatalogFeedState> {
     await loadMore();
   }
 }
+
+/// The signed-in customer's saved products (`#/saved`).
+final savedItemsProvider = FutureProvider.autoDispose<List<SavedItem>>((ref) => ref.watch(catalogRepositoryProvider).savedItems());

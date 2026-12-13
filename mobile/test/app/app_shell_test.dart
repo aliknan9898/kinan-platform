@@ -48,6 +48,8 @@ class _EmptyCatalog implements CatalogRepository {
   Future<ShippingQuote?> quote({required String listingId, required String variantId, required int qty, required String country}) async =>
       null;
   @override
+  Future<List<SavedItem>> savedItems() async => const [];
+  @override
   Future<bool> isSaved(String listingId) async => false;
   @override
   Future<void> setSaved(String listingId, {required bool saved}) async {}

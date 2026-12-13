@@ -288,6 +288,24 @@ class CatalogRepositoryImpl implements CatalogRepository {
       );
 
   @override
+  Future<List<SavedItem>> savedItems() => _api.getList(KinanPaths.wishlist, (x) {
+    final cur = x.strOrNull('currency') ?? saleCurrency;
+    Money? m(String k) => switch (x.numOrNull(k)) {
+      final double v => Money.fromMajor(v, cur),
+      null => null,
+    };
+    return SavedItem(
+      listingId: x.str('listing_id'),
+      title: x.strOrNull('title') ?? '',
+      titleAr: x.strOrNull('title_ar'),
+      imageUrl: _url(x.strOrNull('image')),
+      price: m('price'),
+      priceWhenSaved: m('price_when_saved'),
+      inStock: x.json['in_stock'] != false,
+    );
+  });
+
+  @override
   Future<bool> isSaved(String listingId) => _api.getObject(KinanPaths.wishlistItem(listingId), (r) => r.flag('saved'));
 
   @override

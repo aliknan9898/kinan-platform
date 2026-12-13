@@ -1990,6 +1990,426 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'This option is no longer available.'**
   String get whyVariantNotFound;
+
+  /// No description provided for @signInToKinan.
+  ///
+  /// In en, this message translates to:
+  /// **'Sign in to Kinan'**
+  String get signInToKinan;
+
+  /// No description provided for @createKinanAccount.
+  ///
+  /// In en, this message translates to:
+  /// **'Create your Kinan account'**
+  String get createKinanAccount;
+
+  /// No description provided for @signInTab.
+  ///
+  /// In en, this message translates to:
+  /// **'Sign in'**
+  String get signInTab;
+
+  /// No description provided for @createAccountTab.
+  ///
+  /// In en, this message translates to:
+  /// **'Create account'**
+  String get createAccountTab;
+
+  /// No description provided for @forgotPassword.
+  ///
+  /// In en, this message translates to:
+  /// **'Forgot your password?'**
+  String get forgotPassword;
+
+  /// No description provided for @registerAgree.
+  ///
+  /// In en, this message translates to:
+  /// **'At least 8 characters. By creating an account you agree to the'**
+  String get registerAgree;
+
+  /// No description provided for @termsOfService.
+  ///
+  /// In en, this message translates to:
+  /// **'Terms of Service'**
+  String get termsOfService;
+
+  /// No description provided for @andWord.
+  ///
+  /// In en, this message translates to:
+  /// **'and'**
+  String get andWord;
+
+  /// No description provided for @privacyPolicy.
+  ///
+  /// In en, this message translates to:
+  /// **'Privacy Policy'**
+  String get privacyPolicy;
+
+  /// No description provided for @fieldNameShort.
+  ///
+  /// In en, this message translates to:
+  /// **'Name'**
+  String get fieldNameShort;
+
+  /// No description provided for @signedInToast.
+  ///
+  /// In en, this message translates to:
+  /// **'Signed in'**
+  String get signedInToast;
+
+  /// No description provided for @welcomeToast.
+  ///
+  /// In en, this message translates to:
+  /// **'Welcome to Kinan'**
+  String get welcomeToast;
+
+  /// No description provided for @orWithEmail.
+  ///
+  /// In en, this message translates to:
+  /// **'or with email'**
+  String get orWithEmail;
+
+  /// No description provided for @acKinanCustomer.
+  ///
+  /// In en, this message translates to:
+  /// **'Kinan customer'**
+  String get acKinanCustomer;
+
+  /// No description provided for @acYourOrders.
+  ///
+  /// In en, this message translates to:
+  /// **'Your orders'**
+  String get acYourOrders;
+
+  /// No description provided for @acProfileSecurity.
+  ///
+  /// In en, this message translates to:
+  /// **'Profile and security'**
+  String get acProfileSecurity;
+
+  /// No description provided for @acYourName.
+  ///
+  /// In en, this message translates to:
+  /// **'Your name'**
+  String get acYourName;
+
+  /// No description provided for @acEmail.
+  ///
+  /// In en, this message translates to:
+  /// **'E-mail'**
+  String get acEmail;
+
+  /// No description provided for @acSaveName.
+  ///
+  /// In en, this message translates to:
+  /// **'Save name'**
+  String get acSaveName;
+
+  /// No description provided for @acChangePassword.
+  ///
+  /// In en, this message translates to:
+  /// **'Change password'**
+  String get acChangePassword;
+
+  /// No description provided for @acCurrentPassword.
+  ///
+  /// In en, this message translates to:
+  /// **'Current password'**
+  String get acCurrentPassword;
+
+  /// No description provided for @acNewPassword.
+  ///
+  /// In en, this message translates to:
+  /// **'New password'**
+  String get acNewPassword;
+
+  /// No description provided for @acPasswordHint.
+  ///
+  /// In en, this message translates to:
+  /// **'At least 8 characters. You stay signed in here; other devices are signed out.'**
+  String get acPasswordHint;
+
+  /// No description provided for @acPasswordChanged.
+  ///
+  /// In en, this message translates to:
+  /// **'Password changed'**
+  String get acPasswordChanged;
+
+  /// No description provided for @acDeleteMyAccount.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete my account'**
+  String get acDeleteMyAccount;
+
+  /// No description provided for @acDeliveryAddresses.
+  ///
+  /// In en, this message translates to:
+  /// **'Delivery addresses'**
+  String get acDeliveryAddresses;
+
+  /// No description provided for @acAddressesIntro.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose where your orders go. Prices with shipping follow the chosen address.'**
+  String get acAddressesIntro;
+
+  /// No description provided for @acShippingHere.
+  ///
+  /// In en, this message translates to:
+  /// **'Shipping here'**
+  String get acShippingHere;
+
+  /// No description provided for @acAddAddress.
+  ///
+  /// In en, this message translates to:
+  /// **'+ Add an address'**
+  String get acAddAddress;
+
+  /// No description provided for @acNoAddress.
+  ///
+  /// In en, this message translates to:
+  /// **'No address yet.'**
+  String get acNoAddress;
+
+  /// No description provided for @acRemoveAddress.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove this address?'**
+  String get acRemoveAddress;
+
+  /// No description provided for @acShipsHereToast.
+  ///
+  /// In en, this message translates to:
+  /// **'Orders will ship to this address'**
+  String get acShipsHereToast;
+
+  /// No description provided for @acEditAddress.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit address'**
+  String get acEditAddress;
+
+  /// No description provided for @acSaveAddress.
+  ///
+  /// In en, this message translates to:
+  /// **'Save address'**
+  String get acSaveAddress;
+
+  /// No description provided for @acAddressLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Name for this address (optional)'**
+  String get acAddressLabel;
+
+  /// No description provided for @acAddressLabelHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Home, Work…'**
+  String get acAddressLabelHint;
+
+  /// No description provided for @acEdit.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit'**
+  String get acEdit;
+
+  /// No description provided for @acLine1.
+  ///
+  /// In en, this message translates to:
+  /// **'Street and number'**
+  String get acLine1;
+
+  /// No description provided for @acLine2.
+  ///
+  /// In en, this message translates to:
+  /// **'Apartment, building (optional)'**
+  String get acLine2;
+
+  /// No description provided for @acState.
+  ///
+  /// In en, this message translates to:
+  /// **'State / province (optional)'**
+  String get acState;
+
+  /// No description provided for @acPostcode.
+  ///
+  /// In en, this message translates to:
+  /// **'Postcode'**
+  String get acPostcode;
+
+  /// No description provided for @acSavedShops.
+  ///
+  /// In en, this message translates to:
+  /// **'Saved items and shops'**
+  String get acSavedShops;
+
+  /// No description provided for @acShops.
+  ///
+  /// In en, this message translates to:
+  /// **'Shops'**
+  String get acShops;
+
+  /// No description provided for @acAllShops.
+  ///
+  /// In en, this message translates to:
+  /// **'All Kinan shops'**
+  String get acAllShops;
+
+  /// No description provided for @acSavedItems.
+  ///
+  /// In en, this message translates to:
+  /// **'Saved items'**
+  String get acSavedItems;
+
+  /// No description provided for @acSavedItemsSub.
+  ///
+  /// In en, this message translates to:
+  /// **'We email you when a price drops or an item is back'**
+  String get acSavedItemsSub;
+
+  /// No description provided for @acPreferences.
+  ///
+  /// In en, this message translates to:
+  /// **'Preferences'**
+  String get acPreferences;
+
+  /// No description provided for @acLanguage.
+  ///
+  /// In en, this message translates to:
+  /// **'Language'**
+  String get acLanguage;
+
+  /// No description provided for @acLanguageSub.
+  ///
+  /// In en, this message translates to:
+  /// **'The app and our emails use this language.'**
+  String get acLanguageSub;
+
+  /// No description provided for @acCurrency.
+  ///
+  /// In en, this message translates to:
+  /// **'Currency'**
+  String get acCurrency;
+
+  /// No description provided for @acCurrencySub.
+  ///
+  /// In en, this message translates to:
+  /// **'Prices are shown and charged in this currency.'**
+  String get acCurrencySub;
+
+  /// No description provided for @acAuto.
+  ///
+  /// In en, this message translates to:
+  /// **'Auto'**
+  String get acAuto;
+
+  /// No description provided for @acHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'Help and support'**
+  String get acHelp;
+
+  /// No description provided for @acTrackOrReturn.
+  ///
+  /// In en, this message translates to:
+  /// **'Track an order or ask for a return'**
+  String get acTrackOrReturn;
+
+  /// No description provided for @acTrackOrReturnSub.
+  ///
+  /// In en, this message translates to:
+  /// **'Open the order, then Track parcel or Return'**
+  String get acTrackOrReturnSub;
+
+  /// No description provided for @acEmailSupport.
+  ///
+  /// In en, this message translates to:
+  /// **'E-mail support'**
+  String get acEmailSupport;
+
+  /// No description provided for @acLegal.
+  ///
+  /// In en, this message translates to:
+  /// **'Terms and privacy'**
+  String get acLegal;
+
+  /// No description provided for @acTermsSub.
+  ///
+  /// In en, this message translates to:
+  /// **'Orders, delivery, returns and refunds'**
+  String get acTermsSub;
+
+  /// No description provided for @acPrivacySub.
+  ///
+  /// In en, this message translates to:
+  /// **'What we keep about you and why'**
+  String get acPrivacySub;
+
+  /// No description provided for @acLegalNotice.
+  ///
+  /// In en, this message translates to:
+  /// **'Legal notice'**
+  String get acLegalNotice;
+
+  /// No description provided for @acLegalNoticeSub.
+  ///
+  /// In en, this message translates to:
+  /// **'Who runs Kinan'**
+  String get acLegalNoticeSub;
+
+  /// No description provided for @acWantToSell.
+  ///
+  /// In en, this message translates to:
+  /// **'Want to sell on Kinan?'**
+  String get acWantToSell;
+
+  /// No description provided for @acOpenSellerCenter.
+  ///
+  /// In en, this message translates to:
+  /// **'Open the Seller Center'**
+  String get acOpenSellerCenter;
+
+  /// No description provided for @acSaved.
+  ///
+  /// In en, this message translates to:
+  /// **'Saved'**
+  String get acSaved;
+
+  /// No description provided for @acNothingSaved.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing saved yet'**
+  String get acNothingSaved;
+
+  /// No description provided for @acNothingSavedSub.
+  ///
+  /// In en, this message translates to:
+  /// **'Tap Save on any product to keep it here.'**
+  String get acNothingSavedSub;
+
+  /// No description provided for @acSavedIntro.
+  ///
+  /// In en, this message translates to:
+  /// **'We email you when one of these gets cheaper or comes back in stock.'**
+  String get acSavedIntro;
+
+  /// No description provided for @acPriceDropped.
+  ///
+  /// In en, this message translates to:
+  /// **'Price dropped from {price}'**
+  String acPriceDropped(String price);
+
+  /// No description provided for @acCancel.
+  ///
+  /// In en, this message translates to:
+  /// **'Cancel'**
+  String get acCancel;
+
+  /// No description provided for @acBackToAccount.
+  ///
+  /// In en, this message translates to:
+  /// **'Account'**
+  String get acBackToAccount;
 }
 
 class _AppLocalizationsDelegate extends LocalizationsDelegate<AppLocalizations> {
