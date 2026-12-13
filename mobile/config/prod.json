@@ -1,6 +1,5 @@
 {
   "FLAVOR": "prod",
-  "WEB_BASE_URL": "https://kinan.shop",
   "API_BASE_URL": "https://kinan.shop",
   "API_PREFIX": "/api",
   "ENABLE_HTTP_LOGS": false,
