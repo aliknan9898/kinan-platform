@@ -1,0 +1,118 @@
+name: Private Android test APK
+on:
+  push:
+    branches: [feat/mobile-device-101]
+    paths: [.github/workflows/test-apk.yml]
+permissions:
+  contents: read
+jobs:
+  test-apk:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    defaults:
+      run:
+        working-directory: mobile
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: '3.50.3'
+          channel: stable
+          cache: true
+      - run: flutter pub get
+      - name: Build universal APK with disposable runner debug signature
+        env:
+          KINAN_VERIFY_BUILD: '1'
+        run: flutter build apk --release --flavor prod --dart-define-from-file=config/prod.json
+      - name: Verify install package and encrypt for private transfer
+        run: |
+          set -eu
+          apk=build/app/outputs/flutter-apk/app-prod-release.apk
+          tools=$(find "$ANDROID_HOME/build-tools" -mindepth 1 -maxdepth 1 -type d | sort -V | tail -1)
+          "$tools/apksigner" verify --verbose "$apk"
+          "$tools/aapt" dump badging "$apk" > "$RUNNER_TEMP/package-info"
+          grep "^package: name='shop.kinan.app'" "$RUNNER_TEMP/package-info"
+          grep -E '^(sdkVersion|native-code)' "$RUNNER_TEMP/package-info"
+          sha256sum "$apk"
+          # Only the public encryption certificate is present on the runner.
+          cat > "$RUNNER_TEMP/recipient.crt" <<'CERT'
+          -----BEGIN CERTIFICATE-----
+          MIIELTCCApWgAwIBAgIUFNVkmAfV+4lSIdqOJO2p9SerTPUwDQYJKoZIhvcNAQEL
+          BQAwJjEkMCIGA1UEAwwbS0lOQU4gcHJpdmF0ZSB0ZXN0IHRyYW5zZmVyMB4XDTI2
+          MTIxMzA3NDMzMloXDTI2MTIxNjA3NDMzMlowJjEkMCIGA1UEAwwbS0lOQU4gcHJp
+          dmF0ZSB0ZXN0IHRyYW5zZmVyMIIBojANBgkqhkiG9w0BAQEFAAOCAY8AMIIBigKC
+          AYEAsc/VbuOmLXcwlFUTu6RdU/EiiIxd3kJiN6SOzkBG1E7jGLkrT2fHIqIcaDtX
+          t/Tv6uap/Em14QzrzmLWPefzxmciEPiyqIwlJmo5OMz0n1Gm3jXnRr3tHtBlwoaY
+          IDoyGmLzIYYjlQzwhD7P8n7xCZvXuIc10pQ6zVlo6VU86KBhi9xLY1UVA7JDFOWL
+          vOphUeGxvztPE+cZKhRM/Y3e7+5Y3rhxutuEUlBwjv+GtchKvghA+aOsLS+OVSGd
+          ENQ5I6QMLMB+jAP2S0/Q0lmfArKvo1rxt3UGbMFHsQOjntBVowkpdo+ajzl3+bko
+          Zt4ly4u76KStgi7PRYUfppOA7j93v0lRW8Gph3EnVVrz1MquI4JgAFl6GPS+SV+v
+          4tp+k19SCquw0dVFuPdN3Bid3CIU3WjJlDn2eWieyTJ9/qBPjFu5ro9zBSexCBw0
+          2tW8tUzpNXm9s2u0D/gWTlsfZ2nxy9maKCM/ziWvytUd+r4/0xlhJcI7hDe0KaVp
+          WnXfAgMBAAGjUzBRMB0GA1UdDgQWBBT7JfD87wTIhgKvon2jm+V4vTU38zAfBgNV
+          HSMEGDAWgBT7JfD87wTIhgKvon2jm+V4vTU38zAPBgNVHRMBAf8EBTADAQH/MA0G
+          CSqGSIb3DQEBCwUAA4IBgQB3Zn4lKFE5vbvBfOuA5NR/RNB3htYsEOZFDusQCBnZ
+          /ue8ntWwrGyomjCBp5sVRh9mlwJqKeY6YVUqj4BguFKKOK82KsdHY08PM97jn2MT
+          jdxD00+CYQfwi0/tgi2/gy7FqmHuUZCMAVmWQlt5tbKbru14M6uL6kTRAYsKausK
+          hDBr2pOnRnvez0ni3i7+pZSTlwrHZmL83yU2G9MZ79qpMYxyMbQcH7Fu1IbWhA/A
+          zlarRhQqo81/ESQBv3Qn1VScwfQ/Q1EJ10tawSD7DNdUWQBmNm0yJ9WMBcVrpja3
+          JmmQqTp/e4RaEGhdtYJY6lhDraN89+u58PkzbU87DSb/BpxwpyQojyfIagCyrr9S
+          P+6ah3GpBPcCzlCGctPwy81YRvdQ2B01wo4qPdeCrzV2mz2DLfw5ypemzytxA84X
+          aJnyxipQoUrYxXV5eao3iEJ0duelFphcXfkJnnG4p+IlxVsi/ehvxlt1AGrpL5sp
+          C5DLLdx6wrR2AVnDchTa2tI=
+          -----END CERTIFICATE-----
+          CERT
+          openssl cms -encrypt -binary -aes-256-cbc -in "$apk" -outform DER -out "$RUNNER_TEMP/kinan.cms" "$RUNNER_TEMP/recipient.crt"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: kinan-private-transfer
+          path: ${{ runner.temp }}/kinan.cms
+          compression-level: 0
+          retention-days: 1
+          if-no-files-found: error
+  emulator:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: '3.50.3'
+          channel: stable
+          cache: true
+      - name: Build isolated dev APK
+        working-directory: mobile
+        run: |
+          flutter pub get
+          flutter build apk --debug --flavor dev --dart-define-from-file=config/dev.json --target-platform android-x64
+      - name: Enable emulator acceleration
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 35
+          target: google_apis
+          arch: x86_64
+          profile: pixel_6
+          disable-animations: true
+          script: bash mobile/tool/verify-emulator.sh
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: isolated-android-smoke
+          path: smoke-results/*.png
+          retention-days: 2
