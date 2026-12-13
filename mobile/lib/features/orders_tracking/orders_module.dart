@@ -26,3 +26,8 @@ final ordersListProvider = FutureProvider.autoDispose<List<OrderSummary>>((ref) 
 final orderTrackingProvider = FutureProvider.autoDispose.family<OrderTracking, String>(
   (ref, orderId) => ref.watch(orderTrackingRepositoryProvider).tracking(orderId),
 );
+
+/// The order as bought: lines, amounts and delivery address.
+final orderDetailProvider = FutureProvider.autoDispose.family<OrderDetail, String>(
+  (ref, id) => ref.watch(ordersRepositoryProvider).detail(id),
+);

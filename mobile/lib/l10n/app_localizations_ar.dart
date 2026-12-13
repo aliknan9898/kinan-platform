@@ -1271,4 +1271,27 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get ordAwaitingPayment => 'هذا الطلب بانتظار الدفع.';
+
+  @override
+  String ordPlaced(String date) {
+    return 'تاريخ الطلب $date';
+  }
+
+  @override
+  String get ordDiscount => 'الخصم';
+
+  @override
+  String get ordDeliveryAddress => 'عنوان التوصيل';
+
+  @override
+  String get ordCancel => 'إلغاء الطلب';
+
+  @override
+  String get ordCancelConfirm => 'هل تريد إلغاء هذا الطلب؟ إذا كنت قد دفعت، فسيُعاد إليك المبلغ.';
+
+  @override
+  String get ordCancelled => 'تم إلغاء الطلب';
+
+  @override
+  String get ordKeep => 'الإبقاء على الطلب';
 }

@@ -9,6 +9,7 @@ import 'package:kinan_shop/core/session/auth_state.dart';
 import 'package:kinan_shop/core/session/session_controller.dart';
 import 'package:kinan_shop/core/storage/token_store.dart';
 import 'package:kinan_shop/core/ui/shell_tab.dart';
+import 'package:kinan_shop/features/orders_tracking/orders_module.dart';
 
 import '../../support/fake_http.dart';
 import '../../support/test_app.dart';
@@ -17,10 +18,51 @@ import '../../support/test_app.dart';
 void main() {
   const me = SessionUser(id: 'u1', email: 'a@example.test', name: 'Ali', role: 'buyer');
 
-  Future<void> open(WidgetTester tester, List<Object> orders) async {
+  var status = 'paid';
+  final order = {
+    'id': 'ord_abcdef123456',
+    'currency': 'usd',
+    'subtotal': 31.98,
+    'shipping_fee': 6,
+    'discount': 2,
+    'coupon_code': 'HELLO',
+    'total': 35.98,
+    'created_at': DateTime.utc(2026, 12, 1, 10).millisecondsSinceEpoch,
+    'lines': [
+      {
+        'line_no': 1,
+        'title': 'Linen cushion cover',
+        'props': 'Sand / 45 cm',
+        'qty': 2,
+        'price': 15.99,
+        'image': null,
+        'listing_id': 'lst_qa1',
+      },
+    ],
+    'shipping_address': {
+      'name': 'Ali K',
+      'line1': '1 High St',
+      'city': 'London',
+      'postal_code': 'N1 1AA',
+      'country': 'GB',
+      'phone': '+447700900000',
+    },
+  };
+
+  Future<TestApp> open(WidgetTester tester, List<Object> orders) async {
     final app = TestApp(
       (o, _) => switch ('${o.method} ${o.uri.path}') {
         'GET /api/buyer/orders' => json(200, orders),
+        'GET /api/buyer/orders/ord_abcdef123456' => json(200, {...order, 'status': status}),
+        'GET /api/v1/orders/ord_abcdef123456/tracking' => json(200, {
+          'order_id': 'ord_abcdef123456',
+          'status': status,
+          'shipments': <Object>[],
+        }),
+        'POST /api/buyer/orders/ord_abcdef123456/cancel' => () {
+          status = 'cancelled';
+          return json(200, {...order, 'status': status});
+        }(),
         _ => json(200, {'items': <Object>[]}),
       },
       session: const AuthTokens(accessToken: 'tok'),
@@ -33,6 +75,7 @@ void main() {
     await tester.pumpAndSettle();
     app.container.read(shellTabProvider.notifier).show(ShellTab.orders);
     await tester.pumpAndSettle();
+    return app;
   }
 
   testWidgets('rows show the short reference, item count, "+N" lines and the status pill', (tester) async {
@@ -63,5 +106,31 @@ void main() {
     expect(find.text('No orders yet'), findsOneWidget);
     await tester.tap(find.text('Start shopping'));
     await tester.pumpAndSettle();
+  });
+
+  testWidgets('order page: lines, totals with coupon, address; cancel asks first and is sent once', (tester) async {
+    status = 'paid';
+    final app = await open(tester, [
+      {...order, 'status': 'paid'},
+    ]);
+    await tester.tap(find.byKey(const Key('orders.ord_abcdef123456')));
+    await tester.pumpAndSettle();
+    expect(find.text('Order EF123456'), findsOneWidget);
+    expect(find.text('Linen cushion cover'), findsWidgets);
+    expect(find.textContaining('Sand / 45 cm'), findsOneWidget);
+    expect(find.text('\$31.98'), findsNWidgets(2), reason: 'line total 2 × 15.99, and the subtotal');
+    expect(find.text('Discount HELLO'), findsOneWidget);
+    expect(tester.widget<Text>(find.byKey(const Key('order.total'))).data, '\$35.98');
+    expect(find.textContaining('1 High St'), findsOneWidget);
+
+    await tester.ensureVisible(find.byKey(const Key('order.cancel')));
+    await tester.tap(find.byKey(const Key('order.cancel')));
+    await tester.pumpAndSettle();
+    expect(find.text('Cancel this order? If you already paid, you will be refunded.'), findsOneWidget);
+    await tester.tap(find.byKey(const Key('order.cancel.confirm')));
+    await tester.pumpAndSettle();
+    expect(app.adapter.to('/api/buyer/orders/ord_abcdef123456/cancel'), hasLength(1));
+    expect(find.byKey(const Key('order.cancel')), findsNothing, reason: 'a cancelled order cannot be cancelled again');
+    expect(app.container.read(orderDetailProvider('ord_abcdef123456')).value?.status, 'cancelled');
   });
 }

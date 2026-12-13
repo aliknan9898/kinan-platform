@@ -2440,6 +2440,48 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'This order is waiting for payment.'**
   String get ordAwaitingPayment;
+
+  /// No description provided for @ordPlaced.
+  ///
+  /// In en, this message translates to:
+  /// **'Placed {date}'**
+  String ordPlaced(String date);
+
+  /// No description provided for @ordDiscount.
+  ///
+  /// In en, this message translates to:
+  /// **'Discount'**
+  String get ordDiscount;
+
+  /// No description provided for @ordDeliveryAddress.
+  ///
+  /// In en, this message translates to:
+  /// **'Delivery address'**
+  String get ordDeliveryAddress;
+
+  /// No description provided for @ordCancel.
+  ///
+  /// In en, this message translates to:
+  /// **'Cancel order'**
+  String get ordCancel;
+
+  /// No description provided for @ordCancelConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'Cancel this order? If you already paid, you will be refunded.'**
+  String get ordCancelConfirm;
+
+  /// No description provided for @ordCancelled.
+  ///
+  /// In en, this message translates to:
+  /// **'Order cancelled'**
+  String get ordCancelled;
+
+  /// No description provided for @ordKeep.
+  ///
+  /// In en, this message translates to:
+  /// **'Keep order'**
+  String get ordKeep;
 }
 
 class _AppLocalizationsDelegate extends LocalizationsDelegate<AppLocalizations> {

@@ -30,7 +30,7 @@ Legend: ✅ done and checked · 🟡 partial · ❌ not done · ➖ intentionall
 | 19 | `#/saved` | `/saved` `SavedScreen` | ✅ | ✅ list, price drop, remove | widget | — |
 | 20 | `#/track(/ref)` public tracking | — | ❌ | 🟡 signed-in customers track inside the order page | — | Guest tracking by ref + e-mail (`POST /api/track`) not built |
 | 21 | `#/orders` | `/orders` `OrdersScreen` (Orders tab) | ✅ layout per `ordersList()` (cmp_orders_guest for the guest state) | 🟡 list, open, empty state | 2 widget | "Select → delete finished orders" (`POST /api/buyer/orders/hide`) ❌; "Stored" pill ❌ |
-| 22 | `#/orders/:id` | `/order` `OrderDetailScreen` | 🟡 head restyled, body older cards | 🟡 status, pay, consolidation, shipments, return | widget + links tests | PWA journey steps, address block, line list, "Report a delivery problem" ❌ |
+| 22 | `#/orders/:id` | `/order` `OrderDetailScreen` | 🟡 head, lines, totals, address in PWA style; shipment cards older style | 🟡 status, pay, cancel, lines, totals (coupon), address, consolidation, shipments, return | widget + decode + links tests | PWA journey steps, direct-parcel panels, "Report a delivery problem", messages, QC photos, review writing, invoice PDF ❌ |
 | 23 | `#/account` | `/account` `AccountScreen` | ✅ (cmp_account_guest) | ✅ profile, password, addresses, saved, preferences, help, legal, sign out, delete | 4 widget | Saved cards ❌; chosen currency not persisted ❌; push toggle ❌; "use my location" ❌ (needs permission approval) |
 | 24 | `#/signin` | `SignInPanel` (in Account / gates) | ✅ | ✅ e-mail, register, Google, Apple (iOS), forgot | widget | — |
 

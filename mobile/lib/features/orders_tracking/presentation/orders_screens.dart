@@ -18,6 +18,7 @@ import '../../cart_checkout/cart_module.dart';
 import '../../cart_checkout/domain/delivery_estimate.dart';
 import '../../cart_checkout/domain/payment.dart';
 import '../../rma_returns/rma_module.dart';
+import '../../../core/money/money.dart';
 import '../domain/order_summary.dart';
 import '../domain/order_tracking.dart';
 import '../orders_module.dart';
@@ -310,6 +311,8 @@ class _OrderDetailState extends ConsumerState<_OrderDetail> {
                   Text(t.orderNoTrackingYet, style: theme.textTheme.bodyMedium)
                 else
                   for (final s in o.shipments) ...[_ShipmentCard(shipment: s), const SizedBox(height: AppSpacing.md)],
+                const SizedBox(height: AppSpacing.lg),
+                _OrderContents(orderId: widget.orderId),
                 if (o.status == 'delivered' || o.status == 'shipped') ...[
                   const SizedBox(height: AppSpacing.lg),
                   OutlinedButton.icon(
@@ -404,6 +407,169 @@ class _ShipmentCard extends StatelessWidget {
           ],
         ),
       ),
+    );
+  }
+}
+
+/// What was bought (the website's order page: line list, totals, delivery address, "Cancel order").
+class _OrderContents extends ConsumerStatefulWidget {
+  const _OrderContents({required this.orderId});
+  final String orderId;
+
+  @override
+  ConsumerState<_OrderContents> createState() => _OrderContentsState();
+}
+
+class _OrderContentsState extends ConsumerState<_OrderContents> {
+  bool _cancelling = false;
+
+  Future<void> _cancel() async {
+    final t = AppLocalizations.of(context);
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (c) => AlertDialog(
+        content: Text(t.ordCancelConfirm),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(c, false), child: Text(t.ordKeep)),
+          TextButton(key: const Key('order.cancel.confirm'), onPressed: () => Navigator.pop(c, true), child: Text(t.ordCancel)),
+        ],
+      ),
+    );
+    if (ok != true || !mounted) return;
+    setState(() => _cancelling = true);
+    try {
+      // Never repeated automatically: one tap, one request.
+      await ref.read(ordersRepositoryProvider).cancel(widget.orderId);
+      if (!mounted) return;
+      showKToast(context, t.ordCancelled);
+      ref
+        ..invalidate(orderDetailProvider(widget.orderId))
+        ..invalidate(orderTrackingProvider(widget.orderId))
+        ..invalidate(ordersListProvider);
+    } catch (e) {
+      if (mounted) showKToast(context, errorText(t, e));
+    } finally {
+      if (mounted) setState(() => _cancelling = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final t = AppLocalizations.of(context);
+    final k = context.k;
+    final type = KinanType.of(context);
+    final lang = Localizations.localeOf(context).languageCode;
+    final detail = ref.watch(orderDetailProvider(widget.orderId)).value;
+    if (detail == null) return const SizedBox.shrink();
+    Widget row(String label, Money value, {bool strong = false, Key? key}) => Padding(
+      padding: const EdgeInsetsDirectional.symmetric(vertical: 3),
+      child: Row(
+        children: [
+          Expanded(
+            child: Text(
+              label,
+              style: type.body(size: strong ? 16 : 14, weight: strong ? FontWeight.w700 : FontWeight.w400),
+            ),
+          ),
+          Text(
+            key: key,
+            formatMoney(value),
+            style: type.body(size: strong ? 16 : 14, weight: strong ? FontWeight.w700 : FontWeight.w400),
+          ),
+        ],
+      ),
+    );
+    final a = detail.address;
+    return Column(
+      key: const Key('order.contents'),
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        if (detail.placedAt != null)
+          Text(t.ordPlaced(DateFormat.yMMMd(lang).add_Hm().format(detail.placedAt!.toLocal())), style: type.body(size: 14, color: k.muted)),
+        const SizedBox(height: AppSpacing.md),
+        KPanel(
+          child: Column(
+            children: [
+              for (final (i, l) in detail.lines.indexed) ...[
+                if (i > 0) Divider(height: AppSpacing.lg, color: k.line),
+                Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    ClipRRect(
+                      borderRadius: AppRadius.md,
+                      child: ColoredBox(
+                        color: k.soft,
+                        child: SizedBox.square(dimension: 56, child: l.imageUrl == null ? null : NetImage(l.imageUrl)),
+                      ),
+                    ),
+                    const SizedBox(width: AppSpacing.md),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(l.title, style: type.body(size: 14, weight: FontWeight.w600)),
+                          Text(
+                            [if (l.option != null) l.option!, '${l.qty} × ${formatMoney(l.price)}'].join(' · '),
+                            style: type.body(size: 13, color: k.muted),
+                          ),
+                        ],
+                      ),
+                    ),
+                    const SizedBox(width: AppSpacing.sm),
+                    Text(formatMoney(l.price.times(l.qty)), style: type.body(size: 14, weight: FontWeight.w600)),
+                  ],
+                ),
+              ],
+            ],
+          ),
+        ),
+        const SizedBox(height: AppSpacing.md),
+        KPanel(
+          child: Column(
+            children: [
+              row(t.cartSubtotal, detail.subtotal),
+              row(t.cartShippingLabel, detail.shippingFee),
+              if (detail.discount.minor != 0)
+                row([t.ordDiscount, ?detail.couponCode].join(' '), Money(-detail.discount.minor.abs(), detail.discount.currency)),
+              Divider(color: k.line),
+              row(t.cartTotal, detail.total, strong: true, key: const Key('order.total')),
+            ],
+          ),
+        ),
+        if (a != null) ...[
+          const SizedBox(height: AppSpacing.md),
+          KPanel(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(t.ordDeliveryAddress, style: type.h3),
+                const SizedBox(height: AppSpacing.sm),
+                Text(
+                  [
+                    a.name,
+                    [a.line1, ?a.line2].join(', '),
+                    [a.city, ?a.postalCode].join(' '),
+                    a.country,
+                    ?a.phone,
+                  ].join('\n'),
+                  style: type.body(size: 14),
+                ),
+              ],
+            ),
+          ),
+        ],
+        if (detail.cancellable) ...[
+          const SizedBox(height: AppSpacing.md),
+          KButton(
+            key: const Key('order.cancel'),
+            label: t.ordCancel,
+            variant: KButtonVariant.danger,
+            block: true,
+            busy: _cancelling,
+            onPressed: _cancelling ? null : _cancel,
+          ),
+        ],
+      ],
     );
   }
 }

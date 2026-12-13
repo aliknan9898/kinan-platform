@@ -36,7 +36,77 @@ class OrderSummary {
   bool get closed => const {'cancelled', 'refunded'}.contains(status);
 }
 
+/// One line of an order as the customer bought it (prices are the order's, not today's catalogue).
+class OrderLine {
+  const OrderLine({required this.title, required this.qty, required this.price, this.listingId, this.option, this.imageUrl});
+  final String? listingId;
+  final String title;
+
+  /// The chosen option(s), e.g. "Blue / L".
+  final String? option;
+  final int qty;
+
+  /// Unit price.
+  final Money price;
+  final String? imageUrl;
+}
+
+/// The delivery address stored on the order.
+class OrderAddress {
+  const OrderAddress({
+    required this.name,
+    required this.line1,
+    required this.city,
+    required this.country,
+    this.line2,
+    this.postalCode,
+    this.phone,
+  });
+  final String name;
+  final String line1;
+  final String? line2;
+  final String city;
+  final String? postalCode;
+  final String country;
+  final String? phone;
+}
+
+/// The full order the customer sees on its page (`GET /api/buyer/orders/:id`).
+class OrderDetail {
+  const OrderDetail({
+    required this.id,
+    required this.status,
+    required this.lines,
+    required this.subtotal,
+    required this.shippingFee,
+    required this.discount,
+    required this.total,
+    this.couponCode,
+    this.placedAt,
+    this.address,
+  });
+
+  final String id;
+  final String status;
+  final List<OrderLine> lines;
+  final Money subtotal;
+  final Money shippingFee;
+  final Money discount;
+  final Money total;
+  final String? couponCode;
+  final DateTime? placedAt;
+  final OrderAddress? address;
+
+  /// The backend accepts a cancellation only before processing starts.
+  bool get cancellable => status == 'pending_payment' || status == 'paid';
+}
+
 abstract interface class OrdersRepository {
   /// Newest first.
   Future<List<OrderSummary>> list();
+
+  Future<OrderDetail> detail(String id);
+
+  /// `POST /api/buyer/orders/:id/cancel`; 409 once processing has started.
+  Future<void> cancel(String id);
 }

@@ -623,5 +623,19 @@
   "ordEmptyTitle": "No orders yet",
   "ordEmptyBody": "When you place an order, you can follow it here.",
   "ordStartShopping": "Start shopping",
-  "ordAwaitingPayment": "This order is waiting for payment."
+  "ordAwaitingPayment": "This order is waiting for payment.",
+  "ordPlaced": "Placed {date}",
+  "@ordPlaced": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "ordDiscount": "Discount",
+  "ordDeliveryAddress": "Delivery address",
+  "ordCancel": "Cancel order",
+  "ordCancelConfirm": "Cancel this order? If you already paid, you will be refunded.",
+  "ordCancelled": "Order cancelled",
+  "ordKeep": "Keep order"
 }

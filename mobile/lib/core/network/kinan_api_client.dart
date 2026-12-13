@@ -47,6 +47,7 @@ abstract final class KinanPaths {
 
   // Orders and card payment (Stripe PaymentIntent of the order)
   static String order(String id) => 'buyer/orders/${Uri.encodeComponent(id)}';
+  static String orderCancel(String id) => 'buyer/orders/${Uri.encodeComponent(id)}/cancel';
   static String cardPayment(String orderId) => 'buyer/orders/${Uri.encodeComponent(orderId)}/card-payment';
   static String confirmCard(String orderId) => 'buyer/orders/${Uri.encodeComponent(orderId)}/confirm-card';
   static const checkout = 'buyer/checkout';

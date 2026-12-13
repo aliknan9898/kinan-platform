@@ -391,5 +391,12 @@
   "ordEmptyTitle": "لا توجد طلبات بعد",
   "ordEmptyBody": "عندما تطلب، يمكنك متابعة طلبك من هنا.",
   "ordStartShopping": "ابدأ التسوق",
-  "ordAwaitingPayment": "هذا الطلب بانتظار الدفع."
+  "ordAwaitingPayment": "هذا الطلب بانتظار الدفع.",
+  "ordPlaced": "تاريخ الطلب {date}",
+  "ordDiscount": "الخصم",
+  "ordDeliveryAddress": "عنوان التوصيل",
+  "ordCancel": "إلغاء الطلب",
+  "ordCancelConfirm": "هل تريد إلغاء هذا الطلب؟ إذا كنت قد دفعت، فسيُعاد إليك المبلغ.",
+  "ordCancelled": "تم إلغاء الطلب",
+  "ordKeep": "الإبقاء على الطلب"
 }

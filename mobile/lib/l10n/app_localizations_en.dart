@@ -1258,4 +1258,27 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get ordAwaitingPayment => 'This order is waiting for payment.';
+
+  @override
+  String ordPlaced(String date) {
+    return 'Placed $date';
+  }
+
+  @override
+  String get ordDiscount => 'Discount';
+
+  @override
+  String get ordDeliveryAddress => 'Delivery address';
+
+  @override
+  String get ordCancel => 'Cancel order';
+
+  @override
+  String get ordCancelConfirm => 'Cancel this order? If you already paid, you will be refunded.';
+
+  @override
+  String get ordCancelled => 'Order cancelled';
+
+  @override
+  String get ordKeep => 'Keep order';
 }
