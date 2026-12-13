@@ -212,7 +212,9 @@ class NetImage extends StatelessWidget {
       child: Center(child: KIcon(KinanIcon.box, size: 40, color: k.muted.withValues(alpha: .5))),
     );
     final dpr = MediaQuery.devicePixelRatioOf(context);
-    final u = imageUrlFor(url, decodeWidth == null ? null : (decodeWidth! * dpr).round());
+    // A cover-fitted photo is cropped: a landscape photo shows only its middle, so decode it wider than the box.
+    final decodePx = decodeWidth == null ? null : (decodeWidth! * dpr * (fit == BoxFit.cover ? 2 : 1)).round();
+    final u = imageUrlFor(url, decodePx);
     if (u == null) return placeholder;
     return ColoredBox(
       color: background ?? k.chip,
@@ -221,7 +223,7 @@ class NetImage extends StatelessWidget {
         fit: fit,
         semanticLabel: label,
         excludeFromSemantics: label == null,
-        cacheWidth: decodeWidth == null ? null : (decodeWidth! * dpr).round(),
+        cacheWidth: decodePx,
         gaplessPlayback: true,
         frameBuilder: (_, child, frame, sync) => sync || frame != null ? child : const SizedBox.expand(),
         errorBuilder: (_, _, _) => placeholder,

@@ -44,6 +44,13 @@ class _EmptyCatalog implements CatalogRepository {
   Future<ShopDetail> shop(String id) => throw UnimplementedError();
   @override
   Future<void> confirmCountry(String code, {required bool signedIn}) async {}
+  @override
+  Future<ShippingQuote?> quote({required String listingId, required String variantId, required int qty, required String country}) async =>
+      null;
+  @override
+  Future<bool> isSaved(String listingId) async => false;
+  @override
+  Future<void> setSaved(String listingId, {required bool saved}) async {}
 }
 
 void main() {

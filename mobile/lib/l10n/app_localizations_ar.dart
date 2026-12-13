@@ -223,7 +223,7 @@ class AppLocalizationsAr extends AppLocalizations {
   String get navCart => 'السلة';
 
   @override
-  String get navAccount => 'الحساب';
+  String get navAccount => 'حسابي';
 
   @override
   String get homeFeatured => 'الأكثر رواجاً';
@@ -813,4 +813,149 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get todaysDeals => 'عروض اليوم';
+
+  @override
+  String get savedAdded => 'تم الحفظ، وسنخبرك إذا انخفض السعر';
+
+  @override
+  String get savedRemoved => 'أُزيل من المحفوظات';
+
+  @override
+  String get priceIncludingShipping => 'شامل الشحن';
+
+  @override
+  String get priceShippingIncluded => 'الشحن مشمول';
+
+  @override
+  String pieces(int count) {
+    return '$count قطع';
+  }
+
+  @override
+  String onlyLeft(int count) {
+    return 'بقي $count فقط';
+  }
+
+  @override
+  String get inStock => 'متوفر';
+
+  @override
+  String photoN(int n) {
+    return 'صورة $n';
+  }
+
+  @override
+  String get soldBy => 'يبيعه';
+
+  @override
+  String get todaysDealEndsIn => 'عرض اليوم · ينتهي خلال';
+
+  @override
+  String get optionLabel => 'الخيار';
+
+  @override
+  String get buyNow => 'اشترِ الآن';
+
+  @override
+  String get saveLabel => 'حفظ';
+
+  @override
+  String get savedLabel => 'تم الحفظ';
+
+  @override
+  String get defaultReturnPolicy =>
+      'يُقبل الإرجاع فقط للمنتجات التي تصل تالفة أو مختلفة عن الوصف. تواصل مع دعم كنان خلال 7 أيام من التوصيل مع الصور.';
+
+  @override
+  String get aboutProduct => 'عن هذا المنتج';
+
+  @override
+  String get arrives => 'يصل';
+
+  @override
+  String get shippingLabel => 'الشحن:';
+
+  @override
+  String get shippingPriced => 'يُحسب حسب عنوانك · مع رقم تتبع';
+
+  @override
+  String get deliveryLabel => 'التوصيل';
+
+  @override
+  String daysRange(String range) {
+    return '$range يوماً';
+  }
+
+  @override
+  String get trackingLabel => 'التتبع';
+
+  @override
+  String get trackingIncluded => 'مشمول';
+
+  @override
+  String get preparingOrder => 'تجهيز طلبك';
+
+  @override
+  String get shippingDirectNote => 'يُرسل هذا المنتج في طرد مستقل، لذلك قد يصل منفصلاً عن باقي منتجاتك.';
+
+  @override
+  String get shippingHubNote => 'نفحص كل منتج قبل شحنه إليك، وتحصل على رقم تتبع فور خروج طردك.';
+
+  @override
+  String get reviewsTitle => 'التقييمات';
+
+  @override
+  String get verifiedPurchase => 'شراء موثّق';
+
+  @override
+  String get similarProducts => 'منتجات مشابهة';
+
+  @override
+  String landedItemShipping(String item, String fee) {
+    return 'المنتج $item + الشحن $fee';
+  }
+
+  @override
+  String get arrivesInAbout => 'يصل خلال حوالي';
+
+  @override
+  String get shippingIncludedTitle => 'الشحن مشمول';
+
+  @override
+  String get dutiesMayApply => 'قد تفرض جمارك بلدك رسوماً أو ضريبة عند الاستلام.';
+
+  @override
+  String get taxesIncludedNote => 'الجمارك والضرائب لبلدك مشمولة في هذا السعر، ولا شيء إضافي عند الاستلام.';
+
+  @override
+  String get priceIncludes => 'السعر يشمل';
+
+  @override
+  String get importDuty => 'الجمارك';
+
+  @override
+  String get customsHandlingFee => 'رسم المناولة الجمركية';
+
+  @override
+  String get vatTax => 'الضريبة';
+
+  @override
+  String get nothingMoreOnDelivery => 'ولا شيء إضافي عند الاستلام.';
+
+  @override
+  String get chargesIncludedNote => 'الشحن ورسوم الاستيراد المعتمدة مشمولة في هذا السعر.';
+
+  @override
+  String euImportDutyNote(String fee) {
+    return 'يشمل التوصيل رسوم الاستيراد الأوروبية ($fee)، ولا شيء إضافي عند الاستلام.';
+  }
+
+  @override
+  String get mayArriveAfterChristmas => 'قد يصل بعد الكريسمس';
+
+  @override
+  String get arrivesBeforeChristmas => 'يصل قبل الكريسمس';
+
+  @override
+  String get orderBy => 'اطلب قبل';
 }

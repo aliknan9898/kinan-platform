@@ -407,5 +407,94 @@
   "sortPriceDesc": "Price: high to low",
   "themeDark": "Dark mode",
   "themeLight": "Light mode",
-  "todaysDeals": "Today’s deals"
+  "todaysDeals": "Today’s deals",
+  "savedAdded": "Saved — we’ll tell you if the price drops",
+  "savedRemoved": "Removed from saved items",
+  "priceIncludingShipping": "including shipping",
+  "priceShippingIncluded": "shipping included",
+  "pieces": "{count} pcs",
+  "@pieces": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "onlyLeft": "Only {count} left",
+  "@onlyLeft": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "inStock": "In stock",
+  "photoN": "Photo {n}",
+  "@photoN": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "soldBy": "Sold by",
+  "todaysDealEndsIn": "Today’s deal · ends in",
+  "optionLabel": "Option",
+  "buyNow": "Buy now",
+  "saveLabel": "Save",
+  "savedLabel": "Saved",
+  "defaultReturnPolicy": "Returns are accepted only for items that arrive damaged or different from the listing. Contact Kinan support within 7 days of delivery with photos.",
+  "aboutProduct": "About this product",
+  "arrives": "Arrives",
+  "shippingLabel": "Shipping:",
+  "shippingPriced": "priced for your address · tracking included",
+  "deliveryLabel": "Delivery",
+  "daysRange": "{range} days",
+  "@daysRange": {
+    "placeholders": {
+      "range": {
+        "type": "String"
+      }
+    }
+  },
+  "trackingLabel": "Tracking",
+  "trackingIncluded": "Included",
+  "preparingOrder": "Preparing your order",
+  "shippingDirectNote": "This item is sent in its own parcel, so it may arrive separately from your other items.",
+  "shippingHubNote": "Every item is checked before it ships to you. You get a tracking number as soon as your parcel leaves.",
+  "reviewsTitle": "Reviews",
+  "verifiedPurchase": "Verified purchase",
+  "similarProducts": "Similar products",
+  "landedItemShipping": "Item {item} + shipping {fee}",
+  "@landedItemShipping": {
+    "placeholders": {
+      "item": {
+        "type": "String"
+      },
+      "fee": {
+        "type": "String"
+      }
+    }
+  },
+  "arrivesInAbout": "arrives in about",
+  "shippingIncludedTitle": "Shipping included",
+  "dutiesMayApply": "Import duties or VAT may be charged by your country’s customs on delivery.",
+  "taxesIncludedNote": "Import duty and taxes for your country are included in this price — nothing more to pay on delivery.",
+  "priceIncludes": "Price includes",
+  "importDuty": "import duty",
+  "customsHandlingFee": "customs handling fee",
+  "vatTax": "VAT / tax",
+  "nothingMoreOnDelivery": "nothing more to pay on delivery.",
+  "chargesIncludedNote": "Shipping and approved import charges are included in this price.",
+  "euImportDutyNote": "Delivery includes the EU import duty ({fee}) — nothing more to pay on delivery.",
+  "@euImportDutyNote": {
+    "placeholders": {
+      "fee": {
+        "type": "String"
+      }
+    }
+  },
+  "mayArriveAfterChristmas": "May arrive after Christmas",
+  "arrivesBeforeChristmas": "Arrives before Christmas",
+  "orderBy": "order by"
 }

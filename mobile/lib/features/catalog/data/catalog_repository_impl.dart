@@ -80,7 +80,14 @@ class CatalogRepositoryImpl implements CatalogRepository {
     final lo = r.intOrNull('min_days');
     final hi = r.intOrNull('max_days');
     if (lo == null || hi == null || hi <= 0) return null;
-    return DeliveryWindow(minDays: lo, maxDays: hi, from: r.timeOrNull('from'), to: r.timeOrNull('to'));
+    final x = r.objOrNull('christmas');
+    return DeliveryWindow(
+      minDays: lo,
+      maxDays: hi,
+      from: r.timeOrNull('from'),
+      to: r.timeOrNull('to'),
+      christmas: x == null ? null : ChristmasArrival(before: x.flag('before'), orderBy: x.timeOrNull('order_by')),
+    );
   }, query: {'country': country.toUpperCase()});
 
   @override
@@ -104,6 +111,8 @@ class CatalogRepositoryImpl implements CatalogRepository {
       category: r.strOrNull('category'),
       returnPolicy: r.strOrNull('return_policy'),
       dealPct: r.objOrNull('deal')?.intOrNull('pct'),
+      dealEnds: r.objOrNull('deal')?.timeOrNull('ends'),
+      fulfillment: r.strOrNull('fulfillment'),
       optionGroups: groups,
       variants: [
         for (final s in r.objects('skus'))
@@ -241,6 +250,53 @@ class CatalogRepositoryImpl implements CatalogRepository {
     final c = code.toUpperCase();
     await _api.postObject(KinanPaths.countryConfirm, {'country': c}, (_) => null);
     if (signedIn) await _api.patchObject(KinanPaths.profile, {'delivery_country': c}, (_) => null);
+  }
+
+  @override
+  Future<ShippingQuote?> quote({required String listingId, required String variantId, required int qty, required String country}) =>
+      _api.postObject(
+        KinanPaths.shippingQuote,
+        {
+          'items': [
+            {'listing_id': listingId, 'mp_sku_id': variantId, 'qty': qty},
+          ],
+          'country_code': country.toUpperCase(),
+        },
+        (r) {
+          final fee = r.numOrNull('fee');
+          if (fee == null) return null;
+          Money? m(JsonReader? o, String k) => switch (o?.numOrNull(k)) {
+            final double v when v > 0 => Money.fromMajor(v, saleCurrency),
+            _ => null,
+          };
+          final inc = r.objOrNull('included');
+          return ShippingQuote(
+            fee: Money.fromMajor(fee, saleCurrency),
+            itemsSubtotal: switch (r.numOrNull('pricing_subtotal')) {
+              final double v => Money.fromMajor(v, saleCurrency),
+              null => null,
+            },
+            consolidationSaving: m(r, 'consolidation_saving'),
+            days: r.strOrNull('days')?.replaceAll('-', '–'),
+            taxesIncluded: r.flag('taxes_included'),
+            duty: m(inc, 'duty'),
+            handling: m(inc, 'handling'),
+            tax: m(inc, 'tax'),
+            importFee: m(r, 'import_fee'),
+          );
+        },
+      );
+
+  @override
+  Future<bool> isSaved(String listingId) => _api.getObject(KinanPaths.wishlistItem(listingId), (r) => r.flag('saved'));
+
+  @override
+  Future<void> setSaved(String listingId, {required bool saved}) async {
+    if (saved) {
+      await _api.postObject(KinanPaths.wishlistItem(listingId), const <String, Object>{}, (_) => null);
+    } else {
+      await _api.deleteObject(KinanPaths.wishlistItem(listingId), (_) => null);
+    }
   }
 
   ProductCard _card(JsonReader c) {

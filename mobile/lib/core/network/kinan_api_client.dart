@@ -23,6 +23,7 @@ abstract final class KinanPaths {
   static String delivery(String id) => 'catalog/${Uri.encodeComponent(id)}/delivery';
   static const categories = 'categories';
   static const countryConfirm = 'country/confirm';
+  static const shippingQuote = 'shipping/quote';
   static const shops = 'shops';
   static String shop(String id) => 'shops/${Uri.encodeComponent(id)}';
 

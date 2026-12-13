@@ -807,4 +807,149 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get todaysDeals => 'Today’s deals';
+
+  @override
+  String get savedAdded => 'Saved — we’ll tell you if the price drops';
+
+  @override
+  String get savedRemoved => 'Removed from saved items';
+
+  @override
+  String get priceIncludingShipping => 'including shipping';
+
+  @override
+  String get priceShippingIncluded => 'shipping included';
+
+  @override
+  String pieces(int count) {
+    return '$count pcs';
+  }
+
+  @override
+  String onlyLeft(int count) {
+    return 'Only $count left';
+  }
+
+  @override
+  String get inStock => 'In stock';
+
+  @override
+  String photoN(int n) {
+    return 'Photo $n';
+  }
+
+  @override
+  String get soldBy => 'Sold by';
+
+  @override
+  String get todaysDealEndsIn => 'Today’s deal · ends in';
+
+  @override
+  String get optionLabel => 'Option';
+
+  @override
+  String get buyNow => 'Buy now';
+
+  @override
+  String get saveLabel => 'Save';
+
+  @override
+  String get savedLabel => 'Saved';
+
+  @override
+  String get defaultReturnPolicy =>
+      'Returns are accepted only for items that arrive damaged or different from the listing. Contact Kinan support within 7 days of delivery with photos.';
+
+  @override
+  String get aboutProduct => 'About this product';
+
+  @override
+  String get arrives => 'Arrives';
+
+  @override
+  String get shippingLabel => 'Shipping:';
+
+  @override
+  String get shippingPriced => 'priced for your address · tracking included';
+
+  @override
+  String get deliveryLabel => 'Delivery';
+
+  @override
+  String daysRange(String range) {
+    return '$range days';
+  }
+
+  @override
+  String get trackingLabel => 'Tracking';
+
+  @override
+  String get trackingIncluded => 'Included';
+
+  @override
+  String get preparingOrder => 'Preparing your order';
+
+  @override
+  String get shippingDirectNote => 'This item is sent in its own parcel, so it may arrive separately from your other items.';
+
+  @override
+  String get shippingHubNote => 'Every item is checked before it ships to you. You get a tracking number as soon as your parcel leaves.';
+
+  @override
+  String get reviewsTitle => 'Reviews';
+
+  @override
+  String get verifiedPurchase => 'Verified purchase';
+
+  @override
+  String get similarProducts => 'Similar products';
+
+  @override
+  String landedItemShipping(String item, String fee) {
+    return 'Item $item + shipping $fee';
+  }
+
+  @override
+  String get arrivesInAbout => 'arrives in about';
+
+  @override
+  String get shippingIncludedTitle => 'Shipping included';
+
+  @override
+  String get dutiesMayApply => 'Import duties or VAT may be charged by your country’s customs on delivery.';
+
+  @override
+  String get taxesIncludedNote => 'Import duty and taxes for your country are included in this price — nothing more to pay on delivery.';
+
+  @override
+  String get priceIncludes => 'Price includes';
+
+  @override
+  String get importDuty => 'import duty';
+
+  @override
+  String get customsHandlingFee => 'customs handling fee';
+
+  @override
+  String get vatTax => 'VAT / tax';
+
+  @override
+  String get nothingMoreOnDelivery => 'nothing more to pay on delivery.';
+
+  @override
+  String get chargesIncludedNote => 'Shipping and approved import charges are included in this price.';
+
+  @override
+  String euImportDutyNote(String fee) {
+    return 'Delivery includes the EU import duty ($fee) — nothing more to pay on delivery.';
+  }
+
+  @override
+  String get mayArriveAfterChristmas => 'May arrive after Christmas';
+
+  @override
+  String get arrivesBeforeChristmas => 'Arrives before Christmas';
+
+  @override
+  String get orderBy => 'order by';
 }

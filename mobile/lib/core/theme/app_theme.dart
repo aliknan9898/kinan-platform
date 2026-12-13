@@ -37,6 +37,10 @@ abstract final class AppRadius {
 
 /// The website's three typefaces (`public/assets/fonts.css`), bundled under `assets/fonts/`.
 abstract final class KinanFonts {
+  /// The website's `@font-face` ranges pick a file by weight: Bricolage 400–600 → regular file, 650–800 → bold
+  /// file. Flutter matches the file's own weight instead, so a 600 would get the bold file; map it like CSS does.
+  static FontWeight displayFile(FontWeight w) => w.value <= 600 ? FontWeight.w400 : FontWeight.w700;
+
   static const display = 'Bricolage Grotesque';
   static const body = 'Instrument Sans';
   static const arabic = 'IBM Plex Sans Arabic';
@@ -73,7 +77,7 @@ class KinanType {
     fontFamily: rtl ? KinanFonts.arabic : KinanFonts.display,
     fontFamilyFallback: rtl ? KinanFonts.rtlFallback : KinanFonts.bodyFallback,
     fontSize: size,
-    fontWeight: rtl ? FontWeight.w700 : weight,
+    fontWeight: rtl ? FontWeight.w700 : KinanFonts.displayFile(weight),
     height: rtl ? 1.35 : 1.15,
     letterSpacing: rtl ? 0 : size * (letterSpacingEm ?? -0.01),
     color: color ?? this.color,

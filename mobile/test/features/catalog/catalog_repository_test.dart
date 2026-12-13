@@ -142,4 +142,33 @@ void main() {
     final eta = await repo.delivery('lst_qa1', country: 'GB');
     expect((eta!.minDays, eta.maxDays), (8, 18));
   });
+
+  test('real backend shapes: shipping quote in minor units and the delivered total; Christmas arrival', () async {
+    final repo = CatalogRepositoryImpl(
+      kinanClient(
+        FakeAdapter(
+          (o, _) => json(200, switch (o.uri.path) {
+            '/api/shipping/quote' => fixture('quote_qa1_gb_qty2'),
+            _ => fixture('delivery_qa1'),
+          }),
+        ),
+      ),
+    );
+    final q = (await repo.quote(listingId: 'lst_qa1', variantId: 'v_R8dQ0lDPHp4FGLmT', qty: 2, country: 'gb'))!;
+    expect(q.fee, const Money(1250, 'USD'));
+    expect(q.days, '8–14');
+    expect(q.taxesIncluded, isFalse);
+    expect(q.items(const Money(1799, 'USD'), 2), const Money(3598, 'USD'));
+    expect(q.total(const Money(1799, 'USD'), 2), const Money(4848, 'USD'));
+    final d = (await repo.delivery('lst_qa1', country: 'GB'))!;
+    expect(d.christmas!.before, isFalse);
+    expect(d.christmas!.orderBy, isNotNull);
+  });
+
+  test('a multi-buy saving lowers the items, never below zero', () {
+    const q = ShippingQuote(fee: Money(500, 'USD'), itemsSubtotal: Money(3000, 'USD'), consolidationSaving: Money(400, 'USD'));
+    expect(q.total(const Money(1799, 'USD'), 2), const Money(3100, 'USD'));
+    const big = ShippingQuote(fee: Money(0, 'USD'), consolidationSaving: Money(99999, 'USD'));
+    expect(big.items(const Money(100, 'USD'), 1), const Money(0, 'USD'));
+  });
 }

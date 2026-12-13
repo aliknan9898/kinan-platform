@@ -1582,6 +1582,270 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Today’s deals'**
   String get todaysDeals;
+
+  /// No description provided for @savedAdded.
+  ///
+  /// In en, this message translates to:
+  /// **'Saved — we’ll tell you if the price drops'**
+  String get savedAdded;
+
+  /// No description provided for @savedRemoved.
+  ///
+  /// In en, this message translates to:
+  /// **'Removed from saved items'**
+  String get savedRemoved;
+
+  /// No description provided for @priceIncludingShipping.
+  ///
+  /// In en, this message translates to:
+  /// **'including shipping'**
+  String get priceIncludingShipping;
+
+  /// No description provided for @priceShippingIncluded.
+  ///
+  /// In en, this message translates to:
+  /// **'shipping included'**
+  String get priceShippingIncluded;
+
+  /// No description provided for @pieces.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} pcs'**
+  String pieces(int count);
+
+  /// No description provided for @onlyLeft.
+  ///
+  /// In en, this message translates to:
+  /// **'Only {count} left'**
+  String onlyLeft(int count);
+
+  /// No description provided for @inStock.
+  ///
+  /// In en, this message translates to:
+  /// **'In stock'**
+  String get inStock;
+
+  /// No description provided for @photoN.
+  ///
+  /// In en, this message translates to:
+  /// **'Photo {n}'**
+  String photoN(int n);
+
+  /// No description provided for @soldBy.
+  ///
+  /// In en, this message translates to:
+  /// **'Sold by'**
+  String get soldBy;
+
+  /// No description provided for @todaysDealEndsIn.
+  ///
+  /// In en, this message translates to:
+  /// **'Today’s deal · ends in'**
+  String get todaysDealEndsIn;
+
+  /// No description provided for @optionLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Option'**
+  String get optionLabel;
+
+  /// No description provided for @buyNow.
+  ///
+  /// In en, this message translates to:
+  /// **'Buy now'**
+  String get buyNow;
+
+  /// No description provided for @saveLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Save'**
+  String get saveLabel;
+
+  /// No description provided for @savedLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Saved'**
+  String get savedLabel;
+
+  /// No description provided for @defaultReturnPolicy.
+  ///
+  /// In en, this message translates to:
+  /// **'Returns are accepted only for items that arrive damaged or different from the listing. Contact Kinan support within 7 days of delivery with photos.'**
+  String get defaultReturnPolicy;
+
+  /// No description provided for @aboutProduct.
+  ///
+  /// In en, this message translates to:
+  /// **'About this product'**
+  String get aboutProduct;
+
+  /// No description provided for @arrives.
+  ///
+  /// In en, this message translates to:
+  /// **'Arrives'**
+  String get arrives;
+
+  /// No description provided for @shippingLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Shipping:'**
+  String get shippingLabel;
+
+  /// No description provided for @shippingPriced.
+  ///
+  /// In en, this message translates to:
+  /// **'priced for your address · tracking included'**
+  String get shippingPriced;
+
+  /// No description provided for @deliveryLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Delivery'**
+  String get deliveryLabel;
+
+  /// No description provided for @daysRange.
+  ///
+  /// In en, this message translates to:
+  /// **'{range} days'**
+  String daysRange(String range);
+
+  /// No description provided for @trackingLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Tracking'**
+  String get trackingLabel;
+
+  /// No description provided for @trackingIncluded.
+  ///
+  /// In en, this message translates to:
+  /// **'Included'**
+  String get trackingIncluded;
+
+  /// No description provided for @preparingOrder.
+  ///
+  /// In en, this message translates to:
+  /// **'Preparing your order'**
+  String get preparingOrder;
+
+  /// No description provided for @shippingDirectNote.
+  ///
+  /// In en, this message translates to:
+  /// **'This item is sent in its own parcel, so it may arrive separately from your other items.'**
+  String get shippingDirectNote;
+
+  /// No description provided for @shippingHubNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Every item is checked before it ships to you. You get a tracking number as soon as your parcel leaves.'**
+  String get shippingHubNote;
+
+  /// No description provided for @reviewsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Reviews'**
+  String get reviewsTitle;
+
+  /// No description provided for @verifiedPurchase.
+  ///
+  /// In en, this message translates to:
+  /// **'Verified purchase'**
+  String get verifiedPurchase;
+
+  /// No description provided for @similarProducts.
+  ///
+  /// In en, this message translates to:
+  /// **'Similar products'**
+  String get similarProducts;
+
+  /// No description provided for @landedItemShipping.
+  ///
+  /// In en, this message translates to:
+  /// **'Item {item} + shipping {fee}'**
+  String landedItemShipping(String item, String fee);
+
+  /// No description provided for @arrivesInAbout.
+  ///
+  /// In en, this message translates to:
+  /// **'arrives in about'**
+  String get arrivesInAbout;
+
+  /// No description provided for @shippingIncludedTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Shipping included'**
+  String get shippingIncludedTitle;
+
+  /// No description provided for @dutiesMayApply.
+  ///
+  /// In en, this message translates to:
+  /// **'Import duties or VAT may be charged by your country’s customs on delivery.'**
+  String get dutiesMayApply;
+
+  /// No description provided for @taxesIncludedNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Import duty and taxes for your country are included in this price — nothing more to pay on delivery.'**
+  String get taxesIncludedNote;
+
+  /// No description provided for @priceIncludes.
+  ///
+  /// In en, this message translates to:
+  /// **'Price includes'**
+  String get priceIncludes;
+
+  /// No description provided for @importDuty.
+  ///
+  /// In en, this message translates to:
+  /// **'import duty'**
+  String get importDuty;
+
+  /// No description provided for @customsHandlingFee.
+  ///
+  /// In en, this message translates to:
+  /// **'customs handling fee'**
+  String get customsHandlingFee;
+
+  /// No description provided for @vatTax.
+  ///
+  /// In en, this message translates to:
+  /// **'VAT / tax'**
+  String get vatTax;
+
+  /// No description provided for @nothingMoreOnDelivery.
+  ///
+  /// In en, this message translates to:
+  /// **'nothing more to pay on delivery.'**
+  String get nothingMoreOnDelivery;
+
+  /// No description provided for @chargesIncludedNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Shipping and approved import charges are included in this price.'**
+  String get chargesIncludedNote;
+
+  /// No description provided for @euImportDutyNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Delivery includes the EU import duty ({fee}) — nothing more to pay on delivery.'**
+  String euImportDutyNote(String fee);
+
+  /// No description provided for @mayArriveAfterChristmas.
+  ///
+  /// In en, this message translates to:
+  /// **'May arrive after Christmas'**
+  String get mayArriveAfterChristmas;
+
+  /// No description provided for @arrivesBeforeChristmas.
+  ///
+  /// In en, this message translates to:
+  /// **'Arrives before Christmas'**
+  String get arrivesBeforeChristmas;
+
+  /// No description provided for @orderBy.
+  ///
+  /// In en, this message translates to:
+  /// **'order by'**
+  String get orderBy;
 }
 
 class _AppLocalizationsDelegate extends LocalizationsDelegate<AppLocalizations> {

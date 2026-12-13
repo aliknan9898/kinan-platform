@@ -1,6 +1,7 @@
 // Copyright (c) 2026 Ali Almadhoun Mohammed Kinan. All rights reserved.
 // Proprietary and confidential. See LICENSE.
 
+import '../../../core/money/money.dart';
 import 'product.dart';
 
 /// Catalogue sort orders the backend understands (`sort=` on `GET /api/catalog`).
@@ -229,9 +230,62 @@ class ProductReviews {
 
 /// `GET /api/catalog/:id/delivery`: delivery window to a country.
 class DeliveryWindow {
-  const DeliveryWindow({required this.minDays, required this.maxDays, this.from, this.to});
+  const DeliveryWindow({required this.minDays, required this.maxDays, this.from, this.to, this.christmas});
   final int minDays;
   final int maxDays;
   final DateTime? from;
   final DateTime? to;
+
+  /// In the Christmas season only: whether it arrives before Christmas and the last day to order.
+  final ChristmasArrival? christmas;
+}
+
+class ChristmasArrival {
+  const ChristmasArrival({required this.before, this.orderBy});
+  final bool before;
+  final DateTime? orderBy;
+}
+
+/// `POST /api/shipping/quote` for one product line: shipping to the chosen country, in the sale currency.
+class ShippingQuote {
+  const ShippingQuote({
+    required this.fee,
+    this.itemsSubtotal,
+    this.consolidationSaving,
+    this.days,
+    this.taxesIncluded = false,
+    this.duty,
+    this.handling,
+    this.tax,
+    this.importFee,
+  });
+  final Money fee;
+
+  /// `pricing_subtotal`: what the items cost for this quantity when the shop prices them as a line.
+  final Money? itemsSubtotal;
+
+  /// Import charges saved by buying more than one (`consolidation_saving`).
+  final Money? consolidationSaving;
+
+  /// Transit days for the zone, as the backend writes them ("7–15").
+  final String? days;
+
+  /// `taxes_included` with its `included` parts: duty, customs handling fee, VAT / tax.
+  final bool taxesIncluded;
+  final Money? duty;
+  final Money? handling;
+  final Money? tax;
+
+  /// `import_fee`: EU import duty added to delivery.
+  final Money? importFee;
+
+  /// Items for this quantity (after the multi-buy saving), as the website's `landed()` computes it.
+  Money items(Money unitPrice, int qty) {
+    final base = itemsSubtotal?.minor ?? unitPrice.minor * qty;
+    final net = base - (consolidationSaving?.minor ?? 0);
+    return Money(net < 0 ? 0 : net, fee.currency);
+  }
+
+  /// Delivered price: items + shipping.
+  Money total(Money unitPrice, int qty) => Money(items(unitPrice, qty).minor + fee.minor, fee.currency);
 }

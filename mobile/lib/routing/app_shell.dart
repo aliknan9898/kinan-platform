@@ -90,7 +90,7 @@ class KTabBar extends ConsumerWidget {
                         label,
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
-                        style: TextStyle(fontFamily: KinanFonts.body, fontSize: 11, fontWeight: FontWeight.w600, height: 1.3, color: color),
+                        style: KinanType.of(context).body(size: 11, weight: FontWeight.w600, height: 1.3, color: color),
                       ),
                     ],
                   ),

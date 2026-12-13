@@ -1,0 +1,19 @@
+{
+    "fee": 12.5,
+    "weight_kg": 1,
+    "chargeable_kg": 1,
+    "zone": "europe",
+    "country_code": "GB",
+    "direct_items": 0,
+    "days": "8\u201314",
+    "mode": "weight",
+    "delivery_groups": [
+        {
+            "kind": "warehouse",
+            "days": "8\u201314",
+            "line_indexes": [
+                0
+            ]
+        }
+    ]
+}

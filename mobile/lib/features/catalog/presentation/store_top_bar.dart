@@ -51,7 +51,8 @@ class StoreTopBar extends ConsumerWidget {
               Padding(
                 padding: const EdgeInsetsDirectional.symmetric(horizontal: AppSpacing.page),
                 child: SizedBox(
-                  height: 56,
+                  // `.topbar .wrap` on phones: the icon row is as tall as its 38px buttons, the search wraps below.
+                  height: 46,
                   child: Row(
                     children: [
                       if (canPop) ...[
@@ -64,13 +65,18 @@ class StoreTopBar extends ConsumerWidget {
                         ),
                         const SizedBox(width: 2),
                       ],
-                      GestureDetector(onTap: canPop ? () => Navigator.of(context).popUntil((r) => r.isFirst) : null, child: const KBrand()),
+                      // The brand gives way (scales down) on narrow phones when the back button is shown.
+                      Flexible(
+                        child: GestureDetector(
+                          onTap: canPop ? () => Navigator.of(context).popUntil((r) => r.isFirst) : null,
+                          child: const FittedBox(fit: BoxFit.scaleDown, alignment: AlignmentDirectional.centerStart, child: KBrand()),
+                        ),
+                      ),
                       const Spacer(),
                       KIconButton(
                         key: const Key('topbar.seller'),
                         icon: KinanIcon.seller,
                         size: 38,
-                        color: k.jade,
                         tooltip: t.sellerCenter,
                         onPressed: () => unawaited(_openSellerCenter(ref)),
                       ),

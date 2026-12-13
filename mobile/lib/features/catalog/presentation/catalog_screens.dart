@@ -760,20 +760,9 @@ class _ReturnPolicy extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final t = AppLocalizations.of(context);
-    final type = KinanType.of(context);
     return Padding(
       padding: const EdgeInsetsDirectional.only(top: 8),
-      child: KPanel(
-        padding: EdgeInsetsDirectional.zero,
-        child: Theme(
-          data: Theme.of(context).copyWith(dividerColor: Colors.transparent),
-          child: ExpansionTile(
-            title: Text(t.returnPolicy, style: type.body(size: 13, weight: FontWeight.w700)),
-            childrenPadding: const EdgeInsetsDirectional.fromSTEB(16, 0, 16, 16),
-            children: [Text(text, style: type.body(size: 13))],
-          ),
-        ),
-      ),
+      child: KFold(title: t.returnPolicy, text: text, size: 13),
     );
   }
 }

@@ -633,8 +633,7 @@ class KBrand extends StatelessWidget {
       child: ExcludeSemantics(
         child: Row(
           mainAxisSize: MainAxisSize.min,
-          // The wordmark is `dir="ltr"` on the website: logo first in both languages.
-          textDirection: TextDirection.ltr,
+          // Logo at the start edge (right in Arabic) like the website; the wordmark itself stays left-to-right.
           children: [
             ClipRRect(
               borderRadius: BorderRadius.circular(8),
@@ -650,7 +649,8 @@ class KBrand extends StatelessWidget {
                 children: [
                   TextSpan(
                     text: '.shop',
-                    style: style.copyWith(fontWeight: FontWeight.w600),
+                    // `.brand-tld` is 600, which the website's @font-face serves from the regular file.
+                    style: style.copyWith(fontWeight: KinanFonts.displayFile(FontWeight.w600)),
                   ),
                 ],
               ),
@@ -829,5 +829,37 @@ class KPage extends StatelessWidget {
     );
     if (onRefresh == null) return list;
     return RefreshIndicator.adaptive(onRefresh: onRefresh!, color: context.k.jade, child: list);
+  }
+}
+
+/// `details.panel.flat`: a folded section (return policy, about this product). The text is plain text only.
+class KFold extends StatelessWidget {
+  const KFold({super.key, required this.title, required this.text, this.size = 14});
+  final String title;
+  final String text;
+  final double size;
+
+  @override
+  Widget build(BuildContext context) {
+    final type = KinanType.of(context);
+    return KPanel(
+      padding: EdgeInsetsDirectional.zero,
+      child: Theme(
+        data: Theme.of(context).copyWith(dividerColor: Colors.transparent),
+        // Its own transparent Material, so the tile's ink shows above the panel colour.
+        child: Material(
+          type: MaterialType.transparency,
+          child: ExpansionTile(
+            title: Text(
+              title,
+              style: type.body(size: size, weight: FontWeight.w700),
+            ),
+            expandedCrossAxisAlignment: CrossAxisAlignment.start,
+            childrenPadding: const EdgeInsetsDirectional.fromSTEB(16, 0, 16, 16),
+            children: [SelectableText(text, style: type.body(size: size))],
+          ),
+        ),
+      ),
+    );
   }
 }

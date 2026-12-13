@@ -114,6 +114,8 @@ class ProductDetail {
     this.optionGroups = const [],
     this.returnPolicy,
     this.dealPct,
+    this.dealEnds,
+    this.fulfillment,
   });
 
   final String id;
@@ -136,6 +138,10 @@ class ProductDetail {
   /// The shop's own return policy text (plain text).
   final String? returnPolicy;
   final int? dealPct;
+  final DateTime? dealEnds;
+
+  /// `warehouse` (checked at the hub, then shipped) or `direct` (own parcel from the supplier).
+  final String? fulfillment;
 
   String? get shopName => shop?.name;
 
@@ -183,6 +189,13 @@ abstract interface class CatalogRepository {
   /// Tells the shop which delivery country the customer confirmed (`POST country/confirm`), and saves it on the
   /// account when signed in (`PATCH buyer/profile`), like the website does.
   Future<void> confirmCountry(String code, {required bool signedIn});
+
+  /// Shipping for [qty] of one variant to [country] (`POST shipping/quote`); null when it cannot be priced.
+  Future<ShippingQuote?> quote({required String listingId, required String variantId, required int qty, required String country});
+
+  /// Saved products of the signed-in customer (`/api/buyer/wishlist`).
+  Future<bool> isSaved(String listingId);
+  Future<void> setSaved(String listingId, {required bool saved});
 }
 
 /// Converts sale-currency prices into the customer's currency exactly as the website does. What the card is charged
