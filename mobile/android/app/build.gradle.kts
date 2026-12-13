@@ -66,7 +66,7 @@ android {
         }
         create("prod") {
             dimension = "environment"
-            resValue("string", "app_name", "KINAN")
+            resValue("string", "app_name", "KINAN Shop")
         }
     }
 
