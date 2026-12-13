@@ -1,48 +1,39 @@
-// Copyright (c) 2026 Ali Almadhoun Mohammed Kinan. All rights reserved.
-// Proprietary and confidential. See LICENSE.
+import 'dart:io';
 
-import 'dart:async';
-
-import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter_inappwebview/flutter_inappwebview.dart';
+import 'package:flutter_native_splash/flutter_native_splash.dart';
+import 'package:package_info_plus/package_info_plus.dart';
 
 import 'app.dart';
-import 'composition.dart';
 import 'core/config/app_config.dart';
-import 'core/di/providers.dart';
 import 'core/push/push_config.dart';
 import 'core/push/push_messaging.dart';
-import 'core/push/push_providers.dart';
-import 'features/auth/auth_module.dart';
-import 'features/cart_checkout/presentation/cart_controller.dart';
-import 'features/rma_returns/data/rma_media_picker.dart';
+import 'shell/shop.dart';
 
-/// Entry point for every flavor:
-///   flutter run --flavor dev --dart-define-from-file=config/dev.json
 Future<void> main() async {
-  WidgetsFlutterBinding.ensureInitialized();
-  final AppConfig config;
+  final binding = WidgetsFlutterBinding.ensureInitialized();
+  FlutterNativeSplash.preserve(widgetsBinding: binding);
   try {
-    config = AppConfig.fromEnvironment();
+    final config = AppConfig.fromEnvironment();
+    const url = String.fromEnvironment('WEB_BASE_URL');
+    var base = Uri.parse(url.isEmpty ? config.apiBaseUri.origin : url);
+    if (base.origin != config.apiBaseUri.origin || base.userInfo.isNotEmpty) throw AppConfigException('Invalid storefront origin');
+    if (Platform.isIOS && base.host == '10.0.2.2') base = base.replace(host: 'localhost');
+    if (Platform.isAndroid) await InAppWebViewController.setWebContentsDebuggingEnabled(!config.isProd);
+    await SystemChrome.setEnabledSystemUIMode(SystemUiMode.edgeToEdge);
+    runApp(KinanShellApp(base, config.flavor.name, await PackageInfo.fromPlatform(), initializeMessaging()));
   } on AppConfigException catch (e) {
-    // A misbuilt binary must not start against the wrong backend.
+    FlutterNativeSplash.remove();
     runApp(MisconfiguredApp(message: e.message));
-    return;
   }
-  enableAndroidPhotoPicker(); // RMA photos: system Photo Picker, no storage / media permission
-  PushMessaging? messaging;
+}
+
+Future<PushMessaging?> initializeMessaging() async {
   try {
-    messaging = await FirebasePushMessaging.initialize(PushConfig.fromEnvironment(), platform: devicePlatformName());
+    return await FirebasePushMessaging.initialize(PushConfig.fromEnvironment(), platform: devicePlatformName());
   } catch (_) {
-    messaging = null; // push is optional: the shop works without it
+    return null;
   }
-  final container = ProviderContainer(
-    overrides: [appConfigProvider.overrideWithValue(config), pushMessagingProvider.overrideWithValue(messaging), ...compositionOverrides()],
-  );
-  // The cart listens for sign-in (guest-cart merge) from the first frame; the session restores in the background:
-  // the app opens as guest immediately and never waits for the network.
-  container.read(cartControllerProvider);
-  await startAppServices(container);
-  unawaited(container.read(authControllerProvider).restore());
-  runApp(UncontrolledProviderScope(container: container, child: const KinanApp()));
 }

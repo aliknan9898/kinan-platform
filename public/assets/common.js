@@ -3,6 +3,22 @@
 /* Kinan shared helpers for every interface. */
 'use strict';
 const K = (() => {
+  const inApp = !!window.KinanNative;
+  const deviceKey = 'kinan.shop.fcm';
+  async function payNative(id, cp, order) {
+    const charge = order.charge || order;
+    const currency = charge.currency.toUpperCase();
+    const digits = new Intl.NumberFormat('en', { style: 'currency', currency }).resolvedOptions().maximumFractionDigits;
+    const result = await window.KinanNative.call('pay', {
+      client_secret: cp.client_secret, amount_minor: Math.round(charge.total * 10 ** digits),
+      currency, country: 'GB', label: 'KINAN'
+    });
+    if (result.status === 'canceled') return false;
+    if (result.status !== 'paid') throw new Error(result.error || 'Payment failed');
+    const confirmed = await api('/api/buyer/orders/' + encodeURIComponent(id) + '/confirm-card', 'POST');
+    if (confirmed.status === 'pending_payment') throw new Error('Payment pending');
+    return true;
+  }
   const $ = (s, el = document) => el.querySelector(s);
   const $$ = (s, el = document) => [...el.querySelectorAll(s)];
   const esc = (v) => String(v ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -27,7 +43,7 @@ const K = (() => {
     // The shop's delivery country (set once the customer confirms it) goes with every request; catalogue answers
     // that arrive after the customer switched country are dropped (never resolved), so they cannot paint over newer ones.
     const country = window.KinanCountry || '';
-    const r = await fetch(path, { method, signal, headers: { 'Content-Type': 'application/json', ...(window.KinanLang ? { 'X-Kinan-Lang': window.KinanLang.lang } : {}), ...(country ? { 'X-Kinan-Country': country } : {}), ...(window.KinanCity ? { 'X-Kinan-City': window.KinanCity } : {}), ...(/^\/seller/.test(location.pathname) ? { 'X-Kinan-App': 'seller' } : {}) }, body: body ? JSON.stringify(body) : undefined, credentials: 'same-origin' });
+    const r = await fetch(path, { method, signal, headers: { 'Content-Type': 'application/json', ...(inApp ? { 'X-Kinan-App': 'shop-app' } : {}), ...(window.KinanLang ? { 'X-Kinan-Lang': window.KinanLang.lang } : {}), ...(country ? { 'X-Kinan-Country': country } : {}), ...(window.KinanCity ? { 'X-Kinan-City': window.KinanCity } : {}), ...(/^\/seller/.test(location.pathname) ? { 'X-Kinan-App': 'seller' } : {}) }, body: body ? JSON.stringify(body) : undefined, credentials: 'same-origin' });
     const j = await r.json().catch(() => ({}));
     if (signal?.aborted) throw signal.reason || new DOMException('Request cancelled', 'AbortError');
     if (country !== (window.KinanCountry || '') && /^\/api\/(catalog|categories|cart\/check)/.test(path)) {
@@ -167,12 +183,20 @@ const K = (() => {
   const pushSupported = () => 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window;
   /** 'on' | 'off' | 'denied' | 'install' (iPhone: add to home screen first) | 'unsupported' */
   async function pushState() {
+    if (inApp) return localStorage.getItem(deviceKey) ? 'on' : 'off';
     if (!pushSupported()) return isIOS() && !isStandalone() ? 'install' : 'unsupported';
     if (Notification.permission === 'denied') return 'denied';
     if (Notification.permission !== 'granted') return 'off';
     try { const reg = await navigator.serviceWorker.ready; return (await reg.pushManager.getSubscription()) ? 'on' : 'off'; } catch { return 'off'; }
   }
   async function enablePush(app) {
+    if (inApp) {
+      const { token, platform } = await window.KinanNative.call('pushRegister');
+      if (!token) throw new Error('Notifications unavailable');
+      await api('/api/push/devices', 'POST', { token, platform, provider: 'fcm', app: 'shop', app_version: window.KinanNative.version });
+      localStorage.setItem(deviceKey, token);
+      return;
+    }
     if (!pushSupported()) throw new Error(isIOS() ? 'On iPhone, add Kinan to your home screen first, then turn on notifications from the app.' : 'This browser cannot show notifications.');
     if (Notification.permission !== 'granted' && (await Notification.requestPermission()) !== 'granted') throw new Error('Notifications are blocked — allow them in your browser settings.');
     navigator.serviceWorker.register('/sw.js').catch(() => {});
@@ -183,6 +207,12 @@ const K = (() => {
     await api('/api/push/subscribe', 'POST', { ...sub.toJSON(), app });
   }
   async function disablePush() {
+    if (inApp) {
+      const token = localStorage.getItem(deviceKey);
+      if (token) await api('/api/push/devices', 'DELETE', { token });
+      localStorage.removeItem(deviceKey);
+      return;
+    }
     const reg = await navigator.serviceWorker.ready; const sub = await reg.pushManager.getSubscription();
     if (sub) { await api('/api/push/unsubscribe', 'POST', { endpoint: sub.endpoint }).catch(() => {}); await sub.unsubscribe(); }
   }
@@ -206,7 +236,7 @@ const K = (() => {
 
   // ---------- one-tap install (opened from the download page with ?install=1) ----------
   let installEvent = null;
-  window.addEventListener('beforeinstallprompt', (e) => { e.preventDefault(); installEvent = e; document.dispatchEvent(new Event('kinan:installable')); });
+  if (!inApp) window.addEventListener('beforeinstallprompt', (e) => { e.preventDefault(); installEvent = e; document.dispatchEvent(new Event('kinan:installable')); });
   const wantInstall = new URLSearchParams(location.search).get('install') === '1';
   if (wantInstall) {
     const q = new URLSearchParams(location.search); q.delete('install');
@@ -219,6 +249,7 @@ const K = (() => {
 
   /** Bottom sheet that installs this app: one tap on Android (Chrome, Edge, Samsung), guided two steps on iPhone. */
   function installSheet({ name, icon }) {
+    if (inApp) return;
     if (document.getElementById('kinan-install')) return;
     const el = document.createElement('div'); el.id = 'kinan-install'; el.className = 'isheet-wrap';
     const close = () => el.remove();
@@ -367,7 +398,7 @@ const K = (() => {
     var list = ev.length ? '<ul class="jrny-ev">' + ev.slice(0, 3).map(row).join('') + '</ul>' + (ev.length > 3 ? '<details><summary class="small">' + esc(tr('All updates')) + ' (' + ev.length + ')</summary><ul class="jrny-ev">' + ev.slice(3).map(row).join('') + '</ul></details>' : '') : '';
     return '<div class="trk">' + bar + bad + list + '</div>';
   }
-  return { supplierCopy, journey, sized, img, presence, googleButton, takeLoginError, $, $$, esc, money, num, date, plain, api, toast, brand, LOGO, ORDER_STATUS, pill, ICONS, registerSW, footer, SOCIAL, offerInstall, installSheet, isIOS, isStandalone, pushPanel, enablePush, pushState, analyticsConsent, track, set onUnauthorized(f) { onUnauthorized = f; } };
+  return { payNative, inApp, supplierCopy, journey, sized, img, presence, googleButton, takeLoginError, $, $$, esc, money, num, date, plain, api, toast, brand, LOGO, ORDER_STATUS, pill, ICONS, registerSW, footer, SOCIAL, offerInstall, installSheet, isIOS, isStandalone, pushPanel, enablePush, disablePush, pushState, analyticsConsent, track, set onUnauthorized(f) { onUnauthorized = f; } };
 })();
 
 /* Script errors on this page go to the server (and from there to Sentry, when it is set up): at most 5 per page view,

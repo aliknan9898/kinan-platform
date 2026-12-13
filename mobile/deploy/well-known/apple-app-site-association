@@ -7,6 +7,9 @@
           { "/": "/p/*", "comment": "KINAN Shop /p/*" },
           { "/": "/s/*", "comment": "KINAN Shop /s/*" },
           { "/": "/orders/*", "comment": "KINAN Shop /orders/*" },
+          { "/": "/x/*", "comment": "KINAN Shop /x/*" },
+          { "/": "/deals", "comment": "KINAN Shop /deals" },
+          { "/": "/giftcards", "comment": "KINAN Shop /giftcards" },
           { "/": "/shop", "comment": "KINAN Shop /shop" }
         ]
       }
