@@ -18,7 +18,8 @@
  * Only paths the website itself serves are claimed, so a link opens the same thing with or without the app:
  * product /p/<id>, shop /s/<id>, order /orders/<id> (the site redirects it to /#/orders/<id>), and /shop.
  */
-const LINK_PATHS = ['/p/*', '/s/*', '/orders/*', '/x/*', '/deals', '/giftcards', '/shop'];
+// /giftcards is not claimed: the native app sells no gift cards (App Store guideline 3.1.3), so that page stays on the website.
+const LINK_PATHS = ['/p/*', '/s/*', '/orders/*', '/x/*', '/deals', '/shop'];
 
 const TEAM_ID = /^[A-Z0-9]{10}$/;
 const BUNDLE_ID = /^[A-Za-z0-9-]+(\.[A-Za-z0-9-]+)+$/;
