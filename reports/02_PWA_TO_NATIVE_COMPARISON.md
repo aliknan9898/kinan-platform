@@ -1,0 +1,61 @@
+# 02 — PWA → native comparison
+
+Source of truth: `public/shop.html` (routes at line 919). Visual evidence: `reports/screenshots/cmp_*.jpg`
+(left = PWA in Chromium at 390 px, right = Flutter app rendered by `mobile/tool/qa/native_shots_test.dart`, both
+against the same local QA backend and data). The flutter harness renders with the test font set: emoji appear as
+empty boxes there, a harness limit, not checked on a device yet.
+
+Legend: ✅ done and checked · 🟡 partial · ❌ not done · ➖ intentionally excluded (store policy).
+
+| # | PWA route | App route / screen | Visual parity | Functional parity | Tests | Remaining differences |
+|---|---|---|---|---|---|---|
+| 1 | `#/` home | `/` `HomeScreen` (Shop tab) | ✅ (cmp_home_*) | ✅ feed, departments, deal rows, country bar | widget + harness | Gift-card banner ➖; photo-search camera icon ❌ |
+| 2 | `#/search/:q` | `SearchResultsScreen` | ✅ (cmp_search) | ✅ | widget | No search suggestions ❌ |
+| 3 | `#/s/:id` shop | `ShopScreen` | ✅ (cmp_shop) | ✅ hero, products, return policy | widget | — |
+| 4 | `#/p/:id` product | `ProductScreen` | ✅ (cmp_product, _ar, _dark) | ✅ gallery, options, qty, stock, add/buy, share, save, landed price, arrival, shipping, returns, reviews, similar | 3 widget + repo | Points line and wallet-refund line ➖; "bought together" ❌; landed chip lacks "· £ GBP" |
+| 5 | `#/cart` | `CartScreen` (Cart tab) | ✅ (cmp_cart, _ar) | ✅ lines, qty, remove, delivered total, parcel groups, country checks | 3 widget | Bundle / consolidation saving lines ❌ (the v1 estimate does not return them); site footer ❌ |
+| 6 | `#/add/:spec` share-a-cart link | — | ❌ | ❌ | — | Not implemented (needs `/api/catalog/lines` + deep-link path) |
+| 7 | `#/checkout` | `/checkout` `CheckoutScreen` | 🟡 functional, older styling | ✅ address, shipping, Stripe PaymentSheet | widget (existing) | Not restyled to the PWA layout |
+| 8 | `#/pay/:id` | "Pay now" on order page → Stripe PaymentSheet | 🟡 | ✅ same idempotency key per page | widget | Native sheet instead of web page (expected) |
+| 9 | `#/shops` | `ShopsScreen` | ✅ | ✅ | widget | — |
+| 10 | `#/c/:cat` department | `CategoryScreen` | ✅ (cmp_dept) | ✅ | widget | — |
+| 11 | `#/x/:id(/g)` collection | `CollectionScreen` | ✅ | ✅ | widget | — |
+| 12 | `#/wallet` | — | ➖ | ➖ | compliance scan | App Store 3.1.3 (stored value) |
+| 13 | `#/points` | — | ➖ | ➖ | compliance scan | App Store 3.1.3 |
+| 14 | `#/deals` | `DealsScreen` | ✅ | ✅ countdowns | widget | — |
+| 15 | `#/giftcards` | — | ➖ | ➖ | link test | 3.1.3; link no longer claimed by the app (commit `1117818`) |
+| 16 | `#/photo` photo search | — | ❌ | ❌ | — | Needs camera / picker + backend photo search |
+| 17 | `#/photo/item/:id` | — | ❌ | ❌ | — | Depends on 16 |
+| 18 | `#/request` product requests | — | ❌ | ❌ | — | `GET/POST /api/buyer/requests` not wired |
+| 19 | `#/saved` | `/saved` `SavedScreen` | ✅ | ✅ list, price drop, remove | widget | — |
+| 20 | `#/track(/ref)` public tracking | — | ❌ | 🟡 signed-in customers track inside the order page | — | Guest tracking by ref + e-mail (`POST /api/track`) not built |
+| 21 | `#/orders` | `/orders` `OrdersScreen` (Orders tab) | ✅ layout per `ordersList()` (cmp_orders_guest for the guest state) | 🟡 list, open, empty state | 2 widget | "Select → delete finished orders" (`POST /api/buyer/orders/hide`) ❌; "Stored" pill ❌ |
+| 22 | `#/orders/:id` | `/order` `OrderDetailScreen` | 🟡 head restyled, body older cards | 🟡 status, pay, consolidation, shipments, return | widget + links tests | PWA journey steps, address block, line list, "Report a delivery problem" ❌ |
+| 23 | `#/account` | `/account` `AccountScreen` | ✅ (cmp_account_guest) | ✅ profile, password, addresses, saved, preferences, help, legal, sign out, delete | 4 widget | Saved cards ❌; chosen currency not persisted ❌; push toggle ❌; "use my location" ❌ (needs permission approval) |
+| 24 | `#/signin` | `SignInPanel` (in Account / gates) | ✅ | ✅ e-mail, register, Google, Apple (iOS), forgot | widget | — |
+
+App-only screens (no PWA page): `DeleteAccountScreen` (Apple 5.1.1(v)), `ReturnRequestScreen` + `ReturnsScreen`
+(native photo picker), `SignInRequiredScreen` (deep links to signed-in pages).
+
+## Counts
+- PWA routes: **24**. Excluded by store policy (➖): **3** → **21 in scope**.
+- ✅ visually and functionally done: **13** (1, 2, 3, 4, 5, 9, 10, 11, 14, 19, 21*, 23, 24).
+  *21 has the PWA layout, but "select to delete" is still missing.
+- 🟡 partial: **3** (7, 8, 22).
+- ❌ not implemented: **5** (6, 16, 17, 18, 20).
+
+## Design system
+Tokens were extracted from the CSS in `public/shop.html` into `mobile/lib/core/theme/app_theme.dart` (`context.k`:
+paper, surface, ink, ink2, muted, line, jade, jadeInk, jadeSoft, marigold, ok, warn, bad, chip, soft — light and dark)
+and `KinanType` (display, h1–h3, body). Components in `mobile/lib/core/ui/kinan_ui.dart` mirror PWA classes:
+`.panel` → KPanel, `.btn` → KButton, `.pill` → KPill, `.empty` → KEmptyState, `details.panel.flat` → KFold,
+`.acct-section` → KDisclosure, `.acrow` → KLinkRow, `.seg` → KSegmented, `.field` → KField.
+
+## OS differences
+| Area | Android | iOS |
+|---|---|---|
+| Back | system / predictive back (Flutter default route pop) | edge swipe back (MaterialPageRoute Cupertino transition on iOS) |
+| Sign in | Google | Apple + Google (same prominence, guideline 4.8) |
+| Wallet pay | Google Pay in Stripe PaymentSheet | Apple Pay (`merchant.shop.kinan.app`) |
+| Photos for returns | Android Photo Picker (no permission) | PHPicker (no full library access) |
+| Push | FCM, default channel declared in the manifest | APNs through FCM (APNs key not configured yet) |
