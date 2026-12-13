@@ -34,7 +34,7 @@ class CartScreen extends ConsumerWidget {
         icon: Icons.shopping_bag_outlined,
         message: t.cartEmpty,
         actionLabel: t.cartStartShopping,
-        onAction: () => ref.read(shellTabProvider.notifier).show(ShellTab.home),
+        onAction: () => ref.read(shellTabProvider.notifier).show(ShellTab.shop),
       );
     } else {
       body = _CartBody(lines: cart.lines, syncPending: cart.syncPending);

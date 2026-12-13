@@ -419,12 +419,6 @@ abstract class AppLocalizations {
   /// **'Return {code}'**
   String linkReturnTitle(String code);
 
-  /// No description provided for @linkComingSoon.
-  ///
-  /// In en, this message translates to:
-  /// **'Details for this page arrive in a later update of the app.'**
-  String get linkComingSoon;
-
   /// No description provided for @notificationView.
   ///
   /// In en, this message translates to:
@@ -506,7 +500,7 @@ abstract class AppLocalizations {
   /// No description provided for @searchHint.
   ///
   /// In en, this message translates to:
-  /// **'Search products'**
+  /// **'Search products or shops'**
   String get searchHint;
 
   /// No description provided for @searchStart.
@@ -1156,6 +1150,438 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Automatic'**
   String get accountCurrencyAuto;
+
+  /// No description provided for @navShop.
+  ///
+  /// In en, this message translates to:
+  /// **'Shop'**
+  String get navShop;
+
+  /// No description provided for @navOrders.
+  ///
+  /// In en, this message translates to:
+  /// **'Orders'**
+  String get navOrders;
+
+  /// No description provided for @allProducts.
+  ///
+  /// In en, this message translates to:
+  /// **'All products'**
+  String get allProducts;
+
+  /// No description provided for @apply.
+  ///
+  /// In en, this message translates to:
+  /// **'Apply'**
+  String get apply;
+
+  /// No description provided for @backToShop.
+  ///
+  /// In en, this message translates to:
+  /// **'Back to shop'**
+  String get backToShop;
+
+  /// No description provided for @campaignSoon.
+  ///
+  /// In en, this message translates to:
+  /// **'Starts soon · up to {pct}% off'**
+  String campaignSoon(int pct);
+
+  /// No description provided for @campaignUpTo.
+  ///
+  /// In en, this message translates to:
+  /// **'Up to {pct}% off · new deals every day'**
+  String campaignUpTo(int pct);
+
+  /// No description provided for @cardDays.
+  ///
+  /// In en, this message translates to:
+  /// **'days'**
+  String get cardDays;
+
+  /// No description provided for @cardDelivery.
+  ///
+  /// In en, this message translates to:
+  /// **'Delivery'**
+  String get cardDelivery;
+
+  /// No description provided for @changeCountry.
+  ///
+  /// In en, this message translates to:
+  /// **'Change country'**
+  String get changeCountry;
+
+  /// No description provided for @chipAll.
+  ///
+  /// In en, this message translates to:
+  /// **'All'**
+  String get chipAll;
+
+  /// No description provided for @clearSearch.
+  ///
+  /// In en, this message translates to:
+  /// **'Clear'**
+  String get clearSearch;
+
+  /// No description provided for @collectionEnded.
+  ///
+  /// In en, this message translates to:
+  /// **'This collection has ended'**
+  String get collectionEnded;
+
+  /// No description provided for @collectionEndedBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Browse everything else in the shop.'**
+  String get collectionEndedBody;
+
+  /// No description provided for @countryChanged.
+  ///
+  /// In en, this message translates to:
+  /// **'Delivery country: {name}'**
+  String countryChanged(String name);
+
+  /// No description provided for @countryConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'Confirm delivery country'**
+  String get countryConfirm;
+
+  /// No description provided for @countryFoot.
+  ///
+  /// In en, this message translates to:
+  /// **'You can change your country at any time.'**
+  String get countryFoot;
+
+  /// No description provided for @countryNoMatch.
+  ///
+  /// In en, this message translates to:
+  /// **'No country matches your search.'**
+  String get countryNoMatch;
+
+  /// No description provided for @countrySearch.
+  ///
+  /// In en, this message translates to:
+  /// **'Search countries'**
+  String get countrySearch;
+
+  /// No description provided for @countrySub.
+  ///
+  /// In en, this message translates to:
+  /// **'We’ll show products that ship to your country.'**
+  String get countrySub;
+
+  /// No description provided for @countrySuggested.
+  ///
+  /// In en, this message translates to:
+  /// **'Suggested'**
+  String get countrySuggested;
+
+  /// No description provided for @countryTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Where should we deliver your order?'**
+  String get countryTitle;
+
+  /// No description provided for @dealLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Deal'**
+  String get dealLabel;
+
+  /// No description provided for @dealsDaily.
+  ///
+  /// In en, this message translates to:
+  /// **'New deals every day at midnight'**
+  String get dealsDaily;
+
+  /// No description provided for @dealsFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Deals could not load'**
+  String get dealsFailed;
+
+  /// No description provided for @deliverTo.
+  ///
+  /// In en, this message translates to:
+  /// **'Deliver to'**
+  String get deliverTo;
+
+  /// No description provided for @deliveryCountry.
+  ///
+  /// In en, this message translates to:
+  /// **'Delivery country'**
+  String get deliveryCountry;
+
+  /// No description provided for @departmentFast.
+  ///
+  /// In en, this message translates to:
+  /// **'Fast delivery in Europe & UK'**
+  String get departmentFast;
+
+  /// No description provided for @departmentLine.
+  ///
+  /// In en, this message translates to:
+  /// **'Popular products shipped fast from European and UK warehouses.'**
+  String get departmentLine;
+
+  /// No description provided for @endsIn.
+  ///
+  /// In en, this message translates to:
+  /// **'Ends in'**
+  String get endsIn;
+
+  /// No description provided for @loadingMore.
+  ///
+  /// In en, this message translates to:
+  /// **'Loading more products…'**
+  String get loadingMore;
+
+  /// No description provided for @maxPrice.
+  ///
+  /// In en, this message translates to:
+  /// **'Max {symbol}'**
+  String maxPrice(String symbol);
+
+  /// No description provided for @minPrice.
+  ///
+  /// In en, this message translates to:
+  /// **'Min {symbol}'**
+  String minPrice(String symbol);
+
+  /// No description provided for @newProductsSoon.
+  ///
+  /// In en, this message translates to:
+  /// **'New products are on the way'**
+  String get newProductsSoon;
+
+  /// No description provided for @newProductsSoonBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Sellers are adding their first items. Check back soon.'**
+  String get newProductsSoonBody;
+
+  /// No description provided for @noDeals.
+  ///
+  /// In en, this message translates to:
+  /// **'No deals right now'**
+  String get noDeals;
+
+  /// No description provided for @noProductsCountry.
+  ///
+  /// In en, this message translates to:
+  /// **'No products currently ship to this country.'**
+  String get noProductsCountry;
+
+  /// No description provided for @noProductsMatch.
+  ///
+  /// In en, this message translates to:
+  /// **'No products match'**
+  String get noProductsMatch;
+
+  /// No description provided for @noProductsMatchBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Try a different word or price range.'**
+  String get noProductsMatchBody;
+
+  /// No description provided for @noShops.
+  ///
+  /// In en, this message translates to:
+  /// **'No shops yet'**
+  String get noShops;
+
+  /// No description provided for @noShopsBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Sellers are setting up. Check back soon.'**
+  String get noShopsBody;
+
+  /// No description provided for @priceCalculatingShipping.
+  ///
+  /// In en, this message translates to:
+  /// **'Calculating shipping…'**
+  String get priceCalculatingShipping;
+
+  /// No description provided for @priceInclShipping.
+  ///
+  /// In en, this message translates to:
+  /// **'Incl. shipping'**
+  String get priceInclShipping;
+
+  /// No description provided for @pricePlusShipping.
+  ///
+  /// In en, this message translates to:
+  /// **'+ shipping'**
+  String get pricePlusShipping;
+
+  /// No description provided for @priceProductOnly.
+  ///
+  /// In en, this message translates to:
+  /// **'Product price · shipping excluded'**
+  String get priceProductOnly;
+
+  /// No description provided for @productCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 product} other{{count} products}}'**
+  String productCount(int count);
+
+  /// No description provided for @productsLoadFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Products could not load'**
+  String get productsLoadFailed;
+
+  /// No description provided for @productsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Products'**
+  String get productsTitle;
+
+  /// No description provided for @productsWord.
+  ///
+  /// In en, this message translates to:
+  /// **'products'**
+  String get productsWord;
+
+  /// No description provided for @regionAmericas.
+  ///
+  /// In en, this message translates to:
+  /// **'North America'**
+  String get regionAmericas;
+
+  /// No description provided for @regionEurope.
+  ///
+  /// In en, this message translates to:
+  /// **'Europe'**
+  String get regionEurope;
+
+  /// No description provided for @regionOceania.
+  ///
+  /// In en, this message translates to:
+  /// **'Oceania'**
+  String get regionOceania;
+
+  /// No description provided for @regionOther.
+  ///
+  /// In en, this message translates to:
+  /// **'More countries'**
+  String get regionOther;
+
+  /// No description provided for @resultsFor.
+  ///
+  /// In en, this message translates to:
+  /// **'Results for “{query}”'**
+  String resultsFor(String query);
+
+  /// No description provided for @returnPolicy.
+  ///
+  /// In en, this message translates to:
+  /// **'Return policy'**
+  String get returnPolicy;
+
+  /// No description provided for @searchAction.
+  ///
+  /// In en, this message translates to:
+  /// **'Search'**
+  String get searchAction;
+
+  /// No description provided for @seeAll.
+  ///
+  /// In en, this message translates to:
+  /// **'See all'**
+  String get seeAll;
+
+  /// No description provided for @sellerCenter.
+  ///
+  /// In en, this message translates to:
+  /// **'Seller Center'**
+  String get sellerCenter;
+
+  /// No description provided for @share.
+  ///
+  /// In en, this message translates to:
+  /// **'Share'**
+  String get share;
+
+  /// No description provided for @shipsFromEurope.
+  ///
+  /// In en, this message translates to:
+  /// **'Ships from Europe'**
+  String get shipsFromEurope;
+
+  /// No description provided for @shipsFromUk.
+  ///
+  /// In en, this message translates to:
+  /// **'Ships from the UK'**
+  String get shipsFromUk;
+
+  /// No description provided for @shopByDepartment.
+  ///
+  /// In en, this message translates to:
+  /// **'Shop by department'**
+  String get shopByDepartment;
+
+  /// No description provided for @shopTheSale.
+  ///
+  /// In en, this message translates to:
+  /// **'Shop the sale'**
+  String get shopTheSale;
+
+  /// No description provided for @shopsIntro.
+  ///
+  /// In en, this message translates to:
+  /// **'Independent Kinan sellers. Mix products from any of them in one cart.'**
+  String get shopsIntro;
+
+  /// No description provided for @shopsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Shops'**
+  String get shopsTitle;
+
+  /// No description provided for @sortLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Sort'**
+  String get sortLabel;
+
+  /// No description provided for @sortNewest.
+  ///
+  /// In en, this message translates to:
+  /// **'Newest'**
+  String get sortNewest;
+
+  /// No description provided for @sortPriceAsc.
+  ///
+  /// In en, this message translates to:
+  /// **'Price: low to high'**
+  String get sortPriceAsc;
+
+  /// No description provided for @sortPriceDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'Price: high to low'**
+  String get sortPriceDesc;
+
+  /// No description provided for @themeDark.
+  ///
+  /// In en, this message translates to:
+  /// **'Dark mode'**
+  String get themeDark;
+
+  /// No description provided for @themeLight.
+  ///
+  /// In en, this message translates to:
+  /// **'Light mode'**
+  String get themeLight;
+
+  /// No description provided for @todaysDeals.
+  ///
+  /// In en, this message translates to:
+  /// **'Today’s deals'**
+  String get todaysDeals;
 }
 
 class _AppLocalizationsDelegate extends LocalizationsDelegate<AppLocalizations> {

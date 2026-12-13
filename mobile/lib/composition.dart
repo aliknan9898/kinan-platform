@@ -11,6 +11,7 @@ import 'core/di/providers.dart';
 import 'core/push/push_providers.dart';
 import 'core/session/auth_state.dart';
 import 'core/session/session_controller.dart';
+import 'core/ui/shell_tab.dart';
 import 'features/auth/auth_module.dart';
 import 'features/cart_checkout/cart_module.dart';
 
@@ -20,6 +21,8 @@ List<Override> compositionOverrides() => [
   localDataErasersProvider.overrideWith(
     (ref) => [...coreLocalDataErasers(ref), ...cartLocalDataErasers(ref), ...authLocalDataErasers(ref)],
   ),
+  // Tab-bar and top-bar cart badge.
+  cartCountProvider.overrideWith((ref) => ref.watch(cartControllerProvider.select((c) => c.itemCount))),
 ];
 
 /// Starts the app-wide effects that cross features. Returns a function that stops them (tests).

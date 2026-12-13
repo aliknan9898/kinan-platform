@@ -196,9 +196,6 @@ class AppLocalizationsAr extends AppLocalizations {
   }
 
   @override
-  String get linkComingSoon => 'تفاصيل هذه الصفحة ستتوفر في تحديث لاحق للتطبيق.';
-
-  @override
   String get notificationView => 'عرض';
 
   @override
@@ -238,7 +235,7 @@ class AppLocalizationsAr extends AppLocalizations {
   String get homeTrust => 'السعر الذي تراه هو ما تدفعه: الرسوم الجمركية وضريبة القيمة المضافة مشمولة، ولا شيء إضافي عند الاستلام.';
 
   @override
-  String get searchHint => 'ابحث عن المنتجات';
+  String get searchHint => 'ابحث عن منتجات أو متاجر';
 
   @override
   String get searchStart => 'ابحث في كتالوج كنان كاملاً.';
@@ -586,4 +583,234 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get accountCurrencyAuto => 'تلقائي';
+
+  @override
+  String get navShop => 'المتجر';
+
+  @override
+  String get navOrders => 'الطلبات';
+
+  @override
+  String get allProducts => 'كل المنتجات';
+
+  @override
+  String get apply => 'تطبيق';
+
+  @override
+  String get backToShop => 'العودة إلى المتجر';
+
+  @override
+  String campaignSoon(int pct) {
+    return 'يبدأ قريبًا · خصومات حتى $pct٪';
+  }
+
+  @override
+  String campaignUpTo(int pct) {
+    return 'خصومات حتى $pct٪ · عروض جديدة كل يوم';
+  }
+
+  @override
+  String get cardDays => 'أيام';
+
+  @override
+  String get cardDelivery => 'التوصيل';
+
+  @override
+  String get changeCountry => 'تغيير البلد';
+
+  @override
+  String get chipAll => 'الكل';
+
+  @override
+  String get clearSearch => 'مسح';
+
+  @override
+  String get collectionEnded => 'انتهت هذه المجموعة';
+
+  @override
+  String get collectionEndedBody => 'تصفّح باقي منتجات المتجر.';
+
+  @override
+  String countryChanged(String name) {
+    return 'بلد التوصيل: $name';
+  }
+
+  @override
+  String get countryConfirm => 'تأكيد بلد التوصيل';
+
+  @override
+  String get countryFoot => 'يمكنك تغيير البلد في أي وقت';
+
+  @override
+  String get countryNoMatch => 'لا يوجد بلد يطابق البحث';
+
+  @override
+  String get countrySearch => 'ابحث عن بلد';
+
+  @override
+  String get countrySub => 'نعرض المنتجات المتاحة للشحن إلى بلدك';
+
+  @override
+  String get countrySuggested => 'مقترح';
+
+  @override
+  String get countryTitle => 'أين تريد استلام طلبك؟';
+
+  @override
+  String get dealLabel => 'عرض';
+
+  @override
+  String get dealsDaily => 'عروض جديدة كل يوم عند منتصف الليل';
+
+  @override
+  String get dealsFailed => 'تعذّر تحميل عروض اليوم';
+
+  @override
+  String get deliverTo => 'التوصيل إلى';
+
+  @override
+  String get deliveryCountry => 'بلد التوصيل';
+
+  @override
+  String get departmentFast => 'توصيل سريع في أوروبا وبريطانيا';
+
+  @override
+  String get departmentLine => 'منتجات رائجة تُشحن بسرعة من مستودعات أوروبا وبريطانيا.';
+
+  @override
+  String get endsIn => 'ينتهي خلال';
+
+  @override
+  String get loadingMore => 'جارٍ تحميل منتجات أخرى…';
+
+  @override
+  String maxPrice(String symbol) {
+    return 'أقصى $symbol';
+  }
+
+  @override
+  String minPrice(String symbol) {
+    return 'أدنى $symbol';
+  }
+
+  @override
+  String get newProductsSoon => 'منتجات جديدة في الطريق';
+
+  @override
+  String get newProductsSoonBody => 'البائعون يضيفون منتجاتهم الأولى. عُد قريباً.';
+
+  @override
+  String get noDeals => 'لا توجد عروض حالياً';
+
+  @override
+  String get noProductsCountry => 'لا توجد منتجات متاحة للشحن إلى هذا البلد حاليًا';
+
+  @override
+  String get noProductsMatch => 'لا توجد منتجات مطابقة';
+
+  @override
+  String get noProductsMatchBody => 'جرّب كلمة أو نطاق سعر مختلفًا.';
+
+  @override
+  String get noShops => 'لا توجد متاجر بعد';
+
+  @override
+  String get noShopsBody => 'البائعون يجهّزون متاجرهم. عُد قريباً.';
+
+  @override
+  String get priceCalculatingShipping => 'جارٍ حساب الشحن…';
+
+  @override
+  String get priceInclShipping => 'شامل الشحن';
+
+  @override
+  String get pricePlusShipping => '+ الشحن';
+
+  @override
+  String get priceProductOnly => 'سعر المنتج دون الشحن';
+
+  @override
+  String productCount(int count) {
+    return '$count منتج';
+  }
+
+  @override
+  String get productsLoadFailed => 'تعذّر تحميل المنتجات';
+
+  @override
+  String get productsTitle => 'المنتجات';
+
+  @override
+  String get productsWord => 'منتج';
+
+  @override
+  String get regionAmericas => 'أمريكا الشمالية';
+
+  @override
+  String get regionEurope => 'أوروبا';
+
+  @override
+  String get regionOceania => 'أوقيانوسيا';
+
+  @override
+  String get regionOther => 'دول أخرى';
+
+  @override
+  String resultsFor(String query) {
+    return 'نتائج البحث عن «$query»';
+  }
+
+  @override
+  String get returnPolicy => 'سياسة الإرجاع';
+
+  @override
+  String get searchAction => 'بحث';
+
+  @override
+  String get seeAll => 'عرض الكل';
+
+  @override
+  String get sellerCenter => 'مركز البائعين';
+
+  @override
+  String get share => 'مشاركة';
+
+  @override
+  String get shipsFromEurope => 'يُشحن من أوروبا';
+
+  @override
+  String get shipsFromUk => 'يُشحن من بريطانيا';
+
+  @override
+  String get shopByDepartment => 'تسوّق حسب القسم';
+
+  @override
+  String get shopTheSale => 'تسوّق التخفيضات';
+
+  @override
+  String get shopsIntro => 'بائعون مستقلون على كنان. اجمع منتجات من أيٍّ منهم في سلة واحدة.';
+
+  @override
+  String get shopsTitle => 'المتاجر';
+
+  @override
+  String get sortLabel => 'الترتيب';
+
+  @override
+  String get sortNewest => 'الأحدث';
+
+  @override
+  String get sortPriceAsc => 'السعر: من الأقل للأعلى';
+
+  @override
+  String get sortPriceDesc => 'السعر: من الأعلى للأقل';
+
+  @override
+  String get themeDark => 'الوضع الليلي';
+
+  @override
+  String get themeLight => 'الوضع النهاري';
+
+  @override
+  String get todaysDeals => 'عروض اليوم';
 }

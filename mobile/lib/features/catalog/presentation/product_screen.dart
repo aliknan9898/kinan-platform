@@ -28,7 +28,10 @@ class ProductScreen extends ConsumerWidget {
   const ProductScreen({super.key, required this.listingId});
   final String listingId;
 
-  static Route<void> route(String listingId) => MaterialPageRoute<void>(builder: (_) => ProductScreen(listingId: listingId));
+  static Route<void> route(String listingId) => MaterialPageRoute<void>(
+    settings: const RouteSettings(name: '/product'),
+    builder: (_) => ProductScreen(listingId: listingId),
+  );
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {

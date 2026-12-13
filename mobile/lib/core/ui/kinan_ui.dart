@@ -7,6 +7,7 @@ import 'package:material_ui/material_ui.dart';
 import '../theme/app_colors.dart';
 import '../theme/app_theme.dart';
 import 'kinan_icons.dart';
+import 'widgets.dart' show imageUrlFor;
 
 /// Native counterparts of the website's CSS components (`public/assets/kinan.css`, `public/shop.html` <style>).
 /// Each widget names the class it reproduces; sizes, radii and colours are the CSS values.
@@ -124,6 +125,7 @@ class KPanel extends StatelessWidget {
     final k = context.k;
     final box = Container(
       padding: padding,
+      clipBehavior: Clip.antiAlias,
       decoration: BoxDecoration(
         color: color ?? k.surface,
         border: Border.all(color: borderColor ?? k.line),
@@ -755,12 +757,12 @@ class KShopLogo extends StatelessWidget {
         textScaler: TextScaler.noScaling,
       ),
     );
-    final url = logoUrl;
+    final url = imageUrlFor(logoUrl);
     return ClipRRect(
       borderRadius: r,
       child: SizedBox.square(
         dimension: d,
-        child: url != null && url.startsWith('https://')
+        child: url != null
             ? Image.network(url, fit: BoxFit.cover, cacheWidth: (d * 3).round(), errorBuilder: (_, _, _) => fallback)
             : fallback,
       ),

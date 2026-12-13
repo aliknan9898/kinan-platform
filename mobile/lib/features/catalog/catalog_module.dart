@@ -11,10 +11,18 @@ import '../../core/preferences/app_preferences.dart';
 import 'data/catalog_repository_impl.dart';
 import 'domain/product.dart';
 
+export 'presentation/catalog_routes.dart' show CatalogRoutes;
+export 'presentation/catalog_screens.dart' show StorePage, ShopScreen, CollectionScreen, DealsScreen;
+export 'presentation/home_screen.dart' show HomeScreen;
+export 'presentation/store_top_bar.dart' show StoreTopBar, showCountrySelector, chooseDeliveryCountryProvider;
+
 /// Public providers of the catalogue feature.
 final catalogRepositoryProvider = Provider<CatalogRepository>(
-  (ref) => CatalogRepositoryImpl(ref.watch(kinanApiClientProvider), origin: ref.watch(appConfigProvider).apiBaseUri.resolve('/')),
+  (ref) => CatalogRepositoryImpl(ref.watch(kinanApiClientProvider), origin: ref.watch(catalogOriginProvider)),
 );
+
+/// The site the API belongs to (`https://kinan.shop/`): relative image paths and outside links resolve against it.
+final catalogOriginProvider = Provider<Uri>((ref) => ref.watch(appConfigProvider).apiBaseUri.resolve('/'));
 
 /// Display rates, fetched once per app session (refresh with `ref.invalidate`).
 final fxRatesProvider = FutureProvider<FxRates>((ref) => ref.watch(catalogRepositoryProvider).fxRates());

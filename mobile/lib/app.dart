@@ -10,7 +10,9 @@ import 'core/deep_link/deep_link_providers.dart';
 import 'core/di/providers.dart';
 import 'core/push/push_notification_service.dart';
 import 'core/push/push_providers.dart';
+import 'core/preferences/app_preferences.dart';
 import 'core/theme/app_theme.dart';
+import 'core/ui/shell_tab.dart';
 import 'l10n/app_localizations.dart';
 import 'routing/app_routes.dart';
 import 'routing/app_shell.dart';
@@ -63,16 +65,24 @@ class _KinanAppState extends ConsumerState<KinanApp> {
   @override
   Widget build(BuildContext context) {
     final config = ref.watch(appConfigProvider);
+    final language = ref.watch(appLanguageProvider);
+    final rtl = language == 'ar';
     final app = MaterialApp(
       navigatorKey: ref.watch(navigatorKeyProvider),
+      navigatorObservers: [ref.watch(shellRouteObserverProvider)],
       scaffoldMessengerKey: _messenger,
       onGenerateTitle: (c) => AppLocalizations.of(c).appTitle,
       debugShowCheckedModeBanner: false,
-      theme: AppTheme.light(),
+      // Light by default, dark when the customer turns it on (the website's moon / sun button, `kinan_theme`).
+      theme: AppTheme.light(rtl: rtl),
+      darkTheme: AppTheme.dark(rtl: rtl),
+      themeMode: ref.watch(themeModeProvider),
+      locale: Locale(language),
       localizationsDelegates: AppLocalizations.localizationsDelegates,
       supportedLocales: AppLocalizations.supportedLocales,
-      home: const AppShell(),
+      onGenerateInitialRoutes: (_) => [onGenerateAppRoute(const RouteSettings(name: '/'))!],
       onGenerateRoute: onGenerateAppRoute,
+      builder: (context, child) => ShellFrame(child: child ?? const SizedBox.shrink()),
     );
     if (config.isProd) return app;
     return Directionality(

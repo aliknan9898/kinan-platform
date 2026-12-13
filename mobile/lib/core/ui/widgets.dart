@@ -173,6 +173,27 @@ class DdpBadge extends StatelessWidget {
 
 /// Network image on the website's `--chip` placeholder, decoded at the size it is shown (memory) and cached by the
 /// engine's image cache; `.noimg` box icon when missing.
+/// The URL an image is loaded from, or null when it must not be loaded: https only (plain http only for a backend on
+/// this computer, like the dev flavor's API). Supplier CDNs get a resized copy, like the website's `K.sized()`.
+String? imageUrlFor(String? url, [int? width]) {
+  if (url == null) return null;
+  final uri = Uri.tryParse(url);
+  if (uri == null || uri.host.isEmpty) return null;
+  const local = {'localhost', '127.0.0.1', '10.0.2.2'};
+  if (uri.scheme != 'https' && !(uri.scheme == 'http' && local.contains(uri.host))) return null;
+  if (width == null || uri.scheme != 'https') return url;
+  final w = width <= 350 ? 350 : (width <= 750 ? 750 : 1200);
+  final h = uri.host;
+  if (RegExp(r'(^|\.)(alicdn\.com|aliexpress-media\.com)$').hasMatch(h) &&
+      RegExp(r'\.(jpe?g|png|webp)$', caseSensitive: false).hasMatch(uri.path)) {
+    return '${url}_${w}x${w}q75.jpg_.webp';
+  }
+  if (RegExp(r'(^|\.)cjdropshipping\.com$').hasMatch(h) && !url.contains('?')) {
+    return '$url?x-oss-process=image/resize,w_$w,m_lfit/format,webp/quality,q_80';
+  }
+  return url;
+}
+
 class NetImage extends StatelessWidget {
   const NetImage(this.url, {super.key, this.fit = BoxFit.cover, this.label, this.decodeWidth, this.background});
   final String? url;
@@ -190,9 +211,9 @@ class NetImage extends StatelessWidget {
       color: background ?? k.chip,
       child: Center(child: KIcon(KinanIcon.box, size: 40, color: k.muted.withValues(alpha: .5))),
     );
-    final u = url;
-    if (u == null || !u.startsWith('https://')) return placeholder;
     final dpr = MediaQuery.devicePixelRatioOf(context);
+    final u = imageUrlFor(url, decodeWidth == null ? null : (decodeWidth! * dpr).round());
+    if (u == null) return placeholder;
     return ColoredBox(
       color: background ?? k.chip,
       child: Image.network(

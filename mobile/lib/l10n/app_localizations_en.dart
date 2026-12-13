@@ -197,9 +197,6 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get linkComingSoon => 'Details for this page arrive in a later update of the app.';
-
-  @override
   String get notificationView => 'View';
 
   @override
@@ -239,7 +236,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get homeTrust => 'The price you see is the price you pay: import duties and VAT are included, nothing more to pay on delivery.';
 
   @override
-  String get searchHint => 'Search products';
+  String get searchHint => 'Search products or shops';
 
   @override
   String get searchStart => 'Search the whole KINAN catalogue.';
@@ -579,4 +576,235 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get accountCurrencyAuto => 'Automatic';
+
+  @override
+  String get navShop => 'Shop';
+
+  @override
+  String get navOrders => 'Orders';
+
+  @override
+  String get allProducts => 'All products';
+
+  @override
+  String get apply => 'Apply';
+
+  @override
+  String get backToShop => 'Back to shop';
+
+  @override
+  String campaignSoon(int pct) {
+    return 'Starts soon · up to $pct% off';
+  }
+
+  @override
+  String campaignUpTo(int pct) {
+    return 'Up to $pct% off · new deals every day';
+  }
+
+  @override
+  String get cardDays => 'days';
+
+  @override
+  String get cardDelivery => 'Delivery';
+
+  @override
+  String get changeCountry => 'Change country';
+
+  @override
+  String get chipAll => 'All';
+
+  @override
+  String get clearSearch => 'Clear';
+
+  @override
+  String get collectionEnded => 'This collection has ended';
+
+  @override
+  String get collectionEndedBody => 'Browse everything else in the shop.';
+
+  @override
+  String countryChanged(String name) {
+    return 'Delivery country: $name';
+  }
+
+  @override
+  String get countryConfirm => 'Confirm delivery country';
+
+  @override
+  String get countryFoot => 'You can change your country at any time.';
+
+  @override
+  String get countryNoMatch => 'No country matches your search.';
+
+  @override
+  String get countrySearch => 'Search countries';
+
+  @override
+  String get countrySub => 'We’ll show products that ship to your country.';
+
+  @override
+  String get countrySuggested => 'Suggested';
+
+  @override
+  String get countryTitle => 'Where should we deliver your order?';
+
+  @override
+  String get dealLabel => 'Deal';
+
+  @override
+  String get dealsDaily => 'New deals every day at midnight';
+
+  @override
+  String get dealsFailed => 'Deals could not load';
+
+  @override
+  String get deliverTo => 'Deliver to';
+
+  @override
+  String get deliveryCountry => 'Delivery country';
+
+  @override
+  String get departmentFast => 'Fast delivery in Europe & UK';
+
+  @override
+  String get departmentLine => 'Popular products shipped fast from European and UK warehouses.';
+
+  @override
+  String get endsIn => 'Ends in';
+
+  @override
+  String get loadingMore => 'Loading more products…';
+
+  @override
+  String maxPrice(String symbol) {
+    return 'Max $symbol';
+  }
+
+  @override
+  String minPrice(String symbol) {
+    return 'Min $symbol';
+  }
+
+  @override
+  String get newProductsSoon => 'New products are on the way';
+
+  @override
+  String get newProductsSoonBody => 'Sellers are adding their first items. Check back soon.';
+
+  @override
+  String get noDeals => 'No deals right now';
+
+  @override
+  String get noProductsCountry => 'No products currently ship to this country.';
+
+  @override
+  String get noProductsMatch => 'No products match';
+
+  @override
+  String get noProductsMatchBody => 'Try a different word or price range.';
+
+  @override
+  String get noShops => 'No shops yet';
+
+  @override
+  String get noShopsBody => 'Sellers are setting up. Check back soon.';
+
+  @override
+  String get priceCalculatingShipping => 'Calculating shipping…';
+
+  @override
+  String get priceInclShipping => 'Incl. shipping';
+
+  @override
+  String get pricePlusShipping => '+ shipping';
+
+  @override
+  String get priceProductOnly => 'Product price · shipping excluded';
+
+  @override
+  String productCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(count, locale: localeName, other: '$count products', one: '1 product');
+    return '$_temp0';
+  }
+
+  @override
+  String get productsLoadFailed => 'Products could not load';
+
+  @override
+  String get productsTitle => 'Products';
+
+  @override
+  String get productsWord => 'products';
+
+  @override
+  String get regionAmericas => 'North America';
+
+  @override
+  String get regionEurope => 'Europe';
+
+  @override
+  String get regionOceania => 'Oceania';
+
+  @override
+  String get regionOther => 'More countries';
+
+  @override
+  String resultsFor(String query) {
+    return 'Results for “$query”';
+  }
+
+  @override
+  String get returnPolicy => 'Return policy';
+
+  @override
+  String get searchAction => 'Search';
+
+  @override
+  String get seeAll => 'See all';
+
+  @override
+  String get sellerCenter => 'Seller Center';
+
+  @override
+  String get share => 'Share';
+
+  @override
+  String get shipsFromEurope => 'Ships from Europe';
+
+  @override
+  String get shipsFromUk => 'Ships from the UK';
+
+  @override
+  String get shopByDepartment => 'Shop by department';
+
+  @override
+  String get shopTheSale => 'Shop the sale';
+
+  @override
+  String get shopsIntro => 'Independent Kinan sellers. Mix products from any of them in one cart.';
+
+  @override
+  String get shopsTitle => 'Shops';
+
+  @override
+  String get sortLabel => 'Sort';
+
+  @override
+  String get sortNewest => 'Newest';
+
+  @override
+  String get sortPriceAsc => 'Price: low to high';
+
+  @override
+  String get sortPriceDesc => 'Price: high to low';
+
+  @override
+  String get themeDark => 'Dark mode';
+
+  @override
+  String get themeLight => 'Light mode';
+
+  @override
+  String get todaysDeals => 'Today’s deals';
 }

@@ -166,10 +166,13 @@ class StoreConfig {
 
 /// A delivery country: ISO 3166-1 alpha-2 code + English / Arabic names.
 class Country {
-  const Country({required this.code, required this.en, required this.ar});
+  const Country({required this.code, required this.en, required this.ar, this.region = 'other'});
   final String code;
   final String en;
   final String ar;
+
+  /// `europe`, `americas`, `oceania` or `other`: the groups of the country list.
+  final String region;
   String nameFor(String language) => language == 'ar' && ar.isNotEmpty ? ar : en;
 
   /// Regional-indicator flag emoji for the code (🇬🇧).

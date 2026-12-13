@@ -92,7 +92,8 @@ void main() {
     await signIn(tester, app);
     messaging.opened.add(const PushMessage(data: {'kind': 'group', 'group_code': 'GRP-7KQ2XZ'}));
     await tester.pumpAndSettle();
-    expect(find.text('Shipment group GRP-7KQ2XZ'), findsOneWidget);
+    // A group without an order opens the customer's orders (the group's parcels are shown on each order).
+    expect(find.byType(OrdersScreen), findsOneWidget);
     messaging.opened.add(
       const PushMessage(data: {'kind': 'tracking', 'order_id': 'o9', 'carrier': '4PX', 'tracking_number': '4PX0012345'}),
     );

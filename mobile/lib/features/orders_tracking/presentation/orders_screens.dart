@@ -61,7 +61,10 @@ class OrderStatusChip extends StatelessWidget {
 class OrdersScreen extends StatelessWidget {
   const OrdersScreen({super.key});
 
-  static Route<void> route() => MaterialPageRoute<void>(builder: (_) => const OrdersScreen());
+  static Route<void> route() => MaterialPageRoute<void>(
+    settings: const RouteSettings(name: '/orders'),
+    builder: (_) => const OrdersScreen(),
+  );
 
   @override
   Widget build(BuildContext context) => Scaffold(
@@ -147,7 +150,10 @@ class OrderDetailScreen extends StatelessWidget {
   const OrderDetailScreen({super.key, required this.orderId});
   final String orderId;
 
-  static Route<void> route(String orderId) => MaterialPageRoute<void>(builder: (_) => OrderDetailScreen(orderId: orderId));
+  static Route<void> route(String orderId) => MaterialPageRoute<void>(
+    settings: const RouteSettings(name: '/order'),
+    builder: (_) => OrderDetailScreen(orderId: orderId),
+  );
 
   @override
   Widget build(BuildContext context) => Scaffold(

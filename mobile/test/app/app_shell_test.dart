@@ -9,6 +9,7 @@ import 'package:kinan_shop/core/config/app_config.dart';
 import 'package:kinan_shop/core/di/providers.dart';
 import 'package:kinan_shop/core/money/money.dart';
 import 'package:kinan_shop/core/storage/token_store.dart';
+import 'package:kinan_shop/core/ui/kinan_ui.dart';
 import 'package:kinan_shop/features/auth/auth_module.dart';
 import 'package:kinan_shop/features/cart_checkout/cart_module.dart';
 import 'package:kinan_shop/features/cart_checkout/data/local_cart_store.dart';
@@ -41,6 +42,8 @@ class _EmptyCatalog implements CatalogRepository {
   Future<List<ShopSummary>> shops({String? query}) async => const [];
   @override
   Future<ShopDetail> shop(String id) => throw UnimplementedError();
+  @override
+  Future<void> confirmCountry(String code, {required bool signedIn}) async {}
 }
 
 void main() {
@@ -59,7 +62,7 @@ void main() {
   testWidgets('opens without sign-in (guest browsing); non-prod builds carry a flavor banner', (tester) async {
     await tester.pumpWidget(app('dev', 'http://10.0.2.2:3000'));
     await tester.pumpAndSettle();
-    expect(find.text('KINAN'), findsOneWidget);
+    expect(find.byType(KBrand), findsOneWidget);
     expect(find.byWidgetPredicate((w) => w is Banner && w.message == 'DEV'), findsOneWidget);
     await tester.pumpWidget(app('prod', 'https://kinan.shop'));
     await tester.pumpAndSettle();

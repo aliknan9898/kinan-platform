@@ -22,6 +22,7 @@ abstract final class KinanPaths {
   static String reviews(String id) => 'catalog/${Uri.encodeComponent(id)}/reviews';
   static String delivery(String id) => 'catalog/${Uri.encodeComponent(id)}/delivery';
   static const categories = 'categories';
+  static const countryConfirm = 'country/confirm';
   static const shops = 'shops';
   static String shop(String id) => 'shops/${Uri.encodeComponent(id)}';
 
@@ -124,6 +125,15 @@ class KinanApiClient {
     final options = idempotencyKey == null ? null : _withKey(idempotencyKey);
     return decode(JsonReader(_object(await _api.post<Object?>(path, data: body, options: options))));
   }
+
+  Future<T> patchObject<T>(String path, Object? body, T Function(JsonReader r) decode) async =>
+      decode(JsonReader(_object(await _api.patch<Object?>(path, data: body))));
+
+  Future<T> putObject<T>(String path, Object? body, T Function(JsonReader r) decode) async =>
+      decode(JsonReader(_object(await _api.put<Object?>(path, data: body))));
+
+  Future<T> deleteObject<T>(String path, T Function(JsonReader r) decode) async =>
+      decode(JsonReader(_object(await _api.delete<Object?>(path))));
 
   /// A user-repeated action (retry after an error) sends the same key, so the backend can return the first result.
   /// For routes that answer a JSON array (e.g. `GET /api/buyer/orders`); non-object entries are skipped.

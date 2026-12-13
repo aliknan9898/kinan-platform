@@ -1,54 +1,140 @@
 // Copyright (c) 2026 Ali Almadhoun Mohammed Kinan. All rights reserved.
 // Proprietary and confidential. See LICENSE.
 
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../core/theme/app_colors.dart';
+import '../core/theme/app_theme.dart';
+import '../core/ui/kinan_icons.dart';
+import '../core/ui/kinan_ui.dart';
 import '../core/ui/shell_tab.dart';
-import '../features/account_compliance/presentation/account_screen.dart';
-import '../features/cart_checkout/cart_module.dart';
-import '../features/cart_checkout/presentation/cart_screen.dart';
-import '../features/catalog/presentation/home_screen.dart';
-import '../features/catalog/presentation/search_screen.dart';
 import '../l10n/app_localizations.dart';
 
-/// The app's first screen: Home · Search · Cart · Account, all open to guests. Tabs keep their state (IndexedStack).
-class AppShell extends ConsumerWidget {
-  const AppShell({super.key});
+/// Wraps the app's navigator (MaterialApp.builder): pages above, the website's tab bar below. The tab bar hides while
+/// the keyboard is open so forms keep their space.
+class ShellFrame extends ConsumerWidget {
+  const ShellFrame({super.key, required this.child});
+  final Widget child;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final t = AppLocalizations.of(context);
-    final tab = ref.watch(shellTabProvider);
-    final count = ref.watch(cartControllerProvider.select((c) => c.itemCount));
-    Widget cartIcon(IconData icon) => Badge(isLabelVisible: count > 0, label: Text('$count'), child: Icon(icon));
-    return Scaffold(
-      body: IndexedStack(index: tab.index, children: const [HomeScreen(accountRoute: null), SearchScreen(), CartScreen(), AccountScreen()]),
-      bottomNavigationBar: NavigationBar(
-        selectedIndex: tab.index,
-        onDestinationSelected: (i) => ref.read(shellTabProvider.notifier).show(ShellTab.values[i]),
-        destinations: [
-          NavigationDestination(
-            key: const Key('tab.home'),
-            icon: const Icon(Icons.storefront_outlined),
-            selectedIcon: const Icon(Icons.storefront),
-            label: t.navHome,
-          ),
-          NavigationDestination(key: const Key('tab.search'), icon: const Icon(Icons.search), label: t.navSearch),
-          NavigationDestination(
-            key: const Key('tab.cart'),
-            icon: cartIcon(Icons.shopping_bag_outlined),
-            selectedIcon: cartIcon(Icons.shopping_bag),
-            label: t.navCart,
-          ),
-          NavigationDestination(
-            key: const Key('tab.account'),
-            icon: const Icon(Icons.person_outline),
-            selectedIcon: const Icon(Icons.person),
-            label: t.navAccount,
-          ),
-        ],
+    final media = MediaQuery.of(context);
+    final keyboard = media.viewInsets.bottom > 0;
+    final k = context.k;
+    // Status bar / navigation bar icons follow the theme (edge-to-edge: the app draws behind both bars).
+    final overlay = (k.dark ? SystemUiOverlayStyle.light : SystemUiOverlayStyle.dark).copyWith(
+      statusBarColor: Colors.transparent,
+      systemNavigationBarColor: Colors.transparent,
+      systemNavigationBarContrastEnforced: false,
+    );
+    return AnnotatedRegion<SystemUiOverlayStyle>(
+      value: overlay,
+      child: ColoredBox(
+        color: k.paper,
+        child: Column(
+          children: [
+            Expanded(
+              child: keyboard ? child : MediaQuery.removePadding(context: context, removeBottom: true, child: child),
+            ),
+            if (!keyboard) const KTabBar(),
+          ],
+        ),
       ),
     );
   }
 }
+
+/// `.tabbar`: surface, top hairline, four equal items (22px icon, 11px/600 label), jade when active, marigold badge
+/// on the cart.
+class KTabBar extends ConsumerWidget {
+  const KTabBar({super.key});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final t = AppLocalizations.of(context);
+    final k = context.k;
+    final current = ref.watch(shellTabProvider);
+    final count = ref.watch(cartCountProvider);
+    final bottom = MediaQuery.paddingOf(context).bottom;
+    Widget item(ShellTab tab, KinanIcon icon, String label) {
+      final on = tab == current;
+      final color = on ? k.jade : k.muted;
+      return Expanded(
+        child: Semantics(
+          selected: on,
+          button: true,
+          label: tab == ShellTab.cart && count > 0 ? '$label ($count)' : label,
+          excludeSemantics: true,
+          child: InkResponse(
+            key: Key('tab.${tab.name}'),
+            onTap: () {
+              HapticFeedback.selectionClick();
+              ref.read(shellTabProvider.notifier).show(tab);
+            },
+            containedInkWell: true,
+            highlightShape: BoxShape.rectangle,
+            child: Padding(
+              padding: const EdgeInsetsDirectional.symmetric(vertical: 4),
+              child: Stack(
+                clipBehavior: Clip.none,
+                alignment: AlignmentDirectional.topCenter,
+                children: [
+                  Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      KIcon(icon, size: 22, color: color),
+                      const SizedBox(height: 2),
+                      Text(
+                        label,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(fontFamily: KinanFonts.body, fontSize: 11, fontWeight: FontWeight.w600, height: 1.3, color: color),
+                      ),
+                    ],
+                  ),
+                  if (tab == ShellTab.cart && count > 0)
+                    PositionedDirectional(
+                      top: -4,
+                      start: 0,
+                      end: 0,
+                      child: Center(
+                        child: Transform.translate(
+                          offset: Offset(Directionality.of(context) == TextDirection.rtl ? -15 : 15, 0),
+                          child: KBadge(count),
+                        ),
+                      ),
+                    ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      );
+    }
+
+    return Material(
+      color: k.surface,
+      child: DecoratedBox(
+        decoration: BoxDecoration(
+          border: Border(top: BorderSide(color: k.line)),
+        ),
+        child: Padding(
+          padding: EdgeInsetsDirectional.fromSTEB(4, 6, 4, 6 + bottom),
+          child: Row(
+            children: [
+              item(ShellTab.shop, KinanIcon.shop, t.navShop),
+              item(ShellTab.cart, KinanIcon.cart, t.navCart),
+              item(ShellTab.orders, KinanIcon.box, t.navOrders),
+              item(ShellTab.account, KinanIcon.user, t.navAccount),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Bottom spacing for scrollable pages: the tab bar already keeps clear of the home indicator.
+const double kTabBarGap = AppSpacing.xxl;

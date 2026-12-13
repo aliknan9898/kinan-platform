@@ -6,6 +6,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:kinan_shop/app.dart';
 import 'package:kinan_shop/core/money/money.dart';
+import 'package:kinan_shop/core/ui/kinan_ui.dart';
 import 'package:kinan_shop/core/ui/widgets.dart';
 import 'package:kinan_shop/features/cart_checkout/cart_module.dart';
 import 'package:kinan_shop/features/cart_checkout/domain/cart_line.dart';
@@ -47,12 +48,14 @@ void main() {
     expect(formatMoney(const Money(125000, 'GBP')), '£1,250.00');
   });
 
-  testWidgets('a guest lands on the catalogue with the DDP promise and four tabs, no sign-in asked', (tester) async {
+  testWidgets('a guest lands on the catalogue with the website header and its four tabs, no sign-in asked', (tester) async {
     await start(tester);
-    expect(find.text('KINAN'), findsOneWidget);
+    expect(find.byType(KBrand), findsOneWidget);
     expect(find.text('Desk lamp'), findsOneWidget);
-    expect(find.text('Duties & taxes included'), findsWidgets);
-    for (final k in ['tab.home', 'tab.search', 'tab.cart', 'tab.account']) {
+    expect(find.byKey(const Key('search.field')), findsOneWidget);
+    expect(find.byKey(const Key('country.chip')), findsOneWidget);
+    expect(find.text('Product price · shipping excluded'), findsWidgets, reason: 'no delivery country chosen yet');
+    for (final k in ['tab.shop', 'tab.cart', 'tab.orders', 'tab.account']) {
       expect(find.byKey(Key(k)), findsOneWidget);
     }
     expect(find.byKey(const Key('signin.google')), findsNothing);

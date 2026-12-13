@@ -107,7 +107,6 @@
       }
     }
   },
-  "linkComingSoon": "Details for this page arrive in a later update of the app.",
   "notificationView": "View",
   "errorNetwork": "No connection. Check your internet and try again.",
   "errorGeneric": "Something went wrong. Please try again.",
@@ -121,7 +120,7 @@
   "homeFeatured": "Popular now",
   "homeEmpty": "New products are on their way.",
   "homeTrust": "The price you see is the price you pay: import duties and VAT are included, nothing more to pay on delivery.",
-  "searchHint": "Search products",
+  "searchHint": "Search products or shops",
   "searchStart": "Search the whole KINAN catalogue.",
   "searchNoResults": "No results for “{query}”",
   "@searchNoResults": {
@@ -287,5 +286,126 @@
   "accountOrders": "Orders",
   "accountReturns": "Returns",
   "accountCurrency": "Currency",
-  "accountCurrencyAuto": "Automatic"
+  "accountCurrencyAuto": "Automatic",
+  "navShop": "Shop",
+  "navOrders": "Orders",
+  "allProducts": "All products",
+  "apply": "Apply",
+  "backToShop": "Back to shop",
+  "campaignSoon": "Starts soon · up to {pct}% off",
+  "@campaignSoon": {
+    "placeholders": {
+      "pct": {
+        "type": "int"
+      }
+    }
+  },
+  "campaignUpTo": "Up to {pct}% off · new deals every day",
+  "@campaignUpTo": {
+    "placeholders": {
+      "pct": {
+        "type": "int"
+      }
+    }
+  },
+  "cardDays": "days",
+  "cardDelivery": "Delivery",
+  "changeCountry": "Change country",
+  "chipAll": "All",
+  "clearSearch": "Clear",
+  "collectionEnded": "This collection has ended",
+  "collectionEndedBody": "Browse everything else in the shop.",
+  "countryChanged": "Delivery country: {name}",
+  "@countryChanged": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "countryConfirm": "Confirm delivery country",
+  "countryFoot": "You can change your country at any time.",
+  "countryNoMatch": "No country matches your search.",
+  "countrySearch": "Search countries",
+  "countrySub": "We’ll show products that ship to your country.",
+  "countrySuggested": "Suggested",
+  "countryTitle": "Where should we deliver your order?",
+  "dealLabel": "Deal",
+  "dealsDaily": "New deals every day at midnight",
+  "dealsFailed": "Deals could not load",
+  "deliverTo": "Deliver to",
+  "deliveryCountry": "Delivery country",
+  "departmentFast": "Fast delivery in Europe & UK",
+  "departmentLine": "Popular products shipped fast from European and UK warehouses.",
+  "endsIn": "Ends in",
+  "loadingMore": "Loading more products…",
+  "maxPrice": "Max {symbol}",
+  "@maxPrice": {
+    "placeholders": {
+      "symbol": {
+        "type": "String"
+      }
+    }
+  },
+  "minPrice": "Min {symbol}",
+  "@minPrice": {
+    "placeholders": {
+      "symbol": {
+        "type": "String"
+      }
+    }
+  },
+  "newProductsSoon": "New products are on the way",
+  "newProductsSoonBody": "Sellers are adding their first items. Check back soon.",
+  "noDeals": "No deals right now",
+  "noProductsCountry": "No products currently ship to this country.",
+  "noProductsMatch": "No products match",
+  "noProductsMatchBody": "Try a different word or price range.",
+  "noShops": "No shops yet",
+  "noShopsBody": "Sellers are setting up. Check back soon.",
+  "priceCalculatingShipping": "Calculating shipping…",
+  "priceInclShipping": "Incl. shipping",
+  "pricePlusShipping": "+ shipping",
+  "priceProductOnly": "Product price · shipping excluded",
+  "productCount": "{count, plural, =1{1 product} other{{count} products}}",
+  "@productCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "productsLoadFailed": "Products could not load",
+  "productsTitle": "Products",
+  "productsWord": "products",
+  "regionAmericas": "North America",
+  "regionEurope": "Europe",
+  "regionOceania": "Oceania",
+  "regionOther": "More countries",
+  "resultsFor": "Results for “{query}”",
+  "@resultsFor": {
+    "placeholders": {
+      "query": {
+        "type": "String"
+      }
+    }
+  },
+  "returnPolicy": "Return policy",
+  "searchAction": "Search",
+  "seeAll": "See all",
+  "sellerCenter": "Seller Center",
+  "share": "Share",
+  "shipsFromEurope": "Ships from Europe",
+  "shipsFromUk": "Ships from the UK",
+  "shopByDepartment": "Shop by department",
+  "shopTheSale": "Shop the sale",
+  "shopsIntro": "Independent Kinan sellers. Mix products from any of them in one cart.",
+  "shopsTitle": "Shops",
+  "sortLabel": "Sort",
+  "sortNewest": "Newest",
+  "sortPriceAsc": "Price: low to high",
+  "sortPriceDesc": "Price: high to low",
+  "themeDark": "Dark mode",
+  "themeLight": "Light mode",
+  "todaysDeals": "Today’s deals"
 }

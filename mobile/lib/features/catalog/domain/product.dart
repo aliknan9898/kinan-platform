@@ -179,6 +179,10 @@ abstract interface class CatalogRepository {
   Future<List<Category>> categories({String? country});
   Future<List<ShopSummary>> shops({String? query});
   Future<ShopDetail> shop(String id);
+
+  /// Tells the shop which delivery country the customer confirmed (`POST country/confirm`), and saves it on the
+  /// account when signed in (`PATCH buyer/profile`), like the website does.
+  Future<void> confirmCountry(String code, {required bool signedIn});
 }
 
 /// Converts sale-currency prices into the customer's currency exactly as the website does. What the card is charged

@@ -12,6 +12,7 @@ import 'app.dart';
 import 'composition.dart';
 import 'core/config/app_config.dart';
 import 'core/di/providers.dart';
+import 'core/preferences/app_preferences.dart';
 import 'core/push/push_config.dart';
 import 'core/push/push_messaging.dart';
 import 'core/push/push_providers.dart';
@@ -42,8 +43,18 @@ Future<void> main() async {
   } catch (_) {
     messaging = null; // push is optional: the shop works without it
   }
+  // Theme, language and delivery country chosen earlier (same keys as the website): read before the first frame so the
+  // app never flashes the wrong theme or direction.
+  final preferences = SharedPreferencesStore();
+  final saved = await SavedPreferences.load(preferences).catchError((Object _) => const SavedPreferences());
   final container = ProviderContainer(
-    overrides: [appConfigProvider.overrideWithValue(config), pushMessagingProvider.overrideWithValue(messaging), ...compositionOverrides()],
+    overrides: [
+      appConfigProvider.overrideWithValue(config),
+      pushMessagingProvider.overrideWithValue(messaging),
+      preferencesStoreProvider.overrideWithValue(preferences),
+      savedPreferencesProvider.overrideWithValue(saved),
+      ...compositionOverrides(),
+    ],
   );
   // The cart listens for sign-in (guest-cart merge) from the first frame; the session restores in the background:
   // the app opens as guest immediately and never waits for the network.

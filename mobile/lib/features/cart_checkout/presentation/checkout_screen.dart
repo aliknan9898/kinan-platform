@@ -55,7 +55,10 @@ const shippingCountries = <String, (String, String)>{
 class CheckoutScreen extends ConsumerWidget {
   const CheckoutScreen({super.key});
 
-  static Route<void> route() => MaterialPageRoute<void>(builder: (_) => const CheckoutScreen());
+  static Route<void> route() => MaterialPageRoute<void>(
+    settings: const RouteSettings(name: '/checkout'),
+    builder: (_) => const CheckoutScreen(),
+  );
 
   @override
   Widget build(BuildContext context, WidgetRef ref) => Scaffold(

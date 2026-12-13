@@ -31,7 +31,10 @@ class ReturnRequestScreen extends StatelessWidget {
   const ReturnRequestScreen({super.key, required this.orderId});
   final String orderId;
 
-  static Route<void> route(String orderId) => MaterialPageRoute<void>(builder: (_) => ReturnRequestScreen(orderId: orderId));
+  static Route<void> route(String orderId) => MaterialPageRoute<void>(
+    settings: const RouteSettings(name: '/return'),
+    builder: (_) => ReturnRequestScreen(orderId: orderId),
+  );
 
   @override
   Widget build(BuildContext context) => Scaffold(
@@ -197,7 +200,10 @@ class ReturnsScreen extends StatelessWidget {
   const ReturnsScreen({super.key, this.highlight});
   final String? highlight;
 
-  static Route<void> route({String? highlight}) => MaterialPageRoute<void>(builder: (_) => ReturnsScreen(highlight: highlight));
+  static Route<void> route({String? highlight}) => MaterialPageRoute<void>(
+    settings: const RouteSettings(name: '/return'),
+    builder: (_) => ReturnsScreen(highlight: highlight),
+  );
 
   @override
   Widget build(BuildContext context) {

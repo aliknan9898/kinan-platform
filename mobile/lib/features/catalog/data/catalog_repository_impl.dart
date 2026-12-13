@@ -188,7 +188,12 @@ class CatalogRepositoryImpl implements CatalogRepository {
       countries: [
         for (final c in (r.json['countries'] is List ? r.json['countries'] as List : const []))
           if (c is List && c.length >= 2 && c[0] is String && c[1] is String && RegExp(r'^[A-Z]{2}$').hasMatch(c[0] as String))
-            Country(code: c[0] as String, en: c[1] as String, ar: c.length > 2 && c[2] is String ? c[2] as String : ''),
+            Country(
+              code: c[0] as String,
+              en: c[1] as String,
+              ar: c.length > 2 && c[2] is String ? c[2] as String : '',
+              region: c.length > 3 && c[3] is String ? c[3] as String : 'other',
+            ),
       ],
     );
   });
@@ -230,6 +235,13 @@ class CatalogRepositoryImpl implements CatalogRepository {
       reviews: s.intOrNull('reviews') ?? 0,
     ),
   );
+
+  @override
+  Future<void> confirmCountry(String code, {required bool signedIn}) async {
+    final c = code.toUpperCase();
+    await _api.postObject(KinanPaths.countryConfirm, {'country': c}, (_) => null);
+    if (signedIn) await _api.patchObject(KinanPaths.profile, {'delivery_country': c}, (_) => null);
+  }
 
   ProductCard _card(JsonReader c) {
     final cur = c.strOrNull('currency') ?? saleCurrency;

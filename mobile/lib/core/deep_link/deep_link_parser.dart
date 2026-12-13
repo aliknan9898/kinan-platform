@@ -15,7 +15,8 @@ class DeepLinkParser {
   static final _rma = RegExp(r'^RMA-[0-9A-F]{8}$');
   static final _tracking = RegExp(r'^[A-Za-z0-9-]{6,40}$');
 
-  /// `https://kinan.shop/p/<id>`, `/s/<id>`, `/orders/<id>`, `/shop`, `/`, and the shop's hash forms
+  /// `https://kinan.shop/p/<id>`, `/s/<id>`, `/orders/<id>`, `/x/<id>[/<aisle>]`, `/shop/<id>`, `/deals`, `/shop`, `/`,
+  /// and the shop's hash forms
   /// (`/#/p/<id>`, `/#/orders/<id>`). [Uri]s without a host are read as kinan.shop paths (notification `url`).
   AppRoute? parseUri(Uri uri) {
     if (uri.hasScheme && uri.scheme != 'https') return null;
@@ -27,6 +28,12 @@ class DeepLinkParser {
       segments = uri.fragment.split('?').first.split('/').where((s) => s.isNotEmpty).toList();
     }
     if (segments.isEmpty || (segments.length == 1 && segments.first == 'shop')) return const HomeRoute();
+    if (segments.length == 1 && segments.first == 'deals') return const DealsRoute();
+    // Departments and seasonal shops: `/x/<id>`, `/x/<id>/<aisle>`, and the share link `/shop/<id>`.
+    if ((segments.first == 'x' && (segments.length == 2 || segments.length == 3)) || (segments.first == 'shop' && segments.length == 2)) {
+      if (!segments.skip(1).every(_id.hasMatch)) return null;
+      return CollectionRoute(segments[1], group: segments.length == 3 ? segments[2] : null);
+    }
     if (segments.length != 2 || !_id.hasMatch(segments[1])) return null;
     return switch (segments[0]) {
       'p' => ProductRoute(segments[1]),
