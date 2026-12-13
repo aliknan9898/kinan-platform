@@ -15,6 +15,10 @@
 
   function paint() {
     var dark = isDark();
+    if (window.KinanNative && root.dataset.nativeMode !== String(dark)) {
+      root.dataset.nativeMode = String(dark);
+      window.KinanNative.call('themeChanged', { mode: dark ? 'dark' : 'light', color: dark ? '#0F1428' : '#FFFFFF' }).catch(() => {});
+    }
     var meta = document.querySelector('meta[name="theme-color"]');
     if (meta) meta.setAttribute('content', dark ? '#0f1428' : '#ffffff');
     var btns = document.querySelectorAll('[data-theme-toggle]');

@@ -1063,7 +1063,7 @@ async function offerOrderNotifications(orderId = '') {
           $('#ordpush')?.replaceChildren();
           toast(ar ? 'تم تفعيل الإشعارات' : 'Notifications are on');
         } else {
-          const permission = await Notification.requestPermission();
+          const permission = K.inApp ? 'granted' : await Notification.requestPermission();
           if (permission === 'granted') {
             pushStore.set('sessionStorage', pushLinkKey, '1');
             const next = location.hash.slice(1) || '/';
@@ -1084,7 +1084,7 @@ async function offerOrderNotifications(orderId = '') {
 
 async function linkPendingPush() {
   if (me?.role !== 'buyer' || !pushStore.get('sessionStorage', pushLinkKey)) return;
-  if (window.Notification?.permission !== 'granted') return;
+  if (!K.inApp && window.Notification?.permission !== 'granted') return;
   try {
     await K.enablePush('shop');
     pushStore.remove('sessionStorage', pushLinkKey);
@@ -1385,6 +1385,7 @@ async function shopsList() {
 }
 
 async function shareLink(url, title) {
+  if (K.inApp) { await window.KinanNative.call('share', { title, url }); return; }
   if (navigator.share) { try { await navigator.share({ title, url }); return; } catch (e) { if (e.name === 'AbortError') return; } }
   try { await navigator.clipboard.writeText(url); toast('Link copied — paste it anywhere'); } catch { prompt('Copy this link', url); }
 }
@@ -2078,12 +2079,12 @@ async function pay(id) {
   }
   try {
     if (!cfg.stripe_publishable_key) throw new Error('Card payments are not configured yet. Please try again later.');
-    const [saved, Stripe] = await Promise.all([api('/api/buyer/cards').catch(() => []), loadStripe()]);
+    const [saved, Stripe] = await Promise.all([api('/api/buyer/cards').catch(() => []), K.inApp ? null : loadStripe()]);
     const cp = await api(`/api/buyer/orders/${id}/card-payment`, 'POST');
     if (cp.paid) { toast('Payment received'); location.hash = `#/orders/${id}`; return; }
-    const stripe = Stripe(cfg.stripe_publishable_key, { locale: stripeLocale() });
-    const elements = stripe.elements({ clientSecret: cp.client_secret, appearance: { theme: KinanTheme.isDark() ? 'night' : 'stripe', variables: { colorPrimary: '#036747', borderRadius: '10px' } } });
-    elements.create('payment').mount('#pay-element');
+    const stripe = Stripe && Stripe(cfg.stripe_publishable_key, { locale: stripeLocale() });
+    const elements = stripe && stripe.elements({ clientSecret: cp.client_secret, appearance: { theme: KinanTheme.isDark() ? 'night' : 'stripe', variables: { colorPrimary: '#036747', borderRadius: '10px' } } });
+    if (!K.inApp) elements.create('payment').mount('#pay-element');
     // Saved cards: pick one, or "new card" to use the form
     let pick = saved.length ? saved[0].id : 'new';
     if (saved.length) {
@@ -2099,11 +2100,29 @@ async function pay(id) {
     $('#paybtn').disabled = false;
     $('#paybtn').onclick = async () => {
       $('#paybtn').disabled = true; $('#pe').textContent = '';
-      const { error } = pick !== 'new'
-        ? await stripe.confirmCardPayment(cp.client_secret, { payment_method: pick, return_url: `${location.origin}/shop?order=${encodeURIComponent(id)}` })
-        : await stripe.confirmPayment({ elements, redirect: 'if_required', confirmParams: { return_url: `${location.origin}/shop?order=${encodeURIComponent(id)}` } });
-      if (error) { $('#pe').textContent = error.message; $('#paybtn').disabled = false; return; }
-      await api(`/api/buyer/orders/${id}/confirm-card`, 'POST').catch(() => {});
+      if (K.inApp && pick === 'new') {
+        try {
+          if (!await K.payNative(id, cp, o)) { $('#paybtn').disabled = false; return; }
+          window.KinanNative.call('haptic', { kind: 'success' }).catch(() => {});
+        } catch (e) {
+          $('#pe').textContent = KinanLang.t(e.message);
+          $('#paybtn').disabled = false;
+          return;
+        }
+      } else {
+        try {
+          const paymentClient = stripe || (await loadStripe())(cfg.stripe_publishable_key, { locale: stripeLocale() });
+          const { error } = pick !== 'new'
+            ? await paymentClient.confirmCardPayment(cp.client_secret, { payment_method: pick, return_url: `${location.origin}/shop?order=${encodeURIComponent(id)}` })
+            : await stripe.confirmPayment({ elements, redirect: 'if_required', confirmParams: { return_url: `${location.origin}/shop?order=${encodeURIComponent(id)}` } });
+          if (error) { $('#pe').textContent = error.message; $('#paybtn').disabled = false; return; }
+          await api(`/api/buyer/orders/${id}/confirm-card`, 'POST').catch(() => {});
+        } catch (e) {
+          $('#pe').textContent = e.message;
+          $('#paybtn').disabled = false;
+          return;
+        }
+      }
       K.track('purchase', { id, currency: (o.charge?.currency || o.currency || '').toUpperCase(), value: o.charge?.total ?? o.total }); // what the customer actually paid
       toast('Payment received'); location.hash = `#/orders/${id}`;
     };
@@ -2332,6 +2351,10 @@ async function orderDetail(id) {
   }).catch(() => {});
   const sn = $('#shipnow'); if (sn) sn.onclick = async () => { sn.disabled = true; try { const r = await api('/api/buyer/ship-stored', 'POST'); toast(`${r.released} order(s) will ship together`); orderDetail(o.id); } catch (e) { toast(e.message); sn.disabled = false; } };
   // Not yet asked for notifications: offer them right here, when the shopper wants to know about this parcel
+  if (K.inApp && o.status === 'delivered' && !localStorage.getItem('review.' + o.id)) {
+    localStorage.setItem('review.' + o.id, '1');
+    window.KinanNative.call('orderDelivered').catch(() => {});
+  }
   if (!ended && o.status !== 'pending_payment' && pushStore.get('sessionStorage', pushOrderKey) === o.id) {
     offerOrderNotifications(o.id).catch(() => {});
   }
@@ -2552,7 +2575,7 @@ function account(openSection = '') {
     view.querySelector(`#curbox [data-cur="${b.dataset.cur}"]`)?.focus({ preventScroll: true });
   });
   view.querySelector('#acassist')?.addEventListener('click', (e) => { e.preventDefault(); document.getElementById('asbtn')?.click(); });
-  view.querySelector('#out').onclick = async () => { await api('/api/auth/logout', 'POST').catch(() => {}); me = null; toast('Signed out'); location.hash = '#/'; };
+  view.querySelector('#out').onclick = async () => { if (K.inApp) await K.disablePush().catch(() => {}); await api('/api/auth/logout', 'POST').catch(() => {}); me = null; toast('Signed out'); location.hash = '#/'; };
   wireInstall();
 }
 
@@ -2661,6 +2684,7 @@ async function giftcardsPage(code = '') {
       <form class="panel stack" id="gcr"><b>${KinanLang.t('Have a gift card?')}</b><input name="code" placeholder="KINAN-XXXX-XXXX" value="${esc(code)}" autocomplete="off" style="text-transform:uppercase"><button class="btn ghost">${KinanLang.t('Add to my wallet')}</button><div class="small" id="gcrm"></div></form>
       <div id="gcmine"></div>
     </aside></div>`;
+  if (K.inApp && cfg.app_giftcards_purchase === false) $('#gcf').style.display = 'none';
   let amount = 25;
   const setAmt = (a) => { amount = a; $('#gcval').textContent = money(a || 0, cur); $$('[data-amt]').forEach((b) => b.classList.toggle('ghost', Number(b.dataset.amt) !== a)); };
   $$('[data-amt]').forEach((b) => b.onclick = () => { $('#gcf').custom.value = ''; setAmt(Number(b.dataset.amt)); });
@@ -3199,7 +3223,7 @@ function signin(next, mode = 'in', msg = '') {
     try {
       if (mode === 'up') await api('/api/auth/register', 'POST', { ...f, role: 'buyer' });
       const r = await api('/api/auth/login', 'POST', { email: f.email, password: f.password, app: 'shop' });
-      if (asMe(r.user).role !== 'buyer') { await api('/api/auth/logout', 'POST'); return signin(encodeURIComponent(next), mode, 'This is not a customer account. Sellers sign in at the Seller Center.'); }
+      if (asMe(r.user).role !== 'buyer') { if (K.inApp) await K.disablePush().catch(() => {}); await api('/api/auth/logout', 'POST'); return signin(encodeURIComponent(next), mode, 'This is not a customer account. Sellers sign in at the Seller Center.'); }
       me = asMe(r.user);
       if (me.display_currency !== undefined) Locale.set({ cur: me.display_currency });
       else if (Locale.get().cur) api('/api/buyer/profile', 'PATCH', { display_currency: Locale.get().cur }).catch(() => {});
@@ -3211,7 +3235,7 @@ function signin(next, mode = 'in', msg = '') {
 
 // ---------- install prompt ----------
 let deferredInstall = null;
-window.addEventListener('beforeinstallprompt', (e) => { e.preventDefault(); deferredInstall = e; wireInstall(); });
+if (!K.inApp) window.addEventListener('beforeinstallprompt', (e) => { e.preventDefault(); deferredInstall = e; wireInstall(); });
 function wireInstall() {
   const b = $('#installbtn'); if (!b) return;
   b.style.display = deferredInstall ? 'inline-flex' : 'none';
@@ -3220,6 +3244,19 @@ function wireInstall() {
 
 // ---------- boot ----------
 (async () => {
+  if (K.inApp) {
+    const style = document.createElement('style');
+    style.textContent = '#installbtn,a[href^="/download"]{display:none!important}';
+    document.head.append(style);
+    let modal = false;
+    new MutationObserver(() => {
+      const open = !!document.querySelector('dialog[open],[aria-modal="true"]:not([hidden])');
+      if (modal !== open) {
+        modal = open;
+        window.KinanNative.call('modal', { open }).catch(() => {});
+      }
+    }).observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ['open', 'hidden', 'aria-modal'] });
+  }
   updateBadge();
   const params = new URLSearchParams(location.search);
   const loginError = K.takeLoginError();
@@ -3264,7 +3301,7 @@ function wireInstall() {
     if (sessionReady) await sessionReady;
     signin(encodeURIComponent('/'), 'in', loginError);
   } else {
-    route().then(() => { if (catalogRoute()) return offerOrderNotifications(); }).catch(() => {});
+    route().then(() => { if (K.inApp) window.KinanNative.call("ready"); if (catalogRoute()) return offerOrderNotifications(); }).catch(() => {});
   }
   K.registerSW();
   try { K.presence('shop'); } catch { /* optional */ }

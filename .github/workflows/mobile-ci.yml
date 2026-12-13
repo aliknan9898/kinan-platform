@@ -19,7 +19,7 @@ concurrency:
   group: mobile-ci-${{ github.ref }}
   cancel-in-progress: true
 env:
-  FLUTTER_VERSION: '3.50.2'
+  FLUTTER_VERSION: '3.50.3'
 
 jobs:
   analyze-test:
