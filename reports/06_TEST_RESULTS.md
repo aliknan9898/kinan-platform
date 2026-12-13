@@ -10,6 +10,7 @@
 | CI mobile | GitHub `mobile-ci` on `29a07b3` | `analyze-test` success; release build jobs skipped on push |
 | Backend tests (local) | `npm test` | 590 tests: 571 pass, 6 fail, 13 skipped (before `1117818`) |
 | Backend link test | `node --test test/native-push-links.test.js` | 5/5 pass after `1117818` (was failing on CI) |
+| CI backend | GitHub `Tests` on `1117818` | **success** (all backend tests pass on CI) |
 
 ## The 6 local backend failures
 - `test/native-push-links.test.js` (templates vs server): fixed by `1117818`.
