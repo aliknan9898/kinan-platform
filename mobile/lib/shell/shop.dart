@@ -41,7 +41,7 @@ class Storefront extends StatefulWidget {
 }
 
 class _StorefrontState extends State<Storefront> with WidgetsBindingObserver {
-  Bridge get bridge => widget.bridge;
+  late final Bridge bridge = widget.bridge;
   Uri get base => bridge.base;
   InAppWebViewController? web;
   final subscriptions = <StreamSubscription<dynamic>>[];
@@ -78,6 +78,11 @@ class _StorefrontState extends State<Storefront> with WidgetsBindingObserver {
     final push = await bridge.messaging;
     if (!mounted || push == null) return;
     subscriptions.add(push.onOpened.listen(openPush));
+    subscriptions.add(
+      push.onTokenRefresh.listen((_) {
+        unawaited(event('pushTokenChanged'));
+      }),
+    );
     final message = await push.initialMessage();
     if (mounted && message != null) openPush(message);
   }
@@ -243,6 +248,7 @@ class _StorefrontState extends State<Storefront> with WidgetsBindingObserver {
                 },
                 onLoadStart: (_, url) {
                   loaded = false;
+                  unawaited(refresh.setEnabled(true));
                 },
                 onLoadStop: (_, url) async {
                   await refresh.endRefreshing();

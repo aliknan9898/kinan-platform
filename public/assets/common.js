@@ -16,7 +16,10 @@ const K = (() => {
     if (result.status === 'canceled') return false;
     if (result.status !== 'paid') throw new Error(result.error || 'Payment failed');
     const confirmed = await api('/api/buyer/orders/' + encodeURIComponent(id) + '/confirm-card', 'POST');
-    if (confirmed.status === 'pending_payment') throw new Error('Payment pending');
+    if (confirmed.status === 'pending_payment' || confirmed.status === 'attention') throw new Error('Payment pending');
+    if (!['paid', 'procuring', 'awaiting_parcels', 'ready_to_ship', 'shipped', 'delivered'].includes(confirmed.status)) {
+      throw new Error('Payment failed');
+    }
     return true;
   }
   const $ = (s, el = document) => el.querySelector(s);
@@ -183,7 +186,11 @@ const K = (() => {
   const pushSupported = () => 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window;
   /** 'on' | 'off' | 'denied' | 'install' (iPhone: add to home screen first) | 'unsupported' */
   async function pushState() {
-    if (inApp) return localStorage.getItem(deviceKey) ? 'on' : 'off';
+    if (inApp) {
+      const info = await window.KinanNative.call('appInfo').catch(() => null);
+      if (!info || info.pushAvailable === false) return 'unsupported';
+      return localStorage.getItem(deviceKey) ? 'on' : 'off';
+    }
     if (!pushSupported()) return isIOS() && !isStandalone() ? 'install' : 'unsupported';
     if (Notification.permission === 'denied') return 'denied';
     if (Notification.permission !== 'granted') return 'off';
@@ -206,6 +213,15 @@ const K = (() => {
     const sub = (await reg.pushManager.getSubscription()) || await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: raw });
     await api('/api/push/subscribe', 'POST', { ...sub.toJSON(), app });
   }
+  if (inApp) window.addEventListener('kinan-native', async ({ detail }) => {
+    if (detail?.type !== 'pushTokenChanged') return;
+    const previous = localStorage.getItem(deviceKey);
+    if (!previous) return;
+    try {
+      await enablePush('shop');
+      if (previous !== localStorage.getItem(deviceKey)) await api('/api/push/devices', 'DELETE', { token: previous });
+    } catch { /* Retry from account settings if the session expired. */ }
+  });
   async function disablePush() {
     if (inApp) {
       const token = localStorage.getItem(deviceKey);
@@ -220,6 +236,7 @@ const K = (() => {
   async function pushPanel(el, app, { showTitle = true } = {}) {
     if (!el) return;
     const st = await pushState();
+    if (inApp && st === 'unsupported') { el.textContent = window.KinanLang?.t('Notifications unavailable') || 'Notifications unavailable'; return; }
     const text = { on: 'On — you’ll get order updates and messages on this phone.', off: 'Get order updates and messages on this phone.', denied: 'Blocked in your browser settings. Allow notifications for kinan.shop to turn them on.', install: 'On iPhone, add Kinan to your home screen first, then turn notifications on from the app.', unsupported: 'This browser cannot show notifications.' }[st];
     el.innerHTML = `${showTitle ? '<h3>Notifications</h3>' : ''}<p class="muted small">${text}</p>${st === 'on' ? '<button class="btn sm ghost" data-push="off" type="button">Turn off</button>' : st === 'off' ? '<button class="btn sm" data-push="on" type="button">Turn on notifications</button>' : st === 'install' ? '<a class="btn sm ghost" href="/download">How to add to home screen</a>' : ''}`;
     const b = el.querySelector('[data-push]');

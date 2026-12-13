@@ -31,8 +31,8 @@ def android():
     perms = m.findall('uses-permission')
     kept = sorted(p.get(A + 'name') for p in perms if p.get(T + 'node') != 'remove')
     removed = {p.get(A + 'name') for p in perms if p.get(T + 'node') == 'remove'}
-    check(kept == ['android.permission.' + k for k in ['ACCESS_COARSE_LOCATION','CAMERA','INTERNET','POST_NOTIFICATIONS','READ_MEDIA_IMAGES']], f'Android: unexpected shell permissions, found {kept}')
-    for p in ['READ_EXTERNAL_STORAGE', 'WRITE_EXTERNAL_STORAGE', 'READ_MEDIA_VIDEO',
+    check(kept == ['android.permission.' + k for k in ['ACCESS_COARSE_LOCATION','CAMERA','INTERNET','POST_NOTIFICATIONS']], f'Android: unexpected shell permissions, found {kept}')
+    for p in ['READ_EXTERNAL_STORAGE', 'WRITE_EXTERNAL_STORAGE', 'READ_MEDIA_IMAGES', 'READ_MEDIA_VIDEO',
               'READ_MEDIA_VISUAL_USER_SELECTED']:
         check('android.permission.' + p in removed, f'Android: {p} must be removed with tools:node="remove"')
     app = m.find('application')

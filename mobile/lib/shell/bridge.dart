@@ -71,7 +71,7 @@ class Bridge {
    document.addEventListener('click', async event => {
      const input = event.target;
      if (!(input instanceof HTMLInputElement) || input.type !== 'file' ||
-         !input.accept.includes('image/') || pending.has(input)) return;
+         !input.accept.includes('image/') || !input.hasAttribute('capture') || pending.has(input)) return;
      event.preventDefault();
      pending.add(input);
      try {
@@ -106,7 +106,13 @@ class Bridge {
         case 'modal':
           await chrome(name, args);
         case 'appInfo':
-          return {'version': info.version, 'build': info.buildNumber, 'platform': platform, 'flavor': flavor};
+          return {
+            'version': info.version,
+            'build': info.buildNumber,
+            'platform': platform,
+            'flavor': flavor,
+            'pushAvailable': await messaging != null,
+          };
         case 'pushRegister':
           final push = await messaging;
           final token = push != null && await push.requestPermission() ? await push.getToken() : null;
