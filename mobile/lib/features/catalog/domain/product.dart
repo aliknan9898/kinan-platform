@@ -2,9 +2,13 @@
 // Proprietary and confidential. See LICENSE.
 
 import '../../../core/money/money.dart';
+import 'storefront.dart';
 
-/// A product in a catalogue list. Prices are in the sale currency ([Money.currency], USD today); the UI shows them in
-/// the customer's currency through [DisplayPrices].
+export 'storefront.dart';
+
+/// A product in a catalogue list: exactly what the website's product card shows (`productCard()` in
+/// public/shop.html). Prices are in the sale currency ([Money.currency], USD today); the UI shows them in the
+/// customer's currency through [DisplayPrices].
 class ProductCard {
   const ProductCard({
     required this.id,
@@ -12,27 +16,77 @@ class ProductCard {
     required this.price,
     this.titleAr,
     this.wasPrice,
+    this.deliveredPrice,
+    this.dealPct,
     this.imageUrl,
-    this.shopName,
+    this.shop,
     this.rating,
+    this.reviews = 0,
+    this.eta,
+    this.shipsFrom,
+    this.shipPending = false,
   });
 
   final String id;
   final String title;
   final String? titleAr;
 
-  /// Lowest variant price, delivered price where the backend knows it (duty / VAT included for UK and EU).
+  /// Lowest variant price (`min_price`), product only.
   final Money price;
+
+  /// `was_min_price`: shown struck through next to "Deal" when the product is on a deal.
   final Money? wasPrice;
+
+  /// `delivered_price`: price including shipping to the chosen delivery country, when the backend knows it.
+  final Money? deliveredPrice;
+
+  /// `deal.pct`: the red "−N%" badge on the photo.
+  final int? dealPct;
   final String? imageUrl;
-  final String? shopName;
+  final ShopRef? shop;
   final double? rating;
+  final int reviews;
+
+  /// `eta: [min, max]` delivery days to the chosen country.
+  final (int, int)? eta;
+
+  /// ISO country the product ships from (EU warehouse / UK → "Ships from Europe / the UK").
+  final String? shipsFrom;
+
+  /// Shipping for this product is still being worked out (`ship_pending`): the list re-checks prices.
+  final bool shipPending;
+
+  /// What the price tag shows: delivered price when known, else the product price (website rule).
+  Money get tagPrice => deliveredPrice ?? price;
+
+  String? get shopName => shop?.name;
 
   String titleFor(String language) => language == 'ar' && (titleAr ?? '').isNotEmpty ? titleAr! : title;
 }
 
+/// The seller shown on a card or product page (`shop: {id, name, logo}`).
+class ShopRef {
+  const ShopRef({required this.id, required this.name, this.logo});
+  final String id;
+  final String name;
+  final String? logo;
+}
+
 class ProductVariant {
-  const ProductVariant({required this.id, required this.label, required this.price, required this.inStock, this.wasPrice, this.imageUrl});
+  const ProductVariant({
+    required this.id,
+    required this.label,
+    required this.price,
+    required this.inStock,
+    this.wasPrice,
+    this.imageUrl,
+    this.pick = const [],
+    this.stock,
+  });
+
+  /// One value per [ProductDetail.optionGroups] entry, in order (`pick`).
+  final List<String> pick;
+  final int? stock;
 
   /// Public variant id (`v_…`), the `mp_sku_id` the cart and checkout send back.
   final String id;
@@ -52,8 +106,14 @@ class ProductDetail {
     this.titleAr,
     this.description,
     this.descriptionAr,
-    this.shopName,
+    this.shop,
     this.availableInCountry = true,
+    this.rating,
+    this.reviews = 0,
+    this.category,
+    this.optionGroups = const [],
+    this.returnPolicy,
+    this.dealPct,
   });
 
   final String id;
@@ -65,12 +125,30 @@ class ProductDetail {
   final String? descriptionAr;
   final List<String> images;
   final List<ProductVariant> variants;
-  final String? shopName;
+  final ShopRef? shop;
+  final double? rating;
+  final int reviews;
+  final String? category;
+
+  /// `option_groups`: the variant pickers ("Colour": Sand / Olive / …); empty for a single-variant product.
+  final List<OptionGroup> optionGroups;
+
+  /// The shop's own return policy text (plain text).
+  final String? returnPolicy;
+  final int? dealPct;
+
+  String? get shopName => shop?.name;
 
   /// False when the product cannot be delivered to the chosen country (no variant can be bought).
   final bool availableInCountry;
 
   Money? get fromPrice => variants.isEmpty ? null : variants.map((v) => v.price).reduce((a, b) => a.minor <= b.minor ? a : b);
+}
+
+class OptionGroup {
+  const OptionGroup({required this.name, required this.values});
+  final String name;
+  final List<String> values;
 }
 
 class CatalogPage {
@@ -80,12 +158,27 @@ class CatalogPage {
 }
 
 abstract interface class CatalogRepository {
-  /// Guests included. [country] (ISO alpha-2) filters to what can be delivered there and prices for it.
-  Future<CatalogPage> browse({String? query, String? category, int offset = 0, int limit = 40, String? country});
+  /// Guests included. [CatalogQuery.country] (ISO alpha-2) filters to what can be delivered there and prices for it.
+  Future<CatalogPage> browse(CatalogQuery query);
   Future<ProductDetail> product(String id, {String? country});
+
+  /// Products by id, in the given order (recently viewed, saved).
+  Future<List<ProductCard>> many(List<String> ids, {String? country});
+
+  /// "Similar products" under a product page.
+  Future<List<ProductCard>> similar(String id, {String? country});
+
+  Future<ProductReviews> reviews(String id);
+  Future<DeliveryWindow?> delivery(String id, {required String country});
 
   /// The shop's display rates; cached by the caller.
   Future<FxRates> fxRates();
+
+  /// `GET /api/config/public`: departments, deals, campaign — what the home page shows above the catalogue.
+  Future<StoreConfig> storeConfig();
+  Future<List<Category>> categories({String? country});
+  Future<List<ShopSummary>> shops({String? query});
+  Future<ShopDetail> shop(String id);
 }
 
 /// Converts sale-currency prices into the customer's currency exactly as the website does. What the card is charged

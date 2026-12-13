@@ -31,8 +31,7 @@ def android():
     perms = m.findall('uses-permission')
     kept = sorted(p.get(A + 'name') for p in perms if p.get(T + 'node') != 'remove')
     removed = {p.get(A + 'name') for p in perms if p.get(T + 'node') == 'remove'}
-    check(kept == ['android.permission.ACCESS_COARSE_LOCATION', 'android.permission.INTERNET'],
-          f'Android: only INTERNET and ACCESS_COARSE_LOCATION ("Use my location") may be declared, found {kept}')
+    check(kept == ['android.permission.INTERNET'], f'Android: only INTERNET may be declared, found {kept}')
     for p in ['READ_EXTERNAL_STORAGE', 'WRITE_EXTERNAL_STORAGE', 'READ_MEDIA_IMAGES', 'READ_MEDIA_VIDEO',
               'READ_MEDIA_VISUAL_USER_SELECTED', 'CAMERA']:
         check('android.permission.' + p in removed, f'Android: {p} must be removed with tools:node="remove"')

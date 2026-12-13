@@ -7,11 +7,13 @@ import '../config/app_config.dart';
 import '../error/api_exception.dart';
 import '../storage/token_store.dart';
 import 'interceptors/auth_interceptor.dart';
+import 'interceptors/context_headers_interceptor.dart';
 import 'interceptors/idempotency_interceptor.dart';
 import 'interceptors/log_interceptor.dart';
 import 'interceptors/retry_interceptor.dart';
 
 /// Builds the app's single [Dio]. Interceptor order matters:
+///   0. context headers (language, delivery country — as the website sends them)
 ///   1. idempotency key (once per request, kept on every retry)
 ///   2. auth (current token on every attempt; 401 → refresh / sign-out)
 ///   3. retry (transient failures)
@@ -23,6 +25,7 @@ Dio createDio({
   void Function()? onSessionExpired,
   HttpClientAdapter? adapter,
   Future<void> Function(Duration)? sleep,
+  Map<String, String> Function()? contextHeaders,
 }) {
   final options = BaseOptions(
     baseUrl: config.apiBaseUri.toString(),
@@ -39,6 +42,7 @@ Dio createDio({
   final refreshDio = Dio(options.copyWith());
   if (adapter != null) refreshDio.httpClientAdapter = adapter;
   dio.interceptors.addAll([
+    if (contextHeaders != null) ContextHeadersInterceptor(contextHeaders),
     IdempotencyInterceptor(),
     AuthInterceptor(
       tokens: tokens,

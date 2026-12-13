@@ -1,0 +1,34 @@
+[
+    {
+        "id": "sel_casanova",
+        "name": "Casanova Home",
+        "logo": "http://127.0.0.1:3999/assets/shop-casanova-logo.png",
+        "description": "Home & living",
+        "products": 2,
+        "since": 1797168831440
+    },
+    {
+        "id": "sel_glowtheory",
+        "name": "Glow Theory",
+        "logo": "http://127.0.0.1:3999/assets/shop-glowtheory-logo.png",
+        "description": "Beauty",
+        "products": 2,
+        "since": 1797168831440
+    },
+    {
+        "id": "sel_peakmotion",
+        "name": "Peak Motion",
+        "logo": "http://127.0.0.1:3999/assets/shop-peakmotion-logo.png",
+        "description": "Sports",
+        "products": 2,
+        "since": 1797168831440
+    },
+    {
+        "id": "sel_voltcorner",
+        "name": "Volt Corner",
+        "logo": "http://127.0.0.1:3999/assets/shop-voltcorner-logo.png",
+        "description": "Electronics",
+        "products": 2,
+        "since": 1797168831440
+    }
+]

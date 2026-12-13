@@ -1,0 +1,657 @@
+{
+    "app_giftcards_purchase": true,
+    "payments_paused": false,
+    "signups_paused": false,
+    "currency": "usd",
+    "shipping_flat": 0,
+    "payments": "demo",
+    "stripe_publishable_key": null,
+    "cny_rate": 7.2,
+    "google_signin": false,
+    "google_native": false,
+    "apple_signin": false,
+    "facebook_signin": false,
+    "phone_signin": false,
+    "aliexpress": {
+        "import": false,
+        "delivery_days": "7\u201315"
+    },
+    "cj": false,
+    "banggood": false,
+    "taobao_kinan": false,
+    "ai": false,
+    "deals": null,
+    "campaign": null,
+    "ebay_icon": null,
+    "free_shipping_over": 0,
+    "points": {
+        "per_unit": 10,
+        "value": 0.003
+    },
+    "collections": [
+        {
+            "id": "home-decor",
+            "kind": "department",
+            "name": "Home D\u00e9cor & Lighting",
+            "name_ar": "\u062f\u064a\u0643\u0648\u0631 \u0648\u0625\u0636\u0627\u0621\u0629",
+            "emoji": "\ud83d\udecb\ufe0f",
+            "count": 2,
+            "image": "http://127.0.0.1:3999/assets/shop-casanova-cover.jpg",
+            "groups": [
+                {
+                    "id": "lighting",
+                    "en": "Lighting",
+                    "ar": "\u0625\u0636\u0627\u0621\u0629",
+                    "count": 1
+                },
+                {
+                    "id": "textiles",
+                    "en": "Bedding & textiles",
+                    "ar": "\u0645\u0641\u0631\u0648\u0634\u0627\u062a",
+                    "count": 1
+                }
+            ]
+        },
+        {
+            "id": "sports",
+            "kind": "department",
+            "name": "Sports & Fitness",
+            "name_ar": "\u0627\u0644\u0631\u064a\u0627\u0636\u0629 \u0648\u0627\u0644\u0644\u064a\u0627\u0642\u0629",
+            "emoji": "\ud83c\udfcb\ufe0f",
+            "count": 2,
+            "image": "http://127.0.0.1:3999/assets/shop-peakmotion-cover.jpg",
+            "groups": [
+                {
+                    "id": "fitness",
+                    "en": "Home fitness",
+                    "ar": "\u0627\u0644\u0644\u064a\u0627\u0642\u0629 \u0627\u0644\u0645\u0646\u0632\u0644\u064a\u0629",
+                    "count": 1
+                },
+                {
+                    "id": "running",
+                    "en": "Running & wear",
+                    "ar": "\u0627\u0644\u062c\u0631\u064a",
+                    "count": 1
+                }
+            ]
+        },
+        {
+            "id": "electronics",
+            "kind": "department",
+            "name": "Electronics & Gadgets",
+            "name_ar": "\u0627\u0644\u0625\u0644\u0643\u062a\u0631\u0648\u0646\u064a\u0627\u062a",
+            "emoji": "\ud83c\udfa7",
+            "count": 1,
+            "image": "http://127.0.0.1:3999/assets/shop-voltcorner-cover.jpg",
+            "groups": [
+                {
+                    "id": "audio",
+                    "en": "Audio",
+                    "ar": "\u0627\u0644\u0635\u0648\u062a",
+                    "count": 1
+                }
+            ]
+        },
+        {
+            "id": "phone",
+            "kind": "department",
+            "name": "Phone Accessories",
+            "name_ar": "\u0625\u0643\u0633\u0633\u0648\u0627\u0631\u0627\u062a \u0627\u0644\u0647\u0627\u062a\u0641",
+            "emoji": "\ud83d\udcf1",
+            "count": 1,
+            "image": "http://127.0.0.1:3999/assets/shop-voltcorner-cover.jpg",
+            "groups": [
+                {
+                    "id": "charging",
+                    "en": "Chargers & cables",
+                    "ar": "\u0627\u0644\u0634\u0648\u0627\u062d\u0646 \u0648\u0627\u0644\u0643\u0648\u0627\u0628\u0644",
+                    "count": 1
+                }
+            ]
+        },
+        {
+            "id": "health-wellness",
+            "kind": "department",
+            "name": "Health & Wellness",
+            "name_ar": "\u0627\u0644\u0635\u062d\u0629 \u0648\u0627\u0644\u0639\u0627\u0641\u064a\u0629",
+            "emoji": "\ud83e\uddd8",
+            "count": 1,
+            "image": "http://127.0.0.1:3999/assets/shop-glowtheory-cover.jpg",
+            "groups": [
+                {
+                    "id": "relax",
+                    "en": "Relaxation & sleep",
+                    "ar": "\u0627\u0644\u0627\u0633\u062a\u0631\u062e\u0627\u0621 \u0648\u0627\u0644\u0646\u0648\u0645",
+                    "count": 1
+                }
+            ]
+        }
+    ],
+    "countries": [
+        [
+            "AL",
+            "Albania",
+            "\u0623\u0644\u0628\u0627\u0646\u064a\u0627",
+            "europe"
+        ],
+        [
+            "DZ",
+            "Algeria",
+            "\u0627\u0644\u062c\u0632\u0627\u0626\u0631",
+            "other"
+        ],
+        [
+            "AD",
+            "Andorra",
+            "\u0623\u0646\u062f\u0648\u0631\u0627",
+            "europe"
+        ],
+        [
+            "AU",
+            "Australia",
+            "\u0623\u0633\u062a\u0631\u0627\u0644\u064a\u0627",
+            "oceania"
+        ],
+        [
+            "AT",
+            "Austria",
+            "\u0627\u0644\u0646\u0645\u0633\u0627",
+            "europe"
+        ],
+        [
+            "BH",
+            "Bahrain",
+            "\u0627\u0644\u0628\u062d\u0631\u064a\u0646",
+            "other"
+        ],
+        [
+            "BE",
+            "Belgium",
+            "\u0628\u0644\u062c\u064a\u0643\u0627",
+            "europe"
+        ],
+        [
+            "BA",
+            "Bosnia and Herzegovina",
+            "\u0627\u0644\u0628\u0648\u0633\u0646\u0629 \u0648\u0627\u0644\u0647\u0631\u0633\u0643",
+            "europe"
+        ],
+        [
+            "BG",
+            "Bulgaria",
+            "\u0628\u0644\u063a\u0627\u0631\u064a\u0627",
+            "europe"
+        ],
+        [
+            "CA",
+            "Canada",
+            "\u0643\u0646\u062f\u0627",
+            "americas"
+        ],
+        [
+            "HR",
+            "Croatia",
+            "\u0643\u0631\u0648\u0627\u062a\u064a\u0627",
+            "europe"
+        ],
+        [
+            "CY",
+            "Cyprus",
+            "\u0642\u0628\u0631\u0635",
+            "europe"
+        ],
+        [
+            "CZ",
+            "Czechia",
+            "\u0627\u0644\u062a\u0634\u064a\u0643",
+            "europe"
+        ],
+        [
+            "DK",
+            "Denmark",
+            "\u0627\u0644\u062f\u0646\u0645\u0627\u0631\u0643",
+            "europe"
+        ],
+        [
+            "EG",
+            "Egypt",
+            "\u0645\u0635\u0631",
+            "other"
+        ],
+        [
+            "EE",
+            "Estonia",
+            "\u0625\u0633\u062a\u0648\u0646\u064a\u0627",
+            "europe"
+        ],
+        [
+            "FI",
+            "Finland",
+            "\u0641\u0646\u0644\u0646\u062f\u0627",
+            "europe"
+        ],
+        [
+            "FR",
+            "France",
+            "\u0641\u0631\u0646\u0633\u0627",
+            "europe"
+        ],
+        [
+            "DE",
+            "Germany",
+            "\u0623\u0644\u0645\u0627\u0646\u064a\u0627",
+            "europe"
+        ],
+        [
+            "GR",
+            "Greece",
+            "\u0627\u0644\u064a\u0648\u0646\u0627\u0646",
+            "europe"
+        ],
+        [
+            "HU",
+            "Hungary",
+            "\u0627\u0644\u0645\u062c\u0631",
+            "europe"
+        ],
+        [
+            "IS",
+            "Iceland",
+            "\u0622\u064a\u0633\u0644\u0646\u062f\u0627",
+            "europe"
+        ],
+        [
+            "ID",
+            "Indonesia",
+            "\u0625\u0646\u062f\u0648\u0646\u064a\u0633\u064a\u0627",
+            "other"
+        ],
+        [
+            "IE",
+            "Ireland",
+            "\u0623\u064a\u0631\u0644\u0646\u062f\u0627",
+            "europe"
+        ],
+        [
+            "IT",
+            "Italy",
+            "\u0625\u064a\u0637\u0627\u0644\u064a\u0627",
+            "europe"
+        ],
+        [
+            "JO",
+            "Jordan",
+            "\u0627\u0644\u0623\u0631\u062f\u0646",
+            "other"
+        ],
+        [
+            "KW",
+            "Kuwait",
+            "\u0627\u0644\u0643\u0648\u064a\u062a",
+            "other"
+        ],
+        [
+            "LV",
+            "Latvia",
+            "\u0644\u0627\u062a\u0641\u064a\u0627",
+            "europe"
+        ],
+        [
+            "LB",
+            "Lebanon",
+            "\u0644\u0628\u0646\u0627\u0646",
+            "other"
+        ],
+        [
+            "LI",
+            "Liechtenstein",
+            "\u0644\u064a\u062e\u062a\u0646\u0634\u062a\u0627\u064a\u0646",
+            "europe"
+        ],
+        [
+            "LT",
+            "Lithuania",
+            "\u0644\u064a\u062a\u0648\u0627\u0646\u064a\u0627",
+            "europe"
+        ],
+        [
+            "LU",
+            "Luxembourg",
+            "\u0644\u0648\u0643\u0633\u0645\u0628\u0648\u0631\u063a",
+            "europe"
+        ],
+        [
+            "MY",
+            "Malaysia",
+            "\u0645\u0627\u0644\u064a\u0632\u064a\u0627",
+            "other"
+        ],
+        [
+            "MT",
+            "Malta",
+            "\u0645\u0627\u0644\u0637\u0627",
+            "europe"
+        ],
+        [
+            "MR",
+            "Mauritania",
+            "\u0645\u0648\u0631\u064a\u062a\u0627\u0646\u064a\u0627",
+            "other"
+        ],
+        [
+            "MD",
+            "Moldova",
+            "\u0645\u0648\u0644\u062f\u0648\u0641\u0627",
+            "europe"
+        ],
+        [
+            "MC",
+            "Monaco",
+            "\u0645\u0648\u0646\u0627\u0643\u0648",
+            "europe"
+        ],
+        [
+            "ME",
+            "Montenegro",
+            "\u0627\u0644\u062c\u0628\u0644 \u0627\u0644\u0623\u0633\u0648\u062f",
+            "europe"
+        ],
+        [
+            "MA",
+            "Morocco",
+            "\u0627\u0644\u0645\u063a\u0631\u0628",
+            "other"
+        ],
+        [
+            "NL",
+            "Netherlands",
+            "\u0647\u0648\u0644\u0646\u062f\u0627",
+            "europe"
+        ],
+        [
+            "NZ",
+            "New Zealand",
+            "\u0646\u064a\u0648\u0632\u064a\u0644\u0646\u062f\u0627",
+            "oceania"
+        ],
+        [
+            "MK",
+            "North Macedonia",
+            "\u0645\u0642\u062f\u0648\u0646\u064a\u0627 \u0627\u0644\u0634\u0645\u0627\u0644\u064a\u0629",
+            "europe"
+        ],
+        [
+            "NO",
+            "Norway",
+            "\u0627\u0644\u0646\u0631\u0648\u064a\u062c",
+            "europe"
+        ],
+        [
+            "OM",
+            "Oman",
+            "\u0639\u064f\u0645\u0627\u0646",
+            "other"
+        ],
+        [
+            "PK",
+            "Pakistan",
+            "\u0628\u0627\u0643\u0633\u062a\u0627\u0646",
+            "other"
+        ],
+        [
+            "PS",
+            "Palestine",
+            "\u0641\u0644\u0633\u0637\u064a\u0646",
+            "other"
+        ],
+        [
+            "PL",
+            "Poland",
+            "\u0628\u0648\u0644\u0646\u062f\u0627",
+            "europe"
+        ],
+        [
+            "PT",
+            "Portugal",
+            "\u0627\u0644\u0628\u0631\u062a\u063a\u0627\u0644",
+            "europe"
+        ],
+        [
+            "QA",
+            "Qatar",
+            "\u0642\u0637\u0631",
+            "other"
+        ],
+        [
+            "RO",
+            "Romania",
+            "\u0631\u0648\u0645\u0627\u0646\u064a\u0627",
+            "europe"
+        ],
+        [
+            "SM",
+            "San Marino",
+            "\u0633\u0627\u0646 \u0645\u0627\u0631\u064a\u0646\u0648",
+            "europe"
+        ],
+        [
+            "SA",
+            "Saudi Arabia",
+            "\u0627\u0644\u0633\u0639\u0648\u062f\u064a\u0629",
+            "other"
+        ],
+        [
+            "RS",
+            "Serbia",
+            "\u0635\u0631\u0628\u064a\u0627",
+            "europe"
+        ],
+        [
+            "SK",
+            "Slovakia",
+            "\u0633\u0644\u0648\u0641\u0627\u0643\u064a\u0627",
+            "europe"
+        ],
+        [
+            "SI",
+            "Slovenia",
+            "\u0633\u0644\u0648\u0641\u064a\u0646\u064a\u0627",
+            "europe"
+        ],
+        [
+            "ES",
+            "Spain",
+            "\u0625\u0633\u0628\u0627\u0646\u064a\u0627",
+            "europe"
+        ],
+        [
+            "SE",
+            "Sweden",
+            "\u0627\u0644\u0633\u0648\u064a\u062f",
+            "europe"
+        ],
+        [
+            "CH",
+            "Switzerland",
+            "\u0633\u0648\u064a\u0633\u0631\u0627",
+            "europe"
+        ],
+        [
+            "TN",
+            "Tunisia",
+            "\u062a\u0648\u0646\u0633",
+            "other"
+        ],
+        [
+            "TR",
+            "Turkey",
+            "\u062a\u0631\u0643\u064a\u0627",
+            "other"
+        ],
+        [
+            "UA",
+            "Ukraine",
+            "\u0623\u0648\u0643\u0631\u0627\u0646\u064a\u0627",
+            "europe"
+        ],
+        [
+            "AE",
+            "United Arab Emirates",
+            "\u0627\u0644\u0625\u0645\u0627\u0631\u0627\u062a",
+            "other"
+        ],
+        [
+            "GB",
+            "United Kingdom",
+            "\u0627\u0644\u0645\u0645\u0644\u0643\u0629 \u0627\u0644\u0645\u062a\u062d\u062f\u0629",
+            "europe"
+        ],
+        [
+            "US",
+            "United States",
+            "\u0627\u0644\u0648\u0644\u0627\u064a\u0627\u062a \u0627\u0644\u0645\u062a\u062d\u062f\u0629",
+            "americas"
+        ],
+        [
+            "VA",
+            "Vatican City",
+            "\u0627\u0644\u0641\u0627\u062a\u064a\u0643\u0627\u0646",
+            "europe"
+        ]
+    ],
+    "categories": [
+        {
+            "id": "women",
+            "en": "Women\u2019s fashion",
+            "ar": "\u0623\u0632\u064a\u0627\u0621 \u0646\u0633\u0627\u0626\u064a\u0629"
+        },
+        {
+            "id": "men",
+            "en": "Men\u2019s fashion",
+            "ar": "\u0623\u0632\u064a\u0627\u0621 \u0631\u062c\u0627\u0644\u064a\u0629"
+        },
+        {
+            "id": "kids",
+            "en": "Kids & baby",
+            "ar": "\u0623\u0637\u0641\u0627\u0644 \u0648\u0631\u0636\u0651\u0639"
+        },
+        {
+            "id": "shoes_bags",
+            "en": "Shoes & bags",
+            "ar": "\u0623\u062d\u0630\u064a\u0629 \u0648\u062d\u0642\u0627\u0626\u0628"
+        },
+        {
+            "id": "beauty",
+            "en": "Beauty & care",
+            "ar": "\u062c\u0645\u0627\u0644 \u0648\u0639\u0646\u0627\u064a\u0629"
+        },
+        {
+            "id": "home",
+            "en": "Home & kitchen",
+            "ar": "\u0627\u0644\u0645\u0646\u0632\u0644 \u0648\u0627\u0644\u0645\u0637\u0628\u062e"
+        },
+        {
+            "id": "electronics",
+            "en": "Electronics",
+            "ar": "\u0625\u0644\u0643\u062a\u0631\u0648\u0646\u064a\u0627\u062a"
+        },
+        {
+            "id": "phone",
+            "en": "Phone accessories",
+            "ar": "\u0625\u0643\u0633\u0633\u0648\u0627\u0631\u0627\u062a \u0627\u0644\u0647\u0627\u062a\u0641"
+        },
+        {
+            "id": "sports",
+            "en": "Sports & outdoors",
+            "ar": "\u0631\u064a\u0627\u0636\u0629 \u0648\u062e\u0627\u0631\u062c \u0627\u0644\u0645\u0646\u0632\u0644"
+        },
+        {
+            "id": "toys",
+            "en": "Toys & games",
+            "ar": "\u0623\u0644\u0639\u0627\u0628"
+        },
+        {
+            "id": "car",
+            "en": "Car accessories",
+            "ar": "\u0625\u0643\u0633\u0633\u0648\u0627\u0631\u0627\u062a \u0627\u0644\u0633\u064a\u0627\u0631\u0627\u062a"
+        },
+        {
+            "id": "other",
+            "en": "Other",
+            "ar": "\u0623\u062e\u0631\u0649"
+        }
+    ],
+    "packaging": {
+        "standard": 0,
+        "no_boxes": 0,
+        "protect": 2
+    },
+    "storage_days": 30,
+    "fx": {
+        "base": "USD",
+        "rates": {
+            "USD": 1
+        },
+        "currencies": [
+            "USD",
+            "EUR",
+            "GBP"
+        ],
+        "updated_at": null
+    },
+    "currency_by_country": {
+        "AL": "EUR",
+        "AD": "EUR",
+        "AT": "EUR",
+        "BA": "EUR",
+        "BE": "EUR",
+        "BG": "EUR",
+        "HR": "EUR",
+        "CY": "EUR",
+        "CZ": "EUR",
+        "DK": "EUR",
+        "EE": "EUR",
+        "FI": "EUR",
+        "FR": "EUR",
+        "DE": "EUR",
+        "GR": "EUR",
+        "HU": "EUR",
+        "IS": "EUR",
+        "IE": "EUR",
+        "IT": "EUR",
+        "LV": "EUR",
+        "LI": "EUR",
+        "LT": "EUR",
+        "LU": "EUR",
+        "MT": "EUR",
+        "MD": "EUR",
+        "MC": "EUR",
+        "ME": "EUR",
+        "NL": "EUR",
+        "MK": "EUR",
+        "NO": "EUR",
+        "PL": "EUR",
+        "PT": "EUR",
+        "RO": "EUR",
+        "SM": "EUR",
+        "RS": "EUR",
+        "SK": "EUR",
+        "SI": "EUR",
+        "ES": "EUR",
+        "SE": "EUR",
+        "CH": "EUR",
+        "GB": "GBP",
+        "VA": "EUR"
+    },
+    "analytics": null,
+    "whatsapp": null,
+    "app_links": {},
+    "brand": "Kinan",
+    "operator": {
+        "name": "KINAN COMMERCE LTD",
+        "email": null,
+        "company_number": "17613327",
+        "registered_in": "England and Wales",
+        "address": "71-75 Shelton Street, Covent Garden, London, WC2H 9JQ, United Kingdom"
+    }
+}

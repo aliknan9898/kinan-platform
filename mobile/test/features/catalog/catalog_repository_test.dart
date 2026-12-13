@@ -1,10 +1,14 @@
 // Copyright (c) 2026 Ali Almadhoun Mohammed Kinan. All rights reserved.
 // Proprietary and confidential. See LICENSE.
 
+import 'dart:convert';
+import 'dart:io';
+
 import 'package:dio/dio.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:kinan_shop/core/money/money.dart';
 import 'package:kinan_shop/features/catalog/data/catalog_repository_impl.dart';
+import 'package:kinan_shop/features/catalog/domain/product.dart';
 
 import '../../support/api_fixture.dart';
 import '../../support/fake_http.dart';
@@ -36,7 +40,7 @@ void main() {
         }),
       ),
     );
-    final page = await repo.browse(query: ' lamp ', country: 'gb', limit: 500);
+    final page = await repo.browse(const CatalogQuery(text: ' lamp ', country: 'gb', limit: 500));
     expect(seen!.uri.path, '/api/catalog');
     expect(seen!.uri.queryParameters, {'view': 'card', 'offset': '0', 'limit': '60', 'q': 'lamp', 'country': 'GB'});
     expect(page.total, 41);
@@ -85,5 +89,57 @@ void main() {
     final fx = await repo.fxRates();
     expect(fx.base, 'USD');
     expect(fx.rates, {'USD': 1.0, 'EUR': 0.92, 'GBP': 0.79});
+  });
+
+  /// Answers captured from the real backend (`tool/qa/seed_local_backend.js`, local throwaway database).
+  Object fixture(String name) => jsonDecode(File('test/fixtures/qa/$name.json').readAsStringSync()) as Object;
+
+  test('real backend shapes: catalogue cards carry no currency; delivered price, eta and shop are read', () async {
+    final repo = CatalogRepositoryImpl(
+      kinanClient(FakeAdapter((o, _) => json(200, fixture('catalog_gb')))),
+      origin: Uri.parse('https://kinan.shop/'),
+    );
+    final page = await repo.browse(const CatalogQuery(country: 'GB'));
+    expect(page.total, 8);
+    final first = page.items.first;
+    expect(first.price, const Money(1799, 'USD'), reason: 'no currency field → the shop currency (USD)');
+    expect(first.deliveredPrice, const Money(2699, 'USD'));
+    expect(first.tagPrice, first.deliveredPrice, reason: 'the price tag shows the delivered price when known');
+    expect(first.eta, (8, 18));
+    expect(first.shop!.id, 'sel_casanova');
+    expect(first.titleFor('ar'), startsWith('غطاء'));
+  });
+
+  test('real backend shapes: product page, options, shop page with relative cover, config, categories, shops', () async {
+    final repo = CatalogRepositoryImpl(
+      kinanClient(
+        FakeAdapter(
+          (o, _) => json(200, switch (o.uri.path) {
+            '/api/catalog/lst_qa1' => fixture('product_qa1'),
+            '/api/shops/sel_casanova' => fixture('shop_casanova'),
+            '/api/shops' => fixture('shops'),
+            '/api/categories' => fixture('categories'),
+            '/api/catalog/lst_qa1/delivery' => fixture('delivery_qa1'),
+            _ => fixture('config_public'),
+          }),
+        ),
+      ),
+      origin: Uri.parse('https://kinan.shop/'),
+    );
+    final p = await repo.product('lst_qa1', country: 'GB');
+    expect(p.optionGroups.single.values, ['Sand', 'Olive', 'Stone']);
+    expect(p.variants.map((v) => v.pick.single), ['Sand', 'Olive', 'Stone']);
+    expect(p.variants.first.price, const Money(1799, 'USD'));
+    final shop = await repo.shop('sel_casanova');
+    expect(shop.cover, startsWith('https://kinan.shop/img/c/sel_casanova'), reason: 'relative image paths resolve against the site');
+    final cfg = await repo.storeConfig();
+    expect(cfg.departments.map((d) => d.id), containsAll(['home-decor', 'sports', 'electronics']));
+    expect(cfg.departments.first.groups, isNotEmpty);
+    expect(cfg.countries.map((c) => c.code), contains('GB'));
+    final cats = await repo.categories(country: 'GB');
+    expect(cats.where((c) => c.count > 0).map((c) => c.id), ['beauty', 'home', 'electronics', 'sports']);
+    expect((await repo.shops()).length, 4);
+    final eta = await repo.delivery('lst_qa1', country: 'GB');
+    expect((eta!.minDays, eta.maxDays), (8, 18));
   });
 }

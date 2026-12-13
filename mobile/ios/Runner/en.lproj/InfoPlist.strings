@@ -3,4 +3,3 @@
 "NSCameraUsageDescription" = "KINAN uses the camera only when you choose to search by photo, or to take photos or a video of a damaged or wrong item for a return.";
 "NSMicrophoneUsageDescription" = "KINAN records sound only when you choose to film a video of a damaged or wrong item for a return.";
 "NSPhotoLibraryUsageDescription" = "KINAN lets you choose a photo to search for similar products, or photos and videos of a damaged or wrong item to attach to a return. Only the items you pick are shared.";
-"NSLocationWhenInUseUsageDescription" = "KINAN uses your approximate location only when you tap “Use my location” to suggest your delivery country. Nothing is stored.";

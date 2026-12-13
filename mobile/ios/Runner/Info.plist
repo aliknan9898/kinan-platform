@@ -31,8 +31,6 @@
 	</array>
 	<key>NSCameraUsageDescription</key>
 	<string>KINAN uses the camera only when you choose to search by photo, or to take photos or a video of a damaged or wrong item for a return.</string>
-	<key>NSLocationWhenInUseUsageDescription</key>
-	<string>KINAN uses your approximate location only when you tap “Use my location” to suggest your delivery country. Nothing is stored.</string>
 	<key>NSMicrophoneUsageDescription</key>
 	<string>KINAN records sound only when you choose to film a video of a damaged or wrong item for a return.</string>
 	<key>NSPhotoLibraryUsageDescription</key>

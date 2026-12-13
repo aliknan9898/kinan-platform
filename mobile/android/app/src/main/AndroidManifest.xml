@@ -6,10 +6,6 @@
          The removals below keep any library from adding them back in the merged manifest (Google Play photo &
          video permissions policy). See mobile/CLAUDE.md before changing this list. -->
     <uses-permission android:name="android.permission.INTERNET"/>
-    <!-- "Deliver to" → "Use my location" (same as the website): approximate location, asked only when the customer
-         taps the button; the app sends one rounded coordinate to /api/geo/country and keeps nothing. -->
-    <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION"/>
-    <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" tools:node="remove"/>
     <uses-permission android:name="android.permission.READ_EXTERNAL_STORAGE" tools:node="remove"/>
     <uses-permission android:name="android.permission.WRITE_EXTERNAL_STORAGE" tools:node="remove"/>
     <uses-permission android:name="android.permission.READ_MEDIA_IMAGES" tools:node="remove"/>

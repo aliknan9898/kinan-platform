@@ -17,6 +17,23 @@ abstract final class KinanPaths {
   // Catalogue (public, guests included)
   static const catalog = 'catalog';
   static String product(String id) => 'catalog/${Uri.encodeComponent(id)}';
+  static const catalogMany = 'catalog/many';
+  static String similar(String id) => 'catalog/${Uri.encodeComponent(id)}/similar';
+  static String reviews(String id) => 'catalog/${Uri.encodeComponent(id)}/reviews';
+  static String delivery(String id) => 'catalog/${Uri.encodeComponent(id)}/delivery';
+  static const categories = 'categories';
+  static const shops = 'shops';
+  static String shop(String id) => 'shops/${Uri.encodeComponent(id)}';
+
+  // Signed-in buyer: saved products, delivery address, profile
+  static const wishlist = 'buyer/wishlist';
+  static String wishlistItem(String listingId) => 'buyer/wishlist/${Uri.encodeComponent(listingId)}';
+  static const addresses = 'buyer/addresses';
+  static const profile = 'buyer/profile';
+  static const password = 'buyer/password';
+
+  // Public order tracking (order reference + e-mail / tracking number)
+  static const track = 'track';
 
   // Versioned app API (/api/v1)
   static const estimateShipping = 'v1/checkout/estimate-shipping';

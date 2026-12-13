@@ -1,0 +1,234 @@
+// Copyright (c) 2026 Ali Almadhoun Mohammed Kinan. All rights reserved.
+// Proprietary and confidential. See LICENSE.
+
+import 'product.dart';
+
+/// Catalogue sort orders the backend understands (`sort=` on `GET /api/catalog`).
+enum CatalogSort {
+  newest('new'),
+  priceAsc('price_asc'),
+  priceDesc('price_desc');
+
+  const CatalogSort(this.wire);
+  final String wire;
+}
+
+/// One catalogue request: the same filters as the website (`catalogQuery()` in public/shop.html).
+class CatalogQuery {
+  const CatalogQuery({
+    this.text = '',
+    this.category,
+    this.collection,
+    this.group,
+    this.shopId,
+    this.sort = CatalogSort.newest,
+    this.minPrice,
+    this.maxPrice,
+    this.country,
+    this.offset = 0,
+    this.limit = 24,
+  });
+
+  final String text;
+  final String? category;
+
+  /// Department / seasonal collection id (`#/x/<id>`), optionally narrowed to one aisle ([group]).
+  final String? collection;
+  final String? group;
+  final String? shopId;
+  final CatalogSort sort;
+
+  /// Price filters in the sale currency (major units), already converted from the customer's currency.
+  final double? minPrice;
+  final double? maxPrice;
+  final String? country;
+  final int offset;
+  final int limit;
+
+  CatalogQuery page(int offset) => CatalogQuery(
+    text: text,
+    category: category,
+    collection: collection,
+    group: group,
+    shopId: shopId,
+    sort: sort,
+    minPrice: minPrice,
+    maxPrice: maxPrice,
+    country: country,
+    offset: offset,
+    limit: limit,
+  );
+
+  /// Identity for caching: same filters → same list.
+  String get key => [text, category, collection, group, shopId, sort.wire, minPrice, maxPrice, country].join('|');
+
+  @override
+  bool operator ==(Object other) => other is CatalogQuery && other.key == key && other.offset == offset && other.limit == limit;
+  @override
+  int get hashCode => Object.hash(key, offset, limit);
+}
+
+/// A product category with how many products can be delivered to the chosen country (`GET /api/categories`).
+class Category {
+  const Category({required this.id, required this.en, required this.ar, required this.count});
+  final String id;
+  final String en;
+  final String ar;
+  final int count;
+  String nameFor(String language) => language == 'ar' && ar.isNotEmpty ? ar : en;
+}
+
+/// A sub-aisle of a department (`groups` in a collection).
+class CollectionGroup {
+  const CollectionGroup({required this.id, required this.en, required this.ar, required this.count});
+  final String id;
+  final String en;
+  final String ar;
+  final int count;
+  String nameFor(String language) => language == 'ar' && ar.isNotEmpty ? ar : en;
+}
+
+/// A department or seasonal collection (`collections` in `config/public`).
+class StoreCollection {
+  const StoreCollection({
+    required this.id,
+    required this.kind,
+    required this.name,
+    this.nameAr,
+    this.emoji,
+    this.image,
+    this.count = 0,
+    this.groups = const [],
+    this.ends,
+  });
+  final String id;
+
+  /// `department` (Shop by department) or a seasonal kind (e.g. christmas).
+  final String kind;
+  final String name;
+  final String? nameAr;
+  final String? emoji;
+  final String? image;
+  final int count;
+  final List<CollectionGroup> groups;
+  final DateTime? ends;
+  bool get isDepartment => kind == 'department';
+  String nameFor(String language) => language == 'ar' && (nameAr ?? '').isNotEmpty ? nameAr! : name;
+}
+
+/// Today's deals (`deals` in `config/public`).
+class DealsInfo {
+  const DealsInfo({required this.ids, required this.maxPct, this.ends});
+  final List<String> ids;
+  final int maxPct;
+  final DateTime? ends;
+}
+
+/// A sales campaign (`campaign` in `config/public`).
+class CampaignInfo {
+  const CampaignInfo({required this.id, required this.name, this.nameAr, required this.live, required this.maxPct, this.ends});
+  final String id;
+  final String name;
+  final String? nameAr;
+  final bool live;
+  final int maxPct;
+  final DateTime? ends;
+  String nameFor(String language) => language == 'ar' && (nameAr ?? '').isNotEmpty ? nameAr! : name;
+}
+
+/// The public shop configuration the storefront needs (subset of `GET /api/config/public`). Payment and stored-value
+/// fields are deliberately not read (App Store 3.1.3: no stored value in the app).
+class StoreConfig {
+  const StoreConfig({
+    this.collections = const [],
+    this.deals,
+    this.campaign,
+    this.paymentsPaused = false,
+    this.signupsPaused = false,
+    this.whatsapp,
+    this.countries = const [],
+  });
+  final List<StoreCollection> collections;
+  final DealsInfo? deals;
+  final CampaignInfo? campaign;
+  final bool paymentsPaused;
+  final bool signupsPaused;
+
+  /// Support WhatsApp number (digits only) or null.
+  final String? whatsapp;
+
+  /// Countries the shop delivers to, sorted by English name (`countries` in `config/public`).
+  final List<Country> countries;
+
+  List<StoreCollection> get departments => collections.where((c) => c.isDepartment).toList();
+  StoreCollection? collection(String id) => collections.where((c) => c.id == id).firstOrNull;
+}
+
+/// A delivery country: ISO 3166-1 alpha-2 code + English / Arabic names.
+class Country {
+  const Country({required this.code, required this.en, required this.ar});
+  final String code;
+  final String en;
+  final String ar;
+  String nameFor(String language) => language == 'ar' && ar.isNotEmpty ? ar : en;
+
+  /// Regional-indicator flag emoji for the code (🇬🇧).
+  String get flag => String.fromCharCodes(code.toUpperCase().codeUnits.map((c) => 0x1F1E6 + c - 65));
+}
+
+/// A shop in the shops list / search suggestions (`GET /api/shops`).
+class ShopSummary {
+  const ShopSummary({required this.id, required this.name, this.logo, this.description, this.products = 0, this.since});
+  final String id;
+  final String name;
+  final String? logo;
+  final String? description;
+  final int products;
+  final DateTime? since;
+  ShopRef get ref => ShopRef(id: id, name: name, logo: logo);
+}
+
+/// A shop page (`GET /api/shops/:id`).
+class ShopDetail extends ShopSummary {
+  const ShopDetail({
+    required super.id,
+    required super.name,
+    super.logo,
+    super.description,
+    super.products,
+    super.since,
+    this.cover,
+    this.returnPolicy,
+    this.rating,
+    this.reviews = 0,
+  });
+  final String? cover;
+  final String? returnPolicy;
+  final double? rating;
+  final int reviews;
+}
+
+class Review {
+  const Review({required this.name, required this.rating, this.text, this.photos = const [], this.at});
+  final String name;
+  final int rating;
+  final String? text;
+  final List<String> photos;
+  final DateTime? at;
+}
+
+class ProductReviews {
+  const ProductReviews({this.average, this.count = 0, this.reviews = const []});
+  final double? average;
+  final int count;
+  final List<Review> reviews;
+}
+
+/// `GET /api/catalog/:id/delivery`: delivery window to a country.
+class DeliveryWindow {
+  const DeliveryWindow({required this.minDays, required this.maxDays, this.from, this.to});
+  final int minDays;
+  final int maxDays;
+  final DateTime? from;
+  final DateTime? to;
+}

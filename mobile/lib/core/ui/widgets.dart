@@ -9,6 +9,8 @@ import '../error/api_exception.dart';
 import '../money/money.dart';
 import '../theme/app_colors.dart';
 import '../theme/app_theme.dart';
+import 'kinan_icons.dart';
+import 'kinan_ui.dart';
 
 /// Shared building blocks for every screen: loading, error and empty states, prices, the DDP trust badge.
 
@@ -26,33 +28,56 @@ String errorText(AppLocalizations t, Object? error) {
   return t.errorGeneric;
 }
 
+/// Loading: the platform's native activity indicator (iOS spinner / Android circular), in jade.
 class LoadingView extends StatelessWidget {
   const LoadingView({super.key});
 
   @override
-  Widget build(BuildContext context) => const Center(child: CircularProgressIndicator());
+  Widget build(BuildContext context) =>
+      Center(child: CircularProgressIndicator.adaptive(valueColor: AlwaysStoppedAnimation(context.k.jade)));
 }
 
+/// `.empty` state with an icon, a message and an optional ghost button (website: "Back to shop", "Try again"…).
 class MessageView extends StatelessWidget {
-  const MessageView({super.key, required this.icon, required this.message, this.actionLabel, this.onAction});
+  const MessageView({
+    super.key,
+    required this.icon,
+    required this.message,
+    this.title,
+    this.actionLabel,
+    this.onAction,
+    this.primaryAction = false,
+  });
   final IconData icon;
   final String message;
+  final String? title;
   final String? actionLabel;
   final VoidCallback? onAction;
+  final bool primaryAction;
 
   @override
   Widget build(BuildContext context) {
+    final k = context.k;
+    final t = KinanType.of(context);
     final label = actionLabel;
     return Center(
-      child: Padding(
-        padding: const EdgeInsetsDirectional.all(AppSpacing.xl),
+      child: SingleChildScrollView(
+        padding: const EdgeInsetsDirectional.symmetric(horizontal: 16, vertical: 48),
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Icon(icon, size: 48, color: KinanColors.of(context).textMuted),
-            const SizedBox(height: AppSpacing.md),
-            Text(message, textAlign: TextAlign.center, style: Theme.of(context).textTheme.bodyLarge),
-            if (label != null) ...[const SizedBox(height: AppSpacing.lg), OutlinedButton(onPressed: onAction, child: Text(label))],
+            Icon(icon, size: 40, color: k.muted.withValues(alpha: .7)),
+            const SizedBox(height: 10),
+            if (title != null) ...[Text(title!, textAlign: TextAlign.center, style: t.h3), const SizedBox(height: 10)],
+            Text(
+              message,
+              textAlign: TextAlign.center,
+              style: title == null ? t.body(color: k.ink) : t.body(color: k.muted),
+            ),
+            if (label != null) ...[
+              const SizedBox(height: 10),
+              KButton(label: label, onPressed: onAction, variant: primaryAction ? KButtonVariant.primary : KButtonVariant.ghost),
+            ],
           ],
         ),
       ),
@@ -68,11 +93,18 @@ class ErrorView extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final t = AppLocalizations.of(context);
-    return MessageView(icon: Icons.cloud_off_outlined, message: errorText(t, error), actionLabel: t.retry, onAction: onRetry);
+    return MessageView(
+      icon: Icons.cloud_off_outlined,
+      message: errorText(t, error),
+      actionLabel: t.retry,
+      onAction: onRetry,
+      primaryAction: true,
+    );
   }
 }
 
-/// A price, kept left-to-right inside Arabic text, with an optional struck-through former price.
+/// A price as text (cart lines, totals): ink, tabular figures, kept left-to-right inside Arabic, with an optional
+/// struck-through former price (`<s class="muted">`).
 class PriceText extends StatelessWidget {
   const PriceText(this.price, {super.key, this.was, this.style});
   final Money price;
@@ -81,11 +113,15 @@ class PriceText extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
+    final k = context.k;
+    final t = KinanType.of(context);
     final main = Text(
       formatMoney(price),
       textDirection: TextDirection.ltr,
-      style: (style ?? theme.textTheme.titleMedium)?.copyWith(fontWeight: FontWeight.w600, color: AppColors.navy),
+      style: (style ?? t.body(weight: FontWeight.w600)).copyWith(
+        color: style?.color ?? k.ink,
+        fontFeatures: const [FontFeature.tabularFigures()],
+      ),
     );
     final w = was;
     if (w == null || w.currency != price.currency || w.minor <= price.minor) return main;
@@ -97,33 +133,37 @@ class PriceText extends StatelessWidget {
         Text(
           formatMoney(w),
           textDirection: TextDirection.ltr,
-          style: theme.textTheme.bodySmall?.copyWith(color: AppColors.textMuted, decoration: TextDecoration.lineThrough),
+          style: t.body(size: 13, color: k.muted).copyWith(decoration: TextDecoration.lineThrough),
         ),
       ],
     );
   }
 }
 
-/// "Duties & taxes included" pill shown wherever a DDP price is shown.
+/// "Duties & taxes included" (`.landed`/`.summeta` style): jade-soft pill with jade text.
 class DdpBadge extends StatelessWidget {
   const DdpBadge({super.key, this.compact = false});
   final bool compact;
 
   @override
   Widget build(BuildContext context) {
-    final c = KinanColors.of(context);
+    final k = context.k;
     final t = AppLocalizations.of(context);
-    final style = Theme.of(context).textTheme.labelSmall?.copyWith(color: c.ddpForeground, fontWeight: FontWeight.w600);
     return Container(
-      padding: EdgeInsetsDirectional.symmetric(horizontal: compact ? 6 : 10, vertical: compact ? 2 : 4),
-      decoration: BoxDecoration(color: c.ddpBackground, borderRadius: BorderRadius.circular(999)),
+      padding: EdgeInsetsDirectional.symmetric(horizontal: compact ? 8 : 10, vertical: compact ? 2 : 4),
+      decoration: BoxDecoration(color: k.jadeSoft, borderRadius: AppRadius.pill),
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Icon(Icons.verified, size: compact ? 12 : 16, color: c.ddpIcon),
+          KIcon(KinanIcon.check, size: compact ? 10 : 12, color: k.jade),
           const SizedBox(width: AppSpacing.xs),
           Flexible(
-            child: Text(t.ddpIncluded, maxLines: 1, overflow: TextOverflow.ellipsis, style: style),
+            child: Text(
+              t.ddpIncluded,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: KinanType.of(context).body(size: compact ? 11 : 12, weight: FontWeight.w600, color: k.jade, height: 1.3),
+            ),
           ),
         ],
       ),
@@ -131,26 +171,45 @@ class DdpBadge extends StatelessWidget {
   }
 }
 
-/// Network image with a neutral placeholder; never blocks layout.
+/// Network image on the website's `--chip` placeholder, decoded at the size it is shown (memory) and cached by the
+/// engine's image cache; `.noimg` box icon when missing.
 class NetImage extends StatelessWidget {
-  const NetImage(this.url, {super.key, this.fit = BoxFit.cover, this.label});
+  const NetImage(this.url, {super.key, this.fit = BoxFit.cover, this.label, this.decodeWidth, this.background});
   final String? url;
   final BoxFit fit;
   final String? label;
 
+  /// Logical width the image is shown at; decoded at device pixels for that width (default: full size).
+  final double? decodeWidth;
+  final Color? background;
+
   @override
   Widget build(BuildContext context) {
-    const placeholder = ColoredBox(
-      color: AppColors.background,
-      child: Center(child: Icon(Icons.image_outlined, color: AppColors.disabled)),
+    final k = context.k;
+    final placeholder = ColoredBox(
+      color: background ?? k.chip,
+      child: Center(child: KIcon(KinanIcon.box, size: 40, color: k.muted.withValues(alpha: .5))),
     );
     final u = url;
     if (u == null || !u.startsWith('https://')) return placeholder;
-    return Image.network(u, fit: fit, semanticLabel: label, errorBuilder: (_, _, _) => placeholder);
+    final dpr = MediaQuery.devicePixelRatioOf(context);
+    return ColoredBox(
+      color: background ?? k.chip,
+      child: Image.network(
+        u,
+        fit: fit,
+        semanticLabel: label,
+        excludeFromSemantics: label == null,
+        cacheWidth: decodeWidth == null ? null : (decodeWidth! * dpr).round(),
+        gaplessPlayback: true,
+        frameBuilder: (_, child, frame, sync) => sync || frame != null ? child : const SizedBox.expand(),
+        errorBuilder: (_, _, _) => placeholder,
+      ),
+    );
   }
 }
 
-/// − qty + control, 48dp targets.
+/// `.qty`: − value + in a 1px line box, radius 10, 40×40 buttons (48 touch area).
 class QuantityStepper extends StatelessWidget {
   const QuantityStepper({super.key, required this.value, required this.onChanged, this.min = 1, this.max = 99});
   final int value;
@@ -161,17 +220,40 @@ class QuantityStepper extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final t = AppLocalizations.of(context);
+    final k = context.k;
+    Widget b(String glyph, String tip, VoidCallback? on) => Semantics(
+      button: true,
+      label: tip,
+      enabled: on != null,
+      child: InkWell(
+        onTap: on,
+        borderRadius: AppRadius.md,
+        child: SizedBox.square(
+          dimension: 40,
+          child: Center(
+            child: Text(
+              glyph,
+              style: TextStyle(fontSize: 18, color: on == null ? k.muted.withValues(alpha: .5) : k.ink),
+              textScaler: TextScaler.noScaling,
+            ),
+          ),
+        ),
+      ),
+    );
     return DecoratedBox(
       decoration: BoxDecoration(
-        border: Border.all(color: AppColors.border),
-        borderRadius: AppRadius.control,
+        border: Border.all(color: k.line),
+        borderRadius: AppRadius.md,
       ),
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          IconButton(tooltip: t.qtyLess, icon: const Icon(Icons.remove), onPressed: value > min ? () => onChanged(value - 1) : null),
-          SizedBox(width: 32, child: Text('$value', textAlign: TextAlign.center)),
-          IconButton(tooltip: t.qtyMore, icon: const Icon(Icons.add), onPressed: value < max ? () => onChanged(value + 1) : null),
+          b('−', t.qtyLess, value > min ? () => onChanged(value - 1) : null),
+          SizedBox(
+            width: 52,
+            child: Text('$value', textAlign: TextAlign.center, style: KinanType.of(context).body()),
+          ),
+          b('+', t.qtyMore, value < max ? () => onChanged(value + 1) : null),
         ],
       ),
     );

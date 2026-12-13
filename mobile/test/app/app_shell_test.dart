@@ -20,12 +20,27 @@ import '../support/test_app.dart';
 /// Offline catalogue: the shell's first frame must not depend on the network.
 class _EmptyCatalog implements CatalogRepository {
   @override
-  Future<CatalogPage> browse({String? query, String? category, int offset = 0, int limit = 40, String? country}) async =>
-      const CatalogPage(items: [], total: 0);
+  Future<CatalogPage> browse(CatalogQuery query) async => const CatalogPage(items: [], total: 0);
   @override
   Future<ProductDetail> product(String id, {String? country}) => throw UnimplementedError();
   @override
   Future<FxRates> fxRates() async => const FxRates(base: 'USD', rates: {});
+  @override
+  Future<List<ProductCard>> many(List<String> ids, {String? country}) async => const [];
+  @override
+  Future<List<ProductCard>> similar(String id, {String? country}) async => const [];
+  @override
+  Future<ProductReviews> reviews(String id) async => const ProductReviews();
+  @override
+  Future<DeliveryWindow?> delivery(String id, {required String country}) async => null;
+  @override
+  Future<StoreConfig> storeConfig() async => const StoreConfig();
+  @override
+  Future<List<Category>> categories({String? country}) async => const [];
+  @override
+  Future<List<ShopSummary>> shops({String? query}) async => const [];
+  @override
+  Future<ShopDetail> shop(String id) => throw UnimplementedError();
 }
 
 void main() {

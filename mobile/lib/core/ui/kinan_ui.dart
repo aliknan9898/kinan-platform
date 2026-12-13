@@ -1,0 +1,831 @@
+// Copyright (c) 2026 Ali Almadhoun Mohammed Kinan. All rights reserved.
+// Proprietary and confidential. See LICENSE.
+
+import 'package:flutter/services.dart';
+import 'package:material_ui/material_ui.dart';
+
+import '../theme/app_colors.dart';
+import '../theme/app_theme.dart';
+import 'kinan_icons.dart';
+
+/// Native counterparts of the website's CSS components (`public/assets/kinan.css`, `public/shop.html` <style>).
+/// Each widget names the class it reproduces; sizes, radii and colours are the CSS values.
+
+// ───────────────────────────── .tag — the marigold price tag (Kinan's signature) ─────────────────────────────
+
+/// `.tag` / `.tag.lg`: marigold label with an arrow notch on the start side (end side in Arabic, as `html[dir=rtl] .tag`).
+class PriceTag extends StatelessWidget {
+  const PriceTag(this.text, {super.key, this.large = false, this.small});
+  final String text;
+  final bool large;
+
+  /// The `<small>` part (e.g. currency note) at 70 % size, 80 % opacity.
+  final String? small;
+
+  @override
+  Widget build(BuildContext context) {
+    final k = context.k;
+    final rtl = Directionality.of(context) == TextDirection.rtl;
+    final notch = large ? 12.0 : 8.0;
+    final size = large ? 24.0 : 15.0;
+    // `padding: 3px 10px 3px 16px` (lg: 6px 16px 6px 24px); the notch side gets the larger inset.
+    final padding = large ? const EdgeInsetsDirectional.fromSTEB(24, 6, 16, 6) : const EdgeInsetsDirectional.fromSTEB(16, 3, 10, 3);
+    final style = TextStyle(
+      fontFamily: KinanFonts.display,
+      fontFamilyFallback: KinanFonts.bodyFallback,
+      fontWeight: FontWeight.w700,
+      fontSize: size,
+      height: 1.15,
+      color: k.marigoldInk,
+      fontFeatures: const [FontFeature.tabularFigures()],
+    );
+    return ClipPath(
+      clipper: _TagClipper(notch: notch, rtl: rtl),
+      child: Container(
+        padding: padding,
+        decoration: BoxDecoration(
+          color: k.marigold,
+          // `border-radius: 4px 6px 6px 4px` (RTL: `6px 4px 4px 6px`).
+          borderRadius: rtl
+              ? const BorderRadius.horizontal(left: Radius.circular(6), right: Radius.circular(4))
+              : const BorderRadius.horizontal(left: Radius.circular(4), right: Radius.circular(6)),
+        ),
+        child: Text.rich(
+          TextSpan(
+            text: text,
+            children: [
+              if (small != null)
+                TextSpan(
+                  text: ' ${small!}',
+                  style: style.copyWith(fontWeight: FontWeight.w500, fontSize: size * .7, color: k.marigoldInk.withValues(alpha: .8)),
+                ),
+            ],
+          ),
+          // Prices stay left-to-right inside Arabic text (`<bdi dir="ltr">` on the website).
+          textDirection: TextDirection.ltr,
+          style: style,
+          textScaler: MediaQuery.textScalerOf(context).clamp(maxScaleFactor: 1.6),
+        ),
+      ),
+    );
+  }
+}
+
+class _TagClipper extends CustomClipper<Path> {
+  const _TagClipper({required this.notch, required this.rtl});
+  final double notch;
+  final bool rtl;
+
+  @override
+  Path getClip(Size s) {
+    // LTR: polygon(8px 0, 100% 0, 100% 100%, 8px 100%, 0 50%); RTL mirrors it.
+    if (!rtl) {
+      return Path()
+        ..moveTo(notch, 0)
+        ..lineTo(s.width, 0)
+        ..lineTo(s.width, s.height)
+        ..lineTo(notch, s.height)
+        ..lineTo(0, s.height / 2)
+        ..close();
+    }
+    return Path()
+      ..moveTo(0, 0)
+      ..lineTo(s.width - notch, 0)
+      ..lineTo(s.width, s.height / 2)
+      ..lineTo(s.width - notch, s.height)
+      ..lineTo(0, s.height)
+      ..close();
+  }
+
+  @override
+  bool shouldReclip(_TagClipper old) => old.notch != notch || old.rtl != rtl;
+}
+
+// ───────────────────────────── .panel ─────────────────────────────
+
+/// `.panel`: surface, 1px line border, radius 16, padding 18.
+class KPanel extends StatelessWidget {
+  const KPanel({
+    super.key,
+    required this.child,
+    this.padding = const EdgeInsetsDirectional.all(AppSpacing.panel),
+    this.onTap,
+    this.color,
+    this.borderColor,
+  });
+  final Widget child;
+  final EdgeInsetsGeometry padding;
+  final VoidCallback? onTap;
+  final Color? color;
+  final Color? borderColor;
+
+  @override
+  Widget build(BuildContext context) {
+    final k = context.k;
+    final box = Container(
+      padding: padding,
+      decoration: BoxDecoration(
+        color: color ?? k.surface,
+        border: Border.all(color: borderColor ?? k.line),
+        borderRadius: AppRadius.lg,
+      ),
+      child: child,
+    );
+    if (onTap == null) return box;
+    return Material(
+      color: Colors.transparent,
+      borderRadius: AppRadius.lg,
+      child: InkWell(borderRadius: AppRadius.lg, onTap: onTap, child: box),
+    );
+  }
+}
+
+// ───────────────────────────── .btn ─────────────────────────────
+
+enum KButtonVariant {
+  /// `.btn`: jade background, jade-ink text.
+  primary,
+
+  /// `.btn.ghost`: transparent, ink text, line border.
+  ghost,
+
+  /// `.btn.quiet`: chip background, ink text.
+  quiet,
+
+  /// `.btn.danger`: transparent, bad text, bad-tinted border.
+  danger,
+
+  /// `.btn.gbtn` (Continue with Google): white, #1f1f1f text, #dadce0 border — also in dark mode, as on the website.
+  google,
+}
+
+/// `.btn` and its modifiers: 600 14px body font, radius 10, padding 10×16, min-height 42 (`.sm`: 34, 6×12, 13px).
+class KButton extends StatelessWidget {
+  const KButton({
+    super.key,
+    required this.label,
+    required this.onPressed,
+    this.variant = KButtonVariant.primary,
+    this.small = false,
+    this.block = false,
+    this.icon,
+    this.leading,
+    this.busy = false,
+    this.haptic = false,
+  });
+
+  final String label;
+  final VoidCallback? onPressed;
+  final KButtonVariant variant;
+  final bool small;
+  final bool block;
+  final KinanIcon? icon;
+  final Widget? leading;
+  final bool busy;
+
+  /// Light impact on tap (primary actions such as "Add to cart").
+  final bool haptic;
+
+  @override
+  Widget build(BuildContext context) {
+    final k = context.k;
+    final t = KinanType.of(context);
+    final enabled = onPressed != null && !busy;
+    final (Color bg, Color fg, Color? border) = switch (variant) {
+      KButtonVariant.primary => (k.jade, k.jadeInk, null),
+      KButtonVariant.ghost => (Colors.transparent, k.ink, k.line),
+      KButtonVariant.quiet => (k.chip, k.ink, null),
+      KButtonVariant.danger => (Colors.transparent, k.bad, Color.lerp(k.line, k.bad, .4)),
+      KButtonVariant.google => (Colors.white, const Color(0xFF1F1F1F), const Color(0xFFDADCE0)),
+    };
+    final style = t.body(size: small ? 13 : 14, weight: FontWeight.w600, color: fg, height: 1.2);
+    final content = Row(
+      mainAxisSize: block ? MainAxisSize.max : MainAxisSize.min,
+      mainAxisAlignment: MainAxisAlignment.center,
+      children: [
+        if (busy)
+          Padding(
+            padding: const EdgeInsetsDirectional.only(end: 8),
+            child: SizedBox.square(dimension: 16, child: CircularProgressIndicator(strokeWidth: 2, color: fg)),
+          )
+        else if (leading != null)
+          Padding(
+            padding: EdgeInsetsDirectional.only(end: variant == KButtonVariant.google ? 10 : 6),
+            child: leading,
+          )
+        else if (icon != null)
+          Padding(
+            padding: const EdgeInsetsDirectional.only(end: 6),
+            child: KIcon(icon!, size: 18, color: fg),
+          ),
+        Flexible(
+          child: Text(label, style: style, maxLines: 1, overflow: TextOverflow.ellipsis, textAlign: TextAlign.center),
+        ),
+      ],
+    );
+    final button = Opacity(
+      // `.btn:disabled { opacity: .5 }`
+      opacity: enabled || busy ? 1 : .5,
+      child: Material(
+        color: bg,
+        shape: RoundedRectangleBorder(
+          borderRadius: AppRadius.md,
+          side: border == null ? BorderSide.none : BorderSide(color: border),
+        ),
+        clipBehavior: Clip.antiAlias,
+        child: InkWell(
+          onTap: enabled
+              ? () {
+                  if (haptic) HapticFeedback.lightImpact();
+                  onPressed!();
+                }
+              : null,
+          child: ConstrainedBox(
+            constraints: BoxConstraints(minHeight: small ? AppSpacing.buttonHeightSmall : AppSpacing.buttonHeight),
+            child: Padding(
+              padding: small
+                  ? const EdgeInsetsDirectional.symmetric(horizontal: 12, vertical: 6)
+                  : const EdgeInsetsDirectional.symmetric(horizontal: 16, vertical: 10),
+              child: Center(widthFactor: block ? null : 1, child: content),
+            ),
+          ),
+        ),
+      ),
+    );
+    return Semantics(
+      button: true,
+      enabled: enabled,
+      child: block ? SizedBox(width: double.infinity, child: button) : button,
+    );
+  }
+}
+
+/// `.iconbtn`: 42×42 circle, ink icon 22, chip hover; optional marigold badge.
+class KIconButton extends StatelessWidget {
+  const KIconButton({
+    super.key,
+    required this.icon,
+    required this.tooltip,
+    required this.onPressed,
+    this.badge = 0,
+    this.color,
+    this.size = 42,
+  });
+  final KinanIcon icon;
+  final String tooltip;
+  final VoidCallback? onPressed;
+  final int badge;
+  final Color? color;
+  final double size;
+
+  @override
+  Widget build(BuildContext context) {
+    final k = context.k;
+    return Tooltip(
+      message: tooltip,
+      child: Semantics(
+        button: true,
+        label: badge > 0 ? '$tooltip ($badge)' : tooltip,
+        child: SizedBox.square(
+          dimension: size,
+          child: Material(
+            type: MaterialType.transparency,
+            shape: const CircleBorder(),
+            clipBehavior: Clip.antiAlias,
+            child: InkWell(
+              onTap: onPressed,
+              child: Stack(
+                clipBehavior: Clip.none,
+                children: [
+                  Center(child: KIcon(icon, size: 22, color: color ?? k.ink)),
+                  if (badge > 0) PositionedDirectional(top: 2, end: 0, child: KBadge(badge)),
+                ],
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+// ───────────────────────────── .badge / .pill / .chip ─────────────────────────────
+
+/// `.badge`: marigold, 18 high, radius 9, 700 11px.
+class KBadge extends StatelessWidget {
+  const KBadge(this.count, {super.key});
+  final int count;
+
+  @override
+  Widget build(BuildContext context) {
+    final k = context.k;
+    return Container(
+      constraints: const BoxConstraints(minWidth: 18),
+      height: 18,
+      padding: const EdgeInsetsDirectional.symmetric(horizontal: 5),
+      decoration: BoxDecoration(color: k.marigold, borderRadius: BorderRadius.circular(9)),
+      alignment: Alignment.center,
+      child: Text(
+        count > 99 ? '99+' : '$count',
+        style: TextStyle(fontFamily: KinanFonts.body, fontWeight: FontWeight.w700, fontSize: 11, height: 1, color: k.marigoldInk),
+        textScaler: TextScaler.noScaling,
+      ),
+    );
+  }
+}
+
+enum PillTone { neutral, ok, warn, bad }
+
+/// `.pill` (+ `.ok` / `.warn` / `.bad`): 600 12px, radius 99, padding 3×10, a 6px dot before the text.
+class KPill extends StatelessWidget {
+  const KPill(this.text, {super.key, this.tone = PillTone.neutral});
+  final String text;
+  final PillTone tone;
+
+  @override
+  Widget build(BuildContext context) {
+    final k = context.k;
+    final (Color fg, Color bg) = switch (tone) {
+      PillTone.neutral => (k.ink2, k.chip),
+      PillTone.ok => (k.ok, k.ok.withValues(alpha: .12)),
+      PillTone.warn => (k.warn, k.warn.withValues(alpha: .13)),
+      PillTone.bad => (k.bad, k.bad.withValues(alpha: .11)),
+    };
+    return Container(
+      padding: const EdgeInsetsDirectional.symmetric(horizontal: 10, vertical: 3),
+      decoration: BoxDecoration(color: bg, borderRadius: AppRadius.pill),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Container(
+            width: 6,
+            height: 6,
+            decoration: BoxDecoration(color: fg, shape: BoxShape.circle),
+          ),
+          const SizedBox(width: 5),
+          Flexible(
+            child: Text(
+              text,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: KinanType.of(context).body(size: 12, weight: FontWeight.w600, color: fg, height: 1.3),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// `.chip` (category filter): radius 99, 1px line, padding 7×14, 14px; `.on`: jade fill, jade-ink, 600.
+class KChip extends StatelessWidget {
+  const KChip({super.key, required this.label, required this.selected, required this.onTap});
+  final String label;
+  final bool selected;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final k = context.k;
+    return Semantics(
+      selected: selected,
+      button: true,
+      child: Material(
+        color: selected ? k.jade : k.surface,
+        shape: RoundedRectangleBorder(
+          borderRadius: AppRadius.pill,
+          side: BorderSide(color: selected ? k.jade : k.line),
+        ),
+        clipBehavior: Clip.antiAlias,
+        child: InkWell(
+          onTap: onTap,
+          child: Padding(
+            padding: const EdgeInsetsDirectional.symmetric(horizontal: 14, vertical: 7),
+            child: Text(
+              label,
+              style: KinanType.of(context)
+                  .body(size: 14, weight: selected ? FontWeight.w600 : FontWeight.w400, color: selected ? k.jadeInk : k.ink, height: 1.3),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+// ───────────────────────────── .empty / .skeleton / .error / .nextstep ─────────────────────────────
+
+/// `.empty`: centred, padding 48×16, gap 10, h3 in ink, text muted, optional button.
+class KEmptyState extends StatelessWidget {
+  const KEmptyState({super.key, required this.title, this.message, this.action, this.icon});
+  final String title;
+  final String? message;
+  final Widget? action;
+  final KinanIcon? icon;
+
+  @override
+  Widget build(BuildContext context) {
+    final k = context.k;
+    final t = KinanType.of(context);
+    return Padding(
+      padding: const EdgeInsetsDirectional.symmetric(horizontal: 16, vertical: 48),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.center,
+        children: [
+          if (icon != null) ...[KIcon(icon!, size: 40, color: k.muted.withValues(alpha: .7)), const SizedBox(height: 10)],
+          Text(title, textAlign: TextAlign.center, style: t.h3),
+          if (message != null) ...[
+            const SizedBox(height: 10),
+            Text(
+              message!,
+              textAlign: TextAlign.center,
+              style: t.body(color: k.muted),
+            ),
+          ],
+          if (action != null) ...[const SizedBox(height: 10), action!],
+        ],
+      ),
+    );
+  }
+}
+
+/// `.skeleton`: chip → line → chip gradient sweeping every 1.2 s (static when the OS asks for reduced motion).
+class KSkeleton extends StatefulWidget {
+  const KSkeleton({super.key, this.width, this.height, this.aspectRatio, this.radius = AppRadius.md});
+  final double? width;
+  final double? height;
+  final double? aspectRatio;
+  final BorderRadius radius;
+
+  @override
+  State<KSkeleton> createState() => _KSkeletonState();
+}
+
+class _KSkeletonState extends State<KSkeleton> with SingleTickerProviderStateMixin {
+  late final AnimationController _c = AnimationController(vsync: this, duration: const Duration(milliseconds: 1200));
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (MediaQuery.disableAnimationsOf(context)) {
+      _c.stop();
+    } else if (!_c.isAnimating) {
+      _c.repeat();
+    }
+  }
+
+  @override
+  void dispose() {
+    _c.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final k = context.k;
+    Widget box = AnimatedBuilder(
+      animation: _c,
+      builder: (_, _) => DecoratedBox(
+        decoration: BoxDecoration(
+          borderRadius: widget.radius,
+          gradient: LinearGradient(
+            colors: [k.chip, k.line, k.chip],
+            begin: Alignment(-3 + 4 * _c.value, 0),
+            end: Alignment(-1 + 4 * _c.value, 0),
+          ),
+        ),
+        child: SizedBox(width: widget.width, height: widget.height),
+      ),
+    );
+    if (widget.aspectRatio != null) box = AspectRatio(aspectRatio: widget.aspectRatio!, child: box);
+    return ExcludeSemantics(child: box);
+  }
+}
+
+/// `.nextstep`: jade-soft box with a 3px jade start border, radius 10, padding 10×12.
+class KNextStep extends StatelessWidget {
+  const KNextStep({super.key, required this.child});
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    final k = context.k;
+    return ClipRRect(
+      borderRadius: AppRadius.md,
+      child: Container(
+        padding: const EdgeInsetsDirectional.symmetric(horizontal: 12, vertical: 10),
+        decoration: BoxDecoration(
+          color: k.jadeSoft,
+          border: BorderDirectional(start: BorderSide(color: k.jade, width: 3)),
+        ),
+        child: child,
+      ),
+    );
+  }
+}
+
+/// `.error`: bad colour, 14px, pre-wrap.
+class KErrorText extends StatelessWidget {
+  const KErrorText(this.text, {super.key});
+  final String text;
+  @override
+  Widget build(BuildContext context) => Semantics(
+    liveRegion: true,
+    child: Text(text, style: KinanType.of(context).body(size: 14, color: context.k.bad)),
+  );
+}
+
+// ───────────────────────────── form fields ─────────────────────────────
+
+/// `label.field`: 13px 600 ink-2 label, 6px gap, then the control.
+class KField extends StatelessWidget {
+  const KField({super.key, required this.label, required this.child});
+  final String label;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) => Column(
+    crossAxisAlignment: CrossAxisAlignment.stretch,
+    mainAxisSize: MainAxisSize.min,
+    children: [
+      Text(
+        label,
+        style: KinanType.of(context).body(size: 13, weight: FontWeight.w600, color: context.k.ink2, height: 1.3),
+      ),
+      const SizedBox(height: 6),
+      child,
+    ],
+  );
+}
+
+/// `.seg`: two-way segmented control (chip track, radius 10, padding 4; selected segment surface + shadow).
+class KSegmented<T> extends StatelessWidget {
+  const KSegmented({super.key, required this.values, required this.labels, required this.selected, required this.onChanged});
+  final List<T> values;
+  final List<String> labels;
+  final T selected;
+  final ValueChanged<T> onChanged;
+
+  @override
+  Widget build(BuildContext context) {
+    final k = context.k;
+    final t = KinanType.of(context);
+    return Container(
+      padding: const EdgeInsetsDirectional.all(4),
+      decoration: BoxDecoration(color: k.chip, borderRadius: AppRadius.md),
+      child: Row(
+        children: [
+          for (var i = 0; i < values.length; i++)
+            Expanded(
+              child: Semantics(
+                selected: values[i] == selected,
+                button: true,
+                child: GestureDetector(
+                  behavior: HitTestBehavior.opaque,
+                  onTap: () => onChanged(values[i]),
+                  child: AnimatedContainer(
+                    duration: const Duration(milliseconds: 150),
+                    padding: const EdgeInsetsDirectional.all(8),
+                    constraints: const BoxConstraints(minHeight: 40),
+                    alignment: Alignment.center,
+                    decoration: BoxDecoration(
+                      color: values[i] == selected ? k.surface : Colors.transparent,
+                      borderRadius: BorderRadius.circular(7),
+                      boxShadow: values[i] == selected ? k.shadow : null,
+                    ),
+                    child: Text(
+                      labels[i],
+                      style: t.body(size: 14, weight: FontWeight.w600, color: values[i] == selected ? k.ink : k.muted, height: 1.2),
+                    ),
+                  ),
+                ),
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+}
+
+// ───────────────────────────── brand, headings, shop logo, stars ─────────────────────────────
+
+/// `.brand` for the shop: logo (32×32, radius 8, white) + "KINAN" + ".shop" (Bricolage 750 / 22px, −.03em).
+class KBrand extends StatelessWidget {
+  const KBrand({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    final k = context.k;
+    final style = TextStyle(
+      fontFamily: KinanFonts.display,
+      fontWeight: FontWeight.w700,
+      fontSize: 22,
+      height: 1.1,
+      letterSpacing: 22 * -.03,
+      color: k.ink,
+    );
+    return Semantics(
+      label: 'KINAN Shop',
+      header: true,
+      child: ExcludeSemantics(
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          // The wordmark is `dir="ltr"` on the website: logo first in both languages.
+          textDirection: TextDirection.ltr,
+          children: [
+            ClipRRect(
+              borderRadius: BorderRadius.circular(8),
+              child: ColoredBox(
+                color: Colors.white,
+                child: Image.asset('assets/images/logo-main.png', width: 32, height: 32, fit: BoxFit.contain),
+              ),
+            ),
+            const SizedBox(width: 8),
+            Text.rich(
+              TextSpan(
+                text: 'KINAN',
+                children: [
+                  TextSpan(
+                    text: '.shop',
+                    style: style.copyWith(fontWeight: FontWeight.w600),
+                  ),
+                ],
+              ),
+              style: style,
+              textDirection: TextDirection.ltr,
+              textScaler: TextScaler.noScaling,
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// `.sechead`: section heading (h2) with an optional jade "See all →" link, margin 18 / 10.
+class KSectionHead extends StatelessWidget {
+  const KSectionHead(this.title, {super.key, this.action, this.onAction, this.trailing});
+  final String title;
+  final String? action;
+  final VoidCallback? onAction;
+  final Widget? trailing;
+
+  @override
+  Widget build(BuildContext context) {
+    final t = KinanType.of(context);
+    return Padding(
+      padding: const EdgeInsetsDirectional.only(top: 18, bottom: 10),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.center,
+        children: [
+          Expanded(
+            child: Semantics(header: true, child: Text(title, style: t.h2)),
+          ),
+          ?trailing,
+          if (action != null)
+            InkWell(
+              onTap: onAction,
+              borderRadius: AppRadius.sm,
+              child: Padding(
+                padding: const EdgeInsetsDirectional.symmetric(horizontal: 4, vertical: 8),
+                child: Text(
+                  action!,
+                  style: t.body(size: 14, weight: FontWeight.w600, color: context.k.jade, height: 1.2),
+                ),
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+}
+
+/// `.back`: muted 14px link with a back chevron (mirrored in Arabic).
+class KBackLink extends StatelessWidget {
+  const KBackLink({super.key, required this.label, required this.onTap});
+  final String label;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final k = context.k;
+    return InkWell(
+      onTap: onTap,
+      borderRadius: AppRadius.sm,
+      child: Padding(
+        padding: const EdgeInsetsDirectional.only(top: 14, bottom: 4, end: 8),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            KIcon(KinanIcon.back, size: 18, color: k.muted),
+            const SizedBox(width: 4),
+            Text(label, style: KinanType.of(context).body(size: 14, color: k.muted, height: 1.2)),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+enum ShopLogoSize { small, normal, large }
+
+/// `.slogo` (36 circle; `.sm` 22; `.lg` 64 radius 18): the shop's logo, else its initial on jade-soft.
+class KShopLogo extends StatelessWidget {
+  const KShopLogo({super.key, required this.name, this.logoUrl, this.size = ShopLogoSize.normal});
+  final String name;
+  final String? logoUrl;
+  final ShopLogoSize size;
+
+  @override
+  Widget build(BuildContext context) {
+    final k = context.k;
+    final (double d, BorderRadius r, double fs) = switch (size) {
+      ShopLogoSize.small => (22.0, BorderRadius.circular(11), 11.0),
+      ShopLogoSize.normal => (36.0, BorderRadius.circular(18), 15.0),
+      ShopLogoSize.large => (64.0, BorderRadius.circular(18), 24.0),
+    };
+    final initial = name.trim().isEmpty ? '?' : name.trim().characters.first.toUpperCase();
+    final fallback = Container(
+      color: k.jadeSoft,
+      alignment: Alignment.center,
+      child: Text(
+        initial,
+        style: TextStyle(fontFamily: KinanFonts.body, fontWeight: FontWeight.w700, fontSize: fs, color: k.jade, height: 1),
+        textScaler: TextScaler.noScaling,
+      ),
+    );
+    final url = logoUrl;
+    return ClipRRect(
+      borderRadius: r,
+      child: SizedBox.square(
+        dimension: d,
+        child: url != null && url.startsWith('https://')
+            ? Image.network(url, fit: BoxFit.cover, cacheWidth: (d * 3).round(), errorBuilder: (_, _, _) => fallback)
+            : fallback,
+      ),
+    );
+  }
+}
+
+/// `.stars`: a 14px amber star, the rating in 600 and the review count muted (12px).
+class KStars extends StatelessWidget {
+  const KStars({super.key, required this.rating, this.count});
+  final double rating;
+  final int? count;
+
+  @override
+  Widget build(BuildContext context) {
+    final k = context.k;
+    final t = KinanType.of(context);
+    final r = rating == rating.roundToDouble() ? rating.toStringAsFixed(0) : rating.toStringAsFixed(1);
+    return Semantics(
+      label: '$r / 5',
+      child: ExcludeSemantics(
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            const KIcon(KinanIcon.star, size: 14, color: AppColors.star),
+            const SizedBox(width: 3),
+            Text(
+              r,
+              style: t.body(size: 12, weight: FontWeight.w600, color: k.ink2, height: 1.2),
+            ),
+            if (count != null) ...[const SizedBox(width: 3), Text('($count)', style: t.body(size: 12, color: k.muted, height: 1.2))],
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// `.toast`: ink snack bar above the tab bar.
+void showKToast(BuildContext context, String message, {SnackBarAction? action}) {
+  final messenger = ScaffoldMessenger.maybeOf(context);
+  if (messenger == null) return;
+  messenger
+    ..hideCurrentSnackBar()
+    ..showSnackBar(SnackBar(content: Text(message), action: action, duration: const Duration(milliseconds: 2600)));
+}
+
+/// The page body: `.wrap` (16px sides) in a scroll view that respects the keyboard and safe areas.
+class KPage extends StatelessWidget {
+  const KPage({super.key, required this.children, this.onRefresh, this.controller, this.bottomPadding = 32});
+  final List<Widget> children;
+  final Future<void> Function()? onRefresh;
+  final ScrollController? controller;
+  final double bottomPadding;
+
+  @override
+  Widget build(BuildContext context) {
+    final list = ListView(
+      controller: controller,
+      keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
+      padding: EdgeInsetsDirectional.fromSTEB(AppSpacing.page, 0, AppSpacing.page, bottomPadding),
+      physics: const AlwaysScrollableScrollPhysics(),
+      children: children,
+    );
+    if (onRefresh == null) return list;
+    return RefreshIndicator.adaptive(onRefresh: onRefresh!, color: context.k.jade, child: list);
+  }
+}
