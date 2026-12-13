@@ -39,6 +39,7 @@ abstract final class KinanPaths {
 
   // Versioned app API (/api/v1)
   static const estimateShipping = 'v1/checkout/estimate-shipping';
+  static const cartCheck = 'cart/check';
   static String orderTracking(String orderId) => 'v1/orders/${Uri.encodeComponent(orderId)}/tracking';
   static const rmaUploads = 'v1/rma/uploads';
   static const rma = 'v1/rma';

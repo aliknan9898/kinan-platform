@@ -30,6 +30,8 @@ import 'package:kinan_shop/features/auth/auth_module.dart';
 import 'package:kinan_shop/core/session/session_controller.dart';
 import 'package:kinan_shop/features/cart_checkout/cart_module.dart';
 import 'package:kinan_shop/features/cart_checkout/data/local_cart_store.dart';
+import 'package:kinan_shop/features/cart_checkout/domain/cart_line.dart';
+import 'package:kinan_shop/core/ui/shell_tab.dart';
 import 'package:kinan_shop/features/catalog/catalog_module.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -165,6 +167,24 @@ void main() {
         theme: theme,
         height: 1900,
         then: (t, c) async => unawaited(c.read(navigatorKeyProvider).currentState!.push(CatalogRoutes.product('lst_qa1'))),
+      ),
+      skip: skip,
+    );
+  }
+  for (final (name, lang) in [('native_cart', 'en'), ('native_cart_ar', 'ar')]) {
+    testWidgets(
+      name,
+      (t) => shoot(
+        t,
+        name,
+        lang: lang,
+        height: 1200,
+        then: (t, c) async {
+          await c
+              .read(cartControllerProvider.notifier)
+              .add(const CartLine(listingId: 'lst_qa1', mpSkuId: 'v_R8dQ0lDPHp4FGLmT', qty: 2, title: 'Linen cushion cover'));
+          c.read(shellTabProvider.notifier).show(ShellTab.cart);
+        },
       ),
       skip: skip,
     );

@@ -35,7 +35,10 @@ class StoreTopBar extends ConsumerWidget {
     final k = context.k;
     final dark = ref.watch(themeModeProvider) == ThemeMode.dark;
     final count = ref.watch(cartCountProvider);
-    final canPop = ModalRoute.of(context)?.canPop ?? false;
+    // A tab's own page (Cart, Orders, Account) is a root like the website's: no back arrow; pages opened from it have one.
+    final route = ModalRoute.of(context);
+    final tabRoot = ShellTab.values.any((tab) => tab.route == route?.settings.name);
+    final canPop = !tabRoot && (route?.canPop ?? false);
     return Material(
       color: k.surface.withValues(alpha: .92),
       child: DecoratedBox(

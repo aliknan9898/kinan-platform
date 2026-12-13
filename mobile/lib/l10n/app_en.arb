@@ -175,7 +175,7 @@
   "cartRemove": "Remove",
   "cartSubtotal": "Subtotal",
   "cartSubtotalNote": "Delivery and the final total are confirmed at checkout.",
-  "cartCheckout": "Checkout",
+  "cartCheckout": "Check out",
   "cartSyncPending": "Saved on this phone. It will sync with your account when you are back online.",
   "checkoutTitle": "Checkout",
   "checkoutAddress": "Delivery address",
@@ -496,5 +496,50 @@
   },
   "mayArriveAfterChristmas": "May arrive after Christmas",
   "arrivesBeforeChristmas": "Arrives before Christmas",
-  "orderBy": "order by"
+  "orderBy": "order by",
+  "cartItems": "{count, plural, =1{1 item} other{{count} items}}",
+  "@cartItems": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "cartShippingTo": "Shipping to {country}",
+  "@cartShippingTo": {
+    "placeholders": {
+      "country": {
+        "type": "String"
+      }
+    }
+  },
+  "cartShippingLabel": "Shipping",
+  "cartAtCheckout": "At checkout",
+  "cartTotal": "Total",
+  "cartPlusShipping": "+ shipping",
+  "cartShippingIncluded": "Included",
+  "cartDeliveryEstimates": "Delivery estimates",
+  "cartWarehouseDelivery": "Warehouse delivery",
+  "cartDirectDelivery": "Direct delivery",
+  "cartDeliveryUnknown": "Delivery time unavailable",
+  "cartKeepShopping": "Keep shopping",
+  "cartShipsSeparately": "Ships separately",
+  "cartEmptyTitle": "Your cart is empty",
+  "cartEmptyBody": "Find something you like and add it here.",
+  "cartBrowse": "Browse products",
+  "cartBlocked": "Some items can’t be delivered to {country}. Remove them or change the country to check out.",
+  "@cartBlocked": {
+    "placeholders": {
+      "country": {
+        "type": "String"
+      }
+    }
+  },
+  "whyUnavailable": "This product can’t be shipped to this country.",
+  "whyOverLimit": "Delivery to this country takes longer than we allow.",
+  "whyPendingVerification": "We’re still checking delivery to this country.",
+  "whyOutOfStock": "This product is out of stock.",
+  "whyMarketNotOpen": "We don’t sell to this country yet.",
+  "whyNotAvailable": "This product is no longer available.",
+  "whyVariantNotFound": "This option is no longer available."
 }

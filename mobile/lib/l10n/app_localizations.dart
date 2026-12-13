@@ -626,7 +626,7 @@ abstract class AppLocalizations {
   /// No description provided for @cartCheckout.
   ///
   /// In en, this message translates to:
-  /// **'Checkout'**
+  /// **'Check out'**
   String get cartCheckout;
 
   /// No description provided for @cartSyncPending.
@@ -1846,6 +1846,150 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'order by'**
   String get orderBy;
+
+  /// No description provided for @cartItems.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 item} other{{count} items}}'**
+  String cartItems(int count);
+
+  /// No description provided for @cartShippingTo.
+  ///
+  /// In en, this message translates to:
+  /// **'Shipping to {country}'**
+  String cartShippingTo(String country);
+
+  /// No description provided for @cartShippingLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Shipping'**
+  String get cartShippingLabel;
+
+  /// No description provided for @cartAtCheckout.
+  ///
+  /// In en, this message translates to:
+  /// **'At checkout'**
+  String get cartAtCheckout;
+
+  /// No description provided for @cartTotal.
+  ///
+  /// In en, this message translates to:
+  /// **'Total'**
+  String get cartTotal;
+
+  /// No description provided for @cartPlusShipping.
+  ///
+  /// In en, this message translates to:
+  /// **'+ shipping'**
+  String get cartPlusShipping;
+
+  /// No description provided for @cartShippingIncluded.
+  ///
+  /// In en, this message translates to:
+  /// **'Included'**
+  String get cartShippingIncluded;
+
+  /// No description provided for @cartDeliveryEstimates.
+  ///
+  /// In en, this message translates to:
+  /// **'Delivery estimates'**
+  String get cartDeliveryEstimates;
+
+  /// No description provided for @cartWarehouseDelivery.
+  ///
+  /// In en, this message translates to:
+  /// **'Warehouse delivery'**
+  String get cartWarehouseDelivery;
+
+  /// No description provided for @cartDirectDelivery.
+  ///
+  /// In en, this message translates to:
+  /// **'Direct delivery'**
+  String get cartDirectDelivery;
+
+  /// No description provided for @cartDeliveryUnknown.
+  ///
+  /// In en, this message translates to:
+  /// **'Delivery time unavailable'**
+  String get cartDeliveryUnknown;
+
+  /// No description provided for @cartKeepShopping.
+  ///
+  /// In en, this message translates to:
+  /// **'Keep shopping'**
+  String get cartKeepShopping;
+
+  /// No description provided for @cartShipsSeparately.
+  ///
+  /// In en, this message translates to:
+  /// **'Ships separately'**
+  String get cartShipsSeparately;
+
+  /// No description provided for @cartEmptyTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Your cart is empty'**
+  String get cartEmptyTitle;
+
+  /// No description provided for @cartEmptyBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Find something you like and add it here.'**
+  String get cartEmptyBody;
+
+  /// No description provided for @cartBrowse.
+  ///
+  /// In en, this message translates to:
+  /// **'Browse products'**
+  String get cartBrowse;
+
+  /// No description provided for @cartBlocked.
+  ///
+  /// In en, this message translates to:
+  /// **'Some items can’t be delivered to {country}. Remove them or change the country to check out.'**
+  String cartBlocked(String country);
+
+  /// No description provided for @whyUnavailable.
+  ///
+  /// In en, this message translates to:
+  /// **'This product can’t be shipped to this country.'**
+  String get whyUnavailable;
+
+  /// No description provided for @whyOverLimit.
+  ///
+  /// In en, this message translates to:
+  /// **'Delivery to this country takes longer than we allow.'**
+  String get whyOverLimit;
+
+  /// No description provided for @whyPendingVerification.
+  ///
+  /// In en, this message translates to:
+  /// **'We’re still checking delivery to this country.'**
+  String get whyPendingVerification;
+
+  /// No description provided for @whyOutOfStock.
+  ///
+  /// In en, this message translates to:
+  /// **'This product is out of stock.'**
+  String get whyOutOfStock;
+
+  /// No description provided for @whyMarketNotOpen.
+  ///
+  /// In en, this message translates to:
+  /// **'We don’t sell to this country yet.'**
+  String get whyMarketNotOpen;
+
+  /// No description provided for @whyNotAvailable.
+  ///
+  /// In en, this message translates to:
+  /// **'This product is no longer available.'**
+  String get whyNotAvailable;
+
+  /// No description provided for @whyVariantNotFound.
+  ///
+  /// In en, this message translates to:
+  /// **'This option is no longer available.'**
+  String get whyVariantNotFound;
 }
 
 class _AppLocalizationsDelegate extends LocalizationsDelegate<AppLocalizations> {

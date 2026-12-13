@@ -958,4 +958,90 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get orderBy => 'اطلب قبل';
+
+  @override
+  String cartItems(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count منتج',
+      few: '$count منتجات',
+      two: 'منتجان',
+      one: 'منتج واحد',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String cartShippingTo(String country) {
+    return 'الشحن إلى $country';
+  }
+
+  @override
+  String get cartShippingLabel => 'الشحن';
+
+  @override
+  String get cartAtCheckout => 'عند الدفع';
+
+  @override
+  String get cartTotal => 'الإجمالي';
+
+  @override
+  String get cartPlusShipping => '+ الشحن';
+
+  @override
+  String get cartShippingIncluded => 'مشمول';
+
+  @override
+  String get cartDeliveryEstimates => 'مواعيد الوصول التقديرية';
+
+  @override
+  String get cartWarehouseDelivery => 'شحن المستودع';
+
+  @override
+  String get cartDirectDelivery => 'شحن مباشر';
+
+  @override
+  String get cartDeliveryUnknown => 'مدة التوصيل غير متاحة';
+
+  @override
+  String get cartKeepShopping => 'تابع التسوق';
+
+  @override
+  String get cartShipsSeparately => 'يُشحن منفصلاً';
+
+  @override
+  String get cartEmptyTitle => 'سلتك فارغة';
+
+  @override
+  String get cartEmptyBody => 'اعثر على شيء يعجبك وأضفه هنا.';
+
+  @override
+  String get cartBrowse => 'تصفّح المنتجات';
+
+  @override
+  String cartBlocked(String country) {
+    return 'بعض المنتجات لا يمكن توصيلها إلى $country. احذفها أو غيّر البلد لإتمام الطلب.';
+  }
+
+  @override
+  String get whyUnavailable => 'لا يمكن شحن هذا المنتج إلى هذا البلد.';
+
+  @override
+  String get whyOverLimit => 'التوصيل إلى هذا البلد يستغرق أطول من المدة التي نسمح بها.';
+
+  @override
+  String get whyPendingVerification => 'ما زلنا نتحقق من التوصيل إلى هذا البلد.';
+
+  @override
+  String get whyOutOfStock => 'هذا المنتج غير متوفر حاليًا.';
+
+  @override
+  String get whyMarketNotOpen => 'لا نبيع في هذا البلد بعد.';
+
+  @override
+  String get whyNotAvailable => 'هذا المنتج لم يعد متاحًا.';
+
+  @override
+  String get whyVariantNotFound => 'هذا الخيار لم يعد متاحًا.';
 }

@@ -37,6 +37,49 @@ class DeliveryEstimateRepositoryImpl implements DeliveryEstimateRepository {
           ? DeliveryWindow(min, max, w!.strOrNull('unit') == 'business_days' ? DayUnit.businessDays : DayUnit.calendarDays)
           : null,
       note: r.strOrNull('note'),
+      groups: [
+        for (final g in r.objects('groups'))
+          DeliveryGroup(
+            direct: g.strOrNull('kind') == 'direct',
+            lineIndexes: [
+              for (final i in (g.json['line_indexes'] as List?) ?? const <Object?>[])
+                if (i is int) i,
+            ],
+            minDays: g.intOrNull('min_days'),
+            maxDays: g.intOrNull('max_days'),
+          ),
+      ],
     );
   }
+
+  static const _blocks = {
+    'unavailable': LineBlock.unavailable,
+    'over_limit': LineBlock.overLimit,
+    'pending_verification': LineBlock.pendingVerification,
+    'out_of_stock': LineBlock.outOfStock,
+    'market_not_open': LineBlock.marketNotOpen,
+    'variant_not_found': LineBlock.variantNotFound,
+  };
+
+  @override
+  Future<Map<String, LineBlock>> blockedLines(List<CartLine> lines, {required String countryCode}) => _api.postObject(
+    KinanPaths.cartCheck,
+    {
+      'country': countryCode.toUpperCase(),
+      'items': [
+        for (final l in lines) {'listing_id': l.listingId, 'mp_sku_id': l.mpSkuId, 'qty': l.qty},
+      ],
+    },
+    (r) {
+      final out = <String, LineBlock>{};
+      for (final x in r.objects('lines')) {
+        if (x.flag('ok')) continue;
+        final block = _blocks[x.strOrNull('reason')];
+        final id = x.strOrNull('listing_id');
+        final sku = x.strOrNull('mp_sku_id');
+        if (block != null && id != null && sku != null) out['$id|$sku'] = block;
+      }
+      return out;
+    },
+  );
 }

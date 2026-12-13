@@ -26,6 +26,7 @@ class DeliveryEstimate {
     required this.taxesIncluded,
     this.window,
     this.note,
+    this.groups = const [],
   });
 
   final String countryCode;
@@ -48,9 +49,28 @@ class DeliveryEstimate {
 
   /// Backend wording for special cases (e.g. "shipping included for items that ship directly").
   final String? note;
+
+  /// Which cart lines travel together (hub-checked parcel vs. straight from the supplier), with their days.
+  final List<DeliveryGroup> groups;
 }
+
+/// One parcel group of the cart (`groups[]`): the website's "Warehouse delivery · 8–14 days" lines.
+class DeliveryGroup {
+  const DeliveryGroup({required this.direct, required this.lineIndexes, this.minDays, this.maxDays});
+  final bool direct;
+  final List<int> lineIndexes;
+  final int? minDays;
+  final int? maxDays;
+}
+
+/// Why a cart line cannot be delivered to the chosen country (`POST /api/cart/check`).
+enum LineBlock { unavailable, overLimit, pendingVerification, outOfStock, marketNotOpen, notAvailable, variantNotFound }
 
 abstract interface class DeliveryEstimateRepository {
   /// [currency]: the customer's chosen display currency (EUR / GBP / USD); null → by country.
   Future<DeliveryEstimate> estimate(List<CartLine> lines, {required String countryCode, String? currency});
+
+  /// Lines that cannot be delivered to [countryCode], by [CartLine.key]. Lines the shop no longer sells
+  /// (`not_available`) are left to the cart's own refresh, as on the website.
+  Future<Map<String, LineBlock>> blockedLines(List<CartLine> lines, {required String countryCode});
 }

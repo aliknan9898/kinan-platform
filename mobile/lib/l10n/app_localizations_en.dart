@@ -307,7 +307,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get cartSubtotalNote => 'Delivery and the final total are confirmed at checkout.';
 
   @override
-  String get cartCheckout => 'Checkout';
+  String get cartCheckout => 'Check out';
 
   @override
   String get cartSyncPending => 'Saved on this phone. It will sync with your account when you are back online.';
@@ -952,4 +952,83 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get orderBy => 'order by';
+
+  @override
+  String cartItems(int count) {
+    String _temp0 = intl.Intl.pluralLogic(count, locale: localeName, other: '$count items', one: '1 item');
+    return '$_temp0';
+  }
+
+  @override
+  String cartShippingTo(String country) {
+    return 'Shipping to $country';
+  }
+
+  @override
+  String get cartShippingLabel => 'Shipping';
+
+  @override
+  String get cartAtCheckout => 'At checkout';
+
+  @override
+  String get cartTotal => 'Total';
+
+  @override
+  String get cartPlusShipping => '+ shipping';
+
+  @override
+  String get cartShippingIncluded => 'Included';
+
+  @override
+  String get cartDeliveryEstimates => 'Delivery estimates';
+
+  @override
+  String get cartWarehouseDelivery => 'Warehouse delivery';
+
+  @override
+  String get cartDirectDelivery => 'Direct delivery';
+
+  @override
+  String get cartDeliveryUnknown => 'Delivery time unavailable';
+
+  @override
+  String get cartKeepShopping => 'Keep shopping';
+
+  @override
+  String get cartShipsSeparately => 'Ships separately';
+
+  @override
+  String get cartEmptyTitle => 'Your cart is empty';
+
+  @override
+  String get cartEmptyBody => 'Find something you like and add it here.';
+
+  @override
+  String get cartBrowse => 'Browse products';
+
+  @override
+  String cartBlocked(String country) {
+    return 'Some items can’t be delivered to $country. Remove them or change the country to check out.';
+  }
+
+  @override
+  String get whyUnavailable => 'This product can’t be shipped to this country.';
+
+  @override
+  String get whyOverLimit => 'Delivery to this country takes longer than we allow.';
+
+  @override
+  String get whyPendingVerification => 'We’re still checking delivery to this country.';
+
+  @override
+  String get whyOutOfStock => 'This product is out of stock.';
+
+  @override
+  String get whyMarketNotOpen => 'We don’t sell to this country yet.';
+
+  @override
+  String get whyNotAvailable => 'This product is no longer available.';
+
+  @override
+  String get whyVariantNotFound => 'This option is no longer available.';
 }
