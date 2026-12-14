@@ -265,21 +265,27 @@ class QuantityStepper extends StatelessWidget {
         ),
       ),
     );
-    return DecoratedBox(
-      decoration: BoxDecoration(
-        border: Border.all(color: k.line),
-        borderRadius: AppRadius.md,
-      ),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          b('−', t.qtyLess, value > min ? () => onChanged(value - 1) : null),
-          SizedBox(
-            width: 52,
-            child: Text('$value', textAlign: TextAlign.center, style: KinanType.of(context).body()),
-          ),
-          b('+', t.qtyMore, value < max ? () => onChanged(value + 1) : null),
-        ],
+    // Website size (132×40) whenever it fits; on a narrow cart line (small phones, large text) it scales down
+    // instead of overflowing.
+    return FittedBox(
+      fit: BoxFit.scaleDown,
+      alignment: AlignmentDirectional.centerStart,
+      child: DecoratedBox(
+        decoration: BoxDecoration(
+          border: Border.all(color: k.line),
+          borderRadius: AppRadius.md,
+        ),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            b('−', t.qtyLess, value > min ? () => onChanged(value - 1) : null),
+            SizedBox(
+              width: 52,
+              child: Text('$value', textAlign: TextAlign.center, style: KinanType.of(context).body()),
+            ),
+            b('+', t.qtyMore, value < max ? () => onChanged(value + 1) : null),
+          ],
+        ),
       ),
     );
   }

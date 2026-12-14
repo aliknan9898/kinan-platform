@@ -3,6 +3,8 @@ on:
   push:
     branches: [feat/mobile-native-pwa-parity]
     paths: ['mobile/integration_test/**', '.github/workflows/buyer-journey.yml']
+  # Re-run by hand after a UI fix (emulator + isolated local server; nothing is uploaded or deployed).
+  workflow_dispatch:
 permissions:
   contents: read
 jobs:
