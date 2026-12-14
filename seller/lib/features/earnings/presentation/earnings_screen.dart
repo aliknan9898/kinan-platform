@@ -3,11 +3,11 @@
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
-import 'package:kinan_shop/core/theme/app_colors.dart';
-import 'package:kinan_shop/core/theme/app_theme.dart';
-import 'package:kinan_shop/core/ui/kinan_ui.dart';
-import 'package:kinan_shop/core/ui/site_links.dart';
-import 'package:kinan_shop/core/ui/widgets.dart';
+import 'package:kinan_core/core/theme/app_colors.dart';
+import 'package:kinan_core/core/theme/app_theme.dart';
+import 'package:kinan_core/core/ui/kinan_ui.dart';
+import 'package:kinan_device/site_links.dart';
+import 'package:kinan_core/core/ui/widgets.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../core/seller_ui.dart';

@@ -77,3 +77,5 @@ CX-09 — Device execution pending. The mock journey stops at checkout and never
 These are fixture comparisons. They do not verify device plugins, authenticated production sessions or physical device layout.
 
 - **N-01** — Pre-extraction unsigned prod APK and AAB verified for both apps. Manifest guards passed. Seller dependencies resolved against cached versions. See report 06 for output.
+
+- **N-02** — Plugin-free kinan_core plus device adapters. Both packages analyzed cleanly and both app suites passed (159 + 16). Gradle found nine redundant removals. After removal the merged seller manifest contains INTERNET and the app-scoped receiver guard only. No post-extraction APK claimed.

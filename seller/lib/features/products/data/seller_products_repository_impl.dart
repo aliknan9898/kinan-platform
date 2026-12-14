@@ -1,7 +1,7 @@
 // Copyright (c) 2026 Ali Almadhoun Mohammed Kinan. All rights reserved.
 // Proprietary and confidential. See LICENSE.
 
-import 'package:kinan_shop/core/network/kinan_api_client.dart';
+import 'package:kinan_core/core/network/kinan_api_client.dart';
 
 import '../../../core/seller_paths.dart';
 import '../../orders/data/seller_orders_repository_impl.dart' show SellerOrdersRepositoryImpl;

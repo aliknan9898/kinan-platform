@@ -2,9 +2,9 @@
 // Proprietary and confidential. See LICENSE.
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:kinan_shop/core/di/providers.dart';
-import 'package:kinan_shop/core/preferences/app_preferences.dart';
-import 'package:kinan_shop/l10n/app_localizations.dart';
+import 'package:kinan_core/core/di/providers.dart';
+import 'package:kinan_core/core/preferences/app_preferences.dart';
+import 'package:kinan_core/l10n/app_localizations.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'core/seller_theme.dart';

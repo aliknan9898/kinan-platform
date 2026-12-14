@@ -1,8 +1,8 @@
 // Copyright (c) 2026 Ali Almadhoun Mohammed Kinan. All rights reserved.
 // Proprietary and confidential. See LICENSE.
 
-import 'package:kinan_shop/core/theme/app_colors.dart';
-import 'package:kinan_shop/core/theme/app_theme.dart';
+import 'package:kinan_core/core/theme/app_colors.dart';
+import 'package:kinan_core/core/theme/app_theme.dart';
 import 'package:material_ui/material_ui.dart';
 
 /// Seller Center wears the colours of its app icon (public/seller.html `:root`): deep blue with the Kinan marigold

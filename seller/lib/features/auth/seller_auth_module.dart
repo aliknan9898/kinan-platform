@@ -2,9 +2,9 @@
 // Proprietary and confidential. See LICENSE.
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:kinan_shop/core/di/providers.dart';
-import 'package:kinan_shop/core/session/auth_state.dart';
-import 'package:kinan_shop/core/session/session_controller.dart';
+import 'package:kinan_core/core/di/providers.dart';
+import 'package:kinan_core/core/session/auth_state.dart';
+import 'package:kinan_core/core/session/session_controller.dart';
 
 import 'data/seller_auth_repository_impl.dart';
 import 'domain/seller_account.dart';

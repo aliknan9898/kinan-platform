@@ -135,3 +135,5 @@ Running Gradle task 'assembleProdRelease'...                       42.8s
 ```
 
 - **N-01** — Pre-extraction unsigned prod APK and AAB verified for both apps. Manifest guards passed. Seller dependencies resolved against cached versions. See report 06 for output.
+
+- **N-02** — Plugin-free kinan_core plus device adapters. Both packages analyzed cleanly and both app suites passed (159 + 16). Gradle found nine redundant removals. After removal the merged seller manifest contains INTERNET and the app-scoped receiver guard only. No post-extraction APK claimed.

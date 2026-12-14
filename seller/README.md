@@ -1,8 +1,8 @@
 # Kinan Seller (Flutter, Android + iOS)
 
 Native app for Kinan sellers, matching the Seller Center website (`public/seller.html`). It shares the shop app's
-design system, networking, secure session storage and localisation helpers through a path dependency on `../mobile`
-(`package:kinan_shop`). Rules: `../mobile/CLAUDE.md` and the repository-root `CLAUDE.md` apply in full.
+design system, networking, secure session storage and localisation helpers through `../packages/kinan_core`
+and `../packages/kinan_device`. Rules: `../mobile/CLAUDE.md` and the repository-root `CLAUDE.md` apply in full.
 
 Run: `flutter run --flavor dev --dart-define-from-file=config/dev.json` (flavors: dev / staging / prod).
 Checks: `flutter analyze` · `flutter test` · `dart format --line-length 140 lib test` · `python3 -I tool/check_seller_compliance.py`.

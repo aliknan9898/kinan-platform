@@ -1,7 +1,7 @@
 // Copyright (c) 2026 Ali Almadhoun Mohammed Kinan. All rights reserved.
 // Proprietary and confidential. See LICENSE.
 
-import 'package:kinan_shop/core/session/auth_state.dart';
+import 'package:kinan_core/core/session/auth_state.dart';
 
 /// The signed-in seller account (`/api/me`, `/api/auth/login` → `user`).
 class SellerAccount {

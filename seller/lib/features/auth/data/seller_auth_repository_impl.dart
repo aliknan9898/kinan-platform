@@ -2,12 +2,12 @@
 // Proprietary and confidential. See LICENSE.
 
 import 'package:dio/dio.dart';
-import 'package:kinan_shop/core/network/api_client.dart';
-import 'package:kinan_shop/core/network/interceptors/auth_interceptor.dart';
-import 'package:kinan_shop/core/network/kinan_api_client.dart';
-import 'package:kinan_shop/core/session/auth_state.dart';
-import 'package:kinan_shop/core/storage/local_data_eraser.dart';
-import 'package:kinan_shop/core/storage/token_store.dart';
+import 'package:kinan_core/core/network/api_client.dart';
+import 'package:kinan_core/core/network/interceptors/auth_interceptor.dart';
+import 'package:kinan_core/core/network/kinan_api_client.dart';
+import 'package:kinan_core/core/session/auth_state.dart';
+import 'package:kinan_core/core/storage/local_data_eraser.dart';
+import 'package:kinan_core/core/storage/token_store.dart';
 
 import '../../../core/seller_paths.dart';
 import '../domain/seller_account.dart';

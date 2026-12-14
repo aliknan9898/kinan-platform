@@ -7,7 +7,7 @@ import 'package:dio/dio.dart';
 import 'package:kinan_seller/features/account/presentation/account_screen.dart';
 import 'package:kinan_seller/features/earnings/presentation/earnings_screen.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:kinan_shop/core/storage/token_store.dart';
+import 'package:kinan_core/core/storage/token_store.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../support/fake_http.dart';

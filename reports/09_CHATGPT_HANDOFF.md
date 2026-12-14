@@ -474,3 +474,5 @@ Only Linux desktop appeared in `flutter devices`. Android device execution, APK,
 Local verification: Flutter analysis clean, 159 widget/unit tests passed including the shared shopping flow, 17 screenshot tests passed, store compliance and native configuration checks passed. Backend tests: 582 passed, 13 skipped, 0 failed. Node syntax checks passed for server, db and auth. See report 02 for 390 px comparisons. The device entry point has not been run on Android or iOS.
 
 - **N-01** — Pre-extraction unsigned prod APK and AAB verified for both apps. Manifest guards passed. Seller dependencies resolved against cached versions. See report 06 for output.
+
+- **N-02** — Plugin-free kinan_core plus device adapters. Both packages analyzed cleanly and both app suites passed (159 + 16). Gradle found nine redundant removals. After removal the merged seller manifest contains INTERNET and the app-scoped receiver guard only. No post-extraction APK claimed.

@@ -33,7 +33,7 @@ android {
         // Proposed production id of Kinan Seller (not registered in the stores yet: owner approval needed before the first
         // upload, an id can never change afterwards). dev / staging add a suffix, so all three install side by side.
         applicationId = "shop.kinan.seller"
-        // The shared kinan_shop package brings Firebase (BoM 35), which requires Android 7.0 / API 24.
+        // Keep the supported device baseline at Android 7.0 (API 24).
         minSdk = maxOf(flutter.minSdkVersion, 24)
         // Google Play: new apps and updates must target API 36 (Android 16) since 31 Aug 2026. Never lower this.
         targetSdk = 36
@@ -103,12 +103,6 @@ kotlin {
 
 flutter {
     source = "../.."
-}
-
-dependencies {
-    // AppCompat / MaterialComponents themes (styles.xml): flutter_stripe arrives with the shared kinan_shop package
-    // and checks the activity theme at start-up, although the seller app takes no payments.
-    implementation("com.google.android.material:material:1.12.0")
 }
 
 // A production bundle for Google Play must be signed with the upload key, never the debug key.

@@ -1,7 +1,7 @@
 // Copyright (c) 2026 Ali Almadhoun Mohammed Kinan. All rights reserved.
 // Proprietary and confidential. See LICENSE.
 
-import 'package:kinan_shop/core/money/money.dart';
+import 'package:kinan_core/core/money/money.dart';
 
 /// One line of a seller's order. Buyer names and addresses never reach the seller.
 class SellerOrderLine {

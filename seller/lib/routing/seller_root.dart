@@ -2,7 +2,7 @@
 // Proprietary and confidential. See LICENSE.
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:kinan_shop/core/ui/widgets.dart';
+import 'package:kinan_core/core/ui/widgets.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../features/auth/presentation/gate_screens.dart';

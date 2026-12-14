@@ -1,19 +1,5 @@
-<manifest xmlns:android="http://schemas.android.com/apk/res/android"
-    xmlns:tools="http://schemas.android.com/tools">
-    <!-- Permissions: INTERNET only. The shared kinan_shop package carries plugins the seller app does not use
-         (image_picker, firebase_messaging); the removals keep their permissions out of the merged manifest.
-         Identity verification (camera) stays on the website in phase 1. Any new permission needs owner approval. -->
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
     <uses-permission android:name="android.permission.INTERNET"/>
-    <uses-permission android:name="android.permission.READ_EXTERNAL_STORAGE" tools:node="remove"/>
-    <uses-permission android:name="android.permission.WRITE_EXTERNAL_STORAGE" tools:node="remove"/>
-    <uses-permission android:name="android.permission.READ_MEDIA_IMAGES" tools:node="remove"/>
-    <uses-permission android:name="android.permission.READ_MEDIA_VIDEO" tools:node="remove"/>
-    <uses-permission android:name="android.permission.READ_MEDIA_AUDIO" tools:node="remove"/>
-    <uses-permission android:name="android.permission.READ_MEDIA_VISUAL_USER_SELECTED" tools:node="remove"/>
-    <uses-permission android:name="android.permission.CAMERA" tools:node="remove"/>
-    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" tools:node="remove"/>
-    <!-- No advertising ID (no ads, no tracking). -->
-    <uses-permission android:name="com.google.android.gms.permission.AD_ID" tools:node="remove"/>
     <application
         android:label="@string/app_name"
         android:allowBackup="false"

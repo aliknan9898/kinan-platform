@@ -30,6 +30,10 @@ environment:
 dependencies:
   flutter:
     sdk: flutter
+  kinan_core:
+    path: ../packages/kinan_core
+  kinan_device:
+    path: ../packages/kinan_device
   material_ui: ^1.1.0
 
   # The following adds the Cupertino Icons font to your application.

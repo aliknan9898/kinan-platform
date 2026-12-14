@@ -8,12 +8,17 @@ import 'package:flutter/services.dart';
 import 'package:flutter_native_splash/flutter_native_splash.dart';
 import 'package:material_ui/material_ui.dart';
 
+import 'package:kinan_device/token_store.dart';
+import 'package:kinan_device/profile_cache.dart';
+import 'package:kinan_core/core/session/session_controller.dart';
+
 import 'app.dart';
 import 'composition.dart';
 import 'core/config/app_config.dart';
 import 'core/di/providers.dart';
 import 'core/preferences/app_preferences.dart';
 import 'core/push/push_config.dart';
+import 'core/push/push_token_registry.dart';
 import 'core/push/push_messaging.dart';
 import 'core/push/push_providers.dart';
 import 'features/auth/auth_module.dart';
@@ -50,7 +55,10 @@ Future<void> main() async {
   final container = ProviderContainer(
     overrides: [
       appConfigProvider.overrideWithValue(config),
+      tokenStoreProvider.overrideWithValue(SecureTokenStore()),
+      profileCacheProvider.overrideWithValue(SecureProfileCache()),
       pushMessagingProvider.overrideWithValue(messaging),
+      pushTokenRegistryProvider.overrideWith((ref) => ref.watch(pushNotificationServiceProvider) ?? const NoopPushTokenRegistry()),
       preferencesStoreProvider.overrideWithValue(preferences),
       savedPreferencesProvider.overrideWithValue(saved),
       ...compositionOverrides(),

@@ -2,10 +2,15 @@
 // Proprietary and confidential. See LICENSE.
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:kinan_shop/core/config/app_config.dart';
-import 'package:kinan_shop/core/di/providers.dart';
-import 'package:kinan_shop/core/preferences/app_preferences.dart';
+import 'package:kinan_core/core/config/app_config.dart';
+import 'package:kinan_core/core/di/providers.dart';
+import 'package:kinan_core/core/preferences/app_preferences.dart';
 import 'package:material_ui/material_ui.dart';
+
+import 'package:kinan_device/token_store.dart';
+import 'package:kinan_device/profile_cache.dart';
+import 'package:kinan_core/core/session/session_controller.dart';
+import 'package:kinan_device/app_preferences.dart';
 
 import 'app.dart';
 
@@ -35,6 +40,8 @@ Future<void> main() async {
   final container = ProviderContainer(
     overrides: [
       appConfigProvider.overrideWithValue(config),
+      tokenStoreProvider.overrideWithValue(SecureTokenStore()),
+      profileCacheProvider.overrideWithValue(SecureProfileCache()),
       preferencesStoreProvider.overrideWithValue(preferences),
       savedPreferencesProvider.overrideWithValue(saved),
     ],

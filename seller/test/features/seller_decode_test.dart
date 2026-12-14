@@ -7,7 +7,7 @@ import 'package:kinan_seller/features/auth/domain/seller_account.dart';
 import 'package:kinan_seller/features/earnings/data/seller_earnings_repository_impl.dart';
 import 'package:kinan_seller/features/orders/data/seller_orders_repository_impl.dart';
 import 'package:kinan_seller/features/products/data/seller_products_repository_impl.dart';
-import 'package:kinan_shop/core/network/kinan_api_client.dart';
+import 'package:kinan_core/core/network/kinan_api_client.dart';
 
 import '../support/fixtures.dart';
 

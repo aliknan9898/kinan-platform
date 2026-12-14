@@ -2,10 +2,10 @@
 // Proprietary and confidential. See LICENSE.
 
 import 'package:intl/intl.dart' show DateFormat;
-import 'package:kinan_shop/core/theme/app_colors.dart';
-import 'package:kinan_shop/core/theme/app_theme.dart';
-import 'package:kinan_shop/core/ui/kinan_ui.dart';
-import 'package:kinan_shop/core/ui/widgets.dart';
+import 'package:kinan_core/core/theme/app_colors.dart';
+import 'package:kinan_core/core/theme/app_theme.dart';
+import 'package:kinan_core/core/ui/kinan_ui.dart';
+import 'package:kinan_core/core/ui/widgets.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../l10n/seller_localizations.dart';

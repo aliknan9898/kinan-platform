@@ -31,8 +31,12 @@ WIRE_NAMES = re.compile(r"[`'\"](wallet_balance|forfeit_wallet)[`'\"]|\bforfeit_
 
 files = [p for p in (ROOT / "lib").rglob("*.dart") if "/l10n/app_localizations" not in p.as_posix()]
 files += list((ROOT / "lib" / "l10n").glob("*.arb"))
+for package in ('kinan_core', 'kinan_device'):
+    lib = ROOT.parent / "packages" / package / "lib"
+    files.extend(p for p in lib.rglob("*.dart") if "/l10n/app_localizations" not in p.as_posix())
+    files.extend(lib.rglob("*.arb"))
 for path in files:
-    rel = path.relative_to(ROOT).as_posix()
+    rel = path.relative_to(ROOT if path.is_relative_to(ROOT) else ROOT.parent).as_posix()
     for n, line in enumerate(path.read_text(encoding="utf-8").splitlines(), 1):
         text = WIRE_NAMES.sub("", line) if rel.startswith("lib/features/account_compliance/") else line
         m = pattern.search(text)

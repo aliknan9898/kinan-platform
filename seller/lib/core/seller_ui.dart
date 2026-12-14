@@ -1,9 +1,9 @@
 // Copyright (c) 2026 Ali Almadhoun Mohammed Kinan. All rights reserved.
 // Proprietary and confidential. See LICENSE.
 
-import 'package:kinan_shop/core/theme/app_colors.dart';
-import 'package:kinan_shop/core/theme/app_theme.dart';
-import 'package:kinan_shop/core/ui/kinan_ui.dart';
+import 'package:kinan_core/core/theme/app_colors.dart';
+import 'package:kinan_core/core/theme/app_theme.dart';
+import 'package:kinan_core/core/ui/kinan_ui.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../l10n/seller_localizations.dart';

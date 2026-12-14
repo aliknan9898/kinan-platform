@@ -5,7 +5,7 @@ no secrets, Clean Architecture, one Dio, money in minor units, SecureTokenStore 
 `EdgeInsetsDirectional`, fake HTTP in tests, App Store 3.1.3 word list). Additions for `seller/`:
 
 - Source of truth: `public/seller.html` and the `/api/seller/*` routes in `src/server.js`.
-- Shared code comes from `package:kinan_shop` (`../mobile`). A change there must keep `mobile/` green too: run
+- Shared code comes from `packages/kinan_core` and `packages/kinan_device`. A change there must keep `mobile/` green too: run
   `flutter analyze` and `flutter test` in both folders before a commit.
 - Android manifest: INTERNET only; `tool/check_seller_compliance.py` enforces it. CAMERA (identity check, product
   photos) needs the owner's approval first.
