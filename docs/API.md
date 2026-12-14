@@ -115,7 +115,8 @@ Use the owner's Render secret store for `OPENAI_API_KEY`, with `AI_PROVIDER=open
 model that supports strict JSON Schema and image inputs. Default: `gpt-5.4-mini` (standard rates $0.75 input / $4.50
 output per million tokens, including reasoning in output; cached input counted at full rate for estimation).
 For other models set both `OPENAI_INPUT_USD_PER_MILLION` and `OPENAI_OUTPUT_USD_PER_MILLION` to verified rates.
-The provider is shared with catalogue and review tasks, and fallbacks remain available. `AI_DAILY_BUDGET_USD`
+The provider is shared with catalogue and review tasks, and fallbacks remain available.
+Identity-document reading is excluded from the new provider until the owner explicitly reviews that separate processing use. `AI_DAILY_BUDGET_USD`
 is an estimated UTC-day threshold across paid providers, not a hard billing cap; concurrent requests and multiple
 workers/regions may overshoot. Configure provider-side spending controls before release.
 No prompt, message or secret is written to AI usage counters; OpenAI requests use `store: false`.

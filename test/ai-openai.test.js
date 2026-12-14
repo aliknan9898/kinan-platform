@@ -153,3 +153,9 @@ test('shopping service uses OpenAI plan and picks but returns actual catalogue p
   assert.equal(answer.reply, 'Here is a lamp');
   assert.equal(ai.usage().today.kinds.assistant, 2);
 });
+
+test('identity documents are not sent to the newly configured provider', async (t) => {
+  const mock = t.mock.method(global, 'fetch', async () => { throw new Error('unexpected network'); });
+  await assert.rejects(ai.structured({ ...request, name: 'identity_document', kind: 'kyc' }), { status: 503 });
+  assert.equal(mock.mock.callCount(), 0);
+});

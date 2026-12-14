@@ -196,7 +196,9 @@ async function inlineImage(u) {
  * Errors carry status 429 when the AI is busy or the free quota is used up.
  */
 async function structured(req) {
-  const list = providers();
+  // Adding a new processor for shoppers is not approval to send identity-document photos to it.
+  const identity = req.kind === 'kyc' || req.name === 'identity_document';
+  const list = providers().filter((p) => !identity || p !== 'openai');
   if (!list.length) throw httpError(503, 'The AI assistant is not switched on yet');
   let err;
   for (const p of list) {
