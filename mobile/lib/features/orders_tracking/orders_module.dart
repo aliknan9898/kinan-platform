@@ -13,6 +13,7 @@ import 'domain/order_tracking.dart';
 
 /// Public providers of the orders / tracking feature.
 
+export 'presentation/guest_tracking.dart';
 export 'presentation/orders_screens.dart' show OrderDetailScreen, OrdersScreen;
 
 final orderTrackingRepositoryProvider = Provider<OrderTrackingRepository>(
@@ -44,3 +45,4 @@ final reviewedProvider = FutureProvider.autoDispose.family<Set<String>, String>(
 final inspectionProvider = FutureProvider.autoDispose.family<List<int>, (String, int, int)>(
   (ref, p) => ref.watch(orderActionsProvider).photo(p.$1, p.$2, p.$3),
 );
+final guestTrackingProvider = Provider<GuestTrackingRepository>((ref) => GuestTrackingImpl(ref.watch(kinanApiClientProvider)));

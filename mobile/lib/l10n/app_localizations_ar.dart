@@ -1402,4 +1402,19 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get offlineBanner => 'أنت غير متصل بالإنترنت';
+
+  @override
+  String get guestTrack => 'تتبع الطلب';
+
+  @override
+  String get guestRef => 'مرجع الطلب';
+
+  @override
+  String get guestInvalid => 'أدخل مرجع الطلب وبريدك الإلكتروني.';
+
+  @override
+  String get guestNoParcel => 'لم يتم شحن أي طرد بعد.';
+
+  @override
+  String get guestHistory => 'سجل الطلب';
 }

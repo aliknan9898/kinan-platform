@@ -2698,6 +2698,36 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'You\'re offline'**
   String get offlineBanner;
+
+  /// No description provided for @guestTrack.
+  ///
+  /// In en, this message translates to:
+  /// **'Track order'**
+  String get guestTrack;
+
+  /// No description provided for @guestRef.
+  ///
+  /// In en, this message translates to:
+  /// **'Order reference'**
+  String get guestRef;
+
+  /// No description provided for @guestInvalid.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter both the order reference and your email.'**
+  String get guestInvalid;
+
+  /// No description provided for @guestNoParcel.
+  ///
+  /// In en, this message translates to:
+  /// **'No parcel has left yet.'**
+  String get guestNoParcel;
+
+  /// No description provided for @guestHistory.
+  ///
+  /// In en, this message translates to:
+  /// **'Order history'**
+  String get guestHistory;
 }
 
 class _AppLocalizationsDelegate extends LocalizationsDelegate<AppLocalizations> {

@@ -28,7 +28,7 @@ Legend: ✅ done and checked · 🟡 partial · ❌ not done · ➖ intentionall
 | 17 | `#/photo/item/:id` | — | ❌ | ❌ | — | Depends on 16 |
 | 18 | `#/request` product requests | — | ❌ | ❌ | — | `GET/POST /api/buyer/requests` not wired |
 | 19 | `#/saved` | `/saved` `SavedScreen` | ✅ | ✅ list, price drop, remove | widget | — |
-| 20 | `#/track(/ref)` public tracking | — | ❌ | 🟡 signed-in customers track inside the order page | — | Guest tracking by ref + e-mail (`POST /api/track`) not built |
+| 20 | `#/track` | `/track` | 🟡 | Guest lookup and parcel history | widget | Device verification pending · CX-04 — Lookup by order reference and email from guest Orders or Help. |
 | 21 | `#/orders` | `/orders` `OrdersScreen` (Orders tab) | ✅ layout per `ordersList()` (cmp_orders_guest for the guest state) | 🟡 list, open, empty state | 2 widget | Finished-order selection and stored badge · CX-02 — Select and confirm hiding finished orders, then refresh. Stored orders show a warning badge. |
 | 22 | `#/orders/:id` | `/order` `OrderDetailScreen` | 🟡 head, lines, totals, address in PWA style; shipment cards older style | 🟡 status, pay, cancel, lines, totals (coupon), address, consolidation, shipments, return | widget + decode + links tests | Device verification pending for gallery, sharing and external links · CX-01 — Added journey, direct parcels, storage, inspection, reports, threads, reviews and authenticated PDF sharing. Device checks pending. |
 | 23 | `#/account` | `/account` `AccountScreen` | ✅ (cmp_account_guest) | ✅ profile, password, addresses, saved, preferences, help, legal, sign out, delete | 4 widget | Saved cards ❌; chosen currency not persisted ❌; push toggle ❌; "use my location" ❌ (needs permission approval) |

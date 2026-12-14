@@ -36,6 +36,23 @@ void main() {
           ],
         });
       }
+      if (route == 'POST /api/track') {
+        if ((o.data as Map<String, dynamic>)['ref'] == 'BAD') return json(404, {'error': 'Order not found'});
+        return json(200, {
+          'ref': 'ABC12345',
+          'status': 'shipped',
+          'parcels': [
+            {
+              'label': 'Parcel',
+              'track': {
+                'events': [
+                  {'text': 'In transit'},
+                ],
+              },
+            },
+          ],
+        });
+      }
       if (route == 'GET /api/catalog') return json(200, catalog);
       if (route == 'GET /api/config/public') {
         return json(200, {
@@ -114,5 +131,28 @@ void main() {
     expect(find.text('12 Road'), findsOneWidget);
     expect(find.byKey(const Key('checkout.pay')), findsOneWidget);
     expect(app.adapter.to('/api/buyer/checkout'), isEmpty);
+  });
+
+  testWidgets('guest tracking validates, handles missing order and shows events', (tester) async {
+    final app = await start(tester);
+    await tester.tap(find.byKey(const Key('tab.orders')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Track order'));
+    await tester.pumpAndSettle();
+    Future<void> submit() async {
+      await tester.tap(find.byKey(const Key('track.submit')));
+      await tester.pumpAndSettle();
+    }
+
+    await submit();
+    expect(app.adapter.to('/api/track'), isEmpty);
+    await tester.enterText(find.byKey(const Key('track.email')), 'user@example.test');
+    await tester.enterText(find.byKey(const Key('track.ref')), 'BAD');
+    await submit();
+    expect(find.text('Order not found'), findsOneWidget);
+    await tester.enterText(find.byKey(const Key('track.ref')), 'ABC12345');
+    await submit();
+    expect(find.text('In transit'), findsOneWidget);
+    expect(app.adapter.to('/api/track').last.data, {'ref': 'ABC12345', 'email': 'user@example.test'});
   });
 }

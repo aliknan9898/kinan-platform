@@ -1389,4 +1389,19 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get offlineBanner => 'You\'re offline';
+
+  @override
+  String get guestTrack => 'Track order';
+
+  @override
+  String get guestRef => 'Order reference';
+
+  @override
+  String get guestInvalid => 'Enter both the order reference and your email.';
+
+  @override
+  String get guestNoParcel => 'No parcel has left yet.';
+
+  @override
+  String get guestHistory => 'Order history';
 }

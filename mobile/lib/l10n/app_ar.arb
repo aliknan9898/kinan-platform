@@ -434,5 +434,10 @@
   "ordersConfirm": "حذف الطلبات المحددة من قائمتك؟ ستبقى إيصالاتك وسجلاتك محفوظة.",
   "ordersHidden": "تم الحذف من قائمتك",
   "ordersStored": "مخزّن",
-  "offlineBanner": "أنت غير متصل بالإنترنت"
+  "offlineBanner": "أنت غير متصل بالإنترنت",
+  "guestTrack": "تتبع الطلب",
+  "guestRef": "مرجع الطلب",
+  "guestInvalid": "أدخل مرجع الطلب وبريدك الإلكتروني.",
+  "guestNoParcel": "لم يتم شحن أي طرد بعد.",
+  "guestHistory": "سجل الطلب"
 }

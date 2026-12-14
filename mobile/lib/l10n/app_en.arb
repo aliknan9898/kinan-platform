@@ -673,5 +673,10 @@
   "ordersConfirm": "Delete the selected orders from your list? Your receipts and records are kept.",
   "ordersHidden": "Deleted from your list",
   "ordersStored": "Stored",
-  "offlineBanner": "You're offline"
+  "offlineBanner": "You're offline",
+  "guestTrack": "Track order",
+  "guestRef": "Order reference",
+  "guestInvalid": "Enter both the order reference and your email.",
+  "guestNoParcel": "No parcel has left yet.",
+  "guestHistory": "Order history"
 }

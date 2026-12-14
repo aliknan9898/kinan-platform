@@ -22,6 +22,7 @@ Route<dynamic>? onGenerateAppRoute(RouteSettings settings) {
   final Widget? page = switch (settings.name) {
     '/' => const HomeScreen(),
     '/cart' => const CartScreen(),
+    '/track' when arg == null => const GuestTrackingScreen(),
     '/orders' => const OrdersScreen(),
     AccountScreen.routeName => const AccountScreen(),
     DeleteAccountScreen.routeName => const DeleteAccountScreen(),

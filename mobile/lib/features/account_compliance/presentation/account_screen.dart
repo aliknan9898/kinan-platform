@@ -565,6 +565,11 @@ class _Help extends ConsumerWidget {
       title: t.acHelp,
       children: [
         KLinkRow(
+          leading: const Icon(Icons.local_shipping_outlined),
+          title: t.guestTrack,
+          onTap: () => Navigator.pushNamed(context, "/track"),
+        ),
+        KLinkRow(
           leading: const KIcon(KinanIcon.box, size: 20),
           title: t.acTrackOrReturn,
           subtitle: t.acTrackOrReturnSub,

@@ -66,7 +66,12 @@ class OrdersScreen extends StatelessWidget {
   );
 
   @override
-  Widget build(BuildContext context) => const StorePage(child: SignInGate(child: _OrdersList()));
+  Widget build(BuildContext context) => StorePage(
+    child: SignInGate(
+      guestHeader: KButton(label: AppLocalizations.of(context).guestTrack, onPressed: () => Navigator.pushNamed(context, "/track")),
+      child: const _OrdersList(),
+    ),
+  );
 }
 
 class _OrdersList extends ConsumerStatefulWidget {

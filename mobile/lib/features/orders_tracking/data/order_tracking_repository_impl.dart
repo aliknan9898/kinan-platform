@@ -71,3 +71,30 @@ class OrderTrackingRepositoryImpl implements OrderTrackingRepository {
   /// Carrier pages open outside the app; only https links are kept.
   static String? _httpsOrNull(String? u) => u != null && Uri.tryParse(u)?.scheme == 'https' ? u : null;
 }
+
+class GuestTrackingImpl implements GuestTrackingRepository {
+  GuestTrackingImpl(this.api);
+  final KinanApiClient api;
+  @override
+  Future<PublicJourney> lookup(String reference, String email) =>
+      api.postObject(KinanPaths.track, {'ref': reference, 'email': email}, decode);
+  static PublicJourney decode(JsonReader r) => (
+    reference: r.str('ref'),
+    status: r.str('status'),
+    next: r.strOrNull('next') ?? '',
+    lines: [for (final l in r.objects('lines')) "${l.str('title')} × ${l.intOrNull('qty') ?? 1}"],
+    history: [for (final h in r.objects('timeline').reversed) (text: h.str('event'), at: h.timeOrNull('at'))],
+    parcels: [
+      for (final p in r.objects('parcels'))
+        (
+          label: p.str('label'),
+          number: p.strOrNull('number') ?? '',
+          carrier: p.strOrNull('carrier') ?? '',
+          events: [
+            for (final e in p.objOrNull('track')?.objects('events') ?? const <JsonReader>[])
+              (text: e.str('text'), place: e.strOrNull('place') ?? '', at: e.timeOrNull('at')),
+          ],
+        ),
+    ],
+  );
+}

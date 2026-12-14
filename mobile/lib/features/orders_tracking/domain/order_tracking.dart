@@ -67,3 +67,17 @@ abstract interface class OrderTrackingRepository {
   /// Signed-in customers, their own orders only (`GET v1/orders/:id/tracking`).
   Future<OrderTracking> tracking(String orderId);
 }
+
+typedef PublicParcel = ({String label, String number, String carrier, List<({String text, String place, DateTime? at})> events});
+typedef PublicJourney = ({
+  String reference,
+  String status,
+  String next,
+  List<String> lines,
+  List<PublicParcel> parcels,
+  List<({String text, DateTime? at})> history,
+});
+
+abstract interface class GuestTrackingRepository {
+  Future<PublicJourney> lookup(String reference, String email);
+}

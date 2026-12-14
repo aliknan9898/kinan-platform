@@ -226,6 +226,7 @@
 - **معايير القبول:** لا يمكن تحديد إلا الطلبات المنتهية، وبعد الحذف تُحدَّث القائمة.
 
 ### TASK-009
+- **CX-04** Lookup by order reference and email from guest Orders or Help.
 - **العنوان:** تتبّع الطلب للزائر (`#/track`)
 - **الأولوية:** P2
 - **المنصة:** Android و iOS
