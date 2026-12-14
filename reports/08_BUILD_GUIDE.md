@@ -1,6 +1,6 @@
 # 08 — Build guide
 
-Prerequisites: Flutter 3.50.3, JDK 17, Android SDK (platform 36, build-tools), Xcode 16+ on macOS for iOS.
+Prerequisites: Flutter 3.50.3, JDK 21, Android SDK (platform 36, build-tools), Xcode 16+ on macOS for iOS.
 
 ```bash
 cd mobile

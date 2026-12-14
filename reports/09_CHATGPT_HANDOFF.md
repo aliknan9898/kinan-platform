@@ -47,7 +47,7 @@
 - **الحل التقني المقترح:** البناء على جهاز فيه Android Studio، أو تشغيل `mobile-ci` يدويًا (workflow_dispatch)، أو فتح PR ليعمل job `android-bundle`.
 - **التعديلات المطلوبة:** لا يوجد في الكود.
 - **الأوامر المطلوبة:** `flutter build apk --release --flavor prod --dart-define-from-file=config/prod.json` ثم `flutter build appbundle --release --flavor prod --dart-define-from-file=config/prod.json`
-- **الأدوات المطلوبة:** Android SDK 36 و JDK 17.
+- **الأدوات المطلوبة:** Android SDK 36 و JDK 21.
 - **الصلاحيات المطلوبة:** موافقة المالك على تشغيل CI أو فتح PR.
 - **الاعتماد على مهام أخرى:** TASK-003 للتوقيع.
 - **طريقة الاختبار:** تثبيت الـ APK على جهاز حقيقي وتجربة التصفح والسلة والدفع التجريبي.
