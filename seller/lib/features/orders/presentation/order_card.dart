@@ -1,0 +1,151 @@
+// Copyright (c) 2026 Ali Almadhoun Mohammed Kinan. All rights reserved.
+// Proprietary and confidential. See LICENSE.
+
+import 'package:intl/intl.dart' show DateFormat;
+import 'package:kinan_shop/core/theme/app_colors.dart';
+import 'package:kinan_shop/core/theme/app_theme.dart';
+import 'package:kinan_shop/core/ui/kinan_ui.dart';
+import 'package:kinan_shop/core/ui/widgets.dart';
+import 'package:material_ui/material_ui.dart';
+
+import '../../../l10n/seller_localizations.dart';
+import '../domain/seller_order.dart';
+
+String orderRef(String id) => (id.length > 8 ? id.substring(id.length - 8) : id).toUpperCase();
+
+PillTone _orderTone(String status) => switch (status) {
+  'delivered' || 'shipped' => PillTone.ok,
+  'cancelled' || 'refunded' => PillTone.bad,
+  _ => PillTone.warn,
+};
+
+PillTone _purchaseTone(SellerPurchase p) {
+  if (p.direct) {
+    return switch (p.status) {
+      'AE_SHIPPED' || 'AE_DELIVERED' => PillTone.ok,
+      'AE_CANCELLED' => PillTone.bad,
+      _ => PillTone.warn,
+    };
+  }
+  if (p.awaitingPayment) return PillTone.warn;
+  if (p.status.contains('CREATE_FAILED') || p.status.contains('TRADE_CLOSED')) return PillTone.bad;
+  return PillTone.ok;
+}
+
+/// Website `orderRow()`: thumbnail, first title (+N), "#REF · date · N items", revenue and status pills; opens to the
+/// lines and the supplier purchase.
+class SellerOrderCard extends StatelessWidget {
+  const SellerOrderCard({super.key, required this.order});
+  final SellerOrder order;
+
+  @override
+  Widget build(BuildContext context) {
+    final t = SellerLocalizations.of(context);
+    final k = context.k;
+    final type = KinanType.of(context);
+    final lang = Localizations.localeOf(context).languageCode;
+    final o = order;
+    final p = o.purchase;
+    final pic = o.lines.map((l) => l.imageUrl).nonNulls.firstOrNull;
+    final pills = <Widget>[
+      if (p != null && p.direct)
+        KPill(p.statusLabel, tone: _purchaseTone(p))
+      else ...[
+        KPill(o.statusLabel, tone: _orderTone(o.status)),
+        if (p != null) KPill(p.manual ? p.statusLabel : t.supplierStatus(p.statusLabel), tone: _purchaseTone(p)),
+      ],
+    ];
+    return Theme(
+      data: Theme.of(context).copyWith(dividerColor: Colors.transparent),
+      // Own transparent Material: the tile's ink shows above the panel's background.
+      child: Material(
+        type: MaterialType.transparency,
+        child: ExpansionTile(
+          key: Key('order.${o.id}'),
+          tilePadding: EdgeInsetsDirectional.zero,
+          childrenPadding: const EdgeInsetsDirectional.only(bottom: AppSpacing.md),
+          expandedCrossAxisAlignment: CrossAxisAlignment.start,
+          title: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                children: [
+                  ClipRRect(
+                    borderRadius: AppRadius.md,
+                    child: ColoredBox(
+                      color: k.soft,
+                      child: SizedBox.square(dimension: 48, child: pic == null ? null : NetImage(pic)),
+                    ),
+                  ),
+                  const SizedBox(width: AppSpacing.md),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text.rich(
+                          TextSpan(
+                            text: o.lines.firstOrNull?.title ?? '',
+                            children: [
+                              if (o.lines.length > 1)
+                                TextSpan(
+                                  text: ' +${o.lines.length - 1}',
+                                  style: type.body(size: 12, color: k.muted),
+                                ),
+                            ],
+                          ),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: type.body(size: 14, weight: FontWeight.w600),
+                        ),
+                        Text(
+                          [
+                            '#${orderRef(o.id)}',
+                            if (o.placedAt != null) DateFormat.yMMMd(lang).format(o.placedAt!.toLocal()),
+                            t.items(o.itemCount),
+                          ].join(' · '),
+                          style: type.body(size: 12, color: k.muted),
+                        ),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(width: AppSpacing.sm),
+                  Text(
+                    formatMoney(o.revenue),
+                    key: Key('order.${o.id}.revenue'),
+                    style: type.body(size: 14, weight: FontWeight.w700),
+                  ),
+                ],
+              ),
+              const SizedBox(height: AppSpacing.sm),
+              Wrap(spacing: 6, runSpacing: 6, children: pills),
+            ],
+          ),
+          children: [
+            for (final l in o.lines)
+              Padding(
+                padding: const EdgeInsetsDirectional.only(bottom: 4),
+                child: Text.rich(
+                  TextSpan(
+                    children: [
+                      TextSpan(
+                        text: '${l.qty}× ',
+                        style: type.body(size: 13, weight: FontWeight.w700),
+                      ),
+                      TextSpan(text: l.title),
+                      if (l.option != null)
+                        TextSpan(
+                          text: ' (${l.option})',
+                          style: type.body(size: 13, color: k.muted),
+                        ),
+                    ],
+                  ),
+                  style: type.body(size: 13),
+                ),
+              ),
+            if (p?.error != null) Text(p!.error!, style: type.body(size: 12, color: k.bad)),
+          ],
+        ),
+      ),
+    );
+  }
+}

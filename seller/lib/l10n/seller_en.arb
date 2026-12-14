@@ -1,0 +1,204 @@
+{
+  "@@locale": "en",
+  "appTitle": "Kinan Seller",
+  "brandSeller": "Seller",
+  "navDashboard": "Dashboard",
+  "navProducts": "Products",
+  "navOrders": "Orders",
+  "navEarnings": "Earnings",
+  "navAccount": "Account",
+  "signInTitle": "Sign in to sell on Kinan",
+  "signInHint": "Already shopping on Kinan? You can use the same email or Gmail — your shop is a separate account.",
+  "email": "Email",
+  "password": "Password",
+  "signIn": "Sign in",
+  "forgotPassword": "Forgot your password?",
+  "openShop": "Open a shop",
+  "openShopHint": "New shops are opened on the website: Kinan checks every new seller before they can publish.",
+  "notSeller": "This is not a seller account. Customers shop at the Kinan store.",
+  "goToStore": "Go to the Kinan store",
+  "npTitle": "Choose your own password",
+  "npBody": "You signed in with a temporary password. Choose a new one (at least 10 characters) to open your shop.",
+  "npCurrent": "Temporary password",
+  "npNew": "New password",
+  "npAgain": "New password again",
+  "npMismatch": "The two new passwords are not the same",
+  "npShort": "At least 10 characters",
+  "npSave": "Save and continue",
+  "npSaved": "Password saved",
+  "termsTitle": "Please accept the Seller Terms",
+  "termsBody": "To keep selling on Kinan, read and accept the current Seller Terms (version {version}). They explain what you may sell, how orders, commission and payouts work, and your rights.",
+  "@termsBody": {
+    "placeholders": {
+      "version": {
+        "type": "String"
+      }
+    }
+  },
+  "termsCheck": "I have read and accept the Seller Terms and the Privacy Policy, and I confirm that I will only sell legal, safe and genuine products.",
+  "termsRead": "Read the Seller Terms",
+  "privacyRead": "Read the Privacy Policy",
+  "termsAccept": "Accept and continue",
+  "termsTick": "Please tick the box to accept the Seller Terms",
+  "verifyReviewTitle": "Your application is being reviewed",
+  "verifyReviewBody": "Kinan checks your details and documents, usually within 1–2 working days. We will email you and you can start adding products as soon as your shop is approved.",
+  "verifyTitle": "Confirm who you are",
+  "verifyBody": "To keep Kinan safe for customers, every seller confirms who they are before opening a shop. It takes about 3 minutes.",
+  "verifyRejected": "Please correct your application",
+  "verifyOnWeb": "Verify on the website",
+  "checkAgain": "Check again",
+  "bannerPaused": "Your shop is paused",
+  "bannerPausedBody": "Kinan has switched your shop off for now: your products are hidden from buyers. Your orders and earnings are safe. Contact Kinan support to switch it back on.",
+  "bannerSuspended": "Your shop is suspended",
+  "bannerSuspendedBody": "Your products are hidden from buyers. Contact Kinan support for details.",
+  "hello": "Hello, {name}",
+  "@hello": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "helloSub": "Here’s what needs your attention today.",
+  "kpiLive": "Live products",
+  "kpiReview": "In review",
+  "kpiChanges": "Needs changes",
+  "kpiOrders": "Orders",
+  "kpiAvailable": "Available to pay out",
+  "kpiOnTheWay": "On the way",
+  "attention": "Needs attention",
+  "attnOpen": "{count} open",
+  "@attnOpen": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "attnNone": "Nothing needs you right now.",
+  "attnPay": "Orders waiting for your supplier payment",
+  "attnProblems": "Orders with a purchase problem",
+  "attnRejected": "Products that need changes",
+  "attnUnavailable": "Products unavailable at the supplier",
+  "attnSync": "Products whose last price or stock update failed",
+  "attnPreparing": "Orders being prepared",
+  "attnReview": "Products in review",
+  "attnMoney": "Money ready to withdraw: {amount}",
+  "@attnMoney": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "withdraw": "Withdraw",
+  "recentOrders": "Recent orders",
+  "seeAll": "See all",
+  "noOrdersYet": "No orders yet. Once buyers order your products, they appear here.",
+  "productsTitle": "Products",
+  "fAll": "All",
+  "fLive": "Live",
+  "fReview": "In review",
+  "fChanges": "Needs changes",
+  "fPaused": "Paused",
+  "stUnavailable": "Unavailable from supplier",
+  "options": "{count, plural, =1{1 option} other{{count} options}}",
+  "@options": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "kinanNote": "Kinan’s note: {note}",
+  "@kinanNote": {
+    "placeholders": {
+      "note": {
+        "type": "String"
+      }
+    }
+  },
+  "pause": "Pause",
+  "goLive": "Go live",
+  "removeProduct": "Remove from shop",
+  "productLive": "Product is live",
+  "productPaused": "Product paused",
+  "removeConfirm": "Remove this product from your shop? Buyers won’t see it any more; past orders are not affected.",
+  "removed": "Product removed",
+  "cancel": "Cancel",
+  "kinanCatalogue": "Kinan catalogue · Kinan ships it",
+  "productsEmpty": "No products yet",
+  "productsEmptyFiltered": "Nothing in this list",
+  "addOnWeb": "Add product on the website",
+  "productsReviewNote": "New products and changes to titles, descriptions or photos are reviewed by Kinan before buyers see them. Price changes go live right away.",
+  "previous": "Previous",
+  "next": "Next",
+  "pageOf": "Page {page} / {pages}",
+  "@pageOf": {
+    "placeholders": {
+      "page": {
+        "type": "int"
+      },
+      "pages": {
+        "type": "int"
+      }
+    }
+  },
+  "ordersTitle": "Orders",
+  "ordersPrivacy": "Buyer names and addresses stay private. Kinan takes care of delivery to the buyer.",
+  "ordersEmpty": "No orders yet",
+  "ordersEmptyBody": "Paid orders for your products appear here.",
+  "noOpenOrders": "No open orders",
+  "cancelledOrders": "Cancelled orders",
+  "supplierStatus": "Supplier: {status}",
+  "@supplierStatus": {
+    "placeholders": {
+      "status": {
+        "type": "String"
+      }
+    }
+  },
+  "items": "{count, plural, =1{1 item} other{{count} items}}",
+  "@items": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "earningsTitle": "Earnings",
+  "eOnTheWay": "On the way (order not delivered yet)",
+  "eAvailable": "Available to withdraw",
+  "eInProgress": "Withdrawal in progress",
+  "eWithdrawn": "Withdrawn",
+  "flowOnTheWay": "On the way",
+  "flowOnTheWayBody": "Order paid, not delivered yet",
+  "flowAvailable": "Available",
+  "flowAvailableBody": "Delivered and the return window has ended",
+  "flowInProgress": "Withdrawal in progress",
+  "flowInProgressBody": "You asked for a payout; Kinan sends it",
+  "flowWithdrawn": "Withdrawn",
+  "flowWithdrawnBody": "Sent to your payout account",
+  "payoutsTitle": "Payouts",
+  "psRequested": "Requested",
+  "psProcessing": "Sending",
+  "psPaid": "Sent",
+  "psDeclined": "Declined",
+  "entriesTitle": "Recent earnings",
+  "esPending": "On the way",
+  "esPayable": "Available",
+  "esPaid": "Paid out",
+  "payoutsOnWeb": "Payout accounts and withdrawals are managed in the Seller Center on the website.",
+  "openPayouts": "Open payouts on the website",
+  "accountTitle": "Account",
+  "language": "Language",
+  "theme": "Theme",
+  "themeSystem": "System",
+  "themeLight": "Light",
+  "themeDark": "Dark",
+  "openSellerCenter": "Open Seller Center on the website",
+  "sellerTerms": "Seller Terms",
+  "privacy": "Privacy Policy",
+  "signOut": "Sign out",
+  "retry": "Try again"
+}

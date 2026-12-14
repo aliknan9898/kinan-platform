@@ -1,0 +1,441 @@
+// ignore: unused_import
+import 'package:intl/intl.dart' as intl;
+
+import 'seller_localizations.dart';
+
+// ignore_for_file: type=lint
+
+/// The translations for English (`en`).
+class SellerLocalizationsEn extends SellerLocalizations {
+  SellerLocalizationsEn([String locale = 'en']) : super(locale);
+
+  @override
+  String get appTitle => 'Kinan Seller';
+
+  @override
+  String get brandSeller => 'Seller';
+
+  @override
+  String get navDashboard => 'Dashboard';
+
+  @override
+  String get navProducts => 'Products';
+
+  @override
+  String get navOrders => 'Orders';
+
+  @override
+  String get navEarnings => 'Earnings';
+
+  @override
+  String get navAccount => 'Account';
+
+  @override
+  String get signInTitle => 'Sign in to sell on Kinan';
+
+  @override
+  String get signInHint => 'Already shopping on Kinan? You can use the same email or Gmail — your shop is a separate account.';
+
+  @override
+  String get email => 'Email';
+
+  @override
+  String get password => 'Password';
+
+  @override
+  String get signIn => 'Sign in';
+
+  @override
+  String get forgotPassword => 'Forgot your password?';
+
+  @override
+  String get openShop => 'Open a shop';
+
+  @override
+  String get openShopHint => 'New shops are opened on the website: Kinan checks every new seller before they can publish.';
+
+  @override
+  String get notSeller => 'This is not a seller account. Customers shop at the Kinan store.';
+
+  @override
+  String get goToStore => 'Go to the Kinan store';
+
+  @override
+  String get npTitle => 'Choose your own password';
+
+  @override
+  String get npBody => 'You signed in with a temporary password. Choose a new one (at least 10 characters) to open your shop.';
+
+  @override
+  String get npCurrent => 'Temporary password';
+
+  @override
+  String get npNew => 'New password';
+
+  @override
+  String get npAgain => 'New password again';
+
+  @override
+  String get npMismatch => 'The two new passwords are not the same';
+
+  @override
+  String get npShort => 'At least 10 characters';
+
+  @override
+  String get npSave => 'Save and continue';
+
+  @override
+  String get npSaved => 'Password saved';
+
+  @override
+  String get termsTitle => 'Please accept the Seller Terms';
+
+  @override
+  String termsBody(String version) {
+    return 'To keep selling on Kinan, read and accept the current Seller Terms (version $version). They explain what you may sell, how orders, commission and payouts work, and your rights.';
+  }
+
+  @override
+  String get termsCheck =>
+      'I have read and accept the Seller Terms and the Privacy Policy, and I confirm that I will only sell legal, safe and genuine products.';
+
+  @override
+  String get termsRead => 'Read the Seller Terms';
+
+  @override
+  String get privacyRead => 'Read the Privacy Policy';
+
+  @override
+  String get termsAccept => 'Accept and continue';
+
+  @override
+  String get termsTick => 'Please tick the box to accept the Seller Terms';
+
+  @override
+  String get verifyReviewTitle => 'Your application is being reviewed';
+
+  @override
+  String get verifyReviewBody =>
+      'Kinan checks your details and documents, usually within 1–2 working days. We will email you and you can start adding products as soon as your shop is approved.';
+
+  @override
+  String get verifyTitle => 'Confirm who you are';
+
+  @override
+  String get verifyBody =>
+      'To keep Kinan safe for customers, every seller confirms who they are before opening a shop. It takes about 3 minutes.';
+
+  @override
+  String get verifyRejected => 'Please correct your application';
+
+  @override
+  String get verifyOnWeb => 'Verify on the website';
+
+  @override
+  String get checkAgain => 'Check again';
+
+  @override
+  String get bannerPaused => 'Your shop is paused';
+
+  @override
+  String get bannerPausedBody =>
+      'Kinan has switched your shop off for now: your products are hidden from buyers. Your orders and earnings are safe. Contact Kinan support to switch it back on.';
+
+  @override
+  String get bannerSuspended => 'Your shop is suspended';
+
+  @override
+  String get bannerSuspendedBody => 'Your products are hidden from buyers. Contact Kinan support for details.';
+
+  @override
+  String hello(String name) {
+    return 'Hello, $name';
+  }
+
+  @override
+  String get helloSub => 'Here’s what needs your attention today.';
+
+  @override
+  String get kpiLive => 'Live products';
+
+  @override
+  String get kpiReview => 'In review';
+
+  @override
+  String get kpiChanges => 'Needs changes';
+
+  @override
+  String get kpiOrders => 'Orders';
+
+  @override
+  String get kpiAvailable => 'Available to pay out';
+
+  @override
+  String get kpiOnTheWay => 'On the way';
+
+  @override
+  String get attention => 'Needs attention';
+
+  @override
+  String attnOpen(int count) {
+    return '$count open';
+  }
+
+  @override
+  String get attnNone => 'Nothing needs you right now.';
+
+  @override
+  String get attnPay => 'Orders waiting for your supplier payment';
+
+  @override
+  String get attnProblems => 'Orders with a purchase problem';
+
+  @override
+  String get attnRejected => 'Products that need changes';
+
+  @override
+  String get attnUnavailable => 'Products unavailable at the supplier';
+
+  @override
+  String get attnSync => 'Products whose last price or stock update failed';
+
+  @override
+  String get attnPreparing => 'Orders being prepared';
+
+  @override
+  String get attnReview => 'Products in review';
+
+  @override
+  String attnMoney(String amount) {
+    return 'Money ready to withdraw: $amount';
+  }
+
+  @override
+  String get withdraw => 'Withdraw';
+
+  @override
+  String get recentOrders => 'Recent orders';
+
+  @override
+  String get seeAll => 'See all';
+
+  @override
+  String get noOrdersYet => 'No orders yet. Once buyers order your products, they appear here.';
+
+  @override
+  String get productsTitle => 'Products';
+
+  @override
+  String get fAll => 'All';
+
+  @override
+  String get fLive => 'Live';
+
+  @override
+  String get fReview => 'In review';
+
+  @override
+  String get fChanges => 'Needs changes';
+
+  @override
+  String get fPaused => 'Paused';
+
+  @override
+  String get stUnavailable => 'Unavailable from supplier';
+
+  @override
+  String options(int count) {
+    String _temp0 = intl.Intl.pluralLogic(count, locale: localeName, other: '$count options', one: '1 option');
+    return '$_temp0';
+  }
+
+  @override
+  String kinanNote(String note) {
+    return 'Kinan’s note: $note';
+  }
+
+  @override
+  String get pause => 'Pause';
+
+  @override
+  String get goLive => 'Go live';
+
+  @override
+  String get removeProduct => 'Remove from shop';
+
+  @override
+  String get productLive => 'Product is live';
+
+  @override
+  String get productPaused => 'Product paused';
+
+  @override
+  String get removeConfirm => 'Remove this product from your shop? Buyers won’t see it any more; past orders are not affected.';
+
+  @override
+  String get removed => 'Product removed';
+
+  @override
+  String get cancel => 'Cancel';
+
+  @override
+  String get kinanCatalogue => 'Kinan catalogue · Kinan ships it';
+
+  @override
+  String get productsEmpty => 'No products yet';
+
+  @override
+  String get productsEmptyFiltered => 'Nothing in this list';
+
+  @override
+  String get addOnWeb => 'Add product on the website';
+
+  @override
+  String get productsReviewNote =>
+      'New products and changes to titles, descriptions or photos are reviewed by Kinan before buyers see them. Price changes go live right away.';
+
+  @override
+  String get previous => 'Previous';
+
+  @override
+  String get next => 'Next';
+
+  @override
+  String pageOf(int page, int pages) {
+    return 'Page $page / $pages';
+  }
+
+  @override
+  String get ordersTitle => 'Orders';
+
+  @override
+  String get ordersPrivacy => 'Buyer names and addresses stay private. Kinan takes care of delivery to the buyer.';
+
+  @override
+  String get ordersEmpty => 'No orders yet';
+
+  @override
+  String get ordersEmptyBody => 'Paid orders for your products appear here.';
+
+  @override
+  String get noOpenOrders => 'No open orders';
+
+  @override
+  String get cancelledOrders => 'Cancelled orders';
+
+  @override
+  String supplierStatus(String status) {
+    return 'Supplier: $status';
+  }
+
+  @override
+  String items(int count) {
+    String _temp0 = intl.Intl.pluralLogic(count, locale: localeName, other: '$count items', one: '1 item');
+    return '$_temp0';
+  }
+
+  @override
+  String get earningsTitle => 'Earnings';
+
+  @override
+  String get eOnTheWay => 'On the way (order not delivered yet)';
+
+  @override
+  String get eAvailable => 'Available to withdraw';
+
+  @override
+  String get eInProgress => 'Withdrawal in progress';
+
+  @override
+  String get eWithdrawn => 'Withdrawn';
+
+  @override
+  String get flowOnTheWay => 'On the way';
+
+  @override
+  String get flowOnTheWayBody => 'Order paid, not delivered yet';
+
+  @override
+  String get flowAvailable => 'Available';
+
+  @override
+  String get flowAvailableBody => 'Delivered and the return window has ended';
+
+  @override
+  String get flowInProgress => 'Withdrawal in progress';
+
+  @override
+  String get flowInProgressBody => 'You asked for a payout; Kinan sends it';
+
+  @override
+  String get flowWithdrawn => 'Withdrawn';
+
+  @override
+  String get flowWithdrawnBody => 'Sent to your payout account';
+
+  @override
+  String get payoutsTitle => 'Payouts';
+
+  @override
+  String get psRequested => 'Requested';
+
+  @override
+  String get psProcessing => 'Sending';
+
+  @override
+  String get psPaid => 'Sent';
+
+  @override
+  String get psDeclined => 'Declined';
+
+  @override
+  String get entriesTitle => 'Recent earnings';
+
+  @override
+  String get esPending => 'On the way';
+
+  @override
+  String get esPayable => 'Available';
+
+  @override
+  String get esPaid => 'Paid out';
+
+  @override
+  String get payoutsOnWeb => 'Payout accounts and withdrawals are managed in the Seller Center on the website.';
+
+  @override
+  String get openPayouts => 'Open payouts on the website';
+
+  @override
+  String get accountTitle => 'Account';
+
+  @override
+  String get language => 'Language';
+
+  @override
+  String get theme => 'Theme';
+
+  @override
+  String get themeSystem => 'System';
+
+  @override
+  String get themeLight => 'Light';
+
+  @override
+  String get themeDark => 'Dark';
+
+  @override
+  String get openSellerCenter => 'Open Seller Center on the website';
+
+  @override
+  String get sellerTerms => 'Seller Terms';
+
+  @override
+  String get privacy => 'Privacy Policy';
+
+  @override
+  String get signOut => 'Sign out';
+
+  @override
+  String get retry => 'Try again';
+}

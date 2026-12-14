@@ -169,7 +169,7 @@ class KinanColors extends ThemeExtension<KinanColors> {
   static KinanColors of(BuildContext context) => Theme.of(context).extension<KinanColors>() ?? light;
 
   @override
-  KinanColors copyWith({Color? jade, Color? surface}) => KinanColors(
+  KinanColors copyWith({Color? jade, Color? jadeInk, Color? jadeSoft, Color? surface}) => KinanColors(
     paper: paper,
     surface: surface ?? this.surface,
     ink: ink,
@@ -177,8 +177,8 @@ class KinanColors extends ThemeExtension<KinanColors> {
     muted: muted,
     line: line,
     jade: jade ?? this.jade,
-    jadeInk: jadeInk,
-    jadeSoft: jadeSoft,
+    jadeInk: jadeInk ?? this.jadeInk,
+    jadeSoft: jadeSoft ?? this.jadeSoft,
     marigold: marigold,
     marigoldInk: marigoldInk,
     ok: ok,

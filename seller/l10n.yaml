@@ -1,0 +1,5 @@
+arb-dir: lib/l10n
+template-arb-file: seller_en.arb
+output-localization-file: seller_localizations.dart
+output-class: SellerLocalizations
+nullable-getter: false

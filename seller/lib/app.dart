@@ -1,0 +1,41 @@
+// Copyright (c) 2026 Ali Almadhoun Mohammed Kinan. All rights reserved.
+// Proprietary and confidential. See LICENSE.
+
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:kinan_shop/core/di/providers.dart';
+import 'package:kinan_shop/core/preferences/app_preferences.dart';
+import 'package:kinan_shop/l10n/app_localizations.dart';
+import 'package:material_ui/material_ui.dart';
+
+import 'core/seller_theme.dart';
+import 'l10n/seller_localizations.dart';
+import 'routing/seller_root.dart';
+
+/// Root widget of Kinan Seller: English + Arabic (RTL), light / dark, the shop's design system in Seller colours.
+class SellerApp extends ConsumerWidget {
+  const SellerApp({super.key});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final config = ref.watch(appConfigProvider);
+    final language = ref.watch(appLanguageProvider);
+    final rtl = language == 'ar';
+    final app = MaterialApp(
+      onGenerateTitle: (c) => SellerLocalizations.of(c).appTitle,
+      debugShowCheckedModeBanner: false,
+      theme: SellerTheme.light(rtl: rtl),
+      darkTheme: SellerTheme.dark(rtl: rtl),
+      themeMode: ref.watch(themeModeProvider),
+      locale: Locale(language),
+      // The shop's shared widgets (errors, empty states) read AppLocalizations; the seller screens read their own.
+      localizationsDelegates: const [...SellerLocalizations.localizationsDelegates, AppLocalizations.delegate],
+      supportedLocales: SellerLocalizations.supportedLocales,
+      home: const SellerRoot(),
+    );
+    if (config.isProd) return app;
+    return Directionality(
+      textDirection: TextDirection.ltr,
+      child: Banner(message: config.flavor.name.toUpperCase(), location: BannerLocation.topEnd, child: app),
+    );
+  }
+}

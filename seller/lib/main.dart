@@ -1,0 +1,43 @@
+// Copyright (c) 2026 Ali Almadhoun Mohammed Kinan. All rights reserved.
+// Proprietary and confidential. See LICENSE.
+
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:kinan_shop/core/config/app_config.dart';
+import 'package:kinan_shop/core/di/providers.dart';
+import 'package:kinan_shop/core/preferences/app_preferences.dart';
+import 'package:material_ui/material_ui.dart';
+
+import 'app.dart';
+
+/// Entry point for every flavor:
+///   flutter run --flavor dev --dart-define-from-file=config/dev.json
+Future<void> main() async {
+  WidgetsFlutterBinding.ensureInitialized();
+  final AppConfig config;
+  try {
+    config = AppConfig.fromEnvironment();
+  } on AppConfigException catch (e) {
+    // A misbuilt binary must not start against the wrong backend.
+    runApp(
+      MaterialApp(
+        home: Scaffold(
+          body: SafeArea(
+            child: Padding(padding: const EdgeInsets.all(24), child: Text('Build configuration error:\n${e.message}')),
+          ),
+        ),
+      ),
+    );
+    return;
+  }
+  // Theme and language chosen earlier, read before the first frame (no flash of the wrong theme or direction).
+  final preferences = SharedPreferencesStore();
+  final saved = await SavedPreferences.load(preferences);
+  final container = ProviderContainer(
+    overrides: [
+      appConfigProvider.overrideWithValue(config),
+      preferencesStoreProvider.overrideWithValue(preferences),
+      savedPreferencesProvider.overrideWithValue(saved),
+    ],
+  );
+  runApp(UncontrolledProviderScope(container: container, child: const SellerApp()));
+}

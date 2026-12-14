@@ -1,0 +1,933 @@
+import 'dart:async';
+
+import 'package:flutter/foundation.dart';
+import 'package:flutter/widgets.dart';
+import 'package:material_ui/material_ui.dart' show GlobalMaterialLocalizations;
+import 'package:intl/intl.dart' as intl;
+
+import 'seller_localizations_ar.dart';
+import 'seller_localizations_en.dart';
+
+// ignore_for_file: type=lint
+
+/// Callers can lookup localized strings with an instance of SellerLocalizations
+/// returned by `SellerLocalizations.of(context)`.
+///
+/// Applications need to include `SellerLocalizations.delegate()` in their app's
+/// `localizationDelegates` list, and the locales they support in the app's
+/// `supportedLocales` list. For example:
+///
+/// ```dart
+/// import 'l10n/seller_localizations.dart';
+///
+/// return MaterialApp(
+///   localizationsDelegates: SellerLocalizations.localizationsDelegates,
+///   supportedLocales: SellerLocalizations.supportedLocales,
+///   home: MyApplicationHome(),
+/// );
+/// ```
+///
+/// ## Update pubspec.yaml
+///
+/// Please make sure to update your pubspec.yaml to include the following
+/// packages:
+///
+/// ```yaml
+/// dependencies:
+///   # Internationalization support.
+///   flutter_localizations:
+///     sdk: flutter
+///   intl: any # Use the pinned version from flutter_localizations
+///
+///   # Rest of dependencies
+/// ```
+///
+/// ## iOS Applications
+///
+/// iOS applications define key application metadata, including supported
+/// locales, in an Info.plist file that is built into the application bundle.
+/// To configure the locales supported by your app, you’ll need to edit this
+/// file.
+///
+/// First, open your project’s ios/Runner.xcworkspace Xcode workspace file.
+/// Then, in the Project Navigator, open the Info.plist file under the Runner
+/// project’s Runner folder.
+///
+/// Next, select the Information Property List item, select Add Item from the
+/// Editor menu, then select Localizations from the pop-up menu.
+///
+/// Select and expand the newly-created Localizations item then, for each
+/// locale your application supports, add a new item and select the locale
+/// you wish to add from the pop-up menu in the Value field. This list should
+/// be consistent with the languages listed in the SellerLocalizations.supportedLocales
+/// property.
+abstract class SellerLocalizations {
+  SellerLocalizations(String locale) : localeName = intl.Intl.canonicalizedLocale(locale.toString());
+
+  final String localeName;
+
+  static SellerLocalizations of(BuildContext context) {
+    return Localizations.of<SellerLocalizations>(context, SellerLocalizations)!;
+  }
+
+  static const LocalizationsDelegate<SellerLocalizations> delegate = _SellerLocalizationsDelegate();
+
+  /// A list of this localizations delegate along with the default localizations
+  /// delegates.
+  ///
+  /// Returns a list of localizations delegates containing this delegate along with
+  /// GlobalMaterialLocalizations.delegates.
+  ///
+  /// Additional delegates can be added by appending to this list in
+  /// MaterialApp. This list does not have to be used at all if a custom list
+  /// of delegates is preferred or required.
+  static const List<LocalizationsDelegate<dynamic>> localizationsDelegates = <LocalizationsDelegate<dynamic>>[
+    delegate,
+    ...GlobalMaterialLocalizations.delegates,
+  ];
+
+  /// A list of this localizations delegate's supported locales.
+  static const List<Locale> supportedLocales = <Locale>[Locale('ar'), Locale('en')];
+
+  /// No description provided for @appTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Kinan Seller'**
+  String get appTitle;
+
+  /// No description provided for @brandSeller.
+  ///
+  /// In en, this message translates to:
+  /// **'Seller'**
+  String get brandSeller;
+
+  /// No description provided for @navDashboard.
+  ///
+  /// In en, this message translates to:
+  /// **'Dashboard'**
+  String get navDashboard;
+
+  /// No description provided for @navProducts.
+  ///
+  /// In en, this message translates to:
+  /// **'Products'**
+  String get navProducts;
+
+  /// No description provided for @navOrders.
+  ///
+  /// In en, this message translates to:
+  /// **'Orders'**
+  String get navOrders;
+
+  /// No description provided for @navEarnings.
+  ///
+  /// In en, this message translates to:
+  /// **'Earnings'**
+  String get navEarnings;
+
+  /// No description provided for @navAccount.
+  ///
+  /// In en, this message translates to:
+  /// **'Account'**
+  String get navAccount;
+
+  /// No description provided for @signInTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Sign in to sell on Kinan'**
+  String get signInTitle;
+
+  /// No description provided for @signInHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Already shopping on Kinan? You can use the same email or Gmail — your shop is a separate account.'**
+  String get signInHint;
+
+  /// No description provided for @email.
+  ///
+  /// In en, this message translates to:
+  /// **'Email'**
+  String get email;
+
+  /// No description provided for @password.
+  ///
+  /// In en, this message translates to:
+  /// **'Password'**
+  String get password;
+
+  /// No description provided for @signIn.
+  ///
+  /// In en, this message translates to:
+  /// **'Sign in'**
+  String get signIn;
+
+  /// No description provided for @forgotPassword.
+  ///
+  /// In en, this message translates to:
+  /// **'Forgot your password?'**
+  String get forgotPassword;
+
+  /// No description provided for @openShop.
+  ///
+  /// In en, this message translates to:
+  /// **'Open a shop'**
+  String get openShop;
+
+  /// No description provided for @openShopHint.
+  ///
+  /// In en, this message translates to:
+  /// **'New shops are opened on the website: Kinan checks every new seller before they can publish.'**
+  String get openShopHint;
+
+  /// No description provided for @notSeller.
+  ///
+  /// In en, this message translates to:
+  /// **'This is not a seller account. Customers shop at the Kinan store.'**
+  String get notSeller;
+
+  /// No description provided for @goToStore.
+  ///
+  /// In en, this message translates to:
+  /// **'Go to the Kinan store'**
+  String get goToStore;
+
+  /// No description provided for @npTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose your own password'**
+  String get npTitle;
+
+  /// No description provided for @npBody.
+  ///
+  /// In en, this message translates to:
+  /// **'You signed in with a temporary password. Choose a new one (at least 10 characters) to open your shop.'**
+  String get npBody;
+
+  /// No description provided for @npCurrent.
+  ///
+  /// In en, this message translates to:
+  /// **'Temporary password'**
+  String get npCurrent;
+
+  /// No description provided for @npNew.
+  ///
+  /// In en, this message translates to:
+  /// **'New password'**
+  String get npNew;
+
+  /// No description provided for @npAgain.
+  ///
+  /// In en, this message translates to:
+  /// **'New password again'**
+  String get npAgain;
+
+  /// No description provided for @npMismatch.
+  ///
+  /// In en, this message translates to:
+  /// **'The two new passwords are not the same'**
+  String get npMismatch;
+
+  /// No description provided for @npShort.
+  ///
+  /// In en, this message translates to:
+  /// **'At least 10 characters'**
+  String get npShort;
+
+  /// No description provided for @npSave.
+  ///
+  /// In en, this message translates to:
+  /// **'Save and continue'**
+  String get npSave;
+
+  /// No description provided for @npSaved.
+  ///
+  /// In en, this message translates to:
+  /// **'Password saved'**
+  String get npSaved;
+
+  /// No description provided for @termsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Please accept the Seller Terms'**
+  String get termsTitle;
+
+  /// No description provided for @termsBody.
+  ///
+  /// In en, this message translates to:
+  /// **'To keep selling on Kinan, read and accept the current Seller Terms (version {version}). They explain what you may sell, how orders, commission and payouts work, and your rights.'**
+  String termsBody(String version);
+
+  /// No description provided for @termsCheck.
+  ///
+  /// In en, this message translates to:
+  /// **'I have read and accept the Seller Terms and the Privacy Policy, and I confirm that I will only sell legal, safe and genuine products.'**
+  String get termsCheck;
+
+  /// No description provided for @termsRead.
+  ///
+  /// In en, this message translates to:
+  /// **'Read the Seller Terms'**
+  String get termsRead;
+
+  /// No description provided for @privacyRead.
+  ///
+  /// In en, this message translates to:
+  /// **'Read the Privacy Policy'**
+  String get privacyRead;
+
+  /// No description provided for @termsAccept.
+  ///
+  /// In en, this message translates to:
+  /// **'Accept and continue'**
+  String get termsAccept;
+
+  /// No description provided for @termsTick.
+  ///
+  /// In en, this message translates to:
+  /// **'Please tick the box to accept the Seller Terms'**
+  String get termsTick;
+
+  /// No description provided for @verifyReviewTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Your application is being reviewed'**
+  String get verifyReviewTitle;
+
+  /// No description provided for @verifyReviewBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Kinan checks your details and documents, usually within 1–2 working days. We will email you and you can start adding products as soon as your shop is approved.'**
+  String get verifyReviewBody;
+
+  /// No description provided for @verifyTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Confirm who you are'**
+  String get verifyTitle;
+
+  /// No description provided for @verifyBody.
+  ///
+  /// In en, this message translates to:
+  /// **'To keep Kinan safe for customers, every seller confirms who they are before opening a shop. It takes about 3 minutes.'**
+  String get verifyBody;
+
+  /// No description provided for @verifyRejected.
+  ///
+  /// In en, this message translates to:
+  /// **'Please correct your application'**
+  String get verifyRejected;
+
+  /// No description provided for @verifyOnWeb.
+  ///
+  /// In en, this message translates to:
+  /// **'Verify on the website'**
+  String get verifyOnWeb;
+
+  /// No description provided for @checkAgain.
+  ///
+  /// In en, this message translates to:
+  /// **'Check again'**
+  String get checkAgain;
+
+  /// No description provided for @bannerPaused.
+  ///
+  /// In en, this message translates to:
+  /// **'Your shop is paused'**
+  String get bannerPaused;
+
+  /// No description provided for @bannerPausedBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Kinan has switched your shop off for now: your products are hidden from buyers. Your orders and earnings are safe. Contact Kinan support to switch it back on.'**
+  String get bannerPausedBody;
+
+  /// No description provided for @bannerSuspended.
+  ///
+  /// In en, this message translates to:
+  /// **'Your shop is suspended'**
+  String get bannerSuspended;
+
+  /// No description provided for @bannerSuspendedBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Your products are hidden from buyers. Contact Kinan support for details.'**
+  String get bannerSuspendedBody;
+
+  /// No description provided for @hello.
+  ///
+  /// In en, this message translates to:
+  /// **'Hello, {name}'**
+  String hello(String name);
+
+  /// No description provided for @helloSub.
+  ///
+  /// In en, this message translates to:
+  /// **'Here’s what needs your attention today.'**
+  String get helloSub;
+
+  /// No description provided for @kpiLive.
+  ///
+  /// In en, this message translates to:
+  /// **'Live products'**
+  String get kpiLive;
+
+  /// No description provided for @kpiReview.
+  ///
+  /// In en, this message translates to:
+  /// **'In review'**
+  String get kpiReview;
+
+  /// No description provided for @kpiChanges.
+  ///
+  /// In en, this message translates to:
+  /// **'Needs changes'**
+  String get kpiChanges;
+
+  /// No description provided for @kpiOrders.
+  ///
+  /// In en, this message translates to:
+  /// **'Orders'**
+  String get kpiOrders;
+
+  /// No description provided for @kpiAvailable.
+  ///
+  /// In en, this message translates to:
+  /// **'Available to pay out'**
+  String get kpiAvailable;
+
+  /// No description provided for @kpiOnTheWay.
+  ///
+  /// In en, this message translates to:
+  /// **'On the way'**
+  String get kpiOnTheWay;
+
+  /// No description provided for @attention.
+  ///
+  /// In en, this message translates to:
+  /// **'Needs attention'**
+  String get attention;
+
+  /// No description provided for @attnOpen.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} open'**
+  String attnOpen(int count);
+
+  /// No description provided for @attnNone.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing needs you right now.'**
+  String get attnNone;
+
+  /// No description provided for @attnPay.
+  ///
+  /// In en, this message translates to:
+  /// **'Orders waiting for your supplier payment'**
+  String get attnPay;
+
+  /// No description provided for @attnProblems.
+  ///
+  /// In en, this message translates to:
+  /// **'Orders with a purchase problem'**
+  String get attnProblems;
+
+  /// No description provided for @attnRejected.
+  ///
+  /// In en, this message translates to:
+  /// **'Products that need changes'**
+  String get attnRejected;
+
+  /// No description provided for @attnUnavailable.
+  ///
+  /// In en, this message translates to:
+  /// **'Products unavailable at the supplier'**
+  String get attnUnavailable;
+
+  /// No description provided for @attnSync.
+  ///
+  /// In en, this message translates to:
+  /// **'Products whose last price or stock update failed'**
+  String get attnSync;
+
+  /// No description provided for @attnPreparing.
+  ///
+  /// In en, this message translates to:
+  /// **'Orders being prepared'**
+  String get attnPreparing;
+
+  /// No description provided for @attnReview.
+  ///
+  /// In en, this message translates to:
+  /// **'Products in review'**
+  String get attnReview;
+
+  /// No description provided for @attnMoney.
+  ///
+  /// In en, this message translates to:
+  /// **'Money ready to withdraw: {amount}'**
+  String attnMoney(String amount);
+
+  /// No description provided for @withdraw.
+  ///
+  /// In en, this message translates to:
+  /// **'Withdraw'**
+  String get withdraw;
+
+  /// No description provided for @recentOrders.
+  ///
+  /// In en, this message translates to:
+  /// **'Recent orders'**
+  String get recentOrders;
+
+  /// No description provided for @seeAll.
+  ///
+  /// In en, this message translates to:
+  /// **'See all'**
+  String get seeAll;
+
+  /// No description provided for @noOrdersYet.
+  ///
+  /// In en, this message translates to:
+  /// **'No orders yet. Once buyers order your products, they appear here.'**
+  String get noOrdersYet;
+
+  /// No description provided for @productsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Products'**
+  String get productsTitle;
+
+  /// No description provided for @fAll.
+  ///
+  /// In en, this message translates to:
+  /// **'All'**
+  String get fAll;
+
+  /// No description provided for @fLive.
+  ///
+  /// In en, this message translates to:
+  /// **'Live'**
+  String get fLive;
+
+  /// No description provided for @fReview.
+  ///
+  /// In en, this message translates to:
+  /// **'In review'**
+  String get fReview;
+
+  /// No description provided for @fChanges.
+  ///
+  /// In en, this message translates to:
+  /// **'Needs changes'**
+  String get fChanges;
+
+  /// No description provided for @fPaused.
+  ///
+  /// In en, this message translates to:
+  /// **'Paused'**
+  String get fPaused;
+
+  /// No description provided for @stUnavailable.
+  ///
+  /// In en, this message translates to:
+  /// **'Unavailable from supplier'**
+  String get stUnavailable;
+
+  /// No description provided for @options.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 option} other{{count} options}}'**
+  String options(int count);
+
+  /// No description provided for @kinanNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Kinan’s note: {note}'**
+  String kinanNote(String note);
+
+  /// No description provided for @pause.
+  ///
+  /// In en, this message translates to:
+  /// **'Pause'**
+  String get pause;
+
+  /// No description provided for @goLive.
+  ///
+  /// In en, this message translates to:
+  /// **'Go live'**
+  String get goLive;
+
+  /// No description provided for @removeProduct.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove from shop'**
+  String get removeProduct;
+
+  /// No description provided for @productLive.
+  ///
+  /// In en, this message translates to:
+  /// **'Product is live'**
+  String get productLive;
+
+  /// No description provided for @productPaused.
+  ///
+  /// In en, this message translates to:
+  /// **'Product paused'**
+  String get productPaused;
+
+  /// No description provided for @removeConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove this product from your shop? Buyers won’t see it any more; past orders are not affected.'**
+  String get removeConfirm;
+
+  /// No description provided for @removed.
+  ///
+  /// In en, this message translates to:
+  /// **'Product removed'**
+  String get removed;
+
+  /// No description provided for @cancel.
+  ///
+  /// In en, this message translates to:
+  /// **'Cancel'**
+  String get cancel;
+
+  /// No description provided for @kinanCatalogue.
+  ///
+  /// In en, this message translates to:
+  /// **'Kinan catalogue · Kinan ships it'**
+  String get kinanCatalogue;
+
+  /// No description provided for @productsEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'No products yet'**
+  String get productsEmpty;
+
+  /// No description provided for @productsEmptyFiltered.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing in this list'**
+  String get productsEmptyFiltered;
+
+  /// No description provided for @addOnWeb.
+  ///
+  /// In en, this message translates to:
+  /// **'Add product on the website'**
+  String get addOnWeb;
+
+  /// No description provided for @productsReviewNote.
+  ///
+  /// In en, this message translates to:
+  /// **'New products and changes to titles, descriptions or photos are reviewed by Kinan before buyers see them. Price changes go live right away.'**
+  String get productsReviewNote;
+
+  /// No description provided for @previous.
+  ///
+  /// In en, this message translates to:
+  /// **'Previous'**
+  String get previous;
+
+  /// No description provided for @next.
+  ///
+  /// In en, this message translates to:
+  /// **'Next'**
+  String get next;
+
+  /// No description provided for @pageOf.
+  ///
+  /// In en, this message translates to:
+  /// **'Page {page} / {pages}'**
+  String pageOf(int page, int pages);
+
+  /// No description provided for @ordersTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Orders'**
+  String get ordersTitle;
+
+  /// No description provided for @ordersPrivacy.
+  ///
+  /// In en, this message translates to:
+  /// **'Buyer names and addresses stay private. Kinan takes care of delivery to the buyer.'**
+  String get ordersPrivacy;
+
+  /// No description provided for @ordersEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'No orders yet'**
+  String get ordersEmpty;
+
+  /// No description provided for @ordersEmptyBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Paid orders for your products appear here.'**
+  String get ordersEmptyBody;
+
+  /// No description provided for @noOpenOrders.
+  ///
+  /// In en, this message translates to:
+  /// **'No open orders'**
+  String get noOpenOrders;
+
+  /// No description provided for @cancelledOrders.
+  ///
+  /// In en, this message translates to:
+  /// **'Cancelled orders'**
+  String get cancelledOrders;
+
+  /// No description provided for @supplierStatus.
+  ///
+  /// In en, this message translates to:
+  /// **'Supplier: {status}'**
+  String supplierStatus(String status);
+
+  /// No description provided for @items.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 item} other{{count} items}}'**
+  String items(int count);
+
+  /// No description provided for @earningsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Earnings'**
+  String get earningsTitle;
+
+  /// No description provided for @eOnTheWay.
+  ///
+  /// In en, this message translates to:
+  /// **'On the way (order not delivered yet)'**
+  String get eOnTheWay;
+
+  /// No description provided for @eAvailable.
+  ///
+  /// In en, this message translates to:
+  /// **'Available to withdraw'**
+  String get eAvailable;
+
+  /// No description provided for @eInProgress.
+  ///
+  /// In en, this message translates to:
+  /// **'Withdrawal in progress'**
+  String get eInProgress;
+
+  /// No description provided for @eWithdrawn.
+  ///
+  /// In en, this message translates to:
+  /// **'Withdrawn'**
+  String get eWithdrawn;
+
+  /// No description provided for @flowOnTheWay.
+  ///
+  /// In en, this message translates to:
+  /// **'On the way'**
+  String get flowOnTheWay;
+
+  /// No description provided for @flowOnTheWayBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Order paid, not delivered yet'**
+  String get flowOnTheWayBody;
+
+  /// No description provided for @flowAvailable.
+  ///
+  /// In en, this message translates to:
+  /// **'Available'**
+  String get flowAvailable;
+
+  /// No description provided for @flowAvailableBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Delivered and the return window has ended'**
+  String get flowAvailableBody;
+
+  /// No description provided for @flowInProgress.
+  ///
+  /// In en, this message translates to:
+  /// **'Withdrawal in progress'**
+  String get flowInProgress;
+
+  /// No description provided for @flowInProgressBody.
+  ///
+  /// In en, this message translates to:
+  /// **'You asked for a payout; Kinan sends it'**
+  String get flowInProgressBody;
+
+  /// No description provided for @flowWithdrawn.
+  ///
+  /// In en, this message translates to:
+  /// **'Withdrawn'**
+  String get flowWithdrawn;
+
+  /// No description provided for @flowWithdrawnBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Sent to your payout account'**
+  String get flowWithdrawnBody;
+
+  /// No description provided for @payoutsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Payouts'**
+  String get payoutsTitle;
+
+  /// No description provided for @psRequested.
+  ///
+  /// In en, this message translates to:
+  /// **'Requested'**
+  String get psRequested;
+
+  /// No description provided for @psProcessing.
+  ///
+  /// In en, this message translates to:
+  /// **'Sending'**
+  String get psProcessing;
+
+  /// No description provided for @psPaid.
+  ///
+  /// In en, this message translates to:
+  /// **'Sent'**
+  String get psPaid;
+
+  /// No description provided for @psDeclined.
+  ///
+  /// In en, this message translates to:
+  /// **'Declined'**
+  String get psDeclined;
+
+  /// No description provided for @entriesTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Recent earnings'**
+  String get entriesTitle;
+
+  /// No description provided for @esPending.
+  ///
+  /// In en, this message translates to:
+  /// **'On the way'**
+  String get esPending;
+
+  /// No description provided for @esPayable.
+  ///
+  /// In en, this message translates to:
+  /// **'Available'**
+  String get esPayable;
+
+  /// No description provided for @esPaid.
+  ///
+  /// In en, this message translates to:
+  /// **'Paid out'**
+  String get esPaid;
+
+  /// No description provided for @payoutsOnWeb.
+  ///
+  /// In en, this message translates to:
+  /// **'Payout accounts and withdrawals are managed in the Seller Center on the website.'**
+  String get payoutsOnWeb;
+
+  /// No description provided for @openPayouts.
+  ///
+  /// In en, this message translates to:
+  /// **'Open payouts on the website'**
+  String get openPayouts;
+
+  /// No description provided for @accountTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Account'**
+  String get accountTitle;
+
+  /// No description provided for @language.
+  ///
+  /// In en, this message translates to:
+  /// **'Language'**
+  String get language;
+
+  /// No description provided for @theme.
+  ///
+  /// In en, this message translates to:
+  /// **'Theme'**
+  String get theme;
+
+  /// No description provided for @themeSystem.
+  ///
+  /// In en, this message translates to:
+  /// **'System'**
+  String get themeSystem;
+
+  /// No description provided for @themeLight.
+  ///
+  /// In en, this message translates to:
+  /// **'Light'**
+  String get themeLight;
+
+  /// No description provided for @themeDark.
+  ///
+  /// In en, this message translates to:
+  /// **'Dark'**
+  String get themeDark;
+
+  /// No description provided for @openSellerCenter.
+  ///
+  /// In en, this message translates to:
+  /// **'Open Seller Center on the website'**
+  String get openSellerCenter;
+
+  /// No description provided for @sellerTerms.
+  ///
+  /// In en, this message translates to:
+  /// **'Seller Terms'**
+  String get sellerTerms;
+
+  /// No description provided for @privacy.
+  ///
+  /// In en, this message translates to:
+  /// **'Privacy Policy'**
+  String get privacy;
+
+  /// No description provided for @signOut.
+  ///
+  /// In en, this message translates to:
+  /// **'Sign out'**
+  String get signOut;
+
+  /// No description provided for @retry.
+  ///
+  /// In en, this message translates to:
+  /// **'Try again'**
+  String get retry;
+}
+
+class _SellerLocalizationsDelegate extends LocalizationsDelegate<SellerLocalizations> {
+  const _SellerLocalizationsDelegate();
+
+  @override
+  Future<SellerLocalizations> load(Locale locale) {
+    return SynchronousFuture<SellerLocalizations>(lookupSellerLocalizations(locale));
+  }
+
+  @override
+  bool isSupported(Locale locale) => <String>['ar', 'en'].contains(locale.languageCode);
+
+  @override
+  bool shouldReload(_SellerLocalizationsDelegate old) => false;
+}
+
+SellerLocalizations lookupSellerLocalizations(Locale locale) {
+  // Lookup logic when only language code is specified.
+  switch (locale.languageCode) {
+    case 'ar':
+      return SellerLocalizationsAr();
+    case 'en':
+      return SellerLocalizationsEn();
+  }
+
+  throw FlutterError(
+    'SellerLocalizations.delegate failed to load unsupported locale "$locale". This is likely '
+    'an issue with the localizations generation tool. Please file an issue '
+    'on GitHub with a reproducible sample app and the gen-l10n configuration '
+    'that was used.',
+  );
+}

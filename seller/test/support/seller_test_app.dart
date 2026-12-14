@@ -1,0 +1,66 @@
+// Copyright (c) 2026 Ali Almadhoun Mohammed Kinan. All rights reserved.
+// Proprietary and confidential. See LICENSE.
+
+import 'dart:async';
+
+import 'package:dio/dio.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:kinan_seller/app.dart';
+import 'package:kinan_shop/core/config/app_config.dart';
+import 'package:kinan_shop/core/di/providers.dart';
+import 'package:kinan_shop/core/network/api_client.dart';
+import 'package:kinan_shop/core/preferences/app_preferences.dart';
+import 'package:kinan_shop/core/session/profile_cache.dart';
+import 'package:kinan_shop/core/session/session_controller.dart';
+import 'package:kinan_shop/core/storage/token_store.dart';
+import 'package:kinan_shop/core/ui/site_links.dart';
+import 'package:material_ui/material_ui.dart';
+
+import 'fake_http.dart';
+
+/// The real seller providers over a [FakeAdapter]: no network, no device storage.
+class SellerTestApp {
+  SellerTestApp(FutureOr<ResponseBody> Function(RequestOptions o, int call) handler, {AuthTokens? session, this.language = 'en'})
+    : adapter = FakeAdapter(handler),
+      tokens = InMemoryTokenStore(session) {
+    container = ProviderContainer(
+      overrides: [
+        appConfigProvider.overrideWithValue(AppConfig.parse(flavor: 'prod', apiBaseUrl: 'https://kinan.shop')),
+        savedPreferencesProvider.overrideWithValue(SavedPreferences(language: language)),
+        preferencesStoreProvider.overrideWithValue(MemoryPreferencesStore()),
+        tokenStoreProvider.overrideWithValue(tokens),
+        profileCacheProvider.overrideWithValue(InMemoryProfileCache()),
+        openSitePageProvider.overrideWithValue((path) async => opened.add(path)),
+        dioProvider.overrideWith((ref) {
+          final dio = createDio(
+            config: ref.watch(appConfigProvider),
+            tokens: ref.watch(tokenStoreProvider),
+            onSessionExpired: ref.watch(sessionEventsProvider).notifyExpired,
+            adapter: adapter,
+            sleep: (_) async {},
+          );
+          ref.onDispose(dio.close);
+          return dio;
+        }),
+      ],
+    );
+  }
+
+  final FakeAdapter adapter;
+  final InMemoryTokenStore tokens;
+  final String language;
+  late final ProviderContainer container;
+
+  /// Site pages the app asked the browser to open.
+  final opened = <String>[];
+
+  Future<void> pump(WidgetTester tester) async {
+    await tester.binding.setSurfaceSize(const Size(400, 900));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+    await tester.pumpWidget(UncontrolledProviderScope(container: container, child: const SellerApp()));
+    await tester.pumpAndSettle();
+  }
+
+  void dispose() => container.dispose();
+}

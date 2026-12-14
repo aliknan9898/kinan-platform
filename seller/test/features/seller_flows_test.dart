@@ -1,0 +1,242 @@
+// Copyright (c) 2026 Ali Almadhoun Mohammed Kinan. All rights reserved.
+// Proprietary and confidential. See LICENSE.
+
+import 'dart:convert';
+
+import 'package:dio/dio.dart';
+import 'package:kinan_seller/features/account/presentation/account_screen.dart';
+import 'package:kinan_seller/features/earnings/presentation/earnings_screen.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:kinan_shop/core/storage/token_store.dart';
+import 'package:material_ui/material_ui.dart';
+
+import '../support/fake_http.dart';
+import '../support/fixtures.dart';
+import '../support/seller_test_app.dart';
+
+/// A backend for a signed-in seller; [extra] answers first (return null to fall through).
+ResponseBody Function(RequestOptions, int) backend({
+  Map<String, dynamic>? user,
+  Map<String, dynamic>? shopJson,
+  ResponseBody? Function(RequestOptions o)? extra,
+}) => (o, _) {
+  final hit = extra?.call(o);
+  if (hit != null) return hit;
+  final p = o.uri.path;
+  final u = user ?? sellerUser();
+  return switch ((o.method, p)) {
+    ('POST', '/api/auth/login') => json(200, {'token': 'tok-1', 'user': u}),
+    ('POST', '/api/auth/logout') => json(200, {'ok': true}),
+    ('GET', '/api/me') => json(200, {'user': u}),
+    ('GET', '/api/seller/me') => json(200, shopJson ?? shop()),
+    ('GET', '/api/seller/dashboard') => json(200, dashboard()),
+    ('GET', '/api/seller/orders') => json(200, {
+      'items': [order()],
+      'page': 1,
+      'pages': 1,
+      'total': 1,
+    }),
+    ('GET', '/api/seller/products') => json(200, products([product(), product(id: 'p2', status: 'paused')])),
+    ('GET', '/api/seller/earnings') => json(200, earnings()),
+    _ => json(404, {'error': 'not found (test)'}),
+  };
+};
+
+/// The vertical list of one tab (the shell keeps every tab alive in an IndexedStack).
+Finder inTab<T>() => find.descendant(of: find.byType(T), matching: find.byType(Scrollable)).first;
+
+Map<String, dynamic> body(Object? data) => data is String ? jsonDecode(data) as Map<String, dynamic> : data! as Map<String, dynamic>;
+
+void main() {
+  testWidgets('signs in a seller with app=seller and opens the dashboard', (tester) async {
+    final app = SellerTestApp(backend());
+    addTearDown(app.dispose);
+    await app.pump(tester);
+    expect(find.text('Sign in to sell on Kinan'), findsOneWidget);
+    await tester.enterText(find.byKey(const Key('signin.email')), ' shop@example.test ');
+    await tester.enterText(find.byKey(const Key('signin.password')), 'secret-password');
+    await tester.tap(find.byKey(const Key('signin.submit')));
+    await tester.pumpAndSettle();
+    final login = app.adapter.to('/api/auth/login').single;
+    expect(body(login.data), {'email': 'shop@example.test', 'password': 'secret-password', 'app': 'seller'});
+    expect((await app.tokens.read())?.accessToken, 'tok-1');
+    expect(find.byKey(const Key('kpi.0')), findsOneWidget);
+    expect(find.text('Test Shop'), findsWidgets);
+  });
+
+  testWidgets('a customer account is refused and its session is not kept', (tester) async {
+    final app = SellerTestApp(backend(user: sellerUser(role: 'customer')));
+    addTearDown(app.dispose);
+    await app.pump(tester);
+    await tester.enterText(find.byKey(const Key('signin.email')), 'buyer@example.test');
+    await tester.enterText(find.byKey(const Key('signin.password')), 'secret-password');
+    await tester.tap(find.byKey(const Key('signin.submit')));
+    await tester.pumpAndSettle();
+    expect(find.text('This is not a seller account. Customers shop at the Kinan store.'), findsOneWidget);
+    expect(await app.tokens.read(), isNull);
+    final logout = app.adapter.to('/api/auth/logout').single;
+    expect(logout.headers['Authorization'], 'Bearer tok-1');
+  });
+
+  testWidgets('a temporary password must be changed first', (tester) async {
+    var changed = false;
+    final app = SellerTestApp(
+      backend(
+        user: sellerUser(mustChange: true),
+        extra: (o) {
+          if (o.uri.path == '/api/seller/password') {
+            changed = true;
+            return json(200, {'ok': true});
+          }
+          return null;
+        },
+      ),
+      session: const AuthTokens(accessToken: 'tok-1'),
+    );
+    addTearDown(app.dispose);
+    await app.pump(tester);
+    expect(find.byKey(const Key('np.save')), findsOneWidget);
+    await tester.enterText(find.byKey(const Key('np.current')), 'temporary-1');
+    await tester.enterText(find.byKey(const Key('np.new')), 'short');
+    await tester.enterText(find.byKey(const Key('np.again')), 'short');
+    await tester.tap(find.byKey(const Key('np.save')));
+    await tester.pumpAndSettle();
+    expect(changed, isFalse, reason: 'fewer than 10 characters is refused locally');
+    await tester.enterText(find.byKey(const Key('np.new')), 'a-new-password-1');
+    await tester.enterText(find.byKey(const Key('np.again')), 'a-new-password-1');
+    await tester.tap(find.byKey(const Key('np.save')));
+    await tester.pumpAndSettle();
+    expect(body(app.adapter.to('/api/seller/password').single.data), {'current': 'temporary-1', 'password': 'a-new-password-1'});
+    expect(find.byKey(const Key('kpi.0')), findsOneWidget);
+  });
+
+  testWidgets('new Seller Terms are accepted before the shop opens', (tester) async {
+    var accepted = false;
+    final app = SellerTestApp(
+      backend(
+        extra: (o) {
+          if (o.uri.path == '/api/seller/terms') {
+            accepted = true;
+            return json(200, {'ok': true});
+          }
+          if (o.uri.path == '/api/seller/me') return json(200, shop(termsOk: accepted));
+          return null;
+        },
+      ),
+      session: const AuthTokens(accessToken: 'tok-1'),
+    );
+    addTearDown(app.dispose);
+    await app.pump(tester);
+    expect(find.byKey(const Key('terms.accept')), findsOneWidget);
+    await tester.tap(find.byKey(const Key('terms.check')));
+    await tester.pump();
+    await tester.tap(find.byKey(const Key('terms.accept')));
+    await tester.pumpAndSettle();
+    expect(body(app.adapter.to('/api/seller/terms').single.data), {'accept': true});
+    expect(find.byKey(const Key('kpi.0')), findsOneWidget);
+  });
+
+  testWidgets('an unverified shop is sent to the website identity check', (tester) async {
+    final app = SellerTestApp(
+      backend(shopJson: shop(status: 'pending')),
+      session: const AuthTokens(accessToken: 'tok-1'),
+    );
+    addTearDown(app.dispose);
+    await app.pump(tester);
+    expect(find.text('Confirm who you are'), findsOneWidget);
+    await tester.tap(find.byKey(const Key('verify.web')));
+    expect(app.opened, ['/seller']);
+  });
+
+  testWidgets('a submitted verification shows the review notice without the website link', (tester) async {
+    final app = SellerTestApp(
+      backend(
+        shopJson: shop(status: 'pending', verification: {'state': 'submitted'}),
+      ),
+      session: const AuthTokens(accessToken: 'tok-1'),
+    );
+    addTearDown(app.dispose);
+    await app.pump(tester);
+    expect(find.byKey(const Key('verify.title')), findsOneWidget);
+    expect(find.byKey(const Key('verify.web')), findsNothing);
+    expect(find.byKey(const Key('kpi.0')), findsNothing);
+  });
+
+  testWidgets('products: pause a live product and remove one after confirming', (tester) async {
+    final app = SellerTestApp(
+      backend(
+        extra: (o) => switch ((o.method, o.uri.path)) {
+          ('PATCH', '/api/seller/products/p1') => json(200, {'ok': true}),
+          ('POST', '/api/seller/products/remove') => json(200, {'removed': 1}),
+          _ => null,
+        },
+      ),
+      session: const AuthTokens(accessToken: 'tok-1'),
+    );
+    addTearDown(app.dispose);
+    await app.pump(tester);
+    await tester.tap(find.byKey(const Key('tab.products')));
+    await tester.pumpAndSettle();
+    expect(find.text('Blue mug p1'), findsOneWidget);
+    expect(find.text(r'$9.99 – $14.50 · 2 options'), findsNWidgets(2));
+    expect(find.byKey(const Key('product.p2.live')), findsOneWidget);
+    await tester.tap(find.byKey(const Key('product.p1.pause')));
+    await tester.pumpAndSettle();
+    expect(body(app.adapter.to('/api/seller/products/p1').single.data), {'status': 'paused'});
+    await tester.tap(find.byKey(const Key('product.p2.remove')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('product.remove.confirm')));
+    await tester.pumpAndSettle();
+    expect(body(app.adapter.to('/api/seller/products/remove').single.data), {
+      'ids': ['p2'],
+    });
+  });
+
+  testWidgets('orders and earnings tabs show the server figures', (tester) async {
+    final app = SellerTestApp(backend(), session: const AuthTokens(accessToken: 'tok-1'));
+    addTearDown(app.dispose);
+    await app.pump(tester);
+    await tester.tap(find.byKey(const Key('tab.orders')));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('order.ord_0000abcd1234.revenue')), findsOneWidget);
+    expect(find.textContaining('#ABCD1234'), findsOneWidget);
+    await tester.tap(find.byKey(const Key('tab.earnings')));
+    await tester.pumpAndSettle();
+    expect(find.text(r'$25.50'), findsWidgets);
+    expect(find.byKey(const Key('entry.0')), findsOneWidget);
+    expect(find.byKey(const Key('payout.0')), findsOneWidget);
+    await tester.scrollUntilVisible(find.byKey(const Key('earnings.web')), 200, scrollable: inTab<EarningsScreen>());
+    await tester.ensureVisible(find.byKey(const Key('earnings.web')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('earnings.web')));
+    expect(app.opened, ['/seller#/earnings']);
+  });
+
+  testWidgets('sign out ends the session on the server and erases it from the phone', (tester) async {
+    final app = SellerTestApp(backend(), session: const AuthTokens(accessToken: 'tok-1'));
+    addTearDown(app.dispose);
+    await app.pump(tester);
+    await tester.tap(find.byKey(const Key('tab.account')));
+    await tester.pumpAndSettle();
+    await tester.scrollUntilVisible(find.byKey(const Key('account.signout')), 200, scrollable: inTab<AccountScreen>());
+    await tester.ensureVisible(find.byKey(const Key('account.signout')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('account.signout')));
+    await tester.pumpAndSettle();
+    expect(app.adapter.to('/api/auth/logout'), hasLength(1));
+    expect(await app.tokens.read(), isNull);
+    expect(find.byKey(const Key('signin.submit')), findsOneWidget);
+  });
+
+  testWidgets('Arabic runs right to left', (tester) async {
+    final app = SellerTestApp(
+      backend(),
+      session: const AuthTokens(accessToken: 'tok-1'),
+      language: 'ar',
+    );
+    addTearDown(app.dispose);
+    await app.pump(tester);
+    expect(Directionality.of(tester.element(find.byKey(const Key('kpi.0')))), TextDirection.rtl);
+    expect(find.text('الطلبات'), findsWidgets);
+  });
+}
