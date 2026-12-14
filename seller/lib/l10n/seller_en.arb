@@ -325,5 +325,50 @@
   "pricesGoLive": "Price changes go live right away. Changing the title, description or photos sends the product back to review.",
   "refreshCostStock": "Refresh cost and stock",
   "costStockUpdated": "Cost and stock updated",
-  "editDetailsOnWeb": "Edit title, description and photos on the website"
+  "editDetailsOnWeb": "Edit title, description and photos on the website",
+  "kinanCatalogTitle": "Kinan catalogue",
+  "catalogIntro": "{count} products ready to sell. You pay the Kinan price only when a customer buys; your profit is your price − the Kinan price − Kinan’s commission. Delivery is added at checkout.",
+  "@catalogIntro": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "searchProducts": "Search products",
+  "search": "Search",
+  "allDepartments": "All departments",
+  "nothingFound": "Nothing found",
+  "catalogEmptyHint": "Try another word or department.",
+  "priceFrom": "(from)",
+  "deliveryDays": "delivery {days} days",
+  "@deliveryDays": {
+    "placeholders": {
+      "days": {
+        "type": "int"
+      }
+    }
+  },
+  "inYourShop": "In your shop",
+  "addToMyShop": "Add to my shop",
+  "addedToShop": "Added to your shop — it is live",
+  "otherStoresSelling": "Other stores selling this product",
+  "youCanStillAdd": "You can still add it and set your own price.",
+  "yourProfit": "Your profit*",
+  "profitNote": "*Before Kinan’s commission: {pct}% of this profit.",
+  "@profitNote": {
+    "placeholders": {
+      "pct": {
+        "type": "String"
+      }
+    }
+  },
+  "deliveryToCustomer": "Delivery to the customer: about {days} days.",
+  "@deliveryToCustomer": {
+    "placeholders": {
+      "days": {
+        "type": "int"
+      }
+    }
+  }
 }

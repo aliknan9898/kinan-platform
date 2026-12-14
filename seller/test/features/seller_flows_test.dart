@@ -579,4 +579,91 @@ void main() {
       'prices': {'k1': 18},
     });
   });
+
+  testWidgets('Kinan catalogue: search, add with own prices above the Kinan price, then it shows as in the shop', (tester) async {
+    var added = false;
+    Map<String, dynamic> item(String id, {bool inShop = false}) => {
+      'id': id,
+      'title': 'Lamp $id',
+      'image': null,
+      'kinan_price': 12.4,
+      'suggested_price': 17.36,
+      'options': 2,
+      'delivery_days': 9,
+      'added': inShop,
+    };
+    final app = SellerTestApp(
+      backend(
+        extra: (o) => switch ((o.method, o.uri.path)) {
+          ('GET', '/api/config/public') => json(200, {'currency': 'usd'}),
+          ('GET', '/api/seller/kinan-catalog') => json(200, {
+            'pct': 10,
+            'total': 2,
+            'page': 1,
+            'pages': 1,
+            'departments': [
+              {'id': 'home', 'name': 'Home'},
+            ],
+            'items': [item('k1', inShop: added), item('k2', inShop: true)],
+          }),
+          ('GET', '/api/seller/kinan-catalog/k1') => json(200, {
+            'id': 'k1',
+            'title': 'Lamp k1',
+            'images': <String>[],
+            'currency': 'usd',
+            'delivery_days': 9,
+            'competing_offers': [
+              {'shop_name': 'Bright Shop', 'price': 19, 'currency': 'usd'},
+            ],
+            'options': [
+              {'mp_sku_id': 'a', 'props': 'Standard', 'stock': 5, 'kinan_price': 12.4, 'suggested_price': 17.36},
+              {'mp_sku_id': 'b', 'props': 'Large', 'stock': 5, 'kinan_price': 15, 'suggested_price': 21},
+            ],
+          }),
+          ('POST', '/api/seller/kinan-catalog/k1') => () {
+            added = true;
+            return json(200, {'id': 'l9'});
+          }(),
+          _ => null,
+        },
+      ),
+      session: const AuthTokens(accessToken: 'tok-1'),
+    );
+    addTearDown(app.dispose);
+    await app.pump(tester);
+    await tester.tap(find.byKey(const Key('tab.products')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('products.catalog')));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('2 products ready to sell'), findsOneWidget);
+    expect(find.text(r'Kinan price $12.40 (from) · delivery 9 days'), findsNWidgets(2));
+    expect(find.byKey(const Key('catalog.k2.add')), findsNothing, reason: 'already in the shop');
+
+    await tester.enterText(find.byKey(const Key('catalog.search')), ' lamp ');
+    await tester.tap(find.byKey(const Key('catalog.go')));
+    await tester.pumpAndSettle();
+    expect(app.adapter.to('/api/seller/kinan-catalog').last.query, {'q': 'lamp', 'dept': '', 'page': '1'});
+
+    await tester.tap(find.byKey(const Key('catalog.k1.add')));
+    await tester.pumpAndSettle();
+    expect(find.text('Other stores selling this product'), findsOneWidget);
+    expect(find.text(r'• Bright Shop · $19.00'), findsOneWidget);
+    expect(tester.widget<Text>(find.byKey(const Key('catalogAdd.profit.0'))).data, r'$4.96');
+    await tester.enterText(find.byKey(const Key('catalogAdd.price.1')), '15');
+    await tester.pump();
+    expect(tester.widget<Text>(find.byKey(const Key('catalogAdd.profit.1'))).data, r'$0.00');
+    await tapClear(tester, find.byKey(const Key('catalogAdd.go')));
+    await tester.pumpAndSettle();
+    expect(find.text(r'The price must be higher than the Kinan price ($15.00)'), findsOneWidget);
+    expect(app.adapter.calls.where((c) => c.method == 'POST' && c.path.contains('kinan-catalog')), isEmpty);
+
+    await tester.enterText(find.byKey(const Key('catalogAdd.price.1')), '22.5');
+    await tapClear(tester, find.byKey(const Key('catalogAdd.go')));
+    await tester.pumpAndSettle();
+    expect(body(app.adapter.to('/api/seller/kinan-catalog/k1').singleWhere((c) => c.method == 'POST').data), {
+      'prices': {'a': 17.36, 'b': 22.5},
+    });
+    expect(find.text('Added to your shop — it is live'), findsOneWidget);
+    expect(find.byKey(const Key('catalog.k1.add')), findsNothing, reason: 'the list is reloaded');
+  });
 }

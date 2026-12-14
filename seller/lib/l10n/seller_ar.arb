@@ -199,5 +199,22 @@
   "pricesGoLive": "تغييرات الأسعار تظهر فورًا. تغيير العنوان أو الوصف أو الصور يعيد المنتج للمراجعة.",
   "refreshCostStock": "تحديث التكلفة والمخزون",
   "costStockUpdated": "تم تحديث التكلفة والمخزون",
-  "editDetailsOnWeb": "تعديل العنوان والوصف والصور على الموقع"
+  "editDetailsOnWeb": "تعديل العنوان والوصف والصور على الموقع",
+  "kinanCatalogTitle": "كتالوج كنان",
+  "catalogIntro": "{count} منتجًا جاهزًا للبيع. تدفع سعر كنان فقط عندما يشتري العميل؛ ربحك هو سعرك − سعر كنان − عمولة كنان. يُضاف التوصيل عند الدفع.",
+  "searchProducts": "ابحث عن منتجات",
+  "search": "بحث",
+  "allDepartments": "كل الأقسام",
+  "nothingFound": "لا توجد نتائج",
+  "catalogEmptyHint": "جرّب كلمة أو قسمًا آخر.",
+  "priceFrom": "(يبدأ من)",
+  "deliveryDays": "التوصيل {days} يومًا",
+  "inYourShop": "في متجرك",
+  "addToMyShop": "أضف إلى متجري",
+  "addedToShop": "أُضيف إلى متجرك — وهو معروض الآن",
+  "otherStoresSelling": "متاجر أخرى تعرض هذا المنتج",
+  "youCanStillAdd": "يمكنك إضافة المنتج وتحديد سعر البيع الخاص بك.",
+  "yourProfit": "ربحك*",
+  "profitNote": "*قبل عمولة كنان: {pct}٪ من هذا الربح.",
+  "deliveryToCustomer": "التوصيل إلى العميل: حوالي {days} يومًا."
 }

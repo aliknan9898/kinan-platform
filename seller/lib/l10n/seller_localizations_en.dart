@@ -647,4 +647,63 @@ class SellerLocalizationsEn extends SellerLocalizations {
 
   @override
   String get editDetailsOnWeb => 'Edit title, description and photos on the website';
+
+  @override
+  String get kinanCatalogTitle => 'Kinan catalogue';
+
+  @override
+  String catalogIntro(int count) {
+    return '$count products ready to sell. You pay the Kinan price only when a customer buys; your profit is your price − the Kinan price − Kinan’s commission. Delivery is added at checkout.';
+  }
+
+  @override
+  String get searchProducts => 'Search products';
+
+  @override
+  String get search => 'Search';
+
+  @override
+  String get allDepartments => 'All departments';
+
+  @override
+  String get nothingFound => 'Nothing found';
+
+  @override
+  String get catalogEmptyHint => 'Try another word or department.';
+
+  @override
+  String get priceFrom => '(from)';
+
+  @override
+  String deliveryDays(int days) {
+    return 'delivery $days days';
+  }
+
+  @override
+  String get inYourShop => 'In your shop';
+
+  @override
+  String get addToMyShop => 'Add to my shop';
+
+  @override
+  String get addedToShop => 'Added to your shop — it is live';
+
+  @override
+  String get otherStoresSelling => 'Other stores selling this product';
+
+  @override
+  String get youCanStillAdd => 'You can still add it and set your own price.';
+
+  @override
+  String get yourProfit => 'Your profit*';
+
+  @override
+  String profitNote(String pct) {
+    return '*Before Kinan’s commission: $pct% of this profit.';
+  }
+
+  @override
+  String deliveryToCustomer(int days) {
+    return 'Delivery to the customer: about $days days.';
+  }
 }

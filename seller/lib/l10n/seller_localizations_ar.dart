@@ -643,4 +643,63 @@ class SellerLocalizationsAr extends SellerLocalizations {
 
   @override
   String get editDetailsOnWeb => 'تعديل العنوان والوصف والصور على الموقع';
+
+  @override
+  String get kinanCatalogTitle => 'كتالوج كنان';
+
+  @override
+  String catalogIntro(int count) {
+    return '$count منتجًا جاهزًا للبيع. تدفع سعر كنان فقط عندما يشتري العميل؛ ربحك هو سعرك − سعر كنان − عمولة كنان. يُضاف التوصيل عند الدفع.';
+  }
+
+  @override
+  String get searchProducts => 'ابحث عن منتجات';
+
+  @override
+  String get search => 'بحث';
+
+  @override
+  String get allDepartments => 'كل الأقسام';
+
+  @override
+  String get nothingFound => 'لا توجد نتائج';
+
+  @override
+  String get catalogEmptyHint => 'جرّب كلمة أو قسمًا آخر.';
+
+  @override
+  String get priceFrom => '(يبدأ من)';
+
+  @override
+  String deliveryDays(int days) {
+    return 'التوصيل $days يومًا';
+  }
+
+  @override
+  String get inYourShop => 'في متجرك';
+
+  @override
+  String get addToMyShop => 'أضف إلى متجري';
+
+  @override
+  String get addedToShop => 'أُضيف إلى متجرك — وهو معروض الآن';
+
+  @override
+  String get otherStoresSelling => 'متاجر أخرى تعرض هذا المنتج';
+
+  @override
+  String get youCanStillAdd => 'يمكنك إضافة المنتج وتحديد سعر البيع الخاص بك.';
+
+  @override
+  String get yourProfit => 'ربحك*';
+
+  @override
+  String profitNote(String pct) {
+    return '*قبل عمولة كنان: $pct٪ من هذا الربح.';
+  }
+
+  @override
+  String deliveryToCustomer(int days) {
+    return 'التوصيل إلى العميل: حوالي $days يومًا.';
+  }
 }

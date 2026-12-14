@@ -13,6 +13,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../../core/seller_ui.dart';
 import '../../../l10n/seller_localizations.dart';
 import '../domain/seller_product.dart';
+import '../../catalog/presentation/kinan_catalog_screen.dart';
 import '../products_module.dart';
 import 'product_prices_screen.dart';
 
@@ -88,7 +89,16 @@ class _ProductsScreenState extends ConsumerState<ProductsScreen> {
     return KPage(
       onRefresh: () => ref.refresh(sellerProductsProvider(_key).future),
       children: [
-        SellerPageHead(t.productsTitle),
+        SellerPageHead(
+          t.productsTitle,
+          action: KButton(
+            key: const Key('products.catalog'),
+            label: t.kinanCatalogTitle,
+            small: true,
+            variant: KButtonVariant.ghost,
+            onPressed: () => Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const KinanCatalogScreen())),
+          ),
+        ),
         SingleChildScrollView(
           scrollDirection: Axis.horizontal,
           child: Row(

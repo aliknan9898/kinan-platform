@@ -1288,6 +1288,108 @@ abstract class SellerLocalizations {
   /// In en, this message translates to:
   /// **'Edit title, description and photos on the website'**
   String get editDetailsOnWeb;
+
+  /// No description provided for @kinanCatalogTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Kinan catalogue'**
+  String get kinanCatalogTitle;
+
+  /// No description provided for @catalogIntro.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} products ready to sell. You pay the Kinan price only when a customer buys; your profit is your price − the Kinan price − Kinan’s commission. Delivery is added at checkout.'**
+  String catalogIntro(int count);
+
+  /// No description provided for @searchProducts.
+  ///
+  /// In en, this message translates to:
+  /// **'Search products'**
+  String get searchProducts;
+
+  /// No description provided for @search.
+  ///
+  /// In en, this message translates to:
+  /// **'Search'**
+  String get search;
+
+  /// No description provided for @allDepartments.
+  ///
+  /// In en, this message translates to:
+  /// **'All departments'**
+  String get allDepartments;
+
+  /// No description provided for @nothingFound.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing found'**
+  String get nothingFound;
+
+  /// No description provided for @catalogEmptyHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Try another word or department.'**
+  String get catalogEmptyHint;
+
+  /// No description provided for @priceFrom.
+  ///
+  /// In en, this message translates to:
+  /// **'(from)'**
+  String get priceFrom;
+
+  /// No description provided for @deliveryDays.
+  ///
+  /// In en, this message translates to:
+  /// **'delivery {days} days'**
+  String deliveryDays(int days);
+
+  /// No description provided for @inYourShop.
+  ///
+  /// In en, this message translates to:
+  /// **'In your shop'**
+  String get inYourShop;
+
+  /// No description provided for @addToMyShop.
+  ///
+  /// In en, this message translates to:
+  /// **'Add to my shop'**
+  String get addToMyShop;
+
+  /// No description provided for @addedToShop.
+  ///
+  /// In en, this message translates to:
+  /// **'Added to your shop — it is live'**
+  String get addedToShop;
+
+  /// No description provided for @otherStoresSelling.
+  ///
+  /// In en, this message translates to:
+  /// **'Other stores selling this product'**
+  String get otherStoresSelling;
+
+  /// No description provided for @youCanStillAdd.
+  ///
+  /// In en, this message translates to:
+  /// **'You can still add it and set your own price.'**
+  String get youCanStillAdd;
+
+  /// No description provided for @yourProfit.
+  ///
+  /// In en, this message translates to:
+  /// **'Your profit*'**
+  String get yourProfit;
+
+  /// No description provided for @profitNote.
+  ///
+  /// In en, this message translates to:
+  /// **'*Before Kinan’s commission: {pct}% of this profit.'**
+  String profitNote(String pct);
+
+  /// No description provided for @deliveryToCustomer.
+  ///
+  /// In en, this message translates to:
+  /// **'Delivery to the customer: about {days} days.'**
+  String deliveryToCustomer(int days);
 }
 
 class _SellerLocalizationsDelegate extends LocalizationsDelegate<SellerLocalizations> {
