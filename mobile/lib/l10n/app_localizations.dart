@@ -2735,6 +2735,24 @@ abstract class AppLocalizations {
   /// **'Search by photo'**
   String get photoSearch;
 
+  /// No description provided for @photoCamera.
+  ///
+  /// In en, this message translates to:
+  /// **'Take a photo'**
+  String get photoCamera;
+
+  /// No description provided for @photoGallery.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose from gallery'**
+  String get photoGallery;
+
+  /// No description provided for @photoCameraUnavailable.
+  ///
+  /// In en, this message translates to:
+  /// **'The camera is not available on this device. Choose a photo from the gallery instead.'**
+  String get photoCameraUnavailable;
+
   /// No description provided for @photoEmpty.
   ///
   /// In en, this message translates to:
