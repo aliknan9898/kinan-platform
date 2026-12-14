@@ -13,6 +13,14 @@ void main() {
         'status': 'shipped',
         'currency': 'gbp',
         'subtotal': 10.5,
+        'hold': true,
+        'qc': {'photos': 2, 'revision': 42},
+        'direct': [
+          {
+            'label': 'Sent',
+            'items': ['Mug'],
+          },
+        ],
         'shipping_fee': null,
         'total': 10.5,
         'coupon_code': '',
@@ -28,6 +36,9 @@ void main() {
     expect(d.couponCode, isNull);
     expect(d.lines.single.option, isNull);
     expect(d.lines.single.imageUrl, isNull);
+    expect(d.hold, isTrue);
+    expect(d.inspection?.revision, 42);
+    expect(d.direct.single.items.single, "Mug");
     expect(d.address, isNull);
     expect(d.cancellable, isFalse);
   });

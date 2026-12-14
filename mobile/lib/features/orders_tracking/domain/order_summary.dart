@@ -84,6 +84,13 @@ class OrderDetail {
     this.couponCode,
     this.placedAt,
     this.address,
+    this.direct = const [],
+    this.allDirect = false,
+    this.hold = false,
+    this.until,
+    this.timeline = const {},
+    this.inspection,
+    this.number,
   });
 
   final String id;
@@ -96,6 +103,12 @@ class OrderDetail {
   final String? couponCode;
   final DateTime? placedAt;
   final OrderAddress? address;
+  final List<Parcel> direct;
+  final bool allDirect, hold;
+  final DateTime? until;
+  final Map<String, DateTime?> timeline;
+  final Inspection? inspection;
+  final String? number;
 
   /// The backend accepts a cancellation only before processing starts.
   bool get cancellable => status == 'pending_payment' || status == 'paid';
@@ -109,4 +122,18 @@ abstract interface class OrdersRepository {
 
   /// `POST /api/buyer/orders/:id/cancel`; 409 once processing has started.
   Future<void> cancel(String id);
+}
+
+typedef Parcel = ({String state, String label, List<String> items, List<({String carrier, String number, String url})> tracking});
+typedef Inspection = ({bool requested, int photos, int revision, String review, String note});
+typedef Conversation = ({Map<String, String> shops, List<({String name, String text})> messages});
+
+abstract interface class OrderActions {
+  Future<Conversation> messages(String id);
+  Future<Set<String>> reviewed(String id);
+  Future<List<int>> photo(String id, int index, int revision);
+  Future<List<int>> invoice(String id);
+  Future<void> send(String id, String thread, String text, String key);
+  Future<void> decide(String id, int revision, bool ok, String note, String key);
+  Future<void> review(String id, String listing, int rating, String text, List<String> photos, String key);
 }

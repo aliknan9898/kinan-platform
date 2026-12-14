@@ -1,6 +1,8 @@
 // Copyright (c) 2026 Ali Almadhoun Mohammed Kinan. All rights reserved.
 // Proprietary and confidential. See LICENSE.
 
+import 'order_sections.dart';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart' show DateFormat;
 import 'package:material_ui/material_ui.dart';
@@ -484,6 +486,7 @@ class _OrderContentsState extends ConsumerState<_OrderContents> {
       key: const Key('order.contents'),
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
+        OrderSections(order: detail),
         if (detail.placedAt != null)
           Text(t.ordPlaced(DateFormat.yMMMd(lang).add_Hm().format(detail.placedAt!.toLocal())), style: type.body(size: 14, color: k.muted)),
         const SizedBox(height: AppSpacing.md),
@@ -558,6 +561,7 @@ class _OrderContentsState extends ConsumerState<_OrderContents> {
             ),
           ),
         ],
+        OrderSections(order: detail, afterLines: true),
         if (detail.cancellable) ...[
           const SizedBox(height: AppSpacing.md),
           KButton(

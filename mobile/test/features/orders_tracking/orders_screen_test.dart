@@ -19,7 +19,7 @@ void main() {
   const me = SessionUser(id: 'u1', email: 'a@example.test', name: 'Ali', role: 'buyer');
 
   var status = 'paid';
-  final order = {
+  final order = <String, Object?>{
     'id': 'ord_abcdef123456',
     'currency': 'usd',
     'subtotal': 31.98,
@@ -52,6 +52,12 @@ void main() {
   Future<TestApp> open(WidgetTester tester, List<Object> orders) async {
     final app = TestApp(
       (o, _) => switch ('${o.method} ${o.uri.path}') {
+        'GET /api/buyer/reviews' => json(200, []),
+        'GET /api/buyer/orders/ord_abcdef123456/messages' => json(200, {
+          'messages': [
+            {'text': 'Hello buyer'},
+          ],
+        }),
         'GET /api/buyer/orders' => json(200, orders),
         'GET /api/buyer/orders/ord_abcdef123456' => json(200, {...order, 'status': status}),
         'GET /api/v1/orders/ord_abcdef123456/tracking' => json(200, {
@@ -124,6 +130,7 @@ void main() {
     expect(find.textContaining('1 High St'), findsOneWidget);
 
     await tester.ensureVisible(find.byKey(const Key('order.cancel')));
+    await tester.pumpAndSettle();
     await tester.tap(find.byKey(const Key('order.cancel')));
     await tester.pumpAndSettle();
     expect(find.text('Cancel this order? If you already paid, you will be refunded.'), findsOneWidget);
@@ -132,5 +139,57 @@ void main() {
     expect(app.adapter.to('/api/buyer/orders/ord_abcdef123456/cancel'), hasLength(1));
     expect(find.byKey(const Key('order.cancel')), findsNothing, reason: 'a cancelled order cannot be cancelled again');
     expect(app.container.read(orderDetailProvider('ord_abcdef123456')).value?.status, 'cancelled');
+  });
+
+  testWidgets('journey, delivery, warehouse, inspection, invoice, reviews and support', (tester) async {
+    status = 'delivered';
+    order.addAll({
+      'hold': true,
+      'direct': [
+        {
+          'items': ['Scarf'],
+          'label': 'Sent',
+          'tracking': [
+            {'number': 'AB12', 'url': 'https://example.test/'},
+          ],
+        },
+      ],
+      'qc': {'requested': true, 'photos': 0},
+    });
+    final app = await open(tester, [
+      {...order, 'status': status},
+    ]);
+    await tester.tap(find.byKey(const Key('orders.ord_abcdef123456')));
+    await tester.pumpAndSettle();
+    for (final label in [
+      'Order confirmed',
+      'Separate parcel',
+      'Track parcel',
+      'Stored in our warehouse',
+      'Photo inspection requested',
+      'Invoice (PDF)',
+      'Write a review',
+      'Messages',
+    ]) {
+      expect(find.textContaining(label), findsWidgets);
+    }
+    Future<void> tap(String label) async {
+      final f = find.text(label);
+      await tester.ensureVisible(f);
+      await tester.pumpAndSettle();
+      await tester.tap(f);
+      await tester.pumpAndSettle();
+    }
+
+    await tap('Report a delivery problem');
+    await tester.enterText(find.byType(TextField).last, 'Late');
+    await tester.pumpAndSettle();
+    await tap('Send');
+    expect(app.adapter.to('/api/buyer/orders/ord_abcdef123456/messages').where((c) => c.method == 'POST').single.data, {
+      'thread': 'kinan',
+      'text': 'Parcel is late\nLate',
+    });
+    await tap('Messages');
+    expect(find.textContaining('Hello buyer'), findsOneWidget);
   });
 }

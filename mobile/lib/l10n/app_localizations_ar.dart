@@ -1294,4 +1294,85 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get ordKeep => 'الإبقاء على الطلب';
+
+  @override
+  String get journeyPaid => 'تم تأكيد الطلب';
+
+  @override
+  String get journeyPrep => 'جارٍ تجهيز طلبك';
+
+  @override
+  String get journeyCheck => 'فحص الجودة';
+
+  @override
+  String get journeyPacked => 'تم الفحص والتغليف';
+
+  @override
+  String get journeySent => 'تم الشحن — في الطريق إليك';
+
+  @override
+  String get journeyDirect => 'في الطريق إليك';
+
+  @override
+  String get parcelSeparate => 'طرد منفصل';
+
+  @override
+  String get parcelDelivery => 'التوصيل';
+
+  @override
+  String get parcelTrack => 'تتبع الطرد';
+
+  @override
+  String get orderHeld => 'مخزّن في مستودعنا';
+
+  @override
+  String get qcTitle => 'صور من مستودعنا';
+
+  @override
+  String get qcWait => 'تم طلب الفحص بالصور';
+
+  @override
+  String get qcAccept => 'كل شيء جيد — اشحنه';
+
+  @override
+  String get qcProblem => 'الإبلاغ عن مشكلة';
+
+  @override
+  String get deliveryIssue => 'الإبلاغ عن مشكلة في التوصيل';
+
+  @override
+  String get parcelLate => 'تأخر الطرد';
+
+  @override
+  String get parcelMissing => 'تم تسجيله كمُسلّم ولم أستلمه';
+
+  @override
+  String get parcelDamage => 'وصل الطرد تالفًا';
+
+  @override
+  String get parcelOther => 'مشكلة توصيل أخرى';
+
+  @override
+  String get parcelAll => 'الطلب بالكامل';
+
+  @override
+  String get orderChat => 'الرسائل';
+
+  @override
+  String get orderSupport => 'دعم كنان';
+
+  @override
+  String get orderSend => 'إرسال';
+
+  @override
+  String get orderReview => 'اكتب تقييمًا';
+
+  @override
+  String get orderGallery => 'من المعرض';
+
+  @override
+  String get orderInvoice => 'الفاتورة (PDF)';
+
+  @override
+  String get orderSent => 'تم الإرسال';
 }

@@ -169,6 +169,7 @@
 - **قيد مهم:** لا تغيّر مفتاح idempotency، ولا تضف إعادة محاولة لطلب الدفع.
 
 ### TASK-007
+- **CX-01** Added journey, direct parcels, storage, inspection, reports, threads, reviews and authenticated PDF sharing. Device checks pending.
 - **العنوان:** صفحة تفاصيل الطلب كاملة كما في الموقع
 - **الأولوية:** P1
 - **المنصة:** Android و iOS

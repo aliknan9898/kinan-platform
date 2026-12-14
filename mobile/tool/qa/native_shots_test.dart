@@ -117,7 +117,7 @@ void main() {
     File('$_out/$name.png').writeAsBytesSync(bytes!);
     // Unmount so live widgets (countdowns, carousels) leave no pending timers behind.
     await tester.pumpWidget(const SizedBox.shrink());
-    await tester.pump(const Duration(seconds: 2));
+    await tester.pump(const Duration(seconds: 16));
   }
 
   setUpAll(_loadFonts);

@@ -1,7 +1,7 @@
 // Copyright (c) 2026 Ali Almadhoun Mohammed Kinan. All rights reserved.
 // Proprietary and confidential. See LICENSE.
 
-import 'package:dio/dio.dart' show Options;
+import 'package:dio/dio.dart' show Options, ResponseType;
 
 import '../error/api_exception.dart';
 import '../money/money.dart';
@@ -46,6 +46,11 @@ abstract final class KinanPaths {
   static const rma = 'v1/rma';
 
   // Orders and card payment (Stripe PaymentIntent of the order)
+  static const buyerReviews = 'buyer/reviews';
+  static String messages(String id) => '${order(id)}/messages';
+  static String orderReviews(String id) => '${order(id)}/reviews';
+  static String qc(String id) => '${order(id)}/qc';
+  static String invoice(Uri origin, String id) => origin.resolve('/invoice/${Uri.encodeComponent(id)}.pdf').toString();
   static String order(String id) => 'buyer/orders/${Uri.encodeComponent(id)}';
   static String orderCancel(String id) => 'buyer/orders/${Uri.encodeComponent(id)}/cancel';
   static String cardPayment(String orderId) => 'buyer/orders/${Uri.encodeComponent(orderId)}/card-payment';
@@ -122,6 +127,8 @@ class KinanApiClient {
   KinanApiClient(this._api);
   final ApiClient _api;
 
+  Future<List<int>> bytes(String path) =>
+      _api.get<List<int>>(path, options: Options(responseType: ResponseType.bytes, followRedirects: false));
   Future<T> getObject<T>(String path, T Function(JsonReader r) decode, {Map<String, dynamic>? query}) async =>
       decode(JsonReader(_object(await _api.get<Object?>(path, query: query))));
 

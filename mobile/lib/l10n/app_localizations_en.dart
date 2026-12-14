@@ -1281,4 +1281,85 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get ordKeep => 'Keep order';
+
+  @override
+  String get journeyPaid => 'Order confirmed';
+
+  @override
+  String get journeyPrep => 'Preparing your order';
+
+  @override
+  String get journeyCheck => 'Quality check';
+
+  @override
+  String get journeyPacked => 'Checked and packed';
+
+  @override
+  String get journeySent => 'Dispatched — in transit to you';
+
+  @override
+  String get journeyDirect => 'On its way to you';
+
+  @override
+  String get parcelSeparate => 'Separate parcel';
+
+  @override
+  String get parcelDelivery => 'Delivery';
+
+  @override
+  String get parcelTrack => 'Track parcel';
+
+  @override
+  String get orderHeld => 'Stored in our warehouse';
+
+  @override
+  String get qcTitle => 'Photos from our warehouse';
+
+  @override
+  String get qcWait => 'Photo inspection requested';
+
+  @override
+  String get qcAccept => 'Looks good — ship it';
+
+  @override
+  String get qcProblem => 'Report a problem';
+
+  @override
+  String get deliveryIssue => 'Report a delivery problem';
+
+  @override
+  String get parcelLate => 'Parcel is late';
+
+  @override
+  String get parcelMissing => 'Marked delivered but not received';
+
+  @override
+  String get parcelDamage => 'Parcel arrived damaged';
+
+  @override
+  String get parcelOther => 'Other delivery problem';
+
+  @override
+  String get parcelAll => 'Entire order';
+
+  @override
+  String get orderChat => 'Messages';
+
+  @override
+  String get orderSupport => 'Kinan support';
+
+  @override
+  String get orderSend => 'Send';
+
+  @override
+  String get orderReview => 'Write a review';
+
+  @override
+  String get orderGallery => 'From gallery';
+
+  @override
+  String get orderInvoice => 'Invoice (PDF)';
+
+  @override
+  String get orderSent => 'Sent';
 }

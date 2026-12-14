@@ -2482,6 +2482,168 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Keep order'**
   String get ordKeep;
+
+  /// No description provided for @journeyPaid.
+  ///
+  /// In en, this message translates to:
+  /// **'Order confirmed'**
+  String get journeyPaid;
+
+  /// No description provided for @journeyPrep.
+  ///
+  /// In en, this message translates to:
+  /// **'Preparing your order'**
+  String get journeyPrep;
+
+  /// No description provided for @journeyCheck.
+  ///
+  /// In en, this message translates to:
+  /// **'Quality check'**
+  String get journeyCheck;
+
+  /// No description provided for @journeyPacked.
+  ///
+  /// In en, this message translates to:
+  /// **'Checked and packed'**
+  String get journeyPacked;
+
+  /// No description provided for @journeySent.
+  ///
+  /// In en, this message translates to:
+  /// **'Dispatched — in transit to you'**
+  String get journeySent;
+
+  /// No description provided for @journeyDirect.
+  ///
+  /// In en, this message translates to:
+  /// **'On its way to you'**
+  String get journeyDirect;
+
+  /// No description provided for @parcelSeparate.
+  ///
+  /// In en, this message translates to:
+  /// **'Separate parcel'**
+  String get parcelSeparate;
+
+  /// No description provided for @parcelDelivery.
+  ///
+  /// In en, this message translates to:
+  /// **'Delivery'**
+  String get parcelDelivery;
+
+  /// No description provided for @parcelTrack.
+  ///
+  /// In en, this message translates to:
+  /// **'Track parcel'**
+  String get parcelTrack;
+
+  /// No description provided for @orderHeld.
+  ///
+  /// In en, this message translates to:
+  /// **'Stored in our warehouse'**
+  String get orderHeld;
+
+  /// No description provided for @qcTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Photos from our warehouse'**
+  String get qcTitle;
+
+  /// No description provided for @qcWait.
+  ///
+  /// In en, this message translates to:
+  /// **'Photo inspection requested'**
+  String get qcWait;
+
+  /// No description provided for @qcAccept.
+  ///
+  /// In en, this message translates to:
+  /// **'Looks good — ship it'**
+  String get qcAccept;
+
+  /// No description provided for @qcProblem.
+  ///
+  /// In en, this message translates to:
+  /// **'Report a problem'**
+  String get qcProblem;
+
+  /// No description provided for @deliveryIssue.
+  ///
+  /// In en, this message translates to:
+  /// **'Report a delivery problem'**
+  String get deliveryIssue;
+
+  /// No description provided for @parcelLate.
+  ///
+  /// In en, this message translates to:
+  /// **'Parcel is late'**
+  String get parcelLate;
+
+  /// No description provided for @parcelMissing.
+  ///
+  /// In en, this message translates to:
+  /// **'Marked delivered but not received'**
+  String get parcelMissing;
+
+  /// No description provided for @parcelDamage.
+  ///
+  /// In en, this message translates to:
+  /// **'Parcel arrived damaged'**
+  String get parcelDamage;
+
+  /// No description provided for @parcelOther.
+  ///
+  /// In en, this message translates to:
+  /// **'Other delivery problem'**
+  String get parcelOther;
+
+  /// No description provided for @parcelAll.
+  ///
+  /// In en, this message translates to:
+  /// **'Entire order'**
+  String get parcelAll;
+
+  /// No description provided for @orderChat.
+  ///
+  /// In en, this message translates to:
+  /// **'Messages'**
+  String get orderChat;
+
+  /// No description provided for @orderSupport.
+  ///
+  /// In en, this message translates to:
+  /// **'Kinan support'**
+  String get orderSupport;
+
+  /// No description provided for @orderSend.
+  ///
+  /// In en, this message translates to:
+  /// **'Send'**
+  String get orderSend;
+
+  /// No description provided for @orderReview.
+  ///
+  /// In en, this message translates to:
+  /// **'Write a review'**
+  String get orderReview;
+
+  /// No description provided for @orderGallery.
+  ///
+  /// In en, this message translates to:
+  /// **'From gallery'**
+  String get orderGallery;
+
+  /// No description provided for @orderInvoice.
+  ///
+  /// In en, this message translates to:
+  /// **'Invoice (PDF)'**
+  String get orderInvoice;
+
+  /// No description provided for @orderSent.
+  ///
+  /// In en, this message translates to:
+  /// **'Sent'**
+  String get orderSent;
 }
 
 class _AppLocalizationsDelegate extends LocalizationsDelegate<AppLocalizations> {

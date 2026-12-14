@@ -1,6 +1,8 @@
 // Copyright (c) 2026 Ali Almadhoun Mohammed Kinan. All rights reserved.
 // Proprietary and confidential. See LICENSE.
 
+import '../../core/ui/site_links.dart';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/di/providers.dart';
@@ -30,4 +32,15 @@ final orderTrackingProvider = FutureProvider.autoDispose.family<OrderTracking, S
 /// The order as bought: lines, amounts and delivery address.
 final orderDetailProvider = FutureProvider.autoDispose.family<OrderDetail, String>(
   (ref, id) => ref.watch(ordersRepositoryProvider).detail(id),
+);
+
+final orderActionsProvider = Provider<OrderActions>(
+  (ref) => OrderActionsImpl(ref.watch(kinanApiClientProvider), ref.watch(siteOriginProvider)),
+);
+final conversationProvider = FutureProvider.autoDispose.family<Conversation, String>(
+  (ref, id) => ref.watch(orderActionsProvider).messages(id),
+);
+final reviewedProvider = FutureProvider.autoDispose.family<Set<String>, String>((ref, id) => ref.watch(orderActionsProvider).reviewed(id));
+final inspectionProvider = FutureProvider.autoDispose.family<List<int>, (String, int, int)>(
+  (ref, p) => ref.watch(orderActionsProvider).photo(p.$1, p.$2, p.$3),
 );
