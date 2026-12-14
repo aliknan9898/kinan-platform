@@ -81,4 +81,19 @@ class SellerOrdersRepositoryImpl implements SellerOrdersRepository {
 
   @override
   Future<int> hideCancelled() => _api.postObject(SellerPaths.hideCancelledOrders, null, (r) => r.intOrNull('hidden') ?? 0);
+
+  static OrderMessage decodeMessage(JsonReader r) => OrderMessage(
+    id: r.str('id'),
+    fromSeller: r.strOrNull('from') == 'seller',
+    name: r.strOrNull('name') ?? '',
+    text: r.str('text'),
+    at: r.timeOrNull('at'),
+  );
+
+  @override
+  Future<List<OrderMessage>> messages(String orderId) => _api.getList(SellerPaths.orderMessages(orderId), decodeMessage);
+
+  @override
+  Future<OrderMessage> sendMessage(String orderId, String text, String idempotencyKey) =>
+      _api.postObject(SellerPaths.orderMessages(orderId), {'text': text}, decodeMessage, idempotencyKey: idempotencyKey);
 }

@@ -88,6 +88,18 @@ void main() {
     });
   });
 
+  test('order messages: own replies are marked, times are UTC epoch milliseconds', () {
+    final mine = SellerOrdersRepositoryImpl.decodeMessage(
+      const JsonReader({'id': 'm2', 'from': 'seller', 'name': 'Shop', 'text': 'Hi', 'at': 1767225600000}),
+    );
+    expect(mine.fromSeller, isTrue);
+    expect(mine.at, DateTime.utc(2026));
+    final theirs = SellerOrdersRepositoryImpl.decodeMessage(const JsonReader({'id': 'm1', 'from': 'staff', 'text': 'Hello'}));
+    expect(theirs.fromSeller, isFalse);
+    expect(theirs.name, '');
+    expect(theirs.at, isNull);
+  });
+
   test('statement periods match the website (UTC, month edges)', () {
     final jan = DateTime.utc(2027, 1, 15, 23, 30);
     expect(statementRange(StatementPeriod.thisMonth, jan), (DateTime.utc(2027, 1, 1), DateTime.utc(2027, 1, 15)));

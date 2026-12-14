@@ -1144,6 +1144,36 @@ abstract class SellerLocalizations {
   /// In en, this message translates to:
   /// **'The start date is after the end date'**
   String get statementDates;
+
+  /// No description provided for @messages.
+  ///
+  /// In en, this message translates to:
+  /// **'Messages'**
+  String get messages;
+
+  /// No description provided for @send.
+  ///
+  /// In en, this message translates to:
+  /// **'Send'**
+  String get send;
+
+  /// No description provided for @you.
+  ///
+  /// In en, this message translates to:
+  /// **'You'**
+  String get you;
+
+  /// No description provided for @writeToCustomer.
+  ///
+  /// In en, this message translates to:
+  /// **'Write to the customer'**
+  String get writeToCustomer;
+
+  /// No description provided for @noOrderMessages.
+  ///
+  /// In en, this message translates to:
+  /// **'No messages yet. Customers can write to you about this order.'**
+  String get noOrderMessages;
 }
 
 class _SellerLocalizationsDelegate extends LocalizationsDelegate<SellerLocalizations> {

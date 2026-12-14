@@ -61,6 +61,18 @@ class SellerOrder {
   int get itemCount => lines.fold(0, (n, l) => n + l.qty);
 }
 
+/// One message in the seller's thread of an order (`messages.view` in src/services/messages.js).
+class OrderMessage {
+  const OrderMessage({required this.id, required this.fromSeller, required this.name, required this.text, this.at});
+  final String id;
+
+  /// Written by this shop (website shows "You"); otherwise the customer or Kinan support.
+  final bool fromSeller;
+  final String name;
+  final String text;
+  final DateTime? at;
+}
+
 class SellerPage<T> {
   const SellerPage({required this.items, required this.page, required this.pages, required this.total});
   final List<T> items;
@@ -78,4 +90,10 @@ abstract interface class SellerOrdersRepository {
 
   /// `POST /api/seller/orders/hide-cancelled`; returns how many were removed from the list.
   Future<int> hideCancelled();
+
+  /// `GET /api/seller/orders/:id/messages` — only this shop's thread, oldest first.
+  Future<List<OrderMessage>> messages(String orderId);
+
+  /// `POST /api/seller/orders/:id/messages` `{text}` (trimmed, at most 2000 characters; 30 an hour).
+  Future<OrderMessage> sendMessage(String orderId, String text, String idempotencyKey);
 }

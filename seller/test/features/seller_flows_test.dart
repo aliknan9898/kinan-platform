@@ -403,4 +403,68 @@ void main() {
     expect(app.shared, hasLength(1));
     expect(find.text('Could not make the statement'), findsOneWidget);
   });
+
+  testWidgets('order messages: the thread opens, an empty reply is not sent, a retry keeps its key', (tester) async {
+    const id = 'ord_0000abcd1234';
+    final thread = <Map<String, dynamic>>[
+      {'id': 'm1', 'order_id': id, 'thread': 'sel_1', 'from': 'buyer', 'name': 'Sara', 'text': 'Is it blue?', 'at': 1767225600000},
+    ];
+    var posts = 0;
+    final app = SellerTestApp(
+      backend(
+        extra: (o) => switch ((o.method, o.uri.path)) {
+          ('GET', '/api/seller/orders/$id/messages') => json(200, thread),
+          ('POST', '/api/seller/orders/$id/messages') when ++posts == 1 => json(429, {'error': 'Too many messages — please wait a little'}),
+          ('POST', '/api/seller/orders/$id/messages') => () {
+            final m = {
+              'id': 'm2',
+              'order_id': id,
+              'thread': 'sel_1',
+              'from': 'seller',
+              'name': 'Kinan Test',
+              'text': body(o.data)['text'],
+              'at': 1767229200000,
+            };
+            thread.add(m);
+            return json(200, m);
+          }(),
+          _ => null,
+        },
+      ),
+      session: const AuthTokens(accessToken: 'tok-1'),
+    );
+    addTearDown(app.dispose);
+    await app.pump(tester);
+    await tester.tap(find.byKey(const Key('tab.orders')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('order.$id')));
+    await tester.pumpAndSettle();
+    expect(app.adapter.to('/api/seller/orders/$id/messages'), isEmpty, reason: 'the thread loads only when opened');
+    await tapClear(tester, find.byKey(const Key('order.$id.messages')));
+    await tester.pumpAndSettle();
+    expect(find.text('Is it blue?'), findsOneWidget);
+    expect(find.textContaining('Sara', findRichText: true), findsOneWidget);
+
+    await tapClear(tester, find.byKey(const Key('order.$id.send')));
+    await tester.pumpAndSettle();
+    expect(app.adapter.calls.where((c) => c.method == 'POST'), isEmpty, reason: 'nothing to send');
+
+    await tester.enterText(find.byKey(const Key('order.$id.message')), '  Yes, navy blue  ');
+    await tapClear(tester, find.byKey(const Key('order.$id.send')));
+    await tester.pumpAndSettle();
+    expect(find.text('Too many messages — please wait a little'), findsOneWidget);
+    await tester.pump(const Duration(seconds: 6));
+    await tester.pumpAndSettle();
+    await tapClear(tester, find.byKey(const Key('order.$id.send')));
+    await tester.pumpAndSettle();
+
+    final sent = app.adapter.calls.where((c) => c.method == 'POST').toList();
+    expect(sent, hasLength(2));
+    expect(body(sent.last.data), {'text': 'Yes, navy blue'});
+    expect(sent.first.headers['Idempotency-Key'], isNotNull);
+    expect(sent.last.headers['Idempotency-Key'], sent.first.headers['Idempotency-Key']);
+    expect(find.text('Yes, navy blue'), findsOneWidget);
+    expect(find.textContaining('You', findRichText: true), findsOneWidget);
+    expect(tester.widget<TextField>(find.byKey(const Key('order.$id.message'))).controller!.text, isEmpty);
+  });
 }

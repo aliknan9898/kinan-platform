@@ -568,4 +568,19 @@ class SellerLocalizationsEn extends SellerLocalizations {
 
   @override
   String get statementDates => 'The start date is after the end date';
+
+  @override
+  String get messages => 'Messages';
+
+  @override
+  String get send => 'Send';
+
+  @override
+  String get you => 'You';
+
+  @override
+  String get writeToCustomer => 'Write to the customer';
+
+  @override
+  String get noOrderMessages => 'No messages yet. Customers can write to you about this order.';
 }

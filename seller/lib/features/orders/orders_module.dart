@@ -15,3 +15,8 @@ final sellerOrdersRepositoryProvider = Provider<SellerOrdersRepository>(
 final sellerOrdersProvider = FutureProvider.autoDispose.family<SellerPage<SellerOrder>, int>(
   (ref, page) => ref.watch(sellerOrdersRepositoryProvider).page(page),
 );
+
+/// The shop's message thread with the customer for one order.
+final orderMessagesProvider = FutureProvider.autoDispose.family<List<OrderMessage>, String>(
+  (ref, orderId) => ref.watch(sellerOrdersRepositoryProvider).messages(orderId),
+);

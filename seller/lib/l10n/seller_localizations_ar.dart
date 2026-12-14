@@ -565,4 +565,19 @@ class SellerLocalizationsAr extends SellerLocalizations {
 
   @override
   String get statementDates => 'تاريخ البداية بعد تاريخ النهاية';
+
+  @override
+  String get messages => 'الرسائل';
+
+  @override
+  String get send => 'إرسال';
+
+  @override
+  String get you => 'أنت';
+
+  @override
+  String get writeToCustomer => 'اكتب للعميل';
+
+  @override
+  String get noOrderMessages => 'لا توجد رسائل بعد. يمكن للعملاء مراسلتك بخصوص هذا الطلب.';
 }

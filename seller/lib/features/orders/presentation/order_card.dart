@@ -10,6 +10,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../l10n/seller_localizations.dart';
 import '../domain/seller_order.dart';
+import 'order_messages.dart';
 
 String orderRef(String id) => (id.length > 8 ? id.substring(id.length - 8) : id).toUpperCase();
 
@@ -34,7 +35,7 @@ PillTone _purchaseTone(SellerPurchase p) {
 
 /// Website `orderRow()`: thumbnail, first title (+N), "#REF · date · N items", revenue and status pills; opens to the
 /// lines and the supplier purchase.
-class SellerOrderCard extends StatelessWidget {
+class SellerOrderCard extends StatefulWidget {
   const SellerOrderCard({super.key, required this.order, this.onRemove});
   final SellerOrder order;
 
@@ -42,7 +43,16 @@ class SellerOrderCard extends StatelessWidget {
   final VoidCallback? onRemove;
 
   @override
+  State<SellerOrderCard> createState() => _SellerOrderCardState();
+}
+
+class _SellerOrderCardState extends State<SellerOrderCard> {
+  bool _messages = false;
+
+  @override
   Widget build(BuildContext context) {
+    final order = widget.order;
+    final onRemove = widget.onRemove;
     final t = SellerLocalizations.of(context);
     final k = context.k;
     final type = KinanType.of(context);
@@ -146,6 +156,24 @@ class SellerOrderCard extends StatelessWidget {
                 ),
               ),
             if (p?.error != null) Text(p!.error!, style: type.body(size: 12, color: k.bad)),
+            Align(
+              alignment: AlignmentDirectional.centerStart,
+              child: Padding(
+                padding: const EdgeInsetsDirectional.only(top: AppSpacing.sm),
+                child: KButton(
+                  key: Key('order.${o.id}.messages'),
+                  label: t.messages,
+                  small: true,
+                  variant: KButtonVariant.quiet,
+                  onPressed: () => setState(() => _messages = !_messages),
+                ),
+              ),
+            ),
+            if (_messages)
+              Padding(
+                padding: const EdgeInsetsDirectional.only(top: AppSpacing.sm),
+                child: OrderMessagesBox(orderId: o.id),
+              ),
             if (onRemove != null)
               Align(
                 alignment: AlignmentDirectional.centerStart,

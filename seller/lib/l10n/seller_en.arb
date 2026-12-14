@@ -274,5 +274,10 @@
   "dateTo": "To",
   "downloadPdf": "Download PDF",
   "statementFailed": "Could not make the statement",
-  "statementDates": "The start date is after the end date"
+  "statementDates": "The start date is after the end date",
+  "messages": "Messages",
+  "send": "Send",
+  "you": "You",
+  "writeToCustomer": "Write to the customer",
+  "noOrderMessages": "No messages yet. Customers can write to you about this order."
 }
