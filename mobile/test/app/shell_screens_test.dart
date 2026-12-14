@@ -5,7 +5,12 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:kinan_shop/app.dart';
+import 'package:kinan_shop/features/catalog/presentation/photo_screen.dart';
+import 'package:kinan_shop/core/session/auth_state.dart';
+import 'package:kinan_shop/core/session/session_controller.dart';
+import 'package:kinan_shop/features/cart_checkout/presentation/checkout_screen.dart';
 import 'package:kinan_shop/core/money/money.dart';
+import 'package:kinan_shop/core/ui/kinan_ui.dart';
 import 'package:kinan_shop/core/ui/widgets.dart';
 import 'package:kinan_shop/features/cart_checkout/cart_module.dart';
 import 'package:kinan_shop/features/cart_checkout/domain/cart_line.dart';
@@ -25,6 +30,50 @@ void main() {
   Future<TestApp> start(WidgetTester tester) async {
     final app = TestApp((o, _) {
       final route = '${o.method} ${o.uri.path}';
+      if (route == 'GET /api/buyer/addresses') {
+        return json(200, {
+          'addresses': [
+            {'id': 'a', 'name': 'Ada', 'line1': '12 Road', 'country_code': 'GB', 'city': 'London'},
+          ],
+        });
+      }
+      if (route == 'POST /api/track') {
+        if ((o.data as Map<String, dynamic>)['ref'] == 'BAD') return json(404, {'error': 'Order not found'});
+        return json(200, {
+          'ref': 'ABC12345',
+          'status': 'shipped',
+          'parcels': [
+            {
+              'label': 'Parcel',
+              'track': {
+                'events': [
+                  {'text': 'In transit'},
+                ],
+              },
+            },
+          ],
+        });
+      }
+      if (route == 'POST /api/search/image') return json(200, {'query': 'Lamp'});
+      if (route == 'POST /api/search/image/products') {
+        return json(200, {
+          'items': [
+            {'title': 'Blue lamp', 'ref': 'x', 'price_status': 'pending'},
+          ],
+        });
+      }
+      if (route == 'POST /api/search/image/quotes') {
+        return json(200, {
+          'quotes': [
+            {'ref': 'x', 'price': 7.5, 'currency': 'GBP'},
+          ],
+        });
+      }
+      if (route == 'GET /api/shops' && o.uri.queryParameters['q'] == 'lamp') {
+        return json(200, [
+          {'id': 'sel_1', 'name': 'Lamp Studio'},
+        ]);
+      }
       if (route == 'GET /api/catalog') return json(200, catalog);
       if (route == 'GET /api/config/public') {
         return json(200, {
@@ -47,12 +96,14 @@ void main() {
     expect(formatMoney(const Money(125000, 'GBP')), '£1,250.00');
   });
 
-  testWidgets('a guest lands on the catalogue with the DDP promise and four tabs, no sign-in asked', (tester) async {
+  testWidgets('a guest lands on the catalogue with the website header and its four tabs, no sign-in asked', (tester) async {
     await start(tester);
-    expect(find.text('KINAN'), findsOneWidget);
+    expect(find.byType(KBrand), findsOneWidget);
     expect(find.text('Desk lamp'), findsOneWidget);
-    expect(find.text('Duties & taxes included'), findsWidgets);
-    for (final k in ['tab.home', 'tab.search', 'tab.cart', 'tab.account']) {
+    expect(find.byKey(const Key('search.field')), findsOneWidget);
+    expect(find.byKey(const Key('country.chip')), findsOneWidget);
+    expect(find.text('Product price · shipping excluded'), findsWidgets, reason: 'no delivery country chosen yet');
+    for (final k in ['tab.shop', 'tab.cart', 'tab.orders', 'tab.account']) {
       expect(find.byKey(Key(k)), findsOneWidget);
     }
     expect(find.byKey(const Key('signin.google')), findsNothing);
@@ -86,5 +137,68 @@ void main() {
     await tester.tap(find.byKey(const Key('product.lst_1')));
     await tester.pumpAndSettle();
     expect(find.byType(ProductScreen), findsOneWidget);
+  });
+
+  testWidgets('checkout selects saved address without starting payment', (tester) async {
+    final app = await start(tester);
+    await app.container
+        .read(sessionProvider.notifier)
+        .signedIn(const SessionUser(id: 'u', email: 'a@example.test', name: 'Ada', role: 'buyer'));
+    await tester.pumpAndSettle();
+    Navigator.of(tester.element(find.byType(KBrand).first)).push(CheckoutScreen.route()).ignore();
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('12 Road · London'));
+    await tester.pumpAndSettle();
+    expect(find.text('12 Road'), findsOneWidget);
+    expect(find.byKey(const Key('checkout.pay')), findsOneWidget);
+    expect(app.adapter.to('/api/buyer/checkout'), isEmpty);
+  });
+
+  testWidgets('guest tracking validates, handles missing order and shows events', (tester) async {
+    final app = await start(tester);
+    await tester.tap(find.byKey(const Key('tab.orders')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Track order'));
+    await tester.pumpAndSettle();
+    Future<void> submit() async {
+      await tester.tap(find.byKey(const Key('track.submit')));
+      await tester.pumpAndSettle();
+    }
+
+    await submit();
+    expect(app.adapter.to('/api/track'), isEmpty);
+    await tester.enterText(find.byKey(const Key('track.email')), 'user@example.test');
+    await tester.enterText(find.byKey(const Key('track.ref')), 'BAD');
+    await submit();
+    expect(find.text('Order not found'), findsOneWidget);
+    await tester.enterText(find.byKey(const Key('track.ref')), 'ABC12345');
+    await submit();
+    expect(find.text('In transit'), findsOneWidget);
+    expect(app.adapter.to('/api/track').last.data, {'ref': 'ABC12345', 'email': 'user@example.test'});
+  });
+
+  testWidgets('photo results decode the quote for each product', (tester) async {
+    final app = await start(tester);
+    expect(find.byKey(const Key('search.photo')), findsOneWidget);
+    Navigator.of(tester.element(find.byType(KBrand).first))
+        .push(
+          MaterialPageRoute<void>(
+            builder: (_) => const PhotoScreen(image: 'fixture', small: 'small'),
+          ),
+        )
+        .ignore();
+    await tester.pumpAndSettle();
+    expect(find.text('Blue lamp'), findsOneWidget);
+    expect(find.textContaining('7.50', findRichText: true), findsWidgets);
+    expect(app.adapter.to('/api/search/image/quotes').single.data, {
+      'refs': ['x'],
+    });
+  });
+
+  testWidgets('typing shows matching shops below search', (tester) async {
+    await start(tester);
+    await tester.enterText(find.byKey(const Key('search.field')), 'lamp');
+    await tester.pumpAndSettle();
+    expect(find.text('Lamp Studio'), findsOneWidget);
   });
 }

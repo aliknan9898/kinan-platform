@@ -1,16 +1,18 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:tools="http://schemas.android.com/tools">
-    <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION"/>
-    <uses-permission android:name="android.permission.POST_NOTIFICATIONS"/>
-    <uses-feature android:name="android.hardware.camera" android:required="false"/>
+    <!-- Permissions (audited): INTERNET is ours. Plugins add only normal permissions plus POST_NOTIFICATIONS
+         (firebase_messaging; asked after sign-in, Android 13+). No location, contacts, phone, camera or storage / media
+         permissions: RMA photos and videos use the system Photo Picker and the camera app through an intent.
+         The removals below keep any library from adding them back in the merged manifest (Google Play photo &
+         video permissions policy). See mobile/CLAUDE.md before changing this list. -->
     <uses-permission android:name="android.permission.INTERNET"/>
     <uses-permission android:name="android.permission.READ_EXTERNAL_STORAGE" tools:node="remove"/>
     <uses-permission android:name="android.permission.WRITE_EXTERNAL_STORAGE" tools:node="remove"/>
-    <uses-permission android:name="android.permission.READ_MEDIA_IMAGES"/>
+    <uses-permission android:name="android.permission.READ_MEDIA_IMAGES" tools:node="remove"/>
     <uses-permission android:name="android.permission.READ_MEDIA_VIDEO" tools:node="remove"/>
     <uses-permission android:name="android.permission.READ_MEDIA_AUDIO" tools:node="remove"/>
     <uses-permission android:name="android.permission.READ_MEDIA_VISUAL_USER_SELECTED" tools:node="remove"/>
-    <uses-permission android:name="android.permission.CAMERA"/>
+    <uses-permission android:name="android.permission.CAMERA" tools:node="remove"/>
     <!-- No advertising ID (no ads, no tracking). -->
     <uses-permission android:name="com.google.android.gms.permission.AD_ID" tools:node="remove"/>
     <application
@@ -19,7 +21,8 @@
         android:fullBackupContent="false"
         android:dataExtractionRules="@xml/data_extraction_rules"
         android:name="${applicationName}"
-        android:icon="@mipmap/ic_launcher">
+        android:icon="@mipmap/ic_launcher"
+        android:enableOnBackInvokedCallback="true">
         <activity
             android:name=".MainActivity"
             android:exported="true"
@@ -42,7 +45,7 @@
                 <category android:name="android.intent.category.LAUNCHER"/>
             </intent-filter>
             <!-- Android App Links, verified against https://kinan.shop/.well-known/assetlinks.json. Only paths the
-                 website serves: product /p/…, shop /s/…, order /orders/…, /shop. Same list as the iOS AASA
+                 website serves: product /p/…, shop /s/…, order /orders/…, collection /x/…, /deals, /shop. Same list as the iOS AASA
                  (backend src/services/appLinks.js) and the app's allowlist (lib/core/deep_link/deep_link_parser.dart). -->
             <intent-filter android:autoVerify="true">
                 <action android:name="android.intent.action.VIEW"/>
@@ -53,7 +56,6 @@
                 <data android:pathPrefix="/s/"/>
                 <data android:pathPrefix="/orders/"/>
                 <data android:pathPrefix="/x/"/>
-                <data android:path="/giftcards"/>
                 <data android:path="/deals"/>
                 <data android:path="/shop"/>
             </intent-filter>
@@ -88,13 +90,6 @@
         <meta-data
             android:name="flutterEmbedding"
             android:value="2" />
-        <provider
-            android:name="com.pichillilorenzo.flutter_inappwebview_android.InAppWebViewFileProvider"
-            android:authorities="${applicationId}.flutter_inappwebview_android.fileprovider"
-            android:exported="false"
-            android:grantUriPermissions="true">
-            <meta-data android:name="android.support.FILE_PROVIDER_PATHS" android:resource="@xml/kinan_capture"/>
-        </provider>
     </application>
     <!-- Required to query activities that can process text, see:
          https://developer.android.com/training/package-visibility and
@@ -106,7 +101,7 @@
             <action android:name="android.intent.action.PROCESS_TEXT"/>
             <data android:mimeType="text/plain"/>
         </intent>
-        <!-- RMA evidence: the system camera app takes the photo / video. -->
+        <!-- RMA evidence: the system camera app takes the photo / video (no CAMERA permission in this app). -->
         <intent>
             <action android:name="android.media.action.IMAGE_CAPTURE"/>
         </intent>

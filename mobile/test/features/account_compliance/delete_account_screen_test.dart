@@ -56,8 +56,12 @@ void main() {
         ),
       ),
     );
-    await tester.tap(find.byKey(const Key('home.account')));
+    tester.state<NavigatorState>(find.byType(Navigator)).pushNamed(AccountScreen.routeName);
     await tester.pumpAndSettle();
+    // Account → Profile and security → Delete my account, as on the website.
+    await tester.tap(find.descendant(of: find.byKey(const Key('account.profile')), matching: find.byType(ListTile)).first);
+    await tester.pumpAndSettle();
+    await tester.ensureVisible(find.byKey(const Key('account.delete')));
     await tester.tap(find.byKey(const Key('account.delete')));
     await tester.pumpAndSettle();
     return app;
@@ -81,7 +85,8 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.byType(DeleteAccountScreen), findsNothing);
-    expect(find.text('Browse freely — no account needed.'), findsOneWidget);
+    expect(find.byType(HomeScreen), findsOneWidget, reason: 'back on the shop as a guest');
+    expect(find.byType(AccountScreen), findsNothing);
     expect(find.text('Your account has been deleted.'), findsOneWidget);
     expect(app.container.read(sessionProvider), const GuestState());
     expect(await app.tokens.read(), isNull);

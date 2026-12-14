@@ -10,6 +10,7 @@ import 'package:kinan_shop/core/config/app_config.dart';
 import 'package:kinan_shop/core/deep_link/app_link_source.dart';
 import 'package:kinan_shop/core/deep_link/deep_link_providers.dart';
 import 'package:kinan_shop/core/di/providers.dart';
+import 'package:kinan_shop/core/preferences/app_preferences.dart';
 import 'package:kinan_shop/core/push/push_messaging.dart';
 import 'package:kinan_shop/core/push/push_providers.dart';
 import 'package:kinan_shop/core/network/api_client.dart';
@@ -113,7 +114,8 @@ class TestApp {
         devicePlatformProvider.overrideWithValue('ios'),
         appLinkSourceProvider.overrideWithValue(links ?? FakeLinks()),
         appConfigProvider.overrideWithValue(config),
-        appLanguageProvider.overrideWithValue('en'),
+        savedPreferencesProvider.overrideWithValue(const SavedPreferences(language: 'en')),
+        preferencesStoreProvider.overrideWithValue(MemoryPreferencesStore()),
         tokenStoreProvider.overrideWithValue(tokens),
         profileCacheProvider.overrideWithValue(profile),
         localCartStoreProvider.overrideWithValue(cart),

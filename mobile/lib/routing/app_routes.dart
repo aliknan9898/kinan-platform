@@ -1,6 +1,8 @@
 // Copyright (c) 2026 Ali Almadhoun Mohammed Kinan. All rights reserved.
 // Proprietary and confidential. See LICENSE.
 
+import '../features/account_compliance/account_compliance_module.dart';
+
 import 'package:material_ui/material_ui.dart';
 
 import '../core/deep_link/app_route.dart';
@@ -8,6 +10,8 @@ import '../core/deep_link/deep_link_navigator.dart';
 import '../features/account_compliance/presentation/account_screen.dart';
 import '../features/account_compliance/presentation/delete_account_screen.dart';
 import '../features/auth/auth_module.dart';
+import '../features/cart_checkout/presentation/cart_screen.dart';
+import '../features/catalog/catalog_module.dart';
 import '../features/catalog/presentation/product_screen.dart';
 import '../features/orders_tracking/orders_module.dart';
 import '../features/rma_returns/rma_module.dart';
@@ -18,17 +22,25 @@ import '../l10n/app_localizations.dart';
 Route<dynamic>? onGenerateAppRoute(RouteSettings settings) {
   final arg = settings.arguments;
   final Widget? page = switch (settings.name) {
+    '/' => const HomeScreen(),
+    '/cart' => const CartScreen(),
+    '/track' when arg == null => const GuestTrackingScreen(),
+    '/request' => const RequestScreen(),
+    '/orders' => const OrdersScreen(),
     AccountScreen.routeName => const AccountScreen(),
     DeleteAccountScreen.routeName => const DeleteAccountScreen(),
     DeepLinkNavigator.signInRequiredRoute when arg is AppRoute => SignInRequiredScreen(route: arg),
     _ when arg is AppRoute && arg.name == settings.name => switch (arg) {
       ProductRoute(:final listingId) => ProductScreen(listingId: listingId),
+      ShopRoute(:final shopId) => ShopScreen(shopId: shopId),
+      CollectionRoute(:final collectionId, :final group) => CollectionScreen(collectionId: collectionId, group: group),
+      DealsRoute() => const DealsScreen(),
       OrderRoute(:final orderId) => OrderDetailScreen(orderId: orderId),
       ShipmentTrackingRoute(:final orderId) => OrderDetailScreen(orderId: orderId),
       ConsolidationGroupRoute(:final orderId?) => OrderDetailScreen(orderId: orderId),
+      ConsolidationGroupRoute() => const OrdersScreen(),
       ReturnRoute(:final rmaCode) => ReturnsScreen(highlight: rmaCode),
       HomeRoute() => null,
-      _ => LinkTargetScreen(route: arg),
     },
     _ => null,
   };
@@ -52,40 +64,6 @@ class SignInRequiredScreen extends StatelessWidget {
           child: Text(t.linkSignInBody, key: const Key('link.signin')),
         ),
         child: const Center(child: Icon(Icons.check_circle, size: 64, color: AppColors.emerald)),
-      ),
-    );
-  }
-}
-
-/// Placeholder destination for link / notification routes until each feature ships its screen (catalogue, orders,
-/// consolidation, tracking, returns). Shows the validated reference only.
-class LinkTargetScreen extends StatelessWidget {
-  const LinkTargetScreen({super.key, required this.route});
-  final AppRoute route;
-
-  @override
-  Widget build(BuildContext context) {
-    final t = AppLocalizations.of(context);
-    final (title, detail) = switch (route) {
-      ProductRoute(:final listingId) => (t.linkProductTitle, listingId),
-      ShopRoute(:final shopId) => (t.linkShopTitle, shopId),
-      OrderRoute(:final orderId) => (t.linkOrderTitle(orderId), ''),
-      ConsolidationGroupRoute(:final groupCode) => (t.linkGroupTitle(groupCode), ''),
-      ShipmentTrackingRoute(:final orderId, :final carrier, :final trackingNumber) => (
-        t.linkTrackingTitle,
-        [orderId, t.linkTrackingBody(carrierLabel(carrier), trackingNumber ?? '')].join(' · ').trim(),
-      ),
-      ReturnRoute(:final rmaCode) => (t.linkReturnTitle(rmaCode), ''),
-      HomeRoute() => ('', ''),
-    };
-    return Scaffold(
-      appBar: AppBar(title: Text(title, key: const Key('link.title'))),
-      body: Padding(
-        padding: const EdgeInsetsDirectional.all(24),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [if (detail.isNotEmpty) Text(detail), const SizedBox(height: 12), Text(t.linkComingSoon)],
-        ),
       ),
     );
   }

@@ -13,6 +13,9 @@ import '../../../core/ui/widgets.dart';
 import '../../../l10n/app_localizations.dart';
 import '../../auth/auth_module.dart';
 import '../../catalog/catalog_module.dart';
+import '../../../core/ui/kinan_ui.dart';
+import '../../account_compliance/account_compliance_module.dart';
+import '../../account_compliance/domain/account_profile.dart';
 import '../cart_module.dart';
 import '../domain/checkout.dart';
 import '../domain/delivery_estimate.dart';
@@ -55,13 +58,13 @@ const shippingCountries = <String, (String, String)>{
 class CheckoutScreen extends ConsumerWidget {
   const CheckoutScreen({super.key});
 
-  static Route<void> route() => MaterialPageRoute<void>(builder: (_) => const CheckoutScreen());
+  static Route<void> route() => MaterialPageRoute<void>(
+    settings: const RouteSettings(name: '/checkout'),
+    builder: (_) => const CheckoutScreen(),
+  );
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) => Scaffold(
-    appBar: AppBar(title: Text(AppLocalizations.of(context).checkoutTitle)),
-    body: const SignInGate(child: _CheckoutForm()),
-  );
+  Widget build(BuildContext context, WidgetRef ref) => const StorePage(child: SignInGate(child: _CheckoutForm()));
 }
 
 class _CheckoutForm extends ConsumerStatefulWidget {
@@ -73,6 +76,21 @@ class _CheckoutForm extends ConsumerStatefulWidget {
 
 class _CheckoutFormState extends ConsumerState<_CheckoutForm> {
   final _form = GlobalKey<FormState>();
+  final _region = TextEditingController();
+  final _coupon = TextEditingController();
+  void _use(SavedAddress a) {
+    if (!mounted || _working || !shippingCountries.containsKey(a.countryCode)) return;
+    _name.text = a.name;
+    _city.text = a.city;
+    _phone.text = a.phone;
+    _postcode.text = a.postalCode;
+    _line1.text = a.line1;
+    _line2.text = a.line2;
+    _region.text = a.state;
+    setState(() => _country = a.countryCode);
+    _estimateDelivery();
+  }
+
   final _name = TextEditingController();
   final _phone = TextEditingController();
   final _city = TextEditingController();
@@ -99,7 +117,7 @@ class _CheckoutFormState extends ConsumerState<_CheckoutForm> {
 
   @override
   void dispose() {
-    for (final c in [_name, _phone, _city, _line1, _line2, _postcode]) {
+    for (final c in [_region, _coupon, _name, _phone, _city, _line1, _line2, _postcode]) {
       c.dispose();
     }
     super.dispose();
@@ -115,6 +133,7 @@ class _CheckoutFormState extends ConsumerState<_CheckoutForm> {
     phone: _phone.text,
     countryCode: _country,
     city: _city.text,
+    state: _region.text,
     line1: _line1.text,
     line2: _line2.text,
     postalCode: _postcode.text,
@@ -136,7 +155,7 @@ class _CheckoutFormState extends ConsumerState<_CheckoutForm> {
 
   String _idempotencyKey() {
     final lines = ref.read(cartControllerProvider).lines;
-    final fp = [...lines.map((l) => '${l.key}x${l.qty}'), ..._address.toJson().values, _currency ?? ''].join('|');
+    final fp = [...lines.map((l) => '${l.key}x${l.qty}'), ..._address.toJson().values, _coupon.text.trim(), _currency ?? ''].join('|');
     if (fp != _keyFingerprint || _key == null) {
       _keyFingerprint = fp;
       _key = const Uuid().v4();
@@ -159,7 +178,9 @@ class _CheckoutFormState extends ConsumerState<_CheckoutForm> {
       final key = _idempotencyKey();
       final order =
           _order ??
-          await ref.read(checkoutRepositoryProvider).placeOrder(lines: lines, address: _address, idempotencyKey: key, currency: _currency);
+          await ref
+              .read(checkoutRepositoryProvider)
+              .placeOrder(lines: lines, address: _address, idempotencyKey: key, coupon: _coupon.text, currency: _currency);
       _order = order;
       final outcome = order.awaitingPayment ? await ref.read(payOrderServiceProvider).pay(order.id, attemptKey: '$key-pay') : const Paid();
       if (!mounted) return;
@@ -196,6 +217,8 @@ class _CheckoutFormState extends ConsumerState<_CheckoutForm> {
   Widget build(BuildContext context) {
     final t = AppLocalizations.of(context);
     final theme = Theme.of(context);
+    final type = KinanType.of(context);
+    final book = ref.watch(addressBookProvider);
     final lang = Localizations.localeOf(context).languageCode;
     String? need(String? v) => (v ?? '').trim().isEmpty ? t.fieldRequired : null;
     final e = _estimate;
@@ -220,93 +243,121 @@ class _CheckoutFormState extends ConsumerState<_CheckoutForm> {
           child: Form(
             key: _form,
             child: AutofillGroup(
-              child: ListView(
+              child: SingleChildScrollView(
                 padding: const EdgeInsetsDirectional.all(AppSpacing.lg),
-                children: [
-                  Text(t.checkoutAddress, style: theme.textTheme.titleMedium),
-                  const SizedBox(height: AppSpacing.md),
-                  field(_name, t.fieldName, validator: need, hint: AutofillHints.name),
-                  field(_phone, t.fieldPhone, validator: need, type: TextInputType.phone, hint: AutofillHints.telephoneNumber),
-                  Padding(
-                    padding: const EdgeInsetsDirectional.only(bottom: AppSpacing.md),
-                    child: DropdownButtonFormField<String>(
-                      key: const Key('checkout.country'),
-                      initialValue: _country,
-                      isExpanded: true,
-                      decoration: InputDecoration(labelText: t.fieldCountry),
-                      items: [
-                        for (final MapEntry(key: code, value: (en, ar)) in shippingCountries.entries)
-                          DropdownMenuItem(value: code, child: Text(lang == 'ar' ? ar : en)),
-                      ],
-                      onChanged: (v) {
-                        if (v == null) return;
-                        setState(() => _country = v);
-                        _estimateDelivery();
-                      },
-                    ),
-                  ),
-                  field(_city, t.fieldCity, validator: need, hint: AutofillHints.addressCity),
-                  field(_line1, t.fieldLine1, validator: need, hint: AutofillHints.streetAddressLine1),
-                  field(_line2, t.fieldLine2, hint: AutofillHints.streetAddressLine2),
-                  field(_postcode, t.fieldPostcode, hint: AutofillHints.postalCode),
-                  const SizedBox(height: AppSpacing.md),
-                  Card(
-                    child: Padding(
-                      padding: const EdgeInsetsDirectional.all(AppSpacing.lg),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    KBackLink(label: t.cartTitle, onTap: () => Navigator.maybePop(context)),
+                    Text(t.checkoutAddress, style: type.h1),
+                    KPanel(
                       child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
                         children: [
-                          Row(
-                            children: [
-                              Expanded(child: Text(t.checkoutDelivery, style: theme.textTheme.titleSmall)),
-                              if (_estimating)
-                                Text(t.checkoutEstimating, style: theme.textTheme.bodySmall)
-                              else if (e != null)
-                                e.displayFee.minor == 0
-                                    ? Text(t.checkoutDeliveryFree, style: theme.textTheme.titleSmall?.copyWith(color: AppColors.emerald700))
-                                    : PriceText(e.displayFee),
-                            ],
+                          if (book.isLoading) const LinearProgressIndicator(),
+                          if (book.hasError) ErrorView(error: book.error!, onRetry: () => ref.invalidate(addressBookProvider)),
+                          for (final a in book.value?.addresses ?? const <SavedAddress>[])
+                            if (shippingCountries.containsKey(a.countryCode))
+                              KLinkRow(
+                                leading: const Icon(Icons.home_outlined),
+                                title: [a.label, a.line1, a.city].where((s) => s.isNotEmpty).join(' · '),
+                                onTap: () => _use(a),
+                              ),
+                          KButton(
+                            label: t.acAddAddress,
+                            variant: KButtonVariant.ghost,
+                            onPressed: () async {
+                              final a = await showAddressSheet(context);
+                              if (a != null) _use(a);
+                            },
                           ),
-                          if (window != null) ...[
-                            const SizedBox(height: AppSpacing.xs),
-                            Text(
-                              window.unit == DayUnit.businessDays
-                                  ? t.deliveryBusinessDays(window.minDays, window.maxDays)
-                                  : t.deliveryCalendarDays(window.minDays, window.maxDays),
-                              style: theme.textTheme.bodyMedium,
+                          const SizedBox(height: AppSpacing.md),
+                          field(_name, t.fieldName, validator: need, hint: AutofillHints.name),
+                          field(_phone, t.fieldPhone, validator: need, type: TextInputType.phone, hint: AutofillHints.telephoneNumber),
+                          field(_line1, t.fieldLine1, validator: need, hint: AutofillHints.streetAddressLine1),
+                          field(_line2, t.fieldLine2, hint: AutofillHints.streetAddressLine2),
+                          field(_city, t.fieldCity, validator: need, hint: AutofillHints.addressCity),
+                          field(_postcode, t.fieldPostcode, hint: AutofillHints.postalCode),
+                          Padding(
+                            padding: const EdgeInsetsDirectional.only(bottom: AppSpacing.md),
+                            child: KeyedSubtree(
+                              key: ValueKey(_country),
+                              child: DropdownButtonFormField<String>(
+                                key: const Key('checkout.country'),
+                                initialValue: _country,
+                                isExpanded: true,
+                                decoration: InputDecoration(labelText: t.fieldCountry),
+                                items: [
+                                  for (final MapEntry(key: code, value: (en, ar)) in shippingCountries.entries)
+                                    DropdownMenuItem(value: code, child: Text(lang == 'ar' ? ar : en)),
+                                ],
+                                onChanged: (v) {
+                                  if (v == null) return;
+                                  setState(() => _country = v);
+                                  _estimateDelivery();
+                                },
+                              ),
                             ),
-                          ],
-                          const SizedBox(height: AppSpacing.sm),
-                          const DdpBadge(),
-                          const SizedBox(height: AppSpacing.sm),
-                          Text(t.checkoutTotalNote, style: theme.textTheme.bodySmall),
+                          ),
+                          field(_region, t.checkoutRegion),
                         ],
                       ),
                     ),
-                  ),
-                  const SizedBox(height: AppSpacing.md),
-                  Row(
-                    children: [
-                      const Icon(Icons.lock_outline, size: 18, color: AppColors.textSecondary),
-                      const SizedBox(width: AppSpacing.sm),
-                      Expanded(child: Text(t.securePayment, style: theme.textTheme.bodySmall)),
-                    ],
-                  ),
-                ],
+                    const SizedBox(height: AppSpacing.md),
+                    KButton(
+                      key: const Key('checkout.pay'),
+                      label: t.checkoutPay,
+                      busy: _working,
+                      onPressed: _working ? null : _placeAndPay,
+                      block: true,
+                    ),
+                    const SizedBox(height: AppSpacing.md),
+                    KPanel(
+                      child: Padding(
+                        padding: const EdgeInsetsDirectional.all(AppSpacing.lg),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Row(
+                              children: [
+                                Expanded(child: Text(t.checkoutDelivery, style: theme.textTheme.titleSmall)),
+                                if (_estimating)
+                                  Text(t.checkoutEstimating, style: theme.textTheme.bodySmall)
+                                else if (e != null)
+                                  e.displayFee.minor == 0
+                                      ? Text(t.checkoutDeliveryFree, style: theme.textTheme.titleSmall?.copyWith(color: context.k.jade))
+                                      : PriceText(e.displayFee),
+                              ],
+                            ),
+                            if (window != null) ...[
+                              const SizedBox(height: AppSpacing.xs),
+                              Text(
+                                window.unit == DayUnit.businessDays
+                                    ? t.deliveryBusinessDays(window.minDays, window.maxDays)
+                                    : t.deliveryCalendarDays(window.minDays, window.maxDays),
+                                style: theme.textTheme.bodyMedium,
+                              ),
+                            ],
+                            const SizedBox(height: AppSpacing.sm),
+                            const DdpBadge(),
+                            field(_coupon, t.checkoutCoupon),
+                            const SizedBox(height: AppSpacing.sm),
+                            Text(t.checkoutTotalNote, style: theme.textTheme.bodySmall),
+                          ],
+                        ),
+                      ),
+                    ),
+                    const SizedBox(height: AppSpacing.md),
+                    Row(
+                      children: [
+                        Icon(Icons.lock_outline, size: 18, color: context.k.muted),
+                        const SizedBox(width: AppSpacing.sm),
+                        Expanded(child: Text(t.securePayment, style: theme.textTheme.bodySmall)),
+                      ],
+                    ),
+                  ],
+                ),
               ),
-            ),
-          ),
-        ),
-        SafeArea(
-          top: false,
-          child: Padding(
-            padding: const EdgeInsetsDirectional.all(AppSpacing.lg),
-            child: FilledButton(
-              key: const Key('checkout.pay'),
-              onPressed: _working ? null : _placeAndPay,
-              child: _working
-                  ? const SizedBox.square(dimension: 22, child: CircularProgressIndicator(strokeWidth: 2, color: AppColors.surface))
-                  : Text(t.checkoutPay),
             ),
           ),
         ),

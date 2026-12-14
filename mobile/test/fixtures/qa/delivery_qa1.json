@@ -1,0 +1,12 @@
+{
+    "country": "GB",
+    "min_days": 8,
+    "max_days": 18,
+    "from": 1797946527985,
+    "to": 1798810527985,
+    "known": false,
+    "christmas": {
+        "before": false,
+        "order_by": 1796425200000
+    }
+}

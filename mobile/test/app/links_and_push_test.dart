@@ -4,6 +4,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:kinan_shop/app.dart';
+import 'package:kinan_shop/core/push/push_providers.dart';
 import 'package:kinan_shop/composition.dart';
 import 'package:kinan_shop/core/push/push_messaging.dart';
 import 'package:kinan_shop/core/session/auth_state.dart';
@@ -92,13 +93,14 @@ void main() {
     await signIn(tester, app);
     messaging.opened.add(const PushMessage(data: {'kind': 'group', 'group_code': 'GRP-7KQ2XZ'}));
     await tester.pumpAndSettle();
-    expect(find.text('Shipment group GRP-7KQ2XZ'), findsOneWidget);
+    // A group without an order opens the customer's orders (the group's parcels are shown on each order).
+    expect(find.byType(OrdersScreen), findsOneWidget);
     messaging.opened.add(
       const PushMessage(data: {'kind': 'tracking', 'order_id': 'o9', 'carrier': '4PX', 'tracking_number': '4PX0012345'}),
     );
     await tester.pumpAndSettle();
     expect(find.byWidgetPredicate((w) => w is OrderDetailScreen && w.orderId == 'o9'), findsOneWidget);
-    expect(find.text('Order o9'), findsOneWidget);
+    expect(find.text('Order O9'), findsOneWidget);
   });
 
   testWidgets('cold start: the tap that launched the app opens once the first screen is up', (tester) async {
@@ -121,7 +123,7 @@ void main() {
     expect(find.text('Shipped\nOrder o3'), findsOneWidget);
     await tester.tap(find.text('View'));
     await tester.pumpAndSettle();
-    expect(find.text('Order o3'), findsWidgets);
+    expect(find.text('Order O3'), findsWidgets);
     expect(find.byWidgetPredicate((w) => w is OrderDetailScreen && w.orderId == 'o3'), findsOneWidget);
   });
 
@@ -137,5 +139,14 @@ void main() {
     expect(del, lessThan(paths.indexOf('POST /api/auth/logout')));
     expect(app.adapter.to('/api/push/devices').last.headers['Authorization'], 'Bearer tok_u1');
     expect(messaging.deletes, 1);
+  });
+
+  testWidgets('turning notifications off unregisters the current device', (tester) async {
+    final app = await start(tester);
+    await signIn(tester, app);
+    await waitFor(tester, () => registered(app));
+    await tester.runAsync(() => app.container.read(pushChoiceProvider.notifier).change(false));
+    expect(app.container.read(pushChoiceProvider), isFalse);
+    expect(app.container.read(pushNotificationServiceProvider)?.registeredToken, isNull);
   });
 }

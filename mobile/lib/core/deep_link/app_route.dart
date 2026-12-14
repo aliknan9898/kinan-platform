@@ -51,6 +51,34 @@ final class ShopRoute extends AppRoute {
   int get hashCode => shopId.hashCode;
 }
 
+/// A department or seasonal shop (`/x/<id>`), optionally one aisle of it.
+final class CollectionRoute extends AppRoute {
+  const CollectionRoute(this.collectionId, {this.group});
+  final String collectionId;
+  final String? group;
+  @override
+  String get name => '/collection';
+  @override
+  bool get requiresSignIn => false;
+  @override
+  bool operator ==(Object other) => other is CollectionRoute && other.collectionId == collectionId && other.group == group;
+  @override
+  int get hashCode => Object.hash(collectionId, group);
+}
+
+/// Today's deals (`/deals`).
+final class DealsRoute extends AppRoute {
+  const DealsRoute();
+  @override
+  String get name => '/deals';
+  @override
+  bool get requiresSignIn => false;
+  @override
+  bool operator ==(Object other) => other is DealsRoute;
+  @override
+  int get hashCode => 1;
+}
+
 final class OrderRoute extends AppRoute {
   const OrderRoute(this.orderId);
   final String orderId;

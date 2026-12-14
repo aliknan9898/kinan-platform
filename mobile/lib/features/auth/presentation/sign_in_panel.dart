@@ -1,12 +1,16 @@
 // Copyright (c) 2026 Ali Almadhoun Mohammed Kinan. All rights reserved.
 // Proprietary and confidential. See LICENSE.
 
+import 'package:flutter/gestures.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_svg/flutter_svg.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../core/session/session_controller.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_theme.dart';
+import '../../../core/ui/kinan_ui.dart';
+import '../../../core/ui/site_links.dart';
 import '../../../l10n/app_localizations.dart';
 import '../auth_module.dart';
 import '../domain/auth_failure.dart';
@@ -32,8 +36,12 @@ class SignInGate extends ConsumerWidget {
 
 enum _Busy { none, apple, google, email }
 
-/// Sign in with Apple, Google or e-mail. The three choices have the same size and weight (Guideline 4.8); Apple is
-/// offered wherever the device supports it.
+const _googleLogo =
+    '<svg viewBox="0 0 48 48" xmlns="http://www.w3.org/2000/svg"><path fill="#EA4335" d="M24 9.5c3.5 0 6.6 1.2 9.1 3.6l6.8-6.8C35.8 2.4 30.3 0 24 0 14.6 0 6.6 5.4 2.7 13.3l7.9 6.1C12.5 13.6 17.8 9.5 24 9.5z"/><path fill="#4285F4" d="M46.1 24.6c0-1.6-.1-3.1-.4-4.6H24v9h12.4c-.5 2.9-2.2 5.3-4.6 6.9l7.4 5.7c4.3-4 6.9-9.9 6.9-17z"/><path fill="#FBBC05" d="M10.6 28.6c-.5-1.4-.8-3-.8-4.6s.3-3.2.8-4.6l-7.9-6.1C1 16.6 0 20.2 0 24s1 7.4 2.7 10.7l7.9-6.1z"/><path fill="#34A853" d="M24 48c6.5 0 11.9-2.1 15.9-5.8l-7.4-5.7c-2.1 1.4-4.8 2.2-8.5 2.2-6.2 0-11.5-4.1-13.4-9.8l-7.9 6.1C6.6 42.6 14.6 48 24 48z"/></svg>';
+
+/// The website's sign-in card (`signin()` in public/shop.html): "Sign in to Kinan", Sign in / Create account, the
+/// provider buttons, "or with email", e-mail and password, Forgot your password?. Sign in with Apple is offered on
+/// iOS next to Google with the same size and weight (Guideline 4.8).
 class SignInPanel extends ConsumerStatefulWidget {
   const SignInPanel({super.key});
 
@@ -46,20 +54,23 @@ class _SignInPanelState extends ConsumerState<SignInPanel> {
   final _name = TextEditingController();
   final _email = TextEditingController();
   final _password = TextEditingController();
-  bool _showEmail = false;
   bool _register = false;
   _Busy _busy = _Busy.none;
   String? _error;
+  late final _terms = TapGestureRecognizer()..onTap = () => ref.read(openSitePageProvider)('/terms');
+  late final _privacy = TapGestureRecognizer()..onTap = () => ref.read(openSitePageProvider)('/privacy');
 
   @override
   void dispose() {
+    _terms.dispose();
+    _privacy.dispose();
     _name.dispose();
     _email.dispose();
     _password.dispose();
     super.dispose();
   }
 
-  Future<void> _run(_Busy which, Future<void> Function() action) async {
+  Future<void> _run(_Busy which, Future<void> Function() action, {String? done}) async {
     final t = AppLocalizations.of(context);
     setState(() {
       _busy = which;
@@ -67,6 +78,7 @@ class _SignInPanelState extends ConsumerState<SignInPanel> {
     });
     try {
       await action();
+      if (mounted && done != null) showKToast(context, done);
     } on AuthFailure catch (e) {
       if (!mounted) return;
       setState(
@@ -86,155 +98,168 @@ class _SignInPanelState extends ConsumerState<SignInPanel> {
 
   void _submitEmail() {
     if (!_form.currentState!.validate()) return;
+    final t = AppLocalizations.of(context);
     final auth = ref.read(authControllerProvider);
     _run(
       _Busy.email,
       () => _register
           ? auth.register(email: _email.text.trim(), password: _password.text, name: _name.text.trim())
           : auth.signInWithEmail(_email.text.trim(), _password.text),
+      done: _register ? t.welcomeToast : t.signedInToast,
     );
   }
 
   @override
   Widget build(BuildContext context) {
     final t = AppLocalizations.of(context);
-    final theme = Theme.of(context);
+    final k = context.k;
+    final type = KinanType.of(context);
     final lang = Localizations.localeOf(context).languageCode;
     final auth = ref.read(authControllerProvider);
     final apple = ref.watch(_appleAvailableProvider).value ?? false;
+    final openSite = ref.read(openSitePageProvider);
     final busy = _busy != _Busy.none;
     String? need(String? v) => (v ?? '').trim().isEmpty ? t.fieldRequired : null;
+    final link = TextStyle(color: k.jade, decoration: TextDecoration.underline);
 
-    return Padding(
-      padding: const EdgeInsetsDirectional.all(AppSpacing.xl),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Text(t.signInTitle, style: theme.textTheme.headlineSmall),
-          const SizedBox(height: AppSpacing.sm),
-          Text(t.signInSubtitle, style: theme.textTheme.bodyMedium),
-          const SizedBox(height: AppSpacing.xl),
-          if (apple) ...[
-            _ProviderButton(
-              key: const Key('signin.apple'),
-              label: t.signInApple,
-              icon: Icons.apple,
-              dark: true,
-              busy: _busy == _Busy.apple,
-              onPressed: busy ? null : () => _run(_Busy.apple, () => auth.signInWithApple(lang)),
-            ),
-            const SizedBox(height: AppSpacing.md),
-          ],
-          _ProviderButton(
-            key: const Key('signin.google'),
-            label: t.signInGoogle,
-            icon: Icons.account_circle_outlined,
-            busy: _busy == _Busy.google,
-            onPressed: busy ? null : () => _run(_Busy.google, () => auth.signInWithGoogle(lang)),
-          ),
-          const SizedBox(height: AppSpacing.md),
-          if (!_showEmail)
-            _ProviderButton(
-              key: const Key('signin.email'),
-              label: t.signInEmail,
-              icon: Icons.mail_outline,
-              busy: false,
-              onPressed: busy ? null : () => setState(() => _showEmail = true),
-            )
-          else
-            Form(
+    // .auth: a centred 420px card.
+    return Center(
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(maxWidth: 420),
+        child: Padding(
+          padding: const EdgeInsetsDirectional.symmetric(horizontal: AppSpacing.page, vertical: 24),
+          child: KPanel(
+            child: Form(
               key: _form,
               child: AutofillGroup(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
+                  spacing: 12,
                   children: [
-                    if (_register) ...[
-                      TextFormField(
-                        key: const Key('signin.name'),
-                        controller: _name,
-                        autofillHints: const [AutofillHints.name],
-                        validator: need,
-                        decoration: InputDecoration(labelText: t.fieldName),
+                    Text(_register ? t.createKinanAccount : t.signInToKinan, key: const Key('signin.title'), style: type.h2),
+                    KSegmented<bool>(
+                      values: const [false, true],
+                      labels: [t.signInTab, t.createAccountTab],
+                      selected: _register,
+                      onChanged: busy
+                          ? (_) {}
+                          : (v) => setState(() {
+                              _register = v;
+                              _error = null;
+                            }),
+                    ),
+                    if (apple)
+                      KButton(
+                        key: const Key('signin.apple'),
+                        label: t.signInApple,
+                        block: true,
+                        variant: KButtonVariant.google,
+                        leading: const Icon(Icons.apple, size: 20, color: Color(0xFF1F1F1F)),
+                        busy: _busy == _Busy.apple,
+                        onPressed: busy ? null : () => _run(_Busy.apple, () => auth.signInWithApple(lang), done: t.signedInToast),
                       ),
-                      const SizedBox(height: AppSpacing.md),
-                    ],
-                    TextFormField(
-                      key: const Key('signin.emailField'),
-                      controller: _email,
-                      keyboardType: TextInputType.emailAddress,
-                      autofillHints: const [AutofillHints.email],
-                      textDirection: TextDirection.ltr,
-                      validator: (v) => RegExp(r'^[^@\s]+@[^@\s]+\.[^@\s]+$').hasMatch((v ?? '').trim()) ? null : t.fieldRequired,
-                      decoration: InputDecoration(labelText: t.fieldEmail),
+                    KButton(
+                      key: const Key('signin.google'),
+                      label: t.signInGoogle,
+                      block: true,
+                      variant: KButtonVariant.google,
+                      leading: SvgPicture.string(_googleLogo, width: 18, height: 18),
+                      busy: _busy == _Busy.google,
+                      onPressed: busy ? null : () => _run(_Busy.google, () => auth.signInWithGoogle(lang), done: t.signedInToast),
                     ),
-                    const SizedBox(height: AppSpacing.md),
-                    TextFormField(
-                      key: const Key('signin.password'),
-                      controller: _password,
-                      obscureText: true,
-                      autofillHints: [_register ? AutofillHints.newPassword : AutofillHints.password],
-                      validator: (v) => (v ?? '').length < 8 ? t.signInPasswordRule : null,
-                      decoration: InputDecoration(labelText: t.fieldPassword, helperText: _register ? t.signInPasswordRule : null),
-                      onFieldSubmitted: (_) => _submitEmail(),
+                    // .ordiv
+                    Row(
+                      spacing: 10,
+                      children: [
+                        Expanded(child: Divider(color: k.line, height: 1)),
+                        Text(t.orWithEmail, style: type.body(size: 13, color: k.muted)),
+                        Expanded(child: Divider(color: k.line, height: 1)),
+                      ],
                     ),
-                    const SizedBox(height: AppSpacing.lg),
-                    FilledButton(
+                    if (_register)
+                      KField(
+                        label: t.fieldNameShort,
+                        child: TextFormField(
+                          key: const Key('signin.name'),
+                          controller: _name,
+                          autofillHints: const [AutofillHints.name],
+                          textInputAction: TextInputAction.next,
+                          validator: need,
+                        ),
+                      ),
+                    KField(
+                      label: t.fieldEmail,
+                      child: TextFormField(
+                        key: const Key('signin.email'),
+                        controller: _email,
+                        keyboardType: TextInputType.emailAddress,
+                        autofillHints: const [AutofillHints.username, AutofillHints.email],
+                        textDirection: TextDirection.ltr,
+                        textInputAction: TextInputAction.next,
+                        validator: (v) => RegExp(r'^[^@\s]+@[^@\s]+\.[^@\s]+$').hasMatch((v ?? '').trim()) ? null : t.fieldRequired,
+                      ),
+                    ),
+                    KField(
+                      label: t.fieldPassword,
+                      child: TextFormField(
+                        key: const Key('signin.password'),
+                        controller: _password,
+                        obscureText: true,
+                        autofillHints: [_register ? AutofillHints.newPassword : AutofillHints.password],
+                        // Like the website: 8+ characters for a new account; any password to sign in.
+                        validator: (v) =>
+                            _register ? ((v ?? '').length < 8 ? t.signInPasswordRule : null) : ((v ?? '').isEmpty ? t.fieldRequired : null),
+                        onFieldSubmitted: (_) => _submitEmail(),
+                      ),
+                    ),
+                    if (_register)
+                      Text.rich(
+                        TextSpan(
+                          children: [
+                            TextSpan(text: '${t.registerAgree} '),
+                            TextSpan(text: t.termsOfService, style: link, recognizer: _terms),
+                            TextSpan(text: ' ${t.andWord} '),
+                            TextSpan(text: t.privacyPolicy, style: link, recognizer: _privacy),
+                            const TextSpan(text: '.'),
+                          ],
+                        ),
+                        style: type.body(size: 14, color: k.muted),
+                      ),
+                    if (_error != null)
+                      Semantics(
+                        liveRegion: true,
+                        child: Text(
+                          _error!,
+                          key: const Key('signin.error'),
+                          style: type.body(size: 14, color: k.bad),
+                        ),
+                      ),
+                    KButton(
                       key: const Key('signin.submit'),
+                      label: _register ? t.registerSubmit : t.signInSubmit,
+                      block: true,
+                      busy: _busy == _Busy.email,
                       onPressed: busy ? null : _submitEmail,
-                      child: _busy == _Busy.email
-                          ? const SizedBox.square(dimension: 20, child: CircularProgressIndicator(strokeWidth: 2))
-                          : Text(_register ? t.registerSubmit : t.signInSubmit),
                     ),
-                    TextButton(
-                      onPressed: busy ? null : () => setState(() => _register = !_register),
-                      child: Text(_register ? t.signInShowLogin : t.signInShowRegister),
-                    ),
+                    if (!_register)
+                      Align(
+                        alignment: AlignmentDirectional.centerStart,
+                        child: InkWell(
+                          key: const Key('signin.forgot'),
+                          onTap: () => openSite('/reset?app=shop'),
+                          child: Text(
+                            t.forgotPassword,
+                            style: type.body(size: 13, color: k.muted).copyWith(decoration: TextDecoration.underline),
+                          ),
+                        ),
+                      ),
                   ],
                 ),
               ),
             ),
-          if (_error != null) ...[
-            const SizedBox(height: AppSpacing.md),
-            Text(
-              _error!,
-              key: const Key('signin.error'),
-              style: theme.textTheme.bodyMedium?.copyWith(color: AppColors.error),
-            ),
-          ],
-        ],
+          ),
+        ),
       ),
-    );
-  }
-}
-
-/// Identical size, shape and type for every sign-in provider.
-class _ProviderButton extends StatelessWidget {
-  const _ProviderButton({
-    super.key,
-    required this.label,
-    required this.icon,
-    required this.busy,
-    required this.onPressed,
-    this.dark = false,
-  });
-  final String label;
-  final IconData icon;
-  final bool busy;
-  final bool dark;
-  final VoidCallback? onPressed;
-
-  @override
-  Widget build(BuildContext context) {
-    final fg = dark ? AppColors.surface : AppColors.navy;
-    return OutlinedButton.icon(
-      onPressed: onPressed,
-      style: OutlinedButton.styleFrom(
-        backgroundColor: dark ? Colors.black : AppColors.surface,
-        foregroundColor: fg,
-        side: BorderSide(color: dark ? Colors.black : AppColors.border),
-      ),
-      icon: busy ? SizedBox.square(dimension: 18, child: CircularProgressIndicator(strokeWidth: 2, color: fg)) : Icon(icon, color: fg),
-      label: Text(label),
     );
   }
 }

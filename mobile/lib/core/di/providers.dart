@@ -4,10 +4,11 @@
 import 'dart:async';
 
 import 'package:dio/dio.dart';
-import 'package:flutter/widgets.dart' show WidgetsBinding;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../config/app_config.dart';
+import '../preferences/app_preferences.dart';
+export '../preferences/app_preferences.dart' show appLanguageProvider;
 import '../network/api_client.dart';
 import '../network/kinan_api_client.dart';
 import '../push/push_providers.dart';
@@ -41,6 +42,7 @@ final dioProvider = Provider<Dio>((ref) {
     config: ref.watch(appConfigProvider),
     tokens: ref.watch(tokenStoreProvider),
     onSessionExpired: events.notifyExpired,
+    contextHeaders: () => {'X-Kinan-Lang': ref.read(appLanguageProvider), 'X-Kinan-Country': ref.read(deliveryCountryProvider) ?? ''},
   );
   ref.onDispose(dio.close);
   return dio;
@@ -69,6 +71,3 @@ List<LocalDataEraser> coreLocalDataErasers(Ref ref) => [
   CallbackEraser('profile', ref.read(profileCacheProvider).clear),
   CallbackEraser('push', ref.read(pushTokenRegistryProvider).clearLocal),
 ];
-
-/// The customer's language for backend texts (`lang`): Arabic or English, from the device locale.
-final appLanguageProvider = Provider<String>((ref) => WidgetsBinding.instance.platformDispatcher.locale.languageCode == 'ar' ? 'ar' : 'en');

@@ -1,108 +1,277 @@
 // Copyright (c) 2026 Ali Almadhoun Mohammed Kinan. All rights reserved.
 // Proprietary and confidential. See LICENSE.
 
+import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'app_colors.dart';
 
-/// 4-point spacing scale and fixed sizes.
+/// Spacing used by the website's layout (`.wrap` 16, `.stack` 12, `.stack-lg` 20, `.panel` 18).
 abstract final class AppSpacing {
   static const xs = 4.0;
   static const sm = 8.0;
   static const md = 12.0;
   static const lg = 16.0;
-  static const xl = 24.0;
+  static const panel = 18.0;
+  static const xl = 20.0;
   static const xxl = 32.0;
   static const tapTarget = 48.0;
-  static const buttonHeight = 52.0;
+
+  /// `.btn` min-height 42 (website); `.btn.sm` 34. Touch targets stay ≥ 48 through padding around them.
+  static const buttonHeight = 42.0;
+  static const buttonHeightSmall = 34.0;
+
+  /// `.wrap` side padding.
+  static const page = 16.0;
 }
 
+/// `--r-sm 6px · --r-md 10px · --r-lg 16px`.
 abstract final class AppRadius {
-  static const card = BorderRadius.all(Radius.circular(12));
-  static const control = BorderRadius.all(Radius.circular(10));
+  static const sm = BorderRadius.all(Radius.circular(6));
+  static const md = BorderRadius.all(Radius.circular(10));
+  static const lg = BorderRadius.all(Radius.circular(16));
+  static const pill = BorderRadius.all(Radius.circular(99));
+  static const card = lg;
+  static const control = md;
 }
 
-/// The KINAN light theme. One theme for both languages: the platform font covers Latin and Arabic, so no font is
-/// downloaded at runtime.
+/// The website's three typefaces (`public/assets/fonts.css`), bundled under `assets/fonts/`.
+abstract final class KinanFonts {
+  /// The website's `@font-face` ranges pick a file by weight: Bricolage 400–600 → regular file, 650–800 → bold
+  /// file. Flutter matches the file's own weight instead, so a 600 would get the bold file; map it like CSS does.
+  static FontWeight displayFile(FontWeight w) => w.value <= 600 ? FontWeight.w400 : FontWeight.w700;
+
+  static const display = 'Bricolage Grotesque';
+  static const body = 'Instrument Sans';
+  static const arabic = 'IBM Plex Sans Arabic';
+
+  /// `--font-body` (LTR) with Arabic glyphs from Plex (`:lang(ar)` on the website).
+  static const bodyFallback = [arabic];
+
+  /// RTL: `"IBM Plex Sans Arabic", "Instrument Sans"` — Plex is subset to Arabic, so Latin falls through to Instrument.
+  static const rtlFallback = [body];
+}
+
+/// Text styles of `kinan.css`, resolved for the reading direction.
+///  * body `15px/1.55 var(--font-body)` (RTL: Plex Arabic, line-height 1.65)
+///  * h1 26–40 / 700, h2 20 / 650, h3 16 / 600, Bricolage, line-height 1.15, letter-spacing −.01em
+///    (RTL: Plex Arabic 700, line-height 1.35, no letter-spacing)
+class KinanType {
+  const KinanType._(this.rtl, this.color);
+  factory KinanType.of(BuildContext context) =>
+      KinanType._(Directionality.maybeOf(context) == TextDirection.rtl, KinanColors.of(context).ink);
+
+  final bool rtl;
+  final Color color;
+
+  TextStyle body({double size = 15, FontWeight weight = FontWeight.w400, Color? color, double? height}) => TextStyle(
+    fontFamily: rtl ? KinanFonts.arabic : KinanFonts.body,
+    fontFamilyFallback: rtl ? KinanFonts.rtlFallback : KinanFonts.bodyFallback,
+    fontSize: size,
+    fontWeight: weight,
+    height: height ?? (rtl ? 1.65 : 1.55),
+    color: color ?? this.color,
+  );
+
+  TextStyle display({double size = 20, FontWeight weight = FontWeight.w700, Color? color, double? letterSpacingEm}) => TextStyle(
+    fontFamily: rtl ? KinanFonts.arabic : KinanFonts.display,
+    fontFamilyFallback: rtl ? KinanFonts.rtlFallback : KinanFonts.bodyFallback,
+    fontSize: size,
+    fontWeight: rtl ? FontWeight.w700 : KinanFonts.displayFile(weight),
+    height: rtl ? 1.35 : 1.15,
+    letterSpacing: rtl ? 0 : size * (letterSpacingEm ?? -0.01),
+    color: color ?? this.color,
+  );
+
+  TextStyle get h1 => display(size: 26, weight: FontWeight.w700);
+
+  /// h2 is weight 650 on the website, which its @font-face maps to the bold file.
+  TextStyle get h2 => display(size: 20, weight: FontWeight.w700);
+
+  /// h3 is weight 600, which the website's @font-face maps to the regular file (400–600).
+  TextStyle get h3 => display(size: 16, weight: FontWeight.w600);
+}
+
+/// Light (the website's default) and dark (`data-theme="dark"`) themes, for LTR and RTL.
 abstract final class AppTheme {
-  static ThemeData light() {
-    const scheme = ColorScheme(
-      brightness: Brightness.light,
-      primary: AppColors.navy,
-      onPrimary: AppColors.surface,
-      secondary: AppColors.emerald700,
-      onSecondary: AppColors.surface,
-      secondaryContainer: AppColors.emerald50,
-      onSecondaryContainer: AppColors.emerald800,
-      error: AppColors.error,
-      onError: AppColors.surface,
-      errorContainer: AppColors.errorBackground,
-      onErrorContainer: AppColors.error,
-      surface: AppColors.surface,
-      onSurface: AppColors.textPrimary,
-      onSurfaceVariant: AppColors.textSecondary,
-      outline: AppColors.border,
-      outlineVariant: AppColors.border,
+  static ThemeData light({bool rtl = false}) => build(KinanColors.light, rtl: rtl);
+  static ThemeData dark({bool rtl = false}) => build(KinanColors.darkPalette, rtl: rtl);
+
+  static ThemeData build(KinanColors k, {bool rtl = false}) {
+    final t = KinanType._(rtl, k.ink);
+    final scheme = ColorScheme(
+      brightness: k.dark ? Brightness.dark : Brightness.light,
+      primary: k.jade,
+      onPrimary: k.jadeInk,
+      secondary: k.jade,
+      onSecondary: k.jadeInk,
+      secondaryContainer: k.jadeSoft,
+      onSecondaryContainer: k.jade,
+      tertiary: k.marigold,
+      onTertiary: k.marigoldInk,
+      error: k.bad,
+      onError: Colors.white,
+      errorContainer: k.bad.withValues(alpha: .11),
+      onErrorContainer: k.bad,
+      surface: k.surface,
+      onSurface: k.ink,
+      onSurfaceVariant: k.ink2,
+      surfaceContainerHighest: k.chip,
+      outline: k.line,
+      outlineVariant: k.line,
+      inverseSurface: k.ink,
+      onInverseSurface: k.paper,
     );
-    const side = BorderSide(color: AppColors.border);
-    const buttonShape = RoundedRectangleBorder(borderRadius: AppRadius.control);
-    const buttonSize = Size(double.infinity, AppSpacing.buttonHeight);
-    const tapSize = Size(AppSpacing.tapTarget, AppSpacing.tapTarget);
-    const focusSide = BorderSide(color: AppColors.emerald, width: 2);
+    final side = BorderSide(color: k.line);
+    const buttonShape = RoundedRectangleBorder(borderRadius: AppRadius.md);
+    const buttonPadding = EdgeInsetsDirectional.symmetric(horizontal: 16, vertical: 10);
+    const minButton = Size(0, AppSpacing.buttonHeight);
+    final label = t.body(size: 14, weight: FontWeight.w600, height: 1.2);
+    final body = t.body();
+
+    final textTheme = TextTheme(
+      displaySmall: t.display(size: 30, weight: FontWeight.w700, letterSpacingEm: -0.035),
+      headlineLarge: t.h1,
+      headlineMedium: t.h1,
+      headlineSmall: t.h2,
+      titleLarge: t.h2,
+      titleMedium: t.h3,
+      titleSmall: t.body(size: 15, weight: FontWeight.w600),
+      bodyLarge: body,
+      bodyMedium: body,
+      bodySmall: t.body(size: 13, color: k.muted),
+      labelLarge: label,
+      labelMedium: t.body(size: 13, weight: FontWeight.w600),
+      labelSmall: t.body(size: 11, weight: FontWeight.w600, height: 1.2),
+    );
 
     return ThemeData(
       useMaterial3: true,
+      brightness: scheme.brightness,
       colorScheme: scheme,
-      scaffoldBackgroundColor: AppColors.background,
-      extensions: const [KinanColors.light],
-      appBarTheme: const AppBarTheme(
-        backgroundColor: AppColors.surface,
-        foregroundColor: AppColors.navy,
+      fontFamily: rtl ? KinanFonts.arabic : KinanFonts.body,
+      fontFamilyFallback: rtl ? KinanFonts.rtlFallback : KinanFonts.bodyFallback,
+      textTheme: textTheme,
+      primaryTextTheme: textTheme,
+      scaffoldBackgroundColor: k.paper,
+      canvasColor: k.paper,
+      dividerColor: k.line,
+      splashFactory: InkSparkle.splashFactory,
+      extensions: [k],
+      appBarTheme: AppBarTheme(
+        backgroundColor: k.surface,
+        foregroundColor: k.ink,
         surfaceTintColor: Colors.transparent,
         elevation: 0,
         scrolledUnderElevation: 0,
+        centerTitle: false,
+        titleTextStyle: t.h2,
         shape: Border(bottom: side),
+        systemOverlayStyle: k.dark ? SystemUiOverlayStyle.light : SystemUiOverlayStyle.dark,
       ),
-      cardTheme: const CardThemeData(
-        color: AppColors.surface,
+      cardTheme: CardThemeData(
+        color: k.surface,
         surfaceTintColor: Colors.transparent,
         elevation: 0,
         margin: EdgeInsets.zero,
         clipBehavior: Clip.antiAlias,
-        shape: RoundedRectangleBorder(borderRadius: AppRadius.card, side: side),
+        shape: RoundedRectangleBorder(borderRadius: AppRadius.lg, side: side),
       ),
-      dividerTheme: const DividerThemeData(color: AppColors.border, thickness: 1, space: 1),
+      dividerTheme: DividerThemeData(color: k.line, thickness: 1, space: 1),
       filledButtonTheme: FilledButtonThemeData(
         style: FilledButton.styleFrom(
-          backgroundColor: AppColors.emerald700,
-          foregroundColor: AppColors.surface,
-          disabledBackgroundColor: AppColors.border,
-          disabledForegroundColor: AppColors.disabled,
-          minimumSize: buttonSize,
+          backgroundColor: k.jade,
+          foregroundColor: k.jadeInk,
+          disabledBackgroundColor: k.jade.withValues(alpha: .5),
+          disabledForegroundColor: k.jadeInk,
+          minimumSize: minButton,
+          padding: buttonPadding,
           shape: buttonShape,
+          textStyle: label,
+          elevation: 0,
         ),
       ),
       outlinedButtonTheme: OutlinedButtonThemeData(
-        style: OutlinedButton.styleFrom(foregroundColor: AppColors.navy, side: side, minimumSize: buttonSize, shape: buttonShape),
+        style: OutlinedButton.styleFrom(
+          foregroundColor: k.ink,
+          side: side,
+          minimumSize: minButton,
+          padding: buttonPadding,
+          shape: buttonShape,
+          textStyle: label,
+        ),
       ),
       textButtonTheme: TextButtonThemeData(
-        style: TextButton.styleFrom(foregroundColor: AppColors.emerald700, minimumSize: tapSize),
+        style: TextButton.styleFrom(
+          foregroundColor: k.jade,
+          minimumSize: const Size(AppSpacing.tapTarget, AppSpacing.tapTarget),
+          textStyle: label,
+        ),
       ),
-      inputDecorationTheme: const InputDecorationTheme(
+      iconButtonTheme: IconButtonThemeData(style: IconButton.styleFrom(foregroundColor: k.ink)),
+      inputDecorationTheme: InputDecorationTheme(
         filled: true,
-        fillColor: AppColors.surface,
-        border: OutlineInputBorder(borderRadius: AppRadius.control, borderSide: side),
-        enabledBorder: OutlineInputBorder(borderRadius: AppRadius.control, borderSide: side),
-        focusedBorder: OutlineInputBorder(borderRadius: AppRadius.control, borderSide: focusSide),
+        fillColor: k.surface,
+        isDense: true,
+        contentPadding: const EdgeInsetsDirectional.symmetric(horizontal: 12, vertical: 11),
+        hintStyle: t.body(color: k.muted),
+        labelStyle: t.body(size: 13, weight: FontWeight.w600, color: k.ink2),
+        floatingLabelBehavior: FloatingLabelBehavior.never,
+        border: OutlineInputBorder(borderRadius: AppRadius.md, borderSide: side),
+        enabledBorder: OutlineInputBorder(borderRadius: AppRadius.md, borderSide: side),
+        focusedBorder: OutlineInputBorder(
+          borderRadius: AppRadius.md,
+          borderSide: BorderSide(color: k.jade),
+        ),
+        errorBorder: OutlineInputBorder(
+          borderRadius: AppRadius.md,
+          borderSide: BorderSide(color: k.bad),
+        ),
+        focusedErrorBorder: OutlineInputBorder(
+          borderRadius: AppRadius.md,
+          borderSide: BorderSide(color: k.bad),
+        ),
       ),
-      navigationBarTheme: const NavigationBarThemeData(
-        backgroundColor: AppColors.surface,
+      checkboxTheme: CheckboxThemeData(
+        fillColor: WidgetStateProperty.resolveWith((s) => s.contains(WidgetState.selected) ? k.jade : Colors.transparent),
+        checkColor: WidgetStatePropertyAll(k.jadeInk),
+      ),
+      radioTheme: RadioThemeData(fillColor: WidgetStateProperty.resolveWith((s) => s.contains(WidgetState.selected) ? k.jade : k.muted)),
+      switchTheme: SwitchThemeData(
+        thumbColor: WidgetStateProperty.resolveWith((s) => s.contains(WidgetState.selected) ? k.jadeInk : k.surface),
+        trackColor: WidgetStateProperty.resolveWith((s) => s.contains(WidgetState.selected) ? k.jade : k.line),
+      ),
+      progressIndicatorTheme: ProgressIndicatorThemeData(color: k.jade, linearTrackColor: k.line),
+      dialogTheme: DialogThemeData(
+        backgroundColor: k.surface,
         surfaceTintColor: Colors.transparent,
-        indicatorColor: AppColors.emerald50,
+        shape: const RoundedRectangleBorder(borderRadius: AppRadius.lg),
+        barrierColor: const Color(0x730A0E1E), // rgba(10,14,30,.45)
+        titleTextStyle: t.h2,
+        contentTextStyle: body,
+      ),
+      bottomSheetTheme: BottomSheetThemeData(
+        backgroundColor: k.surface,
+        surfaceTintColor: Colors.transparent,
+        modalBarrierColor: const Color(0x730A0E1E),
+        shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(22))),
+        showDragHandle: true,
+        dragHandleColor: k.line,
+      ),
+      snackBarTheme: SnackBarThemeData(
+        // `.toast`: ink background, paper text, radius 10, 14px.
+        behavior: SnackBarBehavior.floating,
+        backgroundColor: k.ink,
+        contentTextStyle: t.body(size: 14, color: k.paper),
+        actionTextColor: k.marigold,
+        shape: const RoundedRectangleBorder(borderRadius: AppRadius.md),
         elevation: 0,
       ),
-      progressIndicatorTheme: const ProgressIndicatorThemeData(color: AppColors.emerald),
-      snackBarTheme: const SnackBarThemeData(behavior: SnackBarBehavior.floating, backgroundColor: AppColors.navy),
+      popupMenuTheme: PopupMenuThemeData(color: k.surface, surfaceTintColor: Colors.transparent),
+      listTileTheme: ListTileThemeData(iconColor: k.ink2, textColor: k.ink),
+      // Default builders: iOS Cupertino (edge swipe-back), Android predictive back (manifest
+      // android:enableOnBackInvokedCallback="true").
+      pageTransitionsTheme: const PageTransitionsTheme(),
     );
   }
 }

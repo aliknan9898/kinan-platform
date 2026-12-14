@@ -1,11 +1,12 @@
 // Copyright (c) 2026 Ali Almadhoun Mohammed Kinan. All rights reserved.
 // Proprietary and confidential. See LICENSE.
 
-import 'package:dio/dio.dart' show Options;
+import 'package:dio/dio.dart' show Options, ResponseType;
 
 import '../error/api_exception.dart';
 import '../money/money.dart';
 import 'api_client.dart';
+import 'interceptors/auth_interceptor.dart';
 import 'interceptors/idempotency_interceptor.dart';
 
 /// Every backend path the app calls, relative to the API base (`https://kinan.shop/api/`). One place to compare with
@@ -17,15 +18,47 @@ abstract final class KinanPaths {
   // Catalogue (public, guests included)
   static const catalog = 'catalog';
   static String product(String id) => 'catalog/${Uri.encodeComponent(id)}';
+  static const catalogMany = 'catalog/many';
+  static String similar(String id) => 'catalog/${Uri.encodeComponent(id)}/similar';
+  static String together(String id) => "catalog/${Uri.encodeComponent(id)}/together";
+  static String reviews(String id) => 'catalog/${Uri.encodeComponent(id)}/reviews';
+  static String delivery(String id) => 'catalog/${Uri.encodeComponent(id)}/delivery';
+  static const categories = 'categories';
+  static const countryConfirm = 'country/confirm';
+  static const shippingQuote = 'shipping/quote';
+  static const shops = 'shops';
+  static String shop(String id) => 'shops/${Uri.encodeComponent(id)}';
+
+  // Signed-in buyer: saved products, delivery address, profile
+  static const wishlist = 'buyer/wishlist';
+  static String wishlistItem(String listingId) => 'buyer/wishlist/${Uri.encodeComponent(listingId)}';
+  static const addresses = 'buyer/addresses';
+  static const profile = 'buyer/profile';
+  static const password = 'buyer/password';
+
+  // Public order tracking (order reference + e-mail / tracking number)
+  static const track = 'track';
+  static const requests = "buyer/requests";
+  static String acceptRequest(String id) => "$requests/${Uri.encodeComponent(id)}/accept";
+  static const imageSearch = "search/image", imageProducts = "search/image/products", imageQuotes = "search/image/quotes";
+  static String imagePreview(String ref) => "search/image/item/${Uri.encodeComponent(ref)}";
 
   // Versioned app API (/api/v1)
   static const estimateShipping = 'v1/checkout/estimate-shipping';
+  static const cartCheck = 'cart/check';
   static String orderTracking(String orderId) => 'v1/orders/${Uri.encodeComponent(orderId)}/tracking';
   static const rmaUploads = 'v1/rma/uploads';
   static const rma = 'v1/rma';
 
   // Orders and card payment (Stripe PaymentIntent of the order)
+  static const hideOrders = 'buyer/orders/hide';
+  static const buyerReviews = 'buyer/reviews';
+  static String messages(String id) => '${order(id)}/messages';
+  static String orderReviews(String id) => '${order(id)}/reviews';
+  static String qc(String id) => '${order(id)}/qc';
+  static String invoice(Uri origin, String id) => origin.resolve('/invoice/${Uri.encodeComponent(id)}.pdf').toString();
   static String order(String id) => 'buyer/orders/${Uri.encodeComponent(id)}';
+  static String orderCancel(String id) => 'buyer/orders/${Uri.encodeComponent(id)}/cancel';
   static String cardPayment(String orderId) => 'buyer/orders/${Uri.encodeComponent(orderId)}/card-payment';
   static String confirmCard(String orderId) => 'buyer/orders/${Uri.encodeComponent(orderId)}/confirm-card';
   static const checkout = 'buyer/checkout';
@@ -100,13 +133,34 @@ class KinanApiClient {
   KinanApiClient(this._api);
   final ApiClient _api;
 
+  Future<List<int>> bytes(String path) =>
+      _api.get<List<int>>(path, options: Options(responseType: ResponseType.bytes, followRedirects: false));
   Future<T> getObject<T>(String path, T Function(JsonReader r) decode, {Map<String, dynamic>? query}) async =>
       decode(JsonReader(_object(await _api.get<Object?>(path, query: query))));
 
-  Future<T> postObject<T>(String path, Object? body, T Function(JsonReader r) decode, {String? idempotencyKey}) async {
-    final options = idempotencyKey == null ? null : _withKey(idempotencyKey);
+  /// [credentialCheck]: a 401 means "the password typed is wrong", not "the session ended" (no refresh, no sign-out).
+  Future<T> postObject<T>(
+    String path,
+    Object? body,
+    T Function(JsonReader r) decode, {
+    String? idempotencyKey,
+    bool credentialCheck = false,
+  }) async {
+    var options = idempotencyKey == null ? null : _withKey(idempotencyKey);
+    if (credentialCheck) {
+      options = (options ?? Options()).copyWith(extra: {...?options?.extra, AuthInterceptor.authIsCredentialCheck: true});
+    }
     return decode(JsonReader(_object(await _api.post<Object?>(path, data: body, options: options))));
   }
+
+  Future<T> patchObject<T>(String path, Object? body, T Function(JsonReader r) decode) async =>
+      decode(JsonReader(_object(await _api.patch<Object?>(path, data: body))));
+
+  Future<T> putObject<T>(String path, Object? body, T Function(JsonReader r) decode) async =>
+      decode(JsonReader(_object(await _api.put<Object?>(path, data: body))));
+
+  Future<T> deleteObject<T>(String path, T Function(JsonReader r) decode) async =>
+      decode(JsonReader(_object(await _api.delete<Object?>(path))));
 
   /// A user-repeated action (retry after an error) sends the same key, so the backend can return the first result.
   /// For routes that answer a JSON array (e.g. `GET /api/buyer/orders`); non-object entries are skipped.

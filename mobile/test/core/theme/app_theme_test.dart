@@ -15,31 +15,45 @@ double contrast(Color a, Color b) {
 }
 
 void main() {
-  group('colour tokens meet WCAG AA (4.5:1) for text', () {
+  group('PWA colour tokens meet WCAG AA (4.5:1) for text', () {
     final pairs = <String, (Color, Color)>{
-      'primary text on background': (AppColors.textPrimary, AppColors.background),
-      'secondary text on card': (AppColors.textSecondary, AppColors.surface),
-      'muted text on background': (AppColors.textMuted, AppColors.background),
-      'button label on emerald700': (AppColors.surface, AppColors.emerald700),
-      'DDP badge text': (AppColors.emerald800, AppColors.emerald50),
-      'error text on card': (AppColors.error, AppColors.surface),
+      'light: ink on paper': (AppColors.ink, AppColors.paper),
+      'light: ink-2 on surface': (AppColors.ink2, AppColors.surface),
+      'light: muted on paper': (AppColors.muted, AppColors.paper),
+      'light: button label on jade': (AppColors.jadeInk, AppColors.jade),
+      'light: jade on jade-soft (DDP badge)': (AppColors.jade, AppColors.jadeSoft),
+      'light: bad on surface': (AppColors.bad, AppColors.surface),
+      'light: marigold-ink on marigold (price tag)': (AppColors.marigoldInk, AppColors.marigold),
+      'dark: ink on paper': (AppColors.darkInk, AppColors.darkPaper),
+      'dark: muted on surface': (AppColors.darkMuted, AppColors.darkSurface),
+      'dark: button label on jade': (AppColors.darkJadeInk, AppColors.darkJade),
     };
     for (final MapEntry(key: name, value: (fg, bg)) in pairs.entries) {
       test(name, () => expect(contrast(fg, bg), greaterThanOrEqualTo(4.5)));
     }
-
-    test('brand emerald is too light for text, which is why text uses emerald700', () {
-      expect(contrast(AppColors.surface, AppColors.emerald), lessThan(4.5));
-    });
   });
 
-  test('the theme carries the KINAN tokens', () {
+  test('the light theme carries the PWA tokens (public/assets/kinan.css :root)', () {
     final theme = AppTheme.light();
-    expect(theme.colorScheme.primary, AppColors.navy);
-    expect(theme.scaffoldBackgroundColor, AppColors.background);
+    expect(theme.colorScheme.primary, AppColors.jade);
+    expect(theme.scaffoldBackgroundColor, AppColors.paper);
     expect(theme.extension<KinanColors>(), KinanColors.light);
     final filled = theme.filledButtonTheme.style!.backgroundColor!.resolve(<WidgetState>{});
-    expect(filled, AppColors.emerald700);
+    expect(filled, AppColors.jade);
+  });
+
+  test('the dark theme carries the PWA [data-theme=dark] tokens', () {
+    final theme = AppTheme.dark();
+    expect(theme.brightness, Brightness.dark);
+    expect(theme.scaffoldBackgroundColor, AppColors.darkPaper);
+    expect(theme.colorScheme.primary, AppColors.darkJade);
+    expect(theme.extension<KinanColors>()!.dark, isTrue);
+  });
+
+  test('Arabic uses IBM Plex Sans Arabic with the PWA RTL line height', () {
+    final body = AppTheme.light(rtl: true).textTheme.bodyMedium!;
+    expect(body.fontFamilyFallback ?? const <String>[], isNotEmpty);
+    expect(AppTheme.light(rtl: true).textTheme.bodyMedium!.height, isNot(AppTheme.light().textTheme.bodyMedium!.height));
   });
 
   testWidgets('KinanColors.of falls back to the light tokens without the KINAN theme', (tester) async {
@@ -47,8 +61,8 @@ void main() {
     KinanColors? plain;
     await tester.pumpWidget(MaterialApp(theme: AppTheme.light(), home: _Probe((c) => themed = c)));
     await tester.pumpWidget(MaterialApp(home: _Probe((c) => plain = c)));
-    expect(themed!.ddpIcon, AppColors.emerald);
-    expect(plain!.ddpBackground, AppColors.emerald50);
+    expect(themed!.ddpIcon, AppColors.jade);
+    expect(plain!.ddpBackground, AppColors.jadeSoft);
   });
 }
 

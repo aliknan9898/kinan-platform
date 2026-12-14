@@ -1,0 +1,30 @@
+{
+    "country_code": "GB",
+    "currency": "USD",
+    "fee_minor": 1250,
+    "import_fee_minor": 0,
+    "taxes_included": false,
+    "ddp": false,
+    "included": null,
+    "display": {
+        "currency": "USD",
+        "rate": 1,
+        "fee_minor": 1250
+    },
+    "delivery_window": {
+        "min_days": 8,
+        "max_days": 14,
+        "unit": "calendar_days"
+    },
+    "groups": [
+        {
+            "kind": "warehouse",
+            "min_days": 8,
+            "max_days": 14,
+            "line_indexes": [
+                0
+            ]
+        }
+    ],
+    "note": null
+}

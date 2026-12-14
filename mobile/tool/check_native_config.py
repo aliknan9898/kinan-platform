@@ -17,7 +17,7 @@ import xml.etree.ElementTree as ET
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 A = '{http://schemas.android.com/apk/res/android}'
 T = '{http://schemas.android.com/tools}'
-LINK_PATHS = ['/p/', '/s/', '/orders/', '/x/', '/deals', '/giftcards', '/shop']  # backend src/services/appLinks.js LINK_PATHS (AASA form /p/* …)
+LINK_PATHS = ['/p/', '/s/', '/orders/', '/x/', '/deals', '/shop']  # backend src/services/appLinks.js LINK_PATHS (AASA form /p/* …)
 errors = []
 
 
@@ -31,9 +31,9 @@ def android():
     perms = m.findall('uses-permission')
     kept = sorted(p.get(A + 'name') for p in perms if p.get(T + 'node') != 'remove')
     removed = {p.get(A + 'name') for p in perms if p.get(T + 'node') == 'remove'}
-    check(kept == ['android.permission.' + k for k in ['ACCESS_COARSE_LOCATION','CAMERA','INTERNET','POST_NOTIFICATIONS','READ_MEDIA_IMAGES']], f'Android: unexpected shell permissions, found {kept}')
-    for p in ['READ_EXTERNAL_STORAGE', 'WRITE_EXTERNAL_STORAGE', 'READ_MEDIA_VIDEO',
-              'READ_MEDIA_VISUAL_USER_SELECTED']:
+    check(kept == ['android.permission.INTERNET'], f'Android: only INTERNET may be declared, found {kept}')
+    for p in ['READ_EXTERNAL_STORAGE', 'WRITE_EXTERNAL_STORAGE', 'READ_MEDIA_IMAGES', 'READ_MEDIA_VIDEO',
+              'READ_MEDIA_VISUAL_USER_SELECTED', 'CAMERA']:
         check('android.permission.' + p in removed, f'Android: {p} must be removed with tools:node="remove"')
     app = m.find('application')
     check(app.get(A + 'allowBackup') == 'false', 'Android: allowBackup must be false')

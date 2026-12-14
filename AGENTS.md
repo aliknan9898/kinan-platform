@@ -15,3 +15,7 @@ change. The short version:
   and 390 px width.
 - Open a pull request and report to the owner in Arabic: what changed, commits, test results, risks, production
   impact (none until he says "ادمج") and the decisions he must take.
+
+## Mobile app (`mobile/`)
+Read `mobile/AGENTS.md` and `mobile/CLAUDE.md`. Mobile work happens on `feat/mobile-native-pwa-parity`; the open work
+queue is `reports/10_CODEX_TASKS.md`.

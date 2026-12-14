@@ -1,0 +1,16 @@
+{
+    "id": "sel_casanova",
+    "name": "Casanova Home",
+    "logo": "http://127.0.0.1:3999/assets/shop-casanova-logo.png",
+    "description": "Home & living",
+    "products": 2,
+    "since": 1797168831440,
+    "return_policy": "Returns are accepted only for items that arrive damaged or different from the listing. Contact Kinan support within 7 days of delivery with photos.",
+    "cover": "/img/c/sel_casanova?v=c9b090a453e2",
+    "sections": [
+        {
+            "category": "home",
+            "title": ""
+        }
+    ]
+}

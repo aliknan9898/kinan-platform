@@ -13,6 +13,7 @@ class ShippingAddress {
     required this.city,
     required this.line1,
     this.line2 = '',
+    this.state = '',
     this.postalCode = '',
   });
 
@@ -23,7 +24,7 @@ class ShippingAddress {
   final String countryCode;
   final String city;
   final String line1;
-  final String line2;
+  final String line2, state;
   final String postalCode;
 
   /// Every required field is filled in.
@@ -34,6 +35,7 @@ class ShippingAddress {
     'phone': phone.trim(),
     'country_code': countryCode.trim().toUpperCase(),
     'city': city.trim(),
+    if (state.trim().isNotEmpty) 'state': state.trim(),
     'line1': line1.trim(),
     if (line2.trim().isNotEmpty) 'line2': line2.trim(),
     if (postalCode.trim().isNotEmpty) 'postal_code': postalCode.trim(),
@@ -58,5 +60,6 @@ abstract interface class CheckoutRepository {
     required ShippingAddress address,
     required String idempotencyKey,
     String? currency,
+    String coupon = "",
   });
 }
