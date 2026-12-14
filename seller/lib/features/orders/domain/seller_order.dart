@@ -36,6 +36,7 @@ class SellerOrder {
     required this.revenue,
     this.placedAt,
     this.purchase,
+    this.purchaseStatuses = const [],
   });
 
   final String id;
@@ -48,7 +49,15 @@ class SellerOrder {
   final Money revenue;
   final SellerPurchase? purchase;
 
-  bool get cancelled => status == 'cancelled' || status == 'refunded';
+  /// Status of every supplier purchase (`purchases[].status`).
+  final List<String> purchaseStatuses;
+
+  /// Website `isCancelled()` / server `sellerCancelled`: cancelled or refunded, or every purchase cancelled.
+  /// Nothing is left to do, so these sit apart and can be removed from the list.
+  bool get cancelled =>
+      status == 'cancelled' ||
+      status == 'refunded' ||
+      (purchaseStatuses.isNotEmpty && purchaseStatuses.every((s) => s.toUpperCase().contains('CANCEL')));
   int get itemCount => lines.fold(0, (n, l) => n + l.qty);
 }
 
@@ -63,4 +72,10 @@ class SellerPage<T> {
 abstract interface class SellerOrdersRepository {
   /// `GET /api/seller/orders?page=` (30 per page, newest first).
   Future<SellerPage<SellerOrder>> page(int page);
+
+  /// `POST /api/seller/orders/:id/hide` — cancelled orders only (409 otherwise). Kinan keeps the order.
+  Future<void> hide(String id);
+
+  /// `POST /api/seller/orders/hide-cancelled`; returns how many were removed from the list.
+  Future<int> hideCancelled();
 }

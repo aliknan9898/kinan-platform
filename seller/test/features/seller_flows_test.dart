@@ -7,6 +7,7 @@ import 'package:dio/dio.dart';
 import 'package:kinan_seller/features/account/presentation/account_screen.dart';
 import 'package:kinan_seller/features/dashboard/presentation/dashboard_screen.dart';
 import 'package:kinan_seller/features/earnings/presentation/earnings_screen.dart';
+import 'package:kinan_seller/features/orders/presentation/orders_screen.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:kinan_core/core/storage/token_store.dart';
 import 'package:material_ui/material_ui.dart';
@@ -44,14 +45,15 @@ ResponseBody Function(RequestOptions, int) backend({
   };
 };
 
-/// The save button, scrolled clear of the bottom tab bar first.
-Future<void> tapSave(WidgetTester tester) async {
-  final save = find.byKey(const Key('settings.save'));
-  await tester.ensureVisible(save);
-  await tester.drag(save, const Offset(0, -300));
+/// Taps [target] after scrolling it clear of the bottom tab bar.
+Future<void> tapClear(WidgetTester tester, Finder target) async {
+  await tester.ensureVisible(target);
+  await tester.drag(target, const Offset(0, -300));
   await tester.pumpAndSettle();
-  await tester.tap(save);
+  await tester.tap(target);
 }
+
+Future<void> tapSave(WidgetTester tester) => tapClear(tester, find.byKey(const Key('settings.save')));
 
 /// The vertical list of one tab (the shell keeps every tab alive in an IndexedStack).
 Finder inTab<T>() => find.descendant(of: find.byType(T), matching: find.byType(Scrollable)).first;
@@ -310,5 +312,56 @@ void main() {
       'default_markup_pct': 45,
     });
     expect(find.text('Settings saved'), findsOneWidget);
+  });
+
+  testWidgets('cancelled orders (also when every purchase is cancelled) can be removed from the list', (tester) async {
+    final app = SellerTestApp(
+      backend(
+        extra: (o) => switch ((o.method, o.uri.path)) {
+          ('GET', '/api/seller/orders') => json(200, {
+            'items': [
+              order(),
+              order(id: 'ord_00000000can1', status: 'cancelled'),
+              {
+                ...order(id: 'ord_00000000can2'),
+                'purchases': [
+                  {'status': 'TRADE_CANCEL'},
+                ],
+              },
+            ],
+            'page': 1,
+            'pages': 1,
+            'total': 3,
+          }),
+          ('POST', '/api/seller/orders/ord_00000000can1/hide') => json(200, {'ok': true}),
+          ('POST', '/api/seller/orders/hide-cancelled') => json(200, {'hidden': 2}),
+          _ => null,
+        },
+      ),
+      session: const AuthTokens(accessToken: 'tok-1'),
+    );
+    addTearDown(app.dispose);
+    await app.pump(tester);
+    await tester.tap(find.byKey(const Key('tab.orders')));
+    await tester.pumpAndSettle();
+    await tester.scrollUntilVisible(find.byKey(const Key('orders.cancelled')), 200, scrollable: inTab<SellerOrdersScreen>());
+    await tester.tap(find.byKey(const Key('orders.cancelled')));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('order.ord_00000000can2')), findsOneWidget);
+    expect(find.byKey(const Key('order.ord_0000abcd1234.remove')), findsNothing, reason: 'open orders cannot be removed');
+    await tester.tap(find.byKey(const Key('order.ord_00000000can1')));
+    await tester.pumpAndSettle();
+    await tapClear(tester, find.byKey(const Key('order.ord_00000000can1.remove')));
+    await tester.pumpAndSettle();
+    expect(app.adapter.to('/api/seller/orders/ord_00000000can1/hide'), hasLength(1));
+    expect(find.text('Removed from your list'), findsOneWidget);
+    await tester.pump(const Duration(seconds: 6)); // the toast leaves (it covers the bottom of the list)
+    await tester.pumpAndSettle();
+    await tapClear(tester, find.byKey(const Key('orders.removeAll')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('orders.removeAll.confirm')));
+    await tester.pumpAndSettle();
+    expect(app.adapter.to('/api/seller/orders/hide-cancelled'), hasLength(1));
+    expect(find.text('2 removed from your list'), findsOneWidget);
   });
 }

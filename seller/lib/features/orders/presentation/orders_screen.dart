@@ -6,6 +6,7 @@ import 'package:kinan_core/core/theme/app_colors.dart';
 import 'package:kinan_core/core/theme/app_theme.dart';
 import 'package:kinan_core/core/ui/kinan_ui.dart';
 import 'package:kinan_core/core/ui/widgets.dart';
+import 'package:kinan_core/l10n/app_localizations.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../core/seller_ui.dart';
@@ -23,6 +24,40 @@ class SellerOrdersScreen extends ConsumerStatefulWidget {
 
 class _SellerOrdersScreenState extends ConsumerState<SellerOrdersScreen> {
   int _page = 1;
+
+  Future<void> _run(Future<String> Function() action) async {
+    try {
+      final done = await action();
+      if (mounted) showKToast(context, done);
+    } catch (e) {
+      if (mounted) showKToast(context, errorText(AppLocalizations.of(context), e));
+    }
+    ref.invalidate(sellerOrdersProvider(_page));
+  }
+
+  Future<void> _hide(String id) {
+    final t = SellerLocalizations.of(context);
+    return _run(() async {
+      await ref.read(sellerOrdersRepositoryProvider).hide(id);
+      return t.removedFromList;
+    });
+  }
+
+  Future<void> _hideAll() async {
+    final t = SellerLocalizations.of(context);
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (c) => AlertDialog(
+        content: Text(t.removeAllCancelledConfirm),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(c, false), child: Text(t.cancel)),
+          TextButton(key: const Key('orders.removeAll.confirm'), onPressed: () => Navigator.pop(c, true), child: Text(t.removeFromList)),
+        ],
+      ),
+    );
+    if (ok != true || !mounted) return;
+    await _run(() async => t.removedCount(await ref.read(sellerOrdersRepositoryProvider).hideCancelled()));
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -80,7 +115,22 @@ class _SellerOrdersScreenState extends ConsumerState<SellerOrdersScreen> {
                         ),
                         style: type.body(weight: FontWeight.w700),
                       ),
-                      children: [for (final o in cancelled) SellerOrderCard(order: o)],
+                      children: [
+                        for (final o in cancelled) SellerOrderCard(order: o, onRemove: () => _hide(o.id)),
+                        Align(
+                          alignment: AlignmentDirectional.centerStart,
+                          child: Padding(
+                            padding: const EdgeInsetsDirectional.symmetric(vertical: AppSpacing.md),
+                            child: KButton(
+                              key: const Key('orders.removeAll'),
+                              label: t.removeAllCancelled,
+                              small: true,
+                              variant: KButtonVariant.ghost,
+                              onPressed: _hideAll,
+                            ),
+                          ),
+                        ),
+                      ],
                     ),
                   ),
                 ),

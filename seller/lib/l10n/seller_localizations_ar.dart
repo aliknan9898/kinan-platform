@@ -515,4 +515,21 @@ class SellerLocalizationsAr extends SellerLocalizations {
 
   @override
   String get statsChartLabel => 'المشاهدات في اليوم';
+
+  @override
+  String get removeFromList => 'إزالة من قائمتي';
+
+  @override
+  String get removedFromList => 'أُزيل من قائمتك';
+
+  @override
+  String get removeAllCancelled => 'إزالة كل الملغاة من قائمتي';
+
+  @override
+  String get removeAllCancelledConfirm => 'إزالة كل الطلبات الملغاة من قائمتك؟ يحتفظ كنان بسجلاتها، لكنها لن تظهر هنا.';
+
+  @override
+  String removedCount(int count) {
+    return 'أُزيلت $count من قائمتك';
+  }
 }

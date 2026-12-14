@@ -63,6 +63,7 @@ class SellerOrdersRepositoryImpl implements SellerOrdersRepository {
           ),
       ],
       revenue: m(r, 'revenue'),
+      purchaseStatuses: [for (final x in r.objects('purchases')) x.strOrNull('status') ?? ''],
       purchase: p == null
           ? null
           : SellerPurchase(
@@ -74,4 +75,10 @@ class SellerOrdersRepositoryImpl implements SellerOrdersRepository {
             ),
     );
   }
+
+  @override
+  Future<void> hide(String id) => _api.postObject(SellerPaths.hideOrder(id), null, (_) {});
+
+  @override
+  Future<int> hideCancelled() => _api.postObject(SellerPaths.hideCancelledOrders, null, (r) => r.intOrNull('hidden') ?? 0);
 }

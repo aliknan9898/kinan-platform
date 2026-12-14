@@ -159,5 +159,10 @@
   "statOrders": "الطلبات",
   "statConversion": "التحويل",
   "statsEmpty": "ستظهر هنا مشاهدات منتجاتك.",
-  "statsChartLabel": "المشاهدات في اليوم"
+  "statsChartLabel": "المشاهدات في اليوم",
+  "removeFromList": "إزالة من قائمتي",
+  "removedFromList": "أُزيل من قائمتك",
+  "removeAllCancelled": "إزالة كل الملغاة من قائمتي",
+  "removeAllCancelledConfirm": "إزالة كل الطلبات الملغاة من قائمتك؟ يحتفظ كنان بسجلاتها، لكنها لن تظهر هنا.",
+  "removedCount": "أُزيلت {count} من قائمتك"
 }

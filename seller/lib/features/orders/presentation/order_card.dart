@@ -35,8 +35,11 @@ PillTone _purchaseTone(SellerPurchase p) {
 /// Website `orderRow()`: thumbnail, first title (+N), "#REF · date · N items", revenue and status pills; opens to the
 /// lines and the supplier purchase.
 class SellerOrderCard extends StatelessWidget {
-  const SellerOrderCard({super.key, required this.order});
+  const SellerOrderCard({super.key, required this.order, this.onRemove});
   final SellerOrder order;
+
+  /// Cancelled orders: "Remove from my list" (website `data-ohide`).
+  final VoidCallback? onRemove;
 
   @override
   Widget build(BuildContext context) {
@@ -143,6 +146,20 @@ class SellerOrderCard extends StatelessWidget {
                 ),
               ),
             if (p?.error != null) Text(p!.error!, style: type.body(size: 12, color: k.bad)),
+            if (onRemove != null)
+              Align(
+                alignment: AlignmentDirectional.centerStart,
+                child: Padding(
+                  padding: const EdgeInsetsDirectional.only(top: AppSpacing.sm, bottom: AppSpacing.sm),
+                  child: KButton(
+                    key: Key('order.${o.id}.remove'),
+                    label: t.removeFromList,
+                    small: true,
+                    variant: KButtonVariant.ghost,
+                    onPressed: onRemove,
+                  ),
+                ),
+              ),
           ],
         ),
       ),

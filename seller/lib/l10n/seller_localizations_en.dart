@@ -517,4 +517,22 @@ class SellerLocalizationsEn extends SellerLocalizations {
 
   @override
   String get statsChartLabel => 'Views per day';
+
+  @override
+  String get removeFromList => 'Remove from my list';
+
+  @override
+  String get removedFromList => 'Removed from your list';
+
+  @override
+  String get removeAllCancelled => 'Remove all cancelled from my list';
+
+  @override
+  String get removeAllCancelledConfirm =>
+      'Remove all cancelled orders from your list? Kinan keeps its records; they just stop showing here.';
+
+  @override
+  String removedCount(int count) {
+    return '$count removed from your list';
+  }
 }

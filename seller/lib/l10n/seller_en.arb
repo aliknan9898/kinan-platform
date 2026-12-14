@@ -251,5 +251,17 @@
   "statOrders": "Orders",
   "statConversion": "Conversion",
   "statsEmpty": "Views of your products will appear here.",
-  "statsChartLabel": "Views per day"
+  "statsChartLabel": "Views per day",
+  "removeFromList": "Remove from my list",
+  "removedFromList": "Removed from your list",
+  "removeAllCancelled": "Remove all cancelled from my list",
+  "removeAllCancelledConfirm": "Remove all cancelled orders from your list? Kinan keeps its records; they just stop showing here.",
+  "removedCount": "{count} removed from your list",
+  "@removedCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  }
 }

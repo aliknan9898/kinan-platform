@@ -1048,6 +1048,36 @@ abstract class SellerLocalizations {
   /// In en, this message translates to:
   /// **'Views per day'**
   String get statsChartLabel;
+
+  /// No description provided for @removeFromList.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove from my list'**
+  String get removeFromList;
+
+  /// No description provided for @removedFromList.
+  ///
+  /// In en, this message translates to:
+  /// **'Removed from your list'**
+  String get removedFromList;
+
+  /// No description provided for @removeAllCancelled.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove all cancelled from my list'**
+  String get removeAllCancelled;
+
+  /// No description provided for @removeAllCancelledConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove all cancelled orders from your list? Kinan keeps its records; they just stop showing here.'**
+  String get removeAllCancelledConfirm;
+
+  /// No description provided for @removedCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} removed from your list'**
+  String removedCount(int count);
 }
 
 class _SellerLocalizationsDelegate extends LocalizationsDelegate<SellerLocalizations> {
