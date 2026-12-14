@@ -26,7 +26,7 @@ Legend: ✅ done and checked · 🟡 partial · ❌ not done · ➖ intentionall
 | 15 | `#/giftcards` | — | ➖ | ➖ | link test | 3.1.3; link no longer claimed by the app (commit `1117818`) |
 | 16 | `#/photo` | PhotoScreen | 🟡 | Gallery and quotes | widget | Device picker unverified · CX-05 — Gallery search, ranked results, quotes and preview. No camera access. |
 | 17 | `#/photo/item/:id` | PhotoScreen | 🟡 | Product preview | — | Preview purchase not wired |
-| 18 | `#/request` product requests | — | ❌ | ❌ | — | `GET/POST /api/buyer/requests` not wired |
+| 18 | `#/request` | `/request` | 🟡 | List, create and accept quotes | widget | Live estimates pending · CX-06 — Signed-in requests and quote acceptance into cart. |
 | 19 | `#/saved` | `/saved` `SavedScreen` | ✅ | ✅ list, price drop, remove | widget | — |
 | 20 | `#/track` | `/track` | 🟡 | Guest lookup and parcel history | widget | Device verification pending · CX-04 — Lookup by order reference and email from guest Orders or Help. |
 | 21 | `#/orders` | `/orders` `OrdersScreen` (Orders tab) | ✅ layout per `ordersList()` (cmp_orders_guest for the guest state) | 🟡 list, open, empty state | 2 widget | Finished-order selection and stored badge · CX-02 — Select and confirm hiding finished orders, then refresh. Stored orders show a warning badge. |

@@ -60,6 +60,12 @@ class AccountScreen extends ConsumerWidget {
                 _ProfileCard(user: user),
                 _ProfileSecurity(user: user),
                 const _Addresses(),
+                KButton(
+                  key: const Key('account.request'),
+                  label: t.reqTitle,
+                  variant: KButtonVariant.ghost,
+                  onPressed: () => Navigator.pushNamed(context, '/request'),
+                ),
                 KDisclosure(
                   title: t.acSavedShops,
                   children: [

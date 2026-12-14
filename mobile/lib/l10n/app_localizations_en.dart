@@ -1416,4 +1416,46 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get photoDetails => 'View product';
+
+  @override
+  String get reqTitle => 'Request a product';
+
+  @override
+  String get reqLink => 'Product link';
+
+  @override
+  String get reqName => 'Product name (optional)';
+
+  @override
+  String get reqPrice => 'Price on the page (¥)';
+
+  @override
+  String get reqQty => 'Quantity';
+
+  @override
+  String get reqVariant => 'Size, colour or option';
+
+  @override
+  String get reqNotes => 'Notes for Kinan (optional)';
+
+  @override
+  String get reqList => 'Your requests';
+
+  @override
+  String get reqEmpty => 'No requests yet';
+
+  @override
+  String get reqWait => 'Waiting for Kinan’s price';
+
+  @override
+  String get reqReady => 'Price ready';
+
+  @override
+  String get reqListed => 'Now in the shop';
+
+  @override
+  String get reqDeclined => 'Not available';
+
+  @override
+  String get reqBuy => 'Buy now';
 }

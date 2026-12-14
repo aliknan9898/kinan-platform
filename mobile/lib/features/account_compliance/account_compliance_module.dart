@@ -1,6 +1,10 @@
 // Copyright (c) 2026 Ali Almadhoun Mohammed Kinan. All rights reserved.
 // Proprietary and confidential. See LICENSE.
 
+import 'data/requests.dart';
+import 'domain/requests.dart';
+export 'presentation/requests.dart';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/di/providers.dart';
@@ -35,3 +39,6 @@ final accountProfileRepositoryProvider = Provider<AccountProfileRepository>(
 
 /// The signed-in customer's address book (server-side only; nothing is kept on the phone).
 final addressBookProvider = FutureProvider.autoDispose<AddressBook>((ref) => ref.watch(accountProfileRepositoryProvider).addresses());
+
+final requestsRepositoryProvider = Provider<RequestRepository>((ref) => RequestApi(ref.watch(kinanApiClientProvider)));
+final requestsProvider = FutureProvider.autoDispose<List<ProductRequest>>((ref) => ref.watch(requestsRepositoryProvider).list());

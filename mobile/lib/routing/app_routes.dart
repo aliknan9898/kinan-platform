@@ -1,6 +1,8 @@
 // Copyright (c) 2026 Ali Almadhoun Mohammed Kinan. All rights reserved.
 // Proprietary and confidential. See LICENSE.
 
+import '../features/account_compliance/account_compliance_module.dart';
+
 import 'package:material_ui/material_ui.dart';
 
 import '../core/deep_link/app_route.dart';
@@ -23,6 +25,7 @@ Route<dynamic>? onGenerateAppRoute(RouteSettings settings) {
     '/' => const HomeScreen(),
     '/cart' => const CartScreen(),
     '/track' when arg == null => const GuestTrackingScreen(),
+    '/request' => const RequestScreen(),
     '/orders' => const OrdersScreen(),
     AccountScreen.routeName => const AccountScreen(),
     DeleteAccountScreen.routeName => const DeleteAccountScreen(),

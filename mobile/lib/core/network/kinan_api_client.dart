@@ -37,6 +37,8 @@ abstract final class KinanPaths {
 
   // Public order tracking (order reference + e-mail / tracking number)
   static const track = 'track';
+  static const requests = "buyer/requests";
+  static String acceptRequest(String id) => "$requests/${Uri.encodeComponent(id)}/accept";
   static const imageSearch = "search/image", imageProducts = "search/image/products", imageQuotes = "search/image/quotes";
   static String imagePreview(String ref) => "search/image/item/${Uri.encodeComponent(ref)}";
 

@@ -682,5 +682,19 @@
   "photoSearch": "Search by photo",
   "photoEmpty": "No matching products",
   "photoUnavailable": "Price unavailable",
-  "photoDetails": "View product"
+  "photoDetails": "View product",
+  "reqTitle": "Request a product",
+  "reqLink": "Product link",
+  "reqName": "Product name (optional)",
+  "reqPrice": "Price on the page (¥)",
+  "reqQty": "Quantity",
+  "reqVariant": "Size, colour or option",
+  "reqNotes": "Notes for Kinan (optional)",
+  "reqList": "Your requests",
+  "reqEmpty": "No requests yet",
+  "reqWait": "Waiting for Kinan’s price",
+  "reqReady": "Price ready",
+  "reqListed": "Now in the shop",
+  "reqDeclined": "Not available",
+  "reqBuy": "Buy now"
 }

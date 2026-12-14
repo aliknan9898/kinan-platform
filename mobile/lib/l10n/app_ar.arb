@@ -443,5 +443,19 @@
   "photoSearch": "البحث بالصورة",
   "photoEmpty": "لا توجد منتجات مطابقة",
   "photoUnavailable": "السعر غير متاح",
-  "photoDetails": "عرض المنتج"
+  "photoDetails": "عرض المنتج",
+  "reqTitle": "طلب منتج",
+  "reqLink": "رابط المنتج",
+  "reqName": "اسم المنتج (اختياري)",
+  "reqPrice": "السعر في الصفحة (¥)",
+  "reqQty": "الكمية",
+  "reqVariant": "المقاس أو اللون أو الخيار",
+  "reqNotes": "ملاحظات لكنان (اختياري)",
+  "reqList": "طلباتك",
+  "reqEmpty": "لا توجد طلبات بعد",
+  "reqWait": "بانتظار سعر كنان",
+  "reqReady": "السعر جاهز",
+  "reqListed": "متوفر الآن في المتجر",
+  "reqDeclined": "غير متوفر",
+  "reqBuy": "اشتر الآن"
 }

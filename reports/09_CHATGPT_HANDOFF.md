@@ -273,6 +273,7 @@
 - **معايير القبول:** يظهر للمستخدم منتجات مشابهة لصورة يختارها.
 
 ### TASK-011
+- **CX-06** Signed-in requests and quote acceptance into cart.
 - **العنوان:** طلب منتج غير موجود (`#/request`)
 - **الأولوية:** P3
 - **المنصة:** Android و iOS

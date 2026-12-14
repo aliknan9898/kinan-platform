@@ -2752,6 +2752,90 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'View product'**
   String get photoDetails;
+
+  /// No description provided for @reqTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Request a product'**
+  String get reqTitle;
+
+  /// No description provided for @reqLink.
+  ///
+  /// In en, this message translates to:
+  /// **'Product link'**
+  String get reqLink;
+
+  /// No description provided for @reqName.
+  ///
+  /// In en, this message translates to:
+  /// **'Product name (optional)'**
+  String get reqName;
+
+  /// No description provided for @reqPrice.
+  ///
+  /// In en, this message translates to:
+  /// **'Price on the page (¥)'**
+  String get reqPrice;
+
+  /// No description provided for @reqQty.
+  ///
+  /// In en, this message translates to:
+  /// **'Quantity'**
+  String get reqQty;
+
+  /// No description provided for @reqVariant.
+  ///
+  /// In en, this message translates to:
+  /// **'Size, colour or option'**
+  String get reqVariant;
+
+  /// No description provided for @reqNotes.
+  ///
+  /// In en, this message translates to:
+  /// **'Notes for Kinan (optional)'**
+  String get reqNotes;
+
+  /// No description provided for @reqList.
+  ///
+  /// In en, this message translates to:
+  /// **'Your requests'**
+  String get reqList;
+
+  /// No description provided for @reqEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'No requests yet'**
+  String get reqEmpty;
+
+  /// No description provided for @reqWait.
+  ///
+  /// In en, this message translates to:
+  /// **'Waiting for Kinan’s price'**
+  String get reqWait;
+
+  /// No description provided for @reqReady.
+  ///
+  /// In en, this message translates to:
+  /// **'Price ready'**
+  String get reqReady;
+
+  /// No description provided for @reqListed.
+  ///
+  /// In en, this message translates to:
+  /// **'Now in the shop'**
+  String get reqListed;
+
+  /// No description provided for @reqDeclined.
+  ///
+  /// In en, this message translates to:
+  /// **'Not available'**
+  String get reqDeclined;
+
+  /// No description provided for @reqBuy.
+  ///
+  /// In en, this message translates to:
+  /// **'Buy now'**
+  String get reqBuy;
 }
 
 class _AppLocalizationsDelegate extends LocalizationsDelegate<AppLocalizations> {

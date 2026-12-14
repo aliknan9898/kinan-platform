@@ -26,6 +26,11 @@ void main() {
   Future<TestApp> open(WidgetTester tester, {int passwordStatus = 200, List<Map<String, Object?>> addresses = const []}) async {
     final app = TestApp(
       (o, _) => switch ('${o.method} ${o.uri.path}') {
+        'GET /api/buyer/requests' => json(200, [
+          {'id': 'r', 'title': 'Green coat', 'quote': 24, 'currency': 'GBP', 'status': 'quoted'},
+        ]),
+        'POST /api/buyer/requests' => json(200, {'id': 'created'}),
+        'POST /api/buyer/requests/r/accept' => json(200, {'listing_id': 'lst_coat', 'mp_sku_id': 'sku', 'qty': 1, 'title': 'Green coat'}),
         'GET /api/config/public' => json(200, fixture('config_public')),
         'PATCH /api/buyer/profile' => json(200, {'id': 'u1', 'name': (o.data as Map)['name']}),
         'POST /api/buyer/password' =>
@@ -127,5 +132,25 @@ void main() {
     await tester.tap(find.byKey(const Key('saved.remove.lst_qa1')));
     await tester.pumpAndSettle();
     expect(app.adapter.calls.any((c) => c.method == 'DELETE' && c.path == '/api/buyer/wishlist/lst_qa1'), isTrue);
+  });
+
+  testWidgets('customer creates a request and accepts a quote into the cart', (tester) async {
+    final app = await open(tester);
+    Future<void> tap(String key) async {
+      final f = find.byKey(Key(key));
+      await tester.ensureVisible(f);
+      await tester.pumpAndSettle();
+      await tester.tap(f);
+      await tester.pumpAndSettle();
+    }
+
+    await tap('account.request');
+    expect(find.text('Green coat'), findsOneWidget);
+    await tester.enterText(find.byKey(const Key('req.0')), 'https://example.test/coat');
+    await tap('req.send');
+    expect((app.adapter.to('/api/buyer/requests').singleWhere((c) => c.method == 'POST').data as Map)['qty'], 1);
+    await tap('accept.r');
+    expect(app.adapter.to('/api/buyer/requests/r/accept'), hasLength(1));
+    expect(app.container.read(shellTabProvider), ShellTab.cart);
   });
 }

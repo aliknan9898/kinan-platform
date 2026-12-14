@@ -1429,4 +1429,46 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get photoDetails => 'عرض المنتج';
+
+  @override
+  String get reqTitle => 'طلب منتج';
+
+  @override
+  String get reqLink => 'رابط المنتج';
+
+  @override
+  String get reqName => 'اسم المنتج (اختياري)';
+
+  @override
+  String get reqPrice => 'السعر في الصفحة (¥)';
+
+  @override
+  String get reqQty => 'الكمية';
+
+  @override
+  String get reqVariant => 'المقاس أو اللون أو الخيار';
+
+  @override
+  String get reqNotes => 'ملاحظات لكنان (اختياري)';
+
+  @override
+  String get reqList => 'طلباتك';
+
+  @override
+  String get reqEmpty => 'لا توجد طلبات بعد';
+
+  @override
+  String get reqWait => 'بانتظار سعر كنان';
+
+  @override
+  String get reqReady => 'السعر جاهز';
+
+  @override
+  String get reqListed => 'متوفر الآن في المتجر';
+
+  @override
+  String get reqDeclined => 'غير متوفر';
+
+  @override
+  String get reqBuy => 'اشتر الآن';
 }
