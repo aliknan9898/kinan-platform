@@ -1375,4 +1375,10 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get orderSent => 'تم الإرسال';
+
+  @override
+  String get checkoutRegion => 'الولاية أو المحافظة (اختياري)';
+
+  @override
+  String get checkoutCoupon => 'رمز الخصم (اختياري)';
 }

@@ -1362,4 +1362,10 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get orderSent => 'Sent';
+
+  @override
+  String get checkoutRegion => 'State / province (optional)';
+
+  @override
+  String get checkoutCoupon => 'Coupon code (optional)';
 }

@@ -12,6 +12,8 @@ import 'domain/account_deletion_repository.dart';
 import 'domain/account_deletion_service.dart';
 import 'domain/account_profile.dart';
 
+export 'presentation/address_sheet.dart' show showAddressSheet;
+
 final accountDeletionRepositoryProvider = Provider<AccountDeletionRepository>(
   (ref) => AccountDeletionRepositoryImpl(ref.watch(apiClientProvider)),
 );

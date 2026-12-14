@@ -664,5 +664,7 @@
   "orderReview": "Write a review",
   "orderGallery": "From gallery",
   "orderInvoice": "Invoice (PDF)",
-  "orderSent": "Sent"
+  "orderSent": "Sent",
+  "checkoutRegion": "State / province (optional)",
+  "checkoutCoupon": "Coupon code (optional)"
 }

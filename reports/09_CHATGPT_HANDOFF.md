@@ -144,6 +144,7 @@
 - **معايير القبول:** يعمل الدخول بـ Google على النظامين، وبـ Apple على iOS.
 
 ### TASK-006
+- **CX-03** Added saved address selection, address sheet, coupon and shipping summary. Payment flow unchanged.
 - **العنوان:** صفحة الدفع (checkout) بتصميم الموقع
 - **الأولوية:** P1
 - **المنصة:** Android و iOS

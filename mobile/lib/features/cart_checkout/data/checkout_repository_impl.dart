@@ -17,6 +17,7 @@ class CheckoutRepositoryImpl implements CheckoutRepository {
     required ShippingAddress address,
     required String idempotencyKey,
     String? currency,
+    String coupon = "",
   }) => _api.postObject(
     KinanPaths.checkout,
     {
@@ -24,6 +25,7 @@ class CheckoutRepositoryImpl implements CheckoutRepository {
         for (final l in lines) {'listing_id': l.listingId, 'mp_sku_id': l.mpSkuId, 'qty': l.qty},
       ],
       'shipping_address': address.toJson(),
+      if (coupon.trim().isNotEmpty) 'coupon': coupon.trim(),
       if (currency != null && currency.isNotEmpty) 'currency': currency.toUpperCase(),
     },
     (r) => PlacedOrder(id: r.str('id'), status: r.str('status'), total: r.moneyFromMajor('total', r.str('currency'))),

@@ -2644,6 +2644,18 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Sent'**
   String get orderSent;
+
+  /// No description provided for @checkoutRegion.
+  ///
+  /// In en, this message translates to:
+  /// **'State / province (optional)'**
+  String get checkoutRegion;
+
+  /// No description provided for @checkoutCoupon.
+  ///
+  /// In en, this message translates to:
+  /// **'Coupon code (optional)'**
+  String get checkoutCoupon;
 }
 
 class _AppLocalizationsDelegate extends LocalizationsDelegate<AppLocalizations> {

@@ -15,7 +15,7 @@ Legend: ✅ done and checked · 🟡 partial · ❌ not done · ➖ intentionall
 | 4 | `#/p/:id` product | `ProductScreen` | ✅ (cmp_product, _ar, _dark) | ✅ gallery, options, qty, stock, add/buy, share, save, landed price, arrival, shipping, returns, reviews, similar | 3 widget + repo | Points line and wallet-refund line ➖; "bought together" ❌; landed chip lacks "· £ GBP" |
 | 5 | `#/cart` | `CartScreen` (Cart tab) | ✅ (cmp_cart, _ar) | ✅ lines, qty, remove, delivered total, parcel groups, country checks | 3 widget | Bundle / consolidation saving lines ❌ (the v1 estimate does not return them); site footer ❌ |
 | 6 | `#/add/:spec` share-a-cart link | — | ❌ | ❌ | — | Not implemented (needs `/api/catalog/lines` + deep-link path) |
-| 7 | `#/checkout` | `/checkout` `CheckoutScreen` | 🟡 functional, older styling | ✅ address, shipping, Stripe PaymentSheet | widget (existing) | Not restyled to the PWA layout |
+| 7 | `#/checkout` | `/checkout` `CheckoutScreen` | 🟡 address and shipping panels | ✅ address, shipping, Stripe PaymentSheet | widget (existing) | Packing options and signed-in visual comparison pending · CX-03 — Added saved address selection, address sheet, coupon and shipping summary. Payment flow unchanged. |
 | 8 | `#/pay/:id` | "Pay now" on order page → Stripe PaymentSheet | 🟡 | ✅ same idempotency key per page | widget | Native sheet instead of web page (expected) |
 | 9 | `#/shops` | `ShopsScreen` | ✅ | ✅ | widget | — |
 | 10 | `#/c/:cat` department | `CategoryScreen` | ✅ (cmp_dept) | ✅ | widget | — |

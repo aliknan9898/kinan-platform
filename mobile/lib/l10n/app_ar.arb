@@ -425,5 +425,7 @@
   "orderReview": "اكتب تقييمًا",
   "orderGallery": "من المعرض",
   "orderInvoice": "الفاتورة (PDF)",
-  "orderSent": "تم الإرسال"
+  "orderSent": "تم الإرسال",
+  "checkoutRegion": "الولاية أو المحافظة (اختياري)",
+  "checkoutCoupon": "رمز الخصم (اختياري)"
 }

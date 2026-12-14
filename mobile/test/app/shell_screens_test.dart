@@ -5,6 +5,9 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:kinan_shop/app.dart';
+import 'package:kinan_shop/core/session/auth_state.dart';
+import 'package:kinan_shop/core/session/session_controller.dart';
+import 'package:kinan_shop/features/cart_checkout/presentation/checkout_screen.dart';
 import 'package:kinan_shop/core/money/money.dart';
 import 'package:kinan_shop/core/ui/kinan_ui.dart';
 import 'package:kinan_shop/core/ui/widgets.dart';
@@ -26,6 +29,13 @@ void main() {
   Future<TestApp> start(WidgetTester tester) async {
     final app = TestApp((o, _) {
       final route = '${o.method} ${o.uri.path}';
+      if (route == 'GET /api/buyer/addresses') {
+        return json(200, {
+          'addresses': [
+            {'id': 'a', 'name': 'Ada', 'line1': '12 Road', 'country_code': 'GB', 'city': 'London'},
+          ],
+        });
+      }
       if (route == 'GET /api/catalog') return json(200, catalog);
       if (route == 'GET /api/config/public') {
         return json(200, {
@@ -89,5 +99,20 @@ void main() {
     await tester.tap(find.byKey(const Key('product.lst_1')));
     await tester.pumpAndSettle();
     expect(find.byType(ProductScreen), findsOneWidget);
+  });
+
+  testWidgets('checkout selects saved address without starting payment', (tester) async {
+    final app = await start(tester);
+    await app.container
+        .read(sessionProvider.notifier)
+        .signedIn(const SessionUser(id: 'u', email: 'a@example.test', name: 'Ada', role: 'buyer'));
+    await tester.pumpAndSettle();
+    Navigator.of(tester.element(find.byType(KBrand).first)).push(CheckoutScreen.route()).ignore();
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('12 Road · London'));
+    await tester.pumpAndSettle();
+    expect(find.text('12 Road'), findsOneWidget);
+    expect(find.byKey(const Key('checkout.pay')), findsOneWidget);
+    expect(app.adapter.to('/api/buyer/checkout'), isEmpty);
   });
 }
