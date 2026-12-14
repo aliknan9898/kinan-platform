@@ -159,7 +159,18 @@ class CatalogRepositoryImpl implements CatalogRepository {
   Future<StoreConfig> storeConfig() => _api.getObject(KinanPaths.configPublic, (r) {
     final deals = r.objOrNull('deals');
     final campaign = r.objOrNull('campaign');
+    final home = r.objOrNull('mobile_home');
     return StoreConfig(
+      home: MobileHome(
+        en: home?.strOrNull('en') ?? '',
+        ar: home?.strOrNull('ar') ?? '',
+        color: home?.strOrNull('color') ?? 'green',
+        sort: CatalogSort.values.firstWhere((s) => s.wire == home?.strOrNull('sort'), orElse: () => CatalogSort.newest),
+        campaign: home?.json['campaign'] != false,
+        deals: home?.json['deals'] != false,
+        departments: home?.json['departments'] != false,
+        categories: home?.json['categories'] != false,
+      ),
       paymentsPaused: r.flag('payments_paused'),
       signupsPaused: r.flag('signups_paused'),
       whatsapp: r.strOrNull('whatsapp'),

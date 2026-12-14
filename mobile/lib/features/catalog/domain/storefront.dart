@@ -140,7 +140,9 @@ class CampaignInfo {
 /// The public shop configuration the storefront needs (subset of `GET /api/config/public`). Payment and stored-value
 /// fields are deliberately not read (App Store 3.1.3: no stored value in the app).
 class StoreConfig {
+  final MobileHome home;
   const StoreConfig({
+    this.home = const MobileHome(),
     this.collections = const [],
     this.deals,
     this.campaign,
@@ -314,4 +316,25 @@ class SavedItem {
   /// The price went down since it was saved.
   bool get dropped =>
       price != null && priceWhenSaved != null && price!.currency == priceWhenSaved!.currency && price!.minor < priceWhenSaved!.minor;
+}
+
+class MobileHome {
+  const MobileHome({
+    this.en = '',
+    this.ar = '',
+    this.color = 'green',
+    this.sort = CatalogSort.newest,
+    this.campaign = true,
+    this.deals = true,
+    this.departments = true,
+    this.categories = true,
+  });
+  final String en, ar, color;
+  final CatalogSort sort;
+  final bool campaign, deals, departments, categories;
+  String banner(String lang) => lang == 'ar' && ar.isNotEmpty
+      ? ar
+      : en.isNotEmpty
+      ? en
+      : ar;
 }

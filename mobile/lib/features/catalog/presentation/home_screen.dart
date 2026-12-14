@@ -25,11 +25,13 @@ class HomeScreen extends ConsumerWidget {
     final t = AppLocalizations.of(context);
     final lang = Localizations.localeOf(context).languageCode;
     final cfg = ref.watch(storeConfigProvider).value;
+    final home = cfg?.home ?? const MobileHome();
+    final banner = home.banner(lang);
     final depts = cfg?.departments ?? const <StoreCollection>[];
     final country = ref.watch(deviceCountryProvider);
     return StorePage(
       child: CatalogFeedView(
-        base: const CatalogQuery(),
+        base: CatalogQuery(sort: home.sort),
         title: t.allProducts,
         onRefresh: () async {
           ref.invalidate(storeConfigProvider);
@@ -38,9 +40,29 @@ class HomeScreen extends ConsumerWidget {
         emptyTitle: country != null ? t.noProductsCountry : t.newProductsSoon,
         emptyMessage: country != null ? null : t.newProductsSoonBody,
         header: [
-          if (cfg?.campaign != null) SliverToBoxAdapter(child: _CampaignBand(campaign: cfg!.campaign!)),
-          if (cfg?.deals != null) SliverToBoxAdapter(child: _DealsShelf(deals: cfg!.deals!)),
-          if (depts.isNotEmpty) ...[
+          if (banner.isNotEmpty)
+            SliverToBoxAdapter(
+              child: Container(
+                margin: const EdgeInsetsDirectional.symmetric(vertical: 8),
+                padding: const EdgeInsetsDirectional.all(16),
+                decoration: BoxDecoration(
+                  borderRadius: BorderRadius.circular(16),
+                  color: switch (home.color) {
+                    'blue' => const Color(0xFF174582),
+                    'plum' => const Color(0xFF672957),
+                    _ => const Color(0xFF006448),
+                  },
+                ),
+                child: Text(
+                  banner,
+                  textAlign: TextAlign.center,
+                  style: KinanType.of(context).body(size: 16, weight: FontWeight.w700, color: Colors.white),
+                ),
+              ),
+            ),
+          if (home.campaign && cfg?.campaign != null) SliverToBoxAdapter(child: _CampaignBand(campaign: cfg!.campaign!)),
+          if (home.deals && cfg?.deals != null) SliverToBoxAdapter(child: _DealsShelf(deals: cfg!.deals!)),
+          if (home.departments && depts.isNotEmpty) ...[
             SliverToBoxAdapter(child: KSectionHead(t.shopByDepartment)),
             SliverToBoxAdapter(
               child: _Departments(departments: depts, lang: lang),
@@ -50,9 +72,10 @@ class HomeScreen extends ConsumerWidget {
                 child: _Aisle(department: d, lang: lang),
               ),
           ],
-          const SliverToBoxAdapter(
-            child: Padding(padding: EdgeInsetsDirectional.only(top: 8), child: CategoryChips()),
-          ),
+          if (home.categories)
+            const SliverToBoxAdapter(
+              child: Padding(padding: EdgeInsetsDirectional.only(top: 8), child: CategoryChips()),
+            ),
         ],
       ),
     );
