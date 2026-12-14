@@ -75,3 +75,5 @@ CX-09 — Device execution pending. The mock journey stops at checkout and never
 | [Guest tracking](screenshots/cmp_cx_track.jpg) | Native form is shorter, without the web footer, reference hint or secondary sign-in link on this page. |
 
 These are fixture comparisons. They do not verify device plugins, authenticated production sessions or physical device layout.
+
+- **N-01** — Pre-extraction unsigned prod APK and AAB verified for both apps. Manifest guards passed. Seller dependencies resolved against cached versions. See report 06 for output.

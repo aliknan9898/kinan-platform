@@ -472,3 +472,5 @@ Both release commands with the prod flavor and config/prod.json stopped before c
 Only Linux desktop appeared in `flutter devices`. Android device execution, APK, AAB, and iOS archive remain unverified. No paid runner, upload, production request or deployment.
 
 Local verification: Flutter analysis clean, 159 widget/unit tests passed including the shared shopping flow, 17 screenshot tests passed, store compliance and native configuration checks passed. Backend tests: 582 passed, 13 skipped, 0 failed. Node syntax checks passed for server, db and auth. See report 02 for 390 px comparisons. The device entry point has not been run on Android or iOS.
+
+- **N-01** — Pre-extraction unsigned prod APK and AAB verified for both apps. Manifest guards passed. Seller dependencies resolved against cached versions. See report 06 for output.
