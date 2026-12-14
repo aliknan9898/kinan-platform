@@ -9,6 +9,12 @@
 // Only http://127.0.0.1 / localhost is accepted: this never talks to production.
 
 import 'dart:async';
+
+import 'package:kinan_shop/core/session/auth_state.dart';
+import 'package:kinan_shop/features/cart_checkout/presentation/checkout_screen.dart';
+
+import '../../test/support/fake_http.dart';
+
 import 'dart:convert';
 import 'dart:io';
 import 'dart:ui' as ui;
@@ -35,7 +41,7 @@ import 'package:kinan_shop/core/ui/shell_tab.dart';
 import 'package:kinan_shop/features/catalog/catalog_module.dart';
 import 'package:material_ui/material_ui.dart';
 
-import '../../test/support/test_app.dart' show FakeApple, FakeGoogle, FakeLinks;
+import '../../test/support/test_app.dart' show FakeApple, FakeGoogle, FakeLinks, TestApp;
 
 class _RealHttp extends HttpOverrides {}
 
@@ -190,10 +196,41 @@ void main() {
     );
   }
   for (final (name, tab) in [('native_account_guest', ShellTab.account), ('native_orders_guest', ShellTab.orders)]) {
-    testWidgets(
-      name,
-      (t) => shoot(t, name, height: 1200, then: (t, c) async => c.read(shellTabProvider.notifier).show(tab)),
-      skip: skip,
-    );
+    testWidgets(name, (t) => shoot(t, name, height: 1200, then: (t, c) async => c.read(shellTabProvider.notifier).show(tab)), skip: skip);
+  }
+
+  for (final page in ['checkout', 'request', 'track']) {
+    testWidgets('fixture $page', (tester) async {
+      tester.view
+        ..physicalSize = const Size(390, 844)
+        ..devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      final app = TestApp((o, _) => o.uri.path == '/api/buyer/requests' ? json(200, []) : json(200, {'items': [], 'addresses': []}));
+      addTearDown(app.dispose);
+      await app.container
+          .read(sessionProvider.notifier)
+          .signedIn(const SessionUser(id: 'demo', email: 'ada@example.test', name: 'Ada', role: 'buyer'));
+      final key = GlobalKey();
+      await tester.pumpWidget(
+        RepaintBoundary(
+          key: key,
+          child: UncontrolledProviderScope(container: app.container, child: const KinanApp()),
+        ),
+      );
+      await tester.pumpAndSettle();
+      final nav = app.container.read(navigatorKeyProvider).currentState!;
+      if (page == 'checkout') {
+        nav.push(CheckoutScreen.route()).ignore();
+      } else {
+        nav.pushNamed('/$page').ignore();
+      }
+      await tester.pumpAndSettle();
+      final boundary = key.currentContext!.findRenderObject()! as RenderRepaintBoundary;
+      await tester.runAsync(() async {
+        final image = await boundary.toImage();
+        File('$_out/native_$page.png').writeAsBytesSync((await image.toByteData(format: ui.ImageByteFormat.png))!.buffer.asUint8List());
+        image.dispose();
+      });
+    }, skip: skip);
   }
 }

@@ -15,7 +15,7 @@ Legend: ✅ done and checked · 🟡 partial · ❌ not done · ➖ intentionall
 | 4 | `#/p/:id` product | `ProductScreen` | ✅ (cmp_product, _ar, _dark) | ✅ gallery, options, qty, stock, add/buy, share, save, landed price, arrival, shipping, returns, reviews, similar | 3 widget + repo | Points line and wallet-refund line ➖; Bought together and landed currency added |
 | 5 | `#/cart` | `CartScreen` (Cart tab) | ✅ (cmp_cart, _ar) | ✅ lines, qty, remove, delivered total, parcel groups, country checks | 3 widget | Bundle / consolidation saving lines ❌ (the v1 estimate does not return them); site footer ❌ |
 | 6 | `#/add/:spec` share-a-cart link | — | ❌ | ❌ | — | Not implemented (needs `/api/catalog/lines` + deep-link path) |
-| 7 | `#/checkout` | `/checkout` `CheckoutScreen` | 🟡 address and shipping panels | ✅ address, shipping, Stripe PaymentSheet | widget (existing) | Packing options and signed-in visual comparison pending · CX-03 — Added saved address selection, address sheet, coupon and shipping summary. Payment flow unchanged. |
+| 7 | `#/checkout` | `/checkout` `CheckoutScreen` | 🟡 address and shipping panels | ✅ address, shipping, Stripe PaymentSheet | widget (existing) | Packing options pending. See cmp_cx_checkout.jpg · CX-03 — Added saved address selection, address sheet, coupon and shipping summary. Payment flow unchanged. |
 | 8 | `#/pay/:id` | "Pay now" on order page → Stripe PaymentSheet | 🟡 | ✅ same idempotency key per page | widget | Native sheet instead of web page (expected) |
 | 9 | `#/shops` | `ShopsScreen` | ✅ | ✅ | widget | — |
 | 10 | `#/c/:cat` department | `CategoryScreen` | ✅ (cmp_dept) | ✅ | widget | — |
@@ -61,3 +61,17 @@ and `KinanType` (display, h1–h3, body). Components in `mobile/lib/core/ui/kina
 | Push | FCM, default channel declared in the manifest | APNs through FCM (APNs key not configured yet) |
 
 CX-08 — Shell shows offline connectivity and restores the active tab. No offline writes.
+
+CX-09 — Shopping flow added under integration_test with a shared mock widget test. APK and AAB commands exited 1. No Android device or emulator detected.
+
+CX-09 — Device execution pending. The mock journey stops at checkout and never submits an order.
+
+### 390 px review with local fixtures
+
+| PWA left, Flutter right | Differences observed |
+|---|---|
+| [Checkout](screenshots/cmp_cx_checkout.jpg) | Address fields follow the same order. Native uses Add address, no location access, and more compact field labels. |
+| [Requests](screenshots/cmp_cx_request.jpg) | Quantity stacks under price. The native form uses shorter copy and character counters. |
+| [Guest tracking](screenshots/cmp_cx_track.jpg) | Native form is shorter, without the web footer, reference hint or secondary sign-in link on this page. |
+
+These are fixture comparisons. They do not verify device plugins, authenticated production sessions or physical device layout.

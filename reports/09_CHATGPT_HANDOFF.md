@@ -33,6 +33,7 @@
 ## 4. المهام غير المكتملة
 
 ### TASK-001
+- **CX-09** Shopping flow added under integration_test with a shared mock widget test. APK and AAB commands exited 1. No Android device or emulator detected.
 - **العنوان:** بناء APK و AAB لنظام Android
 - **الأولوية:** P0
 - **المنصة:** Android
@@ -375,6 +376,7 @@
 - **معايير القبول:** كل بند مطابق للموقع.
 
 ### TASK-014
+- **CX-09** Device execution pending. The mock journey stops at checkout and never submits an order.
 - **CX-08** Shell shows offline connectivity and restores the active tab. No offline writes. Flutter tests passed: 152. Static analysis and both compliance checks passed.
 
 > The following notes describe the original handoff before CX-08. See the update above for current progress.
@@ -449,3 +451,24 @@
 5. النصوص القانونية: الخصوصية والشروط، ورابط حذف الحساب على الويب.
 6. اختبار على أجهزة حقيقية.
 7. الموافقة على: فتح PR، وتشغيل CI لبناء AAB و IPA، والدمج، والنشر، والرفع إلى المتاجر.
+
+## CX-09 verification environment
+
+Flutter 3.50.3 on Linux, JDK 21. Android command-line tools downloaded. The SDK installer reported:
+
+```
+The following packages can not be installed since their licenses or those of the packages they depend on were not accepted:
+  build-tools;36.0.0
+  platforms;android-36
+  platform-tools
+```
+
+Both release commands with the prod flavor and config/prod.json stopped before compilation:
+
+```
+[!] No Android SDK found. Try setting the ANDROID_HOME environment variable.
+```
+
+Only Linux desktop appeared in `flutter devices`. Android device execution, APK, AAB, and iOS archive remain unverified. No paid runner, upload, production request or deployment.
+
+Local verification: Flutter analysis clean, 159 widget/unit tests passed including the shared shopping flow, 17 screenshot tests passed, store compliance and native configuration checks passed. Backend tests: 582 passed, 13 skipped, 0 failed. Node syntax checks passed for server, db and auth. See report 02 for 390 px comparisons. The device entry point has not been run on Android or iOS.
