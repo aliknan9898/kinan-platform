@@ -138,4 +138,4 @@ Running Gradle task 'assembleProdRelease'...                       42.8s
 
 - **N-02** — Plugin-free kinan_core plus device adapters. Both packages analyzed cleanly and both app suites passed (159 + 16). Gradle found nine redundant removals. After removal the merged seller manifest contains INTERNET and the app-scoped receiver guard only. No post-extraction APK claimed.
 
-- **N-03** — Local host lacks KVM and an Android device. Branch-only API 34 CI runs a dev-server catalogue check then the fixture checkout journey stopping before submission. Device result pending CI.
+- **N-03** — Local host lacks KVM and an Android device. Branch-only API 34 CI runs a dev-server catalogue check then the fixture checkout journey stopping before submission. Device result: first run (5f345f1) failed — the cart quantity stepper overflowed by 31 px on the emulator; fixed in 8889c08; re-run 49391455534 on the API 34 emulator: **2/2 passed** (catalogue from the isolated local server; home → checkout, stopping before the order).
