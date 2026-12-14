@@ -2656,6 +2656,42 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Coupon code (optional)'**
   String get checkoutCoupon;
+
+  /// No description provided for @ordersSelect.
+  ///
+  /// In en, this message translates to:
+  /// **'Select'**
+  String get ordersSelect;
+
+  /// No description provided for @ordersAll.
+  ///
+  /// In en, this message translates to:
+  /// **'Select all'**
+  String get ordersAll;
+
+  /// No description provided for @ordersHide.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete'**
+  String get ordersHide;
+
+  /// No description provided for @ordersConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete the selected orders from your list? Your receipts and records are kept.'**
+  String get ordersConfirm;
+
+  /// No description provided for @ordersHidden.
+  ///
+  /// In en, this message translates to:
+  /// **'Deleted from your list'**
+  String get ordersHidden;
+
+  /// No description provided for @ordersStored.
+  ///
+  /// In en, this message translates to:
+  /// **'Stored'**
+  String get ordersStored;
 }
 
 class _AppLocalizationsDelegate extends LocalizationsDelegate<AppLocalizations> {

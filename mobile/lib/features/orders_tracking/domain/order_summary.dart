@@ -15,6 +15,7 @@ class OrderSummary {
     this.firstTitle,
     this.imageUrl,
     this.moreLines = 0,
+    this.hold = false,
   });
 
   final String id;
@@ -31,6 +32,8 @@ class OrderSummary {
 
   /// Order lines after the first one (the website's "+N").
   final int moreLines;
+  final bool hold;
+  bool get hideable => delivered || closed;
 
   bool get delivered => status == 'delivered';
   bool get closed => const {'cancelled', 'refunded'}.contains(status);
@@ -117,6 +120,7 @@ class OrderDetail {
 abstract interface class OrdersRepository {
   /// Newest first.
   Future<List<OrderSummary>> list();
+  Future<void> hide(List<String> ids, String key);
 
   Future<OrderDetail> detail(String id);
 

@@ -666,5 +666,11 @@
   "orderInvoice": "Invoice (PDF)",
   "orderSent": "Sent",
   "checkoutRegion": "State / province (optional)",
-  "checkoutCoupon": "Coupon code (optional)"
+  "checkoutCoupon": "Coupon code (optional)",
+  "ordersSelect": "Select",
+  "ordersAll": "Select all",
+  "ordersHide": "Delete",
+  "ordersConfirm": "Delete the selected orders from your list? Your receipts and records are kept.",
+  "ordersHidden": "Deleted from your list",
+  "ordersStored": "Stored"
 }

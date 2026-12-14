@@ -1381,4 +1381,22 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get checkoutCoupon => 'رمز الخصم (اختياري)';
+
+  @override
+  String get ordersSelect => 'تحديد';
+
+  @override
+  String get ordersAll => 'تحديد الكل';
+
+  @override
+  String get ordersHide => 'حذف';
+
+  @override
+  String get ordersConfirm => 'حذف الطلبات المحددة من قائمتك؟ ستبقى إيصالاتك وسجلاتك محفوظة.';
+
+  @override
+  String get ordersHidden => 'تم الحذف من قائمتك';
+
+  @override
+  String get ordersStored => 'مخزّن';
 }

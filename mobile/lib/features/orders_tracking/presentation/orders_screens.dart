@@ -69,11 +69,49 @@ class OrdersScreen extends StatelessWidget {
   Widget build(BuildContext context) => const StorePage(child: SignInGate(child: _OrdersList()));
 }
 
-class _OrdersList extends ConsumerWidget {
+class _OrdersList extends ConsumerStatefulWidget {
   const _OrdersList();
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<_OrdersList> createState() => _OrdersListState();
+}
+
+class _OrdersListState extends ConsumerState<_OrdersList> {
+  final selected = <String>{};
+  bool selecting = false, busy = false;
+  final keys = <String, String>{};
+  Future<void> hide(List<String> ids) async {
+    if (busy || ids.isEmpty) return;
+    final t = AppLocalizations.of(context);
+    setState(() => busy = true);
+    try {
+      final yes = await showDialog<bool>(
+        context: context,
+        builder: (c) => AlertDialog(
+          content: Text(t.ordersConfirm),
+          actions: [
+            TextButton(onPressed: () => Navigator.pop(c, false), child: Text(t.acCancel)),
+            TextButton(onPressed: () => Navigator.pop(c, true), child: Text(t.ordersHide)),
+          ],
+        ),
+      );
+      if (yes != true || !mounted) return;
+      await ref.read(ordersRepositoryProvider).hide(ids, keys.putIfAbsent(ids.join(','), () => const Uuid().v4()));
+      if (!mounted) return;
+      selecting = false;
+      selected.clear();
+      keys.clear();
+      ref.invalidate(ordersListProvider);
+      showKToast(context, t.ordersHidden);
+    } catch (e) {
+      if (mounted) showKToast(context, errorText(t, e));
+    } finally {
+      if (mounted) setState(() => busy = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
     final t = AppLocalizations.of(context);
     final type = KinanType.of(context);
     final lang = Localizations.localeOf(context).languageCode;
@@ -82,36 +120,95 @@ class _OrdersList extends ConsumerWidget {
         .when(
           loading: () => const LoadingView(),
           error: (e, _) => ErrorView(error: e, onRetry: () => ref.invalidate(ordersListProvider)),
-          data: (orders) => RefreshIndicator(
-            onRefresh: () => ref.refresh(ordersListProvider.future),
-            child: ListView(
-              physics: const AlwaysScrollableScrollPhysics(),
-              padding: const EdgeInsetsDirectional.all(AppSpacing.page),
-              children: [
-                Text(t.ordYourOrders, style: type.h1),
-                const SizedBox(height: AppSpacing.lg),
-                if (orders.isEmpty)
-                  KEmptyState(
-                    key: const Key('orders.empty'),
-                    title: t.ordEmptyTitle,
-                    message: t.ordEmptyBody,
-                    action: KButton(label: t.ordStartShopping, onPressed: () => ref.read(shellTabProvider.notifier).show(ShellTab.shop)),
-                  )
-                else
-                  KPanel(
-                    padding: EdgeInsetsDirectional.zero,
-                    child: Column(
+          data: (orders) {
+            final eligible = orders.where((o) => o.hideable).map((o) => o.id);
+            final ids = eligible.where(selected.contains).toList();
+            return RefreshIndicator(
+              onRefresh: () => ref.refresh(ordersListProvider.future),
+              child: ListView(
+                physics: const AlwaysScrollableScrollPhysics(),
+                padding: const EdgeInsetsDirectional.all(AppSpacing.page),
+                children: [
+                  Row(
+                    children: [
+                      Expanded(child: Text(t.ordYourOrders, style: type.h1)),
+                      if (eligible.isNotEmpty || selecting)
+                        KButton(
+                          small: true,
+                          variant: KButtonVariant.ghost,
+                          label: selecting ? t.acCancel : t.ordersSelect,
+                          onPressed: busy
+                              ? null
+                              : () => setState(() {
+                                  selecting = !selecting;
+                                  selected.clear();
+                                }),
+                        ),
+                    ],
+                  ),
+                  if (selecting)
+                    Wrap(
+                      spacing: AppSpacing.sm,
                       children: [
-                        for (final (i, o) in orders.indexed) ...[
-                          if (i > 0) Divider(height: 1, color: context.k.line),
-                          _OrderRow(order: o, lang: lang),
-                        ],
+                        KButton(
+                          label: t.ordersAll,
+                          small: true,
+                          onPressed: busy ? null : () => setState(() => selected.addAll(eligible.take(200))),
+                        ),
+                        KButton(
+                          label: '${t.ordersHide} (${ids.length})',
+                          small: true,
+                          variant: KButtonVariant.danger,
+                          onPressed: busy || ids.isEmpty ? null : () => hide(ids),
+                        ),
                       ],
                     ),
-                  ),
-              ],
-            ),
-          ),
+                  const SizedBox(height: AppSpacing.lg),
+                  if (orders.isEmpty)
+                    KEmptyState(
+                      key: const Key('orders.empty'),
+                      title: t.ordEmptyTitle,
+                      message: t.ordEmptyBody,
+                      action: KButton(label: t.ordStartShopping, onPressed: () => ref.read(shellTabProvider.notifier).show(ShellTab.shop)),
+                    )
+                  else
+                    KPanel(
+                      padding: EdgeInsetsDirectional.zero,
+                      child: Column(
+                        children: [
+                          for (final (i, o) in orders.indexed) ...[
+                            if (i > 0) Divider(height: 1, color: context.k.line),
+                            Row(
+                              children: [
+                                if (selecting && o.hideable)
+                                  Checkbox(
+                                    value: selected.contains(o.id),
+                                    onChanged: busy
+                                        ? null
+                                        : (v) => setState(() {
+                                            if (v == true && ids.length < 200) {
+                                              selected.add(o.id);
+                                            } else {
+                                              selected.remove(o.id);
+                                            }
+                                          }),
+                                  ),
+                                Expanded(
+                                  child: IgnorePointer(
+                                    ignoring: selecting,
+                                    child: _OrderRow(order: o, lang: lang),
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ],
+                        ],
+                      ),
+                    ),
+                ],
+              ),
+            );
+          },
         );
   }
 }
@@ -181,6 +278,7 @@ class _OrderRow extends StatelessWidget {
                 PriceText(order.total),
                 const SizedBox(height: 4),
                 OrderStatusChip(status: order.status),
+                if (order.hold) KPill(t.ordersStored, tone: PillTone.warn),
               ],
             ),
           ],

@@ -427,5 +427,11 @@
   "orderInvoice": "الفاتورة (PDF)",
   "orderSent": "تم الإرسال",
   "checkoutRegion": "الولاية أو المحافظة (اختياري)",
-  "checkoutCoupon": "رمز الخصم (اختياري)"
+  "checkoutCoupon": "رمز الخصم (اختياري)",
+  "ordersSelect": "تحديد",
+  "ordersAll": "تحديد الكل",
+  "ordersHide": "حذف",
+  "ordersConfirm": "حذف الطلبات المحددة من قائمتك؟ ستبقى إيصالاتك وسجلاتك محفوظة.",
+  "ordersHidden": "تم الحذف من قائمتك",
+  "ordersStored": "مخزّن"
 }

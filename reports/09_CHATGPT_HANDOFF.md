@@ -204,6 +204,7 @@
 - **معايير القبول:** كل قسم في صفحة الموقع له مقابل في التطبيق.
 
 ### TASK-008
+- **CX-02** Select and confirm hiding finished orders, then refresh. Stored orders show a warning badge.
 - **العنوان:** تحديد الطلبات المنتهية وحذفها من القائمة
 - **الأولوية:** P2
 - **المنصة:** Android و iOS

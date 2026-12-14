@@ -143,6 +143,12 @@ void main() {
 
   testWidgets('journey, delivery, warehouse, inspection, invoice, reviews and support', (tester) async {
     status = 'delivered';
+    final original = Map<String, Object?>.of(order);
+    addTearDown(() {
+      order
+        ..clear()
+        ..addAll(original);
+    });
     order.addAll({
       'hold': true,
       'direct': [
@@ -191,5 +197,22 @@ void main() {
     });
     await tap('Messages');
     expect(find.textContaining('Hello buyer'), findsOneWidget);
+  });
+
+  testWidgets('only finished orders can be selected and hidden', (tester) async {
+    final app = await open(tester, [
+      {...order, 'status': 'shipped', 'hold': true},
+      {...order, 'id': 'done', 'status': 'refunded', 'hold': false},
+    ]);
+    expect(find.text('Stored'), findsOneWidget);
+    for (final label in ['Select', 'Select all', 'Delete (1)', 'Delete']) {
+      await tester.tap(find.text(label));
+      await tester.pumpAndSettle();
+      if (label == 'Select') expect(find.byType(Checkbox), findsOneWidget);
+    }
+    expect(app.adapter.to('/api/buyer/orders/hide').single.data, {
+      'ids': ['done'],
+    });
+    expect(app.adapter.to('/api/buyer/orders').length, greaterThan(1));
   });
 }

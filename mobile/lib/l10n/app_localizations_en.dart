@@ -1368,4 +1368,22 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get checkoutCoupon => 'Coupon code (optional)';
+
+  @override
+  String get ordersSelect => 'Select';
+
+  @override
+  String get ordersAll => 'Select all';
+
+  @override
+  String get ordersHide => 'Delete';
+
+  @override
+  String get ordersConfirm => 'Delete the selected orders from your list? Your receipts and records are kept.';
+
+  @override
+  String get ordersHidden => 'Deleted from your list';
+
+  @override
+  String get ordersStored => 'Stored';
 }

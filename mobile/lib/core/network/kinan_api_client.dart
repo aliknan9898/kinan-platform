@@ -46,6 +46,7 @@ abstract final class KinanPaths {
   static const rma = 'v1/rma';
 
   // Orders and card payment (Stripe PaymentIntent of the order)
+  static const hideOrders = 'buyer/orders/hide';
   static const buyerReviews = 'buyer/reviews';
   static String messages(String id) => '${order(id)}/messages';
   static String orderReviews(String id) => '${order(id)}/reviews';

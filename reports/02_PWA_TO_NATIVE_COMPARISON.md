@@ -29,7 +29,7 @@ Legend: ✅ done and checked · 🟡 partial · ❌ not done · ➖ intentionall
 | 18 | `#/request` product requests | — | ❌ | ❌ | — | `GET/POST /api/buyer/requests` not wired |
 | 19 | `#/saved` | `/saved` `SavedScreen` | ✅ | ✅ list, price drop, remove | widget | — |
 | 20 | `#/track(/ref)` public tracking | — | ❌ | 🟡 signed-in customers track inside the order page | — | Guest tracking by ref + e-mail (`POST /api/track`) not built |
-| 21 | `#/orders` | `/orders` `OrdersScreen` (Orders tab) | ✅ layout per `ordersList()` (cmp_orders_guest for the guest state) | 🟡 list, open, empty state | 2 widget | "Select → delete finished orders" (`POST /api/buyer/orders/hide`) ❌; "Stored" pill ❌ |
+| 21 | `#/orders` | `/orders` `OrdersScreen` (Orders tab) | ✅ layout per `ordersList()` (cmp_orders_guest for the guest state) | 🟡 list, open, empty state | 2 widget | Finished-order selection and stored badge · CX-02 — Select and confirm hiding finished orders, then refresh. Stored orders show a warning badge. |
 | 22 | `#/orders/:id` | `/order` `OrderDetailScreen` | 🟡 head, lines, totals, address in PWA style; shipment cards older style | 🟡 status, pay, cancel, lines, totals (coupon), address, consolidation, shipments, return | widget + decode + links tests | Device verification pending for gallery, sharing and external links · CX-01 — Added journey, direct parcels, storage, inspection, reports, threads, reviews and authenticated PDF sharing. Device checks pending. |
 | 23 | `#/account` | `/account` `AccountScreen` | ✅ (cmp_account_guest) | ✅ profile, password, addresses, saved, preferences, help, legal, sign out, delete | 4 widget | Saved cards ❌; chosen currency not persisted ❌; push toggle ❌; "use my location" ❌ (needs permission approval) |
 | 24 | `#/signin` | `SignInPanel` (in Account / gates) | ✅ | ✅ e-mail, register, Google, Apple (iOS), forgot | widget | — |
@@ -40,7 +40,7 @@ App-only screens (no PWA page): `DeleteAccountScreen` (Apple 5.1.1(v)), `ReturnR
 ## Counts
 - PWA routes: **24**. Excluded by store policy (➖): **3** → **21 in scope**.
 - ✅ visually and functionally done: **13** (1, 2, 3, 4, 5, 9, 10, 11, 14, 19, 21*, 23, 24).
-  *21 has the PWA layout, but "select to delete" is still missing.
+  *21 includes selection for finished orders.
 - 🟡 partial: **3** (7, 8, 22).
 - ❌ not implemented: **5** (6, 16, 17, 18, 20).
 
