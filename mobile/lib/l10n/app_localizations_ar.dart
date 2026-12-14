@@ -1417,4 +1417,16 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get guestHistory => 'سجل الطلب';
+
+  @override
+  String get photoSearch => 'البحث بالصورة';
+
+  @override
+  String get photoEmpty => 'لا توجد منتجات مطابقة';
+
+  @override
+  String get photoUnavailable => 'السعر غير متاح';
+
+  @override
+  String get photoDetails => 'عرض المنتج';
 }

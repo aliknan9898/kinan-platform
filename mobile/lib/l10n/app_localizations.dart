@@ -2728,6 +2728,30 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Order history'**
   String get guestHistory;
+
+  /// No description provided for @photoSearch.
+  ///
+  /// In en, this message translates to:
+  /// **'Search by photo'**
+  String get photoSearch;
+
+  /// No description provided for @photoEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'No matching products'**
+  String get photoEmpty;
+
+  /// No description provided for @photoUnavailable.
+  ///
+  /// In en, this message translates to:
+  /// **'Price unavailable'**
+  String get photoUnavailable;
+
+  /// No description provided for @photoDetails.
+  ///
+  /// In en, this message translates to:
+  /// **'View product'**
+  String get photoDetails;
 }
 
 class _AppLocalizationsDelegate extends LocalizationsDelegate<AppLocalizations> {

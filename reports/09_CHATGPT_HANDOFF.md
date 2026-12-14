@@ -251,6 +251,7 @@
 - **معايير القبول:** الزائر يرى حالة طلبه بإدخال الرقم والبريد.
 
 ### TASK-010
+- **CX-05** Gallery search, ranked results, quotes and preview. No camera access.
 - **العنوان:** البحث بالصورة (`#/photo` و`#/photo/item`)
 - **الأولوية:** P2
 - **المنصة:** Android و iOS

@@ -1,6 +1,9 @@
 // Copyright (c) 2026 Ali Almadhoun Mohammed Kinan. All rights reserved.
 // Proprietary and confidential. See LICENSE.
 
+import 'data/photo_search.dart';
+import 'domain/photo_search.dart';
+
 import 'dart:async';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -187,3 +190,4 @@ class CatalogFeed extends Notifier<CatalogFeedState> {
 
 /// The signed-in customer's saved products (`#/saved`).
 final savedItemsProvider = FutureProvider.autoDispose<List<SavedItem>>((ref) => ref.watch(catalogRepositoryProvider).savedItems());
+final photoSearchProvider = Provider<PhotoRepository>((ref) => PhotoSearch(ref.watch(kinanApiClientProvider)));

@@ -678,5 +678,9 @@
   "guestRef": "Order reference",
   "guestInvalid": "Enter both the order reference and your email.",
   "guestNoParcel": "No parcel has left yet.",
-  "guestHistory": "Order history"
+  "guestHistory": "Order history",
+  "photoSearch": "Search by photo",
+  "photoEmpty": "No matching products",
+  "photoUnavailable": "Price unavailable",
+  "photoDetails": "View product"
 }

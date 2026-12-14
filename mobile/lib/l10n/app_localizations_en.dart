@@ -1404,4 +1404,16 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get guestHistory => 'Order history';
+
+  @override
+  String get photoSearch => 'Search by photo';
+
+  @override
+  String get photoEmpty => 'No matching products';
+
+  @override
+  String get photoUnavailable => 'Price unavailable';
+
+  @override
+  String get photoDetails => 'View product';
 }

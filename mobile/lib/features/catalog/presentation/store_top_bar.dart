@@ -1,6 +1,8 @@
 // Copyright (c) 2026 Ali Almadhoun Mohammed Kinan. All rights reserved.
 // Proprietary and confidential. See LICENSE.
 
+import 'photo_screen.dart';
+
 import 'dart:async';
 
 import 'package:flutter/services.dart';
@@ -216,6 +218,12 @@ class _StoreSearchFieldState extends State<StoreSearchField> {
                 contentPadding: const EdgeInsetsDirectional.symmetric(vertical: 10),
               ),
             ),
+          ),
+          IconButton(
+            key: const Key('search.photo'),
+            tooltip: t.photoSearch,
+            onPressed: () => pickSearchImage(context),
+            icon: Icon(Icons.photo_camera_outlined, color: k.muted),
           ),
           if (_text.text.isNotEmpty)
             Padding(

@@ -9,7 +9,7 @@ Legend: ✅ done and checked · 🟡 partial · ❌ not done · ➖ intentionall
 
 | # | PWA route | App route / screen | Visual parity | Functional parity | Tests | Remaining differences |
 |---|---|---|---|---|---|---|
-| 1 | `#/` home | `/` `HomeScreen` (Shop tab) | ✅ (cmp_home_*) | ✅ feed, departments, deal rows, country bar | widget + harness | Gift-card banner ➖; photo-search camera icon ❌ |
+| 1 | `#/` home | `/` `HomeScreen` (Shop tab) | ✅ (cmp_home_*) | ✅ feed, departments, deal rows, country bar | widget + harness | Gift-card banner ➖; gallery search |
 | 2 | `#/search/:q` | `SearchResultsScreen` | ✅ (cmp_search) | ✅ | widget | No search suggestions ❌ |
 | 3 | `#/s/:id` shop | `ShopScreen` | ✅ (cmp_shop) | ✅ hero, products, return policy | widget | — |
 | 4 | `#/p/:id` product | `ProductScreen` | ✅ (cmp_product, _ar, _dark) | ✅ gallery, options, qty, stock, add/buy, share, save, landed price, arrival, shipping, returns, reviews, similar | 3 widget + repo | Points line and wallet-refund line ➖; "bought together" ❌; landed chip lacks "· £ GBP" |
@@ -24,8 +24,8 @@ Legend: ✅ done and checked · 🟡 partial · ❌ not done · ➖ intentionall
 | 13 | `#/points` | — | ➖ | ➖ | compliance scan | App Store 3.1.3 |
 | 14 | `#/deals` | `DealsScreen` | ✅ | ✅ countdowns | widget | — |
 | 15 | `#/giftcards` | — | ➖ | ➖ | link test | 3.1.3; link no longer claimed by the app (commit `1117818`) |
-| 16 | `#/photo` photo search | — | ❌ | ❌ | — | Needs camera / picker + backend photo search |
-| 17 | `#/photo/item/:id` | — | ❌ | ❌ | — | Depends on 16 |
+| 16 | `#/photo` | PhotoScreen | 🟡 | Gallery and quotes | widget | Device picker unverified · CX-05 — Gallery search, ranked results, quotes and preview. No camera access. |
+| 17 | `#/photo/item/:id` | PhotoScreen | 🟡 | Product preview | — | Preview purchase not wired |
 | 18 | `#/request` product requests | — | ❌ | ❌ | — | `GET/POST /api/buyer/requests` not wired |
 | 19 | `#/saved` | `/saved` `SavedScreen` | ✅ | ✅ list, price drop, remove | widget | — |
 | 20 | `#/track` | `/track` | 🟡 | Guest lookup and parcel history | widget | Device verification pending · CX-04 — Lookup by order reference and email from guest Orders or Help. |

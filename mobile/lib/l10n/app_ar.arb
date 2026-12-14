@@ -439,5 +439,9 @@
   "guestRef": "مرجع الطلب",
   "guestInvalid": "أدخل مرجع الطلب وبريدك الإلكتروني.",
   "guestNoParcel": "لم يتم شحن أي طرد بعد.",
-  "guestHistory": "سجل الطلب"
+  "guestHistory": "سجل الطلب",
+  "photoSearch": "البحث بالصورة",
+  "photoEmpty": "لا توجد منتجات مطابقة",
+  "photoUnavailable": "السعر غير متاح",
+  "photoDetails": "عرض المنتج"
 }

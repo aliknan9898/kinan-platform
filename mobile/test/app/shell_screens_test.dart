@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:kinan_shop/app.dart';
+import 'package:kinan_shop/features/catalog/presentation/photo_screen.dart';
 import 'package:kinan_shop/core/session/auth_state.dart';
 import 'package:kinan_shop/core/session/session_controller.dart';
 import 'package:kinan_shop/features/cart_checkout/presentation/checkout_screen.dart';
@@ -50,6 +51,21 @@ void main() {
                 ],
               },
             },
+          ],
+        });
+      }
+      if (route == 'POST /api/search/image') return json(200, {'query': 'Lamp'});
+      if (route == 'POST /api/search/image/products') {
+        return json(200, {
+          'items': [
+            {'title': 'Blue lamp', 'ref': 'x', 'price_status': 'pending'},
+          ],
+        });
+      }
+      if (route == 'POST /api/search/image/quotes') {
+        return json(200, {
+          'quotes': [
+            {'ref': 'x', 'price': 7.5, 'currency': 'GBP'},
           ],
         });
       }
@@ -154,5 +170,23 @@ void main() {
     await submit();
     expect(find.text('In transit'), findsOneWidget);
     expect(app.adapter.to('/api/track').last.data, {'ref': 'ABC12345', 'email': 'user@example.test'});
+  });
+
+  testWidgets('photo results decode the quote for each product', (tester) async {
+    final app = await start(tester);
+    expect(find.byKey(const Key('search.photo')), findsOneWidget);
+    Navigator.of(tester.element(find.byType(KBrand).first))
+        .push(
+          MaterialPageRoute<void>(
+            builder: (_) => const PhotoScreen(image: 'fixture', small: 'small'),
+          ),
+        )
+        .ignore();
+    await tester.pumpAndSettle();
+    expect(find.text('Blue lamp'), findsOneWidget);
+    expect(find.textContaining('7.50', findRichText: true), findsWidgets);
+    expect(app.adapter.to('/api/search/image/quotes').single.data, {
+      'refs': ['x'],
+    });
   });
 }
