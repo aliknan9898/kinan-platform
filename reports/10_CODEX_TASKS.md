@@ -1,5 +1,7 @@
 # 10 — Work queue for ChatGPT Codex (what Claude could not finish)
 
+> **Superseded:** CX-01 … CX-08 are done. The current queue for both apps is `reports/12_CODEX_NEXT.md`.
+
 > للمالك: هذا الملف مكتوب لـ Codex بالإنجليزية لأنها أدق في التعليمات البرمجية. انسخ له "الرسالة الجاهزة" في
 > آخر الملف. كل مهمة صغيرة ومستقلة، ولها معايير قبول. المهام التي تحتاج حساباتك أو مفاتيحك ليست هنا (القسم 6 من
 > التقرير 09)، ويجب ألا يقوم بها Codex.
