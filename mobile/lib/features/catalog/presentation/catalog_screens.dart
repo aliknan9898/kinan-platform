@@ -19,15 +19,16 @@ import 'product_tile.dart';
 
 /// A storefront page: the website's header on top, the page below.
 class StorePage extends StatelessWidget {
-  const StorePage({super.key, required this.child, this.query = ''});
+  const StorePage({super.key, required this.child, this.query = '', this.showSearch = true});
   final Widget child;
   final String query;
+  final bool showSearch;
 
   @override
   Widget build(BuildContext context) => Scaffold(
     body: Column(
       children: [
-        StoreTopBar(query: query),
+        StoreTopBar(query: query, showSearch: showSearch),
         Expanded(child: child),
       ],
     ),

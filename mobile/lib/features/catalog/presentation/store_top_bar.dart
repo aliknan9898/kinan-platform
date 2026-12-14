@@ -18,6 +18,7 @@ import '../../../core/ui/kinan_icons.dart';
 import '../../../core/ui/kinan_ui.dart';
 import '../../../core/ui/shell_tab.dart';
 import '../../../l10n/app_localizations.dart';
+import '../../assistant/assistant_module.dart';
 import '../catalog_module.dart';
 import '../domain/product.dart';
 
@@ -57,7 +58,7 @@ class StoreTopBar extends ConsumerWidget {
                 padding: const EdgeInsetsDirectional.symmetric(horizontal: AppSpacing.page),
                 child: SizedBox(
                   // `.topbar .wrap` on phones: the icon row is as tall as its 38px buttons, the search wraps below.
-                  height: 46,
+                  height: 48,
                   child: Row(
                     children: [
                       if (canPop) ...[
@@ -78,6 +79,14 @@ class StoreTopBar extends ConsumerWidget {
                         ),
                       ),
                       const Spacer(),
+                      if (route?.settings.name != '/assistant')
+                        KIconButton(
+                          key: const Key('topbar.assistant'),
+                          icon: KinanIcon.assistant,
+                          size: 48,
+                          tooltip: t.assistantTitle,
+                          onPressed: () => Navigator.of(context).push(assistantRoute()),
+                        ),
                       KIconButton(
                         key: const Key('topbar.seller'),
                         icon: KinanIcon.seller,

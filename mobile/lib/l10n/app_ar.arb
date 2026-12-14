@@ -463,5 +463,16 @@
   "footerCatalog": "الكتالوج",
   "footerAbout": "عن كنان",
   "footerSeller": "شروط البائع",
-  "pushChoice": "الإشعارات"
+  "pushChoice": "الإشعارات",
+  "assistantTitle": "مساعد التسوق",
+  "assistantWelcome": "أهلاً! أخبرني عمّا تبحث عنه، هدية أو ميزانية أو غرفة تريد تزيينها، وسأجده لك في كنان.",
+  "assistantHint": "مثال: هدية لأمي بأقل من 30 يورو",
+  "assistantSend": "إرسال",
+  "assistantThinking": "جارٍ التفكير…",
+  "assistantUnavailable": "مساعد التسوق غير متاح حالياً. يرجى المحاولة لاحقاً.",
+  "assistantRateLimited": "طلبات كثيرة جداً. يرجى المحاولة بعد بضع دقائق.",
+  "assistantRetry": "حاول مجدداً",
+  "assistantReset": "محادثة جديدة",
+  "assistantPrivacy": "تُرسل رسائلك عبر كنان إلى مزوّدي ذكاء اصطناعي خارجيين (مثل OpenAI أو Google أو Anthropic) للإجابة عنك. لا تشارك بيانات شخصية أو معلومات الدفع. قد يخطئ الذكاء الاصطناعي.",
+  "assistantConsent": "أوافق وأتابع"
 }

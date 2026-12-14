@@ -702,5 +702,16 @@
   "footerCatalog": "Catalogue",
   "footerAbout": "About Kinan",
   "footerSeller": "Seller Terms",
-  "pushChoice": "Notifications"
+  "pushChoice": "Notifications",
+  "assistantTitle": "Shopping assistant",
+  "assistantWelcome": "Hi! Tell me what you are looking for — a gift, a budget, a room to decorate — and I will find it on Kinan.",
+  "assistantHint": "e.g. a gift for my mum under €30",
+  "assistantSend": "Send",
+  "assistantThinking": "Thinking…",
+  "assistantUnavailable": "The shopping assistant is not available right now. Please try again later.",
+  "assistantRateLimited": "Too many requests. Please try again in a few minutes.",
+  "assistantRetry": "Try again",
+  "assistantReset": "New chat",
+  "assistantPrivacy": "Your messages will be sent through Kinan to external AI providers (such as OpenAI, Google or Anthropic) to answer you. Do not share personal or payment information. AI can make mistakes.",
+  "assistantConsent": "Agree and continue"
 }

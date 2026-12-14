@@ -14,6 +14,7 @@ import 'interceptors/idempotency_interceptor.dart';
 abstract final class KinanPaths {
   // Shop configuration (FX display rates, Stripe publishable key, payment switch)
   static const configPublic = 'config/public';
+  static const assistant = 'assistant';
 
   // Catalogue (public, guests included)
   static const catalog = 'catalog';
@@ -145,8 +146,10 @@ class KinanApiClient {
     T Function(JsonReader r) decode, {
     String? idempotencyKey,
     bool credentialCheck = false,
+    Duration? receiveTimeout,
   }) async {
     var options = idempotencyKey == null ? null : _withKey(idempotencyKey);
+    if (receiveTimeout != null) options = (options ?? Options()).copyWith(receiveTimeout: receiveTimeout);
     if (credentialCheck) {
       options = (options ?? Options()).copyWith(extra: {...?options?.extra, AuthInterceptor.authIsCredentialCheck: true});
     }
