@@ -86,7 +86,7 @@ test('platform cards render registered tools with a local logo and an accessible
   const sources = directory({ taobao: false, cj: true }, '/brand/ebay-icon?v=123');
   assert.equal(sources.find((source) => source.id === 'taobao').available, false);
   assert.equal(sources.find((source) => source.id === 'cj').available, true);
-  assert.equal(sources.find((source) => source.id === 'ebay').logo, '/brand/ebay-icon?v=123');
+  assert.equal(sources.find((source) => source.id === 'ebay'), undefined);
   for (const { logo } of directory({})) assert.ok(fs.existsSync(path.join(__dirname, '../public', logo)), logo);
   const card = vm.runInNewContext(importer + '\nproductToolCard;', { esc: String });
   assert.match(card({ id: 'new-supplier', label: 'New supplier', logo: '/assets/new.png', href: '#/new-supplier' }),
