@@ -130,7 +130,9 @@ void main() {
     );
     expect(decode({'source': 'taobao'}).canRefresh, isFalse);
     expect(decode({'supplier_hidden': true, 'source': 'cj'}).canRefresh, isFalse);
-    expect(decode({'source': 'manual'}).websiteEditPath, '/seller#/manual/p1');
+    expect(decode({'source': 'manual'}).editsInApp, isTrue);
+    expect(decode({'source': 'aliexpress'}).editsInApp, isTrue);
+    expect(decode({}).editsInApp, isFalse);
     expect(decode({}).websiteEditPath, '/seller#/edit/p1');
     expect(decode({}).cnyRate, 7.2);
     final p = decode(

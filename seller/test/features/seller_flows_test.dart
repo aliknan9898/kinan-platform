@@ -9,6 +9,7 @@ import 'package:kinan_seller/features/dashboard/presentation/dashboard_screen.da
 import 'package:kinan_seller/features/earnings/domain/statement_period.dart';
 import 'package:kinan_seller/features/earnings/presentation/earnings_screen.dart';
 import 'package:kinan_seller/features/orders/presentation/orders_screen.dart';
+import 'package:kinan_seller/features/products/presentation/manual_product_screen.dart';
 import 'package:kinan_seller/features/products/presentation/product_prices_screen.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:kinan_core/core/storage/token_store.dart';
@@ -51,6 +52,20 @@ ResponseBody Function(RequestOptions, int) backend({
 Future<void> tapClear(WidgetTester tester, Finder target) async {
   await tester.ensureVisible(target);
   await tester.drag(target, const Offset(0, -300));
+  await tester.pumpAndSettle();
+  await tester.tap(target);
+}
+
+/// Builds [target] inside the lazily built list of screen [T]: scrolls down, or back up when it is above.
+Future<void> reveal<T>(WidgetTester tester, Finder target, {bool up = false}) async {
+  await tester.scrollUntilVisible(target, up ? -300 : 300, scrollable: inTab<T>());
+  await tester.pumpAndSettle();
+}
+
+/// Taps [target] inside the lazily built list of pushed screen [T] (no tab bar there), scrolling it into view first.
+Future<void> tapIn<T>(WidgetTester tester, Finder target, {bool up = false}) async {
+  await reveal<T>(tester, target, up: up);
+  await tester.ensureVisible(target);
   await tester.pumpAndSettle();
   await tester.tap(target);
 }
@@ -665,5 +680,163 @@ void main() {
     });
     expect(find.text('Added to your shop — it is live'), findsOneWidget);
     expect(find.byKey(const Key('catalog.k1.add')), findsNothing, reason: 'the list is reloaded');
+  });
+
+  testWidgets('manual product: checked like the website, then sent for review with every field', (tester) async {
+    final app = SellerTestApp(
+      backend(
+        extra: (o) => switch ((o.method, o.uri.path)) {
+          ('GET', '/api/config/public') => json(200, {
+            'currency': 'usd',
+            'aliexpress': {'import': false, 'delivery_days': '8–12'},
+            'categories': [
+              {'id': 'home', 'en': 'Home', 'ar': 'المنزل'},
+              {'id': 'other', 'en': 'Other', 'ar': 'أخرى'},
+            ],
+          }),
+          ('POST', '/api/seller/products/manual') => json(200, {'id': 'm1', 'status': 'pending_review'}),
+          _ => null,
+        },
+      ),
+      session: const AuthTokens(accessToken: 'tok-1'),
+    );
+    addTearDown(app.dispose);
+    await app.pump(tester);
+    await tester.tap(find.byKey(const Key('tab.products')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('products.manual')));
+    await tester.pumpAndSettle();
+
+    Future<void> submit() async {
+      await tapIn<ManualProductScreen>(tester, find.byKey(const Key('manual.submit')));
+      await tester.pumpAndSettle();
+    }
+
+    await tester.enterText(find.byKey(const Key('manual.title')), 'Desk lamp');
+    await submit();
+    expect(find.text('Add at least one photo'), findsOneWidget);
+
+    await reveal<ManualProductScreen>(tester, find.byKey(const Key('manual.photoLink')), up: true);
+    await tester.enterText(find.byKey(const Key('manual.photoLink')), 'http://example.com/a.jpg');
+    await tapClear(tester, find.byKey(const Key('manual.addPhoto')));
+    await tester.pumpAndSettle();
+    expect(find.text('Photo links must start with https://'), findsOneWidget);
+    await tester.enterText(find.byKey(const Key('manual.photoLink')), 'https://img.example.com/lamp.jpg');
+    await tapClear(tester, find.byKey(const Key('manual.addPhoto')));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('manual.photo.0.remove')), findsOneWidget);
+
+    await submit();
+    expect(find.text('Choose a category'), findsOneWidget);
+    await tapIn<ManualProductScreen>(tester, find.byKey(const Key('manual.category')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Home').last);
+    await tester.pumpAndSettle();
+
+    await submit();
+    expect(find.text('Enter a price for option 1'), findsOneWidget);
+    await reveal<ManualProductScreen>(tester, find.byKey(const Key('manual.option.0.price')), up: true);
+    await tester.enterText(find.byKey(const Key('manual.option.0.price')), '24.9');
+    await tapIn<ManualProductScreen>(tester, find.byKey(const Key('manual.addOption')));
+    await tester.pumpAndSettle();
+    await reveal<ManualProductScreen>(tester, find.byKey(const Key('manual.option.1.price')), up: true);
+    expect(tester.widget<TextField>(find.byKey(const Key('manual.option.1.price'))).controller!.text, '24.90');
+    await submit();
+    expect(find.text('Give every option a name (e.g. size or colour)'), findsOneWidget);
+    Future<void> type(String key, String text, {bool up = false}) async {
+      await reveal<ManualProductScreen>(tester, find.byKey(Key(key)), up: up);
+      await tester.enterText(find.byKey(Key(key)), text);
+    }
+
+    await type('manual.option.1.name', 'White', up: true);
+    await type('manual.option.1.stock', '5', up: true);
+    await type('manual.option.0.name', 'Black', up: true);
+    await type('manual.option.0.cost', '60', up: true);
+    await type('manual.link', 'https://item.taobao.com/item.htm?id=1', up: true);
+    await type('manual.weight', '0,6');
+    await type('manual.description', 'Warm light. ');
+    await type('manual.keywords', 'lamp, desk');
+    await submit();
+
+    expect(body(app.adapter.to('/api/seller/products/manual').single.data), {
+      'category': 'home',
+      'source': 'taobao',
+      'source_link': 'https://item.taobao.com/item.htm?id=1',
+      'title': 'Desk lamp',
+      'description': 'Warm light.',
+      'title_ar': '',
+      'description_ar': '',
+      'keywords': 'lamp, desk',
+      'weight_kg': '0.6',
+      'images': ['https://img.example.com/lamp.jpg'],
+      'variants': [
+        {'name': 'Black', 'price': 24.9, 'stock': 99, 'cost_cny': 60},
+        {'name': 'White', 'price': 24.9, 'stock': 5, 'cost_cny': null},
+      ],
+    });
+    expect(find.text('Sent to Kinan for review'), findsOneWidget);
+    expect(find.byType(ManualProductScreen), findsNothing);
+  });
+
+  testWidgets('manual product: an AliExpress product is edited in the app and keeps its uploaded photo', (tester) async {
+    const photo = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==';
+    final full = {
+      ...product(),
+      'source': 'aliexpress',
+      'source_link': 'https://www.aliexpress.com/item/1.html',
+      'category': 'home',
+      'weight_kg': 1.2,
+      'keywords': ['lamp'],
+      'own_images': [photo],
+      'images': ['https://ae.example.com/1.jpg'],
+      'ar_manual': true,
+      'title_ar': 'مصباح',
+      'skus': [
+        {'mp_sku_id': 'M1', 'props': '', 'price': 30, 'stock': 7, 'cost_sale': 11.5},
+      ],
+    };
+    final app = SellerTestApp(
+      backend(
+        extra: (o) => switch ((o.method, o.uri.path)) {
+          ('GET', '/api/config/public') => json(200, {
+            'currency': 'usd',
+            'cny_rate': 7.2,
+            'categories': [
+              {'id': 'home', 'en': 'Home', 'ar': 'المنزل'},
+            ],
+          }),
+          ('GET', '/api/seller/products/p1') => json(200, full),
+          ('PUT', '/api/seller/products/p1/manual') => json(200, {'id': 'p1', 'status': 'active'}),
+          _ => null,
+        },
+      ),
+      session: const AuthTokens(accessToken: 'tok-1'),
+    );
+    addTearDown(app.dispose);
+    await app.pump(tester);
+    await tester.tap(find.byKey(const Key('tab.products')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('product.p1.edit')));
+    await tester.pumpAndSettle();
+    expect(find.text('Edit title, description and photos'), findsOneWidget);
+    await tapClear(tester, find.byKey(const Key('prices.web')));
+    await tester.pumpAndSettle();
+    expect(app.opened, isEmpty, reason: 'edited in the app, not on the website');
+    expect(find.byType(ManualProductScreen), findsOneWidget);
+    expect(find.text('AliExpress link'), findsOneWidget);
+    expect(find.byType(Image), findsWidgets);
+    await reveal<ManualProductScreen>(tester, find.byKey(const Key('manual.option.0.price')));
+    await tester.enterText(find.byKey(const Key('manual.option.0.price')), '32');
+    await tapIn<ManualProductScreen>(tester, find.byKey(const Key('manual.submit')));
+    await tester.pumpAndSettle();
+    final sent = body(app.adapter.to('/api/seller/products/p1/manual').single.data);
+    expect(sent['source'], 'aliexpress');
+    expect(sent['images'], [photo, 'https://ae.example.com/1.jpg']);
+    expect(sent['title_ar'], 'مصباح');
+    expect(sent['weight_kg'], '1.2');
+    expect(sent['variants'], [
+      {'name': '', 'price': 32, 'stock': 7, 'cost_cny': 11.5},
+    ]);
+    expect(find.text('Saved'), findsOneWidget);
   });
 }

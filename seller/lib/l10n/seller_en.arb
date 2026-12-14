@@ -370,5 +370,88 @@
         "type": "int"
       }
     }
-  }
+  },
+  "addManually": "Add a product manually",
+  "editProduct": "Edit product",
+  "shopNotActiveForProducts": "Your shop must be approved before adding products.",
+  "photoLinkHttps": "Photo links must start with https://",
+  "upToSixPhotos": "Up to 6 photos",
+  "enterTitle": "Enter a product title",
+  "addOnePhoto": "Add at least one photo",
+  "chooseCategory": "Choose a category",
+  "invalidWeight": "Invalid weight",
+  "enterPriceFor": "Enter a price for {name}",
+  "@enterPriceFor": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "optionNumber": "option {n}",
+  "@optionNumber": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "nameEveryOption": "Give every option a name (e.g. size or colour)",
+  "invalidStock": "Invalid stock",
+  "invalidCost": "Invalid cost",
+  "sentForReview": "Sent to Kinan for review",
+  "saved": "Saved",
+  "aliexpressShipsDirect": "Ships straight from AliExpress to the customer (about {days} days). Cost is in {currency}.",
+  "@aliexpressShipsDirect": {
+    "placeholders": {
+      "days": {
+        "type": "String"
+      },
+      "currency": {
+        "type": "String"
+      }
+    }
+  },
+  "taobaoShipsWarehouse": "Ships to Kinan’s China warehouse, is checked, then sent to the customer with their other items. Cost is in CNY (¥).",
+  "whereFrom": "Where does it come from?",
+  "taobao": "Taobao",
+  "supplierPlatform": "Supplier platform",
+  "aliexpress": "AliExpress",
+  "aliexpressLink": "AliExpress link",
+  "taobaoLink": "Taobao / Tmall link",
+  "supplierLink": "Supplier link",
+  "pasteProductLink": "Paste the product link or share text",
+  "onlyKinanSeesLink": "Only Kinan sees this — we use it to buy the item when it sells.",
+  "titleForCustomers": "Title (shown to customers)",
+  "photos": "Photos",
+  "photosHint": "Up to 6. Use your own photos or ones you have the right to use.",
+  "noPhotosYet": "No photos yet",
+  "removePhoto": "Remove photo",
+  "photoLinkHint": "https://… photo link",
+  "addPhotoLink": "Add photo",
+  "photoRights": "Add a photo link (https). Adding photos from the phone is on the website for now.",
+  "optionsAndPrices": "Options and prices",
+  "optionsHint": "One row per size or colour. Your cost is optional and private — it helps Kinan check your margin.",
+  "addOption": "+ Add option",
+  "category": "Category",
+  "choose": "Choose…",
+  "weightPerItem": "Weight per item (kg)",
+  "weightHint": "Used to price shipping. Leave empty to use 0.5 kg.",
+  "description": "Description",
+  "searchKeywords": "Search keywords",
+  "keywordsHint": "Separate with commas. Customers who search these words find your product.",
+  "arabicTitleDescription": "Arabic title and description (optional)",
+  "arabicHint": "Leave empty and Kinan translates your product into Arabic automatically. Write it yourself for the best result.",
+  "arabicTitle": "Arabic title",
+  "arabicDescription": "Arabic description",
+  "submitForReview": "Submit for review",
+  "kinanReviewsNew": "Kinan reviews new products before customers see them.",
+  "cost": "Cost",
+  "option": "Option",
+  "optional": "(optional)",
+  "optionHint": "e.g. Black / XL",
+  "removeOption": "Remove option",
+  "price": "Price",
+  "optShort": "opt.",
+  "editDetails": "Edit title, description and photos"
 }

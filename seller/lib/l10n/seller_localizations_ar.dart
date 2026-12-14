@@ -702,4 +702,187 @@ class SellerLocalizationsAr extends SellerLocalizations {
   String deliveryToCustomer(int days) {
     return 'التوصيل إلى العميل: حوالي $days يومًا.';
   }
+
+  @override
+  String get addManually => 'إضافة منتج يدوياً';
+
+  @override
+  String get editProduct => 'تعديل المنتج';
+
+  @override
+  String get shopNotActiveForProducts => 'يجب اعتماد متجرك قبل إضافة المنتجات.';
+
+  @override
+  String get photoLinkHttps => 'يجب أن تبدأ روابط الصور بـ https://';
+
+  @override
+  String get upToSixPhotos => 'حتى 6 صور';
+
+  @override
+  String get enterTitle => 'أدخل عنوان المنتج';
+
+  @override
+  String get addOnePhoto => 'أضف صورة واحدة على الأقل';
+
+  @override
+  String get chooseCategory => 'اختر الفئة';
+
+  @override
+  String get invalidWeight => 'وزن غير صالح';
+
+  @override
+  String enterPriceFor(String name) {
+    return 'أدخل سعرًا لـ $name';
+  }
+
+  @override
+  String optionNumber(int n) {
+    return 'الخيار $n';
+  }
+
+  @override
+  String get nameEveryOption => 'أعطِ كل خيار اسمًا (مثل المقاس أو اللون)';
+
+  @override
+  String get invalidStock => 'مخزون غير صالح';
+
+  @override
+  String get invalidCost => 'تكلفة غير صالحة';
+
+  @override
+  String get sentForReview => 'أُرسل إلى كنان للمراجعة';
+
+  @override
+  String get saved => 'تم الحفظ';
+
+  @override
+  String aliexpressShipsDirect(String days, String currency) {
+    return 'يُشحن مباشرة من علي إكسبرس إلى العميل (حوالي $days يومًا). التكلفة بعملة $currency.';
+  }
+
+  @override
+  String get taobaoShipsWarehouse => 'يُشحن إلى مستودع كنان في الصين، ويُفحص، ثم يُرسل إلى العميل مع باقي منتجاته. التكلفة باليوان (¥).';
+
+  @override
+  String get whereFrom => 'من أين يأتي المنتج؟';
+
+  @override
+  String get taobao => 'تاوباو';
+
+  @override
+  String get supplierPlatform => 'منصة المورد';
+
+  @override
+  String get aliexpress => 'علي إكسبرس';
+
+  @override
+  String get aliexpressLink => 'رابط علي إكسبرس';
+
+  @override
+  String get taobaoLink => 'رابط تاوباو / تيمول';
+
+  @override
+  String get supplierLink => 'رابط المورد';
+
+  @override
+  String get pasteProductLink => 'الصق رابط المنتج أو نص المشاركة';
+
+  @override
+  String get onlyKinanSeesLink => 'لا يرى هذا إلا كنان — نستخدمه لشراء المنتج عند بيعه.';
+
+  @override
+  String get titleForCustomers => 'العنوان (يظهر للعملاء)';
+
+  @override
+  String get photos => 'الصور';
+
+  @override
+  String get photosHint => 'حتى 6 صور. استخدم صورك أو صوراً يحق لك استخدامها.';
+
+  @override
+  String get noPhotosYet => 'لا توجد صور بعد';
+
+  @override
+  String get removePhoto => 'إزالة الصورة';
+
+  @override
+  String get photoLinkHint => 'رابط صورة https://…';
+
+  @override
+  String get addPhotoLink => 'أضف الصورة';
+
+  @override
+  String get photoRights => 'أضف رابط صورة (https). إضافة الصور من الهاتف متاحة على الموقع حاليًا.';
+
+  @override
+  String get optionsAndPrices => 'الخيارات والأسعار';
+
+  @override
+  String get optionsHint => 'سطر لكل مقاس أو لون. التكلفة اختيارية وخاصة — تساعد كنان على مراجعة هامش ربحك.';
+
+  @override
+  String get addOption => '+ إضافة خيار';
+
+  @override
+  String get category => 'الفئة';
+
+  @override
+  String get choose => 'اختر…';
+
+  @override
+  String get weightPerItem => 'وزن القطعة (كغ)';
+
+  @override
+  String get weightHint => 'يُستخدم لحساب الشحن. اتركه فارغاً ليُحسب 0.5 كغ.';
+
+  @override
+  String get description => 'الوصف';
+
+  @override
+  String get searchKeywords => 'كلمات البحث';
+
+  @override
+  String get keywordsHint => 'افصل بينها بفواصل. العملاء الذين يبحثون بهذه الكلمات يجدون منتجك.';
+
+  @override
+  String get arabicTitleDescription => 'العنوان والوصف بالعربية (اختياري)';
+
+  @override
+  String get arabicHint => 'اتركه فارغاً وتترجم كنان منتجك إلى العربية تلقائياً، أو اكتبه بنفسك لأفضل نتيجة.';
+
+  @override
+  String get arabicTitle => 'العنوان بالعربية';
+
+  @override
+  String get arabicDescription => 'الوصف بالعربية';
+
+  @override
+  String get submitForReview => 'إرسال للمراجعة';
+
+  @override
+  String get kinanReviewsNew => 'تراجع كنان المنتجات الجديدة قبل أن يراها العملاء.';
+
+  @override
+  String get cost => 'التكلفة';
+
+  @override
+  String get option => 'الخيار';
+
+  @override
+  String get optional => '(اختياري)';
+
+  @override
+  String get optionHint => 'مثل أسود / XL';
+
+  @override
+  String get removeOption => 'حذف الخيار';
+
+  @override
+  String get price => 'السعر';
+
+  @override
+  String get optShort => 'اختياري';
+
+  @override
+  String get editDetails => 'تعديل العنوان والوصف والصور';
 }

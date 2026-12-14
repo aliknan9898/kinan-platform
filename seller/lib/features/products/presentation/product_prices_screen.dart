@@ -16,6 +16,7 @@ import '../../../l10n/seller_localizations.dart';
 import '../../auth/seller_auth_module.dart';
 import '../domain/product_prices.dart';
 import '../products_module.dart';
+import 'manual_product_screen.dart';
 import 'products_screen.dart' show productStatus;
 
 /// Website price editing: the Prices table of `editorScreen()` (imported products) and "Change price" (Kinan
@@ -211,10 +212,12 @@ class _PricesFormState extends ConsumerState<_PricesForm> {
           const SizedBox(height: AppSpacing.sm),
           KButton(
             key: const Key('prices.web'),
-            label: t.editDetailsOnWeb,
+            label: _p.editsInApp ? t.editDetails : t.editDetailsOnWeb,
             variant: KButtonVariant.quiet,
             block: true,
-            onPressed: () => ref.read(openSitePageProvider)(_p.websiteEditPath),
+            onPressed: () => _p.editsInApp
+                ? Navigator.of(context).pushReplacement(MaterialPageRoute<bool>(builder: (_) => ManualProductScreen(productId: _p.id)))
+                : ref.read(openSitePageProvider)(_p.websiteEditPath),
           ),
         ],
       ],

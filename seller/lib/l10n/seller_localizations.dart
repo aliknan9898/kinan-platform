@@ -1390,6 +1390,360 @@ abstract class SellerLocalizations {
   /// In en, this message translates to:
   /// **'Delivery to the customer: about {days} days.'**
   String deliveryToCustomer(int days);
+
+  /// No description provided for @addManually.
+  ///
+  /// In en, this message translates to:
+  /// **'Add a product manually'**
+  String get addManually;
+
+  /// No description provided for @editProduct.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit product'**
+  String get editProduct;
+
+  /// No description provided for @shopNotActiveForProducts.
+  ///
+  /// In en, this message translates to:
+  /// **'Your shop must be approved before adding products.'**
+  String get shopNotActiveForProducts;
+
+  /// No description provided for @photoLinkHttps.
+  ///
+  /// In en, this message translates to:
+  /// **'Photo links must start with https://'**
+  String get photoLinkHttps;
+
+  /// No description provided for @upToSixPhotos.
+  ///
+  /// In en, this message translates to:
+  /// **'Up to 6 photos'**
+  String get upToSixPhotos;
+
+  /// No description provided for @enterTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter a product title'**
+  String get enterTitle;
+
+  /// No description provided for @addOnePhoto.
+  ///
+  /// In en, this message translates to:
+  /// **'Add at least one photo'**
+  String get addOnePhoto;
+
+  /// No description provided for @chooseCategory.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose a category'**
+  String get chooseCategory;
+
+  /// No description provided for @invalidWeight.
+  ///
+  /// In en, this message translates to:
+  /// **'Invalid weight'**
+  String get invalidWeight;
+
+  /// No description provided for @enterPriceFor.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter a price for {name}'**
+  String enterPriceFor(String name);
+
+  /// No description provided for @optionNumber.
+  ///
+  /// In en, this message translates to:
+  /// **'option {n}'**
+  String optionNumber(int n);
+
+  /// No description provided for @nameEveryOption.
+  ///
+  /// In en, this message translates to:
+  /// **'Give every option a name (e.g. size or colour)'**
+  String get nameEveryOption;
+
+  /// No description provided for @invalidStock.
+  ///
+  /// In en, this message translates to:
+  /// **'Invalid stock'**
+  String get invalidStock;
+
+  /// No description provided for @invalidCost.
+  ///
+  /// In en, this message translates to:
+  /// **'Invalid cost'**
+  String get invalidCost;
+
+  /// No description provided for @sentForReview.
+  ///
+  /// In en, this message translates to:
+  /// **'Sent to Kinan for review'**
+  String get sentForReview;
+
+  /// No description provided for @saved.
+  ///
+  /// In en, this message translates to:
+  /// **'Saved'**
+  String get saved;
+
+  /// No description provided for @aliexpressShipsDirect.
+  ///
+  /// In en, this message translates to:
+  /// **'Ships straight from AliExpress to the customer (about {days} days). Cost is in {currency}.'**
+  String aliexpressShipsDirect(String days, String currency);
+
+  /// No description provided for @taobaoShipsWarehouse.
+  ///
+  /// In en, this message translates to:
+  /// **'Ships to Kinan’s China warehouse, is checked, then sent to the customer with their other items. Cost is in CNY (¥).'**
+  String get taobaoShipsWarehouse;
+
+  /// No description provided for @whereFrom.
+  ///
+  /// In en, this message translates to:
+  /// **'Where does it come from?'**
+  String get whereFrom;
+
+  /// No description provided for @taobao.
+  ///
+  /// In en, this message translates to:
+  /// **'Taobao'**
+  String get taobao;
+
+  /// No description provided for @supplierPlatform.
+  ///
+  /// In en, this message translates to:
+  /// **'Supplier platform'**
+  String get supplierPlatform;
+
+  /// No description provided for @aliexpress.
+  ///
+  /// In en, this message translates to:
+  /// **'AliExpress'**
+  String get aliexpress;
+
+  /// No description provided for @aliexpressLink.
+  ///
+  /// In en, this message translates to:
+  /// **'AliExpress link'**
+  String get aliexpressLink;
+
+  /// No description provided for @taobaoLink.
+  ///
+  /// In en, this message translates to:
+  /// **'Taobao / Tmall link'**
+  String get taobaoLink;
+
+  /// No description provided for @supplierLink.
+  ///
+  /// In en, this message translates to:
+  /// **'Supplier link'**
+  String get supplierLink;
+
+  /// No description provided for @pasteProductLink.
+  ///
+  /// In en, this message translates to:
+  /// **'Paste the product link or share text'**
+  String get pasteProductLink;
+
+  /// No description provided for @onlyKinanSeesLink.
+  ///
+  /// In en, this message translates to:
+  /// **'Only Kinan sees this — we use it to buy the item when it sells.'**
+  String get onlyKinanSeesLink;
+
+  /// No description provided for @titleForCustomers.
+  ///
+  /// In en, this message translates to:
+  /// **'Title (shown to customers)'**
+  String get titleForCustomers;
+
+  /// No description provided for @photos.
+  ///
+  /// In en, this message translates to:
+  /// **'Photos'**
+  String get photos;
+
+  /// No description provided for @photosHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Up to 6. Use your own photos or ones you have the right to use.'**
+  String get photosHint;
+
+  /// No description provided for @noPhotosYet.
+  ///
+  /// In en, this message translates to:
+  /// **'No photos yet'**
+  String get noPhotosYet;
+
+  /// No description provided for @removePhoto.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove photo'**
+  String get removePhoto;
+
+  /// No description provided for @photoLinkHint.
+  ///
+  /// In en, this message translates to:
+  /// **'https://… photo link'**
+  String get photoLinkHint;
+
+  /// No description provided for @addPhotoLink.
+  ///
+  /// In en, this message translates to:
+  /// **'Add photo'**
+  String get addPhotoLink;
+
+  /// No description provided for @photoRights.
+  ///
+  /// In en, this message translates to:
+  /// **'Add a photo link (https). Adding photos from the phone is on the website for now.'**
+  String get photoRights;
+
+  /// No description provided for @optionsAndPrices.
+  ///
+  /// In en, this message translates to:
+  /// **'Options and prices'**
+  String get optionsAndPrices;
+
+  /// No description provided for @optionsHint.
+  ///
+  /// In en, this message translates to:
+  /// **'One row per size or colour. Your cost is optional and private — it helps Kinan check your margin.'**
+  String get optionsHint;
+
+  /// No description provided for @addOption.
+  ///
+  /// In en, this message translates to:
+  /// **'+ Add option'**
+  String get addOption;
+
+  /// No description provided for @category.
+  ///
+  /// In en, this message translates to:
+  /// **'Category'**
+  String get category;
+
+  /// No description provided for @choose.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose…'**
+  String get choose;
+
+  /// No description provided for @weightPerItem.
+  ///
+  /// In en, this message translates to:
+  /// **'Weight per item (kg)'**
+  String get weightPerItem;
+
+  /// No description provided for @weightHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Used to price shipping. Leave empty to use 0.5 kg.'**
+  String get weightHint;
+
+  /// No description provided for @description.
+  ///
+  /// In en, this message translates to:
+  /// **'Description'**
+  String get description;
+
+  /// No description provided for @searchKeywords.
+  ///
+  /// In en, this message translates to:
+  /// **'Search keywords'**
+  String get searchKeywords;
+
+  /// No description provided for @keywordsHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Separate with commas. Customers who search these words find your product.'**
+  String get keywordsHint;
+
+  /// No description provided for @arabicTitleDescription.
+  ///
+  /// In en, this message translates to:
+  /// **'Arabic title and description (optional)'**
+  String get arabicTitleDescription;
+
+  /// No description provided for @arabicHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Leave empty and Kinan translates your product into Arabic automatically. Write it yourself for the best result.'**
+  String get arabicHint;
+
+  /// No description provided for @arabicTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Arabic title'**
+  String get arabicTitle;
+
+  /// No description provided for @arabicDescription.
+  ///
+  /// In en, this message translates to:
+  /// **'Arabic description'**
+  String get arabicDescription;
+
+  /// No description provided for @submitForReview.
+  ///
+  /// In en, this message translates to:
+  /// **'Submit for review'**
+  String get submitForReview;
+
+  /// No description provided for @kinanReviewsNew.
+  ///
+  /// In en, this message translates to:
+  /// **'Kinan reviews new products before customers see them.'**
+  String get kinanReviewsNew;
+
+  /// No description provided for @cost.
+  ///
+  /// In en, this message translates to:
+  /// **'Cost'**
+  String get cost;
+
+  /// No description provided for @option.
+  ///
+  /// In en, this message translates to:
+  /// **'Option'**
+  String get option;
+
+  /// No description provided for @optional.
+  ///
+  /// In en, this message translates to:
+  /// **'(optional)'**
+  String get optional;
+
+  /// No description provided for @optionHint.
+  ///
+  /// In en, this message translates to:
+  /// **'e.g. Black / XL'**
+  String get optionHint;
+
+  /// No description provided for @removeOption.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove option'**
+  String get removeOption;
+
+  /// No description provided for @price.
+  ///
+  /// In en, this message translates to:
+  /// **'Price'**
+  String get price;
+
+  /// No description provided for @optShort.
+  ///
+  /// In en, this message translates to:
+  /// **'opt.'**
+  String get optShort;
+
+  /// No description provided for @editDetails.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit title, description and photos'**
+  String get editDetails;
 }
 
 class _SellerLocalizationsDelegate extends LocalizationsDelegate<SellerLocalizations> {

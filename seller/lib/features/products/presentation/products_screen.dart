@@ -15,6 +15,7 @@ import '../../../l10n/seller_localizations.dart';
 import '../domain/seller_product.dart';
 import '../../catalog/presentation/kinan_catalog_screen.dart';
 import '../products_module.dart';
+import 'manual_product_screen.dart';
 import 'product_prices_screen.dart';
 
 /// Website `PRODUCT_STATUS`: label and pill tone of a product status.
@@ -89,16 +90,28 @@ class _ProductsScreenState extends ConsumerState<ProductsScreen> {
     return KPage(
       onRefresh: () => ref.refresh(sellerProductsProvider(_key).future),
       children: [
-        SellerPageHead(
-          t.productsTitle,
-          action: KButton(
-            key: const Key('products.catalog'),
-            label: t.kinanCatalogTitle,
-            small: true,
-            variant: KButtonVariant.ghost,
-            onPressed: () => Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const KinanCatalogScreen())),
-          ),
+        SellerPageHead(t.productsTitle),
+        Wrap(
+          spacing: AppSpacing.sm,
+          runSpacing: AppSpacing.sm,
+          children: [
+            KButton(
+              key: const Key('products.catalog'),
+              label: t.kinanCatalogTitle,
+              small: true,
+              variant: KButtonVariant.ghost,
+              onPressed: () => Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const KinanCatalogScreen())),
+            ),
+            KButton(
+              key: const Key('products.manual'),
+              label: t.addManually,
+              small: true,
+              variant: KButtonVariant.ghost,
+              onPressed: () => Navigator.of(context).push(MaterialPageRoute<bool>(builder: (_) => const ManualProductScreen())),
+            ),
+          ],
         ),
+        const SizedBox(height: AppSpacing.md),
         SingleChildScrollView(
           scrollDirection: Axis.horizontal,
           child: Row(

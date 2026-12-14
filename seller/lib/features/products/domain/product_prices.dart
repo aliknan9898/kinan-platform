@@ -52,8 +52,10 @@ class ProductPrices {
   /// Website product row: "Refresh" (cost and stock from the supplier) for CJ, and AliExpress when its import works.
   bool get canRefresh => !fromKinanCatalogue && (source == 'cj' || (source == 'aliexpress' && aliexpressProduct && aliexpressImport));
 
-  /// Website "Edit" link: manual and AliExpress products open the manual form, others the import editor.
-  String get websiteEditPath => '/seller#/${source == 'manual' || source == 'aliexpress' ? 'manual' : 'edit'}/$id';
+  /// Website "Edit": manual and AliExpress products open the manual form (in the app too); imported products open
+  /// the import editor, which stays on the website.
+  bool get editsInApp => source == 'manual' || source == 'aliexpress';
+  String get websiteEditPath => '/seller#/edit/$id';
 
   /// Website `costInSale()`, in minor units (display and markup only).
   double? costMinor(PriceOption o) => o.costCny == null || cnyRate <= 0 ? null : o.costCny! / cnyRate * 100;

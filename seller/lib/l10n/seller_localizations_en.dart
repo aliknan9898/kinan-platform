@@ -706,4 +706,189 @@ class SellerLocalizationsEn extends SellerLocalizations {
   String deliveryToCustomer(int days) {
     return 'Delivery to the customer: about $days days.';
   }
+
+  @override
+  String get addManually => 'Add a product manually';
+
+  @override
+  String get editProduct => 'Edit product';
+
+  @override
+  String get shopNotActiveForProducts => 'Your shop must be approved before adding products.';
+
+  @override
+  String get photoLinkHttps => 'Photo links must start with https://';
+
+  @override
+  String get upToSixPhotos => 'Up to 6 photos';
+
+  @override
+  String get enterTitle => 'Enter a product title';
+
+  @override
+  String get addOnePhoto => 'Add at least one photo';
+
+  @override
+  String get chooseCategory => 'Choose a category';
+
+  @override
+  String get invalidWeight => 'Invalid weight';
+
+  @override
+  String enterPriceFor(String name) {
+    return 'Enter a price for $name';
+  }
+
+  @override
+  String optionNumber(int n) {
+    return 'option $n';
+  }
+
+  @override
+  String get nameEveryOption => 'Give every option a name (e.g. size or colour)';
+
+  @override
+  String get invalidStock => 'Invalid stock';
+
+  @override
+  String get invalidCost => 'Invalid cost';
+
+  @override
+  String get sentForReview => 'Sent to Kinan for review';
+
+  @override
+  String get saved => 'Saved';
+
+  @override
+  String aliexpressShipsDirect(String days, String currency) {
+    return 'Ships straight from AliExpress to the customer (about $days days). Cost is in $currency.';
+  }
+
+  @override
+  String get taobaoShipsWarehouse =>
+      'Ships to Kinan’s China warehouse, is checked, then sent to the customer with their other items. Cost is in CNY (¥).';
+
+  @override
+  String get whereFrom => 'Where does it come from?';
+
+  @override
+  String get taobao => 'Taobao';
+
+  @override
+  String get supplierPlatform => 'Supplier platform';
+
+  @override
+  String get aliexpress => 'AliExpress';
+
+  @override
+  String get aliexpressLink => 'AliExpress link';
+
+  @override
+  String get taobaoLink => 'Taobao / Tmall link';
+
+  @override
+  String get supplierLink => 'Supplier link';
+
+  @override
+  String get pasteProductLink => 'Paste the product link or share text';
+
+  @override
+  String get onlyKinanSeesLink => 'Only Kinan sees this — we use it to buy the item when it sells.';
+
+  @override
+  String get titleForCustomers => 'Title (shown to customers)';
+
+  @override
+  String get photos => 'Photos';
+
+  @override
+  String get photosHint => 'Up to 6. Use your own photos or ones you have the right to use.';
+
+  @override
+  String get noPhotosYet => 'No photos yet';
+
+  @override
+  String get removePhoto => 'Remove photo';
+
+  @override
+  String get photoLinkHint => 'https://… photo link';
+
+  @override
+  String get addPhotoLink => 'Add photo';
+
+  @override
+  String get photoRights => 'Add a photo link (https). Adding photos from the phone is on the website for now.';
+
+  @override
+  String get optionsAndPrices => 'Options and prices';
+
+  @override
+  String get optionsHint => 'One row per size or colour. Your cost is optional and private — it helps Kinan check your margin.';
+
+  @override
+  String get addOption => '+ Add option';
+
+  @override
+  String get category => 'Category';
+
+  @override
+  String get choose => 'Choose…';
+
+  @override
+  String get weightPerItem => 'Weight per item (kg)';
+
+  @override
+  String get weightHint => 'Used to price shipping. Leave empty to use 0.5 kg.';
+
+  @override
+  String get description => 'Description';
+
+  @override
+  String get searchKeywords => 'Search keywords';
+
+  @override
+  String get keywordsHint => 'Separate with commas. Customers who search these words find your product.';
+
+  @override
+  String get arabicTitleDescription => 'Arabic title and description (optional)';
+
+  @override
+  String get arabicHint =>
+      'Leave empty and Kinan translates your product into Arabic automatically. Write it yourself for the best result.';
+
+  @override
+  String get arabicTitle => 'Arabic title';
+
+  @override
+  String get arabicDescription => 'Arabic description';
+
+  @override
+  String get submitForReview => 'Submit for review';
+
+  @override
+  String get kinanReviewsNew => 'Kinan reviews new products before customers see them.';
+
+  @override
+  String get cost => 'Cost';
+
+  @override
+  String get option => 'Option';
+
+  @override
+  String get optional => '(optional)';
+
+  @override
+  String get optionHint => 'e.g. Black / XL';
+
+  @override
+  String get removeOption => 'Remove option';
+
+  @override
+  String get price => 'Price';
+
+  @override
+  String get optShort => 'opt.';
+
+  @override
+  String get editDetails => 'Edit title, description and photos';
 }

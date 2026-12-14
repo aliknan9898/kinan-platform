@@ -16,6 +16,8 @@ abstract final class SellerPaths {
   static String resyncProduct(String id) => '${product(id)}/resync';
   static const kinanCatalog = 'seller/kinan-catalog';
   static String kinanCatalogItem(String id) => '$kinanCatalog/${Uri.encodeComponent(id)}';
+  static const manualProduct = 'seller/products/manual';
+  static String editManualProduct(String id) => '${product(id)}/manual';
   static const removeProducts = 'seller/products/remove';
   static const orders = 'seller/orders';
   static String hideOrder(String id) => 'seller/orders/${Uri.encodeComponent(id)}/hide';
