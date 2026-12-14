@@ -14,6 +14,7 @@ import '../../../core/seller_ui.dart';
 import '../../../l10n/seller_localizations.dart';
 import '../domain/seller_earnings.dart';
 import '../earnings_module.dart';
+import 'statement_panel.dart';
 
 /// Website `earnings()`: the four balances, how money moves, recent ledger lines and payouts. Payout accounts and
 /// withdrawal requests stay in the Seller Center on the website (phase 1), reached by a real link.
@@ -173,6 +174,8 @@ class _Body extends ConsumerWidget {
             ),
           ),
         ],
+        const SizedBox(height: AppSpacing.lg),
+        const StatementPanel(),
         const SizedBox(height: AppSpacing.lg),
         Text(t.payoutsOnWeb, style: type.body(size: 13, color: k.muted)),
         const SizedBox(height: AppSpacing.sm),

@@ -6,6 +6,7 @@ import 'dart:convert';
 import 'package:dio/dio.dart';
 import 'package:kinan_seller/features/account/presentation/account_screen.dart';
 import 'package:kinan_seller/features/dashboard/presentation/dashboard_screen.dart';
+import 'package:kinan_seller/features/earnings/domain/statement_period.dart';
 import 'package:kinan_seller/features/earnings/presentation/earnings_screen.dart';
 import 'package:kinan_seller/features/orders/presentation/orders_screen.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -363,5 +364,43 @@ void main() {
     await tester.pumpAndSettle();
     expect(app.adapter.to('/api/seller/orders/hide-cancelled'), hasLength(1));
     expect(find.text('2 removed from your list'), findsOneWidget);
+  });
+
+  testWidgets('account statement: a preset period is downloaded and handed to the share sheet', (tester) async {
+    var pdf = true;
+    final app = SellerTestApp(
+      backend(
+        extra: (o) => o.uri.path == '/api/seller/statement.pdf'
+            ? ResponseBody.fromString(
+                pdf ? '%PDF-1.4 test' : '<html>',
+                200,
+                headers: {
+                  Headers.contentTypeHeader: [pdf ? 'application/pdf' : 'text/html'],
+                },
+              )
+            : null,
+      ),
+      session: const AuthTokens(accessToken: 'tok-1'),
+    );
+    addTearDown(app.dispose);
+    await app.pump(tester);
+    await tester.tap(find.byKey(const Key('tab.earnings')));
+    await tester.pumpAndSettle();
+    await tester.scrollUntilVisible(find.byKey(const Key('earnings.statement')), 200, scrollable: inTab<EarningsScreen>());
+    await tapClear(tester, find.byKey(const Key('statement.lastMonth')));
+    await tester.pumpAndSettle();
+    await tapClear(tester, find.byKey(const Key('statement.download')));
+    await tester.pumpAndSettle();
+    final (from, to) = statementRange(StatementPeriod.lastMonth, DateTime.now());
+    final call = app.adapter.to('/api/seller/statement.pdf').single;
+    expect(call.query, {'from': isoDay(from), 'to': isoDay(to)});
+    expect(call.headers['Authorization'], 'Bearer tok-1');
+    expect(app.shared, [('Kinan-statement-${isoDay(from)}-${isoDay(to)}.pdf', 13)]);
+
+    pdf = false; // a web page instead of the PDF is refused, never shared
+    await tapClear(tester, find.byKey(const Key('statement.download')));
+    await tester.pumpAndSettle();
+    expect(app.shared, hasLength(1));
+    expect(find.text('Could not make the statement'), findsOneWidget);
   });
 }

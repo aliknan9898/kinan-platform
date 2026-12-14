@@ -5,6 +5,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:kinan_seller/features/auth/data/seller_auth_repository_impl.dart';
 import 'package:kinan_seller/features/auth/domain/seller_account.dart';
 import 'package:kinan_seller/features/dashboard/data/seller_stats_repository_impl.dart';
+import 'package:kinan_seller/features/earnings/domain/statement_period.dart';
 import 'package:kinan_seller/features/earnings/data/seller_earnings_repository_impl.dart';
 import 'package:kinan_seller/features/orders/data/seller_orders_repository_impl.dart';
 import 'package:kinan_seller/features/products/data/seller_products_repository_impl.dart';
@@ -85,5 +86,15 @@ void main() {
       'return_policy': 'r',
       'default_markup_pct': 12.5,
     });
+  });
+
+  test('statement periods match the website (UTC, month edges)', () {
+    final jan = DateTime.utc(2027, 1, 15, 23, 30);
+    expect(statementRange(StatementPeriod.thisMonth, jan), (DateTime.utc(2027, 1, 1), DateTime.utc(2027, 1, 15)));
+    expect(statementRange(StatementPeriod.lastMonth, jan), (DateTime.utc(2026, 12, 1), DateTime.utc(2026, 12, 31)));
+    expect(statementRange(StatementPeriod.last3Months, jan), (DateTime.utc(2026, 11, 1), DateTime.utc(2027, 1, 15)));
+    expect(statementRange(StatementPeriod.thisYear, jan), (DateTime.utc(2027, 1, 1), DateTime.utc(2027, 1, 15)));
+    expect(statementRange(StatementPeriod.lastMonth, DateTime.utc(2028, 3, 1)).$2, DateTime.utc(2028, 2, 29));
+    expect(isoDay(DateTime.utc(2027, 3, 5)), '2027-03-05');
   });
 }

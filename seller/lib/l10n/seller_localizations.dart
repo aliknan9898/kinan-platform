@@ -1078,6 +1078,72 @@ abstract class SellerLocalizations {
   /// In en, this message translates to:
   /// **'{count} removed from your list'**
   String removedCount(int count);
+
+  /// No description provided for @statementTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Account statement'**
+  String get statementTitle;
+
+  /// No description provided for @statementBody.
+  ///
+  /// In en, this message translates to:
+  /// **'A PDF of your sales, Kinan commission, refunds and withdrawals for a period, with your balance.'**
+  String get statementBody;
+
+  /// No description provided for @periodThisMonth.
+  ///
+  /// In en, this message translates to:
+  /// **'This month'**
+  String get periodThisMonth;
+
+  /// No description provided for @periodLastMonth.
+  ///
+  /// In en, this message translates to:
+  /// **'Last month'**
+  String get periodLastMonth;
+
+  /// No description provided for @periodLast3Months.
+  ///
+  /// In en, this message translates to:
+  /// **'Last 3 months'**
+  String get periodLast3Months;
+
+  /// No description provided for @periodThisYear.
+  ///
+  /// In en, this message translates to:
+  /// **'This year'**
+  String get periodThisYear;
+
+  /// No description provided for @dateFrom.
+  ///
+  /// In en, this message translates to:
+  /// **'From'**
+  String get dateFrom;
+
+  /// No description provided for @dateTo.
+  ///
+  /// In en, this message translates to:
+  /// **'To'**
+  String get dateTo;
+
+  /// No description provided for @downloadPdf.
+  ///
+  /// In en, this message translates to:
+  /// **'Download PDF'**
+  String get downloadPdf;
+
+  /// No description provided for @statementFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not make the statement'**
+  String get statementFailed;
+
+  /// No description provided for @statementDates.
+  ///
+  /// In en, this message translates to:
+  /// **'The start date is after the end date'**
+  String get statementDates;
 }
 
 class _SellerLocalizationsDelegate extends LocalizationsDelegate<SellerLocalizations> {

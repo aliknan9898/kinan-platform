@@ -18,4 +18,5 @@ abstract final class SellerPaths {
   static String hideOrder(String id) => 'seller/orders/${Uri.encodeComponent(id)}/hide';
   static const hideCancelledOrders = 'seller/orders/hide-cancelled';
   static const earnings = 'seller/earnings';
+  static const statement = 'seller/statement.pdf';
 }

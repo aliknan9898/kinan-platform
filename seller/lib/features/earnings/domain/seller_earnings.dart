@@ -57,4 +57,7 @@ class SellerEarnings {
 
 abstract interface class SellerEarningsRepository {
   Future<SellerEarnings> earnings();
+
+  /// `GET /api/seller/statement.pdf?from=&to=` (YYYY-MM-DD): the PDF bytes.
+  Future<List<int>> statement({required String from, required String to});
 }

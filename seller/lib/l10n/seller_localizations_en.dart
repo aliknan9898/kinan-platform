@@ -535,4 +535,37 @@ class SellerLocalizationsEn extends SellerLocalizations {
   String removedCount(int count) {
     return '$count removed from your list';
   }
+
+  @override
+  String get statementTitle => 'Account statement';
+
+  @override
+  String get statementBody => 'A PDF of your sales, Kinan commission, refunds and withdrawals for a period, with your balance.';
+
+  @override
+  String get periodThisMonth => 'This month';
+
+  @override
+  String get periodLastMonth => 'Last month';
+
+  @override
+  String get periodLast3Months => 'Last 3 months';
+
+  @override
+  String get periodThisYear => 'This year';
+
+  @override
+  String get dateFrom => 'From';
+
+  @override
+  String get dateTo => 'To';
+
+  @override
+  String get downloadPdf => 'Download PDF';
+
+  @override
+  String get statementFailed => 'Could not make the statement';
+
+  @override
+  String get statementDates => 'The start date is after the end date';
 }

@@ -263,5 +263,16 @@
         "type": "int"
       }
     }
-  }
+  },
+  "statementTitle": "Account statement",
+  "statementBody": "A PDF of your sales, Kinan commission, refunds and withdrawals for a period, with your balance.",
+  "periodThisMonth": "This month",
+  "periodLastMonth": "Last month",
+  "periodLast3Months": "Last 3 months",
+  "periodThisYear": "This year",
+  "dateFrom": "From",
+  "dateTo": "To",
+  "downloadPdf": "Download PDF",
+  "statementFailed": "Could not make the statement",
+  "statementDates": "The start date is after the end date"
 }

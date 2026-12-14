@@ -164,5 +164,16 @@
   "removedFromList": "أُزيل من قائمتك",
   "removeAllCancelled": "إزالة كل الملغاة من قائمتي",
   "removeAllCancelledConfirm": "إزالة كل الطلبات الملغاة من قائمتك؟ يحتفظ كنان بسجلاتها، لكنها لن تظهر هنا.",
-  "removedCount": "أُزيلت {count} من قائمتك"
+  "removedCount": "أُزيلت {count} من قائمتك",
+  "statementTitle": "كشف الحساب",
+  "statementBody": "ملف PDF بمبيعاتك وعمولة كنان والمبالغ المستردة والسحوبات خلال فترة، مع رصيدك.",
+  "periodThisMonth": "هذا الشهر",
+  "periodLastMonth": "الشهر الماضي",
+  "periodLast3Months": "آخر 3 أشهر",
+  "periodThisYear": "هذه السنة",
+  "dateFrom": "من",
+  "dateTo": "إلى",
+  "downloadPdf": "تحميل PDF",
+  "statementFailed": "تعذّر إنشاء الكشف",
+  "statementDates": "تاريخ البداية بعد تاريخ النهاية"
 }

@@ -52,4 +52,8 @@ class SellerEarningsRepositoryImpl implements SellerEarningsRepository {
 
   @override
   Future<SellerEarnings> earnings() => _api.getObject(SellerPaths.earnings, decode);
+
+  @override
+  Future<List<int>> statement({required String from, required String to}) =>
+      _api.bytes(Uri(path: SellerPaths.statement, queryParameters: {'from': from, 'to': to}).toString());
 }

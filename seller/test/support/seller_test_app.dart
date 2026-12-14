@@ -7,6 +7,7 @@ import 'package:dio/dio.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:kinan_seller/app.dart';
+import 'package:kinan_seller/core/pdf_share.dart';
 import 'package:kinan_core/core/config/app_config.dart';
 import 'package:kinan_core/core/di/providers.dart';
 import 'package:kinan_core/core/network/api_client.dart';
@@ -32,6 +33,10 @@ class SellerTestApp {
         tokenStoreProvider.overrideWithValue(tokens),
         profileCacheProvider.overrideWithValue(InMemoryProfileCache()),
         openSitePageProvider.overrideWithValue((path) async => opened.add(path)),
+        pdfSharerProvider.overrideWithValue((bytes, name, _) async {
+          if (String.fromCharCodes(bytes.take(5)) != '%PDF-') throw const NotAPdf();
+          shared.add((name, bytes.length));
+        }),
         dioProvider.overrideWith((ref) {
           final dio = createDio(
             config: ref.watch(appConfigProvider),
@@ -54,6 +59,9 @@ class SellerTestApp {
 
   /// Site pages the app asked the browser to open.
   final opened = <String>[];
+
+  /// PDFs handed to the share sheet: (file name, size).
+  final shared = <(String, int)>[];
 
   Future<void> pump(WidgetTester tester) async {
     await tester.binding.setSurfaceSize(const Size(400, 900));

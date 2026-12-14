@@ -532,4 +532,37 @@ class SellerLocalizationsAr extends SellerLocalizations {
   String removedCount(int count) {
     return 'أُزيلت $count من قائمتك';
   }
+
+  @override
+  String get statementTitle => 'كشف الحساب';
+
+  @override
+  String get statementBody => 'ملف PDF بمبيعاتك وعمولة كنان والمبالغ المستردة والسحوبات خلال فترة، مع رصيدك.';
+
+  @override
+  String get periodThisMonth => 'هذا الشهر';
+
+  @override
+  String get periodLastMonth => 'الشهر الماضي';
+
+  @override
+  String get periodLast3Months => 'آخر 3 أشهر';
+
+  @override
+  String get periodThisYear => 'هذه السنة';
+
+  @override
+  String get dateFrom => 'من';
+
+  @override
+  String get dateTo => 'إلى';
+
+  @override
+  String get downloadPdf => 'تحميل PDF';
+
+  @override
+  String get statementFailed => 'تعذّر إنشاء الكشف';
+
+  @override
+  String get statementDates => 'تاريخ البداية بعد تاريخ النهاية';
 }

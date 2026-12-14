@@ -11,16 +11,16 @@ import 'package:dio/dio.dart';
 class FakeAdapter implements HttpClientAdapter {
   FakeAdapter(this.handler);
   final FutureOr<ResponseBody> Function(RequestOptions o, int call) handler;
-  final List<({String method, String path, Map<String, dynamic> headers, Object? data})> calls = [];
+  final List<({String method, String path, Map<String, dynamic> headers, Object? data, Map<String, String> query})> calls = [];
 
   @override
   Future<ResponseBody> fetch(RequestOptions o, Stream<Uint8List>? body, Future<void>? cancel) async {
-    calls.add((method: o.method, path: o.uri.path, headers: Map.of(o.headers), data: o.data));
+    calls.add((method: o.method, path: o.uri.path, headers: Map.of(o.headers), data: o.data, query: o.uri.queryParameters));
     return handler(o, calls.length);
   }
 
   /// Calls to [path] (e.g. `/api/auth/logout`).
-  Iterable<({String method, String path, Map<String, dynamic> headers, Object? data})> to(String path) =>
+  Iterable<({String method, String path, Map<String, dynamic> headers, Object? data, Map<String, String> query})> to(String path) =>
       calls.where((c) => c.path == path);
 
   @override
