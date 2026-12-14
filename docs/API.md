@@ -104,6 +104,23 @@ total) and `parcels`. A parcel that crosses a value threshold adds the differenc
 - `GET /api/catalog/:id/delivery` gives `known: true` with `basis: GB|EU` when delivery to that market was measured.
 - `X-Kinan-Lang` accepts en, ar, fr, de, it, es. Messages not yet translated arrive in English.
 - Image search, the assistant and other light limits count per signed-in account (per IP when signed out).
+- `POST /api/assistant` is public (guest or signed in). Body: `{messages: [{role: "user"|"assistant", text}], currency, lang}`.
+  The latest eight messages (up to 600 characters each) are considered; the final message must be from the user.
+  Returns `{reply, items, searches?}`; items are existing catalogue products with optional `why`, prices in their
+  sale currency. The app uses its existing FX display rates. Returns 503 when AI is unavailable and 429 when rate limited.
+  Do not auto-retry a sent POST: this route does not deduplicate requests.
+
+### OpenAI provider (backend only)
+Use the owner's Render secret store for `OPENAI_API_KEY`, with `AI_PROVIDER=openai` and `OPENAI_MODEL` selecting a
+model that supports strict JSON Schema and image inputs. Default: `gpt-5.4-mini` (standard rates $0.75 input / $4.50
+output per million tokens, including reasoning in output; cached input counted at full rate for estimation).
+For other models set both `OPENAI_INPUT_USD_PER_MILLION` and `OPENAI_OUTPUT_USD_PER_MILLION` to verified rates.
+The provider is shared with catalogue and review tasks, and fallbacks remain available. `AI_DAILY_BUDGET_USD`
+is an estimated UTC-day threshold across paid providers, not a hard billing cap; concurrent requests and multiple
+workers/regions may overshoot. Configure provider-side spending controls before release.
+No prompt, message or secret is written to AI usage counters; OpenAI requests use `store: false`.
+Review external AI data retention, the privacy notice, App Store privacy labels and Play Data Safety before release.
+Never put server credentials in the mobile app.
 
 ## App API v1 (`/api/v1`, KINAN Shop Flutter app)
 Stable contract for the app over the existing services (`src/routes/mobileV1.js`). Money is an integer in minor units

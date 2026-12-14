@@ -2,10 +2,11 @@
 // Proprietary and confidential. See LICENSE.
 'use strict';
 /**
- * AI for product listings. Two providers:
+ * AI for product listings and shopping assistance. Three providers:
  * - Google Gemini (GEMINI_API_KEY, free tier from Google AI Studio; GEMINI_MODEL, default gemini-3.5-flash-lite)
  * - Anthropic Claude (ANTHROPIC_API_KEY; AI_MODEL, default claude-haiku-5-5 — about 20× cheaper than Sonnet)
- * With both keys, Gemini is used unless AI_PROVIDER=claude.
+ * - OpenAI (OPENAI_API_KEY; OPENAI_MODEL, default gpt-5.4-mini)
+ * AI_PROVIDER selects the first available provider; otherwise Claude, Gemini, then OpenAI.
  * Used by: the seller's listing assistant (suggestions only — nothing is saved until they press Save),
  * the automatic product review (services/autoreview.js), Kinan's catalogue copy and the Christmas Shop copy.
  * AI_DAILY_LIMIT: listing-assistant uses per shop per day (default 40). Every call's tokens are counted per day/month (usage()).
@@ -14,6 +15,7 @@ const db = require('../db');
 const { httpError } = require('../auth');
 
 const API = 'https://api.anthropic.com/v1/messages';
+const OPENAI_API = 'https://api.openai.com/v1/chat/completions';
 const GEMINI_API = 'https://generativelanguage.googleapis.com/v1beta/models';
 /**
  * Which AI answers first. With both keys, Claude (paid: fast, no free-tier queue) answers and Gemini is the backup;
@@ -30,10 +32,17 @@ function claudeKey() {
   return m ? m[0] : null;
 }
 /**
- * Claude's daily budget, so the prepaid credit lasts: ANTHROPIC_CREDIT_USD over ANTHROPIC_CREDIT_DAYS (5 $ / 15 days ≈ 0.33 $ a day),
- * or AI_DAILY_BUDGET_USD directly. When today's Claude cost reaches it, Gemini answers (or the work waits for tomorrow).
+ * Shared paid-provider daily budget, so the prepaid credit lasts: ANTHROPIC_CREDIT_USD over ANTHROPIC_CREDIT_DAYS (5 $ / 15 days ≈ 0.33 $ a day),
+ * or AI_DAILY_BUDGET_USD directly. When today's paid cost reaches it, Gemini answers (or the work waits for tomorrow).
  */
-const DAILY_BUDGET = () => Number(process.env.AI_DAILY_BUDGET_USD) || (Number(process.env.ANTHROPIC_CREDIT_USD) || 5) / Math.max(1, Number(process.env.ANTHROPIC_CREDIT_DAYS) || 15);
+const DAILY_BUDGET = () => {
+  const configured = process.env.AI_DAILY_BUDGET_USD;
+  if (configured != null && configured.trim() !== '') {
+    const value = Number(configured);
+    return Number.isFinite(value) && value > 0 ? value : 0;
+  }
+  return (Number(process.env.ANTHROPIC_CREDIT_USD) || 5) / Math.max(1, Number(process.env.ANTHROPIC_CREDIT_DAYS) || 15);
+};
 /** Claude's credit: everything spent since the key was added, and what is left of ANTHROPIC_CREDIT_USD (estimate — Claude Console has the exact balance). */
 function claudeCredit() {
   const days = db.settings.all((x) => String(x.id).startsWith('set_ai_claude_d_'));
@@ -44,18 +53,24 @@ function claudeCredit() {
   return { credit, spent: Math.round(spent * 1000) / 1000, left: Math.round(Math.max(0, credit - spent) * 1000) / 1000, calls, since: first, days_used: days.length, per_day: Math.round(perDay * 1000) / 1000, days_left: perDay > 0 ? Math.floor(Math.max(0, credit - spent) / perDay) : null };
 }
 function claudeSpentToday() { const x = db.settings.get(`set_ai_claude_d_${new Date().toISOString().slice(0, 10)}`); return x ? x.cost : 0; }
+const openaiKey = () => String(process.env.OPENAI_API_KEY || '').trim();
+const openaiSpentToday = () => Number(db.settings.get(`set_ai_openai_d_${new Date().toISOString().slice(0, 10)}`)?.cost) || 0;
+const paidSpentToday = () => (Number(claudeSpentToday()) || 0) + openaiSpentToday();
 let claudeOffUntil = 0; // set when Anthropic says the credit is used up
 function providers() {
   const want = String(process.env.AI_PROVIDER || '').toLowerCase();
   const out = [];
-  if (claudeKey() && claudeSpentToday() < DAILY_BUDGET() && Date.now() >= claudeOffUntil) out.push('claude');
+  if (claudeKey() && paidSpentToday() < DAILY_BUDGET() && Date.now() >= claudeOffUntil) out.push('claude');
   if (process.env.GEMINI_API_KEY) out.push('gemini');
-  if (want === 'gemini' && out.length === 2) out.reverse();
+  if (openaiKey() && openaiPrice(modelFor('openai')) && paidSpentToday() < DAILY_BUDGET()) out.push('openai');
+  const index = out.indexOf(want);
+  if (index > 0) out.unshift(...out.splice(index, 1));
   return out;
 }
 const provider = () => providers()[0] || null;
 const enabled = () => Boolean(provider());
-const modelFor = (p) => (p === 'gemini' ? process.env.GEMINI_MODEL || 'gemini-3.5-flash-lite' : process.env.AI_MODEL || 'claude-haiku-5-5');
+const modelFor = (p) => p === 'openai' ? (process.env.OPENAI_MODEL || 'gpt-5.4-mini').trim()
+  : p === 'gemini' ? process.env.GEMINI_MODEL || 'gemini-3.5-flash-lite' : process.env.AI_MODEL || 'claude-haiku-5-5';
 const model = () => modelFor(provider());
 const limit = () => Math.max(1, Number(process.env.AI_DAILY_LIMIT) || 40);
 const IMG_RE = /^data:image\/(jpeg|png|webp|gif);base64,([A-Za-z0-9+/=]+)$/;
@@ -63,15 +78,26 @@ const s = (v, n) => String(v ?? '').trim().slice(0, n);
 
 // ---------- usage & cost (USD per million tokens: input / output) ----------
 const PRICES = { haiku: [0.10, 0.50], sonnet: [2, 10], opus: [4, 20], gemini: [0, 0] }; // Gemini: free tier
-const priceOf = (m) => PRICES[(String(m).match(/haiku|sonnet|opus|gemini/) || ['sonnet'])[0]];
-function record(m, usage, kind) {
+// Standard API rates, USD per million tokens. Count cached input at the full rate conservatively.
+const OPENAI_PRICES = { 'gpt-5.4-mini': [0.75, 4.50] };
+function openaiPrice(m) {
+  if (Object.hasOwn(OPENAI_PRICES, m)) return OPENAI_PRICES[m];
+  // Unknown model pricing must be explicitly configured; never treat a paid model as free.
+  const input = Number(process.env.OPENAI_INPUT_USD_PER_MILLION);
+  const output = Number(process.env.OPENAI_OUTPUT_USD_PER_MILLION);
+  return [input, output].every((v) => Number.isFinite(v) && v > 0) ? [input, output] : null;
+}
+const priceOf = (m, p) => p === 'openai' ? openaiPrice(m) : PRICES[(String(m).match(/haiku|sonnet|opus|gemini/) || ['sonnet'])[0]];
+function record(m, usage, kind, p) {
   if (!usage) return;
-  const [pi, po] = priceOf(m);
+  const [pi, po] = priceOf(m, p);
   const inT = (usage.input_tokens || 0) + (usage.cache_creation_input_tokens || 0) + (usage.cache_read_input_tokens || 0);
   const outT = usage.output_tokens || 0;
   const cost = (inT * pi + outT * po) / 1e6;
   const now = new Date();
-  for (const id of [`set_ai_usage_d_${now.toISOString().slice(0, 10)}`, `set_ai_usage_m_${now.toISOString().slice(0, 7)}`]) {
+  const ids = [`set_ai_usage_d_${now.toISOString().slice(0, 10)}`, `set_ai_usage_m_${now.toISOString().slice(0, 7)}`];
+  if (p === 'openai') ids.push(`set_ai_openai_d_${now.toISOString().slice(0, 10)}`);
+  for (const id of ids) {
     const cur = db.settings.get(id) || { calls: 0, input: 0, output: 0, cost: 0, kinds: {} };
     const doc = { calls: cur.calls + 1, input: cur.input + inT, output: cur.output + outT, cost: Math.round((cur.cost + cost) * 1e6) / 1e6, kinds: { ...(cur.kinds || {}), [kind]: ((cur.kinds || {})[kind] || 0) + 1 } };
     db.settings.get(id) ? db.settings.update(id, doc) : db.settings.insert({ id, ...doc });
@@ -81,7 +107,7 @@ function record(m, usage, kind) {
 function usage() {
   const now = new Date(); const blank = { calls: 0, input: 0, output: 0, cost: 0, kinds: {} };
   const pick = (id) => { const x = db.settings.get(id); return x ? { calls: x.calls, input: x.input, output: x.output, cost: x.cost, kinds: x.kinds || {} } : blank; };
-  return { claude_credit: claudeCredit(), claude_budget_today: { spent: Math.round(claudeSpentToday() * 1000) / 1000, budget: Math.round(DAILY_BUDGET() * 1000) / 1000 }, claude_key_ok: Boolean(claudeKey()), enabled: enabled(), model: model(), price_per_million: { input: priceOf(model())[0], output: priceOf(model())[1] }, daily_limit_per_shop: limit(),
+  return { claude_credit: claudeCredit(), claude_budget_today: { spent: Math.round(claudeSpentToday() * 1000) / 1000, budget: Math.round(DAILY_BUDGET() * 1000) / 1000 }, claude_key_ok: Boolean(claudeKey()), openai_budget_today: { spent: openaiSpentToday(), budget: DAILY_BUDGET(), paid_spent: paidSpentToday() }, openai_key_ok: Boolean(openaiKey()), enabled: enabled(), model: model(), price_per_million: { input: priceOf(model(), provider())[0], output: priceOf(model(), provider())[1] }, daily_limit_per_shop: limit(),
     today: pick(`set_ai_usage_d_${now.toISOString().slice(0, 10)}`), month: pick(`set_ai_usage_m_${now.toISOString().slice(0, 7)}`) };
 }
 
@@ -174,17 +200,98 @@ async function structured(req) {
   if (!list.length) throw httpError(503, 'The AI assistant is not switched on yet');
   let err;
   for (const p of list) {
-    try { return await (p === 'claude' ? askClaude(req) : askGemini(req)); } catch (e) {
+    try { return await (p === 'claude' ? askClaude(req) : p === 'openai' ? askOpenAI(req) : askGemini(req)); } catch (e) {
       err = e;
       // Busy, out of quota or not reachable: let the other AI answer. A bad request would fail there too.
       if (!(e.status === 429 || e.status === 502 || e.status === 503)) throw e;
-      if (list.length > 1) console.warn(`[ai] ${p} could not answer (${e.message}) — trying the other AI`);
+      if (list.length > 1) console.warn(`[ai] ${p} could not answer (status ${e.status}) — trying the other AI`);
     }
   }
   throw err;
 }
 
+/** OpenAI strict schemas require closed objects and every property in required.
+ * Existing optional properties become nullable without mutating a caller's schema.
+ */
+function strictSchema(schema) {
+  const out = { ...schema };
+  if (schema.properties) {
+    const required = new Set(schema.required || []);
+    out.properties = Object.fromEntries(Object.entries(schema.properties).map(([key, value]) => {
+      const child = strictSchema(value);
+      return [key, required.has(key) ? child : { anyOf: [child, { type: 'null' }] }];
+    }));
+    out.required = Object.keys(out.properties);
+    out.additionalProperties = false;
+  }
+  if (schema.items) out.items = strictSchema(schema.items);
+  if (schema.anyOf) out.anyOf = schema.anyOf.map(strictSchema);
+  return out;
+}
+
+function matchesSchema(value, schema) {
+  if (schema.anyOf) return schema.anyOf.some((part) => matchesSchema(value, part));
+  if (schema.enum && !schema.enum.includes(value)) return false;
+  switch (schema.type) {
+    case 'null': return value === null;
+    case 'boolean': case 'string': return typeof value === schema.type;
+    case 'number': return typeof value === 'number' && Number.isFinite(value);
+    case 'integer': return Number.isInteger(value);
+    case 'array': return Array.isArray(value) && value.every((item) => matchesSchema(item, schema.items || {}));
+    case 'object': {
+      if (!value || typeof value !== 'object' || Array.isArray(value)) return false;
+      const properties = schema.properties || {};
+      return (schema.required || []).every((key) => Object.hasOwn(value, key)) &&
+        Object.keys(value).every((key) => Object.hasOwn(properties, key) && matchesSchema(value[key], properties[key]));
+    }
+    default: return true;
+  }
+}
+
+async function askOpenAI({ system, name, description = '', schema, text, images = [], maxTokens = 2500, timeoutMs = 60000, kind = 'other', requireAllImages = false }) {
+  const m = modelFor('openai');
+  if (!openaiKey() || !openaiPrice(m) || paidSpentToday() >= DAILY_BUDGET()) throw httpError(503, 'The AI assistant is not available right now');
+  const blocks = images.filter((url) => imageBlock(url)).map((url) => ({ type: 'image_url', image_url: { url } }));
+  if (requireAllImages && blocks.length !== images.length) throw httpError(422, 'AI: could not read all photos');
+  let res; let j;
+  const formatSchema = strictSchema(schema);
+  try {
+    res = await fetch(OPENAI_API, {
+      method: 'POST',
+      headers: { Authorization: `Bearer ${openaiKey()}`, 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        model: m, store: false, max_completion_tokens: maxTokens,
+        ...(m.startsWith('gpt-5.4-') ? { reasoning_effort: 'none' } : {}),
+        messages: [{ role: 'system', content: system }, { role: 'user', content: blocks.length ? [{ type: 'text', text }, ...blocks] : text }],
+        response_format: { type: 'json_schema', json_schema: { name, ...(description ? { description } : {}), strict: true, schema: formatSchema } }
+      }),
+      signal: AbortSignal.timeout(timeoutMs)
+    });
+    if (res.ok) j = await res.json();
+  } catch {
+    // Provider/network errors may contain customer text or credentials. Never forward or log them.
+    throw httpError(502, 'The AI assistant could not be reached');
+  }
+  if (!res.ok) {
+    if (res.status === 429) throw httpError(429, 'The AI assistant is busy — try again in a minute');
+    if (res.status === 401 || res.status === 403) throw httpError(503, 'The AI assistant is not available right now');
+    throw httpError(502, 'The AI assistant could not answer — try again');
+  }
+  // Count tokens even on a refusal or truncated/malformed answer; those requests may be billed.
+  if (!j || typeof j !== 'object') throw httpError(502, 'The AI assistant could not answer — try again');
+  if (j.usage) record(m, { input_tokens: Number(j.usage.prompt_tokens) || 0, output_tokens: Number(j.usage.completion_tokens) || 0 }, kind, 'openai');
+  const choice = j.choices?.[0];
+  if (choice?.finish_reason !== 'stop' || choice.message?.refusal || typeof choice.message?.content !== 'string') {
+    throw httpError(502, 'The AI assistant could not answer — try again');
+  }
+  let answer;
+  try { answer = JSON.parse(choice.message.content); } catch { throw httpError(502, 'The AI assistant could not answer — try again'); }
+  if (!answer || typeof answer !== 'object' || Array.isArray(answer) || !matchesSchema(answer, formatSchema)) throw httpError(502, 'The AI assistant could not answer — try again');
+  return answer;
+}
+
 async function askClaude({ system, name, description = '', schema, text, images = [], maxTokens = 2500, timeoutMs = 60000, kind = 'other', requireAllImages = false }) {
+  if (paidSpentToday() >= DAILY_BUDGET() || Date.now() < claudeOffUntil || !claudeKey()) throw httpError(503, 'The AI assistant is not available right now');
   {
     const blocks = images.map(imageBlock).filter(Boolean);
     if (requireAllImages && blocks.length !== images.length) throw httpError(422, 'AI: could not read all photos');
@@ -194,13 +301,13 @@ async function askClaude({ system, name, description = '', schema, text, images 
       headers: { 'x-api-key': claudeKey(), 'anthropic-version': '2023-06-01', 'content-type': 'application/json' },
       body: JSON.stringify({ model: modelFor('claude'), max_tokens: maxTokens, system: `${system}\nAlways answer by calling the ${name} tool.`, tools: [tool], tool_choice: { type: 'tool', name }, messages: [{ role: 'user', content: blocks.length ? [...blocks, { type: 'text', text }] : text }] }),
       signal: AbortSignal.timeout(timeoutMs)
-    }).catch((e) => { throw httpError(502, `The AI assistant could not be reached (${e.message})`); });
+    }).catch(() => { throw httpError(502, 'The AI assistant could not be reached'); });
     const j = await res.json().catch(() => ({}));
     if (!res.ok) {
       // No credit left (or the key was refused): stop asking Claude for 6 hours — every call would fail first,
       // add a round trip and a log line before Gemini answers. A top-up is picked up within 6 hours.
-      if (/credit balance is too low/i.test(String(j.error?.message || '')) || res.status === 401) { claudeOffUntil = Date.now() + 6 * 3600e3; console.warn(`[ai] claude paused for 6 hours: ${j.error?.message || res.status} — using Gemini`); }
-      else console.error('[ai] claude', res.status, j.error?.type, j.error?.message);
+      if (/credit balance is too low/i.test(String(j.error?.message || '')) || res.status === 401) { claudeOffUntil = Date.now() + 6 * 3600e3; console.warn('[ai] claude paused for 6 hours — using fallback'); }
+      else console.error('[ai] claude', res.status);
       throw httpError(res.status === 429 || res.status === 529 ? 429 : 502, res.status === 429 || res.status === 529 ? 'The AI assistant is busy — try again in a minute' : 'The AI assistant could not answer — try again');
     }
     record(modelFor('claude'), j.usage, kind);
@@ -256,12 +363,12 @@ async function askGemini({ system, schema, text, images = [], maxTokens = 2500, 
       });
     } catch (error) {
       res = null;
-      console.warn('[ai] gemini', candidate, 'request failed:', error.name);
+      console.warn('[ai] gemini request failed');
       continue;
     }
     j = await res.json().catch(() => ({}));
     if (res.ok) break;
-    console.error('[ai] gemini', used, res.status, j.error?.status, j.error?.message);
+    console.error('[ai] gemini', res.status);
     if (res.status === 429) {
       quota = true;
       const now = Date.now();
