@@ -1,7 +1,9 @@
 // Copyright (c) 2026 Ali Almadhoun Mohammed Kinan. All rights reserved.
 // Proprietary and confidential. See LICENSE.
 
+import 'data/assistant_repository_impl.dart';
 import 'data/photo_search.dart';
+import 'domain/assistant.dart';
 import 'domain/photo_search.dart';
 
 import 'dart:async';
@@ -17,6 +19,7 @@ import 'domain/product.dart';
 export 'presentation/catalog_routes.dart' show CatalogRoutes;
 export 'presentation/catalog_screens.dart' show StorePage, ShopScreen, CollectionScreen, DealsScreen;
 export 'presentation/home_screen.dart' show HomeScreen;
+export 'presentation/assistant_screen.dart' show AssistantScreen;
 export 'presentation/store_top_bar.dart' show StoreTopBar, showCountrySelector, chooseDeliveryCountryProvider;
 
 /// Public providers of the catalogue feature.
@@ -201,3 +204,64 @@ final photoSearchProvider = Provider<PhotoRepository>((ref) => PhotoSearch(ref.w
 final togetherProvider = FutureProvider.autoDispose.family<List<ProductCard>, String>(
   (ref, id) => ref.watch(catalogRepositoryProvider).together(id, country: ref.watch(deviceCountryProvider)),
 );
+
+/// KINAN's AI shopping assistant (ChatGPT or another AI, chosen and keyed on the server only).
+final assistantRepositoryProvider = Provider<AssistantRepository>((ref) {
+  final api = ref.watch(kinanApiClientProvider);
+  return AssistantRepositoryImpl(api, CatalogRepositoryImpl(api, origin: ref.watch(catalogOriginProvider)).card);
+});
+
+/// The assistant conversation: lives while the assistant screen is open.
+class AssistantState {
+  const AssistantState({this.turns = const [], this.busy = false, this.error});
+  final List<AssistantTurn> turns;
+  final bool busy;
+
+  /// The last failed request (shown under the conversation, with a retry).
+  final Object? error;
+}
+
+final assistantControllerProvider = NotifierProvider.autoDispose<AssistantController, AssistantState>(AssistantController.new);
+
+class AssistantController extends Notifier<AssistantState> {
+  @override
+  AssistantState build() => const AssistantState();
+
+  /// Sends the shopper's message; blank text or a request already running does nothing.
+  Future<void> send(String text, {required String lang}) async {
+    final message = text.trim();
+    if (message.isEmpty || state.busy) return;
+    state = AssistantState(turns: [...state.turns, AssistantTurn.user(message)], busy: true);
+    await _ask(lang);
+  }
+
+  /// Asks again after an error, with the same conversation.
+  Future<void> retry({required String lang}) async {
+    if (state.busy || state.turns.isEmpty || !state.turns.last.fromShopper) return;
+    state = AssistantState(turns: state.turns, busy: true);
+    await _ask(lang);
+  }
+
+  Future<void> _ask(String lang) async {
+    final turns = state.turns;
+    String currency;
+    try {
+      currency = (await ref.read(displayPricesProvider.future)).currency;
+    } catch (_) {
+      currency = 'EUR';
+    }
+    try {
+      final answer = await ref.read(assistantRepositoryProvider).ask(turns, currency: currency, lang: lang);
+      if (!ref.mounted) return;
+      state = AssistantState(
+        turns: [
+          ...turns,
+          AssistantTurn.assistant(answer.reply, products: answer.products),
+        ],
+      );
+    } catch (e) {
+      if (!ref.mounted) return;
+      state = AssistantState(turns: turns, error: e);
+    }
+  }
+}
