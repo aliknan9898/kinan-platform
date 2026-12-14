@@ -1,10 +1,12 @@
 // Copyright (c) 2026 Ali Almadhoun Mohammed Kinan. All rights reserved.
 // Proprietary and confidential. See LICENSE.
 
+import 'package:kinan_core/core/money/money.dart';
 import 'package:kinan_core/core/network/kinan_api_client.dart';
 
 import '../../../core/seller_paths.dart';
-import '../../orders/data/seller_orders_repository_impl.dart' show SellerOrdersRepositoryImpl;
+import '../../orders/data/seller_orders_repository_impl.dart' show SellerOrdersRepositoryImpl, variantLabel;
+import '../domain/product_prices.dart';
 import '../domain/seller_product.dart';
 
 class SellerProductsRepositoryImpl implements SellerProductsRepository {
@@ -45,4 +47,50 @@ class SellerProductsRepositoryImpl implements SellerProductsRepository {
 
   @override
   Future<int> remove(List<String> ids) => _api.postObject(SellerPaths.removeProducts, {'ids': ids}, (r) => r.intOrNull('removed') ?? 0);
+
+  /// [config] is `GET /api/config/public`.
+  static ProductPrices decodePrices(JsonReader r, JsonReader config) {
+    final currency = (r.strOrNull('currency') ?? config.strOrNull('currency') ?? 'usd').toUpperCase();
+    final kinan = r.flag('supplier_hidden') || r.strOrNull('source') == 'kinan';
+    return ProductPrices(
+      id: r.str('id'),
+      title: r.strOrNull('title') ?? '',
+      status: r.strOrNull('status') ?? '',
+      source: kinan ? 'kinan' : (r.strOrNull('source') ?? 'taobao'),
+      currency: currency,
+      cnyRate: config.numOrNull('cny_rate') ?? 7.2,
+      fromKinanCatalogue: kinan,
+      aliexpressProduct: (r.strOrNull('ae_product_id') ?? '').isNotEmpty,
+      aliexpressImport: config.objOrNull('aliexpress')?.flag('import') ?? false,
+      options: [
+        for (final s in r.objects('skus'))
+          PriceOption(
+            skuId: s.str('mp_sku_id'),
+            label: variantLabel(s.strOrNull('props')),
+            price: s.numOrNull('price') == null ? Money(0, currency) : s.moneyFromMajor('price', currency),
+            costCny: s.numOrNull('cost_cny'),
+            kinanPrice: s.numOrNull('kinan_price') == null ? null : s.moneyFromMajor('kinan_price', currency),
+            stock: s.intOrNull('stock'),
+          ),
+      ],
+    );
+  }
+
+  @override
+  Future<ProductPrices> prices(String id) async {
+    final config = _api.getObject(KinanPaths.configPublic, (r) => r);
+    final product = await _api.getObject(SellerPaths.product(id), (r) => r);
+    return decodePrices(product, await config);
+  }
+
+  /// Exact decimal text of the amount as a JSON number (the API reads major units); never computed in floating point.
+  static num major(Money m) => num.parse(m.amountText);
+
+  @override
+  Future<void> setPrices(String id, Map<String, Money> prices) => _api.patchObject(SellerPaths.product(id), {
+    'prices': {for (final e in prices.entries) e.key: major(e.value)},
+  }, (_) {});
+
+  @override
+  Future<void> refresh(String id) => _api.postObject(SellerPaths.resyncProduct(id), null, (_) {});
 }

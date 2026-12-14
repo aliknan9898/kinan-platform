@@ -9,6 +9,7 @@ import 'package:kinan_seller/features/dashboard/presentation/dashboard_screen.da
 import 'package:kinan_seller/features/earnings/domain/statement_period.dart';
 import 'package:kinan_seller/features/earnings/presentation/earnings_screen.dart';
 import 'package:kinan_seller/features/orders/presentation/orders_screen.dart';
+import 'package:kinan_seller/features/products/presentation/product_prices_screen.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:kinan_core/core/storage/token_store.dart';
 import 'package:material_ui/material_ui.dart';
@@ -466,5 +467,116 @@ void main() {
     expect(find.text('Yes, navy blue'), findsOneWidget);
     expect(find.textContaining('You', findRichText: true), findsOneWidget);
     expect(tester.widget<TextField>(find.byKey(const Key('order.$id.message'))).controller!.text, isEmpty);
+  });
+
+  testWidgets('edit prices: cost, margin and markup like the website; only prices are sent', (tester) async {
+    final full = {
+      ...product(),
+      'source': 'cj',
+      'skus': [
+        {'mp_sku_id': 's1', 'props': 'Colour:Blue', 'price': 9.99, 'cost_cny': 36, 'stock': 500},
+        {'mp_sku_id': 's2', 'props': 'Colour:Red', 'price': 14.5, 'cost_cny': 50.4, 'stock': 12},
+      ],
+    };
+    final app = SellerTestApp(
+      backend(
+        extra: (o) => switch ((o.method, o.uri.path)) {
+          ('GET', '/api/config/public') => json(200, {
+            'currency': 'usd',
+            'cny_rate': 7.2,
+            'aliexpress': {'import': false},
+          }),
+          ('GET', '/api/seller/products/p1') => json(200, full),
+          ('PATCH', '/api/seller/products/p1') => json(200, full),
+          ('POST', '/api/seller/products/p1/resync') => json(200, full),
+          _ => null,
+        },
+      ),
+      session: const AuthTokens(accessToken: 'tok-1'),
+    );
+    addTearDown(app.dispose);
+    await app.pump(tester);
+    await tester.tap(find.byKey(const Key('tab.products')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('product.p1.edit')));
+    await tester.pumpAndSettle();
+    // ¥36 / 7.2 = $5.00 → margin round((9.99 - 5) / 9.99 * 100) = 50%.
+    expect(find.text(r'Supplier cost: ¥36 ($5.00)'), findsOneWidget);
+    expect(find.text('Stock: 200+'), findsOneWidget);
+    expect(tester.widget<Text>(find.byKey(const Key('prices.margin.0'))).data, '50%');
+
+    await tester.enterText(find.byKey(const Key('prices.price.0')), '5');
+    await tester.pump();
+    expect(tester.widget<Text>(find.byKey(const Key('prices.margin.0'))).data, '0%');
+    await tester.enterText(find.byKey(const Key('prices.price.0')), '');
+    await tapClear(tester, find.byKey(const Key('prices.save')));
+    await tester.pumpAndSettle();
+    expect(find.text('Every option needs a price.'), findsOneWidget);
+    expect(app.adapter.calls.where((c) => c.method == 'PATCH'), isEmpty);
+
+    // Shop markup 30%: $5.00 × 1.3 = $6.50; ¥50.4 / 7.2 = $7.00 × 1.3 = $9.10.
+    await tester.tap(find.byKey(const Key('prices.applyMarkup')));
+    await tester.pump();
+    expect(tester.widget<TextField>(find.byKey(const Key('prices.price.1'))).controller!.text, '9.10');
+    await tester.enterText(find.byKey(const Key('prices.price.1')), '12,5');
+    await tapClear(tester, find.byKey(const Key('prices.refresh')));
+    await tester.pumpAndSettle();
+    expect(app.adapter.to('/api/seller/products/p1/resync'), hasLength(1));
+    expect(find.text('Cost and stock updated'), findsOneWidget);
+    await tester.pump(const Duration(seconds: 6));
+    await tester.pumpAndSettle();
+    // The form is rebuilt from the refreshed product.
+    expect(tester.widget<TextField>(find.byKey(const Key('prices.price.1'))).controller!.text, '14.50');
+    await tester.enterText(find.byKey(const Key('prices.price.1')), '12,5');
+    await tapClear(tester, find.byKey(const Key('prices.save')));
+    await tester.pumpAndSettle();
+    expect(body(app.adapter.calls.singleWhere((c) => c.method == 'PATCH').data), {
+      'prices': {'s1': 9.99, 's2': 12.5},
+    });
+    expect(find.byType(ProductPricesScreen), findsNothing, reason: 'closes after saving');
+    expect(find.text('Prices updated'), findsOneWidget);
+  });
+
+  testWidgets('Kinan catalogue price must stay above the Kinan price; title edits stay on the website', (tester) async {
+    final full = {
+      ...product(),
+      'source': 'kinan',
+      'supplier_hidden': true,
+      'skus': [
+        {'mp_sku_id': 'k1', 'price': 20, 'kinan_price': 15.25},
+      ],
+    };
+    final app = SellerTestApp(
+      backend(
+        extra: (o) => switch ((o.method, o.uri.path)) {
+          ('GET', '/api/config/public') => json(200, {'currency': 'usd', 'cny_rate': 7.2}),
+          ('GET', '/api/seller/products/p1') => json(200, full),
+          ('PATCH', '/api/seller/products/p1') => json(200, full),
+          _ => null,
+        },
+      ),
+      session: const AuthTokens(accessToken: 'tok-1'),
+    );
+    addTearDown(app.dispose);
+    await app.pump(tester);
+    await tester.tap(find.byKey(const Key('tab.products')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('product.p1.edit')));
+    await tester.pumpAndSettle();
+    expect(find.text(r'Kinan price: $15.25'), findsOneWidget);
+    expect(find.byKey(const Key('prices.applyMarkup')), findsNothing, reason: 'no supplier cost to mark up');
+    expect(find.byKey(const Key('prices.refresh')), findsNothing);
+    expect(find.byKey(const Key('prices.web')), findsNothing, reason: 'Kinan catalogue details are Kinan’s');
+    await tester.enterText(find.byKey(const Key('prices.price.0')), '15.25');
+    await tapClear(tester, find.byKey(const Key('prices.save')));
+    await tester.pumpAndSettle();
+    expect(find.text(r'The price must be higher than the Kinan price ($15.25)'), findsOneWidget);
+    expect(app.adapter.calls.where((c) => c.method == 'PATCH'), isEmpty);
+    await tester.enterText(find.byKey(const Key('prices.price.0')), '18');
+    await tapClear(tester, find.byKey(const Key('prices.save')));
+    await tester.pumpAndSettle();
+    expect(body(app.adapter.calls.singleWhere((c) => c.method == 'PATCH').data), {
+      'prices': {'k1': 18},
+    });
   });
 }

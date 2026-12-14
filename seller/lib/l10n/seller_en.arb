@@ -279,5 +279,51 @@
   "send": "Send",
   "you": "You",
   "writeToCustomer": "Write to the customer",
-  "noOrderMessages": "No messages yet. Customers can write to you about this order."
+  "noOrderMessages": "No messages yet. Customers can write to you about this order.",
+  "editPrices": "Edit prices",
+  "changePrice": "Change price",
+  "prices": "Prices",
+  "markup": "Markup",
+  "applyToAll": "Apply to all",
+  "supplierCost": "Supplier cost",
+  "kinanPrice": "Kinan price",
+  "stock": "Stock",
+  "standardOption": "Standard",
+  "yourPrice": "Your price ({currency})",
+  "@yourPrice": {
+    "placeholders": {
+      "currency": {
+        "type": "String"
+      }
+    }
+  },
+  "marginNote": "Margin is before Kinan’s commission ({pct}% of the profit). Cost uses ¥{rate} = 1 {currency}.",
+  "@marginNote": {
+    "placeholders": {
+      "pct": {
+        "type": "String"
+      },
+      "rate": {
+        "type": "String"
+      },
+      "currency": {
+        "type": "String"
+      }
+    }
+  },
+  "everyOptionNeedsPrice": "Every option needs a price.",
+  "priceAboveKinan": "The price must be higher than the Kinan price ({price})",
+  "@priceAboveKinan": {
+    "placeholders": {
+      "price": {
+        "type": "String"
+      }
+    }
+  },
+  "saveChanges": "Save changes",
+  "pricesUpdated": "Prices updated",
+  "pricesGoLive": "Price changes go live right away. Changing the title, description or photos sends the product back to review.",
+  "refreshCostStock": "Refresh cost and stock",
+  "costStockUpdated": "Cost and stock updated",
+  "editDetailsOnWeb": "Edit title, description and photos on the website"
 }

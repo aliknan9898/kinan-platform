@@ -13,6 +13,7 @@ abstract final class SellerPaths {
   static const stats = 'seller/stats';
   static const products = 'seller/products';
   static String product(String id) => 'seller/products/${Uri.encodeComponent(id)}';
+  static String resyncProduct(String id) => '${product(id)}/resync';
   static const removeProducts = 'seller/products/remove';
   static const orders = 'seller/orders';
   static String hideOrder(String id) => 'seller/orders/${Uri.encodeComponent(id)}/hide';

@@ -9,6 +9,8 @@ import 'package:kinan_seller/features/earnings/domain/statement_period.dart';
 import 'package:kinan_seller/features/earnings/data/seller_earnings_repository_impl.dart';
 import 'package:kinan_seller/features/orders/data/seller_orders_repository_impl.dart';
 import 'package:kinan_seller/features/products/data/seller_products_repository_impl.dart';
+import 'package:kinan_seller/features/products/domain/product_prices.dart';
+import 'package:kinan_core/core/money/money.dart';
 import 'package:kinan_core/core/network/kinan_api_client.dart';
 
 import '../support/fixtures.dart';
@@ -98,6 +100,53 @@ void main() {
     expect(theirs.fromSeller, isFalse);
     expect(theirs.name, '');
     expect(theirs.at, isNull);
+  });
+
+  test('typed prices become minor units without floating point', () {
+    expect(parsePrice('12', 'usd'), const Money(1200, 'USD'));
+    expect(parsePrice(' 12.5 ', 'usd'), const Money(1250, 'USD'));
+    expect(parsePrice('0,07', 'usd'), const Money(7, 'USD'));
+    expect(parsePrice('19.99', 'usd'), const Money(1999, 'USD'));
+    for (final bad in ['', '0', '0.00', '-1', '1.234', 'abc', '1e3']) {
+      expect(parsePrice(bad, 'usd'), isNull, reason: bad);
+    }
+    expect(SellerProductsRepositoryImpl.major(const Money(1999, 'USD')), 19.99);
+    expect(SellerProductsRepositoryImpl.major(const Money(1800, 'USD')), 18);
+  });
+
+  test('price editor: source, refresh and website edit route follow the website', () {
+    ProductPrices decode(Map<String, dynamic> p, [Map<String, dynamic> cfg = const {}]) =>
+        SellerProductsRepositoryImpl.decodePrices(JsonReader({'id': 'p1', 'skus': <Object>[], ...p}), JsonReader(cfg));
+    expect(decode({'source': 'cj'}).canRefresh, isTrue);
+    expect(decode({'source': 'aliexpress', 'ae_product_id': '1'}).canRefresh, isFalse, reason: 'import off');
+    expect(
+      decode(
+        {'source': 'aliexpress', 'ae_product_id': '1'},
+        {
+          'aliexpress': {'import': true},
+        },
+      ).canRefresh,
+      isTrue,
+    );
+    expect(decode({'source': 'taobao'}).canRefresh, isFalse);
+    expect(decode({'supplier_hidden': true, 'source': 'cj'}).canRefresh, isFalse);
+    expect(decode({'source': 'manual'}).websiteEditPath, '/seller#/manual/p1');
+    expect(decode({}).websiteEditPath, '/seller#/edit/p1');
+    expect(decode({}).cnyRate, 7.2);
+    final p = decode(
+      {
+        'skus': [
+          {'mp_sku_id': 's', 'price': 10, 'cost_cny': 72},
+        ],
+      },
+      {'cny_rate': 7.2},
+    );
+    expect(p.marginPct(p.options.single, const Money(1000, 'USD')), 0);
+    expect(p.marginPct(p.options.single, const Money(1250, 'USD')), 20);
+    expect(p.withMarkup(p.options.single, 25), const Money(1250, 'USD'));
+    expect(marginLevel(9), MarginLevel.low);
+    expect(marginLevel(10), MarginLevel.fair);
+    expect(marginLevel(25), MarginLevel.good);
   });
 
   test('statement periods match the website (UTC, month edges)', () {

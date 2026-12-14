@@ -1174,6 +1174,120 @@ abstract class SellerLocalizations {
   /// In en, this message translates to:
   /// **'No messages yet. Customers can write to you about this order.'**
   String get noOrderMessages;
+
+  /// No description provided for @editPrices.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit prices'**
+  String get editPrices;
+
+  /// No description provided for @changePrice.
+  ///
+  /// In en, this message translates to:
+  /// **'Change price'**
+  String get changePrice;
+
+  /// No description provided for @prices.
+  ///
+  /// In en, this message translates to:
+  /// **'Prices'**
+  String get prices;
+
+  /// No description provided for @markup.
+  ///
+  /// In en, this message translates to:
+  /// **'Markup'**
+  String get markup;
+
+  /// No description provided for @applyToAll.
+  ///
+  /// In en, this message translates to:
+  /// **'Apply to all'**
+  String get applyToAll;
+
+  /// No description provided for @supplierCost.
+  ///
+  /// In en, this message translates to:
+  /// **'Supplier cost'**
+  String get supplierCost;
+
+  /// No description provided for @kinanPrice.
+  ///
+  /// In en, this message translates to:
+  /// **'Kinan price'**
+  String get kinanPrice;
+
+  /// No description provided for @stock.
+  ///
+  /// In en, this message translates to:
+  /// **'Stock'**
+  String get stock;
+
+  /// No description provided for @standardOption.
+  ///
+  /// In en, this message translates to:
+  /// **'Standard'**
+  String get standardOption;
+
+  /// No description provided for @yourPrice.
+  ///
+  /// In en, this message translates to:
+  /// **'Your price ({currency})'**
+  String yourPrice(String currency);
+
+  /// No description provided for @marginNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Margin is before Kinan’s commission ({pct}% of the profit). Cost uses ¥{rate} = 1 {currency}.'**
+  String marginNote(String pct, String rate, String currency);
+
+  /// No description provided for @everyOptionNeedsPrice.
+  ///
+  /// In en, this message translates to:
+  /// **'Every option needs a price.'**
+  String get everyOptionNeedsPrice;
+
+  /// No description provided for @priceAboveKinan.
+  ///
+  /// In en, this message translates to:
+  /// **'The price must be higher than the Kinan price ({price})'**
+  String priceAboveKinan(String price);
+
+  /// No description provided for @saveChanges.
+  ///
+  /// In en, this message translates to:
+  /// **'Save changes'**
+  String get saveChanges;
+
+  /// No description provided for @pricesUpdated.
+  ///
+  /// In en, this message translates to:
+  /// **'Prices updated'**
+  String get pricesUpdated;
+
+  /// No description provided for @pricesGoLive.
+  ///
+  /// In en, this message translates to:
+  /// **'Price changes go live right away. Changing the title, description or photos sends the product back to review.'**
+  String get pricesGoLive;
+
+  /// No description provided for @refreshCostStock.
+  ///
+  /// In en, this message translates to:
+  /// **'Refresh cost and stock'**
+  String get refreshCostStock;
+
+  /// No description provided for @costStockUpdated.
+  ///
+  /// In en, this message translates to:
+  /// **'Cost and stock updated'**
+  String get costStockUpdated;
+
+  /// No description provided for @editDetailsOnWeb.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit title, description and photos on the website'**
+  String get editDetailsOnWeb;
 }
 
 class _SellerLocalizationsDelegate extends LocalizationsDelegate<SellerLocalizations> {

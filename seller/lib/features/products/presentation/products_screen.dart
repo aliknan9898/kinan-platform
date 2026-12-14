@@ -14,6 +14,7 @@ import '../../../core/seller_ui.dart';
 import '../../../l10n/seller_localizations.dart';
 import '../domain/seller_product.dart';
 import '../products_module.dart';
+import 'product_prices_screen.dart';
 
 /// Website `PRODUCT_STATUS`: label and pill tone of a product status.
 (String, PillTone) productStatus(SellerLocalizations t, String status) => switch (status) {
@@ -132,6 +133,8 @@ class _ProductsScreenState extends ConsumerState<ProductsScreen> {
                         onPause: () => _act(p, () => ref.read(sellerProductsRepositoryProvider).setStatus(p.id, 'paused'), t.productPaused),
                         onGoLive: () => _act(p, () => ref.read(sellerProductsRepositoryProvider).setStatus(p.id, 'active'), t.productLive),
                         onRemove: () => _remove(p),
+                        onEdit: () =>
+                            Navigator.of(context).push(MaterialPageRoute<bool>(builder: (_) => ProductPricesScreen(productId: p.id))),
                       ),
                     ],
                   ],
@@ -148,8 +151,16 @@ class _ProductsScreenState extends ConsumerState<ProductsScreen> {
 }
 
 class _ProductRow extends StatelessWidget {
-  const _ProductRow({required this.product, required this.busy, required this.onPause, required this.onGoLive, required this.onRemove});
+  const _ProductRow({
+    required this.product,
+    required this.busy,
+    required this.onPause,
+    required this.onGoLive,
+    required this.onRemove,
+    required this.onEdit,
+  });
   final SellerProduct product;
+  final VoidCallback onEdit;
   final bool busy;
   final VoidCallback onPause;
   final VoidCallback onGoLive;
@@ -207,6 +218,13 @@ class _ProductRow extends StatelessWidget {
                 Wrap(
                   spacing: AppSpacing.sm,
                   children: [
+                    KButton(
+                      key: Key('product.${p.id}.edit'),
+                      label: p.fromKinanCatalogue ? t.changePrice : t.editPrices,
+                      small: true,
+                      variant: KButtonVariant.ghost,
+                      onPressed: busy ? null : onEdit,
+                    ),
                     if (p.status == 'active')
                       KButton(
                         key: Key('product.${p.id}.pause'),

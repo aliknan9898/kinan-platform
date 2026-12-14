@@ -4,6 +4,7 @@
 import 'package:kinan_core/core/money/money.dart';
 
 import '../../orders/domain/seller_order.dart' show SellerPage;
+import 'product_prices.dart';
 
 /// Website product filters (`products()` F list) — also the `status` query values.
 enum ProductFilter { all, active, pendingReview, rejected, paused }
@@ -65,4 +66,13 @@ abstract interface class SellerProductsRepository {
 
   /// `POST /api/seller/products/remove {ids}`; returns how many were removed.
   Future<int> remove(List<String> ids);
+
+  /// The website price editor's data: the product and the yuan rate.
+  Future<ProductPrices> prices(String id);
+
+  /// `PATCH /api/seller/products/:id {prices: {sku: major}}` — price changes go live right away (no review).
+  Future<void> setPrices(String id, Map<String, Money> prices);
+
+  /// `POST /api/seller/products/:id/resync` — cost and stock from the supplier again.
+  Future<void> refresh(String id);
 }

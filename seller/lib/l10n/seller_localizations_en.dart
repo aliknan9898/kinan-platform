@@ -583,4 +583,68 @@ class SellerLocalizationsEn extends SellerLocalizations {
 
   @override
   String get noOrderMessages => 'No messages yet. Customers can write to you about this order.';
+
+  @override
+  String get editPrices => 'Edit prices';
+
+  @override
+  String get changePrice => 'Change price';
+
+  @override
+  String get prices => 'Prices';
+
+  @override
+  String get markup => 'Markup';
+
+  @override
+  String get applyToAll => 'Apply to all';
+
+  @override
+  String get supplierCost => 'Supplier cost';
+
+  @override
+  String get kinanPrice => 'Kinan price';
+
+  @override
+  String get stock => 'Stock';
+
+  @override
+  String get standardOption => 'Standard';
+
+  @override
+  String yourPrice(String currency) {
+    return 'Your price ($currency)';
+  }
+
+  @override
+  String marginNote(String pct, String rate, String currency) {
+    return 'Margin is before Kinan’s commission ($pct% of the profit). Cost uses ¥$rate = 1 $currency.';
+  }
+
+  @override
+  String get everyOptionNeedsPrice => 'Every option needs a price.';
+
+  @override
+  String priceAboveKinan(String price) {
+    return 'The price must be higher than the Kinan price ($price)';
+  }
+
+  @override
+  String get saveChanges => 'Save changes';
+
+  @override
+  String get pricesUpdated => 'Prices updated';
+
+  @override
+  String get pricesGoLive =>
+      'Price changes go live right away. Changing the title, description or photos sends the product back to review.';
+
+  @override
+  String get refreshCostStock => 'Refresh cost and stock';
+
+  @override
+  String get costStockUpdated => 'Cost and stock updated';
+
+  @override
+  String get editDetailsOnWeb => 'Edit title, description and photos on the website';
 }

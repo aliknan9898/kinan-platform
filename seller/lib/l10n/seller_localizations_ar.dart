@@ -580,4 +580,67 @@ class SellerLocalizationsAr extends SellerLocalizations {
 
   @override
   String get noOrderMessages => 'لا توجد رسائل بعد. يمكن للعملاء مراسلتك بخصوص هذا الطلب.';
+
+  @override
+  String get editPrices => 'تعديل الأسعار';
+
+  @override
+  String get changePrice => 'تغيير السعر';
+
+  @override
+  String get prices => 'الأسعار';
+
+  @override
+  String get markup => 'نسبة الربح';
+
+  @override
+  String get applyToAll => 'تطبيق على الكل';
+
+  @override
+  String get supplierCost => 'تكلفة المورد';
+
+  @override
+  String get kinanPrice => 'سعر كنان';
+
+  @override
+  String get stock => 'المخزون';
+
+  @override
+  String get standardOption => 'عادي';
+
+  @override
+  String yourPrice(String currency) {
+    return 'سعرك ($currency)';
+  }
+
+  @override
+  String marginNote(String pct, String rate, String currency) {
+    return 'الهامش قبل عمولة كنان ($pct٪ من الربح). التكلفة محسوبة على ¥$rate = 1 $currency.';
+  }
+
+  @override
+  String get everyOptionNeedsPrice => 'كل خيار يحتاج سعراً.';
+
+  @override
+  String priceAboveKinan(String price) {
+    return 'يجب أن يكون السعر أعلى من سعر كنان ($price)';
+  }
+
+  @override
+  String get saveChanges => 'حفظ التغييرات';
+
+  @override
+  String get pricesUpdated => 'تم تحديث الأسعار';
+
+  @override
+  String get pricesGoLive => 'تغييرات الأسعار تظهر فورًا. تغيير العنوان أو الوصف أو الصور يعيد المنتج للمراجعة.';
+
+  @override
+  String get refreshCostStock => 'تحديث التكلفة والمخزون';
+
+  @override
+  String get costStockUpdated => 'تم تحديث التكلفة والمخزون';
+
+  @override
+  String get editDetailsOnWeb => 'تعديل العنوان والوصف والصور على الموقع';
 }
