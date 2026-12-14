@@ -457,5 +457,11 @@
   "reqReady": "السعر جاهز",
   "reqListed": "متوفر الآن في المتجر",
   "reqDeclined": "غير متوفر",
-  "reqBuy": "اشتر الآن"
+  "reqBuy": "اشتر الآن",
+  "recentLabel": "عمليات البحث الأخيرة",
+  "pairLabel": "تُشترى معًا",
+  "footerCatalog": "الكتالوج",
+  "footerAbout": "عن كنان",
+  "footerSeller": "شروط البائع",
+  "pushChoice": "الإشعارات"
 }

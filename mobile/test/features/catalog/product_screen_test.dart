@@ -24,6 +24,11 @@ void main() {
     final app = TestApp((o, _) {
       calls?.add('${o.method} ${o.uri.path}');
       return switch ('${o.method} ${o.uri.path}') {
+        'GET /api/catalog/lst_qa1/together' when country == 'GB' => json(200, {
+          'items': [
+            {'id': 'lst_pair', 'title': 'Cushion insert', 'min_price': 4, 'currency': 'usd'},
+          ],
+        }),
         'GET /api/catalog/lst_qa1' => json(200, fixture('product_qa1')),
         'GET /api/catalog/lst_qa1/delivery' => json(200, fixture('delivery_qa1')),
         'GET /api/config/public' => json(200, fixture('config_public')),
@@ -58,6 +63,9 @@ void main() {
     final calls = <String>[];
     await open(tester, country: 'GB', calls: calls);
     expect(calls, contains('POST /api/shipping/quote'));
+    expect(calls, contains('GET /api/catalog/lst_qa1/together'));
+    expect(find.text('Bought together'), findsOneWidget);
+    expect(find.textContaining(' USD'), findsWidgets);
     expect(find.text('including shipping'), findsOneWidget);
     expect(find.text('Preparing your order'), findsOneWidget);
     expect(find.byKey(const Key('product.landed')), findsOneWidget);

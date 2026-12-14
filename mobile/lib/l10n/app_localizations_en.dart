@@ -1458,4 +1458,22 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get reqBuy => 'Buy now';
+
+  @override
+  String get recentLabel => 'Recent searches';
+
+  @override
+  String get pairLabel => 'Bought together';
+
+  @override
+  String get footerCatalog => 'Catalogue';
+
+  @override
+  String get footerAbout => 'About Kinan';
+
+  @override
+  String get footerSeller => 'Seller Terms';
+
+  @override
+  String get pushChoice => 'Notifications';
 }

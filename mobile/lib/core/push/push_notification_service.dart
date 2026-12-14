@@ -75,7 +75,13 @@ class PushNotificationService implements PushTokenRegistry {
       final token = await _messaging.getToken();
       if (token == null || token.isEmpty) return false;
       await _register(token);
-      if (_subs.length < 3) _subs.add(_messaging.onTokenRefresh.listen((t) => unawaited(_register(t).catchError((Object _) {}))));
+      if (_subs.length < 3) {
+        _subs.add(
+          _messaging.onTokenRefresh.listen((t) {
+            if (_registered != null) unawaited(_register(t).catchError((Object _) {}));
+          }),
+        );
+      }
       return true;
     } catch (_) {
       return false;

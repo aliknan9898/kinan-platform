@@ -69,6 +69,11 @@ void main() {
           ],
         });
       }
+      if (route == 'GET /api/shops' && o.uri.queryParameters['q'] == 'lamp') {
+        return json(200, [
+          {'id': 'sel_1', 'name': 'Lamp Studio'},
+        ]);
+      }
       if (route == 'GET /api/catalog') return json(200, catalog);
       if (route == 'GET /api/config/public') {
         return json(200, {
@@ -188,5 +193,12 @@ void main() {
     expect(app.adapter.to('/api/search/image/quotes').single.data, {
       'refs': ['x'],
     });
+  });
+
+  testWidgets('typing shows matching shops below search', (tester) async {
+    await start(tester);
+    await tester.enterText(find.byKey(const Key('search.field')), 'lamp');
+    await tester.pumpAndSettle();
+    expect(find.text('Lamp Studio'), findsOneWidget);
   });
 }

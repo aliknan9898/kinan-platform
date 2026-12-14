@@ -2836,6 +2836,42 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Buy now'**
   String get reqBuy;
+
+  /// No description provided for @recentLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Recent searches'**
+  String get recentLabel;
+
+  /// No description provided for @pairLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Bought together'**
+  String get pairLabel;
+
+  /// No description provided for @footerCatalog.
+  ///
+  /// In en, this message translates to:
+  /// **'Catalogue'**
+  String get footerCatalog;
+
+  /// No description provided for @footerAbout.
+  ///
+  /// In en, this message translates to:
+  /// **'About Kinan'**
+  String get footerAbout;
+
+  /// No description provided for @footerSeller.
+  ///
+  /// In en, this message translates to:
+  /// **'Seller Terms'**
+  String get footerSeller;
+
+  /// No description provided for @pushChoice.
+  ///
+  /// In en, this message translates to:
+  /// **'Notifications'**
+  String get pushChoice;
 }
 
 class _AppLocalizationsDelegate extends LocalizationsDelegate<AppLocalizations> {

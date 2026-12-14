@@ -470,7 +470,7 @@ class _ProductBodyState extends ConsumerState<_ProductBody> {
         KFold(title: t.returnsTitle, text: p.returnPolicy ?? t.defaultReturnPolicy),
         if ((description ?? '').isNotEmpty) ...[const SizedBox(height: 20), KFold(title: t.aboutProduct, text: description!)],
         _Reviews(listingId: p.id),
-        _Similar(listingId: p.id),
+        _Similar(listingId: p.id, together: true), _Similar(listingId: p.id),
       ],
     );
   }
@@ -614,7 +614,13 @@ class _Landed extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         spacing: 6,
         children: [
-          const CountryChip(),
+          Wrap(
+            crossAxisAlignment: WrapCrossAlignment.center,
+            children: [
+              const CountryChip(),
+              Text(' · ${NumberFormat.simpleCurrency(locale: "en", name: show(unit).currency).currencySymbol} ${show(unit).currency}'),
+            ],
+          ),
           Text.rich(
             TextSpan(
               children: [
@@ -781,18 +787,19 @@ class _Reviews extends ConsumerWidget {
 }
 
 class _Similar extends ConsumerWidget {
-  const _Similar({required this.listingId});
+  const _Similar({required this.listingId, this.together = false});
+  final bool together;
   final String listingId;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final t = AppLocalizations.of(context);
-    final items = ref.watch(similarProductsProvider(listingId)).value ?? const <ProductCard>[];
+    final items = ref.watch(together ? togetherProvider(listingId) : similarProductsProvider(listingId)).value ?? const <ProductCard>[];
     if (items.isEmpty) return const SizedBox.shrink();
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        KSectionHead(t.similarProducts),
+        KSectionHead(together ? t.pairLabel : t.similarProducts),
         ProductStrip(products: items),
       ],
     );

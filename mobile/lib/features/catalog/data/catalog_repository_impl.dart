@@ -50,6 +50,12 @@ class CatalogRepositoryImpl implements CatalogRepository {
   }
 
   @override
+  Future<List<ProductCard>> together(String id, {String? country}) => _api.getObject(
+    KinanPaths.together(id),
+    (r) => r.objects('items').map(_card).toList(),
+    query: {if (country != null) 'country': country.toUpperCase()},
+  );
+  @override
   Future<List<ProductCard>> similar(String id, {String? country}) => _api.getObject(
     KinanPaths.similar(id),
     (r) => r.objects('items').map(_card).toList(),

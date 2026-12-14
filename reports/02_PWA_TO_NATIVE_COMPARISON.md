@@ -10,9 +10,9 @@ Legend: ✅ done and checked · 🟡 partial · ❌ not done · ➖ intentionall
 | # | PWA route | App route / screen | Visual parity | Functional parity | Tests | Remaining differences |
 |---|---|---|---|---|---|---|
 | 1 | `#/` home | `/` `HomeScreen` (Shop tab) | ✅ (cmp_home_*) | ✅ feed, departments, deal rows, country bar | widget + harness | Gift-card banner ➖; gallery search |
-| 2 | `#/search/:q` | `SearchResultsScreen` | ✅ (cmp_search) | ✅ | widget | No search suggestions ❌ |
+| 2 | `#/search/:q` | `SearchResultsScreen` | ✅ (cmp_search) | ✅ | widget | Recent queries and matching shops |
 | 3 | `#/s/:id` shop | `ShopScreen` | ✅ (cmp_shop) | ✅ hero, products, return policy | widget | — |
-| 4 | `#/p/:id` product | `ProductScreen` | ✅ (cmp_product, _ar, _dark) | ✅ gallery, options, qty, stock, add/buy, share, save, landed price, arrival, shipping, returns, reviews, similar | 3 widget + repo | Points line and wallet-refund line ➖; "bought together" ❌; landed chip lacks "· £ GBP" |
+| 4 | `#/p/:id` product | `ProductScreen` | ✅ (cmp_product, _ar, _dark) | ✅ gallery, options, qty, stock, add/buy, share, save, landed price, arrival, shipping, returns, reviews, similar | 3 widget + repo | Points line and wallet-refund line ➖; Bought together and landed currency added |
 | 5 | `#/cart` | `CartScreen` (Cart tab) | ✅ (cmp_cart, _ar) | ✅ lines, qty, remove, delivered total, parcel groups, country checks | 3 widget | Bundle / consolidation saving lines ❌ (the v1 estimate does not return them); site footer ❌ |
 | 6 | `#/add/:spec` share-a-cart link | — | ❌ | ❌ | — | Not implemented (needs `/api/catalog/lines` + deep-link path) |
 | 7 | `#/checkout` | `/checkout` `CheckoutScreen` | 🟡 address and shipping panels | ✅ address, shipping, Stripe PaymentSheet | widget (existing) | Packing options and signed-in visual comparison pending · CX-03 — Added saved address selection, address sheet, coupon and shipping summary. Payment flow unchanged. |
@@ -31,7 +31,7 @@ Legend: ✅ done and checked · 🟡 partial · ❌ not done · ➖ intentionall
 | 20 | `#/track` | `/track` | 🟡 | Guest lookup and parcel history | widget | Device verification pending · CX-04 — Lookup by order reference and email from guest Orders or Help. |
 | 21 | `#/orders` | `/orders` `OrdersScreen` (Orders tab) | ✅ layout per `ordersList()` (cmp_orders_guest for the guest state) | 🟡 list, open, empty state | 2 widget | Finished-order selection and stored badge · CX-02 — Select and confirm hiding finished orders, then refresh. Stored orders show a warning badge. |
 | 22 | `#/orders/:id` | `/order` `OrderDetailScreen` | 🟡 head, lines, totals, address in PWA style; shipment cards older style | 🟡 status, pay, cancel, lines, totals (coupon), address, consolidation, shipments, return | widget + decode + links tests | Device verification pending for gallery, sharing and external links · CX-01 — Added journey, direct parcels, storage, inspection, reports, threads, reviews and authenticated PDF sharing. Device checks pending. |
-| 23 | `#/account` | `/account` `AccountScreen` | ✅ (cmp_account_guest) | ✅ profile, password, addresses, saved, preferences, help, legal, sign out, delete | 4 widget | Saved cards ❌; chosen currency not persisted ❌; push toggle ❌; "use my location" ❌ (needs permission approval) |
+| 23 | `#/account` | `/account` `AccountScreen` | ✅ (cmp_account_guest) | ✅ profile, password, addresses, saved, preferences, help, legal, sign out, delete | 4 widget | Saved cards ❌; currency persistence and push control added; "use my location" ❌ (needs permission approval) · CX-07 — Recent searches and erasure, shop suggestions, product pairs, currency persistence, landed chip, footer and notification preference. |
 | 24 | `#/signin` | `SignInPanel` (in Account / gates) | ✅ | ✅ e-mail, register, Google, Apple (iOS), forgot | widget | — |
 
 App-only screens (no PWA page): `DeleteAccountScreen` (Apple 5.1.1(v)), `ReturnRequestScreen` + `ReturnsScreen`
@@ -41,8 +41,8 @@ App-only screens (no PWA page): `DeleteAccountScreen` (Apple 5.1.1(v)), `ReturnR
 - PWA routes: **24**. Excluded by store policy (➖): **3** → **21 in scope**.
 - ✅ visually and functionally done: **13** (1, 2, 3, 4, 5, 9, 10, 11, 14, 19, 21*, 23, 24).
   *21 includes selection for finished orders.
-- 🟡 partial: **3** (7, 8, 22).
-- ❌ not implemented: **5** (6, 16, 17, 18, 20).
+- 🟡 partial: **7** (7, 8, 16, 17, 18, 20, 22).
+- ❌ not implemented: **1** (6, requires owner approval).
 
 ## Design system
 Tokens were extracted from the CSS in `public/shop.html` into `mobile/lib/core/theme/app_theme.dart` (`context.k`:

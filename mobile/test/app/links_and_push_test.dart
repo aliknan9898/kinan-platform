@@ -4,6 +4,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:kinan_shop/app.dart';
+import 'package:kinan_shop/core/push/push_providers.dart';
 import 'package:kinan_shop/composition.dart';
 import 'package:kinan_shop/core/push/push_messaging.dart';
 import 'package:kinan_shop/core/session/auth_state.dart';
@@ -138,5 +139,14 @@ void main() {
     expect(del, lessThan(paths.indexOf('POST /api/auth/logout')));
     expect(app.adapter.to('/api/push/devices').last.headers['Authorization'], 'Bearer tok_u1');
     expect(messaging.deletes, 1);
+  });
+
+  testWidgets('turning notifications off unregisters the current device', (tester) async {
+    final app = await start(tester);
+    await signIn(tester, app);
+    await waitFor(tester, () => registered(app));
+    await tester.runAsync(() => app.container.read(pushChoiceProvider.notifier).change(false));
+    expect(app.container.read(pushChoiceProvider), isFalse);
+    expect(app.container.read(pushNotificationServiceProvider)?.registeredToken, isNull);
   });
 }

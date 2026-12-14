@@ -139,15 +139,15 @@ class StoreTopBar extends ConsumerWidget {
 }
 
 /// `form.search`: pill field (1.5px line, radius 99), search icon, clear button, jade "Search" button.
-class StoreSearchField extends StatefulWidget {
+class StoreSearchField extends ConsumerStatefulWidget {
   const StoreSearchField({super.key, this.initial = ''});
   final String initial;
 
   @override
-  State<StoreSearchField> createState() => _StoreSearchFieldState();
+  ConsumerState<StoreSearchField> createState() => _StoreSearchFieldState();
 }
 
-class _StoreSearchFieldState extends State<StoreSearchField> {
+class _StoreSearchFieldState extends ConsumerState<StoreSearchField> {
   late final _text = TextEditingController(text: widget.initial);
   final _focus = FocusNode();
 
@@ -173,6 +173,7 @@ class _StoreSearchFieldState extends State<StoreSearchField> {
       nav.popUntil((r) => r.isFirst);
       return;
     }
+    ref.read(recentSearchProvider.notifier).add(q);
     final route = CatalogRoutes.search(q);
     if (ModalRoute.of(context)?.settings.name == '/search') {
       nav.pushReplacement(route);
@@ -187,85 +188,133 @@ class _StoreSearchFieldState extends State<StoreSearchField> {
     final k = context.k;
     final type = KinanType.of(context);
     final focused = _focus.hasFocus;
-    return AnimatedContainer(
-      duration: const Duration(milliseconds: 150),
-      decoration: BoxDecoration(
-        color: k.surface,
-        borderRadius: AppRadius.pill,
-        border: Border.all(color: focused ? k.jade : k.line, width: 1.5),
-        boxShadow: focused ? [BoxShadow(color: k.jadeSoft, spreadRadius: 4)] : null,
-      ),
-      padding: const EdgeInsetsDirectional.fromSTEB(16, 4, 4, 4),
-      child: Row(
-        children: [
-          KIcon(KinanIcon.search, size: 19, color: focused ? k.jade : k.muted),
-          const SizedBox(width: 8),
-          Expanded(
-            child: TextField(
-              key: const Key('search.field'),
-              controller: _text,
-              focusNode: _focus,
-              textInputAction: TextInputAction.search,
-              onSubmitted: (_) => _go(),
-              style: type.body(size: 15, color: k.ink),
-              decoration: InputDecoration(
-                hintText: t.searchHint,
-                filled: false,
-                isCollapsed: true,
-                border: InputBorder.none,
-                enabledBorder: InputBorder.none,
-                focusedBorder: InputBorder.none,
-                contentPadding: const EdgeInsetsDirectional.symmetric(vertical: 10),
+    final q = _text.text.trim();
+    final recent = ref.watch(recentSearchProvider);
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        AnimatedContainer(
+          duration: const Duration(milliseconds: 150),
+          decoration: BoxDecoration(
+            color: k.surface,
+            borderRadius: AppRadius.pill,
+            border: Border.all(color: focused ? k.jade : k.line, width: 1.5),
+            boxShadow: focused ? [BoxShadow(color: k.jadeSoft, spreadRadius: 4)] : null,
+          ),
+          padding: const EdgeInsetsDirectional.fromSTEB(16, 4, 4, 4),
+          child: Row(
+            children: [
+              KIcon(KinanIcon.search, size: 19, color: focused ? k.jade : k.muted),
+              const SizedBox(width: 8),
+              Expanded(
+                child: TextField(
+                  key: const Key('search.field'),
+                  controller: _text,
+                  focusNode: _focus,
+                  textInputAction: TextInputAction.search,
+                  onSubmitted: (_) => _go(),
+                  style: type.body(size: 15, color: k.ink),
+                  decoration: InputDecoration(
+                    hintText: t.searchHint,
+                    filled: false,
+                    isCollapsed: true,
+                    border: InputBorder.none,
+                    enabledBorder: InputBorder.none,
+                    focusedBorder: InputBorder.none,
+                    contentPadding: const EdgeInsetsDirectional.symmetric(vertical: 10),
+                  ),
+                ),
               ),
-            ),
-          ),
-          IconButton(
-            key: const Key('search.photo'),
-            tooltip: t.photoSearch,
-            onPressed: () => pickSearchImage(context),
-            icon: Icon(Icons.photo_camera_outlined, color: k.muted),
-          ),
-          if (_text.text.isNotEmpty)
-            Padding(
-              padding: const EdgeInsetsDirectional.only(end: 6),
-              child: Semantics(
+              IconButton(
+                key: const Key('search.photo'),
+                tooltip: t.photoSearch,
+                onPressed: () => pickSearchImage(context),
+                icon: Icon(Icons.photo_camera_outlined, color: k.muted),
+              ),
+              if (_text.text.isNotEmpty)
+                Padding(
+                  padding: const EdgeInsetsDirectional.only(end: 6),
+                  child: Semantics(
+                    button: true,
+                    label: t.clearSearch,
+                    child: InkResponse(
+                      onTap: () => _text.clear(),
+                      child: Container(
+                        width: 30,
+                        height: 30,
+                        decoration: BoxDecoration(color: k.chip, shape: BoxShape.circle),
+                        alignment: Alignment.center,
+                        child: Text('×', style: TextStyle(fontSize: 16, height: 1, color: k.muted)),
+                      ),
+                    ),
+                  ),
+                ),
+              Semantics(
                 button: true,
-                label: t.clearSearch,
-                child: InkResponse(
-                  onTap: () => _text.clear(),
-                  child: Container(
-                    width: 30,
-                    height: 30,
-                    decoration: BoxDecoration(color: k.chip, shape: BoxShape.circle),
-                    alignment: Alignment.center,
-                    child: Text('×', style: TextStyle(fontSize: 16, height: 1, color: k.muted)),
+                label: t.searchAction,
+                excludeSemantics: true,
+                child: Material(
+                  color: k.jade,
+                  shape: const StadiumBorder(),
+                  clipBehavior: Clip.antiAlias,
+                  child: InkWell(
+                    key: const Key('search.go'),
+                    onTap: _go,
+                    child: SizedBox(
+                      height: 38,
+                      child: Padding(
+                        padding: const EdgeInsetsDirectional.symmetric(horizontal: 12),
+                        child: KIcon(KinanIcon.search, size: 18, color: k.jadeInk),
+                      ),
+                    ),
                   ),
                 ),
               ),
-            ),
-          Semantics(
-            button: true,
-            label: t.searchAction,
-            excludeSemantics: true,
-            child: Material(
-              color: k.jade,
-              shape: const StadiumBorder(),
-              clipBehavior: Clip.antiAlias,
-              child: InkWell(
-                key: const Key('search.go'),
-                onTap: _go,
-                child: SizedBox(
-                  height: 38,
-                  child: Padding(
-                    padding: const EdgeInsetsDirectional.symmetric(horizontal: 12),
-                    child: KIcon(KinanIcon.search, size: 18, color: k.jadeInk),
+            ],
+          ),
+        ),
+        if (focused && q.isEmpty && recent.isNotEmpty)
+          SizedBox(
+            height: 52,
+            child: ListView(
+              scrollDirection: Axis.horizontal,
+              children: [
+                Center(child: Text(t.recentLabel)),
+                for (final term in recent)
+                  TextButton(
+                    onPressed: () {
+                      _text.text = term;
+                      _go();
+                    },
+                    child: Text(term),
                   ),
-                ),
-              ),
+              ],
             ),
           ),
-        ],
-      ),
+        if (focused && q.length >= 2)
+          Consumer(
+            builder: (context, ref, _) {
+              final shops = ref.watch(shopsProvider(q)).value;
+              if (shops == null || shops.isEmpty) return const SizedBox.shrink();
+              return SizedBox(
+                height: 52,
+                child: ListView(
+                  scrollDirection: Axis.horizontal,
+                  children: [
+                    for (final shop in shops.take(6))
+                      TextButton(
+                        onPressed: () {
+                          _focus.unfocus();
+                          Navigator.push(context, CatalogRoutes.shop(shop.id));
+                        },
+                        child: Text(shop.name),
+                      ),
+                  ],
+                ),
+              );
+            },
+          ),
+      ],
     );
   }
 }

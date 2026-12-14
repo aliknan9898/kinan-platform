@@ -1471,4 +1471,22 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get reqBuy => 'اشتر الآن';
+
+  @override
+  String get recentLabel => 'عمليات البحث الأخيرة';
+
+  @override
+  String get pairLabel => 'تُشترى معًا';
+
+  @override
+  String get footerCatalog => 'الكتالوج';
+
+  @override
+  String get footerAbout => 'عن كنان';
+
+  @override
+  String get footerSeller => 'شروط البائع';
+
+  @override
+  String get pushChoice => 'الإشعارات';
 }

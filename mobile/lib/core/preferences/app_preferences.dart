@@ -1,6 +1,7 @@
 // Copyright (c) 2026 Ali Almadhoun Mohammed Kinan. All rights reserved.
 // Proprietary and confidential. See LICENSE.
 
+import 'dart:convert';
 import 'dart:async';
 
 import 'package:flutter/widgets.dart' show WidgetsBinding;
@@ -49,17 +50,25 @@ class MemoryPreferencesStore implements PreferencesStore {
 
 /// What was saved, read once before the first frame (no light→dark flash on start).
 class SavedPreferences {
-  const SavedPreferences({this.theme, this.language, this.country});
+  const SavedPreferences({this.theme, this.language, this.country, this.currency, this.recent, this.push});
   final String? theme;
   final String? language;
   final String? country;
+  final String? currency, recent, push;
 
-  static const keys = {'kinan_theme', 'kinan_lang', 'kinan_country'};
+  static const keys = {'kinan_theme', 'kinan_lang', 'kinan_country', 'kinan_currency', 'kinan_recent_q', 'kinan_push'};
 
   static Future<SavedPreferences> load(PreferencesStore store) async {
     try {
       final v = await store.readAll(keys);
-      return SavedPreferences(theme: v['kinan_theme'], language: v['kinan_lang'], country: v['kinan_country']);
+      return SavedPreferences(
+        currency: v['kinan_currency'],
+        recent: v['kinan_recent_q'],
+        push: v['kinan_push'],
+        theme: v['kinan_theme'],
+        language: v['kinan_lang'],
+        country: v['kinan_country'],
+      );
     } catch (_) {
       return const SavedPreferences();
     }
@@ -125,5 +134,36 @@ class DeliveryCountryController extends Notifier<String?> {
     if (c != null && !_code.hasMatch(c)) return;
     state = c;
     unawaited(ref.read(preferencesStoreProvider).write('kinan_country', c).catchError((Object _) {}));
+  }
+}
+
+final recentSearchProvider = NotifierProvider<RecentSearches, List<String>>(RecentSearches.new);
+
+class RecentSearches extends Notifier<List<String>> {
+  Future<void>? pending;
+  @override
+  List<String> build() {
+    try {
+      final raw = jsonDecode(ref.read(savedPreferencesProvider).recent ?? '[]');
+      return raw is List ? raw.whereType<String>().take(6).toList() : [];
+    } on FormatException {
+      return [];
+    }
+  }
+
+  Future<void> _save(String? value) {
+    final store = ref.read(preferencesStoreProvider);
+    pending = pending?.catchError((Object _) {}).then((_) => store.write('kinan_recent_q', value)) ?? store.write('kinan_recent_q', value);
+    return pending!;
+  }
+
+  void add(String q) {
+    state = [q, ...state.where((x) => x != q)].take(6).toList();
+    unawaited(_save(jsonEncode(state)).catchError((Object _) {}));
+  }
+
+  Future<void> clear() {
+    state = [];
+    return _save(null);
   }
 }

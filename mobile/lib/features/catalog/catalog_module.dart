@@ -42,9 +42,15 @@ final chosenCurrencyProvider = NotifierProvider<ChosenCurrency, String?>(ChosenC
 
 class ChosenCurrency extends Notifier<String?> {
   @override
-  String? build() => null;
+  String? build() {
+    final v = ref.read(savedPreferencesProvider).currency;
+    return Money.supported.contains(v) ? v : null;
+  }
 
-  void choose(String? currency) => state = currency == null || !Money.supported.contains(currency) ? null : currency;
+  void choose(String? currency) {
+    state = currency == null || !Money.supported.contains(currency) ? null : currency;
+    unawaited(ref.read(preferencesStoreProvider).write('kinan_currency', state).catchError((Object _) {}));
+  }
 }
 
 /// How prices are shown: the website's FX formula over the sale currency. Falls back to the sale currency when the
@@ -191,3 +197,7 @@ class CatalogFeed extends Notifier<CatalogFeedState> {
 /// The signed-in customer's saved products (`#/saved`).
 final savedItemsProvider = FutureProvider.autoDispose<List<SavedItem>>((ref) => ref.watch(catalogRepositoryProvider).savedItems());
 final photoSearchProvider = Provider<PhotoRepository>((ref) => PhotoSearch(ref.watch(kinanApiClientProvider)));
+
+final togetherProvider = FutureProvider.autoDispose.family<List<ProductCard>, String>(
+  (ref, id) => ref.watch(catalogRepositoryProvider).together(id, country: ref.watch(deviceCountryProvider)),
+);

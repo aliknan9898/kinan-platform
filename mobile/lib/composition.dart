@@ -1,6 +1,9 @@
 // Copyright (c) 2026 Ali Almadhoun Mohammed Kinan. All rights reserved.
 // Proprietary and confidential. See LICENSE.
 
+import 'core/preferences/app_preferences.dart';
+import 'core/storage/local_data_eraser.dart';
+
 import 'dart:async';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -19,7 +22,12 @@ import 'features/cart_checkout/cart_module.dart';
 List<Override> compositionOverrides() => [
   // Session token first (nothing can be sent as the customer afterwards), then every feature's own data.
   localDataErasersProvider.overrideWith(
-    (ref) => [...coreLocalDataErasers(ref), ...cartLocalDataErasers(ref), ...authLocalDataErasers(ref)],
+    (ref) => [
+      ...coreLocalDataErasers(ref),
+      ...cartLocalDataErasers(ref),
+      ...authLocalDataErasers(ref),
+      CallbackEraser('recentSearches', ref.read(recentSearchProvider.notifier).clear),
+    ],
   ),
   // Tab-bar and top-bar cart badge.
   cartCountProvider.overrideWith((ref) => ref.watch(cartControllerProvider.select((c) => c.itemCount))),
@@ -37,7 +45,7 @@ Future<void Function()> startAppServices(ProviderContainer c, {bool listenToLink
   final session = c.listen<AuthState>(sessionProvider, (prev, next) {
     if (next is AuthenticatedState && prev is! AuthenticatedState) {
       navigator.onSignedIn();
-      if (push != null) unawaited(push.enable());
+      if (push != null && c.read(pushChoiceProvider)) unawaited(push.enable());
     } else if (next is! AuthenticatedState && prev is AuthenticatedState) {
       navigator.onSignedOut();
     }

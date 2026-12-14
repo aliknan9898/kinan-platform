@@ -144,7 +144,10 @@
 - **معايير القبول:** يعمل الدخول بـ Google على النظامين، وبـ Apple على iOS.
 
 ### TASK-006
-- **CX-03** Added saved address selection, address sheet, coupon and shipping summary. Payment flow unchanged.
+- **CX-03** Added saved address selection, address sheet, coupon and shipping summary. Payment flow unchanged. Flutter tests passed: 150. Static analysis and both compliance checks passed.
+
+> The following notes describe the original handoff before CX-03. See the update above for current progress.
+
 - **العنوان:** صفحة الدفع (checkout) بتصميم الموقع
 - **الأولوية:** P1
 - **المنصة:** Android و iOS
@@ -170,7 +173,10 @@
 - **قيد مهم:** لا تغيّر مفتاح idempotency، ولا تضف إعادة محاولة لطلب الدفع.
 
 ### TASK-007
-- **CX-01** Added journey, direct parcels, storage, inspection, reports, threads, reviews and authenticated PDF sharing. Device checks pending.
+- **CX-01** Added journey, direct parcels, storage, inspection, reports, threads, reviews and authenticated PDF sharing. Device checks pending. Flutter tests passed: 149. Static analysis and both compliance checks passed.
+
+> The following notes describe the original handoff before CX-01. See the update above for current progress.
+
 - **العنوان:** صفحة تفاصيل الطلب كاملة كما في الموقع
 - **الأولوية:** P1
 - **المنصة:** Android و iOS
@@ -204,7 +210,10 @@
 - **معايير القبول:** كل قسم في صفحة الموقع له مقابل في التطبيق.
 
 ### TASK-008
-- **CX-02** Select and confirm hiding finished orders, then refresh. Stored orders show a warning badge.
+- **CX-02** Select and confirm hiding finished orders, then refresh. Stored orders show a warning badge. Flutter tests passed: 151. Static analysis and both compliance checks passed.
+
+> The following notes describe the original handoff before CX-02. See the update above for current progress.
+
 - **العنوان:** تحديد الطلبات المنتهية وحذفها من القائمة
 - **الأولوية:** P2
 - **المنصة:** Android و iOS
@@ -226,7 +235,10 @@
 - **معايير القبول:** لا يمكن تحديد إلا الطلبات المنتهية، وبعد الحذف تُحدَّث القائمة.
 
 ### TASK-009
-- **CX-04** Lookup by order reference and email from guest Orders or Help.
+- **CX-04** Lookup by order reference and email from guest Orders or Help. Flutter tests passed: 153. Static analysis and both compliance checks passed.
+
+> The following notes describe the original handoff before CX-04. See the update above for current progress.
+
 - **العنوان:** تتبّع الطلب للزائر (`#/track`)
 - **الأولوية:** P2
 - **المنصة:** Android و iOS
@@ -251,7 +263,10 @@
 - **معايير القبول:** الزائر يرى حالة طلبه بإدخال الرقم والبريد.
 
 ### TASK-010
-- **CX-05** Gallery search, ranked results, quotes and preview. No camera access.
+- **CX-05** Gallery search, ranked results, quotes and preview. No camera access. Flutter tests passed: 154. Static analysis and both compliance checks passed.
+
+> The following notes describe the original handoff before CX-05. See the update above for current progress.
+
 - **العنوان:** البحث بالصورة (`#/photo` و`#/photo/item`)
 - **الأولوية:** P2
 - **المنصة:** Android و iOS
@@ -273,7 +288,10 @@
 - **معايير القبول:** يظهر للمستخدم منتجات مشابهة لصورة يختارها.
 
 ### TASK-011
-- **CX-06** Signed-in requests and quote acceptance into cart.
+- **CX-06** Signed-in requests and quote acceptance into cart. Flutter tests passed: 155. Static analysis and both compliance checks passed.
+
+> The following notes describe the original handoff before CX-06. See the update above for current progress.
+
 - **العنوان:** طلب منتج غير موجود (`#/request`)
 - **الأولوية:** P3
 - **المنصة:** Android و iOS
@@ -321,6 +339,10 @@
 - **معايير القبول:** الرابط يفتح السلة مع المنتجات.
 
 ### TASK-013
+- **CX-07** Recent searches and erasure, shop suggestions, product pairs, currency persistence, landed chip, footer and notification preference. Flutter tests passed: 158. Static analysis and both compliance checks passed.
+
+> The following notes describe the original handoff before CX-07. See the update above for current progress.
+
 - **العنوان:** نواقص صغيرة في صفحة الحساب والمنتج والسلة
 - **الأولوية:** P3
 - **المنصة:** Android و iOS
@@ -353,7 +375,10 @@
 - **معايير القبول:** كل بند مطابق للموقع.
 
 ### TASK-014
-- **CX-08** Shell shows offline connectivity and restores the active tab. No offline writes.
+- **CX-08** Shell shows offline connectivity and restores the active tab. No offline writes. Flutter tests passed: 152. Static analysis and both compliance checks passed.
+
+> The following notes describe the original handoff before CX-08. See the update above for current progress.
+
 - **العنوان:** اختبار على أجهزة حقيقية، وأداء، وعمل دون اتصال، واستعادة الحالة
 - **الأولوية:** P1
 - **المنصة:** Android و iOS

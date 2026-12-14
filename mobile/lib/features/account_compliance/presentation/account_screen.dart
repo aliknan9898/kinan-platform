@@ -2,6 +2,9 @@
 // Proprietary and confidential. See LICENSE.
 
 import 'package:flutter/services.dart';
+
+import '../../../core/push/push_providers.dart';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:url_launcher/url_launcher.dart';
@@ -113,6 +116,20 @@ class AccountScreen extends ConsumerWidget {
               ],
             ),
           ],
+          Wrap(
+            children: [
+              for (final link in [
+                (t.guestTrack, '/#/track'),
+                (t.footerCatalog, '/catalogue'),
+                (t.footerAbout, '/'),
+                (t.termsOfService, '/terms'),
+                (t.footerSeller, '/seller-terms'),
+                (t.privacyPolicy, '/privacy'),
+                (t.acLegalNotice, '/legal'),
+              ])
+                TextButton(onPressed: () => ref.read(openSitePageProvider)(link.$2), child: Text(link.$1)),
+            ],
+          ),
         ],
       ),
     );
@@ -519,6 +536,25 @@ class _Preferences extends ConsumerWidget {
     final auto = ref.watch(displayPricesProvider).value?.currency;
     final dark = Theme.of(context).brightness == Brightness.dark;
     final children = [
+      if (folded)
+        Row(
+          children: [
+            Expanded(child: Text(t.pushChoice)),
+            Switch(
+              key: const Key('preferences.push'),
+              value: ref.watch(pushNotificationServiceProvider) != null && ref.watch(pushChoiceProvider),
+              onChanged: ref.watch(pushNotificationServiceProvider) == null
+                  ? null
+                  : (v) async {
+                      try {
+                        await ref.read(pushChoiceProvider.notifier).change(v);
+                      } catch (_) {
+                        if (context.mounted) showKToast(context, t.errorGeneric);
+                      }
+                    },
+            ),
+          ],
+        ),
       Text(t.acLanguage, style: type.body(weight: FontWeight.w700)),
       Text(t.acLanguageSub, style: type.body(size: 13, color: k.muted)),
       KSegmented<String>(

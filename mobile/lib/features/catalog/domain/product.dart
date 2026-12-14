@@ -172,6 +172,7 @@ abstract interface class CatalogRepository {
   Future<List<ProductCard>> many(List<String> ids, {String? country});
 
   /// "Similar products" under a product page.
+  Future<List<ProductCard>> together(String id, {String? country});
   Future<List<ProductCard>> similar(String id, {String? country});
 
   Future<ProductReviews> reviews(String id);

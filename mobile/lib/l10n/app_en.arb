@@ -696,5 +696,11 @@
   "reqReady": "Price ready",
   "reqListed": "Now in the shop",
   "reqDeclined": "Not available",
-  "reqBuy": "Buy now"
+  "reqBuy": "Buy now",
+  "recentLabel": "Recent searches",
+  "pairLabel": "Bought together",
+  "footerCatalog": "Catalogue",
+  "footerAbout": "About Kinan",
+  "footerSeller": "Seller Terms",
+  "pushChoice": "Notifications"
 }

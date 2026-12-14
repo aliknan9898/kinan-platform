@@ -1,6 +1,8 @@
 // Copyright (c) 2026 Ali Almadhoun Mohammed Kinan. All rights reserved.
 // Proprietary and confidential. See LICENSE.
 
+import '../preferences/app_preferences.dart';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../deep_link/deep_link_providers.dart';
@@ -26,3 +28,27 @@ final pushNotificationServiceProvider = Provider<PushNotificationService?>((ref)
   ref.onDispose(s.dispose);
   return s;
 });
+final pushChoiceProvider = NotifierProvider<PushChoice, bool>(PushChoice.new);
+
+class PushChoice extends Notifier<bool> {
+  bool busy = false;
+  @override
+  bool build() => ref.read(savedPreferencesProvider).push != 'off';
+  Future<void> change(bool on) async {
+    final service = ref.read(pushNotificationServiceProvider);
+    if (service == null || busy) return;
+    busy = true;
+    try {
+      if (on) {
+        if (!await service.enable()) return;
+      } else {
+        await service.unregister();
+        await service.clearLocal();
+      }
+      state = on;
+      await ref.read(preferencesStoreProvider).write('kinan_push', on ? 'on' : 'off');
+    } finally {
+      busy = false;
+    }
+  }
+}
