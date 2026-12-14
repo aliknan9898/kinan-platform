@@ -6,6 +6,14 @@
 (function () {
   if (!window.KinanLang) return;
   KinanLang.add({
+    'App management': 'إدارة التطبيق', 'Arabic banner': 'البانر بالعربية', 'English banner': 'البانر بالإنجليزية',
+    'Changes appear after refreshing the app home screen. The website stays unchanged.': 'تظهر التغييرات بعد تحديث الصفحة الرئيسية للتطبيق. يبقى الموقع كما هو.',
+    'Leave both fields empty to hide the banner.': 'اترك الحقلين فارغين لإخفاء البانر.',
+    'Banner colour': 'لون البانر', 'Kinan green': 'أخضر كينان', 'Ocean blue': 'أزرق بحري', 'Plum': 'بنفسجي',
+    'Visible sections': 'الأقسام الظاهرة', 'Campaign banner': 'بانر الحملة', 'Deals shelf': 'شريط العروض',
+    'Department shelves': 'الأقسام ومنتجاتها', 'Category filters': 'فلاتر التصنيفات', 'Default product order': 'ترتيب المنتجات الافتراضي',
+    'Newest first': 'الأحدث أولاً', 'Lowest price first': 'الأقل سعرًا أولاً', 'Highest price first': 'الأعلى سعرًا أولاً',
+    'Save app settings': 'حفظ إعدادات التطبيق', 'Restore defaults': 'استعادة الإعدادات الافتراضية', 'App settings saved': 'تم حفظ إعدادات التطبيق',
     'Import status unavailable. Retrying shortly.': 'حالة الاستيراد غير متاحة مؤقتًا. ستتم إعادة المحاولة قريبًا.',
     'Updates automatically · daily Telegram report uses Malta time': 'يتحدّث تلقائيًا · تقرير Telegram اليومي بتوقيت مالطا',
     'Related sections': 'أقسام مرتبطة', 'System health': 'صحة النظام', 'Current server instance': 'خادم التطبيق الحالي',

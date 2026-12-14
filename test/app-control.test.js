@@ -92,3 +92,18 @@ test('health telemetry is owner-only and reports the effective checkout pause', 
   assert.strictEqual(blocked.status, 409);
   assert.strictEqual((await blocked.json()).error, 'Delivery is managed per country');
 });
+
+test('mobile home is admin-only, validates before saving and publishes only display fields', async () => {
+  const url = base + '/api/admin/mobile-home';
+  const headers = { Authorization: 'Bearer ' + require('../src/auth').createSession(admin).token, 'Content-Type': 'application/json' };
+  const write = data => fetch(url, { method: 'PUT', headers, body: JSON.stringify(data) });
+  assert.ok([401, 403].includes((await fetch(url)).status));
+  const initial = await (await fetch(url, { headers })).json();
+  assert.equal(initial.sort, 'new');
+  const data = { ...initial, ar: 'أهلاً', sort: 'price_desc', campaign: false };
+  assert.equal((await write({ ...data, id: 'app_control', privateField: true })).status, 200);
+  for (const bad of [{ en: 'x'.repeat(161) }, { sort: 'bad' }, { deals: 'false' }, { color: 'url()' }]) {
+    assert.equal((await write({ ...data, ...bad })).status, 400);
+  }
+  assert.deepStrictEqual((await (await fetch(base + '/api/config/public')).json()).mobile_home, data);
+});

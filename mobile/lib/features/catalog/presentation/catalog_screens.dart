@@ -72,7 +72,8 @@ class CatalogFeedView extends ConsumerStatefulWidget {
 
 class _CatalogFeedViewState extends ConsumerState<CatalogFeedView> {
   final _scroll = ScrollController();
-  CatalogSort _sort = CatalogSort.newest;
+  CatalogSort? _chosenSort;
+  CatalogSort get _sort => _chosenSort ?? widget.base.sort;
   double? _min;
   double? _max;
 
@@ -190,7 +191,7 @@ class _CatalogFeedViewState extends ConsumerState<CatalogFeedView> {
     final rate = prices == null ? 1.0 : (prices.rates.rates[prices.currency] ?? 1.0);
     double? base(double? v) => v == null ? null : (v / rate * 100).round() / 100;
     setState(() {
-      _sort = sort;
+      _chosenSort = sort;
       _min = base(min);
       _max = base(max);
     });
