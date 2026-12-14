@@ -5,6 +5,7 @@ import 'dart:convert';
 import 'dart:typed_data';
 
 import 'package:flutter/foundation.dart' show compute;
+import 'package:flutter/services.dart' show PlatformException;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:image/image.dart' as img;
@@ -34,9 +35,49 @@ import '../domain/photo_search.dart';
   return (original, null);
 }
 
+/// Search by photo: asks whether to take a new photo or choose one from the gallery, then runs the KINAN camera
+/// search (`POST /api/search/image` → AliExpress / CJ / KINAN catalogue matches, see `src/services/visualCatalog.js`).
 Future<void> pickSearchImage(BuildContext context) async {
+  final t = AppLocalizations.of(context);
+  final source = await showModalBottomSheet<ImageSource>(
+    context: context,
+    showDragHandle: true,
+    builder: (sheet) => SafeArea(
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          ListTile(
+            key: const Key('photo.camera'),
+            leading: const Icon(Icons.photo_camera_outlined),
+            title: Text(t.photoCamera),
+            onTap: () => Navigator.pop(sheet, ImageSource.camera),
+          ),
+          ListTile(
+            key: const Key('photo.gallery'),
+            leading: const Icon(Icons.photo_library_outlined),
+            title: Text(t.photoGallery),
+            onTap: () => Navigator.pop(sheet, ImageSource.gallery),
+          ),
+        ],
+      ),
+    ),
+  );
+  if (source == null || !context.mounted) return;
+  await searchByPhoto(context, source);
+}
+
+/// Takes (system camera app: no CAMERA permission on Android, `NSCameraUsageDescription` on iOS) or picks one photo
+/// and opens the results. Cancelling does nothing; a device without a usable camera gets a short message.
+Future<void> searchByPhoto(BuildContext context, ImageSource source) async {
+  final t = AppLocalizations.of(context);
   try {
-    final file = await ImagePicker().pickImage(source: ImageSource.gallery, maxWidth: 1024, maxHeight: 1024, requestFullMetadata: false);
+    final file = await ImagePicker().pickImage(
+      source: source,
+      preferredCameraDevice: CameraDevice.rear,
+      maxWidth: 1024,
+      maxHeight: 1024,
+      requestFullMetadata: false,
+    );
     if (file == null) return;
     final pair = await compute(_encode, await file.readAsBytes());
     if (context.mounted) {
@@ -48,8 +89,10 @@ Future<void> pickSearchImage(BuildContext context) async {
         ),
       );
     }
-  } catch (e) {
-    if (context.mounted) showKToast(context, AppLocalizations.of(context).errorGeneric);
+  } on PlatformException catch (e) {
+    if (context.mounted) showKToast(context, e.code.contains('camera') ? t.photoCameraUnavailable : t.errorGeneric);
+  } catch (_) {
+    if (context.mounted) showKToast(context, t.errorGeneric);
   }
 }
 
