@@ -2,6 +2,7 @@
 // Proprietary and confidential. See LICENSE.
 
 import 'package:flutter/services.dart';
+import 'package:connectivity_plus/connectivity_plus.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -12,14 +13,52 @@ import '../core/ui/kinan_ui.dart';
 import '../core/ui/shell_tab.dart';
 import '../l10n/app_localizations.dart';
 
+final offlineProvider = StreamProvider<bool>((ref) async* {
+  final connectivity = Connectivity();
+  try {
+    yield (await connectivity.checkConnectivity()).contains(ConnectivityResult.none);
+    yield* connectivity.onConnectivityChanged.map((items) => items.contains(ConnectivityResult.none)).distinct();
+  } on MissingPluginException {
+    return;
+  }
+});
+
 /// Wraps the app's navigator (MaterialApp.builder): pages above, the website's tab bar below. The tab bar hides while
 /// the keyboard is open so forms keep their space.
-class ShellFrame extends ConsumerWidget {
+class ShellFrame extends ConsumerStatefulWidget {
   const ShellFrame({super.key, required this.child});
   final Widget child;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<ShellFrame> createState() => _ShellFrameState();
+}
+
+class _ShellFrameState extends ConsumerState<ShellFrame> with RestorationMixin {
+  final tab = RestorableInt(0);
+  @override
+  String get restorationId => 'shell';
+  @override
+  void restoreState(RestorationBucket? oldBucket, bool initialRestore) {
+    registerForRestoration(tab, 'tab');
+    final index = tab.value;
+    if (index > 0 && index < ShellTab.values.length) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) ref.read(shellTabProvider.notifier).show(ShellTab.values[index]);
+      });
+    }
+  }
+
+  @override
+  void dispose() {
+    tab.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    ref.listen(shellTabProvider, (_, next) => tab.value = next.index);
+    final child = widget.child;
+
     final media = MediaQuery.of(context);
     final keyboard = media.viewInsets.bottom > 0;
     final k = context.k;
@@ -35,7 +74,16 @@ class ShellFrame extends ConsumerWidget {
         color: k.paper,
         child: Column(
           children: [
+            if (ref.watch(offlineProvider).value == true)
+              SafeArea(
+                bottom: false,
+                child: Semantics(
+                  liveRegion: true,
+                  child: Text(AppLocalizations.of(context).offlineBanner, style: KinanType.of(context).body(size: 13, color: k.warn)),
+                ),
+              ),
             Expanded(
+              key: const ValueKey('navigation'),
               child: keyboard ? child : MediaQuery.removePadding(context: context, removeBottom: true, child: child),
             ),
             if (!keyboard) const KTabBar(),

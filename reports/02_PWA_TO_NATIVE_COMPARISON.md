@@ -59,3 +59,5 @@ and `KinanType` (display, h1–h3, body). Components in `mobile/lib/core/ui/kina
 | Wallet pay | Google Pay in Stripe PaymentSheet | Apple Pay (`merchant.shop.kinan.app`) |
 | Photos for returns | Android Photo Picker (no permission) | PHPicker (no full library access) |
 | Push | FCM, default channel declared in the manifest | APNs through FCM (APNs key not configured yet) |
+
+CX-08 — Shell shows offline connectivity and restores the active tab. No offline writes.

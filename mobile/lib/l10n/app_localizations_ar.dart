@@ -1399,4 +1399,7 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get ordersStored => 'مخزّن';
+
+  @override
+  String get offlineBanner => 'أنت غير متصل بالإنترنت';
 }

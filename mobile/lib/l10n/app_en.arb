@@ -672,5 +672,6 @@
   "ordersHide": "Delete",
   "ordersConfirm": "Delete the selected orders from your list? Your receipts and records are kept.",
   "ordersHidden": "Deleted from your list",
-  "ordersStored": "Stored"
+  "ordersStored": "Stored",
+  "offlineBanner": "You're offline"
 }

@@ -1386,4 +1386,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get ordersStored => 'Stored';
+
+  @override
+  String get offlineBanner => 'You\'re offline';
 }

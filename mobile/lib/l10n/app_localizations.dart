@@ -2692,6 +2692,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Stored'**
   String get ordersStored;
+
+  /// No description provided for @offlineBanner.
+  ///
+  /// In en, this message translates to:
+  /// **'You\'re offline'**
+  String get offlineBanner;
 }
 
 class _AppLocalizationsDelegate extends LocalizationsDelegate<AppLocalizations> {

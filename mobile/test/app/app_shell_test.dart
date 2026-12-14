@@ -1,9 +1,12 @@
 // Copyright (c) 2026 Ali Almadhoun Mohammed Kinan. All rights reserved.
 // Proprietary and confidential. See LICENSE.
 
+import 'dart:async';
+
+import 'package:kinan_shop/routing/app_shell.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:material_ui/material_ui.dart' show Banner, Widget;
+import 'package:material_ui/material_ui.dart' show Banner, Widget, Key;
 import 'package:kinan_shop/app.dart';
 import 'package:kinan_shop/core/config/app_config.dart';
 import 'package:kinan_shop/core/di/providers.dart';
@@ -56,8 +59,9 @@ class _EmptyCatalog implements CatalogRepository {
 }
 
 void main() {
-  Widget app(String flavor, String url) => ProviderScope(
+  Widget app(String flavor, String url, {Stream<bool>? offline}) => ProviderScope(
     overrides: [
+      if (offline != null) offlineProvider.overrideWith((ref) => offline),
       appConfigProvider.overrideWithValue(AppConfig.parse(flavor: flavor, apiBaseUrl: url)),
       tokenStoreProvider.overrideWithValue(InMemoryTokenStore()),
       catalogRepositoryProvider.overrideWithValue(_EmptyCatalog()),
@@ -81,5 +85,24 @@ void main() {
   testWidgets('a misbuilt binary shows the configuration error instead of starting', (tester) async {
     await tester.pumpWidget(const MisconfiguredApp(message: 'API_BASE_URL is empty for staging'));
     expect(find.textContaining('API_BASE_URL is empty'), findsOneWidget);
+  });
+
+  testWidgets('offline changes preserve navigation and cart restoration', (tester) async {
+    final network = StreamController<bool>.broadcast();
+    addTearDown(network.close);
+    await tester.pumpWidget(app('dev', 'http://10.0.2.2:3000', offline: network.stream));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('tab.cart')));
+    await tester.pumpAndSettle();
+    network.add(true);
+    await tester.pumpAndSettle();
+    expect(find.text("You're offline"), findsOneWidget);
+    expect(find.byKey(const Key('cart.empty')), findsOneWidget);
+    network.add(false);
+    await tester.pumpAndSettle();
+    expect(find.text("You're offline"), findsNothing);
+    await tester.restartAndRestore();
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('cart.empty')), findsOneWidget);
   });
 }

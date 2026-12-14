@@ -350,6 +350,7 @@
 - **معايير القبول:** كل بند مطابق للموقع.
 
 ### TASK-014
+- **CX-08** Shell shows offline connectivity and restores the active tab. No offline writes.
 - **العنوان:** اختبار على أجهزة حقيقية، وأداء، وعمل دون اتصال، واستعادة الحالة
 - **الأولوية:** P1
 - **المنصة:** Android و iOS

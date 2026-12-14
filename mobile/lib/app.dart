@@ -68,6 +68,7 @@ class _KinanAppState extends ConsumerState<KinanApp> {
     final language = ref.watch(appLanguageProvider);
     final rtl = language == 'ar';
     final app = MaterialApp(
+      restorationScopeId: 'kinan',
       navigatorKey: ref.watch(navigatorKeyProvider),
       navigatorObservers: [ref.watch(shellRouteObserverProvider)],
       scaffoldMessengerKey: _messenger,

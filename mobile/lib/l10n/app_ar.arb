@@ -433,5 +433,6 @@
   "ordersHide": "حذف",
   "ordersConfirm": "حذف الطلبات المحددة من قائمتك؟ ستبقى إيصالاتك وسجلاتك محفوظة.",
   "ordersHidden": "تم الحذف من قائمتك",
-  "ordersStored": "مخزّن"
+  "ordersStored": "مخزّن",
+  "offlineBanner": "أنت غير متصل بالإنترنت"
 }
