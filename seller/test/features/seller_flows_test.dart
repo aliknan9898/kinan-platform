@@ -5,6 +5,7 @@ import 'dart:convert';
 
 import 'package:dio/dio.dart';
 import 'package:kinan_seller/features/account/presentation/account_screen.dart';
+import 'package:kinan_seller/features/dashboard/presentation/dashboard_screen.dart';
 import 'package:kinan_seller/features/earnings/presentation/earnings_screen.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:kinan_core/core/storage/token_store.dart';
@@ -38,9 +39,19 @@ ResponseBody Function(RequestOptions, int) backend({
     }),
     ('GET', '/api/seller/products') => json(200, products([product(), product(id: 'p2', status: 'paused')])),
     ('GET', '/api/seller/earnings') => json(200, earnings()),
+    ('GET', '/api/seller/stats') => json(200, stats()),
     _ => json(404, {'error': 'not found (test)'}),
   };
 };
+
+/// The save button, scrolled clear of the bottom tab bar first.
+Future<void> tapSave(WidgetTester tester) async {
+  final save = find.byKey(const Key('settings.save'));
+  await tester.ensureVisible(save);
+  await tester.drag(save, const Offset(0, -300));
+  await tester.pumpAndSettle();
+  await tester.tap(save);
+}
 
 /// The vertical list of one tab (the shell keeps every tab alive in an IndexedStack).
 Finder inTab<T>() => find.descendant(of: find.byType(T), matching: find.byType(Scrollable)).first;
@@ -238,5 +249,66 @@ void main() {
     await app.pump(tester);
     expect(Directionality.of(tester.element(find.byKey(const Key('kpi.0')))), TextDirection.rtl);
     expect(find.text('الطلبات'), findsWidgets);
+  });
+
+  testWidgets('dashboard shows the last 30 days like the website', (tester) async {
+    final app = SellerTestApp(backend(), session: const AuthTokens(accessToken: 'tok-1'));
+    addTearDown(app.dispose);
+    await app.pump(tester);
+    expect(app.adapter.to('/api/seller/stats').single.data, isNull);
+    await tester.scrollUntilVisible(find.byKey(const Key('dashboard.stats')), 200, scrollable: inTab<DashboardScreen>());
+    expect(find.text(r'120 views · 3 orders · $59.97'), findsOneWidget);
+    expect(find.text('3%'), findsOneWidget);
+    expect(find.text('—'), findsOneWidget, reason: 'no conversion without views');
+  });
+
+  testWidgets('the dashboard still works when the numbers cannot be loaded', (tester) async {
+    final app = SellerTestApp(
+      backend(extra: (o) => o.uri.path == '/api/seller/stats' ? json(500, {'error': 'boom'}) : null),
+      session: const AuthTokens(accessToken: 'tok-1'),
+    );
+    addTearDown(app.dispose);
+    await app.pump(tester);
+    expect(find.byKey(const Key('kpi.0')), findsOneWidget);
+    expect(find.byKey(const Key('dashboard.stats')), findsNothing);
+  });
+
+  testWidgets('shop settings: validates, then saves the website fields', (tester) async {
+    Object? sent;
+    final app = SellerTestApp(
+      backend(
+        extra: (o) {
+          if (o.method == 'PATCH' && o.uri.path == '/api/seller/me') {
+            sent = body(o.data);
+            return json(200, {...shop(), 'shop_name': 'New Name'});
+          }
+          return null;
+        },
+      ),
+      session: const AuthTokens(accessToken: 'tok-1'),
+    );
+    addTearDown(app.dispose);
+    await app.pump(tester);
+    await tester.tap(find.byKey(const Key('tab.account')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Shop settings'));
+    await tester.pumpAndSettle();
+    expect(find.text('Commission: 20% of profit (8% of the price on products you ship yourself) · Status: active'), findsOneWidget);
+    await tester.enterText(find.byKey(const Key('settings.markup')), '900');
+    await tapSave(tester);
+    await tester.pumpAndSettle();
+    expect(find.text('Enter a markup from 0 to 500'), findsOneWidget);
+    expect(sent, isNull);
+    await tester.enterText(find.byKey(const Key('settings.markup')), '45');
+    await tester.enterText(find.byKey(const Key('settings.name')), '  New Name ');
+    await tapSave(tester);
+    await tester.pumpAndSettle();
+    expect(sent, {
+      'shop_name': 'New Name',
+      'description': 'Handmade mugs',
+      'return_policy': 'Returns within 7 days if damaged.',
+      'default_markup_pct': 45,
+    });
+    expect(find.text('Settings saved'), findsOneWidget);
   });
 }

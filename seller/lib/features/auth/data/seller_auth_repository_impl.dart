@@ -68,6 +68,9 @@ class SellerAuthRepositoryImpl implements SellerAuthRepository {
   @override
   Future<SellerShop> shop() => api.getObject(SellerPaths.shop, decodeShop);
 
+  @override
+  Future<SellerShop> updateShop(ShopSettings settings) => api.patchObject(SellerPaths.shop, settings.toJson(), decodeShop);
+
   static SellerShop decodeShop(JsonReader r) {
     final v = r.objOrNull('verification');
     return SellerShop(
@@ -84,6 +87,12 @@ class SellerAuthRepositoryImpl implements SellerAuthRepository {
       termsVersion: r.strOrNull('terms_version'),
       verificationState: v?.strOrNull('state'),
       verificationReason: v?.strOrNull('reason'),
+      description: r.strOrNull('description') ?? '',
+      returnPolicy: r.strOrNull('return_policy') ?? '',
+      defaultMarkupPct: r.numOrNull('default_markup_pct') ?? 30,
+      profitCommissionPct: r.numOrNull('profit_commission_pct'),
+      commissionPct: r.numOrNull('commission_pct'),
+      statusLabel: r.strOrNull('status') ?? '',
     );
   }
 

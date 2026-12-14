@@ -28,6 +28,12 @@ class SellerShop {
     this.termsVersion,
     this.verificationState,
     this.verificationReason,
+    this.description = '',
+    this.returnPolicy = '',
+    this.defaultMarkupPct = 30,
+    this.profitCommissionPct,
+    this.commissionPct,
+    this.statusLabel = '',
   });
 
   final String id;
@@ -40,8 +46,36 @@ class SellerShop {
   final String? verificationState;
   final String? verificationReason;
 
+  /// Shop settings (`settings()` on the website).
+  final String description;
+  final String returnPolicy;
+
+  /// Default markup on supplier cost, 0–500 %.
+  final num defaultMarkupPct;
+  final num? profitCommissionPct;
+  final num? commissionPct;
+
+  /// The server's status word (`status`), shown as on the website.
+  final String statusLabel;
+
   /// New shops verify the owner's identity before Kinan approves them.
   bool get needsVerification => status == ShopStatus.pending;
+}
+
+/// The fields the app edits; the logo, cover and sections stay on the website (they need image upload).
+class ShopSettings {
+  const ShopSettings({required this.shopName, required this.description, required this.returnPolicy, required this.defaultMarkupPct});
+  final String shopName;
+  final String description;
+  final String returnPolicy;
+  final num defaultMarkupPct;
+
+  Map<String, Object> toJson() => {
+    'shop_name': shopName.trim(),
+    'description': description,
+    'return_policy': returnPolicy,
+    'default_markup_pct': defaultMarkupPct,
+  };
 }
 
 /// The account signed in is a customer account: the Seller Center refuses it (the website does the same).
@@ -57,6 +91,9 @@ abstract interface class SellerAuthRepository {
   Future<SellerAccount?> restore();
 
   Future<SellerShop> shop();
+
+  /// `PATCH /api/seller/me` with the website form's text fields; returns the updated shop.
+  Future<SellerShop> updateShop(ShopSettings settings);
 
   /// `POST /api/seller/password` (current = the temporary password). 401 when it is wrong.
   Future<void> changePassword({required String current, required String password});

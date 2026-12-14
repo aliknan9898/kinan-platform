@@ -898,6 +898,156 @@ abstract class SellerLocalizations {
   /// In en, this message translates to:
   /// **'Try again'**
   String get retry;
+
+  /// No description provided for @shopSettings.
+  ///
+  /// In en, this message translates to:
+  /// **'Shop settings'**
+  String get shopSettings;
+
+  /// No description provided for @shopName.
+  ///
+  /// In en, this message translates to:
+  /// **'Shop name'**
+  String get shopName;
+
+  /// No description provided for @shopNameRequired.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter your shop name'**
+  String get shopNameRequired;
+
+  /// No description provided for @shopDescription.
+  ///
+  /// In en, this message translates to:
+  /// **'Shop description'**
+  String get shopDescription;
+
+  /// No description provided for @shopDescriptionHint.
+  ///
+  /// In en, this message translates to:
+  /// **'What you sell and why customers will love it'**
+  String get shopDescriptionHint;
+
+  /// No description provided for @returnPolicy.
+  ///
+  /// In en, this message translates to:
+  /// **'Return policy'**
+  String get returnPolicy;
+
+  /// No description provided for @returnPolicyNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Shown on your shop page and on every product. Keep it clear — international returns are expensive.'**
+  String get returnPolicyNote;
+
+  /// No description provided for @defaultMarkup.
+  ///
+  /// In en, this message translates to:
+  /// **'Default markup on supplier cost (%)'**
+  String get defaultMarkup;
+
+  /// No description provided for @markupInvalid.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter a markup from 0 to 500'**
+  String get markupInvalid;
+
+  /// No description provided for @save.
+  ///
+  /// In en, this message translates to:
+  /// **'Save'**
+  String get save;
+
+  /// No description provided for @settingsSaved.
+  ///
+  /// In en, this message translates to:
+  /// **'Settings saved'**
+  String get settingsSaved;
+
+  /// No description provided for @commissionLine.
+  ///
+  /// In en, this message translates to:
+  /// **'Commission: {profit}% of profit ({price}% of the price on products you ship yourself) · Status: {status}'**
+  String commissionLine(String profit, String price, String status);
+
+  /// No description provided for @shopMediaOnWeb.
+  ///
+  /// In en, this message translates to:
+  /// **'The logo, cover and shop sections are edited in the Seller Center on the website.'**
+  String get shopMediaOnWeb;
+
+  /// No description provided for @yourShopInKinan.
+  ///
+  /// In en, this message translates to:
+  /// **'Your shop in Kinan Shop'**
+  String get yourShopInKinan;
+
+  /// No description provided for @yourShopInKinanBody.
+  ///
+  /// In en, this message translates to:
+  /// **'See your store the way customers do.'**
+  String get yourShopInKinanBody;
+
+  /// No description provided for @viewShop.
+  ///
+  /// In en, this message translates to:
+  /// **'View shop'**
+  String get viewShop;
+
+  /// No description provided for @displayPrefs.
+  ///
+  /// In en, this message translates to:
+  /// **'Display preferences'**
+  String get displayPrefs;
+
+  /// No description provided for @statsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Last 30 days'**
+  String get statsTitle;
+
+  /// No description provided for @statsLine.
+  ///
+  /// In en, this message translates to:
+  /// **'{views} views · {orders} orders · {revenue}'**
+  String statsLine(int views, int orders, String revenue);
+
+  /// No description provided for @statProduct.
+  ///
+  /// In en, this message translates to:
+  /// **'Product'**
+  String get statProduct;
+
+  /// No description provided for @statViews.
+  ///
+  /// In en, this message translates to:
+  /// **'Views'**
+  String get statViews;
+
+  /// No description provided for @statOrders.
+  ///
+  /// In en, this message translates to:
+  /// **'Orders'**
+  String get statOrders;
+
+  /// No description provided for @statConversion.
+  ///
+  /// In en, this message translates to:
+  /// **'Conversion'**
+  String get statConversion;
+
+  /// No description provided for @statsEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'Views of your products will appear here.'**
+  String get statsEmpty;
+
+  /// No description provided for @statsChartLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Views per day'**
+  String get statsChartLabel;
 }
 
 class _SellerLocalizationsDelegate extends LocalizationsDelegate<SellerLocalizations> {

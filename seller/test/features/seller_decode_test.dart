@@ -4,6 +4,7 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:kinan_seller/features/auth/data/seller_auth_repository_impl.dart';
 import 'package:kinan_seller/features/auth/domain/seller_account.dart';
+import 'package:kinan_seller/features/dashboard/data/seller_stats_repository_impl.dart';
 import 'package:kinan_seller/features/earnings/data/seller_earnings_repository_impl.dart';
 import 'package:kinan_seller/features/orders/data/seller_orders_repository_impl.dart';
 import 'package:kinan_seller/features/products/data/seller_products_repository_impl.dart';
@@ -63,5 +64,26 @@ void main() {
     expect(SellerAuthRepositoryImpl.account(sellerUser(role: 'kinan_store')).isSeller, isTrue);
     expect(SellerAuthRepositoryImpl.account(sellerUser(role: 'customer')).isSeller, isFalse);
     expect(SellerAuthRepositoryImpl.account(sellerUser(mustChange: true)).mustChangePassword, isTrue);
+  });
+
+  test('stats: days in order, conversion may be missing, money in minor units', () {
+    final st = SellerStatsRepositoryImpl.decode(JsonReader(stats()));
+    expect(st.perDay.map((d) => d.$1), ['2026-12-01', '2026-12-02']);
+    expect(st.revenue.minor, 5997);
+    expect(st.products.first.conversion, 3);
+    expect(st.products.last.conversion, isNull);
+  });
+
+  test('shop settings fields are read and written with the website names', () {
+    final s = SellerAuthRepositoryImpl.decodeShop(JsonReader(shop()));
+    expect(s.returnPolicy, 'Returns within 7 days if damaged.');
+    expect(s.defaultMarkupPct, 30);
+    expect(s.commissionPct, 8);
+    expect(const ShopSettings(shopName: ' A ', description: 'd', returnPolicy: 'r', defaultMarkupPct: 12.5).toJson(), {
+      'shop_name': 'A',
+      'description': 'd',
+      'return_policy': 'r',
+      'default_markup_pct': 12.5,
+    });
   });
 }

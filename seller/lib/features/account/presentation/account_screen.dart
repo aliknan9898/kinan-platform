@@ -11,7 +11,9 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../core/seller_ui.dart';
 import '../../../l10n/seller_localizations.dart';
+import '../../auth/domain/seller_account.dart';
 import '../../auth/seller_auth_module.dart';
+import 'shop_settings_form.dart';
 
 /// Shop and sign-in details, language and theme (same device keys as the website), links to the Seller Center,
 /// Seller Terms and Privacy Policy, and sign out (erases the session from the phone).
@@ -39,24 +41,60 @@ class AccountScreen extends ConsumerWidget {
           ),
         ),
         const SizedBox(height: AppSpacing.lg),
-        KField(
-          label: t.language,
-          child: KSegmented<String>(
-            values: const ['en', 'ar'],
-            labels: const ['English', 'العربية'],
-            selected: ref.watch(appLanguageProvider),
-            onChanged: (v) => ref.read(appLanguageProvider.notifier).set(v),
+        // Website Account page: collapsible groups, "Shop settings" first.
+        if (shop != null) ...[
+          KDisclosure(
+            key: const Key('account.settings'),
+            title: t.shopSettings,
+            children: [
+              ShopSettingsForm(key: ValueKey('settings.${shop.id}'), shop: shop),
+              if (shop.status == ShopStatus.active)
+                Row(
+                  children: [
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(t.yourShopInKinan, style: type.body(weight: FontWeight.w700)),
+                          Text(t.yourShopInKinanBody, style: type.body(size: 13, color: k.muted)),
+                        ],
+                      ),
+                    ),
+                    KButton(
+                      key: const Key('account.viewShop'),
+                      label: t.viewShop,
+                      small: true,
+                      variant: KButtonVariant.ghost,
+                      onPressed: () => open('/shop#/s/${Uri.encodeComponent(shop.id)}'),
+                    ),
+                  ],
+                ),
+            ],
           ),
-        ),
-        const SizedBox(height: AppSpacing.md),
-        KField(
-          label: t.theme,
-          child: KSegmented<ThemeMode>(
-            values: const [ThemeMode.light, ThemeMode.dark],
-            labels: [t.themeLight, t.themeDark],
-            selected: ref.watch(themeModeProvider),
-            onChanged: (v) => ref.read(themeModeProvider.notifier).set(v),
-          ),
+          const SizedBox(height: AppSpacing.md),
+        ],
+        KDisclosure(
+          title: t.displayPrefs,
+          children: [
+            KField(
+              label: t.language,
+              child: KSegmented<String>(
+                values: const ['en', 'ar'],
+                labels: const ['English', 'العربية'],
+                selected: ref.watch(appLanguageProvider),
+                onChanged: (v) => ref.read(appLanguageProvider.notifier).set(v),
+              ),
+            ),
+            KField(
+              label: t.theme,
+              child: KSegmented<ThemeMode>(
+                values: const [ThemeMode.light, ThemeMode.dark],
+                labels: [t.themeLight, t.themeDark],
+                selected: ref.watch(themeModeProvider),
+                onChanged: (v) => ref.read(themeModeProvider.notifier).set(v),
+              ),
+            ),
+          ],
         ),
         const SizedBox(height: AppSpacing.lg),
         KPanel(

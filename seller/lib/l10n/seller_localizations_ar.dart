@@ -436,4 +436,83 @@ class SellerLocalizationsAr extends SellerLocalizations {
 
   @override
   String get retry => 'حاول مرة أخرى';
+
+  @override
+  String get shopSettings => 'إعدادات المتجر';
+
+  @override
+  String get shopName => 'اسم المتجر';
+
+  @override
+  String get shopNameRequired => 'أدخل اسم متجرك';
+
+  @override
+  String get shopDescription => 'وصف المتجر';
+
+  @override
+  String get shopDescriptionHint => 'ماذا تبيع ولماذا سيحبه العملاء';
+
+  @override
+  String get returnPolicy => 'سياسة الإرجاع';
+
+  @override
+  String get returnPolicyNote => 'تظهر في صفحة متجرك وفي كل منتج. اجعلها واضحة — الإرجاع الدولي مكلف.';
+
+  @override
+  String get defaultMarkup => 'نسبة الربح الافتراضية على تكلفة المورد (%)';
+
+  @override
+  String get markupInvalid => 'أدخل نسبة من 0 إلى 500';
+
+  @override
+  String get save => 'حفظ';
+
+  @override
+  String get settingsSaved => 'تم حفظ الإعدادات';
+
+  @override
+  String commissionLine(String profit, String price, String status) {
+    return 'العمولة: $profit٪ من الربح ($price٪ من السعر على المنتجات التي تشحنها بنفسك) · الحالة: $status';
+  }
+
+  @override
+  String get shopMediaOnWeb => 'يُعدَّل الشعار والغلاف وأقسام المتجر من مركز البائع على الموقع.';
+
+  @override
+  String get yourShopInKinan => 'متجرك في متجر كنان';
+
+  @override
+  String get yourShopInKinanBody => 'شاهد متجرك كما يراه العملاء.';
+
+  @override
+  String get viewShop => 'عرض المتجر';
+
+  @override
+  String get displayPrefs => 'تفضيلات العرض';
+
+  @override
+  String get statsTitle => 'آخر 30 يوماً';
+
+  @override
+  String statsLine(int views, int orders, String revenue) {
+    return '$views مشاهدة · $orders طلب · $revenue';
+  }
+
+  @override
+  String get statProduct => 'المنتج';
+
+  @override
+  String get statViews => 'المشاهدات';
+
+  @override
+  String get statOrders => 'الطلبات';
+
+  @override
+  String get statConversion => 'التحويل';
+
+  @override
+  String get statsEmpty => 'ستظهر هنا مشاهدات منتجاتك.';
+
+  @override
+  String get statsChartLabel => 'المشاهدات في اليوم';
 }

@@ -19,6 +19,11 @@ Map<String, dynamic> shop({String status = 'active', bool termsOk = true, Map<St
   'terms_ok': termsOk,
   'terms_version': '2026-11',
   'verification': ?verification,
+  'description': 'Handmade mugs',
+  'return_policy': 'Returns within 7 days if damaged.',
+  'default_markup_pct': 30,
+  'profit_commission_pct': 20,
+  'commission_pct': 8,
 };
 
 Map<String, dynamic> order({String id = 'ord_0000abcd1234', String status = 'paid', Map<String, dynamic>? purchase}) => {
@@ -78,5 +83,18 @@ Map<String, dynamic> earnings() => {
   ],
   'payouts': [
     {'status': 'paid', 'amount': 100, 'created_at': '2026-11-20T10:00:00Z'},
+  ],
+};
+
+Map<String, dynamic> stats() => {
+  'days': 30,
+  'views': 120,
+  'orders': 3,
+  'revenue': 59.97,
+  'currency': 'usd',
+  'per_day': {'2026-12-02': 40, '2026-12-01': 80},
+  'products': [
+    {'id': 'p1', 'title': 'Blue mug p1', 'views': 100, 'orders': 3, 'units': 4, 'revenue': 59.97, 'conversion': 3},
+    {'id': 'p2', 'title': 'Blue mug p2', 'views': 0, 'orders': 0, 'units': 0, 'revenue': 0, 'conversion': null},
   ],
 };

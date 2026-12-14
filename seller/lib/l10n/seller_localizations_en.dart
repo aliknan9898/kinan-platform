@@ -438,4 +438,83 @@ class SellerLocalizationsEn extends SellerLocalizations {
 
   @override
   String get retry => 'Try again';
+
+  @override
+  String get shopSettings => 'Shop settings';
+
+  @override
+  String get shopName => 'Shop name';
+
+  @override
+  String get shopNameRequired => 'Enter your shop name';
+
+  @override
+  String get shopDescription => 'Shop description';
+
+  @override
+  String get shopDescriptionHint => 'What you sell and why customers will love it';
+
+  @override
+  String get returnPolicy => 'Return policy';
+
+  @override
+  String get returnPolicyNote => 'Shown on your shop page and on every product. Keep it clear — international returns are expensive.';
+
+  @override
+  String get defaultMarkup => 'Default markup on supplier cost (%)';
+
+  @override
+  String get markupInvalid => 'Enter a markup from 0 to 500';
+
+  @override
+  String get save => 'Save';
+
+  @override
+  String get settingsSaved => 'Settings saved';
+
+  @override
+  String commissionLine(String profit, String price, String status) {
+    return 'Commission: $profit% of profit ($price% of the price on products you ship yourself) · Status: $status';
+  }
+
+  @override
+  String get shopMediaOnWeb => 'The logo, cover and shop sections are edited in the Seller Center on the website.';
+
+  @override
+  String get yourShopInKinan => 'Your shop in Kinan Shop';
+
+  @override
+  String get yourShopInKinanBody => 'See your store the way customers do.';
+
+  @override
+  String get viewShop => 'View shop';
+
+  @override
+  String get displayPrefs => 'Display preferences';
+
+  @override
+  String get statsTitle => 'Last 30 days';
+
+  @override
+  String statsLine(int views, int orders, String revenue) {
+    return '$views views · $orders orders · $revenue';
+  }
+
+  @override
+  String get statProduct => 'Product';
+
+  @override
+  String get statViews => 'Views';
+
+  @override
+  String get statOrders => 'Orders';
+
+  @override
+  String get statConversion => 'Conversion';
+
+  @override
+  String get statsEmpty => 'Views of your products will appear here.';
+
+  @override
+  String get statsChartLabel => 'Views per day';
 }

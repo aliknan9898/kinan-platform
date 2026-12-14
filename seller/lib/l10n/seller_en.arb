@@ -200,5 +200,56 @@
   "sellerTerms": "Seller Terms",
   "privacy": "Privacy Policy",
   "signOut": "Sign out",
-  "retry": "Try again"
+  "retry": "Try again",
+  "shopSettings": "Shop settings",
+  "shopName": "Shop name",
+  "shopNameRequired": "Enter your shop name",
+  "shopDescription": "Shop description",
+  "shopDescriptionHint": "What you sell and why customers will love it",
+  "returnPolicy": "Return policy",
+  "returnPolicyNote": "Shown on your shop page and on every product. Keep it clear — international returns are expensive.",
+  "defaultMarkup": "Default markup on supplier cost (%)",
+  "markupInvalid": "Enter a markup from 0 to 500",
+  "save": "Save",
+  "settingsSaved": "Settings saved",
+  "commissionLine": "Commission: {profit}% of profit ({price}% of the price on products you ship yourself) · Status: {status}",
+  "@commissionLine": {
+    "placeholders": {
+      "profit": {
+        "type": "String"
+      },
+      "price": {
+        "type": "String"
+      },
+      "status": {
+        "type": "String"
+      }
+    }
+  },
+  "shopMediaOnWeb": "The logo, cover and shop sections are edited in the Seller Center on the website.",
+  "yourShopInKinan": "Your shop in Kinan Shop",
+  "yourShopInKinanBody": "See your store the way customers do.",
+  "viewShop": "View shop",
+  "displayPrefs": "Display preferences",
+  "statsTitle": "Last 30 days",
+  "statsLine": "{views} views · {orders} orders · {revenue}",
+  "@statsLine": {
+    "placeholders": {
+      "views": {
+        "type": "int"
+      },
+      "orders": {
+        "type": "int"
+      },
+      "revenue": {
+        "type": "String"
+      }
+    }
+  },
+  "statProduct": "Product",
+  "statViews": "Views",
+  "statOrders": "Orders",
+  "statConversion": "Conversion",
+  "statsEmpty": "Views of your products will appear here.",
+  "statsChartLabel": "Views per day"
 }

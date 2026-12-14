@@ -17,7 +17,7 @@ import '../../orders/presentation/order_card.dart';
 import '../dashboard_module.dart';
 import '../domain/seller_dashboard.dart';
 
-/// Website `dashboard()`: greeting, shop status banner, KPI tiles, "Needs attention", recent orders.
+/// Website `dashboard()`: greeting, shop status banner, KPI tiles, "Needs attention", last 30 days, recent orders.
 class DashboardScreen extends ConsumerWidget {
   const DashboardScreen({super.key});
 
@@ -32,6 +32,7 @@ class DashboardScreen extends ConsumerWidget {
           data: (d) => KPage(
             onRefresh: () {
               ref.invalidate(sellerShopProvider);
+              ref.invalidate(sellerStatsProvider);
               return ref.refresh(sellerDashboardProvider.future);
             },
             children: [_Body(d: d, shop: shop)],
@@ -143,6 +144,7 @@ class _Body extends ConsumerWidget {
             ],
           ),
         ),
+        const _StatsPanel(),
         const SizedBox(height: AppSpacing.md),
         KPanel(
           child: Column(
@@ -201,3 +203,120 @@ class _AttentionRow extends StatelessWidget {
     ),
   );
 }
+
+/// Website `#stats` panel: views · orders · revenue, a bar per day, the ten most viewed products.
+/// Like the website it disappears when the numbers cannot be loaded (the rest of the dashboard still works).
+class _StatsPanel extends ConsumerWidget {
+  const _StatsPanel();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final st = ref.watch(sellerStatsProvider).value;
+    if (st == null) return const SizedBox.shrink();
+    final t = SellerLocalizations.of(context);
+    final k = context.k;
+    final type = KinanType.of(context);
+    final max = st.perDay.fold<int>(1, (m, d) => d.$2 > m ? d.$2 : m);
+    final head = type.body(size: 12, weight: FontWeight.w700, color: k.muted);
+    final cell = type.body(size: 13);
+    return Padding(
+      padding: const EdgeInsetsDirectional.only(top: AppSpacing.md),
+      child: KPanel(
+        key: const Key('dashboard.stats'),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Wrap(
+              alignment: WrapAlignment.spaceBetween,
+              crossAxisAlignment: WrapCrossAlignment.center,
+              spacing: AppSpacing.sm,
+              children: [
+                Text(t.statsTitle, style: type.h3),
+                Text(t.statsLine(st.views, st.orders, formatMoney(st.revenue)), style: type.body(size: 13, color: k.muted)),
+              ],
+            ),
+            if (st.perDay.isNotEmpty)
+              Semantics(
+                label: t.statsChartLabel,
+                child: Padding(
+                  padding: const EdgeInsetsDirectional.symmetric(vertical: 10),
+                  child: SizedBox(
+                    height: 60,
+                    child: Row(
+                      crossAxisAlignment: CrossAxisAlignment.end,
+                      spacing: 2,
+                      children: [
+                        for (final (day, n) in st.perDay)
+                          Expanded(
+                            child: Tooltip(
+                              message: '$day: $n',
+                              child: FractionallySizedBox(
+                                heightFactor: (n / max).clamp(.04, 1.0),
+                                alignment: AlignmentDirectional.bottomCenter,
+                                child: DecoratedBox(
+                                  decoration: BoxDecoration(
+                                    color: k.jade.withValues(alpha: .75),
+                                    borderRadius: const BorderRadius.vertical(top: Radius.circular(3)),
+                                  ),
+                                  child: const SizedBox.expand(),
+                                ),
+                              ),
+                            ),
+                          ),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+            if (st.products.isEmpty)
+              Padding(
+                padding: const EdgeInsetsDirectional.only(top: AppSpacing.sm),
+                child: Text(t.statsEmpty, style: type.body(size: 13, color: k.muted)),
+              )
+            else
+              Table(
+                columnWidths: const {0: FlexColumnWidth(), 1: IntrinsicColumnWidth(), 2: IntrinsicColumnWidth(), 3: IntrinsicColumnWidth()},
+                defaultVerticalAlignment: TableCellVerticalAlignment.middle,
+                children: [
+                  TableRow(
+                    children: [
+                      for (final h in [t.statProduct, t.statViews, t.statOrders, t.statConversion])
+                        Padding(
+                          padding: const EdgeInsetsDirectional.fromSTEB(0, 6, 8, 6),
+                          child: Text(h, style: head),
+                        ),
+                    ],
+                  ),
+                  for (final p in st.products.take(10))
+                    TableRow(
+                      key: ValueKey('stats.${p.id}'),
+                      decoration: BoxDecoration(
+                        border: Border(top: BorderSide(color: k.line)),
+                      ),
+                      children: [
+                        Padding(
+                          padding: const EdgeInsetsDirectional.fromSTEB(0, 8, 8, 8),
+                          child: Text(p.title, maxLines: 2, overflow: TextOverflow.ellipsis, style: cell),
+                        ),
+                        Padding(
+                          padding: const EdgeInsetsDirectional.only(end: 8),
+                          child: Text('${p.views}', style: cell),
+                        ),
+                        Padding(
+                          padding: const EdgeInsetsDirectional.only(end: 8),
+                          child: Text('${p.orders}', style: cell),
+                        ),
+                        Text(p.conversion == null ? '—' : '${_pct(p.conversion!)}%', style: cell),
+                      ],
+                    ),
+                ],
+              ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// JavaScript number text, as the website prints it: 3 → "3", 2.5 → "2.5".
+String _pct(double v) => v == v.roundToDouble() ? v.toInt().toString() : v.toString();
