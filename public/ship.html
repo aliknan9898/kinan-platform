@@ -66,6 +66,15 @@
       <h2 id="resultsTitle" tabindex="-1">Delivery offers</h2>
       <p class="muted" id="status" role="status">Fill in the shipment to see prices and delivery times.</p>
       <p id="expiry" class="muted" hidden><span>Prices valid until</span> <time data-no-tr></time></p>
+      <div id="filters" hidden>
+        <label class="field">Collection<select id="mode">
+          <option value="any">Any method</option><option value="home">Home collection</option>
+          <option value="drop">Drop-off</option>
+        </select></label>
+        <label class="field">Maximum working days<input id="maxDays" type="number" min="0" step="1" inputmode="numeric"></label>
+        <button type="button" class="btn ghost sm" id="clearFilters">Clear filters</button>
+      </div>
+      <p role="status" id="matches" hidden>No offers match these filters.</p>
       <div id="sort" class="segment" role="group" aria-label="Sort offers" hidden>
         <button type="button" data-sort="price" aria-pressed="true">Lowest price</button>
         <button type="button" data-sort="speed" aria-pressed="false">Fastest delivery</button>
@@ -79,6 +88,7 @@
   <span>© 2026 KINAN COMMERCE LTD. All rights reserved. Company no. 17613327.</span>
   <nav class="row"><a href="/legal">Legal notice</a><a href="/privacy">Privacy</a></nav>
 </footer>
+<script src="/assets/ship-tools.js"></script>
 <script src="/assets/ship.js"></script>
 </body>
 </html>

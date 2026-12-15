@@ -34,6 +34,8 @@ The sender form collects contents, category and declared EUR value. The restrict
 
 Anonymous preview snapshots expire after 15 minutes or process restart. Only the random ID, service ID, final cents, currency, collection mode, delivery range and timestamps are retained in memory. Before booking, verify shipment binding and provider validity and use shared durable storage.
 
+Filters use collection mode and the upper working-day estimate. Badges refer to the original comparison.
+
 ## Adding a provider
 
 Create `src/ship/<name>Provider.js` exporting `{ id, services(), quote(shipment, { signal }) }`, return the rows described at the top of

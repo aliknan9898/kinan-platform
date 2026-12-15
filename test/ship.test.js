@@ -259,3 +259,14 @@ test('unique anonymous snapshots preserve prices until exactly 15 minutes', asyn
   now.mock.mockImplementation(() => 901000);
   assert.equal(records.get(a.quote_id), undefined);
 });
+
+test('collection and maximum days filter on the upper delivery bound', () => {
+  const { filterOffers } = require('../public/assets/ship-tools');
+  const home = offer({ pickup: true });
+  const drop = offer({ pickup: false, days_max: 4 });
+  const rows = [home, drop];
+  assert.deepEqual(filterOffers(rows, 'home', '2'), [home]);
+  assert.deepEqual(filterOffers(rows, 'drop', '3'), []);
+  assert.deepEqual(filterOffers(rows, 'drop', ''), [drop]);
+  assert.deepEqual(filterOffers(rows, 'any', ''), rows);
+});

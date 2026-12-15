@@ -134,6 +134,8 @@ Ship requests optionally accept `goods{description, category, value_minor}`. Whe
 
 Only `/api/ship/quotes` issues `quote_id`, `issued_at` and `expires_at` (Unix milliseconds) per offer. No retrieval or booking endpoint. Admin checks do not issue quotes.
 
+Collection and maximum-day filters run locally on `pickup` and `days_max` without requesting new prices.
+
 ## Partner API (B2B, server-to-server)
 
 Self-service: shops apply at `/partners` (`POST /api/partner/apply`, `GET /api/partner/info`); admins review under

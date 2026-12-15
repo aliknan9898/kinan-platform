@@ -65,6 +65,7 @@
   let expiryTimer;
   function reset(message = 'Fill in the shipment to see prices and delivery times.') {
     clearTimeout(expiryTimer);
+    $('#filters').hidden = $('#matches').hidden = true;
     $('#expiry').hidden = true;
     run += 1; result = null; chosen = null;
     $('#status').textContent = message;
@@ -73,7 +74,12 @@
   const money = (minor, currency) => new Intl.NumberFormat('en-GB', { style: 'currency', currency }).format(minor / 100);
   const days = (o) => (o.days_min === o.days_max ? (o.days_min === 1 ? '1 working day' : `${o.days_min} working days`) : `${o.days_min}–${o.days_max} working days`);
   function draw() {
-    const list = [...result.options].sort(sort === 'price'
+    const daysInput = $('#maxDays');
+    const visible = filterOffers(result.options, $('#mode').value, daysInput.value);
+    $('#matches').hidden = !result.options.length || visible.length > 0;
+    $('#sort').hidden = visible.length < 2;
+    if (!visible.some(o => o.id === chosen)) chosen = null;
+    const list = visible.sort(sort === 'price'
       ? (a, b) => a.price_minor - b.price_minor || a.days_max - b.days_max
       : (a, b) => a.days_max - b.days_max || a.days_min - b.days_min || a.price_minor - b.price_minor);
     document.querySelectorAll('[data-sort]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.sort === sort)));
@@ -98,6 +104,12 @@
       [a.value, b.value] = [b.value, a.value]; clearError(a); clearError(b);
     }
     reset();
+  };
+  $('#filters').oninput = () => { if (result) draw(); };
+  $('#clearFilters').onclick = () => {
+    $('#mode').value = 'any';
+    $('#maxDays').value = '';
+    if (result) draw();
   };
   $('#sort').onclick = (e) => { const b = e.target.closest('[data-sort]'); if (b && result) { sort = b.dataset.sort; draw(); } };
   $('#offers').onclick = (e) => {
@@ -137,7 +149,7 @@
       }
       $('#status').textContent = !n ? 'No offers are available for this shipment.'
         : `${n === 1 ? '1 offer' : `${n} offers`} · charged weight ${out.chargeable_kg} kg`;
-      $('#sort').hidden = n < 2; $('#customs').hidden = !n || !out.customs_expected;
+      $('#filters').hidden = !n; $('#customs').hidden = !n || !out.customs_expected;
       draw();
       $('#resultsTitle').focus({ preventScroll: true });
       $('#results').scrollIntoView({ block: 'start', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });

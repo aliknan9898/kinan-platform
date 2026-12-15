@@ -5,6 +5,13 @@
 (function () {
   if (!window.KinanLang) return;
   KinanLang.add({
+    'Collection': 'استلام الطرد',
+    'Any method': 'كل الطرق',
+    'Home collection': 'استلام من المنزل',
+    'Drop-off': 'التسليم في نقطة',
+    'Maximum working days': 'أقصى عدد لأيام العمل',
+    'Clear filters': 'مسح الفلاتر',
+    'No offers match these filters.': 'لا توجد عروض تطابق هذه الفلاتر.',
     'Prices valid until': 'الأسعار سارية حتى',
     'Prices expired. Compare again.': 'انتهت صلاحية الأسعار. قارن من جديد.',
     'Goods': 'البضائع',

@@ -37,3 +37,6 @@ html[dir="rtl"] #form legend { font-family: inherit; }
 .shipfoot a { padding-block: 8px; }
 :root[data-theme="dark"] .ship .pill.ok { color: #79d9a8; }
 :root[data-theme="dark"] .ship { --bad: #ff9b94; }
+
+#filters { display: grid; gap: 10px; grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: end; }
+#clearFilters { grid-column: 1 / -1; justify-self: start; }
