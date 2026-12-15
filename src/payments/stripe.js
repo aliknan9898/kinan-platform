@@ -35,9 +35,21 @@ async function stripe(path, params, idempotencyKey, method = 'POST') {
     body: method === 'POST' ? form(params || {}) : undefined,
     signal: AbortSignal.timeout(20000)
   });
-  const j = await res.json();
-  if (!res.ok) throw Object.assign(new Error(j.error?.message || 'Stripe error'), { status: 402, code: j.error?.code, param: j.error?.param });
+  const j = await res.json().catch(() => ({}));
+  if (!res.ok) throw stripeError(res.status, j.error);
   return j;
+}
+
+/**
+ * A Stripe error as the customer may see it. Card problems (declined, wrong CVC…) keep Stripe's own text, written for
+ * the cardholder; anything else (keys, setup, Stripe down) is logged and shown as a plain "try again later", so
+ * account details never reach the page. `stripe_message` keeps Stripe's text for code that checks it.
+ */
+function stripeError(httpStatus, err = {}) {
+  const card = err.type === 'card_error';
+  if (!card) console.warn(`[stripe] ${httpStatus} ${err.type || ''} ${err.code || ''}: ${err.message || 'no message'}`);
+  const message = card && err.message ? err.message : 'Card payments are not available right now. Please try again in a few minutes.';
+  return Object.assign(new Error(message), { status: card ? 402 : 502, httpStatus, code: err.code, type: err.type, param: err.param, stripe_message: err.message || '' });
 }
 
 /** What the customer pays: the order total in their currency (EUR / GBP) when it has one, else the sale currency. */
@@ -96,7 +108,8 @@ async function refund(order, amount, key = '') {
 
 // ---------- automatic setup: webhook endpoint + Apple Pay / Google Pay domain ----------
 const SETUP_ID = 'stripe_setup';
-const EVENTS = ['payment_intent.succeeded'];
+/** Events Kinan acts on: a payment went through, a chargeback was opened / decided, a charge was refunded. */
+const EVENTS = ['payment_intent.succeeded', 'charge.dispute.created', 'charge.dispute.closed', 'charge.refunded'];
 const keyMode = () => (config.stripeSecretKey.startsWith('sk_live') || config.stripeSecretKey.startsWith('rk_live') ? 'live' : 'test');
 const keyFingerprint = () => crypto.createHash('sha256').update(config.stripeSecretKey).digest('hex').slice(0, 16);
 const hookUrl = () => `${config.publicBaseUrl}/webhooks/stripe`;
@@ -108,31 +121,62 @@ function webhookSecrets() {
 }
 
 /**
- * With only the API keys set, create the webhook endpoint for this site (the signing secret is only shown at creation,
- * so it is stored) and register the domain for Apple Pay / Google Pay. Runs at start-up; does nothing once done.
+ * With only the API keys set, make sure this site's webhook endpoint exists and listens to [EVENTS], and register the
+ * domain for Apple Pay / Google Pay. Runs at start-up; does nothing once done.
+ *
+ * It never deletes an endpoint: deleting one to get a fresh signing secret would break every other server still using
+ * the old secret. An existing endpoint only gets its event list updated (its secret stays the same). When this server
+ * does not know the secret of an existing endpoint, it says so in the log: set STRIPE_WEBHOOK_SECRET to that endpoint's
+ * signing secret (Stripe Dashboard → Developers → Webhooks). Meanwhile payments are still confirmed when the buyer
+ * returns from paying, and by the hourly check.
  */
 async function setup() {
   if (demoMode() || !/^https:\/\//.test(config.publicBaseUrl)) return { skipped: true };
   const saved = db.settings.get(SETUP_ID);
   const fp = keyFingerprint();
-  if (saved && saved.key === fp && saved.url === hookUrl() && saved.webhook_secret && saved.domain_done) return { ok: true, mode: saved.mode };
-  const doc = { key: fp, mode: keyMode(), url: hookUrl(), webhook_secret: saved && saved.key === fp && saved.url === hookUrl() ? saved.webhook_secret : '', domain_done: Boolean(saved && saved.key === fp && saved.domain_done) };
-  if (!doc.webhook_secret && !config.stripeWebhookSecret) {
-    const list = await stripe('/webhook_endpoints?limit=100', null, null, 'GET');
-    for (const w of list.data || []) if (w.url === doc.url) await stripe(`/webhook_endpoints/${w.id}`, null, null, 'DELETE');
-    const w = await stripe('/webhook_endpoints', { url: doc.url, enabled_events: EVENTS, description: 'Kinan — payment confirmations' });
-    doc.webhook_secret = w.secret; doc.webhook_id = w.id;
+  const same = Boolean(saved && saved.key === fp && saved.url === hookUrl());
+  const events = EVENTS.join(',');
+  if (same && (saved.webhook_secret || config.stripeWebhookSecret) && saved.domain_done && saved.events === events) return { ok: true, mode: saved.mode };
+  const doc = { key: fp, mode: keyMode(), url: hookUrl(), webhook_secret: same ? saved.webhook_secret || '' : '', webhook_id: same ? saved.webhook_id : undefined, domain_done: Boolean(same && saved.domain_done), events: same ? saved.events : undefined };
+  const list = await stripe('/webhook_endpoints?limit=100', null, null, 'GET');
+  const found = (list.data || []).find((w) => w.url === doc.url);
+  if (found) {
+    doc.webhook_id = found.id;
+    const has = found.enabled_events || [];
+    if (!has.includes('*') && EVENTS.some((e) => !has.includes(e))) {
+      await stripe(`/webhook_endpoints/${found.id}`, { enabled_events: [...new Set([...has, ...EVENTS])] });
+      console.log(`[stripe] webhook endpoint ${found.id} now also receives: ${EVENTS.filter((e) => !has.includes(e)).join(', ')}`);
+    }
+    doc.events = events;
+    if (!doc.webhook_secret && !config.stripeWebhookSecret) {
+      console.warn(`[stripe] webhook endpoint ${found.id} exists but this server does not know its signing secret: set STRIPE_WEBHOOK_SECRET (Stripe Dashboard → Developers → Webhooks → ${doc.url} → Signing secret). It is not replaced automatically.`);
+    }
+  } else {
+    const w = await stripe('/webhook_endpoints', { url: doc.url, enabled_events: EVENTS, description: 'Kinan — payments, refunds and chargebacks' });
+    doc.webhook_secret = w.secret; doc.webhook_id = w.id; doc.events = events;
     console.log(`[stripe] webhook endpoint created (${doc.mode}) → ${doc.url}`);
   }
   if (!doc.domain_done) {
     try {
       await stripe('/payment_method_domains', { domain_name: new URL(config.publicBaseUrl).hostname, enabled: true });
       console.log('[stripe] domain registered for Apple Pay / Google Pay');
-    } catch (e) { if (!/already/i.test(e.message)) console.warn('[stripe] domain registration:', e.message); }
+    } catch (e) { if (!/already/i.test(e.stripe_message || e.message)) console.warn('[stripe] domain registration:', e.stripe_message || e.message); }
     doc.domain_done = true;
   }
   if (saved) db.settings.update(SETUP_ID, doc); else db.settings.insert({ id: SETUP_ID, ...doc });
-  return { ok: true, mode: doc.mode };
+  return { ok: true, mode: doc.mode, ...(doc.webhook_secret || config.stripeWebhookSecret ? {} : { webhook_secret_missing: true }) };
+}
+
+/** The Stripe account's own currency (its balance and payouts), read once. Null when it cannot be read. */
+let accountCurrencyCache = null;
+async function accountCurrency() {
+  if (demoMode()) return null;
+  if (accountCurrencyCache) return accountCurrencyCache;
+  try {
+    const a = await stripe('/account', null, null, 'GET');
+    if (/^[a-z]{3}$/.test(a.default_currency || '')) accountCurrencyCache = a.default_currency;
+  } catch (e) { console.warn('[stripe] could not read the account currency:', e.stripe_message || e.message); }
+  return accountCurrencyCache;
 }
 
 function status() {
@@ -165,7 +209,7 @@ const isTestPayment = (o) => o?.payment?.provider === 'demo' || (o?.payment?.pro
 const bad = (status, message) => Object.assign(new Error(message), { status });
 
 /** Stripe says the customer is gone: deleted, or it lives in another Stripe account / test-vs-live mode. */
-const missingCustomer = (e) => e && (e.code === 'resource_missing' || /no such customer/i.test(e.message || ''));
+const missingCustomer = (e) => e && (e.code === 'resource_missing' || /no such customer/i.test(e.stripe_message || e.message || ''));
 
 /**
  * The buyer's Stripe customer (created the first time). A saved id is tied to the Stripe key that made it:
@@ -261,4 +305,4 @@ async function checkoutUrl({ amount, currency, name, order_id, success_url, canc
   return s.url;
 }
 
-module.exports = { form, checkoutUrl, customerFor, deleteCustomer, cardSetup, listCards, removeCard, attachCustomer, chargeOf, isTestPayment, createPaymentIntent, retrieveIntent, retrieveBalanceTransaction, cancelIntent, refundIntent, refund, verifyWebhook, demoMode, toMinor, setup, status, webhookSecrets };
+module.exports = { EVENTS, accountCurrency, stripeError, form, checkoutUrl, customerFor, deleteCustomer, cardSetup, listCards, removeCard, attachCustomer, chargeOf, isTestPayment, createPaymentIntent, retrieveIntent, retrieveBalanceTransaction, cancelIntent, refundIntent, refund, verifyWebhook, demoMode, toMinor, setup, status, webhookSecrets };

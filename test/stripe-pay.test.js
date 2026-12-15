@@ -120,3 +120,55 @@ test('customers in the UK pay in GBP and in Europe in EUR; the order keeps USD i
   const eu = db.orders.get((await buy('MT')).body.id); assert.strictEqual(eu.charge.currency, 'eur');
   const us = db.orders.get((await buy('SA')).body.id); assert.strictEqual(us.charge, undefined);
 });
+
+function event(type, object) {
+  const body = JSON.stringify({ id: `evt_${type}_${object.id}_${Math.random()}`, type, data: { object } });
+  const t = Math.floor(Date.now() / 1000);
+  const sig = crypto.createHmac('sha256', 'whsec_t').update(`${t}.${body}`).digest('hex');
+  return api('POST', '/webhooks/stripe', body, null, { 'Stripe-Signature': `t=${t},v1=${sig}` });
+}
+const settle = () => new Promise((r) => setTimeout(r, 50));
+
+test('a chargeback holds the seller earnings of the order; won releases them, lost keeps them held', async () => {
+  const o = db.orders.find((x) => x.payment?.intent_id === 'pi_1');
+  const sale = () => db.ledger.all((l) => l.order_id === o.id && l.type === 'sale');
+  assert.ok(sale().length && sale().every((l) => l.status === 'pending_payout'));
+  const dispute = { id: 'dp_1', object: 'dispute', payment_intent: 'pi_1', charge: 'ch_1', amount: intents.pi_1.amount, currency: intents.pi_1.currency, reason: 'fraudulent', status: 'needs_response', evidence_details: { due_by: Math.floor(Date.now() / 1000) + 7 * 86400 } };
+
+  const bal = () => require('../src/services/money').sellerBalance(sale()[0].seller_id);
+  const pendingBefore = bal().pending;
+  const held = sale().reduce((a, l) => a + l.net, 0);
+  assert.strictEqual((await event('charge.dispute.created', dispute)).status, 200);
+  await settle();
+  assert.ok(sale().every((l) => l.status === 'on_hold_dispute' && l.held_from === 'pending_payout'));
+  assert.strictEqual(db.orders.get(o.id).dispute.id, 'dp_1');
+  assert.strictEqual(Math.round((pendingBefore - bal().pending) * 100), Math.round(held * 100), 'no longer counted as coming');
+  assert.strictEqual(Math.round(bal().on_hold * 100), Math.round(held * 100), 'shown to the seller as on hold');
+  // the same event again changes nothing
+  await event('charge.dispute.created', dispute); await settle();
+  assert.strictEqual(db.orders.get(o.id).timeline.filter((e) => e.event === 'card_dispute_opened').length, 1);
+
+  await event('charge.dispute.closed', { ...dispute, status: 'won' }); await settle();
+  assert.ok(sale().every((l) => l.status === 'pending_payout'), 'released');
+  assert.strictEqual(db.orders.get(o.id).dispute.status, 'won');
+
+  await event('charge.dispute.created', { ...dispute, id: 'dp_2', status: 'needs_response' }); await settle();
+  await event('charge.dispute.closed', { ...dispute, id: 'dp_2', status: 'lost' }); await settle();
+  assert.ok(sale().every((l) => l.status === 'dispute_lost'), 'kept on hold for Kinan to decide');
+});
+
+test('a refund made in Stripe is recorded on the order once, without touching earnings', async () => {
+  const o = db.orders.find((x) => x.payment?.intent_id === 'pi_1');
+  const before = JSON.stringify(db.ledger.all((l) => l.order_id === o.id));
+  const charge = { id: 'ch_1', object: 'charge', payment_intent: 'pi_1', amount: intents.pi_1.amount, amount_refunded: 500, refunded: false, currency: intents.pi_1.currency };
+  await event('charge.refunded', charge); await settle();
+  await event('charge.refunded', charge); await settle();
+  const x = db.orders.get(o.id);
+  assert.strictEqual(x.card_refunded, 500);
+  assert.strictEqual(x.timeline.filter((e) => e.event === 'card_refund_recorded').length, 1);
+  assert.strictEqual(JSON.stringify(db.ledger.all((l) => l.order_id === o.id)), before);
+});
+
+test('events Kinan does not act on are acknowledged and ignored', async () => {
+  assert.strictEqual((await event('customer.created', { id: 'cus_1' })).status, 200);
+});

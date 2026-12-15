@@ -93,14 +93,23 @@ async function processSupplierInbox() {
  * runs it again (and checkUnpaidCards() catches anything still missed).
  */
 const stripeRunning = new Set();
+/** Stripe events Kinan acts on (others are acknowledged and ignored). */
+const actedOn = (type) => type === 'payment_intent.succeeded' || Object.hasOwn(require('./services/stripeEvents').HANDLERS, type || '');
 async function processStripeItem(item) {
   if (!item || item.processed || stripeRunning.has(item.id)) return;
   stripeRunning.add(item.id);
   try {
-    const pi = item.msg?.payment_intent;
-    if (!pi) throw new Error('Missing persisted payment intent; manual reconciliation required');
-    if (String(pi?.metadata?.order_id || '').startsWith('gc_')) await require('./services/giftcards').paid(pi);
-    else await orders.stripePaid(pi);
+    const type = item.msg?.type;
+    const other = require('./services/stripeEvents').HANDLERS[type];
+    if (other) {
+      if (!item.msg.object) throw new Error('Missing persisted event object; manual reconciliation required');
+      await other(item.msg.object);
+    } else {
+      const pi = item.msg?.payment_intent;
+      if (!pi) throw new Error('Missing persisted payment intent; manual reconciliation required');
+      if (String(pi?.metadata?.order_id || '').startsWith('gc_')) await require('./services/giftcards').paid(pi);
+      else await orders.stripePaid(pi);
+    }
     db.inbox.update(item.id, { processed: true, processed_at: Date.now() });
     await db.flush();
   } catch (e) {
@@ -117,12 +126,13 @@ async function stripeHook(rawBody, headers) {
   const key = `msg_st_${evt.id}`;
   const seen = db.inbox.get(key);
   if (seen?.processed || stripeRunning.has(key)) return { status: 200, body: 'dup' };
-  if (!seen) db.inbox.insert({ id: key, source: 'stripe', msg: { type: evt.type, id: evt.id, ...(evt.type === 'payment_intent.succeeded' ? { payment_intent: evt.data?.object } : {}) }, processed: evt.type !== 'payment_intent.succeeded' });
+  const acted = actedOn(evt.type);
+  if (!seen) db.inbox.insert({ id: key, source: 'stripe', msg: { type: evt.type, id: evt.id, ...(evt.type === 'payment_intent.succeeded' ? { payment_intent: evt.data?.object } : acted ? { object: evt.data?.object } : {}) }, processed: !acted });
   try { await db.flush(); } catch (e) {
     console.error('[stripe] inbox persistence failed', e.message);
     return { status: 503, body: 'retry later' };
   }
-  if (evt.type === 'payment_intent.succeeded') {
+  if (acted) {
     // Persist before acknowledgement; process and replay asynchronously.
     void processStripeItem(db.inbox.get(key));
   }
@@ -155,7 +165,7 @@ async function processInbox() {
   running = true;
   try {
     // Recover acknowledged Stripe events left unfinished by a crash/restart.
-    for (const item of db.inbox.all((m) => m.source === 'stripe' && m.msg?.type === 'payment_intent.succeeded' && !m.processed)) {
+    for (const item of db.inbox.all((m) => m.source === 'stripe' && actedOn(m.msg?.type) && !m.processed)) {
       await processStripeItem(item);
     }
     for (const item of db.inbox.all((m) => m.source === 'taobao' && !m.processed)) {

@@ -10,7 +10,7 @@
  *    withdrawals to PayPal accounts are sent by Kinan with one tap, or automatically on payout days.
  *  - Stripe Connect (Express): the seller opens a Stripe account from the Seller Center; Stripe checks their identity
  *    and their bank account or debit card (Visa / Mastercard) — no test payment needed. Withdrawals are sent as Stripe
- *    transfers (STRIPE_PAYOUT_CURRENCY, default eur = the Stripe balance currency).
+ *    transfers (STRIPE_PAYOUT_CURRENCY, default: the Stripe account's own currency = its balance currency).
  *  - Bank (IBAN), Payoneer and Wise are paid by hand on payout days (Kinan's admin lists what is due).
  */
 const crypto = require('crypto');
@@ -153,7 +153,9 @@ async function stripeRefresh(seller) {
   return info;
 }
 async function stripeTransfer({ account, amount, id, note }) {
-  const cur = String(process.env.STRIPE_PAYOUT_CURRENCY || 'eur').toLowerCase();
+  // Transfers come out of Kinan's Stripe balance, which is held in the account's own currency (GBP for the UK
+  // account): use it unless STRIPE_PAYOUT_CURRENCY says otherwise. A currency the balance does not hold fails at Stripe.
+  const cur = String(process.env.STRIPE_PAYOUT_CURRENCY || (await require('../payments/stripe').accountCurrency()) || 'gbp').toLowerCase();
   const base = config.currency.toLowerCase(); let value = amount;
   if (cur !== base) { const r = require('./fx').chargeRate(cur.toUpperCase()); if (!r) throw httpError(409, `No exchange rate for ${cur.toUpperCase()}`); value = amount * r; }
   const t = await stripeApi('/transfers', { amount: Math.round(value * 100), currency: cur, destination: account, description: note || 'Kinan earnings', metadata: { kinan_payout: id } }, 'POST', `tr_${id}`);
