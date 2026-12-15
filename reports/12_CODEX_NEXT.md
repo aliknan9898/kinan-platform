@@ -1,6 +1,6 @@
 # 12 — تسليم Codex: ما تبقّى لإكمال المشروع (تطبيق المتسوّق + تطبيق البائع)
 
-> 2026-12-15 seller update · [Report 13](13_SELLER_REVIEW.md) supersedes seller backlog and historical counts below. Shared packages are already separated. S-01–08 have native flows, including selected cancelled orders. S-10 screenshots predate the latest layout fixes. Capture new EN/AR light and dark screenshots with synthetic data. Verify the merged Android manifest on an authorized build, then validate iOS packaging. Do not dispatch the production-backed test APK. S-11–15 remain approval-only.
+> 2026-12-15 seller update · [Report 13](13_SELLER_REVIEW.md) supersedes seller backlog and historical counts below. Shared packages are already separated. S-01–08 have native flows, including selected cancelled orders. S-10 screenshots predate the latest layout fixes. Five primary views captured in EN/AR light and dark with synthetic data. Next compare nested forms and device screenshots. Verify the merged Android manifest on an authorized build, then validate iOS packaging. Do not dispatch the production-backed test APK. S-11–15 remain approval-only.
 
 
 > **للمالك:** انسخ "الرسالة الجاهزة" في آخر هذا الملف وألصقها في ChatGPT Codex. التعليمات بالإنجليزية لأنها أدق
@@ -11,7 +11,7 @@ State at hand-off — branch `feat/mobile-native-pwa-parity`, last commit `9496e
 | App | Folder | analyze | tests | CI |
 |---|---|---|---|---|
 | KINAN Shop (buyer) | `mobile/` | clean | 159 passed | mobile-ci green |
-| Kinan Seller | `seller/` | clean | 55 passed locally | See report 13 and the branch checks |
+| Kinan Seller | `seller/` | clean | 57 passed locally + 4 visual checks | See report 13 and the branch checks |
 | Backend | `src/` | — | CI "Tests" green | — |
 
 Already done (do not redo): buyer CX-01 … CX-08 (Codex), seller phase 1 (Claude: sign-in, temporary password,

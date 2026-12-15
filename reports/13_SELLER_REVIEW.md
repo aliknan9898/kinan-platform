@@ -6,6 +6,111 @@
 
 Production impact: none
 
+## Follow-up · navigation and visual review
+
+أُضيف اختصار المظهر والحساب وزر الإضافة في شريط التنقل. اجتاز التطبيق 57 اختبارًا و4 اختبارات لالتقاط الصور ببيانات وهمية. هذه مقارنة بالصور السابقة للموقع وليست شهادة تطابق تام.
+
+The original report below describes the review through e5636a3. This follow-up compares the first viewport of the archived web panels in `cmp_seller_*.jpg` with new 390 × 844 Flutter captures. No website session was started. The datasets differ, so ignore names, amounts, row counts and missing product imagery in the fixtures. Archived full-page web captures may place fixed navigation below this crop.
+
+| Severity | Finding and remedy | Commit |
+|---|---|---|
+| P2 | `seller/tool/qa/native_shots_test.dart:31` requires actual HTTP. Added `seller/tool/qa/fake_shots_test.dart:32` and extracted `seller/test/support/backend.dart`. The QA run uses fake GET responses only, bundled fonts and the seller icon. | 6afd66e |
+| P2 | `seller/lib/routing/seller_shell.dart:40–56` lacked the theme toggle and shop shortcut in `public/seller.html:210`. Reuse the saved theme and Account tab. | d9109fa |
+| P2 | `seller/lib/routing/seller_shell.dart:69–91` omitted Add from the mobile navigation in `public/seller.html:190,212`. Open the existing picker without changing tab or submitting. The English label Dashboard wrapped at 390 px, so compact layouts use Home. | c344639 |
+
+The five screens below show archived web English, new English light, Arabic light, English dark and Arabic dark from left to right. The dashboard still uses a read-only supplier notice. Product selection is page-scoped. The orders privacy note precedes the list. Earnings explains the flow vertically. Account retains native preferences and omits restricted integrations. No new permissions, publishing endpoints, payments or production changes.
+
+### Dashboard
+
+![dashboard comparison](screenshots/review_seller_dashboard.jpg)
+
+### Products
+
+![products comparison](screenshots/review_seller_products.jpg)
+
+### Orders
+
+![orders comparison](screenshots/review_seller_orders.jpg)
+
+### Earnings
+
+![earnings comparison](screenshots/review_seller_earnings.jpg)
+
+### Account
+
+![account comparison](screenshots/review_seller_account.jpg)
+
+### Follow-up checks
+
+From seller/, `KINAN_QA_OUT=/tmp/seller-qa flutter test tool/qa/fake_shots_test.dart` returned `00:02 +4: All tests passed!` after allowing the test runner to bind a local socket. The following are the exact result lines before each commit. Test progress omitted.
+
+#### 6afd66e
+
+```text
+$ dart format --line-length 140 lib test
+Formatted 58 files (0 changed) in 0.16 seconds.
+$ flutter analyze
+Analyzing seller...
+No issues found! (ran in 0.8s)
+$ flutter test
+00:09 +55: All tests passed!
+$ python3 -I tool/check_seller_compliance.py
+Seller compliance check passed (81 files scanned; INTERNET-only manifest; no secrets).
+Seller feature boundaries OK.
+Seller privacy manifest and Runner resource reference OK.
+```
+
+#### d9109fa
+
+```text
+$ dart format --line-length 140 lib test
+Formatted lib/routing/seller_shell.dart
+Formatted test/features/seller_flows_test.dart
+Formatted 58 files (2 changed) in 0.23 seconds.
+$ flutter analyze
+Analyzing seller...
+No issues found! (ran in 1.5s)
+$ flutter test
+00:11 +56: All tests passed!
+$ python3 -I tool/check_seller_compliance.py
+Seller compliance check passed (81 files scanned; INTERNET-only manifest; no secrets).
+Seller feature boundaries OK.
+Seller privacy manifest and Runner resource reference OK.
+```
+
+#### c344639
+
+```text
+$ dart format --line-length 140 lib test
+Formatted lib/routing/seller_shell.dart
+Formatted 58 files (1 changed) in 0.17 seconds.
+$ flutter analyze
+Analyzing seller...
+No issues found! (ran in 1.9s)
+$ flutter test
+00:11 +57: All tests passed!
+$ python3 -I tool/check_seller_compliance.py
+Seller compliance check passed (81 files scanned; INTERNET-only manifest; no secrets).
+Seller feature boundaries OK.
+Seller privacy manifest and Runner resource reference OK.
+```
+
+#### Visual report commit
+
+```text
+$ dart format --line-length 140 lib test
+Formatted 58 files (0 changed) in 0.21 seconds.
+$ flutter analyze
+Analyzing seller...
+No issues found! (ran in 1.1s)
+$ flutter test
+00:11 +57: All tests passed!
+$ python3 -I tool/check_seller_compliance.py
+Seller compliance check passed (81 files scanned; INTERNET-only manifest; no secrets).
+Seller feature boundaries OK.
+Seller privacy manifest and Runner resource reference OK.
+```
+
 ## Scope and evidence
 
 Base `748fcee`, branch `feat/mobile-native-pwa-parity`. Flutter 3.50.3 and Dart 3.14.3 on Linux. Only seller code and reports changed. The comparison uses source, the existing S-10 notes and fake-adapter widget tests. No new screenshots, browser sessions, production access, real supplier requests, device runs, signing or uploads. This is not a pixel-match certification. Shared packages and mobile were unchanged.
