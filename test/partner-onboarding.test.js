@@ -156,10 +156,12 @@ test('public Seller pages connect both languages to the partner portal and downl
   assert.match(sitemap, /\/partners<\/loc>/);
 });
 
-test('partner FAQ dark background overrides its default surface', async () => {
-  const page = await (await call('/partners')).text();
-  const base = page.indexOf('details { background: #fff;');
-  const dark = page.indexOf('@media (prefers-color-scheme: dark)');
-  assert.ok(base >= 0 && dark > base);
-  assert.match(page.slice(dark, page.indexOf('</style>', dark)), /details \{ background: #192f26; \}/);
+test('public pages open light: no page follows the system dark-mode setting', () => {
+  // Owner decision: the first appearance is always light; dark is only the user's own choice in Preferences.
+  const fs = require('fs');
+  const path = require('path');
+  const dir = path.join(__dirname, '..', 'public');
+  const pages = fs.readdirSync(dir).filter((f) => f.endsWith('.html'));
+  for (const f of pages) assert.doesNotMatch(fs.readFileSync(path.join(dir, f), 'utf8'), /prefers-color-scheme:\s*dark/, f);
+  assert.doesNotMatch(fs.readFileSync(path.join(dir, 'assets', 'theme.js'), 'utf8'), /prefers-color-scheme/);
 });

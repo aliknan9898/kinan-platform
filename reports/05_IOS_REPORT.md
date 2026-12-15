@@ -12,8 +12,8 @@
 ## Build status
 | Artifact | Status | Reason |
 |---|---|---|
-| IPA | ⛔ **not built** | iOS builds need macOS + Xcode; this session runs on Linux. No IPA exists. |
-| Unsigned archive in CI | available, not run | `mobile-ci.yml` job `ios-archive` (`macos-15`, `flutter build ipa --no-codesign`) runs on pull requests or manual dispatch. Not triggered: macOS runner minutes may be billed, which needs owner approval. |
+| IPA (signed) | ⛔ **not built** | Needs Apple signing (certificate + profile). No signed IPA exists. |
+| Unsigned archive in CI | ✅ built 2026-12-15 (owner approval) | `mobile-ci` run 49431800029, job `ios-archive` (`macos-15`, `flutter build ipa --no-codesign`) on `77c96d3`: success, xcarchive present with its bundle id. Unsigned: cannot be installed or uploaded. Not kept. |
 | TestFlight | ⛔ needs owner | Apple Developer account, distribution certificate, provisioning profile, App Store Connect record, owner approval to upload. |
 
 ## Missing for the App Store

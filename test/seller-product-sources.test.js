@@ -141,3 +141,70 @@ test('a Kinan shop hash link offers pricing only when the listing has a catalogu
   assert.deepEqual(requests, []);
   assert.match(element('#product-link-error').textContent, /Paste the link of a product page/);
 });
+
+// One add-product box: the supplier tiles are gone; search by keywords or by photo opens the Kinan catalogue.
+function mountSearch(recognize) {
+  const view = {};
+  const elements = new Map();
+  const element = (selector) => {
+    if (!elements.has(selector)) elements.set(selector, { isConnected: true, value: '', classList: { toggle() {} }, setAttribute() {}, removeAttribute() {} });
+    return elements.get(selector);
+  };
+  const requests = [];
+  const context = {
+    URL, URLSearchParams,
+    location: { hash: '#/add' },
+    KinanLang: { t: (x) => x },
+    $: (selector) => selector === '#view' ? view : element(selector),
+    $$: () => [],
+    cfg: {}, shop: { supplier_imports: true, product_sources: [{ id: 'taobao', label: 'Taobao / Tmall', panel: 'taobao' }, { id: 'kinan', label: 'Browse the Kinan catalogue', href: '#/catalog' }] },
+    esc: String, wireConnect() {},
+    async api(route, method, body) {
+      if (route === '/api/seller/ebay') return { products: [] };
+      requests.push([route, method, JSON.parse(JSON.stringify(body))]);
+      return recognize(body);
+    },
+  };
+  vm.runInNewContext(importer + '\naddStart();', context);
+  context.sellerSearchPhoto = async () => 'data:image/jpeg;base64,AAAA';
+  return { context, view, element, requests };
+}
+
+test('the add page shows one box: no supplier tiles, manual and spreadsheet stay', () => {
+  const { view } = mountSearch(() => ({}));
+  for (const label of ['Taobao / Tmall', 'Browse the Kinan catalogue', 'data-product-tool="taobao"']) assert.ok(!view.innerHTML.includes(label), label);
+  assert.ok(view.innerHTML.includes('Add manually'));
+  assert.ok(view.innerHTML.includes('Upload a spreadsheet'));
+  assert.ok(view.innerHTML.includes('id="product-link"'));
+  assert.ok(view.innerHTML.includes('id="product-search"'));
+  assert.ok(view.innerHTML.includes('id="product-photo"'));
+});
+
+test('keyword search opens the Kinan catalogue with the words', () => {
+  const { context, element } = mountSearch(() => ({}));
+  element('#product-search').value = '  desk lamp ';
+  element('#product-search-form').onsubmit({ preventDefault() {} });
+  assert.equal(context.location.hash, '#/catalog?q=desk+lamp');
+  element('#product-search').value = '';
+  element('#product-search-form').onsubmit({ preventDefault() {} });
+  assert.equal(context.location.hash, '#/catalog');
+});
+
+test('photo search sends the photo for recognition, then searches the catalogue with the result', async () => {
+  const { context, element, requests } = mountSearch(() => ({ query: 'ceramic table lamp', alternatives: [] }));
+  const photo = element('#product-photo');
+  photo.files = [{ type: 'image/jpeg' }];
+  await photo.onchange();
+  assert.deepEqual(requests, [['/api/search/image', 'POST', { image: 'data:image/jpeg;base64,AAAA' }]]);
+  assert.equal(context.location.hash, '#/catalog?q=ceramic+table+lamp');
+  assert.equal(photo.value, '', 'the same photo can be chosen again');
+});
+
+test('a photo with no recognised product shows a message and stays on the page', async () => {
+  const { context, element } = mountSearch(() => ({ message: 'Try a clearer photo' }));
+  const photo = element('#product-photo');
+  photo.files = [{ type: 'image/png' }];
+  await photo.onchange();
+  assert.equal(context.location.hash, '#/add');
+  assert.equal(element('#product-search-error').textContent, 'Try a clearer photo');
+});

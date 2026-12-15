@@ -91,6 +91,12 @@
   @media (min-width: 761px) { .oacts .btn { flex: 0 0 auto; } }
   .mtop .row { flex-wrap: nowrap; min-width: 0; }
   .mtop .row a.btn { max-width: 38vw; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; display: inline-block; }
+  /* Store icon (the same one shop.html uses for Seller Center): opens Kinan Shop */
+  .shopbtn { display: inline-grid; place-items: center; width: 40px; height: 40px; border-radius: 50%; color: var(--jade); text-decoration: none; flex: none; }
+  .shopbtn:hover { background: var(--chip); }
+  .shopbtn svg { width: 22px; height: 22px; }
+  .side .shopbtn { color: var(--nav-ink); width: auto; height: auto; border-radius: 10px; display: inline-flex; gap: 8px; padding: 6px 8px; font-size: 14px; justify-self: start; }
+  .side .shopbtn:hover { background: rgba(255,255,255,.1); }
   .mtop { position: sticky; top: 0; z-index: 20; display: flex; align-items: center; justify-content: space-between; padding: 10px 16px; background: var(--surface); border-bottom: 1px solid var(--line); }
   .content { padding: 22px clamp(16px, 3vw, 36px) 40px; max-width: 1120px; width: 100%; min-width: 0; display: grid; grid-template-columns: minmax(0, 1fr); gap: 20px; align-content: start; }
   .head { display: flex; justify-content: space-between; align-items: end; gap: 12px; flex-wrap: wrap; }
@@ -199,15 +205,17 @@ function marginPct(price, cny) { const c = costInSale(cny); return price > 0 ? M
 const marginCls = (m) => m === null ? '' : m < 10 ? 'bad' : m < 25 ? 'warn' : 'ok';
 
 // ---------- shell ----------
+// The store icon shop.html shows for Seller Center; here it goes the other way, to Kinan Shop.
+const SHOP_ICON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.5 9.5 5 4.5h14l1.5 5"/><path d="M3.5 9.5a2.8 2.8 0 0 0 5.6 0 2.9 2.9 0 0 0 5.8 0 2.8 2.8 0 0 0 5.6 0"/><path d="M5 12v7.5h14V12"/><path d="M10 19.5v-4.5h4v4.5"/></svg>';
 function shell() {
   const h = location.hash || '#/';
   const isOn = (href) => href === '#/' ? h === '#/' || h === '#' : h.startsWith(href);
   $('#app').innerHTML = `<div class="shell">
     <aside class="side desk-only">${K.brand('Seller Center')}
       <nav>${NAV.map(([href, t, ic]) => `<a href="${href}" class="${isOn(href) ? 'on' : ''}">${ic}${t}</a>`).join('')}</nav>
-      <div class="foot"><div class="small"><b>${esc(shop?.shop_name || '')}</b><div class="muted">${esc(me.email)}</div></div><div class="row">${KinanTheme.button('btn ghost sm')}<button class="btn ghost sm" data-out>Sign out</button></div></div>
+      <div class="foot"><a class="shopbtn" href="/shop" id="nav-shop-side" title="${esc(KinanLang.t('Kinan Shop'))}">${SHOP_ICON}<span>${esc(KinanLang.t('Kinan Shop'))}</span></a><div class="small"><b>${esc(shop?.shop_name || '')}</b><div class="muted">${esc(me.email)}</div></div><div class="row"><button class="btn ghost sm" data-out>Sign out</button></div></div>
     </aside>
-    <div><div class="mtop mob-only">${K.brand('Seller')}<span class="row" style="gap:6px">${KinanTheme.button('btn sm ghost')}<a class="btn sm quiet" href="#/settings">${esc((shop?.shop_name || '').slice(0, 18))}</a></span></div>
+    <div><div class="mtop mob-only">${K.brand('Seller')}<span class="row" style="gap:6px"><a class="shopbtn" href="/shop" id="nav-shop" aria-label="${esc(KinanLang.t('Kinan Shop'))}" title="${esc(KinanLang.t('Kinan Shop'))}">${SHOP_ICON}</a><a class="btn sm quiet" href="#/settings">${esc((shop?.shop_name || '').slice(0, 18))}</a></span></div>
     <main class="content" id="view"></main>${K.footer(cfg.operator)}</div></div>
     <nav class="tabbar">${NAV.map(([href, t, ic]) => `<a href="${href}" class="${isOn(href) ? 'on' : ''}">${ic}${t === 'Add product' ? 'Add' : t}</a>`).join('')}</nav>`;
   document.body.classList.add('has-tabbar');
@@ -493,6 +501,23 @@ function classifyProductLink(text) {
   return { link: url.href, source: source || 'external' };
 }
 
+const PHOTO_ICON = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg>';
+// A JPEG copy of at most 900 px for photo search (as the shop's camera search sends it).
+function sellerSearchPhoto(file, max = 900, quality = 0.82) {
+  return new Promise((resolve, reject) => {
+    if (!/^image\/(jpeg|png|webp)$/.test(file.type || '')) { reject(new Error(KinanLang.t('Choose a JPEG, PNG or WebP photo.'))); return; }
+    const img = new Image(); const url = URL.createObjectURL(file);
+    img.onload = () => {
+      const k = Math.min(1, max / Math.max(img.width, img.height));
+      const c = document.createElement('canvas'); c.width = Math.round(img.width * k); c.height = Math.round(img.height * k);
+      c.getContext('2d').drawImage(img, 0, 0, c.width, c.height); URL.revokeObjectURL(url);
+      resolve(c.toDataURL('image/jpeg', quality));
+    };
+    img.onerror = () => { URL.revokeObjectURL(url); reject(new Error(KinanLang.t('This photo could not be opened'))); };
+    img.src = url;
+  });
+}
+
 let externalProductDraft = null;
 function productToolCard({ id, label, logo, panel, href, available }, icon = '') {
   const content = `<span class="product-tool-mark" aria-hidden="true">${icon || esc(id.slice(0, 2).toUpperCase())}${logo ? `<img src="${esc(logo)}" alt="" width="38" height="38">` : ''}</span>
@@ -513,6 +538,16 @@ function addStart() {
         </label>
         <button class="btn" id="product-link-preview">Get product details</button>
         <div class="error small" id="product-link-error" role="alert"></div>
+      </form>
+      <form class="stack" id="product-search-form" role="search">
+        <label class="field" for="product-search">Or search for products to add
+          <input id="product-search" name="q" type="search" autocomplete="off" maxlength="80" placeholder="Keywords, e.g. desk lamp">
+        </label>
+        <div class="row" style="gap:8px;flex-wrap:wrap">
+          <button class="btn" id="product-search-go">Search</button>
+          <label class="btn ghost" id="product-photo-label" style="cursor:pointer">${PHOTO_ICON} <span>Search by photo</span><input type="file" accept="image/jpeg,image/png,image/webp" id="product-photo" hidden></label>
+        </div>
+        <div class="error small" id="product-search-error" role="alert"></div>
       </form>
       <div id="external-product-preview" class="stack"></div>
       <section class="stack" id="product-panel-taobao" data-product-source="taobao" hidden><div class="srchead"><span class="srcico tb">淘</span><div><b>From Taobao</b><div class="muted small">Ships to Kinan’s China warehouse, is checked, then sent with the customer’s other items.</div></div></div>
@@ -541,9 +576,6 @@ function addStart() {
       <details id="product-tools">
         <summary>Other ways to add products</summary>
         <div class="stack" style="margin-top:12px">
-          <div class="product-tool-grid">
-            ${(shop.product_sources || []).map((source) => productToolCard(source)).join('')}
-          </div>
           <div class="product-tool-grid">
             ${productToolCard({ id: 'manual', label: 'Add manually', href: '#/manual' }, '✎')}
             ${productToolCard({ id: 'csv', label: 'Upload a spreadsheet', panel: 'csv' }, '⇪')}
@@ -575,6 +607,35 @@ function addStart() {
       showSource(button.getAttribute('aria-expanded') === 'true' ? null : button.dataset.productTool, false);
     };
   });
+  // One search for products to add: keywords, or a photo the server turns into keywords
+  // (POST /api/search/image, the same recognition the shop's camera search uses; the photo is not kept).
+  // Both open the Kinan catalogue with that search.
+  const searchError = $('#product-search-error');
+  const openSearch = (q) => { location.hash = `#/catalog${q ? `?${new URLSearchParams({ q })}` : ''}`; };
+  $('#product-search-form').onsubmit = (e) => {
+    e.preventDefault();
+    searchError.textContent = '';
+    openSearch(String($('#product-search').value || '').trim().slice(0, 80));
+  };
+  const photoInput = $('#product-photo');
+  photoInput.onchange = async () => {
+    const file = photoInput.files && photoInput.files[0];
+    photoInput.value = '';
+    if (!file) return;
+    const label = $('#product-photo-label');
+    searchError.textContent = '';
+    label.setAttribute('aria-busy', 'true');
+    try {
+      const image = await sellerSearchPhoto(file);
+      const r = await api('/api/search/image', 'POST', { image });
+      if (!r || !r.query) { searchError.textContent = (r && r.message) || KinanLang.t('No product recognised in this photo. Try another photo or search by keywords.'); return; }
+      if (label.isConnected) openSearch(r.query);
+    } catch (err) {
+      searchError.textContent = err.message;
+    } finally {
+      label.removeAttribute('aria-busy');
+    }
+  };
   $('#csvtpl').href = 'data:text/csv;charset=utf-8,' + encodeURIComponent('\ufefftitle,price,stock,option,cost_cny,category,weight_kg,source_link,image_urls,description\nWaterproof jacket,39,20,Black / L,129,men,0.9,https://item.taobao.com/item.htm?id=123,https://img.alicdn.com/example1.jpg,Warm fleece lining\nWaterproof jacket,39,15,Black / XL,129,men,0.9,,,\n');
   $('#csvf').onchange = async (e) => {
     const file = e.target.files[0]; if (!file) return;
@@ -1504,7 +1565,7 @@ function needsVerification() { return shop && shop.status === 'pending'; }
 async function verifyScreen() {
   document.body.classList.remove('has-tabbar');
   const k = await api('/api/seller/verification');
-  const top = `<div class="top">${K.brand('Seller Center')}<span class="row" style="gap:6px">${KinanTheme.button('btn sm ghost')}<button class="btn sm ghost" data-out>Sign out</button></span></div>`;
+  const top = `<div class="top">${K.brand('Seller Center')}<span class="row" style="gap:6px"><button class="btn sm ghost" data-out>Sign out</button></span></div>`;
   if (k.state === 'submitted') {
     $('#app').innerHTML = `<div class="kyc">${top}<section class="panel stack" style="text-align:center;justify-items:center;padding:28px 18px">
       <div style="font-size:44px">⏳</div><h2>Your application is being reviewed</h2>

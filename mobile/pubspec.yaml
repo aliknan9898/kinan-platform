@@ -30,6 +30,10 @@ environment:
 dependencies:
   flutter:
     sdk: flutter
+  kinan_core:
+    path: ../packages/kinan_core
+  kinan_device:
+    path: ../packages/kinan_device
   material_ui: ^1.1.0
 
   # The following adds the Cupertino Icons font to your application.
@@ -151,10 +155,10 @@ flutter:
   # see https://flutter.dev/to/font-from-package
 
 flutter_native_splash:
+  # Light only: the app always opens light; dark mode is the customer's choice in Preferences (owner decision),
+  # never the phone's system setting, so no color_dark / night splash.
   color: "#FFFFFF"
-  color_dark: "#0F1428"
   image: tool/splash.png
   android_12:
     color: "#FFFFFF"
-    color_dark: "#0F1428"
     image: tool/splash.png

@@ -13,8 +13,8 @@
 ## Build status
 | Artifact | Status | Evidence |
 |---|---|---|
-| Debug / release APK | ⛔ not built here | The Android SDK cannot be downloaded in this session: `dl.google.com` is blocked by the network policy (`CONNECT tunnel failed, response 403`). |
-| AAB (unsigned) | ⛔ not built here; CI job exists | `mobile-ci.yml` job `android-bundle` (ubuntu) runs on pull requests or manual dispatch. On pushes it is skipped (only `analyze-test` runs, which passed on `29a07b3`). |
+| Release APK for testing (debug-signed) | ✅ built in CI 2026-12-15 (owner request) | `mobile-ci` run 49435104312, job `test-apk` on `abe88c8`: `app-prod-release.apk` 77.4 MB, sha256 `703341ff9f451a7c5ee9a24358c1850ac932e2f014cb9c79aae2431ae3277a08`, merged-manifest check passed. Kept as private artifact `kinan-shop-test-apk` until 2026-12-22. Signed with the CI debug key: for side-loading tests only, Play refuses it. Not tested on a phone by Claude. |
+| AAB (debug-signed, verify only) | ✅ built in CI 2026-12-15 (owner approval) | `mobile-ci` run 49431800029, job `android-bundle` on `77c96d3`: success. Not kept. |
 | AAB (signed) | ⛔ needs owner | Job `android-signed-bundle` needs the `release` environment secrets (upload key) and owner approval. |
 
 ## Missing for Play

@@ -1,5 +1,7 @@
 # 10 — Work queue for ChatGPT Codex (what Claude could not finish)
 
+> **Superseded:** CX-01 … CX-08 are done. The current queue for both apps is `reports/12_CODEX_NEXT.md`.
+
 > للمالك: هذا الملف مكتوب لـ Codex بالإنجليزية لأنها أدق في التعليمات البرمجية. انسخ له "الرسالة الجاهزة" في
 > آخر الملف. كل مهمة صغيرة ومستقلة، ولها معايير قبول. المهام التي تحتاج حساباتك أو مفاتيحك ليست هنا (القسم 6 من
 > التقرير 09)، ويجب ألا يقوم بها Codex.
@@ -107,6 +109,46 @@ tab index. Acceptance: widget test with a fake connectivity stream.
 Website `addLink()` ~1769, API `GET /api/catalog/lines?items=`. Adding the path `/add/*` requires changing together:
 `mobile/lib/core/deep_link/deep_link_parser.dart`, Android intent-filter, `src/services/appLinks.js` `LINK_PATHS`,
 `mobile/deploy/well-known/`, and `test/native-push-links.test.js` must pass. Ask the owner first.
+
+## Seller app (seller/) — read reports/11_SELLER_APP.md first
+
+Same rules as above, run from `seller/`: `flutter analyze`, `flutter test`, `dart format --line-length 140 lib test`,
+`python3 -I tool/check_seller_compliance.py`. Source of truth: `public/seller.html` and `/api/seller/*` in `src/server.js`.
+
+### CX-S01 — Shared core package without plugins (P0 before any iOS store build)
+Move the plugin-free parts of `mobile/lib/core` (theme, ui widgets, money, network, config, session state) into
+`packages/kinan_core`; `mobile` and `seller` both depend on it. `seller` then lists only the plugins it uses
+(flutter_secure_storage, url_launcher, shared_preferences). Acceptance: both apps green; `seller` no longer links
+image_picker / firebase / stripe / google_sign_in / sign_in_with_apple; revert `FlutterFragmentActivity` only if Stripe is gone.
+
+### CX-S02 — iOS privacy manifest and Info.plist for the seller app (P1, needs Xcode)
+Add `seller/ios/Runner/PrivacyInfo.xcprivacy` (no tracking; e-mail, name, user ID, purchase/sales history for App
+Functionality; UserDefaults CA92.1) to the Runner target; iOS flavor schemes like `mobile/docs/FLAVORS.md`.
+
+### CX-S03 — Screenshots against the website (P1)
+Same method as `reports/screenshots/cmp_*`: each seller screen in EN and AR, light and dark, next to `seller.html`.
+
+### CX-S04 — Add product: Kinan catalogue import (P2)
+`#/catalog` (`GET /api/seller/catalog…`, publish via `POST /api/seller/products`). Prices in minor units; respect
+`supplierGate`. No camera. Tests with the fake adapter.
+
+### CX-S05 — Edit product price / title / options (P2)
+`#/edit/:id` (`PATCH /api/seller/products/:id`). Show the margin like `marginPct()`.
+
+### CX-S06 — Order actions (P2)
+Website order buttons (supplier pay / sync / messages) — check each server route and its money effect; anything that
+pays a supplier needs the owner's approval before it is wired.
+
+### CX-S07 — Payout accounts and withdrawal (P2, money — owner approval before wiring)
+`POST /api/seller/payouts`, `/api/seller/payout-methods`. Never auto-retry; use one Idempotency-Key per tap.
+
+### CX-S08 — Identity check in the app (P3, needs owner approval for CAMERA)
+`GET/POST /api/seller/verification`, document + live selfie. Adds CAMERA (Android) and `NSCameraUsageDescription`
+(iOS) — update Data Safety and the privacy manifest. If shop sign-up moves into the app, add in-app account deletion.
+
+### CX-S09 — Builds (P0, machine with the Android SDK / a Mac)
+`flutter build appbundle --release --flavor prod --dart-define-from-file=config/prod.json` with `KINAN_VERIFY_BUILD=1`,
+then the merged-manifest check (INTERNET only); `flutter build ipa --no-codesign` on a Mac. Report real results only.
 
 ## Visual check (every UI task)
 `flutter test tool/qa/native_shots_test.dart` renders app screens to PNG; the website screenshots come from a local
