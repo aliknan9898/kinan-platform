@@ -6,6 +6,14 @@
 (function () {
   if (!window.KinanLang) return;
   KinanLang.add({
+    'Selection / Door to door': 'سيليكشن / من الباب إلى الباب',
+    'Selection / Drop-off to door': 'سيليكشن / من نقطة التسليم إلى الباب',
+    'Flexi / Door to door': 'فليكسي / من الباب إلى الباب',
+    'Flexi / Drop-off to door': 'فليكسي / من نقطة التسليم إلى الباب',
+    'Regular Plus / Door to door': 'ريغولار بلس / من الباب إلى الباب',
+    'Regular Plus / Drop-off to door': 'ريغولار بلس / من نقطة التسليم إلى الباب',
+    'Express / Door to door': 'إكسبرس / من الباب إلى الباب',
+    'Express / Drop-off to door': 'إكسبرس / من نقطة التسليم إلى الباب',
     'Kinan Ship': 'Kinan Ship', 'Customers': 'الزبائن', 'Closed. Customers cannot open it until a real carrier is connected.': 'مغلق. لن يفتح للزبائن قبل ربط شركة شحن حقيقية.',
     'Carrier connection': 'الربط مع شركات الشحن', 'Not connected. Prices are examples only.': 'غير متصل. الأسعار أمثلة فقط.', 'Booking and payment': 'الحجز والدفع', 'Not built yet': 'لم يُبنَ بعد',
     'Let staff open the Kinan Ship preview': 'السماح للموظفين بفتح النسخة التجريبية من Kinan Ship', 'Profit (%)': 'الربح (%)', 'Minimum profit per shipment (€)': 'أقل ربح للشحنة (€)',

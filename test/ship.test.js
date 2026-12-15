@@ -314,3 +314,14 @@ test('sandbox quotes require opt-in and a key, never redirect or mix with invent
   process.env.NODE_ENV = 'production';
   assert.equal(provider.enabled(), false);
 });
+
+test('all sandbox service labels have Arabic translations in both views', () => {
+  for (const file of ['i18n-staff.js', 'i18n-ship.js']) {
+    const labels = {};
+    const KinanLang = { add: d => Object.assign(labels, d) };
+    vm.runInNewContext(fs.readFileSync(path.join(__dirname, '../public/assets', file), 'utf8'), { window: { KinanLang }, KinanLang });
+    for (const row of require('../src/ship/eurosenderProvider').services()) {
+      assert.match(labels[row.service], /[\u0600-\u06ff]/);
+    }
+  }
+});

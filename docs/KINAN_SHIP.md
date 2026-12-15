@@ -42,6 +42,8 @@ Sandbox mode replaces demo providers. Only use synthetic data in an isolated dev
 
 Sandbox estimates are displayed as days without claiming a working-day calendar.
 
+Sandbox service codes remain stable across language changes.
+
 ## Adding a provider
 
 Create `src/ship/<name>Provider.js` exporting `{ id, services(), quote(shipment, { signal }) }`, return the rows described at the top of

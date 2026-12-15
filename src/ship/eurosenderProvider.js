@@ -2,10 +2,10 @@
 // Contract: https://integrators.eurosender.com/apis/quote-endpoints
 const endpoint = 'https://sandbox-api.eurosender.com/v1/quotes';
 const id = 'eurosender-sandbox';
-const types = ['selection', 'flexi', 'regular_plus', 'express'];
+const types = { selection: 'Selection', flexi: 'Flexi', regular_plus: 'Regular Plus', express: 'Express' };
 const modes = ['door_to_door', 'shop_to_door'];
-const services = () => types.flatMap(name => modes.map(mode => ({
-  code: name + '-' + mode, carrier: 'Sandbox service', service: name + ' / ' + mode
+const services = () => Object.keys(types).flatMap(name => modes.map(mode => ({
+  code: name + '-' + mode, carrier: 'Sandbox service', service: types[name] + ' / ' + (mode === 'door_to_door' ? 'Door to door' : 'Drop-off to door')
 })));
 
 function enabled() {

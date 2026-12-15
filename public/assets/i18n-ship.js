@@ -5,6 +5,14 @@
 (function () {
   if (!window.KinanLang) return;
   KinanLang.add({
+    'Selection / Door to door': 'سيليكشن / من الباب إلى الباب',
+    'Selection / Drop-off to door': 'سيليكشن / من نقطة التسليم إلى الباب',
+    'Flexi / Door to door': 'فليكسي / من الباب إلى الباب',
+    'Flexi / Drop-off to door': 'فليكسي / من نقطة التسليم إلى الباب',
+    'Regular Plus / Door to door': 'ريغولار بلس / من الباب إلى الباب',
+    'Regular Plus / Drop-off to door': 'ريغولار بلس / من نقطة التسليم إلى الباب',
+    'Express / Door to door': 'إكسبرس / من الباب إلى الباب',
+    'Express / Drop-off to door': 'إكسبرس / من نقطة التسليم إلى الباب',
     'Maximum estimated days': 'الحد الأقصى للأيام المقدرة',
     'Sandbox service': 'خدمة اختبار',
     'Sandbox only. Use fictional data. One parcel, whole centimetres and whole euros only. City, postcode, goods and dimensions are sent to the test provider.': 'بيئة اختبار فقط. استخدم بيانات وهمية. طرد واحد وأبعاد بالسنتيمتر وقيمة باليورو بأعداد صحيحة فقط. تُرسل المدينة والرمز البريدي والبضائع والأبعاد إلى مزوّد الاختبار.',
