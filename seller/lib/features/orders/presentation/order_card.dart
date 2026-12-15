@@ -1,13 +1,14 @@
 // Copyright (c) 2026 Ali Almadhoun Mohammed Kinan. All rights reserved.
 // Proprietary and confidential. See LICENSE.
 
-import 'package:intl/intl.dart' show DateFormat, NumberFormat;
+import 'package:intl/intl.dart' show DateFormat;
 import 'package:kinan_core/core/theme/app_colors.dart';
 import 'package:kinan_core/core/theme/app_theme.dart';
 import 'package:kinan_core/core/ui/kinan_ui.dart';
 import 'package:kinan_core/core/ui/widgets.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../../core/seller_ui.dart' show yuanText;
 import '../../../l10n/seller_localizations.dart';
 import '../../../l10n/server_labels.dart';
 import '../domain/seller_order.dart';
@@ -137,8 +138,7 @@ class _SellerOrderCardState extends State<SellerOrderCard> {
                         key: Key('order.${o.id}.revenue'),
                         style: type.body(size: 14, weight: FontWeight.w700),
                       ),
-                      if ((o.costCny ?? 0) > 0)
-                        Text(t.orderCost(NumberFormat('#,##0.##', 'en_US').format(o.costCny)), style: type.body(size: 12, color: k.muted)),
+                      if ((o.costCny?.minor ?? 0) > 0) Text(t.orderCost(yuanText(o.costCny!)), style: type.body(size: 12, color: k.muted)),
                     ],
                   ),
                 ],

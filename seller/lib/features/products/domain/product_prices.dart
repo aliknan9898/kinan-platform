@@ -11,7 +11,7 @@ class PriceOption {
   final Money price;
 
   /// Supplier cost in yuan (imported products). Absent on Kinan-catalogue products, which show [kinanPrice] instead.
-  final num? costCny;
+  final Money? costCny;
 
   /// Kinan-catalogue products: the seller's cost; the price must be higher (`PATCH` refuses otherwise).
   final Money? kinanPrice;
@@ -60,10 +60,10 @@ class ProductPrices {
   // Keep the fractional minor unit until the final rounding step.
   (BigInt, BigInt)? _cost(PriceOption o) {
     final yuan = o.costCny;
-    if (yuan == null || !yuan.isFinite || !cnyRate.isFinite || cnyRate <= 0) return null;
-    final (a, b) = _ratio(yuan);
+    if (yuan == null || !cnyRate.isFinite || cnyRate <= 0) return null;
+
     final (n, d) = _ratio(cnyRate);
-    return (a * d * BigInt.from(100), b * n);
+    return (BigInt.from(yuan.minor) * d, n);
   }
 
   Money? cost(PriceOption o) {

@@ -68,7 +68,7 @@ class SellerProductsRepositoryImpl implements SellerProductsRepository {
             skuId: s.str('mp_sku_id'),
             label: variantLabel(s.strOrNull('props')),
             price: s.numOrNull('price') == null ? Money(0, currency) : s.moneyFromMajor('price', currency),
-            costCny: s.numOrNull('cost_cny'),
+            costCny: s.numOrNull('cost_cny') == null ? null : s.moneyFromMajor('cost_cny', 'CNY'),
             kinanPrice: s.numOrNull('kinan_price') == null ? null : s.moneyFromMajor('kinan_price', currency),
             stock: s.intOrNull('stock'),
           ),

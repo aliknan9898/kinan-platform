@@ -32,6 +32,7 @@ void main() {
       JsonReader(order(purchase: {'direct': false, 'status': 'failed', 'status_label': 'Failed', 'error': 'Out of stock'})),
     );
     expect(o.revenue.minor, 4250);
+    expect(SellerOrdersRepositoryImpl.decodeOrder(JsonReader({...order(), 'cost_cny': 50.4})).costCny, const Money(5040, 'CNY'));
     expect(o.revenue.currency, 'USD');
     expect(o.itemCount, 2);
     final tracked = SellerOrdersRepositoryImpl.decodeOrder(
@@ -173,7 +174,7 @@ void main() {
     expect(p.marginPct(p.options.single, const Money(1000, 'USD')), 0);
     expect(p.marginPct(p.options.single, const Money(1250, 'USD')), 20);
     expect(p.withMarkup(p.options.single, 25), const Money(1250, 'USD'));
-    const loss = PriceOption(skuId: 'loss', label: null, price: Money(200, 'USD'), costCny: 14.472);
+    const loss = PriceOption(skuId: 'loss', label: null, price: Money(500, 'USD'), costCny: Money(3618, 'CNY'));
     expect(p.marginPct(loss, loss.price), 0);
     expect(p.withMarkup(p.options.single, 0.05), const Money(1001, 'USD'));
     expect(marginLevel(9), MarginLevel.low);

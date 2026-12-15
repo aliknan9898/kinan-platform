@@ -80,7 +80,7 @@ class SellerOrdersRepositoryImpl implements SellerOrdersRepository {
           ),
       ],
       revenue: m(r, 'revenue'),
-      costCny: r.numOrNull('cost_cny'),
+      costCny: r.numOrNull('cost_cny') == null ? null : r.moneyFromMajor('cost_cny', 'CNY'),
       purchaseStatuses: [for (final x in r.objects('purchases')) x.strOrNull('status') ?? ''],
       purchase: p == null
           ? null

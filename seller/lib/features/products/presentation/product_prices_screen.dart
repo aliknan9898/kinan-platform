@@ -12,6 +12,7 @@ import 'package:kinan_core/l10n/app_localizations.dart';
 import 'package:kinan_device/site_links.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../../core/seller_ui.dart' show yuanText;
 import '../../../l10n/seller_localizations.dart';
 import '../../auth/seller_auth_module.dart';
 import '../domain/product_prices.dart';
@@ -254,7 +255,7 @@ class _PricesFormState extends ConsumerState<_PricesForm> {
             children: [
               if (o.costCny != null)
                 Text(
-                  '${t.supplierCost}: ¥${_num(o.costCny!)}${cost == null ? '' : ' (${formatMoney(cost)})'}',
+                  '${t.supplierCost}: ¥${yuanText(o.costCny!)}${cost == null ? '' : ' (${formatMoney(cost)})'}',
                   style: type.body(size: 12, color: k.muted),
                 ),
               if (o.kinanPrice != null) Text('${t.kinanPrice}: ${formatMoney(o.kinanPrice!)}', style: type.body(size: 12, color: k.muted)),

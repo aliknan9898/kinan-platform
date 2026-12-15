@@ -1,6 +1,8 @@
 // Copyright (c) 2026 Ali Almadhoun Mohammed Kinan. All rights reserved.
 // Proprietary and confidential. See LICENSE.
 
+import 'package:intl/intl.dart' show NumberFormat;
+import 'package:kinan_core/core/money/money.dart';
 import 'package:kinan_core/core/theme/app_colors.dart';
 import 'package:kinan_core/core/theme/app_theme.dart';
 import 'package:kinan_core/core/ui/kinan_ui.dart';
@@ -155,4 +157,12 @@ class _PagerButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => KButton(label: label, onPressed: onPressed, variant: KButtonVariant.ghost, small: true);
+}
+
+/// Group whole yuan without converting the amount back into a floating point value.
+String yuanText(Money money) {
+  final digits = money.amountText.split('.');
+  final fraction = digits.last.replaceFirst(RegExp(r'0+$'), '');
+  final whole = NumberFormat('#,##0', 'en_US').format(int.parse(digits.first));
+  return fraction.isEmpty ? whole : '$whole.$fraction';
 }

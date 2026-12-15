@@ -51,7 +51,7 @@ class SellerOrder {
   });
 
   /// What this seller's lines cost at the supplier, in yuan (website "cost ¥…"); absent or 0 when unknown.
-  final num? costCny;
+  final Money? costCny;
 
   final String id;
   final String status;
