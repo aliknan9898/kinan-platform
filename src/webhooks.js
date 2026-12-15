@@ -99,7 +99,8 @@ async function processStripeItem(item) {
   try {
     const pi = item.msg?.payment_intent;
     if (!pi) throw new Error('Missing persisted payment intent; manual reconciliation required');
-    if (String(pi?.metadata?.order_id || '').startsWith('gc_')) await require('./services/giftcards').paid(pi);
+    if (pi?.metadata?.ship_booking_id) await require('./ship/bookings').paid(pi); // Kinan Ship booking
+    else if (String(pi?.metadata?.order_id || '').startsWith('gc_')) await require('./services/giftcards').paid(pi);
     else await orders.stripePaid(pi);
     db.inbox.update(item.id, { processed: true, processed_at: Date.now() });
     await db.flush();
@@ -145,6 +146,7 @@ async function checkUnpaidCards(now = Date.now()) {
       if (pi && pi.status === 'succeeded') { await orders.stripePaid(pi); n++; }
     } catch (e) { console.warn('[stripe] check unpaid', o.id, e.message); }
   }
+  try { n += await require('./ship/bookings').checkUnpaid(); } catch (e) { console.warn('[stripe] check unpaid ship bookings', e.message); }
   if (n) console.log(`[stripe] ${n} paid order(s) found by the hourly check`);
   return n;
 }

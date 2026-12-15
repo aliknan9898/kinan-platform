@@ -97,10 +97,28 @@ Create `src/ship/<name>Provider.js` exporting `{ id, services(), quote(shipment,
 - VERIFY: whether a quote names the courier for each option, or only the service type. The page shows a carrier name.
 - VERIFY: written permission to resell to Kinan Ship's customers.
 
-## Stage 3: booking
+## Stage 3: booking and payment (this branch)
 
-Payment, label, tracking, sender and receiver details, customs data, prohibited goods, refunds, terms and privacy text.
-Touches money and personal data, so it needs the owner's approval before any production step.
+Code: `src/ship/bookings.js`; routes in `src/server.js`; Stripe in `src/payments/stripe.js` (`shipCheckout`).
+
+1. `POST /api/ship/quotes` stores the shown offers as a quote (`shq_…`) for 30 minutes and returns `quote_id`, `expires_at`.
+   The customer pays the price that was shown; it is never recomputed from the browser.
+2. The customer picks an offer and fills sender and receiver (name, phone, email, address, postcode) and confirms
+   the terms and that the parcel has no prohibited goods. `POST /api/ship/bookings` creates a booking `KS…`
+   (`pending_payment`) and a Stripe Checkout session (EUR). The quote is used once.
+3. Access to a booking is by its reference plus a random token (`#t=` in the return link; only a SHA-256 hash is stored).
+4. Stripe webhook (`payment_intent.succeeded` with `metadata.ship_booking_id`) → `paid`. Wrong amount or currency
+   → automatic refund. The return page also checks the session (`refreshPayment`). Unpaid bookings expire.
+5. Staff (Admin → Kinan Ship → Bookings) book the carrier: manually (tracking + https label link) or automatically
+   through EasyPost (`EASYPOST_LABELS=1`; refused if the carrier price rose more than 10%; never buys twice; an unclear
+   purchase goes to `attention` and must be checked at the carrier before a refund).
+6. `booked` → `delivered`. Cancel: unpaid → `cancelled`; paid → `refunding` → `refunded` (Stripe refund, idempotent).
+
+Statuses: `pending_payment`, `paid`, `booking`, `booked`, `delivered`, `attention`, `refunding`, `refunded`, `cancelled`, `expired`.
+Without a Stripe key the page shows a demo "Pay (demo)" button; a demo quote cannot be paid with a live key (409).
+
+Not yet: pickup scheduling with the carrier (staff arrange it), customs invoice upload, weight corrections after collection,
+own terms and privacy text for Kinan Ship (the form links to `/legal` and `/privacy`).
 
 ## Before launch (owner)
 

@@ -23,7 +23,9 @@ const COLLECTIONS = [['users', 'usr'], ['sessions', 'ses'], ['sellers', 'sel'], 
   // Partner API (B2B): organisations, stores, hashed keys, projected state, change feed, synthetic sandbox catalogue
   ['partner_orgs', 'por'], ['partner_stores', 'pst'], ['partner_keys', 'pky'], ['partner_state', 'pps'], ['partner_changes', 'pch'], ['partner_sandbox', 'psb'],
   // Partner self-service: applications, one-time key links, the products a store picked
-  ['partner_applications', 'pap'], ['partner_reveals', 'prv'], ['partner_selections', 'psl']];
+  ['partner_applications', 'pap'], ['partner_reveals', 'prv'], ['partner_selections', 'psl'],
+  // Kinan Ship: price quotes kept 30 minutes so a booking pays exactly what was shown, and the bookings (src/ship/bookings.js)
+  ['ship_quotes', 'shq'], ['ship_bookings', 'shb']];
 
 let pool = null;          // pg Pool when DATABASE_URL is used
 const cache = new Map();

@@ -38,7 +38,11 @@ window.KinanShipAdmin = (() => {
           ${country('to', 'To', 'MT')}<label class="small">Receiver's city<input name="to_city" maxlength="80" required></label>
           ${number('goods_value', 'Value of the goods (€)', 50, 10000)}<label class="small">Description of the goods<input name="goods_description" maxlength="100" value="Cotton T-shirts" required></label>
           ${number('weight_kg', 'Weight (kg)', 3, 70)}${number('length_cm', 'Length (cm)', 30, 270)}${number('width_cm', 'Width (cm)', 20, 270)}${number('height_cm', 'Height (cm)', 15, 270)}</div>
-        <p><button class="btn">Check prices</button></p><div id="ksout" aria-live="polite"></div></form>`;
+        <p><button class="btn">Check prices</button></p><div id="ksout" aria-live="polite"></div></form>
+      <section class="card" id="ksbook"><div class="od-head"><h2 style="margin:0">Bookings</h2>
+        <label class="small">Show<select id="ksfilter"><option value="">All</option><option value="paid">Paid, carrier to book</option><option value="attention">Needs attention</option><option value="booked">Booked</option><option value="pending_payment">Waiting for payment</option></select></label></div>
+        <p class="muted small">Book the carrier for each paid booking: automatically for EasyPost offers (when labels are switched on), or book it with the carrier yourself and enter the tracking number. Cancelling a paid booking refunds the customer in full.</p>
+        <div id="kslist" aria-live="polite"></div></section>`;
 
     const set = view.querySelector('#ksset'); const msg = view.querySelector('#ksmsg');
     const check = view.querySelector('#kscheck'); const out = view.querySelector('#ksout');
@@ -71,6 +75,54 @@ window.KinanShipAdmin = (() => {
         msg.className = 'ok'; msg.textContent = 'Saved';
       } catch (err) { msg.className = 'err'; msg.textContent = err.message; } finally { button.disabled = false; }
     };
+
+    // ---------- bookings ----------
+    const STATUS = { pending_payment: 'Waiting for payment', paid: 'Paid, carrier to book', booked: 'Booked', delivered: 'Delivered', cancelled: 'Cancelled', refunding: 'Refund in progress', refunded: 'Refunded', attention: 'Needs attention' };
+    const listEl = view.querySelector('#kslist'); const filter = view.querySelector('#ksfilter');
+    const who = (p) => `<span data-no-tr>${esc(p.name)} · ${esc(p.phone)}${p.email ? ` · ${esc(p.email)}` : ''}<br>${esc(p.line1)}${p.line2 ? `, ${esc(p.line2)}` : ''}, ${esc(p.postal_code || '')} ${esc(p.city)}, ${esc(p.country)}</span>`;
+    async function loadBookings() {
+      try {
+        const { bookings } = await api(`/api/admin/ship/bookings${filter.value ? `?status=${encodeURIComponent(filter.value)}` : ''}`);
+        listEl.innerHTML = !bookings.length ? '<p class="muted">No bookings.</p>' : bookings.map((b) => `<article class="card" data-id="${esc(b.id)}" style="margin:10px 0">
+          <div class="od-head"><b dir="ltr" data-no-tr>${esc(b.ref)}</b><span class="pill${b.status === 'attention' ? ' warn' : ['paid'].includes(b.status) ? ' ok' : ''}">${esc(STATUS[b.status] || b.status)}</span></div>
+          <p><b data-no-tr>${esc(b.option.carrier)}</b> <span class="muted" data-no-tr>${esc(b.option.service)}</span> · <span dir="ltr" data-no-tr>${euro(b.price_minor)}</span> · <span>Carrier cost</span> <span dir="ltr" data-no-tr>${euro(b.carrier_cost_minor ?? b.option.cost_minor)}</span>${b.demo ? ' <span class="pill warn">Example</span>' : ''}</p>
+          <dl class="kv"><dt>Sender</dt><dd>${who(b.sender)}</dd><dt>Receiver</dt><dd>${who(b.receiver)}</dd>
+            <dt>Goods</dt><dd data-no-tr>${esc(b.shipment.goods.description || '—')} · ${euro(Math.round((b.shipment.goods.value || 0) * 100))} · ${b.shipment.parcels.length} × ${esc(b.shipment.chargeable_kg)} kg</dd>
+            ${b.tracking ? `<dt>Tracking</dt><dd dir="ltr" data-no-tr>${b.tracking.numbers.map(esc).join(', ')}</dd>` : ''}
+            <dt>History</dt><dd data-no-tr>${(b.events || []).map((e) => `${esc(new Date(e.at).toLocaleString('en-GB'))} ${esc(e.status)}${e.note ? ` — ${esc(e.note)}` : ''}`).join('<br>')}</dd></dl>
+          ${b.status === 'paid' ? `<form class="ks-grid" data-manual><label class="small">Tracking number<input name="tracking" maxlength="40" required dir="ltr"></label><label class="small">Label link (optional)<input name="label_url" maxlength="500" dir="ltr" placeholder="https://"></label><p><button class="btn sm">Save as booked</button></p></form>
+            ${b.option.id.startsWith('easypost:') ? '<p><button type="button" class="btn sm" data-act="auto">Buy the label through EasyPost</button></p>' : ''}` : ''}
+          <p class="row">${b.status === 'booked' ? '<button type="button" class="btn ghost sm" data-act="delivered">Mark delivered</button>' : ''}
+            ${['pending_payment', 'paid', 'attention'].includes(b.status) && !b.tracking ? '<button type="button" class="btn ghost sm" data-act="cancel">Cancel and refund</button>' : ''}</p>
+          <p class="err small" data-msg role="alert"></p></article>`).join('');
+      } catch (err) { listEl.innerHTML = `<p class="err" role="alert">${esc(err.message)}</p>`; }
+    }
+    filter.onchange = loadBookings;
+    listEl.addEventListener('click', async (e) => {
+      const btn = e.target.closest('[data-act]'); if (!btn) return;
+      const card = btn.closest('[data-id]'); const id = card.dataset.id; const msg = card.querySelector('[data-msg]');
+      const act = btn.dataset.act;
+      if (act === 'cancel' && !confirm('Cancel this booking? A paid booking is refunded in full.')) return;
+      if (act === 'auto' && !confirm('Buy the label now? EasyPost charges the account.')) return;
+      btn.disabled = true; msg.textContent = '';
+      try {
+        if (act === 'auto') await api(`/api/admin/ship/bookings/${id}/book`, 'POST', { auto: true });
+        else if (act === 'delivered') await api(`/api/admin/ship/bookings/${id}/delivered`, 'POST', {});
+        else {
+          try { await api(`/api/admin/ship/bookings/${id}/cancel`, 'POST', {}); }
+          catch (err) { if (!/check in EasyPost/.test(err.message) || !confirm('A label purchase failed. Did you check in EasyPost that no label was bought?')) throw err; await api(`/api/admin/ship/bookings/${id}/cancel`, 'POST', { checked_carrier: true }); }
+        }
+        await loadBookings();
+      } catch (err) { msg.textContent = err.message; btn.disabled = false; }
+    });
+    listEl.addEventListener('submit', async (e) => {
+      const f = e.target.closest('[data-manual]'); if (!f) return;
+      e.preventDefault();
+      const card = f.closest('[data-id]'); const msg = card.querySelector('[data-msg]');
+      try { await api(`/api/admin/ship/bookings/${card.dataset.id}/book`, 'POST', { tracking: f.elements.tracking.value, label_url: f.elements.label_url.value || undefined }); await loadBookings(); }
+      catch (err) { msg.textContent = err.message; }
+    });
+    loadBookings();
 
     check.addEventListener('input', () => { checkNumber += 1; out.textContent = ''; });
     check.onsubmit = async (e) => {

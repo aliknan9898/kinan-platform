@@ -129,6 +129,14 @@ The API answers 404 to customers (the page `/ship` says "opening soon"). Open to
 | GET | `/api/admin/ship` | admin | Settings, carrier services with `on`, countries. |
 | POST | `/api/admin/ship` | admin, audited | Any of `{preview, margin_pct (0–100), min_profit_minor (0–10000), ddp_fee_minor (0–10000), disabled[service id]}`; returns the same view (also `carriers[{id, name, connected, missing}]`, `ddp{eu_ioss, uk_vat}`). |
 | POST | `/api/admin/ship/check` | admin | Same body as `/api/ship/quotes`; each option also has `cost_minor`, `profit_minor`, `ddp_fee_minor`, `duty_minor`, `tax_minor`, `fees_minor`; plus `excluded{switched_off, not_door_to_door, not_ddp}` and `prepaid_scheme`. |
+| POST | `/api/ship/bookings` | preview, rate limited, optional user | `{quote_id, option_id, sender{name, phone, email, line1, line2?, postal_code}, receiver{…}, accept_terms: true, no_prohibited: true}` → `{ref, token, status, price_minor, pay_url?, demo}`. 400 `details`, 410 quote expired, 409 demo quote with live payments, 502 payment session failed. |
+| GET | `/api/ship/bookings/:ref?t=` | token | Booking view: `status`, `status_label`, offer, route, `tracking[]`, `events[]`, `pay_url?`. 404 for a wrong token. |
+| POST | `/api/ship/bookings/:ref/demo-pay` | token, demo payments only | `{t}` → marks paid. |
+| GET | `/api/ship/bookings/:ref/label?t=&n=` | token | 302 to the carrier label. |
+| GET | `/api/admin/ship/bookings?status=` | admin | Bookings with sender, receiver, goods, history. |
+| POST | `/api/admin/ship/bookings/:id/book` | admin (recorded in history) | `{auto: true}` (EasyPost) or `{carrier, tracking_number, label_url?, cost_minor?}`. |
+| POST | `/api/admin/ship/bookings/:id/delivered` | admin (recorded in history) | Marks delivered. |
+| POST | `/api/admin/ship/bookings/:id/cancel` | admin (recorded in history) | `{reason, checked_carrier?}`; refunds when paid. |
 
 ## Shipping carriers (page `/carriers`)
 

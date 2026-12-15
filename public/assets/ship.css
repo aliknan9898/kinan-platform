@@ -47,3 +47,9 @@ html[dir="rtl"] #form legend { font-family: inherit; }
 .soon .soontag { color: var(--ink); background: color-mix(in srgb, var(--marigold) 28%, var(--surface)); padding: 4px 14px; border-radius: 99px; font-weight: 700; font-size: 14px; }
 .shiphead { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
 .offer .breakdown { margin: -4px 0 0; color: var(--muted, #55655e); }
+.ship .check { display: flex; gap: 8px; align-items: flex-start; margin: 10px 0; font-size: 14px; }
+.ship .check input { margin-top: 4px; }
+.ship #booking { margin-top: 16px; }
+.ship .steps { display: flex; gap: 6px; flex-wrap: wrap; padding: 0; list-style: none; margin: 10px 0; }
+.ship .steps li { font-size: 13px; padding: 4px 10px; border-radius: 999px; border: 1px solid var(--line); }
+.ship .steps li.done { background: var(--jade, #0e7c66); color: #fff; border-color: transparent; }

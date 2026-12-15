@@ -80,7 +80,83 @@
       <div class="offerend"><div><p class="days">${days(o)}</p><p class="muted">Door to door: collected from the sender, delivered to the receiver</p></div>
         <div class="row"><span class="pill ok" title="Delivered duty paid">DDP</span>${o.cheapest ? '<span class="pill ok">Lowest price</span>' : ''}${o.fastest ? '<span class="pill">Fastest delivery</span>' : ''}</div></div>
       <button type="button" class="btn ${o.id === chosen ? '' : 'ghost'}" data-pick="${esc(o.id)}" aria-pressed="${o.id === chosen}">${o.id === chosen ? 'Chosen' : 'Choose this offer'}</button>
-      ${o.id === chosen ? '<p class="small" role="status">Booking and payment are not open yet. Nothing has been ordered.</p>' : ''}</article>`).join('');
+      </article>`).join('');
+    showBooking();
+  }
+
+  // ---------- booking ----------
+  const booking = $('#booking');
+  const SAVED = 'kinan_ship_bookings';
+  const saved = () => { try { return JSON.parse(localStorage.getItem(SAVED) || '{}'); } catch { return {}; } };
+  const remember = (ref, token) => { try { localStorage.setItem(SAVED, JSON.stringify({ ...saved(), [ref]: token })); } catch { /* private mode */ } };
+  function showBooking() {
+    const o = result && result.options.find((x) => x.id === chosen);
+    booking.hidden = !o;
+    if (!o) return;
+    $('#bookingOffer').innerHTML = `<span>${esc(o.carrier)} · ${esc(o.service)}</span> · <span dir="ltr" data-no-tr>${esc(money(o.price_minor, result.currency))}</span> · <span>${days(o)}</span>`;
+    for (const k of ['from', 'to']) {
+      const pc = form.elements[`${k}.postal_code`].value.trim(); const input = booking.elements[`${k === 'from' ? 'sender' : 'receiver'}.postal_code`];
+      if (pc) { input.value = pc; input.readOnly = true; } else input.readOnly = false;
+    }
+  }
+  function bookingErrors(details) {
+    booking.querySelectorAll('[name]').forEach(clearError);
+    let first = null;
+    for (const input of booking.querySelectorAll('[name]')) {
+      const message = details[input.name]; if (!message) continue;
+      const m = document.createElement('span'); m.className = 'msg'; m.id = `err-${input.name.replace(/\./g, '-')}`; m.textContent = message;
+      input.closest('label').append(m); input.setAttribute('aria-invalid', 'true'); input.setAttribute('aria-describedby', m.id);
+      first = first || input;
+    }
+    if (first) first.focus();
+  }
+  booking.addEventListener('input', (e) => { if (e.target.name) clearError(e.target); $('#bookingError').textContent = ''; });
+  booking.onsubmit = async (e) => {
+    e.preventDefault();
+    const o = result && result.options.find((x) => x.id === chosen); if (!o) return;
+    const person = (k) => Object.fromEntries(['name', 'phone', 'email', 'line1', 'line2', 'postal_code'].map((f) => [f, booking.elements[`${k}.${f}`].value]));
+    const go = $('#bookGo'); go.disabled = true; $('#bookingError').textContent = '';
+    try {
+      const b = await api('/api/ship/bookings', { quote_id: result.quote_id, option_id: o.id, sender: person('sender'), receiver: person('receiver'),
+        accept_terms: booking.elements.accept_terms.checked, no_prohibited: booking.elements.no_prohibited.checked });
+      remember(b.ref, b.token);
+      history.replaceState(null, '', `/ship?booking=${encodeURIComponent(b.ref)}`);
+      if (b.pay_url) { location.href = b.pay_url; return; }
+      openStatus(b.ref, b.token, b);
+    } catch (err) {
+      if (err.details) bookingErrors(err.details);
+      else $('#bookingError').textContent = err.message === 'Failed to fetch' ? 'No connection. Check the internet and try again.' : err.message;
+    } finally { go.disabled = false; }
+  };
+
+  // ---------- booking status ----------
+  const STEPS = [['pending_payment', 'Payment'], ['paid', 'Paid'], ['booked', 'Carrier booked'], ['delivered', 'Delivered']];
+  function drawStatus(b, ref, token) {
+    const at = STEPS.findIndex(([s]) => s === b.status);
+    const tracking = b.tracking ? `<p><b>${esc(b.tracking.carrier)}</b> <span dir="ltr" data-no-tr>${b.tracking.numbers.map(esc).join(', ')}</span> <a class="btn ghost sm" href="${esc(b.tracking.url)}" target="_blank" rel="noopener noreferrer">Follow the parcel</a></p>` : '';
+    $('#statusBody').innerHTML = `
+      <p class="small"><span>Reference</span> <b dir="ltr" data-no-tr>${esc(b.ref)}</b></p>
+      <p><span class="pill${['paid', 'booked', 'delivered'].includes(b.status) ? ' ok' : ''}">${esc(b.status_label)}</span></p>
+      ${at >= 0 ? `<ol class="steps">${STEPS.map(([s, label], i) => `<li class="${i <= at ? 'done' : ''}">${label}</li>`).join('')}</ol>` : ''}
+      <p><b>${esc(b.carrier)}</b> · <span>${esc(b.service)}</span> · <span>${days(b)}</span></p>
+      <p class="small"><span data-no-tr>${esc(b.from.city)} → ${esc(b.to.city)}</span></p>
+      <p class="small"><span>Shipping</span> <span dir="ltr" data-no-tr>${esc(money(b.shipping_minor, b.currency))}</span> · <span>Duties and taxes</span> <span dir="ltr" data-no-tr>${esc(money(b.duties_taxes_minor, b.currency))}</span> · <b><span>Total</span> <span dir="ltr" data-no-tr>${esc(money(b.price_minor, b.currency))}</span></b></p>
+      <p class="muted small">Door to door, delivered duty paid (DDP): the receiver pays nothing on delivery.</p>
+      ${tracking}
+      ${b.label_available ? `<p><a class="btn" href="/api/ship/bookings/${encodeURIComponent(ref)}/label?t=${encodeURIComponent(token)}" target="_blank" rel="noopener">Print the label</a></p><p class="muted small">Stick the label on the parcel before the carrier comes.</p>` : ''}
+      ${b.status === 'paid' ? '<p class="small">We are booking the carrier. You will get the label and the collection day by email.</p>' : ''}
+      ${b.pay_url ? `<p><a class="btn" href="${esc(b.pay_url)}">Pay now</a></p>` : ''}
+      ${b.demo_payment ? '<p><button type="button" class="btn" id="demoPay">Pay (test, no money)</button></p><p class="muted small">Card payments are not switched on here, so this test payment is used.</p>' : ''}
+      ${b.demo ? '<p class="warn small">Preview: the carriers and prices are examples, not real offers.</p>' : ''}`;
+    const dp = $('#demoPay');
+    if (dp) dp.onclick = async () => { dp.disabled = true; try { drawStatus(await api(`/api/ship/bookings/${encodeURIComponent(ref)}/demo-pay`, { t: token }), ref, token); } catch (err) { dp.disabled = false; $('#statusBody').insertAdjacentHTML('beforeend', `<p class="error">${esc(err.message)}</p>`); } };
+  }
+  async function openStatus(ref, token, first) {
+    form.hidden = true; $('#results').hidden = true; $('#bookingView').hidden = false;
+    if (first) drawStatus(first, ref, token);
+    try { drawStatus(await api(`/api/ship/bookings/${encodeURIComponent(ref)}?t=${encodeURIComponent(token)}`), ref, token); }
+    catch (err) { if (!first) $('#statusBody').innerHTML = `<p class="error">${esc(err.message === 'Failed to fetch' ? 'No connection. Check the internet and try again.' : err.message)}</p>`; }
+    $('#statusTitle').focus({ preventScroll: true });
   }
 
   // ---------- events ----------
@@ -133,6 +209,15 @@
   };
 
   // ---------- start ----------
+  {
+    const q = new URLSearchParams(location.search); const ref = String(q.get('booking') || '').toUpperCase();
+    const fromLink = (location.hash.match(/(?:^#|&)t=([\w-]{20,80})/) || [])[1];
+    if (ref) {
+      if (fromLink) { remember(ref, fromLink); history.replaceState(null, '', `/ship?booking=${encodeURIComponent(ref)}`); } // keep the secret out of history
+      const token = fromLink || saved()[ref];
+      if (token) openStatus(ref, token);
+    }
+  }
   if (K.inApp || K.isStandalone()) $('#getapp').hidden = true; // already installed
   K.offerInstall({ name: 'Kinan Ship', icon: '/assets/icon-ship-192.png' });
   K.registerSW();

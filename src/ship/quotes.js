@@ -168,7 +168,9 @@ async function compareInternal(body, { list = providers(), timeoutMs = TIMEOUT_M
 async function compare(body, opts) {
   const out = await compareInternal(body, opts);
   const { excluded, prepaid_scheme, ...pub } = out;
-  return { ...pub, options: out.options.map(({ cost_minor, profit_minor, ddp_fee_minor, ...o }) => o) };
+  // Kept 30 minutes: a booking pays exactly these prices (src/ship/bookings.js).
+  const lock = out.options.length ? require('./bookings').saveQuote(parseShipment(body), out) : {};
+  return { ...pub, ...lock, options: out.options.map(({ cost_minor, profit_minor, ddp_fee_minor, ...o }) => o) };
 }
 
 /** Admin → Kinan Ship. */

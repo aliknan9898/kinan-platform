@@ -69,6 +69,43 @@
       <p class="nextstep small" id="customs" hidden>Every offer is door to door and delivered duty paid (DDP): import duty, tax and customs fees are included in the price. The receiver pays nothing on delivery.</p>
       <p class="muted small" id="estimated" hidden>Duty and tax are estimated for ordinary goods; Kinan covers any difference.</p>
       <div id="offers"></div>
+      <form id="booking" class="panel" novalidate hidden aria-labelledby="bookingTitle">
+        <h2 id="bookingTitle" tabindex="-1">Book this offer</h2>
+        <p class="muted small" id="bookingOffer"></p>
+        <fieldset><legend>Sender</legend>
+          <label class="field">Full name<input name="sender.name" maxlength="80" autocomplete="name"></label>
+          <div class="two">
+            <label class="field">Phone with country code<input name="sender.phone" maxlength="24" type="tel" autocomplete="tel" dir="ltr"></label>
+            <label class="field">Email<input name="sender.email" maxlength="200" type="email" autocomplete="email" dir="ltr"></label>
+          </div>
+          <label class="field">Street and house number<input name="sender.line1" maxlength="120" autocomplete="address-line1"></label>
+          <div class="two">
+            <label class="field">Flat, floor (optional)<input name="sender.line2" maxlength="120" autocomplete="address-line2"></label>
+            <label class="field">Postcode<input name="sender.postal_code" maxlength="16" dir="ltr"></label>
+          </div>
+        </fieldset>
+        <fieldset><legend>Receiver</legend>
+          <label class="field">Full name<input name="receiver.name" maxlength="80"></label>
+          <div class="two">
+            <label class="field">Phone with country code<input name="receiver.phone" maxlength="24" type="tel" dir="ltr"></label>
+            <label class="field">Email (optional)<input name="receiver.email" maxlength="200" type="email" dir="ltr"></label>
+          </div>
+          <label class="field">Street and house number<input name="receiver.line1" maxlength="120"></label>
+          <div class="two">
+            <label class="field">Flat, floor (optional)<input name="receiver.line2" maxlength="120"></label>
+            <label class="field">Postcode<input name="receiver.postal_code" maxlength="16" dir="ltr"></label>
+          </div>
+        </fieldset>
+        <label class="check"><input type="checkbox" name="no_prohibited"> <span>The parcel has no prohibited or dangerous goods (batteries on their own, liquids that burn, weapons, cash, medicines without a prescription).</span></label>
+        <label class="check"><input type="checkbox" name="accept_terms"> <span>I accept the <a href="/legal" target="_blank" rel="noopener">terms</a> and the <a href="/privacy" target="_blank" rel="noopener">privacy notice</a>.</span></label>
+        <p class="error" id="bookingError" role="alert"></p>
+        <button class="btn block" id="bookGo">Book and pay</button>
+      </form>
+    </section>
+    <section id="bookingView" class="panel" hidden aria-labelledby="statusTitle">
+      <h2 id="statusTitle" tabindex="-1">Your booking</h2>
+      <div id="statusBody" aria-live="polite"></div>
+      <a class="btn ghost sm" href="/ship">Send another parcel</a>
     </section>
   </div>
 </main>
