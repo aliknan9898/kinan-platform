@@ -233,3 +233,12 @@ test('scrolling to focused results leaves room for the sticky header', () => {
   const offset = Number(css.match(/#results\s*\{[^}]*scroll-margin-block-start:\s*(\d+)px/)?.[1] || 0);
   assert.ok(offset > header, "Results title must clear the top bar");
 });
+
+test('goods are validated together and never echoed in offers', async () => {
+  const goods = { category: 'books', description: 'Private contents', value_minor: 1250 };
+  assert.deepEqual(ship.parseShipment(body({ goods })).goods, goods);
+  assert.doesNotMatch(JSON.stringify(await ship.compare(body({ goods }))), /Private contents/);
+  for (const patch of [{ category: 'bad' }, { description: ' ' }, { description: 'a'.repeat(161) }, { value_minor: 1.2 }, { value_minor: 0 }]) {
+    assert.equal((await post(body({ goods: { ...goods, ...patch } }))).status, 400);
+  }
+});

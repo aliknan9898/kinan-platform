@@ -130,6 +130,8 @@ next to its ISO currency (`fee_minor` + `currency`). Errors as everywhere: `{err
 | POST | `/api/admin/ship` | admin, audited | Include `updated_at` from GET (null initially, missing or malformed → 400, stale → 409). Any of `{preview, margin_pct (0–100), min_profit_minor (0–10000), disabled[service id]}`; returns the same view. |
 | POST | `/api/admin/ship/check` | admin | Same body as `/api/ship/quotes`; each option also has `cost_minor` and `profit_minor`. |
 
+Ship requests optionally accept `goods{description, category, value_minor}`. When present all are required (1–160 characters, clothing/books/electronics/other, positive safe integer EUR cents).
+
 ## Partner API (B2B, server-to-server)
 
 Self-service: shops apply at `/partners` (`POST /api/partner/apply`, `GET /api/partner/info`); admins review under

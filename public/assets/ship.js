@@ -106,7 +106,14 @@
     e.preventDefault();
     const place = (k) => Object.fromEntries(['country', 'city', 'postal_code'].map((f) => [f, form.elements[`${k}.${f}`].value]));
     const parcels = [...document.querySelectorAll('.parcel')].map((el) => Object.fromEntries([...el.querySelectorAll('[data-f]')].map((x) => [x.dataset.f, x.value])));
-    const body = { from: place('from'), to: place('to'), parcels };
+    const amount = form.elements['goods.value_minor'].value.trim().replace(/[٠-٩]/g, c => c.charCodeAt(0) - 1632);
+    const match = /^(\d+)(?:[.,٫](\d{1,2}))?$/.exec(amount);
+    const goods = {
+      description: form.elements['goods.description'].value,
+      category: form.elements['goods.category'].value,
+      value_minor: match ? Number(match[1] + (match[2] || '').padEnd(2, '0')) : null
+    };
+    const body = { goods, from: place('from'), to: place('to'), parcels };
     reset('Comparing prices…');
     const mine = run; const go = $('#go');
     go.disabled = true;

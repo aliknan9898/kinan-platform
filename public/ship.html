@@ -44,6 +44,19 @@
           <label class="field">Postcode (optional)<input name="to.postal_code" maxlength="16" autocomplete="off" dir="ltr"></label>
         </div>
       </fieldset>
+      <fieldset>
+        <legend>Goods</legend>
+        <p class="demo">Draft for legal review. Do not send explosives or illegal goods. Batteries, medicines and liquids may need approval. Check carrier and destination rules.</p>
+        <label class="field">Contents<input name="goods.description" maxlength="160" autocomplete="off"></label>
+        <div class="two">
+          <label class="field">Category<select name="goods.category">
+            <option value="">Choose a category</option>
+            <option value="clothing">Clothing</option><option value="books">Books</option>
+            <option value="electronics">Electronics</option><option value="other">Other</option>
+          </select></label>
+          <label class="field">Declared value (EUR)<input name="goods.value_minor" inputmode="decimal" maxlength="18"></label>
+        </div>
+      </fieldset>
       <div id="parcels"></div>
       <button type="button" class="btn ghost sm" id="add">Add another parcel</button>
       <p class="error" id="formError" role="alert"></p>

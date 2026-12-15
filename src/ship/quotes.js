@@ -60,6 +60,15 @@ function parseShipment(body) {
   };
   const from = place('from'); const to = place('to');
 
+  let goods;
+  if (b.goods !== undefined) {
+    const { description, category, value_minor } = b.goods || {};
+    goods = { description: text(description), category, value_minor };
+    if (!goods.description || goods.description.length > 160) errors['goods.description'] = 'Describe the goods in 1 to 160 characters';
+    if (!['clothing', 'books', 'electronics', 'other'].includes(category)) errors['goods.category'] = 'Choose a category';
+    if (!Number.isSafeInteger(value_minor) || value_minor <= 0) errors['goods.value_minor'] = 'Enter a positive EUR value with up to two decimals';
+  }
+
   const list = Array.isArray(b.parcels) ? b.parcels : [];
   if (!list.length) errors.parcels = 'Add at least one parcel';
   if (list.length > LIMITS.parcels) errors.parcels = `Up to ${LIMITS.parcels} parcels per shipment`;
@@ -84,7 +93,7 @@ function parseShipment(body) {
 
   // Each parcel is charged by its real or volumetric weight, whichever is higher, in half-kilo steps
   const chargeable = parcels.reduce((sum, p) => sum + Math.ceil(Math.max(p.weight_kg, (p.length_cm * p.width_cm * p.height_cm) / VOLUMETRIC_DIVISOR) * 2) / 2, 0);
-  return { from, to, parcels, chargeable_kg: chargeable };
+  return { from, to, goods, parcels, chargeable_kg: chargeable };
 }
 
 /** Goods move without customs formalities inside one country or between EU countries; everywhere else a declaration is expected. */

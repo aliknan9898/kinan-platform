@@ -30,6 +30,8 @@ in half-kilo steps.
 **Customs notice** appears for every route except inside one country or between EU countries. It does not handle special
 territories (for example Northern Ireland, the Canary Islands or Livigno); the live provider must decide those.
 
+The sender form collects contents, category and declared EUR value. The restrictions notice is a draft for legal review. Demo prices ignore goods.
+
 ## Adding a provider
 
 Create `src/ship/<name>Provider.js` exporting `{ id, services(), quote(shipment, { signal }) }`, return the rows described at the top of

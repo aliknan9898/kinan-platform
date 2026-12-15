@@ -5,6 +5,18 @@
 (function () {
   if (!window.KinanLang) return;
   KinanLang.add({
+    'Goods': 'البضائع',
+    'Contents': 'وصف المحتويات',
+    'Category': 'الفئة',
+    'Choose a category': 'اختر الفئة',
+    'Clothing': 'ملابس',
+    'Books': 'كتب',
+    'Electronics': 'إلكترونيات',
+    'Other': 'أخرى',
+    'Declared value (EUR)': 'القيمة المصرّح بها باليورو',
+    'Draft for legal review. Do not send explosives or illegal goods. Batteries, medicines and liquids may need approval. Check carrier and destination rules.': 'مسودة للمراجعة القانونية. يُمنع إرسال المتفجرات والبضائع غير القانونية. قد تتطلب البطاريات والأدوية والسوائل موافقة. راجع شروط الناقل وبلد الوجهة.',
+    'Describe the goods in 1 to 160 characters': 'صف البضائع باستخدام حرف واحد إلى 160 حرفًا',
+    'Enter a positive EUR value with up to two decimals': 'أدخل قيمة موجبة باليورو بمنزلتين عشريتين كحد أقصى',
     'Preview: the carriers and prices are examples, not real offers.': 'نسخة تجريبية: الشركات والأسعار أمثلة وليست عروضًا حقيقية.',
     'Send a parcel': 'أرسل طردًا', 'From': 'من', 'To': 'إلى', 'Country': 'الدولة', 'Town or city': 'المدينة',
     'Postcode (optional)': 'الرمز البريدي (اختياري)', 'Swap the two places': 'بدّل بين المكانين',
