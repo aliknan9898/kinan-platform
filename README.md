@@ -73,7 +73,7 @@ Sellers can add products from **Taobao** (→ China warehouse → customer) or *
 - **Returns:** customers request a return within `RETURN_DAYS` of delivery; the admin approves, rejects or refunds (wallet or card) in **Returns**, optionally charging the seller.
 - **Shipping:** priced by weight and destination zone (Admin → **Shipping**). AliExpress items are not charged. When the warehouse ships with the real weight, overpayments are credited to the customer's wallet; underpayments become an amount due on the order.
 - **Categories:** sellers choose a category; Kinan Shop can be browsed by category.
-- **Arabic:** Kinan Shop, Kinan Seller, the download and reset pages switch between English and Arabic (right-to-left) with the language button; Arabic phones start in Arabic.
+- **Language:** every page follows the phone's language (Arabic right-to-left, otherwise English). It can be changed only in Settings: Shop → Account, Seller Center → Settings, Admin → Settings, and the Settings button of the warehouse, Kinan Ship and partner pages. The choice is shared by all pages on the device; no header or menu shows a language switch.
 
 ## Operations
 

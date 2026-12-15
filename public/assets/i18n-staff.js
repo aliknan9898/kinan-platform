@@ -6,6 +6,7 @@
 (function () {
   if (!window.KinanLang) return;
   KinanLang.add({
+    "Follows your phone's language unless you choose one here. The choice applies to every Kinan page on this device.": 'تتبع لغة هاتفك ما لم تختر لغة هنا. ينطبق الاختيار على كل صفحات كينان على هذا الجهاز.',
     'Kinan Ship': 'Kinan Ship', 'Customers': 'الزبائن', 'Closed. Customers cannot open it until a real carrier is connected.': 'مغلق. لن يفتح للزبائن قبل ربط شركة شحن حقيقية.',
     'Carrier connection': 'الربط مع شركات الشحن', 'Not connected. Prices are examples only.': 'غير متصل. الأسعار أمثلة فقط.', 'Booking and payment': 'الحجز والدفع', 'Not built yet': 'لم يُبنَ بعد',
     'Let staff open the Kinan Ship preview': 'السماح للموظفين بفتح النسخة التجريبية من Kinan Ship', 'Profit (%)': 'الربح (%)', 'Minimum profit per shipment (€)': 'أقل ربح للشحنة (€)',
