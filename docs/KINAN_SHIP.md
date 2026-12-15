@@ -17,11 +17,7 @@ Nothing is stored, booked or paid. City and postcode are used for the comparison
 
 **Who can open it:** customers get 404 on `/ship` and `/api/ship/*`. An admin can switch on the staff preview in Admin → Kinan
 Ship; signed-in admin, procurement, finance, support and warehouse accounts can then open `/ship`. There is no switch that opens
-it to customers while only example carriers exist. On a development machine:
-
-```bash
-KINAN_SHIP_MODE=demo DATA_DIR=/tmp/kinan-ship npm start   # open to everyone on this machine: http://localhost:<PORT>/ship
-```
+it to customers while only example carriers exist. The same access rules apply locally.
 
 **Admin → Kinan Ship** (`public/assets/admin-ship.js`, `src/ship/settings.js`, admins only, changes are in the audit trail):
 staff preview, profit, carrier services on/off, and a price check that shows cost, profit and customer price.

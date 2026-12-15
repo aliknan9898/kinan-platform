@@ -14,7 +14,7 @@
     'Price check': 'فحص الأسعار', 'Uses the saved settings. Staff see the cost and profit; customers never do.': 'يستخدم الإعدادات المحفوظة. يرى الموظف التكلفة والربح، ولا يراهما الزبون أبدًا.',
     "Sender's city": 'مدينة المرسل', "Receiver's city": 'مدينة المستلم', 'Check prices': 'افحص الأسعار', 'Comparing prices…': 'جارٍ مقارنة الأسعار…',
     'Weight (kg)': 'الوزن (كغ)', 'Length (cm)': 'الطول (سم)', 'Width (cm)': 'العرض (سم)', 'Height (cm)': 'الارتفاع (سم)',
-    'Open to everyone on this server (development)': 'مفتوح للجميع على هذا الخادم (للتطوير)', 'Staff preview on': 'النسخة التجريبية مفتوحة للموظفين', 'Open Kinan Ship': 'افتح Kinan Ship',
+    'Staff preview on': 'النسخة التجريبية مفتوحة للموظفين', 'Open Kinan Ship': 'افتح Kinan Ship',
     'No offers for this shipment with the current settings.': 'لا توجد عروض لهذه الشحنة بالإعدادات الحالية.', 'These are example prices, not real offers.': 'هذه أسعار تجريبية وليست عروضًا حقيقية.',
     'Carrier cost': 'تكلفة الشركة', 'Our profit': 'ربحنا', 'Customer price': 'سعر الزبون',
     'This route crosses a customs border. Duty and tax are not included.': 'تعبر هذه الشحنة حدودًا جمركية. الرسوم والضرائب غير مشمولة.',

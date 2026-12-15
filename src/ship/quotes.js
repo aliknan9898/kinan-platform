@@ -8,7 +8,7 @@
  * pickup, tracked }] }. A provider that fails or is slow never hides the others. Nothing is stored and nothing is booked here.
  *
  * Only example carriers exist so far, so customers never get in: /ship answers 404 except for signed-in staff while the
- * preview is on (Admin → Kinan Ship), or for everyone on a development machine with KINAN_SHIP_MODE=demo.
+ * preview is on (Admin → Kinan Ship).
  */
 const countries = require('../countries');
 const { httpError } = require('../auth');
@@ -23,8 +23,7 @@ const VOLUMETRIC_DIVISOR = 5000; // cm³ per kg, the usual courier rule; live pr
 const EXTRA = [['CN', 'China', 'الصين'], ['HK', 'Hong Kong', 'هونغ كونغ']];
 
 const PREVIEW_ROLES = new Set(['admin', 'procurement', 'finance', 'support', 'warehouse']);
-const openToAll = () => process.env.KINAN_SHIP_MODE === 'demo';
-const enabledFor = (user) => openToAll() || (settings.get().preview && PREVIEW_ROLES.has(user?.role));
+const enabledFor = (user) => (settings.get().preview && PREVIEW_ROLES.has(user?.role));
 const providers = () => [require('./demoProvider')];
 const services = () => providers().flatMap((p) => p.services().map((s) => ({ ...s, id: `${p.id}:${s.code}`, demo: Boolean(p.demo) })));
 
@@ -131,7 +130,7 @@ async function compare(body, opts) {
 function adminView() {
   const s = settings.get(); const off = new Set(s.disabled);
   return {
-    preview: s.preview, open_to_all: openToAll(), margin_pct: s.margin_pct, min_profit_minor: s.min_profit_minor, currency: CURRENCY,
+    preview: s.preview, margin_pct: s.margin_pct, min_profit_minor: s.min_profit_minor, currency: CURRENCY,
     live_providers: providers().filter((p) => !p.demo).length, services: services().map((x) => ({ ...x, on: !off.has(x.id) })),
     countries: shipCountries(), updated_at: s.updated_at || null, updated_by: s.updated_by || null
   };

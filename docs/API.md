@@ -120,7 +120,7 @@ next to its ISO currency (`fee_minor` + `currency`). Errors as everywhere: `{err
 
 ## Kinan Ship (preview)
 
-404 for customers. Open to signed-in staff while the preview is on in Admin → Kinan Ship. Details: `docs/KINAN_SHIP.md`.
+404 for customers in every environment. Open to signed-in staff while the preview is on in Admin → Kinan Ship. Details: `docs/KINAN_SHIP.md`.
 
 | Method | Path | Who | Notes |
 |---|---|---|---|

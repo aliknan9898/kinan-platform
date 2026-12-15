@@ -22,7 +22,7 @@ let base;
 test.before(async () => { await new Promise((r) => server.listen(0, r)); base = `http://127.0.0.1:${server.address().port}`; });
 test.after(() => server.close());
 const reset = () => settings.set({ ...settings.DEFAULTS }, null, []);
-test.beforeEach(() => { process.env.KINAN_SHIP_MODE = 'demo'; reset(); });
+test.beforeEach(() => { reset(); settings.set({ preview: true }, null, []); });
 /** A signed-in person of one role, as request headers. */
 function signIn(role) {
   const u = db.users.insert({ email: `${role}-${Math.random()}@kinan.test`, role, name: role, status: 'active' });
@@ -31,21 +31,22 @@ function signIn(role) {
 
 const parcel = { weight_kg: 3, length_cm: 30, width_cm: 20, height_cm: 15 };
 const body = (x = {}) => ({ from: { country: 'GB', city: 'London', postal_code: 'W1' }, to: { country: 'MT', city: 'Valletta' }, parcels: [parcel], ...x });
-const post = (b) => fetch(`${base}/api/ship/quotes`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(b) });
+const post = (b, headers = signIn('support')) => fetch(`${base}/api/ship/quotes`, { method: 'POST', headers, body: JSON.stringify(b) });
 const offer = (x = {}) => ({ code: 'a', carrier: 'A', service: 'S', cost_minor: 1000, currency: 'EUR', days_min: 1, days_max: 2, ...x });
 
 test('customers cannot open Kinan Ship', async () => {
-  for (const value of [undefined, '', '1', 'live']) {
+  for (const value of [undefined, '', '1', 'live', 'demo']) {
     if (value === undefined) delete process.env.KINAN_SHIP_MODE; else process.env.KINAN_SHIP_MODE = value;
     assert.equal((await fetch(`${base}/ship`)).status, 404);
     assert.equal((await fetch(`${base}/api/ship/config`)).status, 404);
-    assert.equal((await post(body())).status, 404);
+    assert.equal((await post(body(), {})).status, 404);
   }
   assert.equal((await fetch(`${base}/warehouse`)).status, 200, 'the staff warehouse is not affected');
 });
 
 test('the preview page is served, marked as a preview and kept out of search engines', async () => {
-  const r = await fetch(`${base}/ship`);
+  const headers = signIn('support');
+  const r = await fetch(`${base}/ship`, { headers });
   assert.equal(r.status, 200);
   const html = await r.text();
   assert.match(html, /<title>Kinan Ship<\/title>/);
@@ -53,7 +54,7 @@ test('the preview page is served, marked as a preview and kept out of search eng
   assert.match(html, /\/assets\/ship\.js\?v=/);
   const m = await (await fetch(`${base}/assets/ship.webmanifest`)).json();
   assert.equal(m.start_url, '/ship');
-  const c = await (await fetch(`${base}/api/ship/config`)).json();
+  const c = await (await fetch(`${base}/api/ship/config`, { headers })).json();
   assert.equal(c.demo, true);
   const codes = c.countries.map(([x]) => x);
   for (const x of ['GB', 'MT', 'CN']) assert.ok(codes.includes(x), x);
@@ -148,7 +149,7 @@ test('only admins reach the Kinan Ship section, and every change is in the audit
 });
 
 test('the staff preview opens /ship for staff only, and closes again', async () => {
-  delete process.env.KINAN_SHIP_MODE;
+  reset();
   const open = async (h) => [(await fetch(`${base}/ship`, { headers: h })).status, (await fetch(`${base}/api/ship/config`, { headers: h })).status, (await fetch(`${base}/api/ship/quotes`, { method: 'POST', headers: { ...h, 'Content-Type': 'application/json' }, body: JSON.stringify(body()) })).status];
   const admin = signIn('admin'); const support = signIn('support');
   assert.deepEqual(await open(admin), [404, 404, 404]);
