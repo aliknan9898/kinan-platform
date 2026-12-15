@@ -13,6 +13,7 @@ import 'package:kinan_shop/core/di/providers.dart';
 import 'package:kinan_shop/core/money/money.dart';
 import 'package:kinan_shop/core/storage/token_store.dart';
 import 'package:kinan_shop/core/ui/kinan_ui.dart';
+import 'package:kinan_shop/core/ui/shell_tab.dart' show cartCountProvider;
 import 'package:kinan_shop/features/auth/auth_module.dart';
 import 'package:kinan_shop/features/cart_checkout/cart_module.dart';
 import 'package:kinan_shop/features/cart_checkout/data/local_cart_store.dart';
@@ -61,8 +62,9 @@ class _EmptyCatalog implements CatalogRepository {
 }
 
 void main() {
-  Widget app(String flavor, String url, {Stream<bool>? offline}) => ProviderScope(
+  Widget app(String flavor, String url, {Stream<bool>? offline, int? cartCount}) => ProviderScope(
     overrides: [
+      if (cartCount != null) cartCountProvider.overrideWithValue(cartCount),
       if (offline != null) offlineProvider.overrideWith((ref) => offline),
       appConfigProvider.overrideWithValue(AppConfig.parse(flavor: flavor, apiBaseUrl: url)),
       tokenStoreProvider.overrideWithValue(InMemoryTokenStore()),
@@ -82,6 +84,17 @@ void main() {
     await tester.pumpWidget(app('prod', 'https://kinan.shop'));
     await tester.pumpAndSettle();
     expect(find.byType(Banner), findsNothing);
+  });
+
+  testWidgets('the cart badge is a small pill on the cart icon, not a bar across the tab', (tester) async {
+    await tester.pumpWidget(app('prod', 'https://kinan.shop', cartCount: 1));
+    await tester.pumpAndSettle();
+    final badge = find.descendant(of: find.byKey(const Key('tab.cart')), matching: find.byType(KBadge));
+    expect(badge, findsOneWidget);
+    expect(tester.getSize(badge).height, 18);
+    expect(tester.getSize(badge).width, lessThan(26), reason: 'hugs one digit (test font), never the tab width');
+    final tab = tester.getRect(find.byKey(const Key('tab.cart')));
+    expect(tester.getRect(badge).center.dx, greaterThan(tab.center.dx), reason: 'top end of the icon');
   });
 
   testWidgets('a misbuilt binary shows the configuration error instead of starting', (tester) async {

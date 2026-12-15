@@ -326,11 +326,15 @@ class KBadge extends StatelessWidget {
       height: 18,
       padding: const EdgeInsetsDirectional.symmetric(horizontal: 5),
       decoration: BoxDecoration(color: k.marigold, borderRadius: BorderRadius.circular(9)),
-      alignment: Alignment.center,
-      child: Text(
-        count > 99 ? '99+' : '$count',
-        style: TextStyle(fontFamily: KinanFonts.body, fontWeight: FontWeight.w700, fontSize: 11, height: 1, color: k.marigoldInk),
-        textScaler: TextScaler.noScaling,
+      // Not Container.alignment: that expands the badge to fill a bounded slot (the tab bar's
+      // full-width cart slot drew a bar across the whole tab). widthFactor 1 hugs the count.
+      child: Center(
+        widthFactor: 1,
+        child: Text(
+          count > 99 ? '99+' : '$count',
+          style: TextStyle(fontFamily: KinanFonts.body, fontWeight: FontWeight.w700, fontSize: 11, height: 1, color: k.marigoldInk),
+          textScaler: TextScaler.noScaling,
+        ),
       ),
     );
   }
