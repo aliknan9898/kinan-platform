@@ -171,7 +171,7 @@ test('every label in the admin section has Arabic text', () => {
   const src = read('public/assets/admin-ship.js');
   const labels = [...src.matchAll(/>([^<>${}`\n;=]*[A-Za-z]{2}[^<>${}`\n;=]*)</g)].map((m) => m[1].trim()).concat([...src.matchAll(/(?:country|number)\('\w+', '([^']+)'/g)].map((m) => m[1]));
   assert.ok(labels.length > 25, String(labels.length));
-  for (const s of [...labels, 'Not connected. Prices are examples only.', '2–4 working days']) assert.ok(has(s), `label: ${s}`);
+  for (const s of [...labels, 'Delivery countries', 'Not connected. Prices are examples only.', '2–4 working days']) assert.ok(has(s), `label: ${s}`);
 });
 
 test('every label on the page and every server message has Arabic text', () => {
@@ -217,4 +217,11 @@ test('two admins cannot overwrite the same settings snapshot', async () => {
   assert.deepEqual(results.map(r => r.status).sort(), [200, 409]);
   assert.equal((await save(50)).status, 400);
   assert.equal((await save(20, ship.adminView().updated_at)).status, 200);
+});
+
+test('sender page omits staff navigation and explains empty results neutrally', () => {
+  const read = f => fs.readFileSync(path.join(__dirname, '../public', f), 'utf8');
+  assert.doesNotMatch(read('ship.html'), /href="\/warehouse"/);
+  assert.match(read('assets/ship.js'), /No offers are available for this shipment/);
+  assert.match(read('assets/i18n-ship.js'), /No offers are available for this shipment/);
 });

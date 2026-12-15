@@ -16,7 +16,7 @@
     'Collected from the sender': 'استلام من عند المرسل', 'Drop off at a collection point': 'تسليم الطرد في نقطة استلام',
     'Choose this offer': 'اختر هذا العرض', 'Chosen': 'تم الاختيار',
     'Booking and payment are not open yet. Nothing has been ordered.': 'الحجز والدفع غير متاحين بعد. لم يُطلب أي شيء.',
-    'No carrier takes this shipment. Try smaller or lighter parcels.': 'لا توجد شركة تقبل هذه الشحنة. جرّب طرودًا أصغر أو أخف.',
+    'No offers are available for this shipment.': 'لا تتوفر عروض لهذه الشحنة.',
     'Demo carrier A': 'شركة تجريبية أ', 'Demo carrier B': 'شركة تجريبية ب', 'Demo carrier C': 'شركة تجريبية ج', 'Demo carrier D': 'شركة تجريبية د',
     'Express air': 'جوي سريع', 'Economy air': 'جوي اقتصادي', 'Road and sea': 'بري وبحري', 'Tracked post': 'بريد مع تتبع', 'Domestic delivery': 'توصيل داخلي',
     '1 working day': 'يوم عمل واحد', '2 working days': 'يوما عمل', '1 offer': 'عرض واحد',
@@ -29,7 +29,7 @@
     'Too many requests, try again in a few minutes': 'طلبات كثيرة. حاول بعد بضع دقائق.',
     'Something went wrong. Try again.': 'حدث خطأ. حاول مرة أخرى.', 'Something went wrong on our side. Please try again.': 'حدث خطأ لدينا. حاول مرة أخرى.',
     'No connection. Check the internet and try again.': 'لا يوجد اتصال. تحقق من الإنترنت وحاول مرة أخرى.',
-    'Legal notice': 'إشعار قانوني', 'Privacy': 'الخصوصية', 'Staff: warehouse': 'للموظفين: المستودع',
+    'Legal notice': 'إشعار قانوني', 'Privacy': 'الخصوصية',
     '© 2026 KINAN COMMERCE LTD. All rights reserved. Company no. 17613327.': '© 2026 KINAN COMMERCE LTD. جميع الحقوق محفوظة. رقم الشركة 17613327.'
   }, [
     [/^Parcel (\d+)$/, 'الطرد $1'],

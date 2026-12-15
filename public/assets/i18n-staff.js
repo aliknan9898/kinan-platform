@@ -14,6 +14,7 @@
     'Price check': 'فحص الأسعار', 'Uses the saved settings. Staff see the cost and profit; customers never do.': 'يستخدم الإعدادات المحفوظة. يرى الموظف التكلفة والربح، ولا يراهما الزبون أبدًا.',
     "Sender's city": 'مدينة المرسل', "Receiver's city": 'مدينة المستلم', 'Check prices': 'افحص الأسعار', 'Comparing prices…': 'جارٍ مقارنة الأسعار…',
     'Weight (kg)': 'الوزن (كغ)', 'Length (cm)': 'الطول (سم)', 'Width (cm)': 'العرض (سم)', 'Height (cm)': 'الارتفاع (سم)',
+    'Delivery countries': 'دول التوصيل',
     'Settings changed. Reload before saving again.': 'تغيرت الإعدادات. أعد تحميل الصفحة قبل الحفظ مجددًا.', 'Reload the settings before saving.': 'أعد تحميل الإعدادات قبل الحفظ.',
     'Staff preview on': 'النسخة التجريبية مفتوحة للموظفين', 'Open Kinan Ship': 'افتح Kinan Ship',
     'No offers for this shipment with the current settings.': 'لا توجد عروض لهذه الشحنة بالإعدادات الحالية.', 'These are example prices, not real offers.': 'هذه أسعار تجريبية وليست عروضًا حقيقية.',

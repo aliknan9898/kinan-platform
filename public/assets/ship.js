@@ -116,7 +116,7 @@
       showErrors({}); $('#formError').textContent = '';
       result = out; sort = 'price';
       const n = out.options.length;
-      $('#status').textContent = !n ? 'No carrier takes this shipment. Try smaller or lighter parcels.'
+      $('#status').textContent = !n ? 'No offers are available for this shipment.'
         : `${n === 1 ? '1 offer' : `${n} offers`} · charged weight ${out.chargeable_kg} kg`;
       $('#sort').hidden = n < 2; $('#customs').hidden = !n || !out.customs_expected;
       draw();
