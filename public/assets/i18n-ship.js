@@ -6,6 +6,10 @@
   if (!window.KinanLang) return;
   KinanLang.add({
     'Preview: the carriers and prices are examples, not real offers.': 'نسخة تجريبية: الشركات والأسعار أمثلة وليست عروضًا حقيقية.',
+    'Download the app': 'تنزيل التطبيق', 'You can download the Kinan Ship app here when it opens.': 'ستتمكن من تنزيل تطبيق Kinan Ship من هنا عند افتتاحه.',
+    'Opening soon': 'قريبًا', 'Send a parcel with the carrier that suits you': 'أرسل طردك مع الشركة التي تناسبك', 'Visit the shop': 'زيارة المتجر',
+    'Kinan Ship will let you enter a shipment once, then compare carriers by price and delivery time.': 'مع Kinan Ship تُدخل بيانات شحنتك مرة واحدة، ثم تقارن شركات الشحن حسب السعر ومدة التوصيل.',
+    'Kinan Ship — opening soon': 'Kinan Ship — قريبًا',
     'Send a parcel': 'أرسل طردًا', 'From': 'من', 'To': 'إلى', 'Country': 'الدولة', 'Town or city': 'المدينة',
     'Postcode (optional)': 'الرمز البريدي (اختياري)', 'Swap the two places': 'بدّل بين المكانين',
     'Add another parcel': 'أضف طردًا آخر', 'Remove this parcel': 'احذف هذا الطرد', 'Compare prices': 'قارن الأسعار',

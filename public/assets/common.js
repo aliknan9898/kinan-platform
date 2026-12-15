@@ -221,7 +221,7 @@ const K = (() => {
     if (!el) return;
     const st = await pushState();
     const text = { on: 'On — you’ll get order updates and messages on this phone.', off: 'Get order updates and messages on this phone.', denied: 'Blocked in your browser settings. Allow notifications for kinan.shop to turn them on.', install: 'On iPhone, add Kinan to your home screen first, then turn notifications on from the app.', unsupported: 'This browser cannot show notifications.' }[st];
-    el.innerHTML = `${showTitle ? '<h3>Notifications</h3>' : ''}<p class="muted small">${text}</p>${st === 'on' ? '<button class="btn sm ghost" data-push="off" type="button">Turn off</button>' : st === 'off' ? '<button class="btn sm" data-push="on" type="button">Turn on notifications</button>' : st === 'install' ? '<a class="btn sm ghost" href="/download">How to add to home screen</a>' : ''}`;
+    el.innerHTML = `${showTitle ? '<h3>Notifications</h3>' : ''}<p class="muted small">${text}</p>${st === 'on' ? '<button class="btn sm ghost" data-push="off" type="button">Turn off</button>' : st === 'off' ? '<button class="btn sm" data-push="on" type="button">Turn on notifications</button>' : st === 'install' ? `<a class="btn sm ghost" href="/download${/^\/seller(\/|$)/.test(location.pathname) ? '/seller' : ''}">How to add to home screen</a>` : ''}`;
     const b = el.querySelector('[data-push]');
     if (b) b.onclick = async () => { b.disabled = true; try { if (b.dataset.push === 'on') { await enablePush(app); toast('Notifications are on'); } else { await disablePush(); toast('Notifications are off'); } } catch (e) { toast(e.message); } pushPanel(el, app, { showTitle }); };
   }

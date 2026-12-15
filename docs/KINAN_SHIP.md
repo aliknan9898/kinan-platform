@@ -15,7 +15,7 @@ stays as it is, as the internal staff screen.
 
 Nothing is stored, booked or paid. City and postcode are used for the comparison only.
 
-**Who can open it:** customers get 404 on `/ship` and `/api/ship/*`. An admin can switch on the staff preview in Admin → Kinan
+**Who can open it:** customers see an "opening soon" page on `/ship` (`public/ship-soon.html`, no prices) and get 404 on `/api/ship/*`. An admin can switch on the staff preview in Admin → Kinan
 Ship; signed-in admin, procurement, finance, support and warehouse accounts can then open `/ship`. There is no switch that opens
 it to customers while only example carriers exist. On a development machine:
 
@@ -38,6 +38,11 @@ territories (for example Northern Ireland, the Canary Islands or Livigno); the l
 Approved by the owner on 15 December 2026: the original KINAN bag logo with the green changed to navy `#10264D`; white and gold
 stay the same. Files in `public/assets/`: `logo-ship.png`, `icon-ship-192/512.png`, `icon-ship-maskable-512.png`,
 `apple-touch-icon-ship.png`, `favicon-ship-48.png`. The page's buttons use the same navy (`ship.css`).
+
+## Downloads
+
+Each app has its own page: `/download` (Kinan Shop, linked from the homepage), `/download/seller` (linked from the seller page) and
+`/download/ship` (linked from the Kinan Ship page). Customers are sent from `/download/ship` to the opening-soon page until it opens.
 
 ## Adding a provider
 

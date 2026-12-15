@@ -213,6 +213,9 @@
     'At least 8 characters. You’ll be signed out on other devices.': '8 أحرف على الأقل. سيتم تسجيل خروجك من الأجهزة الأخرى.', 'Save password': 'حفظ كلمة المرور', 'Password saved': 'تم حفظ كلمة المرور', 'You’re signed in.': 'تم تسجيل دخولك.',
     'Email isn’t switched on for Kinan yet — ask Kinan support for a reset link.': 'البريد غير مفعّل في كنان بعد — اطلب رابط إعادة التعيين من دعم كنان.', 'The two passwords don’t match': 'كلمتا المرور غير متطابقتين',
     // ---- download page ----
+    'Import products': 'استورد المنتجات', 'at the top right of Chrome.': 'في أعلى Chrome.', 'or': 'أو', ', then': '، ثم', '(or': '(أو',
+    'Download Kinan Shop': 'تنزيل متجر كنان', 'Download Kinan Seller': 'تنزيل كنان للبائعين', 'Download Kinan Ship': 'تنزيل Kinan Ship',
+    'For sending parcels': 'لإرسال الطرود', 'Enter a shipment once': 'أدخل بيانات الشحنة مرة واحدة', 'Compare carriers by price': 'قارن شركات الشحن حسب السعر', 'Compare delivery times': 'قارن مدة التوصيل', 'Open Kinan Ship in the browser': 'افتح Kinan Ship في المتصفح',
     'Get the Kinan apps': 'حمّل تطبيقات كنان', 'Free for Android and iPhone. No app store needed — install straight from your browser in a few seconds. Apps update themselves automatically.': 'مجانية لأندرويد وآيفون. لا حاجة لمتجر تطبيقات — ثبّتها من متصفحك في ثوانٍ، وتتحدث تلقائياً.',
     'Kinan Shop': 'متجر كنان', 'Kinan Seller': 'كنان للبائعين', 'For customers': 'للعملاء', 'For sellers': 'للبائعين', 'Shop many sellers in one cart': 'تسوّق من عدة بائعين بسلة واحدة', 'Pay by card or wallet': 'ادفع بالبطاقة أو المحفظة',
     'Track every step to your door': 'تابع كل خطوة حتى بابك', 'Import products from the supplier': 'استورد المنتجات من المورد', 'Track orders and earnings': 'تابع الطلبات والأرباح', 'Manage your shop from your phone': 'أدِر متجرك من هاتفك',

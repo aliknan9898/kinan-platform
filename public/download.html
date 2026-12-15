@@ -1,21 +1,24 @@
 <!doctype html>
 <!-- Copyright (c) 2026 Ali Almadhoun Mohammed Kinan. All rights reserved. Proprietary — see LICENSE. -->
-<html lang="en" dir="ltr" data-langs="en ar">
+<html lang="en" dir="ltr" data-langs="en ar" data-app-page="{{key}}">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Get the Kinan apps</title>
-<meta name="description" content="Install Kinan Shop and Kinan Seller on your Android phone or iPhone — free, no app store needed.">
+<title>Download {{app}}</title>
+<meta name="description" content="Install {{app}} on your Android phone or iPhone — free, no app store needed.">
 <meta name="theme-color" content="#ffffff">
 <script src="/assets/theme.js"></script>
 <script src="/assets/i18n.js"></script>
-<link rel="icon" href="/assets/favicon-48.png" type="image/png" sizes="48x48">
-<link rel="apple-touch-icon" href="/assets/apple-touch-icon.png">
-<!-- Kinan Shop's manifest: on Android, Chrome then offers the install here, so "Download" installs in one tap -->
-<link rel="manifest" href="/assets/shop.webmanifest">
+<link rel="icon" href="{{favicon}}" type="image/png" sizes="48x48">
+<link rel="apple-touch-icon" href="{{touch}}">
+<!--app:shop--><!-- Kinan Shop's manifest: on Android, Chrome then offers the install here, so "Download" installs in one tap -->
+<link rel="manifest" href="/assets/shop.webmanifest"><!--/app:shop-->
 <link rel="stylesheet" href="/assets/fonts.css">
 <link rel="stylesheet" href="/assets/kinan.css">
 <style>
+  /* Each app keeps its own colour */
+  html[data-app-page="seller"] { --jade: #4b319b; --jade-soft: #eee9fb; } html[data-app-page="ship"] { --jade: #10264d; --jade-soft: #e7ecf5; }
+  html[data-app-page="seller"][data-theme="dark"] { --jade: #b9a6f5; --jade-ink: #1d1638; --jade-soft: #33265f; } html[data-app-page="ship"][data-theme="dark"] { --jade: #9dbcf2; --jade-ink: #0b1730; --jade-soft: #1f2f55; }
   .top { display: flex; align-items: center; justify-content: space-between; padding: 14px 0; }
   .hero { padding: 28px 0 8px; display: grid; gap: 10px; max-width: 640px; }
   .hero h1 { font-size: clamp(30px, 7vw, 48px); font-weight: 750; letter-spacing: -.03em; }
@@ -55,11 +58,12 @@
   <div class="top"><span id="brand"></span><span class="row" style="gap:6px"><button class="btn sm ghost" data-theme-toggle></button></span></div>
 
   <section class="hero">
-    <h1>Get the Kinan apps</h1>
+    <h1>Download {{app}}</h1>
     <p>Free for Android and iPhone. Tap Download for your phone — it installs in seconds and updates itself.</p>
   </section>
 
   <section class="apps">
+<!--app:shop-->
     <article class="panel app">
       <div class="head"><img src="/assets/icon-192.png" alt=""><div><h2>Kinan Shop</h2><span class="muted">For customers</span></div></div>
       <ul><li>Shop many sellers in one cart</li><li>Pay by card or wallet</li><li>Track every step to your door</li></ul>
@@ -67,9 +71,11 @@
         <a class="store" data-os-link="android" data-app-key="shop" href="/shop?install=1"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M17.6 9.48l1.84-3.18a.38.38 0 0 0-.66-.38l-1.86 3.22a11.4 11.4 0 0 0-9.84 0L5.22 5.92a.38.38 0 0 0-.66.38L6.4 9.48A10.8 10.8 0 0 0 1 18h22a10.8 10.8 0 0 0-5.4-8.52zM7 15.25a1.25 1.25 0 1 1 0-2.5 1.25 1.25 0 0 1 0 2.5zm10 0a1.25 1.25 0 1 1 0-2.5 1.25 1.25 0 0 1 0 2.5z"/></svg><span><small>Download for</small><b>Android</b></span></a>
         <a class="store" data-os-link="ios" data-app-key="shop" href="/shop?install=1"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M16.37 12.6c-.02-2.3 1.88-3.4 1.96-3.46-1.07-1.56-2.73-1.78-3.32-1.8-1.41-.14-2.76.83-3.47.83-.72 0-1.82-.81-3-.79-1.54.02-2.96.9-3.75 2.27-1.6 2.78-.41 6.89 1.15 9.14.76 1.1 1.67 2.34 2.86 2.3 1.15-.05 1.58-.74 2.97-.74 1.38 0 1.77.74 2.98.72 1.23-.02 2.01-1.12 2.76-2.23.87-1.28 1.23-2.52 1.25-2.58-.03-.01-2.4-.92-2.39-3.66zM14.1 5.86c.63-.77 1.06-1.83.94-2.89-.91.04-2.02.61-2.67 1.37-.58.67-1.1 1.76-.96 2.8 1.02.08 2.06-.52 2.69-1.28z"/></svg><span><small>Download for</small><b>iPhone</b></span></a>
       </div>
-      <a class="btn ghost block" href="/" data-app="/">Open Kinan Shop in the browser</a>
+      <a class="btn ghost block" href="/shop" data-app="/shop">Open Kinan Shop in the browser</a>
       <div class="link"><span class="u"></span> · <button class="copy" type="button">Copy link</button></div>
     </article>
+<!--/app:shop-->
+<!--app:seller-->
     <article class="panel app">
       <div class="head"><img src="/assets/icon-seller-192.png" alt=""><div><h2>Kinan Seller</h2><span class="muted">For sellers</span></div></div>
       <ul><li>Import products</li><li>Track orders and earnings</li><li>Manage your shop from your phone</li></ul>
@@ -80,6 +86,19 @@
       <a class="btn ghost block" href="/seller" data-app="/seller">Open Kinan Seller in the browser</a>
       <div class="link"><span class="u"></span> · <button class="copy" type="button">Copy link</button></div>
     </article>
+<!--/app:seller-->
+<!--app:ship-->
+    <article class="panel app">
+      <div class="head"><img src="/assets/icon-ship-192.png" alt=""><div><h2>Kinan Ship</h2><span class="muted">For sending parcels</span></div></div>
+      <ul><li>Enter a shipment once</li><li>Compare carriers by price</li><li>Compare delivery times</li></ul>
+      <div class="stores">
+        <a class="store" data-os-link="android" data-app-key="ship" href="/ship?install=1"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M17.6 9.48l1.84-3.18a.38.38 0 0 0-.66-.38l-1.86 3.22a11.4 11.4 0 0 0-9.84 0L5.22 5.92a.38.38 0 0 0-.66.38L6.4 9.48A10.8 10.8 0 0 0 1 18h22a10.8 10.8 0 0 0-5.4-8.52zM7 15.25a1.25 1.25 0 1 1 0-2.5 1.25 1.25 0 0 1 0 2.5zm10 0a1.25 1.25 0 1 1 0-2.5 1.25 1.25 0 0 1 0 2.5z"/></svg><span><small>Download for</small><b>Android</b></span></a>
+        <a class="store" data-os-link="ios" data-app-key="ship" href="/ship?install=1"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M16.37 12.6c-.02-2.3 1.88-3.4 1.96-3.46-1.07-1.56-2.73-1.78-3.32-1.8-1.41-.14-2.76.83-3.47.83-.72 0-1.82-.81-3-.79-1.54.02-2.96.9-3.75 2.27-1.6 2.78-.41 6.89 1.15 9.14.76 1.1 1.67 2.34 2.86 2.3 1.15-.05 1.58-.74 2.97-.74 1.38 0 1.77.74 2.98.72 1.23-.02 2.01-1.12 2.76-2.23.87-1.28 1.23-2.52 1.25-2.58-.03-.01-2.4-.92-2.39-3.66zM14.1 5.86c.63-.77 1.06-1.83.94-2.89-.91.04-2.02.61-2.67 1.37-.58.67-1.1 1.76-.96 2.8 1.02.08 2.06-.52 2.69-1.28z"/></svg><span><small>Download for</small><b>iPhone</b></span></a>
+      </div>
+      <a class="btn ghost block" href="/ship" data-app="/ship">Open Kinan Ship in the browser</a>
+      <div class="link"><span class="u"></span> · <button class="copy" type="button">Copy link</button></div>
+    </article>
+<!--/app:ship-->
   </section>
 
   <section class="panel stack">
@@ -116,7 +135,8 @@
 <script>
 (function () {
   var $ = K.$, $$ = K.$$;
-  $('#brand').innerHTML = K.brand();
+  var app = document.documentElement.getAttribute('data-app-page');
+  $('#brand').innerHTML = app === 'seller' ? K.brand('Seller') : app === 'ship' ? '<a class="brand" href="/ship"><img class="brand-mark" src="/assets/logo-ship.png" width="32" height="32" alt=""><span dir="ltr" data-no-tr>KINAN Ship</span></a>' : K.brand();
   $('#foot').innerHTML = K.footer();
   // Full links shown under each app, ready to share
   $$('.app').forEach(function (card) {

@@ -24,6 +24,8 @@ test.before(async () => { await new Promise((r) => server.listen(0, r)); base = 
 test.after(() => server.close());
 const reset = () => settings.set({ ...settings.DEFAULTS }, null, []);
 test.beforeEach(() => { process.env.KINAN_SHIP_MODE = 'demo'; reset(); });
+/** What /ship shows: the app, or the page for customers. */
+const screen = async (headers) => { const res = await fetch(`${base}/ship`, { headers }); const html = await res.text(); return res.status === 200 ? (html.includes('/assets/ship.js') ? 'app' : html.includes('Opening soon') ? 'soon' : 'other') : res.status; };
 /** A signed-in person of one role, as request headers. */
 function signIn(role) {
   const u = db.users.insert({ email: `${role}-${Math.random()}@kinan.test`, role, name: role, status: 'active' });
@@ -38,7 +40,7 @@ const offer = (x = {}) => ({ code: 'a', carrier: 'A', service: 'S', cost_minor: 
 test('customers cannot open Kinan Ship', async () => {
   for (const value of [undefined, '', '1', 'live']) {
     if (value === undefined) delete process.env.KINAN_SHIP_MODE; else process.env.KINAN_SHIP_MODE = value;
-    assert.equal((await fetch(`${base}/ship`)).status, 404);
+    assert.equal(await screen(), 'soon');
     assert.equal((await fetch(`${base}/api/ship/config`)).status, 404);
     assert.equal((await post(body())).status, 404);
   }
@@ -150,24 +152,38 @@ test('only admins reach the Kinan Ship section, and every change is in the audit
 
 test('the staff preview opens /ship for staff only, and closes again', async () => {
   delete process.env.KINAN_SHIP_MODE;
-  const open = async (h) => [(await fetch(`${base}/ship`, { headers: h })).status, (await fetch(`${base}/api/ship/config`, { headers: h })).status, (await fetch(`${base}/api/ship/quotes`, { method: 'POST', headers: { ...h, 'Content-Type': 'application/json' }, body: JSON.stringify(body()) })).status];
+  const open = async (h) => [await screen(h), (await fetch(`${base}/api/ship/config`, { headers: h })).status, (await fetch(`${base}/api/ship/quotes`, { method: 'POST', headers: { ...h, 'Content-Type': 'application/json' }, body: JSON.stringify(body()) })).status];
   const admin = signIn('admin'); const support = signIn('support');
-  assert.deepEqual(await open(admin), [404, 404, 404]);
+  assert.deepEqual(await open(admin), ['soon', 404, 404]);
   settings.set({ preview: true }, null, []);
-  assert.deepEqual(await open(admin), [200, 200, 200]);
-  assert.deepEqual(await open(support), [200, 200, 200]);
-  for (const h of [{}, signIn('buyer'), signIn('seller')]) assert.deepEqual(await open(h), [404, 404, 404]);
+  assert.deepEqual(await open(admin), ['app', 200, 200]);
+  assert.deepEqual(await open(support), ['app', 200, 200]);
+  const dl = await fetch(`${base}/download/ship`, { headers: support });
+  const page = await dl.text();
+  assert.equal(dl.status, 200);
+  assert.match(page, /<h1>Download Kinan Ship<\/h1>/);
+  assert.match(page, /href="\/ship\?install=1"/);
+  assert.doesNotMatch(page, /Kinan (Shop|Seller)<\/h2>/);
+  for (const h of [{}, signIn('buyer'), signIn('seller')]) assert.deepEqual(await open(h), ['soon', 404, 404]);
   settings.set({ preview: false }, null, []);
-  assert.deepEqual(await open(admin), [404, 404, 404]);
+  assert.deepEqual(await open(admin), ['soon', 404, 404]);
 });
 
 test('the owner, signed in with Google on a customer account, can use the section and the preview', async () => {
   delete process.env.KINAN_SHIP_MODE;
   const u = db.users.insert({ email: 'ship-owner@kinan.test', role: 'buyer', google_sub: 'g1', name: 'Owner', status: 'active' });
   const h = { Authorization: `Bearer ${auth.createSession(u).token}`, 'Content-Type': 'application/json' };
-  assert.equal((await fetch(`${base}/ship`, { headers: h })).status, 404, 'preview off');
+  assert.equal(await screen(h), 'soon', 'preview off');
   assert.equal((await fetch(`${base}/api/admin/ship`, { method: 'POST', headers: h, body: '{"preview":true}' })).status, 200);
-  for (const p of ['/ship', '/api/ship/config']) assert.equal((await fetch(base + p, { headers: h })).status, 200, p);
+  assert.equal(await screen(h), 'app');
+  assert.equal((await fetch(`${base}/api/ship/config`, { headers: h })).status, 200);
+});
+
+test('the customer page shows no price and no carrier, and stays out of search engines', async () => {
+  delete process.env.KINAN_SHIP_MODE;
+  const html = await (await fetch(`${base}/ship`)).text();
+  assert.match(html, /noindex/);
+  assert.doesNotMatch(html, /€|Demo carrier|webmanifest|\/warehouse/);
 });
 
 test('every label in the admin section has Arabic text', () => {
@@ -188,7 +204,7 @@ test('every label on the page and every server message has Arabic text', () => {
   const read = (f) => fs.readFileSync(path.join(__dirname, '..', f), 'utf8');
   vm.runInNewContext(read('public/assets/i18n-ship.js'), { window: { KinanLang: 1 }, KinanLang: { add: (d, p) => { dict = d; patterns = p; } } });
   const has = (s) => s in dict || patterns.some(([re]) => re.test(s));
-  const html = read('public/ship.html').replace(/<!--[\s\S]*?-->/g, '').replace(/<head>[\s\S]*<\/head>/, '').replace(/<span dir="ltr" data-no-tr>.*?<\/span>/g, '');
+  const html = (read('public/ship.html') + read('public/ship-soon.html')).replace(/<!--[\s\S]*?-->/g, '').replace(/<head>[\s\S]*?<\/head>/g, '').replace(/<script>[\s\S]*?<\/script>/g, '').replace(/<span dir="ltr" data-no-tr>.*?<\/span><\/span>/g, '');
   for (const s of html.replace(/<[^>]+>/g, '\n').split('\n').map((x) => x.trim()).filter((x) => /[A-Za-z]/.test(x))) assert.ok(has(s), `page: ${s}`);
   let details; try { ship.parseShipment({ from: { country: 'UA', city: 'Donetsk' }, parcels: [{}, { weight_kg: 5, length_cm: 200, width_cm: 100, height_cm: 100 }] }); } catch (e) { details = e.details; }
   for (const s of [...Object.values(details), 'Up to 10 parcels per shipment', 'Add at least one parcel', '2–4 working days', '4 offers · charged weight 5.5 kg']) assert.ok(has(s), `message: ${s}`);
