@@ -3,7 +3,6 @@
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:kinan_core/core/theme/app_colors.dart';
-import 'package:kinan_core/core/preferences/app_preferences.dart';
 import 'package:kinan_core/core/theme/app_theme.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -26,7 +25,6 @@ class SellerShell extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final t = SellerLocalizations.of(context);
     final k = context.k;
-    final dark = ref.watch(themeModeProvider) == ThemeMode.dark;
     // Add opens a sheet and does not have a page in the IndexedStack.
     const destinations = [SellerTab.dashboard, SellerTab.products, null, SellerTab.orders, SellerTab.earnings, SellerTab.account];
     final tab = ref.watch(sellerTabProvider);
@@ -36,12 +34,7 @@ class SellerShell extends ConsumerWidget {
         titleSpacing: AppSpacing.lg,
         title: const SellerBrand(),
         actions: [
-          IconButton(
-            key: const Key('header.theme'),
-            tooltip: dark ? t.themeLight : t.themeDark,
-            onPressed: () => ref.read(themeModeProvider.notifier).toggle(),
-            icon: Icon(dark ? Icons.light_mode_outlined : Icons.dark_mode_outlined),
-          ),
+          // Light / dark is chosen in Account → Preferences only (owner decision), not in the header.
           if (shop != null)
             Padding(
               padding: const EdgeInsetsDirectional.only(end: AppSpacing.sm),

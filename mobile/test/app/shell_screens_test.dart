@@ -107,6 +107,22 @@ void main() {
       expect(find.byKey(Key(k)), findsOneWidget);
     }
     expect(find.byKey(const Key('signin.google')), findsNothing);
+    expect(find.byKey(const Key('topbar.theme')), findsNothing, reason: 'light / dark lives in Account → Preferences only');
+  });
+
+  testWidgets('dark mode is switched in Account → Preferences', (tester) async {
+    await start(tester);
+    await tester.tap(find.byKey(const Key('tab.account')));
+    await tester.pumpAndSettle();
+    final theme = find.byKey(const Key('account.theme'));
+    final page = find.ancestor(of: find.byKey(const Key('signin.email')), matching: find.byType(Scrollable)).first;
+    await tester.scrollUntilVisible(theme, 200, scrollable: page);
+    await tester.drag(page, const Offset(0, -200)); // clear of the bottom tab bar
+    await tester.pumpAndSettle();
+    expect(Theme.of(tester.element(theme)).brightness, Brightness.light);
+    await tester.tap(theme);
+    await tester.pumpAndSettle();
+    expect(Theme.of(tester.element(theme)).brightness, Brightness.dark);
   });
 
   testWidgets('empty cart offers to start shopping; the account tab offers sign-in to a guest', (tester) async {

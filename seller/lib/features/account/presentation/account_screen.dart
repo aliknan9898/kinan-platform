@@ -80,6 +80,7 @@ class AccountScreen extends ConsumerWidget {
           const SizedBox(height: AppSpacing.md),
         ],
         KDisclosure(
+          key: const Key('account.prefs'),
           title: t.displayPrefs,
           children: [
             KField(
@@ -94,6 +95,7 @@ class AccountScreen extends ConsumerWidget {
             KField(
               label: t.theme,
               child: KSegmented<ThemeMode>(
+                key: const Key('account.theme'),
                 values: const [ThemeMode.light, ThemeMode.dark],
                 labels: [t.themeLight, t.themeDark],
                 selected: ref.watch(themeModeProvider),

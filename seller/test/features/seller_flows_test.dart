@@ -90,20 +90,38 @@ void main() {
     expect(app.adapter.calls.every((call) => call.method == 'GET'), isTrue);
   });
 
-  testWidgets('header toggles stored theme and opens account without a request', (tester) async {
+  testWidgets('the header has no theme switch; the shop button opens account without a request', (tester) async {
     final app = SellerTestApp(backend(), session: const AuthTokens(accessToken: 'fixture'));
     addTearDown(app.dispose);
     await app.pump(tester);
     final before = app.adapter.calls.length;
-    for (final theme in ['dark', 'light']) {
-      await tester.tap(find.byKey(const Key('header.theme')));
-      await tester.pumpAndSettle();
-      expect(app.preferences.values['kinan_theme'], theme);
-    }
+    // Light / dark lives in Account → Preferences only.
+    expect(find.byKey(const Key('header.theme')), findsNothing);
+    expect(find.byIcon(Icons.dark_mode_outlined), findsNothing);
     await tester.tap(find.byKey(const Key('header.shop')));
     await tester.pumpAndSettle();
     expect(find.byKey(const Key('account.settings')), findsOneWidget);
     expect(app.adapter.calls, hasLength(before));
+  });
+
+  testWidgets('light / dark is chosen in Account → Preferences and saved', (tester) async {
+    final app = SellerTestApp(backend(), session: const AuthTokens(accessToken: 'fixture'));
+    addTearDown(app.dispose);
+    await app.pump(tester);
+    await tester.tap(find.byKey(const Key('tab.account')));
+    await tester.pumpAndSettle();
+    final prefs = find.byKey(const Key('account.prefs'));
+    await tester.scrollUntilVisible(prefs, 200, scrollable: inTab<AccountScreen>());
+    await tapClear(tester, prefs);
+    await tester.pumpAndSettle();
+    final theme = find.byKey(const Key('account.theme'));
+    await tester.scrollUntilVisible(theme, 200, scrollable: inTab<AccountScreen>());
+    await tapClear(tester, find.descendant(of: theme, matching: find.text('Dark')));
+    await tester.pumpAndSettle();
+    expect(app.preferences.values['kinan_theme'], 'dark');
+    await tapClear(tester, find.descendant(of: theme, matching: find.text('Light')));
+    await tester.pumpAndSettle();
+    expect(app.preferences.values['kinan_theme'], 'light');
   });
 
   test('removal reuses the key on transport retry', () async {

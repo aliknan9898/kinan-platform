@@ -205,9 +205,9 @@ function shell() {
   $('#app').innerHTML = `<div class="shell">
     <aside class="side desk-only">${K.brand('Seller Center')}
       <nav>${NAV.map(([href, t, ic]) => `<a href="${href}" class="${isOn(href) ? 'on' : ''}">${ic}${t}</a>`).join('')}</nav>
-      <div class="foot"><div class="small"><b>${esc(shop?.shop_name || '')}</b><div class="muted">${esc(me.email)}</div></div><div class="row">${KinanTheme.button('btn ghost sm')}<button class="btn ghost sm" data-out>Sign out</button></div></div>
+      <div class="foot"><div class="small"><b>${esc(shop?.shop_name || '')}</b><div class="muted">${esc(me.email)}</div></div><div class="row"><button class="btn ghost sm" data-out>Sign out</button></div></div>
     </aside>
-    <div><div class="mtop mob-only">${K.brand('Seller')}<span class="row" style="gap:6px">${KinanTheme.button('btn sm ghost')}<a class="btn sm quiet" href="#/settings">${esc((shop?.shop_name || '').slice(0, 18))}</a></span></div>
+    <div><div class="mtop mob-only">${K.brand('Seller')}<span class="row" style="gap:6px"><a class="btn sm quiet" href="#/settings">${esc((shop?.shop_name || '').slice(0, 18))}</a></span></div>
     <main class="content" id="view"></main>${K.footer(cfg.operator)}</div></div>
     <nav class="tabbar">${NAV.filter(([href]) => href !== '#/ebay').map(([href, t, ic]) => `<a href="${href}" class="${isOn(href) ? 'on' : ''}">${ic}${t === 'Add product' ? 'Add' : t}</a>`).join('')}</nav>`;
   document.body.classList.add('has-tabbar');
@@ -1564,7 +1564,7 @@ function needsVerification() { return shop && shop.status === 'pending'; }
 async function verifyScreen() {
   document.body.classList.remove('has-tabbar');
   const k = await api('/api/seller/verification');
-  const top = `<div class="top">${K.brand('Seller Center')}<span class="row" style="gap:6px">${KinanTheme.button('btn sm ghost')}<button class="btn sm ghost" data-out>Sign out</button></span></div>`;
+  const top = `<div class="top">${K.brand('Seller Center')}<span class="row" style="gap:6px"><button class="btn sm ghost" data-out>Sign out</button></span></div>`;
   if (k.state === 'submitted') {
     $('#app').innerHTML = `<div class="kyc">${top}<section class="panel stack" style="text-align:center;justify-items:center;padding:28px 18px">
       <div style="font-size:44px">⏳</div><h2>Your application is being reviewed</h2>
