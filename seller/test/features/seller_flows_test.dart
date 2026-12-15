@@ -115,6 +115,20 @@ void main() {
     expect(find.text('Test Shop'), findsWidgets);
   });
 
+  testWidgets('keyboard submissions cannot create concurrent sessions', (tester) async {
+    final app = SellerTestApp(backend());
+    addTearDown(app.dispose);
+    await app.pump(tester);
+    await tester.enterText(find.byKey(const Key('signin.email')), 'shop@example.test');
+    final field = find.byKey(const Key('signin.password'));
+    await tester.enterText(field, 'example123');
+    final submit = tester.widget<TextField>(field).onSubmitted!;
+    submit('');
+    submit('');
+    await tester.pumpAndSettle();
+    expect(app.adapter.to('/api/auth/login'), hasLength(1));
+  });
+
   testWidgets('restoring a customer revokes and erases the rejected session', (tester) async {
     final app = SellerTestApp(
       backend(user: sellerUser(role: 'customer')),

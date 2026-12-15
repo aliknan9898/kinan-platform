@@ -40,7 +40,7 @@ class _SignInScreenState extends ConsumerState<SignInScreen> {
   Future<void> _submit() async {
     final t = SellerLocalizations.of(context);
     final shared = AppLocalizations.of(context);
-    if (_email.text.trim().isEmpty || _password.text.isEmpty) return;
+    if (_busy || _email.text.trim().isEmpty || _password.text.isEmpty) return;
     setState(() {
       _busy = true;
       _error = null;
