@@ -79,6 +79,21 @@ Finder inTab<T>() => find.descendant(of: find.byType(T), matching: find.byType(S
 
 Map<String, dynamic> body(Object? data) => data is String ? jsonDecode(data) as Map<String, dynamic> : data! as Map<String, dynamic>;
 
+Future<void> checkNarrow(WidgetTester tester) async {
+  try {
+    await tester.binding.setSurfaceSize(const Size(320, 2200));
+    for (final scale in [1.3, 2.0]) {
+      tester.platformDispatcher.textScaleFactorTestValue = scale;
+      await tester.pumpAndSettle();
+      expect(tester.takeException(), isNull);
+    }
+  } finally {
+    tester.platformDispatcher.clearTextScaleFactorTestValue();
+    await tester.binding.setSurfaceSize(const Size(400, 900));
+    await tester.pumpAndSettle();
+  }
+}
+
 void main() {
   test('removal reuses the key on transport retry', () async {
     var attempts = 0;
@@ -104,6 +119,7 @@ void main() {
     addTearDown(app.dispose);
     await app.pump(tester);
     expect(find.text('Sign in to sell on Kinan'), findsOneWidget);
+    await checkNarrow(tester);
     await tester.enterText(find.byKey(const Key('signin.email')), ' shop@example.test ');
     await tester.enterText(find.byKey(const Key('signin.password')), 'secret-password');
     await tester.tap(find.byKey(const Key('signin.submit')));
@@ -172,6 +188,7 @@ void main() {
     );
     addTearDown(app.dispose);
     await app.pump(tester);
+    await checkNarrow(tester);
     expect(find.byKey(const Key('np.save')), findsOneWidget);
     await tester.enterText(find.byKey(const Key('np.current')), 'temporary-1');
     await tester.enterText(find.byKey(const Key('np.new')), 'short');
@@ -204,6 +221,7 @@ void main() {
     );
     addTearDown(app.dispose);
     await app.pump(tester);
+    await checkNarrow(tester);
     expect(find.byKey(const Key('terms.accept')), findsOneWidget);
     await tester.tap(find.byKey(const Key('terms.check')));
     await tester.pump();
@@ -220,6 +238,7 @@ void main() {
     );
     addTearDown(app.dispose);
     await app.pump(tester);
+    await checkNarrow(tester);
     expect(find.text('Confirm who you are'), findsOneWidget);
     await tester.tap(find.byKey(const Key('verify.web')));
     expect(app.opened, ['/seller']);
@@ -447,6 +466,7 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.text('Shop settings'));
     await tester.pumpAndSettle();
+    await checkNarrow(tester);
     expect(find.text('Commission: 20% of profit (8% of the price on products you ship yourself) · Status: active'), findsOneWidget);
     await tester.enterText(find.byKey(const Key('settings.markup')), 'NaN');
     await tapSave(tester);
@@ -611,6 +631,7 @@ void main() {
     expect(app.adapter.to('/api/seller/orders/$id/messages'), isEmpty, reason: 'the thread loads only when opened');
     await tapClear(tester, find.byKey(const Key('order.$id.messages')));
     await tester.pumpAndSettle();
+    await checkNarrow(tester);
     expect(find.text('Is it blue?'), findsOneWidget);
     expect(find.textContaining('Sara', findRichText: true), findsOneWidget);
 
@@ -684,6 +705,7 @@ void main() {
     await tester.tap(find.byKey(const Key('product.p1.edit')));
     await tester.pumpAndSettle();
     // ¥36 / 7.2 = $5.00 → margin round((9.99 - 5) / 9.99 * 100) = 50%.
+    await checkNarrow(tester);
     expect(find.text(r'Supplier cost: ¥36 ($5.00)'), findsOneWidget);
     expect(find.text('Stock: 200+'), findsOneWidget);
     expect(tester.widget<Text>(find.byKey(const Key('prices.margin.0'))).data, '50%');
@@ -818,6 +840,7 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.byKey(const Key('products.catalog')));
     await tester.pumpAndSettle();
+    await checkNarrow(tester);
     expect(find.textContaining('2 products ready to sell'), findsOneWidget);
     expect(find.text(r'Kinan price $12.40 (from) · delivery 9 days'), findsNWidgets(2));
     expect(find.byKey(const Key('catalog.k2.add')), findsNothing, reason: 'already in the shop');
@@ -829,6 +852,7 @@ void main() {
 
     await tester.tap(find.byKey(const Key('catalog.k1.add')));
     await tester.pumpAndSettle();
+    await checkNarrow(tester);
     expect(find.text('Other stores selling this product'), findsOneWidget);
     expect(find.text(r'• Bright Shop · $19.00'), findsOneWidget);
     expect(tester.widget<Text>(find.byKey(const Key('catalogAdd.profit.0'))).data, r'$4.96');
@@ -875,6 +899,7 @@ void main() {
     await tester.tap(find.byKey(const Key('products.manual')));
     await tester.pumpAndSettle();
 
+    await checkNarrow(tester);
     Future<void> submit() async {
       await tapIn<ManualProductScreen>(tester, find.byKey(const Key('manual.submit')));
       await tester.pumpAndSettle();

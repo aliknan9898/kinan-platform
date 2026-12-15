@@ -214,6 +214,7 @@ class _ManualFormState extends ConsumerState<_ManualForm> {
 
   @override
   Widget build(BuildContext context) {
+    final stack = MediaQuery.sizeOf(context).width < 360 || MediaQuery.textScalerOf(context).scale(14) > 17;
     final t = SellerLocalizations.of(context);
     final k = context.k;
     final type = KinanType.of(context);
@@ -298,9 +299,13 @@ class _ManualFormState extends ConsumerState<_ManualForm> {
                 ),
               const SizedBox(height: AppSpacing.sm),
               if (_images.length < 6)
-                Row(
+                Flex(
+                  direction: stack ? Axis.vertical : Axis.horizontal,
+                  crossAxisAlignment: stack ? CrossAxisAlignment.stretch : CrossAxisAlignment.center,
                   children: [
-                    Expanded(
+                    Flexible(
+                      flex: stack ? 0 : 1,
+                      fit: FlexFit.tight,
                       child: TextField(
                         key: const Key('manual.photoLink'),
                         controller: _photoLink,
@@ -309,7 +314,7 @@ class _ManualFormState extends ConsumerState<_ManualForm> {
                         onSubmitted: (_) => _addPhoto(),
                       ),
                     ),
-                    const SizedBox(width: AppSpacing.sm),
+                    const SizedBox(height: 8, width: AppSpacing.sm),
                     KButton(
                       key: const Key('manual.addPhoto'),
                       label: t.addPhotoLink,
@@ -445,6 +450,7 @@ class _ManualFormState extends ConsumerState<_ManualForm> {
   }
 
   Widget _variant(BuildContext context, int i, _VariantFields v, String currency) {
+    final stack = MediaQuery.sizeOf(context).width < 360 || MediaQuery.textScalerOf(context).scale(14) > 17;
     final t = SellerLocalizations.of(context);
     final costLabel = _source == ManualSource.aliexpress ? '${t.cost} $currency' : '${t.cost} ¥';
     InputDecoration dec(String label, {String? hint}) => InputDecoration(labelText: label, hintText: hint, isDense: true);
@@ -476,9 +482,13 @@ class _ManualFormState extends ConsumerState<_ManualForm> {
             ],
           ),
           const SizedBox(height: 6),
-          Row(
+          Flex(
+            direction: stack ? Axis.vertical : Axis.horizontal,
+            crossAxisAlignment: stack ? CrossAxisAlignment.stretch : CrossAxisAlignment.center,
             children: [
-              Expanded(
+              Flexible(
+                flex: stack ? 0 : 1,
+                fit: FlexFit.tight,
                 child: TextField(
                   key: Key('manual.option.$i.price'),
                   controller: v.price,
@@ -486,8 +496,10 @@ class _ManualFormState extends ConsumerState<_ManualForm> {
                   decoration: dec('${t.price} $currency'),
                 ),
               ),
-              const SizedBox(width: AppSpacing.sm),
-              Expanded(
+              const SizedBox(height: 8, width: AppSpacing.sm),
+              Flexible(
+                flex: stack ? 0 : 1,
+                fit: FlexFit.tight,
                 child: TextField(
                   key: Key('manual.option.$i.stock'),
                   controller: v.stock,
@@ -495,8 +507,10 @@ class _ManualFormState extends ConsumerState<_ManualForm> {
                   decoration: dec(t.stock),
                 ),
               ),
-              const SizedBox(width: AppSpacing.sm),
-              Expanded(
+              const SizedBox(height: 8, width: AppSpacing.sm),
+              Flexible(
+                flex: stack ? 0 : 1,
+                fit: FlexFit.tight,
                 child: TextField(
                   key: Key('manual.option.$i.cost'),
                   controller: v.cost,

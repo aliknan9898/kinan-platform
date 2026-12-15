@@ -22,6 +22,7 @@ class AccountScreen extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    final stack = MediaQuery.sizeOf(context).width < 360 || MediaQuery.textScalerOf(context).scale(14) > 17;
     final t = SellerLocalizations.of(context);
     final k = context.k;
     final type = KinanType.of(context);
@@ -50,9 +51,13 @@ class AccountScreen extends ConsumerWidget {
             children: [
               ShopSettingsForm(key: ValueKey('settings.${shop.id}'), shop: shop),
               if (shop.status == ShopStatus.active)
-                Row(
+                Flex(
+                  direction: stack ? Axis.vertical : Axis.horizontal,
+                  crossAxisAlignment: stack ? CrossAxisAlignment.stretch : CrossAxisAlignment.center,
                   children: [
-                    Expanded(
+                    Flexible(
+                      flex: stack ? 0 : 1,
+                      fit: FlexFit.tight,
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [

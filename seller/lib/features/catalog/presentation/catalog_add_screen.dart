@@ -156,6 +156,7 @@ class _AddFormState extends ConsumerState<_AddForm> {
   }
 
   Widget _option(BuildContext context, int i) {
+    final stack = MediaQuery.sizeOf(context).width < 360 || MediaQuery.textScalerOf(context).scale(14) > 17;
     final t = SellerLocalizations.of(context);
     final k = context.k;
     final type = KinanType.of(context);
@@ -171,9 +172,13 @@ class _AddFormState extends ConsumerState<_AddForm> {
           Text(o.label == 'Standard' ? t.standardOption : o.label, style: type.body(size: 14, weight: FontWeight.w600)),
           Text('${t.kinanPrice}: ${sellerMoney(o.kinanPrice)}', style: type.body(size: 12, color: k.muted)),
           const SizedBox(height: 6),
-          Row(
+          Flex(
+            direction: stack ? Axis.vertical : Axis.horizontal,
+            crossAxisAlignment: stack ? CrossAxisAlignment.stretch : CrossAxisAlignment.center,
             children: [
-              Expanded(
+              Flexible(
+                flex: stack ? 0 : 1,
+                fit: FlexFit.tight,
                 child: TextField(
                   key: Key('catalogAdd.price.$i'),
                   controller: _prices[i],
@@ -182,7 +187,7 @@ class _AddFormState extends ConsumerState<_AddForm> {
                   decoration: InputDecoration(labelText: t.yourPrice(o.kinanPrice.currency), isDense: true),
                 ),
               ),
-              const SizedBox(width: AppSpacing.md),
+              const SizedBox(height: 8, width: AppSpacing.md),
               Column(
                 crossAxisAlignment: CrossAxisAlignment.end,
                 children: [

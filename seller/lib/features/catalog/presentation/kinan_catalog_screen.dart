@@ -94,14 +94,23 @@ class _KinanCatalogScreenState extends ConsumerState<KinanCatalogScreen> {
               if (page.items.isEmpty)
                 KEmptyState(key: const Key('catalog.empty'), title: t.nothingFound, message: t.catalogEmptyHint)
               else
-                GridView.count(
-                  crossAxisCount: 2,
-                  shrinkWrap: true,
-                  physics: const NeverScrollableScrollPhysics(),
-                  mainAxisSpacing: AppSpacing.md,
-                  crossAxisSpacing: AppSpacing.md,
-                  childAspectRatio: 0.56,
-                  children: [for (final x in page.items) _CatalogTile(item: x, onAdd: () => _add(x))],
+                LayoutBuilder(
+                  builder: (context, box) {
+                    final width = MediaQuery.textScalerOf(context).scale(14) > 17 || box.maxWidth < 330
+                        ? box.maxWidth
+                        : (box.maxWidth - AppSpacing.md) / 2;
+                    return Wrap(
+                      spacing: AppSpacing.md,
+                      runSpacing: AppSpacing.md,
+                      children: [
+                        for (final x in page.items)
+                          SizedBox(
+                            width: width,
+                            child: _CatalogTile(item: x, onAdd: () => _add(x)),
+                          ),
+                      ],
+                    );
+                  },
                 ),
               SellerPager(
                 page: page.page,
@@ -157,7 +166,7 @@ class _CatalogTile extends StatelessWidget {
             overflow: TextOverflow.ellipsis,
             style: type.body(size: 12, color: k.muted),
           ),
-          const Spacer(),
+          const SizedBox(height: AppSpacing.sm),
           if (x.added)
             KPill(t.inYourShop, tone: PillTone.ok)
           else
