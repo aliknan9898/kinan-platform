@@ -91,6 +91,12 @@
   @media (min-width: 761px) { .oacts .btn { flex: 0 0 auto; } }
   .mtop .row { flex-wrap: nowrap; min-width: 0; }
   .mtop .row a.btn { max-width: 38vw; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; display: inline-block; }
+  /* Store icon (the same one shop.html uses for Seller Center): opens Kinan Shop */
+  .shopbtn { display: inline-grid; place-items: center; width: 40px; height: 40px; border-radius: 50%; color: var(--jade); text-decoration: none; flex: none; }
+  .shopbtn:hover { background: var(--chip); }
+  .shopbtn svg { width: 22px; height: 22px; }
+  .side .shopbtn { color: var(--nav-ink); width: auto; height: auto; border-radius: 10px; display: inline-flex; gap: 8px; padding: 6px 8px; font-size: 14px; justify-self: start; }
+  .side .shopbtn:hover { background: rgba(255,255,255,.1); }
   .mtop { position: sticky; top: 0; z-index: 20; display: flex; align-items: center; justify-content: space-between; padding: 10px 16px; background: var(--surface); border-bottom: 1px solid var(--line); }
   .content { padding: 22px clamp(16px, 3vw, 36px) 40px; max-width: 1120px; width: 100%; min-width: 0; display: grid; grid-template-columns: minmax(0, 1fr); gap: 20px; align-content: start; }
   .head { display: flex; justify-content: space-between; align-items: end; gap: 12px; flex-wrap: wrap; }
@@ -199,15 +205,17 @@ function marginPct(price, cny) { const c = costInSale(cny); return price > 0 ? M
 const marginCls = (m) => m === null ? '' : m < 10 ? 'bad' : m < 25 ? 'warn' : 'ok';
 
 // ---------- shell ----------
+// The store icon shop.html shows for Seller Center; here it goes the other way, to Kinan Shop.
+const SHOP_ICON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.5 9.5 5 4.5h14l1.5 5"/><path d="M3.5 9.5a2.8 2.8 0 0 0 5.6 0 2.9 2.9 0 0 0 5.8 0 2.8 2.8 0 0 0 5.6 0"/><path d="M5 12v7.5h14V12"/><path d="M10 19.5v-4.5h4v4.5"/></svg>';
 function shell() {
   const h = location.hash || '#/';
   const isOn = (href) => href === '#/' ? h === '#/' || h === '#' : h.startsWith(href);
   $('#app').innerHTML = `<div class="shell">
     <aside class="side desk-only">${K.brand('Seller Center')}
       <nav>${NAV.map(([href, t, ic]) => `<a href="${href}" class="${isOn(href) ? 'on' : ''}">${ic}${t}</a>`).join('')}</nav>
-      <div class="foot"><div class="small"><b>${esc(shop?.shop_name || '')}</b><div class="muted">${esc(me.email)}</div></div><div class="row"><button class="btn ghost sm" data-out>Sign out</button></div></div>
+      <div class="foot"><a class="shopbtn" href="/shop" id="nav-shop-side" title="${esc(KinanLang.t('Kinan Shop'))}">${SHOP_ICON}<span>${esc(KinanLang.t('Kinan Shop'))}</span></a><div class="small"><b>${esc(shop?.shop_name || '')}</b><div class="muted">${esc(me.email)}</div></div><div class="row"><button class="btn ghost sm" data-out>Sign out</button></div></div>
     </aside>
-    <div><div class="mtop mob-only">${K.brand('Seller')}<span class="row" style="gap:6px"><a class="btn sm quiet" href="#/settings">${esc((shop?.shop_name || '').slice(0, 18))}</a></span></div>
+    <div><div class="mtop mob-only">${K.brand('Seller')}<span class="row" style="gap:6px"><a class="shopbtn" href="/shop" id="nav-shop" aria-label="${esc(KinanLang.t('Kinan Shop'))}" title="${esc(KinanLang.t('Kinan Shop'))}">${SHOP_ICON}</a><a class="btn sm quiet" href="#/settings">${esc((shop?.shop_name || '').slice(0, 18))}</a></span></div>
     <main class="content" id="view"></main>${K.footer(cfg.operator)}</div></div>
     <nav class="tabbar">${NAV.map(([href, t, ic]) => `<a href="${href}" class="${isOn(href) ? 'on' : ''}">${ic}${t === 'Add product' ? 'Add' : t}</a>`).join('')}</nav>`;
   document.body.classList.add('has-tabbar');

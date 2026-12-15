@@ -104,6 +104,20 @@ void main() {
     expect(app.adapter.calls, hasLength(before));
   });
 
+  testWidgets('the store icon in the header opens Kinan Shop (/shop), without a request', (tester) async {
+    final app = SellerTestApp(backend(), session: const AuthTokens(accessToken: 'fixture'));
+    addTearDown(app.dispose);
+    await app.pump(tester);
+    final before = app.adapter.calls.length;
+    final icon = find.byKey(const Key('header.kinanShop'));
+    expect(icon, findsOneWidget);
+    expect(find.byTooltip('Kinan Shop'), findsOneWidget);
+    await tester.tap(icon);
+    await tester.pumpAndSettle();
+    expect(app.opened, ['/shop']);
+    expect(app.adapter.calls, hasLength(before));
+  });
+
   testWidgets('light / dark is chosen in Account → Preferences and saved', (tester) async {
     final app = SellerTestApp(backend(), session: const AuthTokens(accessToken: 'fixture'));
     addTearDown(app.dispose);

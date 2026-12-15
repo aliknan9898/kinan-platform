@@ -4,6 +4,9 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:kinan_core/core/theme/app_colors.dart';
 import 'package:kinan_core/core/theme/app_theme.dart';
+import 'package:kinan_core/core/ui/kinan_icons.dart';
+import 'package:kinan_core/core/ui/kinan_ui.dart';
+import 'package:kinan_device/site_links.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../core/seller_ui.dart';
@@ -35,6 +38,15 @@ class SellerShell extends ConsumerWidget {
         title: const SellerBrand(),
         actions: [
           // Light / dark is chosen in Account → Preferences only (owner decision), not in the header.
+          // The store icon (the one Kinan Shop shows for Seller Center) goes the other way: to Kinan Shop. `/shop` is
+          // one of the Kinan Shop app's verified app links, so the phone opens that app when installed, else the site.
+          KIconButton(
+            key: const Key('header.kinanShop'),
+            icon: KinanIcon.seller,
+            color: k.jade,
+            tooltip: t.openKinanShop,
+            onPressed: () => ref.read(openSitePageProvider)('/shop'),
+          ),
           if (shop != null)
             Padding(
               padding: const EdgeInsetsDirectional.only(end: AppSpacing.sm),
