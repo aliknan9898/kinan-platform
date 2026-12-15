@@ -322,6 +322,29 @@ void main() {
     expect(find.textContaining('نشط'), findsWidgets);
   });
 
+  for (final lang in ['en', 'ar']) {
+    for (final scale in [1.3, 2.0]) {
+      testWidgets('320px seller tabs $lang at $scale', (tester) async {
+        tester.platformDispatcher.textScaleFactorTestValue = scale;
+        addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+        final app = SellerTestApp(
+          backend(),
+          language: lang,
+          session: const AuthTokens(accessToken: 'tok-1'),
+        );
+        addTearDown(app.dispose);
+        await app.pump(tester);
+        await tester.binding.setSurfaceSize(const Size(320, 900));
+        await tester.pumpAndSettle();
+        for (final tab in ['dashboard', 'products', 'orders', 'earnings', 'account']) {
+          await tester.tap(find.byKey(Key('tab.$tab')));
+          await tester.pumpAndSettle();
+          expect(tester.takeException(), isNull);
+        }
+      });
+    }
+  }
+
   testWidgets('dashboard shows the last 30 days like the website', (tester) async {
     final app = SellerTestApp(backend(), session: const AuthTokens(accessToken: 'tok-1'));
     addTearDown(app.dispose);

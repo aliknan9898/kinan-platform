@@ -88,39 +88,35 @@ class _Body extends ConsumerWidget {
         if (shop?.status == ShopStatus.suspended) SellerBanner(title: t.bannerSuspended, body: t.bannerSuspendedBody, tone: k.bad),
         if (platform == false && shop != null && (!shop!.connected || shop!.renew))
           SellerBanner(title: shop!.connected ? t.supplierRenew : t.supplierNotice, body: t.websiteOnlyNotice, tone: k.warn),
-        GridView.count(
-          crossAxisCount: 2,
-          shrinkWrap: true,
-          physics: const NeverScrollableScrollPhysics(),
-          mainAxisSpacing: AppSpacing.sm,
-          crossAxisSpacing: AppSpacing.sm,
-          childAspectRatio: 2.1,
-          children: [
-            for (final (i, kpi) in kpis.indexed)
-              KPanel(
-                key: Key('kpi.$i'),
-                padding: const EdgeInsetsDirectional.all(AppSpacing.md),
-                onTap: () => go(kpi.$3),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: [
-                    Text(
-                      kpi.$1,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: type.body(size: 12, color: k.muted),
+        LayoutBuilder(
+          builder: (context, box) => Wrap(
+            spacing: AppSpacing.sm,
+            runSpacing: AppSpacing.sm,
+            children: [
+              for (final (i, kpi) in kpis.indexed)
+                SizedBox(
+                  width: MediaQuery.textScalerOf(context).scale(12) > 18 ? box.maxWidth : (box.maxWidth - AppSpacing.sm) / 2,
+                  child: KPanel(
+                    key: Key('kpi.$i'),
+                    padding: const EdgeInsetsDirectional.all(AppSpacing.md),
+                    onTap: () => go(kpi.$3),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        Text(kpi.$1, style: type.body(size: 12, color: k.muted)),
+                        const SizedBox(height: 2),
+                        FittedBox(
+                          fit: BoxFit.scaleDown,
+                          alignment: AlignmentDirectional.centerStart,
+                          child: Text(kpi.$2, style: type.display(size: 26, color: kpi.$4)),
+                        ),
+                      ],
                     ),
-                    const SizedBox(height: 2),
-                    FittedBox(
-                      fit: BoxFit.scaleDown,
-                      alignment: AlignmentDirectional.centerStart,
-                      child: Text(kpi.$2, style: type.display(size: 26, color: kpi.$4)),
-                    ),
-                  ],
+                  ),
                 ),
-              ),
-          ],
+            ],
+          ),
         ),
         const SizedBox(height: AppSpacing.md),
         KPanel(
@@ -202,12 +198,13 @@ class _AttentionRow extends StatelessWidget {
         border: BorderDirectional(top: BorderSide(color: context.k.line)),
       ),
       padding: const EdgeInsetsDirectional.symmetric(vertical: 10, horizontal: 4),
-      child: Row(
+      child: Wrap(
+        alignment: WrapAlignment.spaceBetween,
+        spacing: AppSpacing.sm,
+        runSpacing: 4,
+        crossAxisAlignment: WrapCrossAlignment.center,
         children: [
-          Expanded(
-            child: Text(label, style: KinanType.of(context).body(size: 14, weight: FontWeight.w600)),
-          ),
-          const SizedBox(width: AppSpacing.sm),
+          Text(label, style: KinanType.of(context).body(size: 14, weight: FontWeight.w600)),
           trailing,
         ],
       ),

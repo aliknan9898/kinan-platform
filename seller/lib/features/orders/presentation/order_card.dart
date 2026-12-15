@@ -60,6 +60,7 @@ class _SellerOrderCardState extends State<SellerOrderCard> {
     final lang = Localizations.localeOf(context).languageCode;
     final o = order;
     final p = o.purchase;
+    final compact = MediaQuery.sizeOf(context).width < 360 || MediaQuery.textScalerOf(context).scale(14) > 19;
     final pic = o.lines.map((l) => l.imageUrl).nonNulls.firstOrNull;
     final pills = <Widget>[
       if (p != null && p.direct)
@@ -83,7 +84,9 @@ class _SellerOrderCardState extends State<SellerOrderCard> {
           title: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Row(
+              Flex(
+                direction: compact ? Axis.vertical : Axis.horizontal,
+                crossAxisAlignment: compact ? CrossAxisAlignment.start : CrossAxisAlignment.center,
                 children: [
                   ClipRRect(
                     borderRadius: AppRadius.md,
@@ -93,7 +96,9 @@ class _SellerOrderCardState extends State<SellerOrderCard> {
                     ),
                   ),
                   const SizedBox(width: AppSpacing.md),
-                  Expanded(
+                  Flexible(
+                    flex: compact ? 0 : 1,
+                    fit: FlexFit.tight,
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
