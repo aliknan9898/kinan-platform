@@ -33,6 +33,12 @@ in half-kilo steps.
 **Customs notice** appears for every route except inside one country or between EU countries. It does not handle special
 territories (for example Northern Ireland, the Canary Islands or Livigno); the live provider must decide those.
 
+## Logo and colour
+
+Approved by the owner on 15 December 2026: the original KINAN bag logo with the green changed to navy `#10264D`; white and gold
+stay the same. Files in `public/assets/`: `logo-ship.png`, `icon-ship-192/512.png`, `icon-ship-maskable-512.png`,
+`apple-touch-icon-ship.png`, `favicon-ship-48.png`. The page's buttons use the same navy (`ship.css`).
+
 ## Adding a provider
 
 Create `src/ship/<name>Provider.js` exporting `{ id, services(), quote(shipment, { signal }) }`, return the rows described at the top of

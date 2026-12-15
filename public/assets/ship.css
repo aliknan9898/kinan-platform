@@ -1,5 +1,9 @@
 /* Copyright (c) 2026 Ali Almadhoun Mohammed Kinan. All rights reserved. Proprietary — see LICENSE. */
 /* Kinan Ship: shipment form and offer list. Colours and controls come from kinan.css. */
+/* Kinan Ship is navy, as the Seller Center is purple: same logo, one colour per app */
+:root { --jade: #10264d; --jade-soft: #e7ecf5; }
+:root[data-theme="dark"] { --jade: #9dbcf2; --jade-ink: #0b1730; --jade-soft: #1f2f55; }
+.shipword { color: var(--jade); }
 .ship { padding-block: 20px 40px; display: grid; gap: 16px; grid-template-columns: minmax(0, 1fr); }
 .ship [hidden] { display: none; }
 .ship .btn, .ship input, .ship select { min-height: 44px; }
