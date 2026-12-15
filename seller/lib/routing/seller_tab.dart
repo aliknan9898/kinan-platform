@@ -6,7 +6,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 /// The website's mobile tab bar (`NAV`, eBay and "Add product" stay on the website for now).
 enum SellerTab { dashboard, products, orders, earnings, account }
 
-final sellerTabProvider = NotifierProvider<SellerTabController, SellerTab>(SellerTabController.new);
+final sellerTabProvider = NotifierProvider.autoDispose<SellerTabController, SellerTab>(SellerTabController.new);
 
 class SellerTabController extends Notifier<SellerTab> {
   @override

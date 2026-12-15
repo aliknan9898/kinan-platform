@@ -6,6 +6,9 @@ import 'package:kinan_core/core/di/providers.dart';
 import 'package:kinan_core/core/session/auth_state.dart';
 import 'package:kinan_core/core/session/session_controller.dart';
 
+import 'package:kinan_core/core/preferences/app_preferences.dart';
+import 'package:kinan_core/core/storage/local_data_eraser.dart';
+
 import 'data/seller_auth_repository_impl.dart';
 import 'domain/seller_account.dart';
 
@@ -14,7 +17,10 @@ final sellerAuthRepositoryProvider = Provider<SellerAuthRepository>(
     raw: ref.watch(apiClientProvider),
     api: ref.watch(kinanApiClientProvider),
     tokens: ref.watch(tokenStoreProvider),
-    erasers: ref.watch(localDataErasersProvider),
+    erasers: [
+      ...ref.watch(localDataErasersProvider),
+      for (final key in SavedPreferences.keys) CallbackEraser(key, () => ref.read(preferencesStoreProvider).write(key, null)),
+    ],
   ),
 );
 
@@ -59,4 +65,4 @@ class SellerAccountController extends AsyncNotifier<SellerAccount?> {
 }
 
 /// The seller's shop (status, terms). Re-read after accepting the terms or pulling to refresh.
-final sellerShopProvider = FutureProvider<SellerShop>((ref) => ref.watch(sellerAuthRepositoryProvider).shop());
+final sellerShopProvider = FutureProvider.autoDispose<SellerShop>((ref) => ref.watch(sellerAuthRepositoryProvider).shop());

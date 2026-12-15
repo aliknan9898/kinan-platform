@@ -29,9 +29,9 @@ class SellerTestApp {
       overrides: [
         appConfigProvider.overrideWithValue(AppConfig.parse(flavor: 'prod', apiBaseUrl: 'https://kinan.shop')),
         savedPreferencesProvider.overrideWithValue(SavedPreferences(language: language)),
-        preferencesStoreProvider.overrideWithValue(MemoryPreferencesStore()),
+        preferencesStoreProvider.overrideWithValue(preferences),
         tokenStoreProvider.overrideWithValue(tokens),
-        profileCacheProvider.overrideWithValue(InMemoryProfileCache()),
+        profileCacheProvider.overrideWithValue(profile),
         openSitePageProvider.overrideWithValue((path) async => opened.add(path)),
         pdfSharerProvider.overrideWithValue((bytes, name, _) async {
           if (String.fromCharCodes(bytes.take(5)) != '%PDF-') throw const NotAPdf();
@@ -52,6 +52,8 @@ class SellerTestApp {
     );
   }
 
+  final preferences = MemoryPreferencesStore();
+  final profile = InMemoryProfileCache();
   final FakeAdapter adapter;
   final InMemoryTokenStore tokens;
   final String language;

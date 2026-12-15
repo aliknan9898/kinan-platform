@@ -94,6 +94,18 @@ void main() {
     expect(find.text('Test Shop'), findsWidgets);
   });
 
+  testWidgets('restoring a customer revokes and erases the rejected session', (tester) async {
+    final app = SellerTestApp(
+      backend(user: sellerUser(role: 'customer')),
+      session: const AuthTokens(accessToken: 'tok-1'),
+    );
+    addTearDown(app.dispose);
+    await app.pump(tester);
+    expect(app.adapter.to('/api/auth/logout'), hasLength(1));
+    expect(await app.tokens.read(), isNull);
+    expect(app.adapter.to('/api/seller/me'), isEmpty);
+  });
+
   testWidgets('a customer account is refused and its session is not kept', (tester) async {
     final app = SellerTestApp(backend(user: sellerUser(role: 'customer')));
     addTearDown(app.dispose);
@@ -251,11 +263,22 @@ void main() {
     await tester.scrollUntilVisible(find.byKey(const Key('account.signout')), 200, scrollable: inTab<AccountScreen>());
     await tester.ensureVisible(find.byKey(const Key('account.signout')));
     await tester.pumpAndSettle();
+    await app.preferences.write('kinan_lang', 'ar');
+    await app.preferences.write('kinan_theme', 'dark');
+    expect(await app.profile.read(), isNotNull);
     await tester.tap(find.byKey(const Key('account.signout')));
     await tester.pumpAndSettle();
+    expect(app.preferences.values, isEmpty);
+    expect(await app.profile.read(), isNull);
     expect(app.adapter.to('/api/auth/logout'), hasLength(1));
     expect(await app.tokens.read(), isNull);
     expect(find.byKey(const Key('signin.submit')), findsOneWidget);
+    await tester.enterText(find.byKey(const Key('signin.email')), 'seller@example.test');
+    await tester.enterText(find.byKey(const Key('signin.password')), 'example123');
+    await tester.tap(find.byKey(const Key('signin.submit')));
+    await tester.pumpAndSettle();
+    expect(app.adapter.to('/api/seller/me'), hasLength(2));
+    expect(find.byKey(const Key('kpi.0')), findsOneWidget);
   });
 
   testWidgets('Arabic runs right to left', (tester) async {

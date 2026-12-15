@@ -62,7 +62,9 @@ class SellerAuthRepositoryImpl implements SellerAuthRepository {
     final r = await raw.get<Map<String, dynamic>>(SellerPaths.me);
     final u = r['user'] is Map<String, dynamic> ? r['user'] as Map<String, dynamic> : r;
     final a = account(u);
-    return a.isSeller ? a : null;
+    if (a.isSeller) return a;
+    await signOut();
+    return null;
   }
 
   @override
