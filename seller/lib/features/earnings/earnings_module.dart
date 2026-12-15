@@ -6,6 +6,7 @@ import 'package:kinan_core/core/di/providers.dart';
 
 import 'data/seller_earnings_repository_impl.dart';
 import 'domain/seller_earnings.dart';
+export 'data/seller_earnings_repository_impl.dart' show SellerEarningsRepositoryImpl;
 
 final sellerEarningsRepositoryProvider = Provider<SellerEarningsRepository>(
   (ref) => SellerEarningsRepositoryImpl(ref.watch(kinanApiClientProvider)),

@@ -6,6 +6,7 @@ import 'package:kinan_core/core/di/providers.dart';
 
 import 'data/kinan_catalog_repository_impl.dart';
 import 'domain/kinan_catalog.dart';
+export 'presentation/kinan_catalog_screen.dart' show KinanCatalogScreen;
 
 final kinanCatalogRepositoryProvider = Provider<KinanCatalogRepository>(
   (ref) => KinanCatalogRepositoryImpl(ref.watch(kinanApiClientProvider)),

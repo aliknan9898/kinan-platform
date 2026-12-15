@@ -5,7 +5,7 @@ import 'package:kinan_core/core/money/money.dart';
 import 'package:kinan_core/core/network/kinan_api_client.dart';
 
 import '../../../core/seller_paths.dart';
-import '../../orders/data/seller_orders_repository_impl.dart' show SellerOrdersRepositoryImpl, variantLabel;
+import '../../orders/orders_module.dart' show SellerOrdersRepositoryImpl, variantLabel;
 import '../domain/product_prices.dart';
 import '../domain/seller_product.dart';
 

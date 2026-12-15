@@ -5,7 +5,6 @@ import 'package:kinan_core/core/money/money.dart';
 import 'package:kinan_core/core/network/kinan_api_client.dart';
 
 import '../../../core/seller_paths.dart';
-import '../../products/data/seller_products_repository_impl.dart' show SellerProductsRepositoryImpl;
 import '../domain/kinan_catalog.dart';
 
 class KinanCatalogRepositoryImpl implements KinanCatalogRepository {
@@ -68,6 +67,6 @@ class KinanCatalogRepositoryImpl implements KinanCatalogRepository {
 
   @override
   Future<void> add(String id, Map<String, Money> prices) => _api.postObject(SellerPaths.kinanCatalogItem(id), {
-    'prices': {for (final e in prices.entries) e.key: SellerProductsRepositoryImpl.major(e.value)},
+    'prices': {for (final e in prices.entries) e.key: num.parse(e.value.amountText)},
   }, (_) {});
 }

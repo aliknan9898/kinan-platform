@@ -4,8 +4,8 @@
 import 'package:kinan_core/core/network/kinan_api_client.dart';
 
 import '../../../core/seller_paths.dart';
-import '../../earnings/data/seller_earnings_repository_impl.dart';
-import '../../orders/data/seller_orders_repository_impl.dart';
+import '../../earnings/earnings_module.dart';
+import '../../orders/orders_module.dart';
 import '../domain/seller_dashboard.dart';
 
 class SellerDashboardRepositoryImpl implements SellerDashboardRepository {

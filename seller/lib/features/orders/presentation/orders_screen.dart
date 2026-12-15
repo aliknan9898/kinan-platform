@@ -12,7 +12,6 @@ import 'package:material_ui/material_ui.dart';
 import '../../../core/seller_ui.dart';
 import '../../../l10n/seller_localizations.dart';
 import '../orders_module.dart';
-import 'order_card.dart';
 
 /// Website `orders()`: open orders, the cancelled ones folded away, paging, and the buyer-privacy note.
 class SellerOrdersScreen extends ConsumerStatefulWidget {

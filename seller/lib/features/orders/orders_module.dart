@@ -6,6 +6,8 @@ import 'package:kinan_core/core/di/providers.dart';
 
 import 'data/seller_orders_repository_impl.dart';
 import 'domain/seller_order.dart';
+export 'presentation/order_card.dart' show SellerOrderCard;
+export 'data/seller_orders_repository_impl.dart' show SellerOrdersRepositoryImpl, variantLabel;
 
 final sellerOrdersRepositoryProvider = Provider<SellerOrdersRepository>(
   (ref) => SellerOrdersRepositoryImpl(ref.watch(kinanApiClientProvider)),

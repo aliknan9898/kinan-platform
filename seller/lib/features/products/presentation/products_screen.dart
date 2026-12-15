@@ -13,7 +13,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../../core/seller_ui.dart';
 import '../../../l10n/seller_localizations.dart';
 import '../domain/seller_product.dart';
-import '../../catalog/presentation/kinan_catalog_screen.dart';
+import '../../catalog/catalog_module.dart';
 import '../products_module.dart';
 import 'manual_product_screen.dart';
 import 'product_prices_screen.dart';

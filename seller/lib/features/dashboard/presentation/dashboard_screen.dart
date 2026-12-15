@@ -13,7 +13,7 @@ import '../../../l10n/seller_localizations.dart';
 import '../../../routing/seller_tab.dart';
 import '../../auth/domain/seller_account.dart';
 import '../../auth/seller_auth_module.dart';
-import '../../orders/presentation/order_card.dart';
+import '../../orders/orders_module.dart';
 import '../../products/products_module.dart';
 import '../dashboard_module.dart';
 import '../domain/seller_dashboard.dart';

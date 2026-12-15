@@ -54,3 +54,14 @@ if errors:
     print("\n".join(errors))
     sys.exit(1)
 print(f"Seller compliance check passed ({len(files)} files scanned; INTERNET-only manifest; no secrets).")
+
+features = ROOT / 'lib/features'
+for source in features.rglob('*.dart'):
+    for line in source.read_text().splitlines():
+        if line.startswith(("import '", "export '")):
+            target = (source.parent / line.split("'")[1]).resolve()
+            if target.is_relative_to(features):
+                parts = target.relative_to(features).parts
+                if parts[0] != source.relative_to(features).parts[0] and parts[1] in ('data', 'presentation'):
+                    raise SystemExit(f'Cross-feature import in {source.name}: {line}')
+print('Seller feature boundaries OK.')

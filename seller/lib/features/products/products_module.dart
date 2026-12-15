@@ -7,7 +7,7 @@ import 'package:kinan_device/site_links.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../l10n/seller_localizations.dart';
-import '../catalog/presentation/kinan_catalog_screen.dart';
+import '../catalog/catalog_module.dart';
 
 import 'data/manual_product_repository_impl.dart';
 import 'data/seller_products_repository_impl.dart';
