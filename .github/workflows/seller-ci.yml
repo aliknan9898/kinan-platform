@@ -1,5 +1,6 @@
 # Kinan Seller app (seller/, uses shared packages): checks on every push to a feature branch.
-# Nothing here builds a store binary, signs, uploads to a store, or deploys anything.
+# Manual runs (workflow_dispatch) also verify that release builds compile: a debug-signed prod App Bundle and an
+# unsigned iOS archive. Neither is kept as an artifact. Nothing here signs with real keys, uploads to a store, or deploys.
 name: seller-ci
 on:
   pull_request:
@@ -46,3 +47,57 @@ jobs:
           printf "flutter.sdk=%s\nsdk.dir=%s\n" "$FLUTTER_ROOT" "$ANDROID_HOME" > local.properties
           bash gradlew :app:processProdReleaseManifest
       - run: python3 -I tool/check_merged_manifest.py
+
+  # Manual only: the prod App Bundle builds with R8, and its merged manifest asks for INTERNET only.
+  # KINAN_VERIFY_BUILD=1 allows the build without the upload key; that bundle is debug-signed and is NOT kept.
+  android-bundle:
+    if: github.event_name == 'workflow_dispatch'
+    needs: analyze-test
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    defaults:
+      run:
+        working-directory: seller
+    env:
+      KINAN_VERIFY_BUILD: '1'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: ${{ env.FLUTTER_VERSION }}
+          channel: stable
+          cache: true
+      - run: flutter pub get
+      - run: flutter build appbundle --release --flavor prod --dart-define-from-file=config/prod.json
+      - run: ls -l build/app/outputs/bundle/prodRelease/
+      - run: python3 -I tool/check_merged_manifest.py
+
+  # Manual only: the iOS app compiles in Release and archives (xcarchive) without signing. Not kept.
+  ios-archive:
+    if: github.event_name == 'workflow_dispatch'
+    needs: analyze-test
+    runs-on: macos-15
+    timeout-minutes: 60
+    defaults:
+      run:
+        working-directory: seller
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: ${{ env.FLUTTER_VERSION }}
+          channel: stable
+          cache: true
+      - uses: maxim-lobanov/setup-xcode@v1
+        with:
+          xcode-version: latest-stable
+      - run: xcodebuild -version
+      - run: plutil -lint ios/Runner/Info.plist
+      - run: flutter pub get
+      - run: flutter build ipa --release --no-codesign --dart-define-from-file=config/prod.json
+      - run: test -d build/ios/archive/Runner.xcarchive && /usr/libexec/PlistBuddy -c 'Print :ApplicationProperties:CFBundleIdentifier' build/ios/archive/Runner.xcarchive/Info.plist
+
