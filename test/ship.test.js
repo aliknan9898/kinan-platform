@@ -11,6 +11,7 @@ const vm = require('node:vm');
 process.env.DATA_DIR = fs.mkdtempSync(path.join(os.tmpdir(), 'kinan-ship-'));
 process.env.PUBLIC_BASE_URL = 'https://kinan.example';
 process.env.TAOBAO_APP_KEY = '';
+process.env.ADMIN_GOOGLE_EMAILS = 'ship-owner@kinan.test';
 delete process.env.KINAN_SHIP_MODE;
 
 const db = require('../src/db');
@@ -158,6 +159,15 @@ test('the staff preview opens /ship for staff only, and closes again', async () 
   for (const h of [{}, signIn('buyer'), signIn('seller')]) assert.deepEqual(await open(h), [404, 404, 404]);
   settings.set({ preview: false }, null, []);
   assert.deepEqual(await open(admin), [404, 404, 404]);
+});
+
+test('the owner, signed in with Google on a customer account, can use the section and the preview', async () => {
+  delete process.env.KINAN_SHIP_MODE;
+  const u = db.users.insert({ email: 'ship-owner@kinan.test', role: 'buyer', google_sub: 'g1', name: 'Owner', status: 'active' });
+  const h = { Authorization: `Bearer ${auth.createSession(u).token}`, 'Content-Type': 'application/json' };
+  assert.equal((await fetch(`${base}/ship`, { headers: h })).status, 404, 'preview off');
+  assert.equal((await fetch(`${base}/api/admin/ship`, { method: 'POST', headers: h, body: '{"preview":true}' })).status, 200);
+  for (const p of ['/ship', '/api/ship/config']) assert.equal((await fetch(base + p, { headers: h })).status, 200, p);
 });
 
 test('every label in the admin section has Arabic text', () => {
