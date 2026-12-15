@@ -5,6 +5,15 @@
 (function () {
   if (!window.KinanLang) return;
   KinanLang.add({
+    'Saved sizes on this device': 'المقاسات المحفوظة على هذا الجهاز',
+    'Save dimensions': 'حفظ الأبعاد',
+    'Delete saved size': 'حذف المقاس المحفوظ',
+    'Choose dimensions': 'اختر الأبعاد',
+    'Device storage unavailable': 'التخزين على الجهاز غير متاح',
+    'Check all three dimensions': 'تحقق من الأبعاد الثلاثة',
+    'Delete a size before saving more': 'احذف مقاسًا قبل حفظ المزيد',
+    'Size deleted': 'تم حذف المقاس',
+    'Size saved': 'تم حفظ المقاس',
     'Collection': 'استلام الطرد',
     'Any method': 'كل الطرق',
     'Home collection': 'استلام من المنزل',

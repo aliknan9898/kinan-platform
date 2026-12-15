@@ -136,6 +136,8 @@ Only `/api/ship/quotes` issues `quote_id`, `issued_at` and `expires_at` (Unix mi
 
 Collection and maximum-day filters run locally on `pickup` and `days_max` without requesting new prices.
 
+Saved sizes are browser-only. No API accepts a saved-size identifier.
+
 ## Partner API (B2B, server-to-server)
 
 Self-service: shops apply at `/partners` (`POST /api/partner/apply`, `GET /api/partner/info`); admins review under

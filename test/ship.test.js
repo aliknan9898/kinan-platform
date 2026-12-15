@@ -270,3 +270,9 @@ test('collection and maximum days filter on the upper delivery bound', () => {
   assert.deepEqual(filterOffers(rows, 'drop', ''), [drop]);
   assert.deepEqual(filterOffers(rows, 'any', ''), rows);
 });
+
+test('saved sizes allow only three feasible dimensions', () => {
+  const { readSizes } = require('../public/assets/ship-tools');
+  const storage = { getItem: () => JSON.stringify([[30, 20, 10], [200, 150, 100], [0, 1, 2], [1, 2, 3, 'name'], ['1', 2, 3], {}]) };
+  assert.deepEqual(readSizes(storage), [[30, 20, 10]]);
+});

@@ -21,11 +21,60 @@
 
   // ---------- parcels ----------
   const FIELDS = [['weight_kg', 'Weight (kg)', 70], ['length_cm', 'Length (cm)', 270], ['width_cm', 'Width (cm)', 270], ['height_cm', 'Height (cm)', 270]];
+  const dimensions = el => [...el.querySelectorAll('[data-f]')].slice(1);
+  function refreshSizes(el) {
+    const select = $('.sizes', el);
+    select.replaceChildren(new Option('Choose dimensions', ''));
+    $('.forgetSize', el).disabled = true;
+    try {
+      for (const size of readSizes(localStorage)) select.add(new Option(size.join(' × ') + ' cm', JSON.stringify(size)));
+    } catch { $('.sizeMessage', el).textContent = 'Device storage unavailable'; }
+  }
+  function setupSizes(el) {
+    refreshSizes(el);
+    const select = $('.sizes', el);
+    const msg = $('.sizeMessage', el);
+    const remove = $('.forgetSize', el);
+    select.onchange = () => {
+      remove.disabled = !select.value;
+      msg.textContent = '';
+      if (!select.value) return;
+      const size = JSON.parse(select.value);
+      dimensions(el).forEach((input, i) => { input.value = size[i]; clearError(input); });
+      reset();
+    };
+    for (const input of dimensions(el)) input.addEventListener('input', () => {
+      select.value = ''; remove.disabled = true; msg.textContent = '';
+    });
+    function update(deleting) {
+      const size = dimensions(el).map(input => input.valueAsNumber);
+      if (!deleting && !validSize(size)) { msg.textContent = 'Check all three dimensions'; return; }
+      try {
+        const key = deleting ? select.value : JSON.stringify(size);
+        const rows = readSizes(localStorage).filter(row => JSON.stringify(row) !== key);
+        if (!deleting) {
+          if (rows.length >= 10) { msg.textContent = 'Delete a size before saving more'; return; }
+          rows.unshift(size);
+        }
+        localStorage.setItem('kinan_ship_sizes', JSON.stringify(rows));
+        document.querySelectorAll('.parcel').forEach(refreshSizes);
+        if (!deleting) { select.value = key; remove.disabled = false; }
+        msg.textContent = deleting ? 'Size deleted' : 'Size saved';
+      } catch { msg.textContent = 'Device storage unavailable'; }
+    }
+    $('.saveSize', el).onclick = () => update(false);
+    remove.onclick = () => update(true);
+  }
   function addParcel() {
     const el = document.createElement('fieldset');
     el.className = 'parcel';
     el.innerHTML = `<legend class="title"></legend><div class="two">${FIELDS.map(([name, label, max]) => `<label class="field">${label}<input data-f="${name}" type="number" inputmode="decimal" min="0.1" max="${max}" step="any"></label>`).join('')}</div><button type="button" class="btn ghost sm remove">Remove this parcel</button>`;
+    el.insertAdjacentHTML('beforeend', `<label class="field">Saved sizes on this device<select class="sizes"></select></label>
+      <div class="row"><button type="button" class="btn ghost sm saveSize">Save dimensions</button>
+      <button type="button" class="btn ghost sm forgetSize" disabled>Delete saved size</button></div>
+      <span class="sizeMessage small" role="status"></span>`);
     $('#parcels').append(el);
+    setupSizes(el);
     number();
     return el;
   }

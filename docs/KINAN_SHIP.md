@@ -36,6 +36,8 @@ Anonymous preview snapshots expire after 15 minutes or process restart. Only the
 
 Filters use collection mode and the upper working-day estimate. Badges refer to the original comparison.
 
+Each browser can save or delete up to ten sets of dimensions in localStorage. No weight, name, address or contents are saved.
+
 ## Adding a provider
 
 Create `src/ship/<name>Provider.js` exporting `{ id, services(), quote(shipment, { signal }) }`, return the rows described at the top of
