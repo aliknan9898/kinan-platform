@@ -225,3 +225,11 @@ test('sender page omits staff navigation and explains empty results neutrally', 
   assert.match(read('assets/ship.js'), /No offers are available for this shipment/);
   assert.match(read('assets/i18n-ship.js'), /No offers are available for this shipment/);
 });
+
+test('scrolling to focused results leaves room for the sticky header', () => {
+  const css = fs.readFileSync(path.join(__dirname, '../public/assets/ship.css'), 'utf8');
+  const shared = fs.readFileSync(path.join(__dirname, "../public/assets/kinan.css"), "utf8");
+  const header = Number(shared.match(/\.topbar \.wrap\s*\{[^}]*min-height:\s*(\d+)px/)[1]);
+  const offset = Number(css.match(/#results\s*\{[^}]*scroll-margin-block-start:\s*(\d+)px/)?.[1] || 0);
+  assert.ok(offset > header, "Results title must clear the top bar");
+});

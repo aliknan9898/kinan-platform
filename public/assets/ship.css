@@ -18,7 +18,7 @@ html[dir="rtl"] #form legend { font-family: inherit; }
 .field .msg { color: var(--bad); font-weight: 500; }
 [aria-invalid="true"] { border-color: var(--bad); }
 #formError:empty { display: none; }
-#results { display: grid; gap: 12px; grid-template-columns: minmax(0, 1fr); }
+#results { scroll-margin-block-start: 76px; display: grid; gap: 12px; grid-template-columns: minmax(0, 1fr); }
 #results h2:focus { outline: none; }
 .segment { display: grid; grid-template-columns: 1fr 1fr; border: 1px solid var(--line); border-radius: var(--r-md); overflow: hidden; }
 .segment button { min-height: 44px; border: 0; background: transparent; color: var(--ink-2); font: 600 14px var(--font-body); font-family: inherit; cursor: pointer; }
