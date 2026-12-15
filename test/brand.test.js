@@ -105,3 +105,14 @@ test('supplier branding is confined to adding a product in the seller UI', async
     assert.doesNotMatch(read(page + '.html'), /Taobao|تاوباو/);
   }
 });
+
+test('Kinan Ship uses the navy version of the same logo everywhere', () => {
+  for (const [f, size] of [['logo-ship', 160], ['icon-ship-192', 192], ['icon-ship-512', 512], ['icon-ship-maskable-512', 512], ['apple-touch-icon-ship', 180], ['favicon-ship-48', 48]]) {
+    assert.deepStrictEqual(pngSize(`assets/${f}.png`), [size, size], f);
+  }
+  const m = JSON.parse(read('assets/ship.webmanifest'));
+  assert.ok(m.icons.every((ic) => ic.src.includes('ship')));
+  const html = read('ship.html');
+  for (const f of ['logo-ship', 'favicon-ship-48', 'apple-touch-icon-ship']) assert.ok(html.includes(`/assets/${f}.png`), f);
+  assert.doesNotMatch(html, /logo-main|favicon-48|apple-touch-icon\.png/);
+});
