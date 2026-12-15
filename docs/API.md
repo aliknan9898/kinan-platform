@@ -118,6 +118,15 @@ next to its ISO currency (`fee_minor` + `currency`). Errors as everywhere: `{err
 | GET | `/api/v1/rma` | buyer | `{returns[]}`, same view. |
 | GET | `/api/v1/rma/evidence/:id.:ext` | staff, warehouse | 302 to a 5-minute read link on the private bucket. |
 
+## Kinan Ship (preview)
+
+Off (404) unless `KINAN_SHIP_MODE=demo`. Details: `docs/KINAN_SHIP.md`.
+
+| Method | Path | Who | Notes |
+|---|---|---|---|
+| GET | `/api/ship/config` | public | `{demo, currency, limits, countries[[code, en, ar]]}` |
+| POST | `/api/ship/quotes` | public, rate limited | `{from{country, city, postal_code?}, to{…}, parcels[{weight_kg, length_cm, width_cm, height_cm}]}` → `{demo, currency, chargeable_kg, customs_expected, partial, options[{id, carrier, service, price_minor, days_min, days_max, pickup, tracked, cheapest, fastest}]}`. 400 carries `details{field: message}`; 503 when no carrier answered. |
+
 ## Partner API (B2B, server-to-server)
 
 Self-service: shops apply at `/partners` (`POST /api/partner/apply`, `GET /api/partner/info`); admins review under
