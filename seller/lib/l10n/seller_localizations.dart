@@ -89,6 +89,12 @@ abstract class SellerLocalizations {
   /// A list of this localizations delegate's supported locales.
   static const List<Locale> supportedLocales = <Locale>[Locale('ar'), Locale('en')];
 
+  /// No description provided for @hideSelected.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove the selected orders from your list? Kinan keeps the records.'**
+  String get hideSelected;
+
   /// No description provided for @pickPage.
   ///
   /// In en, this message translates to:

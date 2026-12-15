@@ -10,6 +10,9 @@ class SellerLocalizationsEn extends SellerLocalizations {
   SellerLocalizationsEn([String locale = 'en']) : super(locale);
 
   @override
+  String get hideSelected => 'Remove the selected orders from your list? Kinan keeps the records.';
+
+  @override
   String get pickPage => 'Select page';
 
   @override

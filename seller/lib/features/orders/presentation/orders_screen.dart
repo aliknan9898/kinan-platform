@@ -24,14 +24,23 @@ class SellerOrdersScreen extends ConsumerStatefulWidget {
 
 class _SellerOrdersScreenState extends ConsumerState<SellerOrdersScreen> {
   int _page = 1;
+  final Set<String> _selected = {};
+  bool _hiding = false;
 
   Future<void> _run(Future<String> Function() action) async {
     try {
+      if (_hiding) return;
+      setState(() => _hiding = true);
       final done = await action();
       if (mounted) showKToast(context, done);
     } catch (e) {
       if (mounted) showKToast(context, errorText(AppLocalizations.of(context), e));
     }
+    if (!mounted) return;
+    setState(() {
+      _selected.clear();
+      _hiding = false;
+    });
     ref.invalidate(sellerOrdersProvider(_page));
   }
 
@@ -43,12 +52,12 @@ class _SellerOrdersScreenState extends ConsumerState<SellerOrdersScreen> {
     });
   }
 
-  Future<void> _hideAll() async {
+  Future<void> _hideAll([List<String>? ids]) async {
     final t = SellerLocalizations.of(context);
     final ok = await showDialog<bool>(
       context: context,
       builder: (c) => AlertDialog(
-        content: Text(t.removeAllCancelledConfirm),
+        content: Text(ids == null ? t.removeAllCancelledConfirm : '${t.hideSelected} (${ids.length})'),
         actions: [
           TextButton(onPressed: () => Navigator.pop(c, false), child: Text(t.cancel)),
           TextButton(key: const Key('orders.removeAll.confirm'), onPressed: () => Navigator.pop(c, true), child: Text(t.removeFromList)),
@@ -56,7 +65,13 @@ class _SellerOrdersScreenState extends ConsumerState<SellerOrdersScreen> {
       ),
     );
     if (ok != true || !mounted) return;
-    await _run(() async => t.removedCount(await ref.read(sellerOrdersRepositoryProvider).hideCancelled()));
+    await _run(
+      () async => t.removedCount(
+        await (ids == null
+            ? ref.read(sellerOrdersRepositoryProvider).hideCancelled()
+            : ref.read(sellerOrdersRepositoryProvider).hideSelected(ids)),
+      ),
+    );
   }
 
   @override
@@ -71,6 +86,8 @@ class _SellerOrdersScreenState extends ConsumerState<SellerOrdersScreen> {
       data: (page) {
         final active = page.items.where((o) => !o.cancelled).toList();
         final cancelled = page.items.where((o) => o.cancelled).toList();
+        final ids = cancelled.map((o) => o.id).toList();
+        final picked = ids.where(_selected.contains).toList();
         Widget list(List<Widget> rows) => KPanel(
           padding: const EdgeInsetsDirectional.symmetric(horizontal: AppSpacing.panel, vertical: 4),
           child: Column(
@@ -116,7 +133,45 @@ class _SellerOrdersScreenState extends ConsumerState<SellerOrdersScreen> {
                         style: type.body(weight: FontWeight.w700),
                       ),
                       children: [
-                        for (final o in cancelled) SellerOrderCard(order: o, onRemove: () => _hide(o.id)),
+                        Wrap(
+                          children: [
+                            TextButton(
+                              key: const Key('orders.select'),
+                              onPressed: _hiding
+                                  ? null
+                                  : () => setState(() {
+                                      _selected.clear();
+                                      if (picked.length < ids.length) _selected.addAll(ids);
+                                    }),
+                              child: Text(t.pickPage),
+                            ),
+                            if (picked.isNotEmpty)
+                              TextButton(
+                                key: const Key('orders.selected'),
+                                onPressed: _hiding ? null : () => _hideAll(picked),
+                                child: Text('${t.removeFromList} (${picked.length})'),
+                              ),
+                          ],
+                        ),
+                        for (final o in cancelled) ...[
+                          Align(
+                            alignment: AlignmentDirectional.centerStart,
+                            child: Checkbox(
+                              semanticLabel: o.id,
+                              value: _selected.contains(o.id),
+                              onChanged: _hiding
+                                  ? null
+                                  : (yes) => setState(() {
+                                      if (yes == true) {
+                                        _selected.add(o.id);
+                                      } else {
+                                        _selected.remove(o.id);
+                                      }
+                                    }),
+                            ),
+                          ),
+                          SellerOrderCard(order: o, onRemove: () => _hide(o.id)),
+                        ],
                         Align(
                           alignment: AlignmentDirectional.centerStart,
                           child: Padding(
@@ -126,7 +181,7 @@ class _SellerOrdersScreenState extends ConsumerState<SellerOrdersScreen> {
                               label: t.removeAllCancelled,
                               small: true,
                               variant: KButtonVariant.ghost,
-                              onPressed: _hideAll,
+                              onPressed: _hiding ? null : () => _hideAll(),
                             ),
                           ),
                         ),
@@ -136,7 +191,14 @@ class _SellerOrdersScreenState extends ConsumerState<SellerOrdersScreen> {
                 ),
               ),
             ],
-            SellerPager(page: page.page, pages: page.pages, onPage: (p) => setState(() => _page = p)),
+            SellerPager(
+              page: page.page,
+              pages: page.pages,
+              onPage: (p) => setState(() {
+                _selected.clear();
+                _page = p;
+              }),
+            ),
           ],
         );
       },

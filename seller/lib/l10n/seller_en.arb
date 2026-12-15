@@ -1,4 +1,5 @@
 {
+  "hideSelected": "Remove the selected orders from your list? Kinan keeps the records.",
   "pickPage": "Select page",
   "bulkWarning": "Remove selected products? Buyers will no longer see them. Past orders are unaffected. Linked eBay listings may also end.",
   "supplierNotice": "Connect your supplier account",

@@ -413,6 +413,7 @@ void main() {
             'total': 3,
           }),
           ('POST', '/api/seller/orders/ord_00000000can1/hide') => json(200, {'ok': true}),
+          ('POST', '/api/seller/orders/hide') => json(200, {'hidden': 2}),
           ('POST', '/api/seller/orders/hide-cancelled') => json(200, {'hidden': 2}),
           _ => null,
         },
@@ -428,6 +429,18 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.byKey(const Key('order.ord_00000000can2')), findsOneWidget);
     expect(find.byKey(const Key('order.ord_0000abcd1234.remove')), findsNothing, reason: 'open orders cannot be removed');
+    for (final key in ['orders.select', 'orders.selected', 'orders.removeAll.confirm']) {
+      await tester.ensureVisible(find.byKey(Key(key)));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(Key(key)));
+      await tester.pumpAndSettle();
+    }
+    expect(body(app.adapter.to('/api/seller/orders/hide').single.data), {
+      'ids': ['ord_00000000can1', 'ord_00000000can2'],
+    });
+    await tester.pump(const Duration(seconds: 6));
+    await tester.ensureVisible(find.byKey(const Key('order.ord_00000000can1')));
+    await tester.pumpAndSettle();
     await tester.tap(find.byKey(const Key('order.ord_00000000can1')));
     await tester.pumpAndSettle();
     await tapClear(tester, find.byKey(const Key('order.ord_00000000can1.remove')));

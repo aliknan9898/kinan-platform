@@ -91,6 +91,7 @@ abstract interface class SellerOrdersRepository {
 
   /// `POST /api/seller/orders/:id/hide` — cancelled orders only (409 otherwise). Kinan keeps the order.
   Future<void> hide(String id);
+  Future<int> hideSelected(List<String> ids);
 
   /// `POST /api/seller/orders/hide-cancelled`; returns how many were removed from the list.
   Future<int> hideCancelled();

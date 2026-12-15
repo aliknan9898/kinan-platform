@@ -81,6 +81,8 @@ class SellerOrdersRepositoryImpl implements SellerOrdersRepository {
   Future<void> hide(String id) => _api.postObject(SellerPaths.hideOrder(id), null, (_) {});
 
   @override
+  Future<int> hideSelected(List<String> ids) => _api.postObject(SellerPaths.hideOrders, {'ids': ids}, (r) => r.intOrNull('hidden') ?? 0);
+  @override
   Future<int> hideCancelled() => _api.postObject(SellerPaths.hideCancelledOrders, null, (r) => r.intOrNull('hidden') ?? 0);
 
   static OrderMessage decodeMessage(JsonReader r) => OrderMessage(

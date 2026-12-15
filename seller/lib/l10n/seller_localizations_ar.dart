@@ -10,6 +10,9 @@ class SellerLocalizationsAr extends SellerLocalizations {
   SellerLocalizationsAr([String locale = 'ar']) : super(locale);
 
   @override
+  String get hideSelected => 'إزالة الطلبات المحددة من قائمتك؟ تحتفظ كنان بالسجلات.';
+
+  @override
   String get pickPage => 'تحديد الصفحة';
 
   @override
