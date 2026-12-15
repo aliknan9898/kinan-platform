@@ -65,3 +65,18 @@ for source in features.rglob('*.dart'):
                 if parts[0] != source.relative_to(features).parts[0] and parts[1] in ('data', 'presentation'):
                     raise SystemExit(f'Cross-feature import in {source.name}: {line}')
 print('Seller feature boundaries OK.')
+
+# Check the seller target, including the resource reference, without requiring Xcode.
+import plistlib
+
+ios = ROOT / 'ios'
+privacy = plistlib.loads((ios / 'Runner/PrivacyInfo.xcprivacy').read_bytes())
+project = (ios / 'Runner.xcodeproj/project.pbxproj').read_text()
+resources = project.split('97C146EC1CF9000F007C117D /* Resources */ = {', 1)[1].split('};', 1)[0]
+if 'PrivacyInfo.xcprivacy in Resources' not in resources or privacy['NSPrivacyTracking']:
+    raise SystemExit('Review seller privacy manifest and Runner resources')
+if not any('CA92.1' in api['NSPrivacyAccessedAPITypeReasons'] and
+           api['NSPrivacyAccessedAPIType'] == 'NSPrivacyAccessedAPICategoryUserDefaults'
+           for api in privacy['NSPrivacyAccessedAPITypes']):
+    raise SystemExit('Missing seller UserDefaults reason')
+print('Seller privacy manifest and Runner resource reference OK.')
