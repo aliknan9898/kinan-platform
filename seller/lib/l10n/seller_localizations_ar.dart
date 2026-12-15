@@ -10,6 +10,36 @@ class SellerLocalizationsAr extends SellerLocalizations {
   SellerLocalizationsAr([String locale = 'ar']) : super(locale);
 
   @override
+  String get parcelTitle => 'الطرد';
+
+  @override
+  String get deadlineTitle => 'موعد الدفع النهائي';
+
+  @override
+  String get trackingCollectedByCarrier => 'استلمت شركة الشحن الطرد';
+
+  @override
+  String get trackingDepartedFromOrigin => 'غادر بلد المنشأ';
+
+  @override
+  String get trackingArrivedAtDestination => 'وصل إلى الوجهة';
+
+  @override
+  String get trackingOutForDelivery => 'خرج للتسليم';
+
+  @override
+  String get trackingReadyForPickup => 'جاهز للاستلام';
+
+  @override
+  String get trackingDeliveryAttemptUnsuccessful => 'تعذر التسليم';
+
+  @override
+  String get trackingReturningToSender => 'قيد الإرجاع إلى المرسل';
+
+  @override
+  String get trackingShipmentUpdate => 'تحديث الشحنة';
+
+  @override
   String get shopActive => 'نشط';
 
   @override

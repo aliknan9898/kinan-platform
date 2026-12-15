@@ -47,7 +47,24 @@ class SellerOrdersRepositoryImpl implements SellerOrdersRepository {
     final currency = r.strOrNull('currency') ?? 'usd';
     Money m(JsonReader j, String k) => j.numOrNull(k) == null ? Money(0, currency.toUpperCase()) : j.moneyFromMajor(k, currency);
     final p = r.objOrNull('purchase');
+    final parts = r.objects('purchases');
     return SellerOrder(
+      parcels: [
+        for (final part in parts.isEmpty && p != null ? [p] : parts)
+          SellerParcel(
+            part.strOrNull('status_label') ?? '',
+            [
+              for (final line in part.objects('logistics'))
+                [line.strOrNull('carrier'), line.json['tracking']?.toString()].nonNulls.join(' '),
+            ],
+            [
+              for (final event in part.objOrNull('track')?.objects('events') ?? <JsonReader>[])
+                (event.timeOrNull('at'), event.strOrNull('text') ?? '', event.strOrNull('place') ?? ''),
+            ],
+            part.strOrNull('error'),
+            (part.strOrNull('status') ?? '').contains('WAIT_BUYER_P') ? part.json['pay_deadline']?.toString() : null,
+          ),
+      ],
       id: r.str('id'),
       status: r.str('status'),
       statusLabel: r.strOrNull('status_label') ?? r.str('status'),

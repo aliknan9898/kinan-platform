@@ -169,7 +169,20 @@ class _SellerOrderCardState extends State<SellerOrderCard> {
                   style: type.body(size: 13),
                 ),
               ),
-            if (p?.error != null) Text(serverLabel(t, p!.error!), style: type.body(size: 12, color: k.bad)),
+            for (final (i, parcel) in o.parcels.indexed) ...[
+              if (o.parcels.length > 1) Text('${t.parcelTitle} ${i + 1} · ${serverLabel(t, parcel.status)}'),
+              for (final tracking in parcel.numbers) SelectableText(tracking),
+              if (parcel.deadline != null) Text('${t.deadlineTitle}: ${parcel.deadline}'),
+              if (parcel.error != null) Text(serverLabel(t, parcel.error!), style: type.body(size: 12, color: k.bad)),
+              for (final (at, text, place) in parcel.events)
+                Text(
+                  [
+                    if (at != null) DateFormat.yMMMd(lang).format(at.toLocal()),
+                    serverLabel(t, text),
+                    if (place.isNotEmpty) place,
+                  ].join(' · '),
+                ),
+            ],
             Align(
               alignment: AlignmentDirectional.centerStart,
               child: Padding(

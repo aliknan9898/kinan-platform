@@ -49,5 +49,13 @@ String serverLabel(SellerLocalizations t, String label) => switch (label) {
   'pending' => t.shopPending,
   'suspended' => t.shopSuspended,
   'Kinan is sorting out a supplier issue with this order — nothing to do on your side' => t.supplierIssue,
+  'Collected by carrier' => t.trackingCollectedByCarrier,
+  'Departed from origin' => t.trackingDepartedFromOrigin,
+  'Arrived at destination' => t.trackingArrivedAtDestination,
+  'Out for delivery' => t.trackingOutForDelivery,
+  'Ready for pickup' => t.trackingReadyForPickup,
+  'Delivery attempt unsuccessful' => t.trackingDeliveryAttemptUnsuccessful,
+  'Returning to sender' => t.trackingReturningToSender,
+  'Shipment update' => t.trackingShipmentUpdate,
   _ => label,
 };

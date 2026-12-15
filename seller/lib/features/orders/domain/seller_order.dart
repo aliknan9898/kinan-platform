@@ -27,6 +27,15 @@ class SellerPurchase {
 }
 
 /// `orders.sellerView` in src/services/orders.js.
+class SellerParcel {
+  const SellerParcel(this.status, this.numbers, this.events, this.error, this.deadline);
+  final String status;
+  final List<String> numbers;
+  final List<(DateTime?, String, String)> events;
+  final String? error;
+  final String? deadline;
+}
+
 class SellerOrder {
   const SellerOrder({
     required this.id,
@@ -37,6 +46,7 @@ class SellerOrder {
     this.placedAt,
     this.purchase,
     this.purchaseStatuses = const [],
+    this.parcels = const [],
     this.costCny,
   });
 
@@ -55,6 +65,7 @@ class SellerOrder {
 
   /// Status of every supplier purchase (`purchases[].status`).
   final List<String> purchaseStatuses;
+  final List<SellerParcel> parcels;
 
   /// Website `isCancelled()` / server `sellerCancelled`: cancelled or refunded, or every purchase cancelled.
   /// Nothing is left to do, so these sit apart and can be removed from the list.

@@ -34,6 +34,27 @@ void main() {
     expect(o.revenue.minor, 4250);
     expect(o.revenue.currency, 'USD');
     expect(o.itemCount, 2);
+    final tracked = SellerOrdersRepositoryImpl.decodeOrder(
+      JsonReader({
+        ...order(),
+        'purchases': [
+          {
+            'logistics': [
+              {'carrier': 'Courier', 'tracking': 'ABC'},
+            ],
+            'track': {
+              'events': [
+                {'text': 'Delivered'},
+              ],
+            },
+          },
+          {'status': 'WAIT_BUYER_PAY', 'pay_deadline': 'tomorrow'},
+        ],
+      }),
+    );
+    expect(tracked.parcels.first.numbers.single, 'Courier ABC');
+    expect(tracked.parcels.first.events.single.$2, 'Delivered');
+    expect(tracked.parcels.last.deadline, 'tomorrow');
     expect(o.purchase?.error, 'Out of stock');
     expect(o.lines.single.option, 'Blue / L');
   });

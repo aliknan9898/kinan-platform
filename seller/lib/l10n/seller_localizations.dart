@@ -89,6 +89,66 @@ abstract class SellerLocalizations {
   /// A list of this localizations delegate's supported locales.
   static const List<Locale> supportedLocales = <Locale>[Locale('ar'), Locale('en')];
 
+  /// No description provided for @parcelTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Parcel'**
+  String get parcelTitle;
+
+  /// No description provided for @deadlineTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Payment deadline'**
+  String get deadlineTitle;
+
+  /// No description provided for @trackingCollectedByCarrier.
+  ///
+  /// In en, this message translates to:
+  /// **'Collected by carrier'**
+  String get trackingCollectedByCarrier;
+
+  /// No description provided for @trackingDepartedFromOrigin.
+  ///
+  /// In en, this message translates to:
+  /// **'Departed from origin'**
+  String get trackingDepartedFromOrigin;
+
+  /// No description provided for @trackingArrivedAtDestination.
+  ///
+  /// In en, this message translates to:
+  /// **'Arrived at destination'**
+  String get trackingArrivedAtDestination;
+
+  /// No description provided for @trackingOutForDelivery.
+  ///
+  /// In en, this message translates to:
+  /// **'Out for delivery'**
+  String get trackingOutForDelivery;
+
+  /// No description provided for @trackingReadyForPickup.
+  ///
+  /// In en, this message translates to:
+  /// **'Ready for pickup'**
+  String get trackingReadyForPickup;
+
+  /// No description provided for @trackingDeliveryAttemptUnsuccessful.
+  ///
+  /// In en, this message translates to:
+  /// **'Delivery attempt unsuccessful'**
+  String get trackingDeliveryAttemptUnsuccessful;
+
+  /// No description provided for @trackingReturningToSender.
+  ///
+  /// In en, this message translates to:
+  /// **'Returning to sender'**
+  String get trackingReturningToSender;
+
+  /// No description provided for @trackingShipmentUpdate.
+  ///
+  /// In en, this message translates to:
+  /// **'Shipment update'**
+  String get trackingShipmentUpdate;
+
   /// No description provided for @shopActive.
   ///
   /// In en, this message translates to:

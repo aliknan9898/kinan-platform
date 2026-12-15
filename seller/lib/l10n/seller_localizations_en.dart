@@ -10,6 +10,36 @@ class SellerLocalizationsEn extends SellerLocalizations {
   SellerLocalizationsEn([String locale = 'en']) : super(locale);
 
   @override
+  String get parcelTitle => 'Parcel';
+
+  @override
+  String get deadlineTitle => 'Payment deadline';
+
+  @override
+  String get trackingCollectedByCarrier => 'Collected by carrier';
+
+  @override
+  String get trackingDepartedFromOrigin => 'Departed from origin';
+
+  @override
+  String get trackingArrivedAtDestination => 'Arrived at destination';
+
+  @override
+  String get trackingOutForDelivery => 'Out for delivery';
+
+  @override
+  String get trackingReadyForPickup => 'Ready for pickup';
+
+  @override
+  String get trackingDeliveryAttemptUnsuccessful => 'Delivery attempt unsuccessful';
+
+  @override
+  String get trackingReturningToSender => 'Returning to sender';
+
+  @override
+  String get trackingShipmentUpdate => 'Shipment update';
+
+  @override
   String get shopActive => 'active';
 
   @override
