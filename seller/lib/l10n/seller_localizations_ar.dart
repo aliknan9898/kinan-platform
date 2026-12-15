@@ -10,6 +10,12 @@ class SellerLocalizationsAr extends SellerLocalizations {
   SellerLocalizationsAr([String locale = 'ar']) : super(locale);
 
   @override
+  String get pickPage => 'تحديد الصفحة';
+
+  @override
+  String get bulkWarning => 'إزالة المنتجات المحددة؟ لن تظهر للمشترين ولن تتأثر الطلبات السابقة. قد تنتهي إعلانات eBay المرتبطة أيضًا.';
+
+  @override
   String get supplierNotice => 'اربط حساب المورّد';
 
   @override

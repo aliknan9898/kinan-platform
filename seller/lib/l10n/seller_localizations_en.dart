@@ -10,6 +10,13 @@ class SellerLocalizationsEn extends SellerLocalizations {
   SellerLocalizationsEn([String locale = 'en']) : super(locale);
 
   @override
+  String get pickPage => 'Select page';
+
+  @override
+  String get bulkWarning =>
+      'Remove selected products? Buyers will no longer see them. Past orders are unaffected. Linked eBay listings may also end.';
+
+  @override
   String get supplierNotice => 'Connect your supplier account';
 
   @override

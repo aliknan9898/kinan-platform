@@ -205,6 +205,26 @@ void main() {
     expect(find.byKey(const Key('kpi.0')), findsNothing);
   });
 
+  testWidgets('select page removes only confirmed products in one keyed request', (tester) async {
+    final app = SellerTestApp(
+      backend(extra: (o) => o.uri.path == '/api/seller/products/remove' ? json(200, {'removed': 2}) : null),
+      session: const AuthTokens(accessToken: 'tok-1'),
+    );
+    addTearDown(app.dispose);
+    await app.pump(tester);
+    for (final key in ['tab.products', 'products.select', 'products.remove', 'product.remove.confirm']) {
+      await tester.tap(find.byKey(Key(key)));
+      await tester.pumpAndSettle();
+    }
+    final request = app.adapter.to('/api/seller/products/remove').single;
+    expect(request.method, 'POST');
+    expect(request.headers['Idempotency-Key'], isNotEmpty);
+    expect(body(request.data), {
+      'ids': ['p1', 'p2'],
+    });
+    expect(find.byKey(const Key('products.remove')), findsNothing);
+  });
+
   testWidgets('products: pause a live product and remove one after confirming', (tester) async {
     final app = SellerTestApp(
       backend(
@@ -226,6 +246,8 @@ void main() {
     await tester.tap(find.byKey(const Key('product.p1.pause')));
     await tester.pumpAndSettle();
     expect(body(app.adapter.to('/api/seller/products/p1').single.data), {'status': 'paused'});
+    await tester.ensureVisible(find.byKey(const Key('product.p2.remove')));
+    await tester.pumpAndSettle();
     await tester.tap(find.byKey(const Key('product.p2.remove')));
     await tester.pumpAndSettle();
     await tester.tap(find.byKey(const Key('product.remove.confirm')));

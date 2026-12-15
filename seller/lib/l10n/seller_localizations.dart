@@ -89,6 +89,18 @@ abstract class SellerLocalizations {
   /// A list of this localizations delegate's supported locales.
   static const List<Locale> supportedLocales = <Locale>[Locale('ar'), Locale('en')];
 
+  /// No description provided for @pickPage.
+  ///
+  /// In en, this message translates to:
+  /// **'Select page'**
+  String get pickPage;
+
+  /// No description provided for @bulkWarning.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove selected products? Buyers will no longer see them. Past orders are unaffected. Linked eBay listings may also end.'**
+  String get bulkWarning;
+
   /// No description provided for @supplierNotice.
   ///
   /// In en, this message translates to:

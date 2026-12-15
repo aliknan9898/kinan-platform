@@ -40,6 +40,7 @@ class ProductsScreen extends ConsumerStatefulWidget {
 class _ProductsScreenState extends ConsumerState<ProductsScreen> {
   ProductFilter _filter = ProductFilter.all;
   int _page = 1;
+  final Set<String> _picked = {};
   final Set<String> _busy = {};
 
   (ProductFilter, int) get _key => (_filter, _page);
@@ -48,7 +49,8 @@ class _ProductsScreenState extends ConsumerState<ProductsScreen> {
     setState(() => _busy.add(p.id));
     try {
       await action();
-      if (mounted) showKToast(context, done);
+      if (!mounted) return;
+      showKToast(context, done);
       ref.invalidate(sellerProductsProvider(_key));
     } catch (e) {
       if (mounted) showKToast(context, errorText(AppLocalizations.of(context), e));
@@ -57,12 +59,12 @@ class _ProductsScreenState extends ConsumerState<ProductsScreen> {
     }
   }
 
-  Future<void> _remove(SellerProduct p) async {
+  Future<void> _remove(List<String> ids) async {
     final t = SellerLocalizations.of(context);
     final ok = await showDialog<bool>(
       context: context,
       builder: (c) => AlertDialog(
-        content: Text(t.removeConfirm),
+        content: Text('${t.bulkWarning} (${ids.length})'),
         actions: [
           TextButton(onPressed: () => Navigator.pop(c, false), child: Text(t.cancel)),
           TextButton(key: const Key('product.remove.confirm'), onPressed: () => Navigator.pop(c, true), child: Text(t.removeProduct)),
@@ -70,7 +72,22 @@ class _ProductsScreenState extends ConsumerState<ProductsScreen> {
       ),
     );
     if (ok != true || !mounted) return;
-    await _act(p, () => ref.read(sellerProductsRepositoryProvider).remove([p.id]), t.removed);
+    final key = _key;
+    setState(() => _busy.addAll(ids));
+    try {
+      final count = await ref.read(sellerProductsRepositoryProvider).remove(ids);
+      if (!mounted) return;
+      showKToast(context, t.removedCount(count));
+      setState(() {
+        _picked.removeAll(ids);
+        if (key == _key) _page = 1;
+      });
+      ref.invalidate(sellerProductsProvider);
+    } catch (e) {
+      if (mounted) showKToast(context, errorText(AppLocalizations.of(context), e));
+    } finally {
+      if (mounted) setState(() => _busy.removeAll(ids));
+    }
   }
 
   @override
@@ -88,7 +105,10 @@ class _ProductsScreenState extends ConsumerState<ProductsScreen> {
     final data = ref.watch(sellerProductsProvider(_key));
     final counts = data.value?.counts ?? const <String, int>{};
     return KPage(
-      onRefresh: () => ref.refresh(sellerProductsProvider(_key).future),
+      onRefresh: () {
+        setState(_picked.clear);
+        return ref.refresh(sellerProductsProvider(_key).future);
+      },
       children: [
         SellerPageHead(t.productsTitle),
         Wrap(
@@ -124,6 +144,7 @@ class _ProductsScreenState extends ConsumerState<ProductsScreen> {
                     label: '${labels[f]} (${counts[f.api] ?? 0})',
                     selected: f == _filter,
                     onTap: () => setState(() {
+                      _picked.clear();
                       _filter = f;
                       _page = 1;
                     }),
@@ -137,6 +158,34 @@ class _ProductsScreenState extends ConsumerState<ProductsScreen> {
           loading: () => const [SizedBox(height: 240, child: LoadingView())],
           error: (e, _) => [ErrorView(error: e, onRetry: () => ref.invalidate(sellerProductsProvider(_key)))],
           data: (result) => [
+            if (result.page.items.isNotEmpty)
+              Builder(
+                builder: (context) {
+                  final page = result.page.items.map((p) => p.id).toList();
+                  final selected = page.where(_picked.contains).toList();
+                  return Wrap(
+                    crossAxisAlignment: WrapCrossAlignment.center,
+                    children: [
+                      TextButton(
+                        key: const Key('products.select'),
+                        onPressed: _busy.isNotEmpty
+                            ? null
+                            : () => setState(() {
+                                _picked.clear();
+                                if (selected.length != page.length) _picked.addAll(page);
+                              }),
+                        child: Text('${t.pickPage} (${selected.length}/${page.length})'),
+                      ),
+                      if (selected.isNotEmpty)
+                        TextButton(
+                          key: const Key('products.remove'),
+                          onPressed: _busy.isNotEmpty ? null : () => _remove(selected),
+                          child: Text(t.removeProduct),
+                        ),
+                    ],
+                  );
+                },
+              ),
             if (result.page.items.isEmpty)
               KEmptyState(
                 key: const Key('products.empty'),
@@ -150,12 +199,29 @@ class _ProductsScreenState extends ConsumerState<ProductsScreen> {
                   children: [
                     for (final (i, p) in result.page.items.indexed) ...[
                       if (i > 0) Divider(height: 1, color: k.line),
+                      Align(
+                        alignment: AlignmentDirectional.centerStart,
+                        child: Checkbox(
+                          key: Key('pick.${p.id}'),
+                          semanticLabel: p.title,
+                          value: _picked.contains(p.id),
+                          onChanged: _busy.isNotEmpty
+                              ? null
+                              : (yes) => setState(() {
+                                  if (yes == true) {
+                                    _picked.add(p.id);
+                                  } else {
+                                    _picked.remove(p.id);
+                                  }
+                                }),
+                        ),
+                      ),
                       _ProductRow(
                         product: p,
                         busy: _busy.contains(p.id),
                         onPause: () => _act(p, () => ref.read(sellerProductsRepositoryProvider).setStatus(p.id, 'paused'), t.productPaused),
                         onGoLive: () => _act(p, () => ref.read(sellerProductsRepositoryProvider).setStatus(p.id, 'active'), t.productLive),
-                        onRemove: () => _remove(p),
+                        onRemove: () => _remove([p.id]),
                         onEdit: () =>
                             Navigator.of(context).push(MaterialPageRoute<bool>(builder: (_) => ProductPricesScreen(productId: p.id))),
                       ),
@@ -163,7 +229,14 @@ class _ProductsScreenState extends ConsumerState<ProductsScreen> {
                   ],
                 ),
               ),
-            SellerPager(page: result.page.page, pages: result.page.pages, onPage: (n) => setState(() => _page = n)),
+            SellerPager(
+              page: result.page.page,
+              pages: result.page.pages,
+              onPage: (n) => setState(() {
+                _picked.clear();
+                _page = n;
+              }),
+            ),
           ],
         ),
         const SizedBox(height: AppSpacing.md),

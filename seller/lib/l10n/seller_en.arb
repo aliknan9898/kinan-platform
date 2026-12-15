@@ -1,4 +1,6 @@
 {
+  "pickPage": "Select page",
+  "bulkWarning": "Remove selected products? Buyers will no longer see them. Past orders are unaffected. Linked eBay listings may also end.",
   "supplierNotice": "Connect your supplier account",
   "supplierRenew": "Renew your supplier connection",
   "ebayNotice": "Sell on eBay",
