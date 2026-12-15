@@ -5,6 +5,8 @@
 (function () {
   if (!window.KinanLang) return;
   KinanLang.add({
+    'Prices valid until': 'الأسعار سارية حتى',
+    'Prices expired. Compare again.': 'انتهت صلاحية الأسعار. قارن من جديد.',
     'Goods': 'البضائع',
     'Contents': 'وصف المحتويات',
     'Category': 'الفئة',

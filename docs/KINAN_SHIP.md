@@ -13,7 +13,7 @@ stays as it is, as the internal staff screen.
 | Page, styles, script, Arabic | `public/ship.html`, `public/assets/ship.css`, `ship.js`, `i18n-ship.js` |
 | Tests | `test/ship.test.js` |
 
-Nothing is stored, booked or paid. City and postcode are validated as text without truncation and used for the comparison only.
+Nothing is booked or paid. City and postcode are validated as text without truncation and used for the comparison only.
 
 **Who can open it:** customers get 404 on `/ship` and `/api/ship/*`. An admin can switch on the staff preview in Admin → Kinan
 Ship; signed-in admin, procurement, finance, support and warehouse accounts can then open `/ship`. There is no switch that opens
@@ -31,6 +31,8 @@ in half-kilo steps.
 territories (for example Northern Ireland, the Canary Islands or Livigno); the live provider must decide those.
 
 The sender form collects contents, category and declared EUR value. The restrictions notice is a draft for legal review. Demo prices ignore goods.
+
+Anonymous preview snapshots expire after 15 minutes or process restart. Only the random ID, service ID, final cents, currency, collection mode, delivery range and timestamps are retained in memory. Before booking, verify shipment binding and provider validity and use shared durable storage.
 
 ## Adding a provider
 

@@ -5,7 +5,7 @@
  * Kinan Ship — compares delivery offers for one shipment between any two supported countries.
  *
  * A provider is { id, quote(shipment, { signal }) → [{ code, carrier, service, cost_minor, currency, days_min, days_max,
- * pickup, tracked }] }. A provider that fails or is slow never hides the others. Nothing is stored and nothing is booked here.
+ * pickup, tracked }] }. A provider that fails or is slow never hides the others. Only anonymous price snapshots are kept. Nothing is booked.
  *
  * Only example carriers exist so far, so customers never get in: /ship answers 404 except for signed-in staff while the
  * preview is on (Admin → Kinan Ship).
@@ -13,6 +13,7 @@
 const countries = require('../countries');
 const { httpError } = require('../auth');
 const { isEU } = require('../services/taxes');
+const records = require('./records');
 const settings = require('./settings');
 
 const CURRENCY = 'EUR';
@@ -145,7 +146,7 @@ async function compareInternal(body, { list = providers(), timeoutMs = TIMEOUT_M
 /** What customers get: the same offers without Kinan's cost and profit. */
 async function compare(body, opts) {
   const out = await compareInternal(body, opts);
-  return { ...out, options: out.options.map(({ cost_minor, profit_minor, ...o }) => o) };
+  return { ...out, options: out.options.map(({ cost_minor, profit_minor, ...o }) => ({ ...o, ...records.issue(o, out.currency) })) };
 }
 
 /** Admin → Kinan Ship. */

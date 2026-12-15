@@ -132,6 +132,8 @@ next to its ISO currency (`fee_minor` + `currency`). Errors as everywhere: `{err
 
 Ship requests optionally accept `goods{description, category, value_minor}`. When present all are required (1–160 characters, clothing/books/electronics/other, positive safe integer EUR cents).
 
+Only `/api/ship/quotes` issues `quote_id`, `issued_at` and `expires_at` (Unix milliseconds) per offer. No retrieval or booking endpoint. Admin checks do not issue quotes.
+
 ## Partner API (B2B, server-to-server)
 
 Self-service: shops apply at `/partners` (`POST /api/partner/apply`, `GET /api/partner/info`); admins review under

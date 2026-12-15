@@ -62,7 +62,10 @@
 
   // ---------- results ----------
   /** Old offers must not stay on screen next to changed shipment details. */
+  let expiryTimer;
   function reset(message = 'Fill in the shipment to see prices and delivery times.') {
+    clearTimeout(expiryTimer);
+    $('#expiry').hidden = true;
     run += 1; result = null; chosen = null;
     $('#status').textContent = message;
     $('#offers').textContent = ''; $('#sort').hidden = true; $('#customs').hidden = true;
@@ -123,6 +126,15 @@
       showErrors({}); $('#formError').textContent = '';
       result = out; sort = 'price';
       const n = out.options.length;
+      if (n) {
+        const first = out.options[0];
+        const time = $('#expiry time');
+        const end = new Date(first.expires_at);
+        time.dateTime = end.toISOString();
+        time.textContent = end.toLocaleTimeString(ar ? 'ar' : 'en-GB');
+        $('#expiry').hidden = false;
+        expiryTimer = setTimeout(() => reset('Prices expired. Compare again.'), first.expires_at - first.issued_at);
+      }
       $('#status').textContent = !n ? 'No offers are available for this shipment.'
         : `${n === 1 ? '1 offer' : `${n} offers`} · charged weight ${out.chargeable_kg} kg`;
       $('#sort').hidden = n < 2; $('#customs').hidden = !n || !out.customs_expected;

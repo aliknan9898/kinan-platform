@@ -242,3 +242,20 @@ test('goods are validated together and never echoed in offers', async () => {
     assert.equal((await post(body({ goods: { ...goods, ...patch } }))).status, 400);
   }
 });
+
+test('unique anonymous snapshots preserve prices until exactly 15 minutes', async (t) => {
+  const records = require('../src/ship/records');
+  const now = t.mock.method(Date, 'now', () => 1000);
+  const a = (await ship.compare(body())).options[0];
+  const snapshot = records.get(a.quote_id);
+  assert.deepEqual(Object.keys(snapshot).sort(), ['currency', 'days_max', 'days_min', 'expires_at', 'id', 'issued_at', 'pickup', 'price_minor', 'quote_id']);
+  assert.ok(Object.isFrozen(snapshot));
+  settings.set({ margin_pct: 100 }, null, []);
+  const b = (await ship.compare(body())).options[0];
+  assert.notEqual(a.quote_id, b.quote_id);
+  assert.notEqual(snapshot.price_minor, b.price_minor);
+  now.mock.mockImplementation(() => 900999);
+  assert.equal(records.get(a.quote_id).price_minor, a.price_minor);
+  now.mock.mockImplementation(() => 901000);
+  assert.equal(records.get(a.quote_id), undefined);
+});
