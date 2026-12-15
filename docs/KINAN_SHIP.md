@@ -15,7 +15,7 @@ stays as it is, as the internal staff screen.
 
 Nothing is stored, booked or paid. City and postcode are used for the comparison only.
 
-**Who can open it:** customers get 404 on `/ship` and `/api/ship/*`. An admin can switch on the staff preview in Admin → Kinan
+**Who can open it:** customers see an "opening soon" page on `/ship` (`public/ship-soon.html`, no prices) and get 404 on `/api/ship/*`. An admin can switch on the staff preview in Admin → Kinan
 Ship; signed-in admin, procurement, finance, support and warehouse accounts can then open `/ship`. There is no switch that opens
 it to customers while only example carriers exist. On a development machine:
 

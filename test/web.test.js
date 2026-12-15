@@ -152,6 +152,18 @@ test('integrated kinan pages retain the dedicated storefront and seller portal',
   assert.strictEqual(Buffer.from(await image.arrayBuffer()).toString('ascii', 8, 12), 'WEBP');
 });
 
+test('the homepage header has Seller and Ship in the centre and Download at the end', async () => {
+  for (const [page, seller] of [['/', '/about/seller/'], ['/en/', '/about/en/seller/']]) {
+    const html = await (await fetch(base + page)).text();
+    const header = html.match(/<header[\s\S]*?<\/header>/)[0];
+    const nav = header.match(/<nav class="main-nav">([\s\S]*?)<\/nav>/)[1];
+    assert.deepStrictEqual([...nav.matchAll(/href="([^"]+)"/g)].map((m) => m[1]).slice(0, 2), [seller, '/ship']);
+    assert.match(header.slice(header.indexOf('nav-actions')), /href="https:\/\/kinan\.shop\/download"/);
+    assert.ok(!header.slice(header.indexOf('nav-actions')).includes(seller));
+  }
+  assert.strictEqual((await fetch(base + '/ship')).status, 200, 'the Ship link never leads to an error page');
+});
+
 test('the landing page preserves legacy checkout, sign-in, referral and shop bookmarks', async () => {
   assert.strictEqual((await (await fetch(base + '/assets/shop.webmanifest')).json()).start_url, '/shop');
   for (const query of ['?order=demo&redirect_status=succeeded', '?login_error=fixture', '?ref=demo', '?install=1']) {

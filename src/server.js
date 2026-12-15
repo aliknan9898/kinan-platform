@@ -1913,7 +1913,8 @@ const server = http.createServer(async (req, res) => {
         return page(res, 'warehouse-libya.html');
       }
       if (p === '/warehouse') return page(res, 'warehouse.html');
-      if ((p === '/ship' || p === '/ship/') && shipFor(req)) return page(res, 'ship.html', { head: '<meta name="robots" content="noindex">' }); // preview: not for search engines yet
+      // Staff in the preview get the app; everyone else a short "opening soon" page without any price (neither is for search engines yet)
+      if (p === '/ship' || p === '/ship/') return shipFor(req) ? page(res, 'ship.html', { head: '<meta name="robots" content="noindex">' }) : page(res, 'ship-soon.html');
       if (p === '/download' || p === '/apps') return page(res, 'download.html');
       if (p === '/catalogue' || p === '/catalog') return page(res, 'catalogue.html');
       if (p === '/robots.txt') { res.writeHead(200, { 'Content-Type': 'text/plain; charset=utf-8', 'Cache-Control': 'public, max-age=3600' }); return res.end(seo.robots()); }
