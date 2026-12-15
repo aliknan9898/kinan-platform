@@ -16,6 +16,12 @@ class SellerRoot extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    // A pushed editor or modal must not outlive its seller session.
+    ref.listen(sellerAccountProvider, (previous, next) {
+      if (previous?.value != null && next.value == null) {
+        Navigator.of(context).popUntil((route) => route.isFirst);
+      }
+    });
     final account = ref.watch(sellerAccountProvider);
     if (account.isLoading && !account.hasValue) return const Scaffold(body: LoadingView());
     final a = account.value;

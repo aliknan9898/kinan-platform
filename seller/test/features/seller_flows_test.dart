@@ -658,6 +658,23 @@ void main() {
     expect(tester.widget<TextField>(find.byKey(const Key('order.$id.message'))).controller!.text, isEmpty);
   });
 
+  testWidgets('an expired session dismisses the pushed price editor', (tester) async {
+    final app = SellerTestApp(
+      backend(extra: (o) => o.uri.path == '/api/seller/products/p1' ? json(401, {'error': 'expired'}) : null),
+      session: const AuthTokens(accessToken: 'tok-1'),
+    );
+    addTearDown(app.dispose);
+    await app.pump(tester);
+    for (final key in ['tab.products', 'product.p1.edit']) {
+      await tester.tap(find.byKey(Key(key)));
+      await tester.pumpAndSettle();
+    }
+    expect(find.byType(ProductPricesScreen), findsNothing);
+    expect(find.byKey(const Key('signin.submit')), findsOneWidget);
+    expect(await app.tokens.read(), isNull);
+    expect(await app.profile.read(), isNull);
+  });
+
   testWidgets('failed price configuration does not start a second request', (tester) async {
     final app = SellerTestApp(
       backend(extra: (o) => o.uri.path == '/api/config/public' ? json(403, {'error': 'unavailable'}) : null),
