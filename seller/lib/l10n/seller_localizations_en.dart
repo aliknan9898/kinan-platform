@@ -104,7 +104,13 @@ class SellerLocalizationsEn extends SellerLocalizations {
   String get navDashboard => 'Dashboard';
 
   @override
+  String get navHome => 'Home';
+
+  @override
   String get navProducts => 'Products';
+
+  @override
+  String get navAdd => 'Add';
 
   @override
   String get navOrders => 'Orders';

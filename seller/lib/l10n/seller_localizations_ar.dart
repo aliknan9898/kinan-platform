@@ -103,7 +103,13 @@ class SellerLocalizationsAr extends SellerLocalizations {
   String get navDashboard => 'الرئيسية';
 
   @override
+  String get navHome => 'الرئيسية';
+
+  @override
   String get navProducts => 'المنتجات';
+
+  @override
+  String get navAdd => 'إضافة';
 
   @override
   String get navOrders => 'الطلبات';

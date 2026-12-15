@@ -66,6 +66,30 @@ Future<void> checkNarrow(WidgetTester tester) async {
 }
 
 void main() {
+  testWidgets('Add opens existing choices without switching away from Orders', (tester) async {
+    final app = SellerTestApp(
+      backend(),
+      language: 'ar',
+      session: const AuthTokens(accessToken: 'fixture'),
+    );
+    addTearDown(app.dispose);
+    await app.pump(tester);
+    await tester.binding.setSurfaceSize(const Size(320, 800));
+    await tester.pumpAndSettle();
+    for (final key in ['tab.orders', 'tab.add']) {
+      await tester.tap(find.byKey(Key(key)));
+      await tester.pumpAndSettle();
+    }
+    for (final key in ['add.catalog', 'add.manual', 'add.web']) {
+      expect(find.byKey(Key(key)), findsOneWidget);
+    }
+    await tester.binding.handlePopRoute();
+    await tester.pumpAndSettle();
+    expect(find.byType(SellerOrdersScreen), findsOneWidget);
+    expect(app.opened, isEmpty);
+    expect(app.adapter.calls.every((call) => call.method == 'GET'), isTrue);
+  });
+
   testWidgets('header toggles stored theme and opens account without a request', (tester) async {
     final app = SellerTestApp(backend(), session: const AuthTokens(accessToken: 'fixture'));
     addTearDown(app.dispose);

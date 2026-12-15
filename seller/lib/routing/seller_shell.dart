@@ -14,6 +14,7 @@ import '../features/dashboard/presentation/dashboard_screen.dart';
 import '../features/earnings/presentation/earnings_screen.dart';
 import '../features/orders/presentation/orders_screen.dart';
 import '../features/products/presentation/products_screen.dart';
+import '../features/products/products_module.dart' show openAddProduct;
 import '../l10n/seller_localizations.dart';
 import 'seller_tab.dart';
 
@@ -26,6 +27,8 @@ class SellerShell extends ConsumerWidget {
     final t = SellerLocalizations.of(context);
     final k = context.k;
     final dark = ref.watch(themeModeProvider) == ThemeMode.dark;
+    // Add opens a sheet and does not have a page in the IndexedStack.
+    const destinations = [SellerTab.dashboard, SellerTab.products, null, SellerTab.orders, SellerTab.earnings, SellerTab.account];
     final tab = ref.watch(sellerTabProvider);
     final shop = ref.watch(sellerShopProvider).value;
     return Scaffold(
@@ -64,11 +67,26 @@ class SellerShell extends ConsumerWidget {
         children: const [DashboardScreen(), ProductsScreen(), SellerOrdersScreen(), EarningsScreen(), AccountScreen()],
       ),
       bottomNavigationBar: NavigationBar(
-        selectedIndex: tab.index,
-        onDestinationSelected: (i) => ref.read(sellerTabProvider.notifier).show(SellerTab.values[i]),
+        labelTextStyle: WidgetStatePropertyAll(
+          KinanType.of(context).body(size: MediaQuery.sizeOf(context).width < 370 ? 10 : 12, weight: FontWeight.w600),
+        ),
+        selectedIndex: destinations.indexOf(tab),
+        onDestinationSelected: (i) async {
+          final destination = destinations[i];
+          if (destination == null) {
+            await openAddProduct(context, ref);
+          } else {
+            ref.read(sellerTabProvider.notifier).show(destination);
+          }
+        },
         destinations: [
-          NavigationDestination(key: const Key('tab.dashboard'), icon: const Icon(Icons.space_dashboard_outlined), label: t.navDashboard),
+          NavigationDestination(
+            key: const Key('tab.dashboard'),
+            icon: const Icon(Icons.space_dashboard_outlined),
+            label: MediaQuery.sizeOf(context).width < 450 ? t.navHome : t.navDashboard,
+          ),
           NavigationDestination(key: const Key('tab.products'), icon: const Icon(Icons.inventory_2_outlined), label: t.navProducts),
+          NavigationDestination(key: const Key('tab.add'), icon: const Icon(Icons.add_circle_outline), label: t.navAdd),
           NavigationDestination(key: const Key('tab.orders'), icon: const Icon(Icons.receipt_long_outlined), label: t.navOrders),
           NavigationDestination(key: const Key('tab.earnings'), icon: const Icon(Icons.payments_outlined), label: t.navEarnings),
           NavigationDestination(key: const Key('tab.account'), icon: const Icon(Icons.person_outline), label: t.navAccount),

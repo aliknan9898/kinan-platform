@@ -3,7 +3,7 @@
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-/// The website's mobile tab bar (`NAV`, eBay and "Add product" stay on the website for now).
+/// The website's mobile tab bar (`NAV`, Add opens a sheet without switching tabs).
 enum SellerTab { dashboard, products, orders, earnings, account }
 
 final sellerTabProvider = NotifierProvider.autoDispose<SellerTabController, SellerTab>(SellerTabController.new);

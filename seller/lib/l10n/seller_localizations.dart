@@ -275,11 +275,23 @@ abstract class SellerLocalizations {
   /// **'Dashboard'**
   String get navDashboard;
 
+  /// No description provided for @navHome.
+  ///
+  /// In en, this message translates to:
+  /// **'Home'**
+  String get navHome;
+
   /// No description provided for @navProducts.
   ///
   /// In en, this message translates to:
   /// **'Products'**
   String get navProducts;
+
+  /// No description provided for @navAdd.
+  ///
+  /// In en, this message translates to:
+  /// **'Add'**
+  String get navAdd;
 
   /// No description provided for @navOrders.
   ///
