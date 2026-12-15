@@ -20,6 +20,7 @@
     'Demo carrier A': 'شركة تجريبية أ', 'Demo carrier B': 'شركة تجريبية ب', 'Demo carrier C': 'شركة تجريبية ج', 'Demo carrier D': 'شركة تجريبية د',
     'Express air': 'جوي سريع', 'Economy air': 'جوي اقتصادي', 'Road and sea': 'بري وبحري', 'Tracked post': 'بريد مع تتبع', 'Domestic delivery': 'توصيل داخلي',
     '1 working day': 'يوم عمل واحد', '2 working days': 'يوما عمل', '1 offer': 'عرض واحد',
+    'Use up to 80 characters for the city': 'استخدم 80 حرفًا كحد أقصى للمدينة', 'Enter a postcode of up to 16 characters': 'أدخل رمزًا بريديًا من 16 حرفًا كحد أقصى',
     'Check the shipment details': 'راجع بيانات الشحنة', 'Choose a country from the list': 'اختر دولة من القائمة', 'Enter the town or city': 'أدخل اسم المدينة',
     'We cannot ship to or from this place': 'لا يمكننا الشحن من هذا المكان أو إليه', 'Add at least one parcel': 'أضف طردًا واحدًا على الأقل',
     'Weight must be above 0 and up to 70 kg': 'يجب أن يكون الوزن أكبر من 0 وحتى 70 كغ', 'Each side must be above 0 and up to 270 cm': 'يجب أن يكون كل بُعد أكبر من 0 وحتى 270 سم',

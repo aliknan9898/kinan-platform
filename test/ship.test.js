@@ -184,3 +184,9 @@ test('every label on the page and every server message has Arabic text', () => {
   let details; try { ship.parseShipment({ from: { country: 'UA', city: 'Donetsk' }, parcels: [{}, { weight_kg: 5, length_cm: 200, width_cm: 100, height_cm: 100 }] }); } catch (e) { details = e.details; }
   for (const s of [...Object.values(details), 'Up to 10 parcels per shipment', 'Add at least one parcel', '2–4 working days', '4 offers · charged weight 5.5 kg']) assert.ok(has(s), `message: ${s}`);
 });
+
+test('address fields must be bounded strings without silent truncation', () => {
+  for (const patch of [{ country: 'GBX' }, { city: {} }, { city: 'x'.repeat(81) }, { postal_code: ['x'] }, { postal_code: '1'.repeat(17) }]) {
+    assert.throws(() => ship.parseShipment(body({ from: { ...body().from, ...patch } })), { status: 400 });
+  }
+});

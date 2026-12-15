@@ -13,7 +13,7 @@ stays as it is, as the internal staff screen.
 | Page, styles, script, Arabic | `public/ship.html`, `public/assets/ship.css`, `ship.js`, `i18n-ship.js` |
 | Tests | `test/ship.test.js` |
 
-Nothing is stored, booked or paid. City and postcode are used for the comparison only.
+Nothing is stored, booked or paid. City and postcode are validated as text without truncation and used for the comparison only.
 
 **Who can open it:** customers get 404 on `/ship` and `/api/ship/*`. An admin can switch on the staff preview in Admin → Kinan
 Ship; signed-in admin, procurement, finance, support and warehouse accounts can then open `/ship`. There is no switch that opens

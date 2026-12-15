@@ -37,7 +37,7 @@ function profitMinor(cost, { margin_pct: pct, min_profit_minor: min }) {
   return Math.max(Math.ceil(Math.round(cost * pct * 100) / 10000), min);
 }
 
-const text = (v, max) => String(v ?? '').replace(/[\u0000-\u001f\u007f]/g, ' ').trim().slice(0, max);
+const text = (v) => typeof v === 'string' ? v.replace(/[\u0000-\u001f\u007f]/g, ' ').trim() : '';
 
 /** Checks the request and returns a clean shipment. Every problem is reported at once, keyed by field. */
 function parseShipment(body) {
@@ -46,9 +46,13 @@ function parseShipment(body) {
   const known = new Set(shipCountries().map(([c]) => c));
   const place = (key) => {
     const raw = b[key] && typeof b[key] === 'object' ? b[key] : {};
-    const out = { country: text(raw.country, 2).toUpperCase(), city: text(raw.city, 80), postal_code: text(raw.postal_code, 16) };
+    const out = { country: text(raw.country).toUpperCase(), city: text(raw.city), postal_code: text(raw.postal_code) };
     if (!known.has(out.country)) errors[`${key}.country`] = 'Choose a country from the list';
     else if (countries.isRestrictedDestination({ country_code: out.country, city: out.city, postal_code: out.postal_code })) errors[`${key}.city`] = 'We cannot ship to or from this place';
+    if (out.city.length > 80) errors[`${key}.city`] = 'Use up to 80 characters for the city';
+    if ((raw.postal_code != null && typeof raw.postal_code !== 'string') || out.postal_code.length > 16) {
+      errors[`${key}.postal_code`] = 'Enter a postcode of up to 16 characters';
+    }
     if (!out.city) errors[`${key}.city`] = 'Enter the town or city';
     return out;
   };
