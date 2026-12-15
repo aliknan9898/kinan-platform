@@ -10,6 +10,9 @@ class SellerLocalizationsEn extends SellerLocalizations {
   SellerLocalizationsEn([String locale = 'en']) : super(locale);
 
   @override
+  String get configError => 'This build has an invalid configuration. Contact support.';
+
+  @override
   String get parcelTitle => 'Parcel';
 
   @override

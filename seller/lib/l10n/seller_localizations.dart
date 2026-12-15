@@ -89,6 +89,12 @@ abstract class SellerLocalizations {
   /// A list of this localizations delegate's supported locales.
   static const List<Locale> supportedLocales = <Locale>[Locale('ar'), Locale('en')];
 
+  /// No description provided for @configError.
+  ///
+  /// In en, this message translates to:
+  /// **'This build has an invalid configuration. Contact support.'**
+  String get configError;
+
   /// No description provided for @parcelTitle.
   ///
   /// In en, this message translates to:

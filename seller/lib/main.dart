@@ -13,6 +13,7 @@ import 'package:kinan_core/core/session/session_controller.dart';
 import 'package:kinan_device/app_preferences.dart';
 
 import 'app.dart';
+import 'l10n/seller_localizations.dart';
 
 /// Entry point for every flavor:
 ///   flutter run --flavor dev --dart-define-from-file=config/dev.json
@@ -21,13 +22,18 @@ Future<void> main() async {
   final AppConfig config;
   try {
     config = AppConfig.fromEnvironment();
-  } on AppConfigException catch (e) {
+  } on AppConfigException {
     // A misbuilt binary must not start against the wrong backend.
     runApp(
       MaterialApp(
+        localizationsDelegates: SellerLocalizations.localizationsDelegates,
+        supportedLocales: SellerLocalizations.supportedLocales,
         home: Scaffold(
           body: SafeArea(
-            child: Padding(padding: const EdgeInsets.all(24), child: Text('Build configuration error:\n${e.message}')),
+            child: Padding(
+              padding: const EdgeInsetsDirectional.all(24),
+              child: Builder(builder: (context) => Text(SellerLocalizations.of(context).configError)),
+            ),
           ),
         ),
       ),

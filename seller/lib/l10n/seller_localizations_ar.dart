@@ -10,6 +10,9 @@ class SellerLocalizationsAr extends SellerLocalizations {
   SellerLocalizationsAr([String locale = 'ar']) : super(locale);
 
   @override
+  String get configError => 'إعدادات هذا الإصدار غير صالحة. تواصل مع الدعم.';
+
+  @override
   String get parcelTitle => 'الطرد';
 
   @override

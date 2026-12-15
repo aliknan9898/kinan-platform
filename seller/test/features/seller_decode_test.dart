@@ -194,6 +194,7 @@ void main() {
   test('server status labels are translated like the website, unknown ones are shown as sent', () {
     final ar = lookupSellerLocalizations(const Locale('ar'));
     final en = lookupSellerLocalizations(const Locale('en'));
+    expect(ar.configError, contains('إعدادات'));
     expect(serverLabel(ar, 'Delivered'), 'تم التوصيل');
     expect(serverLabel(ar, 'Shipped'), 'تم الشحن');
     expect(serverLabel(en, 'Delivered'), 'Delivered');

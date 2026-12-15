@@ -1,4 +1,5 @@
 {
+  "configError": "This build has an invalid configuration. Contact support.",
   "parcelTitle": "Parcel",
   "deadlineTitle": "Payment deadline",
   "trackingCollectedByCarrier": "Collected by carrier",

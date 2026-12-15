@@ -1,4 +1,5 @@
 {
+  "configError": "إعدادات هذا الإصدار غير صالحة. تواصل مع الدعم.",
   "parcelTitle": "الطرد",
   "deadlineTitle": "موعد الدفع النهائي",
   "trackingCollectedByCarrier": "استلمت شركة الشحن الطرد",
