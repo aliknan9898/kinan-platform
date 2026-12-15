@@ -25,7 +25,8 @@ const ROUTES = [
 async function run({ timeoutMs = 25000 } = {}) {
   const out = { at: new Date().toISOString(), configured: ep.configured(), key_mode: ep.keyMode(), carriers: [], routes: [], error: null };
   if (!out.configured) { out.error = 'EASYPOST_API_KEY is not set on this service'; return out; }
-  try { out.carriers = await ep.carrierAccounts({ signal: AbortSignal.timeout(timeoutMs) }); } catch (e) { out.error = e.message; return out; }
+  // The carrier account list needs a production key; with a test key the rates below still say which carriers answer.
+  try { out.carriers = await ep.carrierAccounts({ signal: AbortSignal.timeout(timeoutMs) }); } catch (e) { out.carriers_note = e.message; }
   for (const [name, shipment] of ROUTES) {
     const r = { route: name, rates: 0, shown: [], left_out: [], notes: [], error: null };
     try {
@@ -43,7 +44,7 @@ async function run({ timeoutMs = 25000 } = {}) {
 }
 
 function log(res) {
-  const lines = [`[easypost-check] key=${res.key_mode} carriers=${res.carriers.map((c) => `${c.readable}${c.ddp ? '(DDP)' : ''}`).join(', ') || '—'}${res.error ? ` ERROR: ${res.error}` : ''}`];
+  const lines = [`[easypost-check] key=${res.key_mode} carriers=${res.carriers.map((c) => `${c.readable}${c.ddp ? '(DDP)' : ''}`).join(', ') || (res.carriers_note ? '(list needs a production key)' : '—')}${res.error ? ` ERROR: ${res.error}` : ''}`];
   for (const r of res.routes) {
     lines.push(`[easypost-check] ${r.route}: rates=${r.rates} shown=${r.shown.length}${r.error ? ` ERROR: ${r.error}` : ''}`);
     if (r.shown.length) lines.push(`[easypost-check] ${r.route} shown: ${r.shown.join(' | ')}`);

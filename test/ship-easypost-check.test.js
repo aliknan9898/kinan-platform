@@ -65,9 +65,16 @@ test('connection check: carriers, shown and left-out offers per route, notes; th
   assert.ok(logs.some((l) => /DHL Express ExpressWorldwideNonDoc €\d+\.\d\d 2-5d \(typical\)/.test(l)));
   assert.ok(!logs.join('\n').includes(KEY));
 
+  // A test key cannot list carrier accounts: the rates are still checked
+  global.fetch = async (url) => (new URL(url).pathname === '/v2/carrier_accounts' ? reply(403, { error: { message: 'This resource requires a production API Key to access.' } }) : reply(200, ORDER));
+  const testKey = await check.run();
+  assert.equal(testKey.error, null);
+  assert.match(testKey.carriers_note, /production API Key/);
+  assert.equal(testKey.routes[0].shown.length, 2);
+
   global.fetch = async () => reply(401, { error: { code: 'APIKEY.INACTIVE', message: 'This api key is no longer active.' } });
   const bad = await check.run();
-  assert.match(bad.error, /HTTP 401 — This api key is no longer active/);
+  assert.match(bad.routes[0].error, /HTTP 401 — This api key is no longer active/);
 });
 
 test('without a key the check reports it and the start-up check does nothing', async () => {
