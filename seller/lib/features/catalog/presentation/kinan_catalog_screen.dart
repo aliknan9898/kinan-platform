@@ -37,7 +37,7 @@ class _KinanCatalogScreenState extends ConsumerState<KinanCatalogScreen> {
 
   Future<void> _add(CatalogItem item) async {
     final added = await Navigator.of(context).push(MaterialPageRoute<bool>(builder: (_) => CatalogAddScreen(productId: item.id)));
-    if (added ?? false) {
+    if (mounted && (added ?? false)) {
       ref.invalidate(kinanCatalogProvider(_query));
       ref.invalidate(sellerProductsProvider);
     }

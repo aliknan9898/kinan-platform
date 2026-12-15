@@ -150,6 +150,7 @@ class _TermsScreenState extends ConsumerState<TermsScreen> {
     });
     try {
       await ref.read(sellerAuthRepositoryProvider).acceptTerms();
+      if (!mounted) return;
       ref.invalidate(sellerShopProvider);
     } catch (e) {
       if (mounted) setState(() => _error = errorText(AppLocalizations.of(context), e));

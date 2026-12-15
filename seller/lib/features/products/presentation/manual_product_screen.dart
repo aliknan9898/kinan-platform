@@ -201,8 +201,8 @@ class _ManualFormState extends ConsumerState<_ManualForm> {
     });
     try {
       final status = await ref.read(manualProductRepositoryProvider).submit(product);
-      ref.invalidate(sellerProductsProvider);
       if (!mounted) return;
+      ref.invalidate(sellerProductsProvider);
       showKToast(context, status == 'pending_review' ? t.sentForReview : t.saved);
       Navigator.of(context).pop(true);
     } catch (e) {

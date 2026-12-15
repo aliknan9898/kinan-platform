@@ -55,7 +55,7 @@ class _StatementPanelState extends ConsumerState<StatementPanel> {
       firstDate: DateTime.utc(2020),
       lastDate: _now(),
     );
-    if (picked == null) return;
+    if (!mounted || picked == null) return;
     final d = DateTime.utc(picked.year, picked.month, picked.day);
     setState(() {
       _preset = null; // the website clears the preset when a date is typed
@@ -83,6 +83,7 @@ class _StatementPanelState extends ConsumerState<StatementPanel> {
       final from = isoDay(_from);
       final to = isoDay(_to);
       final bytes = await ref.read(sellerEarningsRepositoryProvider).statement(from: from, to: to);
+      if (!mounted) return;
       await ref.read(pdfSharerProvider)(bytes, 'Kinan-statement-$from-$to.pdf', origin);
     } on NotAPdf {
       if (mounted) setState(() => _error = t.statementFailed);

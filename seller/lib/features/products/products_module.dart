@@ -36,9 +36,9 @@ final manualProductRepositoryProvider = Provider<ManualProductRepository>(
 /// The manual form's data: the categories and currency, plus the product when editing one.
 final manualFormProvider = FutureProvider.autoDispose.family<(ManualFormConfig, ManualProduct), String?>((ref, id) async {
   final repo = ref.watch(manualProductRepositoryProvider);
-  final config = repo.config();
+  final config = await repo.config();
   final product = id == null ? const ManualProduct() : await repo.load(id);
-  return (await config, product);
+  return (config, product);
 });
 
 /// Website "Add product" (`#/add`): the Kinan catalogue and the manual form in the app; importing from a supplier link

@@ -105,8 +105,8 @@ class _PricesFormState extends ConsumerState<_PricesForm> {
     });
     try {
       await ref.read(sellerProductsRepositoryProvider).setPrices(_p.id, prices);
-      ref.invalidate(sellerProductsProvider);
       if (!mounted) return;
+      ref.invalidate(sellerProductsProvider);
       showKToast(context, t.pricesUpdated);
       Navigator.of(context).pop(true);
     } catch (e) {
@@ -121,6 +121,7 @@ class _PricesFormState extends ConsumerState<_PricesForm> {
     setState(() => _refreshing = true);
     try {
       await ref.read(sellerProductsRepositoryProvider).refresh(_p.id);
+      if (!mounted) return;
       ref.invalidate(sellerProductsProvider);
       if (mounted) showKToast(context, t.costStockUpdated);
       // Rebuilds this form with the new cost, stock and prices.

@@ -48,6 +48,7 @@ class _OrderMessagesBoxState extends ConsumerState<OrderMessagesBox> {
     setState(() => _sending = true);
     try {
       await ref.read(sellerOrdersRepositoryProvider).sendMessage(widget.orderId, text, _key!);
+      if (!mounted) return;
       _text.clear();
       _key = _keyText = null;
       ref.invalidate(orderMessagesProvider(widget.orderId));

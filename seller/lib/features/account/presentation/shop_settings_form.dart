@@ -60,7 +60,7 @@ class _ShopSettingsFormState extends ConsumerState<ShopSettingsForm> {
               defaultMarkupPct: num.parse(_markup.text.trim()),
             ),
           );
-      ref.invalidate(sellerShopProvider);
+      if (mounted) ref.invalidate(sellerShopProvider);
       if (mounted) showKToast(context, t.settingsSaved);
     } catch (e) {
       if (mounted) setState(() => _error = errorText(AppLocalizations.of(context), e));

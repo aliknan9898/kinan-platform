@@ -15,9 +15,9 @@ class KinanCatalogRepositoryImpl implements KinanCatalogRepository {
   /// The list carries no currency: the website uses `cfg.currency` from `GET /api/config/public`.
   @override
   Future<CatalogPage> browse(CatalogQuery query) async {
-    final config = _api.getObject(KinanPaths.configPublic, (r) => r.strOrNull('currency') ?? 'usd');
+    final config = await _api.getObject(KinanPaths.configPublic, (r) => r.strOrNull('currency') ?? 'usd');
     final page = await _api.getObject(SellerPaths.kinanCatalog, (r) => r, query: {'q': query.q, 'dept': query.dept, 'page': query.page});
-    return decodePage(page, await config);
+    return decodePage(page, config);
   }
 
   static CatalogPage decodePage(JsonReader r, String currency) => CatalogPage(

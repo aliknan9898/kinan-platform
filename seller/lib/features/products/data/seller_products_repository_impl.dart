@@ -78,9 +78,9 @@ class SellerProductsRepositoryImpl implements SellerProductsRepository {
 
   @override
   Future<ProductPrices> prices(String id) async {
-    final config = _api.getObject(KinanPaths.configPublic, (r) => r);
+    final config = await _api.getObject(KinanPaths.configPublic, (r) => r);
     final product = await _api.getObject(SellerPaths.product(id), (r) => r);
-    return decodePrices(product, await config);
+    return decodePrices(product, config);
   }
 
   /// Exact decimal text of the amount as a JSON number (the API reads major units); never computed in floating point.

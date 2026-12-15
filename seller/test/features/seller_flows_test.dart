@@ -559,6 +559,21 @@ void main() {
     expect(tester.widget<TextField>(find.byKey(const Key('order.$id.message'))).controller!.text, isEmpty);
   });
 
+  testWidgets('failed price configuration does not start a second request', (tester) async {
+    final app = SellerTestApp(
+      backend(extra: (o) => o.uri.path == '/api/config/public' ? json(403, {'error': 'unavailable'}) : null),
+      session: const AuthTokens(accessToken: 'tok-1'),
+    );
+    addTearDown(app.dispose);
+    await app.pump(tester);
+    for (final key in ['tab.products', 'product.p1.edit']) {
+      await tester.tap(find.byKey(Key(key)));
+      await tester.pumpAndSettle();
+    }
+    expect(app.adapter.to('/api/seller/products/p1'), isEmpty);
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets('edit prices: cost, margin and markup like the website; only prices are sent', (tester) async {
     final full = {
       ...product(),
