@@ -100,6 +100,19 @@ API reference in `docs/API.md`. Suggested stack: React Native (Expo) with the St
 ## Card payments on the store
 Set `STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET` and `STRIPE_PUBLISHABLE_KEY`. Without them the store runs in test mode with a "Pay (test)" button.
 
+- **Webhook**: at start-up the server makes sure `https://<site>/webhooks/stripe` exists and receives `payment_intent.succeeded`,
+  `charge.dispute.created`, `charge.dispute.closed` and `charge.refunded`. It creates the endpoint when there is none and
+  only adds missing events to an existing one; it never deletes an endpoint. Set `STRIPE_WEBHOOK_SECRET` to the endpoint's
+  signing secret (Stripe Dashboard → Developers → Webhooks) so every server instance verifies with the same secret; the log
+  says so when it is missing.
+- **Chargebacks**: a dispute puts the order's seller earnings on hold (`on_hold_dispute`, shown to the seller as on hold);
+  won releases them, lost keeps them held (`dispute_lost`) for Kinan to decide. Kinan is alerted on Telegram.
+- **Refunds made in the Stripe Dashboard** are recorded on the order (`card_refunded`) and alerted; earnings and stock are
+  then adjusted by hand in the admin.
+- **Seller payouts with Stripe Connect** are sent in `STRIPE_PAYOUT_CURRENCY`, by default the Stripe account's own currency
+  (its balance currency, GBP for the UK account).
+- Stripe errors other than card problems are logged and shown to customers as a plain "try again later".
+
 ## Legal pages
 `/terms` (buyers), `/seller-terms`, `/privacy`, `/legal` (legal notice). They are filled from these settings, so update them once the company is registered:
 

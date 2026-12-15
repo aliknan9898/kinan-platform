@@ -32,7 +32,7 @@ function sellerBalance(sellerId) {
   const psum = (st) => money(pays.filter((p) => p.status === st).reduce((a, p) => a + p.amount, 0));
   const earned = sum((l) => l.status === 'payable' || l.status === 'paid');
   const requested = money(psum('requested') + psum('processing')); const paid = psum('paid');
-  return { currency: config.currency, pending: sum((l) => l.status === 'pending_payout'), available: money(earned - requested - paid), requested, withdrawn: paid, min_withdrawal: minWithdrawal() };
+  return { currency: config.currency, pending: sum((l) => l.status === 'pending_payout'), on_hold: sum((l) => l.status === 'on_hold_dispute' || l.status === 'dispute_lost'), available: money(earned - requested - paid), requested, withdrawn: paid, min_withdrawal: minWithdrawal() };
 }
 
 // ---------------- Payout methods (verified with a small test payment) ----------------
