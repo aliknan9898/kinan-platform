@@ -51,6 +51,9 @@ void main() {
     final e = SellerEarningsRepositoryImpl.decode(JsonReader(earnings()));
     expect(e.balance.available.minor, 2550);
     expect(e.balance.canWithdraw, isTrue);
+    expect(e.entries.single.gross.minor, 1950);
+    expect(e.entries.single.commission.minor, 225);
+    expect(e.entries.single.cost.minor, 500);
     expect(e.entries.single.net.minor, 1225);
     expect(e.payouts.single.status, 'paid');
   });

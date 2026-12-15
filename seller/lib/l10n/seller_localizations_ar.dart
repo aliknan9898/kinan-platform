@@ -10,6 +10,21 @@ class SellerLocalizationsAr extends SellerLocalizations {
   SellerLocalizationsAr([String locale = 'ar']) : super(locale);
 
   @override
+  String get historySales => 'المبيعات';
+
+  @override
+  String get historyFee => 'عمولة كنان';
+
+  @override
+  String get historyRefund => 'استرداد';
+
+  @override
+  String get historyNet => 'صافي أرباحك';
+
+  @override
+  String get historyEmpty => 'لا توجد أرباح بعد.';
+
+  @override
   String get appTitle => 'كنان للبائعين';
 
   @override

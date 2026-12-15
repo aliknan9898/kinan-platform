@@ -89,6 +89,36 @@ abstract class SellerLocalizations {
   /// A list of this localizations delegate's supported locales.
   static const List<Locale> supportedLocales = <Locale>[Locale('ar'), Locale('en')];
 
+  /// No description provided for @historySales.
+  ///
+  /// In en, this message translates to:
+  /// **'Sales'**
+  String get historySales;
+
+  /// No description provided for @historyFee.
+  ///
+  /// In en, this message translates to:
+  /// **'Kinan commission'**
+  String get historyFee;
+
+  /// No description provided for @historyRefund.
+  ///
+  /// In en, this message translates to:
+  /// **'Refund'**
+  String get historyRefund;
+
+  /// No description provided for @historyNet.
+  ///
+  /// In en, this message translates to:
+  /// **'You earn'**
+  String get historyNet;
+
+  /// No description provided for @historyEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'No earnings yet.'**
+  String get historyEmpty;
+
   /// No description provided for @appTitle.
   ///
   /// In en, this message translates to:

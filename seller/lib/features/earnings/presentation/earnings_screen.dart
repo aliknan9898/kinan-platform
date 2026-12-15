@@ -1,6 +1,7 @@
 // Copyright (c) 2026 Ali Almadhoun Mohammed Kinan. All rights reserved.
 // Proprietary and confidential. See LICENSE.
 
+import 'package:kinan_core/core/money/money.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 import 'package:kinan_core/core/theme/app_colors.dart';
@@ -140,7 +141,7 @@ class _Body extends ConsumerWidget {
         const SizedBox(height: AppSpacing.lg),
         KSectionHead(t.entriesTitle),
         if (e.entries.isEmpty)
-          Text(t.noOrdersYet, style: type.body(size: 14, color: k.muted))
+          Text(t.historyEmpty, style: type.body(size: 14, color: k.muted))
         else
           KPanel(
             padding: const EdgeInsetsDirectional.symmetric(horizontal: AppSpacing.panel, vertical: 4),
@@ -156,6 +157,13 @@ class _Body extends ConsumerWidget {
                     when: x.at == null ? '' : date.format(x.at!.toLocal()),
                     amount: formatMoney(x.net),
                     status: entryStatus(x.status),
+                    details: [
+                      if (x.type == 'refund') t.historyRefund,
+                      '${t.historySales}: ${formatMoney(x.gross)}',
+                      '${t.historyFee}: ${formatMoney(Money(-x.commission.minor, x.commission.currency))}',
+                      '${t.cost}: ${x.cost.minor == 0 ? '—' : formatMoney(Money(-x.cost.minor, x.cost.currency))}',
+                      t.historyNet,
+                    ],
                   ),
                 ],
               ],
@@ -200,7 +208,8 @@ class _Body extends ConsumerWidget {
 }
 
 class _Line extends StatelessWidget {
-  const _Line({super.key, required this.title, required this.when, required this.amount, required this.status});
+  const _Line({super.key, required this.title, required this.when, required this.amount, required this.status, this.details = const []});
+  final List<String> details;
   final String title;
   final String when;
   final String amount;
@@ -212,20 +221,19 @@ class _Line extends StatelessWidget {
     final type = KinanType.of(context);
     return Padding(
       padding: const EdgeInsetsDirectional.symmetric(vertical: AppSpacing.md),
-      child: Row(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(title, style: type.body(size: 14, weight: FontWeight.w600)),
-                if (when.isNotEmpty) Text(when, style: type.body(size: 12, color: k.muted)),
-              ],
-            ),
+          Text(title, style: type.body(size: 14, weight: FontWeight.w600)),
+          if (when.isNotEmpty) Text(when, style: type.body(size: 12, color: k.muted)),
+          for (final detail in details) Text(detail, style: type.body(size: 13)),
+          Wrap(
+            spacing: AppSpacing.sm,
+            children: [
+              Text(amount, style: type.body(size: 14, weight: FontWeight.w700)),
+              KPill(status.$1, tone: status.$2),
+            ],
           ),
-          KPill(status.$1, tone: status.$2),
-          const SizedBox(width: AppSpacing.sm),
-          Text(amount, style: type.body(size: 14, weight: FontWeight.w700)),
         ],
       ),
     );

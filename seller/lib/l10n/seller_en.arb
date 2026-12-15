@@ -1,4 +1,9 @@
 {
+  "historySales": "Sales",
+  "historyFee": "Kinan commission",
+  "historyRefund": "Refund",
+  "historyNet": "You earn",
+  "historyEmpty": "No earnings yet.",
   "@@locale": "en",
   "appTitle": "Kinan Seller",
   "brandSeller": "Seller",

@@ -29,12 +29,24 @@ class SellerBalance {
 
 /// One ledger line (website earnings table).
 class LedgerEntry {
-  const LedgerEntry({required this.type, required this.status, required this.net, this.orderId, this.at});
+  const LedgerEntry({
+    required this.type,
+    required this.status,
+    required this.net,
+    required this.gross,
+    required this.commission,
+    required this.cost,
+    this.orderId,
+    this.at,
+  });
   final String type;
 
   /// `pending_payout` (on the way), `payable` (available), `paid`.
   final String status;
   final Money net;
+  final Money gross;
+  final Money commission;
+  final Money cost;
   final String? orderId;
   final DateTime? at;
 }

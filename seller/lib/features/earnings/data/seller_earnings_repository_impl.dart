@@ -34,6 +34,9 @@ class SellerEarningsRepositoryImpl implements SellerEarningsRepository {
           LedgerEntry(
             type: e.strOrNull('type') ?? '',
             status: e.strOrNull('status') ?? '',
+            gross: _m(e, 'gross', e.strOrNull('currency') ?? c),
+            commission: _m(e, 'commission', e.strOrNull('currency') ?? c),
+            cost: _m(e, 'cost', e.strOrNull('currency') ?? c),
             net: _m(e, 'net', e.strOrNull('currency') ?? c),
             orderId: e.strOrNull('order_id'),
             at: e.timeOrNull('created_at'),

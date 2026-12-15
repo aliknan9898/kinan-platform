@@ -245,6 +245,7 @@ void main() {
     await tester.tap(find.byKey(const Key('tab.earnings')));
     await tester.pumpAndSettle();
     expect(find.text(r'$25.50'), findsWidgets);
+    expect(find.text(r'Sales: $19.50'), findsOneWidget);
     expect(find.byKey(const Key('entry.0')), findsOneWidget);
     expect(find.byKey(const Key('payout.0')), findsOneWidget);
     await tester.scrollUntilVisible(find.byKey(const Key('earnings.web')), 200, scrollable: inTab<EarningsScreen>());

@@ -79,7 +79,16 @@ Map<String, dynamic> earnings() => {
   'withdrawn': 100,
   'min_withdrawal': 20,
   'entries': [
-    {'type': 'sale', 'status': 'payable', 'net': 12.25, 'order_id': 'ord_0000abcd1234', 'created_at': '2026-12-02T10:00:00Z'},
+    {
+      'type': 'sale',
+      'status': 'payable',
+      'gross': 19.50,
+      'commission': 2.25,
+      'cost': 5,
+      'net': 12.25,
+      'order_id': 'ord_0000abcd1234',
+      'created_at': '2026-12-02T10:00:00Z',
+    },
   ],
   'payouts': [
     {'status': 'paid', 'amount': 100, 'created_at': '2026-11-20T10:00:00Z'},

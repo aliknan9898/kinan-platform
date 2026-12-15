@@ -10,6 +10,21 @@ class SellerLocalizationsEn extends SellerLocalizations {
   SellerLocalizationsEn([String locale = 'en']) : super(locale);
 
   @override
+  String get historySales => 'Sales';
+
+  @override
+  String get historyFee => 'Kinan commission';
+
+  @override
+  String get historyRefund => 'Refund';
+
+  @override
+  String get historyNet => 'You earn';
+
+  @override
+  String get historyEmpty => 'No earnings yet.';
+
+  @override
   String get appTitle => 'Kinan Seller';
 
   @override

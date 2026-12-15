@@ -1,4 +1,9 @@
 {
+  "historySales": "المبيعات",
+  "historyFee": "عمولة كنان",
+  "historyRefund": "استرداد",
+  "historyNet": "صافي أرباحك",
+  "historyEmpty": "لا توجد أرباح بعد.",
   "@@locale": "ar",
   "appTitle": "كنان للبائعين",
   "brandSeller": "البائع",
