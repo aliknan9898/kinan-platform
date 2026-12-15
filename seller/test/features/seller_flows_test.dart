@@ -827,7 +827,7 @@ void main() {
       'ar_manual': true,
       'title_ar': 'مصباح',
       'skus': [
-        {'mp_sku_id': 'M1', 'props': '', 'price': 30, 'stock': 7, 'cost_sale': 11.5},
+        {'mp_sku_id': 'M1', 'props': '{"Option":"Sand"}', 'price': 30, 'stock': 7, 'cost_sale': 11.5},
       ],
     };
     final app = SellerTestApp(
@@ -861,6 +861,7 @@ void main() {
     expect(find.text('AliExpress link'), findsOneWidget);
     expect(find.byType(Image), findsWidgets);
     await reveal<ManualProductScreen>(tester, find.byKey(const Key('manual.option.0.price')));
+    expect(tester.widget<TextField>(find.byKey(const Key('manual.option.0.name'))).controller!.text, 'Sand');
     await tester.enterText(find.byKey(const Key('manual.option.0.price')), '32');
     await tapIn<ManualProductScreen>(tester, find.byKey(const Key('manual.submit')));
     await tester.pumpAndSettle();
@@ -870,7 +871,7 @@ void main() {
     expect(sent['title_ar'], 'مصباح');
     expect(sent['weight_kg'], '1.2');
     expect(sent['variants'], [
-      {'name': '', 'price': 32, 'stock': 7, 'cost_cny': 11.5},
+      {'name': '{"Option":"Sand"}', 'price': 32, 'stock': 7, 'cost_cny': 11.5},
     ]);
     expect(find.text('Saved'), findsOneWidget);
   });

@@ -1,6 +1,8 @@
 // Copyright (c) 2026 Ali Almadhoun Mohammed Kinan. All rights reserved.
 // Proprietary and confidential. See LICENSE.
 
+import 'dart:convert';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:kinan_core/core/money/money.dart';
 import 'package:kinan_core/core/theme/app_colors.dart';
@@ -47,12 +49,30 @@ class ManualProductScreen extends ConsumerWidget {
   }
 }
 
+// A legacy single-option envelope is safe to display, but publishManual
+// matches existing SKU ids by the original props string.
+String _displayName(String raw) {
+  if (!raw.trimLeft().startsWith('{')) return raw;
+  try {
+    final decoded = jsonDecode(raw);
+    if (decoded is Map && decoded.length == 1 && decoded['Option'] is String) {
+      final label = (decoded['Option'] as String).trim();
+      if (label.isNotEmpty) return label;
+    }
+  } on FormatException {
+    // Preserve free text.
+  }
+  return raw;
+}
+
 class _VariantFields {
   _VariantFields(ManualVariant v)
-    : name = TextEditingController(text: v.name),
+    : original = v.name,
+      name = TextEditingController(text: _displayName(v.name)),
       price = TextEditingController(text: v.price?.amountText ?? ''),
       stock = TextEditingController(text: '${v.stock}'),
       cost = TextEditingController(text: v.cost?.amountText ?? '');
+  final String original;
   final TextEditingController name;
   final TextEditingController price;
   final TextEditingController stock;
@@ -151,7 +171,9 @@ class _ManualFormState extends ConsumerState<_ManualForm> {
         cost = costText == '0' ? Money(0, costCurrency) : parsePrice(costText, costCurrency);
         if (cost == null) return fail(t.invalidCost);
       }
-      variants.add(ManualVariant(name: name, price: price, stock: stock.clamp(0, 99999), cost: cost));
+      variants.add(
+        ManualVariant(name: name == _displayName(v.original) ? v.original : name, price: price, stock: stock.clamp(0, 99999), cost: cost),
+      );
     }
     return ManualProduct(
       id: _p.id,
