@@ -11,7 +11,7 @@
  * for the whole shipment. VERIFY with the owner's account: (1) whether rating accepts city + postcode without a street
  * for every carrier (some ask for a full address), (2) that `incoterm: DDP` is honoured for the DDP carriers below.
  */
-const { missingOf, postJson, int } = require('./live');
+const { missingOf, postJson, getJson, int, daysUntil } = require('./live');
 const { toEurMinor } = require('./ddp');
 
 const KEYS = ['EASYPOST_API_KEY'];
@@ -35,21 +35,53 @@ function customsOf(shipment, signer) {
   };
 }
 
-async function quote(shipment, { signal } = {}) {
+// When EasyPost gives no delivery time for a rate (common for international express), a carrier's usual door-to-door
+// range is shown instead, so the offer is not lost. Conservative on purpose; replaced by the carrier's own figure when given.
+const TYPICAL_DAYS = { DHLExpress: [2, 5], FedEx: [2, 6], FedExDefault: [2, 6], UPS: [2, 6], UPSDAP: [2, 6], Purolator: [2, 6] };
+function daysOf(r) {
+  const d = int(r.delivery_days) ?? int(r.est_delivery_days) ?? (r.delivery_date ? daysUntil(r.delivery_date) : null);
+  if (d !== null && d > 0) return [d, d, false];
+  const t = TYPICAL_DAYS[r.carrier];
+  return t ? [t[0], t[1], true] : [null, null, false];
+}
+
+/** EasyPost's per-carrier notes on an order (why a carrier gave no rate): "DHLExpress: Invalid postal code". */
+const notesOf = (j) => (j.messages || []).map((m) => `${m.carrier || 'EasyPost'}: ${String(m.message || m.type || '').replace(/\s+/g, ' ').slice(0, 140)}`).slice(0, 10);
+
+async function rawQuote(shipment, { signal } = {}) {
   const order = {
     from_address: place(shipment.from), to_address: place(shipment.to),
     shipments: shipment.parcels.map((p) => ({ parcel: parcelOf(p) })), options: { incoterm: 'DDP' }, customs_info: customsOf(shipment)
   };
-  const j = await postJson('EasyPost', `${base()}/orders`, { signal, headers: auth(), body: { order } });
+  return postJson('EasyPost', `${base()}/orders`, { signal, headers: auth(), body: { order } });
+}
+
+function offersOf(j) {
   return (j.rates || []).map((r) => {
-    const days = int(r.delivery_days) ?? int(r.est_delivery_days);
+    const [min, max, typical] = daysOf(r);
     return {
       code: codeOf(r), carrier: NAMES[r.carrier] || r.carrier, service: String(r.service || ''),
-      cost_minor: toEurMinor(r.rate, r.currency), currency: 'EUR', days_min: days, days_max: days,
+      cost_minor: toEurMinor(r.rate, r.currency), currency: 'EUR', days_min: min, days_max: max, days_typical: typical,
       pickup: PICKUP.has(r.carrier), ddp: DDP.has(r.carrier), tracked: true
     };
   }).filter((x) => x.days_min !== null && x.cost_minor > 0);
 }
+
+async function quote(shipment, opts = {}) {
+  const j = await rawQuote(shipment, opts);
+  const notes = notesOf(j);
+  if (notes.length) console.warn(`[ship] EasyPost notes: ${notes.join(' | ')}`);
+  return offersOf(j);
+}
+
+/** The carrier accounts in the EasyPost account (type and readable name only). */
+async function carrierAccounts({ signal } = {}) {
+  const j = await getJson('EasyPost', `${base()}/carrier_accounts`, { signal, headers: auth() });
+  return (Array.isArray(j) ? j : j.carrier_accounts || []).map((a) => ({ type: a.type, readable: a.readable || a.type, ddp: DDP.has(String(a.type || '').replace(/Account$/, '')) }));
+}
+
+/** Key mode from its prefix only (EZTK… test, EZAK… production); the key itself is never shown. */
+const keyMode = () => { const k = String(process.env.EASYPOST_API_KEY || '').trim(); return /^EZTK/.test(k) ? 'test' : /^EZAK/.test(k) ? 'production' : k ? 'unknown' : 'none'; };
 
 // ---- booking (Admin → Kinan Ship, only with EASYPOST_LABELS=1) ----
 const fullAddress = (p) => ({ name: p.name, company: p.company || undefined, street1: p.line1, street2: p.line2 || undefined, city: p.city, zip: p.postal_code || undefined, country: p.country, phone: p.phone, email: p.email || undefined });
@@ -77,4 +109,4 @@ async function buyOrder(orderId, rate) {
 /** Offers depend on the carriers enabled in the account: listed for the on/off switches as they appear in quotes. */
 const services = () => [];
 
-module.exports = { id: 'easypost', name: 'EasyPost (multi-carrier)', configured: () => !missing().length, missing, services, quote, createOrder, buyOrder, codeOf, DDP, PICKUP };
+module.exports = { id: 'easypost', name: 'EasyPost (multi-carrier)', configured: () => !missing().length, missing, services, quote, rawQuote, offersOf, notesOf, carrierAccounts, keyMode, createOrder, buyOrder, codeOf, DDP, PICKUP, TYPICAL_DAYS };

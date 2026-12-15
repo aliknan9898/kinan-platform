@@ -14,7 +14,22 @@ async function postJson(name, url, { headers = {}, body, signal }) {
   } catch (e) { throw new Error(`${name}: ${e.name === 'AbortError' ? 'timeout' : 'unreachable'}`); }
   const text = await r.text();
   let j = {}; try { j = text ? JSON.parse(text) : {}; } catch { j = {}; }
-  if (!r.ok) throw new Error(`${name}: HTTP ${r.status}`);
+  if (!r.ok) throw new Error(`${name}: HTTP ${r.status}${providerMessage(j)}`);
+  return j;
+}
+
+/** The provider's own error text (e.g. "Invalid address"), short and on one line; never the request. */
+function providerMessage(j) {
+  const m = j && (j.error?.message || j.error?.code || j.message || j.detail || j.title);
+  return m ? ` — ${String(m).replace(/\s+/g, ' ').slice(0, 160)}` : '';
+}
+
+async function getJson(name, url, { headers = {}, signal } = {}) {
+  let r;
+  try { r = await fetch(url, { method: 'GET', signal, headers: { Accept: 'application/json', ...headers } }); } catch (e) { throw new Error(`${name}: ${e.name === 'AbortError' || e.name === 'TimeoutError' ? 'timeout' : 'unreachable'}`); }
+  const text = await r.text();
+  let j = {}; try { j = text ? JSON.parse(text) : {}; } catch { j = {}; }
+  if (!r.ok) throw new Error(`${name}: HTTP ${r.status}${providerMessage(j)}`);
   return j;
 }
 
@@ -28,4 +43,4 @@ const int = (v) => (Number.isFinite(Number(v)) && Number(v) >= 0 && v !== null &
 /** Tomorrow 10:00 UTC, the planned collection time used for quotes. */
 function collection(now = Date.now()) { const d = new Date(now + 86400e3); d.setUTCHours(10, 0, 0, 0); return d; }
 
-module.exports = { has, missingOf, postJson, daysUntil, int, collection };
+module.exports = { has, missingOf, postJson, getJson, providerMessage, daysUntil, int, collection };

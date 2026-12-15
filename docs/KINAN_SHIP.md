@@ -90,6 +90,15 @@ Each app has its own page: `/download` (Kinan Shop, linked from the homepage), `
 Create `src/ship/<name>Provider.js` exporting `{ id, services(), quote(shipment, { signal }) }`, return the rows described at the top of
 `quotes.js`, and add it to `providers()`. Each provider has 8 seconds; one that fails is left out and the rest are shown.
 
+## EasyPost connection check
+
+`src/ship/easypostCheck.js` runs once 20 s after start-up when `EASYPOST_API_KEY` is set (`EASYPOST_SELFCHECK=0` turns it off)
+and on demand at `GET /api/admin/ship/easypost-check` (admin). It lists the carrier accounts and asks for DDP rates
+London → Riyadh / Berlin / New York (2 kg, €60 books; nothing is bought) and logs lines starting `[easypost-check]`:
+key mode (test/production, from the prefix only), carriers, offers Kinan would show, offers left out (not DDP door to door)
+and EasyPost's own notes on carriers that gave no rate. When EasyPost gives no delivery time for a DDP carrier's rate, the
+carrier's typical range is shown (DHL Express 2–5, FedEx/UPS 2–6 working days) instead of dropping the offer.
+
 ## Stage 2: Eurosender sandbox
 
 - Needs a sandbox API key from the owner, set as an environment variable (never in the repository or a chat).

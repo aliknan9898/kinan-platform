@@ -1813,6 +1813,7 @@ r('GET', '/api/ship/bookings/:ref/invoice', null, async ({ req, url, params, res
   sendPdf(res, await bookingLookup(req, async () => shipBookings().invoice(params.ref, bookingToken(url), url.searchParams.get('lang'))));
 });
 r('GET', '/api/admin/ship/bookings/:id/invoice', ADMIN, async ({ params, url, res }) => { sendPdf(res, shipBookings().adminInvoice(params.id, url.searchParams.get('lang'))); });
+r('GET', '/api/admin/ship/easypost-check', ADMIN, async () => require('./ship/easypostCheck').run());
 r('GET', '/api/admin/ship/bookings', ADMIN, async ({ url }) => ({ bookings: shipBookings().list({ status: url.searchParams.get('status') || undefined }) }));
 r('POST', '/api/admin/ship/bookings/:id/book', ADMIN, async ({ req, params, user }) => { const b = await readJson(req); return b.auto === true ? shipBookings().bookAuto(params.id, user) : shipBookings().bookManual(params.id, b, user); });
 r('POST', '/api/admin/ship/bookings/:id/delivered', ADMIN, async ({ params, user }) => shipBookings().delivered(params.id, user));
@@ -2309,6 +2310,7 @@ if (require.main === module && process.env.KINAN_COPY_MODE === '1') {
   server.listen(config.port, '0.0.0.0', () => {
     console.log(`Kinan on :${config.port}  store: /  seller: /seller  admin: /admin  warehouse: /warehouse`);
     console.log(`OAuth callback: ${config.redirectUri}`);
+    require('./ship/easypostCheck').onStart(); // Kinan Ship: EasyPost connection report in the log (read-only)
   });
   // Each receiver retries its own inbox; pending events are also loaded when it restarts.
   retrySupplierInbox();

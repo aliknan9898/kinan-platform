@@ -112,8 +112,8 @@ test('EasyPost: one order for all parcels, DDP incoterm, customs; rates converte
     ] });
   }, async () => {
     const out = await ship.compareInternal({ from: { country: 'GB', city: 'London' }, to: { country: 'US', city: 'NYC' }, parcels: [parcel, parcel], goods: { value: 100, description: 'Shirts' } });
-    assert.deepEqual(out.options.map((o) => [o.id, o.carrier, o.cost_minor, o.days_max]), [['easypost:FedEx-INTERNATIONAL_PRIORITY', 'FedEx', 8000, 3]],
-      'USPS is not DDP to the US; a rate without a transit time is left out');
+    assert.deepEqual(out.options.map((o) => [o.id, o.carrier, o.cost_minor, o.days_min, o.days_max]).sort(), [['easypost:FedEx-INTERNATIONAL_PRIORITY', 'FedEx', 8000, 3, 3], ['easypost:UPS-Saver', 'UPS', 7000, 2, 6]],
+      'USPS is not DDP to the US; a DDP rate without a transit time keeps the carrier\'s typical range');
     assert.equal(out.excluded.not_ddp, 1);
   }));
   assert.deepEqual(seen, ['/v2/orders']);
