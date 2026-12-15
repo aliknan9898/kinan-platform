@@ -87,6 +87,8 @@
   .admin-directory-search { width:min(100%,360px); margin-block-end:14px; }
   .admin-links { display:grid; grid-template-columns:repeat(auto-fill,minmax(min(150px,100%),1fr)); gap:8px; }
   .admin-link { display:flex; align-items:center; gap:8px; min-height:46px; width:100%; padding:8px 10px; text-align:start; text-decoration:none; overflow-wrap:anywhere; }
+  .admin-links .admin-link { white-space:normal; } /* wins over .btn's nowrap: long names wrap instead of widening the page */
+  .admin-link > span { min-width:0; }
   .admin-link .admin-icon { color:var(--accent); }
   .admin-quick { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(138px,100%),1fr)); gap:8px; }
   .admin-quick .btn { min-height:42px; white-space:normal; text-align:start; }
@@ -171,7 +173,7 @@
   .apps { position:relative; } .apps summary { list-style:none; cursor:pointer; } .apps summary::-webkit-details-marker { display:none; }
   .appsmenu { position:absolute; inset-inline-end:0; top:calc(100% + 6px); z-index:30; min-width:190px; background:var(--card); color:var(--ink); border:1px solid var(--line); border-radius:12px; padding:6px; display:grid; box-shadow:0 8px 24px rgba(0,0,0,.16); }
   .appsmenu a { padding:9px 12px; border-radius:8px; text-decoration:none; color:inherit; } .appsmenu a:hover { background:var(--chip); }
-  @media (max-width:760px) { .hdr-email { display:none; } }
+  @media (max-width:760px) { .hdr-email { display:none; } .appsmenu { inset-inline:0 auto; } } /* phones: the buttons start at the edge, so the menu opens inwards */
   .ctl { display:grid; grid-template-columns:repeat(auto-fit, minmax(240px, 1fr)); gap:12px; }
   .ctl .sw { background:var(--card); border:1px solid var(--line); border-radius:14px; padding:16px; display:grid; gap:10px; align-content:start; }
   .ctl .sw.off { border-color:#f59e0b; box-shadow:inset 4px 0 0 #f59e0b; }
