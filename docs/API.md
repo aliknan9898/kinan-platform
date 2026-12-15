@@ -130,6 +130,18 @@ The API answers 404 to customers (the page `/ship` says "opening soon"). Open to
 | POST | `/api/admin/ship` | admin, audited | Any of `{preview, margin_pct (0–100), min_profit_minor (0–10000), disabled[service id]}`; returns the same view. |
 | POST | `/api/admin/ship/check` | admin | Same body as `/api/ship/quotes`; each option also has `cost_minor` and `profit_minor`. |
 
+## Shipping carriers (page `/carriers`)
+
+Global carrier directory (78 express, postal, e-commerce and regional carriers across 7 regions) used by the public page `/carriers` (aliases `/shipping-carriers`). Source: `src/services/carriers/catalog.js`.
+
+| Method | Path | Who | Notes |
+|---|---|---|---|
+| GET | `/api/carriers` | public, rate limited | Query `region`, `type`, `q`. → `{carriers[{key, name, name_ar, region, type, countries, website, services[tracking/rates/labels/consolidation]}], total, regions, types, live_tracking}`. `services` reflects the integrations configured now. |
+| GET | `/api/carriers/detect?number=` | public, rate limited | → `{number, candidates[{key, name, name_ar, confidence(high/medium/low/fallback), reason, url}]}`; UPU S10 numbers (check digit verified) go to the destination postal operator; the last candidate is always 17TRACK auto-detection. 400 for anything but 4–40 letters/digits. |
+| GET | `/api/admin/carriers` | admin | Integrations (17TRACK, EasyPost, DHL, Aramex, SFC/4PX) with `connected` and the names of missing settings — never their values. |
+
+Settings: `TRACK17_API_KEY` (live tracking, 3,000+ carriers), `EASYPOST_API_KEY` (rates from every carrier enabled in the EasyPost account — FedEx, UPS, USPS, DPD, Canada Post…), `EASYPOST_LABELS=1` (also buy EasyPost labels from the warehouse screen; a production key charges the account). DHL and Aramex keep their own settings (`/api/warehouse/couriers`). EasyPost rates appear in `POST /api/warehouse/orders/:id/rates` with `carrier: "easypost"`, `carrier_label` = the real carrier and `via: "EasyPost"`.
+
 ## Partner API (B2B, server-to-server)
 
 Self-service: shops apply at `/partners` (`POST /api/partner/apply`, `GET /api/partner/info`); admins review under

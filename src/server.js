@@ -674,6 +674,19 @@ r('POST', '/api/track', null, async ({ req }) => {
   const b = await readJson(req);
   try { return await require('./services/publicTrack').lookup({ ref: b.ref, email: b.email }); } catch (e) { if (e.status === 404) recordFailure(ip); throw e; }
 });
+// Global carrier directory (public): the carriers page lists them and helps customers find where to track a parcel.
+r('GET', '/api/carriers', null, async ({ req, url }) => {
+  throttleLight(req);
+  const q = Object.fromEntries(url.searchParams);
+  return require('./services/carriers/catalog').list({ region: q.region, type: q.type, q: q.q });
+});
+r('GET', '/api/carriers/detect', null, async ({ req, url }) => {
+  throttleLight(req);
+  const out = require('./services/carriers/catalog').detect(url.searchParams.get('number'));
+  if (!out.number) throw httpError(400, 'Enter a tracking number (4–40 letters and digits)');
+  return out;
+});
+r('GET', '/api/admin/carriers', ADMIN, async () => require('./services/carriers/catalog').adminOverview());
 /** Orders the customer removed from their own list: finished ones only. The order record itself is kept (law, returns, support). */
 const BUYER_HIDEABLE = new Set(['delivered', 'cancelled', 'refunded']);
 const buyerHidden = (userId) => new Set(db.users.get(userId)?.hidden_orders || []);
@@ -1918,6 +1931,7 @@ const server = http.createServer(async (req, res) => {
       }
       if (p === '/admin') return page(res, 'admin.html');
       if (p === '/docs/partner-api' || p === '/docs/partner-api/') return page(res, 'partner-guide.html');
+      if (['/carriers', '/carriers/', '/shipping-carriers'].includes(p)) return page(res, 'carriers.html', { title: 'شركات الشحن | KINAN Shipping Carriers', head: `<link rel="canonical" href="${attr(config.publicBaseUrl)}/carriers">` });
       if (p === '/partners' || p === '/partners/') return page(res, 'partners.html', { title: 'KINAN Partners — sell KINAN products in your shop' });
       if (p === '/warehouse/libya') { res.writeHead(302, { Location: '/warehouse' }); return res.end(); }
       if (p === '/admin/libya/receiving') {
