@@ -160,6 +160,7 @@ test('the homepage header has Seller and Ship in the centre and Download at the 
     assert.deepStrictEqual([...nav.matchAll(/href="([^"]+)"/g)].map((m) => m[1]).slice(0, 2), [seller, '/ship']);
     assert.match(header.slice(header.indexOf('nav-actions')), /href="https:\/\/kinan\.shop\/download"/);
     assert.ok(!header.slice(header.indexOf('nav-actions')).includes(seller));
+    assert.doesNotMatch(nav, />Shipping<|>الشحن</, 'not confused with Ship');
   }
   assert.strictEqual((await fetch(base + '/ship')).status, 200, 'the Ship link never leads to an error page');
 });
