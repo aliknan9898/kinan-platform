@@ -52,9 +52,9 @@ ResponseBody Function(RequestOptions, int) backend({
 
 /// Taps [target] after scrolling it clear of the bottom tab bar.
 Future<void> tapClear(WidgetTester tester, Finder target) async {
-  await tester.ensureVisible(target);
-  await tester.drag(target, const Offset(0, -300));
+  await Scrollable.ensureVisible(tester.element(target), alignment: 0.5);
   await tester.pumpAndSettle();
+  expect(target.hitTestable(), findsOneWidget);
   await tester.tap(target);
 }
 
