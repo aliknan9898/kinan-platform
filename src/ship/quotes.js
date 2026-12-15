@@ -25,7 +25,8 @@ const EXTRA = [['CN', 'China', 'الصين'], ['HK', 'Hong Kong', 'هونغ كو
 
 const PREVIEW_ROLES = new Set(['admin', 'procurement', 'finance', 'support', 'warehouse']);
 const enabledFor = (user) => (settings.get().preview && PREVIEW_ROLES.has(user?.role));
-const providers = () => [require('./demoProvider')];
+const sandbox = require('./eurosenderProvider');
+const providers = () => sandbox.enabled() ? [sandbox] : [require('./demoProvider')];
 const services = () => providers().flatMap((p) => p.services().map((s) => ({ ...s, id: `${p.id}:${s.code}`, demo: Boolean(p.demo) })));
 
 function shipCountries() {
@@ -132,7 +133,7 @@ async function compareInternal(body, { list = providers(), timeoutMs = TIMEOUT_M
     const profit = profitMinor(x.cost_minor, s0);
     return {
       id: x.id, carrier: x.carrier, service: x.service, cost_minor: x.cost_minor, profit_minor: profit, price_minor: x.cost_minor + profit,
-      days_min: x.days_min, days_max: x.days_max, pickup: Boolean(x.pickup), tracked: Boolean(x.tracked)
+      days_min: x.days_min, days_max: x.days_max, pickup: Boolean(x.pickup), tracked: x.tracked ?? null
     };
   }).filter(o => Number.isSafeInteger(o.price_minor)).sort((a, b) => a.price_minor - b.price_minor || a.days_max - b.days_max);
   const fastest = [...options].sort((a, b) => a.days_max - b.days_max || a.days_min - b.days_min || a.price_minor - b.price_minor)[0];
@@ -153,7 +154,7 @@ async function compare(body, opts) {
 function adminView() {
   const s = settings.get(); const off = new Set(s.disabled);
   return {
-    preview: s.preview, margin_pct: s.margin_pct, min_profit_minor: s.min_profit_minor, currency: CURRENCY,
+    sandbox: sandbox.enabled(), preview: s.preview, margin_pct: s.margin_pct, min_profit_minor: s.min_profit_minor, currency: CURRENCY,
     live_providers: providers().filter((p) => !p.demo).length, services: services().map((x) => ({ ...x, on: !off.has(x.id) })),
     countries: shipCountries(), updated_at: s.updated_at || null, updated_by: s.updated_by || null
   };
@@ -166,6 +167,6 @@ function saveSettings(patch, by) {
   return adminView();
 }
 
-const publicConfig = () => ({ demo: providers().some((p) => p.demo), currency: CURRENCY, limits: LIMITS, countries: shipCountries() });
+const publicConfig = () => ({ sandbox: sandbox.enabled(), demo: providers().some((p) => p.demo), currency: CURRENCY, limits: LIMITS, countries: shipCountries() });
 
 module.exports = { enabledFor, parseShipment, compare, compareInternal, adminView, saveSettings, publicConfig, customsExpected, shipCountries, LIMITS };

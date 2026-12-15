@@ -12,6 +12,7 @@ process.env.DATA_DIR = fs.mkdtempSync(path.join(os.tmpdir(), 'kinan-ship-'));
 process.env.PUBLIC_BASE_URL = 'https://kinan.example';
 process.env.TAOBAO_APP_KEY = '';
 delete process.env.KINAN_SHIP_MODE;
+delete process.env.KINAN_SHIP_SANDBOX;
 
 const db = require('../src/db');
 const auth = require('../src/auth');
@@ -275,4 +276,41 @@ test('saved sizes allow only three feasible dimensions', () => {
   const { readSizes } = require('../public/assets/ship-tools');
   const storage = { getItem: () => JSON.stringify([[30, 20, 10], [200, 150, 100], [0, 1, 2], [1, 2, 3, 'name'], ['1', 2, 3], {}]) };
   assert.deepEqual(readSizes(storage), [[30, 20, 10]]);
+});
+
+test('sandbox quotes require opt-in and a key, never redirect or mix with invented carriers', async (t) => {
+  const provider = require('../src/ship/eurosenderProvider');
+  const original = process.env;
+  process.env = { ...original, NODE_ENV: 'test', KINAN_SHIP_SANDBOX: '1' };
+  delete process.env.EUROSENDER_SANDBOX_KEY;
+  t.after(() => { process.env = original; });
+  const row = { name: 'express', serviceSubtype: 'door_to_door', courierId: 42, edt: '1-3',
+    price: { original: { gross: 12.34, currencyCode: 'EUR' } } };
+  const mock = t.mock.method(global, 'fetch', async (url, opts) => {
+    assert.equal(url, 'https://sandbox-api.eurosender.com/v1/quotes');
+    assert.equal(opts.redirect, 'error');
+    assert.ok(opts.signal);
+    const payload = JSON.parse(opts.body);
+    assert.deepEqual(payload.shipment.pickupAddress, { country: 'GB', city: 'London', zip: 'W1' });
+    assert.equal(payload.parcels.packages[0].value, 12);
+    return Response.json({ options: { serviceTypes: [row, { ...row, edt: '?' }, { ...row, price: null }] } });
+  });
+  const goods = { category: 'books', description: 'Books', value_minor: 1200 };
+  const shipment = body({ goods });
+  assert.deepEqual(await provider.quote(shipment, {}), []);
+  process.env.EUROSENDER_SANDBOX_KEY = 'mock';
+  assert.deepEqual(await provider.quote(body({ goods, parcels: [parcel, parcel] }), {}), []);
+  assert.deepEqual(await provider.quote(body({ goods: { ...goods, value_minor: 1201 } }), {}), []);
+  assert.equal(mock.mock.callCount(), 0);
+  const out = await ship.compare(shipment);
+  assert.equal(out.options.length, 1);
+  assert.equal(out.options[0].price_minor, 1234);
+  assert.equal(out.options[0].carrier, 'Sandbox service');
+  assert.equal(out.options[0].tracked, null);
+  assert.equal(out.options[0].days_max, 3);
+  assert.equal(mock.mock.callCount(), 1);
+  mock.mock.mockImplementation(async () => Response.json({}, { status: 422 }));
+  await assert.rejects(ship.compare(shipment), { status: 503 });
+  process.env.NODE_ENV = 'production';
+  assert.equal(provider.enabled(), false);
 });

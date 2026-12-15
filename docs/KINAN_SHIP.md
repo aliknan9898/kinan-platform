@@ -38,6 +38,10 @@ Filters use collection mode and the upper working-day estimate. Badges refer to 
 
 Each browser can save or delete up to ten sets of dimensions in localStorage. No weight, name, address or contents are saved.
 
+Sandbox mode replaces demo providers. Only use synthetic data in an isolated development environment.
+
+Sandbox estimates are displayed as days without claiming a working-day calendar.
+
 ## Adding a provider
 
 Create `src/ship/<name>Provider.js` exporting `{ id, services(), quote(shipment, { signal }) }`, return the rows described at the top of
@@ -45,9 +49,11 @@ Create `src/ship/<name>Provider.js` exporting `{ id, services(), quote(shipment,
 
 ## Stage 2: Eurosender sandbox
 
-- Needs a sandbox API key from the owner, set as an environment variable (never in the repository or a chat).
+- Disabled by default. Requires KINAN_SHIP_SANDBOX=1 and EUROSENDER_SANDBOX_KEY outside production. Only POST /v1/quotes is supported. Redirects are rejected. No order or payment is created.
+- Declared contents, EUR amount, route (cities and optional postcodes), weight and dimensions leave the server when enabled. Use synthetic data only. One package, whole EUR and whole centimetres. No implicit rounding.
+- Only unambiguous supported door_to_door or shop_to_door services with original EUR gross prices and numeric delivery estimates are displayed. Prices exclude optional services and pickup date fees. VERIFY edt formats, calendar semantics, VAT treatment, credit eligibility and provider validity before broader use.
 - API reference: https://integrators.eurosender.com/apis (sandbox host `sandbox-api.eurosender.com`).
-- VERIFY: whether a quote names the courier for each option, or only the service type. The page shows a carrier name.
+- ServiceTypeResponse documents name (service type), serviceSubtype and courierId, with no courier name. Display the generic sandbox label and service codes.
 - VERIFY: written permission to resell to Kinan Ship's customers.
 
 ## Stage 3: booking

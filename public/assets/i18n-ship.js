@@ -5,6 +5,9 @@
 (function () {
   if (!window.KinanLang) return;
   KinanLang.add({
+    'Maximum estimated days': 'الحد الأقصى للأيام المقدرة',
+    'Sandbox service': 'خدمة اختبار',
+    'Sandbox only. Use fictional data. One parcel, whole centimetres and whole euros only. City, postcode, goods and dimensions are sent to the test provider.': 'بيئة اختبار فقط. استخدم بيانات وهمية. طرد واحد وأبعاد بالسنتيمتر وقيمة باليورو بأعداد صحيحة فقط. تُرسل المدينة والرمز البريدي والبضائع والأبعاد إلى مزوّد الاختبار.',
     'Saved sizes on this device': 'المقاسات المحفوظة على هذا الجهاز',
     'Save dimensions': 'حفظ الأبعاد',
     'Delete saved size': 'حذف المقاس المحفوظ',

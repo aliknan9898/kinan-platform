@@ -57,6 +57,7 @@
           <label class="field">Declared value (EUR)<input name="goods.value_minor" inputmode="decimal" maxlength="18"></label>
         </div>
       </fieldset>
+      <p class="demo" id="sandbox" hidden>Sandbox only. Use fictional data. One parcel, whole centimetres and whole euros only. City, postcode, goods and dimensions are sent to the test provider.</p>
       <div id="parcels"></div>
       <button type="button" class="btn ghost sm" id="add">Add another parcel</button>
       <p class="error" id="formError" role="alert"></p>
@@ -71,7 +72,7 @@
           <option value="any">Any method</option><option value="home">Home collection</option>
           <option value="drop">Drop-off</option>
         </select></label>
-        <label class="field">Maximum working days<input id="maxDays" type="number" min="0" step="1" inputmode="numeric"></label>
+        <label class="field"><span id="dayLabel">Maximum working days</span><input id="maxDays" type="number" min="0" step="1" inputmode="numeric"></label>
         <button type="button" class="btn ghost sm" id="clearFilters">Clear filters</button>
       </div>
       <p role="status" id="matches" hidden>No offers match these filters.</p>

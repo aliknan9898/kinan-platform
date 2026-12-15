@@ -33,6 +33,9 @@ window.KinanShipAdmin = (() => {
         <div class="ks-grid">${country('from', 'From', 'GB')}<label class="small">Sender's city<input name="from_city" maxlength="80" required></label>
           ${country('to', 'To', 'MT')}<label class="small">Receiver's city<input name="to_city" maxlength="80" required></label>
           ${number('weight_kg', 'Weight (kg)', 3, 70)}${number('length_cm', 'Length (cm)', 30, 270)}${number('width_cm', 'Width (cm)', 20, 270)}${number('height_cm', 'Height (cm)', 15, 270)}</div>
+        ${d.sandbox ? `<p class="warn">Sandbox only. Send fictional data only.</p>
+          <label class="small">Test contents<input name="contents" required maxlength="160"></label>
+          <label class="small">Whole euros<input name="euros" type="number" min="1" step="1" required></label>` : ''}
         <p><button class="btn">Check prices</button></p><div id="ksout" aria-live="polite"></div></form>`;
 
     const set = view.querySelector('#ksset'); const msg = view.querySelector('#ksmsg');
@@ -73,13 +76,14 @@ window.KinanShipAdmin = (() => {
       out.innerHTML = '<p class="muted">Comparing prices…</p>';
       try {
         const q = await api('/api/admin/ship/check', 'POST', {
+          ...(d.sandbox && { goods: { description: f.contents, category: 'other', value_minor: Number(f.euros) * 100 } }),
           from: { country: f.from, city: f.from_city }, to: { country: f.to, city: f.to_city },
           parcels: [{ weight_kg: f.weight_kg, length_cm: f.length_cm, width_cm: f.width_cm, height_cm: f.height_cm }]
         });
         if (mine !== checkNumber) return;
         out.innerHTML = !q.options.length ? '<p>No offers for this shipment with the current settings.</p>' : `${q.demo ? '<p class="warn">These are example prices, not real offers.</p>' : ''}
           <div class="scroll"><table><thead><tr><th>Carrier</th><th>Carrier cost</th><th>Our profit</th><th>Customer price</th></tr></thead><tbody>${q.options.map((o) => `<tr>
-            <td><b>${esc(o.carrier)}</b><br><span class="muted">${esc(o.service)}</span><br><span class="muted">${days(o)}</span></td>${[o.cost_minor, o.profit_minor, o.price_minor].map((x, i) => `<td data-no-tr>${i === 2 ? '<b dir="ltr">' : '<span dir="ltr">'}${euro(x)}${i === 2 ? '</b>' : '</span>'}</td>`).join('')}</tr>`).join('')}</tbody></table></div>
+            <td><b>${esc(o.carrier)}</b><br><span class="muted">${esc(o.service)}</span><br><span class="muted">${d.sandbox ? (ar ? 'الأيام المقدرة' : 'Estimated days') + ' ' + o.days_min + '–' + o.days_max : days(o)}</span></td>${[o.cost_minor, o.profit_minor, o.price_minor].map((x, i) => `<td data-no-tr>${i === 2 ? '<b dir="ltr">' : '<span dir="ltr">'}${euro(x)}${i === 2 ? '</b>' : '</span>'}</td>`).join('')}</tr>`).join('')}</tbody></table></div>
           ${q.customs_expected ? '<p class="muted small">This route crosses a customs border. Duty and tax are not included.</p>' : ''}`;
       } catch (err) { if (mine === checkNumber) out.innerHTML = `<p class="err" role="alert">${esc(err.message)}</p>`; }
     };

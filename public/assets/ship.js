@@ -121,7 +121,8 @@
     $('#offers').textContent = ''; $('#sort').hidden = true; $('#customs').hidden = true;
   }
   const money = (minor, currency) => new Intl.NumberFormat('en-GB', { style: 'currency', currency }).format(minor / 100);
-  const days = (o) => (o.days_min === o.days_max ? (o.days_min === 1 ? '1 working day' : `${o.days_min} working days`) : `${o.days_min}–${o.days_max} working days`);
+  let sandbox = false;
+  const days = (o) => sandbox ? (ar ? 'الأيام المقدرة' : 'Estimated days') + ' ' + o.days_min + '–' + o.days_max : (o.days_min === o.days_max ? (o.days_min === 1 ? '1 working day' : `${o.days_min} working days`) : `${o.days_min}–${o.days_max} working days`);
   function draw() {
     const daysInput = $('#maxDays');
     const visible = filterOffers(result.options, $('#mode').value, daysInput.value);
@@ -212,6 +213,9 @@
   // ---------- start ----------
   addParcel();
   api('/api/ship/config').then((c) => {
+    sandbox = c.sandbox;
+    if (sandbox) $('#dayLabel').textContent = 'Maximum estimated days';
+    $('#sandbox').hidden = !c.sandbox;
     $('#demo').hidden = !c.demo;
     maxParcels = c.limits.parcels; number();
     const opts = c.countries.map(([code, en, arName]) => [code, ar ? arName : en]).sort((a, b) => a[1].localeCompare(b[1], KinanLang.lang));

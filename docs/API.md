@@ -138,6 +138,10 @@ Collection and maximum-day filters run locally on `pickup` and `days_max` withou
 
 Saved sizes are browser-only. No API accepts a saved-size identifier.
 
+Config includes a boolean `sandbox`. In sandbox mode use one package with goods, integer EUR value and integer dimensions. Unsupported inputs return no offers.
+
+Admin settings include `sandbox` to enable synthetic contents for price checks. Unknown tracking availability is returned as `tracked: null`. Quotes use the sandbox only when explicitly configured.
+
 ## Partner API (B2B, server-to-server)
 
 Self-service: shops apply at `/partners` (`POST /api/partner/apply`, `GET /api/partner/info`); admins review under

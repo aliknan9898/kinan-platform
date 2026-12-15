@@ -14,6 +14,8 @@
     'Price check': 'فحص الأسعار', 'Uses the saved settings. Staff see the cost and profit; customers never do.': 'يستخدم الإعدادات المحفوظة. يرى الموظف التكلفة والربح، ولا يراهما الزبون أبدًا.',
     "Sender's city": 'مدينة المرسل', "Receiver's city": 'مدينة المستلم', 'Check prices': 'افحص الأسعار', 'Comparing prices…': 'جارٍ مقارنة الأسعار…',
     'Weight (kg)': 'الوزن (كغ)', 'Length (cm)': 'الطول (سم)', 'Width (cm)': 'العرض (سم)', 'Height (cm)': 'الارتفاع (سم)',
+    'Sandbox service': 'خدمة اختبار', 'Sandbox only. Send fictional data only.': 'بيئة اختبار فقط. أرسل بيانات وهمية فقط.',
+    'Test contents': 'محتويات الاختبار', 'Whole euros': 'القيمة باليورو دون كسور',
     'Delivery countries': 'دول التوصيل',
     'Settings changed. Reload before saving again.': 'تغيرت الإعدادات. أعد تحميل الصفحة قبل الحفظ مجددًا.', 'Reload the settings before saving.': 'أعد تحميل الإعدادات قبل الحفظ.',
     'Staff preview on': 'النسخة التجريبية مفتوحة للموظفين', 'Open Kinan Ship': 'افتح Kinan Ship',
