@@ -34,6 +34,7 @@ class DashboardScreen extends ConsumerWidget {
             onRefresh: () {
               ref.invalidate(sellerShopProvider);
               ref.invalidate(sellerStatsProvider);
+              ref.invalidate(platformSupplierProvider);
               return ref.refresh(sellerDashboardProvider.future);
             },
             children: [_Body(d: d, shop: shop)],
@@ -62,8 +63,9 @@ class _Body extends ConsumerWidget {
       (t.kpiAvailable, available, SellerTab.earnings, null),
       (t.kpiOnTheWay, formatMoney(d.balance.pending), SellerTab.earnings, null),
     ];
+    final platform = ref.watch(platformSupplierProvider).value;
     final attention = <(int, String, SellerTab, PillTone)>[
-      (d.awaitingPayment, t.attnPay, SellerTab.orders, PillTone.bad),
+      if (platform == false) (d.awaitingPayment, t.attnPay, SellerTab.orders, PillTone.bad),
       (d.problems, t.attnProblems, SellerTab.orders, PillTone.bad),
       (d.count('rejected'), t.attnRejected, SellerTab.products, PillTone.bad),
       (d.count('unavailable'), t.attnUnavailable, SellerTab.products, PillTone.warn),
@@ -84,6 +86,8 @@ class _Body extends ConsumerWidget {
         const SizedBox(height: AppSpacing.md),
         if (shop?.status == ShopStatus.paused) SellerBanner(title: t.bannerPaused, body: t.bannerPausedBody, tone: k.warn),
         if (shop?.status == ShopStatus.suspended) SellerBanner(title: t.bannerSuspended, body: t.bannerSuspendedBody, tone: k.bad),
+        if (platform == false && shop != null && (!shop!.connected || shop!.renew))
+          SellerBanner(title: shop!.connected ? t.supplierRenew : t.supplierNotice, body: t.websiteOnlyNotice, tone: k.warn),
         GridView.count(
           crossAxisCount: 2,
           shrinkWrap: true,
@@ -150,6 +154,7 @@ class _Body extends ConsumerWidget {
             ],
           ),
         ),
+        SellerBanner(title: t.ebayNotice, body: t.websiteOnlyNotice, tone: k.jade),
         const _StatsPanel(),
         const SizedBox(height: AppSpacing.md),
         KPanel(

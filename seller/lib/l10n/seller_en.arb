@@ -1,4 +1,8 @@
 {
+  "supplierNotice": "Connect your supplier account",
+  "supplierRenew": "Renew your supplier connection",
+  "ebayNotice": "Sell on eBay",
+  "websiteOnlyNotice": "Managed on the Seller Center website.",
   "historySales": "Sales",
   "historyFee": "Kinan commission",
   "historyRefund": "Refund",

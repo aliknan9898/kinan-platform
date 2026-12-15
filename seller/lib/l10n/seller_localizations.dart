@@ -89,6 +89,30 @@ abstract class SellerLocalizations {
   /// A list of this localizations delegate's supported locales.
   static const List<Locale> supportedLocales = <Locale>[Locale('ar'), Locale('en')];
 
+  /// No description provided for @supplierNotice.
+  ///
+  /// In en, this message translates to:
+  /// **'Connect your supplier account'**
+  String get supplierNotice;
+
+  /// No description provided for @supplierRenew.
+  ///
+  /// In en, this message translates to:
+  /// **'Renew your supplier connection'**
+  String get supplierRenew;
+
+  /// No description provided for @ebayNotice.
+  ///
+  /// In en, this message translates to:
+  /// **'Sell on eBay'**
+  String get ebayNotice;
+
+  /// No description provided for @websiteOnlyNotice.
+  ///
+  /// In en, this message translates to:
+  /// **'Managed on the Seller Center website.'**
+  String get websiteOnlyNotice;
+
   /// No description provided for @historySales.
   ///
   /// In en, this message translates to:

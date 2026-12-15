@@ -10,6 +10,18 @@ class SellerLocalizationsAr extends SellerLocalizations {
   SellerLocalizationsAr([String locale = 'ar']) : super(locale);
 
   @override
+  String get supplierNotice => 'اربط حساب المورّد';
+
+  @override
+  String get supplierRenew => 'جدّد ربط حساب المورّد';
+
+  @override
+  String get ebayNotice => 'البيع على eBay';
+
+  @override
+  String get websiteOnlyNotice => 'تتم الإدارة من موقع مركز البائع.';
+
+  @override
   String get historySales => 'المبيعات';
 
   @override

@@ -33,12 +33,16 @@ class SellerShop {
     this.defaultMarkupPct = 30,
     this.profitCommissionPct,
     this.commissionPct,
+    this.connected = false,
+    this.renew = false,
     this.statusLabel = '',
   });
 
   final String id;
   final String name;
   final ShopStatus status;
+  final bool connected;
+  final bool renew;
 
   /// False when the current Seller Terms are not accepted yet.
   final bool termsOk;

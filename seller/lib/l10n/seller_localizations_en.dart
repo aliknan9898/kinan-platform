@@ -10,6 +10,18 @@ class SellerLocalizationsEn extends SellerLocalizations {
   SellerLocalizationsEn([String locale = 'en']) : super(locale);
 
   @override
+  String get supplierNotice => 'Connect your supplier account';
+
+  @override
+  String get supplierRenew => 'Renew your supplier connection';
+
+  @override
+  String get ebayNotice => 'Sell on eBay';
+
+  @override
+  String get websiteOnlyNotice => 'Managed on the Seller Center website.';
+
+  @override
   String get historySales => 'Sales';
 
   @override

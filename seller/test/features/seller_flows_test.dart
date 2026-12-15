@@ -34,6 +34,7 @@ ResponseBody Function(RequestOptions, int) backend({
     ('POST', '/api/auth/logout') => json(200, {'ok': true}),
     ('GET', '/api/me') => json(200, {'user': u}),
     ('GET', '/api/seller/me') => json(200, shopJson ?? shop()),
+    ('GET', '/api/config/public') => json(200, {'taobao_kinan': false}),
     ('GET', '/api/seller/dashboard') => json(200, dashboard()),
     ('GET', '/api/seller/orders') => json(200, {
       'items': [order()],
@@ -298,6 +299,9 @@ void main() {
     final app = SellerTestApp(backend(), session: const AuthTokens(accessToken: 'tok-1'));
     addTearDown(app.dispose);
     await app.pump(tester);
+    expect(find.text('Connect your supplier account'), findsOneWidget);
+    expect(find.text('Sell on eBay'), findsOneWidget);
+    expect(app.opened, isEmpty);
     expect(app.adapter.to('/api/seller/stats').single.data, isNull);
     await tester.scrollUntilVisible(find.byKey(const Key('dashboard.stats')), 200, scrollable: inTab<DashboardScreen>());
     expect(find.text(r'120 views · 3 orders · $59.97'), findsOneWidget);

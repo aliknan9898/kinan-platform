@@ -94,6 +94,8 @@ class SellerAuthRepositoryImpl implements SellerAuthRepository {
       defaultMarkupPct: r.numOrNull('default_markup_pct') ?? 30,
       profitCommissionPct: r.numOrNull('profit_commission_pct'),
       commissionPct: r.numOrNull('commission_pct'),
+      connected: r.objOrNull('taobao')?.flag('connected') ?? false,
+      renew: r.objOrNull('taobao')?.flag('needs_reauth_soon') ?? false,
       statusLabel: r.strOrNull('status') ?? '',
     );
   }

@@ -1,4 +1,8 @@
 {
+  "supplierNotice": "اربط حساب المورّد",
+  "supplierRenew": "جدّد ربط حساب المورّد",
+  "ebayNotice": "البيع على eBay",
+  "websiteOnlyNotice": "تتم الإدارة من موقع مركز البائع.",
   "historySales": "المبيعات",
   "historyFee": "عمولة كنان",
   "historyRefund": "استرداد",
