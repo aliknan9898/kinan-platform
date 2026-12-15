@@ -66,6 +66,22 @@ Future<void> checkNarrow(WidgetTester tester) async {
 }
 
 void main() {
+  testWidgets('header toggles stored theme and opens account without a request', (tester) async {
+    final app = SellerTestApp(backend(), session: const AuthTokens(accessToken: 'fixture'));
+    addTearDown(app.dispose);
+    await app.pump(tester);
+    final before = app.adapter.calls.length;
+    for (final theme in ['dark', 'light']) {
+      await tester.tap(find.byKey(const Key('header.theme')));
+      await tester.pumpAndSettle();
+      expect(app.preferences.values['kinan_theme'], theme);
+    }
+    await tester.tap(find.byKey(const Key('header.shop')));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('account.settings')), findsOneWidget);
+    expect(app.adapter.calls, hasLength(before));
+  });
+
   test('removal reuses the key on transport retry', () async {
     var attempts = 0;
     final app = SellerTestApp((o, _) => ++attempts == 1 ? offline(o) : json(200, {'removed': 1}));

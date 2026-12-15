@@ -3,6 +3,7 @@
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:kinan_core/core/theme/app_colors.dart';
+import 'package:kinan_core/core/preferences/app_preferences.dart';
 import 'package:kinan_core/core/theme/app_theme.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -24,6 +25,7 @@ class SellerShell extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final t = SellerLocalizations.of(context);
     final k = context.k;
+    final dark = ref.watch(themeModeProvider) == ThemeMode.dark;
     final tab = ref.watch(sellerTabProvider);
     final shop = ref.watch(sellerShopProvider).value;
     return Scaffold(
@@ -31,15 +33,27 @@ class SellerShell extends ConsumerWidget {
         titleSpacing: AppSpacing.lg,
         title: const SellerBrand(),
         actions: [
+          IconButton(
+            key: const Key('header.theme'),
+            tooltip: dark ? t.themeLight : t.themeDark,
+            onPressed: () => ref.read(themeModeProvider.notifier).toggle(),
+            icon: Icon(dark ? Icons.light_mode_outlined : Icons.dark_mode_outlined),
+          ),
           if (shop != null)
             Padding(
-              padding: const EdgeInsetsDirectional.only(end: AppSpacing.lg),
+              padding: const EdgeInsetsDirectional.only(end: AppSpacing.sm),
               child: ConstrainedBox(
-                constraints: const BoxConstraints(maxWidth: 160),
-                child: Text(
-                  shop.name,
-                  overflow: TextOverflow.ellipsis,
-                  style: KinanType.of(context).body(size: 13, color: k.muted),
+                constraints: BoxConstraints(maxWidth: MediaQuery.sizeOf(context).width * .32),
+                child: TextButton(
+                  key: const Key('header.shop'),
+                  style: TextButton.styleFrom(backgroundColor: k.soft),
+                  onPressed: () => ref.read(sellerTabProvider.notifier).show(SellerTab.account),
+                  child: Text(
+                    shop.name,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: KinanType.of(context).body(size: 13, color: k.ink),
+                  ),
                 ),
               ),
             ),
