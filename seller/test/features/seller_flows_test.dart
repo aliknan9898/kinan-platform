@@ -4,6 +4,7 @@
 import 'dart:convert';
 
 import 'package:dio/dio.dart';
+import 'package:kinan_seller/features/products/products_module.dart';
 import 'package:kinan_seller/features/account/presentation/account_screen.dart';
 import 'package:kinan_seller/features/dashboard/presentation/dashboard_screen.dart';
 import 'package:kinan_seller/features/earnings/domain/statement_period.dart';
@@ -79,6 +80,25 @@ Finder inTab<T>() => find.descendant(of: find.byType(T), matching: find.byType(S
 Map<String, dynamic> body(Object? data) => data is String ? jsonDecode(data) as Map<String, dynamic> : data! as Map<String, dynamic>;
 
 void main() {
+  test('removal reuses the key on transport retry', () async {
+    var attempts = 0;
+    final app = SellerTestApp((o, _) => ++attempts == 1 ? offline(o) : json(200, {'removed': 1}));
+    addTearDown(app.dispose);
+    expect(await app.container.read(sellerProductsRepositoryProvider).remove(['p']), 1);
+    final calls = app.adapter.to('/api/seller/products/remove');
+    expect(calls, hasLength(2));
+    expect(calls.first.headers['Idempotency-Key'], isNotEmpty);
+    expect(calls.last.headers['Idempotency-Key'], calls.first.headers['Idempotency-Key']);
+  });
+  for (final status in [401, 403, 404, 409, 422, 429, 500, 503]) {
+    test('seller removal fails closed on HTTP $status', () async {
+      final app = SellerTestApp((o, _) => json(status, {'error': 'refused'}));
+      addTearDown(app.dispose);
+      await expectLater(app.container.read(sellerProductsRepositoryProvider).remove(['p']), throwsA(anything));
+      expect(app.adapter.to('/api/seller/products/remove'), hasLength(1));
+    });
+  }
+
   testWidgets('signs in a seller with app=seller and opens the dashboard', (tester) async {
     final app = SellerTestApp(backend());
     addTearDown(app.dispose);
