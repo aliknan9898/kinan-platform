@@ -33,9 +33,10 @@ function signIn(role) {
 }
 
 const parcel = { weight_kg: 3, length_cm: 30, width_cm: 20, height_cm: 15 };
-const body = (x = {}) => ({ from: { country: 'GB', city: 'London', postal_code: 'W1' }, to: { country: 'MT', city: 'Valletta' }, parcels: [parcel], ...x });
+const goods = { value: 50, description: 'Cotton T-shirts', items: 1 };
+const body = (x = {}) => ({ from: { country: 'GB', city: 'London', postal_code: 'W1' }, to: { country: 'MT', city: 'Valletta' }, parcels: [parcel], goods, ...x });
 const post = (b) => fetch(`${base}/api/ship/quotes`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(b) });
-const offer = (x = {}) => ({ code: 'a', carrier: 'A', service: 'S', cost_minor: 1000, currency: 'EUR', days_min: 1, days_max: 2, ...x });
+const offer = (x = {}) => ({ code: 'a', carrier: 'A', service: 'S', cost_minor: 1000, currency: 'EUR', days_min: 1, days_max: 2, pickup: true, ddp: true, ...x });
 
 test('customers cannot open Kinan Ship', async () => {
   for (const value of [undefined, '', '1', 'live']) {
@@ -70,11 +71,12 @@ test('UK to Malta returns several offers with price and speed, cheapest first', 
   const j = await r.json();
   assert.equal(j.demo, true);
   assert.equal(j.customs_expected, true);
-  assert.equal(j.options.length, 4);
+  assert.equal(j.options.length, 3, 'the drop-off postal offer is left out: door to door only');
+  assert.equal(j.incoterm, 'DDP'); assert.equal(j.door_to_door, true);
   assert.deepEqual(j.options.map((o) => o.price_minor), [...j.options.map((o) => o.price_minor)].sort((a, b) => a - b));
   assert.equal(j.options.filter((o) => o.cheapest).length, 1);
   assert.equal(j.options.find((o) => o.fastest).days_max, 2);
-  for (const o of j.options) { assert.ok(Number.isInteger(o.price_minor)); assert.match(o.carrier, /^Demo carrier/); assert.ok(!('cost_minor' in o), 'cost stays private'); }
+  for (const o of j.options) { assert.ok(Number.isInteger(o.price_minor)); assert.equal(o.price_minor, o.shipping_minor + o.duties_taxes_minor); assert.ok(o.duties_taxes_minor > 0, 'GB to MT pays EU duty and VAT'); assert.equal(o.incoterm, 'DDP'); assert.match(o.carrier, /^Demo carrier/); assert.ok(!('cost_minor' in o), 'cost stays private'); }
 });
 
 test('charged weight uses the higher of real and volumetric weight for each parcel', () => {
@@ -113,7 +115,7 @@ test('one carrier failing, hanging or answering nonsense does not hide the other
 
 test('profit is the higher of the percentage and the minimum', async () => {
   const list = [{ id: 'x', quote: async () => [offer({ cost_minor: 1001 })] }];
-  const price = async (patch) => { settings.set(patch, null, []); return (await ship.compare(body(), { list })).options[0].price_minor; };
+  const price = async (patch) => { settings.set(patch, null, []); return (await ship.compare(body(), { list })).options[0].shipping_minor; };
   assert.equal(await price({ margin_pct: 10 }), 1102);
   assert.equal(await price({ margin_pct: 12.5 }), 1127);
   assert.equal(await price({ min_profit_minor: 300 }), 1301);
@@ -136,18 +138,24 @@ test('only admins reach the Kinan Ship section, and every change is in the audit
   }
   const h = signIn('admin');
   const save = (b) => fetch(`${base}/api/admin/ship`, { method: 'POST', headers: h, body: JSON.stringify(b) });
-  const saved = await (await save({ margin_pct: 10, min_profit_minor: 250, disabled: ['demo:post'] })).json();
-  assert.equal(saved.margin_pct, 10);
-  assert.equal(saved.services.find((x) => x.id === 'demo:post').on, false);
+  const saved = await (await save({ margin_pct: 10, min_profit_minor: 250, ddp_fee_minor: 150, disabled: ['demo:ground'] })).json();
+  assert.equal(saved.margin_pct, 10); assert.equal(saved.ddp_fee_minor, 150);
+  assert.equal(saved.services.find((x) => x.id === 'demo:ground').on, false);
   assert.equal((await save({ margin_pct: 500 })).status, 400);
   assert.ok(db.audit.all((a) => a.path === '/api/admin/ship' && a.status === 200 && a.actor.role === 'admin').length >= 1);
 
   const check = await (await fetch(`${base}/api/admin/ship/check`, { method: 'POST', headers: h, body: JSON.stringify(body()) })).json();
-  assert.equal(check.options.length, 3, 'the switched-off service is gone');
-  for (const o of check.options) { assert.equal(o.price_minor, o.cost_minor + o.profit_minor); assert.ok(o.profit_minor >= 250); }
+  assert.equal(check.options.length, 2, 'the switched-off service and the drop-off service are gone');
+  assert.deepEqual(check.excluded, { switched_off: 1, not_door_to_door: 1, not_ddp: 0 });
+  for (const o of check.options) {
+    assert.equal(o.shipping_minor, o.cost_minor + o.profit_minor); assert.ok(o.profit_minor >= 250);
+    assert.equal(o.ddp_fee_minor, 150); assert.equal(o.duties_taxes_minor, o.duty_minor + o.tax_minor + o.fees_minor + 150);
+    assert.equal(o.price_minor, o.shipping_minor + o.duties_taxes_minor);
+  }
   const seen = await (await post(body())).json();
   assert.deepEqual(seen.options.map((o) => o.price_minor), check.options.map((o) => o.price_minor), 'customers get the same prices');
-  assert.ok(seen.options.every((o) => !('cost_minor' in o) && !('profit_minor' in o)));
+  assert.ok(seen.options.every((o) => !('cost_minor' in o) && !('profit_minor' in o) && !('ddp_fee_minor' in o)));
+  assert.ok(!('excluded' in seen));
 });
 
 test('the staff preview opens /ship for staff only, and closes again', async () => {

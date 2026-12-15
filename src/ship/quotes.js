@@ -7,17 +7,23 @@
  * A provider is { id, quote(shipment, { signal }) → [{ code, carrier, service, cost_minor, currency, days_min, days_max,
  * pickup, tracked }] }. A provider that fails or is slow never hides the others. Nothing is stored and nothing is booked here.
  *
- * Only example carriers exist so far, so customers never get in: /ship answers 404 except for signed-in staff while the
- * preview is on (Admin → Kinan Ship), or for everyone on a development machine with KINAN_SHIP_MODE=demo.
+ * Every offer is DOOR TO DOOR and DELIVERED DUTY PAID (DDP): the carrier collects from the sender, delivers to the
+ * receiver's door, and Kinan pays import duty, tax and customs fees (estimated in ./ddp.js, shown apart and included in the
+ * price). Offers without collection from the door, or that cannot be sold as DDP on the route, are left out.
+ * A provider row may carry `ddp: true` when the carrier bills duties and taxes to the sender.
+ *
+ * Providers: the live ones whose accounts are configured (EasyPost multi-carrier, DHL Express, Aramex); the invented demo
+ * carriers only when none is configured or KINAN_SHIP_MODE=demo. Customers never get in yet: /ship answers 404 except
+ * for signed-in staff while the preview is on (Admin → Kinan Ship), or for everyone on a development machine in demo mode.
  */
 const countries = require('../countries');
 const { httpError } = require('../auth');
-const { isEU } = require('../services/taxes');
 const settings = require('./settings');
+const ddp = require('./ddp');
 
 const CURRENCY = 'EUR';
 const TIMEOUT_MS = 8000;
-const LIMITS = { parcels: 10, weight_kg: 70, side_cm: 270, girth_cm: 400 };
+const LIMITS = { parcels: 10, weight_kg: 70, side_cm: 270, girth_cm: 400, goods_eur: 10000, items: 50 };
 const VOLUMETRIC_DIVISOR = 5000; // cm³ per kg, the usual courier rule; live providers apply their own
 // Origins the shop does not deliver to but goods are sent from
 const EXTRA = [['CN', 'China', 'الصين'], ['HK', 'Hong Kong', 'هونغ كونغ']];
@@ -25,7 +31,13 @@ const EXTRA = [['CN', 'China', 'الصين'], ['HK', 'Hong Kong', 'هونغ كو
 const PREVIEW_ROLES = new Set(['admin', 'procurement', 'finance', 'support', 'warehouse']);
 const openToAll = () => process.env.KINAN_SHIP_MODE === 'demo';
 const enabledFor = (user) => openToAll() || (settings.get().preview && Boolean(user?.owner || PREVIEW_ROLES.has(user?.role))); // the owner signs in with Google and may have any role
-const providers = () => [require('./demoProvider')];
+const LIVE = () => [require('./easypostProvider'), require('./dhlProvider'), require('./aramexProvider')];
+/** Live carriers whose accounts are configured; the demo carriers only when there is none (or in demo mode). */
+function providers() {
+  if (openToAll()) return [require('./demoProvider')];
+  const live = LIVE().filter((p) => p.configured());
+  return live.length ? live : [require('./demoProvider')];
+}
 const services = () => providers().flatMap((p) => p.services().map((s) => ({ ...s, id: `${p.id}:${s.code}`, demo: Boolean(p.demo) })));
 
 function shipCountries() {
@@ -75,15 +87,31 @@ function parseShipment(body) {
     if (a + 2 * (c + d) > LIMITS.girth_cm && !errors[`parcels.${i}.length_cm`]) errors[`parcels.${i}.length_cm`] = 'This parcel is too large for parcel delivery';
     return out;
   });
+  // The goods: needed for customs on every DDP route (value, description), optional elsewhere.
+  const g = b.goods && typeof b.goods === 'object' && !Array.isArray(b.goods) ? b.goods : {};
+  const customs = !errors['from.country'] && !errors['to.country'] && ddp.customsExpected(from.country, to.country);
+  const given = (v) => v !== undefined && v !== null && v !== '';
+  const goods = { value: 0, description: text(g.description, 100), items: 1 };
+  if (customs || given(g.value)) {
+    const v = ['number', 'string'].includes(typeof g.value) && g.value !== '' ? Number(g.value) : NaN;
+    if (!Number.isFinite(v) || v <= 0 || v > LIMITS.goods_eur) errors['goods.value'] = `Enter the value of the goods in euros, up to €${LIMITS.goods_eur.toLocaleString('en-GB')}`;
+    else goods.value = Math.round(v * 100) / 100;
+  }
+  if (customs && goods.description.length < 3) errors['goods.description'] = 'Describe the goods, for example: cotton T-shirts';
+  if (given(g.items)) {
+    const n = Number(g.items);
+    if (!Number.isInteger(n) || n < 1 || n > LIMITS.items) errors['goods.items'] = `Different kinds of goods: from 1 to ${LIMITS.items}`;
+    else goods.items = n;
+  }
   if (Object.keys(errors).length) throw Object.assign(httpError(400, 'Check the shipment details'), { details: errors });
 
   // Each parcel is charged by its real or volumetric weight, whichever is higher, in half-kilo steps
   const chargeable = parcels.reduce((sum, p) => sum + Math.ceil(Math.max(p.weight_kg, (p.length_cm * p.width_cm * p.height_cm) / VOLUMETRIC_DIVISOR) * 2) / 2, 0);
-  return { from, to, parcels, chargeable_kg: chargeable };
+  return { from, to, parcels, goods, chargeable_kg: chargeable };
 }
 
 /** Goods move without customs formalities inside one country or between EU countries; everywhere else a declaration is expected. */
-const customsExpected = (a, b) => a !== b && !(isEU(a) && isEU(b));
+const customsExpected = ddp.customsExpected;
 
 async function ask(provider, shipment, timeoutMs) {
   const ctl = new AbortController();
@@ -93,7 +121,7 @@ async function ask(provider, shipment, timeoutMs) {
     const rows = await Promise.race([Promise.resolve().then(() => provider.quote(shipment, { signal: ctl.signal })), late]);
     if (!Array.isArray(rows)) throw new Error('bad response');
     return rows.filter((x) => x && x.currency === CURRENCY && Number.isInteger(x.cost_minor) && x.cost_minor > 0 && Number.isInteger(x.days_min) && Number.isInteger(x.days_max) && x.days_min >= 0 && x.days_max >= x.days_min)
-      .map((x) => ({ ...x, provider: provider.id }));
+      .map((x) => ({ ...x, provider: provider.id, pickup: Boolean(x.pickup), ddp: Boolean(x.ddp) }));
   } finally { clearTimeout(timer); }
 }
 
@@ -106,17 +134,32 @@ async function compareInternal(body, { list = providers(), timeoutMs = TIMEOUT_M
   if (list.length && failed === list.length) throw httpError(503, 'Prices are not available right now. Try again in a few minutes.');
 
   const s0 = settings.get(); const off = new Set(s0.disabled);
-  const options = settled.flatMap((s) => (s.status === 'fulfilled' ? s.value : [])).map((x) => ({ ...x, id: `${x.provider}:${x.code}` })).filter((x) => !off.has(x.id)).map((x) => {
+  const customs = customsExpected(shipment.from.country, shipment.to.country);
+  const excluded = { switched_off: 0, not_door_to_door: 0, not_ddp: 0 };
+  const rows = settled.flatMap((s) => (s.status === 'fulfilled' ? s.value : [])).map((x) => ({ ...x, id: `${x.provider}:${x.code}` })).filter((x) => {
+    if (off.has(x.id)) { excluded.switched_off += 1; return false; }
+    if (!x.pickup) { excluded.not_door_to_door += 1; return false; } // door to door only: collected from the sender
+    if (!ddp.ddpAllowed(x, shipment)) { excluded.not_ddp += 1; return false; } // the receiver must never pay on delivery
+    return true;
+  });
+  const options = rows.map((x) => {
     const profit = profitMinor(x.cost_minor, s0);
+    const shipping = x.cost_minor + profit;
+    const d = ddp.estimate(shipment, shipping);
+    const fee = customs ? s0.ddp_fee_minor : 0; // Kinan's customs clearance / duty-advance fee
+    const dutiesTaxes = d.total_minor + fee;
     return {
-      id: x.id, carrier: x.carrier, service: x.service, cost_minor: x.cost_minor, profit_minor: profit, price_minor: x.cost_minor + profit,
-      days_min: x.days_min, days_max: x.days_max, pickup: Boolean(x.pickup), tracked: Boolean(x.tracked)
+      id: x.id, carrier: x.carrier, service: x.service, cost_minor: x.cost_minor, profit_minor: profit, ddp_fee_minor: fee,
+      duty_minor: d.duty_minor, tax_minor: d.tax_minor, fees_minor: d.fees_minor,
+      shipping_minor: shipping, duties_taxes_minor: dutiesTaxes, price_minor: shipping + dutiesTaxes,
+      duties_estimated: customs && d.status === 'estimated', incoterm: 'DDP', door_to_door: true,
+      days_min: x.days_min, days_max: x.days_max, pickup: true, tracked: Boolean(x.tracked)
     };
   }).sort((a, b) => a.price_minor - b.price_minor || a.days_max - b.days_max);
   const fastest = [...options].sort((a, b) => a.days_max - b.days_max || a.days_min - b.days_min || a.price_minor - b.price_minor)[0];
   return {
-    demo: list.some((p) => p.demo), currency: CURRENCY, chargeable_kg: shipment.chargeable_kg,
-    customs_expected: customsExpected(shipment.from.country, shipment.to.country), partial: failed > 0,
+    demo: list.some((p) => p.demo), currency: CURRENCY, chargeable_kg: shipment.chargeable_kg, incoterm: 'DDP', door_to_door: true,
+    customs_expected: customs, prepaid_scheme: customs ? ddp.prepaidScheme(shipment.to.country, shipment.goods.value) : null, partial: failed > 0, excluded,
     options: options.map((o, i) => ({ ...o, cheapest: i === 0, fastest: o === fastest }))
   };
 }
@@ -124,19 +167,28 @@ async function compareInternal(body, { list = providers(), timeoutMs = TIMEOUT_M
 /** What customers get: the same offers without Kinan's cost and profit. */
 async function compare(body, opts) {
   const out = await compareInternal(body, opts);
-  return { ...out, options: out.options.map(({ cost_minor, profit_minor, ...o }) => o) };
+  const { excluded, prepaid_scheme, ...pub } = out;
+  return { ...pub, options: out.options.map(({ cost_minor, profit_minor, ddp_fee_minor, ...o }) => o) };
 }
 
 /** Admin → Kinan Ship. */
 function adminView() {
   const s = settings.get(); const off = new Set(s.disabled);
   return {
-    preview: s.preview, open_to_all: openToAll(), margin_pct: s.margin_pct, min_profit_minor: s.min_profit_minor, currency: CURRENCY,
-    live_providers: providers().filter((p) => !p.demo).length, services: services().map((x) => ({ ...x, on: !off.has(x.id) })),
+    preview: s.preview, open_to_all: openToAll(), margin_pct: s.margin_pct, min_profit_minor: s.min_profit_minor, ddp_fee_minor: s.ddp_fee_minor, currency: CURRENCY,
+    live_providers: providers().filter((p) => !p.demo).length,
+    carriers: LIVE().map((p) => ({ id: p.id, name: p.name, connected: p.configured(), missing: p.missing() })),
+    ddp: { eu_ioss: Boolean(ddp.prepaidScheme('MT', 1)), uk_vat: Boolean(String(process.env.UK_VAT_NUMBER || '').trim()) }, services: [...services(), ...s.disabled.filter((id) => !services().some((x) => x.id === id)).map((id) => ({ id, carrier: id.split(':')[0], service: id.split(':')[1] }))].map((x) => ({ ...x, on: !off.has(x.id) })),
     countries: shipCountries(), updated_at: s.updated_at || null, updated_by: s.updated_by || null
   };
 }
-function saveSettings(patch, by) { settings.set(patch, by, services().map((x) => x.id)); return adminView(); }
+// Live offers (EasyPost, DHL) are not known in advance: an offer seen in a price check can be switched off by its id.
+const LIVE_ID = /^(easypost|dhl):[A-Za-z0-9_-]{1,60}$/;
+function saveSettings(patch, by) {
+  const dynamic = (Array.isArray(patch?.disabled) ? patch.disabled : []).filter((x) => typeof x === 'string' && LIVE_ID.test(x));
+  settings.set(patch, by, [...services().map((x) => x.id), ...dynamic, ...settings.get().disabled]);
+  return adminView();
+}
 
 const publicConfig = () => ({ demo: providers().some((p) => p.demo), currency: CURRENCY, limits: LIMITS, countries: shipCountries() });
 

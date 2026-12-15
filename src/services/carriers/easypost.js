@@ -65,9 +65,9 @@ function customsOf(order, p) {
 /** Rates from every carrier in the EasyPost account. Rate `code` carries the shipment and rate ids for label(). */
 async function rates(order, p) {
   const a = order.shipping_address;
-  const shp = await call('/shipments', { shipment: { to_address: addr(a, 'Customer'), from_address: fromAddress(), parcel: parcelOf(p), customs_info: customsOf(order, p), reference: String(order.id).slice(-12).toUpperCase() } });
+  const shp = await call('/shipments', { shipment: { to_address: addr(a, 'Customer'), from_address: fromAddress(), parcel: parcelOf(p), customs_info: customsOf(order, p), options: { incoterm: 'DDP' }, reference: String(order.id).slice(-12).toUpperCase() } });
   return (shp.rates || []).map((x) => ({
-    carrier: 'easypost', carrier_label: x.carrier, service: x.service, code: `${shp.id}|${x.id}`,
+    carrier: 'easypost', carrier_label: x.carrier, ep_carrier: x.carrier, service: x.service, code: `${shp.id}|${x.id}`,
     price: money(x.rate), currency: x.currency || '', eta: x.delivery_days ? `${x.delivery_days} day(s)` : null, via: 'EasyPost'
   })).filter((x) => x.price > 0 && CODE_RE.test(x.code));
 }

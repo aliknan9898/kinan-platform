@@ -107,6 +107,7 @@ test('EasyPost: rates through couriers.rates, auth header, units, customs; no ad
     const b = JSON.parse(opts.body).shipment;
     assert.strictEqual(b.to_address.country, 'US'); assert.strictEqual(b.from_address.country, 'CN');
     assert.strictEqual(b.parcel.weight, 70.55, '2 kg in ounces'); assert.strictEqual(b.parcel.length, 15.75, '40 cm in inches');
+    assert.deepStrictEqual(b.options, { incoterm: 'DDP' });
     assert.deepStrictEqual(b.customs_info.customs_items.map((i) => [i.description, i.quantity, i.value, i.hs_tariff_number]), [['Lamp', 2, 40, '940540']]);
     return reply({ id: 'shp_abc123456', rates: [
       { id: 'rate_fedex000001', carrier: 'FedEx', service: 'INTERNATIONAL_ECONOMY', rate: '52.10', currency: 'USD', delivery_days: 5 },
@@ -116,10 +117,12 @@ test('EasyPost: rates through couriers.rates, auth header, units, customs; no ad
   }, async () => {
     assert.strictEqual(couriers.status().easypost, true);
     const out = await couriers.rates(ORDER, { weight_g: 2000, length_cm: 40, width_cm: 30, height_cm: 15 });
-    assert.deepStrictEqual(out.rates.map((r) => [r.carrier, r.carrier_label, r.price, r.code]), [
-      ['easypost', 'USPS', 31.4, 'shp_abc123456|rate_usps0000001'], ['easypost', 'FedEx', 52.1, 'shp_abc123456|rate_fedex000001']
-    ], 'cheapest first, malformed rate ids dropped');
-    assert.deepStrictEqual(out.errors, []);
+    // USPS does not bill duties to the sender: on a customs route without a prepaid scheme it is left out (DDP only)
+    assert.deepStrictEqual(out.rates.map((r) => [r.carrier, r.carrier_label, r.price, r.code, r.ddp]), [
+      ['easypost', 'FedEx', 52.1, 'shp_abc123456|rate_fedex000001', true]
+    ], 'DDP carriers only, malformed rate ids dropped');
+    assert.deepStrictEqual(out.errors, ['USPS: left out — duties would be charged to the customer on delivery (not DDP)']);
+    assert.strictEqual(out.incoterm, 'DDP');
   }));
   assert.deepStrictEqual(seen, [['/v2/shipments', 'POST']]);
 

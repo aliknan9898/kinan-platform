@@ -459,7 +459,7 @@ function openShip(o) {
     gr.disabled = true; gr.textContent = 'Asking couriers…'; $('#rates').innerHTML = '';
     try {
       const r = await api(`/api/warehouse/orders/${o.id}/rates`, 'POST', dims());
-      $('#rates').innerHTML = r.rates.map((x, i) => `<div class="rate"><div><b>${esc(x.carrier_label)}</b> · ${esc(x.service || '')}${x.via ? ` <span class="muted">via ${esc(x.via)}</span>` : ''}<div class="muted">${x.eta ? (x.via ? esc(x.eta) : 'Arrives ' + esc(String(x.eta).slice(0, 10))) : ''}</div></div><div class="row"><b>${esc(x.price)} ${esc(x.currency)}</b>${x.carrier === 'easypost' && !couriers.easypost_labels ? '<span class="muted">Price only</span>' : `<button type="button" class="btn" data-buy="${i}">Buy label</button>`}</div></div>`).join('')
+      $('#rates').innerHTML = r.rates.map((x, i) => `<div class="rate"><div><b>${esc(x.carrier_label)}</b> · ${esc(x.service || '')}${x.via ? ` <span class="muted">via ${esc(x.via)}</span>` : ''}${x.ddp ? ' <span class="muted">· DDP</span>' : ''}<div class="muted">${x.eta ? (x.via ? esc(x.eta) : 'Arrives ' + esc(String(x.eta).slice(0, 10))) : ''}</div></div><div class="row"><b>${esc(x.price)} ${esc(x.currency)}</b>${x.carrier === 'easypost' && !couriers.easypost_labels ? '<span class="muted">Price only</span>' : `<button type="button" class="btn" data-buy="${i}">Buy label</button>`}</div></div>`).join('')
         + r.errors.map((m) => `<div class="err">${esc(m)}</div>`).join('') || '<div class="muted">No prices returned.</div>';
       $('#rates').querySelectorAll('[data-buy]').forEach((bt) => bt.onclick = async () => {
         const x = r.rates[Number(bt.dataset.buy)];

@@ -12,7 +12,7 @@ const path = require('path');
 process.env.DATA_DIR = fs.mkdtempSync(path.join(os.tmpdir(), 'ops-'));
 Object.assign(process.env, {
   ADMIN_EMAIL: 'boss@x.com', ADMIN_PASSWORD: 'adminpass1', PUBLIC_BASE_URL: 'https://kinan.example',
-  DHL_API_KEY: 'k', DHL_API_SECRET: 's', DHL_ACCOUNT: '123456789', ARAMEX_USERNAME: 'u', ARAMEX_PASSWORD: 'p', ARAMEX_ACCOUNT: '111', ARAMEX_PIN: '222',
+  DHL_API_KEY: 'k', DHL_API_SECRET: 's', DHL_ACCOUNT: '123456789', ARAMEX_USERNAME: 'u', ARAMEX_PASSWORD: 'p', ARAMEX_ACCOUNT: '111', ARAMEX_PIN: '222', ARAMEX_DDP: '1', // shop shipments are DDP only: the Aramex account here bills duties to Kinan
   WAREHOUSE_NAME: 'WH', WAREHOUSE_MOBILE: '138', WAREHOUSE_CITY: 'Guangzhou', WAREHOUSE_DETAIL: 'road 1'
 });
 

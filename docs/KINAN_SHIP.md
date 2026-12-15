@@ -8,10 +8,12 @@ stays as it is, as the internal staff screen.
 
 | Part | File |
 |---|---|
-| Comparison engine: validation, charged weight, margin, customs notice, sorting | `src/ship/quotes.js` |
+| Comparison engine: validation, charged weight, margin, door to door + DDP filter, sorting | `src/ship/quotes.js` |
+| Duty and tax estimate, DDP rules, currency conversion | `src/ship/ddp.js` |
+| Live carriers: EasyPost, DHL Express, Aramex | `src/ship/easypostProvider.js`, `dhlProvider.js`, `aramexProvider.js`, `live.js` |
 | Example carriers and prices (no network) | `src/ship/demoProvider.js` |
 | Page, styles, script, Arabic | `public/ship.html`, `public/assets/ship.css`, `ship.js`, `i18n-ship.js` |
-| Tests | `test/ship.test.js` |
+| Tests | `test/ship.test.js`, `test/ship-ddp.test.js` |
 
 Nothing is stored, booked or paid. City and postcode are used for the comparison only.
 
@@ -32,6 +34,45 @@ in half-kilo steps.
 
 **Customs notice** appears for every route except inside one country or between EU countries. It does not handle special
 territories (for example Northern Ireland, the Canary Islands or Livigno); the live provider must decide those.
+
+## Door to door, delivered duty paid (DDP) — every offer
+
+Owner decision (15 December 2026): all Kinan shipping is DOOR TO DOOR and DDP. The carrier collects from the sender's door
+and delivers to the receiver's door; Kinan pays the import duty, tax and customs fees, so the receiver pays nothing on delivery.
+
+| Rule | Where |
+|---|---|
+| Offers without collection from the door are left out | `src/ship/quotes.js` (`excluded.not_door_to_door`) |
+| An offer is sold only if it can be DDP on the route: no customs border, or the carrier bills duties to the sender (DHL Express, FedEx, UPS…), or the tax is prepaid at sale (EU IOSS ≤ €150 with `EU_IOSS_NUMBER`; UK VAT ≤ £135 with `UK_VAT_NUMBER`) | `src/ship/ddp.js` (`excluded.not_ddp`) |
+| Duty, tax and fees are estimated from the destination profile in `services/taxes.js` (customs value = goods + shipping; tax on goods + shipping + duty; EU flat €3 per item line ≤ €150 + €2 handling fee) and shown apart from shipping | `src/ship/ddp.js` |
+| Admin "Customs clearance fee per shipment" (`ddp_fee_minor`) is added to duties and taxes on customs routes | `src/ship/settings.js` |
+
+The customer enters the goods (description, value in €, kinds of goods): required on customs routes. Each offer returns
+`shipping_minor`, `duties_taxes_minor`, `price_minor` (= both), `incoterm: "DDP"`, `door_to_door: true`, `duties_estimated`.
+Admins also get `duty_minor`, `tax_minor`, `fees_minor`, `ddp_fee_minor` and `excluded`.
+
+**Risk:** duties are estimates for ordinary goods. The real charge depends on the HS code; Kinan covers the difference.
+
+## Live carriers (connected through their APIs)
+
+A live provider is used as soon as its settings are present; the demo carriers are then no longer shown (except with
+`KINAN_SHIP_MODE=demo`). Quotes only: nothing is booked or paid.
+
+| Provider | Carriers | Settings | DDP |
+|---|---|---|---|
+| `easypostProvider.js` | Every carrier enabled in the EasyPost account: USPS, UPS, FedEx, DHL Express, DHL eCommerce, DPD, Canada Post, Purolator, Australia Post, Parcelforce … (100+) | `EASYPOST_API_KEY` | DHL Express, FedEx, UPS, Purolator; others only where tax is prepaid |
+| `dhlProvider.js` | DHL Express, any country to any country | `DHL_API_KEY`, `DHL_API_SECRET`, `DHL_ACCOUNT` (`DHL_TEST=1`) | yes (service DD, Duties & Taxes Paid) |
+| `aramexProvider.js` | Aramex (Gulf, Middle East, North Africa…) | `ARAMEX_USERNAME`, `ARAMEX_PASSWORD`, `ARAMEX_ACCOUNT`, `ARAMEX_PIN`; `ARAMEX_TRANSIT_DAYS` (default 2-5) | only with `ARAMEX_DDP=1` |
+
+Prices in other currencies are converted to EUR at today's rate (`ddp.toEurMinor`, rounded up). Offers without a transit
+time are left out. Live offers can be switched off in Admin → Kinan Ship after they appear in a price check.
+
+VERIFY before opening to customers: EasyPost rating with city + postcode only, and `options.incoterm = DDP`; DHL account
+allowed to ship from other countries (import / third-country) with service DD; Aramex DDP on the account.
+
+The shop's own shipments (warehouse screen, `services/couriers.js`) follow the same rule: DHL labels are booked as DDP with
+service DD, EasyPost with incoterm DDP, and a rate that would leave duties to the customer is left out (Aramex needs
+`ARAMEX_DDP=1`).
 
 ## Logo and colour
 

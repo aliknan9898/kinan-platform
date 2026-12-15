@@ -6,12 +6,13 @@
  *  - preview: signed-in staff may open /ship (customers still get 404)
  *  - margin_pct and min_profit_minor (EUR cents): Kinan's profit per offer, whichever of the two is higher
  *  - disabled: offers that are switched off, as "<provider>:<code>"
+ *  - ddp_fee_minor (EUR cents): Kinan's customs clearance fee per shipment that crosses a customs border (DDP)
  */
 const db = require('../db');
 const { httpError } = require('../auth');
 
 const ID = 'kinan_ship';
-const DEFAULTS = { preview: false, margin_pct: 0, min_profit_minor: 0, disabled: [] };
+const DEFAULTS = { preview: false, margin_pct: 0, min_profit_minor: 0, ddp_fee_minor: 0, disabled: [] };
 const MAX_MIN_PROFIT = 10000;
 
 function get() { return { ...DEFAULTS, ...(db.settings.get(ID) || {}) }; }
@@ -28,6 +29,10 @@ function set(patch, by, known) {
   if (p.min_profit_minor !== undefined) {
     if (!Number.isInteger(p.min_profit_minor) || p.min_profit_minor < 0 || p.min_profit_minor > MAX_MIN_PROFIT) throw httpError(400, 'Minimum profit must be between €0 and €100');
     next.min_profit_minor = p.min_profit_minor;
+  }
+  if (p.ddp_fee_minor !== undefined) {
+    if (!Number.isInteger(p.ddp_fee_minor) || p.ddp_fee_minor < 0 || p.ddp_fee_minor > MAX_MIN_PROFIT) throw httpError(400, 'Customs clearance fee must be between €0 and €100');
+    next.ddp_fee_minor = p.ddp_fee_minor;
   }
   if (p.disabled !== undefined) {
     if (!Array.isArray(p.disabled) || p.disabled.some((x) => !known.includes(x))) throw httpError(400, 'Unknown carrier service');

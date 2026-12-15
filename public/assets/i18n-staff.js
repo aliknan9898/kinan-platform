@@ -6,6 +6,12 @@
 (function () {
   if (!window.KinanLang) return;
   KinanLang.add({
+    'Carriers': 'شركات الشحن', 'Delivery terms': 'شروط التوصيل', 'Door to door, delivered duty paid (DDP) on every offer': 'من الباب إلى الباب، خالص الرسوم (DDP) في كل العروض',
+    'Tax prepaid at sale': 'ضريبة مدفوعة عند البيع', 'EU IOSS': 'IOSS الأوروبي', 'UK VAT': 'ضريبة القيمة المضافة البريطانية', 'Registered': 'مسجّل', 'Not set': 'غير مضبوط',
+    'Customs clearance fee per shipment (€)': 'رسوم التخليص الجمركي لكل شحنة (€)', 'Value of the goods (€)': 'قيمة البضاعة (€)', 'Description of the goods': 'وصف البضاعة',
+    'Duties and taxes': 'الرسوم والضرائب', 'Duty and tax are paid by Kinan (DDP) and included in the customer price.': 'الرسوم والضرائب تدفعها KINAN (DDP) ومشمولة في سعر العميل.',
+    'Left out': 'مستبعدة', '(not door to door, or not DDP on this route)': '(ليست من الباب إلى الباب، أو ليست DDP على هذا المسار)',
+    'Customs clearance fee must be between €0 and €100': 'يجب أن تكون رسوم التخليص بين 0 و100 €',
     "Follows your phone's language unless you choose one here. The choice applies to every Kinan page on this device.": 'تتبع لغة هاتفك ما لم تختر لغة هنا. ينطبق الاختيار على كل صفحات كينان على هذا الجهاز.',
     'Kinan Ship': 'Kinan Ship', 'Customers': 'الزبائن', 'Closed. Customers cannot open it until a real carrier is connected.': 'مغلق. لن يفتح للزبائن قبل ربط شركة شحن حقيقية.',
     'Carrier connection': 'الربط مع شركات الشحن', 'Not connected. Prices are examples only.': 'غير متصل. الأسعار أمثلة فقط.', 'Booking and payment': 'الحجز والدفع', 'Not built yet': 'لم يُبنَ بعد',

@@ -65,7 +65,7 @@
   function reset(message = 'Fill in the shipment to see prices and delivery times.') {
     run += 1; result = null; chosen = null;
     $('#status').textContent = message;
-    $('#offers').textContent = ''; $('#sort').hidden = true; $('#customs').hidden = true;
+    $('#offers').textContent = ''; $('#sort').hidden = true; $('#customs').hidden = true; $('#estimated').hidden = true;
   }
   const money = (minor, currency) => new Intl.NumberFormat('en-GB', { style: 'currency', currency }).format(minor / 100);
   const days = (o) => (o.days_min === o.days_max ? (o.days_min === 1 ? '1 working day' : `${o.days_min} working days`) : `${o.days_min}–${o.days_max} working days`);
@@ -76,8 +76,9 @@
     document.querySelectorAll('[data-sort]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.sort === sort)));
     $('#offers').innerHTML = list.map((o) => `<article class="offer${o.id === chosen ? ' on' : ''}">
       <div class="offertop"><div><h3>${esc(o.carrier)}</h3><p class="muted">${esc(o.service)}</p></div><span class="price" dir="ltr" data-no-tr>${esc(money(o.price_minor, result.currency))}</span></div>
-      <div class="offerend"><div><p class="days">${days(o)}</p><p class="muted">${o.pickup ? 'Collected from the sender' : 'Drop off at a collection point'}</p></div>
-        <div class="row">${o.cheapest ? '<span class="pill ok">Lowest price</span>' : ''}${o.fastest ? '<span class="pill">Fastest delivery</span>' : ''}</div></div>
+      ${result.customs_expected ? `<p class="small breakdown"><span>Shipping</span> <span dir="ltr" data-no-tr>${esc(money(o.shipping_minor, result.currency))}</span> · <span>Duties and taxes</span> <span dir="ltr" data-no-tr>${esc(money(o.duties_taxes_minor, result.currency))}</span></p>` : ''}
+      <div class="offerend"><div><p class="days">${days(o)}</p><p class="muted">Door to door: collected from the sender, delivered to the receiver</p></div>
+        <div class="row"><span class="pill ok" title="Delivered duty paid">DDP</span>${o.cheapest ? '<span class="pill ok">Lowest price</span>' : ''}${o.fastest ? '<span class="pill">Fastest delivery</span>' : ''}</div></div>
       <button type="button" class="btn ${o.id === chosen ? '' : 'ghost'}" data-pick="${esc(o.id)}" aria-pressed="${o.id === chosen}">${o.id === chosen ? 'Chosen' : 'Choose this offer'}</button>
       ${o.id === chosen ? '<p class="small" role="status">Booking and payment are not open yet. Nothing has been ordered.</p>' : ''}</article>`).join('');
   }
@@ -106,7 +107,8 @@
     e.preventDefault();
     const place = (k) => Object.fromEntries(['country', 'city', 'postal_code'].map((f) => [f, form.elements[`${k}.${f}`].value]));
     const parcels = [...document.querySelectorAll('.parcel')].map((el) => Object.fromEntries([...el.querySelectorAll('[data-f]')].map((x) => [x.dataset.f, x.value])));
-    const body = { from: place('from'), to: place('to'), parcels };
+    const goods = Object.fromEntries(['description', 'value', 'items'].map((f) => [f, form.elements[`goods.${f}`].value]));
+    const body = { from: place('from'), to: place('to'), parcels, goods };
     reset('Comparing prices…');
     const mine = run; const go = $('#go');
     go.disabled = true;
@@ -116,9 +118,10 @@
       showErrors({}); $('#formError').textContent = '';
       result = out; sort = 'price';
       const n = out.options.length;
-      $('#status').textContent = !n ? 'No carrier takes this shipment. Try smaller or lighter parcels.'
+      $('#status').textContent = !n ? 'No carrier offers door-to-door delivery with duties paid for this shipment. Try smaller or lighter parcels.'
         : `${n === 1 ? '1 offer' : `${n} offers`} · charged weight ${out.chargeable_kg} kg`;
-      $('#sort').hidden = n < 2; $('#customs').hidden = !n || !out.customs_expected;
+      $('#sort').hidden = n < 2; $('#customs').hidden = !n;
+      $('#estimated').hidden = !out.options.some((o) => o.duties_estimated);
       draw();
       $('#resultsTitle').focus({ preventScroll: true });
       $('#results').scrollIntoView({ block: 'start', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
