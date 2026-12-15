@@ -32,7 +32,7 @@ territories (for example Northern Ireland, the Canary Islands or Livigno); the l
 ## Adding a provider
 
 Create `src/ship/<name>Provider.js` exporting `{ id, services(), quote(shipment, { signal }) }`, return the rows described at the top of
-`quotes.js`, and add it to `providers()`. Each provider has 8 seconds; one that fails is left out and the rest are shown.
+`quotes.js`, and add it to `providers()`. Invalid rows and unsafe totals are excluded. A nonempty response with no valid rows counts as a failure. Each provider has 8 seconds; one that fails is left out and the rest are shown.
 
 ## Stage 2: Eurosender sandbox
 

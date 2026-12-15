@@ -34,7 +34,9 @@ function shipCountries() {
 
 /** Kinan's profit in cents: the percentage (rounded up) or the minimum, whichever is higher. */
 function profitMinor(cost, { margin_pct: pct, min_profit_minor: min }) {
-  return Math.max(Math.ceil(Math.round(cost * pct * 100) / 10000), min);
+  const basisPoints = BigInt(Math.round(pct * 100));
+  const roundedUp = (BigInt(cost) * basisPoints + 9999n) / 10000n;
+  return Math.max(Number(roundedUp), min);
 }
 
 const text = (v) => typeof v === 'string' ? v.replace(/[\u0000-\u001f\u007f]/g, ' ').trim() : '';
@@ -95,8 +97,15 @@ async function ask(provider, shipment, timeoutMs) {
     const late = new Promise((_, reject) => { timer = setTimeout(() => { ctl.abort(); reject(new Error('timeout')); }, timeoutMs); });
     const rows = await Promise.race([Promise.resolve().then(() => provider.quote(shipment, { signal: ctl.signal })), late]);
     if (!Array.isArray(rows)) throw new Error('bad response');
-    return rows.filter((x) => x && x.currency === CURRENCY && Number.isInteger(x.cost_minor) && x.cost_minor > 0 && Number.isInteger(x.days_min) && Number.isInteger(x.days_max) && x.days_min >= 0 && x.days_max >= x.days_min)
-      .map((x) => ({ ...x, provider: provider.id }));
+    const valid = rows.filter((x) => x && x.currency === CURRENCY &&
+      [x.code, x.carrier, x.service].every(v => typeof v === 'string' && v.trim() && !/[\x00-\x1f\x7f]/.test(v)) &&
+      x.code === x.code.trim() && !x.code.includes(':') &&
+      [x.pickup, x.tracked].every(v => v === undefined || typeof v === 'boolean') &&
+      Number.isSafeInteger(x.cost_minor) && x.cost_minor > 0 &&
+      Number.isSafeInteger(x.days_min) && Number.isSafeInteger(x.days_max) &&
+      x.days_min >= 0 && x.days_max >= x.days_min);
+    if (rows.length && !valid.length) throw new Error('Invalid offers');
+    return valid.map(x => ({ ...x, provider: provider.id }));
   } finally { clearTimeout(timer); }
 }
 
@@ -104,7 +113,7 @@ async function ask(provider, shipment, timeoutMs) {
 async function compareInternal(body, { list = providers(), timeoutMs = TIMEOUT_MS } = {}) {
   const shipment = parseShipment(body);
   const settled = await Promise.allSettled(list.map((p) => ask(p, shipment, timeoutMs)));
-  settled.forEach((s, i) => { if (s.status === 'rejected') console.warn(`[ship] ${list[i].id} gave no prices: ${s.reason && s.reason.message}`); });
+  settled.forEach((s, i) => { if (s.status === 'rejected') console.warn(`[ship] ${list[i].id} gave no prices`); });
   const failed = settled.filter((s) => s.status === 'rejected').length;
   if (list.length && failed === list.length) throw httpError(503, 'Prices are not available right now. Try again in a few minutes.');
 
@@ -115,7 +124,7 @@ async function compareInternal(body, { list = providers(), timeoutMs = TIMEOUT_M
       id: x.id, carrier: x.carrier, service: x.service, cost_minor: x.cost_minor, profit_minor: profit, price_minor: x.cost_minor + profit,
       days_min: x.days_min, days_max: x.days_max, pickup: Boolean(x.pickup), tracked: Boolean(x.tracked)
     };
-  }).sort((a, b) => a.price_minor - b.price_minor || a.days_max - b.days_max);
+  }).filter(o => Number.isSafeInteger(o.price_minor)).sort((a, b) => a.price_minor - b.price_minor || a.days_max - b.days_max);
   const fastest = [...options].sort((a, b) => a.days_max - b.days_max || a.days_min - b.days_min || a.price_minor - b.price_minor)[0];
   return {
     demo: list.some((p) => p.demo), currency: CURRENCY, chargeable_kg: shipment.chargeable_kg,

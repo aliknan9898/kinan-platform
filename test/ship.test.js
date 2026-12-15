@@ -190,3 +190,20 @@ test('address fields must be bounded strings without silent truncation', () => {
     assert.throws(() => ship.parseShipment(body({ from: { ...body().from, ...patch } })), { status: 400 });
   }
 });
+
+test('malformed provider rows never appear and provider errors stay private', async (t) => {
+  const warn = t.mock.method(console, 'warn', () => {});
+  const rows = [{ code: undefined }, { code: ' ' }, { carrier: {} }, { service: '' }, { tracked: 'false' }, { cost_minor: 2 ** 53 }];
+  const provider = { id: 'mock', quote: () => rows.map(offer) };
+  const failed = { id: 'failed', quote() { throw Error('private payload'); } };
+  const out = await ship.compare(body(), { list: [failed, provider, { id: 'ok', quote: () => [offer()] }] });
+  assert.deepEqual(out.options.map(o => o.id), ['ok:a']);
+  assert.doesNotMatch(JSON.stringify(warn.mock.calls.map(c => c.arguments)), /private payload/);
+  await assert.rejects(ship.compare(body(), { list: [provider] }), { status: 503 });
+});
+
+test('compute exact basis points and exclude unsafe totals', async () => {
+  settings.set({ margin_pct: 100 }, null, []);
+  const list = [{ id: 'mock', quote: () => [offer({ cost_minor: Number.MAX_SAFE_INTEGER }), offer({ code: 'b', cost_minor: 100 })] }];
+  assert.deepEqual((await ship.compare(body(), { list })).options.map(o => o.price_minor), [200]);
+});
