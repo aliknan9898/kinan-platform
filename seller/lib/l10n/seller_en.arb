@@ -530,5 +530,9 @@
         "type": "String"
       }
     }
+  },
+  "openKinanShop": "Kinan Shop",
+  "@openKinanShop": {
+    "description": "Store icon in the header: opens the Kinan Shop app, or the shop website"
   }
 }

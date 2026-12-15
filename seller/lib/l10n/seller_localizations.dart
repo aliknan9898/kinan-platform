@@ -2164,6 +2164,12 @@ abstract class SellerLocalizations {
   /// In en, this message translates to:
   /// **'cost ¥{cost}'**
   String orderCost(String cost);
+
+  /// Store icon in the header: opens the Kinan Shop app, or the shop website
+  ///
+  /// In en, this message translates to:
+  /// **'Kinan Shop'**
+  String get openKinanShop;
 }
 
 class _SellerLocalizationsDelegate extends LocalizationsDelegate<SellerLocalizations> {

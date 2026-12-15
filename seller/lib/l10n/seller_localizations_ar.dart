@@ -1097,4 +1097,7 @@ class SellerLocalizationsAr extends SellerLocalizations {
   String orderCost(String cost) {
     return 'التكلفة ¥$cost';
   }
+
+  @override
+  String get openKinanShop => 'متجر كنان';
 }

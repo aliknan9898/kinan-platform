@@ -1104,4 +1104,7 @@ class SellerLocalizationsEn extends SellerLocalizations {
   String orderCost(String cost) {
     return 'cost ¥$cost';
   }
+
+  @override
+  String get openKinanShop => 'Kinan Shop';
 }

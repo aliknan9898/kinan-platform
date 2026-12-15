@@ -345,5 +345,6 @@
   "slKinanIsHandlingIt": "كنان تتابعه",
   "addProduct": "إضافة منتج",
   "importOnWeb": "استيراد من رابط مورد (على الموقع)",
-  "orderCost": "التكلفة ¥{cost}"
+  "orderCost": "التكلفة ¥{cost}",
+  "openKinanShop": "متجر كنان"
 }
