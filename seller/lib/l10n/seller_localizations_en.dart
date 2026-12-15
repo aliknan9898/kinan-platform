@@ -891,4 +891,126 @@ class SellerLocalizationsEn extends SellerLocalizations {
 
   @override
   String get editDetails => 'Edit title, description and photos';
+
+  @override
+  String get slAwaitingPayment => 'Awaiting payment';
+
+  @override
+  String get slPaid => 'Paid';
+
+  @override
+  String get slPreparingYourOrder => 'Preparing your order';
+
+  @override
+  String get slQualityCheck => 'Quality check';
+
+  @override
+  String get slReadyToShip => 'Ready to ship';
+
+  @override
+  String get slShipped => 'Shipped';
+
+  @override
+  String get slDelivered => 'Delivered';
+
+  @override
+  String get slCancelled => 'Cancelled';
+
+  @override
+  String get slRefunded => 'Refunded';
+
+  @override
+  String get slNeedsAttention => 'Needs attention';
+
+  @override
+  String get slKinanIsOrderingIt => 'Kinan is ordering it';
+
+  @override
+  String get slOrderedByKinan => 'Ordered by Kinan';
+
+  @override
+  String get slBeingPrepared => 'Being prepared';
+
+  @override
+  String get slShippedToTheCustomer => 'Shipped to the customer';
+
+  @override
+  String get slKinanIsReplacingTheSupplierOrder => 'Kinan is replacing the supplier order';
+
+  @override
+  String get slToBuyManuallyFromTheSupplier => 'To buy manually from the supplier';
+
+  @override
+  String get slBoughtWaitingForSupplierShipment => 'Bought — waiting for supplier shipment';
+
+  @override
+  String get slSubmitting => 'Submitting';
+
+  @override
+  String get slBeingCreated => 'Being created';
+
+  @override
+  String get slAwaitingSellerPayment => 'Awaiting seller payment';
+
+  @override
+  String get slPaidAwaitingSupplierShipment => 'Paid, awaiting supplier shipment';
+
+  @override
+  String get slShippedToWarehouse => 'Shipped to warehouse';
+
+  @override
+  String get slClosed => 'Closed';
+
+  @override
+  String get slCreationFailed => 'Creation failed';
+
+  @override
+  String get slToOrderOnAliexpress => 'To order on AliExpress';
+
+  @override
+  String get slOrderedPayItOnAliexpress => 'Ordered — pay it on AliExpress';
+
+  @override
+  String get slPaidAliexpressPreparing => 'Paid — AliExpress preparing';
+
+  @override
+  String get slCancelledOnAliexpress => 'Cancelled on AliExpress';
+
+  @override
+  String get slToOrderOnCj => 'To order on CJ';
+
+  @override
+  String get slCreatedOnCjWaitingForPayment => 'Created on CJ — waiting for payment';
+
+  @override
+  String get slPaidCjIsPreparingIt => 'Paid — CJ is preparing it';
+
+  @override
+  String get slCancelledOnCj => 'Cancelled on CJ';
+
+  @override
+  String get slToOrderOnBanggood => 'To order on Banggood';
+
+  @override
+  String get slCreatedOnBanggoodPayItOnBanggoodComApiorderlist => 'Created on Banggood — pay it on banggood.com → ApiOrderList';
+
+  @override
+  String get slPaidBanggoodIsPreparingIt => 'Paid — Banggood is preparing it';
+
+  @override
+  String get slCancelledOnBanggood => 'Cancelled on Banggood';
+
+  @override
+  String get slKinanIsHandlingIt => 'Kinan is handling it';
+
+  @override
+  String get addProduct => 'Add product';
+
+  @override
+  String get importOnWeb => 'Import from a supplier link (website)';
+
+  @override
+  String orderCost(String cost) {
+    return 'cost ¥$cost';
+  }
 }

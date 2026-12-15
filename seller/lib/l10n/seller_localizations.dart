@@ -1744,6 +1744,246 @@ abstract class SellerLocalizations {
   /// In en, this message translates to:
   /// **'Edit title, description and photos'**
   String get editDetails;
+
+  /// No description provided for @slAwaitingPayment.
+  ///
+  /// In en, this message translates to:
+  /// **'Awaiting payment'**
+  String get slAwaitingPayment;
+
+  /// No description provided for @slPaid.
+  ///
+  /// In en, this message translates to:
+  /// **'Paid'**
+  String get slPaid;
+
+  /// No description provided for @slPreparingYourOrder.
+  ///
+  /// In en, this message translates to:
+  /// **'Preparing your order'**
+  String get slPreparingYourOrder;
+
+  /// No description provided for @slQualityCheck.
+  ///
+  /// In en, this message translates to:
+  /// **'Quality check'**
+  String get slQualityCheck;
+
+  /// No description provided for @slReadyToShip.
+  ///
+  /// In en, this message translates to:
+  /// **'Ready to ship'**
+  String get slReadyToShip;
+
+  /// No description provided for @slShipped.
+  ///
+  /// In en, this message translates to:
+  /// **'Shipped'**
+  String get slShipped;
+
+  /// No description provided for @slDelivered.
+  ///
+  /// In en, this message translates to:
+  /// **'Delivered'**
+  String get slDelivered;
+
+  /// No description provided for @slCancelled.
+  ///
+  /// In en, this message translates to:
+  /// **'Cancelled'**
+  String get slCancelled;
+
+  /// No description provided for @slRefunded.
+  ///
+  /// In en, this message translates to:
+  /// **'Refunded'**
+  String get slRefunded;
+
+  /// No description provided for @slNeedsAttention.
+  ///
+  /// In en, this message translates to:
+  /// **'Needs attention'**
+  String get slNeedsAttention;
+
+  /// No description provided for @slKinanIsOrderingIt.
+  ///
+  /// In en, this message translates to:
+  /// **'Kinan is ordering it'**
+  String get slKinanIsOrderingIt;
+
+  /// No description provided for @slOrderedByKinan.
+  ///
+  /// In en, this message translates to:
+  /// **'Ordered by Kinan'**
+  String get slOrderedByKinan;
+
+  /// No description provided for @slBeingPrepared.
+  ///
+  /// In en, this message translates to:
+  /// **'Being prepared'**
+  String get slBeingPrepared;
+
+  /// No description provided for @slShippedToTheCustomer.
+  ///
+  /// In en, this message translates to:
+  /// **'Shipped to the customer'**
+  String get slShippedToTheCustomer;
+
+  /// No description provided for @slKinanIsReplacingTheSupplierOrder.
+  ///
+  /// In en, this message translates to:
+  /// **'Kinan is replacing the supplier order'**
+  String get slKinanIsReplacingTheSupplierOrder;
+
+  /// No description provided for @slToBuyManuallyFromTheSupplier.
+  ///
+  /// In en, this message translates to:
+  /// **'To buy manually from the supplier'**
+  String get slToBuyManuallyFromTheSupplier;
+
+  /// No description provided for @slBoughtWaitingForSupplierShipment.
+  ///
+  /// In en, this message translates to:
+  /// **'Bought — waiting for supplier shipment'**
+  String get slBoughtWaitingForSupplierShipment;
+
+  /// No description provided for @slSubmitting.
+  ///
+  /// In en, this message translates to:
+  /// **'Submitting'**
+  String get slSubmitting;
+
+  /// No description provided for @slBeingCreated.
+  ///
+  /// In en, this message translates to:
+  /// **'Being created'**
+  String get slBeingCreated;
+
+  /// No description provided for @slAwaitingSellerPayment.
+  ///
+  /// In en, this message translates to:
+  /// **'Awaiting seller payment'**
+  String get slAwaitingSellerPayment;
+
+  /// No description provided for @slPaidAwaitingSupplierShipment.
+  ///
+  /// In en, this message translates to:
+  /// **'Paid, awaiting supplier shipment'**
+  String get slPaidAwaitingSupplierShipment;
+
+  /// No description provided for @slShippedToWarehouse.
+  ///
+  /// In en, this message translates to:
+  /// **'Shipped to warehouse'**
+  String get slShippedToWarehouse;
+
+  /// No description provided for @slClosed.
+  ///
+  /// In en, this message translates to:
+  /// **'Closed'**
+  String get slClosed;
+
+  /// No description provided for @slCreationFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Creation failed'**
+  String get slCreationFailed;
+
+  /// No description provided for @slToOrderOnAliexpress.
+  ///
+  /// In en, this message translates to:
+  /// **'To order on AliExpress'**
+  String get slToOrderOnAliexpress;
+
+  /// No description provided for @slOrderedPayItOnAliexpress.
+  ///
+  /// In en, this message translates to:
+  /// **'Ordered — pay it on AliExpress'**
+  String get slOrderedPayItOnAliexpress;
+
+  /// No description provided for @slPaidAliexpressPreparing.
+  ///
+  /// In en, this message translates to:
+  /// **'Paid — AliExpress preparing'**
+  String get slPaidAliexpressPreparing;
+
+  /// No description provided for @slCancelledOnAliexpress.
+  ///
+  /// In en, this message translates to:
+  /// **'Cancelled on AliExpress'**
+  String get slCancelledOnAliexpress;
+
+  /// No description provided for @slToOrderOnCj.
+  ///
+  /// In en, this message translates to:
+  /// **'To order on CJ'**
+  String get slToOrderOnCj;
+
+  /// No description provided for @slCreatedOnCjWaitingForPayment.
+  ///
+  /// In en, this message translates to:
+  /// **'Created on CJ — waiting for payment'**
+  String get slCreatedOnCjWaitingForPayment;
+
+  /// No description provided for @slPaidCjIsPreparingIt.
+  ///
+  /// In en, this message translates to:
+  /// **'Paid — CJ is preparing it'**
+  String get slPaidCjIsPreparingIt;
+
+  /// No description provided for @slCancelledOnCj.
+  ///
+  /// In en, this message translates to:
+  /// **'Cancelled on CJ'**
+  String get slCancelledOnCj;
+
+  /// No description provided for @slToOrderOnBanggood.
+  ///
+  /// In en, this message translates to:
+  /// **'To order on Banggood'**
+  String get slToOrderOnBanggood;
+
+  /// No description provided for @slCreatedOnBanggoodPayItOnBanggoodComApiorderlist.
+  ///
+  /// In en, this message translates to:
+  /// **'Created on Banggood — pay it on banggood.com → ApiOrderList'**
+  String get slCreatedOnBanggoodPayItOnBanggoodComApiorderlist;
+
+  /// No description provided for @slPaidBanggoodIsPreparingIt.
+  ///
+  /// In en, this message translates to:
+  /// **'Paid — Banggood is preparing it'**
+  String get slPaidBanggoodIsPreparingIt;
+
+  /// No description provided for @slCancelledOnBanggood.
+  ///
+  /// In en, this message translates to:
+  /// **'Cancelled on Banggood'**
+  String get slCancelledOnBanggood;
+
+  /// No description provided for @slKinanIsHandlingIt.
+  ///
+  /// In en, this message translates to:
+  /// **'Kinan is handling it'**
+  String get slKinanIsHandlingIt;
+
+  /// No description provided for @addProduct.
+  ///
+  /// In en, this message translates to:
+  /// **'Add product'**
+  String get addProduct;
+
+  /// No description provided for @importOnWeb.
+  ///
+  /// In en, this message translates to:
+  /// **'Import from a supplier link (website)'**
+  String get importOnWeb;
+
+  /// No description provided for @orderCost.
+  ///
+  /// In en, this message translates to:
+  /// **'cost ¥{cost}'**
+  String orderCost(String cost);
 }
 
 class _SellerLocalizationsDelegate extends LocalizationsDelegate<SellerLocalizations> {

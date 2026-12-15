@@ -2,6 +2,7 @@
 // Proprietary and confidential. See LICENSE.
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:intl/intl.dart' show DateFormat;
 import 'package:kinan_core/core/di/providers.dart';
 import 'package:kinan_core/core/preferences/app_preferences.dart';
 import 'package:kinan_core/l10n/app_localizations.dart';
@@ -20,6 +21,8 @@ class SellerApp extends ConsumerWidget {
     final config = ref.watch(appConfigProvider);
     final language = ref.watch(appLanguageProvider);
     final rtl = language == 'ar';
+    // The website writes dates with Western digits in Arabic too (12/12/2026, not ١٢/١٢/٢٠٢٦), like its prices.
+    DateFormat.useNativeDigitsByDefaultFor('ar', false);
     final app = MaterialApp(
       onGenerateTitle: (c) => SellerLocalizations.of(c).appTitle,
       debugShowCheckedModeBanner: false,

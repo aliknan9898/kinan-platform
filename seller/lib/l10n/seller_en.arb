@@ -453,5 +453,52 @@
   "removeOption": "Remove option",
   "price": "Price",
   "optShort": "opt.",
-  "editDetails": "Edit title, description and photos"
+  "editDetails": "Edit title, description and photos",
+  "slAwaitingPayment": "Awaiting payment",
+  "slPaid": "Paid",
+  "slPreparingYourOrder": "Preparing your order",
+  "slQualityCheck": "Quality check",
+  "slReadyToShip": "Ready to ship",
+  "slShipped": "Shipped",
+  "slDelivered": "Delivered",
+  "slCancelled": "Cancelled",
+  "slRefunded": "Refunded",
+  "slNeedsAttention": "Needs attention",
+  "slKinanIsOrderingIt": "Kinan is ordering it",
+  "slOrderedByKinan": "Ordered by Kinan",
+  "slBeingPrepared": "Being prepared",
+  "slShippedToTheCustomer": "Shipped to the customer",
+  "slKinanIsReplacingTheSupplierOrder": "Kinan is replacing the supplier order",
+  "slToBuyManuallyFromTheSupplier": "To buy manually from the supplier",
+  "slBoughtWaitingForSupplierShipment": "Bought — waiting for supplier shipment",
+  "slSubmitting": "Submitting",
+  "slBeingCreated": "Being created",
+  "slAwaitingSellerPayment": "Awaiting seller payment",
+  "slPaidAwaitingSupplierShipment": "Paid, awaiting supplier shipment",
+  "slShippedToWarehouse": "Shipped to warehouse",
+  "slClosed": "Closed",
+  "slCreationFailed": "Creation failed",
+  "slToOrderOnAliexpress": "To order on AliExpress",
+  "slOrderedPayItOnAliexpress": "Ordered — pay it on AliExpress",
+  "slPaidAliexpressPreparing": "Paid — AliExpress preparing",
+  "slCancelledOnAliexpress": "Cancelled on AliExpress",
+  "slToOrderOnCj": "To order on CJ",
+  "slCreatedOnCjWaitingForPayment": "Created on CJ — waiting for payment",
+  "slPaidCjIsPreparingIt": "Paid — CJ is preparing it",
+  "slCancelledOnCj": "Cancelled on CJ",
+  "slToOrderOnBanggood": "To order on Banggood",
+  "slCreatedOnBanggoodPayItOnBanggoodComApiorderlist": "Created on Banggood — pay it on banggood.com → ApiOrderList",
+  "slPaidBanggoodIsPreparingIt": "Paid — Banggood is preparing it",
+  "slCancelledOnBanggood": "Cancelled on Banggood",
+  "slKinanIsHandlingIt": "Kinan is handling it",
+  "addProduct": "Add product",
+  "importOnWeb": "Import from a supplier link (website)",
+  "orderCost": "cost ¥{cost}",
+  "@orderCost": {
+    "placeholders": {
+      "cost": {
+        "type": "String"
+      }
+    }
+  }
 }

@@ -78,7 +78,7 @@ Add `packages/kinan_core` to both CI workflows' `paths`.
 | S-07 | `statement.pdf` | `GET /api/seller/statement.pdf?from&to` (Bearer) | Download + share sheet, like the buyer invoice PDF. |
 | S-08 | `#/manual` manual product | `POST /api/seller/products/manual`, `PUT …/:id/manual` | Text fields only first; photos need S-12. |
 | S-09 | iOS privacy manifest + flavors (CX-S02) | — | Needs Xcode/Mac. `PrivacyInfo.xcprivacy` in Runner target; schemes per `mobile/docs/FLAVORS.md`. |
-| S-10 | Screenshots (CX-S03) | — | `seller/tool/qa` like `mobile/tool/qa/native_shots_test.dart`; EN/AR, light/dark, vs seller.html at 390 px. Save to `reports/screenshots/seller_*.jpg`. |
+| S-10 | Screenshots (CX-S03) — ✅ done (reports/screenshots/cmp_seller_*.jpg, reports/11_SELLER_APP.md §9) | — | `seller/tool/qa` like `mobile/tool/qa/native_shots_test.dart`; EN/AR, light/dark, vs seller.html at 390 px. Save to `reports/screenshots/seller_*.jpg`. |
 
 **Needs the owner's approval first — prepare a plan in the report, do not wire:**
 - S-11 `POST /api/seller/orders/:id/pay` and `/sync` (pays a supplier — money).

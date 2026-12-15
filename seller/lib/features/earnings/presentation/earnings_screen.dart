@@ -66,34 +66,42 @@ class _Body extends ConsumerWidget {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         SellerPageHead(t.earningsTitle),
-        GridView.count(
-          crossAxisCount: 2,
-          shrinkWrap: true,
-          physics: const NeverScrollableScrollPhysics(),
-          mainAxisSpacing: AppSpacing.md,
-          crossAxisSpacing: AppSpacing.md,
-          childAspectRatio: 1.6,
-          children: [
-            for (final (i, (label, amount)) in tiles.indexed)
-              KPanel(
-                key: Key('earn.$i'),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: [
-                    Text(
-                      label,
-                      maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
-                      style: type.body(size: 12, color: k.muted),
+        // Rows sized by their content (not a fixed aspect ratio), so long labels and
+        // large text settings never overflow a tile.
+        for (var r = 0; r < tiles.length; r += 2)
+          Padding(
+            padding: EdgeInsetsDirectional.only(top: r == 0 ? 0 : AppSpacing.md),
+            child: IntrinsicHeight(
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  for (var i = r; i < r + 2; i++) ...[
+                    if (i > r) const SizedBox(width: AppSpacing.md),
+                    Expanded(
+                      child: i >= tiles.length
+                          ? const SizedBox.shrink()
+                          : KPanel(
+                              key: Key('earn.$i'),
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                mainAxisAlignment: MainAxisAlignment.center,
+                                children: [
+                                  Text(tiles[i].$1, style: type.body(size: 12, color: k.muted)),
+                                  const SizedBox(height: 4),
+                                  FittedBox(
+                                    fit: BoxFit.scaleDown,
+                                    alignment: AlignmentDirectional.centerStart,
+                                    child: Text(formatMoney(tiles[i].$2), style: type.display(size: 26, color: i == 1 ? k.ok : null)),
+                                  ),
+                                ],
+                              ),
+                            ),
                     ),
-                    const SizedBox(height: 4),
-                    Text(formatMoney(amount), style: type.h2.copyWith(color: i == 1 ? k.jade : null)),
                   ],
-                ),
+                ],
               ),
-          ],
-        ),
+            ),
+          ),
         const SizedBox(height: AppSpacing.lg),
         KPanel(
           child: Column(

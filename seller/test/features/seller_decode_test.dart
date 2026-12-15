@@ -10,6 +10,9 @@ import 'package:kinan_seller/features/earnings/data/seller_earnings_repository_i
 import 'package:kinan_seller/features/orders/data/seller_orders_repository_impl.dart';
 import 'package:kinan_seller/features/products/data/seller_products_repository_impl.dart';
 import 'package:kinan_seller/features/products/domain/product_prices.dart';
+import 'package:flutter/widgets.dart' show Locale;
+import 'package:kinan_seller/l10n/seller_localizations.dart';
+import 'package:kinan_seller/l10n/server_labels.dart';
 import 'package:kinan_core/core/money/money.dart';
 import 'package:kinan_core/core/network/kinan_api_client.dart';
 
@@ -159,5 +162,14 @@ void main() {
     expect(statementRange(StatementPeriod.thisYear, jan), (DateTime.utc(2027, 1, 1), DateTime.utc(2027, 1, 15)));
     expect(statementRange(StatementPeriod.lastMonth, DateTime.utc(2028, 3, 1)).$2, DateTime.utc(2028, 2, 29));
     expect(isoDay(DateTime.utc(2027, 3, 5)), '2027-03-05');
+  });
+
+  test('server status labels are translated like the website, unknown ones are shown as sent', () {
+    final ar = lookupSellerLocalizations(const Locale('ar'));
+    final en = lookupSellerLocalizations(const Locale('en'));
+    expect(serverLabel(ar, 'Delivered'), 'تم التوصيل');
+    expect(serverLabel(ar, 'Shipped'), 'تم الشحن');
+    expect(serverLabel(en, 'Delivered'), 'Delivered');
+    expect(serverLabel(ar, 'Something new'), 'Something new');
   });
 }

@@ -281,6 +281,18 @@ void main() {
     expect(find.text('—'), findsOneWidget, reason: 'no conversion without views');
   });
 
+  testWidgets('dashboard "Add product" offers the catalogue, a manual product and the website import', (tester) async {
+    final app = SellerTestApp(backend(), session: const AuthTokens(accessToken: 'tok-1'));
+    addTearDown(app.dispose);
+    await app.pump(tester);
+    await tester.scrollUntilVisible(find.byKey(const Key('dashboard.add')), 200, scrollable: inTab<DashboardScreen>());
+    await tester.tap(find.byKey(const Key('dashboard.add')));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('add.catalog')), findsOneWidget);
+    expect(find.byKey(const Key('add.manual')), findsOneWidget);
+    expect(find.byKey(const Key('add.web')), findsOneWidget);
+  });
+
   testWidgets('the dashboard still works when the numbers cannot be loaded', (tester) async {
     final app = SellerTestApp(
       backend(extra: (o) => o.uri.path == '/api/seller/stats' ? json(500, {'error': 'boom'}) : null),

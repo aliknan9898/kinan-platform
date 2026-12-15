@@ -15,7 +15,15 @@ class SellerBrand extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final k = context.k;
-    final style = TextStyle(fontFamily: KinanFonts.display, fontWeight: FontWeight.w700, fontSize: 20, height: 1.1, color: k.ink);
+    final style = TextStyle(
+      fontFamily: KinanFonts.display,
+      // "البائع" in Arabic: the display font has no Arabic letters.
+      fontFamilyFallback: KinanFonts.bodyFallback,
+      fontWeight: FontWeight.w700,
+      fontSize: 20,
+      height: 1.1,
+      color: k.ink,
+    );
     return Semantics(
       label: SellerLocalizations.of(context).appTitle,
       header: true,

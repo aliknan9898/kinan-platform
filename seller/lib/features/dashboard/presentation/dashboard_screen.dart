@@ -14,6 +14,7 @@ import '../../../routing/seller_tab.dart';
 import '../../auth/domain/seller_account.dart';
 import '../../auth/seller_auth_module.dart';
 import '../../orders/presentation/order_card.dart';
+import '../../products/products_module.dart';
 import '../dashboard_module.dart';
 import '../domain/seller_dashboard.dart';
 
@@ -76,6 +77,11 @@ class _Body extends ConsumerWidget {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         SellerPageHead(t.hello(shop?.name ?? ''), subtitle: t.helloSub),
+        Align(
+          alignment: AlignmentDirectional.centerStart,
+          child: KButton(key: const Key('dashboard.add'), label: t.addProduct, onPressed: () => openAddProduct(context, ref)),
+        ),
+        const SizedBox(height: AppSpacing.md),
         if (shop?.status == ShopStatus.paused) SellerBanner(title: t.bannerPaused, body: t.bannerPausedBody, tone: k.warn),
         if (shop?.status == ShopStatus.suspended) SellerBanner(title: t.bannerSuspended, body: t.bannerSuspendedBody, tone: k.bad),
         GridView.count(
@@ -105,7 +111,7 @@ class _Body extends ConsumerWidget {
                     FittedBox(
                       fit: BoxFit.scaleDown,
                       alignment: AlignmentDirectional.centerStart,
-                      child: Text(kpi.$2, style: type.h2.copyWith(color: kpi.$4)),
+                      child: Text(kpi.$2, style: type.display(size: 26, color: kpi.$4)),
                     ),
                   ],
                 ),
@@ -120,7 +126,7 @@ class _Body extends ConsumerWidget {
             children: [
               Row(
                 children: [
-                  Expanded(child: Text(t.attention, style: type.h3)),
+                  Expanded(child: Text(t.attention, style: type.display(size: 20))),
                   if (open > 0) Text(t.attnOpen(open), style: type.body(size: 12, color: k.muted)),
                 ],
               ),
@@ -152,7 +158,7 @@ class _Body extends ConsumerWidget {
             children: [
               Row(
                 children: [
-                  Expanded(child: Text(t.recentOrders, style: type.h3)),
+                  Expanded(child: Text(t.recentOrders, style: type.display(size: 20))),
                   TextButton(onPressed: () => go(SellerTab.orders), child: Text(t.seeAll)),
                 ],
               ),
@@ -231,7 +237,7 @@ class _StatsPanel extends ConsumerWidget {
               crossAxisAlignment: WrapCrossAlignment.center,
               spacing: AppSpacing.sm,
               children: [
-                Text(t.statsTitle, style: type.h3),
+                Text(t.statsTitle, style: type.display(size: 20)),
                 Text(t.statsLine(st.views, st.orders, formatMoney(st.revenue)), style: type.body(size: 13, color: k.muted)),
               ],
             ),

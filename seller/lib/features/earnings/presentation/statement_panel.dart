@@ -124,7 +124,7 @@ class _StatementPanelState extends ConsumerState<StatementPanel> {
           Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text(t.statementTitle, style: type.h3),
+              Text(t.statementTitle, style: type.display(size: 20)),
               const SizedBox(height: 4),
               Text(t.statementBody, style: type.body(size: 13, color: k.muted)),
             ],

@@ -51,7 +51,7 @@
 - الأيقونات من `public/assets/icon-seller-512.png` (أيقونة iOS 1024 مكبّرة من 512 — يُفضّل ملف مصدر 1024 أصلي).
 
 ## 6. الاختبارات (نتائج فعلية)
-- `seller/`: `flutter analyze` → No issues · `flutter test` → **33 ناجحة** (21 اختبار واجهة كامل عبر محوّل HTTP وهمي + 12 اختبار فكّ JSON والفترات وتحويل الأسعار) — آخر تحديث بعد S-08 · `check_seller_compliance.py` → ناجح.
+- `seller/`: `flutter analyze` → No issues · `flutter test` → **35 ناجحة** (22 اختبار واجهة كامل عبر محوّل HTTP وهمي + 13 اختبار فكّ JSON والفترات وتحويل الأسعار وترجمة حالات الخادم) — آخر تحديث بعد S-10 · `check_seller_compliance.py` → ناجح.
 - `mobile/` بعد تعديل `app_colors.dart` (إضافة `jadeInk`/`jadeSoft` إلى `copyWith`): `flutter analyze` → No issues · `flutter test` → **159 ناجحة** (بعد دمج أعمال Codex الأخيرة على الفرع).
 - لم يُبنَ APK/AAB/IPA: تنزيل Android SDK محجوب في هذه البيئة (`dl.google.com` 403)، ولا يوجد Mac. لا ادّعاء ببناء ناجح.
 - أُضيف `.github/workflows/seller-ci.yml` (تحليل + اختبارات + فحص الامتثال عند كل push لفرع غير main؛ لا يبني ولا يوقّع).
@@ -59,7 +59,7 @@
 ## 7. مخاطر معروفة
 1. **الإضافات المنقولة على iOS:** لأن التطبيق يعتمد على `mobile` كاملة، تُربط إضافات لا يستخدمها (image_picker، firebase_messaging، flutter_stripe، google_sign_in، sign_in_with_apple). قد يطلب فحص Apple الآلي نصوص أذونات (مثل `NSCameraUsageDescription`) أو يسأل عن Sign in with Apple. الحل الصحيح: فصل `mobile/lib/core` إلى حزمة مشتركة بلا إضافات (`packages/kinan_core`) — مهمة CX-S01.
 2. ملف `PrivacyInfo.xcprivacy` للبائع لم يُضف (يحتاج Xcode لإضافته إلى المشروع) — CX-S02.
-3. لم يُختبر على جهاز أو محاكي حقيقي؛ لقطات المقارنة البصرية مع الموقع لم تُلتقط بعد للبائع — CX-S03.
+3. لم يُختبر على جهاز أو محاكي حقيقي. لقطات المقارنة البصرية التُقطت (القسم 9) لكن في بيئة اختبار Flutter وليس على هاتف.
 4. تأثير الإنتاج: **لا يوجد**. لم يُغيَّر الخادم ولا قاعدة البيانات في هذه المهمة.
 
 ## 8. قرارات تحتاج موافقتك
@@ -142,3 +142,27 @@ Running Gradle task 'assembleProdRelease'...                       42.8s
 - **N-02** — Plugin-free kinan_core plus device adapters. Both packages analyzed cleanly and both app suites passed (159 + 16). Gradle found nine redundant removals. After removal the merged seller manifest contains INTERNET and the app-scoped receiver guard only. No post-extraction APK claimed.
 
 - **N-03** — Local host lacks KVM and an Android device. Branch-only API 34 CI runs a dev-server catalogue check then the fixture checkout journey stopping before submission. Device result: first run (5f345f1) failed — the cart quantity stepper overflowed by 31 px on the emulator; fixed in 8889c08; re-run 49391455534 on the API 34 emulator: **2/2 passed** (catalogue from the isolated local server; home → checkout, stopping before the order).
+
+## 9. المقارنة البصرية مع seller.html (S-10)
+طريقة فعلية قابلة للتكرار، على خادم محلي فقط (بلا قاعدة إنتاج):
+- `seller/tool/qa/seed_seller_backend.js` يملأ مجلد بيانات JSON مؤقتًا بمتجر تجريبي "Casanova Home" (5 منتجات بحالات مختلفة، 4 منتجات كتالوج كنان، 3 طلبات، رسالتان، رصيد). يرفض العمل إذا كان `DATABASE_URL` مضبوطًا أو المجلد غير فارغ.
+- `seller/tool/qa/web_shots.js` يلتقط الموقع بـ Playwright بعرض 390 px؛ `seller/tool/qa/native_shots_test.dart` يلتقط التطبيق عبر HTTP حقيقي إلى الخادم المحلي نفسه (لا يعمل إلا مع `KINAN_QA_BACKEND` محلي)؛ `pair_shots.py` يضعهما جنبًا إلى جنب.
+- النتائج في `reports/screenshots/cmp_seller_*.jpg` (يسار الموقع، يمين التطبيق): dashboard، dashboard_ar، dashboard_dark، products، products_ar، orders، earnings، catalog، settings، edit.
+
+**فروقات وُجدت وأُصلحت في هذه المهمة:**
+- "البائع" في الشعار كان يظهر مربعات بالعربية ← خط احتياطي عربي.
+- حالات الطلب والمورّد كانت بالإنجليزية في الواجهة العربية ← 37 نصًّا من الخادم تُترجم (`lib/l10n/server_labels.dart`، العربية من `public/assets/i18n.js` حيث وُجدت).
+- التواريخ العربية بأرقام هندية والموقع بأرقام لاتينية ← أرقام لاتينية.
+- أرقام المؤشرات والعناوين أصغر وأنحف من الموقع ← نفس الحجم والوزن.
+- "متاح للسحب" بلون بنفسجي ← أخضر مثل الموقع.
+- زر "إضافة منتج" في اللوحة غير موجود ← أضيف (كتالوج كنان / منتج يدوي / استيراد على الموقع).
+- سطر "التكلفة ¥" في بطاقة الطلب غير موجود ← أضيف؛ عناوين الطلبات صارت سطرين.
+- بطاقات الأرصدة كانت بارتفاع ثابت وتفيض بالخط الكبير ← ارتفاع حسب المحتوى.
+
+**فروقات مقبولة/معلّقة:**
+- بانر "اربط حساب المورد" وبطاقة "البيع على eBay" غير موجودين في التطبيق ← S-11 / S-14 تحتاج موافقتك.
+- مسار المال قائمة في التطبيق وبطاقات في الموقع؛ حسابات الدفع والسحب وجدول السجل على الموقع (S-13).
+- المنتجات: "إزالة من المتجر" لكل منتج بدل التحديد الجماعي في الموقع.
+- شريط "DEV" المائل يظهر في نسخ التطوير فقط، لا في prod.
+- لقطات الموقع كاملة الطول تُظهر شريط التنقل الثابت في وسط الصفحة (أثر طريقة الالتقاط).
+

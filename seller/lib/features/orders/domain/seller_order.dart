@@ -37,7 +37,11 @@ class SellerOrder {
     this.placedAt,
     this.purchase,
     this.purchaseStatuses = const [],
+    this.costCny,
   });
+
+  /// What this seller's lines cost at the supplier, in yuan (website "cost ¥…"); absent or 0 when unknown.
+  final num? costCny;
 
   final String id;
   final String status;

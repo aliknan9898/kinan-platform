@@ -885,4 +885,126 @@ class SellerLocalizationsAr extends SellerLocalizations {
 
   @override
   String get editDetails => 'تعديل العنوان والوصف والصور';
+
+  @override
+  String get slAwaitingPayment => 'بانتظار الدفع';
+
+  @override
+  String get slPaid => 'مدفوع';
+
+  @override
+  String get slPreparingYourOrder => 'تجهيز طلبك';
+
+  @override
+  String get slQualityCheck => 'فحص الجودة';
+
+  @override
+  String get slReadyToShip => 'جاهز للشحن';
+
+  @override
+  String get slShipped => 'تم الشحن';
+
+  @override
+  String get slDelivered => 'تم التوصيل';
+
+  @override
+  String get slCancelled => 'ملغى';
+
+  @override
+  String get slRefunded => 'تم الاسترداد';
+
+  @override
+  String get slNeedsAttention => 'يحتاج متابعة';
+
+  @override
+  String get slKinanIsOrderingIt => 'كنان تطلبه الآن';
+
+  @override
+  String get slOrderedByKinan => 'طلبته كنان';
+
+  @override
+  String get slBeingPrepared => 'قيد التجهيز';
+
+  @override
+  String get slShippedToTheCustomer => 'شُحن إلى الزبون';
+
+  @override
+  String get slKinanIsReplacingTheSupplierOrder => 'كنان تستبدل طلب المورد';
+
+  @override
+  String get slToBuyManuallyFromTheSupplier => 'ستشتريه كنان من المورد';
+
+  @override
+  String get slBoughtWaitingForSupplierShipment => 'تم الشراء — بانتظار شحن المورد';
+
+  @override
+  String get slSubmitting => 'قيد الإرسال';
+
+  @override
+  String get slBeingCreated => 'قيد الإنشاء';
+
+  @override
+  String get slAwaitingSellerPayment => 'بانتظار دفع البائع';
+
+  @override
+  String get slPaidAwaitingSupplierShipment => 'مدفوع، بانتظار شحن المورد';
+
+  @override
+  String get slShippedToWarehouse => 'شُحن إلى المستودع';
+
+  @override
+  String get slClosed => 'مغلق';
+
+  @override
+  String get slCreationFailed => 'تعذّر الإنشاء';
+
+  @override
+  String get slToOrderOnAliexpress => 'للطلب من علي إكسبرس';
+
+  @override
+  String get slOrderedPayItOnAliexpress => 'طُلب — ادفعه على علي إكسبرس';
+
+  @override
+  String get slPaidAliexpressPreparing => 'مدفوع — علي إكسبرس يجهّزه';
+
+  @override
+  String get slCancelledOnAliexpress => 'أُلغي على علي إكسبرس';
+
+  @override
+  String get slToOrderOnCj => 'للطلب من CJ';
+
+  @override
+  String get slCreatedOnCjWaitingForPayment => 'أُنشئ على CJ — بانتظار الدفع';
+
+  @override
+  String get slPaidCjIsPreparingIt => 'مدفوع — CJ تجهّزه';
+
+  @override
+  String get slCancelledOnCj => 'أُلغي على CJ';
+
+  @override
+  String get slToOrderOnBanggood => 'للطلب من Banggood';
+
+  @override
+  String get slCreatedOnBanggoodPayItOnBanggoodComApiorderlist => 'أُنشئ على Banggood — ادفعه على banggood.com ← ApiOrderList';
+
+  @override
+  String get slPaidBanggoodIsPreparingIt => 'مدفوع — Banggood تجهّزه';
+
+  @override
+  String get slCancelledOnBanggood => 'أُلغي على Banggood';
+
+  @override
+  String get slKinanIsHandlingIt => 'كنان تتابعه';
+
+  @override
+  String get addProduct => 'إضافة منتج';
+
+  @override
+  String get importOnWeb => 'استيراد من رابط مورد (على الموقع)';
+
+  @override
+  String orderCost(String cost) {
+    return 'التكلفة ¥$cost';
+  }
 }

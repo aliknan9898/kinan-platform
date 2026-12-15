@@ -63,6 +63,7 @@ class SellerOrdersRepositoryImpl implements SellerOrdersRepository {
           ),
       ],
       revenue: m(r, 'revenue'),
+      costCny: r.numOrNull('cost_cny'),
       purchaseStatuses: [for (final x in r.objects('purchases')) x.strOrNull('status') ?? ''],
       purchase: p == null
           ? null

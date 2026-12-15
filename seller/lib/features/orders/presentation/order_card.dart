@@ -1,7 +1,7 @@
 // Copyright (c) 2026 Ali Almadhoun Mohammed Kinan. All rights reserved.
 // Proprietary and confidential. See LICENSE.
 
-import 'package:intl/intl.dart' show DateFormat;
+import 'package:intl/intl.dart' show DateFormat, NumberFormat;
 import 'package:kinan_core/core/theme/app_colors.dart';
 import 'package:kinan_core/core/theme/app_theme.dart';
 import 'package:kinan_core/core/ui/kinan_ui.dart';
@@ -9,6 +9,7 @@ import 'package:kinan_core/core/ui/widgets.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../l10n/seller_localizations.dart';
+import '../../../l10n/server_labels.dart';
 import '../domain/seller_order.dart';
 import 'order_messages.dart';
 
@@ -62,10 +63,11 @@ class _SellerOrderCardState extends State<SellerOrderCard> {
     final pic = o.lines.map((l) => l.imageUrl).nonNulls.firstOrNull;
     final pills = <Widget>[
       if (p != null && p.direct)
-        KPill(p.statusLabel, tone: _purchaseTone(p))
+        KPill(serverLabel(t, p.statusLabel), tone: _purchaseTone(p))
       else ...[
-        KPill(o.statusLabel, tone: _orderTone(o.status)),
-        if (p != null) KPill(p.manual ? p.statusLabel : t.supplierStatus(p.statusLabel), tone: _purchaseTone(p)),
+        KPill(serverLabel(t, o.statusLabel), tone: _orderTone(o.status)),
+        if (p != null)
+          KPill(p.manual ? serverLabel(t, p.statusLabel) : t.supplierStatus(serverLabel(t, p.statusLabel)), tone: _purchaseTone(p)),
       ],
     ];
     return Theme(
@@ -106,9 +108,9 @@ class _SellerOrderCardState extends State<SellerOrderCard> {
                                 ),
                             ],
                           ),
-                          maxLines: 1,
+                          maxLines: 2,
                           overflow: TextOverflow.ellipsis,
-                          style: type.body(size: 14, weight: FontWeight.w600),
+                          style: type.body(size: 14, weight: FontWeight.w700),
                         ),
                         Text(
                           [
@@ -122,10 +124,17 @@ class _SellerOrderCardState extends State<SellerOrderCard> {
                     ),
                   ),
                   const SizedBox(width: AppSpacing.sm),
-                  Text(
-                    formatMoney(o.revenue),
-                    key: Key('order.${o.id}.revenue'),
-                    style: type.body(size: 14, weight: FontWeight.w700),
+                  Column(
+                    crossAxisAlignment: CrossAxisAlignment.end,
+                    children: [
+                      Text(
+                        formatMoney(o.revenue),
+                        key: Key('order.${o.id}.revenue'),
+                        style: type.body(size: 14, weight: FontWeight.w700),
+                      ),
+                      if ((o.costCny ?? 0) > 0)
+                        Text(t.orderCost(NumberFormat('#,##0.##', 'en_US').format(o.costCny)), style: type.body(size: 12, color: k.muted)),
+                    ],
                   ),
                 ],
               ),
