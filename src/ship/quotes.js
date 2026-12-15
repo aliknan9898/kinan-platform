@@ -7,11 +7,13 @@
  * A provider is { id, quote(shipment, { signal }) → [{ code, carrier, service, cost_minor, currency, days_min, days_max,
  * pickup, tracked }] }. A provider that fails or is slow never hides the others. Nothing is stored and nothing is booked here.
  *
- * KINAN_SHIP_MODE: anything but "demo" keeps the app switched off (404), so merging this code cannot publish invented prices.
+ * Only example carriers exist so far, so customers never get in: /ship answers 404 except for signed-in staff while the
+ * preview is on (Admin → Kinan Ship), or for everyone on a development machine with KINAN_SHIP_MODE=demo.
  */
 const countries = require('../countries');
 const { httpError } = require('../auth');
 const { isEU } = require('../services/taxes');
+const settings = require('./settings');
 
 const CURRENCY = 'EUR';
 const TIMEOUT_MS = 8000;
@@ -20,18 +22,20 @@ const VOLUMETRIC_DIVISOR = 5000; // cm³ per kg, the usual courier rule; live pr
 // Origins the shop does not deliver to but goods are sent from
 const EXTRA = [['CN', 'China', 'الصين'], ['HK', 'Hong Kong', 'هونغ كونغ']];
 
-const mode = () => (process.env.KINAN_SHIP_MODE === 'demo' ? 'demo' : 'off');
-const enabled = () => mode() !== 'off';
-const providers = () => (mode() === 'demo' ? [require('./demoProvider')] : []);
+const PREVIEW_ROLES = new Set(['admin', 'procurement', 'finance', 'support', 'warehouse']);
+const openToAll = () => process.env.KINAN_SHIP_MODE === 'demo';
+const enabledFor = (user) => openToAll() || (settings.get().preview && PREVIEW_ROLES.has(user?.role));
+const providers = () => [require('./demoProvider')];
+const services = () => providers().flatMap((p) => p.services().map((s) => ({ ...s, id: `${p.id}:${s.code}`, demo: Boolean(p.demo) })));
 
 function shipCountries() {
   const list = countries.publicMarkets().map(([code, en, ar]) => [code, en, ar]);
   return [...list, ...EXTRA.filter(([code]) => !list.some(([c]) => c === code))];
 }
 
-function marginPct() {
-  const n = Number(process.env.KINAN_SHIP_MARGIN_PCT || 0);
-  return Number.isFinite(n) && n >= 0 && n <= 100 ? n : 0;
+/** Kinan's profit in cents: the percentage (rounded up) or the minimum, whichever is higher. */
+function profitMinor(cost, { margin_pct: pct, min_profit_minor: min }) {
+  return Math.max(Math.ceil(Math.round(cost * pct * 100) / 10000), min);
 }
 
 const text = (v, max) => String(v ?? '').replace(/[\u0000-\u001f\u007f]/g, ' ').trim().slice(0, max);
@@ -93,27 +97,47 @@ async function ask(provider, shipment, timeoutMs) {
   } finally { clearTimeout(timer); }
 }
 
-/** Offers for a shipment, cheapest first. Kinan's cost and margin are never part of the answer. */
-async function compare(body, { list = providers(), timeoutMs = TIMEOUT_MS } = {}) {
+/** Offers for a shipment, cheapest first, WITH Kinan's cost and profit: for Admin only. */
+async function compareInternal(body, { list = providers(), timeoutMs = TIMEOUT_MS } = {}) {
   const shipment = parseShipment(body);
   const settled = await Promise.allSettled(list.map((p) => ask(p, shipment, timeoutMs)));
   settled.forEach((s, i) => { if (s.status === 'rejected') console.warn(`[ship] ${list[i].id} gave no prices: ${s.reason && s.reason.message}`); });
   const failed = settled.filter((s) => s.status === 'rejected').length;
   if (list.length && failed === list.length) throw httpError(503, 'Prices are not available right now. Try again in a few minutes.');
 
-  const pct = marginPct();
-  const options = settled.flatMap((s) => (s.status === 'fulfilled' ? s.value : [])).map((x) => ({
-    id: `${x.provider}:${x.code}`, carrier: x.carrier, service: x.service, price_minor: Math.ceil(Math.round(x.cost_minor * (100 + pct) * 100) / 10000),
-    days_min: x.days_min, days_max: x.days_max, pickup: Boolean(x.pickup), tracked: Boolean(x.tracked)
-  })).sort((a, b) => a.price_minor - b.price_minor || a.days_max - b.days_max);
+  const s0 = settings.get(); const off = new Set(s0.disabled);
+  const options = settled.flatMap((s) => (s.status === 'fulfilled' ? s.value : [])).map((x) => ({ ...x, id: `${x.provider}:${x.code}` })).filter((x) => !off.has(x.id)).map((x) => {
+    const profit = profitMinor(x.cost_minor, s0);
+    return {
+      id: x.id, carrier: x.carrier, service: x.service, cost_minor: x.cost_minor, profit_minor: profit, price_minor: x.cost_minor + profit,
+      days_min: x.days_min, days_max: x.days_max, pickup: Boolean(x.pickup), tracked: Boolean(x.tracked)
+    };
+  }).sort((a, b) => a.price_minor - b.price_minor || a.days_max - b.days_max);
   const fastest = [...options].sort((a, b) => a.days_max - b.days_max || a.days_min - b.days_min || a.price_minor - b.price_minor)[0];
   return {
-    demo: mode() === 'demo', currency: CURRENCY, chargeable_kg: shipment.chargeable_kg,
+    demo: list.some((p) => p.demo), currency: CURRENCY, chargeable_kg: shipment.chargeable_kg,
     customs_expected: customsExpected(shipment.from.country, shipment.to.country), partial: failed > 0,
     options: options.map((o, i) => ({ ...o, cheapest: i === 0, fastest: o === fastest }))
   };
 }
 
-const publicConfig = () => ({ demo: mode() === 'demo', currency: CURRENCY, limits: LIMITS, countries: shipCountries() });
+/** What customers get: the same offers without Kinan's cost and profit. */
+async function compare(body, opts) {
+  const out = await compareInternal(body, opts);
+  return { ...out, options: out.options.map(({ cost_minor, profit_minor, ...o }) => o) };
+}
 
-module.exports = { mode, enabled, parseShipment, compare, publicConfig, customsExpected, shipCountries, LIMITS };
+/** Admin → Kinan Ship. */
+function adminView() {
+  const s = settings.get(); const off = new Set(s.disabled);
+  return {
+    preview: s.preview, open_to_all: openToAll(), margin_pct: s.margin_pct, min_profit_minor: s.min_profit_minor, currency: CURRENCY,
+    live_providers: providers().filter((p) => !p.demo).length, services: services().map((x) => ({ ...x, on: !off.has(x.id) })),
+    countries: shipCountries(), updated_at: s.updated_at || null, updated_by: s.updated_by || null
+  };
+}
+function saveSettings(patch, by) { settings.set(patch, by, services().map((x) => x.id)); return adminView(); }
+
+const publicConfig = () => ({ demo: providers().some((p) => p.demo), currency: CURRENCY, limits: LIMITS, countries: shipCountries() });
+
+module.exports = { enabledFor, parseShipment, compare, compareInternal, adminView, saveSettings, publicConfig, customsExpected, shipCountries, LIMITS };

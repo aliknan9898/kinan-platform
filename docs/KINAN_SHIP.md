@@ -15,22 +15,27 @@ stays as it is, as the internal staff screen.
 
 Nothing is stored, booked or paid. City and postcode are used for the comparison only.
 
-**Switch:** `KINAN_SHIP_MODE=demo` turns the preview on. With any other value `/ship` and `/api/ship/*` answer 404, so merging
-the branch does not publish example prices. Run it locally:
+**Who can open it:** customers get 404 on `/ship` and `/api/ship/*`. An admin can switch on the staff preview in Admin → Kinan
+Ship; signed-in admin, procurement, finance, support and warehouse accounts can then open `/ship`. There is no switch that opens
+it to customers while only example carriers exist. On a development machine:
 
 ```bash
-KINAN_SHIP_MODE=demo DATA_DIR=/tmp/kinan-ship npm start   # then open http://localhost:<PORT>/ship
+KINAN_SHIP_MODE=demo DATA_DIR=/tmp/kinan-ship npm start   # open to everyone on this machine: http://localhost:<PORT>/ship
 ```
 
-**Prices** are whole EUR cents. `KINAN_SHIP_MARGIN_PCT` is added to the carrier's cost; the cost and the margin are never
-returned by the API. Charged weight is the higher of real weight and volume (cm3 / 5000) for each parcel, in half-kilo steps.
+**Admin → Kinan Ship** (`public/assets/admin-ship.js`, `src/ship/settings.js`, admins only, changes are in the audit trail):
+staff preview, profit, carrier services on/off, and a price check that shows cost, profit and customer price.
+
+**Prices** are whole EUR cents. Profit is the higher of a percentage and a minimum per shipment, both 0 until an admin sets them.
+Cost and profit are returned only to admins. Charged weight is the higher of real weight and volume (cm3 / 5000) for each parcel,
+in half-kilo steps.
 
 **Customs notice** appears for every route except inside one country or between EU countries. It does not handle special
 territories (for example Northern Ireland, the Canary Islands or Livigno); the live provider must decide those.
 
 ## Adding a provider
 
-Create `src/ship/<name>Provider.js` exporting `{ id, quote(shipment, { signal }) }`, return the rows described at the top of
+Create `src/ship/<name>Provider.js` exporting `{ id, services(), quote(shipment, { signal }) }`, return the rows described at the top of
 `quotes.js`, and add it to `providers()`. Each provider has 8 seconds; one that fails is left out and the rest are shown.
 
 ## Stage 2: Eurosender sandbox
@@ -48,5 +53,5 @@ Touches money and personal data, so it needs the owner's approval before any pro
 ## Before launch (owner)
 
 - Confirm with the Malta Communications Authority whether this model needs a postal authorisation; check the UK position too.
-- Decide the margin and who pays when the carrier corrects the weight after collection.
+- Set the profit in Admin → Kinan Ship, and decide who pays when the carrier corrects the weight after collection.
 - Trademark and domain check for the name Kinan Ship.

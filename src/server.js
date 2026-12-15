@@ -1755,10 +1755,14 @@ r('POST', '/api/admin/ly/inbound/receive', LYR, async ({ req, user }) => {
   return lyInbound.receive(user, body.code, body.quantities);
 });
 
-// Kinan Ship: compare delivery offers (public; switched off unless KINAN_SHIP_MODE=demo, see docs/KINAN_SHIP.md)
-const shipOn = () => { const q = require('./ship/quotes'); if (!q.enabled()) throw httpError(404, 'Not found'); return q; };
-r('GET', '/api/ship/config', null, async () => shipOn().publicConfig());
-r('POST', '/api/ship/quotes', null, async ({ req }) => { const q = shipOn(); throttleLight(req); return q.compare(await readJson(req)); });
+// Kinan Ship: compare delivery offers (staff preview only for now, see docs/KINAN_SHIP.md)
+const shipFor = (req) => { const q = require('./ship/quotes'); let u = null; try { u = auth.authenticate(req); } catch { u = null; } return q.enabledFor(u) ? q : null; };
+const shipOn = (req) => { const q = shipFor(req); if (!q) throw httpError(404, 'Not found'); return q; };
+r('GET', '/api/admin/ship', ADMIN, async () => require('./ship/quotes').adminView());
+r('POST', '/api/admin/ship', ADMIN, async ({ req, user }) => require('./ship/quotes').saveSettings(await readJson(req), user));
+r('POST', '/api/admin/ship/check', ADMIN, async ({ req }) => require('./ship/quotes').compareInternal(await readJson(req)));
+r('GET', '/api/ship/config', null, async ({ req }) => shipOn(req).publicConfig());
+r('POST', '/api/ship/quotes', null, async ({ req }) => { const q = shipOn(req); throttleLight(req); return q.compare(await readJson(req)); });
 
 // Warehouse
 r('GET', '/api/warehouse/overview', WH, async () => ({ ...warehouse.inventory(), ...warehouse.lists() }));
@@ -1909,7 +1913,7 @@ const server = http.createServer(async (req, res) => {
         return page(res, 'warehouse-libya.html');
       }
       if (p === '/warehouse') return page(res, 'warehouse.html');
-      if ((p === '/ship' || p === '/ship/') && require('./ship/quotes').enabled()) return page(res, 'ship.html', { head: '<meta name="robots" content="noindex">' }); // preview: not for search engines yet
+      if ((p === '/ship' || p === '/ship/') && shipFor(req)) return page(res, 'ship.html', { head: '<meta name="robots" content="noindex">' }); // preview: not for search engines yet
       if (p === '/download' || p === '/apps') return page(res, 'download.html');
       if (p === '/catalogue' || p === '/catalog') return page(res, 'catalogue.html');
       if (p === '/robots.txt') { res.writeHead(200, { 'Content-Type': 'text/plain; charset=utf-8', 'Cache-Control': 'public, max-age=3600' }); return res.end(seo.robots()); }

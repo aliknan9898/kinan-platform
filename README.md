@@ -10,7 +10,7 @@ One server powers five interfaces, all in English and installable on phones as a
 | Seller Center `/seller` | Merchants: connect Taobao, import and edit products, pay purchase orders, earnings | Built |
 | Admin dashboard `/admin` | You | Built |
 | Warehouse site `/warehouse` | China warehouse staff | Built |
-| Kinan Ship `/ship` | Anyone sending a parcel: compare delivery prices and speed | Preview with example prices, off by default (`docs/KINAN_SHIP.md`) |
+| Kinan Ship `/ship` | Anyone sending a parcel: compare delivery prices and speed | Staff preview with example prices, managed in Admin → Kinan Ship, closed to customers (`docs/KINAN_SHIP.md`) |
 
 Each site is a responsive web app with its own manifest and icon, so it can be added to a phone's home screen and runs full-screen like a native app. Native store builds (App Store / Google Play) can be added later on the same API (`docs/API.md`).
 

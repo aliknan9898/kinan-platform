@@ -31,4 +31,7 @@ async function quote(shipment) {
   });
 }
 
-module.exports = { id: 'demo', quote };
+/** Every offer this provider can return, for the on/off list in Admin → Kinan Ship. */
+const services = () => SERVICES.map(({ code, carrier, service }) => ({ code, carrier, service }));
+
+module.exports = { id: 'demo', demo: true, services, quote };
