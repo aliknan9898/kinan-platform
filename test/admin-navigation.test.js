@@ -52,3 +52,10 @@ test('maintenance and delivery tools follow the existing role boundaries and use
   assert.equal(fixture({ role: 'admin' }, '#section/delivery-audit').tab, 'delivery-audit');
   assert.equal(fixture({ role: 'procurement' }, '#section/delivery-audit').hash, null);
 });
+
+test('the admin home page fits a phone: long section names wrap and the Apps menu opens inwards', () => {
+  const css = html.slice(html.indexOf('<style>'), html.indexOf('</style>'));
+  assert.match(css, /button\.btn, a\.btn, summary\.btn \{[^}]*white-space:nowrap/, 'the rule that has to be beaten');
+  assert.match(css, /\.admin-links \.admin-link \{ white-space:normal; \}/);
+  assert.match(css, /@media \(max-width:760px\) \{[^\n]*\.appsmenu \{ inset-inline:0 auto; \}/);
+});

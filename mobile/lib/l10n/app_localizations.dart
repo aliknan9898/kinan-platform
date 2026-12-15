@@ -2735,6 +2735,48 @@ abstract class AppLocalizations {
   /// **'Search by photo'**
   String get photoSearch;
 
+  /// No description provided for @assistantTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Shopping assistant'**
+  String get assistantTitle;
+
+  /// No description provided for @assistantIntro.
+  ///
+  /// In en, this message translates to:
+  /// **'Hi! Tell me what you are looking for, for example \"a gift for my mum under 30\", and I will find it in KINAN.'**
+  String get assistantIntro;
+
+  /// No description provided for @assistantHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Type a message'**
+  String get assistantHint;
+
+  /// No description provided for @assistantSend.
+  ///
+  /// In en, this message translates to:
+  /// **'Send'**
+  String get assistantSend;
+
+  /// No description provided for @photoCamera.
+  ///
+  /// In en, this message translates to:
+  /// **'Take a photo'**
+  String get photoCamera;
+
+  /// No description provided for @photoGallery.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose from gallery'**
+  String get photoGallery;
+
+  /// No description provided for @photoCameraUnavailable.
+  ///
+  /// In en, this message translates to:
+  /// **'The camera is not available on this device. Choose a photo from the gallery instead.'**
+  String get photoCameraUnavailable;
+
   /// No description provided for @photoEmpty.
   ///
   /// In en, this message translates to:

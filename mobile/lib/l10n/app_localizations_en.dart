@@ -1409,6 +1409,28 @@ class AppLocalizationsEn extends AppLocalizations {
   String get photoSearch => 'Search by photo';
 
   @override
+  String get assistantTitle => 'Shopping assistant';
+
+  @override
+  String get assistantIntro =>
+      'Hi! Tell me what you are looking for, for example \"a gift for my mum under 30\", and I will find it in KINAN.';
+
+  @override
+  String get assistantHint => 'Type a message';
+
+  @override
+  String get assistantSend => 'Send';
+
+  @override
+  String get photoCamera => 'Take a photo';
+
+  @override
+  String get photoGallery => 'Choose from gallery';
+
+  @override
+  String get photoCameraUnavailable => 'The camera is not available on this device. Choose a photo from the gallery instead.';
+
+  @override
   String get photoEmpty => 'No matching products';
 
   @override

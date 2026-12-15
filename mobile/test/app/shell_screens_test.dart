@@ -27,7 +27,7 @@ void main() {
     ],
   };
 
-  Future<TestApp> start(WidgetTester tester) async {
+  Future<TestApp> start(WidgetTester tester, {Map<String, dynamic>? home, List<String?>? sorts}) async {
     final app = TestApp((o, _) {
       final route = '${o.method} ${o.uri.path}';
       if (route == 'GET /api/buyer/addresses') {
@@ -74,9 +74,13 @@ void main() {
           {'id': 'sel_1', 'name': 'Lamp Studio'},
         ]);
       }
-      if (route == 'GET /api/catalog') return json(200, catalog);
+      if (route == 'GET /api/catalog') {
+        sorts?.add(o.uri.queryParameters['sort']);
+        return json(200, catalog);
+      }
       if (route == 'GET /api/config/public') {
         return json(200, {
+          'mobile_home': ?home,
           'fx': {
             'base': 'USD',
             'rates': {'EUR': 0.5},
@@ -90,6 +94,14 @@ void main() {
     await tester.pumpAndSettle();
     return app;
   }
+
+  testWidgets('mobile home shows the configured banner and uses the selected default sort', (tester) async {
+    final sorts = <String?>[];
+    await start(tester, home: {'en': 'Shop news', 'ar': 'أخبار', 'categories': false, 'sort': 'price_desc'}, sorts: sorts);
+    expect(find.text('Shop news'), findsOneWidget);
+    expect(sorts.last, 'price_desc');
+    expect(find.text('Desk lamp'), findsOneWidget);
+  });
 
   test('prices: symbol first, two decimals, Latin digits', () {
     expect(formatMoney(const Money(4900, 'EUR')), '€49.00');

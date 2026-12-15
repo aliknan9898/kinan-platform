@@ -18,7 +18,7 @@ class CatalogRepositoryImpl implements CatalogRepository {
   @override
   Future<CatalogPage> browse(CatalogQuery q) => _api.getObject(
     KinanPaths.catalog,
-    (r) => CatalogPage(total: r.intOrNull('total') ?? 0, items: r.objects('items').map(_card).toList()),
+    (r) => CatalogPage(total: r.intOrNull('total') ?? 0, items: r.objects('items').map(card).toList()),
     query: {
       'view': 'card',
       'offset': q.offset,
@@ -42,7 +42,7 @@ class CatalogRepositoryImpl implements CatalogRepository {
     if (ids.isEmpty) return const [];
     final page = await _api.getObject(
       KinanPaths.catalogMany,
-      (r) => r.objects('items').map(_card).toList(),
+      (r) => r.objects('items').map(card).toList(),
       query: {'ids': ids.take(60).join(','), if (country != null) 'country': country.toUpperCase()},
     );
     final byId = {for (final p in page) p.id: p};
@@ -52,13 +52,13 @@ class CatalogRepositoryImpl implements CatalogRepository {
   @override
   Future<List<ProductCard>> together(String id, {String? country}) => _api.getObject(
     KinanPaths.together(id),
-    (r) => r.objects('items').map(_card).toList(),
+    (r) => r.objects('items').map(card).toList(),
     query: {if (country != null) 'country': country.toUpperCase()},
   );
   @override
   Future<List<ProductCard>> similar(String id, {String? country}) => _api.getObject(
     KinanPaths.similar(id),
-    (r) => r.objects('items').map(_card).toList(),
+    (r) => r.objects('items').map(card).toList(),
     query: {if (country != null) 'country': country.toUpperCase()},
   );
 
@@ -159,7 +159,18 @@ class CatalogRepositoryImpl implements CatalogRepository {
   Future<StoreConfig> storeConfig() => _api.getObject(KinanPaths.configPublic, (r) {
     final deals = r.objOrNull('deals');
     final campaign = r.objOrNull('campaign');
+    final home = r.objOrNull('mobile_home');
     return StoreConfig(
+      home: MobileHome(
+        en: home?.strOrNull('en') ?? '',
+        ar: home?.strOrNull('ar') ?? '',
+        color: home?.strOrNull('color') ?? 'green',
+        sort: CatalogSort.values.firstWhere((s) => s.wire == home?.strOrNull('sort'), orElse: () => CatalogSort.newest),
+        campaign: home?.json['campaign'] != false,
+        deals: home?.json['deals'] != false,
+        departments: home?.json['departments'] != false,
+        categories: home?.json['categories'] != false,
+      ),
       paymentsPaused: r.flag('payments_paused'),
       signupsPaused: r.flag('signups_paused'),
       whatsapp: r.strOrNull('whatsapp'),
@@ -323,7 +334,8 @@ class CatalogRepositoryImpl implements CatalogRepository {
     }
   }
 
-  ProductCard _card(JsonReader c) {
+  /// One product card of a catalogue answer (also used by the shopping assistant, which answers with the same cards).
+  ProductCard card(JsonReader c) {
     final cur = c.strOrNull('currency') ?? saleCurrency;
     final images = c.strings('images');
     final eta = c.json['eta'];

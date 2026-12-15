@@ -22,7 +22,7 @@ test('logo artwork exists for the main and seller apps', () => {
 });
 
 test('web manifests reference icons that exist with the declared size', () => {
-  for (const app of ['shop', 'seller', 'admin', 'warehouse']) {
+  for (const app of ['shop', 'seller', 'admin', 'warehouse', 'ship']) {
     const m = JSON.parse(read(`assets/${app}.webmanifest`));
     assert.match(m.theme_color, /^#[0-9a-f]{6}$/i);
     for (const ic of m.icons) {
@@ -104,4 +104,15 @@ test('supplier branding is confined to adding a product in the seller UI', async
   for (const page of ['shop', 'admin', 'warehouse', 'legal/terms', 'legal/privacy']) {
     assert.doesNotMatch(read(page + '.html'), /Taobao|تاوباو/);
   }
+});
+
+test('Kinan Ship uses the navy version of the same logo everywhere', () => {
+  for (const [f, size] of [['logo-ship', 160], ['icon-ship-192', 192], ['icon-ship-512', 512], ['icon-ship-maskable-512', 512], ['apple-touch-icon-ship', 180], ['favicon-ship-48', 48]]) {
+    assert.deepStrictEqual(pngSize(`assets/${f}.png`), [size, size], f);
+  }
+  const m = JSON.parse(read('assets/ship.webmanifest'));
+  assert.ok(m.icons.every((ic) => ic.src.includes('ship')));
+  const html = read('ship.html');
+  for (const f of ['logo-ship', 'favicon-ship-48', 'apple-touch-icon-ship']) assert.ok(html.includes(`/assets/${f}.png`), f);
+  assert.doesNotMatch(html, /logo-main|favicon-48|apple-touch-icon\.png/);
 });

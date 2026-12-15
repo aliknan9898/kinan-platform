@@ -1422,6 +1422,27 @@ class AppLocalizationsAr extends AppLocalizations {
   String get photoSearch => 'البحث بالصورة';
 
   @override
+  String get assistantTitle => 'مساعد التسوق';
+
+  @override
+  String get assistantIntro => 'مرحباً! أخبرني عمّا تبحث عنه، مثلاً «هدية لأمي بأقل من 30»، وسأجده لك في KINAN.';
+
+  @override
+  String get assistantHint => 'اكتب رسالة';
+
+  @override
+  String get assistantSend => 'إرسال';
+
+  @override
+  String get photoCamera => 'التقاط صورة';
+
+  @override
+  String get photoGallery => 'اختيار من المعرض';
+
+  @override
+  String get photoCameraUnavailable => 'الكاميرا غير متاحة على هذا الجهاز. اختر صورة من المعرض بدلاً من ذلك.';
+
+  @override
   String get photoEmpty => 'لا توجد منتجات مطابقة';
 
   @override

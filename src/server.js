@@ -9,6 +9,7 @@ const jobMemory = require('./jobMemory');
 const { config, configProblems } = require('./config');
 const db = require('./db');
 const auth = require('./auth');
+const mobileHome = require('./services/mobileHome');
 const appControl = require('./services/appControl');
 const sellerAuth = require('./taobao/sellerAuth');
 const catalog = require('./services/catalog');
@@ -115,7 +116,7 @@ function pageTemplate(name) {
   pageTemplates.set(name, { mtime, html });
   return html;
 }
-function page(res, file, { stripe: withStripe = false, head = '', title = '', body = '' } = {}) {
+function page(res, file, { stripe: withStripe = false, head = '', title = '', body = '', edit = null } = {}) {
   // Customer pages may load analytics tools (only after the visitor accepts cookies)
   const an = ['shop.html', 'download.html'].includes(file) ? seo.analyticsCsp() : { script: '', connect: '' };
   // Stripe.js loads from js.stripe.com and its *.js.stripe.com subdomains (see Stripe's CSP guide)
@@ -128,6 +129,7 @@ function page(res, file, { stripe: withStripe = false, head = '', title = '', bo
   });
   // Reuse unchanged HTML templates instead of blocking the event loop with disk I/O on every page request.
   let html = pageTemplate(file);
+  if (edit) html = edit(html);
   const meta = ['shop.html', 'download.html', 'about.html', 'about-en.html'].includes(file) ? seo.verificationMeta() : '';
   if (title) html = html.replace(/<title>[^<]*<\/title>/, `<title>${attr(title)}</title>`);
   if (/name="description"/.test(head)) html = html.replace(/<meta name="description"[^>]*>\n?/, '');
@@ -165,6 +167,19 @@ function sharePage(res, kind, id) {
     const s = shopSvc.getShop(id);
     return page(res, 'shop.html', { stripe: true, title: `${s.name} — Kinan Shop`, body: seo.ssrList({ title: s.name, intro: s.description, seller_id: s.id }), head: shareHead({ title: `${s.name} on Kinan Shop`, description: s.description || `${s.products} products, delivered to your door with tracking.`, image: s.cover || s.logo, url: `/s/${s.id}`, hash: `#/s/${s.id}` }) });
   } catch { return page(res, 'shop.html', { stripe: true, head: '<meta name="robots" content="noindex">' }); } // unavailable product or shop: not a copy of the homepage for search engines
+}
+
+const DOWNLOAD_APPS = {
+  shop: { name: 'Kinan Shop', favicon: '/assets/favicon-48.png', touch: '/assets/apple-touch-icon.png' },
+  seller: { name: 'Kinan Seller', favicon: '/assets/favicon-seller-48.png', touch: '/assets/apple-touch-icon-seller.png' },
+  ship: { name: 'Kinan Ship', favicon: '/assets/favicon-ship-48.png', touch: '/assets/apple-touch-icon-ship.png' }
+};
+/** download.html holds a block for every app; only the requested app's blocks are sent. */
+function downloadPage(res, key) {
+  const app = DOWNLOAD_APPS[key];
+  return page(res, 'download.html', { edit: (html) => html
+    .replace(/<!--app:(\w+)-->([\s\S]*?)<!--\/app:\1-->/g, (m, k, block) => (k === key ? block : ''))
+    .replaceAll('{{app}}', app.name).replaceAll('{{key}}', key).replaceAll('{{favicon}}', app.favicon).replaceAll('{{touch}}', app.touch) });
 }
 
 // Cache busting: every /assets/*.css|js link in a page gets ?v=<content hash>, so phones pick up
@@ -577,7 +592,7 @@ const shippingQuote = async (b) => {
   return { ...q, ...pricedOut, ...consOut, ...deliveryOut, fee: Math.round((q.fee + extraFee) * 100) / 100, free_shipping: fe, ...(c ? { cj: c } : {}), ...(g ? { banggood: g } : {}), ...impOut, days: q.fee ? q.days : c?.days || g?.days || q.days, note: extraFee ? undefined : q.note, ...(bundle.amount ? { bundle_discount: bundle.amount } : {}) };
 };
 r('POST', '/api/shipping/quote', null, async ({ req }) => shippingQuote(await readJson(req)));
-r('GET', '/api/config/public', null, async () => ({ app_giftcards_purchase: process.env.APP_GIFTCARDS_PURCHASE !== '0', payments_paused: process.env.PAYMENTS_PAUSED === '1' || appControl.get().checkout === false, signups_paused: appControl.get().signups === false, currency: config.currency, shipping_flat: config.shippingFlat, payments: stripe.demoMode() ? 'demo' : 'stripe', stripe_publishable_key: config.stripePublishableKey || null, cny_rate: config.cnyRate, google_signin: google.enabled(), google_native: require('./nativeAuth').googleEnabled(), apple_signin: require('./nativeAuth').appleEnabled(), facebook_signin: facebook.enabled(), phone_signin: phoneAuth.enabled(), aliexpress: { import: aliexpress.apiReady(), delivery_days: config.aliexpress.deliveryDays }, cj: require('./cj/client').enabled(), banggood: require('./banggood/client').enabled(), taobao_kinan: sellerAuth.platformConnected(), ai: require('./services/ai').enabled(), deals: require('./services/deals').publicDeals(), campaign: require('./services/campaigns').publicInfo(), ebay_icon: (() => { const d = db.settings.get('ebay_icon'); return d ? `/brand/ebay-icon?v=${d.at}` : null; })(), free_shipping_over: require('./cj/client').enabled() ? Number(cjs.prefs().free_ship_over) || 0 : 0, points: { per_unit: require('./services/points').PER_UNIT(), value: require('./services/points').VALUE() }, collections: [...require('./services/seasonal').publicInfo(), ...require('./services/sourcing').publicDepartments()], countries: require('./countries').publicMarkets().sort((a, b) => a[1].localeCompare(b[1], 'en')), categories: shipping.CATEGORIES.map(([id, en, ar]) => ({ id, en, ar })), packaging: orders.PACKAGING, storage_days: orders.STORAGE_DAYS, fx: fx.publicRates(), currency_by_country: Object.fromEntries(COUNTRIES.map(([c]) => [c, fx.currencyFor(c)]).filter(([, v]) => v !== 'USD')), analytics: seo.analytics(), whatsapp: String(process.env.WHATSAPP_NUMBER || '').replace(/\D/g, '') || null, app_links: Object.fromEntries(Object.entries({ shop_android: process.env.SHOP_ANDROID_URL, shop_ios: process.env.SHOP_IOS_URL, seller_android: process.env.SELLER_ANDROID_URL, seller_ios: process.env.SELLER_IOS_URL }).filter(([, v]) => /^https:\/\//.test(v || ''))), brand: 'Kinan', operator: { name: config.operator.name, email: config.operator.email || null, company_number: config.operator.companyNumber || null, registered_in: config.operator.registeredIn || null, address: config.operator.address || null } }));
+r('GET', '/api/config/public', null, async () => ({ mobile_home: mobileHome.get(), app_giftcards_purchase: process.env.APP_GIFTCARDS_PURCHASE !== '0', payments_paused: process.env.PAYMENTS_PAUSED === '1' || appControl.get().checkout === false, signups_paused: appControl.get().signups === false, currency: config.currency, shipping_flat: config.shippingFlat, payments: stripe.demoMode() ? 'demo' : 'stripe', stripe_publishable_key: config.stripePublishableKey || null, cny_rate: config.cnyRate, google_signin: google.enabled(), google_native: require('./nativeAuth').googleEnabled(), apple_signin: require('./nativeAuth').appleEnabled(), facebook_signin: facebook.enabled(), phone_signin: phoneAuth.enabled(), aliexpress: { import: aliexpress.apiReady(), delivery_days: config.aliexpress.deliveryDays }, cj: require('./cj/client').enabled(), banggood: require('./banggood/client').enabled(), taobao_kinan: sellerAuth.platformConnected(), ai: require('./services/ai').enabled(), deals: require('./services/deals').publicDeals(), campaign: require('./services/campaigns').publicInfo(), ebay_icon: (() => { const d = db.settings.get('ebay_icon'); return d ? `/brand/ebay-icon?v=${d.at}` : null; })(), free_shipping_over: require('./cj/client').enabled() ? Number(cjs.prefs().free_ship_over) || 0 : 0, points: { per_unit: require('./services/points').PER_UNIT(), value: require('./services/points').VALUE() }, collections: [...require('./services/seasonal').publicInfo(), ...require('./services/sourcing').publicDepartments()], countries: require('./countries').publicMarkets().sort((a, b) => a[1].localeCompare(b[1], 'en')), categories: shipping.CATEGORIES.map(([id, en, ar]) => ({ id, en, ar })), packaging: orders.PACKAGING, storage_days: orders.STORAGE_DAYS, fx: fx.publicRates(), currency_by_country: Object.fromEntries(COUNTRIES.map(([c]) => [c, fx.currencyFor(c)]).filter(([, v]) => v !== 'USD')), analytics: seo.analytics(), whatsapp: String(process.env.WHATSAPP_NUMBER || '').replace(/\D/g, '') || null, app_links: Object.fromEntries(Object.entries({ shop_android: process.env.SHOP_ANDROID_URL, shop_ios: process.env.SHOP_IOS_URL, seller_android: process.env.SELLER_ANDROID_URL, seller_ios: process.env.SELLER_IOS_URL }).filter(([, v]) => /^https:\/\//.test(v || ''))), brand: 'Kinan', operator: { name: config.operator.name, email: config.operator.email || null, company_number: config.operator.companyNumber || null, registered_in: config.operator.registeredIn || null, address: config.operator.address || null } }));
 
 // Buyer
 const weeklyCatalogue = require('./services/weeklyCatalogue');
@@ -1542,6 +1557,8 @@ r('PATCH', '/api/admin/requests/:id', CARE, async ({ req, params }) => shopSvc.a
 // One queue of cross-app exceptions; derived from live records, staff can assign and note
 // Control centre (owner switches): maintenance for the shop / Seller Center, pause checkout or sign-ups
 r('GET', '/api/app-status', null, async () => appControl.status());
+r('GET', '/api/admin/mobile-home', ADMIN, async () => mobileHome.get());
+r('PUT', '/api/admin/mobile-home', ADMIN, async ({ req }) => mobileHome.save(await readJson(req)));
 r('GET', '/api/admin/control', ADMIN, async () => appControl.get());
 r('POST', '/api/admin/control', ADMIN, async ({ req, user }) => appControl.set(await readJson(req), user));
 // Partner API administration (owner/admin only): organisations, stores, entitlements, keys, sandbox simulation
@@ -1752,6 +1769,15 @@ r('POST', '/api/admin/ly/inbound/receive', LYR, async ({ req, user }) => {
   return lyInbound.receive(user, body.code, body.quantities);
 });
 
+// Kinan Ship: compare delivery offers (staff preview only for now, see docs/KINAN_SHIP.md)
+const shipFor = (req) => { const q = require('./ship/quotes'); let u = null; try { u = auth.authenticate(req); } catch { u = null; } return q.enabledFor(u) ? q : null; };
+const shipOn = (req) => { const q = shipFor(req); if (!q) throw httpError(404, 'Not found'); return q; };
+r('GET', '/api/admin/ship', ADMIN, async () => require('./ship/quotes').adminView());
+r('POST', '/api/admin/ship', ADMIN, async ({ req, user }) => require('./ship/quotes').saveSettings(await readJson(req), user));
+r('POST', '/api/admin/ship/check', ADMIN, async ({ req }) => require('./ship/quotes').compareInternal(await readJson(req)));
+r('GET', '/api/ship/config', null, async ({ req }) => shipOn(req).publicConfig());
+r('POST', '/api/ship/quotes', null, async ({ req }) => { const q = shipOn(req); throttleLight(req); return q.compare(await readJson(req)); });
+
 // Warehouse
 r('GET', '/api/warehouse/overview', WH, async () => ({ ...warehouse.inventory(), ...warehouse.lists() }));
 r('POST', '/api/warehouse/receive', WH, async ({ req, user }) => warehouse.receive(await readJson(req), user));
@@ -1796,7 +1822,7 @@ async function runReclassify(s) {
 /** Kinan store staff (role kinan_store) run the shop, never its money: payouts, bank details, Stripe, terms, supplier payments. */
 const STORE_STAFF_BLOCKED = /^\/api\/seller\/(payouts|payout-methods|stripe\/|terms$|verification(\/scan)?$|ebay\/(connect|disconnect)$|orders\/[^/]+\/pay$|ebay\/orders\/[^/]+\/pay$)/;
 /** Routes used by Kinan Shop customers (site and apps); errors there are shown to customers. */
-const CUSTOMER_PATH = /^\/(api\/(buyer|catalog|shops|categories|shipping|search|assistant|buyforme|auth|me|push|config|presence)(\/|$)|invoice\/)/;
+const CUSTOMER_PATH = /^\/(api\/(buyer|catalog|shops|categories|shipping|search|assistant|buyforme|auth|me|push|config|presence|ship)(\/|$)|invoice\/)/;
 const server = http.createServer(async (req, res) => {
   // HEAD = GET without the body (link checkers — banks, uptime monitors — use it). Node already leaves the body out
   // of HEAD responses (decided when the response was created), so the page is routed as a GET.
@@ -1901,7 +1927,16 @@ const server = http.createServer(async (req, res) => {
         return page(res, 'warehouse-libya.html');
       }
       if (p === '/warehouse') return page(res, 'warehouse.html');
-      if (p === '/download' || p === '/apps') return page(res, 'download.html');
+      // Staff in the preview get the app; everyone else a short "opening soon" page without any price (neither is for search engines yet)
+      if (p === '/ship' || p === '/ship/') return shipFor(req) ? page(res, 'ship.html', { head: '<meta name="robots" content="noindex">' }) : page(res, 'ship-soon.html');
+      // One download page per app: the homepage offers Kinan Shop, the seller page Kinan Seller, Kinan Ship its own app
+      if (p === '/download' || p === '/apps') return downloadPage(res, 'shop');
+      if (p === '/download/seller') return downloadPage(res, 'seller');
+      if (p === '/download/ship') {
+        if (shipFor(req)) return downloadPage(res, 'ship');
+        res.writeHead(302, { Location: '/ship', 'Cache-Control': 'no-store' }); // not open yet: the "opening soon" page
+        return res.end();
+      }
       if (p === '/catalogue' || p === '/catalog') return page(res, 'catalogue.html');
       if (p === '/robots.txt') { res.writeHead(200, { 'Content-Type': 'text/plain; charset=utf-8', 'Cache-Control': 'public, max-age=3600' }); return res.end(seo.robots()); }
       if (p === '/sitemap.xml') { res.writeHead(200, { 'Content-Type': 'application/xml; charset=utf-8', 'Cache-Control': 'public, max-age=1800' }); return res.end(seo.sitemap()); }

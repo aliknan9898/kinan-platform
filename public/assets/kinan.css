@@ -175,7 +175,6 @@ html[dir="rtl"] .tabbar .badge { left: auto; right: calc(50% + 6px); }
 html[dir="rtl"] .flip-rtl, html[dir="rtl"] .back svg { transform: scaleX(-1); }
 html[dir="rtl"] input[type="email"], html[dir="rtl"] input[type="url"], html[dir="rtl"] input[type="tel"], html[dir="rtl"] input[inputmode="url"],
 html[dir="rtl"] input[name="iban"], html[dir="rtl"] input[name="bic"], html[dir="rtl"] input[name="link"], html[dir="rtl"] input[name="source_link"], html[dir="rtl"] code { direction: ltr; text-align: right; unicode-bidi: plaintext; }
-[data-lang-toggle] { font-family: "Segoe UI", Tahoma, system-ui, sans-serif; }
 
 /* ---------- install sheet ---------- */
 .isheet-wrap { position: fixed; inset: 0; z-index: 100; background: rgba(10, 14, 30, .45); display: flex; align-items: flex-end; justify-content: center; }

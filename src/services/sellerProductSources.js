@@ -10,7 +10,6 @@ const sources = [
   { id: 'aliexpress', label: 'AliExpress', logo: '/assets/platform-aliexpress.svg', panel: 'aliexpress' },
   { id: 'cj', label: 'CJdropshipping', logo: '/assets/platform-cj.png', panel: 'cj' },
   { id: 'banggood', label: 'Banggood', logo: '/assets/platform-banggood.png', panel: 'banggood' },
-  { id: 'ebay', label: 'Sell on eBay', logo: '/assets/platform-ebay.png', panel: 'ebay' },
 ];
 
 function directory(available, ebayLogo) {

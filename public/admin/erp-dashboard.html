@@ -7,6 +7,7 @@
 <title>ERP &amp; Logistics | Kinan Admin</title>
 <link rel="stylesheet" href="/assets/fonts.css">
 <link rel="stylesheet" href="/assets/kinan.css">
+<script src="/assets/app-settings.js"></script>
 <style>
 :root { --ink: #172923; --muted: #55655e; --line: #e3e9e4; --brand: #036747; --warn: #b26a00; --bad: #b3261e; --bg: #f5f7f4; }
 * { box-sizing: border-box; }
@@ -45,7 +46,6 @@ button:disabled { opacity: .5; cursor: default; }
   <h1 data-t="title">ERP &amp; Logistics</h1>
   <nav>
     <a class="muted" href="/admin" data-t="back">← Kinan Admin</a>
-    <button class="ghost" id="lang" type="button">العربية</button>
     <button class="ghost" id="refresh" type="button" data-t="refresh">Refresh</button>
   </nav>
 </header>
@@ -102,7 +102,7 @@ const EN = {
   postings: 'postings', debit: 'Total debit', credit: 'Total credit', balancedOk: 'Balanced', balancedBad: 'NOT balanced!', none: 'Nothing here', confirm: 'Are you sure?', done: 'Done', reason: 'Reason (shown to the customer):',
   condition: 'Condition: RESELLABLE, REFURBISH or WRITE_OFF'
 };
-let lang = localStorage.getItem('kinan-erp-lang') === 'ar' ? 'ar' : 'en';
+const lang = KinanSettings.language(); // the phone's language, or the choice in Admin → Settings
 const t = (k) => (lang === 'ar' ? AR[k] : EN[k]) || k;
 const fmt = (n, cur = '£') => (n === null || n === undefined || n === '' ? '—' : `${String(n).startsWith('-') ? '−' : ''}${cur}${Math.abs(Number(n)).toFixed(2)}`);
 const el = (tag, props = {}, ...kids) => { const e = document.createElement(tag); for (const [k, v] of Object.entries(props)) { if (k === 'class') e.className = v; else if (k === 'on') e.addEventListener('click', v); else e.setAttribute(k, v); } for (const c of kids) if (c !== null && c !== undefined) e.append(c instanceof Node ? c : document.createTextNode(String(c))); return e; };
@@ -110,7 +110,6 @@ const toast = (msg) => { const b = document.querySelector('#toast'); b.textConte
 
 function applyLang() {
   document.documentElement.lang = lang; document.documentElement.dir = lang === 'ar' ? 'rtl' : 'ltr';
-  document.querySelector('#lang').textContent = lang === 'ar' ? 'English' : 'العربية';
   for (const n of document.querySelectorAll('[data-t]')) { n.dataset.en = n.dataset.en || n.textContent; n.textContent = lang === 'ar' ? (AR[n.dataset.t] || n.dataset.en) : n.dataset.en; }
 }
 
@@ -208,7 +207,6 @@ async function load() {
   if (results[1].status === 'fulfilled') renderLedger(results[1].value);
   if (results[2].status === 'fulfilled') renderRma(results[2].value);
 }
-document.querySelector('#lang').addEventListener('click', () => { lang = lang === 'ar' ? 'en' : 'ar'; localStorage.setItem('kinan-erp-lang', lang); applyLang(); load(); });
 document.querySelector('#refresh').addEventListener('click', load);
 applyLang(); load();
 setInterval(() => { if (document.visibilityState === 'visible') load(); }, 60e3);

@@ -215,6 +215,12 @@ class _StoreSearchFieldState extends ConsumerState<StoreSearchField> {
                 ),
               ),
               IconButton(
+                key: const Key('search.assistant'),
+                tooltip: t.assistantTitle,
+                onPressed: () => Navigator.push(context, AssistantScreen.route()),
+                icon: Icon(Icons.auto_awesome_outlined, color: k.muted),
+              ),
+              IconButton(
                 key: const Key('search.photo'),
                 tooltip: t.photoSearch,
                 onPressed: () => pickSearchImage(context),

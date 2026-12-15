@@ -6,6 +6,8 @@
   <title>KINAN Partners — sell KINAN products in your shop</title>
   <meta name="description" content="Any online shop, app or website can sell KINAN products: apply in two minutes, get API keys by email, pick products by link, import them into Shopify, WooCommerce or any platform.">
   <link rel="icon" href="/assets/icon-192.png">
+  <link rel="stylesheet" href="/assets/app-settings.css">
+  <script src="/assets/app-settings.js"></script>
   <style>
     :root { --g: #036747; --g2: #0e7c66; --soft: #e8f3ec; --ink: #172923; --mut: #55655e; --line: #e3e9e4; --bg: #f5f7f4; --bad: #b42318; }
     * { box-sizing: border-box; }
@@ -54,7 +56,7 @@
     <a href="#/apply" data-nav="apply" data-t="Apply">قدّم الآن</a>
     <a href="#/portal" data-nav="portal" data-t="My products">منتجاتي</a>
     <a href="/docs/partner-api" data-t="Developers">للمطوّرين</a>
-    <button type="button" id="lang">English</button>
+    <span id="settings"></span>
   </nav>
 </div></header>
 <main>
@@ -166,20 +168,14 @@
     'Live partner access opens after KINAN enables production. You start with a test key.': 'الوصول الحي للشركاء يُفتح بعد تفعيل KINAN للإنتاج. تبدأ بمفتاح اختبار.',
     'Choose…': 'اختر…'
   };
-  const requestedLang = new URLSearchParams(location.search).get('lang');
-  let lang = ['ar', 'en'].includes(requestedLang) ? requestedLang : (() => { try { return localStorage.getItem('kinan_partner_lang') || (navigator.language || 'ar').slice(0, 2); } catch { return 'ar'; } })() === 'en' ? 'en' : 'ar';
+  const lang = KinanSettings.language(); // the phone's language, or the choice in Settings
   const t = (en) => (lang === 'ar' ? AR[en] || EXTRA[en] || en : en);
   function paintLang() {
     document.documentElement.lang = lang; document.documentElement.dir = lang === 'ar' ? 'rtl' : 'ltr';
     document.querySelectorAll('[data-t]').forEach((el) => { el.textContent = t(el.dataset.t); });
     $('#pdf-guide').href = `/assets/kinan-partner-guide-${lang}.pdf`;
-    $('#lang').textContent = lang === 'ar' ? 'English' : 'العربية';
   }
-  $('#lang').onclick = () => { lang = lang === 'ar' ? 'en' : 'ar'; try { localStorage.setItem('kinan_partner_lang', lang); } catch {}
-    const url = new URL(location.href);
-    url.searchParams.set('lang', lang);
-    history.replaceState(null, '', url);
-    paintLang(); route(); };
+  $('#settings').innerHTML = KinanSettings.button();
 
   async function call(url, { method = 'GET', body, key } = {}) {
     const r = await fetch(url, { method, headers: { ...(body ? { 'Content-Type': 'application/json' } : {}), ...(key ? { Authorization: `Bearer ${key}` } : {}) }, body: body ? JSON.stringify(body) : undefined });

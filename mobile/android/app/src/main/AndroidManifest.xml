@@ -2,7 +2,7 @@
     xmlns:tools="http://schemas.android.com/tools">
     <!-- Permissions (audited): INTERNET is ours. Plugins add only normal permissions plus POST_NOTIFICATIONS
          (firebase_messaging; asked after sign-in, Android 13+). No location, contacts, phone, camera or storage / media
-         permissions: RMA photos and videos use the system Photo Picker and the camera app through an intent.
+         permissions: search by photo and RMA photos / videos use the system Photo Picker and the camera app through an intent.
          The removals below keep any library from adding them back in the merged manifest (Google Play photo &
          video permissions policy). See mobile/CLAUDE.md before changing this list. -->
     <uses-permission android:name="android.permission.INTERNET"/>
@@ -101,7 +101,7 @@
             <action android:name="android.intent.action.PROCESS_TEXT"/>
             <data android:mimeType="text/plain"/>
         </intent>
-        <!-- RMA evidence: the system camera app takes the photo / video (no CAMERA permission in this app). -->
+        <!-- Search by photo and RMA evidence: the system camera app takes the photo / video (no CAMERA permission in this app). -->
         <intent>
             <action android:name="android.media.action.IMAGE_CAPTURE"/>
         </intent>
