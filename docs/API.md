@@ -125,10 +125,32 @@ The API answers 404 to customers (the page `/ship` says "opening soon"). Open to
 | Method | Path | Who | Notes |
 |---|---|---|---|
 | GET | `/api/ship/config` | staff preview | `{demo, currency, limits, countries[[code, en, ar]]}` |
-| POST | `/api/ship/quotes` | staff preview, rate limited | `{from{country, city, postal_code?}, to{…}, parcels[{weight_kg, length_cm, width_cm, height_cm}]}` → `{demo, currency, chargeable_kg, customs_expected, partial, options[{id, carrier, service, price_minor, days_min, days_max, pickup, tracked, cheapest, fastest}]}`. 400 carries `details{field: message}`; 503 when no carrier answered. |
+| POST | `/api/ship/quotes` | staff preview, rate limited | `{from{country, city, postal_code?}, to{…}, parcels[{weight_kg, length_cm, width_cm, height_cm}], goods{value (EUR), description, items?}}` (`goods` required on customs routes) → `{demo, currency, chargeable_kg, incoterm: "DDP", door_to_door: true, customs_expected, partial, options[{id, carrier, service, shipping_minor, duties_taxes_minor, price_minor, duties_estimated, incoterm, door_to_door, days_min, days_max, pickup, tracked, cheapest, fastest}]}`. Door-to-door DDP offers only (`docs/KINAN_SHIP.md`). 400 carries `details{field: message}`; 503 when no carrier answered. |
 | GET | `/api/admin/ship` | admin | Settings, carrier services with `on`, countries. |
-| POST | `/api/admin/ship` | admin, audited | Any of `{preview, margin_pct (0–100), min_profit_minor (0–10000), disabled[service id]}`; returns the same view. |
-| POST | `/api/admin/ship/check` | admin | Same body as `/api/ship/quotes`; each option also has `cost_minor` and `profit_minor`. |
+| POST | `/api/admin/ship` | admin, audited | Any of `{preview, margin_pct (0–100), min_profit_minor (0–10000), ddp_fee_minor (0–10000), disabled[service id]}`; returns the same view (also `carriers[{id, name, connected, missing}]`, `ddp{eu_ioss, uk_vat}`). |
+| POST | `/api/admin/ship/check` | admin | Same body as `/api/ship/quotes`; each option also has `cost_minor`, `profit_minor`, `ddp_fee_minor`, `duty_minor`, `tax_minor`, `fees_minor`; plus `excluded{switched_off, not_door_to_door, not_ddp}` and `prepaid_scheme`. |
+| POST | `/api/ship/bookings` | preview, rate limited, optional user | `{quote_id, option_id, lang?: ar|en, sender{name, phone, email, line1, line2?, postal_code}, receiver{…}, accept_terms: true, no_prohibited: true}` → `{ref, token, status, price_minor, pay_url?, demo}`. 400 `details`, 410 quote expired, 409 demo quote with live payments, 502 payment session failed. |
+| GET | `/api/ship/bookings/:ref?t=` | token | Booking view: `status`, `status_label`, offer, route, `tracking[]`, `events[]`, `pay_url?`. 404 for a wrong token. |
+| POST | `/api/ship/bookings/:ref/demo-pay` | token, demo payments only | `{t}` → marks paid. |
+| GET | `/api/ship/bookings/:ref/label?t=&n=` | token | 302 to the carrier label. |
+| GET | `/api/ship/bookings/:ref/invoice?t=&lang=ar\|en` | token, once paid | Invoice PDF in one language (default: the booking's `lang`, else English). 409 before payment. |
+| GET | `/api/admin/ship/bookings/:id/invoice?lang=` | admin | Same invoice PDF. |
+| GET | `/api/admin/ship/bookings?status=` | admin | Bookings with sender, receiver, goods, history. |
+| POST | `/api/admin/ship/bookings/:id/book` | admin (recorded in history) | `{auto: true}` (EasyPost) or `{carrier, tracking_number, label_url?, cost_minor?}`. |
+| POST | `/api/admin/ship/bookings/:id/delivered` | admin (recorded in history) | Marks delivered. |
+| POST | `/api/admin/ship/bookings/:id/cancel` | admin (recorded in history) | `{reason, checked_carrier?}`; refunds when paid. |
+
+## Shipping carriers (page `/carriers`)
+
+Global carrier directory (78 express, postal, e-commerce and regional carriers across 7 regions) used by the public page `/carriers` (aliases `/shipping-carriers`). Source: `src/services/carriers/catalog.js`.
+
+| Method | Path | Who | Notes |
+|---|---|---|---|
+| GET | `/api/carriers` | public, rate limited | Query `region`, `type`, `q`. → `{carriers[{key, name, name_ar, region, type, countries, website, services[tracking/rates/labels/consolidation]}], total, regions, types, live_tracking}`. `services` reflects the integrations configured now. |
+| GET | `/api/carriers/detect?number=` | public, rate limited | → `{number, candidates[{key, name, name_ar, confidence(high/medium/low/fallback), reason, url}]}`; UPU S10 numbers (check digit verified) go to the destination postal operator; the last candidate is always 17TRACK auto-detection. 400 for anything but 4–40 letters/digits. |
+| GET | `/api/admin/carriers` | admin | Integrations (17TRACK, EasyPost, DHL, Aramex, SFC/4PX) with `connected` and the names of missing settings — never their values. |
+
+Settings: `TRACK17_API_KEY` (live tracking, 3,000+ carriers), `EASYPOST_API_KEY` (rates from every carrier enabled in the EasyPost account — FedEx, UPS, USPS, DPD, Canada Post…), `EASYPOST_LABELS=1` (also buy EasyPost labels from the warehouse screen; a production key charges the account). DHL and Aramex keep their own settings (`/api/warehouse/couriers`). EasyPost rates appear in `POST /api/warehouse/orders/:id/rates` with `carrier: "easypost"`, `carrier_label` = the real carrier and `via: "EasyPost"`.
 
 ## Partner API (B2B, server-to-server)
 

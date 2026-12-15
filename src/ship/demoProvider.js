@@ -7,11 +7,11 @@
  * Costs are whole EUR cents. The result is deterministic, so tests and screenshots are repeatable.
  */
 const SERVICES = [
-  // code, carrier, service, base, per kg, days [min, max], pickup from the door, heaviest parcel (kg)
-  { code: 'express', carrier: 'Demo carrier A', service: 'Express air', base: 2400, perKg: 620, days: [1, 2], pickup: true, maxParcelKg: 70 },
-  { code: 'saver', carrier: 'Demo carrier B', service: 'Economy air', base: 1700, perKg: 460, days: [2, 4], pickup: true, maxParcelKg: 70 },
-  { code: 'ground', carrier: 'Demo carrier C', service: 'Road and sea', base: 1100, perKg: 240, days: [5, 8], pickup: true, maxParcelKg: 40 },
-  { code: 'post', carrier: 'Demo carrier D', service: 'Tracked post', base: 800, perKg: 310, days: [6, 12], pickup: false, maxParcelKg: 20 }
+  // code, carrier, service, base, per kg, days [min, max], pickup from the door, heaviest parcel (kg), duties billed to the sender (DDP)
+  { code: 'express', carrier: 'Demo carrier A', service: 'Express air', base: 2400, perKg: 620, days: [1, 2], pickup: true, maxParcelKg: 70, ddp: true },
+  { code: 'saver', carrier: 'Demo carrier B', service: 'Economy air', base: 1700, perKg: 460, days: [2, 4], pickup: true, maxParcelKg: 70, ddp: true },
+  { code: 'ground', carrier: 'Demo carrier C', service: 'Road and sea', base: 1100, perKg: 240, days: [5, 8], pickup: true, maxParcelKg: 40, ddp: true },
+  { code: 'post', carrier: 'Demo carrier D', service: 'Tracked post', base: 800, perKg: 310, days: [6, 12], pickup: false, maxParcelKg: 20, ddp: false }
 ];
 const FAR = new Set(['CN', 'HK', 'US', 'CA', 'AU', 'NZ', 'MY', 'ID', 'PK']);
 
@@ -26,7 +26,7 @@ async function quote(shipment) {
     return {
       code: s.code, carrier: s.carrier, service: domestic ? `${s.service === 'Tracked post' ? 'Tracked post' : 'Domestic delivery'}` : s.service,
       cost_minor: Math.round(((s.base + s.perKg * shipment.chargeable_kg) * zonePct) / 100), currency: 'EUR',
-      days_min: min, days_max: max, pickup: s.pickup, tracked: true
+      days_min: min, days_max: max, pickup: s.pickup, ddp: s.ddp, tracked: true
     };
   });
 }
@@ -34,4 +34,4 @@ async function quote(shipment) {
 /** Every offer this provider can return, for the on/off list in Admin → Kinan Ship. */
 const services = () => SERVICES.map(({ code, carrier, service }) => ({ code, carrier, service }));
 
-module.exports = { id: 'demo', demo: true, services, quote };
+module.exports = { id: 'demo', name: 'Demo carriers', demo: true, configured: () => true, missing: () => [], services, quote };

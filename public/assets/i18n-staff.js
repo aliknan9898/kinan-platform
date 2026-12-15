@@ -6,6 +6,19 @@
 (function () {
   if (!window.KinanLang) return;
   KinanLang.add({
+    'Bookings': 'الحجوزات', 'Paid, carrier to book': 'مدفوع، يجب حجز شركة الشحن', 'Booked': 'محجوز', 'Waiting for payment': 'بانتظار الدفع',
+    'Book the carrier for each paid booking: automatically for EasyPost offers (when labels are switched on), or book it with the carrier yourself and enter the tracking number. Cancelling a paid booking refunds the customer in full.': 'احجز شركة الشحن لكل حجز مدفوع: تلقائيًا لعروض EasyPost (عند تفعيل البوالص)، أو احجزها بنفسك لدى الشركة وأدخل رقم التتبع. إلغاء حجز مدفوع يعيد المبلغ كاملًا للعميل.',
+    'No bookings.': 'لا توجد حجوزات.', 'Sender': 'المرسل', 'Receiver': 'المستلم', 'Goods': 'البضاعة', 'Label link (optional)': 'رابط البوليصة (اختياري)',
+    'Save as booked': 'احفظ كمحجوز', 'Buy the label through EasyPost': 'اشترِ البوليصة عبر EasyPost', 'Mark delivered': 'سجّل كمُسلَّم', 'Invoice (PDF)': 'الفاتورة (PDF)', 'Cancel and refund': 'إلغاء واسترداد',
+    'Needs attention': 'يحتاج مراجعة', 'Refund in progress': 'جارٍ الاسترداد', 'Refunded': 'تم الاسترداد', 'Show': 'عرض', 'Tracking': 'التتبع', 'History': 'السجل',
+    'Cancel this booking? A paid booking is refunded in full.': 'إلغاء هذا الحجز؟ الحجز المدفوع يُعاد مبلغه كاملًا.', 'Buy the label now? EasyPost charges the account.': 'شراء البوليصة الآن؟ EasyPost ستخصم من الحساب.',
+    'A label purchase failed. Did you check in EasyPost that no label was bought?': 'فشل شراء بوليصة. هل تأكدت في EasyPost أنه لم تُشترَ أي بوليصة؟',
+    'Carriers': 'شركات الشحن', 'Delivery terms': 'شروط التوصيل', 'Door to door, delivered duty paid (DDP) on every offer': 'من الباب إلى الباب، خالص الرسوم (DDP) في كل العروض',
+    'Tax prepaid at sale': 'ضريبة مدفوعة عند البيع', 'EU IOSS': 'IOSS الأوروبي', 'UK VAT': 'ضريبة القيمة المضافة البريطانية', 'Registered': 'مسجّل', 'Not set': 'غير مضبوط',
+    'Customs clearance fee per shipment (€)': 'رسوم التخليص الجمركي لكل شحنة (€)', 'Value of the goods (€)': 'قيمة البضاعة (€)', 'Description of the goods': 'وصف البضاعة',
+    'Duties and taxes': 'الرسوم والضرائب', 'Duty and tax are paid by Kinan (DDP) and included in the customer price.': 'الرسوم والضرائب تدفعها KINAN (DDP) ومشمولة في سعر العميل.',
+    'Left out': 'مستبعدة', '(not door to door, or not DDP on this route)': '(ليست من الباب إلى الباب، أو ليست DDP على هذا المسار)',
+    'Customs clearance fee must be between €0 and €100': 'يجب أن تكون رسوم التخليص بين 0 و100 €',
     "Follows your phone's language unless you choose one here. The choice applies to every Kinan page on this device.": 'تتبع لغة هاتفك ما لم تختر لغة هنا. ينطبق الاختيار على كل صفحات كينان على هذا الجهاز.',
     'Kinan Ship': 'Kinan Ship', 'Customers': 'الزبائن', 'Closed. Customers cannot open it until a real carrier is connected.': 'مغلق. لن يفتح للزبائن قبل ربط شركة شحن حقيقية.',
     'Carrier connection': 'الربط مع شركات الشحن', 'Not connected. Prices are examples only.': 'غير متصل. الأسعار أمثلة فقط.', 'Booking and payment': 'الحجز والدفع', 'Not built yet': 'لم يُبنَ بعد',

@@ -1,0 +1,321 @@
+// Copyright (c) 2026 Ali Almadhoun Mohammed Kinan. All rights reserved.
+// Proprietary and confidential. See LICENSE.
+'use strict';
+/**
+ * Kinan Ship bookings: quote → booking → payment → carrier booking → delivered. Door to door, DDP.
+ *
+ *   1. Quote lock    /api/ship/quotes stores what it showed for 30 minutes (ship_quotes). A booking names a quote and one of
+ *                    its offers, so the customer pays exactly the price shown; nothing in the request can change it.
+ *   2. Booking       sender and receiver (name, phone, email, street, postcode), terms and no-prohibited-goods confirmed.
+ *                    Status pending_payment. The customer follows it with the reference + a secret link token (only its
+ *                    SHA-256 is stored).
+ *   3. Payment       Stripe Checkout in EUR (metadata ship_booking_id). Confirmed by the payment webhook, or when the customer
+ *                    returns (the session is read from Stripe). Amount and currency must match exactly; money for a booking
+ *                    that was cancelled or does not match is refunded automatically. Without Stripe keys: a demo payment.
+ *   4. Carrier       staff book the carrier from Admin → Kinan Ship: automatically through EasyPost (only with
+ *                    EASYPOST_LABELS=1 and only if the carrier's price has not risen more than 10% over the quote), or by
+ *                    entering the tracking number of a booking made by hand (DHL, Aramex …). Nothing is bought automatically.
+ *   5. Cancel        before the carrier is booked: unpaid → cancelled; paid → refunded in full (once, Stripe idempotency key).
+ *
+ * Example (demo) prices can never be paid with live Stripe keys. Every money step is written and flushed before it is
+ * acknowledged. Personal data is kept for the booking only and never returned to anyone but the token holder and admins.
+ */
+const crypto = require('crypto');
+const db = require('../db');
+const { httpError } = require('../auth');
+const { config } = require('../config');
+const stripe = require('../payments/stripe');
+
+const QUOTE_TTL_MS = 30 * 60e3;
+const PRICE_RISE_LIMIT = 0.10; // auto-booking stops when the carrier now asks more than the quoted cost + 10%
+const STATUS = {
+  pending_payment: 'Waiting for payment', paid: 'Paid — booking the carrier', booked: 'Booked — the carrier will collect the parcel',
+  delivered: 'Delivered', cancelled: 'Cancelled', refunding: 'Refund in progress', refunded: 'Refunded', attention: 'Our team is checking this booking'
+};
+const sha = (v) => crypto.createHash('sha256').update(String(v)).digest('hex');
+const text = (v, max) => String(v ?? '').replace(/[\u0000-\u001f\u007f]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, max);
+const now = () => Date.now();
+const flush = async () => { if (typeof db.flush === 'function') await db.flush(); };
+
+// ------------------------------------------------------------------ quotes
+/** Keep a comparison so a booking can only pay what was shown. Returns { quote_id, expires_at }. */
+function saveQuote(shipment, internal) {
+  const t = now();
+  for (const q of db.ship_quotes.all((x) => x.expires_at < t)) db.ship_quotes.remove(q.id);
+  const q = db.ship_quotes.insert({ shipment, demo: Boolean(internal.demo), customs_expected: internal.customs_expected, options: internal.options, expires_at: t + QUOTE_TTL_MS });
+  return { quote_id: q.id, expires_at: q.expires_at };
+}
+
+// ------------------------------------------------------------------ validation
+const PHONE = /^\+?[0-9][0-9 ()-]{5,19}$/;
+const EMAIL = /^[^\s@]{1,64}@[^\s@]{1,190}\.[^\s@]{2,24}$/;
+function party(raw, key, place, errors, { emailRequired }) {
+  const r = raw && typeof raw === 'object' && !Array.isArray(raw) ? raw : {};
+  const out = {
+    name: text(r.name, 80), company: text(r.company, 80) || null, phone: text(r.phone, 24), email: text(r.email, 200).toLowerCase() || null,
+    line1: text(r.line1, 120), line2: text(r.line2, 120) || null, city: place.city, postal_code: text(r.postal_code, 16) || place.postal_code || '', country: place.country
+  };
+  if (out.name.length < 2) errors[`${key}.name`] = 'Enter the full name';
+  if (!PHONE.test(out.phone)) errors[`${key}.phone`] = 'Enter a phone number with the country code';
+  if ((emailRequired || out.email) && !EMAIL.test(out.email || '')) errors[`${key}.email`] = 'Enter a valid email address';
+  if (out.line1.length < 3) errors[`${key}.line1`] = 'Enter the street and house number';
+  if (place.postal_code && out.postal_code.replace(/\s/g, '').toUpperCase() !== place.postal_code.replace(/\s/g, '').toUpperCase()) errors[`${key}.postal_code`] = 'The postcode must be the one used for the prices';
+  return out;
+}
+
+// ------------------------------------------------------------------ views
+const statusLabel = (s) => STATUS[s] || s;
+function customerView(b) {
+  const couriers = require('../services/carriers/catalog');
+  return {
+    ref: b.ref, status: b.status, status_label: statusLabel(b.status), demo: b.demo, created_at: b.created_at,
+    carrier: b.option.carrier, service: b.option.service, days_min: b.option.days_min, days_max: b.option.days_max,
+    incoterm: 'DDP', door_to_door: true, currency: 'EUR',
+    shipping_minor: b.option.shipping_minor, duties_taxes_minor: b.option.duties_taxes_minor, price_minor: b.price_minor,
+    from: { city: b.sender.city, country: b.sender.country }, to: { city: b.receiver.city, country: b.receiver.country },
+    pay_url: b.status === 'pending_payment' ? b.payment.url || null : null, demo_payment: b.status === 'pending_payment' && b.payment.provider === 'demo',
+    tracking: b.tracking ? { carrier: b.tracking.carrier, numbers: b.tracking.numbers, url: couriers.trackingUrl(couriers.CARRIERS.find((c) => c.name === b.tracking.carrier)?.key || b.tracking.carrier, b.tracking.numbers[0]) } : null,
+    label_available: Boolean(b.label_urls && b.label_urls.length),
+    invoice_available: Boolean(b.payment && b.payment.paid_at)
+  };
+}
+const adminView = (b) => ({ ...b, token_hash: undefined, invoice_available: Boolean(b.payment && b.payment.paid_at) });
+
+function byRef(ref, token) {
+  const r = String(ref || '').toUpperCase();
+  const b = /^KS[A-Z0-9]{8}$/.test(r) ? db.ship_bookings.find((x) => x.ref === r) : null;
+  const given = Buffer.from(sha(token || ''), 'hex');
+  // Same answer for a wrong reference and a wrong token: the link cannot be guessed one part at a time.
+  if (!b || !crypto.timingSafeEqual(given, Buffer.from(b.token_hash, 'hex'))) throw httpError(404, 'Booking not found');
+  return b;
+}
+
+function event(b, status, note = null, by = null) { return [...(b.events || []), { at: now(), status, ...(note ? { note } : {}), ...(by ? { by } : {}) }]; }
+function move(id, from, to, patch = {}, note = null, by = null) {
+  let moved = null;
+  db.ship_bookings.update(id, (b) => {
+    if (!from.includes(b.status)) return b;
+    moved = { ...b, ...patch, status: to, events: event(b, to, note, by) };
+    return moved;
+  });
+  return moved;
+}
+const notifyStaff = (msg) => { try { require('../push').telegram(`🚚 Kinan Ship\n${msg}`); } catch { /* best effort */ } };
+
+// ------------------------------------------------------------------ 2. booking
+async function create(body, user = null) {
+  const b = body && typeof body === 'object' && !Array.isArray(body) ? body : {};
+  const q = typeof b.quote_id === 'string' && /^shq_[\w-]{1,60}$/.test(b.quote_id) ? db.ship_quotes.get(b.quote_id) : null;
+  if (!q || q.expires_at < now()) throw httpError(410, 'These prices have expired. Compare prices again.');
+  const option = q.options.find((o) => o.id === b.option_id);
+  if (!option) throw httpError(400, 'Choose one of the offers');
+  const errors = {};
+  const sender = party(b.sender, 'sender', q.shipment.from, errors, { emailRequired: true });
+  const receiver = party(b.receiver, 'receiver', q.shipment.to, errors, { emailRequired: false });
+  if (b.accept_terms !== true) errors.accept_terms = 'Accept the terms to book';
+  if (b.no_prohibited !== true) errors.no_prohibited = 'Confirm the parcel has no prohibited or dangerous goods';
+  if (Object.keys(errors).length) throw Object.assign(httpError(400, 'Check the booking details'), { details: errors });
+  const live = !stripe.demoMode() && stripe.keyMode() === 'live';
+  if (q.demo && live) throw httpError(409, 'Example prices cannot be booked');
+
+  const token = crypto.randomBytes(24).toString('base64url');
+  let ref; do { ref = `KS${crypto.randomBytes(5).toString('hex').toUpperCase().slice(0, 8)}`; } while (db.ship_bookings.find((x) => x.ref === ref));
+  let booking = db.ship_bookings.insert({
+    ref, token_hash: sha(token), status: 'pending_payment', demo: q.demo, quote_id: q.id, shipment: q.shipment, option, price_minor: option.price_minor, currency: 'EUR',
+    sender, receiver, lang: ['ar', 'en'].includes(b.lang) ? b.lang : (user && ['ar', 'en'].includes(user.lang) ? user.lang : null), user_id: user?.id || null, payment: { provider: stripe.demoMode() ? 'demo' : 'stripe' }, events: [{ at: now(), status: 'pending_payment' }]
+  });
+  db.ship_quotes.remove(q.id); // one booking per comparison
+  await flush();
+  if (!stripe.demoMode()) {
+    const back = `${config.publicBaseUrl}/ship?booking=${ref}#t=${token}`;
+    try {
+      const s = await stripe.shipCheckout({ booking, success_url: back, cancel_url: back });
+      booking = db.ship_bookings.update(booking.id, (x) => ({ ...x, payment: { ...x.payment, checkout_id: s.id, url: s.url } }));
+      await flush();
+    } catch (e) {
+      move(booking.id, ['pending_payment'], 'cancelled', {}, `payment page failed: ${String(e.message).slice(0, 120)}`);
+      await flush();
+      throw httpError(502, 'The payment page could not be opened. Nothing was charged. Try again.');
+    }
+  }
+  const mailer = require('../mailer');
+  mailer.send({ to: sender.email, key: `ks:${booking.id}`, kind: 'order', lang: booking.lang || undefined, subject: `Kinan Ship booking ${ref}`, title: 'Your Kinan Ship booking',
+    lines: [`${option.carrier} · ${option.service}`, `${sender.city} → ${receiver.city}`, 'Door to door, delivered duty paid: the receiver pays nothing on delivery.', 'Keep this email: the button opens your booking.'],
+    button: { text: 'Open my booking', url: `${config.publicBaseUrl}/ship?booking=${ref}#t=${token}` },
+    ar: { subject: `حجز Kinan Ship ${ref}`, title: 'حجزك في Kinan Ship', lines: [`${option.carrier} · ${option.service}`, `${sender.city} ← ${receiver.city}`, 'من الباب إلى الباب وخالص الرسوم: لا يدفع المستلم شيئًا عند الاستلام.', 'احتفظ بهذه الرسالة: الزر يفتح حجزك.'], button: { text: 'افتح حجزي', url: `${config.publicBaseUrl}/ship?booking=${ref}#t=${token}` } } }).catch(() => {});
+  return { ...customerView(booking), token };
+}
+
+// ------------------------------------------------------------------ 3. payment
+/** The payment webhook (or a return from Stripe) for a ship booking. Idempotent. */
+async function paid(pi) {
+  const id = pi?.metadata?.ship_booking_id;
+  const b = id && db.ship_bookings.get(id);
+  if (!b) { console.warn('[ship] payment for unknown booking', pi?.id); return null; }
+  if (b.payment.intent_id === pi.id && b.status !== 'pending_payment') return b; // already recorded
+  const amountOk = pi.amount_received === b.price_minor && String(pi.currency).toLowerCase() === 'eur';
+  if (b.status === 'pending_payment' && amountOk) {
+    const out = move(b.id, ['pending_payment'], 'paid', { payment: { ...b.payment, intent_id: pi.id, mode: pi.livemode ? 'live' : 'test', paid_at: now() } });
+    await flush();
+    if (out) {
+      notifyStaff(`${out.ref} paid €${(out.price_minor / 100).toFixed(2)} — ${out.option.carrier}, ${out.sender.country} → ${out.receiver.country}. Book the carrier in Admin → Kinan Ship.`);
+      sendInvoice(out);
+    }
+    return out || db.ship_bookings.get(b.id);
+  }
+  // Money we must give back: wrong amount, or the booking was cancelled / already paid another way.
+  const why = !amountOk ? 'amount mismatch' : `booking was ${b.status}`;
+  db.ship_bookings.update(b.id, (x) => ({ ...x, extra_payments: [...(x.extra_payments || []), { intent_id: pi.id, amount: pi.amount_received, why, at: now() }], events: event(x, x.status, `payment ${pi.id} refunded: ${why}`) }));
+  await flush();
+  await stripe.refundIntent(pi.id, 'duplicate');
+  notifyStaff(`${b.ref}: payment ${pi.id} refunded automatically (${why})`);
+  return db.ship_bookings.get(b.id);
+}
+
+/** The customer is back from Stripe: read the Checkout Session instead of waiting for the webhook. */
+async function refreshPayment(b) {
+  if (b.status !== 'pending_payment' || !b.payment.checkout_id || (b.payment.checked_at && now() - b.payment.checked_at < 15e3)) return b;
+  db.ship_bookings.update(b.id, (x) => ({ ...x, payment: { ...x.payment, checked_at: now() } }));
+  try {
+    const s = await stripe.retrieveCheckout(b.payment.checkout_id);
+    if (s && s.payment_status === 'paid' && s.payment_intent) {
+      const pi = await stripe.retrieveIntent(typeof s.payment_intent === 'string' ? s.payment_intent : s.payment_intent.id);
+      if (pi && pi.status === 'succeeded') return (await paid(pi)) || b;
+    }
+  } catch (e) { console.warn('[ship] payment check', b.ref, e.message); }
+  return db.ship_bookings.get(b.id);
+}
+
+async function view(ref, token) { return customerView(await refreshPayment(byRef(ref, token))); }
+
+/** Without Stripe keys (development / preview): mark the booking paid with a demo payment. */
+async function demoPay(ref, token) {
+  const b = byRef(ref, token);
+  if (b.payment.provider !== 'demo' || !stripe.demoMode()) throw httpError(409, 'Pay on the payment page');
+  const out = move(b.id, ['pending_payment'], 'paid', { payment: { ...b.payment, intent_id: `demo_${b.id}`, mode: 'demo', paid_at: now() } });
+  await flush();
+  if (out) sendInvoice(out);
+  return customerView(out || db.ship_bookings.get(b.id));
+}
+
+/** The invoice PDF for the token holder (once paid). */
+function invoice(ref, token, lang) { return require('./invoice').invoicePdf(byRef(ref, token), lang); }
+/** The invoice PDF for staff. */
+function adminInvoice(id, lang) { return require('./invoice').invoicePdf(need(id), lang); }
+
+/** Payment confirmation to the sender with the invoice attached (best effort: the booking is already saved). */
+function sendInvoice(b) {
+  let f;
+  try { f = require('./invoice').invoicePdf(b, b.lang); } catch (e) { console.warn('[ship] invoice', b.ref, e.message); return; }
+  // One language: the one the customer booked in (the invoice is in the same language)
+  require('../mailer').send({ to: b.sender.email, key: `ksi:${b.id}`, kind: 'order', lang: f.lang, subject: `Kinan Ship invoice ${f.number} — booking ${b.ref}`, title: 'Payment received',
+    lines: [`We received €${(b.price_minor / 100).toFixed(2)} for booking ${b.ref}.`, `${b.option.carrier} · ${b.option.service}`, 'Your invoice is attached (PDF). We are now booking the carrier; the label and tracking follow by email.'],
+    ar: { subject: `فاتورة Kinan Ship ${f.number} — الحجز ${b.ref}`, title: 'تم استلام الدفع', lines: [`استلمنا €${(b.price_minor / 100).toFixed(2)} للحجز ${b.ref}.`, `${b.option.carrier} · ${b.option.service}`, 'الفاتورة مرفقة (PDF). نحجز الآن شركة الشحن، وتصلك البوليصة ورقم التتبع بالبريد.'] },
+    attachments: [{ name: f.name, content: f.body.toString('base64') }] }).catch(() => {});
+}
+
+function label(ref, token, n = 0) {
+  const b = byRef(ref, token);
+  const url = (b.label_urls || [])[n];
+  if (!url) throw httpError(404, 'The label is not ready yet');
+  return url;
+}
+
+/** Safety net (hourly): unpaid bookings of the last day whose payment page Stripe says was paid. */
+async function checkUnpaid() {
+  if (stripe.demoMode()) return 0;
+  let n = 0;
+  for (const b of db.ship_bookings.all((x) => x.status === 'pending_payment' && x.payment.checkout_id && now() - x.created_at < 24 * 3600e3)) {
+    const out = await refreshPayment({ ...b, payment: { ...b.payment, checked_at: 0 } });
+    if (out && out.status === 'paid') n += 1;
+  }
+  return n;
+}
+
+// ------------------------------------------------------------------ 4. carrier booking (admin)
+function list({ status } = {}) {
+  return db.ship_bookings.all((b) => !status || b.status === status).sort((a, b) => b.created_at - a.created_at).slice(0, 200).map(adminView);
+}
+
+const need = (id) => { const b = db.ship_bookings.get(id); if (!b) throw httpError(404, 'Booking not found'); return b; };
+
+/** A booking made with the carrier by hand (or through the carrier's own site): record its tracking number(s). */
+async function bookManual(id, body, user) {
+  const b = need(id);
+  if (b.status !== 'paid') throw httpError(409, `Only a paid booking can be booked (this one is: ${statusLabel(b.status)})`);
+  const { normNumber } = require('../services/carriers/catalog');
+  const numbers = (Array.isArray(body?.tracking) ? body.tracking : [body?.tracking]).map(normNumber).filter(Boolean).slice(0, 10);
+  if (!numbers.length) throw httpError(400, 'Enter the tracking number');
+  const labelUrl = text(body?.label_url, 500);
+  if (labelUrl && !/^https:\/\//.test(labelUrl)) throw httpError(400, 'The label link must start with https://');
+  const cost = body?.cost_minor === undefined ? null : Number(body.cost_minor);
+  if (cost !== null && (!Number.isInteger(cost) || cost < 0 || cost > 1e7)) throw httpError(400, 'Carrier cost in cents');
+  const out = move(id, ['paid'], 'booked', { tracking: { carrier: b.option.carrier, numbers }, label_urls: labelUrl ? [labelUrl] : [], carrier_cost_minor: cost ?? b.option.cost_minor, booked_via: 'manual' }, 'booked by hand', user?.email || user?.id);
+  await flush();
+  return adminView(out);
+}
+
+/** EasyPost bookings: buy the labels for the quoted carrier and service. Only with EASYPOST_LABELS=1. */
+async function bookAuto(id, user) {
+  const b = need(id);
+  if (b.status !== 'paid') throw httpError(409, `Only a paid booking can be booked (this one is: ${statusLabel(b.status)})`);
+  if (!b.option.id.startsWith('easypost:')) throw httpError(400, 'Automatic booking works for EasyPost offers; book this carrier by hand and enter the tracking number');
+  if (process.env.EASYPOST_LABELS !== '1' || !process.env.EASYPOST_API_KEY) throw httpError(409, 'EasyPost labels are switched off (EASYPOST_LABELS=1 enables them)');
+  const ep = require('./easypostProvider');
+  const { toEurMinor } = require('./ddp');
+  const order = await ep.createOrder(b); // full addresses, DDP, customs
+  const rate = (order.rates || []).find((r) => `easypost:${ep.codeOf(r)}` === b.option.id);
+  if (!rate) { move(id, ['paid'], 'attention', {}, 'the quoted service is no longer offered', user?.email); await flush(); throw httpError(409, 'The carrier no longer offers this service. The booking is marked for attention.'); }
+  const cost = toEurMinor(rate.rate, rate.currency);
+  if (cost > Math.round(b.option.cost_minor * (1 + PRICE_RISE_LIMIT))) {
+    move(id, ['paid'], 'attention', { easypost_order_id: order.id }, `carrier price rose to ${cost} (quoted ${b.option.cost_minor})`, user?.email); await flush();
+    throw httpError(409, 'The carrier now asks more than 10% above the quote. Nothing was bought; the booking is marked for attention.');
+  }
+  // Claim before buying, so a second click cannot buy twice.
+  let claimed = false;
+  db.ship_bookings.update(id, (x) => { if (x.status !== 'paid' || x.buying) return x; claimed = true; return { ...x, buying: { order_id: order.id, at: now() }, events: event(x, 'paid', 'buying labels', user?.email) }; });
+  if (!claimed) throw httpError(409, 'This booking is already being booked');
+  await flush();
+  let bought;
+  try { bought = await ep.buyOrder(order.id, rate); } catch (e) {
+    // The carrier may or may not have sold the label (a timeout): cancelling needs a check in EasyPost first.
+    move(id, ['paid'], 'attention', { buying: null, purchase_unclear: true, easypost_order_id: order.id }, `label purchase failed: ${String(e.message).slice(0, 120)}`, user?.email); await flush();
+    throw httpError(502, 'The carrier refused the booking. Nothing more will be tried; the booking is marked for attention.');
+  }
+  const out = move(id, ['paid'], 'booked', { buying: null, easypost_order_id: order.id, tracking: { carrier: b.option.carrier, numbers: bought.numbers }, label_urls: bought.labels, carrier_cost_minor: cost, booked_via: 'easypost' }, 'labels bought', user?.email);
+  await flush();
+  return adminView(out);
+}
+
+async function delivered(id, user) {
+  const out = move(id, ['booked'], 'delivered', {}, null, user?.email || user?.id);
+  if (!out) throw httpError(409, 'Only a booked shipment can be marked delivered');
+  await flush();
+  return adminView(out);
+}
+
+/** Cancel before the carrier is booked. A paid booking is refunded in full, once. */
+async function cancel(id, user, reason = '', { checkedCarrier = false } = {}) {
+  const b = need(id);
+  const by = user?.email || user?.id;
+  if (b.status === 'pending_payment') {
+    const out = move(id, ['pending_payment'], 'cancelled', {}, text(reason, 200) || null, by); await flush();
+    return adminView(out);
+  }
+  if (!['paid', 'attention'].includes(b.status) || b.buying || b.tracking) throw httpError(409, 'This booking cannot be cancelled here (the carrier may already be booked)');
+  if (b.purchase_unclear && !checkedCarrier) throw httpError(409, 'A label purchase failed for this booking: check in EasyPost that no label was bought, then confirm');
+  const claimed = move(id, ['paid', 'attention'], 'refunding', {}, text(reason, 200) || null, by);
+  if (!claimed) throw httpError(409, 'This booking changed; reload and try again');
+  await flush();
+  try {
+    if (b.payment.provider === 'stripe' && /^pi_/.test(b.payment.intent_id || '')) await stripe.refundIntent(b.payment.intent_id);
+  } catch (e) {
+    move(id, ['refunding'], 'attention', {}, `refund failed: ${String(e.message).slice(0, 120)}`, by); await flush();
+    throw httpError(502, 'The refund failed. The booking is marked for attention; try again later.');
+  }
+  const out = move(id, ['refunding'], 'refunded', { refunded_at: now() }, null, by);
+  await flush();
+  return adminView(out);
+}
+
+module.exports = { saveQuote, create, paid, view, demoPay, invoice, adminInvoice, label, checkUnpaid, list, bookManual, bookAuto, delivered, cancel, customerView, STATUS, QUOTE_TTL_MS };

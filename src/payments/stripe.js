@@ -305,4 +305,23 @@ async function checkoutUrl({ amount, currency, name, order_id, success_url, canc
   return s.url;
 }
 
-module.exports = { EVENTS, accountCurrency, stripeError, form, checkoutUrl, customerFor, deleteCustomer, cardSetup, listCards, removeCard, attachCustomer, chargeOf, isTestPayment, createPaymentIntent, retrieveIntent, retrieveBalanceTransaction, cancelIntent, refundIntent, refund, verifyWebhook, demoMode, toMinor, setup, status, webhookSecrets };
+/**
+ * Kinan Ship: a Stripe-hosted payment page for one booking (EUR cents). The PaymentIntent carries ship_booking_id (never
+ * order_id), so the payment webhook routes it to src/ship/bookings.js. Returns { id, url }.
+ */
+async function shipCheckout({ booking, success_url, cancel_url }) {
+  const s = await stripe('/checkout/sessions', {
+    mode: 'payment', success_url, cancel_url, customer_email: booking.sender.email || undefined,
+    line_items: [{ quantity: 1, price_data: { currency: 'eur', unit_amount: booking.price_minor, product_data: { name: `Kinan Ship ${booking.ref} — ${booking.option.carrier} ${booking.option.service}`.slice(0, 250), description: 'Door to door, delivered duty paid (DDP)' } } }],
+    payment_intent_data: { metadata: { ship_booking_id: booking.id, ship_ref: booking.ref } }, metadata: { ship_booking_id: booking.id }
+  }, `ks_${booking.id}_${booking.price_minor}`);
+  return { id: s.id, url: s.url };
+}
+
+/** Kinan Ship: read a Checkout Session (to confirm a payment when the customer comes back, before the webhook). */
+async function retrieveCheckout(id) {
+  if (demoMode() || !/^cs_[\w]+$/.test(String(id))) return null;
+  return stripe(`/checkout/sessions/${id}`, null, null, 'GET');
+}
+
+module.exports = { shipCheckout, retrieveCheckout, keyMode, EVENTS, accountCurrency, stripeError, form, checkoutUrl, customerFor, deleteCustomer, cardSetup, listCards, removeCard, attachCustomer, chargeOf, isTestPayment, createPaymentIntent, retrieveIntent, retrieveBalanceTransaction, cancelIntent, refundIntent, refund, verifyWebhook, demoMode, toMinor, setup, status, webhookSecrets };

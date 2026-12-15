@@ -674,6 +674,19 @@ r('POST', '/api/track', null, async ({ req }) => {
   const b = await readJson(req);
   try { return await require('./services/publicTrack').lookup({ ref: b.ref, email: b.email }); } catch (e) { if (e.status === 404) recordFailure(ip); throw e; }
 });
+// Global carrier directory (public): the carriers page lists them and helps customers find where to track a parcel.
+r('GET', '/api/carriers', null, async ({ req, url }) => {
+  throttleLight(req);
+  const q = Object.fromEntries(url.searchParams);
+  return require('./services/carriers/catalog').list({ region: q.region, type: q.type, q: q.q });
+});
+r('GET', '/api/carriers/detect', null, async ({ req, url }) => {
+  throttleLight(req);
+  const out = require('./services/carriers/catalog').detect(url.searchParams.get('number'));
+  if (!out.number) throw httpError(400, 'Enter a tracking number (4–40 letters and digits)');
+  return out;
+});
+r('GET', '/api/admin/carriers', ADMIN, async () => require('./services/carriers/catalog').adminOverview());
 /** Orders the customer removed from their own list: finished ones only. The order record itself is kept (law, returns, support). */
 const BUYER_HIDEABLE = new Set(['delivered', 'cancelled', 'refunded']);
 const buyerHidden = (userId) => new Set(db.users.get(userId)?.hidden_orders || []);
@@ -1777,6 +1790,33 @@ r('POST', '/api/admin/ship', ADMIN, async ({ req, user }) => require('./ship/quo
 r('POST', '/api/admin/ship/check', ADMIN, async ({ req }) => require('./ship/quotes').compareInternal(await readJson(req)));
 r('GET', '/api/ship/config', null, async ({ req }) => shipOn(req).publicConfig());
 r('POST', '/api/ship/quotes', null, async ({ req }) => { const q = shipOn(req); throttleLight(req); return q.compare(await readJson(req)); });
+// Kinan Ship bookings (src/ship/bookings.js): same gate as the quotes. The customer follows a booking with its reference and
+// the secret token from the booking link; failed lookups count towards the sign-in limit per IP.
+const shipBookings = () => require('./ship/bookings');
+const bookingToken = (url) => String(url.searchParams.get('t') || '');
+r('POST', '/api/ship/bookings', null, async ({ req }) => {
+  shipOn(req); throttle(clientIp(req)); throttleLight(req);
+  let u = null; try { u = auth.authenticate(req); } catch { u = null; }
+  return shipBookings().create(await readJson(req), u);
+});
+const bookingLookup = async (req, fn) => { const ip = clientIp(req); throttle(ip); try { return await fn(); } catch (e) { if (e.status === 404) recordFailure(ip); throw e; } };
+r('GET', '/api/ship/bookings/:ref', null, async ({ req, url, params }) => { shipOn(req); return bookingLookup(req, () => shipBookings().view(params.ref, bookingToken(url))); });
+r('POST', '/api/ship/bookings/:ref/demo-pay', null, async ({ req, params }) => { shipOn(req); const b = await readJson(req); return bookingLookup(req, () => shipBookings().demoPay(params.ref, b.t)); });
+r('GET', '/api/ship/bookings/:ref/label', null, async ({ req, url, params, res }) => {
+  shipOn(req);
+  const to = await bookingLookup(req, async () => shipBookings().label(params.ref, bookingToken(url), Number(url.searchParams.get('n')) || 0));
+  res.writeHead(302, { Location: to, 'Cache-Control': 'no-store', 'Referrer-Policy': 'no-referrer' }); return res.end();
+});
+const sendPdf = (res, f) => { res.writeHead(200, { 'Content-Type': 'application/pdf', 'Content-Disposition': `attachment; filename="${f.name}"`, 'Content-Length': f.body.length, 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff', 'Referrer-Policy': 'no-referrer' }); res.end(f.body); };
+r('GET', '/api/ship/bookings/:ref/invoice', null, async ({ req, url, params, res }) => {
+  shipOn(req);
+  sendPdf(res, await bookingLookup(req, async () => shipBookings().invoice(params.ref, bookingToken(url), url.searchParams.get('lang'))));
+});
+r('GET', '/api/admin/ship/bookings/:id/invoice', ADMIN, async ({ params, url, res }) => { sendPdf(res, shipBookings().adminInvoice(params.id, url.searchParams.get('lang'))); });
+r('GET', '/api/admin/ship/bookings', ADMIN, async ({ url }) => ({ bookings: shipBookings().list({ status: url.searchParams.get('status') || undefined }) }));
+r('POST', '/api/admin/ship/bookings/:id/book', ADMIN, async ({ req, params, user }) => { const b = await readJson(req); return b.auto === true ? shipBookings().bookAuto(params.id, user) : shipBookings().bookManual(params.id, b, user); });
+r('POST', '/api/admin/ship/bookings/:id/delivered', ADMIN, async ({ params, user }) => shipBookings().delivered(params.id, user));
+r('POST', '/api/admin/ship/bookings/:id/cancel', ADMIN, async ({ req, params, user }) => { const b = await readJson(req); return shipBookings().cancel(params.id, user, b.reason, { checkedCarrier: b.checked_carrier === true }); });
 
 // Warehouse
 r('GET', '/api/warehouse/overview', WH, async () => ({ ...warehouse.inventory(), ...warehouse.lists() }));
@@ -1918,6 +1958,7 @@ const server = http.createServer(async (req, res) => {
       }
       if (p === '/admin') return page(res, 'admin.html');
       if (p === '/docs/partner-api' || p === '/docs/partner-api/') return page(res, 'partner-guide.html');
+      if (['/carriers', '/carriers/', '/shipping-carriers'].includes(p)) return page(res, 'carriers.html', { title: 'شركات الشحن | KINAN Shipping Carriers', head: `<link rel="canonical" href="${attr(config.publicBaseUrl)}/carriers">` });
       if (p === '/partners' || p === '/partners/') return page(res, 'partners.html', { title: 'KINAN Partners — sell KINAN products in your shop' });
       if (p === '/warehouse/libya') { res.writeHead(302, { Location: '/warehouse' }); return res.end(); }
       if (p === '/admin/libya/receiving') {
