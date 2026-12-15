@@ -1,6 +1,8 @@
 // Copyright (c) 2026 Ali Almadhoun Mohammed Kinan. All rights reserved.
 // Proprietary and confidential. See LICENSE.
 
+import '../../../core/seller_ui.dart' show sellerMoney;
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:kinan_core/core/money/money.dart';
 import 'package:kinan_core/core/theme/app_colors.dart';
@@ -69,7 +71,7 @@ class _AddFormState extends ConsumerState<_AddForm> {
       final o = _d.options[i];
       final price = parsePrice(_prices[i].text, o.kinanPrice.currency);
       if (price == null) return setState(() => _error = t.everyOptionNeedsPrice);
-      if (price.minor <= o.kinanPrice.minor) return setState(() => _error = t.priceAboveKinan(formatMoney(o.kinanPrice)));
+      if (price.minor <= o.kinanPrice.minor) return setState(() => _error = t.priceAboveKinan(sellerMoney(o.kinanPrice)));
       prices[o.skuId] = price;
     }
     setState(() {
@@ -107,7 +109,7 @@ class _AddFormState extends ConsumerState<_AddForm> {
               children: [
                 Text(t.otherStoresSelling, style: type.body(size: 14, weight: FontWeight.w700)),
                 const SizedBox(height: 4),
-                for (final o in _d.competing) Text('• ${o.shopName} · ${formatMoney(o.price)}', style: type.body(size: 13)),
+                for (final o in _d.competing) Text('• ${o.shopName} · ${sellerMoney(o.price)}', style: type.body(size: 13)),
                 const SizedBox(height: 4),
                 Text(t.youCanStillAdd, style: type.body(size: 12, color: k.muted)),
               ],
@@ -167,7 +169,7 @@ class _AddFormState extends ConsumerState<_AddForm> {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(o.label == 'Standard' ? t.standardOption : o.label, style: type.body(size: 14, weight: FontWeight.w600)),
-          Text('${t.kinanPrice}: ${formatMoney(o.kinanPrice)}', style: type.body(size: 12, color: k.muted)),
+          Text('${t.kinanPrice}: ${sellerMoney(o.kinanPrice)}', style: type.body(size: 12, color: k.muted)),
           const SizedBox(height: 6),
           Row(
             children: [
@@ -186,7 +188,7 @@ class _AddFormState extends ConsumerState<_AddForm> {
                 children: [
                   Text(t.yourProfit, style: type.body(size: 11, color: k.muted)),
                   Text(
-                    profit == null ? '—' : formatMoney(profit),
+                    profit == null ? '—' : sellerMoney(profit),
                     key: Key('catalogAdd.profit.$i'),
                     style: type.body(size: 14, weight: FontWeight.w700, color: (profit?.minor ?? 0) > 0 ? k.ok : k.bad),
                   ),

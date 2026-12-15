@@ -54,14 +54,14 @@ class _Body extends ConsumerWidget {
     final k = context.k;
     final type = KinanType.of(context);
     void go(SellerTab tab) => ref.read(sellerTabProvider.notifier).show(tab);
-    final available = formatMoney(d.balance.available);
+    final available = sellerMoney(d.balance.available);
     final kpis = [
       (t.kpiLive, '${d.count('active')}', SellerTab.products, null),
       (t.kpiReview, '${d.count('pending_review')}', SellerTab.products, null),
       (t.kpiChanges, '${d.count('rejected')}', SellerTab.products, d.count('rejected') > 0 ? k.bad : null),
       (t.kpiOrders, '${d.orderCount}', SellerTab.orders, null),
       (t.kpiAvailable, available, SellerTab.earnings, null),
-      (t.kpiOnTheWay, formatMoney(d.balance.pending), SellerTab.earnings, null),
+      (t.kpiOnTheWay, sellerMoney(d.balance.pending), SellerTab.earnings, null),
     ];
     final platform = ref.watch(platformSupplierProvider).value;
     final attention = <(int, String, SellerTab, PillTone)>[
@@ -240,7 +240,7 @@ class _StatsPanel extends ConsumerWidget {
               spacing: AppSpacing.sm,
               children: [
                 Text(t.statsTitle, style: type.display(size: 20)),
-                Text(t.statsLine(st.views, st.orders, formatMoney(st.revenue)), style: type.body(size: 13, color: k.muted)),
+                Text(t.statsLine(st.views, st.orders, sellerMoney(st.revenue)), style: type.body(size: 13, color: k.muted)),
               ],
             ),
             if (st.perDay.isNotEmpty)

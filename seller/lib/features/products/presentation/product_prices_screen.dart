@@ -12,7 +12,7 @@ import 'package:kinan_core/l10n/app_localizations.dart';
 import 'package:kinan_device/site_links.dart';
 import 'package:material_ui/material_ui.dart';
 
-import '../../../core/seller_ui.dart' show yuanText;
+import '../../../core/seller_ui.dart' show yuanText, sellerMoney;
 import '../../../l10n/seller_localizations.dart';
 import '../../auth/seller_auth_module.dart';
 import '../domain/product_prices.dart';
@@ -96,7 +96,7 @@ class _PricesFormState extends ConsumerState<_PricesForm> {
       if (price == null) return setState(() => _error = t.everyOptionNeedsPrice);
       // Same rule as the server (`price > kinanPrice`), checked first so the seller sees which option.
       if (o.kinanPrice != null && price.minor <= o.kinanPrice!.minor) {
-        return setState(() => _error = t.priceAboveKinan(formatMoney(o.kinanPrice!)));
+        return setState(() => _error = t.priceAboveKinan(sellerMoney(o.kinanPrice!)));
       }
       prices[o.skuId] = price;
     }
@@ -255,10 +255,10 @@ class _PricesFormState extends ConsumerState<_PricesForm> {
             children: [
               if (o.costCny != null)
                 Text(
-                  '${t.supplierCost}: ¥${yuanText(o.costCny!)}${cost == null ? '' : ' (${formatMoney(cost)})'}',
+                  '${t.supplierCost}: ¥${yuanText(o.costCny!)}${cost == null ? '' : ' (${sellerMoney(cost)})'}',
                   style: type.body(size: 12, color: k.muted),
                 ),
-              if (o.kinanPrice != null) Text('${t.kinanPrice}: ${formatMoney(o.kinanPrice!)}', style: type.body(size: 12, color: k.muted)),
+              if (o.kinanPrice != null) Text('${t.kinanPrice}: ${sellerMoney(o.kinanPrice!)}', style: type.body(size: 12, color: k.muted)),
               if (stock != null) Text('${t.stock}: $stock', style: type.body(size: 12, color: k.muted)),
             ],
           ),

@@ -166,3 +166,12 @@ String yuanText(Money money) {
   final whole = NumberFormat('#,##0', 'en_US').format(int.parse(digits.first));
   return fraction.isEmpty ? whole : '$whole.$fraction';
 }
+
+/// Match the en-US two-decimal seller prices without rounding through a double.
+String sellerMoney(Money money) {
+  final symbol = NumberFormat.simpleCurrency(locale: 'en_US', name: money.currency).currencySymbol;
+  final amount = money.minor.abs();
+  final whole = NumberFormat('#,##0', 'en_US').format(amount ~/ 100);
+  final fraction = (amount % 100).toString().padLeft(2, '0');
+  return "${money.minor < 0 ? '-' : ''}$symbol$whole.$fraction";
+}

@@ -271,7 +271,7 @@ class _ProductRow extends StatelessWidget {
     final (label, tone) = productStatus(t, p.status);
     final lo = p.lowest;
     final hi = p.highest;
-    final price = lo == null ? '' : (hi != null && hi.minor != lo.minor ? '${formatMoney(lo)} – ${formatMoney(hi)}' : formatMoney(lo));
+    final price = lo == null ? '' : (hi != null && hi.minor != lo.minor ? '${sellerMoney(lo)} – ${sellerMoney(hi)}' : sellerMoney(lo));
     return Padding(
       key: Key('product.${p.id}'),
       padding: const EdgeInsetsDirectional.symmetric(vertical: AppSpacing.md),

@@ -150,7 +150,7 @@ class _CatalogTile extends StatelessWidget {
           const SizedBox(height: 2),
           Text(
             [
-              '${t.kinanPrice} ${formatMoney(x.kinanPrice)}${x.options > 1 ? ' ${t.priceFrom}' : ''}',
+              '${t.kinanPrice} ${sellerMoney(x.kinanPrice)}${x.options > 1 ? ' ${t.priceFrom}' : ''}',
               if (x.deliveryDays != null) t.deliveryDays(x.deliveryDays!),
             ].join(' · '),
             maxLines: 2,

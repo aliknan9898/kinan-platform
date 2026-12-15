@@ -1,6 +1,7 @@
 // Copyright (c) 2026 Ali Almadhoun Mohammed Kinan. All rights reserved.
 // Proprietary and confidential. See LICENSE.
 
+import 'package:kinan_seller/core/seller_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:kinan_seller/features/auth/data/seller_auth_repository_impl.dart';
 import 'package:kinan_seller/features/auth/domain/seller_account.dart';
@@ -19,6 +20,11 @@ import 'package:kinan_core/core/network/kinan_api_client.dart';
 import '../support/fixtures.dart';
 
 void main() {
+  test('seller formatting preserves negative cents and grouping', () {
+    expect(sellerMoney(const Money(-1, 'USD')), r'-$0.01');
+    expect(sellerMoney(const Money(123456, 'EUR')), '€1,234.56');
+    expect(sellerMoney(const Money(101, 'GBP')), '£1.01');
+  });
   test('variant labels read the website formats', () {
     expect(variantLabel('Colour:Blue;Size:L'), 'Blue / L');
     expect(variantLabel('[{"value_name":"Red"},{"value":"XL"}]'), 'Red / XL');

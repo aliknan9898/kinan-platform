@@ -8,7 +8,7 @@ import 'package:kinan_core/core/ui/kinan_ui.dart';
 import 'package:kinan_core/core/ui/widgets.dart';
 import 'package:material_ui/material_ui.dart';
 
-import '../../../core/seller_ui.dart' show yuanText;
+import '../../../core/seller_ui.dart' show yuanText, sellerMoney;
 import '../../../l10n/seller_localizations.dart';
 import '../../../l10n/server_labels.dart';
 import '../domain/seller_order.dart';
@@ -134,7 +134,7 @@ class _SellerOrderCardState extends State<SellerOrderCard> {
                     crossAxisAlignment: CrossAxisAlignment.end,
                     children: [
                       Text(
-                        formatMoney(o.revenue),
+                        sellerMoney(o.revenue),
                         key: Key('order.${o.id}.revenue'),
                         style: type.body(size: 14, weight: FontWeight.w700),
                       ),
