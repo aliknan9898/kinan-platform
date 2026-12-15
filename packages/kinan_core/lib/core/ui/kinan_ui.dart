@@ -290,20 +290,24 @@ class KIconButton extends StatelessWidget {
         label: badge > 0 ? '$tooltip ($badge)' : tooltip,
         child: SizedBox.square(
           dimension: size,
-          child: Material(
-            type: MaterialType.transparency,
-            shape: const CircleBorder(),
-            clipBehavior: Clip.antiAlias,
-            child: InkWell(
-              onTap: onPressed,
-              child: Stack(
-                clipBehavior: Clip.none,
-                children: [
-                  Center(child: KIcon(icon, size: 22, color: color ?? k.ink)),
-                  if (badge > 0) PositionedDirectional(top: 2, end: 0, child: KBadge(badge)),
-                ],
+          // The badge sits outside the circular ink clip: inside it, its outer corner was cut off
+          // (an egg shape). It ignores pointers so a tap on it still presses the button, as on the web.
+          child: Stack(
+            clipBehavior: Clip.none,
+            children: [
+              Positioned.fill(
+                child: Material(
+                  type: MaterialType.transparency,
+                  shape: const CircleBorder(),
+                  clipBehavior: Clip.antiAlias,
+                  child: InkWell(
+                    onTap: onPressed,
+                    child: Center(child: KIcon(icon, size: 22, color: color ?? k.ink)),
+                  ),
+                ),
               ),
-            ),
+              if (badge > 0) PositionedDirectional(top: 2, end: 0, child: IgnorePointer(child: KBadge(badge))),
+            ],
           ),
         ),
       ),

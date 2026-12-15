@@ -3,6 +3,7 @@
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:kinan_core/core/theme/app_theme.dart';
+import 'package:kinan_core/core/ui/kinan_icons.dart';
 import 'package:kinan_core/core/ui/kinan_ui.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -34,5 +35,26 @@ void main() {
     );
     expect(find.text('99+'), findsOneWidget);
     expect(tester.getSize(find.byType(KBadge)).width, lessThan(60));
+  });
+
+  testWidgets('an icon button badge is not clipped by the round button and a tap on it presses the button', (tester) async {
+    var taps = 0;
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: AppTheme.light(),
+        home: Scaffold(
+          body: Center(
+            child: KIconButton(icon: KinanIcon.cart, tooltip: 'Cart', badge: 1, onPressed: () => taps++),
+          ),
+        ),
+      ),
+    );
+    final clipped = find.ancestor(
+      of: find.byType(KBadge),
+      matching: find.byWidgetPredicate((w) => w is Material && w.clipBehavior != Clip.none),
+    );
+    expect(clipped, findsNothing);
+    await tester.tap(find.byType(KBadge));
+    expect(taps, 1);
   });
 }
