@@ -5,14 +5,15 @@
  * Kinan Ship — compares delivery offers for one shipment between any two supported countries.
  *
  * A provider is { id, quote(shipment, { signal }) → [{ code, carrier, service, cost_minor, currency, days_min, days_max,
- * pickup, tracked }] }. A provider that fails or is slow never hides the others. Nothing is stored and nothing is booked here.
+ * pickup, tracked }] }. A provider that fails or is slow never hides the others. Only anonymous price snapshots are kept. Nothing is booked.
  *
  * Only example carriers exist so far, so customers never get in: /ship answers 404 except for signed-in staff while the
- * preview is on (Admin → Kinan Ship), or for everyone on a development machine with KINAN_SHIP_MODE=demo.
+ * preview is on (Admin → Kinan Ship).
  */
 const countries = require('../countries');
 const { httpError } = require('../auth');
 const { isEU } = require('../services/taxes');
+const records = require('./records');
 const settings = require('./settings');
 
 const CURRENCY = 'EUR';
@@ -23,9 +24,9 @@ const VOLUMETRIC_DIVISOR = 5000; // cm³ per kg, the usual courier rule; live pr
 const EXTRA = [['CN', 'China', 'الصين'], ['HK', 'Hong Kong', 'هونغ كونغ']];
 
 const PREVIEW_ROLES = new Set(['admin', 'procurement', 'finance', 'support', 'warehouse']);
-const openToAll = () => process.env.KINAN_SHIP_MODE === 'demo';
-const enabledFor = (user) => openToAll() || (settings.get().preview && PREVIEW_ROLES.has(user?.role));
-const providers = () => [require('./demoProvider')];
+const enabledFor = (user) => (settings.get().preview && PREVIEW_ROLES.has(user?.role));
+const sandbox = require('./eurosenderProvider');
+const providers = () => sandbox.enabled() ? [sandbox] : [require('./demoProvider')];
 const services = () => providers().flatMap((p) => p.services().map((s) => ({ ...s, id: `${p.id}:${s.code}`, demo: Boolean(p.demo) })));
 
 function shipCountries() {
@@ -35,10 +36,12 @@ function shipCountries() {
 
 /** Kinan's profit in cents: the percentage (rounded up) or the minimum, whichever is higher. */
 function profitMinor(cost, { margin_pct: pct, min_profit_minor: min }) {
-  return Math.max(Math.ceil(Math.round(cost * pct * 100) / 10000), min);
+  const basisPoints = BigInt(Math.round(pct * 100));
+  const roundedUp = (BigInt(cost) * basisPoints + 9999n) / 10000n;
+  return Math.max(Number(roundedUp), min);
 }
 
-const text = (v, max) => String(v ?? '').replace(/[\u0000-\u001f\u007f]/g, ' ').trim().slice(0, max);
+const text = (v) => typeof v === 'string' ? v.replace(/[\u0000-\u001f\u007f]/g, ' ').trim() : '';
 
 /** Checks the request and returns a clean shipment. Every problem is reported at once, keyed by field. */
 function parseShipment(body) {
@@ -47,13 +50,26 @@ function parseShipment(body) {
   const known = new Set(shipCountries().map(([c]) => c));
   const place = (key) => {
     const raw = b[key] && typeof b[key] === 'object' ? b[key] : {};
-    const out = { country: text(raw.country, 2).toUpperCase(), city: text(raw.city, 80), postal_code: text(raw.postal_code, 16) };
+    const out = { country: text(raw.country).toUpperCase(), city: text(raw.city), postal_code: text(raw.postal_code) };
     if (!known.has(out.country)) errors[`${key}.country`] = 'Choose a country from the list';
     else if (countries.isRestrictedDestination({ country_code: out.country, city: out.city, postal_code: out.postal_code })) errors[`${key}.city`] = 'We cannot ship to or from this place';
+    if (out.city.length > 80) errors[`${key}.city`] = 'Use up to 80 characters for the city';
+    if ((raw.postal_code != null && typeof raw.postal_code !== 'string') || out.postal_code.length > 16) {
+      errors[`${key}.postal_code`] = 'Enter a postcode of up to 16 characters';
+    }
     if (!out.city) errors[`${key}.city`] = 'Enter the town or city';
     return out;
   };
   const from = place('from'); const to = place('to');
+
+  let goods;
+  if (b.goods !== undefined) {
+    const { description, category, value_minor } = b.goods || {};
+    goods = { description: text(description), category, value_minor };
+    if (!goods.description || goods.description.length > 160) errors['goods.description'] = 'Describe the goods in 1 to 160 characters';
+    if (!['clothing', 'books', 'electronics', 'other'].includes(category)) errors['goods.category'] = 'Choose a category';
+    if (!Number.isSafeInteger(value_minor) || value_minor <= 0) errors['goods.value_minor'] = 'Enter a positive EUR value with up to two decimals';
+  }
 
   const list = Array.isArray(b.parcels) ? b.parcels : [];
   if (!list.length) errors.parcels = 'Add at least one parcel';
@@ -79,7 +95,7 @@ function parseShipment(body) {
 
   // Each parcel is charged by its real or volumetric weight, whichever is higher, in half-kilo steps
   const chargeable = parcels.reduce((sum, p) => sum + Math.ceil(Math.max(p.weight_kg, (p.length_cm * p.width_cm * p.height_cm) / VOLUMETRIC_DIVISOR) * 2) / 2, 0);
-  return { from, to, parcels, chargeable_kg: chargeable };
+  return { from, to, goods, parcels, chargeable_kg: chargeable };
 }
 
 /** Goods move without customs formalities inside one country or between EU countries; everywhere else a declaration is expected. */
@@ -92,8 +108,15 @@ async function ask(provider, shipment, timeoutMs) {
     const late = new Promise((_, reject) => { timer = setTimeout(() => { ctl.abort(); reject(new Error('timeout')); }, timeoutMs); });
     const rows = await Promise.race([Promise.resolve().then(() => provider.quote(shipment, { signal: ctl.signal })), late]);
     if (!Array.isArray(rows)) throw new Error('bad response');
-    return rows.filter((x) => x && x.currency === CURRENCY && Number.isInteger(x.cost_minor) && x.cost_minor > 0 && Number.isInteger(x.days_min) && Number.isInteger(x.days_max) && x.days_min >= 0 && x.days_max >= x.days_min)
-      .map((x) => ({ ...x, provider: provider.id }));
+    const valid = rows.filter((x) => x && x.currency === CURRENCY &&
+      [x.code, x.carrier, x.service].every(v => typeof v === 'string' && v.trim() && !/[\x00-\x1f\x7f]/.test(v)) &&
+      x.code === x.code.trim() && !x.code.includes(':') &&
+      [x.pickup, x.tracked].every(v => v === undefined || typeof v === 'boolean') &&
+      Number.isSafeInteger(x.cost_minor) && x.cost_minor > 0 &&
+      Number.isSafeInteger(x.days_min) && Number.isSafeInteger(x.days_max) &&
+      x.days_min >= 0 && x.days_max >= x.days_min);
+    if (rows.length && !valid.length) throw new Error('Invalid offers');
+    return valid.map(x => ({ ...x, provider: provider.id }));
   } finally { clearTimeout(timer); }
 }
 
@@ -101,7 +124,7 @@ async function ask(provider, shipment, timeoutMs) {
 async function compareInternal(body, { list = providers(), timeoutMs = TIMEOUT_MS } = {}) {
   const shipment = parseShipment(body);
   const settled = await Promise.allSettled(list.map((p) => ask(p, shipment, timeoutMs)));
-  settled.forEach((s, i) => { if (s.status === 'rejected') console.warn(`[ship] ${list[i].id} gave no prices: ${s.reason && s.reason.message}`); });
+  settled.forEach((s, i) => { if (s.status === 'rejected') console.warn(`[ship] ${list[i].id} gave no prices`); });
   const failed = settled.filter((s) => s.status === 'rejected').length;
   if (list.length && failed === list.length) throw httpError(503, 'Prices are not available right now. Try again in a few minutes.');
 
@@ -110,9 +133,9 @@ async function compareInternal(body, { list = providers(), timeoutMs = TIMEOUT_M
     const profit = profitMinor(x.cost_minor, s0);
     return {
       id: x.id, carrier: x.carrier, service: x.service, cost_minor: x.cost_minor, profit_minor: profit, price_minor: x.cost_minor + profit,
-      days_min: x.days_min, days_max: x.days_max, pickup: Boolean(x.pickup), tracked: Boolean(x.tracked)
+      days_min: x.days_min, days_max: x.days_max, pickup: Boolean(x.pickup), tracked: x.tracked ?? null
     };
-  }).sort((a, b) => a.price_minor - b.price_minor || a.days_max - b.days_max);
+  }).filter(o => Number.isSafeInteger(o.price_minor)).sort((a, b) => a.price_minor - b.price_minor || a.days_max - b.days_max);
   const fastest = [...options].sort((a, b) => a.days_max - b.days_max || a.days_min - b.days_min || a.price_minor - b.price_minor)[0];
   return {
     demo: list.some((p) => p.demo), currency: CURRENCY, chargeable_kg: shipment.chargeable_kg,
@@ -124,20 +147,26 @@ async function compareInternal(body, { list = providers(), timeoutMs = TIMEOUT_M
 /** What customers get: the same offers without Kinan's cost and profit. */
 async function compare(body, opts) {
   const out = await compareInternal(body, opts);
-  return { ...out, options: out.options.map(({ cost_minor, profit_minor, ...o }) => o) };
+  return { ...out, options: out.options.map(({ cost_minor, profit_minor, ...o }) => ({ ...o, ...records.issue(o, out.currency) })) };
 }
 
 /** Admin → Kinan Ship. */
 function adminView() {
   const s = settings.get(); const off = new Set(s.disabled);
   return {
-    preview: s.preview, open_to_all: openToAll(), margin_pct: s.margin_pct, min_profit_minor: s.min_profit_minor, currency: CURRENCY,
+    sandbox: sandbox.enabled(), preview: s.preview, margin_pct: s.margin_pct, min_profit_minor: s.min_profit_minor, currency: CURRENCY,
     live_providers: providers().filter((p) => !p.demo).length, services: services().map((x) => ({ ...x, on: !off.has(x.id) })),
     countries: shipCountries(), updated_at: s.updated_at || null, updated_by: s.updated_by || null
   };
 }
-function saveSettings(patch, by) { settings.set(patch, by, services().map((x) => x.id)); return adminView(); }
+function saveSettings(patch, by) {
+  if (patch?.updated_at !== null && !Number.isSafeInteger(patch?.updated_at)) {
+    throw httpError(400, 'Reload the settings before saving.');
+  }
+  settings.set(patch, by, services().map((x) => x.id));
+  return adminView();
+}
 
-const publicConfig = () => ({ demo: providers().some((p) => p.demo), currency: CURRENCY, limits: LIMITS, countries: shipCountries() });
+const publicConfig = () => ({ sandbox: sandbox.enabled(), demo: providers().some((p) => p.demo), currency: CURRENCY, limits: LIMITS, countries: shipCountries() });
 
 module.exports = { enabledFor, parseShipment, compare, compareInternal, adminView, saveSettings, publicConfig, customsExpected, shipCountries, LIMITS };

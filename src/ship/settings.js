@@ -34,7 +34,11 @@ function set(patch, by, known) {
     next.disabled = [...new Set(p.disabled)];
   }
   if (!Object.keys(next).length) throw httpError(400, 'Nothing to save');
-  const doc = { ...get(), ...next, updated_by: by?.email || by?.id || null, updated_at: Date.now() };
+  const current = get();
+  if (Object.hasOwn(p, 'updated_at') && p.updated_at !== (current.updated_at ?? null)) {
+    throw httpError(409, 'Settings changed. Reload before saving again.');
+  }
+  const doc = { ...current, ...next, updated_by: by?.email || by?.id || null, updated_at: Math.max(Date.now(), (current.updated_at ?? 0) + 1) };
   delete doc.id;
   if (db.settings.get(ID)) db.settings.update(ID, doc); else db.settings.insert({ id: ID, ...doc });
   if (typeof db.flush === 'function') db.flush().catch(() => {}); // a restart right after must not lose the change

@@ -2,7 +2,7 @@
 // Proprietary and confidential. See LICENSE.
 'use strict';
 /**
- * Invented carriers and prices for the Kinan Ship preview (KINAN_SHIP_MODE=demo). No network calls.
+ * Invented carriers and prices for the Kinan Ship preview. No network calls.
  * The names are deliberately generic: a made-up price must never be shown next to a real carrier's name.
  * Costs are whole EUR cents. The result is deterministic, so tests and screenshots are repeatable.
  */

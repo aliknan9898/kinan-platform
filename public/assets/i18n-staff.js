@@ -6,6 +6,14 @@
 (function () {
   if (!window.KinanLang) return;
   KinanLang.add({
+    'Selection / Door to door': 'سيليكشن / من الباب إلى الباب',
+    'Selection / Drop-off to door': 'سيليكشن / من نقطة التسليم إلى الباب',
+    'Flexi / Door to door': 'فليكسي / من الباب إلى الباب',
+    'Flexi / Drop-off to door': 'فليكسي / من نقطة التسليم إلى الباب',
+    'Regular Plus / Door to door': 'ريغولار بلس / من الباب إلى الباب',
+    'Regular Plus / Drop-off to door': 'ريغولار بلس / من نقطة التسليم إلى الباب',
+    'Express / Door to door': 'إكسبرس / من الباب إلى الباب',
+    'Express / Drop-off to door': 'إكسبرس / من نقطة التسليم إلى الباب',
     'Kinan Ship': 'Kinan Ship', 'Customers': 'الزبائن', 'Closed. Customers cannot open it until a real carrier is connected.': 'مغلق. لن يفتح للزبائن قبل ربط شركة شحن حقيقية.',
     'Carrier connection': 'الربط مع شركات الشحن', 'Not connected. Prices are examples only.': 'غير متصل. الأسعار أمثلة فقط.', 'Booking and payment': 'الحجز والدفع', 'Not built yet': 'لم يُبنَ بعد',
     'Let staff open the Kinan Ship preview': 'السماح للموظفين بفتح النسخة التجريبية من Kinan Ship', 'Profit (%)': 'الربح (%)', 'Minimum profit per shipment (€)': 'أقل ربح للشحنة (€)',
@@ -14,7 +22,11 @@
     'Price check': 'فحص الأسعار', 'Uses the saved settings. Staff see the cost and profit; customers never do.': 'يستخدم الإعدادات المحفوظة. يرى الموظف التكلفة والربح، ولا يراهما الزبون أبدًا.',
     "Sender's city": 'مدينة المرسل', "Receiver's city": 'مدينة المستلم', 'Check prices': 'افحص الأسعار', 'Comparing prices…': 'جارٍ مقارنة الأسعار…',
     'Weight (kg)': 'الوزن (كغ)', 'Length (cm)': 'الطول (سم)', 'Width (cm)': 'العرض (سم)', 'Height (cm)': 'الارتفاع (سم)',
-    'Open to everyone on this server (development)': 'مفتوح للجميع على هذا الخادم (للتطوير)', 'Staff preview on': 'النسخة التجريبية مفتوحة للموظفين', 'Open Kinan Ship': 'افتح Kinan Ship',
+    'Sandbox service': 'خدمة اختبار', 'Sandbox only. Send fictional data only.': 'بيئة اختبار فقط. أرسل بيانات وهمية فقط.',
+    'Test contents': 'محتويات الاختبار', 'Whole euros': 'القيمة باليورو دون كسور',
+    'Delivery countries': 'دول التوصيل',
+    'Settings changed. Reload before saving again.': 'تغيرت الإعدادات. أعد تحميل الصفحة قبل الحفظ مجددًا.', 'Reload the settings before saving.': 'أعد تحميل الإعدادات قبل الحفظ.',
+    'Staff preview on': 'النسخة التجريبية مفتوحة للموظفين', 'Open Kinan Ship': 'افتح Kinan Ship',
     'No offers for this shipment with the current settings.': 'لا توجد عروض لهذه الشحنة بالإعدادات الحالية.', 'These are example prices, not real offers.': 'هذه أسعار تجريبية وليست عروضًا حقيقية.',
     'Carrier cost': 'تكلفة الشركة', 'Our profit': 'ربحنا', 'Customer price': 'سعر الزبون',
     'This route crosses a customs border. Duty and tax are not included.': 'تعبر هذه الشحنة حدودًا جمركية. الرسوم والضرائب غير مشمولة.',

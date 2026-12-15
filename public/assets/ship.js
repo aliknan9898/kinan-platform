@@ -21,11 +21,60 @@
 
   // ---------- parcels ----------
   const FIELDS = [['weight_kg', 'Weight (kg)', 70], ['length_cm', 'Length (cm)', 270], ['width_cm', 'Width (cm)', 270], ['height_cm', 'Height (cm)', 270]];
+  const dimensions = el => [...el.querySelectorAll('[data-f]')].slice(1);
+  function refreshSizes(el) {
+    const select = $('.sizes', el);
+    select.replaceChildren(new Option('Choose dimensions', ''));
+    $('.forgetSize', el).disabled = true;
+    try {
+      for (const size of readSizes(localStorage)) select.add(new Option(size.join(' × ') + ' cm', JSON.stringify(size)));
+    } catch { $('.sizeMessage', el).textContent = 'Device storage unavailable'; }
+  }
+  function setupSizes(el) {
+    refreshSizes(el);
+    const select = $('.sizes', el);
+    const msg = $('.sizeMessage', el);
+    const remove = $('.forgetSize', el);
+    select.onchange = () => {
+      remove.disabled = !select.value;
+      msg.textContent = '';
+      if (!select.value) return;
+      const size = JSON.parse(select.value);
+      dimensions(el).forEach((input, i) => { input.value = size[i]; clearError(input); });
+      reset();
+    };
+    for (const input of dimensions(el)) input.addEventListener('input', () => {
+      select.value = ''; remove.disabled = true; msg.textContent = '';
+    });
+    function update(deleting) {
+      const size = dimensions(el).map(input => input.valueAsNumber);
+      if (!deleting && !validSize(size)) { msg.textContent = 'Check all three dimensions'; return; }
+      try {
+        const key = deleting ? select.value : JSON.stringify(size);
+        const rows = readSizes(localStorage).filter(row => JSON.stringify(row) !== key);
+        if (!deleting) {
+          if (rows.length >= 10) { msg.textContent = 'Delete a size before saving more'; return; }
+          rows.unshift(size);
+        }
+        localStorage.setItem('kinan_ship_sizes', JSON.stringify(rows));
+        document.querySelectorAll('.parcel').forEach(refreshSizes);
+        if (!deleting) { select.value = key; remove.disabled = false; }
+        msg.textContent = deleting ? 'Size deleted' : 'Size saved';
+      } catch { msg.textContent = 'Device storage unavailable'; }
+    }
+    $('.saveSize', el).onclick = () => update(false);
+    remove.onclick = () => update(true);
+  }
   function addParcel() {
     const el = document.createElement('fieldset');
     el.className = 'parcel';
     el.innerHTML = `<legend class="title"></legend><div class="two">${FIELDS.map(([name, label, max]) => `<label class="field">${label}<input data-f="${name}" type="number" inputmode="decimal" min="0.1" max="${max}" step="any"></label>`).join('')}</div><button type="button" class="btn ghost sm remove">Remove this parcel</button>`;
+    el.insertAdjacentHTML('beforeend', `<label class="field">Saved sizes on this device<select class="sizes"></select></label>
+      <div class="row"><button type="button" class="btn ghost sm saveSize">Save dimensions</button>
+      <button type="button" class="btn ghost sm forgetSize" disabled>Delete saved size</button></div>
+      <span class="sizeMessage small" role="status"></span>`);
     $('#parcels').append(el);
+    setupSizes(el);
     number();
     return el;
   }
@@ -62,15 +111,25 @@
 
   // ---------- results ----------
   /** Old offers must not stay on screen next to changed shipment details. */
+  let expiryTimer;
   function reset(message = 'Fill in the shipment to see prices and delivery times.') {
+    clearTimeout(expiryTimer);
+    $('#filters').hidden = $('#matches').hidden = true;
+    $('#expiry').hidden = true;
     run += 1; result = null; chosen = null;
     $('#status').textContent = message;
     $('#offers').textContent = ''; $('#sort').hidden = true; $('#customs').hidden = true;
   }
   const money = (minor, currency) => new Intl.NumberFormat('en-GB', { style: 'currency', currency }).format(minor / 100);
-  const days = (o) => (o.days_min === o.days_max ? (o.days_min === 1 ? '1 working day' : `${o.days_min} working days`) : `${o.days_min}–${o.days_max} working days`);
+  let sandbox = false;
+  const days = (o) => sandbox ? (ar ? 'الأيام المقدرة' : 'Estimated days') + ' ' + o.days_min + '–' + o.days_max : (o.days_min === o.days_max ? (o.days_min === 1 ? '1 working day' : `${o.days_min} working days`) : `${o.days_min}–${o.days_max} working days`);
   function draw() {
-    const list = [...result.options].sort(sort === 'price'
+    const daysInput = $('#maxDays');
+    const visible = filterOffers(result.options, $('#mode').value, daysInput.value);
+    $('#matches').hidden = !result.options.length || visible.length > 0;
+    $('#sort').hidden = visible.length < 2;
+    if (!visible.some(o => o.id === chosen)) chosen = null;
+    const list = visible.sort(sort === 'price'
       ? (a, b) => a.price_minor - b.price_minor || a.days_max - b.days_max
       : (a, b) => a.days_max - b.days_max || a.days_min - b.days_min || a.price_minor - b.price_minor);
     document.querySelectorAll('[data-sort]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.sort === sort)));
@@ -96,6 +155,12 @@
     }
     reset();
   };
+  $('#filters').oninput = () => { if (result) draw(); };
+  $('#clearFilters').onclick = () => {
+    $('#mode').value = 'any';
+    $('#maxDays').value = '';
+    if (result) draw();
+  };
   $('#sort').onclick = (e) => { const b = e.target.closest('[data-sort]'); if (b && result) { sort = b.dataset.sort; draw(); } };
   $('#offers').onclick = (e) => {
     const b = e.target.closest('[data-pick]'); if (!b) return;
@@ -106,7 +171,14 @@
     e.preventDefault();
     const place = (k) => Object.fromEntries(['country', 'city', 'postal_code'].map((f) => [f, form.elements[`${k}.${f}`].value]));
     const parcels = [...document.querySelectorAll('.parcel')].map((el) => Object.fromEntries([...el.querySelectorAll('[data-f]')].map((x) => [x.dataset.f, x.value])));
-    const body = { from: place('from'), to: place('to'), parcels };
+    const amount = form.elements['goods.value_minor'].value.trim().replace(/[٠-٩]/g, c => c.charCodeAt(0) - 1632);
+    const match = /^(\d+)(?:[.,٫](\d{1,2}))?$/.exec(amount);
+    const goods = {
+      description: form.elements['goods.description'].value,
+      category: form.elements['goods.category'].value,
+      value_minor: match ? Number(match[1] + (match[2] || '').padEnd(2, '0')) : null
+    };
+    const body = { goods, from: place('from'), to: place('to'), parcels };
     reset('Comparing prices…');
     const mine = run; const go = $('#go');
     go.disabled = true;
@@ -116,9 +188,18 @@
       showErrors({}); $('#formError').textContent = '';
       result = out; sort = 'price';
       const n = out.options.length;
-      $('#status').textContent = !n ? 'No carrier takes this shipment. Try smaller or lighter parcels.'
+      if (n) {
+        const first = out.options[0];
+        const time = $('#expiry time');
+        const end = new Date(first.expires_at);
+        time.dateTime = end.toISOString();
+        time.textContent = end.toLocaleTimeString(ar ? 'ar' : 'en-GB');
+        $('#expiry').hidden = false;
+        expiryTimer = setTimeout(() => reset('Prices expired. Compare again.'), first.expires_at - first.issued_at);
+      }
+      $('#status').textContent = !n ? 'No offers are available for this shipment.'
         : `${n === 1 ? '1 offer' : `${n} offers`} · charged weight ${out.chargeable_kg} kg`;
-      $('#sort').hidden = n < 2; $('#customs').hidden = !n || !out.customs_expected;
+      $('#filters').hidden = !n; $('#customs').hidden = !n || !out.customs_expected;
       draw();
       $('#resultsTitle').focus({ preventScroll: true });
       $('#results').scrollIntoView({ block: 'start', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
@@ -132,6 +213,9 @@
   // ---------- start ----------
   addParcel();
   api('/api/ship/config').then((c) => {
+    sandbox = c.sandbox;
+    if (sandbox) $('#dayLabel').textContent = 'Maximum estimated days';
+    $('#sandbox').hidden = !c.sandbox;
     $('#demo').hidden = !c.demo;
     maxParcels = c.limits.parcels; number();
     const opts = c.countries.map(([code, en, arName]) => [code, ar ? arName : en]).sort((a, b) => a[1].localeCompare(b[1], KinanLang.lang));

@@ -44,6 +44,20 @@
           <label class="field">Postcode (optional)<input name="to.postal_code" maxlength="16" autocomplete="off" dir="ltr"></label>
         </div>
       </fieldset>
+      <fieldset>
+        <legend>Goods</legend>
+        <p class="demo">Draft for legal review. Do not send explosives or illegal goods. Batteries, medicines and liquids may need approval. Check carrier and destination rules.</p>
+        <label class="field">Contents<input name="goods.description" maxlength="160" autocomplete="off"></label>
+        <div class="two">
+          <label class="field">Category<select name="goods.category">
+            <option value="">Choose a category</option>
+            <option value="clothing">Clothing</option><option value="books">Books</option>
+            <option value="electronics">Electronics</option><option value="other">Other</option>
+          </select></label>
+          <label class="field">Declared value (EUR)<input name="goods.value_minor" inputmode="decimal" maxlength="18"></label>
+        </div>
+      </fieldset>
+      <p class="demo" id="sandbox" hidden>Sandbox only. Use fictional data. One parcel, whole centimetres and whole euros only. City, postcode, goods and dimensions are sent to the test provider.</p>
       <div id="parcels"></div>
       <button type="button" class="btn ghost sm" id="add">Add another parcel</button>
       <p class="error" id="formError" role="alert"></p>
@@ -52,6 +66,16 @@
     <section id="results" aria-labelledby="resultsTitle">
       <h2 id="resultsTitle" tabindex="-1">Delivery offers</h2>
       <p class="muted" id="status" role="status">Fill in the shipment to see prices and delivery times.</p>
+      <p id="expiry" class="muted" hidden><span>Prices valid until</span> <time data-no-tr></time></p>
+      <div id="filters" hidden>
+        <label class="field">Collection<select id="mode">
+          <option value="any">Any method</option><option value="home">Home collection</option>
+          <option value="drop">Drop-off</option>
+        </select></label>
+        <label class="field"><span id="dayLabel">Maximum working days</span><input id="maxDays" type="number" min="0" step="1" inputmode="numeric"></label>
+        <button type="button" class="btn ghost sm" id="clearFilters">Clear filters</button>
+      </div>
+      <p role="status" id="matches" hidden>No offers match these filters.</p>
       <div id="sort" class="segment" role="group" aria-label="Sort offers" hidden>
         <button type="button" data-sort="price" aria-pressed="true">Lowest price</button>
         <button type="button" data-sort="speed" aria-pressed="false">Fastest delivery</button>
@@ -63,8 +87,9 @@
 </main>
 <footer class="wrap shipfoot">
   <span>© 2026 KINAN COMMERCE LTD. All rights reserved. Company no. 17613327.</span>
-  <nav class="row"><a href="/legal">Legal notice</a><a href="/privacy">Privacy</a><a href="/warehouse">Staff: warehouse</a></nav>
+  <nav class="row"><a href="/legal">Legal notice</a><a href="/privacy">Privacy</a></nav>
 </footer>
+<script src="/assets/ship-tools.js"></script>
 <script src="/assets/ship.js"></script>
 </body>
 </html>
