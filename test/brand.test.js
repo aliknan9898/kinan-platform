@@ -22,7 +22,7 @@ test('logo artwork exists for the main and seller apps', () => {
 });
 
 test('web manifests reference icons that exist with the declared size', () => {
-  for (const app of ['shop', 'seller', 'admin', 'warehouse']) {
+  for (const app of ['shop', 'seller', 'admin', 'warehouse', 'ship']) {
     const m = JSON.parse(read(`assets/${app}.webmanifest`));
     assert.match(m.theme_color, /^#[0-9a-f]{6}$/i);
     for (const ic of m.icons) {

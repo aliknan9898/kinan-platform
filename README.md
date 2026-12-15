@@ -2,7 +2,7 @@
 
 **Owner:** Ali Almadhoun Mohammed Kinan · © 2026, all rights reserved. Proprietary software — see [LICENSE](LICENSE). Not open source.
 
-One server powers four interfaces, all in English and installable on phones as apps (PWA):
+One server powers five interfaces, all in English and installable on phones as apps (PWA):
 
 | Interface | User | Status |
 |---|---|---|
@@ -10,6 +10,7 @@ One server powers four interfaces, all in English and installable on phones as a
 | Seller Center `/seller` | Merchants: connect Taobao, import and edit products, pay purchase orders, earnings | Built |
 | Admin dashboard `/admin` | You | Built |
 | Warehouse site `/warehouse` | China warehouse staff | Built |
+| Kinan Ship `/ship` | Anyone sending a parcel: compare delivery prices and speed | Staff preview with example prices, managed in Admin → Kinan Ship, closed to customers (`docs/KINAN_SHIP.md`) |
 
 Each site is a responsive web app with its own manifest and icon, so it can be added to a phone's home screen and runs full-screen like a native app. Native store builds (App Store / Google Play) can be added later on the same API (`docs/API.md`).
 
@@ -72,7 +73,7 @@ Sellers can add products from **Taobao** (→ China warehouse → customer) or *
 - **Returns:** customers request a return within `RETURN_DAYS` of delivery; the admin approves, rejects or refunds (wallet or card) in **Returns**, optionally charging the seller.
 - **Shipping:** priced by weight and destination zone (Admin → **Shipping**). AliExpress items are not charged. When the warehouse ships with the real weight, overpayments are credited to the customer's wallet; underpayments become an amount due on the order.
 - **Categories:** sellers choose a category; Kinan Shop can be browsed by category.
-- **Arabic:** Kinan Shop, Kinan Seller, the download and reset pages switch between English and Arabic (right-to-left) with the language button; Arabic phones start in Arabic.
+- **Language:** every page follows the phone's language (Arabic right-to-left, otherwise English). It can be changed only in Settings: Shop → Account, Seller Center → Settings, Admin → Settings, and the Settings button of the warehouse, Kinan Ship and partner pages. The choice is shared by all pages on the device; no header or menu shows a language switch.
 
 ## Operations
 

@@ -17,7 +17,9 @@ const translations = {
   bad_password: ['Your password is incorrect.', 'كلمة المرور غير صحيحة.'],
   done: ['Your account has been deleted.', 'تم حذف حسابك.'],
 };
-const arabic = /^ar(?:-|$)/i.test(navigator.language);
+let savedLanguage = null;
+try { savedLanguage = localStorage.getItem('kinan_lang'); } catch { /* private mode */ }
+const arabic = /^ar(?:-|$)/i.test(savedLanguage || navigator.language); // Settings first, then the phone
 const label = (key) => translations[key][arabic ? 1 : 0];
 document.documentElement.lang = arabic ? 'ar' : 'en';
 document.documentElement.dir = arabic ? 'rtl' : 'ltr';

@@ -1755,6 +1755,15 @@ r('POST', '/api/admin/ly/inbound/receive', LYR, async ({ req, user }) => {
   return lyInbound.receive(user, body.code, body.quantities);
 });
 
+// Kinan Ship: compare delivery offers (staff preview only for now, see docs/KINAN_SHIP.md)
+const shipFor = (req) => { const q = require('./ship/quotes'); let u = null; try { u = auth.authenticate(req); } catch { u = null; } return q.enabledFor(u) ? q : null; };
+const shipOn = (req) => { const q = shipFor(req); if (!q) throw httpError(404, 'Not found'); return q; };
+r('GET', '/api/admin/ship', ADMIN, async () => require('./ship/quotes').adminView());
+r('POST', '/api/admin/ship', ADMIN, async ({ req, user }) => require('./ship/quotes').saveSettings(await readJson(req), user));
+r('POST', '/api/admin/ship/check', ADMIN, async ({ req }) => require('./ship/quotes').compareInternal(await readJson(req)));
+r('GET', '/api/ship/config', null, async ({ req }) => shipOn(req).publicConfig());
+r('POST', '/api/ship/quotes', null, async ({ req }) => { const q = shipOn(req); throttleLight(req); return q.compare(await readJson(req)); });
+
 // Warehouse
 r('GET', '/api/warehouse/overview', WH, async () => ({ ...warehouse.inventory(), ...warehouse.lists() }));
 r('POST', '/api/warehouse/receive', WH, async ({ req, user }) => warehouse.receive(await readJson(req), user));
@@ -1799,7 +1808,7 @@ async function runReclassify(s) {
 /** Kinan store staff (role kinan_store) run the shop, never its money: payouts, bank details, Stripe, terms, supplier payments. */
 const STORE_STAFF_BLOCKED = /^\/api\/seller\/(payouts|payout-methods|stripe\/|terms$|verification(\/scan)?$|ebay\/(connect|disconnect)$|orders\/[^/]+\/pay$|ebay\/orders\/[^/]+\/pay$)/;
 /** Routes used by Kinan Shop customers (site and apps); errors there are shown to customers. */
-const CUSTOMER_PATH = /^\/(api\/(buyer|catalog|shops|categories|shipping|search|assistant|buyforme|auth|me|push|config|presence)(\/|$)|invoice\/)/;
+const CUSTOMER_PATH = /^\/(api\/(buyer|catalog|shops|categories|shipping|search|assistant|buyforme|auth|me|push|config|presence|ship)(\/|$)|invoice\/)/;
 const server = http.createServer(async (req, res) => {
   // HEAD = GET without the body (link checkers — banks, uptime monitors — use it). Node already leaves the body out
   // of HEAD responses (decided when the response was created), so the page is routed as a GET.
@@ -1904,6 +1913,7 @@ const server = http.createServer(async (req, res) => {
         return page(res, 'warehouse-libya.html');
       }
       if (p === '/warehouse') return page(res, 'warehouse.html');
+      if ((p === '/ship' || p === '/ship/') && shipFor(req)) return page(res, 'ship.html', { head: '<meta name="robots" content="noindex">' }); // preview: not for search engines yet
       if (p === '/download' || p === '/apps') return page(res, 'download.html');
       if (p === '/catalogue' || p === '/catalog') return page(res, 'catalogue.html');
       if (p === '/robots.txt') { res.writeHead(200, { 'Content-Type': 'text/plain; charset=utf-8', 'Cache-Control': 'public, max-age=3600' }); return res.end(seo.robots()); }

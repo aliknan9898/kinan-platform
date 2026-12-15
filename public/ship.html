@@ -1,0 +1,72 @@
+<!doctype html>
+<!-- Copyright (c) 2026 Ali Almadhoun Mohammed Kinan. All rights reserved. Proprietary — see LICENSE. -->
+<html lang="en" dir="ltr" data-langs="en ar">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Kinan Ship</title>
+<meta name="description" content="Enter a shipment once and compare delivery prices and speed between carriers.">
+<meta name="theme-color" content="#ffffff">
+<script src="/assets/theme.js"></script>
+<script src="/assets/i18n.js"></script>
+<script src="/assets/i18n-ship.js"></script>
+<script src="/assets/app-settings.js"></script>
+<link rel="manifest" href="/assets/ship.webmanifest">
+<link rel="icon" href="/assets/favicon-48.png" type="image/png" sizes="48x48">
+<link rel="apple-touch-icon" href="/assets/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Kinan Ship">
+<link rel="stylesheet" href="/assets/fonts.css">
+<link rel="stylesheet" href="/assets/kinan.css">
+<link rel="stylesheet" href="/assets/app-settings.css">
+<link rel="stylesheet" href="/assets/ship.css">
+</head>
+<body>
+<header class="topbar"><div class="wrap">
+  <a class="brand" href="/ship"><img class="brand-mark" src="/assets/logo-main.png" width="32" height="32" alt=""><span dir="ltr" data-no-tr>KINAN Ship</span></a>
+  <span class="grow"></span><span class="row" id="tools"></span>
+</div></header>
+<main class="wrap ship">
+  <p class="demo" id="demo" hidden>Preview: the carriers and prices are examples, not real offers.</p>
+  <h1>Send a parcel</h1>
+  <div class="layout">
+    <form id="form" class="panel" novalidate>
+      <fieldset><legend>From</legend>
+        <label class="field">Country<select name="from.country"></select></label>
+        <div class="two">
+          <label class="field">Town or city<input name="from.city" maxlength="80" autocomplete="off"></label>
+          <label class="field">Postcode (optional)<input name="from.postal_code" maxlength="16" autocomplete="off" dir="ltr"></label>
+        </div>
+      </fieldset>
+      <button type="button" class="btn ghost sm" id="swap">Swap the two places</button>
+      <fieldset><legend>To</legend>
+        <label class="field">Country<select name="to.country"></select></label>
+        <div class="two">
+          <label class="field">Town or city<input name="to.city" maxlength="80" autocomplete="off"></label>
+          <label class="field">Postcode (optional)<input name="to.postal_code" maxlength="16" autocomplete="off" dir="ltr"></label>
+        </div>
+      </fieldset>
+      <div id="parcels"></div>
+      <button type="button" class="btn ghost sm" id="add">Add another parcel</button>
+      <p class="error" id="formError" role="alert"></p>
+      <button class="btn block" id="go">Compare prices</button>
+    </form>
+    <section id="results" aria-labelledby="resultsTitle">
+      <h2 id="resultsTitle" tabindex="-1">Delivery offers</h2>
+      <p class="muted" id="status" role="status">Fill in the shipment to see prices and delivery times.</p>
+      <div id="sort" class="segment" role="group" aria-label="Sort offers" hidden>
+        <button type="button" data-sort="price" aria-pressed="true">Lowest price</button>
+        <button type="button" data-sort="speed" aria-pressed="false">Fastest delivery</button>
+      </div>
+      <p class="nextstep small" id="customs" hidden>This route crosses a customs border. Import duty, tax and carrier handling fees may be charged and are not included in these prices.</p>
+      <div id="offers"></div>
+    </section>
+  </div>
+</main>
+<footer class="wrap shipfoot">
+  <span>© 2026 KINAN COMMERCE LTD. All rights reserved. Company no. 17613327.</span>
+  <nav class="row"><a href="/legal">Legal notice</a><a href="/privacy">Privacy</a><a href="/warehouse">Staff: warehouse</a></nav>
+</footer>
+<script src="/assets/ship.js"></script>
+</body>
+</html>

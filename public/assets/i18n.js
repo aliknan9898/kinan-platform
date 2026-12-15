@@ -543,8 +543,6 @@
   document.addEventListener('click', function (e) {
     var p = e.target.closest && e.target.closest('[data-lang-set]');
     if (p) { e.preventDefault(); if (p.getAttribute('data-lang-set') !== mode()) set(p.getAttribute('data-lang-set')); return; }
-    var b = e.target.closest && e.target.closest('[data-lang-toggle]');
-    if (!b) return; e.preventDefault(); set(lang === 'ar' ? 'en' : 'ar');
   });
   var phone = NAMES[phoneLang()];
   window.KinanLang = {
@@ -556,7 +554,7 @@
     },
     /** For the server's translator: every English phrase, and the patterns as sentences with {0} blanks. */
     _source: function () { return { keys: Object.keys(AR), templates: TEMPLATES.filter(Boolean) }; },
-    /** Button that switches language; shows the OTHER language's name. */
+    /** 'auto' (the phone's language) or the language chosen in Settings. Pages never show a switch in a header or menu. */
     mode: mode,
     /** Countries A→Z in the language the person reads (Arabic names in Arabic order). */
     sortCountries: function (list) { var name = function (n) { return lang !== 'en' ? tr(n) : n; }; return (list || []).slice().sort(function (a, b) { return name(a[1]).localeCompare(name(b[1]), lang); }); },
@@ -574,7 +572,6 @@
       var cur = m !== 'auto' ? NAMES[m] : (lang === 'ar' ? 'لغة الهاتف · ' : tr('Phone language') + ' · ') + phone;
       return '<details class="langbox ' + (cls || '') + '"><summary><span class="lbtext"><b>' + title + '</b>' + (note ? '<span class="muted small">' + note + '</span>' : '') + '</span>' +
         '<span class="lbcur" data-no-tr>' + cur + '</span><span class="lbchev" aria-hidden="true"></span></summary>' + this.picker() + '</details>';
-    },
-    button: function (cls) { return '<button type="button" class="' + (cls || '') + '" data-lang-toggle data-no-tr lang="' + (lang === 'ar' ? 'en' : 'ar') + '">' + (lang === 'ar' ? 'English' : 'العربية') + '</button>'; }
+    }
   };
 })();

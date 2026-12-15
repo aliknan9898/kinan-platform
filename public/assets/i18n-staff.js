@@ -6,6 +6,24 @@
 (function () {
   if (!window.KinanLang) return;
   KinanLang.add({
+    "Follows your phone's language unless you choose one here. The choice applies to every Kinan page on this device.": 'تتبع لغة هاتفك ما لم تختر لغة هنا. ينطبق الاختيار على كل صفحات كينان على هذا الجهاز.',
+    'Kinan Ship': 'Kinan Ship', 'Customers': 'الزبائن', 'Closed. Customers cannot open it until a real carrier is connected.': 'مغلق. لن يفتح للزبائن قبل ربط شركة شحن حقيقية.',
+    'Carrier connection': 'الربط مع شركات الشحن', 'Not connected. Prices are examples only.': 'غير متصل. الأسعار أمثلة فقط.', 'Booking and payment': 'الحجز والدفع', 'Not built yet': 'لم يُبنَ بعد',
+    'Let staff open the Kinan Ship preview': 'السماح للموظفين بفتح النسخة التجريبية من Kinan Ship', 'Profit (%)': 'الربح (%)', 'Minimum profit per shipment (€)': 'أقل ربح للشحنة (€)',
+    "The higher of the two is added to the carrier's price. Customers see only the final price.": 'يُضاف الأعلى بينهما إلى سعر شركة الشحن. يرى الزبون السعر النهائي فقط.',
+    'Carrier services': 'خدمات الشحن', 'Save settings': 'حفظ الإعدادات', 'Last saved': 'آخر حفظ', 'Example': 'مثال',
+    'Price check': 'فحص الأسعار', 'Uses the saved settings. Staff see the cost and profit; customers never do.': 'يستخدم الإعدادات المحفوظة. يرى الموظف التكلفة والربح، ولا يراهما الزبون أبدًا.',
+    "Sender's city": 'مدينة المرسل', "Receiver's city": 'مدينة المستلم', 'Check prices': 'افحص الأسعار', 'Comparing prices…': 'جارٍ مقارنة الأسعار…',
+    'Weight (kg)': 'الوزن (كغ)', 'Length (cm)': 'الطول (سم)', 'Width (cm)': 'العرض (سم)', 'Height (cm)': 'الارتفاع (سم)',
+    'Open to everyone on this server (development)': 'مفتوح للجميع على هذا الخادم (للتطوير)', 'Staff preview on': 'النسخة التجريبية مفتوحة للموظفين', 'Open Kinan Ship': 'افتح Kinan Ship',
+    'No offers for this shipment with the current settings.': 'لا توجد عروض لهذه الشحنة بالإعدادات الحالية.', 'These are example prices, not real offers.': 'هذه أسعار تجريبية وليست عروضًا حقيقية.',
+    'Carrier cost': 'تكلفة الشركة', 'Our profit': 'ربحنا', 'Customer price': 'سعر الزبون',
+    'This route crosses a customs border. Duty and tax are not included.': 'تعبر هذه الشحنة حدودًا جمركية. الرسوم والضرائب غير مشمولة.',
+    'Preview must be on or off': 'اختر تشغيل النسخة التجريبية أو إيقافها', 'Profit must be between 0 and 100%': 'يجب أن يكون الربح بين 0 و100%', 'Minimum profit must be between €0 and €100': 'يجب أن يكون أقل ربح بين 0 و100 يورو',
+    'Unknown carrier service': 'خدمة شحن غير معروفة', 'Nothing to save': 'لا يوجد ما يُحفظ', 'Check the shipment details': 'راجع بيانات الشحنة',
+    'Demo carrier A': 'شركة تجريبية أ', 'Demo carrier B': 'شركة تجريبية ب', 'Demo carrier C': 'شركة تجريبية ج', 'Demo carrier D': 'شركة تجريبية د',
+    'Express air': 'جوي سريع', 'Economy air': 'جوي اقتصادي', 'Road and sea': 'بري وبحري', 'Tracked post': 'بريد مع تتبع', 'Domestic delivery': 'توصيل داخلي',
+    '1 working day': 'يوم عمل واحد', '2 working days': 'يوما عمل',
     'App management': 'إدارة التطبيق', 'Arabic banner': 'البانر بالعربية', 'English banner': 'البانر بالإنجليزية',
     'Changes appear after refreshing the app home screen. The website stays unchanged.': 'تظهر التغييرات بعد تحديث الصفحة الرئيسية للتطبيق. يبقى الموقع كما هو.',
     'Leave both fields empty to hide the banner.': 'اترك الحقلين فارغين لإخفاء البانر.',
@@ -303,6 +321,7 @@
     [/^Admin API (\S+)$/, 'Admin API $1'], [/^(WooCommerce|Shopify) · (.+) · (sandbox|live)$/, '$1 · $2 · $3'], [/^Sync: (.+)$/, 'المزامنة: $1'], [/^Send this link to the shop owner \(valid for (\d+) minutes\): $/, 'أرسل هذا الرابط لصاحب المتجر (صالح $1 دقائق): '],
     [/^Waiting for handoff: (\d+)$/, 'بانتظار التسليم للتنفيذ: $1'], [/^Handoff failing: (\d+)$/, 'تسليم متعثر: $1'], [/^Return (.+)$/, 'إرجاع $1'],
     [/^(\d+) queued · (\d+) delivered in 24 h · (\d+) failed for good$/, '$1 بالانتظار · $2 وصلت خلال 24 ساعة · $3 فشلت نهائياً'],
-    [/^Paused (.+)$/, 'متوقف منذ $1'], [/^(\d+) \/ (\d+) created$/, '$1 / $2 مُنشأ'], [/^(\d+) products$/, '$1 منتج'], [/^(\d+) to send · (\d+) sent$/, '$1 للإرسال · $2 أُرسل'], [/^(\d+) to send$/, '$1 للإرسال'], [/^Send to (\d+) sellers$/, 'إرسال إلى $1 بائع'], [/^✓ Company notice sent to (\d+) sellers\.$/, '✓ أُرسل إشعار الشركة إلى $1 بائع.'], [/^Pause$/, 'إيقاف مؤقت'], [/^(\d+) products · (\d+) store staff$/, '$1 منتج · $2 موظف للمتجر'], [/^(\d+) h ago$/, 'منذ $1 ساعة'], [/^(\d+) days ago$/, 'منذ $1 يوم'], [/^less than an hour ago$/, 'منذ أقل من ساعة']
+    [/^Paused (.+)$/, 'متوقف منذ $1'], [/^(\d+) \/ (\d+) created$/, '$1 / $2 مُنشأ'], [/^(\d+) products$/, '$1 منتج'], [/^(\d+) to send · (\d+) sent$/, '$1 للإرسال · $2 أُرسل'], [/^(\d+) to send$/, '$1 للإرسال'], [/^Send to (\d+) sellers$/, 'إرسال إلى $1 بائع'], [/^✓ Company notice sent to (\d+) sellers\.$/, '✓ أُرسل إشعار الشركة إلى $1 بائع.'], [/^Pause$/, 'إيقاف مؤقت'], [/^(\d+) products · (\d+) store staff$/, '$1 منتج · $2 موظف للمتجر'], [/^(\d+) h ago$/, 'منذ $1 ساعة'], [/^(\d+) days ago$/, 'منذ $1 يوم'], [/^less than an hour ago$/, 'منذ أقل من ساعة'],
+    [/^(\d+)–([2-9]|10) working days$/, 'من $1 إلى $2 أيام عمل'], [/^(\d+)–(\d+) working days$/, 'من $1 إلى $2 يوم عمل'], [/^(\d+) working days$/, '$1 أيام عمل']
   ]);
 })();

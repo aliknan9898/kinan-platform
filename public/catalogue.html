@@ -91,7 +91,6 @@
   <button type="button" id="subscription" hidden></button>
   <a id="signin" href="/shop#/signin" hidden>Sign in for weekly emails</a>
   <span class="sp"></span>
-  <button type="button" id="lang" data-no-tr></button>
   <button type="button" class="go" id="print">Download PDF</button>
 </div></div>
 <p class="status" id="status" role="status">Loading the catalogue…</p>
@@ -106,14 +105,8 @@ const AR = () => window.KinanLang && KinanLang.lang === 'ar';
 const ORIGIN = 'https://kinan.shop';
 const q = new URLSearchParams(location.search);
 const qs = (o) => new URLSearchParams(Object.entries(o).filter(([, v]) => v !== '' && v != null)).toString();
-const get = (p) => fetch(p, { credentials: 'same-origin' }).then((r) => { if (!r.ok) throw new Error(`HTTP ${r.status}`); return r.json(); });
+const get = (p) => fetch(p, { credentials: 'same-origin', headers: { 'X-Kinan-Lang': KinanLang.lang } }).then((r) => { if (!r.ok) throw new Error(`HTTP ${r.status}`); return r.json(); });
 
-$('#lang').textContent = AR() ? 'English' : 'العربية';
-$('#lang').onclick = async () => {
-  const language = AR() ? 'en' : 'ar';
-  try { await K.api('/api/buyer/profile', 'PATCH', { lang: language }); } catch { /* guest preference */ }
-  KinanLang.set(language);
-};
 $('#print').onclick = () => { location.href = `/api/catalogue/weekly/pdf?lang=${AR() ? 'ar' : 'en'}`; };
 
 function $(s) { return document.querySelector(s); }
@@ -175,7 +168,6 @@ async function subscription() {
   subscription().catch(() => {});
   try {
     const edition = await get('/api/catalogue/weekly?lang=' + (AR() ? 'ar' : 'en'));
-    if (edition.language !== KinanLang.lang) { KinanLang.set(edition.language); return; }
     $('#dep').innerHTML += edition.sections
       .map((section) => `<option value="${esc(section.id)}">${esc(AR() ? section.ar : section.en)}</option>`).join('');
     if (q.get('dep') && edition.sections.some((section) => section.id === q.get('dep'))) $('#dep').value = q.get('dep');
