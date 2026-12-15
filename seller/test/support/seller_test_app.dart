@@ -22,13 +22,17 @@ import 'fake_http.dart';
 
 /// The real seller providers over a [FakeAdapter]: no network, no device storage.
 class SellerTestApp {
-  SellerTestApp(FutureOr<ResponseBody> Function(RequestOptions o, int call) handler, {AuthTokens? session, this.language = 'en'})
-    : adapter = FakeAdapter(handler),
-      tokens = InMemoryTokenStore(session) {
+  SellerTestApp(
+    FutureOr<ResponseBody> Function(RequestOptions o, int call) handler, {
+    AuthTokens? session,
+    this.language = 'en',
+    String theme = 'light',
+  }) : adapter = FakeAdapter(handler),
+       tokens = InMemoryTokenStore(session) {
     container = ProviderContainer(
       overrides: [
         appConfigProvider.overrideWithValue(AppConfig.parse(flavor: 'prod', apiBaseUrl: 'https://kinan.shop')),
-        savedPreferencesProvider.overrideWithValue(SavedPreferences(language: language)),
+        savedPreferencesProvider.overrideWithValue(SavedPreferences(language: language, theme: theme)),
         preferencesStoreProvider.overrideWithValue(preferences),
         tokenStoreProvider.overrideWithValue(tokens),
         profileCacheProvider.overrideWithValue(profile),
