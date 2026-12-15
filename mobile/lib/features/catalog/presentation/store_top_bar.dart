@@ -5,7 +5,6 @@ import 'photo_screen.dart';
 
 import 'dart:async';
 
-import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:url_launcher/url_launcher.dart';
@@ -21,7 +20,7 @@ import '../../../l10n/app_localizations.dart';
 import '../catalog_module.dart';
 import '../domain/product.dart';
 
-/// The website's header (`header.topbar` in public/shop.html, phone layout): brand + Seller Center, dark-mode and cart
+/// The website's header (`header.topbar` in public/shop.html, phone layout): brand + Seller Center and cart (dark mode is in Account → Preferences)
 /// buttons on the first row, the search pill on the second, then the "Deliver to" bar. Pages opened on top of another
 /// get a back button before the brand (iOS swipe back and Android back work as usual).
 class StoreTopBar extends ConsumerWidget {
@@ -35,7 +34,6 @@ class StoreTopBar extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final t = AppLocalizations.of(context);
     final k = context.k;
-    final dark = ref.watch(themeModeProvider) == ThemeMode.dark;
     final count = ref.watch(cartCountProvider);
     // A tab's own page (Cart, Orders, Account) is a root like the website's: no back arrow; pages opened from it have one.
     final route = ModalRoute.of(context);
@@ -85,16 +83,7 @@ class StoreTopBar extends ConsumerWidget {
                         tooltip: t.sellerCenter,
                         onPressed: () => unawaited(_openSellerCenter(ref)),
                       ),
-                      KIconButton(
-                        key: const Key('topbar.theme'),
-                        icon: dark ? KinanIcon.sun : KinanIcon.moon,
-                        size: 38,
-                        tooltip: dark ? t.themeLight : t.themeDark,
-                        onPressed: () {
-                          HapticFeedback.selectionClick();
-                          ref.read(themeModeProvider.notifier).toggle();
-                        },
-                      ),
+                      // Light / dark is chosen in Account → Preferences only (owner decision), not in the header.
                       KIconButton(
                         key: const Key('topbar.cart'),
                         icon: KinanIcon.cart,

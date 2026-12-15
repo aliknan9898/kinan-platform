@@ -3,14 +3,18 @@
 name: mobile-ci
 on:
   pull_request:
-    paths: ['mobile/**', '.github/workflows/mobile-ci.yml']
+    paths: ['packages/kinan_core/**', 'packages/kinan_device/**', 'mobile/**', '.github/workflows/mobile-ci.yml']
   push:
     branches-ignore: [main]
-    paths: ['mobile/**', '.github/workflows/mobile-ci.yml']
+    paths: ['packages/kinan_core/**', 'packages/kinan_device/**', 'mobile/**', '.github/workflows/mobile-ci.yml']
   workflow_dispatch:
     inputs:
       signed_android:
         description: 'Build a SIGNED Android App Bundle (needs the "release" environment secrets; owner approval)'
+        type: boolean
+        default: false
+      test_apk:
+        description: 'Build an installable test APK (debug-signed, kept 7 days; not for stores)'
         type: boolean
         default: false
 permissions:
@@ -48,7 +52,7 @@ jobs:
   # Pull requests: the prod App Bundle builds with R8, and its merged manifest asks for no policy-sensitive permission.
   # KINAN_VERIFY_BUILD=1 allows the build without the upload key; that bundle is debug-signed and is NOT kept.
   android-bundle:
-    if: github.event_name == 'pull_request' || github.event_name == 'workflow_dispatch'
+    if: github.event_name == 'pull_request' || (github.event_name == 'workflow_dispatch' && !inputs.test_apk)
     needs: analyze-test
     runs-on: ubuntu-latest
     timeout-minutes: 45
@@ -75,7 +79,7 @@ jobs:
   # Pull requests: the iOS app compiles in Release and archives (xcarchive) without signing.
   # Signing, the App ID capabilities and per-flavor schemes are checked on a Mac by the owner (docs/READINESS_CHECKLIST.md).
   ios-archive:
-    if: github.event_name == 'pull_request' || github.event_name == 'workflow_dispatch'
+    if: github.event_name == 'pull_request' || (github.event_name == 'workflow_dispatch' && !inputs.test_apk)
     needs: analyze-test
     runs-on: macos-15
     timeout-minutes: 60
@@ -142,3 +146,38 @@ jobs:
           name: kinan-shop-prod-aab
           path: mobile/build/app/outputs/bundle/prodRelease/app-prod-release.aab
           retention-days: 7
+
+  # Manual only (Run workflow → test_apk): a release APK for the owner to install on a phone for testing.
+  # Signed with the CI debug key (no upload key, KINAN_VERIFY_BUILD=1): Google Play would refuse it and it is
+  # never uploaded to a store. It is kept as a private workflow artifact for 7 days only.
+  test-apk:
+    if: github.event_name == 'workflow_dispatch' && inputs.test_apk
+    needs: analyze-test
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    defaults:
+      run:
+        working-directory: mobile
+    env:
+      KINAN_VERIFY_BUILD: '1'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: ${{ env.FLUTTER_VERSION }}
+          channel: stable
+          cache: true
+      - run: flutter pub get
+      - run: flutter build apk --release --flavor prod --dart-define-from-file=config/prod.json
+      - run: python3 -I tool/check_merged_manifest.py
+      - run: ls -l build/app/outputs/flutter-apk/ && sha256sum build/app/outputs/flutter-apk/app-prod-release.apk
+      - uses: actions/upload-artifact@v4
+        with:
+          name: kinan-shop-test-apk
+          path: mobile/build/app/outputs/flutter-apk/app-prod-release.apk
+          retention-days: 7
+          if-no-files-found: error

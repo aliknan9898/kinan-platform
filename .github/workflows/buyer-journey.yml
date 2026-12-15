@@ -1,0 +1,45 @@
+name: Buyer Android journey
+on:
+  push:
+    branches: [feat/mobile-native-pwa-parity]
+    paths: ['mobile/integration_test/**', '.github/workflows/buyer-journey.yml']
+  # Re-run by hand after a UI fix (emulator + isolated local server; nothing is uploaded or deployed).
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  emulator:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: '3.50.3'
+          channel: stable
+          cache: true
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: package.json
+      - run: npm install --no-audit --no-fund
+      - name: Start isolated development server
+        run: |
+          DATA_DIR="$(mktemp -d)" PORT=3000 npm start > "$RUNNER_TEMP/kinan-dev.log" 2>&1 &
+          curl --retry 20 --retry-connrefused --retry-delay 1 -fsS http://127.0.0.1:3000/api/catalog -o /dev/null
+      - name: Enable the hosted runner user to use KVM
+        run: |
+          command -v setfacl >/dev/null || sudo apt-get install -y acl
+          sudo setfacl -m u:"$(id -un)":rw /dev/kvm
+      - uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          arch: x86_64
+          disable-animations: true
+          working-directory: mobile
+          script: flutter test integration_test --flavor dev --dart-define-from-file=config/dev.json

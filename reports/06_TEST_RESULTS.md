@@ -27,3 +27,61 @@ This is a **manual** comparison: there is no automated pixel-diff threshold yet.
 ## Not done
 - No Android emulator / device run, no iOS run (see reports 04 and 05). Widget tests ≠ device proof.
 - No integration / E2E test on a device; no performance trace on a device (Lighthouse is not used as evidence).
+
+## N-01 • Android verification before core extraction
+
+Flutter 3.50.3, JDK 21, Linux. Last lines verbatim below. Local Gradle init script disables release signing for verification only. No signing material, upload, distribution or device launch. SDK tool refresh reported a repository warning. The packages were already installed (platform-tools 37.0.3, platforms;android-36 rev 2, build-tools;36.0.0). Earlier attempts hit disk limits. The buyer APK retry followed a missing baseline profile directory. The seller builds were retried after freeing disk. See report 11 for deferred work.
+
+```text
+$ yes | sdkmanager --licenses
+All SDK package licenses accepted.
+$ sdkmanager "platform-tools" "platforms;android-36" "build-tools;36.0.0"
+Warning: Failed to find package 'platform-tools'
+```
+
+### mobile
+
+```text
+$ KINAN_VERIFY_BUILD=1 flutter build appbundle --release --flavor prod --dart-define-from-file=config/prod.json
+Running Gradle task 'bundleProdRelease'...                        558.8s
+✓ Built build/app/outputs/bundle/prodRelease/app-prod-release.aab (79.6MB)
+$ python3 -I tool/check_merged_manifest.py
+build/app/intermediates/merged_manifest/prodRelease/enableHcppInManifestProdRelease/AndroidManifest.xml:
+   android.permission.ACCESS_NETWORK_STATE
+   android.permission.INTERNET
+   android.permission.NFC
+   android.permission.POST_NOTIFICATIONS
+   android.permission.USE_BIOMETRIC
+   android.permission.USE_FINGERPRINT
+   android.permission.VIBRATE
+   android.permission.WAKE_LOCK
+   com.google.android.c2dm.permission.RECEIVE
+   shop.kinan.app.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION
+Merged manifest permissions OK.
+$ KINAN_VERIFY_BUILD=1 flutter build apk --release --flavor prod --dart-define-from-file=config/prod.json
+Running Gradle task 'assembleProdRelease'...                       47.5s
+✓ Built build/app/outputs/flutter-apk/app-prod-release.apk (77.4MB)
+```
+
+### seller
+
+```text
+$ KINAN_VERIFY_BUILD=1 flutter build appbundle --release --flavor prod --dart-define-from-file=config/prod.json
+Running Gradle task 'bundleProdRelease'...                         39.8s
+✓ Built build/app/outputs/bundle/prodRelease/app-prod-release.aab (72.1MB)
+$ python3 -I tool/check_merged_manifest.py
+build/app/intermediates/merged_manifests/prodRelease/processProdReleaseManifest/AndroidManifest.xml
+android.permission.ACCESS_NETWORK_STATE
+android.permission.INTERNET
+android.permission.NFC
+android.permission.USE_BIOMETRIC
+android.permission.USE_FINGERPRINT
+android.permission.VIBRATE
+android.permission.WAKE_LOCK
+com.google.android.c2dm.permission.RECEIVE
+shop.kinan.seller.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION
+Seller merged manifest permissions OK.
+$ KINAN_VERIFY_BUILD=1 flutter build apk --release --flavor prod --dart-define-from-file=config/prod.json
+Running Gradle task 'assembleProdRelease'...                       42.8s
+✓ Built build/app/outputs/flutter-apk/app-prod-release.apk (68.7MB)
+```

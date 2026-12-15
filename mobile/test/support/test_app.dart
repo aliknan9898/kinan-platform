@@ -122,7 +122,10 @@ class TestApp {
         googleSignInServiceProvider.overrideWithValue(google),
         appleSignInServiceProvider.overrideWithValue(apple),
         // With a messaging fake the real PushNotificationService is the registry; otherwise a counting fake.
-        if (messaging == null) pushTokenRegistryProvider.overrideWithValue(push),
+        if (messaging == null)
+          pushTokenRegistryProvider.overrideWithValue(push)
+        else
+          pushTokenRegistryProvider.overrideWith((ref) => ref.watch(pushNotificationServiceProvider) ?? const NoopPushTokenRegistry()),
         dioProvider.overrideWith((ref) {
           final dio = createDio(
             config: ref.watch(appConfigProvider),

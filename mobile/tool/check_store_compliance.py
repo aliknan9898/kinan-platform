@@ -31,8 +31,12 @@ WIRE_NAMES = re.compile(r"[`'\"](wallet_balance|forfeit_wallet)[`'\"]|\bforfeit_
 
 files = [p for p in (ROOT / "lib").rglob("*.dart") if "/l10n/app_localizations" not in p.as_posix()]
 files += list((ROOT / "lib" / "l10n").glob("*.arb"))
+for package in ('kinan_core', 'kinan_device'):
+    lib = ROOT.parent / "packages" / package / "lib"
+    files.extend(p for p in lib.rglob("*.dart") if "/l10n/app_localizations" not in p.as_posix())
+    files.extend(lib.rglob("*.arb"))
 for path in files:
-    rel = path.relative_to(ROOT).as_posix()
+    rel = path.relative_to(ROOT if path.is_relative_to(ROOT) else ROOT.parent).as_posix()
     for n, line in enumerate(path.read_text(encoding="utf-8").splitlines(), 1):
         text = WIRE_NAMES.sub("", line) if rel.startswith("lib/features/account_compliance/") else line
         m = pattern.search(text)
@@ -58,7 +62,13 @@ if not re.search(r'android:name="com\.google\.android\.gms\.wallet\.api\.enabled
 activity = (ROOT / "android/app/src/main/kotlin/shop/kinan/app/MainActivity.kt").read_text(encoding="utf-8")
 if "FlutterFragmentActivity()" not in activity:
     errors.append("MainActivity.kt must extend FlutterFragmentActivity (Stripe PaymentSheet)")
-for styles in ("values", "values-night"):
+# Light first: the app opens light whatever the phone's dark-mode setting; dark is chosen in Preferences only.
+night = sorted(p.name for p in (ROOT / "android/app/src/main/res").iterdir() if "night" in p.name)
+if night:
+    errors.append(f"res: no night resources (the app always opens light): {night}")
+if (ROOT / "ios/Runner/Assets.xcassets/LaunchBackground.imageset/darkbackground.png").exists() or "luminosity" in (ROOT / "ios/Runner/Assets.xcassets/LaunchBackground.imageset/Contents.json").read_text(encoding="utf-8"):
+    errors.append("iOS launch background must not have a dark appearance (the app always opens light)")
+for styles in ("values",):
     s = (ROOT / f"android/app/src/main/res/{styles}/styles.xml").read_text(encoding="utf-8")
     if re.search(r'parent="@android:style/Theme\.', s):
         errors.append(f"res/{styles}/styles.xml: themes must descend from AppCompat / MaterialComponents (Stripe)")

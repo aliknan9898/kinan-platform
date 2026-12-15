@@ -1,0 +1,6 @@
+{
+  "FLAVOR": "dev",
+  "API_BASE_URL": "http://10.0.2.2:3000",
+  "API_PREFIX": "/api",
+  "ENABLE_HTTP_LOGS": true
+}
