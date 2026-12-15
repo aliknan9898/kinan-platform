@@ -123,7 +123,7 @@ Seller privacy manifest and Runner resource reference OK.
 
 Reviewed without change: `9036578` (integer rounding matches JavaScript `Math.round`), `141f2b8` (removal uses the same `POST /api/seller/products/remove` the app already called), `c8914ad` (unchanged option names send the original props, so the server keeps the SKU id).
 
-Checks from seller/: `dart format` 0 changed · `flutter analyze` No issues found · `flutter test` **58 passed** · `check_seller_compliance.py` passed · `fake_shots_test.dart` 4 passed. mobile/: `flutter analyze` No issues found. Release build verification (AAB + merged manifest, unsigned iOS archive with the new PrivacyInfo resource) runs in seller-ci by manual dispatch; results are in the delivery message.
+Checks from seller/: `dart format` 0 changed · `flutter analyze` No issues found · `flutter test` **58 passed** · `check_seller_compliance.py` passed · `fake_shots_test.dart` 4 passed. mobile/: `flutter analyze` No issues found. Release build verification on `fccc52a`, seller-ci run 49509298452 (manual dispatch, owner-approved): analyze-test ✅, android-bundle ✅ (prod AAB with R8, debug-signed, not kept; merged-manifest check passed: INTERNET only), ios-archive ✅ (`flutter build ipa --no-codesign` on macos-15 with the PrivacyInfo resource from `9c1e7b9`; xcarchive present). Not verified: Xcode privacy report, signed IPA, device runs.
 
 ## Scope and evidence
 
