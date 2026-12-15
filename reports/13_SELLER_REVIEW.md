@@ -111,6 +111,20 @@ Seller feature boundaries OK.
 Seller privacy manifest and Runner resource reference OK.
 ```
 
+## Follow-up · Claude verification of the Codex review (2026-12-15)
+
+ملخص: تحققت من عمل Codex: كل الفحوص ناجحة، ومراجعة الالتزامات الحساسة (التقريب، الإزالة، هوية الخيارات، الجلسة) سليمة. أصلحت خطأين: مسح اللغة والمظهر عند الخروج، واتجاه رقم الطلب في النص العربي. وأعدت بناء صور المقارنة لأن النسخة السابقة أظهرت العربية معكوسة بسبب طريقة تجميع الصور، لا بسبب التطبيق.
+
+| Severity | Finding and remedy | Status |
+|---|---|---|
+| P2 | `seller/lib/features/auth/seller_auth_module.dart` (from `9f1e826`): sign-out erased `kinan_lang` and `kinan_theme`, so an Arabic seller got the next launch in English. seller.html keeps both in localStorage after logout. Erase only the other saved keys; the logout test now asserts language and theme stay and recent search is erased. | fixed |
+| P2 | `order_card.dart`, `earnings_screen.dart`: in Arabic, "#REF" merged with the date ("1# · ABCD1234"). Wrap the reference in a left-to-right isolate (`orderRefLabel`), with a unit test. | fixed |
+| P2 | `reports/screenshots/review_seller_*.jpg` showed Arabic letters in reverse order. A fresh `tool/qa/fake_shots_test.dart` run renders Arabic correctly, so the earlier composites were distorted when assembled. Rebuilt: archived web viewport, EN light, AR light, EN dark, AR dark. | fixed |
+
+Reviewed without change: `9036578` (integer rounding matches JavaScript `Math.round`), `141f2b8` (removal uses the same `POST /api/seller/products/remove` the app already called), `c8914ad` (unchanged option names send the original props, so the server keeps the SKU id).
+
+Checks from seller/: `dart format` 0 changed · `flutter analyze` No issues found · `flutter test` **58 passed** · `check_seller_compliance.py` passed · `fake_shots_test.dart` 4 passed. mobile/: `flutter analyze` No issues found. Release build verification (AAB + merged manifest, unsigned iOS archive with the new PrivacyInfo resource) runs in seller-ci by manual dispatch; results are in the delivery message.
+
 ## Scope and evidence
 
 Base `748fcee`, branch `feat/mobile-native-pwa-parity`. Flutter 3.50.3 and Dart 3.14.3 on Linux. Only seller code and reports changed. The comparison uses source, the existing S-10 notes and fake-adapter widget tests. No new screenshots, browser sessions, production access, real supplier requests, device runs, signing or uploads. This is not a pixel-match certification. Shared packages and mobile were unchanged.

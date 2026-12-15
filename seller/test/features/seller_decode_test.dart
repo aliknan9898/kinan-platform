@@ -14,6 +14,7 @@ import 'package:kinan_seller/features/products/domain/product_prices.dart';
 import 'package:flutter/widgets.dart' show Locale;
 import 'package:kinan_seller/l10n/seller_localizations.dart';
 import 'package:kinan_seller/l10n/server_labels.dart';
+import 'package:kinan_seller/features/orders/presentation/order_card.dart' show orderRefLabel;
 import 'package:kinan_core/core/money/money.dart';
 import 'package:kinan_core/core/network/kinan_api_client.dart';
 
@@ -206,5 +207,9 @@ void main() {
     expect(serverLabel(ar, 'Shipped'), 'تم الشحن');
     expect(serverLabel(en, 'Delivered'), 'Delivered');
     expect(serverLabel(ar, 'Something new'), 'Something new');
+  });
+
+  test('order references keep left-to-right order inside Arabic text', () {
+    expect(orderRefLabel('ord_qa000002bb'), '\u2066#000002BB\u2069');
   });
 }

@@ -12,6 +12,8 @@ import 'package:kinan_core/core/storage/local_data_eraser.dart';
 import 'data/seller_auth_repository_impl.dart';
 import 'domain/seller_account.dart';
 
+const _deviceDisplayKeys = {'kinan_lang', 'kinan_theme'};
+
 final sellerAuthRepositoryProvider = Provider<SellerAuthRepository>(
   (ref) => SellerAuthRepositoryImpl(
     raw: ref.watch(apiClientProvider),
@@ -19,7 +21,9 @@ final sellerAuthRepositoryProvider = Provider<SellerAuthRepository>(
     tokens: ref.watch(tokenStoreProvider),
     erasers: [
       ...ref.watch(localDataErasersProvider),
-      for (final key in SavedPreferences.keys) CallbackEraser(key, () => ref.read(preferencesStoreProvider).write(key, null)),
+      // Language and theme are device display settings: seller.html keeps them in localStorage after logout.
+      for (final key in SavedPreferences.keys.difference(_deviceDisplayKeys))
+        CallbackEraser(key, () => ref.read(preferencesStoreProvider).write(key, null)),
     ],
   ),
 );

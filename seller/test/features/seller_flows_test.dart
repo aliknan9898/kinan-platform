@@ -353,10 +353,12 @@ void main() {
     await tester.pumpAndSettle();
     await app.preferences.write('kinan_lang', 'ar');
     await app.preferences.write('kinan_theme', 'dark');
+    await app.preferences.write('kinan_recent_q', 'lamp');
     expect(await app.profile.read(), isNotNull);
     await tester.tap(find.byKey(const Key('account.signout')));
     await tester.pumpAndSettle();
-    expect(app.preferences.values, isEmpty);
+    // Personal data is erased; language and theme stay, like seller.html.
+    expect(app.preferences.values, {'kinan_lang': 'ar', 'kinan_theme': 'dark'});
     expect(await app.profile.read(), isNull);
     expect(app.adapter.to('/api/auth/logout'), hasLength(1));
     expect(await app.tokens.read(), isNull);

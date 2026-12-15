@@ -153,7 +153,7 @@ class _Body extends ConsumerWidget {
                     key: Key('entry.$i'),
                     title: x.orderId == null
                         ? x.type
-                        : '#${x.orderId!.length > 8 ? x.orderId!.substring(x.orderId!.length - 8).toUpperCase() : x.orderId!.toUpperCase()}',
+                        : '\u2066#${x.orderId!.length > 8 ? x.orderId!.substring(x.orderId!.length - 8).toUpperCase() : x.orderId!.toUpperCase()}\u2069',
                     when: x.at == null ? '' : date.format(x.at!.toLocal()),
                     amount: sellerMoney(x.net),
                     status: entryStatus(x.status),

@@ -14,6 +14,10 @@ import '../../../l10n/server_labels.dart';
 import '../domain/seller_order.dart';
 import 'order_messages.dart';
 
+/// Order reference wrapped in a left-to-right isolate (U+2066 … U+2069), so "#REF" keeps its
+/// order inside Arabic text instead of merging with the date next to it.
+String orderRefLabel(String id) => '\u2066#${orderRef(id)}\u2069';
+
 String orderRef(String id) => (id.length > 8 ? id.substring(id.length - 8) : id).toUpperCase();
 
 PillTone _orderTone(String status) => switch (status) {
@@ -120,7 +124,7 @@ class _SellerOrderCardState extends State<SellerOrderCard> {
                         ),
                         Text(
                           [
-                            '#${orderRef(o.id)}',
+                            orderRefLabel(o.id),
                             if (o.placedAt != null) DateFormat.yMMMd(lang).format(o.placedAt!.toLocal()),
                             t.items(o.itemCount),
                           ].join(' · '),
