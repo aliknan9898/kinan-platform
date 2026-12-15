@@ -1,6 +1,7 @@
 # Kinan Seller app (seller/, uses shared packages): checks on every push to a feature branch.
 # Manual runs (workflow_dispatch) also verify that release builds compile: a debug-signed prod App Bundle and an
-# unsigned iOS archive. Neither is kept as an artifact. Nothing here signs with real keys, uploads to a store, or deploys.
+# unsigned iOS archive. Neither is kept as an artifact. With test_apk, only an installable debug-signed test APK is
+# built and kept 7 days as a private workflow artifact. Nothing here signs with real keys, uploads to a store, or deploys.
 name: seller-ci
 on:
   pull_request:
@@ -9,6 +10,11 @@ on:
     branches-ignore: [main]
     paths: ['packages/kinan_core/**', 'packages/kinan_device/**', 'seller/**', 'mobile/lib/**', 'mobile/pubspec.*', '.github/workflows/seller-ci.yml']
   workflow_dispatch:
+    inputs:
+      test_apk:
+        description: 'Build an installable test APK (debug-signed, kept 7 days; not for stores)'
+        type: boolean
+        default: false
 permissions:
   contents: read
 concurrency:
@@ -51,7 +57,7 @@ jobs:
   # Manual only: the prod App Bundle builds with R8, and its merged manifest asks for INTERNET only.
   # KINAN_VERIFY_BUILD=1 allows the build without the upload key; that bundle is debug-signed and is NOT kept.
   android-bundle:
-    if: github.event_name == 'workflow_dispatch'
+    if: github.event_name == 'workflow_dispatch' && !inputs.test_apk
     needs: analyze-test
     runs-on: ubuntu-latest
     timeout-minutes: 45
@@ -78,7 +84,7 @@ jobs:
 
   # Manual only: the iOS app compiles in Release and archives (xcarchive) without signing. Not kept.
   ios-archive:
-    if: github.event_name == 'workflow_dispatch'
+    if: github.event_name == 'workflow_dispatch' && !inputs.test_apk
     needs: analyze-test
     runs-on: macos-15
     timeout-minutes: 60
@@ -101,3 +107,37 @@ jobs:
       - run: flutter build ipa --release --no-codesign --dart-define-from-file=config/prod.json
       - run: test -d build/ios/archive/Runner.xcarchive && /usr/libexec/PlistBuddy -c 'Print :ApplicationProperties:CFBundleIdentifier' build/ios/archive/Runner.xcarchive/Info.plist
 
+  # Manual only (Run workflow → test_apk): a release APK for the owner to install on a phone for testing.
+  # Signed with the CI debug key (no upload key, KINAN_VERIFY_BUILD=1): Google Play would refuse it and it is
+  # never uploaded to a store. It is kept as a private workflow artifact for 7 days only.
+  test-apk:
+    if: github.event_name == 'workflow_dispatch' && inputs.test_apk
+    needs: analyze-test
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    defaults:
+      run:
+        working-directory: seller
+    env:
+      KINAN_VERIFY_BUILD: '1'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: ${{ env.FLUTTER_VERSION }}
+          channel: stable
+          cache: true
+      - run: flutter pub get
+      - run: flutter build apk --release --flavor prod --dart-define-from-file=config/prod.json
+      - run: python3 -I tool/check_merged_manifest.py
+      - run: ls -l build/app/outputs/flutter-apk/ && sha256sum build/app/outputs/flutter-apk/app-prod-release.apk
+      - uses: actions/upload-artifact@v4
+        with:
+          name: kinan-seller-test-apk
+          path: seller/build/app/outputs/flutter-apk/app-prod-release.apk
+          retention-days: 7
+          if-no-files-found: error
