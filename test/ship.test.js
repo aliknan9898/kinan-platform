@@ -158,6 +158,12 @@ test('the staff preview opens /ship for staff only, and closes again', async () 
   settings.set({ preview: true }, null, []);
   assert.deepEqual(await open(admin), ['app', 200, 200]);
   assert.deepEqual(await open(support), ['app', 200, 200]);
+  const dl = await fetch(`${base}/download/ship`, { headers: support });
+  const page = await dl.text();
+  assert.equal(dl.status, 200);
+  assert.match(page, /<h1>Download Kinan Ship<\/h1>/);
+  assert.match(page, /href="\/ship\?install=1"/);
+  assert.doesNotMatch(page, /Kinan (Shop|Seller)<\/h2>/);
   for (const h of [{}, signIn('buyer'), signIn('seller')]) assert.deepEqual(await open(h), ['soon', 404, 404]);
   settings.set({ preview: false }, null, []);
   assert.deepEqual(await open(admin), ['soon', 404, 404]);

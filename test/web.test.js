@@ -36,13 +36,30 @@ test('local product review is private to administrators', async () => {
   assert.strictEqual(response.status, 401);
 });
 
-test('download page lists the customer and seller apps', async () => {
-  const r = await fetch(base + '/download');
-  assert.strictEqual(r.status, 200);
-  const html = await r.text();
-  assert.ok(html.includes('Kinan Shop') && html.includes('Kinan Seller') && html.includes('Add to Home Screen'));
-  assert.ok(!html.includes('href="/admin"'), 'staff apps are not advertised');
-  assert.match(html, /\/assets\/kinan\.css\?v=\w+/);
+test('each app has its own download page, without the other apps', async () => {
+  const get = async (p) => (await fetch(base + p)).text();
+  for (const [p, app, others] of [['/download', 'Shop', ['Seller', 'Ship']], ['/apps', 'Shop', ['Seller', 'Ship']], ['/download/seller', 'Seller', ['Shop', 'Ship']]]) {
+    const html = await get(p);
+    assert.ok(html.includes(`<h1>Download Kinan ${app}</h1>`) && html.includes('Add to Home Screen'), p);
+    const keys = new Set([...html.matchAll(/data-app-key="(\w+)" href/g)].map((m) => m[1]));
+    assert.deepStrictEqual([...keys], [app.toLowerCase()], p);
+    for (const o of others) assert.ok(!html.includes(`Kinan ${o}</h2>`), `${p} does not offer Kinan ${o}`);
+    assert.doesNotMatch(html, /\{\{|<!--\/?app:/, 'no template marks left');
+    assert.ok(!html.includes('href="/admin"'), 'staff apps are not advertised');
+    assert.match(html, /\/assets\/kinan\.css\?v=\w+/);
+  }
+  assert.ok((await get('/download')).includes('shop.webmanifest'));
+  assert.ok(!(await get('/download/seller')).includes('shop.webmanifest'), 'the seller page must not install the shop');
+  const ship = await fetch(base + '/download/ship', { redirect: 'manual' });
+  assert.deepStrictEqual([ship.status, ship.headers.get('location')], [302, '/ship'], 'Kinan Ship is not open yet');
+});
+
+test('the homepage downloads the shop, the seller pages download the seller app', async () => {
+  for (const [p, want] of [['/', '/download'], ['/en/', '/download'], ['/about/seller/', '/download/seller'], ['/about/en/seller/', '/download/seller']]) {
+    const links = [...(await (await fetch(base + p)).text()).matchAll(/href="https:\/\/kinan\.shop(\/download[^"]*)"/g)].map((m) => m[1]);
+    assert.ok(links.length >= 2, p);
+    assert.deepStrictEqual([...new Set(links)], [want], p);
+  }
 });
 
 test('static assets, service worker and traversal protection', async () => {

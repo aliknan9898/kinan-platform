@@ -116,7 +116,7 @@ function pageTemplate(name) {
   pageTemplates.set(name, { mtime, html });
   return html;
 }
-function page(res, file, { stripe: withStripe = false, head = '', title = '', body = '' } = {}) {
+function page(res, file, { stripe: withStripe = false, head = '', title = '', body = '', edit = null } = {}) {
   // Customer pages may load analytics tools (only after the visitor accepts cookies)
   const an = ['shop.html', 'download.html'].includes(file) ? seo.analyticsCsp() : { script: '', connect: '' };
   // Stripe.js loads from js.stripe.com and its *.js.stripe.com subdomains (see Stripe's CSP guide)
@@ -129,6 +129,7 @@ function page(res, file, { stripe: withStripe = false, head = '', title = '', bo
   });
   // Reuse unchanged HTML templates instead of blocking the event loop with disk I/O on every page request.
   let html = pageTemplate(file);
+  if (edit) html = edit(html);
   const meta = ['shop.html', 'download.html', 'about.html', 'about-en.html'].includes(file) ? seo.verificationMeta() : '';
   if (title) html = html.replace(/<title>[^<]*<\/title>/, `<title>${attr(title)}</title>`);
   if (/name="description"/.test(head)) html = html.replace(/<meta name="description"[^>]*>\n?/, '');
@@ -166,6 +167,19 @@ function sharePage(res, kind, id) {
     const s = shopSvc.getShop(id);
     return page(res, 'shop.html', { stripe: true, title: `${s.name} — Kinan Shop`, body: seo.ssrList({ title: s.name, intro: s.description, seller_id: s.id }), head: shareHead({ title: `${s.name} on Kinan Shop`, description: s.description || `${s.products} products, delivered to your door with tracking.`, image: s.cover || s.logo, url: `/s/${s.id}`, hash: `#/s/${s.id}` }) });
   } catch { return page(res, 'shop.html', { stripe: true, head: '<meta name="robots" content="noindex">' }); } // unavailable product or shop: not a copy of the homepage for search engines
+}
+
+const DOWNLOAD_APPS = {
+  shop: { name: 'Kinan Shop', favicon: '/assets/favicon-48.png', touch: '/assets/apple-touch-icon.png' },
+  seller: { name: 'Kinan Seller', favicon: '/assets/favicon-seller-48.png', touch: '/assets/apple-touch-icon-seller.png' },
+  ship: { name: 'Kinan Ship', favicon: '/assets/favicon-ship-48.png', touch: '/assets/apple-touch-icon-ship.png' }
+};
+/** download.html holds a block for every app; only the requested app's blocks are sent. */
+function downloadPage(res, key) {
+  const app = DOWNLOAD_APPS[key];
+  return page(res, 'download.html', { edit: (html) => html
+    .replace(/<!--app:(\w+)-->([\s\S]*?)<!--\/app:\1-->/g, (m, k, block) => (k === key ? block : ''))
+    .replaceAll('{{app}}', app.name).replaceAll('{{key}}', key).replaceAll('{{favicon}}', app.favicon).replaceAll('{{touch}}', app.touch) });
 }
 
 // Cache busting: every /assets/*.css|js link in a page gets ?v=<content hash>, so phones pick up
@@ -1915,7 +1929,14 @@ const server = http.createServer(async (req, res) => {
       if (p === '/warehouse') return page(res, 'warehouse.html');
       // Staff in the preview get the app; everyone else a short "opening soon" page without any price (neither is for search engines yet)
       if (p === '/ship' || p === '/ship/') return shipFor(req) ? page(res, 'ship.html', { head: '<meta name="robots" content="noindex">' }) : page(res, 'ship-soon.html');
-      if (p === '/download' || p === '/apps') return page(res, 'download.html');
+      // One download page per app: the homepage offers Kinan Shop, the seller page Kinan Seller, Kinan Ship its own app
+      if (p === '/download' || p === '/apps') return downloadPage(res, 'shop');
+      if (p === '/download/seller') return downloadPage(res, 'seller');
+      if (p === '/download/ship') {
+        if (shipFor(req)) return downloadPage(res, 'ship');
+        res.writeHead(302, { Location: '/ship', 'Cache-Control': 'no-store' }); // not open yet: the "opening soon" page
+        return res.end();
+      }
       if (p === '/catalogue' || p === '/catalog') return page(res, 'catalogue.html');
       if (p === '/robots.txt') { res.writeHead(200, { 'Content-Type': 'text/plain; charset=utf-8', 'Cache-Control': 'public, max-age=3600' }); return res.end(seo.robots()); }
       if (p === '/sitemap.xml') { res.writeHead(200, { 'Content-Type': 'application/xml; charset=utf-8', 'Cache-Control': 'public, max-age=1800' }); return res.end(seo.sitemap()); }

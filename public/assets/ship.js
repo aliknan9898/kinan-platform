@@ -130,6 +130,9 @@
   };
 
   // ---------- start ----------
+  if (K.inApp || K.isStandalone()) $('#getapp').hidden = true; // already installed
+  K.offerInstall({ name: 'Kinan Ship', icon: '/assets/icon-ship-192.png' });
+  K.registerSW();
   addParcel();
   api('/api/ship/config').then((c) => {
     $('#demo').hidden = !c.demo;
