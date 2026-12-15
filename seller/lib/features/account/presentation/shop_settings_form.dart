@@ -116,7 +116,7 @@ class _ShopSettingsFormState extends ConsumerState<ShopSettingsForm> {
               keyboardType: const TextInputType.numberWithOptions(decimal: true),
               validator: (v) {
                 final n = num.tryParse((v ?? '').trim());
-                return n == null || n < 0 || n > 500 ? t.markupInvalid : null;
+                return n == null || !n.isFinite || n < 0 || n > 500 ? t.markupInvalid : null;
               },
             ),
           ),

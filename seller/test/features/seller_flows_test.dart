@@ -403,6 +403,11 @@ void main() {
     await tester.tap(find.text('Shop settings'));
     await tester.pumpAndSettle();
     expect(find.text('Commission: 20% of profit (8% of the price on products you ship yourself) · Status: active'), findsOneWidget);
+    await tester.enterText(find.byKey(const Key('settings.markup')), 'NaN');
+    await tapSave(tester);
+    await tester.pumpAndSettle();
+    expect(find.text('Enter a markup from 0 to 500'), findsOneWidget);
+    expect(sent, isNull);
     await tester.enterText(find.byKey(const Key('settings.markup')), '900');
     await tapSave(tester);
     await tester.pumpAndSettle();
