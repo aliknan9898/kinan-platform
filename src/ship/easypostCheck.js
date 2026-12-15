@@ -22,6 +22,8 @@ const ROUTES = [
   ['GB→US', SAMPLE({ country: 'US', city: 'New York', postal_code: '10001' })]
 ];
 
+let last = null;
+
 async function run({ timeoutMs = 25000 } = {}) {
   const out = { at: new Date().toISOString(), configured: ep.configured(), key_mode: ep.keyMode(), carriers: [], routes: [], error: null };
   if (!out.configured) { out.error = 'EASYPOST_API_KEY is not set on this service'; return out; }
@@ -40,6 +42,7 @@ async function run({ timeoutMs = 25000 } = {}) {
     } catch (e) { r.error = e.message; }
     out.routes.push(r);
   }
+  last = out;
   return out;
 }
 
@@ -61,4 +64,4 @@ function onStart(delayMs = 20000) {
   setTimeout(() => { run().then(log).catch((e) => console.warn('[easypost-check] failed', e.message)); }, delayMs).unref();
 }
 
-module.exports = { run, log, onStart, ROUTES };
+module.exports = { run, log, onStart, ROUTES, last: () => last };

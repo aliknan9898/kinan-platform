@@ -132,8 +132,42 @@ demo payments say "DEMO — not a tax invoice" and have no stamp. No VAT is show
 Statuses: `pending_payment`, `paid`, `booking`, `booked`, `delivered`, `attention`, `refunding`, `refunded`, `cancelled`, `expired`.
 Without a Stripe key the page shows a demo "Pay (demo)" button; a demo quote cannot be paid with a live key (409).
 
-Not yet: pickup scheduling with the carrier (staff arrange it), customs invoice upload, weight corrections after collection,
-own terms and privacy text for Kinan Ship (the form links to `/legal` and `/privacy`).
+DHL Express booking (`bookDhl` in `src/ship/bookings.js`, `createShipment` in `src/ship/dhlProvider.js`, only with
+`DHL_LABELS=1` and the MyDHL keys): the button "Book DHL: label + collection" re-quotes (stops above +10%), books with
+`DD` (duties and taxes billed to Kinan's account), asks DHL to collect from the sender (`pickup.isRequested`) and stores
+the label PDF and DHL's commercial invoice (`ship_docs`). Staff open them in Admin (`/label`, `/customs-invoice`); the
+customer gets the label from the booking page. The sender receives a "booked" email with the tracking number and the
+DHL collection number. A failed or unclear booking goes to `attention` with DHL's own message and must be checked in
+MyDHL before a refund.
+
+DHL live tracking (`src/ship/dhlTracking.js`, `DHL_TRACKING_API_KEY`): DHL bookings are refreshed at most every 2 hours
+(when the booking page is opened and by an hourly job), within `DHL_TRACKING_DAILY` (default 200) of the 250 daily
+calls. The booking page shows each step; a delivered shipment moves the booking to `delivered`.
+
+Not yet: weight corrections after collection, own terms and privacy text for Kinan Ship (the form links to `/legal` and
+`/privacy`).
+
+## Go-live checklist (Admin → Kinan Ship → "Ready for customers?")
+
+`src/ship/readiness.js` (`GET /api/admin/ship/readiness`, `POST /api/admin/ship/readiness/check`) lists each item as
+done / to do / optional with the next step. It never returns a key or account number. "Run check now" runs the DHL and
+EasyPost checks (sample prices only; nothing is booked or charged). `src/ship/dhlCheck.js` also runs once 25 s after
+start-up when a DHL key is set (`DHL_SELFCHECK=0` turns it off) and logs lines starting `[dhl-check]`: DDP rates for
+London → Riyadh / Berlin / New York (Kinan Ship) and Guangzhou → London (Kinan Shop, goods from China), and whether the
+tracking key is accepted.
+
+When DHL activates the keys, in this order (keys go in Render → Environment on both services, `kinan` and `kinan-fra`;
+never in chat or in the code):
+
+1. Tracking (developer portal app "KINAN SHIP", Shipment Tracking - Unified): `DHL_TRACKING_API_KEY`.
+2. MyDHL API (from the DHL Express account manager): `DHL_API_KEY`, `DHL_API_SECRET`, `DHL_ACCOUNT`, and `DHL_TEST=1`
+   while they are test keys. Press "Run check now": every route should show a DHL price. A route with an error means
+   DHL has to allow that origin (import / third-country account) or the `DD` service on the account.
+3. Test booking on the test keys: staff preview on, book and pay a demo shipment, then set `DHL_LABELS=1` and press
+   "Book DHL: label + collection". Check the label, the customs invoice and the collection number in MyDHL.
+4. Production: replace the test keys, remove `DHL_TEST`, check again.
+5. Stripe live key and `STRIPE_WEBHOOK_SECRET`, email (`BREVO_API_KEY`, `MAIL_FROM`) — then the panel shows "Ready".
+   Opening Kinan Ship to customers is a separate owner decision.
 
 ## Before launch (owner)
 

@@ -132,11 +132,16 @@ The API answers 404 to customers (the page `/ship` says "opening soon"). Open to
 | POST | `/api/ship/bookings` | preview, rate limited, optional user | `{quote_id, option_id, lang?: ar|en, sender{name, phone, email, line1, line2?, postal_code}, receiver{…}, accept_terms: true, no_prohibited: true}` → `{ref, token, status, price_minor, pay_url?, demo}`. 400 `details`, 410 quote expired, 409 demo quote with live payments, 502 payment session failed. |
 | GET | `/api/ship/bookings/:ref?t=` | token | Booking view: `status`, `status_label`, offer, route, `tracking[]`, `events[]`, `pay_url?`. 404 for a wrong token. |
 | POST | `/api/ship/bookings/:ref/demo-pay` | token, demo payments only | `{t}` → marks paid. |
-| GET | `/api/ship/bookings/:ref/label?t=&n=` | token | 302 to the carrier label. |
+| GET | `/api/ship/bookings/:ref/label?t=&n=` | token | 302 to the carrier label, or the stored DHL label PDF. |
 | GET | `/api/ship/bookings/:ref/invoice?t=&lang=ar\|en` | token, once paid | Invoice PDF in one language (default: the booking's `lang`, else English). 409 before payment. |
 | GET | `/api/admin/ship/bookings/:id/invoice?lang=` | admin | Same invoice PDF. |
 | GET | `/api/admin/ship/bookings?status=` | admin | Bookings with sender, receiver, goods, history. |
-| POST | `/api/admin/ship/bookings/:id/book` | admin (recorded in history) | `{auto: true}` (EasyPost) or `{carrier, tracking_number, label_url?, cost_minor?}`. |
+| POST | `/api/admin/ship/bookings/:id/book` | admin (recorded in history) | `{auto: true}` (DHL Express with `DHL_LABELS=1`, or EasyPost with `EASYPOST_LABELS=1`, by the chosen offer) or `{carrier, tracking_number, label_url?, cost_minor?}`. |
+| GET | `/api/admin/ship/bookings/:id/label?n=` | admin | Label (302 to a link, or the stored PDF). |
+| GET | `/api/admin/ship/bookings/:id/customs-invoice` | admin | DHL commercial invoice PDF of a DHL booking. 404 when there is none. |
+| GET | `/api/admin/ship/easypost-check` | admin | EasyPost connection check (sample DDP rates; nothing bought). |
+| GET | `/api/admin/ship/readiness` | admin | Go-live checklist `{ready, items[{id, state: ok\|todo\|info, …}]}`; no keys or account numbers. |
+| POST | `/api/admin/ship/readiness/check` | admin | Runs the DHL and EasyPost checks (sample rates only), returns the checklist. |
 | POST | `/api/admin/ship/bookings/:id/delivered` | admin (recorded in history) | Marks delivered. |
 | POST | `/api/admin/ship/bookings/:id/cancel` | admin (recorded in history) | `{reason, checked_carrier?}`; refunds when paid. |
 
