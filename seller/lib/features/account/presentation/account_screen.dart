@@ -29,6 +29,7 @@ class AccountScreen extends ConsumerWidget {
     final shop = ref.watch(sellerShopProvider).value;
     final open = ref.read(openSitePageProvider);
     return KPage(
+      onRefresh: () => ref.refresh(sellerShopProvider.future),
       children: [
         SellerPageHead(t.accountTitle),
         KPanel(

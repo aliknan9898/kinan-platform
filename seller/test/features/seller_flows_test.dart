@@ -402,6 +402,17 @@ void main() {
     expect(find.byKey(const Key('dashboard.stats')), findsNothing);
   });
 
+  testWidgets('pulling down in Account reloads shop data', (tester) async {
+    final app = SellerTestApp(backend(), session: const AuthTokens(accessToken: 'tok-1'));
+    addTearDown(app.dispose);
+    await app.pump(tester);
+    await tester.tap(find.byKey(const Key('tab.account')));
+    await tester.pumpAndSettle();
+    await tester.drag(inTab<AccountScreen>(), const Offset(0, 500));
+    await tester.pumpAndSettle();
+    expect(app.adapter.to('/api/seller/me'), hasLength(2));
+  });
+
   testWidgets('shop settings: validates, then saves the website fields', (tester) async {
     Object? sent;
     final app = SellerTestApp(
