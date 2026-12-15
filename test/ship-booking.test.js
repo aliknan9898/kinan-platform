@@ -166,6 +166,133 @@ test('EasyPost automatic booking: off without EASYPOST_LABELS, stops when the pr
   } finally { global.fetch = realFetch; delete process.env.EASYPOST_API_KEY; delete process.env.EASYPOST_LABELS; }
 });
 
+test('DHL automatic booking: DDP, collection from the sender, label + customs invoice stored, price checked first, never twice', async () => {
+  const q = await quote();
+  const r = (await book(q)).body; await api('POST', `/api/ship/bookings/${r.ref}/demo-pay`, { t: r.token });
+  const id = db.ship_bookings.find((x) => x.ref === r.ref).id;
+  db.ship_bookings.update(id, (b) => ({ ...b, option: { ...b.option, id: 'dhl:P', carrier: 'DHL Express', service: 'EXPRESS WORLDWIDE', cost_minor: 4000 } }));
+  assert.equal((await api('POST', `/api/admin/ship/bookings/${id}/book`, { auto: true }, boss)).status, 409, 'DHL booking switched off');
+
+  Object.assign(process.env, { DHL_API_KEY: 'k_fake', DHL_API_SECRET: 's_fake', DHL_ACCOUNT: '950000000', DHL_TEST: '1', DHL_LABELS: '1' });
+  const calls = []; let price = 46; let sent;
+  const pdf = Buffer.from('%PDF-1.4 fake label').toString('base64'); const inv = Buffer.from('%PDF-1.4 fake invoice').toString('base64');
+  global.fetch = async (url, opts) => {
+    const u = new URL(url);
+    if (u.hostname !== 'express.api.dhl.com') return realFetch(url, opts);
+    assert.ok(u.pathname.startsWith('/mydhlapi/test/'), 'test environment');
+    assert.match(opts.headers.Authorization, /^Basic /);
+    calls.push(u.pathname.replace('/mydhlapi/test', ''));
+    const body = JSON.parse(opts.body);
+    if (u.pathname.endsWith('/rates')) return { ok: true, status: 200, text: async () => JSON.stringify({ products: [{ productCode: 'P', productName: 'EXPRESS WORLDWIDE', totalPrice: [{ currencyType: 'BILLC', price, priceCurrency: 'EUR' }], deliveryCapabilities: { totalTransitDays: 2 } }] }) };
+    sent = body;
+    return { ok: true, status: 201, text: async () => JSON.stringify({ shipmentTrackingNumber: '1234567890', dispatchConfirmationNumbers: ['PRG201216000123'], shipmentCharges: [{ currencyType: 'BILLC', price: 43.5, priceCurrency: 'EUR' }], documents: [{ typeCode: 'label', imageFormat: 'PDF', content: pdf }, { typeCode: 'invoice', imageFormat: 'PDF', content: inv }] }) };
+  };
+  try {
+    const rose = await api('POST', `/api/admin/ship/bookings/${id}/book`, { auto: true }, boss);
+    assert.equal(rose.status, 409, '€46 > €40 + 10%');
+    assert.equal(db.ship_bookings.get(id).status, 'attention');
+    assert.deepEqual(calls, ['/rates'], 'nothing booked');
+
+    db.ship_bookings.update(id, { status: 'paid' }); price = 43.5; calls.length = 0;
+    const ok = await api('POST', `/api/admin/ship/bookings/${id}/book`, { auto: true }, boss);
+    assert.equal(ok.status, 200, JSON.stringify(ok.body));
+    assert.deepEqual(calls, ['/rates', '/shipments']);
+    assert.deepEqual([ok.body.status, ok.body.tracking.numbers, ok.body.carrier_cost_minor, ok.body.pickup.confirmation, ok.body.booked_via], ['booked', ['1234567890'], 4350, 'PRG201216000123', 'dhl']);
+    // What DHL was asked: product, DDP, a collection, full addresses, customs for GB → MT, label + commercial invoice
+    assert.equal(sent.productCode, 'P');
+    assert.deepEqual(sent.valueAddedServices, [{ serviceCode: 'DD' }]);
+    assert.equal(sent.pickup.isRequested, true);
+    assert.equal(sent.content.incoterm, 'DDP');
+    assert.equal(sent.customerDetails.shipperDetails.postalAddress.addressLine1, '1 Test Street');
+    assert.equal(sent.customerDetails.receiverDetails.contactInformation.fullName, 'Test Receiver');
+    assert.equal(sent.content.exportDeclaration.lineItems[0].price, 80);
+    assert.deepEqual(sent.outputImageProperties.imageOptions.map((o) => o.typeCode), ['label', 'invoice']);
+    assert.match(sent.plannedShippingDateAndTime, /^\d{4}-\d\d-\d\dT10:00:00GMT\+00:00$/);
+    assert.equal((await api('POST', `/api/admin/ship/bookings/${id}/book`, { auto: true }, boss)).status, 409, 'never booked twice');
+
+    // The label is served from the stored PDF (customer with token, staff); the customs invoice to staff only
+    const lab = await realFetch(`${base}/api/ship/bookings/${r.ref}/label?t=${encodeURIComponent(r.token)}`);
+    assert.equal(lab.status, 200); assert.equal(lab.headers.get('content-type'), 'application/pdf');
+    assert.equal(Buffer.from(await lab.arrayBuffer()).toString(), '%PDF-1.4 fake label');
+    assert.equal((await realFetch(`${base}/api/ship/bookings/${r.ref}/label?t=wrong`)).status, 404);
+    const ci = await realFetch(`${base}/api/admin/ship/bookings/${id}/customs-invoice`, { headers: { Authorization: `Bearer ${boss}` } });
+    assert.equal(Buffer.from(await ci.arrayBuffer()).toString(), '%PDF-1.4 fake invoice');
+    assert.equal((await realFetch(`${base}/api/admin/ship/bookings/${id}/customs-invoice`)).status, 401);
+    const v = (await api('GET', `/api/ship/bookings/${r.ref}?t=${encodeURIComponent(r.token)}`)).body;
+    assert.deepEqual([v.label_available, v.pickup.confirmation, v.tracking.numbers[0]], [true, 'PRG201216000123', '1234567890']);
+    assert.ok(!JSON.stringify((await api('GET', '/api/admin/ship/bookings', null, boss)).body).includes(pdf), 'documents are not in the bookings list');
+  } finally { global.fetch = realFetch; for (const k of ['DHL_API_KEY', 'DHL_API_SECRET', 'DHL_ACCOUNT', 'DHL_TEST', 'DHL_LABELS']) delete process.env[k]; }
+});
+
+test('DHL booking failure: marked for attention as unclear; cancel needs a check with the carrier first', async () => {
+  const q = await quote();
+  const r = (await book(q)).body; await api('POST', `/api/ship/bookings/${r.ref}/demo-pay`, { t: r.token });
+  const id = db.ship_bookings.find((x) => x.ref === r.ref).id;
+  db.ship_bookings.update(id, (b) => ({ ...b, option: { ...b.option, id: 'dhl:P', carrier: 'DHL Express', cost_minor: 4000 } }));
+  Object.assign(process.env, { DHL_API_KEY: 'k_fake', DHL_API_SECRET: 's_fake', DHL_ACCOUNT: '950000000', DHL_LABELS: '1' });
+  global.fetch = async (url, opts) => {
+    const u = new URL(url);
+    if (u.hostname !== 'express.api.dhl.com') return realFetch(url, opts);
+    if (u.pathname.endsWith('/rates')) return { ok: true, status: 200, text: async () => JSON.stringify({ products: [{ productCode: 'P', productName: 'X', totalPrice: [{ price: 40, priceCurrency: 'EUR' }], deliveryCapabilities: { totalTransitDays: 2 } }] }) };
+    return { ok: false, status: 400, text: async () => JSON.stringify({ title: 'Bad request', detail: 'Postal code invalid for MT' }) };
+  };
+  try {
+    const res = await api('POST', `/api/admin/ship/bookings/${id}/book`, { auto: true }, boss);
+    assert.equal(res.status, 502);
+    assert.match(res.body.error, /Postal code invalid for MT/, 'DHL says why');
+    const b = db.ship_bookings.get(id);
+    assert.deepEqual([b.status, b.purchase_unclear, b.buying], ['attention', true, null]);
+    const c = await api('POST', `/api/admin/ship/bookings/${id}/cancel`, {}, boss);
+    assert.equal(c.status, 409); assert.match(c.body.error, /check with the carrier/);
+  } finally { global.fetch = realFetch; for (const k of ['DHL_API_KEY', 'DHL_API_SECRET', 'DHL_ACCOUNT', 'DHL_LABELS']) delete process.env[k]; }
+});
+
+test('live DHL tracking: shown on the booking page, cached for 2 hours, daily cap, delivered moves the booking', async () => {
+  const T = require('../src/ship/dhlTracking');
+  const q = await quote();
+  const r = (await book(q)).body; await api('POST', `/api/ship/bookings/${r.ref}/demo-pay`, { t: r.token });
+  const id = db.ship_bookings.find((x) => x.ref === r.ref).id;
+  db.ship_bookings.update(id, (b) => ({ ...b, option: { ...b.option, id: 'dhl:P', carrier: 'DHL Express' } }));
+  const booked = await api('POST', `/api/admin/ship/bookings/${id}/book`, { tracking: '1234567890' }, boss);
+  assert.equal(booked.status, 200, JSON.stringify(booked.body));
+  const view = () => api('GET', `/api/ship/bookings/${r.ref}?t=${encodeURIComponent(r.token)}`);
+  assert.equal((await view()).body.track, null, 'no tracking key: the carrier link only');
+
+  process.env.DHL_TRACKING_API_KEY = 'trk_fake'; T._resetUsage();
+  let calls = 0; let status = 'transit';
+  global.fetch = async (url, opts) => {
+    const u = new URL(url);
+    if (u.hostname !== 'api-eu.dhl.com') return realFetch(url, opts);
+    calls += 1;
+    assert.equal(opts.headers['DHL-API-Key'], 'trk_fake');
+    assert.equal(u.searchParams.get('trackingNumber'), '1234567890');
+    return { ok: true, status: 200, text: async () => JSON.stringify({ shipments: [{ id: '1234567890', status: { statusCode: status }, events: [
+      { timestamp: '2026-12-16T09:00:00Z', description: 'Shipment picked up', location: { address: { addressLocality: 'London', countryCode: 'GB' } } },
+      { timestamp: '2026-12-17T08:00:00Z', description: 'Arrived at DHL facility', location: { address: { addressLocality: 'Leipzig', countryCode: 'DE' } } }
+    ] }] }) };
+  };
+  try {
+    const v = (await view()).body;
+    assert.equal(v.track.stage, 'in_transit');
+    assert.deepEqual(v.track.events.map((e) => e.text), ['Arrived at DHL facility', 'Shipment picked up'], 'newest first');
+    assert.equal(v.track.events[0].place, 'Leipzig, DE');
+    await view(); assert.equal(calls, 1, 'cached for 2 hours');
+
+    status = 'delivered';
+    db.ship_bookings.update(id, (b) => ({ ...b, track: { ...b.track, at: Date.now() - T.REFRESH_MS - 1 } }));
+    // The hourly job picks up every booked DHL parcel that is due (here also the one booked in the DHL test above)
+    for (const b of db.ship_bookings.all((x) => x.id !== id && x.status === 'booked')) db.ship_bookings.update(b.id, { track: { stage: 'in_transit', events: [], at: Date.now() } });
+    assert.equal(await T.refreshDue(), 1);
+    assert.equal(db.ship_bookings.get(id).status, 'delivered', 'DHL said delivered');
+    assert.equal(calls, 2);
+
+    process.env.DHL_TRACKING_DAILY = '2';
+    db.ship_bookings.update(id, (b) => ({ ...b, status: 'booked', track: { ...b.track, at: 0 } }));
+    await T.refresh(db.ship_bookings.get(id));
+    assert.equal(calls, 2, 'daily cap reached: no call');
+  } finally { global.fetch = realFetch; delete process.env.DHL_TRACKING_API_KEY; delete process.env.DHL_TRACKING_DAILY; }
+});
+
 test('a booking cannot be made from a staff price check or by guessing ids', async () => {
   assert.equal(B.QUOTE_TTL_MS, 30 * 60e3);
   assert.equal((await api('POST', '/api/ship/bookings', { quote_id: '../x', option_id: 'demo:express' })).status, 410);

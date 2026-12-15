@@ -75,8 +75,10 @@ function customerView(b) {
     from: { city: b.sender.city, country: b.sender.country }, to: { city: b.receiver.city, country: b.receiver.country },
     pay_url: b.status === 'pending_payment' ? b.payment.url || null : null, demo_payment: b.status === 'pending_payment' && b.payment.provider === 'demo',
     tracking: b.tracking ? { carrier: b.tracking.carrier, numbers: b.tracking.numbers, url: couriers.trackingUrl(couriers.CARRIERS.find((c) => c.name === b.tracking.carrier)?.key || b.tracking.carrier, b.tracking.numbers[0]) } : null,
-    label_available: Boolean(b.label_urls && b.label_urls.length),
-    invoice_available: Boolean(b.payment && b.payment.paid_at)
+    label_available: Boolean((b.label_urls && b.label_urls.length) || (b.label_docs && b.label_docs.length)),
+    invoice_available: Boolean(b.payment && b.payment.paid_at),
+    pickup: b.pickup ? { confirmation: b.pickup.confirmation } : null,
+    track: b.track && b.track.events ? { stage: b.track.stage, at: b.track.at, events: b.track.events.slice(0, 20) } : null
   };
 }
 const adminView = (b) => ({ ...b, token_hash: undefined, invoice_available: Boolean(b.payment && b.payment.paid_at) });
@@ -186,7 +188,7 @@ async function refreshPayment(b) {
   return db.ship_bookings.get(b.id);
 }
 
-async function view(ref, token) { return customerView(await refreshPayment(byRef(ref, token))); }
+async function view(ref, token) { return customerView(await require('./dhlTracking').refresh(await refreshPayment(byRef(ref, token)))); }
 
 /** Without Stripe keys (development / preview): mark the booking paid with a demo payment. */
 async function demoPay(ref, token) {
@@ -214,12 +216,24 @@ function sendInvoice(b) {
     attachments: [{ name: f.name, content: f.body.toString('base64') }] }).catch(() => {});
 }
 
-function label(ref, token, n = 0) {
-  const b = byRef(ref, token);
+/** A label of a booking: { url } (EasyPost / manual link) or { pdf, name } (a DHL document stored with the booking). */
+function labelOf(b, n = 0) {
   const url = (b.label_urls || [])[n];
-  if (!url) throw httpError(404, 'The label is not ready yet');
-  return url;
+  if (url) return { url };
+  const docId = (b.label_docs || [])[n];
+  const doc = docId && db.ship_docs.get(docId);
+  if (!doc) throw httpError(404, 'The label is not ready yet');
+  return { pdf: Buffer.from(doc.content, 'base64'), name: `Kinan-Ship-${b.ref}-${doc.kind}${n ? `-${n + 1}` : ''}.pdf` };
 }
+function label(ref, token, n = 0) { return labelOf(byRef(ref, token), n); }
+function adminLabel(id, n = 0) { return labelOf(need(id), n); }
+/** The carrier's commercial (customs) invoice for staff (DHL). */
+function adminCustomsInvoice(id) {
+  const b = need(id); const doc = b.customs_invoice_doc && db.ship_docs.get(b.customs_invoice_doc);
+  if (!doc) throw httpError(404, 'No customs invoice from the carrier for this booking');
+  return { pdf: Buffer.from(doc.content, 'base64'), name: `Kinan-Ship-${b.ref}-customs-invoice.pdf` };
+}
+const storeDoc = (b, kind, content) => db.ship_docs.insert({ booking_id: b.id, kind, content }).id;
 
 /** Safety net (hourly): unpaid bookings of the last day whose payment page Stripe says was paid. */
 async function checkUnpaid() {
@@ -252,6 +266,7 @@ async function bookManual(id, body, user) {
   if (cost !== null && (!Number.isInteger(cost) || cost < 0 || cost > 1e7)) throw httpError(400, 'Carrier cost in cents');
   const out = move(id, ['paid'], 'booked', { tracking: { carrier: b.option.carrier, numbers }, label_urls: labelUrl ? [labelUrl] : [], carrier_cost_minor: cost ?? b.option.cost_minor, booked_via: 'manual' }, 'booked by hand', user?.email || user?.id);
   await flush();
+  sendBooked(out);
   return adminView(out);
 }
 
@@ -259,7 +274,8 @@ async function bookManual(id, body, user) {
 async function bookAuto(id, user) {
   const b = need(id);
   if (b.status !== 'paid') throw httpError(409, `Only a paid booking can be booked (this one is: ${statusLabel(b.status)})`);
-  if (!b.option.id.startsWith('easypost:')) throw httpError(400, 'Automatic booking works for EasyPost offers; book this carrier by hand and enter the tracking number');
+  if (b.option.id.startsWith('dhl:')) return bookDhl(b, user);
+  if (!b.option.id.startsWith('easypost:')) throw httpError(400, 'Automatic booking works for DHL Express and EasyPost offers; book this carrier by hand and enter the tracking number');
   if (process.env.EASYPOST_LABELS !== '1' || !process.env.EASYPOST_API_KEY) throw httpError(409, 'EasyPost labels are switched off (EASYPOST_LABELS=1 enables them)');
   const ep = require('./easypostProvider');
   const { toEurMinor } = require('./ddp');
@@ -284,7 +300,55 @@ async function bookAuto(id, user) {
   }
   const out = move(id, ['paid'], 'booked', { buying: null, easypost_order_id: order.id, tracking: { carrier: b.option.carrier, numbers: bought.numbers }, label_urls: bought.labels, carrier_cost_minor: cost, booked_via: 'easypost' }, 'labels bought', user?.email);
   await flush();
+  sendBooked(out);
   return adminView(out);
+}
+
+/**
+ * DHL Express bookings: label, customs invoice and a collection from the sender's door in one MyDHL request.
+ * Only with DHL_LABELS=1. The price is checked again first (same product, same parcels); more than 10% above the
+ * quoted cost stops here. A second click cannot book twice; a failed request is marked for a check in MyDHL.
+ */
+async function bookDhl(b, user) {
+  const dhl = require('./dhlProvider');
+  if (!dhl.labelsOn()) throw httpError(409, 'DHL booking is switched off (DHL_LABELS=1 and the DHL keys enable it)');
+  const code = b.option.id.split(':')[1];
+  const offers = await dhl.quote(b.shipment, { signal: AbortSignal.timeout(30000) }).catch((e) => { throw httpError(502, `DHL price check failed: ${e.message}`); });
+  const now0 = offers.find((o) => o.code === code);
+  if (!now0) { move(b.id, ['paid'], 'attention', {}, 'DHL no longer offers the quoted product', user?.email); await flush(); throw httpError(409, 'DHL no longer offers this service. The booking is marked for attention.'); }
+  if (now0.cost_minor > Math.round(b.option.cost_minor * (1 + PRICE_RISE_LIMIT))) {
+    move(b.id, ['paid'], 'attention', {}, `DHL price rose to ${now0.cost_minor} (quoted ${b.option.cost_minor})`, user?.email); await flush();
+    throw httpError(409, 'DHL now asks more than 10% above the quote. Nothing was booked; the booking is marked for attention.');
+  }
+  let claimed = false;
+  db.ship_bookings.update(b.id, (x) => { if (x.status !== 'paid' || x.buying) return x; claimed = true; return { ...x, buying: { via: 'dhl', at: now() }, events: event(x, 'paid', 'booking DHL', user?.email) }; });
+  if (!claimed) throw httpError(409, 'This booking is already being booked');
+  await flush();
+  let r;
+  try { r = await dhl.createShipment(b); } catch (e) {
+    // DHL may or may not have created the shipment (a timeout): cancelling needs a check in MyDHL first.
+    move(b.id, ['paid'], 'attention', { buying: null, purchase_unclear: true }, `DHL booking failed: ${String(e.message).slice(0, 160)}`, user?.email); await flush();
+    throw httpError(502, `DHL refused the booking (${String(e.message).slice(0, 160)}). Nothing more will be tried; the booking is marked for attention.`);
+  }
+  const labelDocs = r.labels.map((c) => storeDoc(b, 'label', c));
+  const invoiceDoc = r.invoice ? storeDoc(b, 'customs-invoice', r.invoice) : null;
+  const out = move(b.id, ['paid'], 'booked', {
+    buying: null, tracking: { carrier: 'DHL Express', numbers: r.numbers }, label_docs: labelDocs, customs_invoice_doc: invoiceDoc,
+    pickup: r.pickup ? { confirmation: r.pickup, requested_at: now() } : null, carrier_cost_minor: r.charge_minor ?? now0.cost_minor, booked_via: 'dhl'
+  }, `DHL booked${r.pickup ? `, collection ${r.pickup}` : ''}`, user?.email);
+  await flush();
+  sendBooked(out);
+  return adminView(out);
+}
+
+/** The sender gets the tracking number and the label link once the carrier is booked (best effort). */
+function sendBooked(b) {
+  if (!b || !b.sender.email) return;
+  const n = b.tracking.numbers.join(', ');
+  const pickup = b.pickup ? `${b.option.carrier} will collect the parcel from your address (collection ${b.pickup.confirmation}).` : 'Hand the parcel to the carrier or wait for the collection.';
+  require('../mailer').send({ to: b.sender.email, key: `ksb:${b.id}`, kind: 'order', lang: b.lang || undefined, subject: `Kinan Ship ${b.ref}: booked with ${b.option.carrier}`, title: 'Your shipment is booked',
+    lines: [`${b.option.carrier} tracking: ${n}`, 'Print the label from your booking page (the link in your booking email) and stick it on the parcel.', pickup],
+    ar: { subject: `Kinan Ship ${b.ref}: تم الحجز مع ${b.option.carrier}`, title: 'تم حجز شحنتك', lines: [`رقم التتبع لدى ${b.option.carrier}: ${n}`, 'اطبع البوليصة من صفحة حجزك (الرابط في رسالة الحجز) وألصقها على الطرد.', b.pickup ? `ستستلم ${b.option.carrier} الطرد من عنوانك (رقم الاستلام ${b.pickup.confirmation}).` : 'سلّم الطرد لشركة الشحن أو انتظر موعد الاستلام.'] } }).catch(() => {});
 }
 
 async function delivered(id, user) {
@@ -303,7 +367,7 @@ async function cancel(id, user, reason = '', { checkedCarrier = false } = {}) {
     return adminView(out);
   }
   if (!['paid', 'attention'].includes(b.status) || b.buying || b.tracking) throw httpError(409, 'This booking cannot be cancelled here (the carrier may already be booked)');
-  if (b.purchase_unclear && !checkedCarrier) throw httpError(409, 'A label purchase failed for this booking: check in EasyPost that no label was bought, then confirm');
+  if (b.purchase_unclear && !checkedCarrier) throw httpError(409, 'A label purchase failed for this booking: check with the carrier (MyDHL or EasyPost) that nothing was booked, then confirm');
   const claimed = move(id, ['paid', 'attention'], 'refunding', {}, text(reason, 200) || null, by);
   if (!claimed) throw httpError(409, 'This booking changed; reload and try again');
   await flush();
@@ -318,4 +382,4 @@ async function cancel(id, user, reason = '', { checkedCarrier = false } = {}) {
   return adminView(out);
 }
 
-module.exports = { saveQuote, create, paid, view, demoPay, invoice, adminInvoice, label, checkUnpaid, list, bookManual, bookAuto, delivered, cancel, customerView, STATUS, QUOTE_TTL_MS };
+module.exports = { saveQuote, create, paid, view, demoPay, invoice, adminInvoice, label, adminLabel, adminCustomsInvoice, bookDhl, checkUnpaid, list, bookManual, bookAuto, delivered, cancel, customerView, STATUS, QUOTE_TTL_MS };

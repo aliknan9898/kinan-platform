@@ -1804,9 +1804,14 @@ r('GET', '/api/ship/bookings/:ref', null, async ({ req, url, params }) => { ship
 r('POST', '/api/ship/bookings/:ref/demo-pay', null, async ({ req, params }) => { shipOn(req); const b = await readJson(req); return bookingLookup(req, () => shipBookings().demoPay(params.ref, b.t)); });
 r('GET', '/api/ship/bookings/:ref/label', null, async ({ req, url, params, res }) => {
   shipOn(req);
-  const to = await bookingLookup(req, async () => shipBookings().label(params.ref, bookingToken(url), Number(url.searchParams.get('n')) || 0));
-  res.writeHead(302, { Location: to, 'Cache-Control': 'no-store', 'Referrer-Policy': 'no-referrer' }); return res.end();
+  const l = await bookingLookup(req, async () => shipBookings().label(params.ref, bookingToken(url), Number(url.searchParams.get('n')) || 0));
+  return sendLabel(res, l);
 });
+const sendLabel = (res, l) => {
+  if (l.url) { res.writeHead(302, { Location: l.url, 'Cache-Control': 'no-store', 'Referrer-Policy': 'no-referrer' }); return res.end(); }
+  res.writeHead(200, { 'Content-Type': 'application/pdf', 'Content-Disposition': `inline; filename="${l.name}"`, 'Content-Length': l.pdf.length, 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff', 'Referrer-Policy': 'no-referrer' });
+  return res.end(l.pdf);
+};
 const sendPdf = (res, f) => { res.writeHead(200, { 'Content-Type': 'application/pdf', 'Content-Disposition': `attachment; filename="${f.name}"`, 'Content-Length': f.body.length, 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff', 'Referrer-Policy': 'no-referrer' }); res.end(f.body); };
 r('GET', '/api/ship/bookings/:ref/invoice', null, async ({ req, url, params, res }) => {
   shipOn(req);
@@ -1814,6 +1819,11 @@ r('GET', '/api/ship/bookings/:ref/invoice', null, async ({ req, url, params, res
 });
 r('GET', '/api/admin/ship/bookings/:id/invoice', ADMIN, async ({ params, url, res }) => { sendPdf(res, shipBookings().adminInvoice(params.id, url.searchParams.get('lang'))); });
 r('GET', '/api/admin/ship/easypost-check', ADMIN, async () => require('./ship/easypostCheck').run());
+// Go-live checklist: what is connected and the next step for each item (no keys or account numbers are returned)
+r('GET', '/api/admin/ship/readiness', ADMIN, async () => require('./ship/readiness').view());
+r('POST', '/api/admin/ship/readiness/check', ADMIN, async () => require('./ship/readiness').check());
+r('GET', '/api/admin/ship/bookings/:id/label', ADMIN, async ({ params, url, res }) => sendLabel(res, shipBookings().adminLabel(params.id, Number(url.searchParams.get('n')) || 0)));
+r('GET', '/api/admin/ship/bookings/:id/customs-invoice', ADMIN, async ({ params, res }) => sendLabel(res, shipBookings().adminCustomsInvoice(params.id)));
 r('GET', '/api/admin/ship/bookings', ADMIN, async ({ url }) => ({ bookings: shipBookings().list({ status: url.searchParams.get('status') || undefined }) }));
 r('POST', '/api/admin/ship/bookings/:id/book', ADMIN, async ({ req, params, user }) => { const b = await readJson(req); return b.auto === true ? shipBookings().bookAuto(params.id, user) : shipBookings().bookManual(params.id, b, user); });
 r('POST', '/api/admin/ship/bookings/:id/delivered', ADMIN, async ({ params, user }) => shipBookings().delivered(params.id, user));
@@ -2198,6 +2208,7 @@ function startJobs() {
   every(5 * 60e3, updateCatalogue);
   every(30e3, webhooks.processInbox);
   every(3600e3, () => webhooks.checkUnpaidCards()); // card payments whose webhook failed or never came
+  every(3600e3, () => require('./ship/dhlTracking').refreshDue()); // Kinan Ship: live DHL tracking (DHL_TRACKING_API_KEY)
   every(10 * 60e3, jobMemory.track('product-media', () => require('./services/media').tick())); // supplier photos → Kinan's own storage (off unless R2_* is set)
   every(3600e3, async () => { if (new Date().getUTCHours() === 3) require('./services/account').redactDeletedOrders(); }); // retention for deleted accounts (off unless ORDER_PII_RETENTION_DAYS is set)
   every(config.orderSyncMinutes * 60e3, orders.syncOpen);
@@ -2311,6 +2322,7 @@ if (require.main === module && process.env.KINAN_COPY_MODE === '1') {
     console.log(`Kinan on :${config.port}  store: /  seller: /seller  admin: /admin  warehouse: /warehouse`);
     console.log(`OAuth callback: ${config.redirectUri}`);
     require('./ship/easypostCheck').onStart(); // Kinan Ship: EasyPost connection report in the log (read-only)
+    require('./ship/dhlCheck').onStart(); // Kinan Ship and Shop: DHL rates and tracking report in the log (read-only)
   });
   // Each receiver retries its own inbox; pending events are also loaded when it restarts.
   retrySupplierInbox();

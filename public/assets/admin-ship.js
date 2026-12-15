@@ -20,7 +20,11 @@ window.KinanShipAdmin = (() => {
           <dt>Carriers</dt><dd>${d.carriers.map((c) => `<span class="pill${c.connected ? ' ok' : ''}" data-no-tr>${esc(c.name)}</span>`).join(' ')}</dd>
           <dt>Delivery terms</dt><dd>Door to door, delivered duty paid (DDP) on every offer</dd>
           <dt>Tax prepaid at sale</dt><dd><span>EU IOSS</span>: <span>${d.ddp.eu_ioss ? 'Registered' : 'Not set'}</span> · <span>UK VAT</span>: <span>${d.ddp.uk_vat ? 'Registered' : 'Not set'}</span></dd>
-          <dt>Booking and payment</dt><dd>Not built yet</dd></dl></section>
+          <dt>Booking and payment</dt><dd>Built: card payment, PDF invoice, DHL booking and tracking</dd></dl></section>
+      <section class="card" id="ksready"><div class="od-head"><h2 style="margin:0">Ready for customers?</h2><span id="ksreadystate"></span></div>
+        <p class="muted small">Each line says what is connected and what to do next. Keys are set in Render (Environment) on both services, never in chat or here. Customers stay closed until you decide to open Kinan Ship.</p>
+        <ul class="ks-ready" id="ksreadylist" aria-live="polite"></ul>
+        <p class="row" style="margin-bottom:0"><button class="btn ghost" type="button" id="ksreadycheck">Run check now</button><span class="muted small">Asks DHL and EasyPost for sample prices. Nothing is booked or charged.</span></p></section>
       <form class="card" id="ksset"><h2>Settings</h2>
         <p><label class="ks-check"><input type="checkbox" name="preview"><span>Let staff open the Kinan Ship preview</span></label></p>
         <div class="ks-grid">
@@ -41,9 +45,10 @@ window.KinanShipAdmin = (() => {
         <p><button class="btn">Check prices</button></p><div id="ksout" aria-live="polite"></div></form>
       <section class="card" id="ksbook"><div class="od-head"><h2 style="margin:0">Bookings</h2>
         <label class="small">Show<select id="ksfilter"><option value="">All</option><option value="paid">Paid, carrier to book</option><option value="attention">Needs attention</option><option value="booked">Booked</option><option value="pending_payment">Waiting for payment</option></select></label></div>
-        <p class="muted small">Book the carrier for each paid booking: automatically for EasyPost offers (when labels are switched on), or book it with the carrier yourself and enter the tracking number. Cancelling a paid booking refunds the customer in full.</p>
+        <p class="muted small">Book the carrier for each paid booking: automatically for DHL Express (label, customs invoice and collection) and EasyPost offers (when switched on), or book it with the carrier yourself and enter the tracking number. Cancelling a paid booking refunds the customer in full.</p>
         <div id="kslist" aria-live="polite"></div></section>`;
 
+    readiness(view, api, esc);
     const set = view.querySelector('#ksset'); const msg = view.querySelector('#ksmsg');
     const check = view.querySelector('#kscheck'); const out = view.querySelector('#ksout');
     let checkNumber = 0;
@@ -91,8 +96,12 @@ window.KinanShipAdmin = (() => {
             ${b.tracking ? `<dt>Tracking</dt><dd dir="ltr" data-no-tr>${b.tracking.numbers.map(esc).join(', ')}</dd>` : ''}
             <dt>History</dt><dd data-no-tr>${(b.events || []).map((e) => `${esc(new Date(e.at).toLocaleString('en-GB'))} ${esc(e.status)}${e.note ? ` — ${esc(e.note)}` : ''}`).join('<br>')}</dd></dl>
           ${b.status === 'paid' ? `<form class="ks-grid" data-manual><label class="small">Tracking number<input name="tracking" maxlength="40" required dir="ltr"></label><label class="small">Label link (optional)<input name="label_url" maxlength="500" dir="ltr" placeholder="https://"></label><p><button class="btn sm">Save as booked</button></p></form>
-            ${b.option.id.startsWith('easypost:') ? '<p><button type="button" class="btn sm" data-act="auto">Buy the label through EasyPost</button></p>' : ''}` : ''}
-          <p class="row">${b.invoice_available ? `<a class="btn ghost sm" href="/api/admin/ship/bookings/${encodeURIComponent(b.id)}/invoice?lang=${ar ? 'ar' : 'en'}" download>Invoice (PDF)</a>` : ''}
+            ${b.option.id.startsWith('easypost:') ? '<p><button type="button" class="btn sm" data-act="auto">Buy the label through EasyPost</button></p>' : ''}
+            ${b.option.id.startsWith('dhl:') ? '<p><button type="button" class="btn sm" data-act="auto-dhl">Book DHL: label + collection</button></p>' : ''}` : ''}
+          ${b.pickup ? `<p class="small"><span>DHL collection</span>: <b dir="ltr" data-no-tr>${esc(b.pickup.confirmation)}</b></p>` : ''}
+          <p class="row">${(b.label_urls || []).length || (b.label_docs || []).length ? `<a class="btn ghost sm" href="/api/admin/ship/bookings/${encodeURIComponent(b.id)}/label" target="_blank" rel="noopener">Label</a>` : ''}
+            ${b.customs_invoice_doc ? `<a class="btn ghost sm" href="/api/admin/ship/bookings/${encodeURIComponent(b.id)}/customs-invoice" target="_blank" rel="noopener">Customs invoice</a>` : ''}
+            ${b.invoice_available ? `<a class="btn ghost sm" href="/api/admin/ship/bookings/${encodeURIComponent(b.id)}/invoice?lang=${ar ? 'ar' : 'en'}" download>Invoice (PDF)</a>` : ''}
             ${b.status === 'booked' ? '<button type="button" class="btn ghost sm" data-act="delivered">Mark delivered</button>' : ''}
             ${['pending_payment', 'paid', 'attention'].includes(b.status) && !b.tracking ? '<button type="button" class="btn ghost sm" data-act="cancel">Cancel and refund</button>' : ''}</p>
           <p class="err small" data-msg role="alert"></p></article>`).join('');
@@ -105,13 +114,14 @@ window.KinanShipAdmin = (() => {
       const act = btn.dataset.act;
       if (act === 'cancel' && !confirm('Cancel this booking? A paid booking is refunded in full.')) return;
       if (act === 'auto' && !confirm('Buy the label now? EasyPost charges the account.')) return;
+      if (act === 'auto-dhl' && !confirm('Book DHL now? DHL charges the account and sends a courier to the sender.')) return;
       btn.disabled = true; msg.textContent = '';
       try {
-        if (act === 'auto') await api(`/api/admin/ship/bookings/${id}/book`, 'POST', { auto: true });
+        if (act === 'auto' || act === 'auto-dhl') await api(`/api/admin/ship/bookings/${id}/book`, 'POST', { auto: true });
         else if (act === 'delivered') await api(`/api/admin/ship/bookings/${id}/delivered`, 'POST', {});
         else {
           try { await api(`/api/admin/ship/bookings/${id}/cancel`, 'POST', {}); }
-          catch (err) { if (!/check in EasyPost/.test(err.message) || !confirm('A label purchase failed. Did you check in EasyPost that no label was bought?')) throw err; await api(`/api/admin/ship/bookings/${id}/cancel`, 'POST', { checked_carrier: true }); }
+          catch (err) { if (!/check with the carrier/.test(err.message) || !confirm('A booking with the carrier failed. Did you check in MyDHL or EasyPost that nothing was booked?')) throw err; await api(`/api/admin/ship/bookings/${id}/cancel`, 'POST', { checked_carrier: true }); }
         }
         await loadBookings();
       } catch (err) { msg.textContent = err.message; btn.disabled = false; }
@@ -145,5 +155,53 @@ window.KinanShipAdmin = (() => {
       } catch (err) { if (mine === checkNumber) out.innerHTML = `<p class="err" role="alert">${esc(err.message)}</p>`; }
     };
   }
+  // Go-live checklist (GET /api/admin/ship/readiness): one fixed sentence per item and state, so the Arabic page translates it
+  const READY = {
+    stripe: { ok: ['Card payments', 'Stripe is connected with the live key.'],
+      todo: (x) => x.mode === 'test' ? ['Card payments', 'Stripe uses a test key: no real money is taken.', 'Set the live STRIPE_SECRET_KEY in Render when you open to customers.']
+        : ['Card payments', 'Not connected: payments are demo only.', 'Set STRIPE_SECRET_KEY in Render on this service.'] },
+    stripe_webhook: { ok: ['Payment confirmation', 'Stripe confirms payments to Kinan.'], todo: ['Payment confirmation', 'Not set.', 'Set STRIPE_WEBHOOK_SECRET in Render on this service.'] },
+    dhl_rates: { ok: ['DHL Express prices (MyDHL API)', 'DHL answers with prices on every sample route.'],
+      todo: (x) => x.missing ? ['DHL Express prices (MyDHL API)', 'Waiting for DHL: the MyDHL API is not connected yet.', 'When DHL sends the MyDHL API key, secret and account number, set DHL_API_KEY, DHL_API_SECRET and DHL_ACCOUNT in Render on both services (add DHL_TEST=1 while they are test keys), then press Run check now.']
+        : !x.routes ? ['DHL Express prices (MyDHL API)', 'Keys are set but not checked yet.', 'Press Run check now.']
+          : ['DHL Express prices (MyDHL API)', 'Some routes have no DHL price.', 'Ask DHL to allow these routes and duties paid by Kinan (DD) on the account.'] },
+    dhl_booking: { ok: ['DHL automatic booking', 'On: one button books DHL, prints the label and customs invoice and orders the collection.'],
+      todo: ['DHL automatic booking', 'Off: book with DHL yourself and enter the tracking number.', 'After a test booking works, set DHL_LABELS=1 in Render on this service.'] },
+    dhl_tracking: { ok: ['DHL live tracking', 'On: customers see each step of the journey.'],
+      todo: (x) => x.checked === false ? ['DHL live tracking', 'DHL refused the key.', 'Check the KINAN SHIP app key in the DHL developer portal.']
+        : ['DHL live tracking', 'Waiting for DHL to approve the KINAN SHIP app.', 'Copy the app\'s API key into DHL_TRACKING_API_KEY in Render on both services.'] },
+    easypost: { ok: ['EasyPost (optional)', 'Door-to-door DDP offers are shown.'],
+      info: (x) => x.configured ? ['EasyPost (optional)', 'Connected, but no door-to-door DDP offers from the UK.', 'EasyPost\'s own carrier accounts ship only from the US. Add your own carrier accounts in EasyPost, or leave it as it is.']
+        : ['EasyPost (optional)', 'Not set. Not needed when DHL is connected.'] },
+    email: { ok: ['Emails', 'Customers receive the invoice and booking emails.'], todo: ['Emails', 'Not set: customers get no emails.', 'Set BREVO_API_KEY and MAIL_FROM in Render on this service.'] },
+    tax: { ok: ['Tax prepaid at sale', 'Registered: postal carriers may also deliver DDP.'], info: ['Tax prepaid at sale', 'EU IOSS and UK VAT are not set. DHL pays the duties and taxes (DDP), so this is optional.'] },
+    stamp: { ok: ['Company stamp', 'Printed on paid invoices.'], todo: ['Company stamp', 'Off: the company name or number does not match.', 'Check the company name and number in the server settings.'] },
+    preview: { ok: ['Staff preview', 'On: staff can open Kinan Ship and test a booking.'], todo: ['Staff preview', 'Off.', 'Turn on "Let staff open the Kinan Ship preview" below to test a booking.'] }
+  };
+  const MARK = { ok: ['✓', 'ok', 'Done'], todo: ['!', 'warn', 'To do'], info: ['i', '', 'Optional'] };
+
+  function readiness(view, api, esc) {
+    const list = view.querySelector('#ksreadylist'); const state = view.querySelector('#ksreadystate'); const btn = view.querySelector('#ksreadycheck');
+    const show = (r) => {
+      state.innerHTML = r.ready ? '<span class="pill ok">Ready</span>' : '<span class="pill warn">Not ready yet</span>';
+      list.innerHTML = r.items.map((x) => {
+        const t = READY[x.id]?.[x.state]; if (!t) return '';
+        const [title, text, next] = typeof t === 'function' ? t(x) : t; const [icon, cls, label] = MARK[x.state];
+        const facts = [x.mode && x.mode !== 'demo' ? x.mode : '', x.env || '', x.key_mode || '', (x.missing || []).join(', ')].filter(Boolean);
+        const routes = (x.routes || []).map((rt) => `<li data-no-tr>${esc(rt.route)}: ${rt.ok ? `✓ ${rt.offers}` : `✗ ${esc(rt.error || 'no DHL products offered')}`}</li>`).join('');
+        return `<li class="ks-ready-item"><span class="pill ${cls}" aria-label="${label}">${icon}</span><div><b>${title}</b>${facts.length ? ` <span class="muted small" data-no-tr>(${esc(facts.join(' · '))})</span>` : ''}
+          <div class="small">${text}</div>${routes ? `<ul class="small">${routes}</ul>` : ''}${next ? `<div class="small"><span class="muted">Next step:</span> <span>${next}</span></div>` : ''}</div></li>`;
+      }).join('');
+    };
+    const load = async (run) => {
+      btn.disabled = true;
+      try { show(await (run ? api('/api/admin/ship/readiness/check', 'POST', {}) : api('/api/admin/ship/readiness'))); }
+      catch (e) { list.innerHTML = `<li class="small" role="alert">${esc(e.message)}</li>`; }
+      finally { btn.disabled = false; }
+    };
+    btn.addEventListener('click', () => load(true));
+    load(false);
+  }
+
   return { render };
 })();
