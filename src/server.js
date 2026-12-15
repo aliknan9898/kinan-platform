@@ -1807,6 +1807,12 @@ r('GET', '/api/ship/bookings/:ref/label', null, async ({ req, url, params, res }
   const to = await bookingLookup(req, async () => shipBookings().label(params.ref, bookingToken(url), Number(url.searchParams.get('n')) || 0));
   res.writeHead(302, { Location: to, 'Cache-Control': 'no-store', 'Referrer-Policy': 'no-referrer' }); return res.end();
 });
+const sendPdf = (res, f) => { res.writeHead(200, { 'Content-Type': 'application/pdf', 'Content-Disposition': `attachment; filename="${f.name}"`, 'Content-Length': f.body.length, 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff', 'Referrer-Policy': 'no-referrer' }); res.end(f.body); };
+r('GET', '/api/ship/bookings/:ref/invoice', null, async ({ req, url, params, res }) => {
+  shipOn(req);
+  sendPdf(res, await bookingLookup(req, async () => shipBookings().invoice(params.ref, bookingToken(url))));
+});
+r('GET', '/api/admin/ship/bookings/:id/invoice', ADMIN, async ({ params, res }) => { sendPdf(res, shipBookings().adminInvoice(params.id)); });
 r('GET', '/api/admin/ship/bookings', ADMIN, async ({ url }) => ({ bookings: shipBookings().list({ status: url.searchParams.get('status') || undefined }) }));
 r('POST', '/api/admin/ship/bookings/:id/book', ADMIN, async ({ req, params, user }) => { const b = await readJson(req); return b.auto === true ? shipBookings().bookAuto(params.id, user) : shipBookings().bookManual(params.id, b, user); });
 r('POST', '/api/admin/ship/bookings/:id/delivered', ADMIN, async ({ params, user }) => shipBookings().delivered(params.id, user));

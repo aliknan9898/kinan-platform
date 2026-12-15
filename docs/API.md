@@ -133,6 +133,8 @@ The API answers 404 to customers (the page `/ship` says "opening soon"). Open to
 | GET | `/api/ship/bookings/:ref?t=` | token | Booking view: `status`, `status_label`, offer, route, `tracking[]`, `events[]`, `pay_url?`. 404 for a wrong token. |
 | POST | `/api/ship/bookings/:ref/demo-pay` | token, demo payments only | `{t}` → marks paid. |
 | GET | `/api/ship/bookings/:ref/label?t=&n=` | token | 302 to the carrier label. |
+| GET | `/api/ship/bookings/:ref/invoice?t=` | token, once paid | Invoice PDF (attachment). 409 before payment. |
+| GET | `/api/admin/ship/bookings/:id/invoice` | admin | Same invoice PDF. |
 | GET | `/api/admin/ship/bookings?status=` | admin | Bookings with sender, receiver, goods, history. |
 | POST | `/api/admin/ship/bookings/:id/book` | admin (recorded in history) | `{auto: true}` (EasyPost) or `{carrier, tracking_number, label_url?, cost_minor?}`. |
 | POST | `/api/admin/ship/bookings/:id/delivered` | admin (recorded in history) | Marks delivered. |

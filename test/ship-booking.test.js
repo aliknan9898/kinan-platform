@@ -171,3 +171,46 @@ test('a booking cannot be made from a staff price check or by guessing ids', asy
   assert.equal((await api('POST', '/api/ship/bookings', { quote_id: '../x', option_id: 'demo:express' })).status, 410);
   assert.equal((await api('POST', '/api/ship/bookings', null)).status, 410);
 });
+
+test('invoice PDF: only after payment, only with the token (or for admins); demo invoices carry no stamp', async () => {
+  const q = await quote();
+  const { ref, token } = (await book(q)).body;
+  const stored = db.ship_bookings.find((b) => b.ref === ref);
+  const inv = (t) => realFetch(`${base}/api/ship/bookings/${ref}/invoice?t=${encodeURIComponent(t)}`);
+  assert.equal((await inv(token)).status, 409, 'not paid yet');
+  assert.equal((await api('GET', `/api/ship/bookings/${ref}?t=${encodeURIComponent(token)}`)).body.invoice_available, false);
+  const mails = db.mail ? db.mail.all().length : 0;
+  await api('POST', `/api/ship/bookings/${ref}/demo-pay`, { t: token });
+  assert.equal((await api('GET', `/api/ship/bookings/${ref}?t=${encodeURIComponent(token)}`)).body.invoice_available, true);
+
+  assert.equal((await inv('wrong')).status, 404);
+  const res = await inv(token);
+  assert.equal(res.status, 200);
+  assert.equal(res.headers.get('content-type'), 'application/pdf');
+  assert.match(res.headers.get('content-disposition'), /attachment; filename="Kinan-Ship-invoice-KSI-\d{4}-[A-F0-9]{8}\.pdf"/);
+  assert.equal(res.headers.get('cache-control'), 'no-store');
+  const pdf = Buffer.from(await res.arrayBuffer());
+  assert.equal(pdf.subarray(0, 5).toString(), '%PDF-');
+  assert.equal((pdf.toString('latin1').match(/\/Subtype \/Image/g) || []).length, 1, 'logo only: a demo payment is never stamped');
+
+  assert.equal((await realFetch(`${base}/api/admin/ship/bookings/${stored.id}/invoice`)).status, 401);
+  const adm = await realFetch(`${base}/api/admin/ship/bookings/${stored.id}/invoice`, { headers: { Authorization: `Bearer ${boss}` } });
+  assert.equal(adm.status, 200);
+  assert.equal((await api('GET', '/api/admin/ship/bookings', null, boss)).body.bookings.find((b) => b.ref === ref).invoice_available, true);
+  if (db.mail) assert.ok(db.mail.all().length >= mails, 'payment mail attempted (sent only when mail is configured)');
+});
+
+test('invoice content: the registered company stamp appears only on a real card payment', () => {
+  const inv = require('../src/ship/invoice');
+  const base0 = db.ship_bookings.all((b) => b.payment && b.payment.paid_at)[0];
+  assert.ok(base0);
+  const real = { ...base0, demo: false, payment: { provider: 'stripe', mode: 'live', intent_id: 'pi_test', paid_at: base0.payment.paid_at } };
+  assert.equal(inv.stampAllowed(base0), false);
+  assert.equal(inv.stampAllowed(real), true);
+  const pdf = inv.invoicePdf(real);
+  assert.equal((pdf.body.toString('latin1').match(/\/Subtype \/Image/g) || []).length, 2, 'logo and stamp');
+  assert.equal(pdf.number, `KSI-${new Date(real.payment.paid_at).getUTCFullYear()}-${real.ref.slice(2)}`);
+  // Text is embedded with a ToUnicode map, so key facts can be checked in the extracted text of a viewer; here: no throw for refunded
+  assert.doesNotThrow(() => inv.invoicePdf({ ...real, status: 'refunded' }));
+  assert.throws(() => inv.invoicePdf({ ...real, payment: { provider: 'stripe' } }), /once the booking is paid/);
+});

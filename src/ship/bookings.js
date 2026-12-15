@@ -75,10 +75,11 @@ function customerView(b) {
     from: { city: b.sender.city, country: b.sender.country }, to: { city: b.receiver.city, country: b.receiver.country },
     pay_url: b.status === 'pending_payment' ? b.payment.url || null : null, demo_payment: b.status === 'pending_payment' && b.payment.provider === 'demo',
     tracking: b.tracking ? { carrier: b.tracking.carrier, numbers: b.tracking.numbers, url: couriers.trackingUrl(couriers.CARRIERS.find((c) => c.name === b.tracking.carrier)?.key || b.tracking.carrier, b.tracking.numbers[0]) } : null,
-    label_available: Boolean(b.label_urls && b.label_urls.length)
+    label_available: Boolean(b.label_urls && b.label_urls.length),
+    invoice_available: Boolean(b.payment && b.payment.paid_at)
   };
 }
-const adminView = (b) => ({ ...b, token_hash: undefined });
+const adminView = (b) => ({ ...b, token_hash: undefined, invoice_available: Boolean(b.payment && b.payment.paid_at) });
 
 function byRef(ref, token) {
   const r = String(ref || '').toUpperCase();
@@ -156,7 +157,10 @@ async function paid(pi) {
   if (b.status === 'pending_payment' && amountOk) {
     const out = move(b.id, ['pending_payment'], 'paid', { payment: { ...b.payment, intent_id: pi.id, mode: pi.livemode ? 'live' : 'test', paid_at: now() } });
     await flush();
-    if (out) notifyStaff(`${out.ref} paid €${(out.price_minor / 100).toFixed(2)} — ${out.option.carrier}, ${out.sender.country} → ${out.receiver.country}. Book the carrier in Admin → Kinan Ship.`);
+    if (out) {
+      notifyStaff(`${out.ref} paid €${(out.price_minor / 100).toFixed(2)} — ${out.option.carrier}, ${out.sender.country} → ${out.receiver.country}. Book the carrier in Admin → Kinan Ship.`);
+      sendInvoice(out);
+    }
     return out || db.ship_bookings.get(b.id);
   }
   // Money we must give back: wrong amount, or the booking was cancelled / already paid another way.
@@ -190,7 +194,23 @@ async function demoPay(ref, token) {
   if (b.payment.provider !== 'demo' || !stripe.demoMode()) throw httpError(409, 'Pay on the payment page');
   const out = move(b.id, ['pending_payment'], 'paid', { payment: { ...b.payment, intent_id: `demo_${b.id}`, mode: 'demo', paid_at: now() } });
   await flush();
+  if (out) sendInvoice(out);
   return customerView(out || db.ship_bookings.get(b.id));
+}
+
+/** The invoice PDF for the token holder (once paid). */
+function invoice(ref, token) { return require('./invoice').invoicePdf(byRef(ref, token)); }
+/** The invoice PDF for staff. */
+function adminInvoice(id) { return require('./invoice').invoicePdf(need(id)); }
+
+/** Payment confirmation to the sender with the invoice attached (best effort: the booking is already saved). */
+function sendInvoice(b) {
+  let f;
+  try { f = require('./invoice').invoicePdf(b); } catch (e) { console.warn('[ship] invoice', b.ref, e.message); return; }
+  require('../mailer').send({ to: b.sender.email, key: `ksi:${b.id}`, kind: 'order', subject: `Kinan Ship invoice ${f.number} — booking ${b.ref}`, title: 'Payment received',
+    lines: [`We received €${(b.price_minor / 100).toFixed(2)} for booking ${b.ref}.`, `${b.option.carrier} · ${b.option.service}`, 'Your invoice is attached (PDF). We are now booking the carrier; the label and tracking follow by email.'],
+    ar: { subject: `فاتورة Kinan Ship ${f.number} — الحجز ${b.ref}`, title: 'تم استلام الدفع', lines: [`استلمنا €${(b.price_minor / 100).toFixed(2)} للحجز ${b.ref}.`, `${b.option.carrier} · ${b.option.service}`, 'الفاتورة مرفقة (PDF). نحجز الآن شركة الشحن، وتصلك البوليصة ورقم التتبع بالبريد.'] },
+    attachments: [{ name: f.name, content: f.body.toString('base64') }] }).catch(() => {});
 }
 
 function label(ref, token, n = 0) {
@@ -297,4 +317,4 @@ async function cancel(id, user, reason = '', { checkedCarrier = false } = {}) {
   return adminView(out);
 }
 
-module.exports = { saveQuote, create, paid, view, demoPay, label, checkUnpaid, list, bookManual, bookAuto, delivered, cancel, customerView, STATUS, QUOTE_TTL_MS };
+module.exports = { saveQuote, create, paid, view, demoPay, invoice, adminInvoice, label, checkUnpaid, list, bookManual, bookAuto, delivered, cancel, customerView, STATUS, QUOTE_TTL_MS };

@@ -114,6 +114,12 @@ Code: `src/ship/bookings.js`; routes in `src/server.js`; Stripe in `src/payments
    purchase goes to `attention` and must be checked at the carrier before a refund).
 6. `booked` → `delivered`. Cancel: unpaid → `cancelled`; paid → `refunding` → `refunded` (Stripe refund, idempotent).
 
+Invoice (`src/ship/invoice.js`): a PDF in English with Arabic labels, available once paid — sender, receiver, route,
+carrier, delivery time, parcels, goods declared for customs, tracking, charges (shipping, import duty, import tax, clearance),
+total, payment or refund, company details. Emailed to the sender on payment and downloadable from the booking page and
+Admin. The company stamp is printed only for KINAN COMMERCE LTD (company no. 17613327) and only on a real card payment;
+demo payments say "DEMO — not a tax invoice" and have no stamp. No VAT is shown unless `VAT_NUMBER` is set.
+
 Statuses: `pending_payment`, `paid`, `booking`, `booked`, `delivered`, `attention`, `refunding`, `refunded`, `cancelled`, `expired`.
 Without a Stripe key the page shows a demo "Pay (demo)" button; a demo quote cannot be paid with a live key (409).
 

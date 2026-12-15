@@ -9,7 +9,7 @@
     'Bookings': 'الحجوزات', 'Paid, carrier to book': 'مدفوع، يجب حجز شركة الشحن', 'Booked': 'محجوز', 'Waiting for payment': 'بانتظار الدفع',
     'Book the carrier for each paid booking: automatically for EasyPost offers (when labels are switched on), or book it with the carrier yourself and enter the tracking number. Cancelling a paid booking refunds the customer in full.': 'احجز شركة الشحن لكل حجز مدفوع: تلقائيًا لعروض EasyPost (عند تفعيل البوالص)، أو احجزها بنفسك لدى الشركة وأدخل رقم التتبع. إلغاء حجز مدفوع يعيد المبلغ كاملًا للعميل.',
     'No bookings.': 'لا توجد حجوزات.', 'Sender': 'المرسل', 'Receiver': 'المستلم', 'Goods': 'البضاعة', 'Label link (optional)': 'رابط البوليصة (اختياري)',
-    'Save as booked': 'احفظ كمحجوز', 'Buy the label through EasyPost': 'اشترِ البوليصة عبر EasyPost', 'Mark delivered': 'سجّل كمُسلَّم', 'Cancel and refund': 'إلغاء واسترداد',
+    'Save as booked': 'احفظ كمحجوز', 'Buy the label through EasyPost': 'اشترِ البوليصة عبر EasyPost', 'Mark delivered': 'سجّل كمُسلَّم', 'Invoice (PDF)': 'الفاتورة (PDF)', 'Cancel and refund': 'إلغاء واسترداد',
     'Needs attention': 'يحتاج مراجعة', 'Refund in progress': 'جارٍ الاسترداد', 'Refunded': 'تم الاسترداد', 'Show': 'عرض', 'Tracking': 'التتبع', 'History': 'السجل',
     'Cancel this booking? A paid booking is refunded in full.': 'إلغاء هذا الحجز؟ الحجز المدفوع يُعاد مبلغه كاملًا.', 'Buy the label now? EasyPost charges the account.': 'شراء البوليصة الآن؟ EasyPost ستخصم من الحساب.',
     'A label purchase failed. Did you check in EasyPost that no label was bought?': 'فشل شراء بوليصة. هل تأكدت في EasyPost أنه لم تُشترَ أي بوليصة؟',

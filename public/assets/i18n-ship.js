@@ -38,7 +38,7 @@
     'Waiting for payment': 'بانتظار الدفع', 'Paid — booking the carrier': 'تم الدفع — جارٍ حجز شركة الشحن', 'Booked — the carrier will collect the parcel': 'تم الحجز — ستستلم شركة الشحن الطرد',
     'Cancelled': 'ملغى', 'Refund in progress': 'جارٍ استرداد المبلغ', 'Refunded': 'تم استرداد المبلغ', 'Our team is checking this booking': 'فريقنا يراجع هذا الحجز',
     'Door to door, delivered duty paid (DDP): the receiver pays nothing on delivery.': 'من الباب إلى الباب، خالص الرسوم (DDP): لا يدفع المستلم شيئًا عند الاستلام.',
-    'Follow the parcel': 'تتبع الطرد', 'Print the label': 'اطبع البوليصة', 'Stick the label on the parcel before the carrier comes.': 'ألصق البوليصة على الطرد قبل وصول شركة الشحن.',
+    'Follow the parcel': 'تتبع الطرد', 'Print the label': 'اطبع البوليصة', 'Download the invoice (PDF)': 'حمّل الفاتورة (PDF)', 'Stick the label on the parcel before the carrier comes.': 'ألصق البوليصة على الطرد قبل وصول شركة الشحن.',
     'We are booking the carrier. You will get the label and the collection day by email.': 'نحجز الآن شركة الشحن. ستصلك البوليصة وموعد الاستلام بالبريد الإلكتروني.',
     'Pay now': 'ادفع الآن', 'Pay (test, no money)': 'ادفع (تجربة بدون مال)', 'Card payments are not switched on here, so this test payment is used.': 'الدفع بالبطاقة غير مفعّل هنا، لذلك تُستخدم هذه الدفعة التجريبية.',
     'Check the booking details': 'راجع بيانات الحجز', 'Enter the full name': 'أدخل الاسم الكامل', 'Enter a phone number with the country code': 'أدخل رقم هاتف مع رمز الدولة',
