@@ -57,27 +57,49 @@ class ProductPrices {
   bool get editsInApp => source == 'manual' || source == 'aliexpress';
   String get websiteEditPath => '/seller#/edit/$id';
 
-  /// Website `costInSale()`, in minor units (display and markup only).
-  double? costMinor(PriceOption o) => o.costCny == null || cnyRate <= 0 ? null : o.costCny! / cnyRate * 100;
+  // Keep the fractional minor unit until the final rounding step.
+  (BigInt, BigInt)? _cost(PriceOption o) {
+    final yuan = o.costCny;
+    if (yuan == null || !yuan.isFinite || !cnyRate.isFinite || cnyRate <= 0) return null;
+    final (a, b) = _ratio(yuan);
+    final (n, d) = _ratio(cnyRate);
+    return (a * d * BigInt.from(100), b * n);
+  }
 
-  /// Website `costInSale()` shown next to the yuan cost: `money(cny / rate)`.
   Money? cost(PriceOption o) {
-    final c = costMinor(o);
-    return c == null ? null : Money(c.round(), currency);
+    final c = _cost(o);
+    return c == null ? null : Money(_round(c.$1, c.$2), currency);
   }
 
-  /// Website `marginPct(price, cny)`: `round((price - cost) / price * 100)`, null without a price or a cost.
   int? marginPct(PriceOption o, Money price) {
-    final c = costMinor(o);
+    final c = _cost(o);
     if (c == null || price.minor <= 0) return null;
-    return ((price.minor - c) / price.minor * 100).round();
+    final sale = BigInt.from(price.minor) * c.$2;
+    return _round((sale - c.$1) * BigInt.from(100), sale);
   }
 
-  /// Website "Apply to all" markup: `round(costInSale(cny) * (1 + mk / 100) * 100) / 100`.
   Money? withMarkup(PriceOption o, num markupPct) {
-    final c = costMinor(o);
-    return c == null ? null : Money((c * (1 + markupPct / 100)).round(), currency);
+    final c = _cost(o);
+    if (c == null || !markupPct.isFinite) return null;
+    final (n, d) = _ratio(markupPct);
+    final scale = d * BigInt.from(100);
+    return Money(_round(c.$1 * (scale + n), c.$2 * scale), currency);
   }
+}
+
+(BigInt, BigInt) _ratio(num value) {
+  final parts = value.toString().split('e');
+  final digits = parts.first.split('.');
+  final places = (digits.length == 2 ? digits.last.length : 0) - (parts.length == 2 ? int.parse(parts.last) : 0);
+  final factor = BigInt.from(10).pow(places.abs());
+  final n = BigInt.parse(digits.join());
+  return places < 0 ? (n * factor, BigInt.one) : (n, factor);
+}
+
+// JavaScript Math.round resolves ties toward positive infinity, even for losses.
+int _round(BigInt n, BigInt d) {
+  final remainder = n % d;
+  return (((n - remainder) ~/ d) + (remainder * BigInt.two >= d ? BigInt.one : BigInt.zero)).toInt();
 }
 
 /// Website `marginCls()`: below 10% is low, below 25% fair.

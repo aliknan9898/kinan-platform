@@ -149,6 +149,9 @@ void main() {
     expect(p.marginPct(p.options.single, const Money(1000, 'USD')), 0);
     expect(p.marginPct(p.options.single, const Money(1250, 'USD')), 20);
     expect(p.withMarkup(p.options.single, 25), const Money(1250, 'USD'));
+    const loss = PriceOption(skuId: 'loss', label: null, price: Money(200, 'USD'), costCny: 14.472);
+    expect(p.marginPct(loss, loss.price), 0);
+    expect(p.withMarkup(p.options.single, 0.05), const Money(1001, 'USD'));
     expect(marginLevel(9), MarginLevel.low);
     expect(marginLevel(10), MarginLevel.fair);
     expect(marginLevel(25), MarginLevel.good);
