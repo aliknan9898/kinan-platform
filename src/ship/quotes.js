@@ -148,7 +148,13 @@ function adminView() {
     countries: shipCountries(), updated_at: s.updated_at || null, updated_by: s.updated_by || null
   };
 }
-function saveSettings(patch, by) { settings.set(patch, by, services().map((x) => x.id)); return adminView(); }
+function saveSettings(patch, by) {
+  if (patch?.updated_at !== null && !Number.isSafeInteger(patch?.updated_at)) {
+    throw httpError(400, 'Reload the settings before saving.');
+  }
+  settings.set(patch, by, services().map((x) => x.id));
+  return adminView();
+}
 
 const publicConfig = () => ({ demo: providers().some((p) => p.demo), currency: CURRENCY, limits: LIMITS, countries: shipCountries() });
 

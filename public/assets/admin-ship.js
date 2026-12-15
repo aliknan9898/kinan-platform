@@ -58,7 +58,7 @@ window.KinanShipAdmin = (() => {
       button.disabled = true; msg.className = ''; msg.textContent = 'Saving…';
       try {
         d = await api('/api/admin/ship', 'POST', {
-          preview: set.elements.preview.checked, margin_pct: Number(set.elements.margin_pct.value),
+          updated_at: d.updated_at, preview: set.elements.preview.checked, margin_pct: Number(set.elements.margin_pct.value),
           min_profit_minor: Math.round(Number(set.elements.min_profit.value) * 100), disabled: boxes.filter((x) => !x.checked).map((x) => x.value)
         });
         fill(); checkNumber += 1; out.textContent = ''; // the old check used the old settings

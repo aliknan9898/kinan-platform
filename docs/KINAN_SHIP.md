@@ -21,6 +21,7 @@ it to customers while only example carriers exist. The same access rules apply l
 
 **Admin → Kinan Ship** (`public/assets/admin-ship.js`, `src/ship/settings.js`, admins only, changes are in the audit trail):
 staff preview, profit, carrier services on/off, and a price check that shows cost, profit and customer price.
+A stale settings form must be reloaded before saving. This check is local to one server process, not a distributed lock.
 
 **Prices** are whole EUR cents. Profit is the higher of a percentage and a minimum per shipment, both 0 until an admin sets them.
 Cost and profit are returned only to admins. Charged weight is the higher of real weight and volume (cm3 / 5000) for each parcel,

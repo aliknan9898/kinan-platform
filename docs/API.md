@@ -127,7 +127,7 @@ next to its ISO currency (`fee_minor` + `currency`). Errors as everywhere: `{err
 | GET | `/api/ship/config` | staff preview | `{demo, currency, limits, countries[[code, en, ar]]}` |
 | POST | `/api/ship/quotes` | staff preview, rate limited | `{from{country, city (1–80 characters), postal_code? (up to 16 characters)}, to{…}, parcels[{weight_kg, length_cm, width_cm, height_cm}]}` → `{demo, currency, chargeable_kg, customs_expected, partial, options[{id, carrier, service, price_minor, days_min, days_max, pickup, tracked, cheapest, fastest}]}`. 400 carries `details{field: message}`; 503 when all providers fail or return only malformed rows. |
 | GET | `/api/admin/ship` | admin | Settings, carrier services with `on`, countries. |
-| POST | `/api/admin/ship` | admin, audited | Any of `{preview, margin_pct (0–100), min_profit_minor (0–10000), disabled[service id]}`; returns the same view. |
+| POST | `/api/admin/ship` | admin, audited | Include `updated_at` from GET (null initially, missing or malformed → 400, stale → 409). Any of `{preview, margin_pct (0–100), min_profit_minor (0–10000), disabled[service id]}`; returns the same view. |
 | POST | `/api/admin/ship/check` | admin | Same body as `/api/ship/quotes`; each option also has `cost_minor` and `profit_minor`. |
 
 ## Partner API (B2B, server-to-server)

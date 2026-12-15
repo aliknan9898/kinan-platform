@@ -133,7 +133,7 @@ test('only admins reach the Kinan Ship section, and every change is in the audit
     for (const p of ['/api/admin/ship', '/api/admin/ship/check']) assert.equal((await fetch(base + p, { method: 'POST', headers: { 'Content-Type': 'application/json', ...h }, body: '{}' })).status, status);
   }
   const h = signIn('admin');
-  const save = (b) => fetch(`${base}/api/admin/ship`, { method: 'POST', headers: h, body: JSON.stringify(b) });
+  const save = (b) => fetch(`${base}/api/admin/ship`, { method: 'POST', headers: h, body: JSON.stringify({ ...b, updated_at: ship.adminView().updated_at }) });
   const saved = await (await save({ margin_pct: 10, min_profit_minor: 250, disabled: ['demo:post'] })).json();
   assert.equal(saved.margin_pct, 10);
   assert.equal(saved.services.find((x) => x.id === 'demo:post').on, false);
@@ -206,4 +206,15 @@ test('compute exact basis points and exclude unsafe totals', async () => {
   settings.set({ margin_pct: 100 }, null, []);
   const list = [{ id: 'mock', quote: () => [offer({ cost_minor: Number.MAX_SAFE_INTEGER }), offer({ code: 'b', cost_minor: 100 })] }];
   assert.deepEqual((await ship.compare(body(), { list })).options.map(o => o.price_minor), [200]);
+});
+
+test('two admins cannot overwrite the same settings snapshot', async () => {
+  const updated_at = ship.adminView().updated_at;
+  const save = (margin_pct, version) => fetch(base + '/api/admin/ship', {
+    method: 'POST', headers: signIn('admin'), body: JSON.stringify({ updated_at: version, margin_pct })
+  });
+  const results = await Promise.all([save(12, updated_at), save(13, updated_at)]);
+  assert.deepEqual(results.map(r => r.status).sort(), [200, 409]);
+  assert.equal((await save(50)).status, 400);
+  assert.equal((await save(20, ship.adminView().updated_at)).status, 200);
 });
