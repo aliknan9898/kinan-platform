@@ -44,5 +44,10 @@ String serverLabel(SellerLocalizations t, String label) => switch (label) {
   "Paid — Banggood is preparing it" => t.slPaidBanggoodIsPreparingIt,
   "Cancelled on Banggood" => t.slCancelledOnBanggood,
   "Kinan is handling it" => t.slKinanIsHandlingIt,
+  'active' => t.shopActive,
+  'paused' => t.shopPaused,
+  'pending' => t.shopPending,
+  'suspended' => t.shopSuspended,
+  'Kinan is sorting out a supplier issue with this order — nothing to do on your side' => t.supplierIssue,
   _ => label,
 };

@@ -89,6 +89,36 @@ abstract class SellerLocalizations {
   /// A list of this localizations delegate's supported locales.
   static const List<Locale> supportedLocales = <Locale>[Locale('ar'), Locale('en')];
 
+  /// No description provided for @shopActive.
+  ///
+  /// In en, this message translates to:
+  /// **'active'**
+  String get shopActive;
+
+  /// No description provided for @shopPaused.
+  ///
+  /// In en, this message translates to:
+  /// **'paused'**
+  String get shopPaused;
+
+  /// No description provided for @shopPending.
+  ///
+  /// In en, this message translates to:
+  /// **'pending'**
+  String get shopPending;
+
+  /// No description provided for @shopSuspended.
+  ///
+  /// In en, this message translates to:
+  /// **'suspended'**
+  String get shopSuspended;
+
+  /// No description provided for @supplierIssue.
+  ///
+  /// In en, this message translates to:
+  /// **'Kinan is sorting out a supplier issue with this order — nothing to do on your side'**
+  String get supplierIssue;
+
   /// No description provided for @hideSelected.
   ///
   /// In en, this message translates to:

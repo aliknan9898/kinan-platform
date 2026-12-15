@@ -10,6 +10,21 @@ class SellerLocalizationsAr extends SellerLocalizations {
   SellerLocalizationsAr([String locale = 'ar']) : super(locale);
 
   @override
+  String get shopActive => 'نشط';
+
+  @override
+  String get shopPaused => 'متوقف مؤقتًا';
+
+  @override
+  String get shopPending => 'قيد المراجعة';
+
+  @override
+  String get shopSuspended => 'موقوف';
+
+  @override
+  String get supplierIssue => 'تعمل كنان على حل مشكلة مع المورّد في هذا الطلب، ولا يلزمك اتخاذ أي إجراء.';
+
+  @override
   String get hideSelected => 'إزالة الطلبات المحددة من قائمتك؟ تحتفظ كنان بالسجلات.';
 
   @override

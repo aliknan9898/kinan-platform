@@ -164,7 +164,7 @@ class _SellerOrderCardState extends State<SellerOrderCard> {
                   style: type.body(size: 13),
                 ),
               ),
-            if (p?.error != null) Text(p!.error!, style: type.body(size: 12, color: k.bad)),
+            if (p?.error != null) Text(serverLabel(t, p!.error!), style: type.body(size: 12, color: k.bad)),
             Align(
               alignment: AlignmentDirectional.centerStart,
               child: Padding(

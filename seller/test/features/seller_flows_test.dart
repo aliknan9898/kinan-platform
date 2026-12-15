@@ -315,6 +315,11 @@ void main() {
     await app.pump(tester);
     expect(Directionality.of(tester.element(find.byKey(const Key('kpi.0')))), TextDirection.rtl);
     expect(find.text('الطلبات'), findsWidgets);
+    await tester.tap(find.byKey(const Key('tab.account')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('account.settings')));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('نشط'), findsWidgets);
   });
 
   testWidgets('dashboard shows the last 30 days like the website', (tester) async {

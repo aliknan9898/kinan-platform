@@ -10,6 +10,7 @@ import 'package:kinan_core/l10n/app_localizations.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../l10n/seller_localizations.dart';
+import '../../../l10n/server_labels.dart';
 import '../../auth/domain/seller_account.dart';
 import '../../auth/seller_auth_module.dart';
 
@@ -122,7 +123,10 @@ class _ShopSettingsFormState extends ConsumerState<ShopSettingsForm> {
           Text(t.shopMediaOnWeb, style: type.body(size: 13, color: k.muted)),
           if (_error != null) KErrorText(_error!),
           KButton(key: const Key('settings.save'), label: t.save, busy: _busy, onPressed: _busy ? null : _save),
-          Text(t.commissionLine(_plain(pct), _plain(s.commissionPct ?? 0), s.statusLabel), style: type.body(size: 13, color: k.muted)),
+          Text(
+            t.commissionLine(_plain(pct), _plain(s.commissionPct ?? 0), serverLabel(t, s.statusLabel)),
+            style: type.body(size: 13, color: k.muted),
+          ),
         ],
       ),
     );

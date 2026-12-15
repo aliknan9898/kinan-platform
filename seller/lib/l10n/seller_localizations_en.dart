@@ -10,6 +10,21 @@ class SellerLocalizationsEn extends SellerLocalizations {
   SellerLocalizationsEn([String locale = 'en']) : super(locale);
 
   @override
+  String get shopActive => 'active';
+
+  @override
+  String get shopPaused => 'paused';
+
+  @override
+  String get shopPending => 'pending';
+
+  @override
+  String get shopSuspended => 'suspended';
+
+  @override
+  String get supplierIssue => 'Kinan is sorting out a supplier issue with this order — nothing to do on your side';
+
+  @override
   String get hideSelected => 'Remove the selected orders from your list? Kinan keeps the records.';
 
   @override
