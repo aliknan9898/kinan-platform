@@ -122,7 +122,7 @@ async function create(body, user = null) {
   let ref; do { ref = `KS${crypto.randomBytes(5).toString('hex').toUpperCase().slice(0, 8)}`; } while (db.ship_bookings.find((x) => x.ref === ref));
   let booking = db.ship_bookings.insert({
     ref, token_hash: sha(token), status: 'pending_payment', demo: q.demo, quote_id: q.id, shipment: q.shipment, option, price_minor: option.price_minor, currency: 'EUR',
-    sender, receiver, user_id: user?.id || null, payment: { provider: stripe.demoMode() ? 'demo' : 'stripe' }, events: [{ at: now(), status: 'pending_payment' }]
+    sender, receiver, lang: ['ar', 'en'].includes(b.lang) ? b.lang : (user && ['ar', 'en'].includes(user.lang) ? user.lang : null), user_id: user?.id || null, payment: { provider: stripe.demoMode() ? 'demo' : 'stripe' }, events: [{ at: now(), status: 'pending_payment' }]
   });
   db.ship_quotes.remove(q.id); // one booking per comparison
   await flush();
@@ -139,7 +139,7 @@ async function create(body, user = null) {
     }
   }
   const mailer = require('../mailer');
-  mailer.send({ to: sender.email, key: `ks:${booking.id}`, kind: 'order', subject: `Kinan Ship booking ${ref}`, title: 'Your Kinan Ship booking',
+  mailer.send({ to: sender.email, key: `ks:${booking.id}`, kind: 'order', lang: booking.lang || undefined, subject: `Kinan Ship booking ${ref}`, title: 'Your Kinan Ship booking',
     lines: [`${option.carrier} · ${option.service}`, `${sender.city} → ${receiver.city}`, 'Door to door, delivered duty paid: the receiver pays nothing on delivery.', 'Keep this email: the button opens your booking.'],
     button: { text: 'Open my booking', url: `${config.publicBaseUrl}/ship?booking=${ref}#t=${token}` },
     ar: { subject: `حجز Kinan Ship ${ref}`, title: 'حجزك في Kinan Ship', lines: [`${option.carrier} · ${option.service}`, `${sender.city} ← ${receiver.city}`, 'من الباب إلى الباب وخالص الرسوم: لا يدفع المستلم شيئًا عند الاستلام.', 'احتفظ بهذه الرسالة: الزر يفتح حجزك.'], button: { text: 'افتح حجزي', url: `${config.publicBaseUrl}/ship?booking=${ref}#t=${token}` } } }).catch(() => {});
@@ -199,15 +199,16 @@ async function demoPay(ref, token) {
 }
 
 /** The invoice PDF for the token holder (once paid). */
-function invoice(ref, token) { return require('./invoice').invoicePdf(byRef(ref, token)); }
+function invoice(ref, token, lang) { return require('./invoice').invoicePdf(byRef(ref, token), lang); }
 /** The invoice PDF for staff. */
-function adminInvoice(id) { return require('./invoice').invoicePdf(need(id)); }
+function adminInvoice(id, lang) { return require('./invoice').invoicePdf(need(id), lang); }
 
 /** Payment confirmation to the sender with the invoice attached (best effort: the booking is already saved). */
 function sendInvoice(b) {
   let f;
-  try { f = require('./invoice').invoicePdf(b); } catch (e) { console.warn('[ship] invoice', b.ref, e.message); return; }
-  require('../mailer').send({ to: b.sender.email, key: `ksi:${b.id}`, kind: 'order', subject: `Kinan Ship invoice ${f.number} — booking ${b.ref}`, title: 'Payment received',
+  try { f = require('./invoice').invoicePdf(b, b.lang); } catch (e) { console.warn('[ship] invoice', b.ref, e.message); return; }
+  // One language: the one the customer booked in (the invoice is in the same language)
+  require('../mailer').send({ to: b.sender.email, key: `ksi:${b.id}`, kind: 'order', lang: f.lang, subject: `Kinan Ship invoice ${f.number} — booking ${b.ref}`, title: 'Payment received',
     lines: [`We received €${(b.price_minor / 100).toFixed(2)} for booking ${b.ref}.`, `${b.option.carrier} · ${b.option.service}`, 'Your invoice is attached (PDF). We are now booking the carrier; the label and tracking follow by email.'],
     ar: { subject: `فاتورة Kinan Ship ${f.number} — الحجز ${b.ref}`, title: 'تم استلام الدفع', lines: [`استلمنا €${(b.price_minor / 100).toFixed(2)} للحجز ${b.ref}.`, `${b.option.carrier} · ${b.option.service}`, 'الفاتورة مرفقة (PDF). نحجز الآن شركة الشحن، وتصلك البوليصة ورقم التتبع بالبريد.'] },
     attachments: [{ name: f.name, content: f.body.toString('base64') }] }).catch(() => {});

@@ -174,7 +174,8 @@ test('a booking cannot be made from a staff price check or by guessing ids', asy
 
 test('invoice PDF: only after payment, only with the token (or for admins); demo invoices carry no stamp', async () => {
   const q = await quote();
-  const { ref, token } = (await book(q)).body;
+  const { ref, token } = (await book(q, { lang: 'ar' })).body;
+  assert.equal(db.ship_bookings.find((b) => b.ref === ref).lang, 'ar', 'the booking keeps the customer language');
   const stored = db.ship_bookings.find((b) => b.ref === ref);
   const inv = (t) => realFetch(`${base}/api/ship/bookings/${ref}/invoice?t=${encodeURIComponent(t)}`);
   assert.equal((await inv(token)).status, 409, 'not paid yet');
@@ -187,7 +188,9 @@ test('invoice PDF: only after payment, only with the token (or for admins); demo
   const res = await inv(token);
   assert.equal(res.status, 200);
   assert.equal(res.headers.get('content-type'), 'application/pdf');
-  assert.match(res.headers.get('content-disposition'), /attachment; filename="Kinan-Ship-invoice-KSI-\d{4}-[A-F0-9]{8}\.pdf"/);
+  assert.match(res.headers.get('content-disposition'), /attachment; filename="Kinan-Ship-invoice-KSI-\d{4}-[A-F0-9]{8}-ar\.pdf"/, 'booked in Arabic');
+  const enRes = await realFetch(`${base}/api/ship/bookings/${ref}/invoice?t=${encodeURIComponent(token)}&lang=en`);
+  assert.match(enRes.headers.get('content-disposition'), /KSI-\d{4}-[A-F0-9]{8}\.pdf"/, 'the page language wins');
   assert.equal(res.headers.get('cache-control'), 'no-store');
   const pdf = Buffer.from(await res.arrayBuffer());
   assert.equal(pdf.subarray(0, 5).toString(), '%PDF-');
@@ -212,5 +215,12 @@ test('invoice content: the registered company stamp appears only on a real card 
   assert.equal(pdf.number, `KSI-${new Date(real.payment.paid_at).getUTCFullYear()}-${real.ref.slice(2)}`);
   // Text is embedded with a ToUnicode map, so key facts can be checked in the extracted text of a viewer; here: no throw for refunded
   assert.doesNotThrow(() => inv.invoicePdf({ ...real, status: 'refunded' }));
+  // One language per invoice: Arabic embeds the Arabic typeface and is named -ar; English carries no Arabic text at all
+  const ar = inv.invoicePdf(real, 'ar'); const en = inv.invoicePdf(real, 'en');
+  assert.equal(ar.lang, 'ar'); assert.match(ar.name, /-ar\.pdf$/); assert.ok(ar.body.toString('latin1').includes('IBMPlexSansArabic'));
+  assert.equal(en.lang, 'en'); assert.doesNotMatch(en.name, /-ar/); assert.ok(!en.body.toString('latin1').includes('IBMPlexSansArabic'));
+  assert.equal(inv.invoicePdf({ ...real, lang: 'ar' }).lang, 'ar', 'the language saved with the booking is the default');
+  assert.equal(inv.invoicePdf({ ...real, lang: 'ar' }, 'xx').lang, 'ar', 'an unknown language falls back to the booking');
+  assert.equal(inv.invoicePdf({ ...real, lang: null }).lang, 'en');
   assert.throws(() => inv.invoicePdf({ ...real, payment: { provider: 'stripe' } }), /once the booking is paid/);
 });

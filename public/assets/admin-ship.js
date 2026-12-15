@@ -92,7 +92,7 @@ window.KinanShipAdmin = (() => {
             <dt>History</dt><dd data-no-tr>${(b.events || []).map((e) => `${esc(new Date(e.at).toLocaleString('en-GB'))} ${esc(e.status)}${e.note ? ` — ${esc(e.note)}` : ''}`).join('<br>')}</dd></dl>
           ${b.status === 'paid' ? `<form class="ks-grid" data-manual><label class="small">Tracking number<input name="tracking" maxlength="40" required dir="ltr"></label><label class="small">Label link (optional)<input name="label_url" maxlength="500" dir="ltr" placeholder="https://"></label><p><button class="btn sm">Save as booked</button></p></form>
             ${b.option.id.startsWith('easypost:') ? '<p><button type="button" class="btn sm" data-act="auto">Buy the label through EasyPost</button></p>' : ''}` : ''}
-          <p class="row">${b.invoice_available ? `<a class="btn ghost sm" href="/api/admin/ship/bookings/${encodeURIComponent(b.id)}/invoice" download>Invoice (PDF)</a>` : ''}
+          <p class="row">${b.invoice_available ? `<a class="btn ghost sm" href="/api/admin/ship/bookings/${encodeURIComponent(b.id)}/invoice?lang=${ar ? 'ar' : 'en'}" download>Invoice (PDF)</a>` : ''}
             ${b.status === 'booked' ? '<button type="button" class="btn ghost sm" data-act="delivered">Mark delivered</button>' : ''}
             ${['pending_payment', 'paid', 'attention'].includes(b.status) && !b.tracking ? '<button type="button" class="btn ghost sm" data-act="cancel">Cancel and refund</button>' : ''}</p>
           <p class="err small" data-msg role="alert"></p></article>`).join('');

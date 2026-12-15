@@ -117,7 +117,7 @@
     const person = (k) => Object.fromEntries(['name', 'phone', 'email', 'line1', 'line2', 'postal_code'].map((f) => [f, booking.elements[`${k}.${f}`].value]));
     const go = $('#bookGo'); go.disabled = true; $('#bookingError').textContent = '';
     try {
-      const b = await api('/api/ship/bookings', { quote_id: result.quote_id, option_id: o.id, sender: person('sender'), receiver: person('receiver'),
+      const b = await api('/api/ship/bookings', { lang: KinanLang.lang === 'ar' ? 'ar' : 'en', quote_id: result.quote_id, option_id: o.id, sender: person('sender'), receiver: person('receiver'),
         accept_terms: booking.elements.accept_terms.checked, no_prohibited: booking.elements.no_prohibited.checked });
       remember(b.ref, b.token);
       history.replaceState(null, '', `/ship?booking=${encodeURIComponent(b.ref)}`);
@@ -143,7 +143,7 @@
       <p class="small"><span>Shipping</span> <span dir="ltr" data-no-tr>${esc(money(b.shipping_minor, b.currency))}</span> · <span>Duties and taxes</span> <span dir="ltr" data-no-tr>${esc(money(b.duties_taxes_minor, b.currency))}</span> · <b><span>Total</span> <span dir="ltr" data-no-tr>${esc(money(b.price_minor, b.currency))}</span></b></p>
       <p class="muted small">Door to door, delivered duty paid (DDP): the receiver pays nothing on delivery.</p>
       ${tracking}
-      ${b.invoice_available ? `<p><a class="btn ghost" href="/api/ship/bookings/${encodeURIComponent(ref)}/invoice?t=${encodeURIComponent(token)}" download>Download the invoice (PDF)</a></p>` : ''}
+      ${b.invoice_available ? `<p><a class="btn ghost" href="/api/ship/bookings/${encodeURIComponent(ref)}/invoice?t=${encodeURIComponent(token)}&lang=${KinanLang.lang === 'ar' ? 'ar' : 'en'}" download>Download the invoice (PDF)</a></p>` : ''}
       ${b.label_available ? `<p><a class="btn" href="/api/ship/bookings/${encodeURIComponent(ref)}/label?t=${encodeURIComponent(token)}" target="_blank" rel="noopener">Print the label</a></p><p class="muted small">Stick the label on the parcel before the carrier comes.</p>` : ''}
       ${b.status === 'paid' ? '<p class="small">We are booking the carrier. You will get the label and the collection day by email.</p>' : ''}
       ${b.pay_url ? `<p><a class="btn" href="${esc(b.pay_url)}">Pay now</a></p>` : ''}
