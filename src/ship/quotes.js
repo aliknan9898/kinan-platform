@@ -24,7 +24,7 @@ const EXTRA = [['CN', 'China', 'الصين'], ['HK', 'Hong Kong', 'هونغ كو
 
 const PREVIEW_ROLES = new Set(['admin', 'procurement', 'finance', 'support', 'warehouse']);
 const openToAll = () => process.env.KINAN_SHIP_MODE === 'demo';
-const enabledFor = (user) => openToAll() || (settings.get().preview && PREVIEW_ROLES.has(user?.role));
+const enabledFor = (user) => openToAll() || (settings.get().preview && Boolean(user?.owner || PREVIEW_ROLES.has(user?.role))); // the owner signs in with Google and may have any role
 const providers = () => [require('./demoProvider')];
 const services = () => providers().flatMap((p) => p.services().map((s) => ({ ...s, id: `${p.id}:${s.code}`, demo: Boolean(p.demo) })));
 
