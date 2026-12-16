@@ -10,7 +10,7 @@
   const ar = KinanLang.lang === 'ar';
   let result = null; let sort = 'price'; let chosen = null; let maxParcels = 10; let run = 0;
 
-  $('#tools').innerHTML = KinanSettings.button('btn ghost sm') + KinanTheme.button('btn ghost sm');
+  $('#tools').innerHTML = KinanSettings.button('btn ghost sm');
 
   async function api(path, body) {
     const r = await fetch(path, body ? { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) } : undefined);

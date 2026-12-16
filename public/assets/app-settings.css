@@ -7,4 +7,5 @@
 dialog.appsettings { width: min(440px, calc(100vw - 24px)); padding: 20px; border: 1px solid var(--line, #e3e9e4); border-radius: 14px; color: var(--ink, #172923); background: var(--card, var(--surface, #fff)); }
 .appsettings h2 { margin: 0 0 14px; font-size: 20px; } .appsettings h3 { margin: 0 0 8px; font-size: 15px; } .appsettings form { margin-top: 16px; }
 .appsettings .appclose { width: 100%; min-height: 44px; font: inherit; font-weight: 600; color: inherit; background: transparent; border: 1px solid var(--line, #e3e9e4); border-radius: 10px; cursor: pointer; }
+.appsettings .apptheme { grid-template-columns: repeat(2, minmax(0, 1fr)); margin-top: 0; } .appsettings .applang + h3 { margin-top: 16px; }
 @media (max-width: 400px) { .applang { grid-template-columns: minmax(0, 1fr); } .applang button { min-height: 48px; } }

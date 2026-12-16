@@ -12,6 +12,7 @@ import '../../../core/theme/app_theme.dart';
 import '../../../core/ui/kinan_ui.dart';
 import '../../../core/ui/site_links.dart';
 import '../../../l10n/app_localizations.dart';
+import '../../catalog/catalog_module.dart' show storeConfigProvider;
 import '../auth_module.dart';
 import '../domain/auth_failure.dart';
 
@@ -116,7 +117,10 @@ class _SignInPanelState extends ConsumerState<SignInPanel> {
     final type = KinanType.of(context);
     final lang = Localizations.localeOf(context).languageCode;
     final auth = ref.read(authControllerProvider);
-    final apple = ref.watch(_appleAvailableProvider).value ?? false;
+    // Offered only when the phone can do it and the server can check it (admin settings / server keys)
+    final cfg = ref.watch(storeConfigProvider).value;
+    final apple = (ref.watch(_appleAvailableProvider).value ?? false) && (cfg?.appleSignIn ?? true);
+    final google = cfg?.googleSignIn ?? true;
     final openSite = ref.read(openSitePageProvider);
     final busy = _busy != _Busy.none;
     String? need(String? v) => (v ?? '').trim().isEmpty ? t.fieldRequired : null;
@@ -158,24 +162,26 @@ class _SignInPanelState extends ConsumerState<SignInPanel> {
                         busy: _busy == _Busy.apple,
                         onPressed: busy ? null : () => _run(_Busy.apple, () => auth.signInWithApple(lang), done: t.signedInToast),
                       ),
-                    KButton(
-                      key: const Key('signin.google'),
-                      label: t.signInGoogle,
-                      block: true,
-                      variant: KButtonVariant.google,
-                      leading: SvgPicture.string(_googleLogo, width: 18, height: 18),
-                      busy: _busy == _Busy.google,
-                      onPressed: busy ? null : () => _run(_Busy.google, () => auth.signInWithGoogle(lang), done: t.signedInToast),
-                    ),
-                    // .ordiv
-                    Row(
-                      spacing: 10,
-                      children: [
-                        Expanded(child: Divider(color: k.line, height: 1)),
-                        Text(t.orWithEmail, style: type.body(size: 13, color: k.muted)),
-                        Expanded(child: Divider(color: k.line, height: 1)),
-                      ],
-                    ),
+                    if (google)
+                      KButton(
+                        key: const Key('signin.google'),
+                        label: t.signInGoogle,
+                        block: true,
+                        variant: KButtonVariant.google,
+                        leading: SvgPicture.string(_googleLogo, width: 18, height: 18),
+                        busy: _busy == _Busy.google,
+                        onPressed: busy ? null : () => _run(_Busy.google, () => auth.signInWithGoogle(lang), done: t.signedInToast),
+                      ),
+                    // .ordiv (only between provider buttons and the e-mail form)
+                    if (google || apple)
+                      Row(
+                        spacing: 10,
+                        children: [
+                          Expanded(child: Divider(color: k.line, height: 1)),
+                          Text(t.orWithEmail, style: type.body(size: 13, color: k.muted)),
+                          Expanded(child: Divider(color: k.line, height: 1)),
+                        ],
+                      ),
                     if (_register)
                       KField(
                         label: t.fieldNameShort,
