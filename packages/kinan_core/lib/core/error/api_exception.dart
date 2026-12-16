@@ -7,7 +7,7 @@ enum ApiErrorKind { network, timeout, unauthorized, forbidden, notFound, conflic
 
 /// The single error type the data layer throws. The backend answers `{ error, code?, details?, error_id? }`.
 class ApiException implements Exception {
-  const ApiException(this.kind, {this.statusCode, this.code, this.message, this.details, this.errorId});
+  const ApiException(this.kind, {this.statusCode, this.code, this.message, this.messageAr, this.details, this.errorId});
 
   final ApiErrorKind kind;
   final int? statusCode;
@@ -17,6 +17,9 @@ class ApiException implements Exception {
 
   /// Backend message, already written for customers (English or the request's Accept-Language).
   final String? message;
+
+  /// The same message in Arabic, when the backend sent one (`error_ar`: maintenance and pauses set by the owner).
+  final String? messageAr;
   final Object? details;
 
   /// Support reference for 5xx errors.
@@ -59,6 +62,7 @@ class ApiException implements Exception {
       statusCode: status,
       code: str(map['code']),
       message: str(map['error']),
+      messageAr: str(map['error_ar']),
       details: map['details'],
       errorId: str(map['error_id']),
     );

@@ -51,7 +51,8 @@ const ALWAYS = [/^\/healthz$/, /^\/admin(\/|$)/, /^\/warehouse(\/|$)/, /^\/api\/
   /^\/webhooks\//, /^\/oauth\//, /^\/api\/oauth\//, /^\/auth\//, /^\/assets\//, /^\/sw\.js$/, /^\/favicon\.ico$/, /^\/apple-touch-icon\.png$/, /^\/robots\.txt$/,
   /^\/api\/partner\//, /^\/api\/app-status$/, /^\/api\/config\/public$/, /^\/api\/me$/, /^\/api\/push\//, /^\/api\/presence$/, /^\/brand\//, /^\/img\//, /^\/feeds\//, /^\/sitemap\.xml$/, /^\/llms\.txt$/, /^\/(reset|delete-account)$/, /^\/api\/buyer\/account\/delete$/, /^\/(terms|privacy|legal|imprint|seller-terms|cookies|returns-policy|shipping-policy)(\/|$)/, /^\/legal\//];
 const isSeller = (p) => /^\/seller(\/|$)/.test(p) || /^\/api\/(seller|cj|banggood)(\/|$)/.test(p);
-const PAY = [/^\/api\/buyer\/checkout$/, /^\/api\/buyer\/orders\/[^/]+\/(demo-pay|card-payment|pay-wallet|pay-shipping-due)$/];
+const PAY = [/^\/api\/buyer\/checkout$/, /^\/api\/buyer\/orders\/[^/]+\/(demo-pay|card-payment|pay-wallet|pay-shipping-due)$/,
+  /^\/api\/ship\/bookings$/, /^\/api\/ship\/bookings\/[^/]+\/demo-pay$/]; // Kinan Ship: a booking starts a card payment
 
 /**
  * Decide whether a request is held back. `who` is called lazily and returns the signed-in user or null.
@@ -80,9 +81,15 @@ const MSG = {
   checkout: 'New orders are paused for a short while. Your bag is saved — please try again soon.',
   signups: 'New accounts are paused for a short while. Please try again soon.'
 };
+// Same texts in Arabic for the apps, which read error_ar when they show Arabic
+const MSG_AR = {
+  maintenance: 'يجري تحديث كنان. يرجى العودة قريبًا.',
+  checkout: 'الطلبات الجديدة متوقفة لفترة قصيرة. حقيبتك محفوظة — حاول مرة أخرى قريبًا.',
+  signups: 'إنشاء الحسابات الجديدة متوقف لفترة قصيرة. حاول مرة أخرى قريبًا.'
+};
 function refusal(g) {
   const c = get();
-  return { error: (g.kind === 'maintenance' && c.message_en) || MSG[g.kind], error_ar: g.kind === 'maintenance' ? c.message_ar || null : null, maintenance: g.kind === 'maintenance', paused: g.kind, until: c.until || null };
+  return { error: (g.kind === 'maintenance' && c.message_en) || MSG[g.kind], error_ar: (g.kind === 'maintenance' && c.message_ar) || MSG_AR[g.kind] || null, maintenance: g.kind === 'maintenance', paused: g.kind, until: c.until || null };
 }
 
 /** The page people see while an app is in maintenance (no scripts, works without the app's code). */

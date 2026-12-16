@@ -55,7 +55,7 @@ window.KinanShipAdmin = (() => {
 
     function fill() {
       view.querySelector('#ksstate').innerHTML = d.open_to_all ? '<span class="pill warn">Open to everyone on this server (development)</span>'
-        : d.preview ? '<span class="pill ok">Staff preview on</span> <a class="btn ghost sm" href="/ship" target="_blank" rel="noopener">Open Kinan Ship</a>' : '<span class="pill">Off</span>';
+        : d.preview ? '<span class="pill ok">Staff preview on</span> <a class="btn ghost sm" href="/ship" target="_blank" rel="noopener">Open Kinan Ship</a>' : '<span class="pill">Off</span> <a class="btn ghost sm" href="/ship" target="_blank" rel="noopener">Open Kinan Ship (owner only)</a>';
       set.elements.preview.checked = d.preview;
       set.elements.margin_pct.value = d.margin_pct;
       set.elements.min_profit.value = (d.min_profit_minor / 100).toFixed(2);

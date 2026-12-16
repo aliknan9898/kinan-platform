@@ -17,12 +17,15 @@ import 'kinan_ui.dart';
 /// "€49.00" / "£1,250.00" — symbol first, Latin digits, in both languages.
 String formatMoney(Money m) => NumberFormat.simpleCurrency(locale: 'en', name: m.currency).format(m.minor / 100);
 
-String errorText(AppLocalizations t, Object? error) => localizedError(t.errorNetwork, t.errorGeneric, error);
+String errorText(AppLocalizations t, Object? error) =>
+    localizedError(t.errorNetwork, t.errorGeneric, error, arabic: t.localeName.startsWith('ar'));
 
 /// Customer-facing text for any error: the backend's message when it has one, else a localized fallback.
-String localizedError(String network, String generic, Object? error) {
+String localizedError(String network, String generic, Object? error, {bool arabic = false}) {
   if (error is ApiException) {
     if (error.kind == ApiErrorKind.network || error.kind == ApiErrorKind.timeout) return network;
+    final ar = error.messageAr;
+    if (arabic && error.statusCode != null && ar != null && ar.trim().isNotEmpty) return ar; // owner's maintenance / pause notice
     final m = error.message;
     // Only a message the backend wrote for the customer (an HTTP answer), never a transport or parsing detail.
     if (error.statusCode != null && m != null && m.trim().isNotEmpty && error.code != 'BAD_RESPONSE') return m;
