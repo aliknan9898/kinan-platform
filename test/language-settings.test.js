@@ -67,3 +67,22 @@ test('the introduction pages respect the choice made in Settings', () => {
   assert.equal(went({ phone: ['ar'], saved: 'en', html: 'en' }), null);
   assert.match(went({ phone: ['en'], saved: 'ar', html: 'en' }), /\/about\/$/);
 });
+
+test('Kinan Ship and the warehouse keep light/dark in Settings only, never in the header', () => {
+  for (const f of ['assets/ship.js', 'ship-soon.html', 'warehouse.html']) assert.doesNotMatch(read(f), /KinanTheme\.button|data-theme-toggle/, f);
+  const src = read('assets/app-settings.js');
+  const calls = []; let pressed = {}; let click;
+  const buttons = ['light', 'dark'].map((v) => ({ dataset: { appTheme: v }, setAttribute: (a, val) => { pressed[v] = val; } }));
+  const sb = {
+    console, navigator: { language: 'en', languages: ['en'] }, localStorage: { getItem: () => null, setItem() {}, removeItem() {} }, location: { reload() {} },
+    document: { documentElement: { lang: 'en' }, addEventListener: (t, fn) => { click = fn; }, querySelectorAll: () => buttons },
+    KinanTheme: { isDark: () => false, set: (v) => calls.push(v) }
+  };
+  sb.window = sb;
+  vm.runInNewContext(src, sb);
+  const el = { hasAttribute: () => false, dataset: { appTheme: 'dark' } };
+  click({ target: { closest: () => el } });
+  assert.deepEqual(calls, ['dark']);
+  assert.deepEqual(pressed, { light: 'false', dark: 'true' });
+  assert.match(src, /Appearance', 'المظهر'/);
+});

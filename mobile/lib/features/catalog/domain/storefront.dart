@@ -148,6 +148,8 @@ class StoreConfig {
     this.campaign,
     this.paymentsPaused = false,
     this.signupsPaused = false,
+    this.googleSignIn = true,
+    this.appleSignIn = true,
     this.whatsapp,
     this.countries = const [],
   });
@@ -156,6 +158,11 @@ class StoreConfig {
   final CampaignInfo? campaign;
   final bool paymentsPaused;
   final bool signupsPaused;
+
+  /// The backend can check a Google / Apple identity from the app (`google_native` / `apple_signin`). False only when
+  /// the server says so; an unknown answer keeps the buttons.
+  final bool googleSignIn;
+  final bool appleSignIn;
 
   /// Support WhatsApp number (digits only) or null.
   final String? whatsapp;

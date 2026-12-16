@@ -173,6 +173,8 @@ class CatalogRepositoryImpl implements CatalogRepository {
       ),
       paymentsPaused: r.flag('payments_paused'),
       signupsPaused: r.flag('signups_paused'),
+      googleSignIn: r.json['google_native'] != false,
+      appleSignIn: r.json['apple_signin'] != false,
       whatsapp: r.strOrNull('whatsapp'),
       deals: deals == null
           ? null

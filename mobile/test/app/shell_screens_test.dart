@@ -27,7 +27,7 @@ void main() {
     ],
   };
 
-  Future<TestApp> start(WidgetTester tester, {Map<String, dynamic>? home, List<String?>? sorts}) async {
+  Future<TestApp> start(WidgetTester tester, {Map<String, dynamic>? home, List<String?>? sorts, bool? googleNative}) async {
     final app = TestApp((o, _) {
       final route = '${o.method} ${o.uri.path}';
       if (route == 'GET /api/buyer/addresses') {
@@ -81,6 +81,8 @@ void main() {
       if (route == 'GET /api/config/public') {
         return json(200, {
           'mobile_home': ?home,
+          'google_native': ?googleNative,
+          'apple_signin': ?googleNative,
           'fx': {
             'base': 'USD',
             'rates': {'EUR': 0.5},
@@ -145,6 +147,18 @@ void main() {
     await tester.tap(find.byKey(const Key('tab.account')));
     await tester.pumpAndSettle();
     expect(find.byKey(const Key('signin.google')), findsOneWidget);
+    expect(find.byKey(const Key('signin.email')), findsOneWidget);
+  });
+
+  testWidgets('Google and Apple sign-in are hidden while the server cannot check them (google_native / apple_signin false)', (
+    tester,
+  ) async {
+    await start(tester, googleNative: false);
+    await tester.tap(find.byKey(const Key('tab.account')));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('signin.google')), findsNothing);
+    expect(find.byKey(const Key('signin.apple')), findsNothing);
+    expect(find.text('or with email'), findsNothing, reason: 'no divider without a provider button');
     expect(find.byKey(const Key('signin.email')), findsOneWidget);
   });
 
