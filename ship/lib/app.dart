@@ -1,0 +1,44 @@
+// Copyright (c) 2026 Ali Almadhoun Mohammed Kinan. All rights reserved.
+// Proprietary and confidential. See LICENSE.
+
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:intl/intl.dart' show DateFormat;
+import 'package:kinan_core/core/di/providers.dart';
+import 'package:kinan_core/core/preferences/app_preferences.dart';
+import 'package:kinan_core/l10n/app_localizations.dart';
+import 'package:material_ui/material_ui.dart';
+
+import 'core/ship_theme.dart';
+import 'l10n/ship_localizations.dart';
+import 'routing/ship_root.dart';
+
+/// Root widget of Kinan Ship: English + Arabic (RTL), light first (dark only when chosen in Preferences), navy.
+class ShipApp extends ConsumerWidget {
+  const ShipApp({super.key});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final config = ref.watch(appConfigProvider);
+    final language = ref.watch(appLanguageProvider);
+    final rtl = language == 'ar';
+    // Western digits in Arabic dates too, like the website's prices.
+    DateFormat.useNativeDigitsByDefaultFor('ar', false);
+    final app = MaterialApp(
+      onGenerateTitle: (c) => ShipLocalizations.of(c).appTitle,
+      debugShowCheckedModeBanner: false,
+      theme: ShipTheme.light(rtl: rtl),
+      darkTheme: ShipTheme.dark(rtl: rtl),
+      themeMode: ref.watch(themeModeProvider),
+      locale: Locale(language),
+      // The shared widgets (errors, empty states) read AppLocalizations; the Ship screens read their own.
+      localizationsDelegates: const [...ShipLocalizations.localizationsDelegates, AppLocalizations.delegate],
+      supportedLocales: ShipLocalizations.supportedLocales,
+      home: const ShipRoot(),
+    );
+    if (config.isProd) return app;
+    return Directionality(
+      textDirection: TextDirection.ltr,
+      child: Banner(message: config.flavor.name.toUpperCase(), location: BannerLocation.topEnd, child: app),
+    );
+  }
+}

@@ -1,0 +1,74 @@
+// Copyright (c) 2026 Ali Almadhoun Mohammed Kinan. All rights reserved.
+// Proprietary and confidential. See LICENSE.
+
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:kinan_core/core/ui/widgets.dart';
+import 'package:material_ui/material_ui.dart';
+
+import '../core/ship_ui.dart';
+import '../features/access/access_module.dart';
+import '../features/access/presentation/opening_soon_screen.dart';
+import '../features/bookings/bookings_module.dart';
+import '../features/quotes/domain/shipment.dart';
+import '../features/quotes/presentation/ship_screen.dart';
+import '../features/quotes/quotes_module.dart';
+import '../features/settings/presentation/settings_screen.dart';
+import '../l10n/ship_localizations.dart';
+
+void _openSettings(BuildContext context) => Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const SettingsScreen()));
+
+/// The server decides who may use Kinan Ship (`/api/ship/config` answers 404 otherwise), like `/ship` redirecting to
+/// `/ship-soon` on the website. Open → the shipment form; closed → the opening-soon page with staff sign-in.
+class ShipRoot extends ConsumerWidget {
+  const ShipRoot({super.key});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    if (ref.watch(staffAccountProvider).isLoading) return const Scaffold(body: LoadingView());
+    final access = ref.watch(shipAccessProvider);
+    return switch (access) {
+      AsyncData(value: ShipOpen(:final config)) => ShipHome(key: const Key('ship.home'), config: config),
+      AsyncData(value: ShipClosed()) => OpeningSoonScreen(onSettings: () => _openSettings(context)),
+      AsyncError(:final error) when !access.isLoading => Scaffold(
+        appBar: AppBar(title: const ShipBrand()),
+        body: ErrorView(error: error, onRetry: () => ref.invalidate(shipAccessProvider)),
+      ),
+      _ => const Scaffold(body: LoadingView()),
+    };
+  }
+}
+
+class ShipHome extends StatelessWidget {
+  const ShipHome({super.key, required this.config});
+  final ShipConfig config;
+
+  @override
+  Widget build(BuildContext context) {
+    final t = ShipLocalizations.of(context);
+    return Scaffold(
+      appBar: AppBar(
+        title: const ShipBrand(),
+        actions: [
+          IconButton(
+            key: const Key('home.bookings'),
+            tooltip: t.myBookings,
+            icon: const Icon(Icons.inventory_2_outlined),
+            onPressed: () => openMyBookings(context),
+          ),
+          IconButton(
+            key: const Key('home.settings'),
+            tooltip: t.settings,
+            icon: const Icon(Icons.settings_outlined),
+            onPressed: () => _openSettings(context),
+          ),
+        ],
+      ),
+      body: SafeArea(
+        child: ShipScreen(
+          config: config,
+          onBook: (context, result, offer, from, to) => openBookingForm(context, result: result, offer: offer, from: from, to: to),
+        ),
+      ),
+    );
+  }
+}
