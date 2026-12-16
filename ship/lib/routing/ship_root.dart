@@ -24,6 +24,7 @@ class ShipRoot extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    ref.watch(googleSignInProvider); // listens for the link back from Google from the first frame
     if (ref.watch(staffAccountProvider).isLoading) return const Scaffold(body: LoadingView());
     final access = ref.watch(shipAccessProvider);
     return switch (access) {

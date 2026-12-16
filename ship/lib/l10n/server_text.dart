@@ -49,6 +49,15 @@ const _ar = <String, String>{
   "Domestic delivery": "توصيل داخلي",
   "Incorrect email or password": "البريد الإلكتروني أو كلمة المرور غير صحيحة",
   "Account is suspended": "الحساب موقوف",
+  "This account uses Google sign-in — tap “Continue with Google”": "هذا الحساب يدخل عبر Google — اضغط «المتابعة باستخدام Google»",
+  "This email signs in with Google — tap “Continue with Google”": "هذا البريد يدخل عبر Google — اضغط «المتابعة باستخدام Google»",
+  "Sign-in link expired. Please try again.": "انتهت صلاحية رابط الدخول. حاول مرة أخرى.",
+  "Google sign-in is not set up yet": "الدخول عبر Google غير مُعدّ بعد",
+  "Update the app and try again": "حدّث التطبيق ثم حاول مرة أخرى",
+  "This account cannot sign in": "لا يمكن لهذا الحساب تسجيل الدخول",
+  "Your Google email address is not verified": "بريدك في Google غير مُوثّق",
+  "Google account mismatch": "حساب Google لا يطابق هذا الحساب",
+  "Staff accounts must sign in with email and password": "حسابات الموظفين تدخل بالبريد الإلكتروني وكلمة المرور",
 };
 
 /// [text] from the server in the app's language ([language] is `en` or `ar`).

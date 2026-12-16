@@ -8,6 +8,10 @@ import 'package:kinan_core/core/session/auth_state.dart';
 import 'package:kinan_core/core/session/session_controller.dart';
 import 'package:kinan_core/core/storage/local_data_eraser.dart';
 
+import 'package:kinan_device/site_links.dart';
+
+import '../../core/ship_links.dart';
+import 'data/google_sign_in_links.dart';
 import 'data/staff_auth_repository_impl.dart';
 import 'domain/staff_account.dart';
 
@@ -55,9 +59,96 @@ class StaffAccountController extends AsyncNotifier<StaffAccount?> {
     state = AsyncData(a);
   }
 
+  Future<void> signInWithGoogleCode(String code, String verifier) async {
+    final a = await ref.read(staffAuthRepositoryProvider).signInWithGoogleCode(code, verifier);
+    await ref.read(sessionProvider.notifier).signedIn(a.user);
+    state = AsyncData(a);
+  }
+
   Future<void> signOut() async {
     await ref.read(staffAuthRepositoryProvider).signOut();
     ref.read(sessionProvider.notifier).becameGuest();
     state = const AsyncData(null);
+  }
+}
+
+/// Overridden in tests.
+final signInLinksProvider = Provider<SignInLinks>((ref) => ChannelSignInLinks());
+final pkceStoreProvider = Provider<PkceStore>((ref) => PkceStore());
+
+/// "Continue with Google": the website's Google sign-in in the phone's browser (`/auth/google?app=ship`), handed back
+/// to the app by a kinanship://signin link with a one-time code (src/googleAuth.js). Watched by the root from the
+/// start, so a link that reopens the app is not missed.
+sealed class GoogleSignInState {
+  const GoogleSignInState();
+}
+
+class GoogleIdle extends GoogleSignInState {
+  const GoogleIdle();
+}
+
+/// The browser is open; the app waits for the link back.
+class GoogleWaiting extends GoogleSignInState {
+  const GoogleWaiting();
+}
+
+/// [error] is the server's message (String) or an exception.
+class GoogleFailed extends GoogleSignInState {
+  const GoogleFailed(this.error);
+  final Object error;
+}
+
+final googleSignInProvider = NotifierProvider<GoogleSignInController, GoogleSignInState>(GoogleSignInController.new);
+
+class GoogleSignInController extends Notifier<GoogleSignInState> {
+  static const expired = 'Sign-in link expired. Please try again.';
+
+  @override
+  GoogleSignInState build() {
+    final links = ref.watch(signInLinksProvider);
+    final sub = links.links.listen(_onLink);
+    ref.onDispose(sub.cancel);
+    Future.microtask(() async {
+      final first = await links.initialLink();
+      if (first != null) await _onLink(first);
+    });
+    return const GoogleIdle();
+  }
+
+  Future<void> start() async {
+    final challenge = await ref.read(pkceStoreProvider).start();
+    final lang = ref.read(appLanguageProvider) == 'ar' ? 'ar' : 'en';
+    final url = ref
+        .read(siteOriginProvider)
+        .resolve('/auth/google')
+        .replace(queryParameters: {'app': 'ship', 'lang': lang, 'challenge': challenge});
+    state = const GoogleWaiting();
+    if (!await ref.read(openExternalProvider)(url)) state = const GoogleFailed('');
+  }
+
+  Future<void> _onLink(Uri link) async {
+    if (link.scheme != 'kinanship' || link.host != 'signin') return;
+    final error = link.queryParameters['login_error'];
+    final code = link.queryParameters['code'];
+    if (error != null && error.isNotEmpty) {
+      await ref.read(pkceStoreProvider).clear();
+      state = GoogleFailed(error);
+      return;
+    }
+    final verifier = await ref.read(pkceStoreProvider).take();
+    if (code == null || code.isEmpty) {
+      state = const GoogleIdle(); // closed on Google's page
+      return;
+    }
+    if (verifier == null) {
+      state = const GoogleFailed(expired);
+      return;
+    }
+    try {
+      await ref.read(staffAccountProvider.notifier).signInWithGoogleCode(code, verifier);
+      state = const GoogleIdle();
+    } catch (e) {
+      state = GoogleFailed(e);
+    }
   }
 }

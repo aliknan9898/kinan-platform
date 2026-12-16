@@ -327,7 +327,7 @@ abstract class ShipLocalizations {
   ///
   /// In en, this message translates to:
   /// **'{min}–{max} working days'**
-  String workingDaysRange(num max, num min);
+  String workingDaysRange(num min, num max);
 
   /// No description provided for @chooseOffer.
   ///
@@ -623,12 +623,6 @@ abstract class ShipLocalizations {
   /// **'Sign out'**
   String get signOut;
 
-  /// No description provided for @googleNote.
-  ///
-  /// In en, this message translates to:
-  /// **'An account that uses Google sign-in cannot sign in here yet: use the website.'**
-  String get googleNote;
-
   /// No description provided for @settings.
   ///
   /// In en, this message translates to:
@@ -730,6 +724,24 @@ abstract class ShipLocalizations {
   /// In en, this message translates to:
   /// **'Visit the shop'**
   String get visitShop;
+
+  /// No description provided for @continueWithGoogle.
+  ///
+  /// In en, this message translates to:
+  /// **'Continue with Google'**
+  String get continueWithGoogle;
+
+  /// No description provided for @googleWaiting.
+  ///
+  /// In en, this message translates to:
+  /// **'Finish signing in with Google in the browser. You will come back here by yourself.'**
+  String get googleWaiting;
+
+  /// No description provided for @orEmail.
+  ///
+  /// In en, this message translates to:
+  /// **'Or with email and password'**
+  String get orEmail;
 }
 
 class _ShipLocalizationsDelegate extends LocalizationsDelegate<ShipLocalizations> {
