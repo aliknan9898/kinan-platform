@@ -12,6 +12,9 @@ class StaffAccount {
 
 abstract interface class StaffAuthRepository {
   Future<StaffAccount> signIn(String email, String password);
+
+  /// Ends "Continue with Google": the one-time code from the kinanship://signin link + this app's PKCE verifier.
+  Future<StaffAccount> signInWithGoogleCode(String code, String verifier);
   Future<StaffAccount?> restore();
   Future<void> signOut();
 }

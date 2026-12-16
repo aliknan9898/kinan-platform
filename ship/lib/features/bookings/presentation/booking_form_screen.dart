@@ -192,7 +192,7 @@ class _BookingFormScreenState extends ConsumerState<BookingFormScreen> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Text(title, style: KinanType.of(context).display(size: 17, weight: FontWeight.w600)),
+          Text(title, style: KinanType.of(context).display(size: 17, weight: FontWeight.w700)),
           const SizedBox(height: AppSpacing.md),
           _field(t.fullName, '$who.name', p.name, max: 80, autofill: mine ? const [AutofillHints.name] : null),
           const SizedBox(height: AppSpacing.md),

@@ -136,7 +136,7 @@ class ShipLocalizationsEn extends ShipLocalizations {
   }
 
   @override
-  String workingDaysRange(num max, num min) {
+  String workingDaysRange(num min, num max) {
     return '$min–$max working days';
   }
 
@@ -290,9 +290,6 @@ class ShipLocalizationsEn extends ShipLocalizations {
   String get signOut => 'Sign out';
 
   @override
-  String get googleNote => 'An account that uses Google sign-in cannot sign in here yet: use the website.';
-
-  @override
   String get settings => 'Settings';
 
   @override
@@ -346,4 +343,13 @@ class ShipLocalizationsEn extends ShipLocalizations {
 
   @override
   String get visitShop => 'Visit the shop';
+
+  @override
+  String get continueWithGoogle => 'Continue with Google';
+
+  @override
+  String get googleWaiting => 'Finish signing in with Google in the browser. You will come back here by yourself.';
+
+  @override
+  String get orEmail => 'Or with email and password';
 }

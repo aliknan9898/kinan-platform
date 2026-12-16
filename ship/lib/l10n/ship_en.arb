@@ -66,10 +66,10 @@
   "workingDaysRange": "{min}–{max} working days",
   "@workingDaysRange": {
     "placeholders": {
-      "max": {
+      "min": {
         "type": "num"
       },
-      "min": {
+      "max": {
         "type": "num"
       }
     }
@@ -123,7 +123,6 @@
   "signIn": "Sign in",
   "password": "Password",
   "signOut": "Sign out",
-  "googleNote": "An account that uses Google sign-in cannot sign in here yet: use the website.",
   "settings": "Settings",
   "preferences": "Preferences",
   "language": "Language",
@@ -154,5 +153,8 @@
       }
     }
   },
-  "visitShop": "Visit the shop"
+  "visitShop": "Visit the shop",
+  "continueWithGoogle": "Continue with Google",
+  "googleWaiting": "Finish signing in with Google in the browser. You will come back here by yourself.",
+  "orEmail": "Or with email and password"
 }

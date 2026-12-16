@@ -240,7 +240,7 @@ class _ShipScreenState extends ConsumerState<ShipScreen> {
 
   Widget _legend(String text) => Padding(
     padding: const EdgeInsetsDirectional.only(top: AppSpacing.sm, bottom: AppSpacing.sm),
-    child: Text(text, style: KinanType.of(context).display(size: 17, weight: FontWeight.w600)),
+    child: Text(text, style: KinanType.of(context).display(size: 17, weight: FontWeight.w700)),
   );
 
   @override
@@ -351,7 +351,7 @@ class _ShipScreenState extends ConsumerState<ShipScreen> {
               ? t.noOffers
               : t.offersCount(result.options.length, _kg(result.chargeableKg)),
           key: const Key('ship.status'),
-          style: type.body(color: k.muted),
+          style: type.body(size: 14, color: k.muted),
         ),
         if (result != null && result.options.isNotEmpty) ...[
           if (result.options.length > 1) ...[

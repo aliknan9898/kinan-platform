@@ -26,6 +26,8 @@ dependencies:
   share_plus: ^13.3.1
   path_provider: ^2.1.6
   uuid: ^4.7.0
+  # PKCE (SHA-256) for "Continue with Google" in the browser.
+  crypto: ^3.0.6
 
 dev_dependencies:
   flutter_test:

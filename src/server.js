@@ -358,6 +358,12 @@ r('POST', '/api/auth/apple', null, async ({ req }) => {
   throttle(clientIp(req)); const b = await readJson(req);
   try { return await require('./nativeAuth').apple({ identity_token: b.identity_token, nonce: b.nonce, name: b.name, authorization_code: b.authorization_code, lang: b.lang || reqLang(req) }); } catch (e) { if ([400, 401].includes(e.status)) recordFailure(clientIp(req)); throw e; }
 });
+// Kinan Ship app: finish "Continue with Google" (see src/googleAuth.js). Bearer token only, no cookie.
+r('POST', '/api/auth/google/handoff', null, async ({ req }) => {
+  throttle(clientIp(req));
+  const b = await readJson(req);
+  try { return google.handoff({ code: b.code, verifier: b.verifier }); } catch (e) { recordFailure(clientIp(req)); throw e; }
+});
 r('POST', '/api/auth/login', null, async ({ req, res }) => {
   throttle(clientIp(req));
   const { email, password, app } = await readJson(req);
@@ -2078,9 +2084,9 @@ const server = http.createServer(async (req, res) => {
       } catch (e) { return send(res, e.status || 400, { error: e.message }); }
     }
     if (p === '/auth/google' && req.method === 'GET') {
-      const app = ['seller', 'admin'].includes(url.searchParams.get('app')) ? url.searchParams.get('app') : 'shop';
-      try { res.writeHead(302, { Location: google.authorizeUrl(app, url.searchParams.get('next'), url.searchParams.get('lang') || reqLang(req)), 'Cache-Control': 'no-store' }); }
-      catch (e) { res.writeHead(302, { Location: `${app === 'shop' ? '/' : `/${app}`}?login_error=${encodeURIComponent(e.message)}` }); }
+      const app = ['seller', 'admin', 'ship'].includes(url.searchParams.get('app')) ? url.searchParams.get('app') : 'shop';
+      try { res.writeHead(302, { Location: google.authorizeUrl(app, url.searchParams.get('next'), url.searchParams.get('lang') || reqLang(req), url.searchParams.get('challenge')), 'Cache-Control': 'no-store' }); }
+      catch (e) { res.writeHead(302, { Location: `${app === 'shop' ? '/' : app === 'ship' ? 'kinanship://signin' : `/${app}`}?login_error=${encodeURIComponent(e.message)}` }); }
       return res.end();
     }
     if (p === '/auth/google/callback' && req.method === 'GET') {

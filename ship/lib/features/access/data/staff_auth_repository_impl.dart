@@ -28,6 +28,20 @@ class StaffAuthRepositoryImpl implements StaffAuthRepository {
       data: {'email': email.trim(), 'password': password},
       options: _anonymous,
     );
+    return _session(r);
+  }
+
+  @override
+  Future<StaffAccount> signInWithGoogleCode(String code, String verifier) async {
+    final r = await raw.post<Map<String, dynamic>>(
+      ShipPaths.googleHandoff,
+      data: {'code': code, 'verifier': verifier},
+      options: _anonymous,
+    );
+    return _session(r);
+  }
+
+  Future<StaffAccount> _session(Map<String, dynamic> r) async {
     final token = r['token'];
     final user = r['user'];
     if (token is! String || token.isEmpty || user is! Map<String, dynamic>) {

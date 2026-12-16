@@ -5,6 +5,7 @@ import 'dart:async';
 
 import 'package:dio/dio.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:kinan_core/core/config/app_config.dart';
 import 'package:kinan_core/core/di/providers.dart';
@@ -18,6 +19,8 @@ import 'package:kinan_ship/app.dart';
 import 'package:kinan_ship/composition.dart';
 import 'package:kinan_ship/core/pdf_share.dart';
 import 'package:kinan_ship/core/ship_links.dart';
+import 'package:kinan_ship/features/access/access_module.dart';
+import 'package:kinan_ship/features/access/data/google_sign_in_links.dart';
 import 'package:kinan_ship/features/bookings/bookings_module.dart';
 import 'package:kinan_ship/features/bookings/domain/booking.dart';
 import 'package:material_ui/material_ui.dart';
@@ -39,11 +42,23 @@ class MemorySavedBookings implements SavedBookingsStore {
   Future<void> clear() async => items.clear();
 }
 
+/// kinanship:// links pushed by the test.
+class FakeSignInLinks implements SignInLinks {
+  final _c = StreamController<Uri>.broadcast();
+  Uri? initial;
+  void push(String link) => _c.add(Uri.parse(link));
+  @override
+  Future<Uri?> initialLink() async => initial;
+  @override
+  Stream<Uri> get links => _c.stream;
+}
+
 /// The real Ship providers over a [FakeAdapter]: no network, no device storage.
 class ShipTestApp {
   ShipTestApp(FutureOr<ResponseBody> Function(RequestOptions o, int call) handler, {AuthTokens? session, String language = 'en'})
     : adapter = FakeAdapter(handler),
       tokens = InMemoryTokenStore(session) {
+    FlutterSecureStorage.setMockInitialValues({});
     container = ProviderContainer(
       overrides: [
         ...shipOverrides,
@@ -53,6 +68,7 @@ class ShipTestApp {
         tokenStoreProvider.overrideWithValue(tokens),
         profileCacheProvider.overrideWithValue(InMemoryProfileCache()),
         savedBookingsStoreProvider.overrideWithValue(saved),
+        signInLinksProvider.overrideWithValue(links),
         openSitePageProvider.overrideWithValue((path) async => opened.add(path)),
         openExternalProvider.overrideWithValue((url) async {
           external.add(url);
@@ -79,6 +95,7 @@ class ShipTestApp {
 
   final preferences = MemoryPreferencesStore();
   final saved = MemorySavedBookings();
+  final links = FakeSignInLinks();
   final FakeAdapter adapter;
   final InMemoryTokenStore tokens;
   late final ProviderContainer container;

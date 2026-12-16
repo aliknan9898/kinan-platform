@@ -25,6 +25,14 @@
                 <action android:name="android.intent.action.MAIN"/>
                 <category android:name="android.intent.category.LAUNCHER"/>
             </intent-filter>
+            <!-- The end of "Continue with Google" in the browser (src/googleAuth.js, app=ship): the one-time code is
+                 useless without the PKCE verifier kept in this app. -->
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW"/>
+                <category android:name="android.intent.category.DEFAULT"/>
+                <category android:name="android.intent.category.BROWSABLE"/>
+                <data android:scheme="kinanship" android:host="signin"/>
+            </intent-filter>
             <!-- No app links: kinan.shop links belong to the shop app. -->
             <meta-data android:name="flutter_deeplinking_enabled" android:value="false"/>
         </activity>

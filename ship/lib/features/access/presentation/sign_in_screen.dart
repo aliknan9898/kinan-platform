@@ -1,21 +1,23 @@
 // Copyright (c) 2026 Ali Almadhoun Mohammed Kinan. All rights reserved.
 // Proprietary and confidential. See LICENSE.
 
+import 'package:flutter/foundation.dart' show TargetPlatform, defaultTargetPlatform;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:kinan_core/core/preferences/app_preferences.dart';
 import 'package:kinan_core/core/theme/app_colors.dart';
 import 'package:kinan_core/core/theme/app_theme.dart';
 import 'package:kinan_core/core/ui/kinan_ui.dart';
 import 'package:kinan_core/l10n/app_localizations.dart';
-import 'package:kinan_device/site_links.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../core/ship_ui.dart';
 import '../../../core/ship_errors.dart';
+import '../../../l10n/server_text.dart';
 import '../../../l10n/ship_localizations.dart';
 import '../access_module.dart';
 
-/// Staff sign-in with a Kinan email and password (`POST /api/auth/login`). The app creates no accounts.
+/// Sign-in: "Continue with Google" in the browser (the owner's accounts sign in with Google only), or a Kinan email and
+/// password (`POST /api/auth/login`). Google needs the Android link hand-over (MainActivity.kt); iOS has only email for now.
 class SignInScreen extends ConsumerStatefulWidget {
   const SignInScreen({super.key});
 
@@ -45,8 +47,7 @@ class _SignInScreenState extends ConsumerState<SignInScreen> {
       _error = null;
     });
     try {
-      await ref.read(staffAccountProvider.notifier).signIn(_email.text, _password.text);
-      if (mounted) Navigator.of(context).pop();
+      await ref.read(staffAccountProvider.notifier).signIn(_email.text, _password.text); // the listener in build() closes this screen
     } catch (e) {
       if (mounted) setState(() => _error = shipErrorText(shared, language, e));
     } finally {
@@ -54,11 +55,22 @@ class _SignInScreenState extends ConsumerState<SignInScreen> {
     }
   }
 
+  String _googleError(Object error) {
+    final language = ref.read(appLanguageProvider);
+    if (error is String) return error.isEmpty ? AppLocalizations.of(context).errorGeneric : serverText(error, language);
+    return shipErrorText(AppLocalizations.of(context), language, error);
+  }
+
   @override
   Widget build(BuildContext context) {
     final t = ShipLocalizations.of(context);
     final type = KinanType.of(context);
     final k = context.k;
+    final google = ref.watch(googleSignInProvider);
+    final withGoogle = defaultTargetPlatform == TargetPlatform.android;
+    ref.listen(staffAccountProvider, (_, next) {
+      if (next.value != null && Navigator.of(context).canPop()) Navigator.of(context).pop();
+    });
     return Scaffold(
       appBar: AppBar(title: const ShipBrand()),
       body: SafeArea(
@@ -76,6 +88,34 @@ class _SignInScreenState extends ConsumerState<SignInScreen> {
                       const SizedBox(height: AppSpacing.sm),
                       Text(t.staffOnly, style: type.body(size: 13, color: k.muted)),
                       const SizedBox(height: AppSpacing.lg),
+                      if (withGoogle) ...[
+                        KButton(
+                          key: const Key('signin.google'),
+                          label: t.continueWithGoogle,
+                          variant: KButtonVariant.ghost,
+                          block: true,
+                          onPressed: () => ref.read(googleSignInProvider.notifier).start(),
+                        ),
+                        if (google is GoogleWaiting) ...[
+                          const SizedBox(height: AppSpacing.sm),
+                          Text(
+                            t.googleWaiting,
+                            key: const Key('signin.googleWaiting'),
+                            style: type.body(size: 13, color: k.muted),
+                          ),
+                        ],
+                        if (google case GoogleFailed(:final error)) ...[
+                          const SizedBox(height: AppSpacing.sm),
+                          KErrorText(_googleError(error), key: const Key('signin.googleError')),
+                        ],
+                        const SizedBox(height: AppSpacing.lg),
+                        Text(
+                          t.orEmail,
+                          style: type.body(size: 13, color: k.muted),
+                          textAlign: TextAlign.center,
+                        ),
+                        const SizedBox(height: AppSpacing.md),
+                      ],
                       KField(
                         label: t.email,
                         child: TextField(
@@ -107,9 +147,6 @@ class _SignInScreenState extends ConsumerState<SignInScreen> {
                         busy: _busy,
                         onPressed: _busy ? null : _submit,
                       ),
-                      const SizedBox(height: AppSpacing.md),
-                      Text(t.googleNote, style: type.body(size: 12, color: k.muted)),
-                      TextButton(onPressed: () => ref.read(openSitePageProvider)('/ship'), child: Text(t.appTitle)),
                     ],
                   ),
                 ),

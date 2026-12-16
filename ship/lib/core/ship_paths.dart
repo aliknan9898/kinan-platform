@@ -4,6 +4,7 @@
 /// Kinan Ship routes (relative to API_PREFIX, like `KinanPaths`), from `src/server.js`. Prices are whole EUR cents.
 abstract final class ShipPaths {
   static const login = 'auth/login';
+  static const googleHandoff = 'auth/google/handoff';
   static const logout = 'auth/logout';
   static const me = 'me';
   static const config = 'ship/config';

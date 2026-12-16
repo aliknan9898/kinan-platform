@@ -61,7 +61,7 @@ class ShipFooter extends StatelessWidget {
     child: Text(
       ShipLocalizations.of(context).footer,
       style: KinanType.of(context).body(size: 12, color: context.k.muted),
-      textAlign: TextAlign.center,
+      textAlign: TextAlign.start,
     ),
   );
 }
