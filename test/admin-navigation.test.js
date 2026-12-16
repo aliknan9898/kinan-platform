@@ -22,7 +22,7 @@ function fixture(user, hash) {
 test('owner navigation includes each allowed section once and opens the deep-linked group', () => {
   const result = fixture({ role: 'admin', owner: true }, '#section/pricing');
   assert.equal(result.tab, 'pricing');
-  assert.match(result.nav, /data-group="Pricing &amp; finance" open/);
+  assert.match(result.nav, /data-group="Sales &amp; Finance" open/);
   assert.deepEqual([...result.nav.matchAll(/data-t="([^"]+)"/g)].map((m) => m[1]).sort(), result.keys.split(',').sort());
   assert.equal(result.matchesArabic, true);
 });
@@ -58,4 +58,23 @@ test('the admin home page fits a phone: long section names wrap and the Apps men
   assert.match(css, /button\.btn, a\.btn, summary\.btn \{[^}]*white-space:nowrap/, 'the rule that has to be beaten');
   assert.match(css, /\.admin-links \.admin-link \{ white-space:normal; \}/);
   assert.match(css, /@media \(max-width:760px\) \{[^\n]*\.appsmenu \{ inset-inline:0 auto; \}/);
+});
+
+test('the sidebar is grouped by operational domain; tasks and notifications are admin-only', () => {
+  const nav = fixture({ role: 'admin', owner: true }, '#section/notifications');
+  assert.equal(nav.tab, 'notifications');
+  const groups = [...nav.nav.matchAll(/data-group="([^"]+)"/g)].map((m) => m[1]);
+  assert.deepEqual(groups, ['Overview', 'Orders &amp; Fulfillment', 'Products &amp; Catalog', 'Sales &amp; Finance', 'Customers &amp; Sellers', 'Settings &amp; System']);
+  assert.match(nav.nav, /data-t="tasks"/);
+  assert.doesNotMatch(fixture({ role: 'support' }, '').nav, /data-t="(?:tasks|notifications)"/);
+});
+
+test('the header has no theme or language switch; both live in Settings', () => {
+  const header = html.slice(html.indexOf('function boot(user)'), html.indexOf('<div class="admin-shell">'));
+  assert.doesNotMatch(header, /KinanTheme\.button|data-theme-toggle|KinanSettings\.(button|picker)|data-lang/);
+  const settings = html.slice(html.indexOf('  settings: (view) => {'), html.indexOf("  'kinan-ship': (view)"));
+  assert.match(settings, /KinanSettings\.picker\(\)/);
+  assert.match(settings, /data-app-theme="light"[^]*data-app-theme="dark"/);
+  assert.match(settings, /tgcard/);
+  assert.match(html, /id="tgrep">Send test Telegram report</);
 });

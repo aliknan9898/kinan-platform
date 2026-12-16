@@ -70,14 +70,14 @@ test('gateway responses without a status phrase produce a readable error', async
   await assert.rejects(api('/api/admin/overview'), /Request failed \(HTTP 502\)/);
 });
 
-test('the management directory and exception count stay usable when overview fails', async () => {
+test('the status cards and exception count stay usable when overview fails', async () => {
   const html = fs.readFileSync(path.join(__dirname, '../public/admin.html'), 'utf8');
   const source = html.slice(html.indexOf('  async overview(v) {'), html.indexOf("  async 'ai-tools'(v) {"));
   const cards = [];
   const statusArea = { append: (card) => cards.push(card) };
   const metrics = {};
   const search = { addEventListener() {} };
-  const nodes = { '.today': statusArea, '.overview-data': metrics, '.admin-directory-search': search };
+  const nodes = { '.today': statusArea, '.overview-data': metrics, '.admin-directory-search': search, '.overview-action': null };
   const view = { querySelector: (selector) => nodes[selector], querySelectorAll: () => [] };
   const calls = [];
   const routes = {
@@ -94,11 +94,10 @@ test('the management directory and exception count stay usable when overview fai
     NAV_GROUPS: [['Workspace', ['overview', 'control', 'exceptions']], ['Pricing & finance', ['pricing']]],
     sectionLabel: (id) => ({ control: 'Control centre', exceptions: 'Exceptions' }[id]),
     KinanLang: { t: (message) => message },
-    adminLabel: (key, label) => label, esc: String
+    adminLabel: (key, label) => label, esc: String, isAdmin: () => false
   });
   await renderer(view);
-  assert.match(view.innerHTML, /Manage KINAN/);
-  assert.doesNotMatch(view.innerHTML, /data-go="pricing"/);
+  assert.doesNotMatch(view.innerHTML, /Manage KINAN/, 'sections live in the sidebar, not on the landing view');
   assert.match(metrics.innerHTML, /temporarily unavailable/);
   assert.match(metrics.innerHTML, /data-reload/);
   assert.match(cards.find((card) => card.dataset.go === 'control').innerHTML, /Paused.*Checkout/);

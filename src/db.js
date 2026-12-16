@@ -27,7 +27,9 @@ const COLLECTIONS = [['users', 'usr'], ['sessions', 'ses'], ['sellers', 'sel'], 
   // Kinan Ship: price quotes kept 30 minutes so a booking pays exactly what was shown, and the bookings (src/ship/bookings.js)
   ['ship_quotes', 'shq'], ['ship_bookings', 'shb'],
   // Kinan Ship: carrier documents returned as files (DHL label and customs invoice PDFs), one record per document
-  ['ship_docs', 'shd']];
+  ['ship_docs', 'shd'],
+  // Admin operations centre: the notification feed and the task queue (services/adminNotifications.js, adminTasks.js)
+  ['admin_notifications', 'ntf'], ['admin_tasks', 'tsk']];
 
 let pool = null;          // pg Pool when DATABASE_URL is used
 const cache = new Map();

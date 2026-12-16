@@ -171,20 +171,27 @@ const tgToken = () => String(process.env.TELEGRAM_BOT_TOKEN || '').replace(/\s+/
 const tgOn = () => Boolean(tgToken() && tgChat());
 const tgQueue = []; let tgTimer = null;
 const TG_RETRY = [30e3, 120e3, 600e3]; // a dropped connection or a busy Telegram: try again later, 3 times
-/** Telegram allows about one message per second to a chat: queue and send in order. Resolves true once delivered. */
-function telegram(text) {
+// Telegram HTML → plain text, for a message too long to cut safely (a cut tag makes Telegram refuse the whole message)
+const tgPlain = (html) => String(html).replace(/<[^>]+>/g, '').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&amp;/g, '&');
+/**
+ * Telegram allows about one message per second to a chat: queue and send in order. Resolves true once delivered.
+ * opts.html: the text is Telegram HTML (b, i, a; everything else escaped by the caller).
+ */
+function telegram(text, opts = {}) {
   if (!tgOn()) return Promise.resolve(false);
   if (tgQueue.length > 50) return Promise.resolve(false); // something is flooding — drop extras
+  let body = String(text); let html = Boolean(opts.html);
+  if (html && body.length > 3500) { body = tgPlain(body); html = false; }
   return new Promise((resolve) => {
-    tgQueue.push({ text: String(text).slice(0, 3500), tries: 0, resolve });
+    tgQueue.push({ text: body.slice(0, 3500), html, tries: 0, resolve });
     if (!tgTimer) drain(); else tgTimer.ref?.(); // a message is waiting: keep the timer alive
   });
 }
-async function sendTg(text) {
+async function sendTg(text, html = false) {
   try {
     const r = await fetch(`https://api.telegram.org/bot${tgToken()}/sendMessage`, {
       method: 'POST', signal: AbortSignal.timeout(15000), headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ chat_id: tgChat(), text, disable_web_page_preview: true })
+      body: JSON.stringify({ chat_id: tgChat(), text, disable_web_page_preview: true, ...(html ? { parse_mode: 'HTML' } : {}) })
     });
     if (r.ok) return 'ok';
     console.warn('[telegram]', r.status);
@@ -194,7 +201,7 @@ async function sendTg(text) {
 function drain() {
   const job = tgQueue.shift();
   if (job === undefined) { tgTimer = null; return; }
-  sendTg(job.text).then((res) => {
+  sendTg(job.text, job.html).then((res) => {
     if (res === 'ok') return job.resolve(true);
     if (res === 'retry' && job.tries < TG_RETRY.length) {
       const t = setTimeout(() => { job.tries++; tgQueue.push(job); if (!tgTimer) drain(); }, TG_RETRY[job.tries]); t.unref?.();
@@ -204,4 +211,4 @@ function drain() {
   });
   tgTimer = setTimeout(drain, tgQueue.length ? 1050 : 0); tgTimer.unref?.();
 }
-module.exports = { dataFromUrl, tgChat, vapid, subscribe, unsubscribe, registerDevice, removeDevice, sendExpo, toUser, telegram, tgOn, encrypt, vapidHeader, sendOne };
+module.exports = { dataFromUrl, tgChat, vapid, subscribe, unsubscribe, registerDevice, removeDevice, sendExpo, toUser, telegram, tgPlain, tgOn, encrypt, vapidHeader, sendOne };
