@@ -148,30 +148,21 @@ class _BookingStatusScreenState extends ConsumerState<BookingStatusScreen> with 
         ),
         if (b.step >= 0) ...[
           const SizedBox(height: AppSpacing.md),
-          Row(
+          // `.ship .steps` in public/assets/ship.css: pills, filled for the steps reached.
+          Wrap(
+            spacing: 6,
+            runSpacing: 6,
             children: [
               for (final (i, label) in labels.indexed)
-                Expanded(
-                  child: Column(
-                    children: [
-                      Container(
-                        height: 4,
-                        margin: const EdgeInsetsDirectional.symmetric(horizontal: 2),
-                        decoration: BoxDecoration(color: i <= b.step ? k.jade : k.line, borderRadius: AppRadius.pill),
-                      ),
-                      const SizedBox(height: AppSpacing.xs),
-                      Text(
-                        label,
-                        key: Key('status.step.$i${i <= b.step ? '.done' : ''}'),
-                        textAlign: TextAlign.center,
-                        style: type.body(
-                          size: 12,
-                          weight: i <= b.step ? FontWeight.w600 : FontWeight.w400,
-                          color: i <= b.step ? k.ink : k.muted,
-                        ),
-                      ),
-                    ],
+                Container(
+                  key: Key('status.step.$i${i <= b.step ? '.done' : ''}'),
+                  padding: const EdgeInsetsDirectional.symmetric(horizontal: 10, vertical: 4),
+                  decoration: BoxDecoration(
+                    color: i <= b.step ? k.jade : null,
+                    borderRadius: AppRadius.pill,
+                    border: Border.all(color: i <= b.step ? Colors.transparent : k.line),
                   ),
+                  child: Text(label, style: type.body(size: 13, color: i <= b.step ? k.jadeInk : k.ink)),
                 ),
             ],
           ),
