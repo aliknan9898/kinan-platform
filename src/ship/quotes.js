@@ -14,7 +14,8 @@
  *
  * Providers: the live ones whose accounts are configured (EasyPost multi-carrier, DHL Express, Aramex); the invented demo
  * carriers only when none is configured or KINAN_SHIP_MODE=demo. Customers never get in yet: /ship answers 404 except
- * for signed-in staff while the preview is on (Admin → Kinan Ship), or for everyone on a development machine in demo mode.
+ * for the owner (always, to try it before anyone else), for signed-in staff while the preview is on (Admin → Kinan Ship),
+ * or for everyone on a development machine in demo mode.
  */
 const countries = require('../countries');
 const { httpError } = require('../auth');
@@ -30,7 +31,8 @@ const EXTRA = [['CN', 'China', 'الصين'], ['HK', 'Hong Kong', 'هونغ كو
 
 const PREVIEW_ROLES = new Set(['admin', 'procurement', 'finance', 'support', 'warehouse']);
 const openToAll = () => process.env.KINAN_SHIP_MODE === 'demo';
-const enabledFor = (user) => openToAll() || (settings.get().preview && Boolean(user?.owner || PREVIEW_ROLES.has(user?.role))); // the owner signs in with Google and may have any role
+// The owner (signed in with Google, any role) may always open it; staff only while the preview is on
+const enabledFor = (user) => openToAll() || Boolean(user?.owner) || (settings.get().preview && PREVIEW_ROLES.has(user?.role));
 const LIVE = () => [require('./easypostProvider'), require('./dhlProvider'), require('./aramexProvider')];
 /** Live carriers whose accounts are configured; the demo carriers only when there is none (or in demo mode). */
 function providers() {
