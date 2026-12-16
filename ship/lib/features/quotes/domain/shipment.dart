@@ -1,0 +1,134 @@
+// Copyright (c) 2026 Ali Almadhoun Mohammed Kinan. All rights reserved.
+// Proprietary and confidential. See LICENSE.
+
+/// `GET /api/ship/config`: the countries Kinan Ship serves and the limits (src/ship/quotes.js `publicConfig`).
+class ShipConfig {
+  const ShipConfig({required this.demo, required this.currency, required this.maxParcels, required this.countries});
+  final bool demo;
+  final String currency;
+  final int maxParcels;
+  final List<ShipCountry> countries;
+}
+
+class ShipCountry {
+  const ShipCountry(this.code, this.en, this.ar);
+  final String code;
+  final String en;
+  final String ar;
+  String name(String language) => language == 'ar' && ar.isNotEmpty ? ar : en;
+}
+
+/// One end of the shipment: country, town, optional postcode (the form's `from.*` / `to.*`).
+class Place {
+  const Place({required this.country, this.city = '', this.postalCode = ''});
+  final String country;
+  final String city;
+  final String postalCode;
+  Map<String, dynamic> toJson() => {'country': country, 'city': city, 'postal_code': postalCode};
+}
+
+/// The numbers as typed: the server validates them and answers with per-field messages.
+class ParcelInput {
+  const ParcelInput({this.weightKg = '', this.lengthCm = '', this.widthCm = '', this.heightCm = ''});
+  final String weightKg;
+  final String lengthCm;
+  final String widthCm;
+  final String heightCm;
+  Map<String, dynamic> toJson() => {'weight_kg': weightKg, 'length_cm': lengthCm, 'width_cm': widthCm, 'height_cm': heightCm};
+}
+
+class Goods {
+  const Goods({this.description = '', this.value = '', this.items = '1'});
+  final String description;
+  final String value;
+  final String items;
+  Map<String, dynamic> toJson() => {'description': description, 'value': value, 'items': items};
+}
+
+class ShipmentRequest {
+  const ShipmentRequest({required this.from, required this.to, required this.parcels, required this.goods});
+  final Place from;
+  final Place to;
+  final List<ParcelInput> parcels;
+  final Goods goods;
+  Map<String, dynamic> toJson() => {
+    'from': from.toJson(),
+    'to': to.toJson(),
+    'parcels': [for (final p in parcels) p.toJson()],
+    'goods': goods.toJson(),
+  };
+}
+
+/// One carrier offer: always door to door and delivered duty paid. Money in whole cents of [QuoteResult.currency].
+class Offer {
+  const Offer({
+    required this.id,
+    required this.carrier,
+    required this.service,
+    required this.shippingMinor,
+    required this.dutiesTaxesMinor,
+    required this.priceMinor,
+    required this.daysMin,
+    required this.daysMax,
+    this.dutiesEstimated = false,
+    this.cheapest = false,
+    this.fastest = false,
+  });
+  final String id;
+  final String carrier;
+  final String service;
+  final int shippingMinor;
+  final int dutiesTaxesMinor;
+  final int priceMinor;
+  final int daysMin;
+  final int daysMax;
+  final bool dutiesEstimated;
+  final bool cheapest;
+  final bool fastest;
+}
+
+enum OfferSort { price, speed }
+
+class QuoteResult {
+  const QuoteResult({
+    required this.currency,
+    required this.chargeableKg,
+    required this.customsExpected,
+    required this.options,
+    this.quoteId,
+    this.demo = false,
+  });
+  final String currency;
+  final num chargeableKg;
+  final bool customsExpected;
+  final List<Offer> options;
+
+  /// Needed to book; absent when there is no offer.
+  final String? quoteId;
+  final bool demo;
+
+  /// The website's two orders: price then speed, or speed then price (public/assets/ship.js `draw`).
+  List<Offer> sorted(OfferSort sort) => [...options]
+    ..sort(
+      sort == OfferSort.price
+          ? (a, b) => a.priceMinor != b.priceMinor ? a.priceMinor - b.priceMinor : a.daysMax - b.daysMax
+          : (a, b) => a.daysMax != b.daysMax
+                ? a.daysMax - b.daysMax
+                : a.daysMin != b.daysMin
+                ? a.daysMin - b.daysMin
+                : a.priceMinor - b.priceMinor,
+    );
+}
+
+/// The server's answer to a shipment it cannot price: per-field messages keyed like the website's inputs
+/// (`from.city`, `parcels.0.weight_kg`, `goods.value`…) and a general one under `parcels`.
+class ShipmentRejected implements Exception {
+  const ShipmentRejected(this.fields, this.message);
+  final Map<String, String> fields;
+  final String message;
+}
+
+abstract interface class QuotesRepository {
+  Future<ShipConfig> config();
+  Future<QuoteResult> compare(ShipmentRequest shipment);
+}
