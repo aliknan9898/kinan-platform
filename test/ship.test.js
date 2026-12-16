@@ -177,14 +177,22 @@ test('the staff preview opens /ship for staff only, and closes again', async () 
   assert.deepEqual(await open(admin), ['soon', 404, 404]);
 });
 
-test('the owner, signed in with Google on a customer account, can use the section and the preview', async () => {
+test('the owner, signed in with Google on a customer account, opens Kinan Ship even with the preview off', async () => {
   delete process.env.KINAN_SHIP_MODE;
+  settings.set({ preview: false }, null, []);
   const u = db.users.insert({ email: 'ship-owner@kinan.test', role: 'buyer', google_sub: 'g1', name: 'Owner', status: 'active' });
   const h = { Authorization: `Bearer ${auth.createSession(u).token}`, 'Content-Type': 'application/json' };
-  assert.equal(await screen(h), 'soon', 'preview off');
-  assert.equal((await fetch(`${base}/api/admin/ship`, { method: 'POST', headers: h, body: '{"preview":true}' })).status, 200);
-  assert.equal(await screen(h), 'app');
+  assert.equal(await screen(h), 'app', 'preview off: the owner still gets in');
   assert.equal((await fetch(`${base}/api/ship/config`, { headers: h })).status, 200);
+  // Staff and customers do not, until the owner turns the preview on
+  const staff = db.users.insert({ email: 'ship-support@kinan.test', role: 'support', name: 'Support', status: 'active' });
+  const sh = { Authorization: `Bearer ${auth.createSession(staff).token}` };
+  assert.equal(await screen(sh), 'soon');
+  assert.equal((await fetch(`${base}/api/ship/config`, { headers: sh })).status, 404);
+  assert.equal((await fetch(`${base}/api/admin/ship`, { method: 'POST', headers: h, body: '{"preview":true}' })).status, 200);
+  assert.equal(await screen(sh), 'app', 'preview on: staff get in');
+  assert.equal(await screen(h), 'app');
+  settings.set({ preview: false }, null, []);
 });
 
 test('the customer page shows no price and no carrier, and stays out of search engines', async () => {
