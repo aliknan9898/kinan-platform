@@ -171,6 +171,29 @@
   .tday span { font-size:13px; font-weight:600; color:var(--muted); } .tday b { font-size:26px; line-height:1.15; } .tday small { font-size:12px; color:var(--muted); }
   .tday.warn { box-shadow:inset 4px 0 0 #f59e0b; } .tday.bad { box-shadow:inset 4px 0 0 var(--bad); } .tday.ok { box-shadow:inset 4px 0 0 var(--ok); }
   .tday:hover { border-color:var(--accent); }
+  .bell { position:relative; } .bell details { position:relative; } .bell summary { list-style:none; cursor:pointer; } .bell summary::-webkit-details-marker { display:none; }
+  .bell-btn { position:relative; display:inline-flex; align-items:center; padding-inline:10px; }
+  .bell-count { position:absolute; top:-4px; inset-inline-end:-4px; min-width:18px; height:18px; padding:0 5px; border-radius:99px; background:var(--accent); color:#fff; font-size:11px; font-weight:700; line-height:18px; text-align:center; }
+  .bell-count.crit { background:var(--bad); }
+  .bell-menu { position:absolute; inset-inline-end:0; top:calc(100% + 6px); z-index:40; width:min(380px, calc(100vw - 24px)); max-height:70vh; overflow:auto; background:var(--card); color:var(--ink); border:1px solid var(--line); border-radius:12px; padding:10px; display:grid; gap:8px; box-shadow:0 8px 24px rgba(0,0,0,.16); }
+  #app > header .bell-menu .muted { color:var(--muted); } #app > header .bell-menu b { color:var(--ink); }
+  #app > header .bell-menu .btn.ghost { color:var(--ink); border-color:var(--line); }
+  .bell-menu .note { grid-template-columns:10px 1fr; } .bell-menu .note-actions { grid-column:2; justify-content:flex-start; }
+  .bell-head { display:flex; justify-content:space-between; align-items:center; gap:8px; }
+  .notes, .tasks { list-style:none; margin:0; padding:0; display:grid; gap:8px; }
+  .note { display:grid; grid-template-columns:10px 1fr auto; gap:10px; align-items:start; padding:10px 12px; border:1px solid var(--line); border-radius:12px; background:var(--card); }
+  .note.read { opacity:.72; } .note-dot { width:10px; height:10px; margin-top:5px; border-radius:50%; background:var(--line); }
+  .note.unread.p-critical .note-dot { background:var(--bad); } .note.unread.p-warning .note-dot { background:#f59e0b; } .note.unread.p-info .note-dot { background:var(--accent); }
+  .note-body { display:grid; gap:2px; min-width:0; } .note-body b { overflow-wrap:anywhere; } .note-body p { margin:2px 0; }
+  .note-actions, .task-actions { display:flex; gap:6px; flex-wrap:wrap; justify-content:flex-end; align-items:center; }
+  .seg-tabs { display:flex; gap:6px; flex-wrap:wrap; margin-bottom:10px; }
+  .task { display:grid; grid-template-columns:1fr auto; gap:12px; align-items:start; padding:12px; border:1px solid var(--line); border-radius:12px; background:var(--card); }
+  .task.overdue { box-shadow:inset 4px 0 0 var(--bad); } .task.st-in_progress { box-shadow:inset 4px 0 0 var(--accent); } .task.st-blocked { box-shadow:inset 4px 0 0 #f59e0b; } .task.st-completed { opacity:.7; }
+  .task-main { display:grid; gap:4px; min-width:0; } .task-notes { white-space:pre-line; margin:0; }
+  .task-form { display:grid; grid-template-columns:repeat(auto-fit, minmax(200px, 1fr)); gap:8px 12px; margin-top:10px; } .task-form .wide { grid-column:1/-1; }
+  .kpi.kpi-bad b { color:var(--bad); }
+  .apptheme { grid-template-columns:repeat(2, minmax(0, 1fr)) !important; max-width:360px; }
+  @media (max-width:760px) { .task { grid-template-columns:1fr; } .task-actions { justify-content:flex-start; } .note { grid-template-columns:10px 1fr; } .note-actions { grid-column:2; justify-content:flex-start; } }
   .ctlchip { border:0; border-radius:99px; padding:6px 12px; background:#fde68a; color:#5b4300; font-weight:700; font-size:13px; cursor:pointer; }
   .hdr-actions { flex-wrap:wrap; justify-content:flex-end; }
   .apps { position:relative; } .apps summary { list-style:none; cursor:pointer; } .apps summary::-webkit-details-marker { display:none; }
@@ -331,7 +354,7 @@ const ALL_TABS = [
   ['smart-import', 'Smart Import Center', 'admin'],
   ['smart-import-taobao','Supplier platform','admin'],['smart-import-aliexpress','AliExpress','admin'],['smart-import-cj','CJdropshipping','admin'],
   ['smart-import-1688','1688','admin'],['smart-import-buckydrop','BuckyDrop','admin'],['smart-import-hiobuy','HIOBuy','admin'],['smart-import-banggood','Banggood','admin'],
-  ['overview','Overview','*'],['team-orders','Order status','operator'],['team','Staff & activity','owner'],['control','Control centre','admin'],['mobileHome','App management','admin'],['partners','Partner API (B2B)','admin'],['imports','Live Imports','admin'],['ai-tools','AI & Product Research','*'],
+  ['overview','Overview','*'],['notifications','Notifications','admin'],['tasks','Tasks','admin'],['team-orders','Order status','operator'],['team','Staff & activity','owner'],['control','Control centre','admin'],['mobileHome','App management','admin'],['partners','Partner API (B2B)','admin'],['imports','Live Imports','admin'],['ai-tools','AI & Product Research','*'],
   ['connections','Integrations','*'],['tools','Admin Tools','admin'],['system-health','System health','owner'],['delivery-audit','Delivery audit','admin'],['kinan','KINAN Business','admin'],['advertising','Advertising','admin'],['mail','KINAN Email','owner operator'],['platforms','Product Catalog','admin'],['listings','Product Review','admin'],['cj','CJdropshipping','admin procurement'],['ebay','eBay','admin'],
   ['exceptions','Exceptions','*'],['orders','Orders','*'],['shipping','Shipping','admin'],['kinan-ship','Kinan Ship','admin'],['countries','Delivery countries','admin'],['libya','Libya','owner admin procurement finance support ly_staff'],['returns','Returns','admin finance support'],['requests','Item Requests','admin procurement support'],
   ['sellers','Sellers','admin'],['users','Users','admin finance support'],['activity','Activity log','admin'],['reviews','Reviews','admin support'],
@@ -341,29 +364,26 @@ const ALL_TABS = [
 const smartImportUrl = '/api/admin/smart-import';
 const smartImportTab = (source) => 'smart-import-' + source;
 const smartImportTabs = ALL_TABS.map(([id]) => id).filter((id) => id.startsWith('smart-import-'));
+// Sidebar: operational domains, most-used first. Every section appears in exactly one group.
 const NAV_GROUPS = [
-  ['Workspace',['overview','exceptions','control','mobileHome','team-orders']],
-  ['Orders & fulfilment',['orders','shipping','kinan-ship','countries','delivery-audit','returns','requests']],
-  ['Catalogue & sourcing',['platforms','listings','imports','ai-tools','cj']],
-  ['Smart Import',['smart-import', ...smartImportTabs]],
-  ['Pricing & finance',['pricing','payouts','reports','deals','coupons']],
-  ['Libya',['libya']],
-  ['Sales & marketing',['kinan','ebay','advertising','partners']],
-  ['Customers & sellers',['users','sellers','reviews','mail']],
-  ['Team & system',['system-health','team','activity','connections','backup','tools','settings']]
+  ['Overview',['overview','notifications','tasks','exceptions','team-orders']],
+  ['Orders & Fulfillment',['orders','returns','requests','shipping','kinan-ship','countries','delivery-audit','libya']],
+  ['Products & Catalog',['platforms','listings','imports','ai-tools','cj','smart-import', ...smartImportTabs]],
+  ['Sales & Finance',['pricing','payouts','reports','deals','coupons','kinan','ebay','advertising','partners']],
+  ['Customers & Sellers',['users','sellers','reviews','mail']],
+  ['Settings & System',['settings','control','mobileHome','system-health','connections','backup','tools','team','activity']]
 ];
-const QUICK_SECTIONS = ['overview','exceptions','orders','platforms','control','team-orders','mail','libya'];
-const NAV_KEYWORDS = { deals:'offers sale campaign discount christmas عروض تخفيضات خصم حملة', pricing:'price costs margin customs تسعير أسعار جمارك', platforms:'products inventory منتجات مخزون', listings:'approval مراجعة منتجات', orders:'sales checkout طلبات', shipping:'warehouse tracking شحن تتبع مستودع', 'kinan-ship':'carriers parcel broker profit كينان شحن شركات طرود ربح', imports:'activity sync استيراد', connections:'instagram ebay social تكاملات ربط', libya:'LY ليبيا', settings:'language arabic english لغة عربي انجليزي', payouts:'payments finance مال سحب', mail:'support بريد دعم' };
+const QUICK_SECTIONS = ['notifications','tasks','orders','exceptions','platforms','team-orders','mail','libya'];
+const NAV_KEYWORDS = { deals:'offers sale campaign discount christmas عروض تخفيضات خصم حملة', pricing:'price costs margin customs تسعير أسعار جمارك', platforms:'products inventory منتجات مخزون', listings:'approval مراجعة منتجات', orders:'sales checkout طلبات', shipping:'warehouse tracking شحن تتبع مستودع', 'kinan-ship':'carriers parcel broker profit كينان شحن شركات طرود ربح', imports:'activity sync استيراد', connections:'instagram ebay social تكاملات ربط', libya:'LY ليبيا', settings:'language arabic english theme dark light telegram لغة عربي انجليزي مظهر داكن فاتح تلغرام', notifications:'alerts bell تنبيهات إشعارات', tasks:'todo queue مهام', payouts:'payments finance مال سحب', mail:'support بريد دعم' };
 const sectionLabel = (id) => TABS.find(([key]) => key === id)?.[1];
 const activeGroup = () => NAV_GROUPS.find(([, ids]) => ids.includes(tab))?.[0] || '';
 const navText = (...values) => values.map((value) => String(value || '').normalize('NFKD').replace(/\p{M}/gu,'').toLowerCase()).join(' ');
 const GROUP_ICON = {
-  Workspace: 'home', 'Orders & fulfilment': 'truck', 'Catalogue & sourcing': 'box',
-  'Smart Import': 'download', 'Pricing & finance': 'wallet', Libya: 'pin', 'Sales & marketing': 'chart',
-  'Customers & sellers': 'people', 'Team & system': 'gear'
+  Overview: 'home', 'Orders & Fulfillment': 'truck', 'Products & Catalog': 'box', 'Sales & Finance': 'wallet',
+  'Customers & Sellers': 'people', 'Settings & System': 'gear'
 };
 const SECTION_ICON = {
-  exceptions:'alert', control:'sliders', mobileHome:'sliders', orders:'list', 'team-orders':'list', shipping:'truck', 'kinan-ship':'box', countries:'pin',
+  notifications:'bell', tasks:'check', exceptions:'alert', control:'sliders', mobileHome:'sliders', orders:'list', 'team-orders':'list', shipping:'truck', 'kinan-ship':'box', countries:'pin',
   'delivery-audit':'check', returns:'return', requests:'list', listings:'check', imports:'download', 'ai-tools':'sparkle',
   pricing:'tag', payouts:'wallet', reports:'chart', deals:'tag', coupons:'tag', mail:'mail',
   connections:'link', activity:'list', backup:'download', 'system-health':'pulse', settings:'gear', warehouse:'box'
@@ -378,7 +398,7 @@ const ICON_PATHS = {
   check:'M5 4h14v16H5z M8 12l3 3 5-6', return:'M8 5l-4 4 4 4 M4 9h12a4 4 0 0 1 0 8h-4',
   sparkle:'M12 3l2 7 7 2-7 2-2 7-2-7-7-2 7-2z', tag:'M4 4h8l8 8-8 8-8-8z M8 8h.01',
   mail:'M3 5h18v14H3z M3 7l9 7 9-7', link:'M10 8l2-2a4 4 0 0 1 6 6l-2 2m-2 2-2 2a4 4 0 0 1-6-6l2-2m1 5 6-6',
-  pulse:'M3 12h5l3-6 3 12 2-6h5'
+  pulse:'M3 12h5l3-6 3 12 2-6h5', bell:'M6 16V11a6 6 0 0 1 12 0v5l2 2H4z M10 20a2 2 0 0 0 4 0'
 };
 function adminIcon(key) {
   const icon = SECTION_ICON[key] || GROUP_ICON[key] || GROUP_ICON[NAV_GROUPS.find(([, ids]) => ids.includes(key))?.[0]] || 'list';
@@ -421,7 +441,7 @@ function boot(user) {
   TABS = ALL_TABS.filter(([, , r]) => can(r));
   tab = hashSection() || (sectionLabel(tab) ? tab : TABS[0][0]);
   $('#app').innerHTML = `<header><a class="brand" href="/admin"><img class="brand-mark" src="/assets/logo-main.png" width="32" height="32" alt=""><span dir="ltr">KINAN</span><small>${user.role === 'admin' ? 'Admin' : esc(user.role.charAt(0).toUpperCase() + user.role.slice(1))}</small></a>
-      <div class="row hdr-actions"><span id="ctlchip"></span><details class="apps"><summary class="btn ghost">Apps</summary><div class="appsmenu"><a href="/" target="_blank" rel="noopener">Kinan Shop</a>${user.role === 'operator' ? '' : '<a href="/seller" target="_blank" rel="noopener">Seller Center</a><a href="/warehouse">Warehouse</a>'}<a href="/catalogue" target="_blank" rel="noopener">Catalogue</a></div></details>${KinanTheme.button('btn ghost')}<span class="muted hdr-email">${esc(user.email)}</span><button class="btn ghost" id="lo">Sign out</button></div></header>
+      <div class="row hdr-actions"><span id="ctlchip"></span><details class="apps"><summary class="btn ghost">Apps</summary><div class="appsmenu"><a href="/" target="_blank" rel="noopener">Kinan Shop</a>${user.role === 'operator' ? '' : '<a href="/seller" target="_blank" rel="noopener">Seller Center</a><a href="/warehouse">Warehouse</a>'}<a href="/catalogue" target="_blank" rel="noopener">Catalogue</a></div></details>${user.role === 'admin' ? '<div class="bell" id="bell"></div>' : ''}<span class="muted hdr-email">${esc(user.email)}</span><button class="btn ghost" id="lo">Sign out</button></div></header>
     <div class="admin-shell">
       <div class="admin-menu"><button type="button" class="btn ghost admin-menu-toggle" id="menutoggle" aria-controls="admin-navigation" aria-expanded="false">Sections</button>
         <div class="admin-navigation" id="admin-navigation">
@@ -504,6 +524,7 @@ function boot(user) {
   };
   render();
   ctlChip();
+  bell();
 }
 
 /** Header chip: always visible when an app is paused, so nobody forgets to reopen it. */
@@ -513,6 +534,48 @@ async function ctlChip() {
   const off = [c.shop === 'maintenance' && 'Shop in maintenance', c.seller === 'maintenance' && 'Seller Center in maintenance', (c.checkout === false || c.payments_paused) && 'Checkout paused', c.signups === false && 'Sign-ups paused'].filter(Boolean);
   el.innerHTML = off.length ? `<button type="button" class="ctlchip" title="${esc(off.join(' · '))}"><span aria-hidden="true">⏸ </span><span>${esc(off[0])}</span>${off.length > 1 ? `<span> +${off.length - 1}</span>` : ''}</button>` : '';
   const b = el.querySelector('button'); if (b) b.onclick = () => openSection('control');
+}
+
+// ---------------- notification bell (admins) ----------------
+const PRIORITY_LABEL = { critical: 'Critical', warning: 'Warning', info: 'Info' };
+const TYPE_LABEL = { order: 'Orders', catalog: 'Catalog & sync', task: 'Tasks', system: 'System' };
+const when = (t) => {
+  const m = Math.round((Date.now() - t) / 60000);
+  const rel = new Intl.RelativeTimeFormat(KinanLang.lang === 'ar' ? 'ar' : 'en', { numeric: 'auto' });
+  return m < 1 ? KinanLang.t('just now') : m < 60 ? rel.format(-m, 'minute') : m < 1440 ? rel.format(-Math.round(m / 60), 'hour') : new Date(t).toLocaleDateString(KinanLang.lang === 'ar' ? 'ar' : 'en-GB');
+};
+function noteItem(n, { compact = false } = {}) {
+  return `<li class="note ${n.is_read ? 'read' : 'unread'} p-${esc(n.priority)}" data-note="${esc(n.id)}">
+    <span class="note-dot" aria-hidden="true"></span>
+    <div class="note-body"><div class="note-top"><b>${esc(n.title)}</b>${n.count > 1 ? ` <span class="pill">×${n.count}</span>` : ''}</div>
+      ${n.message && !compact ? `<p class="muted small">${esc(n.message)}</p>` : ''}
+      <small class="muted"><span class="pill ${n.priority === 'critical' ? 'bad' : n.priority === 'warning' ? 'warn' : ''}">${esc(KinanLang.t(PRIORITY_LABEL[n.priority]))}</span> ${esc(KinanLang.t(TYPE_LABEL[n.type]))} · ${esc(when(n.last_at))}${n.resolved ? ` · ${esc(KinanLang.t('Resolved'))}` : ''}</small></div>
+    <div class="note-actions">${n.action_url ? `<a class="btn ghost sm" href="${esc(n.action_url)}" data-note-open="${esc(n.id)}">Open</a>` : ''}${n.is_read ? '' : `<button type="button" class="btn ghost sm" data-note-read="${esc(n.id)}">Mark as read</button>`}</div></li>`;
+}
+let bellTimer;
+async function bell() {
+  const el = $('#bell'); if (!el) return;
+  clearInterval(bellTimer);
+  const draw = async () => {
+    if (document.hidden || !$('#bell')) return;
+    const s = await api('/api/admin/notifications/summary').catch(() => null); if (!s) return;
+    const open = el.querySelector('details')?.open;
+    el.innerHTML = `<details${open ? ' open' : ''}><summary class="btn ghost bell-btn" aria-label="${esc(KinanLang.t('Notifications'))}: ${s.unread}">${adminIcon('notifications')}${s.unread ? `<span class="bell-count${s.critical ? ' crit' : ''}">${s.unread > 99 ? '99+' : s.unread}</span>` : ''}</summary>
+      <div class="bell-menu" role="dialog" aria-label="${esc(KinanLang.t('Notifications'))}"><div class="bell-head"><b>Notifications</b>${s.unread ? '<button type="button" class="btn ghost sm" data-bell-all>Mark all as read</button>' : ''}</div>
+      ${s.latest.length ? `<ul class="notes">${s.latest.map((n) => noteItem(n, { compact: true })).join('')}</ul>` : '<p class="muted small">No unread notifications</p>'}
+      <button type="button" class="btn sm" data-bell-view>View all notifications</button></div></details>`;
+  };
+  el.onclick = async (e) => {
+    const read = e.target.closest('[data-note-read]'); const all = e.target.closest('[data-bell-all]'); const view = e.target.closest('[data-bell-view]'); const go = e.target.closest('[data-note-open]');
+    if (read) { e.preventDefault(); await api(`/api/admin/notifications/${read.dataset.noteRead}/read`, 'POST').catch(() => {}); await draw(); }
+    else if (all) { e.preventDefault(); await api('/api/admin/notifications/read-all', 'POST', {}).catch(() => {}); await draw(); }
+    else if (view) { el.querySelector('details').open = false; openSection('notifications'); }
+    else if (go) { api(`/api/admin/notifications/${go.dataset.noteOpen}/read`, 'POST').catch(() => {}); el.querySelector('details').open = false; }
+  };
+  document.addEventListener('click', (e) => { const d = el.querySelector('details'); if (d?.open && !el.contains(e.target)) d.open = false; });
+  await draw();
+  bellTimer = setInterval(draw, 60e3);
+  window.__bell = draw;
 }
 
 function openSection(section, businessTab, updateUrl = true) {
@@ -575,7 +638,7 @@ function tgCard() {
     if (!t.token) body = `<p class="muted small">Alerts on your phone (new orders, problems) and a short report every morning.</p><ol class="small"><li>In Telegram open <a href="https://t.me/BotFather" target="_blank" rel="noopener">@BotFather</a> → <code>/newbot</code> → give it a name (e.g. Kinan Alerts) and a username ending in “bot”.</li><li>BotFather sends a token. Put it on the server yourself: Render → Environment → <code>TELEGRAM_BOT_TOKEN</code>. (It is secret — do not paste it in chats.)</li><li>Come back here: a “Connect” link appears.</li></ol>`;
     else if (t.error) body = `<p class="pill bad">${esc(t.error)}</p><p class="muted small">Check TELEGRAM_BOT_TOKEN in Render.</p>`;
     else if (!t.linked) body = `<p>Bot: <b>@${esc(t.bot)}</b></p><p><a class="btn" href="${esc(t.link)}" target="_blank" rel="noopener">Connect Telegram</a> <button class="btn ghost" id="tgchk">I pressed Start</button></p><p class="muted small">Opens Telegram → press <b>Start</b>. Kinan links within a minute.</p>`;
-    else body = `<p><span class="pill ok">Connected</span>${t.bot ? ` · @${esc(t.bot)}` : ''} · morning report at ${t.report_hour}:00 (Malta)${t.last_report ? ` · last ${esc(t.last_report)}` : ''}</p><p><button class="btn ghost" id="tgtest">Send a test</button> <button class="btn ghost" id="tgrep">Send today’s report</button>${t.from_env ? '' : ' <button class="btn ghost" id="tgun">Unlink</button>'}</p>`;
+    else body = `<p><span class="pill ok">Connected</span>${t.bot ? ` · @${esc(t.bot)}` : ''} · ${esc(KinanLang.t('Daily report at'))} ${esc(t.report_time || `${t.report_hour}:00`)} (${esc(t.report_tz || 'Europe/Malta')})${t.last_report ? ` · ${esc(KinanLang.t('last'))} ${esc(t.last_report)}` : ''}</p><p class="muted small">Change the time with TELEGRAM_REPORT_TIME (HH:MM) and the time zone with TELEGRAM_REPORT_TZ on the server.</p><p><button class="btn ghost" id="tgtest">Send a test</button> <button class="btn" id="tgrep">Send test Telegram report</button>${t.from_env ? '' : ' <button class="btn ghost" id="tgun">Unlink</button>'}</p>`;
     el.innerHTML = `<h2>Telegram</h2>${body}<span class="muted small" id="tgm"></span>`;
     const on = (id, fn) => { const b = $(id); if (b) b.onclick = async () => { try { await fn(); } catch (err) { m(err.message); } }; };
     on('#tgchk', async () => { m('Checking…'); const r = await api('/api/admin/telegram/check', 'POST'); if (r.linked) tgCard(); else m('Not yet — open the link, press Start, then try again.'); });
@@ -1102,9 +1165,85 @@ const VIEWS = {
   },
   advertising: (view) => window.KinanAdvertising.render(view, api, esc),
   settings: (view) => {
-    view.innerHTML = `<section class="card"><h2>Language</h2><p class="muted small">Follows your phone's language unless you choose one here. The choice applies to every Kinan page on this device.</p>${KinanSettings.picker()}</section>`;
+    const dark = KinanTheme.isDark();
+    view.innerHTML = `<section class="card"><h2>Language</h2><p class="muted small">Follows your phone's language unless you choose one here. The choice applies to every Kinan page on this device.</p>${KinanSettings.picker()}</section>
+      <section class="card"><h2>Appearance</h2><p class="muted small">Light is the default. The choice applies to every Kinan page on this device.</p>
+        <div class="applang apptheme" role="group" aria-label="${esc(KinanLang.t('Appearance'))}"><button type="button" data-app-theme="light" aria-pressed="${!dark}"><b>Light</b></button><button type="button" data-app-theme="dark" aria-pressed="${dark}"><b>Dark</b></button></div></section>
+      ${isAdmin() ? '<div class="card" id="tgcard"><h2>Telegram</h2><p class="muted">Loading…</p></div>' : ''}`;
+    if (isAdmin()) tgCard();
   },
   'kinan-ship': (view) => window.KinanShipAdmin.render(view, api, esc),
+  async notifications(v) {
+    const TABS_N = [['all', 'All'], ['unread', 'Unread'], ['critical', 'Critical'], ['orders', 'Orders'], ['system', 'System']];
+    let current = 'all';
+    async function load() {
+      const d = await api(`/api/admin/notifications?tab=${current}&limit=100`);
+      v.innerHTML = `<section class="card">
+        <div class="row" style="justify-content:space-between;align-items:center"><div class="seg-tabs" role="tablist">${TABS_N.map(([k, label]) => `<button type="button" role="tab" class="btn ${k === current ? '' : 'ghost'} sm" aria-selected="${k === current}" data-ntab="${k}">${esc(label)}${k !== 'all' && d.counts[k] ? ` <span class="pill">${d.counts[k]}</span>` : ''}</button>`).join('')}</div>
+        <button type="button" class="btn ghost sm" data-nall ${d.counts.unread ? '' : 'disabled'}>Mark all as read</button></div>
+        <p class="muted small">Alerts from orders, product syncs, tasks and the server. A problem that repeats stays on one line with a count; when it is fixed it closes by itself.</p>
+        ${d.items.length ? `<ul class="notes">${d.items.map((n) => noteItem(n)).join('')}</ul>` : '<p class="muted">Nothing here.</p>'}
+        ${d.total > d.items.length ? `<p class="muted small">${d.items.length} / ${d.total}</p>` : ''}</section>`;
+    }
+    v.onclick = async (e) => {
+      const t = e.target.closest('[data-ntab]'); const r = e.target.closest('[data-note-read]'); const all = e.target.closest('[data-nall]'); const go = e.target.closest('[data-note-open]');
+      if (t) { current = t.dataset.ntab; await load(); }
+      else if (r) { await api(`/api/admin/notifications/${r.dataset.noteRead}/read`, 'POST'); await load(); window.__bell?.(); }
+      else if (all) { await api('/api/admin/notifications/read-all', 'POST', { tab: current }); await load(); window.__bell?.(); }
+      else if (go) { api(`/api/admin/notifications/${go.dataset.noteOpen}/read`, 'POST').then(() => window.__bell?.()).catch(() => {}); }
+    };
+    await load();
+  },
+  async tasks(v) {
+    const STATUS = [['pending', 'Pending'], ['in_progress', 'In progress'], ['blocked', 'Blocked'], ['completed', 'Completed']];
+    const PRIO = [['high', 'High'], ['medium', 'Medium'], ['low', 'Low']];
+    const KIND = [['', 'None'], ['order', 'Order'], ['product', 'Product'], ['supplier', 'Supplier'], ['other', 'Other']];
+    const FILTERS = [['open', 'Open'], ['overdue', 'Overdue'], ...STATUS, ['', 'All']];
+    let filter = 'open';
+    const label = (list, k) => (list.find(([x]) => x === k) || [k, k])[1];
+    const day = (t) => (t ? new Date(t).toLocaleDateString() : '');
+    async function load() {
+      const d = await api(`/api/admin/tasks?status=${filter}`);
+      const c = d.counts;
+      v.innerHTML = `<div class="kpis tasks-kpis">
+          <div class="kpi"><span>Open</span><b>${c.open}</b></div><div class="kpi"><span>In progress</span><b>${c.in_progress}</b></div>
+          <div class="kpi"><span>Blocked</span><b>${c.blocked}</b></div><div class="kpi ${c.overdue ? 'kpi-bad' : ''}"><span>Overdue</span><b>${c.overdue}</b></div></div>
+        <details class="card" ${d.total ? '' : 'open'}><summary><b>New task</b></summary>
+          <form id="tnew" class="task-form"><label class="field">Title<input name="title" required maxlength="160"></label>
+            <label class="field">Priority<select name="priority">${PRIO.map(([k, l]) => `<option value="${k}" ${k === 'medium' ? 'selected' : ''}>${esc(l)}</option>`).join('')}</select></label>
+            <label class="field">Due date<input name="due_at" type="date"></label>
+            <label class="field">Linked to<select name="ref_kind">${KIND.map(([k, l]) => `<option value="${k}">${esc(l)}</option>`).join('')}</select></label>
+            <label class="field">Reference (order ID, SKU, supplier)<input name="ref_id" maxlength="80"></label>
+            <label class="field wide">Notes<textarea name="notes" rows="2" maxlength="2000"></textarea></label>
+            <div class="wide"><button class="btn">Add task</button> <span class="err small" id="terr" role="alert"></span></div></form></details>
+        <section class="card"><div class="seg-tabs" role="tablist">${FILTERS.map(([k, l]) => `<button type="button" role="tab" class="btn ${k === filter ? '' : 'ghost'} sm" aria-selected="${k === filter}" data-tfilter="${k}">${esc(l)}</button>`).join('')}</div>
+        ${d.items.length ? `<ul class="tasks">${d.items.map((t) => `<li class="task st-${esc(t.status)} ${t.overdue ? 'overdue' : ''}" data-task="${esc(t.id)}">
+            <div class="task-main"><b>${esc(t.title)}</b>
+              <small class="muted"><span class="pill ${t.priority === 'high' ? 'bad' : t.priority === 'medium' ? 'warn' : ''}">${esc(label(PRIO, t.priority))}</span>
+              ${t.due_at ? `<span class="${t.overdue ? 'err' : ''}">${esc(KinanLang.t(t.overdue ? 'Overdue since' : 'Due'))} ${esc(day(t.due_at))}</span>` : ''}
+              ${t.ref ? `<span aria-hidden="true"> · </span><span>${esc(label(KIND, t.ref.kind))}</span> <code>${esc(t.ref.id)}</code>` : ''}<span aria-hidden="true"> · </span><span>${esc(KinanLang.t(t.source === 'system' ? 'Opened by the system' : 'Manual'))}</span></small>
+              ${t.notes ? `<p class="muted small task-notes">${esc(t.notes)}</p>` : ''}</div>
+            <div class="task-actions"><select aria-label="${esc(KinanLang.t('Status'))}" data-tstatus="${esc(t.id)}">${STATUS.map(([k, l]) => `<option value="${k}" ${k === t.status ? 'selected' : ''}>${esc(l)}</option>`).join('')}</select>
+              ${t.status !== 'completed' ? `<button type="button" class="btn ghost sm" data-tdone="${esc(t.id)}">Complete</button>` : ''}
+              ${t.source === 'manual' ? `<button type="button" class="btn ghost sm" data-tdel="${esc(t.id)}">Delete</button>` : ''}</div></li>`).join('')}</ul>` : '<p class="muted">No tasks here.</p>'}</section>`;
+      v.querySelector('#tnew').onsubmit = async (ev) => {
+        ev.preventDefault();
+        const f = Object.fromEntries(new FormData(ev.target));
+        try {
+          await api('/api/admin/tasks', 'POST', { title: f.title, priority: f.priority, notes: f.notes, due_at: f.due_at || null, ref: f.ref_kind ? { kind: f.ref_kind, id: f.ref_id } : null });
+          await load();
+        } catch (e) { v.querySelector('#terr').textContent = e.message; }
+      };
+      v.querySelectorAll('[data-tstatus]').forEach((sel) => { sel.onchange = async () => { await api(`/api/admin/tasks/${sel.dataset.tstatus}`, 'PATCH', { status: sel.value }).catch((e) => alert(e.message)); await load(); }; });
+    }
+    v.onclick = async (e) => {
+      const f = e.target.closest('[data-tfilter]'); const done = e.target.closest('[data-tdone]'); const del = e.target.closest('[data-tdel]');
+      if (f) { filter = f.dataset.tfilter; await load(); }
+      else if (done) { await api(`/api/admin/tasks/${done.dataset.tdone}`, 'PATCH', { status: 'completed' }).catch((err) => alert(err.message)); await load(); }
+      else if (del) { if (!confirm(KinanLang.t('Delete this task?'))) return; await api(`/api/admin/tasks/${del.dataset.tdel}`, 'DELETE').catch((err) => alert(err.message)); await load(); }
+    };
+    await load();
+  },
   async overview(v) {
     const startedView = renderSeq;
     const get = (path) => api(path, 'GET', undefined, AbortSignal.timeout(10000));
@@ -1112,35 +1251,27 @@ const VIEWS = {
       if (document.hidden || renderSeq !== startedView || !$('#live')) return;
       try { const l = await get('/api/admin/live'); if (renderSeq !== startedView) return; $('#lvShop').textContent = fmt(l.shop); $('#lvSeller').textContent = fmt(l.seller); $('#lvPeak').textContent = `Today's peak: ${l.peak_today.shop} shop · ${l.peak_today.seller} seller`; } catch { /* retry next time */ }
     };
-    const directory = `<section class="card" aria-labelledby="admin-directory-title">
-      <h2 id="admin-directory-title">Manage KINAN</h2>
-      <input class="admin-directory-search" type="search" aria-label="Find a section" placeholder="Find a section">
-      <div class="admin-directory">${NAV_GROUPS.map(([name, ids]) => {
-        const links = ids.filter((id) => id !== 'overview' && sectionLabel(id));
-        if (!links.length) return '';
-        return `<section data-directory-group="${esc(name)}"><h3>${adminLabel(name, name)}</h3><div class="admin-links">${links.map((id) =>
-          `<button type="button" class="btn ghost admin-link" data-go="${id}">${adminLabel(id, sectionLabel(id))}</button>`
-        ).join('')}${name === 'Orders & fulfilment' && isAdmin() ? `<a class="btn ghost admin-link" data-app-link href="/warehouse">${adminLabel('warehouse', 'Warehouse')}</a>` : ''}</div></section>`;
-      }).join('')}</div>
-      <p class="muted" role="status" data-directory-empty hidden>No matching sections</p>
-    </section>`;
-    v.innerHTML = `<div class="today"></div><div class="overview-data"><p class="muted" role="status">Loading…</p></div>${directory}`;
-    const search = v.querySelector('.admin-directory-search');
-    const groups = [...v.querySelectorAll('[data-directory-group]')];
-    search.addEventListener('input', () => {
-      const terms = navText(search.value).trim().split(/\s+/).filter(Boolean);
-      groups.forEach((group) => {
-        const links = [...group.querySelectorAll('.admin-link')];
-        links.forEach((link) => {
-          const key = link.dataset.go;
-          const name = group.dataset.directoryGroup;
-          const haystack = navText(key, link.textContent, name, KinanLang.t(name), NAV_KEYWORDS[key]);
-          link.hidden = !terms.every((term) => haystack.includes(term));
-        });
-        group.hidden = links.every((link) => link.hidden);
+    // The landing view: today's status, what needs action, the numbers, recent activity. Sections live in the sidebar.
+    v.innerHTML = `<div class="today"></div>${isAdmin() ? '<div class="overview-action"></div>' : ''}<div class="overview-data"><p class="muted" role="status">Loading…</p></div>`;
+    if (isAdmin()) {
+      const box = v.querySelector('.overview-action');
+      Promise.all([get('/api/admin/notifications?tab=critical&limit=5'), get('/api/admin/tasks?status=open'), get('/api/admin/notifications?tab=all&limit=6')]).then(([crit, tasks, recent]) => {
+        if (renderSeq !== startedView) return;
+        const urgentTasks = tasks.items.filter((t) => t.overdue || t.priority === 'high').slice(0, 5);
+        const critOpen = crit.items.filter((n) => !n.is_read);
+        box.innerHTML = `<div class="overview-priority">
+          <section class="card"><h2>Needs action</h2>
+            ${critOpen.length || urgentTasks.length ? `<ul class="notes">${critOpen.map((n) => noteItem(n, { compact: true })).join('')}${urgentTasks.map((t) => `<li class="note unread p-${t.overdue ? 'critical' : 'warning'}"><span class="note-dot" aria-hidden="true"></span><div class="note-body"><b>${esc(t.title)}</b><small class="muted">${esc(KinanLang.t(t.overdue ? 'Overdue task' : 'High-priority task'))}</small></div><div class="note-actions"><button type="button" class="btn ghost sm" data-go="tasks">Open</button></div></li>`).join('')}</ul>` : '<p class="muted">Nothing urgent. ✅</p>'}
+            <div class="row"><button type="button" class="btn ghost sm" data-go="notifications">All notifications</button><button type="button" class="btn ghost sm" data-go="tasks">Tasks (${tasks.counts.open})</button></div></section>
+          <section class="card"><h2>Recent activity</h2>${recent.items.length ? `<ul class="notes">${recent.items.map((n) => noteItem(n, { compact: true })).join('')}</ul>` : '<p class="muted">No recent activity.</p>'}</section></div>`;
+      }).catch(() => { box.innerHTML = ''; });
+      box.addEventListener('click', async (e) => {
+        const read = e.target.closest('[data-note-read]');
+        if (!read) return;
+        await api(`/api/admin/notifications/${read.dataset.noteRead}/read`, 'POST').catch(() => {});
+        read.closest('.note')?.classList.replace('unread', 'read'); read.remove(); window.__bell?.();
       });
-      v.querySelector('[data-directory-empty]').hidden = groups.some((group) => !group.hidden);
-    });
+    }
     const today = v.querySelector('.today');
     const data = v.querySelector('.overview-data');
     const tasks = [];
@@ -1449,10 +1580,9 @@ const VIEWS = {
         <label>Max price each<br><input id="toMax" type="number" step="0.5" value="5" style="width:80px"></label><label>Max days<br><input id="toDays" type="number" value="12" style="width:70px"></label>
         <label>Products<br><input id="toN" type="number" value="8" style="width:60px"></label><label>Type<br><select id="toDep"><option value="">Everything (mixed)</option><option value="electronics,phone">Electronics &amp; phone</option><option value="electronics">Electronics only</option><option value="phone">Phone accessories</option><option value="home-kitchen">Home &amp; kitchen</option><option value="beauty">Beauty</option></select></label><button class="btn" id="toGo">Find products</button></div><div id="toOut"></div></div>
       <div class="card" id="gpsrcard"><h2>Product safety (EU GPSR)</h2><p class="muted">Loading…</p></div>
-      <div class="card" id="tgcard"><h2>Telegram</h2><p class="muted">Loading…</p></div>
+      <div class="card"><h2>Telegram</h2><p class="muted">Alerts and the daily report are set up in <button type="button" class="btn ghost sm" data-go="settings">Settings</button>.</p></div>
       <div class="card" id="xmascard"><h2>🎄 Christmas Shop</h2><p class="muted">Loading…</p></div>`;
     gpsrCard();
-    tgCard();
     $('#toGo').onclick = async () => {
       const o = $('#toOut'); o.innerHTML = '<p class="muted">Looking…</p>';
       try {

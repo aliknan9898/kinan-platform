@@ -287,7 +287,11 @@ function throttleLight(req) {
 
 /** Server errors reach the owner on Telegram, at most one every 10 minutes. */
 let lastErrAlert = 0;
-function errorAlert(text) { if (Date.now() - lastErrAlert < 10 * 60e3) return; lastErrAlert = Date.now(); require('./push').telegram(`🔴 Kinan server error\n${String(text).slice(0, 400)}`); }
+function errorAlert(text) {
+  // The bell keeps one line per error message (counted), whatever the Telegram limit
+  try { require('./services/adminNotifications').notify({ type: 'system', priority: 'critical', title: 'Server error', message: String(text).slice(0, 400), action_url: '/admin#section/system-health', key: `error:${String(text).slice(0, 120)}` }); } catch { /* the feed must never break error handling */ }
+  if (Date.now() - lastErrAlert < 10 * 60e3) return; lastErrAlert = Date.now(); require('./push').telegram(`🔴 Kinan server error\n${String(text).slice(0, 400)}`);
+}
 process.on('unhandledRejection', (e) => { console.error('[unhandled]', e?.message || e); errorAlert(`Unhandled: ${e?.message || e}`); require('./sentry').captureException(e, { tags: { kind: 'unhandledRejection' } }); });
 // best effort: the process may exit before the report leaves (behaviour on a crash is unchanged)
 process.on('uncaughtExceptionMonitor', (e) => { require('./sentry').captureException(e, { tags: { kind: 'uncaughtException' } }); });
@@ -331,7 +335,10 @@ r('POST', '/api/auth/register', null, async ({ req }) => {
   const out = auth.register({ ...(await readJson(req)), lang: reqLang(req), ip: ip });
   list.push(now); signups.set(ip, list);
   if (signups.size > 5000) for (const [k, v] of signups) if (!v.some((t) => now - t < 3600e3)) signups.delete(k);
-  if (out?.role === 'seller' || out?.user?.role === 'seller') require('./push').telegram(`🏪 New seller signed up — approve them in the admin dashboard\n${config.publicBaseUrl}/admin`);
+  if (out?.role === 'seller' || out?.user?.role === 'seller') {
+    require('./push').telegram(`🏪 New seller signed up — approve them in the admin dashboard\n${config.publicBaseUrl}/admin`);
+    try { require('./services/adminNotifications').notify({ type: 'task', priority: 'warning', title: 'New seller to approve', message: 'A seller signed up and is waiting for approval.', action_url: '/admin#section/sellers', key: 'sellers:new' }); } catch { /* optional */ }
+  }
   return out;
 });
 // SameSite=Lax so the cookie is kept after the redirect back from Google; still not sent on cross-site POSTs.
@@ -1308,7 +1315,16 @@ r('GET', '/api/admin/media', ADMIN, async () => require('./services/media').stat
 r('GET', '/api/admin/telegram', ADMIN, async () => require('./services/telegram').status());
 r('POST', '/api/admin/telegram/check', ADMIN, async () => { await require('./services/telegram').poll(); return require('./services/telegram').status(); });
 r('POST', '/api/admin/telegram/test', ADMIN, async () => require('./services/telegram').test());
-r('POST', '/api/admin/telegram/report', ADMIN, async () => { const p = require('./push'); if (!p.tgOn()) throw httpError(409, 'Telegram is not linked yet'); p.telegram(require('./services/telegram').report()); return { sent: true }; });
+r('POST', '/api/admin/telegram/report', ADMIN, async () => require('./services/telegram').sendReport());
+// Admin operations centre: notification feed (bell + Notifications view) and the task queue
+r('GET', '/api/admin/notifications', ADMIN, async ({ url }) => require('./services/adminNotifications').list({ tab: url.searchParams.get('tab') || 'all', limit: url.searchParams.get('limit'), before: url.searchParams.get('before') }));
+r('GET', '/api/admin/notifications/summary', ADMIN, async () => require('./services/adminNotifications').summary());
+r('POST', '/api/admin/notifications/read-all', ADMIN, async ({ req }) => require('./services/adminNotifications').markAllRead(await readJson(req)));
+r('POST', '/api/admin/notifications/:id/read', ADMIN, async ({ params }) => require('./services/adminNotifications').markRead(params.id));
+r('GET', '/api/admin/tasks', ADMIN, async ({ url }) => require('./services/adminTasks').list({ status: url.searchParams.get('status') || '', priority: url.searchParams.get('priority') || '', source: url.searchParams.get('source') || '' }));
+r('POST', '/api/admin/tasks', ADMIN, async ({ req, user }) => require('./services/adminTasks').create(await readJson(req), user));
+r('PATCH', '/api/admin/tasks/:id', ADMIN, async ({ req, user, params }) => require('./services/adminTasks').update(params.id, await readJson(req), user));
+r('DELETE', '/api/admin/tasks/:id', ADMIN, async ({ params }) => require('./services/adminTasks').remove(params.id));
 r('POST', '/api/admin/telegram/unlink', ADMIN, async () => require('./services/telegram').unlink());
 r('GET', '/api/admin/gpsr', ADMIN, async () => require('./services/gpsr').status());
 r('PUT', '/api/admin/gpsr', ADMIN, async ({ req }) => require('./services/gpsr').save(await readJson(req)));
@@ -2249,6 +2265,8 @@ function startJobs() {
   setTimeout(() => sourceAliExpress().catch(() => {}), 4 * 60e3).unref?.();
   every(15 * 60e3, sourceAliExpress);
   every(5 * 60e3, () => require('./services/deals').tick());
+  // Operations centre: alerts and system tasks follow the exceptions queue (one per cause, closed when it is fixed)
+  every(5 * 60e3, async () => { const items = require('./services/exceptions').collect(); require('./services/adminNotifications').syncFromExceptions(items); require('./services/adminTasks').syncFromExceptions(items); });
   every(60e3, () => require('./services/telegram').tick()); // link the owner's Telegram; morning report // today's deals: new ones at midnight (Malta)
   setTimeout(() => require('./services/deals').tick().catch(() => {}), 20e3); // abandoned cart: after 1 hour, then after a day with a code
   every(3600e3, async () => { if (new Date().getUTCHours() === 2) await ops.dailyBackup(); });

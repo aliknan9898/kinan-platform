@@ -51,8 +51,9 @@ test('Telegram: link with the one-time code only, then a morning report once a d
   await wait();
   const rep = sent[sent.length - 1].text;
   assert.match(rep, /Kinan — 2026-11-20/);
-  assert.match(tg.report(), /1 paid order\(s\), 25 .* \(1 from eBay\)/);
+  assert.match(tg.report(), /Paid orders: <b>1<\/b> \(1 from eBay\)/);
   assert.match(rep, /Product safety \(GPSR\)/);
+  assert.strictEqual(sent[sent.length - 1].parse_mode, 'HTML', 'the report is formatted');
   await wait();
   // a report Telegram did not take is tried again later the same day (not lost until tomorrow)
   const nextDay = (h, m = 5) => Date.UTC(2026, 10, 21, h - 1, m);
