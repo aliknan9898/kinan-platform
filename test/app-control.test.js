@@ -41,6 +41,37 @@ test('checkout pause holds only paying; sign-up pause holds only new accounts', 
   C.set({ checkout: true, signups: true }, admin);
 });
 
+test('checkout pause also holds Kinan Ship bookings; staff and price checks pass', () => {
+  C.set({ checkout: false }, admin);
+  assert.strictEqual(C.gate('POST', '/api/ship/bookings', buyer).kind, 'checkout');
+  assert.strictEqual(C.gate('POST', '/api/ship/bookings/shb_1/demo-pay', buyer).kind, 'checkout');
+  assert.strictEqual(C.gate('POST', '/api/ship/quotes', buyer), null, 'comparing prices stays open');
+  assert.strictEqual(C.gate('GET', '/api/ship/bookings/shb_1', buyer), null, 'a booking can still be followed');
+  assert.strictEqual(C.gate('POST', '/api/ship/bookings', staff), null, 'staff are never held');
+  C.set({ checkout: true }, admin);
+});
+
+test('a pause answers with an Arabic copy for the apps', async () => {
+  C.set({ checkout: false }, admin);
+  const r = await fetch(base + '/api/ship/bookings', { method: 'POST', headers: { 'content-type': 'application/json' }, body: '{}' });
+  assert.strictEqual(r.status, 503);
+  const body = await r.json();
+  assert.strictEqual(body.paused, 'checkout');
+  assert.match(body.error, /paused/);
+  assert.match(body.error_ar, /متوقفة/);
+  C.set({ checkout: true }, admin);
+});
+
+test('public config lists the Kinan Ship download links only when they are https', async (t) => {
+  const old = [process.env.SHIP_ANDROID_URL, process.env.SHIP_IOS_URL];
+  t.after(() => { for (const [k, v] of [['SHIP_ANDROID_URL', old[0]], ['SHIP_IOS_URL', old[1]]]) if (v === undefined) delete process.env[k]; else process.env[k] = v; });
+  process.env.SHIP_ANDROID_URL = 'https://play.google.com/store/apps/details?id=example';
+  process.env.SHIP_IOS_URL = 'http://not-secure.example';
+  const links = (await (await fetch(base + '/api/config/public')).json()).app_links;
+  assert.strictEqual(links.ship_android, 'https://play.google.com/store/apps/details?id=example');
+  assert.strictEqual(links.ship_ios, undefined);
+});
+
 test('validation and the maintenance page', () => {
   assert.throws(() => C.set({ shop: 'closed' }, admin), /open or maintenance/);
   assert.throws(() => C.set({ until: 'not a date' }, admin), /valid date/);
