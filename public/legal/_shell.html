@@ -14,10 +14,11 @@
   .doc h2 { font-size: 19px; margin: 30px 0 8px; }
   .doc p, .doc li { color: var(--ink-2); line-height: 1.65; }
   .doc p + p { margin-top: 10px; }
-  .doc ul { padding-left: 20px; margin: 8px 0; }
+  .doc ul { padding-inline-start: 20px; margin: 8px 0; }
+  .doc p, .doc li, .doc h2, .doc h3 { max-width: 68ch; }
   .doc li { margin: 4px 0; }
   .doc .meta { color: var(--muted); font-size: 14px; }
-  .doc table { margin: 10px 0; }
+  .doc table { margin: 10px 0; display: block; max-width: 100%; overflow-x: auto; }
   .legalnav { display: flex; gap: 6px 16px; flex-wrap: wrap; font-size: 14px; margin-top: 8px; }
   .legalnav a { color: var(--muted); }
   .legalnav a[aria-current] { color: var(--ink); font-weight: 600; text-decoration: none; }

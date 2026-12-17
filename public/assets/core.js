@@ -206,6 +206,12 @@ const LOC_IC = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strok
 const SEARCH_IC = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>';
 const markets = () => (cfg.countries || []).map(([code, en, ar, region]) => ({ code, en, ar: ar || en, region: region || 'other' }));
 const marketName = (code) => { const m = markets().find((x) => x.code === code); return m ? (KinanLang.lang === 'ar' ? m.ar : m.en) : code; };
+/** The confirmed delivery country (a two-letter code, nothing personal) for the server, so a product page can
+ *  arrive with its prices for that country already in it. */
+function countryCookie(code) {
+  const secure = location.protocol === 'https:' ? '; Secure' : '';
+  document.cookie = /^[A-Z]{2}$/.test(code || '') ? `kn_cc=${code}; Path=/; Max-Age=31536000; SameSite=Lax${secure}` : `kn_cc=; Path=/; Max-Age=0; SameSite=Lax${secure}`;
+}
 const DeliveryCountry = {
   KEY: 'kinan_country',
   get: () => confirmedCountry(),
@@ -215,6 +221,7 @@ const DeliveryCountry = {
     const prev = DeliveryCountry.get();
     try { localStorage.setItem(DeliveryCountry.KEY, JSON.stringify({ code, at: Date.now(), v: 1 })); } catch {}
     window.KinanCountry = code;
+    countryCookie(code);
     Locale.set({ country: code });
     if (me && me.role === 'buyer' && me.delivery_country !== code) { me.delivery_country = code; api('/api/buyer/profile', 'PATCH', { delivery_country: code }).catch(() => {}); }
     api('/api/country/confirm', 'POST', { country: code }).catch(() => {});
@@ -1013,6 +1020,13 @@ const Pdp = (() => {
     remember(p) { if (p && p.id) cards.set(p.id, p); },
     card: (id) => cards.get(id) || null,
     fresh(id) { const h = cache.get(key(id)); return h && Date.now() - h.at < FRESH ? h.data : null; },
+    /** Product data the server put in the page for the same delivery country (see embeddedProduct in server.js). */
+    embedded(id) {
+      const el = document.getElementById('kn-pdp');
+      if (!el || el.dataset.cc !== (window.KinanCountry || '')) return null;
+      el.remove(); // used once: later visits to other products go through the API
+      try { const d = JSON.parse(el.textContent); return d && d.id === id ? put(id, d) : null; } catch { return null; }
+    },
     load: (id) => fetchOne(id, false),
     prefetch(id, urgent) {
       if (!id || String(id).startsWith('lyo_') || navigator.connection?.saveData) return;
@@ -1480,7 +1494,7 @@ async function photoItemPage(ref) {
   const note = (text, kind = 'muted') => { const el = $('#photonote'); if (el) el.innerHTML = text ? `<span class="${kind}">${esc(KinanLang.t(text))}</span>` : ''; };
   const paint = () => {
     const img = optImg && sku.image ? sku.image : p.images[imgIdx];
-    $('#mainimg').innerHTML = img ? K.img(img, 640, `alt="${esc(p.title)}"`) : noImg;
+    $('#mainimg').innerHTML = img ? K.img(img, 640, `alt="${esc(p.title)}" fetchpriority="high" decoding="async"`) : noImg;
     $$('.thumbs button').forEach((b) => b.classList.toggle('on', Number(b.dataset.i) === imgIdx));
     $$('#variants button').forEach((b) => b.classList.toggle('on', b.dataset.sku === sku.id));
     $('#price').innerHTML = sku.price_status === 'ready'
@@ -1658,6 +1672,7 @@ function wireInstall() {
   DeliveryCountry.migrate();
   if (!DeliveryCountry.get() && sessionReady) { await Promise.race([sessionReady, new Promise((r) => setTimeout(r, 1500))]); DeliveryCountry.migrate(); }
   window.KinanCountry = DeliveryCountry.get() || undefined;
+  countryCookie(window.KinanCountry);
   renderCountryChip();
   const catalogRoute = () => /^#?\/?(?:$|search\/|c\/|x\/|p\/|deals|s\/)/.test((location.hash || '#/').replace(/^#/, '#'));
   $('#foot').innerHTML = K.footer(cfg.operator);
