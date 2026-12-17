@@ -15,6 +15,7 @@ async function requestPage() {
   const list = await api('/api/buyer/requests');
   const loc = Locale.get();
   $('#view').innerHTML = `<div class="pagehead"><div><a class="back" href="#/">${ICONS.back} Shop</a><h1 style="margin-top:6px">Buy for me</h1><p class="muted">Paste a product link from a supported marketplace. We buy it, check it at our China warehouse and ship it to you.</p></div></div>
+    <ol class="bfm-steps" aria-label="${esc(KinanLang.t('How Buy for me works'))}">${[['Paste a link', 'From a supported marketplace or the Share text.'], ['Get a price first', 'We confirm the final price, usually within a day.'], ['We buy, check and ship', 'Pay only if you accept. Tracking is included.']].map(([b, t], i) => `<li><span class="bfm-n" aria-hidden="true">${i + 1}</span><span><b>${esc(KinanLang.t(b))}</b><small>${esc(KinanLang.t(t))}</small></span></li>`).join('')}</ol>
     <div class="two"><form class="panel stack" id="rf" autocomplete="off">
       <label class="field">Product link<textarea name="link" rows="3" placeholder="Paste the link or the text copied when you tap Share" required></textarea></label>
       <div id="plat" class="small"></div>

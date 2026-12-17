@@ -199,7 +199,7 @@ function account(openSection = '') {
     account('preferences');
     view.querySelector(`#curbox [data-cur="${b.dataset.cur}"]`)?.focus({ preventScroll: true });
   });
-  view.querySelector('#acassist')?.addEventListener('click', (e) => { e.preventDefault(); document.getElementById('asbtn')?.click(); });
+  view.querySelector('#acassist')?.addEventListener('click', (e) => { e.preventDefault(); toggleAssist(true); });
   view.querySelector('#out').onclick = async () => { if (K.inApp) await K.disablePush().catch(() => {}); await api('/api/auth/logout', 'POST').catch(() => {}); me = null; toast('Signed out'); location.hash = '#/'; };
   wireInstall();
 }
