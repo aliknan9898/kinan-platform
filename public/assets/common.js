@@ -168,6 +168,12 @@ const K = (() => {
     if (!a) return;
     consentConfig = a;
     document.querySelectorAll('[data-cookie-settings]').forEach((b) => { b.hidden = false; });
+    // "Cookie settings" on the legal pages (which run no scripts) links here with ?cookie-settings=1: ask again
+    const q = new URLSearchParams(location.search);
+    if (q.has('cookie-settings')) {
+      try { localStorage.removeItem('kinan_consent'); } catch {}
+      q.delete('cookie-settings'); history.replaceState(null, '', location.pathname + (q.toString() ? `?${q}` : '') + location.hash);
+    }
     const c = consent();
     if (c === 'yes') return startAnalytics(a);
     if (c === 'no' || document.getElementById('kinan-consent')) return;
