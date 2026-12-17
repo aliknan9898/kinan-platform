@@ -451,7 +451,7 @@ body.kn-lock { overflow: hidden; }
 /* 12. Toast and FAB dock — stacked above the tab bar and any sticky CTA */
 .kn-toast { position: fixed; z-index: var(--z-toast); inset-inline: var(--space-4); inset-block-end: calc(var(--tabbar-h) + var(--sticky-cta-h, 0px) + 12px + env(safe-area-inset-bottom)); margin-inline: auto; max-width: 480px; display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); padding-block: var(--space-2); padding-inline: var(--space-4); border-radius: var(--r-md); background: var(--ink); color: var(--surface); box-shadow: var(--shadow-md); font-size: var(--text-sm); }
 .kn-toast[hidden] { display: none; }
-.kn-toast__act { background: none; border: 0; color: var(--marigold); font: 700 var(--text-sm) var(--font-body); min-height: var(--touch-min); cursor: pointer; }
+.kn-toast__act { background: none; border: 0; color: var(--marigold-soft); font: 700 var(--text-sm) var(--font-body); min-height: var(--touch-min); cursor: pointer; }
 :root[data-theme="dark"] .kn-toast__act { color: var(--jade); }
 .kn-fab-dock { position: fixed; z-index: var(--z-fab); inset-inline-end: var(--space-4); inset-block-end: calc(var(--tabbar-h) + 12px + env(safe-area-inset-bottom)); display: grid; justify-items: end; gap: var(--space-2); }
 .kn-fab-dock.is-raised { inset-block-end: calc(var(--tabbar-h) + var(--sticky-cta-h, 72px) + 12px + env(safe-area-inset-bottom)); }
