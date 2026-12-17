@@ -66,3 +66,20 @@ test('Kinan store: run by the owner and store staff, money stays with the owner'
   assert.strictEqual(catalog.logoUrl({ id: 's', shop_name: 'X' }), null);
   assert.strictEqual(catalog.logoUrl(db.sellers.get(store.id)), '/assets/logo-main.png');
 });
+
+test('the owner’s Gmail with a seller account (personal shop) opens the Kinan store, not that shop', () => {
+  const store = auth.kinanStore();
+  const u = db.users.insert({ email: 'owner@x.com', name: 'Owner', role: 'seller', status: 'active', pass: null, google_sub: 'g-owner-seller' });
+  const personal = db.sellers.insert({ user_id: u.id, shop_name: 'Personal shop', status: 'active' });
+  db.users.update(u.id, { seller_id: personal.id });
+  const pub = auth.publicUser(db.users.get(u.id));
+  assert.strictEqual(pub.owner, true);
+  const ctx = auth.requireRole(pub, 'seller');
+  assert.strictEqual(ctx.seller.id, store.id, 'Seller Center (website and app) runs the Kinan store');
+  assert.strictEqual(ctx.user.seller_id, store.id);
+  // A normal seller still gets their own shop
+  const other = db.users.insert({ email: 'shop@x.com', name: 'Shop', role: 'seller', status: 'active', pass: null });
+  const own = db.sellers.insert({ user_id: other.id, shop_name: 'Own', status: 'active' });
+  db.users.update(other.id, { seller_id: own.id });
+  assert.strictEqual(auth.requireRole(auth.publicUser(db.users.get(other.id)), 'seller').seller.id, own.id);
+});
