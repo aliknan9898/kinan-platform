@@ -135,7 +135,7 @@ const K = (() => {
     const o = op && typeof op === 'object' ? { ...COMPANY, ...Object.fromEntries(Object.entries(op).filter(([, v]) => v)) } : { ...COMPANY, ...(op ? { name: op } : {}) };
     const owner = o.name;
     const social = SOCIAL.map(([n, u, d]) => `<a href="${u}" target="_blank" rel="noopener" aria-label="Kinan on ${n}" title="${n}"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg></a>`).join('');
-    return `<footer class="sitefoot"><div class="wrap"><nav class="social" aria-label="Follow Kinan">${social}</nav><nav aria-label="Legal"><a href="/#/track">Track order</a><a href="/catalogue">Catalogue</a><a href="/">About kinan</a><a href="/terms">Terms</a><a href="/seller-terms">Seller Terms</a><a href="/privacy">Privacy</a><a href="/legal">Legal notice</a></nav>
+    return `<footer class="sitefoot"><div class="wrap"><nav class="social" aria-label="Follow Kinan">${social}</nav><nav aria-label="Legal"><a href="/#/track">Track order</a><a href="/catalogue">Catalogue</a><a href="/">About kinan</a><a href="/terms">Terms</a><a href="/seller-terms">Seller Terms</a><a href="/shipping">Shipping</a><a href="/refunds">Returns</a><a href="/privacy">Privacy</a><a href="/legal">Legal notice</a><a href="/contact">Contact</a><button type="button" class="linkbtn" data-cookie-settings hidden>Cookie settings</button></nav>
       <p>© ${new Date().getFullYear()} ${esc(owner)}. All rights reserved. Kinan is a trading name of ${esc(owner)}.</p>${o.company_number ? `<p class="small">${esc(`Registered in ${o.registered_in}, company no. ${o.company_number}. Registered office: ${o.address}.`)}</p>` : ''}</div></footer>`;
   }
 
@@ -155,14 +155,25 @@ const K = (() => {
     if (a.tiktok) { const t = window.ttq = window.ttq || []; ['page', 'track', 'identify'].forEach((m) => { t[m] = function () { t.push([m].concat([].slice.call(arguments))); }; }); loadScript(`https://analytics.tiktok.com/i18n/pixel/events.js?sdkid=${a.tiktok}&lib=ttq`); t.page(); }
   }
   /** Shows the cookie choice once (EU rules); starts analytics only if accepted. */
-  function analyticsConsent(a) {
+  let consentConfig = null;
+  // The footer's "Cookie settings" lets a visitor change their answer later (a reload drops tools already loaded).
+  document.addEventListener('click', (e) => {
+    const b = e.target.closest && e.target.closest('[data-cookie-settings]');
+    if (!b || !consentConfig) return;
+    const was = consent();
+    try { localStorage.removeItem('kinan_consent'); } catch {}
+    analyticsConsent(consentConfig, () => { if (was === 'yes' && consent() !== 'yes') location.reload(); });
+  });
+  function analyticsConsent(a, after) {
     if (!a) return;
+    consentConfig = a;
+    document.querySelectorAll('[data-cookie-settings]').forEach((b) => { b.hidden = false; });
     const c = consent();
     if (c === 'yes') return startAnalytics(a);
     if (c === 'no' || document.getElementById('kinan-consent')) return;
     const el = document.createElement('div'); el.id = 'kinan-consent'; el.className = 'consent';
     el.innerHTML = '<p>We use cookies to understand how Kinan is used and to improve it. <a href="/privacy" target="_blank">Privacy</a></p><div class="row"><button class="btn sm" data-c="yes" type="button">Accept</button><button class="btn sm ghost" data-c="no" type="button">Only necessary</button></div>';
-    el.querySelectorAll('[data-c]').forEach((b) => b.onclick = () => { try { localStorage.setItem('kinan_consent', b.dataset.c); } catch {} el.remove(); if (b.dataset.c === 'yes') startAnalytics(a); });
+    el.querySelectorAll('[data-c]').forEach((b) => b.onclick = () => { try { localStorage.setItem('kinan_consent', b.dataset.c); } catch {} el.remove(); if (b.dataset.c === 'yes') startAnalytics(a); if (after) after(); });
     document.body.append(el);
   }
   /** Shop events → whichever tools are loaded. name: view_item | add_to_cart | begin_checkout | purchase */

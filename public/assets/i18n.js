@@ -34,6 +34,8 @@
 
   var AR = {
     'Weekly catalogue': 'الكتالوج الأسبوعي',
+    'Skip to main content': 'انتقل إلى المحتوى الرئيسي', 'You are offline — showing what was already loaded': 'أنت غير متصل — نعرض ما تم تحميله مسبقًا',
+    'Contact': 'تواصل معنا', 'Cookie settings': 'إعدادات ملفات تعريف الارتباط',
     'Latest arrivals and the most ordered products.': 'أحدث المنتجات والأكثر طلبًا.',
     'Latest arrivals': 'وصل حديثًا',
     'Most ordered': 'الأكثر طلبًا',

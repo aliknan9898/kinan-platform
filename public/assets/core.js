@@ -462,6 +462,14 @@ function lazyRoute(name) {
   return lazyChunks.get(name);
 }
 
+document.addEventListener('click', (e) => {
+  if (!e.target.closest || !e.target.closest('[data-skip]')) return;
+  e.preventDefault();
+  const main = $('#view'); main.setAttribute('tabindex', '-1'); main.focus();
+});
+const syncOffline = () => { const bar = $('#offline'); if (bar) bar.hidden = navigator.onLine !== false; };
+window.addEventListener('online', syncOffline); window.addEventListener('offline', syncOffline); syncOffline();
+
 const routes = [
   [/^#\/?$/, home], [/^#\/search\/(.+)$/, (q) => home(decodeURIComponent(q))], [/^#\/s\/([\w-]+)$/, shopPage],
   [/^#\/p\/([\w-]+)$/, product], [/^#\/cart$/, cart], [/^#\/add\/(.+)$/, addLink], [/^#\/checkout$/, checkout], [/^#\/pay\/([\w-]+)$/, pay],
@@ -1071,14 +1079,14 @@ async function fillSeen(el, skip) {
 // ---------- shopping assistant ----------
 const Assist = { msgs: [], open: false, busy: false };
 function assistantButton() {
-  if (!cfg.ai || document.getElementById('asbtn')) return;
-  document.body.insertAdjacentHTML('beforeend', `<button id="asbtn" class="asbtn" type="button" aria-label="${KinanLang.t('Shopping assistant')}">✨</button>
-    <div id="aspanel" class="aspanel" hidden role="dialog" aria-label="${KinanLang.t('Shopping assistant')}">
+  if (!cfg.ai || document.getElementById('aspanel')) return;
+  // Opened from the help dock (helpDock) — one floating button instead of two stacked ones.
+  document.body.insertAdjacentHTML('beforeend', `<div id="aspanel" class="aspanel" hidden role="dialog" aria-label="${KinanLang.t('Shopping assistant')}">
       <div class="ashead"><b>✨ ${KinanLang.t('Shopping assistant')}</b><button type="button" id="asclose" aria-label="Close">×</button></div>
       <div class="asbody" id="asbody"></div>
       <form class="asform" id="asform"><input name="m" maxlength="600" autocomplete="off" placeholder="${KinanLang.t('e.g. a gift for my mum under €30')}" required><button class="btn" aria-label="Send">➤</button></form>
     </div>`);
-  $('#asbtn').onclick = () => { Assist.open = !Assist.open; $('#aspanel').hidden = !Assist.open; if (Assist.open) { renderAssist(); $('#asform').m.focus(); } };
+
   $('#asclose').onclick = () => { Assist.open = false; $('#aspanel').hidden = true; };
   $('#asform').onsubmit = async (e) => {
     e.preventDefault(); if (Assist.busy) return;
@@ -1090,6 +1098,21 @@ function assistantButton() {
     } catch (err) { Assist.msgs.push({ role: 'assistant', text: err.message, items: [] }); }
     Assist.busy = false; renderAssist();
   };
+}
+function toggleAssist(open = !Assist.open) {
+  if (!$('#aspanel')) return;
+  Assist.open = open; $('#aspanel').hidden = !open;
+  if (open) { renderAssist(); $('#asform').m.focus(); }
+}
+// Help dock: the assistant and WhatsApp behind one button; hidden on checkout and payment, raised on product and cart.
+function helpDock() {
+  const wa = cfg.whatsapp ? `https://wa.me/${cfg.whatsapp}?text=${encodeURIComponent('Hello Kinan')}` : '';
+  if ((!cfg.ai && !wa) || document.querySelector('.kn-fab-dock') || !window.KinanUI) return;
+  document.body.insertAdjacentHTML('beforeend', KinanUI.renderFabDock({ lang: KinanLang.lang, whatsappUrl: wa, assistant: !!cfg.ai }));
+  const dock = document.querySelector('.kn-fab-dock');
+  KinanUI.bindFabDock(dock);
+  dock.addEventListener('click', (e) => { if (e.target.closest('[data-open-assistant]')) toggleAssist(true); });
+  window.addEventListener('hashchange', () => { if (KinanUI.fabHiddenFor(location.hash)) toggleAssist(false); });
 }
 function renderAssist() {
   const b = $('#asbody'); if (!b) return;
@@ -1551,8 +1574,8 @@ function wireInstall() {
   const catalogRoute = () => /^#?\/?(?:$|search\/|c\/|x\/|p\/|deals|s\/)/.test((location.hash || '#/').replace(/^#/, '#'));
   $('#foot').innerHTML = K.footer(cfg.operator);
   K.analyticsConsent(cfg.analytics);
-  if (cfg.whatsapp) { const a = document.createElement('a'); a.className = 'wafab'; a.href = `https://wa.me/${cfg.whatsapp}?text=${encodeURIComponent('Hello Kinan')}`; a.target = '_blank'; a.rel = 'noopener'; a.setAttribute('aria-label', 'WhatsApp'); a.innerHTML = WA; document.body.append(a); }
   assistantButton();
+  helpDock();
   if (loginError) {
     if (sessionReady) await sessionReady;
     signin(encodeURIComponent('/'), 'in', loginError);

@@ -124,10 +124,10 @@
     `<section class="kn-empty" role="status"><div class="kn-empty__ico" aria-hidden="true">${esc(icon)}</div><h2 class="kn-empty__title">${esc(title)}</h2>${desc ? `<p class="kn-empty__desc">${esc(desc)}</p>` : ''}${actionsHtml ? `<div class="kn-empty__actions">${actionsHtml}</div>` : ''}</section>`;
 
   // 12. FAB dock (assistant + WhatsApp in one button). Hidden on checkout/pay routes.
-  const renderFabDock = ({ lang = 'en', whatsappUrl = '' } = {}) =>
+  const renderFabDock = ({ lang = 'en', whatsappUrl = '', assistant = true } = {}) =>
     '<div class="kn-fab-dock" data-state="closed"><div class="kn-fab-dock__menu" id="kn-fab-menu" hidden>'
-    + `<button type="button" class="kn-fab-item" data-open-assistant>${esc(t(lang, 'ask'))}</button>`
-    + (/^https:\/\//.test(whatsappUrl) ? `<a class="kn-fab-item" href="${esc(whatsappUrl)}" target="_blank" rel="noopener">${esc(t(lang, 'wa'))}</a>` : '')
+    + (assistant ? `<button type="button" class="kn-fab-item" data-open-assistant><span aria-hidden="true">✨</span> ${esc(t(lang, 'ask'))}</button>` : '')
+    + (/^https:\/\//.test(whatsappUrl) ? `<a class="kn-fab-item kn-fab-item--wa" href="${esc(whatsappUrl)}" target="_blank" rel="noopener">${esc(t(lang, 'wa'))}</a>` : '')
     + `</div><button type="button" class="kn-fab-dock__toggle" aria-expanded="false" aria-controls="kn-fab-menu" aria-label="${esc(t(lang, 'help'))}">?</button></div>`;
   const fabHiddenFor = (hash) => /^#\/(checkout|pay)(\/|$|\?)/.test(String(hash || ''));
   const fabRaisedFor = (hash) => /^#\/(p\/|cart(\/|$|\?))/.test(String(hash || ''));
@@ -186,6 +186,7 @@
     const menu = dock.querySelector('.kn-fab-dock__menu');
     const set = (open) => { dock.dataset.state = open ? 'open' : 'closed'; menu.hidden = !open; btn.setAttribute('aria-expanded', String(open)); };
     btn.addEventListener('click', () => set(menu.hidden));
+    menu.addEventListener('click', (e) => { if (e.target.closest('.kn-fab-item')) set(false); });
     d.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !menu.hidden) { set(false); btn.focus(); } });
     const sync = () => { const h = (typeof location !== 'undefined' && location.hash) || ''; dock.hidden = fabHiddenFor(h); dock.classList.toggle('is-raised', fabRaisedFor(h)); if (dock.hidden) set(false); };
     if (typeof window !== 'undefined') window.addEventListener('hashchange', sync);
