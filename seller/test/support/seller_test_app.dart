@@ -5,8 +5,11 @@ import 'dart:async';
 
 import 'package:dio/dio.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:kinan_seller/app.dart';
+import 'package:kinan_seller/features/auth/data/google_sign_in_links.dart';
+import 'package:kinan_seller/features/auth/seller_auth_module.dart';
 import 'package:kinan_seller/core/pdf_share.dart';
 import 'package:kinan_core/core/config/app_config.dart';
 import 'package:kinan_core/core/di/providers.dart';
@@ -20,6 +23,17 @@ import 'package:material_ui/material_ui.dart';
 
 import 'fake_http.dart';
 
+/// kinanseller:// links pushed by the test.
+class FakeSignInLinks implements SignInLinks {
+  final _c = StreamController<Uri>.broadcast();
+  Uri? initial;
+  void push(String link) => _c.add(Uri.parse(link));
+  @override
+  Future<Uri?> initialLink() async => initial;
+  @override
+  Stream<Uri> get links => _c.stream;
+}
+
 /// The real seller providers over a [FakeAdapter]: no network, no device storage.
 class SellerTestApp {
   SellerTestApp(
@@ -29,6 +43,7 @@ class SellerTestApp {
     String theme = 'light',
   }) : adapter = FakeAdapter(handler),
        tokens = InMemoryTokenStore(session) {
+    FlutterSecureStorage.setMockInitialValues({});
     container = ProviderContainer(
       overrides: [
         appConfigProvider.overrideWithValue(AppConfig.parse(flavor: 'prod', apiBaseUrl: 'https://kinan.shop')),
@@ -37,6 +52,11 @@ class SellerTestApp {
         tokenStoreProvider.overrideWithValue(tokens),
         profileCacheProvider.overrideWithValue(profile),
         openSitePageProvider.overrideWithValue((path) async => opened.add(path)),
+        signInLinksProvider.overrideWithValue(links),
+        openExternalProvider.overrideWithValue((url) async {
+          external.add(url);
+          return true;
+        }),
         pdfSharerProvider.overrideWithValue((bytes, name, _) async {
           if (String.fromCharCodes(bytes.take(5)) != '%PDF-') throw const NotAPdf();
           shared.add((name, bytes.length));
@@ -62,6 +82,11 @@ class SellerTestApp {
   final InMemoryTokenStore tokens;
   final String language;
   late final ProviderContainer container;
+
+  final links = FakeSignInLinks();
+
+  /// Pages opened outside the app (Google's sign-in).
+  final external = <Uri>[];
 
   /// Site pages the app asked the browser to open.
   final opened = <String>[];

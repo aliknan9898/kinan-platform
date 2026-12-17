@@ -1100,4 +1100,19 @@ class SellerLocalizationsAr extends SellerLocalizations {
 
   @override
   String get openKinanShop => 'متجر كنان';
+
+  @override
+  String get continueWithGoogle => 'المتابعة باستخدام Google';
+
+  @override
+  String get googleWaiting => 'أكمل الدخول عبر Google في المتصفح، وستعود إلى هنا تلقائيًا.';
+
+  @override
+  String get orEmail => 'أو بالبريد الإلكتروني وكلمة المرور';
+
+  @override
+  String get googleExpired => 'انتهت صلاحية رابط الدخول. حاول مرة أخرى.';
+
+  @override
+  String get googleNoSeller => 'لا يوجد حساب بائع لحساب Google هذا بعد. افتح متجرًا من الموقع أولًا.';
 }

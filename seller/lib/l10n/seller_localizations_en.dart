@@ -1107,4 +1107,19 @@ class SellerLocalizationsEn extends SellerLocalizations {
 
   @override
   String get openKinanShop => 'Kinan Shop';
+
+  @override
+  String get continueWithGoogle => 'Continue with Google';
+
+  @override
+  String get googleWaiting => 'Finish signing in with Google in the browser. You will come back here by yourself.';
+
+  @override
+  String get orEmail => 'Or with email and password';
+
+  @override
+  String get googleExpired => 'Sign-in link expired. Please try again.';
+
+  @override
+  String get googleNoSeller => 'This Google account has no seller account yet. Open a shop on the website first.';
 }

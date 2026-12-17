@@ -346,5 +346,10 @@
   "addProduct": "إضافة منتج",
   "importOnWeb": "استيراد من رابط مورد (على الموقع)",
   "orderCost": "التكلفة ¥{cost}",
-  "openKinanShop": "متجر كنان"
+  "openKinanShop": "متجر كنان",
+  "continueWithGoogle": "المتابعة باستخدام Google",
+  "googleWaiting": "أكمل الدخول عبر Google في المتصفح، وستعود إلى هنا تلقائيًا.",
+  "orEmail": "أو بالبريد الإلكتروني وكلمة المرور",
+  "googleExpired": "انتهت صلاحية رابط الدخول. حاول مرة أخرى.",
+  "googleNoSeller": "لا يوجد حساب بائع لحساب Google هذا بعد. افتح متجرًا من الموقع أولًا."
 }

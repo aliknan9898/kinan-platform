@@ -6,7 +6,7 @@
  * OAuth 2.0 authorization-code flow with state + nonce. The ID token comes straight from
  * Google's token endpoint over TLS, so its claims are trusted after checking iss/aud/exp/nonce.
  * Admin: only addresses on the allowlist (ADMIN_EMAIL / ADMIN_GOOGLE_EMAILS). Warehouse staff use passwords.
- * Kinan Ship app ("ship"): the same flow in the phone's browser, then a hand-back to the app instead of a cookie.
+ * Kinan Ship app ("ship") and the Seller app ("seller_app", kinanseller://signin): the same flow in the phone's browser, then a hand-back to the app instead of a cookie.
  * The app sends a PKCE challenge (S256) with /auth/google; the callback redirects to kinanship://signin with a one-time
  * code (2 minutes); the app trades code + verifier for a session at POST /api/auth/google/handoff. Another app that
  * catches the kinanship:// link cannot use the code without the verifier, which never leaves the Kinan Ship app.
@@ -22,7 +22,11 @@ const STATE_TTL = 10 * 60e3;
 const APPS = {
   shop: { role: 'buyer', home: '/' }, seller: { role: 'seller', home: '/seller' }, admin: { role: 'admin', home: '/admin' },
   ship: { role: 'buyer', home: 'kinanship://signin', handoff: true },
+  // The Seller app signs existing sellers in; new shops are opened on the website (identity checks, terms).
+  seller_app: { role: 'seller', home: 'kinanseller://signin', handoff: true, signInOnly: true },
 };
+/** Where an app's sign-in ends (also for errors before Google): the page, or the app's link. */
+const homeFor = (app) => (APPS[app] ? APPS[app].home : '/');
 const HANDOFF_TTL = 2 * 60e3;
 const CHALLENGE = /^[A-Za-z0-9_-]{43}$/; // base64url SHA-256, RFC 7636
 const VERIFIER = /^[A-Za-z0-9._~-]{43,128}$/;
@@ -90,6 +94,7 @@ function upsertUser(claims, app, lang) {
     if (!u.google_sub) u = db.users.update(u.id, { google_sub: claims.sub });
     return u;
   }
+  if (APPS[app].signInOnly) throw httpError(403, 'This email has no seller account yet — tap “Open a shop”');
   const name = String(claims.name || claims.given_name || email.split('@')[0]).slice(0, 80);
   u = db.users.insert({ email, name, role, status: 'active', pass: null, google_sub: claims.sub, avatar: claims.picture || null, lang: lang || (/^ar/i.test(String(claims.locale || '')) ? 'ar' : null) });
   if (role === 'seller') {
@@ -137,7 +142,7 @@ async function finish(code, st, home) {
   return { token, role: st.app === 'seller' ? 'seller' : 'buyer', redirect: `${home}${st.app === 'admin' ? '' : st.next || (st.app === 'shop' ? '#/' : '')}` };
 }
 
-/** Kinan Ship app: one-time code + PKCE verifier → { token, user }. */
+/** Kinan Ship / Seller app: one-time code + PKCE verifier → { token, user }. */
 function handoff({ code, verifier } = {}) {
   const id = `gh_${String(code || '').slice(0, 64)}`;
   const st = code && db.oauthStates.get(id);
@@ -151,4 +156,4 @@ function handoff({ code, verifier } = {}) {
   return createSession(u);
 }
 
-module.exports = { enabled, authorizeUrl, callback, handoff, safeNext, _upsertUser: upsertUser };
+module.exports = { enabled, homeFor, authorizeUrl, callback, handoff, safeNext, _upsertUser: upsertUser };

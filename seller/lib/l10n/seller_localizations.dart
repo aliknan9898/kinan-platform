@@ -2170,6 +2170,36 @@ abstract class SellerLocalizations {
   /// In en, this message translates to:
   /// **'Kinan Shop'**
   String get openKinanShop;
+
+  /// Sign-in: opens Google's sign-in in the browser (Android)
+  ///
+  /// In en, this message translates to:
+  /// **'Continue with Google'**
+  String get continueWithGoogle;
+
+  /// No description provided for @googleWaiting.
+  ///
+  /// In en, this message translates to:
+  /// **'Finish signing in with Google in the browser. You will come back here by yourself.'**
+  String get googleWaiting;
+
+  /// No description provided for @orEmail.
+  ///
+  /// In en, this message translates to:
+  /// **'Or with email and password'**
+  String get orEmail;
+
+  /// No description provided for @googleExpired.
+  ///
+  /// In en, this message translates to:
+  /// **'Sign-in link expired. Please try again.'**
+  String get googleExpired;
+
+  /// No description provided for @googleNoSeller.
+  ///
+  /// In en, this message translates to:
+  /// **'This Google account has no seller account yet. Open a shop on the website first.'**
+  String get googleNoSeller;
 }
 
 class _SellerLocalizationsDelegate extends LocalizationsDelegate<SellerLocalizations> {
