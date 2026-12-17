@@ -135,7 +135,7 @@ const K = (() => {
     const o = op && typeof op === 'object' ? { ...COMPANY, ...Object.fromEntries(Object.entries(op).filter(([, v]) => v)) } : { ...COMPANY, ...(op ? { name: op } : {}) };
     const owner = o.name;
     const social = SOCIAL.map(([n, u, d]) => `<a href="${u}" target="_blank" rel="noopener" aria-label="Kinan on ${n}" title="${n}"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg></a>`).join('');
-    return `<footer class="sitefoot"><div class="wrap"><nav class="social" aria-label="Follow Kinan">${social}</nav><nav aria-label="Legal"><a href="/#/track">Track order</a><a href="/catalogue">Catalogue</a><a href="/">About kinan</a><a href="/terms">Terms</a><a href="/seller-terms">Seller Terms</a><a href="/privacy">Privacy</a><a href="/legal">Legal notice</a></nav>
+    return `<footer class="sitefoot"><div class="wrap"><nav class="social" aria-label="Follow Kinan">${social}</nav><nav aria-label="Legal"><a href="/#/track">Track order</a><a href="/catalogue">Catalogue</a><a href="/">About kinan</a><a href="/terms">Terms</a><a href="/seller-terms">Seller Terms</a><a href="/shipping">Shipping</a><a href="/refunds">Returns</a><a href="/privacy">Privacy</a><a href="/legal">Legal notice</a><a href="/contact">Contact</a><button type="button" class="linkbtn" data-cookie-settings hidden>Cookie settings</button></nav>
       <p>© ${new Date().getFullYear()} ${esc(owner)}. All rights reserved. Kinan is a trading name of ${esc(owner)}.</p>${o.company_number ? `<p class="small">${esc(`Registered in ${o.registered_in}, company no. ${o.company_number}. Registered office: ${o.address}.`)}</p>` : ''}</div></footer>`;
   }
 
@@ -155,14 +155,25 @@ const K = (() => {
     if (a.tiktok) { const t = window.ttq = window.ttq || []; ['page', 'track', 'identify'].forEach((m) => { t[m] = function () { t.push([m].concat([].slice.call(arguments))); }; }); loadScript(`https://analytics.tiktok.com/i18n/pixel/events.js?sdkid=${a.tiktok}&lib=ttq`); t.page(); }
   }
   /** Shows the cookie choice once (EU rules); starts analytics only if accepted. */
-  function analyticsConsent(a) {
+  let consentConfig = null;
+  // The footer's "Cookie settings" lets a visitor change their answer later (a reload drops tools already loaded).
+  document.addEventListener('click', (e) => {
+    const b = e.target.closest && e.target.closest('[data-cookie-settings]');
+    if (!b || !consentConfig) return;
+    const was = consent();
+    try { localStorage.removeItem('kinan_consent'); } catch {}
+    analyticsConsent(consentConfig, () => { if (was === 'yes' && consent() !== 'yes') location.reload(); });
+  });
+  function analyticsConsent(a, after) {
     if (!a) return;
+    consentConfig = a;
+    document.querySelectorAll('[data-cookie-settings]').forEach((b) => { b.hidden = false; });
     const c = consent();
     if (c === 'yes') return startAnalytics(a);
     if (c === 'no' || document.getElementById('kinan-consent')) return;
     const el = document.createElement('div'); el.id = 'kinan-consent'; el.className = 'consent';
     el.innerHTML = '<p>We use cookies to understand how Kinan is used and to improve it. <a href="/privacy" target="_blank">Privacy</a></p><div class="row"><button class="btn sm" data-c="yes" type="button">Accept</button><button class="btn sm ghost" data-c="no" type="button">Only necessary</button></div>';
-    el.querySelectorAll('[data-c]').forEach((b) => b.onclick = () => { try { localStorage.setItem('kinan_consent', b.dataset.c); } catch {} el.remove(); if (b.dataset.c === 'yes') startAnalytics(a); });
+    el.querySelectorAll('[data-c]').forEach((b) => b.onclick = () => { try { localStorage.setItem('kinan_consent', b.dataset.c); } catch {} el.remove(); if (b.dataset.c === 'yes') startAnalytics(a); if (after) after(); });
     document.body.append(el);
   }
   /** Shop events → whichever tools are loaded. name: view_item | add_to_cart | begin_checkout | purchase */
@@ -347,9 +358,9 @@ const K = (() => {
     if (document.getElementById('jrny-css')) return;
     var st = document.createElement('style'); st.id = 'jrny-css';
     st.textContent = '.jrny{position:relative;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));margin:6px 0 2px}' +
-      '.jrny>div{display:grid;gap:4px;justify-items:center;align-content:start;text-align:center;font-size:12px;line-height:1.25;color:#6b7280;position:relative}' +
-      '.jrny i{width:14px;height:14px;border-radius:50%;border:2px solid #d1d5db;background:#fff;z-index:1}' +
-      '.jrny>div:not(:first-child):before{content:"";position:absolute;top:6px;inset-inline-end:50%;width:100%;height:2px;background:#d1d5db}' +
+      '.jrny>div{display:grid;gap:4px;justify-items:center;align-content:start;text-align:center;font-size:12px;line-height:1.25;color:var(--muted,#6b7280);position:relative}' +
+      '.jrny i{width:14px;height:14px;border-radius:50%;border:2px solid var(--line-strong,#d1d5db);background:var(--surface,#fff);z-index:1}' +
+      '.jrny>div:not(:first-child):before{content:"";position:absolute;top:6px;inset-inline-end:50%;width:100%;height:2px;background:var(--line-strong,#d1d5db)}' +
       '.jrny .on{color:inherit;font-weight:600}.jrny .on i,.jrny>div.on:not(:first-child):before{background:var(--jade,#036747);border-color:var(--jade,#036747)}' +
       '.jrny[data-leg="-1"]{--from:0%;--to:8%}.jrny[data-leg="0"]{--from:12.5%;--to:25%}.jrny[data-leg="1"]{--from:37.5%;--to:50%}.jrny[data-leg="2"]{--from:62.5%;--to:75%}' +
       '.jrny[data-leg="11"]{--from:50%;--to:62.5%}.jrny[data-leg="12"]{--from:75%;--to:87.5%}' +
@@ -361,11 +372,12 @@ const K = (() => {
       '@keyframes jrnyShimmer{from{background-position:-55% 0}to{background-position:155% 0}}[dir=rtl] .jrny.in-transit .jrny-trail:after{animation-direction:reverse}' +
       '.jrny-marker{position:absolute;top:-8px;inset-inline-start:calc(var(--to) - var(--marker-radius));width:30px;height:30px;display:grid;place-items:center;z-index:2;color:#fff;background:var(--jade,#036747);border-radius:50%;pointer-events:none}' +
       '[dir=rtl] .jrny[data-leg]{--trail-angle:270deg}.jrny-marker svg{width:18px;height:18px}[dir=rtl] .jrny-marker svg{transform:scaleX(-1)}' +
+      '.jrny .now span{font-weight:700}' +
       '.jrny.updated .jrny-marker{animation:jrnyTravel var(--travel-time) ease-out both}.jrny.updated .jrny-trail{animation:jrnyTrail var(--travel-time) ease-out both}' +
       '@keyframes jrnyTravel{from{inset-inline-start:calc(var(--from) - var(--marker-radius))}to{inset-inline-start:calc(var(--to) - var(--marker-radius))}}' +
       '@keyframes jrnyTrail{from{width:0}to{width:calc(var(--to) - var(--from))}}' +
       '@media(prefers-reduced-motion:reduce){.jrny.updated .jrny-marker,.jrny.updated .jrny-trail,.jrny.in-transit .jrny-trail:after{animation:none}}' +
-      '.jrny-bad{color:#dc2626;font-weight:600;font-size:13px}.jrny-ev{list-style:none;margin:6px 0 0;padding:0 0 0 12px;border-inline-start:2px solid color-mix(in srgb,var(--jade,#036747) 25%,transparent);display:grid;gap:8px;font-size:13px}.jrny-ev small{color:#6b7280;display:block}';
+      '.jrny-bad{color:var(--bad,#dc2626);font-weight:600;font-size:13px}.jrny-ev{list-style:none;margin:6px 0 0;padding:0 0 0 12px;border-inline-start:2px solid color-mix(in srgb,var(--jade,#036747) 25%,transparent);display:grid;gap:8px;font-size:13px}.jrny-ev small{color:var(--muted,#6b7280);display:block}';
     document.head.appendChild(st);
   }
   function journey(t, opts) {
@@ -384,10 +396,11 @@ const K = (() => {
     var updated = journeyUpdate(opts && opts.key, stage, ev[0]);
     var inTransit = showPlane && stage !== 11 && stage !== 12;
     var bar = '<div class="jrny' + (inTransit ? ' in-transit' : '') + (updated && showPlane ? ' updated' : '') + '"' +
-      (showPlane ? ' data-leg="' + leg + '"' : '') + '>' + JOURNEY.map(function (j, i) {
+      (showPlane ? ' data-leg="' + leg + '"' : '') + ' role="list" aria-label="' + esc(tr('Parcel progress')) + '">' + JOURNEY.map(function (j, i) {
       var label = (opts && opts.seller && j[0] === 6) ? 'In customer’s country' : j[1];
       var cls = at !== undefined && i <= at ? 'on' : '';
-      return '<div class="' + cls + '"><i></i><span>' + esc(tr(label)) + '</span></div>';
+      var now = at !== undefined && i === at;
+      return '<div role="listitem" class="' + cls + (now ? ' now' : '') + '"' + (now ? ' aria-current="step"' : '') + '><i></i><span>' + esc(tr(label)) + '</span></div>';
     }).join('') + (showPlane ? '<span class="jrny-trail" aria-hidden="true"></span><span class="jrny-marker" aria-hidden="true">' + vehicle + '</span>' : '') + '</div>';
     var advice = {11: ['Available for pickup', 'Collect the parcel from the office shown in the carrier notice before its deadline. Uncollected parcels may be returned to the sender.'],
       13: ['Not delivered', 'Check the carrier notice for redelivery or pickup. If pickup is confirmed, collect your parcel before the stated deadline to avoid return.'],
