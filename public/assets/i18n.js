@@ -34,6 +34,17 @@
 
   var AR = {
     'Weekly catalogue': 'الكتالوج الأسبوعي',
+    'Shop the world, delivered to your door': 'تسوّق من العالم، ويصلك حتى بابك',
+    'Tracked delivery to Europe, the UK and Libya. You see the full total, delivery included, before you pay.': 'توصيل متتبَّع إلى أوروبا والمملكة المتحدة وليبيا. ترى الإجمالي الكامل شاملًا التوصيل قبل أن تدفع.',
+    'Shop today’s deals': 'تسوّق عروض اليوم', 'Browse shops': 'تصفّح المتاجر', 'Request any product by link': 'اطلب أي منتج برابط',
+    'Why shop with Kinan': 'لماذا تتسوّق من كنان', 'Tracked delivery': 'توصيل متتبَّع', 'Full total before you pay': 'الإجمالي كاملًا قبل الدفع', 'Clear returns': 'إرجاع واضح',
+    'How Kinan works': 'كيف تعمل كنان', 'Choose': 'اختر', 'We check': 'نفحص', 'At your door': 'حتى بابك',
+    'Order from any shop on Kinan, in your currency.': 'اطلب من أي متجر على كنان وبعملتك.',
+    'Your items are checked and packed together where possible.': 'نفحص منتجاتك ونجمعها في طرد واحد متى أمكن.',
+    'Delivered to your door, with tracking at every step.': 'تصلك حتى بابك مع تتبّع في كل خطوة.',
+    'Can’t find it? We buy it for you': 'لم تجده؟ نشتريه لك',
+    'Paste a product link from another site and get a price before you pay.': 'الصق رابط منتج من موقع آخر واحصل على السعر قبل أن تدفع.',
+    'Paste a link': 'الصق رابطًا', 'Featured shops': 'متاجر مميّزة', 'product': 'منتج',
     'Skip to main content': 'انتقل إلى المحتوى الرئيسي', 'You are offline — showing what was already loaded': 'أنت غير متصل — نعرض ما تم تحميله مسبقًا',
     'Contact': 'تواصل معنا', 'Cookie settings': 'إعدادات ملفات تعريف الارتباط',
     'Latest arrivals and the most ordered products.': 'أحدث المنتجات والأكثر طلبًا.',
