@@ -6,7 +6,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const vm = require('node:vm');
 
-const html = fs.readFileSync(path.join(__dirname, '../public/shop.html'), 'utf8');
+const html = require('./shop-source')();
 const helper = html.slice(html.indexOf('async function paintDealCards('), html.indexOf('async function dealsPage('));
 const route = html.slice(html.indexOf('const browsingPage ='), html.indexOf('function requireBuyer('));
 

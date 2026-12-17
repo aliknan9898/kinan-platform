@@ -32,7 +32,7 @@ test('no page has a language switch outside Settings', () => {
   for (const f of files) assert.doesNotMatch(read(f), /data-lang-toggle|KinanLang\.button|id="lang"|kinan-erp-lang|kinan_partner_lang/, f);
   // The choices appear only in a settings screen or window
   const pickers = files.filter((f) => !f.endsWith('i18n.js') && /KinanLang\.(picker|folded)\(|KinanSettings\.picker\(/.test(read(f)));
-  assert.deepEqual(pickers.sort(), ['admin.html', 'seller.html', 'shop.html']);
+  assert.deepEqual(pickers.sort(), ['admin.html', 'assets/route-account.js', 'seller.html']); // shop Settings lives in the lazily loaded account route
   for (const f of ['warehouse.html', 'partners.html', 'assets/ship.js']) assert.match(read(f), /KinanSettings\.button\(/, f);
 });
 
