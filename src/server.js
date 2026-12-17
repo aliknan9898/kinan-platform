@@ -149,11 +149,13 @@ function shareHead({ title, description, image, url, type = 'website', price, cu
   return [
     `<meta property="og:site_name" content="Kinan Shop">`, `<meta property="og:type" content="${attr(type)}">`,
     `<meta property="og:title" content="${attr(title)}">`, `<meta property="og:description" content="${attr(description)}">`,
-    `<meta property="og:url" content="${attr(abs(url))}">`, image ? `<meta property="og:image" content="${attr(abs(image))}">` : '',
+    `<meta property="og:url" content="${attr(abs(url))}">`, '<meta property="og:locale" content="en_GB"><meta property="og:locale:alternate" content="ar_AR">', image ? `<meta property="og:image" content="${attr(abs(image))}">` : '',
     `<meta name="twitter:card" content="${image ? 'summary_large_image' : 'summary'}">`, `<meta name="description" content="${attr(description)}">`,
     price ? `<meta property="product:price:amount" content="${attr(price)}"><meta property="product:price:currency" content="${attr(String(currency).toUpperCase())}">` : '',
     `<link rel="canonical" href="${attr(abs(url))}">`,
-    `<script>if(!location.hash)history.replaceState(null,'','/${hash}')</script>`
+    `<script>if(!location.hash)history.replaceState(null,'','/${hash}')</script>`,
+    // Product pages: fetch the product route module with the HTML instead of after the app starts (LCP)
+    type === 'product' ? versionAssets('<link rel="modulepreload" href="/assets/route-pdp.js">') : ''
   ].filter(Boolean).join('\n');
 }
 function sharePage(res, kind, id) {

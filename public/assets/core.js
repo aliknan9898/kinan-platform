@@ -1480,7 +1480,7 @@ async function photoItemPage(ref) {
   const note = (text, kind = 'muted') => { const el = $('#photonote'); if (el) el.innerHTML = text ? `<span class="${kind}">${esc(KinanLang.t(text))}</span>` : ''; };
   const paint = () => {
     const img = optImg && sku.image ? sku.image : p.images[imgIdx];
-    $('#mainimg').innerHTML = img ? K.img(img, 640, `alt="${esc(p.title)}"`) : noImg;
+    $('#mainimg').innerHTML = img ? K.img(img, 640, `alt="${esc(p.title)}" fetchpriority="high" decoding="async"`) : noImg;
     $$('.thumbs button').forEach((b) => b.classList.toggle('on', Number(b.dataset.i) === imgIdx));
     $$('#variants button').forEach((b) => b.classList.toggle('on', b.dataset.sku === sku.id));
     $('#price').innerHTML = sku.price_status === 'ready'

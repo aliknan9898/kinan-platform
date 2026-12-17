@@ -194,6 +194,12 @@ function productJsonLd(l, seller) {
       availability: l.skus.some((k) => k.stock > 0) ? 'https://schema.org/InStock' : 'https://schema.org/OutOfStock', url: abs(`/p/${l.id}`) },
     ...(r.reviews ? { aggregateRating: { '@type': 'AggregateRating', ratingValue: r.rating, reviewCount: r.reviews } } : {})
   };
+  return `<script type="application/ld+json">${JSON.stringify(data).replace(/</g, '\\u003c')}</script>${breadcrumbJsonLd(l)}`;
+}
+/** Home > category > product, for the breadcrumb shown in search results. Only real, public URLs. */
+function breadcrumbJsonLd(l) {
+  const trail = [['Kinan Shop', '/'], ...(catName(l) ? [[catName(l), `/c/${l.category || 'other'}`]] : []), [l.title, `/p/${l.id}`]];
+  const data = { '@context': 'https://schema.org', '@type': 'BreadcrumbList', itemListElement: trail.map(([name, url], i) => ({ '@type': 'ListItem', position: i + 1, name, item: abs(url) })) };
   return `<script type="application/ld+json">${JSON.stringify(data).replace(/</g, '\\u003c')}</script>`;
 }
 

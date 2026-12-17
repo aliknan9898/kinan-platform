@@ -1,0 +1,30 @@
+# Shop update — before/after performance (local probe)
+
+Measured with `scripts/shop-perf-check.js`: local server with temporary data, 24 seeded products,
+390x844 viewport, Lighthouse-like slow 4G (150 ms RTT, 1.6 Mbps down, 750 kbps up), 4x CPU slowdown,
+external hosts blocked, median of 3 runs. These are branch-to-branch comparisons on the same machine,
+not production field data (no CDN, no real supplier images).
+
+| Page | Metric | `main` (before) | PR 11 branch (after) | Budget |
+|---|---|---|---|---|
+| Home `/shop#/` | LCP | 3008 ms | 1556 ms | ≤ 2500 ms |
+| Home | CLS | 0.042 | 0.017 | ≤ 0.1 |
+| Home | INP proxy (tap → next paint) | 4 ms | 3 ms | ≤ 200 ms |
+| Home | Transfer | 629 KB | 589 KB | — |
+| Product `/p/:id` | LCP | 3048 ms | 3100 ms | ≤ 2500 ms ❌ |
+| Product | CLS | 0.092 | 0.014 | ≤ 0.1 |
+| Product | INP proxy | 1 ms | 4 ms | ≤ 200 ms |
+| Product | Transfer | 734 KB | 712 KB | — |
+
+## Findings
+- **Home**: the shell/route split (PR 4) halves LCP on a phone over slow 4G.
+- **Product CLS**: the footer rendered near the top before the route and was then pushed down
+  (0.29 + 0.10 shift). `#view` now reserves the viewport height; CLS is 0.014.
+- **Product LCP** is still over budget in this probe. The main image is requested only after the
+  route module and `/api/catalog/:id` have loaded (request starts at ~2.2 s). Added in PR 11:
+  `modulepreload` of `route-pdp.js` on `/p/:id` and `fetchpriority="high"` on the main image.
+  Recommended next step (needs a decision): preload the sized main image from the server head,
+  which requires the server to compute the same resized URL as `K.sized()` in `common.js`.
+- The fixture image is a 128 KB local PNG; real supplier images are resized by URL, so field LCP may differ.
+
+The INP proxy is not a field INP measurement; use real-user data (e.g. CrUX) after release.

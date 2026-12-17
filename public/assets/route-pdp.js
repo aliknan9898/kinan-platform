@@ -97,7 +97,7 @@ async function product(id) {
   };
   const paint = () => {
     const img = p.images[imgIdx];
-    $('#mainimg').innerHTML = img ? K.img(img, 640, `alt="${esc(p.title)}"`) : noImg;
+    $('#mainimg').innerHTML = img ? K.img(img, 640, `alt="${esc(p.title)}" fetchpriority="high" decoding="async"`) : noImg; // the LCP element
     $$('.thumbs button').forEach((b) => b.classList.toggle('on', Number(b.dataset.i) === imgIdx));
     const pc = $('#pcount'); if (pc) pc.innerHTML = `<bdi dir="ltr">${imgIdx + 1}/${p.images.length}</bdi>`;
     landed();
