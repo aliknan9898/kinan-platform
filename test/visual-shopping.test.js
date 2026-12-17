@@ -298,7 +298,7 @@ test('fast camera search returns an exact result before background import review
 });
 
 test('shop page: the photo search starts at once, sends the photo to KINAN search and fills prices card by card', async () => {
-  const html = fs.readFileSync(path.join(__dirname, '../public/shop.html'), 'utf8');
+  const html = require('./shop-source')();
   assert.doesNotMatch(html.slice(html.indexOf('// ---------- search by photo'), html.indexOf('async function walletPage(')), /AliExpress|aliexpress\.com/);
   const code = html.slice(html.indexOf('async function searchPhoto('), html.indexOf('function photoCard('));
   const calls = [];

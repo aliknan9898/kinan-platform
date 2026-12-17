@@ -6,7 +6,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const vm = require('node:vm');
 
-const html = fs.readFileSync(path.join(__dirname, '../public/shop.html'), 'utf8');
+const html = require('./shop-source')();
 
 test('product gallery renders the selected photo once and keeps portrait images fully visible', () => {
   const renders = html.split('\n').filter((line) => line.includes("$('#mainimg').innerHTML ="));
@@ -35,7 +35,7 @@ test('product gallery renders the selected photo once and keeps portrait images 
     };
 
     vm.runInNewContext(render, context);
-    assert.deepEqual(calls, [['portrait-purple.jpg', 640, 'alt="Purple dress"']]);
+    assert.deepEqual(calls, [['portrait-purple.jpg', 640, 'alt="Purple dress" fetchpriority="high" decoding="async"']]);
     assert.equal(main.innerHTML, '<img>');
 
     context.img = undefined;
