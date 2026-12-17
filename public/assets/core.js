@@ -1150,6 +1150,10 @@ function toggleAssist(open = !Assist.open) {
   Assist.open = open; $('#aspanel').hidden = !open;
   if (open) { renderAssist(); $('#asform').m.focus(); }
 }
+// Checkout and payment are a focused flow: the tab bar is hidden there.
+function focusFlow() { if (window.KinanUI) document.body.classList.toggle('in-checkout', KinanUI.fabHiddenFor(location.hash)); }
+window.addEventListener('hashchange', focusFlow);
+if (document.body) focusFlow(); else document.addEventListener('DOMContentLoaded', focusFlow);
 // Help dock: the assistant and WhatsApp behind one button; hidden on checkout and payment, raised on product and cart.
 function helpDock() {
   const wa = cfg.whatsapp ? `https://wa.me/${cfg.whatsapp}?text=${encodeURIComponent('Hello Kinan')}` : '';
