@@ -22,7 +22,7 @@ async function product(id) {
   const v = $('#view');
   // Instant product page: a product fetched ahead (card seen or touched) opens at once; otherwise the card the
   // customer tapped is shown straight away (photo, name, price) while the rest arrives.
-  let p = Pdp.fresh(id);
+  let p = Pdp.fresh(id) || Pdp.embedded(id);
   if (!p) {
     const c = Pdp.card(id);
     v.innerHTML = c ? Pdp.preview(c) : `<div class="pdp"><div class="skeleton" style="aspect-ratio:1"></div><div class="stack"><div class="skeleton" style="height:32px"></div><div class="skeleton" style="height:120px"></div></div></div>`;
