@@ -1,4 +1,4 @@
-// Copyright (c) 2026 Ali Almadhoun Mohammed Kinan. All rights reserved.
+// Copyright (c) 2026 KINAN COMMERCE LTD. All rights reserved.
 // Proprietary and confidential. See LICENSE.
 'use strict';
 /* AI catalog builder: CJ European/UK warehouse products, demand + fast-delivery filters, AI photo/product check, departments, shop info. CJ and the AI are mocked. */

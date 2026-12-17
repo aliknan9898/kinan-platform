@@ -1,4 +1,4 @@
-// Copyright (c) 2026 Ali Almadhoun Mohammed Kinan. All rights reserved.
+// Copyright (c) 2026 KINAN COMMERCE LTD. All rights reserved.
 // Proprietary and confidential. See LICENSE.
 /* PostgreSQL access for the ERP / logistics tables (src/erp/migrations). Like the partner tables, these need real
    transactions and constraints, so they never use the in-memory document store.

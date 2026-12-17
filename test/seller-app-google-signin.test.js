@@ -1,4 +1,4 @@
-// Copyright (c) 2026 Ali Almadhoun Mohammed Kinan. All rights reserved.
+// Copyright (c) 2026 KINAN COMMERCE LTD. All rights reserved.
 // Proprietary and confidential. See LICENSE.
 'use strict';
 /* Seller app: "Continue with Google" in the phone's browser, handed back by a kinanseller://signin link with a one-time

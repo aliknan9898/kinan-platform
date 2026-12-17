@@ -1,4 +1,4 @@
-// Copyright (c) 2026 Ali Almadhoun Mohammed Kinan. All rights reserved.
+// Copyright (c) 2026 KINAN COMMERCE LTD. All rights reserved.
 // Proprietary and confidential. See LICENSE.
 /* Accounting engine (src/services/ledgerService.js).
    Part 1 — unit tests, no database: every posting balances in GBP across EUR, GBP, USD and CNH; amounts worked by hand.

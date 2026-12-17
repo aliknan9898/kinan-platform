@@ -1,4 +1,4 @@
-// Copyright (c) 2026 Ali Almadhoun Mohammed Kinan. All rights reserved.
+// Copyright (c) 2026 KINAN COMMERCE LTD. All rights reserved.
 // Proprietary and confidential. See LICENSE.
 /* Public order tracking: anyone with the order reference AND the email on the order can follow it
    without signing in. The answer is customer-safe: steps, carrier numbers and the next action,

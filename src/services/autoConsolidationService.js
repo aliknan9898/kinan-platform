@@ -1,4 +1,4 @@
-// Copyright (c) 2026 Ali Almadhoun Mohammed Kinan. All rights reserved.
+// Copyright (c) 2026 KINAN COMMERCE LTD. All rights reserved.
 // Proprietary and confidential. See LICENSE.
 /* Dual-mode auto-consolidation for kinan.shop orders (rules in src/erp/consolidation.js):
      assignOrderToConsolidationGroup  paid order → merge into the customer's open, unlocked group for the address

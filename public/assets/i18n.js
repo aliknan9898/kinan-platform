@@ -1,4 +1,4 @@
-// Copyright (c) 2026 Ali Almadhoun Mohammed Kinan. All rights reserved.
+// Copyright (c) 2026 KINAN COMMERCE LTD. All rights reserved.
 // Proprietary and confidential. See LICENSE.
 /* Arabic / English for Kinan Shop, Kinan Seller and the public pages.
    Loaded in <head>: sets lang/dir before the first paint. The apps keep writing English;

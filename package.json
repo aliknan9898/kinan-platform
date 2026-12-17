@@ -5,7 +5,7 @@
   "description": "Kinan \u2014 multi-seller cross-border marketplace powered by the Taobao Global Distribution Platform",
   "author": "Ali Almadhoun Mohammed Kinan",
   "license": "UNLICENSED",
-  "copyright": "Copyright (c) 2026 Ali Almadhoun Mohammed Kinan. All rights reserved.",
+  "copyright": "Copyright (c) 2026 KINAN COMMERCE LTD. All rights reserved.",
   "main": "src/server.js",
   "engines": {
     "node": "22.x"

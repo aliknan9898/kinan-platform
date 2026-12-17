@@ -1,4 +1,4 @@
-// Copyright (c) 2026 Ali Almadhoun Mohammed Kinan. All rights reserved.
+// Copyright (c) 2026 KINAN COMMERCE LTD. All rights reserved.
 // Proprietary and confidential. See LICENSE.
 'use strict';
 /* Bought together (bundle saving), delivery dates, AI review summary, gift cards and part-wallet payments. Fake Stripe + Gemini. */

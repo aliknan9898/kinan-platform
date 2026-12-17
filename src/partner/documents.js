@@ -1,4 +1,4 @@
-// Copyright (c) 2026 Ali Almadhoun Mohammed Kinan. All rights reserved.
+// Copyright (c) 2026 KINAN COMMERCE LTD. All rights reserved.
 // Proprietary and confidential. See LICENSE.
 /* Partner order documents (Batch 3): pro-forma invoice, packing slip and credit notes as PDF.
  * Sandbox documents carry a "SANDBOX — NOT A TAX DOCUMENT" banner on every page. Live tax documents need the owner's

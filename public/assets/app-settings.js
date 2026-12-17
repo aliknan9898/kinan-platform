@@ -1,4 +1,4 @@
-// Copyright (c) 2026 Ali Almadhoun Mohammed Kinan. All rights reserved.
+// Copyright (c) 2026 KINAN COMMERCE LTD. All rights reserved.
 // Proprietary and confidential. See LICENSE.
 /* The language rule for every Kinan page, and the Settings window of the pages that have no settings screen.
    The language follows the phone; a choice made in Settings wins and is shared by every Kinan page on the device

@@ -1,4 +1,4 @@
-// Copyright (c) 2026 Ali Almadhoun Mohammed Kinan. All rights reserved.
+// Copyright (c) 2026 KINAN COMMERCE LTD. All rights reserved.
 // Proprietary and confidential. See LICENSE.
 /* End-to-end ERP simulation through the real HTTP server (KINAN_TEST_PG=1):
      customer checkout (2 separate orders) → Stripe webhook (ERP hook, Stripe API mocked) → WorldFirst CNH funding and

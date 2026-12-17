@@ -1,4 +1,4 @@
-// Copyright (c) 2026 Ali Almadhoun Mohammed Kinan. All rights reserved.
+// Copyright (c) 2026 KINAN COMMERCE LTD. All rights reserved.
 // Proprietary and confidential. See LICENSE.
 /* Admin → Kinan Ship: staff preview, profit, carrier services on/off, and a price check with Kinan's cost and profit. */
 'use strict';

@@ -1,4 +1,4 @@
-// Copyright (c) 2026 Ali Almadhoun Mohammed Kinan. All rights reserved.
+// Copyright (c) 2026 KINAN COMMERCE LTD. All rights reserved.
 // Proprietary and confidential. See LICENSE.
 /* Carrier gateway: SFC (SendFromChina, customer Y7422) primary, 4PX fallback. Adapters in ./adapters.js.
 

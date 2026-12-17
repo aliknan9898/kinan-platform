@@ -1,4 +1,4 @@
-// Copyright (c) 2026 Ali Almadhoun Mohammed Kinan. All rights reserved.
+// Copyright (c) 2026 KINAN COMMERCE LTD. All rights reserved.
 // Proprietary and confidential. See LICENSE.
 
 // Card payment for PHYSICAL goods (App Store Guideline 3.1.3(e), Google Play payments policy: physical goods are

@@ -1,4 +1,4 @@
-// Copyright (c) 2026 Ali Almadhoun Mohammed Kinan. All rights reserved.
+// Copyright (c) 2026 KINAN COMMERCE LTD. All rights reserved.
 // Proprietary and confidential. See LICENSE.
 
 /// `GET /api/ship/config`: the countries Kinan Ship serves and the limits (src/ship/quotes.js `publicConfig`).

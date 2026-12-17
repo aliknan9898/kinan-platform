@@ -1,4 +1,4 @@
-// Copyright (c) 2026 Ali Almadhoun Mohammed Kinan. All rights reserved.
+// Copyright (c) 2026 KINAN COMMERCE LTD. All rights reserved.
 // Proprietary and confidential. See LICENSE.
 /* Double-entry postings to ledger_entries (base currency GBP).
    - A posting is one transaction_group_id with 2+ lines whose GBP debits equal GBP credits. This is checked here

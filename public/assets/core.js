@@ -1,4 +1,4 @@
-/* Copyright (c) 2026 Ali Almadhoun Mohammed Kinan. All rights reserved. Proprietary — see LICENSE. */
+/* Copyright (c) 2026 KINAN COMMERCE LTD. All rights reserved. Proprietary — see LICENSE. */
 /* Kinan Shop client app (moved verbatim out of shop.html; loaded as a classic script at the end of <body>, same order as before). */
 // The platform owner has full access to every app: act as this app's role
 const asMe = (u) => (u && u.owner ? { ...u, role: 'buyer' } : u);

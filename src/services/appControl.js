@@ -1,4 +1,4 @@
-// Copyright (c) 2026 Ali Almadhoun Mohammed Kinan. All rights reserved.
+// Copyright (c) 2026 KINAN COMMERCE LTD. All rights reserved.
 // Proprietary and confidential. See LICENSE.
 /* Control centre switches the owner flips from the admin dashboard:
    - shop / seller: 'open' or 'maintenance' (the app shows a maintenance page; its API answers 503)

@@ -1,4 +1,4 @@
-// Copyright (c) 2026 Ali Almadhoun Mohammed Kinan. All rights reserved.
+// Copyright (c) 2026 KINAN COMMERCE LTD. All rights reserved.
 // Proprietary and confidential. See LICENSE.
 /* ERP logistics arithmetic. Pure functions, no I/O.
    All money and weight maths is exact integer arithmetic (BigInt), never floating point:

@@ -1,4 +1,4 @@
-// Copyright (c) 2026 Ali Almadhoun Mohammed Kinan. All rights reserved. Proprietary — see LICENSE.
+// Copyright (c) 2026 KINAN COMMERCE LTD. All rights reserved. Proprietary — see LICENSE.
 // Local check (shop update spec v1, PR 4): open every shop route against a throwaway local server,
 // fail on console errors, page errors or any 4xx/5xx for /assets JS/CSS. Uses no production keys.
 // Usage: node scripts/shop-routes-check.js   (needs Playwright + Chromium installed locally)

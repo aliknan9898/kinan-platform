@@ -1,4 +1,4 @@
-// Copyright (c) 2026 Ali Almadhoun Mohammed Kinan. All rights reserved.
+// Copyright (c) 2026 KINAN COMMERCE LTD. All rights reserved.
 // Proprietary and confidential. See LICENSE.
 /* ERP services on real PostgreSQL: migration runner, consolidation lifecycle, ledger postings, concurrency.
    Runs only when KINAN_TEST_PG=1 (local: database/role "kinan_test" on 127.0.0.1 with trust auth); skipped otherwise.

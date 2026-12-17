@@ -1,4 +1,4 @@
-// Copyright (c) 2026 Ali Almadhoun Mohammed Kinan. All rights reserved. Proprietary — see LICENSE.
+// Copyright (c) 2026 KINAN COMMERCE LTD. All rights reserved. Proprietary — see LICENSE.
 // The shop page is split into shop.html (shell), assets/shop.css and assets/core.js (+ lazy route files).
 // Source-level tests read them together so they keep checking the same code.
 'use strict';

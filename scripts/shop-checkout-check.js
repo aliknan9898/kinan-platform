@@ -1,4 +1,4 @@
-// Copyright (c) 2026 Ali Almadhoun Mohammed Kinan. All rights reserved. Proprietary — see LICENSE.
+// Copyright (c) 2026 KINAN COMMERCE LTD. All rights reserved. Proprietary — see LICENSE.
 // Local check (shop update spec v1, PR 8): cart UI. Prints the subtotal/total the cart shows for a fixed cart
 // (to compare with the version before the change: prices must be identical), then checks quantity, remove + undo,
 // save for later, the sticky checkout bar and the empty state. Throwaway local server, internet blocked, no keys.

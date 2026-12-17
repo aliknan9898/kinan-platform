@@ -1,4 +1,4 @@
-// Copyright (c) 2026 Ali Almadhoun Mohammed Kinan. All rights reserved.
+// Copyright (c) 2026 KINAN COMMERCE LTD. All rights reserved.
 // Proprietary and confidential. See LICENSE.
 
 /// Kinan Ship routes (relative to API_PREFIX, like `KinanPaths`), from `src/server.js`. Prices are whole EUR cents.

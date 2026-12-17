@@ -1,4 +1,4 @@
-// Copyright (c) 2026 Ali Almadhoun Mohammed Kinan. All rights reserved.
+// Copyright (c) 2026 KINAN COMMERCE LTD. All rights reserved.
 // Proprietary and confidential. See LICENSE.
 /* Consolidation background worker: every 15 minutes
      - releases groups whose merge window expired and whose parcels all arrived (READY_FOR_REPACK, carrier locked);

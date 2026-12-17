@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# Copyright (c) 2026 Ali Almadhoun Mohammed Kinan. All rights reserved.
+# Copyright (c) 2026 KINAN COMMERCE LTD. All rights reserved.
 # Proprietary and confidential. See LICENSE.
 """Pairs web_<name>.png (seller.html) and app_<name>.png (seller app) side by side into cmp_seller_<name>.jpg.
 
