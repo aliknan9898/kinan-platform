@@ -144,4 +144,7 @@ test('service worker precaches ui.js under a new cache version', () => {
   const sw = fs.readFileSync(path.join(__dirname, '..', 'public', 'sw.js'), 'utf8');
   assert.match(sw, /'\/assets\/ui\.js'/);
   assert.doesNotMatch(sw, /kinan-v5'/);
+  assert.match(sw, /'\/assets\/core\.js'/);
+  assert.match(sw, /r\.ok && r\.type === 'basic'/);
+  assert.doesNotMatch(sw, /startsWith\('\/api/, 'API responses are never cached');
 });

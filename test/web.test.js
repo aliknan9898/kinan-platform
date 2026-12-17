@@ -129,7 +129,10 @@ test('legal pages are served with the company details and no third-party request
 });
 
 test('seller storefront puts the product grid below the header without filters', async () => {
-  const html = await (await fetch(base + '/shop')).text();
+  const page = await (await fetch(base + '/shop')).text();
+  const core = page.match(/<script src="(\/assets\/core\.js\?v=\w+)"><\/script>/); // app code is served as a versioned file
+  assert.ok(core, 'shop page loads versioned core.js');
+  const html = await (await fetch(base + core[1])).text();
   const storefront = html.split('async function shopPage(')[1].split('function renderReviews(')[0];
   assert.match(storefront, /<\/header>\s*<section[^>]*>\s*<div id="results">/);
   assert.doesNotMatch(storefront, /store-products|store-sections|toolbar\(|wireToolbar\(|catalogQuery\(/);

@@ -5,7 +5,7 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const vm = require('node:vm');
 
-const html = fs.readFileSync(require.resolve('../public/shop.html'), 'utf8');
+const html = require('./shop-source')();
 const router = html.slice(html.indexOf('const browsingPage ='), html.indexOf('function requireBuyer('));
 
 function harness() {

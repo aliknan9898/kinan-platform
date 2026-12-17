@@ -17,5 +17,5 @@ test('Seller Center links back to Kinan Shop with the same store icon (phone top
   assert.match(seller, /<a class="shopbtn" href="\/shop" id="nav-shop"/);
   assert.match(seller, /<a class="shopbtn" href="\/shop" id="nav-shop-side"/);
   const icon = (html) => html.match(/<path d="M3\.5 9\.5 5 4\.5h14l1\.5 5"\/>.*?<\/svg>/)[0];
-  assert.strictEqual(icon(seller), icon(read('shop.html')));
+  assert.strictEqual(icon(seller), icon(require('./shop-source')()));
 });

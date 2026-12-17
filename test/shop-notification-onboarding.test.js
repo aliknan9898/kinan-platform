@@ -6,7 +6,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const vm = require('node:vm');
 
-const html = fs.readFileSync(path.join(__dirname, '../public/shop.html'), 'utf8');
+const html = require('./shop-source')();
 const code = html.slice(html.indexOf('const pushOnboardingKey'), html.indexOf('// ---------- views ----------'));
 function fixture({ role = 'buyer', state = 'off' } = {}) {
   const makeStore = () => {
