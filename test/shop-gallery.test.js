@@ -35,7 +35,7 @@ test('product gallery renders the selected photo once and keeps portrait images 
     };
 
     vm.runInNewContext(render, context);
-    assert.deepEqual(calls, [['portrait-purple.jpg', 640, 'alt="Purple dress"']]);
+    assert.deepEqual(calls, [['portrait-purple.jpg', 640, 'alt="Purple dress" fetchpriority="high" decoding="async"']]);
     assert.equal(main.innerHTML, '<img>');
 
     context.img = undefined;
