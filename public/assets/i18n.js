@@ -38,7 +38,7 @@
     'Tracked delivery to Europe, the UK and Libya. You see the full total, delivery included, before you pay.': 'توصيل متتبَّع إلى أوروبا والمملكة المتحدة وليبيا. ترى الإجمالي الكامل شاملًا التوصيل قبل أن تدفع.',
     'Shop today’s deals': 'تسوّق عروض اليوم', 'Browse shops': 'تصفّح المتاجر', 'Request any product by link': 'اطلب أي منتج برابط',
     'Why shop with Kinan': 'لماذا تتسوّق من كنان', 'Tracked delivery': 'توصيل متتبَّع', 'Full total before you pay': 'الإجمالي كاملًا قبل الدفع', 'Clear returns': 'إرجاع واضح',
-    'How Kinan works': 'كيف تعمل كنان', 'Choose': 'اختر', 'We check': 'نفحص', 'At your door': 'حتى بابك',
+    'Parcel progress': 'مراحل الشحنة', 'How Buy for me works': 'كيف تعمل خدمة اشترِ لي', 'From a supported marketplace or the Share text.': 'من متجر مدعوم أو نص المشاركة.', 'Get a price first': 'احصل على السعر أولاً', 'We confirm the final price, usually within a day.': 'نؤكد السعر النهائي، غالباً خلال يوم.', 'We buy, check and ship': 'نشتري ونفحص ونشحن', 'Pay only if you accept. Tracking is included.': 'لا تدفع إلا إذا وافقت، مع رقم تتبع.', 'Checkout steps': 'خطوات إتمام الطلب', 'Done': 'تم', 'How Kinan works': 'كيف تعمل كنان', 'Choose': 'اختر', 'We check': 'نفحص', 'At your door': 'حتى بابك',
     'Order from any shop on Kinan, in your currency.': 'اطلب من أي متجر على كنان وبعملتك.',
     'Your items are checked and packed together where possible.': 'نفحص منتجاتك ونجمعها في طرد واحد متى أمكن.',
     'Delivered to your door, with tracking at every step.': 'تصلك حتى بابك مع تتبّع في كل خطوة.',
