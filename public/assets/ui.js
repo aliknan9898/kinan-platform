@@ -1,0 +1,197 @@
+/* Copyright (c) 2026 Ali Almadhoun Mohammed Kinan. All rights reserved. Proprietary — see LICENSE. */
+/* Kinan shared UI components (shop update spec v1, section C).
+   Every template escapes untrusted values with esc(); numbers and prices are isolated in <bdi dir="ltr">.
+   Works as a classic script (window.KinanUI) and under Node (module.exports) for unit tests. */
+(function (root, factory) {
+  const api = factory();
+  if (typeof module === 'object' && module.exports) module.exports = api;
+  else root.KinanUI = api;
+})(typeof self !== 'undefined' ? self : this, function () {
+  'use strict';
+
+  const ESC = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;', '`': '&#96;' };
+  const esc = (v) => String(v ?? '').replace(/[&<>"'`]/g, (c) => ESC[c]);
+  const attrs = (o) => Object.entries(o || {}).filter(([, v]) => v !== false && v != null)
+    .map(([k, v]) => (v === true ? ` ${esc(k)}` : ` ${esc(k)}="${esc(v)}"`)).join('');
+
+  // Latin digits in Arabic too (matches common.js), so prices read the same in both languages.
+  const locale = (lang) => (lang === 'ar' ? 'ar-u-nu-latn' : 'en-GB');
+  function formatMoney(amount, currency, lang) {
+    const n = Number(amount);
+    if (!Number.isFinite(n)) return '';
+    try {
+      return new Intl.NumberFormat(locale(lang), { style: 'currency', currency: currency || 'EUR', minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(n);
+    } catch (_) { return `${n.toFixed(2)} ${esc(currency || '')}`.trim(); }
+  }
+
+  const T = {
+    en: { from: 'From', save: 'Save', soldOut: 'Sold out', wishAdd: 'Save to wishlist', wishRemove: 'Remove from wishlist', close: 'Close', help: 'Help', ask: 'Ask Kinan', wa: 'WhatsApp' },
+    ar: { from: 'من', save: 'وفّر', soldOut: 'نفدت الكمية', wishAdd: 'أضف إلى المفضّلة', wishRemove: 'أزل من المفضّلة', close: 'إغلاق', help: 'مساعدة', ask: 'اسأل كنان', wa: 'واتساب' }
+  };
+  const t = (lang, k) => (T[lang] || T.en)[k] || T.en[k];
+
+  // 1. Button
+  function renderButton({ label = '', variant = 'primary', type = 'button', action, disabled, loading, icon, iconEnd, dirIcon, ariaLabel, cls = '' } = {}) {
+    const ico = (s) => (s ? `<span class="kn-btn__ico${dirIcon ? ' kn-dir-icon' : ''}" aria-hidden="true">${esc(s)}</span>` : '');
+    return `<button${attrs({ type, class: `kn-btn kn-btn--${variant}${cls ? ' ' + cls : ''}`, 'data-action': action, disabled: !!disabled || !!loading, 'aria-busy': loading ? 'true' : null, 'aria-label': ariaLabel })}>`
+      + `${ico(icon)}${label ? `<span class="kn-btn__label">${esc(label)}</span>` : ''}${ico(iconEnd)}${loading ? '<span class="kn-btn__spin" aria-hidden="true"></span>' : ''}</button>`;
+  }
+
+  // 2. Price — the old price and saving appear only for a real server-side discount.
+  function renderPrice(p = {}, { lang = 'en' } = {}) {
+    const price = Number(p.price);
+    const was = Number(p.compareAt);
+    const real = Number.isFinite(price) && Number.isFinite(was) && was > price && price >= 0;
+    const pct = real ? Math.round((1 - price / was) * 100) : 0;
+    const now = formatMoney(price, p.currency, lang);
+    return `<div class="kn-price${real ? ' kn-price--sale' : ''}">`
+      + (p.from ? `<span class="kn-price__from">${esc(t(lang, 'from'))}</span> ` : '')
+      + `<bdi dir="ltr" class="kn-price__now kn-num">${esc(now)}</bdi>`
+      + (real ? ` <bdi dir="ltr" class="kn-price__was kn-num"><s>${esc(formatMoney(was, p.currency, lang))}</s></bdi>` : '')
+      + (pct >= 1 ? ` <span class="kn-badge kn-badge--marigold"><bdi dir="ltr">-${pct}%</bdi></span>` : '')
+      + (p.note ? `<span class="kn-price__note">${esc(p.note)}</span>` : '')
+      + '</div>';
+  }
+
+  // 4. Badge
+  const BADGES = ['neutral', 'jade', 'marigold', 'ok', 'warn', 'bad', 'info'];
+  const renderBadge = (text, variant = 'neutral', cls = '') => `<span class="kn-badge kn-badge--${BADGES.includes(variant) ? variant : 'neutral'}${cls ? ' ' + esc(cls) : ''}">${esc(text)}</span>`;
+
+  // 3. Product card
+  function renderCard(p = {}, { lang = 'en', saved = false } = {}) {
+    const id = encodeURIComponent(String(p.id ?? ''));
+    const out = p.available === false;
+    return `<article class="kn-card${out ? ' is-out' : ''}" data-product-id="${esc(p.id)}">`
+      + `<a class="kn-card__media" href="#/p/${esc(id)}" aria-label="${esc(p.title)}">`
+      + `<img src="${esc(p.image)}" alt="${esc(p.title)}" width="400" height="500" loading="lazy" decoding="async">`
+      + (out ? renderBadge(t(lang, 'soldOut'), 'neutral', 'kn-card__badge') : p.badge ? renderBadge(p.badge, 'marigold', 'kn-card__badge') : '')
+      + '</a>'
+      + `<button type="button" class="kn-card__wish" aria-pressed="${saved ? 'true' : 'false'}" aria-label="${esc(t(lang, saved ? 'wishRemove' : 'wishAdd'))}"><span class="kn-icon" aria-hidden="true">${saved ? '♥' : '♡'}</span></button>`
+      + '<div class="kn-card__body">'
+      + `<a class="kn-card__title" href="#/p/${esc(id)}">${esc(p.title)}</a>`
+      + renderPrice(p, { lang })
+      + '<div class="kn-card__meta">'
+      + (Number(p.reviewCount) > 0 ? `<span class="kn-rating">★ <bdi dir="ltr">${esc(p.rating)}</bdi> (<bdi dir="ltr">${esc(String(p.reviewCount))}</bdi>)</span>` : '')
+      + (p.etaShort ? `<span class="kn-card__eta">${esc(p.etaShort)}</span>` : '')
+      + '</div></div></article>';
+  }
+
+  // 5. Chip
+  const renderChip = ({ label, key, active = false, count } = {}) =>
+    `<button type="button" class="kn-chip${active ? ' is-active' : ''}" aria-pressed="${active ? 'true' : 'false'}" data-filter="${esc(key)}">${esc(label)}${count ? ` <span class="kn-chip__n"><bdi dir="ltr">${esc(String(count))}</bdi></span>` : ''}</button>`;
+
+  // 6. Field — LTR types (email, phone, url, postcode, tracking) get dir="ltr".
+  const LTR_TYPES = ['email', 'tel', 'url', 'number'];
+  function renderField({ id, name, label, type = 'text', value = '', hint, error, dir, autocomplete, required, inputmode } = {}) {
+    const d = dir || (LTR_TYPES.includes(type) ? 'ltr' : null);
+    const desc = [hint ? `${id}-hint` : '', error ? `${id}-err` : ''].filter(Boolean).join(' ') || null;
+    return `<div class="kn-field${error ? ' has-error' : ''}">`
+      + `<label class="kn-field__label" for="${esc(id)}">${esc(label)}</label>`
+      + `<input${attrs({ id, name: name || id, type, class: 'kn-field__input', dir: d, value, autocomplete, inputmode, required: !!required, 'aria-invalid': error ? 'true' : null, 'aria-describedby': desc })}>`
+      + (hint ? `<p class="kn-field__hint" id="${esc(id)}-hint">${esc(hint)}</p>` : '')
+      + (error ? `<p class="kn-field__err" id="${esc(id)}-err" role="alert">${esc(error)}</p>` : '')
+      + '</div>';
+  }
+
+  // 7. Trust cluster — rows are plain text lines; empty rows are skipped.
+  const TRUST_ICONS = { delivery: '🚚', returns: '↩', duty: '🧾', payment: '🔒' };
+  function renderTrustCluster({ heading = '', rows = [] } = {}) {
+    const li = rows.filter((r) => r && r.text).map((r) => `<li class="kn-trust-cluster__row${r.action ? ' has-action' : ''}"><span class="kn-trust-cluster__ico" aria-hidden="true">${esc(TRUST_ICONS[r.kind] || '•')}</span><span>${esc(r.text)}</span>${r.action ? ` <button type="button" class="kn-link" data-action="${esc(r.action)}">${esc(r.actionLabel || '')}</button>` : ''}</li>`).join('');
+    return `<ul class="kn-trust-cluster" aria-label="${esc(heading)}">${li}</ul>`;
+  }
+
+  // 8. Drawer (markup); bodyHtml/footerHtml must already be built from escaped templates.
+  const renderDrawer = ({ id, title, bodyHtml = '', footerHtml = '', lang = 'en' } = {}) =>
+    `<div class="kn-drawer" id="${esc(id)}" role="dialog" aria-modal="true" aria-labelledby="${esc(id)}-title" hidden>`
+    + '<div class="kn-drawer__scrim" data-close></div><div class="kn-drawer__panel" tabindex="-1">'
+    + `<header class="kn-drawer__head"><h2 id="${esc(id)}-title">${esc(title)}</h2><button type="button" class="kn-btn kn-btn--icon kn-btn--ghost" data-close aria-label="${esc(t(lang, 'close'))}">×</button></header>`
+    + `<div class="kn-drawer__body">${bodyHtml}</div>${footerHtml ? `<footer class="kn-drawer__foot">${footerHtml}</footer>` : ''}</div></div>`;
+
+  // 9. Journey
+  const STATES = ['done', 'current', 'todo', 'problem'];
+  const renderJourney = ({ ariaLabel = '', steps = [] } = {}) =>
+    `<ol class="kn-journey" aria-label="${esc(ariaLabel)}">${steps.map((s) => {
+      const st = STATES.includes(s.state) ? s.state : 'todo';
+      return `<li class="kn-journey__step is-${st}"${st === 'current' ? ' aria-current="step"' : ''}><span class="kn-journey__dot" aria-hidden="true"></span><span class="kn-journey__label">${esc(s.label)}</span>${s.date && st !== 'todo' ? `<time class="kn-journey__date"${s.datetime ? ` datetime="${esc(s.datetime)}"` : ''}>${esc(s.date)}</time>` : ''}</li>`;
+    }).join('')}</ol>`;
+
+  // 10. Skeleton card (same box as kn-card to avoid layout shift)
+  const renderSkeletonCard = () => '<div class="kn-card kn-skel" aria-hidden="true"><div class="kn-skel__box kn-skel__media"></div><div class="kn-skel__box kn-skel__line"></div><div class="kn-skel__box kn-skel__line kn-skel__line--short"></div></div>';
+  const renderSkeletonGrid = (n = 6) => Array.from({ length: Math.max(0, Math.min(48, n | 0)) }, renderSkeletonCard).join('');
+
+  // 11. Empty / error / offline
+  const renderEmpty = ({ title, desc, icon = '', actionsHtml = '' } = {}) =>
+    `<section class="kn-empty" role="status"><div class="kn-empty__ico" aria-hidden="true">${esc(icon)}</div><h2 class="kn-empty__title">${esc(title)}</h2>${desc ? `<p class="kn-empty__desc">${esc(desc)}</p>` : ''}${actionsHtml ? `<div class="kn-empty__actions">${actionsHtml}</div>` : ''}</section>`;
+
+  // 12. FAB dock (assistant + WhatsApp in one button). Hidden on checkout/pay routes.
+  const renderFabDock = ({ lang = 'en', whatsappUrl = '' } = {}) =>
+    '<div class="kn-fab-dock" data-state="closed"><div class="kn-fab-dock__menu" id="kn-fab-menu" hidden>'
+    + `<button type="button" class="kn-fab-item" data-open-assistant>${esc(t(lang, 'ask'))}</button>`
+    + (/^https:\/\//.test(whatsappUrl) ? `<a class="kn-fab-item" href="${esc(whatsappUrl)}" target="_blank" rel="noopener">${esc(t(lang, 'wa'))}</a>` : '')
+    + `</div><button type="button" class="kn-fab-dock__toggle" aria-expanded="false" aria-controls="kn-fab-menu" aria-label="${esc(t(lang, 'help'))}">?</button></div>`;
+  const fabHiddenFor = (hash) => /^#\/(checkout|pay)(\/|$|\?)/.test(String(hash || ''));
+  const fabRaisedFor = (hash) => /^#\/(p\/|cart(\/|$|\?))/.test(String(hash || ''));
+
+  // ---- Behaviour (browser only; DOM objects are injected so it is testable) ----
+  const FOCUSABLE = 'a[href],button:not([disabled]),input:not([disabled]),select:not([disabled]),textarea:not([disabled]),[tabindex]:not([tabindex="-1"])';
+
+  function openDrawer(el, opener, doc) {
+    const d = doc || (typeof document !== 'undefined' ? document : null);
+    if (!el || !d) return () => {};
+    el.hidden = false;
+    if (d.body && d.body.classList) d.body.classList.add('kn-lock');
+    const items = () => Array.from(el.querySelectorAll(FOCUSABLE));
+    const first = items()[0] || el.querySelector('.kn-drawer__panel');
+    if (first && first.focus) first.focus();
+    let closed = false;
+    const close = () => {
+      if (closed) return; closed = true;
+      el.hidden = true;
+      if (d.body && d.body.classList) d.body.classList.remove('kn-lock');
+      d.removeEventListener('keydown', onKey, true);
+      el.removeEventListener('click', onClick);
+      if (opener && opener.focus) opener.focus();
+    };
+    function onKey(e) {
+      if (e.key === 'Escape') { e.preventDefault && e.preventDefault(); close(); return; }
+      if (e.key !== 'Tab') return;
+      const f = items(); if (!f.length) return;
+      const a = f[0], z = f[f.length - 1];
+      if (e.shiftKey && d.activeElement === a) { e.preventDefault(); z.focus(); }
+      else if (!e.shiftKey && d.activeElement === z) { e.preventDefault(); a.focus(); }
+    }
+    function onClick(e) { if (e.target && e.target.closest && e.target.closest('[data-close]')) close(); }
+    d.addEventListener('keydown', onKey, true);
+    el.addEventListener('click', onClick);
+    return close;
+  }
+
+  let toastTimer;
+  function toast(message, { actionLabel, onAction, ms = 5000, doc } = {}) {
+    const d = doc || document;
+    let box = d.querySelector('.kn-toast');
+    if (!box) { box = d.createElement('div'); box.className = 'kn-toast'; box.setAttribute('role', 'status'); box.setAttribute('aria-live', 'polite'); d.body.appendChild(box); }
+    box.innerHTML = `<span>${esc(message)}</span>${actionLabel ? `<button type="button" class="kn-toast__act">${esc(actionLabel)}</button>` : ''}`;
+    box.hidden = false;
+    const btn = box.querySelector('.kn-toast__act');
+    if (btn && onAction) btn.addEventListener('click', () => { box.hidden = true; onAction(); }, { once: true });
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => { box.hidden = true; }, ms);
+    return box;
+  }
+
+  function bindFabDock(dock, doc) {
+    const d = doc || document;
+    const btn = dock.querySelector('.kn-fab-dock__toggle');
+    const menu = dock.querySelector('.kn-fab-dock__menu');
+    const set = (open) => { dock.dataset.state = open ? 'open' : 'closed'; menu.hidden = !open; btn.setAttribute('aria-expanded', String(open)); };
+    btn.addEventListener('click', () => set(menu.hidden));
+    d.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !menu.hidden) { set(false); btn.focus(); } });
+    const sync = () => { const h = (typeof location !== 'undefined' && location.hash) || ''; dock.hidden = fabHiddenFor(h); dock.classList.toggle('is-raised', fabRaisedFor(h)); if (dock.hidden) set(false); };
+    if (typeof window !== 'undefined') window.addEventListener('hashchange', sync);
+    sync();
+    return set;
+  }
+
+  return { esc, formatMoney, renderButton, renderPrice, renderBadge, renderCard, renderChip, renderField, renderTrustCluster, renderDrawer, renderJourney, renderSkeletonCard, renderSkeletonGrid, renderEmpty, renderFabDock, fabHiddenFor, fabRaisedFor, openDrawer, toast, bindFabDock };
+});
