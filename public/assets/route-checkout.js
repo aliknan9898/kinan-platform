@@ -1,6 +1,12 @@
 /* Copyright (c) 2026 Ali Almadhoun Mohammed Kinan. All rights reserved. Proprietary — see LICENSE. */
 /* Kinan Shop route module "checkout" — loaded on demand by core.js (lazyRoute). Shared helpers and state live in core.js
    as global script bindings; this file holds the route pages and the helpers only they use. Moved verbatim from shop.html. */
+// Step indicator shared by checkout and payment (presentation only).
+function checkoutSteps(at) {
+  const labels = ['Cart', 'Delivery', 'Payment', 'Done'].map((x) => KinanLang.t(x));
+  return `<nav class="co-steps" aria-label="${esc(KinanLang.t('Checkout steps'))}">${KinanUI.renderJourney({ ariaLabel: KinanLang.t('Checkout steps'), steps: labels.map((label, i) => ({ label, state: i < at ? 'done' : i === at ? 'current' : 'todo' })) })}</nav>`;
+}
+
 async function checkout() {
   if (!requireBuyer('/checkout')) return;
   const items = Cart.get(); if (!items.length) { location.hash = '#/cart'; return; }
@@ -17,6 +23,7 @@ async function checkout() {
   const cur = items[0].currency || cfg.currency;
   const sub = items.reduce((s, x) => s + x.price * x.qty, 0);
   $('#view').innerHTML = `<div class="pagehead"><div><a class="back" href="#/cart">${ICONS.back} Cart</a><h1 style="margin-top:6px">Delivery address</h1></div></div>
+    ${checkoutSteps(1)}
     <div class="two"><form class="panel stack" id="af">
       <div class="stack small" data-no-tr>
         <div class="row"><button type="button" class="btn sm ghost" id="checkout-locate">${esc(cs('loc'))}</button>
@@ -40,6 +47,7 @@ async function checkout() {
       <label class="opt"><input type="checkbox" name="hold"><span><b>Store in the warehouse</b><small>Keep this order up to ${cfg.storage_days || 30} days and ship it in one box with your next orders. Tap “Ship now” any time.</small></span><span>Free</span></label>` : ''}
       ${inspectionAvailable ? '<label class="opt"><input type="checkbox" name="photo_inspection"><span><b>Request warehouse photo inspection</b><small>Applies to eligible items only. We’ll hold the warehouse shipment until you approve the photos.</small></span></label>' : ''}
       <div class="error" id="ce"></div>
+      <div class="co-total" aria-live="polite"><span>Total</span><span id="gotot">${money(sub, cur)}</span></div>
       <button class="btn" id="go">Continue to payment</button>
       <p class="muted">Your address is only used to deliver your order. By placing your order you agree to the <a href="/terms" target="_blank">Terms of Service</a>; import taxes may apply in your country.</p>
     </form>
@@ -61,7 +69,7 @@ async function checkout() {
   let coupon = null;
   let bundleOff = 0; let consOff = 0;
   let shownTotal = null; let quoted = false;
-  const paintTotal = () => { const t = Math.max(0, quotedSub + lastFee + extras() - (coupon ? coupon.discount : 0) - bundleOff - consOff); { const kc = $('#kcons'); if (kc) { kc.hidden = !consOff; kc.querySelector('span:last-child').textContent = '−' + money(consOff, cur); } } shownTotal = quoted ? Math.round(t * 100) / 100 : null; { const kb = $('#kbundle'); if (kb) { kb.hidden = !bundleOff; kb.querySelector('span:last-child').textContent = '−' + money(bundleOff, cur); } } $('#kdisc').hidden = !coupon; if (coupon) { $('#kcode').textContent = coupon.code; $('#kdiscv').textContent = '−' + money(coupon.discount, cur); } $('#ktot').innerHTML = `${money(t, cur)}${localPrice(t) ? `<div class="lp" style="font-weight:400">${localPrice(t)}</div>` : ''}`; $('#kpack').hidden = !extras(); $('#kpackv').textContent = money(extras(), cur); };
+  const paintTotal = () => { const t = Math.max(0, quotedSub + lastFee + extras() - (coupon ? coupon.discount : 0) - bundleOff - consOff); { const kc = $('#kcons'); if (kc) { kc.hidden = !consOff; kc.querySelector('span:last-child').textContent = '−' + money(consOff, cur); } } shownTotal = quoted ? Math.round(t * 100) / 100 : null; { const kb = $('#kbundle'); if (kb) { kb.hidden = !bundleOff; kb.querySelector('span:last-child').textContent = '−' + money(bundleOff, cur); } } $('#kdisc').hidden = !coupon; if (coupon) { $('#kcode').textContent = coupon.code; $('#kdiscv').textContent = '−' + money(coupon.discount, cur); } $('#ktot').innerHTML = `${money(t, cur)}${localPrice(t) ? `<div class="lp" style="font-weight:400">${localPrice(t)}</div>` : ''}`; $('#kpack').hidden = !extras(); $('#kpackv').textContent = money(extras(), cur); const gt = $('#gotot'); if (gt) gt.innerHTML = $('#ktot').innerHTML; };
   const requote = async () => {
     const deliverySummary = $('#kdelivery');
     deliverySummary.replaceChildren();
@@ -181,6 +189,7 @@ async function pay(id) {
   const wallet = await api('/api/buyer/wallet').catch(() => ({ balance: 0 }));
   const canWallet = wallet.balance >= o.total;
   $('#view').innerHTML = `<div class="pagehead"><h1>Payment</h1></div>
+    ${checkoutSteps(2)}
     <div class="two"><div class="panel stack">
       ${demo ? `<div class="pill warn" style="justify-self:start">Test mode</div><p>Card payments are not switched on yet. Use the test payment to try the full order flow — no money is charged.</p><button class="btn" id="demo">Pay ${money(o.total, o.currency)} (test)</button>`
         : `<div id="savedcards" class="stack" hidden></div><div id="pay-element"></div><button class="btn" id="paybtn" disabled>Pay ${money(o.total, o.currency)}</button>`}
