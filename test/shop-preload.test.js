@@ -33,3 +33,31 @@ test('a product page head preloads the resized main photo and the product module
     assert.match(html, /<link rel="modulepreload" href="\/assets\/route-pdp\.js\?v=\w+">/);
   } finally { server.close(); }
 });
+
+test('product data is embedded only for a known delivery country, identical to the API answer', async () => {
+  const { server } = require('../src/server');
+  const db = require('../src/db');
+  const seller = require('../src/services/buyforme').systemSeller();
+  const l = db.listings.insert({ seller_id: seller.id, status: 'active', source: 'aliexpress', fulfillment: 'direct', ae_product_id: '78', title: 'Lamp </script><script>alert(1)</script>', currency: 'usd',
+    ae_from: 'CN', last_synced_at: Date.now(), sourcing: { gb_fee: 2, eu_fee: 2, from: 'CN' }, images: ['https://ae01.alicdn.com/kf/l2.jpg'], skus: [{ mp_sku_id: 'S1', props: 'Standard', price: 1, cost_sale: 7, stock: 5 }] });
+  await new Promise((r) => server.listen(0, '127.0.0.1', r));
+  const base = `http://127.0.0.1:${server.address().port}`;
+  const page = async (cookie) => (await fetch(`${base}/p/${l.id}`, { headers: cookie ? { cookie } : {} })).text();
+  try {
+    const html = await page('other=1; kn_cc=DE');
+    const m = html.match(/<script type="application\/json" id="kn-pdp" data-cc="DE">([\s\S]*?)<\/script>/);
+    assert.ok(m, 'embedded for DE');
+    assert.doesNotMatch(m[1], /<\/script>|<script/i, 'cannot break out of its tag');
+    const api = await (await fetch(`${base}/api/catalog/${l.id}?prefetch=1`, { headers: { 'X-Kinan-Country': 'DE' } })).json();
+    const embedded = JSON.parse(m[1]);
+    assert.deepStrictEqual([embedded.min_price, embedded.currency, embedded.skus], [api.min_price, api.currency, api.skus], 'same prices as the API for that country');
+    for (const c of ['', 'kn_cc=ZZ', 'kn_cc=de', 'kn_cc=DE<x']) assert.doesNotMatch(await page(c), /id="kn-pdp"/, `nothing for "${c}"`);
+  } finally { server.close(); }
+});
+
+test('the shop uses embedded data only for the same country, once', () => {
+  const core = fs.readFileSync(path.join(__dirname, '..', 'public', 'assets', 'core.js'), 'utf8');
+  assert.match(core, /el\.dataset\.cc !== \(window\.KinanCountry \|\| ''\)/);
+  assert.match(core, /el\.remove\(\)/);
+  assert.match(fs.readFileSync(path.join(__dirname, '..', 'public', 'assets', 'route-pdp.js'), 'utf8'), /let p = Pdp\.fresh\(id\) \|\| Pdp\.embedded\(id\);\n[\s\S]{0,400}Pdp\.revalidate\(id, p\)/);
+});
