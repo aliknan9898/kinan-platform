@@ -144,6 +144,17 @@ function page(res, file, { stripe: withStripe = false, head = '', title = '', bo
  * show the photo, name and price. People who open them land on the same page in Kinan Shop.
  */
 const attr = (v) => String(v ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+// Same rule as sized() in public/assets/common.js (keep both in step; test/seo-jsonld.test.js checks them).
+function sizedImage(u, w) {
+  u = String(u || '');
+  if (!/^https:\/\//.test(u)) return u;
+  try {
+    const h = new URL(u).hostname;
+    if (/(^|\.)(alicdn\.com|aliexpress-media\.com)$/.test(h) && /\.(jpe?g|png|webp)$/i.test(u)) return `${u}_${w}x${w}q75.jpg_.webp`;
+    if (/(^|\.)cjdropshipping\.com$/.test(h) && !u.includes('?')) return `${u}?x-oss-process=image/resize,w_${w},m_lfit/format,webp/quality,q_80`;
+  } catch { /* not a URL */ }
+  return u;
+}
 function shareHead({ title, description, image, url, type = 'website', price, currency, hash }) {
   const abs = (u) => (u && u.startsWith('/') ? config.publicBaseUrl + u : u);
   return [
@@ -155,7 +166,9 @@ function shareHead({ title, description, image, url, type = 'website', price, cu
     `<link rel="canonical" href="${attr(abs(url))}">`,
     `<script>if(!location.hash)history.replaceState(null,'','/${hash}')</script>`,
     // Product pages: fetch the product route module with the HTML instead of after the app starts (LCP)
-    type === 'product' ? versionAssets('<link rel="modulepreload" href="/assets/route-pdp.js">') : ''
+    type === 'product' ? versionAssets('<link rel="modulepreload" href="/assets/route-pdp.js">') : '',
+    // Product pages: start the main photo now, at the same resized URL the page will use (LCP)
+    type === 'product' && image ? `<link rel="preload" as="image" href="${attr(sizedImage(image, 640))}" fetchpriority="high" referrerpolicy="no-referrer">` : ''
   ].filter(Boolean).join('\n');
 }
 function sharePage(res, kind, id) {
@@ -2416,4 +2429,4 @@ if (require.main === module && process.env.KINAN_COPY_MODE === '1') {
   process.on('SIGTERM', stop); process.on('SIGINT', stop);
 })();
 
-module.exports = { copyModeServer, server, safeReturnTo, cleanup, clientIp };
+module.exports = { sizedImage, copyModeServer, server, safeReturnTo, cleanup, clientIp };
