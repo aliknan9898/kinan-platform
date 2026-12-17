@@ -124,6 +124,11 @@ test('kn-drawer closes on scrim / [data-close] click', () => {
   UI.openDrawer(drawer, null, doc);
   drawer.fire('click', { target: { closest: (s) => (s === '[data-close]' ? {} : null) } });
   assert.strictEqual(drawer.hidden, true);
+  let closed = 0;
+  const d2 = fakeEl('drawer2');
+  const close = UI.openDrawer(d2, null, doc, () => { closed++; });
+  close(); close();
+  assert.strictEqual(closed, 1, 'onClose runs once');
 });
 
 test('ui.js has no raw innerHTML except the escaped toast, and CSS uses logical properties', () => {

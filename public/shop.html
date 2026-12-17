@@ -19,6 +19,8 @@
 <link rel="stylesheet" href="/assets/shop.css">
 </head>
 <body class="has-tabbar">
+<a class="kn-skip" href="#view" data-skip>Skip to main content</a>
+<div class="kn-offline" id="offline" role="status" hidden>You are offline — showing what was already loaded</div>
 <header class="topbar">
   <div class="wrap">
     <span id="brand"></span>
@@ -46,6 +48,8 @@
 <nav class="tabbar" id="tabbar"></nav>
 
 <script src="/assets/common.js"></script>
+<script src="/assets/ui.js"></script>
+<script type="application/json" id="kn-chunks">{"orders": "/assets/route-orders.js", "account": "/assets/route-account.js", "checkout": "/assets/route-checkout.js", "cart": "/assets/route-cart.js", "pdp": "/assets/route-pdp.js", "request": "/assets/route-request.js", "shops": "/assets/route-shops.js"}</script>
 <script src="/assets/core.js"></script>
 </body>
 </html>
