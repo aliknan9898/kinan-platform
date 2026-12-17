@@ -437,3 +437,23 @@ dialog.cdlg { width: min(520px, 100vw); max-height: min(720px, 100dvh); border-r
   .tb-drawer .kn-drawer__foot .btn:not(.tb-clear) { background: var(--jade); color: var(--on-jade); border-color: transparent; min-height: var(--touch-min); }
   .tb-drawer .kn-drawer__foot .tb-clear { min-height: var(--touch-min); }
 }
+
+/* ===== Cart (shop update spec v1, D.5) — layout only ===== */
+.cart-head { display: flex; align-items: center; justify-content: space-between; gap: var(--space-2); flex-wrap: wrap; }
+.cart-head h1 .muted { font-size: .6em; font-weight: 600; }
+.line > img, .line > .thumb { width: 72px !important; height: 72px !important; aspect-ratio: 1; object-fit: cover; border-radius: var(--r-md); flex: none; }
+.line .qty button { min-width: var(--touch-min); min-height: var(--touch-min); }
+.line .qty input { min-height: var(--touch-min); }
+.cart-acts { display: inline-flex; gap: var(--space-4); margin-inline-start: var(--space-2); }
+.cart-acts .kn-link { font-size: var(--text-sm); }
+.cart-note { margin-block: var(--space-2); }
+.cart-bar { display: none; }
+@media (max-width: 760px) {
+  .cart-bar { position: fixed; z-index: var(--z-sticky-cta); inset-inline: 0; inset-block-end: calc(var(--tabbar-h) + 2px + env(safe-area-inset-bottom)); display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); padding: var(--space-2) var(--space-4); min-height: 64px; background: var(--surface); border-block-start: 1px solid var(--line); box-shadow: var(--shadow-bar); }
+  .cart-bar__tot { font: 700 var(--text-md) var(--font-display); font-variant-numeric: tabular-nums; }
+  .cart-bar .kn-btn { min-height: 48px; }
+  .cart-bar .kn-btn[aria-disabled="true"] { opacity: .5; pointer-events: none; }
+  body.has-cartbar { --sticky-cta-h: 64px; }
+  body.has-cartbar.has-tabbar { padding-bottom: calc(var(--tabbar-h) + 140px + env(safe-area-inset-bottom)); }
+}
+@media (min-width: 900px) { body.has-cartbar .two { grid-template-columns: 2fr 1fr; } body.has-cartbar aside.sum { position: sticky; top: 96px; align-self: start; } }
