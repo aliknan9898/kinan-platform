@@ -483,3 +483,5 @@ dialog.cdlg { width: min(520px, 100vw); max-height: min(720px, 100dvh); border-r
 .bfm-steps small { color: var(--muted); }
 .bfm-n { flex: none; inline-size: 28px; block-size: 28px; display: grid; place-items: center; border-radius: 50%; background: var(--jade); color: var(--on-jade); font-weight: 700; }
 @media (max-width: 760px) { .bfm-steps { grid-template-columns: 1fr; gap: var(--space-2); } }
+/* ---- Performance (PR 11): keep the footer below the fold until a route renders (CLS) ---- */
+#view { min-height: calc(100vh - 120px); min-height: calc(100dvh - 120px); }
