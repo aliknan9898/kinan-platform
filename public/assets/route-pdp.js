@@ -35,7 +35,7 @@ async function product(id) {
   v.innerHTML = `<a class="back" href="${esc(displayedPage?.back || '#/')}">${ICONS.back} ${KinanLang.t('Back to shop')}</a>
     <div class="pdp">
       <div class="gallery">
-        <div class="main" id="mainimg"></div>
+        <div class="main" id="mainimg"></div>${p.images.length > 1 ? `<span class="pcount" id="pcount" aria-live="polite" data-no-tr><bdi dir="ltr">1/${p.images.length}</bdi></span>` : ''}
         ${p.images.length > 1 ? `<div class="thumbs">${p.images.map((u, i) => `<button data-i="${i}" aria-label="Photo ${i + 1}">${K.img(u, 120, 'alt=""  loading="lazy"')}</button>`).join('')}</div>` : ''}
       </div>
       <div class="stack-lg" style="align-content:start">
@@ -53,16 +53,19 @@ async function product(id) {
         : p.skus.length > 1 ? `<div class="stack"><h3>Option</h3><div class="variants" id="variants">${p.skus.map((s) => `<button data-sku="${esc(s.mp_sku_id)}" ${s.in_stock ? '' : 'disabled'}>${esc(variantLabel(s.props))}</button>`).join('')}</div></div>` : ''}
         <div class="row"><div class="qty"><button type="button" id="qm" aria-label="Less">−</button><input id="qv" inputmode="numeric" value="1" aria-label="Quantity"><button type="button" id="qp" aria-label="More">+</button></div><span class="muted" id="stock"></span></div>
         <div class="row"><button class="btn" id="add" style="flex:1">Add to cart</button><button class="btn ghost" id="buy" style="flex:1">Buy now</button></div>
+        <div id="trust">${pdpTrust(p)}</div>
         <div class="row"><button class="btn quiet" id="share">${ICONS.share} Share</button><button class="btn quiet heart" id="save" type="button">${HEART} <span>Save</span></button>${p.rating ? `<a href="#reviews" class="small" style="text-decoration:none">${stars(p.rating, p.reviews)}</a>` : ''}</div>
         <div class="landed small" id="landed"></div><div class="arrive small" id="eta"></div>
-        ${DeliveryCountry.get() ? `<div class="panel flat stack small">
+        ${DeliveryCountry.get() ? `<details class="panel flat small" open><summary><b>${KinanLang.t('Shipping and delivery')}</b></summary><div class="stack" style="margin-top:8px">
           <div><b>Shipping:</b> priced for your address · tracking included</div>
           ${p.fulfillment === 'direct' ? `<div class="eta"><div><span class="muted">Delivery</span><b>${esc(realDays(p, Locale.get().country) || cfg.aliexpress?.delivery_days || '10–15')} days</b></div><div><span class="muted">Tracking</span><b>Included</b></div></div>
           <div class="muted">This item is sent in its own parcel, so it may arrive separately from your other items.</div>`
           : `<div class="eta"><div><span class="muted">Preparing your order</span><b>3–7 days</b></div><div><span class="muted">Delivery</span><b>7–15 days</b></div></div>
           <div class="muted">Every item is checked before it ships to you. You get a tracking number as soon as your parcel leaves.</div>`}
-        </div>` : ''}
+        </div></details>` : ''}
         ${p.safety ? `<details class="panel flat small"><summary><b>${KinanLang.t('Product safety')}</b></summary><div class="desc" style="margin-top:8px"><ul style="margin:0 0 8px;padding-inline-start:18px">${p.safety.warnings.map((w) => `<li dir="auto">${esc(w)}</li>`).join('')}</ul><p><b>${KinanLang.t('EU responsible person')}:</b> ${esc(p.safety.responsible.name)}, ${esc(p.safety.responsible.address)} · <a href="mailto:${esc(p.safety.responsible.email)}">${esc(p.safety.responsible.email)}</a></p>${p.safety.manufacturer ? `<p><b>${KinanLang.t('Manufacturer')}:</b> ${esc(p.safety.manufacturer.name)}${p.safety.manufacturer.address ? `, ${esc(p.safety.manufacturer.address)}` : ''}</p>` : ''}</div></details>` : ''}
+        ${p.safety ? '' : `<details class="panel flat small"><summary><b>${KinanLang.t('Product safety and manufacturer')}</b></summary><p class="desc" style="margin-top:8px">${KinanLang.t('Manufacturer and EU responsible person details for this product are available on request.')} <a href="/contact">${KinanLang.t('Contact us')}</a></p></details>`}
+        <details class="panel flat small"><summary><b>${KinanLang.t('Your right to cancel (EU/UK)')}</b></summary><p class="desc" style="margin-top:8px">${KinanLang.t('Your statutory rights apply. Cancellation deadlines, return costs and exceptions are in sections 7–9 of our Terms.')} <a href="/terms">${KinanLang.t('Terms of Service')}</a> · <a href="/refunds">${KinanLang.t('Returns and refunds')}</a></p></details>
         ${p.return_policy !== undefined ? `<details class="panel flat small"><summary><b>Returns</b></summary><p class="desc" style="margin-top:8px">${esc(p.return_policy || 'Returns are accepted only for items that arrive damaged or different from the listing. Contact Kinan support within 7 days of delivery with photos.')}</p></details>` : ''}
         ${desc ? `<details class="panel flat pdesc"><summary><b>${KinanLang.t('About this product')}</b></summary><p class="desc" dir="auto" style="margin-top:8px">${esc(desc)}</p></details>` : ''}
         <div class="stack" id="reviews"></div>
@@ -96,6 +99,7 @@ async function product(id) {
     const img = p.images[imgIdx];
     $('#mainimg').innerHTML = img ? K.img(img, 640, `alt="${esc(p.title)}"`) : noImg;
     $$('.thumbs button').forEach((b) => b.classList.toggle('on', Number(b.dataset.i) === imgIdx));
+    const pc = $('#pcount'); if (pc) pc.innerHTML = `<bdi dir="ltr">${imgIdx + 1}/${p.images.length}</bdi>`;
     landed();
     $$('#variants button').forEach((b) => b.classList.toggle('on', b.dataset.sku === sku.mp_sku_id));
     const noShip = (p.no_delivery || []).includes(DeliveryCountry.get());
@@ -175,6 +179,18 @@ async function product(id) {
   const add = () => Cart.add({ listing_id: p.id, mp_sku_id: sku.mp_sku_id, qty, title: p.title, shop_id: p.shop?.id, direct: p.fulfillment === 'direct', props: p.skus.length > 1 ? variantLabel(sku.props) : '', price: sku.price, currency: p.currency, image: sku.image || p.images[0] || null });
   K.track('view_item', { currency: p.currency, value: sku.price, items: [{ item_id: p.id, item_name: p.title, price: sku.price }] });
   $('#add').onclick = () => { add(); K.track('add_to_cart', { currency: p.currency, value: sku.price * qty }); toast('Added to cart'); };
+  if (p.images.length > 1) {
+    let x0 = null;
+    const mi = $('#mainimg');
+    mi.addEventListener('pointerdown', (e) => { x0 = e.clientX; });
+    mi.addEventListener('pointerup', (e) => {
+      if (x0 === null) return; const dx = e.clientX - x0; x0 = null;
+      if (Math.abs(dx) < 40) return;
+      const next = (dx < 0) !== (document.documentElement.dir === 'rtl'); // swipe toward the reading direction = next photo
+      imgIdx = (imgIdx + (next ? 1 : p.images.length - 1)) % p.images.length; paint();
+    });
+  }
+  stickyBuy(v);
   $('#share').onclick = () => shareLink(`${location.origin}/p/${p.id}`, p.title);
   $('#buy').onclick = () => { add(); location.hash = '#/cart'; };
   paint();
@@ -250,6 +266,46 @@ function boughtTogether(p, d) {
     };
   };
   paint();
+}
+
+
+// Trust cluster right under the buy buttons (shop update spec v1, C.7 / D.3). Plain facts only.
+function pdpTrust(p) {
+  const country = DeliveryCountry.get();
+  const days = country ? (p.fulfillment === 'direct' ? (realDays(p, Locale.get().country) || cfg.aliexpress?.delivery_days || '10–15') : '10–22') : '';
+  const rows = [
+    country
+      ? { kind: 'delivery', text: `${KinanLang.t('Delivery in about')} ${days} ${KinanLang.t('days')} · ${KinanLang.t('tracking included')}` }
+      : { kind: 'delivery', text: KinanLang.t('Choose your delivery country to see the delivery time and full price.'), action: 'pick-country', actionLabel: KinanLang.t('Choose country') },
+    { kind: 'returns', text: KinanLang.t('Returns: see the policy below and your rights to cancel.') },
+    { kind: 'duty', text: KinanLang.t('Delivery and taxes are in your total before you pay — no hidden fees.') },
+    { kind: 'payment', text: KinanLang.t('Secure card payment with Stripe.') }
+  ];
+  return KinanUI.renderTrustCluster({ heading: KinanLang.t('Delivery and buying with confidence'), rows });
+}
+document.addEventListener('click', (e) => { if (e.target.closest && e.target.closest('#trust [data-action="pick-country"]')) countrySelector(); });
+
+// Sticky buy bar on phones: appears only once the real "Add to cart" button has scrolled out of view.
+function stickyBuy(v) {
+  const add = $('#add');
+  if (!add || !('IntersectionObserver' in window)) return;
+  document.querySelector('.kn-sticky-cta')?.remove();
+  const bar = document.createElement('div');
+  bar.className = 'kn-sticky-cta'; bar.hidden = true;
+  bar.innerHTML = `<span class="kn-sticky-cta__price" id="stickyprice" data-no-tr></span><button type="button" class="kn-btn kn-btn--primary">${esc(KinanLang.t('Add to cart'))}</button>`;
+  document.body.append(bar);
+  const root = document.documentElement;
+  const show = (on) => {
+    bar.hidden = !on;
+    if (on) { const t = $('#price .tag'); bar.querySelector('#stickyprice').textContent = t ? t.textContent : ''; bar.querySelector('button').disabled = add.disabled; }
+    root.style.setProperty('--sticky-cta-h', on ? '64px' : '0px');
+  };
+  const io = new IntersectionObserver(([en]) => show(!en.isIntersecting && en.boundingClientRect.top < 0 && v.isConnected));
+  io.observe(add);
+  bar.querySelector('button').onclick = () => add.click();
+  const stop = () => { io.disconnect(); bar.remove(); root.style.setProperty('--sticky-cta-h', '0px'); window.removeEventListener('hashchange', onHash); };
+  const onHash = () => { if (!document.body.contains(add) || !location.hash.startsWith('#/p/')) stop(); };
+  window.addEventListener('hashchange', onHash);
 }
 
 export { product };

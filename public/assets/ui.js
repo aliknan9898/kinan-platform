@@ -135,7 +135,7 @@
   // ---- Behaviour (browser only; DOM objects are injected so it is testable) ----
   const FOCUSABLE = 'a[href],button:not([disabled]),input:not([disabled]),select:not([disabled]),textarea:not([disabled]),[tabindex]:not([tabindex="-1"])';
 
-  function openDrawer(el, opener, doc) {
+  function openDrawer(el, opener, doc, onClose) {
     const d = doc || (typeof document !== 'undefined' ? document : null);
     if (!el || !d) return () => {};
     el.hidden = false;
@@ -151,6 +151,7 @@
       d.removeEventListener('keydown', onKey, true);
       el.removeEventListener('click', onClick);
       if (opener && opener.focus) opener.focus();
+      if (onClose) onClose();
     };
     function onKey(e) {
       if (e.key === 'Escape') { e.preventDefault && e.preventDefault(); close(); return; }

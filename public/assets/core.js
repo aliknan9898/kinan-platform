@@ -704,16 +704,58 @@ const skeletonGrid = () => `<div class="grid">${Array.from({ length: 8 }, () => 
 const initial = (n) => esc(String(n || '?').trim().charAt(0).toUpperCase());
 const shopLogo = (shop, size = '') => shop?.logo ? `<img class="slogo ${size}" src="${esc(shop.logo)}" alt="">` : `<span class="slogo ${size}" aria-hidden="true">${initial(shop?.name)}</span>`;
 let filters = { sort: 'new', min_price: '', max_price: '' };
+const curSym = () => ({ USD: '$', EUR: '€', GBP: '£' })[Locale.get().currency] || '$';
+const activeFilterCount = () => (filters.min_price ? 1 : 0) + (filters.max_price ? 1 : 0);
+// Active filter chips (phones): each removes itself; "Clear all" resets the price range.
+const tbChips = () => activeFilterCount() ? `${filters.min_price ? `<button type="button" class="kn-chip is-active" aria-pressed="true" data-clear-f="min_price">${KinanLang.t('Min')} <bdi dir="ltr">${esc(curSym() + filters.min_price)}</bdi> ×</button>` : ''}${filters.max_price ? `<button type="button" class="kn-chip is-active" aria-pressed="true" data-clear-f="max_price">${KinanLang.t('Max')} <bdi dir="ltr">${esc(curSym() + filters.max_price)}</bdi> ×</button>` : ''}<button type="button" class="kn-btn kn-btn--ghost" data-clear-f="all">${KinanLang.t('Clear all')}</button>` : '';
+// Phones: sort + a "Filter" button that opens a bottom drawer. Desktop: the same fields inline (CSS display: contents).
 const toolbar = () => `<form class="toolbar" id="tb">
     <select name="sort" aria-label="Sort"><option value="new">Newest</option><option value="price_asc">Price: low to high</option><option value="price_desc">Price: high to low</option></select>
-    <input name="min_price" type="number" min="0" step="1" placeholder="Min ${({ USD: "$", EUR: "€", GBP: "£" })[Locale.get().currency] || "$"}" aria-label="Minimum price" value="${esc(filters.min_price)}">
-    <input name="max_price" type="number" min="0" step="1" placeholder="Max ${({ USD: "$", EUR: "€", GBP: "£" })[Locale.get().currency] || "$"}" aria-label="Maximum price" value="${esc(filters.max_price)}">
-    <button class="btn sm ghost">Apply</button></form>`;
+    <button type="button" class="kn-btn kn-btn--secondary tb-filter" aria-haspopup="dialog" aria-controls="tbf">${KinanLang.t('Filter')}<span class="tb-count">${activeFilterCount() ? ` (<bdi dir="ltr">${activeFilterCount()}</bdi>)` : ''}</span></button>
+    <div class="kn-drawer tb-drawer" id="tbf" aria-labelledby="tbf-title">
+      <div class="kn-drawer__scrim" data-close></div>
+      <div class="kn-drawer__panel">
+        <header class="kn-drawer__head"><h2 id="tbf-title">${KinanLang.t('Filter')}</h2><button type="button" class="kn-btn kn-btn--icon kn-btn--ghost" data-close aria-label="Close">×</button></header>
+        <div class="kn-drawer__body">
+          <label class="tb-field-label" for="tb-min">${KinanLang.t('Price')}</label>
+          <input id="tb-min" name="min_price" type="number" min="0" step="1" placeholder="Min ${curSym()}" aria-label="Minimum price" value="${esc(filters.min_price)}">
+          <input name="max_price" type="number" min="0" step="1" placeholder="Max ${curSym()}" aria-label="Maximum price" value="${esc(filters.max_price)}">
+        </div>
+        <footer class="kn-drawer__foot"><button type="button" class="btn ghost tb-clear" data-clear-f="all">${KinanLang.t('Clear all')}</button><button class="btn sm ghost">Apply</button></footer>
+      </div>
+    </div>
+    <div class="tb-active" aria-live="polite">${tbChips()}</div></form>`;
 function wireToolbar(reload) {
   const f = $('#tb'); if (!f) return;
   f.sort.value = filters.sort;
   f.sort.onchange = () => f.requestSubmit();
-  f.onsubmit = (e) => { e.preventDefault(); filters = { sort: f.sort.value, min_price: f.min_price.value, max_price: f.max_price.value }; reload(); };
+  let closeDrawer = null;
+  const drawer = f.querySelector('#tbf');
+  const sync = () => {
+    f.querySelector('.tb-active').innerHTML = tbChips();
+    const n = activeFilterCount();
+    f.querySelector('.tb-count').innerHTML = n ? ` (<bdi dir="ltr">${n}</bdi>)` : '';
+  };
+  f.onsubmit = (e) => {
+    e.preventDefault(); filters = { sort: f.sort.value, min_price: f.min_price.value, max_price: f.max_price.value };
+    if (closeDrawer) { closeDrawer(); closeDrawer = null; }
+    sync(); reload();
+  };
+  f.querySelector('.tb-filter').onclick = (e) => {
+    if (!window.KinanUI || !drawer) return;
+    // Closed state is CSS-only (no [hidden]) so the same fields stay inline on desktop.
+    drawer.dataset.open = ''; drawer.setAttribute('role', 'dialog'); drawer.setAttribute('aria-modal', 'true');
+    closeDrawer = KinanUI.openDrawer(drawer, e.currentTarget, document, () => {
+      drawer.hidden = false; delete drawer.dataset.open; drawer.removeAttribute('role'); drawer.removeAttribute('aria-modal'); closeDrawer = null;
+    });
+  };
+  f.addEventListener('click', (e) => {
+    const b = e.target.closest('[data-clear-f]'); if (!b) return;
+    const k = b.dataset.clearF;
+    if (k === 'all' || k === 'min_price') f.min_price.value = '';
+    if (k === 'all' || k === 'max_price') f.max_price.value = '';
+    f.requestSubmit();
+  });
 }
 const toBase = (v) => { const r = (cfg.fx && cfg.fx.rates && cfg.fx.rates[Locale.get().currency]) || 1; return String(Math.round((Number(v) / r) * 100) / 100); };
 // view=card: every list below renders product cards only, so the server sends just what a card shows
