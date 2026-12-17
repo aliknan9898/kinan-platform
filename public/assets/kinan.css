@@ -2,37 +2,126 @@
 /* Kinan design system — shared by the buyer store, seller center, admin and warehouse.
    Jade for actions, marigold for prices, navy ink on white. Light by default; the in-app switch (theme.js) sets data-theme="dark". */
 :root {
-  --paper: #ffffff;
-  --surface: #ffffff;
-  --ink: #172923;
-  --ink-2: #4a5170;
-  --muted: #6b7290;
-  --line: #e1e5ee;
-  --jade: #036747;
-  --jade-ink: #ffffff;
+  color-scheme: light;
+  /* Brand */
+  --jade: #036747;            /* white text on top ~6.9:1 */
+  --jade-hover: #025238;
+  --jade-active: #02422e;
   --jade-soft: #e8f3ec;
+  --jade-text: #036747;       /* links and active icons */
+  --on-jade: #ffffff;
+  --jade-ink: var(--on-jade); /* legacy alias: text on jade (overridden by seller/download pages) */
+  --marigold: #ffbd00;        /* highlight BACKGROUND only in light mode (1.68:1 as text on white) */
+  --marigold-soft: #fff4cc;
+  --marigold-ink: #7a5400;    /* amber TEXT on white ~6.8:1 */
+  --on-marigold: #172923;     /* text on marigold ~9.1:1 */
+  /* Surfaces, text, borders */
+  --bg: #f8f9f7;
+  --paper: #ffffff;           /* legacy page background; kept white so seller/admin/warehouse do not shift */
+  --surface: #ffffff;
+  --surface-2: #f0f3f1;
+  --surface-editorial: #f5f2ea;
+  --surface-sunken: #eaefeb;
+  --scrim: rgba(15, 29, 24, .52);
+  --ink: #172923;             /* ~15.2:1 on white */
+  --ink-secondary: #32443e;
+  --ink-2: var(--ink-secondary);
+  --muted: #52605b;           /* ~6.6:1 on white, ~5.8:1 on jade-soft */
+  --line: #dce3df;
+  --line-strong: #b8c4bd;
+  --price-ink: #172923;
+  --price-sale: #9e1c13;      /* only for a real discount */
   --nav: #ffffff;
   --nav-ink: var(--ink);
-  --marigold: #ffbd00;
-  --marigold-ink: #2a1f00;
-  --ok: #1f7a4d;
-  --warn: #9a6400;
-  --bad: #b42318;
   --chip: #eceff5;
+  --soft: #f3f1ec;            /* quiet panels (assistant replies, free-delivery bar) */
+  /* States */
+  --ok: #1f7a4d; --ok-soft: #e6f4ec;
+  --warn: #8f5b00; --warn-soft: #fdf3dc; /* ~5.4:1 on white */
+  --bad: #b42318; --bad-soft: #fdeceb;
+  --info: #1d5a73; --info-soft: #e6f1f5;
+  /* Fonts (self-hosted only, see fonts.css) */
+  --font-display: "Bricolage Grotesque", "Instrument Sans", "Segoe UI", system-ui, sans-serif;
+  --font-body: "Instrument Sans", "Segoe UI", system-ui, -apple-system, sans-serif;
+  --font-ar: "IBM Plex Sans Arabic", Tahoma, system-ui, sans-serif;
+  /* Type scale */
+  --text-xs: .75rem; --text-sm: .875rem; --text-base: .9375rem; --text-md: 1.0625rem;
+  --text-lg: clamp(1.1875rem, 1.1rem + .4vw, 1.375rem);
+  --text-xl: clamp(1.375rem, 1.2rem + .8vw, 1.75rem);
+  --text-2xl: clamp(1.75rem, 1.35rem + 1.8vw, 2.5rem);
+  --text-hero: clamp(2rem, 1.45rem + 2.6vw, 3.25rem);
+  --leading-tight: 1.18; --leading-snug: 1.32; --leading-body: 1.52;
+  /* Spacing (4px grid) */
+  --space-1: 4px; --space-2: 8px; --space-3: 12px; --space-4: 16px; --space-5: 20px; --space-6: 24px;
+  --space-8: 32px; --space-10: 40px; --space-12: 48px; --space-16: 64px;
+  /* Layout */
+  --container-max: 1280px; --reading-max: 68ch; --header-h: 64px; --tabbar-h: 64px; --touch-min: 44px;
+  /* Radii */
+  --r-sm: 6px; --r-md: 10px; --r-lg: 16px; --r-xl: 20px; --r-pill: 9999px;
+  /* Shadows */
   --shadow: 0 1px 2px rgba(20, 27, 58, .06), 0 8px 24px -12px rgba(20, 27, 58, .18);
-  --r-sm: 6px; --r-md: 10px; --r-lg: 16px;
-  --font-display: "Bricolage Grotesque", "Segoe UI", system-ui, sans-serif;
-  --font-body: "Instrument Sans", "Segoe UI", system-ui, sans-serif;
-  --soft: #f3f1ec; /* quiet panels (assistant replies, free-delivery bar) */
-  color-scheme: light;
+  --shadow-xs: 0 1px 2px rgba(23, 41, 35, .05);
+  --shadow-sm: 0 3px 10px rgba(23, 41, 35, .07);
+  --shadow-md: 0 10px 28px rgba(23, 41, 35, .10);
+  --shadow-bar: 0 -4px 18px rgba(23, 41, 35, .08);
+  --focus-ring: 0 0 0 3px rgba(3, 103, 71, .30);
+  /* Layers — one scale so docks, tab bar and sticky CTA never overlap */
+  --z-base: 1; --z-sticky: 20; --z-header: 30; --z-tabbar: 35; --z-fab: 38; --z-sticky-cta: 39;
+  --z-drawer: 50; --z-modal: 60; --z-toast: 70;
+  /* Motion */
+  --ease-out: cubic-bezier(.22, 1, .36, 1); --dur-fast: 140ms; --dur-med: 240ms;
 }
 
+/* Arabic / RTL: Plex Arabic first, looser leading, no tracking. */
+:lang(ar), [dir="rtl"] {
+  --font-display: var(--font-ar);
+  --font-body: var(--font-ar);
+  --leading-tight: 1.32; --leading-snug: 1.46; --leading-body: 1.66;
+}
+:lang(ar) h1, :lang(ar) h2, :lang(ar) h3, [dir="rtl"] h1, [dir="rtl"] h2, [dir="rtl"] h3 { letter-spacing: 0; }
+
 :root[data-theme="dark"] {
-  --paper: #0f1428; --surface: #171d36; --ink: #eef0f7; --ink-2: #c1c6da; --muted: #9097b3;
-  --line: #2a3150; --jade: #2fb293; --jade-ink: #04221b; --jade-soft: #123a33; --chip: #222a47;
-  --soft: #1d2441;
-  --shadow: 0 1px 2px rgba(0,0,0,.3), 0 8px 24px -12px rgba(0,0,0,.5);
   color-scheme: dark;
+  --jade: #24a173;            /* dark text on top ~5.9:1 */
+  --jade-hover: #2fb584;
+  --jade-active: #1d8a62;
+  --jade-soft: rgba(36, 161, 115, .16);
+  --jade-text: #4cc89b;       /* links/icons ~8.1:1 on surface */
+  --on-jade: #07130e;
+  --marigold: #ffc41a;
+  --marigold-soft: rgba(255, 196, 26, .15);
+  --marigold-ink: #ffd14d;
+  --on-marigold: #172923;
+  --bg: #0d1512;
+  --paper: #0d1512;
+  --surface: #141f1b;
+  --surface-2: #1c2b25;
+  --surface-editorial: #172420;
+  --surface-sunken: #0a110e;
+  --scrim: rgba(0, 0, 0, .68);
+  --ink: #ecf2ee;
+  --ink-secondary: #c9d6d0;
+  --muted: #9fb0a9;           /* ~7.45:1 on surface */
+  --line: #283b34;
+  --line-strong: #3b544a;
+  --price-ink: #ecf2ee;
+  --price-sale: #ff8a80;
+  --chip: #1c2b25;
+  --soft: #1c2b25;
+  --ok: #46c285; --ok-soft: rgba(70, 194, 133, .16);
+  --warn: #f0b43a; --warn-soft: rgba(240, 180, 58, .16);
+  --bad: #f26b61; --bad-soft: rgba(242, 107, 97, .16);
+  --info: #62b5d4; --info-soft: rgba(98, 181, 212, .16);
+  --shadow: 0 1px 2px rgba(0,0,0,.3), 0 8px 24px -12px rgba(0,0,0,.5);
+  --shadow-xs: 0 0 0 1px var(--line);
+  --shadow-sm: 0 4px 14px rgba(0, 0, 0, .35);
+  --shadow-md: 0 12px 32px rgba(0, 0, 0, .48);
+  --shadow-bar: 0 -4px 20px rgba(0, 0, 0, .45);
+  --focus-ring: 0 0 0 3px rgba(76, 200, 155, .42);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; scroll-behavior: auto !important; }
 }
 
 * { box-sizing: border-box; }
@@ -100,7 +189,7 @@ input[type=checkbox] { width: 18px; height: 18px; min-height: 0; accent-color: v
 .pill.bad { color: var(--bad); background: color-mix(in srgb, var(--bad) 11%, transparent); }
 
 /* The price tag — Kinan's signature element */
-.tag { position: relative; display: inline-block; background: var(--marigold); color: var(--marigold-ink); font: 700 15px var(--font-display); padding: 3px 10px 3px 16px; border-radius: 4px 6px 6px 4px; clip-path: polygon(8px 0, 100% 0, 100% 100%, 8px 100%, 0 50%); font-variant-numeric: tabular-nums; }
+.tag { position: relative; display: inline-block; background: var(--marigold); color: var(--on-marigold); font: 700 15px var(--font-display); padding: 3px 10px 3px 16px; border-radius: 4px 6px 6px 4px; clip-path: polygon(8px 0, 100% 0, 100% 100%, 8px 100%, 0 50%); font-variant-numeric: tabular-nums; }
 .tag.lg { font-size: 24px; padding: 6px 16px 6px 24px; clip-path: polygon(12px 0, 100% 0, 100% 100%, 12px 100%, 0 50%); }
 .tag small { font-weight: 500; font-size: .7em; opacity: .8; }
 
@@ -119,7 +208,7 @@ code { font-size: 12px; background: var(--chip); padding: 1px 6px; border-radius
 .tabbar .badge { position: absolute; top: 0; left: calc(50% + 6px); }
 @media (max-width: 760px) { .tabbar { display: flex; } body.has-tabbar { padding-bottom: 76px; } .desk-only { display: none !important; } }
 @media (min-width: 761px) { .mob-only { display: none !important; } }
-.badge { min-width: 18px; height: 18px; padding: 0 5px; border-radius: 9px; background: var(--marigold); color: var(--marigold-ink); font: 700 11px/18px var(--font-body); text-align: center; }
+.badge { min-width: 18px; height: 18px; padding: 0 5px; border-radius: 9px; background: var(--marigold); color: var(--on-marigold); font: 700 11px/18px var(--font-body); text-align: center; }
 
 /* Feedback */
 .toast { position: fixed; left: 50%; bottom: 90px; transform: translateX(-50%); z-index: 50; background: var(--ink); color: var(--paper); padding: 10px 16px; border-radius: var(--r-md); font-size: 14px; box-shadow: var(--shadow); max-width: calc(100vw - 32px); }
