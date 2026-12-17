@@ -22,14 +22,17 @@ const RUNS = Number(process.env.RUNS || 3);
   const base = `http://127.0.0.1:${server.address().port}`;
   const browser = await chromium.launch();
   const out = {};
-  for (const [name, url] of [['home', '/shop#/'], ['product', `/p/${ids[0]}`]]) {
+  for (const [name, url, cc] of [['home', '/shop#/'], ['product', `/p/${ids[0]}`], ['product_known_country', `/p/${ids[0]}`, 'DE']]) {
     const runs = [];
     for (let i = 0; i < RUNS; i++) {
       const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 1, serviceWorkers: 'block' });
       await ctx.route(/^https?:\/\/(?!127\.0\.0\.1)/, (r) => r.abort());
+      if (cc) await ctx.addCookies([{ name: 'kn_cc', value: cc, url: base }]); // returning visitor: the shop already set it
       await ctx.addInitScript(() => {
         localStorage.setItem('kinan_lang', 'en'); localStorage.setItem('kinan_consent', 'no'); localStorage.setItem('kinan_country', JSON.stringify({ code: 'DE', at: Date.now(), v: 1 }));
-        window.__m = { lcp: 0, cls: 0 };
+        window.__m = { lcp: 0, cls: 0, render: 0 };
+        // render: when the route has put its main content in place (product photo element or first card), image bytes aside
+        new MutationObserver((_, o) => { if (document.querySelector('#mainimg img, #grid .card, .kn-card')) { window.__m.render = performance.now(); o.disconnect(); } }).observe(document, { childList: true, subtree: true });
         new PerformanceObserver((l) => { for (const e of l.getEntries()) window.__m.lcp = e.startTime; }).observe({ type: 'largest-contentful-paint', buffered: true });
         new PerformanceObserver((l) => { for (const e of l.getEntries()) if (!e.hadRecentInput) window.__m.cls += e.value; }).observe({ type: 'layout-shift', buffered: true });
       });
@@ -38,7 +41,6 @@ const RUNS = Number(process.env.RUNS || 3);
       await cdp.send('Network.enable');
       await cdp.send('Network.emulateNetworkConditions', { offline: false, latency: 150, downloadThroughput: 1.6 * 1024 * 1024 / 8, uploadThroughput: 750 * 1024 / 8 });
       await cdp.send('Emulation.setCPUThrottlingRate', { rate: 4 });
-      let bytes = 0; page.on('response', async (r) => { try { bytes += (await r.body()).length; } catch {} });
       await page.goto(base + url, { waitUntil: 'load', timeout: 60000 });
       await page.waitForTimeout(2500);
       // INP proxy: time from a tap on the first focusable control to the next paint
@@ -48,11 +50,11 @@ const RUNS = Number(process.env.RUNS || 3);
         requestAnimationFrame(() => setTimeout(() => res(performance.now() - t0), 0));
       }));
       const m = await page.evaluate(() => window.__m);
-      runs.push({ lcp: Math.round(m.lcp), cls: Math.round(m.cls * 1000) / 1000, inp: inp == null ? null : Math.round(inp), kb: Math.round(bytes / 1024) });
+      runs.push({ render: m.render ? Math.round(m.render) : null, lcp: Math.round(m.lcp), cls: Math.round(m.cls * 1000) / 1000, inp: inp == null ? null : Math.round(inp) });
       await ctx.close();
     }
     const med = (k) => { const v = runs.map((r) => r[k]).filter((x) => x != null).sort((a, b) => a - b); return v[Math.floor(v.length / 2)]; };
-    out[name] = { lcp_ms: med('lcp'), cls: med('cls'), inp_proxy_ms: med('inp'), transfer_kb: med('kb'), runs: runs.length };
+    out[name] = { render_ms: med('render'), lcp_ms: med('lcp'), cls: med('cls'), inp_proxy_ms: med('inp'), runs: runs.length };
   }
   await browser.close(); server.close();
   console.log(JSON.stringify(out));

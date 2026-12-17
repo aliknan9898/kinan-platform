@@ -144,6 +144,17 @@ function page(res, file, { stripe: withStripe = false, head = '', title = '', bo
  * show the photo, name and price. People who open them land on the same page in Kinan Shop.
  */
 const attr = (v) => String(v ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+// Same rule as sized() in public/assets/common.js (keep both in step; test/seo-jsonld.test.js checks them).
+function sizedImage(u, w) {
+  u = String(u || '');
+  if (!/^https:\/\//.test(u)) return u;
+  try {
+    const h = new URL(u).hostname;
+    if (/(^|\.)(alicdn\.com|aliexpress-media\.com)$/.test(h) && /\.(jpe?g|png|webp)$/i.test(u)) return `${u}_${w}x${w}q75.jpg_.webp`;
+    if (/(^|\.)cjdropshipping\.com$/.test(h) && !u.includes('?')) return `${u}?x-oss-process=image/resize,w_${w},m_lfit/format,webp/quality,q_80`;
+  } catch { /* not a URL */ }
+  return u;
+}
 function shareHead({ title, description, image, url, type = 'website', price, currency, hash }) {
   const abs = (u) => (u && u.startsWith('/') ? config.publicBaseUrl + u : u);
   return [
@@ -155,16 +166,31 @@ function shareHead({ title, description, image, url, type = 'website', price, cu
     `<link rel="canonical" href="${attr(abs(url))}">`,
     `<script>if(!location.hash)history.replaceState(null,'','/${hash}')</script>`,
     // Product pages: fetch the product route module with the HTML instead of after the app starts (LCP)
-    type === 'product' ? versionAssets('<link rel="modulepreload" href="/assets/route-pdp.js">') : ''
+    type === 'product' ? versionAssets('<link rel="modulepreload" href="/assets/route-pdp.js">') : '',
+    // Product pages: start the main photo now, at the same resized URL the page will use (LCP)
+    type === 'product' && image ? `<link rel="preload" as="image" href="${attr(sizedImage(image, 640))}" fetchpriority="high" referrerpolicy="no-referrer">` : ''
   ].filter(Boolean).join('\n');
 }
-function sharePage(res, kind, id) {
+/** Product data for the delivery country the shop remembered in the kn_cc cookie, embedded in the page so the
+ *  product route paints without waiting for /api/catalog/:id. Same function and country as that API, so the
+ *  prices match; the page then revalidates as usual. Nothing is embedded when the country is unknown. */
+function embeddedProduct(req, id) {
+  const m = (req && req.headers.cookie || '').match(/(?:^|;\s*)kn_cc=([A-Z]{2})(?:;|$)/);
+  const cc = m && require('./countries').isPublicMarket(m[1]) ? m[1] : null;
+  if (!cc) return '';
+  try {
+    const d = catalog.buyerListing(id, cc);
+    return `<script type="application/json" id="kn-pdp" data-cc="${cc}">${JSON.stringify(d).replace(/</g, '\\u003c')}</script>`;
+  } catch { return ''; }
+}
+function sharePage(res, kind, id, req) {
   try {
     if (kind === 'p') {
       const p = catalog.buyerListing(id);
       const raw = db.listings.get(id);
       const price = `${p.min_price.toFixed(2)} ${String(p.currency).toUpperCase()}`;
-      return page(res, 'shop.html', { stripe: true, title: `${p.title} — ${price} | Kinan Shop`, body: raw && raw.status === 'active' ? seo.ssrProduct(raw, db.sellers.get(raw.seller_id)) : '', head: shareHead({ title: `${p.title} — ${price}`, description: `${p.shop ? `Sold by ${p.shop.name} on Kinan Shop. ` : ''}${(p.description || '').replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 160) || 'Delivered to your door with tracking.'}`, image: p.images[0], url: `/p/${p.id}`, type: 'product', price: p.min_price.toFixed(2), currency: p.currency, hash: `#/p/${p.id}` }) + (raw && raw.status === 'active' ? seo.productJsonLd(raw, db.sellers.get(raw.seller_id)) : '<meta name="robots" content="noindex">') });
+      const embedded = raw && raw.status === 'active' ? embeddedProduct(req, id) : '';
+      return page(res, 'shop.html', { stripe: true, title: `${p.title} — ${price} | Kinan Shop`, body: raw && raw.status === 'active' ? seo.ssrProduct(raw, db.sellers.get(raw.seller_id)) : '', head: shareHead({ title: `${p.title} — ${price}`, description: `${p.shop ? `Sold by ${p.shop.name} on Kinan Shop. ` : ''}${(p.description || '').replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 160) || 'Delivered to your door with tracking.'}`, image: p.images[0], url: `/p/${p.id}`, type: 'product', price: p.min_price.toFixed(2), currency: p.currency, hash: `#/p/${p.id}` }) + (raw && raw.status === 'active' ? seo.productJsonLd(raw, db.sellers.get(raw.seller_id)) : '<meta name="robots" content="noindex">') + embedded });
     }
     const s = shopSvc.getShop(id);
     return page(res, 'shop.html', { stripe: true, title: `${s.name} — Kinan Shop`, body: seo.ssrList({ title: s.name, intro: s.description, seller_id: s.id }), head: shareHead({ title: `${s.name} on Kinan Shop`, description: s.description || `${s.products} products, delivered to your door with tracking.`, image: s.cover || s.logo, url: `/s/${s.id}`, hash: `#/s/${s.id}` }) });
@@ -1974,7 +2000,7 @@ const server = http.createServer(async (req, res) => {
       const od = p.match(/^\/orders\/([\w-]{1,80})$/);
       if (od) { res.writeHead(302, { Location: `/#/orders/${od[1]}`, 'Cache-Control': 'no-store' }); return res.end(); }
       const sh = p.match(/^\/(p|s)\/([\w-]{1,80})$/);
-      if (sh) return sharePage(res, sh[1], sh[2]);
+      if (sh) return sharePage(res, sh[1], sh[2], req);
       const dep = p.match(/^\/shop\/([a-z-]{2,30})$/);
       if (dep && require('./services/sourcing').DEPARTMENTS[dep[1]]) {
         const D = require('./services/sourcing').DEPARTMENTS[dep[1]];
@@ -2416,4 +2442,4 @@ if (require.main === module && process.env.KINAN_COPY_MODE === '1') {
   process.on('SIGTERM', stop); process.on('SIGINT', stop);
 })();
 
-module.exports = { copyModeServer, server, safeReturnTo, cleanup, clientIp };
+module.exports = { sizedImage, copyModeServer, server, safeReturnTo, cleanup, clientIp };
