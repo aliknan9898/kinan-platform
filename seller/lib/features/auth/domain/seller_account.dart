@@ -91,6 +91,10 @@ abstract interface class SellerAuthRepository {
   /// `POST /api/auth/login` with `app: seller`. Throws [NotASellerAccount] (and signs that session out again).
   Future<SellerAccount> signIn(String email, String password);
 
+  /// Ends "Continue with Google": the one-time code from the kinanseller://signin link + this app's PKCE verifier
+  /// (`POST /api/auth/google/handoff`). Throws [NotASellerAccount] like [signIn].
+  Future<SellerAccount> signInWithGoogleCode(String code, String verifier);
+
   /// The stored session, if any (`GET /api/me`). Null when signed out or the session is no longer valid.
   Future<SellerAccount?> restore();
 

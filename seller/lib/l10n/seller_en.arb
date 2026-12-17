@@ -534,5 +534,13 @@
   "openKinanShop": "Kinan Shop",
   "@openKinanShop": {
     "description": "Store icon in the header: opens the Kinan Shop app, or the shop website"
+  },
+  "continueWithGoogle": "Continue with Google",
+  "googleWaiting": "Finish signing in with Google in the browser. You will come back here by yourself.",
+  "orEmail": "Or with email and password",
+  "googleExpired": "Sign-in link expired. Please try again.",
+  "googleNoSeller": "This Google account has no seller account yet. Open a shop on the website first.",
+  "@continueWithGoogle": {
+    "description": "Sign-in: opens Google's sign-in in the browser (Android)"
   }
 }

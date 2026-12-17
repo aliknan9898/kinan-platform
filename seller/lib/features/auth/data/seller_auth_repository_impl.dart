@@ -36,6 +36,20 @@ class SellerAuthRepositoryImpl implements SellerAuthRepository {
       data: {'email': email.trim(), 'password': password, 'app': 'seller'},
       options: _anonymous,
     );
+    return _session(r);
+  }
+
+  @override
+  Future<SellerAccount> signInWithGoogleCode(String code, String verifier) async {
+    final r = await raw.post<Map<String, dynamic>>(
+      SellerPaths.googleHandoff,
+      data: {'code': code, 'verifier': verifier},
+      options: _anonymous,
+    );
+    return _session(r);
+  }
+
+  Future<SellerAccount> _session(Map<String, dynamic> r) async {
     final token = r['token'];
     final user = r['user'];
     if (token is! String || token.isEmpty || user is! Map<String, dynamic>) {

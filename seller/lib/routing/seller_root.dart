@@ -22,6 +22,7 @@ class SellerRoot extends ConsumerWidget {
         Navigator.of(context).popUntil((route) => route.isFirst);
       }
     });
+    ref.watch(googleSignInProvider); // listens for the link back from Google from the first frame
     final account = ref.watch(sellerAccountProvider);
     if (account.isLoading && !account.hasValue) return const Scaffold(body: LoadingView());
     final a = account.value;

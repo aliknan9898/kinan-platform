@@ -5,6 +5,7 @@
 abstract final class SellerPaths {
   static const login = 'auth/login';
   static const logout = 'auth/logout';
+  static const googleHandoff = 'auth/google/handoff';
   static const me = 'me';
   static const shop = 'seller/me';
   static const password = 'seller/password';
