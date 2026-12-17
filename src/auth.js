@@ -181,6 +181,12 @@ function authenticate(req) {
 
 function requireRole(user, ...roles) {
   if (!user) throw httpError(401, 'Please sign in first');
+  // The owner always runs the Kinan store in Seller Center, also from an account whose role is seller (e.g. their
+  // Gmail first used to open a personal shop): never that personal shop.
+  if (user.owner && user.role === 'seller' && roles.includes('seller')) {
+    const s = ownerSeller(user);
+    return { user: { ...user, seller_id: s.id }, seller: s };
+  }
   if (user.owner && !roles.includes(user.role)) {
     // Owner: act as whichever role this route needs (admin first, so admin-only checks pass)
     const role = roles.includes('admin') ? 'admin' : roles[0];
