@@ -130,9 +130,10 @@ test('legal pages are served with the company details and no third-party request
 
 test('seller storefront puts the product grid below the header without filters', async () => {
   const page = await (await fetch(base + '/shop')).text();
-  const core = page.match(/<script src="(\/assets\/core\.js\?v=\w+)"><\/script>/); // app code is served as a versioned file
-  assert.ok(core, 'shop page loads versioned core.js');
-  const html = await (await fetch(base + core[1])).text();
+  // The storefront page is a lazily imported route module; its versioned URL is listed in #kn-chunks.
+  const chunks = JSON.parse(page.match(/<script type="application\/json" id="kn-chunks">([^<]+)<\/script>/)[1]);
+  assert.match(chunks.shops, /^\/assets\/route-shops\.js\?v=\w+$/);
+  const html = await (await fetch(base + chunks.shops)).text();
   const storefront = html.split('async function shopPage(')[1].split('function renderReviews(')[0];
   assert.match(storefront, /<\/header>\s*<section[^>]*>\s*<div id="results">/);
   assert.doesNotMatch(storefront, /store-products|store-sections|toolbar\(|wireToolbar\(|catalogQuery\(/);
