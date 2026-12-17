@@ -37,6 +37,8 @@
           <label class="field">Town or city<input name="from.city" maxlength="80" autocomplete="off"></label>
           <label class="field">Postcode (optional)<input name="from.postal_code" maxlength="16" autocomplete="off" dir="ltr"></label>
         </div>
+        <label class="field" data-region="from" hidden>State or province (optional)<input name="from.region" maxlength="3" autocomplete="off" autocapitalize="characters" dir="ltr"></label>
+        <label class="field">Street and house number (optional)<input name="from.line1" dir="auto" maxlength="120" autocomplete="off"></label>
       </fieldset>
       <button type="button" class="btn ghost sm" id="swap">Swap the two places</button>
       <fieldset><legend>To</legend>
@@ -45,6 +47,8 @@
           <label class="field">Town or city<input name="to.city" maxlength="80" autocomplete="off"></label>
           <label class="field">Postcode (optional)<input name="to.postal_code" maxlength="16" autocomplete="off" dir="ltr"></label>
         </div>
+        <label class="field" data-region="to" hidden>State or province (optional)<input name="to.region" maxlength="3" autocomplete="off" autocapitalize="characters" dir="ltr"></label>
+        <label class="field">Street and house number (optional)<input name="to.line1" dir="auto" maxlength="120" autocomplete="off"></label>
       </fieldset>
       <div id="parcels"></div>
       <button type="button" class="btn ghost sm" id="add">Add another parcel</button>
@@ -54,8 +58,10 @@
           <label class="field">Value of the goods (€)<input name="goods.value" type="number" inputmode="decimal" min="0.01" max="10000" step="any" dir="ltr"></label>
           <label class="field">Kinds of goods<input name="goods.items" type="number" inputmode="numeric" min="1" max="50" step="1" value="1" dir="ltr"></label>
         </div>
+        <label class="field">Customs code, HS (optional)<input name="goods.hs_code" maxlength="14" inputmode="decimal" autocomplete="off" dir="ltr"></label>
         <p class="muted small">Needed for customs. Kinan pays the import duty and tax, so the receiver pays nothing on delivery.</p>
       </fieldset>
+      <p class="muted small">Some carriers only give a price when the full address and the customs code are filled in.</p>
       <p class="error" id="formError" role="alert"></p>
       <button class="btn block" id="go">Compare prices</button>
     </form>
@@ -78,9 +84,9 @@
             <label class="field">Phone with country code<input name="sender.phone" maxlength="24" type="tel" autocomplete="tel" dir="ltr"></label>
             <label class="field">Email<input name="sender.email" maxlength="200" type="email" autocomplete="email" dir="ltr"></label>
           </div>
-          <label class="field">Street and house number<input name="sender.line1" maxlength="120" autocomplete="address-line1"></label>
+          <label class="field">Street and house number<input name="sender.line1" dir="auto" maxlength="120" autocomplete="address-line1"></label>
           <div class="two">
-            <label class="field">Flat, floor (optional)<input name="sender.line2" maxlength="120" autocomplete="address-line2"></label>
+            <label class="field">Flat, floor (optional)<input name="sender.line2" dir="auto" maxlength="120" autocomplete="address-line2"></label>
             <label class="field">Postcode<input name="sender.postal_code" maxlength="16" dir="ltr"></label>
           </div>
         </fieldset>
@@ -90,9 +96,9 @@
             <label class="field">Phone with country code<input name="receiver.phone" maxlength="24" type="tel" dir="ltr"></label>
             <label class="field">Email (optional)<input name="receiver.email" maxlength="200" type="email" dir="ltr"></label>
           </div>
-          <label class="field">Street and house number<input name="receiver.line1" maxlength="120"></label>
+          <label class="field">Street and house number<input name="receiver.line1" dir="auto" maxlength="120"></label>
           <div class="two">
-            <label class="field">Flat, floor (optional)<input name="receiver.line2" maxlength="120"></label>
+            <label class="field">Flat, floor (optional)<input name="receiver.line2" dir="auto" maxlength="120"></label>
             <label class="field">Postcode<input name="receiver.postal_code" maxlength="16" dir="ltr"></label>
           </div>
         </fieldset>

@@ -24,13 +24,16 @@ const authHeader = () => ({ Authorization: 'Basic ' + Buffer.from(`${process.env
 /** MyDHL date format: 2026-12-16T10:00:00GMT+00:00 */
 const dhlTime = (d) => d.toISOString().replace(/\.\d+Z$/, 'GMT+00:00');
 
+/** Where a parcel starts or ends, as /rates takes it (street lines hold 45 characters). */
+const ratePlace = (p) => ({ postalCode: p.postal_code || '', cityName: p.city, countryCode: p.country, provinceCode: p.region || undefined, addressLine1: p.line1 ? p.line1.slice(0, 45) : undefined });
+
 async function quote(shipment, { signal } = {}) {
   const customs = shipment.from.country !== shipment.to.country;
   const when = collection();
   const body = {
     customerDetails: {
-      shipperDetails: { postalCode: shipment.from.postal_code || '', cityName: shipment.from.city, countryCode: shipment.from.country },
-      receiverDetails: { postalCode: shipment.to.postal_code || '', cityName: shipment.to.city, countryCode: shipment.to.country }
+      shipperDetails: ratePlace(shipment.from),
+      receiverDetails: ratePlace(shipment.to)
     },
     accounts: [{ typeCode: 'shipper', number: process.env.DHL_ACCOUNT.trim() }],
     plannedShippingDateAndTime: dhlTime(when),
@@ -55,7 +58,7 @@ async function quote(shipment, { signal } = {}) {
 // ---- booking (Admin → Kinan Ship, only with DHL_LABELS=1) ----
 const labelsOn = () => !missing().length && process.env.DHL_LABELS === '1';
 const party = (p, company) => ({
-  postalAddress: { postalCode: p.postal_code || '', cityName: p.city, countryCode: p.country, addressLine1: p.line1, addressLine2: p.line2 || undefined },
+  postalAddress: { postalCode: p.postal_code || '', cityName: p.city, countryCode: p.country, provinceCode: p.region || undefined, addressLine1: p.line1, addressLine2: p.line2 || undefined },
   contactInformation: { fullName: p.name, companyName: p.company || company || p.name, phone: p.phone, email: p.email || undefined }
 });
 
@@ -79,6 +82,8 @@ function shipmentBody(b, when = collection()) {
       declaredValue: customs ? g.value : undefined, declaredValueCurrency: customs ? 'EUR' : undefined,
       exportDeclaration: customs ? {
         lineItems: [{ number: 1, description: String(g.description || 'Goods').slice(0, 70), price: g.value, quantity: { value: 1, unitOfMeasurement: 'PCS' },
+          // The first 6 digits of an HS code are the same worldwide; the longer ones belong to the sender's country. VERIFY with the first test booking.
+          commodityCodes: g.hs_code ? [{ typeCode: 'outbound', value: g.hs_code }, { typeCode: 'inbound', value: g.hs_code.slice(0, 6) }] : undefined,
           exportReasonType: 'permanent', manufacturerCountry: s.from.country, weight: { netValue: +kg.toFixed(3), grossValue: +kg.toFixed(3) } }],
         invoice: { number: b.ref, date: when.toISOString().slice(0, 10) }
       } : undefined

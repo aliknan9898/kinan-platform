@@ -53,7 +53,8 @@ function party(raw, key, place, errors, { emailRequired }) {
   const r = raw && typeof raw === 'object' && !Array.isArray(raw) ? raw : {};
   const out = {
     name: text(r.name, 80), company: text(r.company, 80) || null, phone: text(r.phone, 24), email: text(r.email, 200).toLowerCase() || null,
-    line1: text(r.line1, 120), line2: text(r.line2, 120) || null, city: place.city, postal_code: text(r.postal_code, 16) || place.postal_code || '', country: place.country
+    line1: text(r.line1, 120), line2: text(r.line2, 120) || null, city: place.city, postal_code: text(r.postal_code, 16) || place.postal_code || '', country: place.country,
+    ...(place.region ? { region: place.region } : {})
   };
   if (out.name.length < 2) errors[`${key}.name`] = 'Enter the full name';
   if (!PHONE.test(out.phone)) errors[`${key}.phone`] = 'Enter a phone number with the country code';

@@ -29,6 +29,9 @@ const VOLUMETRIC_DIVISOR = 5000; // cm³ per kg, the usual courier rule; live pr
 // Origins the shop does not deliver to but goods are sent from
 const EXTRA = [['CN', 'China', 'الصين'], ['HK', 'Hong Kong', 'هونغ كونغ']];
 
+// Countries whose addresses need a state or province (a 2–3 letter code such as NY, ON, NSW)
+const REGION_COUNTRIES = ['US', 'CA', 'AU'];
+
 const PREVIEW_ROLES = new Set(['admin', 'procurement', 'finance', 'support', 'warehouse']);
 const openToAll = () => process.env.KINAN_SHIP_MODE === 'demo';
 // The owner (signed in with Google, any role) may always open it; staff only while the preview is on
@@ -52,6 +55,14 @@ function profitMinor(cost, { margin_pct: pct, min_profit_minor: min }) {
   return Math.max(Math.ceil(Math.round(cost * pct * 100) / 10000), min);
 }
 
+/** HS (customs tariff) code: 6, 8 or 10 digits, dots and spaces allowed; chapters 01–97 without the reserved 77. Null when not valid. */
+function hsCode(v) {
+  const s = String(v).trim();
+  if (!/^\d[\d. ]*$/.test(s)) return null;
+  const d = s.replace(/\D/g, ''); const chapter = Number(d.slice(0, 2));
+  return [6, 8, 10].includes(d.length) && chapter >= 1 && chapter <= 97 && chapter !== 77 ? d : null;
+}
+
 const text = (v, max) => String(v ?? '').replace(/[\u0000-\u001f\u007f]/g, ' ').trim().slice(0, max);
 
 /** Checks the request and returns a clean shipment. Every problem is reported at once, keyed by field. */
@@ -65,6 +76,13 @@ function parseShipment(body) {
     if (!known.has(out.country)) errors[`${key}.country`] = 'Choose a country from the list';
     else if (countries.isRestrictedDestination({ country_code: out.country, city: out.city, postal_code: out.postal_code })) errors[`${key}.city`] = 'We cannot ship to or from this place';
     if (!out.city) errors[`${key}.city`] = 'Enter the town or city';
+    // Optional: some carriers only give a price for a full address. Left out of the result when not given.
+    const line1 = text(raw.line1, 120).replace(/\s+/g, ' ');
+    if (line1 && line1.length < 3) errors[`${key}.line1`] = 'Enter the street and house number';
+    else if (line1) out.line1 = line1;
+    const region = REGION_COUNTRIES.includes(out.country) ? text(raw.region, 20).toUpperCase() : '';
+    if (region && !/^[A-Z]{2,3}$/.test(region)) errors[`${key}.region`] = 'Enter the state as 2 or 3 letters, for example NY';
+    else if (region) out.region = region;
     return out;
   };
   const from = place('from'); const to = place('to');
@@ -105,6 +123,11 @@ function parseShipment(body) {
     if (!Number.isInteger(n) || n < 1 || n > LIMITS.items) errors['goods.items'] = `Different kinds of goods: from 1 to ${LIMITS.items}`;
     else goods.items = n;
   }
+  if (given(g.hs_code)) {
+    const hs = ['number', 'string'].includes(typeof g.hs_code) ? hsCode(g.hs_code) : null;
+    if (!hs) errors['goods.hs_code'] = 'Enter a customs code of 6, 8 or 10 digits, for example 6109.10';
+    else goods.hs_code = hs;
+  }
   if (Object.keys(errors).length) throw Object.assign(httpError(400, 'Check the shipment details'), { details: errors });
 
   // Each parcel is charged by its real or volumetric weight, whichever is higher, in half-kilo steps
@@ -127,11 +150,15 @@ async function ask(provider, shipment, timeoutMs) {
   } finally { clearTimeout(timer); }
 }
 
+/** A carrier's own message without the streets the customer typed (logs never hold addresses). */
+const withoutStreets = (message, shipment) => [shipment.from.line1, shipment.to.line1].filter(Boolean)
+  .reduce((m, s) => m.replace(new RegExp(s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'gi'), '[street]'), String(message ?? ''));
+
 /** Offers for a shipment, cheapest first, WITH Kinan's cost and profit: for Admin only. */
 async function compareInternal(body, { list = providers(), timeoutMs = TIMEOUT_MS } = {}) {
   const shipment = parseShipment(body);
   const settled = await Promise.allSettled(list.map((p) => ask(p, shipment, timeoutMs)));
-  settled.forEach((s, i) => { if (s.status === 'rejected') console.warn(`[ship] ${list[i].id} gave no prices: ${s.reason && s.reason.message}`); });
+  settled.forEach((s, i) => { if (s.status === 'rejected') console.warn(`[ship] ${list[i].id} gave no prices: ${withoutStreets(s.reason && s.reason.message, shipment)}`); });
   const failed = settled.filter((s) => s.status === 'rejected').length;
   if (list.length && failed === list.length) throw httpError(503, 'Prices are not available right now. Try again in a few minutes.');
 
@@ -194,6 +221,6 @@ function saveSettings(patch, by) {
   return adminView();
 }
 
-const publicConfig = () => ({ demo: providers().some((p) => p.demo), currency: CURRENCY, limits: LIMITS, countries: shipCountries() });
+const publicConfig = () => ({ demo: providers().some((p) => p.demo), currency: CURRENCY, limits: LIMITS, countries: shipCountries(), region_countries: REGION_COUNTRIES });
 
-module.exports = { enabledFor, parseShipment, compare, compareInternal, adminView, saveSettings, publicConfig, customsExpected, shipCountries, LIMITS };
+module.exports = { enabledFor, parseShipment, compare, compareInternal, adminView, saveSettings, publicConfig, customsExpected, shipCountries, withoutStreets, LIMITS };

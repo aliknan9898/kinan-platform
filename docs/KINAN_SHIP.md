@@ -15,7 +15,10 @@ stays as it is, as the internal staff screen.
 | Page, styles, script, Arabic | `public/ship.html`, `public/assets/ship.css`, `ship.js`, `i18n-ship.js` |
 | Tests | `test/ship.test.js`, `test/ship-ddp.test.js` |
 
-Nothing is stored, booked or paid. City and postcode are used for the comparison only.
+Optional fields that make more carriers answer: the street, the state (`region`, 2–3 letters, only US, CA and AU) and the HS customs
+code of the goods (6, 8 or 10 digits). They are sent to the carriers, kept with the quote for 30 minutes and with a booking, and
+removed from carrier messages before these are logged. The HS code does NOT change the estimated duty. The state and HS code
+also go to the DHL and EasyPost label requests, and to the invoice.
 
 **Who can open it:** customers see an "opening soon" page on `/ship` (`public/ship-soon.html`, no prices) and get 404 on `/api/ship/*`. An admin can switch on the staff preview in Admin → Kinan
 Ship; signed-in admin, procurement, finance, support and warehouse accounts can then open `/ship`. There is no switch that opens

@@ -33,7 +33,7 @@ const TEXT = {
     sender: 'SENDER', receiver: 'RECEIVER', shipment: 'SHIPMENT', route: 'Route', to: 'to', carrier: 'Carrier and service', time: 'Delivery time',
     days: (a, b) => (a === b ? `${b} working days` : `${a}–${b} working days`), terms: 'Terms', termsV: 'DDP, door to door — the receiver pays nothing on delivery',
     weight: 'Chargeable weight', kg: 'kg', cm: 'cm', tracking: 'Tracking', parcel: 'Parcel', pWeight: 'Weight', pSize: 'Size (L × W × H)',
-    goods: 'Goods (customs)', goodsValue: 'Declared value', kinds: (n) => `${n} kind${n === 1 ? '' : 's'} of goods`,
+    goods: 'Goods (customs)', goodsValue: 'Declared value', hs: 'Customs code (HS)', kinds: (n) => `${n} kind${n === 1 ? '' : 's'} of goods`,
     charges: 'CHARGES', shipping: 'Door-to-door shipping', duty: 'Import duty (prepaid, DDP)', tax: 'Import VAT / tax (prepaid, DDP)',
     clearance: 'Customs clearance', dutiesTaxes: 'Duties and taxes (prepaid, DDP)', total: 'Total paid (EUR)', refundedRow: 'Refunded',
     estimated: 'Duties and taxes were calculated when booking and are paid by Kinan to the destination customs. If customs charge more, Kinan pays the difference; the receiver is never asked to pay.',
@@ -47,7 +47,7 @@ const TEXT = {
     sender: 'المرسل', receiver: 'المستلم', shipment: 'تفاصيل الشحنة', route: 'المسار', to: 'إلى', carrier: 'شركة الشحن والخدمة', time: 'مدة التوصيل',
     days: (a, b) => (a === b ? `${b} أيام عمل` : `من ${a} إلى ${b} أيام عمل`), terms: 'شروط التسليم', termsV: 'خالص الرسوم (DDP) من الباب إلى الباب — لا يدفع المستلم شيئًا عند الاستلام',
     weight: 'الوزن المحتسب', kg: 'كغ', cm: 'سم', tracking: 'رقم التتبع', parcel: 'الطرد', pWeight: 'الوزن', pSize: 'المقاس (طول × عرض × ارتفاع)',
-    goods: 'البضائع (للجمارك)', goodsValue: 'القيمة المصرّح بها', kinds: (n) => `${n} ${n === 1 ? 'صنف' : 'أصناف'}`,
+    goods: 'البضائع (للجمارك)', goodsValue: 'القيمة المصرّح بها', hs: 'الرمز الجمركي (HS)', kinds: (n) => `${n} ${n === 1 ? 'صنف' : 'أصناف'}`,
     charges: 'التكاليف', shipping: 'الشحن من الباب إلى الباب', duty: 'الرسوم الجمركية (مدفوعة مسبقًا)', tax: 'ضريبة الاستيراد (مدفوعة مسبقًا)',
     clearance: 'التخليص الجمركي', dutiesTaxes: 'الرسوم والضرائب (مدفوعة مسبقًا)', total: 'الإجمالي المدفوع (يورو)', refundedRow: 'المبلغ المسترد',
     estimated: 'حُسبت الرسوم والضرائب عند الحجز، وتدفعها Kinan لجمارك بلد الوصول. إذا طلبت الجمارك أكثر تدفع Kinan الفرق، ولا يُطلب من المستلم دفع أي شيء.',
@@ -130,7 +130,7 @@ function invoicePdf(b, lang) {
   const party = (x, label, p) => {
     text(label, x, y, { size: 9, bold: true, color: NAVY });
     let yy = y + 15;
-    const rows = [p.name, p.company, p.line1, p.line2, [p.postal_code, p.city].filter(Boolean).join(' '), countryName(p.country, L10), p.phone, p.email];
+    const rows = [p.name, p.company, p.line1, p.line2, [p.postal_code, p.city, p.region].filter(Boolean).join(' '), countryName(p.country, L10), p.phone, p.email];
     for (const r of rows.filter(Boolean)) for (const ln of doc.wrap(r, 240, 9)) { text(ln, x, yy, { size: 9 }); yy += 12.5; }
     return yy;
   };
@@ -177,6 +177,7 @@ function invoicePdf(b, lang) {
 
   const g = s.goods || {};
   if (g.description) row(T.goods, g.description);
+  if (g.hs_code) row(T.hs, g.hs_code);
   if (g.value) row(T.goodsValue, [eur(Math.round(g.value * 100)), g.items ? T.kinds(g.items) : null].filter(Boolean).join(' · '));
   y += 8;
 

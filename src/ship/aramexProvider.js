@@ -23,14 +23,16 @@ function transit(domestic) {
   return m && Number(m[1]) <= Number(m[2]) ? [Number(m[1]), Number(m[2])] : [2, 5];
 }
 
+const address = (p) => ({ Line1: p.line1 || '', City: p.city, StateOrProvinceCode: p.region || '', CountryCode: p.country, PostCode: p.postal_code || '' });
+
 async function quote(shipment, { signal } = {}) {
   const e = process.env;
   const domestic = shipment.from.country === shipment.to.country;
   const kg = Math.max(0.5, shipment.chargeable_kg);
   const body = {
     ClientInfo: { UserName: e.ARAMEX_USERNAME, Password: e.ARAMEX_PASSWORD, Version: 'v1.0', AccountNumber: e.ARAMEX_ACCOUNT, AccountPin: e.ARAMEX_PIN, AccountEntity: e.ARAMEX_ENTITY || '', AccountCountryCode: e.ARAMEX_COUNTRY || '', Source: 24 },
-    OriginAddress: { City: shipment.from.city, CountryCode: shipment.from.country, PostCode: shipment.from.postal_code || '' },
-    DestinationAddress: { City: shipment.to.city, CountryCode: shipment.to.country, PostCode: shipment.to.postal_code || '' },
+    OriginAddress: address(shipment.from),
+    DestinationAddress: address(shipment.to),
     ShipmentDetails: {
       ActualWeight: { Unit: 'KG', Value: kg }, ChargeableWeight: { Unit: 'KG', Value: kg }, NumberOfPieces: shipment.parcels.length,
       ProductGroup: domestic ? 'DOM' : 'EXP', ProductType: domestic ? 'ONP' : 'PPX', PaymentType: 'P'

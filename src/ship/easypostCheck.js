@@ -13,13 +13,13 @@
 const ep = require('./easypostProvider');
 
 const SAMPLE = (to) => ({
-  from: { country: 'GB', city: 'London', postal_code: 'SW1A 1AA' }, to,
-  parcels: [{ weight_kg: 2, length_cm: 30, width_cm: 20, height_cm: 10 }], goods: { value: 60, description: 'Books', items: 1 }, chargeable_kg: 2
+  from: { country: 'GB', city: 'London', postal_code: 'NW1 2DB', line1: '96 Euston Road' }, to,
+  parcels: [{ weight_kg: 2, length_cm: 30, width_cm: 20, height_cm: 10 }], goods: { value: 60, description: 'Books', items: 1, hs_code: '490199' }, chargeable_kg: 2
 });
 const ROUTES = [
-  ['GB→SA', SAMPLE({ country: 'SA', city: 'Riyadh', postal_code: '11564' })],
-  ['GB→DE', SAMPLE({ country: 'DE', city: 'Berlin', postal_code: '10115' })],
-  ['GB→US', SAMPLE({ country: 'US', city: 'New York', postal_code: '10001' })]
+  ['GB→SA', SAMPLE({ country: 'SA', city: 'Riyadh', postal_code: '11564', line1: 'King Fahd Road' })],
+  ['GB→DE', SAMPLE({ country: 'DE', city: 'Berlin', postal_code: '10115', line1: 'Invalidenstrasse 43' })],
+  ['GB→US', SAMPLE({ country: 'US', city: 'New York', postal_code: '10001', region: 'NY', line1: '421 8th Avenue' })]
 ];
 
 let last = null;

@@ -22,7 +22,7 @@ const PICKUP = new Set(['DHLExpress', 'FedEx', 'FedExDefault', 'UPS', 'UPSDAP', 
 const NAMES = { DHLExpress: 'DHL Express', FedExDefault: 'FedEx', UPSDAP: 'UPS', DhlEcs: 'DHL eCommerce', CanadaPost: 'Canada Post', AustraliaPost: 'Australia Post', DPDUK: 'DPD' };
 const base = () => (process.env.EASYPOST_API_URL || 'https://api.easypost.com/v2').replace(/\/$/, '');
 
-const place = (p) => ({ city: p.city, zip: p.postal_code || undefined, country: p.country });
+const place = (p) => ({ street1: p.line1 || undefined, city: p.city, state: p.region || undefined, zip: p.postal_code || undefined, country: p.country });
 const codeOf = (r) => `${r.carrier}-${r.service}`.replace(/[^A-Za-z0-9_-]/g, '').slice(0, 60);
 const auth = () => ({ Authorization: 'Basic ' + Buffer.from(`${process.env.EASYPOST_API_KEY.trim()}:`).toString('base64') });
 const parcelOf = (p) => ({ length: +(p.length_cm / 2.54).toFixed(2), width: +(p.width_cm / 2.54).toFixed(2), height: +(p.height_cm / 2.54).toFixed(2), weight: +(p.weight_kg * 35.274).toFixed(2) });
@@ -31,7 +31,9 @@ function customsOf(shipment, signer) {
   return {
     contents_type: 'merchandise', customs_certify: true, customs_signer: signer || 'Kinan', non_delivery_option: 'return', restriction_type: 'none', eel_pfc: 'NOEEI 30.37(a)',
     customs_items: [{ description: shipment.goods.description.slice(0, 45) || 'Goods', quantity: shipment.goods.items, value: shipment.goods.value, currency: 'EUR',
-      weight: +(shipment.parcels.reduce((a, p) => a + p.weight_kg, 0) * 35.274).toFixed(2), origin_country: shipment.from.country }]
+      weight: +(shipment.parcels.reduce((a, p) => a + p.weight_kg, 0) * 35.274).toFixed(2), origin_country: shipment.from.country,
+      hs_tariff_number: shipment.goods.hs_code || undefined,
+      code: 'KINAN-SHIP' }] // EasyPost's product identifier: DHL eCommerce refuses a customs item without one
   };
 }
 
@@ -46,7 +48,7 @@ function daysOf(r) {
 }
 
 /** EasyPost's per-carrier notes on an order (why a carrier gave no rate): "DHLExpress: Invalid postal code". */
-const notesOf = (j) => (j.messages || []).map((m) => `${m.carrier || 'EasyPost'}: ${String(m.message || m.type || '').replace(/\s+/g, ' ').slice(0, 140)}`).slice(0, 10);
+const notesOf = (j) => (j.messages || []).map((m) => `${m.carrier || 'EasyPost'}: ${String(m.message || m.type || '').replace(/\s+/g, ' ').slice(0, 300)}`).slice(0, 10);
 
 async function rawQuote(shipment, { signal } = {}) {
   const order = {
@@ -70,7 +72,7 @@ function offersOf(j) {
 async function quote(shipment, opts = {}) {
   const j = await rawQuote(shipment, opts);
   const notes = notesOf(j);
-  if (notes.length) console.warn(`[ship] EasyPost notes: ${notes.join(' | ')}`);
+  if (notes.length) console.warn(`[ship] EasyPost notes: ${require('./quotes').withoutStreets(notes.join(' | '), shipment)}`);
   return offersOf(j);
 }
 
@@ -84,7 +86,7 @@ async function carrierAccounts({ signal } = {}) {
 const keyMode = () => { const k = String(process.env.EASYPOST_API_KEY || '').trim(); return /^EZTK/.test(k) ? 'test' : /^EZAK/.test(k) ? 'production' : k ? 'unknown' : 'none'; };
 
 // ---- booking (Admin → Kinan Ship, only with EASYPOST_LABELS=1) ----
-const fullAddress = (p) => ({ name: p.name, company: p.company || undefined, street1: p.line1, street2: p.line2 || undefined, city: p.city, zip: p.postal_code || undefined, country: p.country, phone: p.phone, email: p.email || undefined });
+const fullAddress = (p) => ({ name: p.name, company: p.company || undefined, street1: p.line1, street2: p.line2 || undefined, city: p.city, state: p.region || undefined, zip: p.postal_code || undefined, country: p.country, phone: p.phone, email: p.email || undefined });
 
 /** The same order as the quote, with the full addresses: returns EasyPost's order (id, rates). */
 async function createOrder(booking) {

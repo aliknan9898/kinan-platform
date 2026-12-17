@@ -9,6 +9,7 @@
   const form = $('#form');
   const ar = KinanLang.lang === 'ar';
   let result = null; let sort = 'price'; let chosen = null; let maxParcels = 10; let run = 0;
+  const PLACE = ['country', 'city', 'postal_code', 'region', 'line1']; let regionCountries = [];
 
   $('#tools').innerHTML = KinanSettings.button('btn ghost sm');
 
@@ -37,6 +38,15 @@
       el.querySelectorAll('[data-f]').forEach((x) => { x.name = `parcels.${i}.${x.dataset.f}`; });
     });
     $('#add').hidden = all.length >= maxParcels;
+  }
+
+  // ---------- state or province: only where addresses have one ----------
+  function regions() {
+    for (const k of ['from', 'to']) {
+      const on = regionCountries.includes(form.elements[`${k}.country`].value);
+      form.querySelector(`[data-region="${k}"]`).hidden = !on;
+      if (!on) { const x = form.elements[`${k}.region`]; x.value = ''; clearError(x); }
+    }
   }
 
   // ---------- errors ----------
@@ -97,6 +107,9 @@
     for (const k of ['from', 'to']) {
       const pc = form.elements[`${k}.postal_code`].value.trim(); const input = booking.elements[`${k === 'from' ? 'sender' : 'receiver'}.postal_code`];
       if (pc) { input.value = pc; input.readOnly = true; } else input.readOnly = false;
+      // The street given for the prices is filled in, unless the customer has already typed another one here
+      const street = form.elements[`${k}.line1`].value.trim(); const line1 = booking.elements[`${k === 'from' ? 'sender' : 'receiver'}.line1`];
+      if (!line1.value || line1.value === line1.dataset.filled) { line1.value = street; line1.dataset.filled = street; }
     }
   }
   function bookingErrors(details) {
@@ -163,17 +176,18 @@
   }
 
   // ---------- events ----------
-  form.addEventListener('input', (e) => { if (e.target.name) clearError(e.target); $('#formError').textContent = ''; if (result || run) reset(); });
+  form.addEventListener('input', (e) => { if (e.target.name) clearError(e.target); if (/\.country$/.test(e.target.name)) regions(); $('#formError').textContent = ''; if (result || run) reset(); });
   $('#add').onclick = () => { addParcel().querySelector('input').focus(); reset(); };
   $('#parcels').onclick = (e) => {
     const b = e.target.closest('.remove'); if (!b) return;
     b.closest('.parcel').remove(); number(); reset(); $('#add').focus();
   };
   $('#swap').onclick = () => {
-    for (const k of ['country', 'city', 'postal_code']) {
+    for (const k of PLACE) {
       const a = form.elements[`from.${k}`]; const b = form.elements[`to.${k}`];
       [a.value, b.value] = [b.value, a.value]; clearError(a); clearError(b);
     }
+    regions();
     reset();
   };
   $('#sort').onclick = (e) => { const b = e.target.closest('[data-sort]'); if (b && result) { sort = b.dataset.sort; draw(); } };
@@ -184,9 +198,9 @@
   };
   form.onsubmit = async (e) => {
     e.preventDefault();
-    const place = (k) => Object.fromEntries(['country', 'city', 'postal_code'].map((f) => [f, form.elements[`${k}.${f}`].value]));
+    const place = (k) => Object.fromEntries(PLACE.map((f) => [f, form.elements[`${k}.${f}`].value]));
     const parcels = [...document.querySelectorAll('.parcel')].map((el) => Object.fromEntries([...el.querySelectorAll('[data-f]')].map((x) => [x.dataset.f, x.value])));
-    const goods = Object.fromEntries(['description', 'value', 'items'].map((f) => [f, form.elements[`goods.${f}`].value]));
+    const goods = Object.fromEntries(['description', 'value', 'items', 'hs_code'].map((f) => [f, form.elements[`goods.${f}`].value]));
     const body = { from: place('from'), to: place('to'), parcels, goods };
     reset('Comparing prices…');
     const mine = run; const go = $('#go');
@@ -236,5 +250,6 @@
       const want = String(q.get(k) || '').toUpperCase();
       s.value = opts.some(([code]) => code === want) ? want : fallback;
     }
+    regionCountries = c.region_countries || []; regions();
   }).catch((err) => { $('#formError').textContent = err.message === 'Failed to fetch' ? 'No connection. Check the internet and try again.' : err.message; });
 })();
