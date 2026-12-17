@@ -1,4 +1,4 @@
-// Copyright (c) 2026 Ali Almadhoun Mohammed Kinan. All rights reserved.
+// Copyright (c) 2026 KINAN COMMERCE LTD. All rights reserved.
 // Proprietary and confidential. See LICENSE.
 /* PostgreSQL access for partner quotes and orders. These need real transactions and unique constraints, so they
    never use the in-memory document store. Ordering is off until the owner sets PARTNER_ORDERS_ENABLED=1; only then

@@ -1,4 +1,4 @@
-// Copyright (c) 2026 Ali Almadhoun Mohammed Kinan. All rights reserved.
+// Copyright (c) 2026 KINAN COMMERCE LTD. All rights reserved.
 // Proprietary and confidential. See LICENSE.
 /* Arabic for the staff apps (admin dashboard and warehouse). Loaded after i18n.js on those pages only,
    so the shop and seller pages do not download it. Product titles, names and other records stay as written. */

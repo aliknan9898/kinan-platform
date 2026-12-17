@@ -1,4 +1,4 @@
-// Copyright (c) 2026 Ali Almadhoun Mohammed Kinan. All rights reserved.
+// Copyright (c) 2026 KINAN COMMERCE LTD. All rights reserved.
 // Proprietary and confidential. See LICENSE.
 /* Double-entry accounting engine and treasury controls (base currency GBP).
    Built on src/erp/ledger.js (idempotent, balanced, append-only postings) and src/erp/pg.js (transactions).

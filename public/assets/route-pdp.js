@@ -1,4 +1,4 @@
-/* Copyright (c) 2026 Ali Almadhoun Mohammed Kinan. All rights reserved. Proprietary — see LICENSE. */
+/* Copyright (c) 2026 KINAN COMMERCE LTD. All rights reserved. Proprietary — see LICENSE. */
 /* Kinan Shop route module "pdp" — loaded on demand by core.js (lazyRoute). Shared helpers and state live in core.js
    as global script bindings; this file holds the route pages and the helpers only they use. Moved verbatim from shop.html. */
 const TD = (p) => (KinanLang.lang === 'ar' && p.description_ar) || p.description;

@@ -1,4 +1,4 @@
-// Copyright (c) 2026 Ali Almadhoun Mohammed Kinan. All rights reserved.
+// Copyright (c) 2026 KINAN COMMERCE LTD. All rights reserved.
 // Proprietary and confidential. See LICENSE.
 /* Dual-mode auto-consolidation (src/services/autoConsolidationService.js) and its worker (src/workers/consolidationWorker.js).
    Part 1 — unit tests. Part 2 — integration on real PostgreSQL (KINAN_TEST_PG=1): two orders from one customer merge

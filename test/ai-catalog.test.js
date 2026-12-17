@@ -1,4 +1,4 @@
-// Copyright (c) 2026 Ali Almadhoun Mohammed Kinan. All rights reserved.
+// Copyright (c) 2026 KINAN COMMERCE LTD. All rights reserved.
 // Proprietary and confidential. See LICENSE.
 'use strict';
 /* AI for Kinan's own catalogue: off without a key, batch rewrite with undo, usage/cost counting, admin card data. */

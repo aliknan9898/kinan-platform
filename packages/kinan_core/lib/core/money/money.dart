@@ -1,4 +1,4 @@
-// Copyright (c) 2026 Ali Almadhoun Mohammed Kinan. All rights reserved.
+// Copyright (c) 2026 KINAN COMMERCE LTD. All rights reserved.
 // Proprietary and confidential. See LICENSE.
 
 /// An amount in integer minor units of an ISO 4217 currency (USD, EUR and GBP all have 2 decimals). Never a double.

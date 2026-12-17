@@ -1,4 +1,4 @@
-// Copyright (c) 2026 Ali Almadhoun Mohammed Kinan. All rights reserved.
+// Copyright (c) 2026 KINAN COMMERCE LTD. All rights reserved.
 // Proprietary and confidential. See LICENSE.
 /* Light/dark switch shared by every Kinan app. Light is the default; the choice is remembered
    on this device and applies to the shop, Seller Center, admin and warehouse alike.

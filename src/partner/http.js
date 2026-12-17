@@ -1,4 +1,4 @@
-// Copyright (c) 2026 Ali Almadhoun Mohammed Kinan. All rights reserved.
+// Copyright (c) 2026 KINAN COMMERCE LTD. All rights reserved.
 // Proprietary and confidential. See LICENSE.
 /* HTTP layer for the Partner API v1 (/api/partner/v1). Server-to-server only:
  *   - Authorization: Bearer knp_test_… / knp_live_…  (no cookies, no Buyer/Seller sessions)

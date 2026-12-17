@@ -1,4 +1,4 @@
-// Copyright (c) 2026 Ali Almadhoun Mohammed Kinan. All rights reserved.
+// Copyright (c) 2026 KINAN COMMERCE LTD. All rights reserved.
 // Proprietary and confidential. See LICENSE.
 'use strict';
 /* Customer-safe error messages, order retention for deleted accounts, native Google / Apple sign-in (real RS256 tokens

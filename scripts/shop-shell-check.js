@@ -1,4 +1,4 @@
-// Copyright (c) 2026 Ali Almadhoun Mohammed Kinan. All rights reserved. Proprietary — see LICENSE.
+// Copyright (c) 2026 KINAN COMMERCE LTD. All rights reserved. Proprietary — see LICENSE.
 // Local check (shop update spec v1, PR 5): header, tab bar, help dock, skip link and footer at 390px and 1440px,
 // EN/AR, light/dark, against a throwaway local server with the internet blocked. No production keys.
 // Usage: node scripts/shop-shell-check.js [screenshot-dir]

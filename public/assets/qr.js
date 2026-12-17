@@ -1,4 +1,4 @@
-// Copyright (c) 2026 Ali Almadhoun Mohammed Kinan. All rights reserved.
+// Copyright (c) 2026 KINAN COMMERCE LTD. All rights reserved.
 // Proprietary and confidential. See LICENSE.
 /* Small QR Code encoder (byte mode, ISO/IEC 18004) for printed links such as the catalogue.
    KinanQR.matrix(text, ecl) → boolean rows; KinanQR.svg(text, opts) → an SVG string. */

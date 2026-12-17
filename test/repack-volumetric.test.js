@@ -1,4 +1,4 @@
-// Copyright (c) 2026 Ali Almadhoun Mohammed Kinan. All rights reserved.
+// Copyright (c) 2026 KINAN COMMERCE LTD. All rights reserved.
 // Proprietary and confidential. See LICENSE.
 /* Volumetric weight, branded repackaging and the checkout estimator (src/services/repackAndVolumetricEngine.js).
    Part 1 — unit tests, no database. Part 2 — real PostgreSQL (KINAN_TEST_PG=1): stock at pack and dispatch, alerts.

@@ -1,4 +1,4 @@
-/* Copyright (c) 2026 Ali Almadhoun Mohammed Kinan. All rights reserved. Proprietary — see LICENSE. */
+/* Copyright (c) 2026 KINAN COMMERCE LTD. All rights reserved. Proprietary — see LICENSE. */
 /* Kinan Shop page styles (moved out of shop.html so they are cached with an immutable ?v= hash). */
   .search { position: relative; display: flex; align-items: center; gap: 8px; background: var(--surface); border: 1.5px solid var(--line); border-radius: 99px; padding: 4px 4px 4px 16px; max-width: 620px; transition: border-color .15s, box-shadow .15s; }
   html[dir=rtl] .search { padding: 4px 16px 4px 4px; }

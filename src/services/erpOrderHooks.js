@@ -1,4 +1,4 @@
-// Copyright (c) 2026 Ali Almadhoun Mohammed Kinan. All rights reserved.
+// Copyright (c) 2026 KINAN COMMERCE LTD. All rights reserved.
 // Proprietary and confidential. See LICENSE.
 /* The single ERP entry point for a paid shop order, meant to be called from the Stripe webhook once a payment is
    confirmed (NOT wired yet: owner approval required, see docs/ERP_DEPLOYMENT.md):

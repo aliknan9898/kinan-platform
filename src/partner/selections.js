@@ -1,4 +1,4 @@
-// Copyright (c) 2026 Ali Almadhoun Mohammed Kinan. All rights reserved.
+// Copyright (c) 2026 KINAN COMMERCE LTD. All rights reserved.
 // Proprietary and confidential. See LICENSE.
 /* "My products": the KINAN products a partner store picked, by product id or by pasting a KINAN product link, and a
  * ready-made file to import them into the store's own platform (Shopify, WooCommerce, or any other with CSV import).

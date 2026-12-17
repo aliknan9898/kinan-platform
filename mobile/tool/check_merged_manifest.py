@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# Copyright (c) 2026 Ali Almadhoun Mohammed Kinan. All rights reserved.
+# Copyright (c) 2026 KINAN COMMERCE LTD. All rights reserved.
 # Proprietary and confidential. See LICENSE.
 """After `flutter build appbundle --flavor prod`: the MERGED manifest (app + every plugin + Stripe / Firebase SDKs)
 must not request any permission that triggers a Google Play policy declaration. Lists every permission it finds.

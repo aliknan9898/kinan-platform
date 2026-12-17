@@ -1,4 +1,4 @@
-// Copyright (c) 2026 Ali Almadhoun Mohammed Kinan. All rights reserved.
+// Copyright (c) 2026 KINAN COMMERCE LTD. All rights reserved.
 // Proprietary and confidential. See LICENSE.
 'use strict';
 /* Christmas Shop: CJ products from European warehouses, collection browse, CSV, per-warehouse shipping and CJ orders. CJ API is mocked. */

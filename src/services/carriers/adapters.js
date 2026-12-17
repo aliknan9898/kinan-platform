@@ -1,4 +1,4 @@
-// Copyright (c) 2026 Ali Almadhoun Mohammed Kinan. All rights reserved.
+// Copyright (c) 2026 KINAN COMMERCE LTD. All rights reserved.
 // Proprietary and confidential. See LICENSE.
 /* Carrier adapters behind one interface:
      { code, configured(), missing(), submitAsn(asn), createDdpOrder(order) } → { reference, raw }

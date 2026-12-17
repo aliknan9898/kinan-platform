@@ -1,4 +1,4 @@
-// Copyright (c) 2026 Ali Almadhoun Mohammed Kinan. All rights reserved. Proprietary — see LICENSE.
+// Copyright (c) 2026 KINAN COMMERCE LTD. All rights reserved. Proprietary — see LICENSE.
 // Local check (shop update spec v1, PR 6): editorial home. The deals countdown appears only for a real future end
 // time; one high-priority hero image; trust strip, "How Kinan works", featured shops and gift card band render.
 // Throwaway local server, internet blocked, no production keys. Usage: node scripts/shop-home-check.js [screenshot-dir]

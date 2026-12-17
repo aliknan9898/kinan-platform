@@ -1,4 +1,4 @@
-// Copyright (c) 2026 Ali Almadhoun Mohammed Kinan. All rights reserved.
+// Copyright (c) 2026 KINAN COMMERCE LTD. All rights reserved.
 // Proprietary and confidential. See LICENSE.
 /* EasyPost multi-carrier API: one account gives rates (and optionally labels) from every carrier enabled in it —
    USPS, UPS, FedEx, DHL Express / eCommerce, DPD, Canada Post, Purolator, Australia Post, Parcelforce and 100+ more.

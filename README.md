@@ -1,6 +1,6 @@
 # Kinan — multi-seller marketplace powered by Taobao
 
-**Owner:** Ali Almadhoun Mohammed Kinan · © 2026, all rights reserved. Proprietary software — see [LICENSE](LICENSE). Not open source.
+**Owner:** KINAN COMMERCE LTD (company no. 17613327) · © 2026, all rights reserved. Author: Ali Almadhoun Mohammed Kinan. Proprietary software — see [LICENSE](LICENSE). Not open source.
 
 One server powers five interfaces, all in English and installable on phones as apps (PWA):
 
@@ -128,4 +128,4 @@ Set `STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET` and `STRIPE_PUBLISHABLE_KEY`. W
 | `CONTACT_EMAIL` | Public support / legal contact address |
 
 ## Ownership
-Copyright (c) 2026 Ali Almadhoun Mohammed Kinan. All rights reserved. See `LICENSE` and `NOTICE`.
+Copyright (c) 2026 KINAN COMMERCE LTD. All rights reserved. See `LICENSE` and `NOTICE`.

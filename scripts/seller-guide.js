@@ -1,4 +1,4 @@
-// Copyright (c) 2026 Ali Almadhoun Mohammed Kinan. All rights reserved. Proprietary — see LICENSE.
+// Copyright (c) 2026 KINAN COMMERCE LTD. All rights reserved. Proprietary — see LICENSE.
 // Builds "How to use Kinan Seller" in English and Arabic, printed to PDF with Chromium (Playwright).
 // Usage: node scripts/seller-guide.js [output dir, default public/assets]. Fonts and the seller logo come from public/assets.
 const fs = require('fs');

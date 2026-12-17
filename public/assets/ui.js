@@ -1,4 +1,4 @@
-/* Copyright (c) 2026 Ali Almadhoun Mohammed Kinan. All rights reserved. Proprietary — see LICENSE. */
+/* Copyright (c) 2026 KINAN COMMERCE LTD. All rights reserved. Proprietary — see LICENSE. */
 /* Kinan shared UI components (shop update spec v1, section C).
    Every template escapes untrusted values with esc(); numbers and prices are isolated in <bdi dir="ltr">.
    Works as a classic script (window.KinanUI) and under Node (module.exports) for unit tests. */

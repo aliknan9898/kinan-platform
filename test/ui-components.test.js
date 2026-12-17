@@ -1,4 +1,4 @@
-// Copyright (c) 2026 Ali Almadhoun Mohammed Kinan. All rights reserved. Proprietary — see LICENSE.
+// Copyright (c) 2026 KINAN COMMERCE LTD. All rights reserved. Proprietary — see LICENSE.
 // Shop update spec v1, PR 3: shared UI components (public/assets/ui.js).
 'use strict';
 const test = require('node:test');

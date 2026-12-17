@@ -1,4 +1,4 @@
-/* Copyright (c) 2026 Ali Almadhoun Mohammed Kinan. All rights reserved. Proprietary — see LICENSE. */
+/* Copyright (c) 2026 KINAN COMMERCE LTD. All rights reserved. Proprietary — see LICENSE. */
 /* Kinan Shop route module "request" — loaded on demand by core.js (lazyRoute). Shared helpers and state live in core.js
    as global script bindings; this file holds the route pages and the helpers only they use. Moved verbatim from shop.html. */
 /** A link that fills the cart (e.g. Kinan's test order): adds the products, then opens the cart. */

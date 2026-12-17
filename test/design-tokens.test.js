@@ -1,4 +1,4 @@
-// Copyright (c) 2026 Ali Almadhoun Mohammed Kinan. All rights reserved. Proprietary — see LICENSE.
+// Copyright (c) 2026 KINAN COMMERCE LTD. All rights reserved. Proprietary — see LICENSE.
 // Shop update spec v1, PR 2: design tokens must meet WCAG 2.2 AA (4.5:1) for core text/background pairs
 // in light and dark mode, and the marigold-on-white anti-pattern must not return.
 'use strict';

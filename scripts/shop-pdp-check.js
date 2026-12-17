@@ -1,4 +1,4 @@
-// Copyright (c) 2026 Ali Almadhoun Mohammed Kinan. All rights reserved. Proprietary — see LICENSE.
+// Copyright (c) 2026 KINAN COMMERCE LTD. All rights reserved. Proprietary — see LICENSE.
 // Local check (shop update spec v1, PR 7): product page and catalog filters on a phone (390px) in EN and AR.
 // PDP: change option -> add to cart -> cart badge; trust cluster under the buy button; GPSR and cancel sections;
 // sticky buy bar only after the real button scrolls away, never overlapping the help dock.

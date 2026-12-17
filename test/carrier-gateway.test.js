@@ -1,4 +1,4 @@
-// Copyright (c) 2026 Ali Almadhoun Mohammed Kinan. All rights reserved.
+// Copyright (c) 2026 KINAN COMMERCE LTD. All rights reserved.
 // Proprietary and confidential. See LICENSE.
 /* Carrier gateway (src/services/carriers): SFC primary / 4PX fallback, ASN, consolidated DDP order, signed warehouse
    webhooks with event-id idempotency. Part 1 — unit tests (no database, no network: fetch is stubbed).

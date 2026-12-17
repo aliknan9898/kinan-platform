@@ -1,4 +1,4 @@
-// Copyright (c) 2026 Ali Almadhoun Mohammed Kinan. All rights reserved.
+// Copyright (c) 2026 KINAN COMMERCE LTD. All rights reserved.
 // Proprietary and confidential. See LICENSE.
 /* Partner self-service onboarding: any shop, app or website applies on /partners; a KINAN admin approves or rejects;
  * on approval the partner gets an email with a one-time link that shows its API keys once.

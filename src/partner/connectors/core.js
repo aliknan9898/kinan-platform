@@ -1,4 +1,4 @@
-// Copyright (c) 2026 Ali Almadhoun Mohammed Kinan. All rights reserved.
+// Copyright (c) 2026 KINAN COMMERCE LTD. All rights reserved.
 // Proprietary and confidential. See LICENSE.
 /* Platform-neutral part of the KINAN store connectors (Shopify, WooCommerce):
  * connections, the catalogue loop (snapshot then change feed), importing platform orders into the Partner API exactly
