@@ -46,12 +46,13 @@ const session = auth.createSession(db.users.get(reg.user ? reg.user.id : reg.id)
       if (await page.locator('#tres .trk').count()) fail(`${tag} result shown for a wrong reference`);
       // valid details: journey with the current step marked
       await page.fill('#tref', ref); await page.click('#tgo');
-      await page.waitForSelector('#tres .jrny', { timeout: 8000 }).catch(() => fail(`${tag} no journey for a valid reference`));
-      const j = await page.evaluate(() => { const cur = document.querySelector('.jrny [aria-current="step"]'); const dot = cur && cur.querySelector('i'); const bg = getComputedStyle(document.body).backgroundColor; const off = document.querySelector('.jrny > div:not(.on) i'); return { cur: cur && cur.textContent, role: document.querySelector('.jrny')?.getAttribute('role'), offBg: off && getComputedStyle(off).backgroundColor, bodyBg: bg, secret: /Hidden Street|Secret Name/.test(document.body.textContent) }; });
-      if (!j.cur) fail(`${tag} journey has no current step`);
-      if (j.role !== 'list') fail(`${tag} journey is not a list`);
+      // the parcel card replaced the step bar here (scripts/shop-tracking-check.js covers it in depth)
+      await page.waitForSelector('#tres .pcard', { timeout: 8000 }).catch(() => fail(`${tag} no parcel card for a valid reference`));
+      const j = await page.evaluate(() => { const bar = document.querySelector('.pcard .pc-bar'); const card = document.querySelector('.pcard'); return { now: bar && bar.getAttribute('aria-valuenow'), role: bar && bar.getAttribute('role'), cardBg: card && getComputedStyle(card).backgroundColor, secret: /Hidden Street|Secret Name/.test(document.body.textContent) }; });
+      if (!j.now) fail(`${tag} parcel card has no progress value`);
+      if (j.role !== 'progressbar') fail(`${tag} parcel progress is not a progressbar`);
       if (j.secret) fail(`${tag} address shown on public tracking`);
-      if (scheme === 'dark' && j.offBg === 'rgb(255, 255, 255)') fail(`${tag} journey dots stay white in dark mode`);
+      if (scheme === 'dark' && j.cardBg === 'rgb(255, 255, 255)') fail(`${tag} parcel card stays white in dark mode`);
       if (shots) await page.screenshot({ path: path.join(shots, `track-${lang}-${scheme}.png`), fullPage: true });
       // Buy for me: three steps (signed in)
       await ctx.addCookies([{ name: auth.cookieName('buyer'), value: session.token, url: base }]);
