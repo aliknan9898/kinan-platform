@@ -3172,6 +3172,90 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Updates appear here as soon as the carrier scans the parcel.'**
   String get trackNoUpdates;
+
+  /// No description provided for @trackStepOrdered.
+  ///
+  /// In en, this message translates to:
+  /// **'Ordered'**
+  String get trackStepOrdered;
+
+  /// No description provided for @trackStepInFlight.
+  ///
+  /// In en, this message translates to:
+  /// **'In flight'**
+  String get trackStepInFlight;
+
+  /// No description provided for @trackStepDelivery.
+  ///
+  /// In en, this message translates to:
+  /// **'Delivery'**
+  String get trackStepDelivery;
+
+  /// No description provided for @trackStageAirTransit.
+  ///
+  /// In en, this message translates to:
+  /// **'In air transit'**
+  String get trackStageAirTransit;
+
+  /// No description provided for @trackStageInFlight.
+  ///
+  /// In en, this message translates to:
+  /// **'On the flight'**
+  String get trackStageInFlight;
+
+  /// No description provided for @trackLiveChip.
+  ///
+  /// In en, this message translates to:
+  /// **'Live tracking • {mode}'**
+  String trackLiveChip(String mode);
+
+  /// No description provided for @trackLive.
+  ///
+  /// In en, this message translates to:
+  /// **'Live'**
+  String get trackLive;
+
+  /// No description provided for @trackModeExpressAir.
+  ///
+  /// In en, this message translates to:
+  /// **'Fast air shipping'**
+  String get trackModeExpressAir;
+
+  /// No description provided for @trackModeExpressShort.
+  ///
+  /// In en, this message translates to:
+  /// **'Express (air)'**
+  String get trackModeExpressShort;
+
+  /// No description provided for @trackModeAirMail.
+  ///
+  /// In en, this message translates to:
+  /// **'Air mail'**
+  String get trackModeAirMail;
+
+  /// No description provided for @trackModeInternational.
+  ///
+  /// In en, this message translates to:
+  /// **'International shipping'**
+  String get trackModeInternational;
+
+  /// No description provided for @trackWeight.
+  ///
+  /// In en, this message translates to:
+  /// **'Parcel weighs {kg} kg'**
+  String trackWeight(String kg);
+
+  /// No description provided for @trackPlace.
+  ///
+  /// In en, this message translates to:
+  /// **'{city}, {country}'**
+  String trackPlace(String city, String country);
+
+  /// No description provided for @trackEventTime.
+  ///
+  /// In en, this message translates to:
+  /// **'{date} • {time}'**
+  String trackEventTime(String date, String time);
 }
 
 class _AppLocalizationsDelegate extends LocalizationsDelegate<AppLocalizations> {

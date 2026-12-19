@@ -48,6 +48,7 @@ class TrackingMapCard extends StatelessWidget {
     required this.progress,
     this.chipLabel,
     this.vehicleIcon = Icons.local_shipping_rounded,
+    this.orientVehicle = false,
     this.height = 230,
   });
 
@@ -58,6 +59,9 @@ class TrackingMapCard extends StatelessWidget {
   final String statusLabel;
   final String? chipLabel;
   final IconData vehicleIcon;
+
+  /// Turn [vehicleIcon] (drawn pointing up, like [Icons.flight]) to face along the route.
+  final bool orientVehicle;
 
   /// Fraction of the route completed; values outside 0–1 (or NaN) are clamped.
   final double progress;
@@ -83,7 +87,7 @@ class TrackingMapCard extends StatelessWidget {
             final from = view.toScreen(origin);
             final to = view.toScreen(destination);
             final here = WorldRoutePainter.at(from, to, p);
-            final labelMax = size.width * .48;
+            final labelMax = size.width * .55;
             Widget label(Offset at, String text, {bool above = false}) => Positioned.fill(
               child: Padding(
                 padding: EdgeInsets.only(top: above ? 0 : at.dy + 12, bottom: above ? size.height - at.dy + 12 : 0),
@@ -125,7 +129,10 @@ class TrackingMapCard extends StatelessWidget {
                       border: Border.all(color: k.jade, width: 2),
                       boxShadow: const [BoxShadow(color: Color(0x33000000), blurRadius: 8, offset: Offset(0, 2))],
                     ),
-                    child: Icon(vehicleIcon, size: 19, color: k.jade),
+                    child: Transform.rotate(
+                      angle: orientVehicle ? WorldRoutePainter.heading(from, to, p) + math.pi / 2 : 0,
+                      child: Icon(vehicleIcon, size: 19, color: k.jade),
+                    ),
                   ),
                 ),
                 // Status pill above the vehicle: the hub labels sit below their pins.
@@ -334,6 +341,13 @@ class WorldRoutePainter extends CustomPainter {
     final c = control(a, b);
     final u = 1 - t;
     return a * (u * u) + c * (2 * u * t) + b * (t * t);
+  }
+
+  /// Direction of travel (radians, screen axes) at fraction [t].
+  static double heading(Offset a, Offset b, double t) {
+    final c = control(a, b);
+    final d = (c - a) * (2 * (1 - t)) + (b - c) * (2 * t);
+    return math.atan2(d.dy, d.dx);
   }
 
   @override

@@ -1635,4 +1635,54 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get trackNoUpdates => 'Updates appear here as soon as the carrier scans the parcel.';
+
+  @override
+  String get trackStepOrdered => 'Ordered';
+
+  @override
+  String get trackStepInFlight => 'In flight';
+
+  @override
+  String get trackStepDelivery => 'Delivery';
+
+  @override
+  String get trackStageAirTransit => 'In air transit';
+
+  @override
+  String get trackStageInFlight => 'On the flight';
+
+  @override
+  String trackLiveChip(String mode) {
+    return 'Live tracking • $mode';
+  }
+
+  @override
+  String get trackLive => 'Live';
+
+  @override
+  String get trackModeExpressAir => 'Fast air shipping';
+
+  @override
+  String get trackModeExpressShort => 'Express (air)';
+
+  @override
+  String get trackModeAirMail => 'Air mail';
+
+  @override
+  String get trackModeInternational => 'International shipping';
+
+  @override
+  String trackWeight(String kg) {
+    return 'Parcel weighs $kg kg';
+  }
+
+  @override
+  String trackPlace(String city, String country) {
+    return '$city, $country';
+  }
+
+  @override
+  String trackEventTime(String date, String time) {
+    return '$date • $time';
+  }
 }

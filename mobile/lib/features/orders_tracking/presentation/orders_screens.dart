@@ -5,7 +5,7 @@ import 'order_sections.dart';
 
 import 'package:flutter/services.dart' show Clipboard, ClipboardData;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:intl/intl.dart' show DateFormat;
+import 'package:intl/intl.dart' show DateFormat, NumberFormat;
 import 'package:kinan_core/core/ui/k_step_indicator.dart';
 import 'package:kinan_core/core/ui/tracking_map_card.dart';
 import 'package:kinan_core/core/ui/tracking_route_header.dart';
@@ -446,21 +446,22 @@ class _OrderDetailState extends ConsumerState<_OrderDetail> {
                       child: Builder(
                         builder: (context) {
                           final direct = ref.watch(orderDetailProvider(widget.orderId)).value?.allDirect ?? false;
+                          final air = shipModeOf(lead?.carrierName) != ShipMode.other;
                           return KStepIndicator(
                             accentCurrent: true,
-                            icons: const [
+                            icons: [
                               Icons.receipt_long_outlined,
                               Icons.warehouse_outlined,
-                              Icons.local_shipping_outlined,
+                              air ? Icons.flight_rounded : Icons.local_shipping_outlined,
                               Icons.account_balance_outlined,
                               Icons.inventory_2_outlined,
                             ],
                             steps: [
-                              t.journeyPaid,
+                              t.trackStepOrdered,
                               direct ? t.statusProcessing : t.trackStepWarehouse,
-                              t.statusShipped,
+                              air ? t.trackStepInFlight : t.statusShipped,
                               t.trackStepCustoms,
-                              t.statusDelivered,
+                              t.trackStepDelivery,
                             ],
                             currentIndex: orderStepIndex(o.status, stage: lead?.stage),
                           );
@@ -621,12 +622,25 @@ double? routeProgress(String status, {int? stage}) => switch (status) {
   _ => null,
 };
 
-/// Customer wording of where the order is: the carrier milestone once shipped, else the order status.
-String trackStageText(AppLocalizations t, String status, int? stage) {
+/// How a parcel travels, judged from its carrier: express couriers and postal EMS / ePacket fly; for the others the
+/// tracking API does not say, so the screen claims nothing.
+enum ShipMode { expressAir, airMail, other }
+
+ShipMode shipModeOf(String? carrier) {
+  final c = (carrier ?? '').toLowerCase();
+  if (RegExp(r'dhl|aramex|fedex|\bups\b|smsa').hasMatch(c)) return ShipMode.expressAir;
+  if (RegExp(r'\bems\b|china ?post|\beub\b|epacket').hasMatch(c)) return ShipMode.airMail;
+  return ShipMode.other;
+}
+
+/// Customer wording of where the order is: the carrier milestone once shipped, else the order status. [air]: the
+/// parcel flies, so "left the origin country" reads as air transit ([onBoard]: the shorter "on the flight").
+String trackStageText(AppLocalizations t, String status, int? stage, {bool air = false, bool onBoard = false}) {
   if (status == 'delivered' || stage == 12) return t.statusDelivered;
   if (status != 'shipped') return orderStatusText(t, status);
   return switch (stage) {
     1 || 4 => t.trackStageLeftWarehouse,
+    5 when air => onBoard ? t.trackStageInFlight : t.trackStageAirTransit,
     5 => t.trackStageDeparted,
     6 || 9 => t.trackStageArrived,
     7 => t.trackStageCustoms,
@@ -636,6 +650,19 @@ String trackStageText(AppLocalizations t, String status, int? stage) {
     13 || 14 || 90 => t.statusAttention,
     _ => t.statusShipped,
   };
+}
+
+/// Western digits in dates and times, as in the design (Arabic dates otherwise use Arabic-Indic digits).
+String latinDigits(String s) => s.replaceAllMapped(RegExp('[\u0660-\u0669\u06F0-\u06F9]'), (m) {
+  final c = m[0]!.codeUnitAt(0);
+  return String.fromCharCode(0x30 + (c >= 0x06F0 ? c - 0x06F0 : c - 0x0660));
+});
+
+/// Regional-indicator flag of an ISO 3166-1 alpha-2 code; empty for anything else.
+String flagOf(String? iso2) {
+  final c = (iso2 ?? '').trim().toUpperCase();
+  if (!RegExp(r'^[A-Z]{2}$').hasMatch(c)) return '';
+  return String.fromCharCodes(c.codeUnits.map((u) => 0x1F1E6 + u - 0x41));
 }
 
 /// The day [days] (business or calendar) after [from].
@@ -666,29 +693,41 @@ class _RouteCard extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final t = AppLocalizations.of(context);
+    final lang = Localizations.localeOf(context).languageCode;
     final detail = ref.watch(orderDetailProvider(orderId)).value;
     final address = detail?.address;
-    final code = address?.countryCode ?? ((address?.country.trim().length ?? 0) == 2 ? address!.country : null);
+    final code = (address?.countryCode ?? ((address?.country.trim().length ?? 0) == 2 ? address!.country : '')).toUpperCase();
     final destination = GeoPoint.ofCountry(code);
     final direct = lead == null ? (detail?.allDirect ?? false) : lead!.source == ShipmentSource.direct;
     final city = address?.city.trim() ?? '';
-    final country = address?.country.trim() ?? '';
-    final to = [if (city.isNotEmpty) city, if (country.length > 2) country].join(', ');
-    final status = trackStageText(t, tracking.status, lead?.stage);
-    final carrier = lead?.carrierName ?? '';
+    final names = shippingCountries[code];
+    final country = names == null
+        ? ((address?.country.trim().length ?? 0) > 2 ? address!.country.trim() : '')
+        : (lang == 'ar' ? names.$2 : names.$1);
+    final place = city.isNotEmpty && country.isNotEmpty ? t.trackPlace(city, country) : (city.isNotEmpty ? city : country);
+    final mode = shipModeOf(lead?.carrierName);
+    final air = mode != ShipMode.other;
+    final status = trackStageText(t, tracking.status, lead?.stage, air: air);
+    final modeLabel = switch (mode) {
+      ShipMode.expressAir => t.trackModeExpressAir,
+      ShipMode.airMail => t.trackModeAirMail,
+      ShipMode.other => (lead?.carrierName ?? '').isEmpty ? t.trackModeInternational : lead!.carrierName!,
+    };
     return ClipRRect(
       key: const Key('order.route'),
       borderRadius: AppRadius.lg,
       child: destination != null && !direct && detail != null
           ? TrackingMapCard(
               key: const Key('order.map'),
-              height: 220,
+              height: 240,
               origin: _warehouse,
               destination: destination,
-              originLabel: t.trackOriginChina,
-              destinationLabel: to.isEmpty ? t.trackToYou : to,
+              originLabel: '${t.trackOriginChina} ${flagOf('CN')}',
+              destinationLabel: place.isEmpty ? t.trackToYou : '$place ${flagOf(code)}',
               statusLabel: status,
-              chipLabel: carrier.isEmpty ? null : t.trackChip(carrier),
+              chipLabel: lead == null ? null : t.trackLiveChip(modeLabel),
+              vehicleIcon: air ? Icons.flight_rounded : Icons.local_shipping_rounded,
+              orientVehicle: air,
               progress: progress,
             )
           : TrackingRouteHeader(
@@ -702,8 +741,8 @@ class _RouteCard extends ConsumerWidget {
   }
 }
 
-/// "Estimated delivery": the date range from the order date and the delivery window, the lead parcel's carrier and
-/// number, and where it is now.
+/// "Estimated delivery": the last day of the delivery window counted from the order date, how the parcel travels and
+/// its weight (once the warehouse weighed it), and where it is now.
 class _EtaCard extends ConsumerWidget {
   const _EtaCard({required this.orderId, required this.tracking, required this.lead});
   final String orderId;
@@ -716,18 +755,15 @@ class _EtaCard extends ConsumerWidget {
     final k = context.k;
     final type = KinanType.of(context);
     final lang = Localizations.localeOf(context).languageCode;
-    final placed = ref.watch(orderDetailProvider(orderId)).value?.placedAt;
+    final detail = ref.watch(orderDetailProvider(orderId)).value;
+    final placed = detail?.placedAt;
     final w = tracking.window;
     final delivered = tracking.status == 'delivered' || lead?.stage == 12;
     final String headline;
     if (delivered) {
       headline = t.trackDeliveredOn;
     } else if (w != null && placed != null) {
-      final from = addDeliveryDays(placed.toLocal(), w.minDays, w.unit);
-      final to = addDeliveryDays(placed.toLocal(), w.maxDays, w.unit);
-      // One day reads in full ("Thu, Dec 24"); a range keeps to day and month so it fits on one line.
-      final day = DateFormat.MMMd(lang);
-      headline = from == to ? DateFormat.MMMEd(lang).format(from) : t.trackEtaRange(day.format(from), day.format(to));
+      headline = latinDigits(DateFormat.yMMMMEEEEd(lang).format(addDeliveryDays(placed.toLocal(), w.maxDays, w.unit)));
     } else if (w != null) {
       headline = w.unit == DayUnit.businessDays
           ? t.deliveryBusinessDays(w.minDays, w.maxDays)
@@ -735,41 +771,54 @@ class _EtaCard extends ConsumerWidget {
     } else {
       headline = orderStatusText(t, tracking.status);
     }
-    final sub = lead == null ? t.orderNoTrackingYet : [?lead!.carrierName, lead!.trackingNumber].join(' • ');
+    final mode = shipModeOf(lead?.carrierName);
+    final kg = detail?.weightKg;
+    final how = switch (mode) {
+      ShipMode.expressAir => t.trackModeExpressShort,
+      ShipMode.airMail => t.trackModeAirMail,
+      ShipMode.other => lead?.carrierName,
+    };
+    final sub = lead == null
+        ? t.orderNoTrackingYet
+        : [
+            ?how,
+            kg != null && kg > 0 ? t.trackWeight(latinDigits(NumberFormat.decimalPattern(lang).format(kg))) : lead!.trackingNumber,
+          ].join(' • ');
     return KPanel(
       key: const Key('order.eta'),
-      child: Row(
+      child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(t.trackEtaTitle, style: type.body(size: 12.5, color: k.muted, height: 1.4)),
-                const SizedBox(height: 2),
-                Text(
-                  headline,
-                  key: const Key('order.eta.date'),
-                  style: type.display(size: 21, color: k.ink),
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Expanded(
+                child: Text(t.trackEtaTitle, style: type.body(size: 12.5, color: k.muted, height: 1.4)),
+              ),
+              const SizedBox(width: AppSpacing.sm),
+              Flexible(
+                child: Container(
+                  padding: const EdgeInsetsDirectional.symmetric(horizontal: 10, vertical: 5),
+                  decoration: BoxDecoration(color: k.jadeSoft, borderRadius: AppRadius.pill),
+                  child: Text(
+                    trackStageText(t, tracking.status, lead?.stage, air: mode != ShipMode.other, onBoard: true),
+                    style: type.body(size: 12, weight: FontWeight.w700, color: k.jade, height: 1.3),
+                  ),
                 ),
-                const SizedBox(height: 4),
-                Text(
-                  sub,
-                  textDirection: lead == null ? null : TextDirection.ltr,
-                  textAlign: TextAlign.start,
-                  style: type.body(size: 12.5, color: k.ink2, height: 1.4),
-                ),
-              ],
-            ),
+              ),
+            ],
           ),
-          const SizedBox(width: AppSpacing.sm),
-          Container(
-            padding: const EdgeInsetsDirectional.symmetric(horizontal: 10, vertical: 5),
-            decoration: BoxDecoration(color: k.jadeSoft, borderRadius: AppRadius.pill),
-            child: Text(
-              trackStageText(t, tracking.status, lead?.stage),
-              style: type.body(size: 12, weight: FontWeight.w700, color: k.jade, height: 1.3),
-            ),
+          const SizedBox(height: 4),
+          Text(
+            headline,
+            key: const Key('order.eta.date'),
+            style: type.display(size: 20, color: k.ink),
+          ),
+          const SizedBox(height: 4),
+          Text(
+            sub,
+            key: const Key('order.eta.sub'),
+            style: type.body(size: 12.5, color: k.ink2, height: 1.4),
           ),
         ],
       ),
@@ -799,13 +848,26 @@ class _UpdatesCard extends StatelessWidget {
           Row(
             children: [
               Expanded(child: Text(title, style: type.h3)),
-              if ((s?.carrierName ?? '').isNotEmpty)
+              // The backend re-reads the carrier's scans when the page opens (`tracking.freshen`: at most 10 minutes old).
+              if (s != null && s.events.isNotEmpty)
                 Container(
+                  key: const Key('order.live'),
                   padding: const EdgeInsetsDirectional.symmetric(horizontal: 10, vertical: 4),
                   decoration: BoxDecoration(color: k.jadeSoft, borderRadius: AppRadius.pill),
-                  child: Text(
-                    s!.carrierName!,
-                    style: type.body(size: 11.5, weight: FontWeight.w700, color: k.jade, height: 1.3),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Container(
+                        width: 7,
+                        height: 7,
+                        decoration: BoxDecoration(shape: BoxShape.circle, color: k.jade),
+                      ),
+                      const SizedBox(width: 6),
+                      Text(
+                        t.trackLive,
+                        style: type.body(size: 11.5, weight: FontWeight.w700, color: k.jade, height: 1.3),
+                      ),
+                    ],
                   ),
                 ),
             ],
@@ -821,7 +883,7 @@ class _UpdatesCard extends StatelessWidget {
                 const SizedBox(width: 6),
                 Expanded(
                   child: Text(
-                    number,
+                    [?s.carrierName, number].join(' • '),
                     textDirection: TextDirection.ltr,
                     textAlign: TextAlign.start,
                     style: type.body(size: 12.5, color: k.muted, height: 1.3),
@@ -850,7 +912,11 @@ class _UpdatesCard extends StatelessWidget {
                   for (final e in s.events)
                     TimelineEntry(
                       title: e.text,
-                      time: e.at == null ? null : DateFormat.MMMd(lang).add_jm().format(e.at!.toLocal()),
+                      time: e.at == null
+                          ? null
+                          : latinDigits(
+                              t.trackEventTime(DateFormat.MMMd(lang).format(e.at!.toLocal()), DateFormat.jm(lang).format(e.at!.toLocal())),
+                            ),
                       detail: e.place,
                     ),
                 ],

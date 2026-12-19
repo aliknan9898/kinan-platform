@@ -1647,4 +1647,54 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get trackNoUpdates => 'تظهر التحديثات هنا فور مسح شركة الشحن للطرد.';
+
+  @override
+  String get trackStepOrdered => 'تم الطلب';
+
+  @override
+  String get trackStepInFlight => 'قيد الطيران';
+
+  @override
+  String get trackStepDelivery => 'التسليم';
+
+  @override
+  String get trackStageAirTransit => 'قيد العبور الجوي';
+
+  @override
+  String get trackStageInFlight => 'في الرحلة الجوية';
+
+  @override
+  String trackLiveChip(String mode) {
+    return 'تتبع مباشر • $mode';
+  }
+
+  @override
+  String get trackLive => 'مباشر';
+
+  @override
+  String get trackModeExpressAir => 'شحن جوي سريع';
+
+  @override
+  String get trackModeExpressShort => 'شحن سريع (طيران)';
+
+  @override
+  String get trackModeAirMail => 'بريد جوي';
+
+  @override
+  String get trackModeInternational => 'شحن دولي';
+
+  @override
+  String trackWeight(String kg) {
+    return 'الطرد يزن $kg كجم';
+  }
+
+  @override
+  String trackPlace(String city, String country) {
+    return '$city، $country';
+  }
+
+  @override
+  String trackEventTime(String date, String time) {
+    return '$date • $time';
+  }
 }

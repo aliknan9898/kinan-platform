@@ -18,7 +18,11 @@ export 'presentation/orders_screens.dart'
     show
         OrderDetailScreen,
         OrdersScreen,
+        ShipMode,
         addDeliveryDays,
+        flagOf,
+        latinDigits,
+        shipModeOf,
         leadShipment,
         orderRef,
         orderStatusText,

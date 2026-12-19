@@ -783,5 +783,53 @@
   "trackDetails": "Order and shipment details",
   "trackSupport": "Contact support",
   "trackOriginChina": "KINAN warehouse, China",
-  "trackNoUpdates": "Updates appear here as soon as the carrier scans the parcel."
+  "trackNoUpdates": "Updates appear here as soon as the carrier scans the parcel.",
+  "trackStepOrdered": "Ordered",
+  "trackStepInFlight": "In flight",
+  "trackStepDelivery": "Delivery",
+  "trackStageAirTransit": "In air transit",
+  "trackStageInFlight": "On the flight",
+  "trackLiveChip": "Live tracking • {mode}",
+  "@trackLiveChip": {
+    "placeholders": {
+      "mode": {
+        "type": "String"
+      }
+    }
+  },
+  "trackLive": "Live",
+  "trackModeExpressAir": "Fast air shipping",
+  "trackModeExpressShort": "Express (air)",
+  "trackModeAirMail": "Air mail",
+  "trackModeInternational": "International shipping",
+  "trackWeight": "Parcel weighs {kg} kg",
+  "@trackWeight": {
+    "placeholders": {
+      "kg": {
+        "type": "String"
+      }
+    }
+  },
+  "trackPlace": "{city}, {country}",
+  "@trackPlace": {
+    "placeholders": {
+      "city": {
+        "type": "String"
+      },
+      "country": {
+        "type": "String"
+      }
+    }
+  },
+  "trackEventTime": "{date} • {time}",
+  "@trackEventTime": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      },
+      "time": {
+        "type": "String"
+      }
+    }
+  }
 }

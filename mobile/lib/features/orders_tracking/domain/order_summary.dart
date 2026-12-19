@@ -98,6 +98,7 @@ class OrderDetail {
     this.timeline = const {},
     this.inspection,
     this.number,
+    this.weightKg,
   });
 
   final String id;
@@ -116,6 +117,9 @@ class OrderDetail {
   final Map<String, DateTime?> timeline;
   final Inspection? inspection;
   final String? number;
+
+  /// Weight of the parcel as the warehouse weighed it (`shipping_settled.actual_weight_kg`); null until weighed.
+  final double? weightKg;
 
   /// The backend accepts a cancellation only before processing starts.
   bool get cancellable => status == 'pending_payment' || status == 'paid';

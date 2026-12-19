@@ -87,6 +87,7 @@ class OrdersRepositoryImpl implements OrdersRepository {
       total: m(r, 'total'),
       couponCode: nz(r.strOrNull('coupon_code')),
       placedAt: r.timeOrNull('created_at'),
+      weightKg: r.objOrNull('shipping_settled')?.numOrNull('actual_weight_kg'),
       address: a == null
           ? null
           : OrderAddress(

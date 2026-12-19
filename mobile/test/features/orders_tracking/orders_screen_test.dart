@@ -24,6 +24,7 @@ void main() {
   var status = 'paid';
   var shipments = <Object>[];
   Object? window;
+  double? weighed;
   var address = <String, Object?>{
     'name': 'Ali K',
     'line1': '1 High St',
@@ -54,7 +55,7 @@ void main() {
     ],
   };
 
-  Future<TestApp> open(WidgetTester tester, List<Object> orders) async {
+  Future<TestApp> open(WidgetTester tester, List<Object> orders, {String language = 'en'}) async {
     final app = TestApp(
       (o, _) => switch ('${o.method} ${o.uri.path}') {
         'GET /api/buyer/reviews' => json(200, []),
@@ -64,7 +65,12 @@ void main() {
           ],
         }),
         'GET /api/buyer/orders' => json(200, orders),
-        'GET /api/buyer/orders/ord_abcdef123456' => json(200, {...order, 'status': status, 'shipping_address': address}),
+        'GET /api/buyer/orders/ord_abcdef123456' => json(200, {
+          ...order,
+          'status': status,
+          'shipping_address': address,
+          'shipping_settled': weighed == null ? null : {'result': 'ok', 'diff': 0, 'actual_weight_kg': weighed},
+        }),
         'GET /api/v1/orders/ord_abcdef123456/tracking' => json(200, {
           'order_id': 'ord_abcdef123456',
           'status': status,
@@ -78,6 +84,7 @@ void main() {
         _ => json(200, {'items': <Object>[]}),
       },
       session: const AuthTokens(accessToken: 'tok'),
+      language: language,
     );
     addTearDown(app.dispose);
     await tester.binding.setSurfaceSize(const Size(400, 1200));
@@ -258,7 +265,10 @@ void main() {
     expect(find.descendant(of: find.byKey(const Key('order.route')), matching: find.text('KINAN warehouse')), findsOneWidget);
     expect(find.byKey(const Key('order.steps')), findsOneWidget);
 
-    expect(find.text('Royal Mail'), findsOneWidget);
+    expect(
+      find.descendant(of: find.byKey(const Key('order.updates.RM123456789GB')), matching: find.text('Royal Mail • RM123456789GB')),
+      findsOneWidget,
+    );
     expect(find.text('Update 6'), findsOneWidget, reason: 'newest first');
     expect(find.text('Update 3'), findsOneWidget);
     expect(find.text('Update 2'), findsNothing, reason: 'folded to four updates');
@@ -294,6 +304,7 @@ void main() {
     status = 'shipped';
     window = {'min_days': 5, 'max_days': 8, 'unit': 'business_days'};
     address = {...address, 'country': 'United Kingdom', 'country_code': 'GB'};
+    weighed = 2.4;
     shipments = [
       {
         'source': 'warehouse',
@@ -312,6 +323,7 @@ void main() {
       status = 'paid';
       shipments = [];
       window = null;
+      weighed = null;
       address = {...address, 'country': 'GB'}..remove('country_code');
     });
     await open(tester, [
@@ -322,21 +334,29 @@ void main() {
 
     final map = find.byKey(const Key('order.map'));
     expect(map, findsOneWidget);
-    for (final label in ['KINAN warehouse, China', 'London, United Kingdom', 'In customs clearance', 'Tracked by SFC']) {
+    for (final label in ['KINAN warehouse, China 🇨🇳', 'London, United Kingdom 🇬🇧', 'In customs clearance', 'Live tracking • SFC']) {
       expect(
         find.descendant(of: map, matching: find.text(label)),
         findsOneWidget,
         reason: label,
       );
     }
-    // Ordered Tue 1 Dec 2026: 5–8 business days.
-    expect(find.text('Dec 8 – Dec 11'), findsOneWidget);
-    expect(find.descendant(of: find.byKey(const Key('order.eta')), matching: find.text('SFC • SF0000000001')), findsOneWidget);
+    expect(
+      find.descendant(of: map, matching: find.byIcon(Icons.local_shipping_rounded)),
+      findsOneWidget,
+      reason: 'SFC: mode unknown, no plane',
+    );
+    // Ordered Tue 1 Dec 2026: 5–8 business days → by Friday 11 December.
+    expect(find.text('Friday, December 11, 2026'), findsOneWidget);
+    expect(find.descendant(of: find.byKey(const Key('order.eta')), matching: find.text('SFC • Parcel weighs 2.4 kg')), findsOneWidget);
     final steps = tester.widget<KStepIndicator>(find.byType(KStepIndicator));
-    expect(steps.steps, ['Order confirmed', 'At the warehouse', 'On its way', 'Customs', 'Delivered']);
+    expect(steps.steps, ['Ordered', 'At the warehouse', 'On its way', 'Customs', 'Delivery']);
     expect(steps.currentIndex, 3);
     expect(find.text('Shipment updates'), findsOneWidget);
+    expect(find.byKey(const Key('order.live')), findsOneWidget);
+    expect(find.text('SFC • SF0000000001'), findsOneWidget);
     expect(find.text('Import customs clearance started'), findsOneWidget);
+    expect(find.textContaining('Dec 9 • '), findsOneWidget);
 
     await tester.ensureVisible(find.byKey(const Key('order.support'), skipOffstage: false));
     await tester.pumpAndSettle();
@@ -366,6 +386,71 @@ void main() {
     expect(find.byKey(const Key('order.route')), findsOneWidget);
     expect(find.byKey(const Key('order.map')), findsNothing);
     expect(find.text('Updates appear here as soon as the carrier scans the parcel.'), findsOneWidget);
+  });
+
+  testWidgets('express air parcel in flight, in Arabic: plane on the map, "in air transit", Western digits', (tester) async {
+    status = 'shipped';
+    window = {'min_days': 5, 'max_days': 8, 'unit': 'business_days'};
+    address = {...address, 'city': 'فاليتا', 'country': 'Malta', 'country_code': 'MT'};
+    shipments = [
+      {
+        'source': 'warehouse',
+        'carrier_name': 'DHL Express',
+        'tracking_number': '1234567890',
+        'stage': 5,
+        'events': [
+          {'text': 'Departed from the origin country', 'place': 'Hong Kong', 'at': '2026-12-19T08:30:00Z'},
+        ],
+      },
+    ];
+    addTearDown(() {
+      status = 'paid';
+      shipments = [];
+      window = null;
+      address = {...address, 'city': 'London', 'country': 'GB'}..remove('country_code');
+    });
+    await open(tester, [
+      {...order, 'status': 'shipped'},
+    ], language: 'ar');
+    await tester.tap(find.byKey(const Key('orders.ord_abcdef123456')));
+    await tester.pumpAndSettle();
+    final map = find.byKey(const Key('order.map'));
+    expect(find.descendant(of: map, matching: find.byIcon(Icons.flight_rounded)), findsOneWidget);
+    for (final label in ['فاليتا، مالطا 🇲🇹', 'مستودع كنان، الصين 🇨🇳', 'قيد العبور الجوي', 'تتبع مباشر • شحن جوي سريع']) {
+      expect(
+        find.descendant(of: map, matching: find.text(label)),
+        findsOneWidget,
+        reason: label,
+      );
+    }
+    expect(find.text('في الرحلة الجوية'), findsOneWidget);
+    expect(find.textContaining('11 ديسمبر 2026'), findsOneWidget, reason: 'Western digits');
+    expect(find.text('شحن سريع (طيران) • 1234567890'), findsOneWidget, reason: 'not weighed yet: the tracking number instead');
+    final steps = tester.widget<KStepIndicator>(find.byType(KStepIndicator));
+    expect(steps.steps, ['تم الطلب', 'في المستودع', 'قيد الطيران', 'الجمارك', 'التسليم']);
+    expect(steps.currentIndex, 2);
+  });
+
+  test('shipping mode from the carrier: express couriers and postal EMS fly, others claim nothing', () {
+    for (final c in ['DHL Express', 'Aramex', 'FedEx', 'UPS', 'SMSA']) {
+      expect(shipModeOf(c), ShipMode.expressAir, reason: c);
+    }
+    for (final c in ['EMS / China Post', 'EUB', 'ePacket']) {
+      expect(shipModeOf(c), ShipMode.airMail, reason: c);
+    }
+    for (final c in ['SFC', '4PX', 'YunExpress', 'Cainiao', 'Royal Mail', null, '']) {
+      expect(shipModeOf(c), ShipMode.other, reason: '$c');
+    }
+  });
+
+  test('Western digits and country flags', () {
+    expect(latinDigits('الخميس، ٢٤ ديسمبر ٢٠٢٦'), 'الخميس، 24 ديسمبر 2026');
+    expect(latinDigits('۱۲:۳۰'), '12:30');
+    expect(latinDigits('Dec 24'), 'Dec 24');
+    expect(flagOf('mt'), '🇲🇹');
+    expect(flagOf('GB'), '🇬🇧');
+    expect(flagOf('United Kingdom'), '');
+    expect(flagOf(null), '');
   });
 
   test('five-step bar: confirmed → warehouse → on its way → customs → delivered', () {

@@ -513,5 +513,19 @@
   "trackDetails": "تفاصيل الطلب والشحنة",
   "trackSupport": "تواصل مع الدعم",
   "trackOriginChina": "مستودع كنان، الصين",
-  "trackNoUpdates": "تظهر التحديثات هنا فور مسح شركة الشحن للطرد."
+  "trackNoUpdates": "تظهر التحديثات هنا فور مسح شركة الشحن للطرد.",
+  "trackStepOrdered": "تم الطلب",
+  "trackStepInFlight": "قيد الطيران",
+  "trackStepDelivery": "التسليم",
+  "trackStageAirTransit": "قيد العبور الجوي",
+  "trackStageInFlight": "في الرحلة الجوية",
+  "trackLiveChip": "تتبع مباشر • {mode}",
+  "trackLive": "مباشر",
+  "trackModeExpressAir": "شحن جوي سريع",
+  "trackModeExpressShort": "شحن سريع (طيران)",
+  "trackModeAirMail": "بريد جوي",
+  "trackModeInternational": "شحن دولي",
+  "trackWeight": "الطرد يزن {kg} كجم",
+  "trackPlace": "{city}، {country}",
+  "trackEventTime": "{date} • {time}"
 }

@@ -91,7 +91,7 @@ class _TrackingTimelineCardState extends State<TrackingTimelineCard> {
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
                               Expanded(
-                                flex: 2,
+                                flex: 3,
                                 child: Text(
                                   e.title,
                                   style: type.body(
@@ -106,6 +106,7 @@ class _TrackingTimelineCardState extends State<TrackingTimelineCard> {
                                 const SizedBox(width: 10),
                                 // At large text sizes the time wraps instead of squeezing the title out.
                                 Flexible(
+                                  flex: 2,
                                   child: Text(
                                     e.time!,
                                     textAlign: TextAlign.end,

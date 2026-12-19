@@ -1,6 +1,8 @@
 // Copyright (c) 2026 Ali Almadhoun Mohammed Kinan. All rights reserved.
 // Proprietary and confidential. See LICENSE.
 
+import 'dart:math' as math;
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:kinan_core/core/theme/app_colors.dart';
 import 'package:kinan_core/core/theme/app_theme.dart';
@@ -262,6 +264,37 @@ void main() {
       expect(tester.getCenter(find.text('MT')).dx, lessThan(tester.getCenter(find.text('CN')).dx));
     });
 
+    test('heading follows the route: climbing at the start, level at the top, descending at the end', () {
+      const a = Offset(300, 150);
+      const b = Offset(60, 150);
+      expect(WorldRoutePainter.heading(a, b, .5), closeTo(math.pi, 1e-9), reason: 'westward at the top of the arc');
+      expect(math.sin(WorldRoutePainter.heading(a, b, 0)), lessThan(0), reason: 'screen y decreases: climbing');
+      expect(math.sin(WorldRoutePainter.heading(a, b, 1)), greaterThan(0), reason: 'descending');
+    });
+
+    testWidgets('an oriented vehicle is turned; an unoriented one is not', (tester) async {
+      Future<double> angle({required bool orient}) async {
+        await _pump(
+          tester,
+          TrackingMapCard(
+            origin: china,
+            destination: GeoPoint.ofCountry('MT')!,
+            originLabel: 'A',
+            destinationLabel: 'B',
+            statusLabel: 'S',
+            progress: .5,
+            vehicleIcon: Icons.flight,
+            orientVehicle: orient,
+          ),
+        );
+        final m = tester.widget<Transform>(find.ancestor(of: find.byIcon(Icons.flight), matching: find.byType(Transform)).first).transform;
+        return math.atan2(m.entry(1, 0), m.entry(0, 0));
+      }
+
+      expect(await angle(orient: false), 0);
+      expect((await angle(orient: true)).abs(), greaterThan(1), reason: 'the plane points west, not up');
+    });
+
     testWidgets('one summary for screen readers', (tester) async {
       final semantics = tester.ensureSemantics();
       await _pump(
@@ -354,6 +387,7 @@ void main() {
       await tester.tap(find.text('Show all'));
       await tester.pump();
       expect(find.textContaining('Update 1'), findsOneWidget);
+      await tester.ensureVisible(find.text('Show less'));
       await tester.tap(find.text('Show less'));
       await tester.pump();
       expect(find.textContaining('Update 1'), findsNothing);

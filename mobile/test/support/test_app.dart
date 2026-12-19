@@ -106,6 +106,7 @@ class TestApp {
     AuthTokens? session,
     PushMessaging? messaging,
     AppLinkSource? links,
+    String language = 'en',
   }) : adapter = FakeAdapter(handler),
        tokens = InMemoryTokenStore(session) {
     container = ProviderContainer(
@@ -114,7 +115,7 @@ class TestApp {
         devicePlatformProvider.overrideWithValue('ios'),
         appLinkSourceProvider.overrideWithValue(links ?? FakeLinks()),
         appConfigProvider.overrideWithValue(config),
-        savedPreferencesProvider.overrideWithValue(const SavedPreferences(language: 'en')),
+        savedPreferencesProvider.overrideWithValue(SavedPreferences(language: language)),
         preferencesStoreProvider.overrideWithValue(MemoryPreferencesStore()),
         tokenStoreProvider.overrideWithValue(tokens),
         profileCacheProvider.overrideWithValue(profile),
