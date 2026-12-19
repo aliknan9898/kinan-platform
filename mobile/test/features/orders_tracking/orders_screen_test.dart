@@ -251,6 +251,7 @@ void main() {
     expect(find.byKey(const Key('order.route')), findsOneWidget);
     expect(find.descendant(of: find.byKey(const Key('order.route')), matching: find.text('London')), findsOneWidget);
     expect(find.descendant(of: find.byKey(const Key('order.route')), matching: find.text('KINAN warehouse')), findsOneWidget);
+    expect(find.byKey(const Key('order.steps')), findsOneWidget);
 
     expect(find.text('Royal Mail'), findsOneWidget);
     expect(find.text('Update 6'), findsOneWidget, reason: 'newest first');
@@ -280,5 +281,14 @@ void main() {
     for (var i = 1; i < order.length; i++) {
       expect(order[i]!, greaterThan(order[i - 1]!));
     }
+  });
+
+  test('four-step bar: confirmed → prepared → on its way → delivered', () {
+    expect(orderStepIndex('paid'), 0);
+    for (final s in ['procuring', 'awaiting_parcels', 'ready_to_ship']) {
+      expect(orderStepIndex(s), 1, reason: s);
+    }
+    expect(orderStepIndex('shipped'), 2);
+    expect(orderStepIndex('delivered'), 3);
   });
 }

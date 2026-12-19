@@ -484,5 +484,11 @@
   "acHubServices": "خدمات كنان",
   "acHubTrack": "تتبع",
   "acHubSupport": "الدعم الفني",
-  "acHubPayReminder": "لديك طلب بانتظار الدفع."
+  "acHubPayReminder": "لديك طلب بانتظار الدفع.",
+  "trustTracked": "توصيل مع التتبع",
+  "trustReturns7": "مساعدة خلال 7 أيام من الاستلام",
+  "trustSellerReturns": "سياسة إرجاع البائع أدناه",
+  "trustSecurePay": "دفع آمن",
+  "trustChecked": "يُفحص قبل الشحن",
+  "trustSellerShips": "يُشحن من البائع"
 }

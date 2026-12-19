@@ -6,6 +6,7 @@ import 'order_sections.dart';
 import 'package:flutter/services.dart' show Clipboard, ClipboardData;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart' show DateFormat;
+import 'package:kinan_core/core/ui/k_step_indicator.dart';
 import 'package:kinan_core/core/ui/tracking_route_header.dart';
 import 'package:kinan_core/core/ui/tracking_timeline_card.dart';
 import 'package:material_ui/material_ui.dart';
@@ -390,6 +391,15 @@ class _OrderDetailState extends ConsumerState<_OrderDetail> {
                 if (routeProgress(o.status) != null) ...[
                   const SizedBox(height: AppSpacing.md),
                   _RouteHeader(orderId: widget.orderId, tracking: o),
+                  const SizedBox(height: AppSpacing.md),
+                  KPanel(
+                    key: const Key('order.steps'),
+                    padding: const EdgeInsetsDirectional.symmetric(horizontal: 8, vertical: 14),
+                    child: KStepIndicator(
+                      steps: [t.journeyPaid, t.statusProcessing, t.statusShipped, t.statusDelivered],
+                      currentIndex: orderStepIndex(o.status),
+                    ),
+                  ),
                 ],
                 const SizedBox(height: AppSpacing.md),
                 Row(
@@ -485,6 +495,14 @@ class ConsolidationCard extends StatelessWidget {
     );
   }
 }
+
+/// Step of the four-step bar (confirmed → prepared → on its way → delivered) for a backend status.
+int orderStepIndex(String status) => switch (status) {
+  'procuring' || 'awaiting_parcels' || 'ready_to_ship' => 1,
+  'shipped' => 2,
+  'delivered' => 3,
+  _ => 0,
+};
 
 /// How far along an order is (0–1) by backend status, for the route header and progress bars; null before payment
 /// and once an order has ended (no route is drawn then).

@@ -20,7 +20,7 @@ import '../../support/test_app.dart';
 void main() {
   Object fixture(String name) => jsonDecode(File('test/fixtures/qa/$name.json').readAsStringSync()) as Object;
 
-  Future<TestApp> open(WidgetTester tester, {String? country, List<String>? calls}) async {
+  Future<TestApp> open(WidgetTester tester, {String? country, List<String>? calls, bool taxesIncluded = false}) async {
     final app = TestApp((o, _) {
       calls?.add('${o.method} ${o.uri.path}');
       return switch ('${o.method} ${o.uri.path}') {
@@ -32,7 +32,7 @@ void main() {
         'GET /api/catalog/lst_qa1' => json(200, fixture('product_qa1')),
         'GET /api/catalog/lst_qa1/delivery' => json(200, fixture('delivery_qa1')),
         'GET /api/config/public' => json(200, fixture('config_public')),
-        'POST /api/shipping/quote' => json(200, fixture('quote_qa1_gb_qty2')),
+        'POST /api/shipping/quote' => json(200, {...fixture('quote_qa1_gb_qty2') as Map, if (taxesIncluded) 'taxes_included': true}),
         'POST /api/country/confirm' => json(200, {'ok': true}),
         _ => json(200, {'items': <Object>[], 'reviews': <Object>[], 'count': 0}),
       };
@@ -94,5 +94,30 @@ void main() {
     expect(optionName(' Plug type ', 'ar'), 'نوع القابس');
     expect(optionName('Fit', 'ar'), 'Fit');
     expect(optionName('Colour', 'en'), 'Colour');
+  });
+
+  testWidgets('trust strip states only what the listing supports', (tester) async {
+    await open(tester);
+    final strip = find.byKey(const Key('product.trust'));
+    expect(strip, findsOneWidget);
+    for (final label in ['Tracked delivery', 'Help within 7 days of delivery', 'Secure payment', 'Checked before it ships']) {
+      expect(
+        find.descendant(of: strip, matching: find.text(label)),
+        findsOneWidget,
+        reason: label,
+      );
+    }
+    expect(
+      find.descendant(of: strip, matching: find.text('Duties & taxes included')),
+      findsNothing,
+      reason: 'no quote says so',
+    );
+  });
+
+  testWidgets('trust strip says duties are included only when the quote for the country includes them', (tester) async {
+    await open(tester, country: 'GB', taxesIncluded: true);
+    final strip = find.byKey(const Key('product.trust'));
+    expect(find.descendant(of: strip, matching: find.text('Duties & taxes included')), findsOneWidget);
+    expect(find.descendant(of: strip, matching: find.text('Tracked delivery')), findsNothing);
   });
 }

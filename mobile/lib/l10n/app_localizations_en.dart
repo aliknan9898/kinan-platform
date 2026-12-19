@@ -1540,4 +1540,22 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get acHubPayReminder => 'An order is waiting for payment.';
+
+  @override
+  String get trustTracked => 'Tracked delivery';
+
+  @override
+  String get trustReturns7 => 'Help within 7 days of delivery';
+
+  @override
+  String get trustSellerReturns => 'Seller’s return policy below';
+
+  @override
+  String get trustSecurePay => 'Secure payment';
+
+  @override
+  String get trustChecked => 'Checked before it ships';
+
+  @override
+  String get trustSellerShips => 'Ships from the seller';
 }

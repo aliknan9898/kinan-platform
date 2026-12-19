@@ -6,6 +6,7 @@ import 'dart:async';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
+import 'package:kinan_core/core/ui/ddp_trust_cluster.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:share_plus/share_plus.dart';
 
@@ -322,6 +323,15 @@ class _ProductBodyState extends ConsumerState<_ProductBody> {
         Text(title, key: const Key('product.title'), style: type.display(size: 22)),
         const SizedBox(height: 12),
         price(),
+        const SizedBox(height: 16),
+        // Every label states only what this listing's data supports.
+        DdpTrustCluster(
+          key: const Key('product.trust'),
+          deliveryLabel: quote?.value?.taxesIncluded == true ? t.ddpIncluded : t.trustTracked,
+          returnsLabel: p.returnPolicy == null ? t.trustReturns7 : t.trustSellerReturns,
+          paymentLabel: t.trustSecurePay,
+          safetyLabel: p.fulfillment == 'direct' ? t.trustSellerShips : t.trustChecked,
+        ),
         if (p.dealPct != null) ...[
           const SizedBox(height: 12),
           Wrap(

@@ -1552,4 +1552,22 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get acHubPayReminder => 'لديك طلب بانتظار الدفع.';
+
+  @override
+  String get trustTracked => 'توصيل مع التتبع';
+
+  @override
+  String get trustReturns7 => 'مساعدة خلال 7 أيام من الاستلام';
+
+  @override
+  String get trustSellerReturns => 'سياسة إرجاع البائع أدناه';
+
+  @override
+  String get trustSecurePay => 'دفع آمن';
+
+  @override
+  String get trustChecked => 'يُفحص قبل الشحن';
+
+  @override
+  String get trustSellerShips => 'يُشحن من البائع';
 }

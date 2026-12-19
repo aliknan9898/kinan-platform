@@ -723,5 +723,11 @@
   "acHubServices": "KINAN services",
   "acHubTrack": "Track",
   "acHubSupport": "Support",
-  "acHubPayReminder": "An order is waiting for payment."
+  "acHubPayReminder": "An order is waiting for payment.",
+  "trustTracked": "Tracked delivery",
+  "trustReturns7": "Help within 7 days of delivery",
+  "trustSellerReturns": "Seller’s return policy below",
+  "trustSecurePay": "Secure payment",
+  "trustChecked": "Checked before it ships",
+  "trustSellerShips": "Ships from the seller"
 }

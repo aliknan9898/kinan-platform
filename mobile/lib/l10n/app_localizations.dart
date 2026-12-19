@@ -2998,6 +2998,42 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'An order is waiting for payment.'**
   String get acHubPayReminder;
+
+  /// No description provided for @trustTracked.
+  ///
+  /// In en, this message translates to:
+  /// **'Tracked delivery'**
+  String get trustTracked;
+
+  /// No description provided for @trustReturns7.
+  ///
+  /// In en, this message translates to:
+  /// **'Help within 7 days of delivery'**
+  String get trustReturns7;
+
+  /// No description provided for @trustSellerReturns.
+  ///
+  /// In en, this message translates to:
+  /// **'Seller’s return policy below'**
+  String get trustSellerReturns;
+
+  /// No description provided for @trustSecurePay.
+  ///
+  /// In en, this message translates to:
+  /// **'Secure payment'**
+  String get trustSecurePay;
+
+  /// No description provided for @trustChecked.
+  ///
+  /// In en, this message translates to:
+  /// **'Checked before it ships'**
+  String get trustChecked;
+
+  /// No description provided for @trustSellerShips.
+  ///
+  /// In en, this message translates to:
+  /// **'Ships from the seller'**
+  String get trustSellerShips;
 }
 
 class _AppLocalizationsDelegate extends LocalizationsDelegate<AppLocalizations> {
