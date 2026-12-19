@@ -709,5 +709,19 @@
   "footerCatalog": "Catalogue",
   "footerAbout": "About Kinan",
   "footerSeller": "Seller Terms",
-  "pushChoice": "Notifications"
+  "pushChoice": "Notifications",
+  "trackFromWarehouse": "KINAN warehouse",
+  "trackFromSeller": "Seller",
+  "trackToYou": "Your address",
+  "trackShowAll": "Show all updates",
+  "trackShowLess": "Show fewer updates",
+  "trackCopy": "Copy tracking number",
+  "trackCopied": "Tracking number copied",
+  "trackLatest": "Latest update",
+  "acHubOrders": "My orders",
+  "acHubActive": "Orders on their way",
+  "acHubServices": "KINAN services",
+  "acHubTrack": "Track",
+  "acHubSupport": "Support",
+  "acHubPayReminder": "An order is waiting for payment."
 }

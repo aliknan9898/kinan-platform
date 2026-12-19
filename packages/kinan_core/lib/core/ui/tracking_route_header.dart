@@ -128,8 +128,8 @@ class RouteArcPainter extends CustomPainter {
   final double progress;
   final bool rtl;
 
-  /// Start, control and end points of the quadratic route in a box of [size] (start side first).
-  static (Offset, Offset, Offset) points(Size size, {required bool rtl}) {
+  /// Start, control and end of the quadratic route in a box of [size] (start side first).
+  static (Offset, Offset, Offset) anchors(Size size, {required bool rtl}) {
     final y = size.height * .72;
     final inset = math.min(48.0, size.width * .15);
     final a = Offset(inset, y);
@@ -140,7 +140,7 @@ class RouteArcPainter extends CustomPainter {
 
   /// The point on the route at fraction [t].
   static Offset at(Size size, double t, {required bool rtl}) {
-    final (a, c, b) = points(size, rtl: rtl);
+    final (a, c, b) = anchors(size, rtl: rtl);
     final u = 1 - t;
     return a * (u * u) + c * (2 * u * t) + b * (t * t);
   }
@@ -148,7 +148,7 @@ class RouteArcPainter extends CustomPainter {
   @override
   void paint(Canvas canvas, Size size) {
     if (size.isEmpty) return;
-    final (a, c, b) = points(size, rtl: rtl);
+    final (a, c, b) = anchors(size, rtl: rtl);
     final route = Path()
       ..moveTo(a.dx, a.dy)
       ..quadraticBezierTo(c.dx, c.dy, b.dx, b.dy);

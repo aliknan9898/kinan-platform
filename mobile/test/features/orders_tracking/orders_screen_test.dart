@@ -1,6 +1,7 @@
 // Copyright (c) 2026 Ali Almadhoun Mohammed Kinan. All rights reserved.
 // Proprietary and confidential. See LICENSE.
 
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
@@ -19,6 +20,7 @@ void main() {
   const me = SessionUser(id: 'u1', email: 'a@example.test', name: 'Ali', role: 'buyer');
 
   var status = 'paid';
+  var shipments = <Object>[];
   final order = <String, Object?>{
     'id': 'ord_abcdef123456',
     'currency': 'usd',
@@ -63,7 +65,7 @@ void main() {
         'GET /api/v1/orders/ord_abcdef123456/tracking' => json(200, {
           'order_id': 'ord_abcdef123456',
           'status': status,
-          'shipments': <Object>[],
+          'shipments': shipments,
         }),
         'POST /api/buyer/orders/ord_abcdef123456/cancel' => () {
           status = 'cancelled';
@@ -214,5 +216,69 @@ void main() {
       'ids': ['done'],
     });
     expect(app.adapter.to('/api/buyer/orders').length, greaterThan(1));
+  });
+
+  testWidgets('shipped order: route header to the delivery city, parcel timeline (folded), copy tracking number', (tester) async {
+    status = 'shipped';
+    shipments = [
+      {
+        'source': 'direct',
+        'carrier': null,
+        'carrier_name': 'Royal Mail',
+        'tracking_number': 'RM123456789GB',
+        'url': null,
+        'events': [
+          for (var i = 6; i >= 1; i--) {'text': 'Update $i', 'place': 'Hub $i', 'at': '2026-12-1${i}T10:00:00Z'},
+        ],
+      },
+    ];
+    addTearDown(() {
+      status = 'paid';
+      shipments = [];
+    });
+    String? copied;
+    tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(SystemChannels.platform, (call) async {
+      if (call.method == 'Clipboard.setData') copied = (call.arguments as Map)['text'] as String?;
+      return null;
+    });
+    addTearDown(() => tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(SystemChannels.platform, null));
+    await open(tester, [
+      {...order, 'status': 'shipped'},
+    ]);
+    await tester.tap(find.byKey(const Key('orders.ord_abcdef123456')));
+    await tester.pumpAndSettle();
+
+    expect(find.byKey(const Key('order.route')), findsOneWidget);
+    expect(find.descendant(of: find.byKey(const Key('order.route')), matching: find.text('London')), findsOneWidget);
+    expect(find.descendant(of: find.byKey(const Key('order.route')), matching: find.text('KINAN warehouse')), findsOneWidget);
+
+    expect(find.text('Royal Mail'), findsOneWidget);
+    expect(find.text('Update 6'), findsOneWidget, reason: 'newest first');
+    expect(find.text('Update 3'), findsOneWidget);
+    expect(find.text('Update 2'), findsNothing, reason: 'folded to four updates');
+    await tester.ensureVisible(find.text('Show all updates'));
+    await tester.tap(find.text('Show all updates'));
+    await tester.pumpAndSettle();
+    expect(find.text('Update 1'), findsOneWidget);
+
+    await tester.ensureVisible(find.byKey(const Key('order.copyTracking')));
+    await tester.pumpAndSettle();
+    await tester.drag(find.byType(ListView).first, const Offset(0, 300));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('order.copyTracking')));
+    await tester.pumpAndSettle();
+    expect(find.text('Tracking number copied'), findsOneWidget);
+    expect(copied, 'RM123456789GB');
+  });
+
+  test('the route header is hidden before payment and after an order ends', () {
+    for (final s in ['pending_payment', 'cancelled', 'refunded', 'unknown']) {
+      expect(routeProgress(s), isNull, reason: s);
+    }
+    expect(routeProgress('delivered'), 1);
+    final order = ['paid', 'procuring', 'awaiting_parcels', 'ready_to_ship', 'shipped', 'delivered'].map(routeProgress).toList();
+    for (var i = 1; i < order.length; i++) {
+      expect(order[i]!, greaterThan(order[i - 1]!));
+    }
   });
 }

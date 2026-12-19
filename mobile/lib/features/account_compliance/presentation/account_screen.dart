@@ -28,6 +28,7 @@ import '../account_compliance_module.dart';
 import '../domain/account_profile.dart';
 import 'delete_account_screen.dart';
 import 'saved_screen.dart';
+import 'widgets/account_hub.dart';
 
 /// The website's Account page (`account()` in public/shop.html). A guest gets the sign-in card, then the preferences
 /// and legal links the website keeps in its footer. Website sections that App Store guideline 3.1.3 keeps out of a
@@ -60,15 +61,9 @@ class AccountScreen extends ConsumerWidget {
               crossAxisAlignment: CrossAxisAlignment.stretch,
               spacing: 12,
               children: [
-                _ProfileCard(user: user),
+                AccountHub(user: user),
                 _ProfileSecurity(user: user),
                 const _Addresses(),
-                KButton(
-                  key: const Key('account.request'),
-                  label: t.reqTitle,
-                  variant: KButtonVariant.ghost,
-                  onPressed: () => Navigator.pushNamed(context, '/request'),
-                ),
                 KDisclosure(
                   title: t.acSavedShops,
                   children: [
@@ -129,48 +124,6 @@ class AccountScreen extends ConsumerWidget {
               ])
                 TextButton(onPressed: () => ref.read(openSitePageProvider)(link.$2), child: Text(link.$1)),
             ],
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-/// `.acct-profile`: name, e-mail, "Your orders".
-class _ProfileCard extends ConsumerWidget {
-  const _ProfileCard({required this.user});
-  final SessionUser user;
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final t = AppLocalizations.of(context);
-    final type = KinanType.of(context);
-    return KPanel(
-      child: Row(
-        spacing: 12,
-        children: [
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  user.name.isEmpty ? t.acKinanCustomer : user.name,
-                  key: const Key('account.name'),
-                  style: type.body(weight: FontWeight.w700),
-                ),
-                Text(
-                  user.email,
-                  textDirection: TextDirection.ltr,
-                  style: type.body(size: 14, color: context.k.muted),
-                ),
-              ],
-            ),
-          ),
-          KButton(
-            key: const Key('account.orders'),
-            label: t.acYourOrders,
-            variant: KButtonVariant.ghost,
-            onPressed: () => ref.read(shellTabProvider.notifier).show(ShellTab.orders),
           ),
         ],
       ),

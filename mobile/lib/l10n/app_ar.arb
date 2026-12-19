@@ -470,5 +470,19 @@
   "footerCatalog": "الكتالوج",
   "footerAbout": "عن كنان",
   "footerSeller": "شروط البائع",
-  "pushChoice": "الإشعارات"
+  "pushChoice": "الإشعارات",
+  "trackFromWarehouse": "مستودع كنان",
+  "trackFromSeller": "البائع",
+  "trackToYou": "عنوانك",
+  "trackShowAll": "عرض كل التحديثات",
+  "trackShowLess": "عرض تحديثات أقل",
+  "trackCopy": "نسخ رقم التتبع",
+  "trackCopied": "تم نسخ رقم التتبع",
+  "trackLatest": "آخر تحديث",
+  "acHubOrders": "حالة طلباتي",
+  "acHubActive": "الطلبات في الطريق",
+  "acHubServices": "خدمات كنان",
+  "acHubTrack": "تتبع",
+  "acHubSupport": "الدعم الفني",
+  "acHubPayReminder": "لديك طلب بانتظار الدفع."
 }

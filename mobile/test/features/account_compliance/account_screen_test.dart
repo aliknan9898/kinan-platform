@@ -14,6 +14,7 @@ import 'package:kinan_shop/core/session/session_controller.dart';
 import 'package:kinan_shop/core/storage/token_store.dart';
 import 'package:kinan_shop/core/ui/shell_tab.dart';
 import 'package:kinan_shop/features/account_compliance/presentation/saved_screen.dart';
+import 'package:kinan_shop/features/account_compliance/presentation/widgets/account_hub.dart' show HubStage, hubCounts;
 
 import '../../support/fake_http.dart';
 import '../../support/test_app.dart';
@@ -23,9 +24,15 @@ void main() {
   const me = SessionUser(id: 'u1', email: 'a@example.test', name: 'Ali', role: 'buyer');
   Object fixture(String name) => jsonDecode(File('test/fixtures/qa/$name.json').readAsStringSync()) as Object;
 
-  Future<TestApp> open(WidgetTester tester, {int passwordStatus = 200, List<Map<String, Object?>> addresses = const []}) async {
+  Future<TestApp> open(
+    WidgetTester tester, {
+    int passwordStatus = 200,
+    List<Map<String, Object?>> addresses = const [],
+    List<Object> orders = const [],
+  }) async {
     final app = TestApp(
       (o, _) => switch ('${o.method} ${o.uri.path}') {
+        'GET /api/buyer/orders' => json(200, orders),
         'GET /api/buyer/requests' => json(200, [
           {'id': 'r', 'title': 'Green coat', 'quote': 24, 'currency': 'GBP', 'status': 'quoted'},
         ]),
@@ -152,5 +159,60 @@ void main() {
     await tap('accept.r');
     expect(app.adapter.to('/api/buyer/requests/r/accept'), hasLength(1));
     expect(app.container.read(shellTabProvider), ShellTab.cart);
+  });
+
+  Map<String, Object?> ord(String id, String status, String title) => {
+    'id': id,
+    'status': status,
+    'currency': 'usd',
+    'total': 10,
+    'created_at': DateTime.utc(2026, 12, 1).millisecondsSinceEpoch,
+    'lines': [
+      {'title': title, 'qty': 1, 'image': null},
+    ],
+  };
+
+  testWidgets('account hub: profile header, order stage counts, active orders, services — and no wallet or points', (tester) async {
+    await open(
+      tester,
+      orders: [
+        ord('ord_000000000001', 'shipped', 'Linen cushion cover'),
+        ord('ord_000000000002', 'procuring', 'Tea towel'),
+        ord('ord_000000000003', 'pending_payment', 'Mug'),
+        ord('ord_000000000004', 'delivered', 'Lamp'),
+        ord('ord_000000000005', 'cancelled', 'Rug'),
+      ],
+    );
+    expect(find.byKey(const Key('account.hub')), findsOneWidget);
+    expect(find.text('Ali'), findsWidgets);
+    expect(find.text('Awaiting payment (1)'), findsOneWidget);
+    expect(find.text('Being prepared (1)'), findsOneWidget);
+    expect(find.text('On its way (1)'), findsOneWidget);
+    expect(find.text('An order is waiting for payment.'), findsOneWidget);
+    expect(find.byKey(const Key('account.active.ord_000000000001')), findsOneWidget);
+    expect(find.byKey(const Key('account.active.ord_000000000002')), findsOneWidget);
+    expect(find.byKey(const Key('account.active.ord_000000000004')), findsNothing, reason: 'delivered is not on its way');
+    expect(find.byKey(const Key('account.request')), findsOneWidget);
+    for (final banned in ['wallet', 'Wallet', 'points', 'Points', 'balance', 'Balance']) {
+      expect(find.textContaining(banned), findsNothing, reason: 'no stored value in the app (App Store 3.1.3)');
+    }
+
+    await tester.tap(find.byKey(const Key('account.active.ord_000000000001')));
+    await tester.pumpAndSettle();
+    expect(find.text('Order 00000001'), findsOneWidget);
+  });
+
+  testWidgets('account hub without orders: no active section, stages without counts', (tester) async {
+    await open(tester);
+    expect(find.byKey(const Key('account.active')), findsNothing);
+    expect(find.text('On its way'), findsOneWidget);
+  });
+
+  test('stage counts group the backend statuses and ignore ended orders', () {
+    final c = hubCounts(['paid', 'procuring', 'awaiting_parcels', 'ready_to_ship', 'shipped', 'delivered', 'cancelled', 'refunded']);
+    expect(c[HubStage.preparing], 4);
+    expect(c[HubStage.onTheWay], 1);
+    expect(c[HubStage.delivered], 1);
+    expect(c[HubStage.toPay], 0);
   });
 }

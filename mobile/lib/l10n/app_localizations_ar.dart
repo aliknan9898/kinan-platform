@@ -1510,4 +1510,46 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get pushChoice => 'الإشعارات';
+
+  @override
+  String get trackFromWarehouse => 'مستودع كنان';
+
+  @override
+  String get trackFromSeller => 'البائع';
+
+  @override
+  String get trackToYou => 'عنوانك';
+
+  @override
+  String get trackShowAll => 'عرض كل التحديثات';
+
+  @override
+  String get trackShowLess => 'عرض تحديثات أقل';
+
+  @override
+  String get trackCopy => 'نسخ رقم التتبع';
+
+  @override
+  String get trackCopied => 'تم نسخ رقم التتبع';
+
+  @override
+  String get trackLatest => 'آخر تحديث';
+
+  @override
+  String get acHubOrders => 'حالة طلباتي';
+
+  @override
+  String get acHubActive => 'الطلبات في الطريق';
+
+  @override
+  String get acHubServices => 'خدمات كنان';
+
+  @override
+  String get acHubTrack => 'تتبع';
+
+  @override
+  String get acHubSupport => 'الدعم الفني';
+
+  @override
+  String get acHubPayReminder => 'لديك طلب بانتظار الدفع.';
 }

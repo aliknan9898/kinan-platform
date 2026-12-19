@@ -1498,4 +1498,46 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get pushChoice => 'Notifications';
+
+  @override
+  String get trackFromWarehouse => 'KINAN warehouse';
+
+  @override
+  String get trackFromSeller => 'Seller';
+
+  @override
+  String get trackToYou => 'Your address';
+
+  @override
+  String get trackShowAll => 'Show all updates';
+
+  @override
+  String get trackShowLess => 'Show fewer updates';
+
+  @override
+  String get trackCopy => 'Copy tracking number';
+
+  @override
+  String get trackCopied => 'Tracking number copied';
+
+  @override
+  String get trackLatest => 'Latest update';
+
+  @override
+  String get acHubOrders => 'My orders';
+
+  @override
+  String get acHubActive => 'Orders on their way';
+
+  @override
+  String get acHubServices => 'KINAN services';
+
+  @override
+  String get acHubTrack => 'Track';
+
+  @override
+  String get acHubSupport => 'Support';
+
+  @override
+  String get acHubPayReminder => 'An order is waiting for payment.';
 }

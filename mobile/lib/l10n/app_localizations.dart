@@ -2914,6 +2914,90 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Notifications'**
   String get pushChoice;
+
+  /// No description provided for @trackFromWarehouse.
+  ///
+  /// In en, this message translates to:
+  /// **'KINAN warehouse'**
+  String get trackFromWarehouse;
+
+  /// No description provided for @trackFromSeller.
+  ///
+  /// In en, this message translates to:
+  /// **'Seller'**
+  String get trackFromSeller;
+
+  /// No description provided for @trackToYou.
+  ///
+  /// In en, this message translates to:
+  /// **'Your address'**
+  String get trackToYou;
+
+  /// No description provided for @trackShowAll.
+  ///
+  /// In en, this message translates to:
+  /// **'Show all updates'**
+  String get trackShowAll;
+
+  /// No description provided for @trackShowLess.
+  ///
+  /// In en, this message translates to:
+  /// **'Show fewer updates'**
+  String get trackShowLess;
+
+  /// No description provided for @trackCopy.
+  ///
+  /// In en, this message translates to:
+  /// **'Copy tracking number'**
+  String get trackCopy;
+
+  /// No description provided for @trackCopied.
+  ///
+  /// In en, this message translates to:
+  /// **'Tracking number copied'**
+  String get trackCopied;
+
+  /// No description provided for @trackLatest.
+  ///
+  /// In en, this message translates to:
+  /// **'Latest update'**
+  String get trackLatest;
+
+  /// No description provided for @acHubOrders.
+  ///
+  /// In en, this message translates to:
+  /// **'My orders'**
+  String get acHubOrders;
+
+  /// No description provided for @acHubActive.
+  ///
+  /// In en, this message translates to:
+  /// **'Orders on their way'**
+  String get acHubActive;
+
+  /// No description provided for @acHubServices.
+  ///
+  /// In en, this message translates to:
+  /// **'KINAN services'**
+  String get acHubServices;
+
+  /// No description provided for @acHubTrack.
+  ///
+  /// In en, this message translates to:
+  /// **'Track'**
+  String get acHubTrack;
+
+  /// No description provided for @acHubSupport.
+  ///
+  /// In en, this message translates to:
+  /// **'Support'**
+  String get acHubSupport;
+
+  /// No description provided for @acHubPayReminder.
+  ///
+  /// In en, this message translates to:
+  /// **'An order is waiting for payment.'**
+  String get acHubPayReminder;
 }
 
 class _AppLocalizationsDelegate extends LocalizationsDelegate<AppLocalizations> {

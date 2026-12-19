@@ -7,6 +7,7 @@ import 'package:kinan_core/core/theme/app_theme.dart';
 import 'package:kinan_core/core/ui/ddp_trust_cluster.dart';
 import 'package:kinan_core/core/ui/k_step_indicator.dart';
 import 'package:kinan_core/core/ui/tracking_route_header.dart';
+import 'package:kinan_core/core/ui/tracking_timeline_card.dart';
 import 'package:material_ui/material_ui.dart';
 
 /// Light / dark × LTR / RTL × 100 % / 200 % text: every shared redesign widget must lay out without overflow.
@@ -199,6 +200,63 @@ void main() {
         expect(find.bySemanticsLabel(t), findsOneWidget);
       }
       semantics.dispose();
+    });
+  });
+
+  group('TrackingTimelineCard', () {
+    List<TimelineEntry> entries(int n, {bool ar = false}) => [
+      for (var i = n; i >= 1; i--)
+        TimelineEntry(
+          title: ar
+              ? 'تحديث رقم $i: الشحنة في طريقها إلى مركز الفرز الدولي'
+              : 'Update $i: the parcel is on its way to the international sorting centre',
+          time: '1$i Dec · 10:0$i',
+          detail: ar ? 'مركز $i' : 'Hub $i',
+        ),
+    ];
+
+    for (final v in _variants) {
+      testWidgets('lays out without overflow (${_name(v)})', (tester) async {
+        await _pump(
+          tester,
+          TrackingTimelineCard(
+            entries: entries(6, ar: v.rtl),
+            showAllLabel: 'Show all',
+            showLessLabel: 'Show less',
+          ),
+          dark: v.dark,
+          rtl: v.rtl,
+          scale: v.scale,
+        );
+        expect(tester.takeException(), isNull);
+      });
+    }
+
+    testWidgets('folds to four entries and toggles all / fewer', (tester) async {
+      await _pump(tester, TrackingTimelineCard(entries: entries(6), showAllLabel: 'Show all', showLessLabel: 'Show less'));
+      expect(find.textContaining('Update 6'), findsOneWidget);
+      expect(find.textContaining('Update 3'), findsOneWidget);
+      expect(find.textContaining('Update 2'), findsNothing);
+      await tester.tap(find.text('Show all'));
+      await tester.pump();
+      expect(find.textContaining('Update 1'), findsOneWidget);
+      await tester.tap(find.text('Show less'));
+      await tester.pump();
+      expect(find.textContaining('Update 1'), findsNothing);
+    });
+
+    testWidgets('no toggle for a short journey; nothing drawn for none', (tester) async {
+      await _pump(tester, TrackingTimelineCard(entries: entries(3), showAllLabel: 'Show all', showLessLabel: 'Show less'));
+      expect(find.text('Show all'), findsNothing);
+      expect(find.byIcon(Icons.check), findsNWidgets(2), reason: 'older entries carry a check, the newest a ring');
+      await _pump(tester, const TrackingTimelineCard(entries: [], showAllLabel: 'Show all', showLessLabel: 'Show less'));
+      expect(find.byType(Text), findsNothing);
+    });
+
+    testWidgets('the rail is on the start side: right in Arabic', (tester) async {
+      await _pump(tester, TrackingTimelineCard(entries: entries(2, ar: true), showAllLabel: 'a', showLessLabel: 'b'), rtl: true);
+      final check = tester.getCenter(find.byIcon(Icons.check));
+      expect(check.dx, greaterThan(tester.getCenter(find.textContaining('تحديث رقم 1')).dx));
     });
   });
 }
