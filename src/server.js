@@ -1175,6 +1175,7 @@ const bgs = require('./services/banggood');
 // Ownership files for other platforms (e.g. Banggood's domain check): stored here, served at https://kinan.shop/<name>
 const adminMail = require('./services/adminMail');
 const OPERATOR = ['admin', 'operator'];
+const staffAccess = require('./services/staffAccess');
 const requireOwner = (user) => {
   if (!user.owner) throw httpError(403, 'Only the project owner can access this');
 };
@@ -1525,6 +1526,7 @@ r('GET', '/api/admin/reviews/:id/photo/:n', CARE, async ({ params, res }) => {
 r('PATCH', '/api/admin/reviews/:id', CARE, async ({ req, params, user }) => growth.adminReview(growth.moderate(params.id, await readJson(req), user.id)));
 r('POST', '/api/admin/orders/:id/cancel', FIN, async ({ params, user }) => orders.decorate(await orders.cancelOrder(params.id, user.id)));
 r('GET', '/api/admin/staff-roles', ADMIN, async () => auth.STAFF_ROLES);
+r('GET', '/api/admin/staff-access', ADMIN, async ({ user }) => { requireOwner(user); return staffAccess.catalogue(); });
 // Specialised shops run by the company (owner only). Temporary passwords are returned once, inside the PDF.
 r('GET', '/api/admin/brand-shops', ADMIN, async ({ user }) => {
   if (!user.owner) throw httpError(403, 'Owner only');
@@ -1774,7 +1776,8 @@ r('PATCH', '/api/admin/team/:id', ADMIN, async ({ user, params, req }) => {
   const body = await readJson(req);
   if (!['active', 'suspended'].includes(body.status)) throw httpError(400, 'Choose a valid employee status');
   const mailboxes = teamMailboxes(body.mailboxes ?? record.mailboxes);
-  const updated = db.users.update(record.id, { status: body.status, mailboxes });
+  const access = body.access === undefined ? staffAccess.sanitize(record.access) : staffAccess.sanitize(body.access);
+  const updated = db.users.update(record.id, { status: body.status, mailboxes, access });
   if (body.status === 'suspended') {
     for (const session of db.sessions.all((item) => item.user_id === record.id)) db.sessions.remove(session.id);
     teamPresence.delete(record.id);
@@ -2196,7 +2199,11 @@ const server = http.createServer(async (req, res) => {
       if (rt.roles) {
         const user = auth.authenticate(req);
         auditCtx = { user, params: ctx.params };
-        Object.assign(ctx, auth.requireRole(user, ...rt.roles));
+        // An employee (operator) reaches a route outside their own role only through a section the owner granted them
+        // (src/services/staffAccess.js: exact method + pattern). They then act with the least role the route accepts.
+        const granted = user && user.role === 'operator' && !rt.roles.includes('operator') ? staffAccess.grantFor(db.users.get(user.id), req.method, rt.pattern) : null;
+        if (granted) ctx.user = { ...user, role: rt.roles.find((x) => !['admin', 'seller', 'buyer'].includes(x)) || 'admin', employee: 'operator', granted };
+        else Object.assign(ctx, auth.requireRole(user, ...rt.roles));
         auditCtx.user = ctx.user || user;
         if (ctx.user?.store_staff && STORE_STAFF_BLOCKED.test(p)) throw httpError(403, 'Only the owner can do this for the Kinan store');
         // A temporary password (shops created by the company) must be replaced before anything else
