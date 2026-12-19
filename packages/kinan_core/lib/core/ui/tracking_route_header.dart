@@ -59,7 +59,7 @@ class TrackingRouteHeader extends StatelessWidget {
                   ),
                 ),
                 Align(
-                  alignment: const Alignment(0, -0.35),
+                  alignment: const Alignment(0, -0.72),
                   child: Container(
                     constraints: BoxConstraints(maxWidth: box.maxWidth.isFinite ? box.maxWidth * .8 : 320),
                     padding: const EdgeInsetsDirectional.symmetric(horizontal: 14, vertical: 6),
