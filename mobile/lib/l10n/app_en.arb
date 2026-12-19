@@ -729,5 +729,6 @@
   "trustSellerReturns": "Seller’s return policy below",
   "trustSecurePay": "Secure payment",
   "trustChecked": "Checked before it ships",
-  "trustSellerShips": "Ships from the seller"
+  "trustSellerShips": "Ships from the seller",
+  "shopNow": "Shop now"
 }

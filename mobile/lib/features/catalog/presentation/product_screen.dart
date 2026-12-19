@@ -239,248 +239,266 @@ class _ProductBodyState extends ConsumerState<_ProductBody> {
         ? t.onlyLeft(v.stock!)
         : t.inStock;
 
-    return ListView(
-      padding: const EdgeInsetsDirectional.fromSTEB(AppSpacing.page, 0, AppSpacing.page, AppSpacing.xxl),
-      children: [
-        Align(
-          alignment: AlignmentDirectional.centerStart,
-          child: KBackLink(label: t.backToShop, onTap: () => Navigator.of(context).maybePop()),
-        ),
-        const SizedBox(height: 8),
-        // .gallery: swipeable main photo (contain on white) + thumbnails.
-        ClipRRect(
-          borderRadius: AppRadius.lg,
-          child: AspectRatio(
-            aspectRatio: 1,
-            child: images.isEmpty
-                ? const NetImage(null)
-                : PageView.builder(
-                    controller: _pages,
-                    itemCount: images.length,
-                    onPageChanged: (i) => setState(() => _image = i),
-                    itemBuilder: (_, i) =>
-                        NetImage(images[i], fit: BoxFit.contain, label: title, background: Colors.white, decodeWidth: 420),
-                  ),
+    // Sticky buy bar (redesign): the two buying actions stay on screen while the page scrolls.
+    final buyBar = Container(
+      key: const Key('product.buyBar'),
+      padding: const EdgeInsetsDirectional.fromSTEB(AppSpacing.page, 10, AppSpacing.page, 10),
+      decoration: BoxDecoration(
+        color: k.surface,
+        border: Border(top: BorderSide(color: k.line)),
+      ),
+      child: Row(
+        children: [
+          Expanded(
+            flex: 3,
+            child: KButton(
+              key: const Key('product.add'),
+              label: t.addToCart,
+              block: true,
+              onPressed: canBuy ? () => _add(buyNow: false) : null,
+            ),
           ),
-        ),
-        if (images.length > 1) ...[
-          const SizedBox(height: 10),
-          SizedBox(
-            height: 64,
-            child: ListView.separated(
-              scrollDirection: Axis.horizontal,
-              itemCount: images.length,
-              separatorBuilder: (_, _) => const SizedBox(width: 8),
-              itemBuilder: (_, i) => Semantics(
-                button: true,
-                selected: i == _image,
-                label: t.photoN(i + 1),
-                child: GestureDetector(
-                  onTap: () => _pages.animateToPage(i, duration: const Duration(milliseconds: 250), curve: Curves.easeOut),
-                  child: Container(
-                    width: 64,
-                    height: 64,
-                    clipBehavior: Clip.antiAlias,
-                    decoration: BoxDecoration(
-                      borderRadius: AppRadius.md,
-                      border: Border.all(color: i == _image ? k.jade : Colors.transparent, width: 2),
-                      color: k.chip,
-                    ),
-                    child: NetImage(images[i], decodeWidth: 64),
-                  ),
-                ),
-              ),
+          const SizedBox(width: 10),
+          Expanded(
+            flex: 2,
+            child: KButton(
+              key: const Key('product.buy'),
+              label: t.buyNow,
+              block: true,
+              variant: KButtonVariant.ghost,
+              onPressed: canBuy ? () => _add(buyNow: true) : null,
             ),
           ),
         ],
-        const SizedBox(height: 20),
-        if (p.shop != null)
-          InkWell(
-            key: const Key('product.shop'),
-            onTap: p.shop!.id.isEmpty ? null : () => Navigator.of(context).push(CatalogRoutes.shop(p.shop!.id)),
-            child: Row(
-              children: [
-                KShopLogo(name: p.shop!.name, logoUrl: p.shop!.logo, size: ShopLogoSize.small),
-                const SizedBox(width: 8),
-                Flexible(
-                  child: Text.rich(
+      ),
+    );
+
+    return Column(
+      children: [
+        Expanded(
+          child: ListView(
+            padding: const EdgeInsetsDirectional.fromSTEB(AppSpacing.page, 0, AppSpacing.page, AppSpacing.xxl),
+            children: [
+              Align(
+                alignment: AlignmentDirectional.centerStart,
+                child: KBackLink(label: t.backToShop, onTap: () => Navigator.of(context).maybePop()),
+              ),
+              const SizedBox(height: 8),
+              // .gallery: swipeable main photo (contain on white) + thumbnails.
+              ClipRRect(
+                borderRadius: AppRadius.lg,
+                child: AspectRatio(
+                  aspectRatio: 1,
+                  child: images.isEmpty
+                      ? const NetImage(null)
+                      : PageView.builder(
+                          controller: _pages,
+                          itemCount: images.length,
+                          onPageChanged: (i) => setState(() => _image = i),
+                          itemBuilder: (_, i) =>
+                              NetImage(images[i], fit: BoxFit.contain, label: title, background: Colors.white, decodeWidth: 420),
+                        ),
+                ),
+              ),
+              if (images.length > 1) ...[
+                const SizedBox(height: 10),
+                SizedBox(
+                  height: 64,
+                  child: ListView.separated(
+                    scrollDirection: Axis.horizontal,
+                    itemCount: images.length,
+                    separatorBuilder: (_, _) => const SizedBox(width: 8),
+                    itemBuilder: (_, i) => Semantics(
+                      button: true,
+                      selected: i == _image,
+                      label: t.photoN(i + 1),
+                      child: GestureDetector(
+                        onTap: () => _pages.animateToPage(i, duration: const Duration(milliseconds: 250), curve: Curves.easeOut),
+                        child: Container(
+                          width: 64,
+                          height: 64,
+                          clipBehavior: Clip.antiAlias,
+                          decoration: BoxDecoration(
+                            borderRadius: AppRadius.md,
+                            border: Border.all(color: i == _image ? k.jade : Colors.transparent, width: 2),
+                            color: k.chip,
+                          ),
+                          child: NetImage(images[i], decodeWidth: 64),
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+              ],
+              const SizedBox(height: 20),
+              if (p.shop != null)
+                InkWell(
+                  key: const Key('product.shop'),
+                  onTap: p.shop!.id.isEmpty ? null : () => Navigator.of(context).push(CatalogRoutes.shop(p.shop!.id)),
+                  child: Row(
+                    children: [
+                      KShopLogo(name: p.shop!.name, logoUrl: p.shop!.logo, size: ShopLogoSize.small),
+                      const SizedBox(width: 8),
+                      Flexible(
+                        child: Text.rich(
+                          TextSpan(
+                            text: '${t.soldBy} ',
+                            children: [
+                              TextSpan(
+                                text: p.shop!.name,
+                                style: const TextStyle(fontWeight: FontWeight.w700),
+                              ),
+                            ],
+                          ),
+                          style: type.body(size: 13, color: k.muted),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              const SizedBox(height: 12),
+              Text(title, key: const Key('product.title'), style: type.display(size: 22)),
+              const SizedBox(height: 12),
+              price(),
+              const SizedBox(height: 16),
+              // Every label states only what this listing's data supports.
+              DdpTrustCluster(
+                key: const Key('product.trust'),
+                deliveryLabel: quote?.value?.taxesIncluded == true ? t.ddpIncluded : t.trustTracked,
+                returnsLabel: p.returnPolicy == null ? t.trustReturns7 : t.trustSellerReturns,
+                paymentLabel: t.trustSecurePay,
+                safetyLabel: p.fulfillment == 'direct' ? t.trustSellerShips : t.trustChecked,
+              ),
+              if (p.dealPct != null) ...[
+                const SizedBox(height: 12),
+                Wrap(
+                  crossAxisAlignment: WrapCrossAlignment.center,
+                  spacing: 8,
+                  runSpacing: 6,
+                  children: [
+                    DealBadge(p.dealPct!),
+                    Text(t.todaysDealEndsIn, style: type.body(size: 14)),
+                    if (p.dealEnds != null) Countdown(until: p.dealEnds!),
+                  ],
+                ),
+              ],
+              // Option groups ("Colour: Sand") or a flat list of variants.
+              if (p.optionGroups.isNotEmpty)
+                for (var g = 0; g < p.optionGroups.length; g++) ...[
+                  const SizedBox(height: 20),
+                  Text.rich(
                     TextSpan(
-                      text: '${t.soldBy} ',
+                      text: '${optionName(p.optionGroups[g].name, lang)}: ',
+                      style: const TextStyle(fontWeight: FontWeight.w600),
                       children: [
                         TextSpan(
-                          text: p.shop!.name,
-                          style: const TextStyle(fontWeight: FontWeight.w700),
+                          text: _picks[g] ?? '',
+                          style: TextStyle(fontWeight: FontWeight.w400, color: k.muted),
                         ),
                       ],
                     ),
-                    style: type.body(size: 13, color: k.muted),
+                    style: type.body(),
                   ),
+                  const SizedBox(height: 8),
+                  Wrap(
+                    spacing: 8,
+                    runSpacing: 8,
+                    children: [
+                      for (final value in p.optionGroups[g].values)
+                        _VariantButton(
+                          key: Key('option.$g.$value'),
+                          label: value,
+                          selected: _picks[g] == value,
+                          available: p.variants.any((x) => x.pick.elementAtOrNull(g) == value && x.inStock),
+                          onTap: () => _choose(g, value),
+                        ),
+                    ],
+                  ),
+                ]
+              else if (p.variants.length > 1) ...[
+                const SizedBox(height: 20),
+                Text(t.optionLabel, style: type.h3),
+                const SizedBox(height: 8),
+                Wrap(
+                  spacing: 8,
+                  runSpacing: 8,
+                  children: [
+                    for (final o in p.variants)
+                      _VariantButton(
+                        label: o.label.isEmpty ? o.id : o.label,
+                        selected: o.id == v?.id,
+                        available: o.inStock,
+                        onTap: o.inStock ? () => setState(() => _variant = o) : null,
+                      ),
+                  ],
                 ),
               ],
-            ),
-          ),
-        const SizedBox(height: 12),
-        Text(title, key: const Key('product.title'), style: type.display(size: 22)),
-        const SizedBox(height: 12),
-        price(),
-        const SizedBox(height: 16),
-        // Every label states only what this listing's data supports.
-        DdpTrustCluster(
-          key: const Key('product.trust'),
-          deliveryLabel: quote?.value?.taxesIncluded == true ? t.ddpIncluded : t.trustTracked,
-          returnsLabel: p.returnPolicy == null ? t.trustReturns7 : t.trustSellerReturns,
-          paymentLabel: t.trustSecurePay,
-          safetyLabel: p.fulfillment == 'direct' ? t.trustSellerShips : t.trustChecked,
-        ),
-        if (p.dealPct != null) ...[
-          const SizedBox(height: 12),
-          Wrap(
-            crossAxisAlignment: WrapCrossAlignment.center,
-            spacing: 8,
-            runSpacing: 6,
-            children: [
-              DealBadge(p.dealPct!),
-              Text(t.todaysDealEndsIn, style: type.body(size: 14)),
-              if (p.dealEnds != null) Countdown(until: p.dealEnds!),
-            ],
-          ),
-        ],
-        // Option groups ("Colour: Sand") or a flat list of variants.
-        if (p.optionGroups.isNotEmpty)
-          for (var g = 0; g < p.optionGroups.length; g++) ...[
-            const SizedBox(height: 20),
-            Text.rich(
-              TextSpan(
-                text: '${optionName(p.optionGroups[g].name, lang)}: ',
-                style: const TextStyle(fontWeight: FontWeight.w600),
+              const SizedBox(height: 20),
+              Row(
                 children: [
-                  TextSpan(
-                    text: _picks[g] ?? '',
-                    style: TextStyle(fontWeight: FontWeight.w400, color: k.muted),
+                  QuantityStepper(value: _qty, onChanged: (q) => setState(() => _qty = q)),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Text(
+                      stock,
+                      key: const Key('product.stock'),
+                      style: type.body(size: 13, color: k.muted),
+                    ),
                   ),
                 ],
               ),
-              style: type.body(),
-            ),
-            const SizedBox(height: 8),
-            Wrap(
-              spacing: 8,
-              runSpacing: 8,
-              children: [
-                for (final value in p.optionGroups[g].values)
-                  _VariantButton(
-                    key: Key('option.$g.$value'),
-                    label: value,
-                    selected: _picks[g] == value,
-                    available: p.variants.any((x) => x.pick.elementAtOrNull(g) == value && x.inStock),
-                    onTap: () => _choose(g, value),
+              const SizedBox(height: 20),
+              Wrap(
+                crossAxisAlignment: WrapCrossAlignment.center,
+                spacing: 6,
+                runSpacing: 6,
+                children: [
+                  KButton(
+                    key: const Key('product.share'),
+                    label: t.share,
+                    icon: KinanIcon.share,
+                    variant: KButtonVariant.quiet,
+                    onPressed: () => SharePlus.instance.share(ShareParams(uri: origin.resolve('/p/${p.id}'), subject: title)),
                   ),
+                  KButton(
+                    key: const Key('product.save'),
+                    label: saved ? t.savedLabel : t.saveLabel,
+                    leading: KIcon(saved ? KinanIcon.heartFilled : KinanIcon.heart, size: 18, color: saved ? AppColors.heart : k.ink),
+                    variant: KButtonVariant.quiet,
+                    onPressed: () => _toggleSave(saved),
+                  ),
+                  if ((p.rating ?? 0) > 0) KStars(rating: p.rating!, count: p.reviews),
+                ],
+              ),
+              const SizedBox(height: 20),
+              if (country == null)
+                Align(
+                  alignment: AlignmentDirectional.centerStart,
+                  child: KButton(
+                    key: const Key('product.country'),
+                    label: t.deliveryCountry,
+                    variant: KButtonVariant.ghost,
+                    onPressed: () => showCountrySelector(context),
+                  ),
+                )
+              else ...[
+                if (quote?.value case final q?) ...[
+                  _Landed(quote: q, unit: v!.price, qty: _qty, direct: p.fulfillment == 'direct', show: show),
+                  const SizedBox(height: 12),
+                ],
+                _Arrival(listingId: p.id, country: country),
+                const SizedBox(height: 20),
+                _ShippingPanel(direct: p.fulfillment == 'direct'),
               ],
-            ),
-          ]
-        else if (p.variants.length > 1) ...[
-          const SizedBox(height: 20),
-          Text(t.optionLabel, style: type.h3),
-          const SizedBox(height: 8),
-          Wrap(
-            spacing: 8,
-            runSpacing: 8,
-            children: [
-              for (final o in p.variants)
-                _VariantButton(
-                  label: o.label.isEmpty ? o.id : o.label,
-                  selected: o.id == v?.id,
-                  available: o.inStock,
-                  onTap: o.inStock ? () => setState(() => _variant = o) : null,
-                ),
+              const SizedBox(height: 20),
+              KFold(title: t.returnsTitle, text: p.returnPolicy ?? t.defaultReturnPolicy),
+              if ((description ?? '').isNotEmpty) ...[const SizedBox(height: 20), KFold(title: t.aboutProduct, text: description!)],
+              _Reviews(listingId: p.id),
+              _Similar(listingId: p.id, together: true), _Similar(listingId: p.id),
             ],
           ),
-        ],
-        const SizedBox(height: 20),
-        Row(
-          children: [
-            QuantityStepper(value: _qty, onChanged: (q) => setState(() => _qty = q)),
-            const SizedBox(width: 12),
-            Expanded(
-              child: Text(
-                stock,
-                key: const Key('product.stock'),
-                style: type.body(size: 13, color: k.muted),
-              ),
-            ),
-          ],
         ),
-        const SizedBox(height: 20),
-        Row(
-          children: [
-            Expanded(
-              child: KButton(
-                key: const Key('product.add'),
-                label: t.addToCart,
-                block: true,
-                onPressed: canBuy ? () => _add(buyNow: false) : null,
-              ),
-            ),
-            const SizedBox(width: 10),
-            Expanded(
-              child: KButton(
-                key: const Key('product.buy'),
-                label: t.buyNow,
-                block: true,
-                variant: KButtonVariant.ghost,
-                onPressed: canBuy ? () => _add(buyNow: true) : null,
-              ),
-            ),
-          ],
-        ),
-        const SizedBox(height: 20),
-        Wrap(
-          crossAxisAlignment: WrapCrossAlignment.center,
-          spacing: 6,
-          runSpacing: 6,
-          children: [
-            KButton(
-              key: const Key('product.share'),
-              label: t.share,
-              icon: KinanIcon.share,
-              variant: KButtonVariant.quiet,
-              onPressed: () => SharePlus.instance.share(ShareParams(uri: origin.resolve('/p/${p.id}'), subject: title)),
-            ),
-            KButton(
-              key: const Key('product.save'),
-              label: saved ? t.savedLabel : t.saveLabel,
-              leading: KIcon(saved ? KinanIcon.heartFilled : KinanIcon.heart, size: 18, color: saved ? AppColors.heart : k.ink),
-              variant: KButtonVariant.quiet,
-              onPressed: () => _toggleSave(saved),
-            ),
-            if ((p.rating ?? 0) > 0) KStars(rating: p.rating!, count: p.reviews),
-          ],
-        ),
-        const SizedBox(height: 20),
-        if (country == null)
-          Align(
-            alignment: AlignmentDirectional.centerStart,
-            child: KButton(
-              key: const Key('product.country'),
-              label: t.deliveryCountry,
-              variant: KButtonVariant.ghost,
-              onPressed: () => showCountrySelector(context),
-            ),
-          )
-        else ...[
-          if (quote?.value case final q?) ...[
-            _Landed(quote: q, unit: v!.price, qty: _qty, direct: p.fulfillment == 'direct', show: show),
-            const SizedBox(height: 12),
-          ],
-          _Arrival(listingId: p.id, country: country),
-          const SizedBox(height: 20),
-          _ShippingPanel(direct: p.fulfillment == 'direct'),
-        ],
-        const SizedBox(height: 20),
-        KFold(title: t.returnsTitle, text: p.returnPolicy ?? t.defaultReturnPolicy),
-        if ((description ?? '').isNotEmpty) ...[const SizedBox(height: 20), KFold(title: t.aboutProduct, text: description!)],
-        _Reviews(listingId: p.id),
-        _Similar(listingId: p.id, together: true), _Similar(listingId: p.id),
+        buyBar,
       ],
     );
   }

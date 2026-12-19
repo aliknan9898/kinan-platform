@@ -3034,6 +3034,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Ships from the seller'**
   String get trustSellerShips;
+
+  /// No description provided for @shopNow.
+  ///
+  /// In en, this message translates to:
+  /// **'Shop now'**
+  String get shopNow;
 }
 
 class _AppLocalizationsDelegate extends LocalizationsDelegate<AppLocalizations> {

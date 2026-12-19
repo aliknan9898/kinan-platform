@@ -27,7 +27,13 @@ void main() {
     ],
   };
 
-  Future<TestApp> start(WidgetTester tester, {Map<String, dynamic>? home, List<String?>? sorts, bool? googleNative}) async {
+  Future<TestApp> start(
+    WidgetTester tester, {
+    Map<String, dynamic>? home,
+    List<String?>? sorts,
+    bool? googleNative,
+    Map<String, dynamic>? deals,
+  }) async {
     final app = TestApp((o, _) {
       final route = '${o.method} ${o.uri.path}';
       if (route == 'GET /api/buyer/addresses') {
@@ -81,6 +87,7 @@ void main() {
       if (route == 'GET /api/config/public') {
         return json(200, {
           'mobile_home': ?home,
+          'deals': ?deals,
           'google_native': ?googleNative,
           'apple_signin': ?googleNative,
           'fx': {
@@ -101,8 +108,25 @@ void main() {
     final sorts = <String?>[];
     await start(tester, home: {'en': 'Shop news', 'ar': 'أخبار', 'categories': false, 'sort': 'price_desc'}, sorts: sorts);
     expect(find.text('Shop news'), findsOneWidget);
+    expect(find.byKey(const Key('home.banner')), findsOneWidget);
+    expect(find.byKey(const Key('home.banner.shop')), findsNothing, reason: 'no deals or live campaign to open');
     expect(sorts.last, 'price_desc');
     expect(find.text('Desk lamp'), findsOneWidget);
+  });
+
+  testWidgets('home banner offers "Shop now" when there are deals, and it opens them', (tester) async {
+    await start(
+      tester,
+      home: {'en': 'Winter picks', 'categories': false},
+      deals: {
+        'ids': ['lst_x'],
+        'max_pct': 30,
+      },
+    );
+    expect(find.byKey(const Key('home.banner.shop')), findsOneWidget);
+    await tester.tap(find.byKey(const Key('home.banner.shop')));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('home.banner')), findsNothing, reason: 'the deals page is open');
   });
 
   test('prices: symbol first, two decimals, Latin digits', () {

@@ -1558,4 +1558,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get trustSellerShips => 'Ships from the seller';
+
+  @override
+  String get shopNow => 'Shop now';
 }

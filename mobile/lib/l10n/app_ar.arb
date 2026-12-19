@@ -490,5 +490,6 @@
   "trustSellerReturns": "سياسة إرجاع البائع أدناه",
   "trustSecurePay": "دفع آمن",
   "trustChecked": "يُفحص قبل الشحن",
-  "trustSellerShips": "يُشحن من البائع"
+  "trustSellerShips": "يُشحن من البائع",
+  "shopNow": "تسوّق الآن"
 }

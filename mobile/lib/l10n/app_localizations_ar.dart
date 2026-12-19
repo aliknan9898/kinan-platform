@@ -1570,4 +1570,7 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get trustSellerShips => 'يُشحن من البائع';
+
+  @override
+  String get shopNow => 'تسوّق الآن';
 }

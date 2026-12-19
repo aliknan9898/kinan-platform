@@ -42,22 +42,13 @@ class HomeScreen extends ConsumerWidget {
         header: [
           if (banner.isNotEmpty)
             SliverToBoxAdapter(
-              child: Container(
-                margin: const EdgeInsetsDirectional.symmetric(vertical: 8),
-                padding: const EdgeInsetsDirectional.all(16),
-                decoration: BoxDecoration(
-                  borderRadius: BorderRadius.circular(16),
-                  color: switch (home.color) {
-                    'blue' => const Color(0xFF174582),
-                    'plum' => const Color(0xFF672957),
-                    _ => const Color(0xFF006448),
-                  },
-                ),
-                child: Text(
-                  banner,
-                  textAlign: TextAlign.center,
-                  style: KinanType.of(context).body(size: 16, weight: FontWeight.w700, color: Colors.white),
-                ),
+              child: _HeroBanner(
+                text: banner,
+                color: home.color,
+                // "Shop now" only when there is something to open: today's deals or a live campaign.
+                onShop: (home.deals && cfg?.deals != null) || (home.campaign && (cfg?.campaign?.live ?? false))
+                    ? () => Navigator.of(context).push(CatalogRoutes.deals())
+                    : null,
               ),
             ),
           if (home.campaign && cfg?.campaign != null) SliverToBoxAdapter(child: _CampaignBand(campaign: cfg!.campaign!)),
@@ -76,6 +67,84 @@ class HomeScreen extends ConsumerWidget {
             const SliverToBoxAdapter(
               child: Padding(padding: EdgeInsetsDirectional.only(top: 8), child: CategoryChips()),
             ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Hero banner (redesign): the admin's banner text on a gradient of the configured colour, a marigold "Shop now" when
+/// there are deals to open, and a decorative bag on the end side.
+class _HeroBanner extends StatelessWidget {
+  const _HeroBanner({required this.text, required this.color, this.onShop});
+  final String text;
+  final String color;
+  final VoidCallback? onShop;
+
+  @override
+  Widget build(BuildContext context) {
+    final t = AppLocalizations.of(context);
+    final k = context.k;
+    final type = KinanType.of(context);
+    final base = switch (color) {
+      'blue' => const Color(0xFF174582),
+      'plum' => const Color(0xFF672957),
+      _ => const Color(0xFF006448),
+    };
+    final rtl = Directionality.of(context) == TextDirection.rtl;
+    return Container(
+      key: const Key('home.banner'),
+      margin: const EdgeInsetsDirectional.symmetric(vertical: 8),
+      clipBehavior: Clip.antiAlias,
+      decoration: BoxDecoration(
+        borderRadius: AppRadius.lg,
+        gradient: LinearGradient(
+          begin: rtl ? Alignment.centerRight : Alignment.centerLeft,
+          end: rtl ? Alignment.centerLeft : Alignment.centerRight,
+          colors: [base, Color.lerp(base, Colors.white, .28)!],
+        ),
+      ),
+      child: Stack(
+        children: [
+          PositionedDirectional(
+            end: -18,
+            bottom: -22,
+            child: ExcludeSemantics(child: Icon(Icons.shopping_bag_outlined, size: 132, color: Colors.white.withValues(alpha: .16))),
+          ),
+          Padding(
+            padding: const EdgeInsetsDirectional.fromSTEB(18, 18, 18, 18),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Padding(
+                  padding: const EdgeInsetsDirectional.only(end: 72),
+                  child: Text(text, style: type.display(size: 20, color: Colors.white)),
+                ),
+                if (onShop != null) ...[
+                  const SizedBox(height: 14),
+                  Material(
+                    color: k.marigold,
+                    shape: const StadiumBorder(),
+                    clipBehavior: Clip.antiAlias,
+                    child: InkWell(
+                      key: const Key('home.banner.shop'),
+                      onTap: onShop,
+                      child: ConstrainedBox(
+                        constraints: const BoxConstraints(minHeight: AppSpacing.tapTarget - 8),
+                        child: Padding(
+                          padding: const EdgeInsetsDirectional.symmetric(horizontal: 18, vertical: 10),
+                          child: Text(
+                            t.shopNow,
+                            style: type.body(size: 14, weight: FontWeight.w700, color: k.marigoldInk, height: 1.2),
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                ],
+              ],
+            ),
+          ),
         ],
       ),
     );
