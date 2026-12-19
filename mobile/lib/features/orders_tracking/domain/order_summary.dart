@@ -64,6 +64,7 @@ class OrderAddress {
     this.line2,
     this.postalCode,
     this.phone,
+    this.countryCode,
   });
   final String name;
   final String line1;
@@ -72,6 +73,9 @@ class OrderAddress {
   final String? postalCode;
   final String country;
   final String? phone;
+
+  /// ISO 3166-1 alpha-2 code (`country_code`), when the backend sent one.
+  final String? countryCode;
 }
 
 /// The full order the customer sees on its page (`GET /api/buyer/orders/:id`).

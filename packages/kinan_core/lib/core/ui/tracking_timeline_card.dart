@@ -22,7 +22,8 @@ class TimelineEntry {
 
 /// Vertical tracking timeline for KINAN Shop and KINAN Ship, newest update first.
 ///
-/// The newest entry is highlighted (jade ring), older ones carry a check. The rail runs on the start side, so it is
+/// The newest entry is highlighted (marigold dot in a soft ring), older ones carry a jade check; the time sits on the
+/// end side of each title. The rail runs on the start side, so it is
 /// on the right in Arabic. Long journeys are folded to [collapsedCount] entries with a show-all / show-less toggle;
 /// the toggle labels come from the caller so the widget holds no wording of its own.
 class TrackingTimelineCard extends StatefulWidget {
@@ -86,19 +87,33 @@ class _TrackingTimelineCardState extends State<TrackingTimelineCard> {
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          if ((e.time ?? '').isNotEmpty)
-                            Text(
-                              e.time!,
-                              style: type.body(size: 13, weight: FontWeight.w700, color: i == 0 ? k.ink : k.ink2, height: 1.35),
-                            ),
-                          Text(
-                            e.title,
-                            style: type.body(
-                              size: 13.5,
-                              weight: i == 0 ? FontWeight.w600 : FontWeight.w400,
-                              color: i == 0 ? k.ink : k.ink2,
-                              height: 1.4,
-                            ),
+                          Row(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Expanded(
+                                flex: 2,
+                                child: Text(
+                                  e.title,
+                                  style: type.body(
+                                    size: 13.5,
+                                    weight: i == 0 ? FontWeight.w700 : FontWeight.w500,
+                                    color: i == 0 ? k.ink : k.ink2,
+                                    height: 1.4,
+                                  ),
+                                ),
+                              ),
+                              if ((e.time ?? '').isNotEmpty) ...[
+                                const SizedBox(width: 10),
+                                // At large text sizes the time wraps instead of squeezing the title out.
+                                Flexible(
+                                  child: Text(
+                                    e.time!,
+                                    textAlign: TextAlign.end,
+                                    style: type.body(size: 12, color: k.muted, height: 1.5),
+                                  ),
+                                ),
+                              ],
+                            ],
                           ),
                           if ((e.detail ?? '').isNotEmpty) Text(e.detail!, style: type.body(size: 12, color: k.muted, height: 1.35)),
                         ],
@@ -133,16 +148,12 @@ class _Marker extends StatelessWidget {
       return Container(
         width: 22,
         height: 22,
-        decoration: BoxDecoration(
-          shape: BoxShape.circle,
-          color: k.jadeSoft,
-          border: Border.all(color: k.jade, width: 2),
-        ),
+        decoration: BoxDecoration(shape: BoxShape.circle, color: k.marigold.withValues(alpha: .25)),
         child: Center(
           child: Container(
-            width: 8,
-            height: 8,
-            decoration: BoxDecoration(shape: BoxShape.circle, color: k.jade),
+            width: 12,
+            height: 12,
+            decoration: BoxDecoration(shape: BoxShape.circle, color: k.marigold),
           ),
         ),
       );

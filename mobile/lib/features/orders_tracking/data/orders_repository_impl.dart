@@ -97,6 +97,7 @@ class OrdersRepositoryImpl implements OrdersRepository {
               postalCode: nz(a.strOrNull('postal_code')),
               country: a.strOrNull('country') ?? '',
               phone: nz(a.strOrNull('phone')),
+              countryCode: nz(a.strOrNull('country_code')),
             ),
     );
   }

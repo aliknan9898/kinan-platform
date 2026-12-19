@@ -6,6 +6,7 @@ import 'package:kinan_core/core/theme/app_colors.dart';
 import 'package:kinan_core/core/theme/app_theme.dart';
 import 'package:kinan_core/core/ui/ddp_trust_cluster.dart';
 import 'package:kinan_core/core/ui/k_step_indicator.dart';
+import 'package:kinan_core/core/ui/tracking_map_card.dart';
 import 'package:kinan_core/core/ui/tracking_route_header.dart';
 import 'package:kinan_core/core/ui/tracking_timeline_card.dart';
 import 'package:material_ui/material_ui.dart';
@@ -87,11 +88,30 @@ void main() {
       expect(fill('3'), k.surface);
     });
 
-    testWidgets('an out-of-range index is clamped instead of throwing', (tester) async {
+    testWidgets('an out-of-range index is clamped instead of throwing; past the end means all complete', (tester) async {
       await _pump(tester, const KStepIndicator(steps: checkout, currentIndex: 9));
       expect(tester.takeException(), isNull);
-      expect(find.byIcon(Icons.check), findsNWidgets(2));
-      expect(find.text('3'), findsOneWidget);
+      expect(find.byIcon(Icons.check), findsNWidgets(3));
+      await _pump(tester, const KStepIndicator(steps: checkout, currentIndex: -4));
+      expect(tester.takeException(), isNull);
+      expect(find.byIcon(Icons.check), findsNothing);
+      expect(find.text('1'), findsOneWidget);
+    });
+
+    testWidgets('with icons: done steps check, current and later steps show their icon; current in marigold', (tester) async {
+      const icons = [Icons.receipt_long, Icons.warehouse, Icons.local_shipping];
+      await _pump(tester, const KStepIndicator(steps: checkout, currentIndex: 1, icons: icons, accentCurrent: true));
+      expect(find.byIcon(Icons.check), findsOneWidget);
+      expect(find.byIcon(Icons.receipt_long), findsNothing);
+      expect(find.byIcon(Icons.warehouse), findsOneWidget);
+      expect(find.byIcon(Icons.local_shipping), findsOneWidget);
+      final k = tester.element(find.byType(KStepIndicator)).k;
+      final circle = tester.widget<Container>(find.ancestor(of: find.byIcon(Icons.warehouse), matching: find.byType(Container)).first);
+      expect((circle.decoration! as BoxDecoration).color, k.marigold);
+      // A wrong number of icons is ignored (numbers instead).
+      await _pump(tester, const KStepIndicator(steps: checkout, currentIndex: 0, icons: [Icons.receipt_long]));
+      expect(find.byIcon(Icons.receipt_long), findsNothing);
+      expect(find.text('1'), findsOneWidget);
     });
 
     testWidgets('steps run from the start side: first step is on the right in Arabic', (tester) async {
@@ -162,6 +182,100 @@ void main() {
       final semantics = tester.ensureSemantics();
       await _pump(tester, const TrackingRouteHeader(fromLabel: 'Guangzhou', toLabel: 'London', etaLabel: 'Arrives Friday', progress: .3));
       expect(find.bySemanticsLabel('Guangzhou → London, Arrives Friday'), findsOneWidget);
+      semantics.dispose();
+    });
+  });
+
+  group('TrackingMapCard', () {
+    const china = GeoPoint(23.1, 113.3);
+    for (final v in _variants) {
+      for (final dest in ['MT', 'GB', 'US', 'AE']) {
+        testWidgets('lays out without overflow to $dest (${_name(v)})', (tester) async {
+          await _pump(
+            tester,
+            TrackingMapCard(
+              origin: china,
+              destination: GeoPoint.ofCountry(dest)!,
+              originLabel: v.rtl ? 'مستودع كنان، الصين' : 'KINAN warehouse, China',
+              destinationLabel: v.rtl ? 'مانشستر، المملكة المتحدة' : 'Manchester, United Kingdom',
+              statusLabel: v.rtl ? 'في التخليص الجمركي' : 'In customs clearance',
+              chipLabel: v.rtl ? 'تتبع عبر SFC' : 'Tracked by SFC',
+              progress: .7,
+            ),
+            dark: v.dark,
+            rtl: v.rtl,
+            scale: v.scale,
+          );
+          expect(tester.takeException(), isNull);
+        });
+      }
+    }
+
+    test('country label points: known ISO codes in any case, null otherwise', () {
+      expect(GeoPoint.ofCountry('mt'), isNotNull);
+      expect(GeoPoint.ofCountry(' GB '), isNotNull);
+      expect(GeoPoint.ofCountry('XX'), isNull);
+      expect(GeoPoint.ofCountry(null), isNull);
+      final gb = GeoPoint.ofCountry('GB')!;
+      expect(gb.lat, inInclusiveRange(50, 59));
+      expect(gb.lon, inInclusiveRange(-6, 2));
+    });
+
+    test('the viewport keeps both ends inside the box, west on the left', () {
+      const size = Size(360, 220);
+      for (final dest in ['MT', 'GB', 'US', 'AE', 'AU', 'CN']) {
+        final to = GeoPoint.ofCountry(dest)!;
+        final view = MapViewport.fit(size, china, to);
+        for (final p in [view.toScreen(china), view.toScreen(to)]) {
+          expect(p.dx, inInclusiveRange(0, size.width), reason: dest);
+          expect(p.dy, inInclusiveRange(0, size.height), reason: dest);
+        }
+        if (to.lon < china.lon - 1) expect(view.toScreen(to).dx, lessThan(view.toScreen(china).dx), reason: dest);
+      }
+    });
+
+    test('the map has land under China and Europe, and sea in the middle of the Indian Ocean', () {
+      final view = MapViewport.fit(const Size(360, 220), china, GeoPoint.ofCountry('MT')!);
+      final dots = WorldRoutePainter.landDots(view);
+      expect(dots, isNotEmpty);
+      bool landNear(Offset p) => dots.any((d) => (d - p).distance < 8);
+      expect(landNear(view.toScreen(const GeoPoint(30, 105))), isTrue, reason: 'China');
+      expect(landNear(view.toScreen(const GeoPoint(48, 10))), isTrue, reason: 'Europe');
+      expect(landNear(view.toScreen(const GeoPoint(-5, 75))), isFalse, reason: 'Indian Ocean');
+    });
+
+    testWidgets('geography is not mirrored in Arabic; the vehicle moves along the route', (tester) async {
+      final malta = GeoPoint.ofCountry('MT')!;
+      Future<Offset> vehicle({required bool rtl, required double p}) async {
+        await _pump(
+          tester,
+          TrackingMapCard(origin: china, destination: malta, originLabel: 'CN', destinationLabel: 'MT', statusLabel: 'S', progress: p),
+          rtl: rtl,
+        );
+        return tester.getCenter(find.byKey(const Key('trackingMap.vehicle')));
+      }
+
+      final start = await vehicle(rtl: false, p: 0);
+      final end = await vehicle(rtl: false, p: 1);
+      expect(end.dx, lessThan(start.dx), reason: 'Malta is west of China');
+      expect(await vehicle(rtl: true, p: 0), start);
+      expect(tester.getCenter(find.text('MT')).dx, lessThan(tester.getCenter(find.text('CN')).dx));
+    });
+
+    testWidgets('one summary for screen readers', (tester) async {
+      final semantics = tester.ensureSemantics();
+      await _pump(
+        tester,
+        TrackingMapCard(
+          origin: china,
+          destination: GeoPoint.ofCountry('GB')!,
+          originLabel: 'China',
+          destinationLabel: 'London',
+          statusLabel: 'In customs',
+          progress: .8,
+        ),
+      );
+      expect(find.bySemanticsLabel('China → London, In customs'), findsOneWidget);
       semantics.dispose();
     });
   });
@@ -248,9 +362,15 @@ void main() {
     testWidgets('no toggle for a short journey; nothing drawn for none', (tester) async {
       await _pump(tester, TrackingTimelineCard(entries: entries(3), showAllLabel: 'Show all', showLessLabel: 'Show less'));
       expect(find.text('Show all'), findsNothing);
-      expect(find.byIcon(Icons.check), findsNWidgets(2), reason: 'older entries carry a check, the newest a ring');
+      expect(find.byIcon(Icons.check), findsNWidgets(2), reason: 'older entries carry a check, the newest a marigold dot');
       await _pump(tester, const TrackingTimelineCard(entries: [], showAllLabel: 'Show all', showLessLabel: 'Show less'));
       expect(find.byType(Text), findsNothing);
+    });
+
+    testWidgets('the time sits on the end side of the title', (tester) async {
+      await _pump(tester, TrackingTimelineCard(entries: entries(1), showAllLabel: 'a', showLessLabel: 'b'));
+      final time = find.byWidgetPredicate((w) => w is Text && w.data == entries(1).first.time);
+      expect(tester.getCenter(time).dx, greaterThan(tester.getCenter(find.textContaining('Update 1')).dx));
     });
 
     testWidgets('the rail is on the start side: right in Arabic', (tester) async {

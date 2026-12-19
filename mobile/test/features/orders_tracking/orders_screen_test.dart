@@ -10,6 +10,8 @@ import 'package:kinan_shop/core/session/auth_state.dart';
 import 'package:kinan_shop/core/session/session_controller.dart';
 import 'package:kinan_shop/core/storage/token_store.dart';
 import 'package:kinan_shop/core/ui/shell_tab.dart';
+import 'package:kinan_core/core/ui/k_step_indicator.dart';
+import 'package:kinan_shop/features/cart_checkout/domain/delivery_estimate.dart' show DayUnit;
 import 'package:kinan_shop/features/orders_tracking/orders_module.dart';
 
 import '../../support/fake_http.dart';
@@ -21,6 +23,15 @@ void main() {
 
   var status = 'paid';
   var shipments = <Object>[];
+  Object? window;
+  var address = <String, Object?>{
+    'name': 'Ali K',
+    'line1': '1 High St',
+    'city': 'London',
+    'postal_code': 'N1 1AA',
+    'country': 'GB',
+    'phone': '+447700900000',
+  };
   final order = <String, Object?>{
     'id': 'ord_abcdef123456',
     'currency': 'usd',
@@ -41,14 +52,6 @@ void main() {
         'listing_id': 'lst_qa1',
       },
     ],
-    'shipping_address': {
-      'name': 'Ali K',
-      'line1': '1 High St',
-      'city': 'London',
-      'postal_code': 'N1 1AA',
-      'country': 'GB',
-      'phone': '+447700900000',
-    },
   };
 
   Future<TestApp> open(WidgetTester tester, List<Object> orders) async {
@@ -61,10 +64,11 @@ void main() {
           ],
         }),
         'GET /api/buyer/orders' => json(200, orders),
-        'GET /api/buyer/orders/ord_abcdef123456' => json(200, {...order, 'status': status}),
+        'GET /api/buyer/orders/ord_abcdef123456' => json(200, {...order, 'status': status, 'shipping_address': address}),
         'GET /api/v1/orders/ord_abcdef123456/tracking' => json(200, {
           'order_id': 'ord_abcdef123456',
           'status': status,
+          'delivery_window': window,
           'shipments': shipments,
         }),
         'POST /api/buyer/orders/ord_abcdef123456/cancel' => () {
@@ -123,7 +127,8 @@ void main() {
     ]);
     await tester.tap(find.byKey(const Key('orders.ord_abcdef123456')));
     await tester.pumpAndSettle();
-    expect(find.text('Order EF123456'), findsOneWidget);
+    expect(find.text('Order tracking'), findsOneWidget);
+    expect(find.text('Order \u2066#EF123456\u2069 • KINAN Shop'), findsOneWidget);
     expect(find.text('Linen cushion cover'), findsWidgets);
     expect(find.textContaining('Sand / 45 cm'), findsOneWidget);
     expect(find.text('\$31.98'), findsNWidgets(2), reason: 'line total 2 × 15.99, and the subtotal');
@@ -257,10 +262,11 @@ void main() {
     expect(find.text('Update 6'), findsOneWidget, reason: 'newest first');
     expect(find.text('Update 3'), findsOneWidget);
     expect(find.text('Update 2'), findsNothing, reason: 'folded to four updates');
-    await tester.ensureVisible(find.text('Show all updates'));
+    await tester.ensureVisible(find.text('Show all updates', skipOffstage: false));
+    await tester.pumpAndSettle();
     await tester.tap(find.text('Show all updates'));
     await tester.pumpAndSettle();
-    expect(find.text('Update 1'), findsOneWidget);
+    expect(find.text('Update 1', skipOffstage: false), findsOneWidget);
 
     await tester.ensureVisible(find.byKey(const Key('order.copyTracking')));
     await tester.pumpAndSettle();
@@ -283,12 +289,112 @@ void main() {
     }
   });
 
-  test('four-step bar: confirmed → prepared → on its way → delivered', () {
+  testWidgets('warehouse parcel: world map to the delivery country, stage pill, estimated dates, five-step bar, '
+      'details and support buttons', (tester) async {
+    status = 'shipped';
+    window = {'min_days': 5, 'max_days': 8, 'unit': 'business_days'};
+    address = {...address, 'country': 'United Kingdom', 'country_code': 'GB'};
+    shipments = [
+      {
+        'source': 'warehouse',
+        'carrier': 'SFC',
+        'carrier_name': 'SFC',
+        'tracking_number': 'SF0000000001',
+        'url': null,
+        'stage': 7,
+        'events': [
+          {'text': 'Import customs clearance started', 'place': 'London', 'at': '2026-12-09T10:00:00Z'},
+          {'text': 'Departed from the origin country', 'place': 'Guangzhou', 'at': '2026-12-05T10:00:00Z'},
+        ],
+      },
+    ];
+    addTearDown(() {
+      status = 'paid';
+      shipments = [];
+      window = null;
+      address = {...address, 'country': 'GB'}..remove('country_code');
+    });
+    await open(tester, [
+      {...order, 'status': 'shipped'},
+    ]);
+    await tester.tap(find.byKey(const Key('orders.ord_abcdef123456')));
+    await tester.pumpAndSettle();
+
+    final map = find.byKey(const Key('order.map'));
+    expect(map, findsOneWidget);
+    for (final label in ['KINAN warehouse, China', 'London, United Kingdom', 'In customs clearance', 'Tracked by SFC']) {
+      expect(
+        find.descendant(of: map, matching: find.text(label)),
+        findsOneWidget,
+        reason: label,
+      );
+    }
+    // Ordered Tue 1 Dec 2026: 5–8 business days.
+    expect(find.text('Dec 8 – Dec 11'), findsOneWidget);
+    expect(find.descendant(of: find.byKey(const Key('order.eta')), matching: find.text('SFC • SF0000000001')), findsOneWidget);
+    final steps = tester.widget<KStepIndicator>(find.byType(KStepIndicator));
+    expect(steps.steps, ['Order confirmed', 'At the warehouse', 'On its way', 'Customs', 'Delivered']);
+    expect(steps.currentIndex, 3);
+    expect(find.text('Shipment updates'), findsOneWidget);
+    expect(find.text('Import customs clearance started'), findsOneWidget);
+
+    await tester.ensureVisible(find.byKey(const Key('order.support'), skipOffstage: false));
+    await tester.pumpAndSettle();
+    await tester.drag(find.byType(ListView).first, const Offset(0, 250));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('order.support')));
+    await tester.pumpAndSettle();
+    expect(find.text('Messages'), findsWidgets, reason: 'scrolled to the delivery-problem / messages section');
+  });
+
+  testWidgets('a parcel the seller ships directly keeps the drawn route (its origin is unknown)', (tester) async {
+    status = 'shipped';
+    address = {...address, 'country_code': 'GB'};
+    shipments = [
+      {'source': 'direct', 'carrier_name': 'Royal Mail', 'tracking_number': 'RM1', 'events': []},
+    ];
+    addTearDown(() {
+      status = 'paid';
+      shipments = [];
+      address = {...address}..remove('country_code');
+    });
+    await open(tester, [
+      {...order, 'status': 'shipped'},
+    ]);
+    await tester.tap(find.byKey(const Key('orders.ord_abcdef123456')));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('order.route')), findsOneWidget);
+    expect(find.byKey(const Key('order.map')), findsNothing);
+    expect(find.text('Updates appear here as soon as the carrier scans the parcel.'), findsOneWidget);
+  });
+
+  test('five-step bar: confirmed → warehouse → on its way → customs → delivered', () {
     expect(orderStepIndex('paid'), 0);
     for (final s in ['procuring', 'awaiting_parcels', 'ready_to_ship']) {
       expect(orderStepIndex(s), 1, reason: s);
     }
     expect(orderStepIndex('shipped'), 2);
-    expect(orderStepIndex('delivered'), 3);
+    expect(orderStepIndex('shipped', stage: 5), 2);
+    for (final st in [6, 7, 8, 9]) {
+      expect(orderStepIndex('shipped', stage: st), 3, reason: '$st');
+    }
+    expect(orderStepIndex('shipped', stage: 10), 4);
+    expect(orderStepIndex('shipped', stage: 12), 5, reason: 'carrier says delivered: every step complete');
+    expect(orderStepIndex('delivered'), 5);
+  });
+
+  test('route progress follows the carrier milestones once shipped', () {
+    final shipped = [null, 5, 7, 10, 12].map((st) => routeProgress('shipped', stage: st)!).toList();
+    for (var i = 1; i < shipped.length; i++) {
+      expect(shipped[i], greaterThan(shipped[i - 1]));
+    }
+    expect(routeProgress('shipped', stage: 12), 1);
+  });
+
+  test('delivery dates skip weekends for business days', () {
+    final tue = DateTime(2026, 12, 1);
+    expect(addDeliveryDays(tue, 5, DayUnit.businessDays), DateTime(2026, 12, 8));
+    expect(addDeliveryDays(tue, 8, DayUnit.businessDays), DateTime(2026, 12, 11));
+    expect(addDeliveryDays(tue, 5, DayUnit.calendarDays), DateTime(2026, 12, 6));
   });
 }

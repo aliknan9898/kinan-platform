@@ -1561,4 +1561,78 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get shopNow => 'Shop now';
+
+  @override
+  String get trackTitle => 'Order tracking';
+
+  @override
+  String trackSubtitle(String ref) {
+    return 'Order $ref • KINAN Shop';
+  }
+
+  @override
+  String get trackShare => 'Share tracking';
+
+  @override
+  String trackShareText(String ref) {
+    return 'KINAN order #$ref';
+  }
+
+  @override
+  String get trackEtaTitle => 'Estimated delivery';
+
+  @override
+  String trackEtaRange(String from, String to) {
+    return '$from – $to';
+  }
+
+  @override
+  String get trackDeliveredOn => 'Delivered';
+
+  @override
+  String get trackStepWarehouse => 'At the warehouse';
+
+  @override
+  String get trackStepCustoms => 'Customs';
+
+  @override
+  String get trackStageLeftWarehouse => 'Left the warehouse';
+
+  @override
+  String get trackStageDeparted => 'Left the origin country';
+
+  @override
+  String get trackStageArrived => 'Arrived in your country';
+
+  @override
+  String get trackStageCustoms => 'In customs clearance';
+
+  @override
+  String get trackStageCleared => 'Cleared customs';
+
+  @override
+  String get trackStageOut => 'Out for delivery';
+
+  @override
+  String get trackStagePickup => 'Ready for pickup';
+
+  @override
+  String get trackUpdatesTitle => 'Shipment updates';
+
+  @override
+  String trackChip(String carrier) {
+    return 'Tracked by $carrier';
+  }
+
+  @override
+  String get trackDetails => 'Order and shipment details';
+
+  @override
+  String get trackSupport => 'Contact support';
+
+  @override
+  String get trackOriginChina => 'KINAN warehouse, China';
+
+  @override
+  String get trackNoUpdates => 'Updates appear here as soon as the carrier scans the parcel.';
 }

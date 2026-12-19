@@ -199,7 +199,7 @@ void main() {
 
     await tester.tap(find.byKey(const Key('account.active.ord_000000000001')));
     await tester.pumpAndSettle();
-    expect(find.text('Order 00000001'), findsOneWidget);
+    expect(find.text('Order \u2066#00000001\u2069 • KINAN Shop'), findsOneWidget);
   });
 
   testWidgets('account hub without orders: no active section, stages without counts', (tester) async {

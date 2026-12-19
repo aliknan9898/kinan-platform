@@ -11,22 +11,34 @@ import '../theme/app_theme.dart';
 /// Each step takes an equal share of the width, so long labels wrap (up to two lines) instead of
 /// overflowing at large text scales. Connector lines run start → end, so the order mirrors in Arabic.
 /// Completed steps show a check, the current step its number on jade, later steps a muted number.
+///
+/// With [icons] (one per step) the current and later steps show their icon instead of a number; with
+/// [accentCurrent] the current step is drawn in marigold, as on the Shop tracking screen.
 class KStepIndicator extends StatelessWidget {
-  const KStepIndicator({super.key, required this.steps, required this.currentIndex});
+  const KStepIndicator({super.key, required this.steps, required this.currentIndex, this.icons, this.accentCurrent = false});
 
   final List<String> steps;
 
-  /// Zero-based index of the current step; clamped into range when drawn.
+  /// Zero-based index of the current step. `steps.length` means every step is complete; other values out of range
+  /// are clamped when drawn.
   final int currentIndex;
 
-  static const double _dot = 26;
+  /// Optional icon per step; ignored unless it has exactly one entry per step.
+  final List<IconData>? icons;
+
+  /// Draw the current step in marigold instead of jade.
+  final bool accentCurrent;
 
   @override
   Widget build(BuildContext context) {
     if (steps.isEmpty) return const SizedBox.shrink();
     final k = context.k;
     final type = KinanType.of(context);
-    final current = currentIndex.clamp(0, steps.length - 1);
+    final current = currentIndex.clamp(0, steps.length);
+    final icons = this.icons?.length == steps.length ? this.icons : null;
+    final dot = icons == null ? 26.0 : 32.0;
+    Color fill(int i) => i == current && accentCurrent ? k.marigold : k.jade;
+    Color ink(int i) => i == current && accentCurrent ? k.marigoldInk : k.jadeInk;
     return Row(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -41,26 +53,28 @@ class KStepIndicator extends StatelessWidget {
                 mainAxisSize: MainAxisSize.min,
                 children: [
                   SizedBox(
-                    height: _dot,
+                    height: dot,
                     child: Row(
                       children: [
                         Expanded(
                           child: _Connector(visible: i > 0, done: i <= current),
                         ),
                         Container(
-                          width: _dot,
-                          height: _dot,
+                          width: dot,
+                          height: dot,
                           alignment: Alignment.center,
                           decoration: BoxDecoration(
                             shape: BoxShape.circle,
-                            color: i <= current ? k.jade : k.surface,
-                            border: Border.all(color: i <= current ? k.jade : k.line, width: 1.5),
+                            color: i <= current ? fill(i) : k.surface,
+                            border: Border.all(color: i <= current ? fill(i) : k.line, width: 1.5),
                           ),
                           child: i < current
                               ? Icon(Icons.check, size: 15, color: k.jadeInk)
+                              : icons != null
+                              ? Icon(icons[i], size: 17, color: i == current ? ink(i) : k.muted)
                               : Text(
                                   '${i + 1}',
-                                  // The number sits in a fixed 26px circle: it must not grow with the text scale.
+                                  // The number sits in a fixed-size circle: it must not grow with the text scale.
                                   textScaler: TextScaler.noScaling,
                                   style: type.body(size: 12, weight: FontWeight.w700, color: i == current ? k.jadeInk : k.muted, height: 1),
                                 ),

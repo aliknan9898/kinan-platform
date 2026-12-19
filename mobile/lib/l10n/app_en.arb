@@ -730,5 +730,58 @@
   "trustSecurePay": "Secure payment",
   "trustChecked": "Checked before it ships",
   "trustSellerShips": "Ships from the seller",
-  "shopNow": "Shop now"
+  "shopNow": "Shop now",
+  "trackTitle": "Order tracking",
+  "trackSubtitle": "Order {ref} • KINAN Shop",
+  "@trackSubtitle": {
+    "placeholders": {
+      "ref": {
+        "type": "String"
+      }
+    }
+  },
+  "trackShare": "Share tracking",
+  "trackShareText": "KINAN order #{ref}",
+  "@trackShareText": {
+    "placeholders": {
+      "ref": {
+        "type": "String"
+      }
+    }
+  },
+  "trackEtaTitle": "Estimated delivery",
+  "trackEtaRange": "{from} – {to}",
+  "@trackEtaRange": {
+    "placeholders": {
+      "from": {
+        "type": "String"
+      },
+      "to": {
+        "type": "String"
+      }
+    }
+  },
+  "trackDeliveredOn": "Delivered",
+  "trackStepWarehouse": "At the warehouse",
+  "trackStepCustoms": "Customs",
+  "trackStageLeftWarehouse": "Left the warehouse",
+  "trackStageDeparted": "Left the origin country",
+  "trackStageArrived": "Arrived in your country",
+  "trackStageCustoms": "In customs clearance",
+  "trackStageCleared": "Cleared customs",
+  "trackStageOut": "Out for delivery",
+  "trackStagePickup": "Ready for pickup",
+  "trackUpdatesTitle": "Shipment updates",
+  "trackChip": "Tracked by {carrier}",
+  "@trackChip": {
+    "placeholders": {
+      "carrier": {
+        "type": "String"
+      }
+    }
+  },
+  "trackDetails": "Order and shipment details",
+  "trackSupport": "Contact support",
+  "trackOriginChina": "KINAN warehouse, China",
+  "trackNoUpdates": "Updates appear here as soon as the carrier scans the parcel."
 }

@@ -37,13 +37,27 @@ class TrackingEvent {
 
 /// One international parcel. [carrier] is null for carriers other than EUB / SFC / 4PX ([carrierName] still shown).
 class Shipment {
-  const Shipment({required this.source, required this.trackingNumber, required this.events, this.carrier, this.carrierName, this.url});
+  const Shipment({
+    required this.source,
+    required this.trackingNumber,
+    required this.events,
+    this.carrier,
+    this.carrierName,
+    this.url,
+    this.stage,
+  });
   final ShipmentSource source;
   final Carrier? carrier;
   final String? carrierName;
   final String trackingNumber;
   final String? url;
   final List<TrackingEvent> events;
+
+  /// Furthest carrier milestone the backend recognised (`src/services/tracking.js`): 1 left the warehouse,
+  /// 4 picked up, 5 left the origin country, 6 arrived in the destination country, 7 import customs, 8 cleared,
+  /// 9 with the local carrier, 10 out for delivery, 11 ready for pickup, 12 delivered, 13 / 14 / 90 delivery
+  /// problem. Null or 0 when nothing was recognised yet.
+  final int? stage;
 }
 
 class OrderTracking {

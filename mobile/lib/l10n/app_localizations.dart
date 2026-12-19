@@ -3040,6 +3040,138 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Shop now'**
   String get shopNow;
+
+  /// No description provided for @trackTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Order tracking'**
+  String get trackTitle;
+
+  /// No description provided for @trackSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Order {ref} • KINAN Shop'**
+  String trackSubtitle(String ref);
+
+  /// No description provided for @trackShare.
+  ///
+  /// In en, this message translates to:
+  /// **'Share tracking'**
+  String get trackShare;
+
+  /// No description provided for @trackShareText.
+  ///
+  /// In en, this message translates to:
+  /// **'KINAN order #{ref}'**
+  String trackShareText(String ref);
+
+  /// No description provided for @trackEtaTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Estimated delivery'**
+  String get trackEtaTitle;
+
+  /// No description provided for @trackEtaRange.
+  ///
+  /// In en, this message translates to:
+  /// **'{from} – {to}'**
+  String trackEtaRange(String from, String to);
+
+  /// No description provided for @trackDeliveredOn.
+  ///
+  /// In en, this message translates to:
+  /// **'Delivered'**
+  String get trackDeliveredOn;
+
+  /// No description provided for @trackStepWarehouse.
+  ///
+  /// In en, this message translates to:
+  /// **'At the warehouse'**
+  String get trackStepWarehouse;
+
+  /// No description provided for @trackStepCustoms.
+  ///
+  /// In en, this message translates to:
+  /// **'Customs'**
+  String get trackStepCustoms;
+
+  /// No description provided for @trackStageLeftWarehouse.
+  ///
+  /// In en, this message translates to:
+  /// **'Left the warehouse'**
+  String get trackStageLeftWarehouse;
+
+  /// No description provided for @trackStageDeparted.
+  ///
+  /// In en, this message translates to:
+  /// **'Left the origin country'**
+  String get trackStageDeparted;
+
+  /// No description provided for @trackStageArrived.
+  ///
+  /// In en, this message translates to:
+  /// **'Arrived in your country'**
+  String get trackStageArrived;
+
+  /// No description provided for @trackStageCustoms.
+  ///
+  /// In en, this message translates to:
+  /// **'In customs clearance'**
+  String get trackStageCustoms;
+
+  /// No description provided for @trackStageCleared.
+  ///
+  /// In en, this message translates to:
+  /// **'Cleared customs'**
+  String get trackStageCleared;
+
+  /// No description provided for @trackStageOut.
+  ///
+  /// In en, this message translates to:
+  /// **'Out for delivery'**
+  String get trackStageOut;
+
+  /// No description provided for @trackStagePickup.
+  ///
+  /// In en, this message translates to:
+  /// **'Ready for pickup'**
+  String get trackStagePickup;
+
+  /// No description provided for @trackUpdatesTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Shipment updates'**
+  String get trackUpdatesTitle;
+
+  /// No description provided for @trackChip.
+  ///
+  /// In en, this message translates to:
+  /// **'Tracked by {carrier}'**
+  String trackChip(String carrier);
+
+  /// No description provided for @trackDetails.
+  ///
+  /// In en, this message translates to:
+  /// **'Order and shipment details'**
+  String get trackDetails;
+
+  /// No description provided for @trackSupport.
+  ///
+  /// In en, this message translates to:
+  /// **'Contact support'**
+  String get trackSupport;
+
+  /// No description provided for @trackOriginChina.
+  ///
+  /// In en, this message translates to:
+  /// **'KINAN warehouse, China'**
+  String get trackOriginChina;
+
+  /// No description provided for @trackNoUpdates.
+  ///
+  /// In en, this message translates to:
+  /// **'Updates appear here as soon as the carrier scans the parcel.'**
+  String get trackNoUpdates;
 }
 
 class _AppLocalizationsDelegate extends LocalizationsDelegate<AppLocalizations> {

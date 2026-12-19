@@ -50,6 +50,7 @@ class OrderTrackingRepositoryImpl implements OrderTrackingRepository {
               carrierName: s.strOrNull('carrier_name'),
               trackingNumber: s.str('tracking_number'),
               url: _httpsOrNull(s.strOrNull('url')),
+              stage: s.intOrNull('stage'),
               events: [
                 for (final e in s.objects('events'))
                   if (e.strOrNull('text') != null) TrackingEvent(text: e.str('text'), at: e.timeOrNull('at'), place: e.strOrNull('place')),

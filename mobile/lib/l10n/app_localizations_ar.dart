@@ -1573,4 +1573,78 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get shopNow => 'تسوّق الآن';
+
+  @override
+  String get trackTitle => 'تتبع الطلب';
+
+  @override
+  String trackSubtitle(String ref) {
+    return 'طلب $ref • كنان شوب';
+  }
+
+  @override
+  String get trackShare => 'مشاركة التتبع';
+
+  @override
+  String trackShareText(String ref) {
+    return 'طلب كنان #$ref';
+  }
+
+  @override
+  String get trackEtaTitle => 'التوصيل المتوقع';
+
+  @override
+  String trackEtaRange(String from, String to) {
+    return '$from – $to';
+  }
+
+  @override
+  String get trackDeliveredOn => 'تم التسليم';
+
+  @override
+  String get trackStepWarehouse => 'في المستودع';
+
+  @override
+  String get trackStepCustoms => 'الجمارك';
+
+  @override
+  String get trackStageLeftWarehouse => 'غادر المستودع';
+
+  @override
+  String get trackStageDeparted => 'غادر بلد الشحن';
+
+  @override
+  String get trackStageArrived => 'وصل إلى بلدك';
+
+  @override
+  String get trackStageCustoms => 'في التخليص الجمركي';
+
+  @override
+  String get trackStageCleared => 'تم التخليص الجمركي';
+
+  @override
+  String get trackStageOut => 'خرج للتوصيل';
+
+  @override
+  String get trackStagePickup => 'جاهز للاستلام';
+
+  @override
+  String get trackUpdatesTitle => 'تحديثات الشحنة';
+
+  @override
+  String trackChip(String carrier) {
+    return 'تتبع عبر $carrier';
+  }
+
+  @override
+  String get trackDetails => 'تفاصيل الطلب والشحنة';
+
+  @override
+  String get trackSupport => 'تواصل مع الدعم';
+
+  @override
+  String get trackOriginChina => 'مستودع كنان، الصين';
+
+  @override
+  String get trackNoUpdates => 'تظهر التحديثات هنا فور مسح شركة الشحن للطرد.';
 }

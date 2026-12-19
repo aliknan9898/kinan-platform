@@ -7,15 +7,17 @@ import 'package:flutter/services.dart' show Clipboard, ClipboardData;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart' show DateFormat;
 import 'package:kinan_core/core/ui/k_step_indicator.dart';
+import 'package:kinan_core/core/ui/tracking_map_card.dart';
 import 'package:kinan_core/core/ui/tracking_route_header.dart';
 import 'package:kinan_core/core/ui/tracking_timeline_card.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:share_plus/share_plus.dart';
 import 'package:uuid/uuid.dart';
 
 import '../../../core/theme/app_colors.dart';
 import '../../../core/ui/kinan_ui.dart';
 import '../../../core/ui/shell_tab.dart';
-import '../../catalog/catalog_module.dart' show StorePage;
+import '../../catalog/catalog_module.dart' show StorePage, catalogOriginProvider;
 import '../../../core/theme/app_theme.dart';
 import '../../../core/ui/widgets.dart';
 import '../../../l10n/app_localizations.dart';
@@ -348,19 +350,58 @@ class _OrderDetailState extends ConsumerState<_OrderDetail> {
     }
   }
 
-  /// The website's page head: "← Orders", "Order REF" and the status pill.
-  Widget _head(BuildContext context, {String? status}) {
+  /// Bottom-of-page targets for the "details" and "support" buttons.
+  final _contentsKey = GlobalKey();
+  final _helpKey = GlobalKey();
+
+  void _reveal(GlobalKey key) {
+    final target = key.currentContext;
+    if (target != null) Scrollable.ensureVisible(target, duration: const Duration(milliseconds: 350), alignment: .05);
+  }
+
+  /// Back, "Order tracking", "Order #REF • KINAN Shop" and share.
+  Widget _head(BuildContext context, {OrderTracking? tracking}) {
     final t = AppLocalizations.of(context);
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
+    final k = context.k;
+    final type = KinanType.of(context);
+    final ref = orderRef(widget.orderId);
+    return Row(
       children: [
-        KBackLink(label: t.ordersTitle, onTap: () => Navigator.of(context).maybePop()),
-        const SizedBox(height: 6),
-        Row(
-          children: [
-            Expanded(child: Text(t.linkOrderTitle(orderRef(widget.orderId)), style: KinanType.of(context).h1)),
-            if (status != null) OrderStatusChip(status: status),
-          ],
+        IconButton(
+          key: const Key('order.back'),
+          tooltip: t.ordersTitle,
+          icon: Icon(Icons.arrow_back_rounded, color: k.ink),
+          onPressed: () => Navigator.of(context).maybePop(),
+        ),
+        const SizedBox(width: 4),
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(t.trackTitle, style: type.h2),
+              // The reference is isolated left-to-right so "#" stays in front of it in Arabic.
+              Text(t.trackSubtitle('\u2066#$ref\u2069'), style: type.body(size: 12.5, color: k.muted, height: 1.4)),
+            ],
+          ),
+        ),
+        IconButton(
+          key: const Key('order.share'),
+          tooltip: t.trackShare,
+          icon: Icon(Icons.share_outlined, color: k.ink),
+          onPressed: () {
+            final box = context.findRenderObject() as RenderBox?;
+            final link = this.ref.read(catalogOriginProvider).resolve('/orders/${widget.orderId}');
+            final parcels = [
+              for (final s in tracking?.shipments ?? const <Shipment>[])
+                if (s.trackingNumber.isNotEmpty) [?s.carrierName, s.trackingNumber].join(' '),
+            ];
+            SharePlus.instance.share(
+              ShareParams(
+                text: [t.trackShareText(ref), ...parcels, '$link'].join('\n'),
+                sharePositionOrigin: box == null ? null : box.localToGlobal(Offset.zero) & box.size,
+              ),
+            );
+          },
         ),
       ],
     );
@@ -368,7 +409,7 @@ class _OrderDetailState extends ConsumerState<_OrderDetail> {
 
   Widget _withHead(BuildContext context, Widget body) => Column(
     children: [
-      Padding(padding: const EdgeInsetsDirectional.fromSTEB(AppSpacing.page, AppSpacing.page, AppSpacing.page, 0), child: _head(context)),
+      Padding(padding: const EdgeInsetsDirectional.fromSTEB(4, AppSpacing.md, 4, 0), child: _head(context)),
       Expanded(child: body),
     ],
   );
@@ -382,72 +423,113 @@ class _OrderDetailState extends ConsumerState<_OrderDetail> {
         .when(
           loading: () => _withHead(context, const LoadingView()),
           error: (e, _) => _withHead(context, ErrorView(error: e, onRetry: () => ref.invalidate(orderTrackingProvider(widget.orderId)))),
-          data: (o) => RefreshIndicator(
-            onRefresh: () => ref.refresh(orderTrackingProvider(widget.orderId).future),
-            child: ListView(
-              padding: const EdgeInsetsDirectional.all(AppSpacing.page),
-              children: [
-                _head(context, status: o.status),
-                if (routeProgress(o.status) != null) ...[
-                  const SizedBox(height: AppSpacing.md),
-                  _RouteHeader(orderId: widget.orderId, tracking: o),
-                  const SizedBox(height: AppSpacing.md),
-                  KPanel(
-                    key: const Key('order.steps'),
-                    padding: const EdgeInsetsDirectional.symmetric(horizontal: 8, vertical: 14),
-                    child: KStepIndicator(
-                      steps: [t.journeyPaid, t.statusProcessing, t.statusShipped, t.statusDelivered],
-                      currentIndex: orderStepIndex(o.status),
-                    ),
-                  ),
-                ],
-                const SizedBox(height: AppSpacing.md),
-                Row(
-                  children: [
-                    const Spacer(),
-                    // The route header already shows the window in its pill.
-                    if (o.window != null && routeProgress(o.status) == null)
-                      Text(
-                        o.window!.unit == DayUnit.businessDays
-                            ? t.deliveryBusinessDays(o.window!.minDays, o.window!.maxDays)
-                            : t.deliveryCalendarDays(o.window!.minDays, o.window!.maxDays),
-                        style: theme.textTheme.bodySmall,
+          data: (o) {
+            final lead = leadShipment(o.shipments);
+            final progress = routeProgress(o.status, stage: lead?.stage);
+            return RefreshIndicator(
+              onRefresh: () => ref.refresh(orderTrackingProvider(widget.orderId).future),
+              child: ListView(
+                // Built ahead so the "details" / "support" buttons can scroll to sections further down.
+                scrollCacheExtent: const ScrollCacheExtent.pixels(6000),
+                padding: const EdgeInsetsDirectional.fromSTEB(AppSpacing.page, AppSpacing.sm, AppSpacing.page, AppSpacing.page),
+                children: [
+                  _head(context, tracking: o),
+                  const SizedBox(height: AppSpacing.sm),
+                  if (progress != null) ...[
+                    _RouteCard(orderId: widget.orderId, tracking: o, lead: lead, progress: progress),
+                    const SizedBox(height: AppSpacing.md),
+                    _EtaCard(orderId: widget.orderId, tracking: o, lead: lead),
+                    const SizedBox(height: AppSpacing.md),
+                    KPanel(
+                      key: const Key('order.steps'),
+                      padding: const EdgeInsetsDirectional.symmetric(horizontal: 6, vertical: 14),
+                      child: Builder(
+                        builder: (context) {
+                          final direct = ref.watch(orderDetailProvider(widget.orderId)).value?.allDirect ?? false;
+                          return KStepIndicator(
+                            accentCurrent: true,
+                            icons: const [
+                              Icons.receipt_long_outlined,
+                              Icons.warehouse_outlined,
+                              Icons.local_shipping_outlined,
+                              Icons.account_balance_outlined,
+                              Icons.inventory_2_outlined,
+                            ],
+                            steps: [
+                              t.journeyPaid,
+                              direct ? t.statusProcessing : t.trackStepWarehouse,
+                              t.statusShipped,
+                              t.trackStepCustoms,
+                              t.statusDelivered,
+                            ],
+                            currentIndex: orderStepIndex(o.status, stage: lead?.stage),
+                          );
+                        },
                       ),
-                  ],
-                ),
-                if (o.status == 'pending_payment') ...[
-                  const SizedBox(height: AppSpacing.lg),
-                  KPanel(
-                    child: Row(
+                    ),
+                  ] else ...[
+                    Row(
                       children: [
-                        Expanded(child: Text(t.ordAwaitingPayment)),
-                        KButton(key: const Key('order.pay'), label: t.orderPayNow, busy: _paying, onPressed: _paying ? null : _pay),
+                        OrderStatusChip(status: o.status),
+                        const Spacer(),
+                        if (o.window != null)
+                          Text(
+                            o.window!.unit == DayUnit.businessDays
+                                ? t.deliveryBusinessDays(o.window!.minDays, o.window!.maxDays)
+                                : t.deliveryCalendarDays(o.window!.minDays, o.window!.maxDays),
+                            style: theme.textTheme.bodySmall,
+                          ),
                       ],
                     ),
-                  ),
-                ],
-                if (o.consolidation != null) ...[const SizedBox(height: AppSpacing.lg), ConsolidationCard(progress: o.consolidation!)],
-                const SizedBox(height: AppSpacing.lg),
-                Text(t.orderShipments, style: theme.textTheme.titleMedium),
-                const SizedBox(height: AppSpacing.sm),
-                if (o.shipments.isEmpty)
-                  Text(t.orderNoTrackingYet, style: theme.textTheme.bodyMedium)
-                else
-                  for (final s in o.shipments) ...[_ShipmentCard(shipment: s), const SizedBox(height: AppSpacing.md)],
-                const SizedBox(height: AppSpacing.lg),
-                _OrderContents(orderId: widget.orderId),
-                if (o.status == 'delivered' || o.status == 'shipped') ...[
+                  ],
+                  if (o.status == 'pending_payment') ...[
+                    const SizedBox(height: AppSpacing.lg),
+                    KPanel(
+                      child: Row(
+                        children: [
+                          Expanded(child: Text(t.ordAwaitingPayment)),
+                          KButton(key: const Key('order.pay'), label: t.orderPayNow, busy: _paying, onPressed: _paying ? null : _pay),
+                        ],
+                      ),
+                    ),
+                  ],
+                  if (o.consolidation != null) ...[const SizedBox(height: AppSpacing.md), ConsolidationCard(progress: o.consolidation!)],
+                  const SizedBox(height: AppSpacing.md),
+                  if (o.shipments.isEmpty)
+                    _UpdatesCard(shipment: null, title: t.trackUpdatesTitle)
+                  else
+                    for (final (i, s) in o.shipments.indexed) ...[
+                      if (i > 0) const SizedBox(height: AppSpacing.md),
+                      _UpdatesCard(shipment: s, title: t.trackUpdatesTitle),
+                    ],
                   const SizedBox(height: AppSpacing.lg),
-                  OutlinedButton.icon(
-                    key: const Key('order.return'),
-                    icon: const Icon(Icons.assignment_return_outlined),
-                    label: Text(t.orderReturn),
-                    onPressed: () => Navigator.of(context).push(ReturnRequestScreen.route(widget.orderId)),
+                  KButton(key: const Key('order.details'), block: true, label: t.trackDetails, onPressed: () => _reveal(_contentsKey)),
+                  const SizedBox(height: AppSpacing.sm),
+                  KButton(
+                    key: const Key('order.support'),
+                    block: true,
+                    variant: KButtonVariant.ghost,
+                    label: t.trackSupport,
+                    onPressed: () => _reveal(_helpKey),
                   ),
+                  const SizedBox(height: AppSpacing.xl),
+                  KeyedSubtree(
+                    key: _contentsKey,
+                    child: _OrderContents(orderId: widget.orderId, helpKey: _helpKey),
+                  ),
+                  if (o.status == 'delivered' || o.status == 'shipped') ...[
+                    const SizedBox(height: AppSpacing.lg),
+                    OutlinedButton.icon(
+                      key: const Key('order.return'),
+                      icon: const Icon(Icons.assignment_return_outlined),
+                      label: Text(t.orderReturn),
+                      onPressed: () => Navigator.of(context).push(ReturnRequestScreen.route(widget.orderId)),
+                    ),
+                  ],
                 ],
-              ],
-            ),
-          ),
+              ),
+            );
+          },
         );
   }
 }
@@ -496,62 +578,210 @@ class ConsolidationCard extends StatelessWidget {
   }
 }
 
-/// Step of the four-step bar (confirmed → prepared → on its way → delivered) for a backend status.
-int orderStepIndex(String status) => switch (status) {
-  'procuring' || 'awaiting_parcels' || 'ready_to_ship' => 1,
-  'shipped' => 2,
-  'delivered' => 3,
-  _ => 0,
-};
+/// The parcel the tracking screen follows: the KINAN warehouse box first (it carries most of the order), else the
+/// first parcel with a recognised milestone, else the first parcel.
+Shipment? leadShipment(List<Shipment> shipments) {
+  if (shipments.isEmpty) return null;
+  for (final s in shipments) {
+    if (s.source != ShipmentSource.direct) return s;
+  }
+  return shipments.firstWhere((s) => (s.stage ?? 0) > 0, orElse: () => shipments.first);
+}
 
-/// How far along an order is (0–1) by backend status, for the route header and progress bars; null before payment
-/// and once an order has ended (no route is drawn then).
-double? routeProgress(String status) => switch (status) {
+/// Step of the five-step bar (confirmed → warehouse → on its way → customs → delivered) for a backend status and
+/// the lead parcel's carrier milestone ([Shipment.stage]); 5 once delivered (every step complete).
+int orderStepIndex(String status, {int? stage}) {
+  if (status == 'delivered' || stage == 12) return 5;
+  return switch (status) {
+    'procuring' || 'awaiting_parcels' || 'ready_to_ship' => 1,
+    'shipped' => switch (stage) {
+      10 || 11 => 4,
+      6 || 7 || 8 || 9 => 3,
+      _ => 2,
+    },
+    _ => 0,
+  };
+}
+
+/// How far along an order is (0–1) by backend status and, once shipped, the lead parcel's milestone, for the map
+/// and progress bars; null before payment and once an order has ended (no route is drawn then).
+double? routeProgress(String status, {int? stage}) => switch (status) {
   'paid' => .08,
   'procuring' => .2,
   'awaiting_parcels' => .35,
   'ready_to_ship' => .5,
-  'shipped' => .75,
+  'shipped' => switch (stage) {
+    12 => 1,
+    10 || 11 => .92,
+    6 || 7 || 8 || 9 => .82,
+    5 => .7,
+    _ => .6,
+  },
   'delivered' => 1,
   _ => null,
 };
 
-/// Route from the warehouse (or the seller, for orders shipped directly) to the delivery city, with the delivery
-/// window in the marigold pill. Drawn, not a live map: the app reads no location and the position is the order's
-/// stage, not a GPS fix.
-class _RouteHeader extends ConsumerWidget {
-  const _RouteHeader({required this.orderId, required this.tracking});
+/// Customer wording of where the order is: the carrier milestone once shipped, else the order status.
+String trackStageText(AppLocalizations t, String status, int? stage) {
+  if (status == 'delivered' || stage == 12) return t.statusDelivered;
+  if (status != 'shipped') return orderStatusText(t, status);
+  return switch (stage) {
+    1 || 4 => t.trackStageLeftWarehouse,
+    5 => t.trackStageDeparted,
+    6 || 9 => t.trackStageArrived,
+    7 => t.trackStageCustoms,
+    8 => t.trackStageCleared,
+    10 => t.trackStageOut,
+    11 => t.trackStagePickup,
+    13 || 14 || 90 => t.statusAttention,
+    _ => t.statusShipped,
+  };
+}
+
+/// The day [days] (business or calendar) after [from].
+DateTime addDeliveryDays(DateTime from, int days, DayUnit unit) {
+  var d = DateTime(from.year, from.month, from.day);
+  if (unit != DayUnit.businessDays) return d.add(Duration(days: days));
+  var left = days;
+  while (left > 0) {
+    d = d.add(const Duration(days: 1));
+    if (d.weekday != DateTime.saturday && d.weekday != DateTime.sunday) left--;
+  }
+  return d;
+}
+
+/// The KINAN warehouse that consolidates and ships orders (customs origin CN, `src/services/couriers.js`).
+const _warehouse = GeoPoint(23.1, 113.3);
+
+/// Map from the warehouse to the delivery country, or the drawn route when either end has no known place (orders
+/// shipped directly by their seller, addresses without a country code). The position is the order's stage reported
+/// by the backend, not a GPS fix: the app reads no location.
+class _RouteCard extends ConsumerWidget {
+  const _RouteCard({required this.orderId, required this.tracking, required this.lead, required this.progress});
   final String orderId;
   final OrderTracking tracking;
+  final Shipment? lead;
+  final double progress;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final t = AppLocalizations.of(context);
     final detail = ref.watch(orderDetailProvider(orderId)).value;
-    final w = tracking.window;
-    final eta = tracking.status == 'delivered' || w == null
-        ? orderStatusText(t, tracking.status)
-        : w.unit == DayUnit.businessDays
-        ? t.deliveryBusinessDays(w.minDays, w.maxDays)
-        : t.deliveryCalendarDays(w.minDays, w.maxDays);
-    final city = detail?.address?.city.trim() ?? '';
+    final address = detail?.address;
+    final code = address?.countryCode ?? ((address?.country.trim().length ?? 0) == 2 ? address!.country : null);
+    final destination = GeoPoint.ofCountry(code);
+    final direct = lead == null ? (detail?.allDirect ?? false) : lead!.source == ShipmentSource.direct;
+    final city = address?.city.trim() ?? '';
+    final country = address?.country.trim() ?? '';
+    final to = [if (city.isNotEmpty) city, if (country.length > 2) country].join(', ');
+    final status = trackStageText(t, tracking.status, lead?.stage);
+    final carrier = lead?.carrierName ?? '';
     return ClipRRect(
       key: const Key('order.route'),
       borderRadius: AppRadius.lg,
-      child: TrackingRouteHeader(
-        height: 190,
-        fromLabel: detail?.allDirect == true ? t.trackFromSeller : t.trackFromWarehouse,
-        toLabel: city.isEmpty ? t.trackToYou : city,
-        etaLabel: eta,
-        progress: routeProgress(tracking.status) ?? 0,
+      child: destination != null && !direct && detail != null
+          ? TrackingMapCard(
+              key: const Key('order.map'),
+              height: 220,
+              origin: _warehouse,
+              destination: destination,
+              originLabel: t.trackOriginChina,
+              destinationLabel: to.isEmpty ? t.trackToYou : to,
+              statusLabel: status,
+              chipLabel: carrier.isEmpty ? null : t.trackChip(carrier),
+              progress: progress,
+            )
+          : TrackingRouteHeader(
+              height: 190,
+              fromLabel: detail?.allDirect == true ? t.trackFromSeller : t.trackFromWarehouse,
+              toLabel: city.isEmpty ? t.trackToYou : city,
+              etaLabel: status,
+              progress: progress,
+            ),
+    );
+  }
+}
+
+/// "Estimated delivery": the date range from the order date and the delivery window, the lead parcel's carrier and
+/// number, and where it is now.
+class _EtaCard extends ConsumerWidget {
+  const _EtaCard({required this.orderId, required this.tracking, required this.lead});
+  final String orderId;
+  final OrderTracking tracking;
+  final Shipment? lead;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final t = AppLocalizations.of(context);
+    final k = context.k;
+    final type = KinanType.of(context);
+    final lang = Localizations.localeOf(context).languageCode;
+    final placed = ref.watch(orderDetailProvider(orderId)).value?.placedAt;
+    final w = tracking.window;
+    final delivered = tracking.status == 'delivered' || lead?.stage == 12;
+    final String headline;
+    if (delivered) {
+      headline = t.trackDeliveredOn;
+    } else if (w != null && placed != null) {
+      final from = addDeliveryDays(placed.toLocal(), w.minDays, w.unit);
+      final to = addDeliveryDays(placed.toLocal(), w.maxDays, w.unit);
+      // One day reads in full ("Thu, Dec 24"); a range keeps to day and month so it fits on one line.
+      final day = DateFormat.MMMd(lang);
+      headline = from == to ? DateFormat.MMMEd(lang).format(from) : t.trackEtaRange(day.format(from), day.format(to));
+    } else if (w != null) {
+      headline = w.unit == DayUnit.businessDays
+          ? t.deliveryBusinessDays(w.minDays, w.maxDays)
+          : t.deliveryCalendarDays(w.minDays, w.maxDays);
+    } else {
+      headline = orderStatusText(t, tracking.status);
+    }
+    final sub = lead == null ? t.orderNoTrackingYet : [?lead!.carrierName, lead!.trackingNumber].join(' • ');
+    return KPanel(
+      key: const Key('order.eta'),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(t.trackEtaTitle, style: type.body(size: 12.5, color: k.muted, height: 1.4)),
+                const SizedBox(height: 2),
+                Text(
+                  headline,
+                  key: const Key('order.eta.date'),
+                  style: type.display(size: 21, color: k.ink),
+                ),
+                const SizedBox(height: 4),
+                Text(
+                  sub,
+                  textDirection: lead == null ? null : TextDirection.ltr,
+                  textAlign: TextAlign.start,
+                  style: type.body(size: 12.5, color: k.ink2, height: 1.4),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(width: AppSpacing.sm),
+          Container(
+            padding: const EdgeInsetsDirectional.symmetric(horizontal: 10, vertical: 5),
+            decoration: BoxDecoration(color: k.jadeSoft, borderRadius: AppRadius.pill),
+            child: Text(
+              trackStageText(t, tracking.status, lead?.stage),
+              style: type.body(size: 12, weight: FontWeight.w700, color: k.jade, height: 1.3),
+            ),
+          ),
+        ],
       ),
     );
   }
 }
 
-class _ShipmentCard extends StatelessWidget {
-  const _ShipmentCard({required this.shipment});
-  final Shipment shipment;
+/// "Shipment updates" of one parcel: carrier, copyable tracking number and the carrier's scans, newest first.
+class _UpdatesCard extends StatelessWidget {
+  const _UpdatesCard({required this.shipment, required this.title});
+  final Shipment? shipment;
+  final String title;
 
   @override
   Widget build(BuildContext context) {
@@ -559,55 +789,72 @@ class _ShipmentCard extends StatelessWidget {
     final k = context.k;
     final type = KinanType.of(context);
     final lang = Localizations.localeOf(context).languageCode;
-    final number = shipment.trackingNumber;
+    final s = shipment;
+    final number = s?.trackingNumber ?? '';
     return KPanel(
+      key: s == null ? const Key('order.updates') : Key('order.updates.$number'),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           Row(
             children: [
-              Icon(Icons.local_shipping_outlined, color: k.jade, size: 22),
-              const SizedBox(width: AppSpacing.sm),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    if ((shipment.carrierName ?? '').isNotEmpty)
-                      Text(shipment.carrierName!, style: type.body(size: 14, weight: FontWeight.w700, height: 1.3)),
-                    Text(
-                      number,
-                      textDirection: TextDirection.ltr,
-                      style: type.body(size: 12.5, color: k.muted, height: 1.3),
-                    ),
-                  ],
-                ),
-              ),
-              if (number.isNotEmpty)
-                IconButton(
-                  key: const Key('order.copyTracking'),
-                  tooltip: t.trackCopy,
-                  icon: Icon(Icons.copy_rounded, size: 20, color: k.ink2),
-                  onPressed: () async {
-                    await Clipboard.setData(ClipboardData(text: number));
-                    if (context.mounted) showKToast(context, t.trackCopied);
-                  },
+              Expanded(child: Text(title, style: type.h3)),
+              if ((s?.carrierName ?? '').isNotEmpty)
+                Container(
+                  padding: const EdgeInsetsDirectional.symmetric(horizontal: 10, vertical: 4),
+                  decoration: BoxDecoration(color: k.jadeSoft, borderRadius: AppRadius.pill),
+                  child: Text(
+                    s!.carrierName!,
+                    style: type.body(size: 11.5, weight: FontWeight.w700, color: k.jade, height: 1.3),
+                  ),
                 ),
             ],
           ),
-          if (shipment.events.isNotEmpty) ...[
-            Divider(height: AppSpacing.xl, color: k.line),
-            TrackingTimelineCard(
-              showAllLabel: t.trackShowAll,
-              showLessLabel: t.trackShowLess,
-              entries: [
-                for (final e in shipment.events)
-                  TimelineEntry(
-                    title: e.text,
-                    time: e.at == null ? null : DateFormat.MMMd(lang).add_Hm().format(e.at!.toLocal()),
-                    detail: e.place,
+          if (s == null) ...[
+            const SizedBox(height: AppSpacing.sm),
+            Text(t.orderNoTrackingYet, style: type.body(size: 13.5, color: k.ink2, height: 1.45)),
+          ] else ...[
+            const SizedBox(height: 4),
+            Row(
+              children: [
+                Icon(Icons.local_shipping_outlined, color: k.muted, size: 18),
+                const SizedBox(width: 6),
+                Expanded(
+                  child: Text(
+                    number,
+                    textDirection: TextDirection.ltr,
+                    textAlign: TextAlign.start,
+                    style: type.body(size: 12.5, color: k.muted, height: 1.3),
+                  ),
+                ),
+                if (number.isNotEmpty)
+                  IconButton(
+                    key: const Key('order.copyTracking'),
+                    tooltip: t.trackCopy,
+                    icon: Icon(Icons.copy_rounded, size: 19, color: k.ink2),
+                    onPressed: () async {
+                      await Clipboard.setData(ClipboardData(text: number));
+                      if (context.mounted) showKToast(context, t.trackCopied);
+                    },
                   ),
               ],
             ),
+            Divider(height: AppSpacing.lg, color: k.line),
+            if (s.events.isEmpty)
+              Text(t.trackNoUpdates, style: type.body(size: 13, color: k.muted, height: 1.45))
+            else
+              TrackingTimelineCard(
+                showAllLabel: t.trackShowAll,
+                showLessLabel: t.trackShowLess,
+                entries: [
+                  for (final e in s.events)
+                    TimelineEntry(
+                      title: e.text,
+                      time: e.at == null ? null : DateFormat.MMMd(lang).add_jm().format(e.at!.toLocal()),
+                      detail: e.place,
+                    ),
+                ],
+              ),
           ],
         ],
       ),
@@ -617,8 +864,11 @@ class _ShipmentCard extends StatelessWidget {
 
 /// What was bought (the website's order page: line list, totals, delivery address, "Cancel order").
 class _OrderContents extends ConsumerStatefulWidget {
-  const _OrderContents({required this.orderId});
+  const _OrderContents({required this.orderId, this.helpKey});
   final String orderId;
+
+  /// Marks the delivery-problem / messages section, the target of the "Contact support" button.
+  final Key? helpKey;
 
   @override
   ConsumerState<_OrderContents> createState() => _OrderContentsState();
@@ -763,7 +1013,10 @@ class _OrderContentsState extends ConsumerState<_OrderContents> {
             ),
           ),
         ],
-        OrderSections(order: detail, afterLines: true),
+        KeyedSubtree(
+          key: widget.helpKey,
+          child: OrderSections(order: detail, afterLines: true),
+        ),
         if (detail.cancellable) ...[
           const SizedBox(height: AppSpacing.md),
           KButton(
