@@ -200,3 +200,20 @@ test('main page (kinan.shop /) shows KINAN Reels from the live in-stock feed, in
   assert.match(js, /'\/reels\?r=' \+ encodeURIComponent/, 'each card opens its reel');
   assert.deepStrictEqual(js.match(/innerHTML\s*=\s*[^;]+;/g), ['innerHTML = PLAY;'], 'only the fixed play icon is HTML; product text uses textContent');
 });
+
+test('Reels has its own intro page; the app bar switches logo, name and colours like Ship and Seller', async () => {
+  const pub = (f) => fs.readFileSync(path.join(__dirname, '..', 'public', f), 'utf8');
+  for (const [f, self] of [['about-reels.html', '/about/reels/'], ['about-reels-en.html', '/about/en/reels/']]) {
+    const h = pub(f);
+    assert.match(h, /<body class="reels-theme">/);
+    assert.match(h, /icon-reels-192\.png/); assert.match(h, /KINAN<span class="app-word">Reels<\/span>/);
+    assert.match(h, new RegExp(`href="${self}" aria-current="page"`), `${f}: Reels is the current app`);
+    assert.match(h, /href="\/reels"/, `${f}: opens the Reels app`);
+  }
+  for (const f of ['about.html', 'about-seller.html', 'about-ship.html', 'about-admin.html']) assert.match(pub(f), /class="nav-app" href="\/about\/reels\/"/, f);
+  for (const f of ['about-en.html', 'about-seller-en.html', 'about-ship-en.html', 'about-admin-en.html']) assert.match(pub(f), /class="nav-app" href="\/about\/en\/reels\/"/, f);
+  for (const [p, lang] of [['/about/reels/', 'ar'], ['/about/en/reels/', 'en']]) {
+    const r = await fetch(base + p); assert.strictEqual(r.status, 200, p);
+    assert.match(await r.text(), new RegExp(`<html lang="${lang}"`));
+  }
+});
