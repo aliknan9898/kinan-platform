@@ -17,7 +17,7 @@
 <link rel="stylesheet" href="/assets/kinan.css">
 <style>
   /* Each app keeps its own colour */
-  html[data-app-page="seller"] { --jade: #4b319b; --jade-soft: #eee9fb; } html[data-app-page="ship"] { --jade: #10264d; --jade-soft: #e7ecf5; }
+  html[data-app-page="seller"] { --jade: #4b319b; --jade-soft: #eee9fb; } html[data-app-page="ship"] { --jade: #10264d; --jade-soft: #e7ecf5; } html[data-app-page="admin"] { --jade: #172923; --jade-soft: #e4e9e6; }
   html[data-app-page="seller"][data-theme="dark"] { --jade: #b9a6f5; --jade-ink: #1d1638; --jade-soft: #33265f; } html[data-app-page="ship"][data-theme="dark"] { --jade: #9dbcf2; --jade-ink: #0b1730; --jade-soft: #1f2f55; }
   .top { display: flex; align-items: center; justify-content: space-between; padding: 14px 0; }
   .hero { padding: 28px 0 8px; display: grid; gap: 10px; max-width: 640px; }
@@ -59,13 +59,13 @@
 
   <section class="hero">
     <h1>Download {{app}}</h1>
-    <p>Free for Android and iPhone. Tap Download for your phone — it installs in seconds and updates itself.</p>
+    <p data-hero-text>Free for Android and iPhone. Tap Download for your phone — it installs in seconds and updates itself.</p>
   </section>
 
   <section class="apps">
 <!--app:shop-->
     <article class="panel app">
-      <div class="head"><img src="/assets/icon-192.png" alt=""><div><h2>Kinan Shop</h2><span class="muted">For customers</span></div></div>
+      <div class="head"><img src="/assets/logo-main.png" width="56" height="56" alt=""><div><h2>Kinan Shop</h2><span class="muted">For customers</span></div></div>
       <ul><li>Shop many sellers in one cart</li><li>Pay by card or wallet</li><li>Track every step to your door</li></ul>
       <div class="stores">
         <a class="store" data-os-link="android" data-app-key="shop" href="/shop?install=1"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M17.6 9.48l1.84-3.18a.38.38 0 0 0-.66-.38l-1.86 3.22a11.4 11.4 0 0 0-9.84 0L5.22 5.92a.38.38 0 0 0-.66.38L6.4 9.48A10.8 10.8 0 0 0 1 18h22a10.8 10.8 0 0 0-5.4-8.52zM7 15.25a1.25 1.25 0 1 1 0-2.5 1.25 1.25 0 0 1 0 2.5zm10 0a1.25 1.25 0 1 1 0-2.5 1.25 1.25 0 0 1 0 2.5z"/></svg><span><small>Download for</small><b>Android</b></span></a>
@@ -77,7 +77,7 @@
 <!--/app:shop-->
 <!--app:seller-->
     <article class="panel app">
-      <div class="head"><img src="/assets/icon-seller-192.png" alt=""><div><h2>Kinan Seller</h2><span class="muted">For sellers</span></div></div>
+      <div class="head"><img src="/assets/logo-seller.png" width="56" height="56" alt=""><div><h2>Kinan Seller</h2><span class="muted">For sellers</span></div></div>
       <ul><li>Import products</li><li>Track orders and earnings</li><li>Manage your shop from your phone</li></ul>
       <div class="stores">
         <a class="store" data-os-link="android" data-app-key="seller" href="/seller?install=1"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M17.6 9.48l1.84-3.18a.38.38 0 0 0-.66-.38l-1.86 3.22a11.4 11.4 0 0 0-9.84 0L5.22 5.92a.38.38 0 0 0-.66.38L6.4 9.48A10.8 10.8 0 0 0 1 18h22a10.8 10.8 0 0 0-5.4-8.52zM7 15.25a1.25 1.25 0 1 1 0-2.5 1.25 1.25 0 0 1 0 2.5zm10 0a1.25 1.25 0 1 1 0-2.5 1.25 1.25 0 0 1 0 2.5z"/></svg><span><small>Download for</small><b>Android</b></span></a>
@@ -89,7 +89,7 @@
 <!--/app:seller-->
 <!--app:ship-->
     <article class="panel app">
-      <div class="head"><img src="/assets/icon-ship-192.png" alt=""><div><h2>Kinan Ship</h2><span class="muted">For sending parcels</span></div></div>
+      <div class="head"><img src="/assets/logo-ship.png" width="56" height="56" alt=""><div><h2>Kinan Ship</h2><span class="muted">For sending parcels</span></div></div>
       <ul><li>Enter a shipment once</li><li>Compare carriers by price</li><li>Compare delivery times</li></ul>
       <div class="stores">
         <a class="store" data-os-link="android" data-app-key="ship" href="/ship?install=1"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M17.6 9.48l1.84-3.18a.38.38 0 0 0-.66-.38l-1.86 3.22a11.4 11.4 0 0 0-9.84 0L5.22 5.92a.38.38 0 0 0-.66.38L6.4 9.48A10.8 10.8 0 0 0 1 18h22a10.8 10.8 0 0 0-5.4-8.52zM7 15.25a1.25 1.25 0 1 1 0-2.5 1.25 1.25 0 0 1 0 2.5zm10 0a1.25 1.25 0 1 1 0-2.5 1.25 1.25 0 0 1 0 2.5z"/></svg><span><small>Download for</small><b>Android</b></span></a>
@@ -99,6 +99,14 @@
       <div class="link"><span class="u"></span> · <button class="copy" type="button">Copy link</button></div>
     </article>
 <!--/app:ship-->
+<!--app:admin-->
+    <article class="panel app">
+      <div class="head"><img src="/assets/logo-admin.png" width="56" height="56" alt=""><div><h2>Kinan Admin</h2><span class="muted">For the Kinan team</span></div></div>
+      <ul><li>Sign in with the account the owner gave you</li><li>See only the sections you were given</li><li>Orders, tasks and approvals on your phone</li></ul>
+      <a class="btn block" href="/admin" data-app="/admin">Open Kinan Admin</a>
+      <div class="link"><span class="u"></span> · <button class="copy" type="button">Copy link</button></div>
+    </article>
+<!--/app:admin-->
   </section>
 
   <section class="panel stack">
@@ -136,7 +144,8 @@
 (function () {
   var $ = K.$, $$ = K.$$;
   var app = document.documentElement.getAttribute('data-app-page');
-  $('#brand').innerHTML = app === 'seller' ? K.brand('Seller') : app === 'ship' ? '<a class="brand" href="/ship"><img class="brand-mark" src="/assets/logo-ship.png" width="32" height="32" alt=""><span dir="ltr" data-no-tr>KINAN Ship</span></a>' : K.brand();
+  $('#brand').innerHTML = app === 'seller' ? K.brand('Seller') : app === 'admin' || app === 'ship' ? `<a class="brand" href="/${app}"><img class="brand-mark" src="/assets/logo-${app}.png" width="32" height="32" alt=""><span dir="ltr" data-no-tr>KINAN ${app === 'ship' ? 'Ship' : 'Admin'}</span></a>` : K.brand();
+  if (app === 'admin') $('[data-hero-text]').textContent = 'For the Kinan team. Open it, sign in, then add it to your home screen.';
   $('#foot').innerHTML = K.footer();
   // Full links shown under each app, ready to share
   $$('.app').forEach(function (card) {

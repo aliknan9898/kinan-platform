@@ -90,6 +90,8 @@ async function checkout() {
       $('#kimp').hidden = !imp; if (imp) $('#kimpv').textContent = money(imp, cur);
       $('#kmeta').innerHTML = `<div><span>${esc(KinanLang.t('Deliver to'))}</span><b>${esc(KinanLang.t(countryName(code)))}</b></div><div><span>${esc(KinanLang.t('Currency'))}</span><b dir="ltr">${esc(String(cur).toUpperCase())}</b></div>`;
       $('#ktax').textContent = approvedPrice && !q.fee ? 'Approved import charges are included in the item price.' : q.taxes_included ? KinanLang.t('Import duty and taxes are included in the prices above — nothing more to pay on delivery.') : imp ? KinanLang.t('EU import duty and handling are included in the total above.') : KinanLang.t('Import taxes or fees may apply in your country and are not included above.');
+      // DDP badge only when the server says duties and taxes are included (design v2: product, cart and checkout)
+      if (!(approvedPrice && !q.fee) && q.taxes_included) $('#ktax').insertAdjacentHTML('afterbegin', `<span class="ddp" data-ddp>${esc(KinanLang.t('DDP · Duties included'))}</span> `);
       $('#kshipnote').textContent = q.weight_kg ? KinanLang.t('If your parcel weighs less, we refund the difference to your wallet.') : '';
       paintTotal();
     } catch {}

@@ -200,7 +200,9 @@ function sharePage(res, kind, id, req) {
 const DOWNLOAD_APPS = {
   shop: { name: 'Kinan Shop', favicon: '/assets/favicon-48.png', touch: '/assets/apple-touch-icon.png' },
   seller: { name: 'Kinan Seller', favicon: '/assets/favicon-seller-48.png', touch: '/assets/apple-touch-icon-seller.png' },
-  ship: { name: 'Kinan Ship', favicon: '/assets/favicon-ship-48.png', touch: '/assets/apple-touch-icon-ship.png' }
+  ship: { name: 'Kinan Ship', favicon: '/assets/favicon-ship-48.png', touch: '/assets/apple-touch-icon-ship.png' },
+  // The team's app: the page only links to the admin sign-in; who gets in is still the server's decision.
+  admin: { name: 'Kinan Admin', favicon: '/assets/favicon-admin-48.png', touch: '/assets/apple-touch-icon-admin.png' }
 };
 /** download.html holds a block for every app; only the requested app's blocks are sent. */
 function downloadPage(res, key) {
@@ -2039,6 +2041,7 @@ const server = http.createServer(async (req, res) => {
       // One download page per app: the homepage offers Kinan Shop, the seller page Kinan Seller, Kinan Ship its own app
       if (p === '/download' || p === '/apps') return downloadPage(res, 'shop');
       if (p === '/download/seller') return downloadPage(res, 'seller');
+      if (p === '/download/admin') return downloadPage(res, 'admin');
       if (p === '/download/ship') {
         if (shipFor(req)) return downloadPage(res, 'ship');
         res.writeHead(302, { Location: '/ship', 'Cache-Control': 'no-store' }); // not open yet: the "opening soon" page
