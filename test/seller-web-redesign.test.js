@@ -1,5 +1,5 @@
 'use strict';
-/* Seller Center web redesign (phase E4): token purple, the six stages on seller orders (stage events only),
+/* Seller Center web redesign (phase E4): token purple, one tracker per seller order (the carrier tracking), the stage-only timeline in the API,
    and the sales trend against the previous 30 days. Synthetic data in a temporary DATA_DIR. */
 const test = require('node:test');
 const assert = require('node:assert/strict');
@@ -30,12 +30,13 @@ test('seller stats compare sales with the 30 days before', () => {
   assert.equal(st.revenue_prev, 50, 'refunded orders do not count');
 });
 
-test('Seller Center uses the token purple and shows the stages and the trend', () => {
+test('Seller Center uses the token purple and shows one tracker and the trend', () => {
   const page = read('public/seller.html');
   assert.match(page, /:root \{ --jade: #48278C;/);
   assert.match(page, /:root\[data-theme="dark"\] \{ --jade: #b399ec;/);
   assert.doesNotMatch(page, /#4b319b/i);
-  assert.match(page, /\$\{K\.stages\(o\.status, o\.timeline\)\}/);
+  // One tracker per order: the carrier tracking below the lines. The six-stage list was removed (owner, 20 Dec 2026).
+  assert.doesNotMatch(page, /K\.stages\(/);
   assert.match(page, /vs the previous 30 days/);
   assert.match(read('public/assets/seller.webmanifest'), /"theme_color": "#48278C"/);
 });
