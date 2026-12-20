@@ -54,8 +54,8 @@ test('each app has its own download page, without the other apps', async () => {
   assert.deepStrictEqual([ship.status, ship.headers.get('location')], [302, '/ship'], 'Kinan Ship is not open yet');
 });
 
-test('the homepage downloads the shop, the seller pages download the seller app', async () => {
-  for (const [p, want] of [['/', '/download'], ['/en/', '/download'], ['/about/seller/', '/download/seller'], ['/about/en/seller/', '/download/seller']]) {
+test('each app page downloads its own app', async () => {
+  for (const [p, want] of [['/about/', '/download'], ['/about/en/', '/download'], ['/about/seller/', '/download/seller'], ['/about/en/seller/', '/download/seller'], ['/about/ship/', '/download/ship'], ['/about/en/ship/', '/download/ship']]) {
     const links = [...(await (await fetch(base + p)).text()).matchAll(/href="https:\/\/kinan\.shop(\/download[^"]*)"/g)].map((m) => m[1]);
     assert.ok(links.length >= 2, p);
     assert.deepStrictEqual([...new Set(links)], [want], p);
@@ -143,9 +143,11 @@ test('seller storefront puts the product grid below the header without filters',
 
 test('integrated kinan pages retain the dedicated storefront and seller portal', async () => {
   for (const [page, lang, sellerLink] of [
-    ['/', 'ar', '/about/seller/'],
-    ['/en/', 'en', '/about/en/seller/'],
     ['/about/', 'ar', '/about/seller/'],
+    ['/about/ship/', 'ar', '/about/seller/'],
+    ['/about/en/ship/', 'en', '/about/en/seller/'],
+    ['/about/admin/', 'ar', '/about/seller/'],
+    ['/about/en/admin/', 'en', '/about/en/seller/'],
     ['/about/en/', 'en', '/about/en/seller/'],
     ['/about/seller/', 'ar', null],
     ['/about/en/seller/', 'en', null]
@@ -162,7 +164,7 @@ test('integrated kinan pages retain the dedicated storefront and seller portal',
     } else {
       assert.match(html, /id="affiliate"/);
       assert.match(html, /<body class="seller-theme">/);
-      assert.match(html, /name="theme-color" content="#2b2050"/);
+      assert.match(html, /name="theme-color" content="#48278C"/);
       assert.match(html, /\/assets\/about-kinan-seller-brand\.png/);
       assert.match(html, /href="https:\/\/kinan\.shop\/seller"/);
     }
@@ -173,33 +175,32 @@ test('integrated kinan pages retain the dedicated storefront and seller portal',
   assert.strictEqual(Buffer.from(await image.arrayBuffer()).toString('ascii', 8, 12), 'WEBP');
 });
 
-test('the homepage header has Seller and Ship in the centre and Download at the end', async () => {
-  for (const [page, seller] of [['/', '/about/seller/'], ['/en/', '/about/en/seller/']]) {
+test('every app page header has Shop, Seller and Ship in the centre and Download at the end', async () => {
+  for (const [page, seller, dl] of [['/about/', '/about/seller/', '/download'], ['/about/en/', '/about/en/seller/', '/download'], ['/about/ship/', '/about/seller/', '/download/ship'], ['/about/en/seller/', '/about/en/seller/', '/download/seller']]) {
     const html = await (await fetch(base + page)).text();
     const header = html.match(/<header[\s\S]*?<\/header>/)[0];
-    const nav = header.match(/<nav class="main-nav">([\s\S]*?)<\/nav>/)[1];
-    assert.deepStrictEqual([...nav.matchAll(/href="([^"]+)"/g)].map((m) => m[1]).slice(0, 2), [seller, '/ship']);
-    assert.match(header.slice(header.indexOf('nav-actions')), /href="https:\/\/kinan\.shop\/download"/);
-    assert.ok(!header.slice(header.indexOf('nav-actions')).includes(seller));
+    const nav = header.match(/<nav class="main-nav"[^>]*>([\s\S]*?)<\/nav>/)[1];
+    const shopPage = page.startsWith('/about/en/') ? '/about/en/' : '/about/';
+    assert.deepStrictEqual([...nav.matchAll(/href="([^"]+)"/g)].map((m) => m[1]).slice(0, 3), [shopPage, seller, `${shopPage}ship/`]);
+    assert.match(nav, /aria-current="page"/, `${page} marks its own app`);
+    assert.ok(header.slice(header.indexOf('nav-actions')).includes(`href="https://kinan.shop${dl}"`), page);
     assert.doesNotMatch(nav, />Shipping<|>الشحن</, 'not confused with Ship');
   }
   assert.strictEqual((await fetch(base + '/ship')).status, 200, 'the Ship link never leads to an error page');
 });
 
-test('the landing page preserves legacy checkout, sign-in, referral and shop bookmarks', async () => {
+test('kinan.shop opens the shop and keeps legacy checkout, sign-in, referral and shop bookmarks', async () => {
   assert.strictEqual((await (await fetch(base + '/assets/shop.webmanifest')).json()).start_url, '/shop');
-  for (const query of ['?order=demo&redirect_status=succeeded', '?login_error=fixture', '?ref=demo', '?install=1']) {
-    const response = await fetch(base + '/' + query, { redirect: 'manual' });
-    assert.strictEqual(response.status, 302);
-    assert.strictEqual(response.headers.get('location'), '/shop' + query);
+  for (const p of ['/', '/shop', '/?order=demo&redirect_status=succeeded', '/?login_error=fixture', '/?ref=demo', '/?install=1']) {
+    const response = await fetch(base + p, { redirect: 'manual' });
+    assert.strictEqual(response.status, 200, p);
+    const html = await response.text();
+    assert.match(html, /id="sf"/, `${p} is the shop`);
+    assert.match(html, /<link rel="canonical" href="[^"]*\/">/);
+    assert.match(html, /class="btn ghost sm dlbtn" href="\/download"/, 'Download at the top of the shop');
   }
-  const script = await (await fetch(base + '/assets/about-kinan-language.js')).text();
-  let destination;
-  require('node:vm').runInNewContext(script, {
-    URL,
-    window: { location: { href: base + '/?campaign=demo#/track', replace(url) { destination = url; } } }
-  });
-  assert.strictEqual(destination, base + '/shop?campaign=demo#/track');
+  const en = await fetch(base + '/en/', { redirect: 'manual' });
+  assert.deepStrictEqual([en.status, en.headers.get('location')], [301, '/about/en/']);
 });
 
 test('merchant transparency pages distinguish operating location and registered office', async () => {

@@ -93,3 +93,27 @@ test('about pages list the six marketplace stages', () => {
     assert.equal((m[0].match(/<li/g) || []).length, 6, f);
   }
 });
+
+test('each app has its own page in its own colours, with its download at the top', () => {
+  const pages = [['about.html', null, '#064534', '/download'], ['about-seller.html', 'seller-theme', '#48278C', '/download/seller'],
+    ['about-ship.html', 'ship-theme', '#10264D', '/download/ship'], ['about-admin.html', 'admin-theme', '#172923', '/download/admin']];
+  for (const [f, theme, color, dl] of pages) {
+    for (const file of [f, f.replace('.html', '-en.html')]) {
+      const html = read(`public/${file}`);
+      if (theme) assert.match(html, new RegExp(`<body class="${theme}">`), file);
+      assert.match(html, new RegExp(`name="theme-color" content="${color}"`), file);
+      const header = html.match(/<header[\s\S]*?<\/header>/)[0];
+      assert.ok(header.includes(`class="locale header-download" href="https://kinan.shop${dl}"`), `${file}: Download at the top`);
+    }
+  }
+  for (const f of ['about-admin.html', 'about-admin-en.html']) assert.match(read(`public/${f}`), /<meta name="robots" content="noindex">/, 'the team page stays out of search');
+  const ship = read('public/about-ship.html');
+  for (const stage of ['تم الحجز والدفع', 'تم إنشاء البوليصة', 'تم التسليم للناقل', 'في الطريق', 'في التوصيل', 'تم التسليم']) assert.ok(ship.includes(`<li>${stage}</li>`), stage);
+  assert.doesNotMatch(ship, /£|€|\$\d/, 'no invented Ship prices');
+  const admin = read('public/about-admin.html');
+  assert.match(admin, /class="level none">لا وصول</, '"No access" uses the neutral grey level');
+  assert.match(read('public/assets/about-kinan.css'), /\.level\.none\{background:#e4e9e6;color:#46544f\}/);
+  const css = read('public/assets/kinan.css');
+  assert.match(css, /@media \(display-mode:standalone\)\{\.dlbtn\{display:none!important\}\}/, 'no Download inside the installed app');
+  assert.match(read('src/seo.js'), /\['\/about\/ship\/', 'monthly'/);
+});

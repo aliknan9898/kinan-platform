@@ -49,26 +49,26 @@ section[id],main[id]{scroll-margin-top:125px}
 .download-entry svg{width:18px;height:18px;flex:none}
 
 .seller-theme {
-  --forest: #2b2050;
-  --dark: #1d1638;
+  --forest: #48278C;
+  --dark: #2e185c;
   --ink: #2b2050;
   --muted: #564b6d;
   --paper: #faf8ff;
   --gold: #e0d5ff;
 }
 .seller-theme .header { background: var(--dark); }
-.seller-theme .hero { background-image: radial-gradient(ellipse at 22% 15%, #4b319b, transparent 70%); }
+.seller-theme .hero { background-image: radial-gradient(ellipse at 22% 15%, #5e38ab, transparent 70%); }
 .seller-theme .lead { color: #eee9fb; }
 .seller-theme .seller-band { background: #eee9fb; }
 .seller-theme .steps li { border-color: #d8cdef; }
 .seller-theme .steps li::before { background: #e0d5ff; color: #2b2050; }
 .seller-theme .button.primary { background: #eee9fb; color: #2b2050; }
 .seller-theme .button.primary:hover { background: #e0d5ff; }
-.seller-theme .button.secondary { background: #4b319b; color: #fff; }
-.seller-theme .button.secondary:hover { background: #2b2050; }
+.seller-theme .button.secondary { background: #48278C; color: #fff; }
+.seller-theme .button.secondary:hover { background: #2e185c; }
 .seller-theme .download-entry { background: var(--dark); }
-.seller-theme .download-entry:hover { background: #4b319b; }
-.seller-theme a:focus-visible { outline-color: #4b319b; }
+.seller-theme .download-entry:hover { background: #48278C; }
+.seller-theme a:focus-visible { outline-color: #48278C; }
 
 /* Homepage header: logo at the start, Seller and Ship in the true centre, Download at the end */
 .nav:has(.main-nav){display:grid;grid-template-columns:1fr auto 1fr}
@@ -80,3 +80,52 @@ section[id],main[id]{scroll-margin-top:125px}
 
 .stages li::before{content:counter(stage);display:block;font-size:.8rem;color:var(--muted);font-variant-numeric:tabular-nums}
 @media(min-width:651px) and (max-width:980px){.stages{grid-template-columns:repeat(3,1fr)}}
+
+/* ---------- App pages: one page per app, told apart by logo and accent colour (design tokens color.app) ---------- */
+.main-nav a[aria-current="page"]{text-decoration:underline;text-underline-offset:7px;text-decoration-thickness:2px}
+.logo .app-word{color:var(--gold);margin-inline-start:.28em}
+.app-hero .hero-grid{padding-block:clamp(44px,7vw,88px) clamp(36px,5vw,64px)}
+.app-hero h1{font-size:clamp(2.6rem,5.4vw,4.6rem)}
+.soon-tag{display:inline-flex;align-items:center;gap:6px;min-height:30px;padding:3px 12px;border-radius:100px;background:#ffffff1f;border:1px solid #ffffff3d;color:var(--gold);font-weight:800;font-size:.9rem;margin-bottom:16px}
+.app-visual{background:#ffffff12;border:1px solid #ffffff2e;border-radius:20px;padding:clamp(18px,3vw,28px);display:grid;gap:14px}
+.app-visual .visual-head{display:flex;align-items:center;gap:12px;font-weight:800;font-size:1.1rem}
+.app-visual .visual-head img{border-radius:14px}
+.app-visual ol,.app-visual ul{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+.app-visual li{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:46px;padding:9px 14px;border-radius:11px;background:#ffffff14;border:1px solid #ffffff1f;font-weight:700}
+.app-visual .vnum{display:grid;place-items:center;flex:none;width:26px;height:26px;border-radius:50%;background:var(--gold);color:var(--dark);font-size:.82rem;font-variant-numeric:tabular-nums}
+.app-visual .vrow{display:flex;align-items:center;gap:10px}
+.app-visual small{color:#ffffffb8;font-weight:600}
+.level{flex:none;display:inline-flex;align-items:center;min-height:26px;padding:2px 10px;border-radius:100px;font-size:.82rem;font-weight:800}
+.level.manage{background:#036747;color:#fff}.level.view{background:#e8f3ec;color:#02422e}.level.none{background:#e4e9e6;color:#46544f}
+.feature-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin-top:25px}
+.feature-grid article{background:#fff;border:1px solid var(--line);border-radius:14px;padding:22px;border-top:4px solid var(--forest)}
+.feature-grid p{color:var(--muted);margin-top:8px}
+.soft-band{background:var(--soft,#eef6f0)}
+@media(max-width:870px){.feature-grid{grid-template-columns:1fr 1fr}}
+@media(max-width:650px){.feature-grid{grid-template-columns:1fr}.app-hero .hero-grid{grid-template-columns:1fr}}
+
+.ship-theme{--forest:#10264D;--dark:#081429;--ink:#10264D;--muted:#45526a;--paper:#f6f8fc;--gold:#ffbd00;--line:#d3ddec;--soft:#e9eff7}
+.ship-theme .header{background:#081429f2}
+.ship-theme .hero{background-color:#10264D;background-image:radial-gradient(ellipse at 18% 20%,#1c3f7a,transparent 62%),linear-gradient(#ffffff08 1px,transparent 1px),linear-gradient(90deg,#ffffff08 1px,transparent 1px);background-size:auto,42px 42px,42px 42px}
+.ship-theme .lead{color:#dfe8f6}
+.ship-theme .steps li{border-color:#d3ddec}.ship-theme .steps li::before{background:#e9eff7;color:#10264D}
+.ship-theme .stages li{background:#e9eff7}
+.ship-theme .button.primary{background:#ffbd00;color:#081429}.ship-theme .button.primary:hover{background:#ffd45b}
+.ship-theme .faq-band{background:#e9eff7}.ship-theme details{border-color:#c6d3e6}
+.ship-theme .closing{background:#10264D}.ship-theme .closing p{color:#dfe8f6}
+.ship-theme .download-entry{background:#081429}.ship-theme .download-entry:hover{background:#1c3f7a}
+.ship-theme a:focus-visible,.ship-theme summary:focus-visible{outline-color:#1c3f7a}
+
+.admin-theme{--forest:#172923;--dark:#0f1c18;--ink:#172923;--muted:#46544f;--paper:#f6f8f7;--gold:#ffbd00;--line:#d3dcd7;--soft:#eaefeb}
+.admin-theme .header{background:#0f1c18f2}
+.admin-theme .hero{background-color:#172923;background-image:radial-gradient(ellipse at 80% 10%,#2b453c,transparent 60%),linear-gradient(#ffffff07 1px,transparent 1px),linear-gradient(90deg,#ffffff07 1px,transparent 1px);background-size:auto,42px 42px,42px 42px}
+.admin-theme .lead{color:#d4dfd9}
+.admin-theme .steps li{border-color:#d3dcd7}.admin-theme .steps li::before{background:#fff4cc;color:#172923}
+.admin-theme .button.primary{background:#ffbd00;color:#0f1c18}.admin-theme .button.primary:hover{background:#ffd45b}
+.admin-theme .button.secondary{color:#fff;border-color:#ffffff66}
+.admin-theme .faq-band{background:#eaefeb}
+.admin-theme .closing{background:#172923}.admin-theme .closing p{color:#d4dfd9}
+.admin-theme .download-entry{background:#0f1c18}.admin-theme .download-entry:hover{background:#2b453c}
+.admin-theme a:focus-visible,.admin-theme summary:focus-visible{outline-color:#2b453c}
+.hero .app-visual{background:#ffffff12;border-color:#ffffff2e}
+.hero .app-visual .visual-head img{width:52px;height:52px;aspect-ratio:auto;object-fit:contain;flex:none}

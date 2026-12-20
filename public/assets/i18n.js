@@ -241,7 +241,7 @@
     'Email isn’t switched on for Kinan yet — ask Kinan support for a reset link.': 'البريد غير مفعّل في كنان بعد — اطلب رابط إعادة التعيين من دعم كنان.', 'The two passwords don’t match': 'كلمتا المرور غير متطابقتين',
     // ---- download page ----
     'Import products': 'استورد المنتجات', 'at the top right of Chrome.': 'في أعلى Chrome.', 'or': 'أو', ', then': '، ثم', '(or': '(أو',
-    'Download Kinan Shop': 'تنزيل متجر كنان', 'Download Kinan Seller': 'تنزيل كنان للبائعين', 'Download Kinan Ship': 'تنزيل Kinan Ship',
+    'Download': 'تنزيل', 'Download Kinan Shop': 'تنزيل متجر كنان', 'Download Kinan Seller': 'تنزيل كنان للبائعين', 'Download Kinan Ship': 'تنزيل Kinan Ship',
     'For sending parcels': 'لإرسال الطرود', 'Enter a shipment once': 'أدخل بيانات الشحنة مرة واحدة', 'Compare carriers by price': 'قارن شركات الشحن حسب السعر', 'Compare delivery times': 'قارن مدة التوصيل', 'Open Kinan Ship in the browser': 'افتح Kinan Ship في المتصفح',
     'For the Kinan team': 'لفريق كنان', 'Sign in with the account the owner gave you': 'سجّل الدخول بالحساب الذي أعطاك إياه المالك', 'See only the sections you were given': 'ترى فقط الأقسام الممنوحة لك', 'Orders, tasks and approvals on your phone': 'الطلبات والمهام والموافقات على هاتفك', 'Open Kinan Admin': 'افتح إدارة كنان', 'For the Kinan team. Open it, sign in, then add it to your home screen.': 'لفريق كنان. افتحه وسجّل الدخول، ثم أضفه إلى الشاشة الرئيسية.',
     'Get the Kinan apps': 'حمّل تطبيقات كنان', 'Free for Android and iPhone. No app store needed — install straight from your browser in a few seconds. Apps update themselves automatically.': 'مجانية لأندرويد وآيفون. لا حاجة لمتجر تطبيقات — ثبّتها من متصفحك في ثوانٍ، وتتحدث تلقائياً.',

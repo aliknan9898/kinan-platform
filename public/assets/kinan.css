@@ -519,3 +519,12 @@ main:focus { outline: none; }
 /* Footer payment marks (design v2): Stripe, Apple Pay and Google Pay only, as text marks. */
 .paymarks{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0 4px}
 .paymark{display:inline-flex;align-items:center;min-height:28px;padding:2px 10px;border:1px solid var(--line-strong);border-radius:6px;font-size:12px;font-weight:600;color:var(--ink-secondary,var(--ink));background:var(--surface)}
+
+/* Download the app, at the top of the shop; hidden inside the installed or native app */
+.dlbtn{display:inline-flex;align-items:center;gap:6px;min-height:44px}
+.dlbtn svg{width:18px;height:18px;flex:none}
+@media (max-width:760px){.dlbtn span{display:none}.dlbtn{min-width:44px;justify-content:center;padding-inline:10px}}
+@media (display-mode:standalone){.dlbtn{display:none!important}}
+html.in-app .dlbtn{display:none!important}
+.sitefoot .appsnav{display:flex;flex-wrap:wrap;gap:6px 18px;font-weight:700}
+.sitefoot .appsnav a{min-height:44px;display:inline-flex;align-items:center}
