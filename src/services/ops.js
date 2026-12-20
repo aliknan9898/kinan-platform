@@ -243,7 +243,7 @@ function sellerStatementPdf(seller, { from, to } = {}) {
   const bal = require('./money').sellerBalance(seller.id);
   const owner = db.users.get(seller.user_id) || {};
 
-  const INK = '#172923'; const MUTED = '#55655e'; const JADE = '#4b319b'; const LINE = '#e3e9e4';
+  const INK = '#172923'; const MUTED = '#55655e'; const JADE = '#48278C'; const LINE = '#e3e9e4';
   const doc = new PDF({ title: `Kinan statement ${seller.shop_name || ''} ${per.from} to ${per.to}`, author: 'Kinan' });
   const L = 40; const R = doc.w - 40; let y;
   const header = (first) => {
@@ -349,13 +349,18 @@ function sellerStats(seller, days = 30) {
   for (const o of db.orders.all((x) => x.paid_at && x.paid_at >= t0 && !['cancelled', 'refunded'].includes(x.status))) {
     for (const l of o.lines.filter((x) => x.seller_id === seller.id)) { const s = sold.get(l.listing_id) || { units: 0, orders: new Set(), revenue: 0 }; s.units += l.qty; s.orders.add(o.id); s.revenue = money(s.revenue + l.price * l.qty); sold.set(l.listing_id, s); }
   }
+  // The same window just before, for the trend on the dashboard (sales only; cancelled and refunded orders excluded)
+  let revenuePrev = 0;
+  for (const o of db.orders.all((x) => x.paid_at && x.paid_at >= t0 - days * 86400e3 && x.paid_at < t0 && !['cancelled', 'refunded'].includes(x.status))) {
+    for (const l of o.lines.filter((x) => x.seller_id === seller.id)) revenuePrev = money(revenuePrev + l.price * l.qty);
+  }
   const perDay = {};
   for (const v of views) perDay[v.day] = (perDay[v.day] || 0) + v.n;
   const products = db.listings.all((l) => l.seller_id === seller.id && ['active', 'paused'].includes(l.status)).map((l) => {
     const vv = views.filter((v) => v.listing_id === l.id).reduce((a, v) => a + v.n, 0); const s = sold.get(l.id);
     return { id: l.id, title: l.title, views: vv, orders: s ? s.orders.size : 0, units: s ? s.units : 0, revenue: s ? s.revenue : 0, conversion: vv ? Math.round(((s ? s.orders.size : 0) / vv) * 1000) / 10 : null };
   }).sort((a, b) => b.views - a.views);
-  return { days, views: views.reduce((a, v) => a + v.n, 0), orders: new Set([...sold.values()].flatMap((s) => [...s.orders])).size, revenue: money([...sold.values()].reduce((a, s) => a + s.revenue, 0)), per_day: perDay, products, currency: config.currency };
+  return { days, views: views.reduce((a, v) => a + v.n, 0), orders: new Set([...sold.values()].flatMap((s) => [...s.orders])).size, revenue: money([...sold.values()].reduce((a, s) => a + s.revenue, 0)), revenue_prev: revenuePrev, per_day: perDay, products, currency: config.currency };
 }
 
 // ---------------- Bulk upload ----------------

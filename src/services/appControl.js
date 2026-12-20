@@ -99,7 +99,7 @@ function page(app) {
   const until = c.until ? new Date(c.until) : null;
   const when = until ? until.toISOString().slice(0, 16).replace('T', ' ') + ' UTC' : '';
   const seller = app === 'seller';
-  const color = seller ? '#4b319b' : '#036747';
+  const color = seller ? '#48278C' : '#036747';
   const logo = seller ? '/assets/logo-seller.png' : '/assets/logo-main.png';
   return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="robots" content="noindex">
 <title>${seller ? 'KINAN Seller' : 'KINAN.shop'} — back soon</title><link rel="icon" href="/assets/favicon${seller ? '-seller' : ''}-48.png" type="image/png"><link rel="stylesheet" href="/assets/fonts.css">
