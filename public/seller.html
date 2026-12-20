@@ -1741,7 +1741,7 @@ function authScreen(mode = 'in', msg = '') {
       <button class="btn">${mode === 'in' ? 'Sign in' : 'Open shop'}</button>
       ${mode === 'up' ? guideBox() : ''}
       <div class="panel stack"><b>Partner API (B2B)</b>${partnerEntry()}</div>
-      <a class="muted" href="/">Go to the Kinan store</a>
+      <a class="muted" href="/shop">Go to the Kinan store</a>
     ${mode === 'in' ? '<a class="muted small" href="/reset?app=seller">Forgot your password?</a>' : ''}</form></div>${K.footer(cfg.operator)}`;
   $$('.seg button').forEach((b) => b.onclick = () => authScreen(b.dataset.m));
   $('#af').onsubmit = async (e) => {

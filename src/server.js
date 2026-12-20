@@ -226,9 +226,10 @@ function assetVersion(name) {
 const versionAssets = (html) => html.replace(/(["'])\/assets\/([\w.-]+\.(?:css|js))\1/g, (m, q, name) => `${q}/assets/${name}?v=${assetVersion(name)}${q}`);
 
 // Static assets (CSS, JS, icons, manifests) — flat folder, no traversal
-// One introduction page per app, each in its app's colours with its download at the top. kinan.shop itself is the shop.
+// One introduction page per app, each in its app's colours with its download at the top. kinan.shop opens the Shop app's
+// introduction (the main site); the shop itself is at /shop.
 const aboutPages = new Map([
-  ['/about', 'about.html'],
+  ['', 'about.html'],
   ['/about/en', 'about-en.html'],
   ['/about/seller', 'about-seller.html'],
   ['/about/en/seller', 'about-seller-en.html'],
@@ -1973,12 +1974,18 @@ const server = http.createServer(async (req, res) => {
       return res.end(appControl.page(held.app));
     }
     if (req.method === 'GET') {
-      // The old English introduction lives with the Shop app's page now
+      // The old English introduction lives at /about/en/; /about is the main site itself now
       if (p === '/en' || p === '/en/') { res.writeHead(301, { Location: '/about/en/' + url.search, 'Cache-Control': 'public, max-age=3600' }); return res.end(); }
+      if (p === '/about' || p === '/about/') { res.writeHead(301, { Location: '/' + url.search, 'Cache-Control': 'public, max-age=3600' }); return res.end(); }
+      // Payment returns, sign-in errors, referral and install links, and searches still open the shop
+      if (p === '/' && ['order', 'login_error', 'ref', 'install', 'q'].some((key) => url.searchParams.has(key))) {
+        res.writeHead(302, { Location: '/shop' + url.search, 'Cache-Control': 'no-store' });
+        return res.end();
+      }
       const aboutPage = aboutPages.get(p.replace(/\/$/, ''));
       if (aboutPage) return page(res, aboutPage, { head: seo.siteJsonLd() });
-      // kinan.shop opens the shop itself (payment returns, sign-in errors and referral links keep their query); /shop stays for old links and the installed app
-      if (p === '/' || p === '/shop' || p === '/shop/') return page(res, 'shop.html', { stripe: true, head: seo.siteJsonLd() + `<link rel="canonical" href="${attr(config.publicBaseUrl)}/">`, body: seo.ssrList({ title: 'Kinan Shop — delivered to your door', intro: 'Shop home and kitchen, fashion, electronics, beauty, toys and gifts on Kinan. Delivered to Europe, the UK and worldwide with tracking.', limit: 60 }) });
+      // The shop lives at /shop (also the installed app's start page)
+      if (p === '/shop' || p === '/shop/') return page(res, 'shop.html', { stripe: true, head: seo.siteJsonLd() + `<link rel="canonical" href="${attr(config.publicBaseUrl)}/shop">`, body: seo.ssrList({ title: 'Kinan Shop — delivered to your door', intro: 'Shop home and kitchen, fashion, electronics, beauty, toys and gifts on Kinan. Delivered to Europe, the UK and worldwide with tracking.', limit: 60 }) });
       const catPage = p.match(/^\/c\/([a-z_]{2,20})$/);
       if (catPage) {
         const cat = shipping.CATEGORIES.find(([id]) => id === catPage[1]);
