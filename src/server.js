@@ -387,7 +387,7 @@ r('POST', '/api/auth/phone/verify', null, async ({ req, res }) => {
 // Google and Apple sign-in from the native apps (ID token from the provider's SDK → Kinan session). Off until configured.
 r('POST', '/api/auth/google/native', null, async ({ req }) => {
   throttle(clientIp(req)); const b = await readJson(req);
-  try { return await require('./nativeAuth').google({ id_token: b.id_token, lang: b.lang || reqLang(req) }); } catch (e) { if ([400, 401].includes(e.status)) recordFailure(clientIp(req)); throw e; }
+  try { return await require('./nativeAuth').google({ id_token: b.id_token, app: b.app, lang: b.lang || reqLang(req) }); } catch (e) { if ([400, 401].includes(e.status)) recordFailure(clientIp(req)); throw e; }
 });
 r('POST', '/api/auth/apple', null, async ({ req }) => {
   throttle(clientIp(req)); const b = await readJson(req);
@@ -1565,6 +1565,8 @@ r('GET', '/api/admin/users', PEOPLE, async () => admin.users().map((u) => (u.rol
 r('POST', '/api/admin/users/:id/reset-link', ['admin', 'support'], async ({ params, user }) => {
   const u = db.users.get(params.id); if (!u) throw httpError(404, 'User not found');
   if (user.role !== 'admin' && !['buyer', 'seller'].includes(u.role)) throw httpError(403, 'Only an admin can reset a staff password');
+  // Nobody but the owner may set a password on the owner's accounts (that would hand over the whole platform)
+  if ((auth.isOwner(u) || auth.ownerEmail(u.email)) && !user.owner) throw httpError(403, 'The owner account can only be reset by the owner');
   return { url: resetUrl(auth.createResetToken(u)), expires_in_minutes: 60 };
 });
 r('GET', '/api/admin/mail', ADMIN, async () => ({ enabled: mailer.enabled(), sender: mailer.sender().email, reply_to: config.mail.replyTo || null, domain: mailer.domainStatus(), recent: db.mail.all().slice(-50).reverse() }));

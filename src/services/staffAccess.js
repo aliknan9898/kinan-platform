@@ -105,4 +105,7 @@ const tabsOf = (record) => [...new Set(Object.keys(grantsOf(record)).map((id) =>
 // `key` is the section's name in design/tokens/kinan-design-tokens.json; `id` is what stored grants use.
 const catalogue = () => SECTIONS.map(({ id, key, label, label_ar, money, manage }) => ({ id, key, label, label_ar, money: Boolean(money), can_manage: manage.length > 0 }));
 
-module.exports = { SECTIONS, sanitize, grantsOf, grantFor, tabsOf, catalogue };
+/** The owner: Manage on all 20 sections (informational for the apps — the server lets the owner through everywhere). */
+const ownerGrants = () => Object.fromEntries(SECTIONS.map((s) => [s.id, 'manage']));
+
+module.exports = { SECTIONS, sanitize, grantsOf, grantFor, tabsOf, catalogue, ownerGrants };

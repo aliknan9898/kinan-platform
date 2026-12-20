@@ -10,7 +10,8 @@ class AppLocalizationsEn extends AppLocalizations {
   AppLocalizationsEn([String locale = 'en']) : super(locale);
 
   @override
-  String get errorNetwork => 'No connection. Check your internet and try again.';
+  String get errorNetwork =>
+      'No connection. Check your internet and try again.';
 
   @override
   String get errorGeneric => 'Something went wrong. Please try again.';
@@ -26,4 +27,14 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get qtyMore => 'More';
+
+  @override
+  String get noAccessTitle => 'You don’t have access to this section';
+
+  @override
+  String get noAccessBody =>
+      'Ask the owner to grant you access if you need it for your work.';
+
+  @override
+  String get noAccessBack => 'Back to my sections';
 }

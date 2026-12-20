@@ -174,6 +174,9 @@
   .bell { position:relative; } .bell details { position:relative; } .bell summary { list-style:none; cursor:pointer; } .bell summary::-webkit-details-marker { display:none; }
   .bell-btn { position:relative; display:inline-flex; align-items:center; padding-inline:10px; }
   .bell-count { position:absolute; top:-4px; inset-inline-end:-4px; min-width:18px; height:18px; padding:0 5px; border-radius:99px; background:var(--accent); color:#fff; font-size:11px; font-weight:700; line-height:18px; text-align:center; }
+  .no-access { display: grid; justify-items: center; gap: 12px; text-align: center; padding: 40px 20px; max-width: 520px; margin: 24px auto; }
+  .no-access svg { color: var(--perm-none-ink, #46544f); background: var(--perm-none, #e4e9e6); border-radius: 50%; padding: 14px; width: 68px; height: 68px; }
+  .no-access .btn { min-height: 48px; }
   .bell-count.crit { background:var(--bad); }
   .bell-menu { position:absolute; inset-inline-end:0; top:calc(100% + 6px); z-index:40; width:min(380px, calc(100vw - 24px)); max-height:70vh; overflow:auto; background:var(--card); color:var(--ink); border:1px solid var(--line); border-radius:12px; padding:10px; display:grid; gap:8px; box-shadow:0 8px 24px rgba(0,0,0,.16); }
   #app > header .bell-menu .muted { color:var(--muted); } #app > header .bell-menu b { color:var(--ink); }
@@ -322,7 +325,7 @@ async function api(path, method = 'GET', body, signal) {
   const r = await fetch(path, { method, signal, headers: { 'Content-Type': 'application/json' }, body: body ? JSON.stringify(body) : undefined, credentials: 'same-origin' });
   const j = await r.json().catch(() => null);
   if (r.status === 401) { showLogin(); throw new Error(j?.error || 'Please sign in'); }
-  if (!r.ok) throw new Error(j?.error || `${KinanLang.t('Request failed')} (HTTP ${r.status})`);
+  if (!r.ok) throw Object.assign(new Error(j?.error || `${KinanLang.t('Request failed')} (HTTP ${r.status})`), { status: r.status });
   if (j === null) throw new Error(KinanLang.t('Invalid server response'));
   return j;
 }
@@ -423,6 +426,19 @@ function hashSection() {
   const id = location.hash.replace(/^#(?:section\/)?/, '').split('/')[0];
   return sectionLabel(id) ? id : null;
 }
+/** A real Admin section in the address that this person was not granted (direct link or bookmark). */
+function deniedSection() {
+  const id = location.hash.replace(/^#(?:section\/)?/, '').split('/')[0];
+  return id && !sectionLabel(id) && ALL_TABS.some(([key]) => key === id) ? id : null;
+}
+/** The polite "No access" state (design system: shield, plain words, a way home). Never a blank page or a raw error. */
+function noAccessHtml() {
+  return `<div class="card no-access" role="status" data-no-access>
+    <svg viewBox="0 0 24 24" width="40" height="40" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l7 3v5c0 4.4-3 8.3-7 9.5-4-1.2-7-5.1-7-9.5V6z"/><path d="M4 4l16 16"/></svg>
+    <h2>${esc(KinanLang.t('You don’t have access to this section'))}</h2>
+    <p class="muted">${esc(KinanLang.t('Ask the owner to grant you access if you need it for your work.'))}</p>
+    <button class="btn" type="button" data-go="${esc(TABS[0][0])}">${esc(KinanLang.t('Back to my sections'))}</button></div>`;
+}
 const STAFF_LOGIN = ['admin', 'procurement', 'finance', 'support', 'operator', 'ly_staff'];
 const can = (roles) => {
   const allowed = roles.split(' ');
@@ -516,15 +532,23 @@ function boot(user) {
     });
   });
   window.onhashchange = () => {
+    if (deniedSection()) { showNoAccess(); return; }
     const section = hashSection() || TABS[0][0];
     if (!$('#viewtitle')) return;
     if (section !== tab) openSection(section, null, false);
     else if (section === 'libya') render();
     else if (smartImportTabs.includes(section)) focusSupplierPanel($('#view'));
   };
-  render();
+  if (deniedSection()) showNoAccess(); else render();
   ctlChip();
   bell();
+}
+function showNoAccess() {
+  ++renderSeq;
+  const v = $('#view'); if (!v) return;
+  $('#viewtitle').textContent = KinanLang.t('No access');
+  v.innerHTML = noAccessHtml();
+  v.querySelector('[data-go]').onclick = (e) => openSection(e.currentTarget.dataset.go);
 }
 
 /** Header chip: always visible when an app is paused, so nobody forgets to reopen it. */
@@ -624,6 +648,7 @@ async function render() {
   try {
     await VIEWS[tab](v);
   } catch (error) {
+    if (run === renderSeq && error.status === 403) { v.innerHTML = noAccessHtml(); return; }
     if (run === renderSeq) {
       v.innerHTML = `<div class="card"><p class="err" role="alert">${esc(error.message || KinanLang.t('Request failed'))}</p><button class="btn ghost" data-reload>Try again</button></div>`;
     }

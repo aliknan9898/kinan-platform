@@ -158,7 +158,7 @@
     'Online means Admin reported activity in the last 90 seconds.': 'متصل يعني أن لوحة الإدارة سجّلت تواجده خلال آخر 90 ثانية.',
     'Online': 'متصل', 'Offline': 'غير متصل', 'Activity log': 'سجل النشاط', 'Mailboxes': 'صناديق البريد',
     'Save mailboxes': 'حفظ صلاحيات البريد',
-    'Access to Admin sections': 'الصلاحيات في لوحة الإدارة', 'No access': 'لا وصول', 'View': 'عرض', 'Manage': 'إدارة',
+    'Access to Admin sections': 'الصلاحيات في لوحة الإدارة', 'You don\u2019t have access to this section': 'لا يوجد لديك وصول لهذا القسم', 'Ask the owner to grant you access if you need it for your work.': 'اطلب من المالك منحك الصلاحية إذا كنت تحتاجها لعملك.', 'Back to my sections': 'العودة إلى أقسامي', 'No access': 'لا وصول', 'View': 'عرض', 'Manage': 'إدارة',
     'Save access': 'حفظ الصلاحيات', 'Custom access': 'صلاحيات مخصّصة',
     'Nothing is open until you choose it. View: read only. Manage: read and act. Sections marked Money move or show money.': 'لا يُفتح أي قسم حتى تختاره. عرض فقط: قراءة دون تعديل. عرض وتنفيذ: قراءة واتخاذ إجراءات. الأقسام المعلّمة بـ «المال» تحرّك المال أو تعرضه.', 'Suspend access': 'إيقاف الوصول', 'Reactivate': 'إعادة التفعيل',
     'No employee accounts yet.': 'لا توجد حسابات موظفين بعد.', 'Employee created.': 'تم إنشاء حساب الموظف.',

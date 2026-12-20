@@ -2,10 +2,12 @@
 // Proprietary and confidential. See LICENSE.
 'use strict';
 /**
- * Sign-in from the Kinan Shop iPhone / Android apps with Google and with Apple.
+ * Sign-in from the KINAN native apps (Shop, Seller, Ship, Admin) with Google, and from the Shop app with Apple.
  * The app signs in with the provider's own SDK and sends Kinan the ID token; Kinan checks the token's signature against
  * the provider's published keys (JWKS), its issuer, audience (our app ids), expiry and, for Apple, the nonce — then
- * signs the customer in with a normal Kinan session (Bearer token). Customers only (the Seller Center stays on the web).
+ * signs the person in with a normal Kinan session (Bearer token). The body's `app` picks that app's account rules:
+ * Seller signs existing sellers in only, Admin accepts only the owner's allowlisted Gmail (staff use passwords), and the
+ * owner (OWNER_EMAIL, Google-verified) reaches the same single identity from every app.
  *
  * Off until configured:
  *   Google: GOOGLE_IOS_CLIENT_ID and/or GOOGLE_ANDROID_CLIENT_ID (GOOGLE_CLIENT_ID, the web client, is accepted too)
@@ -22,7 +24,8 @@ const APPLE_JWKS = 'https://appleid.apple.com/auth/keys';
 const APPLE_ISS = 'https://appleid.apple.com';
 const LANGS = ['en', 'ar', 'fr', 'de', 'it', 'es'];
 
-const googleAudiences = () => [process.env.GOOGLE_IOS_CLIENT_ID, process.env.GOOGLE_ANDROID_CLIENT_ID, config.googleClientId].map((x) => String(x || '').trim()).filter(Boolean);
+// Each may list several ids (comma-separated): every KINAN app (Shop, Seller, Ship, Admin) has its own iOS client id.
+const googleAudiences = () => [process.env.GOOGLE_IOS_CLIENT_ID, process.env.GOOGLE_ANDROID_CLIENT_ID, config.googleClientId].flatMap((x) => String(x || '').split(',')).map((x) => x.trim()).filter(Boolean);
 const googleEnabled = () => Boolean(process.env.GOOGLE_IOS_CLIENT_ID || process.env.GOOGLE_ANDROID_CLIENT_ID);
 const appleAudiences = () => [process.env.APPLE_BUNDLE_ID, process.env.APPLE_SERVICE_ID].map((x) => String(x || '').trim()).filter(Boolean);
 const appleEnabled = () => Boolean(process.env.APPLE_BUNDLE_ID);
@@ -63,12 +66,14 @@ async function verifyJwt(token, { jwksUrl, issuers, audiences }, now = Date.now(
 const verified = (v) => v === true || v === 'true';
 
 // ---------- Google ----------
-async function google({ id_token, lang } = {}) {
+// The native app that asks: its Google account rules (see src/googleAuth.js APPS). Unknown or missing → the Shop app.
+const NATIVE_APPS = { shop: 'shop', seller: 'seller_app', ship: 'ship', admin: 'admin' };
+async function google({ id_token, app, lang } = {}) {
   if (!googleEnabled()) throw httpError(503, 'Google sign-in for the app is not set up yet');
   const c = await verifyJwt(id_token, { jwksUrl: GOOGLE_JWKS, issuers: ['accounts.google.com', 'https://accounts.google.com'], audiences: googleAudiences() });
   if (!c.email || !verified(c.email_verified)) throw httpError(403, 'Your Google email address is not verified');
   // Same rules as the website's Google sign-in (owner protection, linking an existing customer account by email)
-  const u = require('./googleAuth')._upsertUser(c, 'shop', LANGS.includes(lang) ? lang : null);
+  const u = require('./googleAuth')._upsertUser(c, NATIVE_APPS[app] || 'shop', LANGS.includes(lang) ? lang : null);
   return session(u);
 }
 

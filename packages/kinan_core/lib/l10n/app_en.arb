@@ -4,5 +4,8 @@
   "retry": "Try again",
   "ddpIncluded": "Duties & taxes included",
   "qtyLess": "Fewer",
-  "qtyMore": "More"
+  "qtyMore": "More",
+  "noAccessTitle": "You don’t have access to this section",
+  "noAccessBody": "Ask the owner to grant you access if you need it for your work.",
+  "noAccessBack": "Back to my sections"
 }

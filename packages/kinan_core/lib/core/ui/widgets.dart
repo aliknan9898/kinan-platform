@@ -9,6 +9,7 @@ import '../error/api_exception.dart';
 import '../money/money.dart';
 import '../theme/app_colors.dart';
 import '../theme/app_theme.dart';
+import '../theme/kinan_tokens.g.dart';
 import 'kinan_icons.dart';
 import 'kinan_ui.dart';
 
@@ -104,6 +105,61 @@ class ErrorView extends StatelessWidget {
       actionLabel: t.retry,
       onAction: onRetry,
       primaryAction: true,
+    );
+  }
+}
+
+/// True when the server refused the request for lack of access (HTTP 403).
+bool isForbidden(Object? error) => error is ApiException && error.kind == ApiErrorKind.forbidden;
+
+/// Staff "No access" state (design system: neutral gray shield, never green, plain words, a way back) for a section
+/// the employee was not granted — shown for a hidden section reached by a deep link and for any 403 answer.
+class NoAccessView extends StatelessWidget {
+  const NoAccessView({super.key, this.onBack});
+
+  /// Back to a section the employee can open (usually their first granted one).
+  final VoidCallback? onBack;
+
+  @override
+  Widget build(BuildContext context) {
+    final k = context.k;
+    final type = KinanType.of(context);
+    final t = lookupAppLocalizations(Localizations.localeOf(context));
+    final gray = k.dark ? KinanDarkTokens.permissionNoAccess : KinanLightTokens.permissionNoAccess;
+    final grayInk = k.dark ? KinanDarkTokens.permissionNoAccessInk : KinanLightTokens.permissionNoAccessInk;
+    return Center(
+      child: SingleChildScrollView(
+        padding: const EdgeInsetsDirectional.symmetric(horizontal: 24, vertical: 48),
+        child: Semantics(
+          container: true,
+          liveRegion: true,
+          child: Column(
+            key: const Key('state.noAccess'),
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              DecoratedBox(
+                decoration: BoxDecoration(color: gray, shape: BoxShape.circle),
+                child: Padding(
+                  padding: const EdgeInsets.all(16),
+                  child: Icon(Icons.shield_outlined, size: 36, color: grayInk),
+                ),
+              ),
+              const SizedBox(height: 16),
+              Text(t.noAccessTitle, textAlign: TextAlign.center, style: type.h3),
+              const SizedBox(height: 8),
+              Text(
+                t.noAccessBody,
+                textAlign: TextAlign.center,
+                style: type.body(color: k.muted),
+              ),
+              if (onBack != null) ...[
+                const SizedBox(height: 20),
+                KButton(key: const Key('noAccess.back'), label: t.noAccessBack, onPressed: onBack, variant: KButtonVariant.primary),
+              ],
+            ],
+          ),
+        ),
+      ),
     );
   }
 }
