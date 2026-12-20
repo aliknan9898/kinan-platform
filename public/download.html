@@ -1,6 +1,6 @@
 <!doctype html>
 <!-- Copyright (c) 2026 Ali Almadhoun Mohammed Kinan. All rights reserved. Proprietary — see LICENSE. -->
-<html lang="en" dir="ltr" data-langs="en ar" data-app-page="{{key}}">
+<html lang="en" data-portal="shop" data-page="download" dir="ltr" data-langs="en ar" data-app-page="{{key}}">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
@@ -52,6 +52,8 @@
   .store.mine { outline: 3px solid var(--jade); outline-offset: 2px; }
   @media (max-width: 360px) { .stores { grid-template-columns: 1fr; } }
 </style>
+
+<link rel="stylesheet" href="/assets/kinan-v2.css">
 </head>
 <body>
 <div class="wrap">
@@ -99,6 +101,14 @@
       <div class="link"><span class="u"></span> · <button class="copy" type="button">Copy link</button></div>
     </article>
 <!--/app:ship-->
+<!--app:admin-->
+    <article class="panel app">
+      <div class="head"><img src="/assets/logo-admin.png" alt=""><h2>Kinan Admin</h2></div>
+      <a class="btn block" href="/admin" data-app="/admin">Admin</a>
+      <div class="stores"><a hidden data-os-link="android" data-app-key="admin">Android</a><a hidden data-os-link="ios" data-app-key="admin">iPhone</a></div>
+      <div class="link"><span class="u"></span> · <button class="copy" type="button">Copy link</button></div>
+    </article>
+<!--/app:admin-->
   </section>
 
   <section class="panel stack">
@@ -136,7 +146,7 @@
 (function () {
   var $ = K.$, $$ = K.$$;
   var app = document.documentElement.getAttribute('data-app-page');
-  $('#brand').innerHTML = app === 'seller' ? K.brand('Seller') : app === 'ship' ? '<a class="brand" href="/ship"><img class="brand-mark" src="/assets/logo-ship.png" width="32" height="32" alt=""><span dir="ltr" data-no-tr>KINAN Ship</span></a>' : K.brand();
+  $('#brand').innerHTML = app === 'admin' ? '<img width="40" src="/assets/logo-admin.png" alt="KINAN Admin">' : app === 'seller' ? K.brand('Seller') : app === 'ship' ? '<a class="brand" href="/ship"><img class="brand-mark" src="/assets/logo-ship.png" width="32" height="32" alt=""><span dir="ltr" data-no-tr>KINAN Ship</span></a>' : K.brand();
   $('#foot').innerHTML = K.footer();
   // Full links shown under each app, ready to share
   $$('.app').forEach(function (card) {
@@ -178,7 +188,7 @@
     var links = c.app_links || {};
     $$('[data-os-link]').forEach(function (a) {
       var u = links[a.dataset.appKey + '_' + a.dataset.osLink];
-      if (u) { a.href = u; if (/\.apk(\?|$)/i.test(u)) a.setAttribute('download', ''); }
+      if (u) { a.hidden = false; a.href = u; if (/\.apk(\?|$)/i.test(u)) a.setAttribute('download', ''); }
     });
   }).catch(function () {});
 })();

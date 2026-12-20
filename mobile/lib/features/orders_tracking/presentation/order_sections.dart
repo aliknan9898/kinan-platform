@@ -32,13 +32,6 @@ class OrderSections extends ConsumerWidget {
     final o = order;
     final ended = ['cancelled', 'refunded'].contains(o.status);
     final active = !ended && o.status != 'pending_payment';
-    final steps = {
-      'paid': t.journeyPaid,
-      'procuring': t.journeyPrep,
-      if (!o.allDirect) ...{'awaiting_parcels': t.journeyCheck, 'ready_to_ship': t.journeyPacked},
-      'shipped': o.allDirect ? t.journeyDirect : t.journeySent,
-      'delivered': t.statusDelivered,
-    };
     final dates = MaterialLocalizations.of(context);
     final numbers = {
       if (o.number != null) o.number!,
@@ -79,32 +72,7 @@ class OrderSections extends ConsumerWidget {
                 ),
             ]
           : [
-              if (active)
-                KPanel(
-                  child: Column(
-                    children: [
-                      for (final (i, s) in steps.entries.indexed)
-                        Builder(
-                          builder: (context) {
-                            final date =
-                                o.timeline[s.key] ??
-                                o.timeline['status:${s.key}'] ??
-                                (s.key == 'procuring' ? o.timeline['procure_started'] : null);
-                            return Row(
-                              children: [
-                                Icon(
-                                  date != null || i <= steps.keys.toList().indexOf(o.status) ? Icons.check_circle : Icons.circle_outlined,
-                                  color: context.k.jade,
-                                ),
-                                Expanded(child: Text(s.value)),
-                                if (date != null) Text(dates.formatShortDate(date.toLocal())),
-                              ],
-                            );
-                          },
-                        ),
-                    ],
-                  ),
-                ),
+              if (active) MarketplaceProgress(o.status, timeline: o.timeline, direct: o.allDirect),
               for (final d in o.direct)
                 KPanel(
                   child: Column(
@@ -339,5 +307,65 @@ class _ComposeState extends ConsumerState<_Compose> {
               form,
             ],
           );
+  }
+}
+
+class MarketplaceProgress extends StatelessWidget {
+  const MarketplaceProgress(this.status, {super.key, this.timeline = const {}, this.direct = false});
+  final String status;
+  final Map<String, DateTime?> timeline;
+  final bool direct;
+  @override
+  Widget build(BuildContext context) {
+    final t = AppLocalizations.of(context);
+    if (['pending_payment', 'cancelled', 'refunded'].contains(status)) return const SizedBox.shrink();
+    final labels = [t.marketStage0, t.marketStage1, t.marketStage2, t.marketStage3, t.marketStage4, t.marketStage5];
+    const keys = ['paid', 'purchasing', 'at_warehouse', 'shipped', 'out_for_delivery', 'delivered'];
+    const aliases = {'procuring': 'purchasing', 'awaiting_parcels': 'purchasing', 'ready_to_ship': 'at_warehouse'};
+    final at = keys.indexOf(aliases[status] ?? status);
+    return KPanel(
+      child: Column(
+        children: [
+          for (final (i, key) in keys.indexed)
+            Builder(
+              builder: (context) {
+                final date =
+                    timeline[key] ??
+                    timeline['status:$key'] ??
+                    (i == 1
+                        ? timeline['procure_started']
+                        : i == 2
+                        ? timeline['status:ready_to_ship']
+                        : null);
+                final skipped = direct && i == 2;
+                final complete = !skipped && (date != null || i <= at);
+                return Padding(
+                  padding: const EdgeInsets.symmetric(vertical: 6),
+                  child: Semantics(
+                    selected: i == at,
+                    child: Row(
+                      children: [
+                        Icon(
+                          skipped
+                              ? Icons.remove
+                              : complete
+                              ? Icons.check_circle
+                              : Icons.circle_outlined,
+                          color: context.k.ink,
+                        ),
+                        const SizedBox(width: 10),
+                        Expanded(
+                          child: Text(labels[i], style: TextStyle(fontWeight: i == at ? FontWeight.bold : FontWeight.normal)),
+                        ),
+                        if (date != null && !skipped) Text(MaterialLocalizations.of(context).formatShortDate(date.toLocal())),
+                      ],
+                    ),
+                  ),
+                );
+              },
+            ),
+        ],
+      ),
+    );
   }
 }

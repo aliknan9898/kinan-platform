@@ -37,7 +37,7 @@ function trackResult(t) {
     ${p.number ? `<div class="small">${esc(p.carrier || KinanLang.t('Carrier'))} · <bdi dir="ltr"><b>${esc(p.number)}</b></bdi>${p.url ? ` · <a href="${esc(p.url)}" target="_blank" rel="noopener">${esc(KinanLang.t('Carrier tracking'))}</a>` : ''}</div>` : `<div class="small muted">${esc(KinanLang.t('A tracking number appears here when the parcel leaves.'))}</div>`}
     ${p.track ? K.journey(p.track, { key: p.number && t.ref + ':' + p.number }) : ''}</div>`;
   return `<section class="stack" style="max-width:720px;margin-top:16px">
-    <div class="panel stack" style="gap:8px"><div class="row between"><h2 tabindex="-1">${esc(KinanLang.t('Order'))} <bdi dir="ltr">${esc(t.ref)}</bdi></h2>${pill(t.status_label, cls)}</div>
+    <div class="panel stack" style="gap:8px"><div class="row between"><h2 tabindex="-1">${esc(KinanLang.t('Order'))} <bdi dir="ltr">${esc(t.ref)}</bdi></h2>${pill(t.status_label, cls)}</div>${orderMilestones(t.status,t.all_direct)}
       <p class="muted small">${esc(KinanLang.t('Placed'))} ${date(t.placed_at)} · ${t.items} ${esc(KinanLang.t(t.items === 1 ? 'item' : 'items'))}</p>
       <div class="nextstep"><div><b>${esc(KinanLang.t('What happens next'))}</b><div class="small">${esc(KinanLang.t(t.next))}</div></div></div>
       <ul class="small" style="margin:0;padding-inline-start:18px">${t.lines.map((l) => `<li dir="auto">${esc(l.title)} × ${l.qty}</li>`).join('')}</ul></div>
@@ -148,7 +148,7 @@ async function orderDetail(id) {
   $('#view').innerHTML = `<div class="pagehead"><div><a class="back" href="#/orders">${ICONS.back} Orders</a><h1 style="margin-top:6px">Order ${esc(o.id.slice(-8).toUpperCase())}</h1><p class="muted">Placed ${date(o.created_at)}</p></div>${pill(label, cls)}</div>
     <div class="two"><div class="stack-lg">
       ${o.status === 'pending_payment' ? `<div class="panel row between"><span>This order is waiting for payment.</span><a class="btn" href="#/pay/${esc(o.id)}">Pay now</a></div>` : ''}
-      <div id="ordpush"></div>
+      ${orderMilestones(o.status,o.all_direct)}<div id="ordpush"></div>
       ${(() => { const per = cfg?.points?.per_unit || 0; const pts = Math.floor(Math.max(0, (o.subtotal || 0) - (o.discount || 0)) * per); if (!per || !pts || ['pending_payment', 'cancelled', 'refunded'].includes(o.status)) return ''; return o.status === 'delivered' ? `<div class="panel row"><span>★ ${KinanLang.t('This order earned you')} <b>${pts.toLocaleString()}</b> ${KinanLang.t('Kinan points')}</span><a class="btn ghost sm" href="#/points">${KinanLang.t('Your points')}</a></div>` : `<div class="panel row"><span>⏳ ${KinanLang.t('You will earn')} <b>${pts.toLocaleString()}</b> ${KinanLang.t('Kinan points when this order is delivered')}</span></div>`; })()}
       ${(o.direct || []).map((d) => `<div class="panel stack"><div class="row between"><h3>${o.all_direct ? 'Delivery' : 'Separate parcel'}</h3>${pill(d.label, ['AE_SHIPPED', 'AE_DELIVERED'].includes(d.status) ? 'ok' : 'warn')}</div>
         <div class="muted small">${d.items.map(esc).join(' · ')}</div>

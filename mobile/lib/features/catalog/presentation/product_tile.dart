@@ -7,6 +7,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../../core/money/money.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_theme.dart';
+import '../../../core/ui/duty_badge.dart';
 import '../../../core/ui/kinan_ui.dart';
 import '../../../core/ui/widgets.dart';
 import '../../../l10n/app_localizations.dart';
@@ -61,7 +62,7 @@ class ProductTile extends ConsumerWidget {
           mainAxisSize: MainAxisSize.min,
           children: [
             AspectRatio(
-              aspectRatio: 1,
+              aspectRatio: 4 / 5,
               child: Stack(
                 fit: StackFit.expand,
                 children: [
@@ -88,6 +89,7 @@ class ProductTile extends ConsumerWidget {
                     overflow: TextOverflow.ellipsis,
                     style: type.body(size: 14, height: 1.35, color: k.ink),
                   ),
+                  if (product.taxesIncluded) const DutyBadge(),
                   if (product.dealPct != null && product.wasPrice != null)
                     Text.rich(
                       TextSpan(
@@ -257,13 +259,18 @@ class ProductGridSkeleton extends StatelessWidget {
 
 /// `.xstrip`: a horizontal row of cards (aisles, deals, recently viewed), about 42% of the width each on phones.
 class ProductStrip extends StatelessWidget {
-  const ProductStrip({super.key, required this.products});
+  const ProductStrip({super.key, required this.products, this.compact = false});
+  final bool compact;
   final List<ProductCard> products;
 
   @override
   Widget build(BuildContext context) => LayoutBuilder(
     builder: (context, c) {
-      final w = c.maxWidth >= 760 ? 200.0 : (c.maxWidth * .42).clamp(150.0, 260.0);
+      final w = compact
+          ? 152.0
+          : c.maxWidth >= 760
+          ? 200.0
+          : (c.maxWidth * .42).clamp(150.0, 260.0);
       return SingleChildScrollView(
         scrollDirection: Axis.horizontal,
         padding: const EdgeInsetsDirectional.only(top: 4, bottom: 8),

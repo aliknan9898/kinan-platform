@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en" dir="ltr" data-langs="en ar">
+<html lang="en" data-portal="admin" data-page="warehouse-libya" dir="ltr" data-langs="en ar">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Libya receiving</title>
@@ -9,9 +9,11 @@
 body{margin:2rem auto;padding:0 1rem;max-width:48rem;font:1rem system-ui} input,button{font:inherit;padding:.5rem;margin:.25rem} input[type=number]{width:5rem} #label{direction:ltr;text-align:center}
 @media print{body>*{display:none} #label{display:block} #print{display:none}}
 </style>
-<h1>Libya receiving</h1>
+<link rel="stylesheet" href="/assets/kinan-v2.css">
+
+<script src="/assets/theme.js"></script><img src="/assets/logo-admin.png" alt="KINAN" width="56"><h1>Libya receiving</h1>
 <a href="/admin#section/libya">Libya shipping</a>
-<form id="scan">
+<a class="btn" href="/auth/google?app=libya">Continue with Google</a><form id="scan">
 <label for="code">Scan or type tracking number</label>
 <input id="code" dir="ltr" required maxlength="100" autofocus>
 <button>Search</button>

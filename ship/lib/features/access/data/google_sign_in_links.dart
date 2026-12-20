@@ -5,6 +5,8 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:math';
 
+import 'package:app_links/app_links.dart';
+import 'package:flutter/foundation.dart';
 import 'package:crypto/crypto.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
@@ -17,6 +19,7 @@ abstract interface class SignInLinks {
 }
 
 class ChannelSignInLinks implements SignInLinks {
+  final AppLinks? _ios = defaultTargetPlatform == TargetPlatform.iOS ? AppLinks() : null;
   ChannelSignInLinks() {
     _channel.setMethodCallHandler((call) async {
       final link = call.method == 'link' && call.arguments is String ? Uri.tryParse(call.arguments as String) : null;
@@ -30,15 +33,16 @@ class ChannelSignInLinks implements SignInLinks {
   @override
   Future<Uri?> initialLink() async {
     try {
+      if (_ios != null) return await _ios.getInitialLink();
       final s = await _channel.invokeMethod<String>('initialLink');
       return s == null ? null : Uri.tryParse(s);
     } on MissingPluginException {
-      return null; // iOS: no link hand-over yet
+      return null;
     }
   }
 
   @override
-  Stream<Uri> get links => _links.stream;
+  Stream<Uri> get links => _ios?.uriLinkStream ?? _links.stream;
 }
 
 /// PKCE (RFC 7636): the verifier stays in the Keychain / Keystore for the 10 minutes a Google sign-in may take (the

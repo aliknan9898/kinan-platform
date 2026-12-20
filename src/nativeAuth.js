@@ -69,7 +69,7 @@ async function google({ id_token, lang } = {}) {
   if (!c.email || !verified(c.email_verified)) throw httpError(403, 'Your Google email address is not verified');
   // Same rules as the website's Google sign-in (owner protection, linking an existing customer account by email)
   const u = require('./googleAuth')._upsertUser(c, 'shop', LANGS.includes(lang) ? lang : null);
-  return session(u);
+  return session(u, c.sub);
 }
 
 // ---------- Apple ----------
@@ -103,8 +103,8 @@ async function apple({ identity_token, nonce, name, authorization_code, lang } =
   return session(u);
 }
 
-function session(u) {
-  const { token, user } = createSession(db.users.get(u.id));
+function session(u, verifiedSubject) {
+  const { token, user } = createSession(db.users.get(u.id), verifiedSubject);
   return { token, user };
 }
 

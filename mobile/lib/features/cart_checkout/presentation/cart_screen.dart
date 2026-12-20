@@ -8,6 +8,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../../core/money/money.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_theme.dart';
+import '../../../core/ui/duty_badge.dart';
 import '../../../core/ui/kinan_ui.dart';
 import '../../../core/ui/shell_tab.dart';
 import '../../../core/ui/widgets.dart';
@@ -209,6 +210,7 @@ class _CartBody extends ConsumerWidget {
                 ),
                 strong: true,
               ),
+              if (e?.taxesIncluded == true && !estimate.isLoading) const DutyBadge(),
               if (e != null && e.groups.isNotEmpty) _DeliveryGroups(estimate: e, lines: lines),
               if (blocked)
                 Container(

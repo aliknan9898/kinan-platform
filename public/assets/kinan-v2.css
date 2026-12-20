@@ -1,0 +1,99 @@
+@import url("/assets/fonts.css");
+:root:root:not([data-theme="dark"]) {
+  --bg: #f8f9f7;
+  --paper: #f8f9f7;
+  --surface: #ffffff;
+  --card: #ffffff;
+  --surface-2: #f0f3f1;
+  --soft: #f5f2ea;
+  --ink: #172923;
+  --ink2: #32443e;
+  --muted: #52605b;
+  --line: #dce3df;
+  --control: #7a8982;
+  --danger: #c0261d;
+  --bad: #c0261d;
+  --jade: #036747;
+  --jade-soft: #e8f3ec;
+  --on-jade: #ffffff;
+  --jade-text: #036747;
+  --denied: #e4e9e6;
+  --denied-ink: #46544f;
+  color-scheme: light;
+}
+:root:root:not([data-theme="dark"])[data-portal="seller"] { --jade:#48278C; --jade-text:#48278C; --on-jade:white; --action:#48278C; }
+:root:root:not([data-theme="dark"])[data-portal="ship"] { --jade:#10264D; --jade-text:#10264D; --on-jade:white; --action:#10264D; }
+:root:root:not([data-theme="dark"])[data-portal="admin"] { --jade:#172923; --jade-text:#172923; --on-jade:white; --action:#172923; }
+:root:root[data-theme="dark"] {
+  --bg: #0b1210;
+  --paper: #0b1210;
+  --surface: #121c19;
+  --card: #121c19;
+  --surface-2: #192622;
+  --soft: #171d18;
+  --ink: #f1f5f3;
+  --ink2: #cbd5d0;
+  --muted: #9cb0a8;
+  --line: #253630;
+  --control: #6b8279;
+  --danger: #c0261d;
+  --bad: #ff857d;
+  --jade: #0b7d57;
+  --jade-soft: #142e24;
+  --on-jade: #ffffff;
+  --jade-text: #4ed6a3;
+  --denied: #2a3833;
+  --denied-ink: #cbd5d0;
+  color-scheme: dark;
+}
+:root:root[data-theme="dark"][data-portal="seller"] { --jade:#5e38ab; --jade-text:#b399ec; --on-jade:white; --action:#5e38ab; }
+:root:root[data-theme="dark"][data-portal="ship"] { --jade:#1c3f7a; --jade-text:#7ba9f2; --on-jade:white; --action:#1c3f7a; }
+:root:root[data-theme="dark"][data-portal="admin"] { --jade:#2b453c; --jade-text:#d4dfd9; --on-jade:white; --action:#2b453c; }
+@media screen {
+  html[data-portal] body {
+    background-color:var(--bg); color:var(--ink);
+    font-family:"Instrument Sans","IBM Plex Sans Arabic",sans-serif;
+    font-variant-numeric:tabular-nums;
+  }
+  [data-portal] :is(button,input,select,textarea) {font-family:inherit;font-variant-numeric:tabular-nums}
+  [data-portal] :is(h1,h2,.kpi b) {font-family:"Bricolage Grotesque","IBM Plex Sans Arabic",sans-serif;line-height:1.35}
+  [data-portal] :is(button,.btn,select,input:not([type=checkbox],[type=radio],[type=hidden],[type=range],[type=color])) {min-block-size:48px}
+  [data-portal] :is(input:not([type=checkbox],[type=radio]),select,textarea) {border-color:var(--control)}
+  [data-portal] :is(button,a,input,select,summary,textarea):focus-visible {outline:3px solid var(--jade-text);outline-offset:3px;box-shadow:0 0 0 3px var(--surface)}
+  [data-portal] :is(.panel,.kpi,section.card) {border-radius:16px;background-color:var(--surface);border:1px solid var(--line)}
+  [data-portal] .btn.danger:not(.ghost) {background:var(--danger);color:white}
+  [data-page=admin] .kpi {padding:18px;display:grid;gap:8px}
+  [data-page=admin] .kpi b {font-size:clamp(20px,2vw,28px)}
+  [data-page=admin] .nav-group summary {min-height:48px}
+  [data-page=shop] .grid .card .ph {aspect-ratio:4/5}
+  [data-page=shop] .grid .card {border-radius:16px;overflow:hidden}
+  .kn-ddp,.kn-money {display:inline-flex;align-items:center;width:fit-content;padding:4px 9px;border-radius:20px;font-size:13px;font-weight:700;background:#ffbd00;color:#172923;line-height:1.55}
+  [data-page^=warehouse] :is(.scan,.queue-tools,#scan,#receipt,.card) :is(input,button,select) {min-height:64px;font-size:18px}
+  [data-page^=warehouse] :is(.scan input.wide,#code) {min-height:72px;max-width:100%;border:2px solid var(--jade-text);border-radius:12px;padding-inline:14px;box-sizing:border-box}
+  [data-page=warehouse-libya] :is(#scan,#receipt) {background:var(--surface);padding:20px;margin-block:20px;border-radius:16px}
+  [data-page=warehouse-libya] button {background:var(--jade);color:white;border:0;border-radius:12px;padding-inline:20px}
+  .kn-access {min-inline-size:min(320px,74vw)}
+  .kn-access summary {cursor:pointer;padding:14px 0}
+  .kn-access fieldset {margin-block:12px;display:flex;flex-wrap:wrap;gap:4px;border:0;border-block-start:1px solid var(--line)}
+  .kn-access label {flex:1;display:flex;align-items:center;justify-content:center;min-height:48px;border-radius:10px;border:1px solid var(--control);padding-inline:6px;cursor:pointer}
+  .kn-access label:has(:checked) {background:var(--jade);color:white}
+  .kn-access label:first-of-type:has(:checked) {background:var(--denied);color:var(--denied-ink);border-color:currentColor;accent-color:slategray}
+  .kn-access label:nth-of-type(2):has(:checked) {background:var(--jade-soft);color:var(--jade-text)}
+  @media(min-width:1000px){[data-page=shop] .grid:has(>.card[data-pid]) {grid-template-columns:repeat(4,minmax(0,1fr))}}
+  @media(prefers-reduced-motion:reduce){[data-portal] * {scroll-behavior:auto;transition-duration:0s;animation-iteration-count:1}}
+}
+@media screen {
+  [data-page=admin] #staff-create {display:grid;gap:14px}
+  [data-page=admin] #staff-create>label {display:grid;gap:6px;min-width:0}
+  [data-page=admin] #staff-create>label input {width:100%;min-width:0;box-sizing:border-box}
+  [data-page=admin] #staff-create>fieldset {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr));min-inline-size:0;border-radius:12px}
+  [data-page=admin] #staff-create>fieldset label {display:flex;align-items:center;gap:8px;min-block-size:48px;direction:ltr}
+  [data-page=admin] .kn-access {min-inline-size:0}
+  [data-page=admin] .kn-access fieldset {min-inline-size:0;padding:10px 0}
+  [data-page=admin] .kn-access summary {min-height:48px;box-sizing:border-box}
+  .kn-steps {display:grid;gap:8px;padding:18px;background:var(--surface);border:1px solid var(--line);border-radius:16px;list-style:none}
+  .kn-steps li {display:flex;align-items:center;gap:10px;color:var(--muted)}
+  .kn-steps b {display:grid;place-items:center;inline-size:26px;block-size:26px;border-radius:50%;background:var(--jade-soft);color:var(--jade-text)}
+  .kn-steps [aria-current] {font-weight:700;color:var(--ink)}
+  .kn-steps [aria-current] b {background:var(--jade);color:var(--on-jade)}
+}

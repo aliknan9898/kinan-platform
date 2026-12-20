@@ -168,7 +168,12 @@ void main() {
     await tester.tap(find.byKey(const Key('orders.ord_abcdef123456')));
     await tester.pumpAndSettle();
     for (final label in [
-      'Order confirmed',
+      'Paid',
+      'Purchasing',
+      'At warehouse',
+      'Shipped',
+      'Out for delivery',
+      'Delivered',
       'Separate parcel',
       'Track parcel',
       'Stored in our warehouse',

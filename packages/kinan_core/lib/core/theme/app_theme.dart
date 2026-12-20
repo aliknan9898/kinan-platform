@@ -18,8 +18,8 @@ abstract final class AppSpacing {
   static const tapTarget = 48.0;
 
   /// `.btn` min-height 42 (website); `.btn.sm` 34. Touch targets stay ≥ 48 through padding around them.
-  static const buttonHeight = 42.0;
-  static const buttonHeightSmall = 34.0;
+  static const buttonHeight = 48.0;
+  static const buttonHeightSmall = 48.0;
 
   /// `.wrap` side padding.
   static const page = 16.0;
@@ -123,6 +123,7 @@ abstract final class AppTheme {
       onInverseSurface: k.paper,
     );
     final side = BorderSide(color: k.line);
+    final control = BorderSide(color: k.dark ? const Color(0xFF6B8279) : const Color(0xFF7A8982));
     const buttonShape = RoundedRectangleBorder(borderRadius: AppRadius.md);
     const buttonPadding = EdgeInsetsDirectional.symmetric(horizontal: 16, vertical: 10);
     const minButton = Size(0, AppSpacing.buttonHeight);
@@ -217,8 +218,8 @@ abstract final class AppTheme {
         hintStyle: t.body(color: k.muted),
         labelStyle: t.body(size: 13, weight: FontWeight.w600, color: k.ink2),
         floatingLabelBehavior: FloatingLabelBehavior.never,
-        border: OutlineInputBorder(borderRadius: AppRadius.md, borderSide: side),
-        enabledBorder: OutlineInputBorder(borderRadius: AppRadius.md, borderSide: side),
+        border: OutlineInputBorder(borderRadius: AppRadius.md, borderSide: control),
+        enabledBorder: OutlineInputBorder(borderRadius: AppRadius.md, borderSide: control),
         focusedBorder: OutlineInputBorder(
           borderRadius: AppRadius.md,
           borderSide: BorderSide(color: k.jade),

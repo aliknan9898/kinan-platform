@@ -13,6 +13,7 @@ import '../../../core/ui/widgets.dart';
 import '../../../l10n/app_localizations.dart';
 import '../../auth/auth_module.dart';
 import '../../catalog/catalog_module.dart';
+import '../../../core/ui/duty_badge.dart';
 import '../../../core/ui/kinan_ui.dart';
 import '../../account_compliance/account_compliance_module.dart';
 import '../../account_compliance/domain/account_profile.dart';
@@ -101,6 +102,7 @@ class _CheckoutFormState extends ConsumerState<_CheckoutForm> {
 
   DeliveryEstimate? _estimate;
   bool _estimating = false;
+  int _requestId = 0;
   bool _working = false;
 
   /// One key per (cart, address, currency): a retry after an error re-sends the same key, so the backend returns the
@@ -142,14 +144,18 @@ class _CheckoutFormState extends ConsumerState<_CheckoutForm> {
   Future<void> _estimateDelivery() async {
     final lines = ref.read(cartControllerProvider).lines;
     if (lines.isEmpty || !mounted) return;
-    setState(() => _estimating = true);
+    final requestId = ++_requestId;
+    setState(() {
+      _estimating = true;
+      _estimate = null;
+    });
     try {
       final e = await ref.read(deliveryEstimateRepositoryProvider).estimate(lines, countryCode: _country, currency: _currency);
-      if (mounted) setState(() => _estimate = e);
+      if (mounted && requestId == _requestId) setState(() => _estimate = e);
     } catch (_) {
-      if (mounted) setState(() => _estimate = null);
+      if (mounted && requestId == _requestId) setState(() => _estimate = null);
     } finally {
-      if (mounted) setState(() => _estimating = false);
+      if (mounted && requestId == _requestId) setState(() => _estimating = false);
     }
   }
 
@@ -329,6 +335,7 @@ class _CheckoutFormState extends ConsumerState<_CheckoutForm> {
                                       : PriceText(e.displayFee),
                               ],
                             ),
+                            if (!_estimating && e?.taxesIncluded == true) const DutyBadge(),
                             if (window != null) ...[
                               const SizedBox(height: AppSpacing.xs),
                               Text(

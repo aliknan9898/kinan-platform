@@ -25,6 +25,7 @@ class ProductCard {
     this.eta,
     this.shipsFrom,
     this.shipPending = false,
+    this.taxesIncluded = false,
   });
 
   final String id;
@@ -55,6 +56,7 @@ class ProductCard {
 
   /// Shipping for this product is still being worked out (`ship_pending`): the list re-checks prices.
   final bool shipPending;
+  final bool taxesIncluded;
 
   /// What the price tag shows: delivered price when known, else the product price (website rule).
   Money get tagPrice => deliveredPrice ?? price;

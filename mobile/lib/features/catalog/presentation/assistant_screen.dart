@@ -75,7 +75,7 @@ class _AssistantState extends ConsumerState<AssistantScreen> {
                   _Bubble(text: t.assistantIntro, fromShopper: false),
                   for (final turn in state.turns) ...[
                     _Bubble(text: turn.text, fromShopper: turn.fromShopper),
-                    if (turn.products.isNotEmpty) ProductStrip(products: turn.products),
+                    if (turn.products.isNotEmpty) ProductStrip(products: turn.products, compact: true),
                   ],
                   if (state.busy)
                     const Padding(

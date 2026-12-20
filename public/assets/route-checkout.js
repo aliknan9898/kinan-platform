@@ -73,9 +73,11 @@ async function checkout() {
   const requote = async () => {
     const deliverySummary = $('#kdelivery');
     deliverySummary.replaceChildren();
-    const code = $('#af').country_code.value; if (!code) return;
     const request = ++quoteRequest;
     quoted = false; shownTotal = null;
+    $('#ktax').textContent = '';
+    $('#ktax').classList.remove('kn-ddp');
+    const code = $('#af').country_code.value; if (!code) return;
     try { const q = await api('/api/shipping/quote', 'POST', { items: items.map(({ listing_id, mp_sku_id, qty }) => ({ listing_id, mp_sku_id, qty })), country_code: code });
       if (request !== quoteRequest || !deliverySummary.isConnected) return;
       deliverySummary.innerHTML = deliveryGroups(q, items);
@@ -89,7 +91,8 @@ async function checkout() {
       $('#kship').textContent = ship ? money(ship, cur) : KinanLang.t('Included');
       $('#kimp').hidden = !imp; if (imp) $('#kimpv').textContent = money(imp, cur);
       $('#kmeta').innerHTML = `<div><span>${esc(KinanLang.t('Deliver to'))}</span><b>${esc(KinanLang.t(countryName(code)))}</b></div><div><span>${esc(KinanLang.t('Currency'))}</span><b dir="ltr">${esc(String(cur).toUpperCase())}</b></div>`;
-      $('#ktax').textContent = approvedPrice && !q.fee ? 'Approved import charges are included in the item price.' : q.taxes_included ? KinanLang.t('Import duty and taxes are included in the prices above — nothing more to pay on delivery.') : imp ? KinanLang.t('EU import duty and handling are included in the total above.') : KinanLang.t('Import taxes or fees may apply in your country and are not included above.');
+      $('#ktax').classList.toggle('kn-ddp', q.taxes_included === true);
+      $('#ktax').textContent = (q.taxes_included === true ? 'DDP · ' : '') + ( approvedPrice && !q.fee ? 'Approved import charges are included in the item price.' : q.taxes_included ? KinanLang.t('Import duty and taxes are included in the prices above — nothing more to pay on delivery.') : imp ? KinanLang.t('EU import duty and handling are included in the total above.') : KinanLang.t('Import taxes or fees may apply in your country and are not included above.'));
       $('#kshipnote').textContent = q.weight_kg ? KinanLang.t('If your parcel weighs less, we refund the difference to your wallet.') : '';
       paintTotal();
     } catch {}

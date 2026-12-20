@@ -1,0 +1,32 @@
+name: admin-ci
+on:
+  pull_request:
+    paths: ['admin/**', 'packages/kinan_core/**', 'packages/kinan_device/**', '.github/workflows/admin-ci.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    defaults:
+      run:
+        working-directory: admin
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: '3.50.3'
+          channel: stable
+          cache: true
+      - run: flutter pub get
+      - run: dart format --line-length 140 --output=none --set-exit-if-changed lib test
+      - run: flutter analyze
+      - run: flutter test
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - run: |
+          cp -rn "$FLUTTER_ROOT/bin/cache/artifacts/gradle_wrapper/." android/
+          flutter build apk --debug --flavor dev --dart-define-from-file=config/dev.json

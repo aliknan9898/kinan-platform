@@ -9,13 +9,13 @@ import 'package:material_ui/material_ui.dart';
 /// dot; everything else is the shop's design system.
 abstract final class SellerTheme {
   static final lightColors = KinanColors.light.copyWith(
-    jade: const Color(0xFF4B319B),
+    jade: const Color(0xFF48278C),
     jadeInk: const Color(0xFFFFFFFF),
     jadeSoft: const Color(0xFFEEE9FB),
   );
   static final darkColors = KinanColors.darkPalette.copyWith(
-    jade: const Color(0xFFB3A1F5),
-    jadeInk: const Color(0xFF1A1033),
+    jade: const Color(0xFF5E38AB),
+    jadeInk: const Color(0xFFFFFFFF),
     jadeSoft: const Color(0xFF2A2150),
   );
 

@@ -8,6 +8,7 @@ import '../../../core/ui/kinan_ui.dart';
 import '../../../core/ui/widgets.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../l10n/app_localizations.dart';
+import 'order_sections.dart' show MarketplaceProgress;
 import '../../catalog/catalog_module.dart' show StorePage;
 import '../domain/order_tracking.dart';
 import '../orders_module.dart';
@@ -98,6 +99,7 @@ class _GuestTrackingState extends ConsumerState<GuestTrackingScreen> {
                       ],
                     ),
                   ),
+                MarketplaceProgress(j.status),
                 if (j.history.isNotEmpty)
                   KDisclosure(title: t.guestHistory, children: [for (final h in j.history) Text('${h.text} ${date(h.at)}')]),
               ],

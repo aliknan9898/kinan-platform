@@ -14,6 +14,7 @@ import '../../../core/session/session_controller.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/ui/kinan_icons.dart';
+import '../../../core/ui/duty_badge.dart';
 import '../../../core/ui/kinan_ui.dart';
 import '../../../core/ui/shell_tab.dart';
 import '../../../core/ui/widgets.dart';
@@ -634,6 +635,7 @@ class _Landed extends StatelessWidget {
             ),
             style: type.body(size: 13),
           ),
+          if (q.taxesIncluded) const DutyBadge(),
           Text(customs, style: type.body(size: 13, color: k.muted)),
         ],
       ),

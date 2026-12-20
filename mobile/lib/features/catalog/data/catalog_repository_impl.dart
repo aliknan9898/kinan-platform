@@ -342,6 +342,7 @@ class CatalogRepositoryImpl implements CatalogRepository {
     final images = c.strings('images');
     final eta = c.json['eta'];
     return ProductCard(
+      taxesIncluded: c.flag('taxes_included'),
       id: c.str('id'),
       title: c.str('title'),
       titleAr: c.strOrNull('title_ar'),

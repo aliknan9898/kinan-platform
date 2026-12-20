@@ -35,14 +35,17 @@ function checkPassword(pw, stored) {
 
 const httpError = (status, message) => Object.assign(new Error(message), { status });
 /** An address on the admin allowlist (ADMIN_EMAIL / ADMIN_GOOGLE_EMAILS). */
-const ownerEmail = (e) => Boolean(e && config.adminGoogleEmails.includes(String(e).trim().toLowerCase()));
+const reservedOwner = (email) => Boolean(config.ownerEmail && String(email || '').trim().toLowerCase() === config.ownerEmail);
+const ownerEmail = (e) => reservedOwner(e) || Boolean(e && config.adminGoogleEmails.includes(String(e).trim().toLowerCase()));
 /**
  * The platform owner: an allowlisted address that is PROVEN — the admin account, or an account Google has confirmed
  * (signed in with Google at least once). An allowlisted email typed into a sign-up form proves nothing, so it gives no rights.
  * Has full access to every app.
  */
-const isOwner = (u) => Boolean(u && u.email && ownerEmail(u.email) && (u.role === 'admin' || u.google_sub));
-const publicUser = (u) => u && { id: u.id, email: u.email, name: u.name, role: u.role, status: u.status, seller_id: u.seller_id, owner: isOwner(u) || undefined, ...(u.delivery_country ? { delivery_country: u.delivery_country } : {}), ...(u.display_currency !== undefined ? { display_currency: u.display_currency } : {}), ...(u.role === 'ly_staff' ? { ly_perms: u.ly_perms || [] } : {}), ...(u.must_change_password ? { must_change_password: true } : {}) };
+const isOwner = (u) => config.ownerEmail
+  ? Boolean(reservedOwner(u?.email) && u.google_sub && u.google_sub === u.owner_google_sub && u.status === 'active')
+  : Boolean(u && u.email && ownerEmail(u.email) && (u.role === 'admin' || u.google_sub));
+const publicUser = (u) => u && { id: u.id, email: u.email, name: u.name, role: u.role, ...(u.role === 'operator' ? { access: u.access || {} } : {}), status: u.status, seller_id: u.seller_id, owner: isOwner(u) || undefined, ...(u.delivery_country ? { delivery_country: u.delivery_country } : {}), ...(u.display_currency !== undefined ? { display_currency: u.display_currency } : {}), ...(u.role === 'ly_staff' ? { ly_perms: u.ly_perms || [] } : {}), ...(u.must_change_password ? { must_change_password: true } : {}) };
 
 /**
  * Kinan's own store (`official: true`): the "Kinan" shop buyers see on product cards — the system shop that holds
@@ -103,18 +106,19 @@ function register({ email, password, name, role, shop_name, lang, accept_terms, 
   return publicUser(user);
 }
 
-function createStaff({ email, password, name, role, mailboxes = [], ly_perms = [] }) {
+function createStaff({ email, password, name, role, access, mailboxes = [], ly_perms = [] }) {
   if (!Object.hasOwn(STAFF_ROLES, role)) throw httpError(400, 'Invalid role');
   if (!validEmail(email) || typeof password !== 'string' || password.length < (['operator', 'ly_staff'].includes(role) ? 12 : 8)) throw httpError(400, 'Invalid data');
   email = email.trim().toLowerCase();
   if (db.users.find((u) => u.email === email)) throw httpError(409, 'Email is already registered');
-  return publicUser(db.users.insert({ email, name, role, status: 'active', pass: hashPassword(password), ...(role === 'operator' ? { mailboxes } : {}), ...(role === 'ly_staff' ? { ly_perms: (Array.isArray(ly_perms) ? ly_perms : []).filter((f) => ['catalog', 'stock', 'orders', 'coverage', 'finance'].includes(f)) } : {}) }));
+  return publicUser(db.users.insert({ email, name, role, status: 'active', pass: hashPassword(password), ...(role === 'operator' ? { mailboxes, access } : {}), ...(role === 'ly_staff' ? { ly_perms: (Array.isArray(ly_perms) ? ly_perms : []).filter((f) => ['catalog', 'stock', 'orders', 'coverage', 'finance'].includes(f)) } : {}) }));
 }
 
 /** Sign in. `app` (shop / seller) picks the right account when the email has both. */
 function login(email, password, app) {
   const all = usersByEmail(email);
   const role = APP_ROLE[app];
+  if (reservedOwner(email)) throw httpError(401, 'Use verified Google sign-in for this account');
   // The app's own account first; staff and the owner can sign in anywhere
   const list = role ? all.filter((u) => u.role === role || isStaff(u) || isOwner(u)) : all;
   // The owner's addresses (except the admin account set up with ADMIN_PASSWORD) sign in with Google only
@@ -131,10 +135,14 @@ function login(email, password, app) {
 }
 
 /** Start a session for a user who has already been verified (password or Google). */
-function createSession(u) {
+function createSession(u, verifiedSubject) {
+  // Existing sessions and other providers cannot inherit newly granted owner authority.
+  if (reservedOwner(u.email) && (!isOwner(u) || verifiedSubject !== u.google_sub)) {
+    throw httpError(403, 'Use verified Google sign-in for this account');
+  }
   if (u.status !== 'active') throw httpError(403, 'Account is suspended');
   const token = crypto.randomBytes(32).toString('base64url');
-  db.sessions.insert({ token_hash: sha(token), user_id: u.id, expires_at: Date.now() + SESSION_TTL });
+  db.sessions.insert({ token_hash: sha(token), user_id: u.id, ...(reservedOwner(u.email) ? { owner_sub: verifiedSubject } : {}), expires_at: Date.now() + SESSION_TTL });
   return { token, user: publicUser(u) };
 }
 
@@ -176,6 +184,8 @@ function authenticate(req) {
   if (!s || s.expires_at < Date.now()) return null;
   const u = db.users.get(s.user_id);
   if (!u || u.status !== 'active') return null;
+  if (reservedOwner(u.email) && (!isOwner(u) || s.owner_sub !== u.google_sub)) return null;
+  if (s.owner_sub && !reservedOwner(u.email)) return null;
   return publicUser(u);
 }
 
@@ -209,6 +219,7 @@ function requireRole(user, ...roles) {
 }
 
 function bootstrapAdmin() {
+  if (reservedOwner(config.bootstrapAdminEmail)) return;
   if (db.users.find((u) => u.role === 'admin')) return;
   if (config.bootstrapAdminEmail && config.bootstrapAdminPassword) {
     createStaff({ email: config.bootstrapAdminEmail, password: config.bootstrapAdminPassword, name: 'Admin', role: 'admin' });
@@ -238,7 +249,7 @@ function secureOwnerLink(u) {
 function secureOwnerAccounts() {
   if (db.settings.get('set_owner_secured_v1')) return 0;
   let n = 0;
-  for (const u of db.users.all((x) => ownerEmail(x.email) && x.role !== 'admin')) {
+  for (const u of db.users.all((x) => !reservedOwner(x.email) && ownerEmail(x.email) && x.role !== 'admin')) {
     const sessions = db.sessions.all((t) => t.user_id === u.id);
     for (const x of sessions) db.sessions.remove(x.id);
     if (u.pass) db.users.update(u.id, { pass: null });
@@ -262,6 +273,7 @@ function resetPassword(token, password) {
   db.tokens.remove(t.id);
   const u = db.users.get(t.user_id);
   if (!u || u.status !== 'active') throw httpError(403, 'Account is not active');
+  if (reservedOwner(u.email)) throw httpError(403, 'Use Google sign-in');
   db.users.update(u.id, { pass: hashPassword(String(password)) });
   for (const s of db.sessions.all((x) => x.user_id === u.id)) db.sessions.remove(s.id); // sign out everywhere
   return createSession(db.users.get(u.id));

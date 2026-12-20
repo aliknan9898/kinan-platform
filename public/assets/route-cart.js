@@ -49,7 +49,7 @@ async function cart() {
           <div class="stack" style="gap:4px"><a href="#/p/${esc(x.listing_id)}" style="text-decoration:none;font-weight:600">${esc(x.title)}</a>${x.props ? `<span class="muted">${esc(x.props)}</span>` : ''}${x.direct ? '<span class="pill" style="justify-self:start">Ships separately</span>' : ''}${x.why ? `<span class="cline-why" data-no-tr>${esc(cs(`why_${x.why}`))}</span>` : ''}
             <div class="row"><div class="qty"><button data-dec="${i}" aria-label="Less">−</button><input value="${x.qty}" data-q="${i}" inputmode="numeric" aria-label="Quantity"><button data-inc="${i}" aria-label="More">+</button></div><span class="cart-acts">${me && me.role === 'buyer' ? `<button type="button" class="kn-link" data-later="${i}">${KinanLang.t('Save for later')}</button>` : ''}<button type="button" class="kn-link" data-rm="${i}">Remove</button></span></div></div>
           <b>${money(x.price * x.qty, x.currency)}</b></div>`).join('') : '<div class="empty"><h3>Nothing left in your cart</h3></div>'}</div>
-      <aside class="panel sum">
+      <aside class="panel sum">${dutyBadge(items.length > 0 && items.every(i => byId.get(i.listing_id)?.taxes_included === true))}
         ${country ? freeBar(items, byId) : ''}
         <div><span>Subtotal</span><span>${money(sub, cur)}</span></div>
         <div><span>Shipping${country ? ` to ${esc(countryName(country))}` : ''}</span><span id="cship">${country ? '…' : 'At checkout'}</span></div>

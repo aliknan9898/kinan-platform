@@ -14,8 +14,8 @@ abstract final class ShipTheme {
     jadeSoft: const Color(0xFFE7ECF5),
   );
   static final darkColors = KinanColors.darkPalette.copyWith(
-    jade: const Color(0xFF9DBCF2),
-    jadeInk: const Color(0xFF0B1730),
+    jade: const Color(0xFF1C3F7A),
+    jadeInk: const Color(0xFFFFFFFF),
     jadeSoft: const Color(0xFF1F2F55),
   );
 

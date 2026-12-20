@@ -141,8 +141,12 @@ class GoogleSignInController extends Notifier<GoogleSignInState> {
     if (!await ref.read(openExternalProvider)(url)) state = const GoogleFailed('');
   }
 
+  Uri? _lastCallback;
+
   Future<void> _onLink(Uri link) async {
     if (link.scheme != 'kinanseller' || link.host != 'signin') return;
+    if (_lastCallback == link) return;
+    _lastCallback = link;
     final error = link.queryParameters['login_error'];
     final code = link.queryParameters['code'];
     if (error != null && error.isNotEmpty) {

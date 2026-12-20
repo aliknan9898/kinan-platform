@@ -682,12 +682,17 @@ function followPrices(query, items, tries = 0) {
     if (view.querySelector('[data-pid]')) followPrices(query, d.items, tries + 1);
   }, tries < 5 ? 3000 : 6000);
 }
+function dutyBadge(included) {
+  if (included !== true) return '';
+  const ar = document.documentElement.lang === 'ar';
+  return '<span class="kn-ddp" data-no-tr>' + (ar ? 'DDP · شاملة الجمارك' : 'DDP · Duties included') + '</span>';
+}
 function productCard(p) {
   Pdp.remember(p);
   const img = p.images[0];
   return `<a class="card" href="#/p/${esc(p.id)}" data-pid="${esc(p.id)}">
     <div class="ph">${img ? `${K.img(img, 350, 'alt="" loading="lazy"')}` : noImg}${p.deal ? `<span class="dealbadge">−${p.deal.pct}%</span>` : ''}<span class="tag" data-price>${money(p.delivered_price ?? p.min_price, p.currency)}</span></div>
-    <div class="body"><div class="t" dir="auto">${esc(T(p))}</div>${p.deal && p.was_min_price ? `<div class="small" data-deal-price><s class="muted">${money(p.was_min_price, p.currency)}</s> <b class="dealtxt">${KinanLang.t('Deal')}</b></div>` : ''}${p.rating ? stars(p.rating, p.reviews) : ''}<div class="muted small" data-shipnote>${!DeliveryCountry.get() ? esc(cs('productOnly')) : p.delivered_price != null ? 'Incl. shipping' : p.ship_pending ? 'Calculating shipping…' : '+ shipping'}</div>${cardEta(p)}${p.ships_from && EU_WH.has(p.ships_from) ? '<div class="small euship">Ships from Europe</div>' : p.ships_from === 'GB' ? '<div class="small euship">Ships from the UK</div>' : ''}${p.shop ? `<span class="muted row cardshop" role="link" tabindex="0" data-shop="${esc(p.shop.id)}" style="gap:6px">${shopLogo(p.shop, 'sm')}<span>${esc(p.shop.name)}</span></span>` : ''}</div></a>`;
+    <div class="body">${dutyBadge(p.taxes_included)}<div class="t" dir="auto">${esc(T(p))}</div>${p.deal && p.was_min_price ? `<div class="small" data-deal-price><s class="muted">${money(p.was_min_price, p.currency)}</s> <b class="dealtxt">${KinanLang.t('Deal')}</b></div>` : ''}${p.rating ? stars(p.rating, p.reviews) : ''}<div class="muted small" data-shipnote>${!DeliveryCountry.get() ? esc(cs('productOnly')) : p.delivered_price != null ? 'Incl. shipping' : p.ship_pending ? 'Calculating shipping…' : '+ shipping'}</div>${cardEta(p)}${p.ships_from && EU_WH.has(p.ships_from) ? '<div class="small euship">Ships from Europe</div>' : p.ships_from === 'GB' ? '<div class="small euship">Ships from the UK</div>' : ''}${p.shop ? `<span class="muted row cardshop" role="link" tabindex="0" data-shop="${esc(p.shop.id)}" style="gap:6px">${shopLogo(p.shop, 'sm')}<span>${esc(p.shop.name)}</span></span>` : ''}</div></a>`;
 }
 // The shop name and logo on a card open the shop (the rest of the card opens the product)
 const openCardShop = (e) => {
@@ -1091,8 +1096,57 @@ function pay(...args) { return lazyRoute('checkout').then((m) => m.pay(...args))
 
 function ordersList(...args) { return lazyRoute('orders').then((m) => m.ordersList(...args)); } // route-orders.js
 
-const STEPS = [['paid', 'Order confirmed'], ['procuring', 'Preparing your order'], ['awaiting_parcels', 'Quality check'], ['ready_to_ship', 'Checked and packed'], ['shipped', 'Dispatched — in transit to you'], ['delivered', 'Delivered']];
-const DIRECT_STEPS = [['paid', 'Order confirmed'], ['procuring', 'Preparing your order'], ['shipped', 'On its way to you'], ['delivered', 'Delivered']];
+// Keep order milestones independent from carrier events and the Ship booking state machine.
+const marketplaceStages = [
+  {
+    "order": 1,
+    "key": "paid",
+    "en": "Paid",
+    "ar": "تم الدفع"
+  },
+  {
+    "order": 2,
+    "key": "purchasing",
+    "en": "Purchasing",
+    "ar": "قيد الشراء"
+  },
+  {
+    "order": 3,
+    "key": "at_warehouse",
+    "en": "At warehouse",
+    "ar": "في المستودع"
+  },
+  {
+    "order": 4,
+    "key": "shipped",
+    "en": "Shipped",
+    "ar": "تم الشحن"
+  },
+  {
+    "order": 5,
+    "key": "out_for_delivery",
+    "en": "Out for delivery",
+    "ar": "في التوصيل"
+  },
+  {
+    "order": 6,
+    "key": "delivered",
+    "en": "Delivered",
+    "ar": "تم التسليم"
+  }
+];
+function orderMilestones(status,direct=false) {
+  if (['pending_payment','cancelled','refunded'].includes(status)) return '';
+  const key = ({procuring:'purchasing', awaiting_parcels:'purchasing',ready_to_ship:'at_warehouse'})[status] || status;
+  const at = marketplaceStages.findIndex(s=>s.key===key);
+  const lang = document.documentElement.lang === 'ar' ? 'ar' : 'en';
+  return '<ol class="kn-steps">' + marketplaceStages.map((s,i)=>{
+    const skipped = direct && s.key === 'at_warehouse';
+    const current = i === at && !skipped;
+    const mark = skipped ? '–' : i<=at ? '✓' : '○';
+    return '<li'+(current ? ' aria-current="step"' : '')+'><b>'+mark+'</b> '+s[lang]+'</li>';
+  }).join('') + '</ol>';
+}
 const RETURN_REASONS = [['damaged', 'Arrived damaged'], ['wrong_item', 'Wrong item'], ['not_as_described', 'Not as described'], ['missing_parts', 'Missing parts'], ['changed_mind', 'Changed my mind'], ['other', 'Other']];
 const RETURN_STATUS = { requested: ['Return requested', 'warn'], approved: ['Return approved', 'ok'], refunded: ['Refunded', 'ok'], rejected: ['Return declined', 'bad'] };
 

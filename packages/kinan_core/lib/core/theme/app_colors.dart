@@ -10,38 +10,38 @@ import 'package:material_ui/material_ui.dart';
 /// Features read the active palette with `KinanColors.of(context)` (light or dark). [AppColors] keeps the light
 /// values as compile-time constants for the few places that cannot read the theme (native splash, notifications).
 abstract final class AppColors {
-  static const paper = Color(0xFFFFFFFF);
+  static const paper = Color(0xFFF8F9F7);
   static const surface = Color(0xFFFFFFFF);
   static const ink = Color(0xFF172923);
-  static const ink2 = Color(0xFF4A5170);
-  static const muted = Color(0xFF6B7290);
-  static const line = Color(0xFFE1E5EE);
+  static const ink2 = Color(0xFF32443E);
+  static const muted = Color(0xFF52605B);
+  static const line = Color(0xFFDCE3DF);
   static const jade = Color(0xFF036747);
   static const jadeInk = Color(0xFFFFFFFF);
   static const jadeSoft = Color(0xFFE8F3EC);
   static const marigold = Color(0xFFFFBD00);
-  static const marigoldInk = Color(0xFF2A1F00);
+  static const marigoldInk = Color(0xFF172923);
   static const ok = Color(0xFF1F7A4D);
-  static const warn = Color(0xFF9A6400);
-  static const bad = Color(0xFFB42318);
-  static const chip = Color(0xFFECEFF5);
-  static const soft = Color(0xFFF3F1EC);
+  static const warn = Color(0xFF8F5B00);
+  static const bad = Color(0xFFC0261D);
+  static const chip = Color(0xFFF0F3F1);
+  static const soft = Color(0xFFF5F2EA);
 
   // Dark palette (`:root[data-theme="dark"]`); ok / warn / bad / marigold are shared with light on the website.
-  static const darkPaper = Color(0xFF0F1428);
-  static const darkSurface = Color(0xFF171D36);
-  static const darkInk = Color(0xFFEEF0F7);
-  static const darkInk2 = Color(0xFFC1C6DA);
-  static const darkMuted = Color(0xFF9097B3);
-  static const darkLine = Color(0xFF2A3150);
-  static const darkJade = Color(0xFF2FB293);
-  static const darkJadeInk = Color(0xFF04221B);
-  static const darkJadeSoft = Color(0xFF123A33);
-  static const darkChip = Color(0xFF222A47);
-  static const darkSoft = Color(0xFF1D2441);
+  static const darkPaper = Color(0xFF0B1210);
+  static const darkSurface = Color(0xFF121C19);
+  static const darkInk = Color(0xFFF1F5F3);
+  static const darkInk2 = Color(0xFFCBD5D0);
+  static const darkMuted = Color(0xFF9CB0A8);
+  static const darkLine = Color(0xFF253630);
+  static const darkJade = Color(0xFF0B7D57);
+  static const darkJadeInk = Color(0xFFFFFFFF);
+  static const darkJadeSoft = Color(0xFF142E24);
+  static const darkChip = Color(0xFF192622);
+  static const darkSoft = Color(0xFF171D18);
 
   /// Fixed accents the website hard-codes (not theme tokens): deal red, rating star, favourite heart, WhatsApp.
-  static const deal = Color(0xFFE0352B);
+  static const deal = Color(0xFFC0261D);
   static const star = Color(0xFFF5A524);
   static const heart = Color(0xFFE5484D);
   static const whatsapp = Color(0xFF25D366);
@@ -117,9 +117,9 @@ class KinanColors extends ThemeExtension<KinanColors> {
     jadeSoft: AppColors.darkJadeSoft,
     marigold: AppColors.marigold,
     marigoldInk: AppColors.marigoldInk,
-    ok: AppColors.ok,
-    warn: AppColors.warn,
-    bad: AppColors.bad,
+    ok: Color(0xFF38C17D),
+    warn: Color(0xFFF5B83D),
+    bad: Color(0xFFFF857D),
     chip: AppColors.darkChip,
     soft: AppColors.darkSoft,
     dark: true,

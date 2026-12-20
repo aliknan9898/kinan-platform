@@ -4,7 +4,7 @@
 'use strict';
 (function () {
   if (!window.KinanLang) return;
-  KinanLang.add({ 'Shipment updates': 'تحديثات الشحنة',
+  KinanLang.add({ 'Continue with Google': 'المتابعة باستخدام Google', 'Shipment updates': 'تحديثات الشحنة',
     'Preview: the carriers and prices are examples, not real offers.': 'نسخة تجريبية: الشركات والأسعار أمثلة وليست عروضًا حقيقية.',
     'Download the app': 'تنزيل التطبيق', 'You can download the Kinan Ship app here when it opens.': 'ستتمكن من تنزيل تطبيق Kinan Ship من هنا عند افتتاحه.',
     'Opening soon': 'قريبًا', 'Send a parcel with the carrier that suits you': 'أرسل طردك مع الشركة التي تناسبك', 'Visit the shop': 'زيارة المتجر',

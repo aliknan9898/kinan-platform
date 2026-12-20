@@ -198,6 +198,7 @@ function sharePage(res, kind, id, req) {
 }
 
 const DOWNLOAD_APPS = {
+  admin: { name: 'Kinan Admin', favicon: '/assets/logo-admin.png', touch: '/assets/logo-admin.png' },
   shop: { name: 'Kinan Shop', favicon: '/assets/favicon-48.png', touch: '/assets/apple-touch-icon.png' },
   seller: { name: 'Kinan Seller', favicon: '/assets/favicon-seller-48.png', touch: '/assets/apple-touch-icon-seller.png' },
   ship: { name: 'Kinan Ship', favicon: '/assets/favicon-ship-48.png', touch: '/assets/apple-touch-icon-ship.png' }
@@ -633,7 +634,7 @@ const shippingQuote = async (b) => {
   return { ...q, ...pricedOut, ...consOut, ...deliveryOut, fee: Math.round((q.fee + extraFee) * 100) / 100, free_shipping: fe, ...(c ? { cj: c } : {}), ...(g ? { banggood: g } : {}), ...impOut, days: q.fee ? q.days : c?.days || g?.days || q.days, note: extraFee ? undefined : q.note, ...(bundle.amount ? { bundle_discount: bundle.amount } : {}) };
 };
 r('POST', '/api/shipping/quote', null, async ({ req }) => shippingQuote(await readJson(req)));
-r('GET', '/api/config/public', null, async () => ({ mobile_home: mobileHome.get(), app_giftcards_purchase: process.env.APP_GIFTCARDS_PURCHASE !== '0', payments_paused: process.env.PAYMENTS_PAUSED === '1' || appControl.get().checkout === false, signups_paused: appControl.get().signups === false, currency: config.currency, shipping_flat: config.shippingFlat, payments: stripe.demoMode() ? 'demo' : 'stripe', stripe_publishable_key: config.stripePublishableKey || null, cny_rate: config.cnyRate, google_signin: google.enabled(), google_native: require('./nativeAuth').googleEnabled(), apple_signin: require('./nativeAuth').appleEnabled(), facebook_signin: facebook.enabled(), phone_signin: phoneAuth.enabled(), aliexpress: { import: aliexpress.apiReady(), delivery_days: config.aliexpress.deliveryDays }, cj: require('./cj/client').enabled(), banggood: require('./banggood/client').enabled(), taobao_kinan: sellerAuth.platformConnected(), ai: require('./services/ai').enabled(), deals: require('./services/deals').publicDeals(), campaign: require('./services/campaigns').publicInfo(), ebay_icon: (() => { const d = db.settings.get('ebay_icon'); return d ? `/brand/ebay-icon?v=${d.at}` : null; })(), free_shipping_over: require('./cj/client').enabled() ? Number(cjs.prefs().free_ship_over) || 0 : 0, points: { per_unit: require('./services/points').PER_UNIT(), value: require('./services/points').VALUE() }, collections: [...require('./services/seasonal').publicInfo(), ...require('./services/sourcing').publicDepartments()], countries: require('./countries').publicMarkets().sort((a, b) => a[1].localeCompare(b[1], 'en')), categories: shipping.CATEGORIES.map(([id, en, ar]) => ({ id, en, ar })), packaging: orders.PACKAGING, storage_days: orders.STORAGE_DAYS, fx: fx.publicRates(), currency_by_country: Object.fromEntries(COUNTRIES.map(([c]) => [c, fx.currencyFor(c)]).filter(([, v]) => v !== 'USD')), analytics: seo.analytics(), whatsapp: String(process.env.WHATSAPP_NUMBER || '').replace(/\D/g, '') || null, app_links: Object.fromEntries(Object.entries({ shop_android: process.env.SHOP_ANDROID_URL, shop_ios: process.env.SHOP_IOS_URL, seller_android: process.env.SELLER_ANDROID_URL, seller_ios: process.env.SELLER_IOS_URL, ship_android: process.env.SHIP_ANDROID_URL, ship_ios: process.env.SHIP_IOS_URL }).filter(([, v]) => /^https:\/\//.test(v || ''))), brand: 'Kinan', operator: { name: config.operator.name, email: config.operator.email || null, company_number: config.operator.companyNumber || null, registered_in: config.operator.registeredIn || null, address: config.operator.address || null } }));
+r('GET', '/api/config/public', null, async () => ({ mobile_home: mobileHome.get(), app_giftcards_purchase: process.env.APP_GIFTCARDS_PURCHASE !== '0', payments_paused: process.env.PAYMENTS_PAUSED === '1' || appControl.get().checkout === false, signups_paused: appControl.get().signups === false, currency: config.currency, shipping_flat: config.shippingFlat, payments: stripe.demoMode() ? 'demo' : 'stripe', stripe_publishable_key: config.stripePublishableKey || null, cny_rate: config.cnyRate, google_signin: google.enabled(), google_native: require('./nativeAuth').googleEnabled(), apple_signin: require('./nativeAuth').appleEnabled(), facebook_signin: facebook.enabled(), phone_signin: phoneAuth.enabled(), aliexpress: { import: aliexpress.apiReady(), delivery_days: config.aliexpress.deliveryDays }, cj: require('./cj/client').enabled(), banggood: require('./banggood/client').enabled(), taobao_kinan: sellerAuth.platformConnected(), ai: require('./services/ai').enabled(), deals: require('./services/deals').publicDeals(), campaign: require('./services/campaigns').publicInfo(), ebay_icon: (() => { const d = db.settings.get('ebay_icon'); return d ? `/brand/ebay-icon?v=${d.at}` : null; })(), free_shipping_over: require('./cj/client').enabled() ? Number(cjs.prefs().free_ship_over) || 0 : 0, points: { per_unit: require('./services/points').PER_UNIT(), value: require('./services/points').VALUE() }, collections: [...require('./services/seasonal').publicInfo(), ...require('./services/sourcing').publicDepartments()], countries: require('./countries').publicMarkets().sort((a, b) => a[1].localeCompare(b[1], 'en')), categories: shipping.CATEGORIES.map(([id, en, ar]) => ({ id, en, ar })), packaging: orders.PACKAGING, storage_days: orders.STORAGE_DAYS, fx: fx.publicRates(), currency_by_country: Object.fromEntries(COUNTRIES.map(([c]) => [c, fx.currencyFor(c)]).filter(([, v]) => v !== 'USD')), analytics: seo.analytics(), whatsapp: String(process.env.WHATSAPP_NUMBER || '').replace(/\D/g, '') || null, app_links: Object.fromEntries(Object.entries({ admin_android: process.env.ADMIN_ANDROID_URL, admin_ios: process.env.ADMIN_IOS_URL, shop_android: process.env.SHOP_ANDROID_URL, shop_ios: process.env.SHOP_IOS_URL, seller_android: process.env.SELLER_ANDROID_URL, seller_ios: process.env.SELLER_IOS_URL, ship_android: process.env.SHIP_ANDROID_URL, ship_ios: process.env.SHIP_IOS_URL }).filter(([, v]) => /^https:\/\//.test(v || ''))), brand: 'Kinan', operator: { name: config.operator.name, email: config.operator.email || null, company_number: config.operator.companyNumber || null, registered_in: config.operator.registeredIn || null, address: config.operator.address || null } }));
 
 // Buyer
 const weeklyCatalogue = require('./services/weeklyCatalogue');
@@ -1138,7 +1139,13 @@ r('GET', '/api/admin/sellers/:id/verification/:kind', ADMIN, async ({ params, re
   res.writeHead(200, { 'Content-Type': img.type, 'Content-Length': img.body.length, 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff' }); res.end(img.body);
 });
 r('POST', '/api/admin/sellers/:id/verification', ADMIN, async ({ req, params, user }) => require('./services/kyc').decide(params.id, await readJson(req), user.id));
-r('PATCH', '/api/admin/sellers/:id', ADMIN, async ({ req, params }) => admin.updateSeller(params.id, await readJson(req)));
+r('PATCH', '/api/admin/sellers/:id', ADMIN, async ({ req, params, user }) => {
+  const seller = db.sellers.get(params.id);
+  if (!user.owner && (seller?.official || auth.isOwner(db.users.get(seller?.user_id)))) throw httpError(403, 'Owner only');
+  const body = await readJson(req);
+  if (user.role === 'operator' && (body.commission_pct !== undefined || body.verified_manually)) throw httpError(403, 'Owner approval required');
+  return admin.updateSeller(params.id, body);
+});
 r('GET', '/api/admin/orders', STAFF, async ({ url }) => admin.listOrders({ status: url.searchParams.get('status') || undefined }));
 r('GET', '/api/admin/orders/:id', STAFF, async ({ params }) => orders.decorate(db.orders.get(params.id)) || Promise.reject(httpError(404, 'Not found')));
 r('POST', '/api/admin/orders/:id/procure', PROC, async ({ params }) => orders.decorate(await orders.procure(params.id)));
@@ -1562,6 +1569,7 @@ r('GET', '/api/admin/kinan-store', ADMIN, async ({ user }) => {
 r('GET', '/api/admin/users', PEOPLE, async () => admin.users().map((u) => (u.role === 'buyer' ? { ...u, wallet: shopSvc.walletOf(u.id).balance } : u)));
 r('POST', '/api/admin/users/:id/reset-link', ['admin', 'support'], async ({ params, user }) => {
   const u = db.users.get(params.id); if (!u) throw httpError(404, 'User not found');
+  if (auth.ownerEmail(u.email)) throw httpError(403, 'Use verified Google sign-in');
   if (user.role !== 'admin' && !['buyer', 'seller'].includes(u.role)) throw httpError(403, 'Only an admin can reset a staff password');
   return { url: resetUrl(auth.createResetToken(u)), expires_in_minutes: 60 };
 });
@@ -1589,6 +1597,13 @@ r('POST', '/api/admin/mail/test', ADMIN, async ({ req, user }) => {
   const rec = await mailer.send({ to: target, subject: 'Kinan test email', title: 'Email is working', lines: [`This test was sent from ${mailer.sender().email} to ${target}.`, 'If you can read this, sending works.'], kind: 'test' });
   return { status: rec.status, error: rec.error || null, from: mailer.sender().email };
 });
+r('GET', '/api/admin/wallets', FIN, async () => {
+  // A wallet grant alone does not grant the user directory.
+  const currency = config.currency;
+  const ids = new Set(db.wallet.peek().map(entry => entry.user_id));
+  return db.users.peek(u => u.role === 'buyer' && ids.has(u.id)).slice(0, 100)
+    .map(({id}) => ({ id, currency, balance: shopSvc.walletOf(id).balance }));
+});
 r('GET', '/api/admin/wallet/:id', FIN, async ({ params }) => shopSvc.walletOf(params.id));
 r('POST', '/api/admin/wallet/:id', FIN, async ({ req, params, user }) => shopSvc.adminAdjust(params.id, await readJson(req), user));
 r('GET', '/api/admin/settings/shipping', STAFF, async () => ({ ...shipping.settings(), fx: fx.status(), zones: shipping.ZONES.map(([id, name, countries]) => ({ id, name, countries })) }));
@@ -1612,7 +1627,7 @@ r('POST', '/api/admin/payouts/:id', FIN, async ({ req, params, user }) => moneyS
 r('GET', '/api/admin/returns', PEOPLE, async () => moneySvc.adminReturns());
 r('POST', '/api/admin/returns/:id', PEOPLE, async ({ req, params, user }) => {
   const b = await readJson(req);
-  if (b.action === 'refund' && !FIN.includes(user.role)) throw httpError(403, 'Only admin or finance can issue refunds');
+  if (b.action === 'refund' && !FIN.includes(user.role) && !(user.role === 'operator' && user.access?.cancel_and_refund_orders === 'manage')) throw httpError(403, 'Only admin or finance can issue refunds');
   return moneySvc.decideReturn(params.id, b, user);
 });
 r('GET', '/api/admin/requests', CARE, async () => shopSvc.adminRequests());
@@ -1742,9 +1757,19 @@ r('POST', '/api/admin/staff', ADMIN, async ({ user, req }) => {
   if (['operator', 'ly_staff', 'kinan_store'].includes(body?.role) && (typeof body.name !== 'string' || !body.name.trim() || body.name.trim().length > 100 || auth.ownerEmail(body.email))) {
     throw httpError(400, 'Enter an employee name and a separate login email');
   }
-  return auth.createStaff({ ...body, mailboxes });
+  if (auth.ownerEmail(body.email)) throw httpError(400, 'Reserved address');
+  return auth.createStaff({ ...body, mailboxes, access: require('./staffAccess').validate(body.access) });
 });
 
+r('GET', '/api/admin/access', [...STAFF, 'operator'], async ({ user }) => {
+  const { sections } = require('./staffAccess');
+  const legacyView = { support:[1,4,5,8,9,10,13], procurement:[1,4,5,9,10], finance:[1,4,5,8,13,15,16] };
+  return sections.map(section => {
+    const level = user.owner ? 'manage' : user.role === 'operator' ? user.access?.[section.key] || 'none' :
+      user.role === 'admin' || legacyView[user.role]?.includes(section.index) ? 'view' : 'none';
+    return { ...section, level };
+  });
+});
 const teamPresence = new Map();
 const onlineFor = 90_000;
 r('POST', '/api/admin/team/presence', [...STAFF, 'operator'], async ({ user }) => {
@@ -1774,7 +1799,7 @@ r('PATCH', '/api/admin/team/:id', ADMIN, async ({ user, params, req }) => {
   const body = await readJson(req);
   if (!['active', 'suspended'].includes(body.status)) throw httpError(400, 'Choose a valid employee status');
   const mailboxes = teamMailboxes(body.mailboxes ?? record.mailboxes);
-  const updated = db.users.update(record.id, { status: body.status, mailboxes });
+  const updated = db.users.update(record.id, { status: body.status, mailboxes, access: require("./staffAccess").validate(body.access) ?? record.access });
   if (body.status === 'suspended') {
     for (const session of db.sessions.all((item) => item.user_id === record.id)) db.sessions.remove(session.id);
     teamPresence.delete(record.id);
@@ -2033,6 +2058,10 @@ const server = http.createServer(async (req, res) => {
       if (p === '/ship' || p === '/ship/') return shipFor(req) ? page(res, 'ship.html', { head: '<meta name="robots" content="noindex">' }) : page(res, 'ship-soon.html');
       // One download page per app: the homepage offers Kinan Shop, the seller page Kinan Seller, Kinan Ship its own app
       if (p === '/download' || p === '/apps') return downloadPage(res, 'shop');
+      if (p === '/download/admin') {
+        auth.requireRole(auth.authenticate(req), ...STAFF, 'operator');
+        return downloadPage(res, 'admin');
+      }
       if (p === '/download/seller') return downloadPage(res, 'seller');
       if (p === '/download/ship') {
         if (shipFor(req)) return downloadPage(res, 'ship');
@@ -2128,7 +2157,7 @@ const server = http.createServer(async (req, res) => {
       } catch (e) { return send(res, e.status || 400, { error: e.message }); }
     }
     if (p === '/auth/google' && req.method === 'GET') {
-      const app = ['seller', 'admin', 'ship', 'seller_app'].includes(url.searchParams.get('app')) ? url.searchParams.get('app') : 'shop';
+      const app = ['seller', 'admin', 'ship', 'seller_app', 'admin_app', 'warehouse', 'libya', 'ship_web'].includes(url.searchParams.get('app')) ? url.searchParams.get('app') : 'shop';
       try { res.writeHead(302, { Location: google.authorizeUrl(app, url.searchParams.get('next'), url.searchParams.get('lang') || reqLang(req), url.searchParams.get('challenge')), 'Cache-Control': 'no-store' }); }
       catch (e) { res.writeHead(302, { Location: `${google.homeFor(app)}?login_error=${encodeURIComponent(e.message)}` }); }
       return res.end();
@@ -2196,7 +2225,8 @@ const server = http.createServer(async (req, res) => {
       if (rt.roles) {
         const user = auth.authenticate(req);
         auditCtx = { user, params: ctx.params };
-        Object.assign(ctx, auth.requireRole(user, ...rt.roles));
+        if (require('./staffAccess').delegates(user, rt)) ctx.user = user;
+        else Object.assign(ctx, auth.requireRole(user, ...rt.roles));
         auditCtx.user = ctx.user || user;
         if (ctx.user?.store_staff && STORE_STAFF_BLOCKED.test(p)) throw httpError(403, 'Only the owner can do this for the Kinan store');
         // A temporary password (shops created by the company) must be replaced before anything else
@@ -2209,6 +2239,27 @@ const server = http.createServer(async (req, res) => {
         }
       }
       const out = await rt.handler(ctx);
+      if (ctx.user?.role === 'operator' && !ctx.user.owner) {
+        if (rt.pattern === '/api/admin/users') {
+          for (const record of out) {
+            delete record.access;
+            if (!['view', 'manage'].includes(ctx.user.access?.customer_wallets)) delete record.wallet;
+          }
+        }
+        if (rt.pattern === '/api/admin/sellers' && !['view', 'manage'].includes(ctx.user.access?.reports_and_ledger)) {
+          for (const record of out) { delete record.gross; delete record.net; }
+        }
+        if (rt.pattern === '/api/admin/overview') {
+          delete out.config_problems;
+          delete out.webhook_urls;
+          delete out.inbox_backlog;
+          delete out.alerts;
+          if (!['view', 'manage'].includes(ctx.user.access?.reports_and_ledger)) {
+            for (const key of ['commission_total', 'payable_to_sellers', 'revenue_30d']) delete out.kpis[key];
+            delete out.daily;
+          }
+        }
+      }
       if (req.auditStaffUser) auditCtx = { user: req.auditStaffUser, params: {} };
       if (auditCtx) { try { require('./audit').record({ req, path: p, user: auditCtx.user, status: res.statusCode >= 300 && res.writableEnded ? res.statusCode : 200, params: auditCtx.params }); } catch (e) { console.error('[audit]', e.message); } }
       if (actCtx) { try { require('./activity').record({ req, method: req.method, pattern: actCtx.pattern, path: p, user: ctx.user || actCtx.user, status: res.statusCode >= 300 && res.writableEnded ? res.statusCode : 200, params: actCtx.params, out }); } catch (e) { console.error('[activity]', e.message); } }

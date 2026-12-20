@@ -41,8 +41,8 @@ test('pages use the new artwork and no longer link the retired SVG mark', () => 
     assert.ok(!html.includes('M20 15h8v14l13-14h10'), `${page} still draws the old K`);
   }
   assert.match(read('seller.html'), /rel="icon" href="\/assets\/(favicon-seller-48|icon-seller-192)\.png"/);
-  assert.match(read('admin.html'), /logo-main\.png/);
-  assert.match(read('warehouse.html'), /logo-main\.png/);
+  assert.match(read('admin.html'), /logo-admin\.png/);
+  assert.match(read('warehouse.html'), /logo-admin\.png/);
 });
 
 test('brand helper picks the seller artwork only for the seller apps', () => {

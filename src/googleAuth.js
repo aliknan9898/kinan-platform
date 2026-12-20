@@ -21,6 +21,10 @@ const TOKEN_URL = 'https://oauth2.googleapis.com/token';
 const STATE_TTL = 10 * 60e3;
 const APPS = {
   shop: { role: 'buyer', home: '/' }, seller: { role: 'seller', home: '/seller' }, admin: { role: 'admin', home: '/admin' },
+  admin_app: { role: 'admin', home: 'kinanadmin://signin', handoff: true },
+  warehouse: { role: 'admin', home: '/warehouse' },
+  libya: { role: 'admin', home: '/admin/libya/receiving' },
+  ship_web: { role: 'admin', home: '/ship' },
   ship: { role: 'buyer', home: 'kinanship://signin', handoff: true },
   // The Seller app signs existing sellers in; new shops are opened on the website (identity checks, terms).
   seller_app: { role: 'seller', home: 'kinanseller://signin', handoff: true, signInOnly: true },
@@ -77,6 +81,34 @@ function adminUser(claims) {
 
 /** Find or create the Kinan account for a verified Google identity. */
 function upsertUser(claims, app, lang) {
+  const address = String(claims.email || '').trim().toLowerCase();
+  if (config.ownerEmail && (typeof claims.sub !== 'string' || !claims.sub.trim())) throw httpError(403, 'Missing Google subject');
+  if (config.ownerEmail && address === config.ownerEmail) {
+    if (claims.email_verified !== true || typeof claims.sub !== 'string' || !claims.sub.trim()) {
+      throw httpError(403, 'Verified Google identity required');
+    }
+    const matches = db.users.all((x) => String(x.email || '').trim().toLowerCase() === address || x.google_sub === claims.sub);
+    if (matches.some(x => String(x.email || '').trim().toLowerCase() !== address ||
+        (x.google_sub && x.google_sub !== claims.sub) || (x.owner_google_sub && x.owner_google_sub !== claims.sub))) {
+      throw httpError(403, 'Google identity mismatch');
+    }
+    const linked = matches.filter(x => x.google_sub === claims.sub);
+    if (matches.length > 1) throw httpError(409, 'Ambiguous account link');
+    const u = linked[0] || matches[0];
+    const binding = { google_sub: claims.sub, owner_google_sub: claims.sub };
+    if (!u) return db.users.insert({ email: address, name: String(claims.name || 'Owner').slice(0, 80),
+      role: 'buyer', status: 'active', pass: null, ...binding });
+    if (u.status !== 'active') throw httpError(403, 'Account unavailable');
+    if (!u.owner_google_sub) return db.users.update(secureOwnerLink(u).id, binding);
+    return u;
+  }
+  if (config.ownerEmail && db.users.find(x => x.google_sub === claims.sub && x.email === config.ownerEmail)) {
+    throw httpError(403, 'Owner address mismatch');
+  }
+  if (['admin_app','warehouse','libya','ship_web'].includes(app)) {
+    if (config.ownerEmail) throw httpError(403, 'Owner sign-in required');
+    return adminUser(claims);
+  }
   if (app === 'admin') return adminUser(claims);
   const email = String(claims.email || '').toLowerCase();
   const role = APPS[app].role;
@@ -135,10 +167,10 @@ async function finish(code, st, home) {
   if (APPS[st.app].handoff) {
     // No session yet: the app opens one with the code and its PKCE verifier
     const handoff = crypto.randomBytes(24).toString('base64url');
-    db.oauthStates.insert({ id: `gh_${handoff}`, kind: 'handoff', user_id: u.id, challenge: st.challenge, expires_at: Date.now() + HANDOFF_TTL });
+    db.oauthStates.insert({ id: `gh_${handoff}`, kind: 'handoff', user_id: u.id, verified_sub: c.sub, challenge: st.challenge, expires_at: Date.now() + HANDOFF_TTL });
     return { redirect: `${home}?code=${handoff}` };
   }
-  const { token } = createSession(u);
+  const { token } = createSession(u, c.sub);
   return { token, role: st.app === 'seller' ? 'seller' : 'buyer', redirect: `${home}${st.app === 'admin' ? '' : st.next || (st.app === 'shop' ? '#/' : '')}` };
 }
 
@@ -153,7 +185,7 @@ function handoff({ code, verifier } = {}) {
   if (sent.length !== want.length || !crypto.timingSafeEqual(sent, want)) throw httpError(400, 'Sign-in link expired. Please try again.');
   const u = db.users.get(st.user_id);
   if (!u || u.status !== 'active') throw httpError(403, 'This account cannot sign in');
-  return createSession(u);
+  return createSession(u, st.verified_sub);
 }
 
 module.exports = { enabled, homeFor, authorizeUrl, callback, handoff, safeNext, _upsertUser: upsertUser };
