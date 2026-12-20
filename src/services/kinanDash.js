@@ -83,7 +83,7 @@ function dashboard({ days = 30 } = {}) {
     per.set(l.listing_id, p);
   }
   const everSold = new Set(); for (const o of sold) for (const l of o.lines) if (l.seller_id === kinan.id) everSold.add(l.listing_id);
-  const mine = db.listings.all((l) => l.seller_id === kinan.id);
+  const mine = db.listings.peek((l) => l.seller_id === kinan.id); // read-only: mapped to new rows below
   const products = mine.map((l) => {
     const sk = (l.skus || []); const cheapest = [...sk].sort((a, b) => a.price - b.price)[0] || {};
     const price = Number(cheapest.price || 0); const cost = Number(cheapest.cost_sale || 0);

@@ -416,8 +416,8 @@ function backfill({ apply = false } = {}) {
 // ---------------- reports (Admin) ----------------
 /** Listings that the shop shows today (status, shop, existing CJ no-delivery rule), for the projection. */
 function liveListings() {
-  const active = new Set(db.sellers.all((s) => s.status === 'active').map((s) => s.id));
-  return db.listings.all((l) => l.status === 'active' && active.has(l.seller_id));
+  const active = new Set(db.sellers.peek((s) => s.status === 'active').map((s) => s.id));
+  return db.listings.peek((l) => l.status === 'active' && active.has(l.seller_id)); // read-only report input
 }
 const supplierLabel = (l) => (l.source === 'cj' ? 'cj' : l.source === 'aliexpress' ? 'aliexpress' : l.source === 'banggood' ? 'banggood' : 'kinan');
 /** Counts by country and supplier: available, unavailable, over_limit, pending (listing level, in-stock variants). */

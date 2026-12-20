@@ -38,7 +38,7 @@ test.after(async () => {
   fs.rmSync(process.env.DATA_DIR, { recursive: true, force: true });
 });
 
-test('HTTP deletion challenge hashes the configured exact endpoint; POST logs receipt and acknowledges', async (t) => {
+test('HTTP deletion challenge hashes the configured exact endpoint; POST counts receipt and acknowledges', async (t) => {
   const verification = 'fixture_verification_token_for_test';
   const endpoint = 'https://example.test/webhooks/ebay/deletion';
   process.env.EBAY_VERIFICATION_TOKEN = verification;
@@ -55,8 +55,9 @@ test('HTTP deletion challenge hashes the configured exact endpoint; POST logs re
   const delivered = await fetch(path, { method: 'POST', body: JSON.stringify({ notification: { data: { username: 'fixture-user' } } }) });
   assert.equal(delivered.status, 200);
   assert.deepEqual(await delivered.json(), { ok: true });
-  assert.equal(log.mock.callCount(), 1);
-  assert.ok(!log.mock.calls[0].arguments.join(' ').includes('fixture-user'));
+  // Counted for an hourly log line, never logged one by one and never with account identifiers
+  assert.ok(require('../src/routes/ebayDeletionWebhook').pending() >= 1);
+  assert.ok(log.mock.calls.every((c) => !c.arguments.join(' ').includes('fixture-user')));
 });
 
 test('preflight rejects invalid photos, missing policies and zero inventory', () => {
