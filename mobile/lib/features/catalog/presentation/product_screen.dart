@@ -634,6 +634,7 @@ class _Landed extends StatelessWidget {
             ),
             style: type.body(size: 13),
           ),
+          if (q.taxesIncluded || (q.itemsSubtotal != null && q.fee.minor == 0)) const DdpBadge(),
           Text(customs, style: type.body(size: 13, color: k.muted)),
         ],
       ),

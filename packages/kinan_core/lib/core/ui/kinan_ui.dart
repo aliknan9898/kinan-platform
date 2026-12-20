@@ -161,7 +161,7 @@ enum KButtonVariant {
   google,
 }
 
-/// `.btn` and its modifiers: 600 14px body font, radius 10, padding 10×16, min-height 42 (`.sm`: 34, 6×12, 13px).
+/// `.btn` and its modifiers: 600 14px body font, padding 10×16, min-height [KinanTouch.min] (48dp; `.sm`: 6×12, 13px).
 class KButton extends StatelessWidget {
   const KButton({
     super.key,

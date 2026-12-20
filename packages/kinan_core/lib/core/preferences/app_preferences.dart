@@ -31,13 +31,17 @@ class MemoryPreferencesStore implements PreferencesStore {
 
 /// What was saved, read once before the first frame (no light→dark flash on start).
 class SavedPreferences {
-  const SavedPreferences({this.theme, this.language, this.country, this.currency, this.recent, this.push});
+  const SavedPreferences({this.theme, this.language, this.country, this.currency, this.recent, this.push, this.onboarded = true});
   final String? theme;
   final String? language;
   final String? country;
   final String? currency, recent, push;
 
-  static const keys = {'kinan_theme', 'kinan_lang', 'kinan_country', 'kinan_currency', 'kinan_recent_q', 'kinan_push'};
+  /// Whether the first-launch onboarding (Shop A1) was seen. A fresh install reads false; a phone that already saved any
+  /// other choice is an existing customer and never sees it. Defaults to true so a missing store shows no onboarding.
+  final bool onboarded;
+
+  static const keys = {'kinan_theme', 'kinan_lang', 'kinan_country', 'kinan_currency', 'kinan_recent_q', 'kinan_push', 'kinan_onboarded'};
 
   static Future<SavedPreferences> load(PreferencesStore store) async {
     try {
@@ -49,10 +53,25 @@ class SavedPreferences {
         theme: v['kinan_theme'],
         language: v['kinan_lang'],
         country: v['kinan_country'],
+        onboarded: v.isNotEmpty,
       );
     } catch (_) {
       return const SavedPreferences();
     }
+  }
+}
+
+/// First-launch onboarding (Shop A1): shown once, then remembered (`kinan_onboarded`).
+final onboardingDoneProvider = NotifierProvider<OnboardingController, bool>(OnboardingController.new);
+
+class OnboardingController extends Notifier<bool> {
+  @override
+  bool build() => ref.read(savedPreferencesProvider).onboarded;
+
+  void finish() {
+    if (state) return;
+    state = true;
+    unawaited(ref.read(preferencesStoreProvider).write('kinan_onboarded', '1').catchError((Object _) {}));
   }
 }
 

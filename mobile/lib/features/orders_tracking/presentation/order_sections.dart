@@ -1,8 +1,6 @@
 // Copyright (c) 2026 Ali Almadhoun Mohammed Kinan. All rights reserved.
 // Proprietary and confidential. See LICENSE.
 
-import '../../../core/theme/app_colors.dart';
-
 import 'dart:convert';
 import 'dart:io';
 import 'dart:typed_data';
@@ -18,7 +16,11 @@ import 'package:uuid/uuid.dart';
 import '../../../core/ui/kinan_ui.dart';
 import '../../../core/ui/widgets.dart';
 import '../../../core/theme/app_theme.dart';
+
+import 'package:kinan_core/core/theme/kinan_tokens.g.dart';
+
 import '../../../l10n/app_localizations.dart';
+import '../domain/marketplace_stage.dart';
 import '../domain/order_summary.dart';
 import '../orders_module.dart';
 
@@ -32,13 +34,7 @@ class OrderSections extends ConsumerWidget {
     final o = order;
     final ended = ['cancelled', 'refunded'].contains(o.status);
     final active = !ended && o.status != 'pending_payment';
-    final steps = {
-      'paid': t.journeyPaid,
-      'procuring': t.journeyPrep,
-      if (!o.allDirect) ...{'awaiting_parcels': t.journeyCheck, 'ready_to_ship': t.journeyPacked},
-      'shipped': o.allDirect ? t.journeyDirect : t.journeySent,
-      'delivered': t.statusDelivered,
-    };
+    final ar = Localizations.localeOf(context).languageCode == 'ar';
     final dates = MaterialLocalizations.of(context);
     final numbers = {
       if (o.number != null) o.number!,
@@ -81,26 +77,14 @@ class OrderSections extends ConsumerWidget {
           : [
               if (active)
                 KPanel(
-                  child: Column(
-                    children: [
-                      for (final (i, s) in steps.entries.indexed)
-                        Builder(
-                          builder: (context) {
-                            final date =
-                                o.timeline[s.key] ??
-                                o.timeline['status:${s.key}'] ??
-                                (s.key == 'procuring' ? o.timeline['procure_started'] : null);
-                            return Row(
-                              children: [
-                                Icon(
-                                  date != null || i <= steps.keys.toList().indexOf(o.status) ? Icons.check_circle : Icons.circle_outlined,
-                                  color: context.k.jadeText,
-                                ),
-                                Expanded(child: Text(s.value)),
-                                if (date != null) Text(dates.formatShortDate(date.toLocal())),
-                              ],
-                            );
-                          },
+                  child: KTrackingTimeline(
+                    doneLabel: ar ? 'تم' : 'done',
+                    steps: [
+                      for (final st in marketplaceStages(o.status, o.timeline))
+                        (
+                          label: ar ? KinanTracking.marketplace[st.stage.index].ar : KinanTracking.marketplace[st.stage.index].en,
+                          reached: st.reached,
+                          when: st.at == null ? null : dates.formatShortDate(st.at!.toLocal()),
                         ),
                     ],
                   ),

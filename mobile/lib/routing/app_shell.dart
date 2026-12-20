@@ -94,7 +94,7 @@ class _ShellFrameState extends ConsumerState<ShellFrame> with RestorationMixin {
   }
 }
 
-/// `.tabbar`: surface, top hairline, four equal items (22px icon, 11px/600 label), jade when active, marigold badge
+/// `.tabbar`: surface, top hairline, five equal items (22px icon, 11px/600 label), jade when active, marigold badge
 /// on the cart.
 class KTabBar extends ConsumerWidget {
   const KTabBar({super.key});
@@ -172,7 +172,8 @@ class KTabBar extends ConsumerWidget {
           padding: EdgeInsetsDirectional.fromSTEB(4, 6, 4, 6 + bottom),
           child: Row(
             children: [
-              item(ShellTab.shop, KinanIcon.shop, t.navShop),
+              item(ShellTab.shop, KinanIcon.home, t.navHome),
+              item(ShellTab.categories, KinanIcon.grid, t.navCategories),
               item(ShellTab.cart, KinanIcon.cart, t.navCart),
               item(ShellTab.orders, KinanIcon.box, t.navOrders),
               item(ShellTab.account, KinanIcon.user, t.navAccount),

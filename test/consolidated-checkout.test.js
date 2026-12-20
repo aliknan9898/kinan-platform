@@ -29,6 +29,8 @@ test('three of one item to Germany: one parcel, the saving is shown in the quote
   const view = require('../src/services/catalog').buyerListing(l.id, 'DE');
   const unit = view.skus[0].price;
   assert.equal(unit, L.priceFor(l, l.skus[0], 'DE'), 'the product page shows the all-inclusive German price');
+  assert.equal(view.taxes_included, true, 'the card carries the DDP flag the apps show as the badge');
+  assert.equal(require('../src/services/catalog').buyerListing(l.id).taxes_included, undefined, 'no country: no duties-included claim');
   const items = [{ listing_id: l.id, mp_sku_id: view.skus[0].mp_sku_id, qty: 3 }];
   await withServer(async (base) => {
     const q = await quote(base, items);

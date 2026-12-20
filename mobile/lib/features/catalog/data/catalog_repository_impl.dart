@@ -348,6 +348,7 @@ class CatalogRepositoryImpl implements CatalogRepository {
       price: c.moneyFromMajor('min_price', cur),
       wasPrice: c.numOrNull('was_min_price') == null ? null : c.moneyFromMajor('was_min_price', cur),
       deliveredPrice: c.numOrNull('delivered_price') == null ? null : c.moneyFromMajor('delivered_price', cur),
+      taxesIncluded: c.flag('taxes_included'),
       dealPct: c.objOrNull('deal')?.intOrNull('pct'),
       imageUrl: images.isEmpty ? null : _url(images.first),
       shop: _shop(c.objOrNull('shop')),

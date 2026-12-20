@@ -17,6 +17,7 @@ class ProductCard {
     this.titleAr,
     this.wasPrice,
     this.deliveredPrice,
+    this.taxesIncluded = false,
     this.dealPct,
     this.imageUrl,
     this.shop,
@@ -39,6 +40,9 @@ class ProductCard {
 
   /// `delivered_price`: price including shipping to the chosen delivery country, when the backend knows it.
   final Money? deliveredPrice;
+
+  /// `taxes_included`: the price already includes import duty and VAT for the chosen country (DDP badge).
+  final bool taxesIncluded;
 
   /// `deal.pct`: the red "−N%" badge on the photo.
   final int? dealPct;

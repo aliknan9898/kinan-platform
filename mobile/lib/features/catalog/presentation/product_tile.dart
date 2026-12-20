@@ -7,6 +7,9 @@ import 'package:material_ui/material_ui.dart';
 import '../../../core/money/money.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_theme.dart';
+
+import 'package:kinan_core/core/theme/kinan_tokens.g.dart';
+
 import '../../../core/ui/kinan_ui.dart';
 import '../../../core/ui/widgets.dart';
 import '../../../l10n/app_localizations.dart';
@@ -88,6 +91,7 @@ class ProductTile extends ConsumerWidget {
                     overflow: TextOverflow.ellipsis,
                     style: type.body(size: 14, height: 1.35, color: k.ink),
                   ),
+                  if (product.taxesIncluded) const DdpBadge(compact: true),
                   if (product.dealPct != null && product.wasPrice != null)
                     Text.rich(
                       TextSpan(
@@ -99,7 +103,11 @@ class ProductTile extends ConsumerWidget {
                           const TextSpan(text: ' '),
                           TextSpan(
                             text: t.dealLabel,
-                            style: type.body(size: 13, weight: FontWeight.w700, color: AppColors.deal),
+                            style: type.body(
+                              size: 13,
+                              weight: FontWeight.w700,
+                              color: k.dark ? KinanDarkTokens.priceSale : KinanLightTokens.priceSale,
+                            ),
                           ),
                         ],
                       ),

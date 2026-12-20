@@ -259,6 +259,13 @@ class _SignInPanelState extends ConsumerState<SignInPanel> {
                           ),
                         ),
                       ),
+                    // A19: a guest can follow an order with its number and e-mail, no account needed.
+                    TextButton(
+                      key: const Key('signin.guestTrack'),
+                      style: TextButton.styleFrom(minimumSize: const Size.fromHeight(48), foregroundColor: k.jadeText),
+                      onPressed: () => Navigator.of(context).pushNamed('/track'),
+                      child: Text(t.signInGuestTrack),
+                    ),
                   ],
                 ),
               ),

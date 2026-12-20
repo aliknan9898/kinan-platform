@@ -6,10 +6,11 @@ import 'package:material_ui/material_ui.dart';
 
 import '../deep_link/deep_link_providers.dart';
 
-/// The website's bottom bar (`renderTabbar()` in public/shop.html): Shop · Cart · Orders · Account. The tab bar stays
-/// on screen under every page, as on the website; the highlighted tab follows the page on top.
+/// The bottom bar (design A20): Home · Categories · Cart · Orders · Account. The tab bar stays on screen under every
+/// page; the highlighted tab follows the page on top.
 enum ShellTab {
   shop('/'),
+  categories('/categories'),
   cart('/cart'),
   orders('/orders'),
   account('/account');
@@ -21,6 +22,7 @@ enum ShellTab {
 
   /// Which tab a page belongs to (same rule as the website: product, shop, search, collection pages are "Shop").
   static ShellTab forRoute(String? name) => switch (name) {
+    '/categories' || '/category' => ShellTab.categories,
     '/cart' || '/checkout' => ShellTab.cart,
     '/orders' || '/order' || '/group' || '/tracking' || '/track' || '/return' => ShellTab.orders,
     '/account' || '/account/delete' || '/signin' || '/saved' || '/request' || '/addresses' || '/settings' => ShellTab.account,

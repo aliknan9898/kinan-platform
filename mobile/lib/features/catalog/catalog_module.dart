@@ -19,6 +19,7 @@ import 'domain/product.dart';
 export 'presentation/catalog_routes.dart' show CatalogRoutes;
 export 'presentation/catalog_screens.dart' show StorePage, ShopScreen, CollectionScreen, DealsScreen;
 export 'presentation/home_screen.dart' show HomeScreen;
+export 'presentation/categories_screen.dart' show CategoriesScreen;
 export 'presentation/assistant_screen.dart' show AssistantScreen;
 export 'presentation/store_top_bar.dart' show StoreTopBar, showCountrySelector, chooseDeliveryCountryProvider;
 

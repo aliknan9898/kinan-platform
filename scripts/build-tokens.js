@@ -81,10 +81,9 @@ function generate(tokens) {
     ...list.map((s) => `    (key: ${JSON.stringify(s.key)}, en: ${JSON.stringify(s.en)}, ar: ${JSON.stringify(s.ar)}),`), '  ];'];
   parts.push('/// Tracking stages: the marketplace order (6) and the separate KINAN Ship parcel lifecycle.', 'abstract final class KinanTracking {',
     ...stages('marketplace', tokens.tracking.marketplace6Stages), ...stages('ship', tokens.tracking.shipLifecycleSeparate), '}', '');
-  parts.push('/// The 20 Admin sections an employee can be granted (No access / View / Manage). Money sections carry the marigold badge.',
-    'abstract final class KinanPermissionSections {', '  static const all = <({int index, String key, String en, String ar, bool money})>[',
-    ...tokens.permissions20Sections.map((p) => `    (index: ${p.index}, key: ${JSON.stringify(p.key)}, en: ${JSON.stringify(p.en)}, ar: ${JSON.stringify(p.ar)}, money: ${p.money}),`),
-    '  ];', '}', '');
+  // The 20 Admin permission sections are deliberately not emitted: kinan_core ships inside the Shop app, which must not
+  // carry wallet / stored-value wording (App Store 3.1.3, tool/check_store_compliance.py). The Admin app reads the
+  // sections from the server's staff catalogue (src/services/staffAccess.js), the source of truth for permissions.
   return parts.join('\n');
 }
 

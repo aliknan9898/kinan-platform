@@ -13,6 +13,7 @@ import 'core/push/push_providers.dart';
 import 'core/preferences/app_preferences.dart';
 import 'core/theme/app_theme.dart';
 import 'core/ui/shell_tab.dart';
+import 'features/onboarding/presentation/onboarding_screen.dart';
 import 'l10n/app_localizations.dart';
 import 'routing/app_routes.dart';
 import 'routing/app_shell.dart';
@@ -83,7 +84,14 @@ class _KinanAppState extends ConsumerState<KinanApp> {
       supportedLocales: AppLocalizations.supportedLocales,
       onGenerateInitialRoutes: (_) => [onGenerateAppRoute(const RouteSettings(name: '/'))!],
       onGenerateRoute: onGenerateAppRoute,
-      builder: (context, child) => ShellFrame(child: child ?? const SizedBox.shrink()),
+      // A1 onboarding covers the shop on a fresh install only; the Navigator stays mounted below it so a link that opened
+      // the app is already on screen once the customer taps Skip / Start shopping.
+      builder: (context, child) => Stack(
+        children: [
+          ShellFrame(child: child ?? const SizedBox.shrink()),
+          if (!ref.watch(onboardingDoneProvider)) const Positioned.fill(child: OnboardingScreen()),
+        ],
+      ),
     );
     if (config.isProd) return app;
     return Directionality(

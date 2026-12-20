@@ -283,29 +283,3 @@ abstract final class KinanTracking {
     (key: "delivered", en: "Delivered", ar: "تم التسليم"),
   ];
 }
-
-/// The 20 Admin sections an employee can be granted (No access / View / Manage). Money sections carry the marigold badge.
-abstract final class KinanPermissionSections {
-  static const all = <({int index, String key, String en, String ar, bool money})>[
-    (index: 1, key: "overview", en: "Overview", ar: "نظرة عامة", money: false),
-    (index: 2, key: "notifications", en: "Notifications", ar: "الإشعارات", money: false),
-    (index: 3, key: "tasks", en: "Tasks", ar: "المهام", money: false),
-    (index: 4, key: "exceptions", en: "Exceptions", ar: "الاستثناءات", money: false),
-    (index: 5, key: "orders", en: "Orders", ar: "الطلبات", money: false),
-    (index: 6, key: "buying_orders_from_suppliers", en: "Buying orders from suppliers", ar: "شراء الطلبات من الموردين", money: true),
-    (index: 7, key: "cancel_and_refund_orders", en: "Cancel and refund orders", ar: "إلغاء واسترداد الطلبات", money: true),
-    (index: 8, key: "returns", en: "Returns", ar: "المرتجعات", money: true),
-    (index: 9, key: "item_requests", en: "Item requests", ar: "طلبات توفير المنتجات", money: false),
-    (index: 10, key: "reviews", en: "Reviews", ar: "التقييمات", money: false),
-    (index: 11, key: "product_review", en: "Product review", ar: "مراجعة المنتجات", money: false),
-    (index: 12, key: "sellers_and_identity_checks", en: "Sellers and identity checks", ar: "البائعون والتحقق من الهوية", money: false),
-    (index: 13, key: "users_list", en: "Users list", ar: "قائمة المستخدمين", money: false),
-    (index: 14, key: "customer_wallets", en: "Customer wallets", ar: "محافظ العملاء", money: true),
-    (index: 15, key: "seller_withdrawals", en: "Seller withdrawals", ar: "سحوبات البائعين", money: true),
-    (index: 16, key: "reports_and_ledger", en: "Reports and ledger", ar: "التقارير والسجل المالي", money: true),
-    (index: 17, key: "discount_codes", en: "Discount codes", ar: "أكواد الخصم", money: true),
-    (index: 18, key: "deals_and_campaigns", en: "Deals and campaigns", ar: "العروض والحملات", money: false),
-    (index: 19, key: "delivery_audit", en: "Delivery audit", ar: "تدقيق التوصيل", money: false),
-    (index: 20, key: "customer_seller_activity_log", en: "Customer and seller activity log", ar: "سجل نشاط العملاء والبائعين", money: false),
-  ];
-}
