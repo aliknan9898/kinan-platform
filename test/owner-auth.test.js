@@ -112,3 +112,12 @@ test('another admin cannot reset the owner\'s password or suspend the owner', as
   // the owner may still create their own reset link
   assert.equal((await api('POST', `/api/admin/users/${owner.id}/reset-link`, {}, T.ownerPass)).status, 200);
 });
+
+test('the Admin app\'s browser sign-in (admin_app) follows the admin dashboard rule and hands off to kinanadmin://', () => {
+  const google = require('../src/googleAuth');
+  assert.equal(google.homeFor('admin_app'), 'kinanadmin://signin');
+  assert.throws(() => google._upsertUser({ sub: 'g-x', email: 'stranger@example.test', email_verified: true }, 'admin_app'), (e) => e.status === 403);
+  assert.throws(() => google._upsertUser({ ...OWNER, sub: 'g-someone-else' }, 'admin_app'), (e) => e.status === 403, 'another Google account on the owner address');
+  const owner = google._upsertUser(OWNER, 'admin_app');
+  assert.ok(auth.isOwner(owner), 'the allowlisted owner lands on their admin account');
+});

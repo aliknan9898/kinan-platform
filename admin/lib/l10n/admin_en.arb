@@ -1,0 +1,118 @@
+{
+  "@@locale": "en",
+  "appTitle": "KINAN Admin",
+  "configError": "This build is misconfigured. Install the official KINAN Admin app.",
+  "staffSignIn": "Team sign in",
+  "staffOnly": "For the KINAN owner and team. The owner signs in with Google; employees with the email and password the owner gave them.",
+  "continueWithGoogle": "Continue with Google",
+  "googleWaiting": "Finish signing in with Google in your browser, then come back here.",
+  "orEmail": "or with email",
+  "email": "Email",
+  "password": "Password",
+  "signIn": "Sign in",
+  "notStaff": "This account has no access to KINAN Admin. Use the account the owner set up for you.",
+  "tabHome": "Home",
+  "tabStaff": "Staff",
+  "tabSettings": "Settings",
+  "roleOwner": "Owner",
+  "roleLimited": "Limited access",
+  "roleStaff": "Team",
+  "revenue30d": "Revenue · last 30 days",
+  "changeVsPrevious": "{change} vs the previous 30 days",
+  "@changeVsPrevious": {
+    "placeholders": {
+      "change": {
+        "type": "String"
+      }
+    }
+  },
+  "activeOrders": "Active orders",
+  "orders30d": "Orders · 30 days",
+  "pendingProducts": "Products to review",
+  "activeSellers": "Active sellers",
+  "dailyRevenue": "Daily revenue · 14 days",
+  "dailyRevenueSummary": "Daily revenue chart: {total} over {days} days",
+  "@dailyRevenueSummary": {
+    "placeholders": {
+      "total": {
+        "type": "String"
+      },
+      "days": {
+        "type": "int"
+      }
+    }
+  },
+  "needsAttention": "Needs attention",
+  "nothingNeedsAttention": "Nothing needs attention right now.",
+  "limitedNote": "Only the sections you are allowed to use are shown.",
+  "mySections": "My sections",
+  "noSectionsYet": "No sections yet",
+  "askOwner": "Ask the owner to give you access to the sections you need for your work.",
+  "money": "Money",
+  "noAccess": "No access",
+  "view": "View",
+  "manage": "Manage",
+  "searchStaff": "Search by name or email",
+  "noEmployees": "No employees yet",
+  "noEmployeesBody": "Add employees in Admin on the website (Staff & activity); they appear here.",
+  "online": "Online",
+  "offline": "Offline",
+  "suspended": "Suspended",
+  "moneyGrantTitle": "Give access to a Money section?",
+  "moneyGrantBody": "“{section}” moves or reveals money. Give it only to someone you trust with it.",
+  "@moneyGrantBody": {
+    "placeholders": {
+      "section": {
+        "type": "String"
+      }
+    }
+  },
+  "cancel": "Cancel",
+  "grant": "Give access",
+  "saved": "Saved",
+  "accountActive": "Account active",
+  "activeBody": "Can sign in and use the sections below.",
+  "suspendedBody": "Suspended: signed out everywhere and cannot sign in.",
+  "sectionAccess": "Section access",
+  "sectionAccessBody": "Nothing is given by default. View reads a section; Manage also acts in it.",
+  "fixedRoleBody": "This team member has a fixed role from before per-section access; change it on the website.",
+  "saveChanges": "Save changes",
+  "activityLog": "Activity log",
+  "noActivity": "No activity yet.",
+  "preferences": "Preferences",
+  "language": "Language",
+  "theme": "Appearance",
+  "light": "Light",
+  "dark": "Dark",
+  "signedInAs": "Signed in as {email}",
+  "@signedInAs": {
+    "placeholders": {
+      "email": {
+        "type": "String"
+      }
+    }
+  },
+  "signOut": "Sign out",
+  "legal": "Legal",
+  "privacy": "Privacy",
+  "secOverview": "Overview",
+  "secNotifications": "Notifications",
+  "secTasks": "Tasks",
+  "secExceptions": "Exceptions",
+  "secOrders": "Orders",
+  "secProcurement": "Buying orders from suppliers",
+  "secCancellations": "Cancel and refund orders",
+  "secReturns": "Returns",
+  "secRequests": "Item requests",
+  "secReviews": "Reviews",
+  "secListings": "Product review",
+  "secSellers": "Sellers and identity checks",
+  "secUsers": "Users list",
+  "secWallets": "Customer wallets",
+  "secPayouts": "Seller withdrawals",
+  "secReports": "Reports and ledger",
+  "secCoupons": "Discount codes",
+  "secDeals": "Deals and campaigns",
+  "secDeliveryAudit": "Delivery audit",
+  "secActivity": "Customer and seller activity log"
+}
