@@ -1156,7 +1156,6 @@ function orderRow(o) {
       <div class="osum"><span class="ot"></span>${pills}<svg class="ochev" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></div></summary>
     <div class="obody">
     <ul class="olines">${o.lines.map((l) => `<li><span class="qty">${l.qty}×</span><span dir="auto">${esc(l.title)}${l.props ? ` <span class="muted">(${esc(variantLabel(l.props))})</span>` : ''}</span></li>`).join('')}</ul>
-    ${K.stages(o.status, o.timeline)}
     <div class="row opills">${pills}${due && p.pay_deadline ? `<span class="small bad">Pay by ${date(p.pay_deadline)}</span>` : ''}</div>
     ${parcels}
     <div class="row oacts">${due && !cfg.taobao_kinan ? `<button class="btn sm" data-pay="${esc(o.id)}">Pay supplier</button>` : ''}${purchases.some((part) => !part.manual && (!part.direct || (part.logistics || []).length)) ? `<button class="btn sm ghost" data-osync="${esc(o.id)}">${p.direct ? 'Refresh tracking' : 'Refresh'}</button>` : ''}<button class="btn sm quiet" data-msgs="${esc(o.id)}">Messages</button></div>
