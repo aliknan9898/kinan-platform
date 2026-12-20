@@ -115,7 +115,11 @@ class ParcelCard extends StatelessWidget {
                 ),
                 if (events.isNotEmpty) ...[const Divider(), Text(t.parcelLatest, style: theme.textTheme.labelLarge), event(events.first)],
                 if (events.length > 1)
-                  ExpansionTile(tilePadding: EdgeInsets.zero, title: Text(t.parcelAllUpdates), children: events.skip(1).map(event).toList()),
+                  ExpansionTile(
+                    tilePadding: EdgeInsets.zero,
+                    title: Text(t.parcelAllUpdates),
+                    children: events.skip(1).map(event).toList(),
+                  ),
               ],
             ),
           ),
