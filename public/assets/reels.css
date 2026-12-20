@@ -226,3 +226,11 @@ html[dir="rtl"] .specs span { transform: translateX(12px); }
   .playing .specs span, .playing .card h2 { animation: none; opacity: 1; transform: none; }
   .heart-pop { display: none; }
 }
+
+/* see-through purchase bar and side buttons */
+.card { background: rgba(18, 28, 25, .28); border-color: rgba(255, 255, 255, .22); backdrop-filter: blur(14px) saturate(1.2); -webkit-backdrop-filter: blur(14px) saturate(1.2); }
+.card .price, .card .was { text-shadow: 0 1px 6px rgba(0, 0, 0, .55); }
+.card .btn.buy { background: rgba(3, 103, 71, .72); border: 1px solid rgba(255, 255, 255, .28); text-shadow: 0 1px 3px rgba(0, 0, 0, .35); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); }
+.card .btn.buy:hover { background: rgba(3, 103, 71, .88); }
+.card .addcart { background: rgba(255, 255, 255, .12); border-color: rgba(255, 255, 255, .28); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); }
+.rail button span.ic { background: rgba(18, 28, 25, .32); border-color: rgba(255, 255, 255, .24); }
