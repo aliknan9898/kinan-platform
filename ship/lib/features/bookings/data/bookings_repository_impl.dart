@@ -92,6 +92,7 @@ class BookingsRepositoryImpl implements BookingsRepository {
       labelAvailable: r.flag('label_available'),
       invoiceAvailable: r.flag('invoice_available'),
       pickupConfirmation: r.objOrNull('pickup')?.strOrNull('confirmation'),
+      trackStage: track?.strOrNull('stage'),
       events: [
         for (final e in track?.objects('events') ?? const <JsonReader>[])
           if (e.timeOrNull('at') case final at?) TrackEvent(at: at, text: e.strOrNull('text') ?? '', place: e.strOrNull('place')),

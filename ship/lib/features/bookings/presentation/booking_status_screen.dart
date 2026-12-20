@@ -6,6 +6,7 @@ import 'package:intl/intl.dart' show DateFormat;
 import 'package:kinan_core/core/preferences/app_preferences.dart';
 import 'package:kinan_core/core/theme/app_colors.dart';
 import 'package:kinan_core/core/theme/app_theme.dart';
+import 'package:kinan_core/core/theme/kinan_tokens.g.dart';
 import 'package:kinan_core/core/ui/kinan_ui.dart';
 import 'package:kinan_core/core/ui/widgets.dart';
 import 'package:kinan_core/l10n/app_localizations.dart';
@@ -119,7 +120,6 @@ class _BookingStatusScreenState extends ConsumerState<BookingStatusScreen> with 
     final repo = ref.read(bookingsRepositoryProvider);
     final s = widget.saved;
     String money(int minor) => shipMoney(minor, b.currency);
-    final labels = [t.stepPayment, t.stepPaid, t.stepBooked, t.stepDelivered];
     final dates = DateFormat.yMMMd(language).add_jm();
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -146,23 +146,18 @@ class _BookingStatusScreenState extends ConsumerState<BookingStatusScreen> with 
             tone: b.settled ? PillTone.ok : PillTone.neutral,
           ),
         ),
-        if (b.step >= 0) ...[
+        if (b.lifecycle case final reached when reached.isNotEmpty) ...[
           const SizedBox(height: AppSpacing.md),
-          // `.ship .steps` in public/assets/ship.css: pills, filled for the steps reached.
-          Wrap(
-            spacing: 6,
-            runSpacing: 6,
-            children: [
-              for (final (i, label) in labels.indexed)
-                Container(
-                  key: Key('status.step.$i${i <= b.step ? '.done' : ''}'),
-                  padding: const EdgeInsetsDirectional.symmetric(horizontal: 10, vertical: 4),
-                  decoration: BoxDecoration(
-                    color: i <= b.step ? k.jade : null,
-                    borderRadius: AppRadius.pill,
-                    border: Border.all(color: i <= b.step ? Colors.transparent : k.line),
-                  ),
-                  child: Text(label, style: type.body(size: 13, color: i <= b.step ? k.jadeInk : k.ink)),
+          // C5: the Ship parcel lifecycle (six stages of its own, never the marketplace order stages).
+          KTrackingTimeline(
+            doneLabel: language == 'ar' ? 'تم' : 'done',
+            steps: [
+              for (final (i, st) in KinanTracking.ship.indexed)
+                (
+                  label: language == 'ar' ? st.ar : st.en,
+                  reached: reached[i],
+                  // The first carrier scan dates the hand-over (events are newest first).
+                  when: i == 2 && reached[i] && b.events.isNotEmpty ? dates.format(b.events.last.at.toLocal()) : null,
                 ),
             ],
           ),
