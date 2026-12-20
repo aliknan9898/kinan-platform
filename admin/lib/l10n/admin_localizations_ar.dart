@@ -19,7 +19,7 @@ class AdminLocalizationsAr extends AdminLocalizations {
   String get staffSignIn => 'دخول الفريق';
 
   @override
-  String get staffOnly => 'لمالك كنان وفريقه. يدخل المالك عبر Google، والموظفون بالبريد وكلمة المرور التي أعطاهم إياها المالك.';
+  String get staffOnly => 'لمالك Kinan وفريقه. يدخل المالك عبر Google، والموظفون بالبريد وكلمة المرور التي أعطاهم إياها المالك.';
 
   @override
   String get continueWithGoogle => 'المتابعة باستخدام Google';

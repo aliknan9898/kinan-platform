@@ -2353,7 +2353,7 @@ function copyModeServer() {
   return http.createServer((req, res) => {
     if (req.url === '/healthz') { res.writeHead(200, { 'Content-Type': 'text/plain' }); return res.end('ok (copy mode)'); }
     res.writeHead(503, { 'Content-Type': 'text/html; charset=utf-8', 'Retry-After': '600', 'Cache-Control': 'no-store', 'X-Robots-Tag': 'noindex' });
-    res.end('<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>KINAN</title><p style="font:16px system-ui;margin:40px;text-align:center">KINAN is moving to a faster server. Back in a few minutes.<br><span dir="rtl">كنان تنتقل إلى خادم أسرع. نعود خلال دقائق.</span></p>');
+    res.end('<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>KINAN</title><p style="font:16px system-ui;margin:40px;text-align:center">KINAN is moving to a faster server. Back in a few minutes.<br><span dir="rtl">Kinan تنتقل إلى خادم أسرع. نعود خلال دقائق.</span></p>');
   });
 }
 

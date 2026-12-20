@@ -109,7 +109,7 @@ function announce(c) {
     try {
       push.toUser(u, {
         title: `🖤 ${c.name} is on at Kinan`, body: `Up to ${c.max_pct}% off — new deals every day until ${new Date(c.ends - 1).toLocaleDateString('en-GB', { timeZone: TZ, day: 'numeric', month: 'long' })}.`,
-        url: '/#/deals', tag: id, ar: { title: `🖤 ${c.name_ar} بدأت في كنان`, body: `خصومات حتى ${c.max_pct}٪، وعروض جديدة كل يوم.` }
+        url: '/#/deals', tag: id, ar: { title: `🖤 ${c.name_ar} بدأت في Kinan`, body: `خصومات حتى ${c.max_pct}٪، وعروض جديدة كل يوم.` }
       });
     } catch { /* one bad subscription must not stop the rest */ }
   }

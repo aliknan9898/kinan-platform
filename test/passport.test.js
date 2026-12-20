@@ -43,9 +43,9 @@ test('ID cards: TD1 (back of the card) and TD2 specimens; residence permit type 
 });
 
 test('Arabic printed document without MRZ: Arabic name, Arabic digits, nationality in Arabic, unchecked', async () => {
-  const r = await P.readDocument(IMG, { now, ask: async () => ai({ document_type: 'national_id', language: 'arabic', full_name_arabic: 'علي محمد كنان', document_number: '١٢٣٤٥٦٧٨', nationality: 'ليبيا', date_of_birth: '١٩٩٥-٠٣-٠٢', date_of_expiry: '2030-01-31' }) });
+  const r = await P.readDocument(IMG, { now, ask: async () => ai({ document_type: 'national_id', language: 'arabic', full_name_arabic: 'علي محمد Kinan', document_number: '١٢٣٤٥٦٧٨', nationality: 'ليبيا', date_of_birth: '١٩٩٥-٠٣-٠٢', date_of_expiry: '2030-01-31' }) });
   assert.strictEqual(r.checked, false); assert.strictEqual(r.id_type, 'national_id');
-  assert.strictEqual(r.full_name, 'علي محمد كنان'); assert.strictEqual(r.id_number, '12345678');
+  assert.strictEqual(r.full_name, 'علي محمد Kinan'); assert.strictEqual(r.id_number, '12345678');
   assert.strictEqual(r.nationality, 'LY'); assert.strictEqual(r.date_of_birth, '1995-03-02'); assert.strictEqual(r.id_expiry, '2030-01-31');
   const en = await P.readDocument(IMG, { now, ask: async () => ai({ document_type: 'driving_licence', full_name_latin: 'ALI KINAN', document_number: 'ab 12345', nationality: 'LBY', date_of_expiry: 'soon' }) });
   assert.strictEqual(en.full_name, 'Ali Kinan'); assert.strictEqual(en.id_number, 'AB12345'); assert.strictEqual(en.nationality, 'LY'); assert.strictEqual(en.id_expiry, null);

@@ -83,7 +83,7 @@ const MSG = {
 };
 // Same texts in Arabic for the apps, which read error_ar when they show Arabic
 const MSG_AR = {
-  maintenance: 'يجري تحديث كنان. يرجى العودة قريبًا.',
+  maintenance: 'يجري تحديث Kinan. يرجى العودة قريبًا.',
   checkout: 'الطلبات الجديدة متوقفة لفترة قصيرة. حقيبتك محفوظة — حاول مرة أخرى قريبًا.',
   signups: 'إنشاء الحسابات الجديدة متوقف لفترة قصيرة. حاول مرة أخرى قريبًا.'
 };
@@ -111,7 +111,7 @@ img{width:72px;height:72px}h1{font:800 26px/1.2 "Bricolage Grotesque","IBM Plex 
 a{color:var(--c)}</style></head><body><main>
 <img src="${logo}" alt="KINAN" width="72" height="72">
 <h1>We’ll be right back</h1><p>${esc(c.message_en || MSG.maintenance)}</p>
-<hr><div class="ar" lang="ar"><h1>سنعود قريباً</h1><p>${esc(c.message_ar || 'نقوم بتحديث كنان الآن. يُرجى العودة بعد قليل.')}</p></div>
+<hr><div class="ar" lang="ar"><h1>سنعود قريباً</h1><p>${esc(c.message_ar || 'نقوم بتحديث Kinan الآن. يُرجى العودة بعد قليل.')}</p></div>
 ${when ? `<span class="when">Expected back · الموعد المتوقع: <bdi dir="ltr">${esc(when)}</bdi></span>` : ''}
 ${seller ? '' : '<p style="margin-top:16px;font-size:14px">Your orders and payments are safe and keep moving. · طلباتك ومدفوعاتك بأمان وتستمر في المعالجة.</p>'}
 </main></body></html>`;

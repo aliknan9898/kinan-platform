@@ -27,8 +27,8 @@ const api = async (method, p, body, token) => {
 const login = async (e, p) => (await api('POST', '/api/auth/login', { email: e, password: p })).body.token;
 
 test('Arabic is joined and laid out right to left', () => {
-  // "كنان" → presentation forms, drawn right to left (final noon stands alone after alef)
-  assert.deepStrictEqual(visual('كنان'), [0xFEE5, 0xFE8E, 0xFEE8, 0xFEDB]);
+  // "ليبيا" → presentation forms, drawn right to left (initial lam, medial yeh/beh/yeh, final alef)
+  assert.deepStrictEqual(visual('ليبيا'), [0xFE8E, 0xFEF4, 0xFE92, 0xFEF4, 0xFEDF]);
   assert.deepStrictEqual(visual('لا'), [0xFEFB], 'lam-alef ligature');
   // Latin and numbers inside Arabic keep their order
   const v = String.fromCodePoint(...visual('طلب 123 Kinan'));

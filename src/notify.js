@@ -54,7 +54,7 @@ function orderShipped(o, tracking = []) {
   push.toUser(o.buyer_id, { title: 'Your order is on its way', body: `Order ${ref(o)}${t[0] ? ` · ${t[0].carrier || ''} ${t[0].number}` : ''}`, url: `/#/orders/${o.id}`, tag: `o-${o.id}`, ar: { title: 'طلبك في الطريق إليك 🚚', body: `الطلب ${ref(o)}${t[0] ? ` · ${t[0].carrier || ''} ${t[0].number}` : ''}` } });
   fire(mailer.send({ to: emailOf(o.buyer_id), key: `shipped:${o.id}:${t.map((x) => x.number).join(',')}`, kind: 'order', subject: `Order ${ref(o)} is on its way`, title: 'Your order has shipped',
     lines: [...shippingDetails(o), ...t.map((x) => `Tracking: ${x.carrier ? `${x.carrier} ` : ''}${x.number} — ${require('./services/couriers').trackingUrl(x.carrier, x.number)}`), 'You can follow every step in your Kinan orders.'],
-    ar: { subject: `طلبك ${ref(o)} في الطريق 🚚`, title: 'تم شحن طلبك', lines: [...shippingDetails(o, true), ...t.map((x) => `رقم التتبع: ${x.carrier ? `${x.carrier} ` : ''}${x.number} — ${require('./services/couriers').trackingUrl(x.carrier, x.number)}`), 'يمكنك متابعة كل خطوة من صفحة طلباتك في كنان.'], button: { text: 'تتبّع طلبك', url: `${base()}/#/orders/${o.id}` } },
+    ar: { subject: `طلبك ${ref(o)} في الطريق 🚚`, title: 'تم شحن طلبك', lines: [...shippingDetails(o, true), ...t.map((x) => `رقم التتبع: ${x.carrier ? `${x.carrier} ` : ''}${x.number} — ${require('./services/couriers').trackingUrl(x.carrier, x.number)}`), 'يمكنك متابعة كل خطوة من صفحة طلباتك في Kinan.'], button: { text: 'تتبّع طلبك', url: `${base()}/#/orders/${o.id}` } },
     button: { text: 'Track your order', url: `${base()}/#/orders/${o.id}` } }));
 }
 
@@ -148,7 +148,7 @@ function sellerUnderReview(s) {
   const u = db.users.get(s.user_id); const n = firstName(u) || s.kyc?.details?.full_name?.split(' ')[0] || '';
   fire(mailer.send({ to: u?.email, key: `seller-review:${s.id}:${s.kyc?.submitted_at}`, kind: 'seller', app: 'seller',
     subject: 'Your Kinan seller account is under review',
-    ar: { subject: 'حسابك في كنان قيد المراجعة ⏳', title: `أهلاً ${n}، استلمنا طلبك 👋`, lines: [`شكراً لاختيارك كنان لفتح متجرك «${s.shop_name}».`, 'وصلتنا بياناتك ووثيقة هويتك، وحسابك الآن قيد المراجعة. يراجع فريق كنان الطلبات عادةً خلال يوم إلى يومي عمل.', 'سنرسل لك رسالة وإشعاراً فور فتح حسابك، وبعدها تستطيع إضافة منتجاتك مباشرة.'], button: { text: 'افتح مركز البائعين', url: `${base()}/seller` } },
+    ar: { subject: 'حسابك في Kinan قيد المراجعة ⏳', title: `أهلاً ${n}، استلمنا طلبك 👋`, lines: [`شكراً لاختيارك Kinan لفتح متجرك «${s.shop_name}».`, 'وصلتنا بياناتك ووثيقة هويتك، وحسابك الآن قيد المراجعة. يراجع فريق Kinan الطلبات عادةً خلال يوم إلى يومي عمل.', 'سنرسل لك رسالة وإشعاراً فور فتح حسابك، وبعدها تستطيع إضافة منتجاتك مباشرة.'], button: { text: 'افتح مركز البائعين', url: `${base()}/seller` } },
     title: `Hi ${n}, we received your application`,
     lines: [`Thank you for choosing Kinan for your shop “${s.shop_name}”.`, 'Your details and identity document arrived and your account is now under review. Kinan usually reviews applications within 1–2 working days.', 'We will email you and send a notification as soon as your account is open — then you can add your products right away.'],
     button: { text: 'Open Seller Center', url: `${base()}/seller` } }));
@@ -157,10 +157,10 @@ function sellerUnderReview(s) {
 /** Seller approved: warm welcome by email + app notification. */
 function sellerApproved(s) {
   const u = db.users.get(s.user_id); const n = firstName(u);
-  push.toUser(s.user_id, { title: 'Your shop is open 🎉', body: `Welcome to Kinan! “${s.shop_name}” is ready — add your first product now.`, url: '/seller#/add', ar: { title: 'تم فتح حسابك بنجاح 🎉', body: `مرحباً بك في كنان! متجرك «${s.shop_name}» جاهز، أضف أول منتج الآن.` } });
+  push.toUser(s.user_id, { title: 'Your shop is open 🎉', body: `Welcome to Kinan! “${s.shop_name}” is ready — add your first product now.`, url: '/seller#/add', ar: { title: 'تم فتح حسابك بنجاح 🎉', body: `مرحباً بك في Kinan! متجرك «${s.shop_name}» جاهز، أضف أول منتج الآن.` } });
   fire(mailer.send({ to: u?.email, key: `seller-approved:${s.id}`, kind: 'seller', app: 'seller',
     subject: '🎉 Your Kinan shop is open',
-    ar: { subject: '🎉 تم فتح حسابك بنجاح', title: `مبروك ${n}! تم فتح حسابك بنجاح 🎉`, lines: [`يسعدنا أن نرحّب بك رسمياً في عائلة كنان. متجرك «${s.shop_name}» أصبح مفعّلاً.`, 'ابدأ الآن باستيراد منتجاتك من الموردين المدعومين أو أضفها يدوياً. يراجع فريقنا كل منتج قبل ظهوره للعملاء.', 'نتمنى لك مبيعات كثيرة ونجاحاً كبيراً. نحن معك في كل خطوة، ويمكنك الرد على هذه الرسالة في أي وقت.'], button: { text: 'أضف أول منتج', url: `${base()}/seller#/add` } },
+    ar: { subject: '🎉 تم فتح حسابك بنجاح', title: `مبروك ${n}! تم فتح حسابك بنجاح 🎉`, lines: [`يسعدنا أن نرحّب بك رسمياً في عائلة Kinan. متجرك «${s.shop_name}» أصبح مفعّلاً.`, 'ابدأ الآن باستيراد منتجاتك من الموردين المدعومين أو أضفها يدوياً. يراجع فريقنا كل منتج قبل ظهوره للعملاء.', 'نتمنى لك مبيعات كثيرة ونجاحاً كبيراً. نحن معك في كل خطوة، ويمكنك الرد على هذه الرسالة في أي وقت.'], button: { text: 'أضف أول منتج', url: `${base()}/seller#/add` } },
     title: `Congratulations ${n}! Your shop is open 🎉`,
     lines: [`We are delighted to welcome you to the Kinan family. Your shop “${s.shop_name}” is now active.`, 'Start importing products from supported suppliers or add them manually. Our team reviews each product before customers see it.', 'We wish you many sales and great success. We are with you every step — just reply to this email any time.'],
     button: { text: 'Add your first product', url: `${base()}/seller#/add` } }));
@@ -174,7 +174,7 @@ function customerWelcome(u) {
   const highlight = c ? { label: 'كود الترحيب · Welcome code', value: c.code } : undefined;
   fire(mailer.send({ to: u.email, key: `welcome:${u.id}`, kind: 'account', app: 'shop', highlight,
     subject: 'Welcome to Kinan 🎁',
-    ar: { subject: 'أهلاً بك في كنان 🎁', title: `أهلاً وسهلاً ${n}، يسعدنا انضمامك إلى كنان ✨`, lines: ['تم إنشاء حسابك بنجاح. صار بإمكانك الآن تسوّق آلاف المنتجات بأسعار ممتازة، مع شحن إلى باب بيتك وتتبّع لكل طلب.', ...(c ? [`هدية ترحيب منا: خصم ${c.value}% على طلبك الأول بكود ${c.code}.`] : []), 'نتمنى لك تجربة تسوّق رائعة، ولأي سؤال رد على هذه الرسالة وسنساعدك بكل سرور.'], button: { text: 'ابدأ التسوّق', url: `${base()}/` } },
+    ar: { subject: 'أهلاً بك في Kinan 🎁', title: `أهلاً وسهلاً ${n}، يسعدنا انضمامك إلى Kinan ✨`, lines: ['تم إنشاء حسابك بنجاح. صار بإمكانك الآن تسوّق آلاف المنتجات بأسعار ممتازة، مع شحن إلى باب بيتك وتتبّع لكل طلب.', ...(c ? [`هدية ترحيب منا: خصم ${c.value}% على طلبك الأول بكود ${c.code}.`] : []), 'نتمنى لك تجربة تسوّق رائعة، ولأي سؤال رد على هذه الرسالة وسنساعدك بكل سرور.'], button: { text: 'ابدأ التسوّق', url: `${base()}/` } },
     title: `Welcome to Kinan, ${n} ✨`,
     lines: ['Your account is ready. Shop thousands of products at great prices, delivered to your door with tracking for every order.', ...(c ? [`A welcome gift from us: ${c.value}% off your first order with the code ${c.code}.`] : []), 'Happy shopping! For any question, just reply to this email and we will gladly help.'],
     button: { text: 'Start shopping', url: `${base()}/` } }));
@@ -184,7 +184,7 @@ function sellerKycRejected(s, reason) {
   push.toUser(s.user_id, { title: 'Please correct your verification', body: reason, url: '/seller', ar: { title: 'يرجى تصحيح طلب التوثيق' } });
   fire(mailer.send({ to: emailOf(s.user_id), key: `seller-kyc-rejected:${s.id}:${s.kyc?.decided_at}`, kind: 'seller', subject: 'Your Kinan seller verification needs a correction', title: 'Please correct your verification',
     lines: ['Kinan could not approve your seller application yet.', `What to correct: ${reason}`, 'Open the Seller Center, fix it and send it again.'], button: { text: 'Open Seller Center', url: `${base()}/seller` },
-    ar: { subject: 'طلب التوثيق في كنان يحتاج تصحيحاً', title: 'يرجى تصحيح طلبك', lines: ['لم نتمكن من الموافقة على طلبك بعد.', `المطلوب تصحيحه: ${reason}`, 'افتح مركز البائعين، صحّح البيانات وأرسلها من جديد.'], button: { text: 'افتح مركز البائعين', url: `${base()}/seller` } } }));
+    ar: { subject: 'طلب التوثيق في Kinan يحتاج تصحيحاً', title: 'يرجى تصحيح طلبك', lines: ['لم نتمكن من الموافقة على طلبك بعد.', `المطلوب تصحيحه: ${reason}`, 'افتح مركز البائعين، صحّح البيانات وأرسلها من جديد.'], button: { text: 'افتح مركز البائعين', url: `${base()}/seller` } } }));
 }
 
 function listingDecision(l, approved, reason) {
@@ -192,7 +192,7 @@ function listingDecision(l, approved, reason) {
   fire(mailer.send({ to: sellerEmail(l.seller_id), key: `listing:${l.id}:${l.review?.submitted_at || l.updated_at}:${approved ? 'ok' : 'no'}`, kind: 'seller',
     subject: approved ? `Approved: ${l.title}` : `Changes needed: ${l.title}`, title: approved ? 'Your product is live' : 'Your product needs changes',
     lines: approved ? [`“${l.title}” is now visible to customers in Kinan Shop.`] : [`“${l.title}” was not approved.`, `Kinan’s note: ${reason}`],
-    ar: { subject: approved ? `تمت الموافقة: ${l.title}` : `مطلوب تعديل: ${l.title}`, title: approved ? 'منتجك أصبح ظاهراً للعملاء ✅' : 'منتجك يحتاج تعديلات', lines: approved ? [`«${l.title}» يظهر الآن للعملاء في متجر كنان.`] : [`لم تتم الموافقة على «${l.title}».`, `ملاحظة كنان: ${reason}`], button: { text: approved ? 'عرض منتجاتك' : 'تعديل المنتج', url: `${base()}/seller#/products` } },
+    ar: { subject: approved ? `تمت الموافقة: ${l.title}` : `مطلوب تعديل: ${l.title}`, title: approved ? 'منتجك أصبح ظاهراً للعملاء ✅' : 'منتجك يحتاج تعديلات', lines: approved ? [`«${l.title}» يظهر الآن للعملاء في متجر Kinan.`] : [`لم تتم الموافقة على «${l.title}».`, `ملاحظة Kinan: ${reason}`], button: { text: approved ? 'عرض منتجاتك' : 'تعديل المنتج', url: `${base()}/seller#/products` } },
     button: { text: approved ? 'See your products' : 'Edit product', url: `${base()}/seller#/products` } }));
 }
 
@@ -207,7 +207,7 @@ function passwordReset(user, url) {
   // One email can have a Kinan Shop account and a Seller Center account: say which one this is
   const which = user.role === 'seller' ? 'Seller Center' : user.role === 'buyer' ? 'Kinan Shop' : 'Kinan';
   return mailer.send({ to: user.email, kind: 'reset', subject: `Reset your ${which} password`, title: `Reset your ${which} password`,
-    ar: { subject: `إعادة تعيين كلمة مرور ${user.role === 'seller' ? 'مركز البائعين' : 'متجر كنان'}`, title: `إعادة تعيين كلمة مرور ${user.role === 'seller' ? 'مركز البائعين' : 'متجر كنان'}`, lines: ['طلب أحدهم إعادة تعيين كلمة مرور هذا الحساب في كنان. إذا كنت أنت فاستخدم الزر أدناه، والرابط صالح لمدة ساعة.', 'إذا لم تكن أنت فتجاهل هذه الرسالة، وستبقى كلمة مرورك كما هي.'], button: { text: 'اختر كلمة مرور جديدة', url } },
+    ar: { subject: `إعادة تعيين كلمة مرور ${user.role === 'seller' ? 'مركز البائعين' : 'متجر Kinan'}`, title: `إعادة تعيين كلمة مرور ${user.role === 'seller' ? 'مركز البائعين' : 'متجر Kinan'}`, lines: ['طلب أحدهم إعادة تعيين كلمة مرور هذا الحساب في Kinan. إذا كنت أنت فاستخدم الزر أدناه، والرابط صالح لمدة ساعة.', 'إذا لم تكن أنت فتجاهل هذه الرسالة، وستبقى كلمة مرورك كما هي.'], button: { text: 'اختر كلمة مرور جديدة', url } },
     lines: ['Someone asked to reset the password for this Kinan account. If it was you, use the button below — the link works for 1 hour.', 'If it wasn’t you, ignore this email; your password stays the same.'],
     button: { text: 'Choose a new password', url } });
 }

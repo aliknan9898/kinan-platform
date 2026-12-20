@@ -10,7 +10,7 @@ class AppLocalizationsAr extends AppLocalizations {
   AppLocalizationsAr([String locale = 'ar']) : super(locale);
 
   @override
-  String get appTitle => 'كِنان';
+  String get appTitle => 'KINAN';
 
   @override
   String get homeGuestGreeting => 'تصفّح بحرية — لا حاجة إلى حساب.';
@@ -62,7 +62,7 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get deleteRemovedReviews =>
-      'تبقى التقييمات التي كتبتها على المنتجات باسم «عميل كِنان»';
+      'تبقى التقييمات التي كتبتها على المنتجات باسم «عميل Kinan»';
 
   @override
   String get deleteKeptHeading => 'يُحتفظ به لأن القانون البريطاني يفرضه';
@@ -115,7 +115,7 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get deleteReauthHelp =>
-      'لتأكيد هويتك، سجّل الدخول مجددًا بالطريقة التي تستخدمها في كِنان.';
+      'لتأكيد هويتك، سجّل الدخول مجددًا بالطريقة التي تستخدمها في Kinan.';
 
   @override
   String get deleteWithPassword => 'احذف حسابي';
@@ -167,7 +167,7 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get deleteErrFailed =>
-      'تعذّر الوصول إلى كِنان. ربما لم يُحذف حسابك — حاول مجددًا.';
+      'تعذّر الوصول إلى Kinan. ربما لم يُحذف حسابك — حاول مجددًا.';
 
   @override
   String get deleteWebLink =>
@@ -256,7 +256,7 @@ class AppLocalizationsAr extends AppLocalizations {
   String get searchHint => 'ابحث عن منتجات أو متاجر';
 
   @override
-  String get searchStart => 'ابحث في كتالوج كنان كاملاً.';
+  String get searchStart => 'ابحث في كتالوج Kinan كاملاً.';
 
   @override
   String searchNoResults(String query) {
@@ -421,7 +421,7 @@ class AppLocalizationsAr extends AppLocalizations {
   String get registerSubmit => 'إنشاء حساب';
 
   @override
-  String get signInShowRegister => 'جديد في كنان؟ أنشئ حساباً';
+  String get signInShowRegister => 'جديد في Kinan؟ أنشئ حساباً';
 
   @override
   String get signInShowLogin => 'لديك حساب؟ سجّل الدخول';
@@ -817,7 +817,7 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get shopsIntro =>
-      'بائعون مستقلون على كنان. اجمع منتجات من أيٍّ منهم في سلة واحدة.';
+      'بائعون مستقلون على Kinan. اجمع منتجات من أيٍّ منهم في سلة واحدة.';
 
   @override
   String get shopsTitle => 'المتاجر';
@@ -893,7 +893,7 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get defaultReturnPolicy =>
-      'يُقبل الإرجاع فقط للمنتجات التي تصل تالفة أو مختلفة عن الوصف. تواصل مع دعم كنان خلال 7 أيام من التوصيل مع الصور.';
+      'يُقبل الإرجاع فقط للمنتجات التي تصل تالفة أو مختلفة عن الوصف. تواصل مع دعم Kinan خلال 7 أيام من التوصيل مع الصور.';
 
   @override
   String get aboutProduct => 'عن هذا المنتج';
@@ -1082,10 +1082,10 @@ class AppLocalizationsAr extends AppLocalizations {
   String get whyVariantNotFound => 'هذا الخيار لم يعد متاحًا.';
 
   @override
-  String get signInToKinan => 'تسجيل الدخول إلى كنان';
+  String get signInToKinan => 'تسجيل الدخول إلى Kinan';
 
   @override
-  String get createKinanAccount => 'أنشئ حسابك في كنان';
+  String get createKinanAccount => 'أنشئ حسابك في Kinan';
 
   @override
   String get signInTab => 'تسجيل الدخول';
@@ -1115,13 +1115,13 @@ class AppLocalizationsAr extends AppLocalizations {
   String get signedInToast => 'تم تسجيل الدخول';
 
   @override
-  String get welcomeToast => 'أهلاً بك في كنان';
+  String get welcomeToast => 'أهلاً بك في Kinan';
 
   @override
   String get orWithEmail => 'أو بالبريد الإلكتروني';
 
   @override
-  String get acKinanCustomer => 'عميل كنان';
+  String get acKinanCustomer => 'عميل Kinan';
 
   @override
   String get acYourOrders => 'طلباتك';
@@ -1213,7 +1213,7 @@ class AppLocalizationsAr extends AppLocalizations {
   String get acShops => 'المتاجر';
 
   @override
-  String get acAllShops => 'كل متاجر كنان';
+  String get acAllShops => 'كل متاجر Kinan';
 
   @override
   String get acSavedItems => 'المحفوظات';
@@ -1264,10 +1264,10 @@ class AppLocalizationsAr extends AppLocalizations {
   String get acLegalNotice => 'إشعار قانوني';
 
   @override
-  String get acLegalNoticeSub => 'من يدير كنان';
+  String get acLegalNoticeSub => 'من يدير Kinan';
 
   @override
-  String get acWantToSell => 'تريد البيع على كنان؟';
+  String get acWantToSell => 'تريد البيع على Kinan؟';
 
   @override
   String get acOpenSellerCenter => 'افتح مركز البائعين';
@@ -1398,7 +1398,7 @@ class AppLocalizationsAr extends AppLocalizations {
   String get orderChat => 'الرسائل';
 
   @override
-  String get orderSupport => 'دعم كنان';
+  String get orderSupport => 'دعم Kinan';
 
   @override
   String get orderSend => 'إرسال';
@@ -1512,7 +1512,7 @@ class AppLocalizationsAr extends AppLocalizations {
   String get reqVariant => 'المقاس أو اللون أو الخيار';
 
   @override
-  String get reqNotes => 'ملاحظات لكنان (اختياري)';
+  String get reqNotes => 'ملاحظات لـ Kinan (اختياري)';
 
   @override
   String get reqList => 'طلباتك';
@@ -1521,7 +1521,7 @@ class AppLocalizationsAr extends AppLocalizations {
   String get reqEmpty => 'لا توجد طلبات بعد';
 
   @override
-  String get reqWait => 'بانتظار سعر كنان';
+  String get reqWait => 'بانتظار سعر Kinan';
 
   @override
   String get reqReady => 'السعر جاهز';
@@ -1545,7 +1545,7 @@ class AppLocalizationsAr extends AppLocalizations {
   String get footerCatalog => 'الكتالوج';
 
   @override
-  String get footerAbout => 'عن كنان';
+  String get footerAbout => 'عن Kinan';
 
   @override
   String get footerSeller => 'شروط البائع';
