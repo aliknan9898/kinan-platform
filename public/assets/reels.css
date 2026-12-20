@@ -1,11 +1,11 @@
 /* KINAN Reels — design tokens v3 (Sky Blue edition). The reels themselves sit on a dark stage in both themes;
-   sheets and dialogs follow the light or dark theme. Buy actions use the Shop jade, DDP the marigold badge. */
+   sheets and dialogs follow the light or dark theme. Every colour follows the Reels logo: sky blue, white and the gold of the bag handle (DDP badge, "+" marks). */
 :root {
   --primary: #0369A1; --primary-hover: #075985; --primary-active: #0C4A6E; --logo-sky: #0284C7;
   --soft: #E0F2FE; --soft-ink: #0C4A6E; --on-primary: #FFFFFF;
-  --buy: #036747; --buy-hover: #025238; --ddp-bg: #FFBD00; --ddp-ink: #172923; --danger: #C0261D;
-  --line: #7A8982; --hair: #E1E7E4; --bg: #F8F9F7; --surface: #FFFFFF; --ink: #172923; --muted: #52605B;
-  --stage: #0B1210; --glass: rgba(18, 28, 25, .82); --glass-line: rgba(255, 255, 255, .16); --accent: #38BDF8;
+  --buy: #0369A1; --buy-hover: #075985; --gold: #FFBD00; --ddp-bg: #FFBD00; --ddp-ink: #0B1B2B; --danger: #C0261D;
+  --line: #7C8A99; --hair: #E2E8F0; --bg: #F5F9FC; --surface: #FFFFFF; --ink: #0B1B2B; --muted: #4E5D6C;
+  --stage: #07131F; --glass: rgba(7, 25, 44, .82); --glass-line: rgba(255, 255, 255, .16); --accent: #38BDF8;
   --radius: 18px; --tap: 48px;
   --font: "Instrument Sans", "IBM Plex Sans Arabic", system-ui, -apple-system, "Segoe UI", sans-serif;
   --display: "Bricolage Grotesque", "IBM Plex Sans Arabic", system-ui, sans-serif;
@@ -13,8 +13,8 @@
 }
 @media (prefers-color-scheme: dark) {
   :root {
-    --soft: #0C2A3B; --soft-ink: #7DD3FC; --buy: #0B7D57; --buy-hover: #036747;
-    --line: #6B8279; --hair: #22302B; --bg: #0B1210; --surface: #121C19; --ink: #F1F5F3; --muted: #9CB0A8;
+    --soft: #0C2A3B; --soft-ink: #7DD3FC; --buy: #0369A1; --buy-hover: #0284C7;
+    --line: #6B7F93; --hair: #1C2E40; --bg: #07131F; --surface: #0E1E2E; --ink: #F1F6FA; --muted: #9DB0C2;
     color-scheme: dark;
   }
 }
@@ -41,7 +41,7 @@ bdi { unicode-bidi: isolate; }
 .brand b { font-weight: 800; }
 .brand span { font-weight: 600; color: var(--accent); }
 .tabs { display: flex; gap: 4px; margin-inline: auto; background: rgba(255, 255, 255, .1); border: 1px solid var(--glass-line); border-radius: 999px; padding: 4px; backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); }
-.tabs button { border: 0; background: transparent; padding: 0 16px; min-height: 40px; border-radius: 999px; font-weight: 600; cursor: pointer; color: #DCE6E2; }
+.tabs button { border: 0; background: transparent; padding: 0 16px; min-height: 40px; border-radius: 999px; font-weight: 600; cursor: pointer; color: #DCE8F2; }
 .tabs button[aria-pressed="true"] { background: #fff; color: var(--primary-active); }
 .actions { display: flex; align-items: center; gap: 6px; }
 .icon-btn { position: relative; display: inline-grid; place-items: center; width: var(--tap); height: var(--tap); border-radius: 999px; border: 0; background: rgba(255, 255, 255, .1); cursor: pointer; text-decoration: none; }
@@ -122,20 +122,20 @@ html[dir="rtl"] .specs span { transform: translateX(12px); }
 .card .btn { min-height: var(--tap); }
 .card .addcart { position: relative; width: var(--tap); padding: 0; background: rgba(255, 255, 255, .14); color: #fff; border: 1px solid var(--glass-line); }
 .card .addcart svg { width: 22px; height: 22px; }
-.card .addcart b { position: absolute; top: 5px; inset-inline-end: 5px; width: 16px; height: 16px; border-radius: 50%; background: var(--accent, #38BDF8); color: #0B1210; font-size: 13px; line-height: 16px; text-align: center; }
+.card .addcart b { position: absolute; top: 5px; inset-inline-end: 5px; width: 16px; height: 16px; border-radius: 50%; background: var(--gold); color: #0B1B2B; font-size: 13px; line-height: 16px; text-align: center; }
 .sheet.compact { padding-top: 18px; }
 .sheet.compact .qb-head img { width: 64px; height: 64px; }
 .qb-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 4px; }
-.card .shop { display: flex; align-items: center; gap: 8px; font-size: 13px; color: #C9D6D1; }
+.card .shop { display: flex; align-items: center; gap: 8px; font-size: 13px; color: #C9D7E3; }
 .card .shop img { width: 22px; height: 22px; border-radius: 50%; object-fit: cover; background: #fff; }
 .card h2 { margin: 0; font-size: 17px; line-height: 1.3; font-weight: 600; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
 .playing .card h2 { animation: rise .5s ease-out both; }
 @keyframes rise { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
 .priceline { display: flex; align-items: baseline; flex-wrap: wrap; gap: 8px; }
 .price { font-family: "Bricolage Grotesque", system-ui, sans-serif; font-weight: 800; font-size: 24px; letter-spacing: -.01em; }
-.was { color: #B5C3BE; text-decoration: line-through; font-size: 14px; }
+.was { color: #B5C4D2; text-decoration: line-through; font-size: 14px; }
 .ddp { display: inline-flex; align-items: center; gap: 4px; padding: 3px 8px; border-radius: 6px; background: var(--ddp-bg); color: var(--ddp-ink); font-size: 12px; font-weight: 700; border: 0; cursor: help; }
-.meta { display: flex; flex-wrap: wrap; gap: 6px 12px; font-size: 13px; color: #C9D6D1; }
+.meta { display: flex; flex-wrap: wrap; gap: 6px 12px; font-size: 13px; color: #C9D7E3; }
 .meta .star { color: var(--ddp-bg); }
 .buyrow { display: grid; grid-template-columns: 1fr auto; gap: 8px; }
 .btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: var(--tap); padding: 0 18px; border-radius: 14px; border: 0; font-weight: 700; cursor: pointer; text-decoration: none; font-size: 16px; }
@@ -163,7 +163,7 @@ html[dir="rtl"] .specs span { transform: translateX(12px); }
 /* status pages */
 .loading, .empty { height: 100dvh; display: grid; place-content: center; justify-items: center; gap: 14px; text-align: center; padding: 24px; }
 .empty h2 { margin: 0; font-family: var(--display); font-size: 24px; }
-.empty p { margin: 0; color: #B5C3BE; max-width: 420px; }
+.empty p { margin: 0; color: #B5C4D2; max-width: 420px; }
 .spinner { width: 40px; height: 40px; border-radius: 50%; border: 4px solid rgba(255, 255, 255, .2); border-top-color: var(--accent); animation: spin 1s linear infinite; }
 @keyframes spin { to { transform: rotate(360deg); } }
 .toast { position: fixed; left: 50%; bottom: calc(max(14px, env(safe-area-inset-bottom)) + 76px); width: max-content; max-width: calc(100vw - 24px); transform: translateX(-50%); z-index: 60; display: flex; align-items: center; gap: 12px; padding: 12px 16px;
@@ -226,3 +226,11 @@ html[dir="rtl"] .specs span { transform: translateX(12px); }
   .playing .specs span, .playing .card h2 { animation: none; opacity: 1; transform: none; }
   .heart-pop { display: none; }
 }
+
+/* see-through purchase bar and side buttons */
+.card { background: rgba(7, 25, 44, .28); border-color: rgba(255, 255, 255, .22); backdrop-filter: blur(14px) saturate(1.2); -webkit-backdrop-filter: blur(14px) saturate(1.2); }
+.card .price, .card .was { text-shadow: 0 1px 6px rgba(0, 0, 0, .55); }
+.card .btn.buy { background: rgba(3, 105, 161, .78); border: 1px solid rgba(255, 255, 255, .28); text-shadow: 0 1px 3px rgba(0, 0, 0, .35); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); }
+.card .btn.buy:hover { background: rgba(2, 132, 199, .9); }
+.card .addcart { background: rgba(255, 255, 255, .12); border-color: rgba(255, 255, 255, .28); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); }
+.rail button span.ic { background: rgba(7, 25, 44, .32); border-color: rgba(255, 255, 255, .24); }
