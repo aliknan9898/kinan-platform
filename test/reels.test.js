@@ -217,3 +217,17 @@ test('Reels has its own intro page; the app bar switches logo, name and colours 
     assert.match(await r.text(), new RegExp(`<html lang="${lang}"`));
   }
 });
+
+test('Arabic intro pages: the app bar is fully Arabic; English pages keep English names', () => {
+  const pub = (f) => fs.readFileSync(path.join(__dirname, '..', 'public', f), 'utf8');
+  const bar = (f) => pub(f).match(/<nav class="main-nav"[^>]*>([\s\S]*?)<\/nav>/)[1].replace(/<[^>]+>/g, ' ').split(/\s+/).filter(Boolean);
+  for (const f of ['about.html', 'about-seller.html', 'about-ship.html', 'about-admin.html', 'about-reels.html']) {
+    const words = bar(f);
+    assert.ok(words.every((w) => /^[\u0600-\u06FF]+$/.test(w)), `${f}: ${words.join(' ')}`);
+    assert.ok(words.includes('الشحن') && words.includes('المقاطع'), f);
+  }
+  for (const f of ['about-en.html', 'about-seller-en.html', 'about-ship-en.html', 'about-admin-en.html', 'about-reels-en.html']) {
+    const words = bar(f);
+    assert.ok(words.includes('Ship') && words.includes('Reels') && words.every((w) => /^[A-Za-z]+$/.test(w)), `${f}: ${words.join(' ')}`);
+  }
+});

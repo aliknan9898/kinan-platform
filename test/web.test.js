@@ -185,7 +185,9 @@ test('every app page header has Shop, Seller and Ship in the centre and Download
     assert.deepStrictEqual([...nav.matchAll(/href="([^"]+)"/g)].map((m) => m[1]).slice(0, 3), [shopPage, seller, en ? '/about/en/ship/' : '/about/ship/']);
     assert.match(nav, /aria-current="page"/, `${page} marks its own app`);
     assert.ok(header.slice(header.indexOf('nav-actions')).includes(`href="https://kinan.shop${dl}"`), page);
-    assert.doesNotMatch(nav, />Shipping<|>الشحن</, 'not confused with Ship');
+    // Owner decision (20 Dec 2026): Arabic pages name the apps in Arabic (Ship = الشحن); English keeps the app name Ship
+    if (en) assert.doesNotMatch(nav, />Shipping</, 'English bar keeps the app name Ship');
+    else assert.match(nav, />الشحن</, 'Arabic bar names Ship in Arabic');
   }
   assert.strictEqual((await fetch(base + '/ship')).status, 200, 'the Ship link never leads to an error page');
 });
