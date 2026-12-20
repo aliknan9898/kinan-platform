@@ -108,7 +108,7 @@ class KTabBar extends ConsumerWidget {
     final bottom = MediaQuery.paddingOf(context).bottom;
     Widget item(ShellTab tab, KinanIcon icon, String label) {
       final on = tab == current;
-      final color = on ? k.jade : k.muted;
+      final color = on ? k.jadeText : k.muted;
       return Expanded(
         child: Semantics(
           selected: on,

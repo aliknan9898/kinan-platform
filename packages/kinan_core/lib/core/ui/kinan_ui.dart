@@ -404,7 +404,7 @@ class KChip extends StatelessWidget {
         color: selected ? k.jade : k.surface,
         shape: RoundedRectangleBorder(
           borderRadius: AppRadius.pill,
-          side: BorderSide(color: selected ? k.jade : k.line),
+          side: BorderSide(color: selected ? k.jadeText : k.line),
         ),
         clipBehavior: Clip.antiAlias,
         child: InkWell(
@@ -527,7 +527,7 @@ class KNextStep extends StatelessWidget {
         padding: const EdgeInsetsDirectional.symmetric(horizontal: 12, vertical: 10),
         decoration: BoxDecoration(
           color: k.jadeSoft,
-          border: BorderDirectional(start: BorderSide(color: k.jade, width: 3)),
+          border: BorderDirectional(start: BorderSide(color: k.jadeText, width: 3)),
         ),
         child: child,
       ),
@@ -701,7 +701,7 @@ class KSectionHead extends StatelessWidget {
                 padding: const EdgeInsetsDirectional.symmetric(horizontal: 4, vertical: 8),
                 child: Text(
                   action!,
-                  style: t.body(size: 14, weight: FontWeight.w600, color: context.k.jade, height: 1.2),
+                  style: t.body(size: 14, weight: FontWeight.w600, color: context.k.jadeText, height: 1.2),
                 ),
               ),
             ),
@@ -761,7 +761,7 @@ class KShopLogo extends StatelessWidget {
       alignment: Alignment.center,
       child: Text(
         initial,
-        style: TextStyle(fontFamily: KinanFonts.body, fontWeight: FontWeight.w700, fontSize: fs, color: k.jade, height: 1),
+        style: TextStyle(fontFamily: KinanFonts.body, fontWeight: FontWeight.w700, fontSize: fs, color: k.jadeText, height: 1),
         textScaler: TextScaler.noScaling,
       ),
     );
@@ -836,7 +836,7 @@ class KPage extends StatelessWidget {
       children: children,
     );
     if (onRefresh == null) return list;
-    return RefreshIndicator.adaptive(onRefresh: onRefresh!, color: context.k.jade, child: list);
+    return RefreshIndicator.adaptive(onRefresh: onRefresh!, color: context.k.jadeText, child: list);
   }
 }
 
@@ -891,8 +891,8 @@ class KDisclosure extends StatelessWidget {
           child: ExpansionTile(
             initiallyExpanded: initiallyExpanded,
             minTileHeight: 54,
-            iconColor: k.jade,
-            collapsedIconColor: k.jade,
+            iconColor: k.jadeText,
+            collapsedIconColor: k.jadeText,
             tilePadding: const EdgeInsetsDirectional.symmetric(horizontal: 16),
             title: Text(title, style: KinanType.of(context).body(weight: FontWeight.w700)),
             expandedCrossAxisAlignment: CrossAxisAlignment.stretch,

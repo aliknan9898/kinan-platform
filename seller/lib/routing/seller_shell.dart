@@ -43,7 +43,7 @@ class SellerShell extends ConsumerWidget {
           KIconButton(
             key: const Key('header.kinanShop'),
             icon: KinanIcon.seller,
-            color: k.jade,
+            color: k.jadeText,
             tooltip: t.openKinanShop,
             onPressed: () => ref.read(openSitePageProvider)('/shop'),
           ),

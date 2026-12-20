@@ -150,7 +150,7 @@ class _Body extends ConsumerWidget {
             ],
           ),
         ),
-        SellerBanner(title: t.ebayNotice, body: t.websiteOnlyNotice, tone: k.jade),
+        SellerBanner(title: t.ebayNotice, body: t.websiteOnlyNotice, tone: k.jadeText),
         const _StatsPanel(),
         const SizedBox(height: AppSpacing.md),
         KPanel(

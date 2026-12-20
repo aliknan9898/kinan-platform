@@ -325,7 +325,7 @@ class _CheckoutFormState extends ConsumerState<_CheckoutForm> {
                                   Text(t.checkoutEstimating, style: theme.textTheme.bodySmall)
                                 else if (e != null)
                                   e.displayFee.minor == 0
-                                      ? Text(t.checkoutDeliveryFree, style: theme.textTheme.titleSmall?.copyWith(color: context.k.jade))
+                                      ? Text(t.checkoutDeliveryFree, style: theme.textTheme.titleSmall?.copyWith(color: context.k.jadeText))
                                       : PriceText(e.displayFee),
                               ],
                             ),

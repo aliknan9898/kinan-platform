@@ -46,7 +46,7 @@ class SellerBrand extends StatelessWidget {
               const SizedBox(width: 6),
               Text(
                 SellerLocalizations.of(context).brandSeller,
-                style: style.copyWith(color: k.jade, fontWeight: KinanFonts.displayFile(FontWeight.w600)),
+                style: style.copyWith(color: k.jadeText, fontWeight: KinanFonts.displayFile(FontWeight.w600)),
                 textScaler: TextScaler.noScaling,
               ),
             ],

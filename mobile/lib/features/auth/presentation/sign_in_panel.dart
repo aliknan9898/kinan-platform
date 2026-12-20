@@ -124,7 +124,7 @@ class _SignInPanelState extends ConsumerState<SignInPanel> {
     final openSite = ref.read(openSitePageProvider);
     final busy = _busy != _Busy.none;
     String? need(String? v) => (v ?? '').trim().isEmpty ? t.fieldRequired : null;
-    final link = TextStyle(color: k.jade, decoration: TextDecoration.underline);
+    final link = TextStyle(color: k.jadeText, decoration: TextDecoration.underline);
 
     // .auth: a centred 420px card.
     return Center(

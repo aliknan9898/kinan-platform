@@ -94,7 +94,7 @@ class OrderSections extends ConsumerWidget {
                               children: [
                                 Icon(
                                   date != null || i <= steps.keys.toList().indexOf(o.status) ? Icons.check_circle : Icons.circle_outlined,
-                                  color: context.k.jade,
+                                  color: context.k.jadeText,
                                 ),
                                 Expanded(child: Text(s.value)),
                                 if (date != null) Text(dates.formatShortDate(date.toLocal())),

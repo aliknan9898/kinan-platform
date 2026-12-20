@@ -166,7 +166,7 @@ class _CatalogFeedViewState extends ConsumerState<CatalogFeedView> {
       const SliverToBoxAdapter(child: SizedBox(height: AppSpacing.xxl)),
     ];
     return RefreshIndicator.adaptive(
-      color: context.k.jade,
+      color: context.k.jadeText,
       onRefresh: () async {
         await Future.wait([ref.read(catalogFeedProvider(q).notifier).refresh(), if (widget.onRefresh != null) widget.onRefresh!()]);
       },
@@ -587,7 +587,7 @@ class ShopsScreen extends ConsumerWidget {
     final shops = ref.watch(shopsProvider(''));
     return StorePage(
       child: RefreshIndicator.adaptive(
-        color: context.k.jade,
+        color: context.k.jadeText,
         onRefresh: () => ref.refresh(shopsProvider('').future),
         child: ListView(
           padding: const EdgeInsetsDirectional.fromSTEB(AppSpacing.page, 0, AppSpacing.page, AppSpacing.xxl),
@@ -786,7 +786,7 @@ class DealsScreen extends ConsumerWidget {
     final ends = cfg?.deals?.ends;
     return StorePage(
       child: RefreshIndicator.adaptive(
-        color: context.k.jade,
+        color: context.k.jadeText,
         onRefresh: () async {
           ref.invalidate(storeConfigProvider);
           await ref.refresh(dealsProductsProvider.future).catchError((Object _) => const <ProductCard>[]);

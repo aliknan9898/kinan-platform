@@ -3,20 +3,22 @@
 
 import 'package:kinan_core/core/theme/app_colors.dart';
 import 'package:kinan_core/core/theme/app_theme.dart';
+import 'package:kinan_core/core/theme/kinan_tokens.g.dart';
 import 'package:material_ui/material_ui.dart';
 
-/// Seller Center wears the colours of its app icon (public/seller.html `:root`): deep blue with the Kinan marigold
-/// dot; everything else is the shop's design system.
+/// KINAN Seller wears the purple of its logo (design tokens `color.app.seller`); everything else is the shared system.
 abstract final class SellerTheme {
   static final lightColors = KinanColors.light.copyWith(
-    jade: const Color(0xFF4B319B),
-    jadeInk: const Color(0xFFFFFFFF),
-    jadeSoft: const Color(0xFFEEE9FB),
+    jade: KinanSellerAccent.primary,
+    jadeInk: KinanSellerAccent.onPrimary,
+    jadeSoft: KinanSellerAccent.soft,
+    jadeText: KinanSellerAccent.primary,
   );
   static final darkColors = KinanColors.darkPalette.copyWith(
-    jade: const Color(0xFFB3A1F5),
-    jadeInk: const Color(0xFF1A1033),
-    jadeSoft: const Color(0xFF2A2150),
+    jade: KinanSellerAccent.darkPrimary,
+    jadeInk: KinanSellerAccent.onPrimary,
+    jadeSoft: KinanSellerAccent.darkSoft,
+    jadeText: KinanSellerAccent.darkText,
   );
 
   static ThemeData light({bool rtl = false}) => AppTheme.build(lightColors, rtl: rtl);

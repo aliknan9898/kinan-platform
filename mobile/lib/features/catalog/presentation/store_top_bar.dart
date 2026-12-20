@@ -187,13 +187,13 @@ class _StoreSearchFieldState extends ConsumerState<StoreSearchField> {
           decoration: BoxDecoration(
             color: k.surface,
             borderRadius: AppRadius.pill,
-            border: Border.all(color: focused ? k.jade : k.line, width: 1.5),
+            border: Border.all(color: focused ? k.jadeText : k.line, width: 1.5),
             boxShadow: focused ? [BoxShadow(color: k.jadeSoft, spreadRadius: 4)] : null,
           ),
           padding: const EdgeInsetsDirectional.fromSTEB(16, 4, 4, 4),
           child: Row(
             children: [
-              KIcon(KinanIcon.search, size: 19, color: focused ? k.jade : k.muted),
+              KIcon(KinanIcon.search, size: 19, color: focused ? k.jadeText : k.muted),
               const SizedBox(width: 8),
               Expanded(
                 child: TextField(
@@ -340,7 +340,7 @@ class CountryChip extends ConsumerWidget {
           child: Row(
             mainAxisSize: MainAxisSize.min,
             children: [
-              KIcon(KinanIcon.pin, size: 16, color: k.jade),
+              KIcon(KinanIcon.pin, size: 16, color: k.jadeText),
               const SizedBox(width: 6),
               if (name != null) ...[Text(t.deliverTo, style: type.body(size: 14, color: k.ink2)), const SizedBox(width: 4)],
               Flexible(
@@ -464,7 +464,7 @@ class _CountrySheetState extends ConsumerState<_CountrySheet> {
                   height: 48,
                   decoration: BoxDecoration(color: k.jadeSoft, shape: BoxShape.circle),
                   alignment: Alignment.center,
-                  child: KIcon(KinanIcon.pin, size: 24, color: k.jade),
+                  child: KIcon(KinanIcon.pin, size: 24, color: k.jadeText),
                 ),
                 const SizedBox(height: 10),
                 Text(t.countryTitle, textAlign: TextAlign.center, style: type.h2),
@@ -590,7 +590,7 @@ class _CountryRow extends StatelessWidget {
                     style: type.body(size: 15, weight: selected ? FontWeight.w600 : FontWeight.w400, color: k.ink),
                   ),
                 ),
-                if (selected) KIcon(KinanIcon.check, size: 18, color: k.jade),
+                if (selected) KIcon(KinanIcon.check, size: 18, color: k.jadeText),
               ],
             ),
           ),

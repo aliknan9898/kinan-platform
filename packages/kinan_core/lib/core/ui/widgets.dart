@@ -39,7 +39,7 @@ class LoadingView extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) =>
-      Center(child: CircularProgressIndicator.adaptive(valueColor: AlwaysStoppedAnimation(context.k.jade)));
+      Center(child: CircularProgressIndicator.adaptive(valueColor: AlwaysStoppedAnimation(context.k.jadeText)));
 }
 
 /// `.empty` state with an icon, a message and an optional ghost button (website: "Back to shop", "Try again"…).
@@ -160,14 +160,14 @@ class DdpBadge extends StatelessWidget {
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          KIcon(KinanIcon.check, size: compact ? 10 : 12, color: k.jade),
+          KIcon(KinanIcon.check, size: compact ? 10 : 12, color: k.jadeText),
           const SizedBox(width: AppSpacing.xs),
           Flexible(
             child: Text(
               t.ddpIncluded,
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
-              style: KinanType.of(context).body(size: compact ? 11 : 12, weight: FontWeight.w600, color: k.jade, height: 1.3),
+              style: KinanType.of(context).body(size: compact ? 11 : 12, weight: FontWeight.w600, color: k.jadeText, height: 1.3),
             ),
           ),
         ],

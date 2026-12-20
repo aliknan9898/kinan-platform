@@ -17,8 +17,8 @@
 <link rel="stylesheet" href="/assets/kinan.css">
 <style>
   /* Seller Center wears the colours of its app icon: deep blue with the Kinan marigold dot (the shop stays green) */
-  :root { --jade: #4b319b; --jade-ink: #ffffff; --jade-soft: #eee9fb; --logo: #4b319b; --nav: #2b2050; --nav-ink: #ffffff; --nav-muted: #cfc6ee; }
-  :root[data-theme="dark"] { --jade: #b3a1f5; --jade-ink: #1a1033; --jade-soft: #2a2150; --logo: #4b319b; --nav: #1d1638; --nav-ink: #ffffff; --nav-muted: #c4b9ea; }
+  :root { --jade: #4b319b; --jade-text: #4b319b; --on-jade: #ffffff; --jade-ink: #ffffff; --jade-soft: #eee9fb; --logo: #4b319b; --nav: #2b2050; --nav-ink: #ffffff; --nav-muted: #cfc6ee; }
+  :root[data-theme="dark"] { --jade: #b3a1f5; --jade-text: #b3a1f5; --on-jade: #1a1033; --jade-ink: #1a1033; --jade-soft: #2a2150; --logo: #4b319b; --nav: #1d1638; --nav-ink: #ffffff; --nav-muted: #c4b9ea; }
   .kyc { max-width: 720px; margin: 0 auto; padding: 18px 16px 60px; display: grid; gap: 16px; }
   .kyc .top { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
   .kyc .steps { display: flex; gap: 6px; flex-wrap: wrap; }
@@ -54,7 +54,7 @@
   @media (max-width: 760px) { .payflow { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); } }
   .attn-list { list-style: none; margin: 8px 0 0; padding: 0; display: grid; }
   .attn-list a { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 11px 4px; border-top: 1px solid var(--line); text-decoration: none; color: inherit; font-weight: 600; font-size: 14px; }
-  .attn-list a:hover { color: var(--jade); }
+  .attn-list a:hover { color: var(--jade-text); }
   .side .foot { margin-top: auto; display: grid; gap: 8px; }
   .ocard { display: grid; gap: 10px; padding: 14px 0; border-bottom: 1px solid var(--line); min-width: 0; }
   details.ocard > summary { list-style: none; cursor: pointer; display: grid; gap: 6px; min-height: 44px; }
@@ -92,7 +92,7 @@
   .mtop .row { flex-wrap: nowrap; min-width: 0; }
   .mtop .row a.btn { max-width: 38vw; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; display: inline-block; }
   /* Store icon (the same one shop.html uses for Seller Center): opens Kinan Shop */
-  .shopbtn { display: inline-grid; place-items: center; width: 40px; height: 40px; border-radius: 50%; color: var(--jade); text-decoration: none; flex: none; }
+  .shopbtn { display: inline-grid; place-items: center; width: 40px; height: 40px; border-radius: 50%; color: var(--jade-text); text-decoration: none; flex: none; }
   .shopbtn:hover { background: var(--chip); }
   .shopbtn svg { width: 22px; height: 22px; }
   .side .shopbtn { color: var(--nav-ink); width: auto; height: auto; border-radius: 10px; display: inline-flex; gap: 8px; padding: 6px 8px; font-size: 14px; justify-self: start; }

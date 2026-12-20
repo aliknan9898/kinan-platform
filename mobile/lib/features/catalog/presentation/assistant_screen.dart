@@ -125,7 +125,7 @@ class _AssistantState extends ConsumerState<AssistantScreen> {
                     key: const Key('assistant.send'),
                     tooltip: t.assistantSend,
                     onPressed: state.busy ? null : _send,
-                    icon: Icon(Icons.send_rounded, color: state.busy ? k.muted : k.jade),
+                    icon: Icon(Icons.send_rounded, color: state.busy ? k.muted : k.jadeText),
                   ),
                 ],
               ),

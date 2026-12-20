@@ -119,7 +119,7 @@ class _Body extends ConsumerWidget {
                         backgroundColor: k.jadeSoft,
                         child: Text(
                           '${i + 1}',
-                          style: type.body(size: 12, weight: FontWeight.w700, color: k.jade),
+                          style: type.body(size: 12, weight: FontWeight.w700, color: k.jadeText),
                         ),
                       ),
                       const SizedBox(width: AppSpacing.md),

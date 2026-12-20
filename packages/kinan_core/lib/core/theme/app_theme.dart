@@ -5,6 +5,7 @@ import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'app_colors.dart';
+import 'kinan_tokens.g.dart';
 
 /// Spacing used by the website's layout (`.wrap` 16, `.stack` 12, `.stack-lg` 20, `.panel` 18).
 abstract final class AppSpacing {
@@ -17,20 +18,21 @@ abstract final class AppSpacing {
   static const xxl = 32.0;
   static const tapTarget = 48.0;
 
-  /// `.btn` min-height 42 (website); `.btn.sm` 34. Touch targets stay ≥ 48 through padding around them.
-  static const buttonHeight = 42.0;
-  static const buttonHeightSmall = 34.0;
+  /// Design system v2: buttons are 48 high (touch target); compact web visuals are 36 inside a 48 hit box.
+  static const buttonHeight = KinanTouch.min;
+  static const buttonHeightSmall = KinanTouch.compactWebVisual;
 
   /// `.wrap` side padding.
   static const page = 16.0;
 }
 
-/// `--r-sm 6px · --r-md 10px · --r-lg 16px`.
+/// Radii from the design tokens: sm 8 · md 12 · lg 16 · xl 24 · pill.
 abstract final class AppRadius {
-  static const sm = BorderRadius.all(Radius.circular(6));
-  static const md = BorderRadius.all(Radius.circular(10));
-  static const lg = BorderRadius.all(Radius.circular(16));
-  static const pill = BorderRadius.all(Radius.circular(99));
+  static const sm = BorderRadius.all(Radius.circular(KinanRadius.sm));
+  static const md = BorderRadius.all(Radius.circular(KinanRadius.md));
+  static const lg = BorderRadius.all(Radius.circular(KinanRadius.lg));
+  static const xl = BorderRadius.all(Radius.circular(KinanRadius.xl));
+  static const pill = BorderRadius.all(Radius.circular(KinanRadius.pill));
   static const card = lg;
   static const control = md;
 }
@@ -106,10 +108,10 @@ abstract final class AppTheme {
       secondary: k.jade,
       onSecondary: k.jadeInk,
       secondaryContainer: k.jadeSoft,
-      onSecondaryContainer: k.jade,
+      onSecondaryContainer: k.jadeText,
       tertiary: k.marigold,
       onTertiary: k.marigoldInk,
-      error: k.bad,
+      error: k.dangerFill,
       onError: Colors.white,
       errorContainer: k.bad.withValues(alpha: .11),
       onErrorContainer: k.bad,
@@ -123,6 +125,8 @@ abstract final class AppTheme {
       onInverseSurface: k.paper,
     );
     final side = BorderSide(color: k.line);
+    // Essential control borders (inputs, checkboxes) need >=3:1 against the surface (WCAG 1.4.11).
+    final controlSide = BorderSide(color: k.lineControl);
     const buttonShape = RoundedRectangleBorder(borderRadius: AppRadius.md);
     const buttonPadding = EdgeInsetsDirectional.symmetric(horizontal: 16, vertical: 10);
     const minButton = Size(0, AppSpacing.buttonHeight);
@@ -203,7 +207,7 @@ abstract final class AppTheme {
       ),
       textButtonTheme: TextButtonThemeData(
         style: TextButton.styleFrom(
-          foregroundColor: k.jade,
+          foregroundColor: k.jadeText,
           minimumSize: const Size(AppSpacing.tapTarget, AppSpacing.tapTarget),
           textStyle: label,
         ),
@@ -217,11 +221,11 @@ abstract final class AppTheme {
         hintStyle: t.body(color: k.muted),
         labelStyle: t.body(size: 13, weight: FontWeight.w600, color: k.ink2),
         floatingLabelBehavior: FloatingLabelBehavior.never,
-        border: OutlineInputBorder(borderRadius: AppRadius.md, borderSide: side),
-        enabledBorder: OutlineInputBorder(borderRadius: AppRadius.md, borderSide: side),
+        border: OutlineInputBorder(borderRadius: AppRadius.md, borderSide: controlSide),
+        enabledBorder: OutlineInputBorder(borderRadius: AppRadius.md, borderSide: controlSide),
         focusedBorder: OutlineInputBorder(
           borderRadius: AppRadius.md,
-          borderSide: BorderSide(color: k.jade),
+          borderSide: BorderSide(color: k.jadeText, width: 2),
         ),
         errorBorder: OutlineInputBorder(
           borderRadius: AppRadius.md,
@@ -236,24 +240,26 @@ abstract final class AppTheme {
         fillColor: WidgetStateProperty.resolveWith((s) => s.contains(WidgetState.selected) ? k.jade : Colors.transparent),
         checkColor: WidgetStatePropertyAll(k.jadeInk),
       ),
-      radioTheme: RadioThemeData(fillColor: WidgetStateProperty.resolveWith((s) => s.contains(WidgetState.selected) ? k.jade : k.muted)),
+      radioTheme: RadioThemeData(
+        fillColor: WidgetStateProperty.resolveWith((s) => s.contains(WidgetState.selected) ? k.jadeText : k.muted),
+      ),
       switchTheme: SwitchThemeData(
         thumbColor: WidgetStateProperty.resolveWith((s) => s.contains(WidgetState.selected) ? k.jadeInk : k.surface),
         trackColor: WidgetStateProperty.resolveWith((s) => s.contains(WidgetState.selected) ? k.jade : k.line),
       ),
-      progressIndicatorTheme: ProgressIndicatorThemeData(color: k.jade, linearTrackColor: k.line),
+      progressIndicatorTheme: ProgressIndicatorThemeData(color: k.jadeText, linearTrackColor: k.line),
       dialogTheme: DialogThemeData(
         backgroundColor: k.surface,
         surfaceTintColor: Colors.transparent,
         shape: const RoundedRectangleBorder(borderRadius: AppRadius.lg),
-        barrierColor: const Color(0x730A0E1E), // rgba(10,14,30,.45)
+        barrierColor: k.overlay,
         titleTextStyle: t.h2,
         contentTextStyle: body,
       ),
       bottomSheetTheme: BottomSheetThemeData(
         backgroundColor: k.surface,
         surfaceTintColor: Colors.transparent,
-        modalBarrierColor: const Color(0x730A0E1E),
+        modalBarrierColor: k.overlay,
         shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(22))),
         showDragHandle: true,
         dragHandleColor: k.line,
