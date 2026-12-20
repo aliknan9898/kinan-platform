@@ -15,16 +15,19 @@
 <script src="/assets/admin-advertising.js" defer></script>
 <script src="/assets/admin-ship.js" defer></script>
 <link rel="manifest" href="/assets/admin.webmanifest">
-<link rel="icon" href="/assets/favicon-48.png" type="image/png" sizes="48x48">
-<link rel="apple-touch-icon" href="/assets/apple-touch-icon.png">
+<link rel="icon" href="/assets/favicon-admin-48.png" type="image/png" sizes="48x48">
+<link rel="apple-touch-icon" href="/assets/apple-touch-icon-admin.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Kinan Admin">
 <link rel="stylesheet" href="/assets/fonts.css">
 
 <style>
-  :root { --bg:#ffffff; --card:#fff; --ink:#172923; --muted:#55655e; --line:#e3e9e4; --accent:#036747; --accent-ink:#fff; --accent-soft:#e7f2ec; --nav:#172e26; --nav-ink:#fff; --nav-muted:rgba(255,255,255,.72); --ok:#1f7a4d; --warn:#9a6400; --bad:#b42318; --chip:#eceff5; --marigold:#f4b400; }
+  /* Design tokens v2 (KINAN_DESIGN_TOKENS.json): Admin is told apart by its graphite accent #172923 and its logo */
+  :root { --bg:#f8f9f7; --card:#fff; --ink:#172923; --muted:#52605b; --line:#dce3df; --accent:#036747; --accent-ink:#fff; --accent-soft:#e8f3ec; --nav:#172923; --nav-ink:#fff; --nav-muted:rgba(255,255,255,.72); --ok:#1f7a4d; --warn:#8f5b00; --bad:#c0261d; --chip:#f0f3f1; --marigold:#ffbd00;
+    --perm-none:#e4e9e6; --perm-none-line:#7a8982; --perm-none-ink:#46544f; --perm-view:#e8f3ec; --perm-view-line:#036747; --perm-view-ink:#02422e; --perm-manage:#036747; --perm-manage-ink:#fff; --money-soft:#fff4cc; --money-ink:#7a5400; }
   :root { color-scheme: light; }
-  :root[data-theme="dark"] { --bg:#0f1428; --card:#171d36; --ink:#eef0f7; --muted:#9097b3; --line:#2a3150; --chip:#222a47; --accent:#3cc08f; --accent-ink:#04221b; --accent-soft:#123a2c; --nav:#0b1712; color-scheme: dark; }
+  :root[data-theme="dark"] { --bg:#0b1210; --card:#121c19; --ink:#f1f5f3; --muted:#9cb0a8; --line:#253630; --chip:#192622; --accent:#4ed6a3; --accent-ink:#04221b; --accent-soft:#142e24; --nav:#070c0a; --ok:#38c17d; --warn:#f5b83d; --bad:#ff857d;
+    --perm-none:#2a3833; --perm-none-line:#6b8279; --perm-none-ink:#cbd5d0; --perm-view:#1a3b2e; --perm-view-line:#4ed6a3; --perm-view-ink:#82e3be; --perm-manage:#0b7d57; --perm-manage-ink:#fff; --money-soft:#362b0b; --money-ink:#ffd666; color-scheme: dark; }
   [data-theme-toggle] { display:inline-flex; align-items:center; gap:6px; }
   * { box-sizing:border-box; }
   body { margin:0; font-family:"Instrument Sans",system-ui,"Segoe UI",sans-serif; background:var(--bg); color:var(--ink); line-height:1.55; }
@@ -47,7 +50,7 @@
   nav button { background:transparent; color:var(--muted); border:0; padding:8px 12px; border-radius:8px; font:inherit; cursor:pointer; white-space:nowrap; }
   nav button.on { background:var(--chip); color:var(--ink); font-weight:600; }
   .admin-shell { display:grid; grid-template-columns:242px minmax(0,1fr); min-height:calc(100vh - 65px); background:var(--chip); }
-  .admin-menu { position:sticky; top:var(--admin-header-height,65px); align-self:start; max-height:calc(100dvh - var(--admin-header-height,65px)); overflow:auto; background:var(--card); border-inline-end:1px solid var(--line); }
+  .admin-menu { position:sticky; top:var(--admin-header-height,65px); align-self:start; height:calc(100dvh - var(--admin-header-height,65px)); max-height:calc(100dvh - var(--admin-header-height,65px)); overflow:auto; background:var(--card); border-inline-end:1px solid var(--line); }
   .admin-menu nav { display:grid; gap:6px; padding:8px 12px 16px; border:0; overflow:visible; }
   .admin-search { position:sticky; top:0; z-index:1; padding:12px 12px 6px; background:var(--card); }
   .admin-search input { width:100%; }
@@ -102,7 +105,7 @@
     .admin-shell { grid-template-columns:minmax(0,1fr); align-content:start; } /* short pages: no stretched gap under the menu */
     table.mail-table thead { display:none; } table.mail-table tr { display:grid; gap:6px; padding:12px 0; border-bottom:1px solid var(--line); } table.mail-table td { border:0; padding:0; } /* addresses stack as cards on phones: actions stay in view */
     .admin-content { padding:14px; }
-    .admin-menu { position:static; max-height:none; border-inline-end:0; border-bottom:1px solid var(--line); }
+    .admin-menu { position:static; height:auto; max-height:none; border-inline-end:0; border-bottom:1px solid var(--line); }
     .admin-menu-toggle { display:block; margin:9px 14px; }
     .admin-navigation { display:none; }
     .admin-menu.menu-open .admin-navigation { display:block; max-height:55dvh; overflow:auto; }
@@ -174,6 +177,9 @@
   .bell { position:relative; } .bell details { position:relative; } .bell summary { list-style:none; cursor:pointer; } .bell summary::-webkit-details-marker { display:none; }
   .bell-btn { position:relative; display:inline-flex; align-items:center; padding-inline:10px; }
   .bell-count { position:absolute; top:-4px; inset-inline-end:-4px; min-width:18px; height:18px; padding:0 5px; border-radius:99px; background:var(--accent); color:#fff; font-size:11px; font-weight:700; line-height:18px; text-align:center; }
+  .no-access { display: grid; justify-items: center; gap: 12px; text-align: center; padding: 40px 20px; max-width: 520px; margin: 24px auto; }
+  .no-access svg { color: var(--perm-none-ink, #46544f); background: var(--perm-none, #e4e9e6); border-radius: 50%; padding: 14px; width: 68px; height: 68px; }
+  .no-access .btn { min-height: 48px; }
   .bell-count.crit { background:var(--bad); }
   .bell-menu { position:absolute; inset-inline-end:0; top:calc(100% + 6px); z-index:40; width:min(380px, calc(100vw - 24px)); max-height:70vh; overflow:auto; background:var(--card); color:var(--ink); border:1px solid var(--line); border-radius:12px; padding:10px; display:grid; gap:8px; box-shadow:0 8px 24px rgba(0,0,0,.16); }
   #app > header .bell-menu .muted { color:var(--muted); } #app > header .bell-menu b { color:var(--ink); }
@@ -303,6 +309,27 @@
   }
   .supplier-target { scroll-margin-top:110px; }
   @media (max-width:620px) { .supplier-grid { grid-template-columns:1fr; } }
+
+  /* Staff & activity: the access editor (20 sections × No access | View | Manage) */
+  .access-grid { border:1px solid var(--line); border-radius:12px; padding:12px 14px; }
+  .access-sum { font-weight:700; font-variant-numeric:tabular-nums; margin:4px 0 8px; }
+  .access-list { list-style:none; margin:0; padding:0; display:grid; gap:2px; }
+  .access-row { display:flex; align-items:center; justify-content:space-between; gap:10px 16px; flex-wrap:wrap; padding:6px 0; border-bottom:1px solid var(--line); }
+  .access-row:last-child { border-bottom:0; }
+  .access-name { display:inline-flex; align-items:center; gap:8px; font-weight:600; min-width:0; }
+  .access-num { flex:none; display:inline-grid; place-items:center; width:24px; height:24px; border-radius:50%; background:var(--chip); color:var(--muted); font-size:12px; font-variant-numeric:tabular-nums; }
+  .pill.money { background:var(--money-soft); color:var(--money-ink); border:0; }
+  .lvls { display:inline-flex; border:1px solid var(--perm-none-line); border-radius:10px; overflow:hidden; flex:none; }
+  .lvl { position:relative; display:inline-flex; }
+  .lvl input { position:absolute; opacity:0; inset:0; margin:0; cursor:pointer; }
+  .lvl span { display:inline-flex; align-items:center; justify-content:center; min-height:44px; min-width:84px; padding:0 12px; font-size:13px; font-weight:700; color:var(--muted); background:var(--card); }
+  .lvl + .lvl span { border-inline-start:1px solid var(--line); }
+  .lvl.none input:checked + span { background:var(--perm-none); color:var(--perm-none-ink); }
+  .lvl.view input:checked + span { background:var(--perm-view); color:var(--perm-view-ink); box-shadow:inset 0 0 0 2px var(--perm-view-line); }
+  .lvl.manage input:checked + span { background:var(--perm-manage); color:var(--perm-manage-ink); }
+  .lvl input:focus-visible + span { outline:2px solid var(--accent); outline-offset:-3px; }
+  .lvl input:disabled + span { opacity:.45; cursor:not-allowed; }
+  @media (max-width: 560px) { .lvls { width:100%; } .lvl { flex:1; } .lvl span { min-width:0; width:100%; } }
 </style>
 </head>
 <body>
@@ -322,7 +349,7 @@ async function api(path, method = 'GET', body, signal) {
   const r = await fetch(path, { method, signal, headers: { 'Content-Type': 'application/json' }, body: body ? JSON.stringify(body) : undefined, credentials: 'same-origin' });
   const j = await r.json().catch(() => null);
   if (r.status === 401) { showLogin(); throw new Error(j?.error || 'Please sign in'); }
-  if (!r.ok) throw new Error(j?.error || `${KinanLang.t('Request failed')} (HTTP ${r.status})`);
+  if (!r.ok) throw Object.assign(new Error(j?.error || `${KinanLang.t('Request failed')} (HTTP ${r.status})`), { status: r.status });
   if (j === null) throw new Error(KinanLang.t('Invalid server response'));
   return j;
 }
@@ -332,7 +359,7 @@ function showLogin(msg = '') {
   clearInterval(window.__live);
   clearInterval(window.__teamPresence);
   stopImportMonitor();
-  $('#app').innerHTML = `<form class="card login" id="lf"><a class="brand" href="/admin"><img class="brand-mark" src="/assets/logo-main.png" width="32" height="32" alt=""><span dir="ltr">KINAN</span><small>Admin</small></a><h2>Sign in to the admin dashboard</h2>
+  $('#app').innerHTML = `<form class="card login" id="lf"><a class="brand" href="/admin"><img class="brand-mark" src="/assets/logo-admin.png" width="32" height="32" alt=""><span dir="ltr">KINAN</span><small>Admin</small></a><h2>Sign in to the admin dashboard</h2>
     ${googleSignin ? `<a class="gbtn" href="/auth/google?app=admin"><svg viewBox="0 0 48 48" width="18" height="18" aria-hidden="true"><path fill="#EA4335" d="M24 9.5c3.5 0 6.6 1.2 9.1 3.6l6.8-6.8C35.8 2.4 30.3 0 24 0 14.6 0 6.6 5.4 2.7 13.3l7.9 6.1C12.5 13.6 17.8 9.5 24 9.5z"/><path fill="#4285F4" d="M46.1 24.6c0-1.6-.1-3.1-.4-4.6H24v9h12.4c-.5 2.9-2.2 5.3-4.6 6.9l7.4 5.7c4.3-4 6.9-9.9 6.9-17z"/><path fill="#FBBC05" d="M10.6 28.6c-.5-1.4-.8-3-.8-4.6s.3-3.2.8-4.6l-7.9-6.1C1 16.6 0 20.2 0 24s1 7.4 2.7 10.7l7.9-6.1z"/><path fill="#34A853" d="M24 48c6.5 0 11.9-2.1 15.9-5.8l-7.4-5.7c-2.1 1.4-4.8 2.2-8.5 2.2-6.2 0-11.5-4.1-13.4-9.8l-7.9 6.1C6.6 42.6 14.6 48 24 48z"/></svg>Continue with Google</a><div class="ordiv"><span>or with email</span></div>` : ''}
     <input name="email" type="email" placeholder="Email" required autocomplete="username">
     <input name="password" type="password" placeholder="Password" required autocomplete="current-password">
@@ -374,7 +401,7 @@ const NAV_GROUPS = [
   ['Settings & System',['settings','control','mobileHome','system-health','connections','backup','tools','team','activity']]
 ];
 const QUICK_SECTIONS = ['notifications','tasks','orders','exceptions','platforms','team-orders','mail','libya'];
-const NAV_KEYWORDS = { deals:'offers sale campaign discount christmas عروض تخفيضات خصم حملة', pricing:'price costs margin customs تسعير أسعار جمارك', platforms:'products inventory منتجات مخزون', listings:'approval مراجعة منتجات', orders:'sales checkout طلبات', shipping:'warehouse tracking شحن تتبع مستودع', 'kinan-ship':'carriers parcel broker profit كينان شحن شركات طرود ربح', imports:'activity sync استيراد', connections:'instagram ebay social تكاملات ربط', libya:'LY ليبيا', settings:'language arabic english theme dark light telegram لغة عربي انجليزي مظهر داكن فاتح تلغرام', notifications:'alerts bell تنبيهات إشعارات', tasks:'todo queue مهام', payouts:'payments finance مال سحب', mail:'support بريد دعم' };
+const NAV_KEYWORDS = { deals:'offers sale campaign discount christmas عروض تخفيضات خصم حملة', pricing:'price costs margin customs تسعير أسعار جمارك', platforms:'products inventory منتجات مخزون', listings:'approval مراجعة منتجات', orders:'sales checkout طلبات', shipping:'warehouse tracking شحن تتبع مستودع', 'kinan-ship':'carriers parcel broker profit Kinan شحن شركات طرود ربح', imports:'activity sync استيراد', connections:'instagram ebay social تكاملات ربط', libya:'LY ليبيا', settings:'language arabic english theme dark light telegram لغة عربي انجليزي مظهر داكن فاتح تلغرام', notifications:'alerts bell تنبيهات إشعارات', tasks:'todo queue مهام', payouts:'payments finance مال سحب', mail:'support بريد دعم' };
 const sectionLabel = (id) => TABS.find(([key]) => key === id)?.[1];
 const activeGroup = () => NAV_GROUPS.find(([, ids]) => ids.includes(tab))?.[0] || '';
 const navText = (...values) => values.map((value) => String(value || '').normalize('NFKD').replace(/\p{M}/gu,'').toLowerCase()).join(' ');
@@ -423,6 +450,19 @@ function hashSection() {
   const id = location.hash.replace(/^#(?:section\/)?/, '').split('/')[0];
   return sectionLabel(id) ? id : null;
 }
+/** A real Admin section in the address that this person was not granted (direct link or bookmark). */
+function deniedSection() {
+  const id = location.hash.replace(/^#(?:section\/)?/, '').split('/')[0];
+  return id && !sectionLabel(id) && ALL_TABS.some(([key]) => key === id) ? id : null;
+}
+/** The polite "No access" state (design system: shield, plain words, a way home). Never a blank page or a raw error. */
+function noAccessHtml() {
+  return `<div class="card no-access" role="status" data-no-access>
+    <svg viewBox="0 0 24 24" width="40" height="40" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l7 3v5c0 4.4-3 8.3-7 9.5-4-1.2-7-5.1-7-9.5V6z"/><path d="M4 4l16 16"/></svg>
+    <h2>${esc(KinanLang.t('You don’t have access to this section'))}</h2>
+    <p class="muted">${esc(KinanLang.t('Ask the owner to grant you access if you need it for your work.'))}</p>
+    <button class="btn" type="button" data-go="${esc(TABS[0][0])}">${esc(KinanLang.t('Back to my sections'))}</button></div>`;
+}
 const STAFF_LOGIN = ['admin', 'procurement', 'finance', 'support', 'operator', 'ly_staff'];
 const can = (roles) => {
   const allowed = roles.split(' ');
@@ -438,9 +478,9 @@ let tab = 'overview', me;
 
 function boot(user) {
   me = user;
-  TABS = ALL_TABS.filter(([, , r]) => can(r));
+  TABS = ALL_TABS.filter(([id, , r]) => can(r) || (me?.role === 'operator' && (me.access_tabs || []).includes(id)));
   tab = hashSection() || (sectionLabel(tab) ? tab : TABS[0][0]);
-  $('#app').innerHTML = `<header><a class="brand" href="/admin"><img class="brand-mark" src="/assets/logo-main.png" width="32" height="32" alt=""><span dir="ltr">KINAN</span><small>${user.role === 'admin' ? 'Admin' : esc(user.role.charAt(0).toUpperCase() + user.role.slice(1))}</small></a>
+  $('#app').innerHTML = `<header><a class="brand" href="/admin"><img class="brand-mark" src="/assets/logo-admin.png" width="32" height="32" alt=""><span dir="ltr">KINAN</span><small>${user.role === 'admin' ? 'Admin' : esc(user.role.charAt(0).toUpperCase() + user.role.slice(1))}</small></a>
       <div class="row hdr-actions"><span id="ctlchip"></span><details class="apps"><summary class="btn ghost">Apps</summary><div class="appsmenu"><a href="/" target="_blank" rel="noopener">Kinan Shop</a>${user.role === 'operator' ? '' : '<a href="/seller" target="_blank" rel="noopener">Seller Center</a><a href="/warehouse">Warehouse</a>'}<a href="/catalogue" target="_blank" rel="noopener">Catalogue</a></div></details>${user.role === 'admin' ? '<div class="bell" id="bell"></div>' : ''}<span class="muted hdr-email">${esc(user.email)}</span><button class="btn ghost" id="lo">Sign out</button></div></header>
     <div class="admin-shell">
       <div class="admin-menu"><button type="button" class="btn ghost admin-menu-toggle" id="menutoggle" aria-controls="admin-navigation" aria-expanded="false">Sections</button>
@@ -516,15 +556,23 @@ function boot(user) {
     });
   });
   window.onhashchange = () => {
+    if (deniedSection()) { showNoAccess(); return; }
     const section = hashSection() || TABS[0][0];
     if (!$('#viewtitle')) return;
     if (section !== tab) openSection(section, null, false);
     else if (section === 'libya') render();
     else if (smartImportTabs.includes(section)) focusSupplierPanel($('#view'));
   };
-  render();
+  if (deniedSection()) showNoAccess(); else render();
   ctlChip();
   bell();
+}
+function showNoAccess() {
+  ++renderSeq;
+  const v = $('#view'); if (!v) return;
+  $('#viewtitle').textContent = KinanLang.t('No access');
+  v.innerHTML = noAccessHtml();
+  v.querySelector('[data-go]').onclick = (e) => openSection(e.currentTarget.dataset.go);
 }
 
 /** Header chip: always visible when an app is paused, so nobody forgets to reopen it. */
@@ -624,6 +672,7 @@ async function render() {
   try {
     await VIEWS[tab](v);
   } catch (error) {
+    if (run === renderSeq && error.status === 403) { v.innerHTML = noAccessHtml(); return; }
     if (run === renderSeq) {
       v.innerHTML = `<div class="card"><p class="err" role="alert">${esc(error.message || KinanLang.t('Request failed'))}</p><button class="btn ghost" data-reload>Try again</button></div>`;
     }
@@ -1113,7 +1162,7 @@ const VIEWS = {
         <button class="btn ${off ? '' : 'ghost'}" ${off && serverPause ? 'disabled' : ''} data-sw="${k}" data-to="${off ? (offv === 'maintenance' ? 'open' : 'true') : (offv === 'maintenance' ? 'maintenance' : 'false')}">${off ? (offv === 'maintenance' ? 'Reopen' : 'Turn back on') : (offv === 'maintenance' ? 'Start maintenance' : 'Pause')}</button></section>`; }).join('')}</div>
       <form class="ctlmsg" id="ctlform"><h3 style="margin:0">Message on the maintenance page</h3>
         <label>English<textarea name="message_en" maxlength="400" placeholder="Kinan is being updated. Please come back soon.">${esc(c.message_en || '')}</textarea></label>
-        <label>العربية<textarea name="message_ar" maxlength="400" dir="rtl" placeholder="نقوم بتحديث كنان الآن. يُرجى العودة بعد قليل.">${esc(c.message_ar || '')}</textarea></label>
+        <label>العربية<textarea name="message_ar" maxlength="400" dir="rtl" placeholder="نقوم بتحديث Kinan الآن. يُرجى العودة بعد قليل.">${esc(c.message_ar || '')}</textarea></label>
         <label>Expected back (optional)<input type="datetime-local" name="until" value="${esc(local(c.until))}"></label>
         <div class="row"><button class="btn">Save message</button><a class="btn ghost" href="/" target="_blank" rel="noopener">Check the shop</a><a class="btn ghost" href="/seller" target="_blank" rel="noopener">Check Seller Center</a></div>
         <p class="muted small" style="margin:0">${c.updated_at ? `Last change ${esc(date(c.updated_at))}${c.updated_by ? ` by ${esc(c.updated_by)}` : ''}.` : 'No changes yet.'} Every change is in the audit trail.</p>
@@ -2058,12 +2107,35 @@ VIEWS.team = async (v) => {
   const mailboxes = ['hello', 'info', 'sellers', 'support'].map((name) => name + '@kinan.shop');
   const choices = (selected = []) => mailboxes.map((address) =>
     `<label><input type="checkbox" name="mailboxes" value="${address}" ${selected.includes(address) ? 'checked' : ''}> ${address}</label>`).join(' ');
+  // Section-by-section access the owner grants (src/services/staffAccess.js). Nothing is granted by default.
+  const catalogue = await api('/api/admin/staff-access').catch(() => []);
+  const tr = (text) => (window.KinanLang ? KinanLang.t(text) : text);
+  const arabic = document.documentElement.getAttribute('dir') === 'rtl';
+  // One row per section (the 20 of the design brief): [No access | View | Manage]. "No access" is neutral grey, never green.
+  const accessCount = (granted) => {
+    const ids = Object.keys(granted || {}).filter((id) => granted[id]);
+    const money = ids.filter((id) => catalogue.find((s) => s.id === id)?.money).length;
+    return `${ids.length} ${tr(ids.length === 1 ? 'section' : 'sections')}${money ? ` · ${money} ${tr('Money')}` : ''}`;
+  };
+  const accessFields = (granted = {}, legend = true) => `<fieldset class="access-grid">${legend ? '<legend>Access to Admin sections</legend>' : ''}
+    <p class="small muted">Nothing is open until you choose it. View: read only. Manage: read and act. Sections marked Money move or show money.</p>
+    <p class="access-sum" data-access-sum aria-live="polite">${esc(accessCount(granted))}</p>
+    <ol class="access-list">${catalogue.map((s, i) => {
+      const name = arabic ? s.label_ar : s.label;
+      const now = granted[s.id] || '';
+      const level = (value, label, cls, disabled) => `<label class="lvl ${cls}"${disabled ? ' title="View only for this section"' : ''}><input type="radio" name="access:${esc(s.id)}" value="${value}"${now === value ? ' checked' : ''}${disabled ? ' disabled' : ''}><span>${label}</span></label>`;
+      return `<li class="access-row" data-section="${esc(s.id)}"${s.money ? ' data-money' : ''} data-was="${esc(now)}">
+        <span class="access-name"><span class="access-num">${i + 1}</span>${esc(name)}${s.money ? ' <span class="pill money">Money</span>' : ''}</span>
+        <span class="lvls" role="radiogroup" aria-label="${esc(name)}">${level('', 'No access', 'none')}${level('view', 'View', 'view')}${level('manage', 'Manage', 'manage', !s.can_manage)}</span></li>`;
+    }).join('')}</ol></fieldset>`;
+  const readAccess = (data) => Object.fromEntries([...data.entries()].filter(([k, v]) => k.startsWith('access:') && v).map(([k, v]) => [k.slice(7), v]));
   v.innerHTML = `<section class="card"><h2>Add an employee</h2>
     <form id="staff-create" class="stack">
       <label>Name <input name="name" required maxlength="100"></label>
       <label>Login email <input name="email" type="email" required></label>
       <label>Initial password <input name="password" type="password" minlength="12" required autocomplete="new-password"></label>
       <fieldset><legend>Allowed business email addresses</legend>${choices()}</fieldset>
+      ${accessFields({})}
       <button class="btn">Create employee</button>
     </form><p id="team-feedback" role="status"></p></section>
     <section class="card"><h2>Employees</h2><p class="muted">Online means Admin reported activity in the last 90 seconds.</p>
@@ -2076,7 +2148,7 @@ VIEWS.team = async (v) => {
   const access = (member) => member.role === 'kinan_store'
     ? `<span class="pill">Limited</span><br><small>${esc(roleInfo[member.role] || member.role)}</small>`
     : member.role === 'operator'
-    ? `<span class="pill">Limited</span><br><small>Order status and assigned business email only</small>`
+    ? `<span class="pill">Limited</span><br><small>${Object.keys(member.access || {}).length ? esc(accessCount(member.access)) : 'Order status and assigned business email only'}</small>`
     : `<span class="pill warn">Broad access</span><br><small>${esc(roleInfo[member.role] || member.role)}</small>`;
   async function refresh() {
     const team = await api('/api/admin/team');
@@ -2091,19 +2163,37 @@ VIEWS.team = async (v) => {
           <button class="btn ghost" type="button" data-activity="${esc(member.id)}">Activity log</button>
           ${member.role === 'operator' ? `<form data-employee="${esc(member.id)}">
             <fieldset><legend>Mailboxes</legend>${choices(member.mailboxes)}</fieldset>
-            <button class="btn ghost" name="status" value="${esc(member.status)}">Save mailboxes</button>
+            <details><summary>Access to Admin sections</summary>${accessFields(member.access || {}, false)}</details>
+            <button class="btn ghost" name="status" value="${esc(member.status)}">Save access</button>
             <button class="btn ghost" name="status" value="${member.status === 'active' ? 'suspended' : 'active'}">${member.status === 'active' ? 'Suspend access' : 'Reactivate'}</button>
           </form>
           <button class="btn ghost danger" type="button" data-delete="${esc(member.id)}" data-email="${esc(member.email)}">Delete employee</button>` : ''}
         </td></tr>`).join('')}</tbody></table>` : '<p class="muted">No employee accounts yet.</p>');
   }
+  // Granting a Money section asks first; the count under the heading follows every change.
+  v.addEventListener('change', (event) => {
+    const radio = event.target.closest('.access-row input[type=radio]');
+    if (!radio) return;
+    const row = radio.closest('.access-row');
+    if (row.hasAttribute('data-money') && radio.value && !row.dataset.was
+      && !confirm(tr('This section moves or shows money. Give this employee access to it?') + '\n' + row.querySelector('.access-name').textContent.trim())) {
+      row.querySelector('input[value=""]').checked = true;
+    }
+    row.dataset.was = row.querySelector('input:checked')?.value || '';
+    const form = row.closest('form');
+    const sum = form.querySelector('[data-access-sum]');
+    if (sum) sum.textContent = accessCount(readAccess(new FormData(form)));
+  });
   v.querySelector('#staff-create').onsubmit = async (event) => {
     event.preventDefault();
     const form = event.currentTarget;
     const data = new FormData(form);
     try {
-      await api('/api/admin/staff', 'POST', { ...Object.fromEntries(data), role: 'operator', mailboxes: data.getAll('mailboxes') });
+      const { name, email, password } = Object.fromEntries(data);
+      await api('/api/admin/staff', 'POST', { name, email, password, role: 'operator', mailboxes: data.getAll('mailboxes'), access: readAccess(data) });
       form.reset();
+      form.querySelectorAll('.access-row').forEach((row) => { row.dataset.was = ''; });
+      form.querySelector('[data-access-sum]').textContent = accessCount({});
       notice.textContent = 'Employee created.';
       await refresh();
     } catch (err) { notice.textContent = err.message; }
@@ -2114,14 +2204,13 @@ VIEWS.team = async (v) => {
     const status = event.submitter?.value;
     if (!status) return;
     try {
-      await api('/api/admin/team/' + encodeURIComponent(form.dataset.employee), 'PATCH', { status, mailboxes: new FormData(form).getAll('mailboxes') });
+      await api('/api/admin/team/' + encodeURIComponent(form.dataset.employee), 'PATCH', { status, mailboxes: new FormData(form).getAll('mailboxes'), access: readAccess(new FormData(form)) });
       document.activeElement?.blur();
       notice.textContent = 'Access updated.';
       await refresh();
     } catch (err) { notice.textContent = err.message; }
   };
   let activityRequest = 0;
-  const tr = (text) => (window.KinanLang ? KinanLang.t(text) : text);
   roster.onclick = async (event) => {
     const remove = event.target.closest('[data-delete]');
     if (remove) {

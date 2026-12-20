@@ -26,7 +26,7 @@
 
   const T = {
     en: { from: 'From', save: 'Save', soldOut: 'Sold out', wishAdd: 'Save to wishlist', wishRemove: 'Remove from wishlist', close: 'Close', help: 'Help', ask: 'Ask Kinan', wa: 'WhatsApp' },
-    ar: { from: 'من', save: 'وفّر', soldOut: 'نفدت الكمية', wishAdd: 'أضف إلى المفضّلة', wishRemove: 'أزل من المفضّلة', close: 'إغلاق', help: 'مساعدة', ask: 'اسأل كنان', wa: 'واتساب' }
+    ar: { from: 'من', save: 'وفّر', soldOut: 'نفدت الكمية', wishAdd: 'أضف إلى المفضّلة', wishRemove: 'أزل من المفضّلة', close: 'إغلاق', help: 'مساعدة', ask: 'اسأل Kinan', wa: 'واتساب' }
   };
   const t = (lang, k) => (T[lang] || T.en)[k] || T.en[k];
 

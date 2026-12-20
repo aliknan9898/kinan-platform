@@ -543,6 +543,8 @@ function toBuyerViewRaw(l, seller, country) {
     // the real delivery time found when the product was checked (to the UK and to the EU): [fastest, slowest] days
     ...(() => { const so = l.sourcing || {}; if (so.delivery_by_country) return { ship_days_exact: true, ship_days: Object.fromEntries(Object.entries(so.delivery_by_country).map(([country, quote]) => [country, [quote.min || null, quote.days]])) }; const d = {}; if (so.gb_days) d.GB = [so.gb_min || null, so.gb_days]; if (so.eu_days) d.EU = [so.eu_min || null, so.eu_days]; return Object.keys(d).length ? { ship_days: d } : {}; })(),
     min_price: cheapest.price, ...require('./growth').ratingFor(l.id),
+    // DDP badge on product cards: only when this country's price really includes duty and VAT (landed.js)
+    ...(cheapest.taxes_included ? { taxes_included: true } : {}),
     ...(() => { const no = l.source === 'cj' ? require('./cj').noDeliveryList(l) : []; return no.length ? { no_delivery: no } : {}; })(),
     // AliExpress "Ships From" is hidden: one option per colour/size, Kinan picks the warehouse for each address
     ...(() => { const og = optionGroups(variants); return {

@@ -282,7 +282,7 @@ class _ProductBodyState extends ConsumerState<_ProductBody> {
                     clipBehavior: Clip.antiAlias,
                     decoration: BoxDecoration(
                       borderRadius: AppRadius.md,
-                      border: Border.all(color: i == _image ? k.jade : Colors.transparent, width: 2),
+                      border: Border.all(color: i == _image ? k.jadeText : Colors.transparent, width: 2),
                       color: k.chip,
                     ),
                     child: NetImage(images[i], decodeWidth: 64),
@@ -496,7 +496,7 @@ class _VariantButton extends StatelessWidget {
           color: selected ? k.jadeSoft : k.surface,
           shape: RoundedRectangleBorder(
             borderRadius: AppRadius.md,
-            side: BorderSide(color: selected ? k.jade : k.line),
+            side: BorderSide(color: selected ? k.jadeText : k.line),
           ),
           clipBehavior: Clip.antiAlias,
           child: InkWell(
@@ -564,7 +564,7 @@ class _Arrival extends ConsumerWidget {
           x.before
               ? '🎄 ${t.arrivesBeforeChristmas}${orderBy != null && orderBy.isAfter(DateTime.now()) ? ' — ${t.orderBy} ${f(orderBy, true)}' : ''}'
               : t.mayArriveAfterChristmas,
-          style: type.body(size: 13, color: x.before ? k.jade : k.muted, weight: x.before ? FontWeight.w600 : FontWeight.w400),
+          style: type.body(size: 13, color: x.before ? k.jadeText : k.muted, weight: x.before ? FontWeight.w600 : FontWeight.w400),
         ),
       ],
     );
@@ -634,6 +634,7 @@ class _Landed extends StatelessWidget {
             ),
             style: type.body(size: 13),
           ),
+          if (q.taxesIncluded || (q.itemsSubtotal != null && q.fee.minor == 0)) const DdpBadge(),
           Text(customs, style: type.body(size: 13, color: k.muted)),
         ],
       ),

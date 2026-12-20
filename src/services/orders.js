@@ -760,9 +760,12 @@ function sellerView(o, sellerId) {
     revenue: money(lines.reduce((a, l) => a + l.price * l.qty, 0)),
     cost_cny: money(lines.reduce((a, l) => a + l.cost_cny * l.qty, 0)),
     purchase: purchases.find((part) => !part.direct) || purchases[0] || null,
-    purchases
+    purchases,
+    // Only the marketplace stage events and their time (the six-stage timeline); nothing about the buyer or Kinan's own work
+    timeline: (o.timeline || []).map((e) => ({ event: String(e?.event || '').replace(/^status:/, ''), at: e?.at })).filter((e) => SELLER_STAGE_EVENTS.has(e.event) && e.at)
   };
 }
+const SELLER_STAGE_EVENTS = new Set(['paid', 'procuring', 'procure_started', 'awaiting_parcels', 'ready_to_ship', 'at_warehouse', 'shipped', 'out_for_delivery', 'delivered']);
 
 module.exports = { applyWallet, removeWallet,
   PACKAGING, STORAGE_DAYS,

@@ -5,23 +5,24 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Kinan Warehouse</title>
-<meta name="theme-color" content="#ffffff">
+<meta name="theme-color" content="#172923">
 <script src="/assets/theme.js"></script>
 <script src="/assets/i18n.js"></script>
 <script src="/assets/i18n-staff.js"></script>
 <link rel="stylesheet" href="/assets/app-settings.css">
 <script src="/assets/app-settings.js"></script>
 <link rel="manifest" href="/assets/warehouse.webmanifest">
-<link rel="icon" href="/assets/favicon-48.png" type="image/png" sizes="48x48">
-<link rel="apple-touch-icon" href="/assets/apple-touch-icon.png">
+<link rel="icon" href="/assets/favicon-admin-48.png" type="image/png" sizes="48x48">
+<link rel="apple-touch-icon" href="/assets/apple-touch-icon-admin.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Kinan WH">
 <link rel="stylesheet" href="/assets/fonts.css">
 
 <style>
-  :root { --bg:#ffffff; --card:#fff; --ink:#172923; --muted:#55655e; --line:#e3e9e4; --accent:#205f70; --accent-ink:#fff; --accent-soft:#e1eff1; --nav:#1a3740; --nav-ink:#fff; --nav-muted:rgba(255,255,255,.72); --ok:#1f7a4d; --warn:#9a6400; --bad:#b42318; --chip:#eceff5; --marigold:#f4b400; }
+  /* Design tokens v2: the warehouse wears the Admin graphite (logoMapping) with the shop's primary green for actions */
+  :root { --bg:#f8f9f7; --card:#fff; --ink:#172923; --muted:#52605b; --line:#b8c4bd; --accent:#036747; --accent-ink:#fff; --accent-soft:#e8f3ec; --nav:#172923; --nav-ink:#fff; --nav-muted:rgba(255,255,255,.78); --ok:#1f7a4d; --warn:#8f5b00; --bad:#c0261d; --chip:#eaefeb; --marigold:#ffbd00; }
   :root { color-scheme: light; }
-  :root[data-theme="dark"] { --bg:#0f1428; --card:#171d36; --ink:#eef0f7; --muted:#9097b3; --line:#2a3150; --chip:#222a47; --accent:#5fb6c9; --accent-ink:#04221b; --accent-soft:#163a44; --nav:#0b1712; color-scheme: dark; }
+  :root[data-theme="dark"] { --bg:#0b1210; --card:#121c19; --ink:#f1f5f3; --muted:#9cb0a8; --line:#3e554c; --chip:#192622; --accent:#4ed6a3; --accent-ink:#04221b; --accent-soft:#142e24; --nav:#070c0a; --ok:#38c17d; --warn:#f5b83d; --bad:#ff857d; color-scheme: dark; }
   .unitin { position:relative; display:flex; } .unitin input { width:100%; padding-inline-end:28px; } .unitin span { position:absolute; inset-inline-end:10px; top:50%; transform:translateY(-50%); color:var(--muted); font-size:13px; }
   .psteps { list-style:none; margin:6px 0 0; padding:0; display:flex; gap:4px; flex-wrap:wrap; font-size:11px; }
   .psteps li { padding:1px 7px; border-radius:99px; background:var(--chip); color:var(--muted); }
@@ -127,6 +128,21 @@
     .grid2 { grid-template-columns:minmax(0,1fr); }
   }
   :root[data-theme="dark"] { --ok:#79d9a8; --warn:#f5ca73; --bad:#ff9b94; }
+
+  /* Built for gloves and hand scanners: large targets (56 px), big type in the scan field, strong borders */
+  input, select { min-height:56px; font-size:17px; border-width:2px; border-color:var(--line); }
+  input:focus-visible, select:focus-visible { outline:3px solid var(--accent); outline-offset:1px; border-color:var(--accent); }
+  .scan input.wide, #receive-tracking { font-size:22px; font-weight:600; }
+  button.btn, button.ghost, .btn { min-height:56px; padding:12px 20px; font-size:16px; font-weight:700; border-radius:10px; }
+  button.ghost { border-width:2px; }
+  .cambtn { width:56px; height:56px; border-width:2px; }
+  .cambtn svg { width:26px; height:26px; }
+  .tabs button { min-height:52px; padding:10px 16px; font-size:15px; font-weight:600; }
+  .tabs button.on { background:var(--accent); color:var(--accent-ink); }
+  .count b { font-size:30px; } .count span { font-size:14px; color:var(--ink); }
+  .result { font-size:16px; font-weight:600; padding:14px 16px; border-inline-start:6px solid currentColor; }
+  td .btn, td button { min-height:48px; }
+  label { font-weight:600; }
 </style>
 </head>
 <body>
@@ -149,7 +165,7 @@ async function api(path, method = 'GET', body) {
 }
 
 function showLogin(msg = '') {
-  $('#app').innerHTML = `<form class="card login" id="lf"><a class="brand" href="/warehouse"><img class="brand-mark" src="/assets/logo-main.png" width="32" height="32" alt=""><span dir="ltr">KINAN</span><small>Warehouse</small></a><h2>Sign in to the warehouse</h2>
+  $('#app').innerHTML = `<form class="card login" id="lf"><a class="brand" href="/warehouse"><img class="brand-mark" src="/assets/logo-admin.png" width="32" height="32" alt=""><span dir="ltr">KINAN</span><small>Warehouse</small></a><h2>Sign in to the warehouse</h2>
     <input name="email" type="email" placeholder="Email" required autocomplete="username">
     <input name="password" type="password" placeholder="Password" required autocomplete="current-password">
     <button class="btn">Sign in</button><div class="err">${esc(msg)}</div><a class="muted" style="font-size:13px" href="/reset?app=warehouse">Forgot your password?</a></form>`;
@@ -205,7 +221,7 @@ function wireCams(root) {
   });
 }
 function boot(user) {
-  $('#app').innerHTML = `<header><a class="brand" href="/warehouse"><img class="brand-mark" src="/assets/logo-main.png" width="32" height="32" alt=""><span dir="ltr">KINAN</span><small>Warehouse · China</small></a><div class="row">${user.role === 'admin' ? '<a class="btn ghost" href="/admin">Admin dashboard</a>' : ''}${KinanSettings.button('btn ghost')}<span class="muted">${esc(user.name || user.email)}</span><button class="btn ghost" id="lo">Sign out</button></div></header>
+  $('#app').innerHTML = `<header><a class="brand" href="/warehouse"><img class="brand-mark" src="/assets/logo-admin.png" width="32" height="32" alt=""><span dir="ltr">KINAN</span><small>Warehouse · China</small></a><div class="row">${user.role === 'admin' ? '<a class="btn ghost" href="/admin">Admin dashboard</a>' : ''}${KinanSettings.button('btn ghost')}<span class="muted">${esc(user.name || user.email)}</span><button class="btn ghost" id="lo">Sign out</button></div></header>
   <main>
     <div class="workspace-head"><div><h1>Warehouse operations</h1><p class="muted" id="overview-status" role="status">Loading warehouse data…</p></div><button class="btn ghost" type="button" id="refresh">Refresh warehouse</button></div>
     <div class="counts" id="counts"></div>
@@ -320,7 +336,10 @@ function renderCounts() {
   buttons.forEach((button, index) => {
     const [key, , count, status = ''] = queues[index];
     button.setAttribute('aria-pressed', String(key === tab && status === filter));
-    button.querySelector('b').textContent = data.counts[count] ?? 0;
+    const b = button.querySelector('b');
+    b.textContent = data.counts[count] ?? 0;
+    // Problems are red only when there are some; zero stays plain
+    b.classList.toggle('bad', ['qc_failed', 'unmatched'].includes(count) && Number(b.textContent) > 0);
   });
 }
 
@@ -379,7 +398,7 @@ async function load() {
     data = overview;
     if (!$('#counts').children.length) {
       $('#counts').innerHTML = queues.map(([, title, count]) =>
-        `<button type="button" class="count"><span>${esc(KT(title))}</span><b class="${count === 'qc_failed' || count === 'unmatched' ? 'bad' : ''}"></b></button>`).join('');
+        `<button type="button" class="count"><span>${esc(KT(title))}</span><b></b></button>`).join('');
       $('#counts').querySelectorAll('button').forEach((button, i) => button.onclick = () => {
         selectQueue(queues[i][0], queues[i][3]);
         $('#queue-title').focus();

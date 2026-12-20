@@ -5,6 +5,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:kinan_shop/core/theme/app_colors.dart';
 import 'package:kinan_shop/core/theme/app_theme.dart';
+import 'package:kinan_core/core/theme/kinan_tokens.g.dart';
 
 double contrast(Color a, Color b) {
   final la = a.computeLuminance();
@@ -21,12 +22,15 @@ void main() {
       'light: ink-2 on surface': (AppColors.ink2, AppColors.surface),
       'light: muted on paper': (AppColors.muted, AppColors.paper),
       'light: button label on jade': (AppColors.jadeInk, AppColors.jade),
-      'light: jade on jade-soft (DDP badge)': (AppColors.jade, AppColors.jadeSoft),
+      'light: graphite on marigold (DDP badge)': (KinanDdp.badgeInk, KinanDdp.badgeBg),
+      'light: white on danger fill': (Colors.white, AppColors.dangerFill),
       'light: bad on surface': (AppColors.bad, AppColors.surface),
       'light: marigold-ink on marigold (price tag)': (AppColors.marigoldInk, AppColors.marigold),
       'dark: ink on paper': (AppColors.darkInk, AppColors.darkPaper),
       'dark: muted on surface': (AppColors.darkMuted, AppColors.darkSurface),
       'dark: button label on jade': (AppColors.darkJadeInk, AppColors.darkJade),
+      'dark: jade text on surface': (AppColors.darkJadeText, AppColors.darkSurface),
+      'dark: white on danger fill': (Colors.white, KinanDarkTokens.dangerFill),
     };
     for (final MapEntry(key: name, value: (fg, bg)) in pairs.entries) {
       test(name, () => expect(contrast(fg, bg), greaterThanOrEqualTo(4.5)));
@@ -61,8 +65,8 @@ void main() {
     KinanColors? plain;
     await tester.pumpWidget(MaterialApp(theme: AppTheme.light(), home: _Probe((c) => themed = c)));
     await tester.pumpWidget(MaterialApp(home: _Probe((c) => plain = c)));
-    expect(themed!.ddpIcon, AppColors.jade);
-    expect(plain!.ddpBackground, AppColors.jadeSoft);
+    expect(themed!.ddpIcon, KinanDdp.badgeInk);
+    expect(plain!.ddpBackground, KinanDdp.badgeBg);
   });
 }
 

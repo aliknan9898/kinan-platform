@@ -111,6 +111,11 @@ class _ProductsScreenState extends ConsumerState<ProductsScreen> {
       },
       children: [
         SellerPageHead(t.productsTitle),
+        Align(
+          alignment: AlignmentDirectional.centerStart,
+          child: KButton(key: const Key('products.add'), label: t.addProduct, onPressed: () => openAddProduct(context, ref)),
+        ),
+        const SizedBox(height: AppSpacing.md),
         Wrap(
           spacing: AppSpacing.sm,
           runSpacing: AppSpacing.sm,

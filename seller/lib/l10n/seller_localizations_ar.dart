@@ -55,10 +55,10 @@ class SellerLocalizationsAr extends SellerLocalizations {
   String get shopSuspended => 'موقوف';
 
   @override
-  String get supplierIssue => 'تعمل كنان على حل مشكلة مع المورّد في هذا الطلب، ولا يلزمك اتخاذ أي إجراء.';
+  String get supplierIssue => 'تعمل Kinan على حل مشكلة مع المورّد في هذا الطلب، ولا يلزمك اتخاذ أي إجراء.';
 
   @override
-  String get hideSelected => 'إزالة الطلبات المحددة من قائمتك؟ تحتفظ كنان بالسجلات.';
+  String get hideSelected => 'إزالة الطلبات المحددة من قائمتك؟ تحتفظ Kinan بالسجلات.';
 
   @override
   String get pickPage => 'تحديد الصفحة';
@@ -82,7 +82,7 @@ class SellerLocalizationsAr extends SellerLocalizations {
   String get historySales => 'المبيعات';
 
   @override
-  String get historyFee => 'عمولة كنان';
+  String get historyFee => 'عمولة Kinan';
 
   @override
   String get historyRefund => 'استرداد';
@@ -94,7 +94,7 @@ class SellerLocalizationsAr extends SellerLocalizations {
   String get historyEmpty => 'لا توجد أرباح بعد.';
 
   @override
-  String get appTitle => 'كنان للبائعين';
+  String get appTitle => 'Kinan للبائعين';
 
   @override
   String get brandSeller => 'البائع';
@@ -121,10 +121,10 @@ class SellerLocalizationsAr extends SellerLocalizations {
   String get navAccount => 'حسابي';
 
   @override
-  String get signInTitle => 'سجّل الدخول للبيع على كنان';
+  String get signInTitle => 'سجّل الدخول للبيع على Kinan';
 
   @override
-  String get signInHint => 'تتسوق في كنان؟ يمكنك استخدام نفس البريد أو حساب Gmail، ومتجرك يكون حساباً منفصلاً.';
+  String get signInHint => 'تتسوق في Kinan؟ يمكنك استخدام نفس البريد أو حساب Gmail، ومتجرك يكون حساباً منفصلاً.';
 
   @override
   String get email => 'البريد الإلكتروني';
@@ -142,13 +142,13 @@ class SellerLocalizationsAr extends SellerLocalizations {
   String get openShop => 'افتح متجراً';
 
   @override
-  String get openShopHint => 'تُفتح المتاجر الجديدة من الموقع: تراجع كنان كل بائع جديد قبل أن يتمكن من النشر.';
+  String get openShopHint => 'تُفتح المتاجر الجديدة من الموقع: تراجع Kinan كل بائع جديد قبل أن يتمكن من النشر.';
 
   @override
-  String get notSeller => 'هذا ليس حساب بائع. يتسوّق العملاء من متجر كنان.';
+  String get notSeller => 'هذا ليس حساب بائع. يتسوّق العملاء من متجر Kinan.';
 
   @override
-  String get goToStore => 'اذهب إلى متجر كنان';
+  String get goToStore => 'اذهب إلى متجر Kinan';
 
   @override
   String get npTitle => 'اختر كلمة مرور خاصة بك';
@@ -182,7 +182,7 @@ class SellerLocalizationsAr extends SellerLocalizations {
 
   @override
   String termsBody(String version) {
-    return 'لمواصلة البيع على كنان، اقرأ شروط البائعين الحالية (الإصدار $version) واقبلها. توضّح ما يمكنك بيعه، وكيف تعمل الطلبات والعمولة والدفعات، وحقوقك.';
+    return 'لمواصلة البيع على Kinan، اقرأ شروط البائعين الحالية (الإصدار $version) واقبلها. توضّح ما يمكنك بيعه، وكيف تعمل الطلبات والعمولة والدفعات، وحقوقك.';
   }
 
   @override
@@ -205,13 +205,13 @@ class SellerLocalizationsAr extends SellerLocalizations {
 
   @override
   String get verifyReviewBody =>
-      'تراجع كنان بياناتك ومستنداتك، عادةً خلال يوم إلى يومي عمل. سنراسلك بالبريد ويمكنك البدء بإضافة المنتجات فور اعتماد متجرك.';
+      'تراجع Kinan بياناتك ومستنداتك، عادةً خلال يوم إلى يومي عمل. سنراسلك بالبريد ويمكنك البدء بإضافة المنتجات فور اعتماد متجرك.';
 
   @override
   String get verifyTitle => 'أكّد هويتك';
 
   @override
-  String get verifyBody => 'للحفاظ على أمان كنان للعملاء، يؤكد كل بائع هويته قبل فتح متجره. يستغرق ذلك نحو 3 دقائق.';
+  String get verifyBody => 'للحفاظ على أمان Kinan للعملاء، يؤكد كل بائع هويته قبل فتح متجره. يستغرق ذلك نحو 3 دقائق.';
 
   @override
   String get verifyRejected => 'يرجى تصحيح طلبك';
@@ -227,13 +227,13 @@ class SellerLocalizationsAr extends SellerLocalizations {
 
   @override
   String get bannerPausedBody =>
-      'أوقفت كنان متجرك مؤقتاً: منتجاتك مخفية عن المشترين. طلباتك وأرباحك محفوظة. تواصل مع دعم كنان لإعادة تشغيله.';
+      'أوقفت Kinan متجرك مؤقتاً: منتجاتك مخفية عن المشترين. طلباتك وأرباحك محفوظة. تواصل مع دعم Kinan لإعادة تشغيله.';
 
   @override
   String get bannerSuspended => 'متجرك موقوف';
 
   @override
-  String get bannerSuspendedBody => 'منتجاتك مخفية عن المشترين. تواصل مع دعم كنان للتفاصيل.';
+  String get bannerSuspendedBody => 'منتجاتك مخفية عن المشترين. تواصل مع دعم Kinan للتفاصيل.';
 
   @override
   String hello(String name) {
@@ -339,7 +339,7 @@ class SellerLocalizationsAr extends SellerLocalizations {
 
   @override
   String kinanNote(String note) {
-    return 'ملاحظة كنان: $note';
+    return 'ملاحظة Kinan: $note';
   }
 
   @override
@@ -367,7 +367,7 @@ class SellerLocalizationsAr extends SellerLocalizations {
   String get cancel => 'إلغاء';
 
   @override
-  String get kinanCatalogue => 'كتالوج كنان · كنان تشحنه';
+  String get kinanCatalogue => 'كتالوج Kinan · Kinan تشحنه';
 
   @override
   String get productsEmpty => 'لا توجد منتجات بعد';
@@ -380,7 +380,7 @@ class SellerLocalizationsAr extends SellerLocalizations {
 
   @override
   String get productsReviewNote =>
-      'تراجع كنان المنتجات الجديدة وأي تغيير في العناوين أو الأوصاف أو الصور قبل أن يراها المشترون. تغييرات الأسعار تظهر فوراً.';
+      'تراجع Kinan المنتجات الجديدة وأي تغيير في العناوين أو الأوصاف أو الصور قبل أن يراها المشترون. تغييرات الأسعار تظهر فوراً.';
 
   @override
   String get previous => 'السابق';
@@ -397,7 +397,7 @@ class SellerLocalizationsAr extends SellerLocalizations {
   String get ordersTitle => 'الطلبات';
 
   @override
-  String get ordersPrivacy => 'أسماء المشترين وعناوينهم تبقى خاصة. كنان يتولى التوصيل إلى المشتري.';
+  String get ordersPrivacy => 'أسماء المشترين وعناوينهم تبقى خاصة. Kinan يتولى التوصيل إلى المشتري.';
 
   @override
   String get ordersEmpty => 'لا توجد طلبات بعد';
@@ -453,7 +453,7 @@ class SellerLocalizationsAr extends SellerLocalizations {
   String get flowInProgress => 'سحب قيد التنفيذ';
 
   @override
-  String get flowInProgressBody => 'طلبت سحباً وكنان يرسله';
+  String get flowInProgressBody => 'طلبت سحباً و Kinan يرسله';
 
   @override
   String get flowWithdrawn => 'تم سحبه';
@@ -569,7 +569,7 @@ class SellerLocalizationsAr extends SellerLocalizations {
   String get shopMediaOnWeb => 'يُعدَّل الشعار والغلاف وأقسام المتجر من مركز البائع على الموقع.';
 
   @override
-  String get yourShopInKinan => 'متجرك في متجر كنان';
+  String get yourShopInKinan => 'متجرك في متجر Kinan';
 
   @override
   String get yourShopInKinanBody => 'شاهد متجرك كما يراه العملاء.';
@@ -616,7 +616,7 @@ class SellerLocalizationsAr extends SellerLocalizations {
   String get removeAllCancelled => 'إزالة كل الملغاة من قائمتي';
 
   @override
-  String get removeAllCancelledConfirm => 'إزالة كل الطلبات الملغاة من قائمتك؟ يحتفظ كنان بسجلاتها، لكنها لن تظهر هنا.';
+  String get removeAllCancelledConfirm => 'إزالة كل الطلبات الملغاة من قائمتك؟ يحتفظ Kinan بسجلاتها، لكنها لن تظهر هنا.';
 
   @override
   String removedCount(int count) {
@@ -627,7 +627,7 @@ class SellerLocalizationsAr extends SellerLocalizations {
   String get statementTitle => 'كشف الحساب';
 
   @override
-  String get statementBody => 'ملف PDF بمبيعاتك وعمولة كنان والمبالغ المستردة والسحوبات خلال فترة، مع رصيدك.';
+  String get statementBody => 'ملف PDF بمبيعاتك وعمولة Kinan والمبالغ المستردة والسحوبات خلال فترة، مع رصيدك.';
 
   @override
   String get periodThisMonth => 'هذا الشهر';
@@ -690,7 +690,7 @@ class SellerLocalizationsAr extends SellerLocalizations {
   String get supplierCost => 'تكلفة المورد';
 
   @override
-  String get kinanPrice => 'سعر كنان';
+  String get kinanPrice => 'سعر Kinan';
 
   @override
   String get stock => 'المخزون';
@@ -705,7 +705,7 @@ class SellerLocalizationsAr extends SellerLocalizations {
 
   @override
   String marginNote(String pct, String rate, String currency) {
-    return 'الهامش قبل عمولة كنان ($pct٪ من الربح). التكلفة محسوبة على ¥$rate = 1 $currency.';
+    return 'الهامش قبل عمولة Kinan ($pct٪ من الربح). التكلفة محسوبة على ¥$rate = 1 $currency.';
   }
 
   @override
@@ -713,7 +713,7 @@ class SellerLocalizationsAr extends SellerLocalizations {
 
   @override
   String priceAboveKinan(String price) {
-    return 'يجب أن يكون السعر أعلى من سعر كنان ($price)';
+    return 'يجب أن يكون السعر أعلى من سعر Kinan ($price)';
   }
 
   @override
@@ -735,11 +735,11 @@ class SellerLocalizationsAr extends SellerLocalizations {
   String get editDetailsOnWeb => 'تعديل العنوان والوصف والصور على الموقع';
 
   @override
-  String get kinanCatalogTitle => 'كتالوج كنان';
+  String get kinanCatalogTitle => 'كتالوج Kinan';
 
   @override
   String catalogIntro(int count) {
-    return '$count منتجًا جاهزًا للبيع. تدفع سعر كنان فقط عندما يشتري العميل؛ ربحك هو سعرك − سعر كنان − عمولة كنان. يُضاف التوصيل عند الدفع.';
+    return '$count منتجًا جاهزًا للبيع. تدفع سعر Kinan فقط عندما يشتري العميل؛ ربحك هو سعرك − سعر Kinan − عمولة Kinan. يُضاف التوصيل عند الدفع.';
   }
 
   @override
@@ -785,7 +785,7 @@ class SellerLocalizationsAr extends SellerLocalizations {
 
   @override
   String profitNote(String pct) {
-    return '*قبل عمولة كنان: $pct٪ من هذا الربح.';
+    return '*قبل عمولة Kinan: $pct٪ من هذا الربح.';
   }
 
   @override
@@ -840,7 +840,7 @@ class SellerLocalizationsAr extends SellerLocalizations {
   String get invalidCost => 'تكلفة غير صالحة';
 
   @override
-  String get sentForReview => 'أُرسل إلى كنان للمراجعة';
+  String get sentForReview => 'أُرسل إلى Kinan للمراجعة';
 
   @override
   String get saved => 'تم الحفظ';
@@ -851,7 +851,7 @@ class SellerLocalizationsAr extends SellerLocalizations {
   }
 
   @override
-  String get taobaoShipsWarehouse => 'يُشحن إلى مستودع كنان في الصين، ويُفحص، ثم يُرسل إلى العميل مع باقي منتجاته. التكلفة باليوان (¥).';
+  String get taobaoShipsWarehouse => 'يُشحن إلى مستودع Kinan في الصين، ويُفحص، ثم يُرسل إلى العميل مع باقي منتجاته. التكلفة باليوان (¥).';
 
   @override
   String get whereFrom => 'من أين يأتي المنتج؟';
@@ -878,7 +878,7 @@ class SellerLocalizationsAr extends SellerLocalizations {
   String get pasteProductLink => 'الصق رابط المنتج أو نص المشاركة';
 
   @override
-  String get onlyKinanSeesLink => 'لا يرى هذا إلا كنان — نستخدمه لشراء المنتج عند بيعه.';
+  String get onlyKinanSeesLink => 'لا يرى هذا إلا Kinan — نستخدمه لشراء المنتج عند بيعه.';
 
   @override
   String get titleForCustomers => 'العنوان (يظهر للعملاء)';
@@ -908,7 +908,7 @@ class SellerLocalizationsAr extends SellerLocalizations {
   String get optionsAndPrices => 'الخيارات والأسعار';
 
   @override
-  String get optionsHint => 'سطر لكل مقاس أو لون. التكلفة اختيارية وخاصة — تساعد كنان على مراجعة هامش ربحك.';
+  String get optionsHint => 'سطر لكل مقاس أو لون. التكلفة اختيارية وخاصة — تساعد Kinan على مراجعة هامش ربحك.';
 
   @override
   String get addOption => '+ إضافة خيار';
@@ -938,7 +938,7 @@ class SellerLocalizationsAr extends SellerLocalizations {
   String get arabicTitleDescription => 'العنوان والوصف بالعربية (اختياري)';
 
   @override
-  String get arabicHint => 'اتركه فارغاً وتترجم كنان منتجك إلى العربية تلقائياً، أو اكتبه بنفسك لأفضل نتيجة.';
+  String get arabicHint => 'اتركه فارغاً وتترجم Kinan منتجك إلى العربية تلقائياً، أو اكتبه بنفسك لأفضل نتيجة.';
 
   @override
   String get arabicTitle => 'العنوان بالعربية';
@@ -950,7 +950,7 @@ class SellerLocalizationsAr extends SellerLocalizations {
   String get submitForReview => 'إرسال للمراجعة';
 
   @override
-  String get kinanReviewsNew => 'تراجع كنان المنتجات الجديدة قبل أن يراها العملاء.';
+  String get kinanReviewsNew => 'تراجع Kinan المنتجات الجديدة قبل أن يراها العملاء.';
 
   @override
   String get cost => 'التكلفة';
@@ -1007,10 +1007,10 @@ class SellerLocalizationsAr extends SellerLocalizations {
   String get slNeedsAttention => 'يحتاج متابعة';
 
   @override
-  String get slKinanIsOrderingIt => 'كنان تطلبه الآن';
+  String get slKinanIsOrderingIt => 'Kinan تطلبه الآن';
 
   @override
-  String get slOrderedByKinan => 'طلبته كنان';
+  String get slOrderedByKinan => 'طلبته Kinan';
 
   @override
   String get slBeingPrepared => 'قيد التجهيز';
@@ -1019,10 +1019,10 @@ class SellerLocalizationsAr extends SellerLocalizations {
   String get slShippedToTheCustomer => 'شُحن إلى الزبون';
 
   @override
-  String get slKinanIsReplacingTheSupplierOrder => 'كنان تستبدل طلب المورد';
+  String get slKinanIsReplacingTheSupplierOrder => 'Kinan تستبدل طلب المورد';
 
   @override
-  String get slToBuyManuallyFromTheSupplier => 'ستشتريه كنان من المورد';
+  String get slToBuyManuallyFromTheSupplier => 'ستشتريه Kinan من المورد';
 
   @override
   String get slBoughtWaitingForSupplierShipment => 'تم الشراء — بانتظار شحن المورد';
@@ -1085,7 +1085,7 @@ class SellerLocalizationsAr extends SellerLocalizations {
   String get slCancelledOnBanggood => 'أُلغي على Banggood';
 
   @override
-  String get slKinanIsHandlingIt => 'كنان تتابعه';
+  String get slKinanIsHandlingIt => 'Kinan تتابعه';
 
   @override
   String get addProduct => 'إضافة منتج';
@@ -1099,7 +1099,7 @@ class SellerLocalizationsAr extends SellerLocalizations {
   }
 
   @override
-  String get openKinanShop => 'متجر كنان';
+  String get openKinanShop => 'متجر Kinan';
 
   @override
   String get continueWithGoogle => 'المتابعة باستخدام Google';
@@ -1115,4 +1115,18 @@ class SellerLocalizationsAr extends SellerLocalizations {
 
   @override
   String get googleNoSeller => 'لا يوجد حساب بائع لحساب Google هذا بعد. افتح متجرًا من الموقع أولًا.';
+
+  @override
+  String kinanCommissionLine(String pct, String amount) {
+    return 'عمولة Kinan ($pct%): $amount';
+  }
+
+  @override
+  String get netProfitLabel => 'صافي ربحك لكل قطعة (تقدير)';
+
+  @override
+  String get navMore => 'المزيد';
+
+  @override
+  String get orderPrivacyNote => 'عنوان المستودع فقط — لا نشارك معك اسم المشتري ولا عنوانه. طرود المورّد تُرسل إلى مستودع Kinan.';
 }

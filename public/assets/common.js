@@ -4,6 +4,7 @@
 'use strict';
 const K = (() => {
   const inApp = !!window.KinanNative;
+  if (inApp) document.documentElement?.classList?.add('in-app'); // the app is already installed: no Download button
   const deviceKey = 'kinan.shop.fcm';
   async function payNative(id, cp, order) {
     const charge = order.charge || order;
@@ -135,7 +136,8 @@ const K = (() => {
     const o = op && typeof op === 'object' ? { ...COMPANY, ...Object.fromEntries(Object.entries(op).filter(([, v]) => v)) } : { ...COMPANY, ...(op ? { name: op } : {}) };
     const owner = o.name;
     const social = SOCIAL.map(([n, u, d]) => `<a href="${u}" target="_blank" rel="noopener" aria-label="Kinan on ${n}" title="${n}"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg></a>`).join('');
-    return `<footer class="sitefoot"><div class="wrap"><nav class="social" aria-label="Follow Kinan">${social}</nav><nav aria-label="Legal"><a href="/#/track">Track order</a><a href="/catalogue">Catalogue</a><a href="/">About kinan</a><a href="/terms">Terms</a><a href="/seller-terms">Seller Terms</a><a href="/shipping">Shipping</a><a href="/refunds">Returns</a><a href="/privacy">Privacy</a><a href="/legal">Legal notice</a><a href="/contact">Contact</a><button type="button" class="linkbtn" data-cookie-settings hidden>Cookie settings</button></nav>
+    return `<footer class="sitefoot"><div class="wrap"><nav class="social" aria-label="Follow Kinan">${social}</nav><nav class="appsnav" aria-label="Kinan apps"><a href="/about/">Kinan Shop</a><a href="/about/seller/">Kinan Seller</a><a href="/about/ship/">Kinan Ship</a></nav><nav aria-label="Legal"><a href="/#/track">Track order</a><a href="/catalogue">Catalogue</a><a href="/about/">About kinan</a><a href="/terms">Terms</a><a href="/seller-terms">Seller Terms</a><a href="/shipping">Shipping</a><a href="/refunds">Returns</a><a href="/privacy">Privacy</a><a href="/legal">Legal notice</a><a href="/contact">Contact</a><button type="button" class="linkbtn" data-cookie-settings hidden>Cookie settings</button></nav>
+      <p class="paymarks" aria-label="Payments">${['Stripe', 'Apple Pay', 'Google Pay'].map((m) => `<span class="paymark" data-no-tr>${m}</span>`).join('')}</p>
       <p>© ${new Date().getFullYear()} ${esc(owner)}. All rights reserved. Kinan is a trading name of ${esc(owner)}.</p>${o.company_number ? `<p class="small">${esc(`Registered in ${o.registered_in}, company no. ${o.company_number}. Registered office: ${o.address}.`)}</p>` : ''}</div></footer>`;
   }
 
@@ -386,6 +388,53 @@ const K = (() => {
       '.jrny-bad{color:var(--bad,#dc2626);font-weight:600;font-size:13px}.jrny-ev{list-style:none;margin:6px 0 0;padding:0 0 0 12px;border-inline-start:2px solid color-mix(in srgb,var(--jade,#036747) 25%,transparent);display:grid;gap:8px;font-size:13px}.jrny-ev small{color:var(--muted,#6b7280);display:block}';
     document.head.appendChild(st);
   }
+  // The six marketplace stages every customer sees (design tokens tracking.marketplace6Stages, never renamed or
+  // re-ordered; the Shop app uses the same rules in marketplace_stage.dart). A stage is reached when the order's status
+  // is at or past it, or when its timeline already holds that step. Unpaid, cancelled and refunded orders reach none.
+  var STAGES = [
+    ['paid', 'Paid', 'تم الدفع', ['paid']],
+    ['purchasing', 'Purchasing', 'قيد الشراء', ['procuring', 'procure_started']],
+    ['at_warehouse', 'At warehouse', 'في المستودع', ['awaiting_parcels', 'ready_to_ship', 'at_warehouse']],
+    ['shipped', 'Shipped', 'تم الشحن', ['shipped']],
+    ['out_for_delivery', 'Out for delivery', 'في التوصيل', ['out_for_delivery']],
+    ['delivered', 'Delivered', 'تم التسليم', ['delivered']]
+  ];
+  var STAGE_RANK = { paid: 0, procuring: 1, awaiting_parcels: 2, ready_to_ship: 2, shipped: 3, out_for_delivery: 4, delivered: 5 };
+  function stageStates(status, timeline) {
+    var seen = {};
+    (timeline || []).forEach(function (e) { var k = String(e && e.event || '').replace(/^status:/, ''); if (k && e.at && !seen[k]) seen[k] = e.at; });
+    var at = function (st) { for (var i = 0; i < st[3].length; i++) if (seen[st[3][i]]) return seen[st[3][i]]; return null; };
+    var current = Object.prototype.hasOwnProperty.call(STAGE_RANK, status) ? STAGE_RANK[status] : -1;
+    STAGES.forEach(function (st, i) { if (current >= 0 && i > current && at(st)) current = i; });
+    return STAGES.map(function (st, i) { return { key: st[0], en: st[1], ar: st[2], reached: current >= i, current: current === i, at: at(st) }; });
+  }
+  function stageCss() {
+    if (document.getElementById('stg-css')) return;
+    var st = document.createElement('style'); st.id = 'stg-css';
+    st.textContent = '.kn-sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}' +
+      '.stg{list-style:none;margin:4px 0 0;padding:0;display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:4px}' +
+      '.stg li{position:relative;display:grid;gap:6px;justify-items:center;text-align:center;font-size:12px;line-height:1.25;color:var(--muted)}' +
+      '.stg li:not(:first-child):before{content:"";position:absolute;top:11px;inset-inline-end:50%;width:100%;height:2px;background:var(--line-strong)}' +
+      '.stg i{width:24px;height:24px;border-radius:50%;border:2px solid var(--line-strong);background:var(--surface);z-index:1;display:grid;place-items:center;font-style:normal;font-size:13px;font-weight:700}' +
+      '.stg .on{color:var(--ink)}.stg .on i{background:var(--jade);border-color:var(--jade);color:#fff}.stg li.on:not(:first-child):before{background:var(--jade)}' +
+      '.stg .now span{font-weight:700}.stg small{color:var(--muted);font-variant-numeric:tabular-nums;direction:ltr;unicode-bidi:isolate}' +
+      '@media(max-width:520px){.stg{grid-template-columns:1fr;gap:0}.stg li{grid-template-columns:24px 1fr auto;justify-items:start;text-align:start;align-items:center;gap:10px;min-height:40px}' +
+      '.stg li:not(:first-child):before{top:-50%;inset-inline-end:auto;inset-inline-start:11px;width:2px;height:100%}}';
+    document.head.appendChild(st);
+  }
+  /** The six-stage order timeline (icon + text, never colour alone). Empty for orders that are not paid. */
+  function stages(status, timeline) {
+    var list = stageStates(status, timeline);
+    if (!list[0].reached) return '';
+    stageCss();
+    var ar = window.KinanLang && KinanLang.lang === 'ar';
+    var d = function (t) { try { return new Date(t).toLocaleDateString('en-GB', { day: '2-digit', month: '2-digit' }); } catch (_) { return ''; } };
+    return '<ol class="stg" data-no-tr aria-label="' + esc(ar ? 'مراحل الطلب' : 'Order progress') + '">' + list.map(function (s) {
+      return '<li class="' + (s.reached ? 'on' : '') + (s.current ? ' now' : '') + '" data-stage="' + s.key + '"' + (s.current ? ' aria-current="step"' : '') + '>' +
+        '<i aria-hidden="true">' + (s.reached ? '✓' : '') + '</i><span>' + esc(ar ? s.ar : s.en) + '<span class="kn-sr">' + esc(s.reached ? (ar ? ' (تم)' : ' (done)') : '') + '</span></span>' +
+        (s.at ? '<small>' + esc(d(s.at)) + '</small>' : '') + '</li>';
+    }).join('') + '</ol>';
+  }
   function journey(t, opts) {
     if (!t || (!t.stage && !(t.events || []).length)) return '';
     journeyCss();
@@ -417,7 +466,7 @@ const K = (() => {
     var list = ev.length ? '<ul class="jrny-ev">' + ev.slice(0, 3).map(row).join('') + '</ul>' + (ev.length > 3 ? '<details><summary class="small">' + esc(tr('All updates')) + ' (' + ev.length + ')</summary><ul class="jrny-ev">' + ev.slice(3).map(row).join('') + '</ul></details>' : '') : '';
     return '<div class="trk">' + bar + bad + list + '</div>';
   }
-  return { payNative, inApp, supplierCopy, journey, sized, img, presence, googleButton, takeLoginError, $, $$, esc, money, num, date, plain, api, toast, brand, LOGO, ORDER_STATUS, pill, ICONS, registerSW, footer, SOCIAL, offerInstall, installSheet, isIOS, isStandalone, pushPanel, enablePush, disablePush, pushState, analyticsConsent, track, set onUnauthorized(f) { onUnauthorized = f; } };
+  return { payNative, inApp, supplierCopy, journey, stages, stageStates, sized, img, presence, googleButton, takeLoginError, $, $$, esc, money, num, date, plain, api, toast, brand, LOGO, ORDER_STATUS, pill, ICONS, registerSW, footer, SOCIAL, offerInstall, installSheet, isIOS, isStandalone, pushPanel, enablePush, disablePush, pushState, analyticsConsent, track, set onUnauthorized(f) { onUnauthorized = f; } };
 })();
 
 /* Script errors on this page go to the server (and from there to Sentry, when it is set up): at most 5 per page view,

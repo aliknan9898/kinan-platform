@@ -62,7 +62,8 @@ import 'app_localizations_en.dart';
 /// be consistent with the languages listed in the AppLocalizations.supportedLocales
 /// property.
 abstract class AppLocalizations {
-  AppLocalizations(String locale) : localeName = intl.Intl.canonicalizedLocale(locale.toString());
+  AppLocalizations(String locale)
+    : localeName = intl.Intl.canonicalizedLocale(locale.toString());
 
   final String localeName;
 
@@ -70,7 +71,8 @@ abstract class AppLocalizations {
     return Localizations.of<AppLocalizations>(context, AppLocalizations)!;
   }
 
-  static const LocalizationsDelegate<AppLocalizations> delegate = _AppLocalizationsDelegate();
+  static const LocalizationsDelegate<AppLocalizations> delegate =
+      _AppLocalizationsDelegate();
 
   /// A list of this localizations delegate along with the default localizations
   /// delegates.
@@ -81,13 +83,17 @@ abstract class AppLocalizations {
   /// Additional delegates can be added by appending to this list in
   /// MaterialApp. This list does not have to be used at all if a custom list
   /// of delegates is preferred or required.
-  static const List<LocalizationsDelegate<dynamic>> localizationsDelegates = <LocalizationsDelegate<dynamic>>[
-    delegate,
-    ...GlobalMaterialLocalizations.delegates,
-  ];
+  static const List<LocalizationsDelegate<dynamic>> localizationsDelegates =
+      <LocalizationsDelegate<dynamic>>[
+        delegate,
+        ...GlobalMaterialLocalizations.delegates,
+      ];
 
   /// A list of this localizations delegate's supported locales.
-  static const List<Locale> supportedLocales = <Locale>[Locale('ar'), Locale('en')];
+  static const List<Locale> supportedLocales = <Locale>[
+    Locale('ar'),
+    Locale('en'),
+  ];
 
   /// No description provided for @appTitle.
   ///
@@ -472,6 +478,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Cart'**
   String get navCart;
+
+  /// No description provided for @navCategories.
+  ///
+  /// In en, this message translates to:
+  /// **'Categories'**
+  String get navCategories;
 
   /// No description provided for @navAccount.
   ///
@@ -1934,7 +1946,7 @@ abstract class AppLocalizations {
   /// No description provided for @cartEmptyBody.
   ///
   /// In en, this message translates to:
-  /// **'Find something you like and add it here.'**
+  /// **'Browse products now'**
   String get cartEmptyBody;
 
   /// No description provided for @cartBrowse.
@@ -2914,9 +2926,76 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Notifications'**
   String get pushChoice;
+
+  /// No description provided for @onboardingSkip.
+  ///
+  /// In en, this message translates to:
+  /// **'Skip'**
+  String get onboardingSkip;
+
+  /// No description provided for @onboardingNext.
+  ///
+  /// In en, this message translates to:
+  /// **'Next'**
+  String get onboardingNext;
+
+  /// No description provided for @onboardingStart.
+  ///
+  /// In en, this message translates to:
+  /// **'Start shopping'**
+  String get onboardingStart;
+
+  /// No description provided for @onboardingDdpTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Duties included, where marked'**
+  String get onboardingDdpTitle;
+
+  /// No description provided for @onboardingDdpBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Products marked DDP show the full price at checkout — duties and taxes included, no fees on delivery.'**
+  String get onboardingDdpBody;
+
+  /// No description provided for @onboardingCartTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'One cart, many shops'**
+  String get onboardingCartTitle;
+
+  /// No description provided for @onboardingCartBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Add products from different sellers and pay once. We group your delivery for you.'**
+  String get onboardingCartBody;
+
+  /// No description provided for @onboardingTrackTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Follow every step'**
+  String get onboardingTrackTitle;
+
+  /// No description provided for @onboardingTrackBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Paid, purchasing, at our warehouse, shipped, out for delivery, delivered — you always know where your order is.'**
+  String get onboardingTrackBody;
+
+  /// No description provided for @onboardingProgress.
+  ///
+  /// In en, this message translates to:
+  /// **'Step {current} of {total}'**
+  String onboardingProgress(int current, int total);
+
+  /// No description provided for @signInGuestTrack.
+  ///
+  /// In en, this message translates to:
+  /// **'Track an order without signing in'**
+  String get signInGuestTrack;
 }
 
-class _AppLocalizationsDelegate extends LocalizationsDelegate<AppLocalizations> {
+class _AppLocalizationsDelegate
+    extends LocalizationsDelegate<AppLocalizations> {
   const _AppLocalizationsDelegate();
 
   @override
@@ -2925,7 +3004,8 @@ class _AppLocalizationsDelegate extends LocalizationsDelegate<AppLocalizations> 
   }
 
   @override
-  bool isSupported(Locale locale) => <String>['ar', 'en'].contains(locale.languageCode);
+  bool isSupported(Locale locale) =>
+      <String>['ar', 'en'].contains(locale.languageCode);
 
   @override
   bool shouldReload(_AppLocalizationsDelegate old) => false;

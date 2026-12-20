@@ -1,0 +1,157 @@
+// Copyright (c) 2026 Ali Almadhoun Mohammed Kinan. All rights reserved.
+// Proprietary and confidential. See LICENSE.
+
+import 'package:flutter/foundation.dart' show TargetPlatform, defaultTargetPlatform;
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:kinan_core/core/preferences/app_preferences.dart';
+import 'package:kinan_core/core/theme/app_colors.dart';
+import 'package:kinan_core/core/theme/app_theme.dart';
+import 'package:kinan_core/core/ui/kinan_ui.dart';
+import 'package:kinan_core/l10n/app_localizations.dart';
+import 'package:material_ui/material_ui.dart';
+
+import '../../../core/admin_ui.dart';
+import '../../../core/admin_errors.dart';
+import '../../../l10n/admin_localizations.dart';
+import '../access_module.dart';
+
+/// D1 staff sign-in: "Continue with Google" in the browser for the owner (allowlisted Google address, the same identity
+/// as on the website), or an employee's email and password (`POST /api/auth/login`). Google needs the Android link
+/// hand-over (MainActivity.kt); iOS has email only for now, like KINAN Ship.
+class SignInScreen extends ConsumerStatefulWidget {
+  const SignInScreen({super.key});
+
+  @override
+  ConsumerState<SignInScreen> createState() => _SignInScreenState();
+}
+
+class _SignInScreenState extends ConsumerState<SignInScreen> {
+  final _email = TextEditingController();
+  final _password = TextEditingController();
+  String? _error;
+  bool _busy = false;
+
+  @override
+  void dispose() {
+    _email.dispose();
+    _password.dispose();
+    super.dispose();
+  }
+
+  Future<void> _submit() async {
+    final shared = AppLocalizations.of(context);
+    final language = ref.read(appLanguageProvider);
+    if (_busy || _email.text.trim().isEmpty || _password.text.isEmpty) return;
+    setState(() {
+      _busy = true;
+      _error = null;
+    });
+    try {
+      await ref.read(adminAccountProvider.notifier).signIn(_email.text, _password.text); // the listener in build() closes this screen
+    } catch (e) {
+      if (mounted) setState(() => _error = adminErrorText(shared, AdminLocalizations.of(context), language, e));
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  String _googleError(Object error) {
+    final language = ref.read(appLanguageProvider);
+    if (error is String) return error.isEmpty ? AppLocalizations.of(context).errorGeneric : serverText(error, language);
+    return adminErrorText(AppLocalizations.of(context), AdminLocalizations.of(context), language, error);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final t = AdminLocalizations.of(context);
+    final type = KinanType.of(context);
+    final k = context.k;
+    final google = ref.watch(googleSignInProvider);
+    final withGoogle = defaultTargetPlatform == TargetPlatform.android;
+    return Scaffold(
+      appBar: AppBar(title: const AdminBrand()),
+      body: SafeArea(
+        child: Center(
+          child: SingleChildScrollView(
+            padding: const EdgeInsetsDirectional.all(AppSpacing.page),
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 440),
+              child: KPanel(
+                child: AutofillGroup(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      Text(t.staffSignIn, style: type.h2),
+                      const SizedBox(height: AppSpacing.sm),
+                      Text(t.staffOnly, style: type.body(size: 13, color: k.muted)),
+                      const SizedBox(height: AppSpacing.lg),
+                      if (withGoogle) ...[
+                        KButton(
+                          key: const Key('signin.google'),
+                          label: t.continueWithGoogle,
+                          variant: KButtonVariant.ghost,
+                          block: true,
+                          onPressed: () => ref.read(googleSignInProvider.notifier).start(),
+                        ),
+                        if (google is GoogleWaiting) ...[
+                          const SizedBox(height: AppSpacing.sm),
+                          Text(
+                            t.googleWaiting,
+                            key: const Key('signin.googleWaiting'),
+                            style: type.body(size: 13, color: k.muted),
+                          ),
+                        ],
+                        if (google case GoogleFailed(:final error)) ...[
+                          const SizedBox(height: AppSpacing.sm),
+                          KErrorText(_googleError(error), key: const Key('signin.googleError')),
+                        ],
+                        const SizedBox(height: AppSpacing.lg),
+                        Text(
+                          t.orEmail,
+                          style: type.body(size: 13, color: k.muted),
+                          textAlign: TextAlign.center,
+                        ),
+                        const SizedBox(height: AppSpacing.md),
+                      ],
+                      KField(
+                        label: t.email,
+                        child: TextField(
+                          key: const Key('signin.email'),
+                          controller: _email,
+                          keyboardType: TextInputType.emailAddress,
+                          autofillHints: const [AutofillHints.username, AutofillHints.email],
+                          textInputAction: TextInputAction.next,
+                          autocorrect: false,
+                        ),
+                      ),
+                      const SizedBox(height: AppSpacing.md),
+                      KField(
+                        label: t.password,
+                        child: TextField(
+                          key: const Key('signin.password'),
+                          controller: _password,
+                          obscureText: true,
+                          autofillHints: const [AutofillHints.password],
+                          onSubmitted: (_) => _submit(),
+                        ),
+                      ),
+                      if (_error != null) ...[const SizedBox(height: AppSpacing.md), KErrorText(_error!, key: const Key('signin.error'))],
+                      const SizedBox(height: AppSpacing.lg),
+                      KButton(
+                        key: const Key('signin.submit'),
+                        label: t.signIn,
+                        block: true,
+                        busy: _busy,
+                        onPressed: _busy ? null : _submit,
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}

@@ -3,8 +3,9 @@
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-/// The website's mobile tab bar (`NAV`, Add opens a sheet without switching tabs).
-enum SellerTab { dashboard, products, orders, earnings, account }
+/// The bottom tab bar of the v2 design (B1–B8): Home, Orders, Products, Earnings, More. "Add product" lives on Home and
+/// on Products (it opens a sheet and is not a tab). The order of the values is the order of the tabs.
+enum SellerTab { dashboard, orders, products, earnings, account }
 
 final sellerTabProvider = NotifierProvider.autoDispose<SellerTabController, SellerTab>(SellerTabController.new);
 

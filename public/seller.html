@@ -17,8 +17,9 @@
 <link rel="stylesheet" href="/assets/kinan.css">
 <style>
   /* Seller Center wears the colours of its app icon: deep blue with the Kinan marigold dot (the shop stays green) */
-  :root { --jade: #4b319b; --jade-ink: #ffffff; --jade-soft: #eee9fb; --logo: #4b319b; --nav: #2b2050; --nav-ink: #ffffff; --nav-muted: #cfc6ee; }
-  :root[data-theme="dark"] { --jade: #b3a1f5; --jade-ink: #1a1033; --jade-soft: #2a2150; --logo: #4b319b; --nav: #1d1638; --nav-ink: #ffffff; --nav-muted: #c4b9ea; }
+  /* Design tokens v2 (color.app.seller): purple #48278C; dark text #b399ec on soft #23193b */
+  :root { --jade: #48278C; --jade-text: #48278C; --on-jade: #ffffff; --jade-ink: #ffffff; --jade-soft: #f1ecfa; --logo: #48278C; --nav: #2e185c; --nav-ink: #ffffff; --nav-muted: #d3c6f0; }
+  :root[data-theme="dark"] { --jade: #b399ec; --jade-text: #b399ec; --on-jade: #1a1033; --jade-ink: #1a1033; --jade-soft: #23193b; --logo: #48278C; --nav: #1a1033; --nav-ink: #ffffff; --nav-muted: #c4b5ea; }
   .kyc { max-width: 720px; margin: 0 auto; padding: 18px 16px 60px; display: grid; gap: 16px; }
   .kyc .top { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
   .kyc .steps { display: flex; gap: 6px; flex-wrap: wrap; }
@@ -54,7 +55,7 @@
   @media (max-width: 760px) { .payflow { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); } }
   .attn-list { list-style: none; margin: 8px 0 0; padding: 0; display: grid; }
   .attn-list a { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 11px 4px; border-top: 1px solid var(--line); text-decoration: none; color: inherit; font-weight: 600; font-size: 14px; }
-  .attn-list a:hover { color: var(--jade); }
+  .attn-list a:hover { color: var(--jade-text); }
   .side .foot { margin-top: auto; display: grid; gap: 8px; }
   .ocard { display: grid; gap: 10px; padding: 14px 0; border-bottom: 1px solid var(--line); min-width: 0; }
   details.ocard > summary { list-style: none; cursor: pointer; display: grid; gap: 6px; min-height: 44px; }
@@ -92,7 +93,7 @@
   .mtop .row { flex-wrap: nowrap; min-width: 0; }
   .mtop .row a.btn { max-width: 38vw; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; display: inline-block; }
   /* Store icon (the same one shop.html uses for Seller Center): opens Kinan Shop */
-  .shopbtn { display: inline-grid; place-items: center; width: 40px; height: 40px; border-radius: 50%; color: var(--jade); text-decoration: none; flex: none; }
+  .shopbtn { display: inline-grid; place-items: center; width: 40px; height: 40px; border-radius: 50%; color: var(--jade-text); text-decoration: none; flex: none; }
   .shopbtn:hover { background: var(--chip); }
   .shopbtn svg { width: 22px; height: 22px; }
   .side .shopbtn { color: var(--nav-ink); width: auto; height: auto; border-radius: 10px; display: inline-flex; gap: 8px; padding: 6px 8px; font-size: 14px; justify-self: start; }
@@ -156,8 +157,8 @@
   .vrow { display: grid; grid-template-columns: 2fr 1fr 1fr 1fr auto; gap: 8px; align-items: end; padding-bottom: 8px; border-bottom: 1px solid var(--line); }
   @media (max-width: 600px) { .vrow { grid-template-columns: 1fr 1fr 1fr auto; } .vrow .vname { grid-column: 1 / -1; } }
   .ebaycta { display: flex; align-items: center; flex-wrap: wrap; gap: 12px; text-decoration: none; color: inherit; }
-  .ebaycta > div { flex: 1; } .ebayico { width: 46px; height: 46px; background: linear-gradient(135deg, var(--jade, #4b319b), #13245a); color: #fff; font-size: 14px; font-weight: 800; letter-spacing: -.2px; position: relative; box-shadow: 0 4px 12px rgba(14,124,102,.25); }
-  .ebayico::after { content: ""; position: absolute; top: 5px; inset-inline-end: 5px; width: 7px; height: 7px; border-radius: 50%; background: #f4b400; }
+  .ebaycta > div { flex: 1; } .ebayico { width: 46px; height: 46px; background: linear-gradient(135deg, var(--jade, #48278C), #2e185c); color: #fff; font-size: 14px; font-weight: 800; letter-spacing: -.2px; position: relative; box-shadow: 0 4px 12px rgba(14,124,102,.25); }
+  .ebayico::after { content: ""; position: absolute; top: 5px; inset-inline-end: 5px; width: 7px; height: 7px; border-radius: 50%; background: #ffbd00; }
   .ebayico.img { background: #fff; border: 1px solid var(--line); box-shadow: none; padding: 5px; } .ebayico.img::after { display: none; } .ebayico img { width: 100%; height: 100%; object-fit: contain; }
   .product-source-box { max-width: 720px; min-width: 0; grid-template-columns: minmax(0, 1fr); overflow-wrap: anywhere; }
   #product-tools > summary { cursor: pointer; font-weight: 650; }
@@ -315,7 +316,10 @@ async function dashboard() {
   wireConnect(); wireOrderActions();
   api('/api/seller/stats').then((st) => {
     const days = Object.keys(st.per_day).sort(); const max = Math.max(1, ...Object.values(st.per_day));
-    $('#stats').innerHTML = `<div class="row between"><h2>Last 30 days</h2><span class="muted small">${st.views} views · ${st.orders} orders · ${money(st.revenue, st.currency)}</span></div>
+    // Sales against the 30 days before; shown only when there is something to compare with
+    const change = Number(st.revenue_prev) > 0 ? Math.round(((Number(st.revenue) - Number(st.revenue_prev)) / Number(st.revenue_prev)) * 1000) / 10 : null;
+    const trend = change === null ? '' : `<span class="pill ${change >= 0 ? 'ok' : 'bad'} trend" dir="ltr">${change > 0 ? '+' : ''}${change.toFixed(1)}%</span> <span class="muted small">${esc(KinanLang.t('vs the previous 30 days'))}</span>`;
+    $('#stats').innerHTML = `<div class="row between"><h2>Last 30 days</h2><span class="muted small">${st.views} views · ${st.orders} orders · ${money(st.revenue, st.currency)}</span></div>${trend ? `<p class="row" style="gap:6px;margin:4px 0 0">${trend}</p>` : ''}
       ${days.length ? `<div style="display:flex;align-items:flex-end;gap:2px;height:60px;margin:10px 0" aria-label="Views per day">${days.map((d) => `<span title="${d}: ${st.per_day[d]}" style="flex:1;background:var(--jade);opacity:.75;border-radius:3px 3px 0 0;height:${Math.max(4, (st.per_day[d] / max) * 100)}%"></span>`).join('')}</div>` : ''}
       ${st.products.length ? `<div class="scroll"><table><thead><tr><th>Product</th><th>Views</th><th>Orders</th><th>Conversion</th></tr></thead><tbody>${st.products.slice(0, 10).map((p) => `<tr><td>${esc(p.title.slice(0, 60))}</td><td>${p.views}</td><td>${p.orders}</td><td>${p.conversion === null ? '—' : p.conversion + '%'}</td></tr>`).join('')}</tbody></table></div>` : '<p class="muted small">Views of your products will appear here.</p>'}`;
   }).catch(() => { $('#stats').hidden = true; });
@@ -1152,6 +1156,7 @@ function orderRow(o) {
       <div class="osum"><span class="ot"></span>${pills}<svg class="ochev" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></div></summary>
     <div class="obody">
     <ul class="olines">${o.lines.map((l) => `<li><span class="qty">${l.qty}×</span><span dir="auto">${esc(l.title)}${l.props ? ` <span class="muted">(${esc(variantLabel(l.props))})</span>` : ''}</span></li>`).join('')}</ul>
+    ${K.stages(o.status, o.timeline)}
     <div class="row opills">${pills}${due && p.pay_deadline ? `<span class="small bad">Pay by ${date(p.pay_deadline)}</span>` : ''}</div>
     ${parcels}
     <div class="row oacts">${due && !cfg.taobao_kinan ? `<button class="btn sm" data-pay="${esc(o.id)}">Pay supplier</button>` : ''}${purchases.some((part) => !part.manual && (!part.direct || (part.logistics || []).length)) ? `<button class="btn sm ghost" data-osync="${esc(o.id)}">${p.direct ? 'Refresh tracking' : 'Refresh'}</button>` : ''}<button class="btn sm quiet" data-msgs="${esc(o.id)}">Messages</button></div>

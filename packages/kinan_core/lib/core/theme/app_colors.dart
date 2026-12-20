@@ -3,51 +3,65 @@
 
 import 'package:material_ui/material_ui.dart';
 
-/// KINAN colour tokens — copied value for value from the website's design system (`public/assets/kinan.css`,
-/// `:root` and `:root[data-theme="dark"]`), which is the source of truth (`docs/DESIGN_SYSTEM.md`).
-/// "Jade for actions, marigold for prices, navy ink on white."
+import 'kinan_tokens.g.dart';
+
+/// KINAN colour tokens — generated values from `design/tokens/kinan-design-tokens.json` (design system v2), the
+/// same source as the website's `public/assets/kinan.css`. "Jade for actions, marigold for prices, graphite ink."
 ///
 /// Features read the active palette with `KinanColors.of(context)` (light or dark). [AppColors] keeps the light
 /// values as compile-time constants for the few places that cannot read the theme (native splash, notifications).
 abstract final class AppColors {
-  static const paper = Color(0xFFFFFFFF);
-  static const surface = Color(0xFFFFFFFF);
-  static const ink = Color(0xFF172923);
-  static const ink2 = Color(0xFF4A5170);
-  static const muted = Color(0xFF6B7290);
-  static const line = Color(0xFFE1E5EE);
-  static const jade = Color(0xFF036747);
-  static const jadeInk = Color(0xFFFFFFFF);
-  static const jadeSoft = Color(0xFFE8F3EC);
-  static const marigold = Color(0xFFFFBD00);
-  static const marigoldInk = Color(0xFF2A1F00);
-  static const ok = Color(0xFF1F7A4D);
-  static const warn = Color(0xFF9A6400);
-  static const bad = Color(0xFFB42318);
-  static const chip = Color(0xFFECEFF5);
-  static const soft = Color(0xFFF3F1EC);
+  static const paper = KinanLightTokens.bg;
+  static const surface = KinanLightTokens.surface;
+  static const ink = KinanLightTokens.ink;
+  static const ink2 = KinanLightTokens.inkSecondary;
+  static const muted = KinanLightTokens.muted;
+  static const line = KinanLightTokens.line;
+  static const lineControl = KinanLightTokens.lineControl;
+  static const jade = KinanLightTokens.primary;
+  static const jadeInk = KinanLightTokens.onPrimary;
+  static const jadeSoft = KinanLightTokens.primarySoft;
+  static const jadeText = KinanLightTokens.primaryText;
+  static const marigold = KinanLightTokens.accent;
+  static const marigoldInk = KinanLightTokens.onAccent;
+  static const marigoldSoft = KinanLightTokens.accentSoft;
+  static const marigoldText = KinanLightTokens.accentInk;
+  static const ok = KinanLightTokens.ok;
+  static const warn = KinanLightTokens.warn;
 
-  // Dark palette (`:root[data-theme="dark"]`); ok / warn / bad / marigold are shared with light on the website.
-  static const darkPaper = Color(0xFF0F1428);
-  static const darkSurface = Color(0xFF171D36);
-  static const darkInk = Color(0xFFEEF0F7);
-  static const darkInk2 = Color(0xFFC1C6DA);
-  static const darkMuted = Color(0xFF9097B3);
-  static const darkLine = Color(0xFF2A3150);
-  static const darkJade = Color(0xFF2FB293);
-  static const darkJadeInk = Color(0xFF04221B);
-  static const darkJadeSoft = Color(0xFF123A33);
-  static const darkChip = Color(0xFF222A47);
-  static const darkSoft = Color(0xFF1D2441);
+  /// Error/danger TEXT (white on it 5.94:1).
+  static const bad = KinanLightTokens.errorText;
+  static const dangerFill = KinanLightTokens.dangerFill;
+  static const info = KinanLightTokens.info;
+  static const chip = KinanLightTokens.surface2;
+  static const soft = KinanLightTokens.editorial;
+  static const overlay = KinanLightTokens.overlay;
 
-  /// Fixed accents the website hard-codes (not theme tokens): deal red, rating star, favourite heart, WhatsApp.
-  static const deal = Color(0xFFE0352B);
+  // Dark palette.
+  static const darkPaper = KinanDarkTokens.bg;
+  static const darkSurface = KinanDarkTokens.surface;
+  static const darkInk = KinanDarkTokens.ink;
+  static const darkInk2 = KinanDarkTokens.inkSecondary;
+  static const darkMuted = KinanDarkTokens.muted;
+  static const darkLine = KinanDarkTokens.line;
+  static const darkLineControl = KinanDarkTokens.lineControl;
+
+  /// Fill for primary buttons (white label 5.14:1). Use [darkJadeText] for jade text and icons.
+  static const darkJade = KinanDarkTokens.primary;
+  static const darkJadeInk = KinanDarkTokens.onPrimary;
+  static const darkJadeSoft = KinanDarkTokens.primarySoft;
+  static const darkJadeText = KinanDarkTokens.primaryText;
+  static const darkChip = KinanDarkTokens.surface2;
+  static const darkSoft = KinanDarkTokens.editorial;
+
+  /// Fixed accents (not theme tokens). [deal] is for icons/illustrations only — never behind white text.
+  static const deal = KinanLightTokens.error;
   static const star = Color(0xFFF5A524);
   static const heart = Color(0xFFE5484D);
   static const whatsapp = Color(0xFF25D366);
   static const disabled = Color(0xFF94A3B8);
 
-  // Names used by earlier app code, mapped onto the website tokens.
+  // Names used by earlier app code, mapped onto the tokens.
   static const navy = ink;
   static const emerald = jade;
   static const emerald700 = jade;
@@ -59,7 +73,7 @@ abstract final class AppColors {
   static const textSecondary = ink2;
   static const textMuted = muted;
   static const error = bad;
-  static const errorBackground = Color(0xFFFBE9E7);
+  static const errorBackground = KinanLightTokens.errorSoft;
   static const warning = warn;
 }
 
@@ -82,6 +96,13 @@ class KinanColors extends ThemeExtension<KinanColors> {
     required this.bad,
     required this.chip,
     required this.soft,
+    required this.jadeText,
+    required this.marigoldSoft,
+    required this.marigoldText,
+    required this.dangerFill,
+    required this.lineControl,
+    required this.overlay,
+    required this.info,
     required this.dark,
   });
 
@@ -102,6 +123,13 @@ class KinanColors extends ThemeExtension<KinanColors> {
     bad: AppColors.bad,
     chip: AppColors.chip,
     soft: AppColors.soft,
+    jadeText: AppColors.jadeText,
+    marigoldSoft: AppColors.marigoldSoft,
+    marigoldText: AppColors.marigoldText,
+    dangerFill: AppColors.dangerFill,
+    lineControl: AppColors.lineControl,
+    overlay: AppColors.overlay,
+    info: AppColors.info,
     dark: false,
   );
 
@@ -117,11 +145,18 @@ class KinanColors extends ThemeExtension<KinanColors> {
     jadeSoft: AppColors.darkJadeSoft,
     marigold: AppColors.marigold,
     marigoldInk: AppColors.marigoldInk,
-    ok: AppColors.ok,
-    warn: AppColors.warn,
-    bad: AppColors.bad,
+    ok: KinanDarkTokens.ok,
+    warn: KinanDarkTokens.warn,
+    bad: KinanDarkTokens.errorText,
     chip: AppColors.darkChip,
     soft: AppColors.darkSoft,
+    jadeText: AppColors.darkJadeText,
+    marigoldSoft: KinanDarkTokens.accentSoft,
+    marigoldText: KinanDarkTokens.accentInk,
+    dangerFill: KinanDarkTokens.dangerFill,
+    lineControl: AppColors.darkLineControl,
+    overlay: KinanDarkTokens.overlay,
+    info: KinanDarkTokens.info,
     dark: true,
   );
 
@@ -141,35 +176,47 @@ class KinanColors extends ThemeExtension<KinanColors> {
   final Color bad;
   final Color chip;
   final Color soft;
+
+  /// Jade for text, links and icons (equals [jade] in light mode; a lighter jade in dark mode).
+  final Color jadeText;
+  final Color marigoldSoft;
+  final Color marigoldText;
+
+  /// Fill behind white text for destructive buttons (#c0261d in both modes).
+  final Color dangerFill;
+
+  /// Essential control borders (>= 3:1).
+  final Color lineControl;
+  final Color overlay;
+  final Color info;
   final bool dark;
 
   // Earlier names (kept so older widgets and tests read the same tokens).
   Color get border => line;
   Color get textSecondary => ink2;
   Color get textMuted => muted;
-  Color get ddpBackground => jadeSoft;
-  Color get ddpForeground => jade;
-  Color get ddpIcon => jade;
+
+  /// DDP badge: marigold with graphite ink (9.09:1) in both modes.
+  Color get ddpBackground => KinanDdp.badgeBg;
+  Color get ddpForeground => KinanDdp.badgeInk;
+  Color get ddpIcon => KinanDdp.badgeInk;
 
   /// `color-mix(in srgb, <tone> N%, transparent)` used by the website's status pills.
   Color tint(Color tone, double fraction) => tone.withValues(alpha: fraction);
 
-  /// `--shadow`: `0 1px 2px rgba(20,27,58,.06), 0 8px 24px -12px rgba(20,27,58,.18)` (dark: .3 / .5 black).
+  /// Card shadow: light `0 1px 2px rgba(23,41,35,.06), 0 4px 12px rgba(23,41,35,.05)`; dark is a 1px line ring.
   List<BoxShadow> get shadow => dark
-      ? const [
-          BoxShadow(color: Color(0x4D000000), offset: Offset(0, 1), blurRadius: 2),
-          BoxShadow(color: Color(0x80000000), offset: Offset(0, 8), blurRadius: 24, spreadRadius: -12),
-        ]
+      ? const [BoxShadow(color: KinanDarkTokens.line, spreadRadius: 1)]
       : const [
-          BoxShadow(color: Color(0x0F141B3A), offset: Offset(0, 1), blurRadius: 2),
-          BoxShadow(color: Color(0x2E141B3A), offset: Offset(0, 8), blurRadius: 24, spreadRadius: -12),
+          BoxShadow(color: Color(0x0F172923), offset: Offset(0, 1), blurRadius: 2),
+          BoxShadow(color: Color(0x0D172923), offset: Offset(0, 4), blurRadius: 12),
         ];
 
   /// The theme's tokens, or [light] when a test pumps a widget without the KINAN theme.
   static KinanColors of(BuildContext context) => Theme.of(context).extension<KinanColors>() ?? light;
 
   @override
-  KinanColors copyWith({Color? jade, Color? jadeInk, Color? jadeSoft, Color? surface}) => KinanColors(
+  KinanColors copyWith({Color? jade, Color? jadeInk, Color? jadeSoft, Color? jadeText, Color? surface}) => KinanColors(
     paper: paper,
     surface: surface ?? this.surface,
     ink: ink,
@@ -186,6 +233,13 @@ class KinanColors extends ThemeExtension<KinanColors> {
     bad: bad,
     chip: chip,
     soft: soft,
+    jadeText: jadeText ?? this.jadeText,
+    marigoldSoft: marigoldSoft,
+    marigoldText: marigoldText,
+    dangerFill: dangerFill,
+    lineControl: lineControl,
+    overlay: overlay,
+    info: info,
     dark: dark,
   );
 
@@ -210,6 +264,13 @@ class KinanColors extends ThemeExtension<KinanColors> {
       bad: l(bad, other.bad),
       chip: l(chip, other.chip),
       soft: l(soft, other.soft),
+      jadeText: l(jadeText, other.jadeText),
+      marigoldSoft: l(marigoldSoft, other.marigoldSoft),
+      marigoldText: l(marigoldText, other.marigoldText),
+      dangerFill: l(dangerFill, other.dangerFill),
+      lineControl: l(lineControl, other.lineControl),
+      overlay: l(overlay, other.overlay),
+      info: l(info, other.info),
       dark: t < 0.5 ? dark : other.dark,
     );
   }

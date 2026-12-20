@@ -200,7 +200,9 @@ function sharePage(res, kind, id, req) {
 const DOWNLOAD_APPS = {
   shop: { name: 'Kinan Shop', favicon: '/assets/favicon-48.png', touch: '/assets/apple-touch-icon.png' },
   seller: { name: 'Kinan Seller', favicon: '/assets/favicon-seller-48.png', touch: '/assets/apple-touch-icon-seller.png' },
-  ship: { name: 'Kinan Ship', favicon: '/assets/favicon-ship-48.png', touch: '/assets/apple-touch-icon-ship.png' }
+  ship: { name: 'Kinan Ship', favicon: '/assets/favicon-ship-48.png', touch: '/assets/apple-touch-icon-ship.png' },
+  // The team's app: the page only links to the admin sign-in; who gets in is still the server's decision.
+  admin: { name: 'Kinan Admin', favicon: '/assets/favicon-admin-48.png', touch: '/assets/apple-touch-icon-admin.png' }
 };
 /** download.html holds a block for every app; only the requested app's blocks are sent. */
 function downloadPage(res, key) {
@@ -224,13 +226,16 @@ function assetVersion(name) {
 const versionAssets = (html) => html.replace(/(["'])\/assets\/([\w.-]+\.(?:css|js))\1/g, (m, q, name) => `${q}/assets/${name}?v=${assetVersion(name)}${q}`);
 
 // Static assets (CSS, JS, icons, manifests) — flat folder, no traversal
+// One introduction page per app, each in its app's colours with its download at the top. kinan.shop itself is the shop.
 const aboutPages = new Map([
-  ['', 'about.html'],
-  ['/en', 'about-en.html'],
   ['/about', 'about.html'],
   ['/about/en', 'about-en.html'],
   ['/about/seller', 'about-seller.html'],
-  ['/about/en/seller', 'about-seller-en.html']
+  ['/about/en/seller', 'about-seller-en.html'],
+  ['/about/ship', 'about-ship.html'],
+  ['/about/en/ship', 'about-ship-en.html'],
+  ['/about/admin', 'about-admin.html'],
+  ['/about/en/admin', 'about-admin-en.html']
 ]);
 
 const MIME = { '.css': 'text/css; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.mjs': 'text/javascript; charset=utf-8', '.svg': 'image/svg+xml', '.png': 'image/png', '.jpg': 'image/jpeg', '.webp': 'image/webp', '.webmanifest': 'application/manifest+json', '.woff': 'font/woff', '.txt': 'text/plain; charset=utf-8', '.pdf': 'application/pdf' };
@@ -387,7 +392,7 @@ r('POST', '/api/auth/phone/verify', null, async ({ req, res }) => {
 // Google and Apple sign-in from the native apps (ID token from the provider's SDK → Kinan session). Off until configured.
 r('POST', '/api/auth/google/native', null, async ({ req }) => {
   throttle(clientIp(req)); const b = await readJson(req);
-  try { return await require('./nativeAuth').google({ id_token: b.id_token, lang: b.lang || reqLang(req) }); } catch (e) { if ([400, 401].includes(e.status)) recordFailure(clientIp(req)); throw e; }
+  try { return await require('./nativeAuth').google({ id_token: b.id_token, app: b.app, lang: b.lang || reqLang(req) }); } catch (e) { if ([400, 401].includes(e.status)) recordFailure(clientIp(req)); throw e; }
 });
 r('POST', '/api/auth/apple', null, async ({ req }) => {
   throttle(clientIp(req)); const b = await readJson(req);
@@ -1175,6 +1180,7 @@ const bgs = require('./services/banggood');
 // Ownership files for other platforms (e.g. Banggood's domain check): stored here, served at https://kinan.shop/<name>
 const adminMail = require('./services/adminMail');
 const OPERATOR = ['admin', 'operator'];
+const staffAccess = require('./services/staffAccess');
 const requireOwner = (user) => {
   if (!user.owner) throw httpError(403, 'Only the project owner can access this');
 };
@@ -1525,6 +1531,7 @@ r('GET', '/api/admin/reviews/:id/photo/:n', CARE, async ({ params, res }) => {
 r('PATCH', '/api/admin/reviews/:id', CARE, async ({ req, params, user }) => growth.adminReview(growth.moderate(params.id, await readJson(req), user.id)));
 r('POST', '/api/admin/orders/:id/cancel', FIN, async ({ params, user }) => orders.decorate(await orders.cancelOrder(params.id, user.id)));
 r('GET', '/api/admin/staff-roles', ADMIN, async () => auth.STAFF_ROLES);
+r('GET', '/api/admin/staff-access', ADMIN, async ({ user }) => { requireOwner(user); return staffAccess.catalogue(); });
 // Specialised shops run by the company (owner only). Temporary passwords are returned once, inside the PDF.
 r('GET', '/api/admin/brand-shops', ADMIN, async ({ user }) => {
   if (!user.owner) throw httpError(403, 'Owner only');
@@ -1563,6 +1570,8 @@ r('GET', '/api/admin/users', PEOPLE, async () => admin.users().map((u) => (u.rol
 r('POST', '/api/admin/users/:id/reset-link', ['admin', 'support'], async ({ params, user }) => {
   const u = db.users.get(params.id); if (!u) throw httpError(404, 'User not found');
   if (user.role !== 'admin' && !['buyer', 'seller'].includes(u.role)) throw httpError(403, 'Only an admin can reset a staff password');
+  // Nobody but the owner may set a password on the owner's accounts (that would hand over the whole platform)
+  if ((auth.isOwner(u) || auth.ownerEmail(u.email)) && !user.owner) throw httpError(403, 'The owner account can only be reset by the owner');
   return { url: resetUrl(auth.createResetToken(u)), expires_in_minutes: 60 };
 });
 r('GET', '/api/admin/mail', ADMIN, async () => ({ enabled: mailer.enabled(), sender: mailer.sender().email, reply_to: config.mail.replyTo || null, domain: mailer.domainStatus(), recent: db.mail.all().slice(-50).reverse() }));
@@ -1774,7 +1783,8 @@ r('PATCH', '/api/admin/team/:id', ADMIN, async ({ user, params, req }) => {
   const body = await readJson(req);
   if (!['active', 'suspended'].includes(body.status)) throw httpError(400, 'Choose a valid employee status');
   const mailboxes = teamMailboxes(body.mailboxes ?? record.mailboxes);
-  const updated = db.users.update(record.id, { status: body.status, mailboxes });
+  const access = body.access === undefined ? staffAccess.sanitize(record.access) : staffAccess.sanitize(body.access);
+  const updated = db.users.update(record.id, { status: body.status, mailboxes, access });
   if (body.status === 'suspended') {
     for (const session of db.sessions.all((item) => item.user_id === record.id)) db.sessions.remove(session.id);
     teamPresence.delete(record.id);
@@ -1963,14 +1973,12 @@ const server = http.createServer(async (req, res) => {
       return res.end(appControl.page(held.app));
     }
     if (req.method === 'GET') {
-      // Preserve existing payment returns, sign-in errors and referral links.
-      if (p === '/' && ['order', 'login_error', 'ref', 'install'].some((key) => url.searchParams.has(key))) {
-        res.writeHead(302, { Location: '/shop' + url.search, 'Cache-Control': 'no-store' });
-        return res.end();
-      }
+      // The old English introduction lives with the Shop app's page now
+      if (p === '/en' || p === '/en/') { res.writeHead(301, { Location: '/about/en/' + url.search, 'Cache-Control': 'public, max-age=3600' }); return res.end(); }
       const aboutPage = aboutPages.get(p.replace(/\/$/, ''));
       if (aboutPage) return page(res, aboutPage, { head: seo.siteJsonLd() });
-      if (p === '/shop' || p === '/shop/') return page(res, 'shop.html', { stripe: true, head: seo.siteJsonLd() + `<link rel="canonical" href="${attr(config.publicBaseUrl)}/shop">`, body: seo.ssrList({ title: 'Kinan Shop — delivered to your door', intro: 'Shop home and kitchen, fashion, electronics, beauty, toys and gifts on Kinan. Delivered to Europe, the UK and worldwide with tracking.', limit: 60 }) });
+      // kinan.shop opens the shop itself (payment returns, sign-in errors and referral links keep their query); /shop stays for old links and the installed app
+      if (p === '/' || p === '/shop' || p === '/shop/') return page(res, 'shop.html', { stripe: true, head: seo.siteJsonLd() + `<link rel="canonical" href="${attr(config.publicBaseUrl)}/">`, body: seo.ssrList({ title: 'Kinan Shop — delivered to your door', intro: 'Shop home and kitchen, fashion, electronics, beauty, toys and gifts on Kinan. Delivered to Europe, the UK and worldwide with tracking.', limit: 60 }) });
       const catPage = p.match(/^\/c\/([a-z_]{2,20})$/);
       if (catPage) {
         const cat = shipping.CATEGORIES.find(([id]) => id === catPage[1]);
@@ -2034,6 +2042,7 @@ const server = http.createServer(async (req, res) => {
       // One download page per app: the homepage offers Kinan Shop, the seller page Kinan Seller, Kinan Ship its own app
       if (p === '/download' || p === '/apps') return downloadPage(res, 'shop');
       if (p === '/download/seller') return downloadPage(res, 'seller');
+      if (p === '/download/admin') return downloadPage(res, 'admin');
       if (p === '/download/ship') {
         if (shipFor(req)) return downloadPage(res, 'ship');
         res.writeHead(302, { Location: '/ship', 'Cache-Control': 'no-store' }); // not open yet: the "opening soon" page
@@ -2196,7 +2205,11 @@ const server = http.createServer(async (req, res) => {
       if (rt.roles) {
         const user = auth.authenticate(req);
         auditCtx = { user, params: ctx.params };
-        Object.assign(ctx, auth.requireRole(user, ...rt.roles));
+        // An employee (operator) reaches a route outside their own role only through a section the owner granted them
+        // (src/services/staffAccess.js: exact method + pattern). They then act with the least role the route accepts.
+        const granted = user && user.role === 'operator' && !rt.roles.includes('operator') ? staffAccess.grantFor(db.users.get(user.id), req.method, rt.pattern) : null;
+        if (granted) ctx.user = { ...user, role: rt.roles.find((x) => !['admin', 'seller', 'buyer'].includes(x)) || 'admin', employee: 'operator', granted };
+        else Object.assign(ctx, auth.requireRole(user, ...rt.roles));
         auditCtx.user = ctx.user || user;
         if (ctx.user?.store_staff && STORE_STAFF_BLOCKED.test(p)) throw httpError(403, 'Only the owner can do this for the Kinan store');
         // A temporary password (shops created by the company) must be replaced before anything else
@@ -2340,7 +2353,7 @@ function copyModeServer() {
   return http.createServer((req, res) => {
     if (req.url === '/healthz') { res.writeHead(200, { 'Content-Type': 'text/plain' }); return res.end('ok (copy mode)'); }
     res.writeHead(503, { 'Content-Type': 'text/html; charset=utf-8', 'Retry-After': '600', 'Cache-Control': 'no-store', 'X-Robots-Tag': 'noindex' });
-    res.end('<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>KINAN</title><p style="font:16px system-ui;margin:40px;text-align:center">KINAN is moving to a faster server. Back in a few minutes.<br><span dir="rtl">كنان تنتقل إلى خادم أسرع. نعود خلال دقائق.</span></p>');
+    res.end('<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>KINAN</title><p style="font:16px system-ui;margin:40px;text-align:center">KINAN is moving to a faster server. Back in a few minutes.<br><span dir="rtl">Kinan تنتقل إلى خادم أسرع. نعود خلال دقائق.</span></p>');
   });
 }
 

@@ -106,6 +106,7 @@ class TestApp {
     AuthTokens? session,
     PushMessaging? messaging,
     AppLinkSource? links,
+    bool onboarded = true,
   }) : adapter = FakeAdapter(handler),
        tokens = InMemoryTokenStore(session) {
     container = ProviderContainer(
@@ -114,8 +115,8 @@ class TestApp {
         devicePlatformProvider.overrideWithValue('ios'),
         appLinkSourceProvider.overrideWithValue(links ?? FakeLinks()),
         appConfigProvider.overrideWithValue(config),
-        savedPreferencesProvider.overrideWithValue(const SavedPreferences(language: 'en')),
-        preferencesStoreProvider.overrideWithValue(MemoryPreferencesStore()),
+        savedPreferencesProvider.overrideWithValue(SavedPreferences(language: 'en', onboarded: onboarded)),
+        preferencesStoreProvider.overrideWithValue(preferences),
         tokenStoreProvider.overrideWithValue(tokens),
         profileCacheProvider.overrideWithValue(profile),
         localCartStoreProvider.overrideWithValue(cart),
@@ -146,6 +147,7 @@ class TestApp {
   final FakeAdapter adapter;
   final InMemoryTokenStore tokens;
   final profile = InMemoryProfileCache();
+  final preferences = MemoryPreferencesStore();
   final cart = InMemoryLocalCartStore();
   final google = FakeGoogle();
   final apple = FakeApple();

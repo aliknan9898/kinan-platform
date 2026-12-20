@@ -108,7 +108,7 @@ class AccountScreen extends ConsumerWidget {
                       onTap: () => ref.read(openSitePageProvider)('/seller'),
                       child: Text(
                         t.acOpenSellerCenter,
-                        style: type.body(color: context.k.jade).copyWith(decoration: TextDecoration.underline),
+                        style: type.body(color: context.k.jadeText).copyWith(decoration: TextDecoration.underline),
                       ),
                     ),
                   ],
@@ -464,7 +464,7 @@ class _AddressTile extends StatelessWidget {
       key: Key('address.${a.id}'),
       decoration: BoxDecoration(
         borderRadius: AppRadius.md,
-        border: Border.all(color: selected ? k.jade : k.line),
+        border: Border.all(color: selected ? k.jadeText : k.line),
         color: selected ? k.jadeSoft : null,
       ),
       padding: const EdgeInsetsDirectional.all(12),
@@ -481,7 +481,11 @@ class _AddressTile extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 spacing: 10,
                 children: [
-                  Icon(selected ? Icons.radio_button_checked : Icons.radio_button_unchecked, size: 20, color: selected ? k.jade : k.muted),
+                  Icon(
+                    selected ? Icons.radio_button_checked : Icons.radio_button_unchecked,
+                    size: 20,
+                    color: selected ? k.jadeText : k.muted,
+                  ),
                   Expanded(
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,

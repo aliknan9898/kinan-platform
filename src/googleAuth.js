@@ -24,6 +24,9 @@ const APPS = {
   ship: { role: 'buyer', home: 'kinanship://signin', handoff: true },
   // The Seller app signs existing sellers in; new shops are opened on the website (identity checks, terms).
   seller_app: { role: 'seller', home: 'kinanseller://signin', handoff: true, signInOnly: true },
+  // The Admin app: the same rule as the admin dashboard (only the owner's allowlisted Google addresses; employees sign
+  // in with email and password), the session handed to the app like Ship / Seller.
+  admin_app: { role: 'admin', home: 'kinanadmin://signin', handoff: true, admin: true },
 };
 /** Where an app's sign-in ends (also for errors before Google): the page, or the app's link. */
 const homeFor = (app) => (APPS[app] ? APPS[app].home : '/');
@@ -77,7 +80,7 @@ function adminUser(claims) {
 
 /** Find or create the Kinan account for a verified Google identity. */
 function upsertUser(claims, app, lang) {
-  if (app === 'admin') return adminUser(claims);
+  if (app === 'admin' || APPS[app]?.admin) return adminUser(claims);
   const email = String(claims.email || '').toLowerCase();
   const role = APPS[app].role;
   // The same Gmail can have a customer account and a seller account: use the one for this app

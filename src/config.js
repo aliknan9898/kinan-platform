@@ -62,7 +62,9 @@ const config = {
   bootstrapAdminPassword: e.ADMIN_PASSWORD || '',
   // Gmail addresses allowed to open the admin dashboard with "Continue with Google" (comma-separated).
   // ADMIN_EMAIL is always allowed too. Nobody else can ever become admin through Google.
-  adminGoogleEmails: [...new Set([e.ADMIN_EMAIL, ...(e.ADMIN_GOOGLE_EMAILS || '').split(',')].map((x) => String(x || '').trim().toLowerCase()).filter(Boolean))],
+  // OWNER_EMAIL: the platform owner's Gmail (one identity across Shop, Seller, Ship and Admin). It works only after
+  // Google has confirmed the address (email_verified) or for the admin account set up with ADMIN_PASSWORD (auth.isOwner).
+  adminGoogleEmails: [...new Set([e.OWNER_EMAIL, e.ADMIN_EMAIL, ...(e.ADMIN_GOOGLE_EMAILS || '').split(',')].map((x) => String(x || '').trim().toLowerCase()).filter(Boolean))],
 
   // AliExpress Open Platform (openservice.aliexpress.com) — dropshipping, ships direct to the customer.
   // Without a key, AliExpress products still work: Kinan's team orders them by hand.

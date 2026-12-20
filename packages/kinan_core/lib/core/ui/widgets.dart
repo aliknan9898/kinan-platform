@@ -9,6 +9,7 @@ import '../error/api_exception.dart';
 import '../money/money.dart';
 import '../theme/app_colors.dart';
 import '../theme/app_theme.dart';
+import '../theme/kinan_tokens.g.dart';
 import 'kinan_icons.dart';
 import 'kinan_ui.dart';
 
@@ -39,7 +40,7 @@ class LoadingView extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) =>
-      Center(child: CircularProgressIndicator.adaptive(valueColor: AlwaysStoppedAnimation(context.k.jade)));
+      Center(child: CircularProgressIndicator.adaptive(valueColor: AlwaysStoppedAnimation(context.k.jadeText)));
 }
 
 /// `.empty` state with an icon, a message and an optional ghost button (website: "Back to shop", "Try again"…).
@@ -108,6 +109,61 @@ class ErrorView extends StatelessWidget {
   }
 }
 
+/// True when the server refused the request for lack of access (HTTP 403).
+bool isForbidden(Object? error) => error is ApiException && error.kind == ApiErrorKind.forbidden;
+
+/// Staff "No access" state (design system: neutral gray shield, never green, plain words, a way back) for a section
+/// the employee was not granted — shown for a hidden section reached by a deep link and for any 403 answer.
+class NoAccessView extends StatelessWidget {
+  const NoAccessView({super.key, this.onBack});
+
+  /// Back to a section the employee can open (usually their first granted one).
+  final VoidCallback? onBack;
+
+  @override
+  Widget build(BuildContext context) {
+    final k = context.k;
+    final type = KinanType.of(context);
+    final t = lookupAppLocalizations(Localizations.localeOf(context));
+    final gray = k.dark ? KinanDarkTokens.permissionNoAccess : KinanLightTokens.permissionNoAccess;
+    final grayInk = k.dark ? KinanDarkTokens.permissionNoAccessInk : KinanLightTokens.permissionNoAccessInk;
+    return Center(
+      child: SingleChildScrollView(
+        padding: const EdgeInsetsDirectional.symmetric(horizontal: 24, vertical: 48),
+        child: Semantics(
+          container: true,
+          liveRegion: true,
+          child: Column(
+            key: const Key('state.noAccess'),
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              DecoratedBox(
+                decoration: BoxDecoration(color: gray, shape: BoxShape.circle),
+                child: Padding(
+                  padding: const EdgeInsets.all(16),
+                  child: Icon(Icons.shield_outlined, size: 36, color: grayInk),
+                ),
+              ),
+              const SizedBox(height: 16),
+              Text(t.noAccessTitle, textAlign: TextAlign.center, style: type.h3),
+              const SizedBox(height: 8),
+              Text(
+                t.noAccessBody,
+                textAlign: TextAlign.center,
+                style: type.body(color: k.muted),
+              ),
+              if (onBack != null) ...[
+                const SizedBox(height: 20),
+                KButton(key: const Key('noAccess.back'), label: t.noAccessBack, onPressed: onBack, variant: KButtonVariant.primary),
+              ],
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
 /// A price as text (cart lines, totals): ink, tabular figures, kept left-to-right inside Arabic, with an optional
 /// struck-through former price (`<s class="muted">`).
 class PriceText extends StatelessWidget {
@@ -145,30 +201,57 @@ class PriceText extends StatelessWidget {
   }
 }
 
-/// "Duties & taxes included" (`.landed`/`.summeta` style): jade-soft pill with jade text.
+/// DDP badge (design tokens `ddp`): solid marigold with graphite ink (9.09:1), "DDP · Duties included". Shown on
+/// product cards, the product page, the cart and checkout. [soft] is the quieter variant for long rows.
 class DdpBadge extends StatelessWidget {
-  const DdpBadge({super.key, this.compact = false});
+  const DdpBadge({super.key, this.compact = false, this.soft = false});
   final bool compact;
+  final bool soft;
 
   @override
   Widget build(BuildContext context) {
     final k = context.k;
-    final t = lookupAppLocalizations(Localizations.localeOf(context));
+    final ar = Localizations.localeOf(context).languageCode == 'ar';
+    final bg = soft ? k.marigoldSoft : KinanDdp.badgeBg;
+    final ink = soft ? k.marigoldText : KinanDdp.badgeInk;
+    return Semantics(
+      label: ar ? KinanDdp.messageAr : KinanDdp.messageEn,
+      excludeSemantics: true,
+      child: Container(
+        key: const Key('ddp.badge'),
+        padding: EdgeInsetsDirectional.symmetric(horizontal: compact ? 6 : 8, vertical: compact ? 2 : 3),
+        decoration: BoxDecoration(color: bg, borderRadius: AppRadius.sm),
+        child: Text(
+          ar ? KinanDdp.labelAr : KinanDdp.labelEn,
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+          style: KinanType.of(context).body(size: compact ? 11 : 12, weight: FontWeight.w700, color: ink, height: 1.25),
+        ),
+      ),
+    );
+  }
+}
+
+/// The full DDP promise ("Delivered Duty Paid (DDP): duties and taxes are included — no fees on delivery."), for the
+/// cart and checkout summaries.
+class DdpNote extends StatelessWidget {
+  const DdpNote({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    final k = context.k;
+    final ar = Localizations.localeOf(context).languageCode == 'ar';
     return Container(
-      padding: EdgeInsetsDirectional.symmetric(horizontal: compact ? 8 : 10, vertical: compact ? 2 : 4),
-      decoration: BoxDecoration(color: k.jadeSoft, borderRadius: AppRadius.pill),
+      key: const Key('ddp.note'),
+      padding: const EdgeInsetsDirectional.symmetric(horizontal: 12, vertical: 10),
+      decoration: BoxDecoration(color: k.marigoldSoft, borderRadius: AppRadius.md),
       child: Row(
-        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          KIcon(KinanIcon.check, size: compact ? 10 : 12, color: k.jade),
-          const SizedBox(width: AppSpacing.xs),
-          Flexible(
-            child: Text(
-              t.ddpIncluded,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: KinanType.of(context).body(size: compact ? 11 : 12, weight: FontWeight.w600, color: k.jade, height: 1.3),
-            ),
+          Icon(Icons.verified_user_outlined, size: 18, color: k.marigoldText),
+          const SizedBox(width: 8),
+          Expanded(
+            child: Text(ar ? KinanDdp.messageAr : KinanDdp.messageEn, style: KinanType.of(context).body(size: 13, color: k.marigoldText)),
           ),
         ],
       ),
@@ -290,6 +373,87 @@ class QuantityStepper extends StatelessWidget {
           ],
         ),
       ),
+    );
+  }
+}
+
+/// One row of [KTrackingTimeline].
+typedef TimelineStep = ({String label, bool reached, String? when});
+
+/// Vertical tracking timeline (6 marketplace stages, or the Ship parcel lifecycle): a filled jade check for every
+/// reached step, an outlined circle for the rest, joined by a line that is solid up to the current step. Status is
+/// never colour alone: reached steps also carry the check icon and a semantics label.
+class KTrackingTimeline extends StatelessWidget {
+  const KTrackingTimeline({super.key, required this.steps, this.doneLabel = '✓'});
+  final List<TimelineStep> steps;
+
+  /// Read out after a reached step's name (e.g. "done" / "تم").
+  final String doneLabel;
+
+  @override
+  Widget build(BuildContext context) {
+    final k = context.k;
+    final type = KinanType.of(context);
+    final last = steps.lastIndexWhere((s) => s.reached);
+    return Column(
+      key: const Key('tracking.timeline'),
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        for (final (i, s) in steps.indexed)
+          Semantics(
+            label: s.reached ? '${s.label}, $doneLabel' : s.label,
+            excludeSemantics: true,
+            child: IntrinsicHeight(
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  SizedBox(
+                    width: 28,
+                    child: Column(
+                      children: [
+                        Container(
+                          key: Key('tracking.step.$i${s.reached ? '.done' : ''}${i == last ? '.current' : ''}'),
+                          width: 22,
+                          height: 22,
+                          decoration: BoxDecoration(
+                            shape: BoxShape.circle,
+                            color: s.reached ? k.jade : Colors.transparent,
+                            border: Border.all(color: s.reached ? k.jade : k.lineControl, width: 1.75),
+                          ),
+                          child: s.reached ? Icon(Icons.check_rounded, size: 15, color: k.jadeInk) : null,
+                        ),
+                        if (i < steps.length - 1)
+                          Expanded(
+                            child: Container(width: 2, constraints: const BoxConstraints(minHeight: 18), color: i < last ? k.jade : k.line),
+                          ),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: Padding(
+                      padding: const EdgeInsetsDirectional.only(bottom: 14),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            s.label,
+                            style: type.body(weight: i == last ? FontWeight.w700 : FontWeight.w500, color: s.reached ? k.ink : k.muted),
+                          ),
+                          if (s.when != null)
+                            Text(
+                              s.when!,
+                              style: type.body(size: 12, color: k.muted).copyWith(fontFeatures: const [FontFeature.tabularFigures()]),
+                            ),
+                        ],
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+      ],
     );
   }
 }

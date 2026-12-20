@@ -23,6 +23,11 @@ import '../support/seller_test_app.dart';
 
 /// Taps [target] after scrolling it clear of the bottom tab bar.
 Future<void> tapClear(WidgetTester tester, Finder target) async {
+  // Lazily built lists: scroll until the target exists before centring it.
+  for (final dy in [-200.0, 200.0]) {
+    if (target.evaluate().isNotEmpty) break;
+    await tester.dragUntilVisible(target, find.byType(Scrollable).last, Offset(0, dy), maxIteration: 30);
+  }
   await Scrollable.ensureVisible(tester.element(target), alignment: 0.5);
   await tester.pumpAndSettle();
   expect(target.hitTestable(), findsOneWidget);
@@ -66,7 +71,7 @@ Future<void> checkNarrow(WidgetTester tester) async {
 }
 
 void main() {
-  testWidgets('Add opens existing choices without switching away from Orders', (tester) async {
+  testWidgets('Add product opens existing choices without leaving Products', (tester) async {
     final app = SellerTestApp(
       backend(),
       language: 'ar',
@@ -76,7 +81,7 @@ void main() {
     await app.pump(tester);
     await tester.binding.setSurfaceSize(const Size(320, 800));
     await tester.pumpAndSettle();
-    for (final key in ['tab.orders', 'tab.add']) {
+    for (final key in ['tab.products', 'products.add']) {
       await tester.tap(find.byKey(Key(key)));
       await tester.pumpAndSettle();
     }
@@ -85,7 +90,7 @@ void main() {
     }
     await tester.binding.handlePopRoute();
     await tester.pumpAndSettle();
-    expect(find.byType(SellerOrdersScreen), findsOneWidget);
+    expect(find.byKey(const Key('products.add')), findsOneWidget);
     expect(app.opened, isEmpty);
     expect(app.adapter.calls.every((call) => call.method == 'GET'), isTrue);
   });
@@ -351,6 +356,29 @@ void main() {
     expect(body(app.adapter.to('/api/seller/products/remove').single.data), {
       'ids': ['p2'],
     });
+  });
+
+  testWidgets('v2 layout: five tabs in board order, welcome card with status, privacy note on an order', (tester) async {
+    final app = SellerTestApp(backend(), session: const AuthTokens(accessToken: 'tok-1'));
+    addTearDown(app.dispose);
+    await app.pump(tester);
+    final xs = [
+      for (final k in ['dashboard', 'orders', 'products', 'earnings', 'account']) tester.getCenter(find.byKey(Key('tab.$k'))).dx,
+    ];
+    expect(xs, orderedEquals([...xs]..sort()), reason: 'Home, Orders, Products, Earnings, More (left to right in English)');
+    expect(find.byKey(const Key('tab.add')), findsNothing);
+    expect(find.text('More'), findsOneWidget);
+    expect(find.byKey(const Key('dashboard.welcome')), findsOneWidget);
+    expect(find.descendant(of: find.byKey(const Key('dashboard.status')), matching: find.text('Active')), findsOneWidget);
+    await tester.tap(find.byKey(const Key('tab.orders')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('order.ord_0000abcd1234')));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('order.ord_0000abcd1234.privacy')), findsOneWidget);
+    expect(find.textContaining('the buyer’s name and address are never shared'), findsOneWidget);
+    await tester.tap(find.byKey(const Key('tab.earnings')));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('earn.available')), findsOneWidget);
   });
 
   testWidgets('orders and earnings tabs show the server figures', (tester) async {
@@ -771,6 +799,9 @@ void main() {
     expect(find.text(r'Supplier cost: ¥36 ($5.00)'), findsOneWidget);
     expect(find.text('Stock: 200+'), findsOneWidget);
     expect(tester.widget<Text>(find.byKey(const Key('prices.margin.0'))).data, '50%');
+    // B5, like the server's ledger: commission 20% of the $4.99 profit = $1.00; net $3.99 of $9.99 = 39.9%.
+    expect(tester.widget<Text>(find.byKey(const Key('prices.commission.0'))).data, r'Kinan commission (20%): $1.00');
+    expect(tester.widget<Text>(find.byKey(const Key('prices.netAmount.0'))).data, r'+$3.99 (39.9%)');
 
     await tester.enterText(find.byKey(const Key('prices.price.0')), '5');
     await tester.pump();
@@ -782,7 +813,7 @@ void main() {
     expect(app.adapter.calls.where((c) => c.method == 'PATCH'), isEmpty);
 
     // Shop markup 30%: $5.00 × 1.3 = $6.50; ¥50.4 / 7.2 = $7.00 × 1.3 = $9.10.
-    await tester.tap(find.byKey(const Key('prices.applyMarkup')));
+    await tapClear(tester, find.byKey(const Key('prices.applyMarkup')));
     await tester.pump();
     expect(tester.widget<TextField>(find.byKey(const Key('prices.price.1'))).controller!.text, '9.10');
     await tester.enterText(find.byKey(const Key('prices.price.1')), '12,5');

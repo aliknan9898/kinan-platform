@@ -6,6 +6,7 @@ import 'package:kinan_core/core/preferences/app_preferences.dart';
 import 'package:kinan_core/core/theme/app_colors.dart';
 import 'package:kinan_core/core/theme/app_theme.dart';
 import 'package:kinan_core/core/ui/kinan_ui.dart';
+import 'package:kinan_core/core/ui/widgets.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../core/ship_format.dart';
@@ -43,7 +44,7 @@ class OfferCard extends ConsumerWidget {
       decoration: BoxDecoration(
         color: k.surface,
         borderRadius: AppRadius.lg,
-        border: Border.all(color: chosen ? k.jade : k.line, width: chosen ? 2 : 1),
+        border: Border.all(color: chosen ? k.jadeText : k.line, width: chosen ? 2 : 1),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -90,10 +91,8 @@ class OfferCard extends ConsumerWidget {
             spacing: AppSpacing.sm,
             runSpacing: AppSpacing.xs,
             children: [
-              Tooltip(
-                message: t.ddpTooltip,
-                child: const KPill('DDP', tone: PillTone.ok),
-              ),
+              // Every Ship offer is delivered duty paid (server rule): the marigold DDP badge of the design tokens.
+              Tooltip(message: t.ddpTooltip, child: const DdpBadge(compact: true)),
               if (offer.cheapest) KPill(t.lowestPrice, tone: PillTone.ok),
               if (offer.fastest) KPill(t.fastest),
             ],

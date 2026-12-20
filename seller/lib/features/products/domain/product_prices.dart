@@ -85,6 +85,24 @@ class ProductPrices {
     final scale = d * BigInt.from(100);
     return Money(_round(c.$1 * (scale + n), c.$2 * scale), currency);
   }
+
+  /// B5 preview of what one sale of [o] at [price] leaves the seller, the way the server books it
+  /// (`src/services/orders.js`): where the cost is known, Kinan's commission is [commissionPct] of the profit
+  /// (price − cost, never below zero), and the net is profit − commission. Null when the cost is unknown — the
+  /// server then takes its usual share of the sale price instead, which this preview does not guess.
+  ({Money commission, Money net, int netPermille})? netFor(PriceOption o, Money price, num commissionPct) {
+    final cost = o.kinanPrice ?? this.cost(o);
+    if (cost == null || cost.minor <= 0 || price.minor <= 0 || !commissionPct.isFinite || commissionPct < 0) return null;
+    final profit = price.minor - cost.minor;
+    final (n, d) = _ratio(commissionPct);
+    final commission = profit <= 0 ? 0 : _round(BigInt.from(profit) * n, d * BigInt.from(100));
+    final net = profit - commission;
+    return (
+      commission: Money(commission, currency),
+      net: Money(net, currency),
+      netPermille: _round(BigInt.from(net) * BigInt.from(1000), BigInt.from(price.minor)),
+    );
+  }
 }
 
 (BigInt, BigInt) _ratio(num value) {

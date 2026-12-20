@@ -325,7 +325,7 @@ class _CheckoutFormState extends ConsumerState<_CheckoutForm> {
                                   Text(t.checkoutEstimating, style: theme.textTheme.bodySmall)
                                 else if (e != null)
                                   e.displayFee.minor == 0
-                                      ? Text(t.checkoutDeliveryFree, style: theme.textTheme.titleSmall?.copyWith(color: context.k.jade))
+                                      ? Text(t.checkoutDeliveryFree, style: theme.textTheme.titleSmall?.copyWith(color: context.k.jadeText))
                                       : PriceText(e.displayFee),
                               ],
                             ),
@@ -338,8 +338,8 @@ class _CheckoutFormState extends ConsumerState<_CheckoutForm> {
                                 style: theme.textTheme.bodyMedium,
                               ),
                             ],
-                            const SizedBox(height: AppSpacing.sm),
-                            const DdpBadge(),
+                            // DDP only when the estimate says so (duties and VAT paid here or already in the prices)
+                            if (e != null && (e.ddp || e.taxesIncluded)) ...[const SizedBox(height: AppSpacing.sm), const DdpNote()],
                             field(_coupon, t.checkoutCoupon),
                             const SizedBox(height: AppSpacing.sm),
                             Text(t.checkoutTotalNote, style: theme.textTheme.bodySmall),

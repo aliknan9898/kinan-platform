@@ -40,7 +40,7 @@ class ShipBrand extends StatelessWidget {
               const SizedBox(width: 6),
               Text(
                 ShipLocalizations.of(context).brandShip,
-                style: style.copyWith(color: k.jade),
+                style: style.copyWith(color: k.jadeText),
                 textScaler: TextScaler.noScaling,
               ),
             ],

@@ -10,7 +10,7 @@ class AppLocalizationsAr extends AppLocalizations {
   AppLocalizationsAr([String locale = 'ar']) : super(locale);
 
   @override
-  String get appTitle => 'كِنان';
+  String get appTitle => 'KINAN';
 
   @override
   String get homeGuestGreeting => 'تصفّح بحرية — لا حاجة إلى حساب.';
@@ -21,7 +21,8 @@ class AppLocalizationsAr extends AppLocalizations {
   }
 
   @override
-  String get homeExpired => 'انتهت جلستك. سجّل الدخول مجددًا عند الدفع — يمكنك متابعة التصفح.';
+  String get homeExpired =>
+      'انتهت جلستك. سجّل الدخول مجددًا عند الدفع — يمكنك متابعة التصفح.';
 
   @override
   String get accountTitle => 'الحساب';
@@ -42,22 +43,26 @@ class AppLocalizationsAr extends AppLocalizations {
   String get deleteRemovedHeading => 'يُحذف فورًا';
 
   @override
-  String get deleteRemovedProfile => 'ملفك الشخصي: الاسم والبريد الإلكتروني ورقم الهاتف';
+  String get deleteRemovedProfile =>
+      'ملفك الشخصي: الاسم والبريد الإلكتروني ورقم الهاتف';
 
   @override
   String get deleteRemovedAddresses => 'عناوين التوصيل المحفوظة';
 
   @override
-  String get deleteRemovedSignIn => 'جلسات تسجيل الدخول والربط مع Apple أو Google';
+  String get deleteRemovedSignIn =>
+      'جلسات تسجيل الدخول والربط مع Apple أو Google';
 
   @override
   String get deleteRemovedCards => 'بطاقات الدفع المحفوظة';
 
   @override
-  String get deleteRemovedOther => 'قائمة الأمنيات والسلة وإعدادات الإشعارات، وكل ما يحفظه التطبيق على هذا الهاتف';
+  String get deleteRemovedOther =>
+      'قائمة الأمنيات والسلة وإعدادات الإشعارات، وكل ما يحفظه التطبيق على هذا الهاتف';
 
   @override
-  String get deleteRemovedReviews => 'تبقى التقييمات التي كتبتها على المنتجات باسم «عميل كِنان»';
+  String get deleteRemovedReviews =>
+      'تبقى التقييمات التي كتبتها على المنتجات باسم «عميل Kinan»';
 
   @override
   String get deleteKeptHeading => 'يُحتفظ به لأن القانون البريطاني يفرضه';
@@ -70,7 +75,8 @@ class AppLocalizationsAr extends AppLocalizations {
   String get deleteChecking => 'جارٍ التحقق من حسابك…';
 
   @override
-  String get deleteCheckFailed => 'تعذّر التحقق من حسابك. تحقّق من الاتصال وحاول مجددًا.';
+  String get deleteCheckFailed =>
+      'تعذّر التحقق من حسابك. تحقّق من الاتصال وحاول مجددًا.';
 
   @override
   String get retry => 'حاول مجددًا';
@@ -87,7 +93,8 @@ class AppLocalizationsAr extends AppLocalizations {
   }
 
   @override
-  String get deleteBlockedReturns => 'لديك طلب إرجاع مفتوح. يمكنك حذف الحساب بعد انتهائه.';
+  String get deleteBlockedReturns =>
+      'لديك طلب إرجاع مفتوح. يمكنك حذف الحساب بعد انتهائه.';
 
   @override
   String deleteRefundBalanceNotice(String amount) {
@@ -107,7 +114,8 @@ class AppLocalizationsAr extends AppLocalizations {
   String get deletePasswordHelp => 'أدخل كلمة المرور لتأكيد هويتك.';
 
   @override
-  String get deleteReauthHelp => 'لتأكيد هويتك، سجّل الدخول مجددًا بالطريقة التي تستخدمها في كِنان.';
+  String get deleteReauthHelp =>
+      'لتأكيد هويتك، سجّل الدخول مجددًا بالطريقة التي تستخدمها في Kinan.';
 
   @override
   String get deleteWithPassword => 'احذف حسابي';
@@ -137,7 +145,8 @@ class AppLocalizationsAr extends AppLocalizations {
   String get deleteDone => 'تم حذف حسابك.';
 
   @override
-  String get deleteSessionEnded => 'تم تسجيل خروجك. إن كان حسابك لا يزال موجودًا، سجّل الدخول وحاول مجددًا.';
+  String get deleteSessionEnded =>
+      'تم تسجيل خروجك. إن كان حسابك لا يزال موجودًا، سجّل الدخول وحاول مجددًا.';
 
   @override
   String get deleteErrWrongPassword => 'كلمة المرور غير صحيحة.';
@@ -146,25 +155,30 @@ class AppLocalizationsAr extends AppLocalizations {
   String get deleteErrReauth => 'يرجى تأكيد هويتك مجددًا ثم حذف الحساب.';
 
   @override
-  String get deleteErrMismatch => 'تسجيل الدخول هذا لحساب آخر. استخدم الحساب المسجّل به حاليًا.';
+  String get deleteErrMismatch =>
+      'تسجيل الدخول هذا لحساب آخر. استخدم الحساب المسجّل به حاليًا.';
 
   @override
-  String get deleteErrNotAllowed => 'لا يمكن حذف هذا الحساب من التطبيق. يرجى التواصل مع الدعم.';
+  String get deleteErrNotAllowed =>
+      'لا يمكن حذف هذا الحساب من التطبيق. يرجى التواصل مع الدعم.';
 
   @override
   String get deleteErrNotSignedIn => 'سجّل الدخول لحذف حسابك.';
 
   @override
-  String get deleteErrFailed => 'تعذّر الوصول إلى كِنان. ربما لم يُحذف حسابك — حاول مجددًا.';
+  String get deleteErrFailed =>
+      'تعذّر الوصول إلى Kinan. ربما لم يُحذف حسابك — حاول مجددًا.';
 
   @override
-  String get deleteWebLink => 'يمكنك أيضًا حذف حسابك من موقع kinan.shop (الحساب ← حذف الحساب).';
+  String get deleteWebLink =>
+      'يمكنك أيضًا حذف حسابك من موقع kinan.shop (الحساب ← حذف الحساب).';
 
   @override
   String get linkSignInTitle => 'سجّل الدخول لعرض هذه الصفحة';
 
   @override
-  String get linkSignInBody => 'هذه الصفحة خاصة بطلباتك. سجّل الدخول بالحساب الذي أجرى الطلب وستُفتح تلقائيًا.';
+  String get linkSignInBody =>
+      'هذه الصفحة خاصة بطلباتك. سجّل الدخول بالحساب الذي أجرى الطلب وستُفتح تلقائيًا.';
 
   @override
   String get linkProductTitle => 'المنتج';
@@ -223,6 +237,9 @@ class AppLocalizationsAr extends AppLocalizations {
   String get navCart => 'السلة';
 
   @override
+  String get navCategories => 'الفئات';
+
+  @override
   String get navAccount => 'حسابي';
 
   @override
@@ -232,13 +249,14 @@ class AppLocalizationsAr extends AppLocalizations {
   String get homeEmpty => 'منتجات جديدة في الطريق.';
 
   @override
-  String get homeTrust => 'السعر الذي تراه هو ما تدفعه: الرسوم الجمركية وضريبة القيمة المضافة مشمولة، ولا شيء إضافي عند الاستلام.';
+  String get homeTrust =>
+      'السعر الذي تراه هو ما تدفعه: الرسوم الجمركية وضريبة القيمة المضافة مشمولة، ولا شيء إضافي عند الاستلام.';
 
   @override
   String get searchHint => 'ابحث عن منتجات أو متاجر';
 
   @override
-  String get searchStart => 'ابحث في كتالوج كنان كاملاً.';
+  String get searchStart => 'ابحث في كتالوج Kinan كاملاً.';
 
   @override
   String searchNoResults(String query) {
@@ -309,7 +327,8 @@ class AppLocalizationsAr extends AppLocalizations {
   String get cartCheckout => 'إتمام الشراء';
 
   @override
-  String get cartSyncPending => 'محفوظة على هذا الهاتف، وستُزامَن مع حسابك عند عودة الاتصال.';
+  String get cartSyncPending =>
+      'محفوظة على هذا الهاتف، وستُزامَن مع حسابك عند عودة الاتصال.';
 
   @override
   String get checkoutTitle => 'إتمام الشراء';
@@ -351,7 +370,8 @@ class AppLocalizationsAr extends AppLocalizations {
   String get checkoutEstimating => 'جارٍ حساب التوصيل…';
 
   @override
-  String get checkoutTotalNote => 'تُخصم من بطاقتك قيمة الطلب الظاهرة في نافذة الدفع.';
+  String get checkoutTotalNote =>
+      'تُخصم من بطاقتك قيمة الطلب الظاهرة في نافذة الدفع.';
 
   @override
   String get checkoutPay => 'تأكيد الطلب والدفع';
@@ -363,13 +383,15 @@ class AppLocalizationsAr extends AppLocalizations {
   String get checkoutProcessing => 'يجري تأكيد الدفع، وسيتحدّث طلبك قريباً.';
 
   @override
-  String get checkoutCancelled => 'أُلغي الدفع. طلبك محفوظ ويمكنك الدفع من صفحة طلباتك.';
+  String get checkoutCancelled =>
+      'أُلغي الدفع. طلبك محفوظ ويمكنك الدفع من صفحة طلباتك.';
 
   @override
   String get checkoutFailed => 'لم تتم عملية الدفع، ولم يُخصم أي مبلغ.';
 
   @override
-  String get checkoutUnavailable => 'الدفع بالبطاقة غير متاح الآن. طلبك محفوظ ويمكنك الدفع من صفحة طلباتك.';
+  String get checkoutUnavailable =>
+      'الدفع بالبطاقة غير متاح الآن. طلبك محفوظ ويمكنك الدفع من صفحة طلباتك.';
 
   @override
   String get signInTitle => 'سجّل الدخول للمتابعة';
@@ -399,7 +421,7 @@ class AppLocalizationsAr extends AppLocalizations {
   String get registerSubmit => 'إنشاء حساب';
 
   @override
-  String get signInShowRegister => 'جديد في كنان؟ أنشئ حساباً';
+  String get signInShowRegister => 'جديد في Kinan؟ أنشئ حساباً';
 
   @override
   String get signInShowLogin => 'لديك حساب؟ سجّل الدخول';
@@ -408,7 +430,8 @@ class AppLocalizationsAr extends AppLocalizations {
   String get signInFailed => 'فشل تسجيل الدخول. حاول مرة أخرى.';
 
   @override
-  String get signInWrongPassword => 'البريد الإلكتروني أو كلمة المرور غير صحيحة.';
+  String get signInWrongPassword =>
+      'البريد الإلكتروني أو كلمة المرور غير صحيحة.';
 
   @override
   String get signInPasswordRule => '8 أحرف على الأقل';
@@ -511,7 +534,8 @@ class AppLocalizationsAr extends AppLocalizations {
   String get returnEvidence => 'صور أو فيديو قصير';
 
   @override
-  String get returnEvidenceHint => 'مطلوبة للمنتجات التالفة أو المعيبة. حتى 6 ملفات.';
+  String get returnEvidenceHint =>
+      'مطلوبة للمنتجات التالفة أو المعيبة. حتى 6 ملفات.';
 
   @override
   String get returnAddFromLibrary => 'اختر من المعرض';
@@ -540,7 +564,8 @@ class AppLocalizationsAr extends AppLocalizations {
   String get returnErrTooMany => 'حتى 6 ملفات فقط.';
 
   @override
-  String get returnErrTooLarge => 'أحد الملفات كبير جداً (الصور حتى 10 ميغابايت والفيديو حتى 50 ميغابايت).';
+  String get returnErrTooLarge =>
+      'أحد الملفات كبير جداً (الصور حتى 10 ميغابايت والفيديو حتى 50 ميغابايت).';
 
   @override
   String get returnErrUnsupported => 'نوع الملف غير مدعوم.';
@@ -675,7 +700,8 @@ class AppLocalizationsAr extends AppLocalizations {
   String get departmentFast => 'توصيل سريع في أوروبا وبريطانيا';
 
   @override
-  String get departmentLine => 'منتجات رائجة تُشحن بسرعة من مستودعات أوروبا وبريطانيا.';
+  String get departmentLine =>
+      'منتجات رائجة تُشحن بسرعة من مستودعات أوروبا وبريطانيا.';
 
   @override
   String get endsIn => 'ينتهي خلال';
@@ -697,13 +723,15 @@ class AppLocalizationsAr extends AppLocalizations {
   String get newProductsSoon => 'منتجات جديدة في الطريق';
 
   @override
-  String get newProductsSoonBody => 'البائعون يضيفون منتجاتهم الأولى. عُد قريباً.';
+  String get newProductsSoonBody =>
+      'البائعون يضيفون منتجاتهم الأولى. عُد قريباً.';
 
   @override
   String get noDeals => 'لا توجد عروض حالياً';
 
   @override
-  String get noProductsCountry => 'لا توجد منتجات متاحة للشحن إلى هذا البلد حاليًا';
+  String get noProductsCountry =>
+      'لا توجد منتجات متاحة للشحن إلى هذا البلد حاليًا';
 
   @override
   String get noProductsMatch => 'لا توجد منتجات مطابقة';
@@ -788,7 +816,8 @@ class AppLocalizationsAr extends AppLocalizations {
   String get shopTheSale => 'تسوّق التخفيضات';
 
   @override
-  String get shopsIntro => 'بائعون مستقلون على كنان. اجمع منتجات من أيٍّ منهم في سلة واحدة.';
+  String get shopsIntro =>
+      'بائعون مستقلون على Kinan. اجمع منتجات من أيٍّ منهم في سلة واحدة.';
 
   @override
   String get shopsTitle => 'المتاجر';
@@ -864,7 +893,7 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get defaultReturnPolicy =>
-      'يُقبل الإرجاع فقط للمنتجات التي تصل تالفة أو مختلفة عن الوصف. تواصل مع دعم كنان خلال 7 أيام من التوصيل مع الصور.';
+      'يُقبل الإرجاع فقط للمنتجات التي تصل تالفة أو مختلفة عن الوصف. تواصل مع دعم Kinan خلال 7 أيام من التوصيل مع الصور.';
 
   @override
   String get aboutProduct => 'عن هذا المنتج';
@@ -896,10 +925,12 @@ class AppLocalizationsAr extends AppLocalizations {
   String get preparingOrder => 'تجهيز طلبك';
 
   @override
-  String get shippingDirectNote => 'يُرسل هذا المنتج في طرد مستقل، لذلك قد يصل منفصلاً عن باقي منتجاتك.';
+  String get shippingDirectNote =>
+      'يُرسل هذا المنتج في طرد مستقل، لذلك قد يصل منفصلاً عن باقي منتجاتك.';
 
   @override
-  String get shippingHubNote => 'نفحص كل منتج قبل شحنه إليك، وتحصل على رقم تتبع فور خروج طردك.';
+  String get shippingHubNote =>
+      'نفحص كل منتج قبل شحنه إليك، وتحصل على رقم تتبع فور خروج طردك.';
 
   @override
   String get reviewsTitle => 'التقييمات';
@@ -922,10 +953,12 @@ class AppLocalizationsAr extends AppLocalizations {
   String get shippingIncludedTitle => 'الشحن مشمول';
 
   @override
-  String get dutiesMayApply => 'قد تفرض جمارك بلدك رسوماً أو ضريبة عند الاستلام.';
+  String get dutiesMayApply =>
+      'قد تفرض جمارك بلدك رسوماً أو ضريبة عند الاستلام.';
 
   @override
-  String get taxesIncludedNote => 'الجمارك والضرائب لبلدك مشمولة في هذا السعر، ولا شيء إضافي عند الاستلام.';
+  String get taxesIncludedNote =>
+      'الجمارك والضرائب لبلدك مشمولة في هذا السعر، ولا شيء إضافي عند الاستلام.';
 
   @override
   String get priceIncludes => 'السعر يشمل';
@@ -943,7 +976,8 @@ class AppLocalizationsAr extends AppLocalizations {
   String get nothingMoreOnDelivery => 'ولا شيء إضافي عند الاستلام.';
 
   @override
-  String get chargesIncludedNote => 'الشحن ورسوم الاستيراد المعتمدة مشمولة في هذا السعر.';
+  String get chargesIncludedNote =>
+      'الشحن ورسوم الاستيراد المعتمدة مشمولة في هذا السعر.';
 
   @override
   String euImportDutyNote(String fee) {
@@ -1011,10 +1045,10 @@ class AppLocalizationsAr extends AppLocalizations {
   String get cartShipsSeparately => 'يُشحن منفصلاً';
 
   @override
-  String get cartEmptyTitle => 'سلتك فارغة';
+  String get cartEmptyTitle => 'السلة فارغة';
 
   @override
-  String get cartEmptyBody => 'اعثر على شيء يعجبك وأضفه هنا.';
+  String get cartEmptyBody => 'تصفّح المنتجات الآن';
 
   @override
   String get cartBrowse => 'تصفّح المنتجات';
@@ -1028,10 +1062,12 @@ class AppLocalizationsAr extends AppLocalizations {
   String get whyUnavailable => 'لا يمكن شحن هذا المنتج إلى هذا البلد.';
 
   @override
-  String get whyOverLimit => 'التوصيل إلى هذا البلد يستغرق أطول من المدة التي نسمح بها.';
+  String get whyOverLimit =>
+      'التوصيل إلى هذا البلد يستغرق أطول من المدة التي نسمح بها.';
 
   @override
-  String get whyPendingVerification => 'ما زلنا نتحقق من التوصيل إلى هذا البلد.';
+  String get whyPendingVerification =>
+      'ما زلنا نتحقق من التوصيل إلى هذا البلد.';
 
   @override
   String get whyOutOfStock => 'هذا المنتج غير متوفر حاليًا.';
@@ -1046,10 +1082,10 @@ class AppLocalizationsAr extends AppLocalizations {
   String get whyVariantNotFound => 'هذا الخيار لم يعد متاحًا.';
 
   @override
-  String get signInToKinan => 'تسجيل الدخول إلى كنان';
+  String get signInToKinan => 'تسجيل الدخول إلى Kinan';
 
   @override
-  String get createKinanAccount => 'أنشئ حسابك في كنان';
+  String get createKinanAccount => 'أنشئ حسابك في Kinan';
 
   @override
   String get signInTab => 'تسجيل الدخول';
@@ -1079,13 +1115,13 @@ class AppLocalizationsAr extends AppLocalizations {
   String get signedInToast => 'تم تسجيل الدخول';
 
   @override
-  String get welcomeToast => 'أهلاً بك في كنان';
+  String get welcomeToast => 'أهلاً بك في Kinan';
 
   @override
   String get orWithEmail => 'أو بالبريد الإلكتروني';
 
   @override
-  String get acKinanCustomer => 'عميل كنان';
+  String get acKinanCustomer => 'عميل Kinan';
 
   @override
   String get acYourOrders => 'طلباتك';
@@ -1112,7 +1148,8 @@ class AppLocalizationsAr extends AppLocalizations {
   String get acNewPassword => 'كلمة المرور الجديدة';
 
   @override
-  String get acPasswordHint => '8 أحرف على الأقل. تبقى مسجلاً هنا، ويُسجَّل خروجك من الأجهزة الأخرى.';
+  String get acPasswordHint =>
+      '8 أحرف على الأقل. تبقى مسجلاً هنا، ويُسجَّل خروجك من الأجهزة الأخرى.';
 
   @override
   String get acPasswordChanged => 'تم تغيير كلمة المرور';
@@ -1124,7 +1161,8 @@ class AppLocalizationsAr extends AppLocalizations {
   String get acDeliveryAddresses => 'عناوين التوصيل';
 
   @override
-  String get acAddressesIntro => 'اختر إلى أين تُشحن طلباتك. الأسعار مع الشحن تتبع العنوان المختار.';
+  String get acAddressesIntro =>
+      'اختر إلى أين تُشحن طلباتك. الأسعار مع الشحن تتبع العنوان المختار.';
 
   @override
   String get acShippingHere => 'الشحن إلى هنا';
@@ -1175,7 +1213,7 @@ class AppLocalizationsAr extends AppLocalizations {
   String get acShops => 'المتاجر';
 
   @override
-  String get acAllShops => 'كل متاجر كنان';
+  String get acAllShops => 'كل متاجر Kinan';
 
   @override
   String get acSavedItems => 'المحفوظات';
@@ -1226,10 +1264,10 @@ class AppLocalizationsAr extends AppLocalizations {
   String get acLegalNotice => 'إشعار قانوني';
 
   @override
-  String get acLegalNoticeSub => 'من يدير كنان';
+  String get acLegalNoticeSub => 'من يدير Kinan';
 
   @override
-  String get acWantToSell => 'تريد البيع على كنان؟';
+  String get acWantToSell => 'تريد البيع على Kinan؟';
 
   @override
   String get acOpenSellerCenter => 'افتح مركز البائعين';
@@ -1287,7 +1325,8 @@ class AppLocalizationsAr extends AppLocalizations {
   String get ordCancel => 'إلغاء الطلب';
 
   @override
-  String get ordCancelConfirm => 'هل تريد إلغاء هذا الطلب؟ إذا كنت قد دفعت، فسيُعاد إليك المبلغ.';
+  String get ordCancelConfirm =>
+      'هل تريد إلغاء هذا الطلب؟ إذا كنت قد دفعت، فسيُعاد إليك المبلغ.';
 
   @override
   String get ordCancelled => 'تم إلغاء الطلب';
@@ -1359,7 +1398,7 @@ class AppLocalizationsAr extends AppLocalizations {
   String get orderChat => 'الرسائل';
 
   @override
-  String get orderSupport => 'دعم كنان';
+  String get orderSupport => 'دعم Kinan';
 
   @override
   String get orderSend => 'إرسال';
@@ -1392,7 +1431,8 @@ class AppLocalizationsAr extends AppLocalizations {
   String get ordersHide => 'حذف';
 
   @override
-  String get ordersConfirm => 'حذف الطلبات المحددة من قائمتك؟ ستبقى إيصالاتك وسجلاتك محفوظة.';
+  String get ordersConfirm =>
+      'حذف الطلبات المحددة من قائمتك؟ ستبقى إيصالاتك وسجلاتك محفوظة.';
 
   @override
   String get ordersHidden => 'تم الحذف من قائمتك';
@@ -1425,7 +1465,8 @@ class AppLocalizationsAr extends AppLocalizations {
   String get assistantTitle => 'مساعد التسوق';
 
   @override
-  String get assistantIntro => 'مرحباً! أخبرني عمّا تبحث عنه، مثلاً «هدية لأمي بأقل من 30»، وسأجده لك في KINAN.';
+  String get assistantIntro =>
+      'مرحباً! أخبرني عمّا تبحث عنه، مثلاً «هدية لأمي بأقل من 30»، وسأجده لك في KINAN.';
 
   @override
   String get assistantHint => 'اكتب رسالة';
@@ -1440,7 +1481,8 @@ class AppLocalizationsAr extends AppLocalizations {
   String get photoGallery => 'اختيار من المعرض';
 
   @override
-  String get photoCameraUnavailable => 'الكاميرا غير متاحة على هذا الجهاز. اختر صورة من المعرض بدلاً من ذلك.';
+  String get photoCameraUnavailable =>
+      'الكاميرا غير متاحة على هذا الجهاز. اختر صورة من المعرض بدلاً من ذلك.';
 
   @override
   String get photoEmpty => 'لا توجد منتجات مطابقة';
@@ -1470,7 +1512,7 @@ class AppLocalizationsAr extends AppLocalizations {
   String get reqVariant => 'المقاس أو اللون أو الخيار';
 
   @override
-  String get reqNotes => 'ملاحظات لكنان (اختياري)';
+  String get reqNotes => 'ملاحظات لـ Kinan (اختياري)';
 
   @override
   String get reqList => 'طلباتك';
@@ -1479,7 +1521,7 @@ class AppLocalizationsAr extends AppLocalizations {
   String get reqEmpty => 'لا توجد طلبات بعد';
 
   @override
-  String get reqWait => 'بانتظار سعر كنان';
+  String get reqWait => 'بانتظار سعر Kinan';
 
   @override
   String get reqReady => 'السعر جاهز';
@@ -1503,11 +1545,49 @@ class AppLocalizationsAr extends AppLocalizations {
   String get footerCatalog => 'الكتالوج';
 
   @override
-  String get footerAbout => 'عن كنان';
+  String get footerAbout => 'عن Kinan';
 
   @override
   String get footerSeller => 'شروط البائع';
 
   @override
   String get pushChoice => 'الإشعارات';
+
+  @override
+  String get onboardingSkip => 'تخطٍّ';
+
+  @override
+  String get onboardingNext => 'التالي';
+
+  @override
+  String get onboardingStart => 'ابدأ التسوق';
+
+  @override
+  String get onboardingDdpTitle => 'الرسوم مشمولة حيث يُشار إليها';
+
+  @override
+  String get onboardingDdpBody =>
+      'المنتجات التي تحمل شارة DDP تعرض السعر الكامل عند الدفع — الضرائب والجمارك مشمولة، ولا رسوم عند التسليم.';
+
+  @override
+  String get onboardingCartTitle => 'سلة واحدة لعدة متاجر';
+
+  @override
+  String get onboardingCartBody =>
+      'أضف منتجات من بائعين مختلفين وادفع مرة واحدة، ونحن نجمع شحنتك لك.';
+
+  @override
+  String get onboardingTrackTitle => 'تابع كل خطوة';
+
+  @override
+  String get onboardingTrackBody =>
+      'مدفوع، قيد الشراء، في مستودعنا، تم الشحن، خرج للتوصيل، تم التسليم — تعرف دائمًا أين طلبك.';
+
+  @override
+  String onboardingProgress(int current, int total) {
+    return 'الخطوة $current من $total';
+  }
+
+  @override
+  String get signInGuestTrack => 'تتبّع طلبًا دون تسجيل الدخول';
 }

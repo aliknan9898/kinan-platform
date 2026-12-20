@@ -8,28 +8,43 @@
 <script src="/assets/i18n-staff.js"></script>
 <link rel="stylesheet" href="/assets/fonts.css">
 <link rel="stylesheet" href="/assets/kinan.css">
+<link rel="icon" href="/assets/favicon-admin-48.png" type="image/png" sizes="48x48">
+<meta name="theme-color" content="#172923">
 <style>
-main { max-width: 780px; margin: 32px auto; padding-inline: 16px; }
-form { display: grid; gap: 12px; margin-block: 18px; }
-label { display: grid; gap: 6px; }
-pre { white-space: pre-wrap; overflow-wrap: anywhere; padding: 12px; border: 1px solid #888; }
+:root { --jade: #036747; }
+.ebay-top { background: #172923; color: #fff; }
+.ebay-top .wrap { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 60px; }
+.ebay-top a { color: #fff; text-decoration: none; display: inline-flex; align-items: center; gap: 8px; min-height: 44px; font-weight: 700; }
+.ebay-top img { border-radius: 8px; background: #fff; }
+main { max-width: 820px; margin: 24px auto 48px; padding-inline: 16px; display: grid; gap: 16px; }
+form { display: grid; gap: 12px; }
+label { display: grid; gap: 6px; font-weight: 600; }
+input { min-height: 48px; }
+.note { border-inline-start: 4px solid #ffbd00; background: #fff4cc; color: #6b4400; padding: 10px 14px; border-radius: 10px; }
+pre { white-space: pre-wrap; overflow-wrap: anywhere; margin: 0; padding: 14px; border-radius: 10px; background: #f0f3f1; border: 1px solid #dce3df; font-size: 13px; font-variant-numeric: tabular-nums; max-height: 60vh; overflow: auto; }
 </style>
 </head>
-<body><main>
-<a href="/admin#ebay">Kinan Admin</a>
-<h1>eBay Publisher</h1>
-<p>Check a listing or preview up to 10 products. Publishing requires the server's eBay publication switch.</p>
+<body>
+<header class="ebay-top"><div class="wrap">
+<a href="/admin#ebay"><img src="/assets/logo-admin.png" width="32" height="32" alt=""><span dir="ltr" data-no-tr>KINAN Admin</span></a>
+<a href="/admin#ebay">Back to Admin</a>
+</div></header>
+<main>
+<div><h1>eBay Publisher</h1>
+<p class="note">Check a listing or preview up to 10 products. Publishing requires the server's eBay publication switch.</p></div>
+<section class="panel stack"><h2>One product</h2>
 <form id="single">
 <label>Kinan listing ID <input name="id" required maxlength="80" pattern="[A-Za-z0-9_\-]+"></label>
 <div class="row"><button class="btn" type="submit" value="validate">Validate product</button>
 <button class="btn ghost" type="submit" value="publish">Publish product</button></div>
-</form>
+</form></section>
+<section class="panel stack"><h2>A batch</h2>
 <form id="batch">
 <label>Batch size <input type="number" name="limit" min="1" max="10" value="5" required></label>
 <div class="row"><button class="btn" type="submit" value="preview">Preview batch</button>
 <button class="btn ghost" type="submit" value="publish">Publish batch</button></div>
-</form>
-<h2>Result</h2><pre id="result" aria-live="polite">Ready.</pre>
+</form></section>
+<section class="panel stack"><h2>Result</h2><pre id="result" aria-live="polite">Ready.</pre></section>
 <script>
 'use strict';
 const base = '/api/admin/ebay';

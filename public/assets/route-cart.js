@@ -12,8 +12,9 @@ function freeBar(items, byId) {
   return `<div class="freebar ${pct >= 100 ? 'done' : ''}"><div class="fbtext">${pct >= 100 ? `🎉 ${KinanLang.t('Free delivery on items from European warehouses')}` : `🚚 ${KinanLang.t('Add')} <b>${money(over - sub, cur)}</b> ${KinanLang.t('more for free delivery on items from European warehouses')}`}</div><div class="fbtrack"><span style="width:${pct}%"></span></div></div>`;
 }
 
-const emptyCart = () => KinanUI.renderEmpty({ icon: '🛍', title: KinanLang.t('Your cart is empty'), desc: KinanLang.t('Find something you like and add it here.'),
-  actionsHtml: `<a class="kn-btn kn-btn--primary" href="#/deals">${esc(KinanLang.t('Today’s deals'))}</a><a class="kn-btn kn-btn--secondary" href="#/saved">${esc(KinanLang.t('Saved items'))}</a><a class="kn-btn kn-btn--ghost" href="#/request">${esc(KinanLang.t('Request any product by link'))}</a>` });
+// Mockup override (design v2): "Your cart is empty — Browse products now" / «السلة فارغة — تصفّح المنتجات الآن».
+const emptyCart = () => KinanUI.renderEmpty({ icon: '🛍', title: KinanLang.t('Your cart is empty'), desc: KinanLang.t('Browse products now'),
+  actionsHtml: `<a class="kn-btn kn-btn--primary" href="#/" data-empty-browse>${esc(KinanLang.t('Browse products'))}</a><a class="kn-btn kn-btn--secondary" href="#/deals">${esc(KinanLang.t('Today’s deals'))}</a><a class="kn-btn kn-btn--secondary" href="#/saved">${esc(KinanLang.t('Saved items'))}</a><a class="kn-btn kn-btn--ghost" href="#/request">${esc(KinanLang.t('Request any product by link'))}</a>` });
 
 async function cart() {
   const v = $('#view'); await Cart.migrate(); let items = Cart.get();
@@ -75,6 +76,8 @@ async function cart() {
     const ct = quotedSub + q.fee - bd - cs;
     $('#ctot').innerHTML = `${money(ct, cur)}${localPrice(ct) ? `<div class="lp" style="font-weight:400">${localPrice(ct)}</div>` : ''}`;
     const bt = $('#cbartot'); if (bt) bt.textContent = money(ct, cur);
+    // DDP badge only when the quote says duties and taxes are included (design v2: product, cart and checkout)
+    if (q.taxes_included) $('#ctot').parentElement.insertAdjacentHTML('afterend', `<div class="cart-ddp"><span class="ddp" data-ddp>${esc(KinanLang.t('DDP · Duties included'))}</span></div>`);
   }).catch(() => {});
   $('#cartcc')?.addEventListener('click', () => countrySelector());
   const upd = (i, q) => { if (q <= 0) { takeOut(i, 'Removed from your cart'); return; } const c = Cart.get(); c[i].qty = Math.min(q, items[i].max || 999); Cart.set(c); cart(); };

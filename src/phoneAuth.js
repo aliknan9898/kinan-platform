@@ -54,7 +54,7 @@ async function checkTwilio(phone, code) {
 }
 async function sendBrevo(phone, code, lang) {
   const b = brevo();
-  const content = lang === 'ar' ? `رمز الدخول إلى كنان: ${code}\nصالح 10 دقائق. لا تشاركه مع أحد.` : `Your Kinan sign-in code: ${code}\nValid for 10 minutes. Do not share it.`;
+  const content = lang === 'ar' ? `رمز الدخول إلى Kinan: ${code}\nصالح 10 دقائق. لا تشاركه مع أحد.` : `Your Kinan sign-in code: ${code}\nValid for 10 minutes. Do not share it.`;
   const r = await fetch('https://api.brevo.com/v3/transactionalSMS/sms', {
     method: 'POST', signal: AbortSignal.timeout(15000), headers: { 'api-key': b.key, 'Content-Type': 'application/json', accept: 'application/json' },
     body: JSON.stringify({ sender: b.sender, recipient: phone.replace('+', ''), content, type: 'transactional' })

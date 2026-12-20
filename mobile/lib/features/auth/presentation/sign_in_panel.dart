@@ -124,7 +124,7 @@ class _SignInPanelState extends ConsumerState<SignInPanel> {
     final openSite = ref.read(openSitePageProvider);
     final busy = _busy != _Busy.none;
     String? need(String? v) => (v ?? '').trim().isEmpty ? t.fieldRequired : null;
-    final link = TextStyle(color: k.jade, decoration: TextDecoration.underline);
+    final link = TextStyle(color: k.jadeText, decoration: TextDecoration.underline);
 
     // .auth: a centred 420px card.
     return Center(
@@ -259,6 +259,13 @@ class _SignInPanelState extends ConsumerState<SignInPanel> {
                           ),
                         ),
                       ),
+                    // A19: a guest can follow an order with its number and e-mail, no account needed.
+                    TextButton(
+                      key: const Key('signin.guestTrack'),
+                      style: TextButton.styleFrom(minimumSize: const Size.fromHeight(48), foregroundColor: k.jadeText),
+                      onPressed: () => Navigator.of(context).pushNamed('/track'),
+                      child: Text(t.signInGuestTrack),
+                    ),
                   ],
                 ),
               ),

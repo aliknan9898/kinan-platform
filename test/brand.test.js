@@ -15,7 +15,7 @@ function pngSize(file) {
 }
 
 test('logo artwork exists for the main and seller apps', () => {
-  for (const f of ['assets/logo-main.png', 'assets/logo-seller.png', 'assets/favicon-48.png', 'assets/favicon-seller-48.png']) {
+  for (const f of ['assets/logo-main.png', 'assets/logo-seller.png', 'assets/logo-admin.png', 'assets/favicon-48.png', 'assets/favicon-seller-48.png', 'assets/favicon-admin-48.png']) {
     const [w, h] = pngSize(f);
     assert.strictEqual(w, h, `${f} is square`);
   }
@@ -29,8 +29,8 @@ test('web manifests reference icons that exist with the declared size', () => {
       const [w, h] = pngSize(ic.src.replace(/^\//, ''));
       assert.strictEqual(`${w}x${h}`, ic.sizes, `${app}: ${ic.src}`);
     }
-    const seller = app === 'seller';
-    assert.ok(m.icons.every((ic) => ic.src.includes('seller') === seller), `${app} uses the ${seller ? 'purple' : 'emerald'} icons`);
+    const own = { seller: 'seller', admin: 'admin', warehouse: 'admin' }[app]; // the warehouse wears the Admin artwork (design tokens logoMapping)
+    assert.ok(m.icons.every((ic) => (own ? ic.src.includes(own) : !/seller|admin/.test(ic.src))), `${app} uses the ${own || 'emerald'} icons`);
   }
 });
 
@@ -41,8 +41,9 @@ test('pages use the new artwork and no longer link the retired SVG mark', () => 
     assert.ok(!html.includes('M20 15h8v14l13-14h10'), `${page} still draws the old K`);
   }
   assert.match(read('seller.html'), /rel="icon" href="\/assets\/(favicon-seller-48|icon-seller-192)\.png"/);
-  assert.match(read('admin.html'), /logo-main\.png/);
-  assert.match(read('warehouse.html'), /logo-main\.png/);
+  assert.match(read('admin.html'), /logo-admin\.png/, 'Admin uses its own graphite bag');
+  assert.match(read('admin.html'), /rel="icon" href="\/assets\/favicon-admin-48\.png"/);
+  assert.match(read('warehouse.html'), /logo-admin\.png/, 'the warehouse uses the Admin graphite bag');
 });
 
 test('brand helper picks the seller artwork only for the seller apps', () => {
@@ -79,7 +80,7 @@ test('emails use the app colour and the KINAN name', () => {
   const shop = m.layout({ title: 'Hi', button: { text: 'Go', url: 'https://kinan.shop' }, app: 'shop' });
   const seller = m.layout({ title: 'Hi', button: { text: 'Go', url: 'https://kinan.shop/seller' }, app: 'seller' });
   assert.ok(!/#0e7c66|#141b3a/.test(shop + seller), 'old colours gone');
-  assert.match(shop, /#036747/); assert.match(seller, /#4b319b/); assert.match(shop, />KINAN</);
+  assert.match(shop, /#036747/); assert.match(seller, /#48278C/); assert.match(shop, />KINAN</);
 });
 
 test('supplier branding is confined to adding a product in the seller UI', async () => {

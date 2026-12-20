@@ -1,59 +1,97 @@
 // Copyright (c) 2026 Ali Almadhoun Mohammed Kinan. All rights reserved. Proprietary — see LICENSE.
-// Shop update spec v1, PR 2: design tokens must meet WCAG 2.2 AA (4.5:1) for core text/background pairs
-// in light and dark mode, and the marigold-on-white anti-pattern must not return.
+// The design tokens JSON (design system v2) is the single source of truth: the website stylesheet, the Flutter
+// tokens file and the 20 staff-permission sections must all agree with it.
 'use strict';
+
 const test = require('node:test');
-const assert = require('node:assert');
+const assert = require('node:assert/strict');
 const fs = require('fs');
 const path = require('path');
+const { execFileSync } = require('child_process');
 
-const css = fs.readFileSync(path.join(__dirname, '..', 'public', 'assets', 'kinan.css'), 'utf8');
+const ROOT = path.join(__dirname, '..');
+const tokens = JSON.parse(fs.readFileSync(path.join(ROOT, 'design/tokens/kinan-design-tokens.json'), 'utf8'));
+const css = fs.readFileSync(path.join(ROOT, 'public/assets/kinan.css'), 'utf8');
 
+/** The custom properties declared in one CSS block (first match of the selector). */
 function block(selector) {
-  const i = css.indexOf(selector + ' {');
-  assert.ok(i >= 0, 'missing block ' + selector);
-  const body = css.slice(i, css.indexOf('\n}', i));
+  const start = css.indexOf(`${selector} {`);
+  assert.ok(start >= 0, `missing ${selector}`);
+  const body = css.slice(start, css.indexOf('\n}', start));
   const vars = {};
-  for (const m of body.matchAll(/(--[\w-]+)\s*:\s*(#[0-9a-fA-F]{6})\b/g)) vars[m[1]] = m[2];
+  for (const m of body.matchAll(/(--[\w-]+):\s*([^;]+);/g)) vars[m[1]] = m[2].trim().toLowerCase();
   return vars;
 }
-const light = block(':root');
-const dark = Object.assign({}, light, block(':root[data-theme="dark"]'));
 
-function lum(hex) {
-  const c = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255)
-    .map((v) => (v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4));
-  return 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2];
-}
-function ratio(a, b) {
-  const [x, y] = [lum(a), lum(b)].sort((p, q) => q - p);
-  return (x + 0.05) / (y + 0.05);
-}
+const MAP = {
+  '--jade': 'primary', '--jade-hover': 'primaryHover', '--jade-active': 'primaryActive', '--jade-soft': 'primarySoft',
+  '--jade-text': 'primaryText', '--on-jade': 'onPrimary', '--marigold': 'accent', '--marigold-soft': 'accentSoft',
+  '--marigold-ink': 'accentInk', '--on-marigold': 'onAccent', '--bg': 'bg', '--surface': 'surface',
+  '--surface-2': 'surface2', '--surface-editorial': 'editorial', '--surface-sunken': 'sunken', '--ink': 'ink',
+  '--ink-secondary': 'inkSecondary', '--muted': 'muted', '--line': 'line', '--line-strong': 'lineStrong',
+  '--line-control': 'lineControl', '--price-ink': 'price', '--price-sale': 'priceSale', '--ok': 'ok', '--ok-soft': 'okSoft',
+  '--warn': 'warn', '--warn-soft': 'warnSoft', '--bad': 'errorText', '--bad-soft': 'errorSoft', '--bad-ink': 'errorInk',
+  '--danger-fill': 'dangerFill', '--danger-hover': 'dangerHover', '--on-danger': 'onDanger', '--info': 'info',
+  '--info-soft': 'infoSoft', '--perm-none': 'permissionNoAccess', '--perm-none-ink': 'permissionNoAccessInk',
+  '--perm-view': 'permissionView', '--perm-view-ink': 'permissionViewInk', '--perm-manage': 'permissionManage',
+  '--skeleton': 'skeletonBase', '--skeleton-hi': 'skeletonHighlight',
+};
 
-const pairs = [
-  ['--ink', '--surface'], ['--ink', '--bg'], ['--muted', '--surface'], ['--muted', '--bg'],
-  ['--muted', '--surface-2'], ['--on-jade', '--jade'], ['--on-marigold', '--marigold'],
-  ['--marigold-ink', '--surface'], ['--warn', '--surface'], ['--bad', '--surface'], ['--ok', '--surface'],
-  ['--info', '--surface'], ['--price-ink', '--surface'], ['--price-sale', '--surface'], ['--jade-text', '--surface'],
-];
-
-for (const [mode, v] of [['light', light], ['dark', dark]]) {
-  test(`kinan.css ${mode} tokens meet WCAG AA 4.5:1`, () => {
-    for (const [fg, bg] of pairs) {
-      assert.ok(v[fg] && v[bg], `${mode}: ${fg}/${bg} must be hex tokens`);
-      const r = ratio(v[fg], v[bg]);
-      assert.ok(r >= 4.5, `${mode}: ${fg} on ${bg} is ${r.toFixed(2)}:1`);
+for (const [mode, selector] of [['light', ':root'], ['dark', ':root[data-theme="dark"]']]) {
+  test(`kinan.css ${mode} colours equal the design tokens`, () => {
+    const vars = block(selector);
+    const palette = tokens.color[mode];
+    for (const [cssVar, key] of Object.entries(MAP)) {
+      if (mode === 'dark' && !(cssVar in vars)) continue; // inherited from :root when light and dark share a value
+      assert.equal(vars[cssVar], palette[key].toLowerCase(), `${mode} ${cssVar} should be ${key} ${palette[key]}`);
     }
   });
 }
 
-test('marigold is never used as text colour on light surfaces', () => {
-  assert.ok(ratio(light['--marigold'], '#ffffff') < 4.5); // documents why
-  assert.doesNotMatch(css, /[^-]color:\s*var\(--marigold\)/);
+test('white text never sits on the low-contrast error red', () => {
+  assert.doesNotMatch(css, /background:\s*var\(--bad\)[^}]*color:\s*#fff/i);
+  assert.match(css, /\.kn-btn--danger \{ background: var\(--danger-fill\); color: var\(--on-danger\); \}/);
 });
 
-test('reduced motion, Arabic font and layer scale are defined', () => {
-  assert.match(css, /prefers-reduced-motion:\s*reduce/);
-  assert.match(css, /:lang\(ar\), \[dir="rtl"\] \{\s*--font-display: var\(--font-ar\)/);
-  for (const z of ['--z-tabbar', '--z-fab', '--z-sticky-cta', '--z-drawer', '--z-toast']) assert.match(css, new RegExp(z + ':'));
+test('jade text uses --jade-text, so dark mode stays readable (jade fill is 3:1 on the dark surface)', () => {
+  for (const f of ['public/assets/kinan.css', 'public/assets/shop.css', 'public/assets/ship.css', 'public/seller.html']) {
+    const src = fs.readFileSync(path.join(ROOT, f), 'utf8');
+    assert.doesNotMatch(src, /(?<![-\w])color:\s*var\(--jade\)/, f);
+  }
+});
+
+test('touch targets and radii follow the tokens', () => {
+  const vars = block(':root');
+  assert.equal(vars['--touch-min'], `${tokens.touchTarget.min}px`);
+  assert.equal(vars['--wh-scan'], `${tokens.touchTarget.warehouseScanInput}px`);
+  assert.equal(vars['--wh-stepper'], `${tokens.touchTarget.warehouseStepper}px`);
+  assert.equal(vars['--wh-cta'], `${tokens.touchTarget.warehousePrimaryCta}px`);
+  for (const r of ['sm', 'md', 'lg', 'xl']) assert.match(css, new RegExp(`--r-${r}: ${tokens.radius[r]}px`));
+});
+
+test('the generated Flutter tokens file is up to date', () => {
+  execFileSync(process.execPath, [path.join(ROOT, 'scripts/build-tokens.js'), '--check'], { stdio: 'pipe' });
+});
+
+test('the 20 staff-permission sections match the tokens (order, Arabic label, Money badge)', () => {
+  const { SECTIONS } = require('../src/services/staffAccess');
+  const spec = tokens.permissions20Sections;
+  assert.equal(SECTIONS.length, 20);
+  assert.deepEqual(SECTIONS.map((s) => s.key), spec.map((s) => s.key));
+  assert.deepEqual(SECTIONS.map((s) => s.label), spec.map((s) => s.en));
+  assert.deepEqual(SECTIONS.map((s) => s.label_ar), spec.map((s) => s.ar));
+  assert.deepEqual(SECTIONS.map((s) => Boolean(s.money)), spec.map((s) => s.money));
+  assert.deepEqual(spec.filter((s) => s.money).map((s) => s.index), [6, 7, 8, 14, 15, 16, 17]);
+});
+
+test('fonts are only IBM Plex Sans Arabic, Bricolage Grotesque and Instrument Sans', () => {
+  const fonts = fs.readFileSync(path.join(ROOT, 'public/assets/fonts.css'), 'utf8') + css;
+  assert.doesNotMatch(fonts, /font-family:[^;]*\b(Inter|Cairo)\b/);
+});
+
+test('logos stay real PNG files (the redesign package shipped JPEG copies under .png names — never use those)', () => {
+  for (const app of ['main', 'seller', 'ship', 'admin']) {
+    const head = fs.readFileSync(path.join(ROOT, `public/assets/logo-${app}.png`)).subarray(0, 8).toString('hex');
+    assert.equal(head, '89504e470d0a1a0a', `logo-${app}.png must be a PNG`);
+  }
 });

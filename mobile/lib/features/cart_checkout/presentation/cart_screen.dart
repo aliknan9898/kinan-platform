@@ -209,6 +209,7 @@ class _CartBody extends ConsumerWidget {
                 ),
                 strong: true,
               ),
+              if (e != null && (e.ddp || e.taxesIncluded)) const Padding(padding: EdgeInsetsDirectional.only(top: 10), child: DdpNote()),
               if (e != null && e.groups.isNotEmpty) _DeliveryGroups(estimate: e, lines: lines),
               if (blocked)
                 Container(

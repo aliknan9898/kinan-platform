@@ -1,0 +1,24 @@
+﻿Requirement_ID,Category,Item,Brief_Ref,Included_In_Bundle,Status,Notes
+BRAND-LOGOS,Brand,4 exact unaltered logos (main/seller/ship/admin),§2,01_logos_exact_original/,Complete,SHA-256 verified byte-for-byte
+BRAND-JADE,Brand,Jade resolution (#016744 logo bag vs #036747 UI),§2,KINAN_DESIGN_TOKENS.json,Complete,Logo untouched; UI primary #036747
+BRAND-FONTS,Brand,"IBM Plex Sans Arabic, Bricolage Grotesque, Instrument Sans only",§2,KINAN_DESIGN_TOKENS.json + Board 01,Complete,Inter/Cairo removed
+A11Y-WCAG,Accessibility,"WCAG 2.2 AA Light+Dark, #c0261d danger, #7a8982/#6b8279 borders",§2,KINAN_DESIGN_TOKENS.json,Complete,31/31 contrast pairs verified programmatically
+AUTH-OWNER-4APPS,Auth,Unified owner sign-in `OWNER_EMAIL` across 4 apps,Owner Request,00_START_HERE + Handoff MD,Spec Ready — ChatGPT Decides Impl,Server-side OWNER_EMAIL env + email_verified + account linking
+SEC-STORE,Compliance,Native Shop: NO wallet/points/credit/top-ups/gift cards/subscriptions,§3.1,Brief + Tokens + Prompt,Locked Rule,Web shop shop.html only; A18 refund balance informational
+SEC-GUEST-AUTH,Auth,Guest browse/track; equal Apple+Google iOS; 3-step delete,§3.2-3.4,Boards 03-04 + Specs,Locked Rule,Stripe PaymentSheet only
+SEC-PRIVACY,Security,No supplier cost/ID to customer; warehouse address only to seller; plain text,§3.5-3.6,Brief + Specs + Boards 05/10,Locked Rule,Server-side enforcement
+I18N-RULES,i18n,No header language switcher; Western 0-9; GBP/EUR/LYD (ل.د),§1/§7,Tokens + All 10 Boards,Complete,Settings only for language switch
+DDP-MSG,Trust,Marigold DDP badge on card/PDP/cart/checkout,§1/§4,Tokens + Boards 02-04/08,Complete,9.09:1 contrast (#172923 on #ffbd00)
+TRACK-6,Tracking,Exact 6 marketplace stages; separate Ship lifecycle,§1/§4,Tokens + Boards 02/04/06,Complete,Paid->Purchasing->At warehouse->Shipped->Out for delivery->Delivered
+PERM-20,RBAC,"Exact 20 §5-E3 sections, 7 Money badges, neutral gray No access",§5-E3,Tokens + Board 10,Complete,"Rows #6,#7,#8,#14,#15,#16,#17 Money only"
+DS-BOARDS,Design System,DS01-DS05 visual boards (replaces buggy HTML/WeasyPrint drafts),§4,Boards 01-02,Complete,Old rejected drafts excluded
+A1-A20,Shop App,"Customer app (Boards show A1,A2,A7,A10,A11,A12,A14,A18,A19)",§5-A,Boards 03-04 + Brief,Core Visuals + Full Spec,"ChatGPT decides remaining secondary screens A3-A6,A8-A9,A13,A15-A17,A20"
+B1-B8,Seller App,"Seller app (Board shows B2,B4,B5,B6,B7)",§5-B,Board 05 + Brief,Core Visuals + Full Spec,"ChatGPT decides B1,B3,B8 layouts"
+C1-C7,Ship App,"Ship app (Board shows C1,C3,C4,C5)",§5-C,Board 06 + Brief,Core Visuals + Full Spec,"ChatGPT decides C2,C6,C7 layouts"
+D1-D10,Admin App,"Admin mobile app (Board shows D2,D2-Limited,D4,D9,D10)",§5-D,Board 07 + Brief,Core Visuals + Full Spec,"ChatGPT decides D1,D3,D5-D8 layouts"
+E1,Web Shop,shop.html (1440 Light/Dark + 390 Mobile) + web-only wallet/points/gift cards,§5-E1,Board 08 + Brief,Core Visuals + Full Spec,Check mockup warnings
+E2,Web Public/Legal,"about*, partners, carriers, catalogue, download, reset, delete, ship*, legal/*",§5-E2,Board 08 + Brief,Core Visuals + Full Spec,4 exact logos on download.html
+E3,Web Admin,admin.html 6 groups (41 sections) + 7 Smart Import tabs + admin-ebay + ERP,§5-E3,Boards 09-10 + Brief,Core Visuals + Full Spec,All 20 permissions listed verbatim
+E4,Web Seller Center,seller.html desktop + Taobao/AliExpress + eBay orders,§5-E4,Board 10 + Brief,Core Visuals + Full Spec,Standalone page required
+E5,Web Warehouses,warehouse.html (China 1280x800 gloved) + warehouse-libya.html (Libya),§5-E5,Board 10 + Brief,Core Visuals + Full Spec,"72dp scan, 64dp stepper, 68dp CTA, camera fallback"
+KEY-52,Key Variants,13 key screens x 4 (AR/EN x Light/Dark) = 52 standalone renders,§6,Partial (10 summary boards),Partial — Delegated,ChatGPT derives remaining individual Dark/LTR variants in code from tokens

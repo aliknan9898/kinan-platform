@@ -33,6 +33,7 @@ void main() {
                 'images': ['https://img/x.jpg'],
                 'shop': {'name': 'Shop'},
                 'rating': 4.5,
+                'taxes_included': true,
               },
               {'id': 'l2', 'title': 'Mug', 'currency': 'usd', 'min_price': 7, 'images': []},
             ],
@@ -50,6 +51,8 @@ void main() {
     expect(page.items.first.shopName, 'Shop');
     expect(page.items.last.imageUrl, isNull);
     expect(page.items.last.titleFor('ar'), 'Mug');
+    expect(page.items.first.taxesIncluded, isTrue, reason: 'DDP badge only where the backend says duties are included');
+    expect(page.items.last.taxesIncluded, isFalse);
   });
 
   test('product: variants with stock, availability in the country; fx rates from config/public', () async {

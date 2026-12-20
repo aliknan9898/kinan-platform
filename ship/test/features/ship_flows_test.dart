@@ -134,7 +134,10 @@ void main() {
 
     await _tap(tester, const Key('status.demoPay'));
     expect(find.text('Paid'), findsWidgets);
-    expect(find.byKey(const Key('status.step.1.done')), findsOneWidget);
+    // C5: the Ship lifecycle — paid is the first of its six stages; the label comes once the carrier is booked.
+    expect(find.byKey(const Key('tracking.step.0.done.current')), findsOneWidget);
+    expect(find.byKey(const Key('tracking.step.1')), findsOneWidget);
+    expect(find.text('Booked & paid'), findsOneWidget);
     await _tap(tester, const Key('status.label.print'));
     expect(app.shared, ['Kinan-Ship-label-KS-1001.pdf']);
   });

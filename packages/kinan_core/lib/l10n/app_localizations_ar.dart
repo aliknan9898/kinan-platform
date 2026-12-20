@@ -26,4 +26,14 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get qtyMore => 'زيادة';
+
+  @override
+  String get noAccessTitle => 'لا يوجد لديك وصول لهذا القسم';
+
+  @override
+  String get noAccessBody =>
+      'اطلب من المالك منحك الصلاحية إذا كنت تحتاجها لعملك.';
+
+  @override
+  String get noAccessBack => 'العودة إلى أقسامي';
 }

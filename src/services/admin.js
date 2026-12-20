@@ -15,6 +15,8 @@ function overview() {
   const paid = all.filter((o) => !['pending_payment', 'cancelled'].includes(o.status));
   const since = Date.now() - 30 * DAY;
   const recent = paid.filter((o) => (o.paid_at || o.created_at) >= since);
+  // The 30 days before, for the "+x% vs the previous 30 days" figure on the Admin app's overview
+  const previous = paid.filter((o) => { const at = o.paid_at || o.created_at; return at >= since - 30 * DAY && at < since; });
   const led = db.ledger.peek((l) => l.status !== 'void');
   const byStatus = {};
   for (const o of all) byStatus[o.status] = (byStatus[o.status] || 0) + 1;
@@ -80,6 +82,7 @@ function overview() {
     currency: config.currency,
     kpis: {
       revenue_30d: money(recent.reduce((a, o) => a + o.total, 0)),
+      revenue_prev_30d: money(previous.reduce((a, o) => a + o.total, 0)),
       orders_30d: recent.length,
       commission_total: money(led.reduce((a, l) => a + l.commission, 0)),
       payable_to_sellers: money(db.sellers.peek().reduce((a, x) => { const b = require('./money').sellerBalance(x.id); return a + b.available + b.requested; }, 0)),

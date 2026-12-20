@@ -1,11 +1,5 @@
 (() => {
   const current = new URL(window.location.href);
-  // URL fragments never reach the server. Keep older shop bookmarks working.
-  if (current.pathname === '/' && current.hash.startsWith('#/')) {
-    current.pathname = '/shop';
-    window.location.replace(current.href);
-    return;
-  }
 
   // The phone's language, unless one was chosen in the Settings of a Kinan app on this device.
   let saved = null;

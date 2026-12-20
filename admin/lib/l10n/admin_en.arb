@@ -1,0 +1,318 @@
+{
+  "@@locale": "en",
+  "appTitle": "KINAN Admin",
+  "configError": "This build is misconfigured. Install the official KINAN Admin app.",
+  "staffSignIn": "Team sign in",
+  "staffOnly": "For the KINAN owner and team. The owner signs in with Google; employees with the email and password the owner gave them.",
+  "continueWithGoogle": "Continue with Google",
+  "googleWaiting": "Finish signing in with Google in your browser, then come back here.",
+  "orEmail": "or with email",
+  "email": "Email",
+  "password": "Password",
+  "signIn": "Sign in",
+  "notStaff": "This account has no access to KINAN Admin. Use the account the owner set up for you.",
+  "tabHome": "Home",
+  "tabStaff": "Staff",
+  "tabSettings": "Settings",
+  "roleOwner": "Owner",
+  "roleLimited": "Limited access",
+  "roleStaff": "Team",
+  "revenue30d": "Revenue · last 30 days",
+  "changeVsPrevious": "{change} vs the previous 30 days",
+  "@changeVsPrevious": {
+    "placeholders": {
+      "change": {
+        "type": "String"
+      }
+    }
+  },
+  "activeOrders": "Active orders",
+  "orders30d": "Orders · 30 days",
+  "pendingProducts": "Products to review",
+  "activeSellers": "Active sellers",
+  "dailyRevenue": "Daily revenue · 14 days",
+  "dailyRevenueSummary": "Daily revenue chart: {total} over {days} days",
+  "@dailyRevenueSummary": {
+    "placeholders": {
+      "total": {
+        "type": "String"
+      },
+      "days": {
+        "type": "int"
+      }
+    }
+  },
+  "needsAttention": "Needs attention",
+  "nothingNeedsAttention": "Nothing needs attention right now.",
+  "limitedNote": "Only the sections you are allowed to use are shown.",
+  "mySections": "My sections",
+  "noSectionsYet": "No sections yet",
+  "askOwner": "Ask the owner to give you access to the sections you need for your work.",
+  "money": "Money",
+  "noAccess": "No access",
+  "view": "View",
+  "manage": "Manage",
+  "searchStaff": "Search by name or email",
+  "noEmployees": "No employees yet",
+  "noEmployeesBody": "Add employees in Admin on the website (Staff & activity); they appear here.",
+  "online": "Online",
+  "offline": "Offline",
+  "suspended": "Suspended",
+  "moneyGrantTitle": "Give access to a Money section?",
+  "moneyGrantBody": "“{section}” moves or reveals money. Give it only to someone you trust with it.",
+  "@moneyGrantBody": {
+    "placeholders": {
+      "section": {
+        "type": "String"
+      }
+    }
+  },
+  "cancel": "Cancel",
+  "grant": "Give access",
+  "saved": "Saved",
+  "accountActive": "Account active",
+  "activeBody": "Can sign in and use the sections below.",
+  "suspendedBody": "Suspended: signed out everywhere and cannot sign in.",
+  "sectionAccess": "Section access",
+  "sectionAccessBody": "Nothing is given by default. View reads a section; Manage also acts in it.",
+  "fixedRoleBody": "This team member has a fixed role from before per-section access; change it on the website.",
+  "saveChanges": "Save changes",
+  "activityLog": "Activity log",
+  "noActivity": "No activity yet.",
+  "preferences": "Preferences",
+  "language": "Language",
+  "theme": "Appearance",
+  "light": "Light",
+  "dark": "Dark",
+  "signedInAs": "Signed in as {email}",
+  "@signedInAs": {
+    "placeholders": {
+      "email": {
+        "type": "String"
+      }
+    }
+  },
+  "signOut": "Sign out",
+  "legal": "Legal",
+  "privacy": "Privacy",
+  "secOverview": "Overview",
+  "secNotifications": "Notifications",
+  "secTasks": "Tasks",
+  "secExceptions": "Exceptions",
+  "secOrders": "Orders",
+  "secProcurement": "Buying orders from suppliers",
+  "secCancellations": "Cancel and refund orders",
+  "secReturns": "Returns",
+  "secRequests": "Item requests",
+  "secReviews": "Reviews",
+  "secListings": "Product review",
+  "secSellers": "Sellers and identity checks",
+  "secUsers": "Users list",
+  "secWallets": "Customer wallets",
+  "secPayouts": "Seller withdrawals",
+  "secReports": "Reports and ledger",
+  "secCoupons": "Discount codes",
+  "secDeals": "Deals and campaigns",
+  "secDeliveryAudit": "Delivery audit",
+  "secActivity": "Customer and seller activity log",
+  "tabOrders": "Orders",
+  "tabInbox": "Inbox",
+  "tabMore": "More",
+  "filterAll": "All",
+  "statusPaid": "Paid",
+  "statusProcuring": "Buying",
+  "statusAttention": "Needs attention",
+  "statusShipped": "Shipped",
+  "statusDelivered": "Delivered",
+  "statusCancelled": "Cancelled",
+  "noOrders": "No orders here",
+  "noOrdersBody": "Orders with this status will show here.",
+  "itemsCount": "{count, plural, =1{1 item} other{{count} items}}",
+  "@itemsCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "testPayment": "Test payment",
+  "orderItems": "Items",
+  "subtotal": "Subtotal",
+  "shipping": "Shipping",
+  "total": "Total",
+  "deliverTo": "Deliver to",
+  "subOrders": "By shop",
+  "history": "History",
+  "websiteOnlyNote": "Cancelling, refunding, buying from suppliers and paying sellers stay on the website until the owner approves them in the app.",
+  "openOnWebsite": "Open on the website",
+  "notificationsTitle": "Notifications",
+  "exceptionsTitle": "Exceptions",
+  "tasksTitle": "Tasks",
+  "unreadCount": "{count, plural, =0{All read} =1{1 unread} other{{count} unread}}",
+  "@unreadCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "markAllRead": "Mark all read",
+  "noNotifications": "No notifications",
+  "critical": "Critical",
+  "warning": "Warning",
+  "noExceptions": "Nothing is stuck",
+  "noExceptionsBody": "Failed purchases, stuck orders and warehouse problems show here.",
+  "exceptionsSummary": "{total} open · {urgent} urgent",
+  "@exceptionsSummary": {
+    "placeholders": {
+      "total": {
+        "type": "int"
+      },
+      "urgent": {
+        "type": "int"
+      }
+    }
+  },
+  "urgent": "Urgent",
+  "assignedTo": "Assigned to {name}",
+  "@assignedTo": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "taskPending": "To do",
+  "taskInProgress": "In progress",
+  "taskBlocked": "Blocked",
+  "taskCompleted": "Done",
+  "priorityHigh": "High",
+  "priorityMedium": "Medium",
+  "priorityLow": "Low",
+  "overdue": "Overdue",
+  "newTask": "New task",
+  "taskTitle": "What needs doing",
+  "create": "Create",
+  "taskStart": "Start",
+  "taskDone": "Mark done",
+  "noTasks": "No open tasks",
+  "noTasksBody": "Tasks you add, and ones made from exceptions, show here.",
+  "approvalsTitle": "Approvals",
+  "waitingReview": "{count, plural, =1{1 product waiting for review} other{{count} products waiting for review}}",
+  "@waitingReview": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "noApprovals": "Nothing to approve",
+  "noApprovalsBody": "Products sellers submit for review show here.",
+  "variantsCount": "{count, plural, =1{1 variant} other{{count} variants}}",
+  "@variantsCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "marginPct": "Lowest margin {pct}",
+  "@marginPct": {
+    "placeholders": {
+      "pct": {
+        "type": "String"
+      }
+    }
+  },
+  "approve": "Approve",
+  "reject": "Reject",
+  "approveTitle": "Publish this product?",
+  "approveBody": "“{title}” goes live in the shop for customers.",
+  "@approveBody": {
+    "placeholders": {
+      "title": {
+        "type": "String"
+      }
+    }
+  },
+  "approved": "Approved and published",
+  "rejectTitle": "Reject this product",
+  "rejectReason": "Reason",
+  "rejectReasonHelp": "The seller reads this to fix the product.",
+  "rejected": "Rejected; the seller was told why",
+  "returnsTitle": "Returns",
+  "noReturns": "No returns",
+  "returnRequested": "Waiting for a decision",
+  "returnApproved": "Approved",
+  "returnRejected": "Rejected",
+  "returnRefunding": "Refunding",
+  "returnRefunded": "Refunded",
+  "requestsTitle": "Item requests",
+  "noRequests": "No item requests",
+  "untitledRequest": "Product request",
+  "requestNew": "New",
+  "requestQuoted": "Price sent",
+  "requestListed": "In the shop",
+  "requestDeclined": "Declined",
+  "requestAccepted": "Accepted",
+  "ourReply": "Our reply: {reply}",
+  "@ourReply": {
+    "placeholders": {
+      "reply": {
+        "type": "String"
+      }
+    }
+  },
+  "qtyCount": "Qty {count}",
+  "@qtyCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "answer": "Answer",
+  "replyToCustomer": "Reply to the customer",
+  "replyHelp": "Prices are quoted on the website.",
+  "declineRequest": "Decline this request",
+  "send": "Send",
+  "moneyTitle": "Money",
+  "ledgerTitle": "Ledger",
+  "ledgerBalanced": "Balanced",
+  "ledgerUnbalanced": "Not balanced",
+  "debits": "Debits",
+  "credits": "Credits",
+  "postings": "Postings",
+  "pendingPurchaseApprovals": "{count, plural, =1{1 supplier purchase waits for the owner} other{{count} supplier purchases wait for the owner}}",
+  "@pendingPurchaseApprovals": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "withdrawalsTitle": "Seller withdrawals",
+  "noWithdrawalsWaiting": "No withdrawals waiting",
+  "withdrawalsWaiting": "{count} waiting · {amount}",
+  "@withdrawalsWaiting": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "netAfterFee": "Net {amount}",
+  "@netAfterFee": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "payoutRequested": "Waiting",
+  "payoutPaid": "Paid",
+  "payoutRejected": "Refused"
+}

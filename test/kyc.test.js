@@ -92,7 +92,7 @@ test('emails and notifications follow the person’s app language', async () => 
   const res = await fetch(`${base}/api/auth/register`, { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Kinan-Lang': 'ar' }, body: JSON.stringify({ role: 'buyer', email: 'ar@x.com', password: 'buyerpass1', name: 'Huda' }) });
   assert.strictEqual(res.status, 201);
   assert.strictEqual(db.users.find((u) => u.email === 'ar@x.com').lang, 'ar');
-  assert.strictEqual(db.mail.find((m) => m.to === 'ar@x.com').subject, 'أهلاً بك في كنان 🎁');
+  assert.strictEqual(db.mail.find((m) => m.to === 'ar@x.com').subject, 'أهلاً بك في Kinan 🎁');
   // English phone → English only
   await fetch(`${base}/api/auth/register`, { method: 'POST', headers: { 'Content-Type': 'application/json', 'Accept-Language': 'en-GB,en;q=0.9' }, body: JSON.stringify({ role: 'buyer', email: 'en@x.com', password: 'buyerpass1', name: 'Tom' }) });
   assert.strictEqual(db.mail.find((m) => m.to === 'en@x.com').subject, 'Welcome to Kinan 🎁');
