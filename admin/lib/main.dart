@@ -5,6 +5,7 @@ import 'package:kinan_core/core/config/app_config.dart';
 import 'package:kinan_core/core/error/api_exception.dart';
 import 'package:kinan_core/core/theme/app_colors.dart';
 import 'package:kinan_core/core/theme/app_theme.dart';
+import 'package:kinan_core/core/ui/app_masthead.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:url_launcher/url_launcher.dart';
 
@@ -196,24 +197,10 @@ class _HomeState extends State<Home> {
                       child: Text(t('Continue with Google', 'المتابعة باستخدام Google')),
                     ),
                   ] else ...[
-                    Card(
-                      color: const Color(0xff172923),
-                      child: Padding(
-                        padding: const EdgeInsets.all(22),
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              account['owner'] == true ? t('Owner', 'المالك') : t('Staff', 'موظف'),
-                              style: const TextStyle(color: Color(0xffffbd00)),
-                            ),
-                            Text(
-                              '${account['name'] ?? account['email']}',
-                              style: const TextStyle(fontSize: 24, color: Colors.white, fontWeight: FontWeight.bold),
-                            ),
-                          ],
-                        ),
-                      ),
+                    AppMasthead(
+                      KinanSurface.admin,
+                      title: "${account['name'] ?? account['email']}",
+                      subtitle: account['owner'] == true ? t('Owner', 'المالك') : t('Staff', 'موظف'),
                     ),
                     ...tiles(context, account),
                   ],
@@ -258,7 +245,22 @@ class _HomeState extends State<Home> {
       final label = section[tr(context, 'en', 'ar')] as String;
       yield ListTile(
         title: Text(label),
-        leading: Icon(section['money'] == true ? Icons.account_balance_outlined : Icons.view_list_outlined),
+        leading: CircleAvatar(
+          backgroundColor: Theme.of(context).colorScheme.surfaceContainerHighest,
+          child: Icon(switch (path) {
+            'overview' => Icons.insights,
+            'tasks' => Icons.task_alt,
+            'orders' => Icons.inventory_2_outlined,
+            'notifications' => Icons.notifications_outlined,
+            'sellers' => Icons.storefront_outlined,
+            'users' => Icons.people_outline,
+            'exceptions' => Icons.report_outlined,
+            'returns' => Icons.assignment_return_outlined,
+            'reports' => Icons.bar_chart,
+            'activity' => Icons.history,
+            _ => section['money'] == true ? Icons.account_balance_wallet_outlined : Icons.view_list_outlined,
+          }, color: Theme.of(context).colorScheme.onSurface),
+        ),
         trailing: const Icon(Icons.chevron_right),
         onTap: () => open(path, label, section['level'] == 'manage', sections),
       );

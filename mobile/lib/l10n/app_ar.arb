@@ -1,5 +1,10 @@
 {
   "@@locale": "ar",
+  "parcelRoute": "مسار توضيحي · لا يعرض الموقع المباشر",
+  "parcelLatest": "آخر تحديث من الناقل",
+  "parcelCopy": "نسخ رقم التتبع",
+  "parcelCopied": "تم نسخ رقم التتبع",
+  "parcelAllUpdates": "كل التحديثات",
   "appTitle": "كِنان",
   "homeGuestGreeting": "تصفّح بحرية — لا حاجة إلى حساب.",
   "homeSignedInGreeting": "مسجّل الدخول باسم {name}",

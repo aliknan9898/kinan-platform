@@ -1,6 +1,7 @@
 // Copyright (c) 2026 Ali Almadhoun Mohammed Kinan. All rights reserved.
 // Proprietary and confidential. See LICENSE.
 
+import 'parcel_card.dart';
 import 'order_sections.dart';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -415,7 +416,10 @@ class _OrderDetailState extends ConsumerState<_OrderDetail> {
                 if (o.shipments.isEmpty)
                   Text(t.orderNoTrackingYet, style: theme.textTheme.bodyMedium)
                 else
-                  for (final s in o.shipments) ...[_ShipmentCard(shipment: s), const SizedBox(height: AppSpacing.md)],
+                  for (final s in o.shipments) ...[
+                    ParcelCard(number: s.trackingNumber, carrier: s.carrierName ?? '', events: s.events),
+                    const SizedBox(height: AppSpacing.md),
+                  ],
                 const SizedBox(height: AppSpacing.lg),
                 _OrderContents(orderId: widget.orderId),
                 if (o.status == 'delivered' || o.status == 'shipped') ...[
@@ -471,44 +475,6 @@ class ConsolidationCard extends StatelessWidget {
             Text(stage, style: theme.textTheme.bodyMedium),
             if (progress.parcelsExpected > 0)
               Text(t.orderParcelsArrived(progress.parcelsArrived, progress.parcelsExpected), style: theme.textTheme.bodySmall),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-class _ShipmentCard extends StatelessWidget {
-  const _ShipmentCard({required this.shipment});
-  final Shipment shipment;
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final lang = Localizations.localeOf(context).languageCode;
-    return Card(
-      child: Padding(
-        padding: const EdgeInsetsDirectional.all(AppSpacing.lg),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(
-              [shipment.carrierName ?? '', shipment.trackingNumber].where((s) => s.isNotEmpty).join(' · '),
-              textDirection: TextDirection.ltr,
-              style: theme.textTheme.titleSmall,
-            ),
-            for (final e in shipment.events.take(5)) ...[
-              const SizedBox(height: AppSpacing.sm),
-              Text(e.text, style: theme.textTheme.bodyMedium),
-              if (e.at != null || (e.place ?? '').isNotEmpty)
-                Text(
-                  [
-                    if (e.at != null) DateFormat.yMMMd(lang).add_Hm().format(e.at!.toLocal()),
-                    e.place ?? '',
-                  ].where((s) => s.isNotEmpty).join(' · '),
-                  style: theme.textTheme.bodySmall,
-                ),
-            ],
           ],
         ),
       ),

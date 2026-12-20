@@ -6,6 +6,7 @@ import 'package:kinan_core/core/theme/app_colors.dart';
 import 'package:kinan_core/core/theme/app_theme.dart';
 import 'package:kinan_core/core/ui/kinan_ui.dart';
 import 'package:kinan_core/core/ui/widgets.dart';
+import 'package:kinan_core/core/ui/app_masthead.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../core/seller_ui.dart';
@@ -78,12 +79,22 @@ class _Body extends ConsumerWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        SellerPageHead(t.hello(shop?.name ?? ''), subtitle: t.helloSub),
-        Align(
-          alignment: AlignmentDirectional.centerStart,
-          child: KButton(key: const Key('dashboard.add'), label: t.addProduct, onPressed: () => openAddProduct(context, ref)),
+        AppMasthead(
+          KinanSurface.seller,
+          title: t.hello(shop?.name ?? ''),
+          subtitle: t.helloSub,
+          action: FilledButton.icon(
+            key: const Key('dashboard.add'),
+            style: FilledButton.styleFrom(
+              backgroundColor: AppMasthead.gold,
+              foregroundColor: const Color(0xff172923),
+              minimumSize: const Size(48, 48),
+            ),
+            icon: const Icon(Icons.add),
+            label: Text(t.addProduct),
+            onPressed: () => openAddProduct(context, ref),
+          ),
         ),
-        const SizedBox(height: AppSpacing.md),
         if (shop?.status == ShopStatus.paused) SellerBanner(title: t.bannerPaused, body: t.bannerPausedBody, tone: k.warn),
         if (shop?.status == ShopStatus.suspended) SellerBanner(title: t.bannerSuspended, body: t.bannerSuspendedBody, tone: k.bad),
         if (platform == false && shop != null && (!shop!.connected || shop!.renew))

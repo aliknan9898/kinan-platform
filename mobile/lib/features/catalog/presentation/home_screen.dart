@@ -2,6 +2,7 @@
 // Proprietary and confidential. See LICENSE.
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:kinan_core/core/ui/app_masthead.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../core/theme/app_colors.dart';
@@ -40,24 +41,16 @@ class HomeScreen extends ConsumerWidget {
         emptyTitle: country != null ? t.noProductsCountry : t.newProductsSoon,
         emptyMessage: country != null ? null : t.newProductsSoonBody,
         header: [
-          if (banner.isNotEmpty)
+          if (banner.isNotEmpty || (MediaQuery.sizeOf(context).height >= 700 && !(home.campaign && cfg?.campaign != null)))
             SliverToBoxAdapter(
-              child: Container(
-                margin: const EdgeInsetsDirectional.symmetric(vertical: 8),
-                padding: const EdgeInsetsDirectional.all(16),
-                decoration: BoxDecoration(
-                  borderRadius: BorderRadius.circular(16),
-                  color: switch (home.color) {
-                    'blue' => const Color(0xFF174582),
-                    'plum' => const Color(0xFF672957),
-                    _ => const Color(0xFF006448),
-                  },
-                ),
-                child: Text(
-                  banner,
-                  textAlign: TextAlign.center,
-                  style: KinanType.of(context).body(size: 16, weight: FontWeight.w700, color: Colors.white),
-                ),
+              child: AppMasthead(
+                KinanSurface.shop,
+                title: banner.isEmpty ? t.welcomeToast : banner,
+                tint: switch (home.color) {
+                  'blue' => const Color(0xff174582),
+                  'plum' => const Color(0xff672957),
+                  _ => null,
+                },
               ),
             ),
           if (home.campaign && cfg?.campaign != null) SliverToBoxAdapter(child: _CampaignBand(campaign: cfg!.campaign!)),

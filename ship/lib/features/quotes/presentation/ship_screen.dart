@@ -8,6 +8,7 @@ import 'package:kinan_core/core/theme/app_colors.dart';
 import 'package:kinan_core/core/theme/app_theme.dart';
 import 'package:kinan_core/core/ui/kinan_ui.dart';
 import 'package:kinan_core/l10n/app_localizations.dart';
+import 'package:kinan_core/core/ui/app_masthead.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../core/ship_errors.dart';
@@ -263,8 +264,7 @@ class _ShipScreenState extends ConsumerState<ShipScreen> {
           ),
           const SizedBox(height: AppSpacing.lg),
         ],
-        Text(t.sendParcel, style: type.h1),
-        const SizedBox(height: AppSpacing.lg),
+        AppMasthead(KinanSurface.ship, title: t.sendParcel, route: (_fromCountry, _toCountry)),
         KPanel(
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,

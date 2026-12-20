@@ -1,6 +1,8 @@
 // Copyright (c) 2026 Ali Almadhoun Mohammed Kinan. All rights reserved.
 // Proprietary and confidential. See LICENSE.
 
+import 'parcel_card.dart';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -90,14 +92,10 @@ class _GuestTrackingState extends ConsumerState<GuestTrackingScreen> {
                 ),
                 if (j.parcels.isEmpty) Text(t.guestNoParcel),
                 for (final p in j.parcels)
-                  KPanel(
-                    child: Column(
-                      children: [
-                        Text(p.label),
-                        Text('${p.carrier} ${p.number}'),
-                        for (final e in p.events) Text([e.text, e.place, date(e.at)].where((s) => s.isNotEmpty).join(' · ')),
-                      ],
-                    ),
+                  ParcelCard(
+                    number: p.number,
+                    carrier: [p.label, p.carrier].where((s) => s.isNotEmpty).join(' · '),
+                    events: [for (final e in p.events) TrackingEvent(text: e.text, at: e.at, place: e.place)],
                   ),
                 MarketplaceProgress(j.status),
                 if (j.history.isNotEmpty)

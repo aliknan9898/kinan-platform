@@ -1,5 +1,10 @@
 {
   "@@locale": "en",
+  "parcelRoute": "Illustrative route · Not live GPS",
+  "parcelLatest": "Latest carrier update",
+  "parcelCopy": "Copy tracking number",
+  "parcelCopied": "Tracking number copied",
+  "parcelAllUpdates": "All updates",
   "appTitle": "KINAN",
   "homeGuestGreeting": "Browse freely — no account needed.",
   "homeSignedInGreeting": "Signed in as {name}",

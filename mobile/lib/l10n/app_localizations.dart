@@ -95,6 +95,36 @@ abstract class AppLocalizations {
     Locale('en'),
   ];
 
+  /// No description provided for @parcelRoute.
+  ///
+  /// In en, this message translates to:
+  /// **'Illustrative route · Not live GPS'**
+  String get parcelRoute;
+
+  /// No description provided for @parcelLatest.
+  ///
+  /// In en, this message translates to:
+  /// **'Latest carrier update'**
+  String get parcelLatest;
+
+  /// No description provided for @parcelCopy.
+  ///
+  /// In en, this message translates to:
+  /// **'Copy tracking number'**
+  String get parcelCopy;
+
+  /// No description provided for @parcelCopied.
+  ///
+  /// In en, this message translates to:
+  /// **'Tracking number copied'**
+  String get parcelCopied;
+
+  /// No description provided for @parcelAllUpdates.
+  ///
+  /// In en, this message translates to:
+  /// **'All updates'**
+  String get parcelAllUpdates;
+
   /// No description provided for @appTitle.
   ///
   /// In en, this message translates to:

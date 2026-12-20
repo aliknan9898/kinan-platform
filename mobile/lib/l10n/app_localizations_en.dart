@@ -10,6 +10,21 @@ class AppLocalizationsEn extends AppLocalizations {
   AppLocalizationsEn([String locale = 'en']) : super(locale);
 
   @override
+  String get parcelRoute => 'Illustrative route · Not live GPS';
+
+  @override
+  String get parcelLatest => 'Latest carrier update';
+
+  @override
+  String get parcelCopy => 'Copy tracking number';
+
+  @override
+  String get parcelCopied => 'Tracking number copied';
+
+  @override
+  String get parcelAllUpdates => 'All updates';
+
+  @override
   String get appTitle => 'KINAN';
 
   @override

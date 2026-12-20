@@ -97,3 +97,23 @@
   .kn-steps [aria-current] {font-weight:700;color:var(--ink)}
   .kn-steps [aria-current] b {background:var(--jade);color:var(--on-jade)}
 }
+
+/* Schematic carrier scan. No map requests or buyer coordinates. */
+#tres { scroll-margin-top:96px }
+.parcel-route {
+  display:flex; flex-direction:column; align-items:center; gap:108px; padding:16px 12px 12px;
+  background:#e7efef url('/assets/parcel-route.svg') center -6px / auto 240px no-repeat;
+  border-radius:20px; color:#172923; overflow-wrap:anywhere; text-align:center;
+}
+.parcel-route strong {
+  background:#036747; color:white; padding:10px 19px; border-radius:14px;
+  box-shadow:0 6px 12px #17292322; max-width:100%; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;
+}
+.parcel-route>div {
+  display:grid; width:100%; border-radius:14px; padding:12px; gap:3px;
+  background:#fffffff5; box-shadow:0 4px 10px #17292314;
+}
+.parcel-route small { color:#52635d; font-size:13px }
+.parcel-copy { color:inherit; font:inherit; font-weight:700; padding-inline:12px; min-height:48px; border:0; background:none; text-decoration:underline; cursor:pointer }
+[data-theme=dark] .parcel-route>div { background:#172923; color:white }
+[data-theme=dark] .parcel-route small { color:#d4dfd9 }

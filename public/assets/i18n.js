@@ -33,6 +33,11 @@
   root.setAttribute('dir', lang === 'ar' ? 'rtl' : 'ltr');
 
   var AR = {
+    'Latest carrier update': 'آخر تحديث من الناقل',
+    'Illustrative route · Not live GPS': 'مسار توضيحي · لا يعرض الموقع المباشر',
+    'Copy number': 'نسخ الرقم',
+    'Tracking number copied': 'تم نسخ رقم التتبع',
+    'Select the number to copy it': 'حدّد الرقم لنسخه',
     'Weekly catalogue': 'الكتالوج الأسبوعي',
     'Shop the world, delivered to your door': 'تسوّق من العالم، ويصلك حتى بابك',
     'Tracked delivery to Europe, the UK and Libya. You see the full total, delivery included, before you pay.': 'توصيل متتبَّع إلى أوروبا والمملكة المتحدة وليبيا. ترى الإجمالي الكامل شاملًا التوصيل قبل أن تدفع.',
