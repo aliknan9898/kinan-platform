@@ -9,16 +9,25 @@ import 'package:material_ui/material_ui.dart';
 import '../core/admin_theme.dart';
 import '../core/admin_ui.dart';
 import '../features/access/access_module.dart';
+import '../features/inbox/presentation/inbox_screen.dart';
+import '../features/orders/presentation/orders_screen.dart';
 import '../features/overview/presentation/home_screen.dart';
-import '../features/settings/presentation/settings_screen.dart';
-import '../features/staff/presentation/staff_screen.dart';
+import 'more_screen.dart';
 import '../l10n/admin_localizations.dart';
 
-/// The tabs of the v2 board that this build has: Home, Staff (owner only) and Settings. A tab the account may not
-/// open is not shown at all; a section refused by the server anyway shows the No access state.
-enum AdminTab { home, staff, settings }
+/// The v2 board's tabs: Home, Orders, Inbox (notifications, exceptions, tasks) and More (approvals, returns,
+/// requests, money, staff, settings). A tab the account may not open is not shown at all; a section refused by the
+/// server anyway shows the No access state.
+enum AdminTab { home, orders, inbox, more }
 
-List<AdminTab> tabsFor(AdminAccount a) => [AdminTab.home, if (a.owner) AdminTab.staff, AdminTab.settings];
+bool seesOrders(AdminAccount a) => a.sees('orders') || a.sees('procurement') || a.sees('cancellations');
+
+List<AdminTab> tabsFor(AdminAccount a) => [
+  AdminTab.home,
+  if (seesOrders(a)) AdminTab.orders,
+  if (inboxPanesFor(a).isNotEmpty) AdminTab.inbox,
+  AdminTab.more,
+];
 
 final adminTabProvider = NotifierProvider.autoDispose<AdminTabController, AdminTab>(AdminTabController.new);
 
@@ -63,8 +72,9 @@ class AdminShell extends ConsumerWidget {
         bottom: false,
         child: switch (tab) {
           AdminTab.home => const HomeScreen(),
-          AdminTab.staff => const StaffScreen(),
-          AdminTab.settings => const SettingsScreen(),
+          AdminTab.orders => const OrdersScreen(),
+          AdminTab.inbox => const InboxScreen(),
+          AdminTab.more => const MoreScreen(),
         },
       ),
       bottomNavigationBar: NavigationBar(
@@ -74,16 +84,17 @@ class AdminShell extends ConsumerWidget {
           for (final tb in tabs)
             switch (tb) {
               AdminTab.home => NavigationDestination(key: const Key('tab.home'), icon: const Icon(Icons.home_outlined), label: t.tabHome),
-              AdminTab.staff => NavigationDestination(
-                key: const Key('tab.staff'),
-                icon: const Icon(Icons.groups_outlined),
-                label: t.tabStaff,
+              AdminTab.orders => NavigationDestination(
+                key: const Key('tab.orders'),
+                icon: const Icon(Icons.receipt_long_outlined),
+                label: t.tabOrders,
               ),
-              AdminTab.settings => NavigationDestination(
-                key: const Key('tab.settings'),
-                icon: const Icon(Icons.settings_outlined),
-                label: t.tabSettings,
+              AdminTab.inbox => NavigationDestination(
+                key: const Key('tab.inbox'),
+                icon: const Icon(Icons.inbox_outlined),
+                label: t.tabInbox,
               ),
+              AdminTab.more => NavigationDestination(key: const Key('tab.more'), icon: const Icon(Icons.menu), label: t.tabMore),
             },
         ],
       ),

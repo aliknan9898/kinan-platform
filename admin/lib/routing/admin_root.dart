@@ -16,6 +16,13 @@ class AdminRoot extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     ref.watch(googleSignInProvider); // listens for the link back from Google from the first frame
+    // Signed out (by the person, or the session ended): close every screen opened over the shell, so nothing of the
+    // previous account stays visible above the sign-in screen.
+    ref.listen(adminAccountProvider, (previous, next) {
+      if (previous?.value != null && next.value == null && !next.isLoading) {
+        Navigator.of(context).popUntil((route) => route.isFirst);
+      }
+    });
     return switch (ref.watch(adminAccountProvider)) {
       AsyncData(value: final AdminAccount account) => AdminShell(key: const Key('admin.shell'), account: account),
       AsyncData() || AsyncError() => const SignInScreen(),

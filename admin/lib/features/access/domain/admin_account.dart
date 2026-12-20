@@ -47,8 +47,16 @@ class AdminAccount {
   AccessLevel levelFor(String section) {
     if (owner || user.role == 'admin') return AccessLevel.manage;
     if (user.role == 'operator') return access[section] ?? AccessLevel.none;
-    return const {'overview', 'orders'}.contains(section) ? AccessLevel.view : AccessLevel.none;
+    return (_legacy[user.role] ?? const {}).contains(section) ? AccessLevel.view : AccessLevel.none;
   }
+
+  /// What the fixed roles reach on the server (STAFF / FIN / CARE / PEOPLE in src/server.js), shown read-only here;
+  /// the server stays the judge of every action.
+  static const _legacy = <String, Set<String>>{
+    'procurement': {'overview', 'orders', 'exceptions', 'requests'},
+    'finance': {'overview', 'orders', 'exceptions', 'payouts', 'reports', 'returns'},
+    'support': {'overview', 'orders', 'exceptions', 'requests', 'returns'},
+  };
 
   bool sees(String section) => levelFor(section) != AccessLevel.none;
 }

@@ -114,5 +114,205 @@
   "secCoupons": "Discount codes",
   "secDeals": "Deals and campaigns",
   "secDeliveryAudit": "Delivery audit",
-  "secActivity": "Customer and seller activity log"
+  "secActivity": "Customer and seller activity log",
+  "tabOrders": "Orders",
+  "tabInbox": "Inbox",
+  "tabMore": "More",
+  "filterAll": "All",
+  "statusPaid": "Paid",
+  "statusProcuring": "Buying",
+  "statusAttention": "Needs attention",
+  "statusShipped": "Shipped",
+  "statusDelivered": "Delivered",
+  "statusCancelled": "Cancelled",
+  "noOrders": "No orders here",
+  "noOrdersBody": "Orders with this status will show here.",
+  "itemsCount": "{count, plural, =1{1 item} other{{count} items}}",
+  "@itemsCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "testPayment": "Test payment",
+  "orderItems": "Items",
+  "subtotal": "Subtotal",
+  "shipping": "Shipping",
+  "total": "Total",
+  "deliverTo": "Deliver to",
+  "subOrders": "By shop",
+  "history": "History",
+  "websiteOnlyNote": "Cancelling, refunding, buying from suppliers and paying sellers stay on the website until the owner approves them in the app.",
+  "openOnWebsite": "Open on the website",
+  "notificationsTitle": "Notifications",
+  "exceptionsTitle": "Exceptions",
+  "tasksTitle": "Tasks",
+  "unreadCount": "{count, plural, =0{All read} =1{1 unread} other{{count} unread}}",
+  "@unreadCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "markAllRead": "Mark all read",
+  "noNotifications": "No notifications",
+  "critical": "Critical",
+  "warning": "Warning",
+  "noExceptions": "Nothing is stuck",
+  "noExceptionsBody": "Failed purchases, stuck orders and warehouse problems show here.",
+  "exceptionsSummary": "{total} open · {urgent} urgent",
+  "@exceptionsSummary": {
+    "placeholders": {
+      "total": {
+        "type": "int"
+      },
+      "urgent": {
+        "type": "int"
+      }
+    }
+  },
+  "urgent": "Urgent",
+  "assignedTo": "Assigned to {name}",
+  "@assignedTo": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "taskPending": "To do",
+  "taskInProgress": "In progress",
+  "taskBlocked": "Blocked",
+  "taskCompleted": "Done",
+  "priorityHigh": "High",
+  "priorityMedium": "Medium",
+  "priorityLow": "Low",
+  "overdue": "Overdue",
+  "newTask": "New task",
+  "taskTitle": "What needs doing",
+  "create": "Create",
+  "taskStart": "Start",
+  "taskDone": "Mark done",
+  "noTasks": "No open tasks",
+  "noTasksBody": "Tasks you add, and ones made from exceptions, show here.",
+  "approvalsTitle": "Approvals",
+  "waitingReview": "{count, plural, =1{1 product waiting for review} other{{count} products waiting for review}}",
+  "@waitingReview": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "noApprovals": "Nothing to approve",
+  "noApprovalsBody": "Products sellers submit for review show here.",
+  "variantsCount": "{count, plural, =1{1 variant} other{{count} variants}}",
+  "@variantsCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "marginPct": "Lowest margin {pct}",
+  "@marginPct": {
+    "placeholders": {
+      "pct": {
+        "type": "String"
+      }
+    }
+  },
+  "approve": "Approve",
+  "reject": "Reject",
+  "approveTitle": "Publish this product?",
+  "approveBody": "“{title}” goes live in the shop for customers.",
+  "@approveBody": {
+    "placeholders": {
+      "title": {
+        "type": "String"
+      }
+    }
+  },
+  "approved": "Approved and published",
+  "rejectTitle": "Reject this product",
+  "rejectReason": "Reason",
+  "rejectReasonHelp": "The seller reads this to fix the product.",
+  "rejected": "Rejected; the seller was told why",
+  "returnsTitle": "Returns",
+  "noReturns": "No returns",
+  "returnRequested": "Waiting for a decision",
+  "returnApproved": "Approved",
+  "returnRejected": "Rejected",
+  "returnRefunding": "Refunding",
+  "returnRefunded": "Refunded",
+  "requestsTitle": "Item requests",
+  "noRequests": "No item requests",
+  "untitledRequest": "Product request",
+  "requestNew": "New",
+  "requestQuoted": "Price sent",
+  "requestListed": "In the shop",
+  "requestDeclined": "Declined",
+  "requestAccepted": "Accepted",
+  "ourReply": "Our reply: {reply}",
+  "@ourReply": {
+    "placeholders": {
+      "reply": {
+        "type": "String"
+      }
+    }
+  },
+  "qtyCount": "Qty {count}",
+  "@qtyCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "answer": "Answer",
+  "replyToCustomer": "Reply to the customer",
+  "replyHelp": "Prices are quoted on the website.",
+  "declineRequest": "Decline this request",
+  "send": "Send",
+  "moneyTitle": "Money",
+  "ledgerTitle": "Ledger",
+  "ledgerBalanced": "Balanced",
+  "ledgerUnbalanced": "Not balanced",
+  "debits": "Debits",
+  "credits": "Credits",
+  "postings": "Postings",
+  "pendingPurchaseApprovals": "{count, plural, =1{1 supplier purchase waits for the owner} other{{count} supplier purchases wait for the owner}}",
+  "@pendingPurchaseApprovals": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "withdrawalsTitle": "Seller withdrawals",
+  "noWithdrawalsWaiting": "No withdrawals waiting",
+  "withdrawalsWaiting": "{count} waiting · {amount}",
+  "@withdrawalsWaiting": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "netAfterFee": "Net {amount}",
+  "@netAfterFee": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "payoutRequested": "Waiting",
+  "payoutPaid": "Paid",
+  "payoutRejected": "Refused"
 }

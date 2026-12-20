@@ -142,13 +142,19 @@ class _OverviewBody extends StatelessWidget {
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   textDirection: TextDirection.ltr, // time runs left to right, as on the website's chart
                   children: [
-                    Text(
-                      o.daily.first.day,
-                      style: type.body(size: 12, color: k.muted).copyWith(fontFeatures: tabular),
+                    Flexible(
+                      child: Text(
+                        o.daily.first.day,
+                        overflow: TextOverflow.ellipsis,
+                        style: type.body(size: 12, color: k.muted).copyWith(fontFeatures: tabular),
+                      ),
                     ),
-                    Text(
-                      o.daily.last.day,
-                      style: type.body(size: 12, color: k.muted).copyWith(fontFeatures: tabular),
+                    Flexible(
+                      child: Text(
+                        o.daily.last.day,
+                        overflow: TextOverflow.ellipsis,
+                        style: type.body(size: 12, color: k.muted).copyWith(fontFeatures: tabular),
+                      ),
                     ),
                   ],
                 ),

@@ -36,7 +36,13 @@ void main() {
     expect(find.byKey(const Key('home.limited')), findsOneWidget);
     expect(find.byKey(const Key('home.section.orders')), findsOneWidget);
     expect(find.byKey(const Key('home.section.payouts')), findsNothing);
-    expect(find.byKey(const Key('tab.staff')), findsNothing);
+    // Tabs follow the grants: Orders (view on orders), no Inbox, and no Staff in More.
+    expect(find.byKey(const Key('tab.orders')), findsOneWidget);
+    expect(find.byKey(const Key('tab.inbox')), findsNothing);
+    await _tapClear(tester, find.byKey(const Key('tab.more')));
+    expect(find.byKey(const Key('more.staff')), findsNothing);
+    expect(find.byKey(const Key('more.money')), findsNothing);
+    expect(find.byKey(const Key('more.settings')), findsOneWidget);
     expect(find.text('Limited access'), findsOneWidget);
     expect(app.adapter.to('/api/admin/overview'), isEmpty);
     expect(app.adapter.to('/api/admin/team/presence'), isNotEmpty);
@@ -57,12 +63,14 @@ void main() {
     expect(await app.tokens.read(), isNull);
   });
 
-  testWidgets('owner sees the overview with the 30-day change and the Staff tab', (tester) async {
+  testWidgets('owner sees the overview with the 30-day change and every tab', (tester) async {
     final app = AdminTestApp(backend(), session: _session);
     addTearDown(app.dispose);
     await app.pump(tester);
 
-    expect(find.byKey(const Key('tab.staff')), findsOneWidget);
+    for (final tab in ['home', 'orders', 'inbox', 'more']) {
+      expect(find.byKey(Key('tab.$tab')), findsOneWidget);
+    }
     expect(find.text('Owner'), findsOneWidget);
     expect(find.byKey(const Key('overview.revenue')), findsOneWidget);
     expect(find.textContaining('12,400.50'), findsOneWidget);
@@ -100,7 +108,8 @@ void main() {
     addTearDown(app.dispose);
     await app.pump(tester);
 
-    await _tapClear(tester, find.byKey(const Key('tab.staff')));
+    await _tapClear(tester, find.byKey(const Key('tab.more')));
+    await _tapClear(tester, find.byKey(const Key('more.staff')));
     expect(find.byKey(const Key('staff.e1')), findsOneWidget);
     expect(find.byKey(const Key('staff.e1.state')), findsOneWidget);
     await _tapClear(tester, find.byKey(const Key('staff.e1')));
@@ -132,8 +141,10 @@ void main() {
     addTearDown(app.dispose);
     await app.pump(tester);
 
-    await _tapClear(tester, find.byKey(const Key('tab.settings')));
+    await _tapClear(tester, find.byKey(const Key('tab.more')));
+    await _tapClear(tester, find.byKey(const Key('more.settings')));
     await _tapClear(tester, find.byKey(const Key('settings.signout')));
+    expect(find.byKey(const Key('settings')), findsNothing, reason: 'screens opened over the shell close on sign-out');
     expect(find.byKey(const Key('signin.submit')), findsOneWidget);
     expect(await app.tokens.read(), isNull);
   });

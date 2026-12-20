@@ -592,6 +592,624 @@ abstract class AdminLocalizations {
   /// In en, this message translates to:
   /// **'Customer and seller activity log'**
   String get secActivity;
+
+  /// No description provided for @tabOrders.
+  ///
+  /// In en, this message translates to:
+  /// **'Orders'**
+  String get tabOrders;
+
+  /// No description provided for @tabInbox.
+  ///
+  /// In en, this message translates to:
+  /// **'Inbox'**
+  String get tabInbox;
+
+  /// No description provided for @tabMore.
+  ///
+  /// In en, this message translates to:
+  /// **'More'**
+  String get tabMore;
+
+  /// No description provided for @filterAll.
+  ///
+  /// In en, this message translates to:
+  /// **'All'**
+  String get filterAll;
+
+  /// No description provided for @statusPaid.
+  ///
+  /// In en, this message translates to:
+  /// **'Paid'**
+  String get statusPaid;
+
+  /// No description provided for @statusProcuring.
+  ///
+  /// In en, this message translates to:
+  /// **'Buying'**
+  String get statusProcuring;
+
+  /// No description provided for @statusAttention.
+  ///
+  /// In en, this message translates to:
+  /// **'Needs attention'**
+  String get statusAttention;
+
+  /// No description provided for @statusShipped.
+  ///
+  /// In en, this message translates to:
+  /// **'Shipped'**
+  String get statusShipped;
+
+  /// No description provided for @statusDelivered.
+  ///
+  /// In en, this message translates to:
+  /// **'Delivered'**
+  String get statusDelivered;
+
+  /// No description provided for @statusCancelled.
+  ///
+  /// In en, this message translates to:
+  /// **'Cancelled'**
+  String get statusCancelled;
+
+  /// No description provided for @noOrders.
+  ///
+  /// In en, this message translates to:
+  /// **'No orders here'**
+  String get noOrders;
+
+  /// No description provided for @noOrdersBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Orders with this status will show here.'**
+  String get noOrdersBody;
+
+  /// No description provided for @itemsCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 item} other{{count} items}}'**
+  String itemsCount(int count);
+
+  /// No description provided for @testPayment.
+  ///
+  /// In en, this message translates to:
+  /// **'Test payment'**
+  String get testPayment;
+
+  /// No description provided for @orderItems.
+  ///
+  /// In en, this message translates to:
+  /// **'Items'**
+  String get orderItems;
+
+  /// No description provided for @subtotal.
+  ///
+  /// In en, this message translates to:
+  /// **'Subtotal'**
+  String get subtotal;
+
+  /// No description provided for @shipping.
+  ///
+  /// In en, this message translates to:
+  /// **'Shipping'**
+  String get shipping;
+
+  /// No description provided for @total.
+  ///
+  /// In en, this message translates to:
+  /// **'Total'**
+  String get total;
+
+  /// No description provided for @deliverTo.
+  ///
+  /// In en, this message translates to:
+  /// **'Deliver to'**
+  String get deliverTo;
+
+  /// No description provided for @subOrders.
+  ///
+  /// In en, this message translates to:
+  /// **'By shop'**
+  String get subOrders;
+
+  /// No description provided for @history.
+  ///
+  /// In en, this message translates to:
+  /// **'History'**
+  String get history;
+
+  /// No description provided for @websiteOnlyNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Cancelling, refunding, buying from suppliers and paying sellers stay on the website until the owner approves them in the app.'**
+  String get websiteOnlyNote;
+
+  /// No description provided for @openOnWebsite.
+  ///
+  /// In en, this message translates to:
+  /// **'Open on the website'**
+  String get openOnWebsite;
+
+  /// No description provided for @notificationsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Notifications'**
+  String get notificationsTitle;
+
+  /// No description provided for @exceptionsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Exceptions'**
+  String get exceptionsTitle;
+
+  /// No description provided for @tasksTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Tasks'**
+  String get tasksTitle;
+
+  /// No description provided for @unreadCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =0{All read} =1{1 unread} other{{count} unread}}'**
+  String unreadCount(int count);
+
+  /// No description provided for @markAllRead.
+  ///
+  /// In en, this message translates to:
+  /// **'Mark all read'**
+  String get markAllRead;
+
+  /// No description provided for @noNotifications.
+  ///
+  /// In en, this message translates to:
+  /// **'No notifications'**
+  String get noNotifications;
+
+  /// No description provided for @critical.
+  ///
+  /// In en, this message translates to:
+  /// **'Critical'**
+  String get critical;
+
+  /// No description provided for @warning.
+  ///
+  /// In en, this message translates to:
+  /// **'Warning'**
+  String get warning;
+
+  /// No description provided for @noExceptions.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing is stuck'**
+  String get noExceptions;
+
+  /// No description provided for @noExceptionsBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Failed purchases, stuck orders and warehouse problems show here.'**
+  String get noExceptionsBody;
+
+  /// No description provided for @exceptionsSummary.
+  ///
+  /// In en, this message translates to:
+  /// **'{total} open · {urgent} urgent'**
+  String exceptionsSummary(int total, int urgent);
+
+  /// No description provided for @urgent.
+  ///
+  /// In en, this message translates to:
+  /// **'Urgent'**
+  String get urgent;
+
+  /// No description provided for @assignedTo.
+  ///
+  /// In en, this message translates to:
+  /// **'Assigned to {name}'**
+  String assignedTo(String name);
+
+  /// No description provided for @taskPending.
+  ///
+  /// In en, this message translates to:
+  /// **'To do'**
+  String get taskPending;
+
+  /// No description provided for @taskInProgress.
+  ///
+  /// In en, this message translates to:
+  /// **'In progress'**
+  String get taskInProgress;
+
+  /// No description provided for @taskBlocked.
+  ///
+  /// In en, this message translates to:
+  /// **'Blocked'**
+  String get taskBlocked;
+
+  /// No description provided for @taskCompleted.
+  ///
+  /// In en, this message translates to:
+  /// **'Done'**
+  String get taskCompleted;
+
+  /// No description provided for @priorityHigh.
+  ///
+  /// In en, this message translates to:
+  /// **'High'**
+  String get priorityHigh;
+
+  /// No description provided for @priorityMedium.
+  ///
+  /// In en, this message translates to:
+  /// **'Medium'**
+  String get priorityMedium;
+
+  /// No description provided for @priorityLow.
+  ///
+  /// In en, this message translates to:
+  /// **'Low'**
+  String get priorityLow;
+
+  /// No description provided for @overdue.
+  ///
+  /// In en, this message translates to:
+  /// **'Overdue'**
+  String get overdue;
+
+  /// No description provided for @newTask.
+  ///
+  /// In en, this message translates to:
+  /// **'New task'**
+  String get newTask;
+
+  /// No description provided for @taskTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'What needs doing'**
+  String get taskTitle;
+
+  /// No description provided for @create.
+  ///
+  /// In en, this message translates to:
+  /// **'Create'**
+  String get create;
+
+  /// No description provided for @taskStart.
+  ///
+  /// In en, this message translates to:
+  /// **'Start'**
+  String get taskStart;
+
+  /// No description provided for @taskDone.
+  ///
+  /// In en, this message translates to:
+  /// **'Mark done'**
+  String get taskDone;
+
+  /// No description provided for @noTasks.
+  ///
+  /// In en, this message translates to:
+  /// **'No open tasks'**
+  String get noTasks;
+
+  /// No description provided for @noTasksBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Tasks you add, and ones made from exceptions, show here.'**
+  String get noTasksBody;
+
+  /// No description provided for @approvalsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Approvals'**
+  String get approvalsTitle;
+
+  /// No description provided for @waitingReview.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 product waiting for review} other{{count} products waiting for review}}'**
+  String waitingReview(int count);
+
+  /// No description provided for @noApprovals.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing to approve'**
+  String get noApprovals;
+
+  /// No description provided for @noApprovalsBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Products sellers submit for review show here.'**
+  String get noApprovalsBody;
+
+  /// No description provided for @variantsCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 variant} other{{count} variants}}'**
+  String variantsCount(int count);
+
+  /// No description provided for @marginPct.
+  ///
+  /// In en, this message translates to:
+  /// **'Lowest margin {pct}'**
+  String marginPct(String pct);
+
+  /// No description provided for @approve.
+  ///
+  /// In en, this message translates to:
+  /// **'Approve'**
+  String get approve;
+
+  /// No description provided for @reject.
+  ///
+  /// In en, this message translates to:
+  /// **'Reject'**
+  String get reject;
+
+  /// No description provided for @approveTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Publish this product?'**
+  String get approveTitle;
+
+  /// No description provided for @approveBody.
+  ///
+  /// In en, this message translates to:
+  /// **'“{title}” goes live in the shop for customers.'**
+  String approveBody(String title);
+
+  /// No description provided for @approved.
+  ///
+  /// In en, this message translates to:
+  /// **'Approved and published'**
+  String get approved;
+
+  /// No description provided for @rejectTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Reject this product'**
+  String get rejectTitle;
+
+  /// No description provided for @rejectReason.
+  ///
+  /// In en, this message translates to:
+  /// **'Reason'**
+  String get rejectReason;
+
+  /// No description provided for @rejectReasonHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'The seller reads this to fix the product.'**
+  String get rejectReasonHelp;
+
+  /// No description provided for @rejected.
+  ///
+  /// In en, this message translates to:
+  /// **'Rejected; the seller was told why'**
+  String get rejected;
+
+  /// No description provided for @returnsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Returns'**
+  String get returnsTitle;
+
+  /// No description provided for @noReturns.
+  ///
+  /// In en, this message translates to:
+  /// **'No returns'**
+  String get noReturns;
+
+  /// No description provided for @returnRequested.
+  ///
+  /// In en, this message translates to:
+  /// **'Waiting for a decision'**
+  String get returnRequested;
+
+  /// No description provided for @returnApproved.
+  ///
+  /// In en, this message translates to:
+  /// **'Approved'**
+  String get returnApproved;
+
+  /// No description provided for @returnRejected.
+  ///
+  /// In en, this message translates to:
+  /// **'Rejected'**
+  String get returnRejected;
+
+  /// No description provided for @returnRefunding.
+  ///
+  /// In en, this message translates to:
+  /// **'Refunding'**
+  String get returnRefunding;
+
+  /// No description provided for @returnRefunded.
+  ///
+  /// In en, this message translates to:
+  /// **'Refunded'**
+  String get returnRefunded;
+
+  /// No description provided for @requestsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Item requests'**
+  String get requestsTitle;
+
+  /// No description provided for @noRequests.
+  ///
+  /// In en, this message translates to:
+  /// **'No item requests'**
+  String get noRequests;
+
+  /// No description provided for @untitledRequest.
+  ///
+  /// In en, this message translates to:
+  /// **'Product request'**
+  String get untitledRequest;
+
+  /// No description provided for @requestNew.
+  ///
+  /// In en, this message translates to:
+  /// **'New'**
+  String get requestNew;
+
+  /// No description provided for @requestQuoted.
+  ///
+  /// In en, this message translates to:
+  /// **'Price sent'**
+  String get requestQuoted;
+
+  /// No description provided for @requestListed.
+  ///
+  /// In en, this message translates to:
+  /// **'In the shop'**
+  String get requestListed;
+
+  /// No description provided for @requestDeclined.
+  ///
+  /// In en, this message translates to:
+  /// **'Declined'**
+  String get requestDeclined;
+
+  /// No description provided for @requestAccepted.
+  ///
+  /// In en, this message translates to:
+  /// **'Accepted'**
+  String get requestAccepted;
+
+  /// No description provided for @ourReply.
+  ///
+  /// In en, this message translates to:
+  /// **'Our reply: {reply}'**
+  String ourReply(String reply);
+
+  /// No description provided for @qtyCount.
+  ///
+  /// In en, this message translates to:
+  /// **'Qty {count}'**
+  String qtyCount(int count);
+
+  /// No description provided for @answer.
+  ///
+  /// In en, this message translates to:
+  /// **'Answer'**
+  String get answer;
+
+  /// No description provided for @replyToCustomer.
+  ///
+  /// In en, this message translates to:
+  /// **'Reply to the customer'**
+  String get replyToCustomer;
+
+  /// No description provided for @replyHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'Prices are quoted on the website.'**
+  String get replyHelp;
+
+  /// No description provided for @declineRequest.
+  ///
+  /// In en, this message translates to:
+  /// **'Decline this request'**
+  String get declineRequest;
+
+  /// No description provided for @send.
+  ///
+  /// In en, this message translates to:
+  /// **'Send'**
+  String get send;
+
+  /// No description provided for @moneyTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Money'**
+  String get moneyTitle;
+
+  /// No description provided for @ledgerTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Ledger'**
+  String get ledgerTitle;
+
+  /// No description provided for @ledgerBalanced.
+  ///
+  /// In en, this message translates to:
+  /// **'Balanced'**
+  String get ledgerBalanced;
+
+  /// No description provided for @ledgerUnbalanced.
+  ///
+  /// In en, this message translates to:
+  /// **'Not balanced'**
+  String get ledgerUnbalanced;
+
+  /// No description provided for @debits.
+  ///
+  /// In en, this message translates to:
+  /// **'Debits'**
+  String get debits;
+
+  /// No description provided for @credits.
+  ///
+  /// In en, this message translates to:
+  /// **'Credits'**
+  String get credits;
+
+  /// No description provided for @postings.
+  ///
+  /// In en, this message translates to:
+  /// **'Postings'**
+  String get postings;
+
+  /// No description provided for @pendingPurchaseApprovals.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 supplier purchase waits for the owner} other{{count} supplier purchases wait for the owner}}'**
+  String pendingPurchaseApprovals(int count);
+
+  /// No description provided for @withdrawalsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Seller withdrawals'**
+  String get withdrawalsTitle;
+
+  /// No description provided for @noWithdrawalsWaiting.
+  ///
+  /// In en, this message translates to:
+  /// **'No withdrawals waiting'**
+  String get noWithdrawalsWaiting;
+
+  /// No description provided for @withdrawalsWaiting.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} waiting · {amount}'**
+  String withdrawalsWaiting(int count, String amount);
+
+  /// No description provided for @netAfterFee.
+  ///
+  /// In en, this message translates to:
+  /// **'Net {amount}'**
+  String netAfterFee(String amount);
+
+  /// No description provided for @payoutRequested.
+  ///
+  /// In en, this message translates to:
+  /// **'Waiting'**
+  String get payoutRequested;
+
+  /// No description provided for @payoutPaid.
+  ///
+  /// In en, this message translates to:
+  /// **'Paid'**
+  String get payoutPaid;
+
+  /// No description provided for @payoutRejected.
+  ///
+  /// In en, this message translates to:
+  /// **'Refused'**
+  String get payoutRejected;
 }
 
 class _AdminLocalizationsDelegate extends LocalizationsDelegate<AdminLocalizations> {

@@ -269,4 +269,355 @@ class AdminLocalizationsEn extends AdminLocalizations {
 
   @override
   String get secActivity => 'Customer and seller activity log';
+
+  @override
+  String get tabOrders => 'Orders';
+
+  @override
+  String get tabInbox => 'Inbox';
+
+  @override
+  String get tabMore => 'More';
+
+  @override
+  String get filterAll => 'All';
+
+  @override
+  String get statusPaid => 'Paid';
+
+  @override
+  String get statusProcuring => 'Buying';
+
+  @override
+  String get statusAttention => 'Needs attention';
+
+  @override
+  String get statusShipped => 'Shipped';
+
+  @override
+  String get statusDelivered => 'Delivered';
+
+  @override
+  String get statusCancelled => 'Cancelled';
+
+  @override
+  String get noOrders => 'No orders here';
+
+  @override
+  String get noOrdersBody => 'Orders with this status will show here.';
+
+  @override
+  String itemsCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(count, locale: localeName, other: '$count items', one: '1 item');
+    return '$_temp0';
+  }
+
+  @override
+  String get testPayment => 'Test payment';
+
+  @override
+  String get orderItems => 'Items';
+
+  @override
+  String get subtotal => 'Subtotal';
+
+  @override
+  String get shipping => 'Shipping';
+
+  @override
+  String get total => 'Total';
+
+  @override
+  String get deliverTo => 'Deliver to';
+
+  @override
+  String get subOrders => 'By shop';
+
+  @override
+  String get history => 'History';
+
+  @override
+  String get websiteOnlyNote =>
+      'Cancelling, refunding, buying from suppliers and paying sellers stay on the website until the owner approves them in the app.';
+
+  @override
+  String get openOnWebsite => 'Open on the website';
+
+  @override
+  String get notificationsTitle => 'Notifications';
+
+  @override
+  String get exceptionsTitle => 'Exceptions';
+
+  @override
+  String get tasksTitle => 'Tasks';
+
+  @override
+  String unreadCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(count, locale: localeName, other: '$count unread', one: '1 unread', zero: 'All read');
+    return '$_temp0';
+  }
+
+  @override
+  String get markAllRead => 'Mark all read';
+
+  @override
+  String get noNotifications => 'No notifications';
+
+  @override
+  String get critical => 'Critical';
+
+  @override
+  String get warning => 'Warning';
+
+  @override
+  String get noExceptions => 'Nothing is stuck';
+
+  @override
+  String get noExceptionsBody => 'Failed purchases, stuck orders and warehouse problems show here.';
+
+  @override
+  String exceptionsSummary(int total, int urgent) {
+    return '$total open · $urgent urgent';
+  }
+
+  @override
+  String get urgent => 'Urgent';
+
+  @override
+  String assignedTo(String name) {
+    return 'Assigned to $name';
+  }
+
+  @override
+  String get taskPending => 'To do';
+
+  @override
+  String get taskInProgress => 'In progress';
+
+  @override
+  String get taskBlocked => 'Blocked';
+
+  @override
+  String get taskCompleted => 'Done';
+
+  @override
+  String get priorityHigh => 'High';
+
+  @override
+  String get priorityMedium => 'Medium';
+
+  @override
+  String get priorityLow => 'Low';
+
+  @override
+  String get overdue => 'Overdue';
+
+  @override
+  String get newTask => 'New task';
+
+  @override
+  String get taskTitle => 'What needs doing';
+
+  @override
+  String get create => 'Create';
+
+  @override
+  String get taskStart => 'Start';
+
+  @override
+  String get taskDone => 'Mark done';
+
+  @override
+  String get noTasks => 'No open tasks';
+
+  @override
+  String get noTasksBody => 'Tasks you add, and ones made from exceptions, show here.';
+
+  @override
+  String get approvalsTitle => 'Approvals';
+
+  @override
+  String waitingReview(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count products waiting for review',
+      one: '1 product waiting for review',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get noApprovals => 'Nothing to approve';
+
+  @override
+  String get noApprovalsBody => 'Products sellers submit for review show here.';
+
+  @override
+  String variantsCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(count, locale: localeName, other: '$count variants', one: '1 variant');
+    return '$_temp0';
+  }
+
+  @override
+  String marginPct(String pct) {
+    return 'Lowest margin $pct';
+  }
+
+  @override
+  String get approve => 'Approve';
+
+  @override
+  String get reject => 'Reject';
+
+  @override
+  String get approveTitle => 'Publish this product?';
+
+  @override
+  String approveBody(String title) {
+    return '“$title” goes live in the shop for customers.';
+  }
+
+  @override
+  String get approved => 'Approved and published';
+
+  @override
+  String get rejectTitle => 'Reject this product';
+
+  @override
+  String get rejectReason => 'Reason';
+
+  @override
+  String get rejectReasonHelp => 'The seller reads this to fix the product.';
+
+  @override
+  String get rejected => 'Rejected; the seller was told why';
+
+  @override
+  String get returnsTitle => 'Returns';
+
+  @override
+  String get noReturns => 'No returns';
+
+  @override
+  String get returnRequested => 'Waiting for a decision';
+
+  @override
+  String get returnApproved => 'Approved';
+
+  @override
+  String get returnRejected => 'Rejected';
+
+  @override
+  String get returnRefunding => 'Refunding';
+
+  @override
+  String get returnRefunded => 'Refunded';
+
+  @override
+  String get requestsTitle => 'Item requests';
+
+  @override
+  String get noRequests => 'No item requests';
+
+  @override
+  String get untitledRequest => 'Product request';
+
+  @override
+  String get requestNew => 'New';
+
+  @override
+  String get requestQuoted => 'Price sent';
+
+  @override
+  String get requestListed => 'In the shop';
+
+  @override
+  String get requestDeclined => 'Declined';
+
+  @override
+  String get requestAccepted => 'Accepted';
+
+  @override
+  String ourReply(String reply) {
+    return 'Our reply: $reply';
+  }
+
+  @override
+  String qtyCount(int count) {
+    return 'Qty $count';
+  }
+
+  @override
+  String get answer => 'Answer';
+
+  @override
+  String get replyToCustomer => 'Reply to the customer';
+
+  @override
+  String get replyHelp => 'Prices are quoted on the website.';
+
+  @override
+  String get declineRequest => 'Decline this request';
+
+  @override
+  String get send => 'Send';
+
+  @override
+  String get moneyTitle => 'Money';
+
+  @override
+  String get ledgerTitle => 'Ledger';
+
+  @override
+  String get ledgerBalanced => 'Balanced';
+
+  @override
+  String get ledgerUnbalanced => 'Not balanced';
+
+  @override
+  String get debits => 'Debits';
+
+  @override
+  String get credits => 'Credits';
+
+  @override
+  String get postings => 'Postings';
+
+  @override
+  String pendingPurchaseApprovals(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count supplier purchases wait for the owner',
+      one: '1 supplier purchase waits for the owner',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get withdrawalsTitle => 'Seller withdrawals';
+
+  @override
+  String get noWithdrawalsWaiting => 'No withdrawals waiting';
+
+  @override
+  String withdrawalsWaiting(int count, String amount) {
+    return '$count waiting · $amount';
+  }
+
+  @override
+  String netAfterFee(String amount) {
+    return 'Net $amount';
+  }
+
+  @override
+  String get payoutRequested => 'Waiting';
+
+  @override
+  String get payoutPaid => 'Paid';
+
+  @override
+  String get payoutRejected => 'Refused';
 }

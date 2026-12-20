@@ -54,3 +54,32 @@ test('overview reports the previous 30 days of revenue next to the last 30', () 
   assert.equal(kpis.revenue_prev_30d * 150, kpis.revenue_30d * 100, 'previous period holds only the 45-day-old order');
   assert.ok(kpis.revenue_prev_30d > 0);
 });
+
+test('every route the admin app calls exists on the server, and none moves money', () => {
+  const server = fs.readFileSync(path.join(__dirname, '../src/server.js'), 'utf8');
+  const routes = new Set([...server.matchAll(/^r\('(GET|POST|PUT|PATCH|DELETE)', '([^']+)'/gm)].map(([, m, p]) => `${m} ${p}`));
+  // What the app's repositories send (method + server pattern); kept next to lib/core/admin_paths.dart.
+  const used = [
+    'POST /api/auth/login', 'POST /api/auth/google/handoff', 'POST /api/auth/logout', 'GET /api/me',
+    'GET /api/admin/overview', 'POST /api/admin/team/presence', 'GET /api/admin/team', 'PATCH /api/admin/team/:id',
+    'GET /api/admin/team/:id/activity', 'GET /api/admin/staff-access',
+    'GET /api/admin/orders', 'GET /api/admin/orders/:id',
+    'GET /api/admin/notifications', 'POST /api/admin/notifications/:id/read', 'POST /api/admin/notifications/read-all',
+    'GET /api/admin/exceptions', 'GET /api/admin/tasks', 'POST /api/admin/tasks', 'PATCH /api/admin/tasks/:id',
+    'GET /api/admin/listings', 'POST /api/admin/listings/:id/approve', 'POST /api/admin/listings/:id/reject',
+    'GET /api/admin/returns', 'GET /api/admin/requests', 'PATCH /api/admin/requests/:id',
+    'GET /api/admin/payouts', 'GET /api/admin/ledger'
+  ];
+  for (const route of used) assert.ok(routes.has(route), `missing on the server: ${route}`);
+  const paths = fs.readFileSync(path.join(ADMIN, 'lib/core/admin_paths.dart'), 'utf8');
+  for (const [, p] of paths.matchAll(/'(admin\/[^'$]*)'/g)) {
+    assert.ok(used.some((r) => r.split(' ')[1].startsWith(`/api/${p}`)), `admin_paths.dart has an unlisted route: ${p}`);
+  }
+  // Writes the app makes only belong to sections that do not move money.
+  const writes = used.filter((r) => !r.startsWith('GET ') && r.includes('/api/admin/'));
+  for (const route of writes) {
+    const [method, pattern] = route.split(' ');
+    const owners = staffAccess.SECTIONS.filter((s) => s.manage.some(([m, p]) => m === method && p === pattern));
+    assert.ok(owners.every((s) => !s.money), `${route} is a Money section's action`);
+  }
+});
