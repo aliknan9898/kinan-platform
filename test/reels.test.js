@@ -198,5 +198,5 @@ test('main page (kinan.shop /) shows KINAN Reels from the live in-stock feed, in
   const js = pub('assets/about-reels.js');
   assert.match(js, /\/api\/reels\/feed\?/, 'same feed as /reels (in-stock only)');
   assert.match(js, /'\/reels\?r=' \+ encodeURIComponent/, 'each card opens its reel');
-  assert.doesNotMatch(js, /innerHTML\s*=\s*[^P]/, 'product text is set with textContent, not HTML');
+  assert.deepStrictEqual(js.match(/innerHTML\s*=\s*[^;]+;/g), ['innerHTML = PLAY;'], 'only the fixed play icon is HTML; product text uses textContent');
 });
