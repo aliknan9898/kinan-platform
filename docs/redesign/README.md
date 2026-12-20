@@ -21,3 +21,5 @@ tokens JSON (e.g. a different error red), the JSON wins.
   JPEG data under a `.png` name (lossy copies), so they are not used.
 - The owner's e-mail address is configuration (`OWNER_EMAIL` / `ADMIN_EMAIL` on the server), never committed.
 - Staff permissions: `src/services/staffAccess.js` keeps its stored ids; each section also carries the JSON `key`.
+- Arabic brand name: **كنان** (owner decision, 20 Dec 2026; read "Kinan", كِنان with a kasra where a vowel mark helps,
+  as in the Shop app title). Never "كينان". `test/brand-name-ar.test.js` checks the pages and the app strings.
