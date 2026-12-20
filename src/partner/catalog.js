@@ -86,7 +86,8 @@ function baseFromSandbox(p) {
 }
 function liveProducts() {
   if (!require('./store').liveEnabled()) return [];
-  return db.listings.all((l) => l.status === 'active' && ['cj', 'aliexpress'].includes(l.source) && l.seller_id === require('../services/buyforme').systemSeller().id)
+  const shop = require('../services/buyforme').systemSeller().id;
+  return db.listings.peek((l) => l.status === 'active' && ['cj', 'aliexpress'].includes(l.source) && l.seller_id === shop) // read-only
     .map((l) => ({ l }));
 }
 function baseFromLive({ l }) {

@@ -2396,8 +2396,6 @@ if (require.main === module && process.env.KINAN_COPY_MODE === '1') {
   try { auth.secureOwnerAccounts(); } catch (e) { console.error('[auth] securing owner accounts:', e.message); }
   // The Kinan store (official shop, KINAN logo on product cards) is marked from the start, not only once Admin opens it
   try { const k = auth.kinanStore(); console.log(`[kinan-store] ${k.id} "${k.shop_name}"${k.logo ? ' (own logo)' : ' (KINAN logo)'}`); } catch (e) { console.error('[kinan-store]', e.message); }
-  // The Kinan store (official shop, KINAN logo on product cards) is known from the start, not only once Admin opens it
-  try { const k = auth.kinanStore(); console.log(`[kinan-store] ${k.id} "${k.shop_name}"${k.logo ? ' (own logo)' : ' (KINAN logo)'}`); } catch (e) { console.log('[kinan-store] not set up yet:', e.message); }
   fx.apply();
   growth.ensureWelcome();
   const problems = configProblems();

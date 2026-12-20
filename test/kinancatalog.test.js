@@ -93,3 +93,23 @@ test('Kinan catalogue: browse without suppliers, add at own price, Kinan price a
   assert.equal((await api('GET', `/api/catalog/${src.id}`)).status, 200);
 
 });
+
+test('seller catalogue pages and adds never deep-copy the whole Kinan catalogue', (t) => {
+  const catalogue = require('../src/services/kinanCatalog');
+  const kinan = require('../src/services/buyforme').systemSeller();
+  const seller = { id: 'seller_memory_test', status: 'active' };
+  const products = Array.from({ length: 25 }, (_, quality) => db.listings.insert({
+    seller_id: kinan.id, source: 'cj', status: 'active', title: `Travel Mug ${quality}`,
+    collections: ['travel'], keywords: ['thermal'], sourcing: { quality },
+    skus: [{ mp_sku_id: 'mug', cost_sale: 4, price: 12, stock: 5 }]
+  }));
+  t.mock.method(db.listings, 'all', () => assert.fail('must not deep-copy the catalogue'));
+  const first = catalogue.browse(seller, { q: 'travel thermal', dept: 'travel' });
+  const second = catalogue.browse(seller, { q: 'travel thermal', dept: 'travel', page: 2 });
+  assert.strictEqual(first.total, 25);
+  assert.strictEqual(first.items.length, 24);
+  assert.strictEqual(first.items[0].id, products[24].id);
+  assert.deepStrictEqual(second.items.map(({ id }) => id), [products[0].id]);
+  db.listings.update(products[0].id, { status: 'paused' });
+  assert.throws(() => catalogue.add(seller, products[0].id), /not in the Kinan catalogue/);
+});
