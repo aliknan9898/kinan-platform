@@ -10,6 +10,9 @@ class AppLocalizationsEn extends AppLocalizations {
   AppLocalizationsEn([String locale = 'en']) : super(locale);
 
   @override
+  String get parcelPrevious => 'Previous stop';
+
+  @override
   String get parcelRoute => 'Illustrative route · Not live GPS';
 
   @override

@@ -16,6 +16,14 @@ class ParcelCard extends StatelessWidget {
     final t = AppLocalizations.of(context);
     final theme = Theme.of(context);
     final place = events.firstOrNull?.place?.trim() ?? '';
+    final previous = events.skip(1).map((e) => e.place?.trim() ?? '').where((p) => p.isNotEmpty && p != place).firstOrNull;
+    final large = MediaQuery.textScalerOf(context).scale(14) > 18;
+    Widget stop(String label, String name) => Column(
+      children: [
+        Text(label, textAlign: TextAlign.center, style: theme.textTheme.bodySmall),
+        Text(name, textAlign: TextAlign.center, maxLines: 1, overflow: TextOverflow.ellipsis, style: theme.textTheme.titleSmall),
+      ],
+    );
     Widget event(TrackingEvent e) => Padding(
       padding: const EdgeInsets.symmetric(vertical: 8),
       child: Row(
@@ -48,17 +56,22 @@ class ParcelCard extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          if (place.isNotEmpty)
+          if (place.isNotEmpty && !large)
             Stack(
               alignment: Alignment.center,
               children: [
                 SizedBox(
-                  height: 224,
+                  height: 320,
                   width: double.infinity,
-                  child: SvgPicture.asset('assets/images/parcel-route.svg', fit: BoxFit.cover, excludeFromSemantics: true),
+                  child: SvgPicture.asset(
+                    'assets/images/parcel-route.svg',
+                    alignment: Alignment.topCenter,
+                    fit: BoxFit.fitHeight,
+                    excludeFromSemantics: true,
+                  ),
                 ),
                 Positioned(
-                  top: 14,
+                  top: 26,
                   left: 20,
                   right: 20,
                   child: Center(
@@ -67,7 +80,7 @@ class ParcelCard extends StatelessWidget {
                       child: Padding(
                         padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 9),
                         child: Text(
-                          place,
+                          events.first.text.trim().isEmpty ? place : events.first.text,
                           overflow: TextOverflow.ellipsis,
                           maxLines: 1,
                           style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold),
@@ -83,7 +96,22 @@ class ParcelCard extends StatelessWidget {
                   child: Container(
                     padding: const EdgeInsets.all(9),
                     decoration: BoxDecoration(color: theme.colorScheme.surface, borderRadius: BorderRadius.circular(12)),
-                    child: Text(t.parcelRoute, textAlign: TextAlign.center, style: theme.textTheme.bodySmall),
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Row(
+                          children: [
+                            if (previous != null) ...[
+                              Expanded(child: stop(t.parcelPrevious, previous)),
+                              Icon(Icons.arrow_forward_rounded, color: theme.colorScheme.primary),
+                            ],
+                            Expanded(child: stop(t.parcelLatest, place)),
+                          ],
+                        ),
+                        const SizedBox(height: 6),
+                        Text(t.parcelRoute, textAlign: TextAlign.center, style: theme.textTheme.bodySmall),
+                      ],
+                    ),
                   ),
                 ),
               ],

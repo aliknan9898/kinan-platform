@@ -1,5 +1,6 @@
 {
   "@@locale": "en",
+  "parcelPrevious": "Previous stop",
   "parcelRoute": "Illustrative route · Not live GPS",
   "parcelLatest": "Latest carrier update",
   "parcelCopy": "Copy tracking number",

@@ -36,10 +36,13 @@ async function trackPage(refArg) {
 function parcelRoute(track) {
   const scan = track?.events?.[0];
   if (!scan || typeof scan.place !== 'string' || !scan.place.trim()) return '';
+  const previous = track.events.slice(1).find(e => typeof e?.place === 'string' && e.place.trim() && e.place.trim() !== scan.place.trim());
+  const stop = (label, place) => `<div><small>${esc(KinanLang.t(label))}</small><b dir="auto" translate="no">${esc(place)}</b></div>`;
   return `<div class="parcel-route">
-    <strong dir="auto" translate="no">${esc(scan.place)}</strong>
-    <div><b>${esc(KinanLang.t('Latest carrier update'))}</b>
-      <span dir="auto" translate="no">${esc(scan.text || '')}</span>
+    <strong dir="auto" translate="no">${esc(scan.text || scan.place)}</strong>
+    <div class="parcel-stops">
+      <div>${previous ? stop('Previous stop', previous.place) + '<i aria-hidden="true"></i>' : ''}
+      ${stop('Latest carrier update', scan.place)}</div>
       <small>${esc(KinanLang.t('Illustrative route · Not live GPS'))}</small>
     </div>
   </div>`;
@@ -64,7 +67,7 @@ function bindParcelCopy(root) {
 
 function trackResult(t) {
   const cls = ['delivered'].includes(t.status) ? 'ok' : ['attention', 'cancelled', 'refunded'].includes(t.status) ? 'bad' : 'warn';
-  const parcel = (p) => `<div class="panel stack" style="gap:6px">${parcelRoute(p.track)}<div class="row between"><b>${esc(KinanLang.t(p.label))}</b><span class="muted small">${p.items} ${esc(KinanLang.t(p.items === 1 ? 'item' : 'items'))}</span></div>
+  const parcel = (p) => `<div class="panel stack parcel-summary" style="gap:6px">${parcelRoute(p.track)}<div class="row between"><b>${esc(KinanLang.t(p.label))}</b><span class="muted small">${p.items} ${esc(KinanLang.t(p.items === 1 ? 'item' : 'items'))}</span></div>
     ${p.number ? `<div class="small">${esc(p.carrier || KinanLang.t('Carrier'))} · <bdi dir="ltr"><b>${esc(p.number)}</b></bdi>${copyParcel(p.number)}${p.url ? ` · <a href="${esc(p.url)}" target="_blank" rel="noopener">${esc(KinanLang.t('Carrier tracking'))}</a>` : ''}</div>` : `<div class="small muted">${esc(KinanLang.t('A tracking number appears here when the parcel leaves.'))}</div>`}
     ${p.track ? K.journey(p.track, { key: p.number && t.ref + ':' + p.number }) : ''}</div>`;
   return `<section class="stack" style="max-width:720px;margin-top:16px">

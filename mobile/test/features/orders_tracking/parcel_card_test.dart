@@ -38,9 +38,11 @@ void main() {
       await show('London');
       expect(find.text(strings.parcelRoute), findsOneWidget);
       expect(find.byTooltip(strings.parcelCopy), findsOneWidget);
+      expect(find.text(strings.parcelPrevious), findsOneWidget);
+      await tester.ensureVisible(find.text(strings.parcelAllUpdates));
       await tester.tap(find.text(strings.parcelAllUpdates));
       await tester.pumpAndSettle();
-      expect(find.text('Earlier location'), findsOneWidget);
+      expect(find.text('Received'), findsOneWidget);
     });
   }
 }

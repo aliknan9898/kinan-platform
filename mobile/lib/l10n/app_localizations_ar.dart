@@ -10,6 +10,9 @@ class AppLocalizationsAr extends AppLocalizations {
   AppLocalizationsAr([String locale = 'ar']) : super(locale);
 
   @override
+  String get parcelPrevious => 'المحطة السابقة';
+
+  @override
   String get parcelRoute => 'مسار توضيحي · لا يعرض الموقع المباشر';
 
   @override

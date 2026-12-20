@@ -22,3 +22,13 @@ test('app and website share a local illustration with no remote resources', () =
   assert.equal(svg,fs.readFileSync('mobile/assets/images/parcel-route.svg','utf8'));
   assert.doesNotMatch(svg,/href=|<script|<image/);
 });
+
+test('the floating card uses the previous distinct scan and no invented stop', () => {
+  const events = [{place:'Manchester',text:'At sorting centre'}, {place:' Manchester '}, {text:'Processing'}];
+  assert.doesNotMatch(context.parcelRoute({events}), /Previous stop/);
+  events.push({place:'<London>'}, {place:'Bristol'});
+  const html = context.parcelRoute({events});
+  assert.match(html,/Previous stop/);
+  assert.match(html,/&lt;London/);
+  assert.doesNotMatch(html,/Bristol|<London>/);
+});

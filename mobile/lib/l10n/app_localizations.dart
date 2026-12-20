@@ -95,6 +95,12 @@ abstract class AppLocalizations {
     Locale('en'),
   ];
 
+  /// No description provided for @parcelPrevious.
+  ///
+  /// In en, this message translates to:
+  /// **'Previous stop'**
+  String get parcelPrevious;
+
   /// No description provided for @parcelRoute.
   ///
   /// In en, this message translates to:

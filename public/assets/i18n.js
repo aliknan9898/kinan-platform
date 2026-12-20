@@ -33,6 +33,7 @@
   root.setAttribute('dir', lang === 'ar' ? 'rtl' : 'ltr');
 
   var AR = {
+    'Previous stop': 'المحطة السابقة',
     'Latest carrier update': 'آخر تحديث من الناقل',
     'Illustrative route · Not live GPS': 'مسار توضيحي · لا يعرض الموقع المباشر',
     'Copy number': 'نسخ الرقم',

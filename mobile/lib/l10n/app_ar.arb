@@ -1,5 +1,6 @@
 {
   "@@locale": "ar",
+  "parcelPrevious": "المحطة السابقة",
   "parcelRoute": "مسار توضيحي · لا يعرض الموقع المباشر",
   "parcelLatest": "آخر تحديث من الناقل",
   "parcelCopy": "نسخ رقم التتبع",

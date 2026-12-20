@@ -101,8 +101,8 @@
 /* Schematic carrier scan. No map requests or buyer coordinates. */
 #tres { scroll-margin-top:96px }
 .parcel-route {
-  display:flex; flex-direction:column; align-items:center; gap:108px; padding:16px 12px 12px;
-  background:#e7efef url('/assets/parcel-route.svg') center -6px / auto 240px no-repeat;
+  display:flex; flex-direction:column; align-items:center; gap:139px; padding:27px 12px 12px;
+  background:#e7efef url('/assets/parcel-route.svg') center top / auto 320px no-repeat;
   border-radius:20px; color:#172923; overflow-wrap:anywhere; text-align:center;
 }
 .parcel-route strong {
@@ -117,3 +117,13 @@
 .parcel-copy { color:inherit; font:inherit; font-weight:700; padding-inline:12px; min-height:48px; border:0; background:none; text-decoration:underline; cursor:pointer }
 [data-theme=dark] .parcel-route>div { background:#172923; color:white }
 [data-theme=dark] .parcel-route small { color:#d4dfd9 }
+.parcel-summary { overflow:hidden }
+.parcel-summary>.parcel-route { margin:-12px -12px 6px; border-radius:16px }
+.parcel-route .parcel-stops>div { display:flex; align-items:center; gap:9px; margin-block-end:6px }
+.parcel-stops>div>div { flex:1; display:grid; gap:2px; min-width:0 }
+.parcel-stops b { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; font-size:16px }
+.parcel-stops i { width:20%; height:3px; background:#036747; position:relative }
+.parcel-stops i::before,.parcel-stops i::after { content:''; position:absolute; top:-4px; width:11px; height:11px; border-radius:50%; background:#036747; inset-inline-start:0 }
+.parcel-stops i::after { inset-inline-start:auto; inset-inline-end:0; background:#ffbd00; box-shadow:0 0 0 3px #036747 }
+.parcel-summary .parcel-copy { border-radius:12px; background:var(--chip,#e8f3ec); color:var(--ink,#172923); margin-inline-start:8px; text-decoration:none }
+[data-theme=dark] .parcel-summary .parcel-copy { background:#29433a; color:white }
