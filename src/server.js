@@ -1597,11 +1597,13 @@ r('POST', '/api/admin/mail/test', ADMIN, async ({ req, user }) => {
   const rec = await mailer.send({ to: target, subject: 'Kinan test email', title: 'Email is working', lines: [`This test was sent from ${mailer.sender().email} to ${target}.`, 'If you can read this, sending works.'], kind: 'test' });
   return { status: rec.status, error: rec.error || null, from: mailer.sender().email };
 });
-r('GET', '/api/admin/wallets', FIN, async () => {
+r('GET', '/api/admin/wallets', FIN, async ({ url }) => {
+  const offset = Number(url.searchParams.get('offset') || 0);
+  if (!Number.isSafeInteger(offset) || offset < 0) throw httpError(400, 'Invalid offset');
   // A wallet grant alone does not grant the user directory.
   const currency = config.currency;
   const ids = new Set(db.wallet.peek().map(entry => entry.user_id));
-  return db.users.peek(u => u.role === 'buyer' && ids.has(u.id)).slice(0, 100)
+  return db.users.peek(u => u.role === 'buyer' && ids.has(u.id)).slice(offset, offset + 100)
     .map(({id}) => ({ id, currency, balance: shopSvc.walletOf(id).balance }));
 });
 r('GET', '/api/admin/wallet/:id', FIN, async ({ params }) => shopSvc.walletOf(params.id));

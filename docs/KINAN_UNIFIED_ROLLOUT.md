@@ -14,5 +14,12 @@ This branch extends existing routes and Flutter clients. Admin is a separate Flu
 
 - Run npm test and flutter analyze / flutter test in mobile, seller, ship and admin. Run the existing store compliance scripts. Test signed Android and iOS builds on devices and validate OAuth callbacks with live staging credentials.
 - Check every critical route in Arabic and English, light and dark, keyboard and screen reader, enlarged text, offline and denied states. Confirm Shop guest browsing, no web-only benefits in native Shop, conditional duty inclusion, six marketplace stages, seller address isolation and supplier price redaction.
-- Pending work includes full screen-by-screen visual parity, advanced Admin filters, SLA reporting, detailed financial actions, identity review and exhaustive warehouse scanner checks. Wallet results currently cover at most 100 records. Keep existing web tools available.
+- Remaining acceptance work includes screen-by-screen visual parity, signed device and warehouse scanner checks, OAuth staging, accessibility certification and testing financial workflows beyond wallet adjustments. Keep the existing web tools available.
+
+## Admin acceptance checks
+
+- Compare orders against the preceding 30 days. No percentage is shown for an empty baseline. Filter orders by status and supplier payment SLA. Match the exception queue's six-hour warning window. Unknown deadlines remain unclassified. Refresh for current results. This does not measure customer delivery SLAs.
+- Review seller documents with separate View and Manage accounts. Reject with a reason or approve a submitted record. If the submission changes, reload before deciding. Never attach identity screenshots to support tickets.
+- Wallet pages use a 100-row offset with local page search. Check adjacent pages on a staging fixture. Changes require Manage and a matching current balance and currency from the new clients. Test stale updates and overdrafts. An expected balance is not an idempotency key. Reconcile the ledger after any network failure before retrying.
+- Native adjustments apply only to GBP, EUR and LYD source balances. Other balances receive a read-only GBP estimate when an FX rate is available. Do not book an estimate as a ledger amount.
 - Do not merge until reviewed. Main automatically deploys. No production settings are changed by this patch. For rollback revoke privileged sessions, restore the reviewed release and review legacy admin grants before reverting identity configuration. Preserve identity bindings. Never clear subjects to work around a conflict.

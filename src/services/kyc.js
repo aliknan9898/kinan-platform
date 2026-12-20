@@ -95,10 +95,11 @@ function photo(seller, kind) {
   return m ? { type: m[1], body: Buffer.from(m[2], 'base64') } : null;
 }
 
-function decide(sellerId, { approve, reason } = {}, by) {
+function decide(sellerId, { approve, reason, submitted_at, expectedState = 'submitted' } = {}, by) {
   const seller = db.sellers.get(sellerId);
   if (!seller) throw httpError(404, 'Seller not found');
   const k = seller.kyc || {};
+  if (submitted_at !== undefined && (submitted_at !== k.submitted_at || k.state !== expectedState)) throw httpError(409, 'Review the latest submission');
   if (k.state !== 'submitted' && !(approve && k.state === 'rejected')) throw httpError(409, 'There is no application waiting for review');
   if (!approve && !s(reason, 500)) throw httpError(400, 'Write what the seller must correct');
   const kyc = { ...k, state: approve ? 'approved' : 'rejected', decided_at: Date.now(), decided_by: by || null, reason: approve ? null : s(reason, 500), history: [...(k.history || []), { at: Date.now(), event: approve ? 'approved' : 'rejected', by }].slice(-20) };

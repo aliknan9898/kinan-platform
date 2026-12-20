@@ -55,6 +55,24 @@ test('owner edits are applied to an existing operator session and direct API cal
     method,headers:{'Content-Type':'application/json',Authorization:'Bearer '+token},
     body:body?JSON.stringify(body):undefined
   });
+  const shop = require('../src/services/shop');
+  const seller = db.sellers.insert({kyc:{state:'submitted',submitted_at:123}});
+  const review = '/api/admin/sellers/'+seller.id+'/verification';
+  assert.equal((await call(owner,review,'POST',{approve:true,submitted_at:122})).status,409);
+  assert.equal(db.sellers.get(seller.id).kyc.state,'submitted');
+  assert.equal((await call(staff,review)).status,403);
+  const wallets = '/api/admin/wallets';
+  for(let i=0;i<101;i++) shop.walletEntry(db.users.insert({role:'buyer'}).id,10,'Fixture');
+  assert.equal((await call(staff,wallets)).status,403);
+  assert.equal((await call(owner,wallets+'?offset=-1')).status,400);
+  const first = await (await call(owner,wallets)).json();
+  const next = await (await call(owner,wallets+'?offset=100')).json();
+  assert.equal(first.length,100);
+  assert.ok(next.length && !first.some(w=>w.id===next[0].id));
+  const {id,balance,currency} = next[0];
+  const adjust = () => call(owner,'/api/admin/wallet/'+id,'POST',{expectedBalance:balance,currency,amount:2,reason:'Fixture'});
+  assert.equal((await adjust()).status,200);
+  assert.equal((await adjust()).status,409);
   const employeePath='/api/admin/team/'+operator.id;
   const grant=(level)=>call(owner,employeePath,'PATCH',{status:'active',access:{tasks:level}});
   assert.equal((await call(owner,'/api/admin/access')).status,200);
@@ -84,4 +102,16 @@ test('ambiguous owner records, stale sessions and unverified claims fail closed'
   assert.throws(()=>link({...claims,sub:undefined},'admin_app'), /subject/);
   db.users.insert({email:claims.email,role:'seller',status:'active'});
   assert.throws(()=>link(claims,'admin_app'), /Ambiguous/);
+});
+
+test('supplier payment SLA uses earliest actionable deadline and ignores unverified dates', () => {
+  const { paymentSla } = require('../src/services/admin');
+  const now = 1800000000000;
+  const sub = hours => ({status:'WAIT_BUYER_PAY',pay_deadline:now+hours*3600000});
+  const sla = (...sub_orders) => paymentSla({status:'procuring',sub_orders},now);
+  assert.equal(sla(sub(6)), 'on_track');
+  assert.equal(sla(sub(9),sub(1)), 'at_risk');
+  assert.equal(sla(sub(0)), 'breached');
+  assert.equal(sla({...sub(0),status:'PAID'},{...sub(0),pay_deadline:123}), null);
+  assert.equal(paymentSla({status:'cancelled',sub_orders:[sub(-1)]},now), null);
 });

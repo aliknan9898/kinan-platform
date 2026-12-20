@@ -186,12 +186,15 @@ function walletEntry(userId, amount, reason, extra = {}) {
 }
 
 /** Admin adjustment, e.g. shipping difference after weighing. Debits may not push the balance below zero. */
-function adminAdjust(userId, { amount, reason }, admin) {
+function adminAdjust(userId, { amount, reason, expectedBalance, currency }, admin) {
   const u = db.users.get(userId);
   if (!u || u.role !== 'buyer') throw httpError(404, 'Customer not found');
   const a = money(amount);
   if (!a || Math.abs(a) > 100000) throw httpError(400, 'Enter an amount (use a minus sign to deduct)');
   if (!str(reason, 200)) throw httpError(400, 'Enter a reason — the customer sees it');
+  if (expectedBalance !== undefined && (currency !== config.currency || expectedBalance !== walletOf(userId).balance)) {
+    throw httpError(409, 'Refresh the wallet before adjusting');
+  }
   if (a < 0 && walletOf(userId).balance + a < 0) throw httpError(409, 'Balance is too low for this deduction');
   walletEntry(userId, a, reason, { by: admin.id, kind: 'adjustment' });
   return walletOf(userId);

@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:typed_data';
 
 import 'package:kinan_core/core/config/app_config.dart';
 import 'package:kinan_core/core/error/api_exception.dart';
@@ -290,14 +291,24 @@ class Workspace extends StatefulWidget {
 class _WorkspaceState extends State<Workspace> {
   late Future<dynamic> result;
   bool saving = false;
+  int offset = 0;
+  String sla = '';
+  String search = '', status = '';
+  final query = TextEditingController();
+  @override
+  void dispose() {
+    query.dispose();
+    super.dispose();
+  }
+
   String t(String en, String ar) => tr(context, en, ar);
   @override
   void initState() {
     super.initState();
-    result = widget.repo.load(widget.path);
+    result = widget.repo.load(widget.path, offset: offset);
   }
 
-  void refresh() => setState(() => result = widget.repo.load(widget.path));
+  void refresh() => setState(() => result = widget.repo.load(widget.path, offset: offset));
   Future<void> change(Future<void> Function() operation) async {
     if (saving) return;
     setState(() => saving = true);
@@ -347,6 +358,138 @@ class _WorkspaceState extends State<Workspace> {
     onPressed: saving ? null : () => confirm(id, key, label, input: input),
     child: Text(label),
   );
+
+  Future<void> verification(String id) async {
+    final path = 'sellers/${Uri.encodeComponent(id)}/verification';
+    await Navigator.push(
+      context,
+      MaterialPageRoute<void>(
+        builder: (_) => Workspace(widget.repo, path, t('Identity review', 'مراجعة الهوية'), widget.manage, widget.sections),
+      ),
+    );
+    if (mounted) refresh();
+  }
+
+  Future<void> decision(RecordData row, {bool? approve}) async {
+    final money = approve == null;
+    var note = '', value = '';
+    final label = money
+        ? t('Adjust balance', 'تعديل الرصيد')
+        : approve
+        ? t('Approve seller', 'اعتماد البائع')
+        : t('Request corrections', 'طلب التصحيح');
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, update) {
+          final amount = validAdjustment(value, row['balance']);
+          return AlertDialog(
+            scrollable: true,
+            title: Text(label),
+            content: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Text("${row['shop_name'] ?? row['id']}"),
+                if (money) ...[
+                  TextField(
+                    keyboardType: const TextInputType.numberWithOptions(signed: true, decimal: true),
+                    textDirection: TextDirection.ltr,
+                    decoration: InputDecoration(labelText: t('Amount (+ credit / − debit)', 'المبلغ (+ إيداع / − خصم)')),
+                    onChanged: (v) => update(() => value = v),
+                  ),
+                  if (amount != null)
+                    Text(
+                      "${row['balance']} → ${((row['balance'] as num) + amount).toStringAsFixed(2)} ${row['currency']}",
+                      textDirection: TextDirection.ltr,
+                    ),
+                ],
+                if (approve != true)
+                  TextField(
+                    maxLength: money ? 200 : 500,
+                    decoration: InputDecoration(labelText: t('Reason visible to recipient', 'السبب الظاهر للمستلم')),
+                    onChanged: (v) => update(() => note = v.trim()),
+                  ),
+              ],
+            ),
+            actions: [
+              TextButton(onPressed: () => Navigator.pop(ctx, false), child: Text(t('Cancel', 'إلغاء'))),
+              FilledButton(
+                onPressed: (money && amount == null) || (approve != true && note.isEmpty) ? null : () => Navigator.pop(ctx, true),
+                child: Text(t('Confirm', 'تأكيد')),
+              ),
+            ],
+          );
+        },
+      ),
+    );
+    if (ok != true || !mounted) return;
+    await change(
+      () => money
+          ? widget.repo.adjust(row, validAdjustment(value, row['balance'])!, note)
+          : widget.repo.review(widget.path, row['submitted_at'] as int, approve, note),
+    );
+  }
+
+  Widget application(RecordData row) {
+    final details = row['details'], has = row['has'];
+    final labels = {
+      'full_name': t('Full name', 'الاسم الكامل'),
+      'date_of_birth': t('Birth date', 'تاريخ الميلاد'),
+      'nationality': t('Nationality', 'الجنسية'),
+      'country': t('Country', 'الدولة'),
+      'city': t('City', 'المدينة'),
+      'address': t('Address', 'العنوان'),
+      'phone': t('Phone', 'الهاتف'),
+      'id_type': t('Document', 'نوع الوثيقة'),
+      'id_number': t('Document number', 'رقم الوثيقة'),
+      'id_expiry': t('Expiry', 'الانتهاء'),
+      'company_number': t('Company number', 'رقم الشركة'),
+      'products': t('Products', 'المنتجات'),
+    };
+    final docs = {
+      'id_front': t('Document front', 'وجه الوثيقة'),
+      'id_back': t('Document back', 'ظهر الوثيقة'),
+      'selfie': t('Portrait', 'الصورة الشخصية'),
+    };
+    return ListView(
+      padding: const EdgeInsets.all(16),
+      children: [
+        ListTile(title: Text("${row['shop_name']}"), subtitle: Text([row['state'], row['reason']].whereType<String>().join(' · '))),
+        if (details is RecordData)
+          for (final field in labels.entries)
+            if ((details[field.key] ?? '') != '') ListTile(title: Text(field.value), subtitle: Text('${details[field.key]}')),
+        if (has is RecordData)
+          for (final doc in docs.entries)
+            if (has[doc.key] == true)
+              ExpansionTile(
+                title: Text(doc.value),
+                children: [
+                  FutureBuilder<List<int>>(
+                    future: widget.repo.document(widget.path, doc.key),
+                    builder: (ctx, snap) {
+                      if (snap.hasError) return Text(t('Document unavailable', 'تعذّر عرض الوثيقة'));
+                      if (!snap.hasData) return const CircularProgressIndicator();
+                      return InteractiveViewer(
+                        child: Image.memory(
+                          Uint8List.fromList(snap.data!),
+                          semanticLabel: doc.value,
+                          errorBuilder: (_, _, _) => Text(t('Invalid image', 'صورة غير صالحة')),
+                        ),
+                      );
+                    },
+                  ),
+                ],
+              ),
+        if (widget.manage && row['state'] == 'submitted' && row['submitted_at'] is int) ...[
+          FilledButton(onPressed: saving ? null : () => decision(row, approve: true), child: Text(t('Approve seller', 'اعتماد البائع'))),
+          OutlinedButton(
+            onPressed: saving ? null : () => decision(row, approve: false),
+            child: Text(t('Request corrections', 'طلب التصحيح')),
+          ),
+        ],
+      ],
+    );
+  }
 
   Future<void> inspect(String route, String title) async {
     await Navigator.push(context, MaterialPageRoute<void>(builder: (_) => Workspace(widget.repo, route, title, false, widget.sections)));
@@ -446,6 +589,8 @@ class _WorkspaceState extends State<Workspace> {
             final revenue = k[reports ? 'revenue' : 'revenue_30d'];
             final rate = data['rate'];
             final days = records(data['daily']);
+            final current = k['orders_30d'], previous = k['orders_previous_30d'];
+            final change = current is int && previous is int && previous > 0 ? 100 * (current - previous) / previous : null;
             final peak = days.fold<num>(1, (peak, d) => d['revenue'] is num && (d['revenue'] as num) > peak ? d['revenue'] as num : peak);
             return ListView(
               padding: const EdgeInsets.all(16),
@@ -502,101 +647,240 @@ class _WorkspaceState extends State<Workspace> {
                   Card(
                     child: ListTile(
                       title: Text(entry.value),
+                      subtitle: entry.key == 'orders_30d' && change != null
+                          ? Text(
+                              "${change > 0 ? '+' : ''}${change.toStringAsFixed(1)}% · ${t('vs previous 30 days', 'مقارنة بالـ 30 يومًا السابقة')}",
+                            )
+                          : null,
                       trailing: Text('${k[entry.key] ?? data[entry.key] ?? 0}', style: Theme.of(context).textTheme.headlineSmall),
                     ),
+                  ),
+                if (!reports && widget.sections.any((s) => s['index'] == 5 && ['view', 'manage'].contains(s['level'])))
+                  OutlinedButton.icon(
+                    onPressed: () => inspect('orders', t('Orders', 'الطلبات')),
+                    icon: const Icon(Icons.timer_outlined),
+                    label: Text(t('Live orders and supplier deadlines', 'الطلبات ومواعيد دفع الموردين')),
                   ),
               ],
             );
           }
-          final rows = records(data);
-          if (rows.isEmpty) return Center(child: Text(t('No records', 'لا توجد سجلات')));
-          return ListView.builder(
-            padding: const EdgeInsets.all(14),
-            itemCount: rows.length,
-            itemBuilder: (context, index) {
-              final row = rows[index];
-              final id = row['id'];
-              return Card(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
+          if (widget.path.endsWith('/verification') && data is RecordData) return application(data);
+          final all = records(data);
+          final wallets = widget.path == 'wallets';
+          final statuses = all.map((r) => r['status']).whereType<String>().where((s) => s.isNotEmpty).toSet();
+          final active = statuses.contains(status) ? status : '';
+          final labels = {
+            '': t('All', 'الكل'),
+            'on_track': t('On track', 'ضمن المهلة'),
+            'at_risk': t('At risk', 'أقل من 6 ساعات'),
+            'breached': t('Breached', 'تجاوز المهلة'),
+          };
+          final rows = filterRows(all, search, active).where((r) => sla.isEmpty || r['payment_sla'] == sla).toList();
+          return Column(
+            children: [
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 14),
+                child: Row(
                   children: [
-                    ListTile(
-                      title: Text(
-                        '${row['title'] ?? row['name'] ?? row['shop_name'] ?? row['code'] ?? row['email'] ?? id ?? widget.title}',
-                      ),
-                      subtitle: Text(
-                        [
-                          row['status_label'] ?? row['status'],
-                          row['priority'],
-                          row['message'],
-                          row['notes'],
-                          row['action'],
-                          row['event'],
-                          row['description'],
-                          row['reason'],
-                          row['reply'],
-                          row['destination'],
-                          if (widget.path == 'team') row['online'] == true ? t('Online', 'متصل') : t('Offline', 'غير متصل'),
-                          if (row['currency'] is String &&
-                              ['GBP', 'EUR', 'LYD'].contains(row['currency'].toString().toUpperCase()) &&
-                              (row['balance'] ?? row['total'] ?? row['amount']) is num)
-                            "${row['balance'] ?? row['total'] ?? row['amount']} ${row['currency']}",
-                        ].whereType<String>().join(' · '),
+                    Expanded(
+                      child: TextField(
+                        controller: query,
+                        onChanged: (v) => setState(() => search = v),
+                        decoration: InputDecoration(
+                          labelText: wallets ? t('Search this page', 'بحث في الصفحة') : t('Search', 'بحث'),
+                          prefixIcon: const Icon(Icons.search),
+                        ),
                       ),
                     ),
-                    if (id is String && widget.path == 'orders')
-                      TextButton(
-                        onPressed: () => inspect('orders/${Uri.encodeComponent(id)}', id),
-                        child: Text(t('Order timeline', 'سجل الطلب')),
-                      ),
-                    if (id is String && widget.path == 'team')
-                      TextButton(
-                        onPressed: () => inspect('team/${Uri.encodeComponent(id)}/activity', t('Activity', 'النشاط')),
-                        child: Text(t('Activity', 'النشاط')),
-                      ),
-                    if (widget.path == 'listings' && row['skus'] is List<dynamic>)
-                      for (final sku in records(row['skus']))
-                        ListTile(
-                          title: Text('${sku['props'] ?? ''}'),
-                          subtitle: Text("${t('Margin', 'الهامش')} · ${sku['margin_pct'] ?? '—'}%"),
-                        ),
-                    if (widget.manage && id is String)
-                      Wrap(
-                        children: [
-                          if (widget.path == 'orders') ...[
-                            actionButton(id, 'sync', t('Sync', 'مزامنة')),
-                            actionButton(id, 'messages', t('Message', 'رسالة'), input: true),
-                            actionButton(id, 'qc-resolved', t('Resolve inspection', 'إنهاء الفحص')),
-                          ],
-                          if (widget.path == 'requests') actionButton(id, 'reply', t('Reply', 'رد'), input: true),
-                          if ((widget.path == 'returns' && row['status'] == 'requested') ||
-                              (widget.path == 'listings' && row['status'] == 'pending')) ...[
-                            actionButton(id, 'approve', t('Approve', 'موافقة')),
-                            actionButton(id, 'reject', t('Reject', 'رفض'), input: true),
-                          ],
+                    if (statuses.isNotEmpty)
+                      PopupMenuButton<String>(
+                        tooltip: t('Filter by status', 'تصفية حسب الحالة'),
+                        icon: Icon(active.isEmpty ? Icons.filter_list : Icons.filter_alt),
+                        onSelected: (v) => setState(() => status = v),
+                        itemBuilder: (_) => [
+                          for (final key in ['', ...statuses])
+                            CheckedPopupMenuItem(value: key, checked: key == active, child: Text(key.isEmpty ? t('All', 'الكل') : key)),
                         ],
-                      ),
-                    if (widget.path == 'team' && row['role'] == 'operator')
-                      TextButton(onPressed: saving ? null : () => edit(row), child: Text(t('Manage access', 'إدارة الصلاحيات'))),
-                    if (widget.manage && widget.path == 'tasks' && row['status'] != 'completed')
-                      TextButton(
-                        onPressed: saving ? null : () => change(() => widget.repo.advance(row)),
-                        child: Text(row['status'] == 'in_progress' ? t('Done', 'تم') : t('Start', 'بدء')),
-                      ),
-                    if (widget.manage && widget.path == 'notifications' && id is String)
-                      TextButton(
-                        onPressed: saving ? null : () => change(() => widget.repo.readAlert(id)),
-                        child: Text(t('Mark read', 'تحديد كمقروء')),
                       ),
                   ],
                 ),
-              );
-            },
+              ),
+              if (widget.path == 'orders')
+                SingleChildScrollView(
+                  scrollDirection: Axis.horizontal,
+                  child: Row(
+                    children: [
+                      Text(t('Supplier payment', 'دفع المورد')),
+                      for (final label in labels.entries)
+                        Padding(
+                          padding: const EdgeInsets.symmetric(horizontal: 4),
+                          child: ChoiceChip(
+                            label: Text(label.value),
+                            selected: sla == label.key,
+                            onSelected: (_) => setState(() => sla = label.key),
+                          ),
+                        ),
+                    ],
+                  ),
+                ),
+              if (wallets)
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    TextButton(onPressed: offset == 0 ? null : () => page(-100), child: Text(t('Previous', 'السابق'))),
+                    Text('${offset ~/ 100 + 1}'),
+                    TextButton(onPressed: all.length < 100 ? null : () => page(100), child: Text(t('Next', 'التالي'))),
+                  ],
+                ),
+              Expanded(
+                child: rows.isEmpty
+                    ? Center(child: Text(t('No records', 'لا توجد سجلات')))
+                    : ListView.builder(
+                        padding: const EdgeInsets.all(14),
+                        itemCount: rows.length,
+                        itemBuilder: (context, index) {
+                          final row = rows[index];
+                          final id = row['id'];
+                          return Card(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                ListTile(
+                                  title: Text(
+                                    '${row['title'] ?? row['name'] ?? row['shop_name'] ?? row['code'] ?? row['email'] ?? id ?? widget.title}',
+                                  ),
+                                  subtitle: Text(
+                                    [
+                                      row['status_label'] ?? row['status'],
+                                      if (row['payment_sla'] != null) labels[row['payment_sla']],
+                                      row['priority'],
+                                      row['message'],
+                                      row['notes'],
+                                      row['action'],
+                                      row['event'],
+                                      row['description'],
+                                      row['reason'],
+                                      row['reply'],
+                                      row['destination'],
+                                      if (widget.path == 'team') row['online'] == true ? t('Online', 'متصل') : t('Offline', 'غير متصل'),
+                                      if (row['currency'] is String &&
+                                          ['GBP', 'EUR', 'LYD'].contains(row['currency'].toString().toUpperCase()) &&
+                                          (row['balance'] ?? row['total'] ?? row['amount']) is num)
+                                        "${row['balance'] ?? row['total'] ?? row['amount']} ${row['currency']}",
+                                    ].whereType<String>().join(' · '),
+                                  ),
+                                ),
+                                if (id is String && widget.path == 'sellers')
+                                  TextButton(onPressed: () => verification(id), child: Text(t('Identity review', 'مراجعة الهوية'))),
+                                if (wallets && id is String) ...[
+                                  if (!supportedCurrency(row['currency']))
+                                    Text(
+                                      row['estimate'] == null ? t('Conversion unavailable', 'التحويل غير متاح') : "≈ £${row['estimate']}",
+                                      textDirection: TextDirection.ltr,
+                                    ),
+                                  TextButton(
+                                    onPressed: () => inspect('wallet/${Uri.encodeComponent(id)}', id),
+                                    child: Text(t('Transactions', 'الحركات')),
+                                  ),
+                                  if (widget.manage && supportedCurrency(row['currency']))
+                                    TextButton(
+                                      onPressed: saving ? null : () => decision(row),
+                                      child: Text(t('Adjust balance', 'تعديل الرصيد')),
+                                    ),
+                                ],
+                                if (id is String && widget.path == 'orders')
+                                  TextButton(
+                                    onPressed: () => inspect('orders/${Uri.encodeComponent(id)}', id),
+                                    child: Text(t('Order timeline', 'سجل الطلب')),
+                                  ),
+                                if (id is String && widget.path == 'team')
+                                  TextButton(
+                                    onPressed: () => inspect('team/${Uri.encodeComponent(id)}/activity', t('Activity', 'النشاط')),
+                                    child: Text(t('Activity', 'النشاط')),
+                                  ),
+                                if (widget.path == 'listings' && row['skus'] is List<dynamic>)
+                                  for (final sku in records(row['skus']))
+                                    ListTile(
+                                      title: Text('${sku['props'] ?? ''}'),
+                                      subtitle: Text("${t('Margin', 'الهامش')} · ${sku['margin_pct'] ?? '—'}%"),
+                                    ),
+                                if (widget.manage && id is String)
+                                  Wrap(
+                                    children: [
+                                      if (widget.path == 'orders') ...[
+                                        actionButton(id, 'sync', t('Sync', 'مزامنة')),
+                                        actionButton(id, 'messages', t('Message', 'رسالة'), input: true),
+                                        actionButton(id, 'qc-resolved', t('Resolve inspection', 'إنهاء الفحص')),
+                                      ],
+                                      if (widget.path == 'requests') actionButton(id, 'reply', t('Reply', 'رد'), input: true),
+                                      if ((widget.path == 'returns' && row['status'] == 'requested') ||
+                                          (widget.path == 'listings' && row['status'] == 'pending')) ...[
+                                        actionButton(id, 'approve', t('Approve', 'موافقة')),
+                                        actionButton(id, 'reject', t('Reject', 'رفض'), input: true),
+                                      ],
+                                    ],
+                                  ),
+                                if (widget.path == 'team' && row['role'] == 'operator')
+                                  TextButton(
+                                    onPressed: saving ? null : () => edit(row),
+                                    child: Text(t('Manage access', 'إدارة الصلاحيات')),
+                                  ),
+                                if (widget.manage && widget.path == 'tasks' && row['status'] != 'completed')
+                                  TextButton(
+                                    onPressed: saving ? null : () => change(() => widget.repo.advance(row)),
+                                    child: Text(row['status'] == 'in_progress' ? t('Done', 'تم') : t('Start', 'بدء')),
+                                  ),
+                                if (widget.manage && widget.path == 'notifications' && id is String)
+                                  TextButton(
+                                    onPressed: saving ? null : () => change(() => widget.repo.readAlert(id)),
+                                    child: Text(t('Mark read', 'تحديد كمقروء')),
+                                  ),
+                              ],
+                            ),
+                          );
+                        },
+                      ),
+              ),
+            ],
           );
         },
       ),
     ),
   );
+  void page(int delta) {
+    offset += delta;
+    search = '';
+    query.clear();
+    refresh();
+  }
+}
+
+num? validAdjustment(String input, Object? balance) {
+  if (balance is! num || !RegExp(r'^[+-]?[0-9]{1,6}(?:\.[0-9]{1,2})?$').hasMatch(input.trim())) return null;
+  final amount = num.parse(input.trim());
+  return amount == 0 || amount.abs() > 100000 || amount + balance < 0 ? null : amount;
+}
+
+List<RecordData> filterRows(List<RecordData> rows, String query, String status) {
+  final term = query.trim().toLowerCase();
+  return rows
+      .where(
+        (row) =>
+            (status.isEmpty || row['status'] == status) &&
+            (term.isEmpty ||
+                [
+                  'id',
+                  'title',
+                  'name',
+                  'shop_name',
+                  'code',
+                  'email',
+                  'reason',
+                  'message',
+                  'description',
+                ].any((key) => (row[key] ?? '').toString().toLowerCase().contains(term))),
+      )
+      .toList();
 }
 
 List<RecordData> records(dynamic response) {

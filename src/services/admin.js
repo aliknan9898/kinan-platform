@@ -15,6 +15,10 @@ function overview() {
   const paid = all.filter((o) => !['pending_payment', 'cancelled'].includes(o.status));
   const since = Date.now() - 30 * DAY;
   const recent = paid.filter((o) => (o.paid_at || o.created_at) >= since);
+  const previous = paid.filter(o => {
+    const at = o.paid_at || o.created_at;
+    return at >= since - 30 * DAY && at < since;
+  });
   const led = db.ledger.peek((l) => l.status !== 'void');
   const byStatus = {};
   for (const o of all) byStatus[o.status] = (byStatus[o.status] || 0) + 1;
@@ -81,6 +85,7 @@ function overview() {
     kpis: {
       revenue_30d: money(recent.reduce((a, o) => a + o.total, 0)),
       orders_30d: recent.length,
+      orders_previous_30d: previous.length,
       commission_total: money(led.reduce((a, l) => a + l.commission, 0)),
       payable_to_sellers: money(db.sellers.peek().reduce((a, x) => { const b = require('./money').sellerBalance(x.id); return a + b.available + b.requested; }, 0)),
       active_sellers: db.sellers.peek((s) => s.status === 'active').length,
@@ -136,11 +141,24 @@ function updateSeller(id, { status, commission_pct, verified_manually }) {
   return out;
 }
 
+// Follow the supplier payment warning window used by the exception queue.
+function paymentSla(order, now = Date.now()) {
+  if (['cancelled','refunded','delivered','pending_payment'].includes(order.status)) return null;
+  let earliest = Infinity;
+  for (const sub of order.sub_orders || []) {
+    if (!/WAIT_BUYER_P/.test(sub.status || '')) continue;
+    const value = Number(sub.pay_deadline);
+    if (Number.isSafeInteger(value) && value >= 1e12 && value < 1e13) earliest = Math.min(earliest,value);
+  }
+  if (!Number.isFinite(earliest)) return null;
+  return earliest <= now ? 'breached' : earliest - now < 6 * 3600e3 ? 'at_risk' : 'on_track';
+}
+
 function listOrders({ status } = {}) {
   return db.orders.all((o) => !status || o.status === status)
     .sort((a, b) => b.created_at - a.created_at)
     .map((o) => ({
-      id: o.id, status: o.status, status_label: orders.ORDER_STATUS_LABEL[o.status], total: o.total, currency: o.currency,
+      id: o.id, status: o.status, status_label: orders.ORDER_STATUS_LABEL[o.status], payment_sla: paymentSla(o), total: o.total, currency: o.currency,
       created_at: o.created_at, buyer: db.users.get(o.buyer_id)?.email, items: o.lines.reduce((a, l) => a + l.qty, 0),
       shops: [...new Set(o.lines.map((l) => db.sellers.get(l.seller_id)?.shop_name))].filter(Boolean),
       destination: `${o.shipping_address.city}, ${o.shipping_address.country}`, test_payment: require('../payments/stripe').isTestPayment(o)
@@ -178,4 +196,4 @@ function listings({ status, page } = {}) {
 
 function users() { return db.users.all().map(publicUser); }
 
-module.exports = { overview, sellers, updateSeller, listOrders, listings, users };
+module.exports = { paymentSla, overview, sellers, updateSeller, listOrders, listings, users };

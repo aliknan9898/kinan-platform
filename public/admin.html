@@ -1790,12 +1790,17 @@ const VIEWS = {
 
   async orders(v) {
     const status = v.dataset.status || '';
-    const list = await api('/api/admin/orders' + (status ? `?status=${status}` : ''));
+    const deadlines = { '': 'All supplier deadlines', on_track: 'On track', at_risk: 'At risk (under 6 hours)', breached: 'Breached' };
+    const sla = v.dataset.paymentSla || '';
+    const orders = await api('/api/admin/orders' + (status ? `?status=${status}` : ''));
+    const list = orders.filter(o => !sla || o.payment_sla === sla);
     v.innerHTML = `<div class="card"><div class="row" style="justify-content:space-between"><h2>Orders</h2>
+      <label>Supplier payment <select id="supplierDeadline">${Object.entries(deadlines).map(([key,title])=>`<option value="${key}" ${key===sla?'selected':''}>${title}</option>`).join('')}</select></label>
       <select id="fs"><option value="">All statuses</option>${Object.entries(STATUS_LABEL).map(([k, t]) => `<option value="${k}" ${k === status ? 'selected' : ''}>${t}</option>`).join('')}</select></div>
-      <div class="scroll"><table><thead><tr><th>Order</th><th>Buyer</th><th>Shops</th><th>Items</th><th>Total</th><th>Destination</th><th>Status</th><th>Date</th></tr></thead><tbody>
-      ${list.map((o) => `<tr data-id="${esc(o.id)}" style="cursor:pointer"><td><code>${esc(o.id.slice(-8))}</code></td><td>${esc(o.buyer)}</td><td>${esc(o.shops.join(', '))}</td><td>${o.items}</td><td>${fmt(o.total, o.currency)}</td><td>${esc(o.destination)}</td><td><span class="pill ${statusClass(o.status)}">${esc(o.status_label)}</span>${o.test_payment ? ' <span class="pill bad" title="Paid with a test payment — no money was received">TEST</span>' : ''}</td><td class="muted">${date(o.created_at)}</td></tr>`).join('') || '<tr><td colspan="8" class="muted">No orders</td></tr>'}
+      <div class="scroll"><table><thead><tr><th>Order</th><th>Buyer</th><th>Shops</th><th>Items</th><th>Total</th><th>Destination</th><th>Status</th><th>Supplier payment</th><th>Date</th></tr></thead><tbody>
+      ${list.map((o) => `<tr data-id="${esc(o.id)}" style="cursor:pointer"><td><code>${esc(o.id.slice(-8))}</code></td><td>${esc(o.buyer)}</td><td>${esc(o.shops.join(', '))}</td><td>${o.items}</td><td>${fmt(o.total, o.currency)}</td><td>${esc(o.destination)}</td><td><span class="pill ${statusClass(o.status)}">${esc(o.status_label)}</span>${o.test_payment ? ' <span class="pill bad" title="Paid with a test payment — no money was received">TEST</span>' : ''}</td><td>${esc(deadlines[o.payment_sla] || "—")}</td><td class="muted">${date(o.created_at)}</td></tr>`).join('') || '<tr><td colspan="9" class="muted">No orders</td></tr>'}
       </tbody></table></div></div>`;
+    $('#supplierDeadline').onchange = e => { v.dataset.paymentSla = e.target.value; render(); };
     $('#fs').onchange = (e) => { v.dataset.status = e.target.value; render(); };
     v.querySelectorAll('tr[data-id]').forEach((tr) => tr.onclick = () => openOrder(tr.dataset.id));
   },
@@ -3505,7 +3510,7 @@ async function openWallet(userId, email) {
     <table><thead><tr><th>Date</th><th>Reason</th><th>Amount</th></tr></thead><tbody>${w.entries.map((e) => `<tr><td class="muted">${date(e.created_at)}</td><td>${esc(e.reason)}</td><td class="${e.amount > 0 ? 'ok' : 'bad'}">${fmt(e.amount, e.currency)}</td></tr>`).join('') || '<tr><td colspan="3" class="muted">No entries</td></tr>'}</tbody></table>
     <div class="row"><button class="btn ghost" id="close">Close</button></div>`;
   $('#close').onclick = () => { d.close(); render(); };
-  $('#wf').onsubmit = async (e) => { e.preventDefault(); const f = Object.fromEntries(new FormData(e.target)); try { await api(`/api/admin/wallet/${userId}`, 'POST', { amount: Number(f.amount), reason: f.reason }); openWallet(userId, email); } catch (err) { $('#we').textContent = err.message; } };
+  $('#wf').onsubmit = async (e) => { e.preventDefault(); const f = Object.fromEntries(new FormData(e.target)); try { await api(`/api/admin/wallet/${userId}`, 'POST', { amount: Number(f.amount), reason: f.reason, expectedBalance:w.balance, currency:w.currency }); openWallet(userId, email); } catch (err) { $('#we').textContent = err.message; } };
 }
 
 /** Seller identity check: details, document photos and live selfie side by side. */
@@ -3522,11 +3527,11 @@ async function openKyc(id) {
       ${row('Address', [x.address, x.city, x.postal_code, x.country].filter(Boolean).join(', '))}${row('Shop name', x.shop_name)}${row('Seller type', x.business_type === 'company' ? `Company — ${x.company_name}${x.company_number ? ` (${x.company_number})` : ''}` : 'Individual')}
       ${row('Document', `${k.id_type_label || ''} ${x.id_number || ''}${x.id_expiry ? ` · expires ${x.id_expiry}` : ''}`)}${row('Will sell', x.products)}</table>
     <p class="muted">Check that the face in the selfie matches the document photo, that the name and date of birth match the document, and that the document is not expired.</p>
-    ${k.state === 'submitted' || k.state === 'rejected' ? `<div class="row"><input id="kreason" placeholder="If something is wrong: what must the seller correct?" style="flex:1;min-width:220px"><button class="btn ghost bad" id="krej">Ask for correction</button><button class="btn" id="kok">Approve seller</button></div>` : ''}
+    ${(me.owner || isAdmin() || manages('sellers_and_identity_checks')) && (k.state === 'submitted' || k.state === 'rejected') ? `<div class="row"><input id="kreason" placeholder="If something is wrong: what must the seller correct?" style="flex:1;min-width:220px"><button class="btn ghost bad" id="krej">Ask for correction</button><button class="btn" id="kok">Approve seller</button></div>` : ''}
     ${k.reason ? `<p class="muted">Last note to the seller: “${esc(k.reason)}”</p>` : ''}
     <div class="err" id="ke"></div><div class="row"><button class="btn ghost" id="close">Close</button></div>`;
   $('#close').onclick = () => { d.close(); render(); };
-  const act = (approve) => async (e) => { e.target.disabled = true; try { await api(`/api/admin/sellers/${id}/verification`, 'POST', { approve, reason: $('#kreason')?.value || '' }); d.close(); render(); } catch (err) { $('#ke').textContent = err.message; e.target.disabled = false; } };
+  const act = (approve) => async (e) => { e.target.disabled = true; try { await api(`/api/admin/sellers/${id}/verification`, 'POST', { approve, submitted_at:k.submitted_at, expectedState:k.state, reason: $('#kreason')?.value || '' }); d.close(); render(); } catch (err) { $('#ke').textContent = err.message; e.target.disabled = false; } };
   if ($('#kok')) { $('#kok').onclick = act(true); $('#krej').onclick = act(false); }
 }
 

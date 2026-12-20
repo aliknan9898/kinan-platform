@@ -1,3 +1,4 @@
+import 'package:dio/dio.dart';
 import 'package:kinan_core/core/config/app_config.dart';
 import 'package:kinan_core/core/network/api_client.dart';
 import 'package:kinan_core/core/storage/token_store.dart';
@@ -41,7 +42,36 @@ class AdminRepository {
     return {...user, 'sections': sections.cast<RecordData>()};
   }
 
-  Future<dynamic> load(String section) async {
+  Future<List<int>> document(String path, String kind) =>
+      api.get<List<int>>('admin/$path/$kind', options: Options(responseType: ResponseType.bytes));
+  Future<void> review(String path, int submitted, bool approve, String reason) async {
+    await api.post<dynamic>('admin/$path', data: {'submitted_at': submitted, 'approve': approve, 'reason': reason});
+  }
+
+  Future<void> adjust(RecordData row, num amount, String reason) async {
+    await api.post<dynamic>(
+      'admin/wallet/${Uri.encodeComponent(row['id'] as String)}',
+      data: {'amount': amount, 'reason': reason, 'expectedBalance': row['balance'], 'currency': row['currency']},
+    );
+  }
+
+  Future<dynamic> load(String section, {int offset = 0}) async {
+    if (section == 'wallets') {
+      final page = await api.get<List<dynamic>>('admin/wallets', query: {'offset': offset});
+      final rows = page.whereType<RecordData>().toList();
+      if (rows.isEmpty || supportedCurrency(rows.first['currency'])) return rows;
+      final config = await api.get<RecordData>('config/public');
+      final fx = config['fx'];
+      if (fx is RecordData && fx['rates'] is RecordData && fx['base'] == rows.first['currency']) {
+        final rate = (fx['rates'] as RecordData)['GBP'];
+        if (rate is num && rate > 0) {
+          return [
+            for (final row in rows) {...row, 'estimate': ((row['balance'] as num) * rate).toStringAsFixed(2)},
+          ];
+        }
+      }
+      return rows;
+    }
     final response = await api.get<dynamic>('admin/$section');
     if (response is! RecordData || !['overview', 'reports'].contains(section)) return response;
     final code = response['currency'].toString().toUpperCase();
@@ -90,3 +120,5 @@ class AdminRepository {
     );
   }
 }
+
+bool supportedCurrency(Object? code) => const ['GBP', 'LYD', 'EUR'].contains(code);
