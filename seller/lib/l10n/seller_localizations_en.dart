@@ -1122,4 +1122,19 @@ class SellerLocalizationsEn extends SellerLocalizations {
 
   @override
   String get googleNoSeller => 'This Google account has no seller account yet. Open a shop on the website first.';
+
+  @override
+  String kinanCommissionLine(String pct, String amount) {
+    return 'Kinan commission ($pct%): $amount';
+  }
+
+  @override
+  String get netProfitLabel => 'Your net profit per sale (estimate)';
+
+  @override
+  String get navMore => 'More';
+
+  @override
+  String get orderPrivacyNote =>
+      'Warehouse address only — the buyer’s name and address are never shared with you. Supplier parcels go to Kinan’s warehouse.';
 }

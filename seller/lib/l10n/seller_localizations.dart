@@ -2200,6 +2200,30 @@ abstract class SellerLocalizations {
   /// In en, this message translates to:
   /// **'This Google account has no seller account yet. Open a shop on the website first.'**
   String get googleNoSeller;
+
+  /// No description provided for @kinanCommissionLine.
+  ///
+  /// In en, this message translates to:
+  /// **'Kinan commission ({pct}%): {amount}'**
+  String kinanCommissionLine(String pct, String amount);
+
+  /// No description provided for @netProfitLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Your net profit per sale (estimate)'**
+  String get netProfitLabel;
+
+  /// No description provided for @navMore.
+  ///
+  /// In en, this message translates to:
+  /// **'More'**
+  String get navMore;
+
+  /// No description provided for @orderPrivacyNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Warehouse address only — the buyer’s name and address are never shared with you. Supplier parcels go to Kinan’s warehouse.'**
+  String get orderPrivacyNote;
 }
 
 class _SellerLocalizationsDelegate extends LocalizationsDelegate<SellerLocalizations> {

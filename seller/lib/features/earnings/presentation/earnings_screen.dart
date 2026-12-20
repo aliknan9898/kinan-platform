@@ -43,7 +43,7 @@ class _Body extends ConsumerWidget {
     final type = KinanType.of(context);
     final b = e.balance;
     final date = DateFormat.yMMMd(Localizations.localeOf(context).languageCode);
-    final tiles = [(t.eOnTheWay, b.pending), (t.eAvailable, b.available), (t.eInProgress, b.requested), (t.eWithdrawn, b.withdrawn)];
+    final tiles = [(t.eOnTheWay, b.pending), (t.eInProgress, b.requested), (t.eWithdrawn, b.withdrawn)];
     final flow = [
       (t.flowOnTheWay, t.flowOnTheWayBody),
       (t.flowAvailable, t.flowAvailableBody),
@@ -67,6 +67,41 @@ class _Body extends ConsumerWidget {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         SellerPageHead(t.earningsTitle),
+        // B7: the withdrawable balance first, in the seller accent. Withdrawing (and the payout accounts: bank / IBAN,
+        // Wise, PayPal, Payoneer) stays in the Seller Center on the website — nothing here moves money.
+        Container(
+          key: const Key('earn.available'),
+          padding: const EdgeInsetsDirectional.all(AppSpacing.lg),
+          decoration: BoxDecoration(color: k.jade, borderRadius: AppRadius.lg),
+          child: Column(
+            children: [
+              Text(t.eAvailable, style: type.body(size: 13, color: k.jadeInk.withValues(alpha: .85))),
+              const SizedBox(height: 4),
+              FittedBox(
+                fit: BoxFit.scaleDown,
+                child: Text(
+                  sellerMoney(b.available),
+                  style: type.display(size: 32, color: k.jadeInk).copyWith(fontFeatures: const [FontFeature.tabularFigures()]),
+                ),
+              ),
+              const SizedBox(height: AppSpacing.md),
+              SizedBox(
+                width: double.infinity,
+                child: OutlinedButton(
+                  key: const Key('earn.withdraw'),
+                  style: OutlinedButton.styleFrom(
+                    minimumSize: const Size.fromHeight(48),
+                    foregroundColor: k.jadeInk,
+                    side: BorderSide(color: k.jadeInk.withValues(alpha: .6)),
+                  ),
+                  onPressed: () => ref.read(openSitePageProvider)('/seller#/earnings'),
+                  child: Text(t.withdraw),
+                ),
+              ),
+            ],
+          ),
+        ),
+        const SizedBox(height: AppSpacing.md),
         // Rows sized by their content (not a fixed aspect ratio), so long labels and
         // large text settings never overflow a tile.
         for (var r = 0; r < tiles.length; r += 2)
@@ -92,7 +127,7 @@ class _Body extends ConsumerWidget {
                                   FittedBox(
                                     fit: BoxFit.scaleDown,
                                     alignment: AlignmentDirectional.centerStart,
-                                    child: Text(sellerMoney(tiles[i].$2), style: type.display(size: 26, color: i == 1 ? k.ok : null)),
+                                    child: Text(sellerMoney(tiles[i].$2), style: type.display(size: 26)),
                                   ),
                                 ],
                               ),

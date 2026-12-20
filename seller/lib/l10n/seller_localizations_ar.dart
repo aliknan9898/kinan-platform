@@ -1115,4 +1115,18 @@ class SellerLocalizationsAr extends SellerLocalizations {
 
   @override
   String get googleNoSeller => 'لا يوجد حساب بائع لحساب Google هذا بعد. افتح متجرًا من الموقع أولًا.';
+
+  @override
+  String kinanCommissionLine(String pct, String amount) {
+    return 'عمولة كنان ($pct%): $amount';
+  }
+
+  @override
+  String get netProfitLabel => 'صافي ربحك لكل قطعة (تقدير)';
+
+  @override
+  String get navMore => 'المزيد';
+
+  @override
+  String get orderPrivacyNote => 'عنوان المستودع فقط — لا نشارك معك اسم المشتري ولا عنوانه. طرود المورّد تُرسل إلى مستودع كنان.';
 }

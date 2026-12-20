@@ -152,6 +152,23 @@ class _SellerOrderCardState extends State<SellerOrderCard> {
             ],
           ),
           children: [
+            // B6 privacy: the buyer's name and address never reach the seller; supplier parcels go to Kinan's warehouse.
+            Container(
+              key: Key('order.${o.id}.privacy'),
+              margin: const EdgeInsetsDirectional.only(bottom: AppSpacing.sm),
+              padding: const EdgeInsetsDirectional.symmetric(horizontal: AppSpacing.md, vertical: 10),
+              decoration: BoxDecoration(color: k.marigoldSoft, borderRadius: AppRadius.md),
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Icon(Icons.shield_outlined, size: 18, color: k.marigoldText),
+                  const SizedBox(width: AppSpacing.sm),
+                  Expanded(
+                    child: Text(t.orderPrivacyNote, style: type.body(size: 13, color: k.marigoldText)),
+                  ),
+                ],
+              ),
+            ),
             for (final l in o.lines)
               Padding(
                 padding: const EdgeInsetsDirectional.only(bottom: 4),

@@ -188,7 +188,7 @@ class _PricesFormState extends ConsumerState<_PricesForm> {
                   ],
                 ),
               ],
-              for (var i = 0; i < _p.options.length; i++) _option(context, i),
+              for (var i = 0; i < _p.options.length; i++) _option(context, i, commission),
               const SizedBox(height: AppSpacing.sm),
               if (hasCost) Text(t.marginNote(_num(commission), _num(_p.cnyRate), _p.currency), style: type.body(size: 12, color: k.muted)),
             ],
@@ -226,7 +226,7 @@ class _PricesFormState extends ConsumerState<_PricesForm> {
     );
   }
 
-  Widget _option(BuildContext context, int i) {
+  Widget _option(BuildContext context, int i, num commissionPct) {
     final t = SellerLocalizations.of(context);
     final k = context.k;
     final type = KinanType.of(context);
@@ -241,6 +241,7 @@ class _PricesFormState extends ConsumerState<_PricesForm> {
       null => k.muted,
     };
     final stock = o.stock == null ? null : (o.stock! >= 200 ? '200+' : '${o.stock}');
+    final net = price == null ? null : _p.netFor(o, price, commissionPct);
     return Padding(
       key: Key('prices.option.$i'),
       padding: const EdgeInsetsDirectional.only(top: AppSpacing.md),
@@ -284,6 +285,7 @@ class _PricesFormState extends ConsumerState<_PricesForm> {
               ],
             ],
           ),
+          if (net != null) _NetPreview(net: net, commissionPct: commissionPct, index: i),
         ],
       ),
     );
@@ -292,3 +294,56 @@ class _PricesFormState extends ConsumerState<_PricesForm> {
 
 /// Website `num()`: `toLocaleString('en-US', {maximumFractionDigits: 2})`.
 String _num(num v) => NumberFormat('#,##0.##', 'en_US').format(v);
+
+/// B5: "Kinan commission (20%): £4.60" and the seller's net per sale — green when positive, red at a loss.
+class _NetPreview extends StatelessWidget {
+  const _NetPreview({required this.net, required this.commissionPct, required this.index});
+  final ({Money commission, Money net, int netPermille}) net;
+  final num commissionPct;
+  final int index;
+
+  @override
+  Widget build(BuildContext context) {
+    final t = SellerLocalizations.of(context);
+    final k = context.k;
+    final type = KinanType.of(context);
+    final loss = net.net.minor < 0;
+    final tone = loss ? k.bad : k.ok;
+    final amount = '${loss ? '' : '+'}${sellerMoney(net.net)}';
+    final pct = NumberFormat('0.0', 'en_US').format(net.netPermille / 10);
+    return Container(
+      key: Key('prices.net.$index'),
+      margin: const EdgeInsetsDirectional.only(top: AppSpacing.sm),
+      padding: const EdgeInsetsDirectional.all(AppSpacing.md),
+      decoration: BoxDecoration(
+        color: Color.alphaBlend(tone.withValues(alpha: .09), k.paper),
+        border: Border.all(color: tone.withValues(alpha: .45)),
+        borderRadius: AppRadius.md,
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            t.kinanCommissionLine(_num(commissionPct), sellerMoney(net.commission)),
+            key: Key('prices.commission.$index'),
+            style: type.body(size: 13, color: k.muted).copyWith(fontFeatures: const [FontFeature.tabularFigures()]),
+          ),
+          const SizedBox(height: 4),
+          Text(
+            t.netProfitLabel,
+            style: type.body(size: 13, weight: FontWeight.w600, color: k.ink),
+          ),
+          // Amounts stay left-to-right inside Arabic text.
+          Directionality(
+            textDirection: TextDirection.ltr,
+            child: Text(
+              '$amount ($pct%)',
+              key: Key('prices.netAmount.$index'),
+              style: type.display(size: 22, color: tone).copyWith(fontFeatures: const [FontFeature.tabularFigures()]),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}

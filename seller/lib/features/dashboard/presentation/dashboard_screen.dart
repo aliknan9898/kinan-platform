@@ -78,7 +78,27 @@ class _Body extends ConsumerWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        SellerPageHead(t.hello(shop?.name ?? ''), subtitle: t.helloSub),
+        const SizedBox(height: AppSpacing.lg),
+        // B2: welcome card with the shop's state (dot + word, never colour alone).
+        KPanel(
+          key: const Key('dashboard.welcome'),
+          child: Row(
+            children: [
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(t.hello(shop?.name ?? ''), style: type.display(size: 20, color: k.ink)),
+                    const SizedBox(height: 4),
+                    Text(t.helloSub, style: type.body(size: 13, color: k.muted)),
+                  ],
+                ),
+              ),
+              if (shop != null) _StatusDot(status: shop!.status),
+            ],
+          ),
+        ),
+        const SizedBox(height: AppSpacing.md),
         Align(
           alignment: AlignmentDirectional.centerStart,
           child: KButton(key: const Key('dashboard.add'), label: t.addProduct, onPressed: () => openAddProduct(context, ref)),
@@ -328,3 +348,40 @@ class _StatsPanel extends ConsumerWidget {
 
 /// JavaScript number text, as the website prints it: 3 → "3", 2.5 → "2.5".
 String _pct(double v) => v == v.roundToDouble() ? v.toInt().toString() : v.toString();
+
+/// "● Active" / "● Paused" … on the welcome card.
+class _StatusDot extends StatelessWidget {
+  const _StatusDot({required this.status});
+  final ShopStatus status;
+
+  @override
+  Widget build(BuildContext context) {
+    final t = SellerLocalizations.of(context);
+    final k = context.k;
+    final (String label, Color color) = switch (status) {
+      ShopStatus.active => (t.shopActive, k.ok),
+      ShopStatus.pending => (t.shopPending, k.warn),
+      ShopStatus.paused => (t.shopPaused, k.warn),
+      ShopStatus.suspended => (t.shopSuspended, k.bad),
+      ShopStatus.other => ('', k.muted),
+    };
+    if (label.isEmpty) return const SizedBox.shrink();
+    final text = label[0].toUpperCase() + label.substring(1);
+    return Row(
+      key: const Key('dashboard.status'),
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Container(
+          width: 8,
+          height: 8,
+          decoration: BoxDecoration(color: color, shape: BoxShape.circle),
+        ),
+        const SizedBox(width: 6),
+        Text(
+          text,
+          style: KinanType.of(context).body(size: 13, weight: FontWeight.w600, color: color),
+        ),
+      ],
+    );
+  }
+}
