@@ -186,3 +186,17 @@ test('the owner can pause Reels or keep a product out of it; staff and shoppers 
   await fetch(base + '/api/admin/reels', { method: 'PUT', headers: h, body: JSON.stringify({ enabled: true }) });
   assert.ok((await (await fetch(base + '/api/reels/feed')).json()).items.length > 0);
 });
+
+test('main page (kinan.shop /) shows KINAN Reels from the live in-stock feed, in Arabic and English', () => {
+  const pub = (f) => fs.readFileSync(path.join(__dirname, '..', 'public', f), 'utf8');
+  for (const f of ['about.html', 'about-en.html']) {
+    const h = pub(f);
+    assert.match(h, /<section class="reels-band" id="reels" hidden/, `${f}: hidden until reels load`);
+    assert.match(h, /href="\/reels"/, `${f}: links to /reels`);
+    assert.match(h, /\/assets\/about-reels\.js/, `${f}: loads the shelf script`);
+  }
+  const js = pub('assets/about-reels.js');
+  assert.match(js, /\/api\/reels\/feed\?/, 'same feed as /reels (in-stock only)');
+  assert.match(js, /'\/reels\?r=' \+ encodeURIComponent/, 'each card opens its reel');
+  assert.doesNotMatch(js, /innerHTML\s*=\s*[^P]/, 'product text is set with textContent, not HTML');
+});
