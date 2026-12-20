@@ -29,7 +29,7 @@ test('web manifests reference icons that exist with the declared size', () => {
       const [w, h] = pngSize(ic.src.replace(/^\//, ''));
       assert.strictEqual(`${w}x${h}`, ic.sizes, `${app}: ${ic.src}`);
     }
-    const own = { seller: 'seller', admin: 'admin' }[app];
+    const own = { seller: 'seller', admin: 'admin', warehouse: 'admin' }[app]; // the warehouse wears the Admin artwork (design tokens logoMapping)
     assert.ok(m.icons.every((ic) => (own ? ic.src.includes(own) : !/seller|admin/.test(ic.src))), `${app} uses the ${own || 'emerald'} icons`);
   }
 });
@@ -43,7 +43,7 @@ test('pages use the new artwork and no longer link the retired SVG mark', () => 
   assert.match(read('seller.html'), /rel="icon" href="\/assets\/(favicon-seller-48|icon-seller-192)\.png"/);
   assert.match(read('admin.html'), /logo-admin\.png/, 'Admin uses its own graphite bag');
   assert.match(read('admin.html'), /rel="icon" href="\/assets\/favicon-admin-48\.png"/);
-  assert.match(read('warehouse.html'), /logo-main\.png/);
+  assert.match(read('warehouse.html'), /logo-admin\.png/, 'the warehouse uses the Admin graphite bag');
 });
 
 test('brand helper picks the seller artwork only for the seller apps', () => {
