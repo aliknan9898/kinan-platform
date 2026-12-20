@@ -522,6 +522,11 @@ main:focus { outline: none; }
 
 /* Download the app, at the top of the shop; hidden inside the installed or native app */
 .dlbtn{display:inline-flex;align-items:center;gap:6px;min-height:44px}
+.reelsbtn{display:inline-flex;align-items:center;gap:6px;min-height:44px;color:#0369A1;border-color:#0369A1}
+.reelsbtn svg{width:18px;height:18px;flex:none}
+@media (prefers-color-scheme:dark){.reelsbtn{color:#38BDF8;border-color:#38BDF8}}
+:root[data-theme="dark"] .reelsbtn{color:#38BDF8;border-color:#38BDF8}
+@media (max-width:760px){.reelsbtn span{display:none}.reelsbtn{min-width:44px;justify-content:center;padding-inline:10px}}
 .dlbtn svg{width:18px;height:18px;flex:none}
 @media (max-width:760px){.dlbtn span{display:none}.dlbtn{min-width:44px;justify-content:center;padding-inline:10px}}
 @media (display-mode:standalone){.dlbtn{display:none!important}}

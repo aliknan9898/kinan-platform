@@ -28,6 +28,8 @@ const COLLECTIONS = [['users', 'usr'], ['sessions', 'ses'], ['sellers', 'sel'], 
   ['ship_quotes', 'shq'], ['ship_bookings', 'shb'],
   // Kinan Ship: carrier documents returned as files (DHL label and customs invoice PDFs), one record per document
   ['ship_docs', 'shd'],
+  // KINAN Reels: each signed-in viewer's feed preferences (interests, learned taste, likes, "not interested")
+  ['reel_prefs', 'rlp'],
   // Admin operations centre: the notification feed and the task queue (services/adminNotifications.js, adminTasks.js)
   ['admin_notifications', 'ntf'], ['admin_tasks', 'tsk']];
 

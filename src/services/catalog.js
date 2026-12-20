@@ -697,5 +697,5 @@ function similar(id, limit = 12, country = null) {
   return { items: withEta(out.sort((a, b) => b.sc - a.sc || b.at - a.at).slice(0, limit).map((x) => toBuyerView(x.o, activeSellers.get(x.o.seller_id), country)), cc) };
 }
 
-module.exports = { photoInspectionAvailable, delivery, many, similar, categoryCounts,
+module.exports = { __publicListings: publicListings, photoInspectionAvailable, delivery, many, similar, categoryCounts,
   rankedProducts, optionGroups, checkMargins, photoUrl, imageData, logoUrl, publishManual, toYuan, propsLabel, approve, reject, sellerSetStatus, preview, publish, resync, resyncStale, browse, buyerListing, normalizeProduct, defaultPrice };
