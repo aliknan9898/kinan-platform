@@ -212,11 +212,10 @@
           <button type="button" class="nope" aria-label="${esc(t('Not interested'))}"><span class="ic">${ICON.nope}</span>${esc(t('Not interested'))}</button>
         </div>
         <div class="card">
-          ${p.shop ? `<div class="shop">${p.shop.logo ? `<img src="${esc(p.shop.logo)}" alt="">` : ''}<bdi>${esc(p.shop.name)}</bdi></div>` : ''}
-          <h2 dir="auto">${esc(title(p))}</h2>
+          <h2 class="sr">${esc(title(p))}</h2>
           <div class="priceline"><span class="price"><bdi dir="ltr">${esc(money(p.min_price, p.currency))}</bdi></span>${p.was_min_price ? `<span class="was"><bdi dir="ltr">${esc(money(p.was_min_price, p.currency))}</bdi></span>` : ''}${p.taxes_included ? `<button type="button" class="ddp" title="${esc(t('Delivered Duty Paid (DDP): duties and taxes are included — no fees on delivery.'))}" aria-label="${esc(t('Delivered Duty Paid (DDP): duties and taxes are included — no fees on delivery.'))}">DDP</button>` : ''}</div>
-          <div class="meta">${p.rating ? `<span><span class="star" aria-hidden="true">★</span> <bdi>${esc(p.rating)}</bdi>${p.reviews ? ` <bdi>(${esc(p.reviews)})</bdi>` : ''}</span>` : ''}<span>${esc(etaText(p) || t('Tracked delivery'))}</span></div>
-          <div class="buyrow"><button type="button" class="btn buy">${esc(t('Buy'))}</button><a class="btn ghost" href="/shop#/p/${encodeURIComponent(p.id)}">${esc(t('Details'))}</a></div>
+          <button type="button" class="btn buy">${esc(t('Buy'))}</button>
+          <button type="button" class="btn addcart" aria-label="${esc(t('Add to cart'))}" title="${esc(t('Add to cart'))}">${ICON.cart}<b aria-hidden="true">+</b></button>
         </div>
       </div>`;
     wireReel(el, it);
@@ -308,8 +307,8 @@
     $('.save', el).addEventListener('click', () => setSave(el, p));
     $('.share', el).addEventListener('click', () => share(p));
     $('.nope', el).addEventListener('click', () => notInterested(el, it));
-    $('.buy', el).addEventListener('click', () => quickBuy(it));
-    $('.card a.btn', el).addEventListener('click', () => track('open_product_sheet', p));
+    $('.card .buy', el).addEventListener('click', () => quickBuy(it, 'buy'));
+    $('.card .addcart', el).addEventListener('click', () => quickBuy(it, 'add'));
   }
   function heartPop(stage, e) {
     const r = stage.getBoundingClientRect(); const h = document.createElement('div'); h.className = 'heart-pop'; h.innerHTML = ICON.heart;
@@ -345,10 +344,23 @@
   }
 
   // ---------- quick buy (same cart as the shop) ----------
-  function quickBuy(it) {
-    const p = it.product; track('open_product_sheet', p);
+  function addToCart(p, sku, qty) {
+    const skus = p.skus || [];
+    Cart.add({ listing_id: p.id, mp_sku_id: sku.mp_sku_id, qty, title: p.title, shop_id: p.shop?.id, direct: p.fulfillment === 'direct', props: skus.length > 1 ? variantLabel(sku.props) : '', price: sku.price, currency: p.currency, image: sku.image || p.images[0] || null });
+    track('add_to_cart', p);
+  }
+  const addedToast = () => toast(t('Added to your cart'), 5000, { href: '/shop#/cart', label: t('View cart') });
+  function quickBuy(it, mode = 'add') {
+    const p = it.product;
     const groups = p.option_groups || [];
     const skus = p.skus || [];
+    const inStock = skus.filter((s) => s.in_stock);
+    if (!groups.length && inStock.length === 1) {
+      addToCart(p, inStock[0], 1);
+      if (mode === 'buy') { flush(true); location.href = '/shop#/cart'; } else addedToast();
+      return;
+    }
+    track('open_product_sheet', p);
     let sku = skus.find((s) => s.in_stock) || null; let pick = sku?.pick ? [...sku.pick] : []; let qty = 1;
     const match = () => groups.length ? skus.find((s) => s.pick && s.pick.every((v, i) => v === pick[i])) : (skus.length === 1 ? skus[0] : sku);
     const node = sheet(`
@@ -359,8 +371,8 @@
       <div class="qty"><button type="button" id="qm" aria-label="−">−</button><output id="qv" aria-live="polite">1</output><button type="button" id="qp" aria-label="+">+</button></div>
       ${p.taxes_included ? `<div class="ddp-note"><span class="ddp">DDP</span><span>${esc(t('Delivered Duty Paid (DDP): duties and taxes are included — no fees on delivery.'))}</span></div>` : '<div style="height:14px"></div>'}
       <p class="hint" id="qb-note" role="status"></p>
-      <div class="stack"><button type="button" class="btn buy" id="qb-add">${esc(t('Add to cart'))}</button><button type="button" class="btn quiet" id="qb-now">${esc(t('Buy now'))}</button></div>
-      <p class="linkline"><a href="/shop#/p/${encodeURIComponent(p.id)}">${esc(t('Open the product page'))}</a></p>`, 'qb-title');
+      <div class="qb-actions"><button type="button" class="btn ${mode === 'buy' ? 'buy' : 'quiet'}" id="qb-now">${esc(t('Buy now'))}</button><button type="button" class="btn ${mode === 'buy' ? 'quiet' : 'buy'}" id="qb-add">${esc(t('Add to cart'))}</button></div>`, 'qb-title');
+    node.closest('.sheet').classList.add('compact');
     const paint = () => {
       sku = match() || null;
       const ok = !!(sku && sku.in_stock);
@@ -380,10 +392,9 @@
     $('#qp', node).onclick = () => { qty = Math.min(qty + 1, Math.max(1, sku?.stock || 1), 999); paint(); };
     const add = () => {
       if (!sku || !sku.in_stock) return false;
-      Cart.add({ listing_id: p.id, mp_sku_id: sku.mp_sku_id, qty, title: p.title, shop_id: p.shop?.id, direct: p.fulfillment === 'direct', props: skus.length > 1 ? variantLabel(sku.props) : '', price: sku.price, currency: p.currency, image: sku.image || p.images[0] || null });
-      track('add_to_cart', p); return true;
+      addToCart(p, sku, qty); return true;
     };
-    $('#qb-add', node).onclick = () => { if (add()) { closeSheet(); toast(t('Added to your cart'), 5000, { href: '/shop#/cart', label: t('View cart') }); } };
+    $('#qb-add', node).onclick = () => { if (add()) { closeSheet(); addedToast(); } };
     $('#qb-now', node).onclick = () => { if (add()) { flush(true); location.href = '/shop#/cart'; } };
     paint();
   }
