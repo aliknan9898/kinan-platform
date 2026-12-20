@@ -176,12 +176,13 @@ test('integrated kinan pages retain the dedicated storefront and seller portal',
 });
 
 test('every app page header has Shop, Seller and Ship in the centre and Download at the end', async () => {
-  for (const [page, seller, dl] of [['/about/', '/about/seller/', '/download'], ['/about/en/', '/about/en/seller/', '/download'], ['/about/ship/', '/about/seller/', '/download/ship'], ['/about/en/seller/', '/about/en/seller/', '/download/seller']]) {
+  for (const [page, seller, dl] of [['/', '/about/seller/', '/download'], ['/about/en/', '/about/en/seller/', '/download'], ['/about/ship/', '/about/seller/', '/download/ship'], ['/about/en/seller/', '/about/en/seller/', '/download/seller']]) {
     const html = await (await fetch(base + page)).text();
     const header = html.match(/<header[\s\S]*?<\/header>/)[0];
     const nav = header.match(/<nav class="main-nav"[^>]*>([\s\S]*?)<\/nav>/)[1];
-    const shopPage = page.startsWith('/about/en/') ? '/about/en/' : '/about/';
-    assert.deepStrictEqual([...nav.matchAll(/href="([^"]+)"/g)].map((m) => m[1]).slice(0, 3), [shopPage, seller, `${shopPage}ship/`]);
+    const en = page.startsWith('/about/en/');
+    const shopPage = en ? '/about/en/' : '/';
+    assert.deepStrictEqual([...nav.matchAll(/href="([^"]+)"/g)].map((m) => m[1]).slice(0, 3), [shopPage, seller, en ? '/about/en/ship/' : '/about/ship/']);
     assert.match(nav, /aria-current="page"/, `${page} marks its own app`);
     assert.ok(header.slice(header.indexOf('nav-actions')).includes(`href="https://kinan.shop${dl}"`), page);
     assert.doesNotMatch(nav, />Shipping<|>الشحن</, 'not confused with Ship');
@@ -189,18 +190,29 @@ test('every app page header has Shop, Seller and Ship in the centre and Download
   assert.strictEqual((await fetch(base + '/ship')).status, 200, 'the Ship link never leads to an error page');
 });
 
-test('kinan.shop opens the shop and keeps legacy checkout, sign-in, referral and shop bookmarks', async () => {
+test('kinan.shop opens the introduction (main site); the shop is at /shop and keeps legacy checkout, sign-in and referral links', async () => {
   assert.strictEqual((await (await fetch(base + '/assets/shop.webmanifest')).json()).start_url, '/shop');
-  for (const p of ['/', '/shop', '/?order=demo&redirect_status=succeeded', '/?login_error=fixture', '/?ref=demo', '/?install=1']) {
+  const home = await fetch(base + '/', { redirect: 'manual' });
+  assert.strictEqual(home.status, 200);
+  const homeHtml = await home.text();
+  assert.match(homeHtml, /<html lang="ar"/);
+  assert.doesNotMatch(homeHtml, /id="sf"/, 'the main site is the introduction, not the shop');
+  assert.match(homeHtml, /<link rel="canonical" href="https:\/\/kinan\.shop\/">/);
+  assert.match(homeHtml, /class="button primary" href="\/shop"/, 'the introduction leads to the shop');
+  const shop = await (await fetch(base + '/shop')).text();
+  assert.match(shop, /id="sf"/);
+  assert.match(shop, /<link rel="canonical" href="[^"]*\/shop">/);
+  assert.match(shop, /class="btn ghost sm dlbtn" href="\/download"/, 'Download at the top of the shop');
+  for (const p of ['/?order=demo&redirect_status=succeeded', '/?login_error=fixture', '/?ref=demo', '/?install=1', '/?q=lamp']) {
     const response = await fetch(base + p, { redirect: 'manual' });
-    assert.strictEqual(response.status, 200, p);
-    const html = await response.text();
-    assert.match(html, /id="sf"/, `${p} is the shop`);
-    assert.match(html, /<link rel="canonical" href="[^"]*\/">/);
-    assert.match(html, /class="btn ghost sm dlbtn" href="\/download"/, 'Download at the top of the shop');
+    assert.deepStrictEqual([response.status, response.headers.get('location')], [302, '/shop' + p.slice(1)], p);
   }
-  const en = await fetch(base + '/en/', { redirect: 'manual' });
-  assert.deepStrictEqual([en.status, en.headers.get('location')], [301, '/about/en/']);
+  for (const [p, to] of [['/en/', '/about/en/'], ['/about/', '/'], ['/about', '/']]) {
+    const r = await fetch(base + p, { redirect: 'manual' });
+    assert.deepStrictEqual([r.status, r.headers.get('location')], [301, to], p);
+  }
+  // Shop links written as kinan.shop/#/... (emails, notifications) are forwarded to the shop by the page itself
+  assert.match(await (await fetch(base + '/assets/about-kinan-language.js')).text(), /current\.pathname === '\/' && current\.hash\.startsWith\('#\/'\)[\s\S]*current\.pathname = '\/shop'/);
 });
 
 test('merchant transparency pages distinguish operating location and registered office', async () => {
