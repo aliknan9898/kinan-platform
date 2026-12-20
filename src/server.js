@@ -502,6 +502,28 @@ r('GET', '/api/catalog/:id', null, async ({ req, url, params }) => {
   // prefetch=1: the shop fetched it ahead of a tap (Pdp in shop.html) — not a product view; the real open counts it
   const out = catalog.buyerListing(params.id, cc); if (url.searchParams.get('prefetch') !== '1') { try { ops.countView(db.listings.get(params.id), clientIp(req)); } catch { /* stats are best effort */ } } return out; });
 r('GET', '/api/catalog/:id/reviews', null, async ({ params }) => growth.reviewsFor(params.id));
+// ---------- KINAN Reels (services/reels.js): the feed is made from live, in-stock products; one account with the shop ----------
+const reelsSvc = () => require('./services/reels');
+const optionalUser = (req) => { let u = null; try { u = auth.authenticate(req); } catch { u = null; } return u && u.role === 'buyer' ? u : null; };
+const guestSignals = (raw) => { if (!raw) return null; try { return JSON.parse(String(raw).slice(0, 6000)); } catch { return null; } };
+r('GET', '/api/reels/config', null, async () => cached(`reels-config|${db.version('listings')}|${db.version('sellers')}|${db.version('settings')}`, 30e3, () => reelsSvc().config()));
+r('GET', '/api/reels/feed', null, async ({ req, url }) => {
+  throttleLight(req);
+  const q = url.searchParams;
+  const seen = String(q.get('seen') || '').split(',').filter((x) => /^[\w-]{3,40}$/.test(x)).slice(-400);
+  return reelsSvc().feed({ user: optionalUser(req), guest: guestSignals(q.get('sig')), country: countryOf(req, url), seen,
+    category: q.get('cat') || null, deals: q.get('deals') === '1', start: /^[\w-]{3,40}$/.test(q.get('start') || '') ? q.get('start') : null,
+    seed: q.get('seed') || Date.now(), limit: Number(q.get('limit')) || 8 });
+});
+r('POST', '/api/reels/events', null, async ({ req }) => { throttleLight(req); return reelsSvc().record(optionalUser(req), (await readJson(req)).events); });
+r('GET', '/api/reels/prefs', BUYER, async ({ user }) => reelsSvc().prefsView(user));
+r('PUT', '/api/reels/prefs', BUYER, async ({ req, user }) => reelsSvc().setPrefs(user, await readJson(req)));
+r('POST', '/api/reels/prefs/reset', BUYER, async ({ user }) => reelsSvc().resetPrefs(user));
+r('POST', '/api/reels/sync', BUYER, async ({ req, user }) => reelsSvc().syncGuest(user, (await readJson(req)).signals));
+r('GET', '/api/admin/reels', ADMIN, async () => reelsSvc().adminView());
+r('PUT', '/api/admin/reels', ADMIN, async ({ req }) => reelsSvc().setEnabled((await readJson(req)).enabled));
+r('POST', '/api/admin/reels/:id/hide', ADMIN, async ({ params }) => reelsSvc().hide(params.id));
+r('POST', '/api/admin/reels/:id/show', ADMIN, async ({ params }) => reelsSvc().show(params.id));
 r('GET', '/api/shops', null, async ({ req, url }) => url.searchParams.has('q') ? shopSvc.searchShops(url.searchParams.get('q')) : shopSvc.listShops(reqLang(req)));
 r('GET', '/api/shops/:id', null, async ({ req, params }) => shopSvc.getShop(params.id, reqLang(req)));
 r('GET', '/api/shops/:id/reviews', null, async ({ params, url }) => shopSvc.shopReviews(params.id, url.searchParams.get('offset')));
@@ -1984,6 +2006,8 @@ const server = http.createServer(async (req, res) => {
       }
       const aboutPage = aboutPages.get(p.replace(/\/$/, ''));
       if (aboutPage) return page(res, aboutPage, { head: seo.siteJsonLd() });
+      // KINAN Reels: its own installable page on kinan.shop, so the shop's sign-in and cart carry over
+      if (p === '/reels' || p === '/reels/') return page(res, 'reels.html', { head: `<link rel="canonical" href="${attr(config.publicBaseUrl)}/reels">` });
       // The shop lives at /shop (also the installed app's start page)
       if (p === '/shop' || p === '/shop/') return page(res, 'shop.html', { stripe: true, head: seo.siteJsonLd() + `<link rel="canonical" href="${attr(config.publicBaseUrl)}/shop">`, body: seo.ssrList({ title: 'Kinan Shop — delivered to your door', intro: 'Shop home and kitchen, fashion, electronics, beauty, toys and gifts on Kinan. Delivered to Europe, the UK and worldwide with tracking.', limit: 60 }) });
       const catPage = p.match(/^\/c\/([a-z_]{2,20})$/);

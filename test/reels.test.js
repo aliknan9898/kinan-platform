@@ -1,0 +1,188 @@
+'use strict';
+/* KINAN Reels: the feed is made from live products in stock only, it never shows private product data, it learns from
+   signed-in shoppers (guests are not stored), it can be turned off or reset, and it shares the shop's sign-in and cart.
+   Synthetic data in a temporary DATA_DIR. */
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const os = require('os'); const fs = require('fs'); const path = require('path');
+
+process.env.DATA_DIR = fs.mkdtempSync(path.join(os.tmpdir(), 'kinan-reels-'));
+process.env.PUBLIC_BASE_URL = 'https://kinan.example';
+
+const db = require('../src/db');
+const auth = require('../src/auth');
+const reels = require('../src/services/reels');
+const { server } = require('../src/server');
+const read = (f) => fs.readFileSync(path.join(__dirname, '..', f), 'utf8');
+
+const NOW = Date.now();
+db.sellers.insert({ id: 'sel_a', status: 'active', shop_name: 'Lumen Loft', user_id: 'usr_s' });
+db.sellers.insert({ id: 'sel_off', status: 'suspended', shop_name: 'Closed', user_id: 'usr_s2' });
+const CATS = ['home', 'electronics', 'beauty', 'toys'];
+for (let i = 0; i < 24; i += 1) {
+  db.listings.insert({ id: `lst_p${i}`, seller_id: 'sel_a', status: 'active', title: `Product ${i}`, title_ar: `منتج ${i}`, currency: 'USD', category: CATS[i % 4],
+    images: [`https://img.test/${i}a.jpg`, `https://img.test/${i}b.jpg`, `https://img.test/${i}c.jpg`],
+    skus: [{ mp_sku_id: `k${i}`, props: 'Color:Red', price: 20 + i, stock: 5, cost_cny: 30, cost_sale: 4 }], cost_cny: 30, taobao_item_id: `TB${i}`, source: 'taobao', source_link: `https://item.taobao.com/item.htm?id=${i}`,
+    created_at: NOW - i * 3600e3 });
+}
+db.listings.insert({ id: 'lst_soldout', seller_id: 'sel_a', status: 'active', title: 'Sold out lamp', currency: 'USD', category: 'home', images: ['https://img.test/s.jpg'], skus: [{ mp_sku_id: 'ks', price: 9, stock: 0 }], created_at: NOW });
+db.listings.insert({ id: 'lst_paused', seller_id: 'sel_a', status: 'paused', title: 'Paused', currency: 'USD', category: 'home', images: ['https://img.test/p.jpg'], skus: [{ mp_sku_id: 'kp', price: 9, stock: 3 }], created_at: NOW });
+db.listings.insert({ id: 'lst_nophoto', seller_id: 'sel_a', status: 'active', title: 'No photo', currency: 'USD', category: 'home', images: [], skus: [{ mp_sku_id: 'kn', price: 9, stock: 3 }], created_at: NOW });
+db.listings.insert({ id: 'lst_closedshop', seller_id: 'sel_off', status: 'active', title: 'Closed shop', currency: 'USD', category: 'home', images: ['https://img.test/c.jpg'], skus: [{ mp_sku_id: 'kc', price: 9, stock: 3 }], created_at: NOW });
+
+const buyer = db.users.insert({ email: 'buyer@example.test', role: 'buyer', name: 'Sam Buyer', status: 'active', created_at: NOW - 86400e3 * 30 });
+const admin = db.users.insert({ email: 'boss@example.test', role: 'admin', name: 'Boss', status: 'active' });
+const cookie = (u) => `sid=${auth.createSession(u).token}`;
+
+/** Walk the whole feed like a shopper scrolling, page by page. */
+function scroll(opts = {}, pages = 10) {
+  const seen = []; const all = [];
+  for (let i = 0; i < pages; i += 1) {
+    const out = reels.feed({ ...opts, seen, seed: `s${i}` });
+    if (!out.items.length || out.cycled) break;
+    for (const it of out.items) { all.push(it); seen.push(it.product.id); }
+  }
+  return all;
+}
+
+let base;
+test.before(async () => { await new Promise((r) => server.listen(0, r)); base = `http://127.0.0.1:${server.address().port}`; });
+test.after(() => server.close());
+
+test('every live product in stock with a photo is a reel; sold-out, paused, photo-less and closed shops are not', () => {
+  const ids = new Set(scroll().map((it) => it.product.id));
+  assert.equal(ids.size, 24);
+  for (const id of ['lst_soldout', 'lst_paused', 'lst_nophoto', 'lst_closedshop']) assert.ok(!ids.has(id), `${id} is never a reel`);
+});
+
+test('a product that sells out leaves the feed at once, and a new product joins on its own', () => {
+  db.listings.update('lst_p3', { skus: [{ mp_sku_id: 'k3', props: 'Color:Red', price: 23, stock: 0 }] });
+  db.listings.insert({ id: 'lst_new', seller_id: 'sel_a', status: 'active', title: 'Brand new', currency: 'USD', category: 'beauty', images: ['https://img.test/n.jpg'], skus: [{ mp_sku_id: 'kn2', price: 15, stock: 2 }], created_at: Date.now() });
+  const ids = new Set(scroll().map((it) => it.product.id));
+  assert.ok(!ids.has('lst_p3'), 'sold out: gone');
+  assert.ok(ids.has('lst_new'), 'new product: in the feed without any step');
+  db.listings.update('lst_p3', { skus: [{ mp_sku_id: 'k3', props: 'Color:Red', price: 23, stock: 4 }] });
+  db.listings.remove('lst_new');
+});
+
+test('a reel shows the shop view only: no cost, margin or supplier ids', () => {
+  const json = JSON.stringify(reels.feed({ seed: 'privacy', limit: 12 }));
+  for (const secret of ['cost_cny', 'cost_sale', 'taobao_item_id', 'TB1', 'source_link', 'item.taobao.com', '"source"', 'wallet', 'points', 'gift']) assert.ok(!json.includes(secret), `no ${secret}`);
+  const it = reels.feed({ seed: 'shape' }).items[0];
+  assert.match(it.id, /^r_lst_/);
+  assert.ok(['showcase', 'detail_zoom', 'discount_drop', 'quick_specs'].includes(it.template));
+  assert.ok(it.product.skus.every((s) => 'in_stock' in s && 'mp_sku_id' in s && !('cost_cny' in s)));
+});
+
+test('never more than two reels of one category in a row', () => {
+  const sig = { interests: ['home'], cats: { home: [80, Date.now()] } };
+  for (let i = 0; i < 6; i += 1) {
+    const items = reels.feed({ guest: sig, seed: `run${i}`, limit: 12 }).items;
+    for (let k = 2; k < items.length; k += 1) {
+      const run = items.slice(k - 2, k + 1).map((x) => x.product.category);
+      assert.ok(!(run[0] === run[1] && run[1] === run[2]), `three ${run[0]} in a row`);
+    }
+  }
+});
+
+test('interests and actions shape the feed; about a fifth explores other categories', () => {
+  const sig = { interests: ['electronics'], cats: { electronics: [40, Date.now()] } };
+  let mine = 0; let explore = 0; let total = 0;
+  for (let i = 0; i < 10; i += 1) {
+    for (const it of reels.feed({ guest: sig, seed: `p${i}`, limit: 10 }).items) {
+      total += 1; if (it.product.category === 'electronics') mine += 1; if (it.reason.kind === 'explore') explore += 1;
+    }
+  }
+  assert.ok(mine / total > 0.3, `electronics is favoured (${mine}/${total}); only a quarter of the catalogue is electronics`);
+  assert.ok(explore > 0, 'some reels explore');
+  const reason = reels.feed({ guest: sig, seed: 'r' }).items.find((x) => x.product.category === 'electronics')?.reason;
+  assert.ok(['interest', 'watched', 'shared'].includes(reason.kind));
+});
+
+test('"not interested" removes a product, and turning personalisation off ignores taste', () => {
+  const out = scroll({ guest: { not_interested: ['lst_p0', 'lst_p1'] } });
+  assert.ok(!out.some((x) => ['lst_p0', 'lst_p1'].includes(x.product.id)));
+  const off = reels.feed({ guest: { off: 1, interests: ['toys'], cats: { toys: [100, Date.now()] } }, seed: 'off' });
+  assert.equal(off.personalized, false);
+  assert.ok(off.items.every((x) => !['interest', 'watched'].includes(x.reason.kind)));
+});
+
+test('a shared reel opens first; deals only shows products on a deal', () => {
+  const out = reels.feed({ start: 'lst_p7', seed: 'share' });
+  assert.equal(out.items[0].product.id, 'lst_p7');
+  assert.equal(out.items[0].reason.kind, 'shared');
+  assert.deepEqual(reels.feed({ deals: true }).items, [], 'no deal is running in this data set');
+});
+
+test('signed-in actions are kept on the account; guests are not stored; reset and personalisation off work', async () => {
+  const before = db.reel_prefs.all().length;
+  const anon = await fetch(base + '/api/reels/events', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ events: [{ type: 'like', listing_id: 'lst_p2' }] }) });
+  assert.deepEqual(await anon.json(), { ok: true, stored: false, accepted: 1 });
+  assert.equal(db.reel_prefs.all().length, before, 'nothing stored for a guest');
+
+  const c = cookie(buyer); const h = { cookie: c, 'content-type': 'application/json' };
+  const sync = await (await fetch(base + '/api/reels/sync', { method: 'POST', headers: h, body: JSON.stringify({ signals: { interests: ['beauty'], cats: { beauty: [6, Date.now()] }, liked: ['lst_p2'] } }) })).json();
+  assert.deepEqual(sync.interests, ['beauty']);
+  assert.deepEqual(sync.liked, ['lst_p2']);
+  const ev = await (await fetch(base + '/api/reels/events', { method: 'POST', headers: h, body: JSON.stringify({ events: [{ type: 'add_to_cart', listing_id: 'lst_p1' }, { type: 'purchase', listing_id: 'lst_p5' }, { type: 'bogus', listing_id: 'lst_p1' }, { type: 'like', listing_id: '../x' }] }) })).json();
+  assert.equal(ev.accepted, 2, 'unknown actions and bad ids are dropped');
+  const stored = db.reel_prefs.find((p) => p.user_id === buyer.id);
+  assert.ok(stored.cats.electronics.s >= 18, 'add to cart (6) + purchase (12) on electronics');
+  const prefs = await (await fetch(base + '/api/reels/prefs', { headers: { cookie: c } })).json();
+  assert.equal(prefs.top_categories[0], 'electronics');
+
+  const off = await (await fetch(base + '/api/reels/prefs', { method: 'PUT', headers: h, body: JSON.stringify({ personalized: false }) })).json();
+  assert.equal(off.personalized, false);
+  const feed = await (await fetch(base + '/api/reels/feed?seed=x', { headers: { cookie: c } })).json();
+  assert.equal(feed.personalized, false);
+  const reset = await (await fetch(base + '/api/reels/prefs/reset', { method: 'POST', headers: { cookie: c } })).json();
+  assert.deepEqual([reset.personalized, reset.interests, reset.top_categories, reset.liked], [false, [], [], []], 'reset clears taste, keeps the off choice');
+  assert.equal((await fetch(base + '/api/reels/prefs')).status, 401, 'preferences need the shop sign-in');
+});
+
+test('one account: the shop sign-in cookie is the Reels sign-in; the page shares the shop cart and returns after sign-in', async () => {
+  const page = await fetch(base + '/reels');
+  assert.equal(page.status, 200);
+  const html = await page.text();
+  assert.match(html, /\/assets\/reels\.webmanifest/);
+  assert.match(html, /href="\/shop#\/signin\/%2Freels"/, 'sign in through the shop, then back to Reels');
+  assert.match(html, /<link rel="canonical" href="https:\/\/kinan\.example\/reels">/);
+  const js = read('public/assets/reels.js');
+  assert.match(js, /store\.get\('kinan_cart', \[\]\)/, 'the shop cart (same device storage)');
+  assert.match(js, /api\('\/api\/buyer\/cart', 'PUT'/, 'synced to the account like the shop');
+  assert.match(js, /credentials: 'same-origin'/);
+  assert.match(read('public/assets/core.js'), /\[\/\^#\\\/reels\$\/, \(\) => location\.replace\('\/reels'\)\]/, 'the shop sends #/reels back to Reels');
+  assert.match(read('public/shop.html'), /class="btn ghost sm reelsbtn" href="\/reels"/, 'Reels from the shop header');
+  const me = await (await fetch(base + '/api/me', { headers: { cookie: cookie(buyer) } })).json();
+  assert.equal(me.id, buyer.id);
+});
+
+test('the Reels page follows the design rules', () => {
+  const js = read('public/assets/reels.js'); const css = read('public/assets/reels.css'); const html = read('public/reels.html');
+  assert.match(css, /--primary: #0369A1;/); assert.match(css, /--buy: #036747;/); assert.match(css, /--ddp-bg: #FFBD00;/); assert.match(css, /--danger: #C0261D;/);
+  assert.match(css, /--tap: 48px;/); assert.match(css, /prefers-reduced-motion: reduce/);
+  assert.ok(js.includes('Delivered Duty Paid (DDP): duties and taxes are included — no fees on delivery.'));
+  assert.ok(js.includes('السعر شامل الرسوم والجمارك (DDP): الضرائب والجمارك مشمولة بالكامل — لا رسوم عند التسليم.'));
+  assert.doesNotMatch(html, /lang-switch|data-lang=/, 'no language switcher in the header');
+  assert.doesNotMatch(js + html, /wallet|gift ?card|points/i, 'no wallet, points or gift cards');
+  assert.match(js, /'ar-u-nu-latn'/, 'Western digits in Arabic');
+  const manifest = JSON.parse(read('public/assets/reels.webmanifest'));
+  assert.equal(manifest.name, 'KINAN Reels'); assert.equal(manifest.start_url, '/reels'); assert.equal(manifest.theme_color, '#0369A1');
+  for (const icon of manifest.icons) assert.ok(fs.existsSync(path.join(__dirname, '..', 'public', icon.src)), icon.src);
+});
+
+test('the owner can pause Reels or keep a product out of it; staff and shoppers cannot', async () => {
+  const h = { cookie: cookie(admin), 'content-type': 'application/json' };
+  assert.equal((await fetch(base + '/api/admin/reels', { headers: { cookie: cookie(buyer) } })).status, 403);
+  const view = await (await fetch(base + '/api/admin/reels', { headers: h })).json();
+  assert.equal(view.live, 24); assert.equal(view.sold_out_hidden, 1); assert.equal(view.no_photo, 1);
+  await fetch(base + '/api/admin/reels/lst_p9/hide', { method: 'POST', headers: h });
+  assert.ok(!scroll().some((x) => x.product.id === 'lst_p9'), 'hidden from Reels');
+  assert.equal(db.listings.get('lst_p9').status, 'active', 'still in the shop');
+  await fetch(base + '/api/admin/reels/lst_p9/show', { method: 'POST', headers: h });
+  await fetch(base + '/api/admin/reels', { method: 'PUT', headers: h, body: JSON.stringify({ enabled: false }) });
+  const paused = await (await fetch(base + '/api/reels/feed')).json();
+  assert.deepEqual([paused.enabled, paused.items.length], [false, 0]);
+  await fetch(base + '/api/admin/reels', { method: 'PUT', headers: h, body: JSON.stringify({ enabled: true }) });
+  assert.ok((await (await fetch(base + '/api/reels/feed')).json()).items.length > 0);
+});

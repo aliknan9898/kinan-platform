@@ -1,0 +1,43 @@
+<!doctype html>
+<!-- Copyright (c) 2026 Ali Almadhoun Mohammed Kinan. All rights reserved. Proprietary — see LICENSE. -->
+<html lang="en" dir="ltr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>KINAN Reels</title>
+<meta name="description" content="Short product reels from the shops on Kinan, with tracked delivery to Europe, the UK and Libya. Buy in two taps with your Kinan account.">
+<meta name="theme-color" content="#0B1210">
+<link rel="manifest" href="/assets/reels.webmanifest">
+<link rel="icon" href="/assets/favicon-reels-48.png" type="image/png" sizes="48x48">
+<link rel="apple-touch-icon" href="/assets/apple-touch-icon-reels.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="KINAN Reels">
+<meta property="og:title" content="KINAN Reels"><meta property="og:description" content="Short product reels from the shops on Kinan.">
+<meta property="og:image" content="https://kinan.shop/assets/icon-reels-512.png">
+<link rel="stylesheet" href="/assets/fonts.css">
+<link rel="stylesheet" href="/assets/reels.css">
+</head>
+<body>
+<a class="skip" href="#feed">Skip to the reels</a>
+<header class="top" id="top">
+  <a class="brand" href="/reels" aria-label="KINAN Reels"><img src="/assets/icon-reels-192.png" width="34" height="34" alt=""><bdi><b>KINAN</b> <span>Reels</span></bdi></a>
+  <nav class="tabs" id="tabs" aria-label="Feeds">
+    <button type="button" data-feed="for_you" aria-pressed="true" data-t="For you">For you</button>
+    <button type="button" data-feed="deals" aria-pressed="false" data-t="Deals">Deals</button>
+  </nav>
+  <div class="actions">
+    <a class="icon-btn" id="cart-link" href="/shop#/cart" aria-label="Cart" data-t-label="Cart"></a>
+    <button type="button" class="icon-btn" id="settings-btn" aria-label="Reels settings" data-t-label="Reels settings"></button>
+    <a class="account" id="account" href="/shop#/signin/%2Freels" data-t="Sign in">Sign in</a>
+  </div>
+</header>
+<main id="feed" class="feed" aria-live="off" tabindex="-1">
+  <div class="loading" id="loading" role="status"><span class="spinner" aria-hidden="true"></span><span data-t="Loading reels…">Loading reels…</span></div>
+</main>
+<div id="layer"></div>
+<div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
+<noscript><p class="noscript">KINAN Reels needs JavaScript. You can still <a href="/shop">open the Kinan shop</a>.</p></noscript>
+<script src="/assets/reels.js"></script>
+</body>
+</html>
