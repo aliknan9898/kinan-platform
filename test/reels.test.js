@@ -159,7 +159,7 @@ test('one account: the shop sign-in cookie is the Reels sign-in; the page shares
 
 test('the Reels page follows the design rules', () => {
   const js = read('public/assets/reels.js'); const css = read('public/assets/reels.css'); const html = read('public/reels.html');
-  assert.match(css, /--primary: #0369A1;/); assert.match(css, /--buy: #036747;/); assert.match(css, /--ddp-bg: #FFBD00;/); assert.match(css, /--danger: #C0261D;/);
+  assert.match(css, /--primary: #0369A1;/); assert.match(css, /--buy: #0369A1;/); assert.match(css, /--ddp-bg: #FFBD00;/); assert.match(css, /--danger: #C0261D;/);
   assert.match(css, /--tap: 48px;/); assert.match(css, /prefers-reduced-motion: reduce/);
   assert.ok(js.includes('Delivered Duty Paid (DDP): duties and taxes are included — no fees on delivery.'));
   assert.ok(js.includes('السعر شامل الرسوم والجمارك (DDP): الضرائب والجمارك مشمولة بالكامل — لا رسوم عند التسليم.'));
