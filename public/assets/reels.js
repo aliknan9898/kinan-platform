@@ -170,18 +170,6 @@
     $('#retry')?.addEventListener('click', () => { more = true; feedEl.innerHTML = `<div class="loading" id="loading"><span class="spinner"></span></div>`; load(); });
   }
 
-  const reasonText = (r) => {
-    if (!r) return '';
-    switch (r.kind) {
-      case 'interest': return t('Because you chose %s', catName(r.category));
-      case 'watched': return t('Because you watched %s', catName(r.category));
-      case 'explore': return t('Something new in %s', catName(r.category));
-      case 'deal': return t('Deal');
-      case 'new': return t('New on Kinan');
-      case 'shared': return t('Shared with you');
-      default: return r.category ? t('Popular in %s', catName(r.category)) : '';
-    }
-  };
   const etaText = (p) => { const e = Array.isArray(p.eta) ? p.eta : null; if (!e || !e[1]) return ''; return t('Arrives in %s days', e[0] && e[0] < e[1] ? `${e[0]}–${e[1]}` : String(e[1])); };
   const likedSet = () => new Set((me ? likedServer : guest().liked) || []);
   let likedServer = [];
@@ -201,7 +189,6 @@
         ${imgs.map((u, i) => `<div class="slide ${i % 2 ? 'alt' : ''} ${i === 0 ? 'on' : ''}"${i < 2 ? ` style="--bg:url('${esc(u)}')"` : ''}><img src="${i < 2 ? esc(u) : ''}" data-src="${esc(u)}" alt="${i === 0 ? esc(title(p)) : ''}" ${i ? 'loading="lazy"' : ''} decoding="async"></div>`).join('')}
         <div class="shade"></div>
         <div class="bars" aria-hidden="true">${imgs.map((_, i) => `<i class="${i === 0 ? 'now' : ''}"><b></b></i>`).join('')}</div>
-        ${reasonText(it.reason) ? `<span class="reason">${esc(reasonText(it.reason))}</span>` : ''}
         ${drop}${specs}
         <div class="pause-ind" aria-hidden="true"><span>${ICON.pause}</span></div>
         <div class="rail">

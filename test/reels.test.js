@@ -263,3 +263,8 @@ test('Reels header keeps only the logo and settings (owner decision, 21 Dec 2026
   const js = read('public/assets/reels.js');
   assert.match(js, /href="\/shop#\/cart"/, 'the cart is still reachable from settings');
 });
+
+test('reels show no "because you chose …" chip on the video (owner decision, 21 Dec 2026)', () => {
+  assert.doesNotMatch(read('public/assets/reels.js'), /class="reason"|reasonText/);
+  assert.doesNotMatch(read('public/assets/reels.css'), /\.reason\b/);
+});
