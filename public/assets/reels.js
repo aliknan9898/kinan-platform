@@ -68,6 +68,8 @@
     const cc = country(); return own || (cc ? (shopCfg.currency_by_country || {})[cc] || 'USD' : base);
   };
   const fmt = (n, cur) => { try { return (Number(n) || 0).toLocaleString(lang === 'ar' ? 'ar-u-nu-latn' : 'en-GB', { style: 'currency', currency: String(cur).toUpperCase() }).replace(/[\u200e\u200f\u061c]/g, ''); } catch { return `${(Number(n) || 0).toFixed(2)} ${String(cur).toUpperCase()}`; } };
+  // Counts under the side icons: 999, 1.2K, 14.9K, 1.2M (Western digits)
+  const countText = (n) => { n = Math.max(0, Number(n) || 0); if (n < 1000) return String(n); const [d, u] = n < 1e6 ? [1e3, 'K'] : [1e6, 'M']; const v = n / d; return `${v < 100 ? Math.floor(v * 10) / 10 : Math.floor(v)}${u}`; };
   const money = (n, cur) => {
     const base = String(shopCfg.fx?.base || shopCfg.currency || 'USD').toUpperCase(); const from = String(cur || base).toUpperCase();
     const to = displayCurrency(); const r = shopCfg.fx?.rates?.[to];
@@ -183,6 +185,11 @@
     const specs = it.template === 'quick_specs' && groups.length ? `<div class="specs" aria-hidden="true">${groups.map((g) => `<span>${esc(g.values?.length > 1 ? `${g.values.length} × ${g.name}` : g.name)}</span>`).join('')}</div>` : '';
     const drop = it.template === 'discount_drop' && p.deal?.pct ? `<div class="drop" aria-hidden="true"><bdi>−${Math.round(p.deal.pct)}%</bdi></div>` : '';
     const liked = likedSet().has(p.id); const saved = savedIds.has(p.id);
+    // Server counts are signed-in likes; a guest's own like lives on this device, so it is added here
+    const c = it.counts || { likes: 0, saves: 0, shares: 0 };
+    el._counts = { likes: c.likes + (!me && liked ? 1 : 0), saves: c.saves, shares: c.shares };
+    const tag = (s) => `#${String(s || '').trim().replace(/\s+/g, '_')}`;
+    const desc = p.category ? tag(catName(p.category)) : '';
     el.innerHTML = `
       <div class="backdrop" style="background-image:url('${esc(imgs[0] || '')}')"></div>
       <div class="stage" style="--dur:${imgs.length > 1 ? 2.8 : 6}s">
@@ -192,13 +199,17 @@
         ${drop}${specs}
         <div class="pause-ind" aria-hidden="true"><span>${ICON.pause}</span></div>
         <div class="rail">
-          <button type="button" class="like" aria-pressed="${liked}" aria-label="${esc(t('Like'))}"><span class="ic">${ICON.heart}</span></button>
-          <button type="button" class="save" aria-pressed="${saved}" aria-label="${esc(t('Save'))}"><span class="ic">${ICON.save}</span></button>
-          <button type="button" class="share" aria-label="${esc(t('Share'))}"><span class="ic">${ICON.share}</span></button>
+          <button type="button" class="like" aria-pressed="${liked}" aria-label="${esc(t('Like'))}"><span class="ic">${ICON.heart}</span><b class="n" dir="ltr">${countText(el._counts.likes)}</b></button>
+          <button type="button" class="save" aria-pressed="${saved}" aria-label="${esc(t('Save'))}"><span class="ic">${ICON.save}</span><b class="n" dir="ltr">${countText(el._counts.saves)}</b></button>
+          <button type="button" class="share" aria-label="${esc(t('Share'))}"><span class="ic">${ICON.share}</span><b class="n" dir="ltr">${countText(el._counts.shares)}</b></button>
           <button type="button" class="nope" aria-label="${esc(t('Not interested'))}"><span class="ic">${ICON.nope}</span></button>
         </div>
+        <div class="info">
+          ${p.shop?.name ? `<p class="who"><bdi>${esc(p.shop.name)}</bdi></p>` : ''}
+          <h2 dir="auto">${esc(title(p))}</h2>
+          ${desc ? `<p class="tags">${esc(desc)}</p>` : ''}
+        </div>
         <div class="card">
-          <h2 class="sr">${esc(title(p))}</h2>
           <div class="priceline"><span class="price"><bdi dir="ltr">${esc(money(p.min_price, p.currency))}</bdi></span>${p.was_min_price ? `<span class="was"><bdi dir="ltr">${esc(money(p.was_min_price, p.currency))}</bdi></span>` : ''}${p.taxes_included ? `<button type="button" class="ddp" title="${esc(t('Delivered Duty Paid (DDP): duties and taxes are included — no fees on delivery.'))}" aria-label="${esc(t('Delivered Duty Paid (DDP): duties and taxes are included — no fees on delivery.'))}">DDP</button>` : ''}</div>
           <button type="button" class="btn buy">${esc(t('Buy'))}</button>
           <button type="button" class="btn addcart" aria-label="${esc(t('Add to cart'))}" title="${esc(t('Add to cart'))}">${ICON.cart}<b aria-hidden="true">+</b></button>
@@ -291,7 +302,7 @@
     stage.addEventListener('pointercancel', () => clearTimeout(holdTimer));
     $('.like', el).addEventListener('click', () => setLike(el, p, !likedSet().has(p.id)));
     $('.save', el).addEventListener('click', () => setSave(el, p));
-    $('.share', el).addEventListener('click', () => share(p));
+    $('.share', el).addEventListener('click', () => { bump(el, 'share', 'shares', 1); share(p); });
     $('.nope', el).addEventListener('click', () => notInterested(el, it));
     $('.card .buy', el).addEventListener('click', () => quickBuy(it, 'buy'));
     $('.card .addcart', el).addEventListener('click', () => quickBuy(it, 'add'));
@@ -300,7 +311,12 @@
     const r = stage.getBoundingClientRect(); const h = document.createElement('div'); h.className = 'heart-pop'; h.innerHTML = ICON.heart;
     h.style.left = `${e.clientX - r.left}px`; h.style.top = `${e.clientY - r.top}px`; stage.append(h); setTimeout(() => h.remove(), 850);
   }
+  function bump(el, cls, key, by) {
+    el._counts[key] = Math.max(0, el._counts[key] + by);
+    const n = $(`.${cls} .n`, el); if (n) n.textContent = countText(el._counts[key]);
+  }
   function setLike(el, p, on) {
+    if ($('.like', el).getAttribute('aria-pressed') !== String(on)) bump(el, 'like', 'likes', on ? 1 : -1);
     $('.like', el).setAttribute('aria-pressed', String(on));
     if (me) likedServer = on ? [...likedServer.filter((x) => x !== p.id), p.id] : likedServer.filter((x) => x !== p.id);
     track(on ? 'like' : 'unlike', p);
@@ -311,6 +327,7 @@
     try {
       await api(`/api/buyer/wishlist/${encodeURIComponent(p.id)}`, on ? 'POST' : 'DELETE');
       if (on) savedIds.add(p.id); else savedIds.delete(p.id);
+      bump(el, 'save', 'saves', on ? 1 : -1);
       $('.save', el).setAttribute('aria-pressed', String(on)); toast(t(on ? 'Saved' : 'Removed from saved'));
       if (on) track('save', p);
     } catch (e) { toast(e.message); }

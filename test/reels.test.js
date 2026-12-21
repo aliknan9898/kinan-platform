@@ -275,6 +275,35 @@ test('Reels side buttons show icons without words; each keeps its name for scree
   assert.equal(buttons.length, 4);
   for (const b of buttons) {
     assert.match(b, /aria-label="\$\{esc\(t\('[^']+'\)\)\}"/, 'named for screen readers');
-    assert.match(b, /<\/span><\/button>$/, 'nothing after the icon');
+    assert.match(b, /<\/span>(<b class="n" dir="ltr">[^<]+<\/b>)?<\/button>$/, 'no word after the icon, only its count');
   }
+});
+
+test('icon counts are real: likes from accounts, saves from wishlists, shares from share taps (one per product per request)', () => {
+  const id = 'lst_p5';
+  const before = reels.countsOf([id]).get(id);
+  const u1 = db.users.insert({ email: 'c1@example.test', role: 'buyer', status: 'active' });
+  const u2 = db.users.insert({ email: 'c2@example.test', role: 'buyer', status: 'active' });
+  reels.record(u1, [{ type: 'like', listing_id: id }]);
+  reels.record(u2, [{ type: 'like', listing_id: id }]);
+  reels.record(null, [{ type: 'like', listing_id: id }]); // a guest's like is not stored
+  db.wishlist.insert({ user_id: u1.id, listing_id: id });
+  reels.record(null, [{ type: 'share', listing_id: id }, { type: 'share', listing_id: id }]);
+  reels.record(u2, [{ type: 'share', listing_id: id }, { type: 'share', listing_id: 'lst_missing' }]);
+  let c = reels.countsOf([id]).get(id);
+  assert.deepStrictEqual(c, { likes: before.likes + 2, saves: before.saves + 1, shares: before.shares + 2 });
+  reels.record(u1, [{ type: 'unlike', listing_id: id }]);
+  c = reels.countsOf([id]).get(id);
+  assert.equal(c.likes, before.likes + 1, 'an unlike takes the like back');
+  assert.ok(!db.reel_counts.get('rlc_lst_missing'), 'unknown products are not counted');
+  const item = reels.feed({ start: id, seed: 'c' }).items.find((x) => x.product.id === id);
+  assert.deepStrictEqual(item.counts, c, 'the feed carries the counts');
+});
+
+test('TikTok-style reel: icons with counts on the right, name and tags at the bottom left', () => {
+  const js = read('public/assets/reels.js'); const css = read('public/assets/reels.css');
+  for (const [cls, key] of [['like', 'likes'], ['save', 'saves'], ['share', 'shares']]) assert.match(js, new RegExp(`<b class="n" dir="ltr">\\$\\{countText\\(el\\._counts\\.${key}\\)\\}</b>`), cls);
+  assert.match(css, /\.rail \{ inset-inline-end: auto; right: 10px; left: auto;/, 'icons on the right in Arabic and English');
+  assert.match(css, /\.info \{ position: absolute; left: 14px; right: 74px;/, 'text at the bottom left');
+  assert.match(js, /<div class="info">/);
 });
