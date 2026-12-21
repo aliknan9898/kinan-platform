@@ -254,11 +254,11 @@ test('Reels side buttons are icons only, without circles behind them', () => {
   assert.match(css, /\.rail button\[aria-pressed="true"\] \.ic \{ background: none; color: var\(--danger\); \}/, 'a liked heart stays a red icon, not a white circle');
 });
 
-test('Reels header keeps only the logo and settings (owner decision, 21 Dec 2026)', () => {
+test('Reels header: search where the logo was, and settings (owner decision, 21 Dec 2026)', () => {
   const header = read('public/reels.html').match(/<header[\s\S]*?<\/header>/)[0];
-  assert.match(header, /class="brand"/); assert.match(header, /id="settings-btn"/);
-  assert.doesNotMatch(header, /<bdi>/, 'the logo alone, without the KINAN Reels words');
-  assert.match(header, /class="brand" href="\/reels" aria-label="KINAN Reels"/, 'screen readers still hear the name');
+  assert.doesNotMatch(header, /class="brand"|icon-reels-192/, 'no logo in the header');
+  assert.match(header, /<h1 class="sr">KINAN Reels<\/h1>\s*<button type="button" class="icon-btn" id="search-btn"/, 'search first, where the logo was; the name stays for screen readers');
+  assert.match(header, /id="settings-btn"/);
   assert.doesNotMatch(header, /id="tabs"|id="cart-link"|id="account"/, 'no feed tabs, cart or sign-in in the header');
   const js = read('public/assets/reels.js');
   assert.match(js, /href="\/shop#\/cart"/, 'the cart is still reachable from settings');
