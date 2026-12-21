@@ -267,3 +267,10 @@ html[dir="rtl"] .specs span { transform: translateX(12px); }
 .rail .follow::after { content: ""; position: absolute; inset: -12px; } /* 48px touch target */
 .rail .follow svg { width: 14px; height: 14px; filter: none; }
 .rail .follow[aria-pressed="true"] { background: #fff; color: #0284C7; }
+
+/* even spacing on the right: each count sits right under its icon, with the same gap between every item */
+.rail { gap: 16px; }
+.rail button { height: 54px; min-height: var(--tap); align-content: start; gap: 3px; } /* the same height with or without a count */
+.rail button span.ic { height: 34px; }
+.avatar-wrap { margin-bottom: 0; }
+.rail .follow { height: 24px; min-height: 0; align-content: center; gap: 0; }

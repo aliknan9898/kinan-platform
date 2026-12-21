@@ -339,3 +339,9 @@ test('follow a shop from its picture on a reel: signed-in shoppers only, active 
   assert.match(js, /class="follow" data-shop=/, 'a follow button on the picture');
   assert.match(read('src/services/account.js'), /require\('\.\/follows'\)\.forgetUser\(u\.id\)/, 'deleting an account removes its follows');
 });
+
+test('Reels side icons are evenly spaced: every item the same height, with or without a count', () => {
+  const css = read('public/assets/reels.css');
+  assert.match(css, /\.rail button \{ height: 54px; min-height: var\(--tap\); align-content: start;/);
+  assert.match(css, /\.rail \.follow \{ height: 24px; min-height: 0;/, 'the follow "+" keeps its small size');
+});
