@@ -96,7 +96,8 @@ test('about pages list the six marketplace stages', () => {
 
 test('each app has its own page in its own colours, with its download at the top', () => {
   const pages = [['about.html', null, '#064534', '/download'], ['about-seller.html', 'seller-theme', '#48278C', '/download/seller'],
-    ['about-ship.html', 'ship-theme', '#10264D', '/download/ship'], ['about-admin.html', 'admin-theme', '#172923', '/download/admin']];
+    ['about-ship.html', 'ship-theme', '#10264D', '/download/ship'], ['about-admin.html', 'admin-theme', '#172923', '/download/admin'],
+    ['about-reels.html', 'reels-theme', '#07131F', '/download/reels']];
   for (const [f, theme, color, dl] of pages) {
     for (const file of [f, f.replace('.html', '-en.html')]) {
       const html = read(`public/${file}`);

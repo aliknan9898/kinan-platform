@@ -231,3 +231,20 @@ test('Arabic intro pages: the app bar is fully Arabic; English pages keep Englis
     assert.ok(words.includes('Ship') && words.includes('Reels') && words.every((w) => /^[A-Za-z]+$/.test(w)), `${f}: ${words.join(' ')}`);
   }
 });
+
+test('KINAN Reels has its own download page, linked from the top of its intro pages like the other apps', () => {
+  const fs = require('fs');
+  const server = fs.readFileSync('src/server.js', 'utf8');
+  assert.match(server, /reels: \{ name: 'KINAN Reels', favicon: '\/assets\/favicon-reels-48\.png'/);
+  assert.match(server, /if \(p === '\/download\/reels'\) return downloadPage\(res, 'reels'\);/);
+  const dl = fs.readFileSync('public/download.html', 'utf8');
+  const block = dl.match(/<!--app:reels-->\s*<article[\s\S]*?<!--\/app:reels-->/)[0];
+  assert.match(block, /<h2>KINAN Reels<\/h2>/);
+  assert.match(block, /data-app-key="reels" href="\/reels\?install=1"/);
+  assert.match(dl, /<!--app:reels--><link rel="manifest" href="\/assets\/reels\.webmanifest"><!--\/app:reels-->/, 'Android installs Reels in one tap');
+  assert.match(dl, /html\[data-app-page="reels"\] \{ --jade: #0369A1;/, 'Reels colours');
+  for (const [f, word] of [['public/about-reels.html', 'تنزيل'], ['public/about-reels-en.html', 'Download']]) {
+    const header = fs.readFileSync(f, 'utf8').match(/<header[\s\S]*?<\/header>/)[0];
+    assert.match(header, new RegExp(`class="locale header-download" href="https://kinan\\.shop/download/reels"><svg[^>]*><path d="M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4"/></svg><span>${word}</span>`), f);
+  }
+});
