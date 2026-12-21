@@ -20,6 +20,8 @@
   document.documentElement.lang = lang;
   document.documentElement.dir = lang === 'ar' ? 'rtl' : 'ltr';
   const AR = {
+    'Search reels': 'ابحث في Reels', 'Search products, categories or shops': 'ابحث عن منتج أو قسم أو متجر', Search: 'بحث', Categories: 'الأقسام',
+    'No reels match “%s”': 'لا توجد مقاطع لـ «%s»', 'Try other words, or clear the search.': 'جرّب كلمات أخرى، أو امسح البحث.', 'Clear search': 'مسح البحث',
     'For you': 'لك', Deals: 'العروض', Cart: 'السلة', 'Reels settings': 'إعدادات Reels', 'Sign in': 'تسجيل الدخول', 'Loading reels…': 'جارٍ تحميل المقاطع…',
     'Skip to the reels': 'انتقل إلى المقاطع', Buy: 'اشترِ', Details: 'التفاصيل', Like: 'إعجاب', Save: 'حفظ', Share: 'مشاركة', 'Not interested': 'غير مهتم',
     'Delivered Duty Paid (DDP): duties and taxes are included — no fees on delivery.': 'السعر شامل الرسوم والجمارك (DDP): الضرائب والجمارك مشمولة بالكامل — لا رسوم عند التسليم.',
@@ -47,6 +49,7 @@
   $('.skip').textContent = t('Skip to the reels');
 
   const ICON = {
+    search: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.6-3.6"/></svg>',
     cart: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="20" r="1.4"/><circle cx="18" cy="20" r="1.4"/><path d="M2.5 3h2.6l2.4 12h11.2l2-8H6.3"/></svg>',
     gear: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12M20 18h0"/><circle cx="16" cy="6" r="2"/><circle cx="10" cy="12" r="2"/><circle cx="18" cy="18" r="2"/></svg>',
     heart: '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 21s-7.5-4.6-9.6-9.2C.9 8.4 3 4.5 6.8 4.5c2.1 0 3.6 1.1 5.2 3 1.6-1.9 3.1-3 5.2-3 3.8 0 5.9 3.9 4.4 7.3C19.5 16.4 12 21 12 21z"/></svg>',
@@ -58,6 +61,7 @@
     close: '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>'
   };
   $('#settings-btn').innerHTML = ICON.gear;
+  $('#search-btn').innerHTML = ICON.search;
 
   // ---------- shop state shared with Kinan Shop (same site, same device storage) ----------
   let me = null; let shopCfg = { currency: 'usd', fx: null, currency_by_country: {} }; let reelsCfg = { enabled: true, categories: [], min_interests: 3 };
@@ -138,6 +142,7 @@
 
   // ---------- feed ----------
   const feedEl = $('#feed');
+  let query = ''; // search words; empty = the normal feed
   let mode = 'for_you'; let items = []; let loading = false; let more = true; let active = null; const seed = Math.floor(Math.random() * 1e9);
   const seenKey = 'kinan_reels_seen';
   const seen = () => store.get(seenKey, []).slice(-400);
@@ -148,7 +153,9 @@
   async function load() {
     if (loading || !more) return; loading = true;
     try {
-      const q = new URLSearchParams({ seen: [...seen(), ...items.map((x) => x.product.id)].slice(-400).join(','), seed: String(seed), limit: '8' });
+      // A search shows every match, including reels already watched
+      const q = new URLSearchParams({ seen: [...(query ? [] : seen()), ...items.map((x) => x.product.id)].slice(-400).join(','), seed: String(seed), limit: '8' });
+      if (query) q.set('q', query);
       if (mode === 'deals') q.set('deals', '1');
       if (!me) q.set('sig', JSON.stringify(guest()));
       if (startId && !started) q.set('start', startId);
@@ -158,8 +165,10 @@
       if (out.enabled === false) { showEmpty('Reels are paused', 'New products appear here as soon as they go live in the shop.'); more = false; return; }
       const have = new Set(items.map((x) => x.product.id));
       const fresh = (out.items || []).filter((x) => !have.has(x.product.id));
+      if (query && out.cycled) { more = false; if (!items.length) showEmpty(t('No reels match “%s”', query), 'Try other words, or clear the search.'); return; }
       if (out.cycled && fresh.length && items.length) toast(t('You have seen everything — here they are again.'));
       more = !!out.more && fresh.length > 0;
+      if (!items.length && !fresh.length && query) { showEmpty(t('No reels match “%s”', query), 'Try other words, or clear the search.'); return; }
       if (!items.length && !fresh.length) { showEmpty(mode === 'deals' ? 'No deals right now' : 'No reels right now', 'New products appear here as soon as they go live in the shop.'); return; }
       $('#loading')?.remove(); $('.empty', feedEl)?.remove();
       for (const it of fresh) { items.push(it); feedEl.append(renderReel(it)); }
@@ -492,6 +501,27 @@
     $('#st-install', node)?.addEventListener('click', async () => { installPrompt.prompt(); installPrompt = null; closeSheet(); });
   }
   $('#settings-btn').addEventListener('click', settings);
+
+  // ---------- search: product name, category or shop ----------
+  function setQuery(v) {
+    query = String(v || '').trim().slice(0, 80);
+    const bar = $('#searchbar'); bar.hidden = !query;
+    $('#search-edit').textContent = query; $('#search-clear').innerHTML = ICON.close; $('#search-clear').setAttribute('aria-label', t('Clear search'));
+    document.body.classList.toggle('searching', !!query);
+    refresh();
+  }
+  function search() {
+    const cats = (reelsCfg.categories || []).filter((c) => c.count > 0).slice(0, 12);
+    const node = sheet(`<h2 id="sr-title">${esc(t('Search reels'))}</h2>
+      <form class="search-form" id="sr-form" role="search"><input type="search" id="sr-q" enterkeyhint="search" autocomplete="off" maxlength="80" value="${esc(query)}" placeholder="${esc(t('Search products, categories or shops'))}" aria-label="${esc(t('Search reels'))}"><button type="submit" class="btn primary">${esc(t('Search'))}</button></form>
+      ${cats.length ? `<h3>${esc(t('Categories'))}</h3><div class="chips">${cats.map((c) => `<button type="button" class="chip" data-q="${esc(lang === 'ar' ? c.ar : c.en)}">${esc(lang === 'ar' ? c.ar : c.en)}</button>`).join('')}</div>` : ''}`, 'sr-title');
+    const input = $('#sr-q', node); setTimeout(() => input.focus(), 50);
+    $('#sr-form', node).onsubmit = (e) => { e.preventDefault(); closeSheet(); setQuery(input.value); };
+    for (const b of $$('.chip', node)) b.onclick = () => { closeSheet(); setQuery(b.dataset.q); };
+  }
+  $('#search-btn').addEventListener('click', search);
+  $('#search-edit').addEventListener('click', search);
+  $('#search-clear').addEventListener('click', () => setQuery(''));
   let installPrompt = null;
   addEventListener('beforeinstallprompt', (e) => { e.preventDefault(); installPrompt = e; });
 

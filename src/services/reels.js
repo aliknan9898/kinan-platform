@@ -53,6 +53,22 @@ function reelable() {
   return listings.filter((l) => !hidden.has(l.id) && inStock(l) && photoCount(l) > 0);
 }
 
+/** Search text: lower case, Arabic diacritics and tatweel removed, alef/ya/ta-marbuta forms joined. */
+const norm = (s) => String(s || '').toLowerCase().normalize('NFKD').replace(/[\u064B-\u065F\u0670\u0640\u0300-\u036f]/g, '')
+  .replace(/[أإآٱ]/g, 'ا').replace(/ى/g, 'ي').replace(/ة/g, 'ه').replace(/[_#]/g, ' ');
+/** Reels whose product name, category or shop name contain every word of the query. */
+function matching(pool, query) {
+  const words = norm(query).split(/\s+/).filter(Boolean).slice(0, 8);
+  if (!words.length) return pool;
+  const cats = new Map(categories().map(([id, en, ar]) => [id, `${en} ${ar}`]));
+  const shops = new Map();
+  const shopName = (sid) => { if (!shops.has(sid)) { const s = db.sellers.get(sid); shops.set(sid, s ? `${s.shop_name || ''}` : ''); } return shops.get(sid); };
+  return pool.filter((l) => {
+    const hay = norm(`${l.title || ''} ${l.title_ar || ''} ${cats.get(l.category || 'other') || ''} ${shopName(l.seller_id)}`);
+    return words.every((w) => hay.includes(w));
+  });
+}
+
 // ---------- the viewer's taste ----------
 
 const decayed = (score, at, now) => score * Math.pow(0.5, Math.max(0, now - (at || now)) / (HALF_LIFE_DAYS * DAY));
@@ -225,9 +241,10 @@ function reelOf(p, reason) {
 /**
  * One page of the feed.
  * @param {object} o.user signed-in viewer (or null), o.guest the device's signals, o.country delivery country,
- *   o.seen reel product ids already shown, o.category a single category, o.deals only reels with a deal, o.seed
+ *   o.seen reel product ids already shown, o.category a single category, o.deals only reels with a deal,
+ *   o.query search words (product name, category, shop), o.seed
  */
-function feed({ user = null, guest = null, country = null, seen = [], category = null, deals = false, start = null, seed = Date.now(), limit = PAGE } = {}) {
+function feed({ user = null, guest = null, country = null, seen = [], category = null, deals = false, query = '', start = null, seed = Date.now(), limit = PAGE } = {}) {
   const cfg = settings();
   if (cfg.enabled === false) return { enabled: false, items: [], more: false };
   const now = Date.now();
@@ -240,6 +257,7 @@ function feed({ user = null, guest = null, country = null, seen = [], category =
   let pool = reelable();
   if (category && validCategory(category)) pool = pool.filter((l) => (l.category || 'other') === category);
   if (deals) pool = pool.filter((l) => deal.dealFor(l));
+  if (query) pool = matching(pool, String(query).slice(0, 80));
   let fresh = pool.filter((l) => !skip.has(l.id));
   let cycled = false;
   if (!fresh.length && pool.length) {
@@ -356,4 +374,4 @@ function hide(id) {
 }
 function show(id) { const cfg = settings(); saveSettings({ hidden: (cfg.hidden || []).filter((x) => x !== id) }); return adminView(); }
 
-module.exports = { WEIGHTS, countsOf, feed, config, record, syncGuest, prefsView, setPrefs, resetPrefs, adminView, setEnabled, hide, show, cleanSignals, applyEvent, reelable };
+module.exports = { WEIGHTS, countsOf, matching, feed, config, record, syncGuest, prefsView, setPrefs, resetPrefs, adminView, setEnabled, hide, show, cleanSignals, applyEvent, reelable };

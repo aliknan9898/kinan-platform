@@ -515,7 +515,7 @@ r('GET', '/api/reels/feed', null, async ({ req, url }) => {
   const q = url.searchParams;
   const seen = String(q.get('seen') || '').split(',').filter((x) => /^[\w-]{3,40}$/.test(x)).slice(-400);
   return reelsSvc().feed({ user: optionalUser(req), guest: guestSignals(q.get('sig')), country: countryOf(req, url), seen,
-    category: q.get('cat') || null, deals: q.get('deals') === '1', start: /^[\w-]{3,40}$/.test(q.get('start') || '') ? q.get('start') : null,
+    category: q.get('cat') || null, deals: q.get('deals') === '1', query: String(q.get('q') || '').slice(0, 80), start: /^[\w-]{3,40}$/.test(q.get('start') || '') ? q.get('start') : null,
     seed: q.get('seed') || Date.now(), limit: Number(q.get('limit')) || 8 });
 });
 r('POST', '/api/reels/events', null, async ({ req }) => { throttleLight(req); return reelsSvc().record(optionalUser(req), (await readJson(req)).events); });

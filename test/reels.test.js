@@ -307,3 +307,18 @@ test('TikTok-style reel: icons with counts on the right, name and tags at the bo
   assert.match(css, /\.info \{ position: absolute; left: 14px; right: 74px;/, 'text at the bottom left');
   assert.match(js, /<div class="info">/);
 });
+
+test('Reels search: by product name (Arabic or English), category or shop, in stock only', async () => {
+  const ids = (q) => new Set(scroll({ query: q }).map((it) => it.product.id));
+  assert.deepStrictEqual([...ids('Product 12')], ['lst_p12'], 'English product name');
+  assert.ok(ids('منتج 7').has('lst_p7'), 'Arabic product name');
+  const toys = ids('toys');
+  assert.ok(toys.size > 0 && [...toys].every((id) => db.listings.get(id).category === 'toys'), 'category name');
+  assert.ok(ids('lumen loft').size > 10, 'shop name');
+  assert.equal(ids('no-such-thing-xyz').size, 0);
+  assert.ok(!ids('Sold out lamp').has('lst_soldout'), 'sold-out products never show, even when searched');
+  const r = await (await fetch(base + '/api/reels/feed?q=' + encodeURIComponent('Product 12'))).json();
+  assert.deepStrictEqual(r.items.map((x) => x.product.id), ['lst_p12'], 'the feed API takes ?q=');
+  const header = read('public/reels.html').match(/<header[\s\S]*?<\/header>/)[0];
+  assert.match(header, /id="search-btn" aria-label="Search reels"/, 'a search icon in the header');
+});
