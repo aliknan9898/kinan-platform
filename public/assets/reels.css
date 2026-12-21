@@ -93,12 +93,6 @@ bdi { unicode-bidi: isolate; }
 @keyframes fill { to { width: 100%; } }
 html[dir="rtl"] .bars { flex-direction: row-reverse; }
 
-/* reason chip */
-.reason { position: absolute; top: calc(max(10px, env(safe-area-inset-top)) + 16px); inset-inline-start: 12px; z-index: 3; display: inline-flex; align-items: center; gap: 6px;
-  padding: 6px 12px; border-radius: 999px; background: var(--glass); border: 1px solid var(--glass-line); backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px); font-size: 13px; font-weight: 600; }
-.reason::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: var(--accent); }
-@media (max-width: 620px) { .reason { top: calc(max(10px, env(safe-area-inset-top)) + 118px); } }
-@media (min-width: 700px) { .reason { top: 22px; } }
 
 /* template accents */
 .drop { position: absolute; top: 26%; inset-inline-end: 16px; z-index: 3; display: grid; place-items: center; width: 92px; height: 92px; border-radius: 50%;
