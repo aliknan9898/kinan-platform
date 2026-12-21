@@ -257,6 +257,8 @@ test('Reels side buttons are icons only, without circles behind them', () => {
 test('Reels header keeps only the logo and settings (owner decision, 21 Dec 2026)', () => {
   const header = read('public/reels.html').match(/<header[\s\S]*?<\/header>/)[0];
   assert.match(header, /class="brand"/); assert.match(header, /id="settings-btn"/);
+  assert.doesNotMatch(header, /<bdi>/, 'the logo alone, without the KINAN Reels words');
+  assert.match(header, /class="brand" href="\/reels" aria-label="KINAN Reels"/, 'screen readers still hear the name');
   assert.doesNotMatch(header, /id="tabs"|id="cart-link"|id="account"/, 'no feed tabs, cart or sign-in in the header');
   const js = read('public/assets/reels.js');
   assert.match(js, /href="\/shop#\/cart"/, 'the cart is still reachable from settings');
