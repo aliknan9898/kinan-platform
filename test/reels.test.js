@@ -248,3 +248,9 @@ test('KINAN Reels has its own download page, linked from the top of its intro pa
     assert.match(header, new RegExp(`class="locale header-download" href="https://kinan\\.shop/download/reels"><svg[^>]*><path d="M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4"/></svg><span>${word}</span>`), f);
   }
 });
+
+test('Reels side buttons are icons only, without circles behind them', () => {
+  const css = require('fs').readFileSync('public/assets/reels.css', 'utf8');
+  assert.match(css, /\.rail button span\.ic \{ background: none; border: 0; backdrop-filter: none;/);
+  assert.match(css, /\.rail button\[aria-pressed="true"\] \.ic \{ background: none; color: var\(--danger\); \}/, 'a liked heart stays a red icon, not a white circle');
+});
