@@ -20,6 +20,7 @@
   document.documentElement.lang = lang;
   document.documentElement.dir = lang === 'ar' ? 'rtl' : 'ltr';
   const AR = {
+    'Follow %s': 'تابِع %s', 'Following %s': 'تتابع %s', 'Open %s': 'افتح %s', 'Sign in to follow shops': 'سجّل الدخول لمتابعة المتاجر', 'Following': 'تتابعه', 'Unfollowed': 'ألغيت المتابعة',
     'Search reels': 'ابحث في Reels', 'Search products, categories or shops': 'ابحث عن منتج أو قسم أو متجر', Search: 'بحث', Categories: 'الأقسام',
     'No reels match “%s”': 'لا توجد مقاطع لـ «%s»', 'Try other words, or clear the search.': 'جرّب كلمات أخرى، أو امسح البحث.', 'Clear search': 'مسح البحث',
     'For you': 'لك', Deals: 'العروض', Cart: 'السلة', 'Reels settings': 'إعدادات Reels', 'Sign in': 'تسجيل الدخول', 'Loading reels…': 'جارٍ تحميل المقاطع…',
@@ -49,6 +50,8 @@
   $('.skip').textContent = t('Skip to the reels');
 
   const ICON = {
+    plus: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" aria-hidden="true"><path d="M12 6v12M6 12h12"/></svg>',
+    check: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>',
     search: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.6-3.6"/></svg>',
     cart: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="20" r="1.4"/><circle cx="18" cy="20" r="1.4"/><path d="M2.5 3h2.6l2.4 12h11.2l2-8H6.3"/></svg>',
     gear: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12M20 18h0"/><circle cx="16" cy="6" r="2"/><circle cx="10" cy="12" r="2"/><circle cx="18" cy="18" r="2"/></svg>',
@@ -185,6 +188,7 @@
   const likedSet = () => new Set((me ? likedServer : guest().liked) || []);
   let likedServer = [];
   let savedIds = new Set();
+  let followIds = new Set(); // shops the signed-in shopper follows
 
   function renderReel(it) {
     const p = it.product; const imgs = p.images.length ? p.images : [];
@@ -208,6 +212,7 @@
         ${drop}${specs}
         <div class="pause-ind" aria-hidden="true"><span>${ICON.pause}</span></div>
         <div class="rail">
+          ${p.shop?.id ? `<div class="avatar-wrap"><a class="shop-avatar" href="/shop#/s/${encodeURIComponent(p.shop.id)}" aria-label="${esc(t('Open %s', p.shop.name || ''))}">${p.shop.logo ? `<img src="${esc(p.shop.logo)}" alt="" loading="lazy">` : `<span aria-hidden="true">${esc(String(p.shop.name || '?').trim().charAt(0).toUpperCase())}</span>`}</a><button type="button" class="follow" data-shop="${esc(p.shop.id)}" aria-pressed="${followIds.has(p.shop.id)}" aria-label="${esc(t(followIds.has(p.shop.id) ? 'Following %s' : 'Follow %s', p.shop.name || ''))}">${followIds.has(p.shop.id) ? ICON.check : ICON.plus}</button></div>` : ''}
           <button type="button" class="like" aria-pressed="${liked}" aria-label="${esc(t('Like'))}"><span class="ic">${ICON.heart}</span><b class="n" dir="ltr">${countText(el._counts.likes)}</b></button>
           <button type="button" class="save" aria-pressed="${saved}" aria-label="${esc(t('Save'))}"><span class="ic">${ICON.save}</span><b class="n" dir="ltr">${countText(el._counts.saves)}</b></button>
           <button type="button" class="share" aria-label="${esc(t('Share'))}"><span class="ic">${ICON.share}</span><b class="n" dir="ltr">${countText(el._counts.shares)}</b></button>
@@ -312,6 +317,7 @@
     $('.like', el).addEventListener('click', () => setLike(el, p, !likedSet().has(p.id)));
     $('.save', el).addEventListener('click', () => setSave(el, p));
     $('.share', el).addEventListener('click', () => { bump(el, 'share', 'shares', 1); share(p); });
+    $('.follow', el)?.addEventListener('click', () => toggleFollow(p.shop));
     $('.nope', el).addEventListener('click', () => notInterested(el, it));
     $('.card .buy', el).addEventListener('click', () => quickBuy(it, 'buy'));
     $('.card .addcart', el).addEventListener('click', () => quickBuy(it, 'add'));
@@ -329,6 +335,25 @@
     $('.like', el).setAttribute('aria-pressed', String(on));
     if (me) likedServer = on ? [...likedServer.filter((x) => x !== p.id), p.id] : likedServer.filter((x) => x !== p.id);
     track(on ? 'like' : 'unlike', p);
+  }
+  /** Follow or unfollow a shop; every reel of that shop on the page updates. */
+  async function toggleFollow(shop) {
+    if (!me) { toast(t('Sign in to follow shops'), 4000, { href: '/shop#/signin/%2Freels', label: t('Sign in') }); return; }
+    const on = !followIds.has(shop.id);
+    try {
+      await api(`/api/buyer/follows/${encodeURIComponent(shop.id)}`, on ? 'POST' : 'DELETE');
+      if (on) followIds.add(shop.id); else followIds.delete(shop.id);
+      paintFollow(shop);
+      toast(t(on ? 'Following' : 'Unfollowed'));
+    } catch (e) { toast(e.message); }
+  }
+  function paintFollow(shop) {
+    const on = followIds.has(shop.id);
+    for (const b of $$('.follow', feedEl)) {
+      if (b.dataset.shop !== shop.id) continue;
+      b.setAttribute('aria-pressed', String(on)); b.innerHTML = on ? ICON.check : ICON.plus;
+      b.setAttribute('aria-label', t(on ? 'Following %s' : 'Follow %s', shop.name || ''));
+    }
   }
   async function setSave(el, p) {
     if (!me) { toast(t('Sign in to save products'), 4000, { href: '/shop#/signin/%2Freels', label: t('Sign in') }); return; }
@@ -551,6 +576,7 @@
         try { prefs = await api('/api/reels/sync', 'POST', { signals: g }); store.del('kinan_reels_sig'); } catch { /* try again next time */ }
       } else { prefs = await api('/api/reels/prefs').catch(() => prefs); }
       likedServer = prefs.liked || [];
+      api('/api/buyer/follows').then((f) => { followIds = new Set(f.shops || []); const seen = new Set(); for (const it of items) if (it.product.shop && !seen.has(it.product.shop.id)) { seen.add(it.product.shop.id); paintFollow(it.product.shop); } }).catch(() => {});
       api('/api/buyer/wishlist').then((w) => { savedIds = new Set((Array.isArray(w) ? w : w.items || []).map((x) => x.listing_id || x.id).filter(Boolean)); for (const el of $$('.reel')) $('.save', el)?.setAttribute('aria-pressed', String(savedIds.has(el.dataset.id))); }).catch(() => {});
     }
     if (reelsCfg.enabled === false) { showEmpty('Reels are paused', 'New products appear here as soon as they go live in the shop.'); return; }

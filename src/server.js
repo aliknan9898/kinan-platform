@@ -820,6 +820,10 @@ r('POST', '/api/buyer/coupon', BUYER, async ({ req, user }) => { throttleLight(r
 r('GET', '/api/buyer/referral', BUYER, async ({ user }) => growth.referralInfo(db.users.get(user.id)));
 r('GET', '/api/buyer/wishlist', BUYER, async ({ user }) => growth.wishlist(user));
 r('POST', '/api/buyer/wishlist/:id', BUYER, async ({ user, params }) => growth.save(user, params.id));
+// Following shops (the "+" on a reel's shop picture)
+r('GET', '/api/buyer/follows', BUYER, async ({ user }) => require('./services/follows').following(user));
+r('POST', '/api/buyer/follows/:id', BUYER, async ({ user, params }) => require('./services/follows').follow(user, params.id));
+r('DELETE', '/api/buyer/follows/:id', BUYER, async ({ user, params }) => require('./services/follows').unfollow(user, params.id));
 r('DELETE', '/api/buyer/wishlist/:id', BUYER, async ({ user, params }) => growth.unsave(user, params.id));
 r('GET', '/api/buyer/wishlist/:id', BUYER, async ({ user, params }) => ({ saved: growth.isSaved(user, params.id) }));
 r('POST', '/api/buyer/orders/:id/reviews', BUYER, async ({ req, user, params }) => { const r = growth.addReview(db.users.get(user.id), params.id, await readJson(req)); return { ...growth.publicReview(r), points: r.points || 0 }; });

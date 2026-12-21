@@ -270,8 +270,8 @@ test('reels show no "because you chose …" chip on the video (owner decision, 2
 });
 
 test('Reels side buttons show icons without words; each keeps its name for screen readers', () => {
-  const rail = read('public/assets/reels.js').match(/<div class="rail">([\s\S]*?)<\/div>/)[1];
-  const buttons = rail.match(/<button[\s\S]*?<\/button>/g);
+  const rail = read('public/assets/reels.js').match(/<div class="rail">([\s\S]*?)<\/div>\s*<div class="info">/)[1];
+  const buttons = rail.match(/<button type="button" class="(?:like|save|share|nope)"[\s\S]*?<\/button>/g);
   assert.equal(buttons.length, 4);
   for (const b of buttons) {
     assert.match(b, /aria-label="\$\{esc\(t\('[^']+'\)\)\}"/, 'named for screen readers');
@@ -321,4 +321,21 @@ test('Reels search: by product name (Arabic or English), category or shop, in st
   assert.deepStrictEqual(r.items.map((x) => x.product.id), ['lst_p12'], 'the feed API takes ?q=');
   const header = read('public/reels.html').match(/<header[\s\S]*?<\/header>/)[0];
   assert.match(header, /id="search-btn" aria-label="Search reels"/, 'a search icon in the header');
+});
+
+test('follow a shop from its picture on a reel: signed-in shoppers only, active shops only, once each', async () => {
+  const h = { cookie: cookie(buyer), 'content-type': 'application/json' };
+  assert.equal((await fetch(base + '/api/buyer/follows/sel_a', { method: 'POST' })).status, 401, 'guests are asked to sign in');
+  let r = await (await fetch(base + '/api/buyer/follows/sel_a', { method: 'POST', headers: h })).json();
+  assert.deepStrictEqual(r, { following: true, followers: 1 });
+  r = await (await fetch(base + '/api/buyer/follows/sel_a', { method: 'POST', headers: h })).json();
+  assert.equal(r.followers, 1, 'following twice is still one follow');
+  assert.deepStrictEqual(await (await fetch(base + '/api/buyer/follows', { headers: h })).json(), { shops: ['sel_a'] });
+  assert.equal((await fetch(base + '/api/buyer/follows/sel_off', { method: 'POST', headers: h })).status, 404, 'a closed shop cannot be followed');
+  r = await (await fetch(base + '/api/buyer/follows/sel_a', { method: 'DELETE', headers: h })).json();
+  assert.deepStrictEqual(r, { following: false, followers: 0 });
+  const js = read('public/assets/reels.js');
+  assert.match(js, /class="shop-avatar" href="\/shop#\/s\/\$\{encodeURIComponent\(p\.shop\.id\)\}"/, 'the picture opens the shop');
+  assert.match(js, /class="follow" data-shop=/, 'a follow button on the picture');
+  assert.match(read('src/services/account.js'), /require\('\.\/follows'\)\.forgetUser\(u\.id\)/, 'deleting an account removes its follows');
 });
