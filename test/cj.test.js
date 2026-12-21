@@ -182,6 +182,15 @@ test('best sellers: adds trending CJ products to the Kinan shop, skipping unsuit
   assert.ok(cj.BLOCK.test('Tactical knife')); assert.ok(!cj.BLOCK.test('Kitchen knife sharpener stone'.replace('knife', 'blade')));
 });
 
+test('best sellers respect the minimum stock setting (a product below it is not added)', async () => {
+  for (const l of db.listings.all((x) => x.source === 'cj')) db.listings.remove(l.id);
+  // The test product has 120 in stock: a minimum of 200 must keep it out, a minimum of 100 lets it in
+  const strict = await cj.importBestSellers({ count: 5, min_stock: 200 }, 'test');
+  assert.strictEqual(strict.added, 0, 'below the minimum stock: not added');
+  for (const l of db.listings.all((x) => x.source === 'cj')) db.listings.remove(l.id);
+  assert.strictEqual((await cj.importBestSellers({ count: 5, min_stock: 100 }, 'test')).added, 1);
+});
+
 test('saving an address works out CJ shipping for the whole shop; the list then shows delivered prices', async () => {
   const l = db.listings.find((x) => x.source === 'cj' && x.status === 'active');
   db.listings.update(l.id, { cj_ship: null });
