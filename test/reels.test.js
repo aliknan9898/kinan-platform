@@ -268,3 +268,13 @@ test('reels show no "because you chose …" chip on the video (owner decision, 2
   assert.doesNotMatch(read('public/assets/reels.js'), /class="reason"|reasonText/);
   assert.doesNotMatch(read('public/assets/reels.css'), /\.reason\b/);
 });
+
+test('Reels side buttons show icons without words; each keeps its name for screen readers', () => {
+  const rail = read('public/assets/reels.js').match(/<div class="rail">([\s\S]*?)<\/div>/)[1];
+  const buttons = rail.match(/<button[\s\S]*?<\/button>/g);
+  assert.equal(buttons.length, 4);
+  for (const b of buttons) {
+    assert.match(b, /aria-label="\$\{esc\(t\('[^']+'\)\)\}"/, 'named for screen readers');
+    assert.match(b, /<\/span><\/button>$/, 'nothing after the icon');
+  }
+});

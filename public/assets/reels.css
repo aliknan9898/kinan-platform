@@ -230,6 +230,7 @@ html[dir="rtl"] .specs span { transform: translateX(12px); }
 .card .btn.buy:hover { background: rgba(2, 132, 199, .9); }
 .card .addcart { background: rgba(255, 255, 255, .12); border-color: rgba(255, 255, 255, .28); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); }
 /* side buttons: icons only, no circles; a soft shadow keeps them readable on light videos */
+.rail { gap: 18px; }
 .rail button span.ic { background: none; border: 0; backdrop-filter: none; -webkit-backdrop-filter: none; }
 .rail svg { width: 30px; height: 30px; filter: drop-shadow(0 1px 2px rgba(0, 0, 0, .6)) drop-shadow(0 0 6px rgba(0, 0, 0, .35)); }
 .rail button[aria-pressed="true"] .ic { background: none; color: var(--danger); }

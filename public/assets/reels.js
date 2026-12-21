@@ -192,10 +192,10 @@
         ${drop}${specs}
         <div class="pause-ind" aria-hidden="true"><span>${ICON.pause}</span></div>
         <div class="rail">
-          <button type="button" class="like" aria-pressed="${liked}" aria-label="${esc(t('Like'))}"><span class="ic">${ICON.heart}</span>${esc(t('Like'))}</button>
-          <button type="button" class="save" aria-pressed="${saved}" aria-label="${esc(t('Save'))}"><span class="ic">${ICON.save}</span>${esc(t('Save'))}</button>
-          <button type="button" class="share" aria-label="${esc(t('Share'))}"><span class="ic">${ICON.share}</span>${esc(t('Share'))}</button>
-          <button type="button" class="nope" aria-label="${esc(t('Not interested'))}"><span class="ic">${ICON.nope}</span>${esc(t('Not interested'))}</button>
+          <button type="button" class="like" aria-pressed="${liked}" aria-label="${esc(t('Like'))}"><span class="ic">${ICON.heart}</span></button>
+          <button type="button" class="save" aria-pressed="${saved}" aria-label="${esc(t('Save'))}"><span class="ic">${ICON.save}</span></button>
+          <button type="button" class="share" aria-label="${esc(t('Share'))}"><span class="ic">${ICON.share}</span></button>
+          <button type="button" class="nope" aria-label="${esc(t('Not interested'))}"><span class="ic">${ICON.nope}</span></button>
         </div>
         <div class="card">
           <h2 class="sr">${esc(title(p))}</h2>
