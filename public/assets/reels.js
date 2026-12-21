@@ -219,7 +219,7 @@
           <button type="button" class="nope" aria-label="${esc(t('Not interested'))}"><span class="ic">${ICON.nope}</span></button>
         </div>
         <div class="info">
-          ${p.shop?.name ? `<p class="who"><bdi>${esc(p.shop.name)}</bdi></p>` : ''}
+          ${p.shop?.name ? `<p class="who">${p.shop.id ? `<a href="/shop#/s/${encodeURIComponent(p.shop.id)}" aria-label="${esc(t('Open %s', p.shop.name))}"><bdi>${esc(p.shop.name)}</bdi></a>` : `<bdi>${esc(p.shop.name)}</bdi>`}</p>` : ''}
           <h2 dir="auto">${esc(title(p))}</h2>
           ${desc ? `<p class="tags">${esc(desc)}</p>` : ''}
         </div>

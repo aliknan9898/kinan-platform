@@ -345,3 +345,9 @@ test('Reels side icons are evenly spaced: every item the same height, with or wi
   assert.match(css, /\.rail button \{ height: 54px; min-height: var\(--tap\); align-content: start;/);
   assert.match(css, /\.rail \.follow \{ height: 24px; min-height: 0;/, 'the follow "+" keeps its small size');
 });
+
+test('tapping the shop name on a reel opens the shop', () => {
+  const js = read('public/assets/reels.js');
+  assert.match(js, /<p class="who">\$\{p\.shop\.id \? `<a href="\/shop#\/s\/\$\{encodeURIComponent\(p\.shop\.id\)\}"/);
+  assert.match(read('public/assets/reels.css'), /\.info \.who a \{ pointer-events: auto;/, 'the name is tappable although the text block lets taps through');
+});
