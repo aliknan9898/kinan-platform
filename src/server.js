@@ -515,7 +515,7 @@ r('GET', '/api/reels/feed', null, async ({ req, url }) => {
   const q = url.searchParams;
   const seen = String(q.get('seen') || '').split(',').filter((x) => /^[\w-]{3,40}$/.test(x)).slice(-400);
   return reelsSvc().feed({ user: optionalUser(req), guest: guestSignals(q.get('sig')), country: countryOf(req, url), seen,
-    category: q.get('cat') || null, deals: q.get('deals') === '1', start: /^[\w-]{3,40}$/.test(q.get('start') || '') ? q.get('start') : null,
+    category: q.get('cat') || null, deals: q.get('deals') === '1', query: String(q.get('q') || '').slice(0, 80), start: /^[\w-]{3,40}$/.test(q.get('start') || '') ? q.get('start') : null,
     seed: q.get('seed') || Date.now(), limit: Number(q.get('limit')) || 8 });
 });
 r('POST', '/api/reels/events', null, async ({ req }) => { throttleLight(req); return reelsSvc().record(optionalUser(req), (await readJson(req)).events); });
@@ -820,6 +820,10 @@ r('POST', '/api/buyer/coupon', BUYER, async ({ req, user }) => { throttleLight(r
 r('GET', '/api/buyer/referral', BUYER, async ({ user }) => growth.referralInfo(db.users.get(user.id)));
 r('GET', '/api/buyer/wishlist', BUYER, async ({ user }) => growth.wishlist(user));
 r('POST', '/api/buyer/wishlist/:id', BUYER, async ({ user, params }) => growth.save(user, params.id));
+// Following shops (the "+" on a reel's shop picture)
+r('GET', '/api/buyer/follows', BUYER, async ({ user }) => require('./services/follows').following(user));
+r('POST', '/api/buyer/follows/:id', BUYER, async ({ user, params }) => require('./services/follows').follow(user, params.id));
+r('DELETE', '/api/buyer/follows/:id', BUYER, async ({ user, params }) => require('./services/follows').unfollow(user, params.id));
 r('DELETE', '/api/buyer/wishlist/:id', BUYER, async ({ user, params }) => growth.unsave(user, params.id));
 r('GET', '/api/buyer/wishlist/:id', BUYER, async ({ user, params }) => ({ saved: growth.isSaved(user, params.id) }));
 r('POST', '/api/buyer/orders/:id/reviews', BUYER, async ({ req, user, params }) => { const r = growth.addReview(db.users.get(user.id), params.id, await readJson(req)); return { ...growth.publicReview(r), points: r.points || 0 }; });

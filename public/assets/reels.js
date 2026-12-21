@@ -20,6 +20,9 @@
   document.documentElement.lang = lang;
   document.documentElement.dir = lang === 'ar' ? 'rtl' : 'ltr';
   const AR = {
+    'Follow %s': 'تابِع %s', 'Following %s': 'تتابع %s', 'Open %s': 'افتح %s', 'Sign in to follow shops': 'سجّل الدخول لمتابعة المتاجر', 'Following': 'تتابعه', 'Unfollowed': 'ألغيت المتابعة',
+    'Search reels': 'ابحث في Reels', 'Search products, categories or shops': 'ابحث عن منتج أو قسم أو متجر', Search: 'بحث', Categories: 'الأقسام',
+    'No reels match “%s”': 'لا توجد مقاطع لـ «%s»', 'Try other words, or clear the search.': 'جرّب كلمات أخرى، أو امسح البحث.', 'Clear search': 'مسح البحث',
     'For you': 'لك', Deals: 'العروض', Cart: 'السلة', 'Reels settings': 'إعدادات Reels', 'Sign in': 'تسجيل الدخول', 'Loading reels…': 'جارٍ تحميل المقاطع…',
     'Skip to the reels': 'انتقل إلى المقاطع', Buy: 'اشترِ', Details: 'التفاصيل', Like: 'إعجاب', Save: 'حفظ', Share: 'مشاركة', 'Not interested': 'غير مهتم',
     'Delivered Duty Paid (DDP): duties and taxes are included — no fees on delivery.': 'السعر شامل الرسوم والجمارك (DDP): الضرائب والجمارك مشمولة بالكامل — لا رسوم عند التسليم.',
@@ -47,6 +50,9 @@
   $('.skip').textContent = t('Skip to the reels');
 
   const ICON = {
+    plus: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" aria-hidden="true"><path d="M12 6v12M6 12h12"/></svg>',
+    check: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>',
+    search: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.6-3.6"/></svg>',
     cart: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="20" r="1.4"/><circle cx="18" cy="20" r="1.4"/><path d="M2.5 3h2.6l2.4 12h11.2l2-8H6.3"/></svg>',
     gear: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12M20 18h0"/><circle cx="16" cy="6" r="2"/><circle cx="10" cy="12" r="2"/><circle cx="18" cy="18" r="2"/></svg>',
     heart: '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 21s-7.5-4.6-9.6-9.2C.9 8.4 3 4.5 6.8 4.5c2.1 0 3.6 1.1 5.2 3 1.6-1.9 3.1-3 5.2-3 3.8 0 5.9 3.9 4.4 7.3C19.5 16.4 12 21 12 21z"/></svg>',
@@ -58,6 +64,7 @@
     close: '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>'
   };
   $('#settings-btn').innerHTML = ICON.gear;
+  $('#search-btn').innerHTML = ICON.search;
 
   // ---------- shop state shared with Kinan Shop (same site, same device storage) ----------
   let me = null; let shopCfg = { currency: 'usd', fx: null, currency_by_country: {} }; let reelsCfg = { enabled: true, categories: [], min_interests: 3 };
@@ -68,6 +75,8 @@
     const cc = country(); return own || (cc ? (shopCfg.currency_by_country || {})[cc] || 'USD' : base);
   };
   const fmt = (n, cur) => { try { return (Number(n) || 0).toLocaleString(lang === 'ar' ? 'ar-u-nu-latn' : 'en-GB', { style: 'currency', currency: String(cur).toUpperCase() }).replace(/[\u200e\u200f\u061c]/g, ''); } catch { return `${(Number(n) || 0).toFixed(2)} ${String(cur).toUpperCase()}`; } };
+  // Counts under the side icons: 999, 1.2K, 14.9K, 1.2M (Western digits)
+  const countText = (n) => { n = Math.max(0, Number(n) || 0); if (n < 1000) return String(n); const [d, u] = n < 1e6 ? [1e3, 'K'] : [1e6, 'M']; const v = n / d; return `${v < 100 ? Math.floor(v * 10) / 10 : Math.floor(v)}${u}`; };
   const money = (n, cur) => {
     const base = String(shopCfg.fx?.base || shopCfg.currency || 'USD').toUpperCase(); const from = String(cur || base).toUpperCase();
     const to = displayCurrency(); const r = shopCfg.fx?.rates?.[to];
@@ -136,6 +145,7 @@
 
   // ---------- feed ----------
   const feedEl = $('#feed');
+  let query = ''; // search words; empty = the normal feed
   let mode = 'for_you'; let items = []; let loading = false; let more = true; let active = null; const seed = Math.floor(Math.random() * 1e9);
   const seenKey = 'kinan_reels_seen';
   const seen = () => store.get(seenKey, []).slice(-400);
@@ -146,7 +156,9 @@
   async function load() {
     if (loading || !more) return; loading = true;
     try {
-      const q = new URLSearchParams({ seen: [...seen(), ...items.map((x) => x.product.id)].slice(-400).join(','), seed: String(seed), limit: '8' });
+      // A search shows every match, including reels already watched
+      const q = new URLSearchParams({ seen: [...(query ? [] : seen()), ...items.map((x) => x.product.id)].slice(-400).join(','), seed: String(seed), limit: '8' });
+      if (query) q.set('q', query);
       if (mode === 'deals') q.set('deals', '1');
       if (!me) q.set('sig', JSON.stringify(guest()));
       if (startId && !started) q.set('start', startId);
@@ -156,8 +168,10 @@
       if (out.enabled === false) { showEmpty('Reels are paused', 'New products appear here as soon as they go live in the shop.'); more = false; return; }
       const have = new Set(items.map((x) => x.product.id));
       const fresh = (out.items || []).filter((x) => !have.has(x.product.id));
+      if (query && out.cycled) { more = false; if (!items.length) showEmpty(t('No reels match “%s”', query), 'Try other words, or clear the search.'); return; }
       if (out.cycled && fresh.length && items.length) toast(t('You have seen everything — here they are again.'));
       more = !!out.more && fresh.length > 0;
+      if (!items.length && !fresh.length && query) { showEmpty(t('No reels match “%s”', query), 'Try other words, or clear the search.'); return; }
       if (!items.length && !fresh.length) { showEmpty(mode === 'deals' ? 'No deals right now' : 'No reels right now', 'New products appear here as soon as they go live in the shop.'); return; }
       $('#loading')?.remove(); $('.empty', feedEl)?.remove();
       for (const it of fresh) { items.push(it); feedEl.append(renderReel(it)); }
@@ -174,6 +188,7 @@
   const likedSet = () => new Set((me ? likedServer : guest().liked) || []);
   let likedServer = [];
   let savedIds = new Set();
+  let followIds = new Set(); // shops the signed-in shopper follows
 
   function renderReel(it) {
     const p = it.product; const imgs = p.images.length ? p.images : [];
@@ -183,6 +198,11 @@
     const specs = it.template === 'quick_specs' && groups.length ? `<div class="specs" aria-hidden="true">${groups.map((g) => `<span>${esc(g.values?.length > 1 ? `${g.values.length} × ${g.name}` : g.name)}</span>`).join('')}</div>` : '';
     const drop = it.template === 'discount_drop' && p.deal?.pct ? `<div class="drop" aria-hidden="true"><bdi>−${Math.round(p.deal.pct)}%</bdi></div>` : '';
     const liked = likedSet().has(p.id); const saved = savedIds.has(p.id);
+    // Server counts are signed-in likes; a guest's own like lives on this device, so it is added here
+    const c = it.counts || { likes: 0, saves: 0, shares: 0 };
+    el._counts = { likes: c.likes + (!me && liked ? 1 : 0), saves: c.saves, shares: c.shares };
+    const tag = (s) => `#${String(s || '').trim().replace(/\s+/g, '_')}`;
+    const desc = p.category ? tag(catName(p.category)) : '';
     el.innerHTML = `
       <div class="backdrop" style="background-image:url('${esc(imgs[0] || '')}')"></div>
       <div class="stage" style="--dur:${imgs.length > 1 ? 2.8 : 6}s">
@@ -192,13 +212,18 @@
         ${drop}${specs}
         <div class="pause-ind" aria-hidden="true"><span>${ICON.pause}</span></div>
         <div class="rail">
-          <button type="button" class="like" aria-pressed="${liked}" aria-label="${esc(t('Like'))}"><span class="ic">${ICON.heart}</span>${esc(t('Like'))}</button>
-          <button type="button" class="save" aria-pressed="${saved}" aria-label="${esc(t('Save'))}"><span class="ic">${ICON.save}</span>${esc(t('Save'))}</button>
-          <button type="button" class="share" aria-label="${esc(t('Share'))}"><span class="ic">${ICON.share}</span>${esc(t('Share'))}</button>
-          <button type="button" class="nope" aria-label="${esc(t('Not interested'))}"><span class="ic">${ICON.nope}</span>${esc(t('Not interested'))}</button>
+          ${p.shop?.id ? `<div class="avatar-wrap"><a class="shop-avatar" href="/shop#/s/${encodeURIComponent(p.shop.id)}" aria-label="${esc(t('Open %s', p.shop.name || ''))}">${p.shop.logo ? `<img src="${esc(p.shop.logo)}" alt="" loading="lazy">` : `<span aria-hidden="true">${esc(String(p.shop.name || '?').trim().charAt(0).toUpperCase())}</span>`}</a><button type="button" class="follow" data-shop="${esc(p.shop.id)}" aria-pressed="${followIds.has(p.shop.id)}" aria-label="${esc(t(followIds.has(p.shop.id) ? 'Following %s' : 'Follow %s', p.shop.name || ''))}">${followIds.has(p.shop.id) ? ICON.check : ICON.plus}</button></div>` : ''}
+          <button type="button" class="like" aria-pressed="${liked}" aria-label="${esc(t('Like'))}"><span class="ic">${ICON.heart}</span><b class="n" dir="ltr">${countText(el._counts.likes)}</b></button>
+          <button type="button" class="save" aria-pressed="${saved}" aria-label="${esc(t('Save'))}"><span class="ic">${ICON.save}</span><b class="n" dir="ltr">${countText(el._counts.saves)}</b></button>
+          <button type="button" class="share" aria-label="${esc(t('Share'))}"><span class="ic">${ICON.share}</span><b class="n" dir="ltr">${countText(el._counts.shares)}</b></button>
+          <button type="button" class="nope" aria-label="${esc(t('Not interested'))}"><span class="ic">${ICON.nope}</span></button>
+        </div>
+        <div class="info">
+          ${p.shop?.name ? `<p class="who"><bdi>${esc(p.shop.name)}</bdi></p>` : ''}
+          <h2 dir="auto">${esc(title(p))}</h2>
+          ${desc ? `<p class="tags">${esc(desc)}</p>` : ''}
         </div>
         <div class="card">
-          <h2 class="sr">${esc(title(p))}</h2>
           <div class="priceline"><span class="price"><bdi dir="ltr">${esc(money(p.min_price, p.currency))}</bdi></span>${p.was_min_price ? `<span class="was"><bdi dir="ltr">${esc(money(p.was_min_price, p.currency))}</bdi></span>` : ''}${p.taxes_included ? `<button type="button" class="ddp" title="${esc(t('Delivered Duty Paid (DDP): duties and taxes are included — no fees on delivery.'))}" aria-label="${esc(t('Delivered Duty Paid (DDP): duties and taxes are included — no fees on delivery.'))}">DDP</button>` : ''}</div>
           <button type="button" class="btn buy">${esc(t('Buy'))}</button>
           <button type="button" class="btn addcart" aria-label="${esc(t('Add to cart'))}" title="${esc(t('Add to cart'))}">${ICON.cart}<b aria-hidden="true">+</b></button>
@@ -291,7 +316,8 @@
     stage.addEventListener('pointercancel', () => clearTimeout(holdTimer));
     $('.like', el).addEventListener('click', () => setLike(el, p, !likedSet().has(p.id)));
     $('.save', el).addEventListener('click', () => setSave(el, p));
-    $('.share', el).addEventListener('click', () => share(p));
+    $('.share', el).addEventListener('click', () => { bump(el, 'share', 'shares', 1); share(p); });
+    $('.follow', el)?.addEventListener('click', () => toggleFollow(p.shop));
     $('.nope', el).addEventListener('click', () => notInterested(el, it));
     $('.card .buy', el).addEventListener('click', () => quickBuy(it, 'buy'));
     $('.card .addcart', el).addEventListener('click', () => quickBuy(it, 'add'));
@@ -300,10 +326,34 @@
     const r = stage.getBoundingClientRect(); const h = document.createElement('div'); h.className = 'heart-pop'; h.innerHTML = ICON.heart;
     h.style.left = `${e.clientX - r.left}px`; h.style.top = `${e.clientY - r.top}px`; stage.append(h); setTimeout(() => h.remove(), 850);
   }
+  function bump(el, cls, key, by) {
+    el._counts[key] = Math.max(0, el._counts[key] + by);
+    const n = $(`.${cls} .n`, el); if (n) n.textContent = countText(el._counts[key]);
+  }
   function setLike(el, p, on) {
+    if ($('.like', el).getAttribute('aria-pressed') !== String(on)) bump(el, 'like', 'likes', on ? 1 : -1);
     $('.like', el).setAttribute('aria-pressed', String(on));
     if (me) likedServer = on ? [...likedServer.filter((x) => x !== p.id), p.id] : likedServer.filter((x) => x !== p.id);
     track(on ? 'like' : 'unlike', p);
+  }
+  /** Follow or unfollow a shop; every reel of that shop on the page updates. */
+  async function toggleFollow(shop) {
+    if (!me) { toast(t('Sign in to follow shops'), 4000, { href: '/shop#/signin/%2Freels', label: t('Sign in') }); return; }
+    const on = !followIds.has(shop.id);
+    try {
+      await api(`/api/buyer/follows/${encodeURIComponent(shop.id)}`, on ? 'POST' : 'DELETE');
+      if (on) followIds.add(shop.id); else followIds.delete(shop.id);
+      paintFollow(shop);
+      toast(t(on ? 'Following' : 'Unfollowed'));
+    } catch (e) { toast(e.message); }
+  }
+  function paintFollow(shop) {
+    const on = followIds.has(shop.id);
+    for (const b of $$('.follow', feedEl)) {
+      if (b.dataset.shop !== shop.id) continue;
+      b.setAttribute('aria-pressed', String(on)); b.innerHTML = on ? ICON.check : ICON.plus;
+      b.setAttribute('aria-label', t(on ? 'Following %s' : 'Follow %s', shop.name || ''));
+    }
   }
   async function setSave(el, p) {
     if (!me) { toast(t('Sign in to save products'), 4000, { href: '/shop#/signin/%2Freels', label: t('Sign in') }); return; }
@@ -311,6 +361,7 @@
     try {
       await api(`/api/buyer/wishlist/${encodeURIComponent(p.id)}`, on ? 'POST' : 'DELETE');
       if (on) savedIds.add(p.id); else savedIds.delete(p.id);
+      bump(el, 'save', 'saves', on ? 1 : -1);
       $('.save', el).setAttribute('aria-pressed', String(on)); toast(t(on ? 'Saved' : 'Removed from saved'));
       if (on) track('save', p);
     } catch (e) { toast(e.message); }
@@ -475,6 +526,27 @@
     $('#st-install', node)?.addEventListener('click', async () => { installPrompt.prompt(); installPrompt = null; closeSheet(); });
   }
   $('#settings-btn').addEventListener('click', settings);
+
+  // ---------- search: product name, category or shop ----------
+  function setQuery(v) {
+    query = String(v || '').trim().slice(0, 80);
+    const bar = $('#searchbar'); bar.hidden = !query;
+    $('#search-edit').textContent = query; $('#search-clear').innerHTML = ICON.close; $('#search-clear').setAttribute('aria-label', t('Clear search'));
+    document.body.classList.toggle('searching', !!query);
+    refresh();
+  }
+  function search() {
+    const cats = (reelsCfg.categories || []).filter((c) => c.count > 0).slice(0, 12);
+    const node = sheet(`<h2 id="sr-title">${esc(t('Search reels'))}</h2>
+      <form class="search-form" id="sr-form" role="search"><input type="search" id="sr-q" enterkeyhint="search" autocomplete="off" maxlength="80" value="${esc(query)}" placeholder="${esc(t('Search products, categories or shops'))}" aria-label="${esc(t('Search reels'))}"><button type="submit" class="btn primary">${esc(t('Search'))}</button></form>
+      ${cats.length ? `<h3>${esc(t('Categories'))}</h3><div class="chips">${cats.map((c) => `<button type="button" class="chip" data-q="${esc(lang === 'ar' ? c.ar : c.en)}">${esc(lang === 'ar' ? c.ar : c.en)}</button>`).join('')}</div>` : ''}`, 'sr-title');
+    const input = $('#sr-q', node); setTimeout(() => input.focus(), 50);
+    $('#sr-form', node).onsubmit = (e) => { e.preventDefault(); closeSheet(); setQuery(input.value); };
+    for (const b of $$('.chip', node)) b.onclick = () => { closeSheet(); setQuery(b.dataset.q); };
+  }
+  $('#search-btn').addEventListener('click', search);
+  $('#search-edit').addEventListener('click', search);
+  $('#search-clear').addEventListener('click', () => setQuery(''));
   let installPrompt = null;
   addEventListener('beforeinstallprompt', (e) => { e.preventDefault(); installPrompt = e; });
 
@@ -504,6 +576,7 @@
         try { prefs = await api('/api/reels/sync', 'POST', { signals: g }); store.del('kinan_reels_sig'); } catch { /* try again next time */ }
       } else { prefs = await api('/api/reels/prefs').catch(() => prefs); }
       likedServer = prefs.liked || [];
+      api('/api/buyer/follows').then((f) => { followIds = new Set(f.shops || []); const seen = new Set(); for (const it of items) if (it.product.shop && !seen.has(it.product.shop.id)) { seen.add(it.product.shop.id); paintFollow(it.product.shop); } }).catch(() => {});
       api('/api/buyer/wishlist').then((w) => { savedIds = new Set((Array.isArray(w) ? w : w.items || []).map((x) => x.listing_id || x.id).filter(Boolean)); for (const el of $$('.reel')) $('.save', el)?.setAttribute('aria-pressed', String(savedIds.has(el.dataset.id))); }).catch(() => {});
     }
     if (reelsCfg.enabled === false) { showEmpty('Reels are paused', 'New products appear here as soon as they go live in the shop.'); return; }

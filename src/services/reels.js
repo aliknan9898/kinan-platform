@@ -53,6 +53,22 @@ function reelable() {
   return listings.filter((l) => !hidden.has(l.id) && inStock(l) && photoCount(l) > 0);
 }
 
+/** Search text: lower case, Arabic diacritics and tatweel removed, alef/ya/ta-marbuta forms joined. */
+const norm = (s) => String(s || '').toLowerCase().normalize('NFKD').replace(/[\u064B-\u065F\u0670\u0640\u0300-\u036f]/g, '')
+  .replace(/[أإآٱ]/g, 'ا').replace(/ى/g, 'ي').replace(/ة/g, 'ه').replace(/[_#]/g, ' ');
+/** Reels whose product name, category or shop name contain every word of the query. */
+function matching(pool, query) {
+  const words = norm(query).split(/\s+/).filter(Boolean).slice(0, 8);
+  if (!words.length) return pool;
+  const cats = new Map(categories().map(([id, en, ar]) => [id, `${en} ${ar}`]));
+  const shops = new Map();
+  const shopName = (sid) => { if (!shops.has(sid)) { const s = db.sellers.get(sid); shops.set(sid, s ? `${s.shop_name || ''}` : ''); } return shops.get(sid); };
+  return pool.filter((l) => {
+    const hay = norm(`${l.title || ''} ${l.title_ar || ''} ${cats.get(l.category || 'other') || ''} ${shopName(l.seller_id)}`);
+    return words.every((w) => hay.includes(w));
+  });
+}
+
 // ---------- the viewer's taste ----------
 
 const decayed = (score, at, now) => score * Math.pow(0.5, Math.max(0, now - (at || now)) / (HALF_LIFE_DAYS * DAY));
@@ -102,11 +118,38 @@ function applyEvent(sig, ev, category, now = Date.now()) {
   return sig;
 }
 
-/** Actions from the feed. Signed-in viewers: stored on their account. Guests: nothing is stored on the server. */
+/**
+ * The numbers under a reel's icons. Likes: signed-in viewers who like it now (guests' likes stay on their device).
+ * Saves: accounts with it in their wishlist. Shares: share taps, at most one per product per request.
+ * Real counts only; nothing is invented or rounded up.
+ */
+const countCache = { key: '', likes: new Map(), saves: new Map() };
+function countsOf(ids) {
+  const key = `${db.version('reel_prefs')}|${db.version('wishlist')}`;
+  if (countCache.key !== key) {
+    const likes = new Map(); const saves = new Map();
+    for (const p of db.reel_prefs.peek()) for (const id of p.liked || []) likes.set(id, (likes.get(id) || 0) + 1);
+    for (const w of db.wishlist.peek()) saves.set(w.listing_id, (saves.get(w.listing_id) || 0) + 1);
+    Object.assign(countCache, { key, likes, saves });
+  }
+  const shares = new Map(db.reel_counts.peek().map((d) => [d.listing_id, d.shares || 0]));
+  return new Map(ids.map((id) => [id, { likes: countCache.likes.get(id) || 0, saves: countCache.saves.get(id) || 0, shares: shares.get(id) || 0 }]));
+}
+function countShares(list) {
+  for (const id of new Set(list.filter((e) => e.type === 'share').map((e) => e.listing_id))) {
+    if (!db.listings.get(id)) continue;
+    const docId = `rlc_${id}`;
+    if (db.reel_counts.get(docId)) db.reel_counts.update(docId, (d) => ({ ...d, shares: (d.shares || 0) + 1 }));
+    else db.reel_counts.insert({ id: docId, listing_id: id, shares: 1 });
+  }
+}
+
+/** Actions from the feed. Signed-in viewers: stored on their account. Guests: nothing is stored on the server (only the share count). */
 function record(user, events) {
   const list = (Array.isArray(events) ? events : []).slice(0, 50)
     .map((e) => ({ type: String(e?.type || ''), listing_id: String(e?.listing_id || '').slice(0, 40) }))
     .filter((e) => EVENT_TYPES.has(e.type) && /^[\w-]{3,40}$/.test(e.listing_id));
+  countShares(list);
   if (!user) return { ok: true, stored: false, accepted: list.length };
   const sig = signalsFor(user);
   if (!sig.personalized) {
@@ -198,9 +241,10 @@ function reelOf(p, reason) {
 /**
  * One page of the feed.
  * @param {object} o.user signed-in viewer (or null), o.guest the device's signals, o.country delivery country,
- *   o.seen reel product ids already shown, o.category a single category, o.deals only reels with a deal, o.seed
+ *   o.seen reel product ids already shown, o.category a single category, o.deals only reels with a deal,
+ *   o.query search words (product name, category, shop), o.seed
  */
-function feed({ user = null, guest = null, country = null, seen = [], category = null, deals = false, start = null, seed = Date.now(), limit = PAGE } = {}) {
+function feed({ user = null, guest = null, country = null, seen = [], category = null, deals = false, query = '', start = null, seed = Date.now(), limit = PAGE } = {}) {
   const cfg = settings();
   if (cfg.enabled === false) return { enabled: false, items: [], more: false };
   const now = Date.now();
@@ -213,6 +257,7 @@ function feed({ user = null, guest = null, country = null, seen = [], category =
   let pool = reelable();
   if (category && validCategory(category)) pool = pool.filter((l) => (l.category || 'other') === category);
   if (deals) pool = pool.filter((l) => deal.dealFor(l));
+  if (query) pool = matching(pool, String(query).slice(0, 80));
   let fresh = pool.filter((l) => !skip.has(l.id));
   let cycled = false;
   if (!fresh.length && pool.length) {
@@ -284,7 +329,8 @@ function feed({ user = null, guest = null, country = null, seen = [], category =
     if (x.ageDays < 7) return { kind: 'new' };
     return { kind: 'popular', category: x.c };
   };
-  const items = out.map((x) => reelOf(views.get(x.l.id), reasonOf(x)));
+  const counts = countsOf(out.map((x) => x.l.id));
+  const items = out.map((x) => ({ ...reelOf(views.get(x.l.id), reasonOf(x)), counts: counts.get(x.l.id) }));
   return { enabled: true, items, more: fresh.length > out.length || pool.length > 0, cycled, personalized: sig.personalized };
 }
 
@@ -328,4 +374,4 @@ function hide(id) {
 }
 function show(id) { const cfg = settings(); saveSettings({ hidden: (cfg.hidden || []).filter((x) => x !== id) }); return adminView(); }
 
-module.exports = { WEIGHTS, feed, config, record, syncGuest, prefsView, setPrefs, resetPrefs, adminView, setEnabled, hide, show, cleanSignals, applyEvent, reelable };
+module.exports = { WEIGHTS, countsOf, matching, feed, config, record, syncGuest, prefsView, setPrefs, resetPrefs, adminView, setEnabled, hide, show, cleanSignals, applyEvent, reelable };

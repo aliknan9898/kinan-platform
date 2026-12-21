@@ -254,11 +254,11 @@ test('Reels side buttons are icons only, without circles behind them', () => {
   assert.match(css, /\.rail button\[aria-pressed="true"\] \.ic \{ background: none; color: var\(--danger\); \}/, 'a liked heart stays a red icon, not a white circle');
 });
 
-test('Reels header keeps only the logo and settings (owner decision, 21 Dec 2026)', () => {
+test('Reels header: search where the logo was, and settings (owner decision, 21 Dec 2026)', () => {
   const header = read('public/reels.html').match(/<header[\s\S]*?<\/header>/)[0];
-  assert.match(header, /class="brand"/); assert.match(header, /id="settings-btn"/);
-  assert.doesNotMatch(header, /<bdi>/, 'the logo alone, without the KINAN Reels words');
-  assert.match(header, /class="brand" href="\/reels" aria-label="KINAN Reels"/, 'screen readers still hear the name');
+  assert.doesNotMatch(header, /class="brand"|icon-reels-192/, 'no logo in the header');
+  assert.match(header, /<h1 class="sr">KINAN Reels<\/h1>\s*<button type="button" class="icon-btn" id="search-btn"/, 'search first, where the logo was; the name stays for screen readers');
+  assert.match(header, /id="settings-btn"/);
   assert.doesNotMatch(header, /id="tabs"|id="cart-link"|id="account"/, 'no feed tabs, cart or sign-in in the header');
   const js = read('public/assets/reels.js');
   assert.match(js, /href="\/shop#\/cart"/, 'the cart is still reachable from settings');
@@ -267,4 +267,81 @@ test('Reels header keeps only the logo and settings (owner decision, 21 Dec 2026
 test('reels show no "because you chose …" chip on the video (owner decision, 21 Dec 2026)', () => {
   assert.doesNotMatch(read('public/assets/reels.js'), /class="reason"|reasonText/);
   assert.doesNotMatch(read('public/assets/reels.css'), /\.reason\b/);
+});
+
+test('Reels side buttons show icons without words; each keeps its name for screen readers', () => {
+  const rail = read('public/assets/reels.js').match(/<div class="rail">([\s\S]*?)<\/div>\s*<div class="info">/)[1];
+  const buttons = rail.match(/<button type="button" class="(?:like|save|share|nope)"[\s\S]*?<\/button>/g);
+  assert.equal(buttons.length, 4);
+  for (const b of buttons) {
+    assert.match(b, /aria-label="\$\{esc\(t\('[^']+'\)\)\}"/, 'named for screen readers');
+    assert.match(b, /<\/span>(<b class="n" dir="ltr">[^<]+<\/b>)?<\/button>$/, 'no word after the icon, only its count');
+  }
+});
+
+test('icon counts are real: likes from accounts, saves from wishlists, shares from share taps (one per product per request)', () => {
+  const id = 'lst_p5';
+  const before = reels.countsOf([id]).get(id);
+  const u1 = db.users.insert({ email: 'c1@example.test', role: 'buyer', status: 'active' });
+  const u2 = db.users.insert({ email: 'c2@example.test', role: 'buyer', status: 'active' });
+  reels.record(u1, [{ type: 'like', listing_id: id }]);
+  reels.record(u2, [{ type: 'like', listing_id: id }]);
+  reels.record(null, [{ type: 'like', listing_id: id }]); // a guest's like is not stored
+  db.wishlist.insert({ user_id: u1.id, listing_id: id });
+  reels.record(null, [{ type: 'share', listing_id: id }, { type: 'share', listing_id: id }]);
+  reels.record(u2, [{ type: 'share', listing_id: id }, { type: 'share', listing_id: 'lst_missing' }]);
+  let c = reels.countsOf([id]).get(id);
+  assert.deepStrictEqual(c, { likes: before.likes + 2, saves: before.saves + 1, shares: before.shares + 2 });
+  reels.record(u1, [{ type: 'unlike', listing_id: id }]);
+  c = reels.countsOf([id]).get(id);
+  assert.equal(c.likes, before.likes + 1, 'an unlike takes the like back');
+  assert.ok(!db.reel_counts.get('rlc_lst_missing'), 'unknown products are not counted');
+  const item = reels.feed({ start: id, seed: 'c' }).items.find((x) => x.product.id === id);
+  assert.deepStrictEqual(item.counts, c, 'the feed carries the counts');
+});
+
+test('TikTok-style reel: icons with counts on the right, name and tags at the bottom left', () => {
+  const js = read('public/assets/reels.js'); const css = read('public/assets/reels.css');
+  for (const [cls, key] of [['like', 'likes'], ['save', 'saves'], ['share', 'shares']]) assert.match(js, new RegExp(`<b class="n" dir="ltr">\\$\\{countText\\(el\\._counts\\.${key}\\)\\}</b>`), cls);
+  assert.match(css, /\.rail \{ inset-inline-end: auto; right: 10px; left: auto;/, 'icons on the right in Arabic and English');
+  assert.match(css, /\.info \{ position: absolute; left: 14px; right: 74px;/, 'text at the bottom left');
+  assert.match(js, /<div class="info">/);
+});
+
+test('Reels search: by product name (Arabic or English), category or shop, in stock only', async () => {
+  const ids = (q) => new Set(scroll({ query: q }).map((it) => it.product.id));
+  assert.deepStrictEqual([...ids('Product 12')], ['lst_p12'], 'English product name');
+  assert.ok(ids('منتج 7').has('lst_p7'), 'Arabic product name');
+  const toys = ids('toys');
+  assert.ok(toys.size > 0 && [...toys].every((id) => db.listings.get(id).category === 'toys'), 'category name');
+  assert.ok(ids('lumen loft').size > 10, 'shop name');
+  assert.equal(ids('no-such-thing-xyz').size, 0);
+  assert.ok(!ids('Sold out lamp').has('lst_soldout'), 'sold-out products never show, even when searched');
+  const r = await (await fetch(base + '/api/reels/feed?q=' + encodeURIComponent('Product 12'))).json();
+  assert.deepStrictEqual(r.items.map((x) => x.product.id), ['lst_p12'], 'the feed API takes ?q=');
+  const header = read('public/reels.html').match(/<header[\s\S]*?<\/header>/)[0];
+  assert.match(header, /id="search-btn" aria-label="Search reels"/, 'a search icon in the header');
+});
+
+test('follow a shop from its picture on a reel: signed-in shoppers only, active shops only, once each', async () => {
+  const h = { cookie: cookie(buyer), 'content-type': 'application/json' };
+  assert.equal((await fetch(base + '/api/buyer/follows/sel_a', { method: 'POST' })).status, 401, 'guests are asked to sign in');
+  let r = await (await fetch(base + '/api/buyer/follows/sel_a', { method: 'POST', headers: h })).json();
+  assert.deepStrictEqual(r, { following: true, followers: 1 });
+  r = await (await fetch(base + '/api/buyer/follows/sel_a', { method: 'POST', headers: h })).json();
+  assert.equal(r.followers, 1, 'following twice is still one follow');
+  assert.deepStrictEqual(await (await fetch(base + '/api/buyer/follows', { headers: h })).json(), { shops: ['sel_a'] });
+  assert.equal((await fetch(base + '/api/buyer/follows/sel_off', { method: 'POST', headers: h })).status, 404, 'a closed shop cannot be followed');
+  r = await (await fetch(base + '/api/buyer/follows/sel_a', { method: 'DELETE', headers: h })).json();
+  assert.deepStrictEqual(r, { following: false, followers: 0 });
+  const js = read('public/assets/reels.js');
+  assert.match(js, /class="shop-avatar" href="\/shop#\/s\/\$\{encodeURIComponent\(p\.shop\.id\)\}"/, 'the picture opens the shop');
+  assert.match(js, /class="follow" data-shop=/, 'a follow button on the picture');
+  assert.match(read('src/services/account.js'), /require\('\.\/follows'\)\.forgetUser\(u\.id\)/, 'deleting an account removes its follows');
+});
+
+test('Reels side icons are evenly spaced: every item the same height, with or without a count', () => {
+  const css = read('public/assets/reels.css');
+  assert.match(css, /\.rail button \{ height: 54px; min-height: var\(--tap\); align-content: start;/);
+  assert.match(css, /\.rail \.follow \{ height: 24px; min-height: 0;/, 'the follow "+" keeps its small size');
 });

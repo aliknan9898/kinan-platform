@@ -122,6 +122,7 @@ async function deleteAccount(user, b = {}, currentToken) {
   for (const x of db.push_subs.all((s) => s.user_id === u.id)) db.push_subs.remove(x.id);
   for (const x of db.devices.all((s) => s.user_id === u.id)) db.devices.remove(x.id);
   for (const x of db.wishlist.all((w) => w.user_id === u.id)) db.wishlist.remove(x.id);
+  require('./follows').forgetUser(u.id);
   if (db.carts.get(`crt_${u.id}`)) db.carts.remove(`crt_${u.id}`);
   for (const r of db.reviews.all((x) => x.user_id === u.id)) db.reviews.update(r.id, { name: 'Kinan customer' });
 

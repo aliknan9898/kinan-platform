@@ -30,6 +30,10 @@ const COLLECTIONS = [['users', 'usr'], ['sessions', 'ses'], ['sellers', 'sel'], 
   ['ship_docs', 'shd'],
   // KINAN Reels: each signed-in viewer's feed preferences (interests, learned taste, likes, "not interested")
   ['reel_prefs', 'rlp'],
+  // KINAN Reels: how many times each product's reel was shared (likes and saves are counted from reel_prefs and wishlist)
+  ['reel_counts', 'rlc'],
+  // Shoppers following shops (services/follows.js)
+  ['shop_follows', 'sfl'],
   // Admin operations centre: the notification feed and the task queue (services/adminNotifications.js, adminTasks.js)
   ['admin_notifications', 'ntf'], ['admin_tasks', 'tsk']];
 
