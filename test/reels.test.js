@@ -187,14 +187,13 @@ test('the owner can pause Reels or keep a product out of it; staff and shoppers 
   assert.ok((await (await fetch(base + '/api/reels/feed')).json()).items.length > 0);
 });
 
-test('main page (kinan.shop /) shows KINAN Reels from the live in-stock feed, in Arabic and English', () => {
+test('main page (kinan.shop /) has no Reels shelf (owner decision, 21 Dec 2026); the shelf lives on the Reels intro page', () => {
   const pub = (f) => fs.readFileSync(path.join(__dirname, '..', 'public', f), 'utf8');
   for (const f of ['about.html', 'about-en.html']) {
     const h = pub(f);
-    assert.match(h, /<section class="reels-band" id="reels" hidden/, `${f}: hidden until reels load`);
-    assert.match(h, /href="\/reels"/, `${f}: links to /reels`);
-    assert.match(h, /\/assets\/about-reels\.js/, `${f}: loads the shelf script`);
+    assert.doesNotMatch(h, /reels-band|about-reels\.js/, `${f}: no Reels shelf on the main page`);
   }
+  for (const f of ['about-reels.html', 'about-reels-en.html']) assert.match(pub(f), /<section class="reels-band" id="reels" hidden[\s\S]*\/assets\/about-reels\.js/, f);
   const js = pub('assets/about-reels.js');
   assert.match(js, /\/api\/reels\/feed\?/, 'same feed as /reels (in-stock only)');
   assert.match(js, /'\/reels\?r=' \+ encodeURIComponent/, 'each card opens its reel');
@@ -224,7 +223,7 @@ test('Arabic intro pages: the app bar is fully Arabic; English pages keep Englis
   for (const f of ['about.html', 'about-seller.html', 'about-ship.html', 'about-admin.html', 'about-reels.html']) {
     const words = bar(f);
     assert.ok(words.every((w) => /^[\u0600-\u06FF]+$/.test(w)), `${f}: ${words.join(' ')}`);
-    assert.ok(words.includes('الشحن') && words.includes('المقاطع'), f);
+    assert.ok(words.includes('الشحن') && words.includes('ريلز'), f);
   }
   for (const f of ['about-en.html', 'about-seller-en.html', 'about-ship-en.html', 'about-admin-en.html', 'about-reels-en.html']) {
     const words = bar(f);
