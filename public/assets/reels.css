@@ -81,7 +81,9 @@ bdi { unicode-bidi: isolate; }
 
 /* story progress */
 .bars { position: absolute; top: calc(max(10px, env(safe-area-inset-top)) + 4px); inset-inline: 12px; display: flex; gap: 4px; z-index: 3; }
-@media (max-width: 620px) { .bars { top: calc(max(10px, env(safe-area-inset-top)) + 108px); } }
+@media (max-width: 620px) { .bars { top: calc(max(10px, env(safe-area-inset-top)) + 58px); } }
+/* header: logo and settings only */
+.top .actions { margin-inline-start: auto; }
 @media (min-width: 700px) { .bars { top: 10px; } }
 .bars i { flex: 1; height: 3px; border-radius: 2px; background: rgba(255, 255, 255, .32); overflow: hidden; }
 .bars i b { display: block; height: 100%; width: 0; background: #fff; }

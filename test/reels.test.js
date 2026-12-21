@@ -145,7 +145,7 @@ test('one account: the shop sign-in cookie is the Reels sign-in; the page shares
   assert.equal(page.status, 200);
   const html = await page.text();
   assert.match(html, /\/assets\/reels\.webmanifest/);
-  assert.match(html, /href="\/shop#\/signin\/%2Freels"/, 'sign in through the shop, then back to Reels');
+  assert.match(read('public/assets/reels.js'), /href="\/shop#\/signin\/%2Freels"/, 'sign in through the shop (from Reels settings), then back to Reels');
   assert.match(html, /<link rel="canonical" href="https:\/\/kinan\.example\/reels">/);
   const js = read('public/assets/reels.js');
   assert.match(js, /store\.get\('kinan_cart', \[\]\)/, 'the shop cart (same device storage)');
@@ -252,4 +252,12 @@ test('Reels side buttons are icons only, without circles behind them', () => {
   const css = require('fs').readFileSync('public/assets/reels.css', 'utf8');
   assert.match(css, /\.rail button span\.ic \{ background: none; border: 0; backdrop-filter: none;/);
   assert.match(css, /\.rail button\[aria-pressed="true"\] \.ic \{ background: none; color: var\(--danger\); \}/, 'a liked heart stays a red icon, not a white circle');
+});
+
+test('Reels header keeps only the logo and settings (owner decision, 21 Dec 2026)', () => {
+  const header = read('public/reels.html').match(/<header[\s\S]*?<\/header>/)[0];
+  assert.match(header, /class="brand"/); assert.match(header, /id="settings-btn"/);
+  assert.doesNotMatch(header, /id="tabs"|id="cart-link"|id="account"/, 'no feed tabs, cart or sign-in in the header');
+  const js = read('public/assets/reels.js');
+  assert.match(js, /href="\/shop#\/cart"/, 'the cart is still reachable from settings');
 });

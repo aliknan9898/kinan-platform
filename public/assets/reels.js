@@ -57,7 +57,6 @@
     pause: '<svg viewBox="0 0 24 24" width="34" height="34" fill="#fff" aria-hidden="true"><path d="M7 5h3.5v14H7zM13.5 5H17v14h-3.5z"/></svg>',
     close: '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>'
   };
-  $('#cart-link').innerHTML = ICON.cart;
   $('#settings-btn').innerHTML = ICON.gear;
 
   // ---------- shop state shared with Kinan Shop (same site, same device storage) ----------
@@ -81,7 +80,7 @@
     add(item) { const c = Cart.get(); const ex = c.find((x) => x.listing_id === item.listing_id && x.mp_sku_id === item.mp_sku_id); if (ex) ex.qty = Math.min(999, ex.qty + item.qty); else c.push(item); Cart.set(c); },
     count() { return Cart.get().reduce((a, x) => a + (Number(x.qty) || 0), 0); }
   };
-  function paintCart() { const n = Cart.count(); $('#cart-link').innerHTML = ICON.cart + (n ? `<span class="badge">${n > 99 ? '99+' : n}</span>` : ''); }
+  function paintCart() { const el = $('#cart-link'); if (!el) return; const n = Cart.count(); el.innerHTML = ICON.cart + (n ? `<span class="badge">${n > 99 ? '99+' : n}</span>` : ''); }
   window.addEventListener('storage', (e) => { if (e.key === 'kinan_cart') paintCart(); });
 
   async function api(path, method = 'GET', body) {
@@ -474,7 +473,7 @@
       <h3>${esc(t('Reset my feed'))}</h3><p>${esc(t('This clears what Reels learned about you and your interests.'))}</p>
       <button type="button" class="danger-link" id="st-reset">${esc(t('Reset my feed'))}</button>
       <p class="hint" style="margin-top:14px">${esc(t('One Kinan account opens Kinan Shop, Reels and the other Kinan apps.'))}</p>
-      <div class="stack"><a class="btn quiet" href="/shop">${esc(t('Open the shop'))}</a>${installPrompt ? `<button type="button" class="btn primary" id="st-install">${esc(t('Install KINAN Reels'))}</button>` : ''}</div>`, 'st-title');
+      <div class="stack">${me ? '' : `<a class="btn primary" href="/shop#/signin/%2Freels">${esc(t('Sign in'))}</a>`}<a class="btn quiet" href="/shop#/cart">${esc(t('Cart'))}${Cart.count() ? ` (${Cart.count()})` : ''}</a><a class="btn quiet" href="/shop">${esc(t('Open the shop'))}</a>${installPrompt ? `<button type="button" class="btn primary" id="st-install">${esc(t('Install KINAN Reels'))}</button>` : ''}</div>`, 'st-title');
     $('#st-personal', node).onclick = async (e) => {
       const on = e.currentTarget.getAttribute('aria-checked') !== 'true'; e.currentTarget.setAttribute('aria-checked', String(on));
       if (me) { try { prefs = await api('/api/reels/prefs', 'PUT', { personalized: on }); } catch (err) { toast(err.message); } } else { const g = guest(); g.personalized = on; store.set('kinan_reels_sig', g); }
@@ -512,9 +511,6 @@
     const u = meRes && meRes.id ? meRes : null;
     if (u && u.role === 'buyer') {
       me = u;
-      const acc = $('#account'); acc.classList.add('signed'); acc.href = '/shop#/account';
-      acc.setAttribute('aria-label', me.name || me.email || 'Account');
-      acc.innerHTML = `<span class="avatar" aria-hidden="true">${esc(String(me.name || me.email || '?').trim().charAt(0).toUpperCase())}</span>`;
       // Guest choices made on this device join the account once
       const g = store.get('kinan_reels_sig', null);
       if (g && (Object.keys(g.cats || {}).length || (g.interests || []).length || (g.liked || []).length || (g.not_interested || []).length || g.personalized === false)) {
