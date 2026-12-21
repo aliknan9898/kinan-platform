@@ -42,7 +42,9 @@ test('activity log: who did what, when, with type and result', async (t) => {
   const profile = all.items.find((x) => x.action === 'Updated the profile');
   assert.strictEqual(profile.category, 'account'); assert.strictEqual(profile.actor.role, 'buyer'); assert.ok(profile.at > 0 && profile.ok);
   const raw = JSON.stringify(db.activity.all());
-  for (const secret of ['buyerpass1', 'wrong-password', '7900']) assert.ok(!raw.includes(secret), `${secret} must not be stored`);
+  for (const secret of ['buyerpass1', 'wrong-password']) assert.ok(!raw.includes(secret), `${secret} must not be stored`);
+  // The phone number must not be stored. Match it as written, not as bare digits: ids and timestamps can contain "7900" by chance.
+  assert.ok(!/\+?356[\s-]?7900[\s-]?0000|79000000/.test(raw), 'the phone number must not be stored');
   assert.ok(!all.items.some((x) => x.actor?.role === 'admin'), 'the admin sign-in is staff activity, not here');
 
   // filters
