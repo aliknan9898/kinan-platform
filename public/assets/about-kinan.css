@@ -153,3 +153,20 @@ section[id],main[id]{scroll-margin-top:125px}
 .reel-card:focus-visible{outline:3px solid #38BDF8;outline-offset:3px;box-shadow:none}
 @media(max-width:650px){.reels-rail{grid-auto-columns:42%}.reels-cta{width:100%}}
 @media(prefers-reduced-motion:reduce){.reel-card img{transition:none}.reel-card:hover img{transform:none}}
+/* ---------- KINAN Reels intro page: the Reels logo colours (navy stage, sky blue, white) ---------- */
+.reels-theme{--forest:#0369A1;--dark:#07131F;--ink:#0B1B2B;--muted:#4E5D6C;--paper:#F5F9FC;--gold:#38BDF8;--line:#D3E2EE;--soft:#E0F2FE}
+.reels-theme .header{background:#07131Ff2}
+.reels-theme .hero{background-color:#07131F;background-image:radial-gradient(ellipse at 18% 20%,#0284c74d,transparent 60%),linear-gradient(#ffffff08 1px,transparent 1px),linear-gradient(90deg,#ffffff08 1px,transparent 1px);background-size:auto,42px 42px,42px 42px}
+.reels-theme .lead{color:#dce8f2}
+.reels-theme .hero h1 em{color:#38BDF8}
+.reels-theme .button.primary{background:#0369A1;color:#fff}.reels-theme .button.primary:hover{background:#075985}
+.reels-theme .hero .button.secondary{color:#fff;border-color:#ffffff66}.reels-theme .hero .button.secondary:hover{background:#ffffff14}
+.reels-theme .steps li{border-color:#D3E2EE}.reels-theme .steps li::before{background:#E0F2FE;color:#0C4A6E}
+.reels-theme .feature-grid article{border-top-color:#0369A1}
+.reels-theme .faq-band{background:#E0F2FE}.reels-theme details{border-color:#bcd6ea}
+.reels-theme .closing{background:#07131F;background-image:radial-gradient(ellipse at 90% 0,#0284c74d,transparent 60%)}.reels-theme .closing p{color:#dce8f2}
+.reels-theme .app-visual .vnum{background:#38BDF8;color:#07131F}
+.reels-theme .soon-tag{color:#38BDF8}
+.reels-theme .logo img{background:#fff}
+.reels-theme a:focus-visible,.reels-theme summary:focus-visible{outline-color:#0369A1}
+.reels-theme .header-download svg{width:18px;height:18px}

@@ -235,6 +235,8 @@ const aboutPages = new Map([
   ['/about/en/seller', 'about-seller-en.html'],
   ['/about/ship', 'about-ship.html'],
   ['/about/en/ship', 'about-ship-en.html'],
+  ['/about/reels', 'about-reels.html'],
+  ['/about/en/reels', 'about-reels-en.html'],
   ['/about/admin', 'about-admin.html'],
   ['/about/en/admin', 'about-admin-en.html']
 ]);
