@@ -201,6 +201,7 @@ const DOWNLOAD_APPS = {
   shop: { name: 'Kinan Shop', favicon: '/assets/favicon-48.png', touch: '/assets/apple-touch-icon.png' },
   seller: { name: 'Kinan Seller', favicon: '/assets/favicon-seller-48.png', touch: '/assets/apple-touch-icon-seller.png' },
   ship: { name: 'Kinan Ship', favicon: '/assets/favicon-ship-48.png', touch: '/assets/apple-touch-icon-ship.png' },
+  reels: { name: 'KINAN Reels', favicon: '/assets/favicon-reels-48.png', touch: '/assets/apple-touch-icon-reels.png' },
   // The team's app: the page only links to the admin sign-in; who gets in is still the server's decision.
   admin: { name: 'Kinan Admin', favicon: '/assets/favicon-admin-48.png', touch: '/assets/apple-touch-icon-admin.png' }
 };
@@ -2076,6 +2077,7 @@ const server = http.createServer(async (req, res) => {
       if (p === '/download' || p === '/apps') return downloadPage(res, 'shop');
       if (p === '/download/seller') return downloadPage(res, 'seller');
       if (p === '/download/admin') return downloadPage(res, 'admin');
+      if (p === '/download/reels') return downloadPage(res, 'reels');
       if (p === '/download/ship') {
         if (shipFor(req)) return downloadPage(res, 'ship');
         res.writeHead(302, { Location: '/ship', 'Cache-Control': 'no-store' }); // not open yet: the "opening soon" page
