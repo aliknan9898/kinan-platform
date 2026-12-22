@@ -62,7 +62,7 @@ async function ordersList() {
       <div style="min-width:0"><div class="otitle" data-no-tr>${esc(first.title || '')}${more > 0 ? ` <span class="muted small">+${more}</span>` : ''}</div><div class="muted oref"><span data-no-tr>#${esc(o.id.slice(-8).toUpperCase())}</span> · ${date(o.created_at, false)} · ${o.lines.reduce((a, l) => a + l.qty, 0)} item(s)</div></div>
       <div style="text-align:end"><b>${money(o.total, o.currency)}</b><div>${pill(label, cls)}</div>${o.hold ? `<div>${pill('Stored', 'warn')}</div>` : ''}</div></a>`; }).join('')}</div>
     <div class="oselbar" id="oselbar" hidden><label class="row" style="gap:8px;align-items:center"><input type="checkbox" id="oall" style="width:20px;height:20px;accent-color:var(--jade)"><span>Select all</span></label><span class="muted small" id="ocount" data-no-tr></span><span class="row" style="gap:8px"><button class="btn ghost sm" id="ocancel" type="button">Cancel</button><button class="btn sm" id="odel" type="button" disabled>Delete</button></span></div>`
-    : ly.length ? '' : `<div class="empty"><h3>No orders yet</h3><p>When you place an order, you can follow it here.</p><a class="btn" href="#/">Start shopping</a></div>`}`;
+    : `<div class="empty"><h3>No orders yet</h3><p>When you place an order, you can follow it here.</p><a class="btn" href="#/">Start shopping</a></div>`}`;
   wireOrderSelect();
 }
 
