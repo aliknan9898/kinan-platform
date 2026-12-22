@@ -43,9 +43,11 @@ test('the status card shows the delivery window once shipped, and the transit ti
   assert.doesNotMatch(orderHero({ id: 'ord_4', status: 'delivered', shipping_days: [5, 8], timeline: [] }), /Expected delivery/);
 });
 
-test('the page has one two-column grid, the address once, and every new phrase in Arabic', () => {
+test('the page has one bottom row, the address once, and every new phrase in Arabic', () => {
   const body = src.slice(src.indexOf('async function orderDetail'));
-  assert.equal((body.match(/<div class="two/g) || []).length, 1);
+  assert.equal((body.match(/<div class="ordcols">/g) || []).length, 1, 'one bottom row: address · help · items');
+  assert.doesNotMatch(body, /<div class="two/, 'no nested two-column grid');
+  assert.ok(body.indexOf('ordcol-items') > body.indexOf('ordhelp'), 'items sit in the last column');
   assert.doesNotMatch(body, /address: (a|i === 0 \? a : null)\b/, 'the tracking card does not repeat the address');
   const i18n = fs.readFileSync(path.join(root, 'i18n.js'), 'utf8');
   const { HERO } = load();

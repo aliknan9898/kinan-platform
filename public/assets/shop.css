@@ -533,39 +533,50 @@ dialog.cdlg { width: min(520px, 100vw); max-height: min(720px, 100dvh); border-r
 .pcard>:last-child:not(.pc-addr){margin-bottom:14px}
 @media(max-width:520px){.pc-bubble{font-size:13px;padding:6px 10px}.pc-map{aspect-ratio:16/10}}
 
-/* ---------- order page: status card first, items with their totals, help grouped ---------- */
-.ordhead h1 { margin-top: 6px; }
-.ordhead .num, .ordbox .num, .ordhero .num { font-variant-numeric: tabular-nums; }
-.ordhero { margin: 4px 0 18px; padding: 18px; border-radius: var(--r-lg, 16px); background: var(--jade-soft); border: 1px solid color-mix(in srgb, var(--jade) 22%, transparent); display: grid; gap: 14px; }
-.ordhero.warn { background: color-mix(in srgb, #f5b700 12%, var(--surface)); border-color: color-mix(in srgb, #b7791f 30%, transparent); }
-.ordhero.bad { background: color-mix(in srgb, #c0261d 7%, var(--surface)); border-color: color-mix(in srgb, #c0261d 25%, transparent); }
+/* ---------- order page: status card, full-width tracking, points bar, then address · help · items ---------- */
+.ordhead h1 { margin-top: 6px; display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.ordhead h1 .pill { font-size: 12px; }
+.num, .ordhead .num { font-variant-numeric: tabular-nums; }
+.ordhero { margin: 4px 0 18px; padding: 20px; border-radius: var(--r-lg); background: var(--surface); border: 1px solid var(--line); box-shadow: 0 1px 2px rgb(0 0 0 / .04); display: grid; gap: 16px; }
 .ordhero-top { display: flex; gap: 14px; align-items: flex-start; }
-.ordhero-ic { flex: none; width: 48px; height: 48px; border-radius: 50%; display: grid; place-items: center; background: var(--jade); color: #fff; }
-.ordhero.warn .ordhero-ic { background: #b7791f; }
-.ordhero.bad .ordhero-ic { background: #c0261d; }
-.ordhero-ic svg { width: 26px; height: 26px; }
+.ordhero-ic { flex: none; width: 44px; height: 44px; border-radius: 50%; display: grid; place-items: center; background: var(--jade-soft); color: var(--jade-text); }
+.ordhero.warn .ordhero-ic { background: var(--warn-soft); color: var(--warn); }
+.ordhero.bad .ordhero-ic { background: var(--bad-soft); color: var(--bad); }
+.ordhero-ic svg { width: 24px; height: 24px; }
 .ordhero-txt { flex: 1; min-width: 0; display: grid; gap: 4px; }
-.ordhero-txt h2 { margin: 0; font-size: 22px; line-height: 1.25; }
-.ordhero-txt p { margin: 0; color: var(--ink-2, var(--muted)); }
-.ordhero-eta { margin-top: 4px !important; color: var(--ink, inherit) !important; font-variant-numeric: tabular-nums; }
+.ordhero-txt h2 { margin: 0; font-size: 21px; line-height: 1.25; }
+.ordhero-txt p { margin: 0; color: var(--ink-2); }
+.ordhero-eta { color: var(--ink) !important; font-variant-numeric: tabular-nums; }
 .ordhero-top > .btn { flex: none; align-self: center; min-height: 48px; }
-.ordhero-stg { padding: 12px; border-radius: var(--r-md); background: var(--surface); }
+.ordhero .stg li.now i { box-shadow: 0 0 0 5px var(--jade-soft); }
+.ordmain { margin-bottom: 18px; }
+.ordmain:empty { display: none; }
+.ordpts { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin: 0 0 18px; padding: 12px 16px; border-radius: var(--r-md); background: var(--warn-soft); border: 1px solid color-mix(in srgb, var(--warn) 45%, transparent); color: var(--warn-ink); font-size: 14px; }
+.ordpts svg { flex: none; width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.ordpts span { flex: 1; min-width: 0; }
+.ordcols { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1.2fr); gap: 18px; align-items: start; padding-bottom: 40px; }
+.ordcol { min-width: 0; }
+.ordh { display: flex; align-items: center; gap: 8px; }
+.ordh svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linejoin: round; }
 .ordbox h3 { margin: 0 0 4px; }
+.orditems .line { grid-template-columns: 56px 1fr auto; }
+.orditems .line img, .orditems .line .thumb { width: 56px; height: 56px; }
 .orditems .line:last-child { border-bottom: 0; }
 .ordtitle { text-decoration: none; font-weight: 600; color: inherit; }
 .ordsum { margin-top: 8px; padding-top: 12px; border-top: 1px solid var(--line); }
 .ordaddr address { font-style: normal; line-height: 1.6; }
-.ordhelp .btn.block, .btn.block { width: 100%; justify-content: center; min-height: 48px; }
-.ordreport summary { cursor: pointer; min-height: 48px; display: flex; align-items: center; justify-content: space-between; gap: 8px; font-weight: 600; list-style: none; }
+.btn.block { width: 100%; justify-content: center; min-height: 48px; }
+.btn.ordbtn-ok { border: 1.5px solid var(--jade-text); color: var(--jade-text); background: transparent; }
+.ordreport summary { list-style: none; cursor: pointer; min-height: 48px; display: flex; align-items: center; justify-content: center; gap: 8px; padding: 0 14px; border-radius: var(--r-pill); border: 1.5px solid var(--bad); color: var(--bad); font-weight: 600; text-align: center; }
 .ordreport summary::-webkit-details-marker { display: none; }
-.ordreport summary::after { content: ''; width: 8px; height: 8px; border: solid currentColor; border-width: 0 2px 2px 0; transform: rotate(45deg); transition: transform .2s; }
-.ordreport[open] summary::after { transform: rotate(-135deg); }
-.ordhero .stg li { min-height: 34px; }
-.ordreport form { padding-top: 8px; }
-@media (max-width: 520px) {
-  .ordhero { padding: 14px; }
+.ordreport summary:focus-visible { outline: 2px solid var(--bad); outline-offset: 2px; }
+.ordreport[open] summary { background: var(--bad-soft); }
+.ordreport form { padding-top: 12px; }
+@media (max-width: 1080px) { .ordcols { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); } .ordcol-items { grid-column: 1 / -1; grid-row: 1; } }
+@media (max-width: 720px) {
+  .ordcols { grid-template-columns: 1fr; }
+  .ordhero { padding: 16px; }
   .ordhero-top { flex-wrap: wrap; }
   .ordhero-top > .btn { width: 100%; }
   .ordhero-txt h2 { font-size: 19px; }
 }
-
