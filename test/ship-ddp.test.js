@@ -8,7 +8,7 @@ const assert = require('node:assert/strict');
 const os = require('os'); const fs = require('fs'); const path = require('path');
 
 process.env.DATA_DIR = fs.mkdtempSync(path.join(os.tmpdir(), 'ship-ddp-'));
-const KEYS = ['KINAN_SHIP_MODE', 'EASYPOST_API_KEY', 'DHL_API_KEY', 'DHL_API_SECRET', 'DHL_ACCOUNT', 'DHL_TEST', 'ARAMEX_USERNAME', 'ARAMEX_PASSWORD', 'ARAMEX_ACCOUNT', 'ARAMEX_PIN', 'ARAMEX_DDP', 'ARAMEX_TRANSIT_DAYS', 'EU_IOSS_NUMBER', 'UK_VAT_NUMBER'];
+const KEYS = ['KINAN_SHIP_MODE', 'EASYPOST_API_KEY', 'DHL_API_KEY', 'DHL_API_SECRET', 'DHL_ACCOUNT', 'DHL_TEST', 'ARAMEX_USERNAME', 'ARAMEX_PASSWORD', 'ARAMEX_ACCOUNT', 'ARAMEX_PIN', 'ARAMEX_DDP', 'ARAMEX_TRANSIT_DAYS', 'EU_IOSS_NUMBER', 'UK_VAT_NUMBER', 'EUROSENDER_API_KEY', 'EASYSHIP_API_TOKEN'];
 for (const k of KEYS) delete process.env[k];
 
 const ddp = require('../src/ship/ddp');
@@ -84,7 +84,7 @@ test('drop-off and non-DDP offers never reach the customer', async () => {
 });
 
 test('providers: live carriers replace the demo carriers once an account is configured', async () => {
-  assert.deepEqual(ship.adminView().carriers.map((c) => [c.id, c.connected]), [['easypost', false], ['dhl', false], ['aramex', false]]);
+  assert.deepEqual(ship.adminView().carriers.map((c) => [c.id, c.connected]), [['easypost', false], ['dhl', false], ['aramex', false], ['eurosender', false], ['easyship', false]]);
   assert.equal(ship.adminView().live_providers, 0);
   await withEnv({ ...EP, ...DHL }, async () => {
     const v = ship.adminView();
