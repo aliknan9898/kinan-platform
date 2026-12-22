@@ -34,8 +34,7 @@ async function trackPage(refArg) {
 function trackResult(t) {
   const cls = ['delivered'].includes(t.status) ? 'ok' : ['attention', 'cancelled', 'refunded'].includes(t.status) ? 'bad' : 'warn';
   const parcel = (p) => `<div class="panel stack" style="gap:6px"><div class="row between"><b>${esc(KinanLang.t(p.label))}</b><span class="muted small">${p.items} ${esc(KinanLang.t(p.items === 1 ? 'item' : 'items'))}</span></div>
-    ${p.number ? `<div class="small">${esc(p.carrier || KinanLang.t('Carrier'))} · <bdi dir="ltr"><b>${esc(p.number)}</b></bdi>${p.url ? ` · <a href="${esc(p.url)}" target="_blank" rel="noopener">${esc(KinanLang.t('Carrier tracking'))}</a>` : ''}</div>` : `<div class="small muted">${esc(KinanLang.t('A tracking number appears here when the parcel leaves.'))}</div>`}
-    ${p.track ? K.journey(p.track, { key: p.number && t.ref + ':' + p.number }) : ''}</div>`;
+    ${parcelCard({ carrier: p.carrier, number: p.number, url: p.url, track: p.track, shipped_at: p.shipped_at, days: p.days, from: p.kind === 'consolidated' ? KinanLang.t('Our warehouse') : '' })}</div>`;
   return `<section class="stack" style="max-width:720px;margin-top:16px">
     <div class="panel stack" style="gap:8px"><div class="row between"><h2 tabindex="-1">${esc(KinanLang.t('Order'))} <bdi dir="ltr">${esc(t.ref)}</bdi></h2>${pill(t.status_label, cls)}</div>
       <p class="muted small">${esc(KinanLang.t('Placed'))} ${date(t.placed_at)} · ${t.items} ${esc(KinanLang.t(t.items === 1 ? 'item' : 'items'))}</p>
@@ -130,7 +129,99 @@ function wireReturn(o) {
   };
 }
 
-function trackSteps(t, orderId, number) { return K.journey(t, { key: number && orderId.slice(-8).toUpperCase() + ':' + number }); }
+// ---------- parcel card: route panel, progress strip, carrier row, latest update, history, address ----------
+// Schematic only: KINAN has no coordinates for carrier scans, so the panel draws the route, not a real map, and
+// loads nothing from a map host (no visitor IP leaves the site). Progress comes from the carrier stage.
+const PC_STATE = {
+  0: ['Preparing to ship', 6, 'wait'], 1: ['Preparing to ship', 6, 'wait'], 2: ['Preparing to ship', 6, 'wait'], 3: ['Preparing to ship', 8, 'wait'],
+  4: ['Collected by carrier', 18, 'go'], 5: ['In transit', 45, 'go'], 6: ['Arrived in your country', 66, 'go'], 7: ['At customs', 72, 'go'],
+  8: ['Cleared customs', 78, 'go'], 9: ['With your local post', 84, 'go'], 10: ['Out for delivery today', 93, 'go'], 11: ['Ready to pick up', 96, 'go'],
+  12: ['Delivered', 100, 'done'], 13: ['Delivery attempt failed', 93, 'bad'], 14: ['Returning to sender', 50, 'bad'], 90: ['Waiting for the local carrier', 70, 'go']
+};
+// The next milestone the customer is waiting for, by stage
+const pcNext = (s) => s < 5 ? 'Leaves the origin country' : s < 6 ? 'Arrives in your country' : s < 10 || s === 90 ? 'Out for delivery' : s < 12 ? 'Delivered' : '';
+const PC_O = [64, 114]; const PC_C = [180, 22]; const PC_D = [296, 62]; // route curve in the 360×160 panel
+function pcPoint(frac) {
+  // walk the quadratic curve by length so the vehicle sits where the coloured line ends
+  const at = (t) => [0, 1].map((k) => (1 - t) ** 2 * PC_O[k] + 2 * (1 - t) * t * PC_C[k] + t * t * PC_D[k]);
+  const pts = Array.from({ length: 41 }, (_, i) => at(i / 40)); const len = [0];
+  for (let i = 1; i < pts.length; i++) len.push(len[i - 1] + Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]));
+  const want = len[40] * Math.min(1, Math.max(0, frac)); let i = 1; while (i < 40 && len[i] < want) i++;
+  const f = (want - len[i - 1]) / ((len[i] - len[i - 1]) || 1);
+  return [pts[i - 1][0] + (pts[i][0] - pts[i - 1][0]) * f, pts[i - 1][1] + (pts[i][1] - pts[i - 1][1]) * f];
+}
+const pcShortDate = (d) => new Date(d).toLocaleDateString(KinanLang.lang === 'ar' ? 'ar-u-nu-latn' : undefined, { day: 'numeric', month: 'short' });
+/** p: { carrier, number, url, track: { stage, events }, shipped_at?, days? ('7–12'), from?, to?, address?, extra? (html), key } */
+function parcelCard(p) {
+  const t = (x) => esc(KinanLang.t(x));
+  const tr = p.track || null; const ev = (tr && tr.events) || [];
+  const stage = tr ? Number(tr.stage) || 0 : 0;
+  const [head, pct, mood] = tr ? (PC_STATE[stage] || PC_STATE[0]) : ['Waiting for the first carrier scan', 4, 'wait'];
+  const latest = ev[0] || null; const placed = ev.find((e) => e.place);
+  const first = [...ev].reverse().find((e) => e.place);
+  // Expected delivery: shipping date + the quoted transit days, only while the parcel is still travelling
+  let eta = '';
+  const days = String(p.days || '').match(/(\d+)\D+(\d+)|^(\d+)$/);
+  if (mood === 'done') eta = `${KinanLang.t('Delivered')} ${latest && latest.at ? pcShortDate(String(latest.at).replace(' ', 'T')) : ''}`.trim();
+  else if (stage === 10) eta = KinanLang.t('Arriving today');
+  else if (mood !== 'bad' && p.shipped_at && days) {
+    const lo = Number(days[1] || days[3]); const hi = Number(days[2] || days[3]); const day = 86400e3; const s = Number(new Date(p.shipped_at));
+    if (s + hi * day > Date.now()) eta = `${KinanLang.t('Expected')} ${pcShortDate(Math.max(s + lo * day, Date.now()))}${hi > lo ? ' – ' + pcShortDate(s + hi * day) : ''}`;
+  }
+  const [mx, my] = pcPoint(pct / 100);
+  const air = stage < 6 || stage === 14;
+  const icon = air
+    ? '<path d="M21 10.5h-5l-5-7H8.5l3 7H6l-2-2H2l1.5 3.5L2 15.5h2l2-2h5.5l-3 7H11l5-7h5a1.5 1.5 0 0 0 0-3Z" fill="currentColor"/>'
+    : '<g fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M2 16V7a2 2 0 0 1 2-2h9v12H8m5-9h4l5 5v4h-3m-4 0h-2"/><circle cx="6" cy="17" r="2"/><circle cx="17" cy="17" r="2"/></g>';
+  const curve = `M${PC_O} Q${PC_C} ${PC_D}`;
+  const pos = (x, y, lo = 0, hi = 100) => `inset-inline-start:${Math.min(hi, Math.max(lo, x / 360 * 100)).toFixed(1)}%;top:${(y / 160 * 100).toFixed(1)}%`;
+  // the bubble sits under the vehicle near the top of the curve and stays inside the panel near its edges
+  const below = my < 92; const bx = Math.min(74, Math.max(26, mx / 360 * 100)); const free = Math.abs(bx - mx / 360 * 100) > 0.5;
+  const fromLabel = p.from || (first && first.place) || KinanLang.t('Sender');
+  const toLabel = p.to || KinanLang.t('You');
+  const map = `<div class="pc-map" role="img" aria-label="${t(head)}${eta ? ' · ' + esc(eta) : ''}">
+      <svg viewBox="0 0 360 160" preserveAspectRatio="none" aria-hidden="true">
+        <defs><pattern id="pcdots" width="12" height="12" patternUnits="userSpaceOnUse"><circle cx="2" cy="2" r="1"/></pattern></defs>
+        <rect class="pc-grid" width="360" height="160" fill="url(#pcdots)"/>
+        <path class="pc-land" d="M-10 96c40-30 92-34 120-12s70 24 96 2 58-60 98-46 56 8 70-6v140H-10Z"/>
+        <path class="pc-land b" d="M150 18c22-12 54-10 70 4s-8 30-34 30-52-22-36-34Z"/>
+        <path class="pc-route" d="${curve}"/>
+        <path class="pc-done" d="${curve}" pathLength="100" stroke-dasharray="${pct} 100"/>
+        <circle class="pc-pin" cx="${PC_O[0]}" cy="${PC_O[1]}" r="6"/><circle class="pc-pin end" cx="${PC_D[0]}" cy="${PC_D[1]}" r="7"/>
+      </svg>
+      <span class="pc-tag from" style="${pos(PC_O[0], PC_O[1] + 22, 16, 84)}"><bdi>${esc(fromLabel)}</bdi></span>
+      <span class="pc-tag to" style="${pos(PC_D[0], PC_D[1] + 24, 16, 84)}"><bdi>${esc(toLabel)}</bdi></span>
+      <span class="pc-veh" style="${pos(mx, my)}" aria-hidden="true"><svg viewBox="0 0 24 24">${icon}</svg></span>
+      <span class="pc-bubble${below ? ' below' : ''}${free ? ' free' : ''}" style="${pos(bx * 3.6, my)}">${t(head)}${eta ? `<small>${esc(eta)}</small>` : ''}</span>
+    </div>`;
+  const next = pcNext(stage);
+  const strip = tr && mood !== 'done' ? `<div class="pc-strip">
+      <div class="pc-stop"><small>${t('Last stop')}</small><b dir="auto">${esc((placed && placed.place) || (latest && latest.text) || KinanLang.t(head))}</b></div>
+      <div class="pc-bar" style="--p:${pct}%" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${pct}" aria-label="${t('Parcel progress')}"><i></i><span class="pc-van"><svg viewBox="0 0 24 24">${icon}</svg></span></div>
+      <div class="pc-stop end"><small>${t('Next')}</small><b>${next ? t(next) : '—'}</b></div>
+      <p class="pc-pct">${t('About')} <b>${pct}%</b> ${t('of the way')}${eta && mood === 'go' ? ` · <b>${esc(eta)}</b>` : ''}</p>
+    </div>` : '';
+  const initials = String(p.carrier || 'KN').replace(/[^A-Za-z0-9\u0600-\u06FF ]/g, '').split(/\s+/).filter(Boolean).slice(0, 2).map((w) => w[0]).join('').toUpperCase() || 'KN';
+  const carrier = p.number ? `<div class="pc-carrier"><span class="pc-logo" aria-hidden="true">${esc(initials)}</span>
+      <div class="pc-cnum"><span>${esc(p.carrier || KinanLang.t('Carrier'))}</span><bdi dir="ltr">${esc(p.number)}</bdi></div>
+      <button type="button" class="btn sm ghost" data-copy="${esc(p.number)}">${t('Copy')}</button>${p.url ? `<a class="btn sm ghost" href="${esc(p.url)}" target="_blank" rel="noopener">${t('Carrier site')}</a>` : ''}${p.extra || ''}</div>`
+    : `<div class="pc-carrier muted small">${t('You’ll get a tracking number as soon as it ships.')}</div>`;
+  const row = (e) => `<li><b dir="auto">${esc(KinanLang.t(e.text || ''))}</b>${e.place ? `<span dir="auto"> · ${esc(e.place)}</span>` : ''}<small dir="ltr">${esc(e.at || '')}</small></li>`;
+  const now = latest ? `<div class="pc-now ${mood}"><div class="pc-nowhead"><b>${t(head)}</b><time dir="ltr">${esc(latest.at || '')}</time></div>
+      <p dir="auto">${esc(KinanLang.t(latest.text || ''))}${latest.place ? ` · <span>${esc(latest.place)}</span>` : ''}</p>
+      ${ev.length > 1 ? `<details class="pc-more"><summary>${t('See all updates')} (${ev.length})</summary><ol class="pc-tl">${ev.map(row).join('')}</ol></details>` : ''}</div>` : '';
+  const a = p.address;
+  const addr = a && !a.redacted ? `<div class="pc-addr"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 22s7-6.2 7-12a7 7 0 0 0-14 0c0 5.8 7 12 7 12Z"/><circle cx="12" cy="10" r="2.5"/></svg>
+      <div><b>${t('Deliver to')}</b> <span dir="auto">${esc([a.line1, a.city, a.country].filter(Boolean).join(', '))}</span>
+      <small dir="auto">${esc(a.name || '')}${a.phone ? ` · <bdi dir="ltr">${esc(String(a.phone).replace(/\d(?=(?:\D*\d){4})/g, '•'))}</bdi>` : ''}</small></div></div>` : '';
+  return `<section class="pcard ${mood}" data-stage="${stage}">${map}${strip}${carrier}${now}${addr}</section>`;
+}
+// one listener for every Copy button the cards render
+document.addEventListener('click', async (e) => {
+  const b = e.target.closest && e.target.closest('.pcard [data-copy]'); if (!b) return;
+  try { await navigator.clipboard.writeText(b.dataset.copy); toast(KinanLang.t('Tracking number copied')); } catch { prompt(KinanLang.t('Copy'), b.dataset.copy); }
+});
+
 
 async function orderDetail(id) {
   if (!requireBuyer(`/orders/${id}`)) return;
@@ -154,7 +245,7 @@ async function orderDetail(id) {
       ${(() => { const per = cfg?.points?.per_unit || 0; const pts = Math.floor(Math.max(0, (o.subtotal || 0) - (o.discount || 0)) * per); if (!per || !pts || ['pending_payment', 'cancelled', 'refunded'].includes(o.status)) return ''; return o.status === 'delivered' ? `<div class="panel row"><span>★ ${KinanLang.t('This order earned you')} <b>${pts.toLocaleString()}</b> ${KinanLang.t('Kinan points')}</span><a class="btn ghost sm" href="#/points">${KinanLang.t('Your points')}</a></div>` : `<div class="panel row"><span>⏳ ${KinanLang.t('You will earn')} <b>${pts.toLocaleString()}</b> ${KinanLang.t('Kinan points when this order is delivered')}</span></div>`; })()}
       ${(o.direct || []).map((d) => `<div class="panel stack"><div class="row between"><h3>${o.all_direct ? 'Delivery' : 'Separate parcel'}</h3>${pill(d.label, ['AE_SHIPPED', 'AE_DELIVERED'].includes(d.status) ? 'ok' : 'warn')}</div>
         <div class="muted small">${d.items.map(esc).join(' · ')}</div>
-        ${d.tracking.length ? d.tracking.map((t) => `<div class="row between"><span><b>${esc(t.carrier || 'Tracking')}</b> · <code>${esc(t.number)}</code></span>${t.url ? `<a class="btn sm" href="${esc(t.url)}" target="_blank" rel="noopener">Track parcel</a>` : ''}${reportButton(t.number)}</div>`).join('') : '<div class="muted small">You’ll get a tracking number as soon as it ships.</div>'}${trackSteps(d.track, o.id, d.tracking[0]?.number)}</div>`).join('')}
+        ${(d.tracking.length ? d.tracking : [{}]).map((x, i) => parcelCard({ ...x, track: i === 0 ? d.track : null, to: a?.city, address: i === 0 ? a : null, extra: reportButton(x.number) })).join('')}</div>`).join('')}
       ${o.hold && !ended ? `<div class="panel stack"><div class="row between"><h3>Stored in our warehouse</h3>${pill('Stored', 'warn')}</div><p class="muted small">We keep it${o.hold_until ? ` free until ${date(o.hold_until, false)}` : ''} and ship it in one box with your other stored orders.</p><button class="btn" id="shipnow">Ship my stored orders now</button></div>` : ''}
       ${o.qc.requested && !o.qc.photos && !['cancelled', 'refunded'].includes(o.status) ? '<p class="panel muted">Photo inspection requested. We’ll notify you when the photos are ready.</p>' : ''}
       ${o.qc.photos ? `<div class="panel stack"><div class="row between"><h3>Photos from our warehouse</h3>${o.qc.review === 'approved' ? pill('You approved', 'ok') : o.qc.review === 'problem' ? pill('Problem reported', 'bad') : o.qc.review === 'resolved' ? pill('Resolved', 'ok') : pill('Please check', 'warn')}</div>
@@ -163,7 +254,7 @@ async function orderDetail(id) {
         ${o.qc.review === 'problem' ? `<p class="small">Thanks — Kinan support will contact you before we ship.${o.qc.note ? ` <span class="muted">“${esc(o.qc.note)}”</span>` : ''}</p>` : ''}</div>` : ''}
       ${o.shipping_due ? `<div class="panel row between warn"><span>Your parcel weighed more than estimated. Extra shipping: <b>${money(o.shipping_due, o.currency)}</b></span><button class="btn sm" id="paydue">Pay from wallet</button></div>` : ''}
       ${o.shipping_settled?.result === 'credited' ? `<div class="panel flat small">Your parcel weighed ${o.shipping_settled.actual_weight_kg} kg, less than estimated — we added ${money(-o.shipping_settled.diff, o.currency)} to your <a href="#/wallet">wallet</a>.</div>` : ''}
-      ${o.tracking ? `<div class="panel stack"><h3>Tracking</h3><div class="row between"><span><b>${esc(o.tracking.carrier)}</b> · <code>${esc(o.tracking.number)}</code></span>${o.tracking.url ? `<a class="btn sm" href="${esc(o.tracking.url)}" target="_blank" rel="noopener">Track parcel</a>` : ''}${reportButton(o.tracking.number)}</div><div class="muted">Shipped ${date(o.tracking.shipped_at)}</div>${trackSteps(o.tracking.track, o.id, o.tracking.number)}</div>` : ''}
+      ${o.tracking ? `<div class="panel stack"><div class="row between"><h3>Tracking</h3><span class="muted small">Shipped ${date(o.tracking.shipped_at)}</span></div>${parcelCard({ ...o.tracking, days: o.shipping_days, from: KinanLang.t('Our warehouse'), to: a?.city, address: a, extra: reportButton(o.tracking.number) })}</div>` : ''}
       <div class="panel">${o.lines.map((l) => `<div class="line">${l.image ? `${K.img(l.image, 120, 'alt=""')}` : '<div class="thumb"></div>'}<div><a href="#/p/${esc(l.listing_id)}" style="text-decoration:none;font-weight:600">${esc(l.title)}</a><div class="muted">${esc(variantLabel(l.props, ''))} · Qty ${l.qty}</div></div><b>${money(l.price * l.qty, o.currency)}</b></div>`).join('')}</div>
     </div>
     <aside class="stack">
