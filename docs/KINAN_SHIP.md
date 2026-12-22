@@ -63,6 +63,8 @@ A live provider is used as soon as its settings are present; the demo carriers a
 | `easypostProvider.js` | Every carrier enabled in the EasyPost account: USPS, UPS, FedEx, DHL Express, DHL eCommerce, DPD, Canada Post, Purolator, Australia Post, Parcelforce … (100+) | `EASYPOST_API_KEY` | DHL Express, FedEx, UPS, Purolator; others only where tax is prepaid |
 | `dhlProvider.js` | DHL Express, any country to any country | `DHL_API_KEY`, `DHL_API_SECRET`, `DHL_ACCOUNT` (`DHL_TEST=1`) | yes (service DD, Duties & Taxes Paid) |
 | `aramexProvider.js` | Aramex (Gulf, Middle East, North Africa…) | `ARAMEX_USERNAME`, `ARAMEX_PASSWORD`, `ARAMEX_ACCOUNT`, `ARAMEX_PIN`; `ARAMEX_TRANSIT_DAYS` (default 2-5) | only with `ARAMEX_DDP=1` |
+| `eurosenderProvider.js` | Eurosender couriers (shown as "Eurosender": the API gives no courier name) | `EUROSENDER_API_KEY` (`EUROSENDER_TEST=1` sandbox, `EUROSENDER_PAYMENT`) | never: only routes without a customs border, or prepaid tax |
+| `easyshipProvider.js` | Couriers enabled in the Easyship account | `EASYSHIP_API_TOKEN` (scope `public.rate:read`), `EASYSHIP_CATEGORY` | when Easyship's rate says DDP |
 
 Prices in other currencies are converted to EUR at today's rate (`ddp.toEurMinor`, rounded up). Offers without a transit
 time are left out. Live offers can be switched off in Admin → Kinan Ship after they appear in a price check.
@@ -99,12 +101,14 @@ key mode (test/production, from the prefix only), carriers, offers Kinan would s
 and EasyPost's own notes on carriers that gave no rate. When EasyPost gives no delivery time for a DDP carrier's rate, the
 carrier's typical range is shown (DHL Express 2–5, FedEx/UPS 2–6 working days) instead of dropping the offer.
 
-## Stage 2: Eurosender sandbox
+## Stage 2: Eurosender and Easyship (quotes)
 
-- Needs a sandbox API key from the owner, set as an environment variable (never in the repository or a chat).
-- API reference: https://integrators.eurosender.com/apis (sandbox host `sandbox-api.eurosender.com`).
-- VERIFY: whether a quote names the courier for each option, or only the service type. The page shows a carrier name.
-- VERIFY: written permission to resell to Kinan Ship's customers.
+Code is ready and tested with stubbed answers built from the public documentation; it has not been run against either
+service. Bookings for these offers are made by hand at the carrier, then the tracking number is entered in Admin.
+
+VERIFY with real keys before opening: Eurosender's `edt` format and gross price; Easyship's address needs (the form has no
+street or state, so the city is sent), item categories, pickup option names and whether `total_charge` contains duties;
+written permission from both to resell to Kinan Ship's customers.
 
 ## Stage 3: booking and payment (this branch)
 

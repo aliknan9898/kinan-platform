@@ -12,7 +12,7 @@
  * price). Offers without collection from the door, or that cannot be sold as DDP on the route, are left out.
  * A provider row may carry `ddp: true` when the carrier bills duties and taxes to the sender.
  *
- * Providers: the live ones whose accounts are configured (EasyPost multi-carrier, DHL Express, Aramex); the invented demo
+ * Providers: the live ones whose accounts are configured (EasyPost, Eurosender and Easyship multi-carrier, DHL Express, Aramex); the invented demo
  * carriers only when none is configured or KINAN_SHIP_MODE=demo. Customers never get in yet: /ship answers 404 except
  * for the owner (always, to try it before anyone else), for signed-in staff while the preview is on (Admin → Kinan Ship),
  * or for everyone on a development machine in demo mode.
@@ -33,7 +33,7 @@ const PREVIEW_ROLES = new Set(['admin', 'procurement', 'finance', 'support', 'wa
 const openToAll = () => process.env.KINAN_SHIP_MODE === 'demo';
 // The owner (signed in with Google, any role) may always open it; staff only while the preview is on
 const enabledFor = (user) => openToAll() || Boolean(user?.owner) || (settings.get().preview && PREVIEW_ROLES.has(user?.role));
-const LIVE = () => [require('./easypostProvider'), require('./dhlProvider'), require('./aramexProvider')];
+const LIVE = () => [require('./easypostProvider'), require('./dhlProvider'), require('./aramexProvider'), require('./eurosenderProvider'), require('./easyshipProvider')];
 /** Live carriers whose accounts are configured; the demo carriers only when there is none (or in demo mode). */
 function providers() {
   if (openToAll()) return [require('./demoProvider')];
@@ -186,8 +186,8 @@ function adminView() {
     countries: shipCountries(), updated_at: s.updated_at || null, updated_by: s.updated_by || null
   };
 }
-// Live offers (EasyPost, DHL) are not known in advance: an offer seen in a price check can be switched off by its id.
-const LIVE_ID = /^(easypost|dhl):[A-Za-z0-9_-]{1,60}$/;
+// Live offers (EasyPost, DHL, Eurosender, Easyship) are not known in advance: an offer seen in a price check can be switched off by its id.
+const LIVE_ID = /^(easypost|dhl|eurosender|easyship):[A-Za-z0-9_-]{1,60}$/;
 function saveSettings(patch, by) {
   const dynamic = (Array.isArray(patch?.disabled) ? patch.disabled : []).filter((x) => typeof x === 'string' && LIVE_ID.test(x));
   settings.set(patch, by, [...services().map((x) => x.id), ...dynamic, ...settings.get().disabled]);
