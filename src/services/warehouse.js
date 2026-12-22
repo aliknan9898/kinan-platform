@@ -248,7 +248,7 @@ function inventory() {
 function parcelView(p) {
   const o = p.order_id ? db.orders.get(p.order_id) : null;
   const line = o?.lines.find((l) => l.mp_sku_id === p.mp_sku_id);
-  return { ...p, status_label: PARCEL_LABEL[p.status] || p.status, order_status: o?.status, item: line ? `${line.title} — ${line.props} × ${line.qty}` : null, shop: db.sellers.get(p.seller_id)?.shop_name };
+  return { ...p, status_label: PARCEL_LABEL[p.status] || p.status, order_status: o?.status, item: line ? `${[line.title, line.props].filter(Boolean).join(' — ')} × ${line.qty}` : null, shop: db.sellers.get(p.seller_id)?.shop_name };
 }
 
 function lists() {

@@ -25,7 +25,7 @@ class StaffAuthRepositoryImpl implements StaffAuthRepository {
   Future<StaffAccount> signIn(String email, String password) async {
     final r = await raw.post<Map<String, dynamic>>(
       ShipPaths.login,
-      data: {'email': email.trim(), 'password': password},
+      data: {'email': email.trim(), 'password': password, 'app': 'ship'},
       options: _anonymous,
     );
     return _session(r);

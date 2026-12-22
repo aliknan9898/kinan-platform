@@ -1,0 +1,131 @@
+{
+  "@@locale": "en",
+  "appTitle": "KINAN Warehouse",
+  "configError": "This build has no server address. Reinstall the app.",
+  "staffSignIn": "Warehouse sign-in",
+  "staffOnly": "For the Kinan warehouse team. Use the email and password your manager gave you.",
+  "email": "Email",
+  "password": "Password",
+  "signIn": "Sign in",
+  "notStaff": "This account is not a warehouse account.",
+  "tabDashboard": "Dashboard",
+  "tabReceive": "Receive",
+  "tabScan": "Scan",
+  "tabInventory": "Inventory",
+  "tabDispatch": "Dispatch",
+  "tabSettings": "Settings",
+  "preferences": "Preferences",
+  "language": "Language",
+  "theme": "Appearance",
+  "light": "Light",
+  "dark": "Dark",
+  "signedInAs": "Signed in as {email}",
+  "@signedInAs": {
+    "placeholders": {
+      "email": {
+        "type": "String"
+      }
+    }
+  },
+  "signOut": "Sign out",
+  "legal": "Legal",
+  "privacy": "Privacy",
+  "roleOwner": "Owner",
+  "roleAdmin": "Administrator",
+  "roleWarehouse": "Warehouse staff",
+  "countExpected": "Parcels on the way",
+  "countInStock": "On the shelves",
+  "countReady": "Orders ready to ship",
+  "countUnmatched": "Parcels without an order",
+  "countQcFailed": "Failed quality check",
+  "recentShipments": "Recent shipments",
+  "noShipments": "No shipments yet",
+  "delivered": "Delivered",
+  "shipped": "Shipped",
+  "trackingNumber": "Tracking number",
+  "scanOrType": "Scan or type",
+  "scanWithCamera": "Scan with camera",
+  "cameraDenied": "Camera access is off. Allow it in the phone's settings, or type the code or use a scanner.",
+  "cameraUnavailable": "The camera is not available. Type the code or use a scanner.",
+  "alreadyReceived": "Already received",
+  "receivedMatched": "Received",
+  "receivedUnmatched": "No order found",
+  "receivedQcFailed": "Received, check failed",
+  "updateRecord": "Update this record",
+  "nextStoreMore": "Store it: more parcels for this order are on the way",
+  "nextUnmatched": "Put it on the unmatched shelf and link it to an order",
+  "nextQcFailed": "Keep it apart: quality check failed",
+  "nextWaitBuyer": "Wait for the buyer to approve the inspection photos",
+  "nextTakePhotos": "Take inspection photos for the requested items",
+  "nextShip": "All parcels are here: pack and ship the order",
+  "scanTitle": "Quick receive",
+  "scanHelp": "Each scan receives the parcel with the quality check passed. Use Receive for a shelf, weight or a damaged parcel.",
+  "receiveParcel": "Receive parcel",
+  "scannedThisSession": "{count} parcels received in this session",
+  "@scannedThisSession": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "receiveTitle": "Receive a parcel",
+  "shelf": "Shelf",
+  "weightGrams": "Weight",
+  "qualityCheck": "Quality check",
+  "qcPass": "Passed",
+  "qcFail": "Failed",
+  "noteOptional": "Note (optional)",
+  "damageNote": "What is wrong with it?",
+  "enterTracking": "Enter or scan the tracking number",
+  "weightRange": "Weight must be between 1 and 70000 g",
+  "describeProblem": "Describe the problem before receiving a failed parcel",
+  "expectedParcels": "Parcels on the way",
+  "noExpected": "No parcels are expected",
+  "searchInventory": "Tracking, item, shelf or order",
+  "all": "All",
+  "needsAttention": "Needs attention",
+  "shelvesEmpty": "The shelves are empty",
+  "noMatches": "Nothing matches",
+  "unmatched": "No order",
+  "onShelf": "On shelf",
+  "linkToOrder": "Link to an order",
+  "noOpenOrders": "No open orders",
+  "linked": "Parcel linked to the order",
+  "parcelsOf": "{received} of {total} parcels",
+  "@parcelsOf": {
+    "placeholders": {
+      "received": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "readyToShip": "Ready to ship",
+  "nothingReady": "No order is ready yet",
+  "collecting": "Waiting for parcels",
+  "nothingCollecting": "No order is waiting",
+  "onTheWay": "Shipped, not yet delivered",
+  "markDelivered": "Mark delivered",
+  "markDeliveredTitle": "Mark this shipment delivered?",
+  "markDeliveredBody": "Do this only when the carrier confirms delivery. The buyer is told, and the seller's earnings for it become payable.",
+  "deliveredDone": "Marked delivered",
+  "photosRequested": "The buyer asked for inspection photos",
+  "photosSent": "{count} inspection photos sent",
+  "@photosSent": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "takePhotos": "Take photos",
+  "shipOrder": "Ship order",
+  "carrier": "Carrier",
+  "sameBox": "Same box as",
+  "confirmShipped": "Record shipment",
+  "carrierAndTracking": "Enter the carrier and the tracking number",
+  "shippedDone": "Shipment recorded. The buyer can track it now."
+}

@@ -55,7 +55,8 @@ void main() {
     expect(find.text('Send a parcel'), findsOneWidget);
     final login = app.adapter.to('/api/auth/login').single;
     expect((login.data as Map)['email'], 'ops@example.test');
-    expect((login.data as Map).containsKey('app'), isFalse);
+    // The server picks the staff account for this email (src/auth.js STAFF_APP), never a customer account.
+    expect((login.data as Map)['app'], 'ship');
   });
 
   testWidgets('a staff account the server keeps out is told so and can sign out', (tester) async {

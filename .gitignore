@@ -5,3 +5,8 @@ data/
 node_modules/
 *.tmp
 .DS_Store
+.env.demo
+data-demo/
+dist/
+*/android/.kotlin/
+*/android/build/

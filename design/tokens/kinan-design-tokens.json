@@ -173,6 +173,17 @@
         "darkSoft": "#12213b",
         "onPrimary": "#ffffff"
       },
+      "warehouse": {
+        "primary": "#7A3E0B",
+        "hover": "#63320a",
+        "active": "#4d2708",
+        "soft": "#f8efe6",
+        "logoBagFill": "#7A3E0B",
+        "darkPrimary": "#a3561a",
+        "darkText": "#f2b27a",
+        "darkSoft": "#2e1f12",
+        "onPrimary": "#ffffff"
+      },
       "admin": {
         "primary": "#172923",
         "hover": "#243b33",

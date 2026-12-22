@@ -74,6 +74,9 @@ function validEmail(e) { return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(String(e || ''
  * accounts, each with its own password and session. Staff emails stay unique.
  */
 const APP_ROLE = { shop: 'buyer', seller: 'seller' };
+// Staff apps (Admin, Warehouse, Ship) sign in with a staff account only, so a customer or seller account with
+// the same email and password is never picked there. The server still checks each route's roles.
+const STAFF_APP = { admin: () => true, warehouse: (u) => u.role === 'warehouse' || u.role === 'admin', ship: () => true };
 const isStaff = (u) => u && (u.role === 'admin' || Object.hasOwn(STAFF_ROLES, u.role));
 const usersByEmail = (email) => db.users.all((u) => u.email === String(email || '').trim().toLowerCase());
 
@@ -116,7 +119,11 @@ function login(email, password, app) {
   const all = usersByEmail(email);
   const role = APP_ROLE[app];
   // The app's own account first; staff and the owner can sign in anywhere
-  const list = role ? all.filter((u) => u.role === role || isStaff(u) || isOwner(u)) : all;
+  const staffApp = STAFF_APP[app];
+  const list = role ? all.filter((u) => u.role === role || isStaff(u) || isOwner(u))
+    : staffApp ? all.filter((u) => (isStaff(u) && staffApp(u)) || (isOwner(u) && u.role === 'admin')) : all;
+  // The app's own account first when one email has several
+  if (role) list.sort((a, b) => (b.role === role) - (a.role === role));
   // The owner's addresses (except the admin account set up with ADMIN_PASSWORD) sign in with Google only
   const u = list.find((x) => x.pass && !(ownerEmail(x.email) && x.role !== 'admin') && checkPassword(String(password || ''), x.pass));
   if (!u) {
@@ -124,6 +131,7 @@ function login(email, password, app) {
     if (list.some((x) => !x.pass && x.google_sub)) throw httpError(401, 'This account uses Google sign-in — tap “Continue with Google”');
     if (list.some((x) => !x.pass && x.facebook_id)) throw httpError(401, 'This account uses Facebook sign-in — tap “Continue with Facebook”');
     if (list.some((x) => !x.pass && x.apple_sub)) throw httpError(401, 'This account uses Sign in with Apple — tap “Continue with Apple”');
+    if (staffApp && !list.length && all.length) throw httpError(403, 'This app is for Kinan staff — this email has no staff account');
     if (role && !list.length && all.length) throw httpError(401, role === 'seller' ? 'This email has no seller account yet — tap “Open a shop”' : 'This email has no Kinan Shop account yet — tap “Create account”');
     throw httpError(401, 'Incorrect email or password');
   }

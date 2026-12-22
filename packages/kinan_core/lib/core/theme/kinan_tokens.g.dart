@@ -167,6 +167,19 @@ abstract final class KinanShipAccent {
   static const onPrimary = Color(0xFFFFFFFF);
 }
 
+/// KINAN Warehouse accent (UI controls only — logos are never recoloured).
+abstract final class KinanWarehouseAccent {
+  static const primary = Color(0xFF7A3E0B);
+  static const hover = Color(0xFF63320A);
+  static const active = Color(0xFF4D2708);
+  static const soft = Color(0xFFF8EFE6);
+  static const logoBagFill = Color(0xFF7A3E0B);
+  static const darkPrimary = Color(0xFFA3561A);
+  static const darkText = Color(0xFFF2B27A);
+  static const darkSoft = Color(0xFF2E1F12);
+  static const onPrimary = Color(0xFFFFFFFF);
+}
+
 /// KINAN Admin accent (UI controls only — logos are never recoloured).
 abstract final class KinanAdminAccent {
   static const primary = Color(0xFF172923);
