@@ -150,7 +150,7 @@ function pcPoint(frac) {
   const f = (want - len[i - 1]) / ((len[i] - len[i - 1]) || 1);
   return [pts[i - 1][0] + (pts[i][0] - pts[i - 1][0]) * f, pts[i - 1][1] + (pts[i][1] - pts[i - 1][1]) * f];
 }
-const pcShortDate = (d) => new Date(d).toLocaleDateString(KinanLang.lang === 'ar' ? 'ar' : undefined, { day: 'numeric', month: 'short' });
+const pcShortDate = (d) => new Date(d).toLocaleDateString(KinanLang.lang === 'ar' ? 'ar-u-nu-latn' : undefined, { day: 'numeric', month: 'short' });
 /** p: { carrier, number, url, track: { stage, events }, shipped_at?, days? ('7–12'), from?, to?, address?, extra? (html), key } */
 function parcelCard(p) {
   const t = (x) => esc(KinanLang.t(x));
