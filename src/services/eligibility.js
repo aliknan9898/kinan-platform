@@ -435,7 +435,7 @@ function report() {
     }
     return row;
   });
-  return { generated_at: at, default_max_days: c.default_max_days, markets, paused: st.paused || {}, last_run: st.stats || null, backfill: st.backfill || null, running };
+  return { generated_at: at, default_max_days: c.default_max_days, markets, paused: st.paused || {}, last_run: st.stats && st.stats.finished_at ? st.stats : null, backfill: st.backfill || null, running };
 }
 /** Variant-level detail of one listing: reasons, last verification, next retry. */
 function detail(listingId) {

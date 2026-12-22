@@ -341,6 +341,16 @@
 const asMe = (u) => (u && u.owner ? { ...u, role: 'admin' } : u);
 const $ = (s, el = document) => el.querySelector(s);
 const esc = (v) => String(v ?? '').replace(/[&<>"']/g, (c) => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[c]));
+const $$ = (s, el = document) => [...el.querySelectorAll(s)];
+// Admin does not load assets/common.js (its own $, esc and api would clash): the one K helper it uses lives here.
+const K = {
+  supplierCopy: (value) => String(value ?? '')
+    .replace(/\bTAOBAO_APP_KEY\b/g, 'supplier API key')
+    .replace(/\bTAOBAO_APP_SECRET\b/g, 'supplier API secret')
+    .replace(/\bdistributor\.taobao\.global\b/gi, 'the supplier portal')
+    .replace(/\btaobao\b/gi, 'Supplier')
+    .replace(/\u062A\u0627\u0648\u0628\u0627\u0648/g, 'المورد') // the Arabic supplier name, kept out of the page text
+};
 const fmt = (n, cur) => (Number(n) || 0).toLocaleString('en-GB', { style: cur ? 'currency' : undefined, currency: cur ? cur.toUpperCase() : undefined, maximumFractionDigits: 2 });
 const date = (t) => t ? new Date(Number(t)).toLocaleString('en-GB', { dateStyle: 'medium', timeStyle: 'short' }) : '—';
 const statusClass = (s) => ({ delivered:'ok', shipped:'ok', ready_to_ship:'ok', active:'ok', attention:'bad', cancelled:'bad', refunded:'bad', suspended:'bad', pending:'warn', paused:'warn' }[s] || 'warn');
@@ -3065,7 +3075,7 @@ VIEWS.countries = async (v) => {
     <p class="muted">Each product variant is checked for each country. <b>Shadow</b>: results are collected and shown here, the shop is unchanged. <b>Enforced</b>: customers who choose that country see only products with at least one eligible, in-stock variant, and checkout checks the real address. “Shown today” is what that country sees now; “Available” is what it would see when enforced.</p>
     <div class="kpis"><div class="kpi"><span>Markets enforced</span><b>${enforcedN} / ${d.markets.length}</b></div><div class="kpi"><span>Available (all markets)</span><b>${sum('available')}</b></div><div class="kpi"><span>Pending checks</span><b>${sum('pending')}</b></div><div class="kpi"><span>Default transit limit</span><b>${d.default_max_days} days</b></div></div>
     ${paused.length ? `<div class="card warn small">${paused.map(([k, p]) => `<b>${esc(k)}</b> paused (${esc(p.kind)}) until ${when(p.until)} — ${esc(p.message || '')}`).join('<br>')}</div>` : ''}
-    <div class="muted small">Last queue pass: ${d.last_run ? `${when(d.last_run.finished_at)} · ${d.last_run.checked} checked · ${esc(JSON.stringify(d.last_run.errors || {}))}` : 'not yet'} · Legacy backfill: ${d.backfill ? `${when(d.backfill.at)}, ${d.backfill.written} written` : 'not run'}</div>
+    <div class="muted small">Last queue pass: ${d.last_run ? `${when(d.last_run.finished_at)} · ${d.last_run.checked || 0} checked${Object.keys(d.last_run.errors || {}).length ? ` · ${esc(JSON.stringify(d.last_run.errors))}` : ''}` : 'not yet'} · Legacy backfill: ${d.backfill ? `${when(d.backfill.at)}, ${d.backfill.written} written` : 'not run'}</div>
     <div class="row">
       <button class="btn ghost" id="erun">Run a check pass now</button>
       <button class="btn ghost" id="eshadow">Shadow backfill report</button>
