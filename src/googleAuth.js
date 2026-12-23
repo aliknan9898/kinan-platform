@@ -6,6 +6,10 @@
  * OAuth 2.0 authorization-code flow with state + nonce. The ID token comes straight from
  * Google's token endpoint over TLS, so its claims are trusted after checking iss/aud/exp/nonce.
  * Admin: only addresses on the allowlist (ADMIN_EMAIL / ADMIN_GOOGLE_EMAILS). Warehouse staff use passwords.
+ * Kinan Ship app ("ship") and the Seller app ("seller_app", kinanseller://signin): the same flow in the phone's browser, then a hand-back to the app instead of a cookie.
+ * The app sends a PKCE challenge (S256) with /auth/google; the callback redirects to kinanship://signin with a one-time
+ * code (2 minutes); the app trades code + verifier for a session at POST /api/auth/google/handoff. Another app that
+ * catches the kinanship:// link cannot use the code without the verifier, which never leaves the Kinan Ship app.
  */
 const crypto = require('crypto');
 const db = require('./db');
@@ -15,19 +19,33 @@ const { httpError, createSession, isOwner, ownerEmail, secureOwnerLink } = requi
 const AUTH_URL = 'https://accounts.google.com/o/oauth2/v2/auth';
 const TOKEN_URL = 'https://oauth2.googleapis.com/token';
 const STATE_TTL = 10 * 60e3;
-const APPS = { shop: { role: 'buyer', home: '/' }, seller: { role: 'seller', home: '/seller' }, admin: { role: 'admin', home: '/admin' } };
+const APPS = {
+  shop: { role: 'buyer', home: '/' }, seller: { role: 'seller', home: '/seller' }, admin: { role: 'admin', home: '/admin' },
+  ship: { role: 'buyer', home: 'kinanship://signin', handoff: true },
+  // The Seller app signs existing sellers in; new shops are opened on the website (identity checks, terms).
+  seller_app: { role: 'seller', home: 'kinanseller://signin', handoff: true, signInOnly: true },
+  // The Admin app: the same rule as the admin dashboard (only the owner's allowlisted Google addresses; employees sign
+  // in with email and password), the session handed to the app like Ship / Seller.
+  admin_app: { role: 'admin', home: 'kinanadmin://signin', handoff: true, admin: true },
+};
+/** Where an app's sign-in ends (also for errors before Google): the page, or the app's link. */
+const homeFor = (app) => (APPS[app] ? APPS[app].home : '/');
+const HANDOFF_TTL = 2 * 60e3;
+const CHALLENGE = /^[A-Za-z0-9_-]{43}$/; // base64url SHA-256, RFC 7636
+const VERIFIER = /^[A-Za-z0-9._~-]{43,128}$/;
 
 const enabled = () => Boolean(config.googleClientId && config.googleClientSecret);
 
 /** Only same-site hash routes are allowed as the place to land after sign-in. */
 const safeNext = (n) => (typeof n === 'string' && /^#\/[\w\-/%.?=&]*$/.test(n) && n.length < 200 ? n : '');
 
-function authorizeUrl(app, next, lang) {
+function authorizeUrl(app, next, lang, challenge) {
   if (!enabled()) throw httpError(503, 'Google sign-in is not set up yet');
   if (!APPS[app]) throw httpError(400, 'Unknown app');
+  if (APPS[app].handoff && !CHALLENGE.test(String(challenge || ''))) throw httpError(400, 'Update the app and try again');
   const state = crypto.randomBytes(24).toString('base64url');
   const nonce = crypto.randomBytes(16).toString('base64url');
-  db.oauthStates.insert({ id: `gg_${state}`, kind: 'google', app, nonce, next: safeNext(next), lang: ['ar', 'en'].includes(lang) ? lang : null, expires_at: Date.now() + STATE_TTL });
+  db.oauthStates.insert({ id: `gg_${state}`, kind: 'google', app, nonce, next: safeNext(next), lang: ['ar', 'en'].includes(lang) ? lang : null, ...(APPS[app].handoff ? { challenge } : {}), expires_at: Date.now() + STATE_TTL });
   const q = new URLSearchParams({
     client_id: config.googleClientId, redirect_uri: config.googleRedirectUri, response_type: 'code',
     scope: 'openid email profile', state, nonce, prompt: 'select_account'
@@ -62,7 +80,7 @@ function adminUser(claims) {
 
 /** Find or create the Kinan account for a verified Google identity. */
 function upsertUser(claims, app, lang) {
-  if (app === 'admin') return adminUser(claims);
+  if (app === 'admin' || APPS[app]?.admin) return adminUser(claims);
   const email = String(claims.email || '').toLowerCase();
   const role = APPS[app].role;
   // The same Gmail can have a customer account and a seller account: use the one for this app
@@ -79,6 +97,7 @@ function upsertUser(claims, app, lang) {
     if (!u.google_sub) u = db.users.update(u.id, { google_sub: claims.sub });
     return u;
   }
+  if (APPS[app].signInOnly) throw httpError(403, 'This email has no seller account yet — tap “Open a shop”');
   const name = String(claims.name || claims.given_name || email.split('@')[0]).slice(0, 80);
   u = db.users.insert({ email, name, role, status: 'active', pass: null, google_sub: claims.sub, avatar: claims.picture || null, lang: lang || (/^ar/i.test(String(claims.locale || '')) ? 'ar' : null) });
   if (role === 'seller') {
@@ -116,8 +135,28 @@ async function finish(code, st, home) {
   if (!c.email || !(c.email_verified === true || c.email_verified === 'true')) throw httpError(403, 'Your Google email address is not verified');
 
   const u = upsertUser(c, st.app, st.lang);
+  if (APPS[st.app].handoff) {
+    // No session yet: the app opens one with the code and its PKCE verifier
+    const handoff = crypto.randomBytes(24).toString('base64url');
+    db.oauthStates.insert({ id: `gh_${handoff}`, kind: 'handoff', user_id: u.id, challenge: st.challenge, expires_at: Date.now() + HANDOFF_TTL });
+    return { redirect: `${home}?code=${handoff}` };
+  }
   const { token } = createSession(u);
   return { token, role: st.app === 'seller' ? 'seller' : 'buyer', redirect: `${home}${st.app === 'admin' ? '' : st.next || (st.app === 'shop' ? '#/' : '')}` };
 }
 
-module.exports = { enabled, authorizeUrl, callback, safeNext, _upsertUser: upsertUser };
+/** Kinan Ship / Seller app: one-time code + PKCE verifier → { token, user }. */
+function handoff({ code, verifier } = {}) {
+  const id = `gh_${String(code || '').slice(0, 64)}`;
+  const st = code && db.oauthStates.get(id);
+  if (st) db.oauthStates.remove(id); // one try only
+  if (!st || st.kind !== 'handoff' || st.expires_at < Date.now() || !VERIFIER.test(String(verifier || ''))) throw httpError(400, 'Sign-in link expired. Please try again.');
+  const sent = Buffer.from(crypto.createHash('sha256').update(String(verifier)).digest('base64url'));
+  const want = Buffer.from(String(st.challenge || ''));
+  if (sent.length !== want.length || !crypto.timingSafeEqual(sent, want)) throw httpError(400, 'Sign-in link expired. Please try again.');
+  const u = db.users.get(st.user_id);
+  if (!u || u.status !== 'active') throw httpError(403, 'This account cannot sign in');
+  return createSession(u);
+}
+
+module.exports = { enabled, homeFor, authorizeUrl, callback, handoff, safeNext, _upsertUser: upsertUser };

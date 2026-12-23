@@ -15,9 +15,27 @@ const { config } = require('./config');
 const COLLECTIONS = [['users', 'usr'], ['sessions', 'ses'], ['sellers', 'sel'], ['listings', 'lst'], ['orders', 'ord'], ['parcels', 'pcl'],
   ['shipments', 'shp'], ['ledger', 'led'], ['inbox', 'msg'], ['oauth_states', 'st'], ['wallet', 'wal'], ['requests', 'req'], ['settings', 'set'],
   ['payouts', 'pay'], ['returns', 'ret'], ['tokens', 'tok'], ['mail', 'mail'],
-  ['coupons', 'cpn'], ['reviews', 'rev'], ['wishlist', 'wsh'], ['carts', 'crt'], ['push_subs', 'psh'], ['messages', 'chat'], ['views', 'vw'], ['kyc_docs', 'kyc'], ['questions', 'qst'], ['giftcards', 'gc'], ['devices', 'dev'], ['media', 'med'], ['product_review_feedback', 'prf'], ['audit', 'aud'], ['exceptions_meta', 'exm'],
+  ['coupons', 'cpn'], ['reviews', 'rev'], ['wishlist', 'wsh'], ['carts', 'crt'], ['push_subs', 'psh'], ['messages', 'chat'], ['views', 'vw'], ['kyc_docs', 'kyc'], ['questions', 'qst'], ['giftcards', 'gc'], ['devices', 'dev'], ['media', 'med'], ['product_review_feedback', 'prf'], ['audit', 'aud'], ['activity', 'act'], ['exceptions_meta', 'exm'],
+  // delivery eligibility: one document per listing × destination country (services/eligibility.js)
+  ['eligibility', 'elg'],
+  // Libya market (services/libya.js)
+  ['ly_offers', 'lyo'], ['ly_cities', 'lyc'], ['ly_locations', 'lyl'], ['ly_stock', 'lys'], ['ly_moves', 'lym'], ['ly_reservations', 'lyr'], ['ly_orders', 'lyord'], ['ly_inbound', 'lyp'], ['ly_cash', 'lyk'], ['ly_returns', 'lyt'],
   // Partner API (B2B): organisations, stores, hashed keys, projected state, change feed, synthetic sandbox catalogue
-  ['partner_orgs', 'por'], ['partner_stores', 'pst'], ['partner_keys', 'pky'], ['partner_state', 'pps'], ['partner_changes', 'pch'], ['partner_sandbox', 'psb']];
+  ['partner_orgs', 'por'], ['partner_stores', 'pst'], ['partner_keys', 'pky'], ['partner_state', 'pps'], ['partner_changes', 'pch'], ['partner_sandbox', 'psb'],
+  // Partner self-service: applications, one-time key links, the products a store picked
+  ['partner_applications', 'pap'], ['partner_reveals', 'prv'], ['partner_selections', 'psl'],
+  // Kinan Ship: price quotes kept 30 minutes so a booking pays exactly what was shown, and the bookings (src/ship/bookings.js)
+  ['ship_quotes', 'shq'], ['ship_bookings', 'shb'],
+  // Kinan Ship: carrier documents returned as files (DHL label and customs invoice PDFs), one record per document
+  ['ship_docs', 'shd'],
+  // KINAN Reels: each signed-in viewer's feed preferences (interests, learned taste, likes, "not interested")
+  ['reel_prefs', 'rlp'],
+  // KINAN Reels: how many times each product's reel was shared (likes and saves are counted from reel_prefs and wishlist)
+  ['reel_counts', 'rlc'],
+  // Shoppers following shops (services/follows.js)
+  ['shop_follows', 'sfl'],
+  // Admin operations centre: the notification feed and the task queue (services/adminNotifications.js, adminTasks.js)
+  ['admin_notifications', 'ntf'], ['admin_tasks', 'tsk']];
 
 let pool = null;          // pg Pool when DATABASE_URL is used
 const cache = new Map();
@@ -56,9 +74,10 @@ async function flush() {
       const batch = [...pending.values()]; pending.clear();
       // One transaction per batch: a crash or a failed statement never leaves half of a change saved
       // (e.g. a seller's ledger line without the order marked paid). Pools without connect() (test doubles) write directly.
-      const client = typeof pool.connect === 'function' ? await pool.connect().catch(() => null) : null;
-      const q = client ? (sql, params) => client.query(sql, params) : (sql, params) => pool.query(sql, params);
+      let client;
       try {
+        if (typeof pool.connect === 'function') client = await pool.connect();
+        const q = (sql, params) => (client || pool).query(sql, params);
         if (client) await q('BEGIN');
         // Index only collections touched by this batch: avoid a full scan per document.
         const batchIndexes = new Map();
@@ -74,7 +93,7 @@ async function flush() {
         if (client) await q('COMMIT');
         failures = 0;
       } catch (e) {
-        if (client) await q('ROLLBACK').catch(() => {});
+        if (client) await client.query('ROLLBACK').catch(() => {});
         for (const x of batch) { const key = `${x.coll}\u0000${x.id}`; if (!pending.has(key)) pending.set(key, x); } // preserve newer writes
         failures += 1;
         console.error(`[db] write to PostgreSQL failed (${failures}): ${e.message}`);
@@ -84,7 +103,12 @@ async function flush() {
       }
     }
   })();
-  try { await flushing; } finally { flushing = null; }
+  try { await flushing; } finally {
+    flushing = null;
+    // A write that landed after the loop's last pending check but before `flushing` was cleared was refused a timer by
+    // schedule() (it saw a flush in progress). Pick it up now so it is not stranded until some unrelated later write.
+    if (pending.size) schedule();
+  }
 }
 /** A change counter per collection (caches of public lists use it to know when to refresh). */
 const versions = {};
@@ -106,9 +130,17 @@ async function init({ Pool } = {}) {
   const sslMode = url.searchParams.get('sslmode');
   // Never disable certificate validation. PostgreSQL internal/private endpoints may use plaintext.
   const external = /\.render\.com$/.test(url.hostname) || sslMode === 'require' || sslMode === 'verify-full' || sslMode === 'verify-ca';
-  pool = new PgPool({ connectionString: config.databaseUrl, ssl: external ? { rejectUnauthorized: true } : false, max: 5 });
-  await pool.query('CREATE TABLE IF NOT EXISTS kinan_docs (coll text NOT NULL, id text NOT NULL, doc jsonb NOT NULL, updated_at timestamptz NOT NULL DEFAULT now(), PRIMARY KEY (coll, id))');
-  const { rows } = await pool.query('SELECT coll, doc FROM kinan_docs');
+  const candidate = new PgPool({ connectionString: config.databaseUrl, ssl: external ? { rejectUnauthorized: true } : false, max: 5 });
+  let rows;
+  try {
+    await candidate.query('CREATE TABLE IF NOT EXISTS kinan_docs (coll text NOT NULL, id text NOT NULL, doc jsonb NOT NULL, updated_at timestamptz NOT NULL DEFAULT now(), PRIMARY KEY (coll, id))');
+    ({ rows } = await candidate.query('SELECT coll, doc FROM kinan_docs'));
+  } catch (error) {
+    // Do not leave a failed connection pool active or accept writes before startup succeeds.
+    await candidate.end().catch(() => {});
+    throw error;
+  }
+  pool = candidate;
   cache.clear();
   for (const [name] of COLLECTIONS) cache.set(name, []);
   for (const r of rows) { const d = typeof r.doc === 'string' ? JSON.parse(r.doc) : r.doc; (cache.get(r.coll) || cache.set(r.coll, []).get(r.coll)).push(d); }
@@ -123,6 +155,7 @@ const id = (prefix) => `${prefix}_${crypto.randomBytes(8).toString('hex')}`;
 const clone = (v) => (v === undefined ? v : JSON.parse(JSON.stringify(v)));
 
 function collection(name, prefix) {
+  const guard = name === 'listings' ? require('./services/smartImportPolicy').gateListing : (doc) => doc;
   return {
     all: (pred) => clone(pred ? load(name).filter(pred) : load(name)),
     /** Like all(), without copying: the live documents. READ ONLY — never modify what this returns (hot read paths only). */
@@ -131,14 +164,45 @@ function collection(name, prefix) {
     find: (pred) => clone(load(name).find(pred)),
     insert(doc) {
       const d = { id: doc.id || id(prefix), created_at: Date.now(), updated_at: Date.now(), ...doc };
-      load(name).push(d); persist(name, d.id); return clone(d);
+      const next = guard(d);
+      load(name).push(next); persist(name, next.id); return clone(next);
+    },
+    /** Insert a stable ID once, including across processes sharing PostgreSQL. */
+    async insertOnce(doc) {
+      const rows = load(name);
+      if (rows.some((d) => d.id === doc.id)) return null;
+      const next = guard({ created_at: Date.now(), updated_at: Date.now(), ...doc });
+      if (pool) {
+        const result = await pool.query(
+          'INSERT INTO kinan_docs (coll, id, doc, updated_at) VALUES ($1, $2, $3, now()) ON CONFLICT (coll, id) DO NOTHING',
+          [name, next.id, JSON.stringify(next)]
+        );
+        if (!result.rowCount) return null;
+        rows.push(next);
+        versions[name] = version(name) + 1;
+      } else {
+        rows.push(next);
+        try { persist(name, next.id); } catch (error) {
+          rows.pop();
+          throw error;
+        }
+      }
+      return clone(next);
+    },
+    // Refresh a cached record from a read of PostgreSQL without writing it back.
+    refreshCached(key, doc) {
+      const rows = load(name);
+      const index = rows.findIndex((row) => row.id === key);
+      if (index < 0) return;
+      if (doc) rows[index] = doc;
+      else rows.splice(index, 1);
     },
     update(key, patch) {
       const list = load(name);
       const i = list.findIndex((d) => d.id === key);
       if (i < 0) return null;
       const next = typeof patch === 'function' ? patch(clone(list[i])) : { ...list[i], ...patch };
-      list[i] = { ...next, id: list[i].id, updated_at: Date.now() };
+      list[i] = { ...guard(next, list[i]), id: list[i].id, updated_at: Date.now() };
       persist(name, list[i].id); return clone(list[i]);
     },
     remove(key) {

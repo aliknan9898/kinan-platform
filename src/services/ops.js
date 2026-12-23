@@ -67,6 +67,13 @@ async function dailyBackup() {
   return { status: rec?.status, size: f.body.length };
 }
 
+const approvedStampIssuer = () => config.operator.companyNumber === '17613327' &&
+  config.operator.name.trim().toUpperCase() === 'KINAN COMMERCE LTD';
+const stampImages = {};
+function stampImage(kind) {
+  return stampImages[kind] ||= require('fs').readFileSync(require('path').join(__dirname, '..', '..', 'assets', 'document-stamps', kind + '.jpg'));
+}
+
 // ---------------- Invoices ----------------
 function invoiceHtml(o) {
   const buyer = db.users.get(o.buyer_id) || {};
@@ -85,13 +92,15 @@ table{width:100%;border-collapse:collapse;margin-top:20px}th,td{padding:8px 6px;
 .cols{display:grid;grid-template-columns:1fr 1fr;gap:20px;margin-top:20px}.btn{display:inline-block;margin:0 0 12px;padding:8px 14px;border-radius:8px;background:#036747;color:#fff;text-decoration:none;font-weight:600;border:0;cursor:pointer}
 @media print{body{background:#fff}.p{border:0;margin:0;max-width:none}.noprint{display:none}}</style></head><body><div class="p">
 <a class="btn noprint" href="/invoice/${o.id}.pdf">Download PDF</a> <button class="btn noprint" onclick="print()" style="background:#172923">Print</button>
-<div class="top"><div><div class="brand"><img src="/assets/logo-main.png" alt="">KINAN</div><div class="m">${esc(op.tradingName || 'Kinan')}<br>${esc(op.email || 'support@kinan.shop')}${op.vatNumber ? `<br>VAT ${esc(op.vatNumber)}` : ''}${op.companyNumber ? `<br>Company ${esc(op.companyNumber)}` : ''}</div></div>
+<div class="top"><div><div class="brand"><img src="/assets/logo-main.png" alt="">KINAN</div>${op.vatNumber ? `<div class="m">VAT ${esc(op.vatNumber)}</div>` : ''}</div>
 <div style="text-align:end"><h1>Invoice</h1><div>${no}</div><div class="m">Date: ${day(o.paid_at || o.created_at)}<br>Order: ${o.id.slice(-8).toUpperCase()}</div></div></div>
 <div class="cols"><div><b>Bill to</b><div>${esc(a.name || buyer.name || '')}<br>${esc(buyer.email || '')}</div></div>
 <div><b>Ship to</b><div>${esc(a.name || '')}<br>${esc(a.line1 || '')}${a.line2 ? `, ${esc(a.line2)}` : ''}<br>${esc(a.city || '')} ${esc(a.postal_code || '')}<br>${esc(a.country || '')}</div></div></div>
 <table><thead><tr><th>Item</th><th class="r">Qty</th><th class="r">Price</th><th class="r">Amount</th></tr></thead><tbody>${rows}
 ${line('Subtotal', fmt(o.subtotal))}${line('Shipping', fmt(o.shipping_fee))}${o.packaging_fee ? line('Extra protection', fmt(o.packaging_fee)) : ''}${o.discount ? line(`Discount${o.coupon_code ? ` (${esc(o.coupon_code)})` : ''}`, `−${fmt(o.discount)}`) : ''}${line('Total', fmt(o.total), 'tot')}</tbody></table>
 <p class="m">${o.paid_at ? `Paid ${day(o.paid_at)} · ${esc({ stripe: 'card', wallet: 'Kinan wallet', demo: 'TEST payment — no money received' }[o.payment?.provider] || o.payment?.provider || '')}` : 'Not paid yet'}. Import duties or VAT charged by the destination country on delivery are not included.</p>
+${approvedStampIssuer() ? '<img src="/assets/kinan-stamp-company.png" width="118" height="118" alt="KINAN COMMERCE LTD" style="display:block;margin:16px 0">' : ''}
+<div class="m" style="margin-top:28px;padding-top:12px;border-top:1px solid #e3e9e4;text-align:center">Questions? ${esc(op.email || 'support@kinan.shop')} · kinan.shop${require('../config').companyFooter() ? `<br>${esc(require('../config').companyFooter())}` : ''}</div>
 </div></body></html>`;
 }
 
@@ -117,10 +126,10 @@ function invoicePdf(o) {
     doc.text('INVOICE', R, 70, { size: 20, bold: true, color: INK, align: 'right' });
     if (!first) { doc.text(no, R, 96, { size: 9, color: MUTED, align: 'right' }); return 120; }
     let yy = 108;
-    // The owner's personal name and home address are not printed on customer invoices
-    for (const t of [op.tradingName || 'Kinan', op.email || 'support@kinan.shop', op.vatNumber ? `VAT ${op.vatNumber}` : '', op.companyNumber ? `Company ${op.companyNumber}` : '', 'kinan.shop'].filter(Boolean)) { doc.text(t, L, yy, { size: 8.5, color: MUTED }); yy += 12; }
+    // The company's legal details are at the bottom of the page (UK Companies Act); never the owner's home address
+    if (op.vatNumber) { doc.text(`VAT ${op.vatNumber}`, L, yy, { size: 8.5, color: MUTED }); yy += 12; }
     const meta = [['Invoice no.', no], ['Date', day(o.paid_at || o.created_at)], ['Order', o.id.slice(-8).toUpperCase()]];
-    meta.forEach(([k, v], i) => { doc.text(k, R - 150, 108 + i * 14, { size: 9, color: MUTED }); doc.text(v, R, 108 + i * 14, { size: 9, bold: true, align: 'right' }); });
+    meta.forEach(([k, v], i) => { doc.text(k, R - 190, 108 + i * 14, { size: 9, color: MUTED }); doc.text(v, R, 108 + i * 14, { size: 9, bold: true, align: 'right' }); });
     return Math.max(yy, 108 + meta.length * 14) + 14;
   };
   y = header(true);
@@ -155,8 +164,11 @@ function invoicePdf(o) {
   }
 
   // Totals
-  if (y > doc.h - 200) { doc.addPage(); y = header(false); }
+  const stamp = approvedStampIssuer();
+  if (y > doc.h - (stamp ? 235 : 200)) { doc.addPage(); y = header(false); }
   y += 6; const tx = R - 230;
+  const stampY = y - 10;
+  if (stamp) doc.image(stampImage('company'), L, stampY, 90, 90);
   const sum = (label, v, strong) => {
     doc.text(label, tx, y, { size: strong ? 11 : 9.5, bold: strong, color: strong ? INK : MUTED });
     doc.text(v, R - 10, y, { size: strong ? 12 : 9.5, bold: strong, align: 'right', color: strong ? JADE : INK }); y += strong ? 20 : 16;
@@ -169,6 +181,7 @@ function invoicePdf(o) {
   sum('Total', fmt(o.total), true);
 
   // Payment status + footer
+  if (stamp) y = Math.max(y, stampY + 90);
   y += 10;
   const method = { stripe: 'card', wallet: 'Kinan wallet', demo: 'TEST payment — no money received' }[o.payment?.provider] || o.payment?.provider || '';
   const paidLine = o.paid_at ? `Paid ${day(o.paid_at)}${method ? ` · ${method}` : ''}${o.payment?.mode === 'test' ? ' (test mode)' : ''}` : 'Not paid yet';
@@ -176,10 +189,12 @@ function invoicePdf(o) {
   doc.text(paidLine, L + 12, y + 18, { size: 9.5, bold: true, color: o.paid_at ? '#1f7a4d' : '#9a6400' });
   y += 44;
   for (const t of doc.wrap('Import duties or VAT charged by the destination country on delivery are not included.', R - L, 8)) { doc.text(t, L, y, { size: 8, color: MUTED }); y += 11; }
-  const fy = doc.h - 54;
+  const legal = doc.wrap(require('../config').companyFooter(), R - L, 7.5);
+  const fy = doc.h - 54 - legal.length * 10;
   doc.line(L, fy - 16, R, fy - 16, { color: LINE, width: 0.6 });
   doc.text('Thank you for shopping with Kinan', L, fy, { size: 9.5, bold: true, color: JADE });
   doc.text(`Questions? ${op.email || 'support@kinan.shop'} · kinan.shop`, L, fy + 14, { size: 8, color: MUTED });
+  legal.forEach((t, i) => doc.text(t, L, fy + 30 + i * 10, { size: 7.5, color: MUTED }));
   return { name: `Kinan-invoice-${no}.pdf`, body: doc.toBuffer() };
 }
 
@@ -228,7 +243,7 @@ function sellerStatementPdf(seller, { from, to } = {}) {
   const bal = require('./money').sellerBalance(seller.id);
   const owner = db.users.get(seller.user_id) || {};
 
-  const INK = '#172923'; const MUTED = '#55655e'; const JADE = '#4b319b'; const LINE = '#e3e9e4';
+  const INK = '#172923'; const MUTED = '#55655e'; const JADE = '#48278C'; const LINE = '#e3e9e4';
   const doc = new PDF({ title: `Kinan statement ${seller.shop_name || ''} ${per.from} to ${per.to}`, author: 'Kinan' });
   const L = 40; const R = doc.w - 40; let y;
   const header = (first) => {
@@ -287,9 +302,26 @@ function sellerStatementPdf(seller, { from, to } = {}) {
   y += 44;
   doc.text(`Today: available to withdraw ${fmt(bal.available)} · on the way ${fmt(bal.pending)} · withdrawal in progress ${fmt(bal.requested)}`, L, y, { size: 8, color: MUTED }); y += 12;
   for (const t of doc.wrap('Sales are your sale price; Kinan’s commission and, for items Kinan buys for you, the purchase cost are deducted. Earnings become available when the customer receives the order. Withdrawals appear on the date they were sent.', R - L, 7.5)) { doc.text(t, L, y, { size: 7.5, color: MUTED }); y += 10; }
-  doc.line(L, doc.h - 56, R, doc.h - 56, { color: LINE, width: 0.6 });
-  doc.text('Kinan Seller Center · kinan.shop/seller', L, doc.h - 40, { size: 8, color: MUTED });
-  doc.text('support@kinan.shop', R, doc.h - 40, { size: 8, color: MUTED, align: 'right' });
+  const legal = doc.wrap(require('../config').companyFooter(), R - L, 7.5);
+  const fb = doc.h - 40 - legal.length * 10;
+  if (approvedStampIssuer() && seller.status === 'active' && seller.kyc?.state === 'approved') {
+    const w = 113; const h = w * 300 / 480;
+    if (y + h > fb - 20) { doc.addPage(); y = header(false); }
+    doc.image(stampImage('seller'), L, y, w, h);
+    const stampField = (value, row) => {
+      const field = String(value);
+      const available = w * 0.57;
+      const size = Math.min(5, 5 * available / (doc.width(field, 5, true) || available));
+      doc.text(field, L + w * 436 / 480, y + w * row / 480, { size, bold: true, color: JADE, align: 'right' });
+    };
+    stampField(seller.shop_name || 'Shop', 200);
+    stampField(seller.id, 236);
+  }
+
+  doc.line(L, fb - 16, R, fb - 16, { color: LINE, width: 0.6 });
+  doc.text('Kinan Seller Center · kinan.shop/seller', L, fb, { size: 8, color: MUTED });
+  doc.text('support@kinan.shop', R, fb, { size: 8, color: MUTED, align: 'right' });
+  legal.forEach((t, i) => doc.text(t, L, fb + 14 + i * 10, { size: 7.5, color: MUTED }));  // the issuing company
   const safe = String(seller.shop_name || 'shop').replace(/[^\w-]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 40) || 'shop';
   return { name: `Kinan-statement-${safe}-${per.from}_${per.to}.pdf`, body: doc.toBuffer() };
 }
@@ -317,13 +349,18 @@ function sellerStats(seller, days = 30) {
   for (const o of db.orders.all((x) => x.paid_at && x.paid_at >= t0 && !['cancelled', 'refunded'].includes(x.status))) {
     for (const l of o.lines.filter((x) => x.seller_id === seller.id)) { const s = sold.get(l.listing_id) || { units: 0, orders: new Set(), revenue: 0 }; s.units += l.qty; s.orders.add(o.id); s.revenue = money(s.revenue + l.price * l.qty); sold.set(l.listing_id, s); }
   }
+  // The same window just before, for the trend on the dashboard (sales only; cancelled and refunded orders excluded)
+  let revenuePrev = 0;
+  for (const o of db.orders.all((x) => x.paid_at && x.paid_at >= t0 - days * 86400e3 && x.paid_at < t0 && !['cancelled', 'refunded'].includes(x.status))) {
+    for (const l of o.lines.filter((x) => x.seller_id === seller.id)) revenuePrev = money(revenuePrev + l.price * l.qty);
+  }
   const perDay = {};
   for (const v of views) perDay[v.day] = (perDay[v.day] || 0) + v.n;
   const products = db.listings.all((l) => l.seller_id === seller.id && ['active', 'paused'].includes(l.status)).map((l) => {
     const vv = views.filter((v) => v.listing_id === l.id).reduce((a, v) => a + v.n, 0); const s = sold.get(l.id);
     return { id: l.id, title: l.title, views: vv, orders: s ? s.orders.size : 0, units: s ? s.units : 0, revenue: s ? s.revenue : 0, conversion: vv ? Math.round(((s ? s.orders.size : 0) / vv) * 1000) / 10 : null };
   }).sort((a, b) => b.views - a.views);
-  return { days, views: views.reduce((a, v) => a + v.n, 0), orders: new Set([...sold.values()].flatMap((s) => [...s.orders])).size, revenue: money([...sold.values()].reduce((a, s) => a + s.revenue, 0)), per_day: perDay, products, currency: config.currency };
+  return { days, views: views.reduce((a, v) => a + v.n, 0), orders: new Set([...sold.values()].flatMap((s) => [...s.orders])).size, revenue: money([...sold.values()].reduce((a, s) => a + s.revenue, 0)), revenue_prev: revenuePrev, per_day: perDay, products, currency: config.currency };
 }
 
 // ---------------- Bulk upload ----------------
@@ -353,4 +390,4 @@ function bulkUpload(seller, rows) {
   return { created: out.filter((x) => x.ok).length, failed: out.filter((x) => !x.ok).length, results: out };
 }
 
-module.exports = { backupZip, zipOne, backupFile, dailyBackup, backupRecipient, invoiceHtml, invoicePdf, invoiceNo, sellerStatementPdf, statementPeriod, countView, sellerStats, bulkUpload };
+module.exports = { approvedStampIssuer, stampImage, backupZip, zipOne, backupFile, dailyBackup, backupRecipient, invoiceHtml, invoicePdf, invoiceNo, sellerStatementPdf, statementPeriod, countView, sellerStats, bulkUpload };

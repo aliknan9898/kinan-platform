@@ -51,7 +51,7 @@ async function review() {
   } catch (e) { warnings.push(`Account details could not be read: ${e.message}`); }
   // listings already on eBay (they use up the monthly limit)
   try { const inv = await ebay.api('GET', '/sell/inventory/v1/inventory_item', undefined, { query: { limit: '1' } }); facts.inventory_items = Number(inv.total) || 0; } catch (e) { warnings.push(`eBay inventory could not be read: ${e.message}`); }
-  facts.live_on_kinan = db.listings.all((l) => l.ebay?.listing_id && (l.ebay.account || 'kinan') === 'kinan').length;
+  facts.live_on_kinan = db.listings.peek((l) => l.ebay?.listing_id && (l.ebay.account || 'kinan') === 'kinan').length;
   // what is live on the eBay account right now (it all counts against the monthly limit: price × quantity)
   try {
     const r = await ebay.trading('GetMyeBaySelling', '<ActiveList><Include>true</Include><Pagination><EntriesPerPage>200</EntriesPerPage><PageNumber>1</PageNumber></Pagination></ActiveList>', { marketplace: mk });

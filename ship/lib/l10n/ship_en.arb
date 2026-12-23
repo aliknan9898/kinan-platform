@@ -1,0 +1,160 @@
+{
+  "@@locale": "en",
+  "appTitle": "Kinan Ship",
+  "brandShip": "Ship",
+  "configError": "This copy of Kinan Ship was built for a different server. Install the official app.",
+  "demoNotice": "Preview: the carriers and prices are examples, not real offers.",
+  "sendParcel": "Send a parcel",
+  "from": "From",
+  "to": "To",
+  "country": "Country",
+  "city": "Town or city",
+  "postcodeOptional": "Postcode (optional)",
+  "swap": "Swap the two places",
+  "addParcel": "Add another parcel",
+  "removeParcel": "Remove this parcel",
+  "parcelN": "Parcel {n}",
+  "@parcelN": {
+    "placeholders": {
+      "n": {
+        "type": "num"
+      }
+    }
+  },
+  "weightKg": "Weight (kg)",
+  "lengthCm": "Length (cm)",
+  "widthCm": "Width (cm)",
+  "heightCm": "Height (cm)",
+  "whatInside": "What is inside",
+  "goodsDescription": "Description of the goods",
+  "goodsValue": "Value of the goods (€)",
+  "goodsItems": "Kinds of goods",
+  "customsNote": "Needed for customs. Kinan pays the import duty and tax, so the receiver pays nothing on delivery.",
+  "compare": "Compare prices",
+  "comparing": "Comparing prices…",
+  "offersTitle": "Delivery offers",
+  "fillIn": "Fill in the shipment to see prices and delivery times.",
+  "noOffers": "No carrier offers door-to-door delivery with duties paid for this shipment. Try smaller or lighter parcels.",
+  "offersCount": "{count, plural, =1{1 offer} other{{count} offers}} · charged weight {kg} kg",
+  "@offersCount": {
+    "placeholders": {
+      "count": {
+        "type": "num"
+      },
+      "kg": {
+        "type": "String"
+      }
+    }
+  },
+  "lowestPrice": "Lowest price",
+  "fastest": "Fastest delivery",
+  "ddpAll": "Every offer is door to door and delivered duty paid (DDP): import duty, tax and customs fees are included in the price. The receiver pays nothing on delivery.",
+  "dutiesEstimated": "Duty and tax are estimated for ordinary goods; Kinan covers any difference.",
+  "shipping": "Shipping",
+  "dutiesTaxes": "Duties and taxes",
+  "total": "Total",
+  "doorToDoor": "Door to door: collected from the sender, delivered to the receiver",
+  "ddpTooltip": "Delivered duty paid",
+  "workingDays": "{min, plural, =1{1 working day} other{{min} working days}}",
+  "@workingDays": {
+    "placeholders": {
+      "min": {
+        "type": "num"
+      }
+    }
+  },
+  "workingDaysRange": "{min}–{max} working days",
+  "@workingDaysRange": {
+    "placeholders": {
+      "min": {
+        "type": "num"
+      },
+      "max": {
+        "type": "num"
+      }
+    }
+  },
+  "chooseOffer": "Choose this offer",
+  "chosen": "Chosen",
+  "bookTitle": "Book this offer",
+  "sender": "Sender",
+  "receiver": "Receiver",
+  "fullName": "Full name",
+  "phone": "Phone with country code",
+  "email": "Email",
+  "emailOptional": "Email (optional)",
+  "street": "Street and house number",
+  "flat": "Flat, floor (optional)",
+  "postcode": "Postcode",
+  "noProhibited": "The parcel has no prohibited or dangerous goods (batteries on their own, liquids that burn, weapons, cash, medicines without a prescription).",
+  "acceptTerms": "I accept the terms and the privacy notice.",
+  "readTerms": "Terms",
+  "readPrivacy": "Privacy notice",
+  "bookAndPay": "Book and pay",
+  "yourBooking": "Your booking",
+  "sendAnother": "Send another parcel",
+  "stepPayment": "Payment",
+  "stepPaid": "Paid",
+  "stepBooked": "Carrier booked",
+  "stepDelivered": "Delivered",
+  "reference": "Reference",
+  "ddpShort": "Door to door, delivered duty paid (DDP): the receiver pays nothing on delivery.",
+  "followParcel": "Follow the parcel",
+  "printLabel": "Print the label",
+  "labelHint": "Stick the label on the parcel before the carrier comes.",
+  "collection": "The carrier will collect the parcel from your address. Collection number:",
+  "invoice": "Download the invoice (PDF)",
+  "bookingCarrier": "We are booking the carrier. You will get the label and the collection day by email.",
+  "payNow": "Pay now",
+  "payNowHint": "Payment opens Stripe's secure page in the browser. Come back here and refresh when you have paid.",
+  "demoPay": "Pay (test, no money)",
+  "demoPayHint": "Card payments are not switched on here, so this test payment is used.",
+  "refresh": "Refresh",
+  "shipmentUpdates": "Shipment updates",
+  "myBookings": "My bookings",
+  "noBookings": "Bookings you make in this app appear here.",
+  "forgetBooking": "Remove from this phone",
+  "openingSoon": "Opening soon",
+  "soonTitle": "Send a parcel with the carrier that suits you",
+  "soonBody": "Kinan Ship will let you enter a shipment once, then compare carriers by price and delivery time.",
+  "staffSignIn": "Staff sign-in",
+  "staffOnly": "Kinan Ship is open to Kinan staff only for now.",
+  "notAllowed": "This account cannot open Kinan Ship yet. The staff preview must be on, for an admin, procurement, finance, support or warehouse account.",
+  "signIn": "Sign in",
+  "password": "Password",
+  "signOut": "Sign out",
+  "settings": "Settings",
+  "preferences": "Preferences",
+  "language": "Language",
+  "theme": "Appearance",
+  "light": "Light",
+  "dark": "Dark",
+  "legal": "Legal notice",
+  "privacy": "Privacy",
+  "signedInAs": "Signed in as {email}",
+  "@signedInAs": {
+    "placeholders": {
+      "email": {
+        "type": "String"
+      }
+    }
+  },
+  "footer": "© 2026 KINAN COMMERCE LTD. All rights reserved. Company no. 17613327.",
+  "noConnection": "No connection. Check the internet and try again.",
+  "somethingWrong": "Something went wrong. Try again.",
+  "checkShipment": "Check the shipment details",
+  "checkBooking": "Check the booking details",
+  "fileNotPdf": "The file could not be opened.",
+  "upTo": "Up to {n} parcels per shipment",
+  "@upTo": {
+    "placeholders": {
+      "n": {
+        "type": "num"
+      }
+    }
+  },
+  "visitShop": "Visit the shop",
+  "continueWithGoogle": "Continue with Google",
+  "googleWaiting": "Finish signing in with Google in the browser. You will come back here by yourself.",
+  "orEmail": "Or with email and password"
+}

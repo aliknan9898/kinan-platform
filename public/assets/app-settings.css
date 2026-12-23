@@ -1,0 +1,30 @@
+/* Copyright (c) 2026 Ali Almadhoun Mohammed Kinan. All rights reserved. Proprietary — see LICENSE. */
+/* Settings window and language choice (app-settings.js). Colours come from the page, with Kinan green as the fallback. */
+.applang { --on: var(--accent, var(--jade, #036747)); display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.applang button { display: grid; gap: 2px; align-content: center; justify-items: center; min-height: 60px; padding: 8px 6px; font: inherit; text-align: center; color: inherit; background: transparent; border: 1px solid var(--line, #e3e9e4); border-radius: 10px; cursor: pointer; }
+.applang b { font-size: 14px; font-weight: 600; } .applang small { font-size: 12px; color: var(--muted, #55655e); }
+.applang button[aria-pressed="true"] { border-color: var(--on); box-shadow: inset 0 0 0 1px var(--on); background: color-mix(in srgb, var(--on) 10%, transparent); }
+dialog.appsettings { width: min(440px, calc(100vw - 24px)); padding: 20px; border: 1px solid var(--line, #e3e9e4); border-radius: 14px; color: var(--ink, #172923); background: var(--card, var(--surface, #fff)); }
+.appsettings h2 { margin: 0 0 14px; font-size: 20px; } .appsettings h3 { margin: 0 0 8px; font-size: 15px; } .appsettings form { margin-top: 16px; }
+.appsettings .appclose { width: 100%; min-height: 44px; font: inherit; font-weight: 600; color: inherit; background: transparent; border: 1px solid var(--line, #e3e9e4); border-radius: 10px; cursor: pointer; }
+.appsettings .apptheme { grid-template-columns: repeat(2, minmax(0, 1fr)); margin-top: 0; } .appsettings .applang + h3 { margin-top: 16px; }
+@media (max-width: 400px) { .applang { grid-template-columns: minmax(0, 1fr); } .applang button { min-height: 48px; } }
+
+/* ===== Colour by meaning — the same rule in every Kinan app (owner's request, Dec 2026) =====
+   red    = needs attention, a problem, or where a parcel is now
+   yellow = rewards, money and things waiting (marigold is a fill only: outlines and text on it stay dark)
+   green  = done
+   Mark an icon with data-tone="red|yellow|green"; add data-duo to fill its shape as well as colour its outline. */
+:root { --tone-red: #c0261d; --tone-red-soft: #fdecea; --tone-yellow: #ffbd00; --tone-yellow-ink: #172923; --tone-yellow-soft: #fff4cc; --tone-green: #036747; --tone-green-soft: #e8f3ec; }
+:root[data-theme="dark"] { --tone-red: #ff857d; --tone-red-soft: #381816; --tone-yellow-soft: #362b0b; --tone-green: #4ed6a3; --tone-green-soft: #142e24; }
+svg[data-tone="red"] { color: var(--tone-red); }
+svg[data-tone="green"] { color: var(--tone-green); }
+svg[data-tone="yellow"] { color: var(--tone-yellow-ink); }
+svg[data-tone="red"][data-duo] :is(path, rect, circle) { fill: var(--tone-red-soft); }
+svg[data-tone="green"][data-duo] :is(path, rect, circle) { fill: var(--tone-green-soft); }
+svg[data-tone="yellow"][data-duo] :is(path, rect, circle) { fill: var(--tone-yellow); }
+[data-tone-box="red"] { border-color: var(--tone-red) !important; box-shadow: inset 0 3px 0 var(--tone-red); }
+[data-tone-box="red"] b { color: var(--tone-red); }
+[data-tone-box="yellow"] { border-color: var(--tone-yellow) !important; background: var(--tone-yellow-soft) !important; box-shadow: inset 0 3px 0 var(--tone-yellow); }
+[data-tone-box="green"] { border-color: var(--tone-green) !important; box-shadow: inset 0 3px 0 var(--tone-green); }
+/* ===== end colour by meaning ===== */

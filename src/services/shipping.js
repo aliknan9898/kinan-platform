@@ -25,8 +25,8 @@ const cleanCategory = (c) => (CATEGORY_IDS.has(c) ? c : 'other');
 
 const ZONES = [
   ['gulf', 'Gulf', ['SA', 'AE', 'KW', 'QA', 'BH', 'OM']],
-  ['levant', 'Levant, Iraq & Yemen', ['JO', 'IQ', 'LB', 'PS', 'SY', 'YE']],
-  ['africa', 'North Africa', ['EG', 'LY', 'TN', 'DZ', 'MA', 'SD', 'MR']],
+  ['levant', 'Levant', ['JO', 'LB', 'PS']],
+  ['africa', 'North Africa', ['EG', 'LY', 'TN', 'DZ', 'MA', 'MR']],
   ['europe', 'Europe & Turkey', ['TR', 'MT', 'GB', 'DE', 'FR', 'IT', 'ES', 'NL', 'BE', 'SE', 'NO', 'DK', 'AT', 'CH', 'IE', 'PL', 'GR', 'CY']],
   ['other', 'Rest of the world', []]
 ];
@@ -95,7 +95,7 @@ function quote(items = [], country) {
  */
 function settleAfterWeighing(order, actualWeightG) {
   const s = settings();
-  if (s.mode !== 'weight' || !actualWeightG || !(order.shipping_fee >= 0) || order.shipping_settled) return null;
+  if (order.shipping_carrier === 'SFC' || s.mode !== 'weight' || !actualWeightG || !(order.shipping_fee >= 0) || order.shipping_settled) return null;
   const actual = priceFor(actualWeightG / 1000, order.shipping_address?.country_code).fee;
   const diff = money(actual - order.shipping_fee);
   const shop = require('./shop');
@@ -119,4 +119,11 @@ function payShippingDue(order, buyer) {
   return db.orders.update(order.id, { shipping_due: 0, shipping_due_paid: money((order.shipping_due_paid || 0) + order.shipping_due) });
 }
 
-module.exports = { CATEGORIES, cleanCategory, ZONES, zoneOf, settings, saveSettings, priceFor, quote, settleAfterWeighing, payShippingDue };
+async function checkoutQuote(items, address) {
+  const fallback = quote(items, address.country_code || address.country);
+  return require('./carriers/sfcRates').liveQuote(items, address, fallback, {
+    env: process.env, lookup: id => db.listings.get(id), cnyRate: config.cnyRate
+  });
+}
+
+module.exports = { checkoutQuote, CATEGORIES, cleanCategory, ZONES, zoneOf, settings, saveSettings, priceFor, quote, settleAfterWeighing, payShippingDue };

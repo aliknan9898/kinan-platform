@@ -37,6 +37,18 @@ function updateProfile(user, b = {}) {
     if (!LANGS.includes(b.lang)) throw httpError(400, `Language must be one of ${LANGS.join(', ')}`);
     patch.lang = b.lang;
   }
+  if (b.delivery_country !== undefined) {
+    // the delivery country the customer confirmed in the shop (kept with their other preferences)
+    const cc = String(b.delivery_country || '').toUpperCase();
+    if (!require('../countries').isPublicMarket(cc)) throw httpError(400, 'Choose one of Kinan\'s delivery countries');
+    patch.delivery_country = cc;
+  }
+  if (b.display_currency !== undefined) {
+    if (b.display_currency !== null && !require('./fx').CHARGE.includes(b.display_currency)) {
+      throw httpError(400, 'Choose a supported currency');
+    }
+    patch.display_currency = b.display_currency;
+  }
   if (!Object.keys(patch).length) throw httpError(400, 'Nothing to change');
   return auth.publicUser(db.users.update(u.id, patch));
 }
@@ -110,6 +122,7 @@ async function deleteAccount(user, b = {}, currentToken) {
   for (const x of db.push_subs.all((s) => s.user_id === u.id)) db.push_subs.remove(x.id);
   for (const x of db.devices.all((s) => s.user_id === u.id)) db.devices.remove(x.id);
   for (const x of db.wishlist.all((w) => w.user_id === u.id)) db.wishlist.remove(x.id);
+  require('./follows').forgetUser(u.id);
   if (db.carts.get(`crt_${u.id}`)) db.carts.remove(`crt_${u.id}`);
   for (const r of db.reviews.all((x) => x.user_id === u.id)) db.reviews.update(r.id, { name: 'Kinan customer' });
 

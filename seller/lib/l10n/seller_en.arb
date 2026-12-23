@@ -1,0 +1,560 @@
+{
+  "configError": "This build has an invalid configuration. Contact support.",
+  "parcelTitle": "Parcel",
+  "deadlineTitle": "Payment deadline",
+  "trackingCollectedByCarrier": "Collected by carrier",
+  "trackingDepartedFromOrigin": "Departed from origin",
+  "trackingArrivedAtDestination": "Arrived at destination",
+  "trackingOutForDelivery": "Out for delivery",
+  "trackingReadyForPickup": "Ready for pickup",
+  "trackingDeliveryAttemptUnsuccessful": "Delivery attempt unsuccessful",
+  "trackingReturningToSender": "Returning to sender",
+  "trackingShipmentUpdate": "Shipment update",
+  "shopActive": "active",
+  "shopPaused": "paused",
+  "shopPending": "pending",
+  "shopSuspended": "suspended",
+  "supplierIssue": "Kinan is sorting out a supplier issue with this order — nothing to do on your side",
+  "hideSelected": "Remove the selected orders from your list? Kinan keeps the records.",
+  "pickPage": "Select page",
+  "bulkWarning": "Remove selected products? Buyers will no longer see them. Past orders are unaffected. Linked eBay listings may also end.",
+  "supplierNotice": "Connect your supplier account",
+  "supplierRenew": "Renew your supplier connection",
+  "ebayNotice": "Sell on eBay",
+  "websiteOnlyNotice": "Managed on the Seller Center website.",
+  "historySales": "Sales",
+  "historyFee": "Kinan commission",
+  "historyRefund": "Refund",
+  "historyNet": "You earn",
+  "historyEmpty": "No earnings yet.",
+  "@@locale": "en",
+  "appTitle": "Kinan Seller",
+  "brandSeller": "Seller",
+  "navDashboard": "Dashboard",
+  "navHome": "Home",
+  "navProducts": "Products",
+  "navAdd": "Add",
+  "navOrders": "Orders",
+  "navEarnings": "Earnings",
+  "navAccount": "Account",
+  "signInTitle": "Sign in to sell on Kinan",
+  "signInHint": "Already shopping on Kinan? You can use the same email or Gmail — your shop is a separate account.",
+  "email": "Email",
+  "password": "Password",
+  "signIn": "Sign in",
+  "forgotPassword": "Forgot your password?",
+  "openShop": "Open a shop",
+  "openShopHint": "New shops are opened on the website: Kinan checks every new seller before they can publish.",
+  "notSeller": "This is not a seller account. Customers shop at the Kinan store.",
+  "goToStore": "Go to the Kinan store",
+  "npTitle": "Choose your own password",
+  "npBody": "You signed in with a temporary password. Choose a new one (at least 10 characters) to open your shop.",
+  "npCurrent": "Temporary password",
+  "npNew": "New password",
+  "npAgain": "New password again",
+  "npMismatch": "The two new passwords are not the same",
+  "npShort": "At least 10 characters",
+  "npSave": "Save and continue",
+  "npSaved": "Password saved",
+  "termsTitle": "Please accept the Seller Terms",
+  "termsBody": "To keep selling on Kinan, read and accept the current Seller Terms (version {version}). They explain what you may sell, how orders, commission and payouts work, and your rights.",
+  "@termsBody": {
+    "placeholders": {
+      "version": {
+        "type": "String"
+      }
+    }
+  },
+  "termsCheck": "I have read and accept the Seller Terms and the Privacy Policy, and I confirm that I will only sell legal, safe and genuine products.",
+  "termsRead": "Read the Seller Terms",
+  "privacyRead": "Read the Privacy Policy",
+  "termsAccept": "Accept and continue",
+  "termsTick": "Please tick the box to accept the Seller Terms",
+  "verifyReviewTitle": "Your application is being reviewed",
+  "verifyReviewBody": "Kinan checks your details and documents, usually within 1–2 working days. We will email you and you can start adding products as soon as your shop is approved.",
+  "verifyTitle": "Confirm who you are",
+  "verifyBody": "To keep Kinan safe for customers, every seller confirms who they are before opening a shop. It takes about 3 minutes.",
+  "verifyRejected": "Please correct your application",
+  "verifyOnWeb": "Verify on the website",
+  "checkAgain": "Check again",
+  "bannerPaused": "Your shop is paused",
+  "bannerPausedBody": "Kinan has switched your shop off for now: your products are hidden from buyers. Your orders and earnings are safe. Contact Kinan support to switch it back on.",
+  "bannerSuspended": "Your shop is suspended",
+  "bannerSuspendedBody": "Your products are hidden from buyers. Contact Kinan support for details.",
+  "hello": "Hello, {name}",
+  "@hello": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "helloSub": "Here’s what needs your attention today.",
+  "kpiLive": "Live products",
+  "kpiReview": "In review",
+  "kpiChanges": "Needs changes",
+  "kpiOrders": "Orders",
+  "kpiAvailable": "Available to pay out",
+  "kpiOnTheWay": "On the way",
+  "attention": "Needs attention",
+  "attnOpen": "{count} open",
+  "@attnOpen": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "attnNone": "Nothing needs you right now.",
+  "attnPay": "Orders waiting for your supplier payment",
+  "attnProblems": "Orders with a purchase problem",
+  "attnRejected": "Products that need changes",
+  "attnUnavailable": "Products unavailable at the supplier",
+  "attnSync": "Products whose last price or stock update failed",
+  "attnPreparing": "Orders being prepared",
+  "attnReview": "Products in review",
+  "attnMoney": "Money ready to withdraw: {amount}",
+  "@attnMoney": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "withdraw": "Withdraw",
+  "recentOrders": "Recent orders",
+  "seeAll": "See all",
+  "noOrdersYet": "No orders yet. Once buyers order your products, they appear here.",
+  "productsTitle": "Products",
+  "fAll": "All",
+  "fLive": "Live",
+  "fReview": "In review",
+  "fChanges": "Needs changes",
+  "fPaused": "Paused",
+  "stUnavailable": "Unavailable from supplier",
+  "options": "{count, plural, =1{1 option} other{{count} options}}",
+  "@options": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "kinanNote": "Kinan’s note: {note}",
+  "@kinanNote": {
+    "placeholders": {
+      "note": {
+        "type": "String"
+      }
+    }
+  },
+  "pause": "Pause",
+  "goLive": "Go live",
+  "removeProduct": "Remove from shop",
+  "productLive": "Product is live",
+  "productPaused": "Product paused",
+  "removeConfirm": "Remove this product from your shop? Buyers won’t see it any more; past orders are not affected.",
+  "removed": "Product removed",
+  "cancel": "Cancel",
+  "kinanCatalogue": "Kinan catalogue · Kinan ships it",
+  "productsEmpty": "No products yet",
+  "productsEmptyFiltered": "Nothing in this list",
+  "addOnWeb": "Add product on the website",
+  "productsReviewNote": "New products and changes to titles, descriptions or photos are reviewed by Kinan before buyers see them. Price changes go live right away.",
+  "previous": "Previous",
+  "next": "Next",
+  "pageOf": "Page {page} / {pages}",
+  "@pageOf": {
+    "placeholders": {
+      "page": {
+        "type": "int"
+      },
+      "pages": {
+        "type": "int"
+      }
+    }
+  },
+  "ordersTitle": "Orders",
+  "ordersPrivacy": "Buyer names and addresses stay private. Kinan takes care of delivery to the buyer.",
+  "ordersEmpty": "No orders yet",
+  "ordersEmptyBody": "Paid orders for your products appear here.",
+  "noOpenOrders": "No open orders",
+  "cancelledOrders": "Cancelled orders",
+  "supplierStatus": "Supplier: {status}",
+  "@supplierStatus": {
+    "placeholders": {
+      "status": {
+        "type": "String"
+      }
+    }
+  },
+  "items": "{count, plural, =1{1 item} other{{count} items}}",
+  "@items": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "earningsTitle": "Earnings",
+  "eOnTheWay": "On the way (order not delivered yet)",
+  "eAvailable": "Available to withdraw",
+  "eInProgress": "Withdrawal in progress",
+  "eWithdrawn": "Withdrawn",
+  "flowOnTheWay": "On the way",
+  "flowOnTheWayBody": "Order paid, not delivered yet",
+  "flowAvailable": "Available",
+  "flowAvailableBody": "Delivered and the return window has ended",
+  "flowInProgress": "Withdrawal in progress",
+  "flowInProgressBody": "You asked for a payout; Kinan sends it",
+  "flowWithdrawn": "Withdrawn",
+  "flowWithdrawnBody": "Sent to your payout account",
+  "payoutsTitle": "Payouts",
+  "psRequested": "Requested",
+  "psProcessing": "Sending",
+  "psPaid": "Sent",
+  "psDeclined": "Declined",
+  "entriesTitle": "Recent earnings",
+  "esPending": "On the way",
+  "esPayable": "Available",
+  "esPaid": "Paid out",
+  "payoutsOnWeb": "Payout accounts and withdrawals are managed in the Seller Center on the website.",
+  "openPayouts": "Open payouts on the website",
+  "accountTitle": "Account",
+  "language": "Language",
+  "theme": "Theme",
+  "themeSystem": "System",
+  "themeLight": "Light",
+  "themeDark": "Dark",
+  "openSellerCenter": "Open Seller Center on the website",
+  "sellerTerms": "Seller Terms",
+  "privacy": "Privacy Policy",
+  "signOut": "Sign out",
+  "retry": "Try again",
+  "shopSettings": "Shop settings",
+  "shopName": "Shop name",
+  "shopNameRequired": "Enter your shop name",
+  "shopDescription": "Shop description",
+  "shopDescriptionHint": "What you sell and why customers will love it",
+  "returnPolicy": "Return policy",
+  "returnPolicyNote": "Shown on your shop page and on every product. Keep it clear — international returns are expensive.",
+  "defaultMarkup": "Default markup on supplier cost (%)",
+  "markupInvalid": "Enter a markup from 0 to 500",
+  "save": "Save",
+  "settingsSaved": "Settings saved",
+  "commissionLine": "Commission: {profit}% of profit ({price}% of the price on products you ship yourself) · Status: {status}",
+  "@commissionLine": {
+    "placeholders": {
+      "profit": {
+        "type": "String"
+      },
+      "price": {
+        "type": "String"
+      },
+      "status": {
+        "type": "String"
+      }
+    }
+  },
+  "shopMediaOnWeb": "The logo, cover and shop sections are edited in the Seller Center on the website.",
+  "yourShopInKinan": "Your shop in Kinan Shop",
+  "yourShopInKinanBody": "See your store the way customers do.",
+  "viewShop": "View shop",
+  "displayPrefs": "Display preferences",
+  "statsTitle": "Last 30 days",
+  "statsLine": "{views} views · {orders} orders · {revenue}",
+  "@statsLine": {
+    "placeholders": {
+      "views": {
+        "type": "int"
+      },
+      "orders": {
+        "type": "int"
+      },
+      "revenue": {
+        "type": "String"
+      }
+    }
+  },
+  "statProduct": "Product",
+  "statViews": "Views",
+  "statOrders": "Orders",
+  "statConversion": "Conversion",
+  "statsEmpty": "Views of your products will appear here.",
+  "statsChartLabel": "Views per day",
+  "removeFromList": "Remove from my list",
+  "removedFromList": "Removed from your list",
+  "removeAllCancelled": "Remove all cancelled from my list",
+  "removeAllCancelledConfirm": "Remove all cancelled orders from your list? Kinan keeps its records; they just stop showing here.",
+  "removedCount": "{count} removed from your list",
+  "@removedCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "statementTitle": "Account statement",
+  "statementBody": "A PDF of your sales, Kinan commission, refunds and withdrawals for a period, with your balance.",
+  "periodThisMonth": "This month",
+  "periodLastMonth": "Last month",
+  "periodLast3Months": "Last 3 months",
+  "periodThisYear": "This year",
+  "dateFrom": "From",
+  "dateTo": "To",
+  "downloadPdf": "Download PDF",
+  "statementFailed": "Could not make the statement",
+  "statementDates": "The start date is after the end date",
+  "messages": "Messages",
+  "send": "Send",
+  "you": "You",
+  "writeToCustomer": "Write to the customer",
+  "noOrderMessages": "No messages yet. Customers can write to you about this order.",
+  "editPrices": "Edit prices",
+  "changePrice": "Change price",
+  "prices": "Prices",
+  "markup": "Markup",
+  "applyToAll": "Apply to all",
+  "supplierCost": "Supplier cost",
+  "kinanPrice": "Kinan price",
+  "stock": "Stock",
+  "standardOption": "Standard",
+  "yourPrice": "Your price ({currency})",
+  "@yourPrice": {
+    "placeholders": {
+      "currency": {
+        "type": "String"
+      }
+    }
+  },
+  "marginNote": "Margin is before Kinan’s commission ({pct}% of the profit). Cost uses ¥{rate} = 1 {currency}.",
+  "@marginNote": {
+    "placeholders": {
+      "pct": {
+        "type": "String"
+      },
+      "rate": {
+        "type": "String"
+      },
+      "currency": {
+        "type": "String"
+      }
+    }
+  },
+  "everyOptionNeedsPrice": "Every option needs a price.",
+  "priceAboveKinan": "The price must be higher than the Kinan price ({price})",
+  "@priceAboveKinan": {
+    "placeholders": {
+      "price": {
+        "type": "String"
+      }
+    }
+  },
+  "saveChanges": "Save changes",
+  "pricesUpdated": "Prices updated",
+  "pricesGoLive": "Price changes go live right away. Changing the title, description or photos sends the product back to review.",
+  "refreshCostStock": "Refresh cost and stock",
+  "costStockUpdated": "Cost and stock updated",
+  "editDetailsOnWeb": "Edit title, description and photos on the website",
+  "kinanCatalogTitle": "Kinan catalogue",
+  "catalogIntro": "{count} products ready to sell. You pay the Kinan price only when a customer buys; your profit is your price − the Kinan price − Kinan’s commission. Delivery is added at checkout.",
+  "@catalogIntro": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "searchProducts": "Search products",
+  "search": "Search",
+  "allDepartments": "All departments",
+  "nothingFound": "Nothing found",
+  "catalogEmptyHint": "Try another word or department.",
+  "priceFrom": "(from)",
+  "deliveryDays": "delivery {days} days",
+  "@deliveryDays": {
+    "placeholders": {
+      "days": {
+        "type": "int"
+      }
+    }
+  },
+  "inYourShop": "In your shop",
+  "addToMyShop": "Add to my shop",
+  "addedToShop": "Added to your shop — it is live",
+  "otherStoresSelling": "Other stores selling this product",
+  "youCanStillAdd": "You can still add it and set your own price.",
+  "yourProfit": "Your profit*",
+  "profitNote": "*Before Kinan’s commission: {pct}% of this profit.",
+  "@profitNote": {
+    "placeholders": {
+      "pct": {
+        "type": "String"
+      }
+    }
+  },
+  "deliveryToCustomer": "Delivery to the customer: about {days} days.",
+  "@deliveryToCustomer": {
+    "placeholders": {
+      "days": {
+        "type": "int"
+      }
+    }
+  },
+  "addManually": "Add a product manually",
+  "editProduct": "Edit product",
+  "shopNotActiveForProducts": "Your shop must be approved before adding products.",
+  "photoLinkHttps": "Photo links must start with https://",
+  "upToSixPhotos": "Up to 6 photos",
+  "enterTitle": "Enter a product title",
+  "addOnePhoto": "Add at least one photo",
+  "chooseCategory": "Choose a category",
+  "invalidWeight": "Invalid weight",
+  "enterPriceFor": "Enter a price for {name}",
+  "@enterPriceFor": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "optionNumber": "option {n}",
+  "@optionNumber": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "nameEveryOption": "Give every option a name (e.g. size or colour)",
+  "invalidStock": "Invalid stock",
+  "invalidCost": "Invalid cost",
+  "sentForReview": "Sent to Kinan for review",
+  "saved": "Saved",
+  "aliexpressShipsDirect": "Ships straight from AliExpress to the customer (about {days} days). Cost is in {currency}.",
+  "@aliexpressShipsDirect": {
+    "placeholders": {
+      "days": {
+        "type": "String"
+      },
+      "currency": {
+        "type": "String"
+      }
+    }
+  },
+  "taobaoShipsWarehouse": "Ships to Kinan’s China warehouse, is checked, then sent to the customer with their other items. Cost is in CNY (¥).",
+  "whereFrom": "Where does it come from?",
+  "taobao": "Taobao",
+  "supplierPlatform": "Supplier platform",
+  "aliexpress": "AliExpress",
+  "aliexpressLink": "AliExpress link",
+  "taobaoLink": "Taobao / Tmall link",
+  "supplierLink": "Supplier link",
+  "pasteProductLink": "Paste the product link or share text",
+  "onlyKinanSeesLink": "Only Kinan sees this — we use it to buy the item when it sells.",
+  "titleForCustomers": "Title (shown to customers)",
+  "photos": "Photos",
+  "photosHint": "Up to 6. Use your own photos or ones you have the right to use.",
+  "noPhotosYet": "No photos yet",
+  "removePhoto": "Remove photo",
+  "photoLinkHint": "https://… photo link",
+  "addPhotoLink": "Add photo",
+  "photoRights": "Add a photo link (https). Adding photos from the phone is on the website for now.",
+  "optionsAndPrices": "Options and prices",
+  "optionsHint": "One row per size or colour. Your cost is optional and private — it helps Kinan check your margin.",
+  "addOption": "+ Add option",
+  "category": "Category",
+  "choose": "Choose…",
+  "weightPerItem": "Weight per item (kg)",
+  "weightHint": "Used to price shipping. Leave empty to use 0.5 kg.",
+  "description": "Description",
+  "searchKeywords": "Search keywords",
+  "keywordsHint": "Separate with commas. Customers who search these words find your product.",
+  "arabicTitleDescription": "Arabic title and description (optional)",
+  "arabicHint": "Leave empty and Kinan translates your product into Arabic automatically. Write it yourself for the best result.",
+  "arabicTitle": "Arabic title",
+  "arabicDescription": "Arabic description",
+  "submitForReview": "Submit for review",
+  "kinanReviewsNew": "Kinan reviews new products before customers see them.",
+  "cost": "Cost",
+  "option": "Option",
+  "optional": "(optional)",
+  "optionHint": "e.g. Black / XL",
+  "removeOption": "Remove option",
+  "price": "Price",
+  "optShort": "opt.",
+  "editDetails": "Edit title, description and photos",
+  "slAwaitingPayment": "Awaiting payment",
+  "slPaid": "Paid",
+  "slPreparingYourOrder": "Preparing your order",
+  "slQualityCheck": "Quality check",
+  "slReadyToShip": "Ready to ship",
+  "slShipped": "Shipped",
+  "slDelivered": "Delivered",
+  "slCancelled": "Cancelled",
+  "slRefunded": "Refunded",
+  "slNeedsAttention": "Needs attention",
+  "slKinanIsOrderingIt": "Kinan is ordering it",
+  "slOrderedByKinan": "Ordered by Kinan",
+  "slBeingPrepared": "Being prepared",
+  "slShippedToTheCustomer": "Shipped to the customer",
+  "slKinanIsReplacingTheSupplierOrder": "Kinan is replacing the supplier order",
+  "slToBuyManuallyFromTheSupplier": "To buy manually from the supplier",
+  "slBoughtWaitingForSupplierShipment": "Bought — waiting for supplier shipment",
+  "slSubmitting": "Submitting",
+  "slBeingCreated": "Being created",
+  "slAwaitingSellerPayment": "Awaiting seller payment",
+  "slPaidAwaitingSupplierShipment": "Paid, awaiting supplier shipment",
+  "slShippedToWarehouse": "Shipped to warehouse",
+  "slClosed": "Closed",
+  "slCreationFailed": "Creation failed",
+  "slToOrderOnAliexpress": "To order on AliExpress",
+  "slOrderedPayItOnAliexpress": "Ordered — pay it on AliExpress",
+  "slPaidAliexpressPreparing": "Paid — AliExpress preparing",
+  "slCancelledOnAliexpress": "Cancelled on AliExpress",
+  "slToOrderOnCj": "To order on CJ",
+  "slCreatedOnCjWaitingForPayment": "Created on CJ — waiting for payment",
+  "slPaidCjIsPreparingIt": "Paid — CJ is preparing it",
+  "slCancelledOnCj": "Cancelled on CJ",
+  "slToOrderOnBanggood": "To order on Banggood",
+  "slCreatedOnBanggoodPayItOnBanggoodComApiorderlist": "Created on Banggood — pay it on banggood.com → ApiOrderList",
+  "slPaidBanggoodIsPreparingIt": "Paid — Banggood is preparing it",
+  "slCancelledOnBanggood": "Cancelled on Banggood",
+  "slKinanIsHandlingIt": "Kinan is handling it",
+  "addProduct": "Add product",
+  "importOnWeb": "Import from a supplier link (website)",
+  "orderCost": "cost ¥{cost}",
+  "@orderCost": {
+    "placeholders": {
+      "cost": {
+        "type": "String"
+      }
+    }
+  },
+  "openKinanShop": "Kinan Shop",
+  "@openKinanShop": {
+    "description": "Store icon in the header: opens the Kinan Shop app, or the shop website"
+  },
+  "continueWithGoogle": "Continue with Google",
+  "googleWaiting": "Finish signing in with Google in the browser. You will come back here by yourself.",
+  "orEmail": "Or with email and password",
+  "googleExpired": "Sign-in link expired. Please try again.",
+  "googleNoSeller": "This Google account has no seller account yet. Open a shop on the website first.",
+  "@continueWithGoogle": {
+    "description": "Sign-in: opens Google's sign-in in the browser (Android)"
+  },
+  "kinanCommissionLine": "Kinan commission ({pct}%): {amount}",
+  "netProfitLabel": "Your net profit per sale (estimate)",
+  "@kinanCommissionLine": {
+    "placeholders": {
+      "pct": {
+        "type": "String"
+      },
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "navMore": "More",
+  "orderPrivacyNote": "Warehouse address only — the buyer’s name and address are never shared with you. Supplier parcels go to Kinan’s warehouse."
+}

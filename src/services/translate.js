@@ -60,7 +60,7 @@ async function translatePending(max = 20) {
   if (running || !provider()) return 0;
   running = true; let n = 0;
   try {
-    for (const l of db.listings.all((x) => ['active', 'private'].includes(x.status) && needs(x)).slice(0, max)) {
+    for (const l of db.listings.peek((x) => ['active', 'private'].includes(x.status) && needs(x)).slice(0, max)) {
       try { await translateListing(l.id); n++; } catch (err) { console.warn('[translate]', err.message); break; }
     }
   } finally { running = false; }

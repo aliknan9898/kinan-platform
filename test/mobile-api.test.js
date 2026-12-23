@@ -307,3 +307,27 @@ test('parcels shipped straight from a supplier carry a neutral state', () => {
   assert.strictEqual(pid.directState('AE_PAID'), 'preparing');
   assert.strictEqual(pid.directState('SOMETHING_NEW'), 'ordering');
 });
+
+test('the public account deletion page and authenticated API remain available during Shop maintenance', async () => {
+  const token = await customer('public-deletion@x.com');
+  const control = require('../src/services/appControl');
+  const owner = db.users.find((u) => u.email === 'boss@x.com');
+  control.set({ shop: 'maintenance' }, owner);
+  try {
+    assert.strictEqual((await api('GET', '/shop')).status, 503);
+    const page = await api('GET', '/delete-account');
+    assert.strictEqual(page.status, 200);
+    assert.match(page.body, /<h1[^>]*>Delete your account<\/h1>/);
+    assert.match(page.body, /href="\/privacy#data-deletion"/);
+    assert.strictEqual((await api('GET', '/assets/delete-account.js')).status, 200);
+    assert.match((await api('GET', '/privacy')).body, /href="\/delete-account"/);
+    assert.strictEqual((await api('GET', '/api/buyer/account/delete')).status, 401);
+    const eligibility = await api('GET', '/api/buyer/account/delete', null, token);
+    assert.strictEqual(eligibility.status, 200);
+    assert.strictEqual(eligibility.body.can_delete, true);
+    const deletion = await api('POST', '/api/buyer/account/delete', { confirm: 'DELETE', password: 'buyerpass1' }, null, { Cookie: `sid=${encodeURIComponent(token)}` });
+    assert.deepStrictEqual(deletion, { status: 200, body: { deleted: true } });
+  } finally {
+    control.set({ shop: 'open' }, owner);
+  }
+});

@@ -107,7 +107,7 @@ function body(req) {
 const ID = { order: 'po_[A-Za-z0-9]{6,64}', endpoint: 'pwe_[A-Za-z0-9]{6,64}', product: 'kp_[A-Za-z0-9_]{1,80}', doc: '[a-z_]{4,20}|credit_pr_[A-Za-z0-9]{6,64}' };
 /** Non-200 answers are wrapped as { $status, body, replayed?, location? } so a resource's own `status` field is never mistaken for one. */
 const created = (r, location) => ({ $status: r.status, body: r.body, replayed: r.replayed, location: r.replayed ? undefined : location });
-const F = () => require('./fulfilment'); const W = () => require('./webhooks'); const D = () => require('./documents');
+const F = () => require('./fulfilment'); const W = () => require('./webhooks'); const D = () => require('./documents'); const S = () => require('./selections');
 const ROUTES = [
   ['GET', '/me', null, ({ ctx }) => ({
     environment: ctx.env, organization: { id: ctx.org.id, name: ctx.org.name }, store: { id: ctx.store.id, name: ctx.store.name, platform: ctx.store.platform },
@@ -117,6 +117,11 @@ const ROUTES = [
   ['GET', '/catalog/products', 'catalog:read', ({ ctx, url }) => catalog.snapshot(ctx, marketLocale(ctx, url))],
   ['GET', `/catalog/products/(${ID.product})`, 'catalog:read', ({ ctx, url, params }) => catalog.product(ctx, params[0], marketLocale(ctx, url))],
   ['GET', '/catalog/changes', 'catalog:read', ({ ctx, url }) => catalog.changes(ctx, marketLocale(ctx, url))],
+  // "My products": pick KINAN products by id or by link, list them, export a CSV for the store's own platform
+  ['GET', '/selections', 'catalog:read', ({ ctx, url }) => S().list(ctx, { market: url.searchParams.get('market'), locale: url.searchParams.get('locale') || 'en' })],
+  ['POST', '/selections', 'catalog:read', async ({ ctx, req }) => S().add(ctx, await body(req))],
+  ['GET', '/selections/export', 'catalog:read', ({ ctx, url }) => S().exportCsv(ctx, url)],
+  ['DELETE', `/selections/(${ID.product})`, 'catalog:read', ({ ctx, params }) => S().remove(ctx, params[0])],
   ['POST', '/quotes', 'quotes:write', async ({ ctx, req }) => ({ $status: 201, body: await ordering().createQuote(ctx, await body(req)) })],
   ['POST', '/orders', 'orders:write', async ({ ctx, req, idem }) => { const r = await ordering().createOrder(ctx, await body(req), idem); return created(r, r.body.links?.self); }],
   ['GET', '/orders', 'orders:read', ({ ctx, url }) => ordering().listOrders(ctx, { limit: url.searchParams.get('limit'), cursor: url.searchParams.get('cursor'), external_order_ref: url.searchParams.get('external_order_ref') })],
@@ -167,6 +172,10 @@ async function handle(req, res, p, url) {
     if (r && r.pdf) {
       res.writeHead(200, { 'Content-Type': 'application/pdf', 'Content-Disposition': `attachment; filename="${r.pdf.name}"`, 'X-Request-Id': rid, 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff' });
       res.end(r.pdf.body); return true;
+    }
+    if (r && r.csv) {
+      res.writeHead(200, { 'Content-Type': 'text/csv; charset=utf-8', 'Content-Disposition': `attachment; filename="${r.csv.name}"`, 'X-Request-Id': rid, 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff' });
+      res.end('\ufeff' + r.csv.body); return true;
     }
     if (r && r.$status) return sendTrue(res, r.$status, r.body, rid, { ...(r.replayed ? { 'Idempotent-Replayed': 'true' } : {}), ...(r.location ? { Location: r.location } : {}) });
     send(res, 200, r, rid);

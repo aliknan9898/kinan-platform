@@ -32,9 +32,10 @@ test('Kinan picks the warehouse: EU address → Spain, UK → cheapest (China)',
   assert.strictEqual(SF.pick(l, red, 'DE').mp_sku_id, 'R-ES');
   assert.strictEqual(SF.pick(l, red, 'GB').mp_sku_id, 'R-CN');
   assert.strictEqual(SF.pick(l, l.skus[2], 'MT').mp_sku_id, 'B-CN'); // blue only in China
-  // no EU import duty when it leaves from Spain; duty when it leaves from China
-  assert.strictEqual(L.importCharges([{ listing_id: l.id, mp_sku_id: 'R-CN', qty: 1 }], 'MT').fee, 0);
-  assert.ok(L.importCharges([{ listing_id: l.id, mp_sku_id: 'B-CN', qty: 1 }], 'MT').fee > 0);
+  // Kinan's own product: duty and tax are in the price — no EU import duty when it leaves from Spain, duty from China
+  assert.strictEqual(L.importCharges([{ listing_id: l.id, mp_sku_id: 'B-CN', qty: 1 }], 'MT').fee, 0, 'nothing added at checkout');
+  assert.strictEqual(L.consolidate([{ listing: l, sku: l.skus[1], qty: 1 }], 'MT').parcels[0].mode, 'free');
+  assert.strictEqual(L.consolidate([{ listing: l, sku: l.skus[2], qty: 1 }], 'MT').parcels[0].mode, 'flat');
 });
 
 test('every warehouse copy of an option has the same price (the dearer one), so the margin holds', () => {

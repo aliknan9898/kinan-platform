@@ -83,7 +83,7 @@ function dashboard({ days = 30 } = {}) {
     per.set(l.listing_id, p);
   }
   const everSold = new Set(); for (const o of sold) for (const l of o.lines) if (l.seller_id === kinan.id) everSold.add(l.listing_id);
-  const mine = db.listings.all((l) => l.seller_id === kinan.id);
+  const mine = db.listings.peek((l) => l.seller_id === kinan.id); // read-only: mapped to new rows below
   const products = mine.map((l) => {
     const sk = (l.skus || []); const cheapest = [...sk].sort((a, b) => a.price - b.price)[0] || {};
     const price = Number(cheapest.price || 0); const cost = Number(cheapest.cost_sale || 0);
@@ -138,8 +138,8 @@ function dashboard({ days = 30 } = {}) {
     const lastSale = led.filter((x) => x.seller_id === s.id).map((x) => db.orders.get(x.order_id)?.paid_at || 0).sort((a, b) => b - a)[0] || null;
     const owner = s.user_id ? db.users.get(s.user_id) : null;
     return { id: s.id, shop_name: s.shop_name, status: s.status, verification: s.kyc?.state || null, email: owner?.email || null, created_at: s.created_at,
-      products: db.listings.all((l) => l.seller_id === s.id && l.status === 'active').length,
-      pending_products: db.listings.all((l) => l.seller_id === s.id && l.status === 'pending_review').length,
+      products: db.listings.peek((l) => l.seller_id === s.id && l.status === 'active').length,
+      pending_products: db.listings.peek((l) => l.seller_id === s.id && l.status === 'pending_review').length,
       orders: new Set(myLed.map((x) => x.order_id)).size, sales: money(myLed.reduce((a, x) => a + Number(x.gross || 0), 0)),
       commission: money(myLed.reduce((a, x) => a + Number(x.commission || 0), 0)), commission_pct: s.commission_pct, last_sale: lastSale,
       terms_ok: s.terms?.version === require('../auth').SELLER_TERMS_VERSION, ebay: s.ebay?.mode || null };

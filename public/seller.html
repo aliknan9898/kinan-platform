@@ -1,6 +1,6 @@
 <!doctype html>
 <!-- Copyright (c) 2026 Ali Almadhoun Mohammed Kinan. All rights reserved. Proprietary — see LICENSE. -->
-<html lang="en">
+<html lang="en" dir="ltr" data-langs="en ar">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
@@ -17,8 +17,9 @@
 <link rel="stylesheet" href="/assets/kinan.css">
 <style>
   /* Seller Center wears the colours of its app icon: deep blue with the Kinan marigold dot (the shop stays green) */
-  :root { --jade: #4b319b; --jade-ink: #ffffff; --jade-soft: #eee9fb; --logo: #4b319b; --nav: #2b2050; --nav-ink: #ffffff; --nav-muted: #cfc6ee; }
-  :root[data-theme="dark"] { --jade: #b3a1f5; --jade-ink: #1a1033; --jade-soft: #2a2150; --logo: #4b319b; --nav: #1d1638; --nav-ink: #ffffff; --nav-muted: #c4b9ea; }
+  /* Design tokens v2 (color.app.seller): purple #48278C; dark text #b399ec on soft #23193b */
+  :root { --jade: #48278C; --jade-text: #48278C; --on-jade: #ffffff; --jade-ink: #ffffff; --jade-soft: #f1ecfa; --logo: #48278C; --nav: #2e185c; --nav-ink: #ffffff; --nav-muted: #d3c6f0; }
+  :root[data-theme="dark"] { --jade: #b399ec; --jade-text: #b399ec; --on-jade: #1a1033; --jade-ink: #1a1033; --jade-soft: #23193b; --logo: #48278C; --nav: #1a1033; --nav-ink: #ffffff; --nav-muted: #c4b5ea; }
   .kyc { max-width: 720px; margin: 0 auto; padding: 18px 16px 60px; display: grid; gap: 16px; }
   .kyc .top { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
   .kyc .steps { display: flex; gap: 6px; flex-wrap: wrap; }
@@ -27,6 +28,9 @@
   .kyc h3 i { font-style: normal; width: 26px; height: 26px; border-radius: 50%; display: inline-grid; place-items: center; background: var(--jade); color: #fff; font-size: 14px; }
   .kyc .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
   @media (max-width: 560px) { .kyc .grid-2 { grid-template-columns: 1fr; } }
+  .passscan { border: 1.5px solid color-mix(in srgb, var(--jade) 35%, var(--line)); background: color-mix(in srgb, var(--jade) 6%, var(--surface)); }
+  .kyc .filled { border-color: var(--jade); background: color-mix(in srgb, var(--jade) 7%, var(--surface)); }
+  #passbtn.busy { opacity: .6; pointer-events: none; }
   .docbox { border: 1.5px dashed var(--line); border-radius: var(--r-md); padding: 12px; display: grid; gap: 8px; justify-items: start; }
   .docbox img { max-width: 100%; max-height: 180px; border-radius: 10px; object-fit: contain; background: var(--chip, #f1f3f7); }
   .cam { position: relative; width: 100%; max-width: 360px; aspect-ratio: 3 / 4; border-radius: 18px; overflow: hidden; background: #111; }
@@ -51,24 +55,66 @@
   @media (max-width: 760px) { .payflow { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); } }
   .attn-list { list-style: none; margin: 8px 0 0; padding: 0; display: grid; }
   .attn-list a { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 11px 4px; border-top: 1px solid var(--line); text-decoration: none; color: inherit; font-weight: 600; font-size: 14px; }
-  .attn-list a:hover { color: var(--jade); }
+  .attn-list a:hover { color: var(--jade-text); }
   .side .foot { margin-top: auto; display: grid; gap: 8px; }
   .ocard { display: grid; gap: 10px; padding: 14px 0; border-bottom: 1px solid var(--line); min-width: 0; }
+  details.ocard > summary { list-style: none; cursor: pointer; display: grid; gap: 6px; min-height: 44px; }
+  details.ocard > summary::-webkit-details-marker { display: none; }
+  details.ocard > summary .ochev { transition: transform .15s; color: var(--muted); flex: none; }
+  details.ocard[open] > summary .ochev { transform: rotate(180deg); }
+  details.ocard .obody { display: grid; gap: 10px; margin-top: 10px; }
+  .osum { display: flex; align-items: center; gap: 8px; min-width: 0; font-size: 14px; }
+  .osum .ot { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; flex: 1; }
+  .ocancelled > summary { cursor: pointer; padding: 6px 0; }
   .ocard:last-child { border-bottom: 0; }
+  /* Order cards: small product photo + name first, compact #reference, and a select-to-remove mode for cancelled orders */
+  .ohead.oh2 { align-items: center; }
+  .ohead .omain { display: flex; gap: 10px; align-items: center; min-width: 0; flex: 1; }
+  .othumb { flex: none; width: 48px; height: 48px; border-radius: 10px; overflow: hidden; background: var(--chip); display: grid; place-items: center; }
+  .othumb img { width: 100%; height: 100%; object-fit: cover; }
+  .otitle { font-weight: 600; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; line-height: 1.3; }
+  .oref { font-size: 12px; }
+  .ocheck { display: none; flex: none; }
+  .ocheck input { width: 20px; height: 20px; accent-color: var(--jade); }
+  .oselecting .ocheck { display: flex; }
+  .oselecting details.ocard:not([data-hide="1"]) { opacity: .45; }
+  .oselecting #ohideall { display: none; }
+  .oselbar { position: sticky; bottom: calc(env(safe-area-inset-bottom, 0px) + 76px); z-index: 5; display: flex; gap: 8px; align-items: center; justify-content: space-between; flex-wrap: wrap; padding: 10px 12px; margin: 10px 0; border: 1px solid var(--line); border-radius: 12px; background: var(--card, var(--bg)); box-shadow: 0 6px 20px rgba(0,0,0,.18); }
   .ohead { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; }
   .oamt { display: grid; justify-items: end; gap: 2px; text-align: end; font-size: 16px; }
   .olines { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; font-size: 14px; }
   .olines li { display: flex; gap: 6px; min-width: 0; } .olines li > span:last-child { min-width: 0; overflow-wrap: anywhere; }
   .olines .qty { flex: none; font-weight: 700; color: var(--ink-2); }
   .opills { gap: 6px; }
-  .otrack { display: grid; gap: 2px; } .otrack .trk { font-variant-numeric: tabular-nums; word-break: break-all; }
+  .otrack { display: grid; gap: 2px; } .otrack bdi.trk { font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+  .otrack .jrny > div, .otrack .jrny-ev { min-width: 0; overflow-wrap: anywhere; }
   .oacts { gap: 8px; flex-wrap: wrap; } .oacts .btn { flex: 1 1 auto; }
   @media (min-width: 761px) { .oacts .btn { flex: 0 0 auto; } }
   .mtop .row { flex-wrap: nowrap; min-width: 0; }
   .mtop .row a.btn { max-width: 38vw; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; display: inline-block; }
+  /* Store icon (the same one shop.html uses for Seller Center): opens Kinan Shop */
+  .shopbtn { display: inline-grid; place-items: center; width: 40px; height: 40px; border-radius: 50%; color: var(--jade-text); text-decoration: none; flex: none; }
+  .shopbtn:hover { background: var(--chip); }
+  .shopbtn svg { width: 22px; height: 22px; }
+  .side .shopbtn { color: var(--nav-ink); width: auto; height: auto; border-radius: 10px; display: inline-flex; gap: 8px; padding: 6px 8px; font-size: 14px; justify-self: start; }
+  .side .shopbtn:hover { background: rgba(255,255,255,.1); }
   .mtop { position: sticky; top: 0; z-index: 20; display: flex; align-items: center; justify-content: space-between; padding: 10px 16px; background: var(--surface); border-bottom: 1px solid var(--line); }
   .content { padding: 22px clamp(16px, 3vw, 36px) 40px; max-width: 1120px; width: 100%; min-width: 0; display: grid; grid-template-columns: minmax(0, 1fr); gap: 20px; align-content: start; }
   .head { display: flex; justify-content: space-between; align-items: end; gap: 12px; flex-wrap: wrap; }
+  .seller-settings { max-width: 640px; }
+  .settings-group { padding: 0; min-width: 0; }
+  .settings-group > summary { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 16px 18px; cursor: pointer; list-style: none; }
+  .settings-group > summary::-webkit-details-marker { display: none; }
+  .settings-group > summary::after { content: ''; width: 7px; height: 7px; flex: none; border: solid var(--ink-2); border-width: 0 2px 2px 0; transform: rotate(45deg); margin-inline-end: 4px; }
+  .settings-group[open] > summary::after { transform: rotate(225deg); }
+  .settings-content { padding: 0 18px 18px; min-width: 0; }
+  .settings-content .langpick { grid-template-columns: repeat(auto-fit, minmax(min(150px, 100%), 1fr)); }
+  .seller-cover-preview { aspect-ratio: 4 / 1; background: var(--chip); border-radius: var(--r-md); overflow: hidden; display: grid; place-items: center; }
+  .seller-cover-preview img { width: 100%; height: 100%; object-fit: cover; }
+  .store-section-row { border: 1px solid var(--line); border-radius: var(--r-md); padding: 10px 12px; }
+  .seller-settings button[hidden] { display: none; }
+  .settings-signout { justify-self: start; }
+
   .kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 12px; }
   .kpi { background: var(--surface); border: 1px solid var(--line); border-radius: var(--r-lg); padding: 14px 16px; display: grid; gap: 2px; text-decoration: none; color: inherit; }
   .kpi b { font: 700 26px var(--font-display); font-variant-numeric: tabular-nums; }
@@ -110,11 +156,21 @@
   .preview-card .tag { position: absolute; inset-inline-start: 10px; bottom: 10px; }
   .vrow { display: grid; grid-template-columns: 2fr 1fr 1fr 1fr auto; gap: 8px; align-items: end; padding-bottom: 8px; border-bottom: 1px solid var(--line); }
   @media (max-width: 600px) { .vrow { grid-template-columns: 1fr 1fr 1fr auto; } .vrow .vname { grid-column: 1 / -1; } }
-  .ebaycta { display: flex; align-items: center; gap: 14px; text-decoration: none; color: inherit; margin-bottom: 14px; max-width: 1100px; border: 1.5px solid var(--jade, #0e7c66); }
-  .ebaycta > div { flex: 1; } .ebayico { width: 46px; height: 46px; background: linear-gradient(135deg, var(--jade, #4b319b), #13245a); color: #fff; font-size: 14px; font-weight: 800; letter-spacing: -.2px; position: relative; box-shadow: 0 4px 12px rgba(14,124,102,.25); }
-  .ebayico::after { content: ""; position: absolute; top: 5px; inset-inline-end: 5px; width: 7px; height: 7px; border-radius: 50%; background: #f4b400; }
+  .ebaycta { display: flex; align-items: center; flex-wrap: wrap; gap: 12px; text-decoration: none; color: inherit; }
+  .ebaycta > div { flex: 1; } .ebayico { width: 46px; height: 46px; background: linear-gradient(135deg, var(--jade, #48278C), #2e185c); color: #fff; font-size: 14px; font-weight: 800; letter-spacing: -.2px; position: relative; box-shadow: 0 4px 12px rgba(14,124,102,.25); }
+  .ebayico::after { content: ""; position: absolute; top: 5px; inset-inline-end: 5px; width: 7px; height: 7px; border-radius: 50%; background: #ffbd00; }
   .ebayico.img { background: #fff; border: 1px solid var(--line); box-shadow: none; padding: 5px; } .ebayico.img::after { display: none; } .ebayico img { width: 100%; height: 100%; object-fit: contain; }
-  .srcgrid { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 12px; align-items: start; max-width: 1100px; }
+  .product-source-box { max-width: 720px; min-width: 0; grid-template-columns: minmax(0, 1fr); overflow-wrap: anywhere; }
+  #product-tools > summary { cursor: pointer; font-weight: 650; }
+  .product-tool-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 210px), 1fr)); gap: 8px; }
+  .product-tool { display: flex; align-items: center; gap: 10px; min-height: 61px; padding: 8px 10px; width: 100%; text-align: start; white-space: normal; }
+  .product-tool[aria-expanded="true"] { border-color: var(--jade); background: var(--jade-soft); }
+  .product-tool-mark { position: relative; display: grid; place-items: center; flex: 0 0 38px; height: 38px; color: var(--ink); background: var(--chip); border-radius: 8px; overflow: hidden; }
+  .product-tool-mark img { position: absolute; inset: 0; width: 100%; height: 100%; padding: 4px; background: #fff; object-fit: contain; }
+  .product-tool-copy { min-width: 0; display: grid; gap: 2px; }
+  .product-source-box [data-product-source][hidden] { display: none; }
+  .product-source-box.link-import [data-product-source] > form > label,
+  .product-source-box.link-import [data-product-source] > form > button { display: none; }
   .srchead { display: flex; gap: 12px; align-items: flex-start; }
   .srcico { flex: none; width: 40px; height: 40px; border-radius: 12px; display: grid; place-items: center; font-weight: 800; color: #fff; }
   .srcico.tb { background: #ff5000; } .srcico.ae { background: #e62e04; font-size: 14px; } .srcico.mn { background: var(--jade); }
@@ -130,15 +186,15 @@
 <script src="/assets/common.js"></script>
 <script>
 // The platform owner has full access to every app: act as this app's role
-const asMe = (u) => (u && u.owner ? { ...u, role: 'seller' } : u);
+const asMe = (u) => (u && (u.owner || u.role === 'kinan_store') ? { ...u, role: 'seller' } : u); // the owner and Kinan store staff use the Kinan store
 const { $, $$, esc, money, num, date, plain, api, toast, ICONS, pill } = K;
 K.offerInstall({ name: 'Kinan Seller', icon: '/assets/icon-seller-192.png' });
 let me = null, shop = null, cfg = { currency: 'usd', cny_rate: 7.2 };
 let draft = null; // product being imported or edited
 
-const PRODUCT_STATUS = { pending_review: ['In review', 'warn'], active: ['Live', 'ok'], paused: ['Paused', ''], rejected: ['Needs changes', 'bad'], unavailable: ['Unavailable on Taobao', 'bad'] };
+const PRODUCT_STATUS = { pending_review: ['In review', 'warn'], active: ['Live', 'ok'], paused: ['Paused', ''], rejected: ['Needs changes', 'bad'], unavailable: ['Unavailable from supplier', 'bad'] };
 const PO_STATUS_CLS = (s) => /WAIT_BUYER_P/.test(s) ? 'warn' : /CREATE_FAILED|TRADE_CLOSED/.test(s) ? 'bad' : 'ok';
-const NAV = [['#/', 'Dashboard', ICONS.home], ['#/products', 'Products', ICONS.shop], ['#/add', 'Add product', ICONS.plus], ['#/orders', 'Orders', ICONS.box], ['#/earnings', 'Earnings', ICONS.wallet], ['#/ebay', 'eBay', ICONS.tag || ICONS.shop], ['#/settings', 'Account', ICONS.user]];
+const NAV = [['#/', 'Dashboard', ICONS.home], ['#/products', 'Products', ICONS.shop], ['#/add', 'Add product', ICONS.plus], ['#/orders', 'Orders', ICONS.box], ['#/earnings', 'Earnings', ICONS.wallet], ['#/settings', 'Account', ICONS.user]];
 
 function variantLabel(props) {
   if (!props) return 'Standard';
@@ -150,25 +206,28 @@ function marginPct(price, cny) { const c = costInSale(cny); return price > 0 ? M
 const marginCls = (m) => m === null ? '' : m < 10 ? 'bad' : m < 25 ? 'warn' : 'ok';
 
 // ---------- shell ----------
+// The store icon shop.html shows for Seller Center; here it goes the other way, to Kinan Shop.
+const SHOP_ICON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.5 9.5 5 4.5h14l1.5 5"/><path d="M3.5 9.5a2.8 2.8 0 0 0 5.6 0 2.9 2.9 0 0 0 5.8 0 2.8 2.8 0 0 0 5.6 0"/><path d="M5 12v7.5h14V12"/><path d="M10 19.5v-4.5h4v4.5"/></svg>';
 function shell() {
   const h = location.hash || '#/';
   const isOn = (href) => href === '#/' ? h === '#/' || h === '#' : h.startsWith(href);
   $('#app').innerHTML = `<div class="shell">
     <aside class="side desk-only">${K.brand('Seller Center')}
       <nav>${NAV.map(([href, t, ic]) => `<a href="${href}" class="${isOn(href) ? 'on' : ''}">${ic}${t}</a>`).join('')}</nav>
-      <div class="foot"><div class="small"><b>${esc(shop?.shop_name || '')}</b><div class="muted">${esc(me.email)}</div></div><div class="row">${KinanTheme.button('btn ghost sm')}<button class="btn ghost sm" data-out>Sign out</button></div></div>
+      <div class="foot"><a class="shopbtn" href="/shop" id="nav-shop-side" title="${esc(KinanLang.t('Kinan Shop'))}">${SHOP_ICON}<span>${esc(KinanLang.t('Kinan Shop'))}</span></a><div class="small"><b>${esc(shop?.shop_name || '')}</b><div class="muted">${esc(me.email)}</div></div><div class="row"><button class="btn ghost sm" data-out>Sign out</button></div></div>
     </aside>
-    <div><div class="mtop mob-only">${K.brand('Seller')}<span class="row" style="gap:6px">${KinanTheme.button('btn sm ghost')}<a class="btn sm quiet" href="#/settings">${esc((shop?.shop_name || '').slice(0, 18))}</a></span></div>
-    <main class="content" id="view"></main>${K.footer(cfg.operator?.name)}</div></div>
-    <nav class="tabbar">${NAV.filter(([href]) => href !== '#/ebay').map(([href, t, ic]) => `<a href="${href}" class="${isOn(href) ? 'on' : ''}">${ic}${t === 'Add product' ? 'Add' : t}</a>`).join('')}</nav>`;
+    <div><div class="mtop mob-only">${K.brand('Seller')}<span class="row" style="gap:6px"><a class="shopbtn" href="/shop" id="nav-shop" aria-label="${esc(KinanLang.t('Kinan Shop'))}" title="${esc(KinanLang.t('Kinan Shop'))}">${SHOP_ICON}</a><a class="btn sm quiet" href="#/settings">${esc((shop?.shop_name || '').slice(0, 18))}</a></span></div>
+    <main class="content" id="view"></main>${K.footer(cfg.operator)}</div></div>
+    <nav class="tabbar">${NAV.map(([href, t, ic]) => `<a href="${href}" class="${isOn(href) ? 'on' : ''}">${ic}${t === 'Add product' ? 'Add' : t}</a>`).join('')}</nav>`;
   document.body.classList.add('has-tabbar');
   $$('[data-out]').forEach((b) => b.onclick = signOut);
 }
 async function signOut() { await api('/api/auth/logout', 'POST').catch(() => {}); me = null; shop = null; authScreen(); }
 
-const routes = [[/^#\/?$/, dashboard], [/^#\/products$/, products], [/^#\/add$/, addStart], [/^#\/catalog(?:\?(.*))?$/, catalogPage], [/^#\/edit\/([\w-]+)$/, editProduct], [/^#\/review$/, editorScreen], [/^#\/manual(?:\/([\w-]+)|\?(ae))?$/, manualForm], [/^#\/orders$/, orders], [/^#\/earnings$/, earnings], [/^#\/ebay$/, ebayPage], [/^#\/settings$/, settings]];
+const routes = [[/^#\/?$/, dashboard], [/^#\/products$/, products], [/^#\/add$/, addStart], [/^#\/catalog(?:\?(.*))?$/, catalogPage], [/^#\/edit\/([\w-]+)$/, editProduct], [/^#\/review$/, editorScreen], [/^#\/manual(?:\/([\w-]+)|\?(ae|link))?$/, manualForm], [/^#\/orders$/, orders], [/^#\/earnings$/, earnings], [/^#\/settings$/, settings]];
 async function route() {
   if (!me) return;
+  if (me.must_change_password) return newPasswordScreen();
   if (shop && shop.terms_ok === false) return termsScreen();
   if (needsVerification()) { try { await verifyScreen(); } catch (e) { $('#app').innerHTML = `<div class="kyc"><div class="empty"><h3>Couldn’t load this page</h3><p>${esc(e.message)}</p><button class="btn ghost" onclick="route()">Try again</button></div></div>`; } return; }
   shell();
@@ -181,6 +240,23 @@ async function route() {
 }
 window.addEventListener('hashchange', route);
 const refreshShop = async () => { shop = await api('/api/seller/me'); };
+/** Shops created by the company start with a temporary password: the first sign-in asks for a new one. */
+function newPasswordScreen() {
+  $('#app').innerHTML = `<div class="kyc"><section class="panel stack" style="max-width:440px;margin:40px auto">
+    <h2>Choose your own password</h2><p class="muted">You signed in with a temporary password. Choose a new one (at least 10 characters) to open your shop.</p>
+    <form id="npf" class="stack" autocomplete="off">
+      <label class="field">Temporary password<input name="current" type="password" required autocomplete="current-password"></label>
+      <label class="field">New password<input name="password" type="password" required minlength="10" autocomplete="new-password"></label>
+      <label class="field">New password again<input name="again" type="password" required minlength="10" autocomplete="new-password"></label>
+      <div class="small error" id="nperr" role="alert"></div>
+      <button class="btn">Save and continue</button></form></section></div>`;
+  $('#npf').onsubmit = async (e) => {
+    e.preventDefault(); const f = e.target; const err = $('#nperr'); err.textContent = '';
+    if (f.password.value !== f.again.value) { err.textContent = KinanLang.t('The two new passwords are not the same'); return; }
+    try { await api('/api/seller/password', 'POST', { current: f.current.value, password: f.password.value }); me = { ...me, must_change_password: false }; await refreshShop(); route(); toast('Password saved'); }
+    catch (x) { err.textContent = x.message; }
+  };
+}
 const NEXT_KEY = 'kinan_seller_next';
 function rememberNext(h) { try { localStorage.setItem(NEXT_KEY, JSON.stringify({ h, at: Date.now() })); } catch { /* private mode */ } }
 /** After signing in: go to the page the person was opening (saved less than 30 minutes ago). */
@@ -192,7 +268,8 @@ function takeNext() {
 }
 
 function approvalBanner() {
-  if (shop.status === 'pending') return `<div class="banner"><div><b>Your shop is waiting for approval</b><div class="small">Kinan reviews new sellers before they can publish. Meanwhile, connect your Taobao account and prepare products.</div></div></div>`;
+  if (shop.status === 'pending') return `<div class="banner"><div><b>Your shop is waiting for approval</b><div class="small">Kinan reviews new sellers before they can publish. Meanwhile, connect your supplier account and prepare products.</div></div></div>`;
+  if (shop.status === 'paused') return `<div class="banner" style="background:color-mix(in srgb,var(--warn) 12%,var(--surface))"><div><b>Your shop is paused</b><div class="small">Kinan has switched your shop off for now: your products are hidden from buyers. Your orders and earnings are safe. Contact Kinan support to switch it back on.</div></div></div>`;
   if (shop.status === 'suspended') return `<div class="banner" style="background:color-mix(in srgb,var(--bad) 10%,var(--surface))"><div><b>Your shop is suspended</b><div class="small">Your products are hidden from buyers. Contact Kinan support for details.</div></div></div>`;
   return '';
 }
@@ -202,8 +279,8 @@ function taobaoCard() {
   if (cfg.taobao_kinan) return '';
   // Connected: nothing to show, unless the authorization is about to expire
   if (t.connected && !t.needs_reauth_soon) return '';
-  if (t.connected) return `<div class="banner ok"><div><b>Taobao account connected</b><div class="small">${t.account ? esc(t.account) + ' · ' : ''}Orders are bought from this account.${t.needs_reauth_soon ? ' <span class="warn">Authorization expires soon — reconnect to keep orders flowing.</span>' : ''}</div></div>${t.needs_reauth_soon ? '<button class="btn sm" data-connect>Reconnect</button>' : ''}</div>`;
-  return `<div class="banner"><div><b>Connect your Taobao account</b><div class="small">You need a Taobao Distribution Platform account to import products. Kinan buys each order from your account and ships it to our China warehouse.</div></div><button class="btn" data-connect>Connect Taobao</button></div>`;
+  if (t.connected) return `<div class="banner ok"><div><b>Supplier account connected</b><div class="small">${t.account ? esc(K.supplierCopy(t.account)) + ' · ' : ''}Orders are bought from this account.${t.needs_reauth_soon ? ' <span class="warn">Authorization expires soon — reconnect to keep orders flowing.</span>' : ''}</div></div>${t.needs_reauth_soon ? '<button class="btn sm" data-connect>Reconnect</button>' : ''}</div>`;
+  return `<div class="banner"><div><b>Connect your supplier account</b><div class="small">You need a supplier distribution account to import products. Kinan buys each order from your account and ships it to our China warehouse.</div></div><button class="btn" data-connect>Connect supplier</button></div>`;
 }
 function wireConnect() {
   $$('[data-connect]').forEach((b) => b.onclick = async () => {
@@ -217,45 +294,48 @@ function wireConnect() {
 async function dashboard() {
   const v = $('#view');
   v.innerHTML = '<div class="skeleton" style="height:120px"></div>';
-  const [prods, ords, earn] = await Promise.all([api('/api/seller/products'), api('/api/seller/orders'), api('/api/seller/earnings')]);
-  const count = (s) => prods.filter((p) => p.status === s).length;
-  const toPay = cfg.taobao_kinan ? [] : ords.filter((o) => o.purchase && /WAIT_BUYER_P/.test(o.purchase.status));
+  const summary = await api('/api/seller/dashboard');
+  const { recent: ords, earnings: earn, counts } = summary;
+  const count = (status) => counts[status] || 0;
+  const toPay = cfg.taobao_kinan ? 0 : summary.awaiting;
   v.innerHTML = `<div class="head"><div><h1>Hello, ${esc(shop.shop_name)}</h1><p class="muted">Here’s what needs your attention today.</p></div><a class="btn" href="#/add">Add product</a></div>
     ${approvalBanner()}${taobaoCard()}
-    ${toPay.length ? `<div class="banner" style="background:color-mix(in srgb,var(--bad) 9%,var(--surface))"><div><b>${toPay.length} order${toPay.length > 1 ? 's' : ''} waiting for your payment to Taobao</b><div class="small">Unpaid purchase orders are closed by Taobao at the deadline and the buyer is refunded.</div></div><a class="btn" href="#/orders">Pay now</a></div>` : ''}
+    ${toPay ? `<div class="banner" style="background:color-mix(in srgb,var(--bad) 9%,var(--surface))"><div><b>${toPay} order${toPay > 1 ? 's' : ''} waiting for your supplier payment</b><div class="small">Unpaid purchase orders are closed by the supplier at the deadline and the buyer is refunded.</div></div><a class="btn" href="#/orders">Pay now</a></div>` : ''}
     <div class="kpis">
-      <a class="kpi" href="#/ebay"><span>Sell on eBay</span><b>🏷</b></a>
       <a class="kpi" href="#/products"><span>Live products</span><b>${count('active')}</b></a>
       <a class="kpi" href="#/products"><span>In review</span><b>${count('pending_review')}</b></a>
       <a class="kpi" href="#/products"><span>Needs changes</span><b class="${count('rejected') ? 'bad' : ''}">${count('rejected')}</b></a>
-      <a class="kpi" href="#/orders"><span>Orders</span><b>${ords.length}</b></a>
-      <a class="kpi" href="#/earnings"><span>Available to pay out</span><b>${money(earn.payable, earn.currency)}</b></a>
+      <a class="kpi" href="#/orders"><span>Orders</span><b>${summary.orderCount}</b></a>
+      <a class="kpi" href="#/earnings"><span>Available to pay out</span><b>${money(earn.available, earn.currency)}</b></a>
       <a class="kpi" href="#/earnings"><span>On the way</span><b>${money(earn.pending, earn.currency)}</b></a>
     </div>
-    ${attentionPanel(prods, ords, earn, toPay)}
+    ${attentionPanel(summary, toPay)}
     <section class="panel" id="stats"></section>
     <section class="panel"><div class="row between" style="margin-bottom:6px"><h2>Recent orders</h2><a class="muted" href="#/orders">See all</a></div>
       ${ords.slice(0, 5).map(orderRow).join('') || '<div class="empty" style="padding:24px"><p>No orders yet. Once buyers order your products, they appear here.</p></div>'}</section>`;
   wireConnect(); wireOrderActions();
   api('/api/seller/stats').then((st) => {
     const days = Object.keys(st.per_day).sort(); const max = Math.max(1, ...Object.values(st.per_day));
-    $('#stats').innerHTML = `<div class="row between"><h2>Last 30 days</h2><span class="muted small">${st.views} views · ${st.orders} orders · ${money(st.revenue, st.currency)}</span></div>
+    // Sales against the 30 days before; shown only when there is something to compare with
+    const change = Number(st.revenue_prev) > 0 ? Math.round(((Number(st.revenue) - Number(st.revenue_prev)) / Number(st.revenue_prev)) * 1000) / 10 : null;
+    const trend = change === null ? '' : `<span class="pill ${change >= 0 ? 'ok' : 'bad'} trend" dir="ltr">${change > 0 ? '+' : ''}${change.toFixed(1)}%</span> <span class="muted small">${esc(KinanLang.t('vs the previous 30 days'))}</span>`;
+    $('#stats').innerHTML = `<div class="row between"><h2>Last 30 days</h2><span class="muted small">${st.views} views · ${st.orders} orders · ${money(st.revenue, st.currency)}</span></div>${trend ? `<p class="row" style="gap:6px;margin:4px 0 0">${trend}</p>` : ''}
       ${days.length ? `<div style="display:flex;align-items:flex-end;gap:2px;height:60px;margin:10px 0" aria-label="Views per day">${days.map((d) => `<span title="${d}: ${st.per_day[d]}" style="flex:1;background:var(--jade);opacity:.75;border-radius:3px 3px 0 0;height:${Math.max(4, (st.per_day[d] / max) * 100)}%"></span>`).join('')}</div>` : ''}
       ${st.products.length ? `<div class="scroll"><table><thead><tr><th>Product</th><th>Views</th><th>Orders</th><th>Conversion</th></tr></thead><tbody>${st.products.slice(0, 10).map((p) => `<tr><td>${esc(p.title.slice(0, 60))}</td><td>${p.views}</td><td>${p.orders}</td><td>${p.conversion === null ? '—' : p.conversion + '%'}</td></tr>`).join('')}</tbody></table></div>` : '<p class="muted small">Views of your products will appear here.</p>'}`;
   }).catch(() => { $('#stats').hidden = true; });
 }
 
 /** One list of what the seller should look at, most urgent first; every row links to the screen that fixes it. */
-function attentionPanel(prods, ords, earn, toPay) {
-  const n = (f) => prods.filter(f).length;
+function attentionPanel(summary, toPay) {
+  const { counts, earnings: earn } = summary;
   const rows = [
-    [toPay.length, 'Orders waiting for your Taobao payment', '#/orders', 'bad'],
-    [ords.filter((o) => o.purchase && o.purchase.error && !o.purchase.direct).length, 'Orders with a purchase problem', '#/orders', 'bad'],
-    [n((p) => p.status === 'rejected'), 'Products that need changes', '#/products', 'bad'],
-    [n((p) => p.status === 'unavailable'), 'Products unavailable at the supplier', '#/products', 'warn'],
-    [n((p) => p.sync_error && p.status !== 'unavailable'), 'Products whose last price or stock update failed', '#/products', 'warn'],
-    [ords.filter((o) => ['paid', 'procuring'].includes(o.status) && o.purchase && !o.purchase.direct && !o.purchase.error && !/WAIT_BUYER_P/.test(o.purchase.status || '')).length, 'Orders being prepared', '#/orders', ''],
-    [n((p) => p.status === 'pending_review'), 'Products in review', '#/products', ''],
+    [toPay, 'Orders waiting for your supplier payment', '#/orders', 'bad'],
+    [summary.problems, 'Orders with a purchase problem', '#/orders', 'bad'],
+    [counts.rejected, 'Products that need changes', '#/products', 'bad'],
+    [counts.unavailable, 'Products unavailable at the supplier', '#/products', 'warn'],
+    [counts.sync_errors, 'Products whose last price or stock update failed', '#/products', 'warn'],
+    [summary.preparing, 'Orders being prepared', '#/orders', ''],
+    [counts.pending_review, 'Products in review', '#/products', ''],
     [Number(earn.available) >= Number(earn.min_withdrawal || 0) && Number(earn.available) > 0 ? 1 : 0, `Money ready to withdraw: ${money(earn.available, earn.currency)}`, '#/earnings', 'ok']
   ].filter((r) => r[0] > 0);
   return `<section class="panel attn" aria-labelledby="attn-h"><div class="row between"><h2 id="attn-h">Needs attention</h2><span class="muted small">${rows.length ? `${rows.length} open` : ''}</span></div>
@@ -279,14 +359,28 @@ function parseCsv(text) {
 
 // ---------- products ----------
 let prodFilter = 'all';
+let productPage = 1;
+let orderPage = 1;
+function sellerPager(data) {
+  return data.pages > 1 ? `<div class="row between">
+    <button type="button" class="btn sm ghost" data-seller-page="${data.page - 1}" ${data.page === 1 ? 'disabled' : ''}>Previous</button>
+    <span class="muted small">Page ${data.page} / ${data.pages}</span>
+    <button type="button" class="btn sm ghost" data-seller-page="${data.page + 1}" ${data.page === data.pages ? 'disabled' : ''}>Next</button>
+  </div>` : '';
+}
+function wireSellerPager(load) {
+  $$('[data-seller-page]').forEach((button) => button.onclick = () => load(Number(button.dataset.sellerPage)));
+}
 async function products() {
   const v = $('#view');
   v.innerHTML = '<div class="skeleton" style="height:240px"></div>';
-  const list = (await api('/api/seller/products')).sort((a, b) => (b.updated_at || b.created_at || 0) - (a.updated_at || a.created_at || 0));
+  const result = await api(`/api/seller/products?page=${productPage}&status=${encodeURIComponent(prodFilter)}`);
+  productPage = result.page;
+  const list = result.items;
+  const shown = list;
   const F = [['all', 'All'], ['active', 'Live'], ['pending_review', 'In review'], ['rejected', 'Needs changes'], ['paused', 'Paused']];
-  const shown = list.filter((p) => prodFilter === 'all' || p.status === prodFilter);
   v.innerHTML = `<div class="head"><h1>Products</h1><a class="btn" href="#/add">Add product</a></div>
-    <div class="tabs">${F.map(([k, t]) => `<button data-f="${k}" class="${k === prodFilter ? 'on' : ''}">${t} (${k === 'all' ? list.length : list.filter((p) => p.status === k).length})</button>`).join('')}</div>
+    <div class="tabs">${F.map(([k, t]) => `<button data-f="${k}" class="${k === prodFilter ? 'on' : ''}">${t} (${result.counts[k]})</button>`).join('')}</div>
     <section class="panel prodlist">${shown.length ? `<div class="selbar"><label><input type="checkbox" id="selall"> Select all</label><span class="muted small" id="selinfo"></span><span style="flex:1"></span><button class="btn sm danger" id="selremove" disabled>🗑 <span>Remove</span></button></div>` : ''}${shown.map((p) => {
       const img = [...(p.own_images || []), ...(p.images || [])][0];
       const [lab, cls] = PRODUCT_STATUS[p.status] || [p.status, ''];
@@ -295,17 +389,19 @@ async function products() {
         <div style="min-width:0;display:grid;gap:4px"><div class="t">${esc(p.title)}</div>
           <div class="row">${pill(lab, cls)}<span class="muted">${money(lo, p.currency)}${hi !== lo ? ` – ${money(hi, p.currency)}` : ''} · ${p.skus.length} option${p.skus.length > 1 ? 's' : ''}</span></div>
           ${p.status === 'rejected' && p.review?.reason ? `<div class="small bad">Kinan’s note: ${esc(p.review.reason)}</div>` : ''}
-          ${p.sync_error ? `<div class="small warn">${esc(p.sync_error)}</div>` : ''}
+          ${p.sync_error ? `<div class="small warn">${esc(K.supplierCopy(p.sync_error))}</div>` : ''}
           ${p.ai_review?.at && p.ai_review.decision === 'ok' ? `<div class="small muted">✓ Checked by Kinan AI${[p.ai_review.removed_photos ? `${p.ai_review.removed_photos} photo(s) taken off` : '', (p.ai_review.photo_issues || []).some((x) => x.verdict === 'fix') ? 'some photos have text or blur — upload cleaner ones if you can' : ''].filter(Boolean).map((x) => ` · ${x}`).join('')}</div>` : ''}
           ${p.price_alert?.skus?.length ? `<div class="small bad">${p.supplier_hidden ? "Kinan price went up" : "Supplier price went up"} — ${p.price_alert.skus.map((s) => `${esc(s.props || 'Standard')}: price ${money(s.price, p.currency)} < cost ${money(s.cost, p.currency)}`).join('; ')}.${p.price_alert.paused ? ' Paused to avoid a loss.' : ''} Raise the price.</div>` : ''}</div>
         <div class="row acts">
           ${p.supplier_hidden ? `<button class="btn sm ghost" data-kprice="${esc(p.id)}">Change price</button>` : `<a class="btn sm ghost" href="${['manual', 'aliexpress'].includes(p.source) ? '#/manual/' : '#/edit/'}${esc(p.id)}">Edit</a>`}
           ${p.status === 'active' ? `<button class="btn sm ghost" data-st="paused" data-id="${esc(p.id)}">Pause</button>` : ''}
           ${p.status === 'paused' ? `<button class="btn sm" data-st="active" data-id="${esc(p.id)}">Go live</button>` : ''}
-          ${p.source === 'kinan' || p.supplier_hidden ? '<span class="pill">Kinan catalogue · Kinan ships it</span>' : p.source === 'cj' ? `<span class="pill">${shop?.supplier_imports ? 'CJdropshipping' : 'Kinan'} · ships direct</span><button class="btn sm quiet" data-sync="${esc(p.id)}">Refresh</button>` : p.source === 'aliexpress' ? `<span class="pill">${shop?.supplier_imports ? 'AliExpress' : 'Kinan'} · ships direct</span>${p.ae_product_id && cfg.aliexpress?.import ? `<button class="btn sm quiet" data-sync="${esc(p.id)}">Refresh</button>` : ''}` : p.source === 'manual' ? '<span class="muted small">Added manually</span>' : `<button class="btn sm quiet" data-sync="${esc(p.id)}" title="Refresh cost and stock from Taobao">Refresh</button>`}
-        </div></div>`; }).join('') || `<div class="empty"><h3>${list.length ? 'Nothing in this list' : 'No products yet'}</h3><p>Paste a Taobao link to import your first product.</p><a class="btn" href="#/add">Add product</a></div>`}</section>
+          ${p.source === 'kinan' || p.supplier_hidden ? '<span class="pill">Kinan catalogue · Kinan ships it</span>' : p.source === 'cj' ? `<span class="pill">${shop?.supplier_imports ? 'CJdropshipping' : 'Kinan'} · ships direct</span><button class="btn sm quiet" data-sync="${esc(p.id)}">Refresh</button>` : p.source === 'aliexpress' ? `<span class="pill">${shop?.supplier_imports ? 'AliExpress' : 'Kinan'} · ships direct</span>${p.ae_product_id && cfg.aliexpress?.import ? `<button class="btn sm quiet" data-sync="${esc(p.id)}">Refresh</button>` : ''}` : p.source === 'manual' ? '<span class="muted small">Added manually</span>' : `<button class="btn sm quiet" data-sync="${esc(p.id)}" title="Refresh supplier cost and stock">Refresh</button>`}
+        </div></div>`; }).join('') || `<div class="empty"><h3>${list.length ? 'Nothing in this list' : 'No products yet'}</h3><p>Paste a supplier link to import your first product.</p><a class="btn" href="#/add">Add product</a></div>`}</section>
     <p class="muted">New products and changes to titles, descriptions or photos are reviewed by Kinan before buyers see them. Price changes go live right away.</p>`;
-  $$('[data-f]').forEach((b) => b.onclick = () => { prodFilter = b.dataset.f; products(); });
+  v.insertAdjacentHTML('beforeend', sellerPager(result));
+  wireSellerPager((page) => { productPage = page; products(); });
+  $$('[data-f]').forEach((b) => b.onclick = () => { prodFilter = b.dataset.f; productPage = 1; products(); });
   // Select and remove
   const picks = () => $$('[data-pick]').filter((x) => x.checked).map((x) => x.dataset.pick);
   const paintSel = () => {
@@ -362,67 +458,188 @@ async function catalogPage(qs = '') {
   $$('[data-kadd]').forEach((b) => b.onclick = () => catalogAdd(b.dataset.kadd));
   if (P.get('add')) catalogAdd(P.get('add')).catch((e) => toast(e.message));
 }
-async function catalogAdd(id) {
-  const box = $('#kdlg'); box.innerHTML = '<div class="skeleton" style="height:160px"></div>'; box.scrollIntoView({ behavior: 'smooth' });
-  const d = await api(`/api/seller/kinan-catalog/${id}`);
+function offerNotice(offers, canAdd = true) {
+  if (!offers?.length) return '';
+  return `<div class="panel small" role="status"><b>Other stores selling this product</b>
+    <ul>${offers.map((offer) => `<li><b dir="auto" data-no-tr>${esc(offer.shop_name)}</b> · <span dir="ltr">${esc(money(offer.price, offer.currency))}</span></li>`).join('')}</ul>
+    ${canAdd ? '<p class="muted">You can still add it and set your own price.</p>' : ''}</div>`;
+}
+async function catalogAdd(id, box = $('#kdlg'), offer = null) {
+  box.innerHTML = '<div class="skeleton" style="height:160px"></div>'; box.scrollIntoView({ behavior: 'smooth' });
+  const d = offer || await api(`/api/seller/kinan-catalog/${id}`);
+  if (!box.isConnected) return;
   box.innerHTML = `<div class="panel stack"><h2 style="margin:0">${esc(d.title)}</h2>
+    ${offer ? '' : offerNotice(d.competing_offers)}
     <div class="photos">${d.images.slice(0, 6).map((u) => `<img src="${esc(u)}" alt="" loading="lazy" referrerpolicy="no-referrer">`).join('')}</div>
     <div class="scroll"><table class="small" style="width:100%"><thead><tr><th style="text-align:left">Option</th><th>Kinan price</th><th>Your price</th><th>Your profit*</th></tr></thead><tbody>
       ${d.options.map((o) => `<tr><td>${esc(o.props)}</td><td class="num">${o.kinan_price.toFixed(2)}</td><td class="num"><input type="number" step="0.01" min="${(o.kinan_price + 0.01).toFixed(2)}" data-kp="${o.kinan_price}" data-sku="${esc(o.mp_sku_id)}" value="${o.suggested_price.toFixed(2)}" style="width:90px"></td><td class="num" data-pf></td></tr>`).join('')}</tbody></table></div>
     <p class="muted small">*Before Kinan’s commission: ${esc(shop?.profit_commission_pct ?? 20)}% of this profit. ${d.delivery_days ? `Delivery to the customer: about ${esc(d.delivery_days)} days.` : ''}</p>
     <div class="row"><button class="btn" id="kgo">Add to my shop</button><button class="btn ghost" id="kno" type="button">Cancel</button><span class="error" id="ke"></span></div></div>`;
-  const calc = () => $$('[data-sku]').forEach((i) => { const pf = Number(i.value) - Number(i.dataset.kp); i.closest('tr').querySelector('[data-pf]').innerHTML = `<b class="${pf > 0 ? 'ok' : 'bad'}">${pf.toFixed(2)}</b>`; });
-  $$('[data-sku]').forEach((i) => i.oninput = calc); calc();
-  $('#kno').onclick = () => { box.innerHTML = ''; };
-  $('#kgo').onclick = async () => {
-    const prices = {}; $$('[data-sku]').forEach((i) => { prices[i.dataset.sku] = Number(i.value); });
-    $('#kgo').disabled = true;
+  const calc = () => $$('[data-sku]', box).forEach((i) => { const pf = Number(i.value) - Number(i.dataset.kp); i.closest('tr').querySelector('[data-pf]').innerHTML = `<b class="${pf > 0 ? 'ok' : 'bad'}">${pf.toFixed(2)}</b>`; });
+  $$('[data-sku]', box).forEach((i) => i.oninput = calc); calc();
+  $('#kno', box).onclick = () => { box.innerHTML = ''; };
+  $('#kgo', box).onclick = async () => {
+    const prices = {}; $$('[data-sku]', box).forEach((i) => { prices[i.dataset.sku] = Number(i.value); });
+    $('#kgo', box).disabled = true;
     try { await api(`/api/seller/kinan-catalog/${id}`, 'POST', { prices }); toast('Added to your shop — it is live'); route(); }
-    catch (e) { $('#ke').textContent = e.message; $('#kgo').disabled = false; }
+    catch (e) { $('#ke', box).textContent = e.message; $('#kgo', box).disabled = false; }
   };
 }
-function addStart(err = '') {
+const sourceDomains = {
+  kinan: ['kinan.shop'],
+  taobao: ['taobao.com', 'taobao.global', 'tb.cn', 'tmall.com', 'tmall.hk'],
+  aliexpress: ['aliexpress.com', 'aliexpress.us', 'aliexpress.ru'],
+  cj: ['cjdropshipping.com'],
+  banggood: ['banggood.com'],
+};
+function classifyProductLink(text) {
+  const match = text.trim().match(/https?:\/\/[^\s「」【】"'<>，。]+/i);
+  const bare = text.trim().match(/^(?:[a-z0-9-]+\.)+[a-z]{2,}(?:[/?#][^\s]*)?$/i);
+  if (!match && !bare) return null;
+  let url;
+  try { url = new URL(match ? match[0] : 'https://' + bare[0]); } catch { return null; }
+  if (url.username || url.password || url.port) return null;
+  const source = Object.keys(sourceDomains).find((key) => sourceDomains[key].some((domain) =>
+    url.hostname === domain || url.hostname.endsWith('.' + domain)));
+  if (url.href.length > (source === 'kinan' ? 2000 : 500)) return null;
+  return { link: url.href, source: source || 'external' };
+}
+
+const PHOTO_ICON = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg>';
+// A JPEG copy of at most 900 px for photo search (as the shop's camera search sends it).
+function sellerSearchPhoto(file, max = 900, quality = 0.82) {
+  return new Promise((resolve, reject) => {
+    if (!/^image\/(jpeg|png|webp)$/.test(file.type || '')) { reject(new Error(KinanLang.t('Choose a JPEG, PNG or WebP photo.'))); return; }
+    const img = new Image(); const url = URL.createObjectURL(file);
+    img.onload = () => {
+      const k = Math.min(1, max / Math.max(img.width, img.height));
+      const c = document.createElement('canvas'); c.width = Math.round(img.width * k); c.height = Math.round(img.height * k);
+      c.getContext('2d').drawImage(img, 0, 0, c.width, c.height); URL.revokeObjectURL(url);
+      resolve(c.toDataURL('image/jpeg', quality));
+    };
+    img.onerror = () => { URL.revokeObjectURL(url); reject(new Error(KinanLang.t('This photo could not be opened'))); };
+    img.src = url;
+  });
+}
+
+let externalProductDraft = null;
+function productToolCard({ id, label, logo, panel, href, available }, icon = '') {
+  const content = `<span class="product-tool-mark" aria-hidden="true">${icon || esc(id.slice(0, 2).toUpperCase())}${logo ? `<img src="${esc(logo)}" alt="" width="38" height="38">` : ''}</span>
+    <span class="product-tool-copy"><b>${esc(label)}</b>${available === false ? '<span class="muted small">Currently unavailable</span>' : ''}</span>`;
+  if (href) return `<a class="btn ghost product-tool" href="${esc(href)}">${content}</a>`;
+  return `<button type="button" class="btn ghost product-tool" data-product-tool="${esc(panel)}" aria-controls="product-panel-${esc(panel)}" aria-expanded="false">${content}</button>`;
+}
+
+function addStart() {
   const v = $('#view');
   const connected = cfg.taobao_kinan || shop.taobao?.connected;
   const sup = Boolean(shop?.supplier_imports);
-  v.innerHTML = `<div class="head"><div><h1>Add product</h1><p class="muted">${sup ? 'Choose where your product comes from.' : 'Pick products from the Kinan catalogue, or add your own.'}</p></div></div>
-    <a class="panel ebaycta" href="#/ebay">${cfg.ebay_icon ? `<span class="srcico ebayico img"><img src="${esc(cfg.ebay_icon)}" alt="eBay"></span>` : '<span class="srcico ebayico">eBay</span>'}<div><b>Sell on eBay</b><div class="muted small">Your products from European and UK warehouses can also be sold on Kinan’s eBay shop. Kinan ships every order.</div><div class="small" id="ebaystat"></div></div><span class="btn sm">Open</span></a>
-    <div class="srcgrid">
-      <section class="panel stack srccard"><div class="srchead"><span class="srcico mn">K</span><div><b>From the Kinan catalogue</b><div class="muted small">Ready products, checked by Kinan, with clear photos and delivery in 15 days or less. You set your price; Kinan buys and ships each order.</div></div></div>
-        <a class="btn" href="#/catalog">Browse the Kinan catalogue</a>
-        <form class="stack" id="klink" style="gap:6px"><label class="small muted" for="klinkin">Or paste a Kinan product link</label>
-          <div class="row" style="gap:8px"><input id="klinkin" placeholder="https://kinan.shop/#/p/…" style="flex:1;min-width:0" autocomplete="off"><button class="btn ghost">Add</button></div>
-          <span class="error small" id="klinkerr"></span></form>
+  v.innerHTML = `<div class="head"><div><h1>Add product</h1></div></div>
+    <section class="panel stack product-source-box">
+      <form class="stack" id="product-link-form">
+        <label class="field" for="product-link">Product link
+          <input id="product-link" type="text" inputmode="url" autocomplete="off" dir="ltr" required maxlength="2000" placeholder="Paste a product link or share text">
+        </label>
+        <button class="btn" id="product-link-preview">Get product details</button>
+        <div class="error small" id="product-link-error" role="alert"></div>
+      </form>
+      <form class="stack" id="product-search-form" role="search">
+        <label class="field" for="product-search">Or search for products to add
+          <input id="product-search" name="q" type="search" autocomplete="off" maxlength="80" placeholder="Keywords, e.g. desk lamp">
+        </label>
+        <div class="row" style="gap:8px;flex-wrap:wrap">
+          <button class="btn" id="product-search-go">Search</button>
+          <label class="btn ghost" id="product-photo-label" style="cursor:pointer">${PHOTO_ICON} <span>Search by photo</span><input type="file" accept="image/jpeg,image/png,image/webp" id="product-photo" hidden></label>
+        </div>
+        <div class="error small" id="product-search-error" role="alert"></div>
+      </form>
+      <div id="external-product-preview" class="stack"></div>
+      <section class="stack" id="product-panel-taobao" data-product-source="taobao" hidden><div class="srchead"><span class="srcico tb">淘</span><div><b>From Taobao</b><div class="muted small">Ships to Kinan’s China warehouse, is checked, then sent with the customer’s other items.</div></div></div>
+        ${sup && connected ? `<form class="stack" id="lf"><label class="field">Taobao or Tmall link<input name="link" required placeholder="https://item.taobao.com/item.htm?id=…" autocomplete="off"></label>
+          <span class="muted small">You can also paste just the product ID.</span><div class="error" id="taobao-import-error" role="alert"></div><button class="btn" id="go">Import product</button></form>`
+        : `<p class="small">${sup ? 'Supplier connection is unavailable.' : 'Supplier import is disabled for this account.'}</p>`}
       </section>
-      ${sup ? `<section class="panel stack srccard"><div class="srchead"><span class="srcico tb">淘</span><div><b>From Taobao</b><div class="muted small">Ships to Kinan’s China warehouse, is checked, then sent with the customer’s other items.</div></div></div>
-        ${connected ? `<form class="stack" id="lf"><label class="field">Taobao or Tmall link<input name="link" required placeholder="https://item.taobao.com/item.htm?id=…" autocomplete="off"></label>
-          <span class="muted small">You can also paste just the product ID.</span><div class="error">${esc(err)}</div><button class="btn" id="go">Import product</button></form>`
-        : `<p class="small">Import by Taobao link will be available soon. Meanwhile, <a href="#/manual">add the product manually</a>.</p>`}
+      <section class="stack" id="product-panel-aliexpress" data-product-source="aliexpress" hidden><div class="srchead"><span class="srcico ae">AE</span><div><b>From AliExpress</b><div class="muted small">Ships straight to the customer · about ${esc(cfg.aliexpress?.delivery_days || '7–15')} days.</div></div></div>
+        ${sup && cfg.aliexpress?.import ? `<form class="stack" id="aef"><label class="field">AliExpress link<input name="link" required placeholder="Share link from the app, or …/item/1005….html" autocomplete="off"></label><div class="error" id="aee"></div><button class="btn" id="aego">Import from AliExpress</button></form><div id="aeprev"></div>`
+        : sup ? `<p class="small">Add the title, photos and price yourself; Kinan orders it on AliExpress when it sells.</p><a class="btn" href="#/manual?ae">Add AliExpress product</a>` : `<p class="small">Supplier import is disabled for this account.</p>`}
       </section>
-      <section class="panel stack srccard"><div class="srchead"><span class="srcico ae">AE</span><div><b>From AliExpress</b><div class="muted small">Ships straight to the customer · about ${esc(cfg.aliexpress?.delivery_days || '7–15')} days.</div></div></div>
-        ${cfg.aliexpress?.import ? `<form class="stack" id="aef"><label class="field">AliExpress link<input name="link" required placeholder="Share link from the app, or …/item/1005….html" autocomplete="off"></label><div class="error" id="aee"></div><button class="btn" id="aego">Import from AliExpress</button></form><div id="aeprev"></div>`
-        : `<p class="small">Add the title, photos and price yourself; Kinan orders it on AliExpress when it sells.</p><a class="btn" href="#/manual?ae">Add AliExpress product</a>`}
+      <section class="stack" id="product-panel-cj" data-product-source="cj" hidden><div class="srchead"><span class="srcico ae" style="background:#1f6feb">CJ</span><div><b>From CJdropshipping</b><div class="muted small">Ships from CJ straight to the customer. Kinan orders and pays CJ for you; shipping is added at checkout.</div></div></div>
+        ${sup && cfg.cj ? `<form class="stack" id="cjf"><label class="field">Search CJ, or paste a CJ link / SKU<input name="q" required placeholder="e.g. desk lamp — or https://cjdropshipping.com/product/…-p-….html" autocomplete="off"></label><div class="error" id="cje"></div><button class="btn" id="cjgo">Search CJ</button></form><div id="cjprev" class="stack"></div>` : `<p class="small">${sup ? 'Supplier connection is unavailable.' : 'Supplier import is disabled for this account.'}</p>`}
       </section>
-      ${cfg.cj ? `<section class="panel stack srccard"><div class="srchead"><span class="srcico ae" style="background:#1f6feb">CJ</span><div><b>From CJdropshipping</b><div class="muted small">Ships from CJ straight to the customer. Kinan orders and pays CJ for you; shipping is added at checkout.</div></div></div>
-        <form class="stack" id="cjf"><label class="field">Search CJ, or paste a CJ link / SKU<input name="q" required placeholder="e.g. desk lamp — or https://cjdropshipping.com/product/…-p-….html" autocomplete="off"></label><div class="error" id="cje"></div><button class="btn" id="cjgo">Search CJ</button></form><div id="cjprev" class="stack"></div>
-      </section>` : ''}
-      ${cfg.banggood ? `<section class="panel stack srccard"><div class="srchead"><span class="srcico ae" style="background:#ff6e26">BG</span><div><b>From Banggood</b><div class="muted small">Ships from Banggood straight to the customer — from its UK warehouse when it has the item. Kinan orders it for you; shipping is added at checkout.</div></div></div>
-        <form class="stack" id="bgform"><label class="field">Banggood link or product ID<input name="ref" required placeholder="https://www.banggood.com/…-p-1234567.html" autocomplete="off"></label><div class="error" id="bge"></div><button class="btn" id="bggo">Import from Banggood</button></form>
+      <section class="stack" id="product-panel-banggood" data-product-source="banggood" hidden><div class="srchead"><span class="srcico ae" style="background:#ff6e26">BG</span><div><b>From Banggood</b><div class="muted small">Ships from Banggood straight to the customer — from its UK warehouse when it has the item. Kinan orders it for you; shipping is added at checkout.</div></div></div>
+        ${sup && cfg.banggood ? `<form class="stack" id="bgform"><label class="field">Banggood link or product ID<input name="ref" required placeholder="https://www.banggood.com/…-p-1234567.html" autocomplete="off"></label><div class="error" id="bge"></div><button class="btn" id="bggo">Import from Banggood</button></form>
         <details id="bgbrowse"><summary class="small" style="cursor:pointer"><b>Or browse Banggood by category</b></summary>
           <div class="stack" style="margin-top:10px"><label class="field">Category<select id="bgcatsel"><option value="">Loading…</option></select></label><div id="bglist" class="stack"></div></div></details>
-        <div id="bgprev" class="stack"></div>
-      </section>` : ''}` : ''}
-      <section class="panel stack srccard"><div class="srchead"><span class="srcico mn">✎</span><div><b>Add manually</b><div class="muted small">${sup ? 'Any Taobao item — type it in yourself. Kinan buys it when it sells.' : 'Your own product — type in the title, photos, options and price.'}</div></div></div>
-        <a class="btn ghost" href="#/manual">Add manually</a>
+        <div id="bgprev" class="stack"></div>` : `<p class="small">${sup ? 'Supplier connection is unavailable.' : 'Supplier import is disabled for this account.'}</p>`}
       </section>
-      <section class="panel stack srccard"><div class="srchead"><span class="srcico mn">⇪</span><div><b>Upload a spreadsheet</b><div class="muted small">Many products at once from Excel or Google Sheets (saved as CSV).</div></div></div>
+      <section class="stack" id="product-panel-csv" data-product-source="csv" hidden><div class="srchead"><span class="srcico mn">⇪</span><div><b>Upload a spreadsheet</b><div class="muted small">Many products at once from Excel or Google Sheets (saved as CSV).</div></div></div>
         <p class="small">Columns: title, price, stock, option, cost_cny, category, weight_kg, source_link, image_urls, description. Rows with the same title become one product with options. Leave the price empty to use your markup on cost_cny.</p>
         <div class="row"><a class="btn ghost sm" id="csvtpl" download="kinan-products.csv">Download template</a><label class="btn sm" style="cursor:pointer">Choose CSV file<input type="file" accept=".csv,text/csv" hidden id="csvf"></label></div>
         <div id="csvout"></div>
       </section>
-    </div>`;
-  api('/api/seller/ebay').then((d) => { const el = $('#ebaystat'); if (!el) return; const live = d.products.filter((p) => p.status === 'live').length; const ready = d.products.filter((p) => p.status === 'ready').length;
-    el.innerHTML = !d.enabled ? '<span class="pill">Off</span>' : d.mode === 'own' ? (d.own?.connected ? `<span class="pill ok">Your eBay account</span> ${live} on eBay · ${ready} ready` : '<span class="pill warn">Connect your eBay account</span>') : d.approved ? `<span class="pill ok">Kinan’s eBay shop</span> ${live} on eBay · ${ready} ready` : '<span class="pill warn">Waiting for Kinan’s approval</span>'; }).catch(() => {});
+      <details id="product-tools">
+        <summary>Other ways to add products</summary>
+        <div class="stack" style="margin-top:12px">
+          <div class="product-tool-grid">
+            ${productToolCard({ id: 'manual', label: 'Add manually', href: '#/manual' }, '✎')}
+            ${productToolCard({ id: 'csv', label: 'Upload a spreadsheet', panel: 'csv' }, '⇪')}
+          </div>
+        </div>
+      </details>
+    </section>`;
+  const panels = $$('[data-product-source]', v);
+  const tools = $$('[data-product-tool]', v);
+  $$('.product-tool-mark img', v).forEach((img) => {
+    const hide = () => { img.hidden = true; };
+    img.addEventListener('error', hide);
+    if (img.complete && !img.naturalWidth) hide();
+  });
+  const externalPreview = $('#external-product-preview');
+  const box = $('.product-source-box');
+  const showSource = (key, fromLink) => {
+    box.classList.toggle('link-import', fromLink);
+    panels.forEach((panel) => { panel.hidden = panel.dataset.productSource !== key; });
+    tools.forEach((tool) => tool.setAttribute('aria-expanded', String(tool.dataset.productTool === key)));
+  };
+  const error = $('#product-link-error');
+  const previewButton = $('#product-link-preview');
+  tools.forEach((button) => {
+    button.onclick = () => {
+      if (previewButton.disabled) return;
+      externalPreview.innerHTML = '';
+      error.textContent = '';
+      showSource(button.getAttribute('aria-expanded') === 'true' ? null : button.dataset.productTool, false);
+    };
+  });
+  // One search for products to add: keywords, or a photo the server turns into keywords
+  // (POST /api/search/image, the same recognition the shop's camera search uses; the photo is not kept).
+  // Both open the Kinan catalogue with that search.
+  const searchError = $('#product-search-error');
+  const openSearch = (q) => { location.hash = `#/catalog${q ? `?${new URLSearchParams({ q })}` : ''}`; };
+  $('#product-search-form').onsubmit = (e) => {
+    e.preventDefault();
+    searchError.textContent = '';
+    openSearch(String($('#product-search').value || '').trim().slice(0, 80));
+  };
+  const photoInput = $('#product-photo');
+  photoInput.onchange = async () => {
+    const file = photoInput.files && photoInput.files[0];
+    photoInput.value = '';
+    if (!file) return;
+    const label = $('#product-photo-label');
+    searchError.textContent = '';
+    label.setAttribute('aria-busy', 'true');
+    try {
+      const image = await sellerSearchPhoto(file);
+      const r = await api('/api/search/image', 'POST', { image });
+      if (!r || !r.query) { searchError.textContent = (r && r.message) || KinanLang.t('No product recognised in this photo. Try another photo or search by keywords.'); return; }
+      if (label.isConnected) openSearch(r.query);
+    } catch (err) {
+      searchError.textContent = err.message;
+    } finally {
+      label.removeAttribute('aria-busy');
+    }
+  };
   $('#csvtpl').href = 'data:text/csv;charset=utf-8,' + encodeURIComponent('\ufefftitle,price,stock,option,cost_cny,category,weight_kg,source_link,image_urls,description\nWaterproof jacket,39,20,Black / L,129,men,0.9,https://item.taobao.com/item.htm?id=123,https://img.alicdn.com/example1.jpg,Warm fleece lining\nWaterproof jacket,39,15,Black / XL,129,men,0.9,,,\n');
   $('#csvf').onchange = async (e) => {
     const file = e.target.files[0]; if (!file) return;
@@ -437,24 +654,27 @@ function addStart(err = '') {
   };
   wireConnect();
   const aef = $('#aef');
-  if (aef) aef.onsubmit = async (e) => {
-    e.preventDefault(); const link = e.target.link.value.trim(); $('#aee').textContent = '';
+  const importAliExpress = async (link) => {
+    $('#aee').textContent = ''; $('#aeprev').innerHTML = '';
     $('#aego').disabled = true; $('#aego').textContent = 'Fetching from AliExpress…';
     try {
       const p = await api('/api/seller/products/aliexpress/preview', 'POST', { link });
-      $('#aeprev').innerHTML = `<div class="stack" style="margin-top:8px"><div class="row" style="gap:12px">${p.images[0] ? `<img src="${esc(p.images[0])}" alt="" referrerpolicy="no-referrer" style="width:72px;height:72px;object-fit:cover;border-radius:10px">` : ''}<label class="field" style="flex:1">Title<input id="aet" value="${esc(p.title)}" maxlength="200"></label></div><div id="aecat">${catSelect('')}</div>
+      if (!box.isConnected) return;
+      $('#aeprev').innerHTML = `<div class="stack" style="margin-top:8px"><div class="row" style="gap:12px">${p.images[0] ? `<img src="${esc(p.images[0])}" alt="" referrerpolicy="no-referrer" style="width:72px;height:72px;object-fit:cover;border-radius:10px">` : ''}<label class="field" style="flex:1">Title<input id="aet" value="${esc(p.title)}" maxlength="200"></label></div><label class="field">Description<textarea id="aed" rows="5" maxlength="5000">${esc(plain(p.description))}</textarea></label><input type="hidden" id="aek" value=""><div class="panel flat stack aibox" id="aeai"></div><div id="aecat">${catSelect('')}</div>
         <table class="small" style="width:100%"><thead><tr><th style="text-align:left">Option</th><th>Cost</th><th>Your price</th></tr></thead><tbody>${p.skus.map((k) => `<tr><td>${esc(k.props || 'Standard')}</td><td style="text-align:center">${money(k.cost_sale, cfg.currency)}</td><td><input type="number" step="0.01" min="0" data-aep="${esc(k.mp_sku_id)}" value="${k.suggested_price}" style="min-height:34px"></td></tr>`).join('')}</tbody></table>
         <button class="btn" id="aepub">Submit for review</button></div>`;
+      supplierAiBox('ae', p);
       $('#aepub').onclick = async () => {
         const prices = Object.fromEntries($$('[data-aep]').map((i) => [i.dataset.aep, Number(i.value)]));
         $('#aepub').disabled = true;
         const category = $('#aecat select').value; if (!category) { $('#aee').textContent = 'Choose a category'; $('#aepub').disabled = false; return; }
-        try { await api('/api/seller/products/aliexpress', 'POST', { link, title: $('#aet').value, prices, category }); toast('Sent to Kinan for review'); location.hash = '#/products'; }
+        try { await api('/api/seller/products/aliexpress', 'POST', { link, title: $('#aet').value, description: $('#aed').value, keywords: $('#aek').value || undefined, prices, category }); toast('Sent to Kinan for review'); location.hash = '#/products'; }
         catch (err) { $('#aee').textContent = err.message; $('#aepub').disabled = false; }
       };
-    } catch (err) { $('#aee').textContent = err.message; }
+    } catch (err) { if (!box.isConnected) return; $('#aee').textContent = err.message; }
     $('#aego').disabled = false; $('#aego').textContent = 'Import from AliExpress';
   };
+  if (aef) aef.onsubmit = (e) => { e.preventDefault(); return importAliExpress(aef.link.value.trim()); };
   const bgform = $('#bgform');
   const bgOpen = (ref) => { bgform.ref.value = ref; bgform.requestSubmit(); $('#bgprev').scrollIntoView({ behavior: 'smooth', block: 'start' }); };
   const bgList = async (cat, page = 1) => {
@@ -477,19 +697,17 @@ function addStart(err = '') {
       sel.onchange = () => { if (sel.value) bgList(sel.value); };
     } catch (err) { sel.innerHTML = '<option value="">—</option>'; $('#bglist').innerHTML = `<p class="error">${esc(err.message)}</p>`; }
   };
-  if (bgform) bgform.onsubmit = async (e) => {
-    e.preventDefault(); const ref = e.target.ref.value.trim(); $('#bge').textContent = '';
+  const importBanggood = async (ref) => {
+    $('#bge').textContent = ''; $('#bgprev').innerHTML = '';
     $('#bggo').disabled = true; $('#bggo').textContent = 'Loading from Banggood…';
     try {
       const p = await api('/api/seller/products/banggood/preview', 'POST', { ref });
+      if (!box.isConnected) return;
       $('#bgprev').innerHTML = `<div class="stack" style="margin-top:8px"><div class="row" style="gap:12px">${p.images[0] ? `<img src="${esc(p.images[0])}" alt="" referrerpolicy="no-referrer" style="width:72px;height:72px;object-fit:cover;border-radius:10px">` : ''}<label class="field" style="flex:1">Title<input id="bgt" value="${esc(p.title)}" maxlength="200"></label></div><label class="field">Description<textarea id="bgd" rows="5" maxlength="5000">${esc(plain(p.description))}</textarea></label><input type="hidden" id="bgk" value=""><div class="panel flat stack aibox" id="bgai"></div>
         <p class="muted small" style="margin:0">Ships from the <b>${esc(p.warehouse)}</b> warehouse${p.warehouses.length > 1 ? ` (also in ${esc(p.warehouses.filter((w) => w !== p.warehouse).join(', '))})` : ''}.</p><div id="bgcat">${catSelect('')}</div>
         <div class="scroll"><table class="small" style="width:100%"><thead><tr><th style="text-align:left">Option</th><th>Banggood cost</th><th>Stock</th><th>Your price</th></tr></thead><tbody>${p.skus.map((k) => `<tr><td>${esc(k.props || 'Standard')}</td><td style="text-align:center">$${Number(k.cost_sale).toFixed(2)}</td><td style="text-align:center">${k.stock}</td><td><input type="number" step="0.01" min="0" data-bgp="${esc(k.mp_sku_id)}" value="${k.suggested_price}" style="min-height:34px"></td></tr>`).join('')}</tbody></table></div>
         <button class="btn" id="bgpub">Submit for review</button></div>`;
-      aiBox($('#bgai'), {
-        read: () => ({ title: $('#bgt').value, description: $('#bgd').value, category: $('#bgcat select').value, options: p.skus.map((k) => k.props).filter(Boolean), images: (p.images || []).slice(0, 6) }),
-        apply: (k, v) => { if (k === 'title') $('#bgt').value = v; else if (k === 'description') $('#bgd').value = v; else if (k === 'keywords') $('#bgk').value = v; else if (k === 'category') $('#bgcat select').value = v; }
-      });
+      supplierAiBox('bg', p);
       $('#bgpub').onclick = async () => {
         const prices = Object.fromEntries($$('[data-bgp]').map((i) => [i.dataset.bgp, Number(i.value)]));
         const category = $('#bgcat select').value; if (!category) { $('#bge').textContent = 'Choose a category'; return; }
@@ -497,21 +715,20 @@ function addStart(err = '') {
         try { await api('/api/seller/products/banggood', 'POST', { ref: p.bg_pid, title: $('#bgt').value, description: $('#bgd').value, keywords: $('#bgk').value || undefined, prices, category }); toast('Sent to Kinan for review'); location.hash = '#/products'; }
         catch (err) { $('#bge').textContent = err.message; $('#bgpub').disabled = false; }
       };
-    } catch (err) { $('#bgprev').innerHTML = ''; $('#bge').textContent = err.message; }
+    } catch (err) { if (!box.isConnected) return; $('#bgprev').innerHTML = ''; $('#bge').textContent = err.message; }
     $('#bggo').disabled = false; $('#bggo').textContent = 'Import from Banggood';
   };
+  if (bgform) bgform.onsubmit = (e) => { e.preventDefault(); return importBanggood(bgform.ref.value.trim()); };
   const cjf = $('#cjf');
   const cjOpen = async (ref) => {
     $('#cje').textContent = ''; $('#cjprev').innerHTML = '<p class="muted small">Loading from CJ…</p>';
     try {
       const p = await api('/api/seller/products/cj/preview', 'POST', { ref });
+      if (!box.isConnected) return;
       $('#cjprev').innerHTML = `<div class="stack" style="margin-top:8px"><div class="row" style="gap:12px">${p.images[0] ? `<img src="${esc(p.images[0])}" alt="" referrerpolicy="no-referrer" style="width:72px;height:72px;object-fit:cover;border-radius:10px">` : ''}<label class="field" style="flex:1">Title<input id="cjt" value="${esc(p.title)}" maxlength="200"></label></div><label class="field">Description<textarea id="cjd" rows="5" maxlength="5000">${esc(plain(p.description))}</textarea></label><input type="hidden" id="cjk" value=""><div class="panel flat stack aibox" id="cjai"></div><div id="cjcat">${catSelect('')}</div>
         <table class="small" style="width:100%"><thead><tr><th style="text-align:left">Option</th><th>CJ cost</th><th>Stock</th><th>Your price</th></tr></thead><tbody>${p.skus.map((k) => `<tr><td>${esc(k.props || 'Standard')}</td><td style="text-align:center">$${Number(k.cost_sale).toFixed(2)}</td><td style="text-align:center">${k.stock}</td><td><input type="number" step="0.01" min="0" data-cjp="${esc(k.mp_sku_id)}" value="${k.suggested_price}" style="min-height:34px"></td></tr>`).join('')}</tbody></table>
         <button class="btn" id="cjpub">Submit for review</button></div>`;
-      aiBox($('#cjai'), {
-        read: () => ({ title: $('#cjt').value, description: $('#cjd').value, category: $('#cjcat select').value, options: p.skus.map((k) => k.props).filter(Boolean), images: (p.images || []).slice(0, 6) }),
-        apply: (k, v) => { if (k === 'title') $('#cjt').value = v; else if (k === 'description') $('#cjd').value = v; else if (k === 'keywords') $('#cjk').value = v; else if (k === 'category') $('#cjcat select').value = v; }
-      });
+      supplierAiBox('cj', p);
       $('#cjpub').onclick = async () => {
         const prices = Object.fromEntries($$('[data-cjp]').map((i) => [i.dataset.cjp, Number(i.value)]));
         const category = $('#cjcat select').value; if (!category) { $('#cje').textContent = 'Choose a category'; return; }
@@ -519,7 +736,7 @@ function addStart(err = '') {
         try { await api('/api/seller/products/cj', 'POST', { ref: p.cj_pid, title: $('#cjt').value, description: $('#cjd').value, keywords: $('#cjk').value || undefined, prices, category }); toast('Sent to Kinan for review'); location.hash = '#/products'; }
         catch (err) { $('#cje').textContent = err.message; $('#cjpub').disabled = false; }
       };
-    } catch (err) { $('#cjprev').innerHTML = ''; $('#cje').textContent = err.message; }
+    } catch (err) { if (!box.isConnected) return; $('#cjprev').innerHTML = ''; $('#cje').textContent = err.message; }
   };
   if (cjf) cjf.onsubmit = async (e) => {
     e.preventDefault(); const q = e.target.q.value.trim();
@@ -529,29 +746,119 @@ function addStart(err = '') {
       const r = await api(`/api/cj/search?q=${encodeURIComponent(q)}`);
       $('#cjprev').innerHTML = r.items.map((x) => `<div class="row" style="gap:10px">${x.image ? `<img src="${esc(x.image)}" alt="" loading="lazy" referrerpolicy="no-referrer" style="width:56px;height:56px;object-fit:cover;border-radius:8px">` : ''}<div style="flex:1;min-width:0"><div class="small"><b>${esc(x.title)}</b></div><div class="muted small">CJ cost $${esc(x.cost ?? '—')}</div></div><button class="btn sm ghost" type="button" data-cjpid="${esc(x.pid)}">Choose</button></div>`).join('') || '<p class="muted small">Nothing found.</p>';
       $$('[data-cjpid]').forEach((b) => b.onclick = () => cjOpen(b.dataset.cjpid));
-    } catch (err) { $('#cjprev').innerHTML = ''; $('#cje').textContent = err.message; }
+    } catch (err) { if (!box.isConnected) return; $('#cjprev').innerHTML = ''; $('#cje').textContent = err.message; }
     $('#cjgo').disabled = false;
   };
   const lf = $('#lf');
-  if (lf) lf.onsubmit = async (e) => {
-    e.preventDefault(); const link = e.target.link.value.trim();
-    $('#go').disabled = true; $('#go').textContent = 'Fetching from Taobao…';
+  const importTaobao = async (link) => {
+    const button = $('#go'); const error = $('#taobao-import-error');
+    button.disabled = true; button.textContent = 'Fetching from Taobao…';
+    error.textContent = '';
     try {
       const p = await api('/api/seller/products/preview', 'POST', { link });
+      if (!box.isConnected) return;
       const existing = (await api('/api/seller/products')).find((x) => x.taobao_item_id === p.taobao_item_id);
+      if (!box.isConnected) return;
       if (existing) { toast('You already have this product — opening it'); location.hash = `#/edit/${existing.id}`; return; }
       draft = { mode: 'new', link: p.taobao_item_id, taobao_item_id: p.taobao_item_id, item_type: p.item_type, title: p.title, description: plain(p.description), taobao_images: p.images, own_images: [], skus: p.skus.map((s) => ({ ...s, price: s.suggested_price })) };
       location.hash = '#/review';
-    } catch (err2) { addStart(err2.message); }
+    } catch (err2) {
+      error.textContent = err2.message;
+      button.disabled = false;
+      button.textContent = 'Import product';
+    }
   };
-  const kl = $('#klink');
-  if (kl) kl.onsubmit = async (e) => {
+  if (lf) lf.onsubmit = (e) => { e.preventDefault(); return importTaobao(lf.link.value.trim()); };
+  const importKinan = async (link) => {
+    const url = new URL(link);
+    const productPath = /^\/p\/([\w-]{1,80})\/?$/;
+    const hashPath = url.hash.slice(1).split('?')[0];
+    const id = (hashPath.match(productPath) || url.pathname.match(productPath))?.[1];
+    if (!id) throw new Error('Paste the link of a product page on kinan.shop');
+    const offer = await api(`/api/seller/kinan-catalog/${id}`).catch((err) => {
+      if (err.status !== 404) throw err;
+      return null;
+    });
+    const product = offer
+      ? { ...offer, min_price: offer.retail_price }
+      : await api(`/api/catalog/${id}?prefetch=1`);
+    if (!externalPreview.isConnected) return;
+    externalPreview.innerHTML = `<div class="stack">
+      ${product.images?.[0] ? K.img(product.images[0], 240, 'class="thumb" alt=""') : ''}
+      <b dir="auto" data-no-tr>${esc(product.title)}</b>
+      ${product.description ? `<p dir="auto" data-no-tr>${esc(plain(product.description).slice(0, 500))}</p>` : ''}
+      ${product.min_price > 0 ? `<div class="row"><span>Store price</span><strong>${esc(money(product.min_price, product.currency))}</strong></div>` : ''}
+      ${offerNotice(offer?.competing_offers || (product.shop && product.shop.id !== 'sel_kinan' && product.shop.id !== shop?.id && product.min_price > 0
+        ? [{ shop_name: product.shop.name, price: product.min_price, currency: product.currency }] : []), Boolean(offer))}
+      ${offer
+        ? '<button type="button" class="btn ghost" id="kinan-link-price">Set selling price</button><div id="kinan-link-pricing"></div>'
+        : '<p class="muted small">This Kinan product is not available for resale.</p>'}
+    </div>`;
+    if (offer) $('#kinan-link-price').onclick = () => {
+      catalogAdd(offer.id, $('#kinan-link-pricing'), offer).catch((err) => { error.textContent = err.message; });
+    };
+  };
+
+  const imports = {
+    kinan: importKinan,
+    taobao: lf && importTaobao,
+    aliexpress: aef && importAliExpress,
+    cj: cjf && cjOpen,
+    banggood: bgform && importBanggood,
+  };
+  const linkForm = $('#product-link-form');
+  const linkInput = $('#product-link');
+  linkInput.onpaste = () => setTimeout(() => {
+    if (linkForm.isConnected && linkInput.value.trim()) linkForm.requestSubmit();
+  }, 0);
+  linkForm.onsubmit = async (e) => {
     e.preventDefault();
-    const raw = $('#klinkin').value.trim(); const id = (raw.match(/lst_[A-Za-z0-9]+/) || [])[0];
-    if (!id) { $('#klinkerr').textContent = 'Paste the link of a product page on kinan.shop'; return; }
-    $('#klinkerr').textContent = '';
-    try { await api(`/api/seller/kinan-catalog/${id}`); location.hash = `#/catalog?add=${encodeURIComponent(id)}`; }
-    catch (er) { $('#klinkerr').textContent = er.message; }
+    if (previewButton.disabled) return;
+    const productLink = classifyProductLink(linkInput.value);
+    externalPreview.innerHTML = '';
+    error.textContent = '';
+    showSource(null, true);
+    if (!productLink) {
+      error.textContent = 'Paste a valid product link.';
+      return;
+    }
+    const { link, source } = productLink;
+    previewButton.disabled = true;
+    linkInput.readOnly = true;
+    previewButton.textContent = 'Getting product details…';
+    try {
+      if (source !== 'external') {
+        showSource(source, true);
+        await imports[source]?.(link);
+        return;
+      }
+      const product = await api('/api/seller/products/link-preview', 'POST', { link });
+      if (!externalPreview.isConnected) return;
+      externalPreview.innerHTML = `<div class="stack">
+        <b data-no-tr>${esc(product.title)}</b>
+        <span class="muted small" dir="ltr">${esc(product.host)}</span>
+        ${product.description ? `<p data-no-tr>${esc(product.description)}</p>` : ''}
+        ${product.price != null ? `<div class="row"><span>Source price</span><strong>${esc(money(product.price, product.currency))}</strong></div>` : ''}
+        <button type="button" class="btn ghost" id="use-external-product">Continue to manual review</button>
+      </div>`;
+      $('#use-external-product').onclick = () => {
+        externalProductDraft = { ...product, link };
+        location.hash = '#/manual?link';
+      };
+    } catch (err) {
+      error.textContent = err.message;
+      if (source === 'external' && err.status === 422 && externalPreview.isConnected) {
+        externalPreview.innerHTML = '<button type="button" class="btn ghost" id="use-external-product">Continue to manual review</button>';
+        $('#use-external-product').onclick = () => {
+          externalProductDraft = { link };
+          location.hash = '#/manual?link';
+        };
+      }
+    } finally {
+      previewButton.disabled = false;
+      linkInput.readOnly = false;
+      previewButton.textContent = 'Get product details';
+    }
   };
 }
 const catSelect = (cur) => `<label class="field">Category<select name="category" required><option value="">Choose…</option>${(cfg.categories || []).map((c) => `<option value="${c.id}" ${c.id === cur ? 'selected' : ''}>${esc(c.en)}</option>`).join('')}</select></label>`;
@@ -574,13 +881,33 @@ function resizeImage(file, max = 1000) {
   });
 }
 // ---------- AI listing assistant ----------
+function supplierAiBox(prefix, product) {
+  const fields = {
+    title: $(`#${prefix}t`),
+    description: $(`#${prefix}d`),
+    keywords: $(`#${prefix}k`),
+    category: $(`#${prefix}cat select`)
+  };
+  aiBox($(`#${prefix}ai`), {
+    read: () => ({
+      title: fields.title.value,
+      description: fields.description.value,
+      category: fields.category.value,
+      options: product.skus.map((sku) => sku.props).filter(Boolean),
+      images: (product.images || []).slice(0, 6)
+    }),
+    apply: (field, value) => { fields[field].value = value; },
+    applyTranslations: false
+  });
+}
+
 const AI_ICON = '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l1.8 4.7L18.5 9.5l-4.7 1.8L12 16l-1.8-4.7L5.5 9.5l4.7-1.8z"/><path d="M19 15l.8 2.2L22 18l-2.2.8L19 21l-.8-2.2L16 18l2.2-.8z"/></svg>';
 /**
  * A panel that sends the listing to the AI assistant and shows its suggestions.
  * read() → { title, description, options, category, images }; apply(field, value) puts one suggestion in the form;
  * removePhoto(index) (optional) takes a flagged photo out.
  */
-function aiBox(el, { read, apply, removePhoto }) {
+function aiBox(el, { read, apply, removePhoto, applyTranslations = true }) {
   if (!el) return;
   if (!cfg.ai) { el.hidden = true; return; }
   el.innerHTML = `<div class="row between" style="gap:12px;flex-wrap:wrap"><div class="row" style="gap:10px;flex-wrap:nowrap"><span class="aiicon">${AI_ICON}</span><div><b>AI assistant</b><div class="muted small">Rewrites your title, description and keywords, translates to Arabic and checks your photos. You choose what to use.</div></div></div>
@@ -597,7 +924,7 @@ function aiBox(el, { read, apply, removePhoto }) {
       const cat = r.category && (cfg.categories || []).find((c) => c.id === r.category);
       const V = { good: ['Good', 'ok'], fix: ['Improve', 'warn'], remove: ['Remove', 'bad'] };
       out.innerHTML = `<div class="row between"><b>Suggestions</b><button type="button" class="btn sm" id="aiall">Use all</button></div>
-        ${sug.map(([k, label, v]) => `<div class="aisug"><div class="row between"><span class="muted small">${label}</span><button type="button" class="btn sm ghost" data-ai="${k}">Use</button></div><div class="aitext" ${/_ar$/.test(k) ? 'dir="rtl"' : 'dir="auto"'} data-no-tr>${esc(v)}</div></div>`).join('')}
+        ${sug.map(([k, label, v]) => `<div class="aisug"><div class="row between"><span class="muted small">${label}</span>${applyTranslations || !k.endsWith('_ar') ? `<button type="button" class="btn sm ghost" data-ai="${k}">Use</button>` : ''}</div><div class="aitext" ${/_ar$/.test(k) ? 'dir="rtl"' : 'dir="auto"'} data-no-tr>${esc(v)}</div></div>`).join('')}
         ${cat ? `<div class="aisug"><div class="row between"><span class="muted small">Category</span><button type="button" class="btn sm ghost" data-ai="category">Use</button></div><div class="aitext">${esc(KinanLang.lang === 'ar' && cat.ar ? cat.ar : cat.en)}</div></div>` : ''}
         ${(r.photos || []).length ? `<div class="stack" style="gap:8px"><b>Photo check</b>${r.photos.map((p) => `<div class="aiphoto" data-pi="${p.index}"><span class="pill ${V[p.verdict][1]}">${V[p.verdict][0]}</span><span><b><span>Photo</span> ${p.index}</b>${p.issues.length ? `<span class="muted small" style="display:block" data-no-tr>${p.issues.map(esc).join(' · ')}</span>` : ''}</span>${p.verdict === 'remove' && removePhoto ? `<button type="button" class="btn sm quiet" data-airm="${p.index}">Remove photo</button>` : ''}</div>`).join('')}</div>` : ''}
         ${(r.tips || []).length ? `<div class="stack" style="gap:4px"><b>Tips</b><ul class="small" style="margin:0;padding-inline-start:18px" data-no-tr>${r.tips.map((t) => `<li>${esc(t)}</li>`).join('')}</ul></div>` : ''}
@@ -618,18 +945,19 @@ function aiBox(el, { read, apply, removePhoto }) {
   };
 }
 
-async function manualForm(id, aeFlag) {
+async function manualForm(id, mode) {
+  const imported = mode === 'link' ? externalProductDraft : null;
   const v = $('#view');
   if (shop.status !== 'active') { v.innerHTML = `<div class="head"><h1>Add product</h1></div>${approvalBanner()}`; return; }
-  const ex = id ? (await api('/api/seller/products')).find((x) => x.id === id) : null;
+  const ex = id ? await api('/api/seller/products/' + encodeURIComponent(id)) : null;
   if (id && !ex) throw new Error('Product not found');
-  const m = { source: ex ? (ex.source === 'aliexpress' ? 'aliexpress' : 'taobao') : (aeFlag ? 'aliexpress' : 'taobao'), images: [...(ex?.own_images || []), ...(ex?.source === 'aliexpress' ? ex.images || [] : [])], variants: ex ? ex.skus.map((s) => ({ name: s.props, price: s.price, stock: s.stock, cost_cny: (ex.source === 'aliexpress' ? s.cost_sale : s.cost_cny) ?? '' })) : [{ name: '', price: '', stock: 99, cost_cny: '' }] };
+  const m = { source: ex ? (ex.source === 'aliexpress' ? 'aliexpress' : 'taobao') : (imported ? 'manual' : mode === 'ae' ? 'aliexpress' : 'taobao'), images: [...(ex?.own_images || []), ...(ex?.source === 'aliexpress' ? ex.images || [] : [])], variants: ex ? ex.skus.map((s) => ({ name: s.props, price: s.price, stock: s.stock, cost_cny: (ex.source === 'aliexpress' ? s.cost_sale : s.cost_cny) ?? '' })) : [{ name: '', price: '', stock: 99, cost_cny: '' }] };
   v.innerHTML = `<div class="head"><div><a class="muted" href="#/add" style="text-decoration:none">← Add product</a><h1>${ex ? 'Edit product' : 'Add a product manually'}</h1></div></div>
     <form class="panel stack" id="mf" style="max-width:760px">
-      <div class="stack" style="gap:6px"><b>Where does it come from?</b><div class="seg" id="srcseg"><button type="button" data-src="taobao">Taobao</button><button type="button" data-src="aliexpress">AliExpress</button></div>
+      <div class="stack" style="gap:6px;${imported ? 'display:none' : ''}"><b>Where does it come from?</b><div class="seg" id="srcseg"><button type="button" data-src="taobao">${ex ? 'Supplier platform' : 'Taobao'}</button><button type="button" data-src="aliexpress">AliExpress</button></div>
         <span class="muted small" id="srchint"></span></div>
-      <label class="field"><span id="linklabel">Link</span><input name="source_link" placeholder="Paste the product link or share text" value="${esc(ex?.source_link || '')}"><span class="muted small">Only Kinan sees this — we use it to buy the item when it sells.</span></label>
-      <label class="field">Title (shown to customers)<input name="title" required maxlength="200" value="${esc(ex?.title || '')}" placeholder="e.g. Splash-proof fleece-lined tactical jacket"></label>
+      <label class="field"><span id="linklabel">Link</span><input name="source_link" placeholder="Paste the product link or share text" value="${esc(ex?.source_link || imported?.link || '')}"><span class="muted small">Only Kinan sees this — we use it to buy the item when it sells.</span></label>
+      <label class="field">Title (shown to customers)<input name="title" required maxlength="200" value="${esc(ex?.title || imported?.title || '')}" placeholder="e.g. Splash-proof fleece-lined tactical jacket"></label>
       <div class="stack" style="gap:6px"><b>Photos</b><span class="muted small">Up to 6. Use your own photos or ones you have the right to use.</span>
         <div class="photos" id="ph"></div>
         <label class="btn sm quiet" style="cursor:pointer;justify-self:start">Add photos<input type="file" accept="image/*" multiple hidden id="pf"></label></div>
@@ -638,7 +966,7 @@ async function manualForm(id, aeFlag) {
         <button type="button" class="btn sm ghost" id="addv" style="justify-self:start">+ Add option</button></div>
       <div class="grid-2">${catSelect(ex?.category)}<label class="field">Weight per item (kg)<input name="weight_kg" type="number" step="0.01" min="0" value="${esc(ex?.weight_kg ?? '')}" placeholder="e.g. 0.6"><span class="muted small">Used to price shipping. Leave empty to use 0.5 kg.</span></label></div>
       <div class="panel flat stack aibox" id="aibox"></div>
-      <label class="field">Description<textarea name="description" rows="5" maxlength="5000">${esc(ex?.description || '')}</textarea></label>
+      <label class="field">Description<textarea name="description" rows="5" maxlength="5000">${esc(ex?.description || imported?.description || '')}</textarea></label>
       <label class="field">Search keywords<input name="keywords" maxlength="600" value="${esc((ex?.keywords || []).join(', '))}" placeholder="e.g. winter jacket, waterproof, hiking"><span class="muted small">Separate with commas. Customers who search these words find your product.</span></label>
       <details class="panel flat" id="ardet" ${ex?.ar_manual ? 'open' : ''}><summary><b>Arabic title and description</b> <span class="muted small">(optional)</span></summary>
         <p class="muted small" style="margin:8px 0">Leave empty and Kinan translates your product into Arabic automatically. Write it yourself for the best result.</p>
@@ -665,7 +993,7 @@ async function manualForm(id, aeFlag) {
   };
   const paintSrc = () => {
     $$('#srcseg button').forEach((b) => b.classList.toggle('on', b.dataset.src === m.source));
-    $('#linklabel').textContent = m.source === 'aliexpress' ? 'AliExpress link' : 'Taobao / Tmall link';
+    $('#linklabel').textContent = m.source === 'aliexpress' ? 'AliExpress link' : ex || imported ? 'Supplier link' : 'Taobao / Tmall link';
     $('#srchint').textContent = m.source === 'aliexpress' ? `Ships straight from AliExpress to the customer (about ${cfg.aliexpress?.delivery_days || '7–15'} days). Cost is in ${String(cfg.currency || 'usd').toUpperCase()}.` : 'Ships to Kinan’s China warehouse, is checked, then sent to the customer with their other items. Cost is in CNY (¥).';
     paintVars();
   };
@@ -695,7 +1023,7 @@ async function manualForm(id, aeFlag) {
 }
 
 async function editProduct(id) {
-  const p = (await api('/api/seller/products')).find((x) => x.id === id);
+  const p = await api('/api/seller/products/' + encodeURIComponent(id));
   if (!p) throw new Error('Product not found');
   draft = { mode: 'edit', category: p.category, id: p.id, link: p.taobao_item_id, taobao_item_id: p.taobao_item_id, item_type: p.item_type, status: p.status, review: p.review,
     title: p.title, description: plain(p.description), taobao_images: p.images || [], own_images: p.own_images || [], skus: p.skus.map((s) => ({ ...s })),
@@ -716,21 +1044,21 @@ function editorScreen() {
       <div class="stack-lg">
         <section class="panel stack"><h2>Details</h2>
           <label class="field">Title buyers will see<input name="title" required maxlength="200" value="${esc(d.title)}"></label>
-          <span class="muted">Write a clear English title. Taobao titles are often in Chinese and full of keywords.</span>
+          <span class="muted">Write a clear English title. Supplier titles are often in Chinese and full of keywords.</span>
           <label class="field">Description<textarea name="description" rows="6" maxlength="5000" placeholder="Material, size, what’s in the box…">${esc(d.description)}</textarea></label>
           <label class="field">Search keywords<input name="keywords" maxlength="600" value="${esc((d.keywords || []).join(', '))}" placeholder="e.g. winter jacket, waterproof, hiking"><span class="muted small">Separate with commas. Customers who search these words find your product.</span></label>
           ${catSelect(d.category)}
           <div class="panel flat stack aibox" id="aibox"></div>
         </section>
         <section class="panel stack"><h2>Photos</h2>
-          ${noMaterial ? '<div class="callout">This item comes from Taobao’s general catalog, so its Taobao photos can’t be used. Add your own photos — buyers won’t see the product without them.</div>'
-            : d.taobao_images.length ? `<div class="small muted">From Taobao</div><div class="photos">${d.taobao_images.slice(0, 8).map((u) => `<img src="${esc(u)}" alt="" referrerpolicy="no-referrer" loading="lazy">`).join('')}</div>` : ''}
+          ${noMaterial ? '<div class="callout">This item comes from the supplier’s general catalog, so its original photos can’t be used. Add your own photos — buyers won’t see the product without them.</div>'
+            : d.taobao_images.length ? `<div class="small muted">${d.mode === 'new' ? 'From Taobao' : 'Supplier photos'}</div><div class="photos">${d.taobao_images.slice(0, 8).map((u) => `<img src="${esc(u)}" alt="" referrerpolicy="no-referrer" loading="lazy">`).join('')}</div>` : ''}
           <label class="field">Your own photos (one https link per line, shown first)<textarea name="own_images" rows="3" placeholder="https://…">${esc(d.own_images.join('\n'))}</textarea></label>
           <label class="check"><input type="checkbox" name="rights" ${d.own_images.length ? 'checked' : ''}><span>I own these photos or have permission to use them.</span></label>
         </section>
         <section class="panel stack"><div class="row between"><h2>Prices</h2>
             <div class="row small"><span class="muted">Markup</span><input id="mk" type="number" min="0" max="500" value="${esc(shop.default_markup_pct)}" style="width:80px;min-height:36px">%<button type="button" class="btn sm quiet" id="mkgo">Apply to all</button></div></div>
-          <div class="scroll"><table><thead><tr><th>Option</th><th>Taobao cost</th><th>Your price (${esc(cfg.currency.toUpperCase())})</th><th>Margin</th><th>Stock</th></tr></thead><tbody>
+          <div class="scroll"><table><thead><tr><th>Option</th><th>Supplier cost</th><th>Your price (${esc(cfg.currency.toUpperCase())})</th><th>Margin</th><th>Stock</th></tr></thead><tbody>
             ${d.skus.map((s, i) => `<tr><td>${esc(variantLabel(s.props))}</td><td class="muted">¥${num(s.cost_cny)} <span class="small">(${money(costInSale(s.cost_cny), cfg.currency)})</span></td>
               <td><input class="price-in" type="number" min="0.01" step="0.01" required value="${esc(s.price)}" data-p="${i}"></td>
               <td class="margin" data-m="${i}"></td><td>${s.stock >= 200 ? '200+' : s.stock}</td></tr>`).join('')}
@@ -806,32 +1134,89 @@ function orderRow(o) {
   // Direct (supplier-to-customer) purchases describe the same thing as the order status in more detail: show one pill.
   const pills = p && p.direct
     ? pill(p.status_label, ['AE_SHIPPED', 'AE_DELIVERED'].includes(p.status) ? 'ok' : p.status === 'AE_CANCELLED' ? 'bad' : 'warn')
-    : pill(o.status_label, tone(o.status)) + (p ? pill(p.manual ? p.status_label : `Taobao: ${p.status_label}`, PO_STATUS_CLS(p.status)) : '');
-  const parcels = (p?.logistics || []).map((x) => {
-    const label = `<span>${esc(carrierName(x.carrier) || 'Carrier')}</span> <bdi dir="ltr" class="trk">${esc(x.tracking)}</bdi>`;
-    return x.url ? `<a href="${esc(x.url)}" target="_blank" rel="noopener">${label}</a>` : label;
-  }).join('<br>');
-  return `<article class="ocard">
-    <header class="ohead"><div><b>Order <bdi dir="ltr">${esc(o.id.slice(-8).toUpperCase())}</bdi></b><div class="muted small">${date(o.created_at)}</div></div>
+    : pill(o.status_label, tone(o.status)) + (p ? pill(p.manual ? p.status_label : `Supplier: ${p.status_label}`, PO_STATUS_CLS(p.status)) : '');
+  const purchases = o.purchases || (p ? [p] : []);
+  const parcels = purchases.map((part, i) => {
+    const links = (part.logistics || []).map((x) => {
+      const label = `<span>${esc(carrierName(x.carrier) || 'Carrier')}</span> <bdi dir="ltr" class="trk">${esc(x.tracking)}</bdi>`;
+      return x.url ? `<a href="${esc(x.url)}" target="_blank" rel="noopener">${label}</a>` : label;
+    }).join('<br>');
+    return `<div class="otrack small"><span class="muted">${purchases.length > 1 ? `Parcel ${i + 1} · ` : ''}${part.direct ? 'To the customer' : 'To warehouse'}</span>
+      <div>${esc(part.status_label)}${links ? '<br>' + links : ''}</div>
+      ${part.error ? `<div class="small bad">${esc(part.error)}</div>` : ''}
+      ${part.direct ? K.journey(part.track, { seller: true, key: part.logistics?.[0]?.tracking && o.id.slice(-8).toUpperCase() + ':' + part.logistics[0].tracking }) : ''}</div>`;
+  }).join('');
+  const items = o.lines.reduce((n, l) => n + l.qty, 0);
+  // closed by default: the summary shows what to scan (order, amount, first item, status); the rest opens on tap
+  const pic = o.lines.map((l) => l.image).find(Boolean);
+  return `<details class="ocard" data-order="${esc(o.id)}" data-hide="${isCancelled(o) ? 1 : 0}">
+    <summary><header class="ohead oh2"><div class="omain"><span class="ocheck"><input type="checkbox" tabindex="-1" aria-label="Select order" ${isCancelled(o) ? '' : 'disabled'}></span><span class="othumb">${pic ? K.img(pic, 120, 'alt="" loading="lazy"') : ''}</span>
+      <div style="min-width:0"><div class="otitle" dir="auto">${esc(o.lines[0]?.title || '')}${o.lines.length > 1 ? ` <span class="muted small">+${o.lines.length - 1}</span>` : ''}</div><div class="muted oref"><bdi dir="ltr">#${esc(o.id.slice(-8).toUpperCase())}</bdi> · ${date(o.created_at)} · ${items}×</div></div></div>
       <div class="oamt"><b>${money(o.revenue, o.currency)}</b>${o.cost_cny ? `<span class="muted small">cost ¥${num(o.cost_cny)}</span>` : ''}</div></header>
+      <div class="osum"><span class="ot"></span>${pills}<svg class="ochev" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></div></summary>
+    <div class="obody">
     <ul class="olines">${o.lines.map((l) => `<li><span class="qty">${l.qty}×</span><span dir="auto">${esc(l.title)}${l.props ? ` <span class="muted">(${esc(variantLabel(l.props))})</span>` : ''}</span></li>`).join('')}</ul>
     <div class="row opills">${pills}${due && p.pay_deadline ? `<span class="small bad">Pay by ${date(p.pay_deadline)}</span>` : ''}</div>
-    ${p?.error ? `<div class="small bad">${esc(p.error)}</div>` : ''}
-    ${parcels ? `<div class="otrack small"><span class="muted">${p.direct ? 'To the customer' : 'To warehouse'}</span><div>${parcels}</div></div>` : ''}
-    ${p?.direct ? K.journey(p.track, { seller: true }) : ''}
-    <div class="row oacts">${due && !cfg.taobao_kinan ? `<button class="btn sm" data-pay="${esc(o.id)}">Pay Taobao</button>` : ''}${p && !p.manual && (!p.direct || (p.logistics || []).length) ? `<button class="btn sm ghost" data-osync="${esc(o.id)}">${p.direct ? 'Refresh tracking' : 'Refresh'}</button>` : ''}<button class="btn sm quiet" data-msgs="${esc(o.id)}">Messages</button></div>
-    <div class="stack" data-mbox="${esc(o.id)}" hidden></div></article>`;
+    ${parcels}
+    <div class="row oacts">${due && !cfg.taobao_kinan ? `<button class="btn sm" data-pay="${esc(o.id)}">Pay supplier</button>` : ''}${purchases.some((part) => !part.manual && (!part.direct || (part.logistics || []).length)) ? `<button class="btn sm ghost" data-osync="${esc(o.id)}">${p.direct ? 'Refresh tracking' : 'Refresh'}</button>` : ''}<button class="btn sm quiet" data-msgs="${esc(o.id)}">Messages</button></div>
+    ${isCancelled(o) ? `<div class="row"><button type="button" class="btn sm ghost" data-ohide="${esc(o.id)}">Remove from my list</button></div>` : ''}
+    <div class="stack" data-mbox="${esc(o.id)}" hidden></div></div></details>`;
+}
+/** Cancelled or refunded for this seller: nothing left to do, so these sit apart and can be removed from the list. */
+function isCancelled(o) {
+  const parts = o.purchases || (o.purchase ? [o.purchase] : []);
+  return ['cancelled', 'refunded'].includes(o.status) || (parts.length > 0 && parts.every((part) => /CANCEL/i.test(part.status || '')));
 }
 function wireOrderActions() {
-  $$('[data-pay]').forEach((b) => b.onclick = async () => { if (!confirm('Pay this purchase order from your Taobao Distribution account balance?')) return; b.disabled = true; try { await api(`/api/seller/orders/${b.dataset.pay}/pay`, 'POST'); toast('Payment sent to Taobao'); } catch (e) { toast(e.message); } route(); });
+  $$('[data-pay]').forEach((b) => b.onclick = async () => { if (!confirm('Pay this purchase order from your supplier account balance?')) return; b.disabled = true; try { await api(`/api/seller/orders/${b.dataset.pay}/pay`, 'POST'); toast('Payment sent to the supplier'); } catch (e) { toast(e.message); } route(); });
   $$('[data-osync]').forEach((b) => b.onclick = async () => { b.disabled = true; try { await api(`/api/seller/orders/${b.dataset.osync}/sync`, 'POST'); toast('Order updated'); } catch (e) { toast(e.message); } route(); });
+  $$('[data-ohide]').forEach((b) => b.onclick = async () => { b.disabled = true; try { await api(`/api/seller/orders/${b.dataset.ohide}/hide`, 'POST'); b.closest('details.ocard')?.remove(); toast('Removed from your list'); } catch (e) { b.disabled = false; toast(e.message); } });
+  const all = $('#ohideall'); if (all) all.onclick = async () => { if (!confirm('Remove all cancelled orders from your list? Kinan keeps its records; they just stop showing here.')) return; all.disabled = true; try { const r = await api('/api/seller/orders/hide-cancelled', 'POST'); toast(`${r.hidden} removed from your list`); } catch (e) { toast(e.message); } route(); };
+}
+/** Select mode: tick cancelled orders and remove them from this list in one go. Kinan keeps the orders; they just stop showing here. */
+function wireOrderSelect() {
+  $('#view').classList.remove('oselecting'); // a fresh render starts outside Select mode
+  const btn = $('#osel'); if (!btn) return;
+  const view = $('#view'); const bar = $('#oselbar'); const all = $('#oall'); const del = $('#odel');
+  const boxes = () => $$('details.ocard[data-hide="1"] .ocheck input');
+  const sync = () => { const n = boxes().filter((c) => c.checked).length; del.disabled = !n; del.textContent = n ? `${KinanLang.t('Delete')} (${n})` : KinanLang.t('Delete'); all.checked = n > 0 && n === boxes().length; };
+  const setMode = (on) => {
+    view.classList.toggle('oselecting', on); bar.hidden = !on; btn.hidden = on;
+    const box = $('details.ocancelled'); if (box && on) box.open = true;
+    if (!on) boxes().forEach((c) => { c.checked = false; }); sync();
+  };
+  btn.onclick = () => setMode(true);
+  $('#ocancel').onclick = () => setMode(false);
+  all.onchange = () => { boxes().forEach((c) => { c.checked = all.checked; }); sync(); };
+  $$('details.ocard > summary').forEach((sum) => sum.addEventListener('click', (e) => {
+    if (!view.classList.contains('oselecting')) return;
+    e.preventDefault();
+    const card = sum.parentElement;
+    if (card.dataset.hide !== '1') { toast(KinanLang.t('Only cancelled orders can be removed from your list')); return; }
+    const c = card.querySelector('.ocheck input'); c.checked = !c.checked; sync();
+  }));
+  del.onclick = async () => {
+    const ids = $$('details.ocard[data-hide="1"]').filter((c) => c.querySelector('.ocheck input').checked).map((c) => c.dataset.order);
+    if (!ids.length || !confirm(KinanLang.t('Remove the selected orders from your list? Kinan keeps its records; they just stop showing here.'))) return;
+    del.disabled = true;
+    try { const r = await api('/api/seller/orders/hide', 'POST', { ids }); toast(`${r.hidden} ${KinanLang.t('removed from your list')}`); orders(); }
+    catch (e) { toast(e.message); del.disabled = false; }
+  };
 }
 async function orders() {
   const v = $('#view'); v.innerHTML = '<div class="skeleton" style="height:240px"></div>';
-  const list = await api('/api/seller/orders');
-  v.innerHTML = `<div class="head"><div><h1>Orders</h1><p class="muted">${cfg.taobao_kinan ? 'Kinan orders and pays the supplier for every order and ships it to the customer — nothing to do on your side. ' : shop.taobao?.connected ? `For products imported from Taobao, Kinan creates a purchase order from your account. ${shop.auto_pay ? 'Automatic payment is on.' : 'Pay each one before its deadline.'} Kinan buys AliExpress and manually added products for you.` : 'Kinan buys AliExpress and manually added products for you.'}</p></div></div>
-    <section class="panel">${list.map(orderRow).join('') || '<div class="empty"><h3>No orders yet</h3><p>Paid orders for your products appear here.</p></div>'}</section>
+  const result = await api(`/api/seller/orders?page=${orderPage}`);
+  orderPage = result.page;
+  const list = result.items;
+  const cancelled = list.filter(isCancelled); const active = list.filter((o) => !isCancelled(o));
+  v.innerHTML = `<div class="head"><div class="row between" style="gap:10px;align-items:center;width:100%"><h1>Orders</h1>${cancelled.length ? '<button type="button" class="btn sm ghost" id="osel">Select</button>' : ''}</div><div><p class="muted">${cfg.taobao_kinan ? 'Kinan orders and pays the supplier for every order and ships it to the customer — nothing to do on your side. ' : shop.taobao?.connected ? `For imported products, Kinan creates a purchase order from your account. ${shop.auto_pay ? 'Automatic payment is on.' : 'Pay each one before its deadline.'} Kinan buys AliExpress and manually added products for you.` : 'Kinan buys AliExpress and manually added products for you.'}</p></div></div>
+    <section class="panel">${active.map(orderRow).join('') || `<div class="empty"><h3>${cancelled.length ? 'No open orders' : 'No orders yet'}</h3><p>Paid orders for your products appear here.</p></div>`}</section>
+    ${cancelled.length ? `<details class="panel ocancelled"><summary><b>Cancelled orders</b> <span class="muted">(${cancelled.length})</span></summary>${cancelled.map(orderRow).join('')}<div class="row" style="padding-top:12px"><button type="button" class="btn sm ghost" id="ohideall">Remove all cancelled from my list</button></div></details>` : ''}
+    <div class="oselbar" id="oselbar" hidden><label class="row" style="gap:8px;align-items:center"><input type="checkbox" id="oall" style="width:20px;height:20px;accent-color:var(--jade)"><span>Select all</span></label><span class="row" style="gap:8px"><button type="button" class="btn sm ghost" id="ocancel">Cancel</button><button type="button" class="btn sm" id="odel" disabled>Delete</button></span></div>
     <p class="muted">Buyer names and addresses stay private. Kinan takes care of delivery to the buyer.</p>`;
+  v.insertAdjacentHTML('beforeend', sellerPager(result));
+  wireOrderSelect();
+  wireSellerPager((page) => { orderPage = page; orders(); });
   wireOrderActions();
   $$('[data-msgs]').forEach((b) => b.onclick = async () => {
     const box = $(`[data-mbox="${b.dataset.msgs}"]`); box.hidden = !box.hidden; if (box.hidden) return;
@@ -994,24 +1379,152 @@ async function earnings() {
 }
 
 // ---------- settings ----------
+const partnerEntry = () => `
+  <span class="muted small">Import KINAN products into your own online store or app.</span>
+  <a href="/partners?lang=${KinanLang.lang === 'ar' ? 'ar' : 'en'}">Open partner portal and guide</a>`;
+function storefrontEditor(form) {
+  const sections = (shop.sections || []).map((section) => ({ ...section }));
+  const categories = cfg.categories || [];
+  const coverInput = form.querySelector('#coverfile');
+  const coverPreview = form.querySelector('#coverprev');
+  const coverRemove = form.querySelector('#coverrm');
+  const select = form.querySelector('#store-category');
+  const add = form.querySelector('#store-add-section');
+  const list = form.querySelector('#store-section-list');
+  let sectionsChanged = false;
+  let cover = shop.cover || null;
+  let coverRead = Promise.resolve();
+  let coverVersion = 0;
+  const categoryName = (c) => (KinanLang.lang === 'ar' ? c.ar : c.en) || c.en || c.id;
+  const paintCover = () => {
+    coverPreview.innerHTML = cover ? `<img src="${esc(cover)}" alt="">` : '<span class="muted small">No cover image</span>';
+    coverRemove.hidden = !cover;
+  };
+  coverRemove.onclick = () => { coverVersion++; cover = null; coverInput.value = ''; paintCover(); };
+  coverInput.onchange = () => {
+    const file = coverInput.files[0];
+    if (!file) return;
+    const version = ++coverVersion;
+    coverRead = (async () => {
+      let bitmap;
+      try {
+        bitmap = await createImageBitmap(file);
+        if (version !== coverVersion) return;
+        const scale = Math.min(1, 1200 / bitmap.width, 600 / bitmap.height);
+        const canvas = document.createElement('canvas');
+        canvas.width = Math.max(1, Math.round(bitmap.width * scale));
+        canvas.height = Math.max(1, Math.round(bitmap.height * scale));
+        canvas.getContext('2d').drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+        const data = canvas.toDataURL('image/jpeg', 0.82);
+        if (data.length > 640 * 1024) throw new Error('Cover image is too large');
+        cover = data;
+        paintCover();
+      } catch (error) {
+        if (version === coverVersion) toast(KinanLang.t(error.message === 'Cover image is too large' ? error.message : 'Could not read that image'));
+      } finally { bitmap?.close(); }
+    })();
+  };
+
+  function paintSections(focusIndex) {
+    const remaining = categories.filter((c) => !sections.some((s) => s.category === c.id));
+    select.innerHTML = '<option value="">Choose a category</option>' + remaining.map((c) => `<option value="${esc(c.id)}">${esc(categoryName(c))}</option>`).join('');
+    select.disabled = !remaining.length;
+    add.disabled = true;
+    list.innerHTML = sections.map((section, index) => {
+      const c = categories.find((item) => item.id === section.category);
+      const name = c ? categoryName(c) : section.category;
+      return `<div class="store-section-row stack">
+        <label class="field"><b>${esc(name)}</b><input data-section-title="${index}" maxlength="60" value="${esc(section.title)}" placeholder="Custom section name (optional)" dir="auto"></label>
+        <div class="row"><button type="button" class="btn sm ghost" data-section-action="up" data-index="${index}" ${index === 0 ? 'disabled' : ''}>Move up</button>
+        <button type="button" class="btn sm ghost" data-section-action="down" data-index="${index}" ${index === sections.length - 1 ? 'disabled' : ''}>Move down</button>
+        <button type="button" class="btn sm quiet" data-section-action="remove" data-index="${index}">Remove</button></div></div>`;
+    }).join('');
+    if (focusIndex !== undefined) (list.querySelector('[data-section-title="' + focusIndex + '"]') || select).focus();
+  }
+  select.onchange = () => { add.disabled = !select.value; };
+  add.onclick = () => {
+    if (!select.value) return;
+    sectionsChanged = true;
+    sections.push({ category: select.value, title: '' });
+    paintSections(sections.length - 1);
+  };
+  list.oninput = (e) => {
+    const index = e.target.dataset.sectionTitle;
+    if (index !== undefined) { sectionsChanged = true; sections[index].title = e.target.value; }
+  };
+  list.onclick = (e) => {
+    const button = e.target.closest('[data-section-action]');
+    if (!button) return;
+    const index = Number(button.dataset.index);
+    const action = button.dataset.sectionAction;
+    sectionsChanged = true;
+    const [section] = sections.splice(index, 1);
+    const next = action === 'up' ? index - 1 : action === 'down' ? index + 1 : index;
+    if (action !== 'remove') sections.splice(next, 0, section);
+    paintSections(Math.min(next, sections.length - 1));
+  };
+  paintCover();
+  paintSections();
+  return async () => { await coverRead; return { cover, ...(sectionsChanged ? { sections } : {}) }; };
+}
+
 function settings() {
+  const supplierConnection = taobaoCard();
   $('#view').innerHTML = `<div class="head"><h1>Account</h1></div>
-    <div style="max-width:640px;margin-bottom:16px">${KinanLang.folded('Language', 'The Seller Center and Kinan’s emails to you use this language.', 'panel')}</div>
-    <form class="panel stack" id="stf" style="max-width:640px"><h2>Shop</h2>
-      <label class="field">Shop name<input name="shop_name" required maxlength="80" value="${esc(shop.shop_name)}"></label>
-      <div class="row" style="gap:14px"><div id="logoprev"></div><div class="stack" style="gap:6px"><b>Shop logo</b><span class="muted small">Square PNG, JPEG or WebP. Shown to customers in Kinan Shop.</span>
-        <div class="row"><label class="btn sm quiet" style="cursor:pointer">Upload<input type="file" accept="image/png,image/jpeg,image/webp" id="logofile" hidden></label><button type="button" class="btn sm ghost" id="logorm">Remove</button></div></div></div>
-      <label class="field">Shop description<textarea name="description" maxlength="600" rows="3" placeholder="What you sell and why customers will love it">${esc(shop.description || '')}</textarea></label>
-      <label class="field">Return policy<textarea name="return_policy" maxlength="1500" rows="4" placeholder="e.g. Returns accepted within 7 days of delivery only if the item arrives damaged or different from the listing.">${esc(shop.return_policy || '')}</textarea><span class="muted small">Shown on your shop page and on every product. Keep it clear — international returns are expensive.</span></label>
-      <label class="field">Default markup on Taobao cost (%)<input name="default_markup_pct" type="number" min="0" max="500" value="${esc(shop.default_markup_pct)}"></label>
-      <div class="row"><button class="btn">Save</button><span class="muted">Commission: ${esc(shop.profit_commission_pct ?? 20)}% of profit (${esc(shop.commission_pct)}% of the price on products you ship yourself) · Status: ${esc(shop.status)}</span></div>
-    </form>
-    ${shop.status === 'active' ? `<section class="panel row between" style="max-width:640px"><span><b>Your shop in Kinan Shop</b><br><span class="muted small">See your store the way customers do.</span></span><a class="btn sm ghost" href="/#/s/${esc(shop.id)}" target="_blank" rel="noopener">View shop</a></section>` : ''}
-    <section class="stack" style="max-width:640px">${taobaoCard()}</section>
-    <section class="panel stack" style="max-width:640px"><h2>Install the app</h2>
-      <p class="muted">Add the Seller Center to your phone’s home screen. On iPhone: Share, then “Add to Home Screen”. On Android: menu, then “Install app”.</p>
-      <div class="row">${KinanTheme.button('btn ghost', true)}<button class="btn quiet" id="installbtn" style="display:none">Install Seller Center</button><button class="btn danger" data-out>Sign out</button></div></section>
-`;
+    <div class="stack seller-settings">
+      <details class="panel settings-group">
+        <summary><b>Shop settings</b></summary>
+        <div class="stack settings-content">
+          <form class="stack" id="stf">
+            <label class="field">Shop name<input name="shop_name" required maxlength="80" value="${esc(shop.shop_name)}"></label>
+            <div class="row" style="gap:14px"><div id="logoprev"></div><div class="stack" style="gap:6px"><b>Shop logo</b><span class="muted small">Square PNG, JPEG or WebP. Shown to customers in Kinan Shop.</span>
+              <div class="row"><label class="btn sm quiet" style="cursor:pointer">Upload<input type="file" accept="image/png,image/jpeg,image/webp" id="logofile" hidden></label><button type="button" class="btn sm ghost" id="logorm">Remove</button></div></div></div>
+            <div class="stack">
+              <h3>Storefront cover</h3>
+              <div id="coverprev" class="seller-cover-preview"></div>
+              <p class="muted small">Use a wide PNG, JPEG or WebP image.</p>
+              <div class="row"><label class="btn sm quiet" style="cursor:pointer">Upload cover<input type="file" id="coverfile" accept="image/png,image/jpeg,image/webp" hidden></label><button type="button" class="btn sm ghost" id="coverrm">Remove</button></div>
+            </div>
+            <div class="stack">
+              <h3>Shop sections</h3>
+              <p class="muted small">Choose product categories, name their sections and set the order customers see.</p>
+              <div id="store-section-list" class="stack"></div>
+              <label class="field">Product category<select id="store-category"></select></label>
+              <div class="row"><button type="button" class="btn sm ghost" id="store-add-section">Add section</button></div>
+            </div>
+            <label class="field">Shop description<textarea name="description" maxlength="600" rows="3" placeholder="What you sell and why customers will love it">${esc(shop.description || '')}</textarea></label>
+            <label class="field">Return policy<textarea name="return_policy" maxlength="1500" rows="4" placeholder="e.g. Returns accepted within 7 days of delivery only if the item arrives damaged or different from the listing.">${esc(shop.return_policy || '')}</textarea><span class="muted small">Shown on your shop page and on every product. Keep it clear — international returns are expensive.</span></label>
+            <label class="field">Default markup on supplier cost (%)<input name="default_markup_pct" type="number" min="0" max="500" value="${esc(shop.default_markup_pct)}"></label>
+            <div class="row"><button type="submit" class="btn">Save</button><span class="muted">Commission: ${esc(shop.profit_commission_pct ?? 20)}% of profit (${esc(shop.commission_pct)}% of the price on products you ship yourself) · Status: ${esc(shop.status)}</span></div>
+          </form>
+          ${shop.status === 'active' ? `<div class="row between"><span><b>Your shop in Kinan Shop</b><br><span class="muted small">See your store the way customers do.</span></span><a class="btn sm ghost" href="/shop#/s/${esc(shop.id)}" target="_blank" rel="noopener">View shop</a></div>` : ''}
+        </div>
+      </details>
+      <details class="panel settings-group">
+        <summary><b>Display preferences</b></summary>
+        <div class="stack settings-content">
+          <div class="stack"><b>Language</b><p class="muted small">The Seller Center and Kinan’s emails to you use this language.</p>${KinanLang.picker()}</div>
+          <div class="row">${KinanTheme.button('btn ghost', true)}</div>
+        </div>
+      </details>
+      <details class="panel settings-group">
+        <summary><b>Notifications</b></summary>
+        <div class="stack settings-content" id="seller-notification-settings"></div>
+      </details>
+      ${supplierConnection ? `<details class="panel settings-group"><summary><b>Supplier account</b></summary><div class="stack settings-content">${supplierConnection}</div></details>` : ''}
+      <details class="panel settings-group">
+        <summary><b>Install the app</b></summary>
+        <div class="stack settings-content">
+          <p class="muted">Add the Seller Center to your phone’s home screen. On iPhone: Share, then “Add to Home Screen”. On Android: menu, then “Install app”.</p>
+          <div class="row"><button type="button" class="btn quiet" id="installbtn" style="display:none">Install Seller Center</button></div>
+        </div>
+      </details>
+      <details class="panel settings-group">
+        <summary><b>Partner API (B2B)</b></summary>
+        <div class="stack settings-content">${partnerEntry()}</div>
+      </details>
+      <button type="button" class="btn danger settings-signout" data-out>Sign out</button>
+    </div>`;
   wireConnect(); wireInstall();
   $$('[data-out]').forEach((b) => b.onclick = signOut);
   let logo = shop.logo || null;
@@ -1029,11 +1542,23 @@ function settings() {
     img.onerror = () => toast('Could not read that image');
     img.src = url;
   };
-  const pb = document.createElement('section'); pb.className = 'panel stack'; pb.style.maxWidth = '640px'; pb.style.marginTop = '14px'; $('#stf').after(pb); K.pushPanel(pb, 'seller');
-  $('#stf').onsubmit = async (e) => {
-    e.preventDefault(); const f = e.target;
-    try { shop = await api('/api/seller/me', 'PATCH', { shop_name: f.shop_name.value.trim(), logo, description: f.description.value, return_policy: f.return_policy.value, default_markup_pct: Number(f.default_markup_pct.value) }); toast('Settings saved'); route(); }
-    catch (err) { toast(err.message); }
+  const form = $('#stf');
+  const storefrontFields = storefrontEditor(form);
+  K.pushPanel($('#seller-notification-settings'), 'seller', { showTitle: false });
+  form.onsubmit = async (e) => {
+    e.preventDefault();
+    const f = e.target;
+    const submit = f.querySelector('[type=submit]');
+    submit.disabled = true;
+    try {
+      const storefront = await storefrontFields();
+      shop = await api('/api/seller/me', 'PATCH', {
+        shop_name: f.shop_name.value.trim(), logo, description: f.description.value, return_policy: f.return_policy.value,
+        default_markup_pct: Number(f.default_markup_pct.value), ...storefront
+      });
+      toast('Settings saved'); route();
+    } catch (err) { toast(err.message); }
+    finally { submit.disabled = false; }
   };
 }
 
@@ -1044,13 +1569,13 @@ function needsVerification() { return shop && shop.status === 'pending'; }
 async function verifyScreen() {
   document.body.classList.remove('has-tabbar');
   const k = await api('/api/seller/verification');
-  const top = `<div class="top">${K.brand('Seller Center')}<span class="row" style="gap:6px">${KinanTheme.button('btn sm ghost')}<button class="btn sm ghost" data-out>Sign out</button></span></div>`;
+  const top = `<div class="top">${K.brand('Seller Center')}<span class="row" style="gap:6px"><button class="btn sm ghost" data-out>Sign out</button></span></div>`;
   if (k.state === 'submitted') {
     $('#app').innerHTML = `<div class="kyc">${top}<section class="panel stack" style="text-align:center;justify-items:center;padding:28px 18px">
       <div style="font-size:44px">⏳</div><h2>Your application is being reviewed</h2>
       <p class="muted">Thank you, ${esc(k.details?.full_name || '')}. Kinan checks your details and documents, usually within 1–2 working days. We will email you and you can start adding products as soon as your shop is approved.</p>
       <div class="muted small">Sent ${new Date(k.submitted_at).toLocaleString()}</div>
-      <button class="btn ghost" id="kref">Check again</button></section></div>${K.footer(cfg.operator?.name)}`;
+      <button class="btn ghost" id="kref">Check again</button></section></div>${K.footer(cfg.operator)}`;
     $$('[data-out]').forEach((b) => b.onclick = signOut);
     $('#kref').onclick = async () => { await refreshShop(); route(); };
     return;
@@ -1064,6 +1589,9 @@ async function verifyScreen() {
       <div class="steps"><span>1 · Your details</span><span>2 · Your shop</span><span>3 · ID document</span><span>4 · Live selfie</span></div></div>
     ${k.state === 'rejected' ? `<div class="banner" style="background:color-mix(in srgb,var(--bad) 10%,var(--surface))"><div><b>Please correct your application</b><div class="small">${esc(k.reason || '')}</div></div></div>` : ''}
     <form id="kf" class="stack" style="gap:16px" novalidate>
+      <section class="panel stack passscan"><div class="row" style="gap:12px;flex-wrap:nowrap;align-items:flex-start"><span style="font-size:28px;line-height:1">🪪</span><div class="stack" style="gap:4px"><b>Fill in the form from your ID</b><span class="muted small">Passport, national ID card, residence permit or driving licence — printed in Arabic or English. Handwritten documents are not accepted. Take a clear photo of the page with your photo (for an ID card, scan the back too). We fill in your name, date of birth, nationality and document details — check them before sending.</span></div></div>
+        <div class="row"><label class="btn" style="cursor:pointer" id="passbtn">📷 Scan my ID<input type="file" accept="image/*" capture="environment" hidden id="passfile"></label></div>
+        <div class="small" id="passst" role="status"></div></section>
       <section class="panel stack"><h3><i>1</i>Your details</h3>
         <label class="field">Full name (as on your document)<input name="full_name" required maxlength="100" autocomplete="name" value="${esc(d.full_name || me.name || '')}"></label>
         <div class="grid-2"><label class="field">Date of birth<input name="date_of_birth" type="date" required value="${esc(d.date_of_birth || '')}"></label>
@@ -1101,7 +1629,7 @@ async function verifyScreen() {
       <label class="row" style="gap:10px;align-items:flex-start;flex-wrap:nowrap"><input type="checkbox" name="agree" style="margin-top:4px;flex:none;width:20px;height:20px"><span class="small">I confirm that this information is true and belongs to me, and I agree to the <a href="/seller-terms" target="_blank">Seller Terms</a> and <a href="/privacy" target="_blank">Privacy Policy</a>. Kinan uses my documents only to verify my identity.</span></label>
       <div class="error" id="kerr"></div>
       <button class="btn" id="ksend" style="min-height:52px">Send for approval</button>
-    </form></div>${K.footer(cfg.operator?.name)}`;
+    </form></div>${K.footer(cfg.operator)}`;
   $$('[data-out]').forEach((b) => b.onclick = signOut);
   const f = $('#kf');
   let btype = d.business_type === 'company' ? 'company' : 'individual';
@@ -1112,6 +1640,29 @@ async function verifyScreen() {
     const file = e.target.files[0]; if (!file) return;
     try { photos[box.dataset.doc] = await resizeImage(file, 1600); box.querySelector('[data-prev]').innerHTML = `<img src="${photos[box.dataset.doc]}" alt="">`; } catch (err) { toast(err.message); }
   }; });
+  // ID scan: a printed passport / ID card / residence permit / licence (Arabic or English) fills in the details;
+  // the photo becomes the document photo (front or back side)
+  $('#passfile').onchange = async (e) => {
+    const file = e.target.files[0]; e.target.value = ''; if (!file) return;
+    const st = $('#passst'); const btn = $('#passbtn');
+    st.innerHTML = `<span class="muted">${KinanLang.t('Reading your document…')}</span>`; btn.classList.add('busy');
+    try {
+      const image = await resizeImage(file, 1600);
+      const r = await api('/api/seller/verification/scan', 'POST', { image });
+      const set = (name, v) => { if (v && f[name]) { f[name].value = v; f[name].classList.add('filled'); } };
+      if (r.id_type) { f.id_type.value = r.id_type; paintDocType(); }
+      set('full_name', r.full_name); set('date_of_birth', r.date_of_birth); set('nationality', r.nationality);
+      set('id_number', r.id_number); set('id_expiry', r.id_expiry);
+      const slot = r.side === 'back' && f.id_type.value !== 'passport' ? 'id_back' : 'id_front';
+      photos[slot] = image; $(`[data-doc="${slot}"] [data-prev]`).innerHTML = `<img src="${image}" alt="">`;
+      const needBack = f.id_type.value !== 'passport' && !photos.id_back && !k.has?.id_back;
+      st.innerHTML = (r.checked
+        ? `<span class="ok">✓ ${KinanLang.t('Details filled in from your document. Check them, then add your phone, address and shop.')}</span>`
+        : `<span class="warn">${KinanLang.t('We filled in what we could read. Check every field carefully — some may be wrong or missing.')}</span>`)
+        + (needBack ? `<div class="muted">${KinanLang.t('Now scan the back of your card too (or add its photo below).')}</div>` : '');
+    } catch (err) { st.innerHTML = `<span class="error">${esc(err.message)}</span>`; }
+    btn.classList.remove('busy');
+  };
   // Live selfie with the front camera; phones without camera access in the browser use the camera app instead
   let stream = null;
   const stop = () => { if (stream) { stream.getTracks().forEach((t) => t.stop()); stream = null; } };
@@ -1153,7 +1704,7 @@ async function verifyScreen() {
 }
 // The Kinan Seller guide (PDF, English and Arabic) — on the sign-up page and in the Seller Center
 const guideBox = () => `<div class="panel stack" style="gap:8px;background:var(--soft,#f0fdfa)">
-    <b>📘 How to use Kinan Seller</b><span class="muted small">A short step-by-step guide: opening your shop, adding products, orders, earnings and eBay.</span>
+    <b>📘 How to use Kinan Seller</b><span class="muted small">A short step-by-step guide: opening your shop, adding products, orders and earnings.</span>
     <div class="row" style="gap:8px;flex-wrap:wrap"><a class="btn ghost sm" href="/assets/kinan-seller-guide-en.pdf" download target="_blank">⬇ Guide (English) PDF</a><a class="btn ghost sm" href="/assets/kinan-seller-guide-ar.pdf" download target="_blank">⬇ الدليل بالعربية PDF</a></div></div>`;
 // Sellers who joined before the current Seller Terms (or with Google/Facebook) accept them once
 function termsScreen(msg = '') {
@@ -1189,8 +1740,9 @@ function authScreen(mode = 'in', msg = '') {
       <div class="error">${esc(msg)}</div>
       <button class="btn">${mode === 'in' ? 'Sign in' : 'Open shop'}</button>
       ${mode === 'up' ? guideBox() : ''}
-      <a class="muted" href="/">Go to the Kinan store</a>
-    ${mode === 'in' ? '<a class="muted small" href="/reset?app=seller">Forgot your password?</a>' : ''}</form></div>${K.footer(cfg.operator?.name)}`;
+      <div class="panel stack"><b>Partner API (B2B)</b>${partnerEntry()}</div>
+      <a class="muted" href="/shop">Go to the Kinan store</a>
+    ${mode === 'in' ? '<a class="muted small" href="/reset?app=seller">Forgot your password?</a>' : ''}</form></div>${K.footer(cfg.operator)}`;
   $$('.seg button').forEach((b) => b.onclick = () => authScreen(b.dataset.m));
   $('#af').onsubmit = async (e) => {
     e.preventDefault(); const f = Object.fromEntries(new FormData(e.target));
@@ -1223,7 +1775,7 @@ function wireInstall() {
   // which comes back without the #part
   if (!me && location.hash && location.hash !== '#/') rememberNext(location.hash);
   if (me) takeNext();
-  if (!me) authScreen('in', loginError); else { route(); if (connected) toast('Taobao account connected'); }
+  if (!me) authScreen('in', loginError); else { route(); if (connected) toast('Supplier account connected'); }
   K.registerSW();
   try { K.presence('seller'); } catch { /* optional */ }
 })();

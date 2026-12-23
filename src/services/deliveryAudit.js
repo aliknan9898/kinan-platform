@@ -9,12 +9,12 @@
 const db = require('../db');
 
 const ID = 'delivery_audit';
-const MAX_DAYS = () => Math.min(30, Math.max(3, Number(process.env.MAX_DELIVERY_DAYS) || 15));
+const MAX_DAYS = () => Math.min(30, Math.max(3, Number(process.env.MAX_DELIVERY_DAYS) || 21));
 const now = () => Date.now();
 const state = () => db.settings.get(ID) || {};
 const save = (patch) => (db.settings.get(ID) ? db.settings.update(ID, patch) : db.settings.insert({ id: ID, ...patch }));
 
-const live = () => db.listings.all((l) => l.status === 'active' && ['cj', 'aliexpress'].includes(l.source)).sort((a, b) => String(a.id).localeCompare(String(b.id)));
+const live = () => db.listings.peek((l) => l.status === 'active' && ['cj', 'aliexpress'].includes(l.source)).sort((a, b) => String(a.id).localeCompare(String(b.id)));
 
 /** Fastest known delivery (days) to the UK and to the EU, asking the supplier when it is not known yet. */
 async function fastest(l, max) {
@@ -40,6 +40,9 @@ let running = false;
 /** One pass (resumes from the last product checked). */
 async function run({ restart = false } = {}) {
   if (running) return { skipped: 'running' };
+  // Once any market enforces per-country delivery eligibility (services/eligibility.js), products are no longer paused
+  // for the whole shop because of their UK/EU delivery time: each country decides for itself.
+  if (require('./eligibility').anyEnforced()) return { skipped: 'per-country eligibility is enforced' };
   running = true;
   const max = MAX_DAYS();
   const st0 = state();
@@ -74,6 +77,6 @@ async function run({ restart = false } = {}) {
 }
 /** Background: continue an unfinished pass. */
 async function tick() { if (state().active) return run(); return null; }
-function status() { const s = state(); return { active: Boolean(s.active), checked: s.checked || 0, hidden: (s.paused || []).length, waiting: s.waiting || null, finished_at: s.finished_at || null, max_days: MAX_DAYS() }; }
+function status() { const s = state(); return { active: Boolean(s.active), running, per_country: require('./eligibility').anyEnforced(), checked: s.checked || 0, hidden: (s.paused || []).length, waiting: s.waiting || null, finished_at: s.finished_at || null, max_days: MAX_DAYS() }; }
 
 module.exports = { run, tick, status, fastest, MAX_DAYS };

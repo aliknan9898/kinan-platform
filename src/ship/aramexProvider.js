@@ -1,0 +1,53 @@
+// Copyright (c) 2026 Ali Almadhoun Mohammed Kinan. All rights reserved.
+// Proprietary and confidential. See LICENSE.
+'use strict';
+/**
+ * Kinan Ship ← Aramex (Shipping API v2, RateCalculator): door to door (Aramex collects), strongest in the Gulf, the Middle
+ * East and North Africa.
+ *
+ *   ARAMEX_USERNAME, ARAMEX_PASSWORD, ARAMEX_ACCOUNT, ARAMEX_PIN (+ ARAMEX_ENTITY, ARAMEX_COUNTRY)   as in couriers.js
+ *   ARAMEX_TRANSIT_DAYS   "min-max" working days shown for international express (default 2-5), domestic is 1-2:
+ *                         the rate calculator does not return a transit time.
+ *   ARAMEX_DDP=1          the Aramex account bills duties and taxes to the shipper. Without it, Aramex offers on customs
+ *                         routes appear only where the tax is prepaid (EU IOSS / UK VAT, see ddp.js).
+ */
+const { missingOf, postJson } = require('./live');
+const { toEurMinor } = require('./ddp');
+
+const KEYS = ['ARAMEX_USERNAME', 'ARAMEX_PASSWORD', 'ARAMEX_ACCOUNT', 'ARAMEX_PIN'];
+const missing = missingOf(KEYS);
+const base = () => process.env.ARAMEX_API_URL || 'https://ws.aramex.net/ShippingAPI.V2';
+function transit(domestic) {
+  if (domestic) return [1, 2];
+  const m = String(process.env.ARAMEX_TRANSIT_DAYS || '2-5').match(/^(\d{1,2})-(\d{1,2})$/);
+  return m && Number(m[1]) <= Number(m[2]) ? [Number(m[1]), Number(m[2])] : [2, 5];
+}
+
+async function quote(shipment, { signal } = {}) {
+  const e = process.env;
+  const domestic = shipment.from.country === shipment.to.country;
+  const kg = Math.max(0.5, shipment.chargeable_kg);
+  const body = {
+    ClientInfo: { UserName: e.ARAMEX_USERNAME, Password: e.ARAMEX_PASSWORD, Version: 'v1.0', AccountNumber: e.ARAMEX_ACCOUNT, AccountPin: e.ARAMEX_PIN, AccountEntity: e.ARAMEX_ENTITY || '', AccountCountryCode: e.ARAMEX_COUNTRY || '', Source: 24 },
+    OriginAddress: { City: shipment.from.city, CountryCode: shipment.from.country, PostCode: shipment.from.postal_code || '' },
+    DestinationAddress: { City: shipment.to.city, CountryCode: shipment.to.country, PostCode: shipment.to.postal_code || '' },
+    ShipmentDetails: {
+      ActualWeight: { Unit: 'KG', Value: kg }, ChargeableWeight: { Unit: 'KG', Value: kg }, NumberOfPieces: shipment.parcels.length,
+      ProductGroup: domestic ? 'DOM' : 'EXP', ProductType: domestic ? 'ONP' : 'PPX', PaymentType: 'P'
+    },
+    PreferredCurrencyCode: 'EUR'
+  };
+  const j = await postJson('Aramex', `${base()}/RateCalculator/Service_1_0.svc/json/CalculateRate`, { signal, body });
+  if (j.HasErrors) throw new Error('Aramex: rate refused');
+  const t = j.TotalAmount || {};
+  const [min, max] = transit(domestic);
+  const cost = toEurMinor(t.Value, t.CurrencyCode);
+  return cost > 0 ? [{
+    code: domestic ? 'ONP' : 'PPX', carrier: 'Aramex', service: domestic ? 'Domestic express' : 'Priority Parcel Express',
+    cost_minor: cost, currency: 'EUR', days_min: min, days_max: max, pickup: true, ddp: e.ARAMEX_DDP === '1', tracked: true
+  }] : [];
+}
+
+const services = () => [{ code: 'PPX', carrier: 'Aramex', service: 'Priority Parcel Express' }, { code: 'ONP', carrier: 'Aramex', service: 'Domestic express' }];
+
+module.exports = { id: 'aramex', name: 'Aramex', configured: () => !missing().length, missing, services, quote };

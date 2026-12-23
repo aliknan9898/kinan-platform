@@ -3,7 +3,7 @@
    Runs only when KINAN_TEST_PG=1 (local: database/role "kinan_test" on 127.0.0.1 with trust auth); skipped otherwise.
    Acceptance covered: identical retries across concurrency, two processes and a crash after COMMIT give one order,
    one reservation and one fulfilment intent; key/body change, expired quote, address mismatch, stock change and
-   reused reference give the specified errors; 30% floor with fees and two ship-from origins; reservation timeout;
+   reused reference give the specified errors; 10% floor with fees and two ship-from origins; reservation timeout;
    store isolation; every HTTP answer checked against the OpenAPI contract. */
 const test = require('node:test');
 const assert = require('node:assert');
@@ -63,7 +63,7 @@ test('partner orders (PostgreSQL)', { skip: !RUN && 'set KINAN_TEST_PG=1 with a 
   const order = async (body, idem, key = kA) => call(key, 'POST', '/api/partner/v1/orders', body, idem ? { 'idempotency-key': idem } : {});
   const count = async (sql, p = []) => Number((await pool.query(sql, p)).rows[0].n);
 
-  await t.test('quote: priced from the price list, 30% floor met, expiry, no internal costs', async () => {
+  await t.test('quote: priced from the price list, 10% floor met, expiry, no internal costs', async () => {
     const r = await quote([{ variant_id: 'kv_sbx_basket_gray', quantity: 2 }, { variant_id: 'kv_sbx_lamp_white', quantity: 1 }]);
     assert.strictEqual(r.status, 201);
     const q = r.body; const T = q.totals;
@@ -72,7 +72,7 @@ test('partner orders (PostgreSQL)', { skip: !RUN && 'set KINAN_TEST_PG=1 with a 
     const ttl = new Date(q.expires_at) - Date.now(); assert.ok(ttl > 13 * 60e3 && ttl <= 15 * 60e3);
     assert.ok(!JSON.stringify(q).includes('cost'), 'no cost in the answer');
     const row = (await pool.query('SELECT margin_bp FROM partner_quote WHERE id = $1', [q.quote_id])).rows[0];
-    assert.ok(row.margin_bp >= 3000, `margin ${row.margin_bp} bp`);
+    assert.ok(row.margin_bp >= 1000, `margin ${row.margin_bp} bp`);
   });
 
   await t.test('quote: two ship-from origins (DE warehouse + CN direct) and a fee rate still meet the target', async () => {
@@ -82,8 +82,8 @@ test('partner orders (PostgreSQL)', { skip: !RUN && 'set KINAN_TEST_PG=1 with a 
     assert.deepStrictEqual(r.body.fulfillment_estimate.ship_from.sort(), ['CN', 'DE']);
     assert.strictEqual(r.body.fulfillment_estimate.parcels, 2);
     assert.ok(r.body.totals.handling_minor > 0, 'import handling for the CN parcel');
-    assert.ok((await pool.query('SELECT margin_bp FROM partner_quote WHERE id = $1', [r.body.quote_id])).rows[0].margin_bp >= 3000);
-    assert.strictEqual(P.floorMinor(1625), 2322);
+    assert.ok((await pool.query('SELECT margin_bp FROM partner_quote WHERE id = $1', [r.body.quote_id])).rows[0].margin_bp >= 1000);
+    assert.strictEqual(P.floorMinor(1625), 1868);
   });
 
   await t.test('quote validation', async () => {

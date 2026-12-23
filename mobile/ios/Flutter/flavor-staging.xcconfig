@@ -1,0 +1,4 @@
+// iOS flavor "staging" — applied by the Debug-staging / Release-staging / Profile-staging build configurations (see mobile/docs/FLAVORS.md).
+PRODUCT_BUNDLE_IDENTIFIER = shop.kinan.app.staging
+APP_DISPLAY_NAME = KINAN Staging
+FLUTTER_FLAVOR = staging

@@ -13,11 +13,15 @@
 'use strict';
 
 const num = (v, d) => (Number.isFinite(Number(v)) ? Number(v) : d);
-/** Owner-configurable target (default 30%) and fee settings. */
+/**
+ * Owner-configurable target and fees. Owner decision (2 Dec 2026): partners get a better offer — KINAN keeps 10% net of
+ * the wholesale price (was 30%), after a 3% allowance for payment fees, on costs without KINAN's shop margin
+ * (supplier price + supplier shipping, see catalog.js).
+ */
 function settings() {
   return {
-    target: Math.min(0.9, Math.max(0, num(process.env.PARTNER_TARGET_MARGIN, 0.30))),
-    feeRate: Math.min(0.2, Math.max(0, num(process.env.PARTNER_FEE_RATE, 0))),
+    target: Math.min(0.9, Math.max(0, num(process.env.PARTNER_TARGET_MARGIN, 0.10))),
+    feeRate: Math.min(0.2, Math.max(0, num(process.env.PARTNER_FEE_RATE, 0.03))),
     feeOnGross: process.env.PARTNER_FEE_ON_GROSS === '1',
     vatRate: Math.min(0.5, Math.max(0, num(process.env.PARTNER_FEE_VAT_RATE, 0)))
   };

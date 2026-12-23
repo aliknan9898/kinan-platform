@@ -45,6 +45,10 @@
   },
   {
    "name": "Sandbox"
+  },
+  {
+   "name": "My products",
+   "description": "Pick KINAN products by link or id and export them for your own platform."
   }
  ],
  "paths": {
@@ -1485,6 +1489,271 @@
         "$ref": "#/components/schemas/ReplayRequest"
        }
       }
+     }
+    }
+   }
+  },
+  "/selections": {
+   "get": {
+    "tags": [
+     "My products"
+    ],
+    "operationId": "listSelections",
+    "summary": "The products your store picked",
+    "parameters": [
+     {
+      "name": "market",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "type": "string",
+       "pattern": "^[A-Z]{2}$"
+      }
+     },
+     {
+      "$ref": "#/components/parameters/locale"
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Picked products",
+      "headers": {
+       "X-Request-Id": {
+        "$ref": "#/components/headers/RequestId"
+       }
+      },
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/SelectionList"
+        }
+       }
+      }
+     },
+     "400": {
+      "$ref": "#/components/responses/BadRequest"
+     },
+     "401": {
+      "$ref": "#/components/responses/Unauthorized"
+     },
+     "403": {
+      "$ref": "#/components/responses/Forbidden"
+     },
+     "422": {
+      "$ref": "#/components/responses/Unprocessable"
+     },
+     "429": {
+      "$ref": "#/components/responses/RateLimited"
+     },
+     "503": {
+      "$ref": "#/components/responses/Unavailable"
+     }
+    }
+   },
+   "post": {
+    "tags": [
+     "My products"
+    ],
+    "operationId": "addSelection",
+    "summary": "Pick a KINAN product by link or id",
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/SelectionRequest"
+       }
+      }
+     }
+    },
+    "responses": {
+     "200": {
+      "description": "Already picked",
+      "headers": {
+       "X-Request-Id": {
+        "$ref": "#/components/headers/RequestId"
+       }
+      },
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Selection"
+        }
+       }
+      }
+     },
+     "201": {
+      "description": "Picked",
+      "headers": {
+       "X-Request-Id": {
+        "$ref": "#/components/headers/RequestId"
+       }
+      },
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Selection"
+        }
+       }
+      }
+     },
+     "400": {
+      "$ref": "#/components/responses/BadRequest"
+     },
+     "401": {
+      "$ref": "#/components/responses/Unauthorized"
+     },
+     "403": {
+      "$ref": "#/components/responses/Forbidden"
+     },
+     "422": {
+      "$ref": "#/components/responses/Unprocessable"
+     },
+     "429": {
+      "$ref": "#/components/responses/RateLimited"
+     },
+     "503": {
+      "$ref": "#/components/responses/Unavailable"
+     },
+     "404": {
+      "$ref": "#/components/responses/NotFound"
+     }
+    }
+   }
+  },
+  "/selections/{product_id}": {
+   "delete": {
+    "tags": [
+     "My products"
+    ],
+    "operationId": "removeSelection",
+    "summary": "Remove a picked product",
+    "parameters": [
+     {
+      "name": "product_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "pattern": "^kp_[A-Za-z0-9_]{1,80}$"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Removed",
+      "headers": {
+       "X-Request-Id": {
+        "$ref": "#/components/headers/RequestId"
+       }
+      },
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/SelectionRemoved"
+        }
+       }
+      }
+     },
+     "400": {
+      "$ref": "#/components/responses/BadRequest"
+     },
+     "401": {
+      "$ref": "#/components/responses/Unauthorized"
+     },
+     "403": {
+      "$ref": "#/components/responses/Forbidden"
+     },
+     "422": {
+      "$ref": "#/components/responses/Unprocessable"
+     },
+     "429": {
+      "$ref": "#/components/responses/RateLimited"
+     },
+     "503": {
+      "$ref": "#/components/responses/Unavailable"
+     },
+     "404": {
+      "$ref": "#/components/responses/NotFound"
+     }
+    }
+   }
+  },
+  "/selections/export": {
+   "get": {
+    "tags": [
+     "My products"
+    ],
+    "operationId": "exportSelections",
+    "summary": "CSV file of the picked products for Shopify, WooCommerce or any platform",
+    "parameters": [
+     {
+      "name": "format",
+      "in": "query",
+      "schema": {
+       "type": "string",
+       "enum": [
+        "shopify",
+        "woocommerce",
+        "generic"
+       ]
+      }
+     },
+     {
+      "name": "market",
+      "in": "query",
+      "schema": {
+       "type": "string",
+       "pattern": "^[A-Z]{2}$"
+      }
+     },
+     {
+      "name": "markup",
+      "in": "query",
+      "description": "Your markup over the wholesale price in % (default 40) for the suggested retail price.",
+      "schema": {
+       "type": "number",
+       "minimum": 0,
+       "maximum": 300
+      }
+     },
+     {
+      "$ref": "#/components/parameters/locale"
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "CSV file (UTF-8 with BOM)",
+      "headers": {
+       "X-Request-Id": {
+        "$ref": "#/components/headers/RequestId"
+       }
+      },
+      "content": {
+       "text/csv": {
+        "schema": {
+         "type": "string"
+        }
+       }
+      }
+     },
+     "400": {
+      "$ref": "#/components/responses/BadRequest"
+     },
+     "401": {
+      "$ref": "#/components/responses/Unauthorized"
+     },
+     "403": {
+      "$ref": "#/components/responses/Forbidden"
+     },
+     "422": {
+      "$ref": "#/components/responses/Unprocessable"
+     },
+     "429": {
+      "$ref": "#/components/responses/RateLimited"
+     },
+     "503": {
+      "$ref": "#/components/responses/Unavailable"
      }
     }
    }
@@ -3422,6 +3691,98 @@
       "type": "object"
      }
     }
+   },
+   "SelectionRequest": {
+    "type": "object",
+    "required": [
+     "product"
+    ],
+    "properties": {
+     "product": {
+      "type": "string",
+      "maxLength": 500,
+      "description": "A KINAN product link (https://kinan.shop/p/lst_…), a listing id (lst_…) or a partner product id (kp_…)."
+     },
+     "locale": {
+      "type": "string"
+     }
+    },
+    "additionalProperties": false
+   },
+   "Selection": {
+    "type": "object",
+    "required": [
+     "product_id",
+     "added_at",
+     "state",
+     "product"
+    ],
+    "properties": {
+     "product_id": {
+      "type": "string"
+     },
+     "added_at": {
+      "type": "string",
+      "format": "date-time"
+     },
+     "state": {
+      "type": "string",
+      "enum": [
+       "available",
+       "unavailable"
+      ]
+     },
+     "product": {
+      "oneOf": [
+       {
+        "$ref": "#/components/schemas/Product"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     }
+    },
+    "additionalProperties": false
+   },
+   "SelectionList": {
+    "type": "object",
+    "required": [
+     "market",
+     "data",
+     "total"
+    ],
+    "properties": {
+     "market": {
+      "type": "string"
+     },
+     "data": {
+      "type": "array",
+      "items": {
+       "$ref": "#/components/schemas/Selection"
+      }
+     },
+     "total": {
+      "type": "integer"
+     }
+    },
+    "additionalProperties": false
+   },
+   "SelectionRemoved": {
+    "type": "object",
+    "required": [
+     "product_id",
+     "removed"
+    ],
+    "properties": {
+     "product_id": {
+      "type": "string"
+     },
+     "removed": {
+      "type": "boolean"
+     }
+    },
+    "additionalProperties": false
    }
   },
   "responses": {

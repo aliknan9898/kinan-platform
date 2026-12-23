@@ -2,7 +2,7 @@
 
 **Owner:** Ali Almadhoun Mohammed Kinan · © 2026, all rights reserved. Proprietary software — see [LICENSE](LICENSE). Not open source.
 
-One server powers four interfaces, all in English and installable on phones as apps (PWA):
+One server powers five interfaces, all in English and installable on phones as apps (PWA):
 
 | Interface | User | Status |
 |---|---|---|
@@ -10,6 +10,7 @@ One server powers four interfaces, all in English and installable on phones as a
 | Seller Center `/seller` | Merchants: connect Taobao, import and edit products, pay purchase orders, earnings | Built |
 | Admin dashboard `/admin` | You | Built |
 | Warehouse site `/warehouse` | China warehouse staff | Built |
+| Kinan Ship `/ship` | Anyone sending a parcel: compare delivery prices and speed | Staff preview with example prices, managed in Admin → Kinan Ship, closed to customers (`docs/KINAN_SHIP.md`) |
 
 Each site is a responsive web app with its own manifest and icon, so it can be added to a phone's home screen and runs full-screen like a native app. Native store builds (App Store / Google Play) can be added later on the same API (`docs/API.md`).
 
@@ -72,7 +73,7 @@ Sellers can add products from **Taobao** (→ China warehouse → customer) or *
 - **Returns:** customers request a return within `RETURN_DAYS` of delivery; the admin approves, rejects or refunds (wallet or card) in **Returns**, optionally charging the seller.
 - **Shipping:** priced by weight and destination zone (Admin → **Shipping**). AliExpress items are not charged. When the warehouse ships with the real weight, overpayments are credited to the customer's wallet; underpayments become an amount due on the order.
 - **Categories:** sellers choose a category; Kinan Shop can be browsed by category.
-- **Arabic:** Kinan Shop, Kinan Seller, the download and reset pages switch between English and Arabic (right-to-left) with the language button; Arabic phones start in Arabic.
+- **Language:** every page follows the phone's language (Arabic right-to-left, otherwise English). It can be changed only in Settings: Shop → Account, Seller Center → Settings, Admin → Settings, and the Settings button of the warehouse, Kinan Ship and partner pages. The choice is shared by all pages on the device; no header or menu shows a language switch.
 
 ## Operations
 
@@ -99,16 +100,31 @@ API reference in `docs/API.md`. Suggested stack: React Native (Expo) with the St
 ## Card payments on the store
 Set `STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET` and `STRIPE_PUBLISHABLE_KEY`. Without them the store runs in test mode with a "Pay (test)" button.
 
+- **Webhook**: at start-up the server makes sure `https://<site>/webhooks/stripe` exists and receives `payment_intent.succeeded`,
+  `charge.dispute.created`, `charge.dispute.closed` and `charge.refunded`. It creates the endpoint when there is none and
+  only adds missing events to an existing one; it never deletes an endpoint. Set `STRIPE_WEBHOOK_SECRET` to the endpoint's
+  signing secret (Stripe Dashboard → Developers → Webhooks) so every server instance verifies with the same secret; the log
+  says so when it is missing.
+- **Chargebacks**: a dispute puts the order's seller earnings on hold (`on_hold_dispute`, shown to the seller as on hold);
+  won releases them, lost keeps them held (`dispute_lost`) for Kinan to decide. Kinan is alerted on Telegram.
+- **Refunds made in the Stripe Dashboard** are recorded on the order (`card_refunded`) and alerted; earnings and stock are
+  then adjusted by hand in the admin.
+- **Seller payouts with Stripe Connect** are sent in `STRIPE_PAYOUT_CURRENCY`, by default the Stripe account's own currency
+  (its balance currency, GBP for the UK account).
+- Stripe errors other than card problems are logged and shown to customers as a plain "try again later".
+
 ## Legal pages
 `/terms` (buyers), `/seller-terms`, `/privacy`, `/legal` (legal notice). They are filled from these settings, so update them once the company is registered:
 
 | Variable | Example |
 |---|---|
-| `OPERATOR_NAME` | `Ali Almadhoun Mohammed Kinan` (later the company name) |
+| `OPERATOR_NAME` | `KINAN COMMERCE LTD` |
 | `TRADING_NAME` | `Kinan` |
-| `OPERATOR_COUNTRY` | `Malta` |
-| `OPERATOR_ADDRESS` | Business address (required before public launch) |
-| `COMPANY_NUMBER`, `VAT_NUMBER` | After registration |
+| `OPERATOR_COUNTRY` | `United Kingdom` |
+| `OPERATOR_REGISTERED_IN` | `England and Wales` |
+| `OPERATOR_ADDRESS` | 71-75 Shelton Street, Covent Garden, London, WC2H 9JQ, United Kingdom |
+| `COMPANY_NUMBER` | `17613327` |
+| `VAT_NUMBER` | Set only when a VAT registration number has been issued |
 | `CONTACT_EMAIL` | Public support / legal contact address |
 
 ## Ownership

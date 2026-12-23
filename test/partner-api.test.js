@@ -206,15 +206,17 @@ test('paused store and rate limit', async () => {
   process.env.PARTNER_RATE_PER_MIN = '1000';
 });
 
-test('wholesale pricing: 30% floor (worked example) and catalogue prices never under it', async () => {
-  assert.strictEqual(P.floorMinor(1625), 2322);
-  const c = P.contribution(2400, 1625); assert.strictEqual(c.contribution_minor, 775); assert.ok(Math.abs(c.margin - 0.3229) < 1e-3);
+test('wholesale pricing: 10% net after a 3% payment allowance (worked example) and catalogue prices never under it', async () => {
+  // €16.25 of costs → 16.25 / (1 − 0.10 − 0.03) = €18.68 (rounded up); at €24.00 KINAN keeps 24.00 − 16.25 − 0.72 = €7.03
+  assert.strictEqual(P.floorMinor(1625), 1868);
+  const c = P.contribution(2400, 1625); assert.strictEqual(c.contribution_minor, 703); assert.ok(Math.abs(c.margin - 0.2929) < 1e-3);
+  assert.ok(P.contribution(1868, 1625).margin >= 0.0999);
   const fx = require('../src/partner/sandbox-fixtures.json').products.flatMap((p) => p.variants.map((v) => [`kv_sbx_${v.key}`, v.cost_minor]));
   const cost = Object.fromEntries(fx);
   const { items } = await fullSnapshot(kA, 'DE');
   for (const p of items) for (const v of p.variants) {
     const unit = v.wholesale_unit_price_ex_tax.amount_minor; const k = db.partner_sandbox.all().flatMap((x) => x.variants).find((x) => `kv_sbx_${x.key}` === v.variant_id);
-    assert.ok(P.contribution(unit, k.cost_minor).margin >= 0.2999, `${v.variant_id} margin`); assert.ok(cost[v.variant_id]);
+    assert.ok(P.contribution(unit, k.cost_minor).margin >= 0.0999, `${v.variant_id} margin`); assert.ok(cost[v.variant_id]);
   }
 });
 
@@ -223,4 +225,48 @@ test('the Partner API is GET-only in Batch 1 and the spec is served', async () =
   assert.strictEqual(r.status, 405); assert.match(r.headers.get('content-type'), /problem\+json/);
   const s = await (await fetch(`${base}/api/partner/v1/openapi.json`)).json(); assert.strictEqual(s.openapi, '3.1.1');
   assert.strictEqual((await fetch(`${base}/api/catalog`)).status, 200, 'public shop API unchanged');
+});
+
+test('public guide exposes copyable commands and a downloadable client without credentials', async () => {
+  const guide = await fetch(base + '/docs/partner-api');
+  assert.strictEqual(guide.status, 200);
+  const html = await guide.text();
+  assert.match(html, /data-copy="detail"/);
+  assert.match(html, /data-copy="sync"/);
+  assert.match(html, /\$\{KINAN_PARTNER_KEY\}/);
+  assert.ok(!html.includes(kA));
+  const client = await fetch(base + '/assets/partner-catalogue.mjs');
+  assert.strictEqual(client.status, 200);
+  assert.match(client.headers.get('content-type'), /javascript/);
+  assert.strictEqual(await client.text(), fs.readFileSync(path.join(__dirname, '../public/assets/partner-catalogue.mjs'), 'utf8'));
+});
+
+test('downloadable client exports all pages and syncs withdrawals, stock and expired cursors', async (t) => {
+  const { exportCatalogue } = await import('../public/assets/partner-catalogue.mjs');
+  const folder = fs.mkdtempSync(path.join(os.tmpdir(), 'kinan-export-'));
+  t.after(() => fs.rmSync(folder, { recursive: true, force: true }));
+  const output = path.join(folder, 'catalogue.json');
+  const settings = { origin: base, key: kA, output, limit: 1 };
+  const first = await exportCatalogue(settings);
+  const detail = await get(kA, '/api/partner/v1/catalog/products/kp_sbx_lamp?market=DE&locale=en');
+  assert.deepStrictEqual(first.products.find((p) => p.product_id === 'kp_sbx_lamp'), detail.body);
+  assert.deepStrictEqual(first.products, (await fullSnapshot(kA, 'DE')).items);
+  assert.ok(!fs.readFileSync(output, 'utf8').includes(kA));
+
+  C.simulate('lamp', { withdrawn: true });
+  C.simulate('bottle', { stock: 7 });
+  const changes = await exportCatalogue({ ...settings, incremental: true });
+  assert.ok(!changes.products.some((p) => p.product_id === 'kp_sbx_lamp'));
+  assert.strictEqual(changes.products.find((p) => p.product_id === 'kp_sbx_bottle').variants[0].availability.sellable_quantity, 7);
+  assert.deepStrictEqual(JSON.parse(fs.readFileSync(output, 'utf8')), changes);
+  const saved = fs.readFileSync(output, 'utf8');
+  await assert.rejects(exportCatalogue({ ...settings, key: kB, incremental: true }), /different output filename/);
+  assert.strictEqual(fs.readFileSync(output, 'utf8'), saved);
+
+  C.simulate('lamp', { withdrawn: false });
+  for (const event of db.partner_changes.all()) db.partner_changes.update(event.id, { at: Date.now() - 40 * 86400e3 });
+  C.prune('sandbox');
+  const rebuilt = await exportCatalogue({ ...settings, incremental: true });
+  assert.deepStrictEqual(rebuilt.products, (await fullSnapshot(kA, 'DE')).items);
+  assert.deepStrictEqual(fs.readdirSync(folder), ['catalogue.json']);
 });

@@ -155,7 +155,7 @@ function winners(n = 15) {
   const sold = {};
   for (const o of db.orders.all((x) => (x.created_at || 0) >= now() - 14 * 864e5 && !['pending_payment', 'cancelled', 'refunded'].includes(x.status))) for (const l of list(o.lines)) sold[l.listing_id] = (sold[l.listing_id] || 0) + (Number(l.qty) || 1);
   const out = [];
-  for (const l of db.listings.all((x) => x.status === 'active' && !x.from_kinan)) {
+  for (const l of db.listings.peek((x) => x.status === 'active' && !x.from_kinan)) {
     const so = l.sourcing || {};
     const v = views[l.id] || 0; const s = sold[l.id] || 0; const ae = Number(so.orders) || 0; const cj = Number(so.listed) || 0;
     const score = s * 25 + v + Math.log10(1 + ae) * 4 + Math.log10(1 + cj) * 3 + (Number(so.quality) || 0) * 0.5;
@@ -217,7 +217,7 @@ function phrasesFor(l, max = 4) {
 function enrich(limit = 300) {
   const kinan = require('./buyforme').systemSeller().id;
   let n = 0;
-  for (const l of db.listings.all((x) => x.seller_id === kinan && x.status === 'active' && (x.trend_kw_at || 0) < now() - 7 * 864e5).slice(0, limit)) {
+  for (const l of db.listings.peek((x) => x.seller_id === kinan && x.status === 'active' && (x.trend_kw_at || 0) < now() - 7 * 864e5).slice(0, limit)) {
     const add = phrasesFor(l).filter((p) => !list(l.keywords).includes(p));
     db.listings.update(l.id, (x) => ({ ...x, trend_kw_at: now(), ...(add.length ? { keywords: [...add, ...list(x.keywords)].slice(0, 16), trend_kw: add } : {}) }));
     if (add.length) n++;

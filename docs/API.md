@@ -79,6 +79,12 @@ Register a URL scheme in the app (e.g. `myseller://`) and pass it as `return_to`
 | PATCH | `/api/seller/me` | seller | Also accepts `logo` (data URL ≤ 200 KB), `description`, `return_policy` |
 | GET/POST | `/api/admin/wallet/:userId` | admin | POST `{ amount, reason }` — negative to deduct |
 | GET | `/api/admin/requests` · PATCH `/api/admin/requests/:id` | admin | `{ status: new\|quoted\|listed\|declined, reply, quote, listing_id }` |
+| GET | `/api/admin/taxes` | admin | Import duty and tax profile of every market (`vat`, `duty`, `duty_free_upto`, `flat_line`, `fee_line`, `fee_parcel`, `status`: verified / estimated / override) and the pricing rules (5% net) |
+| PUT | `/api/admin/taxes/:cc` | admin | Override one country's profile, numbers in the sale currency: `{ vat, duty, duty_free_upto, flat_line, flat_line_upto, fee_line, fee_parcel }`, or `{ remove: true }` |
+
+`POST /api/shipping/quote` also returns, for Kinan's own supplier products, `taxes_included: true` (duty and tax of the
+country are in the item prices), `consolidation_saving` (what grouping the cart into its real parcels saves; taken off the
+total) and `parcels`. A parcel that crosses a value threshold adds the difference to `import_fee`.
 
 ## Native app additions (Kinan Shop iOS / Android)
 | Method | Path | Who | Notes |
@@ -99,7 +105,65 @@ Register a URL scheme in the app (e.g. `myseller://`) and pass it as `return_to`
 - `X-Kinan-Lang` accepts en, ar, fr, de, it, es. Messages not yet translated arrive in English.
 - Image search, the assistant and other light limits count per signed-in account (per IP when signed out).
 
+## App API v1 (`/api/v1`, KINAN Shop Flutter app)
+Stable contract for the app over the existing services (`src/routes/mobileV1.js`). Money is an integer in minor units
+next to its ISO currency (`fee_minor` + `currency`). Errors as everywhere: `{error, code?}`.
+
+| Method | Path | Who | Notes |
+|---|---|---|---|
+| POST | `/api/v1/checkout/estimate-shipping` | public | `{items[{listing_id, mp_sku_id, qty}], country_code, currency?}` → `{country_code, currency, fee_minor, import_fee_minor, taxes_included, ddp, included{duty_minor, handling_minor, tax_minor}?, display{currency, rate, fee_minor}, delivery_window{min_days, max_days, unit: calendar_days\|business_days}?, groups[], note?}`. Same fee as `/api/shipping/quote`. `unit` follows `DELIVERY_DAYS_UNIT` (`business` → business days; default calendar days). |
+| GET | `/api/v1/orders/:id/tracking` | buyer (own) | `{order_id, status, status_label, placed_at, delivery_window?, consolidation{group_code, status, parcels_expected, parcels_arrived, package_status}?, shipments[{source: consolidated\|warehouse\|direct, carrier: EUB\|SFC\|4PX\|OTHER, carrier_name, tracking_number, url, stage, events[{at, text, place}]}]}`. `consolidation` is null without the ERP. |
+| POST | `/api/v1/rma/uploads` | buyer (own order) | `{order_id, files[{content_type, size_bytes}]}` (1–6; images jpeg/png/webp/heic ≤ 10 MB, videos mp4/mov/webm ≤ 50 MB) → `{uploads[{method:"PUT", upload_url, headers, evidence_url, expires_at}]}`. The phone PUTs straight to private R2 (15 min, type and size signed). 503 `UPLOADS_UNAVAILABLE` until `RMA_R2_BUCKET` + R2 keys are set. ≤ 30 slots per order per day. |
+| POST | `/api/v1/rma` | buyer (own order) | `{order_id, type: DAMAGED_DEFECTIVE\|CHANGE_OF_MIND, evidence_urls[], lines?, note?}`; each evidence URL must be the caller's slot for that order (24 h) and uploaded (`RMA_BAD_EVIDENCE` / `RMA_EVIDENCE_MISSING`, 422). Returns the app view of the return: store-credit offers are not included (card refunds only). 503 `RMA_UNAVAILABLE` until the ERP returns engine is present and `ERP_ENABLED=1`. |
+| GET | `/api/v1/rma` | buyer | `{returns[]}`, same view. |
+| GET | `/api/v1/rma/evidence/:id.:ext` | staff, warehouse | 302 to a 5-minute read link on the private bucket. |
+
+## Kinan Ship (preview)
+
+The API answers 404 to customers (the page `/ship` says "opening soon"). Open to signed-in staff while the preview is on in Admin → Kinan Ship. Details: `docs/KINAN_SHIP.md`.
+
+| Method | Path | Who | Notes |
+|---|---|---|---|
+| GET | `/api/ship/config` | staff preview | `{demo, currency, limits, countries[[code, en, ar]]}` |
+| POST | `/api/ship/quotes` | staff preview, rate limited | `{from{country, city, postal_code?}, to{…}, parcels[{weight_kg, length_cm, width_cm, height_cm}], goods{value (EUR), description, items?}}` (`goods` required on customs routes) → `{demo, currency, chargeable_kg, incoterm: "DDP", door_to_door: true, customs_expected, partial, options[{id, carrier, service, shipping_minor, duties_taxes_minor, price_minor, duties_estimated, incoterm, door_to_door, days_min, days_max, pickup, tracked, cheapest, fastest}]}`. Door-to-door DDP offers only (`docs/KINAN_SHIP.md`). 400 carries `details{field: message}`; 503 when no carrier answered. |
+| GET | `/api/admin/ship` | admin | Settings, carrier services with `on`, countries. |
+| POST | `/api/admin/ship` | admin, audited | Any of `{preview, margin_pct (0–100), min_profit_minor (0–10000), ddp_fee_minor (0–10000), disabled[service id]}`; returns the same view (also `carriers[{id, name, connected, missing}]`, `ddp{eu_ioss, uk_vat}`). |
+| POST | `/api/admin/ship/check` | admin | Same body as `/api/ship/quotes`; each option also has `cost_minor`, `profit_minor`, `ddp_fee_minor`, `duty_minor`, `tax_minor`, `fees_minor`; plus `excluded{switched_off, not_door_to_door, not_ddp}` and `prepaid_scheme`. |
+| POST | `/api/ship/bookings` | preview, rate limited, optional user | `{quote_id, option_id, lang?: ar|en, sender{name, phone, email, line1, line2?, postal_code}, receiver{…}, accept_terms: true, no_prohibited: true}` → `{ref, token, status, price_minor, pay_url?, demo}`. 400 `details`, 410 quote expired, 409 demo quote with live payments, 502 payment session failed. |
+| GET | `/api/ship/bookings/:ref?t=` | token | Booking view: `status`, `status_label`, offer, route, `tracking[]`, `events[]`, `pay_url?`. 404 for a wrong token. |
+| POST | `/api/ship/bookings/:ref/demo-pay` | token, demo payments only | `{t}` → marks paid. |
+| GET | `/api/ship/bookings/:ref/label?t=&n=` | token | 302 to the carrier label, or the stored DHL label PDF. |
+| GET | `/api/ship/bookings/:ref/invoice?t=&lang=ar\|en` | token, once paid | Invoice PDF in one language (default: the booking's `lang`, else English). 409 before payment. |
+| GET | `/api/admin/ship/bookings/:id/invoice?lang=` | admin | Same invoice PDF. |
+| GET | `/api/admin/ship/bookings?status=` | admin | Bookings with sender, receiver, goods, history. |
+| POST | `/api/admin/ship/bookings/:id/book` | admin (recorded in history) | `{auto: true}` (DHL Express with `DHL_LABELS=1`, or EasyPost with `EASYPOST_LABELS=1`, by the chosen offer) or `{carrier, tracking_number, label_url?, cost_minor?}`. |
+| GET | `/api/admin/ship/bookings/:id/label?n=` | admin | Label (302 to a link, or the stored PDF). |
+| GET | `/api/admin/ship/bookings/:id/customs-invoice` | admin | DHL commercial invoice PDF of a DHL booking. 404 when there is none. |
+| GET | `/api/admin/ship/easypost-check` | admin | EasyPost connection check (sample DDP rates; nothing bought). |
+| GET | `/api/admin/ship/readiness` | admin | Go-live checklist `{ready, items[{id, state: ok\|todo\|info, …}]}`; no keys or account numbers. |
+| POST | `/api/admin/ship/readiness/check` | admin | Runs the DHL and EasyPost checks (sample rates only), returns the checklist. |
+| POST | `/api/admin/ship/bookings/:id/delivered` | admin (recorded in history) | Marks delivered. |
+| POST | `/api/admin/ship/bookings/:id/cancel` | admin (recorded in history) | `{reason, checked_carrier?}`; refunds when paid. |
+
+## Shipping carriers (page `/carriers`)
+
+Global carrier directory (78 express, postal, e-commerce and regional carriers across 7 regions) used by the public page `/carriers` (aliases `/shipping-carriers`). Source: `src/services/carriers/catalog.js`.
+
+| Method | Path | Who | Notes |
+|---|---|---|---|
+| GET | `/api/carriers` | public, rate limited | Query `region`, `type`, `q`. → `{carriers[{key, name, name_ar, region, type, countries, website, services[tracking/rates/labels/consolidation]}], total, regions, types, live_tracking}`. `services` reflects the integrations configured now. |
+| GET | `/api/carriers/detect?number=` | public, rate limited | → `{number, candidates[{key, name, name_ar, confidence(high/medium/low/fallback), reason, url}]}`; UPU S10 numbers (check digit verified) go to the destination postal operator; the last candidate is always 17TRACK auto-detection. 400 for anything but 4–40 letters/digits. |
+| GET | `/api/admin/carriers` | admin | Integrations (17TRACK, EasyPost, DHL, Aramex, SFC/4PX) with `connected` and the names of missing settings — never their values. |
+
+Settings: `TRACK17_API_KEY` (live tracking, 3,000+ carriers), `EASYPOST_API_KEY` (rates from every carrier enabled in the EasyPost account — FedEx, UPS, USPS, DPD, Canada Post…), `EASYPOST_LABELS=1` (also buy EasyPost labels from the warehouse screen; a production key charges the account). DHL and Aramex keep their own settings (`/api/warehouse/couriers`). EasyPost rates appear in `POST /api/warehouse/orders/:id/rates` with `carrier: "easypost"`, `carrier_label` = the real carrier and `via: "EasyPost"`.
+
 ## Partner API (B2B, server-to-server)
+
+Self-service: shops apply at `/partners` (`POST /api/partner/apply`, `GET /api/partner/info`); admins review under
+`/api/admin/partners/applications` (`…/:id/approve`, `…/:id/reject`); approval emails a one-time link that calls
+`POST /api/partner/keys/reveal`. Admins offer products to live partners with `POST /api/admin/partners/products/:id/publication`.
+Partners pick products with `/api/partner/v1/selections` (by link or id) and download CSV files for Shopify, WooCommerce
+or any platform from `/api/partner/v1/selections/export`.
 
 Approved partner stores use `/api/partner/v1` with their own store keys (`Authorization: Bearer knp_test_…`), not Buyer
 or Seller sessions. Contract: `docs/partner-api/openapi.json` (also `GET /api/partner/v1/openapi.json`); quickstart:

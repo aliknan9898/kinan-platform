@@ -10,12 +10,15 @@ const db = require('./db');
 const { config } = require('./config');
 
 const SESSION_TTL = 30 * 86400e3;
-const ROLES = ['admin', 'seller', 'buyer', 'warehouse', 'procurement', 'finance', 'support'];
+const ROLES = ['admin', 'seller', 'buyer', 'warehouse', 'procurement', 'finance', 'support', 'operator', 'ly_staff', 'kinan_store'];
 /** Staff roles the admin can create, and what each one is for. */
 const STAFF_ROLES = {
+  operator: 'Limited Admin workspace and assigned business email',
+  ly_staff: 'Libya only: the Libya functions the owner grants (catalogue, stock, orders, coverage, finance)',
   admin: 'Everything', procurement: 'Buys orders on Taobao / AliExpress, answers item requests',
   warehouse: 'Receives, checks and ships parcels in China', finance: 'Withdrawals, refunds, wallets and reports',
-  support: 'Customer questions: orders, returns, item requests, password links'
+  support: 'Customer questions: orders, returns, item requests, password links',
+  kinan_store: 'Runs the Kinan store in Seller Center: shop profile, products, orders and messages (no payouts, bank details or terms)'
 };
 
 function hashPassword(pw) {
@@ -39,10 +42,23 @@ const ownerEmail = (e) => Boolean(e && config.adminGoogleEmails.includes(String(
  * Has full access to every app.
  */
 const isOwner = (u) => Boolean(u && u.email && ownerEmail(u.email) && (u.role === 'admin' || u.google_sub));
-const publicUser = (u) => u && { id: u.id, email: u.email, name: u.name, role: u.role, status: u.status, seller_id: u.seller_id, owner: isOwner(u) || undefined };
+const publicUser = (u) => u && { id: u.id, email: u.email, name: u.name, role: u.role, status: u.status, seller_id: u.seller_id, owner: isOwner(u) || undefined, ...(u.delivery_country ? { delivery_country: u.delivery_country } : {}), ...(u.display_currency !== undefined ? { display_currency: u.display_currency } : {}), ...(u.role === 'ly_staff' ? { ly_perms: u.ly_perms || [] } : {}), ...(u.role === 'operator' ? { access: require('./services/staffAccess').grantsOf(u), access_tabs: require('./services/staffAccess').tabsOf(u) } : isOwner(u) ? { access: require('./services/staffAccess').ownerGrants() } : {}), ...(u.must_change_password ? { must_change_password: true } : {}) };
 
-/** The owner's seller shop (created on first use, already approved). */
+/**
+ * Kinan's own store (`official: true`): the "Kinan" shop buyers see on product cards — the system shop that holds
+ * Kinan's sourced products (buyforme.systemSeller). Run by the owner and by staff with the kinan_store role.
+ * Exactly one shop is official; an earlier choice (the owner's personal shop) is cleared.
+ */
+function kinanStore() {
+  const s = require('./services/buyforme').systemSeller();
+  for (const x of db.sellers.all((y) => y.official && y.id !== s.id)) db.sellers.update(x.id, { official: false });
+  return s.official ? s : db.sellers.update(s.id, { official: true });
+}
+
+/** The owner's seller shop: the Kinan store once it exists (created on first use, already approved). */
 function ownerSeller(user) {
+  const official = db.sellers.find((x) => x.official);
+  if (official) return official;
   let s = user.seller_id && db.sellers.get(user.seller_id);
   if (!s) {
     s = db.sellers.insert({ user_id: user.id, shop_name: String(user.name || 'Kinan').slice(0, 60), status: 'active', commission_pct: config.defaultCommissionPct, auto_pay: false, taobao: null });
@@ -58,11 +74,11 @@ function validEmail(e) { return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(String(e || ''
  * accounts, each with its own password and session. Staff emails stay unique.
  */
 const APP_ROLE = { shop: 'buyer', seller: 'seller' };
-const isStaff = (u) => u && (u.role === 'admin' || Boolean(STAFF_ROLES[u.role]));
+const isStaff = (u) => u && (u.role === 'admin' || Object.hasOwn(STAFF_ROLES, u.role));
 const usersByEmail = (email) => db.users.all((u) => u.email === String(email || '').trim().toLowerCase());
 
 // The Seller Terms version a seller must accept (public/legal/seller-terms.html); a new version asks sellers again
-const SELLER_TERMS_VERSION = '2026-11-14';
+const SELLER_TERMS_VERSION = '2026-12-03';
 function register({ email, password, name, role, shop_name, lang, accept_terms, ip }) {
   if (!['buyer', 'seller'].includes(role)) throw httpError(400, 'Account type not allowed');
   if (role === 'seller' && accept_terms !== true) throw httpError(400, 'Please read and accept the Seller Terms to open your shop');
@@ -87,12 +103,12 @@ function register({ email, password, name, role, shop_name, lang, accept_terms, 
   return publicUser(user);
 }
 
-function createStaff({ email, password, name, role }) {
-  if (!STAFF_ROLES[role]) throw httpError(400, 'Invalid role');
-  if (!validEmail(email) || !password || password.length < 8) throw httpError(400, 'Invalid data');
+function createStaff({ email, password, name, role, mailboxes = [], ly_perms = [], access = {} }) {
+  if (!Object.hasOwn(STAFF_ROLES, role)) throw httpError(400, 'Invalid role');
+  if (!validEmail(email) || typeof password !== 'string' || password.length < (['operator', 'ly_staff'].includes(role) ? 12 : 8)) throw httpError(400, 'Invalid data');
   email = email.trim().toLowerCase();
   if (db.users.find((u) => u.email === email)) throw httpError(409, 'Email is already registered');
-  return publicUser(db.users.insert({ email, name, role, status: 'active', pass: hashPassword(password) }));
+  return publicUser(db.users.insert({ email, name, role, status: 'active', pass: hashPassword(password), ...(role === 'operator' ? { mailboxes, access: require('./services/staffAccess').sanitize(access) } : {}), ...(role === 'ly_staff' ? { ly_perms: (Array.isArray(ly_perms) ? ly_perms : []).filter((f) => ['catalog', 'stock', 'orders', 'coverage', 'finance'].includes(f)) } : {}) }));
 }
 
 /** Sign in. `app` (shop / seller) picks the right account when the email has both. */
@@ -135,7 +151,9 @@ const cookieName = (role) => (role === 'seller' ? 'ssid' : 'sid');
 const sellerContext = (req) => req.headers['x-kinan-app'] === 'seller' || /^\/(api\/seller|seller)(\/|$|\?|\.)/.test(req.url || '');
 function readCookie(req, name) {
   const c = (req.headers.cookie || '').split(';').map((x) => x.trim()).find((x) => x.startsWith(`${name}=`));
-  return c ? decodeURIComponent(c.slice(name.length + 1)) : null;
+  if (!c) return null;
+  // A malformed cookie value (e.g. a stray "%") is treated as absent rather than failing the whole request with a 500.
+  try { return decodeURIComponent(c.slice(name.length + 1)); } catch { return null; }
 }
 function tokenFromRequest(req) {
   const h = req.headers.authorization || '';
@@ -163,12 +181,23 @@ function authenticate(req) {
 
 function requireRole(user, ...roles) {
   if (!user) throw httpError(401, 'Please sign in first');
+  // The owner always runs the Kinan store in Seller Center, also from an account whose role is seller (e.g. their
+  // Gmail first used to open a personal shop): never that personal shop.
+  if (user.owner && user.role === 'seller' && roles.includes('seller')) {
+    const s = ownerSeller(user);
+    return { user: { ...user, seller_id: s.id }, seller: s };
+  }
   if (user.owner && !roles.includes(user.role)) {
     // Owner: act as whichever role this route needs (admin first, so admin-only checks pass)
     const role = roles.includes('admin') ? 'admin' : roles[0];
     const acting = { ...user, role };
     if (role === 'seller') { const s = ownerSeller(user); acting.seller_id = s.id; return { user: acting, seller: s }; }
     return { user: acting };
+  }
+  // Kinan store staff: Seller Center routes act on the Kinan store (money and legal routes are refused in server.js)
+  if (user.role === 'kinan_store' && roles.includes('seller')) {
+    const s = kinanStore();
+    return { user: { ...user, role: 'seller', seller_id: s.id, store_staff: true }, seller: s };
   }
   if (!roles.includes(user.role)) throw httpError(403, 'Not allowed for this account');
   if (user.role === 'seller') {
@@ -238,4 +267,4 @@ function resetPassword(token, password) {
   return createSession(db.users.get(u.id));
 }
 
-module.exports = { SELLER_TERMS_VERSION, isOwner, ownerEmail, secureOwnerLink, secureOwnerAccounts, isStaff, usersByEmail, APP_ROLE, cookieName, sellerContext, tokenFromRequest, STAFF_ROLES, createResetToken, resetPassword, register, createStaff, login, createSession, validEmail, logout, authenticate, requireRole, bootstrapAdmin, httpError, publicUser, ROLES, hashPassword };
+module.exports = { SELLER_TERMS_VERSION, checkPassword, kinanStore, isOwner, ownerEmail, secureOwnerLink, secureOwnerAccounts, isStaff, usersByEmail, APP_ROLE, cookieName, sellerContext, tokenFromRequest, STAFF_ROLES, createResetToken, resetPassword, register, createStaff, login, createSession, validEmail, logout, authenticate, requireRole, bootstrapAdmin, httpError, publicUser, ROLES, hashPassword };

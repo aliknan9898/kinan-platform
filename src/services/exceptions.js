@@ -25,7 +25,7 @@ function retryOf(o, s) {
 function collect() {
   const out = [];
   const add = (x) => out.push({ severity: 'medium', provider: null, order_ref: null, order_id: null, retry: { eligible: false, why: '' }, ...x });
-  const orders = db.orders.all((o) => OPEN.includes(o.status) || o.qc_review === 'problem');
+  const orders = db.orders.peek((o) => OPEN.includes(o.status) || o.qc_review === 'problem');
   for (const o of orders) {
     if (o.status === 'attention') add({ key: `order:${o.id}`, area: 'order', result: 'stuck', severity: 'high', title: `Order ${ref(o)} needs attention`, detail: (o.timeline || []).slice(-1)[0]?.event || '', order_ref: ref(o), order_id: o.id, at: o.updated_at || o.created_at });
     if (o.qc_review === 'problem') add({ key: `qc:${o.id}`, area: 'warehouse', result: 'review', severity: 'high', title: `Order ${ref(o)}: customer reported a problem with the QC photos`, detail: String(o.qc_note || '').slice(0, 160), order_ref: ref(o), order_id: o.id, at: o.qc_at || o.updated_at });
@@ -45,10 +45,10 @@ function collect() {
   for (const p of db.parcels.all((x) => x.status === 'qc_failed')) { const o = p.order_id ? db.orders.get(p.order_id) : null; add({ key: `qcfail:${p.id}`, area: 'warehouse', result: 'failed', severity: 'high', title: `Parcel ${p.tracking} failed quality check`, detail: p.notes || '', order_ref: o ? ref(o) : null, order_id: o?.id || null, at: p.received_at }); }
   // Product syncs, one row per provider
   const syncFail = {};
-  for (const l of db.listings.all((x) => x.sync_error && ['active', 'pending_review', 'unavailable'].includes(x.status))) (syncFail[l.source || 'taobao'] = syncFail[l.source || 'taobao'] || []).push(l);
-  for (const [provider, ls] of Object.entries(syncFail)) add({ key: `sync:${provider}`, area: 'catalog', provider, result: 'failed', severity: ls.length > 20 ? 'medium' : 'low', title: `${ls.length} ${provider} product(s): last price/stock update failed`, detail: [...new Set(ls.map((l) => String(l.sync_error).slice(0, 60)))].slice(0, 3).join(' · '), at: Math.max(...ls.map((l) => l.sync_tried_at || l.last_synced_at || 0)) });
-  const losing = db.listings.all((l) => l.price_alert?.skus?.length);
-  if (losing.length) add({ key: 'margin', area: 'catalog', result: 'review', title: `${losing.length} product(s) cost more than their selling price`, detail: '', at: Math.max(...losing.map((l) => l.price_alert.at || 0)) });
+  for (const l of db.listings.peek((x) => x.sync_error && ['active', 'pending_review', 'unavailable'].includes(x.status))) (syncFail[l.source || 'taobao'] = syncFail[l.source || 'taobao'] || []).push(l);
+  for (const [provider, ls] of Object.entries(syncFail)) add({ key: `sync:${provider}`, area: 'catalog', provider, result: 'failed', severity: ls.length > 20 ? 'medium' : 'low', title: `${ls.length} ${provider} product(s): last price/stock update failed`, detail: [...new Set(ls.map((l) => String(l.sync_error).slice(0, 60)))].slice(0, 3).join(' · '), at: ls.reduce((max, l) => Math.max(max, l.sync_tried_at || l.last_synced_at || 0), 0) });
+  const losing = db.listings.peek((l) => l.price_alert?.skus?.length);
+  if (losing.length) add({ key: 'margin', area: 'catalog', result: 'review', title: `${losing.length} product(s) cost more than their selling price`, detail: '', at: losing.reduce((max, l) => Math.max(max, l.price_alert.at || 0), 0) });
   // Money
   const payReq = db.payouts.all((p) => p.status === 'requested');
   if (payReq.length) add({ key: 'payouts', area: 'finance', result: 'action', title: `${payReq.length} seller withdrawal(s) to pay`, detail: '', at: Math.min(...payReq.map((p) => p.created_at)) });
@@ -85,4 +85,9 @@ function assign(key, { assignee_id, note } = {}, by) {
   return cur ? META().update(cur.id, patch) : META().insert(patch);
 }
 
-module.exports = { list, assign, collect, retryOf };
+function summary() {
+  const items = collect();
+  return { total: items.length, urgent: items.filter((item) => item.severity === 'high').length };
+}
+
+module.exports = { list, summary, assign, collect, retryOf };

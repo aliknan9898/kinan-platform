@@ -7,20 +7,20 @@
  "display": "standalone",
  "description": "Kinan China warehouse operations.",
  "background_color": "#ffffff",
- "theme_color": "#1a3740",
+ "theme_color": "#172923",
  "icons": [
   {
-   "src": "/assets/icon-192.png",
+   "src": "/assets/icon-admin-192.png",
    "sizes": "192x192",
    "type": "image/png"
   },
   {
-   "src": "/assets/icon-512.png",
+   "src": "/assets/icon-admin-512.png",
    "sizes": "512x512",
    "type": "image/png"
   },
   {
-   "src": "/assets/icon-maskable-512.png",
+   "src": "/assets/icon-admin-maskable-512.png",
    "sizes": "512x512",
    "type": "image/png",
    "purpose": "maskable"

@@ -34,11 +34,11 @@ function parse(text) {
   const m = raw.match(/https?:\/\/[^\s「」【】"'<>，。]+/i);
   if (!m) {
     if (/^\d{6,15}$/.test(raw)) return { platform: 'taobao', platform_name: 'Taobao', item_id: raw, url: `https://item.taobao.com/item.htm?id=${raw}`, title: '' };
-    throw httpError(400, 'Paste a product link from Taobao, Tmall, 1688, AliExpress or JD');
+    throw httpError(400, 'Paste a link from a supported marketplace');
   }
   let u; try { u = new URL(m[0]); } catch { throw httpError(400, 'That link is not valid'); }
   const p = PLATFORMS.find(([, , re]) => re.test(u.hostname));
-  if (!p) throw httpError(400, 'We buy from Taobao, Tmall, 1688, AliExpress and JD — paste a link from one of them');
+  if (!p) throw httpError(400, 'We buy from supported marketplaces. Paste a product link from one of them.');
   // Title the Taobao app puts between 「 」 when sharing
   const title = ((raw.match(/「([^」]{2,200})」/) || [])[1] || '').trim();
   return { platform: p[0], platform_name: p[1], item_id: p[3](u) || null, url: u.toString().slice(0, 500), title };
@@ -80,7 +80,7 @@ function accept(buyer, requestId) {
     if (l && ['private', 'active'].includes(l.status)) return { listing_id: l.id, mp_sku_id: l.skus[0].mp_sku_id, qty: r.qty, price: l.skus[0].price, title: l.title, image: (l.images || [])[0] || null };
   }
   const seller = systemSeller();
-  const title = String(r.title || r.note || `${r.platform_name || 'Taobao'} item`).trim().slice(0, 200);
+  const title = String(r.title || r.note || 'Requested product').trim().slice(0, 200);
   const l = db.listings.insert({
     seller_id: seller.id, source: 'manual', fulfillment: 'warehouse', source_link: r.link || '',
     item_type: 'BUY_FOR_ME', taobao_item_id: null, mp_id: null, title, description: r.note || '', custom_description: true,

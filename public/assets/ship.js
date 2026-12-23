@@ -1,0 +1,240 @@
+// Copyright (c) 2026 Ali Almadhoun Mohammed Kinan. All rights reserved.
+// Proprietary and confidential. See LICENSE.
+/* Kinan Ship: shipment form → POST /api/ship/quotes → offers sorted by price or speed.
+   Text is written in English and shown in Arabic through i18n.js + i18n-ship.js. */
+'use strict';
+(function () {
+  const $ = (s, el = document) => el.querySelector(s);
+  const esc = (v) => String(v ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const form = $('#form');
+  const ar = KinanLang.lang === 'ar';
+  let result = null; let sort = 'price'; let chosen = null; let maxParcels = 10; let run = 0;
+
+  $('#tools').innerHTML = KinanSettings.button('btn ghost sm');
+
+  async function api(path, body) {
+    const r = await fetch(path, body ? { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) } : undefined);
+    const j = await r.json().catch(() => ({}));
+    if (!r.ok) throw Object.assign(new Error(j.error || 'Something went wrong. Try again.'), { details: j.details });
+    return j;
+  }
+
+  // ---------- parcels ----------
+  const FIELDS = [['weight_kg', 'Weight (kg)', 70], ['length_cm', 'Length (cm)', 270], ['width_cm', 'Width (cm)', 270], ['height_cm', 'Height (cm)', 270]];
+  function addParcel() {
+    const el = document.createElement('fieldset');
+    el.className = 'parcel';
+    el.innerHTML = `<legend class="title"></legend><div class="two">${FIELDS.map(([name, label, max]) => `<label class="field">${label}<input data-f="${name}" type="number" inputmode="decimal" min="0.1" max="${max}" step="any"></label>`).join('')}</div><button type="button" class="btn ghost sm remove">Remove this parcel</button>`;
+    $('#parcels').append(el);
+    number();
+    return el;
+  }
+  function number() {
+    const all = [...$('#parcels').children];
+    all.forEach((el, i) => {
+      $('.title', el).textContent = `Parcel ${i + 1}`;
+      $('.remove', el).hidden = all.length === 1;
+      el.querySelectorAll('[data-f]').forEach((x) => { x.name = `parcels.${i}.${x.dataset.f}`; });
+    });
+    $('#add').hidden = all.length >= maxParcels;
+  }
+
+  // ---------- errors ----------
+  function clearError(input) {
+    input.removeAttribute('aria-invalid'); input.removeAttribute('aria-describedby');
+    input.closest('label')?.querySelector('.msg')?.remove();
+  }
+  function showErrors(details) {
+    form.querySelectorAll('[name]').forEach(clearError);
+    let first = null;
+    for (const input of form.querySelectorAll('[name]')) {
+      const message = details[input.name];
+      if (!message) continue;
+      const m = document.createElement('span');
+      m.className = 'msg'; m.id = `err-${input.name.replace(/\./g, '-')}`; m.textContent = message;
+      input.closest('label').append(m);
+      input.setAttribute('aria-invalid', 'true'); input.setAttribute('aria-describedby', m.id);
+      first = first || input;
+    }
+    $('#formError').textContent = details.parcels || (first ? '' : 'Check the shipment details');
+    if (first) first.focus();
+  }
+
+  // ---------- results ----------
+  /** Old offers must not stay on screen next to changed shipment details. */
+  function reset(message = 'Fill in the shipment to see prices and delivery times.') {
+    run += 1; result = null; chosen = null;
+    $('#status').textContent = message;
+    $('#offers').textContent = ''; $('#sort').hidden = true; $('#customs').hidden = true; $('#estimated').hidden = true;
+  }
+  const money = (minor, currency) => new Intl.NumberFormat('en-GB', { style: 'currency', currency }).format(minor / 100);
+  const days = (o) => (o.days_min === o.days_max ? (o.days_min === 1 ? '1 working day' : `${o.days_min} working days`) : `${o.days_min}–${o.days_max} working days`);
+  function draw() {
+    const list = [...result.options].sort(sort === 'price'
+      ? (a, b) => a.price_minor - b.price_minor || a.days_max - b.days_max
+      : (a, b) => a.days_max - b.days_max || a.days_min - b.days_min || a.price_minor - b.price_minor);
+    document.querySelectorAll('[data-sort]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.sort === sort)));
+    $('#offers').innerHTML = list.map((o) => `<article class="offer${o.id === chosen ? ' on' : ''}">
+      <div class="offertop"><div><h3>${esc(o.carrier)}</h3><p class="muted">${esc(o.service)}</p></div><span class="price" dir="ltr" data-no-tr>${esc(money(o.price_minor, result.currency))}</span></div>
+      ${result.customs_expected ? `<p class="small breakdown"><span>Shipping</span> <span dir="ltr" data-no-tr>${esc(money(o.shipping_minor, result.currency))}</span> · <span>Duties and taxes</span> <span dir="ltr" data-no-tr>${esc(money(o.duties_taxes_minor, result.currency))}</span></p>` : ''}
+      <div class="offerend"><div><p class="days">${days(o)}</p><p class="muted">Door to door: collected from the sender, delivered to the receiver</p></div>
+        <div class="row"><span class="pill ok" title="Delivered duty paid">DDP</span>${o.cheapest ? '<span class="pill ok">Lowest price</span>' : ''}${o.fastest ? '<span class="pill">Fastest delivery</span>' : ''}</div></div>
+      <button type="button" class="btn ${o.id === chosen ? '' : 'ghost'}" data-pick="${esc(o.id)}" aria-pressed="${o.id === chosen}">${o.id === chosen ? 'Chosen' : 'Choose this offer'}</button>
+      </article>`).join('');
+    showBooking();
+  }
+
+  // ---------- booking ----------
+  const booking = $('#booking');
+  const SAVED = 'kinan_ship_bookings';
+  const saved = () => { try { return JSON.parse(localStorage.getItem(SAVED) || '{}'); } catch { return {}; } };
+  const remember = (ref, token) => { try { localStorage.setItem(SAVED, JSON.stringify({ ...saved(), [ref]: token })); } catch { /* private mode */ } };
+  function showBooking() {
+    const o = result && result.options.find((x) => x.id === chosen);
+    booking.hidden = !o;
+    if (!o) return;
+    $('#bookingOffer').innerHTML = `<span>${esc(o.carrier)} · ${esc(o.service)}</span> · <span dir="ltr" data-no-tr>${esc(money(o.price_minor, result.currency))}</span> · <span>${days(o)}</span>`;
+    for (const k of ['from', 'to']) {
+      const pc = form.elements[`${k}.postal_code`].value.trim(); const input = booking.elements[`${k === 'from' ? 'sender' : 'receiver'}.postal_code`];
+      if (pc) { input.value = pc; input.readOnly = true; } else input.readOnly = false;
+    }
+  }
+  function bookingErrors(details) {
+    booking.querySelectorAll('[name]').forEach(clearError);
+    let first = null;
+    for (const input of booking.querySelectorAll('[name]')) {
+      const message = details[input.name]; if (!message) continue;
+      const m = document.createElement('span'); m.className = 'msg'; m.id = `err-${input.name.replace(/\./g, '-')}`; m.textContent = message;
+      input.closest('label').append(m); input.setAttribute('aria-invalid', 'true'); input.setAttribute('aria-describedby', m.id);
+      first = first || input;
+    }
+    if (first) first.focus();
+  }
+  booking.addEventListener('input', (e) => { if (e.target.name) clearError(e.target); $('#bookingError').textContent = ''; });
+  booking.onsubmit = async (e) => {
+    e.preventDefault();
+    const o = result && result.options.find((x) => x.id === chosen); if (!o) return;
+    const person = (k) => Object.fromEntries(['name', 'phone', 'email', 'line1', 'line2', 'postal_code'].map((f) => [f, booking.elements[`${k}.${f}`].value]));
+    const go = $('#bookGo'); go.disabled = true; $('#bookingError').textContent = '';
+    try {
+      const b = await api('/api/ship/bookings', { lang: KinanLang.lang === 'ar' ? 'ar' : 'en', quote_id: result.quote_id, option_id: o.id, sender: person('sender'), receiver: person('receiver'),
+        accept_terms: booking.elements.accept_terms.checked, no_prohibited: booking.elements.no_prohibited.checked });
+      remember(b.ref, b.token);
+      history.replaceState(null, '', `/ship?booking=${encodeURIComponent(b.ref)}`);
+      if (b.pay_url) { location.href = b.pay_url; return; }
+      openStatus(b.ref, b.token, b);
+    } catch (err) {
+      if (err.details) bookingErrors(err.details);
+      else $('#bookingError').textContent = err.message === 'Failed to fetch' ? 'No connection. Check the internet and try again.' : err.message;
+    } finally { go.disabled = false; }
+  };
+
+  // ---------- booking status ----------
+  const STEPS = [['pending_payment', 'Payment'], ['paid', 'Paid'], ['booked', 'Carrier booked'], ['delivered', 'Delivered']];
+  function drawStatus(b, ref, token) {
+    const at = STEPS.findIndex(([s]) => s === b.status);
+    const tracking = b.tracking ? `<p><b>${esc(b.tracking.carrier)}</b> <span dir="ltr" data-no-tr>${b.tracking.numbers.map(esc).join(', ')}</span> <a class="btn ghost sm" href="${esc(b.tracking.url)}" target="_blank" rel="noopener noreferrer">Follow the parcel</a></p>` : '';
+    $('#statusBody').innerHTML = `
+      <p class="small"><span>Reference</span> <b dir="ltr" data-no-tr>${esc(b.ref)}</b></p>
+      <p><span class="pill${['paid', 'booked', 'delivered'].includes(b.status) ? ' ok' : ''}">${esc(b.status_label)}</span></p>
+      ${at >= 0 ? `<ol class="steps">${STEPS.map(([s, label], i) => `<li class="${i <= at ? 'done' : ''}">${label}</li>`).join('')}</ol>` : ''}
+      <p><b>${esc(b.carrier)}</b> · <span>${esc(b.service)}</span> · <span>${days(b)}</span></p>
+      <p class="small"><span data-no-tr>${esc(b.from.city)} → ${esc(b.to.city)}</span></p>
+      <p class="small"><span>Shipping</span> <span dir="ltr" data-no-tr>${esc(money(b.shipping_minor, b.currency))}</span> · <span>Duties and taxes</span> <span dir="ltr" data-no-tr>${esc(money(b.duties_taxes_minor, b.currency))}</span> · <b><span>Total</span> <span dir="ltr" data-no-tr>${esc(money(b.price_minor, b.currency))}</span></b></p>
+      <p class="muted small">Door to door, delivered duty paid (DDP): the receiver pays nothing on delivery.</p>
+      ${tracking}
+      ${b.track && b.track.events.length ? `<ol class="track" aria-label="Shipment updates">${b.track.events.map((e) => `<li><time dir="ltr" data-no-tr>${esc(new Date(e.at).toLocaleString(KinanLang.lang === 'ar' ? 'ar' : 'en-GB', { dateStyle: 'medium', timeStyle: 'short' }))}</time> <span data-no-tr>${esc(e.text)}</span>${e.place ? ` <span class="muted" data-no-tr>· ${esc(e.place)}</span>` : ''}</li>`).join('')}</ol>` : ''}
+      ${b.invoice_available ? `<p><a class="btn ghost" href="/api/ship/bookings/${encodeURIComponent(ref)}/invoice?t=${encodeURIComponent(token)}&lang=${KinanLang.lang === 'ar' ? 'ar' : 'en'}" download>Download the invoice (PDF)</a></p>` : ''}
+      ${b.pickup ? `<p class="small"><span>The carrier will collect the parcel from your address. Collection number:</span> <b dir="ltr" data-no-tr>${esc(b.pickup.confirmation)}</b></p>` : ''}
+      ${b.label_available ? `<p><a class="btn" href="/api/ship/bookings/${encodeURIComponent(ref)}/label?t=${encodeURIComponent(token)}" target="_blank" rel="noopener">Print the label</a></p><p class="muted small">Stick the label on the parcel before the carrier comes.</p>` : ''}
+      ${b.status === 'paid' ? '<p class="small">We are booking the carrier. You will get the label and the collection day by email.</p>' : ''}
+      ${b.pay_url ? `<p><a class="btn" href="${esc(b.pay_url)}">Pay now</a></p>` : ''}
+      ${b.demo_payment ? '<p><button type="button" class="btn" id="demoPay">Pay (test, no money)</button></p><p class="muted small">Card payments are not switched on here, so this test payment is used.</p>' : ''}
+      ${b.demo ? '<p class="warn small">Preview: the carriers and prices are examples, not real offers.</p>' : ''}`;
+    const dp = $('#demoPay');
+    if (dp) dp.onclick = async () => { dp.disabled = true; try { drawStatus(await api(`/api/ship/bookings/${encodeURIComponent(ref)}/demo-pay`, { t: token }), ref, token); } catch (err) { dp.disabled = false; $('#statusBody').insertAdjacentHTML('beforeend', `<p class="error">${esc(err.message)}</p>`); } };
+  }
+  async function openStatus(ref, token, first) {
+    form.hidden = true; $('#results').hidden = true; $('#bookingView').hidden = false;
+    if (first) drawStatus(first, ref, token);
+    try { drawStatus(await api(`/api/ship/bookings/${encodeURIComponent(ref)}?t=${encodeURIComponent(token)}`), ref, token); }
+    catch (err) { if (!first) $('#statusBody').innerHTML = `<p class="error">${esc(err.message === 'Failed to fetch' ? 'No connection. Check the internet and try again.' : err.message)}</p>`; }
+    $('#statusTitle').focus({ preventScroll: true });
+  }
+
+  // ---------- events ----------
+  form.addEventListener('input', (e) => { if (e.target.name) clearError(e.target); $('#formError').textContent = ''; if (result || run) reset(); });
+  $('#add').onclick = () => { addParcel().querySelector('input').focus(); reset(); };
+  $('#parcels').onclick = (e) => {
+    const b = e.target.closest('.remove'); if (!b) return;
+    b.closest('.parcel').remove(); number(); reset(); $('#add').focus();
+  };
+  $('#swap').onclick = () => {
+    for (const k of ['country', 'city', 'postal_code']) {
+      const a = form.elements[`from.${k}`]; const b = form.elements[`to.${k}`];
+      [a.value, b.value] = [b.value, a.value]; clearError(a); clearError(b);
+    }
+    reset();
+  };
+  $('#sort').onclick = (e) => { const b = e.target.closest('[data-sort]'); if (b && result) { sort = b.dataset.sort; draw(); } };
+  $('#offers').onclick = (e) => {
+    const b = e.target.closest('[data-pick]'); if (!b) return;
+    chosen = b.dataset.pick; draw();
+    [...document.querySelectorAll('[data-pick]')].find((x) => x.dataset.pick === chosen)?.focus();
+  };
+  form.onsubmit = async (e) => {
+    e.preventDefault();
+    const place = (k) => Object.fromEntries(['country', 'city', 'postal_code'].map((f) => [f, form.elements[`${k}.${f}`].value]));
+    const parcels = [...document.querySelectorAll('.parcel')].map((el) => Object.fromEntries([...el.querySelectorAll('[data-f]')].map((x) => [x.dataset.f, x.value])));
+    const goods = Object.fromEntries(['description', 'value', 'items'].map((f) => [f, form.elements[`goods.${f}`].value]));
+    const body = { from: place('from'), to: place('to'), parcels, goods };
+    reset('Comparing prices…');
+    const mine = run; const go = $('#go');
+    go.disabled = true;
+    try {
+      const out = await api('/api/ship/quotes', body);
+      if (mine !== run) return; // the shipment was changed while we were asking
+      showErrors({}); $('#formError').textContent = '';
+      result = out; sort = 'price';
+      const n = out.options.length;
+      $('#status').textContent = !n ? 'No carrier offers door-to-door delivery with duties paid for this shipment. Try smaller or lighter parcels.'
+        : `${n === 1 ? '1 offer' : `${n} offers`} · charged weight ${out.chargeable_kg} kg`;
+      $('#sort').hidden = n < 2; $('#customs').hidden = !n;
+      $('#estimated').hidden = !out.options.some((o) => o.duties_estimated);
+      draw();
+      $('#resultsTitle').focus({ preventScroll: true });
+      $('#results').scrollIntoView({ block: 'start', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+    } catch (err) {
+      if (mine !== run) return;
+      reset();
+      if (err.details) showErrors(err.details); else $('#formError').textContent = err.message === 'Failed to fetch' ? 'No connection. Check the internet and try again.' : err.message;
+    } finally { go.disabled = false; }
+  };
+
+  // ---------- start ----------
+  {
+    const q = new URLSearchParams(location.search); const ref = String(q.get('booking') || '').toUpperCase();
+    const fromLink = (location.hash.match(/(?:^#|&)t=([\w-]{20,80})/) || [])[1];
+    if (ref) {
+      if (fromLink) { remember(ref, fromLink); history.replaceState(null, '', `/ship?booking=${encodeURIComponent(ref)}`); } // keep the secret out of history
+      const token = fromLink || saved()[ref];
+      if (token) openStatus(ref, token);
+    }
+  }
+  if (K.inApp || K.isStandalone()) $('#getapp').hidden = true; // already installed
+  K.offerInstall({ name: 'Kinan Ship', icon: '/assets/icon-ship-192.png' });
+  K.registerSW();
+  addParcel();
+  api('/api/ship/config').then((c) => {
+    $('#demo').hidden = !c.demo;
+    maxParcels = c.limits.parcels; number();
+    const opts = c.countries.map(([code, en, arName]) => [code, ar ? arName : en]).sort((a, b) => a[1].localeCompare(b[1], KinanLang.lang));
+    const html = opts.map(([code, name]) => `<option value="${esc(code)}" data-no-tr>${esc(name)}</option>`).join('');
+    const q = new URLSearchParams(location.search);
+    for (const [k, fallback] of [['from', 'GB'], ['to', 'MT']]) {
+      const s = form.elements[`${k}.country`]; s.innerHTML = html;
+      const want = String(q.get(k) || '').toUpperCase();
+      s.value = opts.some(([code]) => code === want) ? want : fallback;
+    }
+  }).catch((err) => { $('#formError').textContent = err.message === 'Failed to fetch' ? 'No connection. Check the internet and try again.' : err.message; });
+})();

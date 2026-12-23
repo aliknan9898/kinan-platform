@@ -18,20 +18,99 @@ function taobao(rawBody, headers) {
   return { status: 200, body: 'ok' };
 }
 
+const receiver = process.env.RENDER_SERVICE_ID || null;
+const supplierHandlers = {
+  cj: (msg) => require('./services/cj').handleQueuedWebhook(msg),
+  nss: (msg) => require('./services/nss').onWebhook(msg)
+};
+
+async function queueSupplier(source, raw) {
+  let msg;
+  try { msg = JSON.parse(raw); } catch { return { status: 400, body: { ok: false } }; }
+  if (!msg || typeof msg !== 'object' || Array.isArray(msg)) return { status: 400, body: { ok: false } };
+  const identity = source === 'cj' && msg.messageId ? String(msg.messageId) : raw;
+  const id = `msg_${source}_${crypto.createHash('sha256').update(identity).digest('hex')}`;
+  try {
+    await db.inbox.insertOnce({ id, source, receiver, msg, processed: false });
+    return { status: 200, body: { ok: true } };
+  } catch {
+    // A provider can retry an event we failed to persist.
+    console.error(`[${source}] could not persist webhook`);
+    return { status: 503, body: { ok: false } };
+  }
+}
+
+async function applySupplierEvent(item) {
+  const pool = db.pgPool();
+  let client;
+  let locked = false;
+  try {
+    if (pool) {
+      client = await pool.connect();
+      const lock = await client.query('SELECT pg_try_advisory_lock(4219, hashtext($1)) AS acquired', [item.id]);
+      locked = lock.rows[0].acquired;
+      if (!locked) return;
+      const saved = await client.query("SELECT doc FROM kinan_docs WHERE coll = 'inbox' AND id = $1", [item.id]);
+      const current = saved.rows[0]?.doc;
+      db.inbox.refreshCached(item.id, current);
+      if (!current || current.processed || (current.retry_at || 0) > Date.now()) return;
+      item = current;
+    }
+    try {
+      await supplierHandlers[item.source](item.msg);
+      db.inbox.update(item.id, { processed: true, processed_at: Date.now(), msg: null });
+    } catch {
+      const attempts = (item.attempts || 0) + 1;
+      const retryAt = Date.now() + Math.min(3600e3, 30000 * 2 ** Math.min(attempts - 1, 7));
+      db.inbox.update(item.id, { attempts, retry_at: retryAt });
+      console.warn(`[${item.source}] webhook processing failed (attempt ${attempts})`);
+    }
+    await db.flush();
+  } finally {
+    if (client) {
+      try {
+        if (locked) await client.query('SELECT pg_advisory_unlock(4219, hashtext($1))', [item.id]);
+        client.release();
+      } catch (error) { client.release(error); }
+    }
+  }
+}
+
+let supplierRun;
+async function processSupplierInbox() {
+  if (supplierRun) return supplierRun;
+  supplierRun = (async () => {
+    const pending = db.inbox.peek((item) => Object.hasOwn(supplierHandlers, item.source)
+      && item.receiver === receiver && !item.processed && (item.retry_at || 0) <= Date.now()).slice(0, 25);
+    for (const item of pending) await applySupplierEvent(item);
+  })();
+  try { await supplierRun; } finally { supplierRun = null; }
+}
+
 /**
  * Stripe: verify signature, answer at once, act in the background (idempotent).
  * The event is marked processed only once its work succeeded: if it fails, Stripe's next delivery of the same event
  * runs it again (and checkUnpaidCards() catches anything still missed).
  */
 const stripeRunning = new Set();
+/** Stripe events Kinan acts on (others are acknowledged and ignored). */
+const actedOn = (type) => type === 'payment_intent.succeeded' || Object.hasOwn(require('./services/stripeEvents').HANDLERS, type || '');
 async function processStripeItem(item) {
   if (!item || item.processed || stripeRunning.has(item.id)) return;
   stripeRunning.add(item.id);
   try {
-    const pi = item.msg?.payment_intent;
-    if (!pi) throw new Error('Missing persisted payment intent; manual reconciliation required');
-    if (String(pi?.metadata?.order_id || '').startsWith('gc_')) await require('./services/giftcards').paid(pi);
-    else await orders.stripePaid(pi);
+    const type = item.msg?.type;
+    const other = require('./services/stripeEvents').HANDLERS[type];
+    if (other) {
+      if (!item.msg.object) throw new Error('Missing persisted event object; manual reconciliation required');
+      await other(item.msg.object);
+    } else {
+      const pi = item.msg?.payment_intent;
+      if (!pi) throw new Error('Missing persisted payment intent; manual reconciliation required');
+      if (pi?.metadata?.ship_booking_id) await require('./ship/bookings').paid(pi); // Kinan Ship booking
+      else if (String(pi?.metadata?.order_id || '').startsWith('gc_')) await require('./services/giftcards').paid(pi);
+      else await orders.stripePaid(pi);
+    }
     db.inbox.update(item.id, { processed: true, processed_at: Date.now() });
     await db.flush();
   } catch (e) {
@@ -48,12 +127,13 @@ async function stripeHook(rawBody, headers) {
   const key = `msg_st_${evt.id}`;
   const seen = db.inbox.get(key);
   if (seen?.processed || stripeRunning.has(key)) return { status: 200, body: 'dup' };
-  if (!seen) db.inbox.insert({ id: key, source: 'stripe', msg: { type: evt.type, id: evt.id, ...(evt.type === 'payment_intent.succeeded' ? { payment_intent: evt.data?.object } : {}) }, processed: evt.type !== 'payment_intent.succeeded' });
+  const acted = actedOn(evt.type);
+  if (!seen) db.inbox.insert({ id: key, source: 'stripe', msg: { type: evt.type, id: evt.id, ...(evt.type === 'payment_intent.succeeded' ? { payment_intent: evt.data?.object } : acted ? { object: evt.data?.object } : {}) }, processed: !acted });
   try { await db.flush(); } catch (e) {
     console.error('[stripe] inbox persistence failed', e.message);
     return { status: 503, body: 'retry later' };
   }
-  if (evt.type === 'payment_intent.succeeded') {
+  if (acted) {
     // Persist before acknowledgement; process and replay asynchronously.
     void processStripeItem(db.inbox.get(key));
   }
@@ -76,6 +156,7 @@ async function checkUnpaidCards(now = Date.now()) {
       if (pi && pi.status === 'succeeded') { await orders.stripePaid(pi); n++; }
     } catch (e) { console.warn('[stripe] check unpaid', o.id, e.message); }
   }
+  try { n += await require('./ship/bookings').checkUnpaid(); } catch (e) { console.warn('[stripe] check unpaid ship bookings', e.message); }
   if (n) console.log(`[stripe] ${n} paid order(s) found by the hourly check`);
   return n;
 }
@@ -86,7 +167,7 @@ async function processInbox() {
   running = true;
   try {
     // Recover acknowledged Stripe events left unfinished by a crash/restart.
-    for (const item of db.inbox.all((m) => m.source === 'stripe' && m.msg?.type === 'payment_intent.succeeded' && !m.processed)) {
+    for (const item of db.inbox.all((m) => m.source === 'stripe' && actedOn(m.msg?.type) && !m.processed)) {
       await processStripeItem(item);
     }
     for (const item of db.inbox.all((m) => m.source === 'taobao' && !m.processed)) {
@@ -113,4 +194,4 @@ async function processInbox() {
   } finally { running = false; }
 }
 
-module.exports = { taobao, stripeHook, processInbox, checkUnpaidCards };
+module.exports = { taobao, stripeHook, processInbox, checkUnpaidCards, queueSupplier, processSupplierInbox };

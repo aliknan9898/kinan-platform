@@ -1,0 +1,62 @@
+/* Copyright (c) 2026 Ali Almadhoun Mohammed Kinan. All rights reserved. Proprietary — see LICENSE. */
+/* Kinan Ship: shipment form and offer list. Colours and controls come from kinan.css. */
+/* Kinan Ship is navy, as the Seller Center is purple: same logo, one colour per app */
+:root { --jade: #10264d; --jade-text: #10264d; --on-jade: #ffffff; --jade-soft: #e7ecf5; }
+:root[data-theme="dark"] { --jade: #9dbcf2; --jade-text: #9dbcf2; --on-jade: #0b1730; --jade-ink: #0b1730; --jade-soft: #1f2f55; }
+.shipword { color: var(--jade-text); }
+.ship { padding-block: 20px 40px; display: grid; gap: 16px; grid-template-columns: minmax(0, 1fr); }
+.ship [hidden] { display: none; }
+.ship .btn, .ship input, .ship select { min-height: 44px; }
+.ship input, .ship select { font-size: 16px; min-width: 0; }
+.demo { padding: 10px 14px; border-radius: var(--r-md); background: color-mix(in srgb, var(--marigold) 18%, var(--surface)); font-size: 14px; }
+.layout { display: grid; gap: 24px; grid-template-columns: minmax(0, 1fr); align-items: start; }
+@media (min-width: 900px) { .layout { grid-template-columns: minmax(0, 5fr) minmax(0, 6fr); } }
+#form { display: grid; gap: 16px; grid-template-columns: minmax(0, 1fr); }
+#form fieldset { border: 0; margin: 0; padding: 0; min-width: 0; display: grid; gap: 12px; }
+#form legend { font: 650 17px var(--font-display); padding: 0; margin-bottom: 10px; }
+html[dir="rtl"] #form legend { font-family: inherit; }
+#form .two { display: grid; gap: 12px; grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; }
+#swap, #add { justify-self: start; }
+#parcels { display: grid; gap: 20px; }
+.parcelhead { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
+.field .msg { color: var(--bad); font-weight: 500; }
+[aria-invalid="true"] { border-color: var(--bad); }
+#formError:empty { display: none; }
+#results { display: grid; gap: 12px; grid-template-columns: minmax(0, 1fr); }
+#results h2:focus { outline: none; }
+.segment { display: grid; grid-template-columns: 1fr 1fr; border: 1px solid var(--line); border-radius: var(--r-md); overflow: hidden; }
+.segment button { min-height: 44px; border: 0; background: transparent; color: var(--ink-2); font: 600 14px var(--font-body); font-family: inherit; cursor: pointer; }
+.segment button[aria-pressed="true"] { background: var(--jade-soft); color: var(--ink); }
+.segment button:focus-visible { outline-offset: -3px; }
+#offers { display: grid; gap: 10px; }
+.offer { border: 1px solid var(--line); border-radius: var(--r-md); background: var(--surface); padding: 14px; display: grid; gap: 10px; }
+.offer.on { border-color: var(--jade); }
+.offertop { display: flex; justify-content: space-between; gap: 12px; align-items: flex-start; }
+.offer h3 { margin-bottom: 2px; }
+.offer .price { font: 700 22px/1.2 var(--font-display); white-space: nowrap; }
+.offer .days { font-weight: 600; }
+.offerend { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; }
+.shipfoot { border-top: 1px solid var(--line); padding-block: 16px 28px; color: var(--muted); font-size: 12px; display: grid; gap: 8px; }
+.shipfoot nav { gap: 16px; }
+.shipfoot a { padding-block: 8px; }
+:root[data-theme="dark"] .ship .pill.ok { color: #79d9a8; }
+:root[data-theme="dark"] .ship { --bad: #ff9b94; }
+/* Shown to customers until Kinan Ship opens */
+.soon { min-height: 65vh; display: grid; align-content: center; justify-items: center; gap: 14px; text-align: center; padding-block: 48px; }
+.soon img { border-radius: 24px; } .soon h1 { max-width: 18em; } .soon p { max-width: 34em; color: var(--ink-2); font-size: 16px; } .soon .btn { min-height: 48px; margin-top: 8px; padding-inline: 24px; }
+.soon .soontag { color: var(--ink); background: color-mix(in srgb, var(--marigold) 28%, var(--surface)); padding: 4px 14px; border-radius: 99px; font-weight: 700; font-size: 14px; }
+.shiphead { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+.offer .breakdown { margin: -4px 0 0; color: var(--muted, #55655e); }
+.ship .check { display: flex; gap: 8px; align-items: flex-start; margin: 10px 0; font-size: 14px; }
+.ship .check input { margin-top: 4px; }
+.ship #booking { margin-top: 16px; }
+.ship .steps { display: flex; gap: 6px; flex-wrap: wrap; padding: 0; list-style: none; margin: 10px 0; }
+.ship .steps li { font-size: 13px; padding: 4px 10px; border-radius: 999px; border: 1px solid var(--line); }
+.ship .steps li.done { background: var(--jade, #0e7c66); color: #fff; border-color: transparent; }
+
+/* Live carrier updates on the booking page (newest first) */
+.ship .track { list-style: none; margin: 10px 0; padding: 0 0 0 0; border-inline-start: 2px solid var(--line); }
+.ship .track li { position: relative; padding: 4px 0 8px 14px; padding-inline: 14px 0; font-size: 14px; }
+.ship .track li::before { content: ""; position: absolute; inset-inline-start: -6px; top: 9px; width: 10px; height: 10px; border-radius: 50%; background: var(--line); }
+.ship .track li:first-child::before { background: var(--jade); }
+.ship .track time { display: block; font-size: 12px; color: var(--muted, #55655e); }

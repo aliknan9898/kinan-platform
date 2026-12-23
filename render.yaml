@@ -4,7 +4,7 @@ services:
   - type: web
     name: kinan
     runtime: node
-    plan: free
+    plan: starter # 0.5 CPU / 512 MB, as on Render since Nov 2026 (the free plan sleeps and has no zero-downtime deploys)
     region: virginia
     branch: main
     buildCommand: npm install

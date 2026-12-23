@@ -373,16 +373,16 @@ async function quote(items, countryCode) {
   if (!countryCode) return { fee: 0, method: null, days: null, pending_country: true };
   // Items kept in different CJ warehouses (China, Germany…) travel as separate parcels: one price per warehouse
   const groups = new Map(); for (const x of lines) { if (!groups.has(x.from)) groups.set(x.from, { items: [], storage: [] }); const g = groups.get(x.from); g.items.push({ vid: x.vid, qty: x.qty }); g.storage.push(...x.storage); }
-  let fee = 0; const methods = {}; const origins = {}; const fees = {}; const days = []; let estimated = false; let note;
+  let fee = 0; const methods = {}; const origins = {}; const fees = {}; const days = []; const daysByWarehouse = {}; let estimated = false; let note;
   for (const [from, g] of groups) {
     try {
       const { opt, origin } = await optionFrom(countryCode, g.items, from, g.storage);
       if (!opt) { fee += FALLBACK; fees[from] = FALLBACK; estimated = true; note = 'CJ has no shipping method to this country for these items'; continue; }
-      fee += opt.fee; fees[from] = money(opt.fee); methods[from] = opt.method; if (origin !== from) origins[from] = origin; if (opt.days) days.push(opt.days);
+      fee += opt.fee; fees[from] = money(opt.fee); methods[from] = opt.method; if (origin !== from) origins[from] = origin; if (opt.days) { days.push(opt.days); daysByWarehouse[from] = opt.days; }
     } catch (e) { fee += FALLBACK; fees[from] = FALLBACK; estimated = true; note = e.message; }
   }
   const one = Object.values(methods);
-  return { fee: money(fee), fees, method: groups.size === 1 ? one[0] || null : null, methods, origins, days: days.join(' / ') || null, ...(estimated ? { estimated: true, note } : {}) };
+  return { fee: money(fee), fees, method: groups.size === 1 ? one[0] || null : null, methods, origins, days_by_warehouse: daysByWarehouse, days: days.join(' / ') || null, ...(estimated ? { estimated: true, note } : {}) };
 }
 
 // ---------------- orders ----------------
@@ -512,11 +512,9 @@ function trackEvents(raw) {
     .filter((e) => e.text).sort((a, b) => String(b.at).localeCompare(String(a.at))).slice(0, 40);
 }
 
-const seen = new Map();
 /** Handle one webhook message (already verified). Returns what changed, for logs and tests. */
-function handleWebhook(msg) {
+function handleWebhook(msg, refresh = (listing) => { resync(listing).catch(() => {}); }) {
   if (!msg || typeof msg !== 'object') return { ignored: 'empty' };
-  if (msg.messageId) { if (seen.has(msg.messageId)) return { ignored: 'duplicate' }; seen.set(msg.messageId, now()); if (seen.size > 5000) seen.delete(seen.keys().next().value); }
   const t = String(msg.type || '').toUpperCase(); const p = msg.params || {};
   const orders = require('./orders');
   if (t === 'ORDER' || t === 'LOGISTIC') {
@@ -527,6 +525,7 @@ function handleWebhook(msg) {
     const sub = { ...hit.sub };
     if (t === 'ORDER') applyOrder(sub, p);
     let stage = null;
+    let notices = [];
     if (t !== 'ORDER') {
       const tn = p.trackingNumber || p.trackNumber;
       if (tn) sub.logistics = [{ carrier: p.trackingProvider || p.logisticName || 'CJ', tracking: String(tn), url: p.trackingUrl || null, method: p.logisticName || null }];
@@ -540,12 +539,16 @@ function handleWebhook(msg) {
       if (Number.isFinite(code) || events.length) {
         sub.track = { status: Number.isFinite(code) ? code : before, events: events.length ? events : (sub.track?.events || []), at: now() };
         if (Number.isFinite(code) && code !== before && code > 0) stage = code;
+        notices = require('./tracking').transitions(hit.sub.track, events, stage);
+        if (stage && !notices.some((notice) => notice.code === stage)) {
+          notices.push({ code: stage, event: events.find((event) => event.code === stage) });
+        }
       }
     }
     db.orders.update(hit.order.id, (x) => ({ ...x, sub_orders: x.sub_orders.map((s) => (s.outer_purchase_id === sub.outer_purchase_id ? sub : s)) }));
     orders.recompute(hit.order.id);
     // A new stage (arrived in the country, customs, out for delivery…): tell the customer
-    if (stage) { try { require('../notify').trackingStage(db.orders.get(hit.order.id), sub, stage); } catch (e) { console.warn('[cj] tracking notice', e.message); } }
+    for (const notice of notices) { try { require('../notify').trackingStage(db.orders.get(hit.order.id), sub, notice.code, notice.event); } catch (e) { console.warn('[cj] tracking notice', e.message); } }
     return { order: hit.order.id, status: sub.status, ...(stage ? { stage } : {}) };
   }
   if (t === 'PRODUCT' || t === 'VARIANT') {
@@ -553,7 +556,7 @@ function handleWebhook(msg) {
     const ls = db.listings.all((l) => l.source === 'cj' && l.cj_pid === pid);
     for (const l of ls) {
       if (Number(p.productStatus) === 2 || msg.messageType === 'DELETE') db.listings.update(l.id, { status: l.status === 'active' ? 'unavailable' : l.status, sync_error: 'Off sale on CJdropshipping' });
-      else resync(l).catch(() => {});
+      else refresh(l);
     }
     return { products: ls.length };
   }
@@ -566,6 +569,18 @@ function handleWebhook(msg) {
     return { stock_updates: n };
   }
   return { ignored: t || 'unknown type' };
+}
+
+async function handleQueuedWebhook(msg) {
+  const listings = [];
+  const result = handleWebhook(msg, (listing) => listings.push(listing));
+  for (const listing of listings) {
+    const updated = await resync(listing);
+    if (updated?.sync_error && updated.sync_tried_at > (listing.sync_tried_at || 0)) {
+      throw new Error('Supplier product refresh failed');
+    }
+  }
+  return result;
 }
 
 /** CJ products imported before options were grouped: fetch them again once to get option names and pictures. */
@@ -644,7 +659,7 @@ async function importBestSellers(opts = {}, by = 'auto') {
         have.add(pid);
         try {
           const l = await publish(kinan, { ref: { pid }, category: guessCategory(`${x.threeCategoryName || x.categoryName || ''} ${title}`) });
-          if (!l.skus.some((k) => k.stock >= Math.min(p.min_stock, 1)) || BLOCK.test(`${l.title} ${l.description}`)) { db.listings.update(l.id, { status: 'paused', sync_error: 'Added automatically but out of stock or not suitable' }); reject(pid, l.title, 'out of stock or not suitable'); continue; }
+          if (!l.skus.some((k) => k.stock >= Math.max(1, p.min_stock)) || BLOCK.test(`${l.title} ${l.description}`)) { db.listings.update(l.id, { status: 'paused', sync_error: 'Added automatically but out of stock or not suitable' }); reject(pid, l.title, 'out of stock or not suitable'); continue; }
           db.listings.update(l.id, { cj_auto: true, cj_listed: Number(x.listedNum) || null, auto_added_at: now() });
           added.push({ id: l.id, pid, title: l.title, status: l.status, from: l.cj_from, cost, price: Math.min(...l.skus.map((sku) => Number(sku.price) || Infinity)) });
           st.added++; st.added_titles = [...st.added_titles, l.title].slice(-50);
@@ -685,5 +700,5 @@ async function registerWebhooks() {
 
 module.exports = { deliveryDays, noDelivery, noDeliveryList, freeEu,
   prefs, savePrefs, status, balance, parseRef, normalize, fetchProduct, preview, search, categories, publish, resync, resyncStale,
-  freightOptions, optionFrom, cachedFee, prepareCountry, choose, quote, newDirectSub, place, pay, sync, applyOrder, cancel, verify, handleWebhook, trackEvents, registerWebhooks, upgradeOptions, autoPrefs, saveAutoPrefs, autoState, importBestSellers, autoTick, guessCategory, BLOCK, STATUS, LABEL
+  freightOptions, optionFrom, cachedFee, prepareCountry, choose, quote, newDirectSub, place, pay, sync, applyOrder, cancel, verify, handleWebhook, handleQueuedWebhook, trackEvents, registerWebhooks, upgradeOptions, autoPrefs, saveAutoPrefs, autoState, importBestSellers, autoTick, guessCategory, BLOCK, STATUS, LABEL
 };

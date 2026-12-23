@@ -38,3 +38,41 @@ test('paging 24 at a time returns every product once, newest first', () => {
   assert.strictEqual(total, 60); assert.strictEqual(seen.length, 60); assert.strictEqual(new Set(seen).size, 60);
   assert.strictEqual(seen[0], 'l59');
 });
+
+test('catalogue index refreshes after seller and listing changes', () => {
+  assert.strictEqual(catalog.categoryCounts().home, 60);
+  db.sellers.update('s1', { status: 'paused' });
+  try {
+    assert.strictEqual(catalog.categoryCounts().home, undefined);
+    assert.strictEqual(catalog.browse().total, 0);
+  } finally {
+    db.sellers.update('s1', { status: 'active' });
+  }
+  db.listings.update('l59', { status: 'paused' });
+  try {
+    assert.strictEqual(catalog.categoryCounts().home, 59);
+    assert.strictEqual(catalog.browse({ limit: 1 }).items[0].id, 'l58');
+  } finally {
+    db.listings.update('l59', { status: 'active' });
+  }
+});
+
+test('cards show the delivery time for the shopper country, the same as the product page', () => {
+  db.listings.update('l3', { fulfillment: 'direct', sourcing: { gb_min: 5, gb_days: 9 } });
+  const page = catalog.browse({ limit: 100, view: 'card', country: 'GB' }).items;
+  const l3 = page.find((p) => p.id === 'l3');
+  const d = catalog.delivery('l3', 'GB');
+  assert.deepStrictEqual(l3.eta, [d.min_days, d.max_days]); assert.deepStrictEqual(l3.eta, [5, 9]); assert.strictEqual(l3.eta_known, true);
+  assert.ok(page.every((p) => Array.isArray(p.eta) && p.eta[0] > 0 && p.eta[0] <= p.eta[1]), 'every card has a delivery time');
+  assert.ok(!('eta' in catalog.browse({ limit: 5, view: 'card' }).items[0]), 'no country: no estimate');
+  assert.deepStrictEqual(catalog.many('l30,l31', 'GB').items[0].eta, catalog.browse({ limit: 100, view: 'card', country: 'GB' }).items.find((p) => p.id === 'l30').eta, 'recently viewed / wishlist cards too');
+});
+
+test('many(): only the asked products, same visibility rules as the catalogue, in the asked order', () => {
+  const ids = catalog.browse({ limit: 3, view: 'card' }).items.map((p) => p.id);
+  assert.ok(ids.length >= 2);
+  const r = catalog.many([...ids].reverse().concat('lst_missing_1').join(','));
+  assert.deepStrictEqual(r.items.map((p) => p.id), [...ids].reverse(), 'asked order, unknown ids dropped');
+  const hidden = db.listings.insert({ id: 'lst_hidden_x', seller_id: 's1', status: 'private', title: 'Hidden', currency: 'USD', images: [], skus: [{ mp_sku_id: 'hx', price: 1, stock: 1 }] });
+  assert.deepStrictEqual(catalog.many(`${hidden.id},${ids[0]}`).items.map((p) => p.id), [ids[0]], 'a product the catalogue hides stays hidden');
+});

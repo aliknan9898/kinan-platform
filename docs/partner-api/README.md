@@ -8,9 +8,51 @@ Server-to-server API for approved partner stores. The contract is `docs/partner-
 - Quotes, orders and everything after them (shipments, cancellations, returns, documents, webhooks) answer `503`
   until the owner sets `PARTNER_ORDERS_ENABLED=1`. They need PostgreSQL.
 
+## Start here (shop owners, no code)
+
+1. **Apply** at `https://kinan.shop/partners` (business name, website or app link, platform, email, markets).
+2. **Approval** by a KINAN admin (Admin → Partner API (B2B) → Applications) creates the organisation, the store and a
+   sandbox key (plus a live key once `PARTNER_LIVE_ENABLED=1`). The applicant gets an email with a **one-time link**
+   (7 days) that shows the keys once; the keys are stored only as hashes, the link copy is encrypted and deleted when shown.
+3. **Pick products** at `/partners#/portal`: paste the key, then KINAN product links (`https://kinan.shop/p/lst_…`)
+   or ids (`kp_…`). Sandbox keys see the sample products (`kp_sbx_…`).
+4. **Import** the ready CSV: Shopify (Products → Import), WooCommerce (Products → Import) or any platform (generic CSV),
+   with a suggested retail price from the markup you choose. Shopify and WooCommerce can also be connected directly
+   (runbooks below).
+
+Live stores only see KINAN products the admin offered to partners (Admin → Partner API → "Offer to partners", or
+`POST /api/admin/partners/products/:id/publication`).
+
+| Call | What it does |
+|---|---|
+| `POST /selections` `{ "product": "<link or id>" }` | Pick a product (201, or 200 if already picked) |
+| `GET /selections?market=DE` | Your picked products, priced for your store |
+| `DELETE /selections/{product_id}` | Remove one |
+| `GET /selections/export?format=shopify\|woocommerce\|generic&market=DE&markup=40` | CSV file for your platform |
+
+## Copyable catalogue integration
+
+Open [the partner catalogue guide](https://kinan.shop/docs/partner-api) for copyable cURL commands, the product
+field reference, and the downloadable Node.js 22+ client. In **Admin → Partner API (B2B)**, use **Issue sandbox
+catalogue key** for read-only imports. Send the guide separately and pass the key through a private channel.
+
+Set `KINAN_PARTNER_KEY` in your server environment or secret manager before running the client. Set
+`KINAN_MARKET` and `KINAN_LOCALE` for the destination and content language. The client defaults to DE and en.
+
+```bash
+node partner-catalogue.mjs kinan-catalogue.json
+node partner-catalogue.mjs kinan-catalogue.json --sync
+```
+
+The first run exports every eligible product, then applies changes from the snapshot cursor. Subsequent runs with
+`--sync` apply updates and withdrawals and rebuild automatically on cursor expiry. The JSON contains the store
+scope, cursor and full partner product records. Each successful run replaces the file atomically. Schedule a single
+run per file and use a different file for each store, environment, market and locale. The script reads the catalogue
+and updates a local JSON replica. Your storefront integration is responsible for publishing updates and withdrawals.
+
 ## 1. Get a key
 
-A KINAN admin creates your organisation and store (Admin → Suppliers & channels → Partner API) and issues a
+A KINAN admin creates your organisation and store (Admin → Partner API (B2B)) and issues a
 **sandbox key** (`knp_test_…`). The key is shown once. KINAN stores only a SHA-256 hash.
 
 To rotate a key, ask KINAN for a second key, switch to it, then have the old one revoked. Keys work until they are revoked.

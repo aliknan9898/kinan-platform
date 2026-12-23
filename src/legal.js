@@ -10,11 +10,14 @@ const path = require('path');
 const { config } = require('./config');
 
 const DIR = path.join(__dirname, '..', 'public', 'legal');
-const UPDATED = '14 November 2026';
+const UPDATED = '1 December 2026';
 const PAGES = {
   '/terms': ['terms.html', 'Terms of Service'],
   '/seller-terms': ['seller-terms.html', 'Seller Terms'],
   '/privacy': ['privacy.html', 'Privacy Policy'],
+  '/contact': ['contact.html', 'Contact us'],
+  '/shipping': ['shipping.html', 'Shipping and delivery'],
+  '/refunds': ['refunds.html', 'Returns and refunds'],
   '/legal': ['notice.html', 'Legal notice']
 };
 const esc = (v) => String(v ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -22,8 +25,8 @@ const esc = (v) => String(v ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '
 function footer() {
   const o = config.operator;
   return `<footer class="sitefoot"><div class="wrap">
-    <nav aria-label="Legal"><a href="/terms">Terms</a><a href="/seller-terms">Seller Terms</a><a href="/privacy">Privacy</a><a href="/legal">Legal notice</a><a href="/seller">Sell on Kinan</a></nav>
-    <p>© ${new Date().getFullYear()} ${esc(o.name)}. All rights reserved. Kinan is a trading name of ${esc(o.name)}.</p></div></footer>`;
+    <nav aria-label="Legal"><a href="/terms">Terms</a><a href="/seller-terms">Seller Terms</a><a href="/privacy">Privacy</a><a href="/legal">Legal notice</a><a href="/contact">Contact us</a><a href="/shipping">Shipping and delivery</a><a href="/refunds">Returns and refunds</a>${require('./seo').analytics() ? '<a href="/shop?cookie-settings=1">Cookie settings</a>' : ''}<a href="/seller">Sell on Kinan</a></nav>
+    <p>© ${new Date().getFullYear()} ${esc(o.name)}. All rights reserved. Kinan is a trading name of ${esc(o.name)}${o.companyNumber ? `, registered in ${esc(o.registeredIn)}, company no. ${esc(o.companyNumber)}. Registered office: ${esc(o.address)}` : ''}.</p></div></footer>`;
 }
 
 function render(pathname) {
@@ -35,7 +38,8 @@ function render(pathname) {
     TITLE: page[1], UPDATED, YEAR: new Date().getFullYear(),
     OPERATOR: esc(o.name), TRADING: esc(o.tradingName), COUNTRY: esc(o.country),
     ADDRESS: esc(o.address || o.country), COMPANY: esc(o.companyNumber || 'Registration in progress'), VAT: esc(o.vatNumber || 'Not yet registered'),
-    COMPANY_SENTENCE: o.companyNumber ? `Kinan is a trading name of ${esc(o.name)}, registered under number ${esc(o.companyNumber)}.` : '',
+    COMPANY_SENTENCE: o.companyNumber ? `Kinan is a trading name of ${esc(o.name)}, a company registered in ${esc(o.registeredIn)} under number ${esc(o.companyNumber)}${o.address ? `, registered office: ${esc(o.address)}` : ''}.` : '',
+    LAW: esc(o.registeredIn || o.country), REGISTERED_IN: esc(o.registeredIn || o.country),
     EMAIL: email, CURRENCY: esc(config.currency.toUpperCase()), COMMISSION: esc(config.defaultCommissionPct), PROFIT_COMMISSION: esc(config.profitCommissionPct),
     NAV: Object.entries(PAGES).map(([href, [, t]]) => `<a href="${href}"${href === pathname ? ' aria-current="page"' : ''}>${t}</a>`).join(''),
     FOOTER: footer()

@@ -1,0 +1,4320 @@
+{
+  "first": {
+    "title": "Foreword",
+    "source": "https://www.sfcservice.com/webservice/lang/en#first",
+    "notes": "Foreword 1、How to use our SFC to ship goods? Please click this link to find more insrutctions: https://www.sfcservice.com/issue If you have any questions, please contact your account manager or customer serivce, thanks! 2、Please choose a suitable shipping method before you add orders. You can learn more informations of our shipping methods by “getShipTypes”and “getRates”, thanks! 3、Please prioritize integrating with HTTPS.",
+    "tables": [],
+    "examples": []
+  },
+  "division_list": {
+    "title": "Division_list",
+    "source": "https://www.sfcservice.com/webservice/lang/en#division_list",
+    "notes": "Division_list",
+    "tables": [
+      [
+        [
+          "分拨中心ID (Division id)",
+          "中文名称 (Chinese name)",
+          "英文名称 (English name)"
+        ],
+        [
+          "1",
+          "深圳分公司",
+          "Shenzhen"
+        ],
+        [
+          "2",
+          "广州分公司",
+          "Guangzhou"
+        ],
+        [
+          "14",
+          "上海分公司",
+          "Shanghai"
+        ],
+        [
+          "17",
+          "海外销售组",
+          "Huizhou Warehouse"
+        ],
+        [
+          "21",
+          "东莞仓储",
+          "DGWarehouse"
+        ],
+        [
+          "30",
+          "FBA",
+          "FBA"
+        ],
+        [
+          "31",
+          "义乌分公司",
+          "Yiwu"
+        ],
+        [
+          "34",
+          "杭州分公司",
+          "Hangzhou"
+        ],
+        [
+          "37",
+          "义乌仓储",
+          "Yiwu Warehouse"
+        ],
+        [
+          "41",
+          "Y",
+          "Y"
+        ]
+      ]
+    ],
+    "examples": []
+  },
+  "head_request": {
+    "title": "Interface requests required parameters",
+    "source": "https://www.sfcservice.com/webservice/lang/en#head_request",
+    "notes": "Interface requests required parameters The HeaderRequest is the required field, please find the following form. All interfaces have the same format, such as the “getShipTypes” list. Get a list of modes of transport )",
+    "tables": [
+      [
+        [
+          "HeaderRequest"
+        ],
+        [
+          "Field",
+          "Field type",
+          "Required or not",
+          "Field description"
+        ],
+        [
+          "appKey",
+          "string",
+          "required",
+          "It is the key which SFC provided to the user. (When requesting in “http” mode, this parameter needs to be escaped through the “url_encode” method)"
+        ],
+        [
+          "token",
+          "string",
+          "required",
+          "It is the token which SFC provided to the user. (When requesting in “http” mode, this parameter needs to be escaped through the “url_encode” method)"
+        ],
+        [
+          "userId",
+          "string",
+          "required",
+          "User Code"
+        ]
+      ]
+    ],
+    "examples": []
+  },
+  "ship_type_list": {
+    "title": "Get a list of modes of transport-Soap (getShipTypes)",
+    "source": "https://www.sfcservice.com/webservice/lang/en#ship_type_list",
+    "notes": "Get a list of modes of transport-Soap (getShipTypes) Required parameters： PHP Request example return parameters： PHP return sample",
+    "tables": [
+      [
+        [
+          "Field",
+          "Field type",
+          "Required or not",
+          "Field description"
+        ],
+        [
+          "HeaderRequest",
+          "array",
+          "required",
+          "See Interface requests required parameters"
+        ],
+        [
+          "divisionId",
+          "string",
+          "option",
+          "See Division_list , the default is “Shenzhen”."
+        ]
+      ],
+      [
+        [
+          "classtypes"
+        ],
+        [
+          "Field",
+          "Field type",
+          "Field description"
+        ],
+        [
+          "method_code",
+          "string",
+          "Shipping method code"
+        ],
+        [
+          "en_name",
+          "string",
+          "The English name of shipping method"
+        ],
+        [
+          "Cn_name",
+          "string",
+          "The Chinese name of shipping method"
+        ],
+        [
+          "Deliverytime",
+          "string",
+          "Delivery time frame(working days), such as “5-14 wroking days”"
+        ],
+        [
+          "iftracking",
+          "string",
+          "Can be tracking or not"
+        ],
+        [
+          "is_weight",
+          "string",
+          "Be charged the shipping fee according to the volume weight or not"
+        ]
+      ]
+    ],
+    "examples": [
+      "//php example--Get a list of shipping method\nheader('content-type:text/html;charset=utf-8');\ntry{\n\t// Start the request interface\n\t$client = new SoapClient('https://www.sfcservice.com/ishipsvc/web-service?wsdl');\n\t$parameter = array (\n\t\t\t//Fixed required parameters for each interface HeaderRequest\n\t\t\t'HeaderRequest' => array (\n\t\t\t\t\t'appKey' => 'Provide the key to user key',\n\t\t\t\t\t'token' => 'Provide the token to user token',\n\t\t\t\t\t'userId' => 'User code'\n\t\t\t),\n\t\t\t\n\t\t\t//The names and types of the following request parameters will vary according to the request interface, and there will be multiple request parameters\n\t\t\t'divisionId' => '1',//Distribution center ID, if not filled, the default is 1 (1 stands for the Shenzhen distribution center ID)\n\t); \n\n\t// Request getShipTypes\n\t$result = $client->getShipTypes($parameter);\n\t\n\t// Print returned result\n\tprint_r($result);\n\t\n\techo '<br />';\n\techo $result->shiptypes['0']->cn_name;//Gets the Chinese name of the first shipping method\n\t\n}catch(SoapFault $e){\n\techo $e->getMessage();\n}",
+      "apiName=getShipTypes&parameter={\"HeaderRequest\":{\"userId\":\"\",\"appKey\":\"\",\"token\":\"\"},\"divisionId\":\"2\"}",
+      "[{\"method_code\":\"TESTEXP\",\"en_name\":\"TESTEXP\",\"cn_name\":\"测试专用渠道\",\"deliverytime\":\"7.0-10.0\",\"iftracking\":\"YES\",\"is_weight\":\"NO\"}]"
+    ]
+  },
+  "ship_type_by_country": {
+    "title": "Get a list of transportable services-HTTPS",
+    "source": "https://www.sfcservice.com/webservice/lang/cn#ship_type_by_country",
+    "notes": "获取可运输的服务列表-HTTPS 请求参数： 请求示例 返回参数： 返回示例：",
+    "tables": [
+      [
+        [
+          "字段",
+          "字段类型",
+          "是否必填",
+          "字段描述"
+        ],
+        [
+          "parameter",
+          "array",
+          "required",
+          "json数据"
+        ],
+        [
+          "apiName",
+          "string",
+          "required",
+          "getShiptypesByCountry"
+        ]
+      ],
+      [
+        [
+          "parameter"
+        ],
+        [
+          "字段",
+          "字段类型",
+          "是否必填",
+          "字段描述"
+        ],
+        [
+          "HeaderRequest",
+          "array",
+          "required",
+          "查看 头部参数(HeaderRequest)"
+        ],
+        [
+          "getShiptypesByCountryRequestInfo",
+          "string",
+          "required",
+          "要搜索的订单信息，查看getShiptypesByCountryRequestInfo"
+        ]
+      ],
+      [
+        [
+          "getShiptypesByCountryRequestInfo"
+        ],
+        [
+          "字段",
+          "字段类型",
+          "是否必填",
+          "字段描述"
+        ],
+        [
+          "country",
+          "string",
+          "required",
+          "收件国家"
+        ],
+        [
+          "weight",
+          "string",
+          "option",
+          "物品重量 KG"
+        ],
+        [
+          "length",
+          "string",
+          "option",
+          "物品长度 CM"
+        ],
+        [
+          "width",
+          "string",
+          "option",
+          "物品宽度 CM"
+        ],
+        [
+          "height",
+          "string",
+          "option",
+          "物品高度 CM"
+        ],
+        [
+          "divisionId",
+          "string",
+          "option",
+          "分拨中心ID，查看 分拨中心列表"
+        ]
+      ],
+      [
+        [
+          "rates"
+        ],
+        [
+          "字段",
+          "字段类型",
+          "字段描述"
+        ],
+        [
+          "shiptypecnname",
+          "string",
+          "运输方式中文名"
+        ],
+        [
+          "shiptypecode",
+          "string",
+          "运输方式代码"
+        ],
+        [
+          "deliverytime",
+          "string",
+          "派送时效(工作日)"
+        ],
+        [
+          "isbattery",
+          "string",
+          "是否带电"
+        ],
+        [
+          "iftracking",
+          "string",
+          "是否可跟踪"
+        ],
+        [
+          "isweight",
+          "string",
+          "是否按材积重量计费"
+        ],
+        [
+          "maximumweight",
+          "string",
+          "重量上限 KG"
+        ],
+        [
+          "maximumlength",
+          "string",
+          "长度上限CM"
+        ],
+        [
+          "maximumwidth",
+          "string",
+          "宽度上限CM"
+        ],
+        [
+          "maximumheight",
+          "string",
+          "高度上限CM"
+        ],
+        [
+          "upperlimitformula",
+          "string",
+          "上限公式 CM"
+        ],
+        [
+          "weightlimit",
+          "string",
+          "重量下限 KG"
+        ],
+        [
+          "lengthlimit",
+          "string",
+          "长度下限CM"
+        ],
+        [
+          "widthlimit",
+          "string",
+          "宽度下限CM"
+        ],
+        [
+          "heightlowerlimit",
+          "string",
+          "高度下限CM"
+        ]
+      ]
+    ],
+    "examples": [
+      "https://www.sfcservice.com/ishipsvc/http-api?apiName=getShiptypesByCountry&parameter={\"HeaderRequest\":{\"appKey\":\"\",\"token\":\"\",\"userId\":\"\"},\"getShiptypesByCountryRequestInfo\":{\"country\":\"US\",\"weight\":\"0.5\",\"length\":\"10\",\"width\":\"10\",\"height\":\"10\",\"divisionId\":\"1\"}}",
+      "[{\"shiptypecnname\": \"香港邮政小包(挂号)\",\"shiptypecode\": \"HKBRAM\",\"deliverytime\": \"7.0-20.0\",\"isbattery\": \"NO\",\"iftracking\": \"YES\",\"isweight\": \"NO\",\"maximumweight\": \"150.0\",\"maximumlength\": \"150.00\",\"maximumwidth\": \"150.00\",\"maximumheight\": \"150.00\",\"upperlimitformula\": \"L*(W+H)*2>=295\",\"weightlimit\": \"0.0\",\"lengthlimit\": \"0.00\",\"widthlimit\": \"0.00\",\"heightlowerlimit\": \"0.00\" }]"
+    ]
+  },
+  "rate_list": {
+    "title": "Get rate list-Soap (getRates)",
+    "source": "https://www.sfcservice.com/webservice/lang/en#rate_list",
+    "notes": "Get rate list-Soap (getRates) Required parameters： PHP request example Return parameter： PHP return sample",
+    "tables": [
+      [
+        [
+          "Field",
+          "Field type",
+          "Required or not",
+          "Field description"
+        ],
+        [
+          "HeaderRequest",
+          "array",
+          "required",
+          "See Interface requests required parameters"
+        ],
+        [
+          "ratesRequestInfo",
+          "array",
+          "required",
+          "Request information"
+        ]
+      ],
+      [
+        [
+          "ratesRequestInfo"
+        ],
+        [
+          "Field",
+          "Field type",
+          "Required or not",
+          "Field description"
+        ],
+        [
+          "weight KG",
+          "string",
+          "required",
+          "Weight"
+        ],
+        [
+          "state",
+          "string",
+          "required",
+          "Recipient State"
+        ],
+        [
+          "country",
+          "string",
+          "required",
+          "Recipient Country"
+        ],
+        [
+          "length",
+          "string",
+          "required",
+          "Length CM"
+        ],
+        [
+          "width",
+          "string",
+          "required",
+          "Width CM"
+        ],
+        [
+          "height",
+          "string",
+          "required",
+          "Height CM"
+        ],
+        [
+          "priceType",
+          "string",
+          "required",
+          "Price type 1 Default user discount price 2 Published price"
+        ],
+        [
+          "divisionId",
+          "string",
+          "required",
+          "Distribution Center ID, see Division_list"
+        ],
+        [
+          "zipCode",
+          "string",
+          "required",
+          "Postal Code"
+        ]
+      ],
+      [
+        [
+          "rates"
+        ],
+        [
+          "Field",
+          "Field Type",
+          "Field description"
+        ],
+        [
+          "totalfee",
+          "string",
+          "total cost"
+        ],
+        [
+          "costfee",
+          "string",
+          "basic cost"
+        ],
+        [
+          "dealfee",
+          "string",
+          "handling cost"
+        ],
+        [
+          "addons",
+          "string",
+          ""
+        ],
+        [
+          "deliverytime",
+          "string",
+          ""
+        ],
+        [
+          "isweight",
+          "string",
+          "Charged by volume weight or not"
+        ],
+        [
+          "iftracking",
+          "string",
+          "Traceable or not"
+        ],
+        [
+          "classtype",
+          "string",
+          "Traceable or not"
+        ],
+        [
+          "classtypecode",
+          "string",
+          "Traceable or not"
+        ],
+        [
+          "shiptypecode",
+          "string",
+          "Shipping method"
+        ],
+        [
+          "shiptypename",
+          "string",
+          "Shipping method name"
+        ],
+        [
+          "shiptypecnname",
+          "string",
+          "Shipping method Chinese name"
+        ],
+        [
+          "isbattery",
+          "string",
+          ""
+        ],
+        [
+          "note",
+          "string",
+          "Remark"
+        ],
+        [
+          "is_VAT",
+          "string",
+          "Whether to charge value-added tax (VAT)"
+        ],
+        [
+          "is_Duty",
+          "string",
+          "Whether to charge tariffs(Duty)"
+        ],
+        [
+          "is_IOSS",
+          "string",
+          "Is there an IOSS fee charged"
+        ]
+      ]
+    ],
+    "examples": [
+      "//php example\nheader('content-type:text/html;charset=utf-8');\ntry{\n\t$client = new SoapClient('https://www.sfcservice.com/ishipsvc/web-service?wsdl');\n\t$parameter = array (\n\t\t\t//Fixed Required parameter for each interface: HeaderRequest\n\t\t\t'HeaderRequest' => array (\n\t\t\t\t\t'appKey' => 'Provide the key to user key',\n\t\t\t\t\t'token' => 'Provide the token to user token',\n\t\t\t\t\t'userId' => 'User code'\n\t\t\t),\n\t\t\t\n\t\t\t//The names and types of the following request parameters will vary according to the request interface, and there will be multiple request parameters\n\t\t\t'ratesRequestInfo' => Array (\n\t\t\t\t\t'weight' => '0.5',\n\t\t\t\t\t'state' => 'US',\n\t\t\t\t\t'country' => 'US',\n\t\t\t\t\t'length' => '10',\n\t\t\t\t\t'width' => '10',\n\t\t\t\t\t'height' => '10',\n\t\t\t\t\t'priceType' => '',\n\t\t\t\t\t'divisionId' => '1',\n\t\t\t\t\t'zipCode' => '12345' ) \n\t);\n\t\n\t//Request interface method name\n\t$result = $client->getRates($parameter);\n\t); \n\n\t// Print returned result\n\tprint_r($result);\n\t\n}catch(SoapFault $e){\n\techo $e->getMessage();\n}",
+      "apiName=getRates&parameter={\"HeaderRequest\":{\"appKey\":\"\",\"token\":\"\",\"userId\":\"\"},\"ratesRequestInfo\":{\"weight\":\"0.5\",\"state\":\"US\",\"country\":\"US\",\"length\":\"10\",\"width\":\"10\",\"height\":\"10\",\"priceType\":\"\",\"divisionId\":\"1\",\"zip_code\":\"12345\"}}",
+      "{\"rates\":[{\"totalfee\":\"0.010000\",\"costfee\":\"0.000000\",\"dealfee\":\"0.000000\",\"regfee\":\"0.000000\",\"addons\":\"0.000000\",\"deliverytime\":\"7-10\",\"isweight\":\"NO\",\"iftracking\":\"YES\",\"classtype\":\"China Express Mail\",\"classtypecode\":\"CRE\",\"shiptypecode\":\"TESTEXP\",\"shiptypename\":\"TESTEXP\",\"shiptypecnname\":\"测试专用渠道\",\"isbattery\":\"NO\",\"currency\":\"RMB\",\"note\":\"\",\"is_VAT\":\"N\",\"is_Duty\":\"N\",\"is_IOSS\":\"Y\"},{\"totalfee\":\"1.000000\",\"costfee\":\"0.000000\",\"dealfee\":\"0.000000\",\"regfee\":\"0.000000\",\"addons\":\"0.000000\",\"deliverytime\":\"7-10\",\"isweight\":\"YES\",\"iftracking\":\"YES\",\"classtype\":\"\",\"classtypecode\":\"AFE\",\"shiptypecode\":\"USEXP\",\"shiptypename\":\"USEXP\",\"shiptypecnname\":\"美国专线大货\",\"isbattery\":\"YES\",\"currency\":\"RMB\",\"note\":\"\",\"is_VAT\":\"N\",\"is_Duty\":\"N\",\"is_IOSS\":\"Y\"}]}"
+    ]
+  },
+  "get_ship_rates": {
+    "title": "Get ship rate list-HTTPS",
+    "source": "https://www.sfcservice.com/webservice/lang/cn#get_ship_rates",
+    "notes": "获取渠道费率列表-HTTPS 请求参数： PHP请求示例 返回参数：",
+    "tables": [
+      [
+        [
+          "字段",
+          "字段类型",
+          "是否必填",
+          "字段描述"
+        ],
+        [
+          "parameter",
+          "array",
+          "required",
+          "json数据"
+        ],
+        [
+          "apiName",
+          "string",
+          "required",
+          "getRatesByShip"
+        ]
+      ],
+      [
+        [
+          "parameter"
+        ],
+        [
+          "HeaderRequest",
+          "array",
+          "required",
+          "查看 头部参数(HeaderRequest)"
+        ],
+        [
+          "ratesRequestInfo",
+          "array",
+          "required",
+          "请求信息"
+        ]
+      ],
+      [
+        [
+          "ratesRequestInfo"
+        ],
+        [
+          "字段",
+          "字段类型",
+          "是否必填",
+          "字段描述"
+        ],
+        [
+          "shiptypescode",
+          "array",
+          "required",
+          "运输方式"
+        ],
+        [
+          "scanType",
+          "string",
+          "option",
+          "包装类型 1(默认) 纸箱 2邮袋"
+        ],
+        [
+          "country",
+          "string",
+          "required",
+          "收件国家"
+        ],
+        [
+          "weight",
+          "string",
+          "required",
+          "物品重量 KG"
+        ],
+        [
+          "length",
+          "string",
+          "required",
+          "物品长度 CM"
+        ],
+        [
+          "width",
+          "string",
+          "required",
+          "物品宽度 CM"
+        ],
+        [
+          "height",
+          "string",
+          "required",
+          "物品高度 CM"
+        ],
+        [
+          "priceType",
+          "string",
+          "option",
+          "价格类型 1(默认) 用户折扣价格 2公布价"
+        ],
+        [
+          "divisionId",
+          "string",
+          "option",
+          "分拨中心ID，查看分拨中心列表 (默认 客户分拨中心)"
+        ],
+        [
+          "worth",
+          "string",
+          "required",
+          "订单申报价值"
+        ],
+        [
+          "zip_code",
+          "string",
+          "option",
+          "邮政编码"
+        ],
+        [
+          "state",
+          "string",
+          "option",
+          "收件州"
+        ],
+        [
+          "city",
+          "string",
+          "option",
+          "城市"
+        ]
+      ],
+      [
+        [
+          "字段",
+          "字段类型",
+          "字段描述"
+        ],
+        [
+          "code",
+          "int",
+          "接口状态：200成功，500失败"
+        ],
+        [
+          "data",
+          "array",
+          "渠道价格"
+        ]
+      ],
+      [
+        [
+          "data"
+        ],
+        [
+          "code",
+          "int",
+          "接口状态：200成功，500失败"
+        ],
+        [
+          "totalfee",
+          "float",
+          "总费用(含附加费、VAT)"
+        ],
+        [
+          "costfee",
+          "float",
+          "基本运费（包含按件处理、燃油费）"
+        ],
+        [
+          "shiptypecode",
+          "string",
+          "运输方式代码"
+        ],
+        [
+          "shiptypecnname",
+          "string",
+          "运输方式中文名称"
+        ],
+        [
+          "weight",
+          "string",
+          "计费重量"
+        ],
+        [
+          "surcharge",
+          "string",
+          "其他附加费 总额"
+        ],
+        [
+          "surchargenote",
+          "array",
+          "其他附加费说明"
+        ],
+        [
+          "currency",
+          "string",
+          "币种"
+        ],
+        [
+          "is_VAT",
+          "string",
+          "是否收取增值税（VAT）"
+        ],
+        [
+          "is_Duty",
+          "string",
+          "是否收取关税（Duty）"
+        ],
+        [
+          "is_IOSS",
+          "string",
+          "是否收取IOSS费"
+        ]
+      ],
+      [
+        [
+          "surchargenote"
+        ],
+        [
+          "字段",
+          "字段类型",
+          "字段描述"
+        ],
+        [
+          "name",
+          "string",
+          "费用名"
+        ],
+        [
+          "en_name",
+          "string",
+          "费用名_en"
+        ],
+        [
+          "money",
+          "string",
+          "费用"
+        ]
+      ]
+    ],
+    "examples": [
+      "$data = array(\n    'apiName' => 'getRatesByShip', // 这里替换为你的 apiName\n    'parameter' => json_encode(array(\n        'HeaderRequest'=>array(\n            'appKey' => 'SFC 提供给用户的密钥 key',\n            'token' => 'SFC 提供给用户的密钥 token',\n            'userId' => '用户 code'\n        ),\n        'ratesRequestInfo'=>array(\n            \"shiptypescode\"=> array\n                \"ACS\"\n            ),\n            \"scanType\" => \"1\",\n            \"country\" => \"FR\",\n            \"weight\" => \"1\",\n            \"length\" => \"1\",\n            \"width\" => \"1\",\n            \"height\" => \"1\",\n            \"priceType\" => \"\",\n            \"divisionId\" => \"1\",\n            \"worth\" => \"44\",\n            \"zip_code\" => \"12345\",\n            \"state\" => \"US\",\n            \"city\" => \"US\",\n        ),\n    ))\n);\n$curl = curl_init();\ncurl_setopt_array($curl, array(\n    CURLOPT_URL => 'https://www.sfcservice.com/ishipsvc/http-api',\n    CURLOPT_CUSTOMREQUEST => 'POST',\n    CURLOPT_POSTFIELDS => http_build_query($data),\n    CURLOPT_HTTPHEADER => array(\n        'Content-Type: application/x-www-form-urlencoded',\n    ),\n));\n$response = curl_exec($curl);\ncurl_close($curl);\necho $response;"
+    ]
+  },
+  "add": {
+    "title": "Add the order-Soap (addOrder)",
+    "source": "https://www.sfcservice.com/webservice/lang/en#add",
+    "notes": "Add the order-Soap (addOrder) Required parameters： Note: Some fields, such as the declare value, city, phone number...; some shipping methods required, some shipping methods are not required and some shipping methods can be not filled in. It will based on your requirements. PHP请求示例 Return parameter： PHP return sample",
+    "tables": [
+      [
+        [
+          "Field",
+          "Field type",
+          "Required or not",
+          "Field description"
+        ],
+        [
+          "HeaderRequest",
+          "array",
+          "required",
+          "See Interface requests required parameters"
+        ],
+        [
+          "addOrderRequestInfo",
+          "array",
+          "required",
+          "Order information"
+        ]
+      ],
+      [
+        [
+          "addOrderRequestInfo"
+        ],
+        [
+          "Field",
+          "Field type",
+          "Required or not",
+          "Field description"
+        ],
+        [
+          "customerOrderNo",
+          "string",
+          "option",
+          "Customer reference No"
+        ],
+        [
+          "opDivision",
+          "int",
+          "required",
+          "Operation Distribution Center,see Division_list"
+        ],
+        [
+          "isFba",
+          "int",
+          "option",
+          "Is it FBA 0/1"
+        ],
+        [
+          "warehouseName",
+          "string",
+          "option",
+          "Warehouse distribution center FBA,MXFBA Mexico fba for convey other private address."
+        ],
+        [
+          "orderStatus",
+          "string",
+          "required",
+          "order status, enum: confirmed、preprocess"
+        ],
+        [
+          "recipientName",
+          "string",
+          "required",
+          "Recipient"
+        ],
+        [
+          "recipientCountry",
+          "string",
+          "required",
+          "Recipient Country"
+        ],
+        [
+          "shippingMethod",
+          "string",
+          "required",
+          "Shipping method"
+        ],
+        [
+          "subShipType",
+          "string",
+          "option",
+          "Sub shipping method"
+        ],
+        [
+          "trackingNumber1",
+          "string",
+          "option",
+          "Tracking number"
+        ],
+        [
+          "recipientState",
+          "string",
+          "option",
+          "Recipient State"
+        ],
+        [
+          "recipientCity",
+          "string",
+          "option",
+          "Recipient City"
+        ],
+        [
+          "recipientAddress",
+          "string",
+          "required",
+          "Recipient Address"
+        ],
+        [
+          "doorplate",
+          "string",
+          "option",
+          "Recipient Doorplate. Please put the “doorplate” information together with the address information to the \"recipient address\" field; [available channels for the doorplate field: EUEXPIE, EUEXPIEB, EUEXP4, EUEXP6]"
+        ],
+        [
+          "smallLangAddress",
+          "string",
+          "option",
+          "Minor language address"
+        ],
+        [
+          "recipientZipCode",
+          "string",
+          "option",
+          "Recipient Zip code"
+        ],
+        [
+          "recipientPhone",
+          "string",
+          "option",
+          "Recipient Phone number"
+        ],
+        [
+          "recipientEmail",
+          "string",
+          "option",
+          "Recipient Email"
+        ],
+        [
+          "recipientOrganization",
+          "string",
+          "option",
+          "Recipient Company"
+        ],
+        [
+          "recipientAddressShortCode",
+          "string",
+          "option",
+          "Recipient Address Short Code"
+        ],
+        [
+          "exportDeclaration",
+          "int",
+          "option",
+          "0/1 Export general trade declaration or not"
+        ],
+        [
+          "is_Customs",
+          "int",
+          "option",
+          "0/1 Declare separately or not"
+        ],
+        [
+          "customeCode",
+          "string",
+          "option",
+          "Customs declaration number"
+        ],
+        [
+          "isSignature",
+          "int",
+          "option",
+          "0/1 Electronic signature or not"
+        ],
+        [
+          "isReturn",
+          "int",
+          "option",
+          "0/1 Return or not"
+        ],
+        [
+          "withBattery",
+          "int",
+          "option",
+          "0/1 With battery or not"
+        ],
+        [
+          "type_of_battery",
+          "string",
+          "option",
+          "Pattern of battery,PI966', 'PI967', 'PI969', 'PI970', 'Without battery"
+        ],
+        [
+          "batteryTypeStr",
+          "int",
+          "option",
+          "Battery type: default 0/built-in battery is 1/matching battery is 2/pure battery is 3"
+        ],
+        [
+          "fbaNumber",
+          "string",
+          "option",
+          "Warehouse No./FBA number"
+        ],
+        [
+          "fbaWarehouseCode",
+          "string",
+          "option",
+          "Warehouse code"
+        ],
+        [
+          "taxType",
+          "string",
+          "option",
+          "Tax Number Type：1. Own tax number；2. Customs clearance with SFC tax number"
+        ],
+        [
+          "taxesNumber",
+          "string",
+          "option",
+          "Tax No."
+        ],
+        [
+          "mark",
+          "string",
+          "option",
+          "'',A-Z Mark of Tax No."
+        ],
+        [
+          "salesLink",
+          "string",
+          "option",
+          "Sales link"
+        ],
+        [
+          "erp_source",
+          "string",
+          "option",
+          "Source of ERP"
+        ],
+        [
+          "shippingWorth",
+          "string",
+          "option",
+          "Worth"
+        ],
+        [
+          "dutyforward",
+          "int",
+          "option",
+          "0/1Customs duty prepayment"
+        ],
+        [
+          "codAmount",
+          "string",
+          "option",
+          "Amount of payment received"
+        ],
+        [
+          "goodsDeclareWorth",
+          "string",
+          "required",
+          "float Total declare value"
+        ],
+        [
+          "worthCurrency",
+          "string",
+          "option",
+          "Currency of total declared value (three-word simple code of currency, default USD)"
+        ],
+        [
+          "evaluate",
+          "string",
+          "option",
+          "float Total insured value"
+        ],
+        [
+          "goodsWeight",
+          "string",
+          "option",
+          "float KG Weight"
+        ],
+        [
+          "pieceNumber",
+          "int",
+          "option",
+          "int Piece/carton"
+        ],
+        [
+          "goodsQuantity",
+          "int",
+          "option",
+          "int Total order QTY"
+        ],
+        [
+          "goodsLength",
+          "string",
+          "option",
+          "CM Length"
+        ],
+        [
+          "goodsWidth",
+          "string",
+          "option",
+          "CM Width"
+        ],
+        [
+          "goodsHeight",
+          "string",
+          "option",
+          "CM Height"
+        ],
+        [
+          "goodsDescription",
+          "string",
+          "required",
+          "Description"
+        ],
+        [
+          "shipperAddressType",
+          "int",
+          "required",
+          "Retrieve the default address of the sender, with a fixed 1 filled in"
+        ],
+        [
+          "isRemoteConfirm",
+          "int",
+          "option",
+          "0/1 Interface returns a remote charge prompt or not"
+        ],
+        [
+          "isGetArea",
+          "int",
+          "option",
+          "0/1 Interface returns the area code or not"
+        ],
+        [
+          "platformCode",
+          "string",
+          "option",
+          "SFC corresponding platform order number"
+        ],
+        [
+          "notifyUrl",
+          "string",
+          "option",
+          "SFC corresponding URL"
+        ],
+        [
+          "ebayIdentify",
+          "string",
+          "option",
+          "SFC corresponding EBAY account number ID"
+        ],
+        [
+          "IDCR",
+          "string",
+          "option",
+          "ID number/Business registration number/istore sort number ID"
+        ],
+        [
+          "oriGST",
+          "string",
+          "option",
+          "India GST/gst number"
+        ],
+        [
+          "oriCompany",
+          "string",
+          "option",
+          "Indian Interface Company"
+        ],
+        [
+          "salesPlatform",
+          "string",
+          "option",
+          "Sales platform"
+        ],
+        [
+          "senderTaxId",
+          "string",
+          "option",
+          "Sender Tax ID"
+        ],
+        [
+          "sellerPlatformId",
+          "string",
+          "option",
+          "Seller Platform ID"
+        ],
+        [
+          "originCountry",
+          "string",
+          "option",
+          "Country of origin of the e-commerce platform"
+        ],
+        [
+          "salesUnit",
+          "string",
+          "option",
+          "sales unit"
+        ],
+        [
+          "creditCode",
+          "string",
+          "option",
+          "credit code"
+        ],
+        [
+          "tradeOrderNo",
+          "string",
+          "option",
+          "Trade Order No"
+        ],
+        [
+          "ecommerceCode",
+          "string",
+          "option",
+          "E-commerce Enterprise Code"
+        ],
+        [
+          "ecommerceName",
+          "string",
+          "option",
+          "E-commerce Enterprise Name"
+        ],
+        [
+          "productionSalesCode",
+          "string",
+          "option",
+          "Production/Sales Unit Code"
+        ],
+        [
+          "vendor_id",
+          "string",
+          "option",
+          "Vendor(供应商)ID"
+        ],
+        [
+          "gst_exemption_code",
+          "string",
+          "option",
+          "GSTexemption Code"
+        ],
+        [
+          "abn",
+          "string",
+          "option",
+          "ABN(进口商)"
+        ],
+        [
+          "areaCode",
+          "string",
+          "option",
+          "Zone printing shipping_desc"
+        ],
+        [
+          "postscript",
+          "string",
+          "option",
+          "Used to distinguish 2 warehouses in Yiwu YW2"
+        ],
+        [
+          "common",
+          "string",
+          "option",
+          "Common fields (KREXP/KREXPSEA Korean dedicated line is used to transmit personal identification number or birth date; JPEXP Japanese dedicated line is used to transmit store name)"
+        ],
+        [
+          "iossNo",
+          "string",
+          "option",
+          "IOSS No"
+        ],
+        [
+          "platformOrderNo",
+          "string",
+          "option",
+          "Platform order No"
+        ],
+        [
+          "goodsDetails",
+          "array",
+          "required",
+          "Item details, a two-dimensional array, each sub-array corresponds to an item, see goodsDetails below"
+        ]
+      ],
+      [
+        [
+          "goodsDetails"
+        ],
+        [
+          "Field",
+          "Field type",
+          "Required or not",
+          "Field description"
+        ],
+        [
+          "detailDescription",
+          "string",
+          "required",
+          "Item description/English description"
+        ],
+        [
+          "detailDescriptionCN",
+          "string",
+          "option",
+          "Chinese description"
+        ],
+        [
+          "detailQuantity",
+          "string",
+          "required",
+          "Quantity int"
+        ],
+        [
+          "detailWorth",
+          "string",
+          "required",
+          "Single item declare value"
+        ],
+        [
+          "detailCustomLabel",
+          "string",
+          "option",
+          "Item reference number/SKU"
+        ],
+        [
+          "hsCode",
+          "string",
+          "option",
+          "Customs code"
+        ],
+        [
+          "detailWeight",
+          "string",
+          "option",
+          "Weight KG"
+        ],
+        [
+          "origin",
+          "string",
+          "option",
+          "country of origin"
+        ],
+        [
+          "boxId",
+          "int",
+          "option",
+          "Parcel number int"
+        ],
+        [
+          "disposition",
+          "string",
+          "option",
+          "Type of sales"
+        ],
+        [
+          "enMaterial",
+          "string",
+          "option",
+          "English item material"
+        ],
+        [
+          "cnMaterial",
+          "string",
+          "option",
+          "Chinese item material"
+        ],
+        [
+          "purpose",
+          "string",
+          "option",
+          "Purpose"
+        ],
+        [
+          "detailEbayLineId",
+          "string",
+          "option",
+          "eBay transaction bank ID"
+        ],
+        [
+          "detailEbayTxnId",
+          "string",
+          "option",
+          "eBay transaction ID"
+        ],
+        [
+          "detailEbayItemId",
+          "string",
+          "option",
+          "eBay item number"
+        ],
+        [
+          "detailEbayUserId",
+          "string",
+          "option",
+          "eBay user buyer ID"
+        ],
+        [
+          "detailEbayPayDate",
+          "string",
+          "option",
+          "Ebay payment time"
+        ],
+        [
+          "detailEbaySoldDate",
+          "string",
+          "option",
+          "Ebay sell date"
+        ],
+        [
+          "ecommerce_id",
+          "string",
+          "option",
+          "Amazon product code"
+        ],
+        [
+          "priceTag",
+          "string",
+          "option",
+          "Tag price/MRP value"
+        ],
+        [
+          "shelfLife",
+          "string",
+          "option",
+          "expiration date"
+        ],
+        [
+          "ASIN",
+          "string",
+          "option",
+          "ASIN"
+        ],
+        [
+          "certifierId",
+          "string",
+          "option",
+          "Certifier ID"
+        ],
+        [
+          "productId",
+          "string",
+          "option",
+          "Product ID"
+        ],
+        [
+          "versionId",
+          "string",
+          "option",
+          "Version ID"
+        ],
+        [
+          "MPID",
+          "string",
+          "option",
+          "Merchant Product ID"
+        ],
+        [
+          "NSPID",
+          "string",
+          "option",
+          "Non-standardized Manufacturer Product ID"
+        ],
+        [
+          "SPID",
+          "string",
+          "option",
+          "Standardized Manufacturer Product ID"
+        ]
+      ],
+      [
+        [
+          "Field",
+          "Field Type",
+          "Field description"
+        ],
+        [
+          "orderCode",
+          "string",
+          "SFC order number"
+        ],
+        [
+          "customerOrderNo",
+          "string",
+          "Customer reference No"
+        ],
+        [
+          "operatingTime",
+          "string",
+          "Operating time"
+        ],
+        [
+          "orderActionStatus",
+          "string",
+          "Add order result: Y added successfully, N failed to add"
+        ],
+        [
+          "note",
+          "string",
+          "Reason for failure to add"
+        ],
+        [
+          "alert",
+          "string",
+          "Order reminder"
+        ],
+        [
+          "area",
+          "string",
+          "The district name of the order district"
+        ],
+        [
+          "trackingNumber",
+          "string",
+          "SFC order tracking number"
+        ],
+        [
+          "trackingNumberUsps",
+          "string",
+          "The transfer number of the SFC order (when the shipping method is Mexico MXEXPB, it will be given priority as the tracking number)"
+        ],
+        [
+          "ae_code",
+          "string",
+          "SFC order number"
+        ]
+      ]
+    ],
+    "examples": [
+      "header('content-type:text/html;charset=utf-8');\ntry{\n\n\t$client = new SoapClient('https://www.sfcservice.com/ishipsvc/web-service?wsdl');\n\t$parameter = array (\n\n\t\t\t'HeaderRequest' => array (\n\t\t\t\t\t'appKey' => 'key SFC provided to user',\n\t\t\t\t\t'token' => 'Token SFC provided to user',\n\t\t\t\t\t'userId' => 'User code'\n\t\t\t),\n\t\t\t\n\n\t\t\t'addOrderRequestInfo' => Array (\n\t\t\t\t\t'customerOrderNo' => 'ookk' . date('mdhis'),\n\t\t\t\t\t'opDivision' => 1,\n\t\t\t\t\t'isFba' => 0,\n\t\t\t\t\t'warehouseName' => '',\n\t\t\t\t\t'orderStatus' => 'preprocess',\n\t\t\t\t\t'recipientName' => 'tom',\n\t\t\t\t\t'recipientCountry' => 'GB',\n\t\t\t\t\t'shippingMethod' => 'TESTEXP',\n\t\t\t\t\t'subShipType' => '',\n\t\t\t\t\t'trackingNumber1' => '',\n\t\t\t\t\t'recipientState' => 'zhou',\n\t\t\t\t\t'recipientCity' => 'city',\n\t\t\t\t\t'recipientAddress' => 'xx addr',\n\t\t\t\t\t'doorplate' => '',\n\t\t\t\t\t'smallLangAddress' => 'small addr',\n\t\t\t\t\t'recipientZipCode' => 'W1S 3PR',\n\t\t\t\t\t'recipientPhone' => '1234567890',\n\t\t\t\t\t'recipientEmail' => 'qq@qq.com',\n\t\t\t\t\t'recipientOrganization' => 'company ',\n\t\t\t\t\t'recipientAddressShortCode' => 'ABCD1234 ',\n\t\t\t\t\t'exportDeclaration' => 1,\n\t\t\t\t\t'is_Customs' => 1,\n\t\t\t\t\t'customeCode' => '123ABC',\n\t\t\t\t\t'isSignature' => 1,\n\t\t\t\t\t'isReturn' => 1,\n\t\t\t\t\t'deliveryType' => 2,\n\t\t\t\t\t'withBattery' => 1,\n\t\t\t\t\t'type_of_battery' => 'PI966',\n\t\t\t\t\t'batteryTypeStr' => 0,\n\t\t\t\t\t'fbaNumber' => 'fba no',\n\t\t\t\t\t'fbaWarehouseCode' => 'fba code',\n\t\t\t\t\t'taxType' => '2',\n\t\t\t\t\t'taxesNumber' => 'sui hao',\n\t\t\t\t\t'mark' => 'A',\n\t\t\t\t\t'salesLink' => 'www.html_sfc.com',\n\t\t\t\t\t'erp_source' => '通途ERP',\n\t\t\t\t\t'shippingWorth' => '88',\n\t\t\t\t\t'checkinsurance' => 1,\n\t\t\t\t\t'dutyforward' => 1,\n\t\t\t\t\t'codAmount' => '33',\n\t\t\t\t\t'goodsDeclareWorth' => 8,\n\t\t\t\t\t'worthCurrency'=>'USD',\n\t\t\t\t\t'evaluate' => 8,\n\t\t\t\t\t'goodsWeight' => 1,\n\t\t\t\t\t'pieceNumber' => 1,\n\t\t\t\t\t'goodsQuantity' => 1,\n\t\t\t\t\t'goodsLength' => 2,\n\t\t\t\t\t'goodsWidth' => 2,\n\t\t\t\t\t'goodsHeight' => 2,\n\t\t\t\t\t'goodsDescription' => 'the order desc',\n\t\t\t\t\t'matchProduct' => 0,\n\t\t\t\t\t'shipperAddressType' => 0,\n\t\t\t\t\t'shipperState' => 'GD',\n\t\t\t\t\t'shipperCity' => 'shenzhen',\n\t\t\t\t\t'shipperCompanyName' => 'send company',\n\t\t\t\t\t'shipperName' => 'tom',\n\t\t\t\t\t'shipperEmail' => 'ww@ww.com',\n\t\t\t\t\t'shipperAddress' => 'xxx addr',\n\t\t\t\t\t'shipperPhone' => '1234567890',\n\t\t\t\t\t'isRemoteConfirm' => 1,\n\t\t\t\t\t'isGetArea' => 1,\n\t\t\t\t\t'platformCode' => '',\n\t\t\t\t\t'notifyUrl' => '',\n\t\t\t\t\t'ebayIdentify' => '',\n\t\t\t\t\t'IDCR' => '',\n\t\t\t\t\t'oriGST' => '',\n\t\t\t\t\t'oriCompany' => '',\n\t\t\t\t\t'salesPlatform' => '',\n\t\t\t\t\t'senderTaxId' => '',\n\t\t\t\t\t'sellerPlatformId' => '',\n\t\t\t\t\t'originCountry' => '',\n\t\t\t\t\t'salesUnit' => '',\n\t\t\t\t\t'creditCode' => '',\n\t\t\t\t\t'tradeOrderNo' => '',\n\t\t\t\t\t'ecommerceCode' => '',\n\t\t\t\t\t'ecommerceName' => '',\n\t\t\t\t\t'productionSalesCode' => '',\n\t\t\t\t\t'vendor_id' => '',\n\t\t\t\t\t'gst_exemption_code' => '',\n\t\t\t\t\t'abn' => '',\n\t\t\t\t\t'areaCode' => '',\n\t\t\t\t\t'postscript' => '',\n\t\t\t\t\t'shippingWorth1' => '',\n\t\t\t\t\t'goodsDetails' => array (\n\t\t\t\t\t\t\t'0' => Array (\n\t\t\t\t\t\t\t\t\t'detailDescription' => 'en desc',\n\t\t\t\t\t\t\t\t\t'detailDescriptionCN' => '中文描述',\n\t\t\t\t\t\t\t\t\t'detailQuantity' => 2,\n\t\t\t\t\t\t\t\t\t'detailWorth' => 4,\n\t\t\t\t\t\t\t\t\t'detailCustomLabel' => 'w1',\n\t\t\t\t\t\t\t\t\t'hsCode' => '01041010',\n\t\t\t\t\t\t\t\t\t'detailWeight' => 1,\n\t\t\t\t\t\t\t\t\t'origin' => 'CN',\n\t\t\t\t\t\t\t\t\t'boxId' => 1,\n\t\t\t\t\t\t\t\t\t'disposition' => '',\n\t\t\t\t\t\t\t\t\t'enMaterial' => 'en eaterial',\n\t\t\t\t\t\t\t\t\t'cnMaterial' => '中文物品材质',\n\t\t\t\t\t\t\t\t\t'purpose' => 'en purpose',\n\t\t\t\t\t\t\t\t\t'detailEbayLineId' => '',\n\t\t\t\t\t\t\t\t\t'detailEbayTxnId' => 0,\n\t\t\t\t\t\t\t\t\t'detailEbayItemId' => '',\n\t\t\t\t\t\t\t\t\t'detailEbayUserId' => '',\n\t\t\t\t\t\t\t\t\t'detailEbayPayDate' => '',\n\t\t\t\t\t\t\t\t\t'detailEbaySoldDate' => '',\n\t\t\t\t\t\t\t\t\t'ecommerce_id' => '',\n\t\t\t\t\t\t\t\t\t'priceTag' => '',\n\t\t\t\t\t\t\t\t\t'shelfLife' => ''\n\t\t\t\t\t\t\t\t\t'ASIN' => '') )\n\t\t\t\t\t\t\t\t\t'certifierId' => ''\n\t\t\t\t\t\t\t\t\t'productId' => ''\n\t\t\t\t\t\t\t\t\t'versionId' => ''\n\t\t\t\t\t\t\t\t\t'MPID' => ''\n\t\t\t\t\t\t\t\t\t'NSPID' => ''\n\t\t\t\t\t\t\t\t\t'SPID' => ''\n\t\t\t\t\t )\n\t);\n\t\n\n\t$result = $client->addOrder($parameter);\n\n\n\tprint_r($result);\n\t\n}catch(SoapFault $e){\n\techo $e->getMessage();\n}",
+      "POST请求方式\n\n$data = array(\n    'apiName' => 'addOrder', // 这里替换为你的 apiName\n    'parameter' => json_encode(array(\n        'HeaderRequest' => array(\n            'appKey' => 'AAA0',\n            'token' => 'AAA0',\n            'userId' => 'A0200'\n        ),\n        'addOrderRequestInfo' => array (\n            'customerOrderNo' => 'ookk' . date('mdhis'), // 客户参考号\n            'opDivision' => 1, \t\t\t\t\t\t// 操作分拨中心 int\n            'orderStatus' => 'preprocess', \t\t\t// 状态:已确认confirmed/预处理preprocess/已交寄3\n            'recipientName' => 'tom', \t\t\t\t// 收件人\n            'recipientCountry' => 'GB', \t\t\t// 国家\n            'shippingMethod' => 'TESTEXP', \t\t\t// 主方式\n            'trackingNumber1' => '', \t\t\t\t// 跟踪号\n            'recipientState' => 'zhou', \t\t\t// 州省\n            'recipientCity' => 'city', \t\t\t\t// 城市\n            'recipientAddress' => 'xx addr', \t\t// 地址\n            'doorplate' => '', \t\t\t\t\t\t// 门牌号\n            'recipientZipCode' => 'W1S 3PR', \t\t// 邮编\n            'recipientPhone' => '1234567890', \t\t// 电话\n            'recipientEmail' => 'qq@qq.com', \t\t// 邮箱\n            'recipientOrganization' => 'company ',  // 公司\n            'recipientAddressShortCode' => 'ABCD1234 ',  // 短地址\n            'exportDeclaration' => 1, \t\t\t\t// 是否出口一般贸易报关 0/1\n            'is_Customs' => 1, \t\t\t\t\t\t// 是否单独报关 0/1\n            'customeCode' => '123ABC', \t\t\t\t// 报关单号\n            'isSignature' => 1, \t\t\t\t\t// 是否电子签名 0/1\n            'isReturn' => 1, \t\t\t\t\t\t// 是否退件 0/1\n            'deliveryType' => 2, \t\t\t\t\t// 末端派送类型,默认0 ，1PCP自提，2TRACK卡派\n            'withBattery' => 1, \t\t\t\t\t// 是否带电池 0/1\n            'type_of_battery' => 'PI966', \t\t\t// 电池类型'PI966', 'PI967', 'PI969', 'PI970', '无电池', ''\n            'fbaWarehouseCode' => 'fba code', \t\t// 仓储代码\n            'taxType' => '2', \t\t\t\t\t\t// 税号类型,1(自身税号),2(用SFC税号清关)\n            'taxesNumber' => 'sui hao', \t\t\t// 税号\n            'mark' => 'A', \t\t\t\t\t\t\t// 税号标注 '',A-Z\n            'salesLink' => '', \t\t                // 销售链接\n            'erp_source' => '', \t\t\t\t    // ERP来源\n            'shippingWorth' => '88', \t\t\t\t// 销售价值\n            'goodsDeclareWorth' => 8, \t\t\t\t// 总申报价值 float\n            'worthCurrency'=>'USD',\t\t\t\t\t// 申报价值币种，币种三字简码\n            'evaluate' => 8, \t\t\t\t\t\t// 总投保价值 float(该字段已作废，投保价值数据不予接收！)\n            'goodsWeight' => 1, \t\t\t\t\t// 重量 float\n            'pieceNumber' => 1, \t\t\t\t\t// 件数/箱数 int\n            'goodsQuantity' => 1, \t\t\t\t\t// 订单总数量 int\n            'goodsLength' => 2, \t\t\t\t\t// 长\n            'goodsWidth' => 2, \t\t\t\t\t\t// 宽\n            'goodsHeight' => 2, \t\t\t\t\t// 高\n            'goodsDescription' => 'the order desc', // 订单描述\n            'matchProduct' => 0, \t\t\t\t\t// 物品详情是否匹配产品 0/1\n            'shipperAddressType' => 0, \t\t\t\t// 是否取寄件人默认地址 0/1\n            'shipperState' => 'GD', \t\t\t\t// 寄件人省份\n            'shipperCity' => 'shenzhen', \t\t\t// 寄件人城市\n            'shipperCompanyName' => 'send company', // 寄件人公司\n            'shipperName' => 'tom', \t\t\t\t// 寄件人\n            'shipperEmail' => 'ww@ww.com', \t\t\t// 寄件人mail\n            'shipperAddress' => 'xxx addr', \t\t// 寄件人addr\n            'shipperPhone' => '1234567890', \t\t// 寄件人phone\n            'shipperZipCode' => '12345', \t\t\t// 寄件人邮编\n            'isRemoteConfirm' => 1, \t\t\t\t// 接口是否返回偏远收费提示 0/1\n            'isGetArea' => 1, \t\t\t\t\t\t// 接口是否返回分区区号(如:RM2R-3的3) 0/1\n            'IDCR' => '', \t\t\t\t\t\t\t// 身份证号/企业登记号/istore排序号\n            'salesPlatform' => '', \t\t\t\t\t// 销售平台\n            'senderTaxId' => '', \t\t\t\t\t// 发件人税号\n            'sellerPlatformId' => '', \t\t\t    // 发件人平台ID\n            'originCountry' => '', \t\t\t\t\t// 销售平台原产国\n            'salesUnit' => '', \t\t\t\t\t\t// 生产销售单位\n            'creditCode' => '', \t\t\t\t\t// 统一社会信用代码\n            'tradeOrderNo' => '',                   // 交易单号\n            'ecommerceCode' => '',                  // 电商企业代码\n            'ecommerceName' => '',                  // 电商企业名称\n            'productionSalesCode' => '',            // 生产销售单位代码\n            'goodsDetails' => array (\n                '0' => Array (\n                    'detailDescription' => 'en desc',   // 物品描述/英文描述\n                    'detailDescriptionCN' => '中文描述', // 中文描述\n                    'detailQuantity' => 2, \t\t\t    // 数量 int\n                    'detailWorth' => 4, \t\t\t\t// 单个物品申报价\n                    'detailCustomLabel' => 'w1', \t\t// 物品参考号/SKU\n                    'hsCode' => '01041010', \t\t\t// 海关编码\n                    'detailWeight' => 1, \t\t\t\t// 重量\n                    'origin' => 'CN', \t\t\t\t\t// 原产地\n                    'boxId' => 1, \t\t\t\t\t\t// 包裹号 int\n                    'disposition' => '', \t\t\t\t// 销售类型\n                    'enMaterial' => 'en eaterial', \t\t// 英文物品材质\n                    'cnMaterial' => '中文物品材质', \t\t// 中文物品材质\n                    'purpose' => 'en purpose', \t\t\t// 用途\n                    'ASIN' => ''\t\t\t            //产品识别码\n                    'certifierId' => ''                //认证方ID（美国CPSC）\n                    'productId' => ''                  //产品ID（美国CPSC）\n                    'versionId' => ''                  //版本ID（美国CPSC）\n                    'MPID' => ''                       //商家产品识别码\n                    'NSPID' => ''                      //非标准化制造商产品识别码\n                    'SPID' => ''                       //标准化制造商产品识别码\n                )\n            )\n        )\n    ))\n);\n$curl = curl_init();\ncurl_setopt_array($curl, array(\n    CURLOPT_URL => 'https://www.sfcservice.com/ishipsvc/http-api',\n    CURLOPT_CUSTOMREQUEST => 'POST',\n    CURLOPT_POSTFIELDS => http_build_query($data),\n    CURLOPT_HTTPHEADER => array(\n        'Content-Type: application/x-www-form-urlencoded',\n    ),\n));\n$response = curl_exec($curl);\ncurl_close($curl);\necho $response;\n\n<img title=\"click\" src=\"/app/images/api_doc/addOrder-post.png\">",
+      "{\"orderCode\":\"SFC1WXXXX012290004\",\"customerOrderNo\":\"C23O20201229074731\",\"operatingTime\":\"2020-12-29 15:47:35\",\"orderActionStatus\":\"Y\",\"note\":\"\",\"alert\":\"\",\"trackingNumber\":\"VR389128587YP\",\"ae_code\":\"SFC1WXXXX012290004\"}"
+    ]
+  },
+  "change": {
+    "title": "Modify modes of transport-HTTPS",
+    "source": "https://www.sfcservice.com/webservice/lang/cn#change",
+    "notes": "修改运输方式-HTTPS 请求示例: 返回示例:",
+    "tables": [],
+    "examples": [
+      "https://www.sfcservice.com/ishipsvc/http-api?apiName=updateOrderShipType&parameter={\n\t\"HeaderRequest\":{\n\t\"userId\":\"用户 code\",\n\t\"appKey\":\"SFC 提供给用户的密钥 key\",\n\t\"token\":\"SFC 提供给用户的密钥 token\"\n\t},\n\t\"orderCode\":\"AE订单号\",\n\t\"shipType\":\"运输方式\"\n\t}",
+      "{\n\t\"customerOrderNo\": \"CTO20211230014632\",\n\t\"status\": \"1\",\n\t\"msg\": \"Update success.\",\n\t\"orderCode\": \"SFCAA0029136387YQ\",\n\t\"trackingNumber\": \"\",\n\t\"trackingNumberUsps\": \"\",\n\t\"ae_code\": \"SFCAA0029136387YQ\",\n\t\"time\": \"2022-12-27 13:23:29\"\n\t}"
+    ]
+  },
+  "modify": {
+    "title": "Modify order weight, length, width and height-Soap (updateOrderVolumeWeight)",
+    "source": "https://www.sfcservice.com/webservice/lang/en#modify",
+    "notes": "Modify order weight, length, width and height-Soap (updateOrderVolumeWeight) ﻿ Required parameters： PHP Request Example Return parameter： PHP return sample",
+    "tables": [
+      [
+        [
+          "Field",
+          "Field type",
+          "Required or not",
+          "Field description"
+        ],
+        [
+          "HeaderRequest",
+          "array",
+          "required",
+          "See Interface requests required parameters"
+        ],
+        [
+          "updateOrderVolumeWeight",
+          "array",
+          "required",
+          "The order information to be changed. See updateOrderVolumeWeight below"
+        ]
+      ],
+      [
+        [
+          "updateOrderVolumeWeight"
+        ],
+        [
+          "Field",
+          "Field type",
+          "Required or not",
+          "Field description"
+        ],
+        [
+          "orderCode",
+          "string",
+          "required",
+          "The order code to be changed"
+        ],
+        [
+          "status",
+          "string",
+          "required",
+          "Status. Must be 3"
+        ],
+        [
+          "volumeWeightList",
+          "array",
+          "required",
+          "Weight,length,width and height of the order to be changed. See updateOrderVolumeWeight below"
+        ]
+      ],
+      [
+        [
+          "volumeWeightList"
+        ],
+        [
+          "Field",
+          "Field type",
+          "Required or not",
+          "Field description"
+        ],
+        [
+          "weight",
+          "string",
+          "option",
+          "weight KG"
+        ],
+        [
+          "length",
+          "string",
+          "option",
+          "length CM"
+        ],
+        [
+          "width",
+          "string",
+          "option",
+          "width CM"
+        ],
+        [
+          "height",
+          "string",
+          "option",
+          "height CM"
+        ]
+      ],
+      [
+        [
+          "Field",
+          "Field Type",
+          "Field description"
+        ],
+        [
+          "status",
+          "int",
+          "Result status: 1 success, 0 failure"
+        ],
+        [
+          "msg",
+          "string",
+          "Prompt for success or reason for failure"
+        ],
+        [
+          "orderCode",
+          "string",
+          "SFC order number"
+        ],
+        [
+          "time",
+          "string",
+          "Operating time"
+        ]
+      ]
+    ],
+    "examples": [
+      "<?php\n\t$client=new SoapClient('https://www.sfcservice.com/ishipsvc/web-service?wsdl');\n\n\t$obj=array('weight'=>'11','length'=>'22','width'=>'33','height'=>'44');\n\n\ttry{\n\t\t$parameter = array(\n\t\t\t'HeaderRequest' => array (\n\t\t\t\t\t'appKey' => 'key SFC provided to user',\n\t\t\t\t\t'token' => 'Token SFC provided to user',\n\t\t\t\t\t'userId' => 'User code'\n\t\t\t),\n\n\t\t\t\n\t\t\t'updateOrderVolumeWeight' => Array\n\t\t\t(\n\t\t\t\t'orderCode'=>'QXXXX701190001',\n\t\t\t\t'status'=>3,\n\t\t\t\t'volumeWeightList'=>$obj\n\t\t\t)\n\n\n\t);\n\n\t$result=$client->updateOrderVolumeWeight($parameter);\n\techo \"<pre>\";\n\tprint_r($result);\n\t   \n\t}catch(SoapFault $e){\n\t\tprint\"Sorry an error was caught executing yourrequest:{$e->getMessage()}\";\n\t}\n\n\n\techo \"<hr>\";\n\tdie(\"over\");\n\n?>",
+      "apiName=updateOrderVolumeWeight&parameter={\"HeaderRequest\":{\"appKey\":\"\",\"token\":\"\",\"userId\":\"\"},\"updateOrderVolumeWeight\":{\"orderCode\":\"QXXXX010160039\",\"status\":3,\"volumeWeightList\":{\"weight\":\"11\",\"length\":\"22\",\"width\":\"33\",\"height\":\"44\"}}}",
+      "{\"status\":1,\"msg\":\"Update success\",\"orderCode\":\"QXXXX010160039\",\"time\":\"2020-12-29 15:44:19\"}"
+    ]
+  },
+  "delete_order": {
+    "title": "Delete order-Soap (deleteOrder)",
+    "source": "https://www.sfcservice.com/webservice/lang/en#delete_order",
+    "notes": "Delete order-Soap (deleteOrder) Required parameters： PHP request example Return parameter： PHP return sample",
+    "tables": [
+      [
+        [
+          "Field",
+          "Field type",
+          "Required or not",
+          "Field description"
+        ],
+        [
+          "HeaderRequest",
+          "array",
+          "required",
+          "See Interface requests required parameters"
+        ],
+        [
+          "delOrderRequestInfo",
+          "string",
+          "required",
+          "The order information to be deleted. See delOrderRequestInfo below"
+        ]
+      ],
+      [
+        [
+          "delOrderRequestInfo"
+        ],
+        [
+          "Field",
+          "Field type",
+          "Required or not",
+          "Field description"
+        ],
+        [
+          "orderCode",
+          "string",
+          "required",
+          "Single order number"
+        ]
+      ],
+      [
+        [
+          "Field",
+          "Field Type",
+          "Field description"
+        ],
+        [
+          "ask",
+          "string",
+          "Interface request result: Success succeeds, Error fails"
+        ],
+        [
+          "message",
+          "string",
+          "Success/failure description"
+        ]
+      ]
+    ],
+    "examples": [
+      "//php示例\nheader('content-type:text/html;charset=utf-8');\ntry{\n\t$client = new SoapClient('https://www.sfcservice.com/ishipsvc/web-service?wsdl');\n\t$parameter = array (\n\t\t\t'HeaderRequest' => array (\n\t\t\t\t\t'appKey' => 'key SFC provided to user',\n\t\t\t\t\t'token' => 'Token SFC provided to user',\n\t\t\t\t\t'userId' => 'User code'\n\t\t\t),\n\t\t\t\n\t\t\t// The names and types of the following request parameters will vary according to the request interface, and there will be multiple request parameters\n\t\t\t'delOrderRequestInfo' =>  Array (\n\t\t\t\t\t'orderCode' =>'QA0200908160..' //订单号\n\t\t\t\t\t)\n\t);\n\t// Request interface method name\n\t$result = $client->deleteOrder($parameter);\n\n\t// Print returned result\n\tprint_r($result);\n\t\n}catch(SoapFault $e){\n\techo $e->getMessage();\n}",
+      "apiName=deleteOrder&parameter={\"HeaderRequest\":{\"appKey\":\"\",\"token\":\"\",\"userId\":\"\"},\"delOrderRequestInfo\":{\"orderCode\":\"QXXXX010160039\"}}",
+      "{\"ask\":\"Error\",\"message\":\"Order does not exist\"}"
+    ]
+  },
+  "add_export_detail": {
+    "title": "Push export package details-HTTPS",
+    "source": "https://www.sfcservice.com/webservice/lang/en#add_export_detail",
+    "notes": "Push export package details-HTTPS Only the addOrder API ignores export fields. API clients maintain independent export details with addOrderExportDetail. Order creation pages, ordinary edits and batch imports support export data and channel validation. Export rows are independent of ordinary item rows. This method replaces all export rows for an existing order atomically. It does not create an order. Use orderCode or AEorderCode; orders belonging to other users, deleted or missing orders return Error. Repeated pushes overwrite all previous rows. Export data sent to addOrder is no longer stored. Request parameters: The order total is recalculated as Σ(quantity × unit price). An omitted quantity is not replaced with goods quantity. Request example: Response parameters: Response example:",
+    "tables": [
+      [
+        [
+          "Field",
+          "Type",
+          "Required",
+          "Description"
+        ],
+        [
+          "parameter",
+          "array",
+          "required",
+          "JSON data"
+        ],
+        [
+          "apiName",
+          "string",
+          "required",
+          "addOrderExportDetail"
+        ]
+      ],
+      [
+        [
+          "Field",
+          "Type",
+          "Required",
+          "Description"
+        ],
+        [
+          "HeaderRequest",
+          "object",
+          "required",
+          "See authentication header"
+        ],
+        [
+          "addOrderExportDetailRequestInfo",
+          "object",
+          "required",
+          "Order and export rows"
+        ],
+        [
+          "orderCode",
+          "string",
+          "optional",
+          "Logistics order number; alternatively use AEorderCode"
+        ],
+        [
+          "AEorderCode",
+          "string",
+          "optional",
+          "AE order number"
+        ],
+        [
+          "exportDetails",
+          "object[]",
+          "required",
+          "At least one non-empty export row. Fields are validated against channel configuration."
+        ],
+        [
+          "sort",
+          "int",
+          "optional",
+          "Unique positive row sequence; omitted values use input order"
+        ],
+        [
+          "exportReferenceNo",
+          "string",
+          "optional",
+          "出口物品参考号 / Export item reference"
+        ],
+        [
+          "exportDescriptionCn",
+          "string",
+          "optional",
+          "出口中文描述 / Chinese description"
+        ],
+        [
+          "exportDescriptionEn",
+          "string",
+          "optional",
+          "出口英文描述 / English description"
+        ],
+        [
+          "exportHsCode",
+          "string",
+          "optional",
+          "出口海关编码 / HS code"
+        ],
+        [
+          "exportQuantity",
+          "int",
+          "optional",
+          "出口数量，非负整数 / Quantity, non-negative integer"
+        ],
+        [
+          "exportUnitWeight",
+          "decimal",
+          "optional",
+          "出口单品重量，最多3位小数 / Unit weight, up to 3 decimal places"
+        ],
+        [
+          "exportDeclarePrice",
+          "decimal",
+          "optional",
+          "出口申报单价，最多4位小数 / Unit price, up to 4 decimal places"
+        ],
+        [
+          "declareElements",
+          "string",
+          "optional",
+          "申报要素 / Declaration elements"
+        ]
+      ],
+      [
+        [
+          "Field",
+          "Description"
+        ],
+        [
+          "ask",
+          "Success / Error"
+        ],
+        [
+          "message",
+          "Success / error description"
+        ],
+        [
+          "orderCode",
+          "Logistics order code"
+        ],
+        [
+          "aeCode",
+          "AE order code"
+        ],
+        [
+          "count",
+          "Stored export row count"
+        ]
+      ]
+    ],
+    "examples": [
+      "$data = array(\n    'apiName' => 'addOrderExportDetail',\n    'parameter' => json_encode(array(\n        'HeaderRequest' => array('userId' => 'USER_CODE', 'token' => 'TOKEN', 'appKey' => 'APP_KEY'),\n        'addOrderExportDetailRequestInfo' => array(\n            'orderCode' => 'QA0200000000000',\n            'exportDetails' => array(\n                array('sort' => 1, 'exportReferenceNo' => 'SKU-1', 'exportDescriptionCn' => '衣服', 'exportDescriptionEn' => 'Clothing', 'exportHsCode' => '6109100000', 'exportQuantity' => 2, 'exportUnitWeight' => '0.250', 'exportDeclarePrice' => '12.3456', 'declareElements' => '品牌|享惠'),\n                array('sort' => 2, 'exportReferenceNo' => 'SKU-2', 'exportDescriptionCn' => '帽子', 'exportDescriptionEn' => 'Hat', 'exportHsCode' => '6505009900', 'exportQuantity' => 1, 'exportUnitWeight' => '0.100', 'exportDeclarePrice' => '5.00', 'declareElements' => '')\n            )\n        )\n    ))\n);\n$curl = curl_init();\ncurl_setopt_array($curl, array(\n    CURLOPT_URL => 'https://www.sfcservice.com/ishipsvc/http-api',\n    CURLOPT_POST => true,\n    CURLOPT_POSTFIELDS => http_build_query($data),\n    CURLOPT_HTTPHEADER => array('Content-Type: application/x-www-form-urlencoded'),\n    CURLOPT_RETURNTRANSFER => true\n));\n$response = curl_exec($curl);\ncurl_close($curl);\necho $response;",
+      "{\"ask\":\"Success\",\"message\":\"Success\",\"orderCode\":\"QA0200000000000\",\"aeCode\":\"SFCAA...\",\"count\":2}"
+    ]
+  },
+  "update_status": {
+    "title": "Modify order status-Soap (updateOrderStatus)",
+    "source": "https://www.sfcservice.com/webservice/lang/en#update_status",
+    "notes": "Modify order status-Soap (updateOrderStatus) Required parameters： PHP request example Parameter returning： PHP return sample",
+    "tables": [
+      [
+        [
+          "Field",
+          "Field type",
+          "Required or not",
+          "Field description"
+        ],
+        [
+          "HeaderRequest",
+          "array",
+          "required",
+          "See Interface requests required parameters"
+        ],
+        [
+          "orderCode",
+          "string",
+          "required",
+          "The order number that needs modifying"
+        ],
+        [
+          "updateOrderInfo",
+          "array",
+          "required",
+          "Order information that needs modifying，see updateOrderInfo below"
+        ]
+      ],
+      [
+        [
+          "updateOrderInfo"
+        ],
+        [
+          "Field",
+          "Field type",
+          "Required or not",
+          "Field description"
+        ],
+        [
+          "orderStatus",
+          "string",
+          "required",
+          "Status Modifying: Pending、Confirmed、Submitted、Send、deleted"
+        ],
+        [
+          "authenticate",
+          "string",
+          "required",
+          "Field validation: MD5 (‘order number '+‘user code')"
+        ],
+        [
+          "weight",
+          "string",
+          "option",
+          "weight KG"
+        ]
+      ],
+      [
+        [
+          "Field",
+          "Field type",
+          "Field description"
+        ],
+        [
+          "ask",
+          "string",
+          "Interface Request Result：Success成功、Error失败"
+        ],
+        [
+          "message",
+          "string",
+          "Success/Failure Description"
+        ],
+        [
+          "time",
+          "string",
+          "TIME"
+        ]
+      ]
+    ],
+    "examples": [
+      "//php example\nheader('content-type:text/html;charset=utf-8');\ntry{\n\t$client = new SoapClient('https://www.sfcservice.com/ishipsvc/web-service?wsdl');\n\t$order_code = 'SFC1W1234567890'; \t// order number\n\t$parameter = array (\n\t\t\t//Fixed Required parameter for each interface: HeaderRequest\n\t\t\t'HeaderRequest' => array (\n\t\t\t\t\t'appKey' => 'Provide the key to user key',\n\t\t\t\t\t'token' => 'Provide the token to user token',\n\t\t\t\t\t'userId' => 'User code'\n\t\t\t),\n\t\t\t\n\t\t\t//The name and type of the following request parameters will varies according to the request interface, and there will be multiple request parameters\n\t\t\t'orderCode' => $order_code,\n\t\t\t'updateOrderInfo' => Array (\n\t\t\t\t\t//'weight' => '',\n\t\t\t\t\t'orderStatus' => 'confirmed',\n\t\t\t\t\t'authenticate' => md5($order_code . 'user code') )\t\t\t// Order number + User code\n\t);\n\t\n\t//Request interface method name\n\t$result = $client->updateOrderStatus($parameter);\n\n\tprint_r($result);\n\t\n}catch(SoapFault $e){\n\techo $e->getMessage();\n}",
+      "apiName=updateOrderStatus&parameter={\"HeaderRequest\":{\"appKey\":\"\",\"token\":\"\",\"userId\":\"\"},\"orderCode\":\"QXXXX010160039\",\"updateOrderInfo\":{\"orderStatus\":\"confirmed\",\"authenticate\":\"49b75953d80380f63cef23c0c5cd27a6\"}}",
+      "{\"ask\":\"Error\",\"message\":\"update orders status is incorrect\",\"time\":\"2020-12-29 16:14:42\"}"
+    ]
+  },
+  "get_order_fee": {
+    "title": "Get fee by order code-Soap (getFeeByOrderCode)",
+    "source": "https://www.sfcservice.com/webservice/lang/en#get_order_fee",
+    "notes": "Get fee by order code-Soap (getFeeByOrderCode) Required parameters： PHP Request example Return parameter： PHP return sample",
+    "tables": [
+      [
+        [
+          "Field",
+          "Field type",
+          "Required or not",
+          "Field description"
+        ],
+        [
+          "HeaderRequest",
+          "array",
+          "required",
+          "See Interface requests required parameters"
+        ],
+        [
+          "orderCode",
+          "string",
+          "required",
+          "Order number (or tracking number or reference number)"
+        ]
+      ],
+      [
+        [
+          "Field",
+          "Field Type",
+          "Field description"
+        ],
+        [
+          "ask",
+          "string",
+          "\"Success\" is returned when the interface request succeeds, and \"error\" is returned when fails"
+        ],
+        [
+          "sysTime",
+          "string",
+          "request time"
+        ],
+        [
+          "orderCode",
+          "string",
+          "Order number requested"
+        ],
+        [
+          "customerOrderNo",
+          "string",
+          "Reference number"
+        ],
+        [
+          "msg",
+          "string",
+          "Failed reason"
+        ],
+        [
+          "baseFee",
+          "string",
+          "Basic cost"
+        ],
+        [
+          "regFee",
+          "string",
+          "Registration fee"
+        ],
+        [
+          "dealFee",
+          "string",
+          "Handling fee"
+        ],
+        [
+          "insurance",
+          "string",
+          "Insurance"
+        ],
+        [
+          "totalFee",
+          "string",
+          "Total fee"
+        ],
+        [
+          "currencyCode",
+          "string",
+          "Currency"
+        ],
+        [
+          "chargebackTime",
+          "string",
+          "Deduction time"
+        ],
+        [
+          "chargebackWorkDay",
+          "string",
+          "Deduction date (SFC working day)"
+        ],
+        [
+          "shipTypeCode",
+          "string",
+          "Shipping method"
+        ],
+        [
+          "subShipType",
+          "string",
+          "Sub shipping method"
+        ],
+        [
+          "waybillCode",
+          "string",
+          "Waybill number"
+        ],
+        [
+          "discount",
+          "string",
+          "Discount"
+        ],
+        [
+          "originBaseFee",
+          "string",
+          "Standard freight (base freight before discount)"
+        ],
+        [
+          "originAddons",
+          "string",
+          "Fuel surcharge"
+        ],
+        [
+          "stDealFee",
+          "string",
+          "Shipping method handling fee"
+        ],
+        [
+          "stRegFee",
+          "string",
+          "Shipping method registration fee"
+        ],
+        [
+          "feeWeight",
+          "string",
+          "Billable weight"
+        ],
+        [
+          "realWeight",
+          "string",
+          "Real Weight"
+        ],
+        [
+          "userUploadWeight",
+          "string",
+          "User Upload Weight"
+        ],
+        [
+          "otherFee",
+          "array",
+          "Other fee. If there is no other fee, it will not be returned. If there is only one kind of fee, it will be an one-dimensional array. If there is more than one, it will be a two-dimensional array. See other fee below"
+        ]
+      ],
+      [
+        [
+          "otherFee"
+        ],
+        [
+          "Field",
+          "Field Type",
+          "Field description"
+        ],
+        [
+          "title",
+          "string",
+          "Expense title in English"
+        ],
+        [
+          "cnTitle",
+          "string",
+          "Expense title in Chinese"
+        ],
+        [
+          "fee",
+          "string",
+          "Fee"
+        ],
+        [
+          "reason",
+          "string",
+          "Refund reason"
+        ]
+      ]
+    ],
+    "examples": [
+      "//php示例\nheader('content-type:text/html;charset=utf-8');\ntry{\n\t$client = new SoapClient('https://www.sfcservice.com/ishipsvc/web-service?wsdl');\n\t$parameter = array (\n\t\t\t//Fixed Required parameter for each interface: HeaderRequest\n\t\t\t'HeaderRequest' => array (\n\t\t\t\t\t'appKey' => 'Provide the key to user key',\n\t\t\t\t\t'token' => 'Provide the token to user token',\n\t\t\t\t\t'userId' => 'User code'\n\t\t\t),\n\t\t\t\n\t\t\t//The name and type of the following request parameters will varies according to the request interface, and there will be multiple request parameters\n\t\t\t'orderCode' => 'QA0200003090003',// Order number (or tracking number or reference number)\n\t);\n\t\n\t//Request interface method name\n\t$result = $client->getFeeByOrderCode($parameter);\n\n\tprint_r($result);\n\t\n}catch(SoapFault $e){\n\techo $e->getMessage();\n}",
+      "apiName=getFeeByOrderCode&parameter={\"HeaderRequest\":{\"appKey\":\"\",\"token\":\"\",\"userId\":\"\"},\"orderCode\":\"QXXXX009250020\"}",
+      "{\"ask\":\"Error\",\"sysTime\":\"2020-12-29 16:21:57\",\"orderCode\":\"QXXXX009250020\",\"msg\":\"can not find order fee.\"}"
+    ]
+  },
+  "print": {
+    "title": "Address Label Printing-HTTPS",
+    "source": "https://www.sfcservice.com/webservice/lang/en#print",
+    "notes": "Address Label Printing-HTTPS Logistic label can be printed according to SFC order number The URL is as follows： https://www.sfcservice.com/order/print/index/?orderCodeList=SFC order number &printType=Print type&isPrintDeclare=1&declare=0&ismerge=1&print_type=Label type&printSize=label size Parameter Description： Print type 0：Normal A4 1：Thermal Label type pdf or html Label size 1:10*10 3:10*15 Example： https://www.sfcservice.com/order/print/index/?orderCodeList=SFC2WA0200909100108&printType=1&isPrintDeclare=1&declare=0&ismerge=1&print_type=pdf&printSize=3",
+    "tables": [],
+    "examples": []
+  },
+  "order": {
+    "title": "Get order information-Soap (searchOrder)",
+    "source": "https://www.sfcservice.com/webservice/lang/en#order",
+    "notes": "Get order information-Soap (searchOrder) Required parameters： PHP request example Return parameters： Export fields are read only from the independent export declaration tables, without falling back to ordinary item details. goodsDetails no longer returns declareElements, exportReferenceNo, exportDescriptionCn, exportDescriptionEn, exportHsCode, exportQuantity or exportUnitWeight. Their optional legacy WSDL definitions remain for protocol compatibility; read orderInfo.exportDetails instead. PHP return sample",
+    "tables": [
+      [
+        [
+          "Field",
+          "Field type",
+          "Required or not",
+          "Field description"
+        ],
+        [
+          "HeaderRequest",
+          "array",
+          "required",
+          "See Interface requests required parameters"
+        ],
+        [
+          "searchOrderRequestInfo",
+          "array",
+          "required",
+          "Information of the order to be searched，see searchOrderRequestInfo below"
+        ]
+      ],
+      [
+        [
+          "searchOrderRequestInfo"
+        ],
+        [
+          "Field",
+          "Field type",
+          "Required or not",
+          "Field description"
+        ],
+        [
+          "orderCode",
+          "string",
+          "required",
+          "order number"
+        ]
+      ],
+      [
+        [
+          "orderInfo"
+        ],
+        [
+          "Field",
+          "Field type",
+          "Field description"
+        ],
+        [
+          "orderCode",
+          "string",
+          "order number"
+        ],
+        [
+          "customerOrderNo",
+          "string",
+          "Customer Reference Number"
+        ],
+        [
+          "shipperName",
+          "string",
+          "sender"
+        ],
+        [
+          "shipperEmail",
+          "string",
+          "Sender Email"
+        ],
+        [
+          "shipperAddress",
+          "string",
+          "Sender address"
+        ],
+        [
+          "shipperPhone",
+          "string",
+          "Sender phone"
+        ],
+        [
+          "shipperZipCode",
+          "string",
+          "Sender zip code"
+        ],
+        [
+          "shipperCompanyName",
+          "string",
+          "Sender's company name"
+        ],
+        [
+          "shippingMethod",
+          "string",
+          "Shipping method"
+        ],
+        [
+          "recipientCountry",
+          "string",
+          "Recipient country"
+        ],
+        [
+          "recipientName",
+          "string",
+          "Recipient Name"
+        ],
+        [
+          "recipientState",
+          "string",
+          "Recipient State"
+        ],
+        [
+          "recipientCity",
+          "string",
+          "Recipient City"
+        ],
+        [
+          "recipientAddress",
+          "string",
+          "Recipient Adress"
+        ],
+        [
+          "recipientZipCode",
+          "string",
+          "RecipientZipCode"
+        ],
+        [
+          "recipientPhone",
+          "string",
+          "RecipientPhone"
+        ],
+        [
+          "recipientEmail",
+          "string",
+          "Recipient Email"
+        ],
+        [
+          "goodsDescription",
+          "string",
+          "Goods Description"
+        ],
+        [
+          "goodsQuantity",
+          "string",
+          "Goods Quantity"
+        ],
+        [
+          "goodsDeclareWorth",
+          "string",
+          "Goods Declare Value"
+        ],
+        [
+          "goodsWeight",
+          "string",
+          "KG Weight kg"
+        ],
+        [
+          "goodsLength",
+          "string",
+          "CM Length CM"
+        ],
+        [
+          "goodsWidth",
+          "string",
+          "CM Width CM"
+        ],
+        [
+          "goodsHeight",
+          "string",
+          "CM Height CM"
+        ],
+        [
+          "orderStatus",
+          "string",
+          "English description of order status"
+        ],
+        [
+          "orderStatusCn",
+          "string",
+          "Chinese description of order status"
+        ],
+        [
+          "addTime",
+          "string",
+          "Order adding time"
+        ],
+        [
+          "deliveryTime",
+          "string",
+          "Payment deduction time"
+        ],
+        [
+          "trackNumber",
+          "string",
+          "Order Tracking Number"
+        ],
+        [
+          "trackNumberUsps",
+          "string",
+          "Updated Order Tracking Number"
+        ],
+        [
+          "subShipType",
+          "string",
+          "Sub Shipping Method"
+        ],
+        [
+          "ae_code",
+          "string",
+          "Order Number"
+        ],
+        [
+          "goodsDetails",
+          "array",
+          "please check below for all item details, each sub-array regarding as one item: goodsDetails"
+        ],
+        [
+          "totalExportDeclare",
+          "string (SOAP: float)",
+          "Total export declaration value: sum of export quantity multiplied by export unit price"
+        ],
+        [
+          "exportDetails",
+          "array",
+          "Independent export declaration rows ordered by sort; not matched to goodsDetails by position. Empty when no rows exist; SOAP may omit this field."
+        ]
+      ],
+      [
+        [
+          "exportDetails (one export declaration row per element)"
+        ],
+        [
+          "Field",
+          "Field type",
+          "Description"
+        ],
+        [
+          "sort",
+          "int",
+          "Export row sequence number"
+        ],
+        [
+          "exportReferenceNo",
+          "string",
+          "Export item reference number"
+        ],
+        [
+          "exportDescriptionCn",
+          "string",
+          "Chinese export description"
+        ],
+        [
+          "exportDescriptionEn",
+          "string",
+          "English export description"
+        ],
+        [
+          "exportHsCode",
+          "string",
+          "Export HS code"
+        ],
+        [
+          "exportQuantity",
+          "int",
+          "Export quantity; omitted when not supplied"
+        ],
+        [
+          "exportUnitWeight",
+          "float",
+          "Export unit weight in kg; omitted when not supplied"
+        ],
+        [
+          "exportDeclarePrice",
+          "string",
+          "Export unit declaration price; omitted when not supplied"
+        ],
+        [
+          "declareElements",
+          "string",
+          "Declaration elements"
+        ]
+      ],
+      [
+        [
+          "goodsDetails"
+        ],
+        [
+          "Field",
+          "Field type",
+          "Field description"
+        ],
+        [
+          "detailDescription",
+          "string",
+          "Description"
+        ],
+        [
+          "detailQuantity",
+          "string",
+          "Quantity"
+        ],
+        [
+          "detailCustomLabel",
+          "string",
+          "Item reference number"
+        ],
+        [
+          "detailWorth",
+          "string",
+          "Item Value"
+        ]
+      ]
+    ],
+    "examples": [
+      "//php example\nheader('content-type:text/html;charset=utf-8');\ntry{\n\t$client = new SoapClient('https://www.sfcservice.com/ishipsvc/web-service?wsdl');\n\t$parameter = array (\n\t\t\t//Fixed required parameters for each interface HeaderRequest\n\t\t\t'HeaderRequest' => array (\n\t\t\t\t\t'appKey' => 'Provide the key to user key',\n\t\t\t\t\t'token' => 'Provide the token to user token',\n\t\t\t\t\t'userId' => 'User code'\n\t\t\t),\n\t\t\t\n\t\t\t//The names and types of the following request parameters will vary according to the request interface, and there will be multiple request parameters\n\t\t\t'searchOrderRequestInfo' => array('orderCode'=>'WA0200908070006')\n\t);\n\t\n\t//The method name of request interface\n\t$result = $client->searchOrder($parameter);\n\n\tprint_r($result);\n\t\n}catch(SoapFault $e){\n\techo $e->getMessage();\n}",
+      "apiName=searchOrder&parameter={\"HeaderRequest\":{\"appKey\":\"\",\"token\":\"\",\"userId\":\"\"},\"searchOrderRequestInfo\":{\"orderCode\":\"WXXXX010090004\"}}",
+      "{\"orderInfo\":{\"orderCode\":\"WXXXX010090004\",\"customerOrderNo\":\"CTO20201009111243\",\"shippingMethod\":\"STEXPMPD\",\"shipperName\":\"fajianrenxm\",\"shipperEmail\":\"564565464@123.com\",\"shipperAddress\":\"yuangzhengdaxia\",\"shipperPhone\":\"1234567899\",\"shipperZipCode\":\"123456\",\"shipperCompanyName\":\"\",\"recipientCountry\":\"Germany\",\"recipientName\":\"Prowo e.V.\",\"recipientState\":\"Berlin\",\"recipientCity\":\"Berlin\",\"recipientAddress\":\"Niedrigschwelliger Wohnverbund Scharnweber Str. 29\",\"recipientZipCode\":\"10247\",\"recipientPhone\":\"01781443904\",\"recipientEmail\":\"sfctracking@suntekcorps.com\",\"goodsDescription\":\",Soap Dispenser\",\"goodsQuantity\":\"5\",\"goodsDeclareWorth\":\"15.00\",\"goodsWeight\":\"0.000\",\"goodsLength\":\"0.00\",\"goodsWidth\":\"0.00\",\"goodsHeight\":\"0.00\",\"trackNumber\":\"\",\"trackNumberUsps\":\"\",\"addTime\":\"2020-09-14 23:59:59\",\"deliveryTime\":\"0000-00-00 00:00:00\",\"sendTime\":\"0000-00-00\",\"orderStatus\":\"Confirmed\",\"orderStatusCn\":\"\\u5df2\\u786e\\u8ba4\",\"subShipType\":\"\",\"goodsDetails\":[{\"detailDescription\":\"Soap Dispenser\",\"detailQuantity\":\"5\",\"detailCustomLabel\":\"YXY200603002[B07C96-61]\",\"detailWorth\":\"3.00\"}],\"area\":\"5\",\"ae_code\":\"SFC3WXXXX010090004\"}}"
+    ]
+  },
+  "search_ship_cost": {
+    "title": "Get ship order cost list-HTTPS",
+    "source": "https://www.sfcservice.com/webservice/lang/en#search_ship_cost",
+    "notes": "Get ship order cost list-HTTPS Required parameters： PHP request example Return parameters： Return example：",
+    "tables": [
+      [
+        [
+          "Field",
+          "Field type",
+          "Required or not",
+          "Field description"
+        ],
+        [
+          "parameter",
+          "array",
+          "required",
+          "json data"
+        ],
+        [
+          "apiName",
+          "string",
+          "required",
+          "searchShipCost"
+        ]
+      ],
+      [
+        [
+          "Field",
+          "Field type",
+          "Required or not",
+          "Field description"
+        ],
+        [
+          "HeaderRequest",
+          "array",
+          "required",
+          "See Interface requests required parameters"
+        ],
+        [
+          "shipCostRequestInfo",
+          "array",
+          "required",
+          "Order cost search information, see shipCostRequestInfo below"
+        ]
+      ],
+      [
+        [
+          "shipCostRequestInfo"
+        ],
+        [
+          "Field",
+          "Field type",
+          "Required or not",
+          "Field description"
+        ],
+        [
+          "start_date",
+          "string",
+          "required",
+          "Start date, format: Y-m-d"
+        ],
+        [
+          "end_date",
+          "string",
+          "required",
+          "End date, format: Y-m-d"
+        ],
+        [
+          "page",
+          "int",
+          "required",
+          "Page number"
+        ],
+        [
+          "page_size",
+          "int",
+          "required",
+          "Page size, maximum 500"
+        ]
+      ],
+      [
+        [
+          "Field",
+          "Field type",
+          "Field description"
+        ],
+        [
+          "cost_list",
+          "array",
+          "Order cost list, see cost_list below"
+        ],
+        [
+          "total",
+          "int",
+          "Total records in the selected date range"
+        ],
+        [
+          "page",
+          "int",
+          "Current page number"
+        ],
+        [
+          "page_size",
+          "int",
+          "Page size"
+        ]
+      ],
+      [
+        [
+          "cost_list"
+        ],
+        [
+          "Field",
+          "Field type",
+          "Field description"
+        ],
+        [
+          "index",
+          "int",
+          "Row index"
+        ],
+        [
+          "waybill_code",
+          "varchar(20)",
+          "Waybill number"
+        ],
+        [
+          "deduct_refund_time",
+          "date",
+          "Chargeback date"
+        ],
+        [
+          "add_time",
+          "datetime",
+          "Creation time"
+        ],
+        [
+          "refund_code",
+          "varchar(50)",
+          "Refund number"
+        ],
+        [
+          "order_code",
+          "varchar(20)",
+          "Order number"
+        ],
+        [
+          "AeCode",
+          "string",
+          "AE order number"
+        ],
+        [
+          "customer_order_code",
+          "varchar(255)",
+          "Customer reference number"
+        ],
+        [
+          "tracking_number",
+          "varchar(50)",
+          "Tracking number"
+        ],
+        [
+          "virtual_code",
+          "string",
+          "Virtual shipping method code"
+        ],
+        [
+          "ship_type_code",
+          "varchar(50)",
+          "Shipping method"
+        ],
+        [
+          "cn_name",
+          "varchar(50)",
+          "Country/Region"
+        ],
+        [
+          "write_off",
+          "int",
+          "Write-off status"
+        ],
+        [
+          "area",
+          "string",
+          "Zone"
+        ],
+        [
+          "zip_code",
+          "string",
+          "Zip code"
+        ],
+        [
+          "order_worth",
+          "string",
+          "Declared value"
+        ],
+        [
+          "order_evaluate",
+          "string",
+          "Insured value"
+        ],
+        [
+          "weight",
+          "decimal(6,3)",
+          "Weight"
+        ],
+        [
+          "vol_weight",
+          "float/decimal",
+          "Volume weight"
+        ],
+        [
+          "count_weight",
+          "float/decimal",
+          "Chargeable weight"
+        ],
+        [
+          "shipping_cost",
+          "float(8,2)",
+          "Shipping cost"
+        ],
+        [
+          "according_handling",
+          "float(8,2)",
+          "Handling fee"
+        ],
+        [
+          "reg_fee",
+          "float(8,2)",
+          "Registration fee"
+        ],
+        [
+          "addons",
+          "float(8,2)",
+          "Fuel surcharge"
+        ],
+        [
+          "rests_fee",
+          "float(8,2)",
+          "Other fees total"
+        ],
+        [
+          "total_shipping_cost",
+          "float(8,2)",
+          "Total shipping cost"
+        ],
+        [
+          "other_fee_name",
+          "string",
+          "Remark"
+        ],
+        [
+          "storage_order_code",
+          "varchar(50)",
+          "Storage order number"
+        ],
+        [
+          "overweight_handling",
+          "float(8,2)",
+          "Overweight handling fee"
+        ],
+        [
+          "packing_materials_fee",
+          "float(8,2)",
+          "Packing materials fee"
+        ],
+        [
+          "order_handling_fee",
+          "float(8,2)",
+          "Order handling fee"
+        ],
+        [
+          "appreciation_fee",
+          "float(8,2)",
+          "Value-added service fee"
+        ]
+      ]
+    ],
+    "examples": [
+      "$data = array(\n    'apiName' => 'searchShipCost',\n    'parameter' => json_encode(array(\n        'HeaderRequest' => array(\n            'appKey' => 'Provide the key to user key',\n            'token' => 'Provide the token to user token',\n            'userId' => 'User code'\n        ),\n        'shipCostRequestInfo' => array(\n            'start_date' => '2026-01-01',\n            'end_date' => '2026-01-31',\n            'page' => 1,\n            'page_size' => 20\n        )\n    ))\n);\n$curl = curl_init();\ncurl_setopt_array($curl, array(\n    CURLOPT_URL => 'https://www.sfcservice.com/ishipsvc/http-api',\n    CURLOPT_CUSTOMREQUEST => 'POST',\n    CURLOPT_POSTFIELDS => http_build_query($data),\n    CURLOPT_HTTPHEADER => array(\n        'Content-Type: application/x-www-form-urlencoded',\n    ),\n    CURLOPT_RETURNTRANSFER => true,\n));\n$response = curl_exec($curl);\ncurl_close($curl);\necho $response;",
+      "{\"cost_list\":[{\"index\":\"\",\"waybill_code\":\"\",\"deduct_refund_time\":\"\",\"add_time\":\"\",\"refund_code\":\"\",\"order_code\":\"\",\"AeCode\":\"\",\"customer_order_code\":\"\",\"tracking_number\":\"\",\"virtual_code\":\"\",\"ship_type_code\":\"\",\"cn_name\":\"\",\"write_off\":\"\",\"area\":\"\",\"zip_code\":\"\",\"order_worth\":\"\",\"order_evaluate\":\"\",\"weight\":\"\",\"vol_weight\":\"\",\"count_weight\":\"\",\"shipping_cost\":\"\",\"according_handling\":\"\",\"reg_fee\":\"\",\"addons\":\"\",\"rests_fee\":\"\",\"total_shipping_cost\":\"\",\"other_fee_name\":\"\",\"storage_order_code\":\"\",\"overweight_handling\":\"\",\"packing_materials_fee\":\"\",\"order_handling_fee\":\"\",\"appreciation_fee\":\"\"}],\"total\":0,\"page\":1,\"page_size\":20}"
+    ]
+  },
+  "get_time_order": {
+    "title": "Get time period order information-Soap (searchTimeOrder)",
+    "source": "https://www.sfcservice.com/webservice/lang/en#get_time_order",
+    "notes": "Get time period order information-Soap (searchTimeOrder) Required parameters： PHP request example Return parameters： PHP return sample",
+    "tables": [
+      [
+        [
+          "Field",
+          "Field type",
+          "Required or not",
+          "Field description"
+        ],
+        [
+          "HeaderRequest",
+          "array",
+          "required",
+          "See Interface requests required parameters"
+        ],
+        [
+          "searchTimeOrderRequestInfo",
+          "array",
+          "required",
+          "Information of the order to be searched，see searchTimeOrderRequestInfo below"
+        ]
+      ],
+      [
+        [
+          "searchTimeOrderRequestInfo"
+        ],
+        [
+          "Field",
+          "Field type",
+          "Required or not",
+          "Field description"
+        ],
+        [
+          "startTime",
+          "string",
+          "required",
+          "Start date Y-m-d"
+        ],
+        [
+          "endTime",
+          "string",
+          "required",
+          "End DateY-m-d"
+        ],
+        [
+          "packages",
+          "string",
+          "required",
+          "Page"
+        ],
+        [
+          "size",
+          "string",
+          "option",
+          "Numbers of Order per page"
+        ]
+      ],
+      [
+        [
+          "orderInfo"
+        ],
+        [
+          "Field",
+          "Field type",
+          "Field description"
+        ],
+        [
+          "orderCode",
+          "string",
+          "order number"
+        ],
+        [
+          "customerOrderNo",
+          "string",
+          "Customer Reference Number"
+        ],
+        [
+          "shipperName",
+          "string",
+          "sender"
+        ],
+        [
+          "shipperEmail",
+          "string",
+          "Sender Email"
+        ],
+        [
+          "shipperAddress",
+          "string",
+          "Sender address"
+        ],
+        [
+          "shipperPhone",
+          "string",
+          "Sender phone"
+        ],
+        [
+          "shipperZipCode",
+          "string",
+          "Sender zip code"
+        ],
+        [
+          "shipperCompanyName",
+          "string",
+          "Sender's company name"
+        ],
+        [
+          "shippingMethod",
+          "string",
+          "Shipping method"
+        ],
+        [
+          "recipientCountry",
+          "string",
+          "Recipient country"
+        ],
+        [
+          "recipientName",
+          "string",
+          "Recipient Name"
+        ],
+        [
+          "recipientState",
+          "string",
+          "Recipient State"
+        ],
+        [
+          "recipientCity",
+          "string",
+          "Recipient City"
+        ],
+        [
+          "recipientAddress",
+          "string",
+          "Recipient Adress"
+        ],
+        [
+          "recipientZipCode",
+          "string",
+          "RecipientZipCode"
+        ],
+        [
+          "recipientPhone",
+          "string",
+          "RecipientPhone"
+        ],
+        [
+          "recipientEmail",
+          "string",
+          "Recipient Email"
+        ],
+        [
+          "goodsDescription",
+          "string",
+          "Goods Description"
+        ],
+        [
+          "goodsQuantity",
+          "string",
+          "Goods Quantity"
+        ],
+        [
+          "goodsDeclareWorth",
+          "string",
+          "Goods Declare Value"
+        ],
+        [
+          "goodsWeight",
+          "string",
+          "KG Weight kg"
+        ],
+        [
+          "goodsLength",
+          "string",
+          "CM Length CM"
+        ],
+        [
+          "goodsWidth",
+          "string",
+          "CM Width CM"
+        ],
+        [
+          "goodsHeight",
+          "string",
+          "CM Height CM"
+        ],
+        [
+          "orderStatus",
+          "string",
+          "English description of order status"
+        ],
+        [
+          "orderStatusCn",
+          "string",
+          "Chinese description of order status"
+        ],
+        [
+          "addTime",
+          "string",
+          "Order adding time"
+        ],
+        [
+          "deliveryTime",
+          "string",
+          "Payment deduction time"
+        ],
+        [
+          "trackNumber",
+          "string",
+          "Order Tracking Number"
+        ],
+        [
+          "trackNumberUsps",
+          "string",
+          "Updated Order Tracking Number"
+        ],
+        [
+          "subShipType",
+          "string",
+          "Sub Shipping Method"
+        ],
+        [
+          "ae_code",
+          "string",
+          "Order ID"
+        ],
+        [
+          "goodsDetails",
+          "array",
+          "Please check below for all item details, each sub-array regarding as one item:goodsDetails"
+        ]
+      ],
+      [
+        [
+          "searchTimeOrder"
+        ],
+        [
+          "Field",
+          "Field type",
+          "Field description"
+        ],
+        [
+          "detailDescription",
+          "string",
+          "Description"
+        ],
+        [
+          "detailQuantity",
+          "string",
+          "Quantity"
+        ],
+        [
+          "detailCustomLabel",
+          "string",
+          "Item reference number"
+        ],
+        [
+          "detailWorth",
+          "string",
+          "Item Value"
+        ]
+      ]
+    ],
+    "examples": [
+      "//php example\nheader('content-type:text/html;charset=utf-8');\ntry{\n\t$client = new SoapClient('https://www.sfcservice.com/ishipsvc/web-service?wsdl');\n\t$parameter = array (\n\t\t\t//Fixed required parameters for each interface HeaderRequest\n\t\t\t'HeaderRequest' => array (\n\t\t\t\t\t'appKey' => 'Provide the key to user key',\n\t\t\t\t\t'token' => 'Provide the token to user token',\n\t\t\t\t\t'userId' => 'User code'\n\t\t\t),\n\t\t\t\n\t\t\t//The names and types of the following request parameters will vary according to the request interface, and there will be multiple request parameters\n\t\t\t'searchTimeOrderRequestInfo' => Array\n\t        (\n\t\t\t\t'startTime'=>'2019-08-13',// Start date Y-m-d\n\t\t\t\t'endTime'=>'2019-08-14',// End Date Y-m-d\n\t\t\t\t'packages'=>'1',\t// Optional, which page\n\t\t\t\t'size'=>'5',\t// Optional, Numbers of Order per page\n\t\t\t)\n\t);\n\n\t);\n\t\n\t// The method name of request interface\n\t$result = $client->searchTimeOrder($parameter);\n\n\tprint_r($result);\n\t\n}catch(SoapFault $e){\n\techo $e->getMessage();\n}",
+      "apiName=searchTimeOrder&parameter={\"HeaderRequest\":{\"appKey\":\"\",\"token\":\"\",\"userId\":\"\"},\"searchTimeOrderRequestInfo\":{\"startTime\":\"2020-09-7\",\"endTime\":\"2020-09-7\",\"package\":\"1\",\"size\":\"100\"}}",
+      "{\"orderInfo\":[{\"orderCode\":\"QXXXX012300008\",\"customerOrderNo\":\"\",\"shippingMethod\":\"CHEXP\",\"shipperName\":\"fajianrenxm\",\"shipperEmail\":\"564565464@123.com\",\"shipperAddress\":\"yuangzhengdaxia\",\"shipperPhone\":\"1234567899\",\"shipperZipCode\":\"123456\",\"shipperCompanyName\":\"gongsi\",\"recipientCountry\":\"Chile\",\"recipientName\":\"FASDFA\",\"recipientState\":\"Arica y Parinacota\",\"recipientCity\":\"ARICA\",\"recipientAddress\":\"ASDFASD \",\"recipientZipCode\":\"\",\"recipientPhone\":\"86076922251394\",\"recipientEmail\":\"\",\"goodsDescription\":\"ASDFAS\",\"goodsQuantity\":\"1\",\"goodsDeclareWorth\":\"31.00\",\"goodsWeight\":\"1.000\",\"goodsLength\":\"1.00\",\"goodsWidth\":\"1.00\",\"goodsHeight\":\"1.00\",\"trackNumber\":\"\",\"trackNumberUsps\":\"\",\"addTime\":\"2020-12-30 14:31:02\",\"deliveryTime\":\"2020-12-30 14:36:59\",\"sendTime\":null,\"orderStatus\":\"Received\",\"orderStatusCn\":\"已收货\",\"subShipType\":\"\",\"goodsDetails\":[{\"detailDescription\":\"ASDFAS\",\"detailQuantity\":\"1\",\"detailCustomLabel\":\"ASDFAS\",\"detailWorth\":\"31.00\"}],\"area\":\"\",\"ae_code\":\"SFC1QXXXX012300008\"},{\"orderCode\":\"QXXXX012300007\",\"customerOrderNo\":\"\",\"shippingMethod\":\"CHEXP\",\"shipperName\":\"fajianrenxm\",\"shipperEmail\":\"564565464@123.com\",\"shipperAddress\":\"yuangzhengdaxia\",\"shipperPhone\":\"1234567899\",\"shipperZipCode\":\"123456\",\"shipperCompanyName\":\"gongsi\",\"recipientCountry\":\"Chile\",\"recipientName\":\"FASDFA\",\"recipientState\":\"Arica y Parinacota\",\"recipientCity\":\"ARICA\",\"recipientAddress\":\"ASDFASD \",\"recipientZipCode\":\"\",\"recipientPhone\":\"86076922251394\",\"recipientEmail\":\"\",\"goodsDescription\":\"ASDFAS\",\"goodsQuantity\":\"1\",\"goodsDeclareWorth\":\"30.00\",\"goodsWeight\":\"1.000\",\"goodsLength\":\"1.00\",\"goodsWidth\":\"1.00\",\"goodsHeight\":\"1.00\",\"trackNumber\":\"\",\"trackNumberUsps\":\"\",\"addTime\":\"2020-12-30 14:30:20\",\"deliveryTime\":\"2020-12-30 14:36:48\",\"sendTime\":null,\"orderStatus\":\"Received\",\"orderStatusCn\":\"已收货\",\"subShipType\":\"\",\"goodsDetails\":[{\"detailDescription\":\"ASDFAS\",\"detailQuantity\":\"1\",\"detailCustomLabel\":\"ASDFAS\",\"detailWorth\":\"30.00\"}],\"area\":\"\",\"ae_code\":\"SFC1QXXXX012300007\"}]}"
+    ]
+  },
+  "get_time_fee": {
+    "title": "Order cost information in acquired time period-Soap (getFeeByTime)",
+    "source": "https://www.sfcservice.com/webservice/lang/en#get_time_fee",
+    "notes": "Order cost information in acquired time period-Soap (getFeeByTime) Request parameter： PHP request example Return parameters： PHP return sample",
+    "tables": [
+      [
+        [
+          "Field",
+          "Field type",
+          "Required or not",
+          "Field description"
+        ],
+        [
+          "HeaderRequest",
+          "array",
+          "required",
+          "See Interface requests required parameters"
+        ],
+        [
+          "startime",
+          "string",
+          "required",
+          "Start Time Y-m-d H:i:s"
+        ],
+        [
+          "endtime",
+          "string",
+          "required",
+          "End Time Y-m-d H:i:s"
+        ],
+        [
+          "page",
+          "string",
+          "option",
+          "page number, 500 records per page"
+        ]
+      ],
+      [
+        [
+          "Field",
+          "Field Type",
+          "Field description"
+        ],
+        [
+          "ask",
+          "string",
+          "The result of editing orders: Success、Error"
+        ],
+        [
+          "sysTime",
+          "string",
+          "Operation Time"
+        ],
+        [
+          "msg",
+          "string",
+          "Success message or failure reason"
+        ],
+        [
+          "page",
+          "string",
+          "Page"
+        ],
+        [
+          "count",
+          "string",
+          "Total records"
+        ],
+        [
+          "data",
+          "array",
+          "order cost details, see data below"
+        ]
+      ],
+      [
+        [
+          "data"
+        ],
+        [
+          "Field",
+          "Field Type",
+          "Field description"
+        ],
+        [
+          "uniqueCode",
+          "string",
+          ""
+        ],
+        [
+          "orderCode",
+          "string",
+          "Order Number"
+        ],
+        [
+          "baseFee",
+          "string",
+          "Basic Fee"
+        ],
+        [
+          "regFee",
+          "string",
+          ""
+        ],
+        [
+          "dealFee",
+          "string",
+          "Handling Fee"
+        ],
+        [
+          "insurance",
+          "string",
+          ""
+        ],
+        [
+          "totalFee",
+          "string",
+          "Total Cost"
+        ],
+        [
+          "currencyCode",
+          "string",
+          "Currency"
+        ],
+        [
+          "countWeight",
+          "string",
+          "Billable weight"
+        ],
+        [
+          "realWeight",
+          "string",
+          "Real Weight"
+        ],
+        [
+          "userUploadWeight",
+          "string",
+          "User Upload Weight"
+        ],
+        [
+          "chargebackTime",
+          "string",
+          ""
+        ],
+        [
+          "chargebackWorkDay",
+          "string",
+          ""
+        ],
+        [
+          "subShipType",
+          "string",
+          "Sub-shipping Channel"
+        ],
+        [
+          "waybillCode",
+          "string",
+          "Waybill Number"
+        ],
+        [
+          "discount",
+          "string",
+          ""
+        ],
+        [
+          "originBaseFee",
+          "string",
+          "Standard freight (base freight before discount)"
+        ],
+        [
+          "originAddons",
+          "string",
+          ""
+        ],
+        [
+          "stDealFee",
+          "string",
+          ""
+        ],
+        [
+          "stRegFee",
+          "string",
+          ""
+        ],
+        [
+          "waybillStatus",
+          "string",
+          ""
+        ]
+      ]
+    ],
+    "examples": [
+      "//php sample\nheader('content-type:text/html;charset=utf-8');\ntry{\n\t$client = new SoapClient('https://www.sfcservice.com/ishipsvc/web-service?wsdl');\n\t$parameter = array (\n\t\t\t//Fixed Required parameter for each interface: HeaderRequest\n\t\t\t'HeaderRequest' => array (\n\t\t\t\t\t'appKey' => 'Provide the key to user key',\n\t\t\t\t\t'token' => 'Provide the token to user token',\n\t\t\t\t\t'userId' => 'User code'\n\t\t\t),\n\t\t\t\n\t\t\t//The name and type of the following request parameters will varies according to the request interface, and there will be multiple request parameters\n\t\t\t'startime'=>'2019-08-01 00:00:00',//Start time:Y-m-d H:i:s\n\t\t\t'endtime'=>'2019-08-07 00:00:00',//End time: Y-m-d H:i:s\n\t\t\t'page'=>'1',\t//Optional\n\t);\n\t\n\t//The method name of request interface\n\t$result = $client->getFeeByTime($parameter);\n\n\tprint_r($result);\n\t\n}catch(SoapFault $e){\n\techo $e->getMessage();\n}",
+      "apiName=getFeeByTime&parameter={\"HeaderRequest\":{\"appKey\":\"\",\"token\":\"\",\"userId\":\"\"},\"startime\":\"2020-08-01 00:00:00\",\"endtime\":\"2020-08-06 00:00:00\",\"page\":\"1\"}",
+      "{\"ask\":\"Success\",\"sysTime\":\"2020-12-30 10:17:35\",\"page\":\"1\",\"count\":\"4\",\"msg\":\"Success\",\"data\":[{\"uniqueCode\":\"SFC1QXXXX007290010-AXXXX2020080301\",\"orderCode\":\"SFC1QXXXX007290010\",\"baseFee\":\"1010.00\",\"regFee\":\"0.00\",\"dealFee\":\"20.00\",\"insurance\":\"0.00\",\"totalFee\":\"1030.00\",\"countWeight\":\"1.000\",\"currencyCode\":\"RMB\",\"chargebackTime\":\"2020-08-03 13:44:58\",\"chargebackWorkDay\":\"2020-08-03\",\"shipTypeCode\":\"EUEXP5DH\",\"subShipType\":\"EUEXP5DH-DPD\",\"waybillCode\":\"AXXXX2020080301\",\"discount\":\"1.0000\",\"stDealFee\":\"0.00\",\"stRegFee\":\"0.00\",\"originBaseFee\":\"1000.00\",\"originAddons\":\"0.00\",\"feeWeight\":\"1.000\",\"vat\":null,\"tariff\":null,\"waybillStatus\":\"1\",\"customerOrderNo\":\"\",\"otherFees\":[]},{\"uniqueCode\":\"SFC1QXXXX007290002-AXXXX2020080302\",\"orderCode\":\"SFC1QXXXX007290002\",\"baseFee\":\"1400.00\",\"regFee\":\"0.00\",\"dealFee\":\"20.00\",\"insurance\":\"0.00\",\"totalFee\":\"1420.00\",\"countWeight\":\"40.000\",\"currencyCode\":\"RMB\",\"chargebackTime\":\"2020-08-03 14:26:32\",\"chargebackWorkDay\":\"2020-08-03\",\"shipTypeCode\":\"EUEXP5\",\"subShipType\":\"EUEXP5-DPD\",\"waybillCode\":\"AXXXX2020080302\",\"discount\":\"1.0000\",\"stDealFee\":\"0.00\",\"stRegFee\":\"0.00\",\"originBaseFee\":\"1000.00\",\"originAddons\":\"0.00\",\"feeWeight\":\"40.000\",\"vat\":null,\"tariff\":null,\"waybillStatus\":\"1\",\"customerOrderNo\":\"\",\"otherFees\":[]}]}"
+    ]
+  },
+  "get_track": {
+    "title": "Get order tracking information-HTTPS (getTrack)",
+    "source": "https://www.sfcservice.com/webservice/lang/en#get_track",
+    "notes": "Get order tracking information-HTTPS (getTrack) ﻿ URL:https://tracking.sfcservice.com/tracking/track-api/get-track Request parameter： PHP request sample Return parameter：The return value is in json format PHP return sample",
+    "tables": [
+      [
+        [
+          "Field",
+          "Field type",
+          "Required or not",
+          "Field description"
+        ],
+        [
+          "data",
+          "json",
+          "required",
+          "The array of order tracking numbers converte to json(see request demo,Maximum of 40 orders per request)"
+        ],
+        [
+          "client",
+          "string",
+          "option",
+          "client"
+        ]
+      ],
+      [
+        [
+          "Field",
+          "Field Type",
+          "Field description"
+        ],
+        [
+          "code",
+          "int",
+          "0 is for successful request, others for failed"
+        ],
+        [
+          "data",
+          "array",
+          "Tracking information"
+        ]
+      ],
+      [
+        [
+          "data"
+        ],
+        [
+          "Field",
+          "Field Type",
+          "Field description"
+        ],
+        [
+          "number",
+          "string",
+          "Request Number"
+        ],
+        [
+          "customer_order_code",
+          "string",
+          "Order Number"
+        ],
+        [
+          "ship_type",
+          "string",
+          "Channel Code"
+        ],
+        [
+          "destination",
+          "string",
+          "Destination Country"
+        ],
+        [
+          "status",
+          "string",
+          "Order status(1.In Transit;2.Expired;3. Delivered;4.Return Completed;5.Awaiting Collection)"
+        ],
+        [
+          "track",
+          "array",
+          "Specific information of each order number"
+        ]
+      ],
+      [
+        [
+          "track"
+        ],
+        [
+          "Field",
+          "Field Type",
+          "Field description"
+        ],
+        [
+          "change_date",
+          "string",
+          "Tracking Time"
+        ],
+        [
+          "ti_note",
+          "string",
+          "Tracking Information"
+        ],
+        [
+          "ti_address",
+          "string",
+          "Address"
+        ]
+      ]
+    ],
+    "examples": [
+      "$curl = curl_init();\n\n$track_num_arr = array('UWQ817779901000930307', 'LO971629672CN');\n$data = json_encode($track_num_arr);\n$client = 'sfc';\ncurl_setopt_array($curl, array(\n\n    CURLOPT_URL => \"https://tracking.sfcservice.com/tracking/track-api/get-track?data=$data&client=$client\",\n    CURLOPT_RETURNTRANSFER => true,\n    CURLOPT_ENCODING => \"\",\n    CURLOPT_MAXREDIRS => 10,\n    CURLOPT_TIMEOUT => 30,\n    CURLOPT_HTTP_VERSION => CURL_HTTP_VERSION_1_1,\n    CURLOPT_CUSTOMREQUEST => \"GET\",\n    CURLOPT_HTTPHEADER => array(\n        \"cache-control: no-cache\",\n    ),\n));\n\n$response = curl_exec($curl);\n$err = curl_error($curl);\n\ncurl_close($curl);\n\nif ($err) {\n    echo \"cURL Error #:\" . $err;\n} else {\n    echo $response;\n}"
+    ]
+  },
+  "search_provider_by_code": {
+    "title": "Search carrier provider by code-HTTPS",
+    "source": "https://www.sfcservice.com/webservice/lang/en#search_provider_by_code",
+    "notes": "Search carrier provider by code-HTTPS URL:https://tracking.sfcservice.com/api/ship-code-config/search-provider-by-code Description: Locate the order by AE code / tracking number, then match a unique carrier provider config by order country + tracking number rules Method: GET / POST, Format: JSON Request parameter： Matching logic： PHP request sample Return parameter：The return value is in json format Error code： Notes：",
+    "tables": [
+      [
+        [
+          "Field",
+          "Field type",
+          "Required or not",
+          "Field description"
+        ],
+        [
+          "code",
+          "string",
+          "required",
+          "Query number"
+        ],
+        [
+          "code_type",
+          "number",
+          "option",
+          "Number type: 1=AE code (ae_code, default); 2=tracking number (tracking_number); default is 1, values other than 1/2 are treated as 1"
+        ]
+      ],
+      [
+        [
+          "Step",
+          "Description"
+        ],
+        [
+          "1",
+          "Find order by code + code_type (take the latest by send_date)"
+        ],
+        [
+          "2",
+          "Get order ship_type, sub_ship_type, country_id, tracking number"
+        ],
+        [
+          "3",
+          "Query carrier provider configs under the channel with is_show=1"
+        ],
+        [
+          "4",
+          "Match one unique record by priority: ①country+rule → ②_+rule → ③country+_ → ④_+_ (empty country_ids means all countries; empty rule means all tracking numbers; non-empty rule matches tracking number prefix, multiple rules separated by semicolon)"
+        ],
+        [
+          "5",
+          "Info returns at most 1 item; empty array if no match"
+        ]
+      ],
+      [
+        [
+          "Field",
+          "Field Type",
+          "Field description"
+        ],
+        [
+          "code",
+          "string",
+          "Business status code: 000000=success; 000001=failure"
+        ],
+        [
+          "message",
+          "string",
+          "Message"
+        ],
+        [
+          "data",
+          "object/string",
+          "Object on success; may be empty string \"\" on failure"
+        ]
+      ],
+      [
+        [
+          "data"
+        ],
+        [
+          "Field",
+          "Field Type",
+          "Field description"
+        ],
+        [
+          "Info",
+          "array",
+          "Carrier provider configuration list (0 or 1 item)"
+        ],
+        [
+          "total",
+          "number",
+          "Count (0 or 1)"
+        ]
+      ],
+      [
+        [
+          "Info"
+        ],
+        [
+          "Field",
+          "Field Type",
+          "Field description"
+        ],
+        [
+          "id",
+          "string",
+          "Carrier provider config primary key ID"
+        ],
+        [
+          "ship_type_code",
+          "string",
+          "Shipping type (main channel)"
+        ],
+        [
+          "sub_ship_type",
+          "string",
+          "Sub shipping type (sub channel)"
+        ],
+        [
+          "provider",
+          "string",
+          "Last-mile carrier name"
+        ],
+        [
+          "country_ids",
+          "array",
+          "Applicable country ID list, e.g. [\"115\"]"
+        ],
+        [
+          "countrys_cn",
+          "string",
+          "Applicable country names in Chinese, separated by commas"
+        ],
+        [
+          "phone",
+          "string",
+          "Contact phone"
+        ],
+        [
+          "web",
+          "string",
+          "Official website / tracking URL"
+        ],
+        [
+          "maintenance_specialist",
+          "string",
+          "Maintenance specialist"
+        ],
+        [
+          "is_show",
+          "string",
+          "Whether to show: 1=show"
+        ],
+        [
+          "rule",
+          "string",
+          "Rule"
+        ],
+        [
+          "create_date",
+          "string",
+          "Create time, format: YYYY-MM-DD HH:mm:ss"
+        ]
+      ],
+      [
+        [
+          "code",
+          "message",
+          "Description"
+        ],
+        [
+          "000000",
+          "(empty) or \"没有数据!\"",
+          "Request processed successfully"
+        ],
+        [
+          "000001",
+          "参数 code 不能为空",
+          "Missing required parameter code"
+        ],
+        [
+          "000001",
+          "未找到订单",
+          "No order matched by the number"
+        ],
+        [
+          "000001",
+          "订单渠道信息不完整",
+          "Order exists but channel fields are missing"
+        ]
+      ],
+      [
+        [
+          "Description"
+        ],
+        [
+          "At most 1 carrier provider config is returned per order"
+        ],
+        [
+          "Query by order number (orders_code) is no longer supported"
+        ],
+        [
+          "Do not insert spaces in the middle of the URL path"
+        ],
+        [
+          "Pass the exact complete code without extra spaces"
+        ],
+        [
+          "Recommend checking code == \"000000\" for business success, then check data.total / data.Info for whether config data exists"
+        ]
+      ]
+    ],
+    "examples": [
+      "$curl = curl_init();\n\n$code = 'SFCAA0117210538YQ';\n$code_type = 1; // 1=AE code (default); 2=tracking number\ncurl_setopt_array($curl, array(\n\n    CURLOPT_URL => \"https://tracking.sfcservice.com/api/ship-code-config/search-provider-by-code?code=$code&code_type=$code_type\",\n    CURLOPT_RETURNTRANSFER => true,\n    CURLOPT_ENCODING => \"\",\n    CURLOPT_MAXREDIRS => 10,\n    CURLOPT_TIMEOUT => 30,\n    CURLOPT_HTTP_VERSION => CURL_HTTP_VERSION_1_1,\n    CURLOPT_CUSTOMREQUEST => \"GET\",\n    CURLOPT_HTTPHEADER => array(\n        \"cache-control: no-cache\",\n    ),\n));\n\n$response = curl_exec($curl);\n$err = curl_error($curl);\n\ncurl_close($curl);\n\nif ($err) {\n    echo \"cURL Error #:\" . $err;\n} else {\n    echo $response;\n}"
+    ]
+  },
+  "add_express": {
+    "title": "Create domestic express ASN-Soap (createExpressWaybill)",
+    "source": "https://www.sfcservice.com/webservice/lang/en#add_express",
+    "notes": "Create domestic express ASN-Soap (createExpressWaybill) Request parameter： PHP request sample Return sample： PHP return sample",
+    "tables": [
+      [
+        [
+          "Field",
+          "Field type",
+          "Required or not",
+          "Field description"
+        ],
+        [
+          "HeaderRequest",
+          "array",
+          "required",
+          "See Interface requests required parameters"
+        ],
+        [
+          "data",
+          "array",
+          "required",
+          "See data below"
+        ]
+      ],
+      [
+        [
+          "data"
+        ],
+        [
+          "Field",
+          "Field type",
+          "Required or not",
+          "Field description"
+        ],
+        [
+          "company_name",
+          "string",
+          "required",
+          "Express Company"
+        ],
+        [
+          "package_id",
+          "string",
+          "required",
+          "Express Tracking No"
+        ],
+        [
+          "sfc_number",
+          "int",
+          "required",
+          "SFC Package Quantity"
+        ],
+        [
+          "receipt_number",
+          "string",
+          "option",
+          "Quantity of Domestic Express Deliveries"
+        ],
+        [
+          "receipt_weight",
+          "string",
+          "option",
+          "Weight of Domestic Express Deliveries KG"
+        ],
+        [
+          "user_remark",
+          "string",
+          "option",
+          "Note"
+        ]
+      ],
+      [
+        [
+          "obj"
+        ],
+        [
+          "Field",
+          "Field Type",
+          "Field description"
+        ],
+        [
+          "status",
+          "int",
+          "Interface status: 0 is failure, 1 success"
+        ],
+        [
+          "msg",
+          "string",
+          "Interface success description/failure reason"
+        ]
+      ]
+    ],
+    "examples": [
+      "//php sample\nheader('content-type:text/html;charset=utf-8');\ntry{\n\t$client = new SoapClient('https://www.sfcservice.com/ishipsvc/web-service?wsdl');\n\t$parameter = array (\n\t\t\t//Fixed Required parameter for each interface: HeaderRequest\n\t\t\t'HeaderRequest' => array (\n\t\t\t\t\t'appKey' => 'Provide the key to user key',\n\t\t\t\t\t'token' => 'Provide the token to user token',\n\t\t\t\t\t'userId' => 'User code'\n\t\t\t),\n\t\t\t\n\t\t\t//The names and types of the following request parameters will be different based on the request interface, and there will be multiple request parameters\n\t\t\t'data' => array (\n\t\t\t\t'company_name' => 'xxx物流有限公司',\t//Express Company\n\t\t\t\t'package_id' => '1234567890',\t\t//Express Tracking No\n\t\t\t\t'sfc_number' => '2',\t\t\t\t\t//SFC Package Quantity\n\t\t\t\t'receipt_number' => '',\t\t\t\t//Quantity of Domestic Express Deliveries\n\t\t\t\t'receipt_weight' => '2.15',\t\t\t//Weight of Domestic Express Deliveries\n\t\t\t\t'user_remark' => '测试新建国内快递交货单',//Note\n\t\t\t)\n\t);\n\t\n\t//The method name of request interface\n\t$result = $client->createExpressWaybill($parameter);\n\n\tprint_r($result);\n\t\n}catch(SoapFault $e){\n\techo $e->getMessage();\n}",
+      "apiName=createExpressWaybill&parameter={\"HeaderRequest\":{\"appKey\":\"\",\"token\":\"\",\"userId\":\"\"},\"data\":{\"company_name\":\"xxx物流有限公司\",\"package_id\":\"1234567890\",\"sfc_number\":\"2\",\"receipt_number\":\"\",\"receipt_weight\":\"2.15\",\"user_remark\":\"测试新建国内快递交货单\"}}",
+      "{\"status\":\"1\",\"msg\":\"Tracking No. 1234567890 creating is successfully\"}"
+    ]
+  },
+  "proof_delivery": {
+    "title": "Get Proof of Delivery-HTTPS",
+    "source": "https://www.sfcservice.com/webservice/lang/cn#proof_delivery",
+    "notes": "获取发货证明及签收证明-HTTPS 请求参数： PHP请求示例 返回参数：",
+    "tables": [
+      [
+        [
+          "字段",
+          "字段类型",
+          "是否必填",
+          "字段描述"
+        ],
+        [
+          "parameter",
+          "array",
+          "required",
+          "json数据"
+        ],
+        [
+          "apiName",
+          "string",
+          "required",
+          "getProofDelivery"
+        ]
+      ],
+      [
+        [
+          "字段",
+          "字段类型",
+          "是否必填",
+          "字段描述"
+        ],
+        [
+          "HeaderRequest",
+          "array",
+          "required",
+          "查看 头部参数(HeaderRequest)"
+        ],
+        [
+          "orderCode",
+          "string",
+          "required",
+          "SFC的订单号"
+        ]
+      ],
+      [
+        [
+          "字段",
+          "字段类型",
+          "字段描述"
+        ],
+        [
+          "OrderCode",
+          "string",
+          "SFC订单号"
+        ],
+        [
+          "code",
+          "int",
+          "接口状态：200成功，500失败"
+        ],
+        [
+          "ShippingCertificate",
+          "string",
+          "发货证明,PDF"
+        ],
+        [
+          "dateOfDispatch",
+          "string",
+          "发货日期（自然日），格式 YYYY-MM-DD，无发货日期时为空字符串"
+        ],
+        [
+          "Signature",
+          "string",
+          "电子签名/签收图片,图片"
+        ]
+      ]
+    ],
+    "examples": [
+      "$data = array(\n    'apiName' => 'getProofDelivery', // 这里替换为你的 apiName\n    'parameter' => json_encode(array(\n        'HeaderRequest'=>array(\n            'appKey' => 'SFC 提供给用户的密钥 key',\n            'token' => 'SFC 提供给用户的密钥 token',\n            'userId' => '用户 code'\n        ),\n        'orderCode'=>'SFC的订单号'\n    ))\n);\n$curl = curl_init();\ncurl_setopt_array($curl, array(\n    CURLOPT_URL => 'https://www.sfcservice.com/ishipsvc/http-api',\n    CURLOPT_CUSTOMREQUEST => 'POST',\n    CURLOPT_POSTFIELDS => http_build_query($data),\n    CURLOPT_HTTPHEADER => array(\n        'Content-Type: application/x-www-form-urlencoded',\n    ),\n));\n$response = curl_exec($curl);\ncurl_close($curl);\necho $response;"
+    ]
+  },
+  "upload_tracking_and_label": {
+    "title": "Upload Tracking Number and Label-HTTPS",
+    "source": "https://www.sfcservice.com/webservice/lang/cn#upload_tracking_and_label",
+    "notes": "跟踪号和面单上传-HTTPS 请求参数： PHP请求示例 返回参数：",
+    "tables": [
+      [
+        [
+          "字段",
+          "字段类型",
+          "是否必填",
+          "字段描述"
+        ],
+        [
+          "parameter",
+          "array",
+          "required",
+          "json数据"
+        ],
+        [
+          "apiName",
+          "string",
+          "required",
+          "uploadTrackingAndLabel"
+        ]
+      ],
+      [
+        [
+          "字段",
+          "字段类型",
+          "是否必填",
+          "字段描述"
+        ],
+        [
+          "HeaderRequest",
+          "array",
+          "required",
+          "查看 头部参数(HeaderRequest)"
+        ],
+        [
+          "orderCode",
+          "string",
+          "required",
+          "SFC的订单号"
+        ],
+        [
+          "trackingNumber",
+          "string",
+          "required",
+          "末端单号"
+        ],
+        [
+          "labelUrl",
+          "string",
+          "required",
+          "末端面单"
+        ]
+      ],
+      [
+        [
+          "字段",
+          "字段类型",
+          "字段描述"
+        ],
+        [
+          "status",
+          "int",
+          "结果状态:true成功,false失败"
+        ],
+        [
+          "message",
+          "string",
+          "成功提示语或失败原因"
+        ]
+      ]
+    ],
+    "examples": [
+      "$data = array(\n    'apiName' => 'uploadTrackingAndLabel', // 这里替换为你的 apiName\n    'parameter' => json_encode(array(\n        'HeaderRequest'=>array(\n            'appKey' => 'SFC 提供给用户的密钥 key',\n            'token' => 'SFC 提供给用户的密钥 token',\n            'userId' => '用户 code'\n        ),\n        'orderCode'=>'SFC的订单号'\n        'trackingNumber'=>'末端单号'\n        'labelUrl'=>'末端面单'\n    ))\n);\n$curl = curl_init();\ncurl_setopt_array($curl, array(\n    CURLOPT_URL => 'https://www.sfcservice.com/ishipsvc/http-api',\n    CURLOPT_CUSTOMREQUEST => 'POST',\n    CURLOPT_POSTFIELDS => http_build_query($data),\n    CURLOPT_HTTPHEADER => array(\n        'Content-Type: application/x-www-form-urlencoded',\n    ),\n));\n$response = curl_exec($curl);\ncurl_close($curl);\necho $response;"
+    ]
+  },
+  "get_reissue_fee": {
+    "title": "Get reissue fee-HTTPS",
+    "source": "https://www.sfcservice.com/webservice/lang/en#get_reissue_fee",
+    "notes": "Get reissue fee-HTTPS Required parameters： PHP Request example Return parameter：",
+    "tables": [
+      [
+        [
+          "Field",
+          "Field type",
+          "Required or not",
+          "Field description"
+        ],
+        [
+          "parameter",
+          "array",
+          "required",
+          "json data"
+        ],
+        [
+          "apiName",
+          "string",
+          "required",
+          "getReissueFee"
+        ]
+      ],
+      [
+        [
+          "HeaderRequest",
+          "array",
+          "required",
+          "See Interface requests required parameters"
+        ],
+        [
+          "reissueFeeRequestInfo",
+          "array",
+          "required",
+          "Reissue fee request info"
+        ]
+      ],
+      [
+        [
+          "reissueFeeRequestInfo"
+        ],
+        [
+          "Field",
+          "Field type",
+          "Required or not",
+          "Field description"
+        ],
+        [
+          "orderCode",
+          "string",
+          "required",
+          "Reissue order code"
+        ]
+      ],
+      [
+        [
+          "Field",
+          "Field Type",
+          "Field description"
+        ],
+        [
+          "ask",
+          "string",
+          "\"Success\" is returned when the interface request succeeds, and \"Error\" is returned when fails"
+        ],
+        [
+          "sysTime",
+          "string",
+          "Request time"
+        ],
+        [
+          "orderCode",
+          "string",
+          "Reissue order code"
+        ],
+        [
+          "msg",
+          "string",
+          "\"Success\" when request succeeds, failure reason when fails"
+        ],
+        [
+          "data",
+          "array",
+          "Reissue fee info, not returned when request fails"
+        ]
+      ],
+      [
+        [
+          "data"
+        ],
+        [
+          "Field",
+          "Field Type",
+          "Field description"
+        ],
+        [
+          "total",
+          "float",
+          "Reissue total fee"
+        ]
+      ]
+    ],
+    "examples": [
+      "$data = array(\n    'apiName' => 'getReissueFee',\n    'parameter' => json_encode(array(\n        'HeaderRequest'=>array(\n            'appKey' => 'Provide the key to user key',\n            'token' => 'Provide the token to user token',\n            'userId' => 'User code'\n        ),\n        'reissueFeeRequestInfo'=>array(\n            \"orderCode\" => \"Reissue order code\"\n        ),\n    ))\n);\n$curl = curl_init();\ncurl_setopt_array($curl, array(\n    CURLOPT_URL => 'https://www.sfcservice.com/ishipsvc/http-api',\n    CURLOPT_CUSTOMREQUEST => 'POST',\n    CURLOPT_POSTFIELDS => http_build_query($data),\n    CURLOPT_HTTPHEADER => array(\n        'Content-Type: application/x-www-form-urlencoded',\n    ),\n));\n$response = curl_exec($curl);\ncurl_close($curl);\necho $response;"
+    ]
+  },
+  "get_order_problem_info": {
+    "title": "Get order problem info-HTTPS",
+    "source": "https://www.sfcservice.com/webservice/lang/en#get_order_problem_info",
+    "notes": "Get order problem info-HTTPS Required parameters： PHP Request example Return parameter：",
+    "tables": [
+      [
+        [
+          "Field",
+          "Field type",
+          "Required or not",
+          "Field description"
+        ],
+        [
+          "parameter",
+          "array",
+          "required",
+          "json data"
+        ],
+        [
+          "apiName",
+          "string",
+          "required",
+          "getOrderProblemInfo"
+        ]
+      ],
+      [
+        [
+          "HeaderRequest",
+          "array",
+          "required",
+          "See Interface requests required parameters"
+        ],
+        [
+          "problemInfoRequestInfo",
+          "array",
+          "required",
+          "Problem info request params"
+        ]
+      ],
+      [
+        [
+          "problemInfoRequestInfo"
+        ],
+        [
+          "Field",
+          "Field type",
+          "Required or not",
+          "Field description"
+        ],
+        [
+          "orderCode",
+          "string",
+          "required",
+          "Order code"
+        ]
+      ],
+      [
+        [
+          "Field",
+          "Field Type",
+          "Field description"
+        ],
+        [
+          "ask",
+          "string",
+          "\"Success\" is returned when the interface request succeeds, and \"Error\" is returned when fails"
+        ],
+        [
+          "sysTime",
+          "string",
+          "Request time"
+        ],
+        [
+          "orderCode",
+          "string",
+          "Order code"
+        ],
+        [
+          "msg",
+          "string",
+          "\"Success\" when request succeeds, failure reason when fails"
+        ],
+        [
+          "data",
+          "array",
+          "Problem info list, not returned when request fails"
+        ]
+      ],
+      [
+        [
+          "data (array, each problem record contains the following fields)"
+        ],
+        [
+          "Field",
+          "Field Type",
+          "Field description"
+        ],
+        [
+          "orderCode",
+          "string",
+          "Order code"
+        ],
+        [
+          "aeOrderNo",
+          "string",
+          "AE order number"
+        ],
+        [
+          "customerRefNo",
+          "string",
+          "Customer reference number"
+        ],
+        [
+          "transportType",
+          "string",
+          "Transport type"
+        ],
+        [
+          "country",
+          "string",
+          "Destination country"
+        ],
+        [
+          "packageType",
+          "string",
+          "Carton / Mail bag"
+        ],
+        [
+          "customerForecastWeight",
+          "string",
+          "Customer forecast weight (kg)"
+        ],
+        [
+          "lengthSFC",
+          "string",
+          "Length (SFC), unit cm"
+        ],
+        [
+          "widthSFC",
+          "string",
+          "Width (SFC), unit cm"
+        ],
+        [
+          "heightSFC",
+          "string",
+          "Height (SFC), unit cm"
+        ],
+        [
+          "actualWeight",
+          "string",
+          "Actual weight (kg)"
+        ],
+        [
+          "volumeWeightSFC",
+          "string",
+          "Volume weight (SFC)(kg)"
+        ],
+        [
+          "billingWeight",
+          "string",
+          "Billing weight (kg)"
+        ],
+        [
+          "estimatedFreight",
+          "string",
+          "Estimated freight"
+        ],
+        [
+          "additionalFee",
+          "string",
+          "Additional fee"
+        ],
+        [
+          "otherFee",
+          "string",
+          "Other fee"
+        ],
+        [
+          "preBillTotalFee",
+          "string",
+          "Pre-bill total fee"
+        ],
+        [
+          "problemType",
+          "string",
+          "Problem type"
+        ],
+        [
+          "problemRemark",
+          "string",
+          "Problem remark"
+        ],
+        [
+          "replyInfo",
+          "string",
+          "Reply info"
+        ],
+        [
+          "createTime",
+          "string",
+          "Create time, e.g. 2026/7/21 19:19"
+        ]
+      ]
+    ],
+    "examples": [
+      "$data = array(\n    'apiName' => 'getOrderProblemInfo',\n    'parameter' => json_encode(array(\n        'HeaderRequest'=>array(\n            'appKey' => 'Provide the key to user key',\n            'token' => 'Provide the token to user token',\n            'userId' => 'User code'\n        ),\n        'problemInfoRequestInfo'=>array(\n            \"orderCode\" => \"order code\"\n        ),\n    ))\n);\n$curl = curl_init();\ncurl_setopt_array($curl, array(\n    CURLOPT_URL => 'https://www.sfcservice.com/ishipsvc/http-api',\n    CURLOPT_CUSTOMREQUEST => 'POST',\n    CURLOPT_POSTFIELDS => http_build_query($data),\n    CURLOPT_HTTPHEADER => array(\n        'Content-Type: application/x-www-form-urlencoded',\n    ),\n));\n$response = curl_exec($curl);\ncurl_close($curl);\necho $response;"
+    ]
+  },
+  "add_pickup_bill": {
+    "title": "Add pickup bill-HTTPS",
+    "source": "https://www.sfcservice.com/webservice/lang/en#add_pickup_bill",
+    "notes": "Add pickup bill-HTTPS Required parameters： PHP Request example Return parameters：",
+    "tables": [
+      [
+        [
+          "Field",
+          "Field type",
+          "Required or not",
+          "Field description"
+        ],
+        [
+          "parameter",
+          "array",
+          "required",
+          "json data"
+        ],
+        [
+          "apiName",
+          "string",
+          "required",
+          "addPickupBill"
+        ]
+      ],
+      [
+        [
+          "HeaderRequest",
+          "array",
+          "required",
+          "See Interface requests required parameters"
+        ],
+        [
+          "pickupBillRequestInfo",
+          "array",
+          "required",
+          "Pickup bill request params"
+        ]
+      ],
+      [
+        [
+          "pickupBillRequestInfo"
+        ],
+        [
+          "Field",
+          "Field type",
+          "Required or not",
+          "Field description"
+        ],
+        [
+          "recipientState",
+          "string",
+          "required",
+          "Pickup state/province. e.g. \"Guangdong\""
+        ],
+        [
+          "recipientCity",
+          "string",
+          "required",
+          "Pickup city. e.g. \"Shenzhen\""
+        ],
+        [
+          "recipientDistrict",
+          "string",
+          "required",
+          "Pickup district. e.g. \"Nanshan District\""
+        ],
+        [
+          "recipientAddress",
+          "string",
+          "required",
+          "Pickup address, e.g. \"Room 3904, Shenzhen Bay Venture Investment Bldg., No.25 Haitian 2nd Rd., Binhai Community, Yuehai Subdistrict\""
+        ],
+        [
+          "recipientName",
+          "string",
+          "required",
+          "Pickup contact name"
+        ],
+        [
+          "recipientPhone",
+          "string",
+          "required",
+          "Pickup phone"
+        ],
+        [
+          "recipientBackupPhone",
+          "string",
+          "option",
+          "Pickup backup phone"
+        ],
+        [
+          "goodsNumber",
+          "int",
+          "required",
+          "Number of packages, int"
+        ],
+        [
+          "goodsWeight",
+          "decimal",
+          "required",
+          "Package weight KG, two decimals"
+        ],
+        [
+          "goodsDescription",
+          "string",
+          "option",
+          "Pickup/cargo description (for the pickup driver)"
+        ],
+        [
+          "pickupDate",
+          "string",
+          "required",
+          "Pickup date, format: yyyy-MM-dd, e.g. \"2019-08-13\""
+        ],
+        [
+          "pickupType",
+          "int",
+          "required",
+          "Pickup type, 0=single pickup(default), 1=fixed pickup"
+        ]
+      ],
+      [
+        [
+          "Field",
+          "Field type",
+          "Field description"
+        ],
+        [
+          "ask",
+          "string",
+          "Returns 'Success' on success, 'Error' on failure"
+        ],
+        [
+          "sysTime",
+          "string",
+          "Request time"
+        ],
+        [
+          "customerOrderNo",
+          "string",
+          "Pickup order number"
+        ],
+        [
+          "operatingTime",
+          "string",
+          "Operating time"
+        ],
+        [
+          "Status",
+          "string",
+          "Y=add success, N=add failed"
+        ],
+        [
+          "note",
+          "string",
+          "Success/failure reason"
+        ]
+      ]
+    ],
+    "examples": [
+      "$data = array(\n    'apiName' => 'addPickupBill', // replace with your apiName\n    'parameter' => json_encode(array(\n        'HeaderRequest'=>array(\n            'appKey' => 'SFC provided key',\n            'token' => 'SFC provided token',\n            'userId' => 'user code'\n        ),\n        'pickupBillRequestInfo'=>array(\n            \"recipientState\" => \"Guangdong\",\n            \"recipientCity\" => \"Shenzhen\",\n            \"recipientDistrict\" => \"Nanshan District\",\n            \"recipientAddress\" => \"Room 3904, Shenzhen Bay Venture Investment Bldg.\",\n            \"recipientName\" => \"contact name\",\n            \"recipientPhone\" => \"phone\",\n            \"recipientBackupPhone\" => \"backup phone\",\n            \"goodsNumber\" => 1,\n            \"goodsWeight\" => 1.00,\n            \"goodsDescription\" => \"cargo description\",\n            \"pickupDate\" => \"2019-08-13\",\n            \"pickupType\" => 0\n        ),\n    ))\n);\n$curl = curl_init();\ncurl_setopt_array($curl, array(\n    CURLOPT_URL => 'https://www.sfcservice.com/ishipsvc/http-api',\n    CURLOPT_CUSTOMREQUEST => 'POST',\n    CURLOPT_POSTFIELDS => http_build_query($data),\n    CURLOPT_HTTPHEADER => array(\n        'Content-Type: application/x-www-form-urlencoded',\n    ),\n));\n$response = curl_exec($curl);\ncurl_close($curl);\necho $response;"
+    ]
+  }
+}

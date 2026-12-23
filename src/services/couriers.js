@@ -2,7 +2,9 @@
 // Proprietary and confidential. See LICENSE.
 'use strict';
 /**
- * International couriers.
+ * International couriers. Every shipment is door to door and DDP (delivered duty paid): Kinan's prices already include
+ * import duty and tax (landed.js), so a rate is offered only when the carrier bills duties to Kinan, or the tax was
+ * prepaid at sale (EU IOSS / UK VAT, see ship/ddp.js) — never one where the customer could be asked to pay on delivery.
  *  - Tracking links for common carriers (customers tap to follow their parcel).
  *  - Live rates and labels from DHL Express (MyDHL API) and Aramex (Shipping API v2) when their
  *    credentials are set. Field names follow the public API references; marked VERIFY where the
@@ -10,6 +12,8 @@
  */
 const { config } = require('../config');
 const { httpError } = require('../auth');
+const catalog = require('./carriers/catalog');
+const easypost = require('./carriers/easypost');
 
 const e = process.env;
 const money = (n) => Math.round(Number(n) * 100) / 100;
@@ -30,7 +34,13 @@ const CARRIERS = [
 const carrierKey = (name) => (CARRIERS.find(([k, label, re]) => k === name || label === name || re.test(String(name || ''))) || CARRIERS[CARRIERS.length - 1])[0];
 function trackingUrl(carrier, number) {
   if (!number) return null;
-  const c = CARRIERS.find(([k]) => k === carrierKey(carrier));
+  const k = carrierKey(carrier);
+  if (k === 'other') { // the global directory knows many more carriers (Royal Mail, USPS, SF Express, Naqel…)
+    const name = String(carrier || '').trim().toLowerCase();
+    const hit = catalog.get(name.replace(/[\s-]+/g, '_')) || catalog.CARRIERS.find((c) => c.name.toLowerCase() === name);
+    if (hit) return catalog.trackingUrl(hit.key, number) || CARRIERS[CARRIERS.length - 1][3].replace('{n}', encodeURIComponent(String(number).trim()));
+  }
+  const c = CARRIERS.find(([key]) => key === k);
   return c[3].replace('{n}', encodeURIComponent(String(number).trim()));
 }
 
@@ -41,7 +51,7 @@ const DHL_BASE = () => (e.DHL_TEST === '1' ? 'https://express.api.dhl.com/mydhla
 const ARAMEX_BASE = () => e.ARAMEX_API_URL || 'https://ws.aramex.net/ShippingAPI.V2';
 
 function status() {
-  return { dhl: dhlOn(), aramex: aramexOn(), carriers: CARRIERS.map(([key, label]) => ({ key, label })) };
+  return { dhl: dhlOn(), aramex: aramexOn(), easypost: easypost.on(), easypost_labels: easypost.labelsOn(), carriers: CARRIERS.map(([key, label]) => ({ key, label })), directory: catalog.CARRIERS.length };
 }
 
 async function http(url, opts) {
@@ -82,6 +92,7 @@ async function dhlLabel(order, p, productCode) {
   const body = {
     plannedShippingDateAndTime: tomorrow().toISOString().replace(/\.\d+Z$/, ' GMT+00:00').replace('T', 'T'),
     pickup: { isRequested: false }, productCode,
+    valueAddedServices: [{ serviceCode: 'DD' }], // Duties & Taxes Paid: DHL bills import duty and tax to Kinan's account (VERIFY on the account)
     accounts: [{ typeCode: 'shipper', number: e.DHL_ACCOUNT }],
     customerDetails: {
       shipperDetails: { postalAddress: { postalCode: w.zip || '', cityName: w.city, countryCode: 'CN', addressLine1: w.detail_address || w.city }, contactInformation: { phone: w.mobile, companyName: config.operator.tradingName || 'Kinan', fullName: w.name } },
@@ -89,7 +100,7 @@ async function dhlLabel(order, p, productCode) {
     },
     content: {
       packages: [{ weight: p.kg, dimensions: { length: p.l, width: p.w, height: p.h } }],
-      isCustomsDeclarable: true, declaredValue: value, declaredValueCurrency: String(order.currency).toUpperCase(), description: 'Consumer goods', incoterm: 'DAP', unitOfMeasurement: 'metric',
+      isCustomsDeclarable: true, declaredValue: value, declaredValueCurrency: String(order.currency).toUpperCase(), description: 'Consumer goods', incoterm: 'DDP', unitOfMeasurement: 'metric',
       exportDeclaration: { lineItems: order.lines.slice(0, 50).map((l, i) => ({ number: i + 1, description: String(l.title).slice(0, 70), price: money(l.price), quantity: { value: l.qty, unitOfMeasurement: 'PCS' }, exportReasonType: 'permanent', manufacturerCountry: 'CN', weight: { netValue: money(p.kg / order.lines.length), grossValue: money(p.kg / order.lines.length) } })), invoice: { number: order.id.slice(-12).toUpperCase(), date: new Date().toISOString().slice(0, 10) } }
     },
     outputImageProperties: { imageOptions: [{ typeCode: 'label', templateName: 'ECOM26_84_001', isRequested: true }] } // VERIFY template for your account
@@ -138,24 +149,47 @@ async function aramexLabel(order, p) {
   return { carrier: 'Aramex', tracking: s.ID, cost: null, label: s.ShipmentLabel?.LabelURL ? { type: 'url', url: s.ShipmentLabel.LabelURL } : null };
 }
 
+/** Carrier bills duties and taxes to Kinan (DDP): DHL Express with DD, Aramex when ARAMEX_DDP=1, EasyPost's DDP carriers. */
+function rateIsDdp(r) {
+  if (r.carrier === 'dhl') return true;
+  if (r.carrier === 'aramex') return e.ARAMEX_DDP === '1';
+  if (r.carrier === 'easypost') return require('../ship/easypostProvider').DDP.has(r.ep_carrier);
+  return false;
+}
+
 /** Live prices from every configured courier. Errors from one courier don't hide the others. */
 async function rates(order, dims) {
   if (!order.shipping_address?.country_code) throw httpError(400, 'The customer’s country is not recognised — ship this one by hand');
   const p = parcel(dims); const out = []; const errors = [];
-  for (const [on, fn, name] of [[dhlOn, dhlRates, 'DHL'], [aramexOn, aramexRates, 'Aramex']]) {
+  for (const [on, fn, name] of [[dhlOn, dhlRates, 'DHL'], [aramexOn, aramexRates, 'Aramex'], [easypost.on, easypost.rates, 'EasyPost']]) {
     if (!on()) continue;
     try { out.push(...await fn(order, p)); } catch (err) { errors.push(`${name}: ${err.message.replace(/^\w+: /, '')}`); }
   }
-  if (!dhlOn() && !aramexOn()) throw httpError(503, 'No courier account is connected — enter the tracking number by hand');
-  return { parcel: p, rates: out.sort((x, y) => x.price - y.price), errors };
+  if (!dhlOn() && !aramexOn() && !easypost.on()) throw httpError(503, 'No courier account is connected — enter the tracking number by hand');
+  // DDP only: drop rates whose carrier would leave duties to the customer, unless the tax was prepaid at sale.
+  const ddp = require('../ship/ddp');
+  const cc = order.shipping_address.country_code;
+  const prepaid = ddp.prepaidScheme(cc, ddp.toEurMinor(order.subtotal, order.currency) / 100);
+  const kept = [];
+  for (const r of out) {
+    r.ddp = rateIsDdp(r);
+    if (r.ddp || prepaid || !ddp.customsExpected('CN', cc)) kept.push(r);
+    else if (!errors.some((m) => m.startsWith(`${r.carrier_label}:`))) errors.push(`${r.carrier_label}: left out — duties would be charged to the customer on delivery (not DDP)`);
+  }
+  return { parcel: p, rates: kept.sort((x, y) => x.price - y.price), errors, incoterm: 'DDP', prepaid_scheme: prepaid };
 }
 
 /** Book the shipment and get the label. Returns { carrier, tracking, cost, label }. */
 async function label(order, { carrier, code, price }, dims) {
   const p = parcel(dims);
+  if (carrier === 'aramex' && !rateIsDdp({ carrier })) { // same DDP rule as rates(): never a label that leaves duties to the customer
+    const ddp = require('../ship/ddp'); const cc = order.shipping_address?.country_code;
+    if (ddp.customsExpected('CN', cc) && !ddp.prepaidScheme(cc, ddp.toEurMinor(order.subtotal, order.currency) / 100)) throw httpError(400, 'Aramex is not DDP on this route — pick a DDP courier');
+  }
   let out;
   if (carrier === 'dhl' && dhlOn()) out = await dhlLabel(order, p, code || 'P');
   else if (carrier === 'aramex' && aramexOn()) out = await aramexLabel(order, p);
+  else if (carrier === 'easypost' && easypost.on()) out = await easypost.label(order, code);
   else throw httpError(400, 'That courier is not connected');
   if (!out.tracking) throw httpError(502, 'The courier did not return a tracking number');
   if (!out.cost && Number(price) > 0) out.cost = money(price);

@@ -41,6 +41,37 @@ test('checkout pause holds only paying; sign-up pause holds only new accounts', 
   C.set({ checkout: true, signups: true }, admin);
 });
 
+test('checkout pause also holds Kinan Ship bookings; staff and price checks pass', () => {
+  C.set({ checkout: false }, admin);
+  assert.strictEqual(C.gate('POST', '/api/ship/bookings', buyer).kind, 'checkout');
+  assert.strictEqual(C.gate('POST', '/api/ship/bookings/shb_1/demo-pay', buyer).kind, 'checkout');
+  assert.strictEqual(C.gate('POST', '/api/ship/quotes', buyer), null, 'comparing prices stays open');
+  assert.strictEqual(C.gate('GET', '/api/ship/bookings/shb_1', buyer), null, 'a booking can still be followed');
+  assert.strictEqual(C.gate('POST', '/api/ship/bookings', staff), null, 'staff are never held');
+  C.set({ checkout: true }, admin);
+});
+
+test('a pause answers with an Arabic copy for the apps', async () => {
+  C.set({ checkout: false }, admin);
+  const r = await fetch(base + '/api/ship/bookings', { method: 'POST', headers: { 'content-type': 'application/json' }, body: '{}' });
+  assert.strictEqual(r.status, 503);
+  const body = await r.json();
+  assert.strictEqual(body.paused, 'checkout');
+  assert.match(body.error, /paused/);
+  assert.match(body.error_ar, /متوقفة/);
+  C.set({ checkout: true }, admin);
+});
+
+test('public config lists the Kinan Ship download links only when they are https', async (t) => {
+  const old = [process.env.SHIP_ANDROID_URL, process.env.SHIP_IOS_URL];
+  t.after(() => { for (const [k, v] of [['SHIP_ANDROID_URL', old[0]], ['SHIP_IOS_URL', old[1]]]) if (v === undefined) delete process.env[k]; else process.env[k] = v; });
+  process.env.SHIP_ANDROID_URL = 'https://play.google.com/store/apps/details?id=example';
+  process.env.SHIP_IOS_URL = 'http://not-secure.example';
+  const links = (await (await fetch(base + '/api/config/public')).json()).app_links;
+  assert.strictEqual(links.ship_android, 'https://play.google.com/store/apps/details?id=example');
+  assert.strictEqual(links.ship_ios, undefined);
+});
+
 test('validation and the maintenance page', () => {
   assert.throws(() => C.set({ shop: 'closed' }, admin), /open or maintenance/);
   assert.throws(() => C.set({ until: 'not a date' }, admin), /valid date/);
@@ -62,4 +93,48 @@ test('over HTTP: 503 page with Retry-After, JSON for the API, webhooks still ans
   assert.strictEqual((await (await fetch(base + '/api/app-status')).json()).shop, 'maintenance');
   C.set({ shop: 'open' }, admin);
   assert.strictEqual((await fetch(base + '/')).status, 200);
+});
+
+test('health telemetry is owner-only and reports the effective checkout pause', async (t) => {
+  const auth = require('../src/auth');
+  const { config } = require('../src/config');
+  const ownerEmail = 'owner-health@kinan.test';
+  config.adminGoogleEmails.push(ownerEmail);
+  t.after(() => config.adminGoogleEmails.splice(config.adminGoogleEmails.indexOf(ownerEmail), 1));
+  const owner = db.users.insert({ email: ownerEmail, role: 'admin', status: 'active' });
+  const headers = (user) => ({ Authorization: 'Bearer ' + auth.createSession(user).token });
+  const ownerHeaders = headers(owner);
+  assert.strictEqual((await fetch(base + '/api/admin/system/health', { headers: headers(admin) })).status, 403);
+  const old = process.env.PAYMENTS_PAUSED;
+  process.env.PAYMENTS_PAUSED = '1';
+  t.after(() => { if (old === undefined) delete process.env.PAYMENTS_PAUSED; else process.env.PAYMENTS_PAUSED = old; });
+  const result = await fetch(base + '/api/admin/system/health', { headers: ownerHeaders });
+  assert.strictEqual(result.status, 200);
+  const data = await result.json();
+  assert.strictEqual(data.controls.checkout_paused, true);
+  assert.strictEqual(data.database.mode, 'json');
+  assert.ok(data.memory.heap_limit_mib > 0);
+  assert.deepStrictEqual(Object.keys(data).sort(), ['active_jobs', 'checked_at', 'controls', 'database', 'memory', 'uptime_seconds']);
+
+  const audit = require('../src/services/deliveryAudit');
+  t.mock.method(audit, 'status', () => ({ per_country: true }));
+  assert.strictEqual((await fetch(base + '/api/admin/delivery-audit', { method: 'POST', headers: headers(admin) })).status, 403);
+  const blocked = await fetch(base + '/api/admin/delivery-audit', { method: 'POST', headers: ownerHeaders });
+  assert.strictEqual(blocked.status, 409);
+  assert.strictEqual((await blocked.json()).error, 'Delivery is managed per country');
+});
+
+test('mobile home is admin-only, validates before saving and publishes only display fields', async () => {
+  const url = base + '/api/admin/mobile-home';
+  const headers = { Authorization: 'Bearer ' + require('../src/auth').createSession(admin).token, 'Content-Type': 'application/json' };
+  const write = data => fetch(url, { method: 'PUT', headers, body: JSON.stringify(data) });
+  assert.ok([401, 403].includes((await fetch(url)).status));
+  const initial = await (await fetch(url, { headers })).json();
+  assert.equal(initial.sort, 'new');
+  const data = { ...initial, ar: 'أهلاً', sort: 'price_desc', campaign: false };
+  assert.equal((await write({ ...data, id: 'app_control', privateField: true })).status, 200);
+  for (const bad of [{ en: 'x'.repeat(161) }, { sort: 'bad' }, { deals: 'false' }, { color: 'url()' }]) {
+    assert.equal((await write({ ...data, ...bad })).status, 400);
+  }
+  assert.deepStrictEqual((await (await fetch(base + '/api/config/public')).json()).mobile_home, data);
 });

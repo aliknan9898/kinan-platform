@@ -62,7 +62,8 @@ async function render(ctx, orderId, documentId) {
     const meta = [['Order', o.id], ['Your reference', o.external_order_ref], ['Date', day(ret ? ret.updated_at : documentId === 'credit_cancellation' ? cancel.decided_at : o.created_at)], ...(ret ? [['RMA', ret.rma_number]] : [])];
     meta.forEach(([k, v], i) => { doc.text(k, R - 230, 104 + i * 14, { size: 9, color: MUTED }); doc.text(String(v), R, 104 + i * 14, { size: 9, bold: true, align: 'right' }); });
     doc.text('KINAN B2B · partners@kinan.shop · kinan.shop', L, 104, { size: 8.5, color: MUTED });
-    return 104 + meta.length * 14 + 18;
+    let yy = 117; for (const t of require('../config').companyLines()) for (const ln of doc.wrap(t, 240, 8)) { doc.text(ln, L, yy, { size: 8, color: MUTED }); yy += 11; }
+    return Math.max(104 + meta.length * 14 + 18, yy + 12);
   };
   y = header();
   doc.text(documentId === 'packing_slip' ? 'SHIP TO' : 'DELIVERY TO', L, y, { size: 9, bold: true, color: JADE }); y += 15;

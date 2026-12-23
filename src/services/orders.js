@@ -2,7 +2,7 @@
 // Proprietary and confidential. See LICENSE.
 'use strict';
 /**
- * Buyer orders → per-seller Taobao purchase orders → China warehouse → outbound shipment.
+ * Buyer orders → per-seller Warehouse purchase orders → China warehouse → outbound shipment.
  *
  * Lifecycle (order.status):
  *  pending_payment → paid → procuring → awaiting_parcels → ready_to_ship → shipped → delivered
@@ -25,7 +25,7 @@ const provider = (src) => (src === 'cj' ? cj : src === 'banggood' ? banggood : a
 const LABELS_OF = (src) => (src === 'cj' ? cj.LABEL : src === 'banggood' ? banggood.LABEL : null);
 const notify = require('../notify');
 const { httpError } = require('../auth');
-const { countryCode, countryName } = require('../countries');
+const { countryCode, countryName, isRestrictedDestination } = require('../countries');
 
 const money = (n) => Math.round(Number(n) * 100) / 100;
 const pick = (o, ...k) => { for (const x of k) if (o && o[x] !== undefined && o[x] !== null) return o[x]; return undefined; };
@@ -35,10 +35,10 @@ const log = (order, event, extra = {}) => [...(order.timeline || []), { at: now(
 
 const TB_STATUS_LABEL = {
   ...aliexpress.LABEL,
-  MANUAL_TO_BUY: 'To buy by hand on Taobao', MANUAL_BOUGHT: 'Bought — waiting for Taobao to ship',
+  MANUAL_TO_BUY: 'To buy manually from the supplier', MANUAL_BOUGHT: 'Bought — waiting for supplier shipment',
   LOCAL_PENDING: 'Submitting', BULIDING: 'Being created', BUILDING: 'Being created',
   WAIT_BUYER_P: 'Awaiting seller payment', WAIT_BUYER_PAY: 'Awaiting seller payment',
-  WAIT_SELLER_SEND_GOODS: 'Paid, awaiting Taobao shipment', WAIT_BUYER_CONFIRM_GOODS: 'Shipped to warehouse',
+  WAIT_SELLER_SEND_GOODS: 'Paid, awaiting supplier shipment', WAIT_BUYER_CONFIRM_GOODS: 'Shipped to warehouse',
   TRADE_CLOSED: 'Closed', CREATE_FAILED: 'Creation failed'
 };
 const ORDER_STATUS_LABEL = {
@@ -65,22 +65,48 @@ function validateAddress(a) {
   return out;
 }
 
+/** Postal codes: required and checked in markets where carriers need them (only once a market is enforced). */
+const POSTAL = {
+  GB: /^[A-Z]{1,2}\d[A-Z\d]? ?\d[A-Z]{2}$/i, US: /^\d{5}(-\d{4})?$/, CA: /^[A-Z]\d[A-Z] ?\d[A-Z]\d$/i, AU: /^\d{4}$/, NZ: /^\d{4}$/,
+  DE: /^\d{5}$/, FR: /^\d{5}$/, IT: /^\d{5}$/, ES: /^\d{5}$/, NL: /^\d{4} ?[A-Z]{2}$/i, BE: /^\d{4}$/, AT: /^\d{4}$/, CH: /^\d{4}$/, PL: /^\d{2}-?\d{3}$/,
+  PT: /^\d{4}-?\d{3}$/, SE: /^\d{3} ?\d{2}$/, DK: /^\d{4}$/, NO: /^\d{4}$/, FI: /^\d{5}$/, CZ: /^\d{3} ?\d{2}$/, SK: /^\d{3} ?\d{2}$/, GR: /^\d{3} ?\d{2}$/,
+  HU: /^\d{4}$/, RO: /^\d{6}$/, BG: /^\d{4}$/, HR: /^\d{5}$/, SI: /^\d{4}$/, LU: /^\d{4}$/, MT: /^[A-Z]{3} ?\d{4}$/i, CY: /^\d{4}$/, EE: /^\d{5}$/, LV: /^(LV-)?\d{4}$/i, LT: /^(LT-)?\d{5}$/i
+};
+const POSTAL_OPTIONAL = new Set(['IE', 'AE', 'QA', 'HK', 'LY', 'BH', 'PS', 'MR', 'LB', 'JO', 'KW', 'OM']);
+function checkPostal(address) {
+  const cc = address.country_code; const pc = String(address.postal_code || '').trim();
+  if (POSTAL_OPTIONAL.has(cc)) return;
+  if (!pc) throw Object.assign(httpError(400, `Add the postal code of your ${address.country} address`), { code: 'POSTAL_CODE_REQUIRED' });
+  const re = POSTAL[cc];
+  if (re ? !re.test(pc) : !/^[A-Za-z0-9 -]{3,10}$/.test(pc)) throw Object.assign(httpError(400, `Check the postal code (${address.country})`), { code: 'POSTAL_CODE_INVALID' });
+}
+
 /** Customers pay in the currency they chose in the app (USD, EUR or GBP), otherwise the one for their country (UK GBP,
  *  Europe EUR); the order itself stays in the sale currency (USD). */
 const PAY_CURRENCIES = ['USD', 'EUR', 'GBP'];
-function chargeFor(total, country, chosen) {
+function chargeFor(total, country, chosen, lines = null, rest = null) {
   const fx = require('./fx');
   const pick = String(chosen || '').toUpperCase();
   const cur = PAY_CURRENCIES.includes(pick) && (pick === config.currency.toUpperCase() || fx.chargeRate(pick)) ? pick : fx.currencyFor(country);
   if (cur === config.currency.toUpperCase()) return {};
   const rate = fx.chargeRate(cur);
-  return rate ? { charge: { currency: cur.toLowerCase(), rate, total: money(total * rate) } } : {};
+  if (!rate) return {};
+  // Charm prices were set in this currency: charge exactly the shown unit prices, plus the rest (shipping, fees,
+  // discounts) converted — so the card is charged what the customer saw, to the cent
+  if (lines && rest !== null && lines.length && lines.every((l) => l.local_cur === cur && Number.isFinite(l.local_price))) {
+    const local = lines.reduce((a, l) => a + l.local_price * l.qty, 0);
+    return { charge: { currency: cur.toLowerCase(), rate, total: money(Math.max(0, local + rest * rate)) } };
+  }
+  return { charge: { currency: cur.toLowerCase(), rate, total: money(total * rate) } };
 }
+/** Shipping + packaging − discounts of an order (everything except the item prices), in the sale currency. */
+const restOf = (o) => (Number(o.shipping_fee) || 0) + (Number(o.packaging_fee) || 0) - (Number(o.discount) || 0);
 
 const PACKAGING = { standard: 0, no_boxes: 0, protect: Number(process.env.PACKAGING_PROTECT_FEE ?? 2) };
 const STORAGE_DAYS = Number(process.env.STORAGE_DAYS || 30);
 
-async function checkout(buyer, { items, shipping_address, packaging = 'standard', hold = false, coupon = '', currency = '' }, { idem_key_hash = null, idem_body_hash = null } = {}) {
+async function checkout(buyer, { items, shipping_address, packaging = 'standard', hold = false, photo_inspection = false, coupon = '', currency = '', expected_total }, { idem_key_hash = null, idem_body_hash = null } = {}) {
+  if (typeof photo_inspection !== 'boolean') throw httpError(400, 'Invalid photo inspection choice');
   const payCur = PAY_CURRENCIES.includes(String(currency).toUpperCase()) ? String(currency).toUpperCase() : null;
   if (!Object.prototype.hasOwnProperty.call(PACKAGING, packaging)) throw httpError(400, 'Unknown packaging option');
   if (!Array.isArray(items) || !items.length) throw httpError(400, 'Cart is empty');
@@ -88,13 +114,24 @@ async function checkout(buyer, { items, shipping_address, packaging = 'standard'
   // Owner's switch while the card payment provider is being changed: no order, no payment attempt
   if (process.env.PAYMENTS_PAUSED === '1') throw httpError(503, 'Checkout is paused for a short while — your cart is saved. Please try again soon.');
   const address = validateAddress(shipping_address);
+  // Sanctioned and high-risk destinations are never served, whatever the app sends (code, free-text name or region)
+  if (isRestrictedDestination(address)) throw Object.assign(httpError(409, 'Delivery is not available for this destination'), { code: 'DESTINATION_UNAVAILABLE' });
+  // Libya shipments are managed by the separate Admin workflow.
+  if (address.country_code === 'LY') throw Object.assign(httpError(409, 'Delivery is not available for this destination'), { code: 'DESTINATION_UNAVAILABLE' });
+  // Delivery eligibility (enforced markets): the order's real address decides, whatever country the customer browsed
+  const E = require('./eligibility');
+  const market = address.country_code && E.enforced(address.country_code) ? address.country_code : null;
+  if (market) checkPostal(address);
+  const undeliverable = [];
 
   const lines = [];
+  const pricing = require('./routePricing');
+  const pricingRules = pricing.load();
   for (const it of items) {
     const qty = Math.floor(Number(it.qty));
     if (!(qty >= 1 && qty <= 999)) throw httpError(400, 'Invalid quantity');
     let l = db.listings.get(it.listing_id);
-    if (!l || !(l.status === 'active' || (l.status === 'private' && l.private_for === buyer.id))) throw httpError(409, 'An item in the cart is no longer available');
+    if (!l || !(l.status === 'active' || (l.status === 'private' && l.private_for === buyer.id)) || require('./kinanCatalog').hideOriginal(l)) throw httpError(409, 'An item in the cart is no longer available');
     const seller = db.sellers.get(l.seller_id);
     if (!seller || seller.status !== 'active') throw httpError(409, 'The shop of one of the items is unavailable');
     // Fresh stock/cost before taking money
@@ -112,11 +149,20 @@ async function checkout(buyer, { items, shipping_address, packaging = 'standard'
     }
     let sku = l.skus.find((s) => s.mp_sku_id === require('./publicIds').skuIn(l, it.mp_sku_id));
     if (!sku) throw httpError(409, 'Variant not found');
+    if (market) {
+      const st = E.lineStatus(l, sku.mp_sku_id, market);
+      if (!st.ok) { undeliverable.push({ listing_id: it.listing_id, mp_sku_id: it.mp_sku_id, title: String(l.title).slice(0, 80), reason: st.reason }); continue; }
+    }
     // AliExpress warehouse ("Ships From") chosen for this address: in the customer's region if possible, else the cheapest
-    sku = require('./shipsFrom').pick(l, sku, address.country_code, qty);
+    // (in an enforced market, only among the warehouse copies that can deliver there)
+    sku = require('./shipsFrom').pick(l, sku, address.country_code, qty, market ? (s) => E.variantState(l, s, market).state === 'eligible' : null);
     if (sku.stock < qty) throw httpError(409, `Not enough stock: ${l.title} (${sku.props})`);
     if (qty < (l.begin_amount || 1)) throw httpError(400, `Minimum order quantity is ${l.begin_amount}`);
+    const routePrice = pricing.priceFor(l, sku, address.country_code, pricingRules);
+    if (!routePrice && pricing.routeFor(l, sku, address.country_code, pricingRules)) throw httpError(409, 'The delivered price is awaiting verification.');
     lines.push({
+      ...(routePrice ? { route_pricing: { ...routePrice, revision: pricingRules.revision } } : {}),
+      ...(photo_inspection && catalog.photoInspectionAvailable(l) ? { photo_inspection: true } : {}),
       line_no: String(lines.length + 1), listing_id: l.id, seller_id: l.seller_id,
       mp_id: l.mp_id, mp_sku_id: sku.mp_sku_id, title: l.title, props: require('./shipsFrom').split(sku).props, ...(require('./shipsFrom').originOfSku(sku) ? { ships_from: require('./shipsFrom').originOfSku(sku) } : {}),
       ...(l.source === 'manual' ? { manual: true, source_link: l.source_link || '' } : {}),
@@ -126,47 +172,82 @@ async function checkout(buyer, { items, shipping_address, packaging = 'standard'
       image: (l.own_images || []).length ? catalog.photoUrl(l, 0, l.own_images[0]) : (l.images || [])[0] || null,
       ...(l.source === 'manual' || (l.source === 'aliexpress' && !sku.ae_sku_id) ? { own_stock: true } : {}), // typed-in stock, not synced from an API
       ...(l.last_synced_at ? { checked_at: l.last_synced_at } : {}), // when stock and price were last confirmed with the supplier
-      qty, price: require('./deals').priceOf(l, sku), ...(require('./deals').dealFor(l) ? { deal_pct: require('./deals').dealFor(l).pct, list_price: sku.price } : {}), cost_cny: sku.cost_cny
+      qty, ...(() => { if (routePrice) return { price: routePrice.price }; const cp = require('./charm').shopPrice(l, sku, address.country_code, require('./deals').priceOf(l, sku, address.country_code), payCur); return { price: cp.price, local_price: cp.local, local_cur: cp.cur }; })(), ...(!routePrice && require('./deals').dealFor(l) ? { deal_pct: require('./deals').dealFor(l).pct, list_price: require('./deals').listOf(l, sku, address.country_code) } : {}), cost_cny: sku.cost_cny
     });
   }
-  // Never sell at a loss: Kinan's own supplier products are repriced to the 20%-net price, sellers' are refused
+  if (undeliverable.length) {
+    throw Object.assign(httpError(409, `${undeliverable.length === 1 ? `“${undeliverable[0].title}” cannot` : `${undeliverable.length} items cannot`} be delivered to ${address.country}. Remove ${undeliverable.length === 1 ? 'it' : 'them'} to continue.`), { code: 'NOT_DELIVERABLE', details: { country: market, lines: undeliverable } });
+  }
+  if (photo_inspection && !lines.some((line) => line.photo_inspection)) {
+    throw httpError(409, 'Photo inspection is unavailable for these products');
+  }
+  // Never sell at a loss: Kinan's own supplier products are repriced to the all-inclusive net-margin price, sellers' are refused
   const landed = require('./landed');
-  const short = landed.guard(lines, address.country_code);
+  const short = landed.guard(lines.filter((l) => !l.route_pricing), address.country_code);
   if (short.length) {
     const own = short.filter((x) => x.own);
     if (own.length) landed.repriceKinan({ ids: own.map((x) => x.listing.id) });
     try { require('../push').telegram(`⚠️ Checkout stopped: ${short.map((x) => `${String(x.listing.title).slice(0, 40)} sold at ${x.line.price}, real cost ${x.need}${x.own ? ' (repriced)' : ' (seller price too low)'}`).join(' · ')}`); } catch { /* best effort */ }
     throw httpError(409, own.length ? `The price of “${String(own[0].listing.title).slice(0, 60)}” has just been updated — please check your cart` : `“${String(short[0].listing.title).slice(0, 60)}” cannot be delivered to your country at this price right now`);
   }
-  for (const ln of lines) if (ln.direct) { const l = db.listings.get(ln.listing_id); const s = l?.skus.find((x) => x.mp_sku_id === ln.mp_sku_id); if (l && s) { ln.supplier_ship = landed.aeShip(l, address.country_code); ln.unit_cost = landed.unitCost(l, s, address.country_code); } }
+  for (const ln of lines) if (ln.direct) { const l = db.listings.get(ln.listing_id); const s = l?.skus.find((x) => x.mp_sku_id === ln.mp_sku_id); if (l && s) { ln.supplier_ship = landed.aeShip(l, address.country_code, s); ln.unit_cost = landed.unitCost(l, s, address.country_code); } }
   const subtotal = money(lines.reduce((s, x) => s + x.price * x.qty, 0));
-  const ship = require('./shipping').quote(lines.map((l) => ({ listing_id: l.listing_id, qty: l.qty })), address.country_code || address.country);
+  const ship = await require('./shipping').checkoutQuote(lines, address);
   // EU import duty (€3 + VAT per item line from outside the EU) and AliExpress's handling fee, charged at cost
-  const imp = landed.importCharges(lines, address.country_code);
+  const extraLines = lines.filter((l) => !l.route_pricing);
+  const imp0 = landed.importCharges(extraLines, address.country_code);
+  // Kinan's own products: duty and tax are in the price; the cart is grouped into the parcels it really ships in and what
+  // that saves (fees once per parcel, EU duty once per item line…) is taken off, what it adds (a threshold crossed) is added
+  const cons = landed.consolidate(extraLines.filter((x) => x.direct).map((x) => { const l = db.listings.get(x.listing_id); return { listing: l, sku: l?.skus.find((k) => k.mp_sku_id === x.mp_sku_id), qty: x.qty }; }), address.country_code);
+  const imp = { ...imp0, fee: money((imp0.fee || 0) + Math.max(0, cons.adjustment)) };
+  const consSaving = cons.adjustment < 0 ? money(-cons.adjustment) : 0;
   // CJ items: CJ's real shipping price to the customer's country
   const cjShip = await cj.quote(lines.filter((l) => l.source === 'cj').map((l) => ({ listing_id: l.listing_id, mp_sku_id: l.mp_sku_id, qty: l.qty })), address.country_code);
   // Banggood items: Banggood's real shipping price to the customer's country
   const bgShip = await banggood.quote(lines.filter((l) => l.source === 'banggood').map((l) => ({ listing_id: l.listing_id, mp_sku_id: l.mp_sku_id, qty: l.qty })), address.country_code);
   // Free delivery for items from CJ's European/UK warehouses once they add up to the threshold (Kinan pays that delivery)
   const fe = cj.freeEu(lines.map((l) => ({ listing_id: l.listing_id, mp_sku_id: l.mp_sku_id, qty: l.qty })), cjShip); const freeEu = fe.free; const fso = fe.over;
-  const shipping = money(ship.fee + (cjShip?.fee || 0) - freeEu + (bgShip?.fee || 0) + imp.fee);
+  const cjExtra = lines.some((l) => l.route_pricing && l.source === 'cj') ? await cj.quote(extraLines.filter((l) => l.source === 'cj'), address.country_code) : cjShip;
+  const bgExtra = lines.some((l) => l.route_pricing && l.source === 'banggood') ? await banggood.quote(extraLines.filter((l) => l.source === 'banggood'), address.country_code) : bgShip;
+  for (const line of lines.filter((l) => l.route_pricing && l.source === 'cj')) {
+    if (!cjShip || cjShip.estimated || cjShip.origins?.[line.cj_from]) throw httpError(409, 'The approved dispatch warehouse could not be confirmed.');
+  }
+  for (const [source, quote, extra] of [['cj', cjShip, cjExtra], ['banggood', bgShip, bgExtra]]) {
+    const approved = lines.filter((l) => l.route_pricing && l.source === source);
+    if (!approved.length) continue;
+    const allowance = approved.reduce((sum, l) => sum + l.route_pricing.shipping * l.qty, 0);
+    if (!quote || quote.estimated || money(quote.fee - (extra?.fee || 0)) > money(allowance)) {
+      throw httpError(409, 'Supplier shipping changed. The delivered price must be reviewed.');
+    }
+  }
+  const includedShipping = lines.some((l) => l.route_pricing);
+  const shipping = money(ship.fee + (cjExtra?.fee || 0) - (includedShipping ? cj.freeEu(extraLines, cjExtra).free : freeEu) + (bgExtra?.fee || 0) + imp.fee);
   const warehouseItems = lines.some((l) => !l.direct);
   const packagingFee = warehouseItems ? money(PACKAGING[packaging]) : 0;
+  if (includedShipping && coupon) throw httpError(400, 'Coupons are unavailable for carts with approved delivered prices.');
   const disc = coupon ? require('./growth').couponFor(coupon, buyer, subtotal) : null;
   // Bought together: the bundle saving on items that go with another item in the cart
-  const bundle = require('./together').discount(lines);
-  const discount = money((disc ? disc.discount : 0) + bundle.amount);
+  const bundle = includedShipping ? { amount: 0 } : require('./together').discount(lines);
+  const discount = money((disc ? disc.discount : 0) + bundle.amount + consSaving);
+  // The shop sends the total it showed: if the revalidated total for the real address differs, nothing is ordered and
+  // the customer sees the new figures and confirms again
+  const total = money(Math.max(0, subtotal + shipping + packagingFee - discount));
+  if (expected_total !== undefined && expected_total !== null && expected_total !== '' && Math.abs(Number(expected_total) - total) > 0.009) {
+    throw Object.assign(httpError(409, 'The total changed after we checked your address and items. Please review it and confirm again.'), { code: 'TOTAL_CHANGED', details: { total, subtotal, shipping_fee: shipping, packaging_fee: packagingFee, discount, currency: config.currency, expected_total: Number(expected_total) } });
+  }
   const order = db.orders.insert({
     buyer_id: buyer.id, lines, currency: config.currency, subtotal, shipping_fee: shipping,
-    ...(disc || bundle.amount ? { discount } : {}), ...(disc ? { coupon_code: disc.code, coupon_id: disc.coupon_id, coupon_discount: disc.discount } : {}),
+    ...(ship.carrier === 'SFC' ? { shipping_carrier: 'SFC', shipping_service: process.env.SFC_RATE_SERVICE } : {}),
+    ...(disc || bundle.amount || consSaving ? { discount } : {}), ...(disc ? { coupon_code: disc.code, coupon_id: disc.coupon_id, coupon_discount: disc.discount } : {}),
     ...(bundle.amount ? { bundle_discount: bundle.amount, bundle_lines: bundle.lines } : {}),
-    ...(freeEu ? { free_shipping: { amount: freeEu, over: fso } } : {}),
+    ...(!includedShipping && freeEu ? { free_shipping: { amount: freeEu, over: fso } } : {}),
     ...(imp.fee ? { import_fee: imp.fee, import_detail: imp } : {}),
+    ...(cons.parcels.length ? { consolidation: { saving: consSaving, extra: money(Math.max(0, cons.adjustment)), parcels: cons.parcels, tax_status: cons.tax_status } } : {}),
     packaging: warehouseItems ? packaging : 'standard', packaging_fee: packagingFee, hold: Boolean(hold) && warehouseItems,
-    total: money(Math.max(0, subtotal + shipping + packagingFee - discount)), ...chargeFor(money(Math.max(0, subtotal + shipping + packagingFee - discount)), address.country_code, payCur), ...(payCur ? { pay_currency: payCur } : {}), shipping_address: address, shipping_quote: { weight_kg: ship.weight_kg, chargeable_kg: ship.chargeable_kg ?? null, zone: ship.zone, days: ship.days },
+    total: money(Math.max(0, subtotal + shipping + packagingFee - discount)), ...chargeFor(money(Math.max(0, subtotal + shipping + packagingFee - discount)), address.country_code, payCur, lines, shipping + packagingFee - discount), ...(payCur ? { pay_currency: payCur } : {}), shipping_address: address, shipping_quote: { weight_kg: ship.weight_kg, chargeable_kg: ship.chargeable_kg ?? null, zone: ship.zone, days: ship.days },
     ...(cjShip ? { cj_shipping: { method: cjShip.method, methods: cjShip.methods || {}, origins: cjShip.origins || {}, fee: cjShip.fee, days: cjShip.days, estimated: Boolean(cjShip.estimated) } } : {}),
     ...(bgShip ? { bg_shipping: { fee: bgShip.fee, days: bgShip.days, methods: bgShip.methods || [], estimated: Boolean(bgShip.estimated) } } : {}),
-    status: 'pending_payment', sub_orders: [], timeline: [{ at: now(), event: 'created' }],
+    qc_requested: photo_inspection, status: 'pending_payment', sub_orders: [], timeline: [{ at: now(), event: 'created' }],
     ...(idem_key_hash ? { idem_key_hash, idem_body_hash } : {}) // the app's Idempotency-Key, saved with the order itself: a retry after a restart finds it
   });
   const payment = await stripe.createPaymentIntent(order);
@@ -288,10 +369,16 @@ async function payWithWallet(orderId, buyer) {
   const o = db.orders.get(orderId);
   if (!o || o.buyer_id !== buyer.id) throw httpError(404, 'Not found');
   if (o.status !== 'pending_payment') throw httpError(409, 'This order is already paid');
+  // `balance` already excludes what this order holds (wallet_applied): the rest (o.total) must fit in what is left
   if (shop.walletOf(buyer.id).balance < o.total) throw httpError(409, 'Your wallet balance is not enough for this order');
   if (o.payment?.provider === 'stripe') await stripe.cancelIntent(o.payment.intent_id);
-  shop.walletEntry(buyer.id, -o.total, `Payment for order ${o.id.slice(-8).toUpperCase()}`, { order_id: o.id, kind: 'payment' });
-  db.orders.update(o.id, (x) => ({ ...x, payment: { ...x.payment, provider: 'wallet', intent_id: `wallet_${o.id}` } }));
+  // Re-read after the await: a second click, the card webhook or a cancel may have changed the order meanwhile
+  const now = db.orders.get(o.id);
+  if (!now || now.status !== 'pending_payment') throw httpError(409, 'This order is already paid');
+  if (now.wallet_applied !== o.wallet_applied || now.total !== o.total) throw httpError(409, 'The order changed — please try again');
+  const part = o.wallet_applied && !o.wallet_debited ? money(o.wallet_applied) : 0; // the wallet part already put on the order
+  shop.walletEntry(buyer.id, -money(o.total + part), `Payment for order ${o.id.slice(-8).toUpperCase()}`, { order_id: o.id, kind: 'payment' });
+  db.orders.update(o.id, (x) => ({ ...x, ...(part ? { wallet_debited: true } : {}), payment: { ...x.payment, provider: 'wallet', intent_id: `wallet_${o.id}` } }));
   return markPaid(o.id, { provider: 'wallet', intent_id: `wallet_${o.id}` });
 }
 
@@ -309,7 +396,7 @@ async function applyWallet(orderId, buyer) {
   if (bal >= o.total) return payWithWallet(orderId, buyer);
   const w = money(bal); const rest = money(o.total - w);
   if (o.payment?.provider === 'stripe') await stripe.cancelIntent(o.payment.intent_id);
-  const ch = chargeFor(rest, o.shipping_address?.country_code, o.pay_currency);
+  const ch = chargeFor(rest, o.shipping_address?.country_code, o.pay_currency, o.lines, restOf(o) - w);
   return db.orders.update(o.id, (x) => {
     const { charge, ...y } = x;
     return { ...y, ...ch, wallet_applied: w, total: rest, payment: { provider: 'stripe' }, timeline: log(x, 'wallet_applied', { amount: w }) };
@@ -320,7 +407,7 @@ function removeWallet(orderId, buyer) {
   if (!o || o.buyer_id !== buyer.id) throw httpError(404, 'Not found');
   if (o.status !== 'pending_payment' || !o.wallet_applied) return o;
   const full = money(o.total + o.wallet_applied);
-  return db.orders.update(o.id, (x) => { const { charge, wallet_applied, ...y } = x; return { ...y, ...chargeFor(full, o.shipping_address?.country_code, o.pay_currency), total: full, payment: { provider: 'stripe' } }; });
+  return db.orders.update(o.id, (x) => { const { charge, wallet_applied, ...y } = x; return { ...y, ...chargeFor(full, o.shipping_address?.country_code, o.pay_currency, o.lines, restOf(o)), total: full, payment: { provider: 'stripe' } }; });
 }
 
 /** Products typed in by hand keep their own stock count: take it when paid, give it back on cancel. */
@@ -391,7 +478,7 @@ async function procure(orderId) {
     } catch (e) {
       sub.status = 'CREATE_FAILED';
       sub.error = /GOODS_UN_BUILD_RELATION|B-10-00-005/.test(String(e.code) + e.message)
-        ? 'Check mp_id/mp_sku_id, channel PANAMA_DG, and that Kinan’s Taobao account is connected (Admin → Overview)'
+        ? 'Check mp_id/mp_sku_id, channel PANAMA_DG, and that Kinan’s supplier account is connected (Admin → Overview)'
         : e.message;
     }
     db.orders.update(o.id, { sub_orders: subs });
@@ -455,7 +542,7 @@ async function syncSub(orderId, outer) {
   for (const lg of sub.logistics) {
     if (!db.parcels.find((p) => p.tracking === lg.tracking)) {
       db.parcels.insert({ order_id: o.id, seller_id: sub.seller_id, outer_purchase_id: outer, tracking: lg.tracking, carrier: lg.carrier, mp_sku_id: lg.mp_sku_id, status: 'expected' });
-      try { require('../push').telegram(`📦 Taobao parcel on its way to the NSS China warehouse: ${lg.carrier || ''} ${lg.tracking} (order ${o.id.slice(-8).toUpperCase()}). Create the receiving order at NSS — Admin → NextSmartShip lists the SKU and quantity.`); } catch { /* optional */ }
+      try { require('../push').telegram(`📦 Supplier parcel on its way to the NSS China warehouse: ${lg.carrier || ''} ${lg.tracking} (order ${o.id.slice(-8).toUpperCase()}). Create the receiving order at NSS — Admin → NextSmartShip lists the SKU and quantity.`); } catch { /* optional */ }
     }
   }
   db.orders.update(o.id, (x) => ({ ...x, sub_orders: x.sub_orders.map((s) => (s.outer_purchase_id === outer ? sub : s)) }));
@@ -507,7 +594,13 @@ function recompute(orderId) {
   const all = o.sub_orders || [];
   const subs = all.filter((s) => !s.direct);          // go through the China warehouse
   const direct = all.filter((s) => s.direct);         // AliExpress → customer
-  if (o.status === 'shipped' && subs.length) return o; // warehouse part already left; delivery is confirmed by staff
+  if (o.status === 'shipped' && (o.shipment_id || subs.length)) {
+    if (o.shipment_id && db.shipments.get(o.shipment_id)?.status === 'delivered' &&
+        direct.every((part) => part.status === 'AE_DELIVERED')) {
+      return require('./warehouse').markDelivered(o.id);
+    }
+    return o;
+  }
   let status = o.status;
   if (subs.some((s) => s.status === 'CREATE_FAILED' || s.status === 'TRADE_CLOSED') || direct.some((s) => s.status === 'AE_CANCELLED' || (s.error && (s.status === 'AE_TO_BUY' || (s.source === 'cj' && s.status === 'AE_PLACED'))))) status = 'attention';
   else if (subs.length) {
@@ -572,7 +665,7 @@ async function cancelOrder(orderId, by) {
   for (const s of cjSubs) await cj.cancel(s);
   if (cjSubs.length) db.orders.update(o.id, (x) => ({ ...x, sub_orders: x.sub_orders.map((s) => cjSubs.find((c) => c.outer_purchase_id === s.outer_purchase_id) || s) }));
   if (o.sub_orders.some((s) => s.status === 'WAIT_BUYER_CONFIRM_GOODS')) {
-    throw httpError(409, 'A Taobao seller already shipped part of this order — use the after-sales (refund) flow');
+    throw httpError(409, 'A supplier already shipped part of this order — use the after-sales (refund) flow');
   }
   for (const s of o.sub_orders) {
     if (s.direct) continue; // AliExpress / CJ handled above
@@ -624,8 +717,9 @@ function buyerView(o) {
   if (!o.charge) return v;
   // The customer paid in EUR / GBP: show every amount in that currency, at the rate of the payment
   const r = o.charge.rate; const c = (n) => (n ? money(n * r) : n);
-  return { ...v, currency: o.charge.currency, subtotal: c(v.subtotal), shipping_fee: c(v.shipping_fee), total: o.charge.total, discount: c(v.discount), bundle_discount: c(v.bundle_discount), wallet_applied: c(v.wallet_applied), packaging_fee: c(v.packaging_fee), shipping_due: c(v.shipping_due),
-    shipping_settled: v.shipping_settled ? { ...v.shipping_settled, diff: c(v.shipping_settled.diff) } : null, lines: v.lines.map((l) => ({ ...l, price: c(l.price) })), charged: { currency: o.charge.currency, total: o.charge.total } };
+  const chCur = String(o.charge.currency).toUpperCase(); const exact = o.lines.length && o.lines.every((l) => l.local_cur === chCur && Number.isFinite(l.local_price));
+  return { ...v, currency: o.charge.currency, subtotal: exact ? money(o.lines.reduce((a, l) => a + l.local_price * l.qty, 0)) : c(v.subtotal), shipping_fee: c(v.shipping_fee), total: o.charge.total, discount: c(v.discount), bundle_discount: c(v.bundle_discount), wallet_applied: c(v.wallet_applied), packaging_fee: c(v.packaging_fee), shipping_due: c(v.shipping_due),
+    shipping_settled: v.shipping_settled ? { ...v.shipping_settled, diff: c(v.shipping_settled.diff) } : null, lines: v.lines.map((l, i) => ({ ...l, price: exact ? o.lines[i].local_price : c(l.price) })), charged: { currency: o.charge.currency, total: o.charge.total } };
 }
 function buyerViewBase(o) {
   const shipment = o.shipment_id ? db.shipments.get(o.shipment_id) : null;
@@ -633,18 +727,18 @@ function buyerViewBase(o) {
     id: o.id, status: o.status, status_label: ORDER_STATUS_LABEL[o.status], currency: o.currency,
     subtotal: o.subtotal, shipping_fee: o.shipping_fee, total: o.total, created_at: o.created_at,
     discount: o.discount || 0, coupon_code: o.coupon_code || null, bundle_discount: o.bundle_discount || 0, wallet_applied: o.wallet_applied || 0, packaging: o.packaging || 'standard', packaging_fee: o.packaging_fee || 0, hold: Boolean(o.hold), hold_until: o.hold && o.paid_at ? o.paid_at + STORAGE_DAYS * 86400e3 : null, ship_group: o.ship_group || null,
-    qc: { photos: (o.qc_photos || []).length, review: o.qc_review || null, note: o.qc_note || null, at: o.qc_at || null },
+    qc: { requested: o.qc_requested === true, revision: o.qc_at || null, photos: (o.qc_photos || []).length, review: o.qc_review || null, note: o.qc_note || null, at: o.qc_at || null },
     shipping_due: o.shipping_due || 0, shipping_settled: o.shipping_settled ? { result: o.shipping_settled.result, diff: o.shipping_settled.diff, actual_weight_kg: o.shipping_settled.actual_weight_kg } : null, shipping_days: o.shipping_quote?.days || null,
     lines: o.lines.map(({ line_no, title, props, qty, price, image, listing_id, direct }) => ({ line_no, title, props, qty, price, image: require('./media').hosted(image), listing_id, direct: Boolean(direct) })),
     shipping_address: o.shipping_address,
     payment: { provider: o.payment?.provider, client_secret: o.status === 'pending_payment' ? o.payment?.client_secret : undefined },
-    tracking: shipment ? { carrier: shipment.carrier, number: shipment.tracking, shipped_at: shipment.shipped_at, url: shipment.url || require('./couriers').trackingUrl(shipment.carrier, shipment.tracking) } : null,
+    tracking: shipment ? { carrier: shipment.carrier, number: shipment.tracking, shipped_at: shipment.shipped_at, track: shipment.track ? { stage: shipment.track.status, events: require('./track17').customerEvents(shipment.track.events, 40) } : null, url: shipment.url || require('./couriers').trackingUrl(shipment.carrier, shipment.tracking) } : null,
     // AliExpress parts travel separately, straight to the customer
     direct: (o.sub_orders || []).filter((s) => s.direct).map((s) => ({
       // `status` keeps the stored code for the website; apps read the neutral `state` (ordering, preparing, shipped, delivered, review)
       status: s.status, state: require('./publicIds').directState(s.status), label: { AE_TO_BUY: 'Being ordered', AE_PLACED: 'Being ordered', AE_PAID: 'Ordered — preparing', AE_SHIPPED: 'On its way to you', AE_DELIVERED: 'Delivered', AE_CANCELLED: 'Being reviewed' }[s.status] || 'Being ordered',
       items: o.lines.filter((l) => s.line_nos.includes(l.line_no)).map((l) => l.title), tracking: (s.logistics || []).map((x) => ({ carrier: x.carrier, number: x.tracking, url: require('./couriers').trackingUrl(x.carrier, x.tracking) })),
-      track: s.track ? { stage: s.track.status || 0, events: (s.track.events || []).slice(0, 25) } : null
+      track: s.track ? { stage: s.track.status || 0, events: require('./track17').customerEvents(s.track.events) } : null
     })),
     all_direct: (o.lines || []).every((l) => l.direct),
     timeline: (o.timeline || []).map((t) => ({ at: t.at, event: t.event }))
@@ -655,18 +749,24 @@ function buyerViewBase(o) {
 const SELLER_DIRECT_LABEL = { AE_TO_BUY: 'Kinan is ordering it', AE_PLACED: 'Ordered by Kinan', AE_PAID: 'Being prepared', AE_SHIPPED: 'Shipped to the customer', AE_DELIVERED: 'Delivered', AE_CANCELLED: 'Kinan is replacing the supplier order' };
 function sellerView(o, sellerId) {
   const lines = o.lines.filter((l) => l.seller_id === sellerId);
-  const sub = (o.sub_orders || []).find((s) => s.seller_id === sellerId && !s.direct) || (o.sub_orders || []).find((s) => s.seller_id === sellerId);
+  const parts = (o.sub_orders || []).filter((s) => s.seller_id === sellerId);
+  const viewPart = (sub) => sub.direct
+      // Kinan orders and pays the supplier: the seller sees neutral steps, never the supplier's name, order numbers or Kinan's to-dos
+    ? { direct: true, source: null, manual: false, status: sub.status, status_label: SELLER_DIRECT_LABEL[sub.status] || 'Kinan is handling it', error: sub.error && sub.status !== 'AE_DELIVERED' && Number(sub.track?.status) !== 12 ? 'Kinan is sorting out a supplier issue with this order — nothing to do on your side' : null, logistics: (sub.logistics || []).map(({ carrier, tracking }) => ({ carrier, tracking, url: require('./couriers').trackingUrl(carrier, tracking) })), track: sub.track ? { stage: sub.track.status || 0, events: require('./track17').customerEvents(sub.track.events) } : null }
+    : { direct: false, source: sub.source || null, manual: Boolean(sub.manual), outer_purchase_id: sub.outer_purchase_id, purchase_ids: sub.purchase_ids, status: sub.status, status_label: (LABELS_OF(sub.source) ? LABELS_OF(sub.source)[sub.status] : TB_STATUS_LABEL[sub.status]) || sub.status, pay_deadline: sub.pay_deadline, error: sub.error, logistics: sub.logistics || [] };
+  const purchases = parts.map(viewPart);
   return {
     id: o.id, status: o.status, status_label: ORDER_STATUS_LABEL[o.status], created_at: o.created_at, currency: o.currency,
-    lines: lines.map(({ title, props, qty, price, cost_cny }) => ({ title, props, qty, price, cost_cny })),
+    lines: lines.map(({ title, props, qty, price, cost_cny, image }) => ({ title, props, qty, price, cost_cny, image: require('./media').hosted(image) || null })),
     revenue: money(lines.reduce((a, l) => a + l.price * l.qty, 0)),
     cost_cny: money(lines.reduce((a, l) => a + l.cost_cny * l.qty, 0)),
-    purchase: !sub ? null : sub.direct
-      // Kinan orders and pays the supplier: the seller sees neutral steps, never the supplier's name, order numbers or Kinan's to-dos
-      ? { direct: true, source: null, manual: false, status: sub.status, status_label: SELLER_DIRECT_LABEL[sub.status] || 'Kinan is handling it', error: sub.error ? 'Kinan is sorting out a supplier issue with this order — nothing to do on your side' : null, logistics: (sub.logistics || []).map(({ carrier, tracking }) => ({ carrier, tracking, url: require('./couriers').trackingUrl(carrier, tracking) })), track: sub.track ? { stage: sub.track.status || 0, events: (sub.track.events || []).slice(0, 25) } : null }
-      : { direct: false, source: sub.source || null, manual: Boolean(sub.manual), outer_purchase_id: sub.outer_purchase_id, purchase_ids: sub.purchase_ids, status: sub.status, status_label: (LABELS_OF(sub.source) ? LABELS_OF(sub.source)[sub.status] : TB_STATUS_LABEL[sub.status]) || sub.status, pay_deadline: sub.pay_deadline, error: sub.error, logistics: sub.logistics || [] }
+    purchase: purchases.find((part) => !part.direct) || purchases[0] || null,
+    purchases,
+    // Only the marketplace stage events and their time (the six-stage timeline); nothing about the buyer or Kinan's own work
+    timeline: (o.timeline || []).map((e) => ({ event: String(e?.event || '').replace(/^status:/, ''), at: e?.at })).filter((e) => SELLER_STAGE_EVENTS.has(e.event) && e.at)
   };
 }
+const SELLER_STAGE_EVENTS = new Set(['paid', 'procuring', 'procure_started', 'awaiting_parcels', 'ready_to_ship', 'at_warehouse', 'shipped', 'out_for_delivery', 'delivered']);
 
 module.exports = { applyWallet, removeWallet,
   PACKAGING, STORAGE_DAYS,

@@ -85,7 +85,7 @@ test('phone: SMS code signs in (new number creates the customer), wrong codes an
   assert.match((await api('POST', '/api/auth/phone/start', { phone: '+2348012345678' })).body.error, /not available for this country/);
   const s = await api('POST', '/api/auth/phone/start', { phone: '+356 7912 3456', lang: 'ar' });
   assert.strictEqual(s.status, 200, JSON.stringify(s.body)); assert.match(s.body.phone, /^\+356 •••• 56$/);
-  assert.strictEqual(sms.length, 1); assert.strictEqual(sms[0].recipient, '35679123456'); assert.match(sms[0].content, /كنان/);
+  assert.strictEqual(sms.length, 1); assert.strictEqual(sms[0].recipient, '35679123456'); assert.match(sms[0].content, /Kinan/);
   assert.strictEqual((await api('POST', '/api/auth/phone/start', { phone: '+35679123456' })).status, 429, 'one SMS a minute');
   const code = codeOf(sms[0]);
   const wrong = String((Number(code) + 1) % 1e6).padStart(6, '0');

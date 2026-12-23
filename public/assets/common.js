@@ -3,6 +3,23 @@
 /* Kinan shared helpers for every interface. */
 'use strict';
 const K = (() => {
+  const inApp = !!window.KinanNative;
+  if (inApp) document.documentElement?.classList?.add('in-app'); // the app is already installed: no Download button
+  const deviceKey = 'kinan.shop.fcm';
+  async function payNative(id, cp, order) {
+    const charge = order.charge || order;
+    const currency = charge.currency.toUpperCase();
+    const digits = new Intl.NumberFormat('en', { style: 'currency', currency }).resolvedOptions().maximumFractionDigits;
+    const result = await window.KinanNative.call('pay', {
+      client_secret: cp.client_secret, amount_minor: Math.round(charge.total * 10 ** digits),
+      currency, country: 'GB', label: 'KINAN'
+    });
+    if (result.status === 'canceled') return false;
+    if (result.status !== 'paid') throw new Error(result.error || 'Payment failed');
+    const confirmed = await api('/api/buyer/orders/' + encodeURIComponent(id) + '/confirm-card', 'POST');
+    if (confirmed.status === 'pending_payment') throw new Error('Payment pending');
+    return true;
+  }
   const $ = (s, el = document) => el.querySelector(s);
   const $$ = (s, el = document) => [...el.querySelectorAll(s)];
   const esc = (v) => String(v ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -15,13 +32,32 @@ const K = (() => {
   const date = (t, withTime = true) => t ? new Date(Number(t)).toLocaleString(locale(), withTime ? { dateStyle: 'medium', timeStyle: 'short' } : { dateStyle: 'medium' }) : '—';
   const plain = (html) => String(html || '').replace(/<style[\s\S]*?<\/style>|<script[\s\S]*?<\/script>/gi, '').replace(/<[^>]+>/g, ' ').replace(/&nbsp;/g, ' ').replace(/\s+/g, ' ').trim();
 
+  const supplierCopy = (value) => String(value ?? '')
+    .replace(/\bTAOBAO_APP_KEY\b/g, 'supplier API key')
+    .replace(/\bTAOBAO_APP_SECRET\b/g, 'supplier API secret')
+    .replace(/\bdistributor\.taobao\.global\b/gi, 'the supplier portal')
+    .replace(/\btaobao\b/gi, 'Supplier')
+    .replace(/تاوباو/g, 'المورد');
+
   let onUnauthorized = null;
-  async function api(path, method = 'GET', body) {
-    const r = await fetch(path, { method, headers: { 'Content-Type': 'application/json', ...(window.KinanLang ? { 'X-Kinan-Lang': window.KinanLang.lang } : {}), ...(/^\/seller/.test(location.pathname) ? { 'X-Kinan-App': 'seller' } : {}) }, body: body ? JSON.stringify(body) : undefined, credentials: 'same-origin' });
+  async function api(path, method = 'GET', body, { signal } = {}) {
+    // The shop's delivery country (set once the customer confirms it) goes with every request; catalogue answers
+    // that arrive after the customer switched country are dropped (never resolved), so they cannot paint over newer ones.
+    const country = window.KinanCountry || '';
+    const r = await fetch(path, { method, signal, headers: { 'Content-Type': 'application/json', ...(inApp ? { 'X-Kinan-App': 'shop-app' } : {}), ...(window.KinanLang ? { 'X-Kinan-Lang': window.KinanLang.lang } : {}), ...(country ? { 'X-Kinan-Country': country } : {}), ...(window.KinanCity ? { 'X-Kinan-City': window.KinanCity } : {}), ...(/^\/seller/.test(location.pathname) ? { 'X-Kinan-App': 'seller' } : {}) }, body: body ? JSON.stringify(body) : undefined, credentials: 'same-origin' });
     const j = await r.json().catch(() => ({}));
+    if (signal?.aborted) throw signal.reason || new DOMException('Request cancelled', 'AbortError');
+    if (country !== (window.KinanCountry || '') && /^\/api\/(catalog|categories|cart\/check)/.test(path)) {
+      if (signal) throw new DOMException('Delivery country changed', 'AbortError');
+      return new Promise(() => {});
+    }
     if (r.status === 401 && onUnauthorized) onUnauthorized();
     if (r.status === 503 && j.maintenance) maintenanceScreen(j);
-    if (!r.ok) throw Object.assign(new Error(j.error || r.statusText || 'Request failed'), { status: r.status });
+    if (!r.ok) {
+      const message = j.error || r.statusText || 'Request failed';
+      const addingProduct = /^\/seller\/?$/.test(location.pathname) && /^#\/(?:add|review|manual\/?)(?:$|\?)/.test(location.hash);
+      throw Object.assign(new Error(addingProduct ? message : supplierCopy(message)), { status: r.status, code: j.code, details: j.details });
+    }
     return j;
   }
 
@@ -94,10 +130,15 @@ const K = (() => {
     ['Instagram', 'https://www.instagram.com/kinanshop4u', '<rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.5" cy="6.5" r="0.6"/>'],
     ['TikTok', 'https://www.tiktok.com/@kinan.shop4u', '<path d="M14 3v11.5a3.5 3.5 0 1 1-3.5-3.5"/><path d="M14 3c.5 3 2.5 5 5.5 5"/>']
   ];
-  function footer(owner = 'Ali Almadhoun Mohammed Kinan') {
+  // The company's details (UK Companies Act): name, number, place of registration, registered office
+  const COMPANY = { name: 'KINAN COMMERCE LTD', company_number: '17613327', registered_in: 'England and Wales', address: '71-75 Shelton Street, Covent Garden, London, WC2H 9JQ, United Kingdom' };
+  function footer(op) {
+    const o = op && typeof op === 'object' ? { ...COMPANY, ...Object.fromEntries(Object.entries(op).filter(([, v]) => v)) } : { ...COMPANY, ...(op ? { name: op } : {}) };
+    const owner = o.name;
     const social = SOCIAL.map(([n, u, d]) => `<a href="${u}" target="_blank" rel="noopener" aria-label="Kinan on ${n}" title="${n}"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg></a>`).join('');
-    return `<footer class="sitefoot"><div class="wrap"><nav class="social" aria-label="Follow Kinan">${social}</nav><nav aria-label="Legal"><a href="/#/track">Track order</a><a href="/catalogue">Catalogue</a><a href="/terms">Terms</a><a href="/seller-terms">Seller Terms</a><a href="/privacy">Privacy</a><a href="/legal">Legal notice</a></nav>
-      <p>© ${new Date().getFullYear()} ${esc(owner)}. All rights reserved. Kinan is a trading name of ${esc(owner)}.</p></div></footer>`;
+    return `<footer class="sitefoot"><div class="wrap"><nav class="social" aria-label="Follow Kinan">${social}</nav><nav class="appsnav" aria-label="Kinan apps"><a href="/">Kinan Shop</a><a href="/about/seller/">Kinan Seller</a><a href="/about/ship/">Kinan Ship</a><a href="/reels">KINAN Reels</a></nav><nav aria-label="Legal"><a href="/shop#/track">Track order</a><a href="/catalogue">Catalogue</a><a href="/">About kinan</a><a href="/terms">Terms</a><a href="/seller-terms">Seller Terms</a><a href="/shipping">Shipping</a><a href="/refunds">Returns</a><a href="/privacy">Privacy</a><a href="/legal">Legal notice</a><a href="/contact">Contact</a><button type="button" class="linkbtn" data-cookie-settings hidden>Cookie settings</button></nav>
+      <p class="paymarks" aria-label="Payments">${['Stripe', 'Apple Pay', 'Google Pay'].map((m) => `<span class="paymark" data-no-tr>${m}</span>`).join('')}</p>
+      <p>© ${new Date().getFullYear()} ${esc(owner)}. All rights reserved. Kinan is a trading name of ${esc(owner)}.</p>${o.company_number ? `<p class="small">${esc(`Registered in ${o.registered_in}, company no. ${o.company_number}. Registered office: ${o.address}.`)}</p>` : ''}</div></footer>`;
   }
 
   function registerSW() {
@@ -116,14 +157,31 @@ const K = (() => {
     if (a.tiktok) { const t = window.ttq = window.ttq || []; ['page', 'track', 'identify'].forEach((m) => { t[m] = function () { t.push([m].concat([].slice.call(arguments))); }; }); loadScript(`https://analytics.tiktok.com/i18n/pixel/events.js?sdkid=${a.tiktok}&lib=ttq`); t.page(); }
   }
   /** Shows the cookie choice once (EU rules); starts analytics only if accepted. */
-  function analyticsConsent(a) {
+  let consentConfig = null;
+  // The footer's "Cookie settings" lets a visitor change their answer later (a reload drops tools already loaded).
+  document.addEventListener('click', (e) => {
+    const b = e.target.closest && e.target.closest('[data-cookie-settings]');
+    if (!b || !consentConfig) return;
+    const was = consent();
+    try { localStorage.removeItem('kinan_consent'); } catch {}
+    analyticsConsent(consentConfig, () => { if (was === 'yes' && consent() !== 'yes') location.reload(); });
+  });
+  function analyticsConsent(a, after) {
     if (!a) return;
+    consentConfig = a;
+    document.querySelectorAll('[data-cookie-settings]').forEach((b) => { b.hidden = false; });
+    // "Cookie settings" on the legal pages (which run no scripts) links here with ?cookie-settings=1: ask again
+    const q = new URLSearchParams(location.search);
+    if (q.has('cookie-settings')) {
+      try { localStorage.removeItem('kinan_consent'); } catch {}
+      q.delete('cookie-settings'); history.replaceState(null, '', location.pathname + (q.toString() ? `?${q}` : '') + location.hash);
+    }
     const c = consent();
     if (c === 'yes') return startAnalytics(a);
     if (c === 'no' || document.getElementById('kinan-consent')) return;
     const el = document.createElement('div'); el.id = 'kinan-consent'; el.className = 'consent';
     el.innerHTML = '<p>We use cookies to understand how Kinan is used and to improve it. <a href="/privacy" target="_blank">Privacy</a></p><div class="row"><button class="btn sm" data-c="yes" type="button">Accept</button><button class="btn sm ghost" data-c="no" type="button">Only necessary</button></div>';
-    el.querySelectorAll('[data-c]').forEach((b) => b.onclick = () => { try { localStorage.setItem('kinan_consent', b.dataset.c); } catch {} el.remove(); if (b.dataset.c === 'yes') startAnalytics(a); });
+    el.querySelectorAll('[data-c]').forEach((b) => b.onclick = () => { try { localStorage.setItem('kinan_consent', b.dataset.c); } catch {} el.remove(); if (b.dataset.c === 'yes') startAnalytics(a); if (after) after(); });
     document.body.append(el);
   }
   /** Shop events → whichever tools are loaded. name: view_item | add_to_cart | begin_checkout | purchase */
@@ -144,13 +202,22 @@ const K = (() => {
   const pushSupported = () => 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window;
   /** 'on' | 'off' | 'denied' | 'install' (iPhone: add to home screen first) | 'unsupported' */
   async function pushState() {
+    if (inApp) return localStorage.getItem(deviceKey) ? 'on' : 'off';
     if (!pushSupported()) return isIOS() && !isStandalone() ? 'install' : 'unsupported';
     if (Notification.permission === 'denied') return 'denied';
+    if (Notification.permission !== 'granted') return 'off';
     try { const reg = await navigator.serviceWorker.ready; return (await reg.pushManager.getSubscription()) ? 'on' : 'off'; } catch { return 'off'; }
   }
   async function enablePush(app) {
+    if (inApp) {
+      const { token, platform } = await window.KinanNative.call('pushRegister');
+      if (!token) throw new Error('Notifications unavailable');
+      await api('/api/push/devices', 'POST', { token, platform, provider: 'fcm', app: 'shop', app_version: window.KinanNative.version });
+      localStorage.setItem(deviceKey, token);
+      return;
+    }
     if (!pushSupported()) throw new Error(isIOS() ? 'On iPhone, add Kinan to your home screen first, then turn on notifications from the app.' : 'This browser cannot show notifications.');
-    if ((await Notification.requestPermission()) !== 'granted') throw new Error('Notifications are blocked — allow them in your browser settings.');
+    if (Notification.permission !== 'granted' && (await Notification.requestPermission()) !== 'granted') throw new Error('Notifications are blocked — allow them in your browser settings.');
     navigator.serviceWorker.register('/sw.js').catch(() => {});
     const reg = await navigator.serviceWorker.ready;
     const { key } = await api('/api/push/key');
@@ -159,17 +226,23 @@ const K = (() => {
     await api('/api/push/subscribe', 'POST', { ...sub.toJSON(), app });
   }
   async function disablePush() {
+    if (inApp) {
+      const token = localStorage.getItem(deviceKey);
+      if (token) await api('/api/push/devices', 'DELETE', { token });
+      localStorage.removeItem(deviceKey);
+      return;
+    }
     const reg = await navigator.serviceWorker.ready; const sub = await reg.pushManager.getSubscription();
     if (sub) { await api('/api/push/unsubscribe', 'POST', { endpoint: sub.endpoint }).catch(() => {}); await sub.unsubscribe(); }
   }
   /** A small panel with a switch, for account / settings pages. */
-  async function pushPanel(el, app) {
+  async function pushPanel(el, app, { showTitle = true } = {}) {
     if (!el) return;
     const st = await pushState();
     const text = { on: 'On — you’ll get order updates and messages on this phone.', off: 'Get order updates and messages on this phone.', denied: 'Blocked in your browser settings. Allow notifications for kinan.shop to turn them on.', install: 'On iPhone, add Kinan to your home screen first, then turn notifications on from the app.', unsupported: 'This browser cannot show notifications.' }[st];
-    el.innerHTML = `<h3>Notifications</h3><p class="muted small">${text}</p>${st === 'on' ? '<button class="btn sm ghost" data-push="off" type="button">Turn off</button>' : st === 'off' ? '<button class="btn sm" data-push="on" type="button">Turn on notifications</button>' : st === 'install' ? '<a class="btn sm ghost" href="/download">How to add to home screen</a>' : ''}`;
+    el.innerHTML = `${showTitle ? '<h3>Notifications</h3>' : ''}<p class="muted small">${text}</p>${st === 'on' ? '<button class="btn sm ghost" data-push="off" type="button">Turn off</button>' : st === 'off' ? '<button class="btn sm" data-push="on" type="button">Turn on notifications</button>' : st === 'install' ? `<a class="btn sm ghost" href="/download${/^\/seller(\/|$)/.test(location.pathname) ? '/seller' : ''}">How to add to home screen</a>` : ''}`;
     const b = el.querySelector('[data-push]');
-    if (b) b.onclick = async () => { b.disabled = true; try { if (b.dataset.push === 'on') { await enablePush(app); toast('Notifications are on'); } else { await disablePush(); toast('Notifications are off'); } } catch (e) { toast(e.message); } pushPanel(el, app); };
+    if (b) b.onclick = async () => { b.disabled = true; try { if (b.dataset.push === 'on') { await enablePush(app); toast('Notifications are on'); } else { await disablePush(); toast('Notifications are off'); } } catch (e) { toast(e.message); } pushPanel(el, app, { showTitle }); };
   }
 
   // ---------- invited by a friend: ?ref=CODE is remembered for 30 days ----------
@@ -182,7 +255,7 @@ const K = (() => {
 
   // ---------- one-tap install (opened from the download page with ?install=1) ----------
   let installEvent = null;
-  window.addEventListener('beforeinstallprompt', (e) => { e.preventDefault(); installEvent = e; document.dispatchEvent(new Event('kinan:installable')); });
+  if (!inApp) window.addEventListener('beforeinstallprompt', (e) => { e.preventDefault(); installEvent = e; document.dispatchEvent(new Event('kinan:installable')); });
   const wantInstall = new URLSearchParams(location.search).get('install') === '1';
   if (wantInstall) {
     const q = new URLSearchParams(location.search); q.delete('install');
@@ -195,6 +268,7 @@ const K = (() => {
 
   /** Bottom sheet that installs this app: one tap on Android (Chrome, Edge, Samsung), guided two steps on iPhone. */
   function installSheet({ name, icon }) {
+    if (inApp) return;
     if (document.getElementById('kinan-install')) return;
     const el = document.createElement('div'); el.id = 'kinan-install'; el.className = 'isheet-wrap';
     const close = () => el.remove();
@@ -274,11 +348,92 @@ const K = (() => {
   // Parcel journey: 4 big steps (the ones the customer is notified about) + every carrier update below
   var JOURNEY = [[5, 'Left origin country'], [6, 'In your country'], [10, 'Out for delivery'], [12, 'Delivered']];
   var JOURNEY_AT = { 1: -1, 2: -1, 3: -1, 4: -1, 5: 0, 6: 1, 7: 1, 8: 1, 9: 1, 10: 2, 11: 2, 12: 3 };
+  var journeyUpdates = new Map();
+  function journeyUpdate(key, stage, event) {
+    if (!key) return false;
+    var storageKey = 'kinan:tracking:' + key;
+    var at = event && event.at ? String(event.at).trim().replace(' ', 'T').slice(0, 19) : '';
+    var previous = journeyUpdates.get(key);
+    try { previous = previous || JSON.parse(sessionStorage.getItem(storageKey)); } catch (_) {}
+    if (previous && previous.at > at) return false;
+    var changed = Boolean(previous && (at > previous.at || stage !== previous.stage));
+    var current = { at: at, stage: stage };
+    journeyUpdates.set(key, current);
+    try { sessionStorage.setItem(storageKey, JSON.stringify(current)); } catch (_) {}
+    return changed;
+  }
   function journeyCss() {
     if (document.getElementById('jrny-css')) return;
     var st = document.createElement('style'); st.id = 'jrny-css';
-    st.textContent = '.jrny{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px;margin:6px 0 2px}.jrny>div{display:grid;gap:4px;justify-items:center;align-content:start;text-align:center;font-size:12px;line-height:1.25;color:#6b7280;position:relative}.jrny i{width:14px;height:14px;border-radius:50%;border:2px solid #d1d5db;background:#fff;z-index:1}.jrny>div:not(:first-child):before{content:"";position:absolute;top:6px;inset-inline-end:50%;width:100%;height:2px;background:#d1d5db}.jrny .on{color:inherit;font-weight:600}.jrny .on i{background:var(--jade,#036747);border-color:var(--jade,#036747)}.jrny .on:before{background:var(--jade,#036747)!important}.jrny .bad i{background:#dc2626;border-color:#dc2626}.jrny-bad{color:#dc2626;font-weight:600;font-size:13px}.jrny-ev{list-style:none;margin:6px 0 0;padding:0 0 0 12px;border-inline-start:2px solid color-mix(in srgb,var(--jade,#036747) 25%,transparent);display:grid;gap:8px;font-size:13px}.jrny-ev small{color:#6b7280;display:block}';
+    st.textContent = '.jrny{position:relative;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));margin:6px 0 2px}' +
+      '.jrny>div{display:grid;gap:4px;justify-items:center;align-content:start;text-align:center;font-size:12px;line-height:1.25;color:var(--muted,#6b7280);position:relative}' +
+      '.jrny i{width:14px;height:14px;border-radius:50%;border:2px solid var(--line-strong,#d1d5db);background:var(--surface,#fff);z-index:1}' +
+      '.jrny>div:not(:first-child):before{content:"";position:absolute;top:6px;inset-inline-end:50%;width:100%;height:2px;background:var(--line-strong,#d1d5db)}' +
+      '.jrny .on{color:inherit;font-weight:600}.jrny .on i,.jrny>div.on:not(:first-child):before{background:var(--jade,#036747);border-color:var(--jade,#036747)}' +
+      '.jrny[data-leg="-1"]{--from:0%;--to:8%}.jrny[data-leg="0"]{--from:12.5%;--to:25%}.jrny[data-leg="1"]{--from:37.5%;--to:50%}.jrny[data-leg="2"]{--from:62.5%;--to:75%}' +
+      '.jrny[data-leg="11"]{--from:50%;--to:62.5%}.jrny[data-leg="12"]{--from:75%;--to:87.5%}' +
+      '.jrny[data-leg]{--marker-radius:15px;--travel-time:1.15s;--trail-angle:90deg}' +
+      '.jrny-trail{position:absolute;top:5px;inset-inline-start:var(--from);width:calc(var(--to) - var(--from));height:4px;border-radius:4px;z-index:1;pointer-events:none;background:linear-gradient(var(--trail-angle),#047857,#34d399 72%,#d1fae5);box-shadow:0 0 7px #34d399}' +
+      '.jrny[data-leg="12"] .jrny-trail{display:none}' + // delivered: the glow stops, the van stands alone on the finished line
+
+      '.jrny-trail{overflow:hidden}.jrny.in-transit .jrny-trail:after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,transparent 25%,#ecfdf5 50%,transparent 75%);background-size:35% 100%;background-repeat:no-repeat;animation:jrnyShimmer 2s linear infinite}' +
+      '@keyframes jrnyShimmer{from{background-position:-55% 0}to{background-position:155% 0}}[dir=rtl] .jrny.in-transit .jrny-trail:after{animation-direction:reverse}' +
+      '.jrny-marker{position:absolute;top:-8px;inset-inline-start:calc(var(--to) - var(--marker-radius));width:30px;height:30px;display:grid;place-items:center;z-index:2;color:#fff;background:var(--jade,#036747);border-radius:50%;pointer-events:none}' +
+      '[dir=rtl] .jrny[data-leg]{--trail-angle:270deg}.jrny-marker svg{width:18px;height:18px}[dir=rtl] .jrny-marker svg{transform:scaleX(-1)}' +
+      '.jrny .now span{font-weight:700}' +
+      '.jrny.updated .jrny-marker{animation:jrnyTravel var(--travel-time) ease-out both}.jrny.updated .jrny-trail{animation:jrnyTrail var(--travel-time) ease-out both}' +
+      '@keyframes jrnyTravel{from{inset-inline-start:calc(var(--from) - var(--marker-radius))}to{inset-inline-start:calc(var(--to) - var(--marker-radius))}}' +
+      '@keyframes jrnyTrail{from{width:0}to{width:calc(var(--to) - var(--from))}}' +
+      '@media(prefers-reduced-motion:reduce){.jrny.updated .jrny-marker,.jrny.updated .jrny-trail,.jrny.in-transit .jrny-trail:after{animation:none}}' +
+      '.jrny-bad{color:var(--bad,#dc2626);font-weight:600;font-size:13px}.jrny-ev{list-style:none;margin:6px 0 0;padding:0 0 0 12px;border-inline-start:2px solid color-mix(in srgb,var(--jade,#036747) 25%,transparent);display:grid;gap:8px;font-size:13px}.jrny-ev small{color:var(--muted,#6b7280);display:block}';
     document.head.appendChild(st);
+  }
+  // The six marketplace stages every customer sees (design tokens tracking.marketplace6Stages, never renamed or
+  // re-ordered; the Shop app uses the same rules in marketplace_stage.dart). A stage is reached when the order's status
+  // is at or past it, or when its timeline already holds that step. Unpaid, cancelled and refunded orders reach none.
+  var STAGES = [
+    ['paid', 'Paid', 'تم الدفع', ['paid']],
+    ['purchasing', 'Purchasing', 'قيد الشراء', ['procuring', 'procure_started']],
+    ['at_warehouse', 'At warehouse', 'في المستودع', ['awaiting_parcels', 'ready_to_ship', 'at_warehouse']],
+    ['shipped', 'Shipped', 'تم الشحن', ['shipped']],
+    ['out_for_delivery', 'Out for delivery', 'في التوصيل', ['out_for_delivery']],
+    ['delivered', 'Delivered', 'تم التسليم', ['delivered']]
+  ];
+  var STAGE_RANK = { paid: 0, procuring: 1, awaiting_parcels: 2, ready_to_ship: 2, shipped: 3, out_for_delivery: 4, delivered: 5 };
+  function stageStates(status, timeline) {
+    var seen = {};
+    (timeline || []).forEach(function (e) { var k = String(e && e.event || '').replace(/^status:/, ''); if (k && e.at && !seen[k]) seen[k] = e.at; });
+    var at = function (st) { for (var i = 0; i < st[3].length; i++) if (seen[st[3][i]]) return seen[st[3][i]]; return null; };
+    var current = Object.prototype.hasOwnProperty.call(STAGE_RANK, status) ? STAGE_RANK[status] : -1;
+    STAGES.forEach(function (st, i) { if (current >= 0 && i > current && at(st)) current = i; });
+    return STAGES.map(function (st, i) { return { key: st[0], en: st[1], ar: st[2], reached: current >= i, current: current === i, at: at(st) }; });
+  }
+  function stageCss() {
+    if (document.getElementById('stg-css')) return;
+    var st = document.createElement('style'); st.id = 'stg-css';
+    st.textContent = '.kn-sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}' +
+      '.stg{list-style:none;margin:4px 0 0;padding:0;display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:4px}' +
+      '.stg li{position:relative;display:grid;gap:6px;justify-items:center;text-align:center;font-size:12px;line-height:1.25;color:var(--muted)}' +
+      '.stg li:not(:first-child):before{content:"";position:absolute;top:11px;inset-inline-end:50%;width:100%;height:2px;background:var(--line-strong)}' +
+      '.stg i{width:24px;height:24px;border-radius:50%;border:2px solid var(--line-strong);background:var(--surface);z-index:1;display:grid;place-items:center;font-style:normal;font-size:13px;font-weight:700}' +
+      '.stg .on{color:var(--ink)}.stg .on i{background:var(--jade);border-color:var(--jade);color:#fff}.stg li.on:not(:first-child):before{background:var(--jade)}' +
+      '.stg .now span{font-weight:700}.stg small{color:var(--muted);font-variant-numeric:tabular-nums;direction:ltr;unicode-bidi:isolate}' +
+      '@media(max-width:520px){.stg{grid-template-columns:1fr;gap:0}.stg li{grid-template-columns:24px 1fr auto;justify-items:start;text-align:start;align-items:center;gap:10px;min-height:40px}' +
+      '.stg li:not(:first-child):before{top:-50%;inset-inline-end:auto;inset-inline-start:11px;width:2px;height:100%}}';
+    document.head.appendChild(st);
+  }
+  /** The six-stage order timeline (icon + text, never colour alone). Empty for orders that are not paid. */
+  function stages(status, timeline) {
+    var list = stageStates(status, timeline);
+    if (!list[0].reached) return '';
+    stageCss();
+    var ar = window.KinanLang && KinanLang.lang === 'ar';
+    var d = function (t) { try { return new Date(t).toLocaleDateString('en-GB', { day: '2-digit', month: '2-digit' }); } catch (_) { return ''; } };
+    return '<ol class="stg" data-no-tr aria-label="' + esc(ar ? 'مراحل الطلب' : 'Order progress') + '">' + list.map(function (s) {
+      return '<li class="' + (s.reached ? 'on' : '') + (s.current ? ' now' : '') + '" data-stage="' + s.key + '"' + (s.current ? ' aria-current="step"' : '') + '>' +
+        '<i aria-hidden="true">' + (s.reached ? '✓' : '') + '</i><span>' + esc(ar ? s.ar : s.en) + '<span class="kn-sr">' + esc(s.reached ? (ar ? ' (تم)' : ' (done)') : '') + '</span></span>' +
+        (s.at ? '<small>' + esc(d(s.at)) + '</small>' : '') + '</li>';
+    }).join('') + '</ol>';
   }
   function journey(t, opts) {
     if (!t || (!t.stage && !(t.events || []).length)) return '';
@@ -286,17 +441,32 @@ const K = (() => {
     var tr = function (x) { return window.KinanLang ? KinanLang.t(x) : x; };
     var stage = t.stage || 0; var at = JOURNEY_AT[stage]; var failed = stage === 13 || stage === 14;
     if (failed) at = -1;
-    var bar = '<div class="jrny">' + JOURNEY.map(function (j, i) {
-      var label = (opts && opts.seller && j[0] === 6) ? 'In customer’s country' : j[1];
-      return '<div class="' + (at !== undefined && i <= at ? 'on' : '') + '"><i></i><span>' + esc(tr(label)) + '</span></div>';
-    }).join('') + '</div>';
-    var bad = failed ? '<div class="jrny-bad">⚠️ ' + esc(tr(stage === 14 ? 'Not delivered — going back' : 'Not delivered')) + '</div>' : '';
+    var finalDelivery = stage === 10 || stage === 11 || stage === 12;
+    var vehicle = finalDelivery
+      ? '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M2 16V7a2 2 0 0 1 2-2h9v12H8m5-9h4l5 5v4h-3m-4 0h-2M2 17h2m9-4h9"/><circle cx="6" cy="17" r="2"/><circle cx="17" cy="17" r="2"/></svg>'
+      : '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M21 10.5h-5l-5-7H8.5l3 7H6l-2-2H2l1.5 3.5L2 15.5h2l2-2h5.5l-3 7H11l5-7h5a1.5 1.5 0 0 0 0-3Z"/></svg>';
+    var leg = stage === 11 || stage === 12 ? stage : at;
+    var showPlane = leg !== undefined && !failed;
     var ev = t.events || [];
+    var updated = journeyUpdate(opts && opts.key, stage, ev[0]);
+    var inTransit = showPlane && stage !== 11 && stage !== 12;
+    var bar = '<div class="jrny' + (inTransit ? ' in-transit' : '') + (updated && showPlane ? ' updated' : '') + '"' +
+      (showPlane ? ' data-leg="' + leg + '"' : '') + ' role="list" aria-label="' + esc(tr('Parcel progress')) + '">' + JOURNEY.map(function (j, i) {
+      var label = (opts && opts.seller && j[0] === 6) ? 'In customer’s country' : j[1];
+      var cls = at !== undefined && i <= at ? 'on' : '';
+      var now = at !== undefined && i === at;
+      return '<div role="listitem" class="' + cls + (now ? ' now' : '') + '"' + (now ? ' aria-current="step"' : '') + '><i></i><span>' + esc(tr(label)) + '</span></div>';
+    }).join('') + (showPlane ? '<span class="jrny-trail" aria-hidden="true"></span><span class="jrny-marker" aria-hidden="true">' + vehicle + '</span>' : '') + '</div>';
+    var advice = {11: ['Available for pickup', 'Collect the parcel from the office shown in the carrier notice before its deadline. Uncollected parcels may be returned to the sender.'],
+      13: ['Not delivered', 'Check the carrier notice for redelivery or pickup. If pickup is confirmed, collect your parcel before the stated deadline to avoid return.'],
+      90: ['Local carrier handoff delayed', 'Your parcel is awaiting handoff to the local carrier. Follow tracking for the next update.']};
+    var note = advice[stage];
+    var bad = note ? '<div class="jrny-bad">' + esc(tr(note[0])) + '</div><p class="small">' + esc(tr(note[1])) + '</p>' : failed ? '<div class="jrny-bad">⚠️ ' + esc(tr(stage === 14 ? 'Not delivered — going back' : 'Not delivered')) + '</div>' : '';
     var row = function (e) { return '<li><b>' + esc(e.text) + '</b>' + (e.place ? ' · ' + esc(e.place) : '') + '<small>' + esc(e.at || '') + '</small></li>'; };
     var list = ev.length ? '<ul class="jrny-ev">' + ev.slice(0, 3).map(row).join('') + '</ul>' + (ev.length > 3 ? '<details><summary class="small">' + esc(tr('All updates')) + ' (' + ev.length + ')</summary><ul class="jrny-ev">' + ev.slice(3).map(row).join('') + '</ul></details>' : '') : '';
     return '<div class="trk">' + bar + bad + list + '</div>';
   }
-  return { journey, sized, img, presence, googleButton, takeLoginError, $, $$, esc, money, num, date, plain, api, toast, brand, LOGO, ORDER_STATUS, pill, ICONS, registerSW, footer, SOCIAL, offerInstall, installSheet, isIOS, isStandalone, pushPanel, enablePush, pushState, analyticsConsent, track, set onUnauthorized(f) { onUnauthorized = f; } };
+  return { payNative, inApp, supplierCopy, journey, stages, stageStates, sized, img, presence, googleButton, takeLoginError, $, $$, esc, money, num, date, plain, api, toast, brand, LOGO, ORDER_STATUS, pill, ICONS, registerSW, footer, SOCIAL, offerInstall, installSheet, isIOS, isStandalone, pushPanel, enablePush, disablePush, pushState, analyticsConsent, track, set onUnauthorized(f) { onUnauthorized = f; } };
 })();
 
 /* Script errors on this page go to the server (and from there to Sentry, when it is set up): at most 5 per page view,

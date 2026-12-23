@@ -1,0 +1,5 @@
+/* Permission texts shown by iOS (Arabic). */
+"CFBundleDisplayName" = "Kinan Shop";
+"NSCameraUsageDescription" = "يستخدم Kinan الكاميرا فقط عندما تختار البحث بالصورة، أو تصوير منتج تالف أو خاطئ لإرفاقه بطلب الإرجاع.";
+"NSMicrophoneUsageDescription" = "يسجّل Kinan الصوت فقط عندما تختار تصوير فيديو لمنتج تالف أو خاطئ لإرفاقه بطلب الإرجاع.";
+"NSPhotoLibraryUsageDescription" = "يتيح لك Kinan اختيار صورة للبحث عن منتجات مشابهة، أو صور وفيديوهات لمنتج تالف أو خاطئ لإرفاقها بطلب الإرجاع. تتم مشاركة ما تختاره فقط.";

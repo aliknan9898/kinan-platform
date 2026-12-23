@@ -52,3 +52,13 @@ test('supplier full reviews inform suggestions and photo-only reviews are tracke
   assert.equal(result.pending[0].decision, 'ok');
   assert.deepEqual(result.feedback, { cj_full: 1, cj_photos: 1, aliexpress_full: 2 });
 });
+
+
+test('local intake counts distinct HTTPS photo links without treating them as inspected photos', () => {
+  const { checkIntake } = require('../src/services/localProductReview');
+  const title = 'Desk lamp';
+  const base = 'https://photos.example/';
+  const duplicate = checkIntake({ title, images: [base + '1.jpg?w=100', base + '1.jpg?w=200', 'http://photos.example/2.jpg', 'invalid'] });
+  assert.equal(duplicate.reason, 'Local intake: fewer than three distinct photo links');
+  assert.deepEqual(checkIntake({ title, images: ['1.jpg', '2.jpg', '3.jpg'].map((path) => base + path) }).images.length, 3);
+});

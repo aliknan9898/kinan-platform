@@ -161,7 +161,7 @@ async function tick({ max = 60 } = {}) {
   if (running || !connected()) return { skipped: true };
   running = true; let done = 0; let failed = 0;
   try {
-    const todo = db.listings.all((l) => ['active', 'pending_review'].includes(l.status) && (!l.kw_stats || Date.now() - l.kw_stats.at > 60 * 86400e3))
+    const todo = db.listings.peek((l) => ['active', 'pending_review'].includes(l.status) && (!l.kw_stats || Date.now() - l.kw_stats.at > 60 * 86400e3))
       .sort((a, b) => (a.status === 'active' ? 0 : 1) - (b.status === 'active' ? 0 : 1) || (b.created_at || 0) - (a.created_at || 0)).slice(0, max);
     for (const l of todo) {
       try { await improve(l.id); done++; } catch (e) { failed++; if (e.status === 429 || e.status === 409) break; }
@@ -174,12 +174,12 @@ async function tick({ max = 60 } = {}) {
 
 function status() {
   const s = state();
-  const withData = db.listings.all((l) => l.kw_stats);
+  const withData = db.listings.peek((l) => l.kw_stats);
   const top = withData.flatMap((l) => (l.kw_stats.top || []).slice(0, 1).map((x) => ({ ...x, product: l.title.slice(0, 60), id: l.id }))).sort((a, b) => b.volume - a.volume).slice(0, 15);
   return {
     configured: configured(), connected: connected(), customer: customer() ? `${customer().slice(0, 3)}-${customer().slice(3, 6)}-${customer().slice(6)}` : null, redirect: redirect(),
     geos: GEOS(), language: LANG(), used_today: s.day === today() ? s.used || 0 : 0, daily: DAILY(), last_run: s.last_run || null, last_error: s.last_error || null,
-    products_done: withData.length, products_live: db.listings.all((l) => l.status === 'active').length, top
+    products_done: withData.length, products_live: db.listings.peek((l) => l.status === 'active').length, top
   };
 }
 

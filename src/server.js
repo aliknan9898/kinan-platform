@@ -4,9 +4,12 @@
 const http = require('http');
 const fs = require('fs');
 const path = require('path');
+const { monitorEventLoopDelay, performance } = require('node:perf_hooks');
+const jobMemory = require('./jobMemory');
 const { config, configProblems } = require('./config');
 const db = require('./db');
 const auth = require('./auth');
+const mobileHome = require('./services/mobileHome');
 const appControl = require('./services/appControl');
 const sellerAuth = require('./taobao/sellerAuth');
 const catalog = require('./services/catalog');
@@ -42,10 +45,11 @@ const { httpError } = auth;
 const zlib = require('zlib');
 /** Send text compressed (brotli or gzip, whichever the browser accepts) when it is worth it — pages and lists shrink ~8×. */
 function endCompressed(res, status, headers, text) {
+  if (res.destroyed || res.writableEnded) return;
   const buf = Buffer.isBuffer(text) ? text : Buffer.from(String(text));
   const ae = String(res.req?.headers?.['accept-encoding'] || '');
   const h = { ...headers, Vary: 'Accept-Encoding' };
-  if (buf.length < 1024 || res.req?.method === 'HEAD') {
+  if (buf.length < 1024 || res.req?.isHead) {
     res.writeHead(status, h);
     return res.end(buf);
   }
@@ -76,8 +80,13 @@ const memo = new Map();
 function cached(key, ms, fn) {
   const hit = memo.get(key);
   if (hit && Date.now() - hit.at < ms) return hit.value;
+  const started = performance.now();
   const value = fn();
-  if (memo.size > 500) memo.clear();
+  const category = key.split(/[?|:]/, 1)[0];
+  const duration = Math.round(performance.now() - started);
+  if (duration >= 250) console.warn('[perf] slow cache fill', { category, ms: duration });
+  memo.delete(key);
+  if (memo.size >= 96) memo.delete(memo.keys().next().value);
   memo.set(key, { at: Date.now(), value });
   return value;
 }
@@ -107,7 +116,7 @@ function pageTemplate(name) {
   pageTemplates.set(name, { mtime, html });
   return html;
 }
-function page(res, file, { stripe: withStripe = false, head = '', title = '', body = '' } = {}) {
+function page(res, file, { stripe: withStripe = false, head = '', title = '', body = '', edit = null } = {}) {
   // Customer pages may load analytics tools (only after the visitor accepts cookies)
   const an = ['shop.html', 'download.html'].includes(file) ? seo.analyticsCsp() : { script: '', connect: '' };
   // Stripe.js loads from js.stripe.com and its *.js.stripe.com subdomains (see Stripe's CSP guide)
@@ -120,7 +129,8 @@ function page(res, file, { stripe: withStripe = false, head = '', title = '', bo
   });
   // Reuse unchanged HTML templates instead of blocking the event loop with disk I/O on every page request.
   let html = pageTemplate(file);
-  const meta = ['shop.html', 'download.html'].includes(file) ? seo.verificationMeta() : '';
+  if (edit) html = edit(html);
+  const meta = ['shop.html', 'download.html', 'about.html', 'about-en.html'].includes(file) ? seo.verificationMeta() : '';
   if (title) html = html.replace(/<title>[^<]*<\/title>/, `<title>${attr(title)}</title>`);
   if (/name="description"/.test(head)) html = html.replace(/<meta name="description"[^>]*>\n?/, '');
   if (head || meta) html = html.replace('</head>', `${meta}${head}\n</head>`);
@@ -134,29 +144,73 @@ function page(res, file, { stripe: withStripe = false, head = '', title = '', bo
  * show the photo, name and price. People who open them land on the same page in Kinan Shop.
  */
 const attr = (v) => String(v ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+// Same rule as sized() in public/assets/common.js (keep both in step; test/seo-jsonld.test.js checks them).
+function sizedImage(u, w) {
+  u = String(u || '');
+  if (!/^https:\/\//.test(u)) return u;
+  try {
+    const h = new URL(u).hostname;
+    if (/(^|\.)(alicdn\.com|aliexpress-media\.com)$/.test(h) && /\.(jpe?g|png|webp)$/i.test(u)) return `${u}_${w}x${w}q75.jpg_.webp`;
+    if (/(^|\.)cjdropshipping\.com$/.test(h) && !u.includes('?')) return `${u}?x-oss-process=image/resize,w_${w},m_lfit/format,webp/quality,q_80`;
+  } catch { /* not a URL */ }
+  return u;
+}
 function shareHead({ title, description, image, url, type = 'website', price, currency, hash }) {
   const abs = (u) => (u && u.startsWith('/') ? config.publicBaseUrl + u : u);
   return [
     `<meta property="og:site_name" content="Kinan Shop">`, `<meta property="og:type" content="${attr(type)}">`,
     `<meta property="og:title" content="${attr(title)}">`, `<meta property="og:description" content="${attr(description)}">`,
-    `<meta property="og:url" content="${attr(abs(url))}">`, image ? `<meta property="og:image" content="${attr(abs(image))}">` : '',
+    `<meta property="og:url" content="${attr(abs(url))}">`, '<meta property="og:locale" content="en_GB"><meta property="og:locale:alternate" content="ar_AR">', image ? `<meta property="og:image" content="${attr(abs(image))}">` : '',
     `<meta name="twitter:card" content="${image ? 'summary_large_image' : 'summary'}">`, `<meta name="description" content="${attr(description)}">`,
     price ? `<meta property="product:price:amount" content="${attr(price)}"><meta property="product:price:currency" content="${attr(String(currency).toUpperCase())}">` : '',
     `<link rel="canonical" href="${attr(abs(url))}">`,
-    `<script>if(!location.hash)history.replaceState(null,'','/${hash}')</script>`
+    `<script>if(!location.hash)history.replaceState(null,'','/${hash}')</script>`,
+    // Product pages: fetch the product route module with the HTML instead of after the app starts (LCP)
+    type === 'product' ? versionAssets('<link rel="modulepreload" href="/assets/route-pdp.js">') : '',
+    // Product pages: start the main photo now, at the same resized URL the page will use (LCP)
+    type === 'product' && image ? `<link rel="preload" as="image" href="${attr(sizedImage(image, 640))}" fetchpriority="high" referrerpolicy="no-referrer">` : ''
   ].filter(Boolean).join('\n');
 }
-function sharePage(res, kind, id) {
+/** Product data for the delivery country the shop remembered in the kn_cc cookie, embedded in the page so the
+ *  product route paints without waiting for /api/catalog/:id. Same function and country as that API, so the
+ *  prices match; the page then revalidates as usual. Nothing is embedded when the country is unknown. */
+function embeddedProduct(req, id) {
+  const m = (req && req.headers.cookie || '').match(/(?:^|;\s*)kn_cc=([A-Z]{2})(?:;|$)/);
+  const cc = m && require('./countries').isPublicMarket(m[1]) ? m[1] : null;
+  if (!cc) return '';
+  try {
+    const d = catalog.buyerListing(id, cc);
+    return `<script type="application/json" id="kn-pdp" data-cc="${cc}">${JSON.stringify(d).replace(/</g, '\\u003c')}</script>`;
+  } catch { return ''; }
+}
+function sharePage(res, kind, id, req) {
   try {
     if (kind === 'p') {
       const p = catalog.buyerListing(id);
       const raw = db.listings.get(id);
       const price = `${p.min_price.toFixed(2)} ${String(p.currency).toUpperCase()}`;
-      return page(res, 'shop.html', { stripe: true, title: `${p.title} — ${price} | Kinan Shop`, body: raw && raw.status === 'active' ? seo.ssrProduct(raw, db.sellers.get(raw.seller_id)) : '', head: shareHead({ title: `${p.title} — ${price}`, description: `${p.shop ? `Sold by ${p.shop.name} on Kinan Shop. ` : ''}${(p.description || '').replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 160) || 'Delivered to your door with tracking.'}`, image: p.images[0], url: `/p/${p.id}`, type: 'product', price: p.min_price.toFixed(2), currency: p.currency, hash: `#/p/${p.id}` }) + (raw && raw.status === 'active' ? seo.productJsonLd(raw, db.sellers.get(raw.seller_id)) : '<meta name="robots" content="noindex">') });
+      const embedded = raw && raw.status === 'active' ? embeddedProduct(req, id) : '';
+      return page(res, 'shop.html', { stripe: true, title: `${p.title} — ${price} | Kinan Shop`, body: raw && raw.status === 'active' ? seo.ssrProduct(raw, db.sellers.get(raw.seller_id)) : '', head: shareHead({ title: `${p.title} — ${price}`, description: `${p.shop ? `Sold by ${p.shop.name} on Kinan Shop. ` : ''}${(p.description || '').replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 160) || 'Delivered to your door with tracking.'}`, image: p.images[0], url: `/p/${p.id}`, type: 'product', price: p.min_price.toFixed(2), currency: p.currency, hash: `#/p/${p.id}` }) + (raw && raw.status === 'active' ? seo.productJsonLd(raw, db.sellers.get(raw.seller_id)) : '<meta name="robots" content="noindex">') + embedded });
     }
     const s = shopSvc.getShop(id);
-    return page(res, 'shop.html', { stripe: true, title: `${s.name} — Kinan Shop`, body: seo.ssrList({ title: s.name, intro: s.description, seller_id: s.id }), head: shareHead({ title: `${s.name} on Kinan Shop`, description: s.description || `${s.products} products, delivered to your door with tracking.`, image: s.logo, url: `/s/${s.id}`, hash: `#/s/${s.id}` }) });
+    return page(res, 'shop.html', { stripe: true, title: `${s.name} — Kinan Shop`, body: seo.ssrList({ title: s.name, intro: s.description, seller_id: s.id }), head: shareHead({ title: `${s.name} on Kinan Shop`, description: s.description || `${s.products} products, delivered to your door with tracking.`, image: s.cover || s.logo, url: `/s/${s.id}`, hash: `#/s/${s.id}` }) });
   } catch { return page(res, 'shop.html', { stripe: true, head: '<meta name="robots" content="noindex">' }); } // unavailable product or shop: not a copy of the homepage for search engines
+}
+
+const DOWNLOAD_APPS = {
+  shop: { name: 'Kinan Shop', favicon: '/assets/favicon-48.png', touch: '/assets/apple-touch-icon.png' },
+  seller: { name: 'Kinan Seller', favicon: '/assets/favicon-seller-48.png', touch: '/assets/apple-touch-icon-seller.png' },
+  ship: { name: 'Kinan Ship', favicon: '/assets/favicon-ship-48.png', touch: '/assets/apple-touch-icon-ship.png' },
+  reels: { name: 'KINAN Reels', favicon: '/assets/favicon-reels-48.png', touch: '/assets/apple-touch-icon-reels.png' },
+  // The team's app: the page only links to the admin sign-in; who gets in is still the server's decision.
+  admin: { name: 'Kinan Admin', favicon: '/assets/favicon-admin-48.png', touch: '/assets/apple-touch-icon-admin.png' }
+};
+/** download.html holds a block for every app; only the requested app's blocks are sent. */
+function downloadPage(res, key) {
+  const app = DOWNLOAD_APPS[key];
+  return page(res, 'download.html', { edit: (html) => html
+    .replace(/<!--app:(\w+)-->([\s\S]*?)<!--\/app:\1-->/g, (m, k, block) => (k === key ? block : ''))
+    .replaceAll('{{app}}', app.name).replaceAll('{{key}}', key).replaceAll('{{favicon}}', app.favicon).replaceAll('{{touch}}', app.touch) });
 }
 
 // Cache busting: every /assets/*.css|js link in a page gets ?v=<content hash>, so phones pick up
@@ -173,7 +227,22 @@ function assetVersion(name) {
 const versionAssets = (html) => html.replace(/(["'])\/assets\/([\w.-]+\.(?:css|js))\1/g, (m, q, name) => `${q}/assets/${name}?v=${assetVersion(name)}${q}`);
 
 // Static assets (CSS, JS, icons, manifests) — flat folder, no traversal
-const MIME = { '.css': 'text/css; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.svg': 'image/svg+xml', '.png': 'image/png', '.webmanifest': 'application/manifest+json', '.woff': 'font/woff', '.txt': 'text/plain; charset=utf-8', '.pdf': 'application/pdf' };
+// One introduction page per app, each in its app's colours with its download at the top. kinan.shop opens the Shop app's
+// introduction (the main site); the shop itself is at /shop.
+const aboutPages = new Map([
+  ['', 'about.html'],
+  ['/about/en', 'about-en.html'],
+  ['/about/seller', 'about-seller.html'],
+  ['/about/en/seller', 'about-seller-en.html'],
+  ['/about/ship', 'about-ship.html'],
+  ['/about/en/ship', 'about-ship-en.html'],
+  ['/about/reels', 'about-reels.html'],
+  ['/about/en/reels', 'about-reels-en.html'],
+  ['/about/admin', 'about-admin.html'],
+  ['/about/en/admin', 'about-admin-en.html']
+]);
+
+const MIME = { '.css': 'text/css; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.mjs': 'text/javascript; charset=utf-8', '.svg': 'image/svg+xml', '.png': 'image/png', '.jpg': 'image/jpeg', '.webp': 'image/webp', '.webmanifest': 'application/manifest+json', '.woff': 'font/woff', '.txt': 'text/plain; charset=utf-8', '.pdf': 'application/pdf' };
 function asset(res, rel, cache = 'public, max-age=3600') {
   const name = path.basename(rel);
   const type = MIME[path.extname(name)];
@@ -230,6 +299,8 @@ function throttle(ip) {
 function recordFailure(ip) {
   const now = Date.now(); const a = attempts.get(ip) || { n: 0, t: now };
   a.n += 1; attempts.set(ip, a);
+  // Entries were only dropped when the same IP came back: prune expired ones so many one-off IPs cannot grow the map forever
+  if (attempts.size > 5000) for (const [k, v] of attempts) if (now - v.t > 15 * 60e3) attempts.delete(k);
 }
 
 /** Light per-IP limit for public helpers (link reading, estimates): 120 calls per 10 minutes. */
@@ -253,7 +324,11 @@ function throttleLight(req) {
 
 /** Server errors reach the owner on Telegram, at most one every 10 minutes. */
 let lastErrAlert = 0;
-function errorAlert(text) { if (Date.now() - lastErrAlert < 10 * 60e3) return; lastErrAlert = Date.now(); require('./push').telegram(`🔴 Kinan server error\n${String(text).slice(0, 400)}`); }
+function errorAlert(text) {
+  // The bell keeps one line per error message (counted), whatever the Telegram limit
+  try { require('./services/adminNotifications').notify({ type: 'system', priority: 'critical', title: 'Server error', message: String(text).slice(0, 400), action_url: '/admin#section/system-health', key: `error:${String(text).slice(0, 120)}` }); } catch { /* the feed must never break error handling */ }
+  if (Date.now() - lastErrAlert < 10 * 60e3) return; lastErrAlert = Date.now(); require('./push').telegram(`🔴 Kinan server error\n${String(text).slice(0, 400)}`);
+}
 process.on('unhandledRejection', (e) => { console.error('[unhandled]', e?.message || e); errorAlert(`Unhandled: ${e?.message || e}`); require('./sentry').captureException(e, { tags: { kind: 'unhandledRejection' } }); });
 // best effort: the process may exit before the report leaves (behaviour on a crash is unchanged)
 process.on('uncaughtExceptionMonitor', (e) => { require('./sentry').captureException(e, { tags: { kind: 'uncaughtException' } }); });
@@ -277,7 +352,7 @@ function sendImage(res, img) {
 // ---------- routes ----------
 // [method, pattern, roles (null = public), handler({req,res,params,url,user,seller,body})]
 const routes = [];
-const r = (method, pattern, roles, handler) => routes.push({ method, re: new RegExp(`^${pattern.replace(/:(\w+)/g, '(?<$1>[A-Za-z0-9_-]{1,80})')}$`), roles, handler });
+const r = (method, pattern, roles, handler) => routes.push({ method, pattern, re: new RegExp(`^${pattern.replace(/:(\w+)/g, '(?<$1>[A-Za-z0-9_-]{1,80})')}$`), roles, handler });
 const ADMIN = ['admin']; const SELLER = ['seller']; const BUYER = ['buyer']; const WH = ['warehouse', 'admin'];
 // Staff roles: who may use which part of the admin dashboard
 const STAFF = ['admin', 'procurement', 'finance', 'support'];       // overview + read orders
@@ -296,7 +371,11 @@ r('POST', '/api/auth/register', null, async ({ req }) => {
   if (list.length >= 30) throw httpError(429, 'Too many new accounts from this network — try again later');
   const out = auth.register({ ...(await readJson(req)), lang: reqLang(req), ip: ip });
   list.push(now); signups.set(ip, list);
-  if (out?.role === 'seller' || out?.user?.role === 'seller') require('./push').telegram(`🏪 New seller signed up — approve them in the admin dashboard\n${config.publicBaseUrl}/admin`);
+  if (signups.size > 5000) for (const [k, v] of signups) if (!v.some((t) => now - t < 3600e3)) signups.delete(k);
+  if (out?.role === 'seller' || out?.user?.role === 'seller') {
+    require('./push').telegram(`🏪 New seller signed up — approve them in the admin dashboard\n${config.publicBaseUrl}/admin`);
+    try { require('./services/adminNotifications').notify({ type: 'task', priority: 'warning', title: 'New seller to approve', message: 'A seller signed up and is waiting for approval.', action_url: '/admin#section/sellers', key: 'sellers:new' }); } catch { /* optional */ }
+  }
   return out;
 });
 // SameSite=Lax so the cookie is kept after the redirect back from Google; still not sent on cross-site POSTs.
@@ -317,23 +396,38 @@ r('POST', '/api/auth/phone/verify', null, async ({ req, res }) => {
 // Google and Apple sign-in from the native apps (ID token from the provider's SDK → Kinan session). Off until configured.
 r('POST', '/api/auth/google/native', null, async ({ req }) => {
   throttle(clientIp(req)); const b = await readJson(req);
-  try { return await require('./nativeAuth').google({ id_token: b.id_token, lang: b.lang || reqLang(req) }); } catch (e) { if ([400, 401].includes(e.status)) recordFailure(clientIp(req)); throw e; }
+  try { return await require('./nativeAuth').google({ id_token: b.id_token, app: b.app, lang: b.lang || reqLang(req) }); } catch (e) { if ([400, 401].includes(e.status)) recordFailure(clientIp(req)); throw e; }
 });
 r('POST', '/api/auth/apple', null, async ({ req }) => {
   throttle(clientIp(req)); const b = await readJson(req);
   try { return await require('./nativeAuth').apple({ identity_token: b.identity_token, nonce: b.nonce, name: b.name, authorization_code: b.authorization_code, lang: b.lang || reqLang(req) }); } catch (e) { if ([400, 401].includes(e.status)) recordFailure(clientIp(req)); throw e; }
+});
+// Kinan Ship and Seller apps: finish "Continue with Google" (see src/googleAuth.js). Bearer token only, no cookie.
+r('POST', '/api/auth/google/handoff', null, async ({ req }) => {
+  throttle(clientIp(req));
+  const b = await readJson(req);
+  try { return google.handoff({ code: b.code, verifier: b.verifier }); } catch (e) { recordFailure(clientIp(req)); throw e; }
 });
 r('POST', '/api/auth/login', null, async ({ req, res }) => {
   throttle(clientIp(req));
   const { email, password, app } = await readJson(req);
   const which = app || (auth.sellerContext(req) ? 'seller' : undefined);
   let out;
-  try { out = auth.login(email, password, which); } catch (e) { if (e.status === 401) recordFailure(clientIp(req)); throw e; }
+  try { out = auth.login(email, password, which); } catch (e) {
+    if (e.status === 401) recordFailure(clientIp(req));
+    // a failed sign-in to an employee account goes into that employee's activity log (no password is stored)
+    const employee = auth.usersByEmail(email).find((u) => u.role === 'operator');
+    if (employee) req.auditStaffUser = employee;
+    throw e;
+  }
   setSession(res, out.token, which === 'seller' || (!which && out.user.role === 'seller') ? 'seller' : 'buyer');
+  if (out.user.role === 'operator') req.auditStaffUser = out.user;
   return out;
 });
 r('POST', '/api/auth/logout', null, async ({ req, res }) => {
   const t = auth.tokenFromRequest(req);
+  const user = t && auth.authenticate(req);
+  if (user?.role === 'operator') req.auditStaffUser = user;
   if (t) auth.logout(t);
   res.setHeader('Set-Cookie', `${auth.sellerContext(req) ? 'ssid' : 'sid'}=; HttpOnly; SameSite=Strict; Path=/; Max-Age=0`);
   return { ok: true };
@@ -368,6 +462,13 @@ r('GET', '/api/me', auth.ROLES, async ({ req, user }) => {
 });
 
 // Catalog (public for browsing)
+/** The shopper's delivery country: ?country= or the X-Kinan-Country header the shop sends; only Kinan markets. */
+function countryOf(req, url) {
+  const raw = String((url && url.searchParams.get('country')) || req.headers['x-kinan-country'] || '').trim().toUpperCase();
+  return require('./countries').isPublicMarket(raw) ? raw : null;
+}
+const eligibility = require('./services/eligibility');
+const libya = require('./services/libya');
 /** Errors from shoppers' browsers (assets/common.js), forwarded to Sentry when SENTRY_DSN is set. Small, throttled, no auth. */
 r('POST', '/api/client-error', null, async ({ req }) => {
   throttleLight(req);
@@ -375,48 +476,238 @@ r('POST', '/api/client-error', null, async ({ req }) => {
   require('./sentry').captureBrowser({ message: String(b.message || '').slice(0, 1000), stack: String(b.stack || '').slice(0, 8000), page: String(b.page || '').slice(0, 300), app: String(b.app || '').slice(0, 20) });
   return { ok: true };
 });
-r('GET', '/api/catalog', null, async ({ url }) => {
-  const out = await cached(`catalog?${url.searchParams}|${db.version('listings')}|${db.version('sellers')}`, 30e3, () => catalog.browse(Object.fromEntries(url.searchParams)));
+r('GET', '/api/catalog', null, async ({ req, url }) => {
+  const cc = countryOf(req, url);
+  const params = { ...Object.fromEntries(url.searchParams) };
+  delete params.country;
+  if (cc) params.country = cc;
+  // the delivery country and the eligibility data are part of the key: a change in either gives fresh results
+  const out = await cached(`catalog?${new URLSearchParams(params)}|${db.version('listings')}|${db.version('sellers')}|${eligibility.version()}|${db.version('settings')}`, 30e3, () => catalog.browse(params));
   // what customers look for (free trends engine): only real searches, first page
   const q = url.searchParams.get('q'); if (q && !Number(url.searchParams.get('offset'))) { try { require('./services/trends').logSearch(q, out.total); } catch { /* never block the shop */ } }
   return out;
 });
 r('GET', '/api/catalog/lines', null, async ({ url }) => require('./services/testOrder').lines(url.searchParams.get('items')));
 r('GET', '/api/admin/test-basket', ADMIN, async ({ url }) => require('./services/testOrder').basket(Object.fromEntries(url.searchParams)));
-r('GET', '/api/catalog/many', null, async ({ url }) => catalog.many(url.searchParams.get('ids')));
-r('GET', '/api/catalog/:id/similar', null, async ({ params }) => cached(`similar:${params.id}|${db.version('listings')}|${db.version('sellers')}`, 60e3, () => catalog.similar(params.id)));
+r('GET', '/api/catalog/many', null, async ({ req, url }) => {
+  const cc = countryOf(req, url);
+  return catalog.many(url.searchParams.get('ids'), cc);
+});
+r('GET', '/api/catalog/:id/similar', null, async ({ req, url, params }) => { const cc = countryOf(req, url); return cached(`similar:${params.id}|${cc}|${db.version('listings')}|${db.version('sellers')}|${eligibility.version()}|${db.version('settings')}`, 60e3, () => catalog.similar(params.id, 12, cc)); });
 r('GET', '/api/catalog/:id/questions', null, async ({ params }) => require('./services/assistant').questionsFor(params.id));
 r('POST', '/api/catalog/:id/questions', BUYER, async ({ req, params, user }) => { throttleLight(req); return require('./services/assistant').ask(db.users.get(user.id), params.id, (await readJson(req)).question); });
-r('POST', '/api/assistant', null, async ({ req }) => { throttleLight(req); photoLimit(req); const b = await readJson(req); return require('./services/assistant').chat({ messages: b.messages, currency: b.currency, lang: b.lang }); });
+r('POST', '/api/assistant', null, async ({ req, url }) => { throttleLight(req); photoLimit(req); const b = await readJson(req); return require('./services/assistant').chat({ messages: b.messages, currency: b.currency, lang: b.lang, country: countryOf(req, url) }); });
 r('GET', '/api/admin/questions', ADMIN, async () => require('./services/assistant').pending());
 r('POST', '/api/admin/questions/:id', ADMIN, async ({ req, params }) => require('./services/assistant').answer(params.id, (await readJson(req)).answer));
-r('GET', '/api/catalog/:id', null, async ({ req, params }) => { const out = catalog.buyerListing(params.id); try { ops.countView(db.listings.get(params.id), clientIp(req)); } catch { /* stats are best effort */ } return out; });
+r('GET', '/api/catalog/:id', null, async ({ req, url, params }) => {
+  const cc = countryOf(req, url);
+  if (String(params.id).startsWith('lyo_')) throw httpError(404, 'Product not available');
+  // prefetch=1: the shop fetched it ahead of a tap (Pdp in shop.html) — not a product view; the real open counts it
+  const out = catalog.buyerListing(params.id, cc); if (url.searchParams.get('prefetch') !== '1') { try { ops.countView(db.listings.get(params.id), clientIp(req)); } catch { /* stats are best effort */ } } return out; });
 r('GET', '/api/catalog/:id/reviews', null, async ({ params }) => growth.reviewsFor(params.id));
-r('GET', '/api/shops', null, async () => shopSvc.listShops());
-r('GET', '/api/shops/:id', null, async ({ params }) => shopSvc.getShop(params.id));
-r('GET', '/api/categories', null, async () => cached(`categories|${db.version('listings')}`, 60e3, () => {
-  const counts = {}; for (const p of catalog.browse({ limit: 100000 }).items) counts[p.category] = (counts[p.category] || 0) + 1;
-  return shipping.CATEGORIES.map(([id, en, ar]) => ({ id, en, ar, count: counts[id] || 0 }));
-}));
-r('POST', '/api/shipping/prepare', null, async ({ req }) => { throttleLight(req); const b = await readJson(req); return cjs.prepareCountry(String(b.country_code || '').toUpperCase()); });
-r('POST', '/api/shipping/quote', null, async ({ req }) => {
-  const b = await readJson(req); const items = require('./services/publicIds').itemsIn(Array.isArray(b.items) ? b.items.slice(0, 100) : []);
-  const q = shipping.quote(items, b.country_code || b.country);
-  const cc = q.country_code || require('./countries').countryCode(b.country_code || b.country);
-  const c = await cjs.quote(items, cc);
-  const g = await require('./services/banggood').quote(items, cc);
-  const bundle = require('./services/together').forItems(items);
-  // EU import duty + handling (included in the delivery price shown, at cost)
-  const imp = require('./services/landed').importCharges(items, cc);
-  const impOut = imp.fee ? { import_fee: imp.fee, import: imp } : {};
-  if (!c && !g) return { ...q, fee: Math.round((q.fee + imp.fee) * 100) / 100, ...(imp.fee ? { note: undefined } : {}), ...impOut, ...(bundle.amount ? { bundle_discount: bundle.amount } : {}) };
-  const fe = cjs.freeEu(items, c);
-  const extra = (c?.fee || 0) - fe.free + (g?.fee || 0) + imp.fee;
-  return { ...q, fee: Math.round((q.fee + extra) * 100) / 100, free_shipping: fe, ...(c ? { cj: c } : {}), ...(g ? { banggood: g } : {}), ...impOut, days: q.fee ? q.days : c?.days || g?.days || q.days, note: extra ? undefined : q.note, ...(bundle.amount ? { bundle_discount: bundle.amount } : {}) };
+// ---------- KINAN Reels (services/reels.js): the feed is made from live, in-stock products; one account with the shop ----------
+const reelsSvc = () => require('./services/reels');
+const optionalUser = (req) => { let u = null; try { u = auth.authenticate(req); } catch { u = null; } return u && u.role === 'buyer' ? u : null; };
+const guestSignals = (raw) => { if (!raw) return null; try { return JSON.parse(String(raw).slice(0, 6000)); } catch { return null; } };
+r('GET', '/api/reels/config', null, async () => cached(`reels-config|${db.version('listings')}|${db.version('sellers')}|${db.version('settings')}`, 30e3, () => reelsSvc().config()));
+r('GET', '/api/reels/feed', null, async ({ req, url }) => {
+  throttleLight(req);
+  const q = url.searchParams;
+  const seen = String(q.get('seen') || '').split(',').filter((x) => /^[\w-]{3,40}$/.test(x)).slice(-400);
+  return reelsSvc().feed({ user: optionalUser(req), guest: guestSignals(q.get('sig')), country: countryOf(req, url), seen,
+    category: q.get('cat') || null, deals: q.get('deals') === '1', query: String(q.get('q') || '').slice(0, 80), start: /^[\w-]{3,40}$/.test(q.get('start') || '') ? q.get('start') : null,
+    seed: q.get('seed') || Date.now(), limit: Number(q.get('limit')) || 8 });
 });
-r('GET', '/api/config/public', null, async () => ({ payments_paused: process.env.PAYMENTS_PAUSED === '1' || appControl.get().checkout === false, signups_paused: appControl.get().signups === false, currency: config.currency, shipping_flat: config.shippingFlat, payments: stripe.demoMode() ? 'demo' : 'stripe', stripe_publishable_key: config.stripePublishableKey || null, cny_rate: config.cnyRate, google_signin: google.enabled(), google_native: require('./nativeAuth').googleEnabled(), apple_signin: require('./nativeAuth').appleEnabled(), facebook_signin: facebook.enabled(), phone_signin: phoneAuth.enabled(), aliexpress: { import: aliexpress.apiReady(), delivery_days: config.aliexpress.deliveryDays }, cj: require('./cj/client').enabled(), banggood: require('./banggood/client').enabled(), taobao_kinan: sellerAuth.platformConnected(), ai: require('./services/ai').enabled(), deals: require('./services/deals').publicDeals(), campaign: require('./services/campaigns').publicInfo(), ebay_icon: (() => { const d = db.settings.get('ebay_icon'); return d ? `/brand/ebay-icon?v=${d.at}` : null; })(), free_shipping_over: require('./cj/client').enabled() ? Number(cjs.prefs().free_ship_over) || 0 : 0, points: { per_unit: require('./services/points').PER_UNIT(), value: require('./services/points').VALUE() }, collections: [...require('./services/seasonal').publicInfo(), ...require('./services/sourcing').publicDepartments()], countries: [...COUNTRIES].sort((a, b) => a[1].localeCompare(b[1], 'en')), categories: shipping.CATEGORIES.map(([id, en, ar]) => ({ id, en, ar })), packaging: orders.PACKAGING, storage_days: orders.STORAGE_DAYS, fx: fx.publicRates(), currency_by_country: Object.fromEntries(COUNTRIES.map(([c]) => [c, fx.currencyFor(c)]).filter(([, v]) => v !== 'USD')), analytics: seo.analytics(), whatsapp: String(process.env.WHATSAPP_NUMBER || '').replace(/\D/g, '') || null, app_links: Object.fromEntries(Object.entries({ shop_android: process.env.SHOP_ANDROID_URL, shop_ios: process.env.SHOP_IOS_URL, seller_android: process.env.SELLER_ANDROID_URL, seller_ios: process.env.SELLER_IOS_URL }).filter(([, v]) => /^https:\/\//.test(v || ''))), brand: 'Kinan', operator: { name: config.operator.name, email: config.operator.email || null } }));
+r('POST', '/api/reels/events', null, async ({ req }) => { throttleLight(req); return reelsSvc().record(optionalUser(req), (await readJson(req)).events); });
+r('GET', '/api/reels/prefs', BUYER, async ({ user }) => reelsSvc().prefsView(user));
+r('PUT', '/api/reels/prefs', BUYER, async ({ req, user }) => reelsSvc().setPrefs(user, await readJson(req)));
+r('POST', '/api/reels/prefs/reset', BUYER, async ({ user }) => reelsSvc().resetPrefs(user));
+r('POST', '/api/reels/sync', BUYER, async ({ req, user }) => reelsSvc().syncGuest(user, (await readJson(req)).signals));
+r('GET', '/api/admin/reels', ADMIN, async () => reelsSvc().adminView());
+r('PUT', '/api/admin/reels', ADMIN, async ({ req }) => reelsSvc().setEnabled((await readJson(req)).enabled));
+r('POST', '/api/admin/reels/:id/hide', ADMIN, async ({ params }) => reelsSvc().hide(params.id));
+r('POST', '/api/admin/reels/:id/show', ADMIN, async ({ params }) => reelsSvc().show(params.id));
+r('GET', '/api/shops', null, async ({ req, url }) => url.searchParams.has('q') ? shopSvc.searchShops(url.searchParams.get('q')) : shopSvc.listShops(reqLang(req)));
+r('GET', '/api/shops/:id', null, async ({ req, params }) => shopSvc.getShop(params.id, reqLang(req)));
+r('GET', '/api/shops/:id/reviews', null, async ({ params, url }) => shopSvc.shopReviews(params.id, url.searchParams.get('offset')));
+r('GET', '/api/buyer/shops/:id/review', BUYER, async ({ params, user }) => shopSvc.reviewAccess(params.id, user.id));
+r('POST', '/api/buyer/shops/:id/review', BUYER, async ({ req, params, user }) => {
+  throttleLight(req);
+  return shopSvc.addShopReview(params.id, user, await readJson(req));
+});
+r('GET', '/api/categories', null, async ({ req, url }) => { const cc = countryOf(req, url); return cached(`categories|${cc}|${db.version('listings')}|${db.version('sellers')}|${eligibility.version()}`, 60e3, () => {
+  const counts = catalog.categoryCounts(cc);
+  return shipping.CATEGORIES.map(([id, en, ar]) => ({ id, en, ar, count: counts[id] || 0 }));
+}); });
+/**
+ * Cart check for a delivery country: each line is deliverable there, or the reason it is not. The shop keeps the lines
+ * and blocks checkout until they are removed or become eligible.
+ */
+r('POST', '/api/cart/check', null, async ({ req, url }) => {
+  throttleLight(req);
+  const b = await readJson(req);
+  const cc = require('./countries').isPublicMarket(String(b.country || '').toUpperCase()) ? String(b.country).toUpperCase() : countryOf(req, url);
+  if (!cc) throw httpError(400, 'Choose a delivery country');
+  const items = require('./services/publicIds').itemsIn(Array.isArray(b.items) ? b.items.slice(0, 100) : []);
+  const lines = items.map((it, i) => {
+    if (String(it.listing_id || '').startsWith('lyo_')) return { listing_id: it.listing_id, mp_sku_id: (b.items[i] || {}).mp_sku_id, ok: false, reason: 'not_available' };
+    const l = db.listings.get(it.listing_id);
+    const seller = l && db.sellers.get(l.seller_id);
+    const pub = (Array.isArray(b.items) && b.items[i]) || {};
+    if (!l || !['active', 'private'].includes(l.status) || !seller || seller.status !== 'active' || require('./services/kinanCatalog').hideOriginal(l)) return { listing_id: pub.listing_id, mp_sku_id: pub.mp_sku_id, ok: false, reason: 'not_available' };
+    return { listing_id: pub.listing_id, mp_sku_id: pub.mp_sku_id, ...eligibility.lineStatus(l, it.mp_sku_id, cc) };
+  });
+  return { country: cc, enforced: eligibility.enforced(cc), ok: lines.every((x) => x.ok), lines };
+});
+/**
+ * "Use my location": the browser's coordinates (rounded to about 10 km before they leave Kinan) → country, using
+ * OpenStreetMap's reverse geocoder at country level. Nothing is stored. Falls back to the visitor's network country
+ * (Cloudflare CF-IPCountry) when the lookup fails. Answers only Kinan markets; otherwise { country: null }.
+ */
+/** A shopper confirmed a delivery country: that market moves up the verification queue (counted, nothing else kept). */
+r('POST', '/api/country/confirm', null, async ({ req }) => {
+  throttleLight(req);
+  const cc = String((await readJson(req)).country || '').toUpperCase();
+  if (!require('./countries').isPublicMarket(cc)) throw httpError(400, 'Unknown delivery country');
+  eligibility.noteDemand(cc);
+  return { ok: true, country: cc, enforced: eligibility.enforced(cc) };
+});
+const geoCache = new Map();
+r('GET', '/api/geo/country', null, async ({ req, url }) => {
+  throttleLight(req);
+  const C = require('./countries');
+  const lat = Number(url.searchParams.get('lat')); const lon = Number(url.searchParams.get('lon'));
+  let found = null; let detected = null;
+  if (Number.isFinite(lat) && Number.isFinite(lon) && Math.abs(lat) <= 90 && Math.abs(lon) <= 180) {
+    const key = `${lat.toFixed(1)},${lon.toFixed(1)}`;
+    if (geoCache.has(key)) detected = geoCache.get(key);
+    else {
+      try {
+        const r2 = await fetch(`https://nominatim.openstreetmap.org/reverse?format=jsonv2&zoom=3&lat=${lat.toFixed(1)}&lon=${lon.toFixed(1)}`, { headers: { 'User-Agent': `KinanShop/1.0 (${config.operator.email || 'support@kinan.shop'})`, 'Accept-Language': 'en' }, signal: AbortSignal.timeout(4000) });
+        if (r2.ok) { const j = await r2.json(); detected = String(j?.address?.country_code || '').toUpperCase() || null; }
+      } catch { /* fall back below */ }
+      if (detected) { geoCache.set(key, detected); if (geoCache.size > 2000) geoCache.delete(geoCache.keys().next().value); }
+    }
+  }
+  if (!detected) detected = String(req.headers['cf-ipcountry'] || '').toUpperCase() || null;
+  found = detected === 'UK' ? 'GB' : detected;
+  return { country: C.isPublicMarket(found) ? found : null, detected: found === 'LY' ? null : found || null, in_scope: C.isPublicMarket(found) };
+});
+r('POST', '/api/shipping/prepare', null, async ({ req }) => { throttleLight(req); const b = await readJson(req); return cjs.prepareCountry(String(b.country_code || '').toUpperCase()); });
+/** Delivered price of a cart to a country (public). Shared by the website route and the app's /api/v1 estimate. */
+const shippingQuote = async (b) => {
+  const items = require('./services/publicIds').itemsIn(Array.isArray(b.items) ? b.items.slice(0, 100).filter((x) => x && typeof x === 'object') : []);
+  if (require('./countries').countryCode(b.country_code || b.country) === 'LY') throw httpError(400, 'Choose a delivery country');
+  const q = await shipping.checkoutQuote(items, b);
+  const cc = q.country_code || require('./countries').countryCode(b.country_code || b.country);
+  const pricing = require('./services/routePricing');
+  const rules = pricing.load();
+  let hasRoutePrice = false;
+  let subtotal = 0;
+  const extra = [];
+  const consolidateLines = [];
+  const deliveryLines = [];
+  for (const [index, it] of items.entries()) {
+    const l = db.listings.get(it?.listing_id);
+    const sku = l?.skus?.find((s) => s.mp_sku_id === it.mp_sku_id);
+    if (!sku || !['active', 'private'].includes(l.status)) { extra.push(it); continue; }
+    const qty = Math.max(1, Math.floor(Number(it.qty) || 1));
+    const picked = pricing.select(l, sku, cc, qty);
+    const priced = l.status === 'active' ? pricing.priceFor(l, picked, cc, rules) : null;
+    if (l.status === 'active' && !priced && pricing.routeFor(l, picked, cc, rules)) throw httpError(409, 'The delivered price is awaiting verification.');
+    subtotal += (priced?.price ?? require('./services/charm').shopPrice(l, picked, cc, require('./services/deals').priceOf(l, picked, cc)).price) * qty;
+    if (!priced) consolidateLines.push({ listing: l, sku: picked, qty });
+    deliveryLines.push({ index, listing: l, sku: picked, routePriced: Boolean(priced) });
+    if (priced) hasRoutePrice = true; else extra.push(it);
+  }
+  const c = await cjs.quote(extra, cc);
+  const g = await require('./services/banggood').quote(extra, cc);
+  const groups = new Map();
+  const eligibility = require('./services/eligibility');
+  for (const { index, listing, sku, routePriced } of deliveryLines) {
+    const direct = listing.fulfillment === 'direct';
+    let key = direct ? index : 'warehouse';
+    let days = direct ? null : q.days;
+    if (direct && !routePriced && listing.source === 'cj') {
+      const warehouse = listing.cj_from || 'CN';
+      key = `cj:${warehouse}`;
+      days = c?.days_by_warehouse?.[warehouse] || null;
+    } else if (direct && !routePriced && listing.source === 'banggood') {
+      days = g?.methods.find((method) => method.listing_id === listing.id && method.mp_sku_id === sku.mp_sku_id)?.days || null;
+    } else if (direct && cc && eligibility.enforced(cc)) {
+      const estimate = eligibility.variantState(listing, sku, cc);
+      if (estimate.state === 'eligible' && Number(estimate.max_days) > 0) {
+        const min = Number(estimate.min_days) || Number(estimate.max_days);
+        const max = Number(estimate.max_days);
+        days = min === max ? String(max) : `${min}–${max}`;
+      }
+    }
+    if (!groups.has(key)) groups.set(key, { kind: direct ? 'direct' : 'warehouse', days, line_indexes: [] });
+    groups.get(key).line_indexes.push(index);
+  }
+  const deliveryOut = { delivery_groups: [...groups.values()] };
+  const bundle = hasRoutePrice ? { amount: 0 } : require('./services/together').forItems(items);
+  const landed = require('./services/landed');
+  const imp0 = landed.importCharges(extra, cc);
+  // Kinan's own products: duty and tax are in the price; the cart is grouped into the parcels it ships in (consolidation)
+  const cons = landed.consolidate(consolidateLines, cc);
+  const imp = { ...imp0, fee: Math.round(((imp0.fee || 0) + Math.max(0, cons.adjustment)) * 100) / 100 };
+  const pricedOut = hasRoutePrice ? { pricing_subtotal: Math.round(subtotal * 100) / 100 } : {};
+  // what the price includes, for the customer: import duty, customs handling fees (EU €2 per line …) and VAT / tax
+  const incl = cons.parcels.reduce((a, x) => ({ duty: a.duty + (x.duty || 0), handling: a.handling + (x.handling || 0), tax: a.tax + (x.tax || 0) }), { duty: 0, handling: 0, tax: 0 });
+  const r2 = (v) => Math.round(v * 100) / 100;
+  const consOut = consolidateLines.some((x) => landed.isOwn(x.listing)) ? { taxes_included: true, ...(cons.adjustment < 0 ? { consolidation_saving: -cons.adjustment } : {}), parcels: cons.parcels.length, tax_status: cons.tax_status, included: { duty: r2(incl.duty), handling: r2(incl.handling), tax: r2(incl.tax) } } : {};
+  const impOut = imp.fee ? { import_fee: imp.fee, import: imp } : {};
+  if (!c && !g) return { ...q, ...pricedOut, ...consOut, ...deliveryOut, fee: Math.round((q.fee + imp.fee) * 100) / 100, ...(imp.fee ? { note: undefined } : {}), ...impOut, ...(bundle.amount ? { bundle_discount: bundle.amount } : {}) };
+  const fe = cjs.freeEu(extra, c);
+  const extraFee = (c?.fee || 0) - fe.free + (g?.fee || 0) + imp.fee;
+  return { ...q, ...pricedOut, ...consOut, ...deliveryOut, fee: Math.round((q.fee + extraFee) * 100) / 100, free_shipping: fe, ...(c ? { cj: c } : {}), ...(g ? { banggood: g } : {}), ...impOut, days: q.fee ? q.days : c?.days || g?.days || q.days, note: extraFee ? undefined : q.note, ...(bundle.amount ? { bundle_discount: bundle.amount } : {}) };
+};
+r('POST', '/api/shipping/quote', null, async ({ req }) => {
+  if (process.env.SFC_RATES_ENABLED === 'true') throttleLight(req);
+  return shippingQuote(await readJson(req));
+});
+r('GET', '/api/config/public', null, async () => ({ mobile_home: mobileHome.get(), app_giftcards_purchase: process.env.APP_GIFTCARDS_PURCHASE !== '0', payments_paused: process.env.PAYMENTS_PAUSED === '1' || appControl.get().checkout === false, signups_paused: appControl.get().signups === false, currency: config.currency, shipping_flat: config.shippingFlat, payments: stripe.demoMode() ? 'demo' : 'stripe', stripe_publishable_key: config.stripePublishableKey || null, cny_rate: config.cnyRate, google_signin: google.enabled(), google_native: require('./nativeAuth').googleEnabled(), apple_signin: require('./nativeAuth').appleEnabled(), facebook_signin: facebook.enabled(), phone_signin: phoneAuth.enabled(), aliexpress: { import: aliexpress.apiReady(), delivery_days: config.aliexpress.deliveryDays }, cj: require('./cj/client').enabled(), banggood: require('./banggood/client').enabled(), taobao_kinan: sellerAuth.platformConnected(), ai: require('./services/ai').enabled(), deals: require('./services/deals').publicDeals(), campaign: require('./services/campaigns').publicInfo(), ebay_icon: (() => { const d = db.settings.get('ebay_icon'); return d ? `/brand/ebay-icon?v=${d.at}` : null; })(), free_shipping_over: require('./cj/client').enabled() ? Number(cjs.prefs().free_ship_over) || 0 : 0, points: { per_unit: require('./services/points').PER_UNIT(), value: require('./services/points').VALUE() }, collections: [...require('./services/seasonal').publicInfo(), ...require('./services/sourcing').publicDepartments()], countries: require('./countries').publicMarkets().sort((a, b) => a[1].localeCompare(b[1], 'en')), categories: shipping.CATEGORIES.map(([id, en, ar]) => ({ id, en, ar })), packaging: orders.PACKAGING, storage_days: orders.STORAGE_DAYS, fx: fx.publicRates(), currency_by_country: Object.fromEntries(COUNTRIES.map(([c]) => [c, fx.currencyFor(c)]).filter(([, v]) => v !== 'USD')), analytics: seo.analytics(), whatsapp: String(process.env.WHATSAPP_NUMBER || '').replace(/\D/g, '') || null, app_links: Object.fromEntries(Object.entries({ shop_android: process.env.SHOP_ANDROID_URL, shop_ios: process.env.SHOP_IOS_URL, seller_android: process.env.SELLER_ANDROID_URL, seller_ios: process.env.SELLER_IOS_URL, ship_android: process.env.SHIP_ANDROID_URL, ship_ios: process.env.SHIP_IOS_URL }).filter(([, v]) => /^https:\/\//.test(v || ''))), brand: 'Kinan', operator: { name: config.operator.name, email: config.operator.email || null, company_number: config.operator.companyNumber || null, registered_in: config.operator.registeredIn || null, address: config.operator.address || null } }));
 
 // Buyer
+const weeklyCatalogue = require('./services/weeklyCatalogue');
+function cataloguePreferences(req, url) {
+  const identity = auth.authenticate(req);
+  const buyer = identity?.role === 'buyer' ? db.users.get(identity.id) : undefined;
+  return weeklyCatalogue.readerPreferences(buyer, url.searchParams.get('lang'));
+}
+r('GET', '/api/catalogue/weekly', null, async ({ req, url }) =>
+  weeklyCatalogue.personalize(weeklyCatalogue.current(), cataloguePreferences(req, url)));
+r('GET', '/api/catalogue/weekly/pdf', null, async ({ req, res, url }) => {
+  const preferences = cataloguePreferences(req, url);
+  const edition = weeklyCatalogue.personalize(weeklyCatalogue.current(), preferences);
+  const file = await weeklyCatalogue.download(edition, preferences);
+  res.writeHead(200, { 'Content-Type': 'application/pdf', 'Content-Disposition': 'attachment; filename="' + file.name + '"',
+    'Content-Length': file.body.length, 'Cache-Control': 'private, no-store', 'X-Content-Type-Options': 'nosniff' });
+  res.end(file.body);
+});
+r('GET', '/api/buyer/catalogue-subscription', BUYER, async ({ user }) => ({
+  enabled: db.users.get(user.id)?.weekly_catalogue === true
+}));
+r('PUT', '/api/buyer/catalogue-subscription', BUYER, async ({ req, user }) => {
+  const { enabled, lang } = await readJson(req);
+  if (typeof enabled !== 'boolean') throw httpError(400, 'Choose whether to receive the weekly catalogue');
+  if (user.owner && db.users.get(user.id)?.role !== 'buyer') throw httpError(403, 'A customer account is required');
+  db.users.update(user.id, { weekly_catalogue: enabled, weekly_catalogue_lang: lang === 'ar' ? 'ar' : 'en' });
+  await db.flush();
+  return { enabled };
+});
+r('POST', '/api/admin/catalogue/test-email', ADMIN, async ({ user, req }) => {
+  requireOwner(user);
+  throttleLight(req);
+  const body = await readJson(req);
+  const lang = body.lang === 'ar' ? 'ar' : 'en';
+  const prefs = weeklyCatalogue.readerPreferences({ lang });
+  const edition = weeklyCatalogue.personalize(weeklyCatalogue.current(), prefs);
+  const file = await weeklyCatalogue.download(edition, prefs, { sample: true });
+  const result = await weeklyCatalogue.deliver({ ...user, lang }, file, edition, true);
+  return { status: result?.status || 'not_sent', edition: edition.week };
+});
 // Idempotency-Key (optional, sent by the apps): the same key from the same customer returns the same order instead of a new one,
 // so a double tap or a retry after a dropped connection never creates (and charges) two orders. Kept 24 hours.
 const checkoutsInFlight = new Map();
@@ -458,7 +749,37 @@ r('POST', '/api/track', null, async ({ req }) => {
   const b = await readJson(req);
   try { return await require('./services/publicTrack').lookup({ ref: b.ref, email: b.email }); } catch (e) { if (e.status === 404) recordFailure(ip); throw e; }
 });
-r('GET', '/api/buyer/orders', BUYER, async ({ user }) => db.orders.all((o) => o.buyer_id === user.id).sort((a, b) => b.created_at - a.created_at).map(orders.buyerView));
+// Global carrier directory (public): the carriers page lists them and helps customers find where to track a parcel.
+r('GET', '/api/carriers', null, async ({ req, url }) => {
+  throttleLight(req);
+  const q = Object.fromEntries(url.searchParams);
+  return require('./services/carriers/catalog').list({ region: q.region, type: q.type, q: q.q });
+});
+r('GET', '/api/carriers/detect', null, async ({ req, url }) => {
+  throttleLight(req);
+  const out = require('./services/carriers/catalog').detect(url.searchParams.get('number'));
+  if (!out.number) throw httpError(400, 'Enter a tracking number (4–40 letters and digits)');
+  return out;
+});
+r('GET', '/api/admin/carriers', ADMIN, async () => require('./services/carriers/catalog').adminOverview());
+/** Orders the customer removed from their own list: finished ones only. The order record itself is kept (law, returns, support). */
+const BUYER_HIDEABLE = new Set(['delivered', 'cancelled', 'refunded']);
+const buyerHidden = (userId) => new Set(db.users.get(userId)?.hidden_orders || []);
+r('GET', '/api/buyer/orders', BUYER, async ({ user }) => {
+  const hidden = buyerHidden(user.id);
+  return db.orders.all((o) => o.buyer_id === user.id && !hidden.has(o.id)).sort((a, b) => b.created_at - a.created_at).map(orders.buyerView);
+});
+r('POST', '/api/buyer/orders/hide', BUYER, async ({ req, user }) => {
+  const ids = [...new Set((await readJson(req)).ids || [])].filter((id) => typeof id === 'string');
+  if (!ids.length || ids.length > 200) throw httpError(400, 'Choose between 1 and 200 orders');
+  for (const id of ids) {
+    const o = db.orders.get(id); if (!o || o.buyer_id !== user.id) throw httpError(404, 'Not found');
+    if (!BUYER_HIDEABLE.has(o.status)) throw httpError(409, 'Only delivered or cancelled orders can be deleted from your list');
+    if (db.returns.all((x) => x.order_id === o.id).some((x) => ['requested', 'approved'].includes(x.status))) throw httpError(409, 'This order has an open return — it stays in your list until the return is finished');
+  }
+  db.users.update(user.id, (u) => ({ ...u, hidden_orders: [...new Set([...(u.hidden_orders || []), ...ids])].slice(-5000) }));
+  return { hidden: ids.length };
+});
 r('GET', '/api/buyer/orders/:id', BUYER, async ({ user, params }) => {
   let o = db.orders.get(params.id); if (!o || o.buyer_id !== user.id) throw httpError(404, 'Not found');
   o = await require('./services/tracking').freshen(o.id); // the latest steps of the parcel when the customer opens it
@@ -495,17 +816,21 @@ r('POST', '/api/buyer/orders/:id/pay-shipping-due', BUYER, async ({ user, params
   const o = db.orders.get(params.id); if (!o || o.buyer_id !== user.id) throw httpError(404, 'Not found');
   return orders.buyerView(shipping.payShippingDue(o, user));
 });
-r('GET', '/api/buyer/orders/:id/qc/:n', BUYER, async ({ user, params, res }) => { const o = db.orders.get(params.id); if (!o || o.buyer_id !== user.id) throw httpError(404, 'Not found'); return sendImage(res, warehouse.qcPhoto(o, params.n)); });
-r('POST', '/api/buyer/orders/:id/qc', BUYER, async ({ req, user, params }) => { const o = db.orders.get(params.id); if (!o) throw httpError(404, 'Not found'); return orders.buyerView(warehouse.qcDecision(o, user, await readJson(req))); });
+r('GET', '/api/buyer/orders/:id/qc/:n', BUYER, async ({ user, params, res, url }) => { const o = db.orders.get(params.id); if (!o || o.buyer_id !== user.id || (o.qc_requested && url.searchParams.get('v') !== String(o.qc_at))) throw httpError(404, 'Not found'); return sendImage(res, warehouse.qcPhoto(o, params.n)); });
+r('POST', '/api/buyer/orders/:id/qc', BUYER, async ({ req, user, params }) => { const body = await readJson(req); const o = db.orders.get(params.id); if (!o) throw httpError(404, 'Not found'); return orders.buyerView(warehouse.qcDecision(o, user, body)); });
 r('POST', '/api/buyer/ship-stored', BUYER, async ({ user }) => warehouse.releaseStored(user));
 r('POST', '/api/buyer/coupon', BUYER, async ({ req, user }) => { throttleLight(req); const b = await readJson(req); return growth.couponFor(b.code, user, Number(b.subtotal) || 0); });
 r('GET', '/api/buyer/referral', BUYER, async ({ user }) => growth.referralInfo(db.users.get(user.id)));
 r('GET', '/api/buyer/wishlist', BUYER, async ({ user }) => growth.wishlist(user));
 r('POST', '/api/buyer/wishlist/:id', BUYER, async ({ user, params }) => growth.save(user, params.id));
+// Following shops (the "+" on a reel's shop picture)
+r('GET', '/api/buyer/follows', BUYER, async ({ user }) => require('./services/follows').following(user));
+r('POST', '/api/buyer/follows/:id', BUYER, async ({ user, params }) => require('./services/follows').follow(user, params.id));
+r('DELETE', '/api/buyer/follows/:id', BUYER, async ({ user, params }) => require('./services/follows').unfollow(user, params.id));
 r('DELETE', '/api/buyer/wishlist/:id', BUYER, async ({ user, params }) => growth.unsave(user, params.id));
 r('GET', '/api/buyer/wishlist/:id', BUYER, async ({ user, params }) => ({ saved: growth.isSaved(user, params.id) }));
 r('POST', '/api/buyer/orders/:id/reviews', BUYER, async ({ req, user, params }) => { const r = growth.addReview(db.users.get(user.id), params.id, await readJson(req)); return { ...growth.publicReview(r), points: r.points || 0 }; });
-r('GET', '/api/buyer/reviews', BUYER, async ({ user }) => db.reviews.all((x) => x.user_id === user.id).map((x) => ({ order_id: x.order_id, listing_id: x.listing_id, rating: x.rating })));
+r('GET', '/api/buyer/reviews', BUYER, async ({ user }) => db.reviews.all((x) => x.user_id === user.id && x.kind !== 'shop').map((x) => ({ order_id: x.order_id, listing_id: x.listing_id, rating: x.rating, status: x.status || 'published', ...(x.status === 'rejected' && x.reject_reason ? { reason: x.reject_reason } : {}) })));
 r('PUT', '/api/buyer/cart', BUYER, async ({ req, user }) => growth.saveCart(user, (await readJson(req)).items));
 r('GET', '/api/push/key', null, async () => ({ key: require('./push').vapid().publicKey }));
 r('POST', '/api/push/subscribe', auth.ROLES, async ({ req, user }) => require('./push').subscribe(user, await readJson(req)));
@@ -528,7 +853,34 @@ r('PUT', '/api/buyer/addresses', BUYER, async ({ req, user }) => {
 });
 r('GET', '/api/buyer/points', BUYER, async ({ user }) => require('./services/points').info(user.id));
 r('POST', '/api/buyer/points/redeem', BUYER, async ({ req, user }) => { throttleLight(req); return require('./services/points').redeem(user.id, (await readJson(req)).points); });
-r('POST', '/api/search/image', null, async ({ req }) => { throttleLight(req); photoLimit(req); return require('./services/visual').search((await readJson(req)).image); });
+r('POST', '/api/search/image', null, async ({ req, url }) => {
+  throttleLight(req); photoLimit(req);
+  const body = await readJson(req);
+  const result = await require('./services/visual').search(body.image, { recognitionOnly: true });
+  if (body.include_catalog === true) result.items = require('./services/visualCatalog').localMatches(result, countryOf(req, url));
+  return result;
+});
+r('POST', '/api/search/image/suppliers', null, async ({ req, url }) => {
+  throttleLight(req);
+  const { query, criteria } = await readJson(req);
+  return { providers: await require('./services/visualSuppliers').search(query, countryOf(req, url), criteria) };
+});
+// Camera search inside KINAN (services/visualCatalog.js): ranked KINAN cards, their prices, the product page, add to cart
+r('POST', '/api/search/image/products', null, async ({ req, url }) => {
+  throttleLight(req); photoLimit(req);
+  const b = await readJson(req);
+  // the supplier's image search takes at most 100 KB: the shop sends a small copy for it (visualCatalog checks the size)
+  const pick = typeof b.search_image === 'string' ? b.search_image : b.image;
+  const image = typeof pick === 'string' && pick.length <= 200 * 1024 && /^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(pick) ? pick : null;
+  return require('./services/visualCatalog').find({ image, recognized: { query: b.query, alternatives: b.alternatives, criteria: b.criteria }, country: countryOf(req, url), aliOnly: true, buyer: auth.authenticate(req) });
+});
+r('POST', '/api/search/image/quotes', null, async ({ req, url }) => { throttleLight(req); const b = await readJson(req); return require('./services/visualCatalog').quotes(b.refs, countryOf(req, url), b.status_only === true); });
+r('GET', '/api/search/image/item/:ref', null, async ({ req, url, params }) => { throttleLight(req); return require('./services/visualCatalog').preview(params.ref, countryOf(req, url)); });
+r('POST', '/api/search/image/item/:ref/cart', BUYER, async ({ req, url, params, user }) => { throttleLight(req); return require('./services/visualCatalog').adopt(params.ref, (await readJson(req)).option || null, countryOf(req, url), user); });
+r('GET', '/api/admin/visual/status', ADMIN, async () => require('./services/visualCatalog').capability());
+// Import duty and tax per country (all-inclusive prices of Kinan's own products, services/taxes.js)
+r('GET', '/api/admin/taxes', ADMIN, async () => ({ countries: require('./services/taxes').table(), rules: require('./services/landed').rules() }));
+r('PUT', '/api/admin/taxes/:cc', ADMIN, async ({ req, params, user }) => require('./services/taxes').setOverride(params.cc, await readJson(req), user));
 r('GET', '/api/buyer/wallet', BUYER, async ({ user }) => shopSvc.walletOf(user.id));
 r('POST', '/api/buyforme/parse', null, async ({ req }) => { throttleLight(req); const b = await readJson(req); return require('./services/buyforme').parse(b.text || b.link); });
 r('POST', '/api/buyforme/estimate', null, async ({ req }) => { throttleLight(req); return require('./services/buyforme').estimate(await readJson(req)); });
@@ -541,6 +893,20 @@ r('PATCH', '/api/buyer/profile', BUYER, async ({ req, user }) => require('./serv
 r('POST', '/api/buyer/password', BUYER, async ({ req, user }) => {
   throttle(clientIp(req));
   try { return require('./services/account').changePassword(user, await readJson(req), auth.tokenFromRequest(req)); } catch (e) { if (e.status === 401) recordFailure(clientIp(req)); throw e; }
+});
+// Seller (and Kinan store staff) password: also replaces a temporary password
+r('POST', '/api/seller/password', SELLER, async ({ req, user }) => {
+  throttle(clientIp(req));
+  const b = await readJson(req); const u = db.users.get(user.id);
+  if (!u?.pass) throw httpError(409, 'This account has no password — use “Forgot password”');
+  if (!auth.checkPassword(String(b?.current || ''), u.pass)) { recordFailure(clientIp(req)); throw httpError(401, 'Your current password is not correct'); }
+  const next = String(b?.password || '');
+  if (next.length < 10) throw httpError(400, 'The new password must be at least 10 characters');
+  if (next === b.current) throw httpError(400, 'Choose a password different from the temporary one');
+  db.users.update(u.id, { pass: auth.hashPassword(next), must_change_password: false });
+  const keep = auth.tokenFromRequest(req); const crypto = require('crypto'); const keepHash = keep ? crypto.createHash('sha256').update(keep).digest('hex') : null;
+  for (const s of db.sessions.all((x) => x.user_id === u.id && x.token_hash !== keepHash)) db.sessions.remove(s.id);
+  return { ok: true };
 });
 r('GET', '/api/buyer/account/delete', BUYER, async ({ user }) => require('./services/account').deletionCheck(user));
 r('POST', '/api/buyer/account/delete', BUYER, async ({ req, res, user }) => {
@@ -556,11 +922,26 @@ r('POST', '/api/push/devices', auth.ROLES, async ({ req, user }) => require('./p
 r('DELETE', '/api/push/devices', auth.ROLES, async ({ req, user }) => require('./push').removeDevice(user, (await readJson(req)).token));
 
 // Seller
-/** Supplier imports (Taobao, AliExpress, CJ, Banggood) are for Kinan itself; sellers add from the Kinan catalogue (SELLER_SUPPLIER_IMPORTS=1 opens them to all). */
-const supplierAllowed = (s) => process.env.SELLER_SUPPLIER_IMPORTS === '1' || (s && (s.id === require('./services/buyforme').systemSeller().id || auth.isOwner(db.users.get(s.user_id))));
+/** Set SELLER_SUPPLIER_IMPORTS=0 to restrict supplier imports to Kinan and the owner. */
+const supplierAllowed = (s) => process.env.SELLER_SUPPLIER_IMPORTS !== '0' || (s && (s.id === require('./services/buyforme').systemSeller().id || auth.isOwner(db.users.get(s.user_id))));
+// Affiliate model: Kinan buys from every supplier. Sellers' own Taobao accounts are off unless the owner enables them.
+const sellerOwnTaobao = () => process.env.SELLER_TAOBAO_ACCOUNTS === '1';
 const supplierGate = (user, seller) => { if (user && user.role !== 'seller') return undefined; if (!supplierAllowed(seller)) throw httpError(403, 'Add products from the Kinan catalogue'); return undefined; };
-const sellerSelf = (s) => ({ profit_commission_pct: Number(s.profit_commission_pct ?? config.profitCommissionPct), supplier_imports: supplierAllowed(s), verification: (({ state, reason, submitted_at }) => ({ state, reason, submitted_at }))(require('./services/kyc').view(s)), id: s.id, shop_name: s.shop_name, logo: s.logo || null, description: s.description || '', return_policy: s.return_policy || '', status: s.status, commission_pct: s.commission_pct, default_markup_pct: s.default_markup_pct ?? 30, auto_pay: s.auto_pay, taobao: sellerAuth.status(s), terms_ok: s.terms?.version === auth.SELLER_TERMS_VERSION, terms_version: auth.SELLER_TERMS_VERSION });
-r('GET', '/api/seller/me', SELLER, async ({ seller }) => sellerSelf(seller));
+const sellerSelf = (s) => ({ profit_commission_pct: Number(s.profit_commission_pct ?? config.profitCommissionPct), supplier_imports: supplierAllowed(s), verification: (({ state, reason, submitted_at }) => ({ state, reason, submitted_at }))(require('./services/kyc').view(s)), id: s.id, shop_name: s.shop_name, logo: s.logo || null, cover: s.cover || null, sections: shopSvc.storefrontSections(s), description: s.description || '', return_policy: s.return_policy || '', status: s.status, commission_pct: s.commission_pct, default_markup_pct: s.default_markup_pct ?? 30, auto_pay: s.auto_pay, taobao: sellerAuth.status(s), terms_ok: s.terms?.version === auth.SELLER_TERMS_VERSION, terms_version: auth.SELLER_TERMS_VERSION });
+function sellerProductSources(profile) {
+  const logo = db.settings.get('ebay_icon');
+  const imports = profile.supplier_imports;
+  return require('./services/sellerProductSources').directory({
+    taobao: imports && Boolean(sellerAuth.platformConnected() || profile.taobao?.connected),
+    aliexpress: imports && aliexpress.apiReady(),
+    cj: imports && require('./cj/client').enabled(),
+    banggood: imports && require('./banggood/client').enabled(),
+  }, logo ? `/brand/ebay-icon?v=${logo.at}` : null);
+}
+r('GET', '/api/seller/me', SELLER, async ({ seller }) => {
+  const profile = sellerSelf(seller);
+  return { ...profile, product_sources: sellerProductSources(profile) };
+});
 // Identity verification: details + document + live selfie, then the admin approves the shop
 // Seller Terms: sellers who signed up before this version (or with Google/Facebook) accept them once in the Seller Center
 r('POST', '/api/seller/terms', SELLER, async ({ req, user }) => {
@@ -571,6 +952,17 @@ r('POST', '/api/seller/terms', SELLER, async ({ req, user }) => {
 });
 r('GET', '/api/seller/verification', SELLER, async ({ seller }) => require('./services/kyc').view(seller));
 r('POST', '/api/seller/verification', SELLER, async ({ req, seller, user }) => require('./services/kyc').submit(seller, user, await readJson(req)));
+// Sign-up: read a printed identity document (passport, ID card, residence permit, licence; Arabic or English) and fill in the identity form (the seller checks it before sending)
+const passportScans = new Map();
+r('POST', '/api/seller/verification/scan', SELLER, async ({ req, seller }) => {
+  if (seller.kyc?.state === 'approved') throw httpError(409, 'Your identity is already verified');
+  const day = new Date().toISOString().slice(0, 10); const key = `${seller.id}|${day}`;
+  const n = (passportScans.get(key) || 0) + 1;
+  if (n > 8) throw httpError(429, 'Too many tries today — please fill in the form by hand');
+  passportScans.set(key, n); if (passportScans.size > 5000) passportScans.clear();
+  const b = await readJson(req);
+  return require('./services/passport').readDocument(b?.image);
+});
 r('PATCH', '/api/seller/me', SELLER, async ({ req, seller }) => {
   const b = await readJson(req); const patch = shopSvc.profilePatch(b);
   if (b.shop_name) patch.shop_name = String(b.shop_name).slice(0, 80);
@@ -587,15 +979,22 @@ r('POST', '/api/admin/taobao/connect', ADMIN, async () => {
 r('PUT', '/api/admin/taobao/settings', ADMIN, async ({ req }) => sellerAuth.savePrefs(await readJson(req)));
 r('POST', '/api/admin/taobao/disconnect', ADMIN, async () => { sellerAuth.disconnectPlatform(); return sellerAuth.platformStatus(); });
 r('GET', '/api/seller/taobao/connect', SELLER, async ({ seller, url }) => {
+  if (!sellerOwnTaobao()) throw httpError(403, 'Kinan buys from Taobao for you, so no Taobao account is needed');
   const rt = url.searchParams.get('return_to');
   if (!config.appKey) throw httpError(503, 'Taobao connection is not set up on Kinan yet. Please try again later.');
   if (rt && !safeReturnTo(rt)) throw httpError(400, 'return_to must be this site or an app URL scheme');
   return { url: sellerAuth.buildAuthorizeUrl(seller.id, rt) };
 });
 r('POST', '/api/seller/products/preview', SELLER, async ({ req, seller, user }) => supplierGate(user, seller) || catalog.preview(seller, (await readJson(req)).link));
-r('POST', '/api/seller/products', SELLER, async ({ req, seller }) => catalog.publish(seller, await readJson(req)));
+r('POST', '/api/seller/products', SELLER, async ({ req, seller, user }) => supplierGate(user, seller) || catalog.publish(seller, await readJson(req)));
 r('POST', '/api/seller/products/aliexpress/preview', SELLER, async ({ req, seller, user }) => supplierGate(user, seller) || aliexpress.preview(seller, (await readJson(req)).link));
 r('POST', '/api/seller/products/aliexpress', SELLER, async ({ req, seller, user }) => supplierGate(user, seller) || aliexpress.publish(seller, await readJson(req)));
+r('POST', '/api/seller/products/link-preview', SELLER, async ({ req, seller, user }) => {
+  supplierGate(user, seller);
+  if (seller.status !== 'active') throw httpError(403, 'Seller account is awaiting admin approval');
+  throttleLight(req);
+  return require('./services/productPage').preview((await readJson(req)).link);
+});
 r('POST', '/api/seller/products/manual', SELLER, async ({ req, seller }) => catalog.publishManual(seller, await readJson(req)));
 r('PUT', '/api/seller/products/:id/manual', SELLER, async ({ req, seller, params }) => catalog.publishManual(seller, await readJson(req), params.id));
 r('GET', '/api/admin/ai', ADMIN, async () => require('./services/ai').status());
@@ -603,7 +1002,57 @@ r('PUT', '/api/admin/ai', ADMIN, async ({ req }) => require('./services/ai').sav
 r('POST', '/api/admin/ai/improve', ADMIN, async () => require('./services/ai').improveKinan(40));
 r('POST', '/api/admin/ai/undo/:id', ADMIN, async ({ params }) => { require('./services/ai').undo(params.id); return { ok: true }; });
 r('POST', '/api/seller/ai/listing', SELLER, async ({ req, seller }) => { throttleLight(req); const b = await readJson(req); return require('./services/ai').assist(seller, { ...b, lang: b.lang || reqLang(req) }); });
-r('GET', '/api/seller/products', SELLER, async ({ seller }) => db.listings.all((l) => l.seller_id === seller.id && l.status !== 'removed').map((l) => require('./services/kinanCatalog').sellerSafe(l.ai_review ? { ...l, ai_review: { ...l.ai_review, before: undefined } } : l)));
+const sellerProducts = (seller) => db.listings.peek((l) => l.seller_id === seller.id && l.status !== 'removed');
+const sellerOrders = (seller) => {
+  const hidden = new Set(seller.hidden_orders || []);
+  return db.orders.peek((o) => o.status !== 'pending_payment' && !hidden.has(o.id) && o.lines.some((l) => l.seller_id === seller.id));
+};
+const sellerProductView = (l) => require('./services/kinanCatalog').sellerSafe(l.ai_review ? { ...l, ai_review: { ...l.ai_review, before: undefined } } : l);
+const newestSellerOrder = (a, b) => b.created_at - a.created_at || a.id.localeCompare(b.id);
+function sellerPage(rows, url, map) {
+  const page = Number(url.searchParams.get('page'));
+  if (!Number.isSafeInteger(page) || page < 1 || page > 1000000) throw httpError(400, 'Invalid page');
+  const size = 30;
+  const pages = Math.max(1, Math.ceil(rows.length / size));
+  const current = Math.min(page, pages);
+  return { items: rows.slice((current - 1) * size, current * size).map(map), total: rows.length, pages, page: current };
+}
+function sellerProductCounts(rows) {
+  const counts = { all: rows.length, active: 0, pending_review: 0, rejected: 0, paused: 0, unavailable: 0, sync_errors: 0 };
+  for (const l of rows) {
+    if (l.status !== 'all' && l.status !== 'sync_errors' && Object.hasOwn(counts, l.status)) counts[l.status]++;
+    if (l.sync_error && l.status !== 'unavailable') counts.sync_errors++;
+  }
+  return counts;
+}
+r('GET', '/api/seller/dashboard', SELLER, async ({ seller }) => {
+  const list = sellerOrders(seller).sort(newestSellerOrder);
+  let awaiting = 0, problems = 0, preparing = 0;
+  for (const o of list) {
+    const parts = (o.sub_orders || []).filter((part) => part.seller_id === seller.id && !part.direct);
+    if (parts.some((part) => /WAIT_BUYER_P/.test(part.status))) awaiting++;
+    if (parts.some((part) => part.error)) problems++;
+    if (['paid', 'procuring'].includes(o.status) && parts.some((part) => !part.error && !/WAIT_BUYER_P/.test(part.status))) preparing++;
+  }
+  return { counts: sellerProductCounts(sellerProducts(seller)), orderCount: list.length,
+    recent: list.slice(0, 5).map((o) => orders.sellerView(o, seller.id)), awaiting, problems, preparing,
+    earnings: moneySvc.sellerBalance(seller.id) };
+});
+r('GET', '/api/seller/products', SELLER, async ({ seller, url }) => {
+  const rows = sellerProducts(seller);
+  if (!url.searchParams.has('page')) return rows.map(sellerProductView);
+  const status = url.searchParams.get('status') || 'all';
+  if (!['all', 'active', 'pending_review', 'rejected', 'paused'].includes(status)) throw httpError(400, 'Invalid product status');
+  const counts = sellerProductCounts(rows);
+  const filtered = status === 'all' ? rows : rows.filter((l) => l.status === status);
+  filtered.sort((a, b) => (b.updated_at || b.created_at) - (a.updated_at || a.created_at) || a.id.localeCompare(b.id));
+  return { ...sellerPage(filtered, url, sellerProductView), counts };
+});
+r('GET', '/api/seller/products/:id', SELLER, async ({ seller, params }) => {
+  const l = db.listings.get(params.id);
+  if (!l || l.seller_id !== seller.id || l.status === 'removed') throw httpError(404, 'Not found');
+  return sellerProductView(l);
+});
 // the Kinan catalogue: sellers add Kinan's products to their shop at their own price (suppliers are not shown)
 r('GET', '/api/seller/kinan-catalog', SELLER, async ({ seller, url }) => require('./services/kinanCatalog').browse(seller, { q: url.searchParams.get('q') || '', dept: url.searchParams.get('dept') || '', page: url.searchParams.get('page') || 1 }));
 r('GET', '/api/seller/kinan-catalog/:id', SELLER, async ({ seller, params }) => require('./services/kinanCatalog').details(seller, params.id));
@@ -637,13 +1086,44 @@ r('POST', '/api/seller/products/bulk', SELLER, async ({ req, seller }) => ops.bu
 const sellerOrder = (seller, id) => { const o = db.orders.get(id); if (!o || !o.lines.some((l) => l.seller_id === seller.id) || o.status === 'pending_payment') throw httpError(404, 'Not found'); return o; };
 r('GET', '/api/seller/orders/:id/messages', SELLER, async ({ seller, params }) => messages.threadsFor(sellerOrder(seller, params.id), { role: 'seller', seller_id: seller.id }));
 r('POST', '/api/seller/orders/:id/messages', SELLER, async ({ req, seller, user, params }) => messages.post(sellerOrder(seller, params.id), { role: 'seller', seller_id: seller.id, user }, await readJson(req)));
-r('GET', '/api/seller/orders', SELLER, async ({ seller }) => db.orders.all((o) => o.lines.some((l) => l.seller_id === seller.id) && o.status !== 'pending_payment').sort((a, b) => b.created_at - a.created_at).map((o) => orders.sellerView(o, seller.id)));
+/** Cancelled / refunded for this seller (same rule as the seller page): only those can be removed from the seller's list. */
+const sellerCancelled = (view) => ['cancelled', 'refunded'].includes(view.status) ||
+  (view.purchases.length > 0 && view.purchases.every((part) => /CANCEL/i.test(part.status || '')));
+const hideOrders = (seller, ids) => db.sellers.update(seller.id, (s) => ({ ...s, hidden_orders: [...new Set([...(s.hidden_orders || []), ...ids])].slice(-5000) }));
+r('POST', '/api/seller/orders/hide-cancelled', SELLER, async ({ seller }) => {
+  const hidden = new Set(seller.hidden_orders || []);
+  const ids = db.orders.all((o) => o.lines.some((l) => l.seller_id === seller.id) && o.status !== 'pending_payment' && !hidden.has(o.id)).filter((o) => sellerCancelled(orders.sellerView(o, seller.id))).map((o) => o.id);
+  if (ids.length) hideOrders(seller, ids);
+  return { hidden: ids.length };
+});
+/** Several cancelled orders at once (the Select mode of the Orders page). All-or-nothing: an open order refuses the whole batch. */
+r('POST', '/api/seller/orders/hide', SELLER, async ({ req, seller }) => {
+  const ids = [...new Set((await readJson(req)).ids || [])].filter((id) => typeof id === 'string');
+  if (!ids.length || ids.length > 200) throw httpError(400, 'Choose between 1 and 200 orders');
+  for (const id of ids) if (!sellerCancelled(orders.sellerView(sellerOrder(seller, id), seller.id))) throw httpError(409, 'Only cancelled orders can be removed from your list');
+  hideOrders(seller, ids);
+  return { hidden: ids.length };
+});
+r('POST', '/api/seller/orders/:id/hide', SELLER, async ({ seller, params }) => {
+  const o = sellerOrder(seller, params.id);
+  if (!sellerCancelled(orders.sellerView(o, seller.id))) throw httpError(409, 'Only cancelled orders can be removed from your list');
+  hideOrders(seller, [o.id]);
+  return { ok: true };
+});
+r('GET', '/api/seller/orders', SELLER, async ({ seller, url }) => {
+  const rows = sellerOrders(seller).sort(newestSellerOrder);
+  const map = (o) => orders.sellerView(o, seller.id);
+  return url.searchParams.has('page') ? sellerPage(rows, url, map) : rows.map(map);
+});
 const sellerSub = (seller, id) => { const o = db.orders.get(id); const s = o?.sub_orders.find((x) => x.seller_id === seller.id && !x.direct && !x.manual); if (!s) throw httpError(404, 'Not found'); return { o, s }; };
-r('POST', '/api/seller/orders/:id/pay', SELLER, async ({ seller, params }) => { if (sellerAuth.platformConnected()) throw httpError(403, 'Kinan pays Taobao for this order'); const { o, s } = sellerSub(seller, params.id); return orders.paySub(o.id, s.outer_purchase_id); });
+r('POST', '/api/seller/orders/:id/pay', SELLER, async ({ seller, params }) => { if (sellerAuth.platformConnected() || !sellerOwnTaobao()) throw httpError(403, 'Kinan pays the supplier for this order'); const { o, s } = sellerSub(seller, params.id); return orders.paySub(o.id, s.outer_purchase_id); });
 r('POST', '/api/seller/orders/:id/sync', SELLER, async ({ seller, params }) => {
-  const d = db.orders.get(params.id); const direct = d?.sub_orders.find((x) => x.seller_id === seller.id && x.direct);
-  if (direct && !d.sub_orders.some((x) => x.seller_id === seller.id && !x.direct && !x.manual)) { await require('./services/tracking').refresh(d.id, { maxAgeMs: 2 * 60e3 }); return orders.sellerView(db.orders.get(d.id), seller.id); } // the parcel's latest steps
-  const { o, s } = sellerSub(seller, params.id); await orders.syncSub(o.id, s.outer_purchase_id); return orders.sellerView(db.orders.get(o.id), seller.id);
+  const o = sellerOrder(seller, params.id);
+  const parts = (o.sub_orders || []).filter((part) => part.seller_id === seller.id && !part.manual);
+  if (!parts.length) throw httpError(404, 'Not found');
+  for (const part of parts) if (!part.direct) await orders.syncSub(o.id, part.outer_purchase_id);
+  if (parts.some((part) => part.direct)) await require('./services/tracking').refresh(o.id, { maxAgeMs: 2 * 60e3, sellerId: seller.id });
+  return orders.sellerView(db.orders.get(o.id), seller.id);
 });
 r('GET', '/api/seller/earnings', SELLER, async ({ seller }) => {
   const led = db.ledger.all((l) => l.seller_id === seller.id && l.status !== 'void');
@@ -732,14 +1212,78 @@ r('POST', '/api/admin/orders/:id/nss', PROC, async ({ req, params, user }) => {
 const bgs = require('./services/banggood');
 // Ownership files for other platforms (e.g. Banggood's domain check): stored here, served at https://kinan.shop/<name>
 const adminMail = require('./services/adminMail');
-r('GET', '/api/admin/mailbox/status', ADMIN, async () => ({ configured: adminMail.enabled() }));
-r('GET', '/api/admin/mailbox/inbox', ADMIN, async ({ url }) =>
-  adminMail.inbox(url.searchParams.get('address'), url.searchParams.get('page')));
-r('GET', '/api/admin/mailbox/messages/:id', ADMIN, async ({ url, params }) =>
-  adminMail.read(url.searchParams.get('address'), params.id));
-r('POST', '/api/admin/mailbox/send', ADMIN, async ({ req }) => {
-  throttleLight(req);
-  return adminMail.send(await readJson(req));
+const OPERATOR = ['admin', 'operator'];
+const staffAccess = require('./services/staffAccess');
+const requireOwner = (user) => {
+  if (!user.owner) throw httpError(403, 'Only the project owner can access this');
+};
+const routePricing = require('./services/routePricing');
+r('GET', '/api/admin/pricing', ADMIN, async ({ user }) => {
+  requireOwner(user);
+  return { ...routePricing.load(), currency: config.currency, countries: require('./countries').MARKETS };
+});
+r('PATCH', '/api/admin/pricing', ADMIN, async ({ req, user }) => {
+  requireOwner(user);
+  const saved = routePricing.save(await readJson(req), user);
+  await db.flush();
+  return saved;
+});
+r('POST', '/api/admin/pricing/preview', ADMIN, async ({ req, user }) => {
+  requireOwner(user);
+  return routePricing.calculate(await readJson(req), routePricing.load());
+});
+r('GET', '/api/admin/pricing/products/:id', ADMIN, async ({ params, user }) => {
+  requireOwner(user);
+  const listing = db.listings.get(params.id);
+  if (!listing || listing.seller_id !== 'sel_kinan' || listing.fulfillment !== 'direct' || listing.from_kinan) throw httpError(404, 'KINAN direct product not found.');
+  return { title: listing.title, variants: listing.skus.map((s) => ({ id: s.mp_sku_id, label: s.props, cost: s.cost_sale ?? null, origin: require('./services/landed').originOf(listing, s) })) };
+});
+const assignedMailboxes = (user) => {
+  if (user.owner) return adminMail.addresses;
+  if (user.role !== 'operator') throw httpError(403, 'Business email access has not been granted');
+  return db.users.get(user.id)?.mailboxes || [];
+};
+async function checkMailbox({ user, req }, address) {
+  if (!assignedMailboxes(user).includes(address)) throw httpError(403, 'This mailbox is not assigned to your account');
+  if (!user.owner && !await adminMail.staffEnabled()) throw httpError(503, 'Connect the dedicated KINAN business mailbox');
+  req.auditMailbox = address;
+}
+r('GET', '/api/admin/mailbox/status', OPERATOR, async ({ user }) => {
+  const addresses = assignedMailboxes(user);
+  return { addresses, configured: user.owner ? adminMail.enabled() : addresses.length > 0 && await adminMail.staffEnabled() };
+});
+r('GET', '/api/admin/mailbox/inbox', OPERATOR, async (ctx) => {
+  const address = ctx.url.searchParams.get('address');
+  await checkMailbox(ctx, address);
+  return adminMail.inbox(address, ctx.url.searchParams.get('page'));
+});
+r('GET', '/api/admin/mailbox/messages/:id', OPERATOR, async (ctx) => {
+  const address = ctx.url.searchParams.get('address');
+  await checkMailbox(ctx, address);
+  return adminMail.read(address, ctx.params.id);
+});
+// A send carries client_send_id (one per message written in Admin): a retry or a double click with the same id returns
+// the first result instead of sending the email twice. Kept 24 hours.
+const mailSendsInFlight = new Map();
+r('POST', '/api/admin/mailbox/send', OPERATOR, async (ctx) => {
+  throttleLight(ctx.req);
+  const body = await readJson(ctx.req);
+  await checkMailbox(ctx, body?.from);
+  const sendId = String(body?.client_send_id || '');
+  if (sendId && !/^[A-Za-z0-9_-]{8,80}$/.test(sendId)) throw httpError(400, 'Invalid send id');
+  const keyHash = sendId ? require('crypto').createHash('sha256').update(`${ctx.user.id}|${sendId}`).digest('hex') : null;
+  const earlier = () => keyHash && db.tokens.find((t) => t.kind === 'mail-send' && t.token_hash === keyHash && t.expires_at > Date.now());
+  if (keyHash && mailSendsInFlight.has(keyHash)) await mailSendsInFlight.get(keyHash).catch(() => null);
+  const done = earlier();
+  if (done) { ctx.req.auditMailId = done.message_id; return { id: done.message_id, thread_id: done.thread_id, duplicate: true }; }
+  const run = adminMail.send(body);
+  if (keyHash) mailSendsInFlight.set(keyHash, run);
+  try {
+    const sent = await run;
+    ctx.req.auditMailId = sent.id;
+    if (keyHash) db.tokens.insert({ kind: 'mail-send', token_hash: keyHash, user_id: ctx.user.id, message_id: sent.id, thread_id: sent.thread_id || null, expires_at: Date.now() + 86400e3 });
+    return sent;
+  } finally { if (keyHash) mailSendsInFlight.delete(keyHash); }
 });
 
 r('GET', '/api/admin/verify-files', ADMIN, async () => ({ files: Object.keys(db.settings.get('verify_files')?.files || {}) }));
@@ -774,6 +1318,23 @@ r('GET', '/api/admin/ai-review', STAFF, async () => require('./services/autorevi
 r('POST', '/api/admin/ai-review/run', ADMIN, async () => ({ reviewed: await require('./services/autoreview').tick({ max: 10 }) }));
 r('POST', '/api/admin/listings/:id/ai-review', ADMIN, async ({ params }) => require('./services/autoreview').reviewListing(params.id, { force: true }).then((l) => ({ id: l.id, ai_review: { ...l.ai_review, before: undefined } })));
 r('POST', '/api/admin/listings/:id/ai-undo', ADMIN, async ({ params }) => { const l = require('./services/autoreview').revert(params.id); return { id: l.id, title: l.title }; });
+const smartImport = require('./services/smartImportSettings');
+const smartImportBody = (req) => {
+  if (req.headers['content-type']?.split(';')[0].trim().toLowerCase() !== 'application/json') {
+    throw httpError(415, 'Expected application/json');
+  }
+  return readJson(req);
+};
+r('GET', '/api/admin/smart-import', ADMIN, async () => smartImport.list());
+const smartImportShadow = require('./services/smartImportShadow');
+r('GET', '/api/admin/smart-import/:source/shadow', ADMIN, async ({ params }) => smartImportShadow.get(params.source));
+r('POST', '/api/admin/smart-import/:source/shadow', ADMIN, async ({ req, params }) => smartImportShadow.run(params.source, await smartImportBody(req)));
+const smartImportProbe = require('./services/smartImportProbe');
+r('GET', '/api/admin/smart-import/:source/probe', ADMIN, async ({ params }) => smartImportProbe.capability(params.source));
+r('POST', '/api/admin/smart-import/:source/probe', ADMIN, async ({ req, params }) => smartImportProbe.request(params.source, await smartImportBody(req)));
+r('GET', '/api/admin/smart-import/:source/products', ADMIN, async ({ params, url }) => smartImport.products(params.source, url.searchParams));
+r('PUT', '/api/admin/smart-import/:source', ADMIN, async ({ req, params }) => smartImport.save(params.source, await smartImportBody(req)));
+r('POST', '/api/admin/smart-import/:source/review', ADMIN, async ({ req, params }) => smartImport.evaluate(params.source, await smartImportBody(req)));
 r('GET', '/api/admin/cj', STAFF, async () => cjs.status());
 r('PUT', '/api/admin/cj/settings', ADMIN, async ({ req }) => cjs.savePrefs(await readJson(req)));
 r('POST', '/api/admin/cj/webhooks', ADMIN, async () => { db.settings.remove('set_cj_webhooks'); return cjs.registerWebhooks(); });
@@ -784,7 +1345,7 @@ r('POST', '/api/seller/products/cj/preview', SELLER, async ({ req, seller, user 
 r('POST', '/api/seller/products/cj', SELLER, async ({ req, seller, user }) => supplierGate(user, seller) || cjs.publish(seller, pickPublish(await readJson(req))));
 r('POST', '/api/admin/cj/preview', ADMIN, async ({ req }) => cjs.preview(require('./services/buyforme').systemSeller(), (await readJson(req)).ref));
 r('POST', '/api/admin/cj/import', ADMIN, async ({ req }) => cjs.publish(require('./services/buyforme').systemSeller(), await readJson(req)));
-r('GET', '/api/admin/cj/bestsellers', ADMIN, async () => ({ prefs: cjs.autoPrefs(), state: cjs.autoState(), count: db.listings.all((l) => l.cj_auto).length }));
+r('GET', '/api/admin/cj/bestsellers', ADMIN, async () => ({ prefs: cjs.autoPrefs(), state: cjs.autoState(), count: db.listings.peek((l) => l.cj_auto).length }));
 r('PUT', '/api/admin/cj/bestsellers', ADMIN, async ({ req }) => cjs.saveAutoPrefs(await readJson(req)));
 r('POST', '/api/admin/cj/bestsellers/run', ADMIN, async ({ req }) => { if (!require('./cj/client').enabled()) throw httpError(503, 'CJdropshipping is not connected'); const b = await readJson(req).catch(() => ({})); cjs.importBestSellers(b.count ? { count: b.count } : {}, 'admin').catch((e) => console.error('[cj] best sellers', e.message)); return { started: true }; });
 r('GET', '/api/admin/cj/orders', STAFF, async () => db.orders.all((o) => (o.sub_orders || []).some((s) => s.source === 'cj')).sort((a, b) => b.created_at - a.created_at).slice(0, 200)
@@ -794,6 +1355,7 @@ r('POST', '/api/admin/aliexpress/connect', ADMIN, async () => ({ url: aliexpress
 r('POST', '/api/admin/aliexpress/disconnect', ADMIN, async () => aliexpress.disconnect());
 r('POST', '/api/admin/orders/:id/qc-resolved', CARE, async ({ req, params }) => {
   const o = db.orders.get(params.id); if (!o) throw httpError(404, 'Not found');
+  if (o.qc_requested) throw httpError(409, 'Wait for the buyer to approve inspection photos');
   const b = await readJson(req);
   return orders.decorate(db.orders.update(o.id, (x) => ({ ...x, qc_review: 'resolved', qc_resolution: String(b.note || '').slice(0, 500), timeline: [...x.timeline, { at: Date.now(), event: 'qc_resolved' }] })));
 });
@@ -815,12 +1377,21 @@ r('POST', '/api/admin/keywords/run', ADMIN, async () => { const k = require('./s
 r('POST', '/api/admin/keywords/ideas', ADMIN, async ({ req }) => { const b = await readJson(req); return { ideas: (await require('./services/keywords').ideas(String(b.seeds || '').split(/[,\n]+/))).sort((a, c) => c.volume - a.volume).slice(0, 100) }; });
 r('POST', '/api/admin/keywords/product/:id', ADMIN, async ({ params }) => require('./services/keywords').improve(params.id));
 r('GET', '/api/catalog/:id/delivery', null, async ({ params, url }) => catalog.delivery(params.id, url.searchParams.get('country')));
-r('GET', '/api/catalog/:id/together', null, async ({ params }) => require('./services/together').view(params.id));
+r('GET', '/api/catalog/:id/together', null, async ({ req, url, params }) => require('./services/together').view(params.id, countryOf(req, url)));
 r('GET', '/api/admin/media', ADMIN, async () => require('./services/media').status());
 r('GET', '/api/admin/telegram', ADMIN, async () => require('./services/telegram').status());
 r('POST', '/api/admin/telegram/check', ADMIN, async () => { await require('./services/telegram').poll(); return require('./services/telegram').status(); });
 r('POST', '/api/admin/telegram/test', ADMIN, async () => require('./services/telegram').test());
-r('POST', '/api/admin/telegram/report', ADMIN, async () => { const p = require('./push'); if (!p.tgOn()) throw httpError(409, 'Telegram is not linked yet'); p.telegram(require('./services/telegram').report()); return { sent: true }; });
+r('POST', '/api/admin/telegram/report', ADMIN, async () => require('./services/telegram').sendReport());
+// Admin operations centre: notification feed (bell + Notifications view) and the task queue
+r('GET', '/api/admin/notifications', ADMIN, async ({ url }) => require('./services/adminNotifications').list({ tab: url.searchParams.get('tab') || 'all', limit: url.searchParams.get('limit'), before: url.searchParams.get('before') }));
+r('GET', '/api/admin/notifications/summary', ADMIN, async () => require('./services/adminNotifications').summary());
+r('POST', '/api/admin/notifications/read-all', ADMIN, async ({ req }) => require('./services/adminNotifications').markAllRead(await readJson(req)));
+r('POST', '/api/admin/notifications/:id/read', ADMIN, async ({ params }) => require('./services/adminNotifications').markRead(params.id));
+r('GET', '/api/admin/tasks', ADMIN, async ({ url }) => require('./services/adminTasks').list({ status: url.searchParams.get('status') || '', priority: url.searchParams.get('priority') || '', source: url.searchParams.get('source') || '' }));
+r('POST', '/api/admin/tasks', ADMIN, async ({ req, user }) => require('./services/adminTasks').create(await readJson(req), user));
+r('PATCH', '/api/admin/tasks/:id', ADMIN, async ({ req, user, params }) => require('./services/adminTasks').update(params.id, await readJson(req), user));
+r('DELETE', '/api/admin/tasks/:id', ADMIN, async ({ params }) => require('./services/adminTasks').remove(params.id));
 r('POST', '/api/admin/telegram/unlink', ADMIN, async () => require('./services/telegram').unlink());
 r('GET', '/api/admin/gpsr', ADMIN, async () => require('./services/gpsr').status());
 r('PUT', '/api/admin/gpsr', ADMIN, async ({ req }) => require('./services/gpsr').save(await readJson(req)));
@@ -843,13 +1414,115 @@ r('PUT', '/api/admin/ebay/icon', ADMIN, async ({ req }) => {
   if (db.settings.get('ebay_icon')) db.settings.update('ebay_icon', doc); else db.settings.insert({ id: 'ebay_icon', ...doc });
   return { icon: `/brand/ebay-icon?v=${doc.at}` };
 });
+require('./routes/ebayAdmin').register(r, ADMIN, { readJson, send });
+// The app's versioned API (/api/v1): estimate, tracking, returns with direct evidence uploads
+require('./routes/mobileV1').register(r, { BUYER, STAFF, WH }, { readJson, httpError, throttleLight, shippingQuote });
 r('GET', '/api/admin/ebay', ADMIN, async () => require('./services/ebay').status());
 r('GET', '/api/admin/delivery-audit', ADMIN, async () => require('./services/deliveryAudit').status());
-r('POST', '/api/admin/delivery-audit', ADMIN, async () => { require('./cj/client').background(() => require('./services/deliveryAudit').run({ restart: true })).catch(() => {}); return { started: true }; });
+r('GET', '/api/admin/system/health', ADMIN, async ({ user }) => {
+  requireOwner(user);
+  const control = appControl.status();
+  return {
+    checked_at: Date.now(),
+    uptime_seconds: Math.floor(process.uptime()),
+    memory: { ...jobMemory.snapshot(), heap_limit_mib: jobMemory.heapLimitMib() },
+    database: { mode: db.mode, pending_writes: db.pendingWrites() },
+    active_jobs: jobMemory.activeJobs(),
+    controls: { shop: control.shop, seller: control.seller, checkout_paused: control.checkout === false || control.payments_paused, signups: control.signups }
+  };
+});
+// ---------------- Libya market (services/libya.js) ----------------
+// Libya Admin: every route is scoped to Libya data; libya.need() checks the function (catalog, stock, orders, coverage, finance)
+const LYR = ['admin', 'procurement', 'warehouse', 'support', 'finance', 'ly_staff'];
+r('POST', '/api/admin/ly/quote', LYR, async ({ req, user }) => {
+  libya.need(user, 'orders');
+  return libya.quote(await readJson(req), { preview: true });
+});
+r('POST', '/api/admin/ly/orders', LYR, async ({ req, user }) => {
+  const result = libya.createStaffOrder(user, await readJson(req));
+  await db.flush();
+  return result;
+});
+r('GET', '/api/admin/ly/overview', LYR, async ({ user, url }) => libya.overview(user, Object.fromEntries(url.searchParams)));
+r('GET', '/api/admin/ly/config', LYR, async ({ user }) => { if (!libya.funcsOf(user).length) throw httpError(403, 'No Libya access'); return { ...libya.config(), enabled: libya.open(), operations_available: libya.operationsAvailable(), online_payment: false, functions: libya.funcsOf(user) }; });
+r('PATCH', '/api/admin/ly/config', LYR, async ({ req, user }) => {
+  const b = await readJson(req);
+  if (!libya.funcsOf(user).some((f) => ['coverage', 'finance'].includes(f))) throw httpError(403, 'Your account cannot change Libya settings');
+  // opening Libya to customers and payment rules: the owner; COD/payment settings: owner or authorised finance
+  if (b.enabled !== undefined) {
+    requireOwner(user);
+    if (b.enabled === true && !libya.operationsAvailable()) throw httpError(409, 'Libya operations are locked for preparation');
+  }
+  if (['online_payment', 'cod', 'cod_imported', 'cod_max_lyd'].some((k) => b[k] !== undefined)) libya.need(user, 'finance');
+  if (b.online_payment === true) throw httpError(409, 'Online payment is not available for Libya yet');
+  if (['reservation_hours', 'route_limits'].some((k) => b[k] !== undefined)) libya.need(user, 'coverage');
+  return libya.saveConfig(b);
+});
+r('GET', '/api/admin/ly/offers', LYR, async ({ user, url }) => { libya.need(user, 'catalog'); return libya.searchOffers(Object.fromEntries(url.searchParams)).slice(0, 500).map((o) => libya.viewForStaff(o, user)); });
+r('POST', '/api/admin/ly/offers', LYR, async ({ req, user }) => libya.saveOffer(user, await readJson(req)));
+r('GET', '/api/admin/ly/offers/:id', LYR, async ({ user, params }) => { libya.need(user, 'catalog'); const o = db.ly_offers.get(params.id); if (!o) throw httpError(404, 'Offer not found'); return libya.viewForStaff(o, user); });
+r('PATCH', '/api/admin/ly/offers/:id', LYR, async ({ req, user, params }) => libya.saveOffer(user, await readJson(req), params.id));
+r('POST', '/api/admin/ly/offers/:id/review', LYR, async ({ req, user, params }) => libya.reviewOffer(user, params.id, await readJson(req)));
+r('POST', '/api/admin/ly/offers/:id/status', LYR, async ({ req, user, params }) => libya.setStatus(user, params.id, (await readJson(req)).status));
+r('POST', '/api/admin/ly/offers-bulk', LYR, async ({ req, user }) => libya.bulk(user, await readJson(req)));
+r('GET', '/api/admin/ly/cities', LYR, async ({ user }) => { if (!libya.funcsOf(user).length) throw httpError(403, 'No Libya access'); return db.ly_cities.all(); });
+r('POST', '/api/admin/ly/cities', LYR, async ({ req, user }) => libya.saveCity(user, await readJson(req)));
+r('PATCH', '/api/admin/ly/cities/:id', LYR, async ({ req, user, params }) => libya.saveCity(user, await readJson(req), params.id));
+r('GET', '/api/admin/ly/locations', LYR, async ({ user }) => { if (!libya.funcsOf(user).length) throw httpError(403, 'No Libya access'); return db.ly_locations.all(); });
+r('POST', '/api/admin/ly/locations', LYR, async ({ req, user }) => libya.saveLocation(user, await readJson(req)));
+r('PATCH', '/api/admin/ly/locations/:id', LYR, async ({ req, user, params }) => libya.saveLocation(user, await readJson(req), params.id));
+r('GET', '/api/admin/ly/stock', LYR, async ({ user, url }) => { libya.need(user, 'stock'); const off = url.searchParams.get('offer_id'); return db.ly_stock.all((x) => !off || x.offer_id === off).map((x) => ({ ...x, free: libya.free(x) })); });
+r('POST', '/api/admin/ly/stock', LYR, async ({ req, user }) => libya.adjustStock(user, await readJson(req)));
+r('GET', '/api/admin/ly/moves', LYR, async ({ user, url }) => { libya.need(user, 'stock'); const sid = url.searchParams.get('stock_id'); return db.ly_moves.all((m) => !sid || m.stock_id === sid).sort((a, b) => b.at - a.at).slice(0, 500); });
+r('GET', '/api/admin/ly/orders', LYR, async ({ user, url }) => libya.searchOrders(user, Object.fromEntries(url.searchParams)));
+r('GET', '/api/admin/ly/orders/export', LYR, async ({ user, url, res }) => { const csv = libya.exportOrders(user, Object.fromEntries(url.searchParams)); res.writeHead(200, { 'Content-Type': 'text/csv; charset=utf-8', 'Content-Disposition': 'attachment; filename="kinan-libya-orders.csv"' }); res.end(csv); });
+r('GET', '/api/admin/ly/orders/:id', LYR, async ({ user, params }) => { libya.need(user, 'orders'); const o = db.ly_orders.get(params.id); if (!o) throw httpError(404, 'Order not found'); return libya.staffOrder(o, user); });
+r('POST', '/api/admin/ly/orders/:id/events', LYR, async ({ req, user, params }) => libya.orderEvent(user, params.id, await readJson(req)));
+r('POST', '/api/admin/ly/orders/:id/returns', LYR, async ({ req, user, params }) => libya.openReturn(user, params.id, await readJson(req)));
+r('GET', '/api/admin/ly/returns', LYR, async ({ user }) => { libya.need(user, 'orders'); return db.ly_returns.all().sort((a, b) => b.created_at - a.created_at); });
+r('POST', '/api/admin/ly/returns/:id/inspect', LYR, async ({ req, user, params }) => libya.inspectReturn(user, params.id, await readJson(req)));
+r('POST', '/api/admin/ly/returns/:id/refund', LYR, async ({ req, user, params }) => libya.refund(user, params.id, await readJson(req)));
+r('GET', '/api/admin/ly/cash', LYR, async ({ user, url }) => libya.cashSummary(user, { from: Number(url.searchParams.get('from')) || 0, to: Number(url.searchParams.get('to')) || Infinity }));
+r('POST', '/api/admin/ly/cash/remit', LYR, async ({ req, user }) => libya.remit(user, await readJson(req)));
+r('GET', '/api/admin/ly/cash/export', LYR, async ({ user, res }) => { const s = libya.cashSummary(user); const esc = (v) => `"${String(v ?? '').replace(/"/g, '""')}"`; res.writeHead(200, { 'Content-Type': 'text/csv; charset=utf-8', 'Content-Disposition': 'attachment; filename="kinan-libya-cash.csv"' }); res.end(['order,kind,amount_lyd,carrier_fee_lyd,settlement_ref,at', ...s.entries.map((e) => [e.order_id, e.kind, e.amount_lyd, e.carrier_fee_lyd, e.settlement_ref || '', new Date(e.at).toISOString()].map(esc).join(','))].join('\n')); });
+// Owner: what each Libya employee may do
+r('GET', '/api/admin/ly/staff', ADMIN, async ({ user }) => {
+  requireOwner(user);
+  return db.users.peek((u) => u.role === 'ly_staff').map(({ id, name, email, ly_perms }) => ({ id, name, email, ly_perms }));
+});
+r('PATCH', '/api/admin/ly/staff/:id', ADMIN, async ({ req, user, params }) => {
+  requireOwner(user);
+  const u = db.users.get(params.id); if (!u || u.role !== 'ly_staff') throw httpError(404, 'Libya employee not found');
+  const perms = (Array.isArray((await readJson(req)).ly_perms) ? req._json.ly_perms : []).filter((f) => libya.FUNCS.includes(f));
+  db.users.update(u.id, { ly_perms: perms });
+  return { id: u.id, ly_perms: perms };
+});
+// Delivery eligibility per country (variant × country × route): coverage, variant detail, retries, shadow backfill, rollout
+r('GET', '/api/admin/eligibility', ADMIN, async () => ({ ...eligibility.report(), config: eligibility.config() }));
+r('GET', '/api/admin/eligibility/listing/:id', ADMIN, async ({ params }) => eligibility.detail(params.id));
+r('POST', '/api/admin/eligibility/retry', ADMIN, async ({ req }) => eligibility.retry(await readJson(req)));
+r('POST', '/api/admin/eligibility/run', ADMIN, async () => { require('./cj/client').background(() => eligibility.tick()).catch((e) => console.warn('[eligibility]', e.message)); return { started: true }; });
+// Owner only: the backfill writes data, the configuration switches what customers see
+r('POST', '/api/admin/eligibility/backfill', ADMIN, async ({ req, user }) => { const b = await readJson(req); if (b.apply) requireOwner(user); return eligibility.backfill({ apply: b.apply === true }); });
+r('PATCH', '/api/admin/eligibility/config', ADMIN, async ({ req, user }) => { requireOwner(user); return eligibility.saveConfig(await readJson(req)); });
+r('POST', '/api/admin/delivery-audit', ADMIN, async ({ user }) => {
+  requireOwner(user);
+  const audit = require('./services/deliveryAudit');
+  const status = audit.status();
+  if (status.per_country) throw httpError(409, 'Delivery is managed per country');
+  if (status.active || status.running) throw httpError(409, 'Delivery audit is already active');
+  require('./cj/client').background(jobMemory.track('delivery-audit-start', () => audit.run({ restart: true }))).catch((e) => console.warn('[delivery-audit]', e.message));
+  return { started: true };
+});
 r('GET', '/api/admin/ae-sourcing', ADMIN, async () => require('./services/aeSourcing').status());
 r('PUT', '/api/admin/ae-sourcing', ADMIN, async ({ req }) => require('./services/aeSourcing').savePrefs(await readJson(req)));
 r('POST', '/api/admin/ae-sourcing/run', ADMIN, async ({ req }) => { const A = require('./services/aeSourcing'); if (A._running()) throw httpError(409, 'Already running'); const n = Number((await readJson(req)).count) || undefined; require('./cj/client').background(() => A.run({ count: n }, 'admin')).catch((e) => console.warn('[ae-sourcing]', e.message)); return { started: true }; });
 r('POST', '/api/admin/ae-sourcing/stop', ADMIN, async () => require('./services/aeSourcing').stop());
+// eBay: the owner's own stock (fixed price, sent from Malta), published only when the owner presses Publish
+r('GET', '/api/admin/ebay/own', ADMIN, async () => require('./services/ebayOwn').view());
+r('PUT', '/api/admin/ebay/own/:key', ADMIN, async ({ req, params }) => require('./services/ebayOwn').save(params.key, await readJson(req)));
+r('POST', '/api/admin/ebay/own/:key/publish', ADMIN, async ({ params }) => require('./services/ebayOwn').publish(params.key));
+r('POST', '/api/admin/ebay/own/:key/end', ADMIN, async ({ params }) => require('./services/ebayOwn').end(params.key));
 r('GET', '/api/admin/ebay/review', ADMIN, async () => require('./services/ebayLaunch').review());
 r('POST', '/api/admin/ebay/launch', ADMIN, async ({ req }) => { const L = require('./services/ebayLaunch'); if (L._running()) throw httpError(409, 'The eBay launch is already running'); const n = Math.min(50, Math.max(1, Number((await readJson(req)).n) || 10)); require('./cj/client').background(() => L.launch({ n })).catch((e) => console.warn('[ebay] launch', e.message)); return { started: true, n }; });
 r('GET', '/api/admin/sourcing', ADMIN, async () => require('./services/sourcing').status());
@@ -878,14 +1551,60 @@ r('GET', '/api/admin/collections/:id/export.csv', ADMIN, async ({ params, res })
 r('GET', '/api/admin/coupons', ADMIN, async () => db.coupons.all().sort((a, b) => b.created_at - a.created_at).map(({ used_by, ...c }) => c));
 r('POST', '/api/admin/coupons', ADMIN, async ({ req }) => growth.saveCoupon(await readJson(req)));
 r('PATCH', '/api/admin/coupons/:id', ADMIN, async ({ req, params }) => { const c = db.coupons.get(params.id); if (!c) throw httpError(404, 'Not found'); const b = await readJson(req); return Object.keys(b).length === 1 && 'active' in b ? db.coupons.update(c.id, { active: Boolean(b.active) }) : growth.saveCoupon({ ...c, ...b }, c.id); });
-r('GET', '/api/admin/reviews', CARE, async () => db.reviews.all().sort((a, b) => b.created_at - a.created_at).slice(0, 200).map((x) => ({ ...growth.publicReview(x), status: x.status, listing_id: x.listing_id, title: db.listings.get(x.listing_id)?.title || '' })));
-r('PATCH', '/api/admin/reviews/:id', CARE, async ({ req, params }) => { const x = db.reviews.get(params.id); if (!x) throw httpError(404, 'Not found'); const b = await readJson(req); growth.resetRatings(); return db.reviews.update(x.id, { status: b.status === 'hidden' ? 'hidden' : 'published' }); });
+// Reviews: nothing is public until Kinan approves it (text and photos); pending first
+r('GET', '/api/admin/reviews', CARE, async ({ url }) => {
+  const want = url.searchParams.get('status');
+  const rank = { pending: 0 };
+  return db.reviews.all((x) => !want || (x.status || 'published') === want).sort((a, b) => (rank[a.status] ?? 1) - (rank[b.status] ?? 1) || b.created_at - a.created_at).slice(0, 300).map(growth.adminReview);
+});
+r('GET', '/api/admin/reviews/:id/photo/:n', CARE, async ({ params, res }) => {
+  const img = growth.adminPhoto(params.id, params.n); if (!img) throw httpError(404, 'Photo not found');
+  res.writeHead(200, { 'Content-Type': img.type, 'Content-Length': img.body.length, 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff' }); res.end(img.body);
+});
+r('PATCH', '/api/admin/reviews/:id', CARE, async ({ req, params, user }) => growth.adminReview(growth.moderate(params.id, await readJson(req), user.id)));
 r('POST', '/api/admin/orders/:id/cancel', FIN, async ({ params, user }) => orders.decorate(await orders.cancelOrder(params.id, user.id)));
 r('GET', '/api/admin/staff-roles', ADMIN, async () => auth.STAFF_ROLES);
+r('GET', '/api/admin/staff-access', ADMIN, async ({ user }) => { requireOwner(user); return staffAccess.catalogue(); });
+// Specialised shops run by the company (owner only). Temporary passwords are returned once, inside the PDF.
+r('GET', '/api/admin/brand-shops', ADMIN, async ({ user }) => {
+  if (!user.owner) throw httpError(403, 'Owner only');
+  const B = require('./services/brandShops');
+  return B.SHOPS.map((s) => { const x = db.sellers.find((y) => y.brand_slug === s.slug); return { slug: s.slug, name: s.name, depts: s.depts, email: `${s.slug}@kinan.shop`, exists: Boolean(x), id: x?.id || null, status: x?.status || null, products: x ? db.listings.peek((l) => l.seller_id === x.id && l.status === 'active').length : 0 }; });
+});
+r('POST', '/api/admin/brand-shops', ADMIN, async ({ req, user }) => {
+  if (!user.owner) throw httpError(403, 'Owner only');
+  const B = require('./services/brandShops');
+  const b = await readJson(req);
+  if (b?.activate === true) return { activated: B.approvePending(user.id) };
+  const shops = B.create({ reset: b?.reset === true, shared: b?.shared === true, owner: user.id });
+  const fresh = shops.filter((s) => s.password);
+  setImmediate(() => B.fill({ max: 60 }).then((r) => console.log('[brand-shops] filled', JSON.stringify(r))).catch((e) => console.warn('[brand-shops] fill', e.message)));
+  return { created: fresh.length, shops: shops.map(({ password, ...s }) => s), ...(fresh.length ? { pdf: B.credentialsPdf(shops).toString('base64') } : {}) };
+});
+// Admin → Deals & sales: today's deals, their settings, and sale campaigns
+r('GET', '/api/admin/deals', ADMIN, async () => require('./services/deals').adminView());
+r('PUT', '/api/admin/deals/settings', ADMIN, async ({ req }) => { const D = require('./services/deals'); D.setPrefs(await readJson(req)); return D.adminView(); });
+r('POST', '/api/admin/deals/refresh', ADMIN, async () => { const D = require('./services/deals'); await D.tick({ force: true }); return D.adminView(); });
+r('POST', '/api/admin/deals/items', ADMIN, async ({ req }) => { const D = require('./services/deals'); const b = await readJson(req); const out = D.addItem(b?.id, b?.pct); return { ...out, view: D.adminView() }; });
+r('DELETE', '/api/admin/deals/items/:id', ADMIN, async ({ params }) => { const D = require('./services/deals'); D.removeItem(params.id); return D.adminView(); });
+r('POST', '/api/admin/campaigns', ADMIN, async ({ req }) => { require('./services/campaigns').create(await readJson(req)); return require('./services/deals').adminView(); });
+r('DELETE', '/api/admin/campaigns/:id', ADMIN, async ({ params }) => { require('./services/campaigns').remove(params.id); return require('./services/deals').adminView(); });
+// One-off notices to all sellers (owner only; each seller gets each notice once)
+r('GET', '/api/admin/notices/:id', ADMIN, async ({ user, params }) => { if (!user.owner) throw httpError(403, 'Owner only'); return require('./services/notices').preview(params.id) || Promise.reject(httpError(404, 'Unknown notice')); });
+r('POST', '/api/admin/notices/:id/send', ADMIN, async ({ user, params }) => { if (!user.owner) throw httpError(403, 'Owner only'); return require('./services/notices').send(params.id) || Promise.reject(httpError(404, 'Unknown notice')); });
+/** Admin → Users: Kinan's own store and the staff who run it (owner only). */
+r('GET', '/api/admin/kinan-store', ADMIN, async ({ user }) => {
+  if (!user.owner) throw httpError(403, 'Owner only');
+  const s = auth.kinanStore();
+  return { id: s.id, name: s.shop_name, logo: catalog.logoUrl(s), products: db.listings.peek((l) => l.seller_id === s.id && l.status === 'active').length,
+    staff: db.users.all((u) => u.role === 'kinan_store').map((u) => ({ id: u.id, name: u.name || '', email: u.email, status: u.status })) };
+});
 r('GET', '/api/admin/users', PEOPLE, async () => admin.users().map((u) => (u.role === 'buyer' ? { ...u, wallet: shopSvc.walletOf(u.id).balance } : u)));
 r('POST', '/api/admin/users/:id/reset-link', ['admin', 'support'], async ({ params, user }) => {
   const u = db.users.get(params.id); if (!u) throw httpError(404, 'User not found');
   if (user.role !== 'admin' && !['buyer', 'seller'].includes(u.role)) throw httpError(403, 'Only an admin can reset a staff password');
+  // Nobody but the owner may set a password on the owner's accounts (that would hand over the whole platform)
+  if ((auth.isOwner(u) || auth.ownerEmail(u.email)) && !user.owner) throw httpError(403, 'The owner account can only be reset by the owner');
   return { url: resetUrl(auth.createResetToken(u)), expires_in_minutes: 60 };
 });
 r('GET', '/api/admin/mail', ADMIN, async () => ({ enabled: mailer.enabled(), sender: mailer.sender().email, reply_to: config.mail.replyTo || null, domain: mailer.domainStatus(), recent: db.mail.all().slice(-50).reverse() }));
@@ -943,9 +1662,34 @@ r('PATCH', '/api/admin/requests/:id', CARE, async ({ req, params }) => shopSvc.a
 // One queue of cross-app exceptions; derived from live records, staff can assign and note
 // Control centre (owner switches): maintenance for the shop / Seller Center, pause checkout or sign-ups
 r('GET', '/api/app-status', null, async () => appControl.status());
+r('GET', '/api/admin/mobile-home', ADMIN, async () => mobileHome.get());
+r('PUT', '/api/admin/mobile-home', ADMIN, async ({ req }) => mobileHome.save(await readJson(req)));
 r('GET', '/api/admin/control', ADMIN, async () => appControl.get());
 r('POST', '/api/admin/control', ADMIN, async ({ req, user }) => appControl.set(await readJson(req), user));
 // Partner API administration (owner/admin only): organisations, stores, entitlements, keys, sandbox simulation
+// Partner self-service (services: partner/onboarding.js): apply, one-time key link, admin review
+const partnerApplyHits = new Map();
+r('POST', '/api/partner/apply', null, async ({ req }) => {
+  throttleLight(req);
+  const ip = clientIp(req); const now = Date.now(); const h = (partnerApplyHits.get(ip) || []).filter((t) => now - t < 3600e3);
+  if (h.length >= 5) throw httpError(429, 'Too many applications from this connection — try again later');
+  h.push(now); partnerApplyHits.set(ip, h); if (partnerApplyHits.size > 5000) partnerApplyHits.clear();
+  return require('./partner/onboarding').apply(await readJson(req));
+});
+r('POST', '/api/partner/keys/reveal', null, async ({ req }) => { const ip = clientIp(req); throttle(ip); throttleLight(req); try { return require('./partner/onboarding').reveal((await readJson(req)).token); } catch (e) { if (e.status === 404) recordFailure(ip); throw e; } });
+r('GET', '/api/partner/info', null, async () => ({ platforms: require('./partner/onboarding').PLATFORMS, markets: require('./partner/store').MARKETS, live: require('./partner/store').liveEnabled() }));
+r('GET', '/api/admin/partners/applications', ADMIN, async () => require('./partner/onboarding').list());
+r('POST', '/api/admin/partners/applications/:id/approve', ADMIN, async ({ req, user, params }) => require('./partner/onboarding').approve(params.id, await readJson(req), user));
+r('POST', '/api/admin/partners/applications/:id/reject', ADMIN, async ({ req, user, params }) => require('./partner/onboarding').reject(params.id, (await readJson(req)).reason, user));
+// Offer a KINAN product to partner stores (live catalogue): { eligible: true | false }
+r('POST', '/api/admin/partners/products/:id/publication', ADMIN, async ({ req, params }) => {
+  const id = String(params.id).match(/lst_[A-Za-z0-9]+/)?.[0]; const l = id && db.listings.get(id);
+  if (!l || l.seller_id !== require('./services/buyforme').systemSeller().id || !['cj', 'aliexpress'].includes(l.source)) throw httpError(404, 'Only KINAN’s own AliExpress or CJ products can be offered to partners');
+  const eligible = (await readJson(req)).eligible !== false;
+  db.listings.update(l.id, { partner_publication: eligible ? 'eligible' : 'review_required' });
+  require('./partner/catalog').sync('live', { force: true });
+  return { id: l.id, partner_publication: eligible ? 'eligible' : 'review_required', partner_product_id: `kp_${l.id.replace(/^lst_/, '')}` };
+});
 r('GET', '/api/admin/partners', ADMIN, async () => { const C = require('./partner/catalog'); C.sync('sandbox'); C.sync('live'); return { ...require('./partner/store').overview(), health: ['sandbox', 'live'].map((e) => C.health(e)) }; });
 r('POST', '/api/admin/partners/orgs', ADMIN, async ({ req, user }) => require('./partner/store').createOrg(await readJson(req), user));
 r('POST', '/api/admin/partners/orgs/:id/stores', ADMIN, async ({ req, user, params }) => require('./partner/store').createStore(params.id, await readJson(req), user));
@@ -982,17 +1726,130 @@ r('POST', '/api/admin/partners/connections/:id/orders/:oid/retry', ADMIN, async 
 r('POST', '/api/admin/partners/connections/:id/disconnect', ADMIN, async ({ params }) => connectorsOn().adminDisconnect(params.id));
 r('POST', '/api/admin/partners/privacy/:id/done', ADMIN, async ({ params }) => connectorsOn().adminPrivacyDone(params.id));
 r('POST', '/api/admin/partners/webhooks/deliveries/:id/replay', ADMIN, async ({ params }) => require('./partner/webhooks').adminReplay(params.id));
+
+// ERP / logistics (PostgreSQL ERP tables). Every route answers 503 unless ERP_ENABLED=1.
+const erpOn = () => { if (!require('./erp/pg').enabled()) throw httpError(503, 'The ERP is not enabled on this server'); };
+const erpCall = async (fn) => {
+  erpOn();
+  try { return await fn(); } catch (e) {
+    if (e && e.code && /^(ERP|RMA|LEDGER|CARRIER)_/.test(e.code)) throw Object.assign(httpError(Number(e.status) >= 400 && Number(e.status) < 600 ? Number(e.status) : 409, e.message), { code: e.code });
+    throw e;
+  }
+};
+const RMA_DESK = ['admin', 'support'];
+r('GET', '/api/admin/consolidation', ADMIN, async ({ url }) => erpCall(() => require('./services/adminErpService').listConsolidation({ limit: url.searchParams.get('limit') })));
+r('POST', '/api/admin/consolidation/:id/release', ADMIN, async ({ params, user }) => erpCall(() => require('./services/adminErpService').forceRelease(params.id, { adminId: user.id })));
+r('POST', '/api/admin/consolidation/:id/split', ADMIN, async ({ params, user }) => erpCall(() => require('./services/adminErpService').splitMissing(params.id, { adminId: user.id })));
+r('GET', '/api/admin/ledger', FIN, async () => erpCall(() => require('./services/adminErpService').ledgerSummary()));
+r('POST', '/api/admin/ledger/approvals/:id', ADMIN, async ({ req, params, user }) => { const b = await readJson(req); return erpCall(() => require('./services/adminErpService').decideApproval(params.id, { approve: b.approve === true, adminId: user.id })); });
+r('GET', '/api/admin/rma', RMA_DESK, async ({ url }) => erpCall(() => require('./services/rmaService').listRmas({ status: url.searchParams.get('status') || null, limit: url.searchParams.get('limit') })));
+r('POST', '/api/admin/rma/:id/decide', ADMIN, async ({ req, params, user }) => { const b = await readJson(req); return erpCall(() => require('./services/rmaService').decideRma(params.id, String(b.action || ''), { adminId: user.id, note: b.note })); });
+r('POST', '/api/admin/rma/:id/inspect', WH, async ({ req, params, user }) => { const b = await readJson(req); return erpCall(() => require('./services/rmaService').recordHubInspection(params.id, { condition: b.condition, refundGbp: b.refund_gbp, note: b.note, adminId: user.id, refund: user.role === 'admin' })); });
+// Customers: their own returns only
+r('POST', '/api/rma', BUYER, async ({ req, user }) => {
+  const b = await readJson(req); const rma = require('./services/rmaService');
+  return erpCall(async () => rma.customerView(await rma.openRma({ orderId: String(b.order_id || ''), customerId: user.id, type: b.type, lines: Array.isArray(b.lines) ? b.lines.map(String) : undefined, evidenceUrls: b.evidence_urls, note: b.note })));
+});
+r('GET', '/api/rma', BUYER, async ({ user }) => erpCall(async () => (await require('./services/rmaService').listRmas({ customerId: user.id })).map(require('./services/rmaService').customerView)));
+r('POST', '/api/rma/:id/choose', BUYER, async ({ req, params, user }) => { const b = await readJson(req); const rma = require('./services/rmaService'); return erpCall(async () => rma.customerView(await rma.chooseOffer(params.id, String(b.option || ''), { customerId: user.id }))); });
 r('POST', '/api/admin/partners/orders/:id/settle', ADMIN, async ({ req, user, params }) => { const b = await readJson(req); const o = await require('./partner/orders').settle(params.id, { mode: b.mode || 'settled', actor: user.email || user.id }); return { id: o.id, payment_state: o.payment_state }; });
 r('POST', '/api/admin/partners/sandbox/simulate', ADMIN, async ({ req }) => { const b = await readJson(req); return b.reset ? require('./partner/catalog').resetSandbox() : require('./partner/catalog').simulate(b.product, b); });
-r('GET', '/api/admin/exceptions', STAFF, async ({ url, user }) => require('./services/exceptions').list({ area: url.searchParams.get('area') || '', provider: url.searchParams.get('provider') || '', result: url.searchParams.get('result') || '', mine: url.searchParams.get('mine') || '' }, user));
+r('GET', '/api/admin/exceptions', STAFF, async ({ url, user }) => {
+  const exceptions = require('./services/exceptions');
+  if (url.searchParams.get('summary') === '1') return exceptions.summary();
+  const filters = Object.fromEntries(url.searchParams);
+  return exceptions.list(filters, user);
+});
 r('POST', '/api/admin/exceptions/assign', STAFF, async ({ req, user }) => { const b = await readJson(req); return require('./services/exceptions').assign(b.key, { assignee_id: b.assignee_id, note: b.note }, user); });
-r('GET', '/api/admin/audit', ADMIN, async ({ url }) => require('./audit').list({ limit: url.searchParams.get('limit'), actor: url.searchParams.get('actor') || '', path: url.searchParams.get('path') || '' }));
-r('POST', '/api/admin/staff', ADMIN, async ({ req }) => auth.createStaff(await readJson(req)));
+/** Admin → Activity log: customer and seller actions plus the staff audit trail, newest first, filtered. */
+r('GET', '/api/admin/activity', ADMIN, async ({ url, user }) => {
+  const g = (k) => url.searchParams.get(k) || '';
+  // staff entries (the audit trail) stay owner-only, as in /api/admin/audit
+  return require('./activity').list({ who: g('who'), category: g('category'), q: g('q'), days: g('days'), failed: g('failed') === '1', before: g('before'), limit: g('limit'), staff: auth.isOwner(user) });
+});
+r('GET', '/api/admin/audit', ADMIN, async ({ user, url }) => {
+  requireOwner(user);
+  return require('./audit').list({ limit: url.searchParams.get('limit'), actor: url.searchParams.get('actor') || '', path: url.searchParams.get('path') || '' });
+});
+function teamMailboxes(mailboxes = []) {
+  if (!Array.isArray(mailboxes) || !mailboxes.every((address) => adminMail.addresses.includes(address))) {
+    throw httpError(400, 'Choose KINAN business addresses');
+  }
+  return [...new Set(mailboxes)];
+}
+r('POST', '/api/admin/staff', ADMIN, async ({ user, req }) => {
+  requireOwner(user);
+  const body = await readJson(req);
+  const mailboxes = teamMailboxes(body?.mailboxes);
+  if (['operator', 'ly_staff', 'kinan_store'].includes(body?.role) && (typeof body.name !== 'string' || !body.name.trim() || body.name.trim().length > 100 || auth.ownerEmail(body.email))) {
+    throw httpError(400, 'Enter an employee name and a separate login email');
+  }
+  return auth.createStaff({ ...body, mailboxes });
+});
+
+const teamPresence = new Map();
+const onlineFor = 90_000;
+r('POST', '/api/admin/team/presence', [...STAFF, 'operator'], async ({ user }) => {
+  if (!user.owner) teamPresence.set(user.id, Date.now());
+  return { ok: true };
+});
+r('GET', '/api/admin/team', ADMIN, async ({ user }) => {
+  requireOwner(user);
+  const now = Date.now();
+  return db.users.all((record) => STAFF.concat('operator').includes(record.role) && !auth.isOwner(record)).map((record) => {
+    const lastSeen = teamPresence.get(record.id);
+    return {
+      ...auth.publicUser(record), mailboxes: record.mailboxes || [],
+      online: record.status === 'active' && lastSeen != null && now - lastSeen <= onlineFor,
+      last_seen: lastSeen ?? null
+    };
+  });
+});
+function requireOperator(id) {
+  const record = db.users.get(id);
+  if (!record || record.role !== 'operator' || auth.isOwner(record)) throw httpError(404, 'Employee not found');
+  return record;
+}
+r('PATCH', '/api/admin/team/:id', ADMIN, async ({ user, params, req }) => {
+  requireOwner(user);
+  const record = requireOperator(params.id);
+  const body = await readJson(req);
+  if (!['active', 'suspended'].includes(body.status)) throw httpError(400, 'Choose a valid employee status');
+  const mailboxes = teamMailboxes(body.mailboxes ?? record.mailboxes);
+  const access = body.access === undefined ? staffAccess.sanitize(record.access) : staffAccess.sanitize(body.access);
+  const updated = db.users.update(record.id, { status: body.status, mailboxes, access });
+  if (body.status === 'suspended') {
+    for (const session of db.sessions.all((item) => item.user_id === record.id)) db.sessions.remove(session.id);
+    teamPresence.delete(record.id);
+  }
+  return auth.publicUser(updated);
+});
+// Delete an employee account: sessions, sign-in and pending send keys go with it. The audit trail is kept
+// (each entry carries the employee's email), so past activity stays visible in the owner's audit log.
+r('DELETE', '/api/admin/team/:id', ADMIN, async ({ user, params }) => {
+  requireOwner(user);
+  const record = requireOperator(params.id);
+  for (const session of db.sessions.all((item) => item.user_id === record.id)) db.sessions.remove(session.id);
+  for (const token of db.tokens.all((item) => item.user_id === record.id)) db.tokens.remove(token.id);
+  teamPresence.delete(record.id);
+  db.users.remove(record.id);
+  return { deleted: true, id: record.id, email: record.email };
+});
+r('GET', '/api/admin/team/:id/activity', ADMIN, async ({ user, params }) => {
+  requireOwner(user);
+  const record = db.users.get(params.id);
+  if (!record || !STAFF.concat('operator').includes(record.role) || auth.isOwner(record)) throw httpError(404, 'Employee not found');
+  return require('./audit').list({ actor: params.id, limit: 100 });
+});
+r('GET', '/api/admin/team-orders', OPERATOR, async () =>
+  db.orders.all().sort((a, b) => b.created_at - a.created_at).slice(0, 100)
+    .map(({ id, status, created_at }) => ({ id, status, created_at })));
+
 // products by platform (AliExpress, CJ, Taobao, Banggood, Kinan catalogue, sellers' own, any new source)
 r('GET', '/api/admin/platforms', ADMIN, async () => require('./services/platforms').summary());
 r('GET', '/api/admin/platforms/:id', ADMIN, async ({ params, url }) => require('./services/platforms').products(params.id, { status: url.searchParams.get('status') || '', q: url.searchParams.get('q') || '', page: url.searchParams.get('page') || 1 }));
 r('POST', '/api/admin/platforms/product/:id/status', ADMIN, async ({ req, params, user }) => require('./services/platforms').setStatus(params.id, (await readJson(req)).status, user));
-r('GET', '/api/admin/listings', ADMIN, async ({ url }) => admin.listings({ status: url.searchParams.get('status') || undefined }));
+r('GET', '/api/admin/listings', ADMIN, async ({ url }) => admin.listings({ status: url.searchParams.get('status') || undefined, page: url.searchParams.get('page') ?? undefined }));
 // Many at once from the review queue: each one approved or rejected on its own, failures listed
 r('POST', '/api/admin/sourcing/reclassify', ADMIN, async () => { const s = require('./services/sourcing'); require('./cj/client').background(() => runReclassify(s)).catch(() => {}); return { started: true }; });
 r('POST', '/api/admin/listings/bulk', ADMIN, async ({ req, user }) => {
@@ -1009,6 +1866,62 @@ r('POST', '/api/admin/listings/bulk', ADMIN, async ({ req, user }) => {
 r('POST', '/api/admin/listings/:id/approve', ADMIN, async ({ params, user }) => catalog.approve(params.id, user));
 r('POST', '/api/admin/listings/:id/reject', ADMIN, async ({ req, params, user }) => catalog.reject(params.id, (await readJson(req)).reason, user));
 
+// Libya inbound cartons
+const lyInbound = require('./services/libyaInbound');
+r('POST', '/api/admin/ly/inbound', LYR, async ({ req, user }) => lyInbound.register(user, await readJson(req)));
+r('GET', '/api/admin/ly/inbound/scan', LYR, async ({ user, url }) => lyInbound.scan(user, url.searchParams.get('code')));
+r('POST', '/api/admin/ly/inbound/receive', LYR, async ({ req, user }) => {
+  const body = await readJson(req);
+  return lyInbound.receive(user, body.code, body.quantities);
+});
+
+// Kinan Ship: compare delivery offers (staff preview only for now, see docs/KINAN_SHIP.md)
+const shipFor = (req) => { const q = require('./ship/quotes'); let u = null; try { u = auth.authenticate(req); } catch { u = null; } return q.enabledFor(u) ? q : null; };
+const shipOn = (req) => { const q = shipFor(req); if (!q) throw httpError(404, 'Not found'); return q; };
+r('GET', '/api/admin/ship', ADMIN, async () => require('./ship/quotes').adminView());
+r('POST', '/api/admin/ship', ADMIN, async ({ req, user }) => require('./ship/quotes').saveSettings(await readJson(req), user));
+r('POST', '/api/admin/ship/check', ADMIN, async ({ req }) => require('./ship/quotes').compareInternal(await readJson(req)));
+r('GET', '/api/ship/config', null, async ({ req }) => shipOn(req).publicConfig());
+r('POST', '/api/ship/quotes', null, async ({ req }) => { const q = shipOn(req); throttleLight(req); return q.compare(await readJson(req)); });
+// Kinan Ship bookings (src/ship/bookings.js): same gate as the quotes. The customer follows a booking with its reference and
+// the secret token from the booking link; failed lookups count towards the sign-in limit per IP.
+const shipBookings = () => require('./ship/bookings');
+const bookingToken = (url) => String(url.searchParams.get('t') || '');
+r('POST', '/api/ship/bookings', null, async ({ req }) => {
+  shipOn(req); throttle(clientIp(req)); throttleLight(req);
+  let u = null; try { u = auth.authenticate(req); } catch { u = null; }
+  return shipBookings().create(await readJson(req), u);
+});
+const bookingLookup = async (req, fn) => { const ip = clientIp(req); throttle(ip); try { return await fn(); } catch (e) { if (e.status === 404) recordFailure(ip); throw e; } };
+r('GET', '/api/ship/bookings/:ref', null, async ({ req, url, params }) => { shipOn(req); return bookingLookup(req, () => shipBookings().view(params.ref, bookingToken(url))); });
+r('POST', '/api/ship/bookings/:ref/demo-pay', null, async ({ req, params }) => { shipOn(req); const b = await readJson(req); return bookingLookup(req, () => shipBookings().demoPay(params.ref, b.t)); });
+r('GET', '/api/ship/bookings/:ref/label', null, async ({ req, url, params, res }) => {
+  shipOn(req);
+  const l = await bookingLookup(req, async () => shipBookings().label(params.ref, bookingToken(url), Number(url.searchParams.get('n')) || 0));
+  return sendLabel(res, l);
+});
+const sendLabel = (res, l) => {
+  if (l.url) { res.writeHead(302, { Location: l.url, 'Cache-Control': 'no-store', 'Referrer-Policy': 'no-referrer' }); return res.end(); }
+  res.writeHead(200, { 'Content-Type': 'application/pdf', 'Content-Disposition': `inline; filename="${l.name}"`, 'Content-Length': l.pdf.length, 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff', 'Referrer-Policy': 'no-referrer' });
+  return res.end(l.pdf);
+};
+const sendPdf = (res, f) => { res.writeHead(200, { 'Content-Type': 'application/pdf', 'Content-Disposition': `attachment; filename="${f.name}"`, 'Content-Length': f.body.length, 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff', 'Referrer-Policy': 'no-referrer' }); res.end(f.body); };
+r('GET', '/api/ship/bookings/:ref/invoice', null, async ({ req, url, params, res }) => {
+  shipOn(req);
+  sendPdf(res, await bookingLookup(req, async () => shipBookings().invoice(params.ref, bookingToken(url), url.searchParams.get('lang'))));
+});
+r('GET', '/api/admin/ship/bookings/:id/invoice', ADMIN, async ({ params, url, res }) => { sendPdf(res, shipBookings().adminInvoice(params.id, url.searchParams.get('lang'))); });
+r('GET', '/api/admin/ship/easypost-check', ADMIN, async () => require('./ship/easypostCheck').run());
+// Go-live checklist: what is connected and the next step for each item (no keys or account numbers are returned)
+r('GET', '/api/admin/ship/readiness', ADMIN, async () => require('./ship/readiness').view());
+r('POST', '/api/admin/ship/readiness/check', ADMIN, async () => require('./ship/readiness').check());
+r('GET', '/api/admin/ship/bookings/:id/label', ADMIN, async ({ params, url, res }) => sendLabel(res, shipBookings().adminLabel(params.id, Number(url.searchParams.get('n')) || 0)));
+r('GET', '/api/admin/ship/bookings/:id/customs-invoice', ADMIN, async ({ params, res }) => sendLabel(res, shipBookings().adminCustomsInvoice(params.id)));
+r('GET', '/api/admin/ship/bookings', ADMIN, async ({ url }) => ({ bookings: shipBookings().list({ status: url.searchParams.get('status') || undefined }) }));
+r('POST', '/api/admin/ship/bookings/:id/book', ADMIN, async ({ req, params, user }) => { const b = await readJson(req); return b.auto === true ? shipBookings().bookAuto(params.id, user) : shipBookings().bookManual(params.id, b, user); });
+r('POST', '/api/admin/ship/bookings/:id/delivered', ADMIN, async ({ params, user }) => shipBookings().delivered(params.id, user));
+r('POST', '/api/admin/ship/bookings/:id/cancel', ADMIN, async ({ req, params, user }) => { const b = await readJson(req); return shipBookings().cancel(params.id, user, b.reason, { checkedCarrier: b.checked_carrier === true }); });
+
 // Warehouse
 r('GET', '/api/warehouse/overview', WH, async () => ({ ...warehouse.inventory(), ...warehouse.lists() }));
 r('POST', '/api/warehouse/receive', WH, async ({ req, user }) => warehouse.receive(await readJson(req), user));
@@ -1020,9 +1933,8 @@ r('POST', '/api/warehouse/orders/:id/rates', WH, async ({ req, params }) => {
   return couriers.rates(o, await readJson(req));
 });
 r('POST', '/api/warehouse/orders/:id/label', WH, async ({ req, params, user }) => {
-  const o = db.orders.get(params.id); if (!o) throw httpError(404, 'Order not found');
-  if (o.status !== 'ready_to_ship') throw httpError(409, 'Order is not ready to ship');
   const b = await readJson(req);
+  const [o] = warehouse.shippingGroup(params.id, b.with);
   const out = await couriers.label(o, b, b);
   const s = warehouse.ship(o.id, { carrier: out.carrier, tracking: out.tracking, weight_g: b.weight_g, cost: out.cost, label: out.label, with: b.with }, user);
   return { ...s, label: s.label ? { type: s.label.type } : null };
@@ -1051,20 +1963,39 @@ async function runReclassify(s) {
   return st;
 }
 
+/** Kinan store staff (role kinan_store) run the shop, never its money: payouts, bank details, Stripe, terms, supplier payments. */
+const STORE_STAFF_BLOCKED = /^\/api\/seller\/(payouts|payout-methods|stripe\/|terms$|verification(\/scan)?$|ebay\/(connect|disconnect)$|orders\/[^/]+\/pay$|ebay\/orders\/[^/]+\/pay$)/;
 /** Routes used by Kinan Shop customers (site and apps); errors there are shown to customers. */
-const CUSTOMER_PATH = /^\/(api\/(buyer|catalog|shops|categories|shipping|search|assistant|buyforme|auth|me|push|config|presence)(\/|$)|invoice\/)/;
+const CUSTOMER_PATH = /^\/(api\/(buyer|catalog|shops|categories|shipping|search|assistant|buyforme|auth|me|push|config|presence|ship)(\/|$)|invoice\/)/;
 const server = http.createServer(async (req, res) => {
-  const url = new URL(req.url, 'http://localhost');
+  // HEAD = GET without the body (link checkers — banks, uptime monitors — use it). Node already leaves the body out
+  // of HEAD responses (decided when the response was created), so the page is routed as a GET.
+  if (req.method === 'HEAD') { req.isHead = true; req.method = 'GET'; }
+  // An unparseable request target (e.g. "GET http://[ HTTP/1.1") must get a 400, not an unhandled rejection and a hung socket.
+  let url;
+  try { url = new URL(req.url, 'http://localhost'); } catch { return send(res, 400, { error: 'Bad request' }); }
   const p = url.pathname;
   let auditCtx = null; // set for routes that need a role: the admin audit trail records who did it
+  let actCtx = null; // customer / seller actions: Admin → Activity log (src/activity.js)
   try {
     if (p === '/healthz') return send(res, 200, 'ok');
+    // HTTPS only from now on for browsers that visited the live site (not set on plain-HTTP local runs)
+    if (String(req.headers['x-forwarded-proto'] || '').split(',')[0].trim() === 'https') res.setHeader('Strict-Transport-Security', 'max-age=31536000');
     // Send visitors of the old *.onrender.com address to the main domain (pages only; API calls and webhooks keep working)
     const host = String(req.headers.host || '').toLowerCase();
     const mainHost = new URL(config.publicBaseUrl).host;
     if ((req.method === 'GET' || req.method === 'HEAD') && host.endsWith('.onrender.com') && !mainHost.endsWith('.onrender.com') && host !== mainHost && !p.startsWith('/api/') && !p.startsWith('/webhooks/')) {
       res.writeHead(301, { Location: config.publicBaseUrl + req.url });
       return res.end();
+    }
+    // App link verification files (Apple / Google fetch them; served even during maintenance). See services/appLinks.js
+    if (req.method === 'GET' && (p.startsWith('/.well-known/') || p === '/apple-app-site-association')) {
+      const file = require('./services/appLinks').wellKnown(p);
+      if (file !== undefined) {
+        if (!file) return send(res, 404, 'Not configured');
+        res.writeHead(200, { 'Content-Type': 'application/json', 'Cache-Control': 'public, max-age=3600', 'X-Content-Type-Options': 'nosniff' });
+        return res.end(JSON.stringify(file));
+      }
     }
     // Control centre: maintenance and pauses set by the owner (webhooks, staff apps and sign-in always pass)
     const held = appControl.gate(req.method, p, () => { try { return auth.authenticate(req); } catch { return null; } });
@@ -1075,7 +2006,20 @@ const server = http.createServer(async (req, res) => {
       return res.end(appControl.page(held.app));
     }
     if (req.method === 'GET') {
-      if (p === '/' || p === '/shop') return page(res, 'shop.html', { stripe: true, head: seo.siteJsonLd() + `<link rel="canonical" href="${attr(config.publicBaseUrl)}/">`, body: seo.ssrList({ title: 'Kinan Shop — delivered to your door', intro: 'Shop home and kitchen, fashion, electronics, beauty, toys and gifts from independent sellers and Kinan. Delivered to Europe, the UK and worldwide with tracking.', limit: 60 }) });
+      // The old English introduction lives at /about/en/; /about is the main site itself now
+      if (p === '/en' || p === '/en/') { res.writeHead(301, { Location: '/about/en/' + url.search, 'Cache-Control': 'public, max-age=3600' }); return res.end(); }
+      if (p === '/about' || p === '/about/') { res.writeHead(301, { Location: '/' + url.search, 'Cache-Control': 'public, max-age=3600' }); return res.end(); }
+      // Payment returns, sign-in errors, referral and install links, and searches still open the shop
+      if (p === '/' && ['order', 'login_error', 'ref', 'install', 'q'].some((key) => url.searchParams.has(key))) {
+        res.writeHead(302, { Location: '/shop' + url.search, 'Cache-Control': 'no-store' });
+        return res.end();
+      }
+      const aboutPage = aboutPages.get(p.replace(/\/$/, ''));
+      if (aboutPage) return page(res, aboutPage, { head: seo.siteJsonLd() });
+      // KINAN Reels: its own installable page on kinan.shop, so the shop's sign-in and cart carry over
+      if (p === '/reels' || p === '/reels/') return page(res, 'reels.html', { head: `<link rel="canonical" href="${attr(config.publicBaseUrl)}/reels">` });
+      // The shop lives at /shop (also the installed app's start page)
+      if (p === '/shop' || p === '/shop/') return page(res, 'shop.html', { stripe: true, head: seo.siteJsonLd() + `<link rel="canonical" href="${attr(config.publicBaseUrl)}/shop">`, body: seo.ssrList({ title: 'Kinan Shop — delivered to your door', intro: 'Shop home and kitchen, fashion, electronics, beauty, toys and gifts on Kinan. Delivered to Europe, the UK and worldwide with tracking.', limit: 60 }) });
       const catPage = p.match(/^\/c\/([a-z_]{2,20})$/);
       if (catPage) {
         const cat = shipping.CATEGORIES.find(([id]) => id === catPage[1]);
@@ -1094,13 +2038,18 @@ const server = http.createServer(async (req, res) => {
         let user = null; try { user = auth.authenticate(req); } catch { user = null; }
         const o = db.orders.get(inv[1]);
         if (!user) { res.writeHead(302, { Location: `/#/orders/${inv[1]}` }); return res.end(); }
-        if (!o || !(o.buyer_id === user.id || (auth.STAFF_ROLES || {})[user.role] || user.role === 'admin') || o.status === 'pending_payment') return send(res, 404, 'Invoice not found');
+        // Operators (restricted employees) see only an order's reference, status and date — never its invoice
+        const staffInvoice = user.role !== 'operator' && ((auth.STAFF_ROLES || {})[user.role] || user.role === 'admin');
+        if (!o || !(o.buyer_id === user.id || staffInvoice) || o.status === 'pending_payment') return send(res, 404, 'Invoice not found');
         if (inv[2]) { const f = ops.invoicePdf(o); res.writeHead(200, { 'Content-Type': 'application/pdf', 'Content-Disposition': `inline; filename="${f.name}"`, 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff' }); return res.end(f.body); }
         res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store', 'X-Frame-Options': 'DENY', 'X-Content-Type-Options': 'nosniff', 'Content-Security-Policy': "default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; base-uri 'none'; form-action 'none'" });
         return res.end(ops.invoiceHtml(o));
       }
+      // App Links / Universal Links to an order (the app opens it directly; the site shows it in the shop)
+      const od = p.match(/^\/orders\/([\w-]{1,80})$/);
+      if (od) { res.writeHead(302, { Location: `/#/orders/${od[1]}`, 'Cache-Control': 'no-store' }); return res.end(); }
       const sh = p.match(/^\/(p|s)\/([\w-]{1,80})$/);
-      if (sh) return sharePage(res, sh[1], sh[2]);
+      if (sh) return sharePage(res, sh[1], sh[2], req);
       const dep = p.match(/^\/shop\/([a-z-]{2,30})$/);
       if (dep && require('./services/sourcing').DEPARTMENTS[dep[1]]) {
         const D = require('./services/sourcing').DEPARTMENTS[dep[1]];
@@ -1109,19 +2058,49 @@ const server = http.createServer(async (req, res) => {
       }
       if (p === '/christmas' || p === '/xmas') return page(res, 'shop.html', { stripe: true, title: 'Christmas Shop — decorations, lights & gifts | Kinan', body: seo.ssrList({ title: 'Kinan Christmas Shop', intro: 'Christmas decorations, fairy lights, Christmas jumpers, gifts and baking tools — shipped from European warehouses so they arrive before Christmas. Code XMAS10 gives 10% off.', collection: 'christmas' }), head: seo.listJsonLd('Kinan Christmas Shop', seo.liveProducts().filter(({ l }) => (l.collections || []).includes('christmas')), '/christmas') + shareHead({ title: 'Kinan Christmas Shop 🎄 — decorations, lights & gifts', description: 'Christmas decorations, lights, jumpers and gifts — shipped from European warehouses so they arrive before Christmas. Use code XMAS10 for 10% off.', image: '/assets/xmas-og.png', url: '/christmas', hash: '#/x/christmas' }) });
       if (p === '/seller') return page(res, 'seller.html');
+      if (p === '/admin/ebay') {
+        auth.requireRole(auth.authenticate(req), ...ADMIN);
+        return page(res, 'admin-ebay.html');
+      }
+      if (p === '/admin/erp-dashboard' || p === '/admin/erp') {
+        auth.requireRole(auth.authenticate(req), ...ADMIN);
+        return page(res, 'admin/erp-dashboard.html');
+      }
       if (p === '/admin') return page(res, 'admin.html');
+      if (p === '/docs/partner-api' || p === '/docs/partner-api/') return page(res, 'partner-guide.html');
+      if (['/carriers', '/carriers/', '/shipping-carriers'].includes(p)) return page(res, 'carriers.html', { title: 'شركات الشحن | KINAN Shipping Carriers', head: `<link rel="canonical" href="${attr(config.publicBaseUrl)}/carriers">` });
+      if (p === '/partners' || p === '/partners/') return page(res, 'partners.html', { title: 'KINAN Partners — sell KINAN products in your shop' });
+      if (p === '/warehouse/libya') { res.writeHead(302, { Location: '/warehouse' }); return res.end(); }
+      if (p === '/admin/libya/receiving') {
+        const user = auth.authenticate(req);
+        auth.requireRole(user, ...LYR);
+        libya.need(user, 'stock');
+        return page(res, 'warehouse-libya.html');
+      }
       if (p === '/warehouse') return page(res, 'warehouse.html');
-      if (p === '/download' || p === '/apps') return page(res, 'download.html');
+      // Staff in the preview get the app; everyone else a short "opening soon" page without any price (neither is for search engines yet)
+      if (p === '/ship' || p === '/ship/') return shipFor(req) ? page(res, 'ship.html', { head: '<meta name="robots" content="noindex">' }) : page(res, 'ship-soon.html');
+      // One download page per app: the homepage offers Kinan Shop, the seller page Kinan Seller, Kinan Ship its own app
+      if (p === '/download' || p === '/apps') return downloadPage(res, 'shop');
+      if (p === '/download/seller') return downloadPage(res, 'seller');
+      if (p === '/download/admin') return downloadPage(res, 'admin');
+      if (p === '/download/reels') return downloadPage(res, 'reels');
+      if (p === '/download/ship') {
+        if (shipFor(req)) return downloadPage(res, 'ship');
+        res.writeHead(302, { Location: '/ship', 'Cache-Control': 'no-store' }); // not open yet: the "opening soon" page
+        return res.end();
+      }
       if (p === '/catalogue' || p === '/catalog') return page(res, 'catalogue.html');
       if (p === '/robots.txt') { res.writeHead(200, { 'Content-Type': 'text/plain; charset=utf-8', 'Cache-Control': 'public, max-age=3600' }); return res.end(seo.robots()); }
       if (p === '/sitemap.xml') { res.writeHead(200, { 'Content-Type': 'application/xml; charset=utf-8', 'Cache-Control': 'public, max-age=1800' }); return res.end(seo.sitemap()); }
       if (p === '/feeds/google.xml') { res.writeHead(200, { 'Content-Type': 'application/xml; charset=utf-8', 'Cache-Control': 'public, max-age=1800' }); return res.end(seo.merchantFeed()); }
+      if (p === '/delete-account') return page(res, 'delete-account.html');
       if (p === '/reset') return page(res, 'reset.html');
       if (legal.PAGES[p]) {
         res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8', 'X-Frame-Options': 'DENY', 'X-Content-Type-Options': 'nosniff', 'Cache-Control': 'public, max-age=300', 'Content-Security-Policy': "default-src 'self'; img-src 'self' data:; style-src 'self' 'unsafe-inline'; font-src 'self'; script-src 'none'; base-uri 'none'; form-action 'none'" });
         return res.end(legal.render(p));
       }
-      const im = p.match(/^\/img\/(l|s|r)\/([\w-]{1,80})(?:\/(\d{1,2}))?$/);
+      const im = p.match(/^\/img\/(l|s|r|c)\/([\w-]{1,80})(?:\/(\d{1,2}))?$/);
       if (im) {
         const img = im[1] === 'r' ? growth.reviewPhoto(im[2], im[3]) : catalog.imageData(im[1], im[2], im[3]);
         if (!img) return send(res, 404, { error: 'Not found' });
@@ -1147,24 +2126,28 @@ const server = http.createServer(async (req, res) => {
       const raw = await readRaw(req);
       // CJ checks the address with an unsigned test call when webhooks are registered: answer 200 but only act on signed messages
       if (!cjs.verify(raw, req.headers.sign)) { if (req.headers.sign) console.warn('[cj] webhook with a bad signature — ignored'); return send(res, 200, { ok: true }); }
-      send(res, 200, { ok: true }); // CJ wants an answer within 3 seconds: work after replying
-      setImmediate(() => { try { const m = JSON.parse(raw.toString('utf8')); const out = cjs.handleWebhook(m); if (!out.ignored) console.log('[cj] webhook', m.type, JSON.stringify(out)); } catch (e) { console.error('[cj] webhook', e.message); } });
+      const out = await webhooks.queueSupplier('cj', raw);
+      send(res, out.status, out.body);
+      if (out.status === 200) setImmediate(retrySupplierInbox);
       return;
     }
     if (p === '/webhooks/ebay/deletion') {
-      // eBay's marketplace account deletion notices: Kinan keeps no eBay member data beyond order addresses
-      const code = url.searchParams.get('challenge_code');
-      if (req.method === 'GET' && code) return send(res, 200, { challengeResponse: require('./ebay/client').challenge(code, `${config.publicBaseUrl}/webhooks/ebay/deletion`) });
-      if (req.method === 'POST') await readRaw(req).catch(() => null);
-      return send(res, 200, { ok: true });
+      return await require('./routes/ebayDeletionWebhook').handle(req, res, { url, send, readRaw, publicBaseUrl: config.publicBaseUrl });
     }
     if (p === '/webhooks/nss') {
       if (req.method !== 'POST') return send(res, 200, { ok: true });
       const raw = await readRaw(req); const n = require('./services/nss');
       if (!n.verify(raw, req.headers['x-nss-signature'])) { if (req.headers['x-nss-signature']) console.warn('[nss] webhook with a bad signature — ignored'); return send(res, 200, { ok: true }); }
-      send(res, 200, { ok: true });
-      setImmediate(() => { try { n.onWebhook(JSON.parse(raw)).catch((e) => console.error('[nss] webhook', e.message)); } catch (e) { console.error('[nss] webhook', e.message); } });
+      const out = await webhooks.queueSupplier('nss', raw);
+      send(res, out.status, out.body);
+      if (out.status === 200) setImmediate(retrySupplierInbox);
       return;
+    }
+    if (p === '/webhooks/warehouse') {
+      // SFC / 4PX warehouse events (ERP). Inert unless ERP_ENABLED=1 and WAREHOUSE_WEBHOOK_SECRET are set (503 otherwise).
+      if (req.method !== 'POST') return send(res, 405, { ok: false });
+      const out = await require('./services/carriers/warehouseWebhook').handleWarehouseWebhook(await readRaw(req), req.headers);
+      return send(res, out.status, out.body);
     }
     if (p === '/webhooks/stripe' && req.method === 'POST') {
       const out = await webhooks.stripeHook(await readRaw(req), req.headers);
@@ -1196,9 +2179,9 @@ const server = http.createServer(async (req, res) => {
       } catch (e) { return send(res, e.status || 400, { error: e.message }); }
     }
     if (p === '/auth/google' && req.method === 'GET') {
-      const app = ['seller', 'admin'].includes(url.searchParams.get('app')) ? url.searchParams.get('app') : 'shop';
-      try { res.writeHead(302, { Location: google.authorizeUrl(app, url.searchParams.get('next'), url.searchParams.get('lang') || reqLang(req)), 'Cache-Control': 'no-store' }); }
-      catch (e) { res.writeHead(302, { Location: `${app === 'shop' ? '/' : `/${app}`}?login_error=${encodeURIComponent(e.message)}` }); }
+      const app = ['seller', 'admin', 'ship', 'seller_app'].includes(url.searchParams.get('app')) ? url.searchParams.get('app') : 'shop';
+      try { res.writeHead(302, { Location: google.authorizeUrl(app, url.searchParams.get('next'), url.searchParams.get('lang') || reqLang(req), url.searchParams.get('challenge')), 'Cache-Control': 'no-store' }); }
+      catch (e) { res.writeHead(302, { Location: `${google.homeFor(app)}?login_error=${encodeURIComponent(e.message)}` }); }
       return res.end();
     }
     if (p === '/auth/google/callback' && req.method === 'GET') {
@@ -1257,24 +2240,42 @@ const server = http.createServer(async (req, res) => {
       const m = p.match(rt.re);
       if (!m) continue;
       const ctx = { req, res, url, params: m.groups || {} };
+      if (require('./activity').wants(req.method, rt.pattern)) actCtx = { pattern: rt.pattern, params: ctx.params, user: auth.authenticate(req) }; // before the handler: sign-out still knows who
       // Remember each person's app language so emails and notifications reach them in it
       const hl = req.headers['x-kinan-lang'];
       if (APP_LANGS.includes(hl)) { const lu = auth.authenticate(req); const rec = lu && db.users.get(lu.id); if (rec && rec.lang !== hl) db.users.update(rec.id, { lang: hl }); }
       if (rt.roles) {
         const user = auth.authenticate(req);
         auditCtx = { user, params: ctx.params };
-        Object.assign(ctx, auth.requireRole(user, ...rt.roles));
+        // An employee (operator) reaches a route outside their own role only through a section the owner granted them
+        // (src/services/staffAccess.js: exact method + pattern). They then act with the least role the route accepts.
+        const granted = user && user.role === 'operator' && !rt.roles.includes('operator') ? staffAccess.grantFor(db.users.get(user.id), req.method, rt.pattern) : null;
+        if (granted) ctx.user = { ...user, role: rt.roles.find((x) => !['admin', 'seller', 'buyer'].includes(x)) || 'admin', employee: 'operator', granted };
+        else Object.assign(ctx, auth.requireRole(user, ...rt.roles));
         auditCtx.user = ctx.user || user;
+        if (ctx.user?.store_staff && STORE_STAFF_BLOCKED.test(p)) throw httpError(403, 'Only the owner can do this for the Kinan store');
+        // A temporary password (shops created by the company) must be replaced before anything else
+        if (p.startsWith('/api/seller/') && p !== '/api/seller/password' && p !== '/api/seller/me' && db.users.get(ctx.user?.id)?.must_change_password) throw httpError(403, 'Please choose a new password first');
+        const needsSellerTerms = p.startsWith('/api/seller/') && ctx.seller &&
+          !['/api/seller/terms', '/api/seller/verification', '/api/seller/verification/scan'].includes(p) &&
+          (req.method !== 'GET' || p === '/api/seller/taobao/connect');
+        if (needsSellerTerms && ctx.seller.terms?.version !== auth.SELLER_TERMS_VERSION) {
+          throw httpError(403, 'Please accept the current Seller Terms in Seller Center');
+        }
       }
       const out = await rt.handler(ctx);
+      if (req.auditStaffUser) auditCtx = { user: req.auditStaffUser, params: {} };
       if (auditCtx) { try { require('./audit').record({ req, path: p, user: auditCtx.user, status: res.statusCode >= 300 && res.writableEnded ? res.statusCode : 200, params: auditCtx.params }); } catch (e) { console.error('[audit]', e.message); } }
+      if (actCtx) { try { require('./activity').record({ req, method: req.method, pattern: actCtx.pattern, path: p, user: ctx.user || actCtx.user, status: res.statusCode >= 300 && res.writableEnded ? res.statusCode : 200, params: actCtx.params, out }); } catch (e) { console.error('[activity]', e.message); } }
       if (res.writableEnded) return; // handler wrote its own response (e.g. a CSV download)
-      return send(res, req.method === 'POST' && /register|checkout|products$|manual$|products\/aliexpress$|staff|requests$/.test(p) ? 201 : 200, out ?? { ok: true });
+      return send(res, req.method === 'POST' && /register|checkout$|products$|manual$|products\/aliexpress$|staff|requests$/.test(p) ? 201 : 200, out ?? { ok: true });
     }
     send(res, 404, { error: 'Not found' });
   } catch (e) {
     const status = e.status || (e.name === 'TaobaoApiError' ? 502 : 500);
+    if (!auditCtx && req.auditStaffUser) auditCtx = { user: req.auditStaffUser, params: {} };
     if (auditCtx) { try { require('./audit').record({ req, path: p, user: auditCtx.user, status, params: auditCtx.params, error: e.message }); } catch { /* never block the answer */ } }
+    if (actCtx) { try { require('./activity').record({ req, method: req.method, pattern: actCtx.pattern, path: p, user: actCtx.user, status, params: actCtx.params, error: e.message }); } catch { /* never block the answer */ } }
     const errorId = status >= 500 ? require('crypto').randomBytes(4).toString('hex') : undefined;
     if (status >= 500) { console.error('[error]', errorId, req.method, p, e.code || '', e.message); errorAlert(`${req.method} ${p}: ${e.message} (${errorId})`); require('./sentry').captureException(e, { method: req.method, path: p, tags: { error_id: errorId, status } }); }
     // Customers never see internal or supplier error text (it can name a supplier or a system): a plain message and an id
@@ -1283,7 +2284,7 @@ const server = http.createServer(async (req, res) => {
       return send(res, status, { error: status === 502 ? 'A service we rely on did not answer. Please try again in a moment.' : 'Something went wrong on our side. Please try again.', error_id: errorId });
     }
     const TB_MSG = { SETTLE_NOT_FINISH: 'Your Taobao (TaoWorld) distributor account has not finished onboarding yet. Complete the registration at distributor.taobao.global, then try again.' };
-    send(res, status, { error: TB_MSG[e.code] || e.message || 'Error', code: e.code, request_id: e.requestId, ...(errorId ? { error_id: errorId } : {}) });
+    send(res, status, { error: TB_MSG[e.code] || e.message || 'Error', code: e.code, request_id: e.requestId, ...(e.details && status < 500 ? { details: e.details } : {}), ...(errorId ? { error_id: errorId } : {}) });
   }
 });
 
@@ -1294,7 +2295,12 @@ function cleanup(now = Date.now()) {
   for (const x of db.oauthStates.all((s) => (s.expires_at || 0) < now)) { db.oauthStates.remove(x.id); n++; }
   for (const x of db.tokens.all((t) => t.expires_at < now)) { db.tokens.remove(x.id); n++; }
   n += require('./audit').prune(now);
+  n += require('./activity').prune(now);
   return n;
+}
+
+function retrySupplierInbox() {
+  webhooks.processSupplierInbox().catch(() => console.error('[webhooks] supplier inbox unavailable'));
 }
 
 function startJobs() {
@@ -1302,13 +2308,18 @@ function startJobs() {
   if (require('./partner/pg').enabled()) { try { require('./partner/pg').pool() && require('./partner/http').startWorkers(); } catch (e) { console.warn('[partner] workers not started:', e.message); } }
   // Scheduled jobs are background work: their CJ calls wait behind anything a person is doing
   const every = (ms, fn) => setInterval(() => Promise.resolve(require('./cj/client').background(fn)).catch(() => {}), ms).unref();
+  const updateCatalogue = () => weeklyCatalogue.tick().catch((error) => console.warn('[weekly catalogue]', error.message));
+  void updateCatalogue();
+  every(5 * 60e3, updateCatalogue);
   every(30e3, webhooks.processInbox);
   every(3600e3, () => webhooks.checkUnpaidCards()); // card payments whose webhook failed or never came
-  every(10 * 60e3, () => require('./services/media').tick()); // supplier photos → Kinan's own storage (off unless R2_* is set)
+  every(3600e3, () => require('./ship/dhlTracking').refreshDue()); // Kinan Ship: live DHL tracking (DHL_TRACKING_API_KEY)
+  every(10 * 60e3, jobMemory.track('product-media', () => require('./services/media').tick())); // supplier photos → Kinan's own storage (off unless R2_* is set)
   every(3600e3, async () => { if (new Date().getUTCHours() === 3) require('./services/account').redactDeletedOrders(); }); // retention for deleted accounts (off unless ORDER_PII_RETENTION_DAYS is set)
   every(config.orderSyncMinutes * 60e3, orders.syncOpen);
   every(30 * 60e3, () => require('./services/tracking').refreshOpen()); // parcel steps + milestone notices (left the country, arrived, out for delivery, delivered)
   every(3600e3, catalog.resyncStale);
+  every(3600e3, async () => { if (new Date().getUTCHours() === 6) { const r = await require('./services/brandShops').fill({ max: 40 }); console.log('[brand-shops] daily fill', JSON.stringify(r)); } });
   every(6 * 3600e3, sellerAuth.refreshAllDue);
   every(3600e3, async () => cleanup());
   every(3600e3, async () => warehouse.releaseExpired());
@@ -1326,22 +2337,30 @@ function startJobs() {
     }
     console.log(`[ae-option-photos] ${n} AliExpress products refreshed, ${withPics} with option photos`);
   }, 150e3).unref?.();
-  setTimeout(() => { if (!db.settings.get('delivery_audit_v1')) { db.settings.insert({ id: 'delivery_audit_v1', at: Date.now() }); require('./cj/client').background(() => require('./services/deliveryAudit').run({ restart: true })).catch((e) => console.warn('[delivery-audit]', e.message)); } }, 90e3).unref?.();
-  every(30 * 60e3, () => require('./services/deliveryAudit').tick());
+  setTimeout(() => { if (!db.settings.get('delivery_audit_v1')) { db.settings.insert({ id: 'delivery_audit_v1', at: Date.now() }); require('./cj/client').background(jobMemory.track('delivery-audit-start', () => require('./services/deliveryAudit').run({ restart: true }))).catch((e) => console.warn('[delivery-audit]', e.message)); } }, 90e3).unref?.();
+  every(30 * 60e3, jobMemory.track('delivery-audit', () => require('./services/deliveryAudit').tick()));
+  // delivery eligibility per variant × country: a bounded, quota-aware pass of the verification queue every 5 minutes
+  every(5 * 60e3, jobMemory.track('delivery-eligibility', () => require('./services/eligibility').tick()));
+  // Libya: stock held by unconfirmed orders goes back once their hold expires
+  if (libya.operationsAvailable()) every(15 * 60e3, async () => libya.releaseExpired());
   // AliExpress catalog builder (same rules as CJ: ≤10 days delivery, AI review, clean photos) — every 30 minutes, first run 4 minutes after start
-  setTimeout(() => require('./services/aeSourcing').tick(), 4 * 60e3).unref?.(); every(15 * 60e3, () => require('./services/aeSourcing').tick()); // as fast as possible (owner, 17 Nov)
+  const sourceAliExpress = jobMemory.track('aliexpress-sourcing', () => require('./services/aeSourcing').tick());
+  setTimeout(() => sourceAliExpress().catch(() => {}), 4 * 60e3).unref?.();
+  every(15 * 60e3, sourceAliExpress);
   every(5 * 60e3, () => require('./services/deals').tick());
+  // Operations centre: alerts and system tasks follow the exceptions queue (one per cause, closed when it is fixed)
+  every(5 * 60e3, async () => { const items = require('./services/exceptions').collect(); require('./services/adminNotifications').syncFromExceptions(items); require('./services/adminTasks').syncFromExceptions(items); });
   every(60e3, () => require('./services/telegram').tick()); // link the owner's Telegram; morning report // today's deals: new ones at midnight (Malta)
   setTimeout(() => require('./services/deals').tick().catch(() => {}), 20e3); // abandoned cart: after 1 hour, then after a day with a code
   every(3600e3, async () => { if (new Date().getUTCHours() === 2) await ops.dailyBackup(); });
   every(3600e3, () => require('./services/backup').tick()); // encrypted off-site backup to the private R2 bucket (off until BACKUP_ENCRYPTION_KEY + R2 keys are set)
   every(10 * 60e3, () => require('./services/translate').translatePending());
-  every(60e3, () => require('./services/autoreview').tick());
-  every(15 * 60e3, () => require('./services/ebay').tick());
+  every(60e3, jobMemory.track('ai-product-review', () => require('./services/autoreview').tick()));
+  every(15 * 60e3, jobMemory.track('ebay-sync', () => require('./services/ebay').tick()));
   every(3600e3, () => require('./services/points').settle()); // Kinan points for delivered orders
-  every(3600e3, () => require('./services/keywords').tick());
+  every(3600e3, jobMemory.track('google-keywords', () => require('./services/keywords').tick()));
   // Kinan's supplier products: keep every price at 20% net after all costs (supplier, shipping, card fees)
-  every(3600e3, () => { const r = require('./services/landed').repriceKinan(); if (r.changed) console.log(`[pricing] ${r.changed} product(s) repriced to ${r.rule.net_margin_pct}% net`); });
+  every(3600e3, jobMemory.track('catalog-repricing', () => { const r = require('./services/landed').repriceKinan(); if (r.changed) console.log(`[pricing] ${r.changed} product(s) repriced to ${r.rule.net_margin_pct}% net`); }));
   setTimeout(() => {
     const L = require('./services/landed'); const r = L.repriceKinan();
     console.log(`[pricing] start: ${r.changed} product(s) repriced (${r.sku_up} options up, ${r.sku_down} down) — rule ${JSON.stringify(r.rule)} samples ${JSON.stringify(r.samples.slice(0, 4))}`);
@@ -1353,7 +2372,7 @@ function startJobs() {
   setTimeout(() => require('./cj/client').background(() => require('./services/keywords').checkAccount()).catch((e) => console.warn('[keywords] check:', e.message)), 45e3);
   every(10 * 60e3, () => require('./services/uilang').tick()); // French, German, Italian, Spanish
   setTimeout(() => require('./services/uilang').tick().catch(() => {}), 90e3); // start translating soon after a deploy
-  every(20 * 60e3, () => require('./services/sourcing').tick());
+  every(20 * 60e3, jobMemory.track('supplier-sourcing', () => require('./services/sourcing').tick()));
   every(5 * 60e3, () => require('./services/importDigest').tick()); // jobOwner already limits jobs to one process
   every(5 * 60e3, () => require('./services/payouts').tick()); // PayPal payouts follow-up and payout-day sending // checked every 20 min (a deploy no longer pushes it back an hour); it only runs when there is room today
   setTimeout(() => Promise.resolve(require('./cj/client').background(() => require('./services/sourcing').tick())).catch(() => {}), 3 * 60e3); // AI catalog builder: the daily batch, and resuming a paused run // eBay: orders in, tracking out, hourly price/stock // AI review of new and changed products
@@ -1362,7 +2381,7 @@ function startJobs() {
   every(3600e3, () => require('./cj/client').background(() => cjs.autoTick()));
   every(30 * 60e3, () => require('./services/nss').tick());
   every(3600e3, async () => { const sz = require('./services/seasonal'); sz.autoStart(); await sz.polish('christmas', 40); }); // also resumes an import CJ's limits paused
-  every(3600e3, () => require('./services/ai').tick());
+  every(3600e3, jobMemory.track('catalog-copy', () => require('./services/ai').tick()));
   every(3 * 3600e3, () => seo.indexNowTick().catch((e) => console.warn('[seo] IndexNow:', e.message)));
   setTimeout(() => seo.indexNowTick().catch((e) => console.warn('[seo] IndexNow:', e.message)), 5 * 60e3).unref();
   setTimeout(() => require('./cj/client').background(() => cjs.autoTick()).catch((e) => console.warn('[cj] best sellers:', e.message)), 90e3).unref();
@@ -1376,7 +2395,7 @@ function copyModeServer() {
   return http.createServer((req, res) => {
     if (req.url === '/healthz') { res.writeHead(200, { 'Content-Type': 'text/plain' }); return res.end('ok (copy mode)'); }
     res.writeHead(503, { 'Content-Type': 'text/html; charset=utf-8', 'Retry-After': '600', 'Cache-Control': 'no-store', 'X-Robots-Tag': 'noindex' });
-    res.end('<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>KINAN</title><p style="font:16px system-ui;margin:40px;text-align:center">KINAN is moving to a faster server. Back in a few minutes.<br><span dir="rtl">كنان تنتقل إلى خادم أسرع. نعود خلال دقائق.</span></p>');
+    res.end('<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>KINAN</title><p style="font:16px system-ui;margin:40px;text-align:center">KINAN is moving to a faster server. Back in a few minutes.<br><span dir="rtl">Kinan تنتقل إلى خادم أسرع. نعود خلال دقائق.</span></p>');
   });
 }
 
@@ -1386,14 +2405,33 @@ if (require.main === module && process.env.KINAN_COPY_MODE === '1') {
   try { await db.init(); } catch (e) { console.error('[db] could not connect to PostgreSQL:', e.message); process.exit(1); }
   auth.bootstrapAdmin();
   try { auth.secureOwnerAccounts(); } catch (e) { console.error('[auth] securing owner accounts:', e.message); }
+  // The Kinan store (official shop, KINAN logo on product cards) is marked from the start, not only once Admin opens it
+  try { const k = auth.kinanStore(); console.log(`[kinan-store] ${k.id} "${k.shop_name}"${k.logo ? ' (own logo)' : ' (KINAN logo)'}`); } catch (e) { console.error('[kinan-store]', e.message); }
   fx.apply();
   growth.ensureWelcome();
   const problems = configProblems();
   if (problems.length) console.warn('[config]', problems.join(' | '));
+  const eventLoop = monitorEventLoopDelay({ resolution: 50 });
+  eventLoop.enable();
+  const heapLimit = jobMemory.heapLimitMib();
+  console.info('[perf] memory limit', { heap_limit_mib: heapLimit });
+  setInterval(() => {
+    const lag = Math.round(eventLoop.max / 1e6);
+    eventLoop.reset();
+    const memory = jobMemory.snapshot();
+    if (lag >= 250 || memory.rss_mib >= 350 || memory.heap_mib >= heapLimit * 0.8) {
+      console.warn('[perf] runtime pressure', { event_loop_max_ms: lag, ...memory, active_jobs: jobMemory.activeJobs() });
+    }
+  }, 30000).unref();
   server.listen(config.port, '0.0.0.0', () => {
     console.log(`Kinan on :${config.port}  store: /  seller: /seller  admin: /admin  warehouse: /warehouse`);
     console.log(`OAuth callback: ${config.redirectUri}`);
+    require('./ship/easypostCheck').onStart(); // Kinan Ship: EasyPost connection report in the log (read-only)
+    require('./ship/dhlCheck').onStart(); // Kinan Ship and Shop: DHL rates and tracking report in the log (read-only)
   });
+  // Each receiver retries its own inbox; pending events are also loaded when it restarts.
+  retrySupplierInbox();
+  setInterval(retrySupplierInbox, 30e3).unref();
   // one process runs the scheduled jobs: see src/jobOwner.js (RUN_JOBS, JOBS_SERVICE, PostgreSQL advisory lock)
   require('./jobOwner').run(startJobs, { pool: db.pgPool() }).catch((e) => console.error('[jobs]', e.message));
   try { require('./services/kyc').enforce(); } catch (e) { console.error('[kyc]', e.message); }
@@ -1457,4 +2495,4 @@ if (require.main === module && process.env.KINAN_COPY_MODE === '1') {
   process.on('SIGTERM', stop); process.on('SIGINT', stop);
 })();
 
-module.exports = { copyModeServer, server, safeReturnTo, cleanup, clientIp };
+module.exports = { sizedImage, copyModeServer, server, safeReturnTo, cleanup, clientIp };

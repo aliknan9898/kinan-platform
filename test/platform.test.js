@@ -1,6 +1,7 @@
 // Copyright (c) 2026 Ali Almadhoun Mohammed Kinan. All rights reserved.
 // Proprietary and confidential. See LICENSE.
 'use strict';
+process.env.CHARM_PRICES = '0'; // exact-price fixtures below; charm prices have their own tests (charm.test.js)
 const test = require('node:test');
 const assert = require('node:assert');
 const os = require('os');
@@ -9,6 +10,7 @@ const path = require('path');
 const crypto = require('crypto');
 
 process.env.SELLER_SUPPLIER_IMPORTS = '1'; // these tests import from suppliers as a seller (in production that is Kinan only)
+process.env.SELLER_TAOBAO_ACCOUNTS = '1'; // legacy flow: sellers connect and pay their own Taobao account (off in production)
 process.env.DATA_DIR = fs.mkdtempSync(path.join(os.tmpdir(), 'plat-'));
 Object.assign(process.env, {
   TAOBAO_APP_KEY: 'appk', TAOBAO_APP_SECRET: 'apps', TAOBAO_API_URL: 'http://taobao.mock/rest',
@@ -677,4 +679,58 @@ test('review fixes: stock, photo access, test payments, cleanup, client IP', asy
   assert.strictEqual(clientIp({ headers: { 'cf-connecting-ip': '5.5.5.5', 'x-forwarded-for': '1.1.1.1' }, socket: {} }), '1.1.1.1', 'a spoofed header from elsewhere is ignored');
   assert.strictEqual(clientIp({ headers: { 'cf-connecting-ip': '6.6.6.6', 'x-forwarded-for': '8.8.8.8' }, socket: {} }), '8.8.8.8');
   assert.strictEqual(clientIp({ headers: {}, socket: { remoteAddress: '10.0.0.1' } }), '10.0.0.1');
+});
+
+test('Shop: a customer can delete finished orders from their own list; open orders, open returns and other people\'s orders stay', async () => {
+  await api('POST', '/api/auth/register', { role: 'buyer', email: 'hide1@x.com', password: 'buyerpass1', name: 'Hana' });
+  await api('POST', '/api/auth/register', { role: 'buyer', email: 'hide2@x.com', password: 'buyerpass1', name: 'Omar' });
+  const tok = await login('hide1@x.com', 'buyerpass1'); const other = await login('hide2@x.com', 'buyerpass1');
+  const me = db.users.find((u) => u.email === 'hide1@x.com'); const them = db.users.find((u) => u.email === 'hide2@x.com');
+  const line = { line_no: 1, title: 'Gloves', props: '', qty: 1, price: 3.99, image: 'https://img/g.jpg' };
+  const mk = (buyer, status) => db.orders.insert({ buyer_id: buyer.id, status, currency: 'EUR', total: 3.99, created_at: Date.now(), lines: [line], sub_orders: [] });
+  const unpaid = mk(me, 'pending_payment'); const done = mk(me, 'delivered'); const gone = mk(me, 'cancelled'); const back = mk(me, 'delivered'); const theirs = mk(them, 'cancelled');
+  db.returns.insert({ order_id: back.id, buyer_id: me.id, status: 'requested' });
+  const ids = async (t) => (await api('GET', '/api/buyer/orders', null, t)).body.map((o) => o.id);
+  assert.ok((await api('GET', '/api/buyer/orders', null, tok)).body.find((o) => o.id === done.id).lines[0].image, 'the list carries a product photo');
+  assert.strictEqual((await api('POST', '/api/buyer/orders/hide', { ids: [unpaid.id] }, tok)).status, 409, 'an unpaid order stays');
+  assert.strictEqual((await api('POST', '/api/buyer/orders/hide', { ids: [back.id] }, tok)).status, 409, 'an open return keeps the order');
+  assert.strictEqual((await api('POST', '/api/buyer/orders/hide', { ids: [theirs.id] }, tok)).status, 404, 'not someone else\'s order');
+  assert.strictEqual((await api('POST', '/api/buyer/orders/hide', { ids: [] }, tok)).status, 400);
+  assert.strictEqual((await api('POST', '/api/buyer/orders/hide', { ids: [done.id] }, null)).status, 401);
+  const ok = await api('POST', '/api/buyer/orders/hide', { ids: [done.id, gone.id, done.id] }, tok);
+  assert.strictEqual(ok.status, 200); assert.strictEqual(ok.body.hidden, 2);
+  const list = await ids(tok);
+  assert.ok(!list.includes(done.id) && !list.includes(gone.id) && list.includes(unpaid.id) && list.includes(back.id));
+  assert.ok((await ids(other)).includes(theirs.id));
+  assert.strictEqual(db.orders.get(done.id).status, 'delivered', 'the order record is untouched');
+  assert.strictEqual((await api('GET', `/api/buyer/orders/${done.id}`, null, tok)).status, 200, 'still reachable by its link (receipts, support)');
+});
+
+test('Seller Center: cancelled orders can be removed from the seller list (their view only), open ones cannot', async () => {
+  const sTok = await login('s1@x.com', 'sellerpass');
+  const seller = db.sellers.find((s) => s.user_id === db.users.find((u) => u.email === 's1@x.com').id);
+  const line = { seller_id: seller.id, title: 'Gloves', props: '', qty: 3, price: 3.99, cost_cny: 10 };
+  const mk = (status, sub) => db.orders.insert({ status, currency: 'USD', created_at: Date.now(), lines: [line], sub_orders: sub ? [sub] : [] });
+  const open = mk('paid'); const gone = mk('cancelled'); const aeGone = mk('procuring', { seller_id: seller.id, direct: true, status: 'AE_CANCELLED' });
+  const ids = async () => (await api('GET', '/api/seller/orders', null, sTok)).body.map((o) => o.id);
+  assert.strictEqual((await api('POST', `/api/seller/orders/${open.id}/hide`, null, sTok)).status, 409, 'an open order stays');
+  assert.strictEqual((await api('POST', `/api/seller/orders/${gone.id}/hide`, null, sTok)).status, 200);
+  let list = await ids();
+  assert.ok(!list.includes(gone.id) && list.includes(open.id) && list.includes(aeGone.id));
+  const all = await api('POST', '/api/seller/orders/hide-cancelled', null, sTok);
+  assert.ok(all.body.hidden >= 1);
+  list = await ids();
+  assert.ok(!list.includes(aeGone.id), 'a supplier-cancelled order counts as cancelled too');
+  assert.ok(list.includes(open.id));
+  assert.strictEqual(db.orders.get(gone.id).status, 'cancelled', 'the order itself is untouched');
+  assert.strictEqual((await api('POST', `/api/seller/orders/${gone.id}/hide`, null, null)).status, 401);
+  // Select mode: several at once, all-or-nothing, and the card carries a product photo
+  const g2 = mk('cancelled'); const g3 = mk('refunded');
+  assert.strictEqual((await api('POST', '/api/seller/orders/hide', { ids: [g2.id, open.id] }, sTok)).status, 409, 'an open order refuses the batch');
+  assert.ok((await ids()).includes(g2.id), 'nothing hidden by a refused batch');
+  assert.strictEqual((await api('POST', '/api/seller/orders/hide', { ids: [] }, sTok)).status, 400);
+  const bulk = await api('POST', '/api/seller/orders/hide', { ids: [g2.id, g3.id] }, sTok);
+  assert.strictEqual(bulk.status, 200); assert.strictEqual(bulk.body.hidden, 2);
+  list = await ids(); assert.ok(!list.includes(g2.id) && !list.includes(g3.id) && list.includes(open.id));
+  assert.strictEqual((await api('POST', '/api/seller/orders/hide', { ids: [g2.id] }, null)).status, 401);
 });

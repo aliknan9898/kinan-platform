@@ -15,8 +15,9 @@ const abs = (u) => (u && u.startsWith('/') ? config.publicBaseUrl + u : u);
 const plain = (s) => String(s || '').replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ').trim();
 
 function liveProducts() {
-  const active = new Map(db.sellers.all((s) => s.status === 'active').map((s) => [s.id, s]));
-  return db.listings.all((l) => l.status === 'active' && active.has(l.seller_id)).map((l) => ({ l, s: active.get(l.seller_id) }));
+  const active = new Map(db.sellers.peek((s) => s.status === 'active').map((s) => [s.id, s]));
+  const { hideOriginal } = require('./services/kinanCatalog');
+  return db.listings.peek((l) => l.status === 'active' && active.has(l.seller_id) && !hideOriginal(l)).map((l) => ({ l, s: active.get(l.seller_id) }));
 }
 const images = (l) => [...(l.own_images || []).map((u, i) => require('./services/catalog').photoUrl(l, i, u)), ...(l.images || [])];
 
@@ -32,7 +33,7 @@ function sitemap() {
   const cats = new Set(liveProducts().map(({ l }) => l.category || 'other'));
   const xmas = require('./services/seasonal').publicInfo().length ? [['/christmas', 'daily', '0.9']] : [];
   const deps = require('./services/sourcing').publicDepartments().map((d) => [`/shop/${d.id}`, 'daily', '0.8']);
-  const urls = [['/', 'daily', '1.0'], ...xmas, ...deps, ...[...cats].map((c) => [`/c/${c}`, 'daily', '0.7']), ['/download', 'monthly', '0.4'], ['/terms', 'yearly', '0.2'], ['/privacy', 'yearly', '0.2'], ['/legal', 'yearly', '0.2']]
+  const urls = [['/', 'weekly', '1.0'], ['/about/en/', 'weekly', '0.8'], ['/shop', 'daily', '0.9'], ...xmas, ...deps, ...[...cats].map((c) => [`/c/${c}`, 'daily', '0.7']), ['/about/seller/', 'monthly', '0.5'], ['/about/en/seller/', 'monthly', '0.5'], ['/about/ship/', 'monthly', '0.4'], ['/about/en/ship/', 'monthly', '0.4'], ['/partners', 'monthly', '0.5'], ['/download', 'monthly', '0.4'], ['/download/seller', 'monthly', '0.3'], ['/terms', 'yearly', '0.2'], ['/privacy', 'yearly', '0.2'], ['/legal', 'yearly', '0.2']]
     .map(([u, f, p]) => ({ loc: abs(u), changefreq: f, priority: p }));
   const shops = new Set();
   for (const { l, s } of liveProducts()) { urls.push({ loc: abs(`/p/${l.id}`), lastmod: new Date(l.updated_at || l.created_at).toISOString().slice(0, 10), changefreq: 'weekly', priority: '0.8' }); if (!s.system) shops.add(s.id); }
@@ -134,9 +135,17 @@ function ssrListBuild({ title, intro, collection, category, seller_id, limit = 1
   return `<h1>${h(title)}</h1>${intro ? `<p>${h(intro)}</p>` : ''}${cardsHtml(list)}
 <nav aria-label="Categories">${cats.map((c) => `<a href="/c/${h(c)}">${h((require('./services/shipping').CATEGORIES.find(([id]) => id === c) || [c, c])[1])}</a>`).join(' · ')}${require('./services/seasonal').publicInfo().length ? ' · <a href="/christmas">Christmas Shop</a>' : ''}</nav>`;
 }
+/** The company behind Kinan for search engines: legal name, company number, registered office. */
+function orgLegal() {
+  const o = config.operator;
+  if (!o.companyNumber) return {};
+  const [street, area, city, postcode] = String(o.address || '').split(',').map((x) => x.trim());
+  return { legalName: o.name, identifier: { '@type': 'PropertyValue', propertyID: `Companies House (${o.registeredIn})`, value: o.companyNumber },
+    address: { '@type': 'PostalAddress', streetAddress: [street, area].filter(Boolean).join(', '), addressLocality: city, postalCode: postcode, addressCountry: 'GB' } };
+}
 function siteJsonLd() {
   return `<script type="application/ld+json">${JSON.stringify({ '@context': 'https://schema.org', '@graph': [
-    { '@type': 'Organization', '@id': abs('/#org'), name: 'Kinan', url: abs('/'), logo: abs('/assets/icon-512.png'), email: 'support@kinan.shop', sameAs: ['https://www.instagram.com/kinanshop4u', 'https://www.tiktok.com/@kinan.shop4u'] },
+    { '@type': 'Organization', '@id': abs('/#org'), name: 'Kinan', ...orgLegal(), url: abs('/'), logo: abs('/assets/icon-512.png'), email: 'support@kinan.shop', sameAs: ['https://www.instagram.com/kinanshop4u', 'https://www.tiktok.com/@kinan.shop4u'] },
     { '@type': 'WebSite', '@id': abs('/#site'), name: 'Kinan Shop', url: abs('/'), publisher: { '@id': abs('/#org') }, inLanguage: ['en', 'ar'] }
   ] }).replace(/</g, '\\u003c')}</script>`;
 }
@@ -185,6 +194,12 @@ function productJsonLd(l, seller) {
       availability: l.skus.some((k) => k.stock > 0) ? 'https://schema.org/InStock' : 'https://schema.org/OutOfStock', url: abs(`/p/${l.id}`) },
     ...(r.reviews ? { aggregateRating: { '@type': 'AggregateRating', ratingValue: r.rating, reviewCount: r.reviews } } : {})
   };
+  return `<script type="application/ld+json">${JSON.stringify(data).replace(/</g, '\\u003c')}</script>${breadcrumbJsonLd(l)}`;
+}
+/** Home > category > product, for the breadcrumb shown in search results. Only real, public URLs. */
+function breadcrumbJsonLd(l) {
+  const trail = [['Kinan Shop', '/'], ...(catName(l) ? [[catName(l), `/c/${l.category || 'other'}`]] : []), [l.title, `/p/${l.id}`]];
+  const data = { '@context': 'https://schema.org', '@type': 'BreadcrumbList', itemListElement: trail.map(([name, url], i) => ({ '@type': 'ListItem', position: i + 1, name, item: abs(url) })) };
   return `<script type="application/ld+json">${JSON.stringify(data).replace(/</g, '\\u003c')}</script>`;
 }
 

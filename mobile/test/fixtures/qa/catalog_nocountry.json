@@ -1,0 +1,149 @@
+{
+    "total": 8,
+    "items": [
+        {
+            "id": "lst_qa1",
+            "title": "Linen cushion cover, 45 \u00d7 45 cm",
+            "title_ar": "\u063a\u0637\u0627\u0621 \u0648\u0633\u0627\u062f\u0629 \u0643\u062a\u0627\u0646 \u0664\u0665 \u00d7 \u0664\u0665 \u0633\u0645",
+            "shop": {
+                "id": "sel_casanova",
+                "name": "Casanova Home",
+                "logo": "http://127.0.0.1:3999/assets/shop-casanova-logo.png"
+            },
+            "listed_at": 1797168831440,
+            "category": "home",
+            "min_price": 17.99,
+            "rating": null,
+            "reviews": 0,
+            "images": [
+                "http://127.0.0.1:3999/assets/shop-casanova-cover.jpg"
+            ]
+        },
+        {
+            "id": "lst_qa2",
+            "title": "Ceramic table lamp with fabric shade",
+            "title_ar": "\u0645\u0635\u0628\u0627\u062d \u0637\u0627\u0648\u0644\u0629 \u0633\u064a\u0631\u0627\u0645\u064a\u0643 \u0628\u063a\u0637\u0627\u0621 \u0642\u0645\u0627\u0634\u064a",
+            "shop": {
+                "id": "sel_casanova",
+                "name": "Casanova Home",
+                "logo": "http://127.0.0.1:3999/assets/shop-casanova-logo.png"
+            },
+            "listed_at": 1797168771440,
+            "category": "home",
+            "min_price": 63.99,
+            "rating": null,
+            "reviews": 0,
+            "images": [
+                "http://127.0.0.1:3999/assets/shop-casanova-cover.jpg"
+            ]
+        },
+        {
+            "id": "lst_qa3",
+            "title": "Vitamin C brightening serum 30 ml",
+            "title_ar": "\u0633\u064a\u0631\u0648\u0645 \u0641\u064a\u062a\u0627\u0645\u064a\u0646 \u0633\u064a \u0644\u0644\u0625\u0634\u0631\u0627\u0642\u0629 \u0663\u0660 \u0645\u0644",
+            "shop": {
+                "id": "sel_glowtheory",
+                "name": "Glow Theory",
+                "logo": "http://127.0.0.1:3999/assets/shop-glowtheory-logo.png"
+            },
+            "listed_at": 1797168711440,
+            "category": "beauty",
+            "min_price": 22.89,
+            "rating": null,
+            "reviews": 0,
+            "images": [
+                "http://127.0.0.1:3999/assets/shop-glowtheory-cover.jpg"
+            ]
+        },
+        {
+            "id": "lst_qa4",
+            "title": "Silk sleep mask",
+            "title_ar": "\u0642\u0646\u0627\u0639 \u0646\u0648\u0645 \u0645\u0646 \u0627\u0644\u062d\u0631\u064a\u0631",
+            "shop": {
+                "id": "sel_glowtheory",
+                "name": "Glow Theory",
+                "logo": "http://127.0.0.1:3999/assets/shop-glowtheory-logo.png"
+            },
+            "listed_at": 1797168651440,
+            "category": "beauty",
+            "min_price": 13.99,
+            "rating": null,
+            "reviews": 0,
+            "images": [
+                "http://127.0.0.1:3999/assets/shop-glowtheory-cover.jpg"
+            ]
+        },
+        {
+            "id": "lst_qa5",
+            "title": "Running shoes, breathable mesh",
+            "title_ar": "\u062d\u0630\u0627\u0621 \u062c\u0631\u064a \u0634\u0628\u0643\u064a \u0642\u0627\u0628\u0644 \u0644\u0644\u062a\u0646\u0641\u0633",
+            "shop": {
+                "id": "sel_peakmotion",
+                "name": "Peak Motion",
+                "logo": "http://127.0.0.1:3999/assets/shop-peakmotion-logo.png"
+            },
+            "listed_at": 1797168591440,
+            "category": "sports",
+            "min_price": 79.99,
+            "rating": null,
+            "reviews": 0,
+            "images": [
+                "http://127.0.0.1:3999/assets/shop-peakmotion-cover.jpg"
+            ]
+        },
+        {
+            "id": "lst_qa6",
+            "title": "Yoga mat 6 mm, non-slip",
+            "title_ar": "\u0633\u062c\u0627\u062f\u0629 \u064a\u0648\u063a\u0627 \u0666 \u0645\u0645 \u0645\u0627\u0646\u0639\u0629 \u0644\u0644\u0627\u0646\u0632\u0644\u0627\u0642",
+            "shop": {
+                "id": "sel_peakmotion",
+                "name": "Peak Motion",
+                "logo": "http://127.0.0.1:3999/assets/shop-peakmotion-logo.png"
+            },
+            "listed_at": 1797168531440,
+            "category": "sports",
+            "min_price": 29.99,
+            "rating": null,
+            "reviews": 0,
+            "images": [
+                "http://127.0.0.1:3999/assets/shop-peakmotion-cover.jpg"
+            ]
+        },
+        {
+            "id": "lst_qa7",
+            "title": "Wireless earbuds with charging case",
+            "title_ar": "\u0633\u0645\u0627\u0639\u0627\u062a \u0644\u0627\u0633\u0644\u0643\u064a\u0629 \u0645\u0639 \u0639\u0644\u0628\u0629 \u0634\u062d\u0646",
+            "shop": {
+                "id": "sel_voltcorner",
+                "name": "Volt Corner",
+                "logo": "http://127.0.0.1:3999/assets/shop-voltcorner-logo.png"
+            },
+            "listed_at": 1797168471440,
+            "category": "electronics",
+            "min_price": 44.99,
+            "rating": null,
+            "reviews": 0,
+            "images": [
+                "http://127.0.0.1:3999/assets/shop-voltcorner-cover.jpg"
+            ]
+        },
+        {
+            "id": "lst_qa8",
+            "title": "USB-C fast charger 65 W",
+            "title_ar": "\u0634\u0627\u062d\u0646 \u0633\u0631\u064a\u0639 USB-C \u0628\u0642\u0648\u0629 \u0666\u0665 \u0648\u0627\u0637",
+            "shop": {
+                "id": "sel_voltcorner",
+                "name": "Volt Corner",
+                "logo": "http://127.0.0.1:3999/assets/shop-voltcorner-logo.png"
+            },
+            "listed_at": 1797168411440,
+            "category": "electronics",
+            "min_price": 26.99,
+            "rating": null,
+            "reviews": 0,
+            "images": [
+                "http://127.0.0.1:3999/assets/shop-voltcorner-cover.jpg"
+            ]
+        }
+    ]
+}

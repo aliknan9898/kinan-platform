@@ -45,12 +45,14 @@ const config = {
   profitCommissionPct: Number(e.SELLER_PROFIT_COMMISSION_PCT || 20),
 
   // Legal identity shown on the sites (footer, Terms, Privacy, Legal notice)
+  // (UK Companies Act: name, number, place of registration and registered office on the website and invoices)
   operator: {
-    name: e.OPERATOR_NAME || 'Ali Almadhoun Mohammed Kinan',
+    name: e.OPERATOR_NAME || 'KINAN COMMERCE LTD',
     tradingName: e.TRADING_NAME || 'Kinan',
-    country: e.OPERATOR_COUNTRY || 'Malta',
-    address: e.OPERATOR_ADDRESS || '',       // business address required before public launch
-    companyNumber: e.COMPANY_NUMBER || '',   // set once the company is registered
+    country: e.OPERATOR_COUNTRY || 'United Kingdom',
+    registeredIn: e.OPERATOR_REGISTERED_IN || 'England and Wales', // place of registration; also the governing law
+    address: e.OPERATOR_ADDRESS || '71-75 Shelton Street, Covent Garden, London, WC2H 9JQ, United Kingdom', // registered office
+    companyNumber: e.COMPANY_NUMBER || '17613327',
     vatNumber: e.VAT_NUMBER || '',
     email: e.CONTACT_EMAIL || ''
   },
@@ -60,7 +62,9 @@ const config = {
   bootstrapAdminPassword: e.ADMIN_PASSWORD || '',
   // Gmail addresses allowed to open the admin dashboard with "Continue with Google" (comma-separated).
   // ADMIN_EMAIL is always allowed too. Nobody else can ever become admin through Google.
-  adminGoogleEmails: [...new Set([e.ADMIN_EMAIL, ...(e.ADMIN_GOOGLE_EMAILS || '').split(',')].map((x) => String(x || '').trim().toLowerCase()).filter(Boolean))],
+  // OWNER_EMAIL: the platform owner's Gmail (one identity across Shop, Seller, Ship and Admin). It works only after
+  // Google has confirmed the address (email_verified) or for the admin account set up with ADMIN_PASSWORD (auth.isOwner).
+  adminGoogleEmails: [...new Set([e.OWNER_EMAIL, e.ADMIN_EMAIL, ...(e.ADMIN_GOOGLE_EMAILS || '').split(',')].map((x) => String(x || '').trim().toLowerCase()).filter(Boolean))],
 
   // AliExpress Open Platform (openservice.aliexpress.com) — dropshipping, ships direct to the customer.
   // Without a key, AliExpress products still work: Kinan's team orders them by hand.
@@ -98,4 +102,16 @@ function configProblems() {
   return p;
 }
 
-module.exports = { config, configProblems };
+/** The company's legal lines for invoices, statements and e-mails (UK Companies Act); [] before it is registered. */
+function companyLines() {
+  const o = config.operator;
+  return o.companyNumber ? [o.name, o.address, `Registered in ${o.registeredIn}, company no. ${o.companyNumber}`].filter(Boolean) : [];
+}
+
+/** One short legal line for the bottom of documents: "KINAN COMMERCE LTD · Registered in England and Wales, no. … · address". */
+function companyFooter() {
+  const o = config.operator;
+  return o.companyNumber ? `${o.name} · Registered in ${o.registeredIn}, company no. ${o.companyNumber} · Registered office: ${o.address}` : '';
+}
+
+module.exports = { config, configProblems, companyLines, companyFooter };

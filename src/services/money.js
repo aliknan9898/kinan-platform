@@ -32,7 +32,7 @@ function sellerBalance(sellerId) {
   const psum = (st) => money(pays.filter((p) => p.status === st).reduce((a, p) => a + p.amount, 0));
   const earned = sum((l) => l.status === 'payable' || l.status === 'paid');
   const requested = money(psum('requested') + psum('processing')); const paid = psum('paid');
-  return { currency: config.currency, pending: sum((l) => l.status === 'pending_payout'), available: money(earned - requested - paid), requested, withdrawn: paid, min_withdrawal: minWithdrawal() };
+  return { currency: config.currency, pending: sum((l) => l.status === 'pending_payout'), on_hold: sum((l) => l.status === 'on_hold_dispute' || l.status === 'dispute_lost'), available: money(earned - requested - paid), requested, withdrawn: paid, min_withdrawal: minWithdrawal() };
 }
 
 // ---------------- Payout methods (verified with a small test payment) ----------------
@@ -156,7 +156,7 @@ function decideMethod(sellerId, id, { action, note, reference }, admin) {
 }
 
 function requestWithdrawal(seller, { amount, method_id }) {
-  if (seller.status !== 'active') throw httpError(403, 'Your shop is not active');
+  if (!['active', 'paused'].includes(seller.status)) throw httpError(403, 'Your shop is not active'); // a paused shop keeps its earnings
   const bal = sellerBalance(seller.id);
   const a = money(amount);
   if (!(a >= minWithdrawal())) throw httpError(400, `The minimum withdrawal is ${minWithdrawal()} ${config.currency.toUpperCase()}`);

@@ -1,6 +1,7 @@
 // Copyright (c) 2026 Ali Almadhoun Mohammed Kinan. All rights reserved.
 // Proprietary and confidential. See LICENSE.
 'use strict';
+process.env.CHARM_PRICES = '0'; // exact-price fixtures below; charm prices have their own tests (charm.test.js)
 /* CJdropshipping: sign-in, import, checkout shipping, sandbox order + wallet payment, webhooks, cancel. CJ API is mocked. */
 // these tests check CJ shipping and orders; the EU import duty (landed.js) has its own tests
 process.env.EU_DUTY_EUR = '0'; process.env.EU_IMPORT_HANDLING = '0';
@@ -90,7 +91,11 @@ test('CJ end to end: import → checkout → sandbox order paid → shipped → 
   const cust = await login('c@x.com', 'buyerpass1');
   const addr = { name: 'Max Muster', phone: '+4917', country_code: 'DE', city: 'Berlin', line1: 'Hauptstr 1', postal_code: '10115' };
   const o = (await api('POST', '/api/buyer/checkout', { items: [{ listing_id: l.id, mp_sku_id: 'cj_V1', qty: 1 }], shipping_address: addr }, cust)).body;
-  assert.strictEqual(o.shipping_fee, 4.2); assert.strictEqual(o.total, 19.2);
+  assert.strictEqual(o.shipping_fee, 4.2);
+  // Kinan's own CJ product: the all-inclusive price for Germany (VAT and EU duty included, 5% net), CJ shipping on top
+  { const L = require('../src/services/landed'); const db = require('../src/db'); const ll = db.listings.get(l.id); const ss = ll.skus.find((x) => x.mp_sku_id === 'cj_V1');
+    assert.ok(o.subtotal >= L.minPrice(ll, ss, 'DE') - 0.01, `${o.subtotal} covers ${L.minPrice(ll, ss, 'DE')}`);
+    assert.strictEqual(o.total, Math.round((o.subtotal + 4.2) * 100) / 100); }
   await api('POST', `/api/buyer/orders/${o.id}/demo-pay`, null, cust);
 
   // Demo payment → CJ sandbox order with the customer's address, then paid from the CJ balance
@@ -177,6 +182,15 @@ test('best sellers: adds trending CJ products to the Kinan shop, skipping unsuit
   assert.ok(cj.BLOCK.test('Tactical knife')); assert.ok(!cj.BLOCK.test('Kitchen knife sharpener stone'.replace('knife', 'blade')));
 });
 
+test('best sellers respect the minimum stock setting (a product below it is not added)', async () => {
+  for (const l of db.listings.all((x) => x.source === 'cj')) db.listings.remove(l.id);
+  // The test product has 120 in stock: a minimum of 200 must keep it out, a minimum of 100 lets it in
+  const strict = await cj.importBestSellers({ count: 5, min_stock: 200 }, 'test');
+  assert.strictEqual(strict.added, 0, 'below the minimum stock: not added');
+  for (const l of db.listings.all((x) => x.source === 'cj')) db.listings.remove(l.id);
+  assert.strictEqual((await cj.importBestSellers({ count: 5, min_stock: 100 }, 'test')).added, 1);
+});
+
 test('saving an address works out CJ shipping for the whole shop; the list then shows delivered prices', async () => {
   const l = db.listings.find((x) => x.source === 'cj' && x.status === 'active');
   db.listings.update(l.id, { cj_ship: null });
@@ -204,8 +218,8 @@ test('CJ tracking: every new stage is kept with its events, shown to the shopper
     assert.strictEqual(msg('t2', 5, [e1]).stage, undefined, 'same stage again: no second notice');
     const e2 = ev(6, 'Arrived at destination', 'Malta', '2026-11-20 08:00:00');
     assert.strictEqual(msg('t3', 6, [e1, e2]).stage, 6);
-    assert.deepStrictEqual(pushes.map((p) => p.title), ['Your parcel left the country it ships from', 'Your parcel arrived in your country']);
-    assert.match(pushes[1].body, /Malta/);
+    assert.deepStrictEqual(pushes.map((p) => p.title), ['Your parcel departed the origin facility', 'Your parcel reached the destination region']);
+    assert.strictEqual(pushes[1].body, `Order ${o.id.slice(-8).toUpperCase()}`);
     const sub = db.orders.get(o.id).sub_orders[0];
     assert.strictEqual(sub.track.status, 6); assert.strictEqual(sub.track.events[0].text, 'Arrived at destination', 'newest first');
     // a webhook repeated for an old stage after a newer one (out of order) does not notify again

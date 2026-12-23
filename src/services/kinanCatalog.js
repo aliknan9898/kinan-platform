@@ -14,17 +14,20 @@ const { httpError } = require('../auth');
 const PCT = () => Math.min(100, Math.max(0, Number(process.env.KINAN_WHOLESALE_PCT ?? 10)));
 const money = (v) => Math.round(Number(v) * 100) / 100;
 const list = (v) => (Array.isArray(v) ? v : []);
-const kinanId = () => require('./buyforme').systemSeller().id;
+const kinanId = () => require('./buyforme').SYSTEM_SELLER;
 /** Kinan price of one option. */
 // at least the supplier price + shipping + card fees with Kinan's 20% net (landed.js), and never under cost + PCT
 let curListing = null;
 const kinanPrice = (s, l = curListing) => money(Math.max(Number(s.cost_sale || 0) * (1 + PCT() / 100), l ? require('./landed').minPrice(l, s) : 0));
 
-const offered = () => db.listings.all((l) => l.seller_id === kinanId() && l.status === 'active' && ['cj', 'aliexpress'].includes(l.source) && list(l.skus).some((s) => s.stock > 0 && s.cost_sale > 0));
+const isOffered = (l) => l.seller_id === kinanId() && l.status === 'active' && ['cj', 'aliexpress'].includes(l.source) && list(l.skus).some((s) => s.stock > 0 && s.cost_sale > 0);
+// Read-only view of the offered products: peek() avoids deep-copying the whole Kinan catalogue on every page
+// (a full copy per request pushed the 512 MB instance into out-of-memory restarts).
+const offered = () => { const shop = kinanId(); return db.listings.peek((l) => l.seller_id === shop && l.status === 'active' && ['cj', 'aliexpress'].includes(l.source) && list(l.skus).some((s) => s.stock > 0 && s.cost_sale > 0)); };
 
 /** One page of the catalogue, without supplier details. */
 function browse(seller, { q = '', dept = '', page = 1 } = {}) {
-  const mine = new Set(db.listings.all((l) => l.seller_id === seller.id && l.from_kinan && l.status !== 'removed').map((l) => l.from_kinan));
+  const mine = new Set(db.listings.peek((l) => l.seller_id === seller.id && l.from_kinan && l.status !== 'removed').map((l) => l.from_kinan));
   const words = String(q).toLowerCase().split(/\s+/).filter(Boolean);
   let items = offered().filter((l) => (!dept || list(l.collections).includes(dept)) && words.every((w) => `${l.title} ${list(l.keywords).join(' ')}`.toLowerCase().includes(w)));
   items.sort((a, b) => (Number(b.sourcing?.quality) || 0) - (Number(a.sourcing?.quality) || 0) || (b.created_at || 0) - (a.created_at || 0));
@@ -50,12 +53,41 @@ function browse(seller, { q = '', dept = '', page = 1 } = {}) {
 /** A link to another seller's copy points to the Kinan original. */
 const original = (id) => { const l = db.listings.get(id); return l?.from_kinan ? l.from_kinan : id; };
 
+let offerIndex;
+function sellerOffers() {
+  const version = `${db.version('listings')}|${db.version('sellers')}`;
+  if (offerIndex?.version === version) return offerIndex.byOriginal;
+  const shops = new Map(db.sellers.peek((s) => !s.system && s.status === 'active').map((s) => [s.id, s]));
+  const byOriginal = new Map();
+  for (const listing of db.listings.peek((l) => l.from_kinan && l.status === 'active' && shops.has(l.seller_id))) {
+    if (!list(listing.skus).some((sku) => sku.stock > 0 && Number(sku.price) > 0)) continue;
+    if (!byOriginal.has(listing.from_kinan)) byOriginal.set(listing.from_kinan, []);
+    byOriginal.get(listing.from_kinan).push({ listing, shop: shops.get(listing.seller_id) });
+  }
+  offerIndex = { version, byOriginal };
+  return byOriginal;
+}
+
+function hideOriginal(listing) {
+  return Boolean(listing && listing.seller_id === kinanId() && sellerOffers().has(listing.id));
+}
+
+function competingOffers(seller, id) {
+  return (sellerOffers().get(id) || []).filter(({ shop }) => shop.id !== seller.id).map(({ listing, shop }) => ({
+    shop_name: shop.shop_name,
+    price: Math.min(...list(listing.skus).filter((sku) => sku.stock > 0 && Number(sku.price) > 0).map((sku) => Number(sku.price))),
+    currency: listing.currency || require('../config').config.currency
+  })).sort((a, b) => a.shop_name.localeCompare(b.shop_name));
+}
+
 function details(seller, id) {
   id = original(id);
   const l = db.listings.get(id);
-  if (!l || !offered().some((x) => x.id === id)) throw httpError(404, 'This product is not in the Kinan catalogue any more');
+  if (!l || !isOffered(l)) throw httpError(404, 'This product is not in the Kinan catalogue any more');
   return {
-    id: l.id, title: l.title, description: l.description, images: list(l.images), pct: PCT(), delivery_days: l.sourcing?.gb_days || l.sourcing?.eu_days || null,
+    id: l.id, title: l.title, description: l.description, images: list(l.images), currency: l.currency || require('../config').config.currency,
+    retail_price: hideOriginal(l) ? null : Math.min(...list(l.skus).filter((s) => s.stock > 0 && Number(s.price) > 0).map((s) => Number(s.price))),
+    competing_offers: competingOffers(seller, id), pct: PCT(), delivery_days: l.sourcing?.gb_days || l.sourcing?.eu_days || null,
     options: list(l.skus).filter((s) => s.stock > 0 && s.cost_sale > 0).map((s) => ({ mp_sku_id: s.mp_sku_id, props: s.props || 'Standard', stock: s.stock, kinan_price: kinanPrice(s, l), suggested_price: money(Math.max(kinanPrice(s, l) * 1.4, kinanPrice(s, l) + 2)) }))
   };
 }
@@ -65,7 +97,7 @@ function add(seller, id, b = {}) {
   if (seller.status !== 'active') throw httpError(403, 'Your shop must be approved before adding products');
   id = original(id);
   const src = db.listings.get(id);
-  if (!src || !offered().some((x) => x.id === id)) throw httpError(404, 'This product is not in the Kinan catalogue any more');
+  if (!src || !isOffered(src)) throw httpError(404, 'This product is not in the Kinan catalogue any more');
   if (db.listings.find((l) => l.seller_id === seller.id && l.from_kinan === id && l.status !== 'removed')) throw httpError(409, 'This product is already in your shop');
   const pct = b.markup_pct !== undefined && b.markup_pct !== '' ? Math.min(500, Math.max(0, Number(b.markup_pct))) : null;
   const skus = list(src.skus).filter((s) => s.cost_sale > 0).map((s) => {
@@ -94,4 +126,4 @@ function sellerSafe(l) {
 /** The seller's cost of one order line of a Kinan-catalogue product (the Kinan price). */
 function lineCost(listing, sku) { return money(Math.max(Number(sku.cost_sale || 0) * (1 + Number(listing.kinan_pct ?? PCT()) / 100), require('./landed').minPrice(listing, sku))); }
 
-module.exports = { browse, details, add, sellerSafe, lineCost, kinanPrice, PCT };
+module.exports = { browse, details, add, sellerSafe, lineCost, kinanPrice, PCT, hideOriginal };

@@ -167,10 +167,50 @@ function addReview(user, orderId, b) {
   if (!(rating >= 1 && rating <= 5)) throw httpError(400, 'Choose 1 to 5 stars');
   const photos = (Array.isArray(b.photos) ? b.photos : []).slice(0, 3).map(String);
   for (const p of photos) { if (!IMG.test(p)) throw httpError(400, 'Photos must be JPEG, PNG or WebP'); if (p.length > 400 * 1024) throw httpError(400, 'A photo is too large'); }
+  // nothing goes public straight away: Kinan checks the text and the photos first (Admin → Reviews)
+  const camera = (Array.isArray(b.camera) ? b.camera : []).slice(0, photos.length).map(Boolean);
+  const r = db.reviews.insert({ listing_id: line.listing_id, seller_id: line.seller_id, order_id: o.id, user_id: user.id, name: (user.name || String(user.email || 'Customer').split('@')[0]).split(' ')[0].slice(0, 30), rating, text: str(b.text, 1500), photos, camera, status: 'pending' });
+  return { ...r, points: 0, pending: true, points_on_approval: pointsFor(r) };
+}
+
+function pointsFor(r) { const base = Math.max(0, Math.floor(Number(process.env.REVIEW_POINTS ?? 50))); return (r.photos || []).length ? base * 2 : base; }
+
+/**
+ * Admin → Reviews: approve (published), reject (with a reason the customer sees) or hide a published one.
+ * Points for a product review are given once, the first time it is approved.
+ */
+function moderate(id, b = {}, adminId = null) {
+  const x = db.reviews.get(id);
+  if (!x) throw httpError(404, 'Not found');
+  const to = ['published', 'rejected', 'hidden'].includes(b.status) ? b.status : null;
+  if (!to) throw httpError(400, 'Status: published, rejected or hidden');
+  const reason = str(b.reason, 300);
+  if (to === 'rejected' && !reason) throw httpError(400, 'Write why it is rejected (the customer sees it)');
+  const patch = { status: to, moderated_at: Date.now(), moderated_by: adminId, reject_reason: to === 'rejected' ? reason : null };
+  const r = db.reviews.update(x.id, patch);
   resetRatings();
-  const r = db.reviews.insert({ listing_id: line.listing_id, seller_id: line.seller_id, order_id: o.id, user_id: user.id, name: (user.name || String(user.email || 'Customer').split('@')[0]).split(' ')[0].slice(0, 30), rating, text: str(b.text, 1500), photos, status: 'published' });
-  let points = 0; try { points = require('./points').forReview(r); } catch { /* points are a bonus */ }
-  return { ...r, points };
+  if (to === 'published' && x.kind !== 'shop' && !x.points_given) {
+    let points = 0; try { points = require('./points').forReview(r); } catch { /* points are a bonus */ }
+    db.reviews.update(x.id, { points_given: points || 0, points_at: Date.now() });
+  }
+  return db.reviews.get(x.id);
+}
+
+/** What the admin sees: the review with its photos (any status) and where it came from. */
+function adminReview(x) {
+  const order = x.order_id ? db.orders.get(x.order_id) : null;
+  return {
+    id: x.id, kind: x.kind || 'product', name: x.name, rating: x.rating, text: x.text, at: x.created_at, status: x.status || 'published',
+    photos: (x.photos || []).map((_, i) => `/api/admin/reviews/${x.id}/photo/${i}`), camera: x.camera || [], reject_reason: x.reject_reason || null,
+    listing_id: x.listing_id || null, seller_id: x.seller_id || null, order_id: x.order_id || null, order_status: order?.status || null,
+    title: x.kind === 'shop' ? (db.sellers.get(x.seller_id)?.shop_name || '') : (db.listings.get(x.listing_id)?.title || ''),
+    moderated_at: x.moderated_at || null, points: x.points_given || 0
+  };
+}
+function adminPhoto(id, n) {
+  const r = db.reviews.get(id);
+  const m = r && /^data:(image\/(?:png|jpeg|webp));base64,(.+)$/.exec((r.photos || [])[Number(n) || 0] || '');
+  return m ? { type: m[1], body: Buffer.from(m[2], 'base64') } : null;
 }
 
 function publicReview(r) { return { id: r.id, name: r.name, rating: r.rating, text: r.text, photos: (r.photos || []).map((_, i) => `/img/r/${r.id}/${i}`), at: r.created_at, verified: true }; }
@@ -222,7 +262,7 @@ function resetRatings() { rcache = null; }
 /** Rating summary per product, for product cards (one pass over all reviews). */
 function ratingMap() {
   const m = new Map();
-  for (const r of db.reviews.all((x) => x.status === 'published')) { const a = m.get(r.listing_id) || { s: 0, n: 0 }; a.s += r.rating; a.n++; m.set(r.listing_id, a); }
+  for (const r of db.reviews.peek((x) => x.status === 'published' && x.kind !== 'shop')) { const a = m.get(r.listing_id) || { s: 0, n: 0 }; a.s += r.rating; a.n++; m.set(r.listing_id, a); }
   return m;
 }
 function reviewPhoto(id, n) {
@@ -296,7 +336,7 @@ function cartReminders(now = Date.now()) {
 
 /** A sample cart reminder to `to` with real products from the shop (for the owner to see the email). */
 function testCartMail(to, lang) {
-  const items = db.listings.all((l) => l.status === 'active' && ((l.images || []).length || (l.own_images || []).length)).sort((a, b) => (b.created_at || 0) - (a.created_at || 0)).slice(0, 3)
+  const items = db.listings.peek((l) => l.status === 'active' && ((l.images || []).length || (l.own_images || []).length)).sort((a, b) => (b.created_at || 0) - (a.created_at || 0)).slice(0, 3)
     .map((l, i) => ({ listing_id: l.id, mp_sku_id: l.skus?.[0]?.mp_sku_id, qty: i === 1 ? 2 : 1, title: l.title }));
   const products = cartProducts({ items }, { lang });
   if (!products.length) throw require('../auth').httpError(409, 'No products with photos to show');
@@ -304,7 +344,7 @@ function testCartMail(to, lang) {
     lines: [`${products.length} item(s) are waiting in your cart:`, 'Prices and stock can change, so complete your order soon.'], button: { text: 'Go to your cart', url: `${base()}/#/cart` }, products });
 }
 
-module.exports = { testCartMail,
+module.exports = { moderate, adminReview, adminPhoto, pointsFor, testCartMail,
   saveCoupon, couponFor, redeem, ensureWelcome, normCode,
   refCode, attachReferrer, payReferrals, referralInfo, REF_REWARD,
   wishlist, save, unsave, isSaved, wishlistAlerts,

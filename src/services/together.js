@@ -12,7 +12,7 @@ const TTL = 7 * 86400e3;
 const PCT = () => Math.min(20, Math.max(0, Number(process.env.BUNDLE_PCT ?? 5)));
 const FLOOR = 1.1;
 const money = (v) => Math.round(Number(v) * 100) / 100;
-const live = (l) => l && l.status === 'active' && (l.skus || []).some((s) => s.stock > 0) && ((l.images || []).length || (l.own_images || []).length);
+const live = (l) => l && l.status === 'active' && !require('./kinanCatalog').hideOriginal(l) && (l.skus || []).some((s) => s.stock > 0) && ((l.images || []).length || (l.own_images || []).length);
 
 /** Products bought in the same paid order as this one, most often first. */
 function fromOrders(id) {
@@ -64,10 +64,10 @@ function forListing(id) {
 }
 
 /** Shop view: the products plus the bundle saving. */
-function view(id) {
+function view(id, country = null) {
   const ids = forListing(id);
   if (!ids.length) return { items: [], pct: PCT() };
-  const items = require('./catalog').many(ids).items;
+  const items = require('./catalog').many(ids, country).items;
   return { items, pct: PCT() };
 }
 
@@ -79,6 +79,8 @@ function discount(lines) {
   for (const ln of lines) {
     const partner = [...inCart].find((other) => other !== ln.listing_id && (forListingCached(other).includes(ln.listing_id)));
     if (!partner) continue;
+    // Kinan's own supplier products are already at the 5%-net all-inclusive price: no room for a bundle discount
+    if (require('./landed').isOwn(db.listings.get(ln.listing_id))) continue;
     const cost = Number(ln.cost_sale) || 0;
     let off = money(ln.price * pct / 100);
     if (cost) off = Math.max(0, Math.min(off, money(ln.price - cost * FLOOR)));

@@ -3,7 +3,7 @@
 /* Partner quotes and orders (Batch 2). PostgreSQL only — see migrations/001_partner_core.sql.
  *
  * POST /quotes   validates destination and basket, prices it from the store's price list, checks the KINAN
- *                contribution target (30% by default) and stores a locked quote with a short expiry. No stock is held.
+ *                contribution target (10% by default, PARTNER_TARGET_MARGIN) and stores a locked quote with a short expiry. No stock is held.
  * POST /orders   needs an Idempotency-Key. One transaction stores: idempotency record → quote check → order (unique
  *                store + external_order_ref) → stock reservations for stock KINAN controls → outbox event → history →
  *                the response. Same key + same body returns the stored answer; same key + another body is 409.

@@ -1,0 +1,5 @@
+arb-dir: lib/l10n
+template-arb-file: ship_en.arb
+output-localization-file: ship_localizations.dart
+output-class: ShipLocalizations
+nullable-getter: false

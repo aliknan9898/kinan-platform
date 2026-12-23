@@ -127,10 +127,18 @@ const NOT_FOR_US = /\b(medical|medicine|pill|supplement|drug|cbd|weight loss|sli
 
 // ---------------- settings & state ----------------
 
+/**
+ * Owner's rule (23 Nov 2026): a product is accepted for any country it reaches within 3 weeks (21 days).
+ * Limits saved before this rule read as 21; a limit the owner sets afterwards (flag delivery_limit_3w) is kept, up to 21.
+ */
+const MAX_DELIVERY_DAYS = 21;
 function deliveryLimit(value, min, updated) {
-  const days = Math.floor(Number(value) || 20);
-  return !updated && days === 15 ? 20 : Math.min(20, Math.max(min, days));
+  if (!updated) return MAX_DELIVERY_DAYS;
+  const days = Math.floor(Number(value) || MAX_DELIVERY_DAYS);
+  return Math.min(MAX_DELIVERY_DAYS, Math.max(min, days));
 }
+/** Owner's rule (23 Nov 2026): demand of at least 99 (CJ: shops listing the product; AliExpress: orders). */
+const MIN_DEMAND = 99;
 
 function prefs() {
   const p = state().prefs || {};
@@ -139,10 +147,10 @@ function prefs() {
     batch: Math.min(1000, Math.max(1, Math.floor(Number(p.batch) || 100))),
     daily: p.daily !== false, per_day: Math.min(1000, Math.max(0, Math.floor(Number(p.per_day ?? 1000)))),
     markup_pct: Math.min(400, Math.max(10, Number(p.markup_pct) || 70)),
-    min_cost: Math.max(0, Number(p.min_cost ?? 2)), max_cost: Math.min(300, Math.max(2, Number(p.max_cost) || 40)),
-    min_listed: Math.max(0, Math.floor(Number(p.min_listed ?? 100))), min_stock: Math.max(1, Math.floor(Number(p.min_stock) || 20)),
-    max_days_eu: deliveryLimit(p.max_days_eu, 2, p.delivery_limit_updated),
-    max_days_gb: deliveryLimit(p.max_days_gb, 2, p.delivery_limit_updated),
+    min_cost: Math.max(0, Number(p.min_cost ?? 2)), max_cost: Math.min(300, Math.max(2, Number(p.max_cost) || 80)),
+    min_listed: p.demand_rule_99 ? Math.max(0, Math.floor(Number(p.min_listed ?? MIN_DEMAND))) : MIN_DEMAND, min_stock: Math.max(1, Math.floor(Number(p.min_stock) || 20)),
+    max_days_eu: deliveryLimit(p.max_days_eu, 2, p.delivery_limit_3w),
+    max_days_gb: deliveryLimit(p.max_days_gb, 2, p.delivery_limit_3w),
     min_quality: Math.min(10, Math.max(1, Math.floor(Number(p.min_quality) || 7))), per_keyword: Math.min(20, Math.max(1, Math.floor(Number(p.per_keyword) || 4))),
     warehouses: (list(p.warehouses).length ? p.warehouses : EUROPE).map((x) => String(x).toUpperCase()).filter((x) => /^[A-Z]{2}$/.test(x) && (EU.has(x) || x === 'GB')),
     // departments added later are switched on even when the owner picked a list before they existed
@@ -154,7 +162,7 @@ function save(patch) { return db.settings.get(SID) ? db.settings.update(SID, typ
 function savePrefs(b = {}) {
   const cur = state().prefs || {};
   const { max_days_eu, max_days_gb } = prefs();
-  const next = { ...cur, max_days_eu, max_days_gb, delivery_limit_updated: true };
+  const next = { ...cur, max_days_eu, max_days_gb, min_listed: prefs().min_listed, delivery_limit_3w: true, demand_rule_99: true };
   for (const k of ['batch', 'per_day', 'markup_pct', 'min_cost', 'max_cost', 'min_listed', 'min_stock', 'max_days_eu', 'max_days_gb', 'min_quality', 'per_keyword']) if (b[k] !== undefined && b[k] !== '') next[k] = Number(b[k]);
   if (b.daily !== undefined) next.daily = Boolean(b.daily);
   if (b.warehouses !== undefined) next.warehouses = (Array.isArray(b.warehouses) ? b.warehouses : String(b.warehouses).split(/[\s,]+/)).filter(Boolean);
@@ -340,7 +348,7 @@ async function run(opts = {}, by = 'admin') {
   const target = Math.min(1000, Math.max(1, Math.floor(Number(opts.count) || p.batch)));
   running = true; stopAsked = false;
   const kinan = require('./buyforme').systemSeller();
-  const have = new Set(db.listings.all((l) => l.source === 'cj').map((l) => l.cj_pid));
+  const have = new Set(db.listings.peek((l) => l.source === 'cj').map((l) => l.cj_pid));
   const s0 = state();
   const triedKey = photosOnly ? 'photos_tried' : 'tried';
   const rulesKey = photosOnly ? 'photos_delivery_rules' : 'delivery_rules';
@@ -402,10 +410,11 @@ async function run(opts = {}, by = 'admin') {
               try { photos = await reviewPhotos(product, p.min_quality, c.pid); }
               catch (e) { photoReviewError = true; throw e; }
             }
+            // Each destination on its own: the product is kept when it reaches the EU or the UK in time; the
+            // per-country eligibility queue (services/eligibility.js) then checks every variant and market.
             eu = await delivery(cj, product, euCountry, p.max_days_eu);
-            if (!eu) throw httpError(422, `no delivery in ${p.max_days_eu} days to ${euCountry}`);
             gb = await delivery(cj, product, 'GB', p.max_days_gb);
-            if (!gb) throw httpError(422, `no UK delivery in ${p.max_days_gb} days`);
+            if (!eu && !gb) throw httpError(422, `no delivery in time to ${euCountry} (${p.max_days_eu} days) or the UK (${p.max_days_gb} days)`);
             return photos;
           } });
           busy = 0;
@@ -516,7 +525,7 @@ function tick() {
 
 function status() {
   const s = state(); const p = prefs();
-  const mine = db.listings.all((l) => l.sourcing);
+  const mine = db.listings.peek((l) => l.sourcing);
   const per = Object.fromEntries(Object.keys(DEPARTMENTS).map((d) => [d, { live: 0, waiting: 0, ebay: 0 }]));
   for (const l of mine) { const x = per[l.sourcing.dept]; if (!x) continue; if (l.status === 'active') x.live++; else if (l.status === 'pending_review') x.waiting++; if (l.ebay?.listing_id) x.ebay++; }
   const run = activeRun || (s.run ? { ...s.run, running: false } : null);
@@ -588,7 +597,7 @@ async function reclassify({ all = true } = {}) {
 }
 
 function publicDepartments() {
-  const live = db.listings.all((l) => l.status === 'active' && l.sourcing && DEPARTMENTS[l.sourcing.dept] && list(l.collections).includes(l.sourcing.dept));
+  const live = db.listings.peek((l) => l.status === 'active' && l.sourcing && DEPARTMENTS[l.sourcing.dept] && list(l.collections).includes(l.sourcing.dept));
   const out = [];
   for (const [id, d] of Object.entries(DEPARTMENTS)) {
     const mine = live.filter((l) => l.sourcing.dept === id);
@@ -601,4 +610,4 @@ function publicDepartments() {
 
 /** The owner's Telegram: every product added in this run (name, department, AI score, delivery, cost → price,
  *  keywords, link), why the others were skipped, and the CJ points left. Split into messages Telegram accepts. */
-module.exports = { deliveryLimit, reviewRejection, delivery, applyPhotos, SCHEMA, reclassify, ruleFor, DEPARTMENTS, prefs, savePrefs, status, start, stop, run, tick, publicDepartments, queue, curate, _running: () => running };
+module.exports = { deliveryLimit, MAX_DELIVERY_DAYS, MIN_DEMAND, reviewRejection, delivery, applyPhotos, SCHEMA, reclassify, ruleFor, DEPARTMENTS, prefs, savePrefs, status, start, stop, run, tick, publicDepartments, queue, curate, _running: () => running };

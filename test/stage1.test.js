@@ -1,6 +1,7 @@
 // Copyright (c) 2026 Ali Almadhoun Mohammed Kinan. All rights reserved.
 // Proprietary and confidential. See LICENSE.
 'use strict';
+process.env.CHARM_PRICES = '0'; // exact-price fixtures below; charm prices have their own tests (charm.test.js)
 /* Kinan points, search by photo, French/German/Italian/Spanish. The AI (Gemini) is mocked. */
 const test = require('node:test');
 const assert = require('node:assert');
@@ -198,8 +199,11 @@ test('shopping assistant, product questions, points for reviews', async () => {
   const growth = require('../src/services/growth');
   const o = db.orders.insert({ buyer_id: buyer.id, status: 'delivered', lines: [{ listing_id: scarf.id, seller_id: seller.id, qty: 1, price: 18 }], subtotal: 18, total: 18 });
   const rv = growth.addReview(db.users.get(buyer.id), o.id, { listing_id: scarf.id, rating: 5, text: 'Lovely', photos: ['data:image/jpeg;base64,/9j/4AAQ'] });
-  assert.strictEqual(rv.points, 100);
-  assert.strictEqual(require('../src/services/points').info(buyer.id).balance, 100);
+  assert.strictEqual(rv.points, 0, 'no points before approval'); assert.strictEqual(rv.points_on_approval, 100);
+  assert.strictEqual(require('../src/services/points').info(buyer.id).balance, 0);
+  growth.moderate(rv.id, { status: 'published' });
+  growth.moderate(rv.id, { status: 'hidden' }); growth.moderate(rv.id, { status: 'published' });
+  assert.strictEqual(require('../src/services/points').info(buyer.id).balance, 100, 'points once, on approval');
 });
 
 test('CJ background work stops at its daily limit and when CJ says the points are gone; orders still go through', async () => {
@@ -297,7 +301,8 @@ test('catalog price filtering and sorting preserve pagination and product detail
     q: 'Browse Price Fixture', sort: 'price_desc', min_price: 10, max_price: 25, limit: 1, offset: 1
   });
   assert.equal(page.total, 2);
-  const { return_policy, safety, ...card } = catalog.buyerListing(selected.id);
+  const { return_policy, safety, photo_inspection_available, ...card } = catalog.buyerListing(selected.id);
+  assert.equal(photo_inspection_available, false);
   assert.deepEqual(page.items, [card]);
 });
 

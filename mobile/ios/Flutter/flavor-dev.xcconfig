@@ -1,0 +1,4 @@
+// iOS flavor "dev" — applied by the Debug-dev / Release-dev / Profile-dev build configurations (see mobile/docs/FLAVORS.md).
+PRODUCT_BUNDLE_IDENTIFIER = shop.kinan.app.dev
+APP_DISPLAY_NAME = KINAN Dev
+FLUTTER_FLAVOR = dev

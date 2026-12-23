@@ -43,15 +43,16 @@ function set(patch = {}, by) {
 /** Public view (no names): what the apps need to show a banner or a maintenance screen. */
 function status() {
   const c = get();
-  return { shop: c.shop, seller: c.seller, checkout: c.checkout, signups: c.signups, message_en: c.message_en, message_ar: c.message_ar, until: c.until, updated_at: c.updated_at || null };
+  return { shop: c.shop, seller: c.seller, checkout: c.checkout, payments_paused: process.env.PAYMENTS_PAUSED === '1', signups: c.signups, message_en: c.message_en, message_ar: c.message_ar, until: c.until, updated_at: c.updated_at || null };
 }
 
 // Paths that always work, whatever the switches say.
 const ALWAYS = [/^\/healthz$/, /^\/admin(\/|$)/, /^\/warehouse(\/|$)/, /^\/api\/admin\//, /^\/api\/warehouse\//, /^\/api\/auth\//, /^\/api\/staff\//,
   /^\/webhooks\//, /^\/oauth\//, /^\/api\/oauth\//, /^\/auth\//, /^\/assets\//, /^\/sw\.js$/, /^\/favicon\.ico$/, /^\/apple-touch-icon\.png$/, /^\/robots\.txt$/,
-  /^\/api\/partner\//, /^\/api\/app-status$/, /^\/api\/config\/public$/, /^\/api\/me$/, /^\/api\/push\//, /^\/api\/presence$/, /^\/brand\//, /^\/img\//, /^\/feeds\//, /^\/sitemap\.xml$/, /^\/llms\.txt$/, /^\/reset$/, /^\/(terms|privacy|legal|imprint|seller-terms|cookies|returns-policy|shipping-policy)(\/|$)/, /^\/legal\//];
+  /^\/api\/partner\//, /^\/api\/app-status$/, /^\/api\/config\/public$/, /^\/api\/me$/, /^\/api\/push\//, /^\/api\/presence$/, /^\/brand\//, /^\/img\//, /^\/feeds\//, /^\/sitemap\.xml$/, /^\/llms\.txt$/, /^\/(reset|delete-account)$/, /^\/api\/buyer\/account\/delete$/, /^\/(terms|privacy|legal|imprint|seller-terms|cookies|returns-policy|shipping-policy)(\/|$)/, /^\/legal\//];
 const isSeller = (p) => /^\/seller(\/|$)/.test(p) || /^\/api\/(seller|cj|banggood)(\/|$)/.test(p);
-const PAY = [/^\/api\/buyer\/checkout$/, /^\/api\/buyer\/orders\/[^/]+\/(demo-pay|card-payment|pay-wallet|pay-shipping-due)$/];
+const PAY = [/^\/api\/buyer\/checkout$/, /^\/api\/buyer\/orders\/[^/]+\/(demo-pay|card-payment|pay-wallet|pay-shipping-due)$/,
+  /^\/api\/ship\/bookings$/, /^\/api\/ship\/bookings\/[^/]+\/demo-pay$/]; // Kinan Ship: a booking starts a card payment
 
 /**
  * Decide whether a request is held back. `who` is called lazily and returns the signed-in user or null.
@@ -80,9 +81,15 @@ const MSG = {
   checkout: 'New orders are paused for a short while. Your bag is saved — please try again soon.',
   signups: 'New accounts are paused for a short while. Please try again soon.'
 };
+// Same texts in Arabic for the apps, which read error_ar when they show Arabic
+const MSG_AR = {
+  maintenance: 'يجري تحديث Kinan. يرجى العودة قريبًا.',
+  checkout: 'الطلبات الجديدة متوقفة لفترة قصيرة. حقيبتك محفوظة — حاول مرة أخرى قريبًا.',
+  signups: 'إنشاء الحسابات الجديدة متوقف لفترة قصيرة. حاول مرة أخرى قريبًا.'
+};
 function refusal(g) {
   const c = get();
-  return { error: (g.kind === 'maintenance' && c.message_en) || MSG[g.kind], error_ar: g.kind === 'maintenance' ? c.message_ar || null : null, maintenance: g.kind === 'maintenance', paused: g.kind, until: c.until || null };
+  return { error: (g.kind === 'maintenance' && c.message_en) || MSG[g.kind], error_ar: (g.kind === 'maintenance' && c.message_ar) || MSG_AR[g.kind] || null, maintenance: g.kind === 'maintenance', paused: g.kind, until: c.until || null };
 }
 
 /** The page people see while an app is in maintenance (no scripts, works without the app's code). */
@@ -92,7 +99,7 @@ function page(app) {
   const until = c.until ? new Date(c.until) : null;
   const when = until ? until.toISOString().slice(0, 16).replace('T', ' ') + ' UTC' : '';
   const seller = app === 'seller';
-  const color = seller ? '#4b319b' : '#036747';
+  const color = seller ? '#48278C' : '#036747';
   const logo = seller ? '/assets/logo-seller.png' : '/assets/logo-main.png';
   return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="robots" content="noindex">
 <title>${seller ? 'KINAN Seller' : 'KINAN.shop'} — back soon</title><link rel="icon" href="/assets/favicon${seller ? '-seller' : ''}-48.png" type="image/png"><link rel="stylesheet" href="/assets/fonts.css">
@@ -104,7 +111,7 @@ img{width:72px;height:72px}h1{font:800 26px/1.2 "Bricolage Grotesque","IBM Plex 
 a{color:var(--c)}</style></head><body><main>
 <img src="${logo}" alt="KINAN" width="72" height="72">
 <h1>We’ll be right back</h1><p>${esc(c.message_en || MSG.maintenance)}</p>
-<hr><div class="ar" lang="ar"><h1>سنعود قريباً</h1><p>${esc(c.message_ar || 'نقوم بتحديث كنان الآن. يُرجى العودة بعد قليل.')}</p></div>
+<hr><div class="ar" lang="ar"><h1>سنعود قريباً</h1><p>${esc(c.message_ar || 'نقوم بتحديث Kinan الآن. يُرجى العودة بعد قليل.')}</p></div>
 ${when ? `<span class="when">Expected back · الموعد المتوقع: <bdi dir="ltr">${esc(when)}</bdi></span>` : ''}
 ${seller ? '' : '<p style="margin-top:16px;font-size:14px">Your orders and payments are safe and keep moving. · طلباتك ومدفوعاتك بأمان وتستمر في المعالجة.</p>'}
 </main></body></html>`;

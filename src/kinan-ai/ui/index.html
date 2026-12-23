@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>KINAN AI</title>
+  <link rel="stylesheet" href="control.css">
+  <script defer src="control.js"></script>
+</head>
+<body>
+  <header><span dir="ltr">KINAN AI</span><h1>معالجة المنتجات</h1></header>
+  <nav aria-label="أقسام لوحة التحكم">
+    <button data-view="overview" aria-current="page">نظرة عامة</button>
+    <button data-view="batches">الدفعات</button>
+    <button data-view="review">مراجعة المنتجات</button>
+    <button data-view="audit">السجل</button>
+    <button data-view="rules">القواعد والمفاتيح</button>
+  </nav>
+  <main>
+    <p id="status" role="status" aria-live="polite"></p>
+    <section id="workspace" aria-label="محتوى اللوحة"></section>
+  </main>
+</body>
+</html>

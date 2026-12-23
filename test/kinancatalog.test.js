@@ -7,7 +7,7 @@ const assert = require('node:assert');
 const os = require('os'); const fs = require('fs'); const path = require('path');
 process.env.DATA_DIR = fs.mkdtempSync(path.join(os.tmpdir(), 'kcat-'));
 Object.assign(process.env, { ADMIN_EMAIL: 'boss@x.com', ADMIN_PASSWORD: 'adminpass1', ADMIN_GOOGLE_EMAILS: 'boss@x.com', KINAN_WHOLESALE_PCT: '10' });
-delete process.env.SELLER_SUPPLIER_IMPORTS;
+process.env.SELLER_SUPPLIER_IMPORTS = '0';
 const auth = require('../src/auth');
 const db = require('../src/db');
 const { server } = require('../src/server');
@@ -62,4 +62,54 @@ test('Kinan catalogue: browse without suppliers, add at own price, Kinan price a
   // price change below the Kinan price is refused
   assert.strictEqual((await api('PATCH', `/api/seller/products/${copy.id}`, { prices: { cj_V1: 9 } }, tok)).status, 400);
   assert.strictEqual((await api('PATCH', `/api/seller/products/${copy.id}`, { prices: { cj_V1: 22 } }, tok)).status, 200);
+
+  // The Kinan original disappears from the storefront and carts while sellers can still import it.
+  assert.equal((await api('GET', `/api/catalog/${src.id}`)).status, 404);
+  assert.equal((await api('GET', `/api/catalog/${copy.id}`)).body.shop.name, 'Lina');
+  assert.equal((await api('GET', `/api/catalog/many?ids=${src.id},${copy.id}`)).body.items.length, 1);
+  assert.equal((await api('POST', '/api/cart/check', { country: 'GB', items: [{ listing_id: src.id, mp_sku_id: 'cj_V1' }] })).body.ok, false);
+
+  const other = await api('POST', '/api/auth/register', { role: 'seller', email: 's2@x.com', password: 'sellerpass2', shop_name: 'Second Shop', accept_terms: true });
+  db.sellers.update(other.body.seller_id || db.sellers.find((s) => s.shop_name === 'Second Shop').id, { status: 'active' });
+  const second = (await api('POST', '/api/auth/login', { email: 's2@x.com', password: 'sellerpass2', app: 'seller' })).body.token;
+  const notice = await api('GET', `/api/seller/kinan-catalog/${copy.id}`, null, second);
+  assert.equal(notice.body.id, src.id);
+  assert.equal(notice.body.retail_price, null);
+  assert.deepEqual(notice.body.competing_offers.map(({ shop_name, price }) => [shop_name, price]), [['Lina', 22]]);
+  const anotherCopy = await api('POST', `/api/seller/kinan-catalog/${src.id}`, { prices: { cj_V1: 27 } }, second);
+  assert.equal(anotherCopy.status, 200, 'the notice does not block the second seller');
+  assert.equal((await api('GET', `/api/catalog/${anotherCopy.body.id}`)).body.shop.name, 'Second Shop');
+
+  const E = require('../src/services/eligibility');
+  const route = E.routeOf(src);
+  E.writeRecord(src.id, 'GB', 'cj_V1', route, { state: 'eligible', max_days: 5, expires_at: Date.now() + 86400e3 });
+  assert.equal(E.variantState(copy, copy.skus[0], 'GB').state, 'eligible');
+  E.writeRecord(copy.id, 'GB', 'cj_V1', route, { state: 'unavailable' });
+  assert.equal(E.variantState(copy, copy.skus[0], 'GB').state, 'unavailable');
+
+  db.listings.update(copy.id, { status: 'paused' });
+  assert.equal((await api('GET', `/api/catalog/${src.id}`)).status, 404);
+  db.sellers.update(anotherCopy.body.seller_id, { status: 'paused' });
+  assert.equal((await api('GET', `/api/catalog/${src.id}`)).status, 200);
+
+});
+
+test('seller catalogue pages and adds never deep-copy the whole Kinan catalogue', (t) => {
+  const catalogue = require('../src/services/kinanCatalog');
+  const kinan = require('../src/services/buyforme').systemSeller();
+  const seller = { id: 'seller_memory_test', status: 'active' };
+  const products = Array.from({ length: 25 }, (_, quality) => db.listings.insert({
+    seller_id: kinan.id, source: 'cj', status: 'active', title: `Travel Mug ${quality}`,
+    collections: ['travel'], keywords: ['thermal'], sourcing: { quality },
+    skus: [{ mp_sku_id: 'mug', cost_sale: 4, price: 12, stock: 5 }]
+  }));
+  t.mock.method(db.listings, 'all', () => assert.fail('must not deep-copy the catalogue'));
+  const first = catalogue.browse(seller, { q: 'travel thermal', dept: 'travel' });
+  const second = catalogue.browse(seller, { q: 'travel thermal', dept: 'travel', page: 2 });
+  assert.strictEqual(first.total, 25);
+  assert.strictEqual(first.items.length, 24);
+  assert.strictEqual(first.items[0].id, products[24].id);
+  assert.deepStrictEqual(second.items.map(({ id }) => id), [products[0].id]);
+  db.listings.update(products[0].id, { status: 'paused' });
+  assert.throws(() => catalogue.add(seller, products[0].id), /not in the Kinan catalogue/);
 });
