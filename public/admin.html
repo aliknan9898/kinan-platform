@@ -234,7 +234,13 @@
   .apps { position:relative; } .apps summary { list-style:none; cursor:pointer; } .apps summary::-webkit-details-marker { display:none; }
   .appsmenu { position:absolute; inset-inline-end:0; top:calc(100% + 6px); z-index:30; min-width:190px; background:var(--card); color:var(--ink); border:1px solid var(--line); border-radius:12px; padding:6px; display:grid; box-shadow:0 8px 24px rgba(0,0,0,.16); }
   .appsmenu a { padding:9px 12px; border-radius:8px; text-decoration:none; color:inherit; } .appsmenu a:hover { background:var(--chip); }
-  @media (max-width:760px) { .hdr-email { display:none; } .appsmenu { inset-inline:0 auto; } } /* phones: the buttons start at the edge, so the menu opens inwards */
+  .acct { position:relative; } .acct summary { list-style:none; cursor:pointer; border-radius:50%; } .acct summary::-webkit-details-marker { display:none; }
+  .acct-face { display:grid; place-items:center; width:44px; height:44px; flex:none; border-radius:50%; overflow:hidden; background:#febd02; color:#182a24; font-size:18px; font-weight:700; } .acct-face img { width:100%; height:100%; object-fit:cover; }
+  .acct-menu { position:absolute; inset-inline-end:0; top:calc(100% + 8px); z-index:40; width:min(280px, calc(100vw - 24px)); background:var(--card); color:var(--ink); border:1px solid var(--line); border-radius:12px; padding:6px; display:grid; box-shadow:0 8px 24px rgba(0,0,0,.16); }
+  .acct-who { display:flex; align-items:center; gap:10px; padding:10px; margin-bottom:6px; border-bottom:1px solid var(--line); } .acct-who > div { min-width:0; display:grid; } .acct-who b, .acct-who small { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; text-align:start; } .acct-who small { color:var(--muted); } .acct-who small[dir="ltr"] { justify-self:start; max-width:100%; }
+  #app > header .acct-menu button { display:flex; align-items:center; gap:8px; width:100%; min-height:44px; padding:9px 12px; border:0; border-radius:8px; background:none; color:inherit; font:inherit; text-align:start; cursor:pointer; } #app > header .acct-menu button[hidden] { display:none; }
+  #app > header .acct-menu button:hover { background:var(--chip); } #app > header .acct-menu :focus-visible { outline-color:var(--accent); } #app > header .acct-menu .acct-out { color:var(--bad); border-top:1px solid var(--line); border-radius:0 0 8px 8px; } .acct-menu .err { margin:0; padding-inline:12px; } .acct-menu .err:empty { display:none; }
+  @media (max-width:760px) { .acct { margin-inline-start:auto; } .appsmenu { inset-inline:0 auto; } } /* phones: the buttons start at the edge, so the menu opens inwards */
   .ctl { display:grid; grid-template-columns:repeat(auto-fit, minmax(240px, 1fr)); gap:12px; }
   .ctl .sw { background:var(--card); border:1px solid var(--line); border-radius:14px; padding:16px; display:grid; gap:10px; align-content:start; }
   .ctl .sw.off { border-color:#f59e0b; box-shadow:inset 4px 0 0 #f59e0b; }
@@ -534,7 +540,7 @@ function boot(user) {
   TABS = ALL_TABS.filter(([id, , r]) => can(r) || (me?.role === 'operator' && (me.access_tabs || []).includes(id)));
   tab = hashSection() || (sectionLabel(tab) ? tab : TABS[0][0]);
   $('#app').innerHTML = `<header><a class="brand" href="/admin"><img class="brand-mark" src="/assets/logo-admin.png" width="32" height="32" alt=""><span dir="ltr">KINAN</span><small>${user.role === 'admin' ? 'Admin' : esc(user.role.charAt(0).toUpperCase() + user.role.slice(1))}</small></a>
-      <div class="row hdr-actions"><span id="ctlchip"></span><details class="apps"><summary class="btn ghost">Apps</summary><div class="appsmenu"><a href="/shop" target="_blank" rel="noopener">Kinan Shop</a><a href="/reels" target="_blank" rel="noopener">KINAN Reels</a><a href="/ship" target="_blank" rel="noopener">Kinan Ship</a>${user.role === 'operator' ? '' : '<a href="/seller" target="_blank" rel="noopener">Seller Center</a><a href="/warehouse">Warehouse</a>'}<a href="/catalogue" target="_blank" rel="noopener">Catalogue</a><a href="/download/admin">Install app</a></div></details>${user.role === 'admin' ? '<div class="bell" id="bell"></div>' : ''}<span class="muted hdr-email">${esc(user.email)}</span><button class="btn ghost" id="lo">Sign out</button></div></header>
+      <div class="row hdr-actions"><span id="ctlchip"></span><details class="apps"><summary class="btn ghost">Apps</summary><div class="appsmenu"><a href="/shop" target="_blank" rel="noopener">Kinan Shop</a><a href="/reels" target="_blank" rel="noopener">KINAN Reels</a><a href="/ship" target="_blank" rel="noopener">Kinan Ship</a>${user.role === 'operator' ? '' : '<a href="/seller" target="_blank" rel="noopener">Seller Center</a><a href="/warehouse">Warehouse</a>'}<a href="/catalogue" target="_blank" rel="noopener">Catalogue</a><a href="/download/admin">Install app</a></div></details>${user.role === 'admin' ? '<div class="bell" id="bell"></div>' : ''}${accountMenu(user)}</div></header>
     <div class="admin-shell">
       <div class="admin-menu"><button type="button" class="btn ghost admin-menu-toggle" id="menutoggle" aria-controls="admin-navigation" aria-expanded="false">Sections</button>
         <div class="admin-navigation" id="admin-navigation">
@@ -562,6 +568,7 @@ function boot(user) {
     heartbeat();
     heartbeatTimer = setInterval(heartbeat, 25_000);
   }
+  wireAccount();
   $('#lo').onclick = async () => { clearInterval(heartbeatTimer); await api('/api/auth/logout', 'POST'); adminHeaderObserver?.disconnect(); showLogin(); };
   const toggle = $('#menutoggle');
   const setMenu = (open) => {
@@ -696,6 +703,54 @@ async function bell() {
   bellTimer = setInterval(draw, 60e3);
   window.__bell = draw;
 }
+
+/** The signed-in person: a round photo (or their initial) that opens the account menu. */
+function accountMenu(user) {
+  const name = user.name || user.email.split('@')[0];
+  const face = `<span class="acct-face" data-face data-no-tr>${esc([...name][0].toUpperCase())}</span>`;
+  const role = user.owner ? 'Owner' : user.role === 'admin' ? 'Admin' : user.role.charAt(0).toUpperCase() + user.role.slice(1).replace('_', ' ');
+  return `<details class="acct" id="acct"><summary aria-label="${esc(KinanLang.t('Account'))}: ${esc(name)}">${face}</summary><div class="acct-menu">
+    <div class="acct-who">${face}<div><b data-no-tr><bdi>${esc(name)}</bdi></b><small data-no-tr dir="ltr">${esc(user.email)}</small><small>${esc(role)}</small></div></div>
+    <button type="button" data-acct="photo">Change profile photo</button><button type="button" data-acct="nophoto" hidden>Remove photo</button>
+    <input type="file" id="acctfile" accept="image/*" hidden><p class="err" id="accterr" role="alert"></p>
+    ${sectionLabel('settings') ? '<button type="button" data-acct="settings">Settings</button>' : ''}
+    <button type="button" class="acct-out" id="lo">Sign out</button></div></details>`;
+}
+/** A chosen picture as a small square JPEG. */
+async function squarePhoto(file) {
+  const url = URL.createObjectURL(file);
+  try {
+    const img = new Image(); img.src = url; await img.decode();
+    const side = Math.min(img.naturalWidth, img.naturalHeight); const c = document.createElement('canvas'); c.width = c.height = 256;
+    const g = c.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, 256, 256);
+    g.drawImage(img, (img.naturalWidth - side) / 2, (img.naturalHeight - side) / 2, side, side, 0, 0, 256, 256);
+    return c.toDataURL('image/jpeg', 0.85);
+  } catch { throw new Error(KinanLang.t('Choose a PNG, JPEG or WebP photo')); } finally { URL.revokeObjectURL(url); }
+}
+function wireAccount() {
+  const box = $('#acct'); const initial = box.querySelector('[data-face]').textContent; const err = $('#accterr'); const file = $('#acctfile');
+  const paint = ({ photo }) => {
+    box.querySelectorAll('[data-face]').forEach((el) => {
+      if (!photo) { el.textContent = initial; return; }
+      const img = new Image(); img.alt = ''; img.src = photo; el.replaceChildren(img);
+    });
+    box.querySelector('[data-acct="nophoto"]').hidden = !photo;
+  };
+  const save = async (make) => {
+    err.textContent = '';
+    try { paint(await api('/api/me/photo', 'POST', { photo: await make() })); } catch (e) { err.textContent = e.message; }
+  };
+  api('/api/me/photo').then(paint).catch(() => {}); // without a photo the initial stays
+  file.onchange = () => { const f = file.files[0]; file.value = ''; if (f) save(() => squarePhoto(f)); };
+  box.addEventListener('click', (e) => {
+    const act = e.target.closest('[data-acct]')?.dataset.acct;
+    if (act === 'photo') file.click();
+    else if (act === 'nophoto') save(() => null);
+    else if (act === 'settings') { box.open = false; openSection('settings'); }
+  });
+}
+document.addEventListener('click', (e) => { const d = $('#acct'); if (d?.open && !d.contains(e.target)) d.open = false; });
+document.addEventListener('keydown', (e) => { const d = $('#acct'); if (e.key === 'Escape' && d?.open) { d.open = false; d.querySelector('summary').focus(); } });
 
 function openSection(section, businessTab, updateUrl = true) {
   if (!TABS.some(([key]) => key === section)) return;

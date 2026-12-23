@@ -73,6 +73,7 @@
     'Delivery is managed per country': 'يُدار التوصيل حسب الدولة.',
     'Delivery audit is already active': 'تدقيق التوصيل قيد التشغيل بالفعل.',
     'English name': 'الاسم بالإنجليزية', 'Saved.': 'تم الحفظ.',
+    'Change profile photo': 'تغيير صورة الحساب', 'Choose a PNG, JPEG or WebP photo': 'اختر صورة بصيغة PNG أو JPEG أو WebP.', 'The photo is too large': 'الصورة كبيرة جدًا.', 'Owner': 'المالك', 'Ly staff': 'موظف ليبيا',
     'Coverage & shipping': 'التغطية والشحن', 'Payments & settlement': 'المدفوعات والتسوية',
     'Libya warehouses': 'مستودعات ليبيا', 'Shipping companies': 'شركات الشحن', 'Shipping company': 'شركة الشحن', 'Not chosen': 'لم تُحدَّد',
     'Warehouse name': 'اسم المستودع', 'Warehouse inside Libya': 'مستودع داخل ليبيا', 'Collection warehouse abroad': 'مستودع تجميع خارج ليبيا',
