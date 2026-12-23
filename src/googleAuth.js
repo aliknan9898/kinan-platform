@@ -28,9 +28,15 @@ const APPS = {
   // The Admin app: the same rule as the admin dashboard (only the owner's allowlisted Google addresses; employees sign
   // in with email and password), the session handed to the app like Ship / Seller.
   admin_app: { role: 'admin', home: 'kinanadmin://signin', handoff: true, admin: true },
+  // The Warehouse app: Google is for the owner's allowlisted addresses, like the Admin app; staff use a password.
+  warehouse_app: { role: 'admin', home: 'kinanwarehouse://signin', handoff: true, admin: true },
+  // The Reels app: customers, the same account as Kinan Shop.
+  reels_app: { role: 'buyer', home: 'kinanreels://signin', handoff: true },
 };
 /** Where an app's sign-in ends (also for errors before Google): the page, or the app's link. */
 const homeFor = (app) => (APPS[app] ? APPS[app].home : '/');
+/** The one list of places that can start this sign-in; /auth/google sends anything else to the shop. */
+const knownApp = (app) => Object.hasOwn(APPS, String(app));
 const HANDOFF_TTL = 2 * 60e3;
 const CHALLENGE = /^[A-Za-z0-9_-]{43}$/; // base64url SHA-256, RFC 7636
 const VERIFIER = /^[A-Za-z0-9._~-]{43,128}$/;
@@ -105,7 +111,7 @@ function accountFor(claims, app, lang) {
   }
   if (APPS[app].signInOnly) throw httpError(403, 'This email has no seller account yet — tap “Open a shop”');
   const name = String(claims.name || claims.given_name || email.split('@')[0]).slice(0, 80);
-  u = db.users.insert({ email, name, role, status: 'active', pass: null, google_sub: claims.sub, avatar: avatarUrl(claims.picture), lang: lang || (/^ar/i.test(String(claims.locale || '')) ? 'ar' : null), ...(app === 'shop' ? { terms: require('./services/identity').consent('google') } : {}) });
+  u = db.users.insert({ email, name, role, status: 'active', pass: null, google_sub: claims.sub, avatar: avatarUrl(claims.picture), lang: lang || (/^ar/i.test(String(claims.locale || '')) ? 'ar' : null), ...(['shop', 'reels_app'].includes(app) ? { terms: require('./services/identity').consent('google') } : {}) });
   if (role === 'seller') {
     const seller = db.sellers.insert({
       user_id: u.id, shop_name: `${String(claims.given_name || name).slice(0, 60)}'s Shop`,
@@ -165,4 +171,4 @@ function handoff({ code, verifier } = {}) {
   return createSession(u, st.lang);
 }
 
-module.exports = { enabled, homeFor, authorizeUrl, callback, handoff, safeNext, _upsertUser: upsertUser };
+module.exports = { enabled, knownApp, homeFor, authorizeUrl, callback, handoff, safeNext, _upsertUser: upsertUser };

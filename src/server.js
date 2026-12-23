@@ -2278,7 +2278,7 @@ const server = http.createServer(async (req, res) => {
       } catch (e) { return send(res, e.status || 400, { error: e.message }); }
     }
     if (p === '/auth/google' && req.method === 'GET') {
-      const app = ['seller', 'admin', 'ship', 'seller_app', 'libya'].includes(url.searchParams.get('app')) ? url.searchParams.get('app') : 'shop';
+      const app = google.knownApp(url.searchParams.get('app')) ? url.searchParams.get('app') : 'shop';
       try { res.writeHead(302, { Location: google.authorizeUrl(app, url.searchParams.get('next'), url.searchParams.get('lang') || reqLang(req), url.searchParams.get('challenge')), 'Cache-Control': 'no-store' }); }
       catch (e) { res.writeHead(302, { Location: `${google.homeFor(app)}?login_error=${encodeURIComponent(e.message)}` }); }
       return res.end();
