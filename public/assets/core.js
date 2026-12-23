@@ -561,6 +561,20 @@ window.addEventListener('hashchange', () => {
   if (displayedPage?.hash !== shopHash()) void route();
 });
 
+/**
+ * Copies text; true when it worked. The selection way comes first, inside the tap itself: browsers opened from a mail app
+ * often refuse navigator.clipboard, and a refused promise uses up the tap on iPhone.
+ */
+async function copyText(text) {
+  const back = document.activeElement; const ta = document.createElement('textarea');
+  ta.value = text; ta.readOnly = true; ta.style.cssText = 'position:fixed;top:0;left:0;width:1px;height:1px;opacity:0;font-size:16px';
+  document.body.append(ta); ta.focus({ preventScroll: true }); ta.setSelectionRange(0, text.length);
+  let ok = false; try { ok = document.execCommand('copy'); } catch { /* not supported */ }
+  ta.remove(); back?.focus?.({ preventScroll: true });
+  if (ok) return true;
+  try { await navigator.clipboard.writeText(text); return true; } catch { return false; }
+}
+
 function requireBuyer(next) {
   if (me && me.role === 'buyer') return true;
   location.hash = `#/signin/${encodeURIComponent(next || location.hash.slice(1))}`;

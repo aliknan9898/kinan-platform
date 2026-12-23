@@ -101,3 +101,11 @@ test('admin: only staff see or change it; off or at the limit no code is sent, a
   assert.strictEqual((await api('PUT', U, { enabled: false, max_discount: null }, boss)).body.max_discount, null); assert.strictEqual((await join('off@x.com')).code, undefined);
   assert.strictEqual((await tryCode(last, last.code, 100)).body.discount, 50);
 });
+
+test('copying works in browsers opened from a mail app: by selection first, the clipboard permission only after it', () => {
+  const read = (p) => fs.readFileSync(path.join(__dirname, '..', 'public/assets', p), 'utf8');
+  const fn = read('core.js').match(/async function copyText\(text\) \{[\s\S]*?\n\}/)[0];
+  assert.ok(fn.indexOf("execCommand('copy')") > 0 && fn.indexOf("execCommand('copy')") < fn.indexOf('navigator.clipboard'));
+  assert.ok(!fn.slice(0, fn.indexOf("execCommand('copy')")).includes('await'), 'still inside the tap');
+  assert.doesNotMatch(read('route-account.js'), /await navigator\.clipboard/, 'every copy button of the account uses it');
+});

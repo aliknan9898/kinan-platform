@@ -73,7 +73,7 @@ async function paintKinanId() {
     <a class="acrow" href="/api/buyer/welcome-letter" target="_blank" rel="noopener"><span class="acticon">📄</span><span><b>${t('Your welcome letter')}</b><div class="muted small">${t('Stamped PDF')}</div></span><span class="muted flip-rtl">›</span></a>
     <div><b>${t('Your warehouse addresses')}</b><div class="muted small">${t(d.warehouses.length ? 'Write to support before you send your first parcel, so we can confirm the service and the fees.' : 'No warehouse is open for customer parcels yet. We will email you the addresses.')}</div></div>
     ${d.warehouses.map((w) => `<div class="panel flat stack" style="gap:8px"><b>${esc(w.name)}</b><bdi dir="ltr" translate="no" style="white-space:pre-line;overflow-wrap:anywhere;text-align:start">${esc(text(w))}</bdi><button type="button" class="btn sm ghost" data-copy="${esc(text(w))}">${t('Copy address')}</button></div>`).join('')}`;
-  el.querySelectorAll('[data-copy]').forEach((b) => b.onclick = async () => { try { await navigator.clipboard.writeText(b.dataset.copy); toast('Copied'); } catch { toast('Could not copy'); } });
+  el.querySelectorAll('[data-copy]').forEach((b) => b.onclick = async () => { toast(await copyText(b.dataset.copy) ? 'Copied' : 'Could not copy'); });
 }
 
 /** Where a discount code is pasted once: it is kept on the account and checkout applies it. */
@@ -98,11 +98,21 @@ function codePage(code) {
   const t = (s) => KinanLang.t(s); const c = String(code).toUpperCase();
   $('#view').innerHTML = `<div class="stack" style="max-width:460px;margin:24px auto"><div class="panel stack" style="text-align:center;gap:14px">
     <h1 style="margin:0;font-size:22px">${t('Your discount code')}</h1>
-    <b dir="ltr" translate="no" style="font-size:26px;letter-spacing:1px;padding:14px;border:2px dashed currentColor;border-radius:12px;overflow-wrap:anywhere;user-select:all;-webkit-user-select:all">${esc(c)}</b>
+    <b dir="ltr" translate="no" id="codetext" style="font-size:26px;letter-spacing:1px;padding:14px;border:2px dashed currentColor;border-radius:12px;overflow-wrap:anywhere;user-select:all;-webkit-user-select:all">${esc(c)}</b>
     <button type="button" class="btn" id="codecopy">${t('Copy the code')}</button>
-    <p class="muted small" style="margin:0">${t('Then paste it in your account. It is applied by itself at checkout.')}</p>
-    <a class="btn ghost" href="#/account">${t('Open my account')}</a></div></div>`;
-  $('#codecopy').onclick = async (e) => { try { await navigator.clipboard.writeText(c); e.target.textContent = `✓ ${t('Copied')}`; } catch { toast(t('Could not copy')); } };
+    <p class="muted small" style="margin:0">${t('Or add it to your account with one tap. It is applied by itself at checkout.')}</p>
+    <button type="button" class="btn ghost" id="codeadd">${t('Add it to my account')}</button><div class="small" id="codemsg" role="alert"></div></div></div>`;
+  const btn = $('#codecopy'); const done = () => { if (btn.isConnected) btn.textContent = `✓ ${t('Copied')}`; };
+  btn.onclick = async () => {
+    if (await copyText(c)) { done(); return; }
+    getSelection().selectAllChildren($('#codetext')); $('#codemsg').textContent = t('Press and hold the code, then choose Copy');
+  };
+  navigator.clipboard?.writeText(c).then(done, () => {}); // some browsers allow it at once: then the tap in the email was enough
+  $('#codeadd').onclick = async (e) => {
+    if (!requireBuyer(`/code/${c}`)) return;
+    e.target.disabled = true;
+    try { await api('/api/buyer/my-code', 'PUT', { code: c }); toast(t('Code added to your account')); location.hash = '#/account'; } catch (err) { $('#codemsg').innerHTML = `<span class="error">${esc(t(err.message))}</span>`; e.target.disabled = false; }
+  };
 }
 
 function account(openSection = '') {
@@ -340,8 +350,8 @@ async function pointsPage() {
       <div class="panel"><h3 style="margin-bottom:6px">History</h3>${d.log.length ? d.log.map((e) => `<div class="orderrow"><div><b>${esc(e.reason)}</b><div class="muted">${date(e.at)}</div></div><b class="amt ${e.pts > 0 ? 'pos' : 'neg'}">${e.pts > 0 ? '+' : ''}${e.pts.toLocaleString()}</b></div>`).join('') : '<p class="muted">Your points appear here when your first order is delivered.</p>'}</div>
     </div>`;
   const f = $('#redeemf');
-  f.onsubmit = async (e) => { e.preventDefault(); try { const r = await api('/api/buyer/points/redeem', 'POST', { points: Number(f.points.value) }); toast(`Your code ${r.code} — ${money(r.value, d.currency)} off`); try { await navigator.clipboard.writeText(r.code); } catch { /* ignore */ } pointsPage(); } catch (err) { toast(err.message); } };
-  $$('[data-copy]').forEach((b) => b.onclick = async () => { try { await navigator.clipboard.writeText(b.dataset.copy); toast('Code copied — use it at checkout'); } catch { toast(b.dataset.copy); } });
+  f.onsubmit = async (e) => { e.preventDefault(); try { const r = await api('/api/buyer/points/redeem', 'POST', { points: Number(f.points.value) }); toast(`Your code ${r.code} — ${money(r.value, d.currency)} off`); await copyText(r.code); pointsPage(); } catch (err) { toast(err.message); } };
+  $$('[data-copy]').forEach((b) => b.onclick = async () => { if (await copyText(b.dataset.copy)) toast('Code copied — use it at checkout'); else { toast(b.dataset.copy); } });
 }
 
 async function walletPage() {
