@@ -62,3 +62,6 @@ Stabilize the existing marketplace before adding major features. Preserve custom
 
 ## Do not claim
 Do not claim that GitHub CI success proves production readiness, that all integrations are live, or that any performance optimization improved live `kinan.shop` before measured deployment.
+
+## Product imports
+Engine, category shops, live admin console, settings and unverified supplier calls: `docs/IMPORT_ENGINE.md`.

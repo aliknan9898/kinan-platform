@@ -27,9 +27,9 @@ test('company shops: create, PDF, first sign-in, fill', async (t) => {
 
   const made = await api('POST', '/api/admin/brand-shops', {}, owner);
   assert.strictEqual(made.status, 200, JSON.stringify(made.body));
-  assert.strictEqual(made.body.created, 10); assert.ok(made.body.pdf);
+  assert.strictEqual(made.body.created, B.SHOPS.length); assert.ok(made.body.pdf);
   assert.ok(!JSON.stringify(made.body.shops).includes('password'), 'passwords only inside the PDF');
-  // the PDF holds the ten usernames and passwords
+  // the PDF holds the usernames and passwords
   const pdfFile = path.join(process.env.DATA_DIR, 'logins.pdf'); fs.writeFileSync(pdfFile, Buffer.from(made.body.pdf, 'base64'));
   let text = null; try { text = execFileSync('pdftotext', ['-layout', pdfFile, '-'], { encoding: 'utf8' }); } catch { /* no pdftotext */ }
   if (text) { assert.ok(text.includes('casanova@kinan.shop') && text.includes('urbanthread@kinan.shop')); }
@@ -39,7 +39,7 @@ test('company shops: create, PDF, first sign-in, fill', async (t) => {
   assert.ok(u.pass.startsWith('scrypt$') && u.must_change_password === true);
   const again = await api('POST', '/api/admin/brand-shops', {}, owner);
   assert.strictEqual(again.body.created, 0); assert.ok(!again.body.pdf);
-  assert.strictEqual(db.sellers.all((s) => s.brand_slug).length, 10);
+  assert.strictEqual(db.sellers.all((s) => s.brand_slug).length, B.SHOPS.length);
 
   const exactMatch = await api('GET', '/api/shops?q=LiTTLe%20nEST');
   assert.deepStrictEqual(exactMatch.body, [{
@@ -101,7 +101,7 @@ test('company shops: create, PDF, first sign-in, fill', async (t) => {
     db.sellers.update(seller.id, { status: 'pending', company_approval: null });
   });
   const activation = await api('POST', '/api/admin/brand-shops', { activate: true }, owner);
-  assert.strictEqual(activation.body.activated, 10);
+  assert.strictEqual(activation.body.activated, B.SHOPS.length);
   assert.strictEqual((await api('POST', '/api/admin/brand-shops', { activate: true }, owner)).body.activated, 0);
   require('../src/services/kyc').enforce();
   assert.strictEqual(db.sellers.get(shop.id).status, 'active');
