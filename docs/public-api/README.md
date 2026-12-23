@@ -1,5 +1,7 @@
 # KINAN Public & Partner API v1
 
+Illustrated guide: [Arabic](kinan-api-guide-ar.pdf) · [English](kinan-api-guide-en.pdf) (rebuilt with `scripts/api-guide.js`).
+
 Interactive reference: `/api/docs` (Swagger UI) · machine-readable: `/api/v1/openapi.json` (OpenAPI 3.0, generated from the route table) · admin: **Admin → API Control Center**.
 
 ## Switch it on
