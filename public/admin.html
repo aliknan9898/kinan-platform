@@ -67,6 +67,32 @@
   .admin-content h1 { font-size:clamp(23px,3vw,32px); line-height:1.2; margin:0; }
   .admin-section { color:var(--muted); font-size:13px; }
   .admin-quick { margin-bottom:16px; }
+  .admin-quick[hidden], .admin-section:empty { display:none; }
+  .admin-settings-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(345px,100%),1fr)); gap:16px; align-items:start; }
+  .admin-settings-grid .card { min-width:0; margin:0; }
+  .admin-settings-grid #sfc-result:not(:empty) { margin-top:14px; font-size:14px; }
+  #sfc-result > div { padding-block:5px; border-block-end:1px solid var(--line); }
+  .summary-label { font-size:18px; margin:16px 0 10px; }
+  .admin-menu .nav-group summary { padding-block:12px; }
+  .admin-menu .nav-items { padding-inline-start:10px; border-inline-start:1px solid var(--line); margin-inline-start:12px; }
+  .admin-menu .nav-group[open] summary { color:var(--accent); }
+  .admin-menu .nav-items button { min-height:40px; }
+  .admin-menu .nav-items button.on { background:var(--chip); box-shadow:none; border-inline-start:3px solid var(--accent); }
+  .admin-menu :focus-visible, .admin-content button:focus-visible { outline:2px solid var(--accent); outline-offset:2px; }
+  .admin-content .admin-quick .btn { background:var(--card); justify-content:center; border-color:var(--line); }
+  .admin-content .admin-quick .btn:hover { color:var(--accent); border-color:var(--accent); }
+  .admin-content .today { grid-template-columns:repeat(auto-fit,minmax(min(190px,100%),1fr)); }
+  .admin-content .today .tday { box-shadow:none; border-inline-start-width:4px; gap:5px; min-width:0; }
+  .admin-content .today .tday:not(.bad,.ok,.warn) { border-inline-start-color:var(--accent); }
+  .admin-content .overview-data .kpis { grid-template-columns:repeat(auto-fit,minmax(min(145px,100%),1fr)); margin-bottom:16px; }
+  .admin-content .overview-data .kpi { min-width:0; overflow-wrap:anywhere; }
+  @media(max-width:640px) {
+    .admin-content .today, .admin-content .admin-quick, .admin-content .overview-data .kpis { grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px; }
+    .admin-content .admin-quick .btn { padding:8px; font-size:13px; }
+    .admin-content .today .tday { padding:10px; }
+    .admin-content .overview-data .kpi:first-child { grid-column:1/-1; }
+    .admin-menu .nav-items button { min-height:44px; }
+  }
   .admin-quick button[aria-current="page"] { color:var(--accent); border-color:var(--accent); }
   .admin-shell main { max-width:none; padding:0; align-content:start; }
   .ly-workspace { display:grid; gap:16px; }
@@ -106,7 +132,10 @@
     table.mail-table thead { display:none; } table.mail-table tr { display:grid; gap:6px; padding:12px 0; border-bottom:1px solid var(--line); } table.mail-table td { border:0; padding:0; } /* addresses stack as cards on phones: actions stay in view */
     .admin-content { padding:14px; }
     .admin-menu { position:static; height:auto; max-height:none; border-inline-end:0; border-bottom:1px solid var(--line); }
-    .admin-menu-toggle { display:block; margin:9px 14px; }
+    .admin-menu-toggle { display:flex; align-items:center; justify-content:space-between; margin:8px 14px; width:calc(100% - 28px); min-height:42px; }
+    .admin-menu-toggle::after { content:""; width:8px; height:8px; border-inline-end:2px solid; border-bottom:2px solid; transform:rotate(45deg); }
+    [dir=rtl] .admin-menu-toggle::after { transform:rotate(-45deg); }
+    .admin-menu-toggle[aria-expanded=true]::after { scale:1 -1; }
     .admin-navigation { display:none; }
     .admin-menu.menu-open .admin-navigation { display:block; max-height:55dvh; overflow:auto; }
     .admin-menu nav { grid-template-columns:repeat(auto-fit,minmax(min(170px,100%),1fr)); }
@@ -403,14 +432,24 @@ const smartImportTab = (source) => 'smart-import-' + source;
 const smartImportTabs = ALL_TABS.map(([id]) => id).filter((id) => id.startsWith('smart-import-'));
 // Sidebar: operational domains, most-used first. Every section appears in exactly one group.
 const NAV_GROUPS = [
-  ['Overview',['overview','notifications','tasks','exceptions','team-orders']],
-  ['Orders & Fulfillment',['orders','returns','requests','shipping','kinan-ship','countries','delivery-audit','libya']],
-  ['Products & Catalog',['platforms','listings','reels','imports','ai-tools','cj','smart-import', ...smartImportTabs]],
-  ['Sales & Finance',['pricing','payouts','reports','deals','coupons','kinan','ebay','advertising','partners']],
-  ['Customers & Sellers',['users','sellers','reviews','mail']],
-  ['Settings & System',['settings','control','mobileHome','system-health','connections','backup','tools','team','activity']]
+  ['Overview',['overview','tasks','notifications','team-orders']],
+  ['Orders & Fulfillment',['orders','exceptions','returns','requests','shipping','kinan-ship','delivery-audit','countries','libya']],
+  ['Products & Catalog',['listings','platforms','imports','smart-import', ...smartImportTabs, 'cj','ai-tools','reels']],
+  ['Sales & Finance',['reports','payouts','pricing','deals','coupons','advertising','ebay','partners','kinan']],
+  ['Customers & Sellers',['mail','users','sellers','reviews']],
+  ['Settings & System',['settings','team','activity','control','system-health','connections','backup','mobileHome','tools']]
 ];
-const QUICK_SECTIONS = ['notifications','tasks','orders','exceptions','platforms','team-orders','mail','libya'];
+const QUICK_SECTIONS = {
+  admin: ['shipping','platforms','mail','reports'],
+  finance: ['payouts','reports','users','libya'],
+  support: ['requests','returns','users','reviews'],
+  procurement: ['requests','platforms','imports','libya']
+};
+function quickSections() {
+  const preferred = QUICK_SECTIONS[me?.role] || [];
+  const visible = new Set([...preferred, 'mail','returns','requests','libya','connections']);
+  return [...visible].filter(sectionLabel).slice(0, 4);
+}
 const NAV_KEYWORDS = { reels:'video videos feed short clips tiktok مقاطع فيديو ريلز', deals:'offers sale campaign discount christmas عروض تخفيضات خصم حملة', pricing:'price costs margin customs تسعير أسعار جمارك', platforms:'products inventory منتجات مخزون', listings:'approval مراجعة منتجات', orders:'sales checkout طلبات', shipping:'warehouse tracking شحن تتبع مستودع', 'kinan-ship':'carriers parcel broker profit Kinan شحن شركات طرود ربح', imports:'activity sync استيراد', connections:'instagram ebay social تكاملات ربط', libya:'LY ليبيا', settings:'language arabic english theme dark light telegram لغة عربي انجليزي مظهر داكن فاتح تلغرام', notifications:'alerts bell تنبيهات إشعارات', tasks:'todo queue مهام', payouts:'payments finance مال سحب', mail:'support بريد دعم' };
 const sectionLabel = (id) => TABS.find(([key]) => key === id)?.[1];
 const activeGroup = () => NAV_GROUPS.find(([, ids]) => ids.includes(tab))?.[0] || '';
@@ -505,7 +544,7 @@ function boot(user) {
       </div>
       <div class="admin-content">
         <div class="admin-heading"><span class="admin-section" id="viewgroup"></span><h1 id="viewtitle" tabindex="-1"></h1></div>
-        <div class="admin-quick" id="adminquick" role="group" aria-label="Quick access">${QUICK_SECTIONS.filter(sectionLabel).map((key) => `<button type="button" class="btn ghost" data-t="${key}">${adminLabel(key, sectionLabel(key))}</button>`).join('')}</div>
+        <div class="admin-quick" id="adminquick" role="group" aria-label="Quick access">${quickSections().map((key) => `<button type="button" class="btn ghost" data-t="${key}">${adminLabel(key, sectionLabel(key))}</button>`).join('')}</div>
         <div class="admin-viewlinks" id="adminrelated" aria-label="Related sections" hidden></div>
         <main id="view" aria-labelledby="viewtitle"></main>
       </div>
@@ -539,7 +578,7 @@ function boot(user) {
       const buttons = [...group.querySelectorAll('[data-t]')];
       buttons.forEach((button) => {
         const key = button.dataset.t;
-        const words = navText(key, sectionLabel(key), button.textContent, KinanLang.t(sectionLabel(key)), group.dataset.group, KinanLang.t(group.dataset.group), NAV_KEYWORDS[key]);
+        const words = navText(key, sectionLabel(key), button.textContent, KinanLang.t(sectionLabel(key)), group.dataset.group, KinanLang.t(group.dataset.group), key === 'settings' && isAdmin() ? 'SFC شحن فحص أسعار' : '', NAV_KEYWORDS[key]);
         button.hidden = !query.every((term) => words.includes(term));
       });
       group.hidden = buttons.every((button) => button.hidden);
@@ -551,9 +590,24 @@ function boot(user) {
   }
   search.addEventListener('input', filterSections);
   search.addEventListener('keydown', (event) => {
-    if (event.key === 'Escape') { search.value = ''; filterSections(); }
+    if (event.key === 'Escape') {
+      event.stopPropagation();
+      if (search.value) { event.preventDefault(); search.value = ''; filterSections(); }
+      else if (toggle.getAttribute('aria-expanded') === 'true') { setMenu(false); toggle.focus(); }
+    }
     if (event.key === 'Enter' && search.value.trim()) $('#adminnav button:not([hidden])')?.click();
   });
+  document.onkeydown = (event) => {
+    if (!search.isConnected || document.querySelector('dialog[open]')) return;
+    if (event.key === 'Escape' && event.target !== search && toggle.getAttribute('aria-expanded') === 'true') {
+      setMenu(false); toggle.focus(); return;
+    }
+    if (event.key !== '/' || event.ctrlKey || event.altKey || event.metaKey ||
+        event.target.closest('input,textarea,select,[contenteditable]')) return;
+    event.preventDefault();
+    if (toggle.offsetWidth) setMenu(true);
+    search.focus();
+  };
   toggle.onclick = () => {
     const open = toggle.getAttribute('aria-expanded') === 'false';
     setMenu(open);
@@ -584,6 +638,9 @@ function boot(user) {
 function showNoAccess() {
   ++renderSeq;
   const v = $('#view'); if (!v) return;
+  $('#viewgroup').textContent = '';
+  $('#adminquick').hidden = true;
+  $('#adminrelated').hidden = true;
   $('#viewtitle').textContent = KinanLang.t('No access');
   v.innerHTML = noAccessHtml();
   v.querySelector('[data-go]').onclick = (e) => openSection(e.currentTarget.dataset.go);
@@ -658,7 +715,10 @@ async function render() {
   stopImportMonitor();
   clearInterval(window.__live);
   $('#viewtitle').textContent = sectionLabel(tab) || 'Overview';
-  $('#viewgroup').textContent = activeGroup();
+  const groupName = activeGroup();
+  $('#viewgroup').textContent = groupName === sectionLabel(tab) ? '' : KinanLang.t(groupName);
+  const quick = $('#adminquick');
+  quick.hidden = tab !== 'overview' || !quick.childElementCount;
   $('#app').querySelectorAll('#adminnav [data-t], #adminquick [data-t]').forEach((button) => {
     const active = button.dataset.t === tab;
     button.classList.toggle('on', active);
@@ -1229,10 +1289,10 @@ const VIEWS = {
   advertising: (view) => window.KinanAdvertising.render(view, api, esc),
   settings: (view) => {
     const dark = KinanTheme.isDark();
-    view.innerHTML = `<section class="card"><h2>Language</h2><p class="muted small">Follows your phone's language unless you choose one here. The choice applies to every Kinan page on this device.</p>${KinanSettings.picker()}</section>
+    view.innerHTML = `<div class="admin-settings-grid"><section class="card"><h2>Language</h2><p class="muted small">Follows your phone's language unless you choose one here. The choice applies to every Kinan page on this device.</p>${KinanSettings.picker()}</section>
       <section class="card"><h2>Appearance</h2><p class="muted small">Light is the default. The choice applies to every Kinan page on this device.</p>
         <div class="applang apptheme" role="group" aria-label="${esc(KinanLang.t('Appearance'))}"><button type="button" data-app-theme="light" aria-pressed="${!dark}"><b>Light</b></button><button type="button" data-app-theme="dark" aria-pressed="${dark}"><b>Dark</b></button></div></section>
-      ${isAdmin() ? '<section class="card"><h2>SFC</h2><button class="btn" id="sfc-check">Check SFC rates</button><div id="sfc-result" role="status" style="overflow-wrap:anywhere"></div></section><div class="card" id="tgcard"><h2>Telegram</h2><p class="muted">Loading…</p></div>' : ''}`;
+      ${isAdmin() ? '<section class="card"><h2>SFC</h2><button class="btn" id="sfc-check">Check SFC rates</button><div id="sfc-result" role="status" style="overflow-wrap:anywhere"></div></section><div class="card" id="tgcard"><h2>Telegram</h2><p class="muted">Loading…</p></div>' : ''}</div>`;
     if (isAdmin()) {
       tgCard();
       const button = view.querySelector('#sfc-check');
@@ -1379,16 +1439,16 @@ const VIEWS = {
       tasks.push(request.then(format).then(update).catch(() => update(['—', 'Could not load', 'warn'])));
     }
     const overview = get('/api/admin/overview');
-    if (sectionLabel('control')) addStatus('control', get('/api/app-status'), (c) => {
-      const paused = [c.shop === 'maintenance' && 'Shop', c.seller === 'maintenance' && 'Seller Center',
-        (c.checkout === false || c.payments_paused) && 'Checkout', c.signups === false && 'Sign-ups'].filter(Boolean);
-      return [paused.length ? KinanLang.t('Paused') : 'All open', paused.map((item) => KinanLang.t(item)).join(', '), paused.length ? 'warn' : 'ok'];
-    });
     if (sectionLabel('exceptions')) addStatus('exceptions', get('/api/admin/exceptions?summary=1'), (e) => [
       e.total, e.urgent ? `${e.urgent} · ${KinanLang.t('Urgent')}` : '', e.urgent ? 'bad' : e.total ? 'warn' : 'ok'
     ]);
     addStatus('listings', overview, ({ kpis }) => [fmt(kpis.listings_pending), 'Awaiting review', kpis.listings_pending ? 'warn' : 'ok']);
     addStatus('orders', overview, ({ kpis }) => [fmt(kpis.orders_30d), 'Orders (30 days)', '']);
+    if (sectionLabel('control')) addStatus('control', get('/api/app-status'), (c) => {
+      const paused = [c.shop === 'maintenance' && 'Shop', c.seller === 'maintenance' && 'Seller Center',
+        (c.checkout === false || c.payments_paused) && 'Checkout', c.signups === false && 'Sign-ups'].filter(Boolean);
+      return [paused.length ? KinanLang.t('Paused') : 'All open', paused.map((item) => KinanLang.t(item)).join(', '), paused.length ? 'warn' : 'ok'];
+    });
     let d;
     try {
       d = await overview;
@@ -1401,9 +1461,10 @@ const VIEWS = {
     const max = Math.max(1, ...d.daily.map((x) => x.revenue));
     data.innerHTML = `
       <div class="live" id="live"><div class="lv"><i></i><span>Live on Shop</span><b id="lvShop">…</b></div><div class="lv"><i></i><span>Live on Seller</span><b id="lvSeller">…</b></div><small class="muted" id="lvPeak"></small></div>
+      <h2 class="summary-label">Business performance</h2>
       <div class="kpis">
         <div class="kpi"><span>Revenue (30 days)</span><b>${fmt(k.revenue_30d, c)}</b></div>
-        <div class="kpi"><span>Orders (30 days)</span><b>${fmt(k.orders_30d)}</b></div>
+
         <div class="kpi"><span>Platform commission</span><b>${fmt(k.commission_total, c)}</b></div>
         <div class="kpi"><span>Payable to sellers</span><b>${fmt(k.payable_to_sellers, c)}</b></div>
         <div class="kpi"><span>Active sellers</span><b>${fmt(k.active_sellers)}</b></div>
@@ -1416,7 +1477,6 @@ const VIEWS = {
       </div>
       <div class="card"><h2>Orders by status</h2><div class="row">${Object.entries(d.by_status).map(([s, n]) => `<span class="pill ${statusClass(s)}">${esc(STATUS_LABEL[s] || s)}: ${n}</span>`).join('') || '<span class="muted">No orders</span>'}</div></div>
       <div class="row">
-        <button type="button" class="btn ghost" onclick="openSection('orders')">View orders</button>
         ${isAdmin() ? `<button type="button" class="btn ghost" onclick="openSection('imports')">Monitor live imports</button>
         <button type="button" class="btn ghost" onclick="openSection('ai-tools')">Open AI tools</button>` : ''}
       </div>`;

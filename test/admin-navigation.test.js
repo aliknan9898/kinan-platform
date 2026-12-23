@@ -14,7 +14,7 @@ function fixture(user, hash) {
     me = user;
     TABS = ALL_TABS.filter(([, , roles]) => can(roles));
     tab = hashSection() || TABS[0][0];
-    ({ nav: adminNav(), keys: TABS.map(([id]) => id).join(','), tab, hash: hashSection(),
+    ({ quick: quickSections().join(','), nav: adminNav(), keys: TABS.map(([id]) => id).join(','), tab, hash: hashSection(),
        matchesArabic: navText('تَسْعِير', NAV_KEYWORDS.pricing).includes('تسعير') });
   `, { user, location: { hash }, esc: (text) => text.replaceAll('&', '&amp;') });
 }
@@ -77,4 +77,23 @@ test('the header has no theme or language switch; both live in Settings', () => 
   assert.match(settings, /data-app-theme="light"[^]*data-app-theme="dark"/);
   assert.match(settings, /tgcard/);
   assert.match(html, /id="tgrep">Send test Telegram report</);
+});
+
+test('overview shortcuts follow the role and stay within the visible navigation', () => {
+  for (const role of ['admin', 'finance', 'procurement', 'support', 'ly_staff', 'operator']) {
+    const { quick, keys } = fixture({ role }, '');
+    const ids = quick.split(',').filter(Boolean);
+    assert.ok(ids.length <= 4);
+    assert.equal(new Set(ids).size, ids.length);
+    for (const key of ids) assert.ok(keys.split(',').includes(key));
+  }
+  assert.equal(fixture({ role: 'admin', owner: true }, '').quick, 'shipping,platforms,mail,reports');
+  assert.match(fixture({ role: 'finance' }, '').quick, /^payouts,reports/);
+  assert.match(fixture({ role: 'support' }, '').quick, /users/);
+});
+
+test('exception links belong to fulfillment and retain their existing address', () => {
+  const { nav, tab } = fixture({ role: 'admin' }, '#section/exceptions');
+  assert.equal(tab, 'exceptions');
+  assert.match(nav, /data-group="Orders &amp; Fulfillment" open/);
 });
