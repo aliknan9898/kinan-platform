@@ -6,6 +6,7 @@
 (function () {
   if (!window.KinanLang) return;
   KinanLang.add({
+    'Business performance': 'أداء المتجر', 'Awaiting review': 'بانتظار المراجعة',
     'Check SFC rates': 'فحص أسعار SFC', 'Missing settings': 'إعدادات ناقصة',
     'Service list unavailable': 'تعذّر جلب قائمة الخدمات', 'Configured service missing': 'الخدمة المحددة غير موجودة في القائمة',
     'Service listed': 'الخدمة موجودة في قائمة الحساب', 'Connection failed': 'تعذّر الاتصال',
