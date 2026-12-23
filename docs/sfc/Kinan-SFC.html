@@ -1,0 +1,840 @@
+<!doctype html><html lang=ar dir=rtl><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><title>Kinan · SFC</title><style>body{margin:auto;max-width:1060px;padding:4%;font:17px/1.8 system-ui;color:#163047;background:#f4f8fa}section,input{box-sizing:border-box;background:white;border:1px solid #ccdce2;border-radius:12px;padding:16px;margin:12px 0;width:100%;overflow:auto}h1,a,h3{color:#00695f}table{border-collapse:collapse;font-size:14px;width:100%}td{padding:7px;border:1px solid #cadde1;overflow-wrap:anywhere}tr:first-child,pre{background:#eaf4f5}pre{padding:12px;white-space:pre-wrap;overflow-wrap:anywhere;font-size:14px}bdi{font-family:monospace}</style>
+<h1>Kinan · دليل الشحن عبر SFC</h1>
+<p>هذه أمثلة من التوثيق. لا تعتمد TESTEXP أو أسعار الأمثلة في المتجر. استخدم البحث للوصول إلى أي حقل أو عملية. الجداول والأمثلة بلغتها الأصلية.</p>
+<h3>١. إعداد الاتصال من الخادم</h3>
+<pre dir=ltr>https://www.sfcservice.com/ishipsvc/http-api
+apiName=getShipTypes
+parameter={"HeaderRequest":{"userId":"","appKey":"","token":""},"divisionId":"1"}</pre>
+ضع بيانات حساب SFC داخل HeaderRequest. حوّل parameter إلى JSON ثم رمّز حقول النموذج عند الإرسال. تجنب تسجيل الأسرار وروابط الطلبات. توصي SFC باستخدام HTTPS. المركز الافتراضي لشحنات getShipTypes هو شنتشن (1). اختر مركز الحساب الفعلي.
+<h3>٢. اختيار الخدمة والسعر</h3>
+اطلب getShipTypes ثم استخدم getShiptypesByCountry لتصفية الوجهة حسب country والوزن بالكيلوغرام والأبعاد بالسنتيمتر والمركز. طابق method_code مع shiptypecode في نتيجة getRates. اعرض totalfee مع currency ومدة العمل deliverytime والتتبع iftracking. راجع الوزن الحجمي is_weight أو isweight والضرائب والبطارية. يحدد priceType القيمة 1 لسعر الحساب و2 للسعر المنشور. يذكر الجدول zipCode ويستخدم مثال HTTPS الحقل zip_code. تحقّق من الحقل المقبول قبل اعتماد التسعير. للتسعير حسب خدمات محددة استخدم getRatesByShip مع shiptypescode كمصفوفة.
+<h3>٣. إنشاء الشحنة ومتابعتها</h3>
+أرسل addOrderRequestInfo مع opDivision وshippingMethod وبيانات المستلم والتصريح وقائمة goodsDetails. راجع الحقول المشروطة حسب الوجهة. استخدم customerOrderNo لربط طلب Kinan واحفظ orderCode ورقم التتبع منفصلين. راجع حالة الطلب عبر searchOrder قبل إعادة محاولة الإنشاء بعد انقطاع الاتصال. اطبع الملصق باستخدام orderCodeList. يتلقى getTrack مصفوفة أرقام تتبع بصيغة JSON في data بحد أقصى 40 لكل طلب. طابق الرسوم بعد الشحن عبر getFeeByOrderCode.
+<p>لتغيير وسيلة الشحن استخدم updateOrderShipType مع orderCode وshipType. يتطلب getProofDelivery رقم orderCode، ويتطلب uploadTrackingAndLabel أيضًا trackingNumber وlabelUrl.</p>
+<input type=search placeholder="ابحث باسم العملية أو الحقل" oninput="document.querySelectorAll('section').forEach(s=>s.hidden=!s.textContent.toLowerCase().includes(this.value.toLowerCase()))"><section dir=ltr><h3>Foreword</h3><a href="https://www.sfcservice.com/webservice/lang/en#first">SFC · EN</a><p>Foreword 1、How to use our SFC to ship goods? Please click this link to find more insrutctions: https://www.sfcservice.com/issue If you have any questions, please contact your account manager or customer serivce, thanks! 2、Please choose a suitable shipping method before you add orders. You can learn more informations of our shipping methods by “getShipTypes”and “getRates”, thanks! 3、Please prioritize integrating with HTTPS.</p></section><section dir=ltr><h3>Division_list</h3><a href="https://www.sfcservice.com/webservice/lang/en#division_list">SFC · EN</a><p>Division_list</p><table><tr><td>分拨中心ID (Division id)</td><td>中文名称 (Chinese name)</td><td>英文名称 (English name)</td></tr><tr><td>1</td><td>深圳分公司</td><td>Shenzhen</td></tr><tr><td>2</td><td>广州分公司</td><td>Guangzhou</td></tr><tr><td>14</td><td>上海分公司</td><td>Shanghai</td></tr><tr><td>17</td><td>海外销售组</td><td>Huizhou Warehouse</td></tr><tr><td>21</td><td>东莞仓储</td><td>DGWarehouse</td></tr><tr><td>30</td><td>FBA</td><td>FBA</td></tr><tr><td>31</td><td>义乌分公司</td><td>Yiwu</td></tr><tr><td>34</td><td>杭州分公司</td><td>Hangzhou</td></tr><tr><td>37</td><td>义乌仓储</td><td>Yiwu Warehouse</td></tr><tr><td>41</td><td>Y</td><td>Y</td></tr></table><br></section><section dir=ltr><h3>Interface requests required parameters</h3><a href="https://www.sfcservice.com/webservice/lang/en#head_request">SFC · EN</a><p>Interface requests required parameters The HeaderRequest is the required field, please find the following form. All interfaces have the same format, such as the “getShipTypes” list. Get a list of modes of transport )</p><table><tr><td>HeaderRequest</td></tr><tr><td>Field</td><td>Field type</td><td>Required or not</td><td>Field description</td></tr><tr><td>appKey</td><td>string</td><td>required</td><td>It is the key which SFC provided to the user. (When requesting in “http” mode, this parameter needs to be escaped through the “url_encode” method)</td></tr><tr><td>token</td><td>string</td><td>required</td><td>It is the token which SFC provided to the user. (When requesting in “http” mode, this parameter needs to be escaped through the “url_encode” method)</td></tr><tr><td>userId</td><td>string</td><td>required</td><td>User Code</td></tr></table><br></section><section dir=ltr><h3>Get a list of modes of transport-Soap (getShipTypes)</h3><a href="https://www.sfcservice.com/webservice/lang/en#ship_type_list">SFC · EN</a><p>Get a list of modes of transport-Soap (getShipTypes) Required parameters： PHP Request example return parameters： PHP return sample</p><table><tr><td>Field</td><td>Field type</td><td>Required or not</td><td>Field description</td></tr><tr><td>HeaderRequest</td><td>array</td><td>required</td><td>See Interface requests required parameters</td></tr><tr><td>divisionId</td><td>string</td><td>option</td><td>See Division_list , the default is “Shenzhen”.</td></tr></table><br><table><tr><td>classtypes</td></tr><tr><td>Field</td><td>Field type</td><td>Field description</td></tr><tr><td>method_code</td><td>string</td><td>Shipping method code</td></tr><tr><td>en_name</td><td>string</td><td>The English name of shipping method</td></tr><tr><td>Cn_name</td><td>string</td><td>The Chinese name of shipping method</td></tr><tr><td>Deliverytime</td><td>string</td><td>Delivery time frame(working days), such as “5-14 wroking days”</td></tr><tr><td>iftracking</td><td>string</td><td>Can be tracking or not</td></tr><tr><td>is_weight</td><td>string</td><td>Be charged the shipping fee according to the volume weight or not</td></tr></table><br><pre>//php example--Get a list of shipping method
+header(&#x27;content-type:text/html;charset=utf-8&#x27;);
+try{
+	// Start the request interface
+	$client = new SoapClient(&#x27;https://www.sfcservice.com/ishipsvc/web-service?wsdl&#x27;);
+	$parameter = array (
+			//Fixed required parameters for each interface HeaderRequest
+			&#x27;HeaderRequest&#x27; =&gt; array (
+					&#x27;appKey&#x27; =&gt; &#x27;Provide the key to user key&#x27;,
+					&#x27;token&#x27; =&gt; &#x27;Provide the token to user token&#x27;,
+					&#x27;userId&#x27; =&gt; &#x27;User code&#x27;
+			),
+			
+			//The names and types of the following request parameters will vary according to the request interface, and there will be multiple request parameters
+			&#x27;divisionId&#x27; =&gt; &#x27;1&#x27;,//Distribution center ID, if not filled, the default is 1 (1 stands for the Shenzhen distribution center ID)
+	); 
+
+	// Request getShipTypes
+	$result = $client-&gt;getShipTypes($parameter);
+	
+	// Print returned result
+	print_r($result);
+	
+	echo &#x27;&lt;br /&gt;&#x27;;
+	echo $result-&gt;shiptypes[&#x27;0&#x27;]-&gt;cn_name;//Gets the Chinese name of the first shipping method
+	
+}catch(SoapFault $e){
+	echo $e-&gt;getMessage();
+}</pre><pre>apiName=getShipTypes&amp;parameter={&quot;HeaderRequest&quot;:{&quot;userId&quot;:&quot;&quot;,&quot;appKey&quot;:&quot;&quot;,&quot;token&quot;:&quot;&quot;},&quot;divisionId&quot;:&quot;2&quot;}</pre><pre>[{&quot;method_code&quot;:&quot;TESTEXP&quot;,&quot;en_name&quot;:&quot;TESTEXP&quot;,&quot;cn_name&quot;:&quot;测试专用渠道&quot;,&quot;deliverytime&quot;:&quot;7.0-10.0&quot;,&quot;iftracking&quot;:&quot;YES&quot;,&quot;is_weight&quot;:&quot;NO&quot;}]</pre></section><section dir=ltr><h3>Get a list of transportable services-HTTPS</h3><a href="https://www.sfcservice.com/webservice/lang/cn#ship_type_by_country">SFC · CN</a><p>获取可运输的服务列表-HTTPS 请求参数： 请求示例 返回参数： 返回示例：</p><table><tr><td>字段</td><td>字段类型</td><td>是否必填</td><td>字段描述</td></tr><tr><td>parameter</td><td>array</td><td>required</td><td>json数据</td></tr><tr><td>apiName</td><td>string</td><td>required</td><td>getShiptypesByCountry</td></tr></table><br><table><tr><td>parameter</td></tr><tr><td>字段</td><td>字段类型</td><td>是否必填</td><td>字段描述</td></tr><tr><td>HeaderRequest</td><td>array</td><td>required</td><td>查看 头部参数(HeaderRequest)</td></tr><tr><td>getShiptypesByCountryRequestInfo</td><td>string</td><td>required</td><td>要搜索的订单信息，查看getShiptypesByCountryRequestInfo</td></tr></table><br><table><tr><td>getShiptypesByCountryRequestInfo</td></tr><tr><td>字段</td><td>字段类型</td><td>是否必填</td><td>字段描述</td></tr><tr><td>country</td><td>string</td><td>required</td><td>收件国家</td></tr><tr><td>weight</td><td>string</td><td>option</td><td>物品重量 KG</td></tr><tr><td>length</td><td>string</td><td>option</td><td>物品长度 CM</td></tr><tr><td>width</td><td>string</td><td>option</td><td>物品宽度 CM</td></tr><tr><td>height</td><td>string</td><td>option</td><td>物品高度 CM</td></tr><tr><td>divisionId</td><td>string</td><td>option</td><td>分拨中心ID，查看 分拨中心列表</td></tr></table><br><table><tr><td>rates</td></tr><tr><td>字段</td><td>字段类型</td><td>字段描述</td></tr><tr><td>shiptypecnname</td><td>string</td><td>运输方式中文名</td></tr><tr><td>shiptypecode</td><td>string</td><td>运输方式代码</td></tr><tr><td>deliverytime</td><td>string</td><td>派送时效(工作日)</td></tr><tr><td>isbattery</td><td>string</td><td>是否带电</td></tr><tr><td>iftracking</td><td>string</td><td>是否可跟踪</td></tr><tr><td>isweight</td><td>string</td><td>是否按材积重量计费</td></tr><tr><td>maximumweight</td><td>string</td><td>重量上限 KG</td></tr><tr><td>maximumlength</td><td>string</td><td>长度上限CM</td></tr><tr><td>maximumwidth</td><td>string</td><td>宽度上限CM</td></tr><tr><td>maximumheight</td><td>string</td><td>高度上限CM</td></tr><tr><td>upperlimitformula</td><td>string</td><td>上限公式 CM</td></tr><tr><td>weightlimit</td><td>string</td><td>重量下限 KG</td></tr><tr><td>lengthlimit</td><td>string</td><td>长度下限CM</td></tr><tr><td>widthlimit</td><td>string</td><td>宽度下限CM</td></tr><tr><td>heightlowerlimit</td><td>string</td><td>高度下限CM</td></tr></table><br><pre>https://www.sfcservice.com/ishipsvc/http-api?apiName=getShiptypesByCountry&amp;parameter={&quot;HeaderRequest&quot;:{&quot;appKey&quot;:&quot;&quot;,&quot;token&quot;:&quot;&quot;,&quot;userId&quot;:&quot;&quot;},&quot;getShiptypesByCountryRequestInfo&quot;:{&quot;country&quot;:&quot;US&quot;,&quot;weight&quot;:&quot;0.5&quot;,&quot;length&quot;:&quot;10&quot;,&quot;width&quot;:&quot;10&quot;,&quot;height&quot;:&quot;10&quot;,&quot;divisionId&quot;:&quot;1&quot;}}</pre><pre>[{&quot;shiptypecnname&quot;: &quot;香港邮政小包(挂号)&quot;,&quot;shiptypecode&quot;: &quot;HKBRAM&quot;,&quot;deliverytime&quot;: &quot;7.0-20.0&quot;,&quot;isbattery&quot;: &quot;NO&quot;,&quot;iftracking&quot;: &quot;YES&quot;,&quot;isweight&quot;: &quot;NO&quot;,&quot;maximumweight&quot;: &quot;150.0&quot;,&quot;maximumlength&quot;: &quot;150.00&quot;,&quot;maximumwidth&quot;: &quot;150.00&quot;,&quot;maximumheight&quot;: &quot;150.00&quot;,&quot;upperlimitformula&quot;: &quot;L*(W+H)*2&gt;=295&quot;,&quot;weightlimit&quot;: &quot;0.0&quot;,&quot;lengthlimit&quot;: &quot;0.00&quot;,&quot;widthlimit&quot;: &quot;0.00&quot;,&quot;heightlowerlimit&quot;: &quot;0.00&quot; }]</pre></section><section dir=ltr><h3>Get rate list-Soap (getRates)</h3><a href="https://www.sfcservice.com/webservice/lang/en#rate_list">SFC · EN</a><p>Get rate list-Soap (getRates) Required parameters： PHP request example Return parameter： PHP return sample</p><table><tr><td>Field</td><td>Field type</td><td>Required or not</td><td>Field description</td></tr><tr><td>HeaderRequest</td><td>array</td><td>required</td><td>See Interface requests required parameters</td></tr><tr><td>ratesRequestInfo</td><td>array</td><td>required</td><td>Request information</td></tr></table><br><table><tr><td>ratesRequestInfo</td></tr><tr><td>Field</td><td>Field type</td><td>Required or not</td><td>Field description</td></tr><tr><td>weight KG</td><td>string</td><td>required</td><td>Weight</td></tr><tr><td>state</td><td>string</td><td>required</td><td>Recipient State</td></tr><tr><td>country</td><td>string</td><td>required</td><td>Recipient Country</td></tr><tr><td>length</td><td>string</td><td>required</td><td>Length CM</td></tr><tr><td>width</td><td>string</td><td>required</td><td>Width CM</td></tr><tr><td>height</td><td>string</td><td>required</td><td>Height CM</td></tr><tr><td>priceType</td><td>string</td><td>required</td><td>Price type 1 Default user discount price 2 Published price</td></tr><tr><td>divisionId</td><td>string</td><td>required</td><td>Distribution Center ID, see Division_list</td></tr><tr><td>zipCode</td><td>string</td><td>required</td><td>Postal Code</td></tr></table><br><table><tr><td>rates</td></tr><tr><td>Field</td><td>Field Type</td><td>Field description</td></tr><tr><td>totalfee</td><td>string</td><td>total cost</td></tr><tr><td>costfee</td><td>string</td><td>basic cost</td></tr><tr><td>dealfee</td><td>string</td><td>handling cost</td></tr><tr><td>addons</td><td>string</td><td></td></tr><tr><td>deliverytime</td><td>string</td><td></td></tr><tr><td>isweight</td><td>string</td><td>Charged by volume weight or not</td></tr><tr><td>iftracking</td><td>string</td><td>Traceable or not</td></tr><tr><td>classtype</td><td>string</td><td>Traceable or not</td></tr><tr><td>classtypecode</td><td>string</td><td>Traceable or not</td></tr><tr><td>shiptypecode</td><td>string</td><td>Shipping method</td></tr><tr><td>shiptypename</td><td>string</td><td>Shipping method name</td></tr><tr><td>shiptypecnname</td><td>string</td><td>Shipping method Chinese name</td></tr><tr><td>isbattery</td><td>string</td><td></td></tr><tr><td>note</td><td>string</td><td>Remark</td></tr><tr><td>is_VAT</td><td>string</td><td>Whether to charge value-added tax (VAT)</td></tr><tr><td>is_Duty</td><td>string</td><td>Whether to charge tariffs(Duty)</td></tr><tr><td>is_IOSS</td><td>string</td><td>Is there an IOSS fee charged</td></tr></table><br><pre>//php example
+header(&#x27;content-type:text/html;charset=utf-8&#x27;);
+try{
+	$client = new SoapClient(&#x27;https://www.sfcservice.com/ishipsvc/web-service?wsdl&#x27;);
+	$parameter = array (
+			//Fixed Required parameter for each interface: HeaderRequest
+			&#x27;HeaderRequest&#x27; =&gt; array (
+					&#x27;appKey&#x27; =&gt; &#x27;Provide the key to user key&#x27;,
+					&#x27;token&#x27; =&gt; &#x27;Provide the token to user token&#x27;,
+					&#x27;userId&#x27; =&gt; &#x27;User code&#x27;
+			),
+			
+			//The names and types of the following request parameters will vary according to the request interface, and there will be multiple request parameters
+			&#x27;ratesRequestInfo&#x27; =&gt; Array (
+					&#x27;weight&#x27; =&gt; &#x27;0.5&#x27;,
+					&#x27;state&#x27; =&gt; &#x27;US&#x27;,
+					&#x27;country&#x27; =&gt; &#x27;US&#x27;,
+					&#x27;length&#x27; =&gt; &#x27;10&#x27;,
+					&#x27;width&#x27; =&gt; &#x27;10&#x27;,
+					&#x27;height&#x27; =&gt; &#x27;10&#x27;,
+					&#x27;priceType&#x27; =&gt; &#x27;&#x27;,
+					&#x27;divisionId&#x27; =&gt; &#x27;1&#x27;,
+					&#x27;zipCode&#x27; =&gt; &#x27;12345&#x27; ) 
+	);
+	
+	//Request interface method name
+	$result = $client-&gt;getRates($parameter);
+	); 
+
+	// Print returned result
+	print_r($result);
+	
+}catch(SoapFault $e){
+	echo $e-&gt;getMessage();
+}</pre><pre>apiName=getRates&amp;parameter={&quot;HeaderRequest&quot;:{&quot;appKey&quot;:&quot;&quot;,&quot;token&quot;:&quot;&quot;,&quot;userId&quot;:&quot;&quot;},&quot;ratesRequestInfo&quot;:{&quot;weight&quot;:&quot;0.5&quot;,&quot;state&quot;:&quot;US&quot;,&quot;country&quot;:&quot;US&quot;,&quot;length&quot;:&quot;10&quot;,&quot;width&quot;:&quot;10&quot;,&quot;height&quot;:&quot;10&quot;,&quot;priceType&quot;:&quot;&quot;,&quot;divisionId&quot;:&quot;1&quot;,&quot;zip_code&quot;:&quot;12345&quot;}}</pre><pre>{&quot;rates&quot;:[{&quot;totalfee&quot;:&quot;0.010000&quot;,&quot;costfee&quot;:&quot;0.000000&quot;,&quot;dealfee&quot;:&quot;0.000000&quot;,&quot;regfee&quot;:&quot;0.000000&quot;,&quot;addons&quot;:&quot;0.000000&quot;,&quot;deliverytime&quot;:&quot;7-10&quot;,&quot;isweight&quot;:&quot;NO&quot;,&quot;iftracking&quot;:&quot;YES&quot;,&quot;classtype&quot;:&quot;China Express Mail&quot;,&quot;classtypecode&quot;:&quot;CRE&quot;,&quot;shiptypecode&quot;:&quot;TESTEXP&quot;,&quot;shiptypename&quot;:&quot;TESTEXP&quot;,&quot;shiptypecnname&quot;:&quot;测试专用渠道&quot;,&quot;isbattery&quot;:&quot;NO&quot;,&quot;currency&quot;:&quot;RMB&quot;,&quot;note&quot;:&quot;&quot;,&quot;is_VAT&quot;:&quot;N&quot;,&quot;is_Duty&quot;:&quot;N&quot;,&quot;is_IOSS&quot;:&quot;Y&quot;},{&quot;totalfee&quot;:&quot;1.000000&quot;,&quot;costfee&quot;:&quot;0.000000&quot;,&quot;dealfee&quot;:&quot;0.000000&quot;,&quot;regfee&quot;:&quot;0.000000&quot;,&quot;addons&quot;:&quot;0.000000&quot;,&quot;deliverytime&quot;:&quot;7-10&quot;,&quot;isweight&quot;:&quot;YES&quot;,&quot;iftracking&quot;:&quot;YES&quot;,&quot;classtype&quot;:&quot;&quot;,&quot;classtypecode&quot;:&quot;AFE&quot;,&quot;shiptypecode&quot;:&quot;USEXP&quot;,&quot;shiptypename&quot;:&quot;USEXP&quot;,&quot;shiptypecnname&quot;:&quot;美国专线大货&quot;,&quot;isbattery&quot;:&quot;YES&quot;,&quot;currency&quot;:&quot;RMB&quot;,&quot;note&quot;:&quot;&quot;,&quot;is_VAT&quot;:&quot;N&quot;,&quot;is_Duty&quot;:&quot;N&quot;,&quot;is_IOSS&quot;:&quot;Y&quot;}]}</pre></section><section dir=ltr><h3>Get ship rate list-HTTPS</h3><a href="https://www.sfcservice.com/webservice/lang/cn#get_ship_rates">SFC · CN</a><p>获取渠道费率列表-HTTPS 请求参数： PHP请求示例 返回参数：</p><table><tr><td>字段</td><td>字段类型</td><td>是否必填</td><td>字段描述</td></tr><tr><td>parameter</td><td>array</td><td>required</td><td>json数据</td></tr><tr><td>apiName</td><td>string</td><td>required</td><td>getRatesByShip</td></tr></table><br><table><tr><td>parameter</td></tr><tr><td>HeaderRequest</td><td>array</td><td>required</td><td>查看 头部参数(HeaderRequest)</td></tr><tr><td>ratesRequestInfo</td><td>array</td><td>required</td><td>请求信息</td></tr></table><br><table><tr><td>ratesRequestInfo</td></tr><tr><td>字段</td><td>字段类型</td><td>是否必填</td><td>字段描述</td></tr><tr><td>shiptypescode</td><td>array</td><td>required</td><td>运输方式</td></tr><tr><td>scanType</td><td>string</td><td>option</td><td>包装类型 1(默认) 纸箱 2邮袋</td></tr><tr><td>country</td><td>string</td><td>required</td><td>收件国家</td></tr><tr><td>weight</td><td>string</td><td>required</td><td>物品重量 KG</td></tr><tr><td>length</td><td>string</td><td>required</td><td>物品长度 CM</td></tr><tr><td>width</td><td>string</td><td>required</td><td>物品宽度 CM</td></tr><tr><td>height</td><td>string</td><td>required</td><td>物品高度 CM</td></tr><tr><td>priceType</td><td>string</td><td>option</td><td>价格类型 1(默认) 用户折扣价格 2公布价</td></tr><tr><td>divisionId</td><td>string</td><td>option</td><td>分拨中心ID，查看分拨中心列表 (默认 客户分拨中心)</td></tr><tr><td>worth</td><td>string</td><td>required</td><td>订单申报价值</td></tr><tr><td>zip_code</td><td>string</td><td>option</td><td>邮政编码</td></tr><tr><td>state</td><td>string</td><td>option</td><td>收件州</td></tr><tr><td>city</td><td>string</td><td>option</td><td>城市</td></tr></table><br><table><tr><td>字段</td><td>字段类型</td><td>字段描述</td></tr><tr><td>code</td><td>int</td><td>接口状态：200成功，500失败</td></tr><tr><td>data</td><td>array</td><td>渠道价格</td></tr></table><br><table><tr><td>data</td></tr><tr><td>code</td><td>int</td><td>接口状态：200成功，500失败</td></tr><tr><td>totalfee</td><td>float</td><td>总费用(含附加费、VAT)</td></tr><tr><td>costfee</td><td>float</td><td>基本运费（包含按件处理、燃油费）</td></tr><tr><td>shiptypecode</td><td>string</td><td>运输方式代码</td></tr><tr><td>shiptypecnname</td><td>string</td><td>运输方式中文名称</td></tr><tr><td>weight</td><td>string</td><td>计费重量</td></tr><tr><td>surcharge</td><td>string</td><td>其他附加费 总额</td></tr><tr><td>surchargenote</td><td>array</td><td>其他附加费说明</td></tr><tr><td>currency</td><td>string</td><td>币种</td></tr><tr><td>is_VAT</td><td>string</td><td>是否收取增值税（VAT）</td></tr><tr><td>is_Duty</td><td>string</td><td>是否收取关税（Duty）</td></tr><tr><td>is_IOSS</td><td>string</td><td>是否收取IOSS费</td></tr></table><br><table><tr><td>surchargenote</td></tr><tr><td>字段</td><td>字段类型</td><td>字段描述</td></tr><tr><td>name</td><td>string</td><td>费用名</td></tr><tr><td>en_name</td><td>string</td><td>费用名_en</td></tr><tr><td>money</td><td>string</td><td>费用</td></tr></table><br><pre>$data = array(
+    &#x27;apiName&#x27; =&gt; &#x27;getRatesByShip&#x27;, // 这里替换为你的 apiName
+    &#x27;parameter&#x27; =&gt; json_encode(array(
+        &#x27;HeaderRequest&#x27;=&gt;array(
+            &#x27;appKey&#x27; =&gt; &#x27;SFC 提供给用户的密钥 key&#x27;,
+            &#x27;token&#x27; =&gt; &#x27;SFC 提供给用户的密钥 token&#x27;,
+            &#x27;userId&#x27; =&gt; &#x27;用户 code&#x27;
+        ),
+        &#x27;ratesRequestInfo&#x27;=&gt;array(
+            &quot;shiptypescode&quot;=&gt; array
+                &quot;ACS&quot;
+            ),
+            &quot;scanType&quot; =&gt; &quot;1&quot;,
+            &quot;country&quot; =&gt; &quot;FR&quot;,
+            &quot;weight&quot; =&gt; &quot;1&quot;,
+            &quot;length&quot; =&gt; &quot;1&quot;,
+            &quot;width&quot; =&gt; &quot;1&quot;,
+            &quot;height&quot; =&gt; &quot;1&quot;,
+            &quot;priceType&quot; =&gt; &quot;&quot;,
+            &quot;divisionId&quot; =&gt; &quot;1&quot;,
+            &quot;worth&quot; =&gt; &quot;44&quot;,
+            &quot;zip_code&quot; =&gt; &quot;12345&quot;,
+            &quot;state&quot; =&gt; &quot;US&quot;,
+            &quot;city&quot; =&gt; &quot;US&quot;,
+        ),
+    ))
+);
+$curl = curl_init();
+curl_setopt_array($curl, array(
+    CURLOPT_URL =&gt; &#x27;https://www.sfcservice.com/ishipsvc/http-api&#x27;,
+    CURLOPT_CUSTOMREQUEST =&gt; &#x27;POST&#x27;,
+    CURLOPT_POSTFIELDS =&gt; http_build_query($data),
+    CURLOPT_HTTPHEADER =&gt; array(
+        &#x27;Content-Type: application/x-www-form-urlencoded&#x27;,
+    ),
+));
+$response = curl_exec($curl);
+curl_close($curl);
+echo $response;</pre></section><section dir=ltr><h3>Add the order-Soap (addOrder)</h3><a href="https://www.sfcservice.com/webservice/lang/en#add">SFC · EN</a><p>Add the order-Soap (addOrder) Required parameters： Note: Some fields, such as the declare value, city, phone number...; some shipping methods required, some shipping methods are not required and some shipping methods can be not filled in. It will based on your requirements. PHP请求示例 Return parameter： PHP return sample</p><table><tr><td>Field</td><td>Field type</td><td>Required or not</td><td>Field description</td></tr><tr><td>HeaderRequest</td><td>array</td><td>required</td><td>See Interface requests required parameters</td></tr><tr><td>addOrderRequestInfo</td><td>array</td><td>required</td><td>Order information</td></tr></table><br><table><tr><td>addOrderRequestInfo</td></tr><tr><td>Field</td><td>Field type</td><td>Required or not</td><td>Field description</td></tr><tr><td>customerOrderNo</td><td>string</td><td>option</td><td>Customer reference No</td></tr><tr><td>opDivision</td><td>int</td><td>required</td><td>Operation Distribution Center,see Division_list</td></tr><tr><td>isFba</td><td>int</td><td>option</td><td>Is it FBA 0/1</td></tr><tr><td>warehouseName</td><td>string</td><td>option</td><td>Warehouse distribution center FBA,MXFBA Mexico fba for convey other private address.</td></tr><tr><td>orderStatus</td><td>string</td><td>required</td><td>order status, enum: confirmed、preprocess</td></tr><tr><td>recipientName</td><td>string</td><td>required</td><td>Recipient</td></tr><tr><td>recipientCountry</td><td>string</td><td>required</td><td>Recipient Country</td></tr><tr><td>shippingMethod</td><td>string</td><td>required</td><td>Shipping method</td></tr><tr><td>subShipType</td><td>string</td><td>option</td><td>Sub shipping method</td></tr><tr><td>trackingNumber1</td><td>string</td><td>option</td><td>Tracking number</td></tr><tr><td>recipientState</td><td>string</td><td>option</td><td>Recipient State</td></tr><tr><td>recipientCity</td><td>string</td><td>option</td><td>Recipient City</td></tr><tr><td>recipientAddress</td><td>string</td><td>required</td><td>Recipient Address</td></tr><tr><td>doorplate</td><td>string</td><td>option</td><td>Recipient Doorplate. Please put the “doorplate” information together with the address information to the &quot;recipient address&quot; field; [available channels for the doorplate field: EUEXPIE, EUEXPIEB, EUEXP4, EUEXP6]</td></tr><tr><td>smallLangAddress</td><td>string</td><td>option</td><td>Minor language address</td></tr><tr><td>recipientZipCode</td><td>string</td><td>option</td><td>Recipient Zip code</td></tr><tr><td>recipientPhone</td><td>string</td><td>option</td><td>Recipient Phone number</td></tr><tr><td>recipientEmail</td><td>string</td><td>option</td><td>Recipient Email</td></tr><tr><td>recipientOrganization</td><td>string</td><td>option</td><td>Recipient Company</td></tr><tr><td>recipientAddressShortCode</td><td>string</td><td>option</td><td>Recipient Address Short Code</td></tr><tr><td>exportDeclaration</td><td>int</td><td>option</td><td>0/1 Export general trade declaration or not</td></tr><tr><td>is_Customs</td><td>int</td><td>option</td><td>0/1 Declare separately or not</td></tr><tr><td>customeCode</td><td>string</td><td>option</td><td>Customs declaration number</td></tr><tr><td>isSignature</td><td>int</td><td>option</td><td>0/1 Electronic signature or not</td></tr><tr><td>isReturn</td><td>int</td><td>option</td><td>0/1 Return or not</td></tr><tr><td>withBattery</td><td>int</td><td>option</td><td>0/1 With battery or not</td></tr><tr><td>type_of_battery</td><td>string</td><td>option</td><td>Pattern of battery,PI966&#x27;, &#x27;PI967&#x27;, &#x27;PI969&#x27;, &#x27;PI970&#x27;, &#x27;Without battery</td></tr><tr><td>batteryTypeStr</td><td>int</td><td>option</td><td>Battery type: default 0/built-in battery is 1/matching battery is 2/pure battery is 3</td></tr><tr><td>fbaNumber</td><td>string</td><td>option</td><td>Warehouse No./FBA number</td></tr><tr><td>fbaWarehouseCode</td><td>string</td><td>option</td><td>Warehouse code</td></tr><tr><td>taxType</td><td>string</td><td>option</td><td>Tax Number Type：1. Own tax number；2. Customs clearance with SFC tax number</td></tr><tr><td>taxesNumber</td><td>string</td><td>option</td><td>Tax No.</td></tr><tr><td>mark</td><td>string</td><td>option</td><td>&#x27;&#x27;,A-Z Mark of Tax No.</td></tr><tr><td>salesLink</td><td>string</td><td>option</td><td>Sales link</td></tr><tr><td>erp_source</td><td>string</td><td>option</td><td>Source of ERP</td></tr><tr><td>shippingWorth</td><td>string</td><td>option</td><td>Worth</td></tr><tr><td>dutyforward</td><td>int</td><td>option</td><td>0/1Customs duty prepayment</td></tr><tr><td>codAmount</td><td>string</td><td>option</td><td>Amount of payment received</td></tr><tr><td>goodsDeclareWorth</td><td>string</td><td>required</td><td>float Total declare value</td></tr><tr><td>worthCurrency</td><td>string</td><td>option</td><td>Currency of total declared value (three-word simple code of currency, default USD)</td></tr><tr><td>evaluate</td><td>string</td><td>option</td><td>float Total insured value</td></tr><tr><td>goodsWeight</td><td>string</td><td>option</td><td>float KG Weight</td></tr><tr><td>pieceNumber</td><td>int</td><td>option</td><td>int Piece/carton</td></tr><tr><td>goodsQuantity</td><td>int</td><td>option</td><td>int Total order QTY</td></tr><tr><td>goodsLength</td><td>string</td><td>option</td><td>CM Length</td></tr><tr><td>goodsWidth</td><td>string</td><td>option</td><td>CM Width</td></tr><tr><td>goodsHeight</td><td>string</td><td>option</td><td>CM Height</td></tr><tr><td>goodsDescription</td><td>string</td><td>required</td><td>Description</td></tr><tr><td>shipperAddressType</td><td>int</td><td>required</td><td>Retrieve the default address of the sender, with a fixed 1 filled in</td></tr><tr><td>isRemoteConfirm</td><td>int</td><td>option</td><td>0/1 Interface returns a remote charge prompt or not</td></tr><tr><td>isGetArea</td><td>int</td><td>option</td><td>0/1 Interface returns the area code or not</td></tr><tr><td>platformCode</td><td>string</td><td>option</td><td>SFC corresponding platform order number</td></tr><tr><td>notifyUrl</td><td>string</td><td>option</td><td>SFC corresponding URL</td></tr><tr><td>ebayIdentify</td><td>string</td><td>option</td><td>SFC corresponding EBAY account number ID</td></tr><tr><td>IDCR</td><td>string</td><td>option</td><td>ID number/Business registration number/istore sort number ID</td></tr><tr><td>oriGST</td><td>string</td><td>option</td><td>India GST/gst number</td></tr><tr><td>oriCompany</td><td>string</td><td>option</td><td>Indian Interface Company</td></tr><tr><td>salesPlatform</td><td>string</td><td>option</td><td>Sales platform</td></tr><tr><td>senderTaxId</td><td>string</td><td>option</td><td>Sender Tax ID</td></tr><tr><td>sellerPlatformId</td><td>string</td><td>option</td><td>Seller Platform ID</td></tr><tr><td>originCountry</td><td>string</td><td>option</td><td>Country of origin of the e-commerce platform</td></tr><tr><td>salesUnit</td><td>string</td><td>option</td><td>sales unit</td></tr><tr><td>creditCode</td><td>string</td><td>option</td><td>credit code</td></tr><tr><td>tradeOrderNo</td><td>string</td><td>option</td><td>Trade Order No</td></tr><tr><td>ecommerceCode</td><td>string</td><td>option</td><td>E-commerce Enterprise Code</td></tr><tr><td>ecommerceName</td><td>string</td><td>option</td><td>E-commerce Enterprise Name</td></tr><tr><td>productionSalesCode</td><td>string</td><td>option</td><td>Production/Sales Unit Code</td></tr><tr><td>vendor_id</td><td>string</td><td>option</td><td>Vendor(供应商)ID</td></tr><tr><td>gst_exemption_code</td><td>string</td><td>option</td><td>GSTexemption Code</td></tr><tr><td>abn</td><td>string</td><td>option</td><td>ABN(进口商)</td></tr><tr><td>areaCode</td><td>string</td><td>option</td><td>Zone printing shipping_desc</td></tr><tr><td>postscript</td><td>string</td><td>option</td><td>Used to distinguish 2 warehouses in Yiwu YW2</td></tr><tr><td>common</td><td>string</td><td>option</td><td>Common fields (KREXP/KREXPSEA Korean dedicated line is used to transmit personal identification number or birth date; JPEXP Japanese dedicated line is used to transmit store name)</td></tr><tr><td>iossNo</td><td>string</td><td>option</td><td>IOSS No</td></tr><tr><td>platformOrderNo</td><td>string</td><td>option</td><td>Platform order No</td></tr><tr><td>goodsDetails</td><td>array</td><td>required</td><td>Item details, a two-dimensional array, each sub-array corresponds to an item, see goodsDetails below</td></tr></table><br><table><tr><td>goodsDetails</td></tr><tr><td>Field</td><td>Field type</td><td>Required or not</td><td>Field description</td></tr><tr><td>detailDescription</td><td>string</td><td>required</td><td>Item description/English description</td></tr><tr><td>detailDescriptionCN</td><td>string</td><td>option</td><td>Chinese description</td></tr><tr><td>detailQuantity</td><td>string</td><td>required</td><td>Quantity int</td></tr><tr><td>detailWorth</td><td>string</td><td>required</td><td>Single item declare value</td></tr><tr><td>detailCustomLabel</td><td>string</td><td>option</td><td>Item reference number/SKU</td></tr><tr><td>hsCode</td><td>string</td><td>option</td><td>Customs code</td></tr><tr><td>detailWeight</td><td>string</td><td>option</td><td>Weight KG</td></tr><tr><td>origin</td><td>string</td><td>option</td><td>country of origin</td></tr><tr><td>boxId</td><td>int</td><td>option</td><td>Parcel number int</td></tr><tr><td>disposition</td><td>string</td><td>option</td><td>Type of sales</td></tr><tr><td>enMaterial</td><td>string</td><td>option</td><td>English item material</td></tr><tr><td>cnMaterial</td><td>string</td><td>option</td><td>Chinese item material</td></tr><tr><td>purpose</td><td>string</td><td>option</td><td>Purpose</td></tr><tr><td>detailEbayLineId</td><td>string</td><td>option</td><td>eBay transaction bank ID</td></tr><tr><td>detailEbayTxnId</td><td>string</td><td>option</td><td>eBay transaction ID</td></tr><tr><td>detailEbayItemId</td><td>string</td><td>option</td><td>eBay item number</td></tr><tr><td>detailEbayUserId</td><td>string</td><td>option</td><td>eBay user buyer ID</td></tr><tr><td>detailEbayPayDate</td><td>string</td><td>option</td><td>Ebay payment time</td></tr><tr><td>detailEbaySoldDate</td><td>string</td><td>option</td><td>Ebay sell date</td></tr><tr><td>ecommerce_id</td><td>string</td><td>option</td><td>Amazon product code</td></tr><tr><td>priceTag</td><td>string</td><td>option</td><td>Tag price/MRP value</td></tr><tr><td>shelfLife</td><td>string</td><td>option</td><td>expiration date</td></tr><tr><td>ASIN</td><td>string</td><td>option</td><td>ASIN</td></tr><tr><td>certifierId</td><td>string</td><td>option</td><td>Certifier ID</td></tr><tr><td>productId</td><td>string</td><td>option</td><td>Product ID</td></tr><tr><td>versionId</td><td>string</td><td>option</td><td>Version ID</td></tr><tr><td>MPID</td><td>string</td><td>option</td><td>Merchant Product ID</td></tr><tr><td>NSPID</td><td>string</td><td>option</td><td>Non-standardized Manufacturer Product ID</td></tr><tr><td>SPID</td><td>string</td><td>option</td><td>Standardized Manufacturer Product ID</td></tr></table><br><table><tr><td>Field</td><td>Field Type</td><td>Field description</td></tr><tr><td>orderCode</td><td>string</td><td>SFC order number</td></tr><tr><td>customerOrderNo</td><td>string</td><td>Customer reference No</td></tr><tr><td>operatingTime</td><td>string</td><td>Operating time</td></tr><tr><td>orderActionStatus</td><td>string</td><td>Add order result: Y added successfully, N failed to add</td></tr><tr><td>note</td><td>string</td><td>Reason for failure to add</td></tr><tr><td>alert</td><td>string</td><td>Order reminder</td></tr><tr><td>area</td><td>string</td><td>The district name of the order district</td></tr><tr><td>trackingNumber</td><td>string</td><td>SFC order tracking number</td></tr><tr><td>trackingNumberUsps</td><td>string</td><td>The transfer number of the SFC order (when the shipping method is Mexico MXEXPB, it will be given priority as the tracking number)</td></tr><tr><td>ae_code</td><td>string</td><td>SFC order number</td></tr></table><br><pre>header(&#x27;content-type:text/html;charset=utf-8&#x27;);
+try{
+
+	$client = new SoapClient(&#x27;https://www.sfcservice.com/ishipsvc/web-service?wsdl&#x27;);
+	$parameter = array (
+
+			&#x27;HeaderRequest&#x27; =&gt; array (
+					&#x27;appKey&#x27; =&gt; &#x27;key SFC provided to user&#x27;,
+					&#x27;token&#x27; =&gt; &#x27;Token SFC provided to user&#x27;,
+					&#x27;userId&#x27; =&gt; &#x27;User code&#x27;
+			),
+			
+
+			&#x27;addOrderRequestInfo&#x27; =&gt; Array (
+					&#x27;customerOrderNo&#x27; =&gt; &#x27;ookk&#x27; . date(&#x27;mdhis&#x27;),
+					&#x27;opDivision&#x27; =&gt; 1,
+					&#x27;isFba&#x27; =&gt; 0,
+					&#x27;warehouseName&#x27; =&gt; &#x27;&#x27;,
+					&#x27;orderStatus&#x27; =&gt; &#x27;preprocess&#x27;,
+					&#x27;recipientName&#x27; =&gt; &#x27;tom&#x27;,
+					&#x27;recipientCountry&#x27; =&gt; &#x27;GB&#x27;,
+					&#x27;shippingMethod&#x27; =&gt; &#x27;TESTEXP&#x27;,
+					&#x27;subShipType&#x27; =&gt; &#x27;&#x27;,
+					&#x27;trackingNumber1&#x27; =&gt; &#x27;&#x27;,
+					&#x27;recipientState&#x27; =&gt; &#x27;zhou&#x27;,
+					&#x27;recipientCity&#x27; =&gt; &#x27;city&#x27;,
+					&#x27;recipientAddress&#x27; =&gt; &#x27;xx addr&#x27;,
+					&#x27;doorplate&#x27; =&gt; &#x27;&#x27;,
+					&#x27;smallLangAddress&#x27; =&gt; &#x27;small addr&#x27;,
+					&#x27;recipientZipCode&#x27; =&gt; &#x27;W1S 3PR&#x27;,
+					&#x27;recipientPhone&#x27; =&gt; &#x27;1234567890&#x27;,
+					&#x27;recipientEmail&#x27; =&gt; &#x27;qq@qq.com&#x27;,
+					&#x27;recipientOrganization&#x27; =&gt; &#x27;company &#x27;,
+					&#x27;recipientAddressShortCode&#x27; =&gt; &#x27;ABCD1234 &#x27;,
+					&#x27;exportDeclaration&#x27; =&gt; 1,
+					&#x27;is_Customs&#x27; =&gt; 1,
+					&#x27;customeCode&#x27; =&gt; &#x27;123ABC&#x27;,
+					&#x27;isSignature&#x27; =&gt; 1,
+					&#x27;isReturn&#x27; =&gt; 1,
+					&#x27;deliveryType&#x27; =&gt; 2,
+					&#x27;withBattery&#x27; =&gt; 1,
+					&#x27;type_of_battery&#x27; =&gt; &#x27;PI966&#x27;,
+					&#x27;batteryTypeStr&#x27; =&gt; 0,
+					&#x27;fbaNumber&#x27; =&gt; &#x27;fba no&#x27;,
+					&#x27;fbaWarehouseCode&#x27; =&gt; &#x27;fba code&#x27;,
+					&#x27;taxType&#x27; =&gt; &#x27;2&#x27;,
+					&#x27;taxesNumber&#x27; =&gt; &#x27;sui hao&#x27;,
+					&#x27;mark&#x27; =&gt; &#x27;A&#x27;,
+					&#x27;salesLink&#x27; =&gt; &#x27;www.html_sfc.com&#x27;,
+					&#x27;erp_source&#x27; =&gt; &#x27;通途ERP&#x27;,
+					&#x27;shippingWorth&#x27; =&gt; &#x27;88&#x27;,
+					&#x27;checkinsurance&#x27; =&gt; 1,
+					&#x27;dutyforward&#x27; =&gt; 1,
+					&#x27;codAmount&#x27; =&gt; &#x27;33&#x27;,
+					&#x27;goodsDeclareWorth&#x27; =&gt; 8,
+					&#x27;worthCurrency&#x27;=&gt;&#x27;USD&#x27;,
+					&#x27;evaluate&#x27; =&gt; 8,
+					&#x27;goodsWeight&#x27; =&gt; 1,
+					&#x27;pieceNumber&#x27; =&gt; 1,
+					&#x27;goodsQuantity&#x27; =&gt; 1,
+					&#x27;goodsLength&#x27; =&gt; 2,
+					&#x27;goodsWidth&#x27; =&gt; 2,
+					&#x27;goodsHeight&#x27; =&gt; 2,
+					&#x27;goodsDescription&#x27; =&gt; &#x27;the order desc&#x27;,
+					&#x27;matchProduct&#x27; =&gt; 0,
+					&#x27;shipperAddressType&#x27; =&gt; 0,
+					&#x27;shipperState&#x27; =&gt; &#x27;GD&#x27;,
+					&#x27;shipperCity&#x27; =&gt; &#x27;shenzhen&#x27;,
+					&#x27;shipperCompanyName&#x27; =&gt; &#x27;send company&#x27;,
+					&#x27;shipperName&#x27; =&gt; &#x27;tom&#x27;,
+					&#x27;shipperEmail&#x27; =&gt; &#x27;ww@ww.com&#x27;,
+					&#x27;shipperAddress&#x27; =&gt; &#x27;xxx addr&#x27;,
+					&#x27;shipperPhone&#x27; =&gt; &#x27;1234567890&#x27;,
+					&#x27;isRemoteConfirm&#x27; =&gt; 1,
+					&#x27;isGetArea&#x27; =&gt; 1,
+					&#x27;platformCode&#x27; =&gt; &#x27;&#x27;,
+					&#x27;notifyUrl&#x27; =&gt; &#x27;&#x27;,
+					&#x27;ebayIdentify&#x27; =&gt; &#x27;&#x27;,
+					&#x27;IDCR&#x27; =&gt; &#x27;&#x27;,
+					&#x27;oriGST&#x27; =&gt; &#x27;&#x27;,
+					&#x27;oriCompany&#x27; =&gt; &#x27;&#x27;,
+					&#x27;salesPlatform&#x27; =&gt; &#x27;&#x27;,
+					&#x27;senderTaxId&#x27; =&gt; &#x27;&#x27;,
+					&#x27;sellerPlatformId&#x27; =&gt; &#x27;&#x27;,
+					&#x27;originCountry&#x27; =&gt; &#x27;&#x27;,
+					&#x27;salesUnit&#x27; =&gt; &#x27;&#x27;,
+					&#x27;creditCode&#x27; =&gt; &#x27;&#x27;,
+					&#x27;tradeOrderNo&#x27; =&gt; &#x27;&#x27;,
+					&#x27;ecommerceCode&#x27; =&gt; &#x27;&#x27;,
+					&#x27;ecommerceName&#x27; =&gt; &#x27;&#x27;,
+					&#x27;productionSalesCode&#x27; =&gt; &#x27;&#x27;,
+					&#x27;vendor_id&#x27; =&gt; &#x27;&#x27;,
+					&#x27;gst_exemption_code&#x27; =&gt; &#x27;&#x27;,
+					&#x27;abn&#x27; =&gt; &#x27;&#x27;,
+					&#x27;areaCode&#x27; =&gt; &#x27;&#x27;,
+					&#x27;postscript&#x27; =&gt; &#x27;&#x27;,
+					&#x27;shippingWorth1&#x27; =&gt; &#x27;&#x27;,
+					&#x27;goodsDetails&#x27; =&gt; array (
+							&#x27;0&#x27; =&gt; Array (
+									&#x27;detailDescription&#x27; =&gt; &#x27;en desc&#x27;,
+									&#x27;detailDescriptionCN&#x27; =&gt; &#x27;中文描述&#x27;,
+									&#x27;detailQuantity&#x27; =&gt; 2,
+									&#x27;detailWorth&#x27; =&gt; 4,
+									&#x27;detailCustomLabel&#x27; =&gt; &#x27;w1&#x27;,
+									&#x27;hsCode&#x27; =&gt; &#x27;01041010&#x27;,
+									&#x27;detailWeight&#x27; =&gt; 1,
+									&#x27;origin&#x27; =&gt; &#x27;CN&#x27;,
+									&#x27;boxId&#x27; =&gt; 1,
+									&#x27;disposition&#x27; =&gt; &#x27;&#x27;,
+									&#x27;enMaterial&#x27; =&gt; &#x27;en eaterial&#x27;,
+									&#x27;cnMaterial&#x27; =&gt; &#x27;中文物品材质&#x27;,
+									&#x27;purpose&#x27; =&gt; &#x27;en purpose&#x27;,
+									&#x27;detailEbayLineId&#x27; =&gt; &#x27;&#x27;,
+									&#x27;detailEbayTxnId&#x27; =&gt; 0,
+									&#x27;detailEbayItemId&#x27; =&gt; &#x27;&#x27;,
+									&#x27;detailEbayUserId&#x27; =&gt; &#x27;&#x27;,
+									&#x27;detailEbayPayDate&#x27; =&gt; &#x27;&#x27;,
+									&#x27;detailEbaySoldDate&#x27; =&gt; &#x27;&#x27;,
+									&#x27;ecommerce_id&#x27; =&gt; &#x27;&#x27;,
+									&#x27;priceTag&#x27; =&gt; &#x27;&#x27;,
+									&#x27;shelfLife&#x27; =&gt; &#x27;&#x27;
+									&#x27;ASIN&#x27; =&gt; &#x27;&#x27;) )
+									&#x27;certifierId&#x27; =&gt; &#x27;&#x27;
+									&#x27;productId&#x27; =&gt; &#x27;&#x27;
+									&#x27;versionId&#x27; =&gt; &#x27;&#x27;
+									&#x27;MPID&#x27; =&gt; &#x27;&#x27;
+									&#x27;NSPID&#x27; =&gt; &#x27;&#x27;
+									&#x27;SPID&#x27; =&gt; &#x27;&#x27;
+					 )
+	);
+	
+
+	$result = $client-&gt;addOrder($parameter);
+
+
+	print_r($result);
+	
+}catch(SoapFault $e){
+	echo $e-&gt;getMessage();
+}</pre><pre>POST请求方式
+
+$data = array(
+    &#x27;apiName&#x27; =&gt; &#x27;addOrder&#x27;, // 这里替换为你的 apiName
+    &#x27;parameter&#x27; =&gt; json_encode(array(
+        &#x27;HeaderRequest&#x27; =&gt; array(
+            &#x27;appKey&#x27; =&gt; &#x27;AAA0&#x27;,
+            &#x27;token&#x27; =&gt; &#x27;AAA0&#x27;,
+            &#x27;userId&#x27; =&gt; &#x27;A0200&#x27;
+        ),
+        &#x27;addOrderRequestInfo&#x27; =&gt; array (
+            &#x27;customerOrderNo&#x27; =&gt; &#x27;ookk&#x27; . date(&#x27;mdhis&#x27;), // 客户参考号
+            &#x27;opDivision&#x27; =&gt; 1, 						// 操作分拨中心 int
+            &#x27;orderStatus&#x27; =&gt; &#x27;preprocess&#x27;, 			// 状态:已确认confirmed/预处理preprocess/已交寄3
+            &#x27;recipientName&#x27; =&gt; &#x27;tom&#x27;, 				// 收件人
+            &#x27;recipientCountry&#x27; =&gt; &#x27;GB&#x27;, 			// 国家
+            &#x27;shippingMethod&#x27; =&gt; &#x27;TESTEXP&#x27;, 			// 主方式
+            &#x27;trackingNumber1&#x27; =&gt; &#x27;&#x27;, 				// 跟踪号
+            &#x27;recipientState&#x27; =&gt; &#x27;zhou&#x27;, 			// 州省
+            &#x27;recipientCity&#x27; =&gt; &#x27;city&#x27;, 				// 城市
+            &#x27;recipientAddress&#x27; =&gt; &#x27;xx addr&#x27;, 		// 地址
+            &#x27;doorplate&#x27; =&gt; &#x27;&#x27;, 						// 门牌号
+            &#x27;recipientZipCode&#x27; =&gt; &#x27;W1S 3PR&#x27;, 		// 邮编
+            &#x27;recipientPhone&#x27; =&gt; &#x27;1234567890&#x27;, 		// 电话
+            &#x27;recipientEmail&#x27; =&gt; &#x27;qq@qq.com&#x27;, 		// 邮箱
+            &#x27;recipientOrganization&#x27; =&gt; &#x27;company &#x27;,  // 公司
+            &#x27;recipientAddressShortCode&#x27; =&gt; &#x27;ABCD1234 &#x27;,  // 短地址
+            &#x27;exportDeclaration&#x27; =&gt; 1, 				// 是否出口一般贸易报关 0/1
+            &#x27;is_Customs&#x27; =&gt; 1, 						// 是否单独报关 0/1
+            &#x27;customeCode&#x27; =&gt; &#x27;123ABC&#x27;, 				// 报关单号
+            &#x27;isSignature&#x27; =&gt; 1, 					// 是否电子签名 0/1
+            &#x27;isReturn&#x27; =&gt; 1, 						// 是否退件 0/1
+            &#x27;deliveryType&#x27; =&gt; 2, 					// 末端派送类型,默认0 ，1PCP自提，2TRACK卡派
+            &#x27;withBattery&#x27; =&gt; 1, 					// 是否带电池 0/1
+            &#x27;type_of_battery&#x27; =&gt; &#x27;PI966&#x27;, 			// 电池类型&#x27;PI966&#x27;, &#x27;PI967&#x27;, &#x27;PI969&#x27;, &#x27;PI970&#x27;, &#x27;无电池&#x27;, &#x27;&#x27;
+            &#x27;fbaWarehouseCode&#x27; =&gt; &#x27;fba code&#x27;, 		// 仓储代码
+            &#x27;taxType&#x27; =&gt; &#x27;2&#x27;, 						// 税号类型,1(自身税号),2(用SFC税号清关)
+            &#x27;taxesNumber&#x27; =&gt; &#x27;sui hao&#x27;, 			// 税号
+            &#x27;mark&#x27; =&gt; &#x27;A&#x27;, 							// 税号标注 &#x27;&#x27;,A-Z
+            &#x27;salesLink&#x27; =&gt; &#x27;&#x27;, 		                // 销售链接
+            &#x27;erp_source&#x27; =&gt; &#x27;&#x27;, 				    // ERP来源
+            &#x27;shippingWorth&#x27; =&gt; &#x27;88&#x27;, 				// 销售价值
+            &#x27;goodsDeclareWorth&#x27; =&gt; 8, 				// 总申报价值 float
+            &#x27;worthCurrency&#x27;=&gt;&#x27;USD&#x27;,					// 申报价值币种，币种三字简码
+            &#x27;evaluate&#x27; =&gt; 8, 						// 总投保价值 float(该字段已作废，投保价值数据不予接收！)
+            &#x27;goodsWeight&#x27; =&gt; 1, 					// 重量 float
+            &#x27;pieceNumber&#x27; =&gt; 1, 					// 件数/箱数 int
+            &#x27;goodsQuantity&#x27; =&gt; 1, 					// 订单总数量 int
+            &#x27;goodsLength&#x27; =&gt; 2, 					// 长
+            &#x27;goodsWidth&#x27; =&gt; 2, 						// 宽
+            &#x27;goodsHeight&#x27; =&gt; 2, 					// 高
+            &#x27;goodsDescription&#x27; =&gt; &#x27;the order desc&#x27;, // 订单描述
+            &#x27;matchProduct&#x27; =&gt; 0, 					// 物品详情是否匹配产品 0/1
+            &#x27;shipperAddressType&#x27; =&gt; 0, 				// 是否取寄件人默认地址 0/1
+            &#x27;shipperState&#x27; =&gt; &#x27;GD&#x27;, 				// 寄件人省份
+            &#x27;shipperCity&#x27; =&gt; &#x27;shenzhen&#x27;, 			// 寄件人城市
+            &#x27;shipperCompanyName&#x27; =&gt; &#x27;send company&#x27;, // 寄件人公司
+            &#x27;shipperName&#x27; =&gt; &#x27;tom&#x27;, 				// 寄件人
+            &#x27;shipperEmail&#x27; =&gt; &#x27;ww@ww.com&#x27;, 			// 寄件人mail
+            &#x27;shipperAddress&#x27; =&gt; &#x27;xxx addr&#x27;, 		// 寄件人addr
+            &#x27;shipperPhone&#x27; =&gt; &#x27;1234567890&#x27;, 		// 寄件人phone
+            &#x27;shipperZipCode&#x27; =&gt; &#x27;12345&#x27;, 			// 寄件人邮编
+            &#x27;isRemoteConfirm&#x27; =&gt; 1, 				// 接口是否返回偏远收费提示 0/1
+            &#x27;isGetArea&#x27; =&gt; 1, 						// 接口是否返回分区区号(如:RM2R-3的3) 0/1
+            &#x27;IDCR&#x27; =&gt; &#x27;&#x27;, 							// 身份证号/企业登记号/istore排序号
+            &#x27;salesPlatform&#x27; =&gt; &#x27;&#x27;, 					// 销售平台
+            &#x27;senderTaxId&#x27; =&gt; &#x27;&#x27;, 					// 发件人税号
+            &#x27;sellerPlatformId&#x27; =&gt; &#x27;&#x27;, 			    // 发件人平台ID
+            &#x27;originCountry&#x27; =&gt; &#x27;&#x27;, 					// 销售平台原产国
+            &#x27;salesUnit&#x27; =&gt; &#x27;&#x27;, 						// 生产销售单位
+            &#x27;creditCode&#x27; =&gt; &#x27;&#x27;, 					// 统一社会信用代码
+            &#x27;tradeOrderNo&#x27; =&gt; &#x27;&#x27;,                   // 交易单号
+            &#x27;ecommerceCode&#x27; =&gt; &#x27;&#x27;,                  // 电商企业代码
+            &#x27;ecommerceName&#x27; =&gt; &#x27;&#x27;,                  // 电商企业名称
+            &#x27;productionSalesCode&#x27; =&gt; &#x27;&#x27;,            // 生产销售单位代码
+            &#x27;goodsDetails&#x27; =&gt; array (
+                &#x27;0&#x27; =&gt; Array (
+                    &#x27;detailDescription&#x27; =&gt; &#x27;en desc&#x27;,   // 物品描述/英文描述
+                    &#x27;detailDescriptionCN&#x27; =&gt; &#x27;中文描述&#x27;, // 中文描述
+                    &#x27;detailQuantity&#x27; =&gt; 2, 			    // 数量 int
+                    &#x27;detailWorth&#x27; =&gt; 4, 				// 单个物品申报价
+                    &#x27;detailCustomLabel&#x27; =&gt; &#x27;w1&#x27;, 		// 物品参考号/SKU
+                    &#x27;hsCode&#x27; =&gt; &#x27;01041010&#x27;, 			// 海关编码
+                    &#x27;detailWeight&#x27; =&gt; 1, 				// 重量
+                    &#x27;origin&#x27; =&gt; &#x27;CN&#x27;, 					// 原产地
+                    &#x27;boxId&#x27; =&gt; 1, 						// 包裹号 int
+                    &#x27;disposition&#x27; =&gt; &#x27;&#x27;, 				// 销售类型
+                    &#x27;enMaterial&#x27; =&gt; &#x27;en eaterial&#x27;, 		// 英文物品材质
+                    &#x27;cnMaterial&#x27; =&gt; &#x27;中文物品材质&#x27;, 		// 中文物品材质
+                    &#x27;purpose&#x27; =&gt; &#x27;en purpose&#x27;, 			// 用途
+                    &#x27;ASIN&#x27; =&gt; &#x27;&#x27;			            //产品识别码
+                    &#x27;certifierId&#x27; =&gt; &#x27;&#x27;                //认证方ID（美国CPSC）
+                    &#x27;productId&#x27; =&gt; &#x27;&#x27;                  //产品ID（美国CPSC）
+                    &#x27;versionId&#x27; =&gt; &#x27;&#x27;                  //版本ID（美国CPSC）
+                    &#x27;MPID&#x27; =&gt; &#x27;&#x27;                       //商家产品识别码
+                    &#x27;NSPID&#x27; =&gt; &#x27;&#x27;                      //非标准化制造商产品识别码
+                    &#x27;SPID&#x27; =&gt; &#x27;&#x27;                       //标准化制造商产品识别码
+                )
+            )
+        )
+    ))
+);
+$curl = curl_init();
+curl_setopt_array($curl, array(
+    CURLOPT_URL =&gt; &#x27;https://www.sfcservice.com/ishipsvc/http-api&#x27;,
+    CURLOPT_CUSTOMREQUEST =&gt; &#x27;POST&#x27;,
+    CURLOPT_POSTFIELDS =&gt; http_build_query($data),
+    CURLOPT_HTTPHEADER =&gt; array(
+        &#x27;Content-Type: application/x-www-form-urlencoded&#x27;,
+    ),
+));
+$response = curl_exec($curl);
+curl_close($curl);
+echo $response;
+
+&lt;img title=&quot;click&quot; src=&quot;/app/images/api_doc/addOrder-post.png&quot;&gt;</pre><pre>{&quot;orderCode&quot;:&quot;SFC1WXXXX012290004&quot;,&quot;customerOrderNo&quot;:&quot;C23O20201229074731&quot;,&quot;operatingTime&quot;:&quot;2020-12-29 15:47:35&quot;,&quot;orderActionStatus&quot;:&quot;Y&quot;,&quot;note&quot;:&quot;&quot;,&quot;alert&quot;:&quot;&quot;,&quot;trackingNumber&quot;:&quot;VR389128587YP&quot;,&quot;ae_code&quot;:&quot;SFC1WXXXX012290004&quot;}</pre></section><section dir=ltr><h3>Modify modes of transport-HTTPS</h3><a href="https://www.sfcservice.com/webservice/lang/cn#change">SFC · CN</a><p>修改运输方式-HTTPS 请求示例: 返回示例:</p><pre>https://www.sfcservice.com/ishipsvc/http-api?apiName=updateOrderShipType&amp;parameter={
+	&quot;HeaderRequest&quot;:{
+	&quot;userId&quot;:&quot;用户 code&quot;,
+	&quot;appKey&quot;:&quot;SFC 提供给用户的密钥 key&quot;,
+	&quot;token&quot;:&quot;SFC 提供给用户的密钥 token&quot;
+	},
+	&quot;orderCode&quot;:&quot;AE订单号&quot;,
+	&quot;shipType&quot;:&quot;运输方式&quot;
+	}</pre><pre>{
+	&quot;customerOrderNo&quot;: &quot;CTO20211230014632&quot;,
+	&quot;status&quot;: &quot;1&quot;,
+	&quot;msg&quot;: &quot;Update success.&quot;,
+	&quot;orderCode&quot;: &quot;SFCAA0029136387YQ&quot;,
+	&quot;trackingNumber&quot;: &quot;&quot;,
+	&quot;trackingNumberUsps&quot;: &quot;&quot;,
+	&quot;ae_code&quot;: &quot;SFCAA0029136387YQ&quot;,
+	&quot;time&quot;: &quot;2022-12-27 13:23:29&quot;
+	}</pre></section><section dir=ltr><h3>Modify order weight, length, width and height-Soap (updateOrderVolumeWeight)</h3><a href="https://www.sfcservice.com/webservice/lang/en#modify">SFC · EN</a><p>Modify order weight, length, width and height-Soap (updateOrderVolumeWeight) ﻿ Required parameters： PHP Request Example Return parameter： PHP return sample</p><table><tr><td>Field</td><td>Field type</td><td>Required or not</td><td>Field description</td></tr><tr><td>HeaderRequest</td><td>array</td><td>required</td><td>See Interface requests required parameters</td></tr><tr><td>updateOrderVolumeWeight</td><td>array</td><td>required</td><td>The order information to be changed. See updateOrderVolumeWeight below</td></tr></table><br><table><tr><td>updateOrderVolumeWeight</td></tr><tr><td>Field</td><td>Field type</td><td>Required or not</td><td>Field description</td></tr><tr><td>orderCode</td><td>string</td><td>required</td><td>The order code to be changed</td></tr><tr><td>status</td><td>string</td><td>required</td><td>Status. Must be 3</td></tr><tr><td>volumeWeightList</td><td>array</td><td>required</td><td>Weight,length,width and height of the order to be changed. See updateOrderVolumeWeight below</td></tr></table><br><table><tr><td>volumeWeightList</td></tr><tr><td>Field</td><td>Field type</td><td>Required or not</td><td>Field description</td></tr><tr><td>weight</td><td>string</td><td>option</td><td>weight KG</td></tr><tr><td>length</td><td>string</td><td>option</td><td>length CM</td></tr><tr><td>width</td><td>string</td><td>option</td><td>width CM</td></tr><tr><td>height</td><td>string</td><td>option</td><td>height CM</td></tr></table><br><table><tr><td>Field</td><td>Field Type</td><td>Field description</td></tr><tr><td>status</td><td>int</td><td>Result status: 1 success, 0 failure</td></tr><tr><td>msg</td><td>string</td><td>Prompt for success or reason for failure</td></tr><tr><td>orderCode</td><td>string</td><td>SFC order number</td></tr><tr><td>time</td><td>string</td><td>Operating time</td></tr></table><br><pre>&lt;?php
+	$client=new SoapClient(&#x27;https://www.sfcservice.com/ishipsvc/web-service?wsdl&#x27;);
+
+	$obj=array(&#x27;weight&#x27;=&gt;&#x27;11&#x27;,&#x27;length&#x27;=&gt;&#x27;22&#x27;,&#x27;width&#x27;=&gt;&#x27;33&#x27;,&#x27;height&#x27;=&gt;&#x27;44&#x27;);
+
+	try{
+		$parameter = array(
+			&#x27;HeaderRequest&#x27; =&gt; array (
+					&#x27;appKey&#x27; =&gt; &#x27;key SFC provided to user&#x27;,
+					&#x27;token&#x27; =&gt; &#x27;Token SFC provided to user&#x27;,
+					&#x27;userId&#x27; =&gt; &#x27;User code&#x27;
+			),
+
+			
+			&#x27;updateOrderVolumeWeight&#x27; =&gt; Array
+			(
+				&#x27;orderCode&#x27;=&gt;&#x27;QXXXX701190001&#x27;,
+				&#x27;status&#x27;=&gt;3,
+				&#x27;volumeWeightList&#x27;=&gt;$obj
+			)
+
+
+	);
+
+	$result=$client-&gt;updateOrderVolumeWeight($parameter);
+	echo &quot;&lt;pre&gt;&quot;;
+	print_r($result);
+	   
+	}catch(SoapFault $e){
+		print&quot;Sorry an error was caught executing yourrequest:{$e-&gt;getMessage()}&quot;;
+	}
+
+
+	echo &quot;&lt;hr&gt;&quot;;
+	die(&quot;over&quot;);
+
+?&gt;</pre><pre>apiName=updateOrderVolumeWeight&amp;parameter={&quot;HeaderRequest&quot;:{&quot;appKey&quot;:&quot;&quot;,&quot;token&quot;:&quot;&quot;,&quot;userId&quot;:&quot;&quot;},&quot;updateOrderVolumeWeight&quot;:{&quot;orderCode&quot;:&quot;QXXXX010160039&quot;,&quot;status&quot;:3,&quot;volumeWeightList&quot;:{&quot;weight&quot;:&quot;11&quot;,&quot;length&quot;:&quot;22&quot;,&quot;width&quot;:&quot;33&quot;,&quot;height&quot;:&quot;44&quot;}}}</pre><pre>{&quot;status&quot;:1,&quot;msg&quot;:&quot;Update success&quot;,&quot;orderCode&quot;:&quot;QXXXX010160039&quot;,&quot;time&quot;:&quot;2020-12-29 15:44:19&quot;}</pre></section><section dir=ltr><h3>Delete order-Soap (deleteOrder)</h3><a href="https://www.sfcservice.com/webservice/lang/en#delete_order">SFC · EN</a><p>Delete order-Soap (deleteOrder) Required parameters： PHP request example Return parameter： PHP return sample</p><table><tr><td>Field</td><td>Field type</td><td>Required or not</td><td>Field description</td></tr><tr><td>HeaderRequest</td><td>array</td><td>required</td><td>See Interface requests required parameters</td></tr><tr><td>delOrderRequestInfo</td><td>string</td><td>required</td><td>The order information to be deleted. See delOrderRequestInfo below</td></tr></table><br><table><tr><td>delOrderRequestInfo</td></tr><tr><td>Field</td><td>Field type</td><td>Required or not</td><td>Field description</td></tr><tr><td>orderCode</td><td>string</td><td>required</td><td>Single order number</td></tr></table><br><table><tr><td>Field</td><td>Field Type</td><td>Field description</td></tr><tr><td>ask</td><td>string</td><td>Interface request result: Success succeeds, Error fails</td></tr><tr><td>message</td><td>string</td><td>Success/failure description</td></tr></table><br><pre>//php示例
+header(&#x27;content-type:text/html;charset=utf-8&#x27;);
+try{
+	$client = new SoapClient(&#x27;https://www.sfcservice.com/ishipsvc/web-service?wsdl&#x27;);
+	$parameter = array (
+			&#x27;HeaderRequest&#x27; =&gt; array (
+					&#x27;appKey&#x27; =&gt; &#x27;key SFC provided to user&#x27;,
+					&#x27;token&#x27; =&gt; &#x27;Token SFC provided to user&#x27;,
+					&#x27;userId&#x27; =&gt; &#x27;User code&#x27;
+			),
+			
+			// The names and types of the following request parameters will vary according to the request interface, and there will be multiple request parameters
+			&#x27;delOrderRequestInfo&#x27; =&gt;  Array (
+					&#x27;orderCode&#x27; =&gt;&#x27;QA0200908160..&#x27; //订单号
+					)
+	);
+	// Request interface method name
+	$result = $client-&gt;deleteOrder($parameter);
+
+	// Print returned result
+	print_r($result);
+	
+}catch(SoapFault $e){
+	echo $e-&gt;getMessage();
+}</pre><pre>apiName=deleteOrder&amp;parameter={&quot;HeaderRequest&quot;:{&quot;appKey&quot;:&quot;&quot;,&quot;token&quot;:&quot;&quot;,&quot;userId&quot;:&quot;&quot;},&quot;delOrderRequestInfo&quot;:{&quot;orderCode&quot;:&quot;QXXXX010160039&quot;}}</pre><pre>{&quot;ask&quot;:&quot;Error&quot;,&quot;message&quot;:&quot;Order does not exist&quot;}</pre></section><section dir=ltr><h3>Push export package details-HTTPS</h3><a href="https://www.sfcservice.com/webservice/lang/en#add_export_detail">SFC · EN</a><p>Push export package details-HTTPS Only the addOrder API ignores export fields. API clients maintain independent export details with addOrderExportDetail. Order creation pages, ordinary edits and batch imports support export data and channel validation. Export rows are independent of ordinary item rows. This method replaces all export rows for an existing order atomically. It does not create an order. Use orderCode or AEorderCode; orders belonging to other users, deleted or missing orders return Error. Repeated pushes overwrite all previous rows. Export data sent to addOrder is no longer stored. Request parameters: The order total is recalculated as Σ(quantity × unit price). An omitted quantity is not replaced with goods quantity. Request example: Response parameters: Response example:</p><table><tr><td>Field</td><td>Type</td><td>Required</td><td>Description</td></tr><tr><td>parameter</td><td>array</td><td>required</td><td>JSON data</td></tr><tr><td>apiName</td><td>string</td><td>required</td><td>addOrderExportDetail</td></tr></table><br><table><tr><td>Field</td><td>Type</td><td>Required</td><td>Description</td></tr><tr><td>HeaderRequest</td><td>object</td><td>required</td><td>See authentication header</td></tr><tr><td>addOrderExportDetailRequestInfo</td><td>object</td><td>required</td><td>Order and export rows</td></tr><tr><td>orderCode</td><td>string</td><td>optional</td><td>Logistics order number; alternatively use AEorderCode</td></tr><tr><td>AEorderCode</td><td>string</td><td>optional</td><td>AE order number</td></tr><tr><td>exportDetails</td><td>object[]</td><td>required</td><td>At least one non-empty export row. Fields are validated against channel configuration.</td></tr><tr><td>sort</td><td>int</td><td>optional</td><td>Unique positive row sequence; omitted values use input order</td></tr><tr><td>exportReferenceNo</td><td>string</td><td>optional</td><td>出口物品参考号 / Export item reference</td></tr><tr><td>exportDescriptionCn</td><td>string</td><td>optional</td><td>出口中文描述 / Chinese description</td></tr><tr><td>exportDescriptionEn</td><td>string</td><td>optional</td><td>出口英文描述 / English description</td></tr><tr><td>exportHsCode</td><td>string</td><td>optional</td><td>出口海关编码 / HS code</td></tr><tr><td>exportQuantity</td><td>int</td><td>optional</td><td>出口数量，非负整数 / Quantity, non-negative integer</td></tr><tr><td>exportUnitWeight</td><td>decimal</td><td>optional</td><td>出口单品重量，最多3位小数 / Unit weight, up to 3 decimal places</td></tr><tr><td>exportDeclarePrice</td><td>decimal</td><td>optional</td><td>出口申报单价，最多4位小数 / Unit price, up to 4 decimal places</td></tr><tr><td>declareElements</td><td>string</td><td>optional</td><td>申报要素 / Declaration elements</td></tr></table><br><table><tr><td>Field</td><td>Description</td></tr><tr><td>ask</td><td>Success / Error</td></tr><tr><td>message</td><td>Success / error description</td></tr><tr><td>orderCode</td><td>Logistics order code</td></tr><tr><td>aeCode</td><td>AE order code</td></tr><tr><td>count</td><td>Stored export row count</td></tr></table><br><pre>$data = array(
+    &#x27;apiName&#x27; =&gt; &#x27;addOrderExportDetail&#x27;,
+    &#x27;parameter&#x27; =&gt; json_encode(array(
+        &#x27;HeaderRequest&#x27; =&gt; array(&#x27;userId&#x27; =&gt; &#x27;USER_CODE&#x27;, &#x27;token&#x27; =&gt; &#x27;TOKEN&#x27;, &#x27;appKey&#x27; =&gt; &#x27;APP_KEY&#x27;),
+        &#x27;addOrderExportDetailRequestInfo&#x27; =&gt; array(
+            &#x27;orderCode&#x27; =&gt; &#x27;QA0200000000000&#x27;,
+            &#x27;exportDetails&#x27; =&gt; array(
+                array(&#x27;sort&#x27; =&gt; 1, &#x27;exportReferenceNo&#x27; =&gt; &#x27;SKU-1&#x27;, &#x27;exportDescriptionCn&#x27; =&gt; &#x27;衣服&#x27;, &#x27;exportDescriptionEn&#x27; =&gt; &#x27;Clothing&#x27;, &#x27;exportHsCode&#x27; =&gt; &#x27;6109100000&#x27;, &#x27;exportQuantity&#x27; =&gt; 2, &#x27;exportUnitWeight&#x27; =&gt; &#x27;0.250&#x27;, &#x27;exportDeclarePrice&#x27; =&gt; &#x27;12.3456&#x27;, &#x27;declareElements&#x27; =&gt; &#x27;品牌|享惠&#x27;),
+                array(&#x27;sort&#x27; =&gt; 2, &#x27;exportReferenceNo&#x27; =&gt; &#x27;SKU-2&#x27;, &#x27;exportDescriptionCn&#x27; =&gt; &#x27;帽子&#x27;, &#x27;exportDescriptionEn&#x27; =&gt; &#x27;Hat&#x27;, &#x27;exportHsCode&#x27; =&gt; &#x27;6505009900&#x27;, &#x27;exportQuantity&#x27; =&gt; 1, &#x27;exportUnitWeight&#x27; =&gt; &#x27;0.100&#x27;, &#x27;exportDeclarePrice&#x27; =&gt; &#x27;5.00&#x27;, &#x27;declareElements&#x27; =&gt; &#x27;&#x27;)
+            )
+        )
+    ))
+);
+$curl = curl_init();
+curl_setopt_array($curl, array(
+    CURLOPT_URL =&gt; &#x27;https://www.sfcservice.com/ishipsvc/http-api&#x27;,
+    CURLOPT_POST =&gt; true,
+    CURLOPT_POSTFIELDS =&gt; http_build_query($data),
+    CURLOPT_HTTPHEADER =&gt; array(&#x27;Content-Type: application/x-www-form-urlencoded&#x27;),
+    CURLOPT_RETURNTRANSFER =&gt; true
+));
+$response = curl_exec($curl);
+curl_close($curl);
+echo $response;</pre><pre>{&quot;ask&quot;:&quot;Success&quot;,&quot;message&quot;:&quot;Success&quot;,&quot;orderCode&quot;:&quot;QA0200000000000&quot;,&quot;aeCode&quot;:&quot;SFCAA...&quot;,&quot;count&quot;:2}</pre></section><section dir=ltr><h3>Modify order status-Soap (updateOrderStatus)</h3><a href="https://www.sfcservice.com/webservice/lang/en#update_status">SFC · EN</a><p>Modify order status-Soap (updateOrderStatus) Required parameters： PHP request example Parameter returning： PHP return sample</p><table><tr><td>Field</td><td>Field type</td><td>Required or not</td><td>Field description</td></tr><tr><td>HeaderRequest</td><td>array</td><td>required</td><td>See Interface requests required parameters</td></tr><tr><td>orderCode</td><td>string</td><td>required</td><td>The order number that needs modifying</td></tr><tr><td>updateOrderInfo</td><td>array</td><td>required</td><td>Order information that needs modifying，see updateOrderInfo below</td></tr></table><br><table><tr><td>updateOrderInfo</td></tr><tr><td>Field</td><td>Field type</td><td>Required or not</td><td>Field description</td></tr><tr><td>orderStatus</td><td>string</td><td>required</td><td>Status Modifying: Pending、Confirmed、Submitted、Send、deleted</td></tr><tr><td>authenticate</td><td>string</td><td>required</td><td>Field validation: MD5 (‘order number &#x27;+‘user code&#x27;)</td></tr><tr><td>weight</td><td>string</td><td>option</td><td>weight KG</td></tr></table><br><table><tr><td>Field</td><td>Field type</td><td>Field description</td></tr><tr><td>ask</td><td>string</td><td>Interface Request Result：Success成功、Error失败</td></tr><tr><td>message</td><td>string</td><td>Success/Failure Description</td></tr><tr><td>time</td><td>string</td><td>TIME</td></tr></table><br><pre>//php example
+header(&#x27;content-type:text/html;charset=utf-8&#x27;);
+try{
+	$client = new SoapClient(&#x27;https://www.sfcservice.com/ishipsvc/web-service?wsdl&#x27;);
+	$order_code = &#x27;SFC1W1234567890&#x27;; 	// order number
+	$parameter = array (
+			//Fixed Required parameter for each interface: HeaderRequest
+			&#x27;HeaderRequest&#x27; =&gt; array (
+					&#x27;appKey&#x27; =&gt; &#x27;Provide the key to user key&#x27;,
+					&#x27;token&#x27; =&gt; &#x27;Provide the token to user token&#x27;,
+					&#x27;userId&#x27; =&gt; &#x27;User code&#x27;
+			),
+			
+			//The name and type of the following request parameters will varies according to the request interface, and there will be multiple request parameters
+			&#x27;orderCode&#x27; =&gt; $order_code,
+			&#x27;updateOrderInfo&#x27; =&gt; Array (
+					//&#x27;weight&#x27; =&gt; &#x27;&#x27;,
+					&#x27;orderStatus&#x27; =&gt; &#x27;confirmed&#x27;,
+					&#x27;authenticate&#x27; =&gt; md5($order_code . &#x27;user code&#x27;) )			// Order number + User code
+	);
+	
+	//Request interface method name
+	$result = $client-&gt;updateOrderStatus($parameter);
+
+	print_r($result);
+	
+}catch(SoapFault $e){
+	echo $e-&gt;getMessage();
+}</pre><pre>apiName=updateOrderStatus&amp;parameter={&quot;HeaderRequest&quot;:{&quot;appKey&quot;:&quot;&quot;,&quot;token&quot;:&quot;&quot;,&quot;userId&quot;:&quot;&quot;},&quot;orderCode&quot;:&quot;QXXXX010160039&quot;,&quot;updateOrderInfo&quot;:{&quot;orderStatus&quot;:&quot;confirmed&quot;,&quot;authenticate&quot;:&quot;49b75953d80380f63cef23c0c5cd27a6&quot;}}</pre><pre>{&quot;ask&quot;:&quot;Error&quot;,&quot;message&quot;:&quot;update orders status is incorrect&quot;,&quot;time&quot;:&quot;2020-12-29 16:14:42&quot;}</pre></section><section dir=ltr><h3>Get fee by order code-Soap (getFeeByOrderCode)</h3><a href="https://www.sfcservice.com/webservice/lang/en#get_order_fee">SFC · EN</a><p>Get fee by order code-Soap (getFeeByOrderCode) Required parameters： PHP Request example Return parameter： PHP return sample</p><table><tr><td>Field</td><td>Field type</td><td>Required or not</td><td>Field description</td></tr><tr><td>HeaderRequest</td><td>array</td><td>required</td><td>See Interface requests required parameters</td></tr><tr><td>orderCode</td><td>string</td><td>required</td><td>Order number (or tracking number or reference number)</td></tr></table><br><table><tr><td>Field</td><td>Field Type</td><td>Field description</td></tr><tr><td>ask</td><td>string</td><td>&quot;Success&quot; is returned when the interface request succeeds, and &quot;error&quot; is returned when fails</td></tr><tr><td>sysTime</td><td>string</td><td>request time</td></tr><tr><td>orderCode</td><td>string</td><td>Order number requested</td></tr><tr><td>customerOrderNo</td><td>string</td><td>Reference number</td></tr><tr><td>msg</td><td>string</td><td>Failed reason</td></tr><tr><td>baseFee</td><td>string</td><td>Basic cost</td></tr><tr><td>regFee</td><td>string</td><td>Registration fee</td></tr><tr><td>dealFee</td><td>string</td><td>Handling fee</td></tr><tr><td>insurance</td><td>string</td><td>Insurance</td></tr><tr><td>totalFee</td><td>string</td><td>Total fee</td></tr><tr><td>currencyCode</td><td>string</td><td>Currency</td></tr><tr><td>chargebackTime</td><td>string</td><td>Deduction time</td></tr><tr><td>chargebackWorkDay</td><td>string</td><td>Deduction date (SFC working day)</td></tr><tr><td>shipTypeCode</td><td>string</td><td>Shipping method</td></tr><tr><td>subShipType</td><td>string</td><td>Sub shipping method</td></tr><tr><td>waybillCode</td><td>string</td><td>Waybill number</td></tr><tr><td>discount</td><td>string</td><td>Discount</td></tr><tr><td>originBaseFee</td><td>string</td><td>Standard freight (base freight before discount)</td></tr><tr><td>originAddons</td><td>string</td><td>Fuel surcharge</td></tr><tr><td>stDealFee</td><td>string</td><td>Shipping method handling fee</td></tr><tr><td>stRegFee</td><td>string</td><td>Shipping method registration fee</td></tr><tr><td>feeWeight</td><td>string</td><td>Billable weight</td></tr><tr><td>realWeight</td><td>string</td><td>Real Weight</td></tr><tr><td>userUploadWeight</td><td>string</td><td>User Upload Weight</td></tr><tr><td>otherFee</td><td>array</td><td>Other fee. If there is no other fee, it will not be returned. If there is only one kind of fee, it will be an one-dimensional array. If there is more than one, it will be a two-dimensional array. See other fee below</td></tr></table><br><table><tr><td>otherFee</td></tr><tr><td>Field</td><td>Field Type</td><td>Field description</td></tr><tr><td>title</td><td>string</td><td>Expense title in English</td></tr><tr><td>cnTitle</td><td>string</td><td>Expense title in Chinese</td></tr><tr><td>fee</td><td>string</td><td>Fee</td></tr><tr><td>reason</td><td>string</td><td>Refund reason</td></tr></table><br><pre>//php示例
+header(&#x27;content-type:text/html;charset=utf-8&#x27;);
+try{
+	$client = new SoapClient(&#x27;https://www.sfcservice.com/ishipsvc/web-service?wsdl&#x27;);
+	$parameter = array (
+			//Fixed Required parameter for each interface: HeaderRequest
+			&#x27;HeaderRequest&#x27; =&gt; array (
+					&#x27;appKey&#x27; =&gt; &#x27;Provide the key to user key&#x27;,
+					&#x27;token&#x27; =&gt; &#x27;Provide the token to user token&#x27;,
+					&#x27;userId&#x27; =&gt; &#x27;User code&#x27;
+			),
+			
+			//The name and type of the following request parameters will varies according to the request interface, and there will be multiple request parameters
+			&#x27;orderCode&#x27; =&gt; &#x27;QA0200003090003&#x27;,// Order number (or tracking number or reference number)
+	);
+	
+	//Request interface method name
+	$result = $client-&gt;getFeeByOrderCode($parameter);
+
+	print_r($result);
+	
+}catch(SoapFault $e){
+	echo $e-&gt;getMessage();
+}</pre><pre>apiName=getFeeByOrderCode&amp;parameter={&quot;HeaderRequest&quot;:{&quot;appKey&quot;:&quot;&quot;,&quot;token&quot;:&quot;&quot;,&quot;userId&quot;:&quot;&quot;},&quot;orderCode&quot;:&quot;QXXXX009250020&quot;}</pre><pre>{&quot;ask&quot;:&quot;Error&quot;,&quot;sysTime&quot;:&quot;2020-12-29 16:21:57&quot;,&quot;orderCode&quot;:&quot;QXXXX009250020&quot;,&quot;msg&quot;:&quot;can not find order fee.&quot;}</pre></section><section dir=ltr><h3>Address Label Printing-HTTPS</h3><a href="https://www.sfcservice.com/webservice/lang/en#print">SFC · EN</a><p>Address Label Printing-HTTPS Logistic label can be printed according to SFC order number The URL is as follows： https://www.sfcservice.com/order/print/index/?orderCodeList=SFC order number &amp;printType=Print type&amp;isPrintDeclare=1&amp;declare=0&amp;ismerge=1&amp;print_type=Label type&amp;printSize=label size Parameter Description： Print type 0：Normal A4 1：Thermal Label type pdf or html Label size 1:10*10 3:10*15 Example： https://www.sfcservice.com/order/print/index/?orderCodeList=SFC2WA0200909100108&amp;printType=1&amp;isPrintDeclare=1&amp;declare=0&amp;ismerge=1&amp;print_type=pdf&amp;printSize=3</p></section><section dir=ltr><h3>Get order information-Soap (searchOrder)</h3><a href="https://www.sfcservice.com/webservice/lang/en#order">SFC · EN</a><p>Get order information-Soap (searchOrder) Required parameters： PHP request example Return parameters： Export fields are read only from the independent export declaration tables, without falling back to ordinary item details. goodsDetails no longer returns declareElements, exportReferenceNo, exportDescriptionCn, exportDescriptionEn, exportHsCode, exportQuantity or exportUnitWeight. Their optional legacy WSDL definitions remain for protocol compatibility; read orderInfo.exportDetails instead. PHP return sample</p><table><tr><td>Field</td><td>Field type</td><td>Required or not</td><td>Field description</td></tr><tr><td>HeaderRequest</td><td>array</td><td>required</td><td>See Interface requests required parameters</td></tr><tr><td>searchOrderRequestInfo</td><td>array</td><td>required</td><td>Information of the order to be searched，see searchOrderRequestInfo below</td></tr></table><br><table><tr><td>searchOrderRequestInfo</td></tr><tr><td>Field</td><td>Field type</td><td>Required or not</td><td>Field description</td></tr><tr><td>orderCode</td><td>string</td><td>required</td><td>order number</td></tr></table><br><table><tr><td>orderInfo</td></tr><tr><td>Field</td><td>Field type</td><td>Field description</td></tr><tr><td>orderCode</td><td>string</td><td>order number</td></tr><tr><td>customerOrderNo</td><td>string</td><td>Customer Reference Number</td></tr><tr><td>shipperName</td><td>string</td><td>sender</td></tr><tr><td>shipperEmail</td><td>string</td><td>Sender Email</td></tr><tr><td>shipperAddress</td><td>string</td><td>Sender address</td></tr><tr><td>shipperPhone</td><td>string</td><td>Sender phone</td></tr><tr><td>shipperZipCode</td><td>string</td><td>Sender zip code</td></tr><tr><td>shipperCompanyName</td><td>string</td><td>Sender&#x27;s company name</td></tr><tr><td>shippingMethod</td><td>string</td><td>Shipping method</td></tr><tr><td>recipientCountry</td><td>string</td><td>Recipient country</td></tr><tr><td>recipientName</td><td>string</td><td>Recipient Name</td></tr><tr><td>recipientState</td><td>string</td><td>Recipient State</td></tr><tr><td>recipientCity</td><td>string</td><td>Recipient City</td></tr><tr><td>recipientAddress</td><td>string</td><td>Recipient Adress</td></tr><tr><td>recipientZipCode</td><td>string</td><td>RecipientZipCode</td></tr><tr><td>recipientPhone</td><td>string</td><td>RecipientPhone</td></tr><tr><td>recipientEmail</td><td>string</td><td>Recipient Email</td></tr><tr><td>goodsDescription</td><td>string</td><td>Goods Description</td></tr><tr><td>goodsQuantity</td><td>string</td><td>Goods Quantity</td></tr><tr><td>goodsDeclareWorth</td><td>string</td><td>Goods Declare Value</td></tr><tr><td>goodsWeight</td><td>string</td><td>KG Weight kg</td></tr><tr><td>goodsLength</td><td>string</td><td>CM Length CM</td></tr><tr><td>goodsWidth</td><td>string</td><td>CM Width CM</td></tr><tr><td>goodsHeight</td><td>string</td><td>CM Height CM</td></tr><tr><td>orderStatus</td><td>string</td><td>English description of order status</td></tr><tr><td>orderStatusCn</td><td>string</td><td>Chinese description of order status</td></tr><tr><td>addTime</td><td>string</td><td>Order adding time</td></tr><tr><td>deliveryTime</td><td>string</td><td>Payment deduction time</td></tr><tr><td>trackNumber</td><td>string</td><td>Order Tracking Number</td></tr><tr><td>trackNumberUsps</td><td>string</td><td>Updated Order Tracking Number</td></tr><tr><td>subShipType</td><td>string</td><td>Sub Shipping Method</td></tr><tr><td>ae_code</td><td>string</td><td>Order Number</td></tr><tr><td>goodsDetails</td><td>array</td><td>please check below for all item details, each sub-array regarding as one item: goodsDetails</td></tr><tr><td>totalExportDeclare</td><td>string (SOAP: float)</td><td>Total export declaration value: sum of export quantity multiplied by export unit price</td></tr><tr><td>exportDetails</td><td>array</td><td>Independent export declaration rows ordered by sort; not matched to goodsDetails by position. Empty when no rows exist; SOAP may omit this field.</td></tr></table><br><table><tr><td>exportDetails (one export declaration row per element)</td></tr><tr><td>Field</td><td>Field type</td><td>Description</td></tr><tr><td>sort</td><td>int</td><td>Export row sequence number</td></tr><tr><td>exportReferenceNo</td><td>string</td><td>Export item reference number</td></tr><tr><td>exportDescriptionCn</td><td>string</td><td>Chinese export description</td></tr><tr><td>exportDescriptionEn</td><td>string</td><td>English export description</td></tr><tr><td>exportHsCode</td><td>string</td><td>Export HS code</td></tr><tr><td>exportQuantity</td><td>int</td><td>Export quantity; omitted when not supplied</td></tr><tr><td>exportUnitWeight</td><td>float</td><td>Export unit weight in kg; omitted when not supplied</td></tr><tr><td>exportDeclarePrice</td><td>string</td><td>Export unit declaration price; omitted when not supplied</td></tr><tr><td>declareElements</td><td>string</td><td>Declaration elements</td></tr></table><br><table><tr><td>goodsDetails</td></tr><tr><td>Field</td><td>Field type</td><td>Field description</td></tr><tr><td>detailDescription</td><td>string</td><td>Description</td></tr><tr><td>detailQuantity</td><td>string</td><td>Quantity</td></tr><tr><td>detailCustomLabel</td><td>string</td><td>Item reference number</td></tr><tr><td>detailWorth</td><td>string</td><td>Item Value</td></tr></table><br><pre>//php example
+header(&#x27;content-type:text/html;charset=utf-8&#x27;);
+try{
+	$client = new SoapClient(&#x27;https://www.sfcservice.com/ishipsvc/web-service?wsdl&#x27;);
+	$parameter = array (
+			//Fixed required parameters for each interface HeaderRequest
+			&#x27;HeaderRequest&#x27; =&gt; array (
+					&#x27;appKey&#x27; =&gt; &#x27;Provide the key to user key&#x27;,
+					&#x27;token&#x27; =&gt; &#x27;Provide the token to user token&#x27;,
+					&#x27;userId&#x27; =&gt; &#x27;User code&#x27;
+			),
+			
+			//The names and types of the following request parameters will vary according to the request interface, and there will be multiple request parameters
+			&#x27;searchOrderRequestInfo&#x27; =&gt; array(&#x27;orderCode&#x27;=&gt;&#x27;WA0200908070006&#x27;)
+	);
+	
+	//The method name of request interface
+	$result = $client-&gt;searchOrder($parameter);
+
+	print_r($result);
+	
+}catch(SoapFault $e){
+	echo $e-&gt;getMessage();
+}</pre><pre>apiName=searchOrder&amp;parameter={&quot;HeaderRequest&quot;:{&quot;appKey&quot;:&quot;&quot;,&quot;token&quot;:&quot;&quot;,&quot;userId&quot;:&quot;&quot;},&quot;searchOrderRequestInfo&quot;:{&quot;orderCode&quot;:&quot;WXXXX010090004&quot;}}</pre><pre>{&quot;orderInfo&quot;:{&quot;orderCode&quot;:&quot;WXXXX010090004&quot;,&quot;customerOrderNo&quot;:&quot;CTO20201009111243&quot;,&quot;shippingMethod&quot;:&quot;STEXPMPD&quot;,&quot;shipperName&quot;:&quot;fajianrenxm&quot;,&quot;shipperEmail&quot;:&quot;564565464@123.com&quot;,&quot;shipperAddress&quot;:&quot;yuangzhengdaxia&quot;,&quot;shipperPhone&quot;:&quot;1234567899&quot;,&quot;shipperZipCode&quot;:&quot;123456&quot;,&quot;shipperCompanyName&quot;:&quot;&quot;,&quot;recipientCountry&quot;:&quot;Germany&quot;,&quot;recipientName&quot;:&quot;Prowo e.V.&quot;,&quot;recipientState&quot;:&quot;Berlin&quot;,&quot;recipientCity&quot;:&quot;Berlin&quot;,&quot;recipientAddress&quot;:&quot;Niedrigschwelliger Wohnverbund Scharnweber Str. 29&quot;,&quot;recipientZipCode&quot;:&quot;10247&quot;,&quot;recipientPhone&quot;:&quot;01781443904&quot;,&quot;recipientEmail&quot;:&quot;sfctracking@suntekcorps.com&quot;,&quot;goodsDescription&quot;:&quot;,Soap Dispenser&quot;,&quot;goodsQuantity&quot;:&quot;5&quot;,&quot;goodsDeclareWorth&quot;:&quot;15.00&quot;,&quot;goodsWeight&quot;:&quot;0.000&quot;,&quot;goodsLength&quot;:&quot;0.00&quot;,&quot;goodsWidth&quot;:&quot;0.00&quot;,&quot;goodsHeight&quot;:&quot;0.00&quot;,&quot;trackNumber&quot;:&quot;&quot;,&quot;trackNumberUsps&quot;:&quot;&quot;,&quot;addTime&quot;:&quot;2020-09-14 23:59:59&quot;,&quot;deliveryTime&quot;:&quot;0000-00-00 00:00:00&quot;,&quot;sendTime&quot;:&quot;0000-00-00&quot;,&quot;orderStatus&quot;:&quot;Confirmed&quot;,&quot;orderStatusCn&quot;:&quot;\u5df2\u786e\u8ba4&quot;,&quot;subShipType&quot;:&quot;&quot;,&quot;goodsDetails&quot;:[{&quot;detailDescription&quot;:&quot;Soap Dispenser&quot;,&quot;detailQuantity&quot;:&quot;5&quot;,&quot;detailCustomLabel&quot;:&quot;YXY200603002[B07C96-61]&quot;,&quot;detailWorth&quot;:&quot;3.00&quot;}],&quot;area&quot;:&quot;5&quot;,&quot;ae_code&quot;:&quot;SFC3WXXXX010090004&quot;}}</pre></section><section dir=ltr><h3>Get ship order cost list-HTTPS</h3><a href="https://www.sfcservice.com/webservice/lang/en#search_ship_cost">SFC · EN</a><p>Get ship order cost list-HTTPS Required parameters： PHP request example Return parameters： Return example：</p><table><tr><td>Field</td><td>Field type</td><td>Required or not</td><td>Field description</td></tr><tr><td>parameter</td><td>array</td><td>required</td><td>json data</td></tr><tr><td>apiName</td><td>string</td><td>required</td><td>searchShipCost</td></tr></table><br><table><tr><td>Field</td><td>Field type</td><td>Required or not</td><td>Field description</td></tr><tr><td>HeaderRequest</td><td>array</td><td>required</td><td>See Interface requests required parameters</td></tr><tr><td>shipCostRequestInfo</td><td>array</td><td>required</td><td>Order cost search information, see shipCostRequestInfo below</td></tr></table><br><table><tr><td>shipCostRequestInfo</td></tr><tr><td>Field</td><td>Field type</td><td>Required or not</td><td>Field description</td></tr><tr><td>start_date</td><td>string</td><td>required</td><td>Start date, format: Y-m-d</td></tr><tr><td>end_date</td><td>string</td><td>required</td><td>End date, format: Y-m-d</td></tr><tr><td>page</td><td>int</td><td>required</td><td>Page number</td></tr><tr><td>page_size</td><td>int</td><td>required</td><td>Page size, maximum 500</td></tr></table><br><table><tr><td>Field</td><td>Field type</td><td>Field description</td></tr><tr><td>cost_list</td><td>array</td><td>Order cost list, see cost_list below</td></tr><tr><td>total</td><td>int</td><td>Total records in the selected date range</td></tr><tr><td>page</td><td>int</td><td>Current page number</td></tr><tr><td>page_size</td><td>int</td><td>Page size</td></tr></table><br><table><tr><td>cost_list</td></tr><tr><td>Field</td><td>Field type</td><td>Field description</td></tr><tr><td>index</td><td>int</td><td>Row index</td></tr><tr><td>waybill_code</td><td>varchar(20)</td><td>Waybill number</td></tr><tr><td>deduct_refund_time</td><td>date</td><td>Chargeback date</td></tr><tr><td>add_time</td><td>datetime</td><td>Creation time</td></tr><tr><td>refund_code</td><td>varchar(50)</td><td>Refund number</td></tr><tr><td>order_code</td><td>varchar(20)</td><td>Order number</td></tr><tr><td>AeCode</td><td>string</td><td>AE order number</td></tr><tr><td>customer_order_code</td><td>varchar(255)</td><td>Customer reference number</td></tr><tr><td>tracking_number</td><td>varchar(50)</td><td>Tracking number</td></tr><tr><td>virtual_code</td><td>string</td><td>Virtual shipping method code</td></tr><tr><td>ship_type_code</td><td>varchar(50)</td><td>Shipping method</td></tr><tr><td>cn_name</td><td>varchar(50)</td><td>Country/Region</td></tr><tr><td>write_off</td><td>int</td><td>Write-off status</td></tr><tr><td>area</td><td>string</td><td>Zone</td></tr><tr><td>zip_code</td><td>string</td><td>Zip code</td></tr><tr><td>order_worth</td><td>string</td><td>Declared value</td></tr><tr><td>order_evaluate</td><td>string</td><td>Insured value</td></tr><tr><td>weight</td><td>decimal(6,3)</td><td>Weight</td></tr><tr><td>vol_weight</td><td>float/decimal</td><td>Volume weight</td></tr><tr><td>count_weight</td><td>float/decimal</td><td>Chargeable weight</td></tr><tr><td>shipping_cost</td><td>float(8,2)</td><td>Shipping cost</td></tr><tr><td>according_handling</td><td>float(8,2)</td><td>Handling fee</td></tr><tr><td>reg_fee</td><td>float(8,2)</td><td>Registration fee</td></tr><tr><td>addons</td><td>float(8,2)</td><td>Fuel surcharge</td></tr><tr><td>rests_fee</td><td>float(8,2)</td><td>Other fees total</td></tr><tr><td>total_shipping_cost</td><td>float(8,2)</td><td>Total shipping cost</td></tr><tr><td>other_fee_name</td><td>string</td><td>Remark</td></tr><tr><td>storage_order_code</td><td>varchar(50)</td><td>Storage order number</td></tr><tr><td>overweight_handling</td><td>float(8,2)</td><td>Overweight handling fee</td></tr><tr><td>packing_materials_fee</td><td>float(8,2)</td><td>Packing materials fee</td></tr><tr><td>order_handling_fee</td><td>float(8,2)</td><td>Order handling fee</td></tr><tr><td>appreciation_fee</td><td>float(8,2)</td><td>Value-added service fee</td></tr></table><br><pre>$data = array(
+    &#x27;apiName&#x27; =&gt; &#x27;searchShipCost&#x27;,
+    &#x27;parameter&#x27; =&gt; json_encode(array(
+        &#x27;HeaderRequest&#x27; =&gt; array(
+            &#x27;appKey&#x27; =&gt; &#x27;Provide the key to user key&#x27;,
+            &#x27;token&#x27; =&gt; &#x27;Provide the token to user token&#x27;,
+            &#x27;userId&#x27; =&gt; &#x27;User code&#x27;
+        ),
+        &#x27;shipCostRequestInfo&#x27; =&gt; array(
+            &#x27;start_date&#x27; =&gt; &#x27;2026-01-01&#x27;,
+            &#x27;end_date&#x27; =&gt; &#x27;2026-01-31&#x27;,
+            &#x27;page&#x27; =&gt; 1,
+            &#x27;page_size&#x27; =&gt; 20
+        )
+    ))
+);
+$curl = curl_init();
+curl_setopt_array($curl, array(
+    CURLOPT_URL =&gt; &#x27;https://www.sfcservice.com/ishipsvc/http-api&#x27;,
+    CURLOPT_CUSTOMREQUEST =&gt; &#x27;POST&#x27;,
+    CURLOPT_POSTFIELDS =&gt; http_build_query($data),
+    CURLOPT_HTTPHEADER =&gt; array(
+        &#x27;Content-Type: application/x-www-form-urlencoded&#x27;,
+    ),
+    CURLOPT_RETURNTRANSFER =&gt; true,
+));
+$response = curl_exec($curl);
+curl_close($curl);
+echo $response;</pre><pre>{&quot;cost_list&quot;:[{&quot;index&quot;:&quot;&quot;,&quot;waybill_code&quot;:&quot;&quot;,&quot;deduct_refund_time&quot;:&quot;&quot;,&quot;add_time&quot;:&quot;&quot;,&quot;refund_code&quot;:&quot;&quot;,&quot;order_code&quot;:&quot;&quot;,&quot;AeCode&quot;:&quot;&quot;,&quot;customer_order_code&quot;:&quot;&quot;,&quot;tracking_number&quot;:&quot;&quot;,&quot;virtual_code&quot;:&quot;&quot;,&quot;ship_type_code&quot;:&quot;&quot;,&quot;cn_name&quot;:&quot;&quot;,&quot;write_off&quot;:&quot;&quot;,&quot;area&quot;:&quot;&quot;,&quot;zip_code&quot;:&quot;&quot;,&quot;order_worth&quot;:&quot;&quot;,&quot;order_evaluate&quot;:&quot;&quot;,&quot;weight&quot;:&quot;&quot;,&quot;vol_weight&quot;:&quot;&quot;,&quot;count_weight&quot;:&quot;&quot;,&quot;shipping_cost&quot;:&quot;&quot;,&quot;according_handling&quot;:&quot;&quot;,&quot;reg_fee&quot;:&quot;&quot;,&quot;addons&quot;:&quot;&quot;,&quot;rests_fee&quot;:&quot;&quot;,&quot;total_shipping_cost&quot;:&quot;&quot;,&quot;other_fee_name&quot;:&quot;&quot;,&quot;storage_order_code&quot;:&quot;&quot;,&quot;overweight_handling&quot;:&quot;&quot;,&quot;packing_materials_fee&quot;:&quot;&quot;,&quot;order_handling_fee&quot;:&quot;&quot;,&quot;appreciation_fee&quot;:&quot;&quot;}],&quot;total&quot;:0,&quot;page&quot;:1,&quot;page_size&quot;:20}</pre></section><section dir=ltr><h3>Get time period order information-Soap (searchTimeOrder)</h3><a href="https://www.sfcservice.com/webservice/lang/en#get_time_order">SFC · EN</a><p>Get time period order information-Soap (searchTimeOrder) Required parameters： PHP request example Return parameters： PHP return sample</p><table><tr><td>Field</td><td>Field type</td><td>Required or not</td><td>Field description</td></tr><tr><td>HeaderRequest</td><td>array</td><td>required</td><td>See Interface requests required parameters</td></tr><tr><td>searchTimeOrderRequestInfo</td><td>array</td><td>required</td><td>Information of the order to be searched，see searchTimeOrderRequestInfo below</td></tr></table><br><table><tr><td>searchTimeOrderRequestInfo</td></tr><tr><td>Field</td><td>Field type</td><td>Required or not</td><td>Field description</td></tr><tr><td>startTime</td><td>string</td><td>required</td><td>Start date Y-m-d</td></tr><tr><td>endTime</td><td>string</td><td>required</td><td>End DateY-m-d</td></tr><tr><td>packages</td><td>string</td><td>required</td><td>Page</td></tr><tr><td>size</td><td>string</td><td>option</td><td>Numbers of Order per page</td></tr></table><br><table><tr><td>orderInfo</td></tr><tr><td>Field</td><td>Field type</td><td>Field description</td></tr><tr><td>orderCode</td><td>string</td><td>order number</td></tr><tr><td>customerOrderNo</td><td>string</td><td>Customer Reference Number</td></tr><tr><td>shipperName</td><td>string</td><td>sender</td></tr><tr><td>shipperEmail</td><td>string</td><td>Sender Email</td></tr><tr><td>shipperAddress</td><td>string</td><td>Sender address</td></tr><tr><td>shipperPhone</td><td>string</td><td>Sender phone</td></tr><tr><td>shipperZipCode</td><td>string</td><td>Sender zip code</td></tr><tr><td>shipperCompanyName</td><td>string</td><td>Sender&#x27;s company name</td></tr><tr><td>shippingMethod</td><td>string</td><td>Shipping method</td></tr><tr><td>recipientCountry</td><td>string</td><td>Recipient country</td></tr><tr><td>recipientName</td><td>string</td><td>Recipient Name</td></tr><tr><td>recipientState</td><td>string</td><td>Recipient State</td></tr><tr><td>recipientCity</td><td>string</td><td>Recipient City</td></tr><tr><td>recipientAddress</td><td>string</td><td>Recipient Adress</td></tr><tr><td>recipientZipCode</td><td>string</td><td>RecipientZipCode</td></tr><tr><td>recipientPhone</td><td>string</td><td>RecipientPhone</td></tr><tr><td>recipientEmail</td><td>string</td><td>Recipient Email</td></tr><tr><td>goodsDescription</td><td>string</td><td>Goods Description</td></tr><tr><td>goodsQuantity</td><td>string</td><td>Goods Quantity</td></tr><tr><td>goodsDeclareWorth</td><td>string</td><td>Goods Declare Value</td></tr><tr><td>goodsWeight</td><td>string</td><td>KG Weight kg</td></tr><tr><td>goodsLength</td><td>string</td><td>CM Length CM</td></tr><tr><td>goodsWidth</td><td>string</td><td>CM Width CM</td></tr><tr><td>goodsHeight</td><td>string</td><td>CM Height CM</td></tr><tr><td>orderStatus</td><td>string</td><td>English description of order status</td></tr><tr><td>orderStatusCn</td><td>string</td><td>Chinese description of order status</td></tr><tr><td>addTime</td><td>string</td><td>Order adding time</td></tr><tr><td>deliveryTime</td><td>string</td><td>Payment deduction time</td></tr><tr><td>trackNumber</td><td>string</td><td>Order Tracking Number</td></tr><tr><td>trackNumberUsps</td><td>string</td><td>Updated Order Tracking Number</td></tr><tr><td>subShipType</td><td>string</td><td>Sub Shipping Method</td></tr><tr><td>ae_code</td><td>string</td><td>Order ID</td></tr><tr><td>goodsDetails</td><td>array</td><td>Please check below for all item details, each sub-array regarding as one item:goodsDetails</td></tr></table><br><table><tr><td>searchTimeOrder</td></tr><tr><td>Field</td><td>Field type</td><td>Field description</td></tr><tr><td>detailDescription</td><td>string</td><td>Description</td></tr><tr><td>detailQuantity</td><td>string</td><td>Quantity</td></tr><tr><td>detailCustomLabel</td><td>string</td><td>Item reference number</td></tr><tr><td>detailWorth</td><td>string</td><td>Item Value</td></tr></table><br><pre>//php example
+header(&#x27;content-type:text/html;charset=utf-8&#x27;);
+try{
+	$client = new SoapClient(&#x27;https://www.sfcservice.com/ishipsvc/web-service?wsdl&#x27;);
+	$parameter = array (
+			//Fixed required parameters for each interface HeaderRequest
+			&#x27;HeaderRequest&#x27; =&gt; array (
+					&#x27;appKey&#x27; =&gt; &#x27;Provide the key to user key&#x27;,
+					&#x27;token&#x27; =&gt; &#x27;Provide the token to user token&#x27;,
+					&#x27;userId&#x27; =&gt; &#x27;User code&#x27;
+			),
+			
+			//The names and types of the following request parameters will vary according to the request interface, and there will be multiple request parameters
+			&#x27;searchTimeOrderRequestInfo&#x27; =&gt; Array
+	        (
+				&#x27;startTime&#x27;=&gt;&#x27;2019-08-13&#x27;,// Start date Y-m-d
+				&#x27;endTime&#x27;=&gt;&#x27;2019-08-14&#x27;,// End Date Y-m-d
+				&#x27;packages&#x27;=&gt;&#x27;1&#x27;,	// Optional, which page
+				&#x27;size&#x27;=&gt;&#x27;5&#x27;,	// Optional, Numbers of Order per page
+			)
+	);
+
+	);
+	
+	// The method name of request interface
+	$result = $client-&gt;searchTimeOrder($parameter);
+
+	print_r($result);
+	
+}catch(SoapFault $e){
+	echo $e-&gt;getMessage();
+}</pre><pre>apiName=searchTimeOrder&amp;parameter={&quot;HeaderRequest&quot;:{&quot;appKey&quot;:&quot;&quot;,&quot;token&quot;:&quot;&quot;,&quot;userId&quot;:&quot;&quot;},&quot;searchTimeOrderRequestInfo&quot;:{&quot;startTime&quot;:&quot;2020-09-7&quot;,&quot;endTime&quot;:&quot;2020-09-7&quot;,&quot;package&quot;:&quot;1&quot;,&quot;size&quot;:&quot;100&quot;}}</pre><pre>{&quot;orderInfo&quot;:[{&quot;orderCode&quot;:&quot;QXXXX012300008&quot;,&quot;customerOrderNo&quot;:&quot;&quot;,&quot;shippingMethod&quot;:&quot;CHEXP&quot;,&quot;shipperName&quot;:&quot;fajianrenxm&quot;,&quot;shipperEmail&quot;:&quot;564565464@123.com&quot;,&quot;shipperAddress&quot;:&quot;yuangzhengdaxia&quot;,&quot;shipperPhone&quot;:&quot;1234567899&quot;,&quot;shipperZipCode&quot;:&quot;123456&quot;,&quot;shipperCompanyName&quot;:&quot;gongsi&quot;,&quot;recipientCountry&quot;:&quot;Chile&quot;,&quot;recipientName&quot;:&quot;FASDFA&quot;,&quot;recipientState&quot;:&quot;Arica y Parinacota&quot;,&quot;recipientCity&quot;:&quot;ARICA&quot;,&quot;recipientAddress&quot;:&quot;ASDFASD &quot;,&quot;recipientZipCode&quot;:&quot;&quot;,&quot;recipientPhone&quot;:&quot;86076922251394&quot;,&quot;recipientEmail&quot;:&quot;&quot;,&quot;goodsDescription&quot;:&quot;ASDFAS&quot;,&quot;goodsQuantity&quot;:&quot;1&quot;,&quot;goodsDeclareWorth&quot;:&quot;31.00&quot;,&quot;goodsWeight&quot;:&quot;1.000&quot;,&quot;goodsLength&quot;:&quot;1.00&quot;,&quot;goodsWidth&quot;:&quot;1.00&quot;,&quot;goodsHeight&quot;:&quot;1.00&quot;,&quot;trackNumber&quot;:&quot;&quot;,&quot;trackNumberUsps&quot;:&quot;&quot;,&quot;addTime&quot;:&quot;2020-12-30 14:31:02&quot;,&quot;deliveryTime&quot;:&quot;2020-12-30 14:36:59&quot;,&quot;sendTime&quot;:null,&quot;orderStatus&quot;:&quot;Received&quot;,&quot;orderStatusCn&quot;:&quot;已收货&quot;,&quot;subShipType&quot;:&quot;&quot;,&quot;goodsDetails&quot;:[{&quot;detailDescription&quot;:&quot;ASDFAS&quot;,&quot;detailQuantity&quot;:&quot;1&quot;,&quot;detailCustomLabel&quot;:&quot;ASDFAS&quot;,&quot;detailWorth&quot;:&quot;31.00&quot;}],&quot;area&quot;:&quot;&quot;,&quot;ae_code&quot;:&quot;SFC1QXXXX012300008&quot;},{&quot;orderCode&quot;:&quot;QXXXX012300007&quot;,&quot;customerOrderNo&quot;:&quot;&quot;,&quot;shippingMethod&quot;:&quot;CHEXP&quot;,&quot;shipperName&quot;:&quot;fajianrenxm&quot;,&quot;shipperEmail&quot;:&quot;564565464@123.com&quot;,&quot;shipperAddress&quot;:&quot;yuangzhengdaxia&quot;,&quot;shipperPhone&quot;:&quot;1234567899&quot;,&quot;shipperZipCode&quot;:&quot;123456&quot;,&quot;shipperCompanyName&quot;:&quot;gongsi&quot;,&quot;recipientCountry&quot;:&quot;Chile&quot;,&quot;recipientName&quot;:&quot;FASDFA&quot;,&quot;recipientState&quot;:&quot;Arica y Parinacota&quot;,&quot;recipientCity&quot;:&quot;ARICA&quot;,&quot;recipientAddress&quot;:&quot;ASDFASD &quot;,&quot;recipientZipCode&quot;:&quot;&quot;,&quot;recipientPhone&quot;:&quot;86076922251394&quot;,&quot;recipientEmail&quot;:&quot;&quot;,&quot;goodsDescription&quot;:&quot;ASDFAS&quot;,&quot;goodsQuantity&quot;:&quot;1&quot;,&quot;goodsDeclareWorth&quot;:&quot;30.00&quot;,&quot;goodsWeight&quot;:&quot;1.000&quot;,&quot;goodsLength&quot;:&quot;1.00&quot;,&quot;goodsWidth&quot;:&quot;1.00&quot;,&quot;goodsHeight&quot;:&quot;1.00&quot;,&quot;trackNumber&quot;:&quot;&quot;,&quot;trackNumberUsps&quot;:&quot;&quot;,&quot;addTime&quot;:&quot;2020-12-30 14:30:20&quot;,&quot;deliveryTime&quot;:&quot;2020-12-30 14:36:48&quot;,&quot;sendTime&quot;:null,&quot;orderStatus&quot;:&quot;Received&quot;,&quot;orderStatusCn&quot;:&quot;已收货&quot;,&quot;subShipType&quot;:&quot;&quot;,&quot;goodsDetails&quot;:[{&quot;detailDescription&quot;:&quot;ASDFAS&quot;,&quot;detailQuantity&quot;:&quot;1&quot;,&quot;detailCustomLabel&quot;:&quot;ASDFAS&quot;,&quot;detailWorth&quot;:&quot;30.00&quot;}],&quot;area&quot;:&quot;&quot;,&quot;ae_code&quot;:&quot;SFC1QXXXX012300007&quot;}]}</pre></section><section dir=ltr><h3>Order cost information in acquired time period-Soap (getFeeByTime)</h3><a href="https://www.sfcservice.com/webservice/lang/en#get_time_fee">SFC · EN</a><p>Order cost information in acquired time period-Soap (getFeeByTime) Request parameter： PHP request example Return parameters： PHP return sample</p><table><tr><td>Field</td><td>Field type</td><td>Required or not</td><td>Field description</td></tr><tr><td>HeaderRequest</td><td>array</td><td>required</td><td>See Interface requests required parameters</td></tr><tr><td>startime</td><td>string</td><td>required</td><td>Start Time Y-m-d H:i:s</td></tr><tr><td>endtime</td><td>string</td><td>required</td><td>End Time Y-m-d H:i:s</td></tr><tr><td>page</td><td>string</td><td>option</td><td>page number, 500 records per page</td></tr></table><br><table><tr><td>Field</td><td>Field Type</td><td>Field description</td></tr><tr><td>ask</td><td>string</td><td>The result of editing orders: Success、Error</td></tr><tr><td>sysTime</td><td>string</td><td>Operation Time</td></tr><tr><td>msg</td><td>string</td><td>Success message or failure reason</td></tr><tr><td>page</td><td>string</td><td>Page</td></tr><tr><td>count</td><td>string</td><td>Total records</td></tr><tr><td>data</td><td>array</td><td>order cost details, see data below</td></tr></table><br><table><tr><td>data</td></tr><tr><td>Field</td><td>Field Type</td><td>Field description</td></tr><tr><td>uniqueCode</td><td>string</td><td></td></tr><tr><td>orderCode</td><td>string</td><td>Order Number</td></tr><tr><td>baseFee</td><td>string</td><td>Basic Fee</td></tr><tr><td>regFee</td><td>string</td><td></td></tr><tr><td>dealFee</td><td>string</td><td>Handling Fee</td></tr><tr><td>insurance</td><td>string</td><td></td></tr><tr><td>totalFee</td><td>string</td><td>Total Cost</td></tr><tr><td>currencyCode</td><td>string</td><td>Currency</td></tr><tr><td>countWeight</td><td>string</td><td>Billable weight</td></tr><tr><td>realWeight</td><td>string</td><td>Real Weight</td></tr><tr><td>userUploadWeight</td><td>string</td><td>User Upload Weight</td></tr><tr><td>chargebackTime</td><td>string</td><td></td></tr><tr><td>chargebackWorkDay</td><td>string</td><td></td></tr><tr><td>subShipType</td><td>string</td><td>Sub-shipping Channel</td></tr><tr><td>waybillCode</td><td>string</td><td>Waybill Number</td></tr><tr><td>discount</td><td>string</td><td></td></tr><tr><td>originBaseFee</td><td>string</td><td>Standard freight (base freight before discount)</td></tr><tr><td>originAddons</td><td>string</td><td></td></tr><tr><td>stDealFee</td><td>string</td><td></td></tr><tr><td>stRegFee</td><td>string</td><td></td></tr><tr><td>waybillStatus</td><td>string</td><td></td></tr></table><br><pre>//php sample
+header(&#x27;content-type:text/html;charset=utf-8&#x27;);
+try{
+	$client = new SoapClient(&#x27;https://www.sfcservice.com/ishipsvc/web-service?wsdl&#x27;);
+	$parameter = array (
+			//Fixed Required parameter for each interface: HeaderRequest
+			&#x27;HeaderRequest&#x27; =&gt; array (
+					&#x27;appKey&#x27; =&gt; &#x27;Provide the key to user key&#x27;,
+					&#x27;token&#x27; =&gt; &#x27;Provide the token to user token&#x27;,
+					&#x27;userId&#x27; =&gt; &#x27;User code&#x27;
+			),
+			
+			//The name and type of the following request parameters will varies according to the request interface, and there will be multiple request parameters
+			&#x27;startime&#x27;=&gt;&#x27;2019-08-01 00:00:00&#x27;,//Start time:Y-m-d H:i:s
+			&#x27;endtime&#x27;=&gt;&#x27;2019-08-07 00:00:00&#x27;,//End time: Y-m-d H:i:s
+			&#x27;page&#x27;=&gt;&#x27;1&#x27;,	//Optional
+	);
+	
+	//The method name of request interface
+	$result = $client-&gt;getFeeByTime($parameter);
+
+	print_r($result);
+	
+}catch(SoapFault $e){
+	echo $e-&gt;getMessage();
+}</pre><pre>apiName=getFeeByTime&amp;parameter={&quot;HeaderRequest&quot;:{&quot;appKey&quot;:&quot;&quot;,&quot;token&quot;:&quot;&quot;,&quot;userId&quot;:&quot;&quot;},&quot;startime&quot;:&quot;2020-08-01 00:00:00&quot;,&quot;endtime&quot;:&quot;2020-08-06 00:00:00&quot;,&quot;page&quot;:&quot;1&quot;}</pre><pre>{&quot;ask&quot;:&quot;Success&quot;,&quot;sysTime&quot;:&quot;2020-12-30 10:17:35&quot;,&quot;page&quot;:&quot;1&quot;,&quot;count&quot;:&quot;4&quot;,&quot;msg&quot;:&quot;Success&quot;,&quot;data&quot;:[{&quot;uniqueCode&quot;:&quot;SFC1QXXXX007290010-AXXXX2020080301&quot;,&quot;orderCode&quot;:&quot;SFC1QXXXX007290010&quot;,&quot;baseFee&quot;:&quot;1010.00&quot;,&quot;regFee&quot;:&quot;0.00&quot;,&quot;dealFee&quot;:&quot;20.00&quot;,&quot;insurance&quot;:&quot;0.00&quot;,&quot;totalFee&quot;:&quot;1030.00&quot;,&quot;countWeight&quot;:&quot;1.000&quot;,&quot;currencyCode&quot;:&quot;RMB&quot;,&quot;chargebackTime&quot;:&quot;2020-08-03 13:44:58&quot;,&quot;chargebackWorkDay&quot;:&quot;2020-08-03&quot;,&quot;shipTypeCode&quot;:&quot;EUEXP5DH&quot;,&quot;subShipType&quot;:&quot;EUEXP5DH-DPD&quot;,&quot;waybillCode&quot;:&quot;AXXXX2020080301&quot;,&quot;discount&quot;:&quot;1.0000&quot;,&quot;stDealFee&quot;:&quot;0.00&quot;,&quot;stRegFee&quot;:&quot;0.00&quot;,&quot;originBaseFee&quot;:&quot;1000.00&quot;,&quot;originAddons&quot;:&quot;0.00&quot;,&quot;feeWeight&quot;:&quot;1.000&quot;,&quot;vat&quot;:null,&quot;tariff&quot;:null,&quot;waybillStatus&quot;:&quot;1&quot;,&quot;customerOrderNo&quot;:&quot;&quot;,&quot;otherFees&quot;:[]},{&quot;uniqueCode&quot;:&quot;SFC1QXXXX007290002-AXXXX2020080302&quot;,&quot;orderCode&quot;:&quot;SFC1QXXXX007290002&quot;,&quot;baseFee&quot;:&quot;1400.00&quot;,&quot;regFee&quot;:&quot;0.00&quot;,&quot;dealFee&quot;:&quot;20.00&quot;,&quot;insurance&quot;:&quot;0.00&quot;,&quot;totalFee&quot;:&quot;1420.00&quot;,&quot;countWeight&quot;:&quot;40.000&quot;,&quot;currencyCode&quot;:&quot;RMB&quot;,&quot;chargebackTime&quot;:&quot;2020-08-03 14:26:32&quot;,&quot;chargebackWorkDay&quot;:&quot;2020-08-03&quot;,&quot;shipTypeCode&quot;:&quot;EUEXP5&quot;,&quot;subShipType&quot;:&quot;EUEXP5-DPD&quot;,&quot;waybillCode&quot;:&quot;AXXXX2020080302&quot;,&quot;discount&quot;:&quot;1.0000&quot;,&quot;stDealFee&quot;:&quot;0.00&quot;,&quot;stRegFee&quot;:&quot;0.00&quot;,&quot;originBaseFee&quot;:&quot;1000.00&quot;,&quot;originAddons&quot;:&quot;0.00&quot;,&quot;feeWeight&quot;:&quot;40.000&quot;,&quot;vat&quot;:null,&quot;tariff&quot;:null,&quot;waybillStatus&quot;:&quot;1&quot;,&quot;customerOrderNo&quot;:&quot;&quot;,&quot;otherFees&quot;:[]}]}</pre></section><section dir=ltr><h3>Get order tracking information-HTTPS (getTrack)</h3><a href="https://www.sfcservice.com/webservice/lang/en#get_track">SFC · EN</a><p>Get order tracking information-HTTPS (getTrack) ﻿ URL:https://tracking.sfcservice.com/tracking/track-api/get-track Request parameter： PHP request sample Return parameter：The return value is in json format PHP return sample</p><table><tr><td>Field</td><td>Field type</td><td>Required or not</td><td>Field description</td></tr><tr><td>data</td><td>json</td><td>required</td><td>The array of order tracking numbers converte to json(see request demo,Maximum of 40 orders per request)</td></tr><tr><td>client</td><td>string</td><td>option</td><td>client</td></tr></table><br><table><tr><td>Field</td><td>Field Type</td><td>Field description</td></tr><tr><td>code</td><td>int</td><td>0 is for successful request, others for failed</td></tr><tr><td>data</td><td>array</td><td>Tracking information</td></tr></table><br><table><tr><td>data</td></tr><tr><td>Field</td><td>Field Type</td><td>Field description</td></tr><tr><td>number</td><td>string</td><td>Request Number</td></tr><tr><td>customer_order_code</td><td>string</td><td>Order Number</td></tr><tr><td>ship_type</td><td>string</td><td>Channel Code</td></tr><tr><td>destination</td><td>string</td><td>Destination Country</td></tr><tr><td>status</td><td>string</td><td>Order status(1.In Transit;2.Expired;3. Delivered;4.Return Completed;5.Awaiting Collection)</td></tr><tr><td>track</td><td>array</td><td>Specific information of each order number</td></tr></table><br><table><tr><td>track</td></tr><tr><td>Field</td><td>Field Type</td><td>Field description</td></tr><tr><td>change_date</td><td>string</td><td>Tracking Time</td></tr><tr><td>ti_note</td><td>string</td><td>Tracking Information</td></tr><tr><td>ti_address</td><td>string</td><td>Address</td></tr></table><br><pre>$curl = curl_init();
+
+$track_num_arr = array(&#x27;UWQ817779901000930307&#x27;, &#x27;LO971629672CN&#x27;);
+$data = json_encode($track_num_arr);
+$client = &#x27;sfc&#x27;;
+curl_setopt_array($curl, array(
+
+    CURLOPT_URL =&gt; &quot;https://tracking.sfcservice.com/tracking/track-api/get-track?data=$data&amp;client=$client&quot;,
+    CURLOPT_RETURNTRANSFER =&gt; true,
+    CURLOPT_ENCODING =&gt; &quot;&quot;,
+    CURLOPT_MAXREDIRS =&gt; 10,
+    CURLOPT_TIMEOUT =&gt; 30,
+    CURLOPT_HTTP_VERSION =&gt; CURL_HTTP_VERSION_1_1,
+    CURLOPT_CUSTOMREQUEST =&gt; &quot;GET&quot;,
+    CURLOPT_HTTPHEADER =&gt; array(
+        &quot;cache-control: no-cache&quot;,
+    ),
+));
+
+$response = curl_exec($curl);
+$err = curl_error($curl);
+
+curl_close($curl);
+
+if ($err) {
+    echo &quot;cURL Error #:&quot; . $err;
+} else {
+    echo $response;
+}</pre></section><section dir=ltr><h3>Search carrier provider by code-HTTPS</h3><a href="https://www.sfcservice.com/webservice/lang/en#search_provider_by_code">SFC · EN</a><p>Search carrier provider by code-HTTPS URL:https://tracking.sfcservice.com/api/ship-code-config/search-provider-by-code Description: Locate the order by AE code / tracking number, then match a unique carrier provider config by order country + tracking number rules Method: GET / POST, Format: JSON Request parameter： Matching logic： PHP request sample Return parameter：The return value is in json format Error code： Notes：</p><table><tr><td>Field</td><td>Field type</td><td>Required or not</td><td>Field description</td></tr><tr><td>code</td><td>string</td><td>required</td><td>Query number</td></tr><tr><td>code_type</td><td>number</td><td>option</td><td>Number type: 1=AE code (ae_code, default); 2=tracking number (tracking_number); default is 1, values other than 1/2 are treated as 1</td></tr></table><br><table><tr><td>Step</td><td>Description</td></tr><tr><td>1</td><td>Find order by code + code_type (take the latest by send_date)</td></tr><tr><td>2</td><td>Get order ship_type, sub_ship_type, country_id, tracking number</td></tr><tr><td>3</td><td>Query carrier provider configs under the channel with is_show=1</td></tr><tr><td>4</td><td>Match one unique record by priority: ①country+rule → ②_+rule → ③country+_ → ④_+_ (empty country_ids means all countries; empty rule means all tracking numbers; non-empty rule matches tracking number prefix, multiple rules separated by semicolon)</td></tr><tr><td>5</td><td>Info returns at most 1 item; empty array if no match</td></tr></table><br><table><tr><td>Field</td><td>Field Type</td><td>Field description</td></tr><tr><td>code</td><td>string</td><td>Business status code: 000000=success; 000001=failure</td></tr><tr><td>message</td><td>string</td><td>Message</td></tr><tr><td>data</td><td>object/string</td><td>Object on success; may be empty string &quot;&quot; on failure</td></tr></table><br><table><tr><td>data</td></tr><tr><td>Field</td><td>Field Type</td><td>Field description</td></tr><tr><td>Info</td><td>array</td><td>Carrier provider configuration list (0 or 1 item)</td></tr><tr><td>total</td><td>number</td><td>Count (0 or 1)</td></tr></table><br><table><tr><td>Info</td></tr><tr><td>Field</td><td>Field Type</td><td>Field description</td></tr><tr><td>id</td><td>string</td><td>Carrier provider config primary key ID</td></tr><tr><td>ship_type_code</td><td>string</td><td>Shipping type (main channel)</td></tr><tr><td>sub_ship_type</td><td>string</td><td>Sub shipping type (sub channel)</td></tr><tr><td>provider</td><td>string</td><td>Last-mile carrier name</td></tr><tr><td>country_ids</td><td>array</td><td>Applicable country ID list, e.g. [&quot;115&quot;]</td></tr><tr><td>countrys_cn</td><td>string</td><td>Applicable country names in Chinese, separated by commas</td></tr><tr><td>phone</td><td>string</td><td>Contact phone</td></tr><tr><td>web</td><td>string</td><td>Official website / tracking URL</td></tr><tr><td>maintenance_specialist</td><td>string</td><td>Maintenance specialist</td></tr><tr><td>is_show</td><td>string</td><td>Whether to show: 1=show</td></tr><tr><td>rule</td><td>string</td><td>Rule</td></tr><tr><td>create_date</td><td>string</td><td>Create time, format: YYYY-MM-DD HH:mm:ss</td></tr></table><br><table><tr><td>code</td><td>message</td><td>Description</td></tr><tr><td>000000</td><td>(empty) or &quot;没有数据!&quot;</td><td>Request processed successfully</td></tr><tr><td>000001</td><td>参数 code 不能为空</td><td>Missing required parameter code</td></tr><tr><td>000001</td><td>未找到订单</td><td>No order matched by the number</td></tr><tr><td>000001</td><td>订单渠道信息不完整</td><td>Order exists but channel fields are missing</td></tr></table><br><table><tr><td>Description</td></tr><tr><td>At most 1 carrier provider config is returned per order</td></tr><tr><td>Query by order number (orders_code) is no longer supported</td></tr><tr><td>Do not insert spaces in the middle of the URL path</td></tr><tr><td>Pass the exact complete code without extra spaces</td></tr><tr><td>Recommend checking code == &quot;000000&quot; for business success, then check data.total / data.Info for whether config data exists</td></tr></table><br><pre>$curl = curl_init();
+
+$code = &#x27;SFCAA0117210538YQ&#x27;;
+$code_type = 1; // 1=AE code (default); 2=tracking number
+curl_setopt_array($curl, array(
+
+    CURLOPT_URL =&gt; &quot;https://tracking.sfcservice.com/api/ship-code-config/search-provider-by-code?code=$code&amp;code_type=$code_type&quot;,
+    CURLOPT_RETURNTRANSFER =&gt; true,
+    CURLOPT_ENCODING =&gt; &quot;&quot;,
+    CURLOPT_MAXREDIRS =&gt; 10,
+    CURLOPT_TIMEOUT =&gt; 30,
+    CURLOPT_HTTP_VERSION =&gt; CURL_HTTP_VERSION_1_1,
+    CURLOPT_CUSTOMREQUEST =&gt; &quot;GET&quot;,
+    CURLOPT_HTTPHEADER =&gt; array(
+        &quot;cache-control: no-cache&quot;,
+    ),
+));
+
+$response = curl_exec($curl);
+$err = curl_error($curl);
+
+curl_close($curl);
+
+if ($err) {
+    echo &quot;cURL Error #:&quot; . $err;
+} else {
+    echo $response;
+}</pre></section><section dir=ltr><h3>Create domestic express ASN-Soap (createExpressWaybill)</h3><a href="https://www.sfcservice.com/webservice/lang/en#add_express">SFC · EN</a><p>Create domestic express ASN-Soap (createExpressWaybill) Request parameter： PHP request sample Return sample： PHP return sample</p><table><tr><td>Field</td><td>Field type</td><td>Required or not</td><td>Field description</td></tr><tr><td>HeaderRequest</td><td>array</td><td>required</td><td>See Interface requests required parameters</td></tr><tr><td>data</td><td>array</td><td>required</td><td>See data below</td></tr></table><br><table><tr><td>data</td></tr><tr><td>Field</td><td>Field type</td><td>Required or not</td><td>Field description</td></tr><tr><td>company_name</td><td>string</td><td>required</td><td>Express Company</td></tr><tr><td>package_id</td><td>string</td><td>required</td><td>Express Tracking No</td></tr><tr><td>sfc_number</td><td>int</td><td>required</td><td>SFC Package Quantity</td></tr><tr><td>receipt_number</td><td>string</td><td>option</td><td>Quantity of Domestic Express Deliveries</td></tr><tr><td>receipt_weight</td><td>string</td><td>option</td><td>Weight of Domestic Express Deliveries KG</td></tr><tr><td>user_remark</td><td>string</td><td>option</td><td>Note</td></tr></table><br><table><tr><td>obj</td></tr><tr><td>Field</td><td>Field Type</td><td>Field description</td></tr><tr><td>status</td><td>int</td><td>Interface status: 0 is failure, 1 success</td></tr><tr><td>msg</td><td>string</td><td>Interface success description/failure reason</td></tr></table><br><pre>//php sample
+header(&#x27;content-type:text/html;charset=utf-8&#x27;);
+try{
+	$client = new SoapClient(&#x27;https://www.sfcservice.com/ishipsvc/web-service?wsdl&#x27;);
+	$parameter = array (
+			//Fixed Required parameter for each interface: HeaderRequest
+			&#x27;HeaderRequest&#x27; =&gt; array (
+					&#x27;appKey&#x27; =&gt; &#x27;Provide the key to user key&#x27;,
+					&#x27;token&#x27; =&gt; &#x27;Provide the token to user token&#x27;,
+					&#x27;userId&#x27; =&gt; &#x27;User code&#x27;
+			),
+			
+			//The names and types of the following request parameters will be different based on the request interface, and there will be multiple request parameters
+			&#x27;data&#x27; =&gt; array (
+				&#x27;company_name&#x27; =&gt; &#x27;xxx物流有限公司&#x27;,	//Express Company
+				&#x27;package_id&#x27; =&gt; &#x27;1234567890&#x27;,		//Express Tracking No
+				&#x27;sfc_number&#x27; =&gt; &#x27;2&#x27;,					//SFC Package Quantity
+				&#x27;receipt_number&#x27; =&gt; &#x27;&#x27;,				//Quantity of Domestic Express Deliveries
+				&#x27;receipt_weight&#x27; =&gt; &#x27;2.15&#x27;,			//Weight of Domestic Express Deliveries
+				&#x27;user_remark&#x27; =&gt; &#x27;测试新建国内快递交货单&#x27;,//Note
+			)
+	);
+	
+	//The method name of request interface
+	$result = $client-&gt;createExpressWaybill($parameter);
+
+	print_r($result);
+	
+}catch(SoapFault $e){
+	echo $e-&gt;getMessage();
+}</pre><pre>apiName=createExpressWaybill&amp;parameter={&quot;HeaderRequest&quot;:{&quot;appKey&quot;:&quot;&quot;,&quot;token&quot;:&quot;&quot;,&quot;userId&quot;:&quot;&quot;},&quot;data&quot;:{&quot;company_name&quot;:&quot;xxx物流有限公司&quot;,&quot;package_id&quot;:&quot;1234567890&quot;,&quot;sfc_number&quot;:&quot;2&quot;,&quot;receipt_number&quot;:&quot;&quot;,&quot;receipt_weight&quot;:&quot;2.15&quot;,&quot;user_remark&quot;:&quot;测试新建国内快递交货单&quot;}}</pre><pre>{&quot;status&quot;:&quot;1&quot;,&quot;msg&quot;:&quot;Tracking No. 1234567890 creating is successfully&quot;}</pre></section><section dir=ltr><h3>Get Proof of Delivery-HTTPS</h3><a href="https://www.sfcservice.com/webservice/lang/cn#proof_delivery">SFC · CN</a><p>获取发货证明及签收证明-HTTPS 请求参数： PHP请求示例 返回参数：</p><table><tr><td>字段</td><td>字段类型</td><td>是否必填</td><td>字段描述</td></tr><tr><td>parameter</td><td>array</td><td>required</td><td>json数据</td></tr><tr><td>apiName</td><td>string</td><td>required</td><td>getProofDelivery</td></tr></table><br><table><tr><td>字段</td><td>字段类型</td><td>是否必填</td><td>字段描述</td></tr><tr><td>HeaderRequest</td><td>array</td><td>required</td><td>查看 头部参数(HeaderRequest)</td></tr><tr><td>orderCode</td><td>string</td><td>required</td><td>SFC的订单号</td></tr></table><br><table><tr><td>字段</td><td>字段类型</td><td>字段描述</td></tr><tr><td>OrderCode</td><td>string</td><td>SFC订单号</td></tr><tr><td>code</td><td>int</td><td>接口状态：200成功，500失败</td></tr><tr><td>ShippingCertificate</td><td>string</td><td>发货证明,PDF</td></tr><tr><td>dateOfDispatch</td><td>string</td><td>发货日期（自然日），格式 YYYY-MM-DD，无发货日期时为空字符串</td></tr><tr><td>Signature</td><td>string</td><td>电子签名/签收图片,图片</td></tr></table><br><pre>$data = array(
+    &#x27;apiName&#x27; =&gt; &#x27;getProofDelivery&#x27;, // 这里替换为你的 apiName
+    &#x27;parameter&#x27; =&gt; json_encode(array(
+        &#x27;HeaderRequest&#x27;=&gt;array(
+            &#x27;appKey&#x27; =&gt; &#x27;SFC 提供给用户的密钥 key&#x27;,
+            &#x27;token&#x27; =&gt; &#x27;SFC 提供给用户的密钥 token&#x27;,
+            &#x27;userId&#x27; =&gt; &#x27;用户 code&#x27;
+        ),
+        &#x27;orderCode&#x27;=&gt;&#x27;SFC的订单号&#x27;
+    ))
+);
+$curl = curl_init();
+curl_setopt_array($curl, array(
+    CURLOPT_URL =&gt; &#x27;https://www.sfcservice.com/ishipsvc/http-api&#x27;,
+    CURLOPT_CUSTOMREQUEST =&gt; &#x27;POST&#x27;,
+    CURLOPT_POSTFIELDS =&gt; http_build_query($data),
+    CURLOPT_HTTPHEADER =&gt; array(
+        &#x27;Content-Type: application/x-www-form-urlencoded&#x27;,
+    ),
+));
+$response = curl_exec($curl);
+curl_close($curl);
+echo $response;</pre></section><section dir=ltr><h3>Upload Tracking Number and Label-HTTPS</h3><a href="https://www.sfcservice.com/webservice/lang/cn#upload_tracking_and_label">SFC · CN</a><p>跟踪号和面单上传-HTTPS 请求参数： PHP请求示例 返回参数：</p><table><tr><td>字段</td><td>字段类型</td><td>是否必填</td><td>字段描述</td></tr><tr><td>parameter</td><td>array</td><td>required</td><td>json数据</td></tr><tr><td>apiName</td><td>string</td><td>required</td><td>uploadTrackingAndLabel</td></tr></table><br><table><tr><td>字段</td><td>字段类型</td><td>是否必填</td><td>字段描述</td></tr><tr><td>HeaderRequest</td><td>array</td><td>required</td><td>查看 头部参数(HeaderRequest)</td></tr><tr><td>orderCode</td><td>string</td><td>required</td><td>SFC的订单号</td></tr><tr><td>trackingNumber</td><td>string</td><td>required</td><td>末端单号</td></tr><tr><td>labelUrl</td><td>string</td><td>required</td><td>末端面单</td></tr></table><br><table><tr><td>字段</td><td>字段类型</td><td>字段描述</td></tr><tr><td>status</td><td>int</td><td>结果状态:true成功,false失败</td></tr><tr><td>message</td><td>string</td><td>成功提示语或失败原因</td></tr></table><br><pre>$data = array(
+    &#x27;apiName&#x27; =&gt; &#x27;uploadTrackingAndLabel&#x27;, // 这里替换为你的 apiName
+    &#x27;parameter&#x27; =&gt; json_encode(array(
+        &#x27;HeaderRequest&#x27;=&gt;array(
+            &#x27;appKey&#x27; =&gt; &#x27;SFC 提供给用户的密钥 key&#x27;,
+            &#x27;token&#x27; =&gt; &#x27;SFC 提供给用户的密钥 token&#x27;,
+            &#x27;userId&#x27; =&gt; &#x27;用户 code&#x27;
+        ),
+        &#x27;orderCode&#x27;=&gt;&#x27;SFC的订单号&#x27;
+        &#x27;trackingNumber&#x27;=&gt;&#x27;末端单号&#x27;
+        &#x27;labelUrl&#x27;=&gt;&#x27;末端面单&#x27;
+    ))
+);
+$curl = curl_init();
+curl_setopt_array($curl, array(
+    CURLOPT_URL =&gt; &#x27;https://www.sfcservice.com/ishipsvc/http-api&#x27;,
+    CURLOPT_CUSTOMREQUEST =&gt; &#x27;POST&#x27;,
+    CURLOPT_POSTFIELDS =&gt; http_build_query($data),
+    CURLOPT_HTTPHEADER =&gt; array(
+        &#x27;Content-Type: application/x-www-form-urlencoded&#x27;,
+    ),
+));
+$response = curl_exec($curl);
+curl_close($curl);
+echo $response;</pre></section><section dir=ltr><h3>Get reissue fee-HTTPS</h3><a href="https://www.sfcservice.com/webservice/lang/en#get_reissue_fee">SFC · EN</a><p>Get reissue fee-HTTPS Required parameters： PHP Request example Return parameter：</p><table><tr><td>Field</td><td>Field type</td><td>Required or not</td><td>Field description</td></tr><tr><td>parameter</td><td>array</td><td>required</td><td>json data</td></tr><tr><td>apiName</td><td>string</td><td>required</td><td>getReissueFee</td></tr></table><br><table><tr><td>HeaderRequest</td><td>array</td><td>required</td><td>See Interface requests required parameters</td></tr><tr><td>reissueFeeRequestInfo</td><td>array</td><td>required</td><td>Reissue fee request info</td></tr></table><br><table><tr><td>reissueFeeRequestInfo</td></tr><tr><td>Field</td><td>Field type</td><td>Required or not</td><td>Field description</td></tr><tr><td>orderCode</td><td>string</td><td>required</td><td>Reissue order code</td></tr></table><br><table><tr><td>Field</td><td>Field Type</td><td>Field description</td></tr><tr><td>ask</td><td>string</td><td>&quot;Success&quot; is returned when the interface request succeeds, and &quot;Error&quot; is returned when fails</td></tr><tr><td>sysTime</td><td>string</td><td>Request time</td></tr><tr><td>orderCode</td><td>string</td><td>Reissue order code</td></tr><tr><td>msg</td><td>string</td><td>&quot;Success&quot; when request succeeds, failure reason when fails</td></tr><tr><td>data</td><td>array</td><td>Reissue fee info, not returned when request fails</td></tr></table><br><table><tr><td>data</td></tr><tr><td>Field</td><td>Field Type</td><td>Field description</td></tr><tr><td>total</td><td>float</td><td>Reissue total fee</td></tr></table><br><pre>$data = array(
+    &#x27;apiName&#x27; =&gt; &#x27;getReissueFee&#x27;,
+    &#x27;parameter&#x27; =&gt; json_encode(array(
+        &#x27;HeaderRequest&#x27;=&gt;array(
+            &#x27;appKey&#x27; =&gt; &#x27;Provide the key to user key&#x27;,
+            &#x27;token&#x27; =&gt; &#x27;Provide the token to user token&#x27;,
+            &#x27;userId&#x27; =&gt; &#x27;User code&#x27;
+        ),
+        &#x27;reissueFeeRequestInfo&#x27;=&gt;array(
+            &quot;orderCode&quot; =&gt; &quot;Reissue order code&quot;
+        ),
+    ))
+);
+$curl = curl_init();
+curl_setopt_array($curl, array(
+    CURLOPT_URL =&gt; &#x27;https://www.sfcservice.com/ishipsvc/http-api&#x27;,
+    CURLOPT_CUSTOMREQUEST =&gt; &#x27;POST&#x27;,
+    CURLOPT_POSTFIELDS =&gt; http_build_query($data),
+    CURLOPT_HTTPHEADER =&gt; array(
+        &#x27;Content-Type: application/x-www-form-urlencoded&#x27;,
+    ),
+));
+$response = curl_exec($curl);
+curl_close($curl);
+echo $response;</pre></section><section dir=ltr><h3>Get order problem info-HTTPS</h3><a href="https://www.sfcservice.com/webservice/lang/en#get_order_problem_info">SFC · EN</a><p>Get order problem info-HTTPS Required parameters： PHP Request example Return parameter：</p><table><tr><td>Field</td><td>Field type</td><td>Required or not</td><td>Field description</td></tr><tr><td>parameter</td><td>array</td><td>required</td><td>json data</td></tr><tr><td>apiName</td><td>string</td><td>required</td><td>getOrderProblemInfo</td></tr></table><br><table><tr><td>HeaderRequest</td><td>array</td><td>required</td><td>See Interface requests required parameters</td></tr><tr><td>problemInfoRequestInfo</td><td>array</td><td>required</td><td>Problem info request params</td></tr></table><br><table><tr><td>problemInfoRequestInfo</td></tr><tr><td>Field</td><td>Field type</td><td>Required or not</td><td>Field description</td></tr><tr><td>orderCode</td><td>string</td><td>required</td><td>Order code</td></tr></table><br><table><tr><td>Field</td><td>Field Type</td><td>Field description</td></tr><tr><td>ask</td><td>string</td><td>&quot;Success&quot; is returned when the interface request succeeds, and &quot;Error&quot; is returned when fails</td></tr><tr><td>sysTime</td><td>string</td><td>Request time</td></tr><tr><td>orderCode</td><td>string</td><td>Order code</td></tr><tr><td>msg</td><td>string</td><td>&quot;Success&quot; when request succeeds, failure reason when fails</td></tr><tr><td>data</td><td>array</td><td>Problem info list, not returned when request fails</td></tr></table><br><table><tr><td>data (array, each problem record contains the following fields)</td></tr><tr><td>Field</td><td>Field Type</td><td>Field description</td></tr><tr><td>orderCode</td><td>string</td><td>Order code</td></tr><tr><td>aeOrderNo</td><td>string</td><td>AE order number</td></tr><tr><td>customerRefNo</td><td>string</td><td>Customer reference number</td></tr><tr><td>transportType</td><td>string</td><td>Transport type</td></tr><tr><td>country</td><td>string</td><td>Destination country</td></tr><tr><td>packageType</td><td>string</td><td>Carton / Mail bag</td></tr><tr><td>customerForecastWeight</td><td>string</td><td>Customer forecast weight (kg)</td></tr><tr><td>lengthSFC</td><td>string</td><td>Length (SFC), unit cm</td></tr><tr><td>widthSFC</td><td>string</td><td>Width (SFC), unit cm</td></tr><tr><td>heightSFC</td><td>string</td><td>Height (SFC), unit cm</td></tr><tr><td>actualWeight</td><td>string</td><td>Actual weight (kg)</td></tr><tr><td>volumeWeightSFC</td><td>string</td><td>Volume weight (SFC)(kg)</td></tr><tr><td>billingWeight</td><td>string</td><td>Billing weight (kg)</td></tr><tr><td>estimatedFreight</td><td>string</td><td>Estimated freight</td></tr><tr><td>additionalFee</td><td>string</td><td>Additional fee</td></tr><tr><td>otherFee</td><td>string</td><td>Other fee</td></tr><tr><td>preBillTotalFee</td><td>string</td><td>Pre-bill total fee</td></tr><tr><td>problemType</td><td>string</td><td>Problem type</td></tr><tr><td>problemRemark</td><td>string</td><td>Problem remark</td></tr><tr><td>replyInfo</td><td>string</td><td>Reply info</td></tr><tr><td>createTime</td><td>string</td><td>Create time, e.g. 2026/7/21 19:19</td></tr></table><br><pre>$data = array(
+    &#x27;apiName&#x27; =&gt; &#x27;getOrderProblemInfo&#x27;,
+    &#x27;parameter&#x27; =&gt; json_encode(array(
+        &#x27;HeaderRequest&#x27;=&gt;array(
+            &#x27;appKey&#x27; =&gt; &#x27;Provide the key to user key&#x27;,
+            &#x27;token&#x27; =&gt; &#x27;Provide the token to user token&#x27;,
+            &#x27;userId&#x27; =&gt; &#x27;User code&#x27;
+        ),
+        &#x27;problemInfoRequestInfo&#x27;=&gt;array(
+            &quot;orderCode&quot; =&gt; &quot;order code&quot;
+        ),
+    ))
+);
+$curl = curl_init();
+curl_setopt_array($curl, array(
+    CURLOPT_URL =&gt; &#x27;https://www.sfcservice.com/ishipsvc/http-api&#x27;,
+    CURLOPT_CUSTOMREQUEST =&gt; &#x27;POST&#x27;,
+    CURLOPT_POSTFIELDS =&gt; http_build_query($data),
+    CURLOPT_HTTPHEADER =&gt; array(
+        &#x27;Content-Type: application/x-www-form-urlencoded&#x27;,
+    ),
+));
+$response = curl_exec($curl);
+curl_close($curl);
+echo $response;</pre></section><section dir=ltr><h3>Add pickup bill-HTTPS</h3><a href="https://www.sfcservice.com/webservice/lang/en#add_pickup_bill">SFC · EN</a><p>Add pickup bill-HTTPS Required parameters： PHP Request example Return parameters：</p><table><tr><td>Field</td><td>Field type</td><td>Required or not</td><td>Field description</td></tr><tr><td>parameter</td><td>array</td><td>required</td><td>json data</td></tr><tr><td>apiName</td><td>string</td><td>required</td><td>addPickupBill</td></tr></table><br><table><tr><td>HeaderRequest</td><td>array</td><td>required</td><td>See Interface requests required parameters</td></tr><tr><td>pickupBillRequestInfo</td><td>array</td><td>required</td><td>Pickup bill request params</td></tr></table><br><table><tr><td>pickupBillRequestInfo</td></tr><tr><td>Field</td><td>Field type</td><td>Required or not</td><td>Field description</td></tr><tr><td>recipientState</td><td>string</td><td>required</td><td>Pickup state/province. e.g. &quot;Guangdong&quot;</td></tr><tr><td>recipientCity</td><td>string</td><td>required</td><td>Pickup city. e.g. &quot;Shenzhen&quot;</td></tr><tr><td>recipientDistrict</td><td>string</td><td>required</td><td>Pickup district. e.g. &quot;Nanshan District&quot;</td></tr><tr><td>recipientAddress</td><td>string</td><td>required</td><td>Pickup address, e.g. &quot;Room 3904, Shenzhen Bay Venture Investment Bldg., No.25 Haitian 2nd Rd., Binhai Community, Yuehai Subdistrict&quot;</td></tr><tr><td>recipientName</td><td>string</td><td>required</td><td>Pickup contact name</td></tr><tr><td>recipientPhone</td><td>string</td><td>required</td><td>Pickup phone</td></tr><tr><td>recipientBackupPhone</td><td>string</td><td>option</td><td>Pickup backup phone</td></tr><tr><td>goodsNumber</td><td>int</td><td>required</td><td>Number of packages, int</td></tr><tr><td>goodsWeight</td><td>decimal</td><td>required</td><td>Package weight KG, two decimals</td></tr><tr><td>goodsDescription</td><td>string</td><td>option</td><td>Pickup/cargo description (for the pickup driver)</td></tr><tr><td>pickupDate</td><td>string</td><td>required</td><td>Pickup date, format: yyyy-MM-dd, e.g. &quot;2019-08-13&quot;</td></tr><tr><td>pickupType</td><td>int</td><td>required</td><td>Pickup type, 0=single pickup(default), 1=fixed pickup</td></tr></table><br><table><tr><td>Field</td><td>Field type</td><td>Field description</td></tr><tr><td>ask</td><td>string</td><td>Returns &#x27;Success&#x27; on success, &#x27;Error&#x27; on failure</td></tr><tr><td>sysTime</td><td>string</td><td>Request time</td></tr><tr><td>customerOrderNo</td><td>string</td><td>Pickup order number</td></tr><tr><td>operatingTime</td><td>string</td><td>Operating time</td></tr><tr><td>Status</td><td>string</td><td>Y=add success, N=add failed</td></tr><tr><td>note</td><td>string</td><td>Success/failure reason</td></tr></table><br><pre>$data = array(
+    &#x27;apiName&#x27; =&gt; &#x27;addPickupBill&#x27;, // replace with your apiName
+    &#x27;parameter&#x27; =&gt; json_encode(array(
+        &#x27;HeaderRequest&#x27;=&gt;array(
+            &#x27;appKey&#x27; =&gt; &#x27;SFC provided key&#x27;,
+            &#x27;token&#x27; =&gt; &#x27;SFC provided token&#x27;,
+            &#x27;userId&#x27; =&gt; &#x27;user code&#x27;
+        ),
+        &#x27;pickupBillRequestInfo&#x27;=&gt;array(
+            &quot;recipientState&quot; =&gt; &quot;Guangdong&quot;,
+            &quot;recipientCity&quot; =&gt; &quot;Shenzhen&quot;,
+            &quot;recipientDistrict&quot; =&gt; &quot;Nanshan District&quot;,
+            &quot;recipientAddress&quot; =&gt; &quot;Room 3904, Shenzhen Bay Venture Investment Bldg.&quot;,
+            &quot;recipientName&quot; =&gt; &quot;contact name&quot;,
+            &quot;recipientPhone&quot; =&gt; &quot;phone&quot;,
+            &quot;recipientBackupPhone&quot; =&gt; &quot;backup phone&quot;,
+            &quot;goodsNumber&quot; =&gt; 1,
+            &quot;goodsWeight&quot; =&gt; 1.00,
+            &quot;goodsDescription&quot; =&gt; &quot;cargo description&quot;,
+            &quot;pickupDate&quot; =&gt; &quot;2019-08-13&quot;,
+            &quot;pickupType&quot; =&gt; 0
+        ),
+    ))
+);
+$curl = curl_init();
+curl_setopt_array($curl, array(
+    CURLOPT_URL =&gt; &#x27;https://www.sfcservice.com/ishipsvc/http-api&#x27;,
+    CURLOPT_CUSTOMREQUEST =&gt; &#x27;POST&#x27;,
+    CURLOPT_POSTFIELDS =&gt; http_build_query($data),
+    CURLOPT_HTTPHEADER =&gt; array(
+        &#x27;Content-Type: application/x-www-form-urlencoded&#x27;,
+    ),
+));
+$response = curl_exec($curl);
+curl_close($curl);
+echo $response;</pre></section></html>
