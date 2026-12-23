@@ -346,6 +346,35 @@ class KBadge extends StatelessWidget {
 
 enum PillTone { neutral, ok, warn, bad }
 
+/// Colour by meaning, the same rule as the website: red = needs attention or a problem,
+/// yellow = rewards, money and things waiting, green = done.
+enum KTone { red, yellow, green }
+
+/// A line icon in a soft round tile coloured by [tone]. Yellow is a fill only: the icon on it stays dark.
+class KToneIcon extends StatelessWidget {
+  const KToneIcon(this.icon, {super.key, required this.tone, this.size = 36});
+  final IconData icon;
+  final KTone tone;
+  final double size;
+
+  @override
+  Widget build(BuildContext context) {
+    final k = context.k;
+    final (Color fg, Color bg) = switch (tone) {
+      KTone.red => (k.bad, k.bad.withValues(alpha: .12)),
+      KTone.yellow => (k.marigoldInk, k.marigold),
+      KTone.green => (k.jadeText, k.jadeSoft),
+    };
+    return Container(
+      width: size,
+      height: size,
+      alignment: Alignment.center,
+      decoration: BoxDecoration(color: bg, shape: BoxShape.circle),
+      child: Icon(icon, size: size * .55, color: fg),
+    );
+  }
+}
+
 /// `.pill` (+ `.ok` / `.warn` / `.bad`): 600 12px, radius 99, padding 3×10, a 6px dot before the text.
 class KPill extends StatelessWidget {
   const KPill(this.text, {super.key, this.tone = PillTone.neutral});
@@ -358,9 +387,11 @@ class KPill extends StatelessWidget {
     final (Color fg, Color bg) = switch (tone) {
       PillTone.neutral => (k.ink2, k.chip),
       PillTone.ok => (k.ok, k.ok.withValues(alpha: .12)),
-      PillTone.warn => (k.warn, k.warn.withValues(alpha: .13)),
+      // Colour by meaning: waiting is yellow (marigold dot, dark text on a soft yellow), problems are red
+      PillTone.warn => (k.marigoldText, k.marigoldSoft),
       PillTone.bad => (k.bad, k.bad.withValues(alpha: .11)),
     };
+    final dot = switch (tone) { PillTone.warn => k.marigold, PillTone.bad => k.dangerFill, _ => fg };
     return Container(
       padding: const EdgeInsetsDirectional.symmetric(horizontal: 10, vertical: 3),
       decoration: BoxDecoration(color: bg, borderRadius: AppRadius.pill),
@@ -370,7 +401,11 @@ class KPill extends StatelessWidget {
           Container(
             width: 6,
             height: 6,
-            decoration: BoxDecoration(color: fg, shape: BoxShape.circle),
+            decoration: BoxDecoration(
+              color: dot,
+              shape: BoxShape.circle,
+              border: tone == PillTone.warn ? Border.all(color: k.warn, width: 1) : null,
+            ),
           ),
           const SizedBox(width: 5),
           Flexible(

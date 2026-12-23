@@ -172,7 +172,7 @@
   .today { display:grid; grid-template-columns:repeat(auto-fit, minmax(170px, 1fr)); gap:10px; margin-bottom:14px; }
   .tday { text-align:start; display:grid; gap:2px; padding:14px; border-radius:14px; border:1px solid var(--line); background:var(--card); color:var(--ink); cursor:pointer; font:inherit; box-shadow:inset 4px 0 0 var(--accent); }
   .tday span { font-size:13px; font-weight:600; color:var(--muted); } .tday b { font-size:26px; line-height:1.15; } .tday small { font-size:12px; color:var(--muted); }
-  .tday.warn { box-shadow:inset 4px 0 0 #f59e0b; } .tday.bad { box-shadow:inset 4px 0 0 var(--bad); } .tday.ok { box-shadow:inset 4px 0 0 var(--ok); }
+  .tday.warn { box-shadow:inset 4px 0 0 var(--tone-yellow); background:var(--tone-yellow-soft); border-color:var(--tone-yellow); } .tday.bad { box-shadow:inset 4px 0 0 var(--tone-red); border-color:var(--tone-red); } .tday.bad b { color:var(--tone-red); } .tday.ok { box-shadow:inset 4px 0 0 var(--ok); }
   .tday:hover { border-color:var(--accent); }
   .bell { position:relative; } .bell details { position:relative; } .bell summary { list-style:none; cursor:pointer; } .bell summary::-webkit-details-marker { display:none; }
   .bell-btn { position:relative; display:inline-flex; align-items:center; padding-inline:10px; }
@@ -437,9 +437,13 @@ const ICON_PATHS = {
   mail:'M3 5h18v14H3z M3 7l9 7 9-7', link:'M10 8l2-2a4 4 0 0 1 6 6l-2 2m-2 2-2 2a4 4 0 0 1-6-6l2-2m1 5 6-6',
   pulse:'M3 12h5l3-6 3 12 2-6h5', bell:'M6 16V11a6 6 0 0 1 12 0v5l2 2H4z M10 20a2 2 0 0 0 4 0'
 };
+// Colour by meaning (see "Colour by meaning" in app-settings.css): problems red, money/rewards/alerts-to-read yellow, done green.
+// [tone, fill the shape too] — open line icons (return) only colour their outline.
+const ICON_TONE = { alert: ['red', 1], return: ['red', 0], bell: ['yellow', 1], wallet: ['yellow', 1], tag: ['yellow', 1], sparkle: ['yellow', 1], check: ['green', 1] };
 function adminIcon(key) {
   const icon = SECTION_ICON[key] || GROUP_ICON[key] || GROUP_ICON[NAV_GROUPS.find(([, ids]) => ids.includes(key))?.[0]] || 'list';
-  return `<svg class="admin-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="${ICON_PATHS[icon]}"/></svg>`;
+  const [tone, duo] = ICON_TONE[icon] || [];
+  return `<svg class="admin-icon"${tone ? ` data-tone="${tone}"${duo ? ' data-duo' : ''}` : ''} viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="${ICON_PATHS[icon]}"/></svg>`;
 }
 const adminLabel = (key, label) => `${adminIcon(key)}<span>${esc(label)}</span>`;
 const ADMIN_RELATED = {
