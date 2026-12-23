@@ -731,6 +731,12 @@ abstract class ShipLocalizations {
   /// **'Visit the shop'**
   String get visitShop;
 
+  /// No description provided for @continueWithApple.
+  ///
+  /// In en, this message translates to:
+  /// **'Continue with Apple'**
+  String get continueWithApple;
+
   /// No description provided for @continueWithGoogle.
   ///
   /// In en, this message translates to:

@@ -66,6 +66,10 @@ Map<String, Object?> reelWithOptions(String id) => reel(
 
 /// A small Reels server behind the fake adapter. Change the fields to change what it answers.
 class ReelsServer {
+  /// The apps whose Apple sign-in the server accepts, and its answer to one (null: signed in).
+  List<String> appleApps = ['shop.kinan.app', 'shop.kinan.reels'];
+  ResponseBody? appleAnswer;
+
   Map<String, Object?> user = customer;
   bool down = false, enabled = true, failWrites = false;
   List<Map<String, Object?>> reels = [reel('p1'), reel('p2'), reel('p3')];
@@ -85,6 +89,8 @@ class ReelsServer {
         return (o.data as Map)['password'] == 'right'
             ? json(200, {'token': 'tok', 'user': user})
             : json(401, {'error': 'Incorrect email or password'});
+      case 'auth/apple':
+        return appleAnswer ?? json(200, {'token': 'tok', 'user': user});
       case 'auth/google/handoff':
         return json(200, {'token': 'tok', 'user': user});
       case 'me':
@@ -92,6 +98,7 @@ class ReelsServer {
       case 'config/public':
         return json(200, {
           'currency': 'USD',
+          'apple_apps': appleApps,
           'fx': {
             'base': 'USD',
             'rates': {'EUR': 0.5},

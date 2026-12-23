@@ -107,6 +107,7 @@
   "fileNotPdf": "تعذر فتح الملف.",
   "upTo": "الحد الأقصى {n} طرود في الشحنة",
   "visitShop": "زيارة المتجر",
+  "continueWithApple": "المتابعة باستخدام Apple",
   "continueWithGoogle": "المتابعة باستخدام Google",
   "googleWaiting": "أكمل الدخول عبر Google في المتصفح، وستعود إلى هنا تلقائيًا.",
   "orEmail": "أو بالبريد الإلكتروني وكلمة المرور"

@@ -348,6 +348,9 @@ class ShipLocalizationsEn extends ShipLocalizations {
   String get visitShop => 'Visit the shop';
 
   @override
+  String get continueWithApple => 'Continue with Apple';
+
+  @override
   String get continueWithGoogle => 'Continue with Google';
 
   @override

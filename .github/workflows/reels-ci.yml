@@ -5,10 +5,10 @@
 name: reels-ci
 on:
   pull_request:
-    paths: ['packages/kinan_core/**', 'packages/kinan_device/**', 'reels/**', '.github/workflows/reels-ci.yml']
+    paths: ['packages/kinan_core/**', 'packages/kinan_device/**', 'packages/kinan_apple/**', 'reels/**', '.github/workflows/reels-ci.yml']
   push:
     branches-ignore: [main]
-    paths: ['packages/kinan_core/**', 'packages/kinan_device/**', 'reels/**', '.github/workflows/reels-ci.yml']
+    paths: ['packages/kinan_core/**', 'packages/kinan_device/**', 'packages/kinan_apple/**', 'reels/**', '.github/workflows/reels-ci.yml']
   workflow_dispatch:
     inputs:
       test_apk:

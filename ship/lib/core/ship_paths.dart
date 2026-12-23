@@ -5,6 +5,7 @@
 abstract final class ShipPaths {
   static const login = 'auth/login';
   static const googleHandoff = 'auth/google/handoff';
+  static const apple = 'auth/apple';
   static const logout = 'auth/logout';
   static const me = 'me';
   static const config = 'ship/config';

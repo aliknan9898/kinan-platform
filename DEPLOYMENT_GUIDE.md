@@ -16,6 +16,8 @@ The server's release steps, checks and rollback are in `docs/RELEASE.md`. **A me
 | Google Play and Apple Developer accounts; app entries for the new ids `shop.kinan.warehouse` and `shop.kinan.reels` | the stores |
 | Upload key per app | `android/key.properties` on the release machine, or GitHub environment `release` |
 | `ANDROID_CERT_SHA256`, `APPLE_TEAM_ID` | Render |
+| Sign in with Apple: enable it on the App IDs `shop.kinan.app`, `shop.kinan.reels`, `shop.kinan.ship` (one team, so one Apple ID stays one account) | `APPLE_BUNDLE_ID=shop.kinan.app,shop.kinan.reels,shop.kinan.ship` on Render, the Shop first. Without an app in the list, its button stays hidden |
+| Apple key for Sign in with Apple, to revoke access when an account is deleted | `APPLE_KEY_ID`, `APPLE_PRIVATE_KEY` on Render |
 | Firebase values, APNs key, `FCM_SERVICE_ACCOUNT_JSON` | `mobile/config/*.json` (public ids), Firebase, Render |
 | Google client ids for the Shop app | `mobile/config/*.json`, Render |
 | Store texts, screenshots, privacy forms | the stores. Warehouse must declare the camera |

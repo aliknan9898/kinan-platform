@@ -289,6 +289,9 @@ class ReelsLocalizationsAr extends ReelsLocalizations {
   String get forgotPassword => 'نسيت كلمة المرور؟';
 
   @override
+  String get continueWithApple => 'المتابعة باستخدام Apple';
+
+  @override
   String get continueWithGoogle => 'المتابعة باستخدام Google';
 
   @override

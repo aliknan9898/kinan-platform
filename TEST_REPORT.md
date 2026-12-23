@@ -65,3 +65,9 @@ Local server, slow 4G and a four times slower processor, median of 2 runs. Compa
 - Any real phone or emulator: camera, scanner, back button, keyboard, screen readers.
 - Sign-in with the owner's real account, and real Google accounts.
 - Push notifications (no Firebase values), payments (paused), phone app speed.
+
+## Sign in with Apple in Reels and Ship (added later the same day)
+
+- Server: 965 tests, 951 passed, 0 failed, 14 skipped (PostgreSQL). `test/apple-signin-apps.test.js` uses a stand-in for Apple.
+- Apps, all checked again with the corrected `scripts/apps.sh`: Shop 203, Seller 70, Ship 24, Admin 18, Warehouse 37, Reels 40, all passed.
+- Not tested: the real Apple sheet, a real Apple ID, an iPhone.

@@ -2,6 +2,7 @@
 // Proprietary and confidential. See LICENSE.
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:kinan_apple/apple_sign_in.dart';
 import 'package:kinan_core/core/di/providers.dart';
 import 'package:kinan_core/core/preferences/app_preferences.dart';
 import 'package:kinan_core/core/session/auth_state.dart';
@@ -62,6 +63,12 @@ class StaffAccountController extends AsyncNotifier<StaffAccount?> {
 
   Future<void> signInWithGoogleCode(String code, String verifier) async {
     final a = await ref.read(staffAuthRepositoryProvider).signInWithGoogleCode(code, verifier);
+    await ref.read(sessionProvider.notifier).signedIn(a.user);
+    state = AsyncData(a);
+  }
+
+  Future<void> signInWithApple(AppleCredential credential) async {
+    final a = await ref.read(staffAuthRepositoryProvider).signInWithApple(credential, ref.read(appLanguageProvider));
     await ref.read(sessionProvider.notifier).signedIn(a.user);
     state = AsyncData(a);
   }

@@ -2,6 +2,7 @@
 // Proprietary and confidential. See LICENSE.
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:kinan_apple/apple_sign_in.dart';
 import 'package:kinan_core/core/preferences/app_preferences.dart';
 import 'package:kinan_core/core/theme/app_colors.dart';
 import 'package:kinan_core/core/theme/app_theme.dart';
@@ -15,8 +16,8 @@ import '../../../l10n/server_text.dart';
 import '../../../l10n/ship_localizations.dart';
 import '../access_module.dart';
 
-/// Sign-in: "Continue with Google" in the browser (the owner's accounts sign in with Google only), or a Kinan email and
-/// password (`POST /api/auth/login`). Google needs the Android link hand-over (MainActivity.kt); iOS has only email for now.
+/// Sign-in: "Continue with Apple" (customers, on iOS), "Continue with Google" in the browser (the owner's accounts sign in
+/// with Google only), or a Kinan email and password (`POST /api/auth/login`).
 class SignInScreen extends ConsumerStatefulWidget {
   const SignInScreen({super.key});
 
@@ -27,7 +28,7 @@ class SignInScreen extends ConsumerStatefulWidget {
 class _SignInScreenState extends ConsumerState<SignInScreen> {
   final _email = TextEditingController();
   final _password = TextEditingController();
-  String? _error;
+  String? _error, _appleError;
   bool _busy = false;
 
   @override
@@ -86,6 +87,21 @@ class _SignInScreenState extends ConsumerState<SignInScreen> {
                       const SizedBox(height: AppSpacing.sm),
                       Text(t.staffOnly, style: type.body(size: 13, color: k.muted)),
                       const SizedBox(height: AppSpacing.lg),
+                      AppleSignInButton(
+                        label: t.continueWithApple,
+                        variant: KButtonVariant.ghost,
+                        padding: const EdgeInsetsDirectional.only(bottom: AppSpacing.md),
+                        signIn: ref.read(staffAccountProvider.notifier).signInWithApple,
+                        onError: (e) => setState(
+                          () => _appleError = e == null
+                              ? null
+                              : shipErrorText(AppLocalizations.of(context), ref.read(appLanguageProvider), e),
+                        ),
+                      ),
+                      if (_appleError != null) ...[
+                        KErrorText(_appleError!, key: const Key('signin.appleError')),
+                        const SizedBox(height: AppSpacing.md),
+                      ],
                       KButton(
                         key: const Key('signin.google'),
                         label: t.continueWithGoogle,

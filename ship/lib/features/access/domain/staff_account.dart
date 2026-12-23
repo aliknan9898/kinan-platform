@@ -1,6 +1,7 @@
 // Copyright (c) 2026 Ali Almadhoun Mohammed Kinan. All rights reserved.
 // Proprietary and confidential. See LICENSE.
 
+import 'package:kinan_apple/apple_sign_in.dart';
 import 'package:kinan_core/core/session/auth_state.dart';
 
 /// A signed-in Kinan account. While Kinan Ship is a staff preview, the server decides who may open it
@@ -15,6 +16,7 @@ abstract interface class StaffAuthRepository {
 
   /// Ends "Continue with Google": the one-time code from the kinanship://signin link + this app's PKCE verifier.
   Future<StaffAccount> signInWithGoogleCode(String code, String verifier);
+  Future<StaffAccount> signInWithApple(AppleCredential credential, String lang);
   Future<StaffAccount?> restore();
   Future<void> signOut();
 }

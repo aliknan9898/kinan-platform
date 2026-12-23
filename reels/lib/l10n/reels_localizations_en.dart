@@ -290,6 +290,9 @@ class ReelsLocalizationsEn extends ReelsLocalizations {
   String get forgotPassword => 'Forgot your password?';
 
   @override
+  String get continueWithApple => 'Continue with Apple';
+
+  @override
   String get continueWithGoogle => 'Continue with Google';
 
   @override

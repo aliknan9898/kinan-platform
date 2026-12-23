@@ -87,6 +87,7 @@
   "email": "البريد الإلكتروني",
   "password": "كلمة المرور",
   "forgotPassword": "نسيت كلمة المرور؟",
+  "continueWithApple": "المتابعة باستخدام Apple",
   "continueWithGoogle": "المتابعة باستخدام Google",
   "googleWaiting": "أكمل الدخول عبر Google في المتصفح ثم عُد إلى هنا.",
   "acceptTerms": "بتسجيل الدخول فإنك توافق على شروط Kinan وسياسة الخصوصية.",

@@ -2,6 +2,7 @@
 // Proprietary and confidential. See LICENSE.
 
 import 'package:dio/dio.dart';
+import 'package:kinan_apple/apple_sign_in.dart';
 import 'package:kinan_core/core/network/api_client.dart';
 import 'package:kinan_core/core/network/interceptors/auth_interceptor.dart';
 import 'package:kinan_core/core/session/auth_state.dart';
@@ -34,6 +35,10 @@ class CustomerAuthRepositoryImpl implements CustomerAuthRepository {
   Future<SessionUser> signInWithGoogleCode(String code, String verifier) async => _session(
     await raw.post<Map<String, dynamic>>(ReelsPaths.googleHandoff, data: {'code': code, 'verifier': verifier}, options: _anonymous),
   );
+
+  @override
+  Future<SessionUser> signInWithApple(AppleCredential credential, String lang) async =>
+      _session(await raw.post<Map<String, dynamic>>(ReelsPaths.apple, data: credential.toJson(lang), options: _anonymous));
 
   Future<SessionUser> _session(Map<String, dynamic> r) async {
     final token = r['token'];

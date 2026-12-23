@@ -150,6 +150,7 @@
   "email": "Email",
   "password": "Password",
   "forgotPassword": "Forgot your password?",
+  "continueWithApple": "Continue with Apple",
   "continueWithGoogle": "Continue with Google",
   "googleWaiting": "Finish signing in with Google in the browser, then come back here.",
   "acceptTerms": "By signing in you accept the Terms and the Privacy policy of Kinan.",

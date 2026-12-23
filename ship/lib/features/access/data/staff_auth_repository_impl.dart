@@ -2,6 +2,7 @@
 // Proprietary and confidential. See LICENSE.
 
 import 'package:dio/dio.dart';
+import 'package:kinan_apple/apple_sign_in.dart';
 import 'package:kinan_core/core/network/api_client.dart';
 import 'package:kinan_core/core/network/interceptors/auth_interceptor.dart';
 import 'package:kinan_core/core/session/auth_state.dart';
@@ -40,6 +41,10 @@ class StaffAuthRepositoryImpl implements StaffAuthRepository {
     );
     return _session(r);
   }
+
+  @override
+  Future<StaffAccount> signInWithApple(AppleCredential credential, String lang) async =>
+      _session(await raw.post<Map<String, dynamic>>(ShipPaths.apple, data: credential.toJson(lang), options: _anonymous));
 
   Future<StaffAccount> _session(Map<String, dynamic> r) async {
     final token = r['token'];

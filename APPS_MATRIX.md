@@ -26,11 +26,13 @@ The camera is asked for when the scanner opens, never at start. Without it, staf
 ## Shared code
 
 - `packages/kinan_core`: network client, errors, session, money in minor units, theme tokens, shared controls.
+- `packages/kinan_apple`: Sign in with Apple, used by Reels and Ship only.
 - `packages/kinan_device`: secure token storage, preferences, profile cache, links, browser sign-in (PKCE).
 
 ## Sign-in
 
 - Email and password, or Google in the system browser with a one-time code (PKCE). Tokens are kept in Keychain / Android Keystore storage.
+- Shop, Reels and Ship also offer Apple on iOS. Owner and staff accounts cannot use it.
 - The same email is the same account in every app. Roles are checked by the server on every request; an app never grants a role.
 - Warehouse staff use email and password; Google there is for the platform owner.
 - Changing the password signs out the other sessions; an expired session returns the app to sign-in.

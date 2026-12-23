@@ -362,6 +362,9 @@ class ShipLocalizationsAr extends ShipLocalizations {
   String get visitShop => 'زيارة المتجر';
 
   @override
+  String get continueWithApple => 'المتابعة باستخدام Apple';
+
+  @override
   String get continueWithGoogle => 'المتابعة باستخدام Google';
 
   @override

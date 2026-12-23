@@ -2,6 +2,7 @@
 // Proprietary and confidential. See LICENSE.
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:kinan_apple/apple_sign_in.dart';
 import 'package:kinan_core/core/di/providers.dart';
 import 'package:kinan_core/core/error/api_exception.dart';
 import 'package:kinan_core/core/session/auth_state.dart';
@@ -54,6 +55,8 @@ class CustomerController extends AsyncNotifier<SessionUser?> {
 
   Future<void> signIn(String email, String password) => _signedIn(_repo.signIn(email, password));
   Future<void> signInWithGoogleCode(String code, String verifier) => _signedIn(_repo.signInWithGoogleCode(code, verifier));
+
+  Future<void> signInWithApple(AppleCredential c) => _signedIn(_repo.signInWithApple(c, ref.read(appLanguageProvider)));
 
   Future<void> signOut() async {
     await _repo.signOut();

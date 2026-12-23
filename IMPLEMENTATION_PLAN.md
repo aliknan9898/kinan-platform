@@ -13,7 +13,8 @@
 | iOS builds of Warehouse and Reels | Waiting: macOS CI minutes need the owner's approval |
 | Tests on real phones | Not done |
 | Firebase, Google and Apple ids, signing keys, store accounts | Owner only |
-| Sign in with Apple in Reels and Ship | Next |
+| Sign in with Apple in Reels and Ship | Done in code; needs the Apple Developer set-up |
+| Account deletion inside Reels and Ship | Next, before App Store submission |
 | Email code in the Shop app | Next, before `SIGNUP_EMAIL_CODE=1` |
 | Account deletion for sellers | Needs an owner decision |
 

@@ -15,6 +15,9 @@ dependencies:
     path: ../packages/kinan_core
   kinan_device:
     path: ../packages/kinan_device
+  # Sign in with Apple, on iOS only.
+  kinan_apple:
+    path: ../packages/kinan_apple
   flutter_secure_storage: ^11.2.0
   shared_preferences: ^2.5.6
   material_ui: ^1.1.0

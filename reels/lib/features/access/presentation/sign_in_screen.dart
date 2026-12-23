@@ -2,6 +2,7 @@
 // Proprietary and confidential. See LICENSE.
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:kinan_apple/apple_sign_in.dart';
 import 'package:kinan_core/core/preferences/app_preferences.dart';
 import 'package:kinan_core/core/theme/app_colors.dart';
 import 'package:kinan_core/core/theme/app_theme.dart';
@@ -19,7 +20,7 @@ import '../access_module.dart';
 import '../domain/customer_auth.dart';
 
 /// Sign-in with the Kinan Shop account. Pushed over the reels; it closes itself once signed in. Accounts made with
-/// Facebook, Apple or a phone number set a password on the website first ("Forgot your password?").
+/// Facebook or a phone number (and Apple, on Android) set a password on the website first ("Forgot your password?").
 class SignInScreen extends ConsumerStatefulWidget {
   const SignInScreen({super.key});
 
@@ -30,7 +31,7 @@ class SignInScreen extends ConsumerStatefulWidget {
 class _SignInScreenState extends ConsumerState<SignInScreen> {
   final _email = TextEditingController();
   final _password = TextEditingController();
-  String? _error;
+  String? _error, _appleError;
   bool _busy = false;
 
   @override
@@ -115,6 +116,13 @@ class _SignInScreenState extends ConsumerState<SignInScreen> {
                         ),
                       ),
                       const Divider(),
+                      AppleSignInButton(
+                        label: t.continueWithApple,
+                        variant: KButtonVariant.google,
+                        signIn: ref.read(customerProvider.notifier).signInWithApple,
+                        onError: (e) => setState(() => _appleError = e == null ? null : _text(e)),
+                      ),
+                      if (_appleError != null) KErrorText(_appleError!, key: const Key('signin.appleError')),
                       KButton(
                         key: const Key('signin.google'),
                         label: t.continueWithGoogle,

@@ -3,6 +3,7 @@
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:kinan_apple/apple_sign_in.dart';
 import 'package:kinan_reels/features/access/presentation/sign_in_screen.dart';
 import 'package:kinan_reels/features/feed/presentation/feed_screen.dart';
 import 'package:material_ui/material_ui.dart';
@@ -86,6 +87,59 @@ void main() {
       debugDefaultTargetPlatformOverride = null;
     });
   }
+
+  group('Continue with Apple', () {
+    Finder apple() => find.byKey(const Key('signin.apple'));
+    ReelsTestApp appWith(ReelsServer server, Future<AppleCredential?> Function() sheet, {String language = 'en'}) =>
+        ReelsTestApp(server.call, signedIn: false, language: language, apple: FakeAppleSignIn(sheet));
+    Future<AppleCredential?> lina() async =>
+        const AppleCredential(identityToken: 'a.b.c', rawNonce: 'raw', authorizationCode: 'code', name: 'Lina');
+
+    testWidgets('signs in on iOS, above Google', (t) async {
+      final app = appWith(ReelsServer(), lina);
+      await app.pump(t);
+      await openSignIn(t);
+      await t.ensureVisible(apple());
+      expect(t.getTopLeft(apple()).dy, lessThan(t.getTopLeft(find.byKey(const Key('signin.google'))).dy));
+      expect(t.getSize(apple()), t.getSize(find.byKey(const Key('signin.google'))));
+      await tapKey(t, 'signin.apple');
+      expect(find.byType(SignInScreen), findsNothing);
+      final sent = app.adapter.to('/api/auth/apple').single;
+      expect(sent.data, {'identity_token': 'a.b.c', 'nonce': 'raw', 'authorization_code': 'code', 'name': 'Lina', 'lang': 'en'});
+      expect(sent.headers.containsKey('Authorization'), isFalse);
+      expect((await app.tokens.read())!.accessToken, 'tok');
+    }, variant: TargetPlatformVariant.only(TargetPlatform.iOS));
+
+    testWidgets('closing the sheet changes nothing; a refusal is shown in Arabic', (t) async {
+      final server = ReelsServer()..appleAnswer = json(409, {'error': 'This email signs in with Google — tap “Continue with Google”'});
+      AppleCredential? answer;
+      final app = appWith(server, () async => answer, language: 'ar');
+      await app.pump(t);
+      await openSignIn(t);
+      await t.ensureVisible(apple());
+      await tapKey(t, 'signin.apple');
+      expect(app.adapter.to('/api/auth/apple'), isEmpty);
+      expect(find.byKey(const Key('signin.appleError')), findsNothing);
+      answer = await lina();
+      await tapKey(t, 'signin.apple');
+      expect(find.text('هذا البريد يدخل عبر Google — اضغط «المتابعة باستخدام Google»'), findsOneWidget);
+      expect(await app.tokens.read(), isNull);
+    }, variant: TargetPlatformVariant.only(TargetPlatform.iOS));
+
+    testWidgets('not offered while the server does not accept this app', (t) async {
+      final app = appWith(ReelsServer()..appleApps = ['shop.kinan.app'], lina);
+      await app.pump(t);
+      await openSignIn(t);
+      expect(apple(), findsNothing);
+    }, variant: TargetPlatformVariant.only(TargetPlatform.iOS));
+
+    testWidgets('not offered on Android', (t) async {
+      final app = appWith(ReelsServer(), lina);
+      await app.pump(t);
+      await openSignIn(t);
+      expect(apple(), findsNothing);
+    }, variant: TargetPlatformVariant.only(TargetPlatform.android));
+  });
 
   testWidgets('signing out erases what the phone kept and goes on as a guest', (t) async {
     final app = ReelsTestApp(ReelsServer().call);
