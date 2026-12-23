@@ -46,7 +46,7 @@ void main() {
     expect(find.text('Limited access'), findsOneWidget);
     expect(app.adapter.to('/api/admin/overview'), isEmpty);
     expect(app.adapter.to('/api/admin/team/presence'), isNotEmpty);
-  });
+  }, variant: const TargetPlatformVariant({TargetPlatform.android, TargetPlatform.iOS}));
 
   testWidgets('a customer account is refused and signed out', (tester) async {
     final app = AdminTestApp(backend(me: customer()));

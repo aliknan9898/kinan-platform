@@ -45,10 +45,7 @@ class MemorySavedBookings implements SavedBookingsStore {
 /// kinanship:// links pushed by the test.
 class FakeSignInLinks implements SignInLinks {
   final _c = StreamController<Uri>.broadcast();
-  Uri? initial;
   void push(String link) => _c.add(Uri.parse(link));
-  @override
-  Future<Uri?> initialLink() async => initial;
   @override
   Stream<Uri> get links => _c.stream;
 }

@@ -28,8 +28,6 @@ import 'fake_http.dart';
 class FakeSignInLinks implements SignInLinks {
   final _c = StreamController<Uri>.broadcast();
   @override
-  Future<Uri?> initialLink() async => null;
-  @override
   Stream<Uri> get links => _c.stream;
 }
 

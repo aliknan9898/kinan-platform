@@ -45,7 +45,7 @@ void main() {
     expect(find.byKey(const Key('kpi.0')), findsOneWidget, reason: 'signed in: dashboard open');
     // The verifier is used once
     expect(await const FlutterSecureStorage().read(key: PkceStore.key), isNull);
-  });
+  }, variant: const TargetPlatformVariant({TargetPlatform.android, TargetPlatform.iOS}));
 
   testWidgets('a customer Google account is refused and its session is not kept', (tester) async {
     final app = _app(user: sellerUser(role: 'customer'));
