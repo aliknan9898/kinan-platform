@@ -87,11 +87,27 @@ function cardBlock({ items = [], count, status, facts = [], buttons = [] }, rtl)
     ${facts.map(([label, value]) => `<div style="margin:0 0 10px;font-size:14px;line-height:1.5;color:#2b3355"><b>${esc(label)}</b><br><bdi>${esc(value)}</bdi></div>`).join('')}
     <div style="margin-top:14px">${buttons.map((b, i) => `<a href="${esc(b.url)}" style="display:inline-block;margin:0 0 6px;margin-${end}:8px;${i ? 'background:#fff;color:#0e7c66' : 'background:#0e7c66;color:#fff'};border:1px solid #0e7c66;text-decoration:none;font-weight:700;padding:11px 20px;border-radius:999px;font-size:15px">${esc(b.text)}</a>`).join('')}</div></div>`;
 }
+/** Buyer receipt. Keep the order number and amounts isolated in RTL text. */
+function orderReceipt({ items, status, count, facts, buttons }, rtl) {
+  const end = rtl ? 'left' : 'right';
+  const rows = items.map((p) => `<tr>
+    <td style="padding:12px 0">${p.image ? `<img src="${esc(p.image)}" width="48" height="48" alt="" style="vertical-align:middle"> ` : ''}${esc(p.title)}${p.props ? ` (${esc(p.props)})` : ''} <bdi>× ${esc(p.qty)}</bdi></td>
+    <td style="padding:12px 0;text-align:${end};font-weight:600"><bdi>${esc(p.lineTotal)}</bdi></td>
+  </tr>`).join('');
+  return `<div style="font-size:14px;color:#111827">
+    <strong style="font-size:16px">${esc(status)}</strong>
+    ${facts.map(([label, value]) => `<p style="margin:8px 0;color:#4b5563">${esc(label)}: <strong><bdi>${esc(value)}</bdi></strong></p>`).join('')}
+    <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="border-top:1px solid #e5e7eb;border-bottom:1px solid #e5e7eb">${rows}</table>
+    <p>${esc(count)}</p>
+    ${buttons.map((b, i) => `<a href="${esc(b.url)}" style="display:inline-block;background:${i ? '#fff;color:#111827' : '#111827;color:#fff'};text-decoration:none;padding:10px 20px;border-radius:6px;font-weight:600">${esc(b.text)}</a>`).join(' ')}
+  </div>`;
+}
+
 function block({ title, lines = [], button, highlight, products, card, otp }, rtl) {
   const align = rtl ? 'right' : 'left';
   return `<div dir="${rtl ? 'rtl' : 'ltr'}" style="text-align:${align}">
   <h1 style="font-size:21px;line-height:1.35;margin:0 0 12px;color:#141b3a">${esc(title)}</h1>
-  ${otp ? `<p style="margin:0;line-height:1.65;font-size:15px;color:#2b3355">${esc(otp.label)}</p>${oneTimeCode(otp.code)}` : ''}${card ? cardBlock(card, rtl) : ''}${highlight?.copy ? copyBox(highlight, rtl) : ''}
+  ${otp ? `<p style="margin:0;line-height:1.65;font-size:15px;color:#2b3355">${esc(otp.label)}</p>${oneTimeCode(otp.code)}` : ''}${card ? (card.receipt ? orderReceipt : cardBlock)(card, rtl) : ''}${highlight?.copy ? copyBox(highlight, rtl) : ''}
   ${lines.map((l) => `<p style="margin:0 0 10px;line-height:1.65;font-size:15px;color:#2b3355">${esc(l)}</p>`).join('')}
   ${products && products.length ? productRows(products, rtl) : ''}
   ${highlight && !highlight.copy ? codeBox(highlight) : ''}
@@ -129,11 +145,14 @@ function layout({ title, lines = [], button, highlight, ar, app, products, stamp
     config.operator.name.trim().toUpperCase() === 'KINAN COMMERCE LTD'
     ? `<img src="${esc(site)}/assets/kinan-stamp-shop.png" width="118" height="118" alt="KINAN SHOP" style="display:block;margin:18px auto 0;border:0">`
     : '';
-  const html = `<!doctype html><html${ar ? '' : ` lang="${arabic ? 'ar' : 'en'}"`}><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">${jsonLd(markup)}</head><body style="margin:0;background:#f4f6f9;font-family:Segoe UI,Tahoma,Arial,sans-serif;color:#141b3a">${previewText(preview)}
+  const html = `<!doctype html><html${ar ? '' : ` lang="${arabic ? 'ar' : 'en'}"`}><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${esc(title)}</title></head><body style="margin:0;background:#f4f6f9;font-family:Segoe UI,Tahoma,Arial,sans-serif;color:#141b3a">${previewText(preview)}
   <div style="max-width:560px;margin:0 auto;padding:24px 14px">${head}<div style="background:#fff;border:1px solid #e1e5ee;border-radius:16px;padding:26px 22px">${body}${storeStamp}</div>
   <p style="font-size:12px;color:#6b7290;text-align:center;margin-top:16px;line-height:1.6">${site ? `<a href="${esc(site)}" style="color:#0e7c66;text-decoration:none;font-weight:600">${esc(site.replace(/^https?:\/\//, ''))}</a><br>` : ''}${esc(config.operator.tradingName)} · ${esc(config.operator.name)}${config.operator.companyNumber ? `<br><span style="font-size:11px">Registered in ${esc(config.operator.registeredIn)}, company no. ${esc(config.operator.companyNumber)}. Registered office: ${esc(config.operator.address)}.</span>` : ''}</p></div></body></html>`;
   const { accent, soft, page = '#f5f7f4' } = brand; // `page`: the background around the message
-  return html.replace(/#0e7c66/g, accent).replace(/#eef8f5/g, soft).replace(/#141b3a/g, '#172923').replace(/#2b3355/g, '#2f3d38').replace(/#4b5573|#6b7290/g, '#55655e').replace(/#e1e5ee|#eef0f4/g, '#e3e9e4').replace(/#f4f6f9/g, page);
+  // Theme inline styles only. Product text, URLs and structured data can contain color codes.
+  return html.replace(/<[^>]+>/g, (tag) => tag.replace(/ style="[^"]*"/g, (style) =>
+    style.replace(/#0e7c66/g, accent).replace(/#eef8f5/g, soft).replace(/#141b3a/g, '#172923').replace(/#2b3355/g, '#2f3d38').replace(/#4b5573|#6b7290/g, '#55655e').replace(/#e1e5ee|#eef0f4/g, '#e3e9e4').replace(/#f4f6f9/g, page)))
+    .replace('</head>', () => jsonLd(markup) + '</head>');
 }
 
 /** The recipient's language: what their app was set to (phone language or their choice). French, German… → English. Unknown → null. */

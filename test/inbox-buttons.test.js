@@ -36,6 +36,7 @@ test('a purchase: the order for the buyer, in the currency paid; a sale: a butto
   assert.ok(!to('b@x.com').htmlContent.includes('SUPPLIER-9')); assert.deepStrictEqual(d.priceSpecification, { '@type': 'PriceSpecification', validFrom: d.orderDate, price: '15.00', priceCurrency: 'EUR' });
   // The same card inside the email: photo, status, date, number, amount and both buttons
   const html = to('b@x.com').htmlContent; const s2html = to('s2@x.com').htmlContent;
+  assert.match(html, /dir="rtl"/);
   for (const part of ['src="https://img.example/a.jpg"', 'عدد القطع: 3 · من Kinan', '>تم الطلب<', '23 ديسمبر 2026', `<bdi>${ref}</bdi>`, '<bdi>€15.00 EUR</bdi>', `href="${url}"`, '>عرض الطلب<', 'href="https://kinan.example/p/lst_1"', '>عرض المنتج<']) assert.ok(html.includes(part), part);
   for (const part of ['1 item from Kinan', '>New order<', '23 December 2026', '<bdi>$10.00</bdi>', '>View order<', 'icon-seller-192.png']) assert.ok(s2html.includes(part), part);
   assert.ok(to('s1@x.com').htmlContent.includes('>مركز البائعين<') && !/Seller Center/.test(to('s1@x.com').htmlContent), 'Arabic only');
@@ -100,4 +101,24 @@ test('the order status in the data can be set', async () => {
   mails.length = 0; const o = db.orders.find((x) => x.status === 'paid'); db.mail.remove(db.mail.find((m) => m.key === `paid:${o.id}`).id);
   await notify.sendOrderConfirmationEmail(o, { orderStatus: 'http://schema.org/OrderDelivered' });
   assert.strictEqual(data(mails[0]).orderStatus, 'http://schema.org/OrderDelivered');
+});
+
+test('buyer confirmation uses the authenticated shop desk, explicit language and one send per order', async () => {
+  db.settings.insert({ id: 'mail_domain', authenticated: true, domain: 'kinan.shop' });
+  const buyer = user('sample@example.com', 'buyer', 'ar');
+  const order = { id: 'ord_12345678', buyer_id: buyer.id, currency: 'eur', total: 45,
+    lines: [{ title: 'Cup & "Saucer" #141b3a', qty: 1, price: 45 }] };
+  mails.length = 0;
+  await notify.sendOrderConfirmationEmail(order, { lang: 'en' });
+  await notify.sendOrderConfirmationEmail(order, { lang: 'en' });
+  assert.strictEqual(mails.length, 1);
+  const [m] = mails;
+  assert.strictEqual(m.sender.email, 'hello@kinan.shop');
+  assert.match(m.htmlContent, /lang="en"/);
+  assert.match(m.htmlContent, /Cup &amp; &quot;Saucer&quot; #141b3a/);
+  assert.match(m.textContent, /Order placed/);
+  const d = data(m);
+  assert.strictEqual(d['@context'], 'http://schema.org');
+  assert.deepStrictEqual(d.potentialAction, { '@type': 'ViewAction', url: d.url });
+  assert.strictEqual(d.acceptedOffer[0].itemOffered.name, order.lines[0].title);
 });

@@ -22,10 +22,10 @@ function itemLinks(l) {
 }
 /** The order at a glance on top of the buyer's and the seller's email. `unit`: the price of one, as a text. */
 function orderCard(o, lines, amount, url, ar, sale, unit) {
-  const n = lines.reduce((a, l) => a + l.qty, 0); const items = lines.map((l) => ({ title: l.title, qty: l.qty, props: l.props, price: unit(l.price), ...itemLinks(l) }));
+  const n = lines.reduce((a, l) => a + l.qty, 0); const items = lines.map((l) => ({ title: l.title, qty: l.qty, props: l.props, price: unit(l.price), lineTotal: unit(l.price * l.qty), ...itemLinks(l) }));
   const placed = new Date(o.paid_at || o.created_at || Date.now()).toLocaleDateString(ar ? 'ar-EG-u-nu-latn' : 'en-GB', { timeZone: 'Europe/Malta', weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
   return {
-    items, count: ar ? `عدد القطع: ${n} · من Kinan` : `${n} item${n === 1 ? '' : 's'} from Kinan`, status: sale ? (ar ? 'طلب جديد' : 'New order') : ar ? 'تم الطلب' : 'Order placed',
+    receipt: !sale, items, count: ar ? `عدد القطع: ${n} · من Kinan` : `${n} item${n === 1 ? '' : 's'} from Kinan`, status: sale ? (ar ? 'طلب جديد' : 'New order') : ar ? 'تم الطلب' : 'Order placed',
     facts: ar ? [['تاريخ الطلب', placed], ['رقم الطلب', ref(o)], [sale ? 'قيمة البيع' : 'المبلغ المدفوع', amount]] : [['Placed on', placed], ['Order number', ref(o)], [sale ? 'Sale value' : 'Total paid', amount]],
     buttons: [{ text: ar ? 'عرض الطلب' : 'View order', url }, ...(items[0]?.url ? [{ text: ar ? 'عرض المنتج' : 'View item', url: items[0].url }] : [])]
   };
@@ -55,11 +55,17 @@ function orderConfirmation(o, { orderStatus } = {}) {
   const paid = require('./payments/stripe').chargeOf(o); const total = money(paid.amount, paid.currency);
   let attachments; try { const f = require('./services/ops').invoicePdf(o); attachments = [{ name: f.name, content: f.body.toString('base64') }]; } catch (e) { console.error('[invoice] pdf', e.message); }
   const card = (ar) => orderCard(o, o.lines, `${total} ${String(paid.currency).toUpperCase()}`, orderUrl(o), ar, false, (n) => money(n * (Number(paid.rate) || 1), paid.currency));
-  return { kind: 'order', stamp: 'shop', markup: orderMarkup(o, paid, orderStatus), card: card(false), subject: `Kinan order confirmation: ${total} (${ref(o)})`, title: 'Thank you — your order is confirmed',
+  return { kind: 'order', desk: 'shop', stamp: 'shop', markup: orderMarkup(o, paid, orderStatus), card: card(false), subject: `Kinan order confirmation: ${total} (${ref(o)})`, title: 'Thank you — your order is confirmed',
     ar: { card: card(true), subject: `تأكيد طلبك من Kinan: ${total} (${ref(o)}) ✅`, title: 'شكراً لك، تم تأكيد طلبك', lines: [`استلمنا دفعتك بقيمة ${total}.`, ...(attachments ? ['فاتورتك مرفقة بهذه الرسالة بصيغة PDF.'] : []), 'سنراسلك مجدداً عند شحن الطلب مع رقم التتبع.'] },
     lines: [`We received your payment of ${total}.`, ...(attachments ? ['Your invoice is attached to this email as a PDF.'] : []), 'We will email you again when it ships, with a tracking number.'], attachments };
 }
-const sendOrderConfirmationEmail = (o, options) => mailer.send({ to: emailOf(o.buyer_id), key: `paid:${o.id}`, ...orderConfirmation(o, options) });
+function sendOrderConfirmationEmail(o, { lang, orderStatus } = {}) {
+  return mailer.send({
+    to: emailOf(o.buyer_id), key: `paid:${o.id}`,
+    lang: lang ? mailer.mailLang(lang) : undefined,
+    ...orderConfirmation(o, { orderStatus })
+  });
+}
 
 /** A 6-digit code to confirm an email address. Short, and nothing else in it: no offer, no link. */
 function verificationCode(code, minutes) {
