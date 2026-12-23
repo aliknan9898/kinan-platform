@@ -9,6 +9,7 @@ import '../core/ship_ui.dart';
 import '../features/access/access_module.dart';
 import '../features/access/presentation/account_button.dart';
 import '../features/access/presentation/opening_soon_screen.dart';
+import '../features/access/presentation/sign_in_screen.dart';
 import '../features/bookings/bookings_module.dart';
 import '../features/quotes/domain/shipment.dart';
 import '../features/quotes/presentation/ship_screen.dart';
@@ -16,7 +17,12 @@ import '../features/quotes/quotes_module.dart';
 import '../features/settings/presentation/account_screen.dart';
 import '../l10n/ship_localizations.dart';
 
-void _openAccount(BuildContext context) => Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const AccountScreen()));
+void _openAccount(BuildContext context) => Navigator.of(context).push(
+  MaterialPageRoute<void>(
+    builder: (context) =>
+        AccountScreen(onSignIn: () => Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const SignInScreen()))),
+  ),
+);
 
 /// The server decides who may use Kinan Ship (`/api/ship/config` answers 404 otherwise), like `/ship` redirecting to
 /// `/ship-soon` on the website. Open → the shipment form; closed → the opening-soon page with staff sign-in.

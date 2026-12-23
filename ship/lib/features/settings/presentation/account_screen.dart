@@ -12,12 +12,14 @@ import 'package:material_ui/material_ui.dart';
 import '../../../core/ship_ui.dart';
 import '../../../l10n/ship_localizations.dart';
 import '../../access/access_module.dart';
-import '../../access/presentation/sign_in_screen.dart';
 
 /// Account: the signed-in person (or sign-in), the settings (language, appearance: light unless the user picks dark) and
 /// the legal pages.
 class AccountScreen extends ConsumerWidget {
-  const AccountScreen({super.key});
+  const AccountScreen({super.key, required this.onSignIn});
+
+  /// Opens the sign-in screen (wired in routing: features do not import each other's screens).
+  final VoidCallback onSignIn;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -67,12 +69,7 @@ class AccountScreen extends ConsumerWidget {
               )
             else
               KPanel(
-                child: KButton(
-                  key: const Key('account.signin'),
-                  label: t.signIn,
-                  block: true,
-                  onPressed: () => Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const SignInScreen())),
-                ),
+                child: KButton(key: const Key('account.signin'), label: t.signIn, block: true, onPressed: onSignIn),
               ),
             const SizedBox(height: AppSpacing.lg),
             KPanel(
