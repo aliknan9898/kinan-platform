@@ -4,7 +4,8 @@
 'use strict';
 (() => {
   const te = new TextEncoder(); const hex = (b) => [...new Uint8Array(b)].map((x) => x.toString(16).padStart(2, '0')).join('');
-  const ui = window.SwaggerUIBundle({ url: '/api/v1/openapi.json', dom_id: '#docs', deepLinking: true, validatorUrl: null, tryItOutEnabled: false, persistAuthorization: false, defaultModelsExpandDepth: 0,
+  let ui = null; // the first request (the OpenAPI file) runs before the call below returns
+  ui = window.SwaggerUIBundle({ url: '/api/v1/openapi.json', dom_id: '#docs', deepLinking: true, validatorUrl: null, tryItOutEnabled: false, persistAuthorization: false, defaultModelsExpandDepth: 0,
     requestInterceptor: async (req) => {
       const auth = ui && ui.authSelectors.authorized().toJS(); const value = (k) => auth && auth[k] && auth[k].value; const secret = value('ApiSecret'); const key = value('ApiKey');
       if (!key || !secret || !/\/api\/v1\//.test(req.url) || /openapi\.json/.test(req.url)) return req;
