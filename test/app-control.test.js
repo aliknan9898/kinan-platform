@@ -51,6 +51,37 @@ test('checkout pause also holds Kinan Ship bookings; staff and price checks pass
   C.set({ checkout: true }, admin);
 });
 
+const PAYMENTS = ['/api/buyer/checkout', '/api/buyer/orders/ord_1/card-payment', '/api/buyer/orders/ord_1/pay-wallet', '/api/buyer/orders/ord_1/apply-wallet',
+  '/api/buyer/orders/ord_1/pay-shipping-due', '/api/buyer/giftcards', '/api/seller/ebay/orders/ord_1/pay', '/api/ship/bookings'];
+// A payment already made must still be recorded, and nothing here starts a charge
+const STAY_OPEN = ['/api/buyer/orders/ord_1/confirm-card', '/api/buyer/giftcards/gc_1/confirm', '/api/buyer/giftcards/redeem', '/api/buyer/orders/ord_1/remove-wallet', '/webhooks/stripe'];
+
+test('checkout pause covers gift cards, unpaid orders and eBay seller payments', () => {
+  C.set({ checkout: false }, admin);
+  for (const p of PAYMENTS) assert.strictEqual(C.gate('POST', p, buyer)?.kind, 'checkout', p);
+  for (const p of STAY_OPEN) assert.strictEqual(C.gate('POST', p, buyer), null, p);
+  assert.strictEqual(C.gate('GET', '/api/buyer/giftcards', buyer), null, 'cards already sent stay visible');
+  C.set({ checkout: true }, admin);
+  for (const p of PAYMENTS) assert.strictEqual(C.gate('POST', p, buyer), null, p);
+});
+
+test('PAYMENTS_PAUSED=1 holds every payment, for staff too, whatever the switches say', async (t) => {
+  const old = process.env.PAYMENTS_PAUSED;
+  t.after(() => { C.set({ seller: 'open', checkout: true }, admin); if (old === undefined) delete process.env.PAYMENTS_PAUSED; else process.env.PAYMENTS_PAUSED = old; });
+  process.env.PAYMENTS_PAUSED = '1';
+  for (const who of [buyer, staff]) {
+    for (const p of PAYMENTS) assert.strictEqual(C.gate('POST', p, who)?.kind, 'checkout', p);
+    for (const p of STAY_OPEN) assert.strictEqual(C.gate('POST', p, who), null, p);
+  }
+  C.set({ seller: 'maintenance' }, admin);
+  assert.strictEqual(C.gate('POST', '/api/seller/ebay/orders/ord_1/pay', staff)?.kind, 'checkout');
+  const r = await fetch(base + '/api/buyer/giftcards', { method: 'POST', headers: { 'content-type': 'application/json' }, body: '{}' });
+  assert.strictEqual(r.status, 503);
+  assert.strictEqual((await r.json()).paused, 'checkout');
+  process.env.PAYMENTS_PAUSED = '0';
+  assert.strictEqual(C.gate('POST', '/api/buyer/giftcards', buyer), null);
+});
+
 test('a pause answers with an Arabic copy for the apps', async () => {
   C.set({ checkout: false }, admin);
   const r = await fetch(base + '/api/ship/bookings', { method: 'POST', headers: { 'content-type': 'application/json' }, body: '{}' });
