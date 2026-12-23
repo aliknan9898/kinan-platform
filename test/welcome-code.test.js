@@ -41,25 +41,25 @@ const order = (u, code) => api('POST', '/api/buyer/checkout', { items: [item], s
 test.before(async () => { auth.bootstrapAdmin(); await new Promise((r) => server.listen(0, r)); base = `http://127.0.0.1:${server.address().port}`; boss = await login('boss@x.com', 'adminpass1'); });
 test.after(() => server.close());
 
-test('each new customer is emailed a 50% code of their own, up to $10, and only the email shows it', async () => {
+test('each new customer is emailed a 50% code of their own, with no largest discount, and only the email shows it', async () => {
   const reg = (await api('POST', '/api/auth/register', { role: 'seller', accept_terms: true, email: 's@x.com', password: 'sellerpass', shop_name: 'S' })).body;
   await api('PATCH', `/api/admin/sellers/${reg.seller_id}`, { status: 'active', verified_manually: true }, boss);
   const p = (await api('POST', '/api/seller/products/manual', { title: 'Lamp', category: 'home', weight_kg: 0.5, images: [PNG], variants: [{ name: 'One', price: 50, stock: 5 }] }, await login('s@x.com', 'sellerpass'))).body;
   await api('POST', `/api/admin/listings/${p.id}/approve`, null, boss); item = { listing_id: p.id, mp_sku_id: p.skus[0].mp_sku_id, qty: 1 };
   lina = await join('lina@x.com'); omar = await join('omar@x.com');
   assert.ok(lina.code && omar.code && lina.code !== omar.code);
-  assert.match(lina.html, /Your 50% code/); assert.match(lina.html, /up to \$10\.00/); assert.doesNotMatch(lina.html, /WELCOME10/);
+  assert.match(lina.html, /Your 50% code/); assert.match(lina.html, /50% off the items of your first order\./); assert.doesNotMatch(lina.html, /WELCOME10/);
   assert.ok(!JSON.stringify(lina.reply).includes(lina.code));
   assert.strictEqual((await tryCode(lina, ` ${lina.code.toLowerCase()} `, 12)).body.discount, 6);
-  assert.strictEqual((await tryCode(lina, lina.code, 500)).body.discount, 10);
+  assert.strictEqual((await tryCode(lina, lina.code, 500)).body.discount, 250);
   const r = await tryCode(lina, omar.code); assert.strictEqual(r.status, 400); assert.strictEqual(r.body.error, 'This code is not valid');
 });
 
 test('one order only: not on a second unpaid order, free again when it is cancelled, used once paid; the seller is paid in full', async () => {
-  const a = await order(lina, lina.code); assert.ok(a.status < 300, JSON.stringify(a.body)); assert.strictEqual(a.body.discount, 10);
+  const a = await order(lina, lina.code); assert.ok(a.status < 300, JSON.stringify(a.body)); assert.strictEqual(a.body.discount, 25);
   const b = await order(lina, lina.code); assert.strictEqual(b.status, 409); assert.match(b.body.error, /waiting for payment/);
   assert.ok((await api('POST', `/api/buyer/orders/${a.body.id}/cancel`, {}, lina.token)).status < 300);
-  const c = await order(lina, lina.code); assert.strictEqual(c.body.total, 50 + c.body.shipping_fee - 10);
+  const c = await order(lina, lina.code); assert.strictEqual(c.body.total, 50 + c.body.shipping_fee - 25);
   await api('POST', `/api/buyer/orders/${c.body.id}/demo-pay`, null, lina.token);
   assert.strictEqual(db.ledger.find((l) => l.order_id === c.body.id).gross, 50);
   assert.strictEqual((await order(lina, lina.code)).status, 400);
@@ -73,18 +73,20 @@ test('one code per mailbox: other spellings and a deleted then reopened account 
 });
 
 test('Arabic sign-up: the code and how to use it in Arabic only', async () => {
-  const u = await join('noor@x.com', 'ar'); assert.ok(u.code); assert.match(u.html, /كود خصم 50% الخاص بك/); assert.match(u.html, /بحد أقصى \$10\.00/); assert.doesNotMatch(u.html, /Your 50% code/);
+  const u = await join('noor@x.com', 'ar'); assert.ok(u.code); assert.match(u.html, /كود خصم 50% الخاص بك/); assert.match(u.html, /خصم 50% على منتجات طلبك الأول\./); assert.doesNotMatch(u.html, /بحد أقصى/); assert.doesNotMatch(u.html, /Your 50% code/);
 });
 
 test('admin: only staff see or change it; off or at the limit no code is sent, and codes already sent keep their terms', async () => {
   const U = '/api/admin/welcome-code';
   assert.strictEqual((await api('GET', U, null, lina.token)).status, 403); assert.strictEqual((await api('PUT', U, { limit: 9999 }, lina.token)).status, 403);
   const s = (await api('GET', U, null, boss)).body;
-  assert.deepStrictEqual([s.enabled, s.percent, s.max_discount, s.limit, s.given, s.used, s.cost], [true, 50, 10, 100, 4, 1, 10]);
+  assert.deepStrictEqual([s.enabled, s.percent, s.max_discount, s.limit, s.given, s.used, s.cost], [true, 50, null, 100, 4, 1, 25]);
   for (const bad of [{ limit: -1 }, { max_discount: 0 }, { enabled: 'yes' }]) assert.strictEqual((await api('PUT', U, bad, boss)).status, 400);
   assert.ok((await api('GET', '/api/admin/coupons', null, boss)).body.every((c) => !/^KINAN50/.test(c.code)), 'personal codes stay out of the list');
   await api('PUT', U, { limit: 5 }, boss);
   const last = await join('last@x.com'); assert.ok(last.code); assert.strictEqual((await join('over@x.com')).code, undefined);
-  await api('PUT', U, { limit: 50, enabled: false, max_discount: 20 }, boss); assert.strictEqual((await join('off@x.com')).code, undefined);
-  assert.strictEqual((await tryCode(last, last.code, 100)).body.discount, 10);
+  await api('PUT', U, { limit: 50, max_discount: 20 }, boss);
+  const capped = await join('capped@x.com'); assert.match(capped.html, /up to \$20\.00/); assert.strictEqual((await tryCode(capped, capped.code, 100)).body.discount, 20);
+  assert.strictEqual((await api('PUT', U, { enabled: false, max_discount: null }, boss)).body.max_discount, null); assert.strictEqual((await join('off@x.com')).code, undefined);
+  assert.strictEqual((await tryCode(last, last.code, 100)).body.discount, 50);
 });

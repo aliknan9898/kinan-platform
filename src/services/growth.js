@@ -68,7 +68,7 @@ function ensureWelcome() {
 }
 
 // ---------------- The 50% code of each new customer ----------------
-const WELCOME = { percent: 50, max_discount: 10, limit: 100 };
+const WELCOME = { percent: 50, limit: 100 };
 const LETTERS = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'; // no look-alikes
 /** Gmail ignores dots and "+tags", so those spellings are one person; only a hash is kept (it outlives a deleted account). */
 function mailHash(email) {
@@ -80,18 +80,18 @@ function mailHash(email) {
 function welcomeSettings() {
   const s = db.settings.get('welcome_code') || {}; const all = db.coupons.all((c) => c.welcome); const ids = new Set(all.map((c) => c.id));
   const cost = db.orders.all((o) => ids.has(o.coupon_id) && o.paid_at && !['cancelled', 'refunded'].includes(o.status)).reduce((a, o) => a + (o.coupon_discount || 0), 0);
-  return { enabled: s.enabled !== false, percent: WELCOME.percent, max_discount: s.max_discount ?? WELCOME.max_discount, limit: s.limit ?? WELCOME.limit, currency: config.currency, given: all.length, used: all.filter((c) => c.uses).length, cost: money(cost) };
+  return { enabled: s.enabled !== false, percent: WELCOME.percent, max_discount: s.max_discount || null, limit: s.limit ?? WELCOME.limit, currency: config.currency, given: all.length, used: all.filter((c) => c.uses).length, cost: money(cost) };
 }
 function setWelcome(b = {}) {
   const patch = {};
   if ('enabled' in b) { if (typeof b.enabled !== 'boolean') throw httpError(400, 'Choose on or off'); patch.enabled = b.enabled; }
   if ('limit' in b) { const n = Number(b.limit); if (!Number.isInteger(n) || n < 0 || n > 100000) throw httpError(400, 'Enter a whole number of codes'); patch.limit = n; }
-  if ('max_discount' in b) { const n = money(b.max_discount); if (!(n > 0 && n <= 1000)) throw httpError(400, 'Enter the largest discount, from 1 to 1000'); patch.max_discount = n; }
+  if ('max_discount' in b) { const n = b.max_discount === null ? null : money(b.max_discount); if (n !== null && !(n > 0 && n <= 1000)) throw httpError(400, 'Enter the largest discount, from 1 to 1000, or leave it empty'); patch.max_discount = n; }
   if (db.settings.get('welcome_code')) db.settings.update('welcome_code', patch); else db.settings.insert({ id: 'welcome_code', ...patch });
   return welcomeSettings();
 }
 /**
- * A new customer's own code (50% off the items of the first order, up to max_discount), or null: switched off, limit
+ * A new customer's own code (50% off the items of the first order; the admin can set a largest discount), or null: switched off, limit
  * reached, or this address already had one. Shown nowhere but in the welcome email: whoever has it can read that mailbox.
  */
 function welcomeCode(user) {
