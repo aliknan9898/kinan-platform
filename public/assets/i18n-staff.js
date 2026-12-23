@@ -6,6 +6,7 @@
 (function () {
   if (!window.KinanLang) return;
   KinanLang.add({
+    "Customer warehouses": "مستودعات العملاء", "Customers see and receive only the warehouses you open here, with their Kinan ID on the address.": "لا يرى العملاء ولا يستلمون إلا المستودعات التي تفتحها هنا، ومعرّف كل عميل مكتوب في العنوان.", "Open a warehouse only after it agrees to accept customer parcels. Opening the first one emails the addresses to each customer at their next sign-in.": "افتح المستودع بعد أن يوافق على استلام طرود العملاء. عند فتح أول مستودع يصل بريد العناوين إلى كل عميل في دخوله التالي.", "Open to customers": "مفتوح للعملاء", "Closed to customers": "مغلق أمام العملاء", "Close to customers": "أغلقه أمام العملاء", "Open for customers": "افتحه للعملاء", "Address line 2": "العنوان، السطر الثاني", "Remove this warehouse?": "هل تريد إزالة هذا المستودع؟", "Server settings": "إعدادات الخادم", "Added here": "أُضيف هنا", "Kinan ID (customer parcel)": "معرّف Kinan (طرد عميل)", "Customer parcel received": "استُلم طرد العميل", "Store it under this customer’s Kinan ID": "خزّنه تحت معرّف هذا العميل", "No customer has this Kinan ID": "لا يوجد عميل بهذا المعرّف", "This is not a Kinan ID (KN followed by 8 characters)": "هذا ليس معرّف Kinan (KN ثم 8 خانات)", "This parcel belongs to another customer’s order — check the Kinan ID": "هذا الطرد يخص طلب عميل آخر. تحقق من معرّف Kinan",
     // API Control Center
     'Partners and keys': 'الشركاء والمفاتيح', 'Usage and logs': 'الاستخدام والسجلات',
     'Services and prices': 'الخدمات والأسعار', 'Warehouses': 'المستودعات',

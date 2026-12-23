@@ -14,7 +14,7 @@
 const crypto = require('crypto');
 const db = require('./db');
 const { config } = require('./config');
-const { httpError, createSession, isOwner, ownerEmail, secureOwnerLink } = require('./auth');
+const { httpError, createSession, isOwner, ownerEmail, secureOwnerLink, unlinkApps } = require('./auth');
 
 const AUTH_URL = 'https://accounts.google.com/o/oauth2/v2/auth';
 const TOKEN_URL = 'https://oauth2.googleapis.com/token';
@@ -95,19 +95,19 @@ function upsertUser(claims, app, lang) {
   if (mine.some((x) => !['buyer', 'seller'].includes(x.role))) throw httpError(403, 'Staff accounts must sign in with email and password');
   let u = mine.find((x) => x.role === role);
   if (u) {
-    if (!u.google_sub) u = db.users.update(u.id, { google_sub: claims.sub });
+    if (!u.google_sub) { unlinkApps(u.id); u = db.users.update(u.id, { google_sub: claims.sub }); }
     return u;
   }
   if (APPS[app].signInOnly) throw httpError(403, 'This email has no seller account yet — tap “Open a shop”');
   const name = String(claims.name || claims.given_name || email.split('@')[0]).slice(0, 80);
-  u = db.users.insert({ email, name, role, status: 'active', pass: null, google_sub: claims.sub, avatar: claims.picture || null, lang: lang || (/^ar/i.test(String(claims.locale || '')) ? 'ar' : null) });
+  u = db.users.insert({ email, name, role, status: 'active', pass: null, google_sub: claims.sub, avatar: claims.picture || null, lang: lang || (/^ar/i.test(String(claims.locale || '')) ? 'ar' : null), ...(app === 'shop' ? { terms: require('./services/identity').consent('google') } : {}) });
   if (role === 'seller') {
     const seller = db.sellers.insert({
       user_id: u.id, shop_name: `${String(claims.given_name || name).slice(0, 60)}'s Shop`,
       status: 'pending', commission_pct: config.defaultCommissionPct, auto_pay: false, taobao: null
     });
     u = db.users.update(u.id, { seller_id: seller.id });
-  } else if (app !== 'libya') require('./notify').customerWelcome(u); // that email is about Kinan Shop
+  } else if (app !== 'libya') require('./services/identity').joined(u).catch((e) => console.error('[identity]', e.message)); // those emails are about Kinan Shop
   return u;
 }
 

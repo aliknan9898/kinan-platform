@@ -168,16 +168,58 @@ function sellerApproved(s) {
 
 /** New customer account in Kinan Shop: a warm welcome (with the welcome discount when there is one). */
 function customerWelcome(u) {
-  if (!u?.email) return;
+  if (!u?.email) return null;
+  // The stamped welcome letter, with the version of the terms this customer agreed to
+  let attachments; try { const w = require('./services/welcomeDocs'); if (u.kinan_id) attachments = [w.attach(w.customerLetter(u))]; } catch (e) { console.error('[welcome] pdf', e.message); }
   const n = firstName(u);
   const c = db.coupons.find((x) => x.code === 'WELCOME10' && x.active !== false && (!x.expires_at || x.expires_at > Date.now()));
   const highlight = c ? { label: 'كود الترحيب · Welcome code', value: c.code } : undefined;
-  fire(mailer.send({ to: u.email, key: `welcome:${u.id}`, kind: 'account', app: 'shop', highlight,
+  return mailer.send({ to: u.email, key: `welcome:${u.id}`, kind: 'account', app: 'shop', highlight, attachments,
     subject: 'Welcome to Kinan 🎁',
-    ar: { subject: 'أهلاً بك في Kinan 🎁', title: `أهلاً وسهلاً ${n}، يسعدنا انضمامك إلى Kinan ✨`, lines: ['تم إنشاء حسابك بنجاح. صار بإمكانك الآن تسوّق آلاف المنتجات بأسعار ممتازة، مع شحن إلى باب بيتك وتتبّع لكل طلب.', ...(c ? [`هدية ترحيب منا: خصم ${c.value}% على طلبك الأول بكود ${c.code}.`] : []), 'نتمنى لك تجربة تسوّق رائعة، ولأي سؤال رد على هذه الرسالة وسنساعدك بكل سرور.'], button: { text: 'ابدأ التسوّق', url: `${base()}/` } },
+    ar: { subject: 'أهلاً بك في Kinan 🎁', title: `أهلاً وسهلاً ${n}، يسعدنا انضمامك إلى Kinan ✨`, lines: ['تم إنشاء حسابك بنجاح. صار بإمكانك الآن تسوّق آلاف المنتجات بأسعار ممتازة، مع شحن إلى باب بيتك وتتبّع لكل طلب.', ...(c ? [`هدية ترحيب منا: خصم ${c.value}% على طلبك الأول بكود ${c.code}.`] : []), 'نتمنى لك تجربة تسوّق رائعة، ولأي سؤال رد على هذه الرسالة وسنساعدك بكل سرور.', ...(attachments ? [`معرّفك في كل منصات Kinan: ${u.kinan_id}. تجد رسالة الترحيب المختومة مرفقة بصيغة PDF.`] : [])], button: { text: 'ابدأ التسوّق', url: `${base()}/` } },
     title: `Welcome to Kinan, ${n} ✨`,
-    lines: ['Your account is ready. Shop thousands of products at great prices, delivered to your door with tracking for every order.', ...(c ? [`A welcome gift from us: ${c.value}% off your first order with the code ${c.code}.`] : []), 'Happy shopping! For any question, just reply to this email and we will gladly help.'],
-    button: { text: 'Start shopping', url: `${base()}/` } }));
+    lines: ['Your account is ready. Shop thousands of products at great prices, delivered to your door with tracking for every order.', ...(c ? [`A welcome gift from us: ${c.value}% off your first order with the code ${c.code}.`] : []), 'Happy shopping! For any question, just reply to this email and we will gladly help.', ...(attachments ? [`Your ID across Kinan: ${u.kinan_id}. Your stamped welcome letter is attached as a PDF.`] : [])],
+    button: { text: 'Start shopping', url: `${base()}/` } });
+}
+
+const idBox = (u) => ({ label: 'معرّف Kinan · Kinan ID', value: u.kinan_id });
+
+/** After the welcome: how to sell on Kinan with the same account. Sent once, to new customers without a shop. */
+function sellerInvite(u) {
+  if (!u?.email) return null;
+  const n = firstName(u); const url = `${base()}/seller`;
+  return mailer.send({ to: u.email, key: `seller-invite:${u.id}`, kind: 'account', app: 'seller', highlight: idBox(u),
+    subject: 'Want to sell on Kinan?',
+    ar: { subject: 'هل تريد البيع على Kinan؟', title: `${n ? `${n}، ` : ''}افتح متجرك على Kinan`, lines: ['يمكنك البيع على Kinan بالحساب والمعرّف نفسيهما.', 'افتح مركز البائعين واقبل شروط البائعين، ثم أرسل بيانات التوثيق. يراجعها فريق Kinan قبل فتح المتجر.', 'إذا كنت تريد التسوّق فقط فتجاهل هذه الرسالة. لن نرسلها مرة أخرى.'], button: { text: 'افتح مركز البائعين', url } },
+    title: `${n ? `${n}, open` : 'Open'} your shop on Kinan`,
+    lines: ['You can sell on Kinan with the same account and the same ID.', 'Open the Seller Center, accept the Seller Terms and send your verification details. Kinan reviews them before your shop opens.', 'Only here to shop? Ignore this email. We will not send it again.'],
+    button: { text: 'Open the Seller Center', url } });
+}
+
+/** Kinan's warehouses with this person's ID on every address (services/customerWarehouses.js: only the ones the admin opened). */
+function warehouseAddresses(u, list) {
+  const { lines } = require('./services/customerWarehouses'); const url = `${base()}/#/account`;
+  const body = list.flatMap((w) => [`📦 ${w.name}`, lines(w).join(' — ')]);
+  return mailer.send({ to: u.email, kind: 'account', app: u.role === 'seller' ? 'seller' : 'shop', highlight: idBox(u),
+    subject: 'Your Kinan warehouse addresses',
+    ar: { subject: 'عناوينك في مستودعات Kinan', title: 'عناوينك في مستودعات Kinan', lines: ['اكتب معرّفك على كل طرد كما يظهر في العنوان. به يتعرّف المستودع عليك.', ...body, 'راسلنا قبل إرسال أول طرد لنؤكد لك الخدمة والرسوم.'], button: u.role === 'seller' ? { text: 'افتح مركز البائعين', url: `${base()}/seller` } : { text: 'افتح حسابي', url } },
+    title: 'Your Kinan warehouse addresses',
+    lines: ['Write your ID on every parcel exactly as the address shows. The warehouse uses it to recognise you.', ...body, 'Write to us before you send your first parcel, so we can confirm the service and the fees.'],
+    button: u.role === 'seller' ? { text: 'Open the Seller Center', url: `${base()}/seller` } : { text: 'Open my account', url } });
+}
+
+/** The Seller Terms were accepted for the first time: congratulations, the stamped letter and the working guide. */
+function sellerWelcome(s) {
+  const u = db.users.get(s.user_id); if (!u?.email) return;
+  const n = firstName(u) || s.shop_name;
+  let attachments; try { const w = require('./services/welcomeDocs'); attachments = [w.attach(w.sellerLetter(s)), ...w.guides('seller', u.lang)]; } catch (e) { console.error('[welcome] seller pdf', e.message); }
+  const url = `${base()}/seller`;
+  fire(mailer.send({ to: u.email, key: `seller-welcome:${s.id}`, kind: 'seller', app: 'seller', attachments, ...(u.kinan_id ? { highlight: idBox(u) } : {}),
+    subject: 'Welcome to Kinan Seller',
+    ar: { subject: 'أهلًا بك في Kinan Seller', title: `مبروك ${n}، تم تسجيل متجرك`, lines: [`سُجّل متجرك «${s.shop_name}» وقبولك لشروط البائعين.`, 'الخطوة التالية: أرسل بيانات التوثيق من مركز البائعين. يُفتح المتجر بعد موافقة Kinan.', ...(attachments ? ['المرفقات: رسالة مختومة تؤكد موافقتك على الشروط، ودليل العمل خطوة بخطوة.'] : [])], button: { text: 'أكمل التوثيق', url } },
+    title: `Congratulations ${n}, your shop is registered`,
+    lines: [`Your shop “${s.shop_name}” and your acceptance of the Seller Terms are on record.`, 'Next: send your verification details in the Seller Center. The shop opens once Kinan approves it.', ...(attachments ? ['Attached: a stamped letter confirming the terms you accepted, and the step-by-step guide.'] : [])],
+    button: { text: 'Complete verification', url } }));
 }
 
 function sellerKycRejected(s, reason) {
@@ -271,4 +313,4 @@ function libyaTracking(order, event) {
     button: { text: 'Track your order', url: base() + path } }));
 }
 
-module.exports = { qcApproved, libyaTracking, trackingStage, STAGES, priceAlert, orderPaid, orderShipped, orderDelivered, sellerApproved, sellerUnderReview, customerWelcome, sellerKycRejected, listingDecision, requestAnswered, passwordReset, payoutUpdate, payoutMethodChanged, payoutMethodUpdate, returnUpdate, qcPhotos };
+module.exports = { qcApproved, libyaTracking, trackingStage, STAGES, priceAlert, orderPaid, orderShipped, orderDelivered, sellerApproved, sellerUnderReview, customerWelcome, sellerKycRejected, listingDecision, requestAnswered, passwordReset, payoutUpdate, payoutMethodChanged, payoutMethodUpdate, returnUpdate, qcPhotos, sellerInvite, warehouseAddresses, sellerWelcome };

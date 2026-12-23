@@ -20,6 +20,8 @@ const PLATFORMS = ['shopify', 'woocommerce', 'wix', 'magento', 'prestashop', 'bi
 const REVEAL_DAYS = 7;
 const clean = (s, max = 120) => String(s ?? '').replace(/[\u0000-\u001f<>]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, max);
 const site = () => String(require('../config').config.publicBaseUrl || 'https://kinan.shop').replace(/\/$/, '');
+/** The partner guide (PDF) for the approval email; the email still goes out when the file cannot be read. */
+const guide = (lang) => { try { return require('../services/welcomeDocs').guides('partner', lang); } catch (e) { console.error('[partner] guide', e.message); return undefined; } };
 const mail = (o) => { try { return require('../mailer').send(o); } catch { return null; } };
 
 function validUrl(u) {
@@ -76,10 +78,10 @@ function approve(id, opts = {}, by) {
   db.partner_reveals.insert({ token_hash: sha(token), application_id: a.id, store_id: st.id, sealed: seal(keys.map((k) => ({ env: k.env, key: k.key, scopes: k.scopes }))), expires_at: Date.now() + REVEAL_DAYS * 86400e3, revealed_at: null });
   db.partner_applications.update(a.id, { status: 'approved', decided_at: Date.now(), decided_by: by?.id || null, org_id: org.id, store_id: st.id });
   const url = `${site()}/partners#/keys/${token}`;
-  mail({ to: a.email, key: `papprove:${a.id}`, kind: 'seller', app: 'seller', lang: a.lang, subject: 'KINAN Partner API: you are approved — your API keys', title: 'Welcome to KINAN Partners',
-    lines: [`${a.business_name} is approved.`, `Open the link below to see your API keys. It works once and for ${REVEAL_DAYS} days — copy the keys somewhere safe.`, `Then sign in at ${site()}/partners with your key to pick KINAN products, or follow the guide at ${site()}/docs/partner-api.`],
+  mail({ to: a.email, key: `papprove:${a.id}`, attachments: guide(a.lang), kind: 'seller', app: 'seller', lang: a.lang, subject: 'KINAN Partner API: you are approved — your API keys', title: 'Welcome to KINAN Partners',
+    lines: [`${a.business_name} is approved.`, `Open the link below to see your API keys. It works once and for ${REVEAL_DAYS} days — copy the keys somewhere safe.`, `Then sign in at ${site()}/partners with your key to pick KINAN products, or follow the attached guide and ${site()}/docs/partner-api.`],
     button: { text: 'Show my API keys', url },
-    ar: { subject: 'واجهة شركاء KINAN: تمت الموافقة — مفاتيح API', title: 'أهلًا بك في شركاء KINAN', lines: [`تمت الموافقة على ${a.business_name}.`, `افتح الرابط لعرض مفاتيح API. يعمل مرة واحدة ولمدة ${REVEAL_DAYS} أيام، فاحفظ المفاتيح في مكان آمن.`, `بعدها ادخل إلى ${site()}/partners بمفتاحك لاختيار منتجات KINAN، أو اتبع الدليل ${site()}/docs/partner-api.`], button: { text: 'اعرض مفاتيحي', url } } });
+    ar: { subject: 'واجهة شركاء KINAN: تمت الموافقة — مفاتيح API', title: 'أهلًا بك في شركاء KINAN', lines: [`تمت الموافقة على ${a.business_name}.`, `افتح الرابط لعرض مفاتيح API. يعمل مرة واحدة ولمدة ${REVEAL_DAYS} أيام، فاحفظ المفاتيح في مكان آمن.`, `بعدها ادخل إلى ${site()}/partners بمفتاحك لاختيار منتجات KINAN، أو اتبع الدليل المرفق وصفحة ${site()}/docs/partner-api.`], button: { text: 'اعرض مفاتيحي', url } } });
   return { application: db.partner_applications.get(a.id), store_id: st.id, keys: keys.map((k) => ({ env: k.env, prefix: k.prefix })), reveal_url: url, emailed: require('../mailer').enabled() };
 }
 

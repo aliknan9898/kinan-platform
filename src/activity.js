@@ -23,6 +23,7 @@ const ACTIONS = {
   'POST /api/auth/phone/verify': ['account', 'Signed in with phone'],
   'POST /api/auth/forgot': ['account', 'Asked for a password reset'],
   'POST /api/auth/reset': ['account', 'Reset the password'],
+  'POST /api/auth/app-access': ['account', 'Entered with the same Kinan account'],
   'POST /api/buyer/password': ['account', 'Changed the password'],
   'PATCH /api/buyer/profile': ['account', 'Updated the profile'],
   'PUT /api/buyer/addresses': ['account', 'Updated addresses'],

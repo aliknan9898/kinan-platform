@@ -93,13 +93,13 @@ async function apple({ identity_token, nonce, name, authorization_code, lang } =
     const same = db.users.all((x) => x.email === email);
     if (same.some((x) => isStaff(x))) throw httpError(403, 'Staff accounts must sign in with email and password');
     u = same.find((x) => x.role === 'buyer');
-    if (u) u = db.users.update(u.id, { apple_sub: c.sub });
+    if (u) { require('./auth').unlinkApps(u.id); u = db.users.update(u.id, { apple_sub: c.sub }); }
   }
   if (!u) {
     // Apple sends the name only the first time, to the app (not in the token)
     const nm = String(name || '').trim().slice(0, 80) || (email && !/privaterelay\.appleid\.com$/i.test(email) ? email.split('@')[0] : 'Kinan customer');
-    u = db.users.insert({ email, name: nm, role: 'buyer', status: 'active', pass: null, apple_sub: c.sub, apple_relay: Boolean(email && /privaterelay\.appleid\.com$/i.test(email)), lang: LANGS.includes(lang) ? lang : null });
-    try { if (email) require('./notify').customerWelcome(u); } catch { /* optional */ }
+    u = db.users.insert({ email, name: nm, role: 'buyer', status: 'active', pass: null, apple_sub: c.sub, apple_relay: Boolean(email && /privaterelay\.appleid\.com$/i.test(email)), lang: LANGS.includes(lang) ? lang : null, terms: require('./services/identity').consent('apple') });
+    if (email) require('./services/identity').joined(u).catch((e) => console.error('[identity]', e.message));
   }
   // Keep Apple's refresh token so the authorisation can be revoked when the customer deletes the account
   if (authorization_code && appleRevokeReady()) {

@@ -95,7 +95,7 @@ async function verify({ phone, code, name, lang }) {
   if (u && u.status && u.status !== 'active') throw httpError(403, 'This account is not active');
   let created = false;
   if (!u) {
-    u = db.users.insert({ email: null, name: String(name || '').trim().slice(0, 80) || `Customer ${p.slice(-4)}`, role: 'buyer', status: 'active', pass: null, phone_login: p, phone: p, lang: ['ar', 'en'].includes(lang) ? lang : null });
+    u = db.users.insert({ email: null, name: String(name || '').trim().slice(0, 80) || `Customer ${p.slice(-4)}`, role: 'buyer', status: 'active', pass: null, phone_login: p, phone: p, lang: ['ar', 'en'].includes(lang) ? lang : null, terms: require('./services/identity').consent('phone') });
     created = true;
   }
   const { token } = createSession(u);

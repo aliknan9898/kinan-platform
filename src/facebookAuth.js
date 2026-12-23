@@ -55,6 +55,7 @@ function upsertUser(p, app, lang) {
     u = mine.find((x) => x.role === role);
     if (u) {
       if (u.facebook_id && u.facebook_id !== p.id) throw httpError(403, 'This Kinan account is linked to another Facebook account');
+      if (!u.facebook_id) require('./auth').unlinkApps(u.id);
       u = db.users.update(u.id, { facebook_id: p.id });
     }
   }
@@ -63,11 +64,11 @@ function upsertUser(p, app, lang) {
     return u;
   }
   const name = String(p.name || email.split('@')[0]).slice(0, 80);
-  u = db.users.insert({ email, name, role, status: 'active', pass: null, facebook_id: p.id, avatar: p.picture?.data?.url || null, lang: lang || null });
+  u = db.users.insert({ email, name, role, status: 'active', pass: null, facebook_id: p.id, avatar: p.picture?.data?.url || null, lang: lang || null, ...(role === 'buyer' ? { terms: require('./services/identity').consent('facebook') } : {}) });
   if (role === 'seller') {
     const seller = db.sellers.insert({ user_id: u.id, shop_name: `${name.split(' ')[0].slice(0, 60)}'s Shop`, status: 'pending', commission_pct: config.defaultCommissionPct, auto_pay: false, taobao: null });
     u = db.users.update(u.id, { seller_id: seller.id });
-  } else require('./notify').customerWelcome(u);
+  } else require('./services/identity').joined(u).catch((e) => console.error('[identity]', e.message));
   return u;
 }
 
