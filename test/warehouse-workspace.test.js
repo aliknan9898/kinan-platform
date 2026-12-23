@@ -10,7 +10,8 @@ const html = fs.readFileSync(path.join(__dirname, '../public/warehouse.html'), '
 const script = html.match(/<script>([\s\S]*?)<\/script>/)[1];
 const filterRows = vm.runInNewContext(script + '\nfilterRows', {
   fetch: () => new Promise(() => {}),
-  navigator: {}
+  navigator: {},
+  document: { addEventListener() {} } // the account menu closes on outside clicks
 });
 
 test('warehouse search matches multiple terms across tracking, product and shelf', () => {
