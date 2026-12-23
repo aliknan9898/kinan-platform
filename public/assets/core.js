@@ -238,11 +238,12 @@ const DeliveryCountry = {
   }
 };
 function renderCountryChip() {
-  const b = $('#cchip'); if (!b) return;
   const code = DeliveryCountry.get();
-  b.innerHTML = code ? `${PIN_IC}<span>${esc(cs('deliverTo'))}</span> <b>${esc(marketName(code))}</b>${CHEV}` : `${PIN_IC}<b>${esc(cs('field'))}</b>${CHEV}`;
-  b.setAttribute('aria-label', code ? `${cs('deliverTo')} ${marketName(code)}. ${cs('changeCountry')}` : cs('field'));
-  b.onclick = () => countrySelector();
+  $$('.cchip').forEach((b) => {
+    b.innerHTML = code ? `${PIN_IC}<span>${esc(cs('deliverTo'))}</span> <b>${esc(marketName(code))}</b>${CHEV}` : `${PIN_IC}<b>${esc(cs('field'))}</b>${CHEV}`;
+    b.setAttribute('aria-label', code ? `${cs('deliverTo')} ${marketName(code)}. ${cs('changeCountry')}` : cs('field'));
+    b.onclick = () => countrySelector();
+  });
 }
 /**
  * Open the country selector on demand, leaving the catalogue available until a choice is confirmed.
@@ -364,6 +365,7 @@ const T = (p) => (KinanLang.lang === 'ar' && p.title_ar) || p.title;
 $('#brand').innerHTML = K.brand('Shop');
 $('#sicon').innerHTML = ICONS.search;
 $('#scam').onclick = photoSource;
+$('#sai').onclick = () => toggleAssist(true);
 for (const input of ['#scamfile', '#scamcapture']) {
   $(input).onchange = (e) => { const file = e.target.files[0]; e.target.value = ''; searchByPhoto(file); };
 }
@@ -1675,9 +1677,12 @@ function wireInstall() {
   countryCookie(window.KinanCountry);
   renderCountryChip();
   const catalogRoute = () => /^#?\/?(?:$|search\/|c\/|x\/|p\/|deals|s\/)/.test((location.hash || '#/').replace(/^#/, '#'));
-  $('#foot').innerHTML = K.footer(cfg.operator);
+  // Phones have no country bar in the header: the selector sits above the footer there.
+  $('#foot').innerHTML = `<div class="wrap mob-only footcountry"><button type="button" class="cchip" aria-haspopup="dialog" data-no-tr></button></div>${K.footer(cfg.operator)}`;
+  renderCountryChip();
   K.analyticsConsent(cfg.analytics);
   assistantButton();
+  $('#sai').hidden = !cfg.ai;
   helpDock();
   if (loginError) {
     if (sessionReady) await sessionReady;
