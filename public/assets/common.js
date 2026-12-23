@@ -4,7 +4,7 @@
 'use strict';
 const K = (() => {
   const inApp = !!window.KinanNative;
-  if (inApp) document.documentElement?.classList?.add('in-app'); // the app is already installed: no Download button
+  if (inApp || (typeof navigator !== 'undefined' && navigator.standalone === true)) document.documentElement?.classList?.add('in-app'); // the app is already installed: no Download button
   const deviceKey = 'kinan.shop.fcm';
   async function payNative(id, cp, order) {
     const charge = order.charge || order;

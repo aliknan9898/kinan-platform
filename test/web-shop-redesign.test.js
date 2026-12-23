@@ -116,5 +116,11 @@ test('each app has its own page in its own colours, with its download at the top
   assert.match(read('public/assets/about-kinan.css'), /\.level\.none\{background:#e4e9e6;color:#46544f\}/);
   const css = read('public/assets/kinan.css');
   assert.match(css, /@media \(display-mode:standalone\)\{\.dlbtn\{display:none!important\}\}/, 'no Download inside the installed app');
+  // The introduction opens inside the app too (shop footer link): the website keeps Download, the app hides it
+  const about = read('public/assets/about-kinan.css');
+  const button = '.header-download[href="https://kinan.shop/download"]{display:none}';
+  assert.ok(about.includes(`@media(display-mode:standalone){${button}}`), 'installed app');
+  assert.ok(about.includes(`html.in-app ${button}`), 'native and iPhone home-screen app');
+  for (const f of ['about-kinan-language.js', 'common.js']) assert.match(read(`public/assets/${f}`), /navigator\.standalone === true\)+ document\.documentElement\??\.classList\?\.add\('in-app'\)/, f);
   assert.match(read('src/seo.js'), /\['\/about\/ship\/', 'monthly'/);
 });
