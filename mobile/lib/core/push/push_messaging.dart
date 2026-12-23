@@ -18,6 +18,9 @@ class PushMessage {
 abstract interface class PushMessaging {
   /// Asks the customer (iOS alert, Android 13+ POST_NOTIFICATIONS). True when notifications may be shown.
   Future<bool> requestPermission();
+
+  /// iOS: waits (a few seconds at most) for the APNs token, without which [getToken] throws. Other platforms: true at once.
+  Future<bool> waitUntilReady();
   Future<String?> getToken();
   Stream<String> get onTokenRefresh;
   Future<void> deleteToken();
@@ -32,8 +35,22 @@ abstract interface class PushMessaging {
   Stream<PushMessage> get onForeground;
 }
 
+/// Polls [read] until iOS has handed over the APNs token (it arrives a moment after the permission on a first launch).
+/// Returns false when it is still missing after [attempts] tries.
+Future<bool> waitForApnsToken(
+  Future<String?> Function() read, {
+  int attempts = 20,
+  Duration interval = const Duration(milliseconds: 500),
+}) async {
+  for (var i = 0; i < attempts; i++) {
+    if (i > 0) await Future<void>.delayed(interval);
+    if ((await read() ?? '').isNotEmpty) return true;
+  }
+  return false;
+}
+
 class FirebasePushMessaging implements PushMessaging {
-  FirebasePushMessaging._(this._m);
+  FirebasePushMessaging._(this._m, {required this._ios});
 
   /// Initialises Firebase from [config]; null when push is not configured for [platform].
   static Future<FirebasePushMessaging?> initialize(PushConfig config, {required String platform}) async {
@@ -51,10 +68,11 @@ class FirebasePushMessaging implements PushMessaging {
     // iOS: show the banner even while the app is open (the tap then arrives through onOpened).
     await m.setForegroundNotificationPresentationOptions(alert: true, badge: true, sound: true);
     await m.setAutoInitEnabled(true);
-    return FirebasePushMessaging._(m);
+    return FirebasePushMessaging._(m, ios: platform == 'ios');
   }
 
   final FirebaseMessaging _m;
+  final bool _ios;
 
   static PushMessage _wrap(RemoteMessage r) => PushMessage(data: r.data, title: r.notification?.title, body: r.notification?.body);
 
@@ -74,8 +92,18 @@ class FirebasePushMessaging implements PushMessaging {
   // ignore: deprecated_member_use
   Stream<String> get onTokenRefresh => _m.onTokenRefresh;
   @override
-  // ignore: deprecated_member_use
-  Future<void> deleteToken() => _m.deleteToken();
+  Future<void> deleteToken() async {
+    try {
+      // ignore: deprecated_member_use
+      await _m.deleteToken();
+    } on FirebaseException catch (e) {
+      if (e.code != 'apns-token-not-set') rethrow; // iOS without an APNs token: there is no FCM token to delete
+    }
+  }
+
+  @override
+  Future<bool> waitUntilReady() async => !_ios || await waitForApnsToken(_m.getAPNSToken);
+
   @override
   Future<PushMessage?> initialMessage() async {
     final r = await _m.getInitialMessage();

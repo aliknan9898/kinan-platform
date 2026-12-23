@@ -47,6 +47,12 @@ class PushNotificationService implements PushTokenRegistry {
   String? _registered;
   bool _started = false;
 
+  /// Notifications are wanted for the signed-in customer: set by [enable], cleared at sign-out / opt-out, so a token that
+  /// arrives late is never registered for someone who has left.
+  bool _wanted = false;
+  bool _listensForTokens = false;
+  (String, Future<void>)? _sending;
+
   Stream<ForegroundNotice> get foreground => _foreground.stream;
 
   /// The token registered with the backend in this run, if any.
@@ -72,23 +78,36 @@ class PushNotificationService implements PushTokenRegistry {
   Future<bool> enable() async {
     try {
       if (!await _messaging.requestPermission()) return false;
-      final token = await _messaging.getToken();
-      if (token == null || token.isEmpty) return false;
-      await _register(token);
-      if (_subs.length < 3) {
+      _wanted = true;
+      // Before the token is asked for: on iOS it can arrive after the wait below, and is then registered from here.
+      if (!_listensForTokens) {
+        _listensForTokens = true;
         _subs.add(
           _messaging.onTokenRefresh.listen((t) {
-            if (_registered != null) unawaited(_register(t).catchError((Object _) {}));
+            if (_wanted && t.isNotEmpty && t != _registered) unawaited(_register(t).catchError((Object _) {}));
           }),
         );
       }
+      if (!await _messaging.waitUntilReady() || !_wanted) return false;
+      final token = await _messaging.getToken();
+      if (token == null || token.isEmpty || !_wanted) return false;
+      await _register(token);
       return true;
     } catch (_) {
       return false;
     }
   }
 
-  Future<void> _register(String token) async {
+  /// One request per token: the token stream may announce the same token [enable] is registering.
+  Future<void> _register(String token) {
+    final sending = _sending;
+    if (sending != null && sending.$1 == token) return sending.$2;
+    final request = _send(token).whenComplete(() => _sending = null);
+    _sending = (token, request);
+    return request;
+  }
+
+  Future<void> _send(String token) async {
     await _api.post<dynamic>(
       devicesPath,
       data: {'token': token, 'provider': 'fcm', 'platform': platform, 'app': 'shop', if (appVersion.isNotEmpty) 'app_version': appVersion},
@@ -99,6 +118,7 @@ class PushNotificationService implements PushTokenRegistry {
   /// Sign-out: tell the backend to stop sending to this phone (before the session ends). Best effort.
   @override
   Future<void> unregister() async {
+    _wanted = false;
     final token = _registered ?? await _safeToken();
     if (token == null) return;
     try {
@@ -110,6 +130,7 @@ class PushNotificationService implements PushTokenRegistry {
   /// Sign-out / deletion: drop the FCM token on the phone so a new one is issued for the next customer.
   @override
   Future<void> clearLocal() async {
+    _wanted = false;
     _registered = null;
     await _messaging.deleteToken();
   }

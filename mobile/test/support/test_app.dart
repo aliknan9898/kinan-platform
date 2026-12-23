@@ -74,6 +74,11 @@ class FakeMessaging implements PushMessaging {
   Future<bool> requestPermission() async => allow;
   @override
   Future<String?> getToken() async => token;
+
+  /// iOS: whether (and when) the APNs token arrives.
+  Future<bool> Function() ready = () async => true;
+  @override
+  Future<bool> waitUntilReady() => ready();
   @override
   Stream<String> get onTokenRefresh => refresh.stream;
   @override
