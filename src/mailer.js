@@ -16,6 +16,15 @@ function sender() {
   if (d && d.authenticated && d.domain) return { email: `${config.mail.domainSender}@${d.domain}`, name: config.mail.fromName };
   return { email: config.mail.from, name: config.mail.fromName };
 }
+/**
+ * The business address each subject is sent from (and answered at): hello / sellers / support / info @ the site's domain.
+ * Only once that domain is authenticated in Brevo; until then every email leaves from sender().
+ */
+const DESKS = { shop: 'hello', seller: 'sellers', warehouse: 'support', api: 'info' };
+function deskSender(desk) {
+  const d = db.settings.get(DOMAIN_ID);
+  return DESKS[desk] && d && d.authenticated && d.domain ? { email: `${DESKS[desk]}@${d.domain}`, name: config.mail.fromName } : null;
+}
 const enabled = () => Boolean(config.mail.brevoKey && sender().email);
 const esc = (v) => String(v ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
@@ -72,7 +81,7 @@ function layout({ title, lines = [], button, highlight, ar, app, products, stamp
 /** The recipient's language: what their app was set to (phone language or their choice). Unknown → both languages. */
 function langOf(to) { const u = db.users.find((x) => x.email === String(to).toLowerCase()); return u?.lang === 'ar' || u?.lang === 'en' ? u.lang : null; }
 
-async function send({ to, subject, title, lines, button, key, kind = 'general', attachments, ar, highlight, app, lang, products, stamp }) {
+async function send({ to, subject, title, lines, button, key, kind = 'general', attachments, ar, highlight, app, lang, products, stamp, desk }) {
   if (!to || /\.invalid$/i.test(String(to).trim())) return null; // no address, or a deleted account's placeholder
   // Arabic readers get only the Arabic version, English readers only the English one
   const l = lang || langOf(to);
@@ -83,11 +92,12 @@ async function send({ to, subject, title, lines, button, key, kind = 'general', 
   const rec = db.mail.insert({ to, subject, kind, key: key || null, status: enabled() ? 'sending' : 'not_sent' });
   pruneLog();
   if (!enabled()) { console.log(`[mail] (not sent — email not set up) to=${to} subject="${subject}"${button ? ` link=${button.url}` : ''}`); return rec; }
+  const from = deskSender(desk); const replyTo = from?.email || config.mail.replyTo;
   try {
     const r = await fetch('https://api.brevo.com/v3/smtp/email', {
       method: 'POST', signal: AbortSignal.timeout(15000),
       headers: { 'api-key': config.mail.brevoKey, 'Content-Type': 'application/json', accept: 'application/json' },
-      body: JSON.stringify({ sender: sender(), ...(config.mail.replyTo ? { replyTo: { email: config.mail.replyTo } } : {}), to: [{ email: to }], ...(attachments ? { attachment: attachments } : {}), subject, htmlContent: layout({ title: title || subject, lines, button, ar, highlight, products, stamp, app: app || (kind === 'seller' ? 'seller' : 'shop') }) })
+      body: JSON.stringify({ sender: from || sender(), ...(replyTo ? { replyTo: { email: replyTo } } : {}), to: [{ email: to }], ...(attachments ? { attachment: attachments } : {}), subject, htmlContent: layout({ title: title || subject, lines, button, ar, highlight, products, stamp, app: app || (kind === 'seller' ? 'seller' : 'shop') }) })
     });
     if (!r.ok) throw new Error(`${r.status} ${(await r.text()).slice(0, 200)}`);
     return db.mail.update(rec.id, { status: 'sent', sent_at: Date.now() });

@@ -143,11 +143,19 @@ test('a letter states an agreement only when it is on record; a deleted account 
   assert.throws(() => identity.whoIs(lina.kinan_id), /No customer/);
 });
 
+test('each subject leaves from its own Kinan address once the domain is authenticated, else from the general one', async () => {
+  assert.ok(mails.every((m) => m.sender.email === 'noreply@kinan.example'));
+  db.settings.insert({ id: 'mail_domain', domain: 'kinan.example', authenticated: true, sender_ready: true });
+  await buyer('nora@x.com'); const got = await settle(3, 'nora@x.com');
+  assert.deepStrictEqual(got.map((m) => [m.sender.email, m.replyTo.email]), ['hello', 'sellers', 'support'].map((d) => [`${d}@kinan.example`, `${d}@kinan.example`]));
+});
+
 test('an approved API partner gets the working guide with the approval email', async () => {
   const O = require('../src/partner/onboarding');
   const a = O.apply({ business_name: 'Souq', website: 'https://souq.example', platform: 'shopify', contact_name: 'Sam', email: 'sam@souq.example', country: 'MT', markets: ['DE'], accept: true });
   O.approve(a.id, {}, { id: 'boss' });
   const mail = (await settle(2, 'sam@souq.example')).find((m) => /approved/.test(m.subject));
+  assert.strictEqual(mail.sender.email, 'info@kinan.example');
   assert.strictEqual(mail.attachment.length, 1); assert.ok(isPdf(mail.attachment[0]));
   assert.ok(!/knp_(test|live)_/.test(JSON.stringify(mail)), 'keys are never in the email');
 });
