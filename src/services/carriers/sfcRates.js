@@ -10,19 +10,32 @@ async function getRate(info, env, send) {
   const HeaderRequest = { appKey: env.SFC_APP_KEY, token: env.SFC_API_TOKEN, userId: env.SFC_CUSTOMER_CODE };
   const body = new URLSearchParams({ apiName: 'getRates', parameter: JSON.stringify({ HeaderRequest, ratesRequestInfo: info }) });
   const response = await send(endpoint, { method: 'POST', body, redirect: 'error', signal: AbortSignal.timeout(3500) });
-  if (!response.ok) return null;
+  if (!response.ok) return { failure: 'http_error' };
   const data = await response.json();
-  if (!Array.isArray(data?.rates) || (data.ask && data.ask !== 'Success')) return null;
-  return data.rates.find(r => r?.shiptypecode === env.SFC_RATE_SERVICE &&
-    ['CNY', 'RMB'].includes(r.currency) && /^\d+(\.\d+)?$/.test(String(r.totalfee)) &&
+  // SFC answers its own errors with HTTP 200 and { code: 500, msg }. Never pass msg on: it is carrier-controlled text.
+  if (!Array.isArray(data?.rates) || (data.ask && data.ask !== 'Success')) return { failure: 'api_error' };
+  const offered = data.rates.filter(r => r?.shiptypecode === env.SFC_RATE_SERVICE);
+  if (!offered.length) return { failure: 'service_unavailable' };
+  const rate = offered.find(r => ['CNY', 'RMB'].includes(r.currency) && /^\d+(\.\d+)?$/.test(String(r.totalfee)) &&
     Number(r.totalfee) > 0 && Number.isFinite(Number(r.totalfee)));
+  return rate ? { rate } : { failure: 'bad_rate' };
 }
 
-async function liveQuote(items, address, fallback, { env, lookup, cnyRate, send = fetch }) {
+const REQUIRED = ['SFC_CUSTOMER_CODE', 'SFC_APP_KEY', 'SFC_API_TOKEN', 'SFC_RATE_SERVICE'];
+/** Names (never values) of the settings live rates still need; empty when rating is switched off. */
+const missingSettings = (env = process.env) => (env.SFC_RATES_ENABLED === 'true' ? REQUIRED.filter(k => !env[k]) : []);
+
+/**
+ * onResult({ ok, reason, listing_id?, missing? }) reports whether a warehouse quote used SFC. It is not called when SFC does
+ * not apply (switched off, no warehouse items, flat pricing) or the address is still incomplete. It must not throw.
+ */
+async function liveQuote(items, address, fallback, { env, lookup, cnyRate, send = fetch, onResult = () => {} }) {
   const cc = fallback.country_code;
-  if (env.SFC_RATES_ENABLED !== 'true' || !env.SFC_RATE_SERVICE || !env.SFC_APP_KEY ||
-      !env.SFC_API_TOKEN || !env.SFC_CUSTOMER_CODE || !/^[A-Z]{2}$/.test(cc) ||
-      !Number.isFinite(cnyRate) || cnyRate <= 0 || fallback.mode !== 'weight' || !fallback.fee) return fallback;
+  if (env.SFC_RATES_ENABLED !== 'true' || !/^[A-Z]{2}$/.test(cc) || fallback.mode !== 'weight' || !fallback.fee) return fallback;
+  const fail = (reason, extra = {}) => { onResult({ ok: false, reason, ...extra }); return fallback; };
+  const missing = missingSettings(env);
+  if (missing.length) return fail('not_configured', { missing });
+  if (!Number.isFinite(cnyRate) || cnyRate <= 0) return fail('no_exchange_rate');
   const zip = String(address.postal_code || '').trim();
   const state = String(address.state || '').trim() || cc;
   if (!/^[a-z0-9 -]{3,10}$/i.test(zip) || state.length > 64) return fallback;
@@ -35,7 +48,7 @@ async function liveQuote(items, address, fallback, { env, lookup, cnyRate, send 
     const qty = Number(item.qty || 1);
     if (!sku || !Number.isSafeInteger(qty) || qty < 1) return fallback;
     const [kg, l, w, h] = ['weight_kg', 'length_cm', 'width_cm', 'height_cm'].map(k => Number(sku[k] ?? listing[k]));
-    if (![kg, l, w, h].every(v => Number.isFinite(v) && v > 0)) return fallback;
+    if (![kg, l, w, h].every(v => Number.isFinite(v) && v > 0)) return fail('missing_dimensions', { listing_id: item.listing_id });
     // Conservative single stack. SFC determines dimensional weight.
     weight += kg * qty;
     length = Math.max(length, l);
@@ -49,19 +62,20 @@ async function liveQuote(items, address, fallback, { env, lookup, cnyRate, send 
   const key = JSON.stringify([env.SFC_RATE_SERVICE, info]);
   try {
     if (!pending.has(key)) {
-      if (pending.size >= 8) return fallback;
+      if (pending.size >= 8) return fail('busy');
       pending.set(key, getRate(info, env, send).finally(() => pending.delete(key)));
     }
-    const rate = await pending.get(key);
-    if (!rate) return fallback;
+    const { rate, failure } = await pending.get(key);
+    if (!rate) return fail(failure);
     const cents = Math.round(Number(rate.totalfee) * 100 / cnyRate);
-    if (!Number.isSafeInteger(cents) || cents <= 0) return fallback;
+    if (!Number.isSafeInteger(cents) || cents <= 0) return fail('bad_rate');
     const days = String(rate.deliverytime || '');
+    onResult({ ok: true });
     return { ...fallback, fee: cents / 100, carrier: 'SFC', weight_kg: Number(info.weight),
       chargeable_kg: null, days: /^\d+(?:\.\d+)?(?:[-~]\d+(?:\.\d+)?)?$/.test(days) ? days : fallback.days };
-  } catch {
-    // Network exceptions can contain request details. Never log the body.
-    return fallback;
+  } catch (e) {
+    // Network exceptions can contain request details. Report only the kind of failure.
+    return fail(e?.name === 'TimeoutError' ? 'timeout' : 'network_error');
   }
 }
-module.exports = { liveQuote };
+module.exports = { liveQuote, missingSettings };
