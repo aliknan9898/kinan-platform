@@ -41,6 +41,7 @@ function saveCoupon(b, existingId = null) {
 /** Works out the discount for a code, or throws a message the customer understands. */
 function couponFor(code, buyer, subtotal) {
   const c = db.coupons.find((x) => x.code === normCode(code));
+  if (!c && /^\s*KINAN-?[A-Z2-9]{4}-?[A-Z2-9]{4}\s*$/i.test(String(code))) throw httpError(400, 'This code adds money to your wallet: paste it on the Wallet page, then pay with your balance');
   if (!c || !c.active) throw httpError(400, 'This code is not valid');
   if (c.owner_id && c.owner_id !== buyer.id) throw httpError(400, 'This code is not valid'); // a personal code (Kinan points)
   if (c.expires_at && Date.now() > c.expires_at) throw httpError(400, 'This code has expired');

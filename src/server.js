@@ -1620,6 +1620,8 @@ r('GET', '/api/admin/collections/:id/export.csv', ADMIN, async ({ params, res })
   res.writeHead(200, { 'Content-Type': 'text/csv; charset=utf-8', 'Content-Disposition': `attachment; filename="kinan-${params.id}-${new Date().toISOString().slice(0, 10)}.csv"`, 'Cache-Control': 'no-store' });
   res.end(body);
 });
+r('GET', '/api/admin/welcome-gift', ADMIN, async () => require('./services/giftcards').welcomeSettings());
+r('PUT', '/api/admin/welcome-gift', ADMIN, async ({ req }) => require('./services/giftcards').setWelcome(await readJson(req)));
 r('GET', '/api/admin/coupons', ADMIN, async () => db.coupons.all().sort((a, b) => b.created_at - a.created_at).map(({ used_by, ...c }) => c));
 r('POST', '/api/admin/coupons', ADMIN, async ({ req }) => growth.saveCoupon(await readJson(req)));
 r('PATCH', '/api/admin/coupons/:id', ADMIN, async ({ req, params }) => { const c = db.coupons.get(params.id); if (!c) throw httpError(404, 'Not found'); const b = await readJson(req); return Object.keys(b).length === 1 && 'active' in b ? db.coupons.update(c.id, { active: Boolean(b.active) }) : growth.saveCoupon({ ...c, ...b }, c.id); });

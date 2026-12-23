@@ -313,15 +313,20 @@ async function pointsPage() {
   $$('[data-copy]').forEach((b) => b.onclick = async () => { try { await navigator.clipboard.writeText(b.dataset.copy); toast('Code copied — use it at checkout'); } catch { toast(b.dataset.copy); } });
 }
 
-async function walletPage() {
+async function walletPage(added = '') {
   if (!requireBuyer('/wallet')) return;
   const w = await api('/api/buyer/wallet');
   $('#view').innerHTML = `<div class="pagehead"><div><a class="back" href="#/account">${ICONS.back} Account</a><h1 style="margin-top:6px">Wallet</h1></div></div>
     <div class="stack" style="max-width:620px">
       <div class="panel stack"><span class="muted">Available balance</span><span class="balance">${money(w.balance, w.currency)}</span>
         <p class="muted small">Refunds from cancelled orders and shipping differences after your parcel is weighed are added here. You can use the balance to pay for your next order.</p></div>
+      <form class="panel stack" id="wcode"><b>${KinanLang.t('Have a code?')}</b><span class="muted small">${KinanLang.t('Paste your welcome code or gift card code here.')}</span><div class="row" style="gap:8px"><input name="code" required dir="ltr" placeholder="KINAN-XXXX-XXXX" aria-label="${KinanLang.t('Have a code?')}" autocomplete="off" style="flex:1;min-width:180px;text-transform:uppercase"><button class="btn">${KinanLang.t('Add to my wallet')}</button></div><div class="small" id="wcodem" role="status">${added ? `<span class="xmas-ok">✓ ${KinanLang.t('Added to your wallet')}: ${esc(added)}</span>` : ''}</div></form>
       <div class="panel"><h3 style="margin-bottom:6px">History</h3>${w.entries.length ? w.entries.map((e) => `<div class="orderrow"><div><b>${esc(e.reason)}</b><div class="muted">${date(e.created_at)}</div></div><b class="amt ${e.amount > 0 ? 'pos' : 'neg'}">${e.amount > 0 ? '+' : ''}${money(e.amount, e.currency)}</b></div>`).join('') : '<p class="muted">No transactions yet.</p>'}</div>
     </div>`;
+  $('#wcode').onsubmit = async (e) => {
+    e.preventDefault(); const btn = e.target.querySelector('button'); btn.disabled = true;
+    try { const r = await api('/api/buyer/giftcards/redeem', 'POST', { code: e.target.code.value }); await walletPage(money(r.face, r.face_currency)); } catch (err) { $('#wcodem').textContent = KinanLang.t(err.message); btn.disabled = false; }
+  };
 }
 
 export { account, walletPage, pointsPage, giftcardsPage, savedPage };

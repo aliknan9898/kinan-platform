@@ -3225,8 +3225,14 @@ VIEWS.reels = async (v) => {
   for (const b of v.querySelectorAll('[data-reel-show]')) b.onclick = async () => { await api(`/api/admin/reels/${encodeURIComponent(b.dataset.reelShow)}/show`, 'POST'); VIEWS.reels(v); };
 };
 VIEWS.coupons = async (v) => {
-  const list = await api('/api/admin/coupons');
-  v.innerHTML = `<form class="card" id="cpf" style="display:grid;gap:10px"><h2>New discount code</h2>
+  const [list, gift] = await Promise.all([api('/api/admin/coupons'), api('/api/admin/welcome-gift')]);
+  v.innerHTML = `<form class="card" id="wgf" style="display:grid;gap:10px"><h2>Welcome gift</h2>
+      <p class="muted">Every new customer gets their own code by email and adds it to their wallet. Kinan pays for it. Turning it off stops new codes; codes already sent still work.</p>
+      <div class="row"><label class="row" style="gap:6px"><input type="checkbox" name="enabled" style="width:auto" ${gift.enabled ? 'checked' : ''}> Send the code to new customers</label>
+        <label class="row" style="gap:6px"><span>Most codes to give</span> <input name="limit" type="number" min="0" step="1" required value="${gift.limit}" style="width:100px"></label></div>
+      <div class="kpis"><div class="kpi"><span>Value of each code</span><b dir="ltr">${fmt(gift.amount, 'usd')}</b></div><div class="kpi"><span>Codes given</span><b dir="ltr">${gift.given} / ${gift.limit}</b></div><div class="kpi"><span>Codes used</span><b dir="ltr">${gift.used}</b></div><div class="kpi"><span>Added to wallets</span><b dir="ltr">${fmt(gift.used_value, 'usd')}</b></div></div>
+      <div class="row"><button class="btn">Save</button><span class="err" id="wge"></span></div></form>
+    <form class="card" id="cpf" style="display:grid;gap:10px"><h2>New discount code</h2>
       <p class="muted">Kinan pays for discounts: sellers always get their full price. WELCOME10 (10% off a first order, up to 10) was created automatically.</p>
       <div class="row"><input name="code" placeholder="CODE" required style="width:140px;text-transform:uppercase">
         <select name="kind" style="width:auto"><option value="percent">% off items</option><option value="fixed">Amount off</option></select>
@@ -3241,6 +3247,8 @@ VIEWS.coupons = async (v) => {
       ${list.map((c) => `<tr><td><b>${esc(c.code)}</b>${c.note ? `<div class="muted">${esc(c.note)}</div>` : ''}</td><td>${c.kind === 'percent' ? `${c.value}%` : fmt(c.value, 'usd')}${c.max_discount ? ` <span class="muted">(max ${c.max_discount})</span>` : ''}</td>
         <td class="muted">${[c.first_order_only && 'first order', c.min_subtotal && `min ${c.min_subtotal}`, c.expires_at && `until ${date(c.expires_at)}`].filter(Boolean).join(' · ') || '—'}</td><td>${c.uses || 0}${c.max_uses ? ` / ${c.max_uses}` : ''}</td>
         <td><button class="btn ghost" data-cpt="${esc(c.id)}" data-on="${c.active ? '0' : '1'}">${c.active ? 'Turn off' : 'Turn on'}</button></td></tr>`).join('') || '<tr><td colspan="5" class="muted">No codes</td></tr>'}</tbody></table></div>`;
+  $('#wgf').onsubmit = async (e) => { e.preventDefault(); const f = e.target;
+    try { await api('/api/admin/welcome-gift', 'PUT', { enabled: f.enabled.checked, limit: Number(f.limit.value) }); render(); } catch (err) { $('#wge').textContent = err.message; } };
   $('#cpf').onsubmit = async (e) => { e.preventDefault(); const f = e.target;
     try { await api('/api/admin/coupons', 'POST', { code: f.code.value, kind: f.kind.value, value: Number(f.value.value), min_subtotal: Number(f.min_subtotal.value) || 0, max_discount: Number(f.max_discount.value) || null, max_uses: Number(f.max_uses.value) || null, expires_at: f.expires_at.value || null, first_order_only: f.first_order_only.checked }); render(); }
     catch (err) { $('#cpe').textContent = err.message; } };

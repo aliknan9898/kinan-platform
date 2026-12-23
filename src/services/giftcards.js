@@ -90,6 +90,39 @@ async function confirm(user, id) {
   return view(db.giftcards.get(id));
 }
 
+// ---------- the welcome code: US$10 for each new Kinan Shop customer ----------
+const WELCOME_USD = 10; const WELCOME_LIMIT = 100;
+/** Gmail ignores dots and "+tags", so those spellings are one person; only a hash is kept (it outlives a deleted account). */
+function mailHash(email) {
+  let [name, domain] = String(email).toLowerCase().trim().split('@');
+  name = name.split('+')[0]; if (['gmail.com', 'googlemail.com'].includes(domain)) { name = name.replace(/\./g, ''); domain = 'gmail.com'; }
+  return crypto.createHash('sha256').update(`kinan-welcome:${name}@${domain}`).digest('hex');
+}
+/** The admin's switch and the most codes to give out, with what was given and used so far. */
+function welcomeSettings() {
+  const s = db.settings.get('welcome_gift') || {}; const all = db.giftcards.all((g) => g.kind === 'welcome');
+  const used = all.filter((g) => g.status === 'redeemed');
+  return { enabled: s.enabled !== false, limit: s.limit ?? WELCOME_LIMIT, amount: WELCOME_USD, currency: 'USD', given: all.length, used: used.length, used_value: money(used.reduce((a, g) => a + g.amount, 0)) };
+}
+function setWelcome(b = {}) {
+  const patch = {};
+  if ('enabled' in b) { if (typeof b.enabled !== 'boolean') throw httpError(400, 'Choose on or off'); patch.enabled = b.enabled; }
+  if ('limit' in b) { const n = Number(b.limit); if (!Number.isInteger(n) || n < 0 || n > 100000) throw httpError(400, 'Enter a whole number of codes'); patch.limit = n; }
+  if (db.settings.get('welcome_gift')) db.settings.update('welcome_gift', patch); else db.settings.insert({ id: 'welcome_gift', ...patch });
+  return welcomeSettings();
+}
+/**
+ * A new customer's own code, or null (switched off, limit reached, this address already had one). Only this account can
+ * use it, once. It is shown nowhere but in the welcome email: whoever has it can read that mailbox.
+ */
+function welcomeCode(user) {
+  if (!user?.email || user.role !== 'buyer') return null;
+  const s = welcomeSettings(); const hash = mailHash(user.email);
+  if (!s.enabled || s.given >= s.limit || db.giftcards.find((g) => g.kind === 'welcome' && (g.owner_id === user.id || g.mail_hash === hash))) return null;
+  const rate = base() === 'USD' ? 1 : require('./fx').chargeRate('USD'); if (!(rate > 0)) return null;
+  return db.giftcards.insert({ kind: 'welcome', owner_id: user.id, mail_hash: hash, code: newCode(), amount: WELCOME_USD, currency: 'USD', value: money(WELCOME_USD / rate), value_currency: base(), status: 'active' });
+}
+
 /** Add a gift card to the wallet of the shopper who has the code. */
 function redeem(user, code) {
   const c = String(code || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
@@ -98,7 +131,7 @@ function redeem(user, code) {
   const fresh = Date.now() - tries.at > 3600e3;
   if (!fresh && tries.n >= 10) throw httpError(429, 'Too many tries — please wait an hour');
   const g = db.giftcards.find((x) => x.code === norm);
-  if (!g || g.status === 'pending') {
+  if (!g || g.status === 'pending' || (g.owner_id && g.owner_id !== user.id)) { // a welcome code works only for its owner
     const doc = { n: (fresh ? 0 : tries.n) + 1, at: fresh ? Date.now() : tries.at };
     if (db.settings.get(`gc_tries_${user.id}`)) db.settings.update(`gc_tries_${user.id}`, doc); else db.settings.insert({ id: `gc_tries_${user.id}`, ...doc });
     throw httpError(404, 'This gift card code is not valid');
@@ -106,11 +139,11 @@ function redeem(user, code) {
   if (g.status === 'redeemed') throw httpError(409, g.redeemed_by === user.id ? 'You already added this gift card' : 'This gift card was already used');
   if (g.status !== 'active') throw httpError(409, 'This gift card cannot be used');
   db.giftcards.update(g.id, { status: 'redeemed', redeemed_by: user.id, redeemed_at: Date.now() });
-  require('./shop').walletEntry(user.id, g.value, `Gift card ${g.code}`, { kind: 'giftcard', giftcard_id: g.id });
+  require('./shop').walletEntry(user.id, g.value, g.kind === 'welcome' ? 'Welcome gift' : `Gift card ${g.code}`, { kind: 'giftcard', giftcard_id: g.id });
   return { added: g.value, currency: config.currency, face: g.amount, face_currency: g.currency, balance: require('./shop').walletOf(user.id).balance };
 }
 
 function view(g) { return g && { id: g.id, amount: g.amount, currency: g.currency, to_email: g.to_email, to_name: g.to_name, status: g.status, sent_at: g.paid_at || null, redeemed: g.status === 'redeemed' }; }
 function mine(user) { return db.giftcards.all((g) => g.buyer_id === user.id && g.status !== 'pending').sort((a, b) => b.created_at - a.created_at).slice(0, 50).map(view); }
 
-module.exports = { create, paid, confirm, redeem, mine, deliver, MIN, MAX };
+module.exports = { create, paid, confirm, redeem, mine, deliver, welcomeCode, welcomeSettings, setWelcome, MIN, MAX };
