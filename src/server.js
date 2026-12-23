@@ -858,6 +858,9 @@ r('POST', '/api/buyer/orders/:id/pay-shipping-due', BUYER, async ({ user, params
 r('GET', '/api/buyer/orders/:id/qc/:n', BUYER, async ({ user, params, res, url }) => { const o = db.orders.get(params.id); if (!o || o.buyer_id !== user.id || (o.qc_requested && url.searchParams.get('v') !== String(o.qc_at))) throw httpError(404, 'Not found'); return sendImage(res, warehouse.qcPhoto(o, params.n)); });
 r('POST', '/api/buyer/orders/:id/qc', BUYER, async ({ req, user, params }) => { const body = await readJson(req); const o = db.orders.get(params.id); if (!o) throw httpError(404, 'Not found'); return orders.buyerView(warehouse.qcDecision(o, user, body)); });
 r('POST', '/api/buyer/ship-stored', BUYER, async ({ user }) => warehouse.releaseStored(user));
+r('GET', '/api/buyer/my-code', BUYER, async ({ user }) => growth.savedCode(user));
+r('PUT', '/api/buyer/my-code', BUYER, async ({ req, user }) => { throttleLight(req); return growth.saveCode(user, (await readJson(req)).code); });
+r('DELETE', '/api/buyer/my-code', BUYER, async ({ user }) => growth.dropCode(user));
 r('POST', '/api/buyer/coupon', BUYER, async ({ req, user }) => { throttleLight(req); const b = await readJson(req); return growth.couponFor(b.code, user, Number(b.subtotal) || 0); });
 r('GET', '/api/buyer/referral', BUYER, async ({ user }) => growth.referralInfo(db.users.get(user.id)));
 r('GET', '/api/buyer/wishlist', BUYER, async ({ user }) => growth.wishlist(user));
@@ -1620,7 +1623,9 @@ r('GET', '/api/admin/collections/:id/export.csv', ADMIN, async ({ params, res })
   res.writeHead(200, { 'Content-Type': 'text/csv; charset=utf-8', 'Content-Disposition': `attachment; filename="kinan-${params.id}-${new Date().toISOString().slice(0, 10)}.csv"`, 'Cache-Control': 'no-store' });
   res.end(body);
 });
-r('GET', '/api/admin/coupons', ADMIN, async () => db.coupons.all().sort((a, b) => b.created_at - a.created_at).map(({ used_by, ...c }) => c));
+r('GET', '/api/admin/welcome-code', ADMIN, async () => growth.welcomeSettings());
+r('PUT', '/api/admin/welcome-code', ADMIN, async ({ req }) => growth.setWelcome(await readJson(req)));
+r('GET', '/api/admin/coupons', ADMIN, async () => db.coupons.all((c) => !c.welcome).sort((a, b) => b.created_at - a.created_at).map(({ used_by, ...c }) => c));
 r('POST', '/api/admin/coupons', ADMIN, async ({ req }) => growth.saveCoupon(await readJson(req)));
 r('PATCH', '/api/admin/coupons/:id', ADMIN, async ({ req, params }) => { const c = db.coupons.get(params.id); if (!c) throw httpError(404, 'Not found'); const b = await readJson(req); return Object.keys(b).length === 1 && 'active' in b ? db.coupons.update(c.id, { active: Boolean(b.active) }) : growth.saveCoupon({ ...c, ...b }, c.id); });
 // Reviews: nothing is public until Kinan approves it (text and photos); pending first

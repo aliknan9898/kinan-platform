@@ -95,11 +95,12 @@ function link(a, b) { db.users.update(a.id, { linked_user: b.id }); db.users.upd
 const consent = (method, ip) => ({ version: require('../legal').UPDATED, accepted_at: Date.now(), method, ip: ip || null });
 
 // ---------- emails ----------
-/** New Kinan Shop customer: welcome (with the stamped letter), then the invitation to sell, then the warehouses. */
+/** New Kinan Shop customer: welcome (with the stamped letter and their 50% code), then the invitation to sell, then the warehouses. */
 async function joined(user) {
   const u = ensure(user); if (!u?.email) return;
   const notify = require('../notify');
-  await notify.customerWelcome(u);
+  let gift = null; try { gift = require('./growth').welcomeCode(u); } catch (e) { console.error('[identity] welcome code', e.message); }
+  await notify.customerWelcome(u, gift);
   if (!db.users.find((x) => x.email === u.email && x.role === 'seller')) await notify.sellerInvite(u);
   await warehouseMail(u);
 }

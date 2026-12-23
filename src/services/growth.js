@@ -43,6 +43,8 @@ function couponFor(code, buyer, subtotal) {
   const c = db.coupons.find((x) => x.code === normCode(code));
   if (!c || !c.active) throw httpError(400, 'This code is not valid');
   if (c.owner_id && c.owner_id !== buyer.id) throw httpError(400, 'This code is not valid'); // a personal code (Kinan points)
+  // A new customer's 50% code is for one order: not for a second one while the first waits for its payment
+  if (c.welcome && db.orders.find((o) => o.coupon_id === c.id && o.status === 'pending_payment')) throw httpError(409, 'This code is already on an order waiting for payment. Pay for that order, or cancel it to use the code here');
   if (c.expires_at && Date.now() > c.expires_at) throw httpError(400, 'This code has expired');
   if (c.max_uses && c.uses >= c.max_uses) throw httpError(400, 'This code has been fully used');
   if ((c.used_by || []).includes(buyer.id)) throw httpError(400, 'You already used this code');
@@ -52,6 +54,18 @@ function couponFor(code, buyer, subtotal) {
   if (c.max_discount) d = Math.min(d, c.max_discount);
   return { code: c.code, discount: money(Math.min(d, subtotal)), coupon_id: c.id, label: c.kind === 'percent' ? `${c.value}% off` : `${fmt(c.value)} off` };
 }
+
+/** The code a customer pasted in their account, while it still works: checkout applies it by itself. */
+function savedCode(user) {
+  const code = db.users.get(user.id)?.saved_code; if (!code) return { code: null };
+  try { return { code, label: couponFor(code, user, 1e6).label }; } catch (e) { return e.status === 409 ? { code, waiting: true } : { code: null }; }
+}
+function saveCode(user, code) {
+  const c = couponFor(code, user, 1e6); // the order's minimum is checked at checkout
+  db.users.update(user.id, { saved_code: c.code });
+  return { code: c.code, label: c.label };
+}
+function dropCode(user) { db.users.update(user.id, { saved_code: null }); return { code: null }; }
 
 /** Called when an order is paid: the code counts as used. */
 function redeem(order) {
@@ -63,6 +77,41 @@ function redeem(order) {
 function ensureWelcome() {
   if (db.coupons.find((c) => c.code === 'WELCOME10')) return;
   db.coupons.insert({ code: 'WELCOME10', kind: 'percent', value: 10, min_subtotal: 0, max_discount: 10, max_uses: null, first_order_only: true, expires_at: null, active: true, note: 'Welcome discount (created automatically)', uses: 0, used_by: [] });
+}
+
+// ---------------- The 50% code of each new customer ----------------
+const WELCOME = { percent: 50, limit: 100 };
+const LETTERS = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'; // no look-alikes
+/** Gmail ignores dots and "+tags", so those spellings are one person; only a hash is kept (it outlives a deleted account). */
+function mailHash(email) {
+  let [name, domain] = String(email).toLowerCase().trim().split('@');
+  name = name.split('+')[0]; if (['gmail.com', 'googlemail.com'].includes(domain)) { name = name.replace(/\./g, ''); domain = 'gmail.com'; }
+  return crypto.createHash('sha256').update(`kinan-welcome:${name}@${domain}`).digest('hex');
+}
+/** The admin's settings, with what was given and what it cost so far. */
+function welcomeSettings() {
+  const s = db.settings.get('welcome_code') || {}; const all = db.coupons.all((c) => c.welcome); const ids = new Set(all.map((c) => c.id));
+  const cost = db.orders.all((o) => ids.has(o.coupon_id) && o.paid_at && !['cancelled', 'refunded'].includes(o.status)).reduce((a, o) => a + (o.coupon_discount || 0), 0);
+  return { enabled: s.enabled !== false, percent: WELCOME.percent, max_discount: s.max_discount || null, limit: s.limit ?? WELCOME.limit, currency: config.currency, given: all.length, used: all.filter((c) => c.uses).length, cost: money(cost) };
+}
+function setWelcome(b = {}) {
+  const patch = {};
+  if ('enabled' in b) { if (typeof b.enabled !== 'boolean') throw httpError(400, 'Choose on or off'); patch.enabled = b.enabled; }
+  if ('limit' in b) { const n = Number(b.limit); if (!Number.isInteger(n) || n < 0 || n > 100000) throw httpError(400, 'Enter a whole number of codes'); patch.limit = n; }
+  if ('max_discount' in b) { const n = b.max_discount === null ? null : money(b.max_discount); if (n !== null && !(n > 0 && n <= 1000)) throw httpError(400, 'Enter the largest discount, from 1 to 1000, or leave it empty'); patch.max_discount = n; }
+  if (db.settings.get('welcome_code')) db.settings.update('welcome_code', patch); else db.settings.insert({ id: 'welcome_code', ...patch });
+  return welcomeSettings();
+}
+/**
+ * A new customer's own code (50% off the items of the first order; the admin can set a largest discount), or null: switched off, limit
+ * reached, or this address already had one. Shown nowhere but in the welcome email: whoever has it can read that mailbox.
+ */
+function welcomeCode(user) {
+  if (!user?.email || user.role !== 'buyer') return null;
+  const s = welcomeSettings(); const hash = mailHash(user.email);
+  if (!s.enabled || s.given >= s.limit || db.coupons.find((c) => c.welcome && (c.owner_id === user.id || c.mail_hash === hash))) return null;
+  let code; do { code = `KINAN50-${Array.from(crypto.randomBytes(6), (x) => LETTERS[x % 32]).join('')}`; } while (db.coupons.find((c) => c.code === code));
+  return db.coupons.insert({ code, kind: 'percent', value: s.percent, min_subtotal: 0, max_discount: s.max_discount, max_uses: 1, first_order_only: true, expires_at: null, active: true, owner_id: user.id, welcome: true, mail_hash: hash, note: 'Welcome code', uses: 0, used_by: [] });
 }
 
 // ---------------- Referrals ----------------
@@ -345,7 +394,7 @@ function testCartMail(to, lang) {
 }
 
 module.exports = { moderate, adminReview, adminPhoto, pointsFor, testCartMail,
-  saveCoupon, couponFor, redeem, ensureWelcome, normCode,
+  saveCoupon, couponFor, savedCode, saveCode, dropCode, redeem, ensureWelcome, welcomeCode, welcomeSettings, setWelcome, fmt, normCode,
   refCode, attachReferrer, payReferrals, referralInfo, REF_REWARD,
   wishlist, save, unsave, isSaved, wishlistAlerts,
   addReview, reviewsFor, ratingMap, ratingFor, resetRatings, reviewPhoto, publicReview,
