@@ -3282,6 +3282,7 @@ VIEWS.libya = async (v, sub) => {
   v.innerHTML = `<div class="card ly-workspace">
     <div class="ly-heading"><h2>Libya workspace</h2><span class="pill ${cfgL.enabled ? 'ok' : ''}">${cfgL.enabled ? 'Order entry enabled' : 'Preparation mode'}</span></div>
     ${cfgL.enabled ? '' : '<p class="muted">Prepare products, stock and delivery coverage. Delivery quotes are previews. Order entry is paused.</p>'}
+    <p><a class="btn ghost sm" href="/ly" target="_blank" rel="noopener">${cfgL.enabled ? 'Open the Libya shop' : 'Preview the Libya shop'}</a></p>
     <nav class="ly-nav" aria-label="Libya workspace">${groups.map(([group, entries]) => `<section><h3>${group}</h3><div class="row">${entries.map(([key, label]) => `<button type="button" class="btn ${key === sub ? '' : 'ghost'} sm" data-lysub="${key}"${key === sub ? ' aria-current="page"' : ''}>${label}</button>`).join('')}</div></section>`).join('')}</nav>
     <div id="lymsg" class="err" role="status"></div><div id="lybody"><p class="muted">Loading…</p></div></div>`;
   v.querySelectorAll('[data-lysub]').forEach((button) => button.onclick = () => {
@@ -3329,7 +3330,7 @@ VIEWS.libya = async (v, sub) => {
       <details class="card"><summary><b>New Libya product</b></summary>
         <form class="stack" id="lynew" style="margin-top:10px;display:grid;gap:8px">
           <div class="row"><input name="title_ar" placeholder="Arabic title" dir="rtl" required><input name="title_en" placeholder="English title"></div>
-          <div class="row"><select name="route"><option value="local">Local stock in Libya</option><option value="china">Import via China warehouse</option><option value="direct">Direct supplier shipping</option></select><input name="category" placeholder="Category (e.g. home)"><input name="collections" placeholder="Collections, comma separated"></div>
+          <div class="row"><select name="route"><option value="local">Local stock in Libya</option><option value="china">Import via China warehouse</option><option value="direct">Direct supplier shipping</option></select><select name="category" aria-label="Category" data-no-tr>${cfgL.categories.map(([id, name]) => `<option value="${esc(id)}" ${id === 'other' ? 'selected' : ''}>${esc(name)}</option>`).join('')}</select><input name="collections" placeholder="Collections, comma separated"></div>
           <textarea name="description_ar" placeholder="Arabic description" dir="rtl" rows="3"></textarea>
           <input name="images" placeholder="Photo URLs (https), comma separated">
           <input name="variants" placeholder="Variants: name=price LYD${F.has('finance') ? '=cost LYD' : ''}; e.g. أسود=45${F.has('finance') ? '=30' : ''}; أبيض=45" required>
@@ -3587,7 +3588,7 @@ VIEWS.libya = async (v, sub) => {
   if (sub === 'settings') {
     const c = cfgL;
     body.innerHTML = `<form class="stack" id="lyset" style="display:grid;gap:10px">
-      ${owner && c.operations_available ? `<label class="row" style="gap:6px"><input type="checkbox" name="enabled" ${c.enabled ? 'checked' : ''} style="width:auto"> <b>Enable Libya order entry</b></label>` : ''}
+      ${owner && c.operations_available ? `<label class="row" style="gap:6px"><input type="checkbox" name="enabled" ${c.enabled ? 'checked' : ''} style="width:auto"> <b>Open the Libya shop to customers</b></label>` : ''}
       ${owner || F.has('finance') ? `<label class="row" style="gap:6px"><input type="checkbox" name="cod" ${c.cod ? 'checked' : ''} style="width:auto"> Cash on delivery where areas, routes and couriers allow it</label>
       <label class="row" style="gap:6px"><input type="checkbox" name="cod_imported" ${c.cod_imported ? 'checked' : ''} style="width:auto"> Allow COD for imported (China / direct) orders</label>
       <label>COD limit per order (LYD) <input name="cod_max_lyd" type="number" min="0" value="${c.cod_max_lyd}" style="width:120px"></label>
@@ -3600,7 +3601,7 @@ VIEWS.libya = async (v, sub) => {
       if (owner && c.operations_available) b.enabled = Boolean(fd.get('enabled'));
       if (owner || F.has('finance')) Object.assign(b, { cod: Boolean(fd.get('cod')), cod_imported: Boolean(fd.get('cod_imported')), cod_max_lyd: Number(fd.get('cod_max_lyd')) });
       if (owner || F.has('coverage')) Object.assign(b, { reservation_hours: Number(fd.get('reservation_hours')), route_limits: Object.fromEntries(['local', 'china', 'direct'].map((r) => [r, { max_days: Number(fd.get(`lim.${r}`)), apply: Boolean(fd.get(`apply.${r}`)) }])) });
-      if (b.enabled && !c.enabled && !confirm('Enable internal Libya order entry now?')) return;
+      if (b.enabled && !c.enabled && !confirm(KinanLang.t('Open the Libya shop to customers now? They can order at kinan.shop/ly.'))) return;
       if (await run(() => api('/api/admin/ly/config', 'PATCH', b), 'Saved.')) VIEWS.libya(v, 'settings');
     };
   }

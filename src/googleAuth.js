@@ -21,6 +21,7 @@ const TOKEN_URL = 'https://oauth2.googleapis.com/token';
 const STATE_TTL = 10 * 60e3;
 const APPS = {
   shop: { role: 'buyer', home: '/' }, seller: { role: 'seller', home: '/seller' }, admin: { role: 'admin', home: '/admin' },
+  libya: { role: 'buyer', home: '/ly' }, // the independent Libya shop
   ship: { role: 'buyer', home: 'kinanship://signin', handoff: true },
   // The Seller app signs existing sellers in; new shops are opened on the website (identity checks, terms).
   seller_app: { role: 'seller', home: 'kinanseller://signin', handoff: true, signInOnly: true },
@@ -106,7 +107,7 @@ function upsertUser(claims, app, lang) {
       status: 'pending', commission_pct: config.defaultCommissionPct, auto_pay: false, taobao: null
     });
     u = db.users.update(u.id, { seller_id: seller.id });
-  } else require('./notify').customerWelcome(u);
+  } else if (app !== 'libya') require('./notify').customerWelcome(u); // that email is about Kinan Shop
   return u;
 }
 

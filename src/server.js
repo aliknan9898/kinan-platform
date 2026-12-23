@@ -197,6 +197,21 @@ function sharePage(res, kind, id, req) {
   } catch { return page(res, 'shop.html', { stripe: true, head: '<meta name="robots" content="noindex">' }); } // unavailable product or shop: not a copy of the homepage for search engines
 }
 
+/** kinan.shop/ly, and /ly/p/<product> with its photo, name and price for WhatsApp and Facebook. */
+function libyaPage(req, res, p) {
+  const abs = (u) => attr(config.publicBaseUrl + u);
+  const noindex = '<meta name="robots" content="noindex">';
+  const head = (title, description, url, image) => `<meta name="description" content="${attr(description)}"><meta property="og:site_name" content="KINAN ليبيا"><meta property="og:locale" content="ar_LY"><meta property="og:title" content="${attr(title)}"><meta property="og:description" content="${attr(description)}"><meta property="og:url" content="${abs(url)}"><meta property="og:image" content="${image ? attr(image) : abs('/assets/icon-512.png')}"><link rel="canonical" href="${abs(url)}">`;
+  const id = p.startsWith('/ly/p/') ? p.slice(6) : '';
+  if (id) {
+    let o = null; try { o = libya.offerView(id, ''); } catch { /* closed, or no longer sold */ }
+    if (!o || !o.availability.available) return page(res, 'ly.html', { head: noindex });
+    const title = `${o.title_ar} — ${o.min_price} د.ل`;
+    return page(res, 'ly.html', { title: `${title} | KINAN ليبيا`, head: head(title, (o.description_ar || 'تسوّق بالدينار الليبي مع توصيل داخل ليبيا.').slice(0, 200), `/ly/p/${id}`, o.images[0]) });
+  }
+  return page(res, 'ly.html', { head: libya.open() ? head('KINAN ليبيا', 'متجر ليبيا المستقل: الأسعار بالدينار الليبي، والتوصيل إلى مدينتك.', '/ly') : noindex });
+}
+
 const DOWNLOAD_APPS = {
   shop: { name: 'Kinan Shop', favicon: '/assets/favicon-48.png', touch: '/assets/apple-touch-icon.png' },
   seller: { name: 'Kinan Seller', favicon: '/assets/favicon-seller-48.png', touch: '/assets/apple-touch-icon-seller.png' },
@@ -912,9 +927,10 @@ r('POST', '/api/seller/password', SELLER, async ({ req, user }) => {
   for (const s of db.sessions.all((x) => x.user_id === u.id && x.token_hash !== keepHash)) db.sessions.remove(s.id);
   return { ok: true };
 });
-r('GET', '/api/buyer/account/delete', BUYER, async ({ user }) => require('./services/account').deletionCheck(user));
+r('GET', '/api/buyer/account/delete', BUYER, async ({ user }) => { const out = require('./services/account').deletionCheck(user); return libya.openOrdersOf(user.id) ? { ...out, can_delete: false, open_libya_orders: true } : out; });
 r('POST', '/api/buyer/account/delete', BUYER, async ({ req, res, user }) => {
   throttle(clientIp(req));
+  if (libya.openOrdersOf(user.id)) throw Object.assign(httpError(409, 'You have a Libya order on the way. You can delete the account once it is delivered or cancelled.'), { code: 'open_orders' });
   let out; try { out = await require('./services/account').deleteAccount(user, await readJson(req), auth.tokenFromRequest(req)); } catch (e) { if (e.status === 401) recordFailure(clientIp(req)); throw e; }
   res.setHeader('Set-Cookie', 'sid=; HttpOnly; SameSite=Strict; Path=/; Max-Age=0');
   return out;
@@ -1440,6 +1456,25 @@ r('GET', '/api/admin/system/health', ADMIN, async ({ user }) => {
   };
 });
 // ---------------- Libya market (services/libya.js) ----------------
+// The customers' shop at /ly. While it is closed only Libya staff see it, as a preview without ordering.
+const lyView = (req) => ({ preview: !libya.open() && libya.funcsOf(auth.authenticate(req)).length > 0 });
+r('GET', '/api/ly/info', null, async ({ req }) => ({ ...libya.storefront(lyView(req)), google: google.enabled() }));
+r('GET', '/api/ly/products', null, async ({ req, url }) => libya.browse(Object.fromEntries(url.searchParams), lyView(req)));
+r('GET', '/api/ly/products/:id', null, async ({ req, url, params }) => libya.offerView(params.id, url.searchParams.get('city') || '', lyView(req)));
+r('POST', '/api/ly/quote', null, async ({ req }) => { throttleLight(req); return libya.customerQuote(await readJson(req), lyView(req)); });
+r('POST', '/api/ly/checkout', BUYER, async ({ req, user }) => {
+  throttleLight(req);
+  const out = libya.customerCheckout(user, await readJson(req));
+  await db.flush();
+  if (out.created) {
+    const sum = `${out.order.totals.total_lyd} LYD · ${out.order.recipient.city}`; // no name, phone or address
+    try { require('./push').telegram(`🇱🇾 New Libya order to confirm: ${sum}\n${config.publicBaseUrl}/admin#section/libya/orders`); } catch { /* optional */ }
+    try { require('./services/adminNotifications').notify({ type: 'task', priority: 'warning', title: 'New Libya order to confirm', message: sum, action_url: '/admin#section/libya/orders', key: 'libya:new-order' }); } catch { /* optional */ }
+  }
+  return out.order;
+});
+r('GET', '/api/ly/orders', BUYER, async ({ user }) => libya.buyerOrders(user));
+r('POST', '/api/ly/orders/:id/cancel', BUYER, async ({ user, params }) => { const o = libya.customerCancel(user, params.id); await db.flush(); return o; });
 // Libya Admin: every route is scoped to Libya data; libya.need() checks the function (catalog, stock, orders, coverage, finance)
 const LYR = ['admin', 'procurement', 'warehouse', 'support', 'finance', 'ly_staff'];
 r('POST', '/api/admin/ly/quote', LYR, async ({ req, user }) => {
@@ -1452,7 +1487,7 @@ r('POST', '/api/admin/ly/orders', LYR, async ({ req, user }) => {
   return result;
 });
 r('GET', '/api/admin/ly/overview', LYR, async ({ user, url }) => libya.overview(user, Object.fromEntries(url.searchParams)));
-r('GET', '/api/admin/ly/config', LYR, async ({ user }) => { if (!libya.funcsOf(user).length) throw httpError(403, 'No Libya access'); return { ...libya.config(), enabled: libya.open(), operations_available: libya.operationsAvailable(), online_payment: false, functions: libya.funcsOf(user) }; });
+r('GET', '/api/admin/ly/config', LYR, async ({ user }) => { if (!libya.funcsOf(user).length) throw httpError(403, 'No Libya access'); return { ...libya.config(), categories: libya.CATEGORIES, enabled: libya.open(), operations_available: libya.operationsAvailable(), online_payment: false, functions: libya.funcsOf(user) }; });
 r('PATCH', '/api/admin/ly/config', LYR, async ({ req, user }) => {
   const b = await readJson(req);
   if (!libya.funcsOf(user).some((f) => ['coverage', 'finance'].includes(f))) throw httpError(403, 'Your account cannot change Libya settings');
@@ -1978,7 +2013,7 @@ async function runReclassify(s) {
 /** Kinan store staff (role kinan_store) run the shop, never its money: payouts, bank details, Stripe, terms, supplier payments. */
 const STORE_STAFF_BLOCKED = /^\/api\/seller\/(payouts|payout-methods|stripe\/|terms$|verification(\/scan)?$|ebay\/(connect|disconnect)$|orders\/[^/]+\/pay$|ebay\/orders\/[^/]+\/pay$)/;
 /** Routes used by Kinan Shop customers (site and apps); errors there are shown to customers. */
-const CUSTOMER_PATH = /^\/(api\/(buyer|catalog|shops|categories|shipping|search|assistant|buyforme|auth|me|push|config|presence|ship)(\/|$)|invoice\/)/;
+const CUSTOMER_PATH = /^\/(api\/(buyer|catalog|shops|categories|shipping|search|assistant|buyforme|auth|me|push|config|presence|ship|ly)(\/|$)|invoice\/)/;
 const server = http.createServer(async (req, res) => {
   // HEAD = GET without the body (link checkers — banks, uptime monitors — use it). Node already leaves the body out
   // of HEAD responses (decided when the response was created), so the page is routed as a GET.
@@ -2030,6 +2065,8 @@ const server = http.createServer(async (req, res) => {
       if (aboutPage) return page(res, aboutPage, { head: seo.siteJsonLd() });
       // KINAN Reels: its own installable page on kinan.shop, so the shop's sign-in and cart carry over
       if (p === '/reels' || p === '/reels/') return page(res, 'reels.html', { head: `<link rel="canonical" href="${attr(config.publicBaseUrl)}/reels">` });
+      // Kinan Libya: its own shop, products, prices in dinars and orders
+      if (p === '/ly' || p === '/ly/' || /^\/ly\/p\/[\w-]{1,80}$/.test(p)) return libyaPage(req, res, p);
       // The shop lives at /shop (also the installed app's start page)
       if (p === '/shop' || p === '/shop/') return page(res, 'shop.html', { stripe: true, head: seo.siteJsonLd() + `<link rel="canonical" href="${attr(config.publicBaseUrl)}/shop">`, body: seo.ssrList({ title: 'Kinan Shop — delivered to your door', intro: 'Shop home and kitchen, fashion, electronics, beauty, toys and gifts on Kinan. Delivered to Europe, the UK and worldwide with tracking.', limit: 60 }) });
       const catPage = p.match(/^\/c\/([a-z_]{2,20})$/);
@@ -2105,7 +2142,7 @@ const server = http.createServer(async (req, res) => {
       }
       if (p === '/catalogue' || p === '/catalog') return page(res, 'catalogue.html');
       if (p === '/robots.txt') { res.writeHead(200, { 'Content-Type': 'text/plain; charset=utf-8', 'Cache-Control': 'public, max-age=3600' }); return res.end(seo.robots()); }
-      if (p === '/sitemap.xml') { res.writeHead(200, { 'Content-Type': 'application/xml; charset=utf-8', 'Cache-Control': 'public, max-age=1800' }); return res.end(seo.sitemap()); }
+      if (p === '/sitemap.xml') { res.writeHead(200, { 'Content-Type': 'application/xml; charset=utf-8', 'Cache-Control': 'public, max-age=1800' }); return res.end(seo.sitemap(libya.open() ? ['/ly', ...libya.browse({ limit: 100 }).items.map((x) => `/ly/p/${x.id}`)] : [])); }
       if (p === '/feeds/google.xml') { res.writeHead(200, { 'Content-Type': 'application/xml; charset=utf-8', 'Cache-Control': 'public, max-age=1800' }); return res.end(seo.merchantFeed()); }
       if (p === '/delete-account') return page(res, 'delete-account.html');
       if (p === '/reset') return page(res, 'reset.html');
@@ -2192,7 +2229,7 @@ const server = http.createServer(async (req, res) => {
       } catch (e) { return send(res, e.status || 400, { error: e.message }); }
     }
     if (p === '/auth/google' && req.method === 'GET') {
-      const app = ['seller', 'admin', 'ship', 'seller_app'].includes(url.searchParams.get('app')) ? url.searchParams.get('app') : 'shop';
+      const app = ['seller', 'admin', 'ship', 'seller_app', 'libya'].includes(url.searchParams.get('app')) ? url.searchParams.get('app') : 'shop';
       try { res.writeHead(302, { Location: google.authorizeUrl(app, url.searchParams.get('next'), url.searchParams.get('lang') || reqLang(req), url.searchParams.get('challenge')), 'Cache-Control': 'no-store' }); }
       catch (e) { res.writeHead(302, { Location: `${google.homeFor(app)}?login_error=${encodeURIComponent(e.message)}` }); }
       return res.end();

@@ -74,6 +74,8 @@
     'Delivery audit is already active': 'تدقيق التوصيل قيد التشغيل بالفعل.',
     'English name': 'الاسم بالإنجليزية', 'Saved.': 'تم الحفظ.',
     'Change profile photo': 'تغيير صورة الحساب', 'Choose a PNG, JPEG or WebP photo': 'اختر صورة بصيغة PNG أو JPEG أو WebP.', 'The photo is too large': 'الصورة كبيرة جدًا.', 'Owner': 'المالك', 'Ly staff': 'موظف ليبيا',
+    'Open the Libya shop': 'افتح متجر ليبيا', 'Preview the Libya shop': 'معاينة متجر ليبيا', 'Open the Libya shop to customers': 'فتح متجر ليبيا للعملاء',
+    'Open the Libya shop to customers now? They can order at kinan.shop/ly.': 'هل تريد فتح متجر ليبيا للعملاء الآن؟ سيتمكنون من الطلب عبر kinan.shop/ly.', 'New Libya order to confirm': 'طلب جديد من ليبيا بانتظار التأكيد',
     'Coverage & shipping': 'التغطية والشحن', 'Payments & settlement': 'المدفوعات والتسوية',
     'Libya warehouses': 'مستودعات ليبيا', 'Shipping companies': 'شركات الشحن', 'Shipping company': 'شركة الشحن', 'Not chosen': 'لم تُحدَّد',
     'Warehouse name': 'اسم المستودع', 'Warehouse inside Libya': 'مستودع داخل ليبيا', 'Collection warehouse abroad': 'مستودع تجميع خارج ليبيا',

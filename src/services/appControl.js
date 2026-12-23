@@ -47,7 +47,8 @@ function status() {
 }
 
 // Paths that always work, whatever the switches say.
-const ALWAYS = [/^\/healthz$/, /^\/admin(\/|$)/, /^\/warehouse(\/|$)/, /^\/api\/admin\//, /^\/api\/warehouse\//, /^\/api\/auth\//, /^\/api\/staff\//,
+// Kinan Libya (/ly) has its own switch in Admin → Libya, so pausing Kinan Shop does not close it.
+const ALWAYS = [/^\/healthz$/, /^\/ly(\/|$)/, /^\/api\/ly\//, /^\/admin(\/|$)/, /^\/warehouse(\/|$)/, /^\/api\/admin\//, /^\/api\/warehouse\//, /^\/api\/auth\//, /^\/api\/staff\//,
   /^\/webhooks\//, /^\/oauth\//, /^\/api\/oauth\//, /^\/auth\//, /^\/assets\//, /^\/sw\.js$/, /^\/favicon\.ico$/, /^\/apple-touch-icon\.png$/, /^\/robots\.txt$/,
   /^\/api\/partner\//, /^\/api\/app-status$/, /^\/api\/config\/public$/, /^\/api\/me$/, /^\/api\/push\//, /^\/api\/presence$/, /^\/brand\//, /^\/img\//, /^\/feeds\//, /^\/sitemap\.xml$/, /^\/llms\.txt$/, /^\/(reset|delete-account)$/, /^\/api\/buyer\/account\/delete$/, /^\/(terms|privacy|legal|imprint|seller-terms|cookies|returns-policy|shipping-policy)(\/|$)/, /^\/legal\//];
 const isSeller = (p) => /^\/seller(\/|$)/.test(p) || /^\/api\/(seller|cj|banggood)(\/|$)/.test(p);

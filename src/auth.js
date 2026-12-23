@@ -79,7 +79,7 @@ const usersByEmail = (email) => db.users.all((u) => u.email === String(email || 
 
 // The Seller Terms version a seller must accept (public/legal/seller-terms.html); a new version asks sellers again
 const SELLER_TERMS_VERSION = '2026-12-03';
-function register({ email, password, name, role, shop_name, lang, accept_terms, ip }) {
+function register({ email, password, name, role, shop_name, lang, accept_terms, ip, app }) {
   if (!['buyer', 'seller'].includes(role)) throw httpError(400, 'Account type not allowed');
   if (role === 'seller' && accept_terms !== true) throw httpError(400, 'Please read and accept the Seller Terms to open your shop');
   if (!validEmail(email)) throw httpError(400, 'Invalid email');
@@ -99,7 +99,7 @@ function register({ email, password, name, role, shop_name, lang, accept_terms, 
     });
     return publicUser(db.users.update(user.id, { seller_id: seller.id }));
   }
-  require('./notify').customerWelcome(user); // welcome email for new Kinan Shop customers
+  if (app !== 'libya') require('./notify').customerWelcome(user); // welcome email for new Kinan Shop customers
   return publicUser(user);
 }
 
