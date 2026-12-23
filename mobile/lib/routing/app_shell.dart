@@ -6,6 +6,7 @@ import 'package:connectivity_plus/connectivity_plus.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../core/session/session_controller.dart';
 import '../core/theme/app_colors.dart';
 import '../core/theme/app_theme.dart';
 import '../core/ui/kinan_icons.dart';
@@ -105,6 +106,7 @@ class KTabBar extends ConsumerWidget {
     final k = context.k;
     final current = ref.watch(shellTabProvider);
     final count = ref.watch(cartCountProvider);
+    final user = ref.watch(sessionProvider).user;
     final bottom = MediaQuery.paddingOf(context).bottom;
     Widget item(ShellTab tab, KinanIcon icon, String label) {
       final on = tab == current;
@@ -132,7 +134,10 @@ class KTabBar extends ConsumerWidget {
                   Column(
                     mainAxisSize: MainAxisSize.min,
                     children: [
-                      KIcon(icon, size: 22, color: color),
+                      if (tab == ShellTab.account && user != null)
+                        KAvatar(name: user.name.isEmpty ? user.email : user.name, url: user.avatar, size: 22)
+                      else
+                        KIcon(icon, size: 22, color: color),
                       const SizedBox(height: 2),
                       Text(
                         label,

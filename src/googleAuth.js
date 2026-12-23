@@ -14,7 +14,7 @@
 const crypto = require('crypto');
 const db = require('./db');
 const { config } = require('./config');
-const { httpError, createSession, isOwner, ownerEmail, secureOwnerLink, unlinkApps, LANGS } = require('./auth');
+const { avatarUrl, httpError, createSession, isOwner, ownerEmail, secureOwnerLink, unlinkApps, LANGS } = require('./auth');
 
 const AUTH_URL = 'https://accounts.google.com/o/oauth2/v2/auth';
 const TOKEN_URL = 'https://oauth2.googleapis.com/token';
@@ -79,8 +79,13 @@ function adminUser(claims) {
   return u;
 }
 
-/** Find or create the Kinan account for a verified Google identity. */
+/** Find or create the Kinan account for a verified Google identity, and keep its picture the same as the Google account's. */
 function upsertUser(claims, app, lang) {
+  const u = accountFor(claims, app, lang);
+  const avatar = avatarUrl(claims.picture);
+  return avatar && avatar !== u.avatar ? db.users.update(u.id, { avatar }) : u;
+}
+function accountFor(claims, app, lang) {
   if (app === 'admin' || APPS[app]?.admin) return adminUser(claims);
   const email = String(claims.email || '').toLowerCase();
   const role = APPS[app].role;
@@ -100,7 +105,7 @@ function upsertUser(claims, app, lang) {
   }
   if (APPS[app].signInOnly) throw httpError(403, 'This email has no seller account yet — tap “Open a shop”');
   const name = String(claims.name || claims.given_name || email.split('@')[0]).slice(0, 80);
-  u = db.users.insert({ email, name, role, status: 'active', pass: null, google_sub: claims.sub, avatar: claims.picture || null, lang: lang || (/^ar/i.test(String(claims.locale || '')) ? 'ar' : null), ...(app === 'shop' ? { terms: require('./services/identity').consent('google') } : {}) });
+  u = db.users.insert({ email, name, role, status: 'active', pass: null, google_sub: claims.sub, avatar: avatarUrl(claims.picture), lang: lang || (/^ar/i.test(String(claims.locale || '')) ? 'ar' : null), ...(app === 'shop' ? { terms: require('./services/identity').consent('google') } : {}) });
   if (role === 'seller') {
     const seller = db.sellers.insert({
       user_id: u.id, shop_name: `${String(claims.given_name || name).slice(0, 60)}'s Shop`,

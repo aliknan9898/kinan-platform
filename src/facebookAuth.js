@@ -61,10 +61,13 @@ function upsertUser(p, app, lang) {
   }
   if (u) {
     if (u.status && u.status !== 'active') throw httpError(403, 'This account is not active');
+    // Facebook's picture links expire: refresh them on every sign-in. A Google picture stays.
+    const avatar = require('./auth').avatarUrl(p.picture?.data?.url);
+    if (avatar && avatar !== u.avatar && !/googleusercontent\.com\//.test(u.avatar || '')) u = db.users.update(u.id, { avatar });
     return u;
   }
   const name = String(p.name || email.split('@')[0]).slice(0, 80);
-  u = db.users.insert({ email, name, role, status: 'active', pass: null, facebook_id: p.id, avatar: p.picture?.data?.url || null, lang: lang || null, ...(role === 'buyer' ? { terms: require('./services/identity').consent('facebook') } : {}) });
+  u = db.users.insert({ email, name, role, status: 'active', pass: null, facebook_id: p.id, avatar: require('./auth').avatarUrl(p.picture?.data?.url), lang: lang || null, ...(role === 'buyer' ? { terms: require('./services/identity').consent('facebook') } : {}) });
   if (role === 'seller') {
     const seller = db.sellers.insert({ user_id: u.id, shop_name: `${name.split(' ')[0].slice(0, 60)}'s Shop`, status: 'pending', commission_pct: config.defaultCommissionPct, auto_pay: false, taobao: null });
     u = db.users.update(u.id, { seller_id: seller.id });

@@ -42,7 +42,13 @@ const ownerEmail = (e) => Boolean(e && config.adminGoogleEmails.includes(String(
  * Has full access to every app.
  */
 const isOwner = (u) => Boolean(u && u.email && ownerEmail(u.email) && (u.role === 'admin' || u.google_sub));
-const publicUser = (u) => u && { id: u.id, email: u.email, name: u.name, role: u.role, status: u.status, seller_id: u.seller_id, ...(u.kinan_id ? { kinan_id: u.kinan_id } : {}), owner: isOwner(u) || undefined, ...(u.delivery_country ? { delivery_country: u.delivery_country } : {}), ...(u.display_currency !== undefined ? { display_currency: u.display_currency } : {}), ...(u.role === 'ly_staff' ? { ly_perms: u.ly_perms || [] } : {}), ...(u.role === 'operator' ? { access: require('./services/staffAccess').grantsOf(u), access_tabs: require('./services/staffAccess').tabsOf(u) } : isOwner(u) ? { access: require('./services/staffAccess').ownerGrants() } : {}), ...(u.must_change_password ? { must_change_password: true } : {}) };
+/** A profile picture Google or Facebook gave us: https on their own image hosts only, else null. Google's 96px default is asked at 192px. */
+function avatarUrl(url) {
+  let u; try { u = new URL(String(url || '')); } catch { return null; }
+  if (u.protocol !== 'https:' || u.username || u.port || u.href.length > 2000 || !/(^|\.)(googleusercontent\.com|fbcdn\.net|fbsbx\.com)$/.test(u.hostname)) return null;
+  return u.href.replace(/=s96-c$/, '=s192-c');
+}
+const publicUser = (u) => u && { id: u.id, email: u.email, name: u.name, role: u.role, ...(avatarUrl(u.avatar) ? { avatar: avatarUrl(u.avatar) } : {}), status: u.status, seller_id: u.seller_id, ...(u.kinan_id ? { kinan_id: u.kinan_id } : {}), owner: isOwner(u) || undefined, ...(u.delivery_country ? { delivery_country: u.delivery_country } : {}), ...(u.display_currency !== undefined ? { display_currency: u.display_currency } : {}), ...(u.role === 'ly_staff' ? { ly_perms: u.ly_perms || [] } : {}), ...(u.role === 'operator' ? { access: require('./services/staffAccess').grantsOf(u), access_tabs: require('./services/staffAccess').tabsOf(u) } : isOwner(u) ? { access: require('./services/staffAccess').ownerGrants() } : {}), ...(u.must_change_password ? { must_change_password: true } : {}) };
 
 /**
  * Kinan's own store (`official: true`): the "Kinan" shop buyers see on product cards — the system shop that holds
@@ -292,4 +298,4 @@ function resetPassword(token, password) {
   return createSession(db.users.get(u.id));
 }
 
-module.exports = { LANGS, SELLER_TERMS_VERSION, unlinkApps, otherAppUser, checkPassword, kinanStore, isOwner, ownerEmail, secureOwnerLink, secureOwnerAccounts, isStaff, usersByEmail, APP_ROLE, cookieName, sellerContext, tokenFromRequest, STAFF_ROLES, createResetToken, resetPassword, register, createStaff, login, createSession, validEmail, logout, authenticate, requireRole, bootstrapAdmin, httpError, publicUser, ROLES, hashPassword };
+module.exports = { avatarUrl, LANGS, SELLER_TERMS_VERSION, unlinkApps, otherAppUser, checkPassword, kinanStore, isOwner, ownerEmail, secureOwnerLink, secureOwnerAccounts, isStaff, usersByEmail, APP_ROLE, cookieName, sellerContext, tokenFromRequest, STAFF_ROLES, createResetToken, resetPassword, register, createStaff, login, createSession, validEmail, logout, authenticate, requireRole, bootstrapAdmin, httpError, publicUser, ROLES, hashPassword };

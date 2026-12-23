@@ -372,15 +372,21 @@ for (const input of ['#scamfile', '#scamcapture']) {
 $('#sgoicon').innerHTML = ICONS.search;
 $('#nav-sell').innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 9.5 5 4.5h14l1.5 5"/><path d="M3.5 9.5a2.8 2.8 0 0 0 5.6 0 2.9 2.9 0 0 0 5.8 0 2.8 2.8 0 0 0 5.6 0"/><path d="M5 12v7.5h14V12"/><path d="M10 19.5v-4.5h4v4.5"/></svg>';
 $('#nav-orders').innerHTML = ICONS.box;
-$('#nav-account').innerHTML = ICONS.user;
+// The customer's Google / Facebook picture, else the first letter of their name. A picture that does not load falls back to the letter.
+function avatar(u, cls = '') {
+  const letter = String(u?.name || u?.email || 'K').trim().charAt(0).toUpperCase();
+  return `<span class="avatar ${cls}" aria-hidden="true" data-no-tr>${esc(letter)}${u?.avatar ? `<img src="${esc(u.avatar)}" alt="" referrerpolicy="no-referrer" onerror="this.remove()">` : ''}</span>`;
+}
+const accountIcon = () => (me && me.role === 'buyer' ? avatar(me) : ICONS.user);
 function updateBadge() {
   const n = Cart.count();
   $('#nav-cart').innerHTML = ICONS.cart + (n ? `<span class="badge">${n}</span>` : '');
   renderTabbar();
 }
 function renderTabbar() {
+  $('#nav-account').innerHTML = accountIcon();
   const h = location.hash || '#/'; const n = Cart.count();
-  const tabs = [['#/', 'Shop', ICONS.shop], ['#/cart', 'Cart', ICONS.cart], ['#/orders', 'Orders', ICONS.box], ['#/account', 'Account', ICONS.user]];
+  const tabs = [['#/', 'Shop', ICONS.shop], ['#/cart', 'Cart', ICONS.cart], ['#/orders', 'Orders', ICONS.box], ['#/account', 'Account', accountIcon()]];
   $('#tabbar').innerHTML = tabs.map(([href, t, ic]) => {
     const on = href === '#/' ? (h === '#/' || h.startsWith('#/p/') || h.startsWith('#/s/') || h.startsWith('#/search') || h.startsWith('#/shops') || h.startsWith('#/c/') || h.startsWith('#/x/')) : href === '#/account' ? (h.startsWith(href) || h.startsWith('#/wallet') || h.startsWith('#/request')) : h.startsWith(href);
     return `<a href="${href}" class="${on ? 'on' : ''}">${ic}${t}${href === '#/cart' && n ? `<span class="badge">${n}</span>` : ''}</a>`;
@@ -483,7 +489,7 @@ const routes = [
   [/^#\/?$/, home], [/^#\/search\/(.+)$/, (q) => home(decodeURIComponent(q))], [/^#\/s\/([\w-]+)$/, shopPage],
   [/^#\/p\/([\w-]+)$/, product], [/^#\/cart$/, cart], [/^#\/add\/(.+)$/, addLink], [/^#\/checkout$/, checkout], [/^#\/pay\/([\w-]+)$/, pay],
   [/^#\/shops$/, shopsList], [/^#\/c\/([\w-]+)$/, (c) => home('', c)], [/^#\/x\/([\w-]+)(?:\/([\w-]+))?$/, (c, g) => collectionPage(c, g || '')], [/^#\/wallet$/, walletPage], [/^#\/points$/, pointsPage], [/^#\/deals$/, dealsPage], [/^#\/giftcards(?:\/([\w-]+))?$/, (c) => giftcardsPage(c || '')], [/^#\/photo$/, photoPage], [/^#\/photo\/item\/([\w-]+)$/, photoItemPage], [/^#\/request$/, requestPage], [/^#\/saved$/, savedPage],
-  [/^#\/track(?:\/([\w%-]+))?$/, trackPage], [/^#\/orders$/, ordersList], [/^#\/orders\/([\w-]+)$/, orderDetail], [/^#\/account$/, account], [/^#\/signin(?:\/(.+))?$/, (next) => signin(next)], [/^#\/reels$/, () => location.replace('/reels')]
+  [/^#\/track(?:\/([\w%-]+))?$/, trackPage], [/^#\/orders$/, ordersList], [/^#\/orders\/([\w-]+)$/, orderDetail], [/^#\/account$/, account], [/^#\/signin(?:\/(.+))?$/, (next) => signin(next)], [/^#\/signup(?:\/(.+))?$/, (next) => signin(next, 'up')], [/^#\/reels$/, () => location.replace('/reels')]
 ];
 const browsingPage = (hash) => /^#\/(?:$|(?:search|c|x|s)\/|(?:shops|deals)$)/.test(hash);
 const browseViews = new Map();
@@ -1613,7 +1619,7 @@ function wireInstall() {
   }
   const configReady = api('/api/config/public').catch(() => cfg);
   sessionReady = api('/api/me').then(asMe).catch(() => null).then((user) => {
-    me = user;
+    me = user; renderTabbar();
     if (me?.role === 'buyer') {
       if (me.display_currency !== undefined) Locale.set({ cur: me.display_currency });
       else if (Locale.get().cur) api('/api/buyer/profile', 'PATCH', { display_currency: Locale.get().cur }).catch(() => {});

@@ -813,6 +813,45 @@ class KShopLogo extends StatelessWidget {
   }
 }
 
+/// `.avatar`: the customer's round picture (Google / Facebook), or the first letter of their name.
+class KAvatar extends StatelessWidget {
+  const KAvatar({super.key, required this.name, this.url, this.size = 26});
+  final String name;
+  final String? url;
+  final double size;
+
+  @override
+  Widget build(BuildContext context) {
+    final k = context.k;
+    final fallback = Container(
+      color: k.jadeSoft,
+      alignment: Alignment.center,
+      child: Text(
+        name.trim().isEmpty ? 'K' : name.trim().characters.first.toUpperCase(),
+        style: TextStyle(fontFamily: KinanFonts.body, fontWeight: FontWeight.w700, fontSize: size * .42, color: k.jadeText, height: 1),
+        textScaler: TextScaler.noScaling,
+      ),
+    );
+    final src = url;
+    return ExcludeSemantics(
+      child: ClipOval(
+        child: SizedBox.square(
+          dimension: size,
+          child: src != null && src.startsWith('https://')
+              ? Image.network(
+                  src,
+                  fit: BoxFit.cover,
+                  cacheWidth: (size * 3).round(),
+                  frameBuilder: (_, child, frame, sync) => sync || frame != null ? child : fallback,
+                  errorBuilder: (_, _, _) => fallback,
+                )
+              : fallback,
+        ),
+      ),
+    );
+  }
+}
+
 /// `.stars`: a 14px amber star, the rating in 600 and the review count muted (12px).
 class KStars extends StatelessWidget {
   const KStars({super.key, required this.rating, this.count});
