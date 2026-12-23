@@ -63,6 +63,7 @@ test('the welcome code: beside the subject in the inbox list and as a deal, in t
     assert.deepStrictEqual(data(m), { '@context': 'http://schema.org', '@type': 'DiscountOffer', description: deal, discountCode: 'KINAN50ABCDEF' });
     assert.match(m.htmlContent, new RegExp(`<body[^>]*><div style="display:none[^>]*>${text}: KINAN50ABCDEF`));
     assert.ok(m.htmlContent.indexOf('user-select:all') < m.htmlContent.indexOf('<p '), 'the code comes before the text');
+    assert.ok(m.htmlContent.indexOf('user-select:all') < m.htmlContent.indexOf('>KINAN<'), 'in its own card, above the message');
     const tiles = m.htmlContent.match(/user-select:all">(.*?)<\/div>/)[1];
     assert.strictEqual((tiles.match(/<span/g) || []).length, 13); assert.strictEqual(tiles.replace(/<[^>]*>/g, ''), 'KINAN50ABCDEF', 'tiles without spaces: copied by hand it is the whole code');
     assert.ok(m.textContent.includes(`${text}: KINAN50ABCDEF`)); assert.ok(m.htmlContent.includes('href="https://kinan.example/code/KINAN50ABCDEF"'));
@@ -79,14 +80,14 @@ test('new codes are letters and digits only, as Gmail asks', () => {
 
 test('the example emails: to the person asking only, marked as a test, and nothing is created', async () => {
   const boss = user('boss@x.com', 'admin', 'ar'); const count = () => [db.orders.all().length, db.coupons.all().length]; const before = count(); mails.length = 0;
-  for (let i = 0; i < 2; i++) assert.deepStrictEqual(await notify.samples(boss, 'ar'), { to: 'boss@x.com', sent: 4, total: 4, error: null });
-  assert.strictEqual(mails.length, 8, 'can be sent again'); assert.deepStrictEqual(count(), before);
-  assert.ok(mails.every((m) => m.to[0].email === 'boss@x.com' && m.subject.startsWith('[اختبار]')));
-  assert.deepStrictEqual(mails.slice(0, 4).filter((m) => m.htmlContent.includes('ld+json')).map((m) => data(m)['@type']).sort(), ['DiscountOffer', 'EmailMessage', 'Order']);
+  for (let i = 0; i < 2; i++) assert.deepStrictEqual(await notify.samples(boss, 'ar'), { to: 'boss@x.com', sent: 5, total: 5, error: null });
+  assert.strictEqual(mails.length, 10, 'can be sent again'); assert.deepStrictEqual(count(), before);
+  assert.ok(mails.every((m) => m.to[0].email === 'boss@x.com' && (m.subject.startsWith('[اختبار]') || (['Your confirmation code', 'رمز التأكيد الخاص بك'].includes(m.subject) && /test email|رسالة اختبار/.test(m.textContent)))));
+  assert.deepStrictEqual(mails.slice(0, 5).filter((m) => m.htmlContent.includes('ld+json')).map((m) => data(m)['@type']).sort(), ['DiscountOffer', 'EmailMessage', 'Order']);
 });
 
 test('a confirmation code: alone on its line in one tag, the same words in both versions, nothing else, and not in the log', async () => {
-  for (const [lang, subject, label] of [['en', 'Your confirmation code', 'Enter this code on kinan.shop to confirm your email:'], ['ar', 'رمز التأكيد الخاص بك', 'أدخل هذا الرمز في kinan.shop لتأكيد بريدك:']]) {
+  for (const [lang, subject, label] of [['en', 'Your confirmation code', 'To confirm your email on kinan.shop, use the following code. It will expire in 10 minutes:'], ['ar', 'رمز التأكيد الخاص بك', 'لتأكيد بريدك في kinan.shop، استخدم الرمز التالي. تنتهي صلاحيته خلال 10 دقائق:']]) {
     mails.length = 0; const rec = await notify.sendVerificationCodeEmail({ to: 'v@x.com', code: '048213', lang }); const m = mails[0];
     assert.deepStrictEqual([rec.status, m.subject, m.sender.name], ['sent', subject, 'Kinan']);
     assert.match(m.htmlContent, /<div dir="ltr"[^>]*>048213<\/div>/); assert.strictEqual(m.htmlContent.split('048213').length, 2, 'once');
@@ -126,4 +127,17 @@ test('buyer confirmation uses the authenticated shop desk, explicit language and
   assert.strictEqual(d['@context'], 'http://schema.org');
   assert.deepStrictEqual(d.potentialAction, { '@type': 'ViewAction', url: d.url });
   assert.strictEqual(d.acceptedOffer[0].itemOffered.name, order.lines[0].title);
+});
+
+test('gift card and cart reminder: the whole code in its own card above the message, with its button', async () => {
+  const cards = (m) => { const at = m.htmlContent.indexOf('user-select:all'); assert.ok(at > 0 && at < m.htmlContent.indexOf('>KINAN<')); assert.doesNotMatch(m.htmlContent, /undefined|2px dashed/); return m.htmlContent.match(/user-select:all">(.*?)<\/div>/)[1].replace(/<[^>]*>/g, ''); };
+  const buyer = user('giver@x.com', 'buyer', 'en'); mails.length = 0; const giftcards = require('../src/services/giftcards');
+  const g = await giftcards.create(buyer, { amount: 25, currency: 'USD', to_email: 'friend@x.com' }); await giftcards.confirm(buyer, g.id);
+  const { code } = db.giftcards.get(g.id); for (let i = 0; i < 100 && mails.length < 2; i++) await new Promise((r) => setTimeout(r, 20));
+  assert.deepStrictEqual([cards(to('friend@x.com')), cards(to('giver@x.com'))], [code, code]);
+  assert.ok(to('friend@x.com').htmlContent.includes(`href="https://kinan.example/#/giftcards/${code}"`)); assert.ok(to('friend@x.com').textContent.includes(`gift card code: ${code}`));
+  const now = Date.now(); const u = user('cart@x.com', 'buyer', 'en'); mails.length = 0;
+  const c = db.carts.insert({ user_id: u.id, items: [{ listing_id: 'gone', title: 'Lamp', qty: 1 }], changed_at: now - 25 * 3600e3, reminded_step: 1 });
+  assert.strictEqual(require('../src/services/growth').cartReminders(now), 1); for (let i = 0; i < 100 && !mails.length; i++) await new Promise((r) => setTimeout(r, 20));
+  const cart = db.carts.get(c.id).reminder_code; assert.match(cart, /^CART-/); assert.strictEqual(cards(mails[0]), cart); assert.ok(mails[0].htmlContent.includes(`href="https://kinan.example/code/${cart}"`));
 });
