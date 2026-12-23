@@ -12,6 +12,10 @@ const OFFLINE = '<!doctype html><html lang="en"><meta charset="utf-8"><meta name
   + '<button type="button" onclick="location.reload()">Try again · حاول مجدداً</button></main></html>';
 self.addEventListener('install', (e) => { e.waitUntil(caches.open(CACHE).then((c) => c.addAll(SHELL)).then(() => self.skipWaiting())); });
 self.addEventListener('activate', (e) => { e.waitUntil(caches.keys().then((ks) => Promise.all(ks.filter((k) => /^kinan-v\d+$/.test(k) && k !== CACHE).map((k) => caches.delete(k)))).then(() => self.clients.claim())); });
+function cacheable(r) {
+  return r.ok && r.type === 'basic' && r.status === 200 && !r.redirected &&
+    !/private|no-store/i.test(r.headers.get('Cache-Control') || '');
+}
 self.addEventListener('fetch', (e) => {
   const u = new URL(e.request.url);
   if (e.request.method !== 'GET' || u.origin !== location.origin) return;
@@ -20,8 +24,7 @@ self.addEventListener('fetch', (e) => {
   if (u.pathname.startsWith('/assets/') && !/\.(pdf)$/.test(u.pathname)) {
     const network = fetch(e.request);
     e.waitUntil(network.then(async response => {
-      if (response.status !== 200 || response.type !== 'basic' || response.redirected ||
-          /private|no-store/i.test(response.headers.get('Cache-Control') || '')) return;
+      if (!cacheable(response)) return;
       const copy = response.clone();
       await (await caches.open(CACHE)).put(e.request, copy);
     }).catch(() => {}));

@@ -173,7 +173,7 @@
     'Sign in': 'تسجيل الدخول', 'Sign out': 'تسجيل الخروج', 'Signed out': 'تم تسجيل الخروج', 'Signed in': 'تم تسجيل الدخول', 'Create account': 'إنشاء حساب', 'Continue with Google': 'المتابعة باستخدام Google', 'or with email': 'أو بالبريد الإلكتروني',
     'Forgot your password?': 'نسيت كلمة المرور؟', 'Sign in to Kinan': 'تسجيل الدخول إلى Kinan', 'Create your Kinan account': 'أنشئ حسابك في Kinan', 'Welcome to Kinan': 'أهلاً بك في Kinan',
     'At least 8 characters. By creating an account you agree to the': '8 أحرف على الأقل. بإنشاء الحساب فإنك توافق على', 'Terms of Service': 'شروط الخدمة', 'and': 'و', 'Privacy Policy': 'سياسة الخصوصية',
-    'Download Kinan Admin': 'تنزيل تطبيق إدارة كينان', 'App installed': 'تم تثبيت التطبيق', 'Download Kinan Warehouse': 'تنزيل تطبيق مستودع كينان', 'Open Kinan Warehouse': 'فتح تطبيق مستودع كينان',
+    'Download Kinan Admin': 'تنزيل تطبيق إدارة Kinan', 'App installed': 'تم تثبيت التطبيق', 'Download Kinan Warehouse': 'تنزيل تطبيق مستودع Kinan', 'Open Kinan Warehouse': 'فتح تطبيق مستودع Kinan',
     'Install': 'تثبيت', 'Install app': 'تثبيت التطبيق', 'Add to Home Screen': 'إضافة إلى الشاشة الرئيسية', 'Add to Home screen': 'إضافة إلى الشاشة الرئيسية',
     // ---- shop: home & browse ----
     'Products from China’s biggest marketplace, shipped to your door.': 'منتجات من أكبر سوق في الصين، تصلك حتى باب بيتك.',
