@@ -143,18 +143,22 @@ async function fetchProduct(productId, shipTo = 'GB') {
 
 const suggested = (cost, markupPct) => money(Math.max(0.5, cost * (1 + Number(markupPct ?? 30) / 100)));
 
+const withPrices = (seller, p, source_link) => ({ ...p, source_link, skus: p.skus.map((s) => ({ ...s, suggested_price: suggested(s.cost_sale, seller.default_markup_pct) })) });
+
 async function preview(seller, link) {
   if (!apiReady()) throw httpError(503, 'AliExpress import is not switched on yet — add the product manually');
   const id = await resolveProductId(link);
   if (!id) throw httpError(400, 'Paste an AliExpress product link (from the app’s Share button or the …/item/1005….html address)');
   const p = await fetchProduct(id);
-  return { ...p, source_link: productIdFromLink(link) ? String(link).trim().slice(0, 500) : `https://www.aliexpress.com/item/${id}.html`, skus: p.skus.map((s) => ({ ...s, suggested_price: suggested(s.cost_sale, seller.default_markup_pct) })) };
+  return withPrices(seller, p, productIdFromLink(link) ? String(link).trim().slice(0, 500) : `https://www.aliexpress.com/item/${id}.html`);
 }
 
 /** Import (or re-import) an AliExpress product via the API with the seller's prices. */
-async function publish(seller, { link, prices = {}, title, description, category, keywords } = {}) {
+async function publish(seller, { link, prices = {}, title, description, category, keywords } = {}, { product } = {}) {
   if (seller.status !== 'active') throw httpError(403, 'Seller account is awaiting admin approval');
-  const p = await preview(seller, link);
+  // `product`: details the catalogue builder read a moment ago, so they are not asked for twice. A separate argument on
+  // purpose: the first one is a seller's request body, which must never supply its own costs or photos.
+  const p = product ? withPrices(seller, product, `https://www.aliexpress.com/item/${product.ae_product_id}.html`) : await preview(seller, link);
   const existing = db.listings.find((l) => l.seller_id === seller.id && l.source === 'aliexpress' && l.ae_product_id === p.ae_product_id);
   const skus = p.skus.map((s) => {
     const price = prices[s.mp_sku_id] !== undefined ? money(prices[s.mp_sku_id]) : s.suggested_price;

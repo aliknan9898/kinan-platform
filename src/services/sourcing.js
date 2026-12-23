@@ -118,6 +118,42 @@ const DEPARTMENTS = {
   gaming: { en: 'Gaming & Accessories', ar: 'الألعاب الإلكترونية وإكسسواراتها', emoji: '🎮', category: 'electronics', groups: {
     setup: { en: 'Gaming setup', ar: 'تجهيزات اللعب', keywords: ['controller stand', 'headset stand', 'rgb mouse pad', 'gaming mouse', 'mechanical keyboard'] },
     console: { en: 'Console accessories', ar: 'إكسسوارات الأجهزة', keywords: ['controller charging dock', 'thumb grips', 'switch case', 'controller skin', 'cooling fan for console'] }
+  } },
+  // Specialised departments (Dec 2026), each with its own shop (services/brandShops.js)
+  motorcycle: { en: 'Motorcycle Parts & Gear', ar: 'قطع غيار ومعدات الدراجات النارية', emoji: '🏍️', category: 'car', groups: {
+    parts: { en: 'Spare parts', ar: 'قطع الغيار', keywords: ['motorcycle brake pads', 'motorcycle clutch lever', 'motorcycle air filter', 'motorcycle chain sprocket', 'motorcycle carburetor', 'motorcycle spark plug'] },
+    'moto-lights': { en: 'Lights & mirrors', ar: 'الإضاءة والمرايا', keywords: ['motorcycle led headlight', 'motorcycle turn signal', 'motorcycle mirror', 'motorcycle tail light'] },
+    gear: { en: 'Riding gear', ar: 'ملابس ومعدات الركوب', keywords: ['motorcycle gloves', 'motorcycle goggles', 'motorcycle balaclava', 'motorcycle knee pads'] },
+    accessories: { en: 'Accessories', ar: 'الإكسسوارات', keywords: ['motorcycle phone mount', 'motorcycle cover', 'motorcycle handlebar grips', 'motorcycle luggage bag'] }
+  } },
+  'auto-parts': { en: 'Car Spare Parts', ar: 'قطع غيار السيارات', emoji: '⚙️', category: 'car', groups: {
+    replacement: { en: 'Replacement parts', ar: 'قطع بديلة', keywords: ['car wiper blades', 'cabin air filter', 'car door handle', 'ignition coil', 'car window switch', 'oxygen sensor'] },
+    'car-lights': { en: 'Car lights', ar: 'إضاءة السيارة', keywords: ['h7 led bulb', 'car led interior light', 'led fog light car', 'car tail light'] },
+    diagnostics: { en: 'Diagnostics & repair', ar: 'الفحص والإصلاح', keywords: ['obd2 scanner', 'car trim removal tool', 'tire repair kit', 'jump starter cable'] }
+  } },
+  bikes: { en: 'Bicycle Parts & Accessories', ar: 'قطع وإكسسوارات الدراجات الهوائية', emoji: '🚲', category: 'sports', groups: {
+    parts: { en: 'Bike parts', ar: 'قطع الدراجة', keywords: ['bike pedals', 'bike saddle', 'bike chain', 'bike brake pads', 'bicycle derailleur', 'bike handlebar grips'] },
+    accessories: { en: 'Bike accessories', ar: 'إكسسوارات الدراجة', keywords: ['bike pump', 'bike saddle bag', 'bike bottle cage', 'bike repair tool kit', 'cycling glasses'] }
+  } },
+  fishing: { en: 'Fishing Tackle', ar: 'مستلزمات الصيد البحري', emoji: '🎣', category: 'sports', groups: {
+    tackle: { en: 'Lures & tackle', ar: 'الطُعم والأدوات', keywords: ['fishing lure set', 'fishing hooks', 'fishing line', 'fishing reel', 'telescopic fishing rod'] },
+    accessories: { en: 'Boxes & accessories', ar: 'الصناديق والإكسسوارات', keywords: ['fishing tackle box', 'fishing pliers', 'fishing net', 'fishing bag', 'fishing bite alarm'] }
+  } },
+  music: { en: 'Musical Instruments', ar: 'الآلات الموسيقية', emoji: '🎸', category: 'other', groups: {
+    instruments: { en: 'Instruments', ar: 'الآلات', keywords: ['kalimba', 'ukulele', 'harmonica', 'electronic drum pad', 'melodica'] },
+    accessories: { en: 'Instrument accessories', ar: 'إكسسوارات الآلات', keywords: ['guitar strings', 'guitar capo', 'guitar tuner', 'guitar strap', 'music stand', 'guitar picks'] }
+  } },
+  'home-security': { en: 'Home Security', ar: 'أمن المنزل', emoji: '🛡️', category: 'electronics', groups: {
+    cameras: { en: 'Cameras & doorbells', ar: 'الكاميرات والأجراس', keywords: ['outdoor security camera', 'wireless doorbell', 'baby monitor camera', 'solar security camera'] },
+    alarms: { en: 'Alarms & locks', ar: 'الإنذارات والأقفال', keywords: ['door window alarm', 'smart door lock', 'fingerprint padlock', 'motion sensor alarm', 'key lock box'] }
+  } },
+  appliances: { en: 'Small Appliances', ar: 'الأجهزة المنزلية الصغيرة', emoji: '🔌', category: 'home', groups: {
+    kitchen: { en: 'Kitchen appliances', ar: 'أجهزة المطبخ', keywords: ['portable blender', 'milk frother', 'electric kettle', 'coffee grinder', 'electric food chopper', 'egg cooker'] },
+    home: { en: 'Home appliances', ar: 'أجهزة المنزل', keywords: ['handheld vacuum cleaner', 'garment steamer', 'desk fan', 'mini dehumidifier', 'fabric shaver'] }
+  } },
+  hardware: { en: 'Electrical & Bathroom Hardware', ar: 'مستلزمات الكهرباء والحمامات', emoji: '🚿', category: 'home', groups: {
+    electrical: { en: 'Switches & electrical', ar: 'المفاتيح والكهرباء', keywords: ['touch light switch', 'wire connector', 'smart light switch', 'cable clips', 'power strip'] },
+    bathroom: { en: 'Bathroom & taps', ar: 'الحمّام والحنفيات', keywords: ['shower head', 'kitchen faucet', 'towel rack', 'faucet extender', 'shower shelf', 'toilet brush'] }
   } }
 };
 const EUROPE = ['DE', 'FR', 'ES', 'IT', 'PL', 'CZ', 'NL', 'GB'];
@@ -140,8 +176,7 @@ function deliveryLimit(value, min, updated) {
 /** Owner's rule (23 Nov 2026): demand of at least 99 (CJ: shops listing the product; AliExpress: orders). */
 const MIN_DEMAND = 99;
 
-function prefs() {
-  const p = state().prefs || {};
+function prefs(p = state().prefs || {}) {
   const deps = list(p.departments).filter((d) => DEPARTMENTS[d]);
   return {
     batch: Math.min(1000, Math.max(1, Math.floor(Number(p.batch) || 100))),
@@ -205,15 +240,17 @@ function queue(p, { cj = false } = {}) {
 
 // ---------------- finding & checking ----------------
 
-async function candidatesFor(cjc, item, p, have, tried, screened) {
-  const out = [];
+const CJ_MAX_PAGE = 25; // 40 products a page
+async function candidatesFor(cjc, item, p, have, tried, screened, pages = {}) {
+  const out = []; const page = Math.min(CJ_MAX_PAGE, Math.max(1, Number(pages[item.kw]) || 1)); let seen = 0;
   for (const verified of [1, 0]) {
     for (const cc of p.warehouses) {
       if (out.length >= p.per_keyword * 3) break;
       let d;
-      try { d = await cjc.call('GET', '/product/listV2', { query: { keyWord: item.kw, countryCode: cc, page: 1, size: 40, orderBy: 1, sort: 'desc', verifiedWarehouse: verified ? 1 : undefined, startSellPrice: p.min_cost || undefined, endSellPrice: p.max_cost, startWarehouseInventory: p.min_stock } }); }
+      try { d = await cjc.call('GET', '/product/listV2', { query: { keyWord: item.kw, countryCode: cc, page, size: 40, orderBy: 1, sort: 'desc', verifiedWarehouse: verified ? 1 : undefined, startSellPrice: p.min_cost || undefined, endSellPrice: p.max_cost, startWarehouseInventory: p.min_stock } }); }
       catch (e) { if (busyError(e)) throw e; continue; }
       for (const x of list(d?.content).flatMap((c) => list(c.productList))) {
+        seen++;
         const pid = String(x.id || x.pid || ''); const title = x.nameEn || x.productNameEn || '';
         const cost = Number(String(x.sellPrice ?? '').split(/[-–]/)[0]); const listed = Number(x.listedNum) || 0;
         if (!pid || have.has(pid) || tried.has(pid) || out.some((o) => o.pid === pid)) continue;
@@ -228,6 +265,9 @@ async function candidatesFor(cjc, item, p, have, tried, screened) {
     }
     if (out.length >= p.per_keyword) break; // CJ-verified stock was enough
   }
+  // Everything new on this page is taken in this pass: read the next page next time (back to the first after the last one)
+  if (!seen || page >= CJ_MAX_PAGE) delete pages[item.kw];
+  else if (out.length <= p.per_keyword) pages[item.kw] = page + 1;
   return out.sort((a, b) => b.listed - a.listed);
 }
 
@@ -358,9 +398,11 @@ async function run(opts = {}, by = 'admin') {
   const q = queue(p, { cj: true });
   const cursorKey = photosOnly ? 'photos_cursor' : 'cursor';
   let cursor = Number(s0[cursorKey]) || 0;
+  const pages = { ...(s0.kw_pages || {}) };
   const added = [];
   const rejected = [];
   const screened = new Map();
+  const live = require('./importEvents');
   const st = { running: true, started_at: now(), by, target, photos_only: photosOnly, added: 0, checked: 0, skipped: 0, reasons: {}, by_dept: {}, error: null, last: [] };
   // cost of this run: CJ API calls (background budget) and AI reviews, reported per product added
   const calls0 = Number(cjc.usage().total_calls) || 0; st.ai_reviews = 0;
@@ -370,9 +412,11 @@ async function run(opts = {}, by = 'admin') {
     st.reasons[why] = (st.reasons[why] || 0) + 1;
     tried.add(c.pid);
     rejected.push({ pid: c.pid, title, reason: why });
+    live.emit('CJ', 'rejected', { title, reason: why, item: c.pid });
   };
-  const persist = () => save((x) => ({ ...x, run: { ...st }, [cursorKey]: cursor, [triedKey]: [...tried].slice(-30000), [rulesKey]: rules, day: today(), day_added: (x.day === today() ? x.day_added || 0 : 0) }));
+  const persist = () => save((x) => ({ ...x, run: { ...st }, kw_pages: pages, [cursorKey]: cursor, [triedKey]: [...tried].slice(-30000), [rulesKey]: rules, day: today(), day_added: (x.day === today() ? x.day_added || 0 : 0) }));
   save({ run: st });
+  live.emit('CJ', 'started', { count: target });
   console.log(`[sourcing] started — up to ${target} products, ${p.departments.length} departments, warehouses ${p.warehouses.join(',')}`);
   let busy = 0; let passes = 0; let drySearches = 0;
   const pause = (e) => {
@@ -382,17 +426,21 @@ async function run(opts = {}, by = 'admin') {
     stopAsked = true;
     cursor = (cursor - 1 + q.length) % q.length;
   };
+  const memoryFull = () => { st.error = 'Paused: the server memory is almost full. Continues when memory is free.'; stopAsked = true; live.emit('CJ', 'paused', { reason: st.error }); };
   try {
+    if (await require('./importGuard').full()) memoryFull();
     while (st.added < target && !stopAsked && passes < q.length) {
       const before = st.added;
       const item = q[cursor % q.length]; cursor = (cursor + 1) % q.length; passes++;
       let cands;
-      try { cands = await candidatesFor(cjc, item, p, have, tried, screened); busy = 0; }
+      try { cands = await candidatesFor(cjc, item, p, have, tried, screened, pages); busy = 0; }
       catch (e) { if (busyError(e)) { pause(e); break; } continue; }
+      live.emit('CJ', 'search', { title: item.kw, dept: item.dept, count: cands.length });
       let took = 0;
       for (const c of cands) {
         if (st.added >= target || took >= p.per_keyword || stopAsked) break;
         have.add(c.pid); st.checked++; st.current = c.title || c.pid;
+        live.emit('CJ', 'checked', { title: st.current, item: c.pid, dept: item.dept, cost: c.cost });
         const euCountry = c.from === 'DE' ? 'FR' : 'DE';
         let l; let eu; let gb; let photos;
         let photoReviewError = false;
@@ -470,8 +518,10 @@ async function run(opts = {}, by = 'admin') {
           quality: d && !d.error ? Number(d.quality) || null : null, eu: eu?.days, gb: gb?.days,
           cost: c.cost, price: Math.min(...list(saved.skus).map((sku) => Number(sku.price) || Infinity)),
         });
+        live.emit('CJ', saved.status === 'active' ? 'added' : 'staged', { title: saved.title, id: l.id, dept, cost: c.cost, price: added.at(-1).price });
         save((x) => ({ ...x, day: today(), day_added: (x.day === today() ? x.day_added || 0 : 0) + 1 }));
         persist();
+        if (await require('./importGuard').full()) { memoryFull(); break; }
       }
       persist();
       drySearches = st.added === before ? drySearches + 1 : 0;
@@ -488,6 +538,7 @@ async function run(opts = {}, by = 'admin') {
     running = false; st.running = false; st.done_at = now(); st.stopped = stopAsked && !st.retry_at ? true : undefined;
     persist();
     activeRun = null;
+    live.emit('CJ', 'finished', { count: st.added, note: st.error });
   }
   console.log(`[sourcing] done: added ${st.added}, checked ${st.checked}, skipped ${st.skipped} · CJ calls ${st.cj_calls ?? '?'} (${st.cj_calls_per_added ?? '—'} per product added) · AI reviews ${st.ai_reviews} ${JSON.stringify(st.reasons)}${st.error ? ` — ${st.error}` : ''}`);
   const allRejected = [...screened.values(), ...rejected];
@@ -534,6 +585,12 @@ function status() {
     departments: Object.entries(DEPARTMENTS).map(([id, d]) => ({ id, en: d.en, ar: d.ar, emoji: d.emoji, on: p.departments.includes(id), keywords: Object.values(d.groups).reduce((a, g) => a + g.keywords.length, 0), groups: Object.entries(d.groups).map(([gid, g]) => ({ id: gid, en: g.en })), ...per[id] })),
     cj: require('../cj/client').enabled(), ai: require('./ai').enabled()
   };
+}
+
+/** The run and today's count alone, without copying the state (its lists of tried products are long): for the live screen. */
+function brief() {
+  const s = db.settings.peek((x) => x.id === SID)[0] || {};
+  return { running, run: activeRun || (s.run ? { ...s.run, running: false } : null), today: s.day === today() ? s.day_added || 0 : 0, per_day: prefs(s.prefs || {}).per_day };
 }
 
 /** Departments with live products, for the shop (like the Christmas collection). */
@@ -610,4 +667,4 @@ function publicDepartments() {
 
 /** The owner's Telegram: every product added in this run (name, department, AI score, delivery, cost → price,
  *  keywords, link), why the others were skipped, and the CJ points left. Split into messages Telegram accepts. */
-module.exports = { deliveryLimit, MAX_DELIVERY_DAYS, MIN_DEMAND, reviewRejection, delivery, applyPhotos, SCHEMA, reclassify, ruleFor, DEPARTMENTS, prefs, savePrefs, status, start, stop, run, tick, publicDepartments, queue, curate, _running: () => running };
+module.exports = { NOT_FOR_US, brief, deliveryLimit, MAX_DELIVERY_DAYS, MIN_DEMAND, reviewRejection, delivery, applyPhotos, SCHEMA, reclassify, ruleFor, DEPARTMENTS, prefs, savePrefs, status, start, stop, run, tick, publicDepartments, queue, curate, _running: () => running };

@@ -599,7 +599,7 @@ function saveAutoPrefs(b = {}) {
   const p = autoPrefs();
   const doc = {
     enabled: b.enabled === undefined ? p.enabled : Boolean(b.enabled),
-    count: b.count === undefined ? p.count : Math.min(200, Math.max(1, Math.floor(Number(b.count) || 30))),
+    count: b.count === undefined ? p.count : Math.min(1000, Math.max(1, Math.floor(Number(b.count) || 30))),
     max_cost: b.max_cost === undefined ? p.max_cost : Math.min(500, Math.max(1, Number(b.max_cost) || 40)),
     min_stock: b.min_stock === undefined ? p.min_stock : Math.min(10000, Math.max(0, Math.floor(Number(b.min_stock) || 0))),
     every_days: b.every_days === undefined ? p.every_days : Math.min(60, Math.max(1, Math.floor(Number(b.every_days) || 7)))
@@ -636,14 +636,17 @@ async function importBestSellers(opts = {}, by = 'auto') {
   if (autoState().running && now() - (autoState().started_at || 0) < 3 * 3600e3) return autoState();
   const p = { ...autoPrefs(), ...opts };
   const kinan = require('./buyforme').systemSeller();
-  const have = new Set(db.listings.all((l) => l.source === 'cj').map((l) => l.cj_pid));
+  const have = new Set(db.listings.peek((l) => l.source === 'cj').map((l) => l.cj_pid));
   const st = { running: true, started_at: now(), by, target: p.count, added: 0, skipped: 0, checked: 0, error: null, added_titles: [] };
   const added = []; const rejected = [];
-  const reject = (pid, title, reason) => { st.skipped++; rejected.push({ pid, title, reason }); };
+  const live = require('./importEvents'); const guard = require('./importGuard');
+  const reject = (pid, title, reason) => { st.skipped++; rejected.push({ pid, title, reason }); live.emit('CJ best sellers', 'rejected', { title, reason, item: pid }); };
   activeImport = st;
   setState(st);
   try {
-    for (let page = 1; page <= 15 && st.added < p.count; page++) {
+    live.emit('CJ best sellers', 'started', { count: p.count });
+    for (let page = 1; page <= Math.max(15, Math.ceil(p.count / 10)) && st.added < p.count; page++) {
+      if (await guard.full()) { st.error = 'Paused: the server memory is almost full. Continues when memory is free.'; live.emit('CJ best sellers', 'paused', { reason: st.error }); break; }
       const d = await cj.call('GET', '/product/listV2', { query: { page, size: 50, productFlag: 0, orderBy: 1, sort: 'desc', endSellPrice: p.max_cost, startWarehouseInventory: p.min_stock || undefined } });
       const items = list(d?.content).flatMap((c) => list(c.productList));
       if (!items.length) break;
@@ -654,6 +657,7 @@ async function importBestSellers(opts = {}, by = 'auto') {
         st.current = title || pid;
         const cost = Number(String(x.sellPrice ?? '').split(/[-–]/)[0]);
         if (!pid || have.has(pid)) { st.skipped++; continue; }
+        live.emit('CJ best sellers', 'checked', { title: st.current, item: pid, cost });
         const reason = BLOCK.test(title) ? 'not suitable' : !(cost > 0) || cost > p.max_cost ? 'price outside range' : !(x.bigImage || x.productImage) ? 'no product image' : null;
         if (reason) { reject(pid, title, reason); continue; }
         have.add(pid);
@@ -663,6 +667,7 @@ async function importBestSellers(opts = {}, by = 'auto') {
           db.listings.update(l.id, { cj_auto: true, cj_listed: Number(x.listedNum) || null, auto_added_at: now() });
           added.push({ id: l.id, pid, title: l.title, status: l.status, from: l.cj_from, cost, price: Math.min(...l.skus.map((sku) => Number(sku.price) || Infinity)) });
           st.added++; st.added_titles = [...st.added_titles, l.title].slice(-50);
+          live.emit('CJ best sellers', l.status === 'active' ? 'added' : 'staged', { title: l.title, id: l.id, cost, price: added.at(-1).price });
         } catch (e) { reject(pid, title, e.message); st.last_item_error = e.message; }
         setState({ ...st });
       }
@@ -670,6 +675,7 @@ async function importBestSellers(opts = {}, by = 'auto') {
   } catch (e) { st.error = e.message; }
   st.running = false; activeImport = null; st.done_at = now();
   setState({ ...st });
+  live.emit('CJ best sellers', 'finished', { count: st.added, note: st.error });
   console.log(`[cj] best sellers: added ${st.added}, skipped ${st.skipped}${st.error ? ` — ${st.error}` : ''}`);
   require('./importDigest').record('CJ best sellers', st, added, rejected);
   return st;

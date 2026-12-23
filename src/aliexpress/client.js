@@ -55,17 +55,44 @@ async function post(url, params) {
 }
 
 /** Business API call (method-style). */
-// AliExpress bans an app that calls too often ("Api access frequency exceeds the limit"): space all calls out and retry once
-const GAP_MS = () => Number(process.env.ALIEXPRESS_MIN_GAP_MS ?? (process.env.NODE_TEST_CONTEXT ? 0 : 1200));
-let chain = Promise.resolve(); let last = 0;
-function paced(fn) {
-  const run = chain.then(async () => { const w = GAP_MS() - (Date.now() - last); if (w > 0) await new Promise((r) => setTimeout(r, w)); last = Date.now(); return fn(); });
-  chain = run.catch(() => {});
-  return run;
+// AliExpress bans an app that calls too often ("Api access frequency exceeds the limit"), and does not publish the limit.
+// Calls *start* a gap apart and up to MAX_OPEN wait for their answers together (a slow answer no longer blocks the next
+// call). The gap narrows slowly while AliExpress accepts the calls and doubles at the first refusal.
+//   ALIEXPRESS_MIN_GAP_MS   gap at start-up (default 1200)
+//   ALIEXPRESS_FAST_GAP_MS  the shortest gap it may reach (default 400)
+const START_GAP = () => Number(process.env.ALIEXPRESS_MIN_GAP_MS ?? (process.env.NODE_TEST_CONTEXT ? 0 : 1200));
+const FAST_GAP = () => Math.min(START_GAP(), Number(process.env.ALIEXPRESS_FAST_GAP_MS ?? 400));
+const MAX_GAP = 10000; const MAX_OPEN = 6; const STEP_AFTER = 10;
+let gap = null; let last = 0; let open = 0; let good = 0; let refused = 0; let calls = 0; let timer = null;
+// people first: orders and product look-ups go before background imports (same rule as src/cj/client.js)
+const queues = { hi: [], lo: [] };
+const currentGap = () => gap ?? START_GAP();
+function pump() {
+  if (timer || open >= MAX_OPEN || !(queues.hi.length || queues.lo.length)) return;
+  const wait = currentGap() - (Date.now() - last);
+  if (wait > 0) { timer = setTimeout(() => { timer = null; pump(); }, wait); return; }
+  const job = queues.hi.shift() || queues.lo.shift();
+  last = Date.now(); open++; calls++;
+  Promise.resolve().then(job.fn).then(job.resolve, job.reject).finally(() => { open--; pump(); });
+  pump();
 }
+function paced(fn) {
+  const background = require('../cj/client').isBackground();
+  return new Promise((resolve, reject) => { queues[background ? 'lo' : 'hi'].push({ fn, resolve, reject }); pump(); });
+}
+function accepted() {
+  if (++good % STEP_AFTER === 0) gap = Math.max(FAST_GAP(), currentGap() * 0.8);
+}
+function tooFast() {
+  // several calls in flight are refused together: that is one refusal, not several
+  if (Date.now() - refused > 3000) gap = Math.min(MAX_GAP, Math.max(currentGap(), FAST_GAP(), 1) * 2);
+  refused = Date.now(); good = 0;
+}
+const pace = () => ({ gap_ms: Math.round(currentGap()), open, waiting: queues.hi.length + queues.lo.length, calls, last_refusal: refused || null });
 async function call(method, params = {}, accessToken) {
-  try { return await paced(() => call1(method, params, accessToken)); } catch (e) {
+  try { const r = await paced(() => call1(method, params, accessToken)); accepted(); return r; } catch (e) {
     if (!/frequency|exceeds the limit|SEARCH_ERROR/i.test(e.message)) throw e;
+    if (!/SEARCH_ERROR/i.test(e.message)) tooFast();
     await new Promise((r) => setTimeout(r, process.env.NODE_TEST_CONTEXT ? 0 : 3000));
     return paced(() => call1(method, params, accessToken));
   }
@@ -87,4 +114,4 @@ async function system(path, params = {}) {
   return post(`${config.aliexpress.apiUrl}/rest${path}`, all);
 }
 
-module.exports = { _unwrap: unwrap, API, call, system, sign, enabled, AliExpressError };
+module.exports = { pace, _resetPace() { gap = null; good = 0; refused = 0; last = 0; }, _unwrap: unwrap, API, call, system, sign, enabled, AliExpressError };

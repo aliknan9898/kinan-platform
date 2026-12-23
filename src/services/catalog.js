@@ -254,7 +254,13 @@ async function resync(listingId) {
   }
 }
 
+let resyncing = false; // with a large catalogue one pass can take longer than the hour between two
 async function resyncStale(maxAgeMs = 6 * 3600e3) {
+  if (resyncing) return;
+  resyncing = true;
+  try { await resyncDue(maxAgeMs); } finally { resyncing = false; }
+}
+async function resyncDue(maxAgeMs) {
   const due = db.listings.peek((x) => !['manual', 'cj', 'banggood'].includes(x.source) && ['active', 'pending_review'].includes(x.status) && Date.now() - Math.max(x.last_synced_at || 0, x.sync_tried_at || 0) > maxAgeMs).map((x) => x.id);
   for (const id of due) {
     await resync(id);
