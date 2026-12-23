@@ -290,6 +290,9 @@ class ShipLocalizationsEn extends ShipLocalizations {
   String get signOut => 'Sign out';
 
   @override
+  String get account => 'Account';
+
+  @override
   String get settings => 'Settings';
 
   @override

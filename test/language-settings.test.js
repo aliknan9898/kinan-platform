@@ -33,7 +33,8 @@ test('no page has a language switch outside Settings', () => {
   // The choices appear only in a settings screen or window
   const pickers = files.filter((f) => !f.endsWith('i18n.js') && /KinanLang\.(picker|folded)\(|KinanSettings\.picker\(/.test(read(f)));
   assert.deepEqual(pickers.sort(), ['admin.html', 'assets/route-account.js', 'seller.html']); // shop Settings lives in the lazily loaded account route
-  for (const f of ['warehouse.html', 'partners.html', 'assets/ship.js']) assert.match(read(f), /KinanSettings\.button\(/, f);
+  for (const f of ['warehouse.html', 'partners.html']) assert.match(read(f), /KinanSettings\.button\(/, f);
+  assert.match(read('assets/ship-account.js'), /data-app-settings/, 'Kinan Ship: Settings is inside the account menu');
 });
 
 test('every staff role can open Admin → Settings', () => {

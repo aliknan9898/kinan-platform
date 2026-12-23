@@ -200,12 +200,13 @@ void main() {
     await tester.pageBack();
     await tester.pumpAndSettle();
 
-    await _tap(tester, const Key('home.settings'));
-    expect(find.byKey(const Key('settings.avatar')), findsOneWidget);
+    expect(find.byIcon(Icons.settings_outlined), findsNothing, reason: 'settings live in Account');
+    await _tap(tester, const Key('home.account'));
+    expect(find.byKey(const Key('account.avatar')), findsOneWidget);
     await tester.tap(find.text('العربية'));
     await tester.pumpAndSettle();
     expect(app.container.read(appLanguageProvider), 'ar');
-    await _tap(tester, const Key('settings.signout'));
+    await _tap(tester, const Key('account.signout'));
     expect(app.saved.items, isEmpty);
     expect(await app.tokens.read(), isNull);
     expect(app.preferences.values['kinan_lang'], 'ar');

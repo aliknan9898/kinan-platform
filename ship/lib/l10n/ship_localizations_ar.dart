@@ -304,6 +304,9 @@ class ShipLocalizationsAr extends ShipLocalizations {
   String get signOut => 'تسجيل الخروج';
 
   @override
+  String get account => 'حسابي';
+
+  @override
   String get settings => 'الإعدادات';
 
   @override
