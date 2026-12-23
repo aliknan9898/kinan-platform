@@ -94,7 +94,7 @@ async function paintCode(note = '') {
   const head = `<div><div class="muted small">${t(d.waiting ? 'On an order waiting for payment' : d.code ? 'It is applied by itself at checkout.' : 'Paste your code here. It is applied by itself at checkout.')}</div></div>`;
   el.innerHTML = d.code ? `<div class="row between">${head}<button type="button" class="btn sm quiet" id="mycodedel">${t('Remove')}</button></div>
       <div class="row" style="gap:8px"><b><bdi dir="ltr" translate="no">${esc(d.code)}</bdi></b>${d.label ? `<span class="pill ok">${esc(t(d.label))}</span>` : ''}</div><div class="small" role="status">${note}</div>`
-    : `${head}<form class="row" id="mycodef" style="gap:8px;flex-wrap:nowrap"><input name="code" required dir="ltr" maxlength="40" placeholder="KINAN50-XXXXXX" aria-label="${t('Discount code')}" autocomplete="off" style="flex:1;min-width:0;text-transform:uppercase"><button class="btn">${t('Add')}</button></form><div class="small" id="mycodem" role="alert"></div>`;
+    : `${head}<form class="row" id="mycodef" style="gap:8px;flex-wrap:nowrap"><input name="code" required dir="ltr" maxlength="40" placeholder="KINAN50XXXXXX" aria-label="${t('Discount code')}" autocomplete="off" style="flex:1;min-width:0;text-transform:uppercase"><button class="btn">${t('Add')}</button></form><div class="small" id="mycodem" role="alert"></div>`;
   const f = $('#mycodef'); const del = $('#mycodedel');
   if (f) {
     let timer = 0; // as soon as a code is pasted: available or not

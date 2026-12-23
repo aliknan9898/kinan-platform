@@ -15,12 +15,25 @@ const push = require('./push');
 const sellerUser = (sellerId) => db.sellers.get(sellerId)?.user_id;
 const money = (n, cur) => { try { return Number(n).toLocaleString('en-US', { style: 'currency', currency: String(cur || config.currency).toUpperCase() }); } catch { return `${n} ${cur}`; } };
 
+/** The buyer's order for Gmail: "View order" and "Order placed" in the inbox list. Prices as charged; no address. */
+function orderMarkup(o, paid) {
+  const priceCurrency = String(paid.currency).toUpperCase(); const url = `${base()}/#/orders/${o.id}`;
+  return {
+    '@type': 'Order', orderNumber: ref(o), orderStatus: 'http://schema.org/OrderProcessing', orderDate: new Date(o.paid_at || o.created_at || Date.now()).toISOString(),
+    merchant: { '@type': 'Organization', name: 'Kinan' }, price: Number(paid.amount).toFixed(2), priceCurrency,
+    acceptedOffer: o.lines.map((l) => ({ '@type': 'Offer', itemOffered: { '@type': 'Product', name: l.title }, price: (l.price * (Number(paid.rate) || 1)).toFixed(2), priceCurrency, eligibleQuantity: { '@type': 'QuantitativeValue', value: l.qty } })),
+    url, potentialAction: { '@type': 'ViewAction', url }
+  };
+}
+/** The seller's sale: only a "View order" button. Not an Order, which Gmail would list among the seller's own purchases. */
+const saleMarkup = (name, description) => ({ '@type': 'EmailMessage', description, potentialAction: { '@type': 'ViewAction', name, target: `${base()}/seller#/orders`, url: `${base()}/seller#/orders` } });
+
 function orderPaid(o) {
   const paid = require('./payments/stripe').chargeOf(o); const total = money(paid.amount, paid.currency);
   // The invoice (PDF with the Kinan logo) goes with the confirmation
   let attachments; try { const f = require('./services/ops').invoicePdf(o); attachments = [{ name: f.name, content: f.body.toString('base64') }]; } catch (e) { console.error('[invoice] pdf', e.message); }
   const items = `${o.lines.map((l) => l.title).slice(0, 4).join('، ')}${o.lines.length > 4 ? '…' : ''}`;
-  fire(mailer.send({ to: emailOf(o.buyer_id), key: `paid:${o.id}`, kind: 'order', stamp: 'shop', subject: `Order ${ref(o)} confirmed`, title: 'Thank you — your order is confirmed',
+  fire(mailer.send({ to: emailOf(o.buyer_id), key: `paid:${o.id}`, kind: 'order', stamp: 'shop', markup: orderMarkup(o, paid), subject: `Order ${ref(o)} confirmed`, title: 'Thank you — your order is confirmed',
     ar: { subject: `تم تأكيد طلبك ${ref(o)} ✅`, title: 'شكراً لك، تم تأكيد طلبك', lines: [`استلمنا دفعتك بقيمة ${total}.`, `${o.lines.reduce((a, l) => a + l.qty, 0)} قطعة: ${items}.`, ...(attachments ? ['فاتورتك مرفقة بهذه الرسالة بصيغة PDF.'] : []), 'سنراسلك مجدداً عند شحن الطلب مع رقم التتبع.'], button: { text: 'عرض طلبك', url: `${base()}/#/orders/${o.id}` } },
     lines: [`We received your payment of ${total}.`, `${o.lines.reduce((a, l) => a + l.qty, 0)} item(s): ${o.lines.map((l) => l.title).slice(0, 4).join(', ')}${o.lines.length > 4 ? '…' : ''}.`, ...(attachments ? ['Your invoice is attached to this email as a PDF.'] : []), 'We will email you again when it ships, with a tracking number.'],
     button: { text: 'View your order', url: `${base()}/#/orders/${o.id}` }, attachments }));
@@ -30,9 +43,9 @@ function orderPaid(o) {
   for (const sellerId of new Set(o.lines.map((l) => l.seller_id))) {
     const lines = o.lines.filter((l) => l.seller_id === sellerId); const n = lines.reduce((a, l) => a + l.qty, 0);
     push.toUser(sellerUser(sellerId), { title: 'New order', body: `Order ${ref(o)}: ${n} item(s)`, url: '/seller#/orders', tag: `s-${o.id}`, ar: { title: 'طلب جديد 🛍️', body: `الطلب ${ref(o)}: ${n} قطعة` } });
-    fire(mailer.send({ to: sellerEmail(sellerId), key: `sale:${o.id}:${sellerId}`, kind: 'sale', subject: `New order ${ref(o)} — ${lines.reduce((a, l) => a + l.qty, 0)} item(s)`, title: 'You have a new order',
+    fire(mailer.send({ to: sellerEmail(sellerId), key: `sale:${o.id}:${sellerId}`, kind: 'sale', markup: saleMarkup('View order', `New order ${ref(o)}`), subject: `New order ${ref(o)} — ${lines.reduce((a, l) => a + l.qty, 0)} item(s)`, title: 'You have a new order',
       lines: [...lines.map((l) => `${l.qty} × ${l.title}`), `Sale value: ${money(lines.reduce((a, l) => a + l.price * l.qty, 0), o.currency)}.`],
-      ar: { subject: `طلب جديد ${ref(o)} — ${n} قطعة`, title: 'لديك طلب جديد 🎉', lines: [...lines.map((l) => `${l.qty} × ${l.title}`), `قيمة البيع: ${money(lines.reduce((a, l) => a + l.price * l.qty, 0), o.currency)}.`], button: { text: 'افتح مركز البائعين', url: `${base()}/seller#/orders` } },
+      ar: { markup: saleMarkup('عرض الطلب', `طلب جديد ${ref(o)}`), subject: `طلب جديد ${ref(o)} — ${n} قطعة`, title: 'لديك طلب جديد 🎉', lines: [...lines.map((l) => `${l.qty} × ${l.title}`), `قيمة البيع: ${money(lines.reduce((a, l) => a + l.price * l.qty, 0), o.currency)}.`], button: { text: 'افتح مركز البائعين', url: `${base()}/seller#/orders` } },
       button: { text: 'Open Seller Center', url: `${base()}/seller#/orders` } }));
   }
 }
@@ -176,9 +189,11 @@ function customerWelcome(u, gift = null) {
   const c = gift || db.coupons.find((x) => x.code === 'WELCOME10' && x.active !== false && (!x.expires_at || x.expires_at > Date.now()));
   const code = (label, own, copy) => (c ? { label: gift ? own : label, value: c.code, ...(gift ? { copy: { text: copy, url: `${base()}/code/${c.code}` } } : {}) } : undefined);
   const top = gift?.max_discount ? require('./services/growth').fmt(gift.max_discount) : null;
-  return mailer.send({ to: u.email, key: `welcome:${u.id}`, desk: 'shop', kind: 'account', app: 'shop', lang: mailer.mailLang(u.lang), highlight: code('Welcome code', `Your ${gift?.value}% code`, 'Copy the code'), attachments,
+  // The code beside the subject in the inbox list; in the Promotions tab Gmail can show it as a deal
+  const seen = (text, deal) => (gift ? { preview: `${text}: ${c.code}`, markup: { '@type': 'DiscountOffer', description: deal, discountCode: c.code } } : {});
+  return mailer.send({ ...seen(`Your ${gift?.value}% code`, `${gift?.value}% off`), to: u.email, key: `welcome:${u.id}`, desk: 'shop', kind: 'account', app: 'shop', lang: mailer.mailLang(u.lang), highlight: code('Welcome code', `Your ${gift?.value}% code`, 'Copy the code'), attachments,
     subject: 'Welcome to Kinan 🎁',
-    ar: { highlight: code('كود الترحيب', `كود خصم ${gift?.value}% الخاص بك`, 'نسخ الكود'), subject: 'أهلاً بك في Kinan 🎁', title: `أهلاً وسهلاً ${n}، يسعدنا انضمامك إلى Kinan ✨`, lines: ['تم إنشاء حسابك بنجاح. صار بإمكانك الآن تسوّق آلاف المنتجات بأسعار ممتازة، مع شحن إلى باب بيتك وتتبّع لكل طلب.', ...(gift ? [`هدية ترحيب منا: خصم ${gift.value}% على منتجات طلبك الأول${top ? `، بحد أقصى ${top}` : ''}.`, 'انسخ الكود أدناه والصقه في حسابك على kinan.shop، فيُطبّق عند الدفع. الكود خاص بحسابك ويُستخدم مرة واحدة.'] : c ? [`هدية ترحيب منا: خصم ${c.value}% على طلبك الأول بكود ${c.code}.`] : []), 'نتمنى لك تجربة تسوّق رائعة، ولأي سؤال رد على هذه الرسالة وسنساعدك بكل سرور.', ...(attachments ? [`معرّفك في كل منصات Kinan: ${u.kinan_id}. تجد رسالة الترحيب المختومة مرفقة بصيغة PDF.`] : [])], button: { text: 'ابدأ التسوّق', url: `${base()}/shop` } },
+    ar: { ...seen(`كود خصم ${gift?.value}% الخاص بك`, `خصم ${gift?.value}%`), highlight: code('كود الترحيب', `كود خصم ${gift?.value}% الخاص بك`, 'نسخ الكود'), subject: 'أهلاً بك في Kinan 🎁', title: `أهلاً وسهلاً ${n}، يسعدنا انضمامك إلى Kinan ✨`, lines: ['تم إنشاء حسابك بنجاح. صار بإمكانك الآن تسوّق آلاف المنتجات بأسعار ممتازة، مع شحن إلى باب بيتك وتتبّع لكل طلب.', ...(gift ? [`هدية ترحيب منا: خصم ${gift.value}% على منتجات طلبك الأول${top ? `، بحد أقصى ${top}` : ''}.`, 'انسخ الكود أدناه والصقه في حسابك على kinan.shop، فيُطبّق عند الدفع. الكود خاص بحسابك ويُستخدم مرة واحدة.'] : c ? [`هدية ترحيب منا: خصم ${c.value}% على طلبك الأول بكود ${c.code}.`] : []), 'نتمنى لك تجربة تسوّق رائعة، ولأي سؤال رد على هذه الرسالة وسنساعدك بكل سرور.', ...(attachments ? [`معرّفك في كل منصات Kinan: ${u.kinan_id}. تجد رسالة الترحيب المختومة مرفقة بصيغة PDF.`] : [])], button: { text: 'ابدأ التسوّق', url: `${base()}/shop` } },
     title: `Welcome to Kinan, ${n} ✨`,
     lines: ['Your account is ready. Shop thousands of products at great prices, delivered to your door with tracking for every order.', ...(gift ? [`A welcome gift from us: ${gift.value}% off the items of your first order${top ? `, up to ${top}` : ''}.`, 'Copy the code below and paste it in your account on kinan.shop. It is then applied at checkout. It is for your account only and works once.'] : c ? [`A welcome gift from us: ${c.value}% off your first order with the code ${c.code}.`] : []), 'Happy shopping! For any question, just reply to this email and we will gladly help.', ...(attachments ? [`Your ID across Kinan: ${u.kinan_id}. Your stamped welcome letter is attached as a PDF.`] : [])],
     button: { text: 'Start shopping', url: `${base()}/shop` } });

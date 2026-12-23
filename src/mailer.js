@@ -64,7 +64,14 @@ function block({ title, lines = [], button, highlight, products }, rtl) {
   ${button ? `<p style="margin:18px 0 6px"><a href="${esc(button.url)}" style="display:inline-block;background:#0e7c66;color:#fff;text-decoration:none;font-weight:700;padding:12px 22px;border-radius:12px;font-size:15px">${esc(button.text)}</a></p>` : ''}
   </div>`;
 }
-function layout({ title, lines = [], button, highlight, ar, app, products, stamp }) {
+/**
+ * What Gmail reads to draw a button beside the message in the inbox list (schema.org JSON-LD). Gmail decides whether to
+ * show it: senders other than the reader must be registered with Google first (docs: "Register with Google").
+ */
+const jsonLd = (data) => (data ? `<script type="application/ld+json">${JSON.stringify({ '@context': 'http://schema.org', ...data }).replace(/</g, '\\u003c')}</script>` : '');
+/** The first words of the message in the inbox list, not shown inside the email. */
+const previewText = (text) => (text ? `<div style="display:none;max-height:0;overflow:hidden;opacity:0">${esc(text)}${'&#847;&zwnj;&nbsp;'.repeat(60)}</div>` : '');
+function layout({ title, lines = [], button, highlight, ar, app, products, stamp, markup, preview }) {
   const site = config.publicBaseUrl || ''; const brand = BRANDS[app] || BRANDS.shop;
   const arabic = !ar && /[\u0600-\u06FF]/.test(String(title)) && /[\u0600-\u06FF]/.test(lines.join(' ')); // an Arabic-only email
   const logo = /^https:\/\//.test(site) ? `${site}/assets/${brand.icon}` : '';
@@ -78,7 +85,7 @@ function layout({ title, lines = [], button, highlight, ar, app, products, stamp
     config.operator.name.trim().toUpperCase() === 'KINAN COMMERCE LTD'
     ? `<img src="${esc(site)}/assets/kinan-stamp-shop.png" width="118" height="118" alt="KINAN SHOP" style="display:block;margin:18px auto 0;border:0">`
     : '';
-  const html = `<!doctype html><html${ar ? '' : ` lang="${arabic ? 'ar' : 'en'}"`}><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"></head><body style="margin:0;background:#f4f6f9;font-family:Segoe UI,Tahoma,Arial,sans-serif;color:#141b3a">
+  const html = `<!doctype html><html${ar ? '' : ` lang="${arabic ? 'ar' : 'en'}"`}><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">${jsonLd(markup)}</head><body style="margin:0;background:#f4f6f9;font-family:Segoe UI,Tahoma,Arial,sans-serif;color:#141b3a">${previewText(preview)}
   <div style="max-width:560px;margin:0 auto;padding:24px 14px">${head}<div style="background:#fff;border:1px solid #e1e5ee;border-radius:16px;padding:26px 22px">${body}${storeStamp}</div>
   <p style="font-size:12px;color:#6b7290;text-align:center;margin-top:16px;line-height:1.6">${site ? `<a href="${esc(site)}" style="color:#0e7c66;text-decoration:none;font-weight:600">${esc(site.replace(/^https?:\/\//, ''))}</a><br>` : ''}${esc(config.operator.tradingName)} · ${esc(config.operator.name)}${config.operator.companyNumber ? `<br><span style="font-size:11px">Registered in ${esc(config.operator.registeredIn)}, company no. ${esc(config.operator.companyNumber)}. Registered office: ${esc(config.operator.address)}.</span>` : ''}</p></div></body></html>`;
   const { accent, soft, page = '#f5f7f4' } = brand; // `page`: the background around the message
@@ -91,12 +98,12 @@ function langOf(to) { const u = db.users.find((x) => x.email === String(to).toLo
 const mailLang = (lang) => (lang === 'ar' ? 'ar' : 'en');
 
 /** Send (or log) one email. Never throws; returns the log record. `key` makes the send idempotent. */
-async function send({ to, subject, title, lines, button, key, kind = 'general', attachments, ar, highlight, app, lang, products, stamp, desk }) {
+async function send({ to, subject, title, lines, button, key, kind = 'general', attachments, ar, highlight, app, lang, products, stamp, desk, markup, preview }) {
   if (!to || /\.invalid$/i.test(String(to).trim())) return null; // no address, or a deleted account's placeholder
   // Arabic readers get only the Arabic version, English readers only the English one
   // (unknown language: both, except the emails of a desk, which are always in one language)
   const l = lang || langOf(to) || (desk ? 'en' : null);
-  if (ar && l === 'ar') { title = ar.title; lines = ar.lines; button = ar.button || button; highlight = ar.highlight || highlight; subject = ar.subject || subject; ar = undefined; }
+  if (ar && l === 'ar') { title = ar.title; lines = ar.lines; button = ar.button || button; highlight = ar.highlight || highlight; markup = ar.markup || markup; preview = ar.preview || preview; subject = ar.subject || subject; ar = undefined; }
   else if (ar && l === 'en') ar = undefined;
   else if (ar && ar.subject) subject = `${ar.subject} · ${subject}`;
   if (key) { const dup = db.mail.find((m) => m.key === key); if (dup) return dup; }
@@ -108,7 +115,7 @@ async function send({ to, subject, title, lines, button, key, kind = 'general', 
     const r = await fetch('https://api.brevo.com/v3/smtp/email', {
       method: 'POST', signal: AbortSignal.timeout(15000),
       headers: { 'api-key': config.mail.brevoKey, 'Content-Type': 'application/json', accept: 'application/json' },
-      body: JSON.stringify({ sender: from || sender(), ...(replyTo ? { replyTo: { email: replyTo } } : {}), to: [{ email: to }], ...(attachments ? { attachment: attachments } : {}), subject, htmlContent: layout({ title: title || subject, lines, button, ar, highlight, products, stamp, app: app || (kind === 'seller' ? 'seller' : 'shop') }) })
+      body: JSON.stringify({ sender: from || sender(), ...(replyTo ? { replyTo: { email: replyTo } } : {}), to: [{ email: to }], ...(attachments ? { attachment: attachments } : {}), subject, htmlContent: layout({ title: title || subject, lines, button, ar, highlight, products, stamp, markup, preview, app: app || (kind === 'seller' ? 'seller' : 'shop') }) })
     });
     if (!r.ok) throw new Error(`${r.status} ${(await r.text()).slice(0, 200)}`);
     return db.mail.update(rec.id, { status: 'sent', sent_at: Date.now() });
