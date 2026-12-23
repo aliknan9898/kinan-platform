@@ -21,7 +21,7 @@
  *
  * Kept out of the shared order flows on purpose (Stripe, supplier ordering, payouts, the China warehouse jobs read
  * db.orders): a Libya order can never trigger a card charge or a supplier order by accident. Libya stays switched off
- * for customers (settings "ly_market".enabled) until the owner opens it.
+ * for customers (settings "ly_market".enabled) until the owner opens it. Customers shop at /ly (public/ly.html, /api/ly/*).
  */
 const db = require('../db');
 
@@ -380,8 +380,8 @@ function toShop(x, lang = 'ar') {
   };
 }
 /** The Libya catalogue: published offers only, filtered before paging and counting. Never other markets' products. */
-function browse({ q = '', category = '', seller_id = '', collection = '', route = '', city = '', featured = '', sort = 'new', limit = 40, offset = 0 } = {}) {
-  if (!open()) return { total: 0, items: [], market: LY, closed: true };
+function browse({ q = '', category = '', seller_id = '', collection = '', route = '', city = '', featured = '', sort = 'new', limit = 40, offset = 0 } = {}, { preview = false } = {}) {
+  if (!preview && !open()) return { total: 0, items: [], market: LY, closed: true };
   const c = city ? findCity(city) : null;
   const n = norm(q);
   const rows = db.ly_offers.all((o) => o.status === 'published' && (!seller_id || o.seller_id === seller_id) && (!category || o.category === category) && (!collection || list(o.collections).includes(collection)) && (!route || o.route === route) && (!featured || o.featured)
@@ -391,9 +391,9 @@ function browse({ q = '', category = '', seller_id = '', collection = '', route 
   const start = Math.max(0, Number(offset) || 0); const count = Math.min(100, Math.max(1, Number(limit) || 40));
   return { total: rows.length, items: rows.slice(start, start + count), market: LY, ...(c ? { city: c.id } : { check_city: true }) };
 }
-function offerView(id, city) {
+function offerView(id, city, { preview = false } = {}) {
   const o = db.ly_offers.get(id);
-  if (!o || o.status !== 'published' || !open()) throw httpError(404, 'Product not available');
+  if (!o || o.status !== 'published' || !(preview || open())) throw httpError(404, 'Product not available');
   const c = city ? findCity(city) : null;
   const x = offerFor(o, c);
   if (!x) {
@@ -402,6 +402,17 @@ function offerView(id, city) {
     return { ...view, skus: [], availability: { country: LY, available: false, reason: c ? 'not_delivered_to_city' : 'unavailable', city: c?.id || null } };
   }
   return { ...toShop(x), availability: { country: LY, available: true, city: c?.id || null } };
+}
+/** Departments of the Libya shop: the same ids Admin saves on an offer. */
+const CATEGORIES = [['women', 'أزياء نسائية'], ['men', 'أزياء رجالية'], ['kids', 'أطفال ورضّع'], ['shoes_bags', 'أحذية وحقائب'], ['beauty', 'جمال وعناية'], ['home', 'المنزل والمطبخ'],
+  ['electronics', 'إلكترونيات'], ['phone', 'إكسسوارات الهاتف'], ['sports', 'رياضة'], ['toys', 'ألعاب'], ['car', 'إكسسوارات السيارات'], ['other', 'أخرى']];
+const CATEGORY_NAMES = new Map(CATEGORIES);
+/** What kinan.shop/ly needs to start. Closed: nothing but the fact that it is closed. */
+function storefront({ preview = false } = {}) {
+  if (!preview && !open()) return { open: false, preview: false, currency: 'LYD', cities: [], categories: [] };
+  const counts = new Map();
+  for (const o of db.ly_offers.all((x) => x.status === 'published')) if (offerFor(o, null)) counts.set(o.category, (counts.get(o.category) || 0) + 1);
+  return { open: open(), preview: !open(), currency: 'LYD', cities: publicCities(), categories: [...counts].map(([id, count]) => ({ id, name: CATEGORY_NAMES.get(id) || 'أخرى', count })).sort((a, b) => b.count - a.count) };
 }
 function shopInfo() {
   const c = config();
@@ -540,6 +551,38 @@ function checkout(buyer, b = {}, staffOrder = null) {
   if (method === 'cod') cashEntry(null, { order_id: id, kind: 'expected', amount_lyd: q.totals.total_lyd, key: `expected:${id}` });
   return buyerOrder(order);
 }
+/** A quote as customers see it: no warehouse or seller references. */
+function customerQuote(body, opts) {
+  const q = quote({ items: body?.items, city_id: body?.city_id, area_id: body?.area_id }, opts);
+  return { ...q, lines: q.lines.map(({ location_id, seller_id, ...l }) => l), deliveries: q.deliveries.map(({ carrier, carrier_id, ...d }) => d) };
+}
+const MAX_UNCONFIRMED = 3; // orders waiting for confirmation hold stock: one account cannot tie up the shelf
+/** Order placed by the customer at kinan.shop/ly. The key makes a repeated tap or a retry return the same order. */
+function customerCheckout(user, body = {}) {
+  const key = str(body?.key, 100);
+  if (!/^[\w-]{8,100}$/.test(key) || !Number.isFinite(body.expected_total_lyd)) throw httpError(400, 'An order reference and a confirmed total are required');
+  const mine = db.ly_orders.all((o) => o.buyer_id === user.id);
+  const same = mine.find((o) => o.customer_key === key);
+  if (same) return { order: buyerOrder(same), created: false };
+  if (!open()) throw httpError(409, 'Kinan does not sell in Libya yet', { code: 'MARKET_CLOSED' });
+  if (mine.filter((o) => o.delivery_status === 'pending_confirmation').length >= MAX_UNCONFIRMED) throw httpError(409, 'Wait until your earlier orders are confirmed', { code: 'TOO_MANY_UNCONFIRMED' });
+  const { id } = checkout(user, body);
+  db.ly_orders.update(id, { customer_key: key });
+  recordTracking(id, 'order_received', 'order_received');
+  return { order: buyerOrder(db.ly_orders.get(id)), created: true };
+}
+/** The customer may cancel until Kinan confirms the order; the held stock goes back at once. */
+function customerCancel(user, id) {
+  const o = db.ly_orders.get(id);
+  if (!o || o.buyer_id !== user.id) throw httpError(404, 'Order not found');
+  if (o.delivery_status === 'cancelled') return buyerOrder(o);
+  if (o.delivery_status !== 'pending_confirmation') throw httpError(409, 'This order is already confirmed', { code: 'ALREADY_CONFIRMED' });
+  release(o.reservation_id, 'customer_cancelled', user);
+  updateOrderStatus(id, 'cancelled', { reason: 'customer_cancelled' }, user);
+  return buyerOrder(db.ly_orders.update(id, { settlement_status: 'none' }));
+}
+const FINISHED = ['delivered', 'cancelled', 'returned'];
+const openOrdersOf = (userId) => db.ly_orders.all((o) => o.buyer_id === userId && !FINISHED.includes(o.delivery_status)).length;
 function createStaffOrder(user, body = {}) {
   need(user, 'orders');
   if (!open()) throw httpError(409, 'Libya operations are locked for preparation', { code: 'MARKET_CLOSED' });
@@ -557,6 +600,7 @@ function createStaffOrder(user, body = {}) {
   return created;
 }
 const TRACKING_STAGES = {
+  order_received: ['We received your order and will confirm it with you', 'استلمنا طلبك وسنؤكده معك'],
   china_inbound: ['On the way to KINAN’s fulfilment centre', 'طلبك في الطريق إلى مركز تجهيز KINAN'],
   china_received: ['Received at KINAN’s fulfilment centre', 'وصل طلبك إلى مركز تجهيز KINAN'],
   international_transit: ['Your order has left the country of origin and is on its way to the destination country', 'غادر طلبك بلد المنشأ وهو في الطريق إلى بلد الوجهة'],
@@ -599,7 +643,7 @@ function inboundReceived(parcel) {
 }
 
 function buyerOrder(o) {
-  return { id: o.id, market: LY, currency: 'LYD', tracking_history: (o.customer_tracking || []).map(({ stage, at, en, ar }) => ({ stage, at, en: TRACKING_STAGES[stage]?.[0] || en, ar: TRACKING_STAGES[stage]?.[1] || ar })), created_at: o.created_at, recipient: o.recipient, lines: o.lines.map(({ location_id, seller_id, ...l }) => l), deliveries: o.deliveries.map(({ history, carrier, ...d }) => ({ ...d, label: d.route === 'china' ? { ar: 'شحن دولي عبر KINAN', en: 'International shipping via KINAN' } : d.label, tracking: d.tracking || null })), totals: o.totals, payment: { method: o.payment.method, status: o.payment.status }, delivery_status: o.delivery_status };
+  return { id: o.id, market: LY, currency: 'LYD', tracking_history: (o.customer_tracking || []).map(({ stage, at, en, ar }) => ({ stage, at, en: TRACKING_STAGES[stage]?.[0] || en, ar: TRACKING_STAGES[stage]?.[1] || ar })), created_at: o.created_at, recipient: o.recipient, lines: o.lines.map(({ location_id, seller_id, ...l }) => l), deliveries: o.deliveries.map(({ history, carrier, carrier_id, ...d }) => ({ ...d, label: d.route === 'china' ? { ar: 'شحن دولي عبر KINAN', en: 'International shipping via KINAN' } : d.label, tracking: d.tracking || null })), totals: o.totals, payment: { method: o.payment.method, status: o.payment.status }, delivery_status: o.delivery_status };
 }
 const buyerOrders = (user) => db.ly_orders.all((o) => o.buyer_id === user.id).sort((a, b) => b.created_at - a.created_at).map(buyerOrder);
 
@@ -799,7 +843,7 @@ function refund(user, id, b = {}) {
   return saved;
 }
 
-module.exports = { createStaffOrder,
+module.exports = { CATEGORIES, storefront, customerQuote, customerCheckout, customerCancel, openOrdersOf, createStaffOrder,
   LY, ROUTES, ROUTE_LABEL, FUNCS, config, saveConfig, operationsAvailable, requireOperations, open, funcsOf, need,
   saveCarrier, saveCity, findCity, publicCities, routeOk, saveLocation, adjustStock, stockOf, free,
   saveOffer, reviewOffer, setStatus, publishable, bulk, searchOffers, viewForStaff,

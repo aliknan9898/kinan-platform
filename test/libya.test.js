@@ -296,13 +296,11 @@ test('Libya inbound cartons reconcile split orders and preserve tracking on a re
 });
 
 
-test('Libya storefront endpoints and the warehouse shortcut are retired', async () => {
+test('the international shop has no Libya path and the warehouse shortcut is retired', async () => {
   const config = await api('GET', '/api/config/public');
   assert.equal(config.body.countries.some(([code]) => code === 'LY'), false);
   assert.deepEqual((await api('GET', '/api/catalog?country=LY')).body, (await api('GET', '/api/catalog')).body);
   assert.equal((await api('GET', `/api/catalog/${O.lamp.id}`, null, { country: 'LY' })).status, 404);
-  assert.equal((await api('GET', '/api/ly/info')).status, 404);
-  assert.equal((await api('POST', '/api/ly/checkout', {}, { token: T.a })).status, 404);
   assert.equal((await api('GET', '/admin/libya/receiving', null, { token: T.a })).status, 403);
   assert.equal((await api('GET', '/admin/libya/receiving', null, { token: T.owner })).status, 200);
   const old = await fetch(base + '/warehouse/libya', { redirect: 'manual' });
@@ -357,7 +355,7 @@ test('preparation lock blocks activation and order writes even with an old enabl
       assert.equal(locked.body.code, 'MARKET_CLOSED', route);
     }
     assert.deepEqual([db.ly_orders, db.ly_reservations, db.ly_cash, db.ly_stock].map((collection) => collection.all()), before);
-    assert.equal((await api('GET', '/api/ly/info')).status, 404);
+    assert.deepEqual((await api('GET', '/api/ly/info')).body, { open: false, preview: false, currency: 'LYD', cities: [], categories: [], google: false });
     const linked = await api('POST', '/api/admin/ly/offers', { product_id: 'lst_international', title_ar: 'اختبار' }, owner);
     assert.equal(linked.status, 400);
     assert.equal(linked.body.error, 'Create a separate Libya product');

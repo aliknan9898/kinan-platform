@@ -29,12 +29,13 @@ function robots() {
   return `${bots.map((b) => `User-agent: ${b}\n${rules}`).join('\n')}\nUser-agent: *\n${rules}\nSitemap: ${config.publicBaseUrl}/sitemap.xml\n`;
 }
 
-function sitemap() {
+function sitemap(extra = []) {
   const cats = new Set(liveProducts().map(({ l }) => l.category || 'other'));
   const xmas = require('./services/seasonal').publicInfo().length ? [['/christmas', 'daily', '0.9']] : [];
   const deps = require('./services/sourcing').publicDepartments().map((d) => [`/shop/${d.id}`, 'daily', '0.8']);
   const urls = [['/', 'weekly', '1.0'], ['/about/en/', 'weekly', '0.8'], ['/shop', 'daily', '0.9'], ...xmas, ...deps, ...[...cats].map((c) => [`/c/${c}`, 'daily', '0.7']), ['/about/seller/', 'monthly', '0.5'], ['/about/en/seller/', 'monthly', '0.5'], ['/about/ship/', 'monthly', '0.4'], ['/about/en/ship/', 'monthly', '0.4'], ['/partners', 'monthly', '0.5'], ['/download', 'monthly', '0.4'], ['/download/seller', 'monthly', '0.3'], ['/terms', 'yearly', '0.2'], ['/privacy', 'yearly', '0.2'], ['/legal', 'yearly', '0.2']]
     .map(([u, f, p]) => ({ loc: abs(u), changefreq: f, priority: p }));
+  for (const u of extra) urls.push({ loc: abs(u), changefreq: 'daily', priority: '0.6' });
   const shops = new Set();
   for (const { l, s } of liveProducts()) { urls.push({ loc: abs(`/p/${l.id}`), lastmod: new Date(l.updated_at || l.created_at).toISOString().slice(0, 10), changefreq: 'weekly', priority: '0.8' }); if (!s.system) shops.add(s.id); }
   for (const id of shops) urls.push({ loc: abs(`/s/${id}`), changefreq: 'weekly', priority: '0.6' });

@@ -67,7 +67,12 @@ All collections live in `kinan_docs`, so no schema migration is needed.
 
 Libya shares only sign-in accounts, the audit log and customer notifications with the rest of KINAN. No other service reads or writes `ly_*` data: image search, shop pages, shop reviews, buy-for-me estimates, international shipping zones, SFC and NextSmartShip have no Libya path. `test/libya-separation.test.js` fails if a new link is added.
 
-The customer storefront described above was retired on 3 December 2026; its rules are kept for staff order entry.
+Customers shop at `/ly` (`public/ly.html`, `public/assets/ly.js`, `/api/ly/*`), an Arabic shop with its own cart, checkout and orders. Kinan Shop has no Libya path. Maintenance and checkout pauses of Kinan Shop do not affect `/ly`.
+
+- Closed (the default): visitors see "opening soon"; Libya staff signed in to Admin see a preview that cannot order.
+- To open: `LIBYA_OPERATIONS_ENABLED=1` on every service that serves pages or runs jobs, then the owner's switch in Admin → Libya → Settings.
+- Orders need a customer account and wait for staff confirmation. Each has a client key, so a retry returns the same order, and an account can hold at most three unconfirmed orders.
+- `/ly/p/<offer>` is the share link with photo, name and price.
 
 ## Permissions
 

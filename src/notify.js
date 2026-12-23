@@ -251,7 +251,7 @@ function returnUpdate(r) {
 }
 
 function libyaTracking(order, event) {
-  const path = '/#/orders';
+  const path = '/ly#/orders';
   const key = 'ly-track:' + order.id + ':' + event.key;
   const body = 'KINAN order ' + ref(order);
   const arabicBody = 'طلب KINAN ' + ref(order);
