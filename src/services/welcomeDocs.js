@@ -5,7 +5,7 @@
  * The stamped letters that go with the first emails: the customer's welcome letter and the seller's welcome letter.
  * Each states which version of the terms was accepted and when, ONLY when that acceptance is on record.
  * Both are letters from KINAN COMMERCE LTD, so they carry the company stamp (docs/BRAND_STAMPS.md): the seller stamp is
- * for verified sellers only. In the person's language; both languages when it is not known.
+ * for verified sellers only. Each file is in one language, the same as its email: Arabic, or English for everyone else.
  */
 const db = require('../db');
 const { config, companyFooter } = require('../config');
@@ -15,42 +15,39 @@ const stampDate = (t) => `${new Date(t).toISOString().slice(0, 16).replace('T', 
 const site = () => (/^https:\/\//.test(config.publicBaseUrl || '') ? config.publicBaseUrl.replace(/\/$/, '') : 'https://kinan.shop');
 /** An Arabic name inside an English line would turn the line around. */
 const dear = (name) => (/[\u0590-\u08FF]/.test(name) || !name ? 'Dear customer,' : `Dear ${name},`);
-const pagesFor = (lang) => (lang === 'ar' ? ['ar'] : lang === 'en' ? ['en'] : ['ar', 'en']);
+const { mailLang } = require('../mailer');
 
 function letter({ title, seller, lang, name, pages }) {
   const { PDF } = require('../pdf'); const ops = require('./ops');
   const accent = seller ? '#48278C' : '#036747'; const soft = seller ? '#f1ecfa' : '#e8f3ec';
   const doc = new PDF({ title, author: config.operator.name || 'Kinan', arabicTypeface: true });
   const L = 52; const R = doc.w - 52;
-  pagesFor(lang).forEach((code, i) => {
-    if (i) doc.addPage();
-    const p = pages[code]; const ar = code === 'ar';
-    const X = ar ? R : L; const align = ar ? 'right' : 'left'; let y = 132;
-    ops.drawLogo(doc, L, 40, 46, seller);
-    doc.text('KINAN', L + 56, 72, { size: 24, bold: true, color: INK });
-    doc.text(seller ? 'Seller Center' : 'Shop', R, 70, { size: 12, bold: true, color: accent, align: 'right' });
-    doc.line(L, 100, R, 100, { color: LINE });
-    const para = (t, { size = 11, bold = false, color = INK, gap = 10 } = {}) => { for (const ln of doc.wrap(t, R - L, size, bold)) { doc.text(ln, X, y, { size, bold, color, align }); y += size * 1.65; } y += gap; };
-    para(p.title, { size: 20, bold: true, color: accent, gap: 6 });
-    p.intro.forEach((t) => para(t));
-    // Facts: label on the reading side, value opposite
-    const rowH = 27; doc.rect(L, y, R - L, p.facts.length * rowH + 12, { fill: soft, radius: 10 }); y += 24;
-    for (const [k, v] of p.facts) {
-      doc.text(k, ar ? R - 14 : L + 14, y, { size: 10, color: MUTED, align });
-      const size = Math.min(11, 11 * 300 / (doc.width(v, 11, true) || 1));
-      doc.text(v, ar ? L + 14 : R - 14, y, { size, bold: true, align: ar ? 'left' : 'right' }); y += rowH;
-    }
-    y += 16;
-    if (p.termsTitle) para(p.termsTitle, { size: 13, bold: true, color: accent, gap: 2 });
-    p.terms.forEach((t) => para(t, { gap: 6 }));
-    y += 8;
-    para(p.closing, { bold: true, gap: 4 }); para(config.operator.name || 'KINAN', { size: 10, color: MUTED });
-    if (ops.approvedStampIssuer()) doc.image(ops.stampImage('company'), ar ? R - 100 : L, y, 100, 100);
-    const legal = doc.wrap(companyFooter(), R - L, 7.5); const fy = doc.h - 44 - legal.length * 10;
-    doc.line(L, fy - 14, R, fy - 14, { color: LINE, width: 0.6 });
-    doc.text(`${config.operator.email || 'support@kinan.shop'} · ${site().replace(/^https:\/\//, '')}`, L, fy, { size: 8, color: MUTED });
-    legal.forEach((t, n) => doc.text(t, L, fy + 14 + n * 10, { size: 7.5, color: MUTED }));
-  });
+  const code = mailLang(lang); const p = pages[code]; const ar = code === 'ar';
+  const X = ar ? R : L; const align = ar ? 'right' : 'left'; let y = 132;
+  ops.drawLogo(doc, L, 40, 46, seller);
+  doc.text('KINAN', L + 56, 72, { size: 24, bold: true, color: INK });
+  doc.text(seller ? (ar ? 'مركز البائعين' : 'Seller Center') : ar ? 'المتجر' : 'Shop', R, 70, { size: 12, bold: true, color: accent, align: 'right' });
+  doc.line(L, 100, R, 100, { color: LINE });
+  const para = (t, { size = 11, bold = false, color = INK, gap = 10 } = {}) => { for (const ln of doc.wrap(t, R - L, size, bold)) { doc.text(ln, X, y, { size, bold, color, align }); y += size * 1.65; } y += gap; };
+  para(p.title, { size: 20, bold: true, color: accent, gap: 6 });
+  p.intro.forEach((t) => para(t));
+  // Facts: label on the reading side, value opposite
+  const rowH = 27; doc.rect(L, y, R - L, p.facts.length * rowH + 12, { fill: soft, radius: 10 }); y += 24;
+  for (const [k, v] of p.facts) {
+    doc.text(k, ar ? R - 14 : L + 14, y, { size: 10, color: MUTED, align });
+    const size = Math.min(11, 11 * 300 / (doc.width(v, 11, true) || 1));
+    doc.text(v, ar ? L + 14 : R - 14, y, { size, bold: true, align: ar ? 'left' : 'right' }); y += rowH;
+  }
+  y += 16;
+  if (p.termsTitle) para(p.termsTitle, { size: 13, bold: true, color: accent, gap: 2 });
+  p.terms.forEach((t) => para(t, { gap: 6 }));
+  y += 8;
+  para(p.closing, { bold: true, gap: 4 }); para(config.operator.name || 'KINAN', { size: 10, color: MUTED });
+  if (ops.approvedStampIssuer()) doc.image(ops.stampImage('company'), ar ? R - 100 : L, y, 100, 100);
+  const legal = doc.wrap(companyFooter(), R - L, 7.5); const fy = doc.h - 44 - legal.length * 10;
+  doc.line(L, fy - 14, R, fy - 14, { color: LINE, width: 0.6 });
+  doc.text(`${config.operator.email || 'support@kinan.shop'} · ${site().replace(/^https:\/\//, '')}`, L, fy, { size: 8, color: MUTED });
+  legal.forEach((t, n) => doc.text(t, L, fy + 14 + n * 10, { size: 7.5, color: MUTED }));
   return { name, body: doc.toBuffer() };
 }
 
@@ -84,11 +81,11 @@ function sellerLetter(s) {
 
 // ---------- email attachments ----------
 const attach = (f) => ({ name: f.name, content: f.body.toString('base64') });
-/** A ready-made guide in the person's language (both when unknown). */
+/** A ready-made guide in the person's language. */
 const GUIDES = { seller: ['public/assets/kinan-seller-guide', 'Kinan-seller-guide'], partner: ['public/assets/kinan-partner-guide', 'Kinan-partner-guide'], api: ['docs/public-api/kinan-api-developer-guide', 'Kinan-API-guide'] };
 function guides(kind, lang) {
-  const [file, name] = GUIDES[kind];
-  return pagesFor(lang).map((l) => attach({ name: `${name}-${l}.pdf`, body: require('fs').readFileSync(require('path').join(__dirname, '..', '..', `${file}-${l}.pdf`)) }));
+  const [file, name] = GUIDES[kind]; const l = mailLang(lang);
+  return [attach({ name: `${name}-${l}.pdf`, body: require('fs').readFileSync(require('path').join(__dirname, '..', '..', `${file}-${l}.pdf`)) })];
 }
 
 module.exports = { customerLetter, sellerLetter, attach, guides };

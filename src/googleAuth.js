@@ -14,7 +14,7 @@
 const crypto = require('crypto');
 const db = require('./db');
 const { config } = require('./config');
-const { httpError, createSession, isOwner, ownerEmail, secureOwnerLink, unlinkApps } = require('./auth');
+const { httpError, createSession, isOwner, ownerEmail, secureOwnerLink, unlinkApps, LANGS } = require('./auth');
 
 const AUTH_URL = 'https://accounts.google.com/o/oauth2/v2/auth';
 const TOKEN_URL = 'https://oauth2.googleapis.com/token';
@@ -46,7 +46,7 @@ function authorizeUrl(app, next, lang, challenge) {
   if (APPS[app].handoff && !CHALLENGE.test(String(challenge || ''))) throw httpError(400, 'Update the app and try again');
   const state = crypto.randomBytes(24).toString('base64url');
   const nonce = crypto.randomBytes(16).toString('base64url');
-  db.oauthStates.insert({ id: `gg_${state}`, kind: 'google', app, nonce, next: safeNext(next), lang: ['ar', 'en'].includes(lang) ? lang : null, ...(APPS[app].handoff ? { challenge } : {}), expires_at: Date.now() + STATE_TTL });
+  db.oauthStates.insert({ id: `gg_${state}`, kind: 'google', app, nonce, next: safeNext(next), lang: LANGS.includes(lang) ? lang : null, ...(APPS[app].handoff ? { challenge } : {}), expires_at: Date.now() + STATE_TTL });
   const q = new URLSearchParams({
     client_id: config.googleClientId, redirect_uri: config.googleRedirectUri, response_type: 'code',
     scope: 'openid email profile', state, nonce, prompt: 'select_account'
@@ -139,10 +139,10 @@ async function finish(code, st, home) {
   if (APPS[st.app].handoff) {
     // No session yet: the app opens one with the code and its PKCE verifier
     const handoff = crypto.randomBytes(24).toString('base64url');
-    db.oauthStates.insert({ id: `gh_${handoff}`, kind: 'handoff', user_id: u.id, challenge: st.challenge, expires_at: Date.now() + HANDOFF_TTL });
+    db.oauthStates.insert({ id: `gh_${handoff}`, kind: 'handoff', user_id: u.id, lang: st.lang, challenge: st.challenge, expires_at: Date.now() + HANDOFF_TTL });
     return { redirect: `${home}?code=${handoff}` };
   }
-  const { token } = createSession(u);
+  const { token } = createSession(u, st.lang);
   return { token, role: st.app === 'seller' ? 'seller' : 'buyer', redirect: `${home}${st.app === 'admin' ? '' : st.next || (st.app === 'shop' ? '#/' : '')}` };
 }
 
@@ -157,7 +157,7 @@ function handoff({ code, verifier } = {}) {
   if (sent.length !== want.length || !crypto.timingSafeEqual(sent, want)) throw httpError(400, 'Sign-in link expired. Please try again.');
   const u = db.users.get(st.user_id);
   if (!u || u.status !== 'active') throw httpError(403, 'This account cannot sign in');
-  return createSession(u);
+  return createSession(u, st.lang);
 }
 
 module.exports = { enabled, homeFor, authorizeUrl, callback, handoff, safeNext, _upsertUser: upsertUser };

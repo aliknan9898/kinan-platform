@@ -127,7 +127,7 @@ function createStaff({ email, password, name, role, mailboxes = [], ly_perms = [
 }
 
 /** Sign in. `app` (shop / seller) picks the right account when the email has both. */
-function login(email, password, app) {
+function login(email, password, app, lang) {
   const all = usersByEmail(email);
   const role = APP_ROLE[app];
   // The app's own account first; staff and the owner can sign in anywhere
@@ -142,12 +142,15 @@ function login(email, password, app) {
     if (role && !list.length && all.length) throw httpError(401, role === 'seller' ? 'This email has no seller account yet — tap “Open a shop”' : 'This email has no Kinan Shop account yet — tap “Create account”');
     throw httpError(401, 'Incorrect email or password');
   }
-  return createSession(u);
+  return createSession(u, lang);
 }
 
-/** Start a session for a user who has already been verified (password or Google). */
-function createSession(u) {
+/** Languages a person can choose in the apps. */
+const LANGS = ['en', 'ar', 'fr', 'de', 'it', 'es'];
+/** Start a session for a user who has already been verified (password or Google). `lang`: the language they signed in with; emails follow it. */
+function createSession(u, lang) {
   if (u.status !== 'active') throw httpError(403, 'Account is suspended');
+  if (LANGS.includes(lang) && u.lang !== lang) u = db.users.update(u.id, { lang });
   const token = crypto.randomBytes(32).toString('base64url');
   db.sessions.insert({ token_hash: sha(token), user_id: u.id, expires_at: Date.now() + SESSION_TTL });
   return { token, user: publicUser(identity().onSignIn(u) || u) };
@@ -289,4 +292,4 @@ function resetPassword(token, password) {
   return createSession(db.users.get(u.id));
 }
 
-module.exports = { SELLER_TERMS_VERSION, unlinkApps, otherAppUser, checkPassword, kinanStore, isOwner, ownerEmail, secureOwnerLink, secureOwnerAccounts, isStaff, usersByEmail, APP_ROLE, cookieName, sellerContext, tokenFromRequest, STAFF_ROLES, createResetToken, resetPassword, register, createStaff, login, createSession, validEmail, logout, authenticate, requireRole, bootstrapAdmin, httpError, publicUser, ROLES, hashPassword };
+module.exports = { LANGS, SELLER_TERMS_VERSION, unlinkApps, otherAppUser, checkPassword, kinanStore, isOwner, ownerEmail, secureOwnerLink, secureOwnerAccounts, isStaff, usersByEmail, APP_ROLE, cookieName, sellerContext, tokenFromRequest, STAFF_ROLES, createResetToken, resetPassword, register, createStaff, login, createSession, validEmail, logout, authenticate, requireRole, bootstrapAdmin, httpError, publicUser, ROLES, hashPassword };

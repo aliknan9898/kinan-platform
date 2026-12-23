@@ -350,10 +350,11 @@ process.on('uncaughtExceptionMonitor', (e) => { require('./sentry').captureExcep
 /** Send a stored photo ({ type, body }) as an image response. */
 /** Languages Kinan Shop supports; emails and notifications not yet translated fall back to English. */
 const APP_LANGS = ['en', 'ar', 'fr', 'de', 'it', 'es'];
+/** The language the app itself is set to, or null. */
+const appLang = (req) => { const h = String(req.headers['x-kinan-lang'] || '').toLowerCase(); return APP_LANGS.includes(h) ? h : null; };
 /** The app's language (sent by the apps) or, failing that, the browser/phone language. */
 function reqLang(req) {
-  const h = String(req.headers['x-kinan-lang'] || '').toLowerCase();
-  if (APP_LANGS.includes(h)) return h;
+  if (appLang(req)) return appLang(req);
   const al = String(req.headers['accept-language'] || '').toLowerCase().slice(0, 2);
   return APP_LANGS.includes(al) ? al : /^[a-z]{2}$/.test(al) ? 'en' : null;
 }
@@ -428,7 +429,7 @@ r('POST', '/api/auth/login', null, async ({ req, res }) => {
   const { email, password, app } = await readJson(req);
   const which = app || (auth.sellerContext(req) ? 'seller' : undefined);
   let out;
-  try { out = auth.login(email, password, which); } catch (e) {
+  try { out = auth.login(email, password, which, appLang(req)); } catch (e) {
     if (e.status === 401) recordFailure(clientIp(req));
     // a failed sign-in to an employee account goes into that employee's activity log (no password is stored)
     const employee = auth.usersByEmail(email).find((u) => u.role === 'operator');

@@ -31,8 +31,16 @@ const esc = (v) => String(v ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '
 /**
  * Branded layout with the Kinan logo. `lines` are plain-text paragraphs; `button` is { text, url }.
  * `ar` = { title, lines, button } adds an Arabic version (shown first, right-to-left) above the English one.
- * `highlight` = { label, value } shows a boxed code (e.g. a discount code). `app` = 'shop' | 'seller' picks the label under the logo.
+ * `highlight` = { label, value } shows a boxed code (e.g. a discount code). `app` (a key of BRANDS) picks the logo, its label and the colours.
  */
+/** Each platform's approved logo (design/tokens: logoMapping). The partner API has no logo of its own: like its pages, it uses the main one. */
+const GREEN = { accent: '#036747', soft: '#e8f3ec' };
+const BRANDS = {
+  shop: { icon: 'icon-192.png', en: 'Shop', ar: 'المتجر', ...GREEN },
+  seller: { icon: 'icon-seller-192.png', en: 'Seller Center', ar: 'مركز البائعين', accent: '#48278C', soft: '#f1ecfa' },
+  warehouse: { icon: 'icon-admin-192.png', en: 'Warehouses', ar: 'المستودعات', ...GREEN },
+  api: { icon: 'icon-192.png', en: 'Partner API', ar: 'واجهة الشركاء API', ...GREEN }
+};
 /** Product cards: `products` = [{ title, image, price, qty, url }] — a medium photo (120 px) with name, quantity and price. */
 function productRows(products, rtl) {
   const site = String(config.publicBaseUrl || '').replace(/\/$/, '');
@@ -57,9 +65,10 @@ function block({ title, lines = [], button, highlight, products }, rtl) {
   </div>`;
 }
 function layout({ title, lines = [], button, highlight, ar, app, products, stamp }) {
-  const site = config.publicBaseUrl || '';
-  const logo = /^https:\/\//.test(site) ? `${site}/assets/${app === 'seller' ? 'icon-seller-192.png' : 'icon-192.png'}` : '';
-  const label = app === 'seller' ? 'Seller Center' : 'Shop';
+  const site = config.publicBaseUrl || ''; const brand = BRANDS[app] || BRANDS.shop;
+  const arabic = !ar && /[\u0600-\u06FF]/.test(String(title)) && /[\u0600-\u06FF]/.test(lines.join(' ')); // an Arabic-only email
+  const logo = /^https:\/\//.test(site) ? `${site}/assets/${brand.icon}` : '';
+  const label = arabic ? brand.ar : brand.en;
   const head = `<table role="presentation" cellpadding="0" cellspacing="0" style="margin:0 auto 18px"><tr>
     ${logo ? `<td style="padding-right:10px;vertical-align:middle"><img src="${esc(logo)}" width="44" height="44" alt="Kinan" style="display:block;border-radius:12px;border:0"></td>` : ''}
     <td style="vertical-align:middle"><div style="font-weight:800;font-size:24px;color:#141b3a;letter-spacing:-.3px;line-height:1">KINAN</div><div style="font-size:12px;color:#0e7c66;font-weight:600;margin-top:2px">${label}</div></td></tr></table>`;
@@ -69,23 +78,25 @@ function layout({ title, lines = [], button, highlight, ar, app, products, stamp
     config.operator.name.trim().toUpperCase() === 'KINAN COMMERCE LTD'
     ? `<img src="${esc(site)}/assets/kinan-stamp-shop.png" width="118" height="118" alt="KINAN SHOP" style="display:block;margin:18px auto 0;border:0">`
     : '';
-  const html = `<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"></head><body style="margin:0;background:#f4f6f9;font-family:Segoe UI,Tahoma,Arial,sans-serif;color:#141b3a">
+  const html = `<!doctype html><html${ar ? '' : ` lang="${arabic ? 'ar' : 'en'}"`}><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"></head><body style="margin:0;background:#f4f6f9;font-family:Segoe UI,Tahoma,Arial,sans-serif;color:#141b3a">
   <div style="max-width:560px;margin:0 auto;padding:24px 14px">${head}<div style="background:#fff;border:1px solid #e1e5ee;border-radius:16px;padding:26px 22px">${body}${storeStamp}</div>
   <p style="font-size:12px;color:#6b7290;text-align:center;margin-top:16px;line-height:1.6">${site ? `<a href="${esc(site)}" style="color:#0e7c66;text-decoration:none;font-weight:600">${esc(site.replace(/^https?:\/\//, ''))}</a><br>` : ''}${esc(config.operator.tradingName)} · ${esc(config.operator.name)}${config.operator.companyNumber ? `<br><span style="font-size:11px">Registered in ${esc(config.operator.registeredIn)}, company no. ${esc(config.operator.companyNumber)}. Registered office: ${esc(config.operator.address)}.</span>` : ''}</p></div></body></html>`;
-  // Brand colours: emerald for customers, violet for sellers (the logo comes from the app icons)
-  const accent = app === 'seller' ? '#48278C' : '#036747'; const soft = app === 'seller' ? '#f1ecfa' : '#e8f3ec';
+  const { accent, soft } = brand;
   return html.replace(/#0e7c66/g, accent).replace(/#eef8f5/g, soft).replace(/#141b3a/g, '#172923').replace(/#2b3355/g, '#2f3d38').replace(/#4b5573|#6b7290/g, '#55655e').replace(/#e1e5ee|#eef0f4/g, '#e3e9e4').replace(/#f4f6f9/g, '#f5f7f4');
 }
 
-/** Send (or log) one email. Never throws; returns the log record. `key` makes the send idempotent. */
-/** The recipient's language: what their app was set to (phone language or their choice). Unknown → both languages. */
-function langOf(to) { const u = db.users.find((x) => x.email === String(to).toLowerCase()); return u?.lang === 'ar' || u?.lang === 'en' ? u.lang : null; }
+/** The recipient's language: what their app was set to (phone language or their choice). French, German… → English. Unknown → null. */
+function langOf(to) { const u = db.users.find((x) => x.email === String(to).toLowerCase()); return u?.lang ? mailLang(u.lang) : null; }
+/** The one language of an email and its files. */
+const mailLang = (lang) => (lang === 'ar' ? 'ar' : 'en');
 
+/** Send (or log) one email. Never throws; returns the log record. `key` makes the send idempotent. */
 async function send({ to, subject, title, lines, button, key, kind = 'general', attachments, ar, highlight, app, lang, products, stamp, desk }) {
   if (!to || /\.invalid$/i.test(String(to).trim())) return null; // no address, or a deleted account's placeholder
   // Arabic readers get only the Arabic version, English readers only the English one
-  const l = lang || langOf(to);
-  if (ar && l === 'ar') { title = ar.title; lines = ar.lines; button = ar.button || button; subject = ar.subject || subject; ar = undefined; }
+  // (unknown language: both, except the emails of a desk, which are always in one language)
+  const l = lang || langOf(to) || (desk ? 'en' : null);
+  if (ar && l === 'ar') { title = ar.title; lines = ar.lines; button = ar.button || button; highlight = ar.highlight || highlight; subject = ar.subject || subject; ar = undefined; }
   else if (ar && l === 'en') ar = undefined;
   else if (ar && ar.subject) subject = `${ar.subject} · ${subject}`;
   if (key) { const dup = db.mail.find((m) => m.key === key); if (dup) return dup; }
@@ -167,4 +178,4 @@ function pruneLog() {
   if (all.length > 500) for (const m of all.slice(0, all.length - 500)) db.mail.remove(m.id);
 }
 
-module.exports = { langOf, send, enabled, layout, sender, setupDomain, domainStatus };
+module.exports = { langOf, mailLang, send, enabled, layout, sender, setupDomain, domainStatus };

@@ -14,7 +14,7 @@
 const crypto = require('crypto');
 const db = require('./db');
 const { config } = require('./config');
-const { httpError, createSession, isOwner, ownerEmail } = require('./auth');
+const { httpError, createSession, isOwner, ownerEmail, LANGS } = require('./auth');
 
 const STATE_TTL = 10 * 60e3;
 const APPS = { shop: { role: 'buyer', home: '/' }, seller: { role: 'seller', home: '/seller' } };
@@ -29,7 +29,7 @@ function authorizeUrl(app, next, lang) {
   if (!enabled()) throw httpError(503, 'Facebook sign-in is not set up yet');
   if (!APPS[app]) throw httpError(400, 'Unknown app');
   const state = crypto.randomBytes(24).toString('base64url');
-  db.oauthStates.insert({ id: `fb_${state}`, kind: 'facebook', app, next: safeNext(next), lang: ['ar', 'en'].includes(lang) ? lang : null, expires_at: Date.now() + STATE_TTL });
+  db.oauthStates.insert({ id: `fb_${state}`, kind: 'facebook', app, next: safeNext(next), lang: LANGS.includes(lang) ? lang : null, expires_at: Date.now() + STATE_TTL });
   const q = new URLSearchParams({ client_id: appId(), redirect_uri: redirectUri(), state, response_type: 'code', scope: 'public_profile,email', auth_type: 'rerequest' });
   return `https://www.facebook.com/${ver()}/dialog/oauth?${q}`;
 }
@@ -85,7 +85,7 @@ async function callback({ code, state, error }) {
     const p = await graph('me', { fields: 'id,name,email,picture.type(large)', access_token: tok.access_token, appsecret_proof: proof });
     if (!p.id) throw httpError(502, 'Facebook did not return your account');
     const u = upsertUser(p, st.app, st.lang);
-    const { token } = createSession(u);
+    const { token } = createSession(u, st.lang);
     return { token, role: APPS[st.app].role, redirect: `${home}${st.next || (st.app === 'shop' ? '#/' : '')}` };
   } catch (e) { e.home = home; throw e; }
 }

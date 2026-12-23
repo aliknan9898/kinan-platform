@@ -150,6 +150,27 @@ test('each subject leaves from its own Kinan address once the domain is authenti
   assert.deepStrictEqual(got.map((m) => [m.sender.email, m.replyTo.email]), ['hello', 'sellers', 'support'].map((d) => [`${d}@kinan.example`, `${d}@kinan.example`]));
 });
 
+test('one language and one platform logo per email: the language of the sign-in, never both', async () => {
+  const arabic = /[\u0600-\u06FF]/; const reg = (email, lang) => call('POST', '/api/auth/register', { role: 'buyer', email, password: 'buyerpass1', name: 'Sam' }, lang ? { 'X-Kinan-Lang': lang } : {});
+  await reg('ar1@x.com', 'ar'); await reg('fr1@x.com', 'fr'); await reg('none@x.com');
+  for (const [to, ar] of [['ar1@x.com', true], ['fr1@x.com', false], ['none@x.com', false]]) {
+    const got = await settle(3, to); assert.strictEqual(got.length, 3);
+    for (const m of got) {
+      assert.strictEqual(arabic.test(m.subject + m.htmlContent), ar, `${to} ${m.subject}`);
+      assert.ok(!/<hr/.test(m.htmlContent), 'one version only');
+      if (ar) assert.ok(!/Kinan ID|Seller Center|Warehouses|>Shop</.test(m.htmlContent), m.subject);
+    }
+    assert.deepStrictEqual(got.map((m) => m.htmlContent.match(/assets\/(icon[\w-]*\.png)/)[1]), ['icon-192.png', 'icon-seller-192.png', 'icon-admin-192.png']);
+  }
+  // Signing in with the app in another language moves the account, and its letter, to that language
+  const u = db.users.find((x) => x.email === 'fr1@x.com');
+  await call('POST', '/api/auth/login', { email: 'fr1@x.com', password: 'buyerpass1', app: 'shop' }, { 'X-Kinan-Lang': 'ar' });
+  assert.strictEqual(db.users.get(u.id).lang, 'ar');
+  await signIn('fr1@x.com', 'buyerpass1', 'shop');
+  assert.strictEqual(db.users.get(u.id).lang, 'ar', 'a sign-in that names no language keeps it');
+  assert.deepStrictEqual(['ar', 'de', null].map((l) => require('../src/services/welcomeDocs').guides('seller', l).map((x) => x.name).join()), ['Kinan-seller-guide-ar.pdf', 'Kinan-seller-guide-en.pdf', 'Kinan-seller-guide-en.pdf']);
+});
+
 test('an approved API partner gets the working guide with the approval email', async () => {
   const O = require('../src/partner/onboarding');
   const a = O.apply({ business_name: 'Souq', website: 'https://souq.example', platform: 'shopify', contact_name: 'Sam', email: 'sam@souq.example', country: 'MT', markets: ['DE'], accept: true });

@@ -17,12 +17,11 @@
 const crypto = require('crypto');
 const db = require('./db');
 const { config } = require('./config');
-const { httpError, createSession, ownerEmail, isStaff } = require('./auth');
+const { httpError, createSession, ownerEmail, isStaff, LANGS } = require('./auth');
 
 const GOOGLE_JWKS = 'https://www.googleapis.com/oauth2/v3/certs';
 const APPLE_JWKS = 'https://appleid.apple.com/auth/keys';
 const APPLE_ISS = 'https://appleid.apple.com';
-const LANGS = ['en', 'ar', 'fr', 'de', 'it', 'es'];
 
 // Each may list several ids (comma-separated): every KINAN app (Shop, Seller, Ship, Admin) has its own iOS client id.
 const googleAudiences = () => [process.env.GOOGLE_IOS_CLIENT_ID, process.env.GOOGLE_ANDROID_CLIENT_ID, config.googleClientId].flatMap((x) => String(x || '').split(',')).map((x) => x.trim()).filter(Boolean);
@@ -74,7 +73,7 @@ async function google({ id_token, app, lang } = {}) {
   if (!c.email || !verified(c.email_verified)) throw httpError(403, 'Your Google email address is not verified');
   // Same rules as the website's Google sign-in (owner protection, linking an existing customer account by email)
   const u = require('./googleAuth')._upsertUser(c, NATIVE_APPS[app] || 'shop', LANGS.includes(lang) ? lang : null);
-  return session(u);
+  return session(u, lang);
 }
 
 // ---------- Apple ----------
@@ -105,11 +104,11 @@ async function apple({ identity_token, nonce, name, authorization_code, lang } =
   if (authorization_code && appleRevokeReady()) {
     try { const rt = await appleRefreshToken(String(authorization_code)); if (rt) u = db.users.update(u.id, { apple_refresh_token: rt }); } catch (e) { console.warn('[apple] code exchange:', e.message); }
   }
-  return session(u);
+  return session(u, lang);
 }
 
-function session(u) {
-  const { token, user } = createSession(db.users.get(u.id));
+function session(u, lang) {
+  const { token, user } = createSession(db.users.get(u.id), lang);
   return { token, user };
 }
 

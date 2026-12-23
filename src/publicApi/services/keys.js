@@ -35,11 +35,12 @@ function welcome(p) {
   if (!p.contact_email) return;
   try {
     const site = String(require('../../config').config.publicBaseUrl || 'https://kinan.shop').replace(/\/$/, '');
-    const attachments = require('../../services/welcomeDocs').guides('api', require('../../mailer').langOf(p.contact_email));
-    require('../../mailer').send({ to: p.contact_email, key: `api-welcome:${p.id}`, desk: 'api', kind: 'account', attachments, highlight: { label: 'رمز المستودع · Warehouse suite code', value: p.suite_code },
+    const mailer = require('../../mailer'); const lang = mailer.langOf(p.contact_email) || 'en'; const box = (label) => ({ label, value: p.suite_code });
+    const attachments = require('../../services/welcomeDocs').guides('api', lang);
+    mailer.send({ to: p.contact_email, key: `api-welcome:${p.id}`, desk: 'api', kind: 'account', app: 'api', lang, attachments, highlight: box('Warehouse suite code'),
       subject: 'Your KINAN API account is open', title: 'Your KINAN API account is open',
       lines: [`${p.name} can now use the KINAN API.`, 'The attached guide shows the full cycle, from importing a product to tracking a shipment.', `Interactive documentation: ${site}/api/docs`, 'KINAN gives you your API key and secret separately. Never send them by email.'],
-      ar: { subject: 'فُتح حسابك في KINAN API', title: 'فُتح حسابك في KINAN API', lines: [`يمكن لـ ${p.name} الآن استخدام KINAN API.`, 'يشرح الدليل المرفق الدورة كاملة، من استيراد المنتج حتى تتبّع الشحنة.', `التوثيق التفاعلي: ${site}/api/docs`, 'تسلّمك KINAN المفتاح والسر بشكل منفصل. لا ترسلهما بالبريد أبدًا.'] }
+      ar: { highlight: box('رمز المستودع'), subject: 'فُتح حسابك في KINAN API', title: 'فُتح حسابك في KINAN API', lines: [`يمكن لـ ${p.name} الآن استخدام KINAN API.`, 'يشرح الدليل المرفق الدورة كاملة، من استيراد المنتج حتى تتبّع الشحنة.', `التوثيق التفاعلي: ${site}/api/docs`, 'تسلّمك KINAN المفتاح والسر بشكل منفصل. لا ترسلهما بالبريد أبدًا.'] }
     });
   } catch (e) { console.error('[api] welcome email', e.message); }
 }
