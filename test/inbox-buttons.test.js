@@ -55,7 +55,10 @@ test('the welcome code: beside the subject in the inbox list and as a deal, in t
     const m = to(email);
     assert.deepStrictEqual(data(m), { '@context': 'http://schema.org', '@type': 'DiscountOffer', description: deal, discountCode: 'KINAN50ABCDEF' });
     assert.match(m.htmlContent, new RegExp(`<body[^>]*><div style="display:none[^>]*>${text}: KINAN50ABCDEF`));
-    assert.ok(m.htmlContent.indexOf('>KINAN50ABCDEF<') < m.htmlContent.indexOf('<p '), 'the code comes before the text');
+    assert.ok(m.htmlContent.indexOf('user-select:all') < m.htmlContent.indexOf('<p '), 'the code comes before the text');
+    const tiles = m.htmlContent.match(/user-select:all">(.*?)<\/div>/)[1];
+    assert.strictEqual((tiles.match(/<span/g) || []).length, 13); assert.strictEqual(tiles.replace(/<[^>]*>/g, ''), 'KINAN50ABCDEF', 'tiles without spaces: copied by hand it is the whole code');
+    assert.ok(m.textContent.includes(`${text}: KINAN50ABCDEF`)); assert.ok(m.htmlContent.includes('href="https://kinan.example/code/KINAN50ABCDEF"'));
     assert.ok(!m.subject.includes('KINAN50'), 'not in the subject, which the admin mail log keeps');
   }
   await notify.customerWelcome(user('none@x.com', 'buyer', 'en'));

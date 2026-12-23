@@ -54,8 +54,15 @@ function productRows(products, rtl) {
   }).join('');
   return `<table role="presentation" cellpadding="0" cellspacing="0" width="100%" style="margin:12px 0 4px">${rows}</table>`;
 }
-/** A boxed code. One with a copy button comes first in the email, above the text. */
-const codeBox = (highlight) => `<div style="margin:14px 0;padding:14px;border:2px dashed #0e7c66;border-radius:12px;background:#eef8f5;text-align:center"><div style="font-size:12px;color:#4b5573;margin-bottom:4px">${esc(highlight.label)}</div><div style="font-size:24px;font-weight:800;letter-spacing:2px;color:#0e7c66;-webkit-user-select:all;user-select:all">${esc(highlight.value)}</div>${highlight.copy ? `<a href="${esc(highlight.copy.url)}" style="display:inline-block;margin-top:10px;border:1px solid #0e7c66;color:#0e7c66;background:#fff;text-decoration:none;font-weight:700;padding:9px 18px;border-radius:10px;font-size:14px">${esc(highlight.copy.text)}</a>` : ''}</div>`;
+/** A code to copy, first in the email: each character in its own tile (no spaces between them, so it is still copied whole), then the button. */
+function copyBox({ label, value, copy }, rtl) {
+  const tiles = [...String(value)].map((c) => `<span style="display:inline-block;width:18px;margin:0 1px 4px;padding:6px 0;border-radius:5px;background:#fff;text-align:center;font-size:18px;line-height:1.2;font-weight:700;color:#141b3a">${esc(c)}</span>`).join('');
+  return `<div style="margin:14px 0;padding:18px 14px;border-radius:16px;background:#eef8f5;text-align:${rtl ? 'right' : 'left'}"><div style="font-size:15px;font-weight:700;color:#141b3a;margin:0 2px 14px">${esc(label)}</div>
+    <div dir="ltr" style="text-align:${rtl ? 'right' : 'left'};-webkit-user-select:all;user-select:all">${tiles}</div>
+    <a href="${esc(copy.url)}" style="display:inline-block;margin:12px 2px 0;background:#0e7c66;color:#fff;text-decoration:none;font-weight:700;padding:12px 26px;border-radius:999px;font-size:15px">${esc(copy.text)}</a></div>`;
+}
+/** A boxed value to read, below the text. */
+const codeBox = (highlight) => `<div style="margin:14px 0;padding:14px;border:2px dashed #0e7c66;border-radius:12px;background:#eef8f5;text-align:center"><div style="font-size:12px;color:#4b5573;margin-bottom:4px">${esc(highlight.label)}</div><div style="font-size:24px;font-weight:800;letter-spacing:2px;color:#0e7c66;-webkit-user-select:all;user-select:all">${esc(highlight.value)}</div></div>`;
 /**
  * The order at a glance, like the card Gmail draws itself: `card` = { items: [{ title, image, url, qty, props, price }], count, status,
  * facts: [[label, value]], buttons: [{ text, url }] }. In the email itself, so everyone sees it whatever their mail app does.
@@ -79,7 +86,7 @@ function block({ title, lines = [], button, highlight, products, card }, rtl) {
   const align = rtl ? 'right' : 'left';
   return `<div dir="${rtl ? 'rtl' : 'ltr'}" style="text-align:${align}">
   <h1 style="font-size:21px;line-height:1.35;margin:0 0 12px;color:#141b3a">${esc(title)}</h1>
-  ${card ? cardBlock(card, rtl) : ''}${highlight?.copy ? codeBox(highlight) : ''}
+  ${card ? cardBlock(card, rtl) : ''}${highlight?.copy ? copyBox(highlight, rtl) : ''}
   ${lines.map((l) => `<p style="margin:0 0 10px;line-height:1.65;font-size:15px;color:#2b3355">${esc(l)}</p>`).join('')}
   ${products && products.length ? productRows(products, rtl) : ''}
   ${highlight && !highlight.copy ? codeBox(highlight) : ''}
