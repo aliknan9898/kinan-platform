@@ -580,3 +580,13 @@ dialog.cdlg { width: min(520px, 100vw); max-height: min(720px, 100dvh); border-r
   .ordhero-top > .btn { width: 100%; }
   .ordhero-txt h2 { font-size: 19px; }
 }
+
+/* Order page accents (owner's request): red marks where the parcel is now and where it goes, yellow marks points and carrier details */
+.ordhero .stg li.now i:has(svg) { background: var(--danger-fill); border-color: var(--danger-fill); color: var(--on-danger); box-shadow: 0 0 0 5px var(--bad-soft); }
+.ordhero .stg li.now i svg { display: block; }
+.pc-pin.end { fill: var(--danger-fill); }
+.pc-logo { background: var(--marigold); color: var(--on-marigold); }
+.pcard [data-copy] { border: 1.5px solid var(--marigold); color: var(--warn-ink); background: var(--warn-soft); }
+.ordpts svg { width: 32px; height: 32px; padding: 6px; border-radius: 50%; background: var(--marigold); color: var(--on-marigold); }
+.ordh svg { color: var(--danger-fill); }
+

@@ -259,7 +259,10 @@ function orderHero(o) {
   const t = (x) => esc(KinanLang.t(x));
   const [title, text, mood] = HERO[o.status] || [o.status_label || 'Order', '', 'go'];
   const eta = heroEta(o);
-  const stages = K.stages(o.status, o.timeline);
+  // The current stage carries a red truck while the order is still moving (owner's design); delivered stays green
+  const truck = '<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 16V7a2 2 0 0 1 2-2h9v12H8m5-9h4l5 5v4h-3m-4 0h-2"/><circle cx="6" cy="17" r="2"/><circle cx="17" cy="17" r="2"/></svg>';
+  const moving = !['delivered', 'cancelled', 'refunded'].includes(o.status);
+  const stages = moving ? K.stages(o.status, o.timeline).replace(/(<li class="on now"[^>]*><i aria-hidden="true">)✓(<\/i>)/, `$1${truck}$2`) : K.stages(o.status, o.timeline);
   return `<section class="ordhero ${mood}" aria-labelledby="ordherot">
     <div class="ordhero-top"><span class="ordhero-ic" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${HERO_ICON[mood]}</svg></span>
       <div class="ordhero-txt"><h2 id="ordherot">${t(title)}</h2>${text ? `<p>${t(text)}</p>` : ''}${eta ? `<p class="ordhero-eta">${eta}</p>` : ''}</div>
