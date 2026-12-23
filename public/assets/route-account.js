@@ -76,16 +76,33 @@ async function paintKinanId() {
   el.querySelectorAll('[data-copy]').forEach((b) => b.onclick = async () => { toast(await copyText(b.dataset.copy) ? 'Copied' : 'Could not copy'); });
 }
 
+/** Whether a code works, in words: for this customer when signed in, else for the account it was sent to. */
+async function codeState(code) {
+  const t = (s) => KinanLang.t(s); const yes = (label, more = '') => `<span class="pill ok">${t('Available')}</span> ${esc(t(label))}${more}`; const no = (why) => `<span class="pill bad">${t('Not available')}</span> ${esc(why)}`;
+  try {
+    if (me && me.role === 'buyer') return { ok: true, html: yes((await api('/api/buyer/coupon', 'POST', { code, subtotal: 1e6 })).label) };
+    const d = await api(`/api/code-status?code=${encodeURIComponent(code)}`);
+    return d.available ? { ok: true, html: yes(d.label, d.personal ? `<div class="muted small">${t('For the account that received the email')}</div>` : '') } : { ok: false, html: no(t('This code is not valid or was already used')) };
+  } catch (e) { return { ok: false, html: e.status && e.status < 429 ? no(t(e.message)) : esc(t(e.message)) }; }
+}
+
 /** Where a discount code is pasted once: it is kept on the account and checkout applies it. */
 async function paintCode(note = '') {
   const el = $('#mycode'); if (!el) return; const t = (s) => KinanLang.t(s);
   let d; try { d = await api('/api/buyer/my-code'); } catch { d = { code: null }; }
   if (!el.isConnected) return;
-  const head = `<div><b>${t('Discount code')}</b><div class="muted small">${t(d.waiting ? 'On an order waiting for payment' : d.code ? 'It is applied by itself at checkout.' : 'Paste your code here. It is applied by itself at checkout.')}</div></div>`;
+  const head = `<div><div class="muted small">${t(d.waiting ? 'On an order waiting for payment' : d.code ? 'It is applied by itself at checkout.' : 'Paste your code here. It is applied by itself at checkout.')}</div></div>`;
   el.innerHTML = d.code ? `<div class="row between">${head}<button type="button" class="btn sm quiet" id="mycodedel">${t('Remove')}</button></div>
       <div class="row" style="gap:8px"><b><bdi dir="ltr" translate="no">${esc(d.code)}</bdi></b>${d.label ? `<span class="pill ok">${esc(t(d.label))}</span>` : ''}</div><div class="small" role="status">${note}</div>`
     : `${head}<form class="row" id="mycodef" style="gap:8px;flex-wrap:nowrap"><input name="code" required dir="ltr" maxlength="40" placeholder="KINAN50-XXXXXX" aria-label="${t('Discount code')}" autocomplete="off" style="flex:1;min-width:0;text-transform:uppercase"><button class="btn">${t('Add')}</button></form><div class="small" id="mycodem" role="alert"></div>`;
   const f = $('#mycodef'); const del = $('#mycodedel');
+  if (f) {
+    let timer = 0; // as soon as a code is pasted: available or not
+    f.code.oninput = () => {
+      clearTimeout(timer); const out = $('#mycodem'); out.textContent = ''; const code = f.code.value.trim(); if (code.length < 5) return;
+      timer = setTimeout(async () => { const s = await codeState(code); if (out.isConnected && f.code.value.trim() === code) out.innerHTML = s.html; }, 350);
+    };
+  }
   if (f) f.onsubmit = async (e) => {
     e.preventDefault(); const b = f.querySelector('button'); b.disabled = true;
     try { await api('/api/buyer/my-code', 'PUT', { code: f.code.value }); await paintCode(`<span class="ok">✓ ${t('Code added to your account')}</span>`); } catch (err) { $('#mycodem').innerHTML = `<span class="error">${esc(t(err.message))}</span>`; b.disabled = false; }
@@ -93,6 +110,7 @@ async function paintCode(note = '') {
   if (del) del.onclick = async () => { del.disabled = true; try { await api('/api/buyer/my-code', 'DELETE'); await paintCode(); } catch (err) { toast(t(err.message)); del.disabled = false; } };
 }
 
+let codeAdded = false; // the account then opens on the code
 /** Opened from the button in the welcome email: the code, a real copy button, and the way to the account. */
 function codePage(code) {
   const t = (s) => KinanLang.t(s); const c = String(code).toUpperCase();
@@ -100,23 +118,27 @@ function codePage(code) {
     <h1 style="margin:0;font-size:22px">${t('Your discount code')}</h1>
     <b dir="ltr" translate="no" id="codetext" style="font-size:26px;letter-spacing:1px;padding:14px;border:2px dashed currentColor;border-radius:12px;overflow-wrap:anywhere;user-select:all;-webkit-user-select:all">${esc(c)}</b>
     <button type="button" class="btn" id="codecopy">${t('Copy the code')}</button>
-    <p class="muted small" style="margin:0">${t('Or add it to your account with one tap. It is applied by itself at checkout.')}</p>
+    <div id="codestate" role="status">${t('Checking the code…')}</div>
+    <p class="muted small" id="codehint" style="margin:0">${t('Or add it to your account with one tap. It is applied by itself at checkout.')}</p>
     <button type="button" class="btn ghost" id="codeadd">${t('Add it to my account')}</button><div class="small" id="codemsg" role="alert"></div></div></div>`;
   const btn = $('#codecopy'); const done = () => { if (btn.isConnected) btn.textContent = `✓ ${t('Copied')}`; };
   btn.onclick = async () => {
     if (await copyText(c)) { done(); return; }
     getSelection().selectAllChildren($('#codetext')); $('#codemsg').textContent = t('Press and hold the code, then choose Copy');
   };
+  const check = () => codeState(c).then((s) => { const el = $('#codestate'); if (el) { el.innerHTML = s.html; $('#codeadd').hidden = !s.ok; $('#codehint').hidden = !s.ok; } });
+  check();
   navigator.clipboard?.writeText(c).then(done, () => {}); // some browsers allow it at once: then the tap in the email was enough
   $('#codeadd').onclick = async (e) => {
     if (!requireBuyer(`/code/${c}`)) return;
     e.target.disabled = true;
-    try { await api('/api/buyer/my-code', 'PUT', { code: c }); toast(t('Code added to your account')); location.hash = '#/account'; } catch (err) { $('#codemsg').innerHTML = `<span class="error">${esc(t(err.message))}</span>`; e.target.disabled = false; }
+    try { await api('/api/buyer/my-code', 'PUT', { code: c }); toast(t('Code added to your account')); codeAdded = true; location.hash = '#/account'; } catch (err) { $('#codemsg').innerHTML = `<span class="error">${esc(t(err.message))}</span>`; e.target.disabled = false; }
   };
 }
 
 function account(openSection = '') {
   if (!me || me.role !== 'buyer') { signin('/account'); return; }
+  if (codeAdded) { openSection = 'code'; codeAdded = false; }
   const view = $('#view');
   const section = (id, title, content) => `<details class="panel acct-section" name="shop-account" data-section="${id}"${id === openSection ? ' open' : ''}>
     <summary>${esc(KinanLang.t(title))}</summary><div class="stack acct-body">${content}</div>
@@ -125,7 +147,7 @@ function account(openSection = '') {
     <div class="stack acct">
       <div class="panel acct-profile">${K.avatar(me, 'lg')}<div dir="auto" class="who"><b>${esc(me.name || 'Kinan customer')}</b><div class="muted">${esc(me.email || me.phone || '')}</div></div>
         <a class="btn ghost" href="#/orders">Your orders</a></div>
-      <div class="panel stack" id="mycode"><div class="skeleton" style="height:48px"></div></div>
+      ${section('code', 'Discount code', '<div class="stack" id="mycode"><div class="skeleton" style="height:48px"></div></div>')}
       ${section('services', 'Services', `<a class="acrow" href="#/request"><span class="acticon">🔗</span><span><b>${KinanLang.t('Request any product by link')}</b><div class="muted small">${KinanLang.t('Paste a product link from another site and get a price before you pay.')}</div></span><span class="muted flip-rtl">›</span></a>
         <a class="acrow" href="#/giftcards"><span class="acticon">🎁</span><span><b>${KinanLang.t('Kinan gift cards')}</b><div class="muted small">${KinanLang.t('Send one, or add a code to your wallet')}</div></span><span class="muted flip-rtl">›</span></a>
         <a class="acrow" href="/refunds"><span class="acticon">↩</span><span><b>${KinanLang.t('Clear returns')}</b><div class="muted small">${KinanLang.t('Orders, delivery, returns and refunds')}</div></span><span class="muted flip-rtl">›</span></a>`)}
@@ -164,9 +186,9 @@ function account(openSection = '') {
       <button class="btn danger" id="out" type="button">Sign out</button>
       <p class="muted">Want to sell on Kinan? <a href="/seller">Open the Seller Center</a></p>
     </div>`;
-  paintCode();
   const panels = [...view.querySelectorAll('details[data-section]')];
   const loaders = {
+    code: () => paintCode(),
     profile: async () => {
       const nf = view.querySelector('#acname');
       nf.onsubmit = async (e) => {

@@ -55,6 +55,14 @@ function couponFor(code, buyer, subtotal) {
   return { code: c.code, discount: money(Math.min(d, subtotal)), coupon_id: c.id, label: c.kind === 'percent' ? `${c.value}% off` : `${fmt(c.value)} off` };
 }
 
+/** For the page the email opens, before signing in: does this code still work (for the account it was sent to)? Nothing about whose it is. */
+function codeStatus(code) {
+  const c = db.coupons.find((x) => x.code === normCode(code));
+  const available = Boolean(c && c.active && !(c.expires_at && Date.now() > c.expires_at) && !(c.max_uses && c.uses >= c.max_uses)
+    && !(c.welcome && db.orders.find((o) => o.coupon_id === c.id && o.status === 'pending_payment')));
+  return available ? { available, label: c.kind === 'percent' ? `${c.value}% off` : `${fmt(c.value)} off`, personal: Boolean(c.owner_id) } : { available };
+}
+
 /** The code a customer pasted in their account, while it still works: checkout applies it by itself. */
 function savedCode(user) {
   const code = db.users.get(user.id)?.saved_code; if (!code) return { code: null };
@@ -394,7 +402,7 @@ function testCartMail(to, lang) {
 }
 
 module.exports = { moderate, adminReview, adminPhoto, pointsFor, testCartMail,
-  saveCoupon, couponFor, savedCode, saveCode, dropCode, redeem, ensureWelcome, welcomeCode, welcomeSettings, setWelcome, fmt, normCode,
+  saveCoupon, couponFor, codeStatus, savedCode, saveCode, dropCode, redeem, ensureWelcome, welcomeCode, welcomeSettings, setWelcome, fmt, normCode,
   refCode, attachReferrer, payReferrals, referralInfo, REF_REWARD,
   wishlist, save, unsave, isSaved, wishlistAlerts,
   addReview, reviewsFor, ratingMap, ratingFor, resetRatings, reviewPhoto, publicReview,

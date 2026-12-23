@@ -858,6 +858,7 @@ r('POST', '/api/buyer/orders/:id/pay-shipping-due', BUYER, async ({ user, params
 r('GET', '/api/buyer/orders/:id/qc/:n', BUYER, async ({ user, params, res, url }) => { const o = db.orders.get(params.id); if (!o || o.buyer_id !== user.id || (o.qc_requested && url.searchParams.get('v') !== String(o.qc_at))) throw httpError(404, 'Not found'); return sendImage(res, warehouse.qcPhoto(o, params.n)); });
 r('POST', '/api/buyer/orders/:id/qc', BUYER, async ({ req, user, params }) => { const body = await readJson(req); const o = db.orders.get(params.id); if (!o) throw httpError(404, 'Not found'); return orders.buyerView(warehouse.qcDecision(o, user, body)); });
 r('POST', '/api/buyer/ship-stored', BUYER, async ({ user }) => warehouse.releaseStored(user));
+r('GET', '/api/code-status', null, async ({ req, url }) => { throttleLight(req); return growth.codeStatus(url.searchParams.get('code')); });
 r('GET', '/api/buyer/my-code', BUYER, async ({ user }) => growth.savedCode(user));
 r('PUT', '/api/buyer/my-code', BUYER, async ({ req, user }) => { throttleLight(req); return growth.saveCode(user, (await readJson(req)).code); });
 r('DELETE', '/api/buyer/my-code', BUYER, async ({ user }) => growth.dropCode(user));
@@ -2089,6 +2090,9 @@ const server = http.createServer(async (req, res) => {
       // The old English introduction lives at /about/en/; /about is the main site itself now
       if (p === '/en' || p === '/en/') { res.writeHead(301, { Location: '/about/en/' + url.search, 'Cache-Control': 'public, max-age=3600' }); return res.end(); }
       if (p === '/about' || p === '/about/') { res.writeHead(301, { Location: '/' + url.search, 'Cache-Control': 'public, max-age=3600' }); return res.end(); }
+      // The "Copy the code" button of the welcome email: a plain path, which mail apps pass on better than a # link
+      const codeLink = p.match(/^\/code\/([\w-]{3,24})\/?$/);
+      if (codeLink) { res.writeHead(302, { Location: `/shop#/code/${codeLink[1]}`, 'Cache-Control': 'no-store', 'X-Robots-Tag': 'noindex' }); return res.end(); }
       // Payment returns, sign-in errors, referral and install links, and searches still open the shop
       if (p === '/' && ['order', 'login_error', 'ref', 'install', 'q'].some((key) => url.searchParams.has(key))) {
         res.writeHead(302, { Location: '/shop' + url.search, 'Cache-Control': 'no-store' });
