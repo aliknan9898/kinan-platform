@@ -820,7 +820,9 @@ r('POST', '/api/buyer/orders/hide', BUYER, async ({ req, user }) => {
   return { hidden: ids.length };
 });
 r('GET', '/api/buyer/orders/:id', BUYER, async ({ user, params }) => {
-  let o = db.orders.get(params.id); if (!o || o.buyer_id !== user.id) throw httpError(404, 'Not found');
+  // By its id, or by the order number of the emails (/orders/<number>): only among the buyer's own orders
+  let o = db.orders.get(params.id) || (/^[\w-]{8}$/.test(params.id) && db.orders.find((x) => x.buyer_id === user.id && x.id.slice(-8).toUpperCase() === params.id.toUpperCase()));
+  if (!o || o.buyer_id !== user.id) throw httpError(404, 'Not found');
   o = await require('./services/tracking').freshen(o.id); // the latest steps of the parcel when the customer opens it
   return { ...orders.buyerView(o), returns: db.returns.all((r) => r.order_id === o.id).map(moneySvc.buyerReturnView), return_days: moneySvc.RETURN_DAYS };
 });
@@ -1701,6 +1703,8 @@ r('POST', '/api/admin/invoice/sample', ADMIN, async ({ user }) => {
     attachments: [{ name: f.name, content: f.body.toString('base64') }] });
   return { status: rec?.status, to: user.email, error: rec?.error || null, from_order: Boolean(last) };
 });
+// The confirmation code, welcome code, purchase and sale emails with example data, to the admin's own address: as customers receive them
+r('POST', '/api/admin/mail/samples', ADMIN, async ({ req, user }) => { throttleLight(req); const b = await readJson(req); return require('./notify').samples(user, b.lang === 'ar' ? 'ar' : 'en'); });
 // Send a test email (to the admin, or to one of the site's own addresses) to check sending and forwarding
 r('POST', '/api/admin/mail/test', ADMIN, async ({ req, user }) => {
   const { to } = await readJson(req);
