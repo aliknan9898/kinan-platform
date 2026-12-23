@@ -9,6 +9,7 @@
 
 | Method | Path | Body / response |
 |---|---|---|
+| POST | `/api/auth/email/start` | `{email, lang?}`: emails a 6-digit code. Only when `SIGNUP_EMAIL_CODE=1` (see `signup_email_code` in `/api/config/public`); then a customer's `/api/auth/register` also needs `code` (428 `email_code_required` without it) |
 | POST | `/api/auth/register` | `{role:"buyer"|"seller", email, password, name, shop_name?}` |
 | POST | `/api/auth/login` | `{email, password}` → `{token, user}` |
 | POST | `/api/auth/logout` | — |
