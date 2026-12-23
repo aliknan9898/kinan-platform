@@ -46,6 +46,10 @@
   .search .scam { flex: none; width: 36px; height: 36px; border: 0; border-radius: 50%; background: transparent; color: var(--muted); cursor: pointer; display: grid; place-items: center; }
   .search .scam:hover { background: var(--chip); color: var(--ink, inherit); }
   .search .scam svg { width: 21px; height: 21px; }
+  .search .sai { color: var(--jade-text); }
+  body.in-checkout .search .sai { display: none; }
+  .footcountry { padding-block: 12px; }
+  .footcountry .cchip { min-height: 44px; }
   #photo-source { box-sizing: border-box; inline-size: min(360px, calc(100% - 32px)); padding: 18px; border: 1px solid var(--line); border-radius: 20px; background: var(--paper, var(--surface, Canvas)); color: var(--ink); }
   #photo-source::backdrop { background: rgb(0 0 0 / 55%); }
   #photo-source .btn { min-block-size: 46px; }
@@ -76,10 +80,12 @@
   .ssug a span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .ssug a small { color: var(--muted); }
   @media (max-width: 760px) {
-    .topbar .wrap { flex-wrap: wrap; row-gap: 0; column-gap: 2px; }
-    .topbar .iconbtn { width: 38px; height: 38px; }
-    .topbar .langbtn { padding: 4px 8px; }
-    #sf { order: 10; flex: 1 0 100%; max-width: none; margin: 0 0 10px; }
+    /* Phones: only the search pill (assistant and photo buttons inside) and the cart; other links are in the footer and tab bar. */
+    .topbar #brand, .topbar .grow.mob-only, .topbar .reelsbtn, .topbar .dlbtn, .topbar .sellbtn, .topbar .deliverbar, #sf .sico { display: none; }
+    .topbar .wrap { column-gap: 2px; }
+    .topbar .iconbtn { width: 44px; height: 44px; flex: none; }
+    #sf { flex: 1 1 0; min-width: 0; max-width: none; margin: 8px 0; gap: 2px; padding-inline: 12px 4px; }
+    #sf .scam { width: 34px; }
     #sf .sgo { padding: 0 12px; }
     #sf .sgo b { display: none; }
   }
