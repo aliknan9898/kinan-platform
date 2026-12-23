@@ -43,10 +43,10 @@ ai.structured = async ({ text }) => {
 
 test('AliExpress builder: only fast, AI-approved products with clean photos are added, sorted and live', async () => {
   assert.strictEqual(A.prefs().per_day, 1000);
-  A.savePrefs({ min_orders: 0, per_day: 3000, max_days: 15 });
+  A.savePrefs({ min_orders: 0, per_day: 30000, max_days: 15 });
   assert.strictEqual(A.prefs().min_orders, 99, 'owner rule: 99+ orders');
   assert.strictEqual(A.prefs().max_days, 15, 'a shorter limit the owner saves is kept');
-  assert.strictEqual(A.prefs().per_day, 1000);
+  assert.strictEqual(A.prefs().per_day, 10000, 'the most the owner can choose');
   const st = await A.run({ count: 5 }, 'test');
   assert.ok(!fetched.has('1005000000000010') && !fetched.has('1005000000000011'), 'rejects boundary and unverified sales before product fetch');
   // each destination is checked on its own: the US-slow and Malta-slow lamps reach the other markets and are added

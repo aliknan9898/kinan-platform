@@ -88,6 +88,7 @@ const usage = () => (loadUse(), { total_calls: totalCalls, background_calls: bgU
 const retryAt = () => { const u = pointsOutUntil > Date.now() ? pointsOutUntil : 0; return u ? u + 60e3 : Date.now() + 20 * 60e3; };
 /** Run fn as background work: its CJ calls go after interactive ones. */
 const background = (fn) => ctx.run({ bg: true }, fn);
+const isBackground = () => Boolean(ctx.getStore()?.bg);
 const GAP = Number(process.env.CJ_MIN_GAP_MS ?? 1100);
 const COOL_MS = Number(process.env.CJ_COOL_MS ?? 3000);
 const queues = { hi: [], lo: [] }; let pumping = false; let last = 0; let coolUntil = 0;
@@ -176,13 +177,13 @@ async function token({ force = false } = {}) {
 let totalCalls = 0; // every CJ API call made by this process (for cost reports)
 async function call(method, path, opts = {}) {
   totalCalls++;
-  const isBackground = Boolean(ctx.getStore()?.bg);
-  if (isBackground) bgBudget();
+  const inBackground = isBackground();
+  if (inBackground) bgBudget();
   let t = await token();
   // "Too many requests": wait and try again (twice for a person waiting, once for background work)
-  const tries = isBackground ? 1 : 2;
+  const tries = inBackground ? 1 : 2;
   for (let i = 0; ; i++) {
-    if (i && isBackground) bgBudget();
+    if (i && inBackground) bgBudget();
     try { return await queued(() => raw(method, path, { ...opts, token: t })); }
     catch (e) {
       if (e.code === 'POINTS') throw e;
@@ -196,4 +197,4 @@ async function call(method, path, opts = {}) {
 
 const openId = () => saved()?.open_id || null;
 
-module.exports = { retryAt, usage, call, token, enabled, openId, background, CjError, BASE };
+module.exports = { isBackground, retryAt, usage, call, token, enabled, openId, background, CjError, BASE };

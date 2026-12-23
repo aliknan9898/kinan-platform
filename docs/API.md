@@ -157,6 +157,11 @@ Global carrier directory (78 express, postal, e-commerce and regional carriers a
 
 Settings: `TRACK17_API_KEY` (live tracking, 3,000+ carriers), `EASYPOST_API_KEY` (rates from every carrier enabled in the EasyPost account — FedEx, UPS, USPS, DPD, Canada Post…), `EASYPOST_LABELS=1` (also buy EasyPost labels from the warehouse screen; a production key charges the account). DHL and Aramex keep their own settings (`/api/warehouse/couriers`). EasyPost rates appear in `POST /api/warehouse/orders/:id/rates` with `carrier: "easypost"`, `carrier_label` = the real carrier and `via: "EasyPost"`.
 
+## Product imports (admin)
+
+`GET /api/admin/imports/live`, `GET /api/admin/imports/stream` (server-sent events) and the `auto` / `slug` options of
+`POST /api/admin/brand-shops`: see `docs/IMPORT_ENGINE.md`.
+
 ## Partner API (B2B, server-to-server)
 
 Self-service: shops apply at `/partners` (`POST /api/partner/apply`, `GET /api/partner/info`); admins review under

@@ -46,8 +46,52 @@ const SHOPS = [
     ar: 'العناية بالرضّع، والتغذية، وغرفة الأطفال، وألعاب آمنة وممتعة وتدوم.' },
   { slug: 'urbanthread', name: 'Urban Thread', depts: ['fashion'], colors: ['#111827', '#F6F5F2'],
     en: 'Bags, watches, jewellery and everyday accessories with a clean modern style.',
-    ar: 'حقائب، وساعات، ومجوهرات، وإكسسوارات يومية بأسلوب عصري أنيق.' }
+    ar: 'حقائب، وساعات، ومجوهرات، وإكسسوارات يومية بأسلوب عصري أنيق.' },
+  // Dec 2026: every department has its own shop. Logos and covers: scripts/make-shop-art.js
+  { slug: 'motoforge', name: 'Moto Forge', depts: ['motorcycle'], colors: ['#B42318', '#FDF1EF'],
+    en: 'Motorcycle spare parts, lights, riding gear and accessories for the road and the workshop.',
+    ar: 'قطع غيار الدراجات النارية، والإضاءة، ومعدات الركوب، والإكسسوارات للطريق والورشة.' },
+  { slug: 'partsdepot', name: 'Parts Depot', depts: ['auto-parts'], colors: ['#1F3A5F', '#EDF3FA'],
+    en: 'Car spare parts, bulbs, filters and diagnostic tools to keep your car running.',
+    ar: 'قطع غيار السيارات، والمصابيح، والفلاتر، وأدوات الفحص لتبقى سيارتك جاهزة.' },
+  { slug: 'spokeworks', name: 'Spoke Works', depts: ['bikes'], colors: ['#0F766E', '#ECFAF7'],
+    en: 'Bicycle parts, repair tools and accessories for every ride.',
+    ar: 'قطع الدراجات الهوائية، وأدوات الإصلاح، والإكسسوارات لكل رحلة.' },
+  { slug: 'reelharbor', name: 'Reel Harbor', depts: ['fishing'], colors: ['#075985', '#EAF6FD'],
+    en: 'Fishing lures, reels, rods and tackle boxes for sea and lake.',
+    ar: 'طُعم الصيد، والبكرات، والقصبات، وصناديق الأدوات للبحر والبحيرة.' },
+  { slug: 'chordhouse', name: 'Chord House', depts: ['music'], colors: ['#7C2D12', '#FCF3EC'],
+    en: 'Instruments, strings, tuners and accessories for players of every level.',
+    ar: 'آلات موسيقية، وأوتار، وأجهزة ضبط، وإكسسوارات لكل المستويات.' },
+  { slug: 'safenest', name: 'Safe Nest', depts: ['home-security'], colors: ['#1E40AF', '#EEF3FF'],
+    en: 'Cameras, doorbells, alarms and locks to look after your home.',
+    ar: 'كاميرات، وأجراس، وإنذارات، وأقفال للعناية بأمان بيتك.' },
+  { slug: 'brightbrew', name: 'Bright Brew', depts: ['appliances'], colors: ['#9A3412', '#FFF4EC'],
+    en: 'Small appliances for the kitchen and home: blenders, kettles, steamers and more.',
+    ar: 'أجهزة صغيرة للمطبخ والبيت: خلاطات، وغلايات، ومكاوي بخار، وغيرها.' },
+  { slug: 'fixtureworks', name: 'Fixture Works', depts: ['hardware'], colors: ['#334155', '#F1F5F9'],
+    en: 'Switches, electrical accessories, taps, showers and bathroom fittings.',
+    ar: 'مفاتيح، ومستلزمات كهربائية، وحنفيات، ودُش، وتجهيزات الحمّام.' },
+  { slug: 'handybench', name: 'Handy Bench', depts: ['tools-diy'], colors: ['#A16207', '#FEFAEB'],
+    en: 'Hand tools, drill accessories and workshop storage for every repair.',
+    ar: 'عدد يدوية، وملحقات المثاقب، وتنظيم الورشة لكل إصلاح.' },
+  { slug: 'deskory', name: 'Deskory', depts: ['office'], colors: ['#4338CA', '#F0F0FF'],
+    en: 'Desk organisers, stationery and study essentials.',
+    ar: 'منظمات المكتب، والقرطاسية، ومستلزمات الدراسة.' },
+  { slug: 'calmroot', name: 'Calm Root', depts: ['health-wellness'], colors: ['#166534', '#EFFAF2'],
+    en: 'Relaxation, sleep, posture and personal-care products for everyday comfort.',
+    ar: 'منتجات للاسترخاء، والنوم، ودعم القوام، والعناية الشخصية لراحة كل يوم.' },
+  { slug: 'roamkit', name: 'Roam Kit', depts: ['travel'], colors: ['#0369A1', '#EBF7FE'],
+    en: 'Packing cubes, travel pillows, adapters and luggage accessories.',
+    ar: 'مكعبات تنظيم الحقائب، ووسائد السفر، والمحوّلات، وإكسسوارات الأمتعة.' },
+  { slug: 'confettilane', name: 'Confetti Lane', depts: ['party-crafts'], colors: ['#A21CAF', '#FCF0FE'],
+    en: 'Party decorations, craft kits and gift ideas for every occasion.',
+    ar: 'زينة الحفلات، وأطقم الحِرف، وأفكار الهدايا لكل مناسبة.' },
+  { slug: 'pixelden', name: 'Pixel Den', depts: ['gaming'], colors: ['#5B21B6', '#F4F0FF'],
+    en: 'Controller stands, gaming mice, keyboards and console accessories.',
+    ar: 'حوامل أذرع التحكم، وفأرات ولوحات مفاتيح الألعاب، وإكسسوارات الأجهزة.' }
 ];
+const MIN_PRODUCTS = 12; // live products a department needs before its shop is opened by itself
 
 const emailOf = (s) => `${s.slug}@kinan.shop`;
 const findShop = (s) => db.sellers.find((x) => x.brand_slug === s.slug);
@@ -90,20 +134,25 @@ function localizedDescription(seller, lang) {
 }
 
 
-/** Create the shops that do not exist yet; with `reset`, give every brand shop a new temporary password. */
-function create({ reset = false, shared = false, owner = null } = {}) {
+/**
+ * Create the shops that do not exist yet; with `reset`, give every brand shop a new temporary password.
+ * `slugs` limits both to these shops (the other shops keep their password and stay signed in).
+ */
+function create({ reset = false, shared = false, owner = null, slugs = null } = {}) {
+  const chosen = slugs ? SHOPS.filter((s) => slugs.includes(s.slug)) : SHOPS;
+  if (slugs && chosen.length !== new Set(slugs).size) throw auth.httpError(404, 'Unknown company shop');
   if (reset) {
-    const existing = SHOPS.map(findShop).filter(Boolean);
+    const existing = chosen.map(findShop).filter(Boolean);
     if (existing.some((seller) => !companyAccount(seller))) {
       throw auth.httpError(409, 'Review company shop accounts before resetting passwords');
     }
-    if (shared && existing.length !== SHOPS.length) {
+    if (shared && existing.length !== chosen.length) {
       throw auth.httpError(409, 'Create all company shops before setting a shared password');
     }
   }
   const sharedPassword = reset && shared ? tempPassword() : null;
   const out = [];
-  for (const s of SHOPS) {
+  for (const s of chosen) {
     let seller = findShop(s); let password = null;
     if (!seller) {
       password = tempPassword();
@@ -129,11 +178,12 @@ function create({ reset = false, shared = false, owner = null } = {}) {
 
 /** Add the catalogue products of each brand shop's departments it does not have yet (up to `max` per shop per run). */
 async function fill({ max = 60 } = {}) {
-  const kc = require('./kinanCatalog');
+  const kc = require('./kinanCatalog'); const live = require('./importEvents'); const guard = require('./importGuard');
   const kinan = require('./buyforme').systemSeller().id;
   const res = {};
   for (const s of SHOPS) {
     const seller = findShop(s); if (!seller || seller.status !== 'active') continue;
+    if (await guard.full()) { live.emit('Shops', 'paused', { reason: 'Server memory is almost full' }); break; } // a shop's copy is a full product
     const have = new Set(db.listings.peek((l) => l.seller_id === seller.id && l.from_kinan && l.status !== 'removed').map((l) => l.from_kinan));
     const want = db.listings.peek((l) => l.seller_id === kinan && l.status === 'active' && ['cj', 'aliexpress'].includes(l.source) && !have.has(l.id)
       && (l.collections || []).some((c) => s.depts.includes(c)) && (l.images || []).length >= 3 && (l.skus || []).some((k) => k.stock > 0 && k.cost_sale > 0))
@@ -148,8 +198,64 @@ async function fill({ max = 60 } = {}) {
       if (added % 10 === 0) await new Promise((r) => setImmediate(r)); // keep the site responsive
     }
     res[s.slug] = added;
+    if (added) live.emit('Shops', 'shop_filled', { title: s.name, dept: s.depts[0], count: added, id: seller.id });
   }
   return res;
+}
+
+// ---------------- a shop for every department, opened by itself ----------------
+const AUTO_ID = 'set_brand_shops';
+const autoEnabled = () => db.settings.get(AUTO_ID)?.auto !== false;
+function setAuto(on) {
+  const doc = { auto: Boolean(on) };
+  if (db.settings.get(AUTO_ID)) db.settings.update(AUTO_ID, doc); else db.settings.insert({ id: AUTO_ID, ...doc });
+  return autoEnabled();
+}
+
+/** Per shop: the live products its departments have in the Kinan catalogue, and whether it is open. */
+function coverage() {
+  const kinan = require('./buyforme').SYSTEM_SELLER;
+  const counts = {}; const copies = {};
+  for (const l of db.listings.peek()) {
+    if (l.status !== 'active') continue;
+    if (l.seller_id === kinan) for (const c of l.collections || []) counts[c] = (counts[c] || 0) + 1;
+    else if (l.from_kinan) copies[l.seller_id] = (copies[l.seller_id] || 0) + 1;
+  }
+  const sellers = new Map(db.sellers.peek((x) => x.brand_slug).map((x) => [x.brand_slug, x]));
+  return {
+    auto: autoEnabled(), min_products: MIN_PRODUCTS,
+    shops: SHOPS.map((s) => {
+      const seller = sellers.get(s.slug);
+      return { slug: s.slug, name: s.name, logo: `/assets/shop-${s.slug}-logo.png`, dept: s.depts[0], id: seller?.id || null, status: seller?.status || null,
+        available: s.depts.reduce((n, d) => n + (counts[d] || 0), 0), products: seller ? copies[seller.id] || 0 : 0 };
+    })
+  };
+}
+
+/**
+ * Open the shops whose departments now have enough products. Nobody knows the password of a shop opened this way
+ * (only its hash is stored): the owner makes a new one from Admin → Shops when a person must sign in to it.
+ * Starts only after the owner has created the first company shops, and never re-opens a paused or suspended shop.
+ */
+function openReady() {
+  const now = coverage();
+  if (!now.auto || !now.shops.some((s) => s.id)) return [];
+  const opened = [];
+  for (const s of now.shops.filter((x) => !x.id && x.available >= MIN_PRODUCTS)) {
+    try {
+      const [made] = create({ slugs: [s.slug], owner: 'auto' });
+      opened.push(made.slug);
+      require('./importEvents').emit('Shops', 'shop_opened', { title: s.name, dept: s.dept, count: s.available, id: made.id });
+    } catch (e) { console.warn('[brand-shops] open', s.slug, e.message); }
+  }
+  return opened;
+}
+
+let ticking = false;
+async function tick() {
+  if (ticking) return null;
+  ticking = true;
+  try { const opened = openReady(); const filled = await fill({ max: 200 }); return { opened, filled }; } finally { ticking = false; }
 }
 
 /** The credentials PDF for the owner (only the shops whose password was just set). */
@@ -175,4 +281,4 @@ function credentialsPdf(list) {
   return doc.toBuffer();
 }
 
-module.exports = { SHOPS, create, fill, credentialsPdf, tempPassword, approvePending, isCompanyApproved, localizedDescription };
+module.exports = { SHOPS, MIN_PRODUCTS, coverage, openReady, setAuto, tick, create, fill, credentialsPdf, tempPassword, approvePending, isCompanyApproved, localizedDescription };
