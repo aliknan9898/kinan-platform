@@ -253,9 +253,7 @@ const aboutPages = new Map([
   ['/about/ship', 'about-ship.html'],
   ['/about/en/ship', 'about-ship-en.html'],
   ['/about/reels', 'about-reels.html'],
-  ['/about/en/reels', 'about-reels-en.html'],
-  ['/about/admin', 'about-admin.html'],
-  ['/about/en/admin', 'about-admin-en.html']
+  ['/about/en/reels', 'about-reels-en.html']
 ]);
 
 const MIME = { '.css': 'text/css; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.mjs': 'text/javascript; charset=utf-8', '.svg': 'image/svg+xml', '.png': 'image/png', '.jpg': 'image/jpeg', '.webp': 'image/webp', '.webmanifest': 'application/manifest+json', '.woff': 'font/woff', '.txt': 'text/plain; charset=utf-8', '.pdf': 'application/pdf' };
@@ -2067,6 +2065,8 @@ const server = http.createServer(async (req, res) => {
         res.writeHead(302, { Location: '/shop' + url.search, 'Cache-Control': 'no-store' });
         return res.end();
       }
+      // The team page is no longer public: old links open the admin sign-in
+      if (/^\/about\/(en\/)?admin\/?$/.test(p)) { res.writeHead(301, { Location: '/admin', 'Cache-Control': 'public, max-age=3600' }); return res.end(); }
       const aboutPage = aboutPages.get(p.replace(/\/$/, ''));
       if (aboutPage) return page(res, aboutPage, { head: seo.siteJsonLd() });
       // KINAN Reels: its own installable page on kinan.shop, so the shop's sign-in and cart carry over
@@ -2122,6 +2122,12 @@ const server = http.createServer(async (req, res) => {
         return page(res, 'admin/erp-dashboard.html');
       }
       if (p === '/admin') return page(res, 'admin.html');
+      // Team guide: signed-in staff only; everyone else gets the admin sign-in
+      if (/^\/admin\/guide(\/en)?\/?$/.test(p)) {
+        const user = auth.authenticate(req);
+        if (!user?.owner && !auth.isStaff(user)) { res.writeHead(302, { Location: '/admin', 'Cache-Control': 'no-store' }); return res.end(); }
+        return page(res, p.includes('/en') ? 'admin/guide-en.html' : 'admin/guide.html');
+      }
       if (p === '/docs/partner-api' || p === '/docs/partner-api/') return page(res, 'partner-guide.html');
       if (['/carriers', '/carriers/', '/shipping-carriers'].includes(p)) return page(res, 'carriers.html', { title: 'شركات الشحن | KINAN Shipping Carriers', head: `<link rel="canonical" href="${attr(config.publicBaseUrl)}/carriers">` });
       if (p === '/partners' || p === '/partners/') return page(res, 'partners.html', { title: 'KINAN Partners — sell KINAN products in your shop' });

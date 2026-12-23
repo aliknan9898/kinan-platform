@@ -146,8 +146,6 @@ test('integrated kinan pages retain the dedicated storefront and seller portal',
     ['/about/', 'ar', '/about/seller/'],
     ['/about/ship/', 'ar', '/about/seller/'],
     ['/about/en/ship/', 'en', '/about/en/seller/'],
-    ['/about/admin/', 'ar', '/about/seller/'],
-    ['/about/en/admin/', 'en', '/about/en/seller/'],
     ['/about/en/', 'en', '/about/en/seller/'],
     ['/about/seller/', 'ar', null],
     ['/about/en/seller/', 'en', null]
