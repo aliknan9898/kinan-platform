@@ -69,6 +69,11 @@ test('footer shows the payment logos and one short legal line, without Stripe an
   assert.ok(!/Stripe|All rights reserved|trading name/.test(foot));
   for (const part of ['o.name', 'o.registered_in', 'o.company_number', 'Registered office: ', 'o.address']) assert.ok(foot.includes(part), part); // UK company details stay
   assert.ok(read('public/assets/i18n.js').includes('\\u2066$3\\u2069'), 'the address keeps its left-to-right order in Arabic');
+  for (const f of ['about.html', 'about-en.html']) { // the main site shows the same logos and short company line
+    const main = read(`public/${f}`).match(/<footer>[\s\S]*<\/footer>/)[0];
+    for (const i of ['visa', 'mastercard', 'amex', 'apple', 'google']) assert.ok(main.includes(`/assets/pay-${i}.svg`), `${f} ${i}`);
+    assert.match(main, /KINAN COMMERCE LTD[\s\S]*17613327[\s\S]*71-75 Shelton Street, London, WC2H 9JQ/);
+  }
   const cart = read('public/assets/route-cart.js');
   assert.match(cart, /Browse products now/);
   const i18n = read('public/assets/i18n.js');
