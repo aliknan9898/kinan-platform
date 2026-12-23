@@ -58,10 +58,13 @@ test('order detail and public tracking show the six stages', () => {
   assert.match(orders, /K\.stages\(t\.status, t\.timeline\)/);
 });
 
-test('footer shows the brief payment marks and the cart empty state uses the brief copy', () => {
+test('footer is one short legal line without Stripe and the cart empty state uses the brief copy', () => {
   const common = read('public/assets/common.js');
-  assert.match(common, /class="paymarks"/);
-  assert.match(common, /\['Stripe', 'Apple Pay', 'Google Pay'\]\.map\(\(m\) => `<span class="paymark" data-no-tr>/);
+  const foot = common.slice(common.indexOf('function footer(op)'), common.indexOf('function registerSW'));
+  assert.match(foot, /Apple Pay · Google Pay · /);
+  assert.ok(!/Stripe|All rights reserved|trading name/.test(foot));
+  for (const part of ['o.name', 'o.registered_in', 'o.company_number', 'Registered office: ', 'o.address']) assert.ok(foot.includes(part), part); // UK company details stay
+  assert.ok(read('public/assets/i18n.js').includes('\\u2066$3\\u2069'), 'the address keeps its left-to-right order in Arabic');
   const cart = read('public/assets/route-cart.js');
   assert.match(cart, /Browse products now/);
   const i18n = read('public/assets/i18n.js');
