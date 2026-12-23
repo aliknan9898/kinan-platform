@@ -8,8 +8,10 @@ const assert = require('node:assert');
 const MIG = path.join(__dirname, '..', '..', 'src', 'partner', 'migrations');
 /** Drop every partner table in the dedicated test database (runs the .down.sql files, newest first). */
 async function resetPartnerSchema(pool) {
-  const downs = fs.readdirSync(MIG).filter((f) => f.endsWith('.down.sql')).sort().reverse();
-  for (const f of downs) for (const stmt of fs.readFileSync(path.join(MIG, f), 'utf8').replace(/--.*$/gm, '').split(/;\s*\n/).map((x) => x.trim()).filter(Boolean)) await pool.query(stmt);
+  const pub = path.join(MIG, '..', '..', 'publicApi', 'migrations'); // its tables point at the partner tables, so they go first
+  for (const dir of [pub, MIG]) for (const f of fs.readdirSync(dir).filter((x) => x.endsWith('.down.sql')).sort().reverse()) {
+    for (const stmt of fs.readFileSync(path.join(dir, f), 'utf8').replace(/--.*$/gm, '').split(/;\s*\n/).map((x) => x.trim()).filter(Boolean)) await pool.query(stmt);
+  }
 }
 
 const SPEC = JSON.parse(fs.readFileSync(path.join(__dirname, '..', '..', 'docs', 'partner-api', 'openapi.json'), 'utf8'));

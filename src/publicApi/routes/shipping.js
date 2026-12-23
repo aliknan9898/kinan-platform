@@ -1,0 +1,15 @@
+// Copyright (c) 2026 Ali Almadhoun Mohammed Kinan. All rights reserved.
+// Proprietary and confidential. See LICENSE.
+'use strict';
+const S = () => require('../services/shipping'); const once = require('../middleware/idempotency'); const f = require('./fields');
+const place = { country: f.country, city: f.str(80, { example: 'Berlin' }), region: f.str(80), postal_code: f.str(16, { example: '10115' }) };
+module.exports = [
+  { method: 'POST', path: '/shipping/quotes', scope: 'shipping:quote', summary: 'Get shipping prices', description: 'Prices, delivery time, duties and taxes to any country KINAN serves. Send exactly one of `items`, `parcel_ids`, `consolidation_id` (can be ordered) or `parcels` (price only). DDP: duties and taxes are included. DDU: the receiver pays them; `receiver_pays_minor` is an estimate. Valid for 60 minutes.',
+    body: f.obj({ destination: f.obj(place, ['country']), items: f.items, parcel_ids: f.parcelIds(), consolidation_id: f.id('whc'), parcels: f.list(f.obj(f.size, ['weight_grams', 'length_mm', 'width_mm', 'height_mm']), 1, 10), origin: f.obj({ country: f.country, city: f.str(80), postal_code: f.str(16) }, ['country'], { description: 'Only with `parcels`; default: the warehouse' }), warehouse_id: f.id('whl'),
+      goods: f.obj({ value_minor: f.int(1, 1000000000, { description: 'Value of the goods in EUR cents' }), description: f.str(100, { minLength: 3 }), kinds: f.int(1, 50, { description: 'Number of different kinds of goods' }) }), incoterm: { type: 'string', enum: ['DDP', 'DDU'] }, currency: { type: 'string', pattern: '^[A-Z]{3}$', description: 'Also show approximate totals in this currency', example: 'USD' } }, ['destination']),
+    ok: [201, 'ShippingQuote'], run: ({ ctx, body }) => S().quote(ctx, body) },
+  { method: 'POST', path: '/shipping/shipments', scope: 'shipping:create', signed: true, idem: true, summary: 'Create a shipment and label', description: 'For a paid order, with the carrier chosen in the order. Production labels are not open yet (`LABELS_LOCKED`).', body: f.obj({ order_id: f.id('po') }, ['order_id']), ok: [201, 'Shipment'], run: async (x) => { require('../services/orders').open(x.ctx); const r = await once(x, 'shipments.create', (c) => S().createShipment(c, x.ctx, x.body)); return { $status: r.status, body: r.body, replayed: r.replayed }; } },
+  { method: 'GET', path: '/shipping/shipments/:shipment_id', scope: 'shipping:create', summary: 'Get a shipment', ok: [200, 'Shipment'], run: ({ ctx, params }) => S().getShipment(ctx, params.shipment_id) },
+  { method: 'GET', path: '/shipping/shipments/:shipment_id/label', scope: 'shipping:create', summary: 'Download the label (PDF)', ok: [200, 'pdf'], run: ({ ctx, params }) => S().label(ctx, params.shipment_id) },
+  { method: 'GET', path: '/shipping/track/:tracking_number', scope: 'shipping:quote', summary: 'Track a parcel', description: 'Your shipments and inbound parcels with their events. For any other number: the likely carrier and its public tracking page.', ok: [200, 'Tracking'], run: ({ ctx, params }) => S().track(ctx, params.tracking_number) }
+];
