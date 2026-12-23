@@ -58,7 +58,7 @@ const SECTIONS = [
   { id: 'reports', key: 'reports_and_ledger', tab: 'reports', label: 'Reports and ledger', label_ar: 'التقارير والسجل المالي', money: true,
     view: [['GET', `${A}/reports`], ['GET', `${A}/reports/orders.csv`], ['GET', `${A}/ledger`]], manage: [] },
   { id: 'coupons', key: 'discount_codes', tab: 'coupons', label: 'Discount codes', label_ar: 'أكواد الخصم', money: true,
-    view: [['GET', `${A}/coupons`], ['GET', `${A}/welcome-gift`]], manage: [['PUT', `${A}/welcome-gift`], ['POST', `${A}/coupons`], ['PATCH', `${A}/coupons/:id`]] },
+    view: [['GET', `${A}/coupons`], ['GET', `${A}/welcome-code`]], manage: [['PUT', `${A}/welcome-code`], ['POST', `${A}/coupons`], ['PATCH', `${A}/coupons/:id`]] },
   { id: 'deals', key: 'deals_and_campaigns', tab: 'deals', label: 'Deals and campaigns', label_ar: 'العروض والحملات',
     view: [['GET', `${A}/deals`]],
     manage: [['PUT', `${A}/deals/settings`], ['POST', `${A}/deals/refresh`], ['POST', `${A}/deals/items`], ['DELETE', `${A}/deals/items/:id`],

@@ -166,21 +166,21 @@ function sellerApproved(s) {
     button: { text: 'Add your first product', url: `${base()}/seller#/add` } }));
 }
 
-/** New customer account in Kinan Shop: a warm welcome, with their own US$10 wallet code (`gift`) and the welcome discount when there are. */
+/** New customer account in Kinan Shop: a warm welcome, with their own 50% code (`gift`), else the general welcome discount when there is one. */
 function customerWelcome(u, gift = null) {
   if (!u?.email) return null;
   // The stamped welcome letter, with the version of the terms this customer agreed to
   let attachments; try { const w = require('./services/welcomeDocs'); if (u.kinan_id) attachments = [w.attach(w.customerLetter(u))]; } catch (e) { console.error('[welcome] pdf', e.message); }
   const n = firstName(u);
-  const c = db.coupons.find((x) => x.code === 'WELCOME10' && x.active !== false && (!x.expires_at || x.expires_at > Date.now()));
-  const code = (label, own) => (gift ? { label: own, value: gift.code } : c ? { label, value: c.code } : undefined);
-  const shopUrl = gift ? `${base()}/#/giftcards/${gift.code}` : `${base()}/`;
-  return mailer.send({ to: u.email, key: `welcome:${u.id}`, desk: 'shop', kind: 'account', app: 'shop', lang: mailer.mailLang(u.lang), highlight: code('Welcome code', `Your $${gift?.amount} code`), attachments,
+  const c = gift || db.coupons.find((x) => x.code === 'WELCOME10' && x.active !== false && (!x.expires_at || x.expires_at > Date.now()));
+  const code = (label, own) => (c ? { label: gift ? own : label, value: c.code } : undefined);
+  const top = gift && require('./services/growth').fmt(gift.max_discount);
+  return mailer.send({ to: u.email, key: `welcome:${u.id}`, desk: 'shop', kind: 'account', app: 'shop', lang: mailer.mailLang(u.lang), highlight: code('Welcome code', `Your ${gift?.value}% code`), attachments,
     subject: 'Welcome to Kinan 🎁',
-    ar: { highlight: code('كود الترحيب', `كود هديتك بقيمة ${gift?.amount} دولار`), subject: 'أهلاً بك في Kinan 🎁', title: `أهلاً وسهلاً ${n}، يسعدنا انضمامك إلى Kinan ✨`, lines: ['تم إنشاء حسابك بنجاح. صار بإمكانك الآن تسوّق آلاف المنتجات بأسعار ممتازة، مع شحن إلى باب بيتك وتتبّع لكل طلب.', ...(gift ? [`هديتك ${gift.amount} دولار: انسخ الكود أدناه والصقه في صفحة المحفظة على kinan.shop، فيُضاف المبلغ إلى رصيدك. الكود خاص بحسابك ويُستخدم مرة واحدة.`] : []), ...(c ? [`هدية ترحيب منا: خصم ${c.value}% على طلبك الأول بكود ${c.code}.`] : []), 'نتمنى لك تجربة تسوّق رائعة، ولأي سؤال رد على هذه الرسالة وسنساعدك بكل سرور.', ...(attachments ? [`معرّفك في كل منصات Kinan: ${u.kinan_id}. تجد رسالة الترحيب المختومة مرفقة بصيغة PDF.`] : [])], button: { text: gift ? 'أضف الهدية إلى محفظتي' : 'ابدأ التسوّق', url: shopUrl } },
+    ar: { highlight: code('كود الترحيب', `كود خصم ${gift?.value}% الخاص بك`), subject: 'أهلاً بك في Kinan 🎁', title: `أهلاً وسهلاً ${n}، يسعدنا انضمامك إلى Kinan ✨`, lines: ['تم إنشاء حسابك بنجاح. صار بإمكانك الآن تسوّق آلاف المنتجات بأسعار ممتازة، مع شحن إلى باب بيتك وتتبّع لكل طلب.', ...(gift ? [`هدية ترحيب منا: خصم ${gift.value}% على منتجات طلبك الأول، بحد أقصى ${top}.`, 'انسخ الكود أدناه والصقه في خانة «كود الخصم» عند الدفع على kinan.shop. الكود خاص بحسابك ويُستخدم مرة واحدة.'] : c ? [`هدية ترحيب منا: خصم ${c.value}% على طلبك الأول بكود ${c.code}.`] : []), 'نتمنى لك تجربة تسوّق رائعة، ولأي سؤال رد على هذه الرسالة وسنساعدك بكل سرور.', ...(attachments ? [`معرّفك في كل منصات Kinan: ${u.kinan_id}. تجد رسالة الترحيب المختومة مرفقة بصيغة PDF.`] : [])], button: { text: 'ابدأ التسوّق', url: `${base()}/` } },
     title: `Welcome to Kinan, ${n} ✨`,
-    lines: ['Your account is ready. Shop thousands of products at great prices, delivered to your door with tracking for every order.', ...(gift ? [`Your $${gift.amount} gift: copy the code below and paste it on your Wallet page at kinan.shop, and the money is added to your balance. The code is for your account only and works once.`] : []), ...(c ? [`A welcome gift from us: ${c.value}% off your first order with the code ${c.code}.`] : []), 'Happy shopping! For any question, just reply to this email and we will gladly help.', ...(attachments ? [`Your ID across Kinan: ${u.kinan_id}. Your stamped welcome letter is attached as a PDF.`] : [])],
-    button: { text: gift ? 'Add it to my wallet' : 'Start shopping', url: shopUrl } });
+    lines: ['Your account is ready. Shop thousands of products at great prices, delivered to your door with tracking for every order.', ...(gift ? [`A welcome gift from us: ${gift.value}% off the items of your first order, up to ${top}.`, 'Copy the code below and paste it in “Discount code” at checkout on kinan.shop. It is for your account only and works once.'] : c ? [`A welcome gift from us: ${c.value}% off your first order with the code ${c.code}.`] : []), 'Happy shopping! For any question, just reply to this email and we will gladly help.', ...(attachments ? [`Your ID across Kinan: ${u.kinan_id}. Your stamped welcome letter is attached as a PDF.`] : [])],
+    button: { text: 'Start shopping', url: `${base()}/` } });
 }
 
 const idBox = (u, label = 'Kinan ID') => (u.kinan_id ? { label, value: u.kinan_id } : undefined);
