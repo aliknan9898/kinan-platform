@@ -1,0 +1,26 @@
+// Copyright (c) 2026 Ali Almadhoun Mohammed Kinan. All rights reserved.
+// Proprietary and confidential. See LICENSE.
+
+/// The server writes its messages in English; same Arabic as the website for the ones Reels can show.
+const _ar = <String, String>{
+  'Incorrect email or password': 'البريد الإلكتروني أو كلمة المرور غير صحيحة',
+  'Account is suspended': 'الحساب موقوف',
+  'This account uses Google sign-in — tap “Continue with Google”': 'هذا الحساب يدخل عبر Google — اضغط «المتابعة باستخدام Google»',
+  'This account uses Facebook sign-in — tap “Continue with Facebook”':
+      'هذا الحساب يدخل عبر Facebook. ادخل من المتجر، أو اضبط كلمة مرور من «نسيت كلمة المرور؟».',
+  'This account uses Sign in with Apple — tap “Continue with Apple”':
+      'هذا الحساب يدخل عبر Apple. ادخل من المتجر، أو اضبط كلمة مرور من «نسيت كلمة المرور؟».',
+  'This email has no Kinan Shop account yet — tap “Create account”': 'لا يوجد حساب في متجر Kinan بهذا البريد — اضغط «إنشاء حساب»',
+  'Sign-in link expired. Please try again.': 'انتهت صلاحية رابط الدخول. حاول مرة أخرى.',
+  'Google sign-in is not set up yet': 'الدخول عبر Google غير مُعدّ بعد',
+  'Update the app and try again': 'حدّث التطبيق ثم حاول مرة أخرى',
+  'This account cannot sign in': 'لا يمكن لهذا الحساب تسجيل الدخول',
+  'Staff accounts must sign in with email and password': 'حسابات الموظفين تدخل بالبريد وكلمة المرور',
+  'Your Google email address is not verified': 'بريدك في Google غير مُوثّق',
+  'Google account mismatch': 'حساب Google لا يطابق هذا الحساب',
+  'Product not available': 'المنتج غير متاح',
+  'Please sign in first': 'سجّل الدخول أولاً',
+};
+
+/// [text] from the server in the app's language ([language] is `en` or `ar`).
+String serverText(String text, String language) => language == 'ar' ? _ar[text.trim()] ?? text : text;

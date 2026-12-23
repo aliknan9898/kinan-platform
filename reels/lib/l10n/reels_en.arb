@@ -1,0 +1,158 @@
+{
+  "@@locale": "en",
+  "appTitle": "KINAN Reels",
+  "configError": "This copy of KINAN Reels was built for a different server. Install the official app.",
+  "loading": "Loading reels…",
+  "follow": "Follow {shop}",
+  "@follow": {
+    "placeholders": {
+      "shop": {
+        "type": "String"
+      }
+    }
+  },
+  "followingShop": "Following {shop}",
+  "@followingShop": {
+    "placeholders": {
+      "shop": {
+        "type": "String"
+      }
+    }
+  },
+  "openShopNamed": "Open {shop}",
+  "@openShopNamed": {
+    "placeholders": {
+      "shop": {
+        "type": "String"
+      }
+    }
+  },
+  "signInToFollow": "Sign in to follow shops",
+  "following": "Following",
+  "unfollowed": "Unfollowed",
+  "searchReels": "Search reels",
+  "searchHint": "Search products, categories or shops",
+  "search": "Search",
+  "categories": "Categories",
+  "noMatch": "No reels match “{query}”",
+  "@noMatch": {
+    "placeholders": {
+      "query": {
+        "type": "String"
+      }
+    }
+  },
+  "tryOtherWords": "Try other words, or clear the search.",
+  "clearSearch": "Clear search",
+  "settings": "Reels settings",
+  "signIn": "Sign in",
+  "createAccount": "Create account",
+  "signOut": "Sign out",
+  "buy": "Buy",
+  "like": "Like",
+  "save": "Save",
+  "share": "Share",
+  "notInterested": "Not interested",
+  "ddp": "Delivered Duty Paid (DDP): duties and taxes are included — no fees on delivery.",
+  "addToCart": "Add to cart",
+  "buyNow": "Buy now",
+  "quantity": "Quantity",
+  "less": "Less",
+  "moreQty": "More",
+  "soldOut": "Sold out",
+  "choose": "Choose {option}",
+  "@choose": {
+    "placeholders": {
+      "option": {
+        "type": "String"
+      }
+    }
+  },
+  "chooseOption": "Choose an option",
+  "addedToCart": "Added to your cart",
+  "viewCart": "View cart",
+  "close": "Close",
+  "saved": "Saved",
+  "unsaved": "Removed from saved",
+  "signInToSave": "Sign in to save products",
+  "fewer": "We will show you fewer reels like this",
+  "undo": "Undo",
+  "whatLike": "What do you like?",
+  "pickThree": "Pick at least 3 so your first reels fit you. You can change this any time in Reels settings.",
+  "choicesOnDevice": "Your choices stay on this device until you sign in; then they are kept with your Kinan account.",
+  "choicesOnAccount": "Your choices are kept with your Kinan account. You can turn the personal feed off or reset it in Reels settings.",
+  "continueLabel": "Continue",
+  "skip": "Skip",
+  "selected": "{count} selected",
+  "@selected": {
+    "placeholders": {
+      "count": {
+        "type": "String"
+      }
+    }
+  },
+  "reelsCount": "{count} reels",
+  "@reelsCount": {
+    "placeholders": {
+      "count": {
+        "type": "String"
+      }
+    }
+  },
+  "personalFeed": "Personal feed",
+  "personalHint": "Reels follow what you watch, like and buy. Off: newest reels and deals first.",
+  "interests": "Your interests",
+  "editInterests": "Edit interests",
+  "resetFeed": "Reset my feed",
+  "resetHint": "This clears what Reels learned about you and your interests.",
+  "feedReset": "Your feed was reset",
+  "signedInAs": "Signed in as {name}",
+  "@signedInAs": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "guest": "Guest: your choices stay on this device.",
+  "oneAccount": "One Kinan account opens Kinan Shop, Reels and the other Kinan apps.",
+  "openShop": "Open the shop",
+  "account": "Account",
+  "cart": "Cart",
+  "cartCount": "Cart ({count})",
+  "@cartCount": {
+    "placeholders": {
+      "count": {
+        "type": "String"
+      }
+    }
+  },
+  "noReels": "No reels right now",
+  "newProducts": "New products appear here as soon as they go live in the shop.",
+  "loadFailed": "Reels could not load. Check your connection.",
+  "tryAgain": "Try again",
+  "paused": "Reels are paused",
+  "cycled": "You have seen everything — here they are again.",
+  "pausedNow": "Paused",
+  "cancel": "Cancel",
+  "language": "Language",
+  "theme": "Appearance",
+  "light": "Light",
+  "dark": "Dark",
+  "deliverTo": "Deliver to",
+  "notChosen": "Not chosen",
+  "legal": "Legal notice",
+  "privacy": "Privacy",
+  "terms": "Terms",
+  "deleteAccount": "Delete account",
+  "signInTitle": "Sign in to Kinan",
+  "signInHint": "The same account as Kinan Shop. You can watch reels without one.",
+  "email": "Email",
+  "password": "Password",
+  "forgotPassword": "Forgot your password?",
+  "continueWithGoogle": "Continue with Google",
+  "googleWaiting": "Finish signing in with Google in the browser, then come back here.",
+  "acceptTerms": "By signing in you accept the Terms and the Privacy policy of Kinan.",
+  "customerOnly": "This is a seller or staff account. Sign in with your customer account.",
+  "footer": "© 2026 KINAN COMMERCE LTD. All rights reserved. Company no. 17613327."
+}
