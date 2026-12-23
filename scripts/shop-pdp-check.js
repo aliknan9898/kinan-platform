@@ -71,7 +71,8 @@ const overlap = (a, b) => a && b && a.x < b.x + b.width && b.x < a.x + a.width &
     await page.evaluate(() => { location.hash = '#/'; });
     await page.waitForTimeout(800);
     if (await page.locator('.kn-sticky-cta').count()) fail(`${lang} sticky bar left behind after leaving the product`);
-    // filters drawer
+    // filters drawer (search and category pages; the home page has no filters)
+    await page.evaluate(() => { location.hash = '#/search/PDP'; });
     await page.waitForSelector('.tb-filter', { timeout: 5000 });
     await page.click('.tb-filter');
     if (!(await page.locator('#tbf').isVisible())) fail(`${lang} filter drawer did not open`);
@@ -99,7 +100,7 @@ const overlap = (a, b) => a && b && a.x < b.x + b.width && b.x < a.x + a.width &
   const ctx = await browser.newContext({ viewport: { width: 1440, height: 900 }, serviceWorkers: 'block' });
   await ctx.route(/^https?:\/\/(?!127\.0\.0\.1)/, (r) => r.abort());
   const page = await ctx.newPage();
-  await page.goto(`${base}/shop#/`, { waitUntil: 'load' });
+  await page.goto(`${base}/shop#/search/PDP`, { waitUntil: 'load' });
   await page.waitForSelector('#tb', { timeout: 8000 });
   if (await page.locator('.tb-filter').isVisible()) fail('desktop shows the phone Filter button');
   if (!(await page.locator('#tb input[name="min_price"]').isVisible())) fail('desktop price fields not inline');

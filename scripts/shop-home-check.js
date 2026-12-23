@@ -1,6 +1,6 @@
 // Copyright (c) 2026 Ali Almadhoun Mohammed Kinan. All rights reserved. Proprietary — see LICENSE.
-// Local check (shop update spec v1, PR 6): editorial home. The deals countdown appears only for a real future end
-// time; one high-priority hero image; trust strip, "How Kinan works", featured shops and gift card band render.
+// Local check (shop update spec v1, PR 6): home. The deals countdown appears only for a real future end
+// time; the department row and the products come first, with no promotional blocks before them.
 // Throwaway local server, internet blocked, no production keys. Usage: node scripts/shop-home-check.js [screenshot-dir]
 'use strict';
 const fs = require('fs');
@@ -38,7 +38,7 @@ const shots = process.argv[2];
     const page = await ctx.newPage();
     page.on('pageerror', (e) => fail(`${w}/${lang}/${theme} pageerror: ${e.message}`));
     await page.goto(base + '/shop#/', { waitUntil: 'load' });
-    await page.waitForSelector('.kn-hero', { timeout: 8000 }).catch(() => fail('no hero'));
+    await page.waitForSelector('#results .grid a, #results .empty', { timeout: 8000 }).catch(() => fail('no catalogue'));
     await page.waitForTimeout(1500);
     return { ctx, page };
   };
@@ -54,20 +54,18 @@ const shots = process.argv[2];
   for (const [w, lang, theme] of [[390, 'en', 'light'], [390, 'ar', 'dark'], [1440, 'en', 'light'], [1440, 'ar', 'dark']]) {
     const tag = `${w}/${lang}/${theme}`;
     const { ctx, page } = await open({ w, lang, theme, deals: { ends: Date.now() + 3600e3 } });
-    if ((await page.locator('img[fetchpriority="high"]').count()) !== 1) fail(`${tag} expected exactly one fetchpriority=high image`);
-    for (const sel of ['.kn-hero h1', '.kn-trust-strip li', '.kn-how__steps li', '.kn-buyforme', '.kn-giftband', '.kn-shopcard']) if (!(await page.locator(sel).count())) fail(`${tag} missing ${sel}`);
+    if (!(await page.locator('#cats a[href="#/x/home"]').count())) fail(`${tag} missing department row`);
+    if (await page.locator('.kn-hero, .kn-trust-strip, .kn-how, .kn-giftband').count()) fail(`${tag} promotional block before the products`);
     if (await page.locator('.gc-band').count()) fail(`${tag} old seasonal gift band still shown`);
-    const hero = await page.locator('.kn-hero').boundingBox();
-    if (hero && hero.width > w) fail(`${tag} hero wider than viewport`);
     const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
     if (overflow > 1) fail(`${tag} horizontal page overflow ${overflow}px`);
-    if (lang === 'ar' && !/تسوّق من العالم/.test(await page.textContent('.kn-hero h1'))) fail(`${tag} hero not translated`);
+    if (lang === 'ar' && !/الكل/.test(await page.textContent('#cats'))) fail(`${tag} department row not translated`);
     if (shots) await page.screenshot({ path: path.join(shots, `home-${w}-${lang}-${theme}.png`), fullPage: w === 390 });
     await ctx.close();
   }
   await browser.close();
   server.close();
   if (problems.length) { console.error(problems.join('\n')); process.exit(1); }
-  console.log('ok: home checks (countdown future/past/missing, hero, sections) at 390px and 1440px, EN/AR');
+  console.log('ok: home checks (countdown future/past/missing, department row, products first) at 390px and 1440px, EN/AR');
   process.exit(0);
 })().catch((e) => { console.error(e); process.exit(1); });
