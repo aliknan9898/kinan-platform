@@ -315,15 +315,17 @@ async function dashboard() {
     <section class="panel"><div class="row between" style="margin-bottom:6px"><h2>Recent orders</h2><a class="muted" href="#/orders">See all</a></div>
       ${ords.slice(0, 5).map(orderRow).join('') || '<div class="empty" style="padding:24px"><p>No orders yet. Once buyers order your products, they appear here.</p></div>'}</section>`;
   wireConnect(); wireOrderActions();
+  const statsBox = $('#stats');
   api('/api/seller/stats').then((st) => {
+    if (!statsBox.isConnected) return; // another page was opened meanwhile
     const days = Object.keys(st.per_day).sort(); const max = Math.max(1, ...Object.values(st.per_day));
     // Sales against the 30 days before; shown only when there is something to compare with
     const change = Number(st.revenue_prev) > 0 ? Math.round(((Number(st.revenue) - Number(st.revenue_prev)) / Number(st.revenue_prev)) * 1000) / 10 : null;
     const trend = change === null ? '' : `<span class="pill ${change >= 0 ? 'ok' : 'bad'} trend" dir="ltr">${change > 0 ? '+' : ''}${change.toFixed(1)}%</span> <span class="muted small">${esc(KinanLang.t('vs the previous 30 days'))}</span>`;
-    $('#stats').innerHTML = `<div class="row between"><h2>Last 30 days</h2><span class="muted small">${st.views} views · ${st.orders} orders · ${money(st.revenue, st.currency)}</span></div>${trend ? `<p class="row" style="gap:6px;margin:4px 0 0">${trend}</p>` : ''}
+    statsBox.innerHTML = `<div class="row between"><h2>Last 30 days</h2><span class="muted small">${st.views} views · ${st.orders} orders · ${money(st.revenue, st.currency)}</span></div>${trend ? `<p class="row" style="gap:6px;margin:4px 0 0">${trend}</p>` : ''}
       ${days.length ? `<div style="display:flex;align-items:flex-end;gap:2px;height:60px;margin:10px 0" aria-label="Views per day">${days.map((d) => `<span title="${d}: ${st.per_day[d]}" style="flex:1;background:var(--jade);opacity:.75;border-radius:3px 3px 0 0;height:${Math.max(4, (st.per_day[d] / max) * 100)}%"></span>`).join('')}</div>` : ''}
       ${st.products.length ? `<div class="scroll"><table><thead><tr><th>Product</th><th>Views</th><th>Orders</th><th>Conversion</th></tr></thead><tbody>${st.products.slice(0, 10).map((p) => `<tr><td>${esc(p.title.slice(0, 60))}</td><td>${p.views}</td><td>${p.orders}</td><td>${p.conversion === null ? '—' : p.conversion + '%'}</td></tr>`).join('')}</tbody></table></div>` : '<p class="muted small">Views of your products will appear here.</p>'}`;
-  }).catch(() => { $('#stats').hidden = true; });
+  }).catch(() => { statsBox.hidden = true; });
 }
 
 /** One list of what the seller should look at, most urgent first; every row links to the screen that fixes it. */

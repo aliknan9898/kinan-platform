@@ -13,3 +13,4 @@
 | `.env.example` lacked 157 settings the server reads | Added without documentation | Listed, commented out, no values | `test/storefront.test.js` |
 | `scripts/apps.sh check` could print `ok` for a package whose analysis or tests failed | bash ignores `set -e` inside an `if` | Steps joined by `&&`; every app checked again | a broken import now gives `FAIL` |
 | Deleting an account left Reels interests and likes, and the first name on product questions | `deleteAccount` did not know these collections | `reels.forgetUser`; questions show “Kinan customer” | `test/mobile-api.test.js` |
+| Errors after leaving an order or the seller home before the server answered (Sentry TAOBAO-PLATFORM-1, -2); a message could go to the previous order | The late answer was written into the page open by then | Each answer keeps its own element and is dropped once that is gone (Shop, Admin, Seller) | `test/late-answers.test.js` |
