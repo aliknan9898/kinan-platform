@@ -391,7 +391,11 @@ class KPill extends StatelessWidget {
       PillTone.warn => (k.marigoldText, k.marigoldSoft),
       PillTone.bad => (k.bad, k.bad.withValues(alpha: .11)),
     };
-    final dot = switch (tone) { PillTone.warn => k.marigold, PillTone.bad => k.dangerFill, _ => fg };
+    final dot = switch (tone) {
+      PillTone.warn => k.marigold,
+      PillTone.bad => k.dangerFill,
+      _ => fg,
+    };
     return Container(
       padding: const EdgeInsetsDirectional.symmetric(horizontal: 10, vertical: 3),
       decoration: BoxDecoration(color: bg, borderRadius: AppRadius.pill),
@@ -815,20 +819,29 @@ class KShopLogo extends StatelessWidget {
 
 /// `.avatar`: the customer's round picture (Google / Facebook), or the first letter of their name.
 class KAvatar extends StatelessWidget {
-  const KAvatar({super.key, required this.name, this.url, this.size = 26});
+  const KAvatar({super.key, required this.name, this.url, this.size = 26, this.fill, this.ink});
   final String name;
   final String? url;
   final double size;
+
+  /// The colours of the initial; by default the theme's soft tone.
+  final Color? fill, ink;
 
   @override
   Widget build(BuildContext context) {
     final k = context.k;
     final fallback = Container(
-      color: k.jadeSoft,
+      color: fill ?? k.jadeSoft,
       alignment: Alignment.center,
       child: Text(
         name.trim().isEmpty ? 'K' : name.trim().characters.first.toUpperCase(),
-        style: TextStyle(fontFamily: KinanFonts.body, fontWeight: FontWeight.w700, fontSize: size * .42, color: k.jadeText, height: 1),
+        style: TextStyle(
+          fontFamily: KinanFonts.body,
+          fontWeight: FontWeight.w700,
+          fontSize: size * .42,
+          color: ink ?? k.jadeText,
+          height: 1,
+        ),
         textScaler: TextScaler.noScaling,
       ),
     );

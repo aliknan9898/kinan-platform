@@ -116,7 +116,7 @@ class _OperationsScreenState extends ConsumerState<OperationsScreen> with Widget
             key: const Key('home.account'),
             tooltip: t.account,
             onPressed: widget.onAccount,
-            icon: KAvatar(name: name, url: widget.user.avatar, size: 36),
+            icon: KAvatar(name: name, url: widget.user.avatar, size: 40, fill: context.k.marigold, ink: context.k.marigoldInk),
           ),
           const SizedBox(width: 4),
         ],
