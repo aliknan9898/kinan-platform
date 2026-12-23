@@ -30,7 +30,7 @@ async function join(email, lang = 'en') {
   const mine = () => mails.find((m) => m.to[0].email === email && m.attachment);
   for (let i = 0; i < 100 && !mine(); i++) await new Promise((x) => setTimeout(x, 20));
   const html = mine().htmlContent;
-  return { id: r.body.id, reply: r.body, html, subject: mine().subject, code: (html.match(/KINAN50-[A-Z2-9]{6}/) || [])[0], token: await login(email, 'buyerpass1', 'shop') };
+  return { id: r.body.id, reply: r.body, html, subject: mine().subject, code: (html.match(/KINAN50[A-Z2-9]{6}/) || [])[0], token: await login(email, 'buyerpass1', 'shop') };
 }
 const tryCode = (u, code, subtotal = 50) => api('POST', '/api/buyer/coupon', { code, subtotal }, u.token);
 const addr = { name: 'B', phone: '+966', country_code: 'SA', city: 'Riyadh', line1: 'St 1' };
@@ -108,7 +108,7 @@ test('the email link and the state of a code, before signing in', async () => {
   const state = async (c) => (await api('GET', `/api/code-status?code=${encodeURIComponent(c)}`)).body;
   const fresh = db.coupons.find((c) => c.welcome && !c.uses);
   assert.deepStrictEqual(await state(fresh.code.toLowerCase()), { available: true, label: '50% off', personal: true }, 'nothing about the owner');
-  for (const c of [lina.code, 'KINAN50-AAAAAA', '']) assert.deepStrictEqual(await state(c), { available: false }, 'used, unknown or empty');
+  for (const c of [lina.code, 'KINAN50AAAAAA', '']) assert.deepStrictEqual(await state(c), { available: false }, 'used, unknown or empty');
 });
 
 test('copying works in browsers opened from a mail app: by selection first, the clipboard permission only after it', () => {

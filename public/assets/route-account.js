@@ -94,7 +94,7 @@ async function paintCode(note = '') {
   const head = `<div><div class="muted small">${t(d.waiting ? 'On an order waiting for payment' : d.code ? 'It is applied by itself at checkout.' : 'Paste your code here. It is applied by itself at checkout.')}</div></div>`;
   el.innerHTML = d.code ? `<div class="row between">${head}<button type="button" class="btn sm quiet" id="mycodedel">${t('Remove')}</button></div>
       <div class="row" style="gap:8px"><b><bdi dir="ltr" translate="no">${esc(d.code)}</bdi></b>${d.label ? `<span class="pill ok">${esc(t(d.label))}</span>` : ''}</div><div class="small" role="status">${note}</div>`
-    : `${head}<form class="row" id="mycodef" style="gap:8px;flex-wrap:nowrap"><input name="code" required dir="ltr" maxlength="40" placeholder="KINAN50-XXXXXX" aria-label="${t('Discount code')}" autocomplete="off" style="flex:1;min-width:0;text-transform:uppercase"><button class="btn">${t('Add')}</button></form><div class="small" id="mycodem" role="alert"></div>`;
+    : `${head}<form class="row" id="mycodef" style="gap:8px;flex-wrap:nowrap"><input name="code" required dir="ltr" maxlength="40" placeholder="KINAN50XXXXXX" aria-label="${t('Discount code')}" autocomplete="off" style="flex:1;min-width:0;text-transform:uppercase"><button class="btn">${t('Add')}</button></form><div class="small" id="mycodem" role="alert"></div>`;
   const f = $('#mycodef'); const del = $('#mycodedel');
   if (f) {
     let timer = 0; // as soon as a code is pasted: available or not
@@ -118,17 +118,25 @@ function codePage(code) {
     <h1 style="margin:0;font-size:22px">${t('Your discount code')}</h1>
     <b dir="ltr" translate="no" id="codetext" style="font-size:26px;letter-spacing:1px;padding:14px;border:2px dashed currentColor;border-radius:12px;overflow-wrap:anywhere;user-select:all;-webkit-user-select:all">${esc(c)}</b>
     <button type="button" class="btn" id="codecopy">${t('Copy the code')}</button>
+    <div class="small" id="codetap" role="status">${t('Touch anywhere to copy the code')}</div>
     <div id="codestate" role="status">${t('Checking the code…')}</div>
     <p class="muted small" id="codehint" style="margin:0">${t('Or add it to your account with one tap. It is applied by itself at checkout.')}</p>
     <button type="button" class="btn ghost" id="codeadd">${t('Add it to my account')}</button><div class="small" id="codemsg" role="alert"></div></div></div>`;
-  const btn = $('#codecopy'); const done = () => { if (btn.isConnected) btn.textContent = `✓ ${t('Copied')}`; };
+  // The email's button should be enough: copied as soon as the page opens where the browser allows it (it must have the
+  // focus, so again when it gets it), else at the first touch anywhere on the page.
+  const btn = $('#codecopy'); let copied = false;
+  const done = () => { copied = true; stop(); if (btn.isConnected) { btn.textContent = `✓ ${t('Copied')}`; $('#codetap').textContent = t('The code is copied. You can paste it now.'); } };
+  const auto = () => { if (!btn.isConnected) stop(); else if (!copied && document.hasFocus()) navigator.clipboard?.writeText(c).then(done, () => {}); };
+  const touch = async (e) => { if (!btn.isConnected) { stop(); return; } if (!copied && !btn.contains(e.target) && await copyText(c)) done(); };
+  const stop = () => { window.removeEventListener('focus', auto); document.removeEventListener('visibilitychange', auto); document.removeEventListener('click', touch, true); };
+  window.addEventListener('focus', auto); document.addEventListener('visibilitychange', auto); document.addEventListener('click', touch, true);
+  auto();
   btn.onclick = async () => {
     if (await copyText(c)) { done(); return; }
     getSelection().selectAllChildren($('#codetext')); $('#codemsg').textContent = t('Press and hold the code, then choose Copy');
   };
   const check = () => codeState(c).then((s) => { const el = $('#codestate'); if (el) { el.innerHTML = s.html; $('#codeadd').hidden = !s.ok; $('#codehint').hidden = !s.ok; } });
   check();
-  navigator.clipboard?.writeText(c).then(done, () => {}); // some browsers allow it at once: then the tap in the email was enough
   $('#codeadd').onclick = async (e) => {
     if (!requireBuyer(`/code/${c}`)) return;
     e.target.disabled = true;

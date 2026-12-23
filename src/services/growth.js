@@ -118,7 +118,7 @@ function welcomeCode(user) {
   if (!user?.email || user.role !== 'buyer') return null;
   const s = welcomeSettings(); const hash = mailHash(user.email);
   if (!s.enabled || s.given >= s.limit || db.coupons.find((c) => c.welcome && (c.owner_id === user.id || c.mail_hash === hash))) return null;
-  let code; do { code = `KINAN50-${Array.from(crypto.randomBytes(6), (x) => LETTERS[x % 32]).join('')}`; } while (db.coupons.find((c) => c.code === code));
+  let code; do { code = `KINAN50${Array.from(crypto.randomBytes(6), (x) => LETTERS[x % 32]).join('')}`; } while (db.coupons.find((c) => c.code === code));
   return db.coupons.insert({ code, kind: 'percent', value: s.percent, min_subtotal: 0, max_discount: s.max_discount, max_uses: 1, first_order_only: true, expires_at: null, active: true, owner_id: user.id, welcome: true, mail_hash: hash, note: 'Welcome code', uses: 0, used_by: [] });
 }
 
