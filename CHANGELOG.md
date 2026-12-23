@@ -4,7 +4,7 @@
 
 ### Added
 - Kinan Warehouse and KINAN Reels phone apps for Android and iOS.
-- Kinan Ship logo on the launch screen (iOS and Android).
+- Each app shows its own logo on the launch screen: Ship, Seller, Admin, Warehouse and Reels (iOS and Android).
 - Delete account inside Reels and Ship, confirmed with the password, Apple or Google.
 - Sign in with Apple in Reels and Ship on iOS, shown once the server lists the app.
 - Continue with Google on iOS in Seller, Admin and Ship.

@@ -80,3 +80,16 @@ if not any('CA92.1' in api['NSPrivacyAccessedAPITypeReasons'] and
            for api in privacy['NSPrivacyAccessedAPITypes']):
     raise SystemExit('Missing warehouse UserDefaults reason')
 print('Warehouse privacy manifest and Runner resource reference OK.')
+
+# The launch screen shows the logo at every density: Flutter's placeholder is a 1x1 image.
+import struct
+
+
+def png_size(path):
+    return struct.unpack('>II', path.read_bytes()[16:24])
+
+
+for scale, name in ((1, 'LaunchImage.png'), (2, 'LaunchImage@2x.png'), (3, 'LaunchImage@3x.png')):
+    if png_size(ios / 'Runner/Assets.xcassets/LaunchImage.imageset' / name) != (168 * scale, 168 * scale):
+        raise SystemExit(f'{name} is not the Kinan Warehouse launch logo')
+print('Warehouse launch screen OK.')
