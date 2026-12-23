@@ -1380,6 +1380,10 @@ r('GET', '/api/catalog/:id/delivery', null, async ({ params, url }) => catalog.d
 r('GET', '/api/catalog/:id/together', null, async ({ req, url, params }) => require('./services/together').view(params.id, countryOf(req, url)));
 r('GET', '/api/admin/media', ADMIN, async () => require('./services/media').status());
 r('GET', '/api/admin/telegram', ADMIN, async () => require('./services/telegram').status());
+r('POST', '/api/admin/sfc/check', ADMIN, async ({ req }) => {
+  throttleLight(req);
+  return require('./services/carriers/sfcCheck').check(catalog.__publicListings().listings);
+});
 r('POST', '/api/admin/telegram/check', ADMIN, async () => { await require('./services/telegram').poll(); return require('./services/telegram').status(); });
 r('POST', '/api/admin/telegram/test', ADMIN, async () => require('./services/telegram').test());
 r('POST', '/api/admin/telegram/report', ADMIN, async () => require('./services/telegram').sendReport());

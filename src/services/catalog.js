@@ -180,6 +180,18 @@ function publishManual(seller, b = {}, listingId = null) {
       ? { ...prev, mp_sku_id: prev.mp_sku_id || `M${Date.now().toString(36)}${i}`, props, price, stock, cost_cny: null, cost_sale: cost === null ? (prev.cost_sale ?? null) : cost }
       : { mp_sku_id: prev.mp_sku_id || `M${Date.now().toString(36)}${i}`, props, price, stock, cost_cny: cost };
   });
+  const dimensions = {};
+  const axes = ['length_cm', 'width_cm', 'height_cm'];
+  if (axes.some(k => Object.hasOwn(b, k))) {
+    for (const k of axes) {
+      const value = b[k];
+      dimensions[k] = value == null || value === '' ? null : Number(value);
+      if (dimensions[k] !== null && (!['number', 'string'].includes(typeof value) ||
+          !(dimensions[k] > 0 && dimensions[k] <= 1000))) throw httpError(400, 'Invalid parcel dimensions');
+    }
+    const supplied = axes.filter(k => dimensions[k] !== null);
+    if (supplied.length && supplied.length !== axes.length) throw httpError(400, 'Enter all three parcel dimensions');
+  }
   const weight = b.weight_kg === '' || b.weight_kg === undefined || b.weight_kg === null ? null : Number(b.weight_kg);
   if (weight !== null && !(weight > 0 && weight < 100)) throw httpError(400, 'Invalid weight');
   const keepApproval = existing && existing.review?.state === 'approved' && existing.title === title
@@ -189,7 +201,7 @@ function publishManual(seller, b = {}, listingId = null) {
     seller_id: seller.id, source: fromAE ? 'aliexpress' : 'manual', fulfillment: fromAE ? 'direct' : 'warehouse', source_link: sourceLink,
     ae_product_id: fromAE ? (aliexpress.productIdFromLink(sourceLink) || existing?.ae_product_id || null) : null,
     taobao_item_id: null, mp_id: null, item_type: fromAE ? 'ALIEXPRESS' : 'MANUAL',
-    title, description, custom_description: true, keywords: b.keywords !== undefined ? require('./ai').cleanKeywords(b.keywords) : existing?.keywords || [], images: existing?.source === 'aliexpress' && fromAE ? (existing.images || []).filter((u) => images.includes(u)) : [], own_images: images.filter((u) => !(existing?.images || []).includes(u)), weight_kg: weight,
+    title, description, custom_description: true, keywords: b.keywords !== undefined ? require('./ai').cleanKeywords(b.keywords) : existing?.keywords || [], images: existing?.source === 'aliexpress' && fromAE ? (existing.images || []).filter((u) => images.includes(u)) : [], own_images: images.filter((u) => !(existing?.images || []).includes(u)), weight_kg: weight, ...dimensions,
     begin_amount: 1, currency: config.currency, skus, last_synced_at: Date.now(),
     ...(keepApproval ? { status: existing.status } : { status: 'pending_review', review: { state: 'pending', submitted_at: Date.now() } }),
     ...require('./translate').manualPatch(b, existing)

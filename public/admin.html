@@ -1232,8 +1232,33 @@ const VIEWS = {
     view.innerHTML = `<section class="card"><h2>Language</h2><p class="muted small">Follows your phone's language unless you choose one here. The choice applies to every Kinan page on this device.</p>${KinanSettings.picker()}</section>
       <section class="card"><h2>Appearance</h2><p class="muted small">Light is the default. The choice applies to every Kinan page on this device.</p>
         <div class="applang apptheme" role="group" aria-label="${esc(KinanLang.t('Appearance'))}"><button type="button" data-app-theme="light" aria-pressed="${!dark}"><b>Light</b></button><button type="button" data-app-theme="dark" aria-pressed="${dark}"><b>Dark</b></button></div></section>
-      ${isAdmin() ? '<div class="card" id="tgcard"><h2>Telegram</h2><p class="muted">Loading…</p></div>' : ''}`;
-    if (isAdmin()) tgCard();
+      ${isAdmin() ? '<section class="card"><h2>SFC</h2><button class="btn" id="sfc-check">Check SFC rates</button><div id="sfc-result" role="status" style="overflow-wrap:anywhere"></div></section><div class="card" id="tgcard"><h2>Telegram</h2><p class="muted">Loading…</p></div>' : ''}`;
+    if (isAdmin()) {
+      tgCard();
+      const button = view.querySelector('#sfc-check');
+      const result = view.querySelector('#sfc-result');
+      const t = key => KinanLang.t(key);
+      button.onclick = async () => {
+        button.disabled = true;
+        result.textContent = t('Checking…');
+        try {
+          const report = await api('/api/admin/sfc/check', 'POST');
+          const lines = [t(report.status), ...report.missing,
+            t('Live quotes since restart') + ' ' + report.usage.live,
+            t('Zone quotes since restart') + ' ' + report.usage.fallback,
+            t('Warehouse listings') + ' ' + report.warehouse,
+            t('Measured variants') + ' ' + report.measured + ' / ' + report.variants];
+          if (!report.enabled) lines.unshift(t('Live rates disabled'));
+          for (const row of report.routes) lines.push(row.country + ' · ' + row.kg + ' kg · ' + t(row.status));
+          result.replaceChildren(...lines.map(line => {
+            const item = document.createElement('div');
+            item.textContent = line;
+            return item;
+          }));
+        } catch { result.textContent = t('Connection failed'); }
+        finally { button.disabled = false; }
+      };
+    }
   },
   'kinan-ship': (view) => window.KinanShipAdmin.render(view, api, esc),
   async notifications(v) {
