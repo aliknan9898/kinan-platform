@@ -1,4 +1,7 @@
 (() => {
+  // Inside the native app or an iPhone home-screen app: about-kinan.css hides the Shop download button.
+  if (window.KinanNative || navigator.standalone === true) document.documentElement.classList?.add('in-app');
+
   const current = new URL(window.location.href);
 
   // URL fragments never reach the server: shop links such as kinan.shop/#/orders/... open the shop.
