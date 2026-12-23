@@ -92,7 +92,7 @@ async function apple({ identity_token, nonce, name, authorization_code, lang } =
     const same = db.users.all((x) => x.email === email);
     if (same.some((x) => isStaff(x))) throw httpError(403, 'Staff accounts must sign in with email and password');
     u = same.find((x) => x.role === 'buyer');
-    if (u) { require('./auth').unlinkApps(u.id); u = db.users.update(u.id, { apple_sub: c.sub }); }
+    if (u) { require('./auth').secureFirstLink(u); u = db.users.update(u.id, { apple_sub: c.sub }); }
   }
   if (!u) {
     // Apple sends the name only the first time, to the app (not in the token)

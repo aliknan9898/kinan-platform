@@ -14,7 +14,7 @@
 const crypto = require('crypto');
 const db = require('./db');
 const { config } = require('./config');
-const { avatarUrl, httpError, createSession, isOwner, ownerEmail, secureOwnerLink, unlinkApps, LANGS } = require('./auth');
+const { avatarUrl, httpError, createSession, isOwner, ownerEmail, secureOwnerLink, secureFirstLink, LANGS } = require('./auth');
 
 const AUTH_URL = 'https://accounts.google.com/o/oauth2/v2/auth';
 const TOKEN_URL = 'https://oauth2.googleapis.com/token';
@@ -100,7 +100,7 @@ function accountFor(claims, app, lang) {
   if (mine.some((x) => !['buyer', 'seller'].includes(x.role))) throw httpError(403, 'Staff accounts must sign in with email and password');
   let u = mine.find((x) => x.role === role);
   if (u) {
-    if (!u.google_sub) { unlinkApps(u.id); u = db.users.update(u.id, { google_sub: claims.sub }); }
+    if (!u.google_sub) { secureFirstLink(u); u = db.users.update(u.id, { google_sub: claims.sub }); }
     return u;
   }
   if (APPS[app].signInOnly) throw httpError(403, 'This email has no seller account yet — tap “Open a shop”');

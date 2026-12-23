@@ -55,7 +55,7 @@ function upsertUser(p, app, lang) {
     u = mine.find((x) => x.role === role);
     if (u) {
       if (u.facebook_id && u.facebook_id !== p.id) throw httpError(403, 'This Kinan account is linked to another Facebook account');
-      if (!u.facebook_id) require('./auth').unlinkApps(u.id);
+      if (!u.facebook_id) require('./auth').secureFirstLink(u);
       u = db.users.update(u.id, { facebook_id: p.id });
     }
   }
