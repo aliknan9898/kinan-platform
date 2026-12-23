@@ -5,24 +5,24 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Kinan Warehouse</title>
-<meta name="theme-color" content="#172923">
+<meta name="theme-color" content="#1D4ED8">
 <script src="/assets/theme.js"></script>
 <script src="/assets/i18n.js"></script>
 <script src="/assets/i18n-staff.js"></script>
 <link rel="stylesheet" href="/assets/app-settings.css">
 <script src="/assets/app-settings.js"></script>
 <link rel="manifest" href="/assets/warehouse.webmanifest">
-<link rel="icon" href="/assets/favicon-admin-48.png" type="image/png" sizes="48x48">
-<link rel="apple-touch-icon" href="/assets/apple-touch-icon-admin.png">
+<link rel="icon" href="/assets/favicon-warehouse-48.png" type="image/png" sizes="48x48">
+<link rel="apple-touch-icon" href="/assets/apple-touch-icon-warehouse.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Kinan WH">
 <link rel="stylesheet" href="/assets/fonts.css">
 
 <style>
-  /* Design tokens v2: the warehouse wears the Admin graphite (logoMapping) with the shop's primary green for actions */
-  :root { --bg:#f8f9f7; --card:#fff; --ink:#172923; --muted:#52605b; --line:#b8c4bd; --accent:#036747; --accent-ink:#fff; --accent-soft:#e8f3ec; --nav:#172923; --nav-ink:#fff; --nav-muted:rgba(255,255,255,.78); --ok:#1f7a4d; --warn:#8f5b00; --bad:#c0261d; --chip:#eaefeb; --marigold:#ffbd00; }
+  /* Design tokens v2: the warehouse has its own royal blue (logoMapping), on the header, the actions and the whole background */
+  :root { --bg:#e8eefd; --card:#fff; --ink:#172923; --muted:#4b5a73; --line:#b7c4e2; --accent:#1d4ed8; --accent-ink:#fff; --accent-soft:#e8eefd; --nav:#1d4ed8; --nav-ink:#fff; --nav-muted:rgba(255,255,255,.88); --ok:#1f7a4d; --warn:#8f5b00; --bad:#c0261d; --chip:#e3eafa; --marigold:#ffbd00; }
   :root { color-scheme: light; }
-  :root[data-theme="dark"] { --bg:#0b1210; --card:#121c19; --ink:#f1f5f3; --muted:#9cb0a8; --line:#3e554c; --chip:#192622; --accent:#4ed6a3; --accent-ink:#04221b; --accent-soft:#142e24; --nav:#070c0a; --ok:#38c17d; --warn:#f5b83d; --bad:#ff857d; color-scheme: dark; }
+  :root[data-theme="dark"] { --bg:#0a1022; --card:#121a30; --ink:#f1f4fb; --muted:#a3b1cd; --line:#3c4a6e; --chip:#1a2440; --accent:#8fb0ff; --accent-ink:#081433; --accent-soft:#172550; --nav:#122a6b; --ok:#38c17d; --warn:#f5b83d; --bad:#ff857d; color-scheme: dark; }
   .unitin { position:relative; display:flex; } .unitin input { width:100%; padding-inline-end:28px; } .unitin span { position:absolute; inset-inline-end:10px; top:50%; transform:translateY(-50%); color:var(--muted); font-size:13px; }
   .psteps { list-style:none; margin:6px 0 0; padding:0; display:flex; gap:4px; flex-wrap:wrap; font-size:11px; }
   .psteps li { padding:1px 7px; border-radius:99px; background:var(--chip); color:var(--muted); }
@@ -89,7 +89,6 @@
   .grid2 { display:grid; grid-template-columns:1fr 1fr; gap:8px; }
   .note { font-size:13px; padding:8px 12px; border-radius:8px; background:color-mix(in srgb, var(--warn) 12%, transparent); }
 
-  :root:not([data-theme="dark"]) { --bg:#f4f7f8; }
   main { max-width:1370px; padding:24px clamp(12px,3vw,32px); }
   .workspace-head, .queue-head { display:flex; align-items:center; justify-content:space-between; gap:12px; flex-wrap:wrap; }
   h1 { font-size:clamp(23px,3vw,34px); margin:0; }
@@ -167,7 +166,7 @@ async function api(path, method = 'GET', body) {
 }
 
 function showLogin(msg = '') {
-  $('#app').innerHTML = `<form class="card login" id="lf"><a class="brand" href="/warehouse"><img class="brand-mark" src="/assets/logo-admin.png" width="32" height="32" alt=""><span dir="ltr">KINAN</span><small>Warehouse</small></a><h2>Sign in to the warehouse</h2>
+  $('#app').innerHTML = `<form class="card login" id="lf"><a class="brand" href="/warehouse"><img class="brand-mark" src="/assets/logo-warehouse.png" width="32" height="32" alt=""><span dir="ltr">KINAN</span><small>Warehouse</small></a><h2>Sign in to the warehouse</h2>
     <input name="email" type="email" placeholder="Email" required autocomplete="username">
     <input name="password" type="password" placeholder="Password" required autocomplete="current-password">
     <button class="btn">Sign in</button><div class="err">${esc(msg)}</div><a class="muted" style="font-size:13px" href="/reset?app=warehouse">Forgot your password?</a></form>`;
@@ -232,7 +231,7 @@ function accountMenu(user) {
 document.addEventListener('click', (e) => { const d = $('#acct'); if (d?.open && (!d.contains(e.target) || e.target.closest('[data-app-settings]'))) d.open = false; });
 document.addEventListener('keydown', (e) => { const d = $('#acct'); if (e.key === 'Escape' && d?.open) { d.open = false; d.querySelector('summary').focus(); } });
 function boot(user) {
-  $('#app').innerHTML = `<header><a class="brand" href="/warehouse"><img class="brand-mark" src="/assets/logo-admin.png" width="32" height="32" alt=""><span dir="ltr">KINAN</span><small>Warehouse · China</small></a>${accountMenu(user)}</header>
+  $('#app').innerHTML = `<header><a class="brand" href="/warehouse"><img class="brand-mark" src="/assets/logo-warehouse.png" width="32" height="32" alt=""><span dir="ltr">KINAN</span><small>Warehouse · China</small></a>${accountMenu(user)}</header>
   <main>
     <div class="workspace-head"><div><h1>Warehouse operations</h1><p class="muted" id="overview-status" role="status">Loading warehouse data…</p></div><button class="btn ghost" type="button" id="refresh">Refresh warehouse</button></div>
     <div class="counts" id="counts"></div>
