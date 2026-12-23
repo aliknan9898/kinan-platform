@@ -138,7 +138,8 @@ const K = (() => {
     const o = op && typeof op === 'object' ? { ...COMPANY, ...Object.fromEntries(Object.entries(op).filter(([, v]) => v)) } : { ...COMPANY, ...(op ? { name: op } : {}) };
     const social = SOCIAL.map(([n, u, d]) => `<a href="${u}" target="_blank" rel="noopener" aria-label="Kinan on ${n}" title="${n}"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg></a>`).join('');
     return `<footer class="sitefoot"><div class="wrap"><nav class="social" aria-label="Follow Kinan">${social}</nav><nav class="appsnav" aria-label="Kinan apps"><a href="/shop">Kinan Shop</a><a href="/about/seller/">Kinan Seller</a><a href="/about/ship/">Kinan Ship</a><a href="/reels">KINAN Reels</a></nav><nav aria-label="Legal"><a href="/shop#/track">Track order</a><a href="/catalogue">Catalogue</a><a href="/">About kinan</a><a href="/terms">Terms</a><a href="/seller-terms">Seller Terms</a><a href="/shipping">Shipping</a><a href="/refunds">Returns</a><a href="/privacy">Privacy</a><a href="/legal">Legal notice</a><a href="/contact">Contact</a><button type="button" class="linkbtn" data-cookie-settings hidden>Cookie settings</button></nav>
-      <p class="small"><span data-no-tr>Apple Pay · Google Pay · </span><span>${esc(`${o.name}, registered in ${o.registered_in.replace(' and ', ' & ')} no. ${o.company_number}. Registered office: ${shortAddress(o.address)}.`)}</span></p></div></footer>`;
+      <p class="payicons"><img src="/assets/pay-apple.svg" alt="Apple Pay" width="50" height="32"><img src="/assets/pay-google.svg" alt="Google Pay" width="50" height="32"></p>
+      <p class="small"><span>${esc(`${o.name}, registered in ${o.registered_in.replace(' and ', ' & ')} no. ${o.company_number}. Registered office: ${shortAddress(o.address)}.`)}</span></p></div></footer>`;
   }
 
   function registerSW() {

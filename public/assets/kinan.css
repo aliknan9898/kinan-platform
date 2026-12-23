@@ -518,6 +518,10 @@ main:focus { outline: none; }
 .ddp.soft{background:var(--ddp-soft);color:var(--ddp-soft-ink)}
 .ddp:before{content:"✓";font-weight:800}
 
+/* Footer payment logos */
+.payicons{display:flex;gap:8px;margin:12px 0 4px}
+.payicons img{display:block;width:50px;height:32px}
+
 /* Download the app, at the top of the shop; hidden inside the installed or native app */
 .dlbtn{display:inline-flex;align-items:center;gap:6px;min-height:44px}
 .reelsbtn{display:inline-flex;align-items:center;gap:6px;min-height:44px;color:#0369A1;border-color:#0369A1}

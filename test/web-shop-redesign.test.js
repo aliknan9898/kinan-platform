@@ -58,10 +58,13 @@ test('order detail and public tracking show the six stages', () => {
   assert.match(orders, /K\.stages\(t\.status, t\.timeline\)/);
 });
 
-test('footer is one short legal line without Stripe and the cart empty state uses the brief copy', () => {
+test('footer shows the Apple Pay and Google Pay logos and one short legal line, without Stripe and the cart empty state uses the brief copy', () => {
   const common = read('public/assets/common.js');
   const foot = common.slice(common.indexOf('function footer(op)'), common.indexOf('function registerSW'));
-  assert.match(foot, /Apple Pay · Google Pay · /);
+  for (const [f, alt] of [['pay-apple', 'Apple Pay'], ['pay-google', 'Google Pay']]) {
+    assert.ok(foot.includes(`<img src="/assets/${f}.svg" alt="${alt}"`), alt);
+    assert.match(read(`public/assets/${f}.svg`), /^<svg /);
+  }
   assert.ok(!/Stripe|All rights reserved|trading name/.test(foot));
   for (const part of ['o.name', 'o.registered_in', 'o.company_number', 'Registered office: ', 'o.address']) assert.ok(foot.includes(part), part); // UK company details stay
   assert.ok(read('public/assets/i18n.js').includes('\\u2066$3\\u2069'), 'the address keeps its left-to-right order in Arabic');
