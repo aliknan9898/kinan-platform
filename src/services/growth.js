@@ -55,6 +55,18 @@ function couponFor(code, buyer, subtotal) {
   return { code: c.code, discount: money(Math.min(d, subtotal)), coupon_id: c.id, label: c.kind === 'percent' ? `${c.value}% off` : `${fmt(c.value)} off` };
 }
 
+/** The code a customer pasted in their account, while it still works: checkout applies it by itself. */
+function savedCode(user) {
+  const code = db.users.get(user.id)?.saved_code; if (!code) return { code: null };
+  try { return { code, label: couponFor(code, user, 1e6).label }; } catch (e) { return e.status === 409 ? { code, waiting: true } : { code: null }; }
+}
+function saveCode(user, code) {
+  const c = couponFor(code, user, 1e6); // the order's minimum is checked at checkout
+  db.users.update(user.id, { saved_code: c.code });
+  return { code: c.code, label: c.label };
+}
+function dropCode(user) { db.users.update(user.id, { saved_code: null }); return { code: null }; }
+
 /** Called when an order is paid: the code counts as used. */
 function redeem(order) {
   if (!order.coupon_id) return;
@@ -382,7 +394,7 @@ function testCartMail(to, lang) {
 }
 
 module.exports = { moderate, adminReview, adminPhoto, pointsFor, testCartMail,
-  saveCoupon, couponFor, redeem, ensureWelcome, welcomeCode, welcomeSettings, setWelcome, fmt, normCode,
+  saveCoupon, couponFor, savedCode, saveCode, dropCode, redeem, ensureWelcome, welcomeCode, welcomeSettings, setWelcome, fmt, normCode,
   refCode, attachReferrer, payReferrals, referralInfo, REF_REWARD,
   wishlist, save, unsave, isSaved, wishlistAlerts,
   addReview, reviewsFor, ratingMap, ratingFor, resetRatings, reviewPhoto, publicReview,

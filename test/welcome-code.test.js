@@ -55,14 +55,25 @@ test('each new customer is emailed a 50% code of their own, with no largest disc
   const r = await tryCode(lina, omar.code); assert.strictEqual(r.status, 400); assert.strictEqual(r.body.error, 'This code is not valid');
 });
 
+test('pasted once in the account: kept there for checkout, checked for the owner, and gone when removed', async () => {
+  assert.ok(lina.html.includes(`https://kinan.example/#/code/${lina.code}`)); assert.match(lina.html, />Copy the code</);
+  const U = '/api/buyer/my-code'; assert.strictEqual((await api('GET', U)).status, 401);
+  assert.strictEqual((await api('PUT', U, { code: omar.code }, lina.token)).status, 400); assert.strictEqual((await api('GET', U, null, lina.token)).body.code, null);
+  assert.deepStrictEqual((await api('PUT', U, { code: ` ${lina.code.toLowerCase()}` }, lina.token)).body, { code: lina.code, label: '50% off' });
+  assert.deepStrictEqual((await api('GET', U, null, lina.token)).body, { code: lina.code, label: '50% off' });
+  assert.strictEqual((await api('DELETE', U, null, lina.token)).body.code, null); assert.strictEqual((await api('GET', U, null, lina.token)).body.code, null);
+  await api('PUT', U, { code: lina.code }, lina.token);
+});
+
 test('one order only: not on a second unpaid order, free again when it is cancelled, used once paid; the seller is paid in full', async () => {
   const a = await order(lina, lina.code); assert.ok(a.status < 300, JSON.stringify(a.body)); assert.strictEqual(a.body.discount, 25);
   const b = await order(lina, lina.code); assert.strictEqual(b.status, 409); assert.match(b.body.error, /waiting for payment/);
+  assert.deepStrictEqual((await api('GET', '/api/buyer/my-code', null, lina.token)).body, { code: lina.code, waiting: true });
   assert.ok((await api('POST', `/api/buyer/orders/${a.body.id}/cancel`, {}, lina.token)).status < 300);
   const c = await order(lina, lina.code); assert.strictEqual(c.body.total, 50 + c.body.shipping_fee - 25);
   await api('POST', `/api/buyer/orders/${c.body.id}/demo-pay`, null, lina.token);
   assert.strictEqual(db.ledger.find((l) => l.order_id === c.body.id).gross, 50);
-  assert.strictEqual((await order(lina, lina.code)).status, 400);
+  assert.strictEqual((await order(lina, lina.code)).status, 400); assert.strictEqual((await api('GET', '/api/buyer/my-code', null, lina.token)).body.code, null, 'a used code leaves the account');
 });
 
 test('one code per mailbox: other spellings and a deleted then reopened account get the general code only', async () => {

@@ -484,7 +484,7 @@ const routes = [
   [/^#\/?$/, home], [/^#\/search\/(.+)$/, (q) => home(decodeURIComponent(q))], [/^#\/s\/([\w-]+)$/, shopPage],
   [/^#\/p\/([\w-]+)$/, product], [/^#\/cart$/, cart], [/^#\/add\/(.+)$/, addLink], [/^#\/checkout$/, checkout], [/^#\/pay\/([\w-]+)$/, pay],
   [/^#\/shops$/, shopsList], [/^#\/c\/([\w-]+)$/, (c) => home('', c)], [/^#\/x\/([\w-]+)(?:\/([\w-]+))?$/, (c, g) => collectionPage(c, g || '')], [/^#\/wallet$/, walletPage], [/^#\/points$/, pointsPage], [/^#\/deals$/, dealsPage], [/^#\/giftcards(?:\/([\w-]+))?$/, (c) => giftcardsPage(c || '')], [/^#\/photo$/, photoPage], [/^#\/photo\/item\/([\w-]+)$/, photoItemPage], [/^#\/request$/, requestPage], [/^#\/saved$/, savedPage],
-  [/^#\/track(?:\/([\w%-]+))?$/, trackPage], [/^#\/orders$/, ordersList], [/^#\/orders\/([\w-]+)$/, orderDetail], [/^#\/account$/, account], [/^#\/signin(?:\/(.+))?$/, (next) => signin(next)], [/^#\/signup(?:\/(.+))?$/, (next) => signin(next, 'up')], [/^#\/reels$/, () => location.replace('/reels')]
+  [/^#\/track(?:\/([\w%-]+))?$/, trackPage], [/^#\/orders$/, ordersList], [/^#\/orders\/([\w-]+)$/, orderDetail], [/^#\/account$/, account], [/^#\/code\/([\w-]{3,24})$/, codePage], [/^#\/signin(?:\/(.+))?$/, (next) => signin(next)], [/^#\/signup(?:\/(.+))?$/, (next) => signin(next, 'up')], [/^#\/reels$/, () => location.replace('/reels')]
 ];
 const browsingPage = (hash) => /^#\/(?:$|(?:search|c|x|s)\/|(?:shops|deals)$)/.test(hash);
 const browseViews = new Map();
@@ -1173,6 +1173,7 @@ function renderAssist() {
   b.scrollTop = b.scrollHeight;
 }
 
+function codePage(...args) { return lazyRoute('account').then((m) => m.codePage(...args)); } // route-account.js
 function giftcardsPage(...args) { return lazyRoute('account').then((m) => m.giftcardsPage(...args)); } // route-account.js
 
 // ---------- sale campaigns (Black Friday…) ----------

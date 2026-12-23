@@ -858,6 +858,9 @@ r('POST', '/api/buyer/orders/:id/pay-shipping-due', BUYER, async ({ user, params
 r('GET', '/api/buyer/orders/:id/qc/:n', BUYER, async ({ user, params, res, url }) => { const o = db.orders.get(params.id); if (!o || o.buyer_id !== user.id || (o.qc_requested && url.searchParams.get('v') !== String(o.qc_at))) throw httpError(404, 'Not found'); return sendImage(res, warehouse.qcPhoto(o, params.n)); });
 r('POST', '/api/buyer/orders/:id/qc', BUYER, async ({ req, user, params }) => { const body = await readJson(req); const o = db.orders.get(params.id); if (!o) throw httpError(404, 'Not found'); return orders.buyerView(warehouse.qcDecision(o, user, body)); });
 r('POST', '/api/buyer/ship-stored', BUYER, async ({ user }) => warehouse.releaseStored(user));
+r('GET', '/api/buyer/my-code', BUYER, async ({ user }) => growth.savedCode(user));
+r('PUT', '/api/buyer/my-code', BUYER, async ({ req, user }) => { throttleLight(req); return growth.saveCode(user, (await readJson(req)).code); });
+r('DELETE', '/api/buyer/my-code', BUYER, async ({ user }) => growth.dropCode(user));
 r('POST', '/api/buyer/coupon', BUYER, async ({ req, user }) => { throttleLight(req); const b = await readJson(req); return growth.couponFor(b.code, user, Number(b.subtotal) || 0); });
 r('GET', '/api/buyer/referral', BUYER, async ({ user }) => growth.referralInfo(db.users.get(user.id)));
 r('GET', '/api/buyer/wishlist', BUYER, async ({ user }) => growth.wishlist(user));

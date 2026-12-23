@@ -31,7 +31,7 @@ const esc = (v) => String(v ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '
 /**
  * Branded layout with the Kinan logo. `lines` are plain-text paragraphs; `button` is { text, url }.
  * `ar` = { title, lines, button } adds an Arabic version (shown first, right-to-left) above the English one.
- * `highlight` = { label, value } shows a boxed code (e.g. a discount code). `app` (a key of BRANDS) picks the logo, its label and the colours.
+ * `highlight` = { label, value } shows a boxed code (e.g. a discount code). `copy` = { text, url } adds a button to a page that copies it (an email cannot). `app` (a key of BRANDS) picks the logo, its label and the colours.
  */
 /** Each platform's approved logo (design/tokens: logoMapping). The partner API has no logo of its own: like its pages, it uses the main one. */
 const GREEN = { accent: '#036747', soft: '#e8f3ec' };
@@ -60,7 +60,7 @@ function block({ title, lines = [], button, highlight, products }, rtl) {
   <h1 style="font-size:21px;line-height:1.35;margin:0 0 12px;color:#141b3a">${esc(title)}</h1>
   ${lines.map((l) => `<p style="margin:0 0 10px;line-height:1.65;font-size:15px;color:#2b3355">${esc(l)}</p>`).join('')}
   ${products && products.length ? productRows(products, rtl) : ''}
-  ${highlight ? `<div style="margin:14px 0;padding:14px;border:2px dashed #0e7c66;border-radius:12px;background:#eef8f5;text-align:center"><div style="font-size:12px;color:#4b5573;margin-bottom:4px">${esc(highlight.label)}</div><div style="font-size:24px;font-weight:800;letter-spacing:2px;color:#0e7c66">${esc(highlight.value)}</div></div>` : ''}
+  ${highlight ? `<div style="margin:14px 0;padding:14px;border:2px dashed #0e7c66;border-radius:12px;background:#eef8f5;text-align:center"><div style="font-size:12px;color:#4b5573;margin-bottom:4px">${esc(highlight.label)}</div><div style="font-size:24px;font-weight:800;letter-spacing:2px;color:#0e7c66;-webkit-user-select:all;user-select:all">${esc(highlight.value)}</div>${highlight.copy ? `<a href="${esc(highlight.copy.url)}" style="display:inline-block;margin-top:10px;border:1px solid #0e7c66;color:#0e7c66;background:#fff;text-decoration:none;font-weight:700;padding:9px 18px;border-radius:10px;font-size:14px">${esc(highlight.copy.text)}</a>` : ''}</div>` : ''}
   ${button ? `<p style="margin:18px 0 6px"><a href="${esc(button.url)}" style="display:inline-block;background:#0e7c66;color:#fff;text-decoration:none;font-weight:700;padding:12px 22px;border-radius:12px;font-size:15px">${esc(button.text)}</a></p>` : ''}
   </div>`;
 }

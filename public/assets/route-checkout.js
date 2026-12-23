@@ -159,6 +159,8 @@ async function checkout() {
     catch (err) { coupon = null; $('#cpm').innerHTML = `<span class="error">${esc(err.message)}</span>`; }
     paintTotal();
   };
+  // The code kept on the account is filled in and applied, unless the customer already typed one
+  api('/api/buyer/my-code').then((d) => { const f = $('#cpf'); if (d.code && !d.waiting && f && !f.code.value && !approvedPrice) { f.code.value = d.code; f.requestSubmit(); } }).catch(() => {});
   $('#af').onsubmit = async (e) => {
     e.preventDefault();
     if (!quoted) { await requote(); return; }
