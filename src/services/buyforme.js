@@ -46,6 +46,7 @@ function parse(text) {
 
 /** Instant estimate for one request, in the sale currency. */
 function estimate({ price_cny, qty = 1, weight_kg, country_code } = {}) {
+  if (String(country_code || '').toUpperCase() === 'LY') throw httpError(409, 'Delivery is not available for this destination'); // Libya is a separate system
   const cny = Number(price_cny);
   if (!(cny > 0 && cny < 1e6)) throw httpError(400, 'Enter the price shown on the product page (in ¥)');
   const q = Math.max(1, Math.min(999, Math.floor(Number(qty) || 1)));

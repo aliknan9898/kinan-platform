@@ -3214,7 +3214,7 @@ VIEWS.libya = async (v, sub) => {
   const F = new Set(cfgL.functions);
   const owner = Boolean(me.owner);
   const groups = [
-    ['Preparation', [['overview', 'Overview', true], ['offers', 'Products', F.has('catalog')], ['coverage', 'Coverage & shipping', F.has('coverage') || F.has('stock')]]],
+    ['Preparation', [['overview', 'Overview', true], ['offers', 'Products', F.has('catalog')], ['warehouses', 'Libya warehouses', F.has('stock')], ['carriers', 'Shipping companies', F.has('coverage')], ['coverage', 'Coverage & shipping', F.has('coverage') || F.has('stock')]]],
     ['Fulfilment', [['stock', 'Stock', F.has('stock')], ['shipping', 'Libya shipping', F.has('stock') || F.has('orders')], ['orders', 'Orders', F.has('orders')], ['returns', 'Returns', F.has('orders')]]],
     ['Administration', [['cash', 'Payments & settlement', F.has('finance')], ['settings', 'Settings', owner || F.has('finance') || F.has('coverage')], ['staff', 'Libya staff', owner]]]
   ].map(([label, tabs]) => [label, tabs.filter(([, , allowed]) => allowed)]).filter(([, tabs]) => tabs.length);
@@ -3236,7 +3236,9 @@ VIEWS.libya = async (v, sub) => {
   });
   const body = $('#lybody'); const msg = (t) => { $('#lymsg').textContent = KinanLang.t(t || ''); };
   const run = async (fn, okText) => { try { const r = await fn(); msg(okText ? (typeof okText === 'function' ? okText(r) : okText) : ''); return r; } catch (e) { msg(e.message); return null; } };
-  const [cities, locations] = await Promise.all([api('/api/admin/ly/cities'), api('/api/admin/ly/locations')]);
+  const [cities, places, carriers] = await Promise.all([api('/api/admin/ly/cities'), api('/api/admin/ly/locations'), api('/api/admin/ly/carriers')]);
+  const locations = places.filter((l) => l.type !== 'origin'); // only warehouses inside Libya hold stock
+  const carrierName = (c) => c.name_ar || c.name_en;
   const cityName = (id) => {
     const city = cities.find((c) => c.id === id);
     return (KinanLang.lang === 'ar' ? city?.name_ar : city?.name_en || city?.name_ar) || '—';
@@ -3324,6 +3326,36 @@ VIEWS.libya = async (v, sub) => {
     $('#lyadj').onsubmit = async (e) => { e.preventDefault(); const d = Object.fromEntries(new FormData(e.target)); if (await run(() => api('/api/admin/ly/stock', 'POST', { ...d, delta: Number(d.delta) }), 'Stock recorded.')) VIEWS.libya(v, 'stock'); };
   }
 
+  if (sub === 'warehouses' || sub === 'carriers') {
+    // Libya's own addresses and shipping companies; nothing here is read by the international shop
+    const isW = sub === 'warehouses'; const rows = isW ? places : carriers; const path = `/api/admin/ly/${isW ? 'locations' : 'carriers'}`;
+    const input = (x, name, label, more = '') => `<label>${label} <input name="${name}" value="${esc(x?.[name] || '')}" ${more}></label>`;
+    const pick = (name, label, options, value) => `<label>${label} <select name="${name}">${options.map(([id, text]) => `<option value="${esc(id)}" ${id === value ? 'selected' : ''}>${esc(text)}</option>`).join('')}</select></label>`;
+    const form = (x) => `<form class="card" data-lyrec="${esc(x?.id || '')}" style="display:grid;gap:8px"><div class="row">${isW
+      ? `${input(x, 'name', 'Warehouse name', 'required')}${pick('type', 'Type', [['warehouse', 'Warehouse inside Libya'], ['origin', 'Collection warehouse abroad']], x?.type || 'warehouse')}
+        <span data-for="warehouse">${pick('city_id', 'City', cities.map((c) => [c.id, cityName(c.id)]), x?.city_id)}</span>
+        <span data-for="origin">${input(x?.type === 'origin' ? x : { country: 'CN' }, 'country', 'Country code', 'maxlength="2" dir="ltr" style="width:70px"')}${input(x, 'city_name', 'City')}</span></div>
+        ${input(x, 'address', 'Full address', 'required')}<div class="row">${input(x, 'contact', 'Contact person')}${input(x, 'phone', 'Phone', 'dir="ltr" type="tel"')}${input(x, 'hours', 'Opening hours')}${input(x, 'seller_id', 'Seller id (optional)', 'dir="ltr"')}`
+      : `${input(x, 'name_ar', 'Arabic name', 'dir="rtl" required')}${input(x, 'name_en', 'English name', 'dir="ltr"')}${pick('kind', 'Type', [['local', 'Delivery inside Libya'], ['international', 'Shipping to Libya']], x?.kind || 'local')}${input(x, 'contact', 'Contact person')}${input(x, 'phone', 'Phone', 'dir="ltr" type="tel"')}</div>
+        ${input(x, 'address', 'Full address')}<div class="row">${input(x, 'tracking_url', 'Tracking link ({n} = tracking number)', 'dir="ltr" placeholder="https://…/{n}" style="min-width:260px"')}`}
+      <label class="row" style="gap:6px"><input type="checkbox" name="active" ${!x || x.active !== false ? 'checked' : ''} style="width:auto"> Active</label></div><button class="btn sm" style="justify-self:start">Save</button></form>`;
+    const title = (x) => (isW ? `${x.name} · ${x.type === 'origin' ? [x.city_name, x.country].filter(Boolean).join(' ') : cityName(x.city_id)}` : carrierName(x));
+    body.innerHTML = `<h3>${isW ? 'Libya warehouses' : 'Shipping companies'}</h3>
+      <p class="muted small">${isW ? 'These addresses belong to Libya only and are separate from the Kinan Shop warehouse. Stock for sale is kept only inside Libya.' : 'These companies serve Libya only and are separate from the Kinan Shop carriers. Choose one for each city route in Coverage & shipping.'}</p>
+      ${rows.map((x) => `<details class="card"><summary><b data-no-tr>${esc(title(x))}</b> ${x.active === false ? '<span class="pill">Paused</span>' : ''}${isW && !x.address ? '<span class="pill warn">Address missing</span>' : ''}</summary>${form(x)}</details>`).join('') || '<p class="muted">Nothing added yet.</p>'}
+      <details ${rows.length ? '' : 'open'}><summary><b>${isW ? 'Add a warehouse' : 'Add a shipping company'}</b></summary>${form(null)}</details>`;
+    v.querySelectorAll('[data-lyrec]').forEach((f) => {
+      const type = f.elements.type;
+      const show = () => f.querySelectorAll('[data-for]').forEach((el) => { el.hidden = el.dataset.for !== type.value; });
+      if (isW) { type.onchange = show; show(); }
+      f.onsubmit = async (e) => {
+        e.preventDefault();
+        const b = { ...Object.fromEntries(new FormData(f)), active: f.elements.active.checked };
+        const id = f.dataset.lyrec;
+        if (await run(() => api(id ? `${path}/${id}` : path, id ? 'PATCH' : 'POST', b), 'Saved.')) VIEWS.libya(v, sub);
+      };
+    });
+  }
   if (sub === 'coverage') {
     const routeRow = (c, r) => { const x = (c.routes || {})[r] || {}; return `<fieldset class="opts"><legend>${r === 'local' ? 'Local delivery' : r === 'china' ? 'China → Libya' : 'Direct supplier'}</legend><div class="row">
       <label class="row" style="gap:6px"><input type="checkbox" name="${r}.enabled" ${x.enabled ? 'checked' : ''} style="width:auto"> Enabled</label>
@@ -3332,7 +3364,7 @@ VIEWS.libya = async (v, sub) => {
       <label>Days <input name="${r}.min_days" type="number" min="0" value="${x.min_days ?? ''}" style="width:64px">–<input name="${r}.max_days" type="number" min="0" value="${x.max_days ?? ''}" style="width:64px"></label>
       <label class="row" style="gap:6px"><input type="checkbox" name="${r}.cod" ${x.cod ? 'checked' : ''} style="width:auto"> COD</label>
       <label>COD max LYD <input name="${r}.cod_max_lyd" type="number" min="0" value="${x.cod_max_lyd ?? ''}" style="width:100px"></label>
-      <label>Carrier <input name="${r}.carrier" value="${esc(x.carrier || '')}" style="width:130px"></label>
+      <label>Shipping company <select name="${r}.carrier_id"><option value="">Not chosen</option>${x.carrier && !x.carrier_id ? `<option value="typed" selected>${esc(x.carrier)}</option>` : ''}${carriers.filter((c) => c.id === x.carrier_id || (c.active !== false && (r !== 'local' || c.kind === 'local'))).map((c) => `<option value="${esc(c.id)}" ${c.id === x.carrier_id ? 'selected' : ''} data-no-tr>${esc(carrierName(c))}${c.active === false ? ' ⏸' : ''}</option>`).join('')}</select></label>
       <label>Includes <input name="${r}.includes" value="${esc(x.includes || '')}"></label>
       <label>Payable on delivery LYD <input name="${r}.due_on_delivery_lyd" type="number" step="0.001" min="0" value="${x.due_on_delivery_lyd ?? ''}" style="width:90px"></label>
       ${r === 'local' ? `<label>Serving locations <select name="local.locations" multiple size="2">${locations.map((l) => `<option value="${l.id}" ${(x.locations || []).includes(l.id) ? 'selected' : ''}>${esc(l.name)}</option>`).join('')}</select></label>` : ''}</div></fieldset>`; };
@@ -3340,14 +3372,11 @@ VIEWS.libya = async (v, sub) => {
       <div class="row"><label class="row" style="gap:6px"><input type="checkbox" name="require_pin" ${c?.require_pin ? 'checked' : ''} style="width:auto"> Map pin required</label><label class="row" style="gap:6px"><input type="checkbox" name="active" ${!c || c.active !== false ? 'checked' : ''} style="width:auto"> Active</label></div>
       <textarea name="areas" rows="2" placeholder="Service areas, one per line: Arabic name | English name | no-cod">${esc((c?.areas || []).map((a) => [a.name_ar, a.name_en, a.cod === false ? 'no-cod' : ''].filter(Boolean).join(' | ')).join('\n'))}</textarea>
       ${['local', 'china', 'direct'].map((r) => routeRow(c || {}, r)).join('')}${F.has('coverage') ? `<button class="btn sm">${c ? 'Save city' : 'Add city'}</button>` : ''}</form>`;
-    body.innerHTML = `${F.has('stock') ? `<h3>Stock locations</h3><form class="row" id="lyloc"><input name="name" placeholder="Location name" required><select name="city_id">${cities.map((c) => `<option value="${c.id}">${esc(cityName(c.id))}</option>`).join('')}</select><input name="seller_id" placeholder="Seller id (seller-owned, optional)"><button class="btn sm">Add location</button></form>
-      <p class="small">${locations.map((l) => `${esc(l.name)} · ${esc(cityName(l.city_id))}${l.seller_id ? ` · seller ${esc(l.seller_id)}` : ''}`).join(' — ') || 'No locations yet.'}</p>` : ''}
-      <h3>Cities, areas and delivery routes</h3><p class="muted small">Manual operation first: enter the courier and fees you have agreed. A China or direct route only sells once “verified” is ticked; carrier APIs come later, after their credentials and behaviour are checked.</p>
+    body.innerHTML = `<h3>Cities, areas and delivery routes</h3><p class="muted small">Manual operation first: enter the courier and fees you have agreed. A China or direct route only sells once “verified” is ticked; carrier APIs come later, after their credentials and behaviour are checked.</p>
       ${cities.map(cityForm).join('')}${F.has('coverage') ? `<details><summary><b>Add a city</b></summary>${cityForm(null)}</details>` : ''}`;
-    if ($('#lyloc')) $('#lyloc').onsubmit = async (e) => { e.preventDefault(); if (await run(() => api('/api/admin/ly/locations', 'POST', Object.fromEntries(new FormData(e.target))), 'Location added.')) VIEWS.libya(v, 'coverage'); };
     v.querySelectorAll('form[data-city]').forEach((f) => f.onsubmit = async (e) => {
       e.preventDefault(); const fd = new FormData(f); const g = (n) => fd.get(n);
-      const routes = Object.fromEntries(['local', 'china', 'direct'].map((r) => [r, { enabled: Boolean(g(`${r}.enabled`)), verified: Boolean(g(`${r}.verified`)), fee_lyd: Number(g(`${r}.fee_lyd`) || 0), min_days: Number(g(`${r}.min_days`) || 0), max_days: Number(g(`${r}.max_days`) || 0), cod: Boolean(g(`${r}.cod`)), cod_max_lyd: g(`${r}.cod_max_lyd`) === '' ? null : Number(g(`${r}.cod_max_lyd`)), carrier: g(`${r}.carrier`) || '', includes: g(`${r}.includes`) || '', due_on_delivery_lyd: Number(g(`${r}.due_on_delivery_lyd`) || 0), ...(r === 'local' ? { locations: fd.getAll('local.locations') } : {}) }]));
+      const routes = Object.fromEntries(['local', 'china', 'direct'].map((r) => [r, { enabled: Boolean(g(`${r}.enabled`)), verified: Boolean(g(`${r}.verified`)), fee_lyd: Number(g(`${r}.fee_lyd`) || 0), min_days: Number(g(`${r}.min_days`) || 0), max_days: Number(g(`${r}.max_days`) || 0), cod: Boolean(g(`${r}.cod`)), cod_max_lyd: g(`${r}.cod_max_lyd`) === '' ? null : Number(g(`${r}.cod_max_lyd`)), ...(g(`${r}.carrier_id`) === 'typed' ? { carrier: cities.find((c) => c.id === f.dataset.city)?.routes?.[r]?.carrier || '' } : { carrier_id: g(`${r}.carrier_id`) || null }), includes: g(`${r}.includes`) || '', due_on_delivery_lyd: Number(g(`${r}.due_on_delivery_lyd`) || 0), ...(r === 'local' ? { locations: fd.getAll('local.locations') } : {}) }]));
       const areas = String(g('areas') || '').split('\n').map((x) => x.split('|').map((y) => y.trim())).filter((x) => x[0]).map(([name_ar, name_en, flag]) => { const old = (cities.find((c) => c.id === f.dataset.city)?.areas || []).find((a) => a.name_ar === name_ar); return { ...(old ? { id: old.id } : {}), name_ar, name_en: name_en || name_ar, cod: flag !== 'no-cod' }; });
       const b = { name_ar: g('name_ar'), name_en: g('name_en'), aliases: String(g('aliases') || '').split(',').map((x) => x.trim()).filter(Boolean), carrier_ref: g('carrier_ref') || '', require_pin: Boolean(g('require_pin')), active: Boolean(g('active')), areas, routes };
       if (await run(() => api(f.dataset.city ? `/api/admin/ly/cities/${f.dataset.city}` : '/api/admin/ly/cities', f.dataset.city ? 'PATCH' : 'POST', b), 'Coverage saved (recorded with your name).')) VIEWS.libya(v, 'coverage');
@@ -3471,7 +3500,7 @@ VIEWS.libya = async (v, sub) => {
     v.querySelectorAll('[data-ev]').forEach((b) => b.onclick = async () => {
       const t = b.dataset.t; const extra = {};
       if (['cancel', 'refuse'].includes(t)) { extra.reason = prompt('Reason'); if (!extra.reason) return; }
-      if (t === 'dispatch') { extra.tracking = prompt('Tracking or courier reference') || ''; extra.carrier = prompt('Courier') || ''; }
+      if (t === 'dispatch') { extra.tracking = prompt('Tracking or courier reference') || ''; extra.carrier = prompt('Courier (leave empty to use the company of this route)') || ''; }
       if (t === 'attempt') extra.note = prompt('What happened?') || '';
       if (t === 'reschedule') extra.date = prompt('New delivery date (YYYY-MM-DD)') || '';
       if (t === 'deliver') { const o = list.find((x) => x.id === b.dataset.ev); if (o.payment.method === 'cod') { extra.cod_collected_lyd = Number(prompt('Cash collected (LYD)', o.totals.total_lyd)); extra.carrier_fee_lyd = Number(prompt('Courier COD fee (LYD)', '0')); } }

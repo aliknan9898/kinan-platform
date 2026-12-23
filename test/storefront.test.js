@@ -82,6 +82,8 @@ test('only delivered customers can review once, and shop ratings remain separate
 
   const otherBuyer = user('buyer');
   db.ly_orders.insert({ buyer_id: otherBuyer.id, delivery_status: 'delivered', lines: [{ seller_id: shop.id }] });
+  assert.equal((await submit(otherBuyer.token, 3)).status, 403, 'a Libya purchase belongs to a separate system');
+  db.orders.insert({ status: 'delivered', buyer_id: otherBuyer.id, lines: [{ seller_id: shop.id }] });
   assert.equal((await submit(otherBuyer.token, 3)).status, 200);
   assert.equal((await api(publicUrl)).data.count, 0, 'nothing public before Kinan approves it');
   for (const r of db.reviews.all((x) => x.kind === 'shop' && x.seller_id === shop.id)) require('../src/services/growth').moderate(r.id, { status: 'published' });

@@ -35,7 +35,7 @@
   var AR = {
     'Weekly catalogue': 'الكتالوج الأسبوعي',
     'Shop the world, delivered to your door': 'تسوّق من العالم، ويصلك حتى بابك',
-    'Tracked delivery to Europe, the UK and Libya. You see the full total, delivery included, before you pay.': 'توصيل متتبَّع إلى أوروبا والمملكة المتحدة وليبيا. ترى الإجمالي الكامل شاملًا التوصيل قبل أن تدفع.',
+    'Tracked delivery to Europe and the UK. You see the full total, delivery included, before you pay.': 'توصيل متتبَّع إلى أوروبا والمملكة المتحدة. ترى الإجمالي الكامل شاملًا التوصيل قبل أن تدفع.',
     'Shop today’s deals': 'تسوّق عروض اليوم', 'Browse shops': 'تصفّح المتاجر', 'Request any product by link': 'اطلب أي منتج برابط',
     'Why shop with Kinan': 'لماذا تتسوّق من Kinan', 'Tracked delivery': 'توصيل متتبَّع', 'Full total before you pay': 'الإجمالي كاملًا قبل الدفع', 'Clear returns': 'إرجاع واضح',
     'Parcel progress': 'مراحل الشحنة', 'How Buy for me works': 'كيف تعمل خدمة اشترِ لي', 'From a supported marketplace or the Share text.': 'من متجر مدعوم أو نص المشاركة.', 'Get a price first': 'احصل على السعر أولاً', 'We confirm the final price, usually within a day.': 'نؤكد السعر النهائي، غالباً خلال يوم.', 'We buy, check and ship': 'نشتري ونفحص ونشحن', 'Pay only if you accept. Tracking is included.': 'لا تدفع إلا إذا وافقت، مع رقم تتبع.', 'Checkout steps': 'خطوات إتمام الطلب', 'Done': 'تم', 'How Kinan works': 'كيف تعمل Kinan', 'Choose': 'اختر', 'We check': 'نفحص', 'At your door': 'حتى بابك',
