@@ -88,3 +88,16 @@ if entitlements != {'com.apple.developer.applesignin': ['Default']}:
 if project.count('CODE_SIGN_ENTITLEMENTS = Runner/Runner.entitlements;') != project.count('INFOPLIST_FILE = Runner/Info.plist;'):
     raise SystemExit('Runner.entitlements must be set in every ship Runner configuration')
 print('Ship capabilities OK.')
+
+# The launch screen shows the logo at every density: Flutter's placeholder is a 1x1 image.
+import struct
+
+
+def png_size(path):
+    return struct.unpack('>II', path.read_bytes()[16:24])
+
+
+for scale, name in ((1, 'LaunchImage.png'), (2, 'LaunchImage@2x.png'), (3, 'LaunchImage@3x.png')):
+    if png_size(ios / 'Runner/Assets.xcassets/LaunchImage.imageset' / name) != (168 * scale, 168 * scale):
+        raise SystemExit(f'{name} is not the Kinan Ship launch logo')
+print('Ship launch screen OK.')
