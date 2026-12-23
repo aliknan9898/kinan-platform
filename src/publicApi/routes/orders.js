@@ -1,0 +1,14 @@
+// Copyright (c) 2026 Ali Almadhoun Mohammed Kinan. All rights reserved.
+// Proprietary and confidential. See LICENSE.
+'use strict';
+const S = () => require('../services/orders'); const f = require('./fields');
+const { CANCEL_REASONS } = require('../../partner/fulfilment');
+module.exports = [
+  { method: 'POST', path: '/orders', scope: 'orders:create', signed: true, idem: true, summary: 'Create an order', description: 'Order what a shipping quote was made for: `items` for a direct order, `parcel_ids` or `consolidation_id` to ship from your warehouse stock. Those fields may be repeated here and are then checked against the quote. `wallet` pays at once or refuses the order (402); `invoice` waits until KINAN confirms the payment.',
+    body: f.obj({ shipping_quote_id: f.id('shq'), option_id: f.str(120, { example: 'sandbox:ground:ddp' }), external_order_ref: { type: 'string', pattern: '^[A-Za-z0-9._:#/-]{1,64}$', description: 'Your order number, used once', example: 'SHOP-1001' }, payment_method: { type: 'string', enum: ['wallet', 'invoice'] }, items: f.items, parcel_ids: f.parcelIds(), consolidation_id: f.id('whc'),
+      shipping_address: f.obj({ recipient: f.str(100, { minLength: 2, example: 'Test Recipient' }), line1: f.str(140, { minLength: 2, example: 'Example Street 1' }), line2: f.str(140), city: f.str(80, { example: 'Berlin' }), region: f.str(80), postal_code: f.str(12, { minLength: 3, description: 'Leave out where none exists', example: '10115' }), country: f.country, phone: f.str(30, { minLength: 5 }), email: f.str(160, { format: 'email' }) }, ['recipient', 'line1', 'city', 'country']) }, ['shipping_quote_id', 'option_id', 'external_order_ref', 'payment_method', 'shipping_address']),
+    ok: [201, 'Order'], run: ({ ctx, body, idem }) => { S().open(ctx); return S().create(ctx, body, idem); } },
+  { method: 'GET', path: '/orders', scope: 'orders:read', summary: 'List orders', query: [f.q('state', { type: 'string', enum: ['received', 'confirmed', 'processing', 'shipped', 'delivered', 'cancelled', 'exception'] }), f.q('external_order_ref', f.str(64)), f.limit, f.cursor], ok: [200, 'OrderPage'], run: ({ ctx, query }) => S().list(ctx, query) },
+  { method: 'GET', path: '/orders/:order_id', scope: 'orders:read', summary: 'Get an order', ok: [200, 'Order'], run: ({ ctx, params }) => S().view(ctx, params.order_id) },
+  { method: 'POST', path: '/orders/:order_id/cancel', scope: 'orders:create', signed: true, idem: true, summary: 'Cancel an order', description: 'Before it ships. If work on it has started, KINAN decides and `cancellation.state` is `requested` until then. Wallet payments are refunded to the wallet and parcels go back to stock.', body: f.obj({ reason_code: { type: 'string', enum: CANCEL_REASONS }, note: f.str(500) }, ['reason_code']), ok: [201, 'Order'], run: ({ ctx, params, body, idem }) => S().cancel(ctx, params.order_id, body, idem) }
+];

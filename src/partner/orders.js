@@ -172,11 +172,13 @@ const history = (c, orderId, field, from, to, reason, actor) => c.query('INSERT 
 /**
  * Create a B2B order exactly once. Returns { status, body, replayed }.
  * `hooks.afterCommit` exists for crash tests only (it runs after COMMIT, before the answer is returned).
+ * The public API (src/publicApi) passes `hooks.inTransaction(client, order)`: extra work in the same transaction (stock,
+ * wallet) that may return the updated order row; and `hooks.requestHash`: the hash of its own request body.
  */
 async function createOrder(ctx, body = {}, idemKey, hooks = {}) {
   if (typeof idemKey !== 'string' || !/^[A-Za-z0-9._:-]{8,128}$/.test(idemKey)) throw new PartnerError(400, 'INVALID_INPUT', 'Idempotency-Key header required', 'Send a unique Idempotency-Key (8–128 characters) for every new order and reuse it for retries.', { errors: [{ field: 'Idempotency-Key', code: 'required' }] });
   validateOrder(body);
-  const hash = sha(canon(body));
+  const hash = hooks.requestHash || sha(canon(body));
   const env = ctx.env; const storeId = ctx.store.id;
   // Bring controlled stock levels into SQL before the transaction (never lowers on_hand below what is reserved)
   const qrow = (await pg.q('SELECT lines FROM partner_quote WHERE id = $1 AND env = $2 AND store_id = $3', [body.quote_id, env, storeId])).rows[0];
@@ -203,7 +205,7 @@ async function createOrder(ctx, body = {}, idemKey, hooks = {}) {
       const id = rid('po');
       const commercial = { quote_id: q.id, price_list_version: q.price_list_version, items: q.lines.map((l) => ({ variant_id: l.variant_id, product_id: l.product_id, quantity: l.quantity, unit_ex_tax_minor: l.unit_ex_tax_minor, line_ex_tax_minor: l.line_ex_tax_minor })), totals: q.totals, charges: q.charges, margin_bp: q.margin_bp };
       const shipTo = { ...a, country: q.dest_country, postal_code: a.postal_code.trim() };
-      const row = (await c.query(`INSERT INTO partner_order (id, env, store_id, external_order_ref, quote_id, commercial, ship_to) VALUES ($1,$2,$3,$4,$5,$6,$7) RETURNING *`,
+      let row = (await c.query(`INSERT INTO partner_order (id, env, store_id, external_order_ref, quote_id, commercial, ship_to) VALUES ($1,$2,$3,$4,$5,$6,$7) RETURNING *`,
         [id, env, storeId, body.external_order_ref, q.id, J(commercial), J(seal(env, shipTo))])).rows[0];
       for (const l of q.lines.filter((x) => x.controlled)) {
         const up = await c.query('UPDATE partner_stock SET reserved = reserved + $3 WHERE env = $1 AND variant_id = $2 AND on_hand - reserved >= $3', [env, l.variant_id, l.quantity]);
@@ -213,6 +215,7 @@ async function createOrder(ctx, body = {}, idemKey, hooks = {}) {
       await history(c, id, 'payment', null, 'pending', 'created', `store:${storeId}`);
       await history(c, id, 'fulfillment', null, 'received', 'created', `store:${storeId}`);
       await outbox(c, env, storeId, 'order.updated', row);
+      if (hooks.inTransaction) row = (await hooks.inTransaction(c, row)) || row;
       const view = orderView(row, env);
       await c.query(`UPDATE partner_idempotency SET status = 201, response = $4, resource_id = $5 WHERE env=$1 AND store_id=$2 AND operation='orders.create' AND key=$3`, [env, storeId, idemKey, J(view), id]);
       committedRow = row;

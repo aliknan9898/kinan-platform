@@ -1,0 +1,34 @@
+/* Copyright (c) 2026 Ali Almadhoun Mohammed Kinan. All rights reserved. Proprietary and confidential. See LICENSE. */
+/* Admin → API Control Center. Uses the admin colour tokens, so it follows light and dark mode. */
+.apic { display:grid; gap:14px; min-width:0; }
+.apic > div, .apic .card { min-width:0; }
+.apic h2 { margin:0 0 4px; font-size:18px; }
+.apic h3 { margin:14px 0 6px; font-size:15px; }
+.apic p { margin:0 0 8px; }
+.apic .kb-tabs button { min-height:44px; }
+.apic table { width:100%; border-collapse:collapse; }
+.apic th { text-align:start; font-size:13px; color:var(--muted); font-weight:600; white-space:nowrap; }
+.apic th, .apic td { padding:9px 10px 9px 0; border-bottom:1px solid var(--line); vertical-align:top; }
+[dir="rtl"] .apic :is(th, td) { padding:9px 0 9px 10px; }
+.apic td.n { font-variant-numeric:tabular-nums; white-space:nowrap; }
+.apic code, .apic .mono { font-family:ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size:13px; overflow-wrap:anywhere; }
+.apic td code { white-space:normal; }
+.apic .stack { display:grid; gap:14px; }
+.apic .keyrow { border:1px solid var(--line); border-radius:12px; padding:12px; display:grid; gap:8px; }
+.apic .keyrow .row { justify-content:space-between; }
+.apic .scopes { display:grid; grid-template-columns:repeat(auto-fill, minmax(min(170px, 100%), 1fr)); column-gap:12px; }
+.apic label.small { display:block; }
+.apic label.small :is(input:not([type="checkbox"]), select, textarea), .apicdlg label.small :is(input:not([type="checkbox"]), select, textarea) { display:block; width:100%; min-height:44px; margin-top:4px; }
+.apic label.small textarea { min-height:190px; padding:10px; border:1px solid var(--line); border-radius:10px; background:var(--card); color:var(--ink); resize:vertical; font-family:ui-monospace, Menlo, Consolas, monospace; font-size:13px; }
+.apic .switches { display:grid; grid-template-columns:repeat(auto-fill, minmax(min(210px, 100%), 1fr)); gap:0 20px; }
+.apic .switches .ks-check { border-bottom:1px solid var(--line); }
+.apic pre { margin:0; padding:12px; background:var(--chip); border-radius:10px; overflow:auto; max-height:420px; font-size:13px; line-height:1.5; }
+.apic .secret { background:var(--money-soft); color:var(--money-ink); border-radius:12px; padding:14px; display:grid; gap:8px; }
+.apic .secret code { display:block; width:fit-content; margin-top:4px; user-select:all; }
+.apic .chart { position:relative; height:170px; display:flex; align-items:flex-end; gap:2px; border-bottom:1px solid var(--line); margin-top:26px; }
+.apic .chart button { flex:1; min-width:0; height:100%; padding:0; border:0; background:none; display:flex; align-items:flex-end; justify-content:center; cursor:default; }
+.apic .chart i { display:block; width:min(100%, 34px); min-height:2px; background:var(--accent); border-radius:4px 4px 0 0; }
+.apic .chart button:is(:hover, :focus-visible) i { opacity:.72; }
+.apic .tip { position:absolute; top:-26px; inset-inline-start:0; font-size:13px; color:var(--muted); }
+.apic .axis { display:flex; justify-content:space-between; font-size:12px; color:var(--muted); margin-top:4px; }
+.apicdlg { width:min(560px, 94vw); }

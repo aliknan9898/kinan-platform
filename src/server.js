@@ -1441,6 +1441,7 @@ r('PUT', '/api/admin/ebay/icon', ADMIN, async ({ req }) => {
 });
 require('./routes/ebayAdmin').register(r, ADMIN, { readJson, send });
 // The app's versioned API (/api/v1): estimate, tracking, returns with direct evidence uploads
+require('./routes/apiCenterAdmin')(r, { readJson, ADMIN });
 require('./routes/mobileV1').register(r, { BUYER, STAFF, WH }, { readJson, httpError, throttleLight, shippingQuote });
 r('GET', '/api/admin/ebay', ADMIN, async () => require('./services/ebay').status());
 r('GET', '/api/admin/delivery-audit', ADMIN, async () => require('./services/deliveryAudit').status());
@@ -2289,6 +2290,8 @@ const server = http.createServer(async (req, res) => {
     // Partner API v1 (B2B, server-to-server keys): handled separately with problem+json errors
     if (p.startsWith('/api/partner/connect/') && await require('./partner/connectors/http').handle(req, res, p, url)) return;
     if (p.startsWith('/api/partner/') && await require('./partner/http').handle(req, res, p, url)) return;
+    // Public API v1 and its documentation (off unless PUBLIC_API_ENABLED=1). It answers only its own paths: the app's /api/v1 routes stay below
+    if ((p.startsWith('/api/v1/') || p.startsWith('/api/docs')) && await require('./publicApi').handle(req, res, p, url, { ip: clientIp(req) })) return;
 
     for (const rt of routes) {
       if (rt.method !== req.method) continue;
@@ -2389,6 +2392,7 @@ function startJobs() {
   startCatalogueJobs();
   // Partner API upkeep (fulfilment, webhooks, Shopify connector) when the owner has switched ordering on
   if (require('./partner/pg').enabled()) { try { require('./partner/pg').pool() && require('./partner/http').startWorkers(); } catch (e) { console.warn('[partner] workers not started:', e.message); } }
+  try { require('./publicApi').startWorkers(); } catch (e) { console.warn('[public-api] workers not started:', e.message); }
   const updateCatalogue = () => weeklyCatalogue.tick().catch((error) => console.warn('[weekly catalogue]', error.message));
   void updateCatalogue();
   every(5 * 60e3, updateCatalogue);

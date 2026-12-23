@@ -14,6 +14,8 @@
 <link rel="stylesheet" href="/assets/admin-advertising.css">
 <script src="/assets/admin-advertising.js" defer></script>
 <script src="/assets/admin-ship.js" defer></script>
+<link rel="stylesheet" href="/assets/admin-api-center.css">
+<script src="/assets/admin-api-center.js" defer></script>
 <link rel="manifest" href="/assets/admin.webmanifest">
 <link rel="icon" href="/assets/favicon-admin-48.png" type="image/png" sizes="48x48">
 <link rel="apple-touch-icon" href="/assets/apple-touch-icon-admin.png">
@@ -439,7 +441,7 @@ const ALL_TABS = [
   ['smart-import', 'Smart Import Center', 'admin'],
   ['smart-import-taobao','Supplier platform','admin'],['smart-import-aliexpress','AliExpress','admin'],['smart-import-cj','CJdropshipping','admin'],
   ['smart-import-1688','1688','admin'],['smart-import-buckydrop','BuckyDrop','admin'],['smart-import-hiobuy','HIOBuy','admin'],['smart-import-banggood','Banggood','admin'],
-  ['overview','Overview','*'],['notifications','Notifications','admin'],['tasks','Tasks','admin'],['team-orders','Order status','operator'],['team','Staff & activity','owner'],['control','Control centre','admin'],['mobileHome','App management','admin'],['partners','Partner API (B2B)','admin'],['imports','Live Imports','admin'],['ai-tools','AI & Product Research','*'],
+  ['overview','Overview','*'],['notifications','Notifications','admin'],['tasks','Tasks','admin'],['team-orders','Order status','operator'],['team','Staff & activity','owner'],['control','Control centre','admin'],['mobileHome','App management','admin'],['partners','Partner API (B2B)','admin'],['api-center','API Control Center','admin'],['imports','Live Imports','admin'],['ai-tools','AI & Product Research','*'],
   ['connections','Integrations','*'],['tools','Admin Tools','admin'],['system-health','System health','owner'],['delivery-audit','Delivery audit','admin'],['kinan','KINAN Business','admin'],['advertising','Advertising','admin'],['mail','KINAN Email','owner operator'],['platforms','Product Catalog','admin'],['listings','Product Review','admin'],['cj','CJdropshipping','admin procurement'],['ebay','eBay','admin'],
   ['exceptions','Exceptions','*'],['orders','Orders','*'],['shipping','Shipping','admin'],['kinan-ship','Kinan Ship','admin'],['countries','Delivery countries','admin'],['libya','Libya','owner admin procurement finance support ly_staff'],['returns','Returns','admin finance support'],['requests','Item Requests','admin procurement support'],
   ['sellers','Sellers','admin'],['users','Users','admin finance support'],['activity','Activity log','admin'],['reviews','Reviews','admin support'],
@@ -454,7 +456,7 @@ const NAV_GROUPS = [
   ['Overview',['overview','tasks','notifications','team-orders']],
   ['Orders & Fulfillment',['orders','exceptions','returns','requests','shipping','kinan-ship','delivery-audit','countries','libya']],
   ['Products & Catalog',['listings','platforms','imports','smart-import', ...smartImportTabs, 'cj','ai-tools','reels']],
-  ['Sales & Finance',['reports','payouts','pricing','deals','coupons','advertising','ebay','partners','kinan']],
+  ['Sales & Finance',['reports','payouts','pricing','deals','coupons','advertising','ebay','partners','api-center','kinan']],
   ['Customers & Sellers',['mail','users','sellers','reviews']],
   ['Settings & System',['settings','team','activity','control','system-health','connections','backup','mobileHome','tools']]
 ];
@@ -469,7 +471,7 @@ function quickSections() {
   const visible = new Set([...preferred, 'mail','returns','requests','libya','connections']);
   return [...visible].filter(sectionLabel).slice(0, 4);
 }
-const NAV_KEYWORDS = { reels:'video videos feed short clips tiktok مقاطع فيديو ريلز', deals:'offers sale campaign discount christmas عروض تخفيضات خصم حملة', pricing:'price costs margin customs تسعير أسعار جمارك', platforms:'products inventory منتجات مخزون', listings:'approval مراجعة منتجات', orders:'sales checkout طلبات', shipping:'warehouse tracking شحن تتبع مستودع', 'kinan-ship':'carriers parcel broker profit Kinan شحن شركات طرود ربح', imports:'activity sync استيراد', connections:'instagram ebay social تكاملات ربط', libya:'LY ليبيا', settings:'language arabic english theme dark light telegram لغة عربي انجليزي مظهر داكن فاتح تلغرام', notifications:'alerts bell تنبيهات إشعارات', tasks:'todo queue مهام', payouts:'payments finance مال سحب', mail:'support بريد دعم' };
+const NAV_KEYWORDS = { 'api-center':'api keys partners webhooks logs developers rate limit مفاتيح شركاء مطورون سجلات واجهة برمجية', reels:'video videos feed short clips tiktok مقاطع فيديو ريلز', deals:'offers sale campaign discount christmas عروض تخفيضات خصم حملة', pricing:'price costs margin customs تسعير أسعار جمارك', platforms:'products inventory منتجات مخزون', listings:'approval مراجعة منتجات', orders:'sales checkout طلبات', shipping:'warehouse tracking شحن تتبع مستودع', 'kinan-ship':'carriers parcel broker profit Kinan شحن شركات طرود ربح', imports:'activity sync استيراد', connections:'instagram ebay social تكاملات ربط', libya:'LY ليبيا', settings:'language arabic english theme dark light telegram لغة عربي انجليزي مظهر داكن فاتح تلغرام', notifications:'alerts bell تنبيهات إشعارات', tasks:'todo queue مهام', payouts:'payments finance مال سحب', mail:'support بريد دعم' };
 const sectionLabel = (id) => TABS.find(([key]) => key === id)?.[1];
 const activeGroup = () => NAV_GROUPS.find(([, ids]) => ids.includes(tab))?.[0] || '';
 const navText = (...values) => values.map((value) => String(value || '').normalize('NFKD').replace(/\p{M}/gu,'').toLowerCase()).join(' ');
@@ -481,7 +483,7 @@ const SECTION_ICON = {
   notifications:'bell', tasks:'check', exceptions:'alert', control:'sliders', mobileHome:'sliders', orders:'list', 'team-orders':'list', shipping:'truck', 'kinan-ship':'box', countries:'pin',
   'delivery-audit':'check', returns:'return', requests:'list', listings:'check', imports:'download', 'ai-tools':'sparkle',
   pricing:'tag', payouts:'wallet', reports:'chart', deals:'tag', coupons:'tag', mail:'mail',
-  connections:'link', activity:'list', backup:'download', 'system-health':'pulse', settings:'gear', warehouse:'box'
+  connections:'link', 'api-center':'link', activity:'list', backup:'download', 'system-health':'pulse', settings:'gear', warehouse:'box'
 };
 const ICON_PATHS = {
   home:'M3 11 12 3l9 8v9H3z M9 20v-6h6v6', truck:'M3 5h11v12H3z M14 9h4l3 4v4h-7 M7 17v2 M17 17v2',
@@ -1389,6 +1391,7 @@ const VIEWS = {
     }
   },
   'kinan-ship': (view) => window.KinanShipAdmin.render(view, api, esc),
+  'api-center': (view) => window.KinanApiCenter.render(view, api, esc),
   async notifications(v) {
     const TABS_N = [['all', 'All'], ['unread', 'Unread'], ['critical', 'Critical'], ['orders', 'Orders'], ['system', 'System']];
     let current = 'all';

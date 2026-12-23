@@ -116,10 +116,11 @@ async function own(ctx, id) {
   if (!e) throw new PartnerError(404, 'RESOURCE_NOT_FOUND', 'Webhook endpoint not found'); return e;
 }
 
-async function createEndpoint(ctx, body = {}) {
+/** `allowed`: the event types on offer. The public API (src/publicApi) has its own list; this API keeps EVENTS. */
+async function createEndpoint(ctx, body = {}, allowed = EVENTS) {
   const u = checkUrl(body.url);
-  const events = body.events === undefined ? EVENTS : body.events;
-  if (!Array.isArray(events) || !events.length || events.some((x) => !EVENTS.includes(x))) throw bad('events', 'invalid', EVENTS.join(', '));
+  const events = body.events === undefined ? allowed : body.events;
+  if (!Array.isArray(events) || !events.length || events.some((x) => !allowed.includes(x))) throw bad('events', 'invalid', allowed.join(', '));
   try { await resolvePublic(u.hostname); } catch (e) { throw bad('url', e.private ? 'private_address' : 'unresolvable', e.private ? 'The host resolves to a private address.' : 'The host name does not resolve.'); }
   const active = (await pg.q(`SELECT count(*)::int AS n FROM partner_webhook_endpoint WHERE env = $1 AND store_id = $2 AND state <> 'disabled'`, [ctx.env, ctx.store.id])).rows[0].n;
   if (active >= MAX_ENDPOINTS) throw new PartnerError(409, 'LIMIT_REACHED', 'Too many webhook endpoints', `At most ${MAX_ENDPOINTS} endpoints per store. Delete one first.`);
@@ -246,8 +247,19 @@ async function adminReplay(deliveryId) {
   return { replayed: true, delivery_id: String(r.id) };
 }
 
+/** Admin: send one signed sample event now (not queued, not retried) and report the answer. The body says `test: true`. */
+async function sendTest(endpointId, type, data) {
+  const e = (await pg.q('SELECT * FROM partner_webhook_endpoint WHERE id = $1', [endpointId])).rows[0];
+  if (!e) throw new PartnerError(404, 'RESOURCE_NOT_FOUND', 'Webhook endpoint not found');
+  if (e.state === 'disabled') throw new PartnerError(409, 'INVALID_STATE', 'Endpoint is disabled');
+  const id = rid('evt'); const started = Date.now();
+  const body = JSON.stringify({ id, type, api_version: 'v1', environment: e.env, created_at: new Date().toISOString(), store_id: e.store_id, test: true, data });
+  const r = await transport(e.url, headersFor(open(e.env, e.secret).s, body, id, type, 1), body).catch((x) => ({ error: x.message }));
+  return { event_id: id, ok: !r.error && r.status >= 200 && r.status < 300, status: r.status || null, error: r.error ? String(r.error).slice(0, 200) : null, duration_ms: Date.now() - started };
+}
+
 module.exports = {
-  EVENTS, createEndpoint, listEndpoints, deleteEndpoint, verifyEndpoint, listDeliveries, replay,
+  sendTest, EVENTS, createEndpoint, listEndpoints, deleteEndpoint, verifyEndpoint, listDeliveries, replay,
   fanOut, deliverDue, dispatch, adminSummary, adminReplay,
   isPublicAddress, checkUrl, resolvePublic, sign, verifySignature, setTransport, setLookup, _backoffMs: backoffMs, _httpsPost: httpsPost
 };
