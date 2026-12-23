@@ -96,17 +96,25 @@ const usersByEmail = (email) => db.users.all((u) => u.email === String(email || 
 
 // The Seller Terms version a seller must accept (public/legal/seller-terms.html); a new version asks sellers again
 const SELLER_TERMS_VERSION = '2026-12-03';
-function register({ email, password, name, role, shop_name, lang, accept_terms, ip, app }) {
-  if (!['buyer', 'seller'].includes(role)) throw httpError(400, 'Account type not allowed');
-  if (role === 'seller' && accept_terms !== true) throw httpError(400, 'Please read and accept the Seller Terms to open your shop');
+/** An address that may open this kind of account, in lower case; throws when it may not. */
+function checkNewEmail(email, role) {
   if (!validEmail(email)) throw httpError(400, 'Invalid email');
-  if (!password || password.length < 8) throw httpError(400, 'Password must be at least 8 characters');
   email = email.trim().toLowerCase();
   // The owner's addresses sign in with Google only: nobody can claim them with a password
   if (ownerEmail(email)) throw httpError(409, 'This email signs in with Google — tap “Continue with Google”');
   const same = usersByEmail(email);
   if (same.some((u) => u.role === role || isStaff(u))) throw httpError(409, role === 'seller' ? 'This email already has a seller account — sign in instead' : 'This email already has a Kinan Shop account — sign in instead');
-  const user = db.users.insert({ email, name: String(name || '').slice(0, 80), role, status: 'active', pass: hashPassword(password), lang: ['ar', 'en', 'fr', 'de', 'it', 'es'].includes(lang) ? lang : null, ...(role === 'buyer' && app !== 'libya' ? { terms: identity().consent('email', ip) } : {}) });
+  return email;
+}
+function register({ email, password, name, role, shop_name, lang, accept_terms, ip, app, code }) {
+  if (!['buyer', 'seller'].includes(role)) throw httpError(400, 'Account type not allowed');
+  if (role === 'seller' && accept_terms !== true) throw httpError(400, 'Please read and accept the Seller Terms to open your shop');
+  if (!validEmail(email)) throw httpError(400, 'Invalid email');
+  if (!password || password.length < 8) throw httpError(400, 'Password must be at least 8 characters');
+  email = checkNewEmail(email, role);
+  const emailCode = require('./emailCode'); const proven = role === 'buyer' && app !== 'libya' && emailCode.enabled();
+  if (proven) emailCode.use(email, code); // the last check: a code is spent only on an account that is created
+  const user = db.users.insert({ email, name: String(name || '').slice(0, 80), role, status: 'active', pass: hashPassword(password), ...(proven ? { email_verified_at: Date.now() } : {}), lang: ['ar', 'en', 'fr', 'de', 'it', 'es'].includes(lang) ? lang : null, ...(role === 'buyer' && app !== 'libya' ? { terms: identity().consent('email', ip) } : {}) });
   if (role === 'seller') {
     // Sellers start as "pending" until an admin approves them
     const seller = db.sellers.insert({
@@ -298,4 +306,4 @@ function resetPassword(token, password) {
   return createSession(db.users.get(u.id));
 }
 
-module.exports = { avatarUrl, LANGS, SELLER_TERMS_VERSION, unlinkApps, otherAppUser, checkPassword, kinanStore, isOwner, ownerEmail, secureOwnerLink, secureOwnerAccounts, isStaff, usersByEmail, APP_ROLE, cookieName, sellerContext, tokenFromRequest, STAFF_ROLES, createResetToken, resetPassword, register, createStaff, login, createSession, validEmail, logout, authenticate, requireRole, bootstrapAdmin, httpError, publicUser, ROLES, hashPassword };
+module.exports = { avatarUrl, LANGS, SELLER_TERMS_VERSION, unlinkApps, otherAppUser, checkPassword, kinanStore, isOwner, ownerEmail, secureOwnerLink, secureOwnerAccounts, isStaff, usersByEmail, APP_ROLE, cookieName, sellerContext, tokenFromRequest, STAFF_ROLES, createResetToken, resetPassword, register, checkNewEmail, createStaff, login, createSession, validEmail, logout, authenticate, requireRole, bootstrapAdmin, httpError, publicUser, ROLES, hashPassword };
