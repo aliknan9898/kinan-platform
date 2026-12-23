@@ -55,20 +55,24 @@ function productRows(products, rtl) {
   return `<table role="presentation" cellpadding="0" cellspacing="0" width="100%" style="margin:12px 0 4px">${rows}</table>`;
 }
 /**
- * A code the reader uses, in a card of its own above the message (every email with a code): what it is, the code, the button.
- * A discount or gift code has a tile per character, without spaces between them, so it is still copied whole.
- * A one-time code is in ONE tag: a tag per digit could stop Gmail from recognising it. Gmail finds such codes by itself and
- * may draw its own "Code requested" card with "Copy code"; there is no registration or markup for it.
+ * A discount or gift code, in a card of its own above the message: what it is, the code, the button. The code is one piece
+ * of text, so a long press in a mail app selects all of it (boxes per character select one letter). Never called a verification code.
  */
-function codeCard({ highlight, otp }, rtl) {
-  const start = rtl ? 'right' : 'left'; const { label, value, copy } = otp ? { label: otp.label, value: otp.code } : highlight;
-  const code = otp ? `<div dir="ltr" style="display:inline-block;padding:10px 12px 10px 18px;border-radius:10px;background:#fff;font-size:32px;line-height:1.2;font-weight:800;letter-spacing:6px;color:#141b3a;-webkit-user-select:all;user-select:all">${esc(value)}</div>`
-    : `<div dir="ltr" style="text-align:${start};-webkit-user-select:all;user-select:all">${[...String(value)].map((c) => `<span style="display:inline-block;width:18px;margin:0 1px 4px;padding:6px 0;border-radius:5px;background:#fff;text-align:center;font-size:18px;line-height:1.2;font-weight:700;color:#141b3a">${esc(c)}</span>`).join('')}</div>`;
-  return `<div dir="${rtl ? 'rtl' : 'ltr'}" style="margin:0 0 22px;padding:20px 18px;border:1px solid #e1e5ee;border-radius:16px;background:#eef8f5;text-align:${start}"><div style="font-size:15px;line-height:1.6;font-weight:700;color:#141b3a;margin:0 2px 14px">${esc(label)}</div>
-    ${code}
-    ${copy ? `<div><a href="${esc(copy.url)}" style="display:inline-block;margin:12px 2px 0;background:#0e7c66;color:#fff;text-decoration:none;font-weight:700;padding:12px 26px;border-radius:999px;font-size:15px">${esc(copy.text)}</a></div>` : ''}</div>`;
+function codeCard({ label, value, copy }, rtl) {
+  const start = rtl ? 'right' : 'left';
+  return `<div dir="${rtl ? 'rtl' : 'ltr'}" style="margin:0 0 22px;padding:20px 18px;border:1px solid #e1e5ee;border-radius:16px;background:#eef8f5;text-align:${start}"><div style="font-size:15px;line-height:1.6;font-weight:700;color:#141b3a;margin:0 0 12px">${esc(label)}</div>
+    <div dir="ltr" style="padding:12px 8px;border-radius:10px;background:#fff;text-align:center;font-family:Consolas,Menlo,monospace;font-size:22px;line-height:1.3;font-weight:700;letter-spacing:2px;color:#141b3a;user-select:all;-webkit-user-select:all">${esc(value)}</div>
+    ${copy ? `<div><a href="${esc(copy.url)}" style="display:inline-block;margin:14px 0 0;background:#0e7c66;color:#fff;text-decoration:none;font-weight:700;padding:12px 26px;border-radius:999px;font-size:15px">${esc(copy.text)}</a></div>` : ''}</div>`;
 }
-const hasCodeCard = ({ highlight, otp }) => Boolean(otp || highlight?.copy || highlight?.card);
+const hasCodeCard = (highlight) => Boolean(highlight?.copy || highlight?.card);
+/**
+ * A verification code: `otp` = { label, code, text }. In ONE element, never a tag per digit. Gmail finds such codes in the
+ * words of the email by itself and may offer "Copy code"; Google documents no markup, header or registration that asks for it.
+ */
+const oneTimeCode = ({ label, code }) => `<p style="margin:0;line-height:1.65;font-size:15px;color:#2b3355">${esc(label)}</p>
+<div dir="ltr" style="font-size:32px;font-weight:700;letter-spacing:6px;user-select:all;-webkit-user-select:all;text-align:center;margin:16px 0;padding:16px;border-radius:12px;background:#eef8f5;color:#141b3a">
+${esc(code)}
+</div>`;
 /** A boxed value to read, below the text. */
 const codeBox = (highlight) => `<div style="margin:14px 0;padding:14px;border:2px dashed #0e7c66;border-radius:12px;background:#eef8f5;text-align:center"><div style="font-size:12px;color:#4b5573;margin-bottom:4px">${esc(highlight.label)}</div><div style="font-size:24px;font-weight:800;letter-spacing:2px;color:#0e7c66;-webkit-user-select:all;user-select:all">${esc(highlight.value)}</div></div>`;
 /**
@@ -90,14 +94,14 @@ function cardBlock({ items = [], count, status, facts = [], buttons = [] }, rtl)
     ${facts.map(([label, value]) => `<div style="margin:0 0 10px;font-size:14px;line-height:1.5;color:#2b3355"><b>${esc(label)}</b><br><bdi>${esc(value)}</bdi></div>`).join('')}
     <div style="margin-top:14px">${buttons.map((b, i) => `<a href="${esc(b.url)}" style="display:inline-block;margin:0 0 6px;margin-${end}:8px;${i ? 'background:#fff;color:#0e7c66' : 'background:#0e7c66;color:#fff'};border:1px solid #0e7c66;text-decoration:none;font-weight:700;padding:11px 20px;border-radius:999px;font-size:15px">${esc(b.text)}</a>`).join('')}</div></div>`;
 }
-function block({ title, lines = [], button, highlight, products, card }, rtl) {
+function block({ title, lines = [], button, highlight, products, card, otp }, rtl) {
   const align = rtl ? 'right' : 'left';
   return `<div dir="${rtl ? 'rtl' : 'ltr'}" style="text-align:${align}">
   <h1 style="font-size:21px;line-height:1.35;margin:0 0 12px;color:#141b3a">${esc(title)}</h1>
-  ${card ? cardBlock(card, rtl) : ''}
+  ${otp ? oneTimeCode(otp) : ''}${card ? cardBlock(card, rtl) : ''}
   ${lines.map((l) => `<p style="margin:0 0 10px;line-height:1.65;font-size:15px;color:#2b3355">${esc(l)}</p>`).join('')}
   ${products && products.length ? productRows(products, rtl) : ''}
-  ${highlight && !hasCodeCard({ highlight }) ? codeBox(highlight) : ''}
+  ${highlight && !hasCodeCard(highlight) ? codeBox(highlight) : ''}
   ${button ? `<p style="margin:18px 0 6px"><a href="${esc(button.url)}" style="display:inline-block;background:#0e7c66;color:#fff;text-decoration:none;font-weight:700;padding:12px 22px;border-radius:12px;font-size:15px">${esc(button.text)}</a></p>` : ''}
   </div>`;
 }
@@ -113,15 +117,21 @@ const previewText = (text) => (text ? `<div style="display:none;max-height:0;ove
 /** The same message as plain text, one fact per line: for mail apps that read or list an order without its design. */
 function plainText({ title, lines = [], button, highlight, products, card, otp }) {
   const ar = /[\u0600-\u06FF]/.test(String(title)); const L = ar ? ['المنتج', 'الكمية', 'سعر القطعة'] : ['Item', 'Quantity', 'Item price'];
-  return [title, '', ...(otp ? [otp.label, '', otp.code, ''] : []),
+  return [...(otp ? [] : [title, '']), ...(otp ? [...otp.text, ''] : []),
     ...(card ? [card.status, ...card.facts.map(([k, v]) => `${k}: ${v}`), '', ...card.items.flatMap((p) => [`${L[0]}: ${p.title}${p.props ? ` (${p.props})` : ''}`, ...(p.qty ? [`${L[1]}: ${p.qty}`] : []), ...(p.price ? [`${L[2]}: ${p.price}`] : []), '']), ...card.buttons.map((b) => `${b.text}: ${b.url}`), ''] : []),
-    ...(highlight ? [`${highlight.label}: ${highlight.value}`, ''] : []), ...lines, ...(products || []).map((p) => `- ${p.title}${p.price ? ` · ${p.price}` : ''}`),
+    ...(highlight ? [`${highlight.label}: ${highlight.value}`, ''] : []), ...lines.filter((l) => !otp?.text.includes(l)), ...(products || []).map((p) => `- ${p.title}${p.price ? ` · ${p.price}` : ''}`),
     ...(button ? ['', `${button.text}: ${button.url}`] : [])].join('\n').trim();
 }
+/** The site and the registered company, at the foot of every email. */
+function companyFooter() {
+  const site = config.publicBaseUrl || '';
+  return `<p dir="ltr" style="font-size:12px;color:#6b7290;text-align:center;margin-top:16px;line-height:1.6">${site ? `<a href="${esc(site)}" style="color:#0e7c66;text-decoration:none;font-weight:600">${esc(site.replace(/^https?:\/\//, ''))}</a><br>` : ''}${esc(config.operator.tradingName)} · ${esc(config.operator.name)}${config.operator.companyNumber ? `<br><span style="font-size:11px">Registered in ${esc(config.operator.registeredIn)}, company no. ${esc(config.operator.companyNumber)}. Registered office: ${esc(config.operator.address)}.</span>` : ''}</p>`;
+}
 /** Standalone buyer template. Leave the shared brand layout for other messages. */
-function orderReceipt({ items, status, buttons }, markup, rtl) {
+function orderReceipt({ items, status, facts = [], buttons }, markup, rtl, lines = []) {
   const dir = rtl ? 'rtl' : 'ltr';
   const end = rtl ? 'left' : 'right';
+  const placed = facts[0]; const total = facts[2]; // the date, the order number and the amount paid (notify.orderCard)
   const rows = items.map((item) => `<tr>
     <td style="font-size:14px;padding:12px 0;overflow-wrap:anywhere">${esc(item.title)}${item.props ? ` (${esc(item.props)})` : ''} (${rtl ? '×' : 'x'}${esc(item.qty)})</td>
     <td style="font-size:14px;font-weight:600;text-align:${end};white-space:nowrap"><bdi>${esc(item.lineTotal)}</bdi></td>
@@ -140,24 +150,30 @@ function orderReceipt({ items, status, buttons }, markup, rtl) {
       <p style="margin:0 0 16px;font-size:20px;font-weight:700;letter-spacing:0.5px">KINAN</p>
       <p style="margin:0 0 8px;font-size:16px;font-weight:600">${esc(status)}</p>
       <p style="margin:0 0 16px;font-size:14px;color:#4b5563">${rtl ? 'رقم الطلب' : 'Order number'}: <strong dir="ltr">#${esc(markup.orderNumber)}</strong></p>
-      <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="border-top:1px solid #e5e7eb;border-bottom:1px solid #e5e7eb;margin-bottom:20px">${rows}</table>
-      <a href="${esc(markup.url)}" style="display:inline-block;background:#111827;color:#ffffff;text-decoration:none;padding:10px 20px;border-radius:6px;font-size:14px;font-weight:600">${esc(buttons[0].text)}</a>
+      ${placed ? `<p style="margin:-10px 0 16px;font-size:14px;color:#4b5563">${esc(placed[0])}: <bdi>${esc(placed[1])}</bdi></p>` : ''}
+      <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="border-top:1px solid #e5e7eb;border-bottom:1px solid #e5e7eb;margin-bottom:20px">${rows}${total ? `<tr>
+    <td style="font-size:15px;font-weight:700;padding:12px 0;border-top:1px solid #e5e7eb">${esc(total[0])}</td>
+    <td style="font-size:15px;font-weight:700;padding:12px 0;border-top:1px solid #e5e7eb;text-align:${end};white-space:nowrap"><bdi>${esc(total[1])}</bdi></td>
+  </tr>` : ''}</table>
+      ${lines.map((l) => `<p style="margin:0 0 10px;font-size:14px;line-height:1.6;color:#4b5563">${esc(l)}</p>`).join('')}
+      <a href="${esc(markup.url)}" style="display:inline-block;margin-top:10px;background:#111827;color:#ffffff;text-decoration:none;padding:10px 20px;border-radius:6px;font-size:14px;font-weight:600">${esc(buttons[0].text)}</a>
     </td></tr>
   </table>
+  ${companyFooter()}
 </body></html>`;
 }
 
 function layout({ title, lines = [], button, highlight, ar, app, products, stamp, markup, preview, card, otp }) {
   const site = config.publicBaseUrl || ''; const brand = BRANDS[app] || BRANDS.shop;
   const arabic = !ar && /[\u0600-\u06FF]/.test(String(title)) && (!lines.length || /[\u0600-\u06FF]/.test(lines.join(' '))); // an Arabic-only email
-  if (card?.receipt && markup?.['@type'] === 'Order') return orderReceipt(card, markup, arabic);
+  if (card?.receipt && markup?.['@type'] === 'Order') return orderReceipt(card, markup, arabic, lines);
   const logo = /^https:\/\//.test(site) ? `${site}/assets/${brand.icon}` : '';
   const label = arabic ? brand.ar : brand.en;
   const head = `<table role="presentation" cellpadding="0" cellspacing="0" style="margin:0 auto 18px"><tr>
     ${logo ? `<td style="padding-right:10px;vertical-align:middle"><img src="${esc(logo)}" width="44" height="44" alt="Kinan" style="display:block;border-radius:12px;border:0"></td>` : ''}
     <td style="vertical-align:middle"><div style="font-weight:800;font-size:24px;color:#141b3a;letter-spacing:-.3px;line-height:1">KINAN</div><div style="font-size:12px;color:#0e7c66;font-weight:600;margin-top:2px">${label}</div></td></tr></table>`;
-  const en = block({ title, lines, button, highlight, products, card }, /[\u0600-\u06FF]/.test(String(title)));
-  const own = { highlight: ar?.highlight || highlight, otp: ar?.otp || otp }; const codeTop = hasCodeCard(own) ? codeCard(own, Boolean(ar) || /[\u0600-\u06FF]/.test(String(title))) : '';
+  const en = block({ title, lines, button, highlight, products, card, otp }, /[\u0600-\u06FF]/.test(String(title)));
+  const own = ar?.highlight || highlight; const codeTop = hasCodeCard(own) ? codeCard(own, Boolean(ar) || /[\u0600-\u06FF]/.test(String(title))) : '';
   const body = ar ? `${block({ highlight, products, card, ...ar }, true)}<hr style="border:0;border-top:1px solid #e1e5ee;margin:22px 0">${en}` : en;
   const storeStamp = stamp === 'shop' && /^https:\/\//.test(site) && config.operator.companyNumber === '17613327' &&
     config.operator.name.trim().toUpperCase() === 'KINAN COMMERCE LTD'
@@ -165,7 +181,7 @@ function layout({ title, lines = [], button, highlight, ar, app, products, stamp
     : '';
   const html = `<!doctype html><html${ar ? '' : ` lang="${arabic ? 'ar' : 'en'}"`}><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">${jsonLd(markup)}</head><body style="margin:0;background:#f4f6f9;font-family:Segoe UI,Tahoma,Arial,sans-serif;color:#141b3a">${previewText(preview)}
   <div style="max-width:560px;margin:0 auto;padding:24px 14px">${codeTop}${head}<div style="background:#fff;border:1px solid #e1e5ee;border-radius:16px;padding:26px 22px">${body}${storeStamp}</div>
-  <p style="font-size:12px;color:#6b7290;text-align:center;margin-top:16px;line-height:1.6">${site ? `<a href="${esc(site)}" style="color:#0e7c66;text-decoration:none;font-weight:600">${esc(site.replace(/^https?:\/\//, ''))}</a><br>` : ''}${esc(config.operator.tradingName)} · ${esc(config.operator.name)}${config.operator.companyNumber ? `<br><span style="font-size:11px">Registered in ${esc(config.operator.registeredIn)}, company no. ${esc(config.operator.companyNumber)}. Registered office: ${esc(config.operator.address)}.</span>` : ''}</p></div></body></html>`;
+  ${companyFooter()}</div></body></html>`;
   const { accent, soft, page = '#f5f7f4' } = brand; // `page`: the background around the message
   return html.replace(/#0e7c66/g, accent).replace(/#eef8f5/g, soft).replace(/#141b3a/g, '#172923').replace(/#2b3355/g, '#2f3d38').replace(/#4b5573|#6b7290/g, '#55655e').replace(/#e1e5ee|#eef0f4/g, '#e3e9e4').replace(/#f4f6f9/g, page);
 }
@@ -198,8 +214,9 @@ async function send({ to, subject, title, lines, button, key, kind = 'general', 
     if (!r.ok) throw new Error(`${r.status} ${(await r.text()).slice(0, 200)}`);
     return db.mail.update(rec.id, { status: 'sent', sent_at: Date.now() });
   } catch (e) {
-    console.error('[mail] failed:', e.message);
-    return db.mail.update(rec.id, { status: 'failed', error: e.message.slice(0, 300) });
+    const error = otp ? e.message.split(otp.code).join('******') : e.message; // a provider can answer with part of the message
+    console.error('[mail] failed:', error);
+    return db.mail.update(rec.id, { status: 'failed', error: error.slice(0, 300) });
   }
 }
 

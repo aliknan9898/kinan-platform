@@ -67,13 +67,16 @@ function sendOrderConfirmationEmail(o, { lang, orderStatus } = {}) {
   });
 }
 
-/** A 6-digit code to confirm an email address. Short, and nothing else in it: no offer, no link. */
+/**
+ * A 6-digit code to verify an email address. Short, and nothing else in it: no offer, no button.
+ * The subject says what it is without the code: subjects are kept in the admin mail log and printed when email is not set up.
+ */
 function verificationCode(code, minutes) {
-  if (!/^\d{6}$/.test(String(code))) throw new Error('A confirmation code has 6 digits');
-  // The subject has no code: the admin mail log keeps subjects
-  return { desk: 'shop', app: 'shop', kind: 'verification', subject: 'Your confirmation code', title: 'Your confirmation code',
-    otp: { label: `To confirm your email on kinan.shop, use the following code. It will expire in ${minutes} minutes:`, code: String(code) }, lines: ['Do not share it with anyone. If you did not ask for it, ignore this email.'],
-    ar: { subject: 'رمز التأكيد الخاص بك', title: 'رمز التأكيد الخاص بك', otp: { label: `لتأكيد بريدك في kinan.shop، استخدم الرمز التالي. تنتهي صلاحيته خلال ${minutes} دقائق:`, code: String(code) }, lines: ['لا تشاركه مع أحد. إذا لم تطلبه، فتجاهل هذه الرسالة.'] } };
+  if (!/^\d{6}$/.test(String(code))) throw new Error('A verification code has 6 digits');
+  const c = String(code); const en = [`Your KINAN verification code is ${c}.`, `This code expires in ${minutes} minutes.`]; const ar = [`رمز التحقق الخاص بك من KINAN هو ${c}.`, `تنتهي صلاحية هذا الرمز خلال ${minutes} دقائق.`];
+  return { desk: 'shop', app: 'shop', kind: 'verification', subject: 'Your KINAN verification code', title: 'Verify your email', preview: en.join(' '),
+    otp: { label: 'Your verification code is:', code: c, text: en }, lines: [en[1], 'Do not share it with anyone. If you did not ask for it, ignore this email.'],
+    ar: { subject: 'رمز التحقق الخاص بك من KINAN', title: 'تأكيد بريدك الإلكتروني', preview: ar.join(' '), otp: { label: 'رمز التحقق الخاص بك هو:', code: c, text: ar }, lines: [ar[1], 'لا تشاركه مع أحد. إذا لم تطلبه، فتجاهل هذه الرسالة.'] } };
 }
 /** `lang`: 'ar' or 'en'. The caller makes, stores (hashed), limits and checks the code. */
 const sendVerificationCodeEmail = ({ to, code, lang, minutes = 10 }) => mailer.send({ to, lang: mailer.mailLang(lang), ...verificationCode(code, minutes) });
