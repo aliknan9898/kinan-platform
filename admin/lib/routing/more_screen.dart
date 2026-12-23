@@ -21,6 +21,9 @@ import '../l10n/admin_localizations.dart';
 /// One entry of the More tab: shown only when the account has the section (or is the owner, for Staff).
 typedef MoreEntry = ({String id, IconData icon, String Function(AdminLocalizations) label, bool money, Widget Function() page});
 
+/// Colour by meaning: approvals wait (yellow), returns are problems (red), money is yellow.
+const moreTone = <String, KTone>{'approvals': KTone.yellow, 'returns': KTone.red, 'money': KTone.yellow};
+
 List<MoreEntry> moreEntriesFor(AdminAccount a) => [
   if (a.sees('listings'))
     (id: 'approvals', icon: Icons.fact_check_outlined, label: (t) => t.approvalsTitle, money: false, page: () => const ApprovalsScreen()),
@@ -75,7 +78,7 @@ class MoreScreen extends ConsumerWidget {
                 constraints: const BoxConstraints(minHeight: 32),
                 child: Row(
                   children: [
-                    Icon(e.icon, color: k.muted),
+                    if (moreTone[e.id] case final tone?) KToneIcon(e.icon, tone: tone, size: 32) else Icon(e.icon, color: k.muted),
                     const SizedBox(width: AppSpacing.md),
                     Expanded(
                       child: Text(e.label(t), style: type.body(weight: FontWeight.w600)),

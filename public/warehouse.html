@@ -338,8 +338,10 @@ function renderCounts() {
     button.setAttribute('aria-pressed', String(key === tab && status === filter));
     const b = button.querySelector('b');
     b.textContent = data.counts[count] ?? 0;
-    // Problems are red only when there are some; zero stays plain
-    b.classList.toggle('bad', ['qc_failed', 'unmatched'].includes(count) && Number(b.textContent) > 0);
+    // Colour by meaning, only when there are some (zero stays plain): failed checks red, parcels to match yellow, orders to send green
+    const tone = Number(b.textContent) > 0 ? { qc_failed: 'red', unmatched: 'yellow', ready_orders: 'green' }[count] : '';
+    b.classList.toggle('bad', count === 'qc_failed' && tone === 'red');
+    if (tone) button.dataset.toneBox = tone; else delete button.dataset.toneBox;
   });
 }
 
