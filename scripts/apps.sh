@@ -15,14 +15,14 @@ APPS=(mobile seller ship admin warehouse reels)
 command -v flutter >/dev/null || { echo 'Flutter is not on the PATH (version: FLUTTER_VERSION in .github/workflows/mobile-ci.yml).' >&2; exit 2; }
 
 check() ( # one package; prints a log only when something fails
-  set -e
-  cd "$1"
-  flutter pub get
-  # shellcheck disable=SC2046
-  dart format --line-length 140 --output=none --set-exit-if-changed $(find lib test -name '*.dart' ! -name '*_localizations*.dart')
-  flutter analyze
-  if [ -d test ]; then flutter test --no-pub; fi
-  for f in tool/check_*compliance.py; do if [ -f "$f" ]; then python3 -I "$f"; fi; done
+  # Joined by &&, not `set -e`: bash ignores that inside the `if` below, and a failed step would count as passed.
+  cd "$1" &&
+    flutter pub get &&
+    # shellcheck disable=SC2046
+    dart format --line-length 140 --output=none --set-exit-if-changed $(find lib test -name '*.dart' ! -name '*_localizations*.dart' ! -name '*.g.dart' 2>/dev/null) &&
+    flutter analyze &&
+    { [ ! -d test ] || flutter test --no-pub; } || exit 1
+  for f in tool/check_*compliance.py; do [ ! -f "$f" ] || python3 -I "$f" || exit 1; done
 )
 
 command=${1:-}; shift || true
@@ -32,7 +32,7 @@ for a in "${targets[@]}"; do
 done
 case $command in
   check)
-    [ ${#targets[@]} -gt 0 ] || targets=(packages/kinan_core packages/kinan_device "${APPS[@]}")
+    [ ${#targets[@]} -gt 0 ] || targets=(packages/kinan_core packages/kinan_device packages/kinan_apple "${APPS[@]}")
     logs=$(mktemp -d); trap 'rm -rf "$logs"' EXIT
     export -f check
     printf '%s\n' "${targets[@]}" | LOGS=$logs xargs -P "${JOBS:-2}" -I{} bash -c '

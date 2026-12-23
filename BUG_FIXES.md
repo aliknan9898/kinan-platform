@@ -11,3 +11,4 @@
 | Reels app: a guest's cart did not join the account at sign-in | Nothing listened outside the cart | Feed screen listens to the cart | `reels/test/features/feed_test.dart` |
 | Shop shell check failed | It looked for the tracking link's old address | `/shop#/track` | `scripts/shop-shell-check.js` |
 | `.env.example` lacked 157 settings the server reads | Added without documentation | Listed, commented out, no values | `test/storefront.test.js` |
+| `scripts/apps.sh check` could print `ok` for a package whose analysis or tests failed | bash ignores `set -e` inside an `if` | Steps joined by `&&`; every app checked again | a broken import now gives `FAIL` |
