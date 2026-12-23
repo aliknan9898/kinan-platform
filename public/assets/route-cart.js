@@ -66,7 +66,8 @@ async function cart() {
   document.body.classList.add('has-cartbar');
   window.addEventListener('hashchange', () => { if (location.hash !== '#/cart') document.body.classList.remove('has-cartbar'); }, { once: true });
   const deliverySummary = $('#cdelivery');
-  if (country && items.length && !blocked.length) api('/api/shipping/quote', 'POST', { items: items.map(({ listing_id, mp_sku_id, qty }) => ({ listing_id, mp_sku_id, qty })), country_code: country }).then((q) => {
+  const destination = savedAddress();
+  if (country && items.length && !blocked.length) api('/api/shipping/quote', 'POST', { items: items.map(({ listing_id, mp_sku_id, qty }) => ({ listing_id, mp_sku_id, qty })), country_code: country, ...(destination.country_code === country ? { postal_code: destination.postal_code, state: destination.state } : {}) }).then((q) => {
     if (!deliverySummary.isConnected) return;
     deliverySummary.innerHTML = deliveryGroups(q, items);
     const quotedSub = q.pricing_subtotal ?? sub; $('#cship').textContent = q.fee ? money(q.fee, cur) : 'Included';

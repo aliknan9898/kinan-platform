@@ -1,0 +1,67 @@
+// Copyright (c) 2026 Ali Almadhoun Mohammed Kinan. All rights reserved.
+// Proprietary and confidential. See LICENSE.
+'use strict';
+
+// Read-only rating. Never enable the carrier booking adapter from checkout.
+const endpoint = 'https://www.sfcservice.com/ishipsvc/http-api';
+const pending = new Map();
+
+async function getRate(info, env, send) {
+  const HeaderRequest = { appKey: env.SFC_APP_KEY, token: env.SFC_API_TOKEN, userId: env.SFC_CUSTOMER_CODE };
+  const body = new URLSearchParams({ apiName: 'getRates', parameter: JSON.stringify({ HeaderRequest, ratesRequestInfo: info }) });
+  const response = await send(endpoint, { method: 'POST', body, redirect: 'error', signal: AbortSignal.timeout(3500) });
+  if (!response.ok) return null;
+  const data = await response.json();
+  if (!Array.isArray(data?.rates) || (data.ask && data.ask !== 'Success')) return null;
+  return data.rates.find(r => r?.shiptypecode === env.SFC_RATE_SERVICE &&
+    ['CNY', 'RMB'].includes(r.currency) && /^\d+(\.\d+)?$/.test(String(r.totalfee)) &&
+    Number(r.totalfee) > 0 && Number.isFinite(Number(r.totalfee)));
+}
+
+async function liveQuote(items, address, fallback, { env, lookup, cnyRate, send = fetch }) {
+  const cc = fallback.country_code;
+  if (env.SFC_RATES_ENABLED !== 'true' || !env.SFC_RATE_SERVICE || !env.SFC_APP_KEY ||
+      !env.SFC_API_TOKEN || !env.SFC_CUSTOMER_CODE || !/^[A-Z]{2}$/.test(cc) ||
+      !Number.isFinite(cnyRate) || cnyRate <= 0 || fallback.mode !== 'weight' || !fallback.fee) return fallback;
+  const zip = String(address.postal_code || '').trim();
+  const state = String(address.state || '').trim() || cc;
+  if (!/^[a-z0-9 -]{3,10}$/i.test(zip) || state.length > 64) return fallback;
+  let weight = 0, length = 0, width = 0, height = 0;
+  for (const item of items) {
+    const listing = lookup(item.listing_id);
+    if (!listing || !['active', 'private'].includes(listing.status)) return fallback;
+    if (listing.fulfillment === 'direct') continue;
+    const sku = listing.skus?.find(s => s.mp_sku_id === item.mp_sku_id);
+    const qty = Number(item.qty || 1);
+    if (!sku || !Number.isSafeInteger(qty) || qty < 1) return fallback;
+    const [kg, l, w, h] = ['weight_kg', 'length_cm', 'width_cm', 'height_cm'].map(k => Number(sku[k] ?? listing[k]));
+    if (![kg, l, w, h].every(v => Number.isFinite(v) && v > 0)) return fallback;
+    // Conservative single stack. SFC determines dimensional weight.
+    weight += kg * qty;
+    length = Math.max(length, l);
+    width = Math.max(width, w);
+    height += h * qty;
+  }
+  if (!weight || !Number.isFinite(weight + height)) return fallback;
+  const info = { country: cc, state, zip_code: zip, divisionId: env.SFC_DIVISION_ID || '1', priceType: '1',
+    weight: String(Math.ceil(weight * 1000) / 1000), length: String(Math.ceil(length)),
+    width: String(Math.ceil(width)), height: String(Math.ceil(height)) };
+  const key = JSON.stringify([env.SFC_RATE_SERVICE, info]);
+  try {
+    if (!pending.has(key)) {
+      if (pending.size >= 8) return fallback;
+      pending.set(key, getRate(info, env, send).finally(() => pending.delete(key)));
+    }
+    const rate = await pending.get(key);
+    if (!rate) return fallback;
+    const cents = Math.round(Number(rate.totalfee) * 100 / cnyRate);
+    if (!Number.isSafeInteger(cents) || cents <= 0) return fallback;
+    const days = String(rate.deliverytime || '');
+    return { ...fallback, fee: cents / 100, carrier: 'SFC', weight_kg: Number(info.weight),
+      chargeable_kg: null, days: /^\d+(?:\.\d+)?(?:[-~]\d+(?:\.\d+)?)?$/.test(days) ? days : fallback.days };
+  } catch {
+    // Network exceptions can contain request details. Never log the body.
+    return fallback;
+  }
+}
+module.exports = { liveQuote };
