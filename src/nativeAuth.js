@@ -2,7 +2,7 @@
 // Proprietary and confidential. See LICENSE.
 'use strict';
 /**
- * Sign-in from the KINAN native apps (Shop, Seller, Ship, Admin) with Google, and from the Shop app with Apple.
+ * Sign-in from the KINAN native apps (Shop, Seller, Ship, Admin) with Google, and from the customer apps (Shop, Reels, Ship) with Apple.
  * The app signs in with the provider's own SDK and sends Kinan the ID token; Kinan checks the token's signature against
  * the provider's published keys (JWKS), its issuer, audience (our app ids), expiry and, for Apple, the nonce — then
  * signs the person in with a normal Kinan session (Bearer token). The body's `app` picks that app's account rules:
@@ -11,7 +11,8 @@
  *
  * Off until configured:
  *   Google: GOOGLE_IOS_CLIENT_ID and/or GOOGLE_ANDROID_CLIENT_ID (GOOGLE_CLIENT_ID, the web client, is accepted too)
- *   Apple:  APPLE_BUNDLE_ID (the iOS app's bundle id). For token revocation on account deletion (Apple asks apps to do
+ *   Apple:  APPLE_BUNDLE_ID (the bundle ids of the iOS apps, comma-separated, the Shop's first:
+ *           shop.kinan.app,shop.kinan.reels,shop.kinan.ship). For token revocation on account deletion (Apple asks apps to do
  *           this) also APPLE_TEAM_ID, APPLE_KEY_ID and APPLE_PRIVATE_KEY (the .p8 key, PEM text).
  */
 const crypto = require('crypto');
@@ -26,8 +27,11 @@ const APPLE_ISS = 'https://appleid.apple.com';
 // Each may list several ids (comma-separated): every KINAN app (Shop, Seller, Ship, Admin) has its own iOS client id.
 const googleAudiences = () => [process.env.GOOGLE_IOS_CLIENT_ID, process.env.GOOGLE_ANDROID_CLIENT_ID, config.googleClientId].flatMap((x) => String(x || '').split(',')).map((x) => x.trim()).filter(Boolean);
 const googleEnabled = () => Boolean(process.env.GOOGLE_IOS_CLIENT_ID || process.env.GOOGLE_ANDROID_CLIENT_ID);
-const appleAudiences = () => [process.env.APPLE_BUNDLE_ID, process.env.APPLE_SERVICE_ID].map((x) => String(x || '').trim()).filter(Boolean);
-const appleEnabled = () => Boolean(process.env.APPLE_BUNDLE_ID);
+const list = (v) => String(v || '').split(',').map((x) => x.trim()).filter(Boolean);
+/** The iOS apps that may sign in with Apple (bundle ids; public, in /api/config/public). The first is the Shop app. */
+const appleApps = () => list(process.env.APPLE_BUNDLE_ID);
+const appleAudiences = () => [...appleApps(), ...list(process.env.APPLE_SERVICE_ID)];
+const appleEnabled = () => appleApps().length > 0;
 const appleRevokeReady = () => Boolean(appleEnabled() && process.env.APPLE_TEAM_ID && process.env.APPLE_KEY_ID && process.env.APPLE_PRIVATE_KEY);
 
 // ---------- JWT checks ----------
@@ -77,6 +81,7 @@ async function google({ id_token, app, lang } = {}) {
 }
 
 // ---------- Apple ----------
+const SHIP_APP = 'shop.kinan.ship';
 async function apple({ identity_token, nonce, name, authorization_code, lang } = {}) {
   if (!appleEnabled()) throw httpError(503, 'Sign in with Apple is not set up yet');
   if (!nonce) throw httpError(400, 'Missing nonce');
@@ -84,6 +89,7 @@ async function apple({ identity_token, nonce, name, authorization_code, lang } =
   // The app hands Apple the SHA-256 of its nonce; Apple puts that hash in the token
   const want = crypto.createHash('sha256').update(String(nonce)).digest('hex');
   if (c.nonce !== want && c.nonce !== String(nonce)) throw httpError(401, 'Sign in with Apple could not be verified');
+  const client = [c.aud].flat().find((a) => appleAudiences().includes(a)); // the app that asked, as signed by Apple
   const email = c.email && verified(c.email_verified ?? true) ? String(c.email).toLowerCase() : null;
   let u = db.users.find((x) => x.apple_sub === c.sub);
   if (u && u.role !== 'buyer') throw httpError(403, 'This Apple ID is linked to a staff account');
@@ -97,12 +103,13 @@ async function apple({ identity_token, nonce, name, authorization_code, lang } =
   if (!u) {
     // Apple sends the name only the first time, to the app (not in the token)
     const nm = String(name || '').trim().slice(0, 80) || (email && !/privaterelay\.appleid\.com$/i.test(email) ? email.split('@')[0] : 'Kinan customer');
-    u = db.users.insert({ email, name: nm, role: 'buyer', status: 'active', pass: null, apple_sub: c.sub, apple_relay: Boolean(email && /privaterelay\.appleid\.com$/i.test(email)), lang: LANGS.includes(lang) ? lang : null, terms: require('./services/identity').consent('apple') });
+    u = db.users.insert({ email, name: nm, role: 'buyer', status: 'active', pass: null, apple_sub: c.sub, apple_relay: Boolean(email && /privaterelay\.appleid\.com$/i.test(email)), lang: LANGS.includes(lang) ? lang : null, ...(client === SHIP_APP ? {} : { terms: require('./services/identity').consent('apple') }) }); // Ship shows no shop terms at sign-in (as with Google)
     if (email) require('./services/identity').joined(u).catch((e) => console.error('[identity]', e.message));
   }
-  // Keep Apple's refresh token so the authorisation can be revoked when the customer deletes the account
+  // Keep Apple's refresh token so the authorisation can be revoked when the customer deletes the account. A token works
+  // only for the app that got it: the first app's is in apple_refresh_token, the others' in apple_refresh_tokens by app
   if (authorization_code && appleRevokeReady()) {
-    try { const rt = await appleRefreshToken(String(authorization_code)); if (rt) u = db.users.update(u.id, { apple_refresh_token: rt }); } catch (e) { console.warn('[apple] code exchange:', e.message); }
+    try { const rt = await appleRefreshToken(String(authorization_code), client); if (rt) u = db.users.update(u.id, client === appleApps()[0] ? { apple_refresh_token: rt } : { apple_refresh_tokens: { ...u.apple_refresh_tokens, [client]: rt } }); } catch (e) { console.warn('[apple] code exchange:', e.message); }
   }
   return session(u, lang);
 }
@@ -113,32 +120,39 @@ function session(u, lang) {
 }
 
 /** Apple's client secret: an ES256 JWT signed with the team's Sign in with Apple key, valid 5 minutes. */
-function appleClientSecret(now = Date.now()) {
+function appleClientSecret(client, now = Date.now()) {
   const b64 = (o) => Buffer.from(JSON.stringify(o)).toString('base64url');
   const head = b64({ alg: 'ES256', kid: process.env.APPLE_KEY_ID });
-  const body = b64({ iss: process.env.APPLE_TEAM_ID, iat: Math.floor(now / 1000), exp: Math.floor(now / 1000) + 300, aud: APPLE_ISS, sub: process.env.APPLE_BUNDLE_ID });
+  const body = b64({ iss: process.env.APPLE_TEAM_ID, iat: Math.floor(now / 1000), exp: Math.floor(now / 1000) + 300, aud: APPLE_ISS, sub: client });
   const key = crypto.createPrivateKey(String(process.env.APPLE_PRIVATE_KEY).replace(/\\n/g, '\n'));
   const sig = crypto.sign('sha256', Buffer.from(`${head}.${body}`), { key, dsaEncoding: 'ieee-p1363' });
   return `${head}.${body}.${sig.toString('base64url')}`;
 }
-async function appleRefreshToken(code) {
+async function appleRefreshToken(code, client) {
   const r = await fetch(`${APPLE_ISS}/auth/token`, {
     method: 'POST', signal: AbortSignal.timeout(10000), headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
-    body: new URLSearchParams({ grant_type: 'authorization_code', code, client_id: process.env.APPLE_BUNDLE_ID, client_secret: appleClientSecret() })
+    body: new URLSearchParams({ grant_type: 'authorization_code', code, client_id: client, client_secret: appleClientSecret(client) })
   });
   const j = await r.json().catch(() => ({}));
   if (!r.ok) throw new Error(j.error || `HTTP ${r.status}`);
   return j.refresh_token || null;
 }
-/** Account deletion: revoke the app's Apple authorisation (best effort). */
+/** Account deletion: revoke the Apple authorisation of every app the customer used (best effort). True when all were. */
 async function appleRevoke(user) {
   const u = db.users.get(user.id) || user;
-  if (!u.apple_refresh_token || !appleRevokeReady()) return false;
+  if (!appleRevokeReady()) return false;
+  const tokens = Object.entries(u.apple_refresh_tokens || {});
+  if (u.apple_refresh_token) tokens.unshift([appleApps()[0], u.apple_refresh_token]);
+  const done = await Promise.allSettled(tokens.map(([client, token]) => revokeOne(client, token)));
+  for (const d of done) if (d.status === 'rejected') console.warn('[apple] revoke:', d.reason.message);
+  return done.length > 0 && done.every((d) => d.status === 'fulfilled' && d.value);
+}
+async function revokeOne(client, token) {
   const r = await fetch(`${APPLE_ISS}/auth/revoke`, {
     method: 'POST', signal: AbortSignal.timeout(10000), headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
-    body: new URLSearchParams({ client_id: process.env.APPLE_BUNDLE_ID, client_secret: appleClientSecret(), token: u.apple_refresh_token, token_type_hint: 'refresh_token' })
+    body: new URLSearchParams({ client_id: client, client_secret: appleClientSecret(client), token, token_type_hint: 'refresh_token' })
   });
   return r.ok;
 }
 
-module.exports = { google, apple, appleRevoke, googleEnabled, appleEnabled, verifyJwt, _jwksCache: jwksCache };
+module.exports = { google, apple, appleRevoke, googleEnabled, appleEnabled, appleApps, verifyJwt, _jwksCache: jwksCache };
