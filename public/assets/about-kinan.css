@@ -29,6 +29,8 @@ section[id],main[id]{scroll-margin-top:125px}
 /* Kinan Shop opened as an installed or native app: no button to download it again. The website keeps it. */
 @media(display-mode:standalone){.header-download[href="https://kinan.shop/download"]{display:none}}
 html.in-app .header-download[href="https://kinan.shop/download"]{display:none}
+@media(display-mode:standalone){.footer-links a[href="https://kinan.shop/download"]{display:none}}
+html.in-app .footer-links a[href="https://kinan.shop/download"]{display:none}
 .seller-hero h1{font-size:clamp(2.6rem,6vw,4.7rem)}
 @media(max-width:360px){.nav-actions .locale{padding-inline:8px}}
 
