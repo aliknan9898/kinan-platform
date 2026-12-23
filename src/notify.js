@@ -174,7 +174,7 @@ function customerWelcome(u, gift = null) {
   const n = firstName(u);
   // /shop, not the introduction at /: it is also the link the Kinan Shop app opens itself (services/appLinks.js)
   const c = gift || db.coupons.find((x) => x.code === 'WELCOME10' && x.active !== false && (!x.expires_at || x.expires_at > Date.now()));
-  const code = (label, own, copy) => (c ? { label: gift ? own : label, value: c.code, ...(gift ? { copy: { text: copy, url: `${base()}/#/code/${c.code}` } } : {}) } : undefined);
+  const code = (label, own, copy) => (c ? { label: gift ? own : label, value: c.code, ...(gift ? { copy: { text: copy, url: `${base()}/code/${c.code}` } } : {}) } : undefined);
   const top = gift?.max_discount ? require('./services/growth').fmt(gift.max_discount) : null;
   return mailer.send({ to: u.email, key: `welcome:${u.id}`, desk: 'shop', kind: 'account', app: 'shop', lang: mailer.mailLang(u.lang), highlight: code('Welcome code', `Your ${gift?.value}% code`, 'Copy the code'), attachments,
     subject: 'Welcome to Kinan 🎁',
