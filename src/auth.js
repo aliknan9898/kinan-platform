@@ -262,6 +262,22 @@ function secureOwnerLink(u) {
 }
 
 /**
+ * First link of an existing customer / seller account to Google, Apple or Facebook, found by its email. Sign-ups do not
+ * prove the address, so everything set up before the link may belong to someone else: the password, sessions, reset
+ * links, notification devices and the connection to the other app all go. The person signs in with the provider from now
+ * on, or sets a new password through the emailed reset link. Call BEFORE the new session is created.
+ */
+function secureFirstLink(u) {
+  const mine = (x) => x.user_id === u.id;
+  for (const x of db.sessions.all(mine)) db.sessions.remove(x.id);
+  for (const x of db.tokens.all((t) => t.kind === 'reset' && mine(t))) db.tokens.remove(x.id);
+  for (const x of db.push_subs.all(mine)) db.push_subs.remove(x.id);
+  for (const x of db.devices.all(mine)) db.devices.remove(x.id);
+  unlinkApps(u.id);
+  return u.pass ? db.users.update(u.id, { pass: null }) : db.users.get(u.id);
+}
+
+/**
  * Once, after the update that made Google the owner's only way in: owner-address accounts that Google never confirmed
  * lose their password and sessions (they may not be the owner's). The owner signs in again with Google.
  */
@@ -298,4 +314,4 @@ function resetPassword(token, password) {
   return createSession(db.users.get(u.id));
 }
 
-module.exports = { avatarUrl, LANGS, SELLER_TERMS_VERSION, unlinkApps, otherAppUser, checkPassword, kinanStore, isOwner, ownerEmail, secureOwnerLink, secureOwnerAccounts, isStaff, usersByEmail, APP_ROLE, cookieName, sellerContext, tokenFromRequest, STAFF_ROLES, createResetToken, resetPassword, register, createStaff, login, createSession, validEmail, logout, authenticate, requireRole, bootstrapAdmin, httpError, publicUser, ROLES, hashPassword };
+module.exports = { avatarUrl, LANGS, SELLER_TERMS_VERSION, unlinkApps, otherAppUser, checkPassword, kinanStore, isOwner, ownerEmail, secureOwnerLink, secureFirstLink, secureOwnerAccounts, isStaff, usersByEmail, APP_ROLE, cookieName, sellerContext, tokenFromRequest, STAFF_ROLES, createResetToken, resetPassword, register, createStaff, login, createSession, validEmail, logout, authenticate, requireRole, bootstrapAdmin, httpError, publicUser, ROLES, hashPassword };

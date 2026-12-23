@@ -341,6 +341,10 @@ test('Continue with Google: shop and Seller Center', async () => {
   r = await back('s', st);
   assert.strictEqual(r.headers.get('location'), '/seller');
   assert.strictEqual((await api('GET', '/api/seller/me', null, sid(r))).body.shop_name, 'Shop One');
+  // The first link drops the password (sign-ups never proved the address); the emailed reset link sets a new one
+  assert.match((await api('POST', '/api/auth/login', { email: 's1@x.com', password: 'sellerpass', app: 'seller' })).body.error, /Google/);
+  const reset = require('../src/auth').createResetToken(db.users.find((u) => u.email === 's1@x.com'));
+  assert.strictEqual((await api('POST', '/api/auth/reset', { token: reset, password: 'sellerpass' })).status, 200);
   // The same Gmail as a customer can also open a seller account: a separate (pending) seller, the customer account stays
   st = await start('seller'); r = await back('c1', st);
   assert.strictEqual(r.headers.get('location'), '/seller');

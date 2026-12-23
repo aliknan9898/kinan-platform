@@ -5,6 +5,7 @@ import 'dart:convert';
 import 'dart:math';
 
 import 'package:crypto/crypto.dart';
+import 'package:flutter/foundation.dart' show TargetPlatform, defaultTargetPlatform;
 import 'package:sign_in_with_apple/sign_in_with_apple.dart';
 
 import '../../domain/auth_failure.dart';
@@ -40,8 +41,11 @@ String sha256Hex(String input) => sha256.convert(utf8.encode(input)).toString();
 class PluginAppleSignInService implements AppleSignInService {
   const PluginAppleSignInService();
 
+  /// iOS only. The plugin answers `true` on Android too, but there it needs a web flow (Apple Services ID + redirect page)
+  /// that KINAN does not have, so the button could only fail.
   @override
   Future<bool> isAvailable() async {
+    if (defaultTargetPlatform != TargetPlatform.iOS) return false;
     try {
       return await SignInWithApple.isAvailable();
     } catch (_) {
