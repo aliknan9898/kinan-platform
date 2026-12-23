@@ -57,7 +57,7 @@ test('each app has its own download page, without the other apps', async () => {
 test('each app page downloads its own app', async () => {
   for (const [p, want] of [['/about/', '/download'], ['/about/en/', '/download'], ['/about/seller/', '/download/seller'], ['/about/en/seller/', '/download/seller'], ['/about/ship/', '/download/ship'], ['/about/en/ship/', '/download/ship']]) {
     const links = [...(await (await fetch(base + p)).text()).matchAll(/href="https:\/\/kinan\.shop(\/download[^"]*)"/g)].map((m) => m[1]);
-    assert.ok(links.length >= 2, p);
+    assert.ok(links.length >= (want === '/download' ? 1 : 2), p); // Shop pages keep only the footer link
     assert.deepStrictEqual([...new Set(links)], [want], p);
   }
 });
@@ -175,7 +175,7 @@ test('integrated kinan pages retain the dedicated storefront and seller portal',
   assert.strictEqual(Buffer.from(await image.arrayBuffer()).toString('ascii', 8, 12), 'WEBP');
 });
 
-test('every app page header has Shop, Seller and Ship in the centre and Download at the end', async () => {
+test('every app page header has Shop, Seller and Ship in the centre; Download at the end except on the Shop pages', async () => {
   for (const [page, seller, dl] of [['/', '/about/seller/', '/download'], ['/about/en/', '/about/en/seller/', '/download'], ['/about/ship/', '/about/seller/', '/download/ship'], ['/about/en/seller/', '/about/en/seller/', '/download/seller']]) {
     const html = await (await fetch(base + page)).text();
     const header = html.match(/<header[\s\S]*?<\/header>/)[0];
@@ -184,7 +184,8 @@ test('every app page header has Shop, Seller and Ship in the centre and Download
     const shopPage = en ? '/about/en/' : '/';
     assert.deepStrictEqual([...nav.matchAll(/href="([^"]+)"/g)].map((m) => m[1]).slice(0, 3), [shopPage, seller, en ? '/about/en/ship/' : '/about/ship/']);
     assert.match(nav, /aria-current="page"/, `${page} marks its own app`);
-    assert.ok(header.slice(header.indexOf('nav-actions')).includes(`href="https://kinan.shop${dl}"`), page);
+    if (dl === '/download') assert.ok(!header.includes('/download'), `${page} has no Download at the top`);
+    else assert.ok(header.slice(header.indexOf('nav-actions')).includes(`href="https://kinan.shop${dl}"`), page);
     // Owner decision (20 Dec 2026): Arabic pages name the apps in Arabic (Ship = الشحن); English keeps the app name Ship
     if (en) assert.doesNotMatch(nav, />Shipping</, 'English bar keeps the app name Ship');
     else assert.match(nav, />الشحن</, 'Arabic bar names Ship in Arabic');
@@ -204,7 +205,7 @@ test('kinan.shop opens the introduction (main site); the shop is at /shop and ke
   const shop = await (await fetch(base + '/shop')).text();
   assert.match(shop, /id="sf"/);
   assert.match(shop, /<link rel="canonical" href="[^"]*\/shop">/);
-  assert.match(shop, /class="btn ghost sm dlbtn" href="\/download"/, 'Download at the top of the shop');
+  assert.doesNotMatch(shop.match(/<header[\s\S]*?<\/header>/)[0], /href="\/download/, 'no Download at the top of the shop');
   for (const p of ['/?order=demo&redirect_status=succeeded', '/?login_error=fixture', '/?ref=demo', '/?install=1', '/?q=lamp']) {
     const response = await fetch(base + p, { redirect: 'manual' });
     assert.deepStrictEqual([response.status, response.headers.get('location')], [302, '/shop' + p.slice(1)], p);
