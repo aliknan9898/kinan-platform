@@ -64,3 +64,11 @@ test('warehouse quote and order agree without a second zone settlement', async t
   assert.equal(shipping.settleAfterWeighing(order, 2000), null);
   assert.equal(mock.mock.callCount(), 2);
 });
+
+test('warehouse counters distinguish verified rates from zone estimates', async () => {
+  const { usage } = require('../src/services/carriers/sfcRates');
+  const before = usage();
+  await quote({ send: async () => response(rate) });
+  await quote({ env: {} });
+  assert.deepEqual(usage(), { live: before.live + 1, fallback: before.fallback + 1 });
+});

@@ -13,9 +13,15 @@
 <link rel="apple-touch-icon" href="{{touch}}">
 <!--app:shop--><!-- Kinan Shop's manifest: on Android, Chrome then offers the install here, so "Download" installs in one tap -->
 <link rel="manifest" href="/assets/shop.webmanifest"><!--/app:shop--><!--app:reels--><link rel="manifest" href="/assets/reels.webmanifest"><!--/app:reels-->
+<!--app:seller--><link rel="manifest" href="/assets/seller.webmanifest"><!--/app:seller-->
+<!--app:admin--><link rel="manifest" href="/assets/admin.webmanifest"><!--/app:admin-->
+<!--app:warehouse--><link rel="manifest" href="/assets/warehouse.webmanifest"><!--/app:warehouse-->
+<!--app:ship--><link rel="manifest" href="/assets/ship.webmanifest"><!--/app:ship-->
 <link rel="stylesheet" href="/assets/fonts.css">
 <link rel="stylesheet" href="/assets/kinan.css">
 <style>
+  .app [hidden] { display:none; }
+  .app .u { overflow-wrap:anywhere; }
   /* Each app keeps its own colour */
   html[data-app-page="seller"] { --jade: #48278C; --jade-soft: #f1ecfa; } html[data-app-page="ship"] { --jade: #10264d; --jade-soft: #e7ecf5; } html[data-app-page="admin"] { --jade: #172923; --jade-soft: #e4e9e6; } html[data-app-page="reels"] { --jade: #0369A1; --jade-soft: #e0f2fe; }
   html[data-app-page="seller"][data-theme="dark"] { --jade: #b9a6f5; --jade-ink: #1d1638; --jade-soft: #33265f; } html[data-app-page="ship"][data-theme="dark"] { --jade: #9dbcf2; --jade-ink: #0b1730; --jade-soft: #1f2f55; } html[data-app-page="reels"][data-theme="dark"] { --jade: #38BDF8; --jade-ink: #07131F; --jade-soft: #0c2a40; }
@@ -72,7 +78,7 @@
         <a class="store" data-os-link="ios" data-app-key="shop" href="/shop?install=1"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M16.37 12.6c-.02-2.3 1.88-3.4 1.96-3.46-1.07-1.56-2.73-1.78-3.32-1.8-1.41-.14-2.76.83-3.47.83-.72 0-1.82-.81-3-.79-1.54.02-2.96.9-3.75 2.27-1.6 2.78-.41 6.89 1.15 9.14.76 1.1 1.67 2.34 2.86 2.3 1.15-.05 1.58-.74 2.97-.74 1.38 0 1.77.74 2.98.72 1.23-.02 2.01-1.12 2.76-2.23.87-1.28 1.23-2.52 1.25-2.58-.03-.01-2.4-.92-2.39-3.66zM14.1 5.86c.63-.77 1.06-1.83.94-2.89-.91.04-2.02.61-2.67 1.37-.58.67-1.1 1.76-.96 2.8 1.02.08 2.06-.52 2.69-1.28z"/></svg><span><small>Download for</small><b>iPhone</b></span></a>
       </div>
       <a class="btn ghost block" href="/shop" data-app="/shop">Open Kinan Shop in the browser</a>
-      <div class="link"><span class="u"></span> · <button class="copy" type="button">Copy link</button></div>
+      <div class="link"><bdi class="u" dir="ltr"></bdi> · <button class="copy" type="button">Copy link</button></div>
     </article>
 <!--/app:shop-->
 <!--app:seller-->
@@ -84,7 +90,7 @@
         <a class="store" data-os-link="ios" data-app-key="seller" href="/seller?install=1"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M16.37 12.6c-.02-2.3 1.88-3.4 1.96-3.46-1.07-1.56-2.73-1.78-3.32-1.8-1.41-.14-2.76.83-3.47.83-.72 0-1.82-.81-3-.79-1.54.02-2.96.9-3.75 2.27-1.6 2.78-.41 6.89 1.15 9.14.76 1.1 1.67 2.34 2.86 2.3 1.15-.05 1.58-.74 2.97-.74 1.38 0 1.77.74 2.98.72 1.23-.02 2.01-1.12 2.76-2.23.87-1.28 1.23-2.52 1.25-2.58-.03-.01-2.4-.92-2.39-3.66zM14.1 5.86c.63-.77 1.06-1.83.94-2.89-.91.04-2.02.61-2.67 1.37-.58.67-1.1 1.76-.96 2.8 1.02.08 2.06-.52 2.69-1.28z"/></svg><span><small>Download for</small><b>iPhone</b></span></a>
       </div>
       <a class="btn ghost block" href="/seller" data-app="/seller">Open Kinan Seller in the browser</a>
-      <div class="link"><span class="u"></span> · <button class="copy" type="button">Copy link</button></div>
+      <div class="link"><bdi class="u" dir="ltr"></bdi> · <button class="copy" type="button">Copy link</button></div>
     </article>
 <!--/app:seller-->
 <!--app:ship-->
@@ -96,7 +102,7 @@
         <a class="store" data-os-link="ios" data-app-key="ship" href="/ship?install=1"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M16.37 12.6c-.02-2.3 1.88-3.4 1.96-3.46-1.07-1.56-2.73-1.78-3.32-1.8-1.41-.14-2.76.83-3.47.83-.72 0-1.82-.81-3-.79-1.54.02-2.96.9-3.75 2.27-1.6 2.78-.41 6.89 1.15 9.14.76 1.1 1.67 2.34 2.86 2.3 1.15-.05 1.58-.74 2.97-.74 1.38 0 1.77.74 2.98.72 1.23-.02 2.01-1.12 2.76-2.23.87-1.28 1.23-2.52 1.25-2.58-.03-.01-2.4-.92-2.39-3.66zM14.1 5.86c.63-.77 1.06-1.83.94-2.89-.91.04-2.02.61-2.67 1.37-.58.67-1.1 1.76-.96 2.8 1.02.08 2.06-.52 2.69-1.28z"/></svg><span><small>Download for</small><b>iPhone</b></span></a>
       </div>
       <a class="btn ghost block" href="/ship" data-app="/ship">Open Kinan Ship in the browser</a>
-      <div class="link"><span class="u"></span> · <button class="copy" type="button">Copy link</button></div>
+      <div class="link"><bdi class="u" dir="ltr"></bdi> · <button class="copy" type="button">Copy link</button></div>
     </article>
 <!--/app:ship-->
 <!--app:reels-->
@@ -108,15 +114,22 @@
         <a class="store" data-os-link="ios" data-app-key="reels" href="/reels?install=1"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M16.37 12.6c-.02-2.3 1.88-3.4 1.96-3.46-1.07-1.56-2.73-1.78-3.32-1.8-1.41-.14-2.76.83-3.47.83-.72 0-1.82-.81-3-.79-1.54.02-2.96.9-3.75 2.27-1.6 2.78-.41 6.89 1.15 9.14.76 1.1 1.67 2.34 2.86 2.3 1.15-.05 1.58-.74 2.97-.74 1.38 0 1.77.74 2.98.72 1.23-.02 2.01-1.12 2.76-2.23.87-1.28 1.23-2.52 1.25-2.58-.03-.01-2.4-.92-2.39-3.66zM14.1 5.86c.63-.77 1.06-1.83.94-2.89-.91.04-2.02.61-2.67 1.37-.58.67-1.1 1.76-.96 2.8 1.02.08 2.06-.52 2.69-1.28z"/></svg><span><small>Download for</small><b>iPhone</b></span></a>
       </div>
       <a class="btn ghost block" href="/reels" data-app="/reels">Open KINAN Reels in the browser</a>
-      <div class="link"><span class="u"></span> · <button class="copy" type="button">Copy link</button></div>
+      <div class="link"><bdi class="u" dir="ltr"></bdi> · <button class="copy" type="button">Copy link</button></div>
     </article>
 <!--/app:reels-->
+<!--app:warehouse-->
+    <article class="panel app">
+      <div class="head"><img src="/assets/logo-admin.png" width="56" height="56" alt=""><div><h2>Kinan Warehouse</h2><span class="muted">For the Kinan team</span></div></div>
+      <a class="btn block" href="/warehouse" data-app="/warehouse">Open Kinan Warehouse</a>
+      <div class="link"><bdi class="u" dir="ltr"></bdi> · <button class="copy" type="button">Copy link</button></div>
+    </article>
+<!--/app:warehouse-->
 <!--app:admin-->
     <article class="panel app">
       <div class="head"><img src="/assets/logo-admin.png" width="56" height="56" alt=""><div><h2>Kinan Admin</h2><span class="muted">For the Kinan team</span></div></div>
       <ul><li>Sign in with the account the owner gave you</li><li>See only the sections you were given</li><li>Orders, tasks and approvals on your phone</li></ul>
       <a class="btn block" href="/admin" data-app="/admin">Open Kinan Admin</a>
-      <div class="link"><span class="u"></span> · <button class="copy" type="button">Copy link</button></div>
+      <div class="link"><bdi class="u" dir="ltr"></bdi> · <button class="copy" type="button">Copy link</button></div>
     </article>
 <!--/app:admin-->
   </section>
@@ -156,8 +169,8 @@
 (function () {
   var $ = K.$, $$ = K.$$;
   var app = document.documentElement.getAttribute('data-app-page');
-  $('#brand').innerHTML = app === 'seller' ? K.brand('Seller') : app === 'reels' ? '<a class="brand" href="/reels"><img class="brand-mark" src="/assets/icon-reels-192.png" width="32" height="32" alt=""><span dir="ltr" data-no-tr>KINAN Reels</span></a>' : app === 'admin' || app === 'ship' ? `<a class="brand" href="/${app}"><img class="brand-mark" src="/assets/logo-${app}.png" width="32" height="32" alt=""><span dir="ltr" data-no-tr>KINAN ${app === 'ship' ? 'Ship' : 'Admin'}</span></a>` : K.brand();
-  if (app === 'admin') $('[data-hero-text]').textContent = 'For the Kinan team. Open it, sign in, then add it to your home screen.';
+  $('#brand').innerHTML = app === 'seller' ? K.brand('Seller') : app === 'reels' ? '<a class="brand" href="/reels"><img class="brand-mark" src="/assets/icon-reels-192.png" width="32" height="32" alt=""><span dir="ltr" data-no-tr>KINAN Reels</span></a>' : ['admin', 'warehouse', 'ship'].includes(app) ? `<a class="brand" href="/${app}"><img class="brand-mark" src="/assets/logo-${app === 'warehouse' ? 'admin' : app}.png" width="32" height="32" alt=""><span dir="ltr" data-no-tr>KINAN ${app === 'ship' ? 'Ship' : app === 'warehouse' ? 'Warehouse' : 'Admin'}</span></a>` : K.brand();
+  if (app === 'admin' || app === 'warehouse') $('[data-hero-text]').textContent = 'For the Kinan team. Open it, sign in, then add it to your home screen.';
   $('#foot').innerHTML = K.footer();
   // Full links shown under each app, ready to share
   $$('.app').forEach(function (card) {
@@ -179,18 +192,39 @@
   // Highlight the button for this phone
   var android = /Android/.test(ua);
   $$('[data-os-link]').forEach(function (a) { if ((ios && a.dataset.osLink === 'ios') || (android && a.dataset.osLink === 'android')) a.classList.add('mine'); });
-  // Android: Kinan Shop installs straight from this page (the browser's own install dialog, one tap).
+  // Let the browser install the app selected by the server, without intercepting Open links.
   // Without that offer (iPhone, Firefox, already installed) the button opens the app's guided install as before.
-  var shopInstall = null;
-  window.addEventListener('beforeinstallprompt', function (e) { e.preventDefault(); shopInstall = e; });
-  window.addEventListener('appinstalled', function () { shopInstall = null; K.toast(app === 'reels' ? 'KINAN Reels installed' : 'Kinan Shop installed'); });
-  $$('[data-app-key="shop"][data-os-link="android"], [data-app-key="reels"][data-os-link="android"]').forEach(function (a) {
+  K.registerSW();
+  var offer = null;
+  var install = document.createElement('button');
+  install.type = 'button';
+  install.className = 'btn block';
+  install.textContent = KinanLang.t('Install app');
+  install.hidden = true;
+  if (app === 'admin' || app === 'warehouse') document.querySelector('.app [data-app]').before(install);
+  window.addEventListener('beforeinstallprompt', function (e) {
+    e.preventDefault();
+    offer = e;
+    install.hidden = false;
+  });
+  window.addEventListener('appinstalled', function () {
+    offer = null;
+    install.hidden = true;
+    K.toast(KinanLang.t('App installed'));
+  });
+  function promptInstall(e) {
+    if (!offer) return;
+    e.preventDefault();
+    var ev = offer;
+    offer = null;
+    install.hidden = true;
+    Promise.resolve(ev.prompt()).catch(function () { pick('android'); });
+  }
+  install.addEventListener('click', promptInstall);
+  $$('[data-app-key][data-os-link="android"]').forEach(function (a) {
     a.addEventListener('click', function (e) {
-      if (!shopInstall || a.hasAttribute('download') || !/install=1/.test(a.getAttribute('href'))) return; // store / APK link wins
-      e.preventDefault();
-      var ev = shopInstall; shopInstall = null;
-      ev.prompt();
-      ev.userChoice.then(function (r) { if (r && r.outcome !== 'accepted') shopInstall = null; }).catch(function () {});
+      if (a.hasAttribute('download') || !/install=1/.test(a.getAttribute('href')) || a.origin !== location.origin) return;
+      promptInstall(e);
     });
   });
   // Store / APK links when they exist (set in the server settings); otherwise one-tap install from the site

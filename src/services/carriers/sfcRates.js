@@ -6,20 +6,29 @@
 const endpoint = 'https://www.sfcservice.com/ishipsvc/http-api';
 const pending = new Map();
 
-async function getRate(info, env, send) {
+async function request(apiName, fields, env, send) {
+  if (!['getRates', 'getShipTypes'].includes(apiName)) throw new Error('Unsupported operation');
   const HeaderRequest = { appKey: env.SFC_APP_KEY, token: env.SFC_API_TOKEN, userId: env.SFC_CUSTOMER_CODE };
-  const body = new URLSearchParams({ apiName: 'getRates', parameter: JSON.stringify({ HeaderRequest, ratesRequestInfo: info }) });
+  const body = new URLSearchParams({ apiName, parameter: JSON.stringify({ HeaderRequest, ...fields }) });
   const response = await send(endpoint, { method: 'POST', body, redirect: 'error', signal: AbortSignal.timeout(3500) });
-  if (!response.ok) return { failure: 'http_error' };
-  const data = await response.json();
+  if (!response.ok) return null;
+  return response.json();
+}
+
+/** { rate } or { failure }: why there is no usable rate, as a fixed code. */
+async function findRate(info, env, send) {
+  const data = await request('getRates', { ratesRequestInfo: info }, env, send);
+  if (!data) return { failure: 'http_error' };
   // SFC answers its own errors with HTTP 200 and { code: 500, msg }. Never pass msg on: it is carrier-controlled text.
-  if (!Array.isArray(data?.rates) || (data.ask && data.ask !== 'Success')) return { failure: 'api_error' };
+  if (!Array.isArray(data.rates) || (data.ask && data.ask !== 'Success')) return { failure: 'api_error' };
   const offered = data.rates.filter(r => r?.shiptypecode === env.SFC_RATE_SERVICE);
   if (!offered.length) return { failure: 'service_unavailable' };
   const rate = offered.find(r => ['CNY', 'RMB'].includes(r.currency) && /^\d+(\.\d+)?$/.test(String(r.totalfee)) &&
     Number(r.totalfee) > 0 && Number.isFinite(Number(r.totalfee)));
   return rate ? { rate } : { failure: 'bad_rate' };
 }
+
+const getRate = async (info, env, send) => (await findRate(info, env, send)).rate || null;
 
 const REQUIRED = ['SFC_CUSTOMER_CODE', 'SFC_APP_KEY', 'SFC_API_TOKEN', 'SFC_RATE_SERVICE'];
 /** Names (never values) of the settings live rates still need; empty when rating is switched off. */
@@ -29,7 +38,7 @@ const missingSettings = (env = process.env) => (env.SFC_RATES_ENABLED === 'true'
  * onResult({ ok, reason, listing_id?, missing? }) reports whether a warehouse quote used SFC. It is not called when SFC does
  * not apply (switched off, no warehouse items, flat pricing) or the address is still incomplete. It must not throw.
  */
-async function liveQuote(items, address, fallback, { env, lookup, cnyRate, send = fetch, onResult = () => {} }) {
+async function rateWarehouse(items, address, fallback, { env, lookup, cnyRate, send = fetch, onResult = () => {} }) {
   const cc = fallback.country_code;
   if (env.SFC_RATES_ENABLED !== 'true' || !/^[A-Z]{2}$/.test(cc) || fallback.mode !== 'weight' || !fallback.fee) return fallback;
   const fail = (reason, extra = {}) => { onResult({ ok: false, reason, ...extra }); return fallback; };
@@ -63,7 +72,7 @@ async function liveQuote(items, address, fallback, { env, lookup, cnyRate, send 
   try {
     if (!pending.has(key)) {
       if (pending.size >= 8) return fail('busy');
-      pending.set(key, getRate(info, env, send).finally(() => pending.delete(key)));
+      pending.set(key, findRate(info, env, send).finally(() => pending.delete(key)));
     }
     const { rate, failure } = await pending.get(key);
     if (!rate) return fail(failure);
@@ -78,4 +87,13 @@ async function liveQuote(items, address, fallback, { env, lookup, cnyRate, send 
     return fail(e?.name === 'TimeoutError' ? 'timeout' : 'network_error');
   }
 }
-module.exports = { liveQuote, missingSettings };
+// Per-process counters. No address, order, credential or price is retained.
+const counts = { live: 0, fallback: 0 };
+async function liveQuote(items, address, fallback, options) {
+  const quote = await rateWarehouse(items, address, fallback, options);
+  if (fallback.mode === 'weight' && fallback.fee > 0) {
+    counts[quote.carrier === 'SFC' ? 'live' : 'fallback']++;
+  }
+  return quote;
+}
+module.exports = { liveQuote, missingSettings, getRate, request, usage: () => ({ ...counts }) };

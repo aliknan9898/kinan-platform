@@ -203,6 +203,7 @@ const DOWNLOAD_APPS = {
   ship: { name: 'Kinan Ship', favicon: '/assets/favicon-ship-48.png', touch: '/assets/apple-touch-icon-ship.png' },
   reels: { name: 'KINAN Reels', favicon: '/assets/favicon-reels-48.png', touch: '/assets/apple-touch-icon-reels.png' },
   // The team's app: the page only links to the admin sign-in; who gets in is still the server's decision.
+  warehouse: { name: 'Kinan Warehouse', favicon: '/assets/favicon-admin-48.png', touch: '/assets/apple-touch-icon-admin.png' },
   admin: { name: 'Kinan Admin', favicon: '/assets/favicon-admin-48.png', touch: '/assets/apple-touch-icon-admin.png' }
 };
 /** download.html holds a block for every app; only the requested app's blocks are sent. */
@@ -1380,6 +1381,10 @@ r('GET', '/api/catalog/:id/delivery', null, async ({ params, url }) => catalog.d
 r('GET', '/api/catalog/:id/together', null, async ({ req, url, params }) => require('./services/together').view(params.id, countryOf(req, url)));
 r('GET', '/api/admin/media', ADMIN, async () => require('./services/media').status());
 r('GET', '/api/admin/telegram', ADMIN, async () => require('./services/telegram').status());
+r('POST', '/api/admin/sfc/check', ADMIN, async ({ req }) => {
+  throttleLight(req);
+  return require('./services/carriers/sfcCheck').check(catalog.__publicListings().listings);
+});
 r('POST', '/api/admin/telegram/check', ADMIN, async () => { await require('./services/telegram').poll(); return require('./services/telegram').status(); });
 r('POST', '/api/admin/telegram/test', ADMIN, async () => require('./services/telegram').test());
 r('POST', '/api/admin/telegram/report', ADMIN, async () => require('./services/telegram').sendReport());
@@ -2083,6 +2088,7 @@ const server = http.createServer(async (req, res) => {
       // One download page per app: the homepage offers Kinan Shop, the seller page Kinan Seller, Kinan Ship its own app
       if (p === '/download' || p === '/apps') return downloadPage(res, 'shop');
       if (p === '/download/seller') return downloadPage(res, 'seller');
+      if (p === '/download/warehouse') return downloadPage(res, 'warehouse');
       if (p === '/download/admin') return downloadPage(res, 'admin');
       if (p === '/download/reels') return downloadPage(res, 'reels');
       if (p === '/download/ship') {
