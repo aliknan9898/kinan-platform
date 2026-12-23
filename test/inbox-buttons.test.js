@@ -25,23 +25,24 @@ test('a purchase: the order for the buyer, in the currency paid; a sale: a butto
     lines: [{ seller_id: shop(s1), title: evil, qty: 2, price: 10, listing_id: 'lst_1', image: 'https://img.example/a.jpg' }, { seller_id: shop(s2), title: 'Cup', qty: 1, price: 10 }] });
   notify.orderPaid(o);
   for (let i = 0; i < 100 && !(to('b@x.com') && to('s1@x.com') && to('s2@x.com')); i++) await new Promise((r) => setTimeout(r, 20));
-  const ref = o.id.slice(-8).toUpperCase(); const url = `https://kinan.example/#/orders/${o.id}`;
+  const ref = o.id.slice(-8).toUpperCase(); const url = `https://kinan.example/orders/${ref}`;
   const d = data(to('b@x.com'));
-  assert.deepStrictEqual([d['@type'], d.orderNumber, d.orderStatus, d.orderDate, d.merchant.name, d.price, d.priceCurrency], ['Order', ref, 'http://schema.org/OrderProcessing', '2026-12-23T00:00:00.000Z', 'Kinan', '15.00', 'EUR']);
+  assert.deepStrictEqual([d['@type'], d.orderNumber, d.orderStatus, d.orderDate, d.merchant.name, d.price, d.priceCurrency], ['Order', ref, 'http://schema.org/OrderProcessing', '2026-12-23T00:00:00.000Z', 'KINAN', '15.00', 'EUR']);
   assert.deepStrictEqual(d.acceptedOffer.map((x) => [x.itemOffered.name, x.price, x.priceCurrency, x.eligibleQuantity.value]), [[evil, '5.00', 'EUR', 2], ['Cup', '5.00', 'EUR', 1]]);
+  assert.strictEqual(d.url, url);
   assert.deepStrictEqual([d.acceptedOffer[0].itemOffered.url, d.acceptedOffer[0].itemOffered.image, d.acceptedOffer[1].itemOffered.url], ['https://kinan.example/p/lst_1', 'https://img.example/a.jpg', undefined]);
   // The same card inside the email: photo, status, date, number, amount and both buttons
   const html = to('b@x.com').htmlContent; const s2html = to('s2@x.com').htmlContent;
-  for (const part of ['src="https://img.example/a.jpg"', 'عدد القطع: 3 · من Kinan', '>تم الطلب<', '23 ديسمبر 2026', `<bdi>${ref}</bdi>`, '<bdi>€15.00</bdi>', `href="${url}"`, '>عرض الطلب<', 'href="https://kinan.example/p/lst_1"', '>عرض المنتج<']) assert.ok(html.includes(part), part);
+  for (const part of ['src="https://img.example/a.jpg"', 'عدد القطع: 3 · من Kinan', '>تم الطلب<', '23 ديسمبر 2026', `<bdi>${ref}</bdi>`, '<bdi>€15.00 EUR</bdi>', `href="${url}"`, '>عرض الطلب<', 'href="https://kinan.example/p/lst_1"', '>عرض المنتج<']) assert.ok(html.includes(part), part);
   for (const part of ['1 item from Kinan', '>New order<', '23 December 2026', '<bdi>$10.00</bdi>', '>View order<', 'icon-seller-192.png']) assert.ok(s2html.includes(part), part);
   assert.ok(to('s1@x.com').htmlContent.includes('>مركز البائعين<') && !/Seller Center/.test(to('s1@x.com').htmlContent), 'Arabic only');
   // The plain-text version: one fact per line
   const plain = to('b@x.com').textContent; assert.ok(!/Secret|<bdi|&nbsp;/.test(plain));
-  for (const part of [`رقم الطلب: ${ref}\n`, 'المبلغ المدفوع: €15.00\n', 'المنتج: Cup\nالكمية: 1\nسعر القطعة: €5.00', `عرض الطلب: ${url}`]) assert.ok(plain.includes(part), part);
+  for (const part of [`رقم الطلب: ${ref}\n`, 'المبلغ المدفوع: €15.00 EUR\n', 'المنتج: Cup\nالكمية: 1\nسعر القطعة: €5.00', `عرض الطلب: ${url}`]) assert.ok(plain.includes(part), part);
   assert.match(to('s2@x.com').textContent, new RegExp(`New order\nPlaced on: .*2026\nOrder number: ${ref}\nSale value: \\$10\\.00\n\nItem: Cup\nQuantity: 1\nItem price: \\$10\\.00`));
   assert.ok(to('b@x.com').subject.includes(`€15.00 (${ref})`), to('b@x.com').subject);
   assert.ok(!/View item|Lamp|Secret/.test(s2html), 'only their own items, no button without a product page, no address');
-  assert.deepStrictEqual(d.potentialAction, { '@type': 'ViewAction', url });
+  assert.deepStrictEqual(d.potentialAction, { '@type': 'ViewAction', name: 'View order', url });
   assert.ok(!/Secret/.test(JSON.stringify(d)), 'no address in it'); assert.ok(!to('b@x.com').htmlContent.includes('<script>alert'), 'a title cannot open a script');
   for (const [mail, name] of [['s1@x.com', 'عرض الطلب'], ['s2@x.com', 'View order']]) {
     const sale = data(to(mail));
@@ -72,8 +73,28 @@ test('new codes are letters and digits only, as Gmail asks', () => {
 
 test('the example emails: to the person asking only, marked as a test, and nothing is created', async () => {
   const boss = user('boss@x.com', 'admin', 'ar'); const count = () => [db.orders.all().length, db.coupons.all().length]; const before = count(); mails.length = 0;
-  for (let i = 0; i < 2; i++) assert.deepStrictEqual(await notify.samples(boss, 'ar'), { to: 'boss@x.com', sent: 3, total: 3, error: null });
-  assert.strictEqual(mails.length, 6, 'can be sent again'); assert.deepStrictEqual(count(), before);
+  for (let i = 0; i < 2; i++) assert.deepStrictEqual(await notify.samples(boss, 'ar'), { to: 'boss@x.com', sent: 4, total: 4, error: null });
+  assert.strictEqual(mails.length, 8, 'can be sent again'); assert.deepStrictEqual(count(), before);
   assert.ok(mails.every((m) => m.to[0].email === 'boss@x.com' && m.subject.startsWith('[اختبار]')));
-  assert.deepStrictEqual(mails.slice(0, 3).map((m) => data(m)['@type']).sort(), ['DiscountOffer', 'EmailMessage', 'Order']);
+  assert.deepStrictEqual(mails.slice(0, 4).filter((m) => m.htmlContent.includes('ld+json')).map((m) => data(m)['@type']).sort(), ['DiscountOffer', 'EmailMessage', 'Order']);
+});
+
+test('a confirmation code: alone on its line in one tag, the same words in both versions, nothing else, and not in the log', async () => {
+  for (const [lang, subject, label] of [['en', 'Your confirmation code', 'Enter this code on kinan.shop to confirm your email:'], ['ar', 'رمز التأكيد الخاص بك', 'أدخل هذا الرمز في kinan.shop لتأكيد بريدك:']]) {
+    mails.length = 0; const rec = await notify.sendVerificationCodeEmail({ to: 'v@x.com', code: '048213', lang }); const m = mails[0];
+    assert.deepStrictEqual([rec.status, m.subject, m.sender.name], ['sent', subject, 'Kinan']);
+    assert.match(m.htmlContent, /<div dir="ltr"[^>]*>048213<\/div>/); assert.strictEqual(m.htmlContent.split('048213').length, 2, 'once');
+    assert.strictEqual(m.htmlContent.includes('dir="rtl"'), lang === 'ar');
+    assert.ok(m.textContent.startsWith(`${subject}\n\n${label}\n\n048213\n\n`), m.textContent);
+    const body = m.textContent.split('\n---')[0].split('\n').filter(Boolean); for (const line of body) assert.ok(m.htmlContent.includes(`>${line}<`), line);
+    assert.doesNotMatch(m.htmlContent + m.textContent, /KINAN50|%\D*(off|خصم)|ld\+json|\/shop"/);
+    assert.ok(!JSON.stringify(db.mail.get(rec.id)).includes('048213'));
+  }
+  for (const code of ['12345', '1234567', '12<b>45', '']) assert.throws(() => notify.sendVerificationCodeEmail({ to: 'v@x.com', code, lang: 'en' }), /6 digits/);
+});
+
+test('the order status in the data can be set', async () => {
+  mails.length = 0; const o = db.orders.find((x) => x.status === 'paid'); db.mail.remove(db.mail.find((m) => m.key === `paid:${o.id}`).id);
+  await notify.sendOrderConfirmationEmail(o, { orderStatus: 'http://schema.org/OrderDelivered' });
+  assert.strictEqual(data(mails[0]).orderStatus, 'http://schema.org/OrderDelivered');
 });

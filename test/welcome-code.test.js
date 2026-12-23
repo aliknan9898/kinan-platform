@@ -76,6 +76,13 @@ test('one order only: not on a second unpaid order, free again when it is cancel
   assert.strictEqual((await order(lina, lina.code)).status, 400); assert.strictEqual((await api('GET', '/api/buyer/my-code', null, lina.token)).body.code, null, 'a used code leaves the account');
 });
 
+test('the order link of the emails opens by order number, for its buyer only', async () => {
+  const o = db.orders.find((x) => x.buyer_id === lina.id); const number = o.id.slice(-8).toUpperCase();
+  const r = await realFetch(`${base}/orders/${number}`, { redirect: 'manual' }); assert.deepStrictEqual([r.status, r.headers.get('location')], [302, `/#/orders/${number}`]);
+  const mine = await api('GET', `/api/buyer/orders/${number}`, null, lina.token); assert.deepStrictEqual([mine.status, mine.body.id], [200, o.id]);
+  assert.strictEqual((await api('GET', `/api/buyer/orders/${number}`, null, omar.token)).status, 404); assert.strictEqual((await api('GET', `/api/buyer/orders/${number}`)).status, 401);
+});
+
 test('one code per mailbox: other spellings and a deleted then reopened account get the general code only', async () => {
   assert.ok((await join('sara.k@gmail.com')).code);
   const again = await join('sarak+2@gmail.com'); assert.strictEqual(again.code, undefined);

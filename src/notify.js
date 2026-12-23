@@ -30,28 +30,43 @@ function orderCard(o, lines, amount, url, ar, sale, unit) {
     buttons: [{ text: ar ? 'عرض الطلب' : 'View order', url }, ...(items[0]?.url ? [{ text: ar ? 'عرض المنتج' : 'View item', url: items[0].url }] : [])]
   };
 }
+/** The order's page by its number, on the site's own domain. It opens for its buyer only. */
+const orderUrl = (o) => `${base()}/orders/${ref(o)}`;
 /** The buyer's order for Gmail: "View order" and "Order placed" in the inbox list. Prices as charged; no address. */
-function orderMarkup(o, paid) {
-  const priceCurrency = String(paid.currency).toUpperCase(); const url = `${base()}/#/orders/${o.id}`;
+function orderMarkup(o, paid, orderStatus = 'http://schema.org/OrderProcessing') {
+  const priceCurrency = String(paid.currency).toUpperCase(); const url = orderUrl(o);
   return {
-    '@type': 'Order', orderNumber: ref(o), orderStatus: 'http://schema.org/OrderProcessing', orderDate: new Date(o.paid_at || o.created_at || Date.now()).toISOString(),
-    merchant: { '@type': 'Organization', name: 'Kinan' }, price: Number(paid.amount).toFixed(2), priceCurrency,
+    '@type': 'Order', orderNumber: ref(o), orderStatus, orderDate: new Date(o.paid_at || o.created_at || Date.now()).toISOString(),
+    merchant: { '@type': 'Organization', name: 'KINAN' }, price: Number(paid.amount).toFixed(2), priceCurrency,
     acceptedOffer: o.lines.map((l) => ({ '@type': 'Offer', itemOffered: { '@type': 'Product', name: l.title, ...itemLinks(l) }, price: (l.price * (Number(paid.rate) || 1)).toFixed(2), priceCurrency, eligibleQuantity: { '@type': 'QuantitativeValue', value: l.qty } })),
-    url, potentialAction: { '@type': 'ViewAction', url }
+    url, potentialAction: { '@type': 'ViewAction', name: 'View order', url }
   };
 }
 /** The seller's sale: only a "View order" button. Not an Order, which Gmail would list among the seller's own purchases. */
 const saleMarkup = (name, description) => ({ '@type': 'EmailMessage', description, potentialAction: { '@type': 'ViewAction', name, target: `${base()}/seller#/orders`, url: `${base()}/seller#/orders` } });
 
-/** The buyer's confirmation of a paid order, with the invoice (PDF with the Kinan logo). */
-function buyerMail(o) {
+/** The buyer's confirmation of a paid order, with the invoice (PDF with the Kinan logo). `orderStatus`: a schema.org OrderStatus address. */
+function orderConfirmation(o, { orderStatus } = {}) {
   const paid = require('./payments/stripe').chargeOf(o); const total = money(paid.amount, paid.currency);
   let attachments; try { const f = require('./services/ops').invoicePdf(o); attachments = [{ name: f.name, content: f.body.toString('base64') }]; } catch (e) { console.error('[invoice] pdf', e.message); }
-  const card = (ar) => orderCard(o, o.lines, total, `${base()}/#/orders/${o.id}`, ar, false, (n) => money(n * (Number(paid.rate) || 1), paid.currency));
-  return { kind: 'order', stamp: 'shop', markup: orderMarkup(o, paid), card: card(false), subject: `Kinan order confirmation: ${total} (${ref(o)})`, title: 'Thank you — your order is confirmed',
+  const card = (ar) => orderCard(o, o.lines, `${total} ${String(paid.currency).toUpperCase()}`, orderUrl(o), ar, false, (n) => money(n * (Number(paid.rate) || 1), paid.currency));
+  return { kind: 'order', stamp: 'shop', markup: orderMarkup(o, paid, orderStatus), card: card(false), subject: `Kinan order confirmation: ${total} (${ref(o)})`, title: 'Thank you — your order is confirmed',
     ar: { card: card(true), subject: `تأكيد طلبك من Kinan: ${total} (${ref(o)}) ✅`, title: 'شكراً لك، تم تأكيد طلبك', lines: [`استلمنا دفعتك بقيمة ${total}.`, ...(attachments ? ['فاتورتك مرفقة بهذه الرسالة بصيغة PDF.'] : []), 'سنراسلك مجدداً عند شحن الطلب مع رقم التتبع.'] },
     lines: [`We received your payment of ${total}.`, ...(attachments ? ['Your invoice is attached to this email as a PDF.'] : []), 'We will email you again when it ships, with a tracking number.'], attachments };
 }
+const sendOrderConfirmationEmail = (o, options) => mailer.send({ to: emailOf(o.buyer_id), key: `paid:${o.id}`, ...orderConfirmation(o, options) });
+
+/** A 6-digit code to confirm an email address. Short, and nothing else in it: no offer, no link. */
+function verificationCode(code, minutes) {
+  if (!/^\d{6}$/.test(String(code))) throw new Error('A confirmation code has 6 digits');
+  // The subject has no code: the admin mail log keeps subjects
+  return { desk: 'shop', app: 'shop', kind: 'verification', subject: 'Your confirmation code', title: 'Your confirmation code',
+    otp: { label: 'Enter this code on kinan.shop to confirm your email:', code: String(code) }, lines: [`The code is valid for ${minutes} minutes.`, 'Do not share it with anyone. If you did not ask for it, ignore this email.'],
+    ar: { subject: 'رمز التأكيد الخاص بك', title: 'رمز التأكيد الخاص بك', otp: { label: 'أدخل هذا الرمز في kinan.shop لتأكيد بريدك:', code: String(code) }, lines: [`الرمز صالح لمدة ${minutes} دقائق.`, 'لا تشاركه مع أحد. إذا لم تطلبه، فتجاهل هذه الرسالة.'] } };
+}
+/** `lang`: 'ar' or 'en'. The caller makes, stores (hashed), limits and checks the code. */
+const sendVerificationCodeEmail = ({ to, code, lang, minutes = 10 }) => mailer.send({ to, lang: mailer.mailLang(lang), ...verificationCode(code, minutes) });
+
 /** A seller's part of a paid order. */
 function sellerMail(o, lines) {
   const n = lines.reduce((a, l) => a + l.qty, 0); const value = money(lines.reduce((a, l) => a + l.price * l.qty, 0), o.currency);
@@ -59,20 +74,20 @@ function sellerMail(o, lines) {
   return { kind: 'sale', app: 'seller', markup: saleMarkup('View order', `New order ${ref(o)}`), card: card(false), subject: `New order ${ref(o)} — ${n} item(s)`, title: 'You have a new order', lines: [],
     ar: { markup: saleMarkup('عرض الطلب', `طلب جديد ${ref(o)}`), card: card(true), subject: `طلب جديد ${ref(o)} — ${n} قطعة`, title: 'لديك طلب جديد 🎉', lines: [] } };
 }
-/** The welcome code, purchase and sale emails with example data, to one address, from Kinan's own senders. No order or code is created. */
+/** The confirmation code, welcome code, purchase and sale emails with example data, to one address, from Kinan's own senders. No order or code is created. */
 async function samples(user, lang) {
   const l = db.listings.find((x) => x.status === 'active' && x.skus?.length && /^(https:|\/)/.test(x.images?.[0] || ''));
   const line = { title: l?.title || 'Example product', qty: 2, price: l?.skus[0].price || 10, image: l?.images[0], listing_id: l?.id };
   const subtotal = Math.round(line.qty * line.price * 100) / 100;
   const o = { id: `ord_${require('crypto').randomBytes(8).toString('hex')}`, buyer_id: user.id, created_at: Date.now(), paid_at: Date.now(), currency: config.currency, lines: [line], subtotal, shipping_fee: 5, total: subtotal + 5, payment: { provider: 'demo' }, shipping_address: { name: 'Example', country: 'Malta' } };
   const mark = (m) => ({ ...m, to: user.email, lang, kind: 'test', key: undefined, subject: `[Test] ${m.subject}`, ar: { ...m.ar, subject: `[اختبار] ${m.ar.subject}` } });
-  const all = await Promise.all([customerWelcome({ ...user, lang }, { code: 'KINAN50SAMPLE', value: 50 }, mark), mailer.send(mark(buyerMail(o))), mailer.send(mark(sellerMail(o, o.lines)))]);
+  const all = await Promise.all([customerWelcome({ ...user, lang }, { code: 'KINAN50SAMPLE', value: 50 }, mark), mailer.send(mark(verificationCode(require('crypto').randomInt(1e5, 1e6), 10))), mailer.send(mark(orderConfirmation(o))), mailer.send(mark(sellerMail(o, o.lines)))]);
   return { to: user.email, sent: all.filter((m) => m?.status === 'sent').length, total: all.length, error: all.find((m) => m?.error)?.error || null };
 }
 
 function orderPaid(o) {
   const paid = require('./payments/stripe').chargeOf(o); const total = money(paid.amount, paid.currency);
-  fire(mailer.send({ to: emailOf(o.buyer_id), key: `paid:${o.id}`, ...buyerMail(o) }));
+  fire(sendOrderConfirmationEmail(o));
   push.toUser(o.buyer_id, { title: 'Order confirmed', body: `Order ${ref(o)} — ${total}`, url: `/#/orders/${o.id}`, tag: `o-${o.id}`, ar: { title: 'تم تأكيد طلبك ✅', body: `الطلب ${ref(o)} — ${total}` } });
   push.telegram(`🛒 New paid order ${ref(o)} — ${money(o.total, o.currency)}${o.charge ? ` (paid ${total})` : ''}${o.payment?.provider === 'demo' || o.payment?.mode === 'test' ? ' (TEST)' : ''}\n${o.lines.map((l) => `${l.qty} × ${l.title}`).slice(0, 5).join('\n')}\nTo: ${o.shipping_address?.city || ''}, ${o.shipping_address?.country || ''}\n${base()}/admin`);
   try { require('./services/adminNotifications').notify({ type: 'order', priority: 'info', title: `New paid order ${ref(o)} — ${money(o.total, o.currency)}`, message: o.lines.map((l) => `${l.qty} × ${l.title}`).slice(0, 3).join(', '), action_url: '/admin#section/orders', key: `order-paid:${o.id}` }); } catch { /* the feed never blocks an order */ }
@@ -364,4 +379,4 @@ function libyaTracking(order, event) {
     button: { text: 'Track your order', url: base() + path } }));
 }
 
-module.exports = { samples, qcApproved, libyaTracking, trackingStage, STAGES, priceAlert, orderPaid, orderShipped, orderDelivered, sellerApproved, sellerUnderReview, customerWelcome, sellerKycRejected, listingDecision, requestAnswered, passwordReset, payoutUpdate, payoutMethodChanged, payoutMethodUpdate, returnUpdate, qcPhotos, sellerInvite, warehouseAddresses, sellerWelcome };
+module.exports = { samples, sendVerificationCodeEmail, sendOrderConfirmationEmail, qcApproved, libyaTracking, trackingStage, STAGES, priceAlert, orderPaid, orderShipped, orderDelivered, sellerApproved, sellerUnderReview, customerWelcome, sellerKycRejected, listingDecision, requestAnswered, passwordReset, payoutUpdate, payoutMethodChanged, payoutMethodUpdate, returnUpdate, qcPhotos, sellerInvite, warehouseAddresses, sellerWelcome };
