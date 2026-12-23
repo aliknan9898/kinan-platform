@@ -119,10 +119,40 @@ function payShippingDue(order, buyer) {
   return db.orders.update(order.id, { shipping_due: 0, shipping_due_paid: money((order.shipping_due_paid || 0) + order.shipping_due) });
 }
 
+// Why a warehouse quote used the zone price instead of SFC. Fixed texts only: no carrier message, address or credential.
+const SFC_REASONS = {
+  not_configured: 'settings are missing', no_exchange_rate: 'there is no CNY exchange rate', missing_dimensions: 'a product has no weight or dimensions',
+  busy: 'too many requests at once', timeout: 'SFC did not answer in time', network_error: 'SFC could not be reached', http_error: 'SFC answered with an HTTP error',
+  api_error: 'SFC refused the request (check the credentials)', service_unavailable: 'the configured service is not offered for this parcel', bad_rate: 'SFC returned an unusable price'
+};
+const SFC_CONNECTION = ['not_configured', 'timeout', 'network_error', 'http_error', 'api_error'];
+const SFC_ALERT_EVERY = 10 * 60e3;
+const sfcAlerts = new Map(); // reason → last alert
+let sfcHealthy = false;
+/** The customer keeps the zone price, but the team sees that SFC was not used (log + admin bell, limited per reason). */
+function noteSfc(r, now = Date.now()) {
+  try {
+    const feed = require('./adminNotifications');
+    if (r.ok) {
+      if (sfcHealthy) return;
+      sfcHealthy = true;
+      for (const k of SFC_CONNECTION) { sfcAlerts.delete(k); feed.resolve(`sfc_rates:${k}`); }
+      return;
+    }
+    if (SFC_CONNECTION.includes(r.reason)) sfcHealthy = false;
+    if (now - (sfcAlerts.get(r.reason) ?? -Infinity) < SFC_ALERT_EVERY) return;
+    sfcAlerts.set(r.reason, now);
+    const detail = r.missing ? `: ${r.missing.join(', ')}` : r.listing_id ? `: ${r.listing_id}` : '';
+    const why = `${SFC_REASONS[r.reason] || 'unknown reason'}${detail}`;
+    console.warn(`[sfc] live rate not used, zone price applied: ${why}`);
+    feed.notify({ type: 'system', priority: 'warning', title: 'SFC live shipping rate not used', message: `Customers see the zone price because ${why}.`, action_url: '/admin#section/system-health', key: `sfc_rates:${r.reason}` });
+  } catch (e) { console.error('[sfc] alert failed', e.message); }
+}
+
 async function checkoutQuote(items, address) {
   const fallback = quote(items, address.country_code || address.country);
   return require('./carriers/sfcRates').liveQuote(items, address, fallback, {
-    env: process.env, lookup: id => db.listings.get(id), cnyRate: config.cnyRate
+    env: process.env, lookup: id => db.listings.get(id), cnyRate: config.cnyRate, onResult: noteSfc
   });
 }
 

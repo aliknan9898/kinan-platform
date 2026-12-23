@@ -14,7 +14,8 @@ const src = fs.readFileSync(path.join(root, 'route-orders.js'), 'utf8').replace(
 function load() {
   const ctx = vm.createContext({
     esc: (x) => String(x ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c])),
-    K: { stages: () => '<ol class="stg"></ol>' },
+    K: { stages: (st) => (st === 'cancelled' ? '' : '<ol class="stg"></ol>'),
+      stageStates: (st) => ['a', 'b'].map((k, i) => ({ en: k, ar: k, reached: true, current: i === 1, at: st === 'delivered' ? Date.UTC(2026, 10, 28, 12) : null })) },
     KinanLang: { t: (x) => x, lang: 'en' },
     document: { addEventListener: () => {} },
     console, Date
@@ -43,14 +44,24 @@ test('the status card shows the delivery window once shipped, and the transit ti
   assert.doesNotMatch(orderHero({ id: 'ord_4', status: 'delivered', shipping_days: [5, 8], timeline: [] }), /Expected delivery/);
 });
 
-test('the page has one bottom row, the address once, and every new phrase in Arabic', () => {
+test('the page has one layout grid, the address once, and every new phrase in Arabic', () => {
   const body = src.slice(src.indexOf('async function orderDetail'));
-  assert.equal((body.match(/<div class="ordcols">/g) || []).length, 1, 'one bottom row: address · help · items');
+  assert.equal((body.match(/<div class="ordcols">/g) || []).length, 1, 'one grid: main column and side column');
   assert.doesNotMatch(body, /<div class="two/, 'no nested two-column grid');
-  assert.ok(body.indexOf('ordcol-items') > body.indexOf('ordhelp'), 'items sit in the last column');
+  assert.ok(body.indexOf('ordcol-main') < body.indexOf('ordcol-side') && body.indexOf('ordcol-side') < body.indexOf('ordaddr'), 'address and help come after the items');
+  assert.match(body, /o\.status === 'shipped' \? parcelHtml \+ itemsHtml : itemsHtml \+ reviewHtml \+ parcelHtml/, 'a travelling parcel leads, otherwise the items do');
   assert.doesNotMatch(body, /address: (a|i === 0 \? a : null)\b/, 'the tracking card does not repeat the address');
   const i18n = fs.readFileSync(path.join(root, 'i18n.js'), 'utf8');
   const { HERO } = load();
   const phrases = [...new Set(Object.values(HERO).flatMap(([a, b]) => [a, b]))].concat(['Expected delivery', 'Delivery time after shipping', 'Need help?', 'Items', 'Qty']);
   for (const p of phrases) assert.ok(i18n.includes(`'${p}':`), `Arabic for "${p}"`);
+});
+
+test('phones get a one-line progress bar that opens the full list', () => {
+  const { orderHero } = load();
+  const done = orderHero({ id: 'ord_5', status: 'delivered', timeline: [] });
+  assert.match(done, /<button type="button" class="ordbar" aria-expanded="false" aria-controls="ordstages"/);
+  assert.match(done, /id="ordstages"><ol class="stg">/);
+  assert.match(done, /<b>Sat,? 28 Nov<\/b>/, 'a delivered order shows its delivery date');
+  assert.doesNotMatch(orderHero({ id: 'ord_6', status: 'cancelled', timeline: [] }), /ordbar/, 'no progress for a cancelled order');
 });

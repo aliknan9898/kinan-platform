@@ -217,13 +217,25 @@ function importCharges(items, cc) {
 /**
  * Before taking a customer's money: lines whose price does not cover their real cost to this country.
  * Kinan's own products are repriced on the spot; sellers' products are refused (the seller sets the price).
+ * Warehouse items count when Kinan pays the supplier (bought by hand, or with Kinan's Taobao account) and the cost is known.
+ * International shipping is charged apart and is not part of this check.
  */
 function guard(lines, cc) {
   const kinan = require('./buyforme').systemSeller().id;
   const out = [];
+  const kinanBuysTaobao = require('../taobao/sellerAuth').platformConnected();
+  const units = lines.reduce((a, x) => a + (Number(x.qty) || 1), 0);
   for (const ln of lines) {
-    if (!ln.direct) continue;
     const l = db.listings.get(ln.listing_id); if (!l) continue;
+    if (!ln.direct) {
+      const { cnyRate } = require('../config').config;
+      if (!(ln.manual || kinanBuysTaobao) || !(Number(ln.cost_cny) > 0) || !(cnyRate > 0)) continue;
+      // the card's fixed fee is paid once per order, so it is shared by all units
+      const need = (Number(ln.cost_cny) / cnyRate + FEE_FIXED() / units) / (1 - FEE_PCT());
+      // never "own": repriceKinan only knows supplier-shipped products
+      if (ln.price + 1e-9 < need) out.push({ line: ln, listing: l, need: Math.ceil(need * 100 - 1e-9) / 100, own: false });
+      continue;
+    }
     const s = list(l.skus).find((x) => x.mp_sku_id === ln.mp_sku_id); if (!s || !(Number(s.cost_sale) > 0)) continue;
     if (ln.seller_cost != null && l.from_kinan) continue; // a Kinan-catalogue copy: the seller pays the Kinan price
     const need = breakEven(l, s, cc);

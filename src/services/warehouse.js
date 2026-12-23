@@ -132,6 +132,15 @@ function settleGroup(group, grams) {
   const shipping = require('./shipping'); const shop = require('./shop');
   const st = shipping.settings();
   if (st.mode !== 'weight' || !grams) return null;
+  // SFC orders were charged a carrier price, not a zone price: comparing the box with the zone list would refund or bill
+  // a wrong amount (same rule as shipping.settleAfterWeighing). A mixed box needs a person to settle the other orders.
+  if (group.some((x) => x.shipping_carrier === 'SFC')) {
+    if (group.some((x) => x.shipping_carrier !== 'SFC')) {
+      require('./adminNotifications').notify({ type: 'order', priority: 'warning', title: 'Combined box needs a manual shipping settlement',
+        message: `Orders ${group.map((x) => x.id.slice(-8).toUpperCase()).join(', ')} mix SFC and zone shipping prices; nothing was refunded or charged automatically.`, key: `settle:${group.map((x) => x.id).join(',')}` });
+    }
+    return null;
+  }
   const paid = money(group.reduce((a, x) => a + (Number(x.shipping_fee) || 0), 0));
   const actual = shipping.priceFor(grams / 1000, group[0].shipping_address?.country_code).fee;
   const diff = money(actual - paid);

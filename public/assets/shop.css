@@ -550,18 +550,22 @@ dialog.cdlg { width: min(520px, 100vw); max-height: min(720px, 100dvh); border-r
 .ordhero-eta { color: var(--ink) !important; font-variant-numeric: tabular-nums; }
 .ordhero-top > .btn { flex: none; align-self: center; min-height: 48px; }
 .ordhero .stg li.now i { box-shadow: 0 0 0 5px var(--jade-soft); }
-.ordmain { margin-bottom: 18px; }
-.ordmain:empty { display: none; }
-.ordpts { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin: 0 0 18px; padding: 12px 16px; border-radius: var(--r-md); background: var(--warn-soft); border: 1px solid color-mix(in srgb, var(--warn) 45%, transparent); color: var(--warn-ink); font-size: 14px; }
+.ordpts { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; padding: 12px 16px; border-radius: var(--r-md); background: var(--warn-soft); border: 1px solid color-mix(in srgb, var(--warn) 45%, transparent); color: var(--warn-ink); font-size: 14px; }
 .ordpts svg { flex: none; width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
 .ordpts span { flex: 1; min-width: 0; }
-.ordcols { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1.2fr); gap: 18px; align-items: start; padding-bottom: 40px; }
-.ordcol { min-width: 0; }
+.ordcols { display: grid; grid-template-columns: minmax(0, 1.7fr) minmax(0, 1fr); gap: 18px; align-items: start; padding-bottom: 40px; }
+.ordcol { min-width: 0; display: grid; gap: 18px; }
+.ordcol > :empty { display: none; }
+.ordpts { margin: 0; }
+.ordbar { display: none; }
+.ordcol .pcard.done .pc-map { display: none; } /* a finished trip needs no route drawing */
+#revbox form:not(:has(.rate .on)) > :not(b, .rate) { display: none; } /* the review form opens once a star is chosen */
 .ordh { display: flex; align-items: center; gap: 8px; }
 .ordh svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linejoin: round; }
 .ordbox h3 { margin: 0 0 4px; }
-.orditems .line { grid-template-columns: 56px 1fr auto; }
-.orditems .line img, .orditems .line .thumb { width: 56px; height: 56px; }
+.orditems .line { grid-template-columns: 72px minmax(0, 1fr) auto; column-gap: 12px; }
+.orditems .line img, .orditems .line .thumb { width: 72px; height: 72px; }
+.ordcol .pc-cnum { display: grid; justify-items: start; }
 .orditems .line:last-child { border-bottom: 0; }
 .ordtitle { text-decoration: none; font-weight: 600; color: inherit; }
 .ordsum { margin-top: 8px; padding-top: 12px; border-top: 1px solid var(--line); }
@@ -573,9 +577,24 @@ dialog.cdlg { width: min(520px, 100vw); max-height: min(720px, 100dvh); border-r
 .ordreport summary:focus-visible { outline: 2px solid var(--bad); outline-offset: 2px; }
 .ordreport[open] summary { background: var(--bad-soft); }
 .ordreport form { padding-top: 12px; }
-@media (max-width: 1080px) { .ordcols { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); } .ordcol-items { grid-column: 1 / -1; grid-row: 1; } }
 @media (max-width: 720px) {
-  .ordcols { grid-template-columns: 1fr; }
+  .ordcols { grid-template-columns: minmax(0, 1fr); gap: 12px; }
+  .ordcol { gap: 12px; }
+  .ordhead h1 { font-size: 22px; }
+  .ordhero { gap: 12px; margin-bottom: 12px; }
+  .ordhero-stg { display: none; }
+  .ordhero.open .ordhero-stg { display: block; }
+  .ordbar { display: grid; gap: 8px; width: 100%; min-height: 48px; align-content: center; padding: 0; border: 0; background: none; color: var(--ink); font: inherit; text-align: start; cursor: pointer; }
+  .ordbar:focus-visible { outline: 2px solid var(--jade); outline-offset: 4px; border-radius: 6px; }
+  .ordbar-segs { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 4px; }
+  .ordbar-segs i { height: 6px; border-radius: 3px; background: var(--line-strong); }
+  .ordbar-segs .on { background: var(--jade); }
+  .ordbar-segs .now { background: var(--danger-fill); }
+  .ordbar-txt { display: flex; justify-content: space-between; align-items: center; gap: 12px; font-size: 14px; }
+  .ordbar-more { display: inline-flex; align-items: center; gap: 4px; color: var(--muted); }
+  .ordbar-more svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+  .ordhero.open .ordbar-more svg { transform: rotate(180deg); }
+  body:has(.ordhead) .kn-fab-dock { display: none; } /* it covered the cards; this page has its own help section */
   .ordhero { padding: 16px; }
   .ordhero-top { flex-wrap: wrap; }
   .ordhero-top > .btn { width: 100%; }
