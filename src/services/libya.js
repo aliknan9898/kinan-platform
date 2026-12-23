@@ -9,7 +9,8 @@
  *   ly_offers     — what Libya sells: own Arabic copy, photos, LYD prices, route (local · china · direct), status,
  *                   legacy product references, local seller references and change history.
  *   ly_cities     — cities with aliases, service areas and route coverage (fees, delivery estimates, COD, carrier).
- *   ly_locations  — stock locations in Libya (Kinan's, or a seller's).
+ *   ly_locations  — Libya's own warehouses with their address: in Libya (they hold stock) or an origin warehouse abroad.
+ *   ly_carriers   — Libya's own shipping companies; the international shop's carriers are never used.
  *   ly_stock      — available / reserved per offer variant × location ("<offer>|<variant>|<location>").
  *   ly_moves      — every stock adjustment with its reason and actor.
  *   ly_reservations — stock held for an order: active → consumed (dispatched) or released (cancelled / expired), once.
@@ -105,7 +106,28 @@ function findCity(idOrName) {
 function routeCfg(c, route) {
   const r = (c.routes || {})[route] || {};
   return { enabled: r.enabled === true, fee_lyd: lyd(r.fee_lyd), min_days: Number(r.min_days) || null, max_days: Number(r.max_days) || null, cod: r.cod === true, cod_max_lyd: r.cod_max_lyd != null ? lyd(r.cod_max_lyd) : null,
-    verified: r.verified === true, includes: str(r.includes, 300), due_on_delivery_lyd: lyd(r.due_on_delivery_lyd), due_on_delivery_note: str(r.due_on_delivery_note, 200), locations: list(r.locations), carrier: str(r.carrier, 60) };
+    verified: r.verified === true, includes: str(r.includes, 300), due_on_delivery_lyd: lyd(r.due_on_delivery_lyd), due_on_delivery_note: str(r.due_on_delivery_note, 200), locations: list(r.locations), ...carrierOf(r) };
+}
+/** The route's shipping company from Libya's own list. A paused company counts as no company; older routes keep their typed name. */
+function carrierOf(r) {
+  if (!r.carrier_id) return { carrier_id: null, carrier: str(r.carrier, 60) };
+  const c = db.ly_carriers.get(r.carrier_id);
+  return { carrier_id: r.carrier_id, carrier: c && c.active !== false ? c.name_ar || c.name_en : '' };
+}
+const CARRIER_KINDS = ['local', 'international'];
+function saveCarrier(user, b = {}, id = null) {
+  need(user, 'coverage');
+  const cur = id ? db.ly_carriers.get(id) : null;
+  if (id && !cur) throw httpError(404, 'Shipping company not found');
+  const doc = { name_ar: str(b.name_ar ?? cur?.name_ar, 60), name_en: str(b.name_en ?? cur?.name_en, 60), kind: b.kind ?? cur?.kind ?? 'local',
+    phone: str(b.phone ?? cur?.phone, 30), contact: str(b.contact ?? cur?.contact, 80), address: str(b.address ?? cur?.address, 300),
+    tracking_url: str(b.tracking_url ?? cur?.tracking_url, 300), active: b.active !== undefined ? b.active === true : cur ? cur.active !== false : true };
+  if (!doc.name_ar && !doc.name_en) throw httpError(400, 'Enter the shipping company name');
+  if (!CARRIER_KINDS.includes(doc.kind)) throw httpError(400, 'Choose local or international');
+  if (doc.tracking_url && !(/^https:\/\/[^\s"'<>]+$/.test(doc.tracking_url) && doc.tracking_url.includes('{n}'))) throw httpError(400, 'The tracking link must start with https:// and contain {n}');
+  const saved = cur ? db.ly_carriers.update(id, doc) : db.ly_carriers.insert(doc);
+  note(user, 'carrier', saved.id, changed(cur, saved, Object.keys(doc)));
+  return saved;
 }
 function saveCity(user, b = {}, id = null) {
   need(user, 'coverage');
@@ -120,7 +142,13 @@ function saveCity(user, b = {}, id = null) {
     if (!x) continue;
     if (x.min_days && x.max_days && Number(x.min_days) > Number(x.max_days)) throw httpError(400, `${r}: the fastest delivery cannot be after the slowest`);
     routes[r] = { enabled: x.enabled === true, fee_lyd: Math.max(0, lyd(x.fee_lyd)), min_days: Math.max(0, Math.floor(Number(x.min_days) || 0)) || null, max_days: Math.max(0, Math.floor(Number(x.max_days) || 0)) || null, cod: x.cod === true, cod_max_lyd: x.cod_max_lyd === '' || x.cod_max_lyd == null ? null : Math.max(0, lyd(x.cod_max_lyd)),
-      verified: x.verified === true, includes: str(x.includes, 300), due_on_delivery_lyd: Math.max(0, lyd(x.due_on_delivery_lyd)), due_on_delivery_note: str(x.due_on_delivery_note, 200), locations: list(x.locations).map(String).slice(0, 50), carrier: str(x.carrier, 60) };
+      verified: x.verified === true, includes: str(x.includes, 300), due_on_delivery_lyd: Math.max(0, lyd(x.due_on_delivery_lyd)), due_on_delivery_note: str(x.due_on_delivery_note, 200), locations: list(x.locations).map(String).slice(0, 50), carrier_id: x.carrier_id ? str(x.carrier_id, 40) : null, carrier: x.carrier_id ? '' : str(x.carrier, 60) };
+    if (x.carrier_id) {
+      const company = db.ly_carriers.get(String(x.carrier_id));
+      if (!company) throw httpError(400, 'Shipping company not found');
+      // the last mile is always inside Libya
+      if (r === 'local' && company.kind !== 'local') throw httpError(400, 'Choose a local shipping company for delivery inside Libya');
+    }
   }
   const doc = { name_ar, name_en, aliases: b.aliases !== undefined ? list(b.aliases).map((x) => str(x, 60)).filter(Boolean).slice(0, 30) : cur?.aliases || [], areas, routes, require_pin: b.require_pin !== undefined ? b.require_pin === true : Boolean(cur?.require_pin), active: b.active !== undefined ? b.active !== false : cur ? cur.active !== false : true, carrier_ref: str(b.carrier_ref ?? cur?.carrier_ref, 80) };
   const saved = cur ? db.ly_cities.update(id, doc) : db.ly_cities.insert(doc);
@@ -150,10 +178,20 @@ function saveLocation(user, b = {}, id = null) {
   const cur = id ? db.ly_locations.get(id) : null;
   if (id && !cur) throw httpError(404, 'Location not found');
   const name = str(b.name ?? cur?.name, 80); if (!name) throw httpError(400, 'Name the stock location');
-  const city = findCity(b.city_id ?? cur?.city_id); if (!city) throw httpError(400, 'Choose the location\'s city');
+  // 'origin' is Libya's own collection warehouse abroad: it has an address but never holds sellable stock
+  const type = b.type ?? cur?.type ?? 'warehouse';
+  if (!['warehouse', 'origin'].includes(type)) throw httpError(400, 'Choose the warehouse type');
+  if (cur && type !== (cur.type || 'warehouse') && db.ly_stock.find((s) => s.location_id === id && (s.available || s.reserved))) throw httpError(409, 'Move the stock before changing the warehouse type');
+  const city = type === 'warehouse' ? findCity(b.city_id ?? cur?.city_id) : null;
+  if (type === 'warehouse' && !city) throw httpError(400, 'Choose the location\'s city');
+  const text = (k, n) => str(b[k] ?? cur?.[k], n);
+  const country = type === 'warehouse' ? LY : text('country', 2).toUpperCase() || 'CN';
+  if (!/^[A-Z]{2}$/.test(country) || (type === 'origin' && country === LY)) throw httpError(400, 'Choose the origin country');
   const seller_id = b.seller_id !== undefined ? (b.seller_id ? str(b.seller_id, 40) : null) : cur?.seller_id || null;
-  const doc = { name, city_id: city.id, kind: seller_id ? 'seller' : 'kinan', seller_id, active: b.active !== undefined ? b.active !== false : cur ? cur.active !== false : true };
-  return cur ? db.ly_locations.update(id, doc) : db.ly_locations.insert(doc);
+  const doc = { name, type, country, city_id: city?.id || null, city_name: city ? city.name_ar : text('city_name', 80), address: text('address', 300), contact: text('contact', 80), phone: text('phone', 30), hours: text('hours', 120), kind: seller_id ? 'seller' : 'kinan', seller_id, active: b.active !== undefined ? b.active !== false : cur ? cur.active !== false : true };
+  const saved = cur ? db.ly_locations.update(id, doc) : db.ly_locations.insert(doc);
+  note(user, 'location', saved.id, changed(cur, saved, Object.keys(doc)));
+  return saved;
 }
 const stockId = (offerId, variantId, locId) => `${offerId}|${variantId}|${locId}`;
 const stockOf = (offerId, variantId, locId) => db.ly_stock.get(stockId(offerId, variantId, locId)) || { id: stockId(offerId, variantId, locId), offer_id: offerId, variant_id: variantId, location_id: locId, available: 0, reserved: 0 };
@@ -164,6 +202,7 @@ function adjustStock(user, { offer_id, variant_id, location_id, delta, reason })
   const o = db.ly_offers.get(offer_id); if (!o) throw httpError(404, 'Offer not found');
   if (!list(o.variants).some((v) => v.id === variant_id)) throw httpError(404, 'Variant not found');
   const loc = db.ly_locations.get(location_id); if (!loc) throw httpError(404, 'Location not found');
+  if (loc.type === 'origin') throw httpError(409, 'Stock for sale is kept only in warehouses inside Libya');
   const d = Math.trunc(Number(delta));
   if (!d || Math.abs(d) > 100000) throw httpError(400, 'Enter how many units to add or remove');
   const why = str(reason, 200); if (!why) throw httpError(400, 'Give a reason for the stock change');
@@ -181,7 +220,7 @@ function applyMove(user, { offer_id, variant_id, location_id, delta, reason, ref
 /** Units free to sell for a variant in a city (locations serving that city's local route, or every location). */
 function localFree(o, v, city) {
   const r = city ? routeCfg(city, 'local') : null;
-  const locs = db.ly_locations.all((l) => l.active !== false && (!r || !r.locations.length || r.locations.includes(l.id)));
+  const locs = db.ly_locations.all((l) => l.active !== false && l.type !== 'origin' && (!r || !r.locations.length || r.locations.includes(l.id)));
   return locs.map((l) => ({ loc: l, free: free(stockOf(o.id, v.id, l.id)) }));
 }
 
@@ -407,7 +446,7 @@ function quote({ items = [], city_id, area_id } = {}, { preview = false } = {}) 
   const deliveries = ROUTES.filter((r) => okLines.some((l) => l.route === r)).map((r) => {
     const rc = routeCfg(city, r); const ls = okLines.filter((l) => l.route === r);
     const imported = lyd(ls.reduce((a, l) => a + (l.import_quote_lyd || 0), 0));
-    return { route: r, label: ROUTE_LABEL[r], lines: ls.map((l) => l.i), fee_lyd: lyd(rc.fee_lyd + imported), delivery_fee_lyd: rc.fee_lyd, import_lyd: imported, min_days: rc.min_days, max_days: rc.max_days, includes: rc.includes || (r === 'china' ? 'International shipping to Libya and last-mile delivery' : ''), due_on_delivery_lyd: rc.due_on_delivery_lyd, due_on_delivery_note: rc.due_on_delivery_note, carrier: rc.carrier || null, cod: rc.cod };
+    return { route: r, label: ROUTE_LABEL[r], lines: ls.map((l) => l.i), fee_lyd: lyd(rc.fee_lyd + imported), delivery_fee_lyd: rc.fee_lyd, import_lyd: imported, min_days: rc.min_days, max_days: rc.max_days, includes: rc.includes || (r === 'china' ? 'International shipping to Libya and last-mile delivery' : ''), due_on_delivery_lyd: rc.due_on_delivery_lyd, due_on_delivery_note: rc.due_on_delivery_note, carrier: rc.carrier || null, carrier_id: rc.carrier_id, cod: rc.cod };
   });
   const items_lyd = lyd(okLines.reduce((a, l) => a + l.line_total, 0));
   const delivery_lyd = lyd(deliveries.reduce((a, d) => a + d.fee_lyd, 0));
@@ -611,7 +650,18 @@ function orderEvent(user, id, b = {}) {
   const patch = { delivery_status: to, events: [...list(o.events), ev].slice(-500) };
   if (to === 'dispatched' && (o.customer_tracking || []).some((event) => IMPORT_STAGES.includes(event.stage) || event.stage === 'libya_partial') &&
       !(o.customer_tracking || []).some((event) => event.stage === 'libya_received')) throw httpError(409, 'Receive all import cartons in Libya before dispatch');
-  if (to === 'dispatched') { consume(o.reservation_id, user); patch.deliveries = o.deliveries.map((d) => ({ ...d, status: 'dispatched', tracking: str(b.tracking, 80) || d.tracking || null, carrier: str(b.carrier, 60) || d.carrier || null })); }
+  if (to === 'dispatched') {
+    const company = b.carrier_id ? db.ly_carriers.get(String(b.carrier_id)) : null;
+    if (b.carrier_id && (!company || company.active === false)) throw httpError(400, 'Shipping company not found');
+    consume(o.reservation_id, user);
+    patch.deliveries = o.deliveries.map((d) => {
+      const typed = str(b.carrier, 60); const tracking = str(b.tracking, 80) || d.tracking || null;
+      // a typed name replaces the route's company, so its tracking link no longer applies
+      const c = company || (!typed && d.carrier_id ? db.ly_carriers.get(d.carrier_id) : null);
+      return { ...d, status: 'dispatched', tracking, carrier_id: c?.id || null, carrier: (company && (c.name_ar || c.name_en)) || typed || d.carrier || null,
+        tracking_url: c?.tracking_url && tracking ? c.tracking_url.replaceAll('{n}', encodeURIComponent(tracking)) : null };
+    });
+  }
   if (to === 'cancelled') release(o.reservation_id, reason, user);
   if (to === 'delivered') patch.deliveries = o.deliveries.map((d) => ({ ...d, status: 'delivered' }));
   db.ly_orders.update(id, patch);
@@ -751,7 +801,7 @@ function refund(user, id, b = {}) {
 
 module.exports = { createStaffOrder,
   LY, ROUTES, ROUTE_LABEL, FUNCS, config, saveConfig, operationsAvailable, requireOperations, open, funcsOf, need,
-  saveCity, findCity, publicCities, routeOk, saveLocation, adjustStock, stockOf, free,
+  saveCarrier, saveCity, findCity, publicCities, routeOk, saveLocation, adjustStock, stockOf, free,
   saveOffer, reviewOffer, setStatus, publishable, bulk, searchOffers, viewForStaff,
   browse, offerView, shopInfo, quote, checkout, buyerOrders, phone,
   inboundReceived, orderEvent, remit, cashSummary, searchOrders, overview, exportOrders, staffOrder,

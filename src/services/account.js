@@ -53,6 +53,22 @@ function updateProfile(user, b = {}) {
   return auth.publicUser(db.users.update(u.id, patch));
 }
 
+/**
+ * Profile photo of a staff account (Admin header). Kept apart from the user record so user lists stay small.
+ * Each person reads and changes only their own. Pass null to remove it.
+ */
+const PHOTO_RE = /^data:image\/(png|jpeg|webp);base64,[A-Za-z0-9+/]+={0,2}$/;
+function photoOf(user) { return { photo: db.user_photos.get(user.id)?.photo || null }; }
+function savePhoto(user, b = {}) {
+  const old = db.user_photos.get(user.id);
+  if (b?.photo === null) { if (old) db.user_photos.remove(user.id); return { photo: null }; }
+  const photo = b?.photo;
+  if (typeof photo !== 'string' || !PHOTO_RE.test(photo.slice(0, 200 * 1024))) throw httpError(400, 'Choose a PNG, JPEG or WebP photo');
+  if (photo.length > 200 * 1024) throw httpError(400, 'The photo is too large');
+  if (old) db.user_photos.update(user.id, { photo }); else db.user_photos.insert({ id: user.id, photo });
+  return { photo };
+}
+
 /** Change the password; every other session of the account is signed out, this one stays. */
 function changePassword(user, b = {}, currentToken) {
   const u = buyerRecord(user);
@@ -154,4 +170,4 @@ function redactDeletedOrders(now = Date.now()) {
   return n;
 }
 
-module.exports = { LANGS, updateProfile, changePassword, deletionCheck, deleteAccount, redactDeletedOrders };
+module.exports = { photoOf, savePhoto, LANGS, updateProfile, changePassword, deletionCheck, deleteAccount, redactDeletedOrders };

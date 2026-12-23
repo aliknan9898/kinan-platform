@@ -26,7 +26,8 @@ All collections live in `kinan_docs`, so no schema migration is needed.
 |---|---|
 | `ly_offers` | Libya offers: Arabic and English copy, photos, category, collections, featured flag. Variants have an LYD price, a cost (finance only) and an optional `sku_ref` to a shared product. Each offer also has its route (`local`, `china` or `direct`), status (`draft`, `published` or `paused`), content approval, China quote or supplier confirmation (each with evidence), and a change history with actor and time. It can link to a shared product (`product_id`) and to a seller (`seller_id`). |
 | `ly_cities` | Cities, with Arabic and English names, aliases, service areas (each can switch COD off) and routes. Each route has: enabled, verified, fee, delivery days, COD, COD limit, carrier, includes, amount payable on delivery, and the serving locations (local route). Plus the map-pin requirement and a carrier reference. |
-| `ly_locations` | Stock locations: Kinan's, or a seller's (`seller_id`). |
+| `ly_locations` | Libya's own warehouses with address, contact, phone and hours. Type `warehouse` (inside Libya, holds stock, Kinan's or a seller's) or `origin` (collection warehouse abroad, never holds stock for sale). |
+| `ly_carriers` | Libya's own shipping companies: `local` (delivery inside Libya) or `international` (shipping to Libya), with contact and tracking link. City routes choose from this list; a paused company switches COD off on its routes. |
 | `ly_stock` | Available and reserved units per offer variant × location. |
 | `ly_moves` | Every stock change, with its reason, reference and actor. |
 | `ly_reservations` | Stock held for an order: `active`, then `consumed` (at dispatch) or `released` (on cancellation or expiry), each exactly once. |
@@ -61,6 +62,12 @@ All collections live in `kinan_docs`, so no schema migration is needed.
 - **Audit.**
   - Changes to price, stock, visibility, coverage, order status, settlement and refunds are written to `db.audit` (`libya.kind`) with the actor and the time.
   - Every Admin call by Libya staff is audited, refused ones included.
+
+## Separation from Kinan Shop
+
+Libya shares only sign-in accounts, the audit log and customer notifications with the rest of KINAN. No other service reads or writes `ly_*` data: image search, shop pages, shop reviews, buy-for-me estimates, international shipping zones, SFC and NextSmartShip have no Libya path. `test/libya-separation.test.js` fails if a new link is added.
+
+The customer storefront described above was retired on 3 December 2026; its rules are kept for staff order entry.
 
 ## Permissions
 

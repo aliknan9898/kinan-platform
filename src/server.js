@@ -452,6 +452,9 @@ r('POST', '/api/auth/reset', null, async ({ req, res }) => {
   setSession(res, out.token, out.user.role);
   return out;
 });
+// Own profile photo, shown in the Admin header
+r('GET', '/api/me/photo', [...STAFF, 'operator', 'ly_staff'], async ({ user }) => require('./services/account').photoOf(user));
+r('POST', '/api/me/photo', [...STAFF, 'operator', 'ly_staff'], async ({ req, user }) => require('./services/account').savePhoto(user, await readJson(req)));
 r('GET', '/api/me', auth.ROLES, async ({ req, user }) => {
   // Invited by a friend (?ref= link, kept in a cookie): link the new customer to them once
   const full = user.role === 'buyer' ? db.users.get(user.id) : null;
@@ -1473,6 +1476,9 @@ r('POST', '/api/admin/ly/offers-bulk', LYR, async ({ req, user }) => libya.bulk(
 r('GET', '/api/admin/ly/cities', LYR, async ({ user }) => { if (!libya.funcsOf(user).length) throw httpError(403, 'No Libya access'); return db.ly_cities.all(); });
 r('POST', '/api/admin/ly/cities', LYR, async ({ req, user }) => libya.saveCity(user, await readJson(req)));
 r('PATCH', '/api/admin/ly/cities/:id', LYR, async ({ req, user, params }) => libya.saveCity(user, await readJson(req), params.id));
+r('GET', '/api/admin/ly/carriers', LYR, async ({ user }) => { if (!libya.funcsOf(user).length) throw httpError(403, 'No Libya access'); return db.ly_carriers.all(); });
+r('POST', '/api/admin/ly/carriers', LYR, async ({ req, user }) => libya.saveCarrier(user, await readJson(req)));
+r('PATCH', '/api/admin/ly/carriers/:id', LYR, async ({ req, user, params }) => libya.saveCarrier(user, await readJson(req), params.id));
 r('GET', '/api/admin/ly/locations', LYR, async ({ user }) => { if (!libya.funcsOf(user).length) throw httpError(403, 'No Libya access'); return db.ly_locations.all(); });
 r('POST', '/api/admin/ly/locations', LYR, async ({ req, user }) => libya.saveLocation(user, await readJson(req)));
 r('PATCH', '/api/admin/ly/locations/:id', LYR, async ({ req, user, params }) => libya.saveLocation(user, await readJson(req), params.id));
@@ -1838,6 +1844,7 @@ r('DELETE', '/api/admin/team/:id', ADMIN, async ({ user, params }) => {
   for (const token of db.tokens.all((item) => item.user_id === record.id)) db.tokens.remove(token.id);
   teamPresence.delete(record.id);
   db.users.remove(record.id);
+  if (db.user_photos.get(record.id)) db.user_photos.remove(record.id);
   return { deleted: true, id: record.id, email: record.email };
 });
 r('GET', '/api/admin/team/:id/activity', ADMIN, async ({ user, params }) => {

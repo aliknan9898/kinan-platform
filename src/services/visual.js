@@ -105,14 +105,8 @@ const SCHEMA = {
 };
 
 /** Score live products against the AI's words: title words count most, keywords and category help. */
-function match(d, limit = 40, { country, city } = {}) {
+function match(d, limit = 40, { country } = {}) {
   const matchesTitle = titleMatcher(d);
-  const libya = require('./libya');
-  if (country === 'LY' && libya.open()) {
-    const queries = [d.query, ...(d.alternatives || [])].slice(0, 4);
-    const offers = queries.flatMap((q) => libya.browse({ q, city, limit }).items);
-    return [...new Map(offers.map((offer) => [offer.id, offer])).values()].filter((offer) => matchesTitle(offer.title)).slice(0, limit);
-  }
   const main = words(d.query);
   const alt = [...new Set((d.alternatives || []).flatMap(words))].filter((w) => !main.includes(w));
   const colour = words(d.colour)[0];

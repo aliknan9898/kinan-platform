@@ -1199,7 +1199,7 @@ function editorialHero() {
   return `<section class="kn-hero" aria-labelledby="kn-hero-title">
     <div class="kn-hero__text">
       <h1 id="kn-hero-title">${KinanLang.t('Shop the world, delivered to your door')}</h1>
-      <p class="kn-hero__lead">${KinanLang.t('Tracked delivery to Europe, the UK and Libya. You see the full total, delivery included, before you pay.')}</p>
+      <p class="kn-hero__lead">${KinanLang.t('Tracked delivery to Europe and the UK. You see the full total, delivery included, before you pay.')}</p>
       <div class="kn-hero__cta"><a class="kn-btn kn-btn--primary" href="${primary[0]}">${KinanLang.t(primary[1])}</a><a class="kn-btn kn-btn--ghost" href="#/request">${KinanLang.t('Request any product by link')}</a></div>
     </div>
     ${d ? `<a class="kn-hero__media" href="#/x/${esc(d.id)}" tabindex="-1" aria-hidden="true">${K.img(d.image, 800, 'alt="" width="800" height="500" fetchpriority="high" decoding="async"')}</a>` : ''}
