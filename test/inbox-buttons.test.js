@@ -34,6 +34,12 @@ test('a purchase: the order for the buyer, in the currency paid; a sale: a butto
   const html = to('b@x.com').htmlContent; const s2html = to('s2@x.com').htmlContent;
   for (const part of ['src="https://img.example/a.jpg"', 'عدد القطع: 3 · من Kinan', '>تم الطلب<', '23 ديسمبر 2026', `<bdi>${ref}</bdi>`, '<bdi>€15.00</bdi>', `href="${url}"`, '>عرض الطلب<', 'href="https://kinan.example/p/lst_1"', '>عرض المنتج<']) assert.ok(html.includes(part), part);
   for (const part of ['1 item from Kinan', '>New order<', '23 December 2026', '<bdi>$10.00</bdi>', '>View order<', 'icon-seller-192.png']) assert.ok(s2html.includes(part), part);
+  assert.ok(to('s1@x.com').htmlContent.includes('>مركز البائعين<') && !/Seller Center/.test(to('s1@x.com').htmlContent), 'Arabic only');
+  // The plain-text version: one fact per line
+  const plain = to('b@x.com').textContent; assert.ok(!/Secret|<bdi|&nbsp;/.test(plain));
+  for (const part of [`رقم الطلب: ${ref}\n`, 'المبلغ المدفوع: €15.00\n', 'المنتج: Cup\nالكمية: 1\nسعر القطعة: €5.00', `عرض الطلب: ${url}`]) assert.ok(plain.includes(part), part);
+  assert.match(to('s2@x.com').textContent, new RegExp(`New order\nPlaced on: .*2026\nOrder number: ${ref}\nSale value: \\$10\\.00\n\nItem: Cup\nQuantity: 1\nItem price: \\$10\\.00`));
+  assert.ok(to('b@x.com').subject.includes(`€15.00 (${ref})`), to('b@x.com').subject);
   assert.ok(!/View item|Lamp|Secret/.test(s2html), 'only their own items, no button without a product page, no address');
   assert.deepStrictEqual(d.potentialAction, { '@type': 'ViewAction', url });
   assert.ok(!/Secret/.test(JSON.stringify(d)), 'no address in it'); assert.ok(!to('b@x.com').htmlContent.includes('<script>alert'), 'a title cannot open a script');
@@ -59,4 +65,12 @@ test('the welcome code: beside the subject in the inbox list and as a deal, in t
 
 test('new codes are letters and digits only, as Gmail asks', () => {
   assert.match(require('../src/services/growth').welcomeCode(user('new@x.com', 'buyer', 'en')).code, /^KINAN50[A-Z2-9]{6}$/);
+});
+
+test('the example emails: to the person asking only, marked as a test, and nothing is created', async () => {
+  const boss = user('boss@x.com', 'admin', 'ar'); const count = () => [db.orders.all().length, db.coupons.all().length]; const before = count(); mails.length = 0;
+  for (let i = 0; i < 2; i++) assert.deepStrictEqual(await notify.samples(boss, 'ar'), { to: 'boss@x.com', sent: 3, total: 3, error: null });
+  assert.strictEqual(mails.length, 6, 'can be sent again'); assert.deepStrictEqual(count(), before);
+  assert.ok(mails.every((m) => m.to[0].email === 'boss@x.com' && m.subject.startsWith('[اختبار]')));
+  assert.deepStrictEqual(mails.slice(0, 3).map((m) => data(m)['@type']).sort(), ['DiscountOffer', 'EmailMessage', 'Order']);
 });

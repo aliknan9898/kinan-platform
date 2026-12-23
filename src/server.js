@@ -1701,6 +1701,8 @@ r('POST', '/api/admin/invoice/sample', ADMIN, async ({ user }) => {
     attachments: [{ name: f.name, content: f.body.toString('base64') }] });
   return { status: rec?.status, to: user.email, error: rec?.error || null, from_order: Boolean(last) };
 });
+// The welcome code, purchase and sale emails with example data, to the admin's own address: as customers receive them
+r('POST', '/api/admin/mail/samples', ADMIN, async ({ req, user }) => { throttleLight(req); const b = await readJson(req); return require('./notify').samples(user, b.lang === 'ar' ? 'ar' : 'en'); });
 // Send a test email (to the admin, or to one of the site's own addresses) to check sending and forwarding
 r('POST', '/api/admin/mail/test', ADMIN, async ({ req, user }) => {
   const { to } = await readJson(req);

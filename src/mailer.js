@@ -57,15 +57,16 @@ function productRows(products, rtl) {
 /** A boxed code. One with a copy button comes first in the email, above the text. */
 const codeBox = (highlight) => `<div style="margin:14px 0;padding:14px;border:2px dashed #0e7c66;border-radius:12px;background:#eef8f5;text-align:center"><div style="font-size:12px;color:#4b5573;margin-bottom:4px">${esc(highlight.label)}</div><div style="font-size:24px;font-weight:800;letter-spacing:2px;color:#0e7c66;-webkit-user-select:all;user-select:all">${esc(highlight.value)}</div>${highlight.copy ? `<a href="${esc(highlight.copy.url)}" style="display:inline-block;margin-top:10px;border:1px solid #0e7c66;color:#0e7c66;background:#fff;text-decoration:none;font-weight:700;padding:9px 18px;border-radius:10px;font-size:14px">${esc(highlight.copy.text)}</a>` : ''}</div>`;
 /**
- * The order at a glance, like the card Gmail draws itself: `card` = { items: [{ title, image, url }], count, status,
+ * The order at a glance, like the card Gmail draws itself: `card` = { items: [{ title, image, url, qty, props, price }], count, status,
  * facts: [[label, value]], buttons: [{ text, url }] }. In the email itself, so everyone sees it whatever their mail app does.
  */
 function cardBlock({ items = [], count, status, facts = [], buttons = [] }, rtl) {
   const site = String(config.publicBaseUrl || '').replace(/\/$/, ''); const start = rtl ? 'right' : 'left'; const end = rtl ? 'left' : 'right';
   const abs = (u) => (/^https:\/\//.test(u || '') ? u : u && u.startsWith('/') && /^https:\/\//.test(site) ? site + u : '');
-  const rows = items.slice(0, 3).map((p) => {
+  const rows = items.map((p) => {
+    const more = [p.qty ? `× ${p.qty}` : '', p.props, p.price].filter(Boolean).join(' · ');
     const img = abs(p.image); const link = (inner, style = '') => (p.url ? `<a href="${esc(p.url)}" style="color:#141b3a;text-decoration:none${style}">${inner}</a>` : inner);
-    return `<tr><td style="vertical-align:top;padding:0 0 10px;text-align:${start};font-size:16px;font-weight:700;line-height:1.45;color:#141b3a">${link(esc(p.title))}</td>${img ? `<td width="64" style="width:64px;vertical-align:top;padding:0 0 10px;padding-${start}:14px">${link(`<img src="${esc(img)}" width="64" height="64" alt="" style="display:block;width:64px;height:64px;object-fit:cover;border-radius:10px;border:0">`)}</td>` : ''}</tr>`;
+    return `<tr><td style="vertical-align:top;padding:0 0 10px;text-align:${start};font-size:16px;font-weight:700;line-height:1.45;color:#141b3a">${link(esc(p.title))}${more ? `<div style="font-size:13px;font-weight:400;color:#4b5573;margin-top:2px"><bdi>${esc(more)}</bdi></div>` : ''}</td>${img ? `<td width="64" style="width:64px;vertical-align:top;padding:0 0 10px;padding-${start}:14px">${link(`<img src="${esc(img)}" width="64" height="64" alt="" style="display:block;width:64px;height:64px;object-fit:cover;border-radius:10px;border:0">`)}</td>` : ''}</tr>`;
   }).join('');
   return `<div style="margin:14px 0;padding:18px;border-radius:16px;background:#eef8f5">
     <table role="presentation" cellpadding="0" cellspacing="0" width="100%" dir="${rtl ? 'rtl' : 'ltr'}">${rows}</table>
@@ -92,9 +93,17 @@ function block({ title, lines = [], button, highlight, products, card }, rtl) {
 const jsonLd = (data) => (data ? `<script type="application/ld+json">${JSON.stringify({ '@context': 'http://schema.org', ...data }).replace(/</g, '\\u003c')}</script>` : '');
 /** The first words of the message in the inbox list, not shown inside the email. */
 const previewText = (text) => (text ? `<div style="display:none;max-height:0;overflow:hidden;opacity:0">${esc(text)}${'&#847;&zwnj;&nbsp;'.repeat(60)}</div>` : '');
+/** The same message as plain text, one fact per line: for mail apps that read or list an order without its design. */
+function plainText({ title, lines = [], button, highlight, products, card }) {
+  const ar = /[\u0600-\u06FF]/.test(String(title)); const L = ar ? ['المنتج', 'الكمية', 'سعر القطعة'] : ['Item', 'Quantity', 'Item price'];
+  return [title, '',
+    ...(card ? [card.status, ...card.facts.map(([k, v]) => `${k}: ${v}`), '', ...card.items.flatMap((p) => [`${L[0]}: ${p.title}${p.props ? ` (${p.props})` : ''}`, ...(p.qty ? [`${L[1]}: ${p.qty}`] : []), ...(p.price ? [`${L[2]}: ${p.price}`] : []), '']), ...card.buttons.map((b) => `${b.text}: ${b.url}`), ''] : []),
+    ...(highlight ? [`${highlight.label}: ${highlight.value}`, ''] : []), ...lines, ...(products || []).map((p) => `- ${p.title}${p.price ? ` · ${p.price}` : ''}`),
+    ...(button ? ['', `${button.text}: ${button.url}`] : [])].join('\n').trim();
+}
 function layout({ title, lines = [], button, highlight, ar, app, products, stamp, markup, preview, card }) {
   const site = config.publicBaseUrl || ''; const brand = BRANDS[app] || BRANDS.shop;
-  const arabic = !ar && /[\u0600-\u06FF]/.test(String(title)) && /[\u0600-\u06FF]/.test(lines.join(' ')); // an Arabic-only email
+  const arabic = !ar && /[\u0600-\u06FF]/.test(String(title)) && (!lines.length || /[\u0600-\u06FF]/.test(lines.join(' '))); // an Arabic-only email
   const logo = /^https:\/\//.test(site) ? `${site}/assets/${brand.icon}` : '';
   const label = arabic ? brand.ar : brand.en;
   const head = `<table role="presentation" cellpadding="0" cellspacing="0" style="margin:0 auto 18px"><tr>
@@ -136,7 +145,7 @@ async function send({ to, subject, title, lines, button, key, kind = 'general', 
     const r = await fetch('https://api.brevo.com/v3/smtp/email', {
       method: 'POST', signal: AbortSignal.timeout(15000),
       headers: { 'api-key': config.mail.brevoKey, 'Content-Type': 'application/json', accept: 'application/json' },
-      body: JSON.stringify({ sender: from || sender(), ...(replyTo ? { replyTo: { email: replyTo } } : {}), to: [{ email: to }], ...(attachments ? { attachment: attachments } : {}), subject, htmlContent: layout({ title: title || subject, lines, button, ar, highlight, products, stamp, markup, preview, card, app: app || (kind === 'seller' ? 'seller' : 'shop') }) })
+      body: JSON.stringify({ sender: from || sender(), ...(replyTo ? { replyTo: { email: replyTo } } : {}), to: [{ email: to }], ...(attachments ? { attachment: attachments } : {}), subject, textContent: [...(ar ? [plainText({ highlight, products, card, ...ar })] : []), plainText({ title: title || subject, lines, button, highlight, products, card }), config.publicBaseUrl || 'Kinan'].join('\n\n---\n'), htmlContent: layout({ title: title || subject, lines, button, ar, highlight, products, stamp, markup, preview, card, app: app || (kind === 'seller' ? 'seller' : 'shop') }) })
     });
     if (!r.ok) throw new Error(`${r.status} ${(await r.text()).slice(0, 200)}`);
     return db.mail.update(rec.id, { status: 'sent', sent_at: Date.now() });
