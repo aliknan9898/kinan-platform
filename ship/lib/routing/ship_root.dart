@@ -2,9 +2,13 @@
 // Proprietary and confidential. See LICENSE.
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:kinan_account/delete_account_screen.dart';
+import 'package:kinan_core/core/preferences/app_preferences.dart';
 import 'package:kinan_core/core/ui/widgets.dart';
+import 'package:kinan_core/l10n/app_localizations.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../core/ship_errors.dart';
 import '../core/ship_ui.dart';
 import '../features/access/access_module.dart';
 import '../features/access/presentation/account_button.dart';
@@ -19,10 +23,29 @@ import '../l10n/ship_localizations.dart';
 
 void _openAccount(BuildContext context) => Navigator.of(context).push(
   MaterialPageRoute<void>(
-    builder: (context) =>
-        AccountScreen(onSignIn: () => Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const SignInScreen()))),
+    builder: (context) => AccountScreen(
+      onSignIn: () => Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const SignInScreen())),
+      onDelete: () => _openDeleteAccount(context),
+    ),
   ),
 );
+
+void _openDeleteAccount(BuildContext context) {
+  final container = ProviderScope.containerOf(context, listen: false);
+  final account = container.read(staffAccountProvider.notifier);
+  Navigator.of(context).push(
+    MaterialPageRoute<void>(
+      builder: (context) => DeleteAccountScreen(
+        signInWithApple: account.signInWithApple,
+        startGoogle: container.read(googleSignInProvider.notifier).start,
+        googleError: googleSignInProvider.select((s) => s is GoogleFailed ? s.error : null),
+        errorText: (context, e) => signInErrorText(AppLocalizations.of(context), container.read(appLanguageProvider), e),
+        wipe: account.signOut,
+        note: ShipLocalizations.of(context).deleteNote,
+      ),
+    ),
+  );
+}
 
 /// The server decides who may use Kinan Ship (`/api/ship/config` answers 404 otherwise), like `/ship` redirecting to
 /// `/ship-soon` on the website. Open → the shipment form; closed → the opening-soon page with staff sign-in.

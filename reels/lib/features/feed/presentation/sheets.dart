@@ -453,7 +453,7 @@ class _SearchSheetState extends ConsumerState<SearchSheet> {
 
 // ---------- settings ----------
 
-enum SettingsAction { signIn, signOut, cart, editInterests, reset }
+enum SettingsAction { signIn, signOut, deleteAccount, cart, editInterests, reset }
 
 class SettingsSheet extends ConsumerStatefulWidget {
   const SettingsSheet({super.key});
@@ -615,13 +615,14 @@ class _SettingsSheetState extends ConsumerState<SettingsSheet> {
         Wrap(
           alignment: WrapAlignment.center,
           children: [
-            for (final (label, path) in [
-              (t.terms, '/terms'),
-              (t.privacy, '/privacy'),
-              (t.legal, '/legal'),
-              if (user != null) (t.deleteAccount, SitePages.deleteAccount),
-            ])
+            for (final (label, path) in [(t.terms, '/terms'), (t.privacy, '/privacy'), (t.legal, '/legal')])
               TextButton(onPressed: () => open(path), child: Text(label)),
+            if (user != null)
+              TextButton(
+                key: const Key('settings.deleteAccount'),
+                onPressed: () => close(SettingsAction.deleteAccount),
+                child: Text(t.deleteAccount),
+              ),
           ],
         ),
         Text(t.footer, textAlign: TextAlign.center, style: _hint(context).copyWith(fontSize: 12)),

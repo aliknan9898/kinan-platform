@@ -70,6 +70,18 @@ class ReelsServer {
   List<String> appleApps = ['shop.kinan.app', 'shop.kinan.reels'];
   ResponseBody? appleAnswer;
 
+  /// What `GET buyer/account/delete` says, and the answer to the deletion (null: deleted).
+  Map<String, Object?> deletion = {
+    'open_orders': <String>[],
+    'open_returns': 0,
+    'wallet_balance': 0,
+    'currency': 'USD',
+    'needs_password': true,
+    'can_delete': true,
+  };
+  ResponseBody? deleteAnswer;
+  bool deleted = false;
+
   Map<String, Object?> user = customer;
   bool down = false, enabled = true, failWrites = false;
   List<Map<String, Object?>> reels = [reel('p1'), reel('p2'), reel('p3')];
@@ -84,7 +96,13 @@ class ReelsServer {
     final path = o.uri.path.replaceFirst('/api/', '');
     final write = o.method != 'GET';
     if (failWrites && write) return json(400, {'error': 'Product not available'});
+    if (deleted && o.headers.containsKey('Authorization')) return json(401, {'error': 'Please sign in first'});
     switch (path) {
+      case 'buyer/account/delete':
+        if (!write) return json(200, deletion);
+        if (deleteAnswer != null) return deleteAnswer!;
+        deleted = true;
+        return json(200, {'deleted': true});
       case 'auth/login':
         return (o.data as Map)['password'] == 'right'
             ? json(200, {'token': 'tok', 'user': user})

@@ -4,6 +4,7 @@
 
 ### Added
 - Kinan Warehouse and KINAN Reels phone apps for Android and iOS.
+- Delete account inside Reels and Ship, confirmed with the password, Apple or Google.
 - Sign in with Apple in Reels and Ship on iOS, shown once the server lists the app.
 - Continue with Google on iOS in Seller, Admin and Ship.
 - `scripts/apps.sh` and `npm run apps:*`: check, build and run every phone app.

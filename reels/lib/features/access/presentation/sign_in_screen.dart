@@ -14,7 +14,6 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../core/reels_errors.dart';
 import '../../../core/reels_paths.dart';
-import '../../../l10n/server_text.dart';
 import '../../../l10n/reels_localizations.dart';
 import '../access_module.dart';
 import '../domain/customer_auth.dart';
@@ -42,10 +41,8 @@ class _SignInScreenState extends ConsumerState<SignInScreen> {
   }
 
   String _text(Object error) {
-    final language = ref.read(appLanguageProvider);
     if (error is NotACustomer) return ReelsLocalizations.of(context).customerOnly;
-    if (error is String) return error.isEmpty ? AppLocalizations.of(context).errorGeneric : serverText(error, language);
-    return reelsErrorText(AppLocalizations.of(context), language, error);
+    return signInErrorText(AppLocalizations.of(context), ref.read(appLanguageProvider), error);
   }
 
   Future<void> _submit() async {

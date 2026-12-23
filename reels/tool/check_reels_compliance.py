@@ -27,7 +27,7 @@ FORBIDDEN = [
 pattern = re.compile("|".join(FORBIDDEN), re.IGNORECASE)
 files = [p for p in (ROOT / "lib").rglob("*.dart") if "/l10n/reels_localizations" not in p.as_posix()]
 files += list((ROOT / "lib" / "l10n").glob("*.arb"))
-for package in ('kinan_core', 'kinan_device', 'kinan_apple'):
+for package in ('kinan_core', 'kinan_device', 'kinan_apple', 'kinan_account'):
     lib = ROOT.parent / "packages" / package / "lib"
     files.extend(p for p in lib.rglob("*.dart") if "/l10n/app_localizations" not in p.as_posix())
     files.extend(lib.rglob("*.arb"))

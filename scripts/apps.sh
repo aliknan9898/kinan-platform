@@ -32,7 +32,7 @@ for a in "${targets[@]}"; do
 done
 case $command in
   check)
-    [ ${#targets[@]} -gt 0 ] || targets=(packages/kinan_core packages/kinan_device packages/kinan_apple "${APPS[@]}")
+    [ ${#targets[@]} -gt 0 ] || targets=(packages/kinan_core packages/kinan_device packages/kinan_apple packages/kinan_account "${APPS[@]}")
     logs=$(mktemp -d); trap 'rm -rf "$logs"' EXIT
     export -f check
     printf '%s\n' "${targets[@]}" | LOGS=$logs xargs -P "${JOBS:-2}" -I{} bash -c '

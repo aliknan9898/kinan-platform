@@ -3,6 +3,7 @@
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart' show DateFormat;
+import 'package:kinan_account/l10n/account_localizations.dart';
 import 'package:kinan_core/core/di/providers.dart';
 import 'package:kinan_core/core/preferences/app_preferences.dart';
 import 'package:kinan_core/l10n/app_localizations.dart';
@@ -31,7 +32,11 @@ class ReelsApp extends ConsumerWidget {
       themeMode: ref.watch(themeModeProvider),
       locale: Locale(language),
       // The shared widgets (errors, empty states) read AppLocalizations; the Reels screens read their own.
-      localizationsDelegates: const [...ReelsLocalizations.localizationsDelegates, AppLocalizations.delegate],
+      localizationsDelegates: const [
+        ...ReelsLocalizations.localizationsDelegates,
+        AppLocalizations.delegate,
+        AccountLocalizations.delegate,
+      ],
       supportedLocales: ReelsLocalizations.supportedLocales,
       home: const ReelsRoot(),
     );

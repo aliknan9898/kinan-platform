@@ -9,6 +9,8 @@ no secrets, Clean Architecture, one Dio, money in minor units, SecureTokenStore 
 - A guest's taste stays on the phone. The server reads at most 6000 characters of it per request
   (`GuestTaste.toFeedJson`, tested).
 - No payment in this app: "Buy" opens the shop.
+- Delete account is in the app (`packages/kinan_account`, stores require it). A sign-in while signed in only confirms who
+  the person is: another account is refused (`sameAs`). New data kept per customer must be erased here and in `src/services/account.js`.
 - iOS capability: Sign in with Apple only (`Runner.entitlements`), shown when `apple_apps` in `/api/config/public` lists
   this app. Code in `packages/kinan_apple`, which staff apps must not use.
 - Shared code comes from `packages/kinan_core` and `packages/kinan_device`. A change there must keep every app green.

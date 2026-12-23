@@ -71,3 +71,9 @@ Local server, slow 4G and a four times slower processor, median of 2 runs. Compa
 - Server: 965 tests, 951 passed, 0 failed, 14 skipped (PostgreSQL). `test/apple-signin-apps.test.js` uses a stand-in for Apple.
 - Apps, all checked again with the corrected `scripts/apps.sh`: Shop 203, Seller 70, Ship 24, Admin 18, Warehouse 37, Reels 40, all passed.
 - Not tested: the real Apple sheet, a real Apple ID, an iPhone.
+
+## Delete account inside Reels and Ship
+
+- Server: 965 tests, 951 passed, 0 failed, 14 skipped (PostgreSQL). `test/mobile-api.test.js` now also checks Reels data and questions.
+- Reels 47 and Ship 28 app tests, all passed: password, Apple, Google, another account, blocked, refund balance, no answer, Arabic, staff.
+- Not tested: a real deletion with a real Apple or Google account, or on a phone.

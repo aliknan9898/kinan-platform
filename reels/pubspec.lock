@@ -325,6 +325,13 @@ packages:
       url: "https://pub.dev"
     source: hosted
     version: "1.0.1"
+  kinan_account:
+    dependency: "direct main"
+    description:
+      path: "../packages/kinan_account"
+      relative: true
+    source: path
+    version: "0.0.0"
   kinan_apple:
     dependency: "direct main"
     description:

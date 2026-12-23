@@ -25,7 +25,9 @@ Four tested native apps already used Flutter with shared packages. Moving to Cap
 | 9 | The Shop app does not know the 6-digit email code. If `SIGNUP_EMAIL_CODE=1` is set, new customers cannot register with a password in the app | Open: keep it off until the app supports it |
 | 10 | Seller app has no in-app account deletion; the server offers deletion for customers only | Open: owner decision, it touches payouts and orders |
 | 11 | Reels and Ship offered Google on iOS without Sign in with Apple (App Store rule 4.8) | Fixed in code; needs the Apple Developer set-up in `DEPLOYMENT_GUIDE.md`; not tried on an iPhone |
-| 11a | Deleting an account: Reels opens the website, where a customer who only uses Apple must first set a password by email; Ship has no link to it | Open before App Store submission (rule 5.1.1) |
+| 11a | Deleting an account was not possible inside Reels (website link) or Ship (nothing) | Fixed: `packages/kinan_account`, used by both |
+| 11b | Deleting an account left the customer's Reels interests and likes, and their first name on product questions | Fixed for new deletions; accounts deleted before the release still need a one-time clean-up, with the owner's approval |
+| 11c | Kinan Ship bookings of a deleted account keep names and addresses with no end date (`ORDER_PII_RETENTION_DAYS` covers orders only) | Open: the owner decides the period |
 | 12 | Shop: a photo is lost when Android closes the app while the camera is open; the person takes it again | Open, minor |
 | 13 | `src/db.js` holds records in memory and writes in the background | Open, known P0 in `CLAUDE.md` |
 | 14 | `src/phoneAuth.js` falls back to a fixed value when neither `SESSION_SECRET` nor `APP_SECRET` is set | Open: check that one is set in production |

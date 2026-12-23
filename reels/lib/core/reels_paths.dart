@@ -28,6 +28,5 @@ abstract final class SitePages {
   static const cart = '/shop#/cart';
   static const signUp = '/shop#/signup';
   static const reset = '/reset';
-  static const deleteAccount = '/delete-account';
   static String shopPage(String shopId) => '/shop#/s/${Uri.encodeComponent(shopId)}';
 }

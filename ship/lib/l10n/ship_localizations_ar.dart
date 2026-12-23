@@ -362,6 +362,13 @@ class ShipLocalizationsAr extends ShipLocalizations {
   String get visitShop => 'زيارة المتجر';
 
   @override
+  String get deleteAccount => 'حذف الحساب';
+
+  @override
+  String get deleteNote =>
+      'لا تُلغى حجوزات Kinan Ship: تُسلَّم الطرود المحجوزة كالمعتاد. لكن هذا الهاتف ينساها، فاحتفظ برسائل الحجز البريدية أولًا.';
+
+  @override
   String get continueWithApple => 'المتابعة باستخدام Apple';
 
   @override

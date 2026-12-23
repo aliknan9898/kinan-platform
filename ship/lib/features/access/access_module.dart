@@ -2,6 +2,7 @@
 // Proprietary and confidential. See LICENSE.
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:kinan_account/account_deletion.dart';
 import 'package:kinan_apple/apple_sign_in.dart';
 import 'package:kinan_core/core/di/providers.dart';
 import 'package:kinan_core/core/preferences/app_preferences.dart';
@@ -61,14 +62,26 @@ class StaffAccountController extends AsyncNotifier<StaffAccount?> {
     state = AsyncData(a);
   }
 
+  /// The account signed in now, if any: a sign-in on top of it only confirms who they are and may not change accounts.
+  Future<String?> _currentId() async {
+    try {
+      return (await future)?.user.id;
+    } catch (_) {
+      return null; // not known (offline)
+    }
+  }
+
   Future<void> signInWithGoogleCode(String code, String verifier) async {
-    final a = await ref.read(staffAuthRepositoryProvider).signInWithGoogleCode(code, verifier);
+    final a = await ref.read(staffAuthRepositoryProvider).signInWithGoogleCode(code, verifier, sameAs: await _currentId());
     await ref.read(sessionProvider.notifier).signedIn(a.user);
     state = AsyncData(a);
+    ref.read(identityConfirmedProvider.notifier).confirmed();
   }
 
   Future<void> signInWithApple(AppleCredential credential) async {
-    final a = await ref.read(staffAuthRepositoryProvider).signInWithApple(credential, ref.read(appLanguageProvider));
+    final a = await ref
+        .read(staffAuthRepositoryProvider)
+        .signInWithApple(credential, ref.read(appLanguageProvider), sameAs: await _currentId());
     await ref.read(sessionProvider.notifier).signedIn(a.user);
     state = AsyncData(a);
   }

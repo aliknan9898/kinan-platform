@@ -2,6 +2,7 @@
 // Proprietary and confidential. See LICENSE.
 
 import 'package:dio/dio.dart';
+import 'package:kinan_account/account_deletion.dart';
 import 'package:kinan_apple/apple_sign_in.dart';
 import 'package:kinan_core/core/network/api_client.dart';
 import 'package:kinan_core/core/network/interceptors/auth_interceptor.dart';
@@ -32,19 +33,34 @@ class CustomerAuthRepositoryImpl implements CustomerAuthRepository {
   );
 
   @override
-  Future<SessionUser> signInWithGoogleCode(String code, String verifier) async => _session(
+  Future<SessionUser> signInWithGoogleCode(String code, String verifier, {String? sameAs}) async => _session(
     await raw.post<Map<String, dynamic>>(ReelsPaths.googleHandoff, data: {'code': code, 'verifier': verifier}, options: _anonymous),
+    sameAs: sameAs,
   );
 
   @override
-  Future<SessionUser> signInWithApple(AppleCredential credential, String lang) async =>
-      _session(await raw.post<Map<String, dynamic>>(ReelsPaths.apple, data: credential.toJson(lang), options: _anonymous));
+  Future<SessionUser> signInWithApple(AppleCredential credential, String lang, {String? sameAs}) async => _session(
+    await raw.post<Map<String, dynamic>>(ReelsPaths.apple, data: credential.toJson(lang), options: _anonymous),
+    sameAs: sameAs,
+  );
 
-  Future<SessionUser> _session(Map<String, dynamic> r) async {
+  Future<SessionUser> _session(Map<String, dynamic> r, {String? sameAs}) async {
     final token = r['token'];
     final user = r['user'];
     if (token is! String || token.isEmpty || user is! Map<String, dynamic>) {
       throw const FormatException('The sign-in answer has no session');
+    }
+    if (sameAs != null && '${user['id']}' != sameAs) {
+      // The session on the phone stays; the new one, of the other account, ends at once.
+      try {
+        await raw.post<dynamic>(
+          ReelsPaths.logout,
+          options: Options(headers: {'Authorization': 'Bearer $token'}, extra: {AuthInterceptor.skipAuth: true}),
+        );
+      } catch (_) {
+        // It is not kept anywhere, and expires by itself.
+      }
+      throw const DifferentAccount();
     }
     await tokens.write(AuthTokens(accessToken: token));
     return _account(user);

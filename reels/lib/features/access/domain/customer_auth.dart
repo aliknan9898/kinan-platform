@@ -11,8 +11,10 @@ class NotACustomer implements Exception {
 
 abstract interface class CustomerAuthRepository {
   Future<SessionUser> signIn(String email, String password);
-  Future<SessionUser> signInWithGoogleCode(String code, String verifier);
-  Future<SessionUser> signInWithApple(AppleCredential credential, String lang);
+
+  /// [sameAs]: the id of the account already signed in, confirming who they are; another account is refused.
+  Future<SessionUser> signInWithGoogleCode(String code, String verifier, {String? sameAs});
+  Future<SessionUser> signInWithApple(AppleCredential credential, String lang, {String? sameAs});
   Future<SessionUser?> restore();
   Future<void> signOut();
 }

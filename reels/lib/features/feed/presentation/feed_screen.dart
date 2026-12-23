@@ -43,9 +43,19 @@ class ReelsLoading extends StatelessWidget {
 
 /// The feed: one reel per screen, swipe up for the next.
 class FeedScreen extends ConsumerStatefulWidget {
-  const FeedScreen({super.key, required this.onSignIn, required this.onSignOut, required this.onRetry, this.startProduct});
+  const FeedScreen({
+    super.key,
+    required this.onSignIn,
+    required this.onSignOut,
+    required this.onDeleteAccount,
+    required this.onRetry,
+    this.startProduct,
+  });
   final VoidCallback onSignIn;
   final Future<void> Function() onSignOut;
+
+  /// Opens "Delete account".
+  final VoidCallback onDeleteAccount;
 
   /// Checks the session again when that failed; true when it does (this page then starts over).
   final bool Function() onRetry;
@@ -266,6 +276,8 @@ class _FeedScreenState extends ConsumerState<FeedScreen> with WidgetsBindingObse
         widget.onSignIn();
       case SettingsAction.signOut:
         await widget.onSignOut();
+      case SettingsAction.deleteAccount:
+        widget.onDeleteAccount();
       case SettingsAction.cart:
         await _openCart();
       case SettingsAction.editInterests:

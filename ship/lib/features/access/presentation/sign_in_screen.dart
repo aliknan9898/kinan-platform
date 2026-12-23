@@ -12,7 +12,6 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../core/ship_ui.dart';
 import '../../../core/ship_errors.dart';
-import '../../../l10n/server_text.dart';
 import '../../../l10n/ship_localizations.dart';
 import '../access_module.dart';
 
@@ -55,11 +54,7 @@ class _SignInScreenState extends ConsumerState<SignInScreen> {
     }
   }
 
-  String _googleError(Object error) {
-    final language = ref.read(appLanguageProvider);
-    if (error is String) return error.isEmpty ? AppLocalizations.of(context).errorGeneric : serverText(error, language);
-    return shipErrorText(AppLocalizations.of(context), language, error);
-  }
+  String _googleError(Object error) => signInErrorText(AppLocalizations.of(context), ref.read(appLanguageProvider), error);
 
   @override
   Widget build(BuildContext context) {

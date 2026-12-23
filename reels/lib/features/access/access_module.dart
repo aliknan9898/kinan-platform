@@ -2,6 +2,7 @@
 // Proprietary and confidential. See LICENSE.
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:kinan_account/account_deletion.dart';
 import 'package:kinan_apple/apple_sign_in.dart';
 import 'package:kinan_core/core/di/providers.dart';
 import 'package:kinan_core/core/error/api_exception.dart';
@@ -54,9 +55,23 @@ class CustomerController extends AsyncNotifier<SessionUser?> {
   }
 
   Future<void> signIn(String email, String password) => _signedIn(_repo.signIn(email, password));
-  Future<void> signInWithGoogleCode(String code, String verifier) => _signedIn(_repo.signInWithGoogleCode(code, verifier));
 
-  Future<void> signInWithApple(AppleCredential c) => _signedIn(_repo.signInWithApple(c, ref.read(appLanguageProvider)));
+  /// The account signed in now, if any: a sign-in on top of it only confirms who they are and may not change accounts.
+  Future<String?> _currentId() async {
+    try {
+      return (await future)?.id;
+    } catch (_) {
+      return null; // not known (offline)
+    }
+  }
+
+  Future<void> signInWithGoogleCode(String code, String verifier) async {
+    await _signedIn(_repo.signInWithGoogleCode(code, verifier, sameAs: await _currentId()));
+    ref.read(identityConfirmedProvider.notifier).confirmed();
+  }
+
+  Future<void> signInWithApple(AppleCredential c) async =>
+      _signedIn(_repo.signInWithApple(c, ref.read(appLanguageProvider), sameAs: await _currentId()));
 
   Future<void> signOut() async {
     await _repo.signOut();

@@ -26,6 +26,7 @@ The camera is asked for when the scanner opens, never at start. Without it, staf
 ## Shared code
 
 - `packages/kinan_core`: network client, errors, session, money in minor units, theme tokens, shared controls.
+- `packages/kinan_account`: Delete account, used by Reels and Ship (customers only).
 - `packages/kinan_apple`: Sign in with Apple, used by Reels and Ship only.
 - `packages/kinan_device`: secure token storage, preferences, profile cache, links, browser sign-in (PKCE).
 

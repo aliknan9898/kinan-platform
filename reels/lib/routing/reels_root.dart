@@ -4,10 +4,14 @@
 import 'dart:async';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:kinan_account/delete_account_screen.dart';
+import 'package:kinan_core/core/preferences/app_preferences.dart';
+import 'package:kinan_core/l10n/app_localizations.dart';
 import 'package:kinan_device/browser_sign_in.dart';
 import 'package:kinan_device/site_links.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../core/reels_errors.dart';
 import '../features/access/access_module.dart';
 import '../features/access/presentation/sign_in_screen.dart';
 import '../features/feed/presentation/feed_screen.dart';
@@ -53,6 +57,21 @@ class _ReelsRootState extends ConsumerState<ReelsRoot> {
 
   void _signIn() => Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const SignInScreen()));
 
+  void _deleteAccount() {
+    final customer = ref.read(customerProvider.notifier);
+    Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (_) => DeleteAccountScreen(
+          signInWithApple: customer.signInWithApple,
+          startGoogle: ref.read(browserSignInProvider.notifier).start,
+          googleError: browserSignInProvider.select((s) => s is BrowserSignInFailed ? s.error : null),
+          errorText: (context, e) => signInErrorText(AppLocalizations.of(context), ref.read(appLanguageProvider), e),
+          wipe: customer.signOut,
+        ),
+      ),
+    );
+  }
+
   bool _checkAgain() {
     if (!ref.read(customerProvider).hasError) return false;
     ref.invalidate(customerProvider);
@@ -69,6 +88,7 @@ class _ReelsRootState extends ConsumerState<ReelsRoot> {
       onSignIn: _signIn,
       onRetry: _checkAgain,
       onSignOut: ref.read(customerProvider.notifier).signOut,
+      onDeleteAccount: _deleteAccount,
     );
   }
 }

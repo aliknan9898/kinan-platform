@@ -16,10 +16,13 @@ import '../../access/access_module.dart';
 /// Account: the signed-in person (or sign-in), the settings (language, appearance: light unless the user picks dark) and
 /// the legal pages.
 class AccountScreen extends ConsumerWidget {
-  const AccountScreen({super.key, required this.onSignIn});
+  const AccountScreen({super.key, required this.onSignIn, required this.onDelete});
 
   /// Opens the sign-in screen (wired in routing: features do not import each other's screens).
   final VoidCallback onSignIn;
+
+  /// Opens "Delete account". Customers only: the owner manages staff accounts, and the server refuses them here.
+  final VoidCallback onDelete;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -64,6 +67,13 @@ class AccountScreen extends ConsumerWidget {
                         if (context.mounted) Navigator.of(context).popUntil((r) => r.isFirst);
                       },
                     ),
+                    if (account.user.role == 'buyer')
+                      TextButton(
+                        key: const Key('account.delete'),
+                        style: TextButton.styleFrom(foregroundColor: k.bad),
+                        onPressed: onDelete,
+                        child: Text(t.deleteAccount),
+                      ),
                   ],
                 ),
               )

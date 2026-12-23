@@ -103,6 +103,7 @@ class AppleSignInButton extends ConsumerStatefulWidget {
     required this.signIn,
     required this.onError,
     this.padding = EdgeInsets.zero,
+    this.enabled = true,
   });
 
   final String label;
@@ -114,6 +115,7 @@ class AppleSignInButton extends ConsumerStatefulWidget {
   /// Null when a new try starts.
   final ValueChanged<Object?> onError;
   final EdgeInsetsGeometry padding;
+  final bool enabled;
 
   @override
   ConsumerState<AppleSignInButton> createState() => _AppleSignInButtonState();
@@ -144,10 +146,18 @@ class _AppleSignInButtonState extends ConsumerState<AppleSignInButton> {
         key: const Key('signin.apple'),
         label: widget.label,
         variant: widget.variant,
-        leading: Icon(Icons.apple, size: 20, color: widget.variant == KButtonVariant.google ? const Color(0xFF1F1F1F) : context.k.ink),
+        leading: Icon(
+          Icons.apple,
+          size: 20,
+          color: switch (widget.variant) {
+            KButtonVariant.google => const Color(0xFF1F1F1F),
+            KButtonVariant.danger => context.k.bad,
+            _ => context.k.ink,
+          },
+        ),
         block: true,
         busy: _busy,
-        onPressed: _busy ? null : _start,
+        onPressed: _busy || !widget.enabled ? null : _start,
       ),
     );
   }

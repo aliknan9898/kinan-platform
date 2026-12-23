@@ -348,6 +348,13 @@ class ShipLocalizationsEn extends ShipLocalizations {
   String get visitShop => 'Visit the shop';
 
   @override
+  String get deleteAccount => 'Delete account';
+
+  @override
+  String get deleteNote =>
+      'Kinan Ship bookings are not cancelled: parcels already booked are still delivered. This phone forgets them, so keep the booking emails first.';
+
+  @override
   String get continueWithApple => 'Continue with Apple';
 
   @override
