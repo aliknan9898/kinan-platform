@@ -8,3 +8,27 @@
 @font-face { font-family: "IBM Plex Sans Arabic"; font-weight: 400 550; font-style: normal; font-display: swap; src: url(/assets/plexar-regular.woff) format("woff"); unicode-range: U+0600-06FF, U+0750-077F, U+08A0-08FF, U+FB50-FDFF, U+FE70-FEFF, U+200C-200F; }
 @font-face { font-family: "IBM Plex Sans Arabic"; font-weight: 560 650; font-style: normal; font-display: swap; src: url(/assets/plexar-semibold.woff) format("woff"); unicode-range: U+0600-06FF, U+0750-077F, U+08A0-08FF, U+FB50-FDFF, U+FE70-FEFF, U+200C-200F; }
 @font-face { font-family: "IBM Plex Sans Arabic"; font-weight: 651 900; font-style: normal; font-display: swap; src: url(/assets/plexar-bold.woff) format("woff"); unicode-range: U+0600-06FF, U+0750-077F, U+08A0-08FF, U+FB50-FDFF, U+FE70-FEFF, U+200C-200F; }
+
+/* Shared Arabic metrics for the six apps, including the standalone staff shells.
+   The Arabic faces have a unicode-range so Latin identifiers keep their own glyphs. */
+html:lang(ar) {
+  --kinan-ar-text: "IBM Plex Sans Arabic", "Instrument Sans", Tahoma, system-ui, sans-serif;
+  --kinan-ar-heading: "IBM Plex Sans Arabic", "Bricolage Grotesque", Tahoma, system-ui, sans-serif;
+}
+html:lang(ar) body {
+  font-family: var(--kinan-ar-text);
+  line-height: 1.65;
+  letter-spacing: normal;
+}
+html:lang(ar) body :is(h1,h2,h3,h4,legend,summary) {
+  font-family: var(--kinan-ar-heading);
+  line-height: 1.45;
+  letter-spacing: normal;
+}
+html:lang(ar) body :is(button,input,textarea,select,label,th,td,.btn,.muted,.small) {
+  font-family: var(--kinan-ar-text);
+  letter-spacing: normal;
+}
+html:lang(ar) body :is(button,.btn,summary,label) { line-height: 1.5; }
+html:lang(ar) body :is(p,li,td,th,small) { letter-spacing: normal; }
+html:lang(ar) body :is(input,textarea)::placeholder { font-family: var(--kinan-ar-text); }

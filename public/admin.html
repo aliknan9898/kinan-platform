@@ -534,7 +534,7 @@ function boot(user) {
   TABS = ALL_TABS.filter(([id, , r]) => can(r) || (me?.role === 'operator' && (me.access_tabs || []).includes(id)));
   tab = hashSection() || (sectionLabel(tab) ? tab : TABS[0][0]);
   $('#app').innerHTML = `<header><a class="brand" href="/admin"><img class="brand-mark" src="/assets/logo-admin.png" width="32" height="32" alt=""><span dir="ltr">KINAN</span><small>${user.role === 'admin' ? 'Admin' : esc(user.role.charAt(0).toUpperCase() + user.role.slice(1))}</small></a>
-      <div class="row hdr-actions"><span id="ctlchip"></span><details class="apps"><summary class="btn ghost">Apps</summary><div class="appsmenu"><a href="/" target="_blank" rel="noopener">Kinan Shop</a>${user.role === 'operator' ? '' : '<a href="/seller" target="_blank" rel="noopener">Seller Center</a><a href="/warehouse">Warehouse</a>'}<a href="/catalogue" target="_blank" rel="noopener">Catalogue</a></div></details>${user.role === 'admin' ? '<div class="bell" id="bell"></div>' : ''}<span class="muted hdr-email">${esc(user.email)}</span><button class="btn ghost" id="lo">Sign out</button></div></header>
+      <div class="row hdr-actions"><span id="ctlchip"></span><details class="apps"><summary class="btn ghost">Apps</summary><div class="appsmenu"><a href="/shop" target="_blank" rel="noopener">Kinan Shop</a><a href="/reels" target="_blank" rel="noopener">KINAN Reels</a><a href="/ship" target="_blank" rel="noopener">Kinan Ship</a>${user.role === 'operator' ? '' : '<a href="/seller" target="_blank" rel="noopener">Seller Center</a><a href="/warehouse">Warehouse</a>'}<a href="/catalogue" target="_blank" rel="noopener">Catalogue</a><a href="/download/admin">Install app</a></div></details>${user.role === 'admin' ? '<div class="bell" id="bell"></div>' : ''}<span class="muted hdr-email">${esc(user.email)}</span><button class="btn ghost" id="lo">Sign out</button></div></header>
     <div class="admin-shell">
       <div class="admin-menu"><button type="button" class="btn ghost admin-menu-toggle" id="menutoggle" aria-controls="admin-navigation" aria-expanded="false">Sections</button>
         <div class="admin-navigation" id="admin-navigation">
@@ -1238,7 +1238,7 @@ const VIEWS = {
         <label>English<textarea name="message_en" maxlength="400" placeholder="Kinan is being updated. Please come back soon.">${esc(c.message_en || '')}</textarea></label>
         <label>العربية<textarea name="message_ar" maxlength="400" dir="rtl" placeholder="نقوم بتحديث Kinan الآن. يُرجى العودة بعد قليل.">${esc(c.message_ar || '')}</textarea></label>
         <label>Expected back (optional)<input type="datetime-local" name="until" value="${esc(local(c.until))}"></label>
-        <div class="row"><button class="btn">Save message</button><a class="btn ghost" href="/" target="_blank" rel="noopener">Check the shop</a><a class="btn ghost" href="/seller" target="_blank" rel="noopener">Check Seller Center</a></div>
+        <div class="row"><button class="btn">Save message</button><a class="btn ghost" href="/shop" target="_blank" rel="noopener">Check the shop</a><a class="btn ghost" href="/seller" target="_blank" rel="noopener">Check Seller Center</a></div>
         <p class="muted small" style="margin:0">${c.updated_at ? `Last change ${esc(date(c.updated_at))}${c.updated_by ? ` by ${esc(c.updated_by)}` : ''}.` : 'No changes yet.'} Every change is in the audit trail.</p>
         <div class="err" id="ctlerr" role="alert"></div></form>`;
     v.querySelectorAll('[data-sw]').forEach((b) => b.onclick = async () => {
