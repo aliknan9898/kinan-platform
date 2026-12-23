@@ -34,12 +34,17 @@ function orderCard(o, lines, amount, url, ar, sale, unit) {
 const orderUrl = (o) => `${base()}/orders/${ref(o)}`;
 /** The buyer's order for Gmail: "View order" and "Order placed" in the inbox list. Prices as charged; no address. */
 function orderMarkup(o, paid, orderStatus = 'http://schema.org/OrderProcessing') {
-  const priceCurrency = String(paid.currency).toUpperCase(); const url = orderUrl(o);
+  const priceCurrency = String(paid.currency).toUpperCase(); const url = orderUrl(o); const price = (n) => Number(n).toFixed(2);
+  const orderDate = new Date(o.paid_at || o.created_at || Date.now()).toISOString(); const kinan = { '@type': 'Organization', name: 'KINAN' };
   return {
-    '@type': 'Order', orderNumber: ref(o), orderStatus, orderDate: new Date(o.paid_at || o.created_at || Date.now()).toISOString(),
-    merchant: { '@type': 'Organization', name: 'KINAN' }, price: Number(paid.amount).toFixed(2), priceCurrency,
-    acceptedOffer: o.lines.map((l) => ({ '@type': 'Offer', itemOffered: { '@type': 'Product', name: l.title, ...itemLinks(l) }, price: (l.price * (Number(paid.rate) || 1)).toFixed(2), priceCurrency, eligibleQuantity: { '@type': 'QuantitativeValue', value: l.qty } })),
-    url, potentialAction: { '@type': 'ViewAction', name: 'View order', url }
+    '@type': 'Order', merchant: kinan, orderNumber: ref(o), orderDate, orderStatus, priceCurrency, price: price(paid.amount),
+    priceSpecification: { '@type': 'PriceSpecification', validFrom: orderDate, price: price(paid.amount), priceCurrency }, url, potentialAction: { '@type': 'ViewAction', url },
+    acceptedOffer: o.lines.map((l, i) => ({
+      '@type': 'Offer',
+      // sku: Kinan's product number; the supplier's own is never shown to customers. Every field is filled, so a checker has nothing to miss
+      itemOffered: { '@type': 'Product', name: l.title, sku: String(l.listing_id || `${ref(o)}-${i + 1}`), url: `${base()}/shop`, image: `${base()}/assets/icon-512.png`, ...itemLinks(l) },
+      price: price(l.price * (Number(paid.rate) || 1)), priceCurrency, eligibleQuantity: { '@type': 'QuantitativeValue', value: String(l.qty) }, seller: kinan
+    }))
   };
 }
 /** The seller's sale: only a "View order" button. Not an Order, which Gmail would list among the seller's own purchases. */

@@ -22,15 +22,18 @@ test('a purchase: the order for the buyer, in the currency paid; a sale: a butto
   const evil = 'Lamp </script><script>alert(1)</script>';
   const o = db.orders.insert({ buyer_id: buyer.id, status: 'paid', paid_at: Date.UTC(2026, 11, 23), currency: 'usd', total: 30, charge: { currency: 'eur', rate: 0.5, total: 15 },
     shipping_address: { name: 'Secret Name', line1: 'Secret Street 9', city: 'Valletta', country: 'MT' },
-    lines: [{ seller_id: shop(s1), title: evil, qty: 2, price: 10, listing_id: 'lst_1', image: 'https://img.example/a.jpg' }, { seller_id: shop(s2), title: 'Cup', qty: 1, price: 10 }] });
+    lines: [{ seller_id: shop(s1), title: evil, qty: 2, price: 10, listing_id: 'lst_1', mp_sku_id: 'SUPPLIER-9', image: 'https://img.example/a.jpg' }, { seller_id: shop(s2), title: 'Cup', qty: 1, price: 10 }] });
   notify.orderPaid(o);
   for (let i = 0; i < 100 && !(to('b@x.com') && to('s1@x.com') && to('s2@x.com')); i++) await new Promise((r) => setTimeout(r, 20));
   const ref = o.id.slice(-8).toUpperCase(); const url = `https://kinan.example/orders/${ref}`;
   const d = data(to('b@x.com'));
   assert.deepStrictEqual([d['@type'], d.orderNumber, d.orderStatus, d.orderDate, d.merchant.name, d.price, d.priceCurrency], ['Order', ref, 'http://schema.org/OrderProcessing', '2026-12-23T00:00:00.000Z', 'KINAN', '15.00', 'EUR']);
-  assert.deepStrictEqual(d.acceptedOffer.map((x) => [x.itemOffered.name, x.price, x.priceCurrency, x.eligibleQuantity.value]), [[evil, '5.00', 'EUR', 2], ['Cup', '5.00', 'EUR', 1]]);
+  assert.deepStrictEqual(d.acceptedOffer.map((x) => [x.itemOffered.name, x.price, x.priceCurrency, x.eligibleQuantity.value, x.seller.name]), [[evil, '5.00', 'EUR', '2', 'KINAN'], ['Cup', '5.00', 'EUR', '1', 'KINAN']]);
   assert.strictEqual(d.url, url);
-  assert.deepStrictEqual([d.acceptedOffer[0].itemOffered.url, d.acceptedOffer[0].itemOffered.image, d.acceptedOffer[1].itemOffered.url], ['https://kinan.example/p/lst_1', 'https://img.example/a.jpg', undefined]);
+  assert.deepStrictEqual([d.acceptedOffer[0].itemOffered.url, d.acceptedOffer[0].itemOffered.image, d.acceptedOffer[0].itemOffered.sku], ['https://kinan.example/p/lst_1', 'https://img.example/a.jpg', 'lst_1']);
+  // An item without a product page or photo still has every field, and the supplier's number is never in it
+  assert.deepStrictEqual(d.acceptedOffer[1].itemOffered, { '@type': 'Product', name: 'Cup', sku: `${ref}-2`, url: 'https://kinan.example/shop', image: 'https://kinan.example/assets/icon-512.png' });
+  assert.ok(!to('b@x.com').htmlContent.includes('SUPPLIER-9')); assert.deepStrictEqual(d.priceSpecification, { '@type': 'PriceSpecification', validFrom: d.orderDate, price: '15.00', priceCurrency: 'EUR' });
   // The same card inside the email: photo, status, date, number, amount and both buttons
   const html = to('b@x.com').htmlContent; const s2html = to('s2@x.com').htmlContent;
   for (const part of ['src="https://img.example/a.jpg"', 'عدد القطع: 3 · من Kinan', '>تم الطلب<', '23 ديسمبر 2026', `<bdi>${ref}</bdi>`, '<bdi>€15.00 EUR</bdi>', `href="${url}"`, '>عرض الطلب<', 'href="https://kinan.example/p/lst_1"', '>عرض المنتج<']) assert.ok(html.includes(part), part);
@@ -42,7 +45,7 @@ test('a purchase: the order for the buyer, in the currency paid; a sale: a butto
   assert.match(to('s2@x.com').textContent, new RegExp(`New order\nPlaced on: .*2026\nOrder number: ${ref}\nSale value: \\$10\\.00\n\nItem: Cup\nQuantity: 1\nItem price: \\$10\\.00`));
   assert.ok(to('b@x.com').subject.includes(`€15.00 (${ref})`), to('b@x.com').subject);
   assert.ok(!/View item|Lamp|Secret/.test(s2html), 'only their own items, no button without a product page, no address');
-  assert.deepStrictEqual(d.potentialAction, { '@type': 'ViewAction', name: 'View order', url });
+  assert.deepStrictEqual(d.potentialAction, { '@type': 'ViewAction', url });
   assert.ok(!/Secret/.test(JSON.stringify(d)), 'no address in it'); assert.ok(!to('b@x.com').htmlContent.includes('<script>alert'), 'a title cannot open a script');
   for (const [mail, name] of [['s1@x.com', 'عرض الطلب'], ['s2@x.com', 'View order']]) {
     const sale = data(to(mail));
