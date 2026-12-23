@@ -8,6 +8,8 @@
  *  1. Configuration (safe default):
  *       RUN_JOBS=0  never run jobs here (e.g. a preview or a second web service)
  *       RUN_JOBS=1  always eligible
+ *       RUN_JOBS=0 with IMPORT_JOBS=1  only the catalogue jobs (product imports, category shops, price and stock
+ *                   checks): no orders, payouts, customer messages or accounts
  *       unset       eligible only on the Render service listed in JOBS_SERVICE (names or ids; default the kinan
  *                   service: "kinan", its slug "kinan-17ma" and its id), or locally
  *                   (no RENDER_SERVICE_NAME). A copy of the app under another Render name stays web-only.
@@ -26,6 +28,12 @@ function eligible(env = process.env) {
   if (!name && !id) return { ok: true, why: 'local process' };
   if ((name && owners.includes(name)) || (id && owners.includes(id))) return { ok: true, why: `Render service "${name || id}"` };
   return { ok: false, why: `Render service "${name || id}" is not the jobs owner (${owners.join(', ')})` };
+}
+
+/** Which scheduled jobs this process was asked to run: 'all', 'imports' or 'off'. */
+function mode(env = process.env) {
+  if (eligible(env).ok) return 'all';
+  return env.RUN_JOBS === '0' && env.IMPORT_JOBS === '1' ? 'imports' : 'off';
 }
 
 /**
@@ -67,4 +75,4 @@ async function run(start, { pool = null, env = process.env, retryMs = 60e3, log 
   return handle;
 }
 
-module.exports = { eligible, run, LOCK_KEY };
+module.exports = { mode, eligible, run, LOCK_KEY };

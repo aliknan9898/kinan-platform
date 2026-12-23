@@ -132,13 +132,16 @@ const K = (() => {
   ];
   // The company's details (UK Companies Act): name, number, place of registration, registered office
   const COMPANY = { name: 'KINAN COMMERCE LTD', company_number: '17613327', registered_in: 'England and Wales', address: '71-75 Shelton Street, Covent Garden, London, WC2H 9JQ, United Kingdom' };
+  // Payment logos in the footer: only methods customers can really use at checkout (Stripe decides the full list)
+  const PAY_ICONS = [['visa', 'Visa'], ['mastercard', 'Mastercard'], ['amex', 'American Express'], ['apple', 'Apple Pay'], ['google', 'Google Pay']];
+  // Footers use the short postal form; the Legal notice page keeps the full address
+  const shortAddress = (a) => String(a).replace(', Covent Garden', '').replace(/, United Kingdom$/, '');
   function footer(op) {
     const o = op && typeof op === 'object' ? { ...COMPANY, ...Object.fromEntries(Object.entries(op).filter(([, v]) => v)) } : { ...COMPANY, ...(op ? { name: op } : {}) };
-    const owner = o.name;
     const social = SOCIAL.map(([n, u, d]) => `<a href="${u}" target="_blank" rel="noopener" aria-label="Kinan on ${n}" title="${n}"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg></a>`).join('');
     return `<footer class="sitefoot"><div class="wrap"><nav class="social" aria-label="Follow Kinan">${social}</nav><nav class="appsnav" aria-label="Kinan apps"><a href="/shop">Kinan Shop</a><a href="/about/seller/">Kinan Seller</a><a href="/about/ship/">Kinan Ship</a><a href="/reels">KINAN Reels</a></nav><nav aria-label="Legal"><a href="/shop#/track">Track order</a><a href="/catalogue">Catalogue</a><a href="/">About kinan</a><a href="/terms">Terms</a><a href="/seller-terms">Seller Terms</a><a href="/shipping">Shipping</a><a href="/refunds">Returns</a><a href="/privacy">Privacy</a><a href="/legal">Legal notice</a><a href="/contact">Contact</a><button type="button" class="linkbtn" data-cookie-settings hidden>Cookie settings</button></nav>
-      <p class="paymarks" aria-label="Payments">${['Stripe', 'Apple Pay', 'Google Pay'].map((m) => `<span class="paymark" data-no-tr>${m}</span>`).join('')}</p>
-      <p>© ${new Date().getFullYear()} ${esc(owner)}. All rights reserved. Kinan is a trading name of ${esc(owner)}.</p>${o.company_number ? `<p class="small">${esc(`Registered in ${o.registered_in}, company no. ${o.company_number}. Registered office: ${o.address}.`)}</p>` : ''}</div></footer>`;
+      <p class="payicons">${PAY_ICONS.map(([f, n]) => `<img src="/assets/pay-${f}.svg" alt="${n}" width="50" height="32">`).join('')}</p>
+      <p class="small"><span>${esc(`${o.name}, registered in ${o.registered_in.replace(' and ', ' & ')} no. ${o.company_number}. Registered office: ${shortAddress(o.address)}.`)}</span></p></div></footer>`;
   }
 
   function registerSW() {

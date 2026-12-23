@@ -26,7 +26,7 @@ function footer() {
   const o = config.operator;
   return `<footer class="sitefoot"><div class="wrap">
     <nav aria-label="Legal"><a href="/terms">Terms</a><a href="/seller-terms">Seller Terms</a><a href="/privacy">Privacy</a><a href="/legal">Legal notice</a><a href="/contact">Contact us</a><a href="/shipping">Shipping and delivery</a><a href="/refunds">Returns and refunds</a>${require('./seo').analytics() ? '<a href="/shop?cookie-settings=1">Cookie settings</a>' : ''}<a href="/seller">Sell on Kinan</a></nav>
-    <p>© ${new Date().getFullYear()} ${esc(o.name)}. All rights reserved. Kinan is a trading name of ${esc(o.name)}${o.companyNumber ? `, registered in ${esc(o.registeredIn)}, company no. ${esc(o.companyNumber)}. Registered office: ${esc(o.address)}` : ''}.</p></div></footer>`;
+    <p>${esc(o.name)}${o.companyNumber ? `, registered in ${esc(o.registeredIn.replace(' and ', ' & '))} no. ${esc(o.companyNumber)}. Registered office: ${esc(o.address.replace(', Covent Garden', '').replace(/, United Kingdom$/, ''))}` : ''}.</p></div></footer>`;
 }
 
 function render(pathname) {
