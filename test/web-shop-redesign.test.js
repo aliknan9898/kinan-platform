@@ -58,10 +58,22 @@ test('order detail and public tracking show the six stages', () => {
   assert.match(orders, /K\.stages\(t\.status, t\.timeline\)/);
 });
 
-test('footer shows the brief payment marks and the cart empty state uses the brief copy', () => {
+test('footer shows the payment logos and one short legal line, without Stripe and the cart empty state uses the brief copy', () => {
   const common = read('public/assets/common.js');
-  assert.match(common, /class="paymarks"/);
-  assert.match(common, /\['Stripe', 'Apple Pay', 'Google Pay'\]\.map\(\(m\) => `<span class="paymark" data-no-tr>/);
+  const foot = common.slice(common.indexOf('function footer(op)'), common.indexOf('function registerSW'));
+  assert.match(foot, /PAY_ICONS\.map/);
+  for (const [f, alt] of [['visa', 'Visa'], ['mastercard', 'Mastercard'], ['amex', 'American Express'], ['apple', 'Apple Pay'], ['google', 'Google Pay']]) {
+    assert.ok(common.includes(`['${f}', '${alt}']`), alt);
+    assert.match(read(`public/assets/pay-${f}.svg`), /^<svg /);
+  }
+  assert.ok(!/Stripe|All rights reserved|trading name/.test(foot));
+  for (const part of ['o.name', 'o.registered_in', 'o.company_number', 'Registered office: ', 'o.address']) assert.ok(foot.includes(part), part); // UK company details stay
+  assert.ok(read('public/assets/i18n.js').includes('\\u2066$3\\u2069'), 'the address keeps its left-to-right order in Arabic');
+  for (const f of ['about.html', 'about-en.html']) { // the main site shows the same logos and short company line
+    const main = read(`public/${f}`).match(/<footer>[\s\S]*<\/footer>/)[0];
+    for (const i of ['visa', 'mastercard', 'amex', 'apple', 'google']) assert.ok(main.includes(`/assets/pay-${i}.svg`), `${f} ${i}`);
+    assert.match(main, /KINAN COMMERCE LTD[\s\S]*17613327[\s\S]*71-75 Shelton Street, London, WC2H 9JQ/);
+  }
   const cart = read('public/assets/route-cart.js');
   assert.match(cart, /Browse products now/);
   const i18n = read('public/assets/i18n.js');
