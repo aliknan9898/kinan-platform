@@ -192,7 +192,7 @@ async function checkout(buyer, { items, shipping_address, packaging = 'standard'
   }
   for (const ln of lines) if (ln.direct) { const l = db.listings.get(ln.listing_id); const s = l?.skus.find((x) => x.mp_sku_id === ln.mp_sku_id); if (l && s) { ln.supplier_ship = landed.aeShip(l, address.country_code, s); ln.unit_cost = landed.unitCost(l, s, address.country_code); } }
   const subtotal = money(lines.reduce((s, x) => s + x.price * x.qty, 0));
-  const ship = require('./shipping').quote(lines.map((l) => ({ listing_id: l.listing_id, qty: l.qty })), address.country_code || address.country);
+  const ship = await require('./shipping').checkoutQuote(lines, address);
   // EU import duty (€3 + VAT per item line from outside the EU) and AliExpress's handling fee, charged at cost
   const extraLines = lines.filter((l) => !l.route_pricing);
   const imp0 = landed.importCharges(extraLines, address.country_code);
@@ -237,6 +237,7 @@ async function checkout(buyer, { items, shipping_address, packaging = 'standard'
   }
   const order = db.orders.insert({
     buyer_id: buyer.id, lines, currency: config.currency, subtotal, shipping_fee: shipping,
+    ...(ship.carrier === 'SFC' ? { shipping_carrier: 'SFC', shipping_service: process.env.SFC_RATE_SERVICE } : {}),
     ...(disc || bundle.amount || consSaving ? { discount } : {}), ...(disc ? { coupon_code: disc.code, coupon_id: disc.coupon_id, coupon_discount: disc.discount } : {}),
     ...(bundle.amount ? { bundle_discount: bundle.amount, bundle_lines: bundle.lines } : {}),
     ...(!includedShipping && freeEu ? { free_shipping: { amount: freeEu, over: fso } } : {}),

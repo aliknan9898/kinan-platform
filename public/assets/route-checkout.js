@@ -76,7 +76,8 @@ async function checkout() {
     const code = $('#af').country_code.value; if (!code) return;
     const request = ++quoteRequest;
     quoted = false; shownTotal = null;
-    try { const q = await api('/api/shipping/quote', 'POST', { items: items.map(({ listing_id, mp_sku_id, qty }) => ({ listing_id, mp_sku_id, qty })), country_code: code });
+    try { const q = await api('/api/shipping/quote', 'POST', { items: items.map(({ listing_id, mp_sku_id, qty }) => ({ listing_id, mp_sku_id, qty })), country_code: code,
+        postal_code: $('#af').postal_code.value, state: $('#af').state.value });
       if (request !== quoteRequest || !deliverySummary.isConnected) return;
       deliverySummary.innerHTML = deliveryGroups(q, items);
       approvedPrice = q.pricing_subtotal !== undefined;
@@ -92,7 +93,7 @@ async function checkout() {
       $('#ktax').textContent = approvedPrice && !q.fee ? 'Approved import charges are included in the item price.' : q.taxes_included ? KinanLang.t('Import duty and taxes are included in the prices above — nothing more to pay on delivery.') : imp ? KinanLang.t('EU import duty and handling are included in the total above.') : KinanLang.t('Import taxes or fees may apply in your country and are not included above.');
       // DDP badge only when the server says duties and taxes are included (design v2: product, cart and checkout)
       if (!(approvedPrice && !q.fee) && q.taxes_included) $('#ktax').insertAdjacentHTML('afterbegin', `<span class="ddp" data-ddp>${esc(KinanLang.t('DDP · Duties included'))}</span> `);
-      $('#kshipnote').textContent = q.weight_kg ? KinanLang.t('If your parcel weighs less, we refund the difference to your wallet.') : '';
+      $('#kshipnote').textContent = q.weight_kg && q.carrier !== 'SFC' ? KinanLang.t('If your parcel weighs less, we refund the difference to your wallet.') : '';
       paintTotal();
     } catch {}
   };
@@ -112,6 +113,10 @@ async function checkout() {
     requote();
   };
   const addressForm = $('#af');
+  for (const field of [addressForm.postal_code, addressForm.state]) {
+    field.oninput = () => { quoteRequest++; quoted = false; shownTotal = null; };
+    field.onchange = requote;
+  }
   const loc = $('#checkout-locate');
   const applyLoc = $('#checkout-location-apply');
   const locStatus = $('#checkout-location-status');
@@ -155,7 +160,9 @@ async function checkout() {
     paintTotal();
   };
   $('#af').onsubmit = async (e) => {
-    e.preventDefault(); const { packaging = 'standard', hold, photo_inspection, ...addr } = Object.fromEntries(new FormData(e.target));
+    e.preventDefault();
+    if (!quoted) { await requote(); return; }
+    const { packaging = 'standard', hold, photo_inspection, ...addr } = Object.fromEntries(new FormData(e.target));
     // Keep it in the address book: update the chosen address, or add it when it is a new one
     const sid = $('#abook') ? $('#abook').value : Book.selectedId();
     Book.upsert({ ...Object.fromEntries(ADDR_KEYS.map((k) => [k, addr[k] ?? (Book.list().find((x) => x.id === sid) || {})[k] ?? ''])), ...(sid ? { id: sid } : {}) });
