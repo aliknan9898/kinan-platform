@@ -94,7 +94,7 @@ test('about pages list the six marketplace stages', () => {
   }
 });
 
-test('each app has its own page in its own colours, with its download at the top except on the Shop page', () => {
+test('each app has its own page in its own colours, with its download at the top', () => {
   const pages = [['about.html', null, '#064534', '/download'], ['about-seller.html', 'seller-theme', '#48278C', '/download/seller'],
     ['about-ship.html', 'ship-theme', '#10264D', '/download/ship'], ['about-admin.html', 'admin-theme', '#172923', '/download/admin'],
     ['about-reels.html', 'reels-theme', '#07131F', '/download/reels']];
@@ -104,11 +104,7 @@ test('each app has its own page in its own colours, with its download at the top
       if (theme) assert.match(html, new RegExp(`<body class="${theme}">`), file);
       assert.match(html, new RegExp(`name="theme-color" content="${color}"`), file);
       const header = html.match(/<header[\s\S]*?<\/header>/)[0];
-      // Owner decision (23 Dec 2026): no Download button at the top of Kinan Shop; the footer link stays
-      if (f === 'about.html') {
-        assert.ok(!header.includes('/download'), `${file}: no Download at the top`);
-        assert.ok(html.includes('href="https://kinan.shop/download"'), `${file}: Download stays in the footer`);
-      } else assert.ok(header.includes(`class="locale header-download" href="https://kinan.shop${dl}"`), `${file}: Download at the top`);
+      assert.ok(header.includes(`class="locale header-download" href="https://kinan.shop${dl}"`), `${file}: Download at the top`);
     }
   }
   for (const f of ['about-admin.html', 'about-admin-en.html']) assert.match(read(`public/${f}`), /<meta name="robots" content="noindex">/, 'the team page stays out of search');
@@ -118,5 +114,13 @@ test('each app has its own page in its own colours, with its download at the top
   const admin = read('public/about-admin.html');
   assert.match(admin, /class="level none">لا وصول</, '"No access" uses the neutral grey level');
   assert.match(read('public/assets/about-kinan.css'), /\.level\.none\{background:#e4e9e6;color:#46544f\}/);
+  const css = read('public/assets/kinan.css');
+  assert.match(css, /@media \(display-mode:standalone\)\{\.dlbtn\{display:none!important\}\}/, 'no Download inside the installed app');
+  // The introduction opens inside the app too (shop footer link): the website keeps Download, the app hides it
+  const about = read('public/assets/about-kinan.css');
+  const button = '.header-download[href="https://kinan.shop/download"]{display:none}';
+  assert.ok(about.includes(`@media(display-mode:standalone){${button}}`), 'installed app');
+  assert.ok(about.includes(`html.in-app ${button}`), 'native and iPhone home-screen app');
+  for (const f of ['about-kinan-language.js', 'common.js']) assert.match(read(`public/assets/${f}`), /navigator\.standalone === true\)+ document\.documentElement\??\.classList\?\.add\('in-app'\)/, f);
   assert.match(read('src/seo.js'), /\['\/about\/ship\/', 'monthly'/);
 });
