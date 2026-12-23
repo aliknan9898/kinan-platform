@@ -263,11 +263,20 @@ function orderHero(o) {
   const truck = '<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 16V7a2 2 0 0 1 2-2h9v12H8m5-9h4l5 5v4h-3m-4 0h-2"/><circle cx="6" cy="17" r="2"/><circle cx="17" cy="17" r="2"/></svg>';
   const moving = !['delivered', 'cancelled', 'refunded'].includes(o.status);
   const stages = moving ? K.stages(o.status, o.timeline).replace(/(<li class="on now"[^>]*><i aria-hidden="true">)✓(<\/i>)/, `$1${truck}$2`) : K.stages(o.status, o.timeline);
+  // Phones get one slim bar with the current step; the full list with dates opens on demand. Wider screens always show the list.
+  const list = stages ? K.stageStates(o.status, o.timeline) : [];
+  const step = list.findIndex((s) => s.current);
+  const name = (s) => esc(KinanLang.lang === 'ar' ? s.ar : s.en);
+  // the title already says "Delivered", so a finished order shows its date here instead of repeating the step
+  const arrived = o.status === 'delivered' && list.length ? list[list.length - 1].at : null;
+  const bar = step >= 0 ? `<button type="button" class="ordbar" aria-expanded="false" aria-controls="ordstages" data-no-tr>
+      <span class="ordbar-segs" aria-hidden="true">${list.map((s) => `<i class="${s.reached ? 'on' : ''}${s.current && moving ? ' now' : ''}"></i>`).join('')}</span>
+      <span class="ordbar-txt"><b>${arrived ? esc(heroDay(arrived)) : name(list[step])}</b><span class="ordbar-more">${t('Order progress')} <bdi dir="ltr">${step + 1}/${list.length}</bdi> <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></span></span></button>` : '';
   return `<section class="ordhero ${mood}" aria-labelledby="ordherot">
     <div class="ordhero-top"><span class="ordhero-ic" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${HERO_ICON[mood]}</svg></span>
       <div class="ordhero-txt"><h2 id="ordherot">${t(title)}</h2>${text ? `<p>${t(text)}</p>` : ''}${eta ? `<p class="ordhero-eta">${eta}</p>` : ''}</div>
       ${o.status === 'pending_payment' ? `<a class="btn" href="#/pay/${esc(o.id)}">${t('Pay now')}</a>` : ''}</div>
-    ${stages ? `<div class="ordhero-stg">${stages}</div>` : ''}
+    ${stages ? `${bar}<div class="ordhero-stg" id="ordstages">${stages}</div>` : ''}
   </section>`;
 }
 
@@ -281,20 +290,27 @@ async function orderDetail(id) {
   const t = (label) => esc(KinanLang.t(label));
   const parcels = [...new Set([o.tracking?.number, ...(o.direct || []).flatMap((delivery) => delivery.tracking.map((tracking) => tracking.number))].filter(Boolean))];
   const canReport = !ended && o.status !== 'pending_payment';
-  const reportButton = (number) => canReport && number
+  const reportButton = (number) => canReport && number && parcels.length > 1 // one parcel: the button under “Need help?” is enough
     ? `<button type="button" class="btn sm ghost" data-report-parcel="${esc(number)}">${t('Report a delivery problem')}</button>`
     : '';
   const count = o.lines.reduce((n, l) => n + (Number(l.qty) || 0), 0);
-  const [label, cls] = ORDER_STATUS[o.status] || [o.status_label, ''];
   const ref = o.id.slice(-8).toUpperCase();
-  $('#view').innerHTML = `<div class="pagehead ordhead"><div><a class="back" href="#/orders">${ICONS.back} ${t('Orders')}</a><h1>${t('Order')} <bdi dir="ltr">${esc(ref)}</bdi> ${pill(KinanLang.t(label), cls)}</h1>
+  // Reading order: status, anything that needs the customer, then the parcel or the items (whichever matters now), then the rest
+  const single = o.all_direct && (o.direct || []).length === 1;
+  const parcelHtml = `${(o.direct || []).map((d) => `<div class="panel stack"><div class="row between"><h3>${o.all_direct ? 'Delivery' : 'Separate parcel'}</h3>${single ? '' : pill(d.label, ['AE_SHIPPED', 'AE_DELIVERED'].includes(d.status) ? 'ok' : 'warn')}</div>
+        ${single ? '' : `<div class="muted small">${d.items.map(esc).join(' · ')}</div>`}
+        ${(d.tracking.length ? d.tracking : [{}]).map((x, i) => parcelCard({ ...x, track: i === 0 ? d.track : null, to: a?.city, extra: reportButton(x.number) })).join('')}</div>`).join('')}
+      ${o.tracking ? `<div class="panel stack"><div class="row between"><h3>Tracking</h3><span class="muted small">Shipped ${date(o.tracking.shipped_at)}</span></div>${parcelCard({ ...o.tracking, days: o.shipping_days, from: KinanLang.t('Our warehouse'), to: a?.city, extra: reportButton(o.tracking.number) })}</div>` : ''}`;
+  const itemsHtml = `<section class="panel ordbox ordcol-items" aria-labelledby="orditems"><h3 id="orditems">${t('Items')} <span class="muted">(${count})</span></h3>
+        <div class="orditems">${o.lines.map((l) => { const v = variantLabel(l.props, ''); return `<div class="line">${l.image ? `${K.img(l.image, 120, 'alt=""')}` : '<div class="thumb"></div>'}<div><a href="#/p/${esc(l.listing_id)}" class="ordtitle" dir="auto">${esc(l.title)}</a><div class="muted small">${v ? `<span dir="auto">${esc(v)}</span> · ` : ''}${t('Qty')} <span class="num">${l.qty}</span>${l.qty > 1 ? ` × <span class="num">${money(l.price, o.currency)}</span>` : ''}</div></div><b class="num">${money(l.price * l.qty, o.currency)}</b></div>`; }).join('')}</div>
+      <div class="sum ordsum"><div><span>Subtotal</span><span>${money(o.subtotal, o.currency)}</span></div><div><span>Shipping</span><span>${money(o.shipping_fee, o.currency)}</span></div>${o.discount ? `<div><span>Discount${o.coupon_code ? ` <code>${esc(o.coupon_code)}</code>` : ''}</span><span class="amt pos">−${money(o.discount, o.currency)}</span></div>` : ''}${o.packaging_fee ? `<div><span>Extra protection</span><span>${money(o.packaging_fee, o.currency)}</span></div>` : ''}${o.packaging === 'no_boxes' ? '<div class="muted small">Product boxes removed to save weight</div>' : ''}<div class="total"><span>Total</span><span>${money(o.total, o.currency)}</span></div>${o.payment?.provider === 'wallet' ? '<div class="muted small">Paid from your Kinan wallet</div>' : ''}</div>
+      </section>`;
+  const reviewHtml = o.status === 'delivered' ? '<div class="panel stack" id="revbox"></div>' : '';
+  $('#view').innerHTML = `<div class="pagehead ordhead"><div><a class="back" href="#/orders">${ICONS.back} ${t('Orders')}</a><h1>${t('Order')} <bdi dir="ltr">${esc(ref)}</bdi></h1>
       <p class="muted">${t('Placed')} ${date(o.created_at)} · ${count} ${t(count === 1 ? 'item' : 'items')} · <b class="num">${money(o.total, o.currency)}</b></p></div></div>
     ${orderHero(o)}
-    <div class="stack-lg ordmain">
-      <div id="ordpush"></div>
-      ${(o.direct || []).map((d) => `<div class="panel stack"><div class="row between"><h3>${o.all_direct ? 'Delivery' : 'Separate parcel'}</h3>${pill(d.label, ['AE_SHIPPED', 'AE_DELIVERED'].includes(d.status) ? 'ok' : 'warn')}</div>
-        <div class="muted small">${d.items.map(esc).join(' · ')}</div>
-        ${(d.tracking.length ? d.tracking : [{}]).map((x, i) => parcelCard({ ...x, track: i === 0 ? d.track : null, to: a?.city, extra: reportButton(x.number) })).join('')}</div>`).join('')}
+    <div class="ordcols">
+      <div class="ordcol ordcol-main">
       ${o.hold && !ended ? `<div class="panel stack"><div class="row between"><h3>Stored in our warehouse</h3>${pill('Stored', 'warn')}</div><p class="muted small">We keep it${o.hold_until ? ` free until ${date(o.hold_until, false)}` : ''} and ship it in one box with your other stored orders.</p><button class="btn" id="shipnow">Ship my stored orders now</button></div>` : ''}
       ${o.qc.requested && !o.qc.photos && !['cancelled', 'refunded'].includes(o.status) ? '<p class="panel muted">Photo inspection requested. We’ll notify you when the photos are ready.</p>' : ''}
       ${o.qc.photos ? `<div class="panel stack"><div class="row between"><h3>Photos from our warehouse</h3>${o.qc.review === 'approved' ? pill('You approved', 'ok') : o.qc.review === 'problem' ? pill('Problem reported', 'bad') : o.qc.review === 'resolved' ? pill('Resolved', 'ok') : pill('Please check', 'warn')}</div>
@@ -303,14 +319,10 @@ async function orderDetail(id) {
         ${o.qc.review === 'problem' ? `<p class="small">Thanks — Kinan support will contact you before we ship.${o.qc.note ? ` <span class="muted">“${esc(o.qc.note)}”</span>` : ''}</p>` : ''}</div>` : ''}
       ${o.shipping_due ? `<div class="panel row between warn"><span>Your parcel weighed more than estimated. Extra shipping: <b>${money(o.shipping_due, o.currency)}</b></span><button class="btn sm" id="paydue">Pay from wallet</button></div>` : ''}
       ${o.shipping_settled?.result === 'credited' ? `<div class="panel flat small">Your parcel weighed ${o.shipping_settled.actual_weight_kg} kg, less than estimated — we added ${money(-o.shipping_settled.diff, o.currency)} to your <a href="#/wallet">wallet</a>.</div>` : ''}
-      ${o.tracking ? `<div class="panel stack"><div class="row between"><h3>Tracking</h3><span class="muted small">Shipped ${date(o.tracking.shipped_at)}</span></div>${parcelCard({ ...o.tracking, days: o.shipping_days, from: KinanLang.t('Our warehouse'), to: a?.city, extra: reportButton(o.tracking.number) })}</div>` : ''}
-    </div>
-      ${(() => { const per = cfg?.points?.per_unit || 0; const pts = Math.floor(Math.max(0, (o.subtotal || 0) - (o.discount || 0)) * per); if (!per || !pts || ['pending_payment', 'cancelled', 'refunded'].includes(o.status)) return ''; return o.status === 'delivered' ? `<div class="ordpts" role="status"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 4h8v5a4 4 0 0 1-8 0zM8 6H5a3 3 0 0 0 3 4M16 6h3a3 3 0 0 1-3 4M12 13v4M8.5 20h7"/></svg><span>${KinanLang.t('This order earned you')} <b>${pts.toLocaleString()}</b> ${KinanLang.t('Kinan points')}</span><a class="btn sm ghost" href="#/points">${KinanLang.t('Your points')}</a></div>` : `<div class="ordpts" role="status"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 4h8v5a4 4 0 0 1-8 0zM8 6H5a3 3 0 0 0 3 4M16 6h3a3 3 0 0 1-3 4M12 13v4M8.5 20h7"/></svg><span>${KinanLang.t('You will earn')} <b>${pts.toLocaleString()}</b> ${KinanLang.t('Kinan points when this order is delivered')}</span></div>`; })()}
-    <div class="ordcols">
-      <div class="stack ordcol">
-      <section class="panel stack small ordaddr"><h3 class="ordh"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 10.5 12 4l8.5 6.5V20h-17z"/><path d="M9.5 20v-5h5v5"/></svg>${t('Delivery address')}</h3><address dir="auto">${esc(a.name)}<br>${esc(a.line1)}${a.line2 ? `, ${esc(a.line2)}` : ''}<br>${esc(a.city)} ${esc(a.postal_code)}<br>${esc(a.country)}<br><bdi dir="ltr">${esc(a.phone)}</bdi></address></section>
+      ${o.status === 'shipped' ? parcelHtml + itemsHtml : itemsHtml + reviewHtml + parcelHtml}
       </div>
-      <div class="stack ordcol">
+      <div class="ordcol ordcol-side">
+      <section class="panel stack small ordaddr"><h3 class="ordh"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 10.5 12 4l8.5 6.5V20h-17z"/><path d="M9.5 20v-5h5v5"/></svg>${t('Delivery address')}</h3><address dir="auto">${esc(a.name)}<br>${esc(a.line1)}${a.line2 ? `, ${esc(a.line2)}` : ''}<br>${esc(a.city)} ${esc(a.postal_code)}<br>${esc(a.country)}<br><bdi dir="ltr">${esc(a.phone)}</bdi></address></section>
       <section class="panel stack ordhelp"><h3>${t('Need help?')}</h3>
       ${o.status !== 'pending_payment' ? `<a class="btn ghost block ordbtn-ok" href="/invoice/${esc(o.id)}.pdf" target="_blank" rel="noopener">${t('Invoice (PDF)')}</a>` : ''}
       ${cfg.whatsapp ? `<a class="btn ghost block" href="https://wa.me/${esc(cfg.whatsapp)}?text=${encodeURIComponent(`Hello Kinan, about my order ${o.id.slice(-8).toUpperCase()}: `)}" target="_blank" rel="noopener">${WA} Help on WhatsApp</a>` : ''}
@@ -326,16 +338,15 @@ async function orderDetail(id) {
         </form></details>` : ''}
       </section>
       ${o.status !== 'pending_payment' ? '<div class="panel stack" id="msgbox"></div>' : ''}
-      ${['pending_payment', 'paid'].includes(o.status) ? `<button class="btn danger ghost block" id="cancel">${t('Cancel order')}</button>` : ''}
-      ${o.status === 'delivered' ? '<div class="panel stack" id="revbox"></div>' : ''}
       ${returnsBox(o)}
+      ${(() => { const per = cfg?.points?.per_unit || 0; const pts = Math.floor(Math.max(0, (o.subtotal || 0) - (o.discount || 0)) * per); if (!per || !pts || ['pending_payment', 'cancelled', 'refunded'].includes(o.status)) return ''; return o.status === 'delivered' ? `<div class="ordpts" role="status"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 4h8v5a4 4 0 0 1-8 0zM8 6H5a3 3 0 0 0 3 4M16 6h3a3 3 0 0 1-3 4M12 13v4M8.5 20h7"/></svg><span>${KinanLang.t('This order earned you')} <b>${pts.toLocaleString()}</b> ${KinanLang.t('Kinan points')}</span><a class="btn sm ghost" href="#/points">${KinanLang.t('Your points')}</a></div>` : `<div class="ordpts" role="status"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 4h8v5a4 4 0 0 1-8 0zM8 6H5a3 3 0 0 0 3 4M16 6h3a3 3 0 0 1-3 4M12 13v4M8.5 20h7"/></svg><span>${KinanLang.t('You will earn')} <b>${pts.toLocaleString()}</b> ${KinanLang.t('Kinan points when this order is delivered')}</span></div>`; })()}
+      <div id="ordpush"></div>
+      ${['pending_payment', 'paid'].includes(o.status) ? `<button class="btn danger ghost block" id="cancel">${t('Cancel order')}</button>` : ''}
       <div class="error" id="oe"></div>
       </div>
-      <section class="panel ordbox ordcol-items" aria-labelledby="orditems"><h3 id="orditems">${t('Items')} <span class="muted">(${count})</span></h3>
-        <div class="orditems">${o.lines.map((l) => { const v = variantLabel(l.props, ''); return `<div class="line">${l.image ? `${K.img(l.image, 120, 'alt=""')}` : '<div class="thumb"></div>'}<div><a href="#/p/${esc(l.listing_id)}" class="ordtitle" dir="auto">${esc(l.title)}</a><div class="muted small">${v ? `<span dir="auto">${esc(v)}</span> · ` : ''}${t('Qty')} <span class="num">${l.qty}</span>${l.qty > 1 ? ` × <span class="num">${money(l.price, o.currency)}</span>` : ''}</div></div><b class="num">${money(l.price * l.qty, o.currency)}</b></div>`; }).join('')}</div>
-      <div class="sum ordsum"><div><span>Subtotal</span><span>${money(o.subtotal, o.currency)}</span></div><div><span>Shipping</span><span>${money(o.shipping_fee, o.currency)}</span></div>${o.discount ? `<div><span>Discount${o.coupon_code ? ` <code>${esc(o.coupon_code)}</code>` : ''}</span><span class="amt pos">−${money(o.discount, o.currency)}</span></div>` : ''}${o.packaging_fee ? `<div><span>Extra protection</span><span>${money(o.packaging_fee, o.currency)}</span></div>` : ''}${o.packaging === 'no_boxes' ? '<div class="muted small">Product boxes removed to save weight</div>' : ''}<div class="total"><span>Total</span><span>${money(o.total, o.currency)}</span></div>${o.payment?.provider === 'wallet' ? '<div class="muted small">Paid from your Kinan wallet</div>' : ''}</div>
-      </section>
     </div>`;
+  const bar = $('.ordbar');
+  if (bar) bar.onclick = () => { const open = bar.closest('.ordhero').classList.toggle('open'); bar.setAttribute('aria-expanded', String(open)); };
   wireReturn(o);
   const paintMsgs = async () => {
     const box = $('#msgbox'); if (!box) return;
