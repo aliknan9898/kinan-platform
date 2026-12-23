@@ -117,6 +117,12 @@
   // ---------- the viewer's taste: guests keep it on this device (the server stores nothing for them) ----------
   const WEIGHTS = { purchase: 12, add_to_cart: 6, save: 4.5, open_product_sheet: 4, share: 3.5, like: 3, watch_complete: 2.5, replay: 2, fast_skip: -1.5, not_interested: -8 };
   const guest = () => ({ personalized: true, interests: [], cats: {}, not_interested: [], liked: [], ...store.get('kinan_reels_sig', {}) });
+  // Sent with each feed request. The server reads at most 6000 characters of it and ignores a longer one completely, so
+  // only what the feed uses goes along: no likes, and the latest 150 "not interested".
+  function guestForFeed() {
+    const { personalized, interests, cats, not_interested: no } = guest();
+    return { personalized, interests, cats, not_interested: no.slice(-150) };
+  }
   function guestApply(type, product) {
     const g = guest(); const now = Date.now(); const w = WEIGHTS[type];
     if (w && g.personalized !== false && product?.category) {
@@ -161,7 +167,7 @@
       const q = new URLSearchParams({ seen: [...(query ? [] : seen()), ...items.map((x) => x.product.id)].slice(-400).join(','), seed: String(seed), limit: '8' });
       if (query) q.set('q', query);
       if (mode === 'deals') q.set('deals', '1');
-      if (!me) q.set('sig', JSON.stringify(guest()));
+      if (!me) q.set('sig', JSON.stringify(guestForFeed()));
       if (startId && !started) q.set('start', startId);
       const cc = country(); if (cc) q.set('country', cc);
       const out = await api('/api/reels/feed?' + q);
