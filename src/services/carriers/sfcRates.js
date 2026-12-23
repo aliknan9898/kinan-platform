@@ -6,19 +6,25 @@
 const endpoint = 'https://www.sfcservice.com/ishipsvc/http-api';
 const pending = new Map();
 
-async function getRate(info, env, send) {
+async function request(apiName, fields, env, send) {
+  if (!['getRates', 'getShipTypes'].includes(apiName)) throw new Error('Unsupported operation');
   const HeaderRequest = { appKey: env.SFC_APP_KEY, token: env.SFC_API_TOKEN, userId: env.SFC_CUSTOMER_CODE };
-  const body = new URLSearchParams({ apiName: 'getRates', parameter: JSON.stringify({ HeaderRequest, ratesRequestInfo: info }) });
+  const body = new URLSearchParams({ apiName, parameter: JSON.stringify({ HeaderRequest, ...fields }) });
   const response = await send(endpoint, { method: 'POST', body, redirect: 'error', signal: AbortSignal.timeout(3500) });
   if (!response.ok) return null;
-  const data = await response.json();
+  return response.json();
+}
+
+async function getRate(info, env, send) {
+  const data = await request('getRates', { ratesRequestInfo: info }, env, send);
+  if (!data) return null;
   if (!Array.isArray(data?.rates) || (data.ask && data.ask !== 'Success')) return null;
   return data.rates.find(r => r?.shiptypecode === env.SFC_RATE_SERVICE &&
     ['CNY', 'RMB'].includes(r.currency) && /^\d+(\.\d+)?$/.test(String(r.totalfee)) &&
     Number(r.totalfee) > 0 && Number.isFinite(Number(r.totalfee)));
 }
 
-async function liveQuote(items, address, fallback, { env, lookup, cnyRate, send = fetch }) {
+async function rateWarehouse(items, address, fallback, { env, lookup, cnyRate, send = fetch }) {
   const cc = fallback.country_code;
   if (env.SFC_RATES_ENABLED !== 'true' || !env.SFC_RATE_SERVICE || !env.SFC_APP_KEY ||
       !env.SFC_API_TOKEN || !env.SFC_CUSTOMER_CODE || !/^[A-Z]{2}$/.test(cc) ||
@@ -64,4 +70,13 @@ async function liveQuote(items, address, fallback, { env, lookup, cnyRate, send 
     return fallback;
   }
 }
-module.exports = { liveQuote };
+// Per-process counters. No address, order, credential or price is retained.
+const counts = { live: 0, fallback: 0 };
+async function liveQuote(items, address, fallback, options) {
+  const quote = await rateWarehouse(items, address, fallback, options);
+  if (fallback.mode === 'weight' && fallback.fee > 0) {
+    counts[quote.carrier === 'SFC' ? 'live' : 'fallback']++;
+  }
+  return quote;
+}
+module.exports = { liveQuote, getRate, request, usage: () => ({ ...counts }) };
