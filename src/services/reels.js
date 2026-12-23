@@ -203,6 +203,11 @@ function resetPrefs(user) {
   return prefsView(user);
 }
 
+/** The account was deleted: its interests, learned taste, likes and "not interested" go with it. */
+function forgetUser(userId) {
+  for (const p of db.reel_prefs.all((x) => x.user_id === userId)) db.reel_prefs.remove(p.id);
+}
+
 // ---------- the feed ----------
 
 /** A small, fast, seedable random number generator, so one request's choices are consistent. */
@@ -374,4 +379,4 @@ function hide(id) {
 }
 function show(id) { const cfg = settings(); saveSettings({ hidden: (cfg.hidden || []).filter((x) => x !== id) }); return adminView(); }
 
-module.exports = { WEIGHTS, countsOf, matching, feed, config, record, syncGuest, prefsView, setPrefs, resetPrefs, adminView, setEnabled, hide, show, cleanSignals, applyEvent, reelable };
+module.exports = { forgetUser, WEIGHTS, countsOf, matching, feed, config, record, syncGuest, prefsView, setPrefs, resetPrefs, adminView, setEnabled, hide, show, cleanSignals, applyEvent, reelable };

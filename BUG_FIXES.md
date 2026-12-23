@@ -12,3 +12,4 @@
 | Shop shell check failed | It looked for the tracking link's old address | `/shop#/track` | `scripts/shop-shell-check.js` |
 | `.env.example` lacked 157 settings the server reads | Added without documentation | Listed, commented out, no values | `test/storefront.test.js` |
 | `scripts/apps.sh check` could print `ok` for a package whose analysis or tests failed | bash ignores `set -e` inside an `if` | Steps joined by `&&`; every app checked again | a broken import now gives `FAIL` |
+| Deleting an account left Reels interests and likes, and the first name on product questions | `deleteAccount` did not know these collections | `reels.forgetUser`; questions show “Kinan customer” | `test/mobile-api.test.js` |

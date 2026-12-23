@@ -101,7 +101,7 @@ function deletionCheck(user) {
   const open = db.orders.all((o) => o.buyer_id === u.id && OPEN.includes(o.status)).map((o) => o.id);
   const returns = db.returns.all((r) => r.buyer_id === u.id && ['requested', 'approved'].includes(r.status)).length;
   const balance = require('./shop').walletOf(u.id).balance;
-  return { open_orders: open, open_returns: returns, wallet_balance: balance, needs_password: Boolean(u.pass), can_delete: !open.length && !returns };
+  return { open_orders: open, open_returns: returns, wallet_balance: balance, currency: require('../config').config.currency.toUpperCase(), needs_password: Boolean(u.pass), can_delete: !open.length && !returns };
 }
 
 /**
@@ -140,8 +140,10 @@ async function deleteAccount(user, b = {}, currentToken) {
   for (const x of db.devices.all((s) => s.user_id === u.id)) db.devices.remove(x.id);
   for (const x of db.wishlist.all((w) => w.user_id === u.id)) db.wishlist.remove(x.id);
   require('./follows').forgetUser(u.id);
+  require('./reels').forgetUser(u.id);
   if (db.carts.get(`crt_${u.id}`)) db.carts.remove(`crt_${u.id}`);
   for (const r of db.reviews.all((x) => x.user_id === u.id)) db.reviews.update(r.id, { name: 'Kinan customer' });
+  for (const q of db.questions.all((x) => x.user_id === u.id)) db.questions.update(q.id, { name: 'Kinan customer' });
 
   auth.unlinkApps(u.id);
   db.users.update(u.id, (x) => ({

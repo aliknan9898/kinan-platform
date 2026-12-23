@@ -94,7 +94,7 @@ total) and `parcels`. A parcel that crosses a value threshold adds the differenc
 | POST | `/api/auth/phone/verify` | public | Now also returns `token` (Bearer for the apps) |
 | PATCH | `/api/buyer/profile` | buyer | `{name?, lang?: en\|ar\|fr\|de\|it\|es}` |
 | POST | `/api/buyer/password` | buyer | `{current, password}` — signs out every other session |
-| GET | `/api/buyer/account/delete` | buyer | `{open_orders[], open_returns, wallet_balance, needs_password, can_delete}` |
+| GET | `/api/buyer/account/delete` | buyer | `{open_orders[], open_returns, wallet_balance, currency, needs_password, can_delete}` |
 | POST | `/api/buyer/account/delete` | buyer | `{confirm:"DELETE", password?, forfeit_wallet?}`. No password on the account → the session must be < 15 min old. Errors carry `code`: `bad_password`, `reauth`, `open_orders`, `open_returns`, `wallet_balance`. Orders and invoices are kept, personal data removed |
 | GET | `/api/buyer/cart` | buyer | `{items[], changed_at}` — the cart saved with `PUT /api/buyer/cart` |
 | POST | `/api/push/devices` | signed in | `{token: "ExponentPushToken[…]", platform: ios\|android, app_version?}` |
