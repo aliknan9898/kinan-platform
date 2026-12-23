@@ -67,12 +67,11 @@ function deliver(id, { intent_id } = {}) {
   try {
     mailer.send({
       to: g.to_email, key: `gc:${g.id}`, kind: 'order', subject: `${g.from_name || 'Someone'} sent you a ${face} Kinan gift card 🎁`,
-      title: `${face} to spend at Kinan`, highlight: code,
-      lines: [g.to_name ? `Hi ${g.to_name},` : 'Hi,', `${g.from_name || 'Someone'} sent you a Kinan gift card worth ${face}.`, ...(g.message ? [`“${g.message}”`] : []), 'Add it to your Kinan wallet with the code above, then use it on any order. It does not expire.'],
-      button: { text: 'Add to my wallet', url: `${config.publicBaseUrl}/#/giftcards/${code}` }
+      title: `${face} to spend at Kinan`, highlight: { label: `Your ${face} gift card code`, value: code, copy: { text: 'Add to my wallet', url: `${config.publicBaseUrl}/#/giftcards/${code}` } },
+      lines: [g.to_name ? `Hi ${g.to_name},` : 'Hi,', `${g.from_name || 'Someone'} sent you a Kinan gift card worth ${face}.`, ...(g.message ? [`“${g.message}”`] : []), 'Add it to your Kinan wallet with the code above, then use it on any order. It does not expire.']
     });
     const buyer = db.users.get(g.buyer_id);
-    if (buyer?.email) mailer.send({ to: buyer.email, key: `gcr:${g.id}`, kind: 'order', subject: `Your ${face} Kinan gift card was sent`, title: 'Gift card sent', lines: [`We emailed a ${face} Kinan gift card to ${g.to_email}.`, `Code: ${code}`] });
+    if (buyer?.email) mailer.send({ to: buyer.email, key: `gcr:${g.id}`, kind: 'order', subject: `Your ${face} Kinan gift card was sent`, title: 'Gift card sent', highlight: { label: 'Gift card code', value: code, card: true }, lines: [`We emailed a ${face} Kinan gift card to ${g.to_email}.`] });
   } catch (e) { console.warn('[giftcards] email:', e.message); }
   try { require('../push').telegram(`🎁 Gift card sold: ${face} (to ${g.to_email.replace(/(^.).*(@.*$)/, '$1…$2')})`); } catch { /* optional */ }
   return out;

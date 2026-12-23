@@ -31,7 +31,7 @@ const esc = (v) => String(v ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '
 /**
  * Branded layout with the Kinan logo. `lines` are plain-text paragraphs; `button` is { text, url }.
  * `ar` = { title, lines, button } adds an Arabic version (shown first, right-to-left) above the English one.
- * `highlight` = { label, value } shows a boxed code (e.g. a discount code). `copy` = { text, url } adds a button to a page that copies it (an email cannot). `app` (a key of BRANDS) picks the logo, its label and the colours.
+ * `highlight` = { label, value } shows a boxed code (e.g. a discount code). `copy` = { text, url } adds a button to a page that copies it (an email cannot). With `copy` or `card: true` it is a code to use, in its own card above the message. `app` (a key of BRANDS) picks the logo, its label and the colours.
  */
 /** Each platform's approved logo (design/tokens: logoMapping). The partner API has no logo of its own: like its pages, it uses the main one. */
 const GREEN = { accent: '#036747', soft: '#e8f3ec' };
@@ -54,18 +54,21 @@ function productRows(products, rtl) {
   }).join('');
   return `<table role="presentation" cellpadding="0" cellspacing="0" width="100%" style="margin:12px 0 4px">${rows}</table>`;
 }
-/** A code to copy, first in the email: each character in its own tile (no spaces between them, so it is still copied whole), then the button. */
-function copyBox({ label, value, copy }, rtl) {
-  const tiles = [...String(value)].map((c) => `<span style="display:inline-block;width:18px;margin:0 1px 4px;padding:6px 0;border-radius:5px;background:#fff;text-align:center;font-size:18px;line-height:1.2;font-weight:700;color:#141b3a">${esc(c)}</span>`).join('');
-  return `<div style="margin:14px 0;padding:18px 14px;border-radius:16px;background:#eef8f5;text-align:${rtl ? 'right' : 'left'}"><div style="font-size:15px;font-weight:700;color:#141b3a;margin:0 2px 14px">${esc(label)}</div>
-    <div dir="ltr" style="text-align:${rtl ? 'right' : 'left'};-webkit-user-select:all;user-select:all">${tiles}</div>
-    <a href="${esc(copy.url)}" style="display:inline-block;margin:12px 2px 0;background:#0e7c66;color:#fff;text-decoration:none;font-weight:700;padding:12px 26px;border-radius:999px;font-size:15px">${esc(copy.text)}</a></div>`;
-}
 /**
- * A one-time code, alone on its line near the top, in ONE tag: a tag per digit would stop Gmail from recognising it.
- * Gmail finds such codes by itself and may show "Code requested" with "Copy code"; there is no registration or markup for it.
+ * A code the reader uses, in a card of its own above the message (every email with a code): what it is, the code, the button.
+ * A discount or gift code has a tile per character, without spaces between them, so it is still copied whole.
+ * A one-time code is in ONE tag: a tag per digit could stop Gmail from recognising it. Gmail finds such codes by itself and
+ * may draw its own "Code requested" card with "Copy code"; there is no registration or markup for it.
  */
-const oneTimeCode = (value) => `<div dir="ltr" style="margin:16px 0;padding:16px;border-radius:12px;background:#eef8f5;text-align:center;font-size:32px;line-height:1.2;font-weight:800;letter-spacing:6px;color:#141b3a">${esc(value)}</div>`;
+function codeCard({ highlight, otp }, rtl) {
+  const start = rtl ? 'right' : 'left'; const { label, value, copy } = otp ? { label: otp.label, value: otp.code } : highlight;
+  const code = otp ? `<div dir="ltr" style="display:inline-block;padding:10px 12px 10px 18px;border-radius:10px;background:#fff;font-size:32px;line-height:1.2;font-weight:800;letter-spacing:6px;color:#141b3a;-webkit-user-select:all;user-select:all">${esc(value)}</div>`
+    : `<div dir="ltr" style="text-align:${start};-webkit-user-select:all;user-select:all">${[...String(value)].map((c) => `<span style="display:inline-block;width:18px;margin:0 1px 4px;padding:6px 0;border-radius:5px;background:#fff;text-align:center;font-size:18px;line-height:1.2;font-weight:700;color:#141b3a">${esc(c)}</span>`).join('')}</div>`;
+  return `<div dir="${rtl ? 'rtl' : 'ltr'}" style="margin:0 0 22px;padding:20px 18px;border:1px solid #e1e5ee;border-radius:16px;background:#eef8f5;text-align:${start}"><div style="font-size:15px;line-height:1.6;font-weight:700;color:#141b3a;margin:0 2px 14px">${esc(label)}</div>
+    ${code}
+    ${copy ? `<div><a href="${esc(copy.url)}" style="display:inline-block;margin:12px 2px 0;background:#0e7c66;color:#fff;text-decoration:none;font-weight:700;padding:12px 26px;border-radius:999px;font-size:15px">${esc(copy.text)}</a></div>` : ''}</div>`;
+}
+const hasCodeCard = ({ highlight, otp }) => Boolean(otp || highlight?.copy || highlight?.card);
 /** A boxed value to read, below the text. */
 const codeBox = (highlight) => `<div style="margin:14px 0;padding:14px;border:2px dashed #0e7c66;border-radius:12px;background:#eef8f5;text-align:center"><div style="font-size:12px;color:#4b5573;margin-bottom:4px">${esc(highlight.label)}</div><div style="font-size:24px;font-weight:800;letter-spacing:2px;color:#0e7c66;-webkit-user-select:all;user-select:all">${esc(highlight.value)}</div></div>`;
 /**
@@ -87,14 +90,14 @@ function cardBlock({ items = [], count, status, facts = [], buttons = [] }, rtl)
     ${facts.map(([label, value]) => `<div style="margin:0 0 10px;font-size:14px;line-height:1.5;color:#2b3355"><b>${esc(label)}</b><br><bdi>${esc(value)}</bdi></div>`).join('')}
     <div style="margin-top:14px">${buttons.map((b, i) => `<a href="${esc(b.url)}" style="display:inline-block;margin:0 0 6px;margin-${end}:8px;${i ? 'background:#fff;color:#0e7c66' : 'background:#0e7c66;color:#fff'};border:1px solid #0e7c66;text-decoration:none;font-weight:700;padding:11px 20px;border-radius:999px;font-size:15px">${esc(b.text)}</a>`).join('')}</div></div>`;
 }
-function block({ title, lines = [], button, highlight, products, card, otp }, rtl) {
+function block({ title, lines = [], button, highlight, products, card }, rtl) {
   const align = rtl ? 'right' : 'left';
   return `<div dir="${rtl ? 'rtl' : 'ltr'}" style="text-align:${align}">
   <h1 style="font-size:21px;line-height:1.35;margin:0 0 12px;color:#141b3a">${esc(title)}</h1>
-  ${otp ? `<p style="margin:0;line-height:1.65;font-size:15px;color:#2b3355">${esc(otp.label)}</p>${oneTimeCode(otp.code)}` : ''}${card ? cardBlock(card, rtl) : ''}${highlight?.copy ? copyBox(highlight, rtl) : ''}
+  ${card ? cardBlock(card, rtl) : ''}
   ${lines.map((l) => `<p style="margin:0 0 10px;line-height:1.65;font-size:15px;color:#2b3355">${esc(l)}</p>`).join('')}
   ${products && products.length ? productRows(products, rtl) : ''}
-  ${highlight && !highlight.copy ? codeBox(highlight) : ''}
+  ${highlight && !hasCodeCard({ highlight }) ? codeBox(highlight) : ''}
   ${button ? `<p style="margin:18px 0 6px"><a href="${esc(button.url)}" style="display:inline-block;background:#0e7c66;color:#fff;text-decoration:none;font-weight:700;padding:12px 22px;border-radius:12px;font-size:15px">${esc(button.text)}</a></p>` : ''}
   </div>`;
 }
@@ -123,14 +126,15 @@ function layout({ title, lines = [], button, highlight, ar, app, products, stamp
   const head = `<table role="presentation" cellpadding="0" cellspacing="0" style="margin:0 auto 18px"><tr>
     ${logo ? `<td style="padding-right:10px;vertical-align:middle"><img src="${esc(logo)}" width="44" height="44" alt="Kinan" style="display:block;border-radius:12px;border:0"></td>` : ''}
     <td style="vertical-align:middle"><div style="font-weight:800;font-size:24px;color:#141b3a;letter-spacing:-.3px;line-height:1">KINAN</div><div style="font-size:12px;color:#0e7c66;font-weight:600;margin-top:2px">${label}</div></td></tr></table>`;
-  const en = block({ title, lines, button, highlight, products, card, otp }, /[\u0600-\u06FF]/.test(String(title)));
+  const en = block({ title, lines, button, highlight, products, card }, /[\u0600-\u06FF]/.test(String(title)));
+  const own = { highlight: ar?.highlight || highlight, otp: ar?.otp || otp }; const codeTop = hasCodeCard(own) ? codeCard(own, Boolean(ar) || /[\u0600-\u06FF]/.test(String(title))) : '';
   const body = ar ? `${block({ highlight, products, card, ...ar }, true)}<hr style="border:0;border-top:1px solid #e1e5ee;margin:22px 0">${en}` : en;
   const storeStamp = stamp === 'shop' && /^https:\/\//.test(site) && config.operator.companyNumber === '17613327' &&
     config.operator.name.trim().toUpperCase() === 'KINAN COMMERCE LTD'
     ? `<img src="${esc(site)}/assets/kinan-stamp-shop.png" width="118" height="118" alt="KINAN SHOP" style="display:block;margin:18px auto 0;border:0">`
     : '';
   const html = `<!doctype html><html${ar ? '' : ` lang="${arabic ? 'ar' : 'en'}"`}><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">${jsonLd(markup)}</head><body style="margin:0;background:#f4f6f9;font-family:Segoe UI,Tahoma,Arial,sans-serif;color:#141b3a">${previewText(preview)}
-  <div style="max-width:560px;margin:0 auto;padding:24px 14px">${head}<div style="background:#fff;border:1px solid #e1e5ee;border-radius:16px;padding:26px 22px">${body}${storeStamp}</div>
+  <div style="max-width:560px;margin:0 auto;padding:24px 14px">${codeTop}${head}<div style="background:#fff;border:1px solid #e1e5ee;border-radius:16px;padding:26px 22px">${body}${storeStamp}</div>
   <p style="font-size:12px;color:#6b7290;text-align:center;margin-top:16px;line-height:1.6">${site ? `<a href="${esc(site)}" style="color:#0e7c66;text-decoration:none;font-weight:600">${esc(site.replace(/^https?:\/\//, ''))}</a><br>` : ''}${esc(config.operator.tradingName)} · ${esc(config.operator.name)}${config.operator.companyNumber ? `<br><span style="font-size:11px">Registered in ${esc(config.operator.registeredIn)}, company no. ${esc(config.operator.companyNumber)}. Registered office: ${esc(config.operator.address)}.</span>` : ''}</p></div></body></html>`;
   const { accent, soft, page = '#f5f7f4' } = brand; // `page`: the background around the message
   return html.replace(/#0e7c66/g, accent).replace(/#eef8f5/g, soft).replace(/#141b3a/g, '#172923').replace(/#2b3355/g, '#2f3d38').replace(/#4b5573|#6b7290/g, '#55655e').replace(/#e1e5ee|#eef0f4/g, '#e3e9e4').replace(/#f4f6f9/g, page);

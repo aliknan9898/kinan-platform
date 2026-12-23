@@ -66,8 +66,8 @@ function verificationCode(code, minutes) {
   if (!/^\d{6}$/.test(String(code))) throw new Error('A confirmation code has 6 digits');
   // The subject has no code: the admin mail log keeps subjects
   return { desk: 'shop', app: 'shop', kind: 'verification', subject: 'Your confirmation code', title: 'Your confirmation code',
-    otp: { label: 'Enter this code on kinan.shop to confirm your email:', code: String(code) }, lines: [`The code is valid for ${minutes} minutes.`, 'Do not share it with anyone. If you did not ask for it, ignore this email.'],
-    ar: { subject: 'رمز التأكيد الخاص بك', title: 'رمز التأكيد الخاص بك', otp: { label: 'أدخل هذا الرمز في kinan.shop لتأكيد بريدك:', code: String(code) }, lines: [`الرمز صالح لمدة ${minutes} دقائق.`, 'لا تشاركه مع أحد. إذا لم تطلبه، فتجاهل هذه الرسالة.'] } };
+    otp: { label: `To confirm your email on kinan.shop, use the following code. It will expire in ${minutes} minutes:`, code: String(code) }, lines: ['Do not share it with anyone. If you did not ask for it, ignore this email.'],
+    ar: { subject: 'رمز التأكيد الخاص بك', title: 'رمز التأكيد الخاص بك', otp: { label: `لتأكيد بريدك في kinan.shop، استخدم الرمز التالي. تنتهي صلاحيته خلال ${minutes} دقائق:`, code: String(code) }, lines: ['لا تشاركه مع أحد. إذا لم تطلبه، فتجاهل هذه الرسالة.'] } };
 }
 /** `lang`: 'ar' or 'en'. The caller makes, stores (hashed), limits and checks the code. */
 const sendVerificationCodeEmail = ({ to, code, lang, minutes = 10 }) => mailer.send({ to, lang: mailer.mailLang(lang), ...verificationCode(code, minutes) });
@@ -86,7 +86,9 @@ async function samples(user, lang) {
   const subtotal = Math.round(line.qty * line.price * 100) / 100;
   const o = { id: `ord_${require('crypto').randomBytes(8).toString('hex')}`, buyer_id: user.id, created_at: Date.now(), paid_at: Date.now(), currency: config.currency, lines: [line], subtotal, shipping_fee: 5, total: subtotal + 5, payment: { provider: 'demo' }, shipping_address: { name: 'Example', country: 'Malta' } };
   const mark = (m) => ({ ...m, to: user.email, lang, kind: 'test', key: undefined, subject: `[Test] ${m.subject}`, ar: { ...m.ar, subject: `[اختبار] ${m.ar.subject}` } });
-  const all = await Promise.all([customerWelcome({ ...user, lang }, { code: 'KINAN50SAMPLE', value: 50 }, mark), mailer.send(mark(verificationCode(require('crypto').randomInt(1e5, 1e6), 10))), mailer.send(mark(orderConfirmation(o))), mailer.send(mark(sellerMail(o, o.lines)))]);
+  // The confirmation code in both languages with its real subject: "[Test]" in it could stop Gmail from recognising the code
+  const otp = (x) => { const m = verificationCode(require('crypto').randomInt(1e5, 1e6), 10); return { ...m, to: user.email, lang: x, kind: 'test', lines: [...m.lines, 'This is a test email. The code is an example.'], ar: { ...m.ar, lines: [...m.ar.lines, 'هذه رسالة اختبار، والرمز مثال فقط.'] } }; };
+  const all = await Promise.all([customerWelcome({ ...user, lang }, { code: 'KINAN50SAMPLE', value: 50 }, mark), ...['ar', 'en'].map((x) => mailer.send(otp(x))), mailer.send(mark(orderConfirmation(o))), mailer.send(mark(sellerMail(o, o.lines)))]);
   return { to: user.email, sent: all.filter((m) => m?.status === 'sent').length, total: all.length, error: all.find((m) => m?.error)?.error || null };
 }
 
