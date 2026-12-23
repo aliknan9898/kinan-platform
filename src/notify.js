@@ -22,10 +22,10 @@ function itemLinks(l) {
 }
 /** The order at a glance on top of the buyer's and the seller's email. `unit`: the price of one, as a text. */
 function orderCard(o, lines, amount, url, ar, sale, unit) {
-  const n = lines.reduce((a, l) => a + l.qty, 0); const items = lines.map((l) => ({ title: l.title, qty: l.qty, props: l.props, price: unit(l.price), ...itemLinks(l) }));
+  const n = lines.reduce((a, l) => a + l.qty, 0); const items = lines.map((l) => ({ title: l.title, qty: l.qty, props: l.props, price: unit(l.price), lineTotal: unit(l.price * l.qty), ...itemLinks(l) }));
   const placed = new Date(o.paid_at || o.created_at || Date.now()).toLocaleDateString(ar ? 'ar-EG-u-nu-latn' : 'en-GB', { timeZone: 'Europe/Malta', weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
   return {
-    items, count: ar ? `عدد القطع: ${n} · من Kinan` : `${n} item${n === 1 ? '' : 's'} from Kinan`, status: sale ? (ar ? 'طلب جديد' : 'New order') : ar ? 'تم الطلب' : 'Order placed',
+    receipt: !sale, items, count: ar ? `عدد القطع: ${n} · من Kinan` : `${n} item${n === 1 ? '' : 's'} from Kinan`, status: sale ? (ar ? 'طلب جديد' : 'New order') : ar ? 'تم الطلب' : 'Order placed',
     facts: ar ? [['تاريخ الطلب', placed], ['رقم الطلب', ref(o)], [sale ? 'قيمة البيع' : 'المبلغ المدفوع', amount]] : [['Placed on', placed], ['Order number', ref(o)], [sale ? 'Sale value' : 'Total paid', amount]],
     buttons: [{ text: ar ? 'عرض الطلب' : 'View order', url }, ...(items[0]?.url ? [{ text: ar ? 'عرض المنتج' : 'View item', url: items[0].url }] : [])]
   };
@@ -55,19 +55,25 @@ function orderConfirmation(o, { orderStatus } = {}) {
   const paid = require('./payments/stripe').chargeOf(o); const total = money(paid.amount, paid.currency);
   let attachments; try { const f = require('./services/ops').invoicePdf(o); attachments = [{ name: f.name, content: f.body.toString('base64') }]; } catch (e) { console.error('[invoice] pdf', e.message); }
   const card = (ar) => orderCard(o, o.lines, `${total} ${String(paid.currency).toUpperCase()}`, orderUrl(o), ar, false, (n) => money(n * (Number(paid.rate) || 1), paid.currency));
-  return { kind: 'order', stamp: 'shop', markup: orderMarkup(o, paid, orderStatus), card: card(false), subject: `Kinan order confirmation: ${total} (${ref(o)})`, title: 'Thank you — your order is confirmed',
+  return { kind: 'order', desk: 'shop', stamp: 'shop', markup: orderMarkup(o, paid, orderStatus), card: card(false), subject: `Kinan order confirmation: ${total} (${ref(o)})`, title: 'Thank you — your order is confirmed',
     ar: { card: card(true), subject: `تأكيد طلبك من Kinan: ${total} (${ref(o)}) ✅`, title: 'شكراً لك، تم تأكيد طلبك', lines: [`استلمنا دفعتك بقيمة ${total}.`, ...(attachments ? ['فاتورتك مرفقة بهذه الرسالة بصيغة PDF.'] : []), 'سنراسلك مجدداً عند شحن الطلب مع رقم التتبع.'] },
     lines: [`We received your payment of ${total}.`, ...(attachments ? ['Your invoice is attached to this email as a PDF.'] : []), 'We will email you again when it ships, with a tracking number.'], attachments };
 }
-const sendOrderConfirmationEmail = (o, options) => mailer.send({ to: emailOf(o.buyer_id), key: `paid:${o.id}`, ...orderConfirmation(o, options) });
+function sendOrderConfirmationEmail(o, { lang, orderStatus } = {}) {
+  return mailer.send({
+    to: emailOf(o.buyer_id), key: `paid:${o.id}`,
+    lang: lang ? mailer.mailLang(lang) : undefined,
+    ...orderConfirmation(o, { orderStatus })
+  });
+}
 
 /** A 6-digit code to confirm an email address. Short, and nothing else in it: no offer, no link. */
 function verificationCode(code, minutes) {
   if (!/^\d{6}$/.test(String(code))) throw new Error('A confirmation code has 6 digits');
   // The subject has no code: the admin mail log keeps subjects
   return { desk: 'shop', app: 'shop', kind: 'verification', subject: 'Your confirmation code', title: 'Your confirmation code',
-    otp: { label: 'Enter this code on kinan.shop to confirm your email:', code: String(code) }, lines: [`The code is valid for ${minutes} minutes.`, 'Do not share it with anyone. If you did not ask for it, ignore this email.'],
-    ar: { subject: 'رمز التأكيد الخاص بك', title: 'رمز التأكيد الخاص بك', otp: { label: 'أدخل هذا الرمز في kinan.shop لتأكيد بريدك:', code: String(code) }, lines: [`الرمز صالح لمدة ${minutes} دقائق.`, 'لا تشاركه مع أحد. إذا لم تطلبه، فتجاهل هذه الرسالة.'] } };
+    otp: { label: `To confirm your email on kinan.shop, use the following code. It will expire in ${minutes} minutes:`, code: String(code) }, lines: ['Do not share it with anyone. If you did not ask for it, ignore this email.'],
+    ar: { subject: 'رمز التأكيد الخاص بك', title: 'رمز التأكيد الخاص بك', otp: { label: `لتأكيد بريدك في kinan.shop، استخدم الرمز التالي. تنتهي صلاحيته خلال ${minutes} دقائق:`, code: String(code) }, lines: ['لا تشاركه مع أحد. إذا لم تطلبه، فتجاهل هذه الرسالة.'] } };
 }
 /** `lang`: 'ar' or 'en'. The caller makes, stores (hashed), limits and checks the code. */
 const sendVerificationCodeEmail = ({ to, code, lang, minutes = 10 }) => mailer.send({ to, lang: mailer.mailLang(lang), ...verificationCode(code, minutes) });
@@ -86,7 +92,9 @@ async function samples(user, lang) {
   const subtotal = Math.round(line.qty * line.price * 100) / 100;
   const o = { id: `ord_${require('crypto').randomBytes(8).toString('hex')}`, buyer_id: user.id, created_at: Date.now(), paid_at: Date.now(), currency: config.currency, lines: [line], subtotal, shipping_fee: 5, total: subtotal + 5, payment: { provider: 'demo' }, shipping_address: { name: 'Example', country: 'Malta' } };
   const mark = (m) => ({ ...m, to: user.email, lang, kind: 'test', key: undefined, subject: `[Test] ${m.subject}`, ar: { ...m.ar, subject: `[اختبار] ${m.ar.subject}` } });
-  const all = await Promise.all([customerWelcome({ ...user, lang }, { code: 'KINAN50SAMPLE', value: 50 }, mark), mailer.send(mark(verificationCode(require('crypto').randomInt(1e5, 1e6), 10))), mailer.send(mark(orderConfirmation(o))), mailer.send(mark(sellerMail(o, o.lines)))]);
+  // The confirmation code in both languages with its real subject: "[Test]" in it could stop Gmail from recognising the code
+  const otp = (x) => { const m = verificationCode(require('crypto').randomInt(1e5, 1e6), 10); return { ...m, to: user.email, lang: x, kind: 'test', lines: [...m.lines, 'This is a test email. The code is an example.'], ar: { ...m.ar, lines: [...m.ar.lines, 'هذه رسالة اختبار، والرمز مثال فقط.'] } }; };
+  const all = await Promise.all([customerWelcome({ ...user, lang }, { code: 'KINAN50SAMPLE', value: 50 }, mark), ...['ar', 'en'].map((x) => mailer.send(otp(x))), mailer.send(mark(orderConfirmation(o))), mailer.send(mark(sellerMail(o, o.lines)))]);
   return { to: user.email, sent: all.filter((m) => m?.status === 'sent').length, total: all.length, error: all.find((m) => m?.error)?.error || null };
 }
 

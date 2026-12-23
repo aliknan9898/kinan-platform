@@ -377,8 +377,9 @@ function cartReminders(now = Date.now()) {
       to: u.email, key: `cart:${c.id}:${c.changed_at}:${step}`, kind: 'growth',
       subject: step === 1 ? 'You left something in your Kinan cart' : code ? `${pct}% off your cart — 72 hours only` : 'Your Kinan cart is waiting',
       title: step === 1 ? 'Still thinking about it?' : code ? `Here is ${pct}% off to finish your order` : 'Your cart is waiting',
-      lines: [products.length ? `${c.items.length} item(s) are waiting in your cart:` : `${c.items.length} item(s) are waiting in your cart: ${names}.`, ...(code ? [`Use code ${code} at checkout — ${pct}% off, valid for 72 hours.`] : ['Prices and stock can change, so complete your order soon.'])],
-      button: { text: 'Go to your cart', url: `${base()}/#/cart` }, products
+      lines: [products.length ? `${c.items.length} item(s) are waiting in your cart:` : `${c.items.length} item(s) are waiting in your cart: ${names}.`, ...(code ? [`Use the code above at checkout — ${pct}% off, valid for 72 hours.`] : ['Prices and stock can change, so complete your order soon.'])],
+      button: { text: 'Go to your cart', url: `${base()}/#/cart` }, products,
+      ...(code ? { highlight: { label: `Your ${pct}% code`, value: code, copy: { text: 'Copy the code', url: `${base()}/code/${code}` } } } : {})
     }));
     try {
       push.toUser(u.id, step === 1
