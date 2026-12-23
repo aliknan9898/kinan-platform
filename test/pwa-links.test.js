@@ -62,7 +62,7 @@ test('staff app menus, storefront and Reels use canonical destinations', () => {
   for (const destination of ['shop', 'reels', 'ship', 'seller', 'warehouse', 'download/admin']) {
     assert.ok(admin.includes('href="/' + destination + '"'), destination);
   }
-  assert.match(page('warehouse.html'), /href="\/download\/warehouse"/);
+  assert.doesNotMatch(page('warehouse.html'), /Install app|Admin dashboard|href="\/admin"/, 'the warehouse header has only the logo and the account button (owner decision, 23 Dec 2026)');
   assert.match(page('assets/common.js'), /href="\/shop">Kinan Shop/);
   assert.match(page('assets/reels.js'), /serviceWorker\.register\('\/sw\.js'\)/);
   assert.match(page('assets/reels.js'), /location.href = '\/shop#\/cart'/);
