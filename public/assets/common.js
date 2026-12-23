@@ -117,6 +117,32 @@ const K = (() => {
     const f = cfg.facebook_signin && app !== 'admin' ? `<a class="btn gbtn block" href="${esc(`/auth/facebook?${q}`)}">${F_LOGO}<span>Continue with Facebook</span></a>` : '';
     return g || f ? `${g}${f}<div class="ordiv"><span>or with email</span></div>` : '';
   }
+  /**
+   * One Kinan account for every app: when the person is already signed in to the other app in this browser, offer to
+   * continue as them. Fills `box`; `done(result)` runs after entering. Shows nothing when there is no such sign-in.
+   */
+  async function continueAs(box, app, done) {
+    let a; try { a = await api(`/api/auth/app-access?app=${app}`); } catch { return; }
+    if (!a.available || !box.isConnected) return;
+    const T = (s) => (window.KinanLang ? window.KinanLang.t(s) : s);
+    const terms = app === 'seller'
+      ? `<label class="row" style="gap:10px;align-items:flex-start"><input type="checkbox" data-ca="terms" style="width:22px;height:22px;flex:none;margin-top:2px"><span>I have read and accept the <a href="/seller-terms" target="_blank">Seller Terms</a> and the <a href="/privacy" target="_blank">Privacy Policy</a>, and I confirm that I will only sell legal, safe and genuine products.</span></label>`
+      : `<span class="muted small">By continuing you agree to the <a href="/terms" target="_blank">Terms of Service</a> and <a href="/privacy" target="_blank">Privacy Policy</a>.</span>`;
+    box.innerHTML = `<div class="panel flat stack" style="gap:10px"><b>${T('Continue with your Kinan account')}</b><bdi dir="ltr" class="muted" style="overflow-wrap:anywhere">${esc(a.email)}</bdi>
+      ${a.state === 'create' && app === 'seller' ? `<label class="field">Shop name<input data-ca="shop" maxlength="80" value="${esc(a.name)}"></label>` : ''}
+      ${a.state === 'create' ? terms : ''}
+      ${a.state === 'password' ? `<label class="field">${T('Password of this account (asked once)')}<input type="password" data-ca="pw" autocomplete="current-password"></label>` : ''}
+      <div class="error" data-ca="err" role="alert"></div><button type="button" class="btn" data-ca="go">${T(a.state === 'create' && app === 'seller' ? 'Open shop' : 'Continue')}</button></div>`;
+    const el = (k) => box.querySelector(`[data-ca="${k}"]`); const btn = el('go');
+    const go = async () => {
+      if (el('terms') && !el('terms').checked) { el('err').textContent = T('Please read and accept the Seller Terms to open your shop'); return; }
+      btn.disabled = true; el('err').textContent = '';
+      try { await done(await api('/api/auth/app-access', 'POST', { app, accept_terms: true, shop_name: el('shop')?.value, password: el('pw')?.value })); }
+      catch (e) { if (el('err')) el('err').textContent = T(e.message); btn.disabled = false; }
+    };
+    btn.onclick = go;
+    box.querySelectorAll('input').forEach((i) => { i.onkeydown = (e) => { if (e.key === 'Enter') { e.preventDefault(); go(); } }; });
+  }
   /** Reads and clears ?login_error= set by the Google sign-in redirect. */
   function takeLoginError() {
     const q = new URLSearchParams(location.search); const m = q.get('login_error');
@@ -469,7 +495,12 @@ const K = (() => {
     var list = ev.length ? '<ul class="jrny-ev">' + ev.slice(0, 3).map(row).join('') + '</ul>' + (ev.length > 3 ? '<details><summary class="small">' + esc(tr('All updates')) + ' (' + ev.length + ')</summary><ul class="jrny-ev">' + ev.slice(3).map(row).join('') + '</ul></details>' : '') : '';
     return '<div class="trk">' + bar + bad + list + '</div>';
   }
-  return { payNative, inApp, supplierCopy, journey, stages, stageStates, sized, img, presence, googleButton, takeLoginError, $, $$, esc, money, num, date, plain, api, toast, brand, LOGO, ORDER_STATUS, pill, ICONS, registerSW, footer, SOCIAL, offerInstall, installSheet, isIOS, isStandalone, pushPanel, enablePush, disablePush, pushState, analyticsConsent, track, set onUnauthorized(f) { onUnauthorized = f; } };
+  // The signed-in person's Google / Facebook picture, else the first letter of their name. A picture that does not load falls back to the letter.
+  function avatar(u, cls = '') {
+    const letter = String(u?.name || u?.email || 'K').trim().charAt(0).toUpperCase();
+    return `<span class="avatar ${cls}" aria-hidden="true" data-no-tr>${esc(letter)}${u?.avatar ? `<img src="${esc(u.avatar)}" alt="" referrerpolicy="no-referrer" onerror="this.remove()">` : ''}</span>`;
+  }
+  return { avatar, payNative, inApp, supplierCopy, journey, stages, stageStates, sized, img, presence, googleButton, continueAs, takeLoginError, $, $$, esc, money, num, date, plain, api, toast, brand, LOGO, ORDER_STATUS, pill, ICONS, registerSW, footer, SOCIAL, offerInstall, installSheet, isIOS, isStandalone, pushPanel, enablePush, disablePush, pushState, analyticsConsent, track, set onUnauthorized(f) { onUnauthorized = f; } };
 })();
 
 /* Script errors on this page go to the server (and from there to Sentry, when it is set up): at most 5 per page view,

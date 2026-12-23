@@ -39,7 +39,7 @@
     'Personal feed': 'خلاصة مخصّصة', 'Reels follow what you watch, like and buy. Off: newest reels and deals first.': 'تتبع المقاطع ما تشاهده وتعجب به وتشتريه. عند الإيقاف: الأحدث والعروض أولاً.',
     'Your interests': 'اهتماماتك', 'Edit interests': 'تعديل الاهتمامات', 'Reset my feed': 'إعادة ضبط الخلاصة', 'This clears what Reels learned about you and your interests.': 'سيحذف هذا ما تعلّمته Reels عنك واهتماماتك.',
     'Your feed was reset': 'تمت إعادة ضبط الخلاصة', 'Signed in as %s': 'مسجّل الدخول باسم %s', 'Guest: your choices stay on this device.': 'زائر: تبقى اختياراتك على هذا الجهاز.',
-    'One Kinan account opens Kinan Shop, Reels and the other Kinan apps.': 'حساب Kinan واحد يفتح متجر Kinan وReels وباقي تطبيقات Kinan.', 'Open the shop': 'افتح المتجر', 'Install KINAN Reels': 'ثبّت KINAN Reels',
+    'One Kinan account opens Kinan Shop, Reels and the other Kinan apps.': 'حساب Kinan واحد يفتح متجر Kinan وReels وباقي تطبيقات Kinan.', 'Open the shop': 'افتح المتجر', 'Account': 'حسابي', 'Create account': 'إنشاء حساب', 'Install KINAN Reels': 'ثبّت KINAN Reels',
     'No reels right now': 'لا توجد مقاطع الآن', 'New products appear here as soon as they go live in the shop.': 'تظهر المنتجات الجديدة هنا فور نشرها في المتجر.',
     'No deals right now': 'لا توجد عروض الآن', 'Reels could not load. Check your connection.': 'تعذّر تحميل المقاطع. تحقّق من الاتصال.', 'Try again': 'حاول مجدداً',
     'Reels are paused': 'المقاطع متوقفة مؤقتاً', 'You have seen everything — here they are again.': 'شاهدت كل شيء، وهذه المقاطع من جديد.', 'Paused': 'متوقف', 'Playing': 'قيد التشغيل',
@@ -504,7 +504,7 @@
     const personal = me ? prefs.personalized !== false : guest().personalized !== false;
     const interests = me ? prefs.interests || [] : guest().interests || [];
     const node = sheet(`<h2 id="st-title">${esc(t('Reels settings'))}</h2>
-      <p>${esc(me ? t('Signed in as %s', me.name || me.email || '') : t('Guest: your choices stay on this device.'))}</p>
+      <div class="who">${me ? `<a class="face" href="/shop#/account" aria-label="${esc(t('Account'))}">${esc(String(me.name || me.email || 'K').trim().charAt(0).toUpperCase())}${me.avatar ? `<img src="${esc(me.avatar)}" alt="" referrerpolicy="no-referrer" onerror="this.remove()">` : ''}</a>` : ''}<p>${esc(me ? t('Signed in as %s', me.name || me.email || '') : t('Guest: your choices stay on this device.'))}</p></div>
       <div class="switch"><div class="txt"><b>${esc(t('Personal feed'))}</b><small>${esc(t('Reels follow what you watch, like and buy. Off: newest reels and deals first.'))}</small></div>
         <button type="button" class="toggle" role="switch" id="st-personal" aria-checked="${personal}" aria-label="${esc(t('Personal feed'))}"></button></div>
       <h3>${esc(t('Your interests'))}</h3><p>${interests.length ? interests.map((c) => esc(catName(c))).join(' · ') : '—'}</p>
@@ -512,7 +512,7 @@
       <h3>${esc(t('Reset my feed'))}</h3><p>${esc(t('This clears what Reels learned about you and your interests.'))}</p>
       <button type="button" class="danger-link" id="st-reset">${esc(t('Reset my feed'))}</button>
       <p class="hint" style="margin-top:14px">${esc(t('One Kinan account opens Kinan Shop, Reels and the other Kinan apps.'))}</p>
-      <div class="stack">${me ? '' : `<a class="btn primary" href="/shop#/signin/%2Freels">${esc(t('Sign in'))}</a>`}<a class="btn quiet" href="/shop#/cart">${esc(t('Cart'))}${Cart.count() ? ` (${Cart.count()})` : ''}</a><a class="btn quiet" href="/shop">${esc(t('Open the shop'))}</a>${installPrompt ? `<button type="button" class="btn primary" id="st-install">${esc(t('Install KINAN Reels'))}</button>` : ''}</div>`, 'st-title');
+      <div class="stack">${me ? '' : `<a class="btn primary" href="/shop#/signin/%2Freels">${esc(t('Sign in'))}</a><a class="btn quiet" href="/shop#/signup/%2Freels">${esc(t('Create account'))}</a>`}<a class="btn quiet" href="/shop#/cart">${esc(t('Cart'))}${Cart.count() ? ` (${Cart.count()})` : ''}</a><a class="btn quiet" href="/shop">${esc(t('Open the shop'))}</a>${installPrompt ? `<button type="button" class="btn primary" id="st-install">${esc(t('Install KINAN Reels'))}</button>` : ''}</div>`, 'st-title');
     $('#st-personal', node).onclick = async (e) => {
       const on = e.currentTarget.getAttribute('aria-checked') !== 'true'; e.currentTarget.setAttribute('aria-checked', String(on));
       if (me) { try { prefs = await api('/api/reels/prefs', 'PUT', { personalized: on }); } catch (err) { toast(err.message); } } else { const g = guest(); g.personalized = on; store.set('kinan_reels_sig', g); }

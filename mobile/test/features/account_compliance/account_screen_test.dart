@@ -12,6 +12,7 @@ import 'package:kinan_shop/core/preferences/app_preferences.dart';
 import 'package:kinan_shop/core/session/auth_state.dart';
 import 'package:kinan_shop/core/session/session_controller.dart';
 import 'package:kinan_shop/core/storage/token_store.dart';
+import 'package:kinan_shop/core/ui/kinan_ui.dart';
 import 'package:kinan_shop/core/ui/shell_tab.dart';
 import 'package:kinan_shop/features/account_compliance/presentation/saved_screen.dart';
 
@@ -75,6 +76,26 @@ void main() {
     await tester.tap(find.descendant(of: find.byKey(Key(key)), matching: find.byType(ListTile)).first);
     await tester.pumpAndSettle();
   }
+
+  testWidgets('the Google picture shows on the profile card and the Account tab, and a rename keeps it', (tester) async {
+    const photo = 'https://lh3.googleusercontent.com/a/x=s192-c';
+    final app = await open(tester);
+    expect(
+      find.descendant(of: find.byKey(const Key('account.avatar')), matching: find.text('A')),
+      findsOneWidget,
+      reason: 'no picture: the first letter',
+    );
+    final user = SessionUser.fromJson({...me.toJson(), 'avatar': photo});
+    expect(SessionUser.fromJson(user.toJson()), user, reason: 'the picture survives the profile cache');
+    await app.container.read(sessionProvider.notifier).signedIn(user);
+    await tester.pumpAndSettle();
+    expect(tester.widgetList<KAvatar>(find.byType(KAvatar)).map((a) => a.url), [photo, photo]);
+    await expand(tester, 'account.profile');
+    await tester.enterText(find.byKey(const Key('account.nameField')), 'Ali K');
+    await tester.tap(find.byKey(const Key('account.saveName')));
+    await tester.pumpAndSettle();
+    expect(app.container.read(sessionProvider).user!.avatar, photo);
+  });
 
   testWidgets('rename updates the account and the header', (tester) async {
     final app = await open(tester);

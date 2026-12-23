@@ -3,13 +3,14 @@
 
 /// The signed-in customer as the app needs it (subset of the backend's `publicUser`). Pure Dart.
 class SessionUser {
-  const SessionUser({required this.id, required this.email, required this.name, required this.role});
+  const SessionUser({required this.id, required this.email, required this.name, required this.role, this.avatar});
 
   factory SessionUser.fromJson(Map<String, dynamic> j) => SessionUser(
     id: '${j['id'] ?? ''}',
     email: j['email'] is String ? j['email'] as String : '',
     name: j['name'] is String ? j['name'] as String : '',
     role: j['role'] is String ? j['role'] as String : 'buyer',
+    avatar: j['avatar'] is String ? j['avatar'] as String : null,
   );
 
   final String id;
@@ -17,13 +18,18 @@ class SessionUser {
   final String name;
   final String role;
 
-  Map<String, dynamic> toJson() => {'id': id, 'email': email, 'name': name, 'role': role};
+  /// The picture of the Google / Facebook account they signed in with (https), or null.
+  final String? avatar;
+
+  SessionUser copyWith({String? name}) => SessionUser(id: id, email: email, name: name ?? this.name, role: role, avatar: avatar);
+
+  Map<String, dynamic> toJson() => {'id': id, 'email': email, 'name': name, 'role': role, 'avatar': ?avatar};
 
   @override
   bool operator ==(Object other) =>
-      other is SessionUser && other.id == id && other.email == email && other.name == name && other.role == role;
+      other is SessionUser && other.id == id && other.email == email && other.name == name && other.role == role && other.avatar == avatar;
   @override
-  int get hashCode => Object.hash(id, email, name, role);
+  int get hashCode => Object.hash(id, email, name, role, avatar);
   @override
   String toString() => 'SessionUser(id: $id)'; // no personal data in logs
 }

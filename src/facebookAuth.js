@@ -14,7 +14,7 @@
 const crypto = require('crypto');
 const db = require('./db');
 const { config } = require('./config');
-const { httpError, createSession, isOwner, ownerEmail } = require('./auth');
+const { httpError, createSession, isOwner, ownerEmail, LANGS } = require('./auth');
 
 const STATE_TTL = 10 * 60e3;
 const APPS = { shop: { role: 'buyer', home: '/' }, seller: { role: 'seller', home: '/seller' } };
@@ -29,7 +29,7 @@ function authorizeUrl(app, next, lang) {
   if (!enabled()) throw httpError(503, 'Facebook sign-in is not set up yet');
   if (!APPS[app]) throw httpError(400, 'Unknown app');
   const state = crypto.randomBytes(24).toString('base64url');
-  db.oauthStates.insert({ id: `fb_${state}`, kind: 'facebook', app, next: safeNext(next), lang: ['ar', 'en'].includes(lang) ? lang : null, expires_at: Date.now() + STATE_TTL });
+  db.oauthStates.insert({ id: `fb_${state}`, kind: 'facebook', app, next: safeNext(next), lang: LANGS.includes(lang) ? lang : null, expires_at: Date.now() + STATE_TTL });
   const q = new URLSearchParams({ client_id: appId(), redirect_uri: redirectUri(), state, response_type: 'code', scope: 'public_profile,email', auth_type: 'rerequest' });
   return `https://www.facebook.com/${ver()}/dialog/oauth?${q}`;
 }
@@ -55,19 +55,23 @@ function upsertUser(p, app, lang) {
     u = mine.find((x) => x.role === role);
     if (u) {
       if (u.facebook_id && u.facebook_id !== p.id) throw httpError(403, 'This Kinan account is linked to another Facebook account');
+      if (!u.facebook_id) require('./auth').unlinkApps(u.id);
       u = db.users.update(u.id, { facebook_id: p.id });
     }
   }
   if (u) {
     if (u.status && u.status !== 'active') throw httpError(403, 'This account is not active');
+    // Facebook's picture links expire: refresh them on every sign-in. A Google picture stays.
+    const avatar = require('./auth').avatarUrl(p.picture?.data?.url);
+    if (avatar && avatar !== u.avatar && !/googleusercontent\.com\//.test(u.avatar || '')) u = db.users.update(u.id, { avatar });
     return u;
   }
   const name = String(p.name || email.split('@')[0]).slice(0, 80);
-  u = db.users.insert({ email, name, role, status: 'active', pass: null, facebook_id: p.id, avatar: p.picture?.data?.url || null, lang: lang || null });
+  u = db.users.insert({ email, name, role, status: 'active', pass: null, facebook_id: p.id, avatar: require('./auth').avatarUrl(p.picture?.data?.url), lang: lang || null, ...(role === 'buyer' ? { terms: require('./services/identity').consent('facebook') } : {}) });
   if (role === 'seller') {
     const seller = db.sellers.insert({ user_id: u.id, shop_name: `${name.split(' ')[0].slice(0, 60)}'s Shop`, status: 'pending', commission_pct: config.defaultCommissionPct, auto_pay: false, taobao: null });
     u = db.users.update(u.id, { seller_id: seller.id });
-  } else require('./notify').customerWelcome(u);
+  } else require('./services/identity').joined(u).catch((e) => console.error('[identity]', e.message));
   return u;
 }
 
@@ -84,7 +88,7 @@ async function callback({ code, state, error }) {
     const p = await graph('me', { fields: 'id,name,email,picture.type(large)', access_token: tok.access_token, appsecret_proof: proof });
     if (!p.id) throw httpError(502, 'Facebook did not return your account');
     const u = upsertUser(p, st.app, st.lang);
-    const { token } = createSession(u);
+    const { token } = createSession(u, st.lang);
     return { token, role: APPS[st.app].role, redirect: `${home}${st.next || (st.app === 'shop' ? '#/' : '')}` };
   } catch (e) { e.home = home; throw e; }
 }

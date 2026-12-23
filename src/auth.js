@@ -42,7 +42,13 @@ const ownerEmail = (e) => Boolean(e && config.adminGoogleEmails.includes(String(
  * Has full access to every app.
  */
 const isOwner = (u) => Boolean(u && u.email && ownerEmail(u.email) && (u.role === 'admin' || u.google_sub));
-const publicUser = (u) => u && { id: u.id, email: u.email, name: u.name, role: u.role, status: u.status, seller_id: u.seller_id, owner: isOwner(u) || undefined, ...(u.delivery_country ? { delivery_country: u.delivery_country } : {}), ...(u.display_currency !== undefined ? { display_currency: u.display_currency } : {}), ...(u.role === 'ly_staff' ? { ly_perms: u.ly_perms || [] } : {}), ...(u.role === 'operator' ? { access: require('./services/staffAccess').grantsOf(u), access_tabs: require('./services/staffAccess').tabsOf(u) } : isOwner(u) ? { access: require('./services/staffAccess').ownerGrants() } : {}), ...(u.must_change_password ? { must_change_password: true } : {}) };
+/** A profile picture Google or Facebook gave us: https on their own image hosts only, else null. Google's 96px default is asked at 192px. */
+function avatarUrl(url) {
+  let u; try { u = new URL(String(url || '')); } catch { return null; }
+  if (u.protocol !== 'https:' || u.username || u.port || u.href.length > 2000 || !/(^|\.)(googleusercontent\.com|fbcdn\.net|fbsbx\.com)$/.test(u.hostname)) return null;
+  return u.href.replace(/=s96-c$/, '=s192-c');
+}
+const publicUser = (u) => u && { id: u.id, email: u.email, name: u.name, role: u.role, ...(avatarUrl(u.avatar) ? { avatar: avatarUrl(u.avatar) } : {}), status: u.status, seller_id: u.seller_id, ...(u.kinan_id ? { kinan_id: u.kinan_id } : {}), owner: isOwner(u) || undefined, ...(u.delivery_country ? { delivery_country: u.delivery_country } : {}), ...(u.display_currency !== undefined ? { display_currency: u.display_currency } : {}), ...(u.role === 'ly_staff' ? { ly_perms: u.ly_perms || [] } : {}), ...(u.role === 'operator' ? { access: require('./services/staffAccess').grantsOf(u), access_tabs: require('./services/staffAccess').tabsOf(u) } : isOwner(u) ? { access: require('./services/staffAccess').ownerGrants() } : {}), ...(u.must_change_password ? { must_change_password: true } : {}) };
 
 /**
  * Kinan's own store (`official: true`): the "Kinan" shop buyers see on product cards — the system shop that holds
@@ -67,6 +73,17 @@ function ownerSeller(user) {
   return s;
 }
 
+const identity = () => require('./services/identity'); // one Kinan ID per person (loaded late: it uses this module)
+const background = (p) => { Promise.resolve(p).catch((e) => console.error('[identity]', e.message)); };
+/**
+ * Undo "one sign-in for both apps" (services/identity.js) when an account's proof of ownership changes — a new password,
+ * or a first link to Google / Facebook / Apple — so whoever used it before cannot come back in through the other account.
+ */
+function unlinkApps(userId) {
+  for (const x of db.users.all((y) => y.linked_user === userId || (y.id === userId && y.linked_user))) db.users.update(x.id, { linked_user: null });
+  return db.users.get(userId);
+}
+
 function validEmail(e) { return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(String(e || '')); }
 
 /**
@@ -89,7 +106,7 @@ function register({ email, password, name, role, shop_name, lang, accept_terms, 
   if (ownerEmail(email)) throw httpError(409, 'This email signs in with Google — tap “Continue with Google”');
   const same = usersByEmail(email);
   if (same.some((u) => u.role === role || isStaff(u))) throw httpError(409, role === 'seller' ? 'This email already has a seller account — sign in instead' : 'This email already has a Kinan Shop account — sign in instead');
-  const user = db.users.insert({ email, name: String(name || '').slice(0, 80), role, status: 'active', pass: hashPassword(password), lang: ['ar', 'en', 'fr', 'de', 'it', 'es'].includes(lang) ? lang : null });
+  const user = db.users.insert({ email, name: String(name || '').slice(0, 80), role, status: 'active', pass: hashPassword(password), lang: ['ar', 'en', 'fr', 'de', 'it', 'es'].includes(lang) ? lang : null, ...(role === 'buyer' && app !== 'libya' ? { terms: identity().consent('email', ip) } : {}) });
   if (role === 'seller') {
     // Sellers start as "pending" until an admin approves them
     const seller = db.sellers.insert({
@@ -97,10 +114,14 @@ function register({ email, password, name, role, shop_name, lang, accept_terms, 
       status: 'pending', commission_pct: config.defaultCommissionPct, auto_pay: false, taobao: null,
       terms: { version: SELLER_TERMS_VERSION, accepted_at: Date.now(), ip: ip || null }
     });
-    return publicUser(db.users.update(user.id, { seller_id: seller.id }));
+    db.users.update(user.id, { seller_id: seller.id });
+    const u = identity().ensure(user);
+    require('./notify').sellerWelcome(seller); // the terms were accepted in this form
+    return publicUser(u);
   }
-  if (app !== 'libya') require('./notify').customerWelcome(user); // welcome email for new Kinan Shop customers
-  return publicUser(user);
+  const u = identity().ensure(user);
+  if (app !== 'libya') background(identity().joined(u)); // the welcome emails for new Kinan Shop customers
+  return publicUser(u);
 }
 
 function createStaff({ email, password, name, role, mailboxes = [], ly_perms = [], access = {} }) {
@@ -112,7 +133,7 @@ function createStaff({ email, password, name, role, mailboxes = [], ly_perms = [
 }
 
 /** Sign in. `app` (shop / seller) picks the right account when the email has both. */
-function login(email, password, app) {
+function login(email, password, app, lang) {
   const all = usersByEmail(email);
   const role = APP_ROLE[app];
   // The app's own account first; staff and the owner can sign in anywhere
@@ -127,15 +148,18 @@ function login(email, password, app) {
     if (role && !list.length && all.length) throw httpError(401, role === 'seller' ? 'This email has no seller account yet — tap “Open a shop”' : 'This email has no Kinan Shop account yet — tap “Create account”');
     throw httpError(401, 'Incorrect email or password');
   }
-  return createSession(u);
+  return createSession(u, lang);
 }
 
-/** Start a session for a user who has already been verified (password or Google). */
-function createSession(u) {
+/** Languages a person can choose in the apps. */
+const LANGS = ['en', 'ar', 'fr', 'de', 'it', 'es'];
+/** Start a session for a user who has already been verified (password or Google). `lang`: the language they signed in with; emails follow it. */
+function createSession(u, lang) {
   if (u.status !== 'active') throw httpError(403, 'Account is suspended');
+  if (LANGS.includes(lang) && u.lang !== lang) u = db.users.update(u.id, { lang });
   const token = crypto.randomBytes(32).toString('base64url');
   db.sessions.insert({ token_hash: sha(token), user_id: u.id, expires_at: Date.now() + SESSION_TTL });
-  return { token, user: publicUser(u) };
+  return { token, user: publicUser(identity().onSignIn(u) || u) };
 }
 
 function logout(token) {
@@ -169,14 +193,20 @@ function tokenFromRequest(req) {
   return readCookie(req, 'sid');
 }
 
-function authenticate(req) {
-  const t = tokenFromRequest(req);
+function authenticate(req) { return userOfToken(tokenFromRequest(req)); }
+function userOfToken(t) {
   if (!t) return null;
   const s = db.sessions.find((x) => x.token_hash === sha(t));
   if (!s || s.expires_at < Date.now()) return null;
   const u = db.users.get(s.user_id);
   if (!u || u.status !== 'active') return null;
   return publicUser(u);
+}
+
+/** Who is signed in to the OTHER app in this browser (shop cookie for the Seller Center and the reverse), or the Bearer token's account. */
+function otherAppUser(req, app) {
+  const h = req.headers.authorization || '';
+  return userOfToken(h.startsWith('Bearer ') ? h.slice(7).trim() : readCookie(req, app === 'seller' ? 'sid' : 'ssid'));
 }
 
 function requireRole(user, ...roles) {
@@ -263,8 +293,9 @@ function resetPassword(token, password) {
   const u = db.users.get(t.user_id);
   if (!u || u.status !== 'active') throw httpError(403, 'Account is not active');
   db.users.update(u.id, { pass: hashPassword(String(password)) });
+  unlinkApps(u.id);
   for (const s of db.sessions.all((x) => x.user_id === u.id)) db.sessions.remove(s.id); // sign out everywhere
   return createSession(db.users.get(u.id));
 }
 
-module.exports = { SELLER_TERMS_VERSION, checkPassword, kinanStore, isOwner, ownerEmail, secureOwnerLink, secureOwnerAccounts, isStaff, usersByEmail, APP_ROLE, cookieName, sellerContext, tokenFromRequest, STAFF_ROLES, createResetToken, resetPassword, register, createStaff, login, createSession, validEmail, logout, authenticate, requireRole, bootstrapAdmin, httpError, publicUser, ROLES, hashPassword };
+module.exports = { avatarUrl, LANGS, SELLER_TERMS_VERSION, unlinkApps, otherAppUser, checkPassword, kinanStore, isOwner, ownerEmail, secureOwnerLink, secureOwnerAccounts, isStaff, usersByEmail, APP_ROLE, cookieName, sellerContext, tokenFromRequest, STAFF_ROLES, createResetToken, resetPassword, register, createStaff, login, createSession, validEmail, logout, authenticate, requireRole, bootstrapAdmin, httpError, publicUser, ROLES, hashPassword };

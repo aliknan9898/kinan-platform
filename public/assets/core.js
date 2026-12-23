@@ -372,15 +372,16 @@ for (const input of ['#scamfile', '#scamcapture']) {
 $('#sgoicon').innerHTML = ICONS.search;
 $('#nav-sell').innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 9.5 5 4.5h14l1.5 5"/><path d="M3.5 9.5a2.8 2.8 0 0 0 5.6 0 2.9 2.9 0 0 0 5.8 0 2.8 2.8 0 0 0 5.6 0"/><path d="M5 12v7.5h14V12"/><path d="M10 19.5v-4.5h4v4.5"/></svg>';
 $('#nav-orders').innerHTML = ICONS.box;
-$('#nav-account').innerHTML = ICONS.user;
+const accountIcon = () => (me && me.role === 'buyer' ? K.avatar(me) : ICONS.user);
 function updateBadge() {
   const n = Cart.count();
   $('#nav-cart').innerHTML = ICONS.cart + (n ? `<span class="badge">${n}</span>` : '');
   renderTabbar();
 }
 function renderTabbar() {
+  $('#nav-account').innerHTML = accountIcon();
   const h = location.hash || '#/'; const n = Cart.count();
-  const tabs = [['#/', 'Shop', ICONS.shop], ['#/cart', 'Cart', ICONS.cart], ['#/orders', 'Orders', ICONS.box], ['#/account', 'Account', ICONS.user]];
+  const tabs = [['#/', 'Shop', ICONS.shop], ['#/cart', 'Cart', ICONS.cart], ['#/orders', 'Orders', ICONS.box], ['#/account', 'Account', accountIcon()]];
   $('#tabbar').innerHTML = tabs.map(([href, t, ic]) => {
     const on = href === '#/' ? (h === '#/' || h.startsWith('#/p/') || h.startsWith('#/s/') || h.startsWith('#/search') || h.startsWith('#/shops') || h.startsWith('#/c/') || h.startsWith('#/x/')) : href === '#/account' ? (h.startsWith(href) || h.startsWith('#/wallet') || h.startsWith('#/request')) : h.startsWith(href);
     return `<a href="${href}" class="${on ? 'on' : ''}">${ic}${t}${href === '#/cart' && n ? `<span class="badge">${n}</span>` : ''}</a>`;
@@ -483,7 +484,7 @@ const routes = [
   [/^#\/?$/, home], [/^#\/search\/(.+)$/, (q) => home(decodeURIComponent(q))], [/^#\/s\/([\w-]+)$/, shopPage],
   [/^#\/p\/([\w-]+)$/, product], [/^#\/cart$/, cart], [/^#\/add\/(.+)$/, addLink], [/^#\/checkout$/, checkout], [/^#\/pay\/([\w-]+)$/, pay],
   [/^#\/shops$/, shopsList], [/^#\/c\/([\w-]+)$/, (c) => home('', c)], [/^#\/x\/([\w-]+)(?:\/([\w-]+))?$/, (c, g) => collectionPage(c, g || '')], [/^#\/wallet$/, walletPage], [/^#\/points$/, pointsPage], [/^#\/deals$/, dealsPage], [/^#\/giftcards(?:\/([\w-]+))?$/, (c) => giftcardsPage(c || '')], [/^#\/photo$/, photoPage], [/^#\/photo\/item\/([\w-]+)$/, photoItemPage], [/^#\/request$/, requestPage], [/^#\/saved$/, savedPage],
-  [/^#\/track(?:\/([\w%-]+))?$/, trackPage], [/^#\/orders$/, ordersList], [/^#\/orders\/([\w-]+)$/, orderDetail], [/^#\/account$/, account], [/^#\/signin(?:\/(.+))?$/, (next) => signin(next)], [/^#\/reels$/, () => location.replace('/reels')]
+  [/^#\/track(?:\/([\w%-]+))?$/, trackPage], [/^#\/orders$/, ordersList], [/^#\/orders\/([\w-]+)$/, orderDetail], [/^#\/account$/, account], [/^#\/signin(?:\/(.+))?$/, (next) => signin(next)], [/^#\/signup(?:\/(.+))?$/, (next) => signin(next, 'up')], [/^#\/reels$/, () => location.replace('/reels')]
 ];
 const browsingPage = (hash) => /^#\/(?:$|(?:search|c|x|s)\/|(?:shops|deals)$)/.test(hash);
 const browseViews = new Map();
@@ -1539,17 +1540,22 @@ function signin(next, mode = 'in', msg = '') {
       <h2>${mode === 'in' ? 'Sign in to Kinan' : 'Create your Kinan account'}</h2>
       <div class="seg"><button type="button" data-m="in" class="${mode === 'in' ? 'on' : ''}">Sign in</button><button type="button" data-m="up" class="${mode === 'up' ? 'on' : ''}">Create account</button></div>
       ${other ? `<p class="muted">You’re signed in as a ${esc(me.role)}. Sign in with a customer account to shop.</p>` : ''}
+      <div id="contas"></div>
       ${K.googleButton(cfg, 'shop', '#' + next)}
       ${cfg.phone_signin ? `<button type="button" class="btn gbtn block" id="phonego">📱 <span>${KinanLang.t('Continue with phone number')}</span></button>` : ''}
       ${mode === 'up' ? '<label class="field">Name<input name="name" required autocomplete="name"></label>' : ''}
       <label class="field">Email<input name="email" type="email" required autocomplete="username"></label>
       <label class="field">Password<input name="password" type="password" required minlength="${mode === 'up' ? 8 : 1}" autocomplete="${mode === 'up' ? 'new-password' : 'current-password'}"></label>
-      ${mode === 'up' ? '<span class="muted">At least 8 characters. By creating an account you agree to the <a href="/terms" target="_blank">Terms of Service</a> and <a href="/privacy" target="_blank">Privacy Policy</a>.</span>' : ''}
+      ${mode === 'up' ? '<span class="muted">At least 8 characters. By creating an account you agree to the <a href="/terms" target="_blank">Terms of Service</a> and <a href="/privacy" target="_blank">Privacy Policy</a>.</span>' : '<span class="muted small">By continuing you agree to the <a href="/terms" target="_blank">Terms of Service</a> and <a href="/privacy" target="_blank">Privacy Policy</a>.</span>'}
       <div class="error">${esc(msg)}</div>
       <button class="btn">${mode === 'in' ? 'Sign in' : 'Create account'}</button>
       ${mode === 'in' ? '<a class="muted small" href="/reset?app=shop">Forgot your password?</a>' : ''}
     </form></div>`;
   $$('.seg button').forEach((b) => b.onclick = () => signin(encodeURIComponent(next), b.dataset.m));
+  if (!other) K.continueAs($('#contas'), 'shop', (r) => {
+    me = asMe(r.user); linkPendingPush(); toast(r.created ? 'Welcome to Kinan' : 'Signed in'); Book.sync();
+    location.hash = '#' + next; if (location.hash === '#' + next) route();
+  });
   const pg = $('#phonego'); if (pg) pg.onclick = () => phoneSignin(next);
   $('#lf').onsubmit = async (e) => {
     e.preventDefault(); const f = Object.fromEntries(new FormData(e.target));
@@ -1608,7 +1614,7 @@ function wireInstall() {
   }
   const configReady = api('/api/config/public').catch(() => cfg);
   sessionReady = api('/api/me').then(asMe).catch(() => null).then((user) => {
-    me = user;
+    me = user; renderTabbar();
     if (me?.role === 'buyer') {
       if (me.display_currency !== undefined) Locale.set({ cur: me.display_currency });
       else if (Locale.get().cur) api('/api/buyer/profile', 'PATCH', { display_currency: Locale.get().cur }).catch(() => {});

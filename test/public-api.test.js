@@ -46,6 +46,18 @@ test('public API v1 (PostgreSQL)', { skip: !RUN && 'set KINAN_TEST_PG=1 with a l
   }
   const is = (r, status, code) => { assert.strictEqual(r.status, status, JSON.stringify(r.body)); if (code) assert.strictEqual(r.body.code, code); return r.body; };
   const admin = db.users.insert({ email: 'admin@kinan.test', role: 'admin', status: 'active' });
+  await t.test('welcome email: the developer guide goes to the contact, whose Kinan ID becomes the suite code once', async () => {
+    const mailer = require('../src/mailer'); const real = mailer.send; const sent = []; mailer.send = async (m) => { sent.push(m); return null; };
+    try {
+      const u = require('../src/services/identity').ensure(require('../src/db').users.insert({ email: 'dev@shop.example', name: 'Dev', role: 'buyer', status: 'active', lang: 'en' }));
+      const one = await keys.createPartner({ name: 'Dev Shop', contact_email: 'dev@shop.example', country: 'DE' }, admin);
+      const two = await keys.createPartner({ name: 'Dev Shop 2', contact_email: 'dev@shop.example', country: 'DE' }, admin);
+      assert.strictEqual(one.suite_code, u.kinan_id); assert.notStrictEqual(two.suite_code, u.kinan_id);
+      assert.strictEqual(sent.length, 2); assert.strictEqual(sent[0].to, 'dev@shop.example'); assert.strictEqual(sent[0].attachments[0].name, 'Kinan-API-guide-en.pdf');
+      for (const p of [one, two]) await keys.deletePartner(p.id);
+    } finally { mailer.send = real; }
+  });
+
   const mk = async (name, o = {}) => { const p = await keys.createPartner({ name, country: 'DE' }, admin); const k = await keys.createKey(p.id, { environment: 'sandbox', ...o }, admin); return { ...k, partner: p }; };
   const A = await mk('Shop A'); const B = await mk('Shop B'); const idem = () => ({ 'idempotency-key': crypto.randomUUID() });
   const balance = async (k = A) => is(await send(k, 'GET', '/wallet/balance'), 200).balance_minor;

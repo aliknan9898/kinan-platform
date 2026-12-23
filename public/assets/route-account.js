@@ -62,6 +62,20 @@ async function addCardDialog(after) {
   } catch (e) { err.textContent = e.message; }
 }
 
+/** The customer's Kinan ID, the warehouse addresses that carry it, and the stamped welcome letter. */
+async function paintKinanId() {
+  const el = $('#kinanid'); if (!el) return; const t = (s) => KinanLang.t(s);
+  let d; try { d = await api('/api/buyer/kinan-id'); } catch (e) { if (el.isConnected) el.innerHTML = `<div class="error">${esc(t(e.message))}</div>`; return; }
+  if (!el.isConnected || !d.kinan_id) return;
+  const text = (w) => [w.recipient, w.line1, w.line2, [w.city, w.region, w.postal_code].filter(Boolean).join(', '), w.country, w.phone].filter(Boolean).join('\n');
+  el.innerHTML = `<div class="row between"><div><b>${t('Your Kinan ID')}</b><div class="muted small">${t('One ID for every Kinan app. Give it to support, and write it on your parcels.')}</div></div>
+      <button type="button" class="btn ghost" data-copy="${esc(d.kinan_id)}"><bdi dir="ltr" translate="no">${esc(d.kinan_id)}</bdi></button></div>
+    <a class="acrow" href="/api/buyer/welcome-letter" target="_blank" rel="noopener"><span class="acticon">📄</span><span><b>${t('Your welcome letter')}</b><div class="muted small">${t('Stamped PDF')}</div></span><span class="muted flip-rtl">›</span></a>
+    <div><b>${t('Your warehouse addresses')}</b><div class="muted small">${t(d.warehouses.length ? 'Write to support before you send your first parcel, so we can confirm the service and the fees.' : 'No warehouse is open for customer parcels yet. We will email you the addresses.')}</div></div>
+    ${d.warehouses.map((w) => `<div class="panel flat stack" style="gap:8px"><b>${esc(w.name)}</b><bdi dir="ltr" translate="no" style="white-space:pre-line;overflow-wrap:anywhere;text-align:start">${esc(text(w))}</bdi><button type="button" class="btn sm ghost" data-copy="${esc(text(w))}">${t('Copy address')}</button></div>`).join('')}`;
+  el.querySelectorAll('[data-copy]').forEach((b) => b.onclick = async () => { try { await navigator.clipboard.writeText(b.dataset.copy); toast('Copied'); } catch { toast('Could not copy'); } });
+}
+
 function account(openSection = '') {
   if (!me || me.role !== 'buyer') { signin('/account'); return; }
   const view = $('#view');
@@ -70,7 +84,7 @@ function account(openSection = '') {
   </details>`;
   view.innerHTML = `<div class="pagehead"><h1>Account</h1></div>
     <div class="stack acct">
-      <div class="panel acct-profile"><div dir="auto"><b>${esc(me.name || 'Kinan customer')}</b><div class="muted">${esc(me.email || me.phone || '')}</div></div>
+      <div class="panel acct-profile">${K.avatar(me, 'lg')}<div dir="auto" class="who"><b>${esc(me.name || 'Kinan customer')}</b><div class="muted">${esc(me.email || me.phone || '')}</div></div>
         <a class="btn ghost" href="#/orders">Your orders</a></div>
       ${section('services', 'Services', `<a class="acrow" href="#/request"><span class="acticon">🔗</span><span><b>${KinanLang.t('Request any product by link')}</b><div class="muted small">${KinanLang.t('Paste a product link from another site and get a price before you pay.')}</div></span><span class="muted flip-rtl">›</span></a>
         <a class="acrow" href="#/giftcards"><span class="acticon">🎁</span><span><b>${KinanLang.t('Kinan gift cards')}</b><div class="muted small">${KinanLang.t('Send one, or add a code to your wallet')}</div></span><span class="muted flip-rtl">›</span></a>
@@ -83,6 +97,7 @@ function account(openSection = '') {
           <p class="muted small" style="margin:0">${KinanLang.t('At least 8 characters. You stay signed in here; other devices are signed out.')}</p>
           <button class="btn sm" type="submit">${KinanLang.t('Change password')}</button></form></details>
         <details class="panel flat"><summary><b>${KinanLang.t('Delete my account')}</b></summary><p class="small"><a href="/delete-account">${KinanLang.t('Open the account deletion page')}</a></p><div class="stack" id="acdel" style="margin-top:8px"><div class="skeleton" style="height:40px"></div></div></details>`)}
+      ${section('kinan-id', 'Kinan ID and warehouses', '<div class="stack" id="kinanid"><div class="skeleton" style="height:48px"></div></div>')}
       ${section('delivery', 'Delivery addresses', '<div class="stack" id="addrbook"><div class="skeleton" style="height:48px"></div></div>')}
       ${section('payments', 'Payments and rewards', `<div class="stack" id="cardbox"></div>
         <a class="acrow" href="#/wallet"><span class="acticon">${ICONS.wallet}</span><span><b>Wallet</b><div class="muted small">Refunds and shipping differences</div></span><b id="acwallet"></b></a>
@@ -154,6 +169,7 @@ function account(openSection = '') {
         <div class="row" style="justify-content:space-between;align-items:center"><span class="muted small">${KinanLang.t('Only this device keeps this list.')}</span><button class="btn sm ghost" type="button" id="achistclear">${KinanLang.t('Clear history')}</button></div>`;
       box.querySelector('#achistclear').onclick = () => { try { localStorage.removeItem('kinan_seen'); } catch { /* private mode */ } box.innerHTML = `<p class="muted small">${KinanLang.t('History cleared')}</p>`; };
     },
+    'kinan-id': paintKinanId,
     delivery: async () => {
       const box = view.querySelector('#addrbook');
       await Book.sync();

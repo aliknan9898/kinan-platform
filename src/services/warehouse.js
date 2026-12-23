@@ -18,12 +18,16 @@ const PARCEL_LABEL = { expected: 'Expected', received: 'Received', qc_failed: 'Q
 function normTracking(t) { return String(t || '').trim().toUpperCase().replace(/\s+/g, ''); }
 
 /** Scan a tracking number at the dock. Unknown parcels are recorded for manual matching. */
-function receive({ tracking, location, weight_g, qc = 'pass', notes, update = false }, staff) {
+function receive({ tracking, location, weight_g, qc = 'pass', notes, update = false, kinan_id }, staff) {
   const tr = normTracking(tracking);
   if (!tr) throw httpError(400, 'Tracking number is required');
   const grams = weight_g === undefined || weight_g === null || weight_g === '' ? null : Number(weight_g);
   if (grams !== null && !(Number.isFinite(grams) && grams > 0 && grams <= 70000)) throw httpError(400, 'Weight must be in grams, between 1 and 70000 g');
+  // A customer's own parcel carries their Kinan ID: the parcel is filed under that customer
+  const customer = String(kinan_id || '').trim() ? require('./identity').whoIs(kinan_id) : null;
   let p = db.parcels.find((x) => normTracking(x.tracking) === tr);
+  const owner = p?.order_id && db.orders.get(p.order_id)?.buyer_id;
+  if (customer && owner && owner !== customer.user_id) throw httpError(409, 'This parcel belongs to another customer’s order — check the Kinan ID');
   // Scanned twice: say so and keep the first record unless the person explicitly updates it
   update = update === true;
   if (p && ['received', 'qc_failed'].includes(p.status) && !update) {
@@ -34,7 +38,7 @@ function receive({ tracking, location, weight_g, qc = 'pass', notes, update = fa
     location: String(location || '').slice(0, 40) || (update && p ? p.location : null),
     weight_g: grams ?? (update && p ? p.weight_g : null),
     notes: String(notes || '').slice(0, 300) || null,
-    received_at: Date.now(), received_by: staff.id
+    received_at: Date.now(), received_by: staff.id, ...(customer ? { customer_id: customer.user_id, kinan_id: customer.kinan_id } : {})
   };
   if (!p) {
     p = db.parcels.insert({ tracking: tr, order_id: null, unmatched: true, ...patch });
@@ -52,13 +56,14 @@ function readback(p) {
   const line = o?.lines.find((l) => l.mp_sku_id === p.mp_sku_id);
   const ps = o ? db.parcels.all((x) => x.order_id === o.id) : [];
   const got = ps.filter((x) => ['received', 'qc_failed', 'packed'].includes(x.status)).length;
-  const next = !o ? 'Put it on the unmatched shelf and link it to an order'
+  const c = !o && p.customer_id ? db.users.get(p.customer_id) : null;
+  const next = c ? 'Store it under this customer’s Kinan ID' : !o ? 'Put it on the unmatched shelf and link it to an order'
     : p.status === 'qc_failed' ? 'Keep it apart: quality check failed'
       : got < ps.length ? `Store it: ${ps.length - got} more parcel(s) for this order to come`
         : o.qc_requested && o.qc_review !== 'approved'
           ? (o.qc_review === 'pending' ? 'Wait for the buyer to approve inspection photos' : 'Take inspection photos for the requested items')
           : 'All parcels are here: pack and ship the order';
-  return { inspection_order_id: o?.qc_requested && o.status === 'ready_to_ship' ? o.id : null, order_ref: o ? o.id.slice(-8).toUpperCase() : null, item: line ? `${line.title}${line.props ? ` — ${line.props}` : ''} × ${line.qty}` : null, shop: db.sellers.get(p.seller_id)?.shop_name || null,
+  return { customer: c ? { kinan_id: p.kinan_id, name: c.name || '' } : null, inspection_order_id: o?.qc_requested && o.status === 'ready_to_ship' ? o.id : null, order_ref: o ? o.id.slice(-8).toUpperCase() : null, item: line ? `${line.title}${line.props ? ` — ${line.props}` : ''} × ${line.qty}` : null, shop: db.sellers.get(p.seller_id)?.shop_name || null,
     parcels_received: got, parcels_total: ps.length, location: p.location || null, weight_g: p.weight_g || null, received_at: p.received_at || null, next };
 }
 
@@ -257,7 +262,7 @@ function inventory() {
 function parcelView(p) {
   const o = p.order_id ? db.orders.get(p.order_id) : null;
   const line = o?.lines.find((l) => l.mp_sku_id === p.mp_sku_id);
-  return { ...p, status_label: PARCEL_LABEL[p.status] || p.status, order_status: o?.status, item: line ? `${[line.title, line.props].filter(Boolean).join(' — ')} × ${line.qty}` : null, shop: db.sellers.get(p.seller_id)?.shop_name };
+  return { ...p, status_label: PARCEL_LABEL[p.status] || p.status, order_status: o?.status, item: line ? `${[line.title, line.props].filter(Boolean).join(' — ')} × ${line.qty}` : p.customer_id ? [db.users.get(p.customer_id)?.name, p.kinan_id].filter(Boolean).join(' · ') : null, shop: db.sellers.get(p.seller_id)?.shop_name };
 }
 
 function lists() {

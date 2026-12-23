@@ -277,3 +277,8 @@ html[dir="rtl"] .specs span { transform: translateX(12px); }
 .rail button span.ic { height: 34px; }
 .avatar-wrap { margin-bottom: 0; }
 .rail .follow { height: 24px; min-height: 0; align-content: center; gap: 0; }
+
+/* Reels settings: the signed-in customer's picture */
+.who { display: flex; align-items: center; gap: 12px; }
+.who .face { position: relative; display: grid; place-items: center; flex: none; width: 44px; height: 44px; border-radius: 50%; overflow: hidden; background: var(--soft); color: var(--soft-ink); font-weight: 700; text-decoration: none; }
+.who .face img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }

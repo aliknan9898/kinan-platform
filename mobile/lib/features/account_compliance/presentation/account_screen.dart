@@ -149,6 +149,7 @@ class _ProfileCard extends ConsumerWidget {
       child: Row(
         spacing: 12,
         children: [
+          KAvatar(key: const Key('account.avatar'), name: user.name.isEmpty ? user.email : user.name, url: user.avatar, size: 56),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -211,8 +212,7 @@ class _ProfileSecurityState extends ConsumerState<_ProfileSecurity> {
     try {
       final name = _name.text.trim();
       await ref.read(accountProfileRepositoryProvider).rename(name);
-      final u = widget.user;
-      await ref.read(sessionProvider.notifier).signedIn(SessionUser(id: u.id, email: u.email, name: name, role: u.role));
+      await ref.read(sessionProvider.notifier).signedIn(widget.user.copyWith(name: name));
       if (mounted) showKToast(context, t.acSaved);
     } catch (e) {
       if (mounted) showKToast(context, errorText(t, e));

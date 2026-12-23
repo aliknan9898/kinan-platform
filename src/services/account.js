@@ -78,6 +78,7 @@ function changePassword(user, b = {}, currentToken) {
   const next = String(b.password || '');
   if (next.length < 8) throw httpError(400, 'Password must be at least 8 characters');
   db.users.update(u.id, { pass: auth.hashPassword(next) });
+  auth.unlinkApps(u.id);
   const keep = currentToken ? sha(currentToken) : null;
   for (const s of db.sessions.all((x) => x.user_id === u.id && x.token_hash !== keep)) db.sessions.remove(s.id);
   return { ok: true };
@@ -142,6 +143,7 @@ async function deleteAccount(user, b = {}, currentToken) {
   if (db.carts.get(`crt_${u.id}`)) db.carts.remove(`crt_${u.id}`);
   for (const r of db.reviews.all((x) => x.user_id === u.id)) db.reviews.update(r.id, { name: 'Kinan customer' });
 
+  auth.unlinkApps(u.id);
   db.users.update(u.id, (x) => ({
     id: x.id, role: x.role, created_at: x.created_at, status: 'deleted', deleted_at: Date.now(),
     email: `deleted+${x.id}@deleted.invalid`, name: '', lang: null

@@ -350,10 +350,11 @@ process.on('uncaughtExceptionMonitor', (e) => { require('./sentry').captureExcep
 /** Send a stored photo ({ type, body }) as an image response. */
 /** Languages Kinan Shop supports; emails and notifications not yet translated fall back to English. */
 const APP_LANGS = ['en', 'ar', 'fr', 'de', 'it', 'es'];
+/** The language the app itself is set to, or null. */
+const appLang = (req) => { const h = String(req.headers['x-kinan-lang'] || '').toLowerCase(); return APP_LANGS.includes(h) ? h : null; };
 /** The app's language (sent by the apps) or, failing that, the browser/phone language. */
 function reqLang(req) {
-  const h = String(req.headers['x-kinan-lang'] || '').toLowerCase();
-  if (APP_LANGS.includes(h)) return h;
+  if (appLang(req)) return appLang(req);
   const al = String(req.headers['accept-language'] || '').toLowerCase().slice(0, 2);
   return APP_LANGS.includes(al) ? al : /^[a-z]{2}$/.test(al) ? 'en' : null;
 }
@@ -428,7 +429,7 @@ r('POST', '/api/auth/login', null, async ({ req, res }) => {
   const { email, password, app } = await readJson(req);
   const which = app || (auth.sellerContext(req) ? 'seller' : undefined);
   let out;
-  try { out = auth.login(email, password, which); } catch (e) {
+  try { out = auth.login(email, password, which, appLang(req)); } catch (e) {
     if (e.status === 401) recordFailure(clientIp(req));
     // a failed sign-in to an employee account goes into that employee's activity log (no password is stored)
     const employee = auth.usersByEmail(email).find((u) => u.role === 'operator');
@@ -447,6 +448,26 @@ r('POST', '/api/auth/logout', null, async ({ req, res }) => {
   res.setHeader('Set-Cookie', `${auth.sellerContext(req) ? 'ssid' : 'sid'}=; HttpOnly; SameSite=Strict; Path=/; Max-Age=0`);
   return { ok: true };
 });
+// One account for the shop and the Seller Center: what the person signed in to the other app needs, and entering (services/identity.js)
+r('GET', '/api/auth/app-access', null, async ({ req, url }) => { throttleLight(req); const app = String(url.searchParams.get('app') || ''); return require('./services/identity').accessView(auth.otherAppUser(req, app), app); });
+r('POST', '/api/auth/app-access', null, async ({ req, res }) => {
+  throttle(clientIp(req)); const b = await readJson(req); const app = String(b.app || '');
+  let out;
+  try { out = require('./services/identity').openApp(auth.otherAppUser(req, app), app, b, { ip: clientIp(req), canCreate: require('./services/appControl').status().signups !== false }); } catch (e) { if (e.code === 'link_password') recordFailure(clientIp(req)); throw e; }
+  setSession(res, out.token, app === 'seller' ? 'seller' : 'buyer');
+  if (out.created && app === 'seller') { try { require('./services/adminNotifications').notify({ type: 'task', priority: 'warning', title: 'New seller to approve', message: 'A seller signed up and is waiting for approval.', action_url: '/admin#section/sellers', key: 'sellers:new' }); } catch { /* optional */ } }
+  return out;
+});
+// The person's Kinan ID, the warehouse addresses that carry it, and the stamped welcome letter
+const myId = async ({ user }) => { const u = require('./services/identity').ensure(user); return { kinan_id: u?.kinan_id || null, warehouses: u?.kinan_id ? await require('./services/customerWarehouses').addressesFor(u.kinan_id) : [] }; };
+r('GET', '/api/buyer/kinan-id', BUYER, myId);
+r('GET', '/api/seller/kinan-id', SELLER, myId);
+r('GET', '/api/buyer/welcome-letter', BUYER, async ({ user, res }) => { const u = require('./services/identity').ensure(user); if (!u?.kinan_id) throw httpError(404, 'Not found'); sendPdf(res, require('./services/welcomeDocs').customerLetter(u)); });
+r('GET', '/api/seller/welcome-letter', SELLER, async ({ seller, res }) => sendPdf(res, require('./services/welcomeDocs').sellerLetter(seller)));
+r('GET', '/api/admin/customer-warehouses', ADMIN, async () => require('./services/customerWarehouses').adminList());
+r('POST', '/api/admin/customer-warehouses', ADMIN, async ({ req }) => require('./services/customerWarehouses').add(await readJson(req)));
+r('PATCH', '/api/admin/customer-warehouses', ADMIN, async ({ req }) => { const b = await readJson(req); return require('./services/customerWarehouses').setEnabled(String(b.key || ''), b.enabled); });
+r('DELETE', '/api/admin/customer-warehouses/:key', ADMIN, async ({ params }) => require('./services/customerWarehouses').remove(params.key));
 // Forgot / reset password. Always answers OK so nobody can probe which emails have accounts.
 const resetUrl = (token) => `${config.publicBaseUrl}/reset#t=${token}`;
 r('POST', '/api/auth/forgot', null, async ({ req }) => {
@@ -966,7 +987,9 @@ r('GET', '/api/seller/me', SELLER, async ({ seller }) => {
 r('POST', '/api/seller/terms', SELLER, async ({ req, user }) => {
   const b = await readJson(req); if (b.accept !== true) throw httpError(400, 'Please tick the box to accept the Seller Terms');
   const s = db.sellers.get(user.seller_id); if (!s) throw httpError(404, 'Shop not found');
-  db.sellers.update(s.id, { terms: { version: auth.SELLER_TERMS_VERSION, accepted_at: Date.now(), ip: clientIp(req) } });
+  const first = !s.terms?.accepted_at;
+  const saved = db.sellers.update(s.id, { terms: { version: auth.SELLER_TERMS_VERSION, accepted_at: Date.now(), ip: clientIp(req) } });
+  if (first && s.status === 'pending') { require('./services/identity').ensure(db.users.get(saved.user_id)); require('./notify').sellerWelcome(saved); }
   return { ok: true, version: auth.SELLER_TERMS_VERSION };
 });
 r('GET', '/api/seller/verification', SELLER, async ({ seller }) => require('./services/kyc').view(seller));
@@ -1975,6 +1998,7 @@ r('POST', '/api/admin/ship/bookings/:id/cancel', ADMIN, async ({ req, params, us
 
 // Warehouse
 r('GET', '/api/warehouse/overview', WH, async () => ({ ...warehouse.inventory(), ...warehouse.lists() }));
+r('GET', '/api/warehouse/customers/:id', WH, async ({ params }) => require('./services/identity').whoIs(params.id));
 r('POST', '/api/warehouse/receive', WH, async ({ req, user }) => warehouse.receive(await readJson(req), user));
 r('POST', '/api/warehouse/parcels/:id/assign', WH, async ({ req, params }) => warehouse.assign(params.id, (await readJson(req)).order_id));
 r('POST', '/api/warehouse/orders/:id/ship', WH, async ({ req, params, user }) => warehouse.ship(params.id, await readJson(req), user));

@@ -56,6 +56,7 @@
   .attn-list { list-style: none; margin: 8px 0 0; padding: 0; display: grid; }
   .attn-list a { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 11px 4px; border-top: 1px solid var(--line); text-decoration: none; color: inherit; font-weight: 600; font-size: 14px; }
   .attn-list a:hover { color: var(--jade-text); }
+  .avatar.side-face { width: 36px; height: 36px; font-size: 15px; }
   .side .foot { margin-top: auto; display: grid; gap: 8px; }
   .ocard { display: grid; gap: 10px; padding: 14px 0; border-bottom: 1px solid var(--line); min-width: 0; }
   details.ocard > summary { list-style: none; cursor: pointer; display: grid; gap: 6px; min-height: 44px; }
@@ -214,11 +215,11 @@ function shell() {
   $('#app').innerHTML = `<div class="shell">
     <aside class="side desk-only">${K.brand('Seller Center')}
       <nav>${NAV.map(([href, t, ic]) => `<a href="${href}" class="${isOn(href) ? 'on' : ''}">${ic}${t}</a>`).join('')}</nav>
-      <div class="foot"><a class="shopbtn" href="/shop" id="nav-shop-side" title="${esc(KinanLang.t('Kinan Shop'))}">${SHOP_ICON}<span>${esc(KinanLang.t('Kinan Shop'))}</span></a><div class="small"><b>${esc(shop?.shop_name || '')}</b><div class="muted">${esc(me.email)}</div></div><div class="row"><button class="btn ghost sm" data-out>Sign out</button></div></div>
+      <div class="foot"><a class="shopbtn" href="/shop" id="nav-shop-side" title="${esc(KinanLang.t('Kinan Shop'))}">${SHOP_ICON}<span>${esc(KinanLang.t('Kinan Shop'))}</span></a><div class="small row" style="gap:10px;flex-wrap:nowrap">${K.avatar(me, 'side-face')}<div style="min-width:0;overflow-wrap:anywhere"><b>${esc(shop?.shop_name || '')}</b><div class="muted">${esc(me.email)}</div></div></div><div class="row"><button class="btn ghost sm" data-out>Sign out</button></div></div>
     </aside>
-    <div><div class="mtop mob-only">${K.brand('Seller')}<span class="row" style="gap:6px"><a class="shopbtn" href="/shop" id="nav-shop" aria-label="${esc(KinanLang.t('Kinan Shop'))}" title="${esc(KinanLang.t('Kinan Shop'))}">${SHOP_ICON}</a><a class="btn sm quiet" href="#/settings">${esc((shop?.shop_name || '').slice(0, 18))}</a></span></div>
+    <div><div class="mtop mob-only">${K.brand('Seller')}<span class="row" style="gap:6px"><a class="shopbtn" href="/shop" id="nav-shop" aria-label="${esc(KinanLang.t('Kinan Shop'))}" title="${esc(KinanLang.t('Kinan Shop'))}">${SHOP_ICON}</a><a class="btn sm quiet" href="#/settings">${esc((shop?.shop_name || '').slice(0, 18))}</a><a class="acctlink" href="#/settings" aria-label="${esc(KinanLang.t('Account'))}">${K.avatar(me)}</a></span></div>
     <main class="content" id="view"></main>${K.footer(cfg.operator)}</div></div>
-    <nav class="tabbar">${NAV.map(([href, t, ic]) => `<a href="${href}" class="${isOn(href) ? 'on' : ''}">${ic}${t === 'Add product' ? 'Add' : t}</a>`).join('')}</nav>`;
+    <nav class="tabbar">${NAV.map(([href, t, ic]) => `<a href="${href}" class="${isOn(href) ? 'on' : ''}">${href === '#/settings' ? K.avatar(me) : ic}${t === 'Add product' ? 'Add' : t}</a>`).join('')}</nav>`;
   document.body.classList.add('has-tabbar');
   $$('[data-out]').forEach((b) => b.onclick = signOut);
 }
@@ -1730,8 +1731,9 @@ function authScreen(mode = 'in', msg = '') {
       <div class="row between">${K.brand('Seller Center')}</div>
       <h2>${mode === 'in' ? 'Sign in to sell on Kinan' : 'Open your Kinan shop'}</h2>
       <div class="seg"><button type="button" data-m="in" class="${mode === 'in' ? 'on' : ''}">Sign in</button><button type="button" data-m="up" class="${mode === 'up' ? 'on' : ''}">Open a shop</button></div>
+      <div id="contas"></div>
       ${K.googleButton(cfg, 'seller')}
-      <p class="muted small" style="margin:0">Already shopping on Kinan? You can use the same email or Gmail — your shop is a separate account.</p>
+      <p class="muted small" style="margin:0">Already shopping on Kinan? Use the same email or Gmail: one Kinan ID for both.</p>
       ${mode === 'up' ? '<label class="field">Shop name<input name="shop_name" required maxlength="80"></label><label class="field">Your name<input name="name" required autocomplete="name"></label>' : ''}
       <label class="field">Email<input name="email" type="email" required autocomplete="username"></label>
       <label class="field">Password<input name="password" type="password" required minlength="${mode === 'up' ? 8 : 1}" autocomplete="${mode === 'up' ? 'new-password' : 'current-password'}"></label>
@@ -1745,6 +1747,7 @@ function authScreen(mode = 'in', msg = '') {
       <a class="muted" href="/shop">Go to the Kinan store</a>
     ${mode === 'in' ? '<a class="muted small" href="/reset?app=seller">Forgot your password?</a>' : ''}</form></div>${K.footer(cfg.operator)}`;
   $$('.seg button').forEach((b) => b.onclick = () => authScreen(b.dataset.m));
+  K.continueAs($('#contas'), 'seller', async (r) => { me = asMe(r.user); await refreshShop(); takeNext(); route(); });
   $('#af').onsubmit = async (e) => {
     e.preventDefault(); const f = Object.fromEntries(new FormData(e.target));
     try {
@@ -1774,9 +1777,11 @@ function wireInstall() {
   try { const u = asMe(await api('/api/me')); if (u.role === 'seller') { me = u; await refreshShop(); } } catch {}
   // A link from an email (e.g. /seller#/add) must still open that page after signing in — also with Google,
   // which comes back without the #part
+  const signup = location.hash === '#/signup'; // “Open a shop” on the main site
+  if (signup) history.replaceState(null, '', '/seller');
   if (!me && location.hash && location.hash !== '#/') rememberNext(location.hash);
   if (me) takeNext();
-  if (!me) authScreen('in', loginError); else { route(); if (connected) toast('Supplier account connected'); }
+  if (!me) authScreen(signup ? 'up' : 'in', loginError); else { route(); if (connected) toast('Supplier account connected'); }
   K.registerSW();
   try { K.presence('seller'); } catch { /* optional */ }
 })();

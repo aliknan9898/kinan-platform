@@ -20,6 +20,8 @@ const PLATFORMS = ['shopify', 'woocommerce', 'wix', 'magento', 'prestashop', 'bi
 const REVEAL_DAYS = 7;
 const clean = (s, max = 120) => String(s ?? '').replace(/[\u0000-\u001f<>]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, max);
 const site = () => String(require('../config').config.publicBaseUrl || 'https://kinan.shop').replace(/\/$/, '');
+/** The partner guide (PDF) for the approval email; the email still goes out when the file cannot be read. */
+const guide = (lang) => { try { return require('../services/welcomeDocs').guides('partner', lang); } catch (e) { console.error('[partner] guide', e.message); return undefined; } };
 const mail = (o) => { try { return require('../mailer').send(o); } catch { return null; } };
 
 function validUrl(u) {
@@ -43,7 +45,7 @@ function apply(b = {}) {
   if (Object.keys(errors).length) throw Object.assign(httpError(400, Object.values(errors)[0]), { details: { errors } });
   if (db.partner_applications.find((a) => a.email === email && a.status === 'pending')) throw httpError(409, 'We already have your application — we will email you after the review');
   const a = db.partner_applications.insert({ status: 'pending', business_name: business, website, platform, contact_name: contact, email, country, markets, phone: clean(b.phone, 30), message: clean(b.message, 1000), lang: b.lang === 'ar' ? 'ar' : 'en' });
-  mail({ to: email, key: `papply:${a.id}`, kind: 'seller', app: 'seller', lang: a.lang, subject: 'KINAN Partner API: application received', title: 'We received your application',
+  mail({ to: email, key: `papply:${a.id}`, desk: 'api', kind: 'seller', app: 'api', lang: a.lang, subject: 'KINAN Partner API: application received', title: 'We received your application',
     lines: [`Thank you, ${contact}. We review applications within 2 working days.`, 'When it is approved you get an email with a one-time link to your API keys.'],
     ar: { subject: 'واجهة شركاء KINAN: وصل طلبك', title: 'وصلنا طلبك', lines: [`شكرًا ${contact}. نراجع الطلبات خلال يومي عمل.`, 'عند الموافقة يصلك بريد فيه رابط لمرة واحدة لعرض مفاتيح API.'] } });
   const admin = require('../config').config.operator.email || process.env.ADMIN_EMAIL;
@@ -76,10 +78,10 @@ function approve(id, opts = {}, by) {
   db.partner_reveals.insert({ token_hash: sha(token), application_id: a.id, store_id: st.id, sealed: seal(keys.map((k) => ({ env: k.env, key: k.key, scopes: k.scopes }))), expires_at: Date.now() + REVEAL_DAYS * 86400e3, revealed_at: null });
   db.partner_applications.update(a.id, { status: 'approved', decided_at: Date.now(), decided_by: by?.id || null, org_id: org.id, store_id: st.id });
   const url = `${site()}/partners#/keys/${token}`;
-  mail({ to: a.email, key: `papprove:${a.id}`, kind: 'seller', app: 'seller', lang: a.lang, subject: 'KINAN Partner API: you are approved — your API keys', title: 'Welcome to KINAN Partners',
-    lines: [`${a.business_name} is approved.`, `Open the link below to see your API keys. It works once and for ${REVEAL_DAYS} days — copy the keys somewhere safe.`, `Then sign in at ${site()}/partners with your key to pick KINAN products, or follow the guide at ${site()}/docs/partner-api.`],
+  mail({ to: a.email, key: `papprove:${a.id}`, desk: 'api', attachments: guide(a.lang), kind: 'seller', app: 'api', lang: a.lang, subject: 'KINAN Partner API: you are approved — your API keys', title: 'Welcome to KINAN Partners',
+    lines: [`${a.business_name} is approved.`, `Open the link below to see your API keys. It works once and for ${REVEAL_DAYS} days — copy the keys somewhere safe.`, `Then sign in at ${site()}/partners with your key to pick KINAN products, or follow the attached guide and ${site()}/docs/partner-api.`],
     button: { text: 'Show my API keys', url },
-    ar: { subject: 'واجهة شركاء KINAN: تمت الموافقة — مفاتيح API', title: 'أهلًا بك في شركاء KINAN', lines: [`تمت الموافقة على ${a.business_name}.`, `افتح الرابط لعرض مفاتيح API. يعمل مرة واحدة ولمدة ${REVEAL_DAYS} أيام، فاحفظ المفاتيح في مكان آمن.`, `بعدها ادخل إلى ${site()}/partners بمفتاحك لاختيار منتجات KINAN، أو اتبع الدليل ${site()}/docs/partner-api.`], button: { text: 'اعرض مفاتيحي', url } } });
+    ar: { subject: 'واجهة شركاء KINAN: تمت الموافقة — مفاتيح API', title: 'أهلًا بك في شركاء KINAN', lines: [`تمت الموافقة على ${a.business_name}.`, `افتح الرابط لعرض مفاتيح API. يعمل مرة واحدة ولمدة ${REVEAL_DAYS} أيام، فاحفظ المفاتيح في مكان آمن.`, `بعدها ادخل إلى ${site()}/partners بمفتاحك لاختيار منتجات KINAN، أو اتبع الدليل المرفق وصفحة ${site()}/docs/partner-api.`], button: { text: 'اعرض مفاتيحي', url } } });
   return { application: db.partner_applications.get(a.id), store_id: st.id, keys: keys.map((k) => ({ env: k.env, prefix: k.prefix })), reveal_url: url, emailed: require('../mailer').enabled() };
 }
 
@@ -88,7 +90,7 @@ function reject(id, reason, by) {
   if (a.status !== 'pending') throw httpError(409, `This application is already ${a.status}`);
   const why = clean(reason, 400);
   db.partner_applications.update(a.id, { status: 'rejected', decided_at: Date.now(), decided_by: by?.id || null, reason: why });
-  mail({ to: a.email, key: `preject:${a.id}`, kind: 'seller', app: 'seller', lang: a.lang, subject: 'KINAN Partner API: your application', title: 'About your application',
+  mail({ to: a.email, key: `preject:${a.id}`, desk: 'api', kind: 'seller', app: 'api', lang: a.lang, subject: 'KINAN Partner API: your application', title: 'About your application',
     lines: ['Thank you for your interest. We cannot open a partner account for you right now.', why ? `Reason: ${why}` : '', 'You are welcome to apply again later.'].filter(Boolean),
     ar: { subject: 'واجهة شركاء KINAN: بخصوص طلبك', title: 'بخصوص طلبك', lines: ['شكرًا لاهتمامك. لا نستطيع فتح حساب شريك لك حاليًا.', why ? `السبب: ${why}` : '', 'يمكنك التقديم مرة أخرى لاحقًا.'].filter(Boolean) } });
   return db.partner_applications.get(a.id);

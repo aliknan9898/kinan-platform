@@ -221,13 +221,14 @@ function wireCams(root) {
   });
 }
 function boot(user) {
-  $('#app').innerHTML = `<header><a class="brand" href="/warehouse"><img class="brand-mark" src="/assets/logo-admin.png" width="32" height="32" alt=""><span dir="ltr">KINAN</span><small>Warehouse · China</small></a><div class="row">${user.role === 'admin' ? '<a class="btn ghost" href="/admin">Admin dashboard</a>' : ''}<a class="btn ghost" href="/download/warehouse">Install app</a>${KinanSettings.button('btn ghost')}<span class="muted">${esc(user.name || user.email)}</span><button class="btn ghost" id="lo">Sign out</button></div></header>
+  $('#app').innerHTML = `<header><a class="brand" href="/warehouse"><img class="brand-mark" src="/assets/logo-admin.png" width="32" height="32" alt=""><span dir="ltr">KINAN</span><small>Warehouse · China</small></a><div class="row">${user.role === 'admin' ? '<a class="btn ghost" href="/admin">Admin dashboard</a>' : ''}<a class="btn ghost" href="/download/warehouse">Install app</a>${KinanSettings.button('btn ghost')}${user.avatar ? `<img src="${esc(user.avatar)}" width="32" height="32" alt="" referrerpolicy="no-referrer" onerror="this.remove()" style="border-radius:50%;object-fit:cover;flex:none">` : ''}<span class="muted">${esc(user.name || user.email)}</span><button class="btn ghost" id="lo">Sign out</button></div></header>
   <main>
     <div class="workspace-head"><div><h1>Warehouse operations</h1><p class="muted" id="overview-status" role="status">Loading warehouse data…</p></div><button class="btn ghost" type="button" id="refresh">Refresh warehouse</button></div>
     <div class="counts" id="counts"></div>
     <section class="card receive"><h2>Receive parcel</h2>
       <form class="scan" id="scan">
         <div class="wide"><label for="receive-tracking">Tracking number</label><div class="camin"><input id="receive-tracking" name="tracking" dir="ltr" placeholder="Scan or type tracking number" required autocomplete="off"><button type="button" class="cambtn" data-cam="tracking" aria-label="Scan with camera" title="Scan with camera">${CAM}</button></div></div>
+        <label>Kinan ID (customer parcel)<input name="kinan_id" dir="ltr" placeholder="KN…" maxlength="16" autocomplete="off" autocapitalize="characters"></label>
         <label>Location<input name="location" placeholder="A-01" autocomplete="off"></label>
         <label>Weight<div class="unitin"><input name="weight_g" type="number" min="1" max="70000" step="1" inputmode="numeric" aria-label="Weight in grams"><span aria-hidden="true">g</span></div></label>
         <label>Quality check<select name="qc"><option value="pass">QC passed</option><option value="fail">QC failed</option></select></label>
@@ -274,7 +275,7 @@ async function onScan(e, update = false) {
   try {
     const r = await api('/api/warehouse/receive', 'POST', { ...f, update });
     const p = r.parcel; const rb = r.readback || {};
-    const facts = [rb.item && `<div>${esc(rb.item)}${rb.shop ? ` · <span class="muted">${esc(rb.shop)}</span>` : ''}</div>`,
+    const facts = [rb.customer && `<div>${esc(KT('Customer'))}: <b dir="auto">${esc(rb.customer.name)}</b> · <code>${esc(rb.customer.kinan_id)}</code></div>`, rb.item && `<div>${esc(rb.item)}${rb.shop ? ` · <span class="muted">${esc(rb.shop)}</span>` : ''}</div>`,
       `<div class="muted">${rb.order_ref ? `${esc(KT('Order'))} <code>${esc(rb.order_ref)}</code> · ${rb.parcels_received}/${rb.parcels_total} ${esc(KT('parcels here'))}` : esc(KT('No order linked'))}${rb.location ? ` · ${esc(KT('location'))} <b>${esc(rb.location)}</b>` : ''}${rb.weight_g ? ` · <b>${esc(rb.weight_g)} g</b>` : ''}</div>`,
       rb.next && `<div><b>${esc(KT('Next'))}:</b> ${esc(KT(rb.next))}</div>`].filter(Boolean).join('');
     if (r.duplicate) {
@@ -285,8 +286,8 @@ async function onScan(e, update = false) {
       $('#dupupd').focus();
       return;
     }
-    const tone = p.status === 'qc_failed' ? 'bad' : r.matched ? 'ok' : 'warn';
-    const head = !r.matched ? KT('Unknown parcel — recorded for manual matching') : p.status === 'qc_failed' ? KT('Recorded with QC failure') : r.updated ? KT('Updated') : KT('Received');
+    const tone = p.status === 'qc_failed' ? 'bad' : r.matched || rb.customer ? 'ok' : 'warn';
+    const head = !r.matched && rb.customer && p.status !== 'qc_failed' ? KT('Customer parcel received') : !r.matched ? KT('Unknown parcel — recorded for manual matching') : p.status === 'qc_failed' ? KT('Recorded with QC failure') : r.updated ? KT('Updated') : KT('Received');
     out.innerHTML = `<div class="result ${tone}"><b>${esc(head)}</b> <code>${esc(p.tracking)}</code>${facts}</div>`;
     form.reset(); form.tracking.focus();
     load().then(() => {

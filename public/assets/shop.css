@@ -275,6 +275,7 @@
   .acct { width: min(100%, 580px); }
   .acct-profile { display: flex; flex-wrap: wrap; gap: 14px; align-items: center; justify-content: space-between; }
   .acct-profile > div { min-width: 0; overflow-wrap: anywhere; }
+  .acct-profile > .who { flex: 1; }
   .acct-section.panel { padding: 0; }
   .acct-section > summary { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 16px; font-weight: 700; cursor: pointer; list-style: none; border-radius: inherit; min-height: 54px; }
   .acct-section > summary::-webkit-details-marker { display: none; }

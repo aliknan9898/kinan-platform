@@ -178,3 +178,19 @@ html.in-app .footer-links a[href="https://kinan.shop/download"]{display:none}
 /* Footer payment logos */
 .payicons{display:flex;flex-wrap:wrap;gap:8px}
 .payicons img{display:block;width:50px;height:32px}
+
+/* Round account button and its menu */
+.account-menu{position:relative;border:0;padding:0;margin:0}
+.account-menu summary{position:relative;display:grid;place-items:center;width:38px;height:38px;min-height:0;border:1px solid #ffffff42;border-radius:50%;overflow:hidden;list-style:none;font-weight:800;line-height:1;color:#fff}
+.account-menu summary::before{content:"";position:absolute;inset:0;border-radius:50%}
+.account-menu summary::-webkit-details-marker{display:none}
+.account-menu summary:hover,.account-menu[open] summary{border-color:var(--gold);background:#febd0224}
+.account-menu summary svg{width:21px;height:21px}
+.account-menu summary img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.account-panel{position:absolute;z-index:5;top:calc(100% + 9px);inset-inline-end:0;width:min(250px,calc(100vw - 32px));padding:10px;background:#fff;color:var(--ink);border:1px solid var(--line);border-radius:14px;box-shadow:0 14px 34px #02231a40}
+.account-panel [hidden]{display:none}
+.account-panel p{padding:4px 12px 9px;color:var(--muted);font-size:.9rem;overflow-wrap:anywhere}.account-panel p b{display:block;color:var(--ink);font-size:1rem}
+.account-panel a,.account-panel button{display:flex;align-items:center;width:100%;min-height:44px;padding:8px 12px;border:0;border-radius:9px;background:none;color:inherit;font:inherit;font-weight:700;text-align:start;cursor:pointer}
+.account-panel a:hover,.account-panel button:hover{background:#eef6f0}
+.account-panel button{color:#a3261b}
+.account-panel .account-main{justify-content:center;background:var(--gold);color:var(--dark);margin-bottom:4px}.account-panel .account-main:hover{background:#ffd45b}

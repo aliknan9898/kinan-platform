@@ -14,7 +14,7 @@
 const crypto = require('crypto');
 const db = require('./db');
 const { config } = require('./config');
-const { httpError, createSession, isOwner, ownerEmail, secureOwnerLink } = require('./auth');
+const { avatarUrl, httpError, createSession, isOwner, ownerEmail, secureOwnerLink, unlinkApps, LANGS } = require('./auth');
 
 const AUTH_URL = 'https://accounts.google.com/o/oauth2/v2/auth';
 const TOKEN_URL = 'https://oauth2.googleapis.com/token';
@@ -46,7 +46,7 @@ function authorizeUrl(app, next, lang, challenge) {
   if (APPS[app].handoff && !CHALLENGE.test(String(challenge || ''))) throw httpError(400, 'Update the app and try again');
   const state = crypto.randomBytes(24).toString('base64url');
   const nonce = crypto.randomBytes(16).toString('base64url');
-  db.oauthStates.insert({ id: `gg_${state}`, kind: 'google', app, nonce, next: safeNext(next), lang: ['ar', 'en'].includes(lang) ? lang : null, ...(APPS[app].handoff ? { challenge } : {}), expires_at: Date.now() + STATE_TTL });
+  db.oauthStates.insert({ id: `gg_${state}`, kind: 'google', app, nonce, next: safeNext(next), lang: LANGS.includes(lang) ? lang : null, ...(APPS[app].handoff ? { challenge } : {}), expires_at: Date.now() + STATE_TTL });
   const q = new URLSearchParams({
     client_id: config.googleClientId, redirect_uri: config.googleRedirectUri, response_type: 'code',
     scope: 'openid email profile', state, nonce, prompt: 'select_account'
@@ -79,8 +79,13 @@ function adminUser(claims) {
   return u;
 }
 
-/** Find or create the Kinan account for a verified Google identity. */
+/** Find or create the Kinan account for a verified Google identity, and keep its picture the same as the Google account's. */
 function upsertUser(claims, app, lang) {
+  const u = accountFor(claims, app, lang);
+  const avatar = avatarUrl(claims.picture);
+  return avatar && avatar !== u.avatar ? db.users.update(u.id, { avatar }) : u;
+}
+function accountFor(claims, app, lang) {
   if (app === 'admin' || APPS[app]?.admin) return adminUser(claims);
   const email = String(claims.email || '').toLowerCase();
   const role = APPS[app].role;
@@ -95,19 +100,19 @@ function upsertUser(claims, app, lang) {
   if (mine.some((x) => !['buyer', 'seller'].includes(x.role))) throw httpError(403, 'Staff accounts must sign in with email and password');
   let u = mine.find((x) => x.role === role);
   if (u) {
-    if (!u.google_sub) u = db.users.update(u.id, { google_sub: claims.sub });
+    if (!u.google_sub) { unlinkApps(u.id); u = db.users.update(u.id, { google_sub: claims.sub }); }
     return u;
   }
   if (APPS[app].signInOnly) throw httpError(403, 'This email has no seller account yet — tap “Open a shop”');
   const name = String(claims.name || claims.given_name || email.split('@')[0]).slice(0, 80);
-  u = db.users.insert({ email, name, role, status: 'active', pass: null, google_sub: claims.sub, avatar: claims.picture || null, lang: lang || (/^ar/i.test(String(claims.locale || '')) ? 'ar' : null) });
+  u = db.users.insert({ email, name, role, status: 'active', pass: null, google_sub: claims.sub, avatar: avatarUrl(claims.picture), lang: lang || (/^ar/i.test(String(claims.locale || '')) ? 'ar' : null), ...(app === 'shop' ? { terms: require('./services/identity').consent('google') } : {}) });
   if (role === 'seller') {
     const seller = db.sellers.insert({
       user_id: u.id, shop_name: `${String(claims.given_name || name).slice(0, 60)}'s Shop`,
       status: 'pending', commission_pct: config.defaultCommissionPct, auto_pay: false, taobao: null
     });
     u = db.users.update(u.id, { seller_id: seller.id });
-  } else if (app !== 'libya') require('./notify').customerWelcome(u); // that email is about Kinan Shop
+  } else if (app !== 'libya') require('./services/identity').joined(u).catch((e) => console.error('[identity]', e.message)); // those emails are about Kinan Shop
   return u;
 }
 
@@ -139,10 +144,10 @@ async function finish(code, st, home) {
   if (APPS[st.app].handoff) {
     // No session yet: the app opens one with the code and its PKCE verifier
     const handoff = crypto.randomBytes(24).toString('base64url');
-    db.oauthStates.insert({ id: `gh_${handoff}`, kind: 'handoff', user_id: u.id, challenge: st.challenge, expires_at: Date.now() + HANDOFF_TTL });
+    db.oauthStates.insert({ id: `gh_${handoff}`, kind: 'handoff', user_id: u.id, lang: st.lang, challenge: st.challenge, expires_at: Date.now() + HANDOFF_TTL });
     return { redirect: `${home}?code=${handoff}` };
   }
-  const { token } = createSession(u);
+  const { token } = createSession(u, st.lang);
   return { token, role: st.app === 'seller' ? 'seller' : 'buyer', redirect: `${home}${st.app === 'admin' ? '' : st.next || (st.app === 'shop' ? '#/' : '')}` };
 }
 
@@ -157,7 +162,7 @@ function handoff({ code, verifier } = {}) {
   if (sent.length !== want.length || !crypto.timingSafeEqual(sent, want)) throw httpError(400, 'Sign-in link expired. Please try again.');
   const u = db.users.get(st.user_id);
   if (!u || u.status !== 'active') throw httpError(403, 'This account cannot sign in');
-  return createSession(u);
+  return createSession(u, st.lang);
 }
 
 module.exports = { enabled, homeFor, authorizeUrl, callback, handoff, safeNext, _upsertUser: upsertUser };

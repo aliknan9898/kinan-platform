@@ -30,12 +30,32 @@ function partnerFields(b) {
   if (b.status !== undefined) { if (!['active', 'suspended'].includes(b.status)) throw invalid('status', 'active or suspended'); f.status = b.status; }
   return f;
 }
+/** The partner's welcome email with the developer guide (PDF). Keys are never emailed: the admin hands them over. */
+function welcome(p) {
+  if (!p.contact_email) return;
+  try {
+    const site = String(require('../../config').config.publicBaseUrl || 'https://kinan.shop').replace(/\/$/, '');
+    const mailer = require('../../mailer'); const lang = mailer.langOf(p.contact_email) || 'en'; const box = (label) => ({ label, value: p.suite_code });
+    const attachments = require('../../services/welcomeDocs').guides('api', lang);
+    mailer.send({ to: p.contact_email, key: `api-welcome:${p.id}`, desk: 'api', kind: 'account', app: 'api', lang, attachments, highlight: box('Warehouse suite code'),
+      subject: 'Your KINAN API account is open', title: 'Your KINAN API account is open',
+      lines: [`${p.name} can now use the KINAN API.`, 'The attached guide shows the full cycle, from importing a product to tracking a shipment.', `Interactive documentation: ${site}/api/docs`, 'KINAN gives you your API key and secret separately. Never send them by email.'],
+      ar: { highlight: box('رمز المستودع'), subject: 'فُتح حسابك في KINAN API', title: 'فُتح حسابك في KINAN API', lines: [`يمكن لـ ${p.name} الآن استخدام KINAN API.`, 'يشرح الدليل المرفق الدورة كاملة، من استيراد المنتج حتى تتبّع الشحنة.', `التوثيق التفاعلي: ${site}/api/docs`, 'تسلّمك KINAN المفتاح والسر بشكل منفصل. لا ترسلهما بالبريد أبدًا.'] }
+    });
+  } catch (e) { console.error('[api] welcome email', e.message); }
+}
+/** One ID everywhere: a contact who already has a Kinan ID uses it as the suite code (a second partner of theirs gets its own). */
+async function suiteFor(email) {
+  const id = email && db.users.find((u) => u.email === String(email).toLowerCase() && u.kinan_id)?.kinan_id;
+  return id && !(await pg.one('SELECT id FROM api_partners WHERE suite_code = $1', [id])) ? id : `KN${kc.random(6).toUpperCase()}`;
+}
 async function createPartner(b, by) {
   const f = partnerFields(b); if (!f.name) throw invalid('name', 'Required', 'required');
   const org = store.createOrg({ name: f.name, contact_email: f.contact_email, notes: 'Public API partner' }, by);
   const st = store.createStore(org.id, { name: f.name, platform: 'public-api', markets: store.MARKETS }, by);
   const row = await pg.one(`INSERT INTO api_partners (id, name, contact_email, country, notes, org_id, store_id, suite_code, markup_pct, created_by) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10) RETURNING *`,
-    [kc.id('apt'), f.name, f.contact_email || null, f.country || null, f.notes || null, org.id, st.id, `KN${kc.random(6).toUpperCase()}`, f.markup_pct ?? null, by?.id || null]);
+    [kc.id('apt'), f.name, f.contact_email || null, f.country || null, f.notes || null, org.id, st.id, await suiteFor(f.contact_email), f.markup_pct ?? null, by?.id || null]);
+  welcome(row);
   return partnerView(row);
 }
 async function updatePartner(id, b) {
