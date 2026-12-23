@@ -541,8 +541,9 @@ class _ReelViewState extends State<ReelView> with TickerProviderStateMixin {
           child: Row(
             spacing: 8,
             children: [
-              Flexible(
-                flex: 3,
+              // As wide as the price needs, up to half of the narrowest phone; the Buy button takes the rest.
+              ConstrainedBox(
+                constraints: BoxConstraints(maxWidth: MediaQuery.sizeOf(context).width >= 360 ? 172 : 132),
                 child: FittedBox(
                   fit: BoxFit.scaleDown,
                   alignment: AlignmentDirectional.centerStart,
@@ -588,7 +589,6 @@ class _ReelViewState extends State<ReelView> with TickerProviderStateMixin {
                 ),
               ),
               Expanded(
-                flex: 4,
                 child: Material(
                   color: const Color(0xC70369A1),
                   clipBehavior: Clip.antiAlias,
@@ -699,7 +699,7 @@ class _RailButton extends StatelessWidget {
           children: [
             Icon(
               icon,
-              size: 34,
+              size: 31,
               color: color,
               shadows: const [
                 Shadow(color: Color(0x99000000), blurRadius: 3, offset: Offset(0, 1)),

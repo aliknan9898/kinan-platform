@@ -172,6 +172,19 @@ void main() {
     expect(find.text('Product p1'), findsOneWidget);
   });
 
+  testWidgets('a feed that starts again starts at its first reel, wherever the viewer was', (t) async {
+    final app = ReelsTestApp(ReelsServer().call, signedIn: false);
+    await app.pump(t);
+    await swipeUp(t);
+    await swipeUp(t);
+    expect(find.byKey(const Key('reel.stage.p3')), findsOneWidget);
+    await tapKey(t, 'top.search');
+    await t.enterText(find.byKey(const Key('search.words')), 'product');
+    await tapKey(t, 'search.go');
+    expect(find.byKey(const Key('reel.stage.p1')), findsOneWidget);
+    expect(find.byKey(const Key('reel.stage.p3')), findsNothing);
+  });
+
   testWidgets('no connection: says so, and Try again brings everything', (t) async {
     final server = ReelsServer()..down = true;
     final app = ReelsTestApp(server.call);

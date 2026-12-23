@@ -26,6 +26,7 @@ Future<T?> showReelsSheet<T>(BuildContext context, Widget child) => showModalBot
   context: context,
   isScrollControlled: true,
   useSafeArea: true,
+  showDragHandle: false, // drawn below, on the line of the close button
   barrierColor: const Color(0x8C050A08),
   builder: (c) => Padding(
     padding: EdgeInsets.only(bottom: MediaQuery.viewInsetsOf(c).bottom),

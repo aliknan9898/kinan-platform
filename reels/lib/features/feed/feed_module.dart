@@ -174,7 +174,7 @@ class ViewerController extends AsyncNotifier<Viewer> {
 enum FeedStatus { loading, ready, empty, paused, failed }
 
 class FeedState {
-  const FeedState({this.status = FeedStatus.loading, this.reels = const [], this.query = '', this.cycled = 0});
+  const FeedState({this.status = FeedStatus.loading, this.reels = const [], this.query = '', this.cycled = 0, this.run = 0});
   final FeedStatus status;
   final List<Reel> reels;
   final String query;
@@ -182,8 +182,11 @@ class FeedState {
   /// Grows each time the feed starts again from reels already seen (the screen tells the viewer once each time).
   final int cycled;
 
+  /// Grows each time the feed starts again from the top.
+  final int run;
+
   FeedState copyWith({FeedStatus? status, List<Reel>? reels, int? cycled}) =>
-      FeedState(status: status ?? this.status, reels: reels ?? this.reels, query: query, cycled: cycled ?? this.cycled);
+      FeedState(status: status ?? this.status, reels: reels ?? this.reels, query: query, cycled: cycled ?? this.cycled, run: run);
 }
 
 final feedProvider = NotifierProvider<FeedController, FeedState>(FeedController.new);
@@ -205,7 +208,7 @@ class FeedController extends Notifier<FeedState> {
     _loading = false;
     _more = true;
     _start = start;
-    state = FeedState(query: query ?? state.query);
+    state = FeedState(query: query ?? state.query, run: _generation);
     return load();
   }
 

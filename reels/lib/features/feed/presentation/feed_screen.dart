@@ -58,7 +58,7 @@ class FeedScreen extends ConsumerStatefulWidget {
 }
 
 class _FeedScreenState extends ConsumerState<FeedScreen> with WidgetsBindingObserver {
-  final _pages = PageController();
+  final _pages = PageController(keepPage: false); // a new feed starts at its first reel
   final _shared = <String, int>{}, _likesBefore = <String, bool>{}, _savesBefore = <String, bool>{};
   final _finished = <String>{};
   int _index = 0, _sheets = 0, _run = 0;
@@ -304,7 +304,7 @@ class _FeedScreenState extends ConsumerState<FeedScreen> with WidgetsBindingObse
       ..listen(cartProvider, (_, _) {})
       ..listen(feedProvider, (old, next) {
         if (next.cycled > (old?.cycled ?? 0)) _toast(t.cycled);
-        if (next.status == FeedStatus.loading && next.reels.isEmpty) {
+        if (next.run != old?.run || next.reels.isEmpty) {
           _index = 0;
           _onScreen = null;
           _finished.clear();
@@ -322,7 +322,8 @@ class _FeedScreenState extends ConsumerState<FeedScreen> with WidgetsBindingObse
           children: [
             switch (feed.status) {
               FeedStatus.loading => const ReelsLoading(),
-              FeedStatus.ready => _reels(feed.reels, config, rates),
+              // A new feed is a new page view: it never opens where the one before was left.
+              FeedStatus.ready => KeyedSubtree(key: ValueKey(feed.run), child: _reels(feed.reels, config, rates)),
               _ => _empty(feed, t),
             },
             _top(feed, config, t),
