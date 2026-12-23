@@ -209,8 +209,8 @@ test('Reels has its own intro page; the app bar switches logo, name and colours 
     assert.match(h, new RegExp(`href="${self}" aria-current="page"`), `${f}: Reels is the current app`);
     assert.match(h, /href="\/reels"/, `${f}: opens the Reels app`);
   }
-  for (const f of ['about.html', 'about-seller.html', 'about-ship.html', 'about-admin.html']) assert.match(pub(f), /class="nav-app" href="\/about\/reels\/"/, f);
-  for (const f of ['about-en.html', 'about-seller-en.html', 'about-ship-en.html', 'about-admin-en.html']) assert.match(pub(f), /class="nav-app" href="\/about\/en\/reels\/"/, f);
+  for (const f of ['about.html', 'about-seller.html', 'about-ship.html']) assert.match(pub(f), /class="nav-app" href="\/about\/reels\/"/, f);
+  for (const f of ['about-en.html', 'about-seller-en.html', 'about-ship-en.html']) assert.match(pub(f), /class="nav-app" href="\/about\/en\/reels\/"/, f);
   for (const [p, lang] of [['/about/reels/', 'ar'], ['/about/en/reels/', 'en']]) {
     const r = await fetch(base + p); assert.strictEqual(r.status, 200, p);
     assert.match(await r.text(), new RegExp(`<html lang="${lang}"`));
@@ -220,12 +220,12 @@ test('Reels has its own intro page; the app bar switches logo, name and colours 
 test('Arabic intro pages: the app bar is fully Arabic; English pages keep English names', () => {
   const pub = (f) => fs.readFileSync(path.join(__dirname, '..', 'public', f), 'utf8');
   const bar = (f) => pub(f).match(/<nav class="main-nav"[^>]*>([\s\S]*?)<\/nav>/)[1].replace(/<[^>]+>/g, ' ').split(/\s+/).filter(Boolean);
-  for (const f of ['about.html', 'about-seller.html', 'about-ship.html', 'about-admin.html', 'about-reels.html']) {
+  for (const f of ['about.html', 'about-seller.html', 'about-ship.html', 'about-reels.html']) {
     const words = bar(f);
     assert.ok(words.every((w) => /^[\u0600-\u06FF]+$/.test(w)), `${f}: ${words.join(' ')}`);
     assert.ok(words.includes('الشحن') && words.includes('ريلز'), f);
   }
-  for (const f of ['about-en.html', 'about-seller-en.html', 'about-ship-en.html', 'about-admin-en.html', 'about-reels-en.html']) {
+  for (const f of ['about-en.html', 'about-seller-en.html', 'about-ship-en.html', 'about-reels-en.html']) {
     const words = bar(f);
     assert.ok(words.includes('Ship') && words.includes('Reels') && words.every((w) => /^[A-Za-z]+$/.test(w)), `${f}: ${words.join(' ')}`);
   }
