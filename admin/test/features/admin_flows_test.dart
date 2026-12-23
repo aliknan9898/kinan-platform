@@ -143,6 +143,7 @@ void main() {
 
     await _tapClear(tester, find.byKey(const Key('tab.more')));
     await _tapClear(tester, find.byKey(const Key('more.settings')));
+    expect(find.byKey(const Key('settings.avatar')), findsOneWidget);
     await _tapClear(tester, find.byKey(const Key('settings.signout')));
     expect(find.byKey(const Key('settings')), findsNothing, reason: 'screens opened over the shell close on sign-out');
     expect(find.byKey(const Key('signin.submit')), findsOneWidget);

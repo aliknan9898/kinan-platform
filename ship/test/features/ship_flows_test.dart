@@ -201,6 +201,7 @@ void main() {
     await tester.pumpAndSettle();
 
     await _tap(tester, const Key('home.settings'));
+    expect(find.byKey(const Key('settings.avatar')), findsOneWidget);
     await tester.tap(find.text('العربية'));
     await tester.pumpAndSettle();
     expect(app.container.read(appLanguageProvider), 'ar');

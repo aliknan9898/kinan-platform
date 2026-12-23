@@ -41,6 +41,28 @@ test('the main site has a round account button with sign in and create account',
     assert.match(header, /<div data-member hidden>/, 'customers only after /api/me answers');
     assert.ok(read(f).includes('/assets/about-kinan-account.js'), f);
   }
-  assert.doesNotMatch(read('assets/about-kinan-account.js'), /innerHTML = (?!icon)/, 'names are written as text');
+  assert.doesNotMatch(read('assets/about-kinan-account.js'), /innerHTML = (?!icon;)/, 'names are written as text');
   assert.match(read('assets/core.js'), /#\\\/signup[^\n]*signin\(next, 'up'\)/);
+});
+
+test('the Seller, Ship and Reels pages have the same button, with their own sign-in', () => {
+  for (const suffix of ['', '-en']) {
+    const header = (app) => read(`about-${app}${suffix}.html`).match(/<header[\s\S]*?<\/header>/)[0];
+    for (const app of ['seller', 'ship', 'reels']) {
+      assert.match(header(app), /<details class="account-menu" id="account-menu"/, app + suffix);
+      assert.ok(read(`about-${app}${suffix}.html`).includes('/assets/about-kinan-account.js'), app);
+    }
+    assert.match(header('seller'), /data-app="seller"[\s\S]*href="\/seller"[\s\S]*href="\/seller#\/signup"/);
+    assert.match(header('ship'), /href="\/shop#\/signin"/);
+    assert.match(header('reels'), /href="\/shop#\/signin\/%2Freels"/, 'back to Reels after signing in');
+  }
+  assert.match(read('assets/about-kinan-account.js'), /'X-Kinan-App': 'seller'/, "the Seller Center's own session");
+  assert.match(read('seller.html'), /authScreen\(signup \? 'up' : 'in'/);
+});
+
+test('the picture shows in every web app', () => {
+  for (const f of ['seller.html', 'assets/core.js', 'assets/route-account.js', 'assets/ship.js']) assert.match(read(f), /K\.avatar\(/, f);
+  assert.match(read('admin.html'), /photo \|\| user\.avatar/, 'their own photo first');
+  assert.match(read('warehouse.html'), /user\.avatar/);
+  assert.match(read('assets/reels.js'), /me\.avatar/);
 });

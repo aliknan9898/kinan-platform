@@ -129,6 +129,7 @@ void main() {
     await app.pump(tester);
     await tester.tap(find.byKey(const Key('tab.account')));
     await tester.pumpAndSettle();
+    expect(find.byKey(const Key('account.avatar')), findsOneWidget);
     final prefs = find.byKey(const Key('account.prefs'));
     await tester.scrollUntilVisible(prefs, 200, scrollable: inTab<AccountScreen>());
     await tapClear(tester, prefs);

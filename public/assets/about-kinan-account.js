@@ -1,8 +1,10 @@
 /* Copyright (c) 2026 Ali Almadhoun Mohammed Kinan. All rights reserved. Proprietary — see LICENSE. */
-/* Round account button on the main site: sign in / create account for guests, picture and account links for customers.
+/* Round account button on the main site and the Seller, Ship and Reels pages (the seller page uses the Seller Center's own session): sign in / create account for guests, picture and account links for customers.
    Without this script the guest links still work. */
 (() => {
   const menu = document.getElementById('account-menu'); if (!menu) return;
+  const seller = menu.dataset.app === 'seller'; const headers = seller ? { 'X-Kinan-App': 'seller' } : {};
+  const mine = (u) => u && (u.owner || (seller ? ['seller', 'kinan_store'] : ['buyer']).includes(u.role)); // a staff session is not a shop account
   const button = menu.querySelector('summary'); const icon = button.innerHTML;
   document.addEventListener('click', (e) => { if (!menu.contains(e.target)) menu.open = false; });
   document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && menu.open) { menu.open = false; button.focus(); } });
@@ -19,11 +21,10 @@
     img.onerror = () => img.remove(); // the letter stays
     img.src = user.avatar; button.append(img);
   }
-  // Customers and the owner; a staff session is not a shop account
-  const load = () => fetch('/api/me', { credentials: 'same-origin' }).then((r) => (r.ok ? r.json() : null)).then((u) => show(u && (u.role === 'buyer' || u.owner) ? u : null)).catch(() => {});
+  const load = () => fetch('/api/me', { headers, credentials: 'same-origin' }).then((r) => (r.ok ? r.json() : null)).then((u) => show(mine(u) ? u : null)).catch(() => {});
   document.getElementById('account-out').onclick = async (e) => {
     const b = e.currentTarget; b.disabled = true;
-    try { const r = await fetch('/api/auth/logout', { method: 'POST', credentials: 'same-origin' }); if (r.ok) { show(null); menu.open = false; } } catch { /* offline: still signed in */ }
+    try { const r = await fetch('/api/auth/logout', { method: 'POST', headers, credentials: 'same-origin' }); if (r.ok) { show(null); menu.open = false; } } catch { /* offline: still signed in */ }
     b.disabled = false;
   };
   window.addEventListener('pageshow', (e) => { if (e.persisted) load(); }); // back from the shop after signing in or out

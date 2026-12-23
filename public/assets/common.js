@@ -495,7 +495,12 @@ const K = (() => {
     var list = ev.length ? '<ul class="jrny-ev">' + ev.slice(0, 3).map(row).join('') + '</ul>' + (ev.length > 3 ? '<details><summary class="small">' + esc(tr('All updates')) + ' (' + ev.length + ')</summary><ul class="jrny-ev">' + ev.slice(3).map(row).join('') + '</ul></details>' : '') : '';
     return '<div class="trk">' + bar + bad + list + '</div>';
   }
-  return { payNative, inApp, supplierCopy, journey, stages, stageStates, sized, img, presence, googleButton, continueAs, takeLoginError, $, $$, esc, money, num, date, plain, api, toast, brand, LOGO, ORDER_STATUS, pill, ICONS, registerSW, footer, SOCIAL, offerInstall, installSheet, isIOS, isStandalone, pushPanel, enablePush, disablePush, pushState, analyticsConsent, track, set onUnauthorized(f) { onUnauthorized = f; } };
+  // The signed-in person's Google / Facebook picture, else the first letter of their name. A picture that does not load falls back to the letter.
+  function avatar(u, cls = '') {
+    const letter = String(u?.name || u?.email || 'K').trim().charAt(0).toUpperCase();
+    return `<span class="avatar ${cls}" aria-hidden="true" data-no-tr>${esc(letter)}${u?.avatar ? `<img src="${esc(u.avatar)}" alt="" referrerpolicy="no-referrer" onerror="this.remove()">` : ''}</span>`;
+  }
+  return { avatar, payNative, inApp, supplierCopy, journey, stages, stageStates, sized, img, presence, googleButton, continueAs, takeLoginError, $, $$, esc, money, num, date, plain, api, toast, brand, LOGO, ORDER_STATUS, pill, ICONS, registerSW, footer, SOCIAL, offerInstall, installSheet, isIOS, isStandalone, pushPanel, enablePush, disablePush, pushState, analyticsConsent, track, set onUnauthorized(f) { onUnauthorized = f; } };
 })();
 
 /* Script errors on this page go to the server (and from there to Sentry, when it is set up): at most 5 per page view,

@@ -34,11 +34,25 @@ class AccountScreen extends ConsumerWidget {
       children: [
         SellerPageHead(t.accountTitle),
         KPanel(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
+          child: Row(
+            spacing: 12,
             children: [
-              if (shop != null) Text(shop.name, key: const Key('account.shop'), style: type.h3),
-              if (account != null) Text(account.user.email, style: type.body(size: 14, color: k.muted)),
+              if (account != null)
+                KAvatar(
+                  key: const Key('account.avatar'),
+                  name: account.user.name.isEmpty ? account.user.email : account.user.name,
+                  url: account.user.avatar,
+                  size: 56,
+                ),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    if (shop != null) Text(shop.name, key: const Key('account.shop'), style: type.h3),
+                    if (account != null) Text(account.user.email, style: type.body(size: 14, color: k.muted)),
+                  ],
+                ),
+              ),
             ],
           ),
         ),

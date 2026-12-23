@@ -584,7 +584,7 @@ function boot(user) {
     heartbeat();
     heartbeatTimer = setInterval(heartbeat, 25_000);
   }
-  wireAccount();
+  wireAccount(user);
   $('#lo').onclick = async () => { clearInterval(heartbeatTimer); await api('/api/auth/logout', 'POST'); adminHeaderObserver?.disconnect(); showLogin(); };
   const toggle = $('#menutoggle');
   const setMenu = (open) => {
@@ -743,12 +743,12 @@ async function squarePhoto(file) {
     return c.toDataURL('image/jpeg', 0.85);
   } catch { throw new Error(KinanLang.t('Choose a PNG, JPEG or WebP photo')); } finally { URL.revokeObjectURL(url); }
 }
-function wireAccount() {
+function wireAccount(user) {
   const box = $('#acct'); const initial = box.querySelector('[data-face]').textContent; const err = $('#accterr'); const file = $('#acctfile');
-  const paint = ({ photo }) => {
+  const paint = ({ photo }) => { // their own photo, else the picture of their Google account, else the initial
     box.querySelectorAll('[data-face]').forEach((el) => {
-      if (!photo) { el.textContent = initial; return; }
-      const img = new Image(); img.alt = ''; img.src = photo; el.replaceChildren(img);
+      if (!photo && !user.avatar) { el.textContent = initial; return; }
+      const img = new Image(); img.alt = ''; img.referrerPolicy = 'no-referrer'; img.onerror = () => { el.textContent = initial; }; img.src = photo || user.avatar; el.replaceChildren(img);
     });
     box.querySelector('[data-acct="nophoto"]').hidden = !photo;
   };
@@ -756,7 +756,8 @@ function wireAccount() {
     err.textContent = '';
     try { paint(await api('/api/me/photo', 'POST', { photo: await make() })); } catch (e) { err.textContent = e.message; }
   };
-  api('/api/me/photo').then(paint).catch(() => {}); // without a photo the initial stays
+  paint({ photo: null });
+  api('/api/me/photo').then(paint).catch(() => {});
   file.onchange = () => { const f = file.files[0]; file.value = ''; if (f) save(() => squarePhoto(f)); };
   box.addEventListener('click', (e) => {
     const act = e.target.closest('[data-acct]')?.dataset.acct;

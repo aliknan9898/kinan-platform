@@ -84,7 +84,7 @@ function account(openSection = '') {
   </details>`;
   view.innerHTML = `<div class="pagehead"><h1>Account</h1></div>
     <div class="stack acct">
-      <div class="panel acct-profile">${avatar(me, 'lg')}<div dir="auto" class="who"><b>${esc(me.name || 'Kinan customer')}</b><div class="muted">${esc(me.email || me.phone || '')}</div></div>
+      <div class="panel acct-profile">${K.avatar(me, 'lg')}<div dir="auto" class="who"><b>${esc(me.name || 'Kinan customer')}</b><div class="muted">${esc(me.email || me.phone || '')}</div></div>
         <a class="btn ghost" href="#/orders">Your orders</a></div>
       ${section('services', 'Services', `<a class="acrow" href="#/request"><span class="acticon">🔗</span><span><b>${KinanLang.t('Request any product by link')}</b><div class="muted small">${KinanLang.t('Paste a product link from another site and get a price before you pay.')}</div></span><span class="muted flip-rtl">›</span></a>
         <a class="acrow" href="#/giftcards"><span class="acticon">🎁</span><span><b>${KinanLang.t('Kinan gift cards')}</b><div class="muted small">${KinanLang.t('Send one, or add a code to your wallet')}</div></span><span class="muted flip-rtl">›</span></a>

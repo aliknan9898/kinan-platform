@@ -66,7 +66,20 @@ class SettingsScreen extends ConsumerWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    Text(t.signedInAs(account.user.email), style: type.body(size: 13, color: k.muted)),
+                    Row(
+                      spacing: 12,
+                      children: [
+                        KAvatar(
+                          key: const Key('settings.avatar'),
+                          name: account.user.name.isEmpty ? account.user.email : account.user.name,
+                          url: account.user.avatar,
+                          size: 44,
+                        ),
+                        Expanded(
+                          child: Text(t.signedInAs(account.user.email), style: type.body(size: 13, color: k.muted)),
+                        ),
+                      ],
+                    ),
                     const SizedBox(height: AppSpacing.md),
                     KButton(
                       key: const Key('settings.signout'),

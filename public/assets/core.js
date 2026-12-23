@@ -372,12 +372,7 @@ for (const input of ['#scamfile', '#scamcapture']) {
 $('#sgoicon').innerHTML = ICONS.search;
 $('#nav-sell').innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 9.5 5 4.5h14l1.5 5"/><path d="M3.5 9.5a2.8 2.8 0 0 0 5.6 0 2.9 2.9 0 0 0 5.8 0 2.8 2.8 0 0 0 5.6 0"/><path d="M5 12v7.5h14V12"/><path d="M10 19.5v-4.5h4v4.5"/></svg>';
 $('#nav-orders').innerHTML = ICONS.box;
-// The customer's Google / Facebook picture, else the first letter of their name. A picture that does not load falls back to the letter.
-function avatar(u, cls = '') {
-  const letter = String(u?.name || u?.email || 'K').trim().charAt(0).toUpperCase();
-  return `<span class="avatar ${cls}" aria-hidden="true" data-no-tr>${esc(letter)}${u?.avatar ? `<img src="${esc(u.avatar)}" alt="" referrerpolicy="no-referrer" onerror="this.remove()">` : ''}</span>`;
-}
-const accountIcon = () => (me && me.role === 'buyer' ? avatar(me) : ICONS.user);
+const accountIcon = () => (me && me.role === 'buyer' ? K.avatar(me) : ICONS.user);
 function updateBadge() {
   const n = Cart.count();
   $('#nav-cart').innerHTML = ICONS.cart + (n ? `<span class="badge">${n}</span>` : '');
