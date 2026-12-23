@@ -27,3 +27,11 @@ test('the delivery country can still be changed on phones, from the footer', () 
   assert.match(core, /mob-only footcountry"><button type="button" class="cchip"/);
   assert.match(core, /\$\$\('\.cchip'\)\.forEach/);
 });
+
+test('wide header shows only the search pill and the delivery bar, and the tab bar keeps the cart reachable', () => {
+  const css = read('assets/shop.css');
+  const wide = css.slice(css.indexOf('/* Tablets and computers:'), css.indexOf('.sellbtn { color'));
+  assert.match(wide, /\.topbar \.wrap > :not\(#sf, \.cchip\) \{ display: none; \}/);
+  assert.match(wide, /\.tabbar \{ display: flex;/);
+  assert.match(read('assets/core.js'), /\['#\/cart', 'Cart', ICONS\.cart\]/);
+});

@@ -72,6 +72,11 @@ function account(openSection = '') {
     <div class="stack acct">
       <div class="panel acct-profile"><div dir="auto"><b>${esc(me.name || 'Kinan customer')}</b><div class="muted">${esc(me.email || me.phone || '')}</div></div>
         <a class="btn ghost" href="#/orders">Your orders</a></div>
+      <section class="panel stack" id="acservices"><h2>${KinanLang.t('Services')}</h2>
+        <a class="acrow" href="#/request"><span class="acticon">🔗</span><span><b>${KinanLang.t('Request any product by link')}</b><div class="muted small">${KinanLang.t('Paste a product link from another site and get a price before you pay.')}</div></span><span class="muted flip-rtl">›</span></a>
+        <a class="acrow" href="#/giftcards"><span class="acticon">🎁</span><span><b>${KinanLang.t('Kinan gift cards')}</b><div class="muted small">${KinanLang.t('Send one, or add a code to your wallet')}</div></span><span class="muted flip-rtl">›</span></a>
+        <a class="acrow" href="/refunds"><span class="acticon">↩</span><span><b>${KinanLang.t('Clear returns')}</b><div class="muted small">${KinanLang.t('Orders, delivery, returns and refunds')}</div></span><span class="muted flip-rtl">›</span></a>
+      </section>
       ${section('profile', 'Profile and security', `<form class="stack" id="acname"><label class="stack small" style="gap:4px"><b>${KinanLang.t('Your name')}</b><input name="name" maxlength="80" autocomplete="name" required value="${esc(me.name || '')}"></label>
           <div class="muted small">${KinanLang.t('E-mail')}: <bdi dir="ltr">${esc(me.email || me.phone || '')}</bdi></div><button class="btn sm" type="submit">${KinanLang.t('Save name')}</button></form>
         <details class="panel flat"><summary><b>${KinanLang.t('Change password')}</b></summary><form class="stack" id="acpass" style="margin-top:8px">
@@ -83,7 +88,6 @@ function account(openSection = '') {
       ${section('delivery', 'Delivery addresses', '<div class="stack" id="addrbook"><div class="skeleton" style="height:48px"></div></div>')}
       ${section('payments', 'Payments and rewards', `<div class="stack" id="cardbox"></div>
         <a class="acrow" href="#/wallet"><span class="acticon">${ICONS.wallet}</span><span><b>Wallet</b><div class="muted small">Refunds and shipping differences</div></span><b id="acwallet"></b></a>
-        <a class="acrow" href="#/giftcards"><span class="acticon">🎁</span><span><b>${KinanLang.t('Kinan gift cards')}</b><div class="muted small">${KinanLang.t('Send one, or add a code to your wallet')}</div></span></a>
         <a class="acrow" href="#/points"><span class="acticon">★</span><span><b>Kinan points</b><div class="muted small">Earn points on every order, turn them into discounts</div></span><b id="acpts"></b></a>`)}
       ${section('shopping', 'Saved items and shops', `<a class="acrow" href="#/shops"><span class="acticon">${ICONS.shop || ICONS.box}</span><span><b>Shops</b><div class="muted small">All Kinan shops</div></span><span class="muted flip-rtl">›</span></a>
         <a class="acrow" href="#/saved"><span class="acticon">${HEART}</span><span><b>Saved items</b><div class="muted small">We email you when a price drops or an item is back</div></span><span class="muted flip-rtl">›</span></a>`)}
@@ -94,7 +98,11 @@ function account(openSection = '') {
         <div class="stack" id="pushbox"></div>`)}
       ${section('invite', 'Invite friends', '<div class="stack" id="invite"><div class="skeleton" style="height:48px"></div></div>')}
       ${section('history', 'Browse history', '<div class="stack" id="achist"><div class="skeleton" style="height:120px"></div></div>')}
-      ${section('help', 'Help and support', `${cfg.ai ? `<a class="acrow" href="#" id="acassist"><span class="acticon">✨</span><span><b>${KinanLang.t('Shopping assistant')}</b><div class="muted small">${KinanLang.t('Questions about products, orders and delivery')}</div></span><span class="muted flip-rtl">›</span></a>` : ''}
+      ${section('help', 'Help and support', `<details class="panel flat"><summary><b>${KinanLang.t('How Kinan works')}</b></summary><ol class="small">
+          <li><b>${KinanLang.t('Choose')}</b> — ${KinanLang.t('Order from any shop on Kinan, in your currency.')}</li>
+          <li><b>${KinanLang.t('We check')}</b> — ${KinanLang.t('Your items are checked and packed together where possible.')}</li>
+          <li><b>${KinanLang.t('At your door')}</b> — ${KinanLang.t('Delivered to your door, with tracking at every step.')}</li></ol></details>
+        ${cfg.ai ? `<a class="acrow" href="#" id="acassist"><span class="acticon">✨</span><span><b>${KinanLang.t('Shopping assistant')}</b><div class="muted small">${KinanLang.t('Questions about products, orders and delivery')}</div></span><span class="muted flip-rtl">›</span></a>` : ''}
         <a class="acrow" href="#/orders"><span class="acticon">${ICONS.box}</span><span><b>${KinanLang.t('Track an order or ask for a return')}</b><div class="muted small">${KinanLang.t('Open the order, then Track parcel or Return')}</div></span><span class="muted flip-rtl">›</span></a>
         <a class="acrow" href="mailto:support@kinan.shop"><span class="acticon">✉️</span><span><b>${KinanLang.t('E-mail support')}</b><div class="muted small"><bdi dir="ltr">support@kinan.shop</bdi></div></span><span class="muted flip-rtl">›</span></a>`)}
       ${section('legal', 'Terms and privacy', `<a class="acrow" href="/terms" target="_blank" rel="noopener"><span class="acticon">📄</span><span><b>${KinanLang.t('Terms of Service')}</b><div class="muted small">${KinanLang.t('Orders, delivery, returns and refunds')}</div></span><span class="muted flip-rtl">›</span></a>

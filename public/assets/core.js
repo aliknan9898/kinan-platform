@@ -801,20 +801,18 @@ function watchMore(el, next) {
 }
 
 async function home(q = '', category = '') {
+  // The home page has no sort or price fields, so a filter chosen on another page must not silently apply here.
+  if (!q && !category) filters = { sort: 'new', min_price: '', max_price: '' };
   const v = $('#view');
   v.innerHTML = `${q || category ? `<div class="pagehead"><div><a class="back" href="#/">${ICONS.back} All products</a>${q ? `<h2 style="margin-top:6px">Results for “${esc(q)}”</h2>` : ''}</div></div>` : `
     `}
-    ${!q && !category ? editorialHero() + trustStrip() : ''}
     ${!q && !category ? campaignBand() : ''}
-    ${!q && !category && xmasLive() ? `<a class="xmas-band" href="#/x/christmas"><div class="xb-text"><span class="xb-kicker">🎄 <span>Christmas Shop</span></span><b>Decorations, lights &amp; gifts</b><span class="xb-sub">Ships from Europe · arrives before Christmas</span></div><span class="xb-cta">Shop now</span></a><div class="xstrip" id="xstrip"></div>` : ''}
     ${!q && !category && cfg.deals ? `<section class="aisle" id="dealsrow"><div class="sechead deals-head"><h2>🔥 ${KinanLang.t('Today’s deals')}</h2><span class="row" style="gap:10px">${validEnd(cfg.deals.ends) ? `<span class="countdown" data-countdown="${validEnd(cfg.deals.ends)}" data-no-tr></span>` : ''}<a href="#/deals">${KinanLang.t('See all')} →</a></span></div><div class="xstrip" id="dealstrip">${Array.from({ length: 4 }, () => '<div class="skeleton" style="aspect-ratio:1"></div>').join('')}</div></section>` : ''}
     ${!q && !category ? '<div id="seenrow"></div>' : ''}
-    ${!q && !category && depts().length ? `<div class="sechead"><h2>${KinanLang.t('Shop by department')}</h2></div><div class="depts">${depts().map((d) => `<a class="dept" href="#/x/${esc(d.id)}"><span class="di">${d.image ? `${K.img(d.image, 350, 'alt="" loading="lazy"')}` : d.emoji}</span><b>${esc(KinanLang.lang === 'ar' && d.name_ar ? d.name_ar : d.name)}</b><span class="n">${d.count}</span></a>`).join('')}</div>${depts().slice(0, 4).map((d) => `<section class="aisle"><div class="sechead"><h2>${d.emoji} ${esc(KinanLang.lang === 'ar' && d.name_ar ? d.name_ar : d.name)}</h2><a href="#/x/${esc(d.id)}">${KinanLang.t('See all')} →</a></div><div class="xstrip" data-aisle="${esc(d.id)}"></div></section>`).join('')}` : ''}
-    ${!q && !category ? `${howItWorks()}<div id="featuredshops"></div>${giftBand()}` : ''}
     ${q ? '<div id="matching-shops"></div>' : ''}
-    <div class="cats" id="cats"></div>
-    <div class="sechead"><h2>${q ? 'Products' : category ? esc((cfg.categories || []).find((c) => c.id === category)?.en || 'Products') : 'All products'}</h2></div>
-    ${toolbar()}
+    <div class="cats" id="cats">${!q && !category ? homeChips() : ''}</div>
+    ${q || category ? `<div class="sechead"><h2>${q ? 'Products' : esc((cfg.categories || []).find((c) => c.id === category)?.en || 'Products')}</h2></div>
+    ${toolbar()}` : `<h1 class="kn-vh">${KinanLang.t('All products')}</h1>`}
     <div id="results">${skeletonGrid()}</div>`;
   Search.set(q);
   const matchPanel = v.querySelector('#matching-shops');
@@ -902,23 +900,8 @@ async function home(q = '', category = '') {
   if (!v.isConnected) return;
   const seen = v.querySelector('#seenrow'); if (seen) fillSeen(seen);
   const secondary = [];
-  $$('[data-aisle]', v).forEach((el) => secondary.push(async () => {
-    const d = await api(`/api/catalog?${catalogQuery({ collection: el.dataset.aisle, limit: 12 })}`);
-    if (!v.contains(el)) return;
-    if (d.items.length) el.innerHTML = d.items.map(productCard).join('');
-    else el.closest('.aisle')?.remove();
-  }));
-  const featured = v.querySelector('#featuredshops');
-  if (featured) secondary.push(() => fillFeaturedShops(featured).catch(() => featured.remove()));
-  const xstrip = v.querySelector('#xstrip');
-  if (xstrip) secondary.push(async () => {
-    const el = xstrip;
-    const d = await api(`/api/catalog?${catalogQuery({ collection: 'christmas', limit: 12 })}`);
-    if (!v.contains(el)) return;
-    if (d.items.length) el.innerHTML = d.items.map(productCard).join('');
-    else el.remove();
-  });
-  secondary.push(async () => {
+  // The home page already has its department row; category and search pages list the seller categories.
+  if (q || category || !depts().length) secondary.push(async () => {
     const cs = await api('/api/categories');
     const el = v.querySelector('#cats'); if (!el) return;
     const shown = cs.filter((item) => item.count > 0);
@@ -1192,43 +1175,10 @@ function renderAssist() {
 function giftcardsPage(...args) { return lazyRoute('account').then((m) => m.giftcardsPage(...args)); } // route-account.js
 
 // ---------- sale campaigns (Black Friday…) ----------
-// ---------- editorial home (shop update spec v1, D.2) ----------
 // A countdown is shown only for a real, future end time sent by the server — never a made-up timer.
 const validEnd = (ts) => { const n = Number(ts); return Number.isFinite(n) && n > Date.now() ? n : 0; };
-function editorialHero() {
-  const d = depts().find((x) => x.image);
-  const primary = cfg.deals ? ['#/deals', 'Shop today’s deals'] : ['#/shops', 'Browse shops'];
-  return `<section class="kn-hero" aria-labelledby="kn-hero-title">
-    <div class="kn-hero__text">
-      <h1 id="kn-hero-title">${KinanLang.t('Shop the world, delivered to your door')}</h1>
-      <p class="kn-hero__lead">${KinanLang.t('Tracked delivery to Europe and the UK. You see the full total, delivery included, before you pay.')}</p>
-      <div class="kn-hero__cta"><a class="kn-btn kn-btn--primary" href="${primary[0]}">${KinanLang.t(primary[1])}</a><a class="kn-btn kn-btn--ghost" href="#/request">${KinanLang.t('Request any product by link')}</a></div>
-    </div>
-    ${d ? `<a class="kn-hero__media" href="#/x/${esc(d.id)}" tabindex="-1" aria-hidden="true">${K.img(d.image, 800, 'alt="" width="800" height="500" fetchpriority="high" decoding="async"')}</a>` : ''}
-  </section>`;
-}
-const trustStrip = () => `<ul class="kn-trust-strip" aria-label="${KinanLang.t('Why shop with Kinan')}">
-    <li><span aria-hidden="true">🚚</span>${KinanLang.t('Tracked delivery')}</li>
-    <li><span aria-hidden="true">🧾</span>${KinanLang.t('Full total before you pay')}</li>
-    <li><a href="/refunds"><span aria-hidden="true">↩</span>${KinanLang.t('Clear returns')}</a></li>
-  </ul>`;
-const howItWorks = () => `<section class="kn-how" aria-labelledby="kn-how-title">
-    <div class="sechead"><h2 id="kn-how-title">${KinanLang.t('How Kinan works')}</h2></div>
-    <ol class="kn-how__steps">
-      <li><b>${KinanLang.t('Choose')}</b><span>${KinanLang.t('Order from any shop on Kinan, in your currency.')}</span></li>
-      <li><b>${KinanLang.t('We check')}</b><span>${KinanLang.t('Your items are checked and packed together where possible.')}</span></li>
-      <li><b>${KinanLang.t('At your door')}</b><span>${KinanLang.t('Delivered to your door, with tracking at every step.')}</span></li>
-    </ol>
-    <a class="kn-buyforme" href="#/request"><b>${KinanLang.t('Can’t find it? We buy it for you')}</b><span>${KinanLang.t('Paste a product link from another site and get a price before you pay.')}</span><span class="kn-btn kn-btn--secondary">${KinanLang.t('Paste a link')}</span></a>
-  </section>`;
-const giftBand = () => `<a class="kn-giftband" href="#/giftcards"><span aria-hidden="true">🎁</span><span><b>${KinanLang.t('Kinan gift cards')}</b> <span class="muted">— ${KinanLang.t('the easy present, sent by email in minutes')}</span></span><span aria-hidden="true" class="kn-dir-icon">→</span></a>`;
-async function fillFeaturedShops(el) {
-  const shops = (await api('/api/shops')).slice(0, 10);
-  if (!el.isConnected) return;
-  if (!shops.length) { el.remove(); return; }
-  el.innerHTML = `<section class="aisle"><div class="sechead"><h2>${KinanLang.t('Featured shops')}</h2><a href="#/shops">${KinanLang.t('See all')} <span class="kn-dir-icon" aria-hidden="true">→</span></a></div>
-    <div class="xstrip kn-shopstrip">${shops.map((sh) => `<a class="panel kn-shopcard" href="#/s/${encodeURIComponent(sh.id)}">${shopLogo(sh, 'lg')}<b dir="auto" data-no-tr>${esc(sh.name)}</b><span class="muted small"><bdi dir="ltr">${esc(String(sh.products))}</bdi> ${KinanLang.t(sh.products === 1 ? 'product' : 'products')}</span></a>`).join('')}</div></section>`;
-}
+// Home opens on the products (owner request): one scrolling row leads to Christmas and the departments. Services live in Account.
+const homeChips = () => !depts().length ? '' : `<a class="chip on" href="#/">${KinanLang.t('All')}</a>${xmasLive() ? `<a class="chip" href="#/x/christmas">🎄 ${KinanLang.t('Christmas Shop')}</a>` : ''}${depts().map((d) => `<a class="chip" href="#/x/${esc(d.id)}">${d.emoji || ''} ${esc(KinanLang.lang === 'ar' && d.name_ar ? d.name_ar : d.name)}</a>`).join('')}`;
 
 function campaignBand() {
   const c = cfg.campaign; if (!c) return '';
