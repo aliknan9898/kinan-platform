@@ -160,7 +160,8 @@ test('one language and one platform logo per email: the language of the sign-in,
       assert.ok(!/<hr/.test(m.htmlContent), 'one version only');
       if (ar) assert.ok(!/Kinan ID|Seller Center|Warehouses|>Shop</.test(m.htmlContent), m.subject);
     }
-    assert.deepStrictEqual(got.map((m) => m.htmlContent.match(/assets\/(icon[\w-]*\.png)/)[1]), ['icon-192.png', 'icon-seller-192.png', 'icon-admin-192.png']);
+    assert.deepStrictEqual(got.map((m) => m.htmlContent.match(/assets\/(icon[\w-]*\.png)/)[1]), ['icon-192.png', 'icon-seller-192.png', 'icon-warehouse-192.png']);
+    assert.deepStrictEqual(got.map((m) => m.htmlContent.match(/<body style="margin:0;background:(#\w+)/)[1]), ['#f5f7f4', '#f5f7f4', '#e8eefd'], 'the warehouse email has its own background');
   }
   // Signing in with the app in another language moves the account, and its letter, to that language
   const u = db.users.find((x) => x.email === 'fr1@x.com');

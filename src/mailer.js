@@ -38,7 +38,7 @@ const GREEN = { accent: '#036747', soft: '#e8f3ec' };
 const BRANDS = {
   shop: { icon: 'icon-192.png', en: 'Shop', ar: 'المتجر', ...GREEN },
   seller: { icon: 'icon-seller-192.png', en: 'Seller Center', ar: 'مركز البائعين', accent: '#48278C', soft: '#f1ecfa' },
-  warehouse: { icon: 'icon-admin-192.png', en: 'Warehouses', ar: 'المستودعات', ...GREEN },
+  warehouse: { icon: 'icon-warehouse-192.png', en: 'Warehouses', ar: 'المستودعات', accent: '#1d4ed8', soft: '#e8eefd', page: '#e8eefd' },
   api: { icon: 'icon-192.png', en: 'Partner API', ar: 'واجهة الشركاء API', ...GREEN }
 };
 /** Product cards: `products` = [{ title, image, price, qty, url }] — a medium photo (120 px) with name, quantity and price. */
@@ -81,8 +81,8 @@ function layout({ title, lines = [], button, highlight, ar, app, products, stamp
   const html = `<!doctype html><html${ar ? '' : ` lang="${arabic ? 'ar' : 'en'}"`}><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"></head><body style="margin:0;background:#f4f6f9;font-family:Segoe UI,Tahoma,Arial,sans-serif;color:#141b3a">
   <div style="max-width:560px;margin:0 auto;padding:24px 14px">${head}<div style="background:#fff;border:1px solid #e1e5ee;border-radius:16px;padding:26px 22px">${body}${storeStamp}</div>
   <p style="font-size:12px;color:#6b7290;text-align:center;margin-top:16px;line-height:1.6">${site ? `<a href="${esc(site)}" style="color:#0e7c66;text-decoration:none;font-weight:600">${esc(site.replace(/^https?:\/\//, ''))}</a><br>` : ''}${esc(config.operator.tradingName)} · ${esc(config.operator.name)}${config.operator.companyNumber ? `<br><span style="font-size:11px">Registered in ${esc(config.operator.registeredIn)}, company no. ${esc(config.operator.companyNumber)}. Registered office: ${esc(config.operator.address)}.</span>` : ''}</p></div></body></html>`;
-  const { accent, soft } = brand;
-  return html.replace(/#0e7c66/g, accent).replace(/#eef8f5/g, soft).replace(/#141b3a/g, '#172923').replace(/#2b3355/g, '#2f3d38').replace(/#4b5573|#6b7290/g, '#55655e').replace(/#e1e5ee|#eef0f4/g, '#e3e9e4').replace(/#f4f6f9/g, '#f5f7f4');
+  const { accent, soft, page = '#f5f7f4' } = brand; // `page`: the background around the message
+  return html.replace(/#0e7c66/g, accent).replace(/#eef8f5/g, soft).replace(/#141b3a/g, '#172923').replace(/#2b3355/g, '#2f3d38').replace(/#4b5573|#6b7290/g, '#55655e').replace(/#e1e5ee|#eef0f4/g, '#e3e9e4').replace(/#f4f6f9/g, page);
 }
 
 /** The recipient's language: what their app was set to (phone language or their choice). French, German… → English. Unknown → null. */

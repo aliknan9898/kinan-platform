@@ -7,9 +7,9 @@ const fs = require('node:fs');
 const path = require('node:path');
 const read = (f) => fs.readFileSync(path.join(__dirname, '..', f), 'utf8');
 
-test('the China warehouse uses the tokens, the Admin artwork and large controls', () => {
+test('the China warehouse uses its own royal blue, artwork and large controls', () => {
   const wh = read('public/warehouse.html');
-  assert.match(wh, /--accent:#036747;/); assert.match(wh, /--nav:#172923;/); assert.match(wh, /--bad:#c0261d;/);
+  assert.match(wh, /--accent:#1d4ed8;/); assert.match(wh, /--nav:#1d4ed8;/); assert.deepStrictEqual(wh.match(/--bg:#\w+/g), ['--bg:#e8eefd', '--bg:#0a1022'], 'one background per theme'); assert.match(wh, /--bad:#c0261d;/);
   assert.doesNotMatch(wh, /#205f70|#1a3740|logo-main\.png/);
   assert.match(wh, /input, select \{ min-height:56px;/);
   assert.match(wh, /button\.btn, button\.ghost, \.btn \{ min-height:56px;/);

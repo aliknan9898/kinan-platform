@@ -24,7 +24,7 @@
   const load = () => fetch('/api/me', { headers, credentials: 'same-origin' }).then((r) => (r.ok ? r.json() : null)).then((u) => show(mine(u) ? u : null)).catch(() => {});
   document.getElementById('account-out').onclick = async (e) => {
     const b = e.currentTarget; b.disabled = true;
-    try { const r = await fetch('/api/auth/logout', { method: 'POST', headers, credentials: 'same-origin' }); if (r.ok) { show(null); menu.open = false; } } catch { /* offline: still signed in */ }
+    try { const r = await fetch('/api/auth/logout', { method: 'POST', headers, credentials: 'same-origin' }); if (r.ok) { show(null); menu.open = false; if ('reload' in menu.dataset) location.reload(); } } catch { /* offline: still signed in */ }
     b.disabled = false;
   };
   window.addEventListener('pageshow', (e) => { if (e.persisted) load(); }); // back from the shop after signing in or out

@@ -5,24 +5,24 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Kinan Warehouse</title>
-<meta name="theme-color" content="#172923">
+<meta name="theme-color" content="#1D4ED8">
 <script src="/assets/theme.js"></script>
 <script src="/assets/i18n.js"></script>
 <script src="/assets/i18n-staff.js"></script>
 <link rel="stylesheet" href="/assets/app-settings.css">
 <script src="/assets/app-settings.js"></script>
 <link rel="manifest" href="/assets/warehouse.webmanifest">
-<link rel="icon" href="/assets/favicon-admin-48.png" type="image/png" sizes="48x48">
-<link rel="apple-touch-icon" href="/assets/apple-touch-icon-admin.png">
+<link rel="icon" href="/assets/favicon-warehouse-48.png" type="image/png" sizes="48x48">
+<link rel="apple-touch-icon" href="/assets/apple-touch-icon-warehouse.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Kinan WH">
 <link rel="stylesheet" href="/assets/fonts.css">
 
 <style>
-  /* Design tokens v2: the warehouse wears the Admin graphite (logoMapping) with the shop's primary green for actions */
-  :root { --bg:#f8f9f7; --card:#fff; --ink:#172923; --muted:#52605b; --line:#b8c4bd; --accent:#036747; --accent-ink:#fff; --accent-soft:#e8f3ec; --nav:#172923; --nav-ink:#fff; --nav-muted:rgba(255,255,255,.78); --ok:#1f7a4d; --warn:#8f5b00; --bad:#c0261d; --chip:#eaefeb; --marigold:#ffbd00; }
+  /* Design tokens v2: the warehouse has its own royal blue (logoMapping), on the header, the actions and the whole background */
+  :root { --bg:#e8eefd; --card:#fff; --ink:#172923; --muted:#4b5a73; --line:#b7c4e2; --accent:#1d4ed8; --accent-ink:#fff; --accent-soft:#e8eefd; --nav:#1d4ed8; --nav-ink:#fff; --nav-muted:rgba(255,255,255,.88); --ok:#1f7a4d; --warn:#8f5b00; --bad:#c0261d; --chip:#e3eafa; --marigold:#ffbd00; }
   :root { color-scheme: light; }
-  :root[data-theme="dark"] { --bg:#0b1210; --card:#121c19; --ink:#f1f5f3; --muted:#9cb0a8; --line:#3e554c; --chip:#192622; --accent:#4ed6a3; --accent-ink:#04221b; --accent-soft:#142e24; --nav:#070c0a; --ok:#38c17d; --warn:#f5b83d; --bad:#ff857d; color-scheme: dark; }
+  :root[data-theme="dark"] { --bg:#0a1022; --card:#121a30; --ink:#f1f4fb; --muted:#a3b1cd; --line:#3c4a6e; --chip:#1a2440; --accent:#8fb0ff; --accent-ink:#081433; --accent-soft:#172550; --nav:#122a6b; --ok:#38c17d; --warn:#f5b83d; --bad:#ff857d; color-scheme: dark; }
   .unitin { position:relative; display:flex; } .unitin input { width:100%; padding-inline-end:28px; } .unitin span { position:absolute; inset-inline-end:10px; top:50%; transform:translateY(-50%); color:var(--muted); font-size:13px; }
   .psteps { list-style:none; margin:6px 0 0; padding:0; display:flex; gap:4px; flex-wrap:wrap; font-size:11px; }
   .psteps li { padding:1px 7px; border-radius:99px; background:var(--chip); color:var(--muted); }
@@ -33,16 +33,19 @@
   header { display:flex; align-items:center; justify-content:space-between; gap:12px; padding:12px 16px; background:var(--card); border-bottom:1px solid var(--line); position:sticky; top:0; z-index:5; }
   @media (max-width: 640px) {
     header { flex-wrap:wrap; padding:10px 12px; }
-    header > .row { width:100%; flex-wrap:nowrap; overflow-x:auto; gap:6px; }
-    header > .row .muted { display:none; }
-    header > .row button { padding:6px 10px; font-size:13px; white-space:nowrap; }
   }
   .brand { display:inline-flex; align-items:center; gap:8px; text-decoration:none; color:var(--ink); font-family:"Bricolage Grotesque",system-ui,sans-serif; font-weight:750; font-size:21px; letter-spacing:-.03em; }
   .brand svg, .brand .brand-mark { width:32px; height:32px; border-radius:8px; background:#fff; object-fit:contain; flex:none; }
-  header .brand { color:var(--nav-ink); } header .brand small, header > .row .muted { color:var(--nav-muted); }
+  header .brand { color:var(--nav-ink); } header .brand small { color:var(--nav-muted); }
   header { background:var(--nav) !important; border-bottom-color:transparent !important; }
-  header .btn.ghost { color:var(--nav-ink); border-color:rgba(255,255,255,.3); background:transparent; }
   header :focus-visible { outline-color:#fff; } .brand small { font:500 13px "Instrument Sans",system-ui,sans-serif; color:var(--muted); letter-spacing:0; }
+  .acct { position:relative; flex:none; }
+  .acct summary { position:relative; display:grid; place-items:center; width:44px; height:44px; border-radius:50%; overflow:hidden; list-style:none; cursor:pointer; background:var(--marigold); color:#172923; font-weight:700; font-size:18px; } .acct summary::-webkit-details-marker { display:none; }
+  .acct summary img { position:absolute; inset:0; width:100%; height:100%; object-fit:cover; }
+  .acct-menu { position:absolute; z-index:40; inset-inline-end:0; top:calc(100% + 8px); width:min(260px, calc(100vw - 24px)); padding:8px; background:var(--card); color:var(--ink); border:1px solid var(--line); border-radius:12px; box-shadow:0 14px 34px #0003; }
+  .acct-menu p { margin:0; padding:6px 12px 10px; font-size:14px; color:var(--muted); overflow-wrap:anywhere; } .acct-menu p b { display:block; font-size:16px; color:var(--ink); }
+  .acct-menu button { display:flex; align-items:center; width:100%; min-height:44px; padding:8px 12px; border:0; border-radius:8px; background:none; color:inherit; font:inherit; font-weight:600; text-align:start; cursor:pointer; } .acct-menu button:hover { background:var(--chip); } .acct-menu .acct-out { color:var(--bad); }
+  .acct-menu :focus-visible { outline-color:var(--accent); }
   h1, h2 { font-family:"Bricolage Grotesque",system-ui,sans-serif; letter-spacing:-.01em; }
   main { max-width:1100px; margin:0 auto; padding:16px; display:grid; grid-template-columns:minmax(0,1fr); gap:16px; }
   main > * { min-width:0; }
@@ -86,7 +89,6 @@
   .grid2 { display:grid; grid-template-columns:1fr 1fr; gap:8px; }
   .note { font-size:13px; padding:8px 12px; border-radius:8px; background:color-mix(in srgb, var(--warn) 12%, transparent); }
 
-  :root:not([data-theme="dark"]) { --bg:#f4f7f8; }
   main { max-width:1370px; padding:24px clamp(12px,3vw,32px); }
   .workspace-head, .queue-head { display:flex; align-items:center; justify-content:space-between; gap:12px; flex-wrap:wrap; }
   h1 { font-size:clamp(23px,3vw,34px); margin:0; }
@@ -116,7 +118,6 @@
   @media (max-width:900px) { .counts { grid-template-columns:repeat(3,minmax(0,1fr)); } }
   @media (max-width:700px) {
     header { position:static; flex-wrap:wrap; }
-    header > .row { overflow:visible; flex-wrap:wrap; }
     .scan { grid-template-columns:repeat(2,minmax(0,1fr)); }
     .scan > .btn { align-self:end; }
   }
@@ -165,7 +166,7 @@ async function api(path, method = 'GET', body) {
 }
 
 function showLogin(msg = '') {
-  $('#app').innerHTML = `<form class="card login" id="lf"><a class="brand" href="/warehouse"><img class="brand-mark" src="/assets/logo-admin.png" width="32" height="32" alt=""><span dir="ltr">KINAN</span><small>Warehouse</small></a><h2>Sign in to the warehouse</h2>
+  $('#app').innerHTML = `<form class="card login" id="lf"><a class="brand" href="/warehouse"><img class="brand-mark" src="/assets/logo-warehouse.png" width="32" height="32" alt=""><span dir="ltr">KINAN</span><small>Warehouse</small></a><h2>Sign in to the warehouse</h2>
     <input name="email" type="email" placeholder="Email" required autocomplete="username">
     <input name="password" type="password" placeholder="Password" required autocomplete="current-password">
     <button class="btn">Sign in</button><div class="err">${esc(msg)}</div><a class="muted" style="font-size:13px" href="/reset?app=warehouse">Forgot your password?</a></form>`;
@@ -220,8 +221,17 @@ function wireCams(root) {
     scanInto(input, () => { const next = btn.closest('form')?.querySelector('input[name="location"], input[name="weight_g"]'); if (next) next.focus(); });
   });
 }
+/** The header's round account button: the person, Settings (app-settings.js) and sign-out. */
+function accountMenu(user) {
+  const name = user.name || user.email;
+  const picture = user.avatar ? `<img src="${esc(user.avatar)}" alt="" referrerpolicy="no-referrer" onerror="this.remove()">` : ''; // the letter stays under it
+  return `<details class="acct" id="acct"><summary aria-label="${esc(KinanLang.t('Account'))}"><span data-no-tr>${esc([...name][0].toUpperCase())}</span>${picture}</summary>
+    <div class="acct-menu"><p data-no-tr><b><bdi>${esc(name)}</bdi></b><bdi>${esc(user.email)}</bdi></p><button type="button" data-app-settings>${esc(KinanLang.t('Settings'))}</button><button type="button" class="acct-out" id="lo">Sign out</button></div></details>`;
+}
+document.addEventListener('click', (e) => { const d = $('#acct'); if (d?.open && (!d.contains(e.target) || e.target.closest('[data-app-settings]'))) d.open = false; });
+document.addEventListener('keydown', (e) => { const d = $('#acct'); if (e.key === 'Escape' && d?.open) { d.open = false; d.querySelector('summary').focus(); } });
 function boot(user) {
-  $('#app').innerHTML = `<header><a class="brand" href="/warehouse"><img class="brand-mark" src="/assets/logo-admin.png" width="32" height="32" alt=""><span dir="ltr">KINAN</span><small>Warehouse · China</small></a><div class="row">${user.role === 'admin' ? '<a class="btn ghost" href="/admin">Admin dashboard</a>' : ''}<a class="btn ghost" href="/download/warehouse">Install app</a>${KinanSettings.button('btn ghost')}${user.avatar ? `<img src="${esc(user.avatar)}" width="32" height="32" alt="" referrerpolicy="no-referrer" onerror="this.remove()" style="border-radius:50%;object-fit:cover;flex:none">` : ''}<span class="muted">${esc(user.name || user.email)}</span><button class="btn ghost" id="lo">Sign out</button></div></header>
+  $('#app').innerHTML = `<header><a class="brand" href="/warehouse"><img class="brand-mark" src="/assets/logo-warehouse.png" width="32" height="32" alt=""><span dir="ltr">KINAN</span><small>Warehouse · China</small></a>${accountMenu(user)}</header>
   <main>
     <div class="workspace-head"><div><h1>Warehouse operations</h1><p class="muted" id="overview-status" role="status">Loading warehouse data…</p></div><button class="btn ghost" type="button" id="refresh">Refresh warehouse</button></div>
     <div class="counts" id="counts"></div>

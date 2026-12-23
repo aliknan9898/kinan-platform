@@ -719,9 +719,14 @@
       "sha256": "c9d5f7a263e63c5ee15aaea1f5ecd808dcf1b803f0b1ffe91730f4c4f2373f47"
     },
     "logo-admin.png": {
-      "app": "KINAN Admin & Warehouses",
+      "app": "KINAN Admin",
       "bagColor": "#172923",
       "sha256": "c7dbf00edf3bc57db4441e70c4a77d3a9b104e609fd76fde5e5352ba426f3653"
+    },
+    "logo-warehouse.png": {
+      "app": "KINAN Warehouse",
+      "bagColor": "#1D4ED8",
+      "sha256": "73c85759c5ca7df6efa81f8eb70bc21a326f39aedfdd1bb12b1db7dadd80c0eb"
     }
   },
   "wcagVerification": [

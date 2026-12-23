@@ -11,13 +11,14 @@ import 'package:material_ui/material_ui.dart';
 import '../../../core/ship_ui.dart';
 import '../../../l10n/ship_localizations.dart';
 import '../access_module.dart';
+import 'account_button.dart';
 import 'sign_in_screen.dart';
 
 /// `public/ship-soon.html`: what everyone sees while Kinan Ship is closed to them. Staff sign in from here; a
 /// signed-in account the server does not let in is told why and can sign out.
 class OpeningSoonScreen extends ConsumerWidget {
-  const OpeningSoonScreen({super.key, this.onSettings});
-  final VoidCallback? onSettings;
+  const OpeningSoonScreen({super.key, this.onAccount});
+  final VoidCallback? onAccount;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -28,15 +29,7 @@ class OpeningSoonScreen extends ConsumerWidget {
     return Scaffold(
       appBar: AppBar(
         title: const ShipBrand(),
-        actions: [
-          if (onSettings != null)
-            IconButton(
-              key: const Key('soon.settings'),
-              tooltip: t.settings,
-              icon: const Icon(Icons.settings_outlined),
-              onPressed: onSettings,
-            ),
-        ],
+        actions: [if (onAccount case final open?) AccountButton(key: const Key('soon.account'), onPressed: open)],
       ),
       body: SafeArea(
         child: ListView(

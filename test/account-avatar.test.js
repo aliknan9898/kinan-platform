@@ -61,8 +61,17 @@ test('the Seller, Ship and Reels pages have the same button, with their own sign
 });
 
 test('the picture shows in every web app', () => {
-  for (const f of ['seller.html', 'assets/core.js', 'assets/route-account.js', 'assets/ship.js']) assert.match(read(f), /K\.avatar\(/, f);
+  for (const f of ['seller.html', 'assets/core.js', 'assets/route-account.js']) assert.match(read(f), /K\.avatar\(/, f);
   assert.match(read('admin.html'), /photo \|\| user\.avatar/, 'their own photo first');
   assert.match(read('warehouse.html'), /user\.avatar/);
   assert.match(read('assets/reels.js'), /me\.avatar/);
+});
+
+test('Kinan Ship has no settings button in the header: Settings is in the account menu, for guests and members', () => {
+  for (const f of ['ship.html', 'ship-soon.html']) {
+    assert.match(read(f), /ship-account\.js"><\/script>\s*<script src="\/assets\/about-kinan-account\.js"/, f);
+    assert.doesNotMatch(read(f), /KinanSettings\.button/, f);
+  }
+  assert.doesNotMatch(read('assets/ship.js'), /KinanSettings\.button/);
+  assert.equal(read('assets/ship-account.js').match(/\$\{settings\}/g).length, 2);
 });

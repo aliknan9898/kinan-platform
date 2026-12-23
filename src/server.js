@@ -218,7 +218,7 @@ const DOWNLOAD_APPS = {
   ship: { name: 'Kinan Ship', favicon: '/assets/favicon-ship-48.png', touch: '/assets/apple-touch-icon-ship.png' },
   reels: { name: 'KINAN Reels', favicon: '/assets/favicon-reels-48.png', touch: '/assets/apple-touch-icon-reels.png' },
   // The team's app: the page only links to the admin sign-in; who gets in is still the server's decision.
-  warehouse: { name: 'Kinan Warehouse', favicon: '/assets/favicon-admin-48.png', touch: '/assets/apple-touch-icon-admin.png' },
+  warehouse: { name: 'Kinan Warehouse', favicon: '/assets/favicon-warehouse-48.png', touch: '/assets/apple-touch-icon-warehouse.png' },
   admin: { name: 'Kinan Admin', favicon: '/assets/favicon-admin-48.png', touch: '/assets/apple-touch-icon-admin.png' }
 };
 /** download.html holds a block for every app; only the requested app's blocks are sent. */

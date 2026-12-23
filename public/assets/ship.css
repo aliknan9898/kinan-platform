@@ -60,3 +60,18 @@ html[dir="rtl"] #form legend { font-family: inherit; }
 .ship .track li::before { content: ""; position: absolute; inset-inline-start: -6px; top: 9px; width: 10px; height: 10px; border-radius: 50%; background: var(--line); }
 .ship .track li:first-child::before { background: var(--jade); }
 .ship .track time { display: block; font-size: 12px; color: var(--muted, #55655e); }
+
+/* Round account button and its menu (ship-account.js) */
+.account-menu { position: relative; }
+.account-menu summary { position: relative; display: grid; place-items: center; width: 44px; height: 44px; border: 1px solid var(--line); border-radius: 50%; overflow: hidden; list-style: none; cursor: pointer; font-weight: 700; line-height: 1; color: var(--ink); }
+.account-menu summary::-webkit-details-marker { display: none; }
+.account-menu summary:hover, .account-menu[open] summary { background: var(--chip); }
+.account-menu summary svg { width: 22px; height: 22px; }
+.account-menu summary img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.account-panel { position: absolute; z-index: 5; top: calc(100% + 8px); inset-inline-end: 0; width: min(250px, calc(100vw - 32px)); padding: 10px; background: var(--surface); color: var(--ink); border: 1px solid var(--line); border-radius: 14px; box-shadow: 0 14px 34px #0002; }
+.account-panel [hidden] { display: none; }
+.account-panel p { margin: 0; padding: 4px 12px 9px; color: var(--muted); font-size: 14px; overflow-wrap: anywhere; } .account-panel p b { display: block; color: var(--ink); font-size: 16px; }
+.account-panel :is(a, button) { display: flex; align-items: center; width: 100%; min-height: 44px; padding: 8px 12px; border: 0; border-radius: 9px; background: none; color: inherit; font: inherit; font-weight: 600; text-align: start; text-decoration: none; cursor: pointer; }
+.account-panel :is(a, button):hover { background: var(--chip); }
+.account-panel .account-main { justify-content: center; margin-bottom: 4px; background: #ffbd00; color: #081429; } .account-panel .account-main:hover { background: #ffd45b; }
+.account-panel .account-out { color: var(--bad); }

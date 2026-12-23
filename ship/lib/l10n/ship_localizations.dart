@@ -623,6 +623,12 @@ abstract class ShipLocalizations {
   /// **'Sign out'**
   String get signOut;
 
+  /// No description provided for @account.
+  ///
+  /// In en, this message translates to:
+  /// **'Account'**
+  String get account;
+
   /// No description provided for @settings.
   ///
   /// In en, this message translates to:
