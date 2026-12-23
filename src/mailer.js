@@ -54,13 +54,34 @@ function productRows(products, rtl) {
   }).join('');
   return `<table role="presentation" cellpadding="0" cellspacing="0" width="100%" style="margin:12px 0 4px">${rows}</table>`;
 }
-function block({ title, lines = [], button, highlight, products }, rtl) {
+/** A boxed code. One with a copy button comes first in the email, above the text. */
+const codeBox = (highlight) => `<div style="margin:14px 0;padding:14px;border:2px dashed #0e7c66;border-radius:12px;background:#eef8f5;text-align:center"><div style="font-size:12px;color:#4b5573;margin-bottom:4px">${esc(highlight.label)}</div><div style="font-size:24px;font-weight:800;letter-spacing:2px;color:#0e7c66;-webkit-user-select:all;user-select:all">${esc(highlight.value)}</div>${highlight.copy ? `<a href="${esc(highlight.copy.url)}" style="display:inline-block;margin-top:10px;border:1px solid #0e7c66;color:#0e7c66;background:#fff;text-decoration:none;font-weight:700;padding:9px 18px;border-radius:10px;font-size:14px">${esc(highlight.copy.text)}</a>` : ''}</div>`;
+/**
+ * The order at a glance, like the card Gmail draws itself: `card` = { items: [{ title, image, url }], count, status,
+ * facts: [[label, value]], buttons: [{ text, url }] }. In the email itself, so everyone sees it whatever their mail app does.
+ */
+function cardBlock({ items = [], count, status, facts = [], buttons = [] }, rtl) {
+  const site = String(config.publicBaseUrl || '').replace(/\/$/, ''); const start = rtl ? 'right' : 'left'; const end = rtl ? 'left' : 'right';
+  const abs = (u) => (/^https:\/\//.test(u || '') ? u : u && u.startsWith('/') && /^https:\/\//.test(site) ? site + u : '');
+  const rows = items.slice(0, 3).map((p) => {
+    const img = abs(p.image); const link = (inner, style = '') => (p.url ? `<a href="${esc(p.url)}" style="color:#141b3a;text-decoration:none${style}">${inner}</a>` : inner);
+    return `<tr><td style="vertical-align:top;padding:0 0 10px;text-align:${start};font-size:16px;font-weight:700;line-height:1.45;color:#141b3a">${link(esc(p.title))}</td>${img ? `<td width="64" style="width:64px;vertical-align:top;padding:0 0 10px;padding-${start}:14px">${link(`<img src="${esc(img)}" width="64" height="64" alt="" style="display:block;width:64px;height:64px;object-fit:cover;border-radius:10px;border:0">`)}</td>` : ''}</tr>`;
+  }).join('');
+  return `<div style="margin:14px 0;padding:18px;border-radius:16px;background:#eef8f5">
+    <table role="presentation" cellpadding="0" cellspacing="0" width="100%" dir="${rtl ? 'rtl' : 'ltr'}">${rows}</table>
+    ${count ? `<div style="font-size:14px;color:#4b5573">${esc(count)}</div>` : ''}
+    <div style="font-size:26px;line-height:1.3;color:#141b3a;margin:16px 0 12px">${esc(status)}</div>
+    ${facts.map(([label, value]) => `<div style="margin:0 0 10px;font-size:14px;line-height:1.5;color:#2b3355"><b>${esc(label)}</b><br><bdi>${esc(value)}</bdi></div>`).join('')}
+    <div style="margin-top:14px">${buttons.map((b, i) => `<a href="${esc(b.url)}" style="display:inline-block;margin:0 0 6px;margin-${end}:8px;${i ? 'background:#fff;color:#0e7c66' : 'background:#0e7c66;color:#fff'};border:1px solid #0e7c66;text-decoration:none;font-weight:700;padding:11px 20px;border-radius:999px;font-size:15px">${esc(b.text)}</a>`).join('')}</div></div>`;
+}
+function block({ title, lines = [], button, highlight, products, card }, rtl) {
   const align = rtl ? 'right' : 'left';
   return `<div dir="${rtl ? 'rtl' : 'ltr'}" style="text-align:${align}">
   <h1 style="font-size:21px;line-height:1.35;margin:0 0 12px;color:#141b3a">${esc(title)}</h1>
+  ${card ? cardBlock(card, rtl) : ''}${highlight?.copy ? codeBox(highlight) : ''}
   ${lines.map((l) => `<p style="margin:0 0 10px;line-height:1.65;font-size:15px;color:#2b3355">${esc(l)}</p>`).join('')}
   ${products && products.length ? productRows(products, rtl) : ''}
-  ${highlight ? `<div style="margin:14px 0;padding:14px;border:2px dashed #0e7c66;border-radius:12px;background:#eef8f5;text-align:center"><div style="font-size:12px;color:#4b5573;margin-bottom:4px">${esc(highlight.label)}</div><div style="font-size:24px;font-weight:800;letter-spacing:2px;color:#0e7c66;-webkit-user-select:all;user-select:all">${esc(highlight.value)}</div>${highlight.copy ? `<a href="${esc(highlight.copy.url)}" style="display:inline-block;margin-top:10px;border:1px solid #0e7c66;color:#0e7c66;background:#fff;text-decoration:none;font-weight:700;padding:9px 18px;border-radius:10px;font-size:14px">${esc(highlight.copy.text)}</a>` : ''}</div>` : ''}
+  ${highlight && !highlight.copy ? codeBox(highlight) : ''}
   ${button ? `<p style="margin:18px 0 6px"><a href="${esc(button.url)}" style="display:inline-block;background:#0e7c66;color:#fff;text-decoration:none;font-weight:700;padding:12px 22px;border-radius:12px;font-size:15px">${esc(button.text)}</a></p>` : ''}
   </div>`;
 }
@@ -71,7 +92,7 @@ function block({ title, lines = [], button, highlight, products }, rtl) {
 const jsonLd = (data) => (data ? `<script type="application/ld+json">${JSON.stringify({ '@context': 'http://schema.org', ...data }).replace(/</g, '\\u003c')}</script>` : '');
 /** The first words of the message in the inbox list, not shown inside the email. */
 const previewText = (text) => (text ? `<div style="display:none;max-height:0;overflow:hidden;opacity:0">${esc(text)}${'&#847;&zwnj;&nbsp;'.repeat(60)}</div>` : '');
-function layout({ title, lines = [], button, highlight, ar, app, products, stamp, markup, preview }) {
+function layout({ title, lines = [], button, highlight, ar, app, products, stamp, markup, preview, card }) {
   const site = config.publicBaseUrl || ''; const brand = BRANDS[app] || BRANDS.shop;
   const arabic = !ar && /[\u0600-\u06FF]/.test(String(title)) && /[\u0600-\u06FF]/.test(lines.join(' ')); // an Arabic-only email
   const logo = /^https:\/\//.test(site) ? `${site}/assets/${brand.icon}` : '';
@@ -79,8 +100,8 @@ function layout({ title, lines = [], button, highlight, ar, app, products, stamp
   const head = `<table role="presentation" cellpadding="0" cellspacing="0" style="margin:0 auto 18px"><tr>
     ${logo ? `<td style="padding-right:10px;vertical-align:middle"><img src="${esc(logo)}" width="44" height="44" alt="Kinan" style="display:block;border-radius:12px;border:0"></td>` : ''}
     <td style="vertical-align:middle"><div style="font-weight:800;font-size:24px;color:#141b3a;letter-spacing:-.3px;line-height:1">KINAN</div><div style="font-size:12px;color:#0e7c66;font-weight:600;margin-top:2px">${label}</div></td></tr></table>`;
-  const en = block({ title, lines, button, highlight, products }, /[\u0600-\u06FF]/.test(String(title)));
-  const body = ar ? `${block({ highlight, products, ...ar }, true)}<hr style="border:0;border-top:1px solid #e1e5ee;margin:22px 0">${en}` : en;
+  const en = block({ title, lines, button, highlight, products, card }, /[\u0600-\u06FF]/.test(String(title)));
+  const body = ar ? `${block({ highlight, products, card, ...ar }, true)}<hr style="border:0;border-top:1px solid #e1e5ee;margin:22px 0">${en}` : en;
   const storeStamp = stamp === 'shop' && /^https:\/\//.test(site) && config.operator.companyNumber === '17613327' &&
     config.operator.name.trim().toUpperCase() === 'KINAN COMMERCE LTD'
     ? `<img src="${esc(site)}/assets/kinan-stamp-shop.png" width="118" height="118" alt="KINAN SHOP" style="display:block;margin:18px auto 0;border:0">`
@@ -98,12 +119,12 @@ function langOf(to) { const u = db.users.find((x) => x.email === String(to).toLo
 const mailLang = (lang) => (lang === 'ar' ? 'ar' : 'en');
 
 /** Send (or log) one email. Never throws; returns the log record. `key` makes the send idempotent. */
-async function send({ to, subject, title, lines, button, key, kind = 'general', attachments, ar, highlight, app, lang, products, stamp, desk, markup, preview }) {
+async function send({ to, subject, title, lines, button, key, kind = 'general', attachments, ar, highlight, app, lang, products, stamp, desk, markup, preview, card }) {
   if (!to || /\.invalid$/i.test(String(to).trim())) return null; // no address, or a deleted account's placeholder
   // Arabic readers get only the Arabic version, English readers only the English one
   // (unknown language: both, except the emails of a desk, which are always in one language)
   const l = lang || langOf(to) || (desk ? 'en' : null);
-  if (ar && l === 'ar') { title = ar.title; lines = ar.lines; button = ar.button || button; highlight = ar.highlight || highlight; markup = ar.markup || markup; preview = ar.preview || preview; subject = ar.subject || subject; ar = undefined; }
+  if (ar && l === 'ar') { title = ar.title; lines = ar.lines; button = ar.button || button; highlight = ar.highlight || highlight; markup = ar.markup || markup; preview = ar.preview || preview; card = ar.card || card; subject = ar.subject || subject; ar = undefined; }
   else if (ar && l === 'en') ar = undefined;
   else if (ar && ar.subject) subject = `${ar.subject} · ${subject}`;
   if (key) { const dup = db.mail.find((m) => m.key === key); if (dup) return dup; }
@@ -115,7 +136,7 @@ async function send({ to, subject, title, lines, button, key, kind = 'general', 
     const r = await fetch('https://api.brevo.com/v3/smtp/email', {
       method: 'POST', signal: AbortSignal.timeout(15000),
       headers: { 'api-key': config.mail.brevoKey, 'Content-Type': 'application/json', accept: 'application/json' },
-      body: JSON.stringify({ sender: from || sender(), ...(replyTo ? { replyTo: { email: replyTo } } : {}), to: [{ email: to }], ...(attachments ? { attachment: attachments } : {}), subject, htmlContent: layout({ title: title || subject, lines, button, ar, highlight, products, stamp, markup, preview, app: app || (kind === 'seller' ? 'seller' : 'shop') }) })
+      body: JSON.stringify({ sender: from || sender(), ...(replyTo ? { replyTo: { email: replyTo } } : {}), to: [{ email: to }], ...(attachments ? { attachment: attachments } : {}), subject, htmlContent: layout({ title: title || subject, lines, button, ar, highlight, products, stamp, markup, preview, card, app: app || (kind === 'seller' ? 'seller' : 'shop') }) })
     });
     if (!r.ok) throw new Error(`${r.status} ${(await r.text()).slice(0, 200)}`);
     return db.mail.update(rec.id, { status: 'sent', sent_at: Date.now() });

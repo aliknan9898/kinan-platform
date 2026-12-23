@@ -15,13 +15,28 @@ const push = require('./push');
 const sellerUser = (sellerId) => db.sellers.get(sellerId)?.user_id;
 const money = (n, cur) => { try { return Number(n).toLocaleString('en-US', { style: 'currency', currency: String(cur || config.currency).toUpperCase() }); } catch { return `${n} ${cur}`; } };
 
+/** A line's product page and photo (https only), for the email and for Gmail. */
+function itemLinks(l) {
+  const src = String(require('./services/media').hosted(l.image) || ''); const image = src.startsWith('/') ? base() + src : src;
+  return { ...(l.listing_id ? { url: `${base()}/p/${l.listing_id}` } : {}), ...(/^https:\/\//.test(image) ? { image } : {}) };
+}
+/** The order at a glance on top of the buyer's and the seller's email. */
+function orderCard(o, lines, amount, url, ar, sale) {
+  const n = lines.reduce((a, l) => a + l.qty, 0); const items = lines.map((l) => ({ title: l.title, ...itemLinks(l) }));
+  const placed = new Date(o.paid_at || o.created_at || Date.now()).toLocaleDateString(ar ? 'ar-EG-u-nu-latn' : 'en-GB', { timeZone: 'Europe/Malta', weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
+  return {
+    items, count: ar ? `عدد القطع: ${n} · من Kinan` : `${n} item${n === 1 ? '' : 's'} from Kinan`, status: sale ? (ar ? 'طلب جديد' : 'New order') : ar ? 'تم الطلب' : 'Order placed',
+    facts: ar ? [['تاريخ الطلب', placed], ['رقم الطلب', ref(o)], [sale ? 'قيمة البيع' : 'المبلغ المدفوع', amount]] : [['Placed on', placed], ['Order number', ref(o)], [sale ? 'Sale value' : 'Total paid', amount]],
+    buttons: [{ text: ar ? 'عرض الطلب' : 'View order', url }, ...(items[0]?.url ? [{ text: ar ? 'عرض المنتج' : 'View item', url: items[0].url }] : [])]
+  };
+}
 /** The buyer's order for Gmail: "View order" and "Order placed" in the inbox list. Prices as charged; no address. */
 function orderMarkup(o, paid) {
   const priceCurrency = String(paid.currency).toUpperCase(); const url = `${base()}/#/orders/${o.id}`;
   return {
     '@type': 'Order', orderNumber: ref(o), orderStatus: 'http://schema.org/OrderProcessing', orderDate: new Date(o.paid_at || o.created_at || Date.now()).toISOString(),
     merchant: { '@type': 'Organization', name: 'Kinan' }, price: Number(paid.amount).toFixed(2), priceCurrency,
-    acceptedOffer: o.lines.map((l) => ({ '@type': 'Offer', itemOffered: { '@type': 'Product', name: l.title }, price: (l.price * (Number(paid.rate) || 1)).toFixed(2), priceCurrency, eligibleQuantity: { '@type': 'QuantitativeValue', value: l.qty } })),
+    acceptedOffer: o.lines.map((l) => ({ '@type': 'Offer', itemOffered: { '@type': 'Product', name: l.title, ...itemLinks(l) }, price: (l.price * (Number(paid.rate) || 1)).toFixed(2), priceCurrency, eligibleQuantity: { '@type': 'QuantitativeValue', value: l.qty } })),
     url, potentialAction: { '@type': 'ViewAction', url }
   };
 }
@@ -32,21 +47,21 @@ function orderPaid(o) {
   const paid = require('./payments/stripe').chargeOf(o); const total = money(paid.amount, paid.currency);
   // The invoice (PDF with the Kinan logo) goes with the confirmation
   let attachments; try { const f = require('./services/ops').invoicePdf(o); attachments = [{ name: f.name, content: f.body.toString('base64') }]; } catch (e) { console.error('[invoice] pdf', e.message); }
-  const items = `${o.lines.map((l) => l.title).slice(0, 4).join('، ')}${o.lines.length > 4 ? '…' : ''}`;
-  fire(mailer.send({ to: emailOf(o.buyer_id), key: `paid:${o.id}`, kind: 'order', stamp: 'shop', markup: orderMarkup(o, paid), subject: `Order ${ref(o)} confirmed`, title: 'Thank you — your order is confirmed',
-    ar: { subject: `تم تأكيد طلبك ${ref(o)} ✅`, title: 'شكراً لك، تم تأكيد طلبك', lines: [`استلمنا دفعتك بقيمة ${total}.`, `${o.lines.reduce((a, l) => a + l.qty, 0)} قطعة: ${items}.`, ...(attachments ? ['فاتورتك مرفقة بهذه الرسالة بصيغة PDF.'] : []), 'سنراسلك مجدداً عند شحن الطلب مع رقم التتبع.'], button: { text: 'عرض طلبك', url: `${base()}/#/orders/${o.id}` } },
-    lines: [`We received your payment of ${total}.`, `${o.lines.reduce((a, l) => a + l.qty, 0)} item(s): ${o.lines.map((l) => l.title).slice(0, 4).join(', ')}${o.lines.length > 4 ? '…' : ''}.`, ...(attachments ? ['Your invoice is attached to this email as a PDF.'] : []), 'We will email you again when it ships, with a tracking number.'],
-    button: { text: 'View your order', url: `${base()}/#/orders/${o.id}` }, attachments }));
+  const card = (ar) => orderCard(o, o.lines, total, `${base()}/#/orders/${o.id}`, ar);
+  fire(mailer.send({ to: emailOf(o.buyer_id), key: `paid:${o.id}`, kind: 'order', stamp: 'shop', markup: orderMarkup(o, paid), card: card(false), subject: `Order ${ref(o)} confirmed`, title: 'Thank you — your order is confirmed',
+    ar: { card: card(true), subject: `تم تأكيد طلبك ${ref(o)} ✅`, title: 'شكراً لك، تم تأكيد طلبك', lines: [`استلمنا دفعتك بقيمة ${total}.`, ...(attachments ? ['فاتورتك مرفقة بهذه الرسالة بصيغة PDF.'] : []), 'سنراسلك مجدداً عند شحن الطلب مع رقم التتبع.'] },
+    lines: [`We received your payment of ${total}.`, ...(attachments ? ['Your invoice is attached to this email as a PDF.'] : []), 'We will email you again when it ships, with a tracking number.'],
+    attachments }));
   push.toUser(o.buyer_id, { title: 'Order confirmed', body: `Order ${ref(o)} — ${total}`, url: `/#/orders/${o.id}`, tag: `o-${o.id}`, ar: { title: 'تم تأكيد طلبك ✅', body: `الطلب ${ref(o)} — ${total}` } });
   push.telegram(`🛒 New paid order ${ref(o)} — ${money(o.total, o.currency)}${o.charge ? ` (paid ${total})` : ''}${o.payment?.provider === 'demo' || o.payment?.mode === 'test' ? ' (TEST)' : ''}\n${o.lines.map((l) => `${l.qty} × ${l.title}`).slice(0, 5).join('\n')}\nTo: ${o.shipping_address?.city || ''}, ${o.shipping_address?.country || ''}\n${base()}/admin`);
   try { require('./services/adminNotifications').notify({ type: 'order', priority: 'info', title: `New paid order ${ref(o)} — ${money(o.total, o.currency)}`, message: o.lines.map((l) => `${l.qty} × ${l.title}`).slice(0, 3).join(', '), action_url: '/admin#section/orders', key: `order-paid:${o.id}` }); } catch { /* the feed never blocks an order */ }
   for (const sellerId of new Set(o.lines.map((l) => l.seller_id))) {
     const lines = o.lines.filter((l) => l.seller_id === sellerId); const n = lines.reduce((a, l) => a + l.qty, 0);
     push.toUser(sellerUser(sellerId), { title: 'New order', body: `Order ${ref(o)}: ${n} item(s)`, url: '/seller#/orders', tag: `s-${o.id}`, ar: { title: 'طلب جديد 🛍️', body: `الطلب ${ref(o)}: ${n} قطعة` } });
-    fire(mailer.send({ to: sellerEmail(sellerId), key: `sale:${o.id}:${sellerId}`, kind: 'sale', markup: saleMarkup('View order', `New order ${ref(o)}`), subject: `New order ${ref(o)} — ${lines.reduce((a, l) => a + l.qty, 0)} item(s)`, title: 'You have a new order',
-      lines: [...lines.map((l) => `${l.qty} × ${l.title}`), `Sale value: ${money(lines.reduce((a, l) => a + l.price * l.qty, 0), o.currency)}.`],
-      ar: { markup: saleMarkup('عرض الطلب', `طلب جديد ${ref(o)}`), subject: `طلب جديد ${ref(o)} — ${n} قطعة`, title: 'لديك طلب جديد 🎉', lines: [...lines.map((l) => `${l.qty} × ${l.title}`), `قيمة البيع: ${money(lines.reduce((a, l) => a + l.price * l.qty, 0), o.currency)}.`], button: { text: 'افتح مركز البائعين', url: `${base()}/seller#/orders` } },
-      button: { text: 'Open Seller Center', url: `${base()}/seller#/orders` } }));
+    const value = money(lines.reduce((a, l) => a + l.price * l.qty, 0), o.currency); const sale = (ar) => orderCard(o, lines, value, `${base()}/seller#/orders`, ar, true);
+    const sold = lines.map((l) => `${l.qty} × ${l.title}${l.props ? ` · ${l.props}` : ''}`);
+    fire(mailer.send({ to: sellerEmail(sellerId), key: `sale:${o.id}:${sellerId}`, kind: 'sale', app: 'seller', markup: saleMarkup('View order', `New order ${ref(o)}`), card: sale(false), subject: `New order ${ref(o)} — ${n} item(s)`, title: 'You have a new order', lines: sold,
+      ar: { markup: saleMarkup('عرض الطلب', `طلب جديد ${ref(o)}`), card: sale(true), subject: `طلب جديد ${ref(o)} — ${n} قطعة`, title: 'لديك طلب جديد 🎉', lines: sold } }));
   }
 }
 
@@ -193,9 +208,9 @@ function customerWelcome(u, gift = null) {
   const seen = (text, deal) => (gift ? { preview: `${text}: ${c.code}`, markup: { '@type': 'DiscountOffer', description: deal, discountCode: c.code } } : {});
   return mailer.send({ ...seen(`Your ${gift?.value}% code`, `${gift?.value}% off`), to: u.email, key: `welcome:${u.id}`, desk: 'shop', kind: 'account', app: 'shop', lang: mailer.mailLang(u.lang), highlight: code('Welcome code', `Your ${gift?.value}% code`, 'Copy the code'), attachments,
     subject: 'Welcome to Kinan 🎁',
-    ar: { ...seen(`كود خصم ${gift?.value}% الخاص بك`, `خصم ${gift?.value}%`), highlight: code('كود الترحيب', `كود خصم ${gift?.value}% الخاص بك`, 'نسخ الكود'), subject: 'أهلاً بك في Kinan 🎁', title: `أهلاً وسهلاً ${n}، يسعدنا انضمامك إلى Kinan ✨`, lines: ['تم إنشاء حسابك بنجاح. صار بإمكانك الآن تسوّق آلاف المنتجات بأسعار ممتازة، مع شحن إلى باب بيتك وتتبّع لكل طلب.', ...(gift ? [`هدية ترحيب منا: خصم ${gift.value}% على منتجات طلبك الأول${top ? `، بحد أقصى ${top}` : ''}.`, 'انسخ الكود أدناه والصقه في حسابك على kinan.shop، فيُطبّق عند الدفع. الكود خاص بحسابك ويُستخدم مرة واحدة.'] : c ? [`هدية ترحيب منا: خصم ${c.value}% على طلبك الأول بكود ${c.code}.`] : []), 'نتمنى لك تجربة تسوّق رائعة، ولأي سؤال رد على هذه الرسالة وسنساعدك بكل سرور.', ...(attachments ? [`معرّفك في كل منصات Kinan: ${u.kinan_id}. تجد رسالة الترحيب المختومة مرفقة بصيغة PDF.`] : [])], button: { text: 'ابدأ التسوّق', url: `${base()}/shop` } },
+    ar: { ...seen(`كود خصم ${gift?.value}% الخاص بك`, `خصم ${gift?.value}%`), highlight: code('كود الترحيب', `كود خصم ${gift?.value}% الخاص بك`, 'نسخ الكود'), subject: 'أهلاً بك في Kinan 🎁', title: `أهلاً وسهلاً ${n}، يسعدنا انضمامك إلى Kinan ✨`, lines: ['تم إنشاء حسابك بنجاح. صار بإمكانك الآن تسوّق آلاف المنتجات بأسعار ممتازة، مع شحن إلى باب بيتك وتتبّع لكل طلب.', ...(gift ? [`هدية ترحيب منا: خصم ${gift.value}% على منتجات طلبك الأول${top ? `، بحد أقصى ${top}` : ''}.`, 'انسخ الكود والصقه في حسابك على kinan.shop، فيُطبّق عند الدفع. الكود خاص بحسابك ويُستخدم مرة واحدة.'] : c ? [`هدية ترحيب منا: خصم ${c.value}% على طلبك الأول بكود ${c.code}.`] : []), 'نتمنى لك تجربة تسوّق رائعة، ولأي سؤال رد على هذه الرسالة وسنساعدك بكل سرور.', ...(attachments ? [`معرّفك في كل منصات Kinan: ${u.kinan_id}. تجد رسالة الترحيب المختومة مرفقة بصيغة PDF.`] : [])], button: { text: 'ابدأ التسوّق', url: `${base()}/shop` } },
     title: `Welcome to Kinan, ${n} ✨`,
-    lines: ['Your account is ready. Shop thousands of products at great prices, delivered to your door with tracking for every order.', ...(gift ? [`A welcome gift from us: ${gift.value}% off the items of your first order${top ? `, up to ${top}` : ''}.`, 'Copy the code below and paste it in your account on kinan.shop. It is then applied at checkout. It is for your account only and works once.'] : c ? [`A welcome gift from us: ${c.value}% off your first order with the code ${c.code}.`] : []), 'Happy shopping! For any question, just reply to this email and we will gladly help.', ...(attachments ? [`Your ID across Kinan: ${u.kinan_id}. Your stamped welcome letter is attached as a PDF.`] : [])],
+    lines: ['Your account is ready. Shop thousands of products at great prices, delivered to your door with tracking for every order.', ...(gift ? [`A welcome gift from us: ${gift.value}% off the items of your first order${top ? `, up to ${top}` : ''}.`, 'Copy the code and paste it in your account on kinan.shop. It is then applied at checkout. It is for your account only and works once.'] : c ? [`A welcome gift from us: ${c.value}% off your first order with the code ${c.code}.`] : []), 'Happy shopping! For any question, just reply to this email and we will gladly help.', ...(attachments ? [`Your ID across Kinan: ${u.kinan_id}. Your stamped welcome letter is attached as a PDF.`] : [])],
     button: { text: 'Start shopping', url: `${base()}/shop` } });
 }
 
