@@ -3,6 +3,7 @@
 /* Control centre switches the owner flips from the admin dashboard:
    - shop / seller: 'open' or 'maintenance' (the app shows a maintenance page; its API answers 503)
    - checkout: false pauses new orders and payments while the shop stays browsable
+     (PAYMENTS_PAUSED=1 on the server does the same for everyone, signed-in staff included)
    - signups: false pauses new accounts
    Never paused: the admin dashboard, the warehouse, sign-in, webhooks (Stripe, Taobao, CJ, eBay, NSS),
    OAuth callbacks, health checks, assets and legal pages. Signed-in staff see the apps as normal so they
@@ -52,7 +53,9 @@ const ALWAYS = [/^\/healthz$/, /^\/ly(\/|$)/, /^\/api\/ly\//, /^\/admin(\/|$)/, 
   /^\/webhooks\//, /^\/oauth\//, /^\/api\/oauth\//, /^\/auth\//, /^\/assets\//, /^\/sw\.js$/, /^\/favicon\.ico$/, /^\/apple-touch-icon\.png$/, /^\/robots\.txt$/,
   /^\/api\/partner\//, /^\/api\/app-status$/, /^\/api\/config\/public$/, /^\/api\/me$/, /^\/api\/push\//, /^\/api\/presence$/, /^\/brand\//, /^\/img\//, /^\/feeds\//, /^\/sitemap\.xml$/, /^\/llms\.txt$/, /^\/(reset|delete-account)$/, /^\/api\/buyer\/account\/delete$/, /^\/(terms|privacy|legal|imprint|seller-terms|cookies|returns-policy|shipping-policy)(\/|$)/, /^\/legal\//];
 const isSeller = (p) => /^\/seller(\/|$)/.test(p) || /^\/api\/(seller|cj|banggood)(\/|$)/.test(p);
-const PAY = [/^\/api\/buyer\/checkout$/, /^\/api\/buyer\/orders\/[^/]+\/(demo-pay|card-payment|pay-wallet|pay-shipping-due)$/,
+const PAY = [/^\/api\/buyer\/checkout$/, /^\/api\/buyer\/orders\/[^/]+\/(demo-pay|card-payment|pay-wallet|apply-wallet|pay-shipping-due)$/,
+  /^\/api\/buyer\/giftcards$/, // buying a card; redeeming one and confirming a finished payment stay open
+  /^\/api\/seller\/ebay\/orders\/[^/]+\/pay$/, // a seller's card payment for an eBay order
   /^\/api\/ship\/bookings$/, /^\/api\/ship\/bookings\/[^/]+\/demo-pay$/]; // Kinan Ship: a booking starts a card payment
 
 /**
@@ -68,7 +71,10 @@ function gate(method, p, who) {
   if (ALWAYS.some((re) => re.test(p))) return null;
   const app = isSeller(p) ? 'seller' : 'shop';
   const down = c[app] === 'maintenance';
-  const payStop = !down && app === 'shop' && c.checkout === false && method === 'POST' && PAY.some((re) => re.test(p));
+  const serverPause = process.env.PAYMENTS_PAUSED === '1';
+  const payment = method === 'POST' && PAY.some((re) => re.test(p));
+  if (payment && serverPause) return { status: 503, kind: 'checkout', app, api: true };
+  const payStop = !down && payment && c.checkout === false;
   if (!down && !payStop) return null;
   const u = who();
   if (u && STAFF.includes(u.role)) return null; // staff check the apps before reopening
@@ -79,13 +85,13 @@ function gate(method, p, who) {
 
 const MSG = {
   maintenance: 'Kinan is being updated. Please come back soon.',
-  checkout: 'New orders are paused for a short while. Your bag is saved — please try again soon.',
+  checkout: 'New orders and payments are paused for a short while. Your bag is saved — please try again soon.',
   signups: 'New accounts are paused for a short while. Please try again soon.'
 };
 // Same texts in Arabic for the apps, which read error_ar when they show Arabic
 const MSG_AR = {
   maintenance: 'يجري تحديث Kinan. يرجى العودة قريبًا.',
-  checkout: 'الطلبات الجديدة متوقفة لفترة قصيرة. حقيبتك محفوظة — حاول مرة أخرى قريبًا.',
+  checkout: 'الطلبات والمدفوعات الجديدة متوقفة لفترة قصيرة. حقيبتك محفوظة — حاول مرة أخرى قريبًا.',
   signups: 'إنشاء الحسابات الجديدة متوقف لفترة قصيرة. حاول مرة أخرى قريبًا.'
 };
 function refusal(g) {
