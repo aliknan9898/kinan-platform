@@ -56,7 +56,7 @@ test('each new customer is emailed a 50% code of their own, with no largest disc
 });
 
 test('pasted once in the account: kept there for checkout, checked for the owner, and gone when removed', async () => {
-  assert.ok(lina.html.includes(`https://kinan.example/#/code/${lina.code}`)); assert.match(lina.html, />Copy the code</);
+  assert.ok(lina.html.includes(`https://kinan.example/#/code/${lina.code}`)); assert.match(lina.html, />Copy the code</); assert.match(lina.html, /href="https:\/\/kinan\.example\/shop"[^>]*>Start shopping</); assert.ok(require('../src/services/appLinks').LINK_PATHS.includes('/shop'));
   const U = '/api/buyer/my-code'; assert.strictEqual((await api('GET', U)).status, 401);
   assert.strictEqual((await api('PUT', U, { code: omar.code }, lina.token)).status, 400); assert.strictEqual((await api('GET', U, null, lina.token)).body.code, null);
   assert.deepStrictEqual((await api('PUT', U, { code: ` ${lina.code.toLowerCase()}` }, lina.token)).body, { code: lina.code, label: '50% off' });
