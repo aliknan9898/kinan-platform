@@ -118,10 +118,16 @@ function plainText({ title, lines = [], button, highlight, products, card, otp }
     ...(highlight ? [`${highlight.label}: ${highlight.value}`, ''] : []), ...lines, ...(products || []).map((p) => `- ${p.title}${p.price ? ` · ${p.price}` : ''}`),
     ...(button ? ['', `${button.text}: ${button.url}`] : [])].join('\n').trim();
 }
+/** The site and the registered company, at the foot of every email. */
+function companyFooter() {
+  const site = config.publicBaseUrl || '';
+  return `<p dir="ltr" style="font-size:12px;color:#6b7290;text-align:center;margin-top:16px;line-height:1.6">${site ? `<a href="${esc(site)}" style="color:#0e7c66;text-decoration:none;font-weight:600">${esc(site.replace(/^https?:\/\//, ''))}</a><br>` : ''}${esc(config.operator.tradingName)} · ${esc(config.operator.name)}${config.operator.companyNumber ? `<br><span style="font-size:11px">Registered in ${esc(config.operator.registeredIn)}, company no. ${esc(config.operator.companyNumber)}. Registered office: ${esc(config.operator.address)}.</span>` : ''}</p>`;
+}
 /** Standalone buyer template. Leave the shared brand layout for other messages. */
-function orderReceipt({ items, status, buttons }, markup, rtl) {
+function orderReceipt({ items, status, facts = [], buttons }, markup, rtl, lines = []) {
   const dir = rtl ? 'rtl' : 'ltr';
   const end = rtl ? 'left' : 'right';
+  const placed = facts[0]; const total = facts[2]; // the date, the order number and the amount paid (notify.orderCard)
   const rows = items.map((item) => `<tr>
     <td style="font-size:14px;padding:12px 0;overflow-wrap:anywhere">${esc(item.title)}${item.props ? ` (${esc(item.props)})` : ''} (${rtl ? '×' : 'x'}${esc(item.qty)})</td>
     <td style="font-size:14px;font-weight:600;text-align:${end};white-space:nowrap"><bdi>${esc(item.lineTotal)}</bdi></td>
@@ -140,17 +146,23 @@ function orderReceipt({ items, status, buttons }, markup, rtl) {
       <p style="margin:0 0 16px;font-size:20px;font-weight:700;letter-spacing:0.5px">KINAN</p>
       <p style="margin:0 0 8px;font-size:16px;font-weight:600">${esc(status)}</p>
       <p style="margin:0 0 16px;font-size:14px;color:#4b5563">${rtl ? 'رقم الطلب' : 'Order number'}: <strong dir="ltr">#${esc(markup.orderNumber)}</strong></p>
-      <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="border-top:1px solid #e5e7eb;border-bottom:1px solid #e5e7eb;margin-bottom:20px">${rows}</table>
-      <a href="${esc(markup.url)}" style="display:inline-block;background:#111827;color:#ffffff;text-decoration:none;padding:10px 20px;border-radius:6px;font-size:14px;font-weight:600">${esc(buttons[0].text)}</a>
+      ${placed ? `<p style="margin:-10px 0 16px;font-size:14px;color:#4b5563">${esc(placed[0])}: <bdi>${esc(placed[1])}</bdi></p>` : ''}
+      <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="border-top:1px solid #e5e7eb;border-bottom:1px solid #e5e7eb;margin-bottom:20px">${rows}${total ? `<tr>
+    <td style="font-size:15px;font-weight:700;padding:12px 0;border-top:1px solid #e5e7eb">${esc(total[0])}</td>
+    <td style="font-size:15px;font-weight:700;padding:12px 0;border-top:1px solid #e5e7eb;text-align:${end};white-space:nowrap"><bdi>${esc(total[1])}</bdi></td>
+  </tr>` : ''}</table>
+      ${lines.map((l) => `<p style="margin:0 0 10px;font-size:14px;line-height:1.6;color:#4b5563">${esc(l)}</p>`).join('')}
+      <a href="${esc(markup.url)}" style="display:inline-block;margin-top:10px;background:#111827;color:#ffffff;text-decoration:none;padding:10px 20px;border-radius:6px;font-size:14px;font-weight:600">${esc(buttons[0].text)}</a>
     </td></tr>
   </table>
+  ${companyFooter()}
 </body></html>`;
 }
 
 function layout({ title, lines = [], button, highlight, ar, app, products, stamp, markup, preview, card, otp }) {
   const site = config.publicBaseUrl || ''; const brand = BRANDS[app] || BRANDS.shop;
   const arabic = !ar && /[\u0600-\u06FF]/.test(String(title)) && (!lines.length || /[\u0600-\u06FF]/.test(lines.join(' '))); // an Arabic-only email
-  if (card?.receipt && markup?.['@type'] === 'Order') return orderReceipt(card, markup, arabic);
+  if (card?.receipt && markup?.['@type'] === 'Order') return orderReceipt(card, markup, arabic, lines);
   const logo = /^https:\/\//.test(site) ? `${site}/assets/${brand.icon}` : '';
   const label = arabic ? brand.ar : brand.en;
   const head = `<table role="presentation" cellpadding="0" cellspacing="0" style="margin:0 auto 18px"><tr>
@@ -165,7 +177,7 @@ function layout({ title, lines = [], button, highlight, ar, app, products, stamp
     : '';
   const html = `<!doctype html><html${ar ? '' : ` lang="${arabic ? 'ar' : 'en'}"`}><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">${jsonLd(markup)}</head><body style="margin:0;background:#f4f6f9;font-family:Segoe UI,Tahoma,Arial,sans-serif;color:#141b3a">${previewText(preview)}
   <div style="max-width:560px;margin:0 auto;padding:24px 14px">${codeTop}${head}<div style="background:#fff;border:1px solid #e1e5ee;border-radius:16px;padding:26px 22px">${body}${storeStamp}</div>
-  <p style="font-size:12px;color:#6b7290;text-align:center;margin-top:16px;line-height:1.6">${site ? `<a href="${esc(site)}" style="color:#0e7c66;text-decoration:none;font-weight:600">${esc(site.replace(/^https?:\/\//, ''))}</a><br>` : ''}${esc(config.operator.tradingName)} · ${esc(config.operator.name)}${config.operator.companyNumber ? `<br><span style="font-size:11px">Registered in ${esc(config.operator.registeredIn)}, company no. ${esc(config.operator.companyNumber)}. Registered office: ${esc(config.operator.address)}.</span>` : ''}</p></div></body></html>`;
+  ${companyFooter()}</div></body></html>`;
   const { accent, soft, page = '#f5f7f4' } = brand; // `page`: the background around the message
   return html.replace(/#0e7c66/g, accent).replace(/#eef8f5/g, soft).replace(/#141b3a/g, '#172923').replace(/#2b3355/g, '#2f3d38').replace(/#4b5573|#6b7290/g, '#55655e').replace(/#e1e5ee|#eef0f4/g, '#e3e9e4').replace(/#f4f6f9/g, page);
 }

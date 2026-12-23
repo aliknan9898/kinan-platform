@@ -38,7 +38,7 @@ test('a purchase: the order for the buyer, in the currency paid; a sale: a butto
   const html = to('b@x.com').htmlContent; const s2html = to('s2@x.com').htmlContent;
   assert.match(html, /dir="rtl"/);
   for (const part of ['max-width:520px', '>تم الطلب<', 'رقم الطلب', `#${ref}</strong>`, '€10.00', '€5.00', `href="${url}"`, '>عرض الطلب<']) assert.ok(html.includes(part), part);
-  assert.strictEqual(html.match(/<a href=/g).length, 1);
+  assert.deepStrictEqual([...html.matchAll(/<a href="([^"]*)"/g)].map((x) => x[1]), [url, 'https://kinan.example'], 'one action, and the site in the footer');
   assert.doesNotMatch(html, /<img |<script>alert/);
   for (const part of ['1 item from Kinan', '>New order<', '23 December 2026', '<bdi>$10.00</bdi>', '>View order<', 'icon-seller-192.png']) assert.ok(s2html.includes(part), part);
   assert.ok(to('s1@x.com').htmlContent.includes('>مركز البائعين<') && !/Seller Center/.test(to('s1@x.com').htmlContent), 'Arabic only');
@@ -140,4 +140,16 @@ test('gift card and cart reminder: the whole code in its own card above the mess
   const c = db.carts.insert({ user_id: u.id, items: [{ listing_id: 'gone', title: 'Lamp', qty: 1 }], changed_at: now - 25 * 3600e3, reminded_step: 1 });
   assert.strictEqual(require('../src/services/growth').cartReminders(now), 1); for (let i = 0; i < 100 && !mails.length; i++) await new Promise((r) => setTimeout(r, 20));
   const cart = db.carts.get(c.id).reminder_code; assert.match(cart, /^CART-/); assert.strictEqual(cards(mails[0]), cart); assert.ok(mails[0].htmlContent.includes(`href="https://kinan.example/code/${cart}"`));
+});
+
+test('the order receipt shows the date, the amount paid, the attached invoice and the registered company', async () => {
+  const buyers = [['en', 'Total paid', 'Placed on', 'Your invoice is attached'], ['ar', 'المبلغ المدفوع', 'تاريخ الطلب', 'فاتورتك مرفقة']];
+  for (const [lang, total, placed, invoice] of buyers) {
+    mails.length = 0; const u = user(`receipt-${lang}@x.com`, 'buyer', lang);
+    const o = db.orders.insert({ buyer_id: u.id, status: 'paid', paid_at: Date.UTC(2026, 11, 23), currency: 'eur', subtotal: 40, shipping_fee: 5, total: 45, shipping_address: { name: 'Secret Name', country: 'MT' }, lines: [{ title: 'Cup <b>', qty: 2, price: 20 }] });
+    assert.strictEqual((await notify.sendOrderConfirmationEmail(o)).status, 'sent'); const m = mails[0]; const html = m.htmlContent;
+    for (const part of [`>${total}<`, '<bdi>€45.00 EUR</bdi>', `${placed}: <bdi>`, '2026</bdi>', `>${invoice}`, 'company no. 17613327', 'Cup &lt;b&gt;']) assert.ok(html.includes(part), `${lang}: ${part}`);
+    assert.ok(m.textContent.includes(`${total}: €45.00 EUR`)); assert.strictEqual(m.attachment.length, 1); assert.doesNotMatch(html, /Secret|undefined/);
+    assert.strictEqual(html.includes('dir="rtl"'), lang === 'ar'); assert.strictEqual(data(m).price, '45.00');
+  }
 });
