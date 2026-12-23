@@ -34,10 +34,12 @@ test('a purchase: the order for the buyer, in the currency paid; a sale: a butto
   // An item without a product page or photo still has every field, and the supplier's number is never in it
   assert.deepStrictEqual(d.acceptedOffer[1].itemOffered, { '@type': 'Product', name: 'Cup', sku: `${ref}-2`, url: 'https://kinan.example/shop', image: 'https://kinan.example/assets/icon-512.png' });
   assert.ok(!to('b@x.com').htmlContent.includes('SUPPLIER-9')); assert.deepStrictEqual(d.priceSpecification, { '@type': 'PriceSpecification', validFrom: d.orderDate, price: '15.00', priceCurrency: 'EUR' });
-  // The same card inside the email: photo, status, date, number, amount and both buttons
+  // Compact receipt with line totals and one action. Product links remain in JSON-LD.
   const html = to('b@x.com').htmlContent; const s2html = to('s2@x.com').htmlContent;
   assert.match(html, /dir="rtl"/);
-  for (const part of ['src="https://img.example/a.jpg"', 'عدد القطع: 3 · من Kinan', '>تم الطلب<', '23 ديسمبر 2026', `<bdi>${ref}</bdi>`, '<bdi>€15.00 EUR</bdi>', `href="${url}"`, '>عرض الطلب<', 'href="https://kinan.example/p/lst_1"', '>عرض المنتج<']) assert.ok(html.includes(part), part);
+  for (const part of ['max-width:520px', '>تم الطلب<', 'رقم الطلب', `#${ref}</strong>`, '€10.00', '€5.00', `href="${url}"`, '>عرض الطلب<']) assert.ok(html.includes(part), part);
+  assert.strictEqual(html.match(/<a href=/g).length, 1);
+  assert.doesNotMatch(html, /<img |<script>alert/);
   for (const part of ['1 item from Kinan', '>New order<', '23 December 2026', '<bdi>$10.00</bdi>', '>View order<', 'icon-seller-192.png']) assert.ok(s2html.includes(part), part);
   assert.ok(to('s1@x.com').htmlContent.includes('>مركز البائعين<') && !/Seller Center/.test(to('s1@x.com').htmlContent), 'Arabic only');
   // The plain-text version: one fact per line
@@ -116,6 +118,9 @@ test('buyer confirmation uses the authenticated shop desk, explicit language and
   assert.strictEqual(m.sender.email, 'hello@kinan.shop');
   assert.match(m.htmlContent, /lang="en"/);
   assert.match(m.htmlContent, /Cup &amp; &quot;Saucer&quot; #141b3a/);
+  assert.match(m.htmlContent, /Order number: <strong dir="ltr">#12345678/);
+  assert.match(m.htmlContent, />View order<\/a>/);
+  assert.match(m.htmlContent, /\(x1\)/);
   assert.match(m.textContent, /Order placed/);
   const d = data(m);
   assert.strictEqual(d['@context'], 'http://schema.org');
