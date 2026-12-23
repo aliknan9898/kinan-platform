@@ -16,7 +16,7 @@ test('the home page has no promotional blocks before the products', () => {
 
 test('the services removed from the home page are in Account', () => {
   const account = read('route-account.js');
-  const box = account.match(/id="acservices">[\s\S]*?<\/section>/)[0];
+  const box = account.match(/\$\{section\('services', 'Services', `[\s\S]*?`\)\}\n/)[0]; // opens and closes like the other Account sections
   for (const href of ['#/request', '#/giftcards', '/refunds']) assert.ok(box.includes(`href="${href}"`), href);
   assert.match(account, /How Kinan works/);
   assert.match(read('i18n.js'), /'Services': '/);
