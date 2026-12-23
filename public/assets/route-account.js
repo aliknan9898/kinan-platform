@@ -350,7 +350,7 @@ async function pointsPage() {
       <div class="panel"><h3 style="margin-bottom:6px">History</h3>${d.log.length ? d.log.map((e) => `<div class="orderrow"><div><b>${esc(e.reason)}</b><div class="muted">${date(e.at)}</div></div><b class="amt ${e.pts > 0 ? 'pos' : 'neg'}">${e.pts > 0 ? '+' : ''}${e.pts.toLocaleString()}</b></div>`).join('') : '<p class="muted">Your points appear here when your first order is delivered.</p>'}</div>
     </div>`;
   const f = $('#redeemf');
-  f.onsubmit = async (e) => { e.preventDefault(); try { const r = await api('/api/buyer/points/redeem', 'POST', { points: Number(f.points.value) }); toast(`Your code ${r.code} — ${money(r.value, d.currency)} off`); try { await navigator.clipboard.writeText(r.code); } catch { /* ignore */ } pointsPage(); } catch (err) { toast(err.message); } };
+  f.onsubmit = async (e) => { e.preventDefault(); try { const r = await api('/api/buyer/points/redeem', 'POST', { points: Number(f.points.value) }); toast(`Your code ${r.code} — ${money(r.value, d.currency)} off`); await copyText(r.code); pointsPage(); } catch (err) { toast(err.message); } };
   $$('[data-copy]').forEach((b) => b.onclick = async () => { if (await copyText(b.dataset.copy)) toast('Code copied — use it at checkout'); else { toast(b.dataset.copy); } });
 }
 
