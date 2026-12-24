@@ -6,6 +6,7 @@
  * A new seller (Google or email sign-up) fills in their details, uploads an identity document and takes a
  * live selfie. The shop stays "pending" until an admin approves it; a rejected application can be corrected
  * and sent again. Document photos are kept in their own collection and only admins can open them.
+ * They are erased some months after the shop closes: see kycRetention.js.
  */
 const db = require('../db');
 const { httpError } = require('../auth');
@@ -84,7 +85,8 @@ function summary(seller) {
 /** Admin: full application with photo links. */
 function adminView(seller) {
   const k = seller.kyc || {};
-  return { seller_id: seller.id, shop_name: seller.shop_name, status: seller.status, email: db.users.get(seller.user_id)?.email || null, ...view(seller), id_type_label: ID_TYPES[k.details?.id_type] || null, history: k.history || [] };
+  return { seller_id: seller.id, shop_name: seller.shop_name, status: seller.status, email: db.users.get(seller.user_id)?.email || null, ...view(seller), id_type_label: ID_TYPES[k.details?.id_type] || null, history: k.history || [],
+    erased_at: k.erased_at || null, retention: require('./kycRetention').plan(seller) };
 }
 
 function photo(seller, kind) {
