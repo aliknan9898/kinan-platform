@@ -87,15 +87,21 @@ async function paypalToken() {
   ppToken = { v: j.access_token, exp: Date.now() + (j.expires_in || 3000) * 1000 };
   return ppToken.v;
 }
+/** Marks an error raised when the provider certainly moved no money: refused by it, or never asked. */
+const notSent = (e) => Object.assign(e, { not_sent: true });
 async function paypal(path, body, method = 'POST') {
-  const r = await fetch(`${paypalBase()}${path}`, { method, signal: AbortSignal.timeout(20000), headers: { Authorization: `Bearer ${await paypalToken()}`, 'Content-Type': 'application/json' }, body: body ? JSON.stringify(body) : undefined });
+  const token = await paypalToken().catch((e) => { throw notSent(e); });
+  const r = await fetch(`${paypalBase()}${path}`, { method, signal: AbortSignal.timeout(20000), headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' }, body: body ? JSON.stringify(body) : undefined });
   const j = await r.json().catch(() => ({}));
-  if (!r.ok) throw httpError(502, `PayPal: ${j.message || j.name || r.status}${j.details?.[0]?.issue ? ` (${j.details[0].issue})` : ''}`);
+  if (!r.ok) {
+    const e = httpError(502, `PayPal: ${j.message || j.name || r.status}${j.details?.[0]?.issue ? ` (${j.details[0].issue})` : ''}`);
+    throw r.status >= 400 && r.status < 500 && r.status !== 409 ? notSent(e) : e;
+  }
   return j;
 }
 /** Send money to a PayPal account; returns the batch id. */
 async function paypalSend({ email, amount, currency, id, note, subject }) {
-  if (!paypalReady()) throw httpError(409, 'PayPal Payouts is not set up (PAYPAL_CLIENT_ID / PAYPAL_CLIENT_SECRET)');
+  if (!paypalReady()) throw notSent(httpError(409, 'PayPal Payouts is not set up (PAYPAL_CLIENT_ID / PAYPAL_CLIENT_SECRET)'));
   const j = await paypal('/v1/payments/payouts', {
     sender_batch_header: { sender_batch_id: `${id}_${crypto.randomBytes(3).toString('hex')}`, email_subject: subject || 'You have a payment from Kinan', email_message: note || 'Payment from Kinan' },
     items: [{ recipient_type: 'EMAIL', amount: { value: money(amount).toFixed(2), currency: String(currency).toUpperCase() }, receiver: email, note: note || 'Kinan', sender_item_id: id }]
@@ -116,7 +122,10 @@ async function stripeApi(path, params, method = 'POST', key) {
   const r = await fetch(`${config.stripeApiUrl}${path}`, { method, signal: AbortSignal.timeout(20000), headers: { Authorization: `Bearer ${config.stripeSecretKey}`, 'Content-Type': 'application/x-www-form-urlencoded', ...(key ? { 'Idempotency-Key': key } : {}) },
     body: method === 'POST' ? form(params || {}) : undefined });
   const j = await r.json().catch(() => ({}));
-  if (!r.ok) throw httpError(r.status === 400 ? 400 : 502, `Stripe: ${j.error?.message || r.status}`);
+  if (!r.ok) {
+    const e = httpError(r.status === 400 ? 400 : 502, `Stripe: ${j.error?.message || r.status}`);
+    throw require('../payments/stripe').refused(r.status, j.error?.type) ? notSent(e) : e;
+  }
   return j;
 }
 /** Start (or continue) the seller's Stripe Express onboarding; returns the Stripe link to open. */
@@ -152,13 +161,13 @@ async function stripeRefresh(seller) {
   }
   return info;
 }
-async function stripeTransfer({ account, amount, id, note }) {
+async function stripeTransfer({ account, amount, id, note, attempt = 0 }) {
   // Transfers come out of Kinan's Stripe balance, which is held in the account's own currency (GBP for the UK
   // account): use it unless STRIPE_PAYOUT_CURRENCY says otherwise. A currency the balance does not hold fails at Stripe.
   const cur = String(process.env.STRIPE_PAYOUT_CURRENCY || (await require('../payments/stripe').accountCurrency()) || 'gbp').toLowerCase();
   const base = config.currency.toLowerCase(); let value = amount;
-  if (cur !== base) { const r = require('./fx').chargeRate(cur.toUpperCase()); if (!r) throw httpError(409, `No exchange rate for ${cur.toUpperCase()}`); value = amount * r; }
-  const t = await stripeApi('/transfers', { amount: Math.round(value * 100), currency: cur, destination: account, description: note || 'Kinan earnings', metadata: { kinan_payout: id } }, 'POST', `tr_${id}`);
+  if (cur !== base) { const r = require('./fx').chargeRate(cur.toUpperCase()); if (!r) throw notSent(httpError(409, `No exchange rate for ${cur.toUpperCase()}`)); value = amount * r; }
+  const t = await stripeApi('/transfers', { amount: Math.round(value * 100), currency: cur, destination: account, description: note || 'Kinan earnings', metadata: { kinan_payout: id } }, 'POST', `tr_${id}${attempt ? `_${attempt}` : ''}`); // Stripe replays a refusal for the same key: a retry after one needs a new key
   return { id: t.id, amount: money(value), currency: cur.toUpperCase() };
 }
 
@@ -176,7 +185,14 @@ async function send(payoutId, admin) {
     if (p.status !== 'requested') throw httpError(409, 'This withdrawal is not waiting');
     const method = p.details?.method; const net = money(p.net ?? p.amount);
     if (method !== 'paypal' && method !== 'stripe') throw httpError(400, 'This method is paid by hand — send it from your bank, Payoneer or Wise, then tap Mark paid');
-    db.payouts.update(p.id, { status: 'processing', sending_at: Date.now(), by: admin?.id || 'auto', provider: method, send_error: null });
+    // A chargeback or a refund after the request can leave less than was asked for (`available` already excludes this withdrawal)
+    const short = require('./money').sellerBalance(p.seller_id).available;
+    if (short < 0) {
+      const e = httpError(409, `Not sent: the seller's earnings no longer cover this withdrawal (${-short} ${config.currency.toUpperCase()} short after a chargeback or refund). Decline it, or wait until the earnings are released.`);
+      db.payouts.update(p.id, { send_error: e.message });
+      throw e;
+    }
+    db.payouts.update(p.id, { status: 'processing', sending_at: Date.now(), by: admin?.id || 'auto', provider: method, send_error: null, reconciliation_required: false });
     // Never call an external money-moving API before the intent is durable.
     // If the flush fails, leave processing for manual reconciliation.
     await db.flush();
@@ -187,19 +203,54 @@ async function send(payoutId, admin) {
         await db.flush();
         return out;
       }
-      const t = await stripeTransfer({ account: p.details.account, amount: net, id: p.id });
+      const t = await stripeTransfer({ account: p.details.account, amount: net, id: p.id, attempt: p.send_attempt || 0 });
       const out = db.payouts.update(p.id, { status: 'paid', provider_ref: t.id, reference: `Stripe ${t.id} (${t.amount} ${t.currency})`, paid_at: Date.now() });
       await db.flush();
       require('../notify').payoutUpdate(out);
       return out;
     } catch (e) {
+      // Refused, or never asked: nothing was paid, so it waits again (send, pay by hand or decline).
       // Timeouts and network errors are ambiguous: the provider may have paid.
-      // Never reset to 'requested' automatically or another click may double-pay.
-      db.payouts.update(p.id, { send_error: String(e.message).slice(0, 300), reconciliation_required: true });
+      // Never reset those to 'requested' automatically or another click may double-pay: see reconcile().
+      if (e.not_sent) db.payouts.update(p.id, { status: 'requested', send_error: String(e.message).slice(0, 300), send_attempt: (p.send_attempt || 0) + 1 });
+      else db.payouts.update(p.id, { send_error: String(e.message).slice(0, 300), reconciliation_required: true });
       try { await db.flush(); } catch (flushError) { console.error('[payouts] reconciliation state persistence failed', flushError.message); }
       throw e;
     }
   } finally { sending.delete(payoutId); }
+}
+/** A withdrawal whose sending ended without a clear answer (timeout, restart): a person must say what happened. */
+const RECONCILE_AFTER = 60e3; // longer than any provider request
+const unclear = (p) => p.status === 'processing' && !p.provider_ref && !sending.has(p.id) && Date.now() - (p.sending_at || 0) > RECONCILE_AFTER;
+/**
+ * Close an unclear withdrawal after checking with the provider: 'paid' (with its reference) or 'not_sent' (waits again).
+ * For Stripe, 'not_sent' is checked first: when the transfer exists, the withdrawal is recorded as paid instead.
+ */
+async function reconcile(payoutId, { action, reference } = {}, admin) {
+  if (!['paid', 'not_sent'].includes(action)) throw httpError(400, 'Unknown action');
+  const p = db.payouts.get(payoutId);
+  if (!p) throw httpError(404, 'Withdrawal not found');
+  if (!unclear(p)) throw httpError(409, 'This withdrawal is not waiting for a check — reload, or try again in a minute');
+  const refText = String(reference || '').trim().slice(0, 80);
+  if (action === 'paid' && !refText) throw httpError(400, 'Enter the reference of the payment from Stripe or PayPal');
+  sending.add(p.id); // no second decision while Stripe is asked
+  try {
+    let paid = action === 'paid' ? { reference: refText } : null;
+    if (!paid && p.provider === 'stripe') {
+      const since = Math.floor((p.sending_at - 3600e3) / 1000);
+      const list = await stripeApi(`/transfers?limit=100&destination=${encodeURIComponent(p.details.account)}&created[gte]=${since}`, null, 'GET');
+      const t = (list.data || []).find((x) => x.metadata?.kinan_payout === p.id);
+      if (t) paid = { provider_ref: t.id, reference: `Stripe ${t.id}` };
+      else if (list.has_more) throw httpError(409, 'Too many transfers to check automatically — look for this one in Stripe');
+    }
+    const by = { reconciled_by: admin?.id || null, reconciled_at: Date.now(), reconciliation_required: false };
+    const out = paid
+      ? db.payouts.update(p.id, { ...by, ...paid, status: 'paid', paid_at: Date.now(), send_error: null })
+      : db.payouts.update(p.id, { ...by, status: 'requested', send_attempt: (p.send_attempt || 0) + 1 });
+    await db.flush();
+    if (paid) require('../notify').payoutUpdate(out);
+    return out;
+  } finally { sending.delete(p.id); }
 }
 /** Follow PayPal payouts that are still processing. */
 async function checkProcessing() {
@@ -234,18 +285,24 @@ async function tick(now = Date.now()) {
   lastAuto = m.day;
   const due = db.payouts.all((p) => p.status === 'requested');
   if (!due.length) return { sent: 0 };
-  let sent = 0; const hand = [];
+  let sent = 0; const hand = []; const check = [];
   for (const p of due) {
     const auto = s.auto && ((p.details?.method === 'paypal' && paypalReady()) || (p.details?.method === 'stripe' && stripeReady()));
     if (!auto) { hand.push(p); continue; }
-    try { await send(p.id, null); sent++; } catch (e) { hand.push(p); console.warn('[payouts] auto', e.message); }
+    try { await send(p.id, null); sent++; } catch (e) {
+      // Never listed as "pay by hand": it may already be paid, or the earnings are gone
+      const now = db.payouts.get(p.id);
+      (now.status === 'processing' || require('./money').sellerBalance(p.seller_id).available < 0 ? check : hand).push(p);
+      console.warn('[payouts] auto', e.message);
+    }
   }
   try {
     const cur = config.currency.toUpperCase();
     require('../push').telegram([`💸 Payout day: ${due.length} withdrawal(s)`, sent ? `✅ ${sent} sent automatically` : null,
-      hand.length ? `✋ ${hand.length} to pay by hand: ${hand.map((p) => `${db.sellers.get(p.seller_id)?.shop_name} ${money(p.net ?? p.amount)} ${cur} (${p.details?.method})`).join(', ')}` : null, `${config.publicBaseUrl}/admin`].filter(Boolean).join('\n'));
+      hand.length ? `✋ ${hand.length} to pay by hand: ${hand.map((p) => `${db.sellers.get(p.seller_id)?.shop_name} ${money(p.net ?? p.amount)} ${cur} (${p.details?.method})`).join(', ')}` : null,
+      check.length ? `⚠️ ${check.length} to check in the admin before paying: ${check.map((p) => db.sellers.get(p.seller_id)?.shop_name).join(', ')}` : null, `${config.publicBaseUrl}/admin`].filter(Boolean).join('\n'));
   } catch { /* optional */ }
-  return { sent, hand: hand.length };
+  return { sent, hand: hand.length, ...(check.length ? { check: check.length } : {}) };
 }
 
-module.exports = { settings, save, view, feeFor, nextPayoutDay, send, sendTest, tick, checkProcessing, stripeOnboard, stripeRefresh, paypalReady, stripeReady, METHODS };
+module.exports = { settings, save, view, feeFor, nextPayoutDay, send, reconcile, unclear, sendTest, tick, checkProcessing, stripeOnboard, stripeRefresh, paypalReady, stripeReady, METHODS };

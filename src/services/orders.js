@@ -314,7 +314,7 @@ async function cardPayment(orderId, buyer) {
   if (p.provider === 'stripe' && p.client_secret && (p.amount === undefined || p.amount === want)) {
     // Reuse it unless Stripe says it can no longer be paid
     const pi = await stripe.retrieveIntent(p.intent_id).catch(() => null);
-    if (pi && pi.status === 'succeeded') return { paid: true, order: await stripePaid(pi) };
+    if (pi && pi.status === 'succeeded') return { paid: true, order: await settle(pi) };
     if (pi && !['canceled'].includes(pi.status) && pi.amount === want) {
       // A buyer with saved cards: the payment must belong to their Stripe customer so a saved card can pay it
       const customer = await stripe.customerFor(buyer, false).catch(() => null);
@@ -332,6 +332,8 @@ async function cardPayment(orderId, buyer) {
 /**
  * A Stripe PaymentIntent succeeded (webhook, or the buyer's browser right after paying). Checks the order, amount and currency.
  * If the money cannot be used — order cancelled, already paid another way, or wrong amount — it is refunded automatically.
+ * When that refund fails the order keeps `refund_due` and this throws (refund_failed), so the Stripe event stays open and
+ * is tried again; the hourly check retries it too.
  */
 async function stripePaid(pi) {
   const orderId = pi.metadata && pi.metadata.order_id;
@@ -348,10 +350,20 @@ async function stripePaid(pi) {
   const why = !amountOk ? 'amount mismatch' : o.status === 'cancelled' ? 'order was cancelled' : 'order already paid another way';
   try {
     await stripe.refundIntent(pi.id, 'duplicate');
-    db.orders.update(o.id, (x) => ({ ...x, timeline: log(x, 'card_payment_refunded', { intent: pi.id, why }) }));
-    console.warn(`[stripe] refunded ${pi.id} for order ${o.id}: ${why}`);
-  } catch (e) { console.error(`[stripe] could not refund ${pi.id} (${why}):`, e.message); }
+  } catch (e) {
+    console.error(`[stripe] could not refund ${pi.id} (${why}):`, e.message);
+    db.orders.update(o.id, (x) => ({ ...x, refund_due: { intent: pi.id, why, since: x.refund_due?.intent === pi.id ? x.refund_due.since : now(), error: String(e.stripe_message || e.message).slice(0, 300) },
+      ...(x.refund_due?.intent === pi.id ? {} : { timeline: log(x, 'card_refund_failed', { intent: pi.id, why }) }) }));
+    throw Object.assign(e, { refund_failed: true });
+  }
+  db.orders.update(o.id, (x) => ({ ...x, ...(x.refund_due?.intent === pi.id ? { refund_due: null } : {}), timeline: log(x, 'card_payment_refunded', { intent: pi.id, why }) }));
+  console.warn(`[stripe] refunded ${pi.id} for order ${o.id}: ${why}`);
   return db.orders.get(o.id);
+}
+
+/** stripePaid for a person who is waiting: a failed automatic refund is retried in the background, not shown as an error. */
+async function settle(pi) {
+  try { return await stripePaid(pi); } catch (e) { if (!e.refund_failed) throw e; return db.orders.get(pi.metadata.order_id); }
 }
 
 /** Called by the buyer's browser after Stripe confirms: checks with Stripe so the order shows as paid at once. */
@@ -360,7 +372,7 @@ async function confirmCard(orderId, buyer) {
   if (!o || o.buyer_id !== buyer.id) throw httpError(404, 'Not found');
   if (o.status !== 'pending_payment' || o.payment?.provider !== 'stripe') return o;
   const pi = await stripe.retrieveIntent(o.payment.intent_id);
-  if (pi && pi.status === 'succeeded') return (await stripePaid(pi)) || db.orders.get(o.id);
+  if (pi && pi.status === 'succeeded') return (await settle(pi)) || db.orders.get(o.id);
   return db.orders.get(o.id);
 }
 
@@ -386,6 +398,8 @@ async function payWithWallet(orderId, buyer) {
  * Part with the wallet (gift cards, refunds), the rest by card: the wallet part is set aside on the order and taken from
  * the wallet when the card payment goes through; the card is charged only the rest.
  */
+// `attempt` is kept when the payment is reset: it is part of the Stripe idempotency key, so a number used before (with
+// another amount) would be refused by Stripe.
 async function applyWallet(orderId, buyer) {
   const o = db.orders.get(orderId);
   if (!o || o.buyer_id !== buyer.id) throw httpError(404, 'Not found');
@@ -399,7 +413,7 @@ async function applyWallet(orderId, buyer) {
   const ch = chargeFor(rest, o.shipping_address?.country_code, o.pay_currency, o.lines, restOf(o) - w);
   return db.orders.update(o.id, (x) => {
     const { charge, ...y } = x;
-    return { ...y, ...ch, wallet_applied: w, total: rest, payment: { provider: 'stripe' }, timeline: log(x, 'wallet_applied', { amount: w }) };
+    return { ...y, ...ch, wallet_applied: w, total: rest, payment: { provider: 'stripe', attempt: x.payment?.attempt || 0 }, timeline: log(x, 'wallet_applied', { amount: w }) };
   });
 }
 function removeWallet(orderId, buyer) {
@@ -407,7 +421,7 @@ function removeWallet(orderId, buyer) {
   if (!o || o.buyer_id !== buyer.id) throw httpError(404, 'Not found');
   if (o.status !== 'pending_payment' || !o.wallet_applied) return o;
   const full = money(o.total + o.wallet_applied);
-  return db.orders.update(o.id, (x) => { const { charge, wallet_applied, ...y } = x; return { ...y, ...chargeFor(full, o.shipping_address?.country_code, o.pay_currency, o.lines, restOf(o)), total: full, payment: { provider: 'stripe' } }; });
+  return db.orders.update(o.id, (x) => { const { charge, wallet_applied, ...y } = x; return { ...y, ...chargeFor(full, o.shipping_address?.country_code, o.pay_currency, o.lines, restOf(o)), total: full, payment: { provider: 'stripe', attempt: x.payment?.attempt || 0 } }; });
 }
 
 /** Products typed in by hand keep their own stock count: take it when paid, give it back on cancel. */
@@ -653,9 +667,17 @@ async function updateDirect(orderId, { outer_purchase_id, place, pay, ...manual 
   return recompute(o.id);
 }
 
+const cancelling = new Set();
 async function cancelOrder(orderId, by) {
+  // One cancel at a time: a double click must not give the wallet money back twice
+  if (cancelling.has(orderId)) throw httpError(409, 'This order is already being cancelled');
+  cancelling.add(orderId);
+  try { return await cancelOnce(orderId, by); } finally { cancelling.delete(orderId); }
+}
+async function cancelOnce(orderId, by) {
   const o = db.orders.get(orderId);
   if (!o) throw httpError(404, 'Order not found');
+  if (o.status === 'pending_payment') return cancelUnpaid(o, by);
   if (['shipped', 'delivered', 'cancelled', 'refunded'].includes(o.status)) throw httpError(409, 'This order cannot be cancelled');
   if (o.sub_orders.some((s) => s.direct && s.status !== 'AE_TO_BUY' && !(s.source === 'cj' && ['AE_PLACED', 'AE_CANCELLED'].includes(s.status)))) {
     throw httpError(409, 'Part of this order was already ordered and paid with the supplier — cancel it there first, then refund the customer');
@@ -673,15 +695,32 @@ async function cancelOrder(orderId, by) {
       try { await call(API.ORDER_CANCEL, { [API.ORDER_CANCEL_PARAM]: pid }, { accessToken: await tokenFor(s.seller_id) }); } catch { /* reported in timeline */ }
     }
   }
-  if (o.status !== 'pending_payment') {
-    if (o.payment?.provider === 'wallet') shop.walletEntry(o.buyer_id, o.total, `Refund for order ${o.id.slice(-8).toUpperCase()}`, { order_id: o.id, kind: 'refund' });
-    else await stripe.refund(o);
-    if (o.wallet_debited && o.wallet_applied) shop.walletEntry(o.buyer_id, o.wallet_applied, `Refund for order ${o.id.slice(-8).toUpperCase()} (wallet part)`, { order_id: o.id, kind: 'refund' });
-  } else if (o.payment?.provider === 'stripe') await stripe.cancelIntent(o.payment.intent_id);
+  // Everything that can refuse the cancel comes before the money: a retry must not find the wallet already credited
   if (o.nss?.order_number) { try { await require('./nss').cancel(o.id); } catch (e) { throw httpError(409, `Could not cancel at NextSmartShip: ${e.message}`); } }
+  if (['shipped', 'delivered', 'cancelled', 'refunded'].includes(db.orders.get(o.id).status)) throw httpError(409, 'This order cannot be cancelled'); // it moved on while the suppliers answered
+  if (o.payment?.provider !== 'wallet') await stripe.refund(o);
+  // No await from here on: wallet, ledger, stock and status change together
+  if (o.payment?.provider === 'wallet') shop.walletEntry(o.buyer_id, o.total, `Refund for order ${o.id.slice(-8).toUpperCase()}`, { order_id: o.id, kind: 'refund' });
+  if (o.wallet_debited && o.wallet_applied) shop.walletEntry(o.buyer_id, o.wallet_applied, `Refund for order ${o.id.slice(-8).toUpperCase()} (wallet part)`, { order_id: o.id, kind: 'refund' });
   for (const led of db.ledger.all((l) => l.order_id === o.id)) db.ledger.update(led.id, { status: 'void' });
-  if (o.status !== 'pending_payment') adjustStock(o, +1);
-  return db.orders.update(o.id, (x) => ({ ...x, status: x.status === 'pending_payment' ? 'cancelled' : 'refunded', timeline: log(x, 'cancelled', { by }) }));
+  adjustStock(o, +1);
+  return db.orders.update(o.id, (x) => ({ ...x, status: 'refunded', timeline: log(x, 'cancelled', { by }) }));
+}
+
+/**
+ * Cancel an order that is not paid yet. It is marked cancelled before Stripe is asked, so a payment that lands meanwhile
+ * finds a cancelled order and is refunded by stripePaid instead of being taken for a closed order.
+ */
+async function cancelUnpaid(o, by) {
+  db.orders.update(o.id, (x) => ({ ...x, status: 'cancelled', timeline: log(x, 'cancelled', { by }) }));
+  if (o.payment?.provider === 'stripe' && !(await stripe.cancelIntent(o.payment.intent_id))) {
+    // Stripe did not cancel it: the customer may have just paid. Give the money back now, without waiting for the webhook
+    try {
+      const pi = await stripe.retrieveIntent(o.payment.intent_id);
+      if (pi?.status === 'succeeded') await settle(pi);
+    } catch (e) { console.warn('[stripe] cancelled order', o.id, e.message); }
+  }
+  return db.orders.get(o.id);
 }
 
 async function syncOpen() {

@@ -52,7 +52,7 @@ async function paid(pi) {
   const stripe = require('../payments/stripe');
   const want = stripe.toMinor(g.amount, g.currency.toLowerCase());
   if (pi.amount_received !== want || String(pi.currency).toLowerCase() !== g.currency.toLowerCase()) {
-    console.warn('[giftcards] amount mismatch', g.id, pi.id); await stripe.refundIntent(pi.id, 'duplicate').catch(() => {}); return null;
+    console.warn('[giftcards] amount mismatch', g.id, pi.id); await stripe.refundIntent(pi.id, 'duplicate'); return null; // a failed refund throws: the Stripe event is tried again
   }
   return deliver(g.id, { intent_id: pi.id });
 }
@@ -85,7 +85,7 @@ async function confirm(user, id) {
   const stripe = require('../payments/stripe');
   if (stripe.demoMode()) return view(deliver(id, { intent_id: `demo_${id}` }));
   const pi = await stripe.retrieveIntent(g.payment?.intent_id);
-  if (pi && pi.status === 'succeeded') await paid(pi);
+  if (pi && pi.status === 'succeeded') await paid(pi).catch((e) => console.warn('[giftcards] confirm', id, e.message)); // the webhook event tries again
   return view(db.giftcards.get(id));
 }
 

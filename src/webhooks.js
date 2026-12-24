@@ -115,7 +115,8 @@ async function processStripeItem(item) {
     await db.flush();
   } catch (e) {
     console.error('[stripe→paid]', e.message);
-    db.inbox.update(item.id, (x) => ({ ...x, attempts: (x.attempts || 0) + 1, last_error: String(e.message).slice(0, 300) }));
+    // The inbox runs every 30 seconds: wait longer after each failure, up to an hour
+    db.inbox.update(item.id, (x) => ({ ...x, attempts: (x.attempts || 0) + 1, retry_at: Date.now() + Math.min(3600e3, 30000 * 2 ** Math.min(x.attempts || 0, 7)), last_error: String(e.message).slice(0, 300) }));
     try { await db.flush(); } catch (flushError) { console.error('[stripe] failed to persist retry', flushError.message); }
   } finally { stripeRunning.delete(item.id); }
 }
@@ -156,6 +157,13 @@ async function checkUnpaidCards(now = Date.now()) {
       if (pi && pi.status === 'succeeded') { await orders.stripePaid(pi); n++; }
     } catch (e) { console.warn('[stripe] check unpaid', o.id, e.message); }
   }
+  // Money still owed to a customer because an automatic refund failed
+  for (const o of db.orders.all((x) => x.refund_due?.intent)) {
+    try {
+      const pi = await stripe.retrieveIntent(o.refund_due.intent);
+      if (pi && pi.status === 'succeeded') await orders.stripePaid(pi);
+    } catch (e) { console.warn('[stripe] refund still due', o.id, e.message); }
+  }
   try { n += await require('./ship/bookings').checkUnpaid(); } catch (e) { console.warn('[stripe] check unpaid ship bookings', e.message); }
   if (n) console.log(`[stripe] ${n} paid order(s) found by the hourly check`);
   return n;
@@ -167,7 +175,7 @@ async function processInbox() {
   running = true;
   try {
     // Recover acknowledged Stripe events left unfinished by a crash/restart.
-    for (const item of db.inbox.all((m) => m.source === 'stripe' && actedOn(m.msg?.type) && !m.processed)) {
+    for (const item of db.inbox.all((m) => m.source === 'stripe' && actedOn(m.msg?.type) && !m.processed && (m.retry_at || 0) <= Date.now())) {
       await processStripeItem(item);
     }
     for (const item of db.inbox.all((m) => m.source === 'taobao' && !m.processed)) {
