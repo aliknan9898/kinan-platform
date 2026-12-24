@@ -54,5 +54,7 @@ void main() {
     await open(tester, LaunchMotion.none);
     await tester.pump();
     expect(launch, findsNothing);
+    await run(tester, .7); // lets the first requests finish
+    expect(launch, findsNothing);
   });
 }
