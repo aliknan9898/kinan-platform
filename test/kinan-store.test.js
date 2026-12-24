@@ -53,12 +53,12 @@ test('Kinan store: run by the owner and store staff, money stays with the owner'
   assert.strictEqual((await api('GET', '/api/admin/kinan-store', null, sara)).status, 403);
   assert.strictEqual((await api('GET', '/api/admin/kinan-store', null, owner)).body.staff[0].email, 'sara@x.com');
 
-  // the Kinan store has a shop page: official badge, cover, description, highlights; sections biggest first
+  // the Kinan store has a shop page: official badge, cover, description; sections biggest first
   for (const [i, c] of ['home', 'home', 'home', 'beauty'].entries()) db.listings.insert({ id: `lst_k${i}`, seller_id: store.id, status: 'active', category: c, title: 'x', currency: 'USD', images: [], skus: [{ mp_sku_id: `k${i}`, price: 9, stock: 1 }] });
   const page = await api('GET', `/api/shops/${store.id}`);
   assert.strictEqual(page.status, 200, JSON.stringify(page.body));
   assert.strictEqual(page.body.official, true); assert.strictEqual(page.body.cover, '/assets/kinan-store-cover.jpg');
-  assert.ok(page.body.description.startsWith("Kinan's official store")); assert.strictEqual(page.body.highlights.length, 4);
+  assert.ok(page.body.description.startsWith("Kinan's official store"));
   assert.deepStrictEqual(page.body.sections.map((x) => x.category), ['home', 'beauty']);
   assert.strictEqual((await api('GET', '/api/shops/old_official')).status, 404, 'other system shops stay hidden');
   // a seller with no logo still shows none; the Kinan store shows the KINAN logo on product cards

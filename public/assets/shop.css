@@ -129,8 +129,6 @@
   #shop-reviews-title { scroll-margin-block-start: 80px; }
   .storefront-identity .slogo { flex: none; }
   .official-pill { width: fit-content; font-size: 12px; }
-  .storefront-highlights { list-style: none; margin: 0; padding: 0 16px 16px; display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 6px; }
-  .storefront-highlights li { padding: 7px 10px; border: 1px solid var(--line); border-radius: 10px; font-size: 13px; line-height: 1.35; background: var(--surface); }
   .storefront-description { display: block; width: 100%; padding: 0 16px 16px; border: 0; background: none; color: inherit; font: inherit; text-align: start; cursor: pointer; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .storefront-description[aria-expanded="true"] { white-space: pre-wrap; overflow-wrap: anywhere; }
   @media (max-width: 760px) {

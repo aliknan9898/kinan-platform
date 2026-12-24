@@ -72,7 +72,7 @@ Register a URL scheme in the app (e.g. `myseller://`) and pass it as `return_to`
 | Method | Path | Who | Notes |
 |---|---|---|---|
 | GET | `/api/shops` | public | Active shops with at least one live product |
-| GET | `/api/shops/:id` | public | One shop, incl. `return_policy` and `sold` (units in paid orders) |
+| GET | `/api/shops/:id` | public | One shop, incl. `return_policy` and `sold` (units in paid orders; left out below 10) |
 | GET | `/api/catalog?sort=new\|price_asc\|price_desc&min_price=&max_price=&seller_id=&q=` | public | Filters and sorting |
 | GET | `/api/buyer/wallet` | buyer | `{ balance, entries[] }` |
 | POST | `/api/buyer/orders/:id/pay-wallet` | buyer | Pays the whole order from the wallet |

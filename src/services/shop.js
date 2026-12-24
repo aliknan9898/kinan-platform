@@ -111,8 +111,7 @@ function shopReviews(id, offset) {
 // The official Kinan store: what it shows until the owner or store staff write their own (Seller Center → Shop profile)
 const KINAN_STORE = {
   description: "Kinan's official store. Thousands of products for your home, fashion, beauty, tech, kids and gifts — chosen and checked by our team, with tracked delivery across the UK and Europe, secure card payment and help from real people.",
-  cover: '/assets/kinan-store-cover.jpg',
-  highlights: ['🚚 Tracked delivery to the UK and Europe', '🔒 Secure card payment', '🛡️ Help if an item arrives damaged', '💬 Support: support@kinan.shop']
+  cover: '/assets/kinan-store-cover.jpg'
 };
 
 const DEFAULT_RETURNS = 'Returns are accepted only for items that arrive damaged or different from the listing. Contact Kinan support within 7 days of delivery with photos.';
@@ -123,7 +122,7 @@ function publicShop(s, { full = false, lang = 'en' } = {}) {
   return {
     id: s.id, name: s.shop_name, logo: require('./catalog').logoUrl(s), description: require('./brandShops').localizedDescription(s, lang) || (official ? KINAN_STORE.description : ''), products,
     since: s.created_at, ...(official ? { official: true } : {}), ...(s.operated_by_company ? { operator: require('../config').config.operator.name } : {}),
-    ...(full ? { return_policy: s.return_policy || DEFAULT_RETURNS, cover: coverUrl(s) || (official ? KINAN_STORE.cover : null), sections: storefrontSections(s), ...(official ? { highlights: KINAN_STORE.highlights } : {}) } : {})
+    ...(full ? { return_policy: s.return_policy || DEFAULT_RETURNS, cover: coverUrl(s) || (official ? KINAN_STORE.cover : null), sections: storefrontSections(s) } : {})
   };
 }
 
@@ -164,7 +163,13 @@ function unitsSold(shopId) {
   return units;
 }
 
-function getShop(id, lang) { return { ...publicShop(activeShop(id), { full: true, lang }), sold: unitsSold(id) }; }
+const MIN_SOLD_SHOWN = 10; // a new shop shows no sales number until it reaches this
+
+function getShop(id, lang) {
+  const shop = publicShop(activeShop(id), { full: true, lang });
+  const sold = unitsSold(id);
+  return sold >= MIN_SOLD_SHOWN ? { ...shop, sold } : shop;
+}
 
 // ---------------- Wallet ----------------
 // Ledger of signed amounts per buyer: credits (refunds, shipping overpay) and debits (payments, shipping underpay).

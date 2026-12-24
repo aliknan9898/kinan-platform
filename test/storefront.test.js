@@ -60,17 +60,19 @@ test('seller can set an ordered storefront and public buyers see the profile and
   assert.deepEqual((await api(profile)).data.sections, sections);
 });
 
-test('a shop shows the units it really sold: paid orders only, without other shops', async () => {
+test('a shop shows the units it really sold from 10 up: paid orders only, without other shops', async () => {
   const shop = db.sellers.insert({ shop_name: 'Atlas sales', status: 'active' });
   const profile = '/api/shops/' + shop.id;
-  assert.equal((await api(profile)).data.sold, 0);
+  assert.equal('sold' in (await api(profile)).data, false);
   const order = (status, paid_at, lines) => db.orders.insert({ status, paid_at, buyer_id: 'usr_x', lines });
   order('paid', 1, [{ seller_id: shop.id, qty: 2 }, { seller_id: 'sel_other', qty: 9 }]);
   order('delivered', 1, [{ seller_id: shop.id, qty: 3 }]);
   order('pending_payment', null, [{ seller_id: shop.id, qty: 5 }]);
   order('cancelled', 1, [{ seller_id: shop.id, qty: 5 }]);
   order('refunded', 1, [{ seller_id: shop.id, qty: 5 }]);
-  assert.equal((await api(profile)).data.sold, 5);
+  assert.equal('sold' in (await api(profile)).data, false, '5 sold: below the minimum');
+  order('shipped', 1, [{ seller_id: shop.id, qty: 5 }]);
+  assert.equal((await api(profile)).data.sold, 10);
 });
 
 test('only delivered customers can review once, and shop ratings remain separate from product ratings', async () => {

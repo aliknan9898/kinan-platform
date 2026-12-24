@@ -35,11 +35,10 @@ async function shopPage(sellerId) {
         <div class="storefront-identity">
           ${shopLogo(sh, 'lg')}
           <div class="stack" style="gap:4px;min-width:0"><h1 dir="auto">${esc(sh.name)}</h1>${sh.official ? '<span class="pill ok official-pill">Official Kinan store</span>' : ''}
-            <div class="storefront-stats"><button type="button" class="storefront-rating-link" id="shop-rating">No reviews yet</button><span aria-hidden="true">·</span><span data-no-tr>${arabic ? `المبيعات: <b>${K.num(sold)}</b>` : `<b>${K.num(sold)}</b> sold`}</span></div></div>
+            <div class="storefront-stats"><button type="button" class="storefront-rating-link" id="shop-rating">No reviews yet</button>${sold ? `<span aria-hidden="true">·</span><span data-no-tr>${arabic ? `المبيعات: <b>${K.num(sold)}</b>` : `<b>${K.num(sold)}</b> sold`}</span>` : ''}</div></div>
         </div>
         ${sh.description ? `<button type="button" class="storefront-description" id="shop-description" aria-expanded="false" dir="auto" data-no-tr>${esc(sh.description)}</button>` : ''}
         ${sh.operator ? `<p class="small muted" style="padding:0 16px 12px;margin:0">${esc(KinanLang.t('Operated by KINAN COMMERCE LTD'))}</p>` : ''}
-        ${sh.highlights?.length ? `<ul class="storefront-highlights">${sh.highlights.map((h) => `<li>${esc(h)}</li>`).join('')}</ul>` : ''}
       </header>
       <section class="stack" aria-label="${esc(KinanLang.t('Products'))}">
         <div id="results">${skeletonGrid()}</div>
