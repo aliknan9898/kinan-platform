@@ -266,7 +266,7 @@ class LaunchFrame {
   double fieldRadius(double full) =>
       revealing ? _mix(full, 0, _inOut(_unit(_leaving / .96))) : full * _inOut(_phase(_floodAt, _floodAt + .42));
 
-  /// The native launch screen draws the logo at 128 points (iOS, Android 11) or 288 points (Android 12 and later).
+  /// The native launch screen draws the logo at 128 dp (iOS, Android 11) or 288 dp (Android 12 and later).
   double get scale {
     final native = platform == TargetPlatform.iOS ? .25 : .5625;
     final grown = _mix(native, _scale, _out(_phase(0, .3))) * (1 + .07 * math.sin(_phase(_floodAt, _floodAt + .5) * math.pi));
@@ -310,14 +310,14 @@ class _LaunchPainter extends CustomPainter {
   final LaunchFrame f;
 
   static final _tile = RRect.fromLTRBR(72, 89, 439, 469, const Radius.circular(98));
-  static final _k = _shape(_kPoints);
-  static final _rim = _shape(_rimPoints);
-  static final _wave = _shape(_wavePoints);
-  static final _handle = _shape(_handlePoints);
+  static final _k = _shape(_kOutline);
+  static final _rim = _shape(_rimOutline);
+  static final _wave = _shape(_waveOutline);
+  static final _handle = _shape(_handleOutline);
 
-  static Path _shape(String points) => Path()
+  static Path _shape(String outline) => Path()
     ..addPolygon([
-      for (final p in points.split('L'))
+      for (final p in outline.split('L'))
         if (p.split(' ') case [final x, final y]) Offset(double.parse(x), double.parse(y)),
     ], true);
 
@@ -384,11 +384,11 @@ class _LaunchPainter extends CustomPainter {
 }
 
 // The logo's shapes, traced from the 512-pixel icon (public/assets/icon-512.png).
-const _kPoints =
+const _kOutline =
     '196 200.9L194.3 203.8L148.3 382L147.8 385.5L148.7 388.1L150.2 389.2L153 389.8L197.2 389.8L199.8 389.2L201.6 387.9L202.6 386.2L223.2 310.3L224 309.9L225 310.5L276.9 388L278.8 389.7L281.2 390.5L284 390.1L308.8 380.2L329.7 371.1L330.6 370L331 368.5L329.8 365.2L282.6 296.2L281.8 294.5L282.4 293.2L351.4 216.2L352.4 214.2L351.9 212L348.5 210.5L310.5 200.5L307.5 200.2L305.5 200.8L303.2 202.8L232.1 282.2L230.6 283.2L230.1 282.7L250.2 205.2L250.3 202.2L248.7 200.3L246.2 199.8L199.2 199.8L197.5 200.1';
-const _rimPoints =
+const _rimOutline =
     '113.4 191.5L110.4 203L108.4 215.2L102.4 262.5L102.3 265.7L113.8 217.2L116.7 208.5L119.6 202L123.3 195.5L130 187.5L137 181.9L141.8 179.1L146.8 176.9L154 174.8L160.8 173.8L356.2 173.8L362 174.6L369.5 177.3L374 180L380.7 185.5L387.4 194L389.7 198.2L392.9 205.8L395.9 216.8L399.1 232.5L410.4 298L410.8 298.7L409.5 277.2L404.5 217.5L402.6 199.5L400.5 190.2L398.1 183.8L394.6 176.8L391.8 172.5L386.2 165.8L377.8 158.6L373 155.8L367.2 153.4L359.5 151.4L353.8 150.8L336.3 150.8L336 151.5L337.1 154.8L337.1 158.2L335.8 161.8L334.1 164.2L331.8 166.5L327.5 168.9L324.5 169.5L321 169.5L318.2 169.1L315 167.6L313 166L310.2 162.8L308.7 159.5L308.3 156.8L308.7 153.8L309.6 151.5L309 150.8L202.5 150.8L201.7 151.3L202.9 155.2L202.9 157.2L201.7 161.5L199.7 164.5L197.2 166.7L194 168.6L191.2 169.4L186.8 169.5L184 169L180.8 167.6L177.8 165.2L175.9 163L174.6 160.5L173.8 156.8L174.3 154L175.4 151.5L175.2 150.9L168.2 150.8L161.5 151.4L153.5 153.3L145.8 156.2L137.8 160.6L130.8 165.9L126.5 170L121.1 176.8L116.3 184.8';
-const _wavePoints =
+const _waveOutline =
     '412.2 315.1L404.8 328.2L399.8 335.5L394.6 342L381.8 355.5L373 363.4L357.2 375.5L342 385.6L329.5 392.8L308.5 403.2L285 413.1L260.2 422.1L241.5 428L215.2 435L196.8 439.1L169.5 444.1L147.2 447L121.8 449L120.3 449.4L129.5 452.2L138.5 454.4L156.2 456L327.2 456L334.5 455.4L344.2 453.4L354.2 450.4L361 447.5L368 443.8L375.6 438.9L381 434.6L386.6 429.3L394.2 420.2L397.9 414.8L402 407.5L405.4 400L410.3 384.5L412.5 370.8L413.2 358.2';
-const _handlePoints =
+const _handleOutline =
     '190.6 87.8L186.4 98.8L183.5 107.8L180.4 122L179 135.8L179 155.2L179.9 159.2L181.1 160.9L183.2 162.7L187.5 164.2L190.5 164L194.5 162L196 160.5L197.2 158.5L197.8 156L197.8 138.2L198.9 126L200.8 115.8L202.7 108.5L206.6 98L210.6 90L215.2 83L219.7 77.2L225 71.8L233.5 65.4L239.5 62.4L243.5 61L248 59.9L254 59.2L261.2 59.7L266.5 60.8L275.2 64.3L282 68.5L285.8 71.8L294.5 81.5L300.6 90.5L303 95.2L306.9 104.5L310 115L311.9 124.5L313 133.8L313.2 155.2L314.1 159L315.4 160.9L317.3 162.6L319.8 163.7L322.2 164.2L324.5 164.1L327.2 163L329.2 161.6L330.9 159.5L332 156L332.2 140.5L331.1 125.8L329.4 115.5L327.2 106.8L320.7 88.5L315.3 78.8L311.2 72.8L305.8 66L297 57.4L288 50.9L281.5 47.6L276.2 45.4L270 43.6L259 42L251.8 42L244.2 42.9L238.5 44.3L232.8 46.2L226.8 48.8L220.5 52.4L214.8 56.6L209.8 61L205 66L196.7 77';
