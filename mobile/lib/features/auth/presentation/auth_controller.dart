@@ -3,6 +3,8 @@
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import 'package:kinan_account/account_deletion.dart' show identityConfirmedProvider;
+
 import '../../../core/di/providers.dart';
 import '../../../core/session/auth_state.dart';
 import '../../../core/session/session_controller.dart';
@@ -10,6 +12,7 @@ import '../../../core/storage/local_data_wiper.dart';
 import '../auth_module.dart';
 import '../domain/auth_failure.dart';
 import '../domain/auth_repository.dart';
+import '../domain/reauth_proof.dart';
 
 final authControllerProvider = Provider<AuthController>(AuthController.new);
 
@@ -46,6 +49,26 @@ class AuthController {
       _done(_repo.verifyPhoneCode(phone: phone, code: code, name: name));
   Future<void> signInWithApple(String lang) => _done(_repo.signInWithApple(lang: lang));
   Future<void> signInWithGoogle(String lang) => _done(_repo.signInWithGoogle(lang: lang));
+
+  /// The link back from the browser. For a guest it signs in; while someone is signed in it only confirms who they are
+  /// (before deleting the account) and may not change accounts.
+  Future<void> signInWithBrowserCode(String code, String verifier) async {
+    final current = await _currentId();
+    if (current == null) return _done(_repo.signInWithBrowserCode(code: code, verifier: verifier));
+    await _repo.reauthenticate(
+      BrowserCodeProof(code: code, verifier: verifier),
+      expectedUserId: current,
+      lang: _ref.read(appLanguageProvider),
+    );
+    _ref.read(identityConfirmedProvider.notifier).confirmed();
+  }
+
+  /// Also right after the link itself started the app, while [restore] is still running.
+  Future<String?> _currentId() async {
+    if (_ref.read(sessionProvider) case AuthenticatedState(:final user)) return user.id;
+    if (await _ref.read(tokenStoreProvider).read() == null) return null;
+    return (await _ref.read(profileCacheProvider).read())?.id;
+  }
 
   /// Stops pushes to this phone, ends the session on the server (both best effort), wipes every piece of local
   /// personal data, returns to guest. The push token is removed first: it needs the session that is about to end.

@@ -2,7 +2,7 @@
 
 **Owner:** Ali Almadhoun Mohammed Kinan · © 2026, all rights reserved. Proprietary software — see [LICENSE](LICENSE). Not open source.
 
-One server powers five interfaces, all in English and installable on phones as apps (PWA):
+One server powers six interfaces, all in English and installable on phones as apps (PWA):
 
 | Interface | User | Status |
 |---|---|---|
@@ -10,9 +10,12 @@ One server powers five interfaces, all in English and installable on phones as a
 | Seller Center `/seller` | Merchants: connect Taobao, import and edit products, pay purchase orders, earnings | Built |
 | Admin dashboard `/admin` | You | Built |
 | Warehouse site `/warehouse` | China warehouse staff | Built |
+| KINAN Reels `/reels` | Customers: products as short reels, same account and cart as the shop | Built |
 | Kinan Ship `/ship` | Anyone sending a parcel: compare delivery prices and speed | Staff preview with example prices, managed in Admin → Kinan Ship, closed to customers (`docs/KINAN_SHIP.md`) |
 
-Each site is a responsive web app with its own manifest and icon, so it can be added to a phone's home screen and runs full-screen like a native app. Native store builds (App Store / Google Play) can be added later on the same API (`docs/API.md`).
+Each site is a responsive web app with its own manifest and icon, so it can be added to a phone's home screen and runs full-screen like a native app. Each also has a native Android and iOS app (Flutter) on the same API (`docs/API.md`): `mobile/` (Shop), `seller/`, `ship/`, `admin/`, `warehouse/`, `reels/`. None is published in a store yet.
+
+**Phone apps:** [apps and ids](APPS_MATRIX.md) · [build](BUILD_GUIDE.md) · [deploy](DEPLOYMENT_GUIDE.md) · [test report](TEST_REPORT.md) · [audit](PROJECT_AUDIT.md) · [plan](IMPLEMENTATION_PLAN.md) · [fixes](BUG_FIXES.md) · [changes](CHANGELOG.md)
 
 ```bash
 cp .env.example .env   # fill in the values

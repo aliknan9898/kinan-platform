@@ -2,10 +2,18 @@
 // Proprietary and confidential. See LICENSE.
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:kinan_account/account_deletion.dart' show identityConfirmedProvider;
+import 'package:kinan_account/l10n/account_localizations.dart';
+import 'package:kinan_account/l10n/sign_in_server_text.dart';
+import 'package:kinan_account/sign_in_options.dart';
+import 'package:kinan_account/social_icons_row.dart';
+import 'package:kinan_device/browser_sign_in.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../l10n/app_localizations.dart';
+import '../../auth/domain/auth_failure.dart';
 import '../../auth/domain/reauth_proof.dart';
+import '../../catalog/catalog_module.dart' show storeConfigProvider;
 import '../domain/account_deletion_repository.dart';
 import '../domain/account_deletion_service.dart';
 import 'delete_account_controller.dart';
@@ -28,6 +36,10 @@ class _DeleteAccountScreenState extends ConsumerState<DeleteAccountScreen> {
   bool _understood = false;
   bool _forfeit = false;
 
+  /// The browser is open to confirm; the deletion follows when the customer comes back.
+  bool _waiting = false;
+  Object? _browserError;
+
   @override
   void dispose() {
     _password.dispose();
@@ -36,9 +48,38 @@ class _DeleteAccountScreenState extends ConsumerState<DeleteAccountScreen> {
     super.dispose();
   }
 
+  void _browse(SignInProvider provider) {
+    setState(() {
+      _waiting = true;
+      _browserError = null;
+    });
+    ref.read(browserSignInProvider.notifier).start(provider: provider);
+  }
+
+  String _browserText(AppLocalizations t, Object error) => switch (error) {
+    AuthFailure(kind: AuthFailureKind.accountMismatch) => t.deleteErrMismatch,
+    AuthFailure(:final message?) => signInServerText(message, Localizations.localeOf(context).languageCode),
+    final String message when message.isNotEmpty => signInServerText(message, Localizations.localeOf(context).languageCode),
+    _ => t.deleteErrFailed,
+  };
+
   @override
   Widget build(BuildContext context) {
     final t = AppLocalizations.of(context);
+    ref.listen(identityConfirmedProvider, (_, _) {
+      if (!_waiting) return;
+      setState(() => _waiting = false);
+      if (_understood) {
+        ref.read(deleteAccountControllerProvider.notifier).delete(const FreshSessionProof(), forfeitRefundBalance: _forfeit);
+      }
+    });
+    ref.listen(browserSignInProvider, (_, next) {
+      if (!_waiting || next is! BrowserSignInFailed) return;
+      setState(() {
+        _waiting = false;
+        _browserError = next.error;
+      });
+    });
     ref.listen(deleteAccountControllerProvider.select((s) => s.outcome), (_, outcome) {
       if (outcome is DeletionSucceeded || outcome is DeletionSessionEnded) {
         final text = outcome is DeletionSucceeded ? t.deleteDone : t.deleteSessionEnded;
@@ -75,8 +116,15 @@ class _DeleteAccountScreenState extends ConsumerState<DeleteAccountScreen> {
     final balance = e.refundBalanceMinor > 0;
     final ready = e.canDelete && _understood && (!balance || _forfeit) && !ui.busy;
     final ctrl = ref.read(deleteAccountControllerProvider.notifier);
-    void go(ReauthProof p) => ctrl.delete(p, forfeitRefundBalance: balance && _forfeit);
-    final error = _refusalText(t, ui.outcome);
+    void go(ReauthProof p) {
+      setState(() => _browserError = null);
+      ctrl.delete(p, forfeitRefundBalance: balance && _forfeit);
+    }
+
+    final error = _browserError == null ? _refusalText(t, ui.outcome) : _browserText(t, _browserError!);
+    final offers = e.needsPassword ? null : ref.watch(signInOptionsProvider).value;
+    final appleSheet = ref.watch(appleAvailableProvider).value ?? false;
+    final googleInBrowser = (offers?.google ?? false) && ref.watch(storeConfigProvider).value?.googleSignIn == false;
 
     return ListView(
       padding: const EdgeInsetsDirectional.all(20),
@@ -145,17 +193,20 @@ class _DeleteAccountScreenState extends ConsumerState<DeleteAccountScreen> {
         ] else ...[
           Text(t.deleteReauthHelp),
           const SizedBox(height: 12),
-          if (ref.watch(appleAvailableProvider).value ?? false)
+          if (appleSheet || (offers?.apple ?? false))
             _DangerButton(
               key: const Key('delete.submit.apple'),
               label: t.deleteWithApple,
-              onPressed: ready ? () => go(const AppleProof()) : null,
+              onPressed: ready ? () => appleSheet ? go(const AppleProof()) : _browse(SignInProvider.apple) : null,
             ),
           _DangerButton(
             key: const Key('delete.submit.google'),
             label: t.deleteWithGoogle,
-            onPressed: ready ? () => go(const GoogleProof()) : null,
+            onPressed: ready ? () => googleInBrowser ? _browse(SignInProvider.google) : go(const GoogleProof()) : null,
           ),
+          // WhatsApp customers use the phone field below: it is the same number and account.
+          SocialIconsRow(enabled: ready, onFacebook: offers?.facebook ?? false ? () => _browse(SignInProvider.facebook) : null),
+          if (_waiting) Text(AccountLocalizations.of(context).googleWaiting, key: const Key('delete.waiting')),
           const SizedBox(height: 12),
           TextField(
             key: const Key('delete.phone'),

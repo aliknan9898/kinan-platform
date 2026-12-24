@@ -1,0 +1,266 @@
+{
+  "@@locale": "en",
+  "appTitle": "Kinan Warehouse",
+  "brandName": "Warehouse · China",
+  "configError": "This copy of Kinan Warehouse was built for a different server. Install the official app.",
+  "footer": "© 2026 KINAN COMMERCE LTD. All rights reserved. Company no. 17613327.",
+  "signInTitle": "Sign in to the warehouse",
+  "signInHint": "For warehouse staff and the Kinan admin.",
+  "continueWithGoogle": "Continue with Google",
+  "googleOwner": "Google sign-in is for the owner. Staff use their email and password.",
+  "googleWaiting": "Finish signing in with Google in the browser, then come back here.",
+  "orEmail": "or with email",
+  "email": "Email",
+  "password": "Password",
+  "signIn": "Sign in",
+  "forgotPassword": "Forgot your password?",
+  "noWarehouseAccess": "This account has no warehouse access",
+  "account": "Account",
+  "signOut": "Sign out",
+  "settings": "Settings",
+  "language": "Language",
+  "theme": "Appearance",
+  "light": "Light",
+  "dark": "Dark",
+  "legal": "Legal notice",
+  "privacy": "Privacy",
+  "operations": "Warehouse operations",
+  "refresh": "Refresh warehouse",
+  "loadingData": "Loading warehouse data…",
+  "lastUpdated": "Last updated · {time}",
+  "@lastUpdated": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "refreshFailed": "Could not refresh warehouse data. Try again.",
+  "expectedParcels": "Expected parcels",
+  "inStock": "In stock",
+  "readyOrders": "Orders ready to ship",
+  "qcFailed": "QC failed",
+  "unmatched": "Unmatched",
+  "inTransitShipments": "Shipments in transit",
+  "receiveParcel": "Receive parcel",
+  "trackingNumber": "Tracking number",
+  "trackingHint": "Scan or type tracking number",
+  "scanCamera": "Scan with camera",
+  "kinanId": "Kinan ID (customer parcel)",
+  "location": "Location",
+  "weightG": "Weight (g)",
+  "qualityCheck": "Quality check",
+  "qcPassed": "QC passed",
+  "receive": "Receive",
+  "receiveNote": "Goods count as legally delivered once signed for here. After they leave this warehouse they can no longer be returned to the original seller, so inspect them before packing.",
+  "trackingRequired": "Enter or scan the tracking number",
+  "weightInvalid": "Weight must be in grams, between 1 and 70000 g",
+  "weightSmall": "{grams} g — is that right? Weights are in grams.",
+  "@weightSmall": {
+    "placeholders": {
+      "grams": {
+        "type": "String"
+      }
+    }
+  },
+  "yes": "Yes",
+  "cancel": "Cancel",
+  "close": "Close",
+  "ok": "OK",
+  "alreadyReceived": "Already received",
+  "updateParcel": "Update location / weight / QC",
+  "keepFirst": "Keep the first scan",
+  "customerParcel": "Customer parcel received",
+  "unknownParcel": "Unknown parcel — recorded for manual matching",
+  "recordedQcFail": "Recorded with QC failure",
+  "updated": "Updated",
+  "received": "Received",
+  "customer": "Customer",
+  "orderParcels": "Order {ref} · {n}/{m} parcels here",
+  "@orderParcels": {
+    "placeholders": {
+      "ref": {
+        "type": "String"
+      },
+      "n": {
+        "type": "num"
+      },
+      "m": {
+        "type": "num"
+      }
+    }
+  },
+  "noOrderLinked": "No order linked",
+  "locationIs": "location {place}",
+  "@locationIs": {
+    "placeholders": {
+      "place": {
+        "type": "String"
+      }
+    }
+  },
+  "next": "Next",
+  "nextStoreMore": "Store it: {count} more parcel(s) for this order to come",
+  "@nextStoreMore": {
+    "placeholders": {
+      "count": {
+        "type": "String"
+      }
+    }
+  },
+  "queues": "Warehouse queues",
+  "expected": "Expected",
+  "orders": "Orders",
+  "shipments": "Shipments",
+  "searchQueue": "Search this queue",
+  "status": "Status",
+  "allStatuses": "All statuses",
+  "clearFilters": "Clear filters",
+  "noMatches": "No records match these filters",
+  "noExpected": "No expected parcels",
+  "emptyWarehouse": "Warehouse is empty",
+  "noOrders": "No orders",
+  "noShipments": "No shipments",
+  "readyToShip": "Ready to ship",
+  "awaitingParcels": "Awaiting parcels",
+  "needsAttention": "Needs attention",
+  "storedWait": "Stored — wait for customer",
+  "inTransit": "In transit",
+  "delivered": "Delivered",
+  "carrier": "Carrier",
+  "shop": "Shop",
+  "order": "Order",
+  "product": "Product",
+  "receivedAt": "Received at",
+  "recipient": "Recipient",
+  "destination": "Destination",
+  "items": "Items",
+  "parcels": "Parcels",
+  "shippedAt": "Shipped at",
+  "orderId": "Order ID",
+  "link": "Link",
+  "stepIn": "{n}/{m} in",
+  "@stepIn": {
+    "placeholders": {
+      "n": {
+        "type": "num"
+      },
+      "m": {
+        "type": "num"
+      }
+    }
+  },
+  "stepPhotos": "Photos",
+  "stepChecked": "Checked",
+  "stepPack": "Pack & ship",
+  "extraProtection": "Extra protection",
+  "removeBoxes": "Remove boxes",
+  "photoRequested": "Photo inspection requested",
+  "awaitingApproval": "Awaiting buyer approval",
+  "buyerApproved": "Buyer approved photos",
+  "buyerProblem": "Buyer reported a problem",
+  "resolved": "Resolved",
+  "moreReady": "+{count} more ready for this customer",
+  "@moreReady": {
+    "placeholders": {
+      "count": {
+        "type": "String"
+      }
+    }
+  },
+  "ship": "Ship…",
+  "addPhotos": "Add inspection photos",
+  "replacePhotos": "Replace inspection photos",
+  "inspectionPhotos": "Inspection photos",
+  "takePhoto": "Take a photo",
+  "choosePhotos": "Choose photos",
+  "sendPhotos": "Send photos to buyer",
+  "remove": "Remove",
+  "maxPhotos": "Up to 8 photos per order",
+  "photoTooLarge": "A photo is too large",
+  "photoUnreadable": "Could not read the photo",
+  "photosSent": "Photos sent to the buyer",
+  "shipOrder": "Ship order {ref}",
+  "@shipOrder": {
+    "placeholders": {
+      "ref": {
+        "type": "String"
+      }
+    }
+  },
+  "itemsCount": "{count} item(s)",
+  "@itemsCount": {
+    "placeholders": {
+      "count": {
+        "type": "String"
+      }
+    }
+  },
+  "sameBox": "Same customer and address — put in the same box?",
+  "oneBox": "One box costs less: the customer gets the shipping saving back automatically.",
+  "boxCm": "Box L×W×H (cm)",
+  "length": "Length",
+  "width": "Width",
+  "height": "Height",
+  "getPrices": "Get courier prices",
+  "askingCouriers": "Asking couriers…",
+  "orByHand": "Or ship by hand",
+  "courierDetails": "Courier details",
+  "courier": "Courier",
+  "courierCost": "Courier cost (what you paid)",
+  "costHint": "for profit reports",
+  "shipByHand": "Ship by hand",
+  "weightFirst": "Enter the weight first",
+  "noPrices": "No prices returned.",
+  "arrives": "Arrives {date}",
+  "@arrives": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "via": "via {name}",
+  "@via": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "priceOnly": "Price only",
+  "buyLabel": "Buy label",
+  "booking": "Booking…",
+  "confirmLabel": "Book {service} for {price}? The courier will charge your account.",
+  "@confirmLabel": {
+    "placeholders": {
+      "service": {
+        "type": "String"
+      },
+      "price": {
+        "type": "String"
+      }
+    }
+  },
+  "labelUnsure": "The courier did not answer in time. The label may already be booked: check the Shipments list before trying again.",
+  "shippedDone": "Shipped ✓",
+  "printLabel": "Print label",
+  "noLabel": "The courier did not return a label — print it from their website.",
+  "label": "Label",
+  "cost": "cost {amount}",
+  "@cost": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "other": "Other",
+  "confirmDelivery": "Confirm delivery",
+  "confirmDeliveryAsk": "Confirm this order was delivered to the buyer?",
+  "scanBarcode": "Scan barcode",
+  "pointCamera": "Point the camera at the barcode on the parcel.",
+  "cameraRefused": "Camera permission was refused. Allow the camera for Kinan Warehouse in the phone’s settings, or type the number.",
+  "cameraError": "The camera could not start. Type the number or use a Bluetooth scanner.",
+  "torch": "Light"
+}

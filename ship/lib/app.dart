@@ -3,6 +3,7 @@
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart' show DateFormat;
+import 'package:kinan_account/l10n/account_localizations.dart';
 import 'package:kinan_core/core/di/providers.dart';
 import 'package:kinan_core/core/preferences/app_preferences.dart';
 import 'package:kinan_core/l10n/app_localizations.dart';
@@ -31,7 +32,7 @@ class ShipApp extends ConsumerWidget {
       themeMode: ref.watch(themeModeProvider),
       locale: Locale(language),
       // The shared widgets (errors, empty states) read AppLocalizations; the Ship screens read their own.
-      localizationsDelegates: const [...ShipLocalizations.localizationsDelegates, AppLocalizations.delegate],
+      localizationsDelegates: const [...ShipLocalizations.localizationsDelegates, AppLocalizations.delegate, AccountLocalizations.delegate],
       supportedLocales: ShipLocalizations.supportedLocales,
       home: const ShipRoot(),
     );

@@ -210,6 +210,10 @@ test('account deletion: checks, then personal data is removed and orders are kep
   await api('POST', `/api/buyer/wishlist/${product2.id}`, null, t);
   await api('POST', '/api/push/devices', { token: 'ExponentPushToken[delete-me-123456]', platform: 'ios' }, t);
 
+  assert.strictEqual((await api('POST', '/api/reels/events', { events: [{ type: 'like', listing_id: product2.id }] }, t)).status, 200);
+  assert.strictEqual(db.reel_prefs.all((p) => p.user_id === me.id).length, 1);
+  const asked = db.questions.insert({ listing_id: product2.id, user_id: me.id, name: 'Delia', question: 'Is it heavy?', status: 'published' });
+
   assert.strictEqual((await api('POST', '/api/buyer/account/delete', { password: 'buyerpass1' }, t)).status, 400, 'needs confirm');
   assert.strictEqual((await api('POST', '/api/buyer/account/delete', { password: 'nope', confirm: 'DELETE' }, t)).status, 401);
   // an order on its way blocks deletion
@@ -233,6 +237,8 @@ test('account deletion: checks, then personal data is removed and orders are kep
   assert.deepStrictEqual(deletedCustomers, ['cus_del1'], 'saved cards removed at Stripe');
   assert.strictEqual(db.devices.all((d) => d.user_id === me.id).length, 0);
   assert.strictEqual(db.wishlist.all((w) => w.user_id === me.id).length, 0);
+  assert.strictEqual(db.reel_prefs.all((p) => p.user_id === me.id).length, 0, 'Reels interests and likes go too');
+  assert.strictEqual(db.questions.get(asked.id).name, 'Kinan customer', 'the public question loses the name');
   assert.strictEqual(db.carts.get(`crt_${me.id}`), undefined);
   assert.ok(db.orders.get(o.id), 'the order stays for the accounts');
   assert.strictEqual(await require('../src/mailer').send({ to: u.email, subject: 'x', title: 'x', lines: ['x'] }), null, 'no email to the placeholder address');

@@ -1520,13 +1520,13 @@ function walletPage(...args) { return lazyRoute('account').then((m) => m.walletP
 const REQ = { new: ['Waiting for Kinan’s price', 'warn'], quoted: ['Price ready', 'ok'], listed: ['Now in the shop', 'ok'], declined: ['Not available', 'bad'], accepted: ['Added to your cart', 'ok'] };
 function requestPage(...args) { return lazyRoute('request').then((m) => m.requestPage(...args)); } // route-request.js
 
-// Sign in with a phone number: number → SMS code → signed in (a new number creates the account)
+// Sign in with a phone number: number → code by SMS or WhatsApp (st.wa) → signed in (a new number creates the account)
 function phoneSignin(next, step = 'num', st = {}) {
   const t = (x) => KinanLang.t(x);
   $('#view').innerHTML = `<div class="auth" style="min-height:70vh"><form class="panel stack" id="pf">
-      <h2>${t('Sign in with your phone')}</h2>
+      <h2>${t(st.wa ? 'Sign in with WhatsApp' : 'Sign in with your phone')}</h2>
       ${step === 'num' ? `<label class="field">${t('Mobile number')}<input name="phone" type="tel" inputmode="tel" required autocomplete="tel" placeholder="+356 7912 3456" value="${esc(st.phone || '')}"></label>
-        <span class="muted small">${t('With the country code. We send you a 6-digit code by SMS.')}</span>`
+        <span class="muted small">${t(st.wa ? 'With the country code. We send you a 6-digit code on WhatsApp.' : 'With the country code. We send you a 6-digit code by SMS.')}</span>`
       : `<p>${t('We sent a code to')} <b dir="ltr">${esc(st.masked || st.phone)}</b></p>
         <label class="field">${t('6-digit code')}<input name="code" inputmode="numeric" autocomplete="one-time-code" pattern="\\d{6}" maxlength="6" required></label>
         <label class="field">${t('Your name (new customers)')}<input name="name" autocomplete="name"></label>
@@ -1536,11 +1536,11 @@ function phoneSignin(next, step = 'num', st = {}) {
       <a href="#" class="muted small" id="pback">${t('Use email instead')}</a>
     </form></div>`;
   $('#pback').onclick = (e) => { e.preventDefault(); signin(encodeURIComponent(next)); };
-  const again = $('#pagain'); if (again) again.onclick = (e) => { e.preventDefault(); phoneSignin(next, 'num', { phone: st.phone }); };
+  const again = $('#pagain'); if (again) again.onclick = (e) => { e.preventDefault(); phoneSignin(next, 'num', { phone: st.phone, wa: st.wa }); };
   $('#pf').onsubmit = async (e) => {
     e.preventDefault(); const f = Object.fromEntries(new FormData(e.target)); const btn = e.target.querySelector('button.btn'); btn.disabled = true;
     try {
-      if (step === 'num') { const r = await api('/api/auth/phone/start', 'POST', { phone: f.phone, lang: KinanLang.lang }); return phoneSignin(next, 'code', { phone: f.phone, masked: r.phone }); }
+      if (step === 'num') { const r = await api('/api/auth/phone/start', 'POST', { phone: f.phone, lang: KinanLang.lang, ...(st.wa ? { channel: 'whatsapp' } : {}) }); return phoneSignin(next, 'code', { phone: f.phone, masked: r.phone, wa: st.wa }); }
       const r = await api('/api/auth/phone/verify', 'POST', { phone: st.phone, code: f.code, name: f.name, lang: KinanLang.lang });
       me = asMe(r.user); linkPendingPush(); toast(r.created ? 'Welcome to Kinan' : 'Signed in'); Book.sync();
       location.hash = '#' + next; if (location.hash === '#' + next) route();
@@ -1572,18 +1572,54 @@ function signin(next, mode = 'in', msg = '') {
     location.hash = '#' + next; if (location.hash === '#' + next) route();
   });
   const pg = $('#phonego'); if (pg) pg.onclick = () => phoneSignin(next);
+  const wa = $('[data-wa]'); if (wa) wa.onclick = () => phoneSignin(next, 'num', { wa: true });
   $('#lf').onsubmit = async (e) => {
-    e.preventDefault(); const f = Object.fromEntries(new FormData(e.target));
+    e.preventDefault(); const f = Object.fromEntries(new FormData(e.target)); const btn = e.target.querySelector('button.btn:not([type="button"])'); btn.disabled = true;
     try {
+      if (mode === 'up' && cfg.signup_email_code) { const r = await api('/api/auth/email/start', 'POST', { email: f.email, lang: KinanLang.lang }); return emailCodeStep(next, f, r.resend_in); }
       if (mode === 'up') await api('/api/auth/register', 'POST', { ...f, role: 'buyer' });
-      const r = await api('/api/auth/login', 'POST', { email: f.email, password: f.password, app: 'shop' });
-      if (asMe(r.user).role !== 'buyer') { if (K.inApp) await K.disablePush().catch(() => {}); await api('/api/auth/logout', 'POST'); return signin(encodeURIComponent(next), mode, 'This is not a customer account. Sellers sign in at the Seller Center.'); }
-      me = asMe(r.user);
-      if (me.display_currency !== undefined) Locale.set({ cur: me.display_currency });
-      else if (Locale.get().cur) api('/api/buyer/profile', 'PATCH', { display_currency: Locale.get().cur }).catch(() => {});
-      linkPendingPush(); toast(mode === 'up' ? 'Welcome to Kinan' : 'Signed in'); Book.sync();
-      location.hash = '#' + next; if (location.hash === '#' + next) route();
+      await passwordSignin(next, mode, f);
     } catch (err) { signin(encodeURIComponent(next), mode, err.message); }
+  };
+}
+async function passwordSignin(next, mode, f) {
+  const r = await api('/api/auth/login', 'POST', { email: f.email, password: f.password, app: 'shop' });
+  if (asMe(r.user).role !== 'buyer') { if (K.inApp) await K.disablePush().catch(() => {}); await api('/api/auth/logout', 'POST'); return signin(encodeURIComponent(next), mode, 'This is not a customer account. Sellers sign in at the Seller Center.'); }
+  me = asMe(r.user);
+  if (me.display_currency !== undefined) Locale.set({ cur: me.display_currency });
+  else if (Locale.get().cur) api('/api/buyer/profile', 'PATCH', { display_currency: Locale.get().cur }).catch(() => {});
+  linkPendingPush(); toast(mode === 'up' ? 'Welcome to Kinan' : 'Signed in'); Book.sync();
+  location.hash = '#' + next; if (location.hash === '#' + next) route();
+}
+// A new customer types the 6-digit code from the email; the account is created only then. `f` (name, email, password) stays in memory.
+function emailCodeStep(next, f, wait = 60) {
+  const t = (x) => KinanLang.t(x);
+  $('#view').innerHTML = `<div class="auth" style="min-height:70vh"><form class="panel stack" id="ef">
+      <h2>${t('Confirm your email')}</h2>
+      <p>${t('We sent a code to')} <b dir="ltr" style="overflow-wrap:anywhere">${esc(f.email)}</b></p>
+      <label class="field">${t('6-digit code')}<input name="code" dir="ltr" inputmode="numeric" autocomplete="one-time-code" pattern="\\d{6}" maxlength="6" required style="text-align:center;font-size:24px;font-weight:700;letter-spacing:6px"></label>
+      <span class="muted small">${t('The code works for 10 minutes. If you do not see the email, look in your spam folder.')}</span>
+      <div class="error" id="eerr" role="alert"></div>
+      <button class="btn">${t('Create account')}</button>
+      <button type="button" class="btn ghost" id="eagain"></button>
+      <a href="#" class="muted small" id="eback">${t('Use another email')}</a>
+    </form></div>`;
+  const input = $('#ef input'); const again = $('#eagain'); const err = (m) => { $('#eerr').textContent = t(m); }; input.focus();
+  const until = Date.now() + wait * 1000;
+  const tick = () => {
+    if (!again.isConnected) return; const left = Math.ceil((until - Date.now()) / 1000);
+    again.disabled = left > 0; again.textContent = left > 0 ? `${t('Send a new code')} (${left})` : t('Send a new code'); if (left > 0) setTimeout(tick, 1000);
+  };
+  tick();
+  again.onclick = async () => {
+    again.disabled = true; err('');
+    try { const r = await api('/api/auth/email/start', 'POST', { email: f.email, lang: KinanLang.lang }); emailCodeStep(next, f, r.resend_in); toast('We sent a new code'); } catch (e) { err(e.message); again.disabled = false; }
+  };
+  $('#eback').onclick = (e) => { e.preventDefault(); signin(encodeURIComponent(next), 'up'); $('#lf [name=name]').value = f.name || ''; $('#lf [name=email]').focus(); };
+  $('#ef').onsubmit = async (e) => {
+    e.preventDefault(); const btn = $('#ef button.btn'); btn.disabled = true; err('');
+    try { await api('/api/auth/register', 'POST', { ...f, code: input.value, role: 'buyer' }); } catch (x) { err(x.message); btn.disabled = false; input.select(); return; }
+    try { await passwordSignin(next, 'up', f); } catch (x) { signin(encodeURIComponent(next), 'in', x.message); } // the account exists now
   };
 }
 

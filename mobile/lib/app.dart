@@ -4,6 +4,7 @@
 import 'dart:async';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:kinan_account/l10n/account_localizations.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'core/deep_link/deep_link_providers.dart';
@@ -80,7 +81,7 @@ class _KinanAppState extends ConsumerState<KinanApp> {
       darkTheme: AppTheme.dark(rtl: rtl),
       themeMode: ref.watch(themeModeProvider),
       locale: Locale(language),
-      localizationsDelegates: AppLocalizations.localizationsDelegates,
+      localizationsDelegates: const [...AppLocalizations.localizationsDelegates, AccountLocalizations.delegate],
       supportedLocales: AppLocalizations.supportedLocales,
       onGenerateInitialRoutes: (_) => [onGenerateAppRoute(const RouteSettings(name: '/'))!],
       onGenerateRoute: onGenerateAppRoute,

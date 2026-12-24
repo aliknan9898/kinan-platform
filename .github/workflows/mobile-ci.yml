@@ -3,10 +3,10 @@
 name: mobile-ci
 on:
   pull_request:
-    paths: ['packages/kinan_core/**', 'packages/kinan_device/**', 'mobile/**', '.github/workflows/mobile-ci.yml']
+    paths: ['packages/kinan_core/**', 'packages/kinan_device/**', 'packages/kinan_apple/**', 'packages/kinan_account/**', 'mobile/**', '.github/workflows/mobile-ci.yml']
   push:
     branches-ignore: [main]
-    paths: ['packages/kinan_core/**', 'packages/kinan_device/**', 'mobile/**', '.github/workflows/mobile-ci.yml']
+    paths: ['packages/kinan_core/**', 'packages/kinan_device/**', 'packages/kinan_apple/**', 'packages/kinan_account/**', 'mobile/**', '.github/workflows/mobile-ci.yml']
   workflow_dispatch:
     inputs:
       signed_android:

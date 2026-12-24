@@ -9,6 +9,7 @@ import 'package:kinan_core/core/preferences/app_preferences.dart';
 import 'package:kinan_core/core/session/auth_state.dart';
 import 'package:kinan_core/core/session/session_controller.dart';
 import 'package:kinan_core/core/storage/local_data_eraser.dart';
+import 'package:kinan_device/browser_sign_in.dart' as device;
 import 'package:kinan_device/site_links.dart';
 
 import '../../core/admin_links.dart';
@@ -84,7 +85,7 @@ class AdminAccountController extends AsyncNotifier<AdminAccount?> {
 }
 
 /// Overridden in tests.
-final signInLinksProvider = Provider<SignInLinks>((ref) => ChannelSignInLinks());
+final signInLinksProvider = Provider<SignInLinks>((ref) => DeviceSignInLinks(ref.watch(device.signInLinksProvider)));
 final pkceStoreProvider = Provider<PkceStore>((ref) => PkceStore());
 
 /// "Continue with Google" in the phone's browser (`/auth/google?app=admin_app`), handed back by a kinanadmin://signin
@@ -113,13 +114,8 @@ class GoogleSignInController extends Notifier<GoogleSignInState> {
 
   @override
   GoogleSignInState build() {
-    final links = ref.watch(signInLinksProvider);
-    final sub = links.links.listen(_onLink);
+    final sub = ref.watch(signInLinksProvider).links.listen(_onLink);
     ref.onDispose(sub.cancel);
-    Future.microtask(() async {
-      final first = await links.initialLink();
-      if (first != null) await _onLink(first);
-    });
     return const GoogleIdle();
   }
 

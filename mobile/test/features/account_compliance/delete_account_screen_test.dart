@@ -3,6 +3,7 @@
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:kinan_account/l10n/account_localizations.dart';
 import 'package:kinan_shop/core/session/auth_state.dart';
 import 'package:kinan_shop/core/session/session_controller.dart';
 import 'package:kinan_shop/core/storage/token_store.dart';
@@ -23,9 +24,18 @@ void main() {
     Map<String, Object?> check, {
     Locale locale = const Locale('en'),
     int deleteStatus = 200,
+    Map<String, Object?> config = const {},
+    String browserUser = 'u1',
   }) async {
     final app = TestApp((o, _) {
       final route = '${o.method} ${o.uri.path}';
+      if (route == 'GET /api/config/public') return json(200, config);
+      if (route == 'POST /api/auth/google/handoff') {
+        return json(200, {
+          'token': 'tok-new',
+          'user': {'id': browserUser, 'email': 'a@example.test', 'name': 'A', 'role': 'buyer'},
+        });
+      }
       if (route == 'GET /api/buyer/account/delete') return json(200, check);
       if (route == 'POST /api/buyer/account/delete') {
         return deleteStatus == 200
@@ -46,7 +56,7 @@ void main() {
         container: app.container,
         child: MaterialApp(
           locale: locale,
-          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          localizationsDelegates: const [...AppLocalizations.localizationsDelegates, AccountLocalizations.delegate],
           supportedLocales: AppLocalizations.supportedLocales,
           home: const HomeScreen(),
           routes: {
@@ -127,4 +137,43 @@ void main() {
     expect(find.text('حذف حسابك'), findsOneWidget);
     expect(Directionality.of(tester.element(find.byType(ListView))), TextDirection.rtl);
   });
+
+  const offered = {
+    'google_native': false,
+    'app_signin': {
+      'google': ['shop_app'],
+      'facebook': ['shop_app'],
+      'apple': ['shop_app'],
+    },
+  };
+  Iterable<Object?> deletions(TestApp app) =>
+      app.adapter.to('/api/buyer/account/delete').where((c) => c.method == 'POST').map((c) => c.data);
+
+  for (final (key, page) in [('delete.submit.google', '/auth/google'), ('signin.facebook', '/auth/facebook')]) {
+    testWidgets('confirming in the browser ($page) deletes on the way back, and only the same account', (tester) async {
+      for (final same in [false, true]) {
+        final app = await pump(tester, {...ok, 'needs_password': false}, config: offered, browserUser: same ? 'u1' : 'u2');
+        await tester.tap(find.byKey(const Key('delete.understand')));
+        await tester.pump();
+        await tester.ensureVisible(find.byKey(Key(key)));
+        await tester.tap(find.byKey(Key(key)));
+        await tester.pumpAndSettle();
+        expect(app.external.single.path, page);
+        expect(find.byKey(const Key('delete.waiting')), findsOneWidget);
+        expect(deletions(app), isEmpty);
+        (app.links as FakeLinks).controller.add(Uri.parse('kinanshop://signin?code=c1'));
+        await tester.pumpAndSettle();
+        if (same) {
+          expect(deletions(app), hasLength(1));
+          expect(app.container.read(sessionProvider), const GuestState());
+        } else {
+          expect(deletions(app), isEmpty);
+          expect(find.byKey(const Key('delete.error')), findsOneWidget);
+          expect((await app.tokens.read())!.accessToken, 'tok', reason: 'the session of this account stays');
+          expect(app.adapter.to('/api/auth/logout'), hasLength(1), reason: 'the stray session is closed');
+        }
+        await tester.pumpWidget(const SizedBox());
+      }
+    });
+  }
 }

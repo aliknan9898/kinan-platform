@@ -9,6 +9,7 @@
 
 | Method | Path | Body / response |
 |---|---|---|
+| POST | `/api/auth/email/start` | `{email, lang?}`: emails a 6-digit code. Only when `SIGNUP_EMAIL_CODE=1` (see `signup_email_code` in `/api/config/public`); then a customer's `/api/auth/register` also needs `code` (428 `email_code_required` without it) |
 | POST | `/api/auth/register` | `{role:"buyer"|"seller", email, password, name, shop_name?}` |
 | POST | `/api/auth/login` | `{email, password}` → `{token, user}` |
 | POST | `/api/auth/logout` | — |
@@ -90,10 +91,12 @@ total) and `parcels`. A parcel that crosses a value threshold adds the differenc
 | Method | Path | Who | Notes |
 |---|---|---|---|
 | POST | `/api/buyer/checkout` + header `Idempotency-Key: <8–100 chars>` | buyer | Same key from the same customer within 24 h returns the same order (no second order or charge). Same key with a different cart → 409 |
-| POST | `/api/auth/phone/verify` | public | Now also returns `token` (Bearer for the apps) |
+| POST | `/api/auth/phone/verify` | public | Now also returns `token` (Bearer for the apps). `app:"ship"` records no shop terms |
+| POST | `/api/auth/phone/start` | public | `{phone, lang?, channel?}`. `channel:"whatsapp"` sends the code on WhatsApp; only while `whatsapp_signin` in `/api/config/public` is true |
+| GET | `/auth/google`, `/auth/facebook`, `/auth/apple` | public | Browser sign-in. An app adds `app` and a PKCE `challenge`, and gets a one-time code for `POST /api/auth/google/handoff`. `app_signin` in `/api/config/public` lists the apps each provider is set up for |
 | PATCH | `/api/buyer/profile` | buyer | `{name?, lang?: en\|ar\|fr\|de\|it\|es}` |
 | POST | `/api/buyer/password` | buyer | `{current, password}` — signs out every other session |
-| GET | `/api/buyer/account/delete` | buyer | `{open_orders[], open_returns, wallet_balance, needs_password, can_delete}` |
+| GET | `/api/buyer/account/delete` | buyer | `{open_orders[], open_returns, wallet_balance, currency, needs_password, can_delete}` |
 | POST | `/api/buyer/account/delete` | buyer | `{confirm:"DELETE", password?, forfeit_wallet?}`. No password on the account → the session must be < 15 min old. Errors carry `code`: `bad_password`, `reauth`, `open_orders`, `open_returns`, `wallet_balance`. Orders and invoices are kept, personal data removed |
 | GET | `/api/buyer/cart` | buyer | `{items[], changed_at}` — the cart saved with `PUT /api/buyer/cart` |
 | POST | `/api/push/devices` | signed in | `{token: "ExponentPushToken[…]", platform: ios\|android, app_version?}` |

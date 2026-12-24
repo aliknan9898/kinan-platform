@@ -1,0 +1,15 @@
+name: kinan_apple
+publish_to: none
+environment:
+  sdk: ^3.14.2
+dependencies:
+  flutter:
+    sdk: flutter
+  kinan_core:
+    path: ../kinan_core
+  flutter_riverpod: ^3.5.0
+  # The system's Sign in with Apple sheet. Only customer apps that also offer Google use this package.
+  sign_in_with_apple: ^8.2.0
+  # The nonce Apple signs is a SHA-256.
+  crypto: ^3.0.6
+  material_ui: ^1.1.0

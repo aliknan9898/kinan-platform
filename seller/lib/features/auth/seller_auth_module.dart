@@ -3,6 +3,7 @@
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:kinan_core/core/di/providers.dart';
+import 'package:kinan_device/browser_sign_in.dart' as device;
 import 'package:kinan_device/site_links.dart';
 import 'package:url_launcher/url_launcher.dart';
 import 'package:kinan_core/core/session/auth_state.dart';
@@ -81,7 +82,7 @@ class SellerAccountController extends AsyncNotifier<SellerAccount?> {
 final sellerShopProvider = FutureProvider.autoDispose<SellerShop>((ref) => ref.watch(sellerAuthRepositoryProvider).shop());
 
 /// Overridden in tests.
-final signInLinksProvider = Provider<SignInLinks>((ref) => ChannelSignInLinks());
+final signInLinksProvider = Provider<SignInLinks>((ref) => DeviceSignInLinks(ref.watch(device.signInLinksProvider)));
 final pkceStoreProvider = Provider<PkceStore>((ref) => PkceStore());
 
 /// Opens Google's sign-in page in the phone's browser. Overridden in tests. False when no browser took the link.
@@ -120,13 +121,8 @@ class GoogleSignInController extends Notifier<GoogleSignInState> {
 
   @override
   GoogleSignInState build() {
-    final links = ref.watch(signInLinksProvider);
-    final sub = links.links.listen(_onLink);
+    final sub = ref.watch(signInLinksProvider).links.listen(_onLink);
     ref.onDispose(sub.cancel);
-    Future.microtask(() async {
-      final first = await links.initialLink();
-      if (first != null) await _onLink(first);
-    });
     return const GoogleIdle();
   }
 

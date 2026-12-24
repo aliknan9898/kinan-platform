@@ -541,7 +541,7 @@
   "googleExpired": "Sign-in link expired. Please try again.",
   "googleNoSeller": "This Google account has no seller account yet. Open a shop on the website first.",
   "@continueWithGoogle": {
-    "description": "Sign-in: opens Google's sign-in in the browser (Android)"
+    "description": "Sign-in: opens Google's sign-in in the browser"
   },
   "kinanCommissionLine": "Kinan commission ({pct}%): {amount}",
   "netProfitLabel": "Your net profit per sale (estimate)",

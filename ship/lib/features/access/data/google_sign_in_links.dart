@@ -6,39 +6,18 @@ import 'dart:convert';
 import 'dart:math';
 
 import 'package:crypto/crypto.dart';
-import 'package:flutter/services.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 
-/// kinanship://signin links, the end of "Continue with Google" in the browser (MainActivity.kt hands them over).
+/// kinanship://signin links, the end of "Continue with Google" in the browser, on Android and iOS.
 abstract interface class SignInLinks {
-  /// The link the app was opened with, once.
-  Future<Uri?> initialLink();
+  /// Every link that opens the app, including the one that started it.
   Stream<Uri> get links;
 }
 
-class ChannelSignInLinks implements SignInLinks {
-  ChannelSignInLinks() {
-    _channel.setMethodCallHandler((call) async {
-      final link = call.method == 'link' && call.arguments is String ? Uri.tryParse(call.arguments as String) : null;
-      if (link != null) _links.add(link);
-    });
-  }
-
-  static const _channel = MethodChannel('shop.kinan.ship/signin');
-  final _links = StreamController<Uri>.broadcast();
-
+class DeviceSignInLinks implements SignInLinks {
+  const DeviceSignInLinks(this.links);
   @override
-  Future<Uri?> initialLink() async {
-    try {
-      final s = await _channel.invokeMethod<String>('initialLink');
-      return s == null ? null : Uri.tryParse(s);
-    } on MissingPluginException {
-      return null; // iOS: no link hand-over yet
-    }
-  }
-
-  @override
-  Stream<Uri> get links => _links.stream;
+  final Stream<Uri> links;
 }
 
 /// PKCE (RFC 7636): the verifier stays in the Keychain / Keystore for the 10 minutes a Google sign-in may take (the

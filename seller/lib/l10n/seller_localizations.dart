@@ -2171,7 +2171,7 @@ abstract class SellerLocalizations {
   /// **'Kinan Shop'**
   String get openKinanShop;
 
-  /// Sign-in: opens Google's sign-in in the browser (Android)
+  /// Sign-in: opens Google's sign-in in the browser
   ///
   /// In en, this message translates to:
   /// **'Continue with Google'**

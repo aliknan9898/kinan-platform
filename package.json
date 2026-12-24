@@ -13,6 +13,10 @@
   "scripts": {
     "start": "node src/server.js",
     "test": "node --test test/*.test.js src/kinan-ai/test/*.test.js",
+    "apps:check": "bash scripts/apps.sh check",
+    "apps:apk": "bash scripts/apps.sh apk",
+    "apps:aab": "bash scripts/apps.sh aab",
+    "apps:ios": "bash scripts/apps.sh ios",
     "backup:restore": "node scripts/restore-backup.js",
     "smoke": "node scripts/smoke.js",
     "staging:local": "bash scripts/staging-local.sh",

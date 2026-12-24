@@ -1,0 +1,6 @@
+# Google Play upload key for release builds. Copy to android/key.properties (gitignored) on the release machine
+# or write it from the CI secret store. NEVER commit key.properties or the .jks / .keystore file.
+storeFile=/absolute/path/to/kinan-upload.jks
+storePassword=
+keyAlias=upload
+keyPassword=

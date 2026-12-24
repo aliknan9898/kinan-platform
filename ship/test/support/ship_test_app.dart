@@ -7,6 +7,7 @@ import 'package:dio/dio.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:kinan_apple/apple_sign_in.dart';
 import 'package:kinan_core/core/config/app_config.dart';
 import 'package:kinan_core/core/di/providers.dart';
 import 'package:kinan_core/core/network/api_client.dart';
@@ -45,23 +46,35 @@ class MemorySavedBookings implements SavedBookingsStore {
 /// kinanship:// links pushed by the test.
 class FakeSignInLinks implements SignInLinks {
   final _c = StreamController<Uri>.broadcast();
-  Uri? initial;
   void push(String link) => _c.add(Uri.parse(link));
-  @override
-  Future<Uri?> initialLink() async => initial;
   @override
   Stream<Uri> get links => _c.stream;
 }
 
+/// The system's Apple sheet, answered by the test.
+class FakeAppleSignIn implements AppleSignIn {
+  FakeAppleSignIn(this.answer);
+  final Future<AppleCredential?> Function() answer;
+  @override
+  Future<bool> isAvailable() async => true; // the plugin says so on Android too
+  @override
+  Future<AppleCredential?> request() => answer();
+}
+
 /// The real Ship providers over a [FakeAdapter]: no network, no device storage.
 class ShipTestApp {
-  ShipTestApp(FutureOr<ResponseBody> Function(RequestOptions o, int call) handler, {AuthTokens? session, String language = 'en'})
-    : adapter = FakeAdapter(handler),
-      tokens = InMemoryTokenStore(session) {
+  ShipTestApp(
+    FutureOr<ResponseBody> Function(RequestOptions o, int call) handler, {
+    AuthTokens? session,
+    String language = 'en',
+    AppleSignIn? apple,
+  }) : adapter = FakeAdapter(handler),
+       tokens = InMemoryTokenStore(session) {
     FlutterSecureStorage.setMockInitialValues({});
     container = ProviderContainer(
       overrides: [
         ...shipOverrides,
+        if (apple != null) appleSignInProvider.overrideWithValue(apple),
         appConfigProvider.overrideWithValue(AppConfig.parse(flavor: 'prod', apiBaseUrl: 'https://kinan.shop')),
         savedPreferencesProvider.overrideWithValue(SavedPreferences(language: language, theme: 'light')),
         preferencesStoreProvider.overrideWithValue(preferences),

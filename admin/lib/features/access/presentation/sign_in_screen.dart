@@ -1,7 +1,6 @@
 // Copyright (c) 2026 Ali Almadhoun Mohammed Kinan. All rights reserved.
 // Proprietary and confidential. See LICENSE.
 
-import 'package:flutter/foundation.dart' show TargetPlatform, defaultTargetPlatform;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:kinan_core/core/preferences/app_preferences.dart';
 import 'package:kinan_core/core/theme/app_colors.dart';
@@ -67,7 +66,6 @@ class _SignInScreenState extends ConsumerState<SignInScreen> {
     final type = KinanType.of(context);
     final k = context.k;
     final google = ref.watch(googleSignInProvider);
-    final withGoogle = defaultTargetPlatform == TargetPlatform.android;
     return Scaffold(
       appBar: AppBar(title: const AdminBrand()),
       body: SafeArea(
@@ -85,34 +83,32 @@ class _SignInScreenState extends ConsumerState<SignInScreen> {
                       const SizedBox(height: AppSpacing.sm),
                       Text(t.staffOnly, style: type.body(size: 13, color: k.muted)),
                       const SizedBox(height: AppSpacing.lg),
-                      if (withGoogle) ...[
-                        KButton(
-                          key: const Key('signin.google'),
-                          label: t.continueWithGoogle,
-                          variant: KButtonVariant.ghost,
-                          block: true,
-                          onPressed: () => ref.read(googleSignInProvider.notifier).start(),
-                        ),
-                        if (google is GoogleWaiting) ...[
-                          const SizedBox(height: AppSpacing.sm),
-                          Text(
-                            t.googleWaiting,
-                            key: const Key('signin.googleWaiting'),
-                            style: type.body(size: 13, color: k.muted),
-                          ),
-                        ],
-                        if (google case GoogleFailed(:final error)) ...[
-                          const SizedBox(height: AppSpacing.sm),
-                          KErrorText(_googleError(error), key: const Key('signin.googleError')),
-                        ],
-                        const SizedBox(height: AppSpacing.lg),
+                      KButton(
+                        key: const Key('signin.google'),
+                        label: t.continueWithGoogle,
+                        variant: KButtonVariant.ghost,
+                        block: true,
+                        onPressed: () => ref.read(googleSignInProvider.notifier).start(),
+                      ),
+                      if (google is GoogleWaiting) ...[
+                        const SizedBox(height: AppSpacing.sm),
                         Text(
-                          t.orEmail,
+                          t.googleWaiting,
+                          key: const Key('signin.googleWaiting'),
                           style: type.body(size: 13, color: k.muted),
-                          textAlign: TextAlign.center,
                         ),
-                        const SizedBox(height: AppSpacing.md),
                       ],
+                      if (google case GoogleFailed(:final error)) ...[
+                        const SizedBox(height: AppSpacing.sm),
+                        KErrorText(_googleError(error), key: const Key('signin.googleError')),
+                      ],
+                      const SizedBox(height: AppSpacing.lg),
+                      Text(
+                        t.orEmail,
+                        style: type.body(size: 13, color: k.muted),
+                        textAlign: TextAlign.center,
+                      ),
+                      const SizedBox(height: AppSpacing.md),
                       KField(
                         label: t.email,
                         child: TextField(

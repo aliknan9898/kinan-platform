@@ -24,6 +24,20 @@ final class GoogleProof extends ReauthProof {
   const GoogleProof();
 }
 
+/// The end of a sign-in in the browser (Google, Facebook or Apple): the link's one-time code and this app's PKCE verifier.
+final class BrowserCodeProof extends ReauthProof {
+  const BrowserCodeProof({required this.code, required this.verifier});
+  final String code;
+  final String verifier;
+  @override
+  String toString() => 'BrowserCodeProof(***)';
+}
+
+/// The customer has just signed in again to this account in the browser: the session on the phone is already the new one.
+final class FreshSessionProof extends ReauthProof {
+  const FreshSessionProof();
+}
+
 final class PhoneCodeProof extends ReauthProof {
   const PhoneCodeProof({required this.phone, required this.code});
   final String phone;

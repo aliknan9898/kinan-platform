@@ -1,0 +1,67 @@
+name: kinan_reels
+description: "KINAN Reels mobile app"
+publish_to: 'none'
+version: 1.0.0+1
+
+environment:
+  sdk: ^3.14.2
+
+dependencies:
+  flutter:
+    sdk: flutter
+  flutter_localizations:
+    sdk: flutter
+  kinan_core:
+    path: ../packages/kinan_core
+  kinan_device:
+    path: ../packages/kinan_device
+  # Delete account, inside the app.
+  kinan_account:
+    path: ../packages/kinan_account
+  # Sign in with Apple, on iOS only.
+  kinan_apple:
+    path: ../packages/kinan_apple
+  flutter_secure_storage: ^11.2.0
+  shared_preferences: ^2.5.6
+  material_ui: ^1.1.0
+  flutter_riverpod: ^3.5.0
+  dio: ^5.11.1
+  intl: ^0.20.2
+  url_launcher: ^6.3.2
+  # The system share sheet for a reel link.
+  share_plus: ^13.3.1
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^6.0.0
+
+flutter:
+  generate: true
+  uses-material-design: true
+  assets:
+    - assets/images/
+  # The website's self-hosted typefaces (public/assets/fonts.css), SIL OFL 1.1, same files and weights as mobile/.
+  fonts:
+    - family: Bricolage Grotesque
+      fonts:
+        - {asset: assets/fonts/bricolage-400.ttf, weight: 400}
+        - {asset: assets/fonts/bricolage-400.ttf, weight: 500}
+        - {asset: assets/fonts/bricolage-400.ttf, weight: 600}
+        - {asset: assets/fonts/bricolage-700.ttf, weight: 700}
+        - {asset: assets/fonts/bricolage-700.ttf, weight: 800}
+    - family: Instrument Sans
+      fonts:
+        - {asset: assets/fonts/instrument-400.ttf, weight: 400}
+        - {asset: assets/fonts/instrument-400.ttf, weight: 500}
+        - {asset: assets/fonts/instrument-700.ttf, weight: 600}
+        - {asset: assets/fonts/instrument-700.ttf, weight: 700}
+        - {asset: assets/fonts/instrument-700.ttf, weight: 800}
+    - family: IBM Plex Sans Arabic
+      fonts:
+        - {asset: assets/fonts/plexar-regular.ttf, weight: 400}
+        - {asset: assets/fonts/plexar-regular.ttf, weight: 500}
+        - {asset: assets/fonts/plexar-semibold.ttf, weight: 600}
+        - {asset: assets/fonts/plexar-bold.ttf, weight: 700}
+        - {asset: assets/fonts/plexar-bold.ttf, weight: 800}
+        - {asset: assets/fonts/plexar-bold.ttf, weight: 900}

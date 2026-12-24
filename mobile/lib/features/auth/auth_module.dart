@@ -2,6 +2,7 @@
 // Proprietary and confidential. See LICENSE.
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:kinan_device/browser_sign_in.dart' show pkceStoreProvider;
 
 import '../../core/di/providers.dart';
 import '../../core/storage/local_data_eraser.dart';
@@ -28,4 +29,7 @@ final authRepositoryProvider = Provider<AuthRepository>(
 );
 
 /// The Google SDK keeps its own signed-in account on the phone: forgotten on sign-out and account deletion.
-List<LocalDataEraser> authLocalDataErasers(Ref ref) => [CallbackEraser('google_sdk', ref.read(googleSignInServiceProvider).signOut)];
+List<LocalDataEraser> authLocalDataErasers(Ref ref) => [
+  CallbackEraser('google_sdk', ref.read(googleSignInServiceProvider).signOut),
+  CallbackEraser('browser_pkce', () => ref.read(pkceStoreProvider).clear()),
+];

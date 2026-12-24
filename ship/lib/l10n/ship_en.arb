@@ -155,7 +155,10 @@
     }
   },
   "visitShop": "Visit the shop",
+  "deleteAccount": "Delete account",
+  "deleteNote": "Kinan Ship bookings are not cancelled: parcels already booked are still delivered. This phone forgets them, so keep the booking emails first.",
+  "continueWithApple": "Continue with Apple",
   "continueWithGoogle": "Continue with Google",
-  "googleWaiting": "Finish signing in with Google in the browser. You will come back here by yourself.",
+  "browserWaiting": "Finish signing in in the browser, then come back here.",
   "orEmail": "Or with email and password"
 }

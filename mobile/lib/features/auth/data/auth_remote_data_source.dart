@@ -42,6 +42,10 @@ class AuthRemoteDataSource {
   Future<SessionPayload> google(String idToken, String lang) async =>
       _session(await _api.post<Map<String, dynamic>>('auth/google/native', data: {'id_token': idToken, 'lang': lang}, options: _anonymous));
 
+  Future<SessionPayload> browserHandoff(String code, String verifier) async => _session(
+    await _api.post<Map<String, dynamic>>('auth/google/handoff', data: {'code': code, 'verifier': verifier}, options: _anonymous),
+  );
+
   Future<SessionPayload> apple({
     required String identityToken,
     required String rawNonce,

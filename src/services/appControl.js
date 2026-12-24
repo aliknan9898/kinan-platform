@@ -64,7 +64,7 @@ const PAY = [/^\/api\/buyer\/checkout$/, /^\/api\/buyer\/orders\/[^/]+\/(demo-pa
  */
 function gate(method, p, who) {
   const c = get();
-  if (c.signups === false && method === 'POST' && p === '/api/auth/register') {
+  if (c.signups === false && method === 'POST' && (p === '/api/auth/register' || p === '/api/auth/email/start')) {
     const u = who(); if (u && STAFF.includes(u.role)) return null;
     return { status: 503, kind: 'signups', app: 'shop', api: true };
   }

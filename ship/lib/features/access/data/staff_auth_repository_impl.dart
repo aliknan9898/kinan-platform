@@ -2,6 +2,8 @@
 // Proprietary and confidential. See LICENSE.
 
 import 'package:dio/dio.dart';
+import 'package:kinan_account/account_deletion.dart';
+import 'package:kinan_apple/apple_sign_in.dart';
 import 'package:kinan_core/core/network/api_client.dart';
 import 'package:kinan_core/core/network/interceptors/auth_interceptor.dart';
 import 'package:kinan_core/core/session/auth_state.dart';
@@ -32,20 +34,48 @@ class StaffAuthRepositoryImpl implements StaffAuthRepository {
   }
 
   @override
-  Future<StaffAccount> signInWithGoogleCode(String code, String verifier) async {
+  Future<StaffAccount> signInWithBrowserCode(String code, String verifier, {String? sameAs}) async {
     final r = await raw.post<Map<String, dynamic>>(
       ShipPaths.googleHandoff,
       data: {'code': code, 'verifier': verifier},
       options: _anonymous,
     );
-    return _session(r);
+    return _session(r, sameAs: sameAs);
   }
 
-  Future<StaffAccount> _session(Map<String, dynamic> r) async {
+  @override
+  Future<StaffAccount> signInWithApple(AppleCredential credential, String lang, {String? sameAs}) async => _session(
+    await raw.post<Map<String, dynamic>>(ShipPaths.apple, data: credential.toJson(lang), options: _anonymous),
+    sameAs: sameAs,
+  );
+
+  @override
+  Future<StaffAccount> signInWithPhoneCode(String phone, String code, String name, String lang, {String? sameAs}) async => _session(
+    await raw.post<Map<String, dynamic>>(
+      ShipPaths.phoneVerify,
+      data: {'phone': phone, 'code': code, if (name.isNotEmpty) 'name': name, 'lang': lang, 'app': 'ship'},
+      options: _anonymous,
+    ),
+    sameAs: sameAs,
+  );
+
+  Future<StaffAccount> _session(Map<String, dynamic> r, {String? sameAs}) async {
     final token = r['token'];
     final user = r['user'];
     if (token is! String || token.isEmpty || user is! Map<String, dynamic>) {
       throw const FormatException('The sign-in answer has no session');
+    }
+    if (sameAs != null && '${user['id']}' != sameAs) {
+      // The session on the phone stays; the new one, of the other account, ends at once.
+      try {
+        await raw.post<dynamic>(
+          ShipPaths.logout,
+          options: Options(headers: {'Authorization': 'Bearer $token'}, extra: {AuthInterceptor.skipAuth: true}),
+        );
+      } catch (_) {
+        // It is not kept anywhere, and expires by itself.
+      }
+      throw const DifferentAccount();
     }
     await tokens.write(AuthTokens(accessToken: token));
     return StaffAccount(SessionUser.fromJson(user));

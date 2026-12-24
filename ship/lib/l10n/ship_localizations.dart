@@ -731,17 +731,35 @@ abstract class ShipLocalizations {
   /// **'Visit the shop'**
   String get visitShop;
 
+  /// No description provided for @deleteAccount.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete account'**
+  String get deleteAccount;
+
+  /// No description provided for @deleteNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Kinan Ship bookings are not cancelled: parcels already booked are still delivered. This phone forgets them, so keep the booking emails first.'**
+  String get deleteNote;
+
+  /// No description provided for @continueWithApple.
+  ///
+  /// In en, this message translates to:
+  /// **'Continue with Apple'**
+  String get continueWithApple;
+
   /// No description provided for @continueWithGoogle.
   ///
   /// In en, this message translates to:
   /// **'Continue with Google'**
   String get continueWithGoogle;
 
-  /// No description provided for @googleWaiting.
+  /// No description provided for @browserWaiting.
   ///
   /// In en, this message translates to:
-  /// **'Finish signing in with Google in the browser. You will come back here by yourself.'**
-  String get googleWaiting;
+  /// **'Finish signing in in the browser, then come back here.'**
+  String get browserWaiting;
 
   /// No description provided for @orEmail.
   ///

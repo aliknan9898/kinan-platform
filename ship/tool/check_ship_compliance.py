@@ -15,7 +15,7 @@ import sys
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 errors = []
 lock = (ROOT / 'pubspec.lock').read_text(encoding='utf-8')
-for dep in ('kinan_shop', 'kinan_seller', 'firebase_core', 'firebase_messaging', 'image_picker', 'google_sign_in', 'flutter_stripe', 'sign_in_with_apple'):
+for dep in ('kinan_shop', 'kinan_seller', 'firebase_core', 'firebase_messaging', 'image_picker', 'google_sign_in', 'flutter_stripe'):
     if re.search(rf'^  {dep}:', lock, re.M):
         errors.append(f"Unexpected buyer dependency: {dep}")
 
@@ -27,7 +27,7 @@ FORBIDDEN = [
 pattern = re.compile("|".join(FORBIDDEN), re.IGNORECASE)
 files = [p for p in (ROOT / "lib").rglob("*.dart") if "/l10n/ship_localizations" not in p.as_posix()]
 files += list((ROOT / "lib" / "l10n").glob("*.arb"))
-for package in ('kinan_core', 'kinan_device'):
+for package in ('kinan_core', 'kinan_device', 'kinan_apple', 'kinan_account'):
     lib = ROOT.parent / "packages" / package / "lib"
     files.extend(p for p in lib.rglob("*.dart") if "/l10n/app_localizations" not in p.as_posix())
     files.extend(lib.rglob("*.arb"))
@@ -80,3 +80,24 @@ if not any('CA92.1' in api['NSPrivacyAccessedAPITypeReasons'] and
            for api in privacy['NSPrivacyAccessedAPITypes']):
     raise SystemExit('Missing ship UserDefaults reason')
 print('Ship privacy manifest and Runner resource reference OK.')
+
+# Sign in with Apple (App Store 4.8: the app offers Google too) is the only capability, in every Runner build.
+entitlements = plistlib.loads((ios / 'Runner/Runner.entitlements').read_bytes())
+if entitlements != {'com.apple.developer.applesignin': ['Default']}:
+    raise SystemExit(f'Unexpected ship capabilities: {sorted(entitlements)}')
+if project.count('CODE_SIGN_ENTITLEMENTS = Runner/Runner.entitlements;') != project.count('INFOPLIST_FILE = Runner/Info.plist;'):
+    raise SystemExit('Runner.entitlements must be set in every ship Runner configuration')
+print('Ship capabilities OK.')
+
+# The launch screen shows the logo at every density: Flutter's placeholder is a 1x1 image.
+import struct
+
+
+def png_size(path):
+    return struct.unpack('>II', path.read_bytes()[16:24])
+
+
+for scale, name in ((1, 'LaunchImage.png'), (2, 'LaunchImage@2x.png'), (3, 'LaunchImage@3x.png')):
+    if png_size(ios / 'Runner/Assets.xcassets/LaunchImage.imageset' / name) != (168 * scale, 168 * scale):
+        raise SystemExit(f'{name} is not the Kinan Ship launch logo')
+print('Ship launch screen OK.')

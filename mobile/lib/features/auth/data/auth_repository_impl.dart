@@ -43,6 +43,10 @@ class AuthRepositoryImpl implements AuthRepository {
   Future<SessionUser> signInWithGoogle({required String lang}) => _guard(() async => _store(await _googleSession(lang)));
 
   @override
+  Future<SessionUser> signInWithBrowserCode({required String code, required String verifier}) =>
+      _guard(() async => _store(await _remote.browserHandoff(code, verifier)));
+
+  @override
   Future<bool> appleAvailable() => _apple.isAvailable();
 
   @override
@@ -52,12 +56,14 @@ class AuthRepositoryImpl implements AuthRepository {
   Future<void> reauthenticate(ReauthProof proof, {required String expectedUserId, required String lang}) => _guard(() async {
     final SessionPayload fresh;
     switch (proof) {
-      case PasswordProof():
+      case PasswordProof() || FreshSessionProof():
         return; // checked by the backend inside the protected request
       case AppleProof():
         fresh = await _appleSession(lang);
       case GoogleProof():
         fresh = await _googleSession(lang);
+      case BrowserCodeProof(:final code, :final verifier):
+        fresh = await _remote.browserHandoff(code, verifier);
       case PhoneCodeProof(:final phone, :final code):
         fresh = await _remote.phoneVerify(phone.trim(), code.trim(), null);
     }

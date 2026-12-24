@@ -71,7 +71,7 @@ const overlap = (a, b) => a && b && a.x < b.x + b.width && b.x < a.x + a.width &
         const lastLink = await page.locator('.sitefoot nav:not(.social) a').last().boundingBox();
         const dockNow = await page.locator('.kn-fab-dock__toggle').boundingBox();
         if (overlap(lastLink, dockNow)) fail(`${tag} dock covers footer links`);
-        for (const href of ['/shipping', '/refunds', '/privacy', '/#/track']) if (!(await page.locator(`.sitefoot a[href="${href}"]`).count())) fail(`${tag} footer missing ${href}`);
+        for (const href of ['/shipping', '/refunds', '/privacy', '/shop#/track']) if (!(await page.locator(`.sitefoot a[href="${href}"]`).count())) fail(`${tag} footer missing ${href}`);
         // dock opens a menu with assistant + WhatsApp, Escape closes it
         await page.click('.kn-fab-dock__toggle');
         const items = await page.locator('.kn-fab-dock__menu:not([hidden]) .kn-fab-item').count();

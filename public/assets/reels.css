@@ -91,7 +91,7 @@ bdi { unicode-bidi: isolate; }
 .playing .bars i.now b { animation: fill var(--dur, 2.8s) linear forwards; }
 .paused .bars i.now b { animation-play-state: paused; }
 @keyframes fill { to { width: 100%; } }
-html[dir="rtl"] .bars { flex-direction: row-reverse; }
+.bars, .info { direction: ltr; } /* the same in Arabic: bars fill from the left, shop name at the bottom left */
 
 
 /* template accents */

@@ -8,6 +8,8 @@
  *   FACEBOOK_API_VERSION                   Graph API version (default v24.0)
  * Redirect URI to add in Facebook Login → Settings: <PUBLIC_BASE_URL>/auth/facebook/callback
  * Data deletion callback (App settings → Basic): <PUBLIC_BASE_URL>/auth/facebook/delete
+ * The customer apps (Shop, Reels, Ship) use the same flow in the phone's browser; it ends with the PKCE hand-back of
+ * src/googleAuth.js instead of a cookie.
  * The owner and staff never sign in with Facebook (they use Google / password), so a Facebook account with the same
  * email cannot take those over.
  */
@@ -15,9 +17,13 @@ const crypto = require('crypto');
 const db = require('./db');
 const { config } = require('./config');
 const { httpError, createSession, isOwner, ownerEmail, LANGS } = require('./auth');
+const { CUSTOMER_APPS, SHOP_TERMS, homeFor: appLink, handBack, checkChallenge } = require('./googleAuth');
 
 const STATE_TTL = 10 * 60e3;
 const APPS = { shop: { role: 'buyer', home: '/' }, seller: { role: 'seller', home: '/seller' } };
+for (const app of CUSTOMER_APPS) APPS[app] = { role: 'buyer', home: appLink(app), handoff: true };
+const knownApp = (app) => Object.hasOwn(APPS, String(app));
+const homeFor = (app) => (knownApp(app) ? APPS[app].home : '/');
 const appId = () => String(process.env.FACEBOOK_APP_ID || '').trim();
 const secret = () => String(process.env.FACEBOOK_APP_SECRET || '').trim();
 const ver = () => (/^v\d+\.\d+$/.test(process.env.FACEBOOK_API_VERSION || '') ? process.env.FACEBOOK_API_VERSION : 'v24.0');
@@ -25,11 +31,12 @@ const redirectUri = () => `${String(config.publicBaseUrl || '').replace(/\/$/, '
 const enabled = () => Boolean(appId() && secret());
 const safeNext = (n) => (typeof n === 'string' && /^#\/[\w\-/%.?=&]*$/.test(n) && n.length < 200 ? n : '');
 
-function authorizeUrl(app, next, lang) {
+function authorizeUrl(app, next, lang, challenge) {
   if (!enabled()) throw httpError(503, 'Facebook sign-in is not set up yet');
-  if (!APPS[app]) throw httpError(400, 'Unknown app');
+  if (!knownApp(app)) throw httpError(400, 'Unknown app');
+  const proof = APPS[app].handoff ? { challenge: checkChallenge(challenge) } : {};
   const state = crypto.randomBytes(24).toString('base64url');
-  db.oauthStates.insert({ id: `fb_${state}`, kind: 'facebook', app, next: safeNext(next), lang: LANGS.includes(lang) ? lang : null, expires_at: Date.now() + STATE_TTL });
+  db.oauthStates.insert({ id: `fb_${state}`, kind: 'facebook', app, next: safeNext(next), lang: LANGS.includes(lang) ? lang : null, ...proof, expires_at: Date.now() + STATE_TTL });
   const q = new URLSearchParams({ client_id: appId(), redirect_uri: redirectUri(), state, response_type: 'code', scope: 'public_profile,email', auth_type: 'rerequest' });
   return `https://www.facebook.com/${ver()}/dialog/oauth?${q}`;
 }
@@ -67,7 +74,7 @@ function upsertUser(p, app, lang) {
     return u;
   }
   const name = String(p.name || email.split('@')[0]).slice(0, 80);
-  u = db.users.insert({ email, name, role, status: 'active', pass: null, facebook_id: p.id, avatar: require('./auth').avatarUrl(p.picture?.data?.url), lang: lang || null, ...(role === 'buyer' ? { terms: require('./services/identity').consent('facebook') } : {}) });
+  u = db.users.insert({ email, name, role, status: 'active', pass: null, facebook_id: p.id, avatar: require('./auth').avatarUrl(p.picture?.data?.url), lang: lang || null, ...(SHOP_TERMS.includes(app) ? { terms: require('./services/identity').consent('facebook') } : {}) });
   if (role === 'seller') {
     const seller = db.sellers.insert({ user_id: u.id, shop_name: `${name.split(' ')[0].slice(0, 60)}'s Shop`, status: 'pending', commission_pct: config.defaultCommissionPct, auto_pay: false, taobao: null });
     u = db.users.update(u.id, { seller_id: seller.id });
@@ -88,6 +95,7 @@ async function callback({ code, state, error }) {
     const p = await graph('me', { fields: 'id,name,email,picture.type(large)', access_token: tok.access_token, appsecret_proof: proof });
     if (!p.id) throw httpError(502, 'Facebook did not return your account');
     const u = upsertUser(p, st.app, st.lang);
+    if (APPS[st.app].handoff) return { redirect: handBack(u, st) };
     const { token } = createSession(u, st.lang);
     return { token, role: APPS[st.app].role, redirect: `${home}${st.next || (st.app === 'shop' ? '#/' : '')}` };
   } catch (e) { e.home = home; throw e; }
@@ -105,4 +113,4 @@ function deletionRequest(signed) {
   return { url: `${String(config.publicBaseUrl || '').replace(/\/$/, '')}/privacy#data-deletion`, confirmation_code: code };
 }
 
-module.exports = { enabled, authorizeUrl, callback, deletionRequest, _upsertUser: upsertUser };
+module.exports = { enabled, knownApp, homeFor, authorizeUrl, callback, deletionRequest, _upsertUser: upsertUser };

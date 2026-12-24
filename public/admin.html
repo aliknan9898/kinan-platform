@@ -3975,10 +3975,12 @@ async function openOrder(id) {
     <div class="err" id="oe"></div>`;
   $('#close').onclick = () => d.close();
   const paintMsgs = async () => {
+    const box = $('#amsgs'); if (!box) return;
     const ms = await api(`/api/admin/orders/${o.id}/messages`).catch(() => []);
-    $('#amsgs').innerHTML = `${ms.map((m) => `<div style="padding:8px 10px;border-radius:10px;background:${m.from === 'staff' ? 'var(--jade-soft, #e6f4ef)' : 'var(--chip, #f1f3f7)'}"><b>${esc(m.name)}</b> <span class="muted">${m.thread === 'kinan' ? '→ Kinan' : `→ ${esc(m.thread)}`} · ${date(m.at)}</span><div dir="auto">${esc(m.text)}</div></div>`).join('') || '<span class="muted">No messages.</span>'}
+    if (!box.isConnected) return; // another order was opened meanwhile
+    box.innerHTML = `${ms.map((m) => `<div style="padding:8px 10px;border-radius:10px;background:${m.from === 'staff' ? 'var(--jade-soft, #e6f4ef)' : 'var(--chip, #f1f3f7)'}"><b>${esc(m.name)}</b> <span class="muted">${m.thread === 'kinan' ? '→ Kinan' : `→ ${esc(m.thread)}`} · ${date(m.at)}</span><div dir="auto">${esc(m.text)}</div></div>`).join('') || '<span class="muted">No messages.</span>'}
       <form class="row" id="amf"><input name="text" placeholder="Reply to the customer as Kinan support" style="flex:1" required><button class="btn">Send</button></form>`;
-    $('#amf').onsubmit = async (e) => { e.preventDefault(); try { await api(`/api/admin/orders/${o.id}/messages`, 'POST', { text: e.target.text.value }); paintMsgs(); } catch (err) { $('#oe').textContent = err.message; } };
+    box.querySelector('#amf').onsubmit = async (e) => { e.preventDefault(); try { await api(`/api/admin/orders/${o.id}/messages`, 'POST', { text: e.target.text.value }); paintMsgs(); } catch (err) { $('#oe').textContent = err.message; } };
   };
   paintMsgs();
   const qr = b.querySelector('[data-qcres]');

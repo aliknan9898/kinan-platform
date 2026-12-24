@@ -362,10 +362,20 @@ class ShipLocalizationsAr extends ShipLocalizations {
   String get visitShop => 'زيارة المتجر';
 
   @override
+  String get deleteAccount => 'حذف الحساب';
+
+  @override
+  String get deleteNote =>
+      'لا تُلغى حجوزات Kinan Ship: تُسلَّم الطرود المحجوزة كالمعتاد. لكن هذا الهاتف ينساها، فاحتفظ برسائل الحجز البريدية أولًا.';
+
+  @override
+  String get continueWithApple => 'المتابعة باستخدام Apple';
+
+  @override
   String get continueWithGoogle => 'المتابعة باستخدام Google';
 
   @override
-  String get googleWaiting => 'أكمل الدخول عبر Google في المتصفح، وستعود إلى هنا تلقائيًا.';
+  String get browserWaiting => 'أكمل الدخول في المتصفح ثم عُد إلى هنا.';
 
   @override
   String get orEmail => 'أو بالبريد الإلكتروني وكلمة المرور';

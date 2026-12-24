@@ -1,23 +1,26 @@
 // Copyright (c) 2026 Ali Almadhoun Mohammed Kinan. All rights reserved.
 // Proprietary and confidential. See LICENSE.
 
-import 'package:flutter/foundation.dart' show TargetPlatform, defaultTargetPlatform;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:kinan_account/sign_in_options.dart';
+import 'package:kinan_account/social_icons_row.dart';
+import 'package:kinan_account/whatsapp_sign_in_screen.dart';
+import 'package:kinan_apple/apple_sign_in.dart';
 import 'package:kinan_core/core/preferences/app_preferences.dart';
 import 'package:kinan_core/core/theme/app_colors.dart';
 import 'package:kinan_core/core/theme/app_theme.dart';
 import 'package:kinan_core/core/ui/kinan_ui.dart';
 import 'package:kinan_core/l10n/app_localizations.dart';
+import 'package:kinan_device/browser_sign_in.dart' show SignInProvider;
 import 'package:material_ui/material_ui.dart';
 
 import '../../../core/ship_ui.dart';
 import '../../../core/ship_errors.dart';
-import '../../../l10n/server_text.dart';
 import '../../../l10n/ship_localizations.dart';
 import '../access_module.dart';
 
-/// Sign-in: "Continue with Google" in the browser (the owner's accounts sign in with Google only), or a Kinan email and
-/// password (`POST /api/auth/login`). Google needs the Android link hand-over (MainActivity.kt); iOS has only email for now.
+/// Sign-in: "Continue with Apple" (customers), "Continue with Google" in the browser (the owner's accounts sign in with
+/// Google only), Facebook and WhatsApp as small icons (customers), each where the server has it set up, or a Kinan email and password (`POST /api/auth/login`).
 class SignInScreen extends ConsumerStatefulWidget {
   const SignInScreen({super.key});
 
@@ -28,7 +31,7 @@ class SignInScreen extends ConsumerStatefulWidget {
 class _SignInScreenState extends ConsumerState<SignInScreen> {
   final _email = TextEditingController();
   final _password = TextEditingController();
-  String? _error;
+  String? _error, _appleError;
   bool _busy = false;
 
   @override
@@ -55,10 +58,15 @@ class _SignInScreenState extends ConsumerState<SignInScreen> {
     }
   }
 
-  String _googleError(Object error) {
-    final language = ref.read(appLanguageProvider);
-    if (error is String) return error.isEmpty ? AppLocalizations.of(context).errorGeneric : serverText(error, language);
-    return shipErrorText(AppLocalizations.of(context), language, error);
+  String _browserError(Object error) => signInErrorText(AppLocalizations.of(context), ref.read(appLanguageProvider), error);
+
+  Future<void> _whatsApp() async {
+    final done = await WhatsAppSignInScreen.open(
+      context,
+      signIn: ref.read(staffAccountProvider.notifier).signInWithPhoneCode,
+      errorText: (_, e) => _browserError(e),
+    );
+    if (done && mounted && Navigator.of(context).canPop()) Navigator.of(context).pop();
   }
 
   @override
@@ -66,10 +74,11 @@ class _SignInScreenState extends ConsumerState<SignInScreen> {
     final t = ShipLocalizations.of(context);
     final type = KinanType.of(context);
     final k = context.k;
-    final google = ref.watch(googleSignInProvider);
-    final withGoogle = defaultTargetPlatform == TargetPlatform.android;
+    final browser = ref.watch(browserSignInProvider);
+    final browse = ref.read(browserSignInProvider.notifier).start;
+    final offers = ref.watch(signInOptionsProvider).value;
     ref.listen(staffAccountProvider, (_, next) {
-      if (next.value != null && Navigator.of(context).canPop()) Navigator.of(context).pop();
+      if (next.value != null && (ModalRoute.of(context)?.isCurrent ?? false) && Navigator.of(context).canPop()) Navigator.of(context).pop();
     });
     return Scaffold(
       appBar: AppBar(title: const ShipBrand()),
@@ -88,34 +97,53 @@ class _SignInScreenState extends ConsumerState<SignInScreen> {
                       const SizedBox(height: AppSpacing.sm),
                       Text(t.staffOnly, style: type.body(size: 13, color: k.muted)),
                       const SizedBox(height: AppSpacing.lg),
-                      if (withGoogle) ...[
-                        KButton(
-                          key: const Key('signin.google'),
-                          label: t.continueWithGoogle,
-                          variant: KButtonVariant.ghost,
-                          block: true,
-                          onPressed: () => ref.read(googleSignInProvider.notifier).start(),
+                      AppleSignInButton(
+                        label: t.continueWithApple,
+                        variant: KButtonVariant.ghost,
+                        padding: const EdgeInsetsDirectional.only(bottom: AppSpacing.md),
+                        signIn: ref.read(staffAccountProvider.notifier).signInWithApple,
+                        onError: (e) => setState(
+                          () => _appleError = e == null
+                              ? null
+                              : shipErrorText(AppLocalizations.of(context), ref.read(appLanguageProvider), e),
                         ),
-                        if (google is GoogleWaiting) ...[
-                          const SizedBox(height: AppSpacing.sm),
-                          Text(
-                            t.googleWaiting,
-                            key: const Key('signin.googleWaiting'),
-                            style: type.body(size: 13, color: k.muted),
-                          ),
-                        ],
-                        if (google case GoogleFailed(:final error)) ...[
-                          const SizedBox(height: AppSpacing.sm),
-                          KErrorText(_googleError(error), key: const Key('signin.googleError')),
-                        ],
-                        const SizedBox(height: AppSpacing.lg),
-                        Text(
-                          t.orEmail,
-                          style: type.body(size: 13, color: k.muted),
-                          textAlign: TextAlign.center,
-                        ),
+                        inBrowser: offers?.apple ?? false ? () => browse(provider: SignInProvider.apple) : null,
+                      ),
+                      if (_appleError != null) ...[
+                        KErrorText(_appleError!, key: const Key('signin.appleError')),
                         const SizedBox(height: AppSpacing.md),
                       ],
+                      KButton(
+                        key: const Key('signin.google'),
+                        label: t.continueWithGoogle,
+                        variant: KButtonVariant.ghost,
+                        block: true,
+                        onPressed: browse,
+                      ),
+                      SocialIconsRow(
+                        padding: const EdgeInsetsDirectional.only(top: AppSpacing.md),
+                        onFacebook: offers?.facebook ?? false ? () => browse(provider: SignInProvider.facebook) : null,
+                        onWhatsApp: offers?.whatsApp ?? false ? _whatsApp : null,
+                      ),
+                      if (browser is BrowserWaiting) ...[
+                        const SizedBox(height: AppSpacing.sm),
+                        Text(
+                          t.browserWaiting,
+                          key: const Key('signin.googleWaiting'),
+                          style: type.body(size: 13, color: k.muted),
+                        ),
+                      ],
+                      if (browser case BrowserFailed(:final error)) ...[
+                        const SizedBox(height: AppSpacing.sm),
+                        KErrorText(_browserError(error), key: const Key('signin.googleError')),
+                      ],
+                      const SizedBox(height: AppSpacing.lg),
+                      Text(
+                        t.orEmail,
+                        style: type.body(size: 13, color: k.muted),
+                        textAlign: TextAlign.center,
+                      ),
+                      const SizedBox(height: AppSpacing.md),
                       KField(
                         label: t.email,
                         child: TextField(
