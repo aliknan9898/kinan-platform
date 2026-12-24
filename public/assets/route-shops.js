@@ -16,23 +16,28 @@ function storefrontStars(rating, count) {
 
 async function shopPage(sellerId) {
   const view = $('#view');
-  view.innerHTML = skeletonGrid();
+  // .storefront hides the phone header (shop.css), so the cover starts at the top of the screen from the first paint
+  view.innerHTML = `<div class="storefront stack-lg"><div class="storefront-hero"><div class="storefront-cover"></div></div>${skeletonGrid()}</div>`;
   const hash = location.hash;
   const shopUrl = '/api/shops/' + encodeURIComponent(sellerId);
   const reviewUrl = '/api/buyer/shops/' + encodeURIComponent(sellerId) + '/review';
   const reviewSummary = api(shopUrl + '/reviews').catch(() => null);
   const sh = await api(shopUrl);
   if (location.hash !== hash || !view.isConnected) return;
-  view.innerHTML = `<a class="back" href="#/shops">${ICONS.back} Shops</a>
-    <div class="storefront stack-lg">
+  const kinanCover = sh.cover === '/assets/kinan-store-cover.jpg';
+  const arabic = KinanLang.lang === 'ar';
+  const sold = Number(sh.sold) || 0;
+  view.innerHTML = `<div class="storefront stack-lg">
       <header class="panel storefront-hero">
-        <div class="storefront-cover">${sh.cover ? `<img src="${esc(KinanLang.lang === 'ar' && sh.cover === '/assets/kinan-store-cover.jpg' ? '/assets/kinan-store-cover-ar.jpg' : sh.cover)}" alt="" fetchpriority="high">` : ''}</div>
+        <div class="storefront-cover">${sh.cover ? `<img${kinanCover && !arabic ? ' class="from-left"' : ''} src="${esc(kinanCover && arabic ? '/assets/kinan-store-cover-ar.jpg' : sh.cover)}" alt="" fetchpriority="high">` : ''}
+          <div class="storefront-actions"><a href="#/shops" aria-label="${esc(KinanLang.t('Shops'))}">${ICONS.back}</a><button type="button" id="sshare" aria-label="${esc(KinanLang.t('Share'))}">${ICONS.share}</button></div>
+        </div>
         <div class="storefront-identity">
           ${shopLogo(sh, 'lg')}
-          <div class="stack" style="gap:4px;min-width:0"><h1 dir="auto">${esc(sh.name)}</h1>${sh.official ? '<span class="pill ok official-pill">Official Kinan store</span>' : ''}<button type="button" class="btn sm quiet storefront-rating-link" id="shop-rating" aria-label="Shop reviews">Shop reviews</button></div>
-          <button type="button" class="btn sm quiet" id="sshare">${ICONS.share} Share</button>
+          <div class="stack" style="gap:4px;min-width:0"><h1 dir="auto">${esc(sh.name)}</h1>${sh.official ? '<span class="pill ok official-pill">Official Kinan store</span>' : ''}
+            <div class="storefront-stats"><button type="button" class="storefront-rating-link" id="shop-rating">No reviews yet</button><span aria-hidden="true">·</span><span data-no-tr>${arabic ? `المبيعات: <b>${K.num(sold)}</b>` : `<b>${K.num(sold)}</b> sold`}</span></div></div>
         </div>
-        ${sh.description ? `<p class="storefront-description" dir="auto" data-no-tr>${esc(sh.description)}</p>` : ''}
+        ${sh.description ? `<button type="button" class="storefront-description" id="shop-description" aria-expanded="false" dir="auto" data-no-tr>${esc(sh.description)}</button>` : ''}
         ${sh.operator ? `<p class="small muted" style="padding:0 16px 12px;margin:0">${esc(KinanLang.t('Operated by KINAN COMMERCE LTD'))}</p>` : ''}
         ${sh.highlights?.length ? `<ul class="storefront-highlights">${sh.highlights.map((h) => `<li>${esc(h)}</li>`).join('')}</ul>` : ''}
       </header>
@@ -75,6 +80,9 @@ async function shopPage(sellerId) {
   };
   more.onclick = () => load(true);
   layout.querySelector('#sshare').onclick = () => shareLink(location.origin + '/s/' + sh.id, sh.name);
+  // The description is one line; a tap shows all of it
+  const description = layout.querySelector('#shop-description');
+  if (description) description.onclick = () => description.setAttribute('aria-expanded', String(description.getAttribute('aria-expanded') !== 'true'));
   layout.querySelector('#shop-rating').onclick = () => {
     const heading = layout.querySelector('#shop-reviews-title');
     heading.scrollIntoView({ block: 'start' });

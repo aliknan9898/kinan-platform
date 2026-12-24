@@ -155,7 +155,16 @@ function activeShop(id) {
   return s;
 }
 
-function getShop(id, lang) { return publicShop(activeShop(id), { full: true, lang }); }
+/** Units customers paid for in this shop; unpaid, cancelled and refunded orders do not count. */
+function unitsSold(shopId) {
+  let units = 0;
+  for (const o of db.orders.peek((x) => x.paid_at && !['cancelled', 'refunded', 'pending_payment'].includes(x.status))) {
+    for (const l of o.lines || []) if (l.seller_id === shopId && Number(l.qty) > 0) units += Number(l.qty);
+  }
+  return units;
+}
+
+function getShop(id, lang) { return { ...publicShop(activeShop(id), { full: true, lang }), sold: unitsSold(id) }; }
 
 // ---------------- Wallet ----------------
 // Ledger of signed amounts per buyer: credits (refunds, shipping overpay) and debits (payments, shipping underpay).
