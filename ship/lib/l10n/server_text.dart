@@ -1,6 +1,8 @@
 // Copyright (c) 2026 Ali Almadhoun Mohammed Kinan. All rights reserved.
 // Proprietary and confidential. See LICENSE.
 
+import 'package:kinan_account/l10n/sign_in_server_text.dart';
+
 /// The server writes Kinan Ship messages and labels in English; the website shows them in Arabic through
 /// `public/assets/i18n-ship.js`. Same Arabic here, so both read the same. Unknown text is shown as the server sent it.
 const _ar = <String, String>{
@@ -66,4 +68,5 @@ const _ar = <String, String>{
 };
 
 /// [text] from the server in the app's language ([language] is `en` or `ar`).
-String serverText(String text, String language) => language == 'ar' ? (_ar[text.trim()] ?? text) : text;
+String serverText(String text, String language) =>
+    language == 'ar' ? (_ar[text.trim()] ?? signInServerText(text, language)) : signInServerText(text, language);

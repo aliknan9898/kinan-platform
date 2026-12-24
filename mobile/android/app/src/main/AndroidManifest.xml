@@ -59,6 +59,14 @@
                 <data android:path="/deals"/>
                 <data android:path="/shop"/>
             </intent-filter>
+            <!-- The end of a sign-in in the browser (packages/kinan_device/lib/browser_sign_in.dart): a one-time code that is
+                 useless without this app's PKCE verifier. -->
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW"/>
+                <category android:name="android.intent.category.DEFAULT"/>
+                <category android:name="android.intent.category.BROWSABLE"/>
+                <data android:scheme="kinanshop" android:host="signin"/>
+            </intent-filter>
             <!-- Links are handled by the app's validated router (app_links), not pushed as raw Flutter routes. -->
             <meta-data android:name="flutter_deeplinking_enabled" android:value="false"/>
         </activity>

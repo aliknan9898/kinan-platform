@@ -9,6 +9,8 @@ dependencies:
     sdk: flutter
   kinan_core:
     path: ../kinan_core
+  kinan_device:
+    path: ../kinan_device
   kinan_apple:
     path: ../kinan_apple
   dio: ^5.11.1

@@ -375,7 +375,7 @@ class ShipLocalizationsAr extends ShipLocalizations {
   String get continueWithGoogle => 'المتابعة باستخدام Google';
 
   @override
-  String get googleWaiting => 'أكمل الدخول عبر Google في المتصفح، وستعود إلى هنا تلقائيًا.';
+  String get browserWaiting => 'أكمل الدخول في المتصفح ثم عُد إلى هنا.';
 
   @override
   String get orEmail => 'أو بالبريد الإلكتروني وكلمة المرور';

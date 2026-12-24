@@ -152,7 +152,7 @@
   "forgotPassword": "Forgot your password?",
   "continueWithApple": "Continue with Apple",
   "continueWithGoogle": "Continue with Google",
-  "googleWaiting": "Finish signing in with Google in the browser, then come back here.",
+  "browserWaiting": "Finish signing in in the browser, then come back here.",
   "acceptTerms": "By signing in you accept the Terms and the Privacy policy of Kinan.",
   "customerOnly": "This is a seller or staff account. Sign in with your customer account.",
   "footer": "© 2026 KINAN COMMERCE LTD. All rights reserved. Company no. 17613327."

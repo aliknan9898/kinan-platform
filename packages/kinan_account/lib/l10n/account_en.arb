@@ -4,7 +4,7 @@
   "intro": "This is your account in every Kinan app and on kinan.shop. Deleting it is permanent and cannot be undone.",
   "removedHeading": "Deleted straight away",
   "removedProfile": "Your profile: name, email address, phone number and saved addresses",
-  "removedSignIn": "Your sign-in on every device, and the link to Apple or Google",
+  "removedSignIn": "Your sign-in on every device, and the link to Apple, Google or Facebook",
   "removedCards": "Saved payment cards",
   "removedOther": "Your cart, wishlist, followed shops, interests and likes, and what this app keeps on this phone",
   "removedReviews": "Reviews and questions you wrote stay on the products without your name",
@@ -37,5 +37,25 @@
   "confirmAgain": "Please confirm it's you again, then delete the account.",
   "otherAccount": "That sign-in belongs to a different account. Use the account you are signed in with.",
   "notAllowed": "This account can't be deleted from the app. Please contact support.",
-  "failed": "We couldn't reach Kinan. Your account may not have been deleted. Try again."
+  "failed": "We couldn't reach Kinan. Your account may not have been deleted. Try again.",
+  "continueWithFacebook": "Continue with Facebook",
+  "continueWithWhatsApp": "Continue with WhatsApp",
+  "whatsAppTitle": "Sign in with WhatsApp",
+  "mobileNumber": "Mobile number",
+  "whatsAppHelp": "With the country code. We send you a 6-digit code on WhatsApp.",
+  "sendCode": "Send code",
+  "codeSentTo": "We sent a code to {phone}",
+  "@codeSentTo": {
+    "placeholders": {
+      "phone": {
+        "type": "String"
+      }
+    }
+  },
+  "sixDigitCode": "6-digit code",
+  "nameForNew": "Your name (new customers)",
+  "signInWithCode": "Sign in",
+  "confirmCode": "Confirm",
+  "newCode": "Send a new code",
+  "browserWaiting": "Finish signing in in the browser, then come back here."
 }

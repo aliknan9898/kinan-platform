@@ -89,7 +89,7 @@
   "forgotPassword": "نسيت كلمة المرور؟",
   "continueWithApple": "المتابعة باستخدام Apple",
   "continueWithGoogle": "المتابعة باستخدام Google",
-  "googleWaiting": "أكمل الدخول عبر Google في المتصفح ثم عُد إلى هنا.",
+  "browserWaiting": "أكمل الدخول في المتصفح ثم عُد إلى هنا.",
   "acceptTerms": "بتسجيل الدخول فإنك توافق على شروط Kinan وسياسة الخصوصية.",
   "customerOnly": "هذا حساب بائع أو موظف. سجّل الدخول بحساب العميل.",
   "footer": "© 2026 KINAN COMMERCE LTD. جميع الحقوق محفوظة. رقم الشركة 17613327."

@@ -296,7 +296,7 @@ class ReelsLocalizationsEn extends ReelsLocalizations {
   String get continueWithGoogle => 'Continue with Google';
 
   @override
-  String get googleWaiting => 'Finish signing in with Google in the browser, then come back here.';
+  String get browserWaiting => 'Finish signing in in the browser, then come back here.';
 
   @override
   String get acceptTerms => 'By signing in you accept the Terms and the Privacy policy of Kinan.';

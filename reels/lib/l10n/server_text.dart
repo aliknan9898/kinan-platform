@@ -1,6 +1,8 @@
 // Copyright (c) 2026 Ali Almadhoun Mohammed Kinan. All rights reserved.
 // Proprietary and confidential. See LICENSE.
 
+import 'package:kinan_account/l10n/sign_in_server_text.dart';
+
 /// The server writes its messages in English; same Arabic as the website for the ones Reels can show.
 const _ar = <String, String>{
   'Incorrect email or password': 'البريد الإلكتروني أو كلمة المرور غير صحيحة',
@@ -27,4 +29,5 @@ const _ar = <String, String>{
 };
 
 /// [text] from the server in the app's language ([language] is `en` or `ar`).
-String serverText(String text, String language) => language == 'ar' ? _ar[text.trim()] ?? text : text;
+String serverText(String text, String language) =>
+    language == 'ar' ? _ar[text.trim()] ?? signInServerText(text, language) : signInServerText(text, language);

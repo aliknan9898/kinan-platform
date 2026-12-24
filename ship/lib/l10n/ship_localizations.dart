@@ -755,11 +755,11 @@ abstract class ShipLocalizations {
   /// **'Continue with Google'**
   String get continueWithGoogle;
 
-  /// No description provided for @googleWaiting.
+  /// No description provided for @browserWaiting.
   ///
   /// In en, this message translates to:
-  /// **'Finish signing in with Google in the browser. You will come back here by yourself.'**
-  String get googleWaiting;
+  /// **'Finish signing in in the browser, then come back here.'**
+  String get browserWaiting;
 
   /// No description provided for @orEmail.
   ///

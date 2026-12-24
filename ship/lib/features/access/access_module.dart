@@ -71,8 +71,8 @@ class StaffAccountController extends AsyncNotifier<StaffAccount?> {
     }
   }
 
-  Future<void> signInWithGoogleCode(String code, String verifier) async {
-    final a = await ref.read(staffAuthRepositoryProvider).signInWithGoogleCode(code, verifier, sameAs: await _currentId());
+  Future<void> signInWithBrowserCode(String code, String verifier) async {
+    final a = await ref.read(staffAuthRepositoryProvider).signInWithBrowserCode(code, verifier, sameAs: await _currentId());
     await ref.read(sessionProvider.notifier).signedIn(a.user);
     state = AsyncData(a);
     ref.read(identityConfirmedProvider.notifier).confirmed();
@@ -82,6 +82,14 @@ class StaffAccountController extends AsyncNotifier<StaffAccount?> {
     final a = await ref
         .read(staffAuthRepositoryProvider)
         .signInWithApple(credential, ref.read(appLanguageProvider), sameAs: await _currentId());
+    await ref.read(sessionProvider.notifier).signedIn(a.user);
+    state = AsyncData(a);
+  }
+
+  Future<void> signInWithPhoneCode(String phone, String code, String name) async {
+    final a = await ref
+        .read(staffAuthRepositoryProvider)
+        .signInWithPhoneCode(phone, code, name, ref.read(appLanguageProvider), sameAs: await _currentId());
     await ref.read(sessionProvider.notifier).signedIn(a.user);
     state = AsyncData(a);
   }
@@ -97,49 +105,49 @@ class StaffAccountController extends AsyncNotifier<StaffAccount?> {
 final signInLinksProvider = Provider<SignInLinks>((ref) => DeviceSignInLinks(ref.watch(device.signInLinksProvider)));
 final pkceStoreProvider = Provider<PkceStore>((ref) => PkceStore());
 
-/// "Continue with Google": the website's Google sign-in in the phone's browser (`/auth/google?app=ship`), handed back
+/// The website's Google, Facebook or Apple sign-in in the phone's browser (`/auth/google?app=ship`), handed back
 /// to the app by a kinanship://signin link with a one-time code (src/googleAuth.js). Watched by the root from the
 /// start, so a link that reopens the app is not missed.
-sealed class GoogleSignInState {
-  const GoogleSignInState();
+sealed class BrowserSignInState {
+  const BrowserSignInState();
 }
 
-class GoogleIdle extends GoogleSignInState {
-  const GoogleIdle();
+class BrowserIdle extends BrowserSignInState {
+  const BrowserIdle();
 }
 
 /// The browser is open; the app waits for the link back.
-class GoogleWaiting extends GoogleSignInState {
-  const GoogleWaiting();
+class BrowserWaiting extends BrowserSignInState {
+  const BrowserWaiting();
 }
 
 /// [error] is the server's message (String) or an exception.
-class GoogleFailed extends GoogleSignInState {
-  const GoogleFailed(this.error);
+class BrowserFailed extends BrowserSignInState {
+  const BrowserFailed(this.error);
   final Object error;
 }
 
-final googleSignInProvider = NotifierProvider<GoogleSignInController, GoogleSignInState>(GoogleSignInController.new);
+final browserSignInProvider = NotifierProvider<BrowserSignInController, BrowserSignInState>(BrowserSignInController.new);
 
-class GoogleSignInController extends Notifier<GoogleSignInState> {
+class BrowserSignInController extends Notifier<BrowserSignInState> {
   static const expired = 'Sign-in link expired. Please try again.';
 
   @override
-  GoogleSignInState build() {
+  BrowserSignInState build() {
     final sub = ref.watch(signInLinksProvider).links.listen(_onLink);
     ref.onDispose(sub.cancel);
-    return const GoogleIdle();
+    return const BrowserIdle();
   }
 
-  Future<void> start() async {
+  Future<void> start({device.SignInProvider provider = device.SignInProvider.google}) async {
     final challenge = await ref.read(pkceStoreProvider).start();
     final lang = ref.read(appLanguageProvider) == 'ar' ? 'ar' : 'en';
     final url = ref
         .read(siteOriginProvider)
-        .resolve('/auth/google')
+        .resolve('/auth/${provider.name}')
         .replace(queryParameters: {'app': 'ship', 'lang': lang, 'challenge': challenge});
-    state = const GoogleWaiting();
-    if (!await ref.read(openExternalProvider)(url)) state = const GoogleFailed('');
+    state = const BrowserWaiting();
+    if (!await ref.read(openExternalProvider)(url)) state = const BrowserFailed('');
   }
 
   Future<void> _onLink(Uri link) async {
@@ -148,23 +156,23 @@ class GoogleSignInController extends Notifier<GoogleSignInState> {
     final code = link.queryParameters['code'];
     if (error != null && error.isNotEmpty) {
       await ref.read(pkceStoreProvider).clear();
-      state = GoogleFailed(error);
+      state = BrowserFailed(error);
       return;
     }
     final verifier = await ref.read(pkceStoreProvider).take();
     if (code == null || code.isEmpty) {
-      state = const GoogleIdle(); // closed on Google's page
+      state = const BrowserIdle(); // closed on the provider's page
       return;
     }
     if (verifier == null) {
-      state = const GoogleFailed(expired);
+      state = const BrowserFailed(expired);
       return;
     }
     try {
-      await ref.read(staffAccountProvider.notifier).signInWithGoogleCode(code, verifier);
-      state = const GoogleIdle();
+      await ref.read(staffAccountProvider.notifier).signInWithBrowserCode(code, verifier);
+      state = const BrowserIdle();
     } catch (e) {
-      state = GoogleFailed(e);
+      state = BrowserFailed(e);
     }
   }
 }

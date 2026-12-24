@@ -2,6 +2,9 @@
 // Proprietary and confidential. See LICENSE.
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:kinan_account/sign_in_options.dart';
+import 'package:kinan_account/social_icons_row.dart';
+import 'package:kinan_account/whatsapp_sign_in_screen.dart';
 import 'package:kinan_apple/apple_sign_in.dart';
 import 'package:kinan_core/core/preferences/app_preferences.dart';
 import 'package:kinan_core/core/theme/app_colors.dart';
@@ -18,8 +21,8 @@ import '../../../l10n/reels_localizations.dart';
 import '../access_module.dart';
 import '../domain/customer_auth.dart';
 
-/// Sign-in with the Kinan Shop account. Pushed over the reels; it closes itself once signed in. Accounts made with
-/// Facebook or a phone number (and Apple, on Android) set a password on the website first ("Forgot your password?").
+/// Sign-in with the Kinan Shop account: password, Apple, Google, or the small Facebook and WhatsApp icons, each shown where the
+/// server has it set up. Pushed over the reels; it closes itself once signed in.
 class SignInScreen extends ConsumerStatefulWidget {
   const SignInScreen({super.key});
 
@@ -60,12 +63,23 @@ class _SignInScreenState extends ConsumerState<SignInScreen> {
     }
   }
 
+  Future<void> _whatsApp() async {
+    final done = await WhatsAppSignInScreen.open(
+      context,
+      signIn: ref.read(customerProvider.notifier).signInWithPhoneCode,
+      errorText: (_, e) => _text(e),
+    );
+    if (done && mounted) Navigator.of(context).pop();
+  }
+
   @override
   Widget build(BuildContext context) {
     final t = ReelsLocalizations.of(context);
     final type = KinanType.of(context);
     final k = context.k;
-    final google = ref.watch(browserSignInProvider);
+    final browser = ref.watch(browserSignInProvider);
+    final browse = ref.read(browserSignInProvider.notifier).start;
+    final offers = ref.watch(signInOptionsProvider).value;
     ref.listen(customerProvider, (_, next) {
       if (next.value != null && (ModalRoute.of(context)?.isCurrent ?? false)) Navigator.of(context).pop();
     });
@@ -118,6 +132,7 @@ class _SignInScreenState extends ConsumerState<SignInScreen> {
                         variant: KButtonVariant.google,
                         signIn: ref.read(customerProvider.notifier).signInWithApple,
                         onError: (e) => setState(() => _appleError = e == null ? null : _text(e)),
+                        inBrowser: offers?.apple ?? false ? () => browse(provider: SignInProvider.apple) : null,
                       ),
                       if (_appleError != null) KErrorText(_appleError!, key: const Key('signin.appleError')),
                       KButton(
@@ -125,15 +140,19 @@ class _SignInScreenState extends ConsumerState<SignInScreen> {
                         label: t.continueWithGoogle,
                         variant: KButtonVariant.google,
                         block: true,
-                        onPressed: () => ref.read(browserSignInProvider.notifier).start(),
+                        onPressed: browse,
                       ),
-                      if (google is BrowserSignInWaiting)
+                      SocialIconsRow(
+                        onFacebook: offers?.facebook ?? false ? () => browse(provider: SignInProvider.facebook) : null,
+                        onWhatsApp: offers?.whatsApp ?? false ? _whatsApp : null,
+                      ),
+                      if (browser is BrowserSignInWaiting)
                         Text(
-                          t.googleWaiting,
+                          t.browserWaiting,
                           key: const Key('signin.googleHint'),
                           style: type.body(size: 13, color: k.muted),
                         ),
-                      if (google case BrowserSignInFailed(:final error)) KErrorText(_text(error), key: const Key('signin.googleError')),
+                      if (browser case BrowserSignInFailed(:final error)) KErrorText(_text(error), key: const Key('signin.googleError')),
                       KButton(
                         key: const Key('signin.create'),
                         label: t.createAccount,

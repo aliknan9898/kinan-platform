@@ -70,6 +70,10 @@ class ReelsServer {
   List<String> appleApps = ['shop.kinan.app', 'shop.kinan.reels'];
   ResponseBody? appleAnswer;
 
+  /// The providers the server offers this app in the browser, and codes on WhatsApp.
+  List<String> browserSignIns = [];
+  bool whatsApp = false;
+
   /// What `GET buyer/account/delete` says, and the answer to the deletion (null: deleted).
   Map<String, Object?> deletion = {
     'open_orders': <String>[],
@@ -109,6 +113,9 @@ class ReelsServer {
             : json(401, {'error': 'Incorrect email or password'});
       case 'auth/apple':
         return appleAnswer ?? json(200, {'token': 'tok', 'user': user});
+      case 'auth/phone/start':
+        return json(200, {'sent': true, 'phone': '+356 •••• 56'});
+      case 'auth/phone/verify':
       case 'auth/google/handoff':
         return json(200, {'token': 'tok', 'user': user});
       case 'me':
@@ -117,6 +124,10 @@ class ReelsServer {
         return json(200, {
           'currency': 'USD',
           'apple_apps': appleApps,
+          'app_signin': {
+            for (final p in browserSignIns) p: ['reels_app'],
+          },
+          'whatsapp_signin': whatsApp,
           'fx': {
             'base': 'USD',
             'rates': {'EUR': 0.5},

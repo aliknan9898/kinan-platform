@@ -125,7 +125,7 @@ abstract class AccountLocalizations {
   /// No description provided for @removedSignIn.
   ///
   /// In en, this message translates to:
-  /// **'Your sign-in on every device, and the link to Apple or Google'**
+  /// **'Your sign-in on every device, and the link to Apple, Google or Facebook'**
   String get removedSignIn;
 
   /// No description provided for @removedCards.
@@ -283,6 +283,84 @@ abstract class AccountLocalizations {
   /// In en, this message translates to:
   /// **'We couldn\'t reach Kinan. Your account may not have been deleted. Try again.'**
   String get failed;
+
+  /// No description provided for @continueWithFacebook.
+  ///
+  /// In en, this message translates to:
+  /// **'Continue with Facebook'**
+  String get continueWithFacebook;
+
+  /// No description provided for @continueWithWhatsApp.
+  ///
+  /// In en, this message translates to:
+  /// **'Continue with WhatsApp'**
+  String get continueWithWhatsApp;
+
+  /// No description provided for @whatsAppTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Sign in with WhatsApp'**
+  String get whatsAppTitle;
+
+  /// No description provided for @mobileNumber.
+  ///
+  /// In en, this message translates to:
+  /// **'Mobile number'**
+  String get mobileNumber;
+
+  /// No description provided for @whatsAppHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'With the country code. We send you a 6-digit code on WhatsApp.'**
+  String get whatsAppHelp;
+
+  /// No description provided for @sendCode.
+  ///
+  /// In en, this message translates to:
+  /// **'Send code'**
+  String get sendCode;
+
+  /// No description provided for @codeSentTo.
+  ///
+  /// In en, this message translates to:
+  /// **'We sent a code to {phone}'**
+  String codeSentTo(String phone);
+
+  /// No description provided for @sixDigitCode.
+  ///
+  /// In en, this message translates to:
+  /// **'6-digit code'**
+  String get sixDigitCode;
+
+  /// No description provided for @nameForNew.
+  ///
+  /// In en, this message translates to:
+  /// **'Your name (new customers)'**
+  String get nameForNew;
+
+  /// No description provided for @signInWithCode.
+  ///
+  /// In en, this message translates to:
+  /// **'Sign in'**
+  String get signInWithCode;
+
+  /// No description provided for @confirmCode.
+  ///
+  /// In en, this message translates to:
+  /// **'Confirm'**
+  String get confirmCode;
+
+  /// No description provided for @newCode.
+  ///
+  /// In en, this message translates to:
+  /// **'Send a new code'**
+  String get newCode;
+
+  /// No description provided for @browserWaiting.
+  ///
+  /// In en, this message translates to:
+  /// **'Finish signing in in the browser, then come back here.'**
+  String get browserWaiting;
 }
 
 class _AccountLocalizationsDelegate

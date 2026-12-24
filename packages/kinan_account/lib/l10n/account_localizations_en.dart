@@ -25,7 +25,7 @@ class AccountLocalizationsEn extends AccountLocalizations {
 
   @override
   String get removedSignIn =>
-      'Your sign-in on every device, and the link to Apple or Google';
+      'Your sign-in on every device, and the link to Apple, Google or Facebook';
 
   @override
   String get removedCards => 'Saved payment cards';
@@ -120,4 +120,47 @@ class AccountLocalizationsEn extends AccountLocalizations {
   @override
   String get failed =>
       'We couldn\'t reach Kinan. Your account may not have been deleted. Try again.';
+
+  @override
+  String get continueWithFacebook => 'Continue with Facebook';
+
+  @override
+  String get continueWithWhatsApp => 'Continue with WhatsApp';
+
+  @override
+  String get whatsAppTitle => 'Sign in with WhatsApp';
+
+  @override
+  String get mobileNumber => 'Mobile number';
+
+  @override
+  String get whatsAppHelp =>
+      'With the country code. We send you a 6-digit code on WhatsApp.';
+
+  @override
+  String get sendCode => 'Send code';
+
+  @override
+  String codeSentTo(String phone) {
+    return 'We sent a code to $phone';
+  }
+
+  @override
+  String get sixDigitCode => '6-digit code';
+
+  @override
+  String get nameForNew => 'Your name (new customers)';
+
+  @override
+  String get signInWithCode => 'Sign in';
+
+  @override
+  String get confirmCode => 'Confirm';
+
+  @override
+  String get newCode => 'Send a new code';
+
+  @override
+  String get browserWaiting =>
+      'Finish signing in in the browser, then come back here.';
 }

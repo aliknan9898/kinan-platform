@@ -5,6 +5,8 @@ import 'dart:async';
 
 import 'package:dio/dio.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_secure_storage/flutter_secure_storage.dart';
+import 'package:kinan_device/browser_sign_in.dart';
 import 'package:kinan_shop/composition.dart';
 import 'package:kinan_shop/core/config/app_config.dart';
 import 'package:kinan_shop/core/deep_link/app_link_source.dart';
@@ -112,15 +114,18 @@ class TestApp {
     PushMessaging? messaging,
     AppLinkSource? links,
     bool onboarded = true,
-  }) : adapter = FakeAdapter(handler),
+    String language = 'en',
+  }) : links = links ?? FakeLinks(),
+       adapter = FakeAdapter(handler),
        tokens = InMemoryTokenStore(session) {
+    FlutterSecureStorage.setMockInitialValues({});
     container = ProviderContainer(
       overrides: [
         pushMessagingProvider.overrideWithValue(messaging),
         devicePlatformProvider.overrideWithValue('ios'),
-        appLinkSourceProvider.overrideWithValue(links ?? FakeLinks()),
+        appLinkSourceProvider.overrideWithValue(this.links),
         appConfigProvider.overrideWithValue(config),
-        savedPreferencesProvider.overrideWithValue(SavedPreferences(language: 'en', onboarded: onboarded)),
+        savedPreferencesProvider.overrideWithValue(SavedPreferences(language: language, onboarded: onboarded)),
         preferencesStoreProvider.overrideWithValue(preferences),
         tokenStoreProvider.overrideWithValue(tokens),
         profileCacheProvider.overrideWithValue(profile),
@@ -143,6 +148,10 @@ class TestApp {
           ref.onDispose(dio.close);
           return dio;
         }),
+        openExternalProvider.overrideWithValue((url) async {
+          external.add(url);
+          return true;
+        }),
         ...compositionOverrides(),
       ],
     );
@@ -156,6 +165,11 @@ class TestApp {
   final cart = InMemoryLocalCartStore();
   final google = FakeGoogle();
   final apple = FakeApple();
+
+  final AppLinkSource links;
+
+  /// Pages opened in the phone's browser.
+  final external = <Uri>[];
   final push = FakePush();
   late final ProviderContainer container;
 

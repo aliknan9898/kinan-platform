@@ -8,6 +8,8 @@ import 'dart:async';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/misc.dart' show Override;
+import 'package:kinan_account/sign_in_options.dart';
+import 'package:kinan_device/browser_sign_in.dart';
 
 import 'core/deep_link/deep_link_providers.dart';
 import 'core/di/providers.dart';
@@ -29,6 +31,11 @@ List<Override> compositionOverrides() => [
       CallbackEraser('recentSearches', ref.read(recentSearchProvider.notifier).clear),
     ],
   ),
+  // Sign-in in the phone's browser, ended by a kinanshop://signin link.
+  customerAppProvider.overrideWithValue('shop_app'),
+  browserSignInAppProvider.overrideWithValue(const BrowserSignInApp(app: 'shop_app', scheme: 'kinanshop')),
+  signInLinksProvider.overrideWith((ref) => ref.watch(appLinkSourceProvider).links),
+  browserSignInCompleteProvider.overrideWith((ref) => ref.read(authControllerProvider).signInWithBrowserCode),
   // Tab-bar and top-bar cart badge.
   cartCountProvider.overrideWith((ref) => ref.watch(cartControllerProvider.select((c) => c.itemCount))),
 ];
@@ -51,12 +58,15 @@ Future<void Function()> startAppServices(ProviderContainer c, {bool listenToLink
     }
   });
   StreamSubscription<Uri>? links;
+  ProviderSubscription<BrowserSignInState>? browser;
   if (listenToLinks) {
+    browser = c.listen(browserSignInProvider, (_, _) {}); // from the start: the link back may be what opens the app
     links = c.read(appLinkSourceProvider).links.listen((uri) => navigator.open(parser.parseUri(uri)), onError: (Object _) {});
   }
   if (push != null) await push.start();
   return () {
     session.close();
+    browser?.close();
     unawaited(links?.cancel());
   };
 }

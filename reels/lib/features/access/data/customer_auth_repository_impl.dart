@@ -33,7 +33,7 @@ class CustomerAuthRepositoryImpl implements CustomerAuthRepository {
   );
 
   @override
-  Future<SessionUser> signInWithGoogleCode(String code, String verifier, {String? sameAs}) async => _session(
+  Future<SessionUser> signInWithBrowserCode(String code, String verifier, {String? sameAs}) async => _session(
     await raw.post<Map<String, dynamic>>(ReelsPaths.googleHandoff, data: {'code': code, 'verifier': verifier}, options: _anonymous),
     sameAs: sameAs,
   );
@@ -41,6 +41,16 @@ class CustomerAuthRepositoryImpl implements CustomerAuthRepository {
   @override
   Future<SessionUser> signInWithApple(AppleCredential credential, String lang, {String? sameAs}) async => _session(
     await raw.post<Map<String, dynamic>>(ReelsPaths.apple, data: credential.toJson(lang), options: _anonymous),
+    sameAs: sameAs,
+  );
+
+  @override
+  Future<SessionUser> signInWithPhoneCode(String phone, String code, String name, String lang, {String? sameAs}) async => _session(
+    await raw.post<Map<String, dynamic>>(
+      ReelsPaths.phoneVerify,
+      data: {'phone': phone, 'code': code, if (name.isNotEmpty) 'name': name, 'lang': lang, 'app': 'reels_app'},
+      options: _anonymous,
+    ),
     sameAs: sameAs,
   );
 

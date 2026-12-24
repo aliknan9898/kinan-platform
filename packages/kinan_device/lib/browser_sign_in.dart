@@ -14,7 +14,11 @@ import 'package:url_launcher/url_launcher.dart';
 
 import 'site_links.dart';
 
-/// "Continue with Google" for the Kinan apps, on Android and iOS: the website's Google sign-in in the phone's browser
+/// Whose page the browser opens (`/auth/<name>`). Facebook and Apple are for the customer apps, and only where the server
+/// says that they are set up.
+enum SignInProvider { google, facebook, apple }
+
+/// Sign-in in the phone's browser for the Kinan apps, on Android and iOS: the website's own sign-in
 /// (`/auth/google?app=…`), handed back by a private-scheme link with a one-time code (src/googleAuth.js). The code is
 /// useless without the PKCE verifier, which never leaves the app.
 class BrowserSignInApp {
@@ -45,7 +49,7 @@ final openExternalProvider = Provider<Future<bool> Function(Uri url)>(
 
 final pkceStoreProvider = Provider<PkceStore>((ref) => PkceStore(ref.watch(browserSignInAppProvider).app));
 
-/// PKCE (RFC 7636): the verifier stays in the Keychain / Keystore for the 10 minutes a Google sign-in may take (the
+/// PKCE (RFC 7636): the verifier stays in the Keychain / Keystore for the 10 minutes a sign-in may take (the
 /// phone may close the app while the browser is open); the server only ever sees its SHA-256. Taken once.
 class PkceStore {
   PkceStore(String app, [FlutterSecureStorage? storage])
@@ -115,12 +119,12 @@ class BrowserSignInController extends Notifier<BrowserSignInState> {
     return const BrowserSignInIdle();
   }
 
-  Future<void> start() async {
+  Future<void> start({SignInProvider provider = SignInProvider.google}) async {
     final challenge = await ref.read(pkceStoreProvider).start();
     final lang = ref.read(appLanguageProvider) == 'ar' ? 'ar' : 'en';
     final url = ref
         .read(siteOriginProvider)
-        .resolve('/auth/google')
+        .resolve('/auth/${provider.name}')
         .replace(queryParameters: {'app': ref.read(browserSignInAppProvider).app, 'lang': lang, 'challenge': challenge});
     state = const BrowserSignInWaiting();
     if (!await ref.read(openExternalProvider)(url)) state = const BrowserSignInFailed('');
@@ -137,7 +141,7 @@ class BrowserSignInController extends Notifier<BrowserSignInState> {
     }
     final verifier = await ref.read(pkceStoreProvider).take();
     if (code == null || code.isEmpty) {
-      state = const BrowserSignInIdle(); // closed on Google's page
+      state = const BrowserSignInIdle(); // closed on the provider's page
       return;
     }
     if (verifier == null) {

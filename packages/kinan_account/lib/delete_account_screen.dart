@@ -8,10 +8,14 @@ import 'package:kinan_core/core/error/api_exception.dart';
 import 'package:kinan_core/core/theme/app_theme.dart';
 import 'package:kinan_core/core/ui/kinan_ui.dart';
 import 'package:kinan_core/core/ui/widgets.dart';
+import 'package:kinan_device/browser_sign_in.dart' show SignInProvider;
 import 'package:material_ui/material_ui.dart';
 
 import 'account_deletion.dart';
 import 'l10n/account_localizations.dart';
+import 'sign_in_options.dart';
+import 'social_icons_row.dart';
+import 'whatsapp_sign_in_screen.dart';
 
 /// Delete account, inside the app (App Store 5.1.1(v), Google Play account deletion). Says what goes and what stays, what
 /// blocks it, asks for the password or a new sign-in to the SAME account, deletes, and wipes the phone. The server
@@ -20,19 +24,21 @@ class DeleteAccountScreen extends ConsumerStatefulWidget {
   const DeleteAccountScreen({
     super.key,
     required this.signInWithApple,
-    required this.startGoogle,
-    required this.googleError,
+    required this.signInWithPhoneCode,
+    required this.startBrowser,
+    required this.browserError,
     required this.errorText,
     required this.wipe,
     this.note,
   });
 
-  /// Both must refuse another account with [DifferentAccount]; Google ends with [IdentityConfirmed.confirmed].
+  /// All must refuse another account with [DifferentAccount]; the browser ends with [IdentityConfirmed.confirmed].
   final Future<void> Function(AppleCredential credential) signInWithApple;
-  final Future<void> Function() startGoogle;
+  final PhoneCodeSignIn signInWithPhoneCode;
+  final Future<void> Function({SignInProvider provider}) startBrowser;
 
   /// Why the browser sign-in failed, or null.
-  final ProviderListenable<Object?> googleError;
+  final ProviderListenable<Object?> browserError;
 
   /// The app's text for a server error.
   final String Function(BuildContext context, Object error) errorText;
@@ -94,12 +100,22 @@ class _DeleteAccountScreenState extends ConsumerState<DeleteAccountScreen> {
     messenger?.showSnackBar(SnackBar(content: Text(message)));
   }
 
-  Future<void> _google() async {
+  Future<void> _browser(SignInProvider provider) async {
     setState(() {
       _waiting = true;
       _error = null;
     });
-    await widget.startGoogle();
+    await widget.startBrowser(provider: provider);
+  }
+
+  Future<void> _whatsApp() async {
+    final confirmed = await WhatsAppSignInScreen.open(
+      context,
+      signIn: widget.signInWithPhoneCode,
+      errorText: widget.errorText,
+      confirming: true,
+    );
+    if (confirmed && mounted) await _delete();
   }
 
   String _text(AccountLocalizations t, Object error) {
@@ -120,7 +136,7 @@ class _DeleteAccountScreenState extends ConsumerState<DeleteAccountScreen> {
       ..listen(identityConfirmedProvider, (_, _) {
         if (_waiting && _understood) _delete();
       })
-      ..listen(widget.googleError, (_, error) {
+      ..listen(widget.browserError, (_, error) {
         if (!_waiting || error == null) return;
         setState(() {
           _waiting = false;
@@ -158,6 +174,7 @@ class _DeleteAccountScreenState extends ConsumerState<DeleteAccountScreen> {
   Widget _body(AccountLocalizations t, DeletionCheck c) {
     final type = KinanType.of(context);
     final refund = c.refund.minor > 0;
+    final offers = c.needsPassword ? null : ref.watch(signInOptionsProvider).value;
     final ready = c.canDelete && _understood && (!refund || _forfeit) && !_busy;
     Widget tick(String key, String label, {required bool value, required ValueChanged<bool> set}) => CheckboxListTile(
       key: Key(key),
@@ -230,6 +247,7 @@ class _DeleteAccountScreenState extends ConsumerState<DeleteAccountScreen> {
               if (mounted) await _delete();
             },
             onError: (e) => setState(() => _error = e),
+            inBrowser: offers?.apple ?? false ? () => _browser(SignInProvider.apple) : null,
           ),
           KButton(
             key: const Key('delete.google'),
@@ -237,7 +255,13 @@ class _DeleteAccountScreenState extends ConsumerState<DeleteAccountScreen> {
             variant: KButtonVariant.danger,
             block: true,
             busy: _busy,
-            onPressed: ready ? _google : null,
+            onPressed: ready ? () => _browser(SignInProvider.google) : null,
+          ),
+          SocialIconsRow(
+            padding: const EdgeInsetsDirectional.only(top: AppSpacing.md),
+            enabled: ready,
+            onFacebook: offers?.facebook ?? false ? () => _browser(SignInProvider.facebook) : null,
+            onWhatsApp: offers?.whatsApp ?? false ? _whatsApp : null,
           ),
           if (_waiting) ...[
             const SizedBox(height: AppSpacing.md),

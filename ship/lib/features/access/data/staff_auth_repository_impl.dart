@@ -34,7 +34,7 @@ class StaffAuthRepositoryImpl implements StaffAuthRepository {
   }
 
   @override
-  Future<StaffAccount> signInWithGoogleCode(String code, String verifier, {String? sameAs}) async {
+  Future<StaffAccount> signInWithBrowserCode(String code, String verifier, {String? sameAs}) async {
     final r = await raw.post<Map<String, dynamic>>(
       ShipPaths.googleHandoff,
       data: {'code': code, 'verifier': verifier},
@@ -46,6 +46,16 @@ class StaffAuthRepositoryImpl implements StaffAuthRepository {
   @override
   Future<StaffAccount> signInWithApple(AppleCredential credential, String lang, {String? sameAs}) async => _session(
     await raw.post<Map<String, dynamic>>(ShipPaths.apple, data: credential.toJson(lang), options: _anonymous),
+    sameAs: sameAs,
+  );
+
+  @override
+  Future<StaffAccount> signInWithPhoneCode(String phone, String code, String name, String lang, {String? sameAs}) async => _session(
+    await raw.post<Map<String, dynamic>>(
+      ShipPaths.phoneVerify,
+      data: {'phone': phone, 'code': code, if (name.isNotEmpty) 'name': name, 'lang': lang, 'app': 'ship'},
+      options: _anonymous,
+    ),
     sameAs: sameAs,
   );
 

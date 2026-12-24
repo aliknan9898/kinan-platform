@@ -14,12 +14,15 @@ abstract interface class AuthRepository {
   /// Creates a buyer account, then signs in (the backend's register answer carries no session).
   Future<SessionUser> register({required String email, required String password, required String name});
 
-  /// Sends a 6-digit code by SMS. Only for countries the backend enables (`PHONE_LOGIN_PREFIXES`).
+  /// Sends a 6-digit code by SMS (WhatsApp codes: `WhatsAppSignInScreen` in packages/kinan_account). Only for countries the backend enables (`PHONE_LOGIN_PREFIXES`).
   Future<void> startPhoneSignIn({required String phone, required String lang});
   Future<SessionUser> verifyPhoneCode({required String phone, required String code, String? name});
 
   Future<SessionUser> signInWithApple({required String lang});
   Future<SessionUser> signInWithGoogle({required String lang});
+
+  /// Ends a sign-in in the phone's browser (Google, Facebook or Apple).
+  Future<SessionUser> signInWithBrowserCode({required String code, required String verifier});
 
   /// Whether Sign in with Apple can be offered on this device (iOS 13+ / macOS).
   Future<bool> appleAvailable();
@@ -28,7 +31,7 @@ abstract interface class AuthRepository {
   Future<SessionUser> currentUser();
 
   /// Proves ownership of [expectedUserId] again. For [PasswordProof] this does nothing (the password is sent with the
-  /// protected request). For Apple / Google / phone it signs in again and keeps the new session ONLY if it belongs to
+  /// protected request), nor for [FreshSessionProof]. For Apple / Google / phone / the browser it signs in again and keeps the new session ONLY if it belongs to
   /// [expectedUserId]; otherwise that session is logged out and [AuthFailureKind.accountMismatch] is thrown.
   Future<void> reauthenticate(ReauthProof proof, {required String expectedUserId, required String lang});
 

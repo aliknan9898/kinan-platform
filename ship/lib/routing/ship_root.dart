@@ -37,8 +37,9 @@ void _openDeleteAccount(BuildContext context) {
     MaterialPageRoute<void>(
       builder: (context) => DeleteAccountScreen(
         signInWithApple: account.signInWithApple,
-        startGoogle: container.read(googleSignInProvider.notifier).start,
-        googleError: googleSignInProvider.select((s) => s is GoogleFailed ? s.error : null),
+        signInWithPhoneCode: account.signInWithPhoneCode,
+        startBrowser: container.read(browserSignInProvider.notifier).start,
+        browserError: browserSignInProvider.select((s) => s is BrowserFailed ? s.error : null),
         errorText: (context, e) => signInErrorText(AppLocalizations.of(context), container.read(appLanguageProvider), e),
         wipe: account.signOut,
         note: ShipLocalizations.of(context).deleteNote,
@@ -54,7 +55,7 @@ class ShipRoot extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    ref.watch(googleSignInProvider); // listens for the link back from Google from the first frame
+    ref.watch(browserSignInProvider); // listens for the link back from Google from the first frame
     if (ref.watch(staffAccountProvider).isLoading) return const Scaffold(body: LoadingView());
     final access = ref.watch(shipAccessProvider);
     return switch (access) {

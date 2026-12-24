@@ -65,13 +65,16 @@ class CustomerController extends AsyncNotifier<SessionUser?> {
     }
   }
 
-  Future<void> signInWithGoogleCode(String code, String verifier) async {
-    await _signedIn(_repo.signInWithGoogleCode(code, verifier, sameAs: await _currentId()));
+  Future<void> signInWithBrowserCode(String code, String verifier) async {
+    await _signedIn(_repo.signInWithBrowserCode(code, verifier, sameAs: await _currentId()));
     ref.read(identityConfirmedProvider.notifier).confirmed();
   }
 
   Future<void> signInWithApple(AppleCredential c) async =>
       _signedIn(_repo.signInWithApple(c, ref.read(appLanguageProvider), sameAs: await _currentId()));
+
+  Future<void> signInWithPhoneCode(String phone, String code, String name) async =>
+      _signedIn(_repo.signInWithPhoneCode(phone, code, name, ref.read(appLanguageProvider), sameAs: await _currentId()));
 
   Future<void> signOut() async {
     await _repo.signOut();

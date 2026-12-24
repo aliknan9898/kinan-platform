@@ -25,7 +25,7 @@ class AccountLocalizationsAr extends AccountLocalizations {
 
   @override
   String get removedSignIn =>
-      'تسجيل دخولك على كل الأجهزة، والربط مع Apple أو Google';
+      'تسجيل دخولك على كل الأجهزة، والربط مع Apple أو Google أو فيسبوك';
 
   @override
   String get removedCards => 'بطاقات الدفع المحفوظة';
@@ -116,4 +116,46 @@ class AccountLocalizationsAr extends AccountLocalizations {
   @override
   String get failed =>
       'تعذّر الوصول إلى Kinan. ربما لم يُحذف حسابك. حاول مجددًا.';
+
+  @override
+  String get continueWithFacebook => 'المتابعة باستخدام فيسبوك';
+
+  @override
+  String get continueWithWhatsApp => 'المتابعة باستخدام واتساب';
+
+  @override
+  String get whatsAppTitle => 'الدخول عبر واتساب';
+
+  @override
+  String get mobileNumber => 'رقم الجوال';
+
+  @override
+  String get whatsAppHelp =>
+      'مع رمز الدولة. نرسل لك رمزًا من 6 أرقام على واتساب.';
+
+  @override
+  String get sendCode => 'إرسال الرمز';
+
+  @override
+  String codeSentTo(String phone) {
+    return 'أرسلنا رمزًا إلى $phone';
+  }
+
+  @override
+  String get sixDigitCode => 'الرمز من 6 أرقام';
+
+  @override
+  String get nameForNew => 'اسمك (للعملاء الجدد)';
+
+  @override
+  String get signInWithCode => 'تسجيل الدخول';
+
+  @override
+  String get confirmCode => 'تأكيد';
+
+  @override
+  String get newCode => 'إرسال رمز جديد';
+
+  @override
+  String get browserWaiting => 'أكمل الدخول في المتصفح ثم عُد إلى هنا.';
 }

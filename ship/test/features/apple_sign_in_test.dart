@@ -69,9 +69,8 @@ void main() {
     expect(_apple, findsNothing);
   }, variant: _iOS);
 
-  testWidgets('not offered on Android', (t) async {
-    final app = await _signInScreen(t);
+  testWidgets('not offered on Android while the server has no browser sign-in for it', (t) async {
+    await _signInScreen(t);
     expect(_apple, findsNothing);
-    expect(app.adapter.to('/api/config/public'), isEmpty);
   }, variant: TargetPlatformVariant.only(TargetPlatform.android));
 }

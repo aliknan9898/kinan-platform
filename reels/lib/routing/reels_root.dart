@@ -63,8 +63,9 @@ class _ReelsRootState extends ConsumerState<ReelsRoot> {
       MaterialPageRoute<void>(
         builder: (_) => DeleteAccountScreen(
           signInWithApple: customer.signInWithApple,
-          startGoogle: ref.read(browserSignInProvider.notifier).start,
-          googleError: browserSignInProvider.select((s) => s is BrowserSignInFailed ? s.error : null),
+          signInWithPhoneCode: customer.signInWithPhoneCode,
+          startBrowser: ref.read(browserSignInProvider.notifier).start,
+          browserError: browserSignInProvider.select((s) => s is BrowserSignInFailed ? s.error : null),
           errorText: (context, e) => signInErrorText(AppLocalizations.of(context), ref.read(appLanguageProvider), e),
           wipe: customer.signOut,
         ),
@@ -80,7 +81,7 @@ class _ReelsRootState extends ConsumerState<ReelsRoot> {
 
   @override
   Widget build(BuildContext context) {
-    ref.watch(browserSignInProvider); // listens for the link back from Google from the first frame
+    ref.watch(browserSignInProvider); // listens for the link back from the browser from the first frame
     final checking = ref.watch(customerProvider.select((c) => c.isLoading));
     if (checking) return const ReelsLoading();
     return FeedScreen(

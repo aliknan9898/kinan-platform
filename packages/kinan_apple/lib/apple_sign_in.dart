@@ -80,7 +80,7 @@ final appleSignInProvider = Provider<AppleSignIn>((ref) => const SystemAppleSign
 /// This app's bundle id, as registered at Apple.
 final appleBundleIdProvider = Provider<String>((ref) => throw StateError('Override appleBundleIdProvider'));
 
-/// Offered on iOS only (the plugin says yes on Android too, where it needs a web page Kinan does not have), and only
+/// The system sheet is offered on iOS only (the plugin says yes on Android too; there [AppleSignInButton.inBrowser] is used), and only
 /// once the server accepts this app (`apple_apps` in `/api/config/public`): never a button that can only fail.
 final appleOfferedProvider = FutureProvider.autoDispose<bool>((ref) async {
   if (defaultTargetPlatform != TargetPlatform.iOS) return false;
@@ -104,6 +104,7 @@ class AppleSignInButton extends ConsumerStatefulWidget {
     required this.onError,
     this.padding = EdgeInsets.zero,
     this.enabled = true,
+    this.inBrowser,
   });
 
   final String label;
@@ -117,6 +118,10 @@ class AppleSignInButton extends ConsumerStatefulWidget {
   final EdgeInsetsGeometry padding;
   final bool enabled;
 
+  /// Android: opens Apple's page in the browser, where the server offers it; the sign-in ends with the link back. Null: not
+  /// offered. Never used on iOS, which has the system sheet.
+  final Future<void> Function()? inBrowser;
+
   @override
   ConsumerState<AppleSignInButton> createState() => _AppleSignInButtonState();
 }
@@ -124,10 +129,13 @@ class AppleSignInButton extends ConsumerStatefulWidget {
 class _AppleSignInButtonState extends ConsumerState<AppleSignInButton> {
   bool _busy = false;
 
+  Future<void> Function()? get _browser => defaultTargetPlatform == TargetPlatform.iOS ? null : widget.inBrowser;
+
   Future<void> _start() async {
     setState(() => _busy = true);
     widget.onError(null);
     try {
+      if (_browser case final open?) return await open();
       final credential = await ref.read(appleSignInProvider).request();
       if (credential != null) await widget.signIn(credential);
     } catch (e) {
@@ -139,7 +147,7 @@ class _AppleSignInButtonState extends ConsumerState<AppleSignInButton> {
 
   @override
   Widget build(BuildContext context) {
-    if (ref.watch(appleOfferedProvider).value != true) return const SizedBox.shrink();
+    if (_browser == null && ref.watch(appleOfferedProvider).value != true) return const SizedBox.shrink();
     return Padding(
       padding: widget.padding,
       child: KButton(
