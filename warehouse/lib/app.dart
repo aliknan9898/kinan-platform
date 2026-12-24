@@ -4,6 +4,8 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart' show DateFormat;
 import 'package:kinan_core/core/di/providers.dart';
+import 'package:kinan_core/core/launch/kinan_launch.dart';
+import 'package:kinan_core/core/launch/launch_motion.dart';
 import 'package:kinan_core/core/preferences/app_preferences.dart';
 import 'package:kinan_core/l10n/app_localizations.dart';
 import 'package:material_ui/material_ui.dart';
@@ -34,6 +36,21 @@ class WarehouseApp extends ConsumerWidget {
       localizationsDelegates: const [...WarehouseLocalizations.localizationsDelegates, AppLocalizations.delegate],
       supportedLocales: WarehouseLocalizations.supportedLocales,
       home: const WarehouseRoot(),
+      builder: (context, child) {
+        final t = AppLocalizations.of(context);
+        return Stack(
+          children: [
+            ?child,
+            if (ref.watch(launchMotionProvider) != LaunchMotion.none)
+              Positioned.fill(
+                child: KinanLaunch(
+                  brand: LaunchBrand.warehouse,
+                  texts: (morning: t.launchGoodMorning, afternoon: t.launchGoodAfternoon, evening: t.launchGoodEvening, wait: t.launchWait),
+                ),
+              ),
+          ],
+        );
+      },
     );
     if (config.isProd) return app;
     return Directionality(

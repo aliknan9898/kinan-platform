@@ -4,6 +4,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:kinan_core/core/config/app_config.dart';
 import 'package:kinan_core/core/di/providers.dart';
+import 'package:kinan_core/core/launch/launch_motion.dart';
 import 'package:kinan_core/core/preferences/app_preferences.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -44,6 +45,7 @@ Future<void> main() async {
   // Theme and language chosen earlier, read before the first frame (no flash of the wrong theme or direction).
   final preferences = SharedPreferencesStore();
   final saved = await SavedPreferences.load(preferences);
+  final motion = await LaunchMotion.next(preferences, DateTime.now());
   final container = ProviderContainer(
     overrides: [
       appConfigProvider.overrideWithValue(config),
@@ -51,6 +53,7 @@ Future<void> main() async {
       profileCacheProvider.overrideWithValue(SecureProfileCache()),
       preferencesStoreProvider.overrideWithValue(preferences),
       savedPreferencesProvider.overrideWithValue(saved),
+      launchMotionProvider.overrideWithValue(motion),
       ...adminOverrides,
     ],
   );

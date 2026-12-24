@@ -148,6 +148,30 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Back to my sections'**
   String get noAccessBack;
+
+  /// No description provided for @launchGoodMorning.
+  ///
+  /// In en, this message translates to:
+  /// **'Good morning'**
+  String get launchGoodMorning;
+
+  /// No description provided for @launchGoodAfternoon.
+  ///
+  /// In en, this message translates to:
+  /// **'Good afternoon'**
+  String get launchGoodAfternoon;
+
+  /// No description provided for @launchGoodEvening.
+  ///
+  /// In en, this message translates to:
+  /// **'Good evening'**
+  String get launchGoodEvening;
+
+  /// No description provided for @launchWait.
+  ///
+  /// In en, this message translates to:
+  /// **'One moment, getting ready'**
+  String get launchWait;
 }
 
 class _AppLocalizationsDelegate

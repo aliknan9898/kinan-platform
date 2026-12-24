@@ -37,4 +37,16 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get noAccessBack => 'Back to my sections';
+
+  @override
+  String get launchGoodMorning => 'Good morning';
+
+  @override
+  String get launchGoodAfternoon => 'Good afternoon';
+
+  @override
+  String get launchGoodEvening => 'Good evening';
+
+  @override
+  String get launchWait => 'One moment, getting ready';
 }
