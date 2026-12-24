@@ -4,7 +4,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:kinan_core/core/launch/launch_motion.dart';
-import 'package:kinan_core/core/session/session_controller.dart';
+import 'package:kinan_core/core/storage/token_store.dart';
 import 'package:kinan_admin/app.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -20,10 +20,7 @@ void main() {
     await tester.pumpWidget(
       UncontrolledProviderScope(
         container: app.container,
-        child: ProviderScope(
-          overrides: [launchMotionProvider.overrideWithValue(motion)],
-          child: const AdminApp(),
-        ),
+        child: ProviderScope(overrides: [launchMotionProvider.overrideWithValue(motion)], child: const AdminApp()),
       ),
     );
   }

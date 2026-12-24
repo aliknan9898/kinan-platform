@@ -19,10 +19,7 @@ void main() {
     await tester.pumpWidget(
       UncontrolledProviderScope(
         container: app.container,
-        child: ProviderScope(
-          overrides: [launchMotionProvider.overrideWithValue(motion)],
-          child: const WarehouseApp(),
-        ),
+        child: ProviderScope(overrides: [launchMotionProvider.overrideWithValue(motion)], child: const WarehouseApp()),
       ),
     );
   }

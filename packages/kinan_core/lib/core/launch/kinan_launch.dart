@@ -264,12 +264,7 @@ class _KinanLaunchState extends ConsumerState<KinanLaunch> with SingleTickerProv
                             top: p.at.dy - 46,
                             child: Transform.rotate(
                               angle: p.angle,
-                              child: Image.asset(
-                                picture,
-                                width: 92,
-                                height: 92,
-                                errorBuilder: (_, _, _) => const SizedBox.shrink(),
-                              ),
+                              child: Image.asset(picture, width: 92, height: 92, errorBuilder: (_, _, _) => const SizedBox.shrink()),
                             ),
                           ),
                     Positioned.fill(child: CustomPaint(painter: _LaunchPainter(f))),
@@ -374,7 +369,8 @@ class LaunchFrame {
   double get name => _out(phase(_floodAt + .2, _floodAt + .53));
   double get greeting => _out(phase(_floodAt + .34, _floodAt + .66));
 
-  Offset centre(Offset middle) => revealing ? Offset.lerp(middle, target!.center, _flight)! - Offset(0, math.sin(_flight * math.pi) * 26) : middle;
+  Offset centre(Offset middle) =>
+      revealing ? Offset.lerp(middle, target!.center, _flight)! - Offset(0, math.sin(_flight * math.pi) * 26) : middle;
 
   /// The colour field is a circle: it grows out of the bag and closes into the top-bar logo.
   Offset fieldCentre(Offset middle) => revealing ? Offset.lerp(middle, target!.center, _flight)! : middle;
