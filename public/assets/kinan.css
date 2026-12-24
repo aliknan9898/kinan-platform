@@ -284,6 +284,9 @@ body.has-tabbar .sitefoot { padding-bottom: 12px; }
 /* Continue with Google */
 .btn.gbtn { background: #fff; color: #1f1f1f; border: 1px solid #dadce0; gap: 10px; font-weight: 600; text-decoration: none; }
 .btn.gbtn:hover { background: #f8f9fa; }
+.socrow { display: flex; justify-content: center; gap: 16px; }
+.socbtn { display: inline-flex; align-items: center; justify-content: center; width: 48px; height: 48px; padding: 0; border-radius: 50%; border: 1px solid #dadce0; background: #fff; cursor: pointer; }
+.socbtn:hover { background: #f8f9fa; }
 .ordiv { display: flex; align-items: center; gap: 10px; color: var(--muted); font-size: 13px; }
 .ordiv::before, .ordiv::after { content: ""; flex: 1; height: 1px; background: var(--line); }
 

@@ -107,15 +107,20 @@ const K = (() => {
   };
 
   const G_LOGO = '<svg viewBox="0 0 48 48" width="18" height="18" aria-hidden="true"><path fill="#EA4335" d="M24 9.5c3.5 0 6.6 1.2 9.1 3.6l6.8-6.8C35.8 2.4 30.3 0 24 0 14.6 0 6.6 5.4 2.7 13.3l7.9 6.1C12.5 13.6 17.8 9.5 24 9.5z"/><path fill="#4285F4" d="M46.1 24.6c0-1.6-.1-3.1-.4-4.6H24v9h12.4c-.5 2.9-2.2 5.3-4.6 6.9l7.4 5.7c4.3-4 6.9-9.9 6.9-17z"/><path fill="#FBBC05" d="M10.6 28.6c-.5-1.4-.8-3-.8-4.6s.3-3.2.8-4.6l-7.9-6.1C1 16.6 0 20.2 0 24s1 7.4 2.7 10.7l7.9-6.1z"/><path fill="#34A853" d="M24 48c6.5 0 11.9-2.1 15.9-5.8l-7.4-5.7c-2.1 1.4-4.8 2.2-8.5 2.2-6.2 0-11.5-4.1-13.4-9.8l-7.9 6.1C6.6 42.6 14.6 48 24 48z"/></svg>';
-  /** "Continue with Google" button + divider, or '' when Google sign-in isn't configured. */
   const F_LOGO = '<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><circle cx="12" cy="12" r="12" fill="#1877F2"/><path fill="#fff" d="M13.4 19.5v-6h2l.3-2.4h-2.3V9.6c0-.7.2-1.2 1.2-1.2h1.2V6.3c-.2 0-1-.1-1.8-.1-1.8 0-3 1.1-3 3.1v1.8h-2v2.4h2v6h2.4z"/></svg>';
-  /** "Continue with Google / Facebook" buttons + divider, or '' when neither is set up. Admin: Google only. */
+  const A_LOGO = '<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path fill="currentColor" d="M17.05 12.54c-.03-2.7 2.2-4 2.3-4.06-1.25-1.83-3.2-2.08-3.9-2.11-1.66-.17-3.24.98-4.08.98-.84 0-2.14-.96-3.52-.93-1.81.03-3.48 1.05-4.41 2.67-1.88 3.26-.48 8.1 1.35 10.75.9 1.3 1.97 2.75 3.37 2.7 1.35-.05 1.86-.87 3.5-.87 1.63 0 2.1.87 3.52.84 1.46-.02 2.38-1.32 3.27-2.62 1.03-1.51 1.46-2.97 1.48-3.04-.03-.02-2.85-1.1-2.88-4.31zM14.37 4.6c.74-.9 1.24-2.15 1.1-3.4-1.07.05-2.36.71-3.13 1.61-.68.8-1.29 2.07-1.13 3.29 1.2.09 2.41-.61 3.16-1.5z"/></svg>';
+  const W_LOGO = '<svg viewBox="0 0 24 24" width="26" height="26" aria-hidden="true"><path fill="#25D366" d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2zm0 18.2a8.2 8.2 0 0 1-4.2-1.2l-.3-.2-3 .8.8-2.9-.2-.3A8.2 8.2 0 1 1 12 20.2zm4.5-6.1c-.2-.1-1.5-.7-1.7-.8-.2-.1-.4-.1-.6.1l-.8 1c-.1.2-.3.2-.5.1a6.7 6.7 0 0 1-3.3-2.9c-.2-.4.2-.4.7-1.3.1-.2 0-.3 0-.4l-.8-1.8c-.2-.5-.4-.4-.6-.4h-.5a1 1 0 0 0-.7.3 3 3 0 0 0-.9 2.2 5.2 5.2 0 0 0 1.1 2.7 11.8 11.8 0 0 0 4.5 4c1.7.7 2.3.8 3.2.6.5-.1 1.5-.6 1.7-1.2.2-.6.2-1.1.2-1.2-.1-.1-.3-.2-.5-.3z"/></svg>';
+  /** The sign-in choices that are set up: Google and Apple as buttons, Facebook and WhatsApp as small icons under them, then
+   *  the divider; '' when there are none. Admin: Google only. Apple and WhatsApp: customers only. The page handles [data-wa]. */
   function googleButton(cfg, app, next = '') {
     if (!cfg) return '';
     const q = `app=${app}${next ? `&next=${encodeURIComponent(next)}` : ''}${window.KinanLang ? `&lang=${window.KinanLang.lang}` : ''}`;
     const g = cfg.google_signin ? `<a class="btn gbtn block" href="${esc(`/auth/google?${q}`)}">${G_LOGO}<span>Continue with Google</span></a>` : '';
-    const f = cfg.facebook_signin && app !== 'admin' ? `<a class="btn gbtn block" href="${esc(`/auth/facebook?${q}`)}">${F_LOGO}<span>Continue with Facebook</span></a>` : '';
-    return g || f ? `${g}${f}<div class="ordiv"><span>or with email</span></div>` : '';
+    const a = cfg.apple_web && app === 'shop' ? `<a class="btn gbtn block" href="${esc(`/auth/apple?${q}`)}">${A_LOGO}<span>Continue with Apple</span></a>` : '';
+    const f = cfg.facebook_signin && app !== 'admin' ? `<a class="socbtn" href="${esc(`/auth/facebook?${q}`)}" aria-label="Continue with Facebook" title="Continue with Facebook">${F_LOGO.replace(/"18"/g, '"26"')}</a>` : '';
+    const w = cfg.whatsapp_signin && app === 'shop' ? `<button type="button" class="socbtn" data-wa aria-label="Continue with WhatsApp" title="Continue with WhatsApp">${W_LOGO}</button>` : '';
+    const icons = f || w ? `<div class="socrow">${f}${w}</div>` : '';
+    return g || a || icons ? `${g}${a}${icons}<div class="ordiv"><span>or with email</span></div>` : '';
   }
   /**
    * One Kinan account for every app: when the person is already signed in to the other app in this browser, offer to

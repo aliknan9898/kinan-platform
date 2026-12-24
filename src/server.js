@@ -23,6 +23,7 @@ const reports = require('./services/reports');
 const couriers = require('./services/couriers');
 const google = require('./googleAuth');
 const facebook = require('./facebookAuth');
+const appleWeb = require('./appleAuth');
 const phoneAuth = require('./phoneAuth');
 const aliexpress = require('./services/aliexpress');
 const cjs = require('./services/cj');
@@ -406,11 +407,11 @@ const setSession = (res, token, role) => {
   const secure = config.publicBaseUrl.startsWith('https') ? '; Secure' : '';
   res.setHeader('Set-Cookie', `${auth.cookieName(role)}=${encodeURIComponent(token)}; HttpOnly; SameSite=Lax; Path=/; Max-Age=${30 * 86400}${secure}`);
 };
-// Sign in with a phone number (SMS code) — Kinan Shop customers
-r('POST', '/api/auth/phone/start', null, async ({ req }) => { throttle(clientIp(req)); const b = await readJson(req); return phoneAuth.start({ phone: b.phone, lang: b.lang || reqLang(req) }); });
+// Sign in with a phone number (code by SMS or WhatsApp) — customers
+r('POST', '/api/auth/phone/start', null, async ({ req }) => { throttle(clientIp(req)); const b = await readJson(req); return phoneAuth.start({ phone: b.phone, channel: b.channel, lang: b.lang || reqLang(req) }); });
 r('POST', '/api/auth/phone/verify', null, async ({ req, res }) => {
   throttle(clientIp(req)); const b = await readJson(req);
-  let out; try { out = await phoneAuth.verify({ phone: b.phone, code: b.code, name: b.name, lang: b.lang || reqLang(req) }); } catch (e) { if (e.status === 400) recordFailure(clientIp(req)); throw e; }
+  let out; try { out = await phoneAuth.verify({ phone: b.phone, code: b.code, name: b.name, app: b.app, lang: b.lang || reqLang(req) }); } catch (e) { if (e.status === 400) recordFailure(clientIp(req)); throw e; }
   setSession(res, out.token, 'buyer');
   if (out.created) { try { require('./push').telegram(`👤 New customer signed up with a phone number (${String(out.user.phone).slice(0, 4)}…)`); } catch { /* optional */ } }
   return { token: out.token, user: auth.publicUser(out.user), created: out.created }; // token: for the apps (Bearer); the site uses the cookie
@@ -424,7 +425,7 @@ r('POST', '/api/auth/apple', null, async ({ req }) => {
   throttle(clientIp(req)); const b = await readJson(req);
   try { return await require('./nativeAuth').apple({ identity_token: b.identity_token, nonce: b.nonce, name: b.name, authorization_code: b.authorization_code, lang: b.lang || reqLang(req) }); } catch (e) { if ([400, 401].includes(e.status)) recordFailure(clientIp(req)); throw e; }
 });
-// Kinan Ship and Seller apps: finish "Continue with Google" (see src/googleAuth.js). Bearer token only, no cookie.
+// The apps: finish a sign-in in the browser (Google, Facebook or Apple; see src/googleAuth.js). Bearer token only, no cookie.
 r('POST', '/api/auth/google/handoff', null, async ({ req }) => {
   throttle(clientIp(req));
   const b = await readJson(req);
@@ -712,7 +713,7 @@ r('POST', '/api/shipping/quote', null, async ({ req }) => {
   if (process.env.SFC_RATES_ENABLED === 'true') throttleLight(req);
   return shippingQuote(await readJson(req));
 });
-r('GET', '/api/config/public', null, async () => ({ mobile_home: mobileHome.get(), app_giftcards_purchase: process.env.APP_GIFTCARDS_PURCHASE !== '0', payments_paused: process.env.PAYMENTS_PAUSED === '1' || appControl.get().checkout === false, signups_paused: appControl.get().signups === false, currency: config.currency, shipping_flat: config.shippingFlat, payments: stripe.demoMode() ? 'demo' : 'stripe', stripe_publishable_key: config.stripePublishableKey || null, cny_rate: config.cnyRate, google_signin: google.enabled(), google_native: require('./nativeAuth').googleEnabled(), apple_signin: require('./nativeAuth').appleEnabled(), apple_apps: require('./nativeAuth').appleApps(), facebook_signin: facebook.enabled(), phone_signin: phoneAuth.enabled(), signup_email_code: require('./emailCode').enabled(), aliexpress: { import: aliexpress.apiReady(), delivery_days: config.aliexpress.deliveryDays }, cj: require('./cj/client').enabled(), banggood: require('./banggood/client').enabled(), taobao_kinan: sellerAuth.platformConnected(), ai: require('./services/ai').enabled(), deals: require('./services/deals').publicDeals(), campaign: require('./services/campaigns').publicInfo(), ebay_icon: (() => { const d = db.settings.get('ebay_icon'); return d ? `/brand/ebay-icon?v=${d.at}` : null; })(), free_shipping_over: require('./cj/client').enabled() ? Number(cjs.prefs().free_ship_over) || 0 : 0, points: { per_unit: require('./services/points').PER_UNIT(), value: require('./services/points').VALUE() }, collections: [...require('./services/seasonal').publicInfo(), ...require('./services/sourcing').publicDepartments()], countries: require('./countries').publicMarkets().sort((a, b) => a[1].localeCompare(b[1], 'en')), categories: shipping.CATEGORIES.map(([id, en, ar]) => ({ id, en, ar })), packaging: orders.PACKAGING, storage_days: orders.STORAGE_DAYS, fx: fx.publicRates(), currency_by_country: Object.fromEntries(COUNTRIES.map(([c]) => [c, fx.currencyFor(c)]).filter(([, v]) => v !== 'USD')), analytics: seo.analytics(), whatsapp: String(process.env.WHATSAPP_NUMBER || '').replace(/\D/g, '') || null, app_links: Object.fromEntries(Object.entries({ shop_android: process.env.SHOP_ANDROID_URL, shop_ios: process.env.SHOP_IOS_URL, seller_android: process.env.SELLER_ANDROID_URL, seller_ios: process.env.SELLER_IOS_URL, ship_android: process.env.SHIP_ANDROID_URL, ship_ios: process.env.SHIP_IOS_URL }).filter(([, v]) => /^https:\/\//.test(v || ''))), brand: 'Kinan', operator: { name: config.operator.name, email: config.operator.email || null, company_number: config.operator.companyNumber || null, registered_in: config.operator.registeredIn || null, address: config.operator.address || null } }));
+r('GET', '/api/config/public', null, async () => ({ mobile_home: mobileHome.get(), app_giftcards_purchase: process.env.APP_GIFTCARDS_PURCHASE !== '0', payments_paused: process.env.PAYMENTS_PAUSED === '1' || appControl.get().checkout === false, signups_paused: appControl.get().signups === false, currency: config.currency, shipping_flat: config.shippingFlat, payments: stripe.demoMode() ? 'demo' : 'stripe', stripe_publishable_key: config.stripePublishableKey || null, cny_rate: config.cnyRate, google_signin: google.enabled(), google_native: require('./nativeAuth').googleEnabled(), apple_signin: require('./nativeAuth').appleEnabled(), apple_apps: require('./nativeAuth').appleApps(), facebook_signin: facebook.enabled(), apple_web: appleWeb.enabled(), phone_signin: phoneAuth.enabled(), whatsapp_signin: phoneAuth.whatsappEnabled(), app_signin: { google: google.enabled() ? google.CUSTOMER_APPS : [], facebook: facebook.enabled() ? google.CUSTOMER_APPS : [], apple: appleWeb.enabled() ? google.CUSTOMER_APPS : [] }, signup_email_code: require('./emailCode').enabled(), aliexpress: { import: aliexpress.apiReady(), delivery_days: config.aliexpress.deliveryDays }, cj: require('./cj/client').enabled(), banggood: require('./banggood/client').enabled(), taobao_kinan: sellerAuth.platformConnected(), ai: require('./services/ai').enabled(), deals: require('./services/deals').publicDeals(), campaign: require('./services/campaigns').publicInfo(), ebay_icon: (() => { const d = db.settings.get('ebay_icon'); return d ? `/brand/ebay-icon?v=${d.at}` : null; })(), free_shipping_over: require('./cj/client').enabled() ? Number(cjs.prefs().free_ship_over) || 0 : 0, points: { per_unit: require('./services/points').PER_UNIT(), value: require('./services/points').VALUE() }, collections: [...require('./services/seasonal').publicInfo(), ...require('./services/sourcing').publicDepartments()], countries: require('./countries').publicMarkets().sort((a, b) => a[1].localeCompare(b[1], 'en')), categories: shipping.CATEGORIES.map(([id, en, ar]) => ({ id, en, ar })), packaging: orders.PACKAGING, storage_days: orders.STORAGE_DAYS, fx: fx.publicRates(), currency_by_country: Object.fromEntries(COUNTRIES.map(([c]) => [c, fx.currencyFor(c)]).filter(([, v]) => v !== 'USD')), analytics: seo.analytics(), whatsapp: String(process.env.WHATSAPP_NUMBER || '').replace(/\D/g, '') || null, app_links: Object.fromEntries(Object.entries({ shop_android: process.env.SHOP_ANDROID_URL, shop_ios: process.env.SHOP_IOS_URL, seller_android: process.env.SELLER_ANDROID_URL, seller_ios: process.env.SELLER_IOS_URL, ship_android: process.env.SHIP_ANDROID_URL, ship_ios: process.env.SHIP_IOS_URL }).filter(([, v]) => /^https:\/\//.test(v || ''))), brand: 'Kinan', operator: { name: config.operator.name, email: config.operator.email || null, company_number: config.operator.companyNumber || null, registered_in: config.operator.registeredIn || null, address: config.operator.address || null } }));
 
 // Buyer
 const weeklyCatalogue = require('./services/weeklyCatalogue');
@@ -2260,9 +2261,9 @@ const server = http.createServer(async (req, res) => {
       return send(res, out.status, out.body);
     }
     if (p === '/auth/facebook' && req.method === 'GET') {
-      const app = url.searchParams.get('app') === 'seller' ? 'seller' : 'shop';
-      try { res.writeHead(302, { Location: facebook.authorizeUrl(app, url.searchParams.get('next'), url.searchParams.get('lang') || reqLang(req)), 'Cache-Control': 'no-store' }); }
-      catch (e) { res.writeHead(302, { Location: `${app === 'shop' ? '/' : '/seller'}?login_error=${encodeURIComponent(e.message)}` }); }
+      const app = facebook.knownApp(url.searchParams.get('app')) ? url.searchParams.get('app') : 'shop';
+      try { res.writeHead(302, { Location: facebook.authorizeUrl(app, url.searchParams.get('next'), url.searchParams.get('lang') || reqLang(req), url.searchParams.get('challenge')), 'Cache-Control': 'no-store' }); }
+      catch (e) { res.writeHead(302, { Location: `${facebook.homeFor(app)}?login_error=${encodeURIComponent(e.message)}` }); }
       return res.end();
     }
     if (p === '/auth/facebook/callback' && req.method === 'GET') {
@@ -2283,6 +2284,26 @@ const server = http.createServer(async (req, res) => {
         const body = new URLSearchParams((await readRaw(req)).toString('utf8'));
         return send(res, 200, facebook.deletionRequest(body.get('signed_request')));
       } catch (e) { return send(res, e.status || 400, { error: e.message }); }
+    }
+    if (p === '/auth/apple' && req.method === 'GET') {
+      const app = appleWeb.knownApp(url.searchParams.get('app')) ? url.searchParams.get('app') : 'shop';
+      try { res.writeHead(302, { Location: appleWeb.authorizeUrl(app, url.searchParams.get('next'), url.searchParams.get('lang') || reqLang(req), url.searchParams.get('challenge')), 'Cache-Control': 'no-store' }); }
+      catch (e) { res.writeHead(302, { Location: `${appleWeb.homeFor(app)}?login_error=${encodeURIComponent(e.message)}` }); }
+      return res.end();
+    }
+    if (p === '/auth/apple/callback' && req.method === 'POST') { // Apple answers with a form POST; 303 → the next page is a GET
+      throttle(clientIp(req));
+      try {
+        const f = new URLSearchParams((await readRaw(req)).toString('utf8'));
+        const out = await appleWeb.callback({ code: f.get('code'), state: f.get('state'), error: f.get('error'), user: f.get('user') });
+        if (out.token) setSession(res, out.token, out.role);
+        res.writeHead(303, { Location: out.redirect, 'Cache-Control': 'no-store' });
+      } catch (e) {
+        recordFailure(clientIp(req));
+        if ((e.status || 500) >= 500) console.error('[apple]', e.message);
+        res.writeHead(303, { Location: `${e.home || '/'}?login_error=${encodeURIComponent(e.message)}` });
+      }
+      return res.end();
     }
     if (p === '/auth/google' && req.method === 'GET') {
       const app = google.knownApp(url.searchParams.get('app')) ? url.searchParams.get('app') : 'shop';

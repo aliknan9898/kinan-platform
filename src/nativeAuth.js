@@ -32,7 +32,8 @@ const list = (v) => String(v || '').split(',').map((x) => x.trim()).filter(Boole
 const appleApps = () => list(process.env.APPLE_BUNDLE_ID);
 const appleAudiences = () => [...appleApps(), ...list(process.env.APPLE_SERVICE_ID)];
 const appleEnabled = () => appleApps().length > 0;
-const appleRevokeReady = () => Boolean(appleEnabled() && process.env.APPLE_TEAM_ID && process.env.APPLE_KEY_ID && process.env.APPLE_PRIVATE_KEY);
+/** The team's Sign in with Apple key is set: needed for the browser flow (src/appleAuth.js) and for revoking on deletion. */
+const appleKeyReady = () => Boolean(process.env.APPLE_TEAM_ID && process.env.APPLE_KEY_ID && process.env.APPLE_PRIVATE_KEY);
 
 // ---------- JWT checks ----------
 const jwksCache = new Map(); // url → { at, keys }
@@ -90,6 +91,15 @@ async function apple({ identity_token, nonce, name, authorization_code, lang } =
   const want = crypto.createHash('sha256').update(String(nonce)).digest('hex');
   if (c.nonce !== want && c.nonce !== String(nonce)) throw httpError(401, 'Sign in with Apple could not be verified');
   const client = [c.aud].flat().find((a) => appleAudiences().includes(a)); // the app that asked, as signed by Apple
+  const u = appleAccount(c, { name, lang, terms: client !== SHIP_APP }); // Ship shows no shop terms at sign-in (as with Google)
+  if (authorization_code && appleKeyReady()) {
+    try { keepAppleToken(u, client, (await appleTokens(String(authorization_code), client)).refresh_token); } catch (e) { console.warn('[apple] code exchange:', e.message); }
+  }
+  return session(u, lang);
+}
+
+/** Find or create the customer of a verified Apple identity (its token's claims). */
+function appleAccount(c, { name, lang, terms }) {
   const email = c.email && verified(c.email_verified ?? true) ? String(c.email).toLowerCase() : null;
   let u = db.users.find((x) => x.apple_sub === c.sub);
   if (u && u.role !== 'buyer') throw httpError(403, 'This Apple ID is linked to a staff account');
@@ -101,17 +111,18 @@ async function apple({ identity_token, nonce, name, authorization_code, lang } =
     if (u) { require('./auth').secureFirstLink(u); u = db.users.update(u.id, { apple_sub: c.sub }); }
   }
   if (!u) {
-    // Apple sends the name only the first time, to the app (not in the token)
+    // Apple sends the name only the first time, beside the token (not in it)
     const nm = String(name || '').trim().slice(0, 80) || (email && !/privaterelay\.appleid\.com$/i.test(email) ? email.split('@')[0] : 'Kinan customer');
-    u = db.users.insert({ email, name: nm, role: 'buyer', status: 'active', pass: null, apple_sub: c.sub, apple_relay: Boolean(email && /privaterelay\.appleid\.com$/i.test(email)), lang: LANGS.includes(lang) ? lang : null, ...(client === SHIP_APP ? {} : { terms: require('./services/identity').consent('apple') }) }); // Ship shows no shop terms at sign-in (as with Google)
+    u = db.users.insert({ email, name: nm, role: 'buyer', status: 'active', pass: null, apple_sub: c.sub, apple_relay: Boolean(email && /privaterelay\.appleid\.com$/i.test(email)), lang: LANGS.includes(lang) ? lang : null, ...(terms ? { terms: require('./services/identity').consent('apple') } : {}) });
     if (email) require('./services/identity').joined(u).catch((e) => console.error('[identity]', e.message));
   }
-  // Keep Apple's refresh token so the authorisation can be revoked when the customer deletes the account. A token works
-  // only for the app that got it: the first app's is in apple_refresh_token, the others' in apple_refresh_tokens by app
-  if (authorization_code && appleRevokeReady()) {
-    try { const rt = await appleRefreshToken(String(authorization_code), client); if (rt) u = db.users.update(u.id, client === appleApps()[0] ? { apple_refresh_token: rt } : { apple_refresh_tokens: { ...u.apple_refresh_tokens, [client]: rt } }); } catch (e) { console.warn('[apple] code exchange:', e.message); }
-  }
-  return session(u, lang);
+  return u;
+}
+/** Keep Apple's refresh token so the authorisation can be revoked when the customer deletes the account. A token works only
+ *  for the client that got it: the first app's is in apple_refresh_token, the others' in apple_refresh_tokens by client id. */
+function keepAppleToken(u, client, token) {
+  if (!token) return;
+  db.users.update(u.id, client === appleApps()[0] ? { apple_refresh_token: token } : { apple_refresh_tokens: { ...u.apple_refresh_tokens, [client]: token } });
 }
 
 function session(u, lang) {
@@ -128,19 +139,20 @@ function appleClientSecret(client, now = Date.now()) {
   const sig = crypto.sign('sha256', Buffer.from(`${head}.${body}`), { key, dsaEncoding: 'ieee-p1363' });
   return `${head}.${body}.${sig.toString('base64url')}`;
 }
-async function appleRefreshToken(code, client) {
+/** Trade an authorisation code for Apple's tokens. `redirect_uri` only for a code from the browser flow. */
+async function appleTokens(code, client, redirectUri) {
   const r = await fetch(`${APPLE_ISS}/auth/token`, {
     method: 'POST', signal: AbortSignal.timeout(10000), headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
-    body: new URLSearchParams({ grant_type: 'authorization_code', code, client_id: client, client_secret: appleClientSecret(client) })
+    body: new URLSearchParams({ grant_type: 'authorization_code', code, client_id: client, client_secret: appleClientSecret(client), ...(redirectUri ? { redirect_uri: redirectUri } : {}) })
   });
   const j = await r.json().catch(() => ({}));
   if (!r.ok) throw new Error(j.error || `HTTP ${r.status}`);
-  return j.refresh_token || null;
+  return j;
 }
 /** Account deletion: revoke the Apple authorisation of every app the customer used (best effort). True when all were. */
 async function appleRevoke(user) {
   const u = db.users.get(user.id) || user;
-  if (!appleRevokeReady()) return false;
+  if (!appleKeyReady()) return false;
   const tokens = Object.entries(u.apple_refresh_tokens || {});
   if (u.apple_refresh_token) tokens.unshift([appleApps()[0], u.apple_refresh_token]);
   const done = await Promise.allSettled(tokens.map(([client, token]) => revokeOne(client, token)));
@@ -155,4 +167,4 @@ async function revokeOne(client, token) {
   return r.ok;
 }
 
-module.exports = { google, apple, appleRevoke, googleEnabled, appleEnabled, appleApps, verifyJwt, _jwksCache: jwksCache };
+module.exports = { google, apple, appleAccount, keepAppleToken, appleTokens, appleKeyReady, APPLE_ISS, APPLE_JWKS, appleRevoke, googleEnabled, appleEnabled, appleApps, verifyJwt, _jwksCache: jwksCache };

@@ -1520,13 +1520,13 @@ function walletPage(...args) { return lazyRoute('account').then((m) => m.walletP
 const REQ = { new: ['Waiting for Kinan’s price', 'warn'], quoted: ['Price ready', 'ok'], listed: ['Now in the shop', 'ok'], declined: ['Not available', 'bad'], accepted: ['Added to your cart', 'ok'] };
 function requestPage(...args) { return lazyRoute('request').then((m) => m.requestPage(...args)); } // route-request.js
 
-// Sign in with a phone number: number → SMS code → signed in (a new number creates the account)
+// Sign in with a phone number: number → code by SMS or WhatsApp (st.wa) → signed in (a new number creates the account)
 function phoneSignin(next, step = 'num', st = {}) {
   const t = (x) => KinanLang.t(x);
   $('#view').innerHTML = `<div class="auth" style="min-height:70vh"><form class="panel stack" id="pf">
-      <h2>${t('Sign in with your phone')}</h2>
+      <h2>${t(st.wa ? 'Sign in with WhatsApp' : 'Sign in with your phone')}</h2>
       ${step === 'num' ? `<label class="field">${t('Mobile number')}<input name="phone" type="tel" inputmode="tel" required autocomplete="tel" placeholder="+356 7912 3456" value="${esc(st.phone || '')}"></label>
-        <span class="muted small">${t('With the country code. We send you a 6-digit code by SMS.')}</span>`
+        <span class="muted small">${t(st.wa ? 'With the country code. We send you a 6-digit code on WhatsApp.' : 'With the country code. We send you a 6-digit code by SMS.')}</span>`
       : `<p>${t('We sent a code to')} <b dir="ltr">${esc(st.masked || st.phone)}</b></p>
         <label class="field">${t('6-digit code')}<input name="code" inputmode="numeric" autocomplete="one-time-code" pattern="\\d{6}" maxlength="6" required></label>
         <label class="field">${t('Your name (new customers)')}<input name="name" autocomplete="name"></label>
@@ -1536,11 +1536,11 @@ function phoneSignin(next, step = 'num', st = {}) {
       <a href="#" class="muted small" id="pback">${t('Use email instead')}</a>
     </form></div>`;
   $('#pback').onclick = (e) => { e.preventDefault(); signin(encodeURIComponent(next)); };
-  const again = $('#pagain'); if (again) again.onclick = (e) => { e.preventDefault(); phoneSignin(next, 'num', { phone: st.phone }); };
+  const again = $('#pagain'); if (again) again.onclick = (e) => { e.preventDefault(); phoneSignin(next, 'num', { phone: st.phone, wa: st.wa }); };
   $('#pf').onsubmit = async (e) => {
     e.preventDefault(); const f = Object.fromEntries(new FormData(e.target)); const btn = e.target.querySelector('button.btn'); btn.disabled = true;
     try {
-      if (step === 'num') { const r = await api('/api/auth/phone/start', 'POST', { phone: f.phone, lang: KinanLang.lang }); return phoneSignin(next, 'code', { phone: f.phone, masked: r.phone }); }
+      if (step === 'num') { const r = await api('/api/auth/phone/start', 'POST', { phone: f.phone, lang: KinanLang.lang, ...(st.wa ? { channel: 'whatsapp' } : {}) }); return phoneSignin(next, 'code', { phone: f.phone, masked: r.phone, wa: st.wa }); }
       const r = await api('/api/auth/phone/verify', 'POST', { phone: st.phone, code: f.code, name: f.name, lang: KinanLang.lang });
       me = asMe(r.user); linkPendingPush(); toast(r.created ? 'Welcome to Kinan' : 'Signed in'); Book.sync();
       location.hash = '#' + next; if (location.hash === '#' + next) route();
@@ -1572,6 +1572,7 @@ function signin(next, mode = 'in', msg = '') {
     location.hash = '#' + next; if (location.hash === '#' + next) route();
   });
   const pg = $('#phonego'); if (pg) pg.onclick = () => phoneSignin(next);
+  const wa = $('[data-wa]'); if (wa) wa.onclick = () => phoneSignin(next, 'num', { wa: true });
   $('#lf').onsubmit = async (e) => {
     e.preventDefault(); const f = Object.fromEntries(new FormData(e.target)); const btn = e.target.querySelector('button.btn:not([type="button"])'); btn.disabled = true;
     try {

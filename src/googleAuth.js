@@ -32,7 +32,13 @@ const APPS = {
   warehouse_app: { role: 'admin', home: 'kinanwarehouse://signin', handoff: true, admin: true },
   // The Reels app: customers, the same account as Kinan Shop.
   reels_app: { role: 'buyer', home: 'kinanreels://signin', handoff: true },
+  // The Shop app (shop.kinan.app); "shop" itself is the website.
+  shop_app: { role: 'buyer', home: 'kinanshop://signin', handoff: true },
 };
+/** The customer apps: the same browser flow and hand-back also ends "Continue with Facebook" and "Continue with Apple" there. */
+const CUSTOMER_APPS = ['shop_app', 'reels_app', 'ship'];
+/** Kinan Ship shows no shop terms at sign-in, so no consent to them is recorded there. */
+const SHOP_TERMS = ['shop', 'shop_app', 'reels_app'];
 /** Where an app's sign-in ends (also for errors before Google): the page, or the app's link. */
 const homeFor = (app) => (APPS[app] ? APPS[app].home : '/');
 /** The one list of places that can start this sign-in; /auth/google sends anything else to the shop. */
@@ -49,7 +55,7 @@ const safeNext = (n) => (typeof n === 'string' && /^#\/[\w\-/%.?=&]*$/.test(n) &
 function authorizeUrl(app, next, lang, challenge) {
   if (!enabled()) throw httpError(503, 'Google sign-in is not set up yet');
   if (!APPS[app]) throw httpError(400, 'Unknown app');
-  if (APPS[app].handoff && !CHALLENGE.test(String(challenge || ''))) throw httpError(400, 'Update the app and try again');
+  if (APPS[app].handoff) checkChallenge(challenge);
   const state = crypto.randomBytes(24).toString('base64url');
   const nonce = crypto.randomBytes(16).toString('base64url');
   db.oauthStates.insert({ id: `gg_${state}`, kind: 'google', app, nonce, next: safeNext(next), lang: LANGS.includes(lang) ? lang : null, ...(APPS[app].handoff ? { challenge } : {}), expires_at: Date.now() + STATE_TTL });
@@ -111,7 +117,7 @@ function accountFor(claims, app, lang) {
   }
   if (APPS[app].signInOnly) throw httpError(403, 'This email has no seller account yet — tap “Open a shop”');
   const name = String(claims.name || claims.given_name || email.split('@')[0]).slice(0, 80);
-  u = db.users.insert({ email, name, role, status: 'active', pass: null, google_sub: claims.sub, avatar: avatarUrl(claims.picture), lang: lang || (/^ar/i.test(String(claims.locale || '')) ? 'ar' : null), ...(['shop', 'reels_app'].includes(app) ? { terms: require('./services/identity').consent('google') } : {}) });
+  u = db.users.insert({ email, name, role, status: 'active', pass: null, google_sub: claims.sub, avatar: avatarUrl(claims.picture), lang: lang || (/^ar/i.test(String(claims.locale || '')) ? 'ar' : null), ...(SHOP_TERMS.includes(app) ? { terms: require('./services/identity').consent('google') } : {}) });
   if (role === 'seller') {
     const seller = db.sellers.insert({
       user_id: u.id, shop_name: `${String(claims.given_name || name).slice(0, 60)}'s Shop`,
@@ -148,16 +154,25 @@ async function finish(code, st, home) {
 
   const u = upsertUser(c, st.app, st.lang);
   if (APPS[st.app].handoff) {
-    // No session yet: the app opens one with the code and its PKCE verifier
-    const handoff = crypto.randomBytes(24).toString('base64url');
-    db.oauthStates.insert({ id: `gh_${handoff}`, kind: 'handoff', user_id: u.id, lang: st.lang, challenge: st.challenge, expires_at: Date.now() + HANDOFF_TTL });
-    return { redirect: `${home}?code=${handoff}` };
+    return { redirect: handBack(u, st) };
   }
   const { token } = createSession(u, st.lang);
   return { token, role: st.app === 'seller' ? 'seller' : 'buyer', redirect: `${home}${st.app === 'admin' ? '' : st.next || (st.app === 'shop' ? '#/' : '')}` };
 }
 
-/** Kinan Ship / Seller app: one-time code + PKCE verifier → { token, user }. */
+/** The app's link with a one-time code. No session yet: the app opens one with the code and its PKCE verifier. */
+function handBack(u, st) {
+  const code = crypto.randomBytes(24).toString('base64url');
+  db.oauthStates.insert({ id: `gh_${code}`, kind: 'handoff', user_id: u.id, lang: st.lang, challenge: st.challenge, expires_at: Date.now() + HANDOFF_TTL });
+  return `${APPS[st.app].home}?code=${code}`;
+}
+/** Refuses an app that sends no valid PKCE challenge. */
+function checkChallenge(challenge) {
+  if (!CHALLENGE.test(String(challenge || ''))) throw httpError(400, 'Update the app and try again');
+  return String(challenge);
+}
+
+/** The apps, after any provider's sign-in in the browser: one-time code + PKCE verifier → { token, user }. */
 function handoff({ code, verifier } = {}) {
   const id = `gh_${String(code || '').slice(0, 64)}`;
   const st = code && db.oauthStates.get(id);
@@ -171,4 +186,4 @@ function handoff({ code, verifier } = {}) {
   return createSession(u, st.lang);
 }
 
-module.exports = { enabled, knownApp, homeFor, authorizeUrl, callback, handoff, safeNext, _upsertUser: upsertUser };
+module.exports = { enabled, knownApp, homeFor, authorizeUrl, callback, handoff, handBack, checkChallenge, CUSTOMER_APPS, SHOP_TERMS, safeNext, _upsertUser: upsertUser };

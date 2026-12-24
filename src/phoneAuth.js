@@ -2,11 +2,13 @@
 // Proprietary and confidential. See LICENSE.
 'use strict';
 /**
- * Sign in to Kinan Shop with a phone number: a 6-digit code by SMS, no password. A new number creates a customer account.
+ * Sign in to Kinan Shop with a phone number: a 6-digit code by SMS or WhatsApp, no password. A new number creates a customer account.
  * SMS sender (the first one set up is used):
  *   Twilio Verify   TWILIO_ACCOUNT_SID, TWILIO_AUTH_TOKEN, TWILIO_VERIFY_SID  (Twilio makes and checks the code; fraud guard)
  *   Brevo SMS       BREVO_API_KEY (already used for email) + SMS_SENDER (≤11 letters, e.g. "Kinan"); Kinan makes the code
- * Safety: codes last 10 minutes, 5 wrong tries end a code, one SMS a minute and 5 an hour per number, and only numbers
+ * WhatsApp codes: Twilio Verify only, and only with TWILIO_VERIFY_WHATSAPP=1, set once your own WhatsApp sender is connected
+ * to the Verify service (Twilio → Verify → your service → WhatsApp); without one Twilio refuses the channel.
+ * Safety: codes last 10 minutes, 5 wrong tries end a code, one code a minute and 5 an hour per number (SMS and WhatsApp together), and only numbers
  * from PHONE_LOGIN_PREFIXES (default: Europe, the UK and North America) — stops SMS-pumping fraud on far-away numbers.
  * The owner and staff never sign in by phone.
  */
@@ -21,6 +23,7 @@ const twilio = () => (process.env.TWILIO_ACCOUNT_SID && process.env.TWILIO_AUTH_
 const brevo = () => (process.env.BREVO_API_KEY && process.env.SMS_SENDER ? { key: process.env.BREVO_API_KEY, sender: String(process.env.SMS_SENDER).replace(/[^A-Za-z0-9 ]/g, '').slice(0, 11) } : null);
 const provider = () => (twilio() ? 'twilio' : brevo() ? 'brevo' : null);
 const enabled = () => Boolean(provider());
+const whatsappEnabled = () => Boolean(twilio() && process.env.TWILIO_VERIFY_WHATSAPP === '1');
 const pepper = () => process.env.SESSION_SECRET || process.env.APP_SECRET || 'kinan-phone';
 const hash = (s) => crypto.createHmac('sha256', pepper()).update(String(s)).digest('hex');
 
@@ -32,12 +35,12 @@ function normalize(raw) {
 }
 const sid = (phone) => `ph_${hash(phone).slice(0, 40)}`;
 
-async function sendTwilio(phone, lang) {
+async function sendTwilio(phone, lang, channel) {
   const t = twilio();
   const r = await fetch(`https://verify.twilio.com/v2/Services/${t.service}/Verifications`, {
     method: 'POST', signal: AbortSignal.timeout(15000),
     headers: { Authorization: `Basic ${Buffer.from(`${t.sid}:${t.token}`).toString('base64')}`, 'Content-Type': 'application/x-www-form-urlencoded' },
-    body: new URLSearchParams({ To: phone, Channel: 'sms', ...(lang === 'ar' ? { Locale: 'ar' } : {}) })
+    body: new URLSearchParams({ To: phone, Channel: channel, ...(lang === 'ar' ? { Locale: 'ar' } : {}) })
   });
   const j = await r.json().catch(() => ({}));
   if (!r.ok) throw httpError(r.status === 429 ? 429 : 502, `The code could not be sent${j.message ? `: ${j.message}` : ''}`);
@@ -62,8 +65,10 @@ async function sendBrevo(phone, code, lang) {
   if (!r.ok) { const j = await r.json().catch(() => ({})); throw httpError(502, `The code could not be sent${j.message ? `: ${j.message}` : ''}`); }
 }
 
-/** Send a sign-in code by SMS. */
-async function start({ phone, lang }) {
+/** Send a sign-in code by SMS, or by WhatsApp with channel "whatsapp". */
+async function start({ phone, lang, channel }) {
+  const whatsapp = channel === 'whatsapp';
+  if (whatsapp && !whatsappEnabled()) throw httpError(503, 'Sign-in with WhatsApp is not set up yet');
   if (!enabled()) throw httpError(503, 'Sign-in by phone is not set up yet');
   const p = normalize(phone);
   if (!p) throw httpError(400, 'Enter your number with the country code, e.g. +356 7912 3456');
@@ -73,14 +78,14 @@ async function start({ phone, lang }) {
   if (sent.length && now - sent[sent.length - 1] < GAP) throw httpError(429, 'Please wait a minute before asking for a new code');
   if (sent.length >= PER_HOUR) throw httpError(429, 'Too many codes for this number — try again in an hour');
   const code = String(crypto.randomInt(0, 1e6)).padStart(6, '0');
-  if (provider() === 'twilio') await sendTwilio(p, lang); else await sendBrevo(p, code, lang);
+  if (provider() === 'twilio') await sendTwilio(p, lang, whatsapp ? 'whatsapp' : 'sms'); else await sendBrevo(p, code, lang);
   const doc = { kind: 'phone', code_hash: provider() === 'twilio' ? null : hash(`${p}:${code}`), tries: 0, sent: [...sent, now], expires_at: now + TTL };
   if (prev) db.oauthStates.update(id, doc); else db.oauthStates.insert({ id, ...doc });
   return { sent: true, phone: p.replace(/^(\+\d{1,3})\d+(\d{2})$/, '$1 •••• $2'), expires_in: TTL / 1000 };
 }
 
 /** Check the code; sign in (or create the customer account for this number). */
-async function verify({ phone, code, name, lang }) {
+async function verify({ phone, code, name, lang, app }) {
   const p = normalize(phone); const c = String(code || '').replace(/\D/g, '');
   if (!p || c.length !== 6) throw httpError(400, 'Enter the 6-digit code');
   const id = sid(p); const st = db.oauthStates.get(id);
@@ -95,11 +100,11 @@ async function verify({ phone, code, name, lang }) {
   if (u && u.status && u.status !== 'active') throw httpError(403, 'This account is not active');
   let created = false;
   if (!u) {
-    u = db.users.insert({ email: null, name: String(name || '').trim().slice(0, 80) || `Customer ${p.slice(-4)}`, role: 'buyer', status: 'active', pass: null, phone_login: p, phone: p, lang: LANGS.includes(lang) ? lang : null, terms: require('./services/identity').consent('phone') });
+    u = db.users.insert({ email: null, name: String(name || '').trim().slice(0, 80) || `Customer ${p.slice(-4)}`, role: 'buyer', status: 'active', pass: null, phone_login: p, phone: p, lang: LANGS.includes(lang) ? lang : null, ...(app === 'ship' ? {} : { terms: require('./services/identity').consent('phone') }) }); // Ship shows no shop terms at sign-in
     created = true;
   }
   const { token } = createSession(u, lang);
   return { token, user: u, created };
 }
 
-module.exports = { enabled, provider, start, verify, normalize };
+module.exports = { enabled, whatsappEnabled, provider, start, verify, normalize };
