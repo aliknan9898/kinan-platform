@@ -1784,10 +1784,11 @@ const VIEWS = {
       const aeEl = $('#aecard'); if (!aeEl) return; // the admin moved to another tab while this was loading
       aeEl.innerHTML = `<h2>AliExpress</h2>
         <p>${aeS.mode === 'api' ? `<span class="pill ok">Connected</span> ${esc(aeS.account || '')} — products import from a link; orders are placed automatically.${aeS.needs_reauth_soon ? ' <span class="pill warn">Reconnect soon</span>' : ''}`
+          : aeS.api_configured && aeS.expired ? `<span class="pill bad">Sign-in expired</span> Imports, price checks and automatic orders are stopped until you reconnect.${aeS.auth_error ? ` <span class="muted small">${esc(aeS.auth_error)}</span>` : ''}`
           : aeS.api_configured ? '<span class="pill warn">Not connected</span> Connect Kinan’s AliExpress account to place orders automatically.'
           : '<span class="pill warn">Manual mode</span> Sellers add AliExpress products by hand and you order them on AliExpress yourself. Add <code>ALIEXPRESS_APP_KEY</code> and <code>ALIEXPRESS_APP_SECRET</code> to switch on automatic import and ordering.'}</p>
         <p class="muted">AliExpress items ship straight to the customer (about ${esc(aeS.delivery_days)} days). Callback URL for the AliExpress app: <code>${esc(aeS.redirect_uri)}</code></p>
-        <div class="row">${aeS.api_configured && isAdmin() ? `<button class="btn" id="aeconn">${aeS.connected ? 'Reconnect' : 'Connect AliExpress account'}</button>` : ''}${aeS.connected && isAdmin() ? '<button class="btn ghost" id="aedis">Disconnect</button>' : ''}</div>`;
+        <div class="row">${aeS.api_configured && isAdmin() ? `<button class="btn" id="aeconn">${aeS.connected || aeS.expired ? 'Reconnect' : 'Connect AliExpress account'}</button>` : ''}${(aeS.connected || aeS.expired) && isAdmin() ? '<button class="btn ghost" id="aedis">Disconnect</button>' : ''}</div>`;
       const aeC = $('#aeconn'); if (aeC) aeC.onclick = async () => { try { location.href = (await api('/api/admin/aliexpress/connect', 'POST')).url; } catch (e) { alert(e.message); } };
       const x = $('#aedis'); if (x) x.onclick = async () => { if (confirm('Disconnect AliExpress? New AliExpress orders will need to be placed by hand.')) { await api('/api/admin/aliexpress/disconnect', 'POST'); render(); } };
     }).catch((error) => {

@@ -42,6 +42,9 @@ function overview() {
     if (!st.connected) alerts.push({ kind: 'seller_auth', id: s.id, text: `Seller ${s.shop_name} is not connected to the Distribution Platform` });
     else if (st.needs_reauth_soon) alerts.push({ kind: 'seller_auth', id: s.id, text: `${s.shop_name}'s authorization expires within a week` });
   }
+  const aeS = require('./aliexpress').status();
+  if (aeS.api_configured && aeS.expired) alerts.push({ kind: 'setup', text: 'The AliExpress sign-in has expired: imports, price checks and automatic orders are stopped — reconnect the account in Connections' });
+  else if (aeS.api_configured && aeS.needs_reauth_soon) alerts.push({ kind: 'setup', text: 'The AliExpress sign-in could not be renewed — reconnect the account in Connections before it expires' });
   const catalog = { active: 0, pending: 0, untranslated: false, losing: 0, paused: false };
   for (const l of db.listings.peek()) {
     if (l.status === 'pending_review') catalog.pending++;
