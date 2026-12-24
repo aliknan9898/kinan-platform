@@ -179,7 +179,9 @@ function requestWithdrawal(seller, { amount, method_id }) {
 function listPayouts({ sellerId, status } = {}) {
   return db.payouts.all((p) => (!sellerId || p.seller_id === sellerId) && (!status || p.status === status))
     .sort((a, b) => b.created_at - a.created_at)
-    .map((p) => ({ ...p, shop: db.sellers.get(p.seller_id)?.shop_name }));
+    .map((p) => ({ ...p, shop: db.sellers.get(p.seller_id)?.shop_name,
+      // Admin list only: earnings gone since the request, or a sending that needs a person to check it
+      ...(sellerId ? {} : { short: p.status === 'requested' ? Math.max(0, -sellerBalance(p.seller_id).available) : 0, unclear: require('./payouts').unclear(p) }) }));
 }
 
 function decidePayout(id, { action, reference, note }, admin) {

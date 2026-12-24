@@ -7,8 +7,8 @@
  * - charge.dispute.created: the buyer's bank took the money back for now. The order's seller earnings are put on hold
  *   (they stop counting as available, so they cannot be withdrawn), the order records the dispute and Kinan is alerted
  *   to send evidence in the Stripe Dashboard before the deadline.
- * - charge.dispute.closed: won → the held earnings are released; lost (or closed with a warning but money kept by the
- *   bank) → they stay on hold as `dispute_lost` for Kinan to decide; nothing is taken from the seller automatically.
+ * - charge.dispute.closed: won, or warning_closed (a bank inquiry that ended without a chargeback: no money was taken)
+ *   → the held earnings are released; lost → they stay on hold as `dispute_lost` for Kinan to decide; nothing is taken from the seller automatically.
  * - charge.refunded: records how much of the order's card payment was refunded (refunds Kinan made itself, and ones
  *   made by hand in the Stripe Dashboard). Earnings and stock are not changed here: Kinan's own refund flows do that.
  *
@@ -48,7 +48,7 @@ function disputeClosed(d) {
   const o = orderFor(d.payment_intent, d.metadata);
   if (!o) { alert(`Stripe chargeback ${d.id} closed: ${d.status} (no Kinan order).`); return null; }
   if (o.dispute?.closed_at && o.dispute.status === d.status) return o; // already recorded
-  const won = d.status === 'won';
+  const won = d.status === 'won' || d.status === 'warning_closed';
   for (const l of db.ledger.all((x) => x.order_id === o.id && (x.status === HOLD || x.status === LOST) && (!x.dispute_id || x.dispute_id === d.id))) {
     if (won) {
       // Released: back where it was, or payable when the order was delivered while it was held
@@ -58,7 +58,7 @@ function disputeClosed(d) {
   }
   const out = db.orders.update(o.id, (x) => ({ ...x, dispute: { ...(x.dispute || { id: d.id }), status: d.status, closed_at: now() }, timeline: log(x, 'card_dispute_closed', { dispute: d.id, status: d.status }) }));
   alert(won
-    ? `✅ Chargeback on order ${ref(o)} won: seller earnings released.`
+    ? `✅ ${d.status === 'won' ? `Chargeback on order ${ref(o)} won` : `Bank inquiry on order ${ref(o)} closed without a chargeback`}: seller earnings released.`
     : `❌ Chargeback on order ${ref(o)} closed: ${d.status}. Seller earnings stay on hold (dispute_lost) — decide in the admin.`);
   return out;
 }
