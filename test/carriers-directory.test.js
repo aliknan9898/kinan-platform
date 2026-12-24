@@ -12,7 +12,6 @@ for (const k of ['EASYPOST_API_KEY', 'EASYPOST_LABELS', 'TRACK17_API_KEY', 'DHL_
 Object.assign(process.env, { ADMIN_EMAIL: 'boss@x.com', ADMIN_PASSWORD: 'adminpass1', WAREHOUSE_NAME: 'WH', WAREHOUSE_CITY: 'Guangzhou', WAREHOUSE_DETAIL: 'road 1', WAREHOUSE_MOBILE: '138' });
 
 const C = require('../src/services/carriers/catalog');
-const EP = require('../src/services/carriers/easypost');
 const couriers = require('../src/services/couriers');
 
 const withEnv = async (vars, fn) => {

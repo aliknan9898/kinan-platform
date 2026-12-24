@@ -9,7 +9,6 @@
 const pg = require('../pg');
 const kc = require('../crypto');
 const db = require('../../db');
-const { config } = require('../../config');
 const configs = require('./configs');
 const events = require('./events');
 const providers = require('../providers/shipping/registry');

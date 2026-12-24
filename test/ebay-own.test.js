@@ -5,7 +5,6 @@ const test = require('node:test');
 const assert = require('node:assert');
 const os = require('os'); const fs = require('fs'); const path = require('path');
 process.env.DATA_DIR = fs.mkdtempSync(path.join(os.tmpdir(), 'ebay-own-'));
-const db = require('../src/db');
 
 const calls = [];
 const fake = {

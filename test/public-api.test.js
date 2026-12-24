@@ -16,7 +16,7 @@ test('public API v1 (PostgreSQL)', { skip: !RUN && 'set KINAN_TEST_PG=1 with a l
   await require('./support/partner-harness').resetPartnerSchema(pool);
   require('../src/partner/pg').setPool(pool);
   const db = require('../src/db'); const api = require('../src/publicApi'); const keys = require('../src/publicApi/services/keys'); const configs = require('../src/publicApi/services/configs');
-  const engine = require('../src/partner/orders'); const hooks = require('../src/partner/webhooks');
+  const hooks = require('../src/partner/webhooks');
   const { server } = require('../src/server');
   await new Promise((r) => server.listen(0, '127.0.0.1', r)); const base = `http://127.0.0.1:${server.address().port}`;
   t.after(async () => { server.close(); await pool.end(); });

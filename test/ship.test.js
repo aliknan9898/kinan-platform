@@ -208,7 +208,7 @@ test('every label in the admin section has Arabic text', () => {
   const KinanLang = { add: (d, p) => { Object.assign(dict, d); patterns.push(...(p || [])); } };
   vm.runInNewContext(read('public/assets/i18n-staff.js'), { window: { KinanLang }, KinanLang });
   const main = read('public/assets/i18n.js');
-  const has = (s) => s in dict || main.includes(`'${s}':`) || patterns.some(([re]) => re.test(s));
+  const has = (s) => s in dict || main.includes(`'${s}':`) || main.includes(`"${s}":`) || patterns.some(([re]) => re.test(s));
   const src = read('public/assets/admin-ship.js');
   const labels = [...src.matchAll(/>([^<>${}`\n;=]*[A-Za-z]{2}[^<>${}`\n;=]*)</g)].map((m) => m[1].trim()).concat([...src.matchAll(/(?:country|number)\('\w+', '([^']+)'/g)].map((m) => m[1]));
   assert.ok(labels.length > 25, String(labels.length));

@@ -4,7 +4,6 @@
    real PostgreSQL databases created for the test (KINAN_TEST_PG=1); nothing else is touched. */
 const test = require('node:test');
 const assert = require('node:assert');
-const http = require('http');
 
 const RUN = process.env.KINAN_TEST_PG === '1';
 const HOST = process.env.KINAN_TEST_PG_HOST || '127.0.0.1';
