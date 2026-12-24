@@ -3,7 +3,7 @@
 > Proprietary project. Follow the repository LICENSE and NOTICE. This file guides Claude Code and other coding agents.
 
 ## Project
-KINAN is a Node.js (>=18) multi-seller marketplace. Entry point: `src/server.js`; persistence: `src/db.js` (PostgreSQL / JSON fallback); web PWAs: `public/shop.html`, seller, admin, warehouse; business logic: `src/services/`; supplier clients: `src/taobao/`, `src/aliexpress/`, `src/cj/`; API reference: `docs/API.md`; tests: `test/*.test.js`. See `README.md` for current feature descriptions; do not assume every described integration is production-ready.
+KINAN is a Node.js 22 multi-seller marketplace. Entry point: `src/server.js`; API routes: `src/routes/` (one file per area); HTTP helpers: `src/http/`; scheduled jobs: `src/jobs.js`; persistence: `src/db.js` (PostgreSQL / JSON fallback); web PWAs: `public/shop.html`, seller, admin, warehouse; business logic: `src/services/`; supplier clients: `src/taobao/`, `src/aliexpress/`, `src/cj/`; API reference: `docs/API.md`; tests: `test/*.test.js`. See `README.md` for current feature descriptions; do not assume every described integration is production-ready.
 
 ## Owner-approved boundaries (mandatory)
 - Work ONLY on the explicitly approved development branch `fix/chatgpt-security-db-ci-20261118`, or another development branch after the owner approves it. Never commit directly to `main`.

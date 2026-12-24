@@ -36,7 +36,7 @@ Each task below says what was **verified** (with a test or production log), what
 
 ## 20 Etsy, Printful, eBay
 - **eBay:** live listings are blocked until eBay approves the overseas warehouses: the form, the CJ agreement and the warehouse addresses (owner, in progress). 78 EU-warehouse listings are ready in German.
-- **Etsy (BlushPromise):** plan in `docs/ETSY_BLUSHPROMISE_INTEGRATION.md`. No build until the shop and API access are confirmed.
+- **Etsy (BlushPromise):** the plan (`ETSY_BLUSHPROMISE_INTEGRATION.md`) is not in this repository. No build until the shop and API access are confirmed.
 - **Printful:** not started. No account confirmed.
 
 ## 21 Analytics and ads

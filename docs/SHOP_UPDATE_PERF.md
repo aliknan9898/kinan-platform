@@ -31,7 +31,7 @@ The INP proxy is not a field INP measurement; use real-user data (e.g. CrUX) aft
 
 ## Follow-up (PR 12): server preload of the main photo
 The `/p/:id` head now preloads the main photo at the same resized URL the page renders
-(`sizedImage()` in `src/server.js` mirrors `sized()` in `common.js`; a test keeps them equal).
+(`sizedImage()` in `src/http/pages.js` mirrors `sized()` in `common.js`; a test keeps them equal).
 The photo request moved from ~2.2 s to ~1.0 s and is downloaded once.
 
 | Page | Metric | PR 11 | PR 12 | Budget |

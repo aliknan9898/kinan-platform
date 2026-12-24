@@ -15,4 +15,4 @@ The cart is the customer's own Kinan cart (`/api/buyer/cart`). Paying happens in
 browser with the products in the link. The browser has its own sign-in.
 
 The application id `shop.kinan.reels` is a proposal: register it, sign, or upload only with the owner's approval. On iOS
-the app also offers Sign in with Apple (App Store guideline 4.8), once the server lists it (`DEPLOYMENT_GUIDE.md`).
+the app also offers Sign in with Apple (App Store guideline 4.8), once the server lists it (`docs/apps/DEPLOYMENT_GUIDE.md`).

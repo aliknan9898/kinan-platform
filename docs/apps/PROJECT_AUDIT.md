@@ -24,7 +24,7 @@ Four tested native apps already used Flutter with shared packages. Moving to Cap
 | 8 | App-link verification files return 404 until `APPLE_TEAM_ID` and `ANDROID_CERT_SHA256` are set | Open: needs the store accounts |
 | 9 | The Shop app does not know the 6-digit email code. If `SIGNUP_EMAIL_CODE=1` is set, new customers cannot register with a password in the app | Open: keep it off until the app supports it |
 | 10 | Seller app has no in-app account deletion; the server offers deletion for customers only | Open: owner decision, it touches payouts and orders |
-| 11 | Reels and Ship offered Google on iOS without Sign in with Apple (App Store rule 4.8) | Fixed in code; needs the Apple Developer set-up in `DEPLOYMENT_GUIDE.md`; not tried on an iPhone |
+| 11 | Reels and Ship offered Google on iOS without Sign in with Apple (App Store rule 4.8) | Fixed in code; needs the Apple Developer set-up in `docs/apps/DEPLOYMENT_GUIDE.md`; not tried on an iPhone |
 | 11a | Deleting an account was not possible inside Reels (website link) or Ship (nothing) | Fixed: `packages/kinan_account`, used by both |
 | 11b | Deleting an account left the customer's Reels interests and likes, and their first name on product questions | Fixed for new deletions; accounts deleted before the release still need a one-time clean-up, with the owner's approval |
 | 11c | Kinan Ship bookings of a deleted account keep names and addresses with no end date (`ORDER_PII_RETENTION_DAYS` covers orders only) | Open: the owner decides the period |

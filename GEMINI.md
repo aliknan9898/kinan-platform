@@ -9,8 +9,8 @@ developer notes in **professional English**.
 KINAN (https://kinan.shop) is a multi-seller cross-border marketplace: customers in Europe, the UK and Libya buy
 products sourced from AliExpress, CJ Dropshipping, Taobao, Banggood and partner sellers.
 
-- Repository (private): `https://github.com/aliknan9898/taobao-platform`
-- Runtime: Node.js 22, a single dependency (`pg`), no framework.
+- Repository (private): `https://github.com/aliknan9898/kinan-platform`
+- Runtime: Node.js 22, no framework; dependencies `pg`, `sharp`, `swagger-ui-dist`.
 - Hosting: Render. The live service deploys **automatically from `main`**.
 - Database: PostgreSQL (one table `kinan_docs` loaded into memory by `src/db.js`), plus partner tables
   created by `src/partner/migrations/`. JSON files are the local fallback when `DATABASE_URL` is unset.
@@ -18,7 +18,10 @@ products sourced from AliExpress, CJ Dropshipping, Taobao, Banggood and partner 
 ### Map of the code
 | Path | What it is |
 |---|---|
-| `src/server.js` | HTTP server and every API route (`r('METHOD', '/path', ROLES, handler)`) |
+| `src/server.js` | HTTP server: finds the route, checks the role, handles errors; starts the process |
+| `src/routes/*.js` | Every API route, one file per area (`r('METHOD', '/path', ROLES, handler)`); loaded by `src/routes/index.js` |
+| `src/http/` | `router.js` (route table, roles), `request.js` (IP, language, limits), `respond.js` (JSON, files), `pages.js` (HTML, assets) |
+| `src/jobs.js` | Scheduled background jobs |
 | `src/db.js` | Document store: collections in memory, writes flushed to PostgreSQL |
 | `src/auth.js` | Sessions, roles (buyer, seller, admin, staff), owner checks |
 | `src/services/` | Business logic: catalogue, orders, payments (Stripe), sourcing, shipping, wallet… |
@@ -36,8 +39,8 @@ products sourced from AliExpress, CJ Dropshipping, Taobao, Banggood and partner 
 ```bash
 # once: Node 22 and the GitHub CLI, signed in with an account that can read the repository
 gh auth login
-gh repo clone aliknan9898/taobao-platform
-cd taobao-platform
+gh repo clone aliknan9898/kinan-platform
+cd kinan-platform
 git fetch origin
 git checkout fix/chatgpt-security-db-ci-20261118   # the approved development branch
 git merge --ff-only origin/main || echo "branch differs from main: ask the owner before merging"
