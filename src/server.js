@@ -1730,6 +1730,7 @@ r('GET', '/api/admin/payouts', FIN, async ({ url }) => moneySvc.listPayouts({ st
 r('GET', '/api/admin/payout-settings', FIN, async () => require('./services/payouts').view());
 r('POST', '/api/admin/payout-settings', ADMIN, async ({ req }) => require('./services/payouts').save(await readJson(req)));
 r('POST', '/api/admin/payouts/:id/send', FIN, async ({ params, user }) => require('./services/payouts').send(params.id, user));
+r('POST', '/api/admin/payouts/:id/reconcile', FIN, async ({ req, params, user }) => require('./services/payouts').reconcile(params.id, await readJson(req), user));
 r('POST', '/api/admin/payout-methods/:sid/:id/send-test', FIN, async ({ params, user }) => require('./services/payouts').sendTest(params.sid, params.id, user));
 r('GET', '/api/admin/payout-methods', FIN, async ({ url }) => moneySvc.adminMethods({ status: url.searchParams.get('status') || undefined }));
 r('POST', '/api/admin/payout-methods/:sid/:id', FIN, async ({ req, params, user }) => moneySvc.decideMethod(params.sid, params.id, await readJson(req), user));

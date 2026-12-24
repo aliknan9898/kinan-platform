@@ -3785,7 +3785,7 @@ VIEWS.payouts = async (v) => {
   const MN = { bank: 'Bank (IBAN)', paypal: 'PayPal', payoneer: 'Payoneer', wise: 'Wise', stripe: 'Stripe (bank or card)' };
   const PS = { requested: ['Waiting', 'warn'], processing: ['Sending', 'warn'], paid: ['Paid', 'ok'], declined: ['Declined', 'bad'] };
   v.innerHTML = `<div class="card"><div class="row" style="justify-content:space-between"><h2>Seller withdrawals</h2>
-      <div class="row">${[['requested','Waiting'],['paid','Paid'],['declined','Declined'],['all','All']].map(([k, t]) => `<button class="btn ${k === filter ? '' : 'ghost'}" data-pf="${k}">${t}</button>`).join('')}</div></div>
+      <div class="row">${[['requested','Waiting'],['processing','Sending'],['paid','Paid'],['declined','Declined'],['all','All']].map(([k, t]) => `<button class="btn ${k === filter ? '' : 'ghost'}" data-pf="${k}">${t}</button>`).join('')}</div></div>
       <p class="muted">Pay each request from your bank, Wise, PayPal or Payoneer, then record it here with the transfer reference. The seller is emailed either way. Withdrawals only go to accounts the seller confirmed with a test payment.</p></div>
     ${ps ? `<details class="card"><summary><b>Payout settings</b> <span class="muted">· pays on ${esc(ps.day_names.join(' & '))} at ${ps.hour}:00 · next ${esc(ps.next ? `${ps.next.weekday} ${ps.next.day}` : '—')} · automatic sending ${ps.auto ? 'on' : 'off'}</span></summary>
       <form id="psf" style="display:grid;gap:12px;margin-top:12px">
@@ -3811,6 +3811,9 @@ VIEWS.payouts = async (v) => {
       <div class="row" style="justify-content:space-between"><div><b>${esc(p.shop)}</b> <span class="muted">· ${date(p.created_at)}</span></div><span class="pill ${PS[p.status][1]}">${PS[p.status][0]}</span></div>
       <div style="font-size:22px;font-weight:700">${fmt(p.net ?? p.amount, p.currency)}${p.fee ? ` <span class="muted" style="font-size:13px;font-weight:400">to send (${fmt(p.amount, p.currency)} − fee ${fmt(p.fee, p.currency)})</span>` : ''}${p.payout_day ? ` <span class="muted" style="font-size:13px;font-weight:400">· payout day ${esc(p.payout_day)}</span>` : ''}</div>
       ${p.send_error ? `<div class="bad">Last send failed: ${esc(p.send_error)}</div>` : ''}
+      ${p.short ? `<div class="bad">The seller's earnings no longer cover this withdrawal: ${fmt(p.short, p.currency)} short after a chargeback or refund. Do not pay it by hand.</div>` : ''}
+      ${p.unclear ? `<div class="bad">No clear answer from ${p.provider === 'paypal' ? 'PayPal' : 'Stripe'}: it may already be paid. Look for it there first, then choose.</div>
+      <div class="row"><input data-rcref="${esc(p.id)}" aria-label="Payment reference" placeholder="Payment reference" style="flex:1;min-width:160px"><button class="btn" data-rcpaid="${esc(p.id)}">It was paid</button><button class="btn ghost" data-rcnot="${esc(p.id)}">It was not sent</button></div>` : ''}
       <div class="muted">${esc(p.details.holder)} · ${p.details.method === 'bank' ? `IBAN <code>${esc(p.details.iban)}</code>${p.details.bic ? ` · BIC <code>${esc(p.details.bic)}</code>` : ''}` : p.details.method === 'stripe' ? `Stripe <code>${esc(p.details.account)}</code> ${esc(p.details.destination || '')}` : `${({ wise: 'Wise', paypal: 'PayPal', payoneer: 'Payoneer' })[p.details.method] || ''} <code>${esc(p.details.email)}</code>${p.details.payoneer_id ? ` · ID <code>${esc(p.details.payoneer_id)}</code>` : ''}`}</div>
       ${p.reference ? `<div class="muted">Reference: ${esc(p.reference)}</div>` : ''}${p.note ? `<div class="bad">${esc(p.note)}</div>` : ''}
       ${p.status === 'requested' && ((p.details.method === 'paypal' && ps?.paypal) || (p.details.method === 'stripe' && ps?.stripe_connect)) ? `<div class="row"><button class="btn" data-send="${esc(p.id)}">Send ${fmt(p.net ?? p.amount, p.currency)} via ${p.details.method === 'paypal' ? 'PayPal' : 'Stripe'} now</button></div>` : ''}
@@ -3832,6 +3835,9 @@ VIEWS.payouts = async (v) => {
     try { await api('/api/admin/payout-settings', 'POST', { days: f.getAll('day').map(Number), hour: Number(f.get('hour')), auto: f.get('auto') === 'on', methods }); render(); } catch (e) { v.querySelector('#psmsg').textContent = e.message; }
   };
   pmAct('[data-pmno]', 'reject', (id) => ({ note: v.querySelector(`[data-pmnote="${id}"]`)?.value || '' }));
+  const reconcile = async (b, id, body) => { b.disabled = true; try { await api(`/api/admin/payouts/${id}/reconcile`, 'POST', body); render(); } catch (e) { alert(e.message); b.disabled = false; } };
+  v.querySelectorAll('[data-rcpaid]').forEach((b) => b.onclick = () => reconcile(b, b.dataset.rcpaid, { action: 'paid', reference: v.querySelector(`[data-rcref="${b.dataset.rcpaid}"]`).value }));
+  v.querySelectorAll('[data-rcnot]').forEach((b) => b.onclick = () => { if (confirm('Did you check that this payment was not sent? The withdrawal will wait again and can be paid.')) reconcile(b, b.dataset.rcnot, { action: 'not_sent' }); });
   v.querySelectorAll('[data-pay]').forEach((b) => b.onclick = async () => { b.disabled = true; try { await api(`/api/admin/payouts/${b.dataset.pay}`, 'POST', { action: 'paid', reference: v.querySelector(`[data-ref="${b.dataset.pay}"]`).value }); render(); } catch (e) { alert(e.message); b.disabled = false; } });
   v.querySelectorAll('[data-dec]').forEach((b) => b.onclick = async () => { b.disabled = true; try { await api(`/api/admin/payouts/${b.dataset.dec}`, 'POST', { action: 'decline', note: v.querySelector(`[data-note="${b.dataset.dec}"]`).value }); render(); } catch (e) { alert(e.message); b.disabled = false; } });
 };

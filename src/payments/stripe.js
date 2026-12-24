@@ -94,10 +94,31 @@ async function cancelIntent(id) {
   try { return await stripe(`/payment_intents/${id}/cancel`, {}, `cancel_${id}`); } catch { return null; }
 }
 
-/** Refund a whole PaymentIntent (money taken for an order that cannot use it). */
+/** Stripe answered and refused: nothing was done. Timeouts, 5xx and key conflicts are not refusals: the first request may have gone through. */
+const refused = (httpStatus, type) => httpStatus >= 400 && httpStatus < 500 && httpStatus !== 409 && type !== 'idempotency_error';
+
+/**
+ * Refund a whole PaymentIntent (money taken for an order that cannot use it). Throws when Stripe did not refund it.
+ * Stripe replays the stored answer of an idempotency key, failures included, so after a refusal (e.g. not enough
+ * balance) the next try uses a new key. A whole refund cannot be paid twice: Stripe answers charge_already_refunded.
+ */
 async function refundIntent(id, reason = 'requested_by_customer') {
   if (demoMode()) return { demo: true };
-  return stripe('/refunds', { payment_intent: id, reason }, `rf_pi_${id}`);
+  const docId = `refund_retry_${id}`;
+  const tries = db.settings.get(docId)?.tries || 0;
+  try {
+    const out = await stripe('/refunds', { payment_intent: id, reason }, `rf_pi_${id}${tries ? `_r${tries}` : ''}`);
+    if (tries) db.settings.remove(docId);
+    return out;
+  } catch (e) {
+    if (e.code === 'charge_already_refunded') { if (tries) db.settings.remove(docId); return { already_refunded: true }; }
+    if (refused(e.httpStatus, e.type)) {
+      const doc = { tries: tries + 1, at: Date.now(), error: String(e.stripe_message || e.message).slice(0, 300) };
+      if (tries) db.settings.update(docId, doc); else db.settings.insert({ id: docId, ...doc });
+      if (!tries) { try { require('../push').telegram(`⚠️ Stripe refused to refund ${id}: ${doc.error}. The customer has not been refunded — check the Stripe balance.`); } catch { /* optional */ } }
+    }
+    throw e;
+  }
 }
 
 async function refund(order, amount, key = '') {
@@ -324,4 +345,4 @@ async function retrieveCheckout(id) {
   return stripe(`/checkout/sessions/${id}`, null, null, 'GET');
 }
 
-module.exports = { shipCheckout, retrieveCheckout, keyMode, EVENTS, accountCurrency, stripeError, form, checkoutUrl, customerFor, deleteCustomer, cardSetup, listCards, removeCard, attachCustomer, chargeOf, isTestPayment, createPaymentIntent, retrieveIntent, retrieveBalanceTransaction, cancelIntent, refundIntent, refund, verifyWebhook, demoMode, toMinor, setup, status, webhookSecrets };
+module.exports = { refused, shipCheckout, retrieveCheckout, keyMode, EVENTS, accountCurrency, stripeError, form, checkoutUrl, customerFor, deleteCustomer, cardSetup, listCards, removeCard, attachCustomer, chargeOf, isTestPayment, createPaymentIntent, retrieveIntent, retrieveBalanceTransaction, cancelIntent, refundIntent, refund, verifyWebhook, demoMode, toMinor, setup, status, webhookSecrets };

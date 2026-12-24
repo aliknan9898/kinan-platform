@@ -343,6 +343,10 @@
     "Kinan's own shop. You and the staff with the “Kinan store” role run it in Seller Center: profile and logo, products, orders and messages. Payouts, bank details and terms stay with you.": 'متجر Kinan الخاص. تديره أنت والموظفون بدور «متجر Kinan» من مركز البائعين: الملف والشعار، المنتجات، الطلبات والرسائل. السحوبات وبيانات البنك والشروط تبقى لك وحدك.',
     'To add someone, use “Add staff member” below with the role “Kinan store”.': 'لإضافة موظف، استخدم «إضافة موظف» بالأسفل واختر الدور «متجر Kinan».',
     'Runs the Kinan store in Seller Center: shop profile, products, orders and messages (no payouts, bank details or terms)': 'يدير متجر Kinan من مركز البائعين: ملف المتجر، المنتجات، الطلبات والرسائل (بدون السحوبات أو بيانات البنك أو الشروط)',
+    'It was paid': 'تم الدفع', 'It was not sent': 'لم يُرسل', 'Payment reference': 'مرجع الدفعة',
+    'No clear answer from Stripe: it may already be paid. Look for it there first, then choose.': 'لم يصل رد واضح من Stripe: ربما تم الدفع فعلًا. ابحث عن الدفعة هناك أولًا ثم اختر.',
+    'No clear answer from PayPal: it may already be paid. Look for it there first, then choose.': 'لم يصل رد واضح من PayPal: ربما تم الدفع فعلًا. ابحث عن الدفعة هناك أولًا ثم اختر.',
+    'Did you check that this payment was not sent? The withdrawal will wait again and can be paid.': 'هل تأكدت أن هذه الدفعة لم تُرسل؟ سيعود السحب إلى الانتظار ويمكن دفعه.',
     // ---- employee workspace ----
     'Staff & activity': 'الموظفون وسجل النشاط', 'Operator': 'موظف عمليات', 'Add an employee': 'إضافة موظف',
     'Login email': 'بريد تسجيل الدخول', 'Initial password': 'كلمة المرور الأولية',

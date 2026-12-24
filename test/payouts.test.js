@@ -34,7 +34,9 @@ const money = require('../src/services/money');
 
 function seller(extra = {}) {
   const u = db.users.insert({ email: `s${Math.random()}@x.com`, role: 'seller', name: 'S' });
-  return db.sellers.insert({ user_id: u.id, shop_name: 'Lina Shop', status: 'active', kyc: { details: { full_name: 'Lina Borg', country: 'MT' } }, ...extra });
+  const s = db.sellers.insert({ user_id: u.id, shop_name: 'Lina Shop', status: 'active', kyc: { details: { full_name: 'Lina Borg', country: 'MT' } }, ...extra });
+  db.ledger.insert({ order_id: `ord_${s.id}`, seller_id: s.id, type: 'sale', currency: 'usd', net: 500, status: 'payable' }); // earnings to withdraw
+  return s;
 }
 
 test('settings: days, minimums and fees per method; the fee is shown and taken from the withdrawal', () => {
@@ -138,4 +140,66 @@ test('ambiguous Stripe transfer failure remains in reconciliation, never automat
     await assert.rejects(P.send(p.id, { id: 'admin' }), /not waiting/);
     assert.strictEqual(attempted, 1, 'must not attempt another transfer');
   } finally { global.fetch = original; }
+});
+
+/** Runs fn while Stripe's transfer endpoints answer with `answer(url, opts)`; returns the idempotency keys used. */
+async function withTransfers(answer, fn) {
+  const original = global.fetch; const keys = [];
+  global.fetch = async (url, opts = {}) => {
+    if (new URL(url).pathname !== '/v1/transfers') return original(url, opts);
+    if (opts.method === 'POST') keys.push(opts.headers['Idempotency-Key']);
+    return answer(new URL(url), opts);
+  };
+  try { await fn(); } finally { global.fetch = original; }
+  return keys;
+}
+const request = (s, extra = {}) => db.payouts.insert({ seller_id: s.id, amount: 40, net: 40, currency: 'usd', details: { method: 'stripe', account: 'acct_1' }, status: 'requested', ...extra });
+const no = (status, error) => ({ ok: false, status, json: async () => ({ error }) });
+
+test('a transfer Stripe refuses goes back to waiting: it can be sent again (new key) or declined', async () => {
+  const s = seller(); const p = request(s); let refuse = true;
+  const keys = await withTransfers(async () => (refuse ? no(400, { type: 'invalid_request_error', code: 'balance_insufficient', message: 'Insufficient funds' }) : { ok: true, status: 200, json: async () => ({ id: 'tr_ok' }) }), async () => {
+    await assert.rejects(P.send(p.id, { id: 'a' }), /Insufficient funds/);
+    assert.strictEqual(db.payouts.get(p.id).status, 'requested'); assert.match(db.payouts.get(p.id).send_error, /Insufficient/);
+    refuse = false;
+    assert.strictEqual((await P.send(p.id, { id: 'a' })).status, 'paid');
+  });
+  assert.deepStrictEqual(keys, [`tr_${p.id}`, `tr_${p.id}_1`]);
+});
+
+test('5xx, 409 and idempotency conflicts are not refusals: the withdrawal stays for a manual check', async () => {
+  for (const r of [no(500, {}), no(409, {}), no(400, { type: 'idempotency_error', message: 'Keys…' })]) {
+    const p = request(seller());
+    await withTransfers(async () => r, async () => { await assert.rejects(P.send(p.id, { id: 'a' })); });
+    assert.strictEqual(db.payouts.get(p.id).status, 'processing'); assert.strictEqual(db.payouts.get(p.id).reconciliation_required, true);
+  }
+});
+
+test('reconcile: an unclear withdrawal is closed by a person; a transfer found at Stripe is never sent again', async () => {
+  const s = seller(); const stuck = () => request(s, { status: 'processing', provider: 'stripe', sending_at: Date.now() - 120e3 });
+  const fresh = request(s, { status: 'processing', provider: 'stripe', sending_at: Date.now() });
+  await assert.rejects(P.reconcile(fresh.id, { action: 'not_sent' }), { status: 409 }, 'still being sent');
+  const a = stuck(); const b = stuck(); const c = stuck();
+  await assert.rejects(P.reconcile(a.id, { action: 'paid' }), /reference/);
+  assert.strictEqual((await P.reconcile(a.id, { action: 'paid', reference: 'tr_seen' }, { id: 'adm' })).status, 'paid');
+  await withTransfers(async () => ({ ok: true, status: 200, json: async () => ({ data: [{ id: 'tr_b', metadata: { kinan_payout: b.id } }] }) }), async () => {
+    const out = await P.reconcile(b.id, { action: 'not_sent' }, { id: 'adm' });
+    assert.strictEqual(out.status, 'paid', 'Stripe has the transfer'); assert.strictEqual(out.provider_ref, 'tr_b');
+    assert.strictEqual((await P.reconcile(c.id, { action: 'not_sent' }, { id: 'adm' })).status, 'requested');
+  });
+  await assert.rejects(P.reconcile(c.id, { action: 'not_sent' }), { status: 409 });
+  assert.strictEqual(money.decidePayout(c.id, { action: 'decline', note: 'x' }, { id: 'adm' }).status, 'declined');
+});
+
+test('a chargeback after the request: the withdrawal is not sent and not listed to pay by hand', async () => {
+  for (const x of db.payouts.all((y) => y.status === 'requested')) db.payouts.update(x.id, { status: 'declined' });
+  const s = seller(); const p = request(s, { amount: 450, net: 450 });
+  db.ledger.update(db.ledger.find((l) => l.seller_id === s.id).id, { status: 'on_hold_dispute' });
+  const keys = await withTransfers(async () => { throw new Error('must not be called'); }, async () => {
+    await assert.rejects(P.send(p.id, { id: 'a' }), /no longer cover/);
+    P.save({ days: [1], hour: 10, auto: true });
+    assert.deepStrictEqual(await P.tick(Date.parse('2026-11-30T10:30:00Z')), { sent: 0, hand: 0, check: 1 });
+  });
+  assert.deepStrictEqual(keys, []); assert.strictEqual(db.payouts.get(p.id).status, 'requested');
+  assert.strictEqual(money.listPayouts({ status: 'requested' }).find((x) => x.id === p.id).short, 450);
 });
