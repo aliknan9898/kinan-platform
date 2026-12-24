@@ -22,6 +22,9 @@ test('the launch screen always ends by itself and respects reduced motion', () =
   const js = read('public/assets/experience.js');
   assert.match(js, /prefers-reduced-motion: reduce/);
   assert.match(js, /window\.KinanNative/, 'the native apps draw their own');
+  const css = read('public/assets/experience.css');
+  assert.match(css, /prefers-reduced-motion: reduce\)[\s\S]*\.kn-launch\.out \.kn-launch-stage \{ transform: none; \}/, 'no flight through the logo');
+  assert.doesNotMatch(css.match(/@keyframes kn-logo-in \{.*\}/)[0], /opacity/, 'opacity would flatten the 3D logo');
   assert.match(read('public/assets/experience.css'), /\.kn-launch[^{]*\{[^}]*pointer-events:\s*none/, 'it never takes a tap');
 });
 

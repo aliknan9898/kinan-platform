@@ -8,19 +8,39 @@
 .kn-launch[data-app="warehouse"] { --c: #1d4ed8; --c2: #12308a; --tile: #e8eefd; }
 .kn-launch[data-app="ship"] { --c: #1c3f7a; --c2: #081429; }
 .kn-launch[data-app="reels"] { --c: #0369a1; --c2: #07131f; }
-.kn-launch.out { opacity: 0; transform: scale(1.12); }
-.kn-launch-stage { perspective: 700px; display: grid; justify-items: center; }
-.kn-launch-logo { display: grid; place-items: center; width: 136px; height: 136px; border-radius: 34px; background: var(--tile); box-shadow: 0 22px 50px #0006; transform-style: preserve-3d; animation: kn-logo-in 1s cubic-bezier(.2, .9, .25, 1) both; }
-.kn-launch-logo img { width: 112px; height: 112px; object-fit: contain; border-radius: 22px; animation: kn-logo-pop .5s .55s cubic-bezier(.3, 1.6, .5, 1) both; }
-.kn-launch-shadow { width: 96px; height: 14px; margin-top: 20px; border-radius: 50%; background: #0005; filter: blur(7px); animation: kn-shadow-in 1s cubic-bezier(.2, .9, .25, 1) both; }
-.kn-launch-name { font: 700 30px/1.1 "Bricolage Grotesque", "Instrument Sans", system-ui, sans-serif; letter-spacing: -.02em; animation: kn-name-in .55s .4s cubic-bezier(.2, .8, .2, 1) both; }
+.kn-launch.out { opacity: 0; }
+.kn-launch-stage { perspective: 820px; width: 300px; height: 236px; }
+.kn-scene, .kn-launch-logo { position: absolute; inset: 0; transform-style: preserve-3d; }
+.kn-scene { transform: rotateX(-9deg); animation: kn-camera 2.1s cubic-bezier(.2, .8, .2, 1) both; }
+/* the solid logo tile */
+.kn-launch-logo { inset: 46px 78px; animation: kn-logo-in 1.45s cubic-bezier(.16, .84, .28, 1.04) both; }
+.kn-slab, .kn-face { position: absolute; inset: 0; border-radius: 34px; }
+.kn-slab { background: color-mix(in srgb, var(--tile) 78%, #5d6b64); transform: translateZ(var(--z)); }
+.kn-slab:first-child { background: var(--tile); }
+.kn-face { display: grid; place-items: center; background: var(--tile); transform: translateZ(11px); backface-visibility: hidden; }
+.kn-face img { width: 112px; height: 112px; object-fit: contain; border-radius: 22px; }
+/* orbits: the tile stands inside them, so each passes behind it and in front of it */
+.kn-orbit { position: absolute; left: 50%; top: 50%; width: 292px; height: 292px; margin: -146px; border: 3px solid #ffbd00; border-radius: 50%; }
+.kn-orbit b { position: absolute; left: 50%; top: -9px; width: 15px; height: 15px; margin-left: -7px; border-radius: 50%; background: #ffbd00; }
+.kn-orbit.a { animation: kn-orbit-a 2.4s linear both; }
+.kn-orbit.b { width: 246px; height: 246px; margin: -123px; border: 2px solid #ffffff8c; animation: kn-orbit-b 2.4s linear both; }
+.kn-orbit.b b { background: #fff; }
+/* the floor runs towards the viewer */
+.kn-floor { position: absolute; left: -60%; right: -60%; top: 56%; height: 90vh; transform-origin: 50% 0; transform: perspective(420px) rotateX(74deg); background: repeating-linear-gradient(90deg, #ffffff2e 0 2px, transparent 2px 72px), repeating-linear-gradient(0deg, #ffffff2e 0 2px, transparent 2px 72px); -webkit-mask-image: linear-gradient(transparent, #000 22%, transparent 92%); mask-image: linear-gradient(transparent, #000 22%, transparent 92%); background-position: 50% 0; animation: kn-floor 2.4s linear both; }
+.kn-launch-name { position: relative; font: 700 32px/1.1 "Bricolage Grotesque", "Instrument Sans", system-ui, sans-serif; letter-spacing: -.02em; animation: kn-name-in .6s .85s cubic-bezier(.2, .8, .2, 1) both; }
 .kn-launch-name span { color: #ffbd00; }
-.kn-launch-sweep { position: absolute; inset-inline: -12% -12%; bottom: -34vh; height: 48vh; border-radius: 50% 50% 0 0 / 34% 82% 0 0; background: #ffbd00; transform-origin: 50% 100%; animation: kn-sweep-in .9s .15s cubic-bezier(.2, .8, .2, 1) both; }
-@keyframes kn-logo-in { from { opacity: 0; transform: translateY(46px) rotateY(-150deg) rotateX(18deg) scale(.6); } 60% { opacity: 1; } to { opacity: 1; transform: none; } }
-@keyframes kn-logo-pop { from { transform: scale(.86); } to { transform: none; } }
-@keyframes kn-shadow-in { from { opacity: 0; transform: scaleX(.3); } to { opacity: 1; transform: none; } }
-@keyframes kn-name-in { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: none; } }
-@keyframes kn-sweep-in { from { transform: translateY(100%) rotate(6deg); } to { transform: rotate(-5deg); } }
+/* the way in: the camera flies through the logo */
+.kn-launch.out .kn-launch-stage { transform: scale(5.5); }
+.kn-launch.out .kn-launch-name { opacity: 0; transition: opacity .12s; animation: none; }
+.kn-launch { transition: opacity .3s .2s ease; }
+.kn-launch-stage { transition: transform .54s cubic-bezier(.6, 0, .9, .4); }
+@keyframes kn-camera { from { transform: rotateX(-34deg) rotateY(12deg) translateZ(-160px); } to { transform: rotateX(-9deg); } }
+/* No opacity here: it would flatten the tile's layers into one plane. */
+@keyframes kn-logo-in { from { transform: translateZ(-1100px) rotateY(-398deg) rotateX(40deg) scale3d(0, 0, 0); } to { transform: rotateY(-22deg); } }
+@keyframes kn-orbit-a { from { opacity: 0; transform: rotateX(76deg) rotateY(-14deg) rotateZ(-200deg) scale(.4); } 30% { opacity: 1; } to { transform: rotateX(76deg) rotateY(-14deg) rotateZ(200deg); } }
+@keyframes kn-orbit-b { from { opacity: 0; transform: rotateX(70deg) rotateY(38deg) rotateZ(180deg) scale(.4); } 35% { opacity: 1; } to { transform: rotateX(70deg) rotateY(38deg) rotateZ(-160deg); } }
+@keyframes kn-floor { from { background-position: 50% 0; } to { background-position: 50% 216px; } }
+@keyframes kn-name-in { from { opacity: 0; transform: perspective(600px) translateY(22px) rotateX(-70deg); } to { opacity: 1; transform: none; } }
 
 /* ---------- page changes ---------- */
 @media (prefers-reduced-motion: no-preference) {
@@ -65,6 +85,10 @@
 }
 @media (prefers-reduced-motion: reduce) {
   .kn-launch, .kn-launch * { animation: none !important; }
+  .kn-launch.out .kn-launch-stage { transform: none; }
+  .kn-launch-logo { transform: rotateY(-22deg); }
+  .kn-orbit.a { transform: rotateX(76deg) rotateY(-14deg); }
+  .kn-orbit.b { transform: rotateX(70deg) rotateY(38deg); }
 }
 
 /* ---------- sign-in screens: the card stands on a curved stage in the app's own colour ---------- */

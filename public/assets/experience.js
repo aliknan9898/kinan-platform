@@ -34,16 +34,21 @@
     el.className = 'kn-launch';
     el.dataset.app = app;
     el.setAttribute('aria-hidden', 'true');
-    el.innerHTML = `<div class="kn-launch-stage"><div class="kn-launch-logo"><img src="/assets/${logo}.png" width="112" height="112" alt=""></div><i class="kn-launch-shadow"></i></div>
-      <div class="kn-launch-name" dir="ltr"><b>${first}</b> <span>${second}</span></div><i class="kn-launch-sweep"></i>`;
+    // One real 3D scene: a floor running towards the viewer, a solid logo tile (its thickness is a stack of layers)
+    // and two orbits that pass behind and in front of it.
+    const depth = Array.from({ length: 11 }, (_, i) => `<i class="kn-slab" style="--z:${i * 2 - 11}px"></i>`).join('');
+    el.innerHTML = `<i class="kn-floor"></i><div class="kn-launch-stage"><div class="kn-scene">
+        <i class="kn-orbit a"><b></b></i><i class="kn-orbit b"><b></b></i>
+        <div class="kn-launch-logo">${depth}<div class="kn-face"><img src="/assets/${logo}.png" width="112" height="112" alt=""></div></div>
+      </div></div><div class="kn-launch-name" dir="ltr"><b>${first}</b> <span>${second}</span></div>`;
     root.appendChild(el);
     const start = performance.now();
-    const least = reduced ? 350 : installed ? 1500 : 1150;
+    const least = reduced ? 350 : installed ? 2100 : 1800;
     let ended = false;
     const end = () => {
       if (ended) return;
       ended = true;
-      setTimeout(() => { el.classList.add('out'); setTimeout(() => el.remove(), 480); }, Math.max(0, least - (performance.now() - start)));
+      setTimeout(() => { el.classList.add('out'); setTimeout(() => el.remove(), 560); }, Math.max(0, least - (performance.now() - start)));
     };
     if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', end, { once: true }); else end();
     setTimeout(end, 2200); // a slow network never keeps the launch screen up
