@@ -7,7 +7,7 @@ const assert = require('node:assert');
 const fs = require('fs');
 const path = require('path');
 
-const server = fs.readFileSync(path.join(__dirname, '../src/server.js'), 'utf8');
+const server = require('./support/server-source').serverSource();
 const terms = fs.readFileSync(path.join(__dirname, '../public/legal/seller-terms.html'), 'utf8');
 
 test('seller Taobao accounts are off unless the owner enables them', () => {

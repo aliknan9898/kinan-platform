@@ -233,7 +233,7 @@ test('Arabic intro pages: the app bar is fully Arabic; English pages keep Englis
 
 test('KINAN Reels has its own download page, linked from the top of its intro pages like the other apps', () => {
   const fs = require('fs');
-  const server = fs.readFileSync('src/server.js', 'utf8');
+  const server = require('./support/server-source').serverSource();
   assert.match(server, /reels: \{ name: 'KINAN Reels', favicon: '\/assets\/favicon-reels-48\.png'/);
   assert.match(server, /if \(p === '\/download\/reels'\) return downloadPage\(res, 'reels'\);/);
   const dl = fs.readFileSync('public/download.html', 'utf8');

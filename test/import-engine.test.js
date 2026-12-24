@@ -169,7 +169,7 @@ test('catalogue jobs can run without the other scheduled jobs', () => {
   const { mode } = require('../src/jobOwner');
   assert.equal(mode({ RUN_JOBS: '0' }), 'off'); assert.equal(mode({ RUN_JOBS: '0', IMPORT_JOBS: '1' }), 'imports'); assert.equal(mode({ RUN_JOBS: '1', IMPORT_JOBS: '1' }), 'all');
   assert.equal(mode({ RENDER_SERVICE_NAME: 'other', IMPORT_JOBS: '1' }), 'off');
-  const source = fs.readFileSync(path.join(__dirname, '../src/server.js'), 'utf8');
+  const source = require('./support/server-source').serverSource();
   const body = source.slice(source.indexOf('function startCatalogueJobs()'), source.indexOf('function startJobs()'));
   assert.ok(!/orders\.|payout|growth\.|processInbox|syncOpen|cleanup/i.test(body), 'nothing about orders, money or customers');
 });

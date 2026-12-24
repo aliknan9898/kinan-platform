@@ -109,7 +109,7 @@ test('provisioning: only the proven owner manages employees', async () => {
 });
 
 test('default deny: every Admin, Seller, Warehouse and Buyer route not meant for operators refuses them', async () => {
-  const src = fs.readFileSync(path.join(__dirname, '../src/server.js'), 'utf8');
+  const src = require('./support/server-source').serverSource();
   const routes = [...src.matchAll(/^\s*r\('(GET|POST|PUT|PATCH|DELETE)', '([^']+)', ([^,]+?|\[[^\]]*\]), async/gm)]
     .map(([, method, p, roles]) => ({ method, p, roles: roles.trim() }))
     .filter(({ roles }) => roles !== 'null' && roles !== 'auth.ROLES' && !/OPERATOR|'operator'/.test(roles));

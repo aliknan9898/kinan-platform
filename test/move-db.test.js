@@ -21,7 +21,8 @@ test('copy mode serves only /healthz and a moving page, without the database', a
 
 test('the real server in copy mode never connects to the database', async () => {
   const { spawn } = require('child_process'); const path = require('path'); const os = require('os'); const fs = require('fs');
-  const port = 40000 + Math.floor(Math.random() * 20000);
+  // a port the system has just found free: a random one can belong to another test's connection
+  const port = await new Promise((done) => { const s = require('net').createServer().listen(0, () => { const p = s.address().port; s.close(() => done(p)); }); });
   const child = spawn(process.execPath, [path.join(__dirname, '..', 'src', 'server.js')], { env: { ...process.env, KINAN_COPY_MODE: '1', PORT: String(port), DATA_DIR: fs.mkdtempSync(path.join(os.tmpdir(), 'copymode-')), DATABASE_URL: 'postgres://nobody@127.0.0.1:1/unreachable' }, stdio: ['ignore', 'pipe', 'pipe'] });
   let out = ''; child.stdout.on('data', (d) => { out += d; }); child.stderr.on('data', (d) => { out += d; });
   try {

@@ -15,10 +15,11 @@ const fails = (status) => (e) => e.status === status;
 
 test('no other service reads or writes Libya data', () => {
   const root = path.join(__dirname, '..', 'src');
-  const allowed = new Set(['db.js', 'server.js', 'services/libya.js', 'services/libyaInbound.js']);
+  const allowed = new Set(['db.js', 'routes/libya.js', 'services/libya.js', 'services/libyaInbound.js']);
+  const serviceOnly = new Set(['server.js', 'jobs.js', 'http/pages.js', 'routes/index.js', 'routes/buyer.js']); // call the Libya service, never its data
   for (const f of fs.readdirSync(root, { recursive: true }).filter((x) => x.endsWith('.js') && !allowed.has(x))) {
     const code = fs.readFileSync(path.join(root, f), 'utf8');
-    assert.doesNotMatch(code, /\bdb\.ly_|services\/libya|require\('\.\/libya/, f);
+    assert.doesNotMatch(code, serviceOnly.has(f) ? /\bdb\.ly_/ : /\bdb\.ly_|services\/libya|require\('\.\/libya/, f);
   }
   for (const f of ['libya.js', 'libyaInbound.js']) {
     const code = fs.readFileSync(path.join(root, 'services', f), 'utf8').replace(/\/\*[\s\S]*?\*\/|\/\/ .*$/gm, ''); // code only, not comments
