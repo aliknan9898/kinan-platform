@@ -180,12 +180,14 @@ function formatPdf(edition, lang = 'en', { sample = false, photos = new Map() } 
   for (const [sectionIndex, section] of pages.entries()) {
     if (sectionIndex) pdf.addPage();
     const logoX = ar ? 36 : 552;
-    pdf.imageCover(logo, logoX, 15, 24, 24);
+    pdf.rect(0, 0, 612, 53, { fill: brand });
+    pdf.rect(logoX - 6, 9, 36, 36, { fill: '#ffffff', radius: 8 });
+    pdf.imageCover(logo, logoX - 4, 11, 32, 32);
     const heading = pdf.wrap(ar ? section.ar : section.en, 500, 19, true);
-    pdf.text(heading[0], edge, 30, { align, size: 19, bold: true });
+    pdf.text(heading[0], edge, 27, { align, size: 19, bold: true, color: '#ffffff' });
     pdf.text([sample ? label('TEST', 'نسخة اختبار') : '', edition.week, country].filter(Boolean).join(' · '),
-      edge, 46, { align, size: 8, color: '#55655e' });
-    pdf.line(36, 54, 576, 54, { color: brand, width: 2 });
+      edge, 42, { align, size: 8, color: '#cfe6da' });
+    pdf.rect(0, 53, 612, 3, { fill: '#ffbd00' });
     if (!section.items.length) {
       pdf.text(label('No products available for this section this week.', 'لا توجد منتجات متاحة في هذا القسم لهذا الأسبوع.'),
         edge, 95, { align, size: 12, color: '#55655e' });

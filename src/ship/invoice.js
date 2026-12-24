@@ -12,8 +12,6 @@
  *
  * Available once a booking has been paid (`payment.paid_at`). Nothing here charges or changes the booking.
  */
-const fs = require('fs');
-const path = require('path');
 const { config, companyFooter } = require('../config');
 const { PDF } = require('../pdf');
 const { httpError } = require('../auth');
@@ -21,9 +19,6 @@ const { httpError } = require('../auth');
 const INK = '#172923'; const MUTED = '#55655e'; const NAVY = '#10264d'; const SOFT = '#e7ecf5'; const LINE = '#e3e9e4';
 const day = (t) => new Date(t).toISOString().slice(0, 10);
 const eur = (minor) => `€${(Math.round(Number(minor) || 0) / 100).toFixed(2)}`;
-
-let LOGO;
-const logo = () => LOGO || (LOGO = fs.readFileSync(path.join(__dirname, '..', '..', 'assets', 'ship-logo.jpg')));
 
 const TEXT = {
   en: {
@@ -100,11 +95,8 @@ function invoicePdf(b, lang) {
   let y;
 
   const header = (first) => {
-    img(logo(), S, 34, 44, 44);
-    text('KINAN SHIP', S + 54, 58, { size: 19, bold: true, color: NAVY });
-    text(T.tagline, S + 54, 73, { size: 8.5, color: MUTED });
-    text(T.title, E, 62, { size: 20, bold: true, color: INK, align: 'right' });
-    if (!first) { text(no, E, 84, { size: 9, color: MUTED, align: 'right' }); return 106; }
+    require('../pdfBrand').letterhead(doc, 'ship', { title: T.title, sub: no, tagline: T.tagline, rtl, margin: M });
+    if (!first) return 112;
     let yy = 100;
     if (op.vatNumber) { text(`VAT ${op.vatNumber}`, S, yy, { size: 8.5, color: MUTED }); yy += 12; }
     text(op.name, S, yy, { size: 8.5, bold: true }); yy += 12;

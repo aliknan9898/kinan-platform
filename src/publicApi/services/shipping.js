@@ -153,7 +153,8 @@ async function advance(where, id, { to } = {}, actor = 'carrier') {
 /** Label PDF (test labels only for now). Decrypts the address on demand; it is not kept in clear anywhere. */
 async function label(ctx, id) {
   const s = await ownShipment(ctx, id); const { to, from } = engine.open(s.env, s.label); const { PDF } = require('../../pdf');
-  const d = new PDF({ title: `KINAN label ${s.tracking_number}`, author: 'KINAN' }); const L = 48; let y = 60;
+  const d = new PDF({ title: `KINAN label ${s.tracking_number}`, author: 'KINAN' }); const L = 48; let y = 118;
+  require('../../pdfBrand').letterhead(d, 'warehouse', { title: 'SHIPPING LABEL', margin: L });
   const line = (t, size = 12, bold = false) => { for (const x of d.wrap(String(t), d.w - 2 * L, size)) { d.text(x, L, y, { size, bold }); y += size * 1.5; } };
   line(s.env === 'sandbox' ? 'TEST LABEL: DO NOT SHIP' : 'KINAN', 18, true); y += 8;
   line(`${s.carrier} · ${s.service} · ${s.incoterm}`, 13, true); line(s.tracking_number, 24, true); y += 14;
