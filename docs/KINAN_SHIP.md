@@ -112,7 +112,7 @@ written permission from both to resell to Kinan Ship's customers.
 
 ## Stage 3: booking and payment (this branch)
 
-Code: `src/ship/bookings.js`; routes in `src/server.js`; Stripe in `src/payments/stripe.js` (`shipCheckout`).
+Code: `src/ship/bookings.js`; routes in `src/routes/ship.js`; Stripe in `src/payments/stripe.js` (`shipCheckout`).
 
 1. `POST /api/ship/quotes` stores the shown offers as a quote (`shq_…`) for 30 minutes and returns `quote_id`, `expires_at`.
    The customer pays the price that was shown; it is never recomputed from the browser.

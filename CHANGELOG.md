@@ -15,8 +15,16 @@
 - Server test that follows one order and one account through every app.
 - Local test server and side-by-side pictures.
 
+### Changed
+- `src/server.js` split by topic into `src/routes/`, `src/http/` and `src/jobs.js`; no change in behaviour (582 routes compared).
+- Phone app documents moved to `docs/apps/`; `docs/README.md` lists every document.
+
 ### Fixed
-- See `BUG_FIXES.md`.
+- One text with an unreadable character no longer stops every later save to PostgreSQL.
+- Simultaneous requests can no longer spend the same wallet balance twice, or run two supplier actions on one order at once.
+- A personal points code cannot be put on two unpaid orders; a failed PayPal batch is not reused as the reference of a later payout.
+- A damaged local data file is reported instead of being replaced by an empty one.
+- See also `docs/apps/BUG_FIXES.md`.
 
 ### Merged
 - 6-digit email confirmation for new customers, off by default.

@@ -56,11 +56,22 @@ function file(name) { return path.join(config.dataDir, `${name}.json`); }
 function load(name) {
   if (!cache.has(name)) {
     let v = [];
-    if (!pool) { try { v = JSON.parse(fs.readFileSync(file(name), 'utf8')); } catch { /* new */ } }
+    if (!pool) {
+      let text = null;
+      try { text = fs.readFileSync(file(name), 'utf8'); } catch (e) { if (e.code !== 'ENOENT') throw e; /* new collection */ }
+      // A damaged file is an error, not an empty collection: the next write would replace everything in it
+      if (text !== null) { try { v = JSON.parse(text); } catch (e) { throw new Error(`[db] ${file(name)} is damaged (${e.message}); repair or move it, it was not changed`); } }
+    }
     cache.set(name, v);
   }
   return cache.get(name);
 }
+
+/** A document as JSON text that PostgreSQL's jsonb accepts. jsonb refuses U+0000 and half of a surrogate pair (an emoji cut
+    by slice(), or typed by a visitor); one refused document would fail its whole batch, retried forever, and nothing at all
+    would be saved any more. JSON.stringify writes both as escapes: NUL is dropped, a lone half becomes U+FFFD. The first
+    alternative steps over escaped backslashes, so the literal text \\u0000 is kept as typed. */
+const jsonForPg = (doc) => JSON.stringify(doc).replace(/\\\\|\\u0000|\\ud[89a-f][0-9a-f]{2}/g, (m) => (m === '\\\\' ? m : m === '\\u0000' ? '' : '\ufffd'));
 
 // ---- write-behind queue (PostgreSQL) ----
 const pending = new Map(); // `${coll}\u0000${id}` → { coll, id } ; latest state is read from the cache at flush time
@@ -87,7 +98,7 @@ async function flush() {
             batchIndexes.set(coll, { version: version(coll), docs: new Map(load(coll).map((d) => [d.id, d])) });
           }
           const doc = batchIndexes.get(coll).docs.get(id);
-          if (doc) await q('INSERT INTO kinan_docs (coll, id, doc, updated_at) VALUES ($1, $2, $3, now()) ON CONFLICT (coll, id) DO UPDATE SET doc = EXCLUDED.doc, updated_at = now()', [coll, id, JSON.stringify(doc)]);
+          if (doc) await q('INSERT INTO kinan_docs (coll, id, doc, updated_at) VALUES ($1, $2, $3, now()) ON CONFLICT (coll, id) DO UPDATE SET doc = EXCLUDED.doc, updated_at = now()', [coll, id, jsonForPg(doc)]);
           else await q('DELETE FROM kinan_docs WHERE coll = $1 AND id = $2', [coll, id]);
         }
         if (client) await q('COMMIT');
@@ -175,7 +186,7 @@ function collection(name, prefix) {
       if (pool) {
         const result = await pool.query(
           'INSERT INTO kinan_docs (coll, id, doc, updated_at) VALUES ($1, $2, $3, now()) ON CONFLICT (coll, id) DO NOTHING',
-          [name, next.id, JSON.stringify(next)]
+          [name, next.id, jsonForPg(next)]
         );
         if (!result.rowCount) return null;
         rows.push(next);

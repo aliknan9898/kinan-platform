@@ -1020,7 +1020,7 @@ const Pdp = (() => {
     remember(p) { if (p && p.id) cards.set(p.id, p); },
     card: (id) => cards.get(id) || null,
     fresh(id) { const h = cache.get(key(id)); return h && Date.now() - h.at < FRESH ? h.data : null; },
-    /** Product data the server put in the page for the same delivery country (see embeddedProduct in server.js). */
+    /** Product data the server put in the page for the same delivery country (see embeddedProduct in src/http/pages.js). */
     embedded(id) {
       const el = document.getElementById('kn-pdp');
       if (!el || el.dataset.cc !== (window.KinanCountry || '')) return null;

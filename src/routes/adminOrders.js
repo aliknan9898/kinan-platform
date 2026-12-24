@@ -1,0 +1,81 @@
+// Copyright (c) 2026 Ali Almadhoun Mohammed Kinan. All rights reserved.
+// Proprietary and confidential. See LICENSE.
+'use strict';
+/** Admin: orders, supplier purchases, NextSmartShip, returns, item requests and exceptions. */
+const db = require('../db');
+const catalog = require('../services/catalog');
+const orders = require('../services/orders');
+const warehouse = require('../services/warehouse');
+const admin = require('../services/admin');
+const shopSvc = require('../services/shop');
+const moneySvc = require('../services/money');
+const messages = require('../services/messages');
+const { httpError } = require('../auth');
+const { r, ADMIN, STAFF, PROC, CARE, FIN, PEOPLE, OPERATOR } = require('../http/router');
+const { readJson, sendImage } = require('../http/respond');
+const { throttleLight } = require('../http/request');
+
+r('GET', '/api/admin/carriers', ADMIN, async () => require('../services/carriers/catalog').adminOverview());
+r('GET', '/api/admin/orders', STAFF, async ({ url }) => admin.listOrders({ status: url.searchParams.get('status') || undefined }));
+r('GET', '/api/admin/orders/:id', STAFF, async ({ params }) => orders.decorate(db.orders.get(params.id)) || Promise.reject(httpError(404, 'Not found')));
+r('POST', '/api/admin/orders/:id/procure', PROC, async ({ params }) => orders.decorate(await orders.procure(params.id)));
+r('POST', '/api/admin/orders/:id/sync', STAFF, async ({ params }) => {
+  const o = db.orders.get(params.id); if (!o) throw httpError(404, 'Not found');
+  for (const s of o.sub_orders) { try { await orders.syncSub(o.id, s.outer_purchase_id); } catch { /* shown */ } }
+  return orders.decorate(db.orders.get(o.id));
+});
+r('POST', '/api/admin/orders/:id/pay-taobao', PROC, async ({ params }) => {
+  const o = db.orders.get(params.id); if (!o) throw httpError(404, 'Not found');
+  const out = [];
+  for (const s of o.sub_orders.filter((x) => /WAIT_BUYER_P/.test(x.status))) out.push(await orders.paySub(o.id, s.outer_purchase_id));
+  return out;
+});
+r('POST', '/api/admin/orders/:id/manual-bought', PROC, async ({ req, params, user }) => orders.decorate(orders.markManualBought(params.id, await readJson(req), user.id)));
+r('POST', '/api/admin/orders/:id/aliexpress', PROC, async ({ req, params, user }) => orders.decorate(await orders.updateDirect(params.id, await readJson(req), user.id)));
+// NextSmartShip (China warehouse + international shipping)
+r('GET', '/api/admin/nss', STAFF, async () => require('../services/nss').status());
+r('GET', '/api/admin/nss/receivings', STAFF, async () => ({ list: require('../services/nss').receivings(), address: require('../services/nss').warehouseAddress() }));
+r('POST', '/api/admin/nss/receivings/:id', STAFF, async ({ req, params }) => require('../services/nss').receivingDone(params.id, (await readJson(req)).done !== false));
+r('PUT', '/api/admin/nss/settings', ADMIN, async ({ req }) => require('../services/nss').savePrefs(await readJson(req)));
+r('POST', '/api/admin/orders/:id/nss', PROC, async ({ req, params, user }) => {
+  const n = require('../services/nss'); const b = await readJson(req);
+  if (b.action === 'create') await n.createOrder(params.id, { force: Boolean(b.force) });
+  else if (b.action === 'options') return n.options(params.id);
+  else if (b.action === 'ship') await n.ship(params.id, b, user.id);
+  else if (b.action === 'sync') await n.sync(params.id);
+  else throw httpError(400, 'Unknown action');
+  return orders.decorate(db.orders.get(params.id));
+});
+r('POST', '/api/admin/orders/:id/qc-resolved', CARE, async ({ req, params }) => {
+  const o = db.orders.get(params.id); if (!o) throw httpError(404, 'Not found');
+  if (o.qc_requested) throw httpError(409, 'Wait for the buyer to approve inspection photos');
+  const b = await readJson(req);
+  return orders.decorate(db.orders.update(o.id, (x) => ({ ...x, qc_review: 'resolved', qc_resolution: String(b.note || '').slice(0, 500), timeline: [...x.timeline, { at: Date.now(), event: 'qc_resolved' }] })));
+});
+r('GET', '/api/admin/orders/:id/qc/:n', STAFF, async ({ params, res }) => sendImage(res, warehouse.qcPhoto(db.orders.get(params.id) || {}, params.n)));
+r('GET', '/api/admin/orders/:id/messages', CARE, async ({ params }) => { const o = db.orders.get(params.id); if (!o) throw httpError(404, 'Not found'); return messages.threadsFor(o, { role: 'staff' }); });
+r('POST', '/api/admin/orders/:id/messages', CARE, async ({ req, user, params }) => { const o = db.orders.get(params.id); if (!o) throw httpError(404, 'Not found'); const b = await readJson(req); return messages.post(o, { role: 'staff', user }, { thread: 'kinan', text: b.text }); });
+r('POST', '/api/admin/sfc/check', ADMIN, async ({ req }) => {
+  throttleLight(req);
+  return require('../services/carriers/sfcCheck').check(catalog.__publicListings().listings);
+});
+r('POST', '/api/admin/orders/:id/cancel', FIN, async ({ params, user }) => orders.decorate(await orders.cancelOrder(params.id, user.id)));
+r('GET', '/api/admin/returns', PEOPLE, async () => moneySvc.adminReturns());
+r('POST', '/api/admin/returns/:id', PEOPLE, async ({ req, params, user }) => {
+  const b = await readJson(req);
+  if (b.action === 'refund' && !FIN.includes(user.role)) throw httpError(403, 'Only admin or finance can issue refunds');
+  return moneySvc.decideReturn(params.id, b, user);
+});
+r('GET', '/api/admin/requests', CARE, async () => shopSvc.adminRequests());
+r('PATCH', '/api/admin/requests/:id', CARE, async ({ req, params }) => shopSvc.answerRequest(params.id, await readJson(req)));
+// One queue of cross-app exceptions; derived from live records, staff can assign and note
+r('GET', '/api/admin/exceptions', STAFF, async ({ url, user }) => {
+  const exceptions = require('../services/exceptions');
+  if (url.searchParams.get('summary') === '1') return exceptions.summary();
+  const filters = Object.fromEntries(url.searchParams);
+  return exceptions.list(filters, user);
+});
+r('POST', '/api/admin/exceptions/assign', STAFF, async ({ req, user }) => { const b = await readJson(req); return require('../services/exceptions').assign(b.key, { assignee_id: b.assignee_id, note: b.note }, user); });
+r('GET', '/api/admin/team-orders', OPERATOR, async () =>
+  db.orders.all().sort((a, b) => b.created_at - a.created_at).slice(0, 100)
+    .map(({ id, status, created_at }) => ({ id, status, created_at })));

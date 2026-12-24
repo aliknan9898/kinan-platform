@@ -56,7 +56,7 @@ test('overview reports the previous 30 days of revenue next to the last 30', () 
 });
 
 test('every route the admin app calls exists on the server, and none moves money', () => {
-  const server = fs.readFileSync(path.join(__dirname, '../src/server.js'), 'utf8');
+  const server = require('./support/server-source').serverSource();
   const routes = new Set([...server.matchAll(/^r\('(GET|POST|PUT|PATCH|DELETE)', '([^']+)'/gm)].map(([, m, p]) => `${m} ${p}`));
   // What the app's repositories send (method + server pattern); kept next to lib/core/admin_paths.dart.
   const used = [

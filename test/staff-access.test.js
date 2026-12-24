@@ -27,7 +27,7 @@ const login = async (email, password) => (await api('POST', '/api/auth/login', {
 const T = {}; const ids = {};
 
 test('every catalogue route is a real Admin route, and owner-only areas are never grantable', () => {
-  const src = fs.readFileSync(path.join(__dirname, '../src/server.js'), 'utf8');
+  const src = require('./support/server-source').serverSource();
   const registered = new Set([...src.matchAll(/^r\('([A-Z]+)', '([^']+)'/gm)].map((m) => `${m[1]} ${m[2]}`));
   for (const s of staffAccess.SECTIONS) {
     for (const [m, p] of s.view.concat(s.manage)) assert.ok(registered.has(`${m} ${p}`), `${s.id}: ${m} ${p} is not a registered route`);

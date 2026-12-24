@@ -9,8 +9,8 @@
 Stabilize the existing marketplace before adding major features. Preserve customer/seller/admin/warehouse flows, Arabic RTL, supplier integrations, and the existing API contract. This is an engineering queue, not permission to deploy.
 
 ## Current verified facts
-- `package.json`: Node >=18; tests via `node --test test/*.test.js`; dependency `pg`.
-- `src/server.js` serves APIs and HTML; `public/shop.html` is a large inline-script storefront.
+- `package.json`: Node 22; tests via `npm test`; dependencies `pg`, `sharp`, `swagger-ui-dist`.
+- `src/server.js` answers requests, the API routes are in `src/routes/`, HTML pages in `src/http/pages.js`; `public/shop.html` is a large inline-script storefront.
 - `src/db.js` uses in-memory collection caches and queued PostgreSQL writes; financial consistency requires special care.
 - `render.yaml` points to `main` with `autoDeploy: true`; avoid merges without owner signoff.
 - CI workflow `.github/workflows/test.yml` runs `npm test` and syntax checks.
@@ -49,7 +49,7 @@ Stabilize the existing marketplace before adding major features. Preserve custom
 ### P2 — integrations and mobile readiness
 1. Verify Taobao, AliExpress, CJ, courier, email, Stripe Connect contracts against available docs/sandbox.
 2. Inventory incomplete integrations and API contract mismatches; do not assume credentials exist.
-3. Prepare React Native + Expo API readiness plan (buyer and seller) after backend stability.
+3. ~~React Native + Expo plan~~ — replaced by the six Flutter apps in this repository (`docs/apps/APPS_MATRIX.md`).
 **Accept:** endpoint matrix, missing fields, sandbox tests, and explicit owner decisions.
 
 ## Pull request format

@@ -60,7 +60,7 @@ test('the quote says what the price includes: duty, EU handling fee, VAT', () =>
   const l = db.listings.all((x) => x.title === 'Mug')[0];
   const parcels = L.consolidate([{ listing: l, sku: l.skus[0], qty: 1 }], 'MT').parcels;
   assert.ok(parcels[0].duty > 3 && parcels[0].handling > 2 && parcels[0].tax > 0, JSON.stringify(parcels[0]));
-  const src = fs.readFileSync(path.join(__dirname, '../src/server.js'), 'utf8');
+  const src = require('./support/server-source').serverSource();
   assert.match(src, /included: \{ duty: r2\(incl\.duty\), handling: r2\(incl\.handling\), tax: r2\(incl\.tax\) \}/);
 });
 

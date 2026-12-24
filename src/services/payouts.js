@@ -192,7 +192,7 @@ async function send(payoutId, admin) {
       db.payouts.update(p.id, { send_error: e.message });
       throw e;
     }
-    db.payouts.update(p.id, { status: 'processing', sending_at: Date.now(), by: admin?.id || 'auto', provider: method, send_error: null, reconciliation_required: false });
+    db.payouts.update(p.id, { status: 'processing', sending_at: Date.now(), by: admin?.id || 'auto', provider: method, provider_ref: null, send_error: null, reconciliation_required: false });
     // Never call an external money-moving API before the intent is durable.
     // If the flush fails, leave processing for manual reconciliation.
     await db.flush();
@@ -259,7 +259,9 @@ async function checkProcessing() {
       const st = await paypalStatus(p.provider_ref);
       if (st.status === 'SUCCESS') { const out = db.payouts.update(p.id, { status: 'paid', paid_at: Date.now(), provider_fee: st.fee }); require('../notify').payoutUpdate(out); }
       else if (['FAILED', 'RETURNED', 'BLOCKED', 'REFUNDED', 'REVERSED'].includes(st.status)) {
-        db.payouts.update(p.id, { status: 'requested', send_error: `PayPal: ${st.status}${st.error ? ` — ${st.error}` : ''}` });
+        // The failed batch must not stay as this withdrawal's reference: after a resend without a clear answer it would be
+        // read again, say FAILED again, and offer the withdrawal for a second payment
+        db.payouts.update(p.id, { status: 'requested', provider_ref: null, failed_ref: p.provider_ref, send_error: `PayPal: ${st.status}${st.error ? ` — ${st.error}` : ''}` });
         try { require('../push').telegram(`⚠️ PayPal payout failed (${st.status}) for ${db.sellers.get(p.seller_id)?.shop_name}: ${st.error || ''}`); } catch { /* optional */ }
       } else if (st.status === 'UNCLAIMED' && !p.unclaimed_told) {
         db.payouts.update(p.id, { unclaimed_told: true });

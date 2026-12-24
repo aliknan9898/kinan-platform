@@ -15,14 +15,16 @@ One server powers six interfaces, all in English and installable on phones as ap
 
 Each site is a responsive web app with its own manifest and icon, so it can be added to a phone's home screen and runs full-screen like a native app. Each also has a native Android and iOS app (Flutter) on the same API (`docs/API.md`): `mobile/` (Shop), `seller/`, `ship/`, `admin/`, `warehouse/`, `reels/`. None is published in a store yet.
 
-**Phone apps:** [apps and ids](APPS_MATRIX.md) · [build](BUILD_GUIDE.md) · [deploy](DEPLOYMENT_GUIDE.md) · [test report](TEST_REPORT.md) · [audit](PROJECT_AUDIT.md) · [plan](IMPLEMENTATION_PLAN.md) · [fixes](BUG_FIXES.md) · [changes](CHANGELOG.md)
+**Phone apps:** [apps and ids](docs/apps/APPS_MATRIX.md) · [build](docs/apps/BUILD_GUIDE.md) · [deploy](docs/apps/DEPLOYMENT_GUIDE.md) · [test report](docs/apps/TEST_REPORT.md) · [audit](docs/apps/PROJECT_AUDIT.md) · [plan](docs/apps/IMPLEMENTATION_PLAN.md) · [fixes](docs/apps/BUG_FIXES.md) · [changes](CHANGELOG.md)
 
 ```bash
 cp .env.example .env   # fill in the values
 npm test               # end-to-end test of the full flow
 npm start
 ```
-No dependencies. Node.js 18 or newer.
+Node.js 22, no framework. Three packages: `pg` (PostgreSQL), `sharp` (images) and `swagger-ui-dist` (API documentation page).
+
+**Where things are:** the code map is in [GEMINI.md](GEMINI.md), every document is listed in [docs/README.md](docs/README.md).
 
 ## How it works
 
@@ -49,7 +51,7 @@ No dependencies. Node.js 18 or newer.
 Customers (Kinan Shop) and sellers (Seller Center) can tap **Continue with Google**. The button appears once these are set:
 
 1. Google Cloud Console → APIs & Services → **OAuth consent screen**: app name *Kinan*, support email, scopes `email`, `profile`, `openid`; publish the app.
-2. **Credentials → Create credentials → OAuth client ID → Web application**. Authorized redirect URI: `PUBLIC_BASE_URL/auth/google/callback` (e.g. `https://kinan-17ma.onrender.com/auth/google/callback`).
+2. **Credentials → Create credentials → OAuth client ID → Web application**. Authorized redirect URI: `PUBLIC_BASE_URL/auth/google/callback` (e.g. `https://kinan.shop/auth/google/callback`).
 3. Set `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET` on the server.
 
 A Google account with the same email as an existing customer or seller is linked to it. New Google sellers start as *pending* until you approve them. The admin dashboard accepts Google only for addresses in `ADMIN_EMAIL` or `ADMIN_GOOGLE_EMAILS` (comma-separated); everyone else is refused. Warehouse staff use email and password.
@@ -91,14 +93,14 @@ Sellers can add products from **Taobao** (→ China warehouse → customer) or *
 ## Before production
 
 - **Database:** set `DATABASE_URL` (PostgreSQL). The free Render database expires after 30 days — upgrade it before then.
-- **Seller payouts:** the ledger calculates what each seller is owed, but actual transfers need **Stripe Connect** (one account per merchant).
+- **Seller payouts:** the ledger calculates what each seller is owed. Transfers go through **Stripe Connect** (one account per merchant) or PayPal once their keys are set (`src/services/payouts.js`); otherwise the admin pays by hand and records it.
 - **Taobao field names:** some aren't documented in the guides provided; they're all in `src/taobao/apis.js`, marked VERIFY.
-- **After-sales (refunds/returns):** not built yet. The endpoints are listed in the Taobao manual §6.1.4.
+- **Taobao after-sales:** customer returns and refunds are built (see *Returns* above); claiming the money back from the Taobao merchant through the API is not. The endpoints are listed in the Taobao manual §6.1.4.
 - **Authorization policy:** your app type must allow multiple users to authorize it ("Allow logged-in users"); check the maximum number of sellers allowed.
 - **HTTPS certificate:** OV or EV for the Taobao message webhook URL.
 
-## Native store apps (optional)
-API reference in `docs/API.md`. Suggested stack: React Native (Expo) with the Stripe React Native SDK, built with EAS Build. The web apps already cover phones via "Add to Home Screen".
+## Native store apps
+Six Flutter apps live in this repository (see *Phone apps* above), on the API in `docs/API.md`. The web apps also work on phones via "Add to Home Screen".
 
 ## Card payments on the store
 Set `STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET` and `STRIPE_PUBLISHABLE_KEY`. Without them the store runs in test mode with a "Pay (test)" button.

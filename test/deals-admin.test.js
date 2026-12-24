@@ -108,7 +108,7 @@ test('a live campaign from Admin sets the deals count and depth', async () => {
 });
 
 test('admin routes exist and are admin-only', () => {
-  const src = fs.readFileSync(path.join(__dirname, '../src/server.js'), 'utf8');
+  const src = require('./support/server-source').serverSource();
   for (const r of ["'GET', '/api/admin/deals', ADMIN", "'PUT', '/api/admin/deals/settings', ADMIN", "'POST', '/api/admin/deals/refresh', ADMIN", "'POST', '/api/admin/deals/items', ADMIN",
     "'DELETE', '/api/admin/deals/items/:id', ADMIN", "'POST', '/api/admin/campaigns', ADMIN", "'DELETE', '/api/admin/campaigns/:id', ADMIN"]) assert.ok(src.includes(r), r);
 });

@@ -5,7 +5,7 @@
  * Per-employee access to Admin sections (role `operator`).
  *
  * The owner grants each employee, section by section, either `view` (read the section) or `manage` (read and act).
- * Nothing is granted by default. Every grant names the exact API routes it opens, as registered in src/server.js
+ * Nothing is granted by default. Every grant names the exact API routes it opens, as registered in src/routes/
  * (method + pattern), so a grant can never reach a route that is not listed here. Owner-only routes (team, pricing
  * studio, backups, keys, settings…) are not in this catalogue and stay closed to every employee.
  *

@@ -24,7 +24,6 @@ const { httpError } = require('../auth');
 const { isMarket, supplierCode } = require('../countries');
 
 const now = () => Date.now();
-const money = (v) => Math.round(Number(v) * 100) / 100;
 const list = (v) => (Array.isArray(v) ? v : []);
 const REF_TTL = 24 * 3600e3;
 const QUOTE_TTL = 30 * 60e3;

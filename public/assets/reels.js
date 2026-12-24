@@ -24,7 +24,7 @@
     'Follow %s': 'تابِع %s', 'Following %s': 'تتابع %s', 'Open %s': 'افتح %s', 'Sign in to follow shops': 'سجّل الدخول لمتابعة المتاجر', 'Following': 'تتابعه', 'Unfollowed': 'ألغيت المتابعة',
     'Search reels': 'ابحث في Reels', 'Search products, categories or shops': 'ابحث عن منتج أو قسم أو متجر', Search: 'بحث', Categories: 'الأقسام',
     'No reels match “%s”': 'لا توجد مقاطع لـ «%s»', 'Try other words, or clear the search.': 'جرّب كلمات أخرى، أو امسح البحث.', 'Clear search': 'مسح البحث',
-    'For you': 'لك', Deals: 'العروض', Cart: 'السلة', 'Reels settings': 'إعدادات Reels', 'Sign in': 'تسجيل الدخول', 'Loading reels…': 'جارٍ تحميل المقاطع…',
+    'For you': 'لك', Deals: 'العروض', 'Reels settings': 'إعدادات Reels', 'Sign in': 'تسجيل الدخول', 'Loading reels…': 'جارٍ تحميل المقاطع…',
     'Skip to the reels': 'انتقل إلى المقاطع', Buy: 'اشترِ', Details: 'التفاصيل', Like: 'إعجاب', Save: 'حفظ', Share: 'مشاركة', 'Not interested': 'غير مهتم',
     'Delivered Duty Paid (DDP): duties and taxes are included — no fees on delivery.': 'السعر شامل الرسوم والجمارك (DDP): الضرائب والجمارك مشمولة بالكامل — لا رسوم عند التسليم.',
     'Because you chose %s': 'لأنك اخترت %s', 'Because you watched %s': 'لأنك شاهدت %s', 'Something new in %s': 'شيء جديد في %s', 'Deal': 'عرض', 'New on Kinan': 'جديد على Kinan',
@@ -191,7 +191,6 @@
     $('#retry')?.addEventListener('click', () => { more = true; feedEl.innerHTML = `<div class="loading" id="loading"><span class="spinner"></span></div>`; load(); });
   }
 
-  const etaText = (p) => { const e = Array.isArray(p.eta) ? p.eta : null; if (!e || !e[1]) return ''; return t('Arrives in %s days', e[0] && e[0] < e[1] ? `${e[0]}–${e[1]}` : String(e[1])); };
   const likedSet = () => new Set((me ? likedServer : guest().liked) || []);
   let likedServer = [];
   let savedIds = new Set();

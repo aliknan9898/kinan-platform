@@ -19,10 +19,8 @@
 'use strict';
 const crypto = require('crypto');
 const pg = require('../pg');
-const db = require('../../db');
 const catalog = require('../catalog');
 const orders = require('../orders');
-const { PartnerError } = catalog;
 const C = require('./shopify-client');
 const { rid, J, sha } = orders.internal;
 
@@ -33,7 +31,7 @@ const publicBase = () => require('../../config').config.publicBaseUrl;
 const legacyId = (gid) => String(gid || '').split('/').pop();
 
 const core = require('./core');
-const { view, get, httpErr, storeFor, ctxFor, quantityOf, retail, esc, cap, importOrder, short, errText } = core;
+const { view, get, httpErr, storeFor, quantityOf, retail, esc, cap, importOrder, errText } = core;
 
 
 /** Create the connection after the merchant authorised the app (or for KINAN's own dev store). */

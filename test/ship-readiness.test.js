@@ -80,7 +80,7 @@ test('all routes priced + labels on: DHL items are done; a refused tracking key 
 });
 
 test('admin routes exist and are admin-only', () => {
-  const src = fs.readFileSync(path.join(__dirname, '..', 'src', 'server.js'), 'utf8');
+  const src = require('./support/server-source').serverSource();
   assert.match(src, /r\('GET', '\/api\/admin\/ship\/readiness', ADMIN,/);
   assert.match(src, /r\('POST', '\/api\/admin\/ship\/readiness\/check', ADMIN,/);
   assert.match(src, /require\('\.\/ship\/dhlCheck'\)\.onStart\(\)/);

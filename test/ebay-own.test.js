@@ -5,7 +5,6 @@ const test = require('node:test');
 const assert = require('node:assert');
 const os = require('os'); const fs = require('fs'); const path = require('path');
 process.env.DATA_DIR = fs.mkdtempSync(path.join(os.tmpdir(), 'ebay-own-'));
-const db = require('../src/db');
 
 const calls = [];
 const fake = {
@@ -98,6 +97,6 @@ test('a failure says at which step it stopped', async () => {
 });
 
 test('routes are admin-only', () => {
-  const src = fs.readFileSync(path.join(__dirname, '../src/server.js'), 'utf8');
+  const src = require('./support/server-source').serverSource();
   for (const r of ["'GET', '/api/admin/ebay/own', ADMIN", "'PUT', '/api/admin/ebay/own/:key', ADMIN", "'POST', '/api/admin/ebay/own/:key/publish', ADMIN", "'POST', '/api/admin/ebay/own/:key/end', ADMIN"]) assert.ok(src.includes(r), r);
 });

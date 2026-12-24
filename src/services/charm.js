@@ -17,7 +17,6 @@
  * price × rate shows exactly x.99 / x.89 and the card charge (see orders.chargeFor) is exactly what was shown.
  * Off switch: CHARM_PRICES=0.
  */
-const db = require('../db');
 const { config } = require('../config');
 
 const ON = () => process.env.CHARM_PRICES !== '0';

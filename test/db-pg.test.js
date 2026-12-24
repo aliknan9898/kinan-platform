@@ -100,3 +100,33 @@ test('a failed connection acquisition retries the entire transaction without wri
   assert.deepStrictEqual(calls, ['BEGIN', 'INSERT', 'INSERT', 'COMMIT', 'release']);
   assert.strictEqual(db.pendingWrites(), 0);
 });
+
+test('text jsonb refuses (NUL, half an emoji) is cleaned, so one record can never stop every save', async () => {
+  const db = freshDb();
+  await db.init({ Pool: FakePool });
+  db.messages.insert({ id: 'chat_odd', text: `a\u0000b ${'😀'.slice(0, 1)} 😀 \\u0000 \\\u0000` });
+  await db.inbox.insertOnce({ id: 'msg_odd', text: '\udc00' });
+  await db.flush();
+  const saved = table.get('messages/chat_odd')[1];
+  assert.doesNotMatch(saved.replaceAll('\\\\', ''), /\\u0000|\\ud[89a-f]/, 'nothing PostgreSQL refuses is left');
+  assert.strictEqual(JSON.parse(saved).text, 'ab \ufffd 😀 \\u0000 \\', 'real emoji and a typed backslash stay');
+  assert.strictEqual(JSON.parse(table.get('inbox/msg_odd')[1]).text, '\ufffd');
+});
+
+test('local JSON store: a damaged file is reported and left alone, not read as empty and overwritten', () => {
+  const fs = require('fs'); const os = require('os'); const path = require('path');
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'kinan-damaged-'));
+  const f = path.join(dir, 'orders.json'); fs.writeFileSync(f, '[{"id":"ord_1"');
+  const before = { url: process.env.DATABASE_URL, dir: process.env.DATA_DIR };
+  freshDb(); for (const k of Object.keys(require.cache)) if (/src[\\/](db|config)\.js$/.test(k)) delete require.cache[k];
+  delete process.env.DATABASE_URL; process.env.DATA_DIR = dir;
+  try {
+    const db = require('../src/db');
+    assert.throws(() => db.orders.insert({ total: 1 }), /damaged/);
+    assert.strictEqual(fs.readFileSync(f, 'utf8'), '[{"id":"ord_1"');
+    assert.ok(db.users.insert({ email: 'a@x.test' }).id, 'a new collection still starts empty');
+  } finally {
+    process.env.DATABASE_URL = before.url;
+    if (before.dir === undefined) delete process.env.DATA_DIR; else process.env.DATA_DIR = before.dir;
+  }
+});

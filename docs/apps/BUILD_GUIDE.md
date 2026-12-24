@@ -2,7 +2,7 @@
 
 ## Needed
 
-- Server: Node.js 18 or newer (CI uses 22).
+- Server: Node.js 22.
 - Apps: Flutter 3.50.3 (`FLUTTER_VERSION` in `.github/workflows/mobile-ci.yml`), Java 21, Android SDK platform 36 and NDK 28.2.13676358. iOS needs macOS with Xcode.
 
 ## Commands (repository root)
