@@ -15,6 +15,10 @@ r('GET', '/api/admin/ship', ADMIN, async () => require('../ship/quotes').adminVi
 r('POST', '/api/admin/ship', ADMIN, async ({ req, user }) => require('../ship/quotes').saveSettings(await readJson(req), user));
 r('POST', '/api/admin/ship/check', ADMIN, async ({ req }) => require('../ship/quotes').compareInternal(await readJson(req)));
 r('GET', '/api/ship/config', null, async ({ req }) => shipOn(req).publicConfig());
+r('GET', '/api/ship/warehouses', null, async ({ req }) => {
+  shipOn(req); let u = null; try { u = auth.authenticate(req); } catch { u = null; }
+  return { warehouses: await require('../services/customerWarehouses').forShip(u) };
+});
 r('POST', '/api/ship/quotes', null, async ({ req }) => { const q = shipOn(req); throttleLight(req); return q.compare(await readJson(req)); });
 // Kinan Ship bookings (src/ship/bookings.js): same gate as the quotes. The customer follows a booking with its reference and
 // the secret token from the booking link; failed lookups count towards the sign-in limit per IP.

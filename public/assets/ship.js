@@ -82,6 +82,30 @@
     showBooking();
   }
 
+  // ---------- Kinan warehouses ----------
+  /** Kinan's warehouses this person may use; choosing one fills the place now and the full address when booking. */
+  let warehouses = []; const picked = { from: null, to: null }; const filled = {};
+  const whSelect = (k) => $(`[data-wh="${k}"] select`);
+  const PLACE = ['country', 'city', 'postal_code'];
+  function unpick(k) { picked[k] = null; whSelect(k).value = ''; }
+  function drawWarehouses() {
+    const usable = warehouses.map((w, i) => [w, i]).filter(([w]) => [...form.elements['to.country'].options].some((o) => o.value === w.country));
+    for (const k of ['from', 'to']) {
+      const s = whSelect(k); s.closest('label').hidden = !usable.length;
+      s.innerHTML = `<option value="">None</option>${usable.map(([w, i]) => `<option value="${i}" data-no-tr>${esc(w.name)}</option>`).join('')}`;
+      s.onchange = () => {
+        const w = warehouses[s.value === '' ? -1 : Number(s.value)] || null; picked[k] = w;
+        for (const f of PLACE) { const el = form.elements[`${k}.${f}`]; if (w) el.value = w[f] || ''; else if (f !== 'country') el.value = ''; clearError(el); }
+        reset();
+      };
+    }
+  }
+  function fillAddress(k, who) {
+    const w = picked[k]; if (w === (filled[k] || null)) return; // keep what was typed since
+    for (const [f, v] of [['name', w?.recipient], ['phone', w?.phone], ['line1', w?.line1], ['line2', w?.line2]]) { const el = booking.elements[`${who}.${f}`]; el.value = v || ''; clearError(el); }
+    filled[k] = w;
+  }
+
   // ---------- booking ----------
   const booking = $('#booking');
   const SAVED = 'kinan_ship_bookings';
@@ -95,6 +119,7 @@
     for (const k of ['from', 'to']) {
       const pc = form.elements[`${k}.postal_code`].value.trim(); const input = booking.elements[`${k === 'from' ? 'sender' : 'receiver'}.postal_code`];
       if (pc) { input.value = pc; input.readOnly = true; } else input.readOnly = false;
+      fillAddress(k, k === 'from' ? 'sender' : 'receiver');
     }
   }
   function bookingErrors(details) {
@@ -161,7 +186,8 @@
   }
 
   // ---------- events ----------
-  form.addEventListener('input', (e) => { if (e.target.name) clearError(e.target); $('#formError').textContent = ''; if (result || run) reset(); });
+  form.addEventListener('input', (e) => { const place = /^(from|to)\.(country|city|postal_code)$/.exec(e.target.name || ''); if (place && picked[place[1]]) unpick(place[1]);
+    if (e.target.name) clearError(e.target); $('#formError').textContent = ''; if (result || run) reset(); });
   $('#add').onclick = () => { addParcel().querySelector('input').focus(); reset(); };
   $('#parcels').onclick = (e) => {
     const b = e.target.closest('.remove'); if (!b) return;
@@ -172,6 +198,8 @@
       const a = form.elements[`from.${k}`]; const b = form.elements[`to.${k}`];
       [a.value, b.value] = [b.value, a.value]; clearError(a); clearError(b);
     }
+    [picked.from, picked.to] = [picked.to, picked.from];
+    { const a = whSelect('from'); const b = whSelect('to'); [a.value, b.value] = [b.value, a.value]; }
     reset();
   };
   $('#sort').onclick = (e) => { const b = e.target.closest('[data-sort]'); if (b && result) { sort = b.dataset.sort; draw(); } };
@@ -234,5 +262,6 @@
       const want = String(q.get(k) || '').toUpperCase();
       s.value = opts.some(([code]) => code === want) ? want : fallback;
     }
+    api('/api/ship/warehouses').then((r) => { warehouses = r.warehouses; drawWarehouses(); }).catch(() => {}); // the form works without it
   }).catch((err) => { $('#formError').textContent = err.message === 'Failed to fetch' ? 'No connection. Check the internet and try again.' : err.message; });
 })();

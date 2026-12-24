@@ -32,6 +32,7 @@
   <div class="layout">
     <form id="form" class="panel" novalidate>
       <fieldset><legend>From</legend>
+        <label class="field" data-wh="from" hidden>Kinan warehouse<select></select></label>
         <label class="field">Country<select name="from.country"></select></label>
         <div class="two">
           <label class="field">Town or city<input name="from.city" maxlength="80" autocomplete="off"></label>
@@ -40,6 +41,7 @@
       </fieldset>
       <button type="button" class="btn ghost sm" id="swap">Swap the two places</button>
       <fieldset><legend>To</legend>
+        <label class="field" data-wh="to" hidden>Kinan warehouse<select></select></label>
         <label class="field">Country<select name="to.country"></select></label>
         <div class="two">
           <label class="field">Town or city<input name="to.city" maxlength="80" autocomplete="off"></label>

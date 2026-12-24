@@ -98,7 +98,7 @@ abstract class WarehouseLocalizations {
   /// No description provided for @brandName.
   ///
   /// In en, this message translates to:
-  /// **'Warehouse · China'**
+  /// **'Warehouse'**
   String get brandName;
 
   /// No description provided for @configError.

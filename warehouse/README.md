@@ -1,6 +1,6 @@
 # Kinan Warehouse (Flutter, Android + iOS)
 
-Native app for the warehouse in China, matching the website's `/warehouse` page (`public/warehouse.html`,
+Native app for the warehouse, matching the website's `/warehouse` page (`public/warehouse.html`,
 `public/assets/warehouse.js`) and the `/api/warehouse/*` routes. It shares the design system, networking, secure session
 storage and sign-in helpers with the other Kinan apps through `../packages/kinan_core` and `../packages/kinan_device`.
 

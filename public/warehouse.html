@@ -231,7 +231,7 @@ function accountMenu(user) {
 document.addEventListener('click', (e) => { const d = $('#acct'); if (d?.open && (!d.contains(e.target) || e.target.closest('[data-app-settings]'))) d.open = false; });
 document.addEventListener('keydown', (e) => { const d = $('#acct'); if (e.key === 'Escape' && d?.open) { d.open = false; d.querySelector('summary').focus(); } });
 function boot(user) {
-  $('#app').innerHTML = `<header><a class="brand" href="/warehouse"><img class="brand-mark" src="/assets/logo-warehouse.png" width="32" height="32" alt=""><span dir="ltr">KINAN</span><small>Warehouse · China</small></a>${accountMenu(user)}</header>
+  $('#app').innerHTML = `<header><a class="brand" href="/warehouse"><img class="brand-mark" src="/assets/logo-warehouse.png" width="32" height="32" alt=""><span dir="ltr">KINAN</span><small>Warehouse</small></a>${accountMenu(user)}</header>
   <main>
     <div class="workspace-head"><div><h1>Warehouse operations</h1><p class="muted" id="overview-status" role="status">Loading warehouse data…</p></div><button class="btn ghost" type="button" id="refresh">Refresh warehouse</button></div>
     <div class="counts" id="counts"></div>
@@ -239,6 +239,7 @@ function boot(user) {
       <form class="scan" id="scan">
         <div class="wide"><label for="receive-tracking">Tracking number</label><div class="camin"><input id="receive-tracking" name="tracking" dir="ltr" placeholder="Scan or type tracking number" required autocomplete="off"><button type="button" class="cambtn" data-cam="tracking" aria-label="Scan with camera" title="Scan with camera">${CAM}</button></div></div>
         <label>Kinan ID (customer parcel)<input name="kinan_id" dir="ltr" placeholder="KN…" maxlength="16" autocomplete="off" autocapitalize="characters"></label>
+        <label id="wh-pick" hidden>Warehouse<select name="warehouse"></select></label>
         <label>Location<input name="location" placeholder="A-01" autocomplete="off"></label>
         <label>Weight<div class="unitin"><input name="weight_g" type="number" min="1" max="70000" step="1" inputmode="numeric" aria-label="Weight in grams"><span aria-hidden="true">g</span></div></label>
         <label>Quality check<select name="qc"><option value="pass">QC passed</option><option value="fail">QC failed</option></select></label>
@@ -247,6 +248,7 @@ function boot(user) {
       <div id="scanOut" aria-live="assertive"></div>
       <p class="note">Goods count as legally delivered once signed for here. After they leave this warehouse they can no longer be returned to the original seller, so inspect them before packing.</p>
     </section>
+    <section class="card" id="addresses" aria-labelledby="addresses-title" hidden><h2 id="addresses-title">Our warehouses</h2><div id="address-list" style="display:grid;gap:12px"></div></section>
     <section class="card" id="queues" aria-labelledby="queue-title">
       <div class="queue-head"><h2 id="queue-title" tabindex="-1">Warehouse queues</h2><span class="muted" id="match-count" role="status"></span></div>
       <nav class="tabs" id="tabs" aria-label="${esc(KT('Warehouse queues'))}"></nav>
@@ -269,8 +271,26 @@ function boot(user) {
   $('#queue-filter').onchange = (event) => { filter = event.target.value; renderQueue(); renderCounts(); };
   $('#queue-clear').onclick = () => selectQueue(tab);
   api('/api/warehouse/couriers').then((c) => { couriers = c; }).catch(() => {});
+  loadAddresses();
   load();
 }
+
+/** Kinan's warehouses (added in Admin → Customer warehouses). The chosen one is remembered on this device. */
+const WH_KEY = 'kinan_wh';
+async function loadAddresses() {
+  let list; try { list = (await api('/api/warehouse/addresses')).warehouses; } catch { return; }
+  const box = $('#addresses'); if (!box || !list.length) return;
+  $('#address-list').innerHTML = list.map((w) => `<div data-no-tr><b dir="auto">${esc(w.name)}</b><div class="muted" dir="ltr" style="overflow-wrap:anywhere">${esc([w.recipient, w.line1, w.line2, w.city, w.region, w.postal_code, w.country, w.phone].filter(Boolean).join(', '))}</div></div>`).join('');
+  box.hidden = false;
+  const s = $('#scan').warehouse;
+  s.innerHTML = `<option value="">${esc(KT('Not set'))}</option>${list.map((w) => `<option value="${esc(w.key)}" data-no-tr>${esc(w.name)}</option>`).join('')}`;
+  let last = ''; try { last = localStorage.getItem(WH_KEY) || ''; } catch { /* private mode */ }
+  if (list.some((w) => w.key === last)) s.value = last;
+  s.onchange = () => { try { localStorage.setItem(WH_KEY, s.value); } catch { /* private mode */ } };
+  $('#wh-pick').hidden = false;
+}
+/** Empty the scan form for the next parcel; the warehouse stays chosen. */
+function resetScan(form) { const w = form.warehouse.value; form.reset(); form.warehouse.value = w; }
 
 async function onScan(e, update = false) {
   if (e) e.preventDefault();
@@ -286,20 +306,20 @@ async function onScan(e, update = false) {
     const r = await api('/api/warehouse/receive', 'POST', { ...f, update });
     const p = r.parcel; const rb = r.readback || {};
     const facts = [rb.customer && `<div>${esc(KT('Customer'))}: <b dir="auto">${esc(rb.customer.name)}</b> · <code>${esc(rb.customer.kinan_id)}</code></div>`, rb.item && `<div>${esc(rb.item)}${rb.shop ? ` · <span class="muted">${esc(rb.shop)}</span>` : ''}</div>`,
-      `<div class="muted">${rb.order_ref ? `${esc(KT('Order'))} <code>${esc(rb.order_ref)}</code> · ${rb.parcels_received}/${rb.parcels_total} ${esc(KT('parcels here'))}` : esc(KT('No order linked'))}${rb.location ? ` · ${esc(KT('location'))} <b>${esc(rb.location)}</b>` : ''}${rb.weight_g ? ` · <b>${esc(rb.weight_g)} g</b>` : ''}</div>`,
+      `<div class="muted">${rb.order_ref ? `${esc(KT('Order'))} <code>${esc(rb.order_ref)}</code> · ${rb.parcels_received}/${rb.parcels_total} ${esc(KT('parcels here'))}` : esc(KT('No order linked'))}${rb.warehouse ? ` · <b dir="auto">${esc(rb.warehouse)}</b>` : ''}${rb.location ? ` · ${esc(KT('location'))} <b>${esc(rb.location)}</b>` : ''}${rb.weight_g ? ` · <b>${esc(rb.weight_g)} g</b>` : ''}</div>`,
       rb.next && `<div><b>${esc(KT('Next'))}:</b> ${esc(KT(rb.next))}</div>`].filter(Boolean).join('');
     if (r.duplicate) {
       out.innerHTML = `<div class="result warn" role="alert"><b>${esc(KT('Already received'))}</b> <code>${esc(p.tracking)}</code> · ${esc(date(p.received_at))}${facts}
         <div class="row" style="margin-top:6px"><button type="button" class="btn" id="dupupd">${esc(KT('Update location / weight / QC'))}</button><button type="button" class="btn ghost" id="dupkeep">${esc(KT('Keep the first scan'))}</button></div></div>`;
       $('#dupupd').onclick = () => onScan(null, true);
-      $('#dupkeep').onclick = () => { out.innerHTML = ''; form.reset(); form.tracking.focus(); };
+      $('#dupkeep').onclick = () => { out.innerHTML = ''; resetScan(form); form.tracking.focus(); };
       $('#dupupd').focus();
       return;
     }
     const tone = p.status === 'qc_failed' ? 'bad' : r.matched || rb.customer ? 'ok' : 'warn';
     const head = !r.matched && rb.customer && p.status !== 'qc_failed' ? KT('Customer parcel received') : !r.matched ? KT('Unknown parcel — recorded for manual matching') : p.status === 'qc_failed' ? KT('Recorded with QC failure') : r.updated ? KT('Updated') : KT('Received');
     out.innerHTML = `<div class="result ${tone}"><b>${esc(head)}</b> <code>${esc(p.tracking)}</code>${facts}</div>`;
-    form.reset(); form.tracking.focus();
+    resetScan(form); form.tracking.focus();
     load().then(() => {
       const order = data?.orders.find((entry) => entry.id === rb.inspection_order_id);
       if (!out.isConnected || !order || order.qc_review === 'approved' || order.qc_review === 'pending') return;
@@ -377,7 +397,7 @@ function filterRows(rows, status, query) {
   return rows.filter((row) => {
     if (status === 'ready_to_ship' && row.can_ship === false) return false;
     if (status === 'unmatched' ? !row.unmatched : status === 'hold' ? !row.hold : status && row.status !== status) return false;
-    const searchFields = [row.id, row.order_id, row.tracking, row.carrier, row.item, row.shop, row.location, row.recipient,
+    const searchFields = [row.id, row.order_id, row.tracking, row.carrier, row.item, row.shop, row.location, row.warehouse_name, row.recipient,
       typeof row.destination === 'string' ? row.destination : row.destination?.city, row.destination?.country];
     const text = searchFields.join(' ').toLowerCase();
     return terms.every((term) => text.includes(term));
@@ -579,7 +599,7 @@ const LISTS = {
   },
   stock(el, rows) {
     el.innerHTML = `<div class="scroll"><table><thead><tr><th>Tracking no.</th><th>Product</th><th>Location</th><th>Weight</th><th>Status</th><th>Received at</th><th></th></tr></thead><tbody>
-      ${rows.map((p) => `<tr><td><code>${esc(p.tracking)}</code></td><td>${esc(p.item || '—')}</td><td>${esc(p.location || '—')}</td><td>${p.weight_g ? esc(p.weight_g) + ' g' : '—'}</td>
+      ${rows.map((p) => `<tr><td><code>${esc(p.tracking)}</code></td><td>${esc(p.item || '—')}</td><td>${p.warehouse_name ? `<span dir="auto" data-no-tr>${esc(p.warehouse_name)}</span> · ` : ''}${esc(p.location || '—')}</td><td>${p.weight_g ? esc(p.weight_g) + ' g' : '—'}</td>
         <td>${p.unmatched ? '<span class="pill warn">Unmatched</span>' : `<span class="pill ${p.status === 'qc_failed' ? 'bad' : 'ok'}">${esc(p.status_label)}</span>`}</td><td class="muted">${date(p.received_at)}</td>
         <td>${p.unmatched ? `<div class="row"><input placeholder="Order ID" style="width:150px" data-ord="${esc(p.id)}"><button class="btn ghost" data-assign="${esc(p.id)}">Link</button></div>` : ''}</td></tr>`).join('') || '<tr><td colspan="7" class="muted">Warehouse is empty</td></tr>'}
       </tbody></table></div>`;

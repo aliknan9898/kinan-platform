@@ -13,7 +13,7 @@ class WarehouseLocalizationsAr extends WarehouseLocalizations {
   String get appTitle => 'Kinan Warehouse';
 
   @override
-  String get brandName => 'المستودع · الصين';
+  String get brandName => 'المستودع';
 
   @override
   String get configError => 'نسخة Kinan Warehouse هذه مبنية لخادم آخر. ثبّت التطبيق الرسمي.';

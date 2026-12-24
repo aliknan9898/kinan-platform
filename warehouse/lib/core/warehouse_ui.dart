@@ -9,7 +9,7 @@ import 'package:material_ui/material_ui.dart';
 import '../l10n/warehouse_localizations.dart';
 import 'warehouse_theme.dart';
 
-/// The website's brand: the Kinan bag on white, "KINAN" and "Warehouse · China" (`public/warehouse.html` `.brand`).
+/// The website's brand: the Kinan bag on white, "KINAN" and "Warehouse" (`public/warehouse.html` `.brand`).
 class WarehouseBrand extends StatelessWidget {
   const WarehouseBrand({super.key, this.onNav = true});
 

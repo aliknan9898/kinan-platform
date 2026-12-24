@@ -5,7 +5,7 @@
  "start_url": "/warehouse",
  "scope": "/warehouse",
  "display": "standalone",
- "description": "Kinan China warehouse operations.",
+ "description": "Kinan warehouse operations.",
  "background_color": "#e8eefd",
  "theme_color": "#1d4ed8",
  "icons": [

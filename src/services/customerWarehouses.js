@@ -65,7 +65,29 @@ async function addressesFor(kinanId) {
     name: c.name, country: c.country, recipient: `${c.recipient} (${kinanId})`, line1: `${c.line1} · ID ${kinanId}`, line2: c.line2 || '', city: c.city, region: c.region || '', postal_code: c.postal_code || '', phone: c.phone || ''
   }));
 }
+/** Every warehouse, open to customers or not, as staff use it (the warehouse page and Kinan Ship). */
+const STAFF_NAME = { config: 'Main warehouse', nss: 'NSS warehouse' };
+async function staffList() {
+  const on = settings().enabled;
+  return (await candidates()).filter((c) => c.line1 && c.city).map((c) => ({
+    key: c.key, name: STAFF_NAME[c.key] || c.name, country: c.country, recipient: c.recipient, line1: c.line1, line2: c.line2 || '', city: c.city, region: c.region || '', postal_code: c.postal_code || '', phone: c.phone || '', open: on[c.key] === true
+  }));
+}
+/** The warehouse a scan names, as { key, name }; null when none was chosen. */
+async function pick(key) {
+  if (!String(key || '').trim()) return null;
+  const w = (await staffList()).find((x) => x.key === String(key));
+  if (!w) throw httpError(400, 'Choose a warehouse from the list');
+  return { key: w.key, name: w.name };
+}
+/** Kinan Ship's list: staff get every warehouse, a customer the open ones with their Kinan ID, a visitor none. */
+async function forShip(user) {
+  if (!user) return [];
+  if (user.owner || user.role === 'admin') return staffList();
+  const id = require('./identity').ensure(user)?.kinan_id;
+  return id ? addressesFor(id) : [];
+}
 /** One address as lines of text. */
 const lines = (a) => [a.recipient, a.line1, a.line2, [a.city, a.region, a.postal_code].filter(Boolean).join(', '), a.country, a.phone].filter(Boolean);
 
-module.exports = { adminList, setEnabled, add, remove, addressesFor, lines };
+module.exports = { adminList, setEnabled, add, remove, addressesFor, staffList, pick, forShip, lines };

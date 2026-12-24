@@ -11,7 +11,8 @@ const { readJson, sendImage } = require('../http/respond');
 
 r('GET', '/api/warehouse/overview', WH, async () => ({ ...warehouse.inventory(), ...warehouse.lists() }));
 r('GET', '/api/warehouse/customers/:id', WH, async ({ params }) => require('../services/identity').whoIs(params.id));
-r('POST', '/api/warehouse/receive', WH, async ({ req, user }) => warehouse.receive(await readJson(req), user));
+r('POST', '/api/warehouse/receive', WH, async ({ req, user }) => { const b = await readJson(req); return warehouse.receive(b, user, await require('../services/customerWarehouses').pick(b.warehouse)); });
+r('GET', '/api/warehouse/addresses', WH, async () => ({ warehouses: await require('../services/customerWarehouses').staffList() }));
 r('POST', '/api/warehouse/parcels/:id/assign', WH, async ({ req, params }) => warehouse.assign(params.id, (await readJson(req)).order_id));
 r('POST', '/api/warehouse/orders/:id/ship', WH, async ({ req, params, user }) => warehouse.ship(params.id, await readJson(req), user));
 r('GET', '/api/warehouse/couriers', WH, async () => couriers.status());

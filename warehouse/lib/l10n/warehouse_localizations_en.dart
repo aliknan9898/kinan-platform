@@ -13,7 +13,7 @@ class WarehouseLocalizationsEn extends WarehouseLocalizations {
   String get appTitle => 'Kinan Warehouse';
 
   @override
-  String get brandName => 'Warehouse · China';
+  String get brandName => 'Warehouse';
 
   @override
   String get configError => 'This copy of Kinan Warehouse was built for a different server. Install the official app.';

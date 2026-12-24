@@ -128,6 +128,7 @@ The API answers 404 to customers (the page `/ship` says "opening soon"). Open to
 | Method | Path | Who | Notes |
 |---|---|---|---|
 | GET | `/api/ship/config` | staff preview | `{demo, currency, limits, countries[[code, en, ar]]}` |
+| GET | `/api/ship/warehouses` | staff preview | `{warehouses[{name, country, recipient, line1, line2, city, region, postal_code, phone}]}`: every warehouse for an admin, the open ones with the Kinan ID for a customer, none for a visitor. |
 | POST | `/api/ship/quotes` | staff preview, rate limited | `{from{country, city, postal_code?}, to{…}, parcels[{weight_kg, length_cm, width_cm, height_cm}], goods{value (EUR), description, items?}}` (`goods` required on customs routes) → `{demo, currency, chargeable_kg, incoterm: "DDP", door_to_door: true, customs_expected, partial, options[{id, carrier, service, shipping_minor, duties_taxes_minor, price_minor, duties_estimated, incoterm, door_to_door, days_min, days_max, pickup, tracked, cheapest, fastest}]}`. Door-to-door DDP offers only (`docs/KINAN_SHIP.md`). 400 carries `details{field: message}`; 503 when no carrier answered. |
 | GET | `/api/admin/ship` | admin | Settings, carrier services with `on`, countries. |
 | POST | `/api/admin/ship` | admin, audited | Any of `{preview, margin_pct (0–100), min_profit_minor (0–10000), ddp_fee_minor (0–10000), disabled[service id]}`; returns the same view (also `carriers[{id, name, connected, missing}]`, `ddp{eu_ioss, uk_vat}`). |

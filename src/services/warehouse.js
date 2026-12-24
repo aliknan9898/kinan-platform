@@ -2,7 +2,7 @@
 // Proprietary and confidential. See LICENSE.
 'use strict';
 /**
- * China warehouse: inbound parcels from Taobao sellers → receive/QC/shelve →
+ * Warehouse: inbound parcels from Taobao sellers → receive/QC/shelve →
  * consolidate per buyer order → outbound international shipment.
  * Note: per the Distribution Platform agreement (cl. 6.1) goods count as DELIVERED once signed
  * for at your China warehouse. After they leave it, Taobao returns are no longer possible —
@@ -18,7 +18,7 @@ const PARCEL_LABEL = { expected: 'Expected', received: 'Received', qc_failed: 'Q
 function normTracking(t) { return String(t || '').trim().toUpperCase().replace(/\s+/g, ''); }
 
 /** Scan a tracking number at the dock. Unknown parcels are recorded for manual matching. */
-function receive({ tracking, location, weight_g, qc = 'pass', notes, update = false, kinan_id }, staff) {
+function receive({ tracking, location, weight_g, qc = 'pass', notes, update = false, kinan_id }, staff, warehouse = null) {
   const tr = normTracking(tracking);
   if (!tr) throw httpError(400, 'Tracking number is required');
   const grams = weight_g === undefined || weight_g === null || weight_g === '' ? null : Number(weight_g);
@@ -38,6 +38,7 @@ function receive({ tracking, location, weight_g, qc = 'pass', notes, update = fa
     location: String(location || '').slice(0, 40) || (update && p ? p.location : null),
     weight_g: grams ?? (update && p ? p.weight_g : null),
     notes: String(notes || '').slice(0, 300) || null,
+    ...(warehouse ? { warehouse_key: warehouse.key, warehouse_name: warehouse.name } : {}),
     received_at: Date.now(), received_by: staff.id, ...(customer ? { customer_id: customer.user_id, kinan_id: customer.kinan_id } : {})
   };
   if (!p) {
@@ -64,7 +65,7 @@ function readback(p) {
           ? (o.qc_review === 'pending' ? 'Wait for the buyer to approve inspection photos' : 'Take inspection photos for the requested items')
           : 'All parcels are here: pack and ship the order';
   return { customer: c ? { kinan_id: p.kinan_id, name: c.name || '' } : null, inspection_order_id: o?.qc_requested && o.status === 'ready_to_ship' ? o.id : null, order_ref: o ? o.id.slice(-8).toUpperCase() : null, item: line ? `${line.title}${line.props ? ` — ${line.props}` : ''} × ${line.qty}` : null, shop: db.sellers.get(p.seller_id)?.shop_name || null,
-    parcels_received: got, parcels_total: ps.length, location: p.location || null, weight_g: p.weight_g || null, received_at: p.received_at || null, next };
+    parcels_received: got, parcels_total: ps.length, location: p.location || null, warehouse: p.warehouse_name || null, weight_g: p.weight_g || null, received_at: p.received_at || null, next };
 }
 
 function assign(parcelId, orderId) {
