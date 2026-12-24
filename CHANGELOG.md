@@ -3,6 +3,7 @@
 ## Unreleased (development branch)
 
 ### Added
+- Privacy Policy: Apple, WhatsApp, direct suppliers, email, AI, error and location providers, seller identity checks; Arabic text at `/privacy/ar`.
 - Sign-in choices on the website and in the Shop, Reels and Ship apps: Google and Apple as buttons, Facebook and WhatsApp (6-digit code) as small icons under them. Each is shown only where the server has it set up. The same choices confirm the deletion of an account without a password (in the Shop app a phone account uses its SMS code).
 - Kinan Warehouse and KINAN Reels phone apps for Android and iOS.
 - Each app shows its own logo on the launch screen: Ship, Seller, Admin, Warehouse and Reels (iOS and Android).
