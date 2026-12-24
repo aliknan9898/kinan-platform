@@ -2472,6 +2472,7 @@ function startJobs() {
   every(3600e3, () => require('./ship/dhlTracking').refreshDue()); // Kinan Ship: live DHL tracking (DHL_TRACKING_API_KEY)
   every(10 * 60e3, jobMemory.track('product-media', () => require('./services/media').tick())); // supplier photos → Kinan's own storage (off unless R2_* is set)
   every(3600e3, async () => { if (new Date().getUTCHours() === 3) require('./services/account').redactDeletedOrders(); }); // retention for deleted accounts (off unless ORDER_PII_RETENTION_DAYS is set)
+  every(3600e3, async () => { if (new Date().getUTCHours() === 3) require('./services/kycRetention').run(); }); // identity data of closed shops (off unless SELLER_ID_RETENTION_MONTHS is set)
   every(config.orderSyncMinutes * 60e3, orders.syncOpen);
   every(30 * 60e3, () => require('./services/tracking').refreshOpen()); // parcel steps + milestone notices (left the country, arrived, out for delivery, delivered)
   every(6 * 3600e3, sellerAuth.refreshAllDue);

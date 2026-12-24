@@ -2000,7 +2000,7 @@ const VIEWS = {
     const shown = list.filter((x) => (tabNow === 'all' || group(x) === tabNow) && (!q || `${x.shop_name} ${x.email || ''} ${x.verification.name || ''}`.toLowerCase().includes(q)))
       .sort((a, b) => (b.official - a.official) || (b.listings - a.listings) || String(a.shop_name).localeCompare(b.shop_name));
     const STATUS = { active: ['Active', 'ok'], paused: ['Paused', 'warn'], pending: ['Waiting for approval', 'warn'], suspended: ['Suspended', 'bad'] };
-    const ID = { none: ['Identity not sent', ''], submitted: ['Identity to review', 'warn'], approved: ['Identity verified', 'ok'], rejected: ['Correction asked', 'bad'] };
+    const ID = { none: ['Identity not sent', ''], submitted: ['Identity to review', 'warn'], approved: ['Identity verified', 'ok'], rejected: ['Correction asked', 'bad'], erased: ['Identity data erased', ''] };
     const logo = (x) => x.logo ? `<img class="shoplogo" src="${esc(x.logo)}" alt="">` : `<span class="shoplogo">${esc(String(x.shop_name || '?').trim().charAt(0).toUpperCase())}</span>`;
     const actions = (x) => {
       const b = [];
@@ -2009,6 +2009,7 @@ const VIEWS = {
       if (x.status === 'active') b.push(`<button class="btn sm ghost" data-st="paused" data-id="${esc(x.id)}" data-ask="pause" data-name="${esc(x.shop_name)}">⏸ Pause</button>`);
       if (x.status === 'paused') b.push(`<button class="btn sm" data-st="active" data-id="${esc(x.id)}">▶ Switch on</button>`);
       if (x.status === 'suspended' && (x.verification.state === 'approved' || x.company_approved)) b.push(`<button class="btn sm" data-st="active" data-id="${esc(x.id)}">Re-activate</button>`);
+      if (x.status === 'suspended' && x.verification.state === 'erased') b.push(`<button class="btn sm" data-st="pending" data-id="${esc(x.id)}">Ask to verify again</button>`);
       if (!x.official && (x.status === 'active' || x.status === 'paused')) b.push(`<button class="btn sm ghost danger" data-st="suspended" data-id="${esc(x.id)}" data-ask="suspend" data-name="${esc(x.shop_name)}">Suspend</button>`);
       if (x.status === 'active') b.push(`<a class="btn sm ghost" href="/#/s/${esc(x.id)}" target="_blank" rel="noopener">View shop</a>`);
       return b.join('');
@@ -3894,14 +3895,18 @@ async function openKyc(id) {
   const k = await api(`/api/admin/sellers/${id}/verification`); const x = k.details || {};
   const age = x.date_of_birth ? Math.floor((Date.now() - new Date(x.date_of_birth)) / (365.25 * 86400e3)) : null;
   const row = (t, v) => v ? `<tr><td class="muted">${t}</td><td><b>${esc(v)}</b></td></tr>` : '';
+  const r = k.retention; const why = { orders: 'open orders', returns: 'open returns', money: 'money not settled' };
+  const keep = k.erased_at ? `<p>The identity photos and details were erased on ${date(k.erased_at)}. To sell again, the seller must verify again.</p>`
+    : r ? `<p class="small"><b>Shop closed ${date(r.closed_at)}.</b> ${r.on ? `Identity photos and details are erased for good on ${date(r.erase_on)}.` : 'Automatic erasing is off.'}${r.blocked_by.length ? ` Kept for now: ${r.blocked_by.map((x) => why[x]).join(', ')}.` : ''}</p>` : '';
   const pic = (kind, t) => k.has[kind] ? `<figure style="margin:0;display:grid;gap:4px"><a href="/api/admin/sellers/${esc(id)}/verification/${kind}" target="_blank"><img src="/api/admin/sellers/${esc(id)}/verification/${kind}" alt="${t}" style="width:100%;max-height:260px;object-fit:contain;border-radius:10px;background:#f1f3f7"></a><figcaption class="muted">${t}</figcaption></figure>` : '';
-  b.innerHTML = `<div class="row" style="justify-content:space-between"><h2>Seller verification — ${esc(k.shop_name)}</h2><span class="pill ${k.state === 'approved' ? 'ok' : k.state === 'rejected' ? 'bad' : 'warn'}">${esc({ submitted: 'Waiting for review', approved: 'Verified', rejected: 'Correction asked', none: 'Not sent' }[k.state])}</span></div>
+  b.innerHTML = `<div class="row" style="justify-content:space-between"><h2>Seller verification — ${esc(k.shop_name)}</h2><span class="pill ${k.state === 'approved' ? 'ok' : k.state === 'rejected' ? 'bad' : 'warn'}">${esc({ submitted: 'Waiting for review', approved: 'Verified', rejected: 'Correction asked', none: 'Not sent', erased: 'Erased' }[k.state])}</span></div>
     <div class="muted">${esc(k.email || '')}${k.submitted_at ? ` · sent ${date(k.submitted_at)}` : ''}</div>
+    ${keep}
     <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px;margin:10px 0">${pic('selfie', 'Live selfie')}${pic('id_front', 'Document — front / photo page')}${pic('id_back', 'Document — back')}</div>
-    <table>${row('Full name', x.full_name)}${row('Date of birth', x.date_of_birth ? `${x.date_of_birth}${age !== null ? ` (${age} years)` : ''}` : '')}${row('Nationality', x.nationality)}${row('Phone', x.phone)}
+    ${k.erased_at && !k.details ? '' : `<table>${row('Full name', x.full_name)}${row('Date of birth', x.date_of_birth ? `${x.date_of_birth}${age !== null ? ` (${age} years)` : ''}` : '')}${row('Nationality', x.nationality)}${row('Phone', x.phone)}
       ${row('Address', [x.address, x.city, x.postal_code, x.country].filter(Boolean).join(', '))}${row('Shop name', x.shop_name)}${row('Seller type', x.business_type === 'company' ? `Company — ${x.company_name}${x.company_number ? ` (${x.company_number})` : ''}` : 'Individual')}
-      ${row('Document', `${k.id_type_label || ''} ${x.id_number || ''}${x.id_expiry ? ` · expires ${x.id_expiry}` : ''}`)}${row('Will sell', x.products)}</table>
-    <p class="muted">Check that the face in the selfie matches the document photo, that the name and date of birth match the document, and that the document is not expired.</p>
+      ${row('Document', `${k.id_type_label || ''} ${x.id_number || ''}${x.id_expiry ? ` · expires ${x.id_expiry}` : ''}`)}${row('Will sell', x.products)}</table>`}
+    ${k.state === 'erased' ? '' : `<p class="muted">Check that the face in the selfie matches the document photo, that the name and date of birth match the document, and that the document is not expired.</p>`}
     ${k.state === 'submitted' || k.state === 'rejected' ? `<div class="row"><input id="kreason" placeholder="If something is wrong: what must the seller correct?" style="flex:1;min-width:220px"><button class="btn ghost bad" id="krej">Ask for correction</button><button class="btn" id="kok">Approve seller</button></div>` : ''}
     ${k.reason ? `<p class="muted">Last note to the seller: “${esc(k.reason)}”</p>` : ''}
     <div class="err" id="ke"></div><div class="row"><button class="btn ghost" id="close">Close</button></div>`;

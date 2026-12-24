@@ -130,6 +130,8 @@ function updateSeller(id, { status, commission_pct, verified_manually }) {
     if (status === 'active' && !resuming && s.kyc?.state !== 'approved' && !verified_manually && !require('./brandShops').isCompanyApproved(s) && !s.official && !require('../auth').isOwner(db.users.get(s.user_id))) throw httpError(409, 'This seller has not been verified yet — open Review in the Identity column first');
     patch.status = status;
     patch.paused_at = status === 'paused' ? Date.now() : null;
+    // Closing date: the identity data is erased a set time after it (services/kycRetention.js)
+    patch.closed_at = status !== 'suspended' ? null : s.status === 'suspended' ? s.closed_at || s.updated_at || Date.now() : Date.now();
     if (status === 'active' && verified_manually && s.kyc?.state !== 'approved') patch.kyc = { ...(s.kyc || {}), state: 'approved', decided_at: Date.now(), reason: null, manual: true };
   }
   if (commission_pct !== undefined) {
