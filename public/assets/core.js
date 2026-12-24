@@ -829,8 +829,8 @@ async function home(q = '', category = '') {
     ${q || category ? `<div class="sechead"><h2>${q ? 'Products' : esc((cfg.categories || []).find((c) => c.id === category)?.en || 'Products')}</h2></div>
     ${toolbar()}` : `<h1 class="kn-vh">${KinanLang.t('All products')}</h1>`}
     <div id="results">${skeletonGrid()}</div>`;
-  // Opt-in preview of the 3D home page (/shop?home=3d); everyone else keeps the products-first page.
-  const preview3d = !q && !category && new URLSearchParams(location.search).get('home') === '3d';
+  // The 3D home page (owner request, 25 Dec 2026). /shop?home=plain still opens on the products alone.
+  const preview3d = !q && !category && new URLSearchParams(location.search).get('home') !== 'plain';
   if (preview3d) homePreview(v).catch(() => {});
   Search.set(q);
   const matchPanel = v.querySelector('#matching-shops');

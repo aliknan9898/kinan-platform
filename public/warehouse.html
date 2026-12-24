@@ -146,8 +146,9 @@
   td .btn, td button { min-height:48px; }
   label { font-weight:600; }
 </style>
+<link rel="stylesheet" href="/assets/kinan-3d.css">
 </head>
-<body>
+<body class="k3 k3-warehouse">
 <div id="app"></div>
 <dialog id="dlg"><div class="dlg" id="dlgBody"></div></dialog>
 <footer style="text-align:center;color:var(--muted);font-size:12px;padding:20px 16px 28px">© 2026 KINAN COMMERCE LTD. All rights reserved. Company no. 17613327. · <a href="/legal" style="color:inherit">Legal notice</a> · <a href="/privacy" style="color:inherit">Privacy</a></footer>
@@ -234,8 +235,8 @@ document.addEventListener('keydown', (e) => { const d = $('#acct'); if (e.key ==
 function boot(user) {
   $('#app').innerHTML = `<header><a class="brand" href="/warehouse"><img class="brand-mark" src="/assets/logo-warehouse.png" width="32" height="32" alt=""><span dir="ltr">KINAN</span><small>Warehouse</small></a>${accountMenu(user)}</header>
   <main>
-    <div class="workspace-head"><div><h1>Warehouse operations</h1><p class="muted" id="overview-status" role="status">Loading warehouse data…</p></div><button class="btn ghost" type="button" id="refresh">Refresh warehouse</button></div>
-    <div class="counts" id="counts"></div>
+    <section class="k3-band"><div class="workspace-head"><div><h1>Warehouse operations</h1><p class="muted" id="overview-status" role="status">Loading warehouse data…</p></div><button class="btn ghost" type="button" id="refresh">Refresh warehouse</button></div>
+    <div class="counts" id="counts"></div><img class="k3-art" src="/assets/k3-scanner.webp" width="317" height="319" alt=""></section>
     <section class="card receive"><h2>Receive parcel</h2>
       <form class="scan" id="scan">
         <div class="wide"><label for="receive-tracking">Tracking number</label><div class="camin"><input id="receive-tracking" name="tracking" dir="ltr" placeholder="Scan or type tracking number" required autocomplete="off"><button type="button" class="cambtn" data-cam="tracking" aria-label="Scan with camera" title="Scan with camera">${CAM}</button></div></div>

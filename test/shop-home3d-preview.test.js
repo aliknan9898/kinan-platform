@@ -1,5 +1,5 @@
 // Copyright (c) 2026 Ali Almadhoun Mohammed Kinan. All rights reserved. Proprietary — see LICENSE.
-// The 3D home page is an opt-in preview (/shop?home=3d): the default home page must stay products-first.
+// The 3D home page is the shop's first page (owner request, 25 Dec 2026); /shop?home=plain opens on the products alone.
 'use strict';
 const test = require('node:test');
 const assert = require('node:assert');
@@ -10,9 +10,9 @@ const read = (f) => fs.readFileSync(path.join(A, f), 'utf8');
 const core = read('core.js');
 const mod = read('route-home3d.js');
 
-test('the preview loads only for ?home=3d, and never on search or category pages', () => {
+test('the 3D home opens by default, never on search or category pages, and can be left out with ?home=plain', () => {
   const home = core.slice(core.indexOf('async function home('), core.indexOf('async function collectionPage('));
-  assert.match(home, /const preview3d = !q && !category && new URLSearchParams\(location\.search\)\.get\('home'\) === '3d';/);
+  assert.match(home, /const preview3d = !q && !category && new URLSearchParams\(location\.search\)\.get\('home'\) !== 'plain';/);
   for (const call of home.match(/^.*homePreview(?:Bands)?\(v\).*$/gm)) assert.match(call, /^\s*if \(preview3d\) /);
   assert.doesNotMatch(fs.readFileSync(path.join(A, '..', 'shop.html'), 'utf8'), /home3d\.css|home3d-/);
 });

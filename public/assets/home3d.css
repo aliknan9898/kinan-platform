@@ -1,5 +1,5 @@
 /* Copyright (c) 2026 Ali Almadhoun Mohammed Kinan. All rights reserved. Proprietary — see LICENSE. */
-/* 3D home page preview (/shop?home=3d), loaded by route-home3d.js only. Colours come from the tokens in kinan.css. */
+/* 3D home page, loaded by route-home3d.js only. Colours come from the tokens in kinan.css. */
 .h3 { display: grid; gap: 28px; margin: 16px 0 24px; }
 .h3 h2, .h3 p, .h3-bands h2, .h3-bands h3, .h3-bands p { margin: 0; }
 .h3 img, .h3-bands img { display: block; object-fit: contain; }

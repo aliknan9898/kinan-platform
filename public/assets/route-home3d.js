@@ -1,6 +1,6 @@
 /* Copyright (c) 2026 Ali Almadhoun Mohammed Kinan. All rights reserved. Proprietary — see LICENSE. */
-/* Kinan Shop route module "home3d" — opt-in preview of the 3D home page (/shop?home=3d), loaded on demand by core.js
-   (lazyRoute). Without the parameter nothing here is downloaded and the home page keeps opening on the products.
+/* Kinan Shop route module "home3d" — the 3D home page, loaded on demand by core.js
+   (lazyRoute). With /shop?home=plain nothing here is downloaded and the home page opens on the products alone.
    Shared helpers and state live in core.js as global script bindings. */
 
 // Departments that have a 3D picture; the others stay reachable from the chips row under the hero.
