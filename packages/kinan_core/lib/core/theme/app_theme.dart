@@ -277,7 +277,54 @@ abstract final class AppTheme {
       listTileTheme: ListTileThemeData(iconColor: k.ink2, textColor: k.ink),
       // Default builders: iOS Cupertino (edge swipe-back), Android predictive back (manifest
       // android:enableOnBackInvokedCallback="true").
-      pageTransitionsTheme: const PageTransitionsTheme(),
+      // On Android the arriving page also turns in slightly, in 3D.
+      pageTransitionsTheme: PageTransitionsTheme(
+        builders: {...const PageTransitionsTheme().builders, TargetPlatform.android: const DepthPageTransitionsBuilder()},
+      ),
     );
+  }
+}
+
+/// Android's own page change (predictive back included), with the arriving page turning in slightly around its edge.
+/// Flat as soon as it has arrived, and never tilted when the phone asks for less motion.
+class DepthPageTransitionsBuilder extends PageTransitionsBuilder {
+  const DepthPageTransitionsBuilder();
+
+  static const _platform = PredictiveBackPageTransitionsBuilder();
+
+  @override
+  Duration get transitionDuration => _platform.transitionDuration;
+
+  @override
+  Duration get reverseTransitionDuration => _platform.reverseTransitionDuration;
+
+  @override
+  DelegatedTransitionBuilder? get delegatedTransition => _platform.delegatedTransition;
+
+  @override
+  Widget buildTransitions<T>(
+    PageRoute<T> route,
+    BuildContext context,
+    Animation<double> animation,
+    Animation<double> secondaryAnimation,
+    Widget child,
+  ) {
+    final still = MediaQuery.maybeDisableAnimationsOf(context) ?? false;
+    final side = Directionality.of(context) == TextDirection.rtl ? -1.0 : 1.0;
+    final page = AnimatedBuilder(
+      animation: animation,
+      child: child,
+      builder: (context, page) {
+        final left = still ? 0.0 : 1 - Curves.easeOutCubic.transform(animation.value);
+        return Transform(
+          alignment: side > 0 ? Alignment.centerRight : Alignment.centerLeft,
+          transform: Matrix4.identity()
+            ..setEntry(3, 2, .0008)
+            ..rotateY(left * -.22 * side),
+          child: page,
+        );
+      },
+    );
+    return _platform.buildTransitions(route, context, animation, secondaryAnimation, page);
   }
 }

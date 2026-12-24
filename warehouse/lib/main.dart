@@ -10,6 +10,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:kinan_device/token_store.dart';
 import 'package:kinan_device/profile_cache.dart';
 import 'package:kinan_core/core/session/session_controller.dart';
+import 'package:kinan_core/core/ui/launch_intro.dart';
 import 'package:kinan_device/app_preferences.dart';
 
 import 'app.dart';
@@ -54,5 +55,10 @@ Future<void> main() async {
       ...warehouseOverrides,
     ],
   );
-  runApp(UncontrolledProviderScope(container: container, child: const WarehouseApp()));
+  runApp(
+    UncontrolledProviderScope(
+      container: container,
+      child: const LaunchIntro(brand: LaunchBrand.warehouse, child: WarehouseApp()),
+    ),
+  );
 }

@@ -57,16 +57,16 @@ android {
         create("dev") {
             dimension = "environment"
             applicationIdSuffix = ".dev"
-            resValue("string", "app_name", "KINAN Dev")
+            resValue("string", "app_name", "Kinan Shop Dev")
         }
         create("staging") {
             dimension = "environment"
             applicationIdSuffix = ".staging"
-            resValue("string", "app_name", "KINAN Staging")
+            resValue("string", "app_name", "Kinan Shop Staging")
         }
         create("prod") {
             dimension = "environment"
-            resValue("string", "app_name", "KINAN")
+            resValue("string", "app_name", "Kinan Shop")
         }
     }
 

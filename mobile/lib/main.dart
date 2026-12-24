@@ -11,6 +11,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:kinan_device/token_store.dart';
 import 'package:kinan_device/profile_cache.dart';
 import 'package:kinan_core/core/session/session_controller.dart';
+import 'package:kinan_core/core/ui/launch_intro.dart';
 
 import 'app.dart';
 import 'composition.dart';
@@ -69,6 +70,11 @@ Future<void> main() async {
   container.read(cartControllerProvider);
   await startAppServices(container);
   unawaited(container.read(authControllerProvider).restore());
-  runApp(UncontrolledProviderScope(container: container, child: const KinanApp()));
+  runApp(
+    UncontrolledProviderScope(
+      container: container,
+      child: const LaunchIntro(brand: LaunchBrand.shop, child: KinanApp()),
+    ),
+  );
   FlutterNativeSplash.remove();
 }

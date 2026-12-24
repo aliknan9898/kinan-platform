@@ -1,6 +1,6 @@
 {
   "@@locale": "en",
-  "appTitle": "KINAN",
+  "appTitle": "Kinan Shop",
   "homeGuestGreeting": "Browse freely — no account needed.",
   "homeSignedInGreeting": "Signed in as {name}",
   "@homeSignedInGreeting": {
