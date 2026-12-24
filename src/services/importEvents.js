@@ -68,7 +68,7 @@ function status() {
     now: Date.now(), seq,
     jobs: require('../jobOwner').mode(),
     memory: require('./importGuard').check(),
-    aliexpress: { connected: require('./aliexpress').status().connected, running: ae.running, run: brief(ae.current || ae.last), today: ae.today + ae.today_staged, prefs: ae.prefs, ai_backlog: ae.ai_backlog, pace: require('../aliexpress/client').pace() },
+    aliexpress: { connected: require('./aliexpress').apiReady(), running: ae.running, run: brief(ae.current || ae.last), today: ae.today + ae.today_staged, prefs: ae.prefs, ai_backlog: ae.ai_backlog, pace: require('../aliexpress/client').pace() },
     cj: { connected: require('../cj/client').enabled(), running: cj.running, run: brief(cj.run), today: cj.today, per_day: cj.per_day, usage: require('../cj/client').usage() },
     cj_best: { running: Boolean(best.running), run: brief(best) },
     shops: require('./brandShops').coverage()

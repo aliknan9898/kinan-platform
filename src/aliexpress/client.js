@@ -89,7 +89,19 @@ function tooFast() {
   refused = Date.now(); good = 0;
 }
 const pace = () => ({ gap_ms: Math.round(currentGap()), open, waiting: queues.hi.length + queues.lo.length, calls, last_refusal: refused || null });
+// AliExpress checks the token before it does anything, so a call refused for its token can safely be sent again with a
+// new one (orders included). services/aliexpress.js supplies the replacement.
+let tokenRefused = null;
+const onTokenRefused = (fn) => { tokenRefused = fn; };
+const isTokenError = (e) => /^IllegalAccessToken$/i.test(String(e.code || '')) || /access token is (invalid|expired)|invalid session/i.test(e.message);
 async function call(method, params = {}, accessToken) {
+  try { return await callPaced(method, params, accessToken); } catch (e) {
+    const next = accessToken && tokenRefused && isTokenError(e) ? await tokenRefused(accessToken) : null;
+    if (!next || next === accessToken) throw e;
+    return callPaced(method, params, next);
+  }
+}
+async function callPaced(method, params, accessToken) {
   try { const r = await paced(() => call1(method, params, accessToken)); accepted(); return r; } catch (e) {
     if (!/frequency|exceeds the limit|SEARCH_ERROR/i.test(e.message)) throw e;
     if (!/SEARCH_ERROR/i.test(e.message)) tooFast();
@@ -114,4 +126,4 @@ async function system(path, params = {}) {
   return post(`${config.aliexpress.apiUrl}/rest${path}`, all);
 }
 
-module.exports = { pace, _resetPace() { gap = null; good = 0; refused = 0; last = 0; }, _unwrap: unwrap, API, call, system, sign, enabled, AliExpressError };
+module.exports = { onTokenRefused, pace, _resetPace() { gap = null; good = 0; refused = 0; last = 0; }, _unwrap: unwrap, API, call, system, sign, enabled, AliExpressError };
