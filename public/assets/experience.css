@@ -1,0 +1,79 @@
+/* Copyright (c) 2026 Ali Almadhoun Mohammed Kinan. All rights reserved. Proprietary — see LICENSE. */
+/* Launch screen, page changes, button icons and 3D motion for the six Kinan web apps (experience.js). */
+
+/* ---------- launch screen: each app on the background colour of its own logo ---------- */
+.kn-launch { --c: #036747; --c2: #02422e; --tile: #fff; position: fixed; inset: 0; z-index: 2147483000; display: grid; place-content: center; justify-items: center; gap: 26px; overflow: hidden; pointer-events: none; color: #fff; background: radial-gradient(circle at 50% 42%, var(--c), var(--c2) 78%); transition: opacity .42s ease, transform .48s cubic-bezier(.4, 0, 1, 1); }
+.kn-launch[data-app="seller"] { --c: #5e38ab; --c2: #2e185c; }
+.kn-launch[data-app="admin"] { --c: #2b453c; --c2: #0f1c18; }
+.kn-launch[data-app="warehouse"] { --c: #1d4ed8; --c2: #12308a; --tile: #e8eefd; }
+.kn-launch[data-app="ship"] { --c: #1c3f7a; --c2: #081429; }
+.kn-launch[data-app="reels"] { --c: #0369a1; --c2: #07131f; }
+.kn-launch.out { opacity: 0; transform: scale(1.12); }
+.kn-launch-stage { perspective: 700px; display: grid; justify-items: center; }
+.kn-launch-logo { display: grid; place-items: center; width: 136px; height: 136px; border-radius: 34px; background: var(--tile); box-shadow: 0 22px 50px #0006; transform-style: preserve-3d; animation: kn-logo-in 1s cubic-bezier(.2, .9, .25, 1) both; }
+.kn-launch-logo img { width: 112px; height: 112px; object-fit: contain; border-radius: 22px; animation: kn-logo-pop .5s .55s cubic-bezier(.3, 1.6, .5, 1) both; }
+.kn-launch-shadow { width: 96px; height: 14px; margin-top: 20px; border-radius: 50%; background: #0005; filter: blur(7px); animation: kn-shadow-in 1s cubic-bezier(.2, .9, .25, 1) both; }
+.kn-launch-name { font: 700 30px/1.1 "Bricolage Grotesque", "Instrument Sans", system-ui, sans-serif; letter-spacing: -.02em; animation: kn-name-in .55s .4s cubic-bezier(.2, .8, .2, 1) both; }
+.kn-launch-name span { color: #ffbd00; }
+.kn-launch-sweep { position: absolute; inset-inline: -12% -12%; bottom: -34vh; height: 48vh; border-radius: 50% 50% 0 0 / 34% 82% 0 0; background: #ffbd00; transform-origin: 50% 100%; animation: kn-sweep-in .9s .15s cubic-bezier(.2, .8, .2, 1) both; }
+@keyframes kn-logo-in { from { opacity: 0; transform: translateY(46px) rotateY(-150deg) rotateX(18deg) scale(.6); } 60% { opacity: 1; } to { opacity: 1; transform: none; } }
+@keyframes kn-logo-pop { from { transform: scale(.86); } to { transform: none; } }
+@keyframes kn-shadow-in { from { opacity: 0; transform: scaleX(.3); } to { opacity: 1; transform: none; } }
+@keyframes kn-name-in { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: none; } }
+@keyframes kn-sweep-in { from { transform: translateY(100%) rotate(6deg); } to { transform: rotate(-5deg); } }
+
+/* ---------- page changes ---------- */
+@media (prefers-reduced-motion: no-preference) {
+  @view-transition { navigation: auto; }
+  ::view-transition-old(root) { animation: kn-fade-out .16s ease both; }
+  ::view-transition-new(root) { animation: kn-fade-in .24s ease both; }
+  :root { --page-x: 22px; }
+  :root[data-nav="back"] { --page-x: -22px; }
+  :root[dir="rtl"] { --page-x: -22px; }
+  :root[dir="rtl"][data-nav="back"] { --page-x: 22px; }
+  /* Only while a page is changing, so nothing keeps a transform (sticky bars and fixed buttons stay where they are). */
+  :root[data-nav] #view > * { animation: kn-page .3s cubic-bezier(.2, .8, .2, 1) backwards; }
+  :root[data-nav] #view > :nth-child(2) { animation-delay: .04s; }
+  :root[data-nav] #view > :nth-child(n+3) { animation-delay: .08s; }
+}
+@keyframes kn-page { from { opacity: .15; transform: translateX(var(--page-x)); } to { opacity: 1; transform: none; } }
+@keyframes kn-fade-out { to { opacity: 0; } }
+@keyframes kn-fade-in { from { opacity: 0; } }
+
+/* ---------- icons on action buttons: red = stop or remove, yellow = money or attention, green = go ---------- */
+.kn-ico { width: 1.2em; height: 1.2em; flex: none; transition: transform .22s cubic-bezier(.3, 1.6, .5, 1); }
+.kn-ico.flow { display: inline-block; vertical-align: -.24em; margin-inline-end: .45em; }
+[dir="rtl"] .kn-ico.dir { scale: -1 1; }
+:is(.ghost, .quiet, .danger) > .kn-ico[data-mean] { box-sizing: content-box; width: 1.05em; height: 1.05em; padding: .26em; margin-block: -.3em; border-radius: .5em; }
+:is(.ghost, .quiet, .danger) > .kn-ico[data-mean="red"] { color: #fff; background: #c0261d; }
+:is(.ghost, .quiet, .danger) > .kn-ico[data-mean="yellow"] { color: #172923; background: #ffbd00; }
+:is(.ghost, .quiet, .danger) > .kn-ico[data-mean="green"] { color: #fff; background: #1f7a4d; }
+.btn:disabled > .kn-ico { opacity: .7; }
+
+/* ---------- depth ---------- */
+@media (prefers-reduced-motion: no-preference) {
+  .btn { transition: transform .14s ease, box-shadow .14s ease, background-color .14s ease, filter .14s ease; }
+  .btn:not(:disabled):active { transform: translateY(1px) scale(.975); }
+  @media (hover: hover) and (pointer: fine) {
+    .btn:not(:disabled):hover { transform: translateY(-1px); box-shadow: 0 6px 14px -6px rgba(23, 41, 35, .38); }
+    .btn:hover > .kn-ico { transform: scale(1.12); }
+  }
+  .kn-tilt { transform: perspective(800px) rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg)) translateZ(6px); box-shadow: 0 16px 30px -14px rgba(23, 41, 35, .38); transition: transform .12s ease-out, box-shadow .2s ease; will-change: transform; }
+  .tabbar a svg, .admin-icon { transition: transform .22s cubic-bezier(.3, 1.6, .5, 1); }
+  .tabbar a:active svg { transform: scale(.84) rotateX(24deg); }
+  .tabbar a.on svg { transform: translateY(-1px) scale(1.08); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .kn-launch, .kn-launch * { animation: none !important; }
+}
+
+/* ---------- sign-in screens: the card stands on a curved stage in the app's own colour ---------- */
+body:has(.login, #af) { --stage: #172923; --stage-2: #2b453c; background: radial-gradient(130vw 46vh at 50% 0, var(--stage-2), var(--stage) 98%, transparent 100%) no-repeat, var(--paper, #f7f8f7); min-height: 100vh; }
+html[data-kn-app="seller"] body:has(.login, #af) { --stage: #48278C; --stage-2: #6b45bd; }
+html[data-kn-app="warehouse"] body:has(.login, #af) { --stage: #1D4ED8; --stage-2: #4f7bf0; }
+:is(.login, #af) { border-radius: 22px; box-shadow: 0 30px 60px -18px rgba(10, 20, 40, .38); }
+:is(.login, #af) .brand-mark { width: 44px; height: 44px; }
+@media (prefers-reduced-motion: no-preference) {
+  .login, #af { animation: kn-card .55s cubic-bezier(.2, .8, .2, 1) both; }
+  @keyframes kn-card { from { opacity: 0; transform: perspective(1000px) translateY(24px) rotateX(-10deg); } to { opacity: 1; transform: none; } }
+}

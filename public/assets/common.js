@@ -82,8 +82,8 @@ const K = (() => {
   const brand = (sub) => {
     const seller = sub === 'Seller Center' || sub === 'Seller';
     const href = seller ? '/seller' : sub === 'Admin' ? '/admin' : sub === 'Warehouse' ? '/warehouse' : '/';
-    const name = sub === 'Shop' ? '<span class="brand-name" dir="ltr">KINAN<span class="brand-tld">.shop</span></span>' : '<span class="brand-name" dir="ltr">KINAN</span>';
-    return `<a class="brand" href="${href}" aria-label="KINAN${sub ? ` ${esc(sub)}` : ''}">${logoImg(seller)}${name}${sub && sub !== 'Shop' ? `<small>${esc(sub)}</small>` : ''}</a>`;
+    const name = sub === 'Shop' ? '<span class="brand-name" dir="ltr">Kinan <span class="brand-tld">Shop</span></span>' : '<span class="brand-name" dir="ltr">KINAN</span>';
+    return `<a class="brand" href="${href}" aria-label="${sub === 'Shop' ? 'Kinan Shop' : `KINAN${sub ? ` ${esc(sub)}` : ''}`}">${logoImg(seller)}${name}${sub && sub !== 'Shop' ? `<small>${esc(sub)}</small>` : ''}</a>`;
   };
 
   const ORDER_STATUS = {

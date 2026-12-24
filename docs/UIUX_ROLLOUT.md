@@ -46,6 +46,18 @@ read models, roles and permission checks.
 
 Still open: Arabic for the deeper admin sections (catalog tools, integrations, reports), the editorial shop home (hero and serif headline), and self-hosted Inter / Noto Sans Arabic files.
 
+## Suite refresh (24 Dec 2026)
+
+| Area | What | Where |
+|---|---|---|
+| Launch screens | The app's own logo turns in 3D on the app's own colour, then the app opens. The app loads underneath; reduced motion gets a short still picture | Web: `public/assets/experience.{js,css}` (`data-app`); Flutter: `packages/kinan_core/lib/core/ui/launch_intro.dart`, wrapped in each `main.dart` |
+| Action icons | Icon + label on action buttons; red = stop/remove, yellow = money/attention, green = go. `data-plain-buttons` opts out | `public/assets/experience.js` |
+| Documents | One letterhead per platform: its logo and logo background colour | `src/pdfBrand.js`, `assets/document-logos/` |
+| Main site | Brand typefaces, two-column hero, app suite section, browser first and download optional | `public/about*.html`, `public/assets/about-site.{css,js}`, `public/download.html` |
+| Admin | One open group at a time, narrow menu on computers, bottom bar on phones | `public/admin.html` |
+
+Guarded by `test/experience.test.js` and `mobile/test/core/launch_intro_test.dart`.
+
 ## Next stages (each one is a separate PR and needs owner approval)
 
 1. Editorial shop home: hero, featured grid, serif English headline.
