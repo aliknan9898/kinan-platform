@@ -388,6 +388,8 @@ async function payWithWallet(orderId, buyer) {
   const now = db.orders.get(o.id);
   if (!now || now.status !== 'pending_payment') throw httpError(409, 'This order is already paid');
   if (now.wallet_applied !== o.wallet_applied || now.total !== o.total) throw httpError(409, 'The order changed — please try again');
+  // ...and the same balance may have paid another order: checked again right before it is taken (no await in between)
+  if (shop.walletOf(buyer.id).balance < o.total) throw httpError(409, 'Your wallet balance is not enough for this order');
   const part = o.wallet_applied && !o.wallet_debited ? money(o.wallet_applied) : 0; // the wallet part already put on the order
   shop.walletEntry(buyer.id, -money(o.total + part), `Payment for order ${o.id.slice(-8).toUpperCase()}`, { order_id: o.id, kind: 'payment' });
   db.orders.update(o.id, (x) => ({ ...x, ...(part ? { wallet_debited: true } : {}), payment: { ...x.payment, provider: 'wallet', intent_id: `wallet_${o.id}` } }));
@@ -410,6 +412,11 @@ async function applyWallet(orderId, buyer) {
   if (bal >= o.total) return payWithWallet(orderId, buyer);
   const w = money(bal); const rest = money(o.total - w);
   if (o.payment?.provider === 'stripe') await stripe.cancelIntent(o.payment.intent_id);
+  // Re-read after the await: the order may have been paid or cancelled, and the balance put on another order meanwhile
+  const cur = db.orders.get(o.id);
+  if (!cur || cur.status !== 'pending_payment') throw httpError(409, 'This order is already paid');
+  if (cur.wallet_applied) return cur;
+  if (cur.total !== o.total || shop.walletOf(buyer.id).balance < w) throw httpError(409, 'The order changed — please try again');
   const ch = chargeFor(rest, o.shipping_address?.country_code, o.pay_currency, o.lines, restOf(o) - w);
   return db.orders.update(o.id, (x) => {
     const { charge, ...y } = x;
@@ -451,7 +458,21 @@ function buildPurchasePayload(subOrder, lines) {
   return API.ORDER_CREATE_WRAPPER ? { [API.ORDER_CREATE_WRAPPER]: payload } : payload;
 }
 
-async function procure(orderId) {
+/**
+ * One supplier action at a time per order (placing, paying, cancelling). Each step waits for a supplier's answer and then
+ * writes the order back, so two at once — a double click, or a cancel while the order is being placed — could buy the same
+ * goods twice, or refund a customer whose goods are being bought. The next one starts after, from the saved order.
+ */
+const supplierTurn = new Map();
+function inTurn(orderId, fn) {
+  const run = (supplierTurn.get(orderId) || Promise.resolve()).then(fn);
+  const done = run.catch(() => {}).then(() => { if (supplierTurn.get(orderId) === done) supplierTurn.delete(orderId); });
+  supplierTurn.set(orderId, done);
+  return run;
+}
+
+const procure = (orderId) => inTurn(orderId, () => procureOnce(orderId));
+async function procureOnce(orderId) {
   const o = db.orders.get(orderId);
   if (!o || !['paid', 'procuring', 'attention'].includes(o.status)) return o;
   const subs = [...(o.sub_orders || [])];
@@ -638,7 +659,8 @@ function recompute(orderId) {
 }
 
 /** Admin: AliExpress part of an order — place it via the API, or record what was done by hand. */
-async function updateDirect(orderId, { outer_purchase_id, place, pay, ...manual } = {}, by) {
+const updateDirect = (orderId, body, by) => inTurn(orderId, () => updateDirectOnce(orderId, body, by));
+async function updateDirectOnce(orderId, { outer_purchase_id, place, pay, ...manual } = {}, by) {
   const o = db.orders.get(orderId);
   if (!o) throw httpError(404, 'Order not found');
   if (['pending_payment', 'cancelled', 'refunded'].includes(o.status)) throw httpError(409, 'This order is not active');
@@ -672,7 +694,7 @@ async function cancelOrder(orderId, by) {
   // One cancel at a time: a double click must not give the wallet money back twice
   if (cancelling.has(orderId)) throw httpError(409, 'This order is already being cancelled');
   cancelling.add(orderId);
-  try { return await cancelOnce(orderId, by); } finally { cancelling.delete(orderId); }
+  try { return await inTurn(orderId, () => cancelOnce(orderId, by)); } finally { cancelling.delete(orderId); }
 }
 async function cancelOnce(orderId, by) {
   const o = db.orders.get(orderId);

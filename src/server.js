@@ -103,6 +103,7 @@ async function readJson(req) {
   const raw = await readRaw(req);
   if (!raw) return {};
   let j; try { j = JSON.parse(raw); } catch { throw httpError(400, 'Invalid JSON'); }
+  if (!j || typeof j !== 'object') throw httpError(400, 'Invalid JSON'); // null, a number or a text: every handler reads fields
   req._json = j; // field names (never values) go to the admin audit trail
   return j;
 }

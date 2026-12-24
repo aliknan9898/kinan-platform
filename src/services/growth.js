@@ -38,13 +38,15 @@ function saveCoupon(b, existingId = null) {
   return existingId ? db.coupons.update(existingId, doc) : db.coupons.insert({ ...doc, uses: 0, used_by: [] });
 }
 
+/** A personal code already on an order that waits for its payment. */
+const onWaitingOrder = (c) => Boolean((c.welcome || c.owner_id) && db.orders.find((o) => o.coupon_id === c.id && o.status === 'pending_payment'));
 /** Works out the discount for a code, or throws a message the customer understands. */
 function couponFor(code, buyer, subtotal) {
   const c = db.coupons.find((x) => x.code === normCode(code));
   if (!c || !c.active) throw httpError(400, 'This code is not valid');
   if (c.owner_id && c.owner_id !== buyer.id) throw httpError(400, 'This code is not valid'); // a personal code (Kinan points)
-  // A new customer's 50% code is for one order: not for a second one while the first waits for its payment
-  if (c.welcome && db.orders.find((o) => o.coupon_id === c.id && o.status === 'pending_payment')) throw httpError(409, 'This code is already on an order waiting for payment. Pay for that order, or cancel it to use the code here');
+  // A personal code (a new customer's 50%, Kinan points) is for one order: not for a second one while the first waits for its payment
+  if (onWaitingOrder(c)) throw httpError(409, 'This code is already on an order waiting for payment. Pay for that order, or cancel it to use the code here');
   if (c.expires_at && Date.now() > c.expires_at) throw httpError(400, 'This code has expired');
   if (c.max_uses && c.uses >= c.max_uses) throw httpError(400, 'This code has been fully used');
   if ((c.used_by || []).includes(buyer.id)) throw httpError(400, 'You already used this code');
@@ -59,7 +61,7 @@ function couponFor(code, buyer, subtotal) {
 function codeStatus(code) {
   const c = db.coupons.find((x) => x.code === normCode(code));
   const available = Boolean(c && c.active && !(c.expires_at && Date.now() > c.expires_at) && !(c.max_uses && c.uses >= c.max_uses)
-    && !(c.welcome && db.orders.find((o) => o.coupon_id === c.id && o.status === 'pending_payment')));
+    && !onWaitingOrder(c));
   return available ? { available, label: c.kind === 'percent' ? `${c.value}% off` : `${fmt(c.value)} off`, personal: Boolean(c.owner_id) } : { available };
 }
 

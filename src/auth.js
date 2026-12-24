@@ -110,7 +110,7 @@ function register({ email, password, name, role, shop_name, lang, accept_terms, 
   if (!['buyer', 'seller'].includes(role)) throw httpError(400, 'Account type not allowed');
   if (role === 'seller' && accept_terms !== true) throw httpError(400, 'Please read and accept the Seller Terms to open your shop');
   if (!validEmail(email)) throw httpError(400, 'Invalid email');
-  if (!password || password.length < 8) throw httpError(400, 'Password must be at least 8 characters');
+  if (typeof password !== 'string' || password.length < 8) throw httpError(400, 'Password must be at least 8 characters');
   email = checkNewEmail(email, role);
   const emailCode = require('./emailCode'); const proven = role === 'buyer' && app !== 'libya' && emailCode.enabled();
   if (proven) emailCode.use(email, code); // the last check: a code is spent only on an account that is created

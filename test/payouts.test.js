@@ -74,6 +74,12 @@ test('PayPal: one tap sends the withdrawal (net of fee); it is paid when PayPal 
   const p2 = db.payouts.insert({ seller_id: s.id, amount: 30, net: 30, currency: 'usd', details: { method: 'paypal', email: 'lina@pp.test' }, status: 'requested' });
   await P.send(p2.id); ppItem = 'FAILED'; await P.checkProcessing();
   assert.strictEqual(db.payouts.get(p2.id).status, 'requested'); assert.match(db.payouts.get(p2.id).send_error, /FAILED/);
+  // the failed batch is not read again for a later sending that got no clear answer: that would pay twice
+  assert.strictEqual(db.payouts.get(p2.id).provider_ref, null); assert.match(db.payouts.get(p2.id).failed_ref, /^B/);
+  db.payouts.update(p2.id, { status: 'processing', provider: 'paypal', sending_at: Date.now() - 120e3 });
+  await P.checkProcessing();
+  assert.strictEqual(db.payouts.get(p2.id).status, 'processing'); assert.strictEqual(P.unclear(db.payouts.get(p2.id)), true, 'a person checks it');
+  db.payouts.update(p2.id, { status: 'requested' });
   // bank transfers are paid by hand
   const p3 = db.payouts.insert({ seller_id: s.id, amount: 30, currency: 'usd', details: { method: 'bank', iban: 'X' }, status: 'requested' });
   await assert.rejects(P.send(p3.id), /paid by hand/);
