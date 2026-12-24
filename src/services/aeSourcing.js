@@ -183,7 +183,8 @@ function deptCounts(seller) {
 async function run({ count } = {}, by = 'auto') {
   if (running) return { skipped: 'running' };
   const aes = require('./aliexpress'); const src = require('./sourcing'); const live = require('./importEvents'); const guard = require('./importGuard');
-  if (!aes.status().connected) return { skipped: 'AliExpress account not connected' };
+  const link = aes.status();
+  if (!link.connected || link.api_configured === false) return { skipped: 'AliExpress account not connected' }; // no keys on this server, or the sign-in expired
   const p = prefs();
   const today = new Date().toISOString().slice(0, 10);
   const s0 = state(); const doneToday = s0.day === today ? (s0.day_added || 0) + (s0.day_staged || 0) : 0;

@@ -26,13 +26,18 @@ const STATE_TTL = 10 * 60e3;
 
 function account() { return db.settings.get(SETTINGS_ID) || null; }
 
+/** Can the saved sign-in still be renewed without a person? */
+const renewable = (a) => Boolean(a?.refresh_token && (!a.refresh_expires_at || a.refresh_expires_at > now()));
+
 function status() {
   const a = account();
-  const connected = Boolean(a?.access_token);
+  const expired = Boolean(a?.access_token && a.auth_error?.fatal); // AliExpress refused both the token and its renewal
+  const connected = Boolean(a?.access_token) && !expired;
   return {
     api_configured: ae.enabled(), connected, mode: ae.enabled() && connected ? 'api' : 'manual',
     account: a?.account || null, expires_at: a?.expires_at || null,
-    needs_reauth_soon: connected && a.expires_at && a.expires_at - now() < 7 * 86400e3,
+    expired, auth_error: a?.auth_error?.message || null,
+    needs_reauth_soon: Boolean(connected && (a.auth_error || (!renewable(a) && a.expires_at && a.expires_at - now() < 7 * 86400e3))),
     delivery_days: config.aliexpress.deliveryDays
   };
 }
@@ -51,7 +56,8 @@ function saveToken(t) {
     access_token: t.access_token, refresh_token: t.refresh_token || account()?.refresh_token || null,
     expires_at: t.expires_in ? now() + Number(t.expires_in) * 1000 : (t.expire_time ? Number(t.expire_time) : null),
     refresh_expires_at: t.refresh_expires_in ? now() + Number(t.refresh_expires_in) * 1000 : (t.refresh_token_valid_time ? Number(t.refresh_token_valid_time) : null),
-    account: t.account || t.user_nick || t.seller_id || null, connected_at: account()?.connected_at || now()
+    account: t.account || t.user_nick || t.seller_id || null, connected_at: account()?.connected_at || now(),
+    token_at: now(), auth_error: null
   };
   if (!doc.access_token) throw httpError(502, 'AliExpress did not return an access token');
   return account() ? db.settings.update(SETTINGS_ID, doc) : db.settings.insert({ id: SETTINGS_ID, ...doc });
@@ -65,14 +71,74 @@ async function handleCallback(code, state) {
   return saveToken(await ae.system(ae.API.TOKEN_CREATE, { code }));
 }
 
+// The access token lasts about a month. It is renewed two days early (or in the last quarter of a shorter life), so a
+// failed renewal leaves time to try again, and once more whenever AliExpress refuses it before its date.
+const RENEW_EARLY = 2 * 86400e3; const RENEW_RETRY = 10 * 60e3;
+const TOKEN_REFUSED = /refresh.?token|access.?token|invalid.?session|session.?expired|unauthorized/i;
+let renewing = null;
+
+function renewalDue(a) {
+  if (!a.expires_at) return false;
+  const life = a.token_at ? a.expires_at - a.token_at : Infinity;
+  return a.expires_at - now() < Math.max(60e3, Math.min(RENEW_EARLY, life / 4));
+}
+
+function noteAuthError(e, unusable) {
+  const a = account(); if (!a) return;
+  const refused = !renewable(a) || TOKEN_REFUSED.test(`${e.code || ''} ${e.message}`);
+  const fatal = Boolean(unusable && refused);
+  console.warn(`[aliexpress] token renewal failed${e.code ? ` (${e.code})` : ''}: ${e.message}${fatal ? ' — reconnect the account in Admin' : ''}`);
+  db.settings.update(SETTINGS_ID, { auth_error: { message: String(e.message).slice(0, 200), code: e.code || null, at: now(), fatal } });
+}
+
+/** Renew the token once, however many calls ask for it. `rejected`: AliExpress refused the current token. */
+function renew({ rejected = false } = {}) {
+  if (!renewing) renewing = (async () => {
+    const a = account();
+    try {
+      if (!renewable(a)) throw new Error('The AliExpress sign-in has expired');
+      const t = saveToken(await ae.system(ae.API.TOKEN_REFRESH, { refresh_token: a.refresh_token })).access_token;
+      console.log('[aliexpress] access token renewed');
+      return t;
+    } catch (e) {
+      // the account may have been reconnected meanwhile: its new sign-in must not be marked as failed
+      if (account()?.access_token === a?.access_token) noteAuthError(e, rejected || (a?.expires_at && a.expires_at <= now()));
+      throw e;
+    }
+  })().finally(() => { renewing = null; });
+  return renewing;
+}
+
+const reconnect = () => httpError(503, 'The AliExpress sign-in has expired — reconnect the account in Admin → Connections');
+
 async function token() {
   const a = account();
   if (!a?.access_token) throw httpError(503, 'AliExpress account is not connected');
-  if (a.expires_at && a.expires_at - now() < 3600e3 && a.refresh_token) {
-    try { return saveToken(await ae.system(ae.API.TOKEN_REFRESH, { refresh_token: a.refresh_token })).access_token; } catch { /* use the old one while it lasts */ }
+  if (a.auth_error?.fatal) throw reconnect();
+  const waitRetry = a.auth_error && now() - a.auth_error.at < RENEW_RETRY;
+  if (renewalDue(a) && !waitRetry) {
+    try { return await renew(); } catch { if (account()?.auth_error?.fatal) throw reconnect(); /* else use the old one while it lasts */ }
   }
-  return a.access_token;
+  return account()?.access_token || a.access_token;
 }
+
+/** AliExpress refused `used`: the token to try instead, or null when there is none. */
+async function replaceToken(used) {
+  const a = account();
+  if (!a?.access_token || a.auth_error?.fatal) return null;
+  if (a.access_token !== used) return a.access_token; // another call renewed it already
+  if (a.auth_error && !renewing && now() - a.auth_error.at < RENEW_RETRY) {
+    if (!renewable(a) || TOKEN_REFUSED.test(`${a.auth_error.code || ''} ${a.auth_error.message}`)) db.settings.update(SETTINGS_ID, { auth_error: { ...a.auth_error, fatal: true } });
+    return null;
+  }
+  try { return await renew({ rejected: true }); } catch {
+    // a renewal already under way may have failed before it was known that the current token is refused too
+    const b = account();
+    if (b?.access_token === used && b.auth_error && !b.auth_error.fatal && TOKEN_REFUSED.test(`${b.auth_error.code || ''} ${b.auth_error.message}`)) db.settings.update(SETTINGS_ID, { auth_error: { ...b.auth_error, fatal: true } });
+    return null;
+  }
+}
+ae.onTokenRefused(replaceToken);
 
 function disconnect() { if (account()) db.settings.remove(SETTINGS_ID); return status(); }
 
