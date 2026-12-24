@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:kinan_core/core/theme/app_colors.dart';
 import 'package:kinan_core/core/theme/app_theme.dart';
 import 'package:kinan_core/core/ui/kinan_ui.dart';
+import 'package:kinan_core/core/ui/launch_intro.dart';
 import 'package:kinan_device/site_links.dart';
 import 'package:kinan_core/core/ui/widgets.dart';
 import 'package:kinan_core/l10n/app_localizations.dart';
@@ -80,7 +81,7 @@ class _SignInScreenState extends ConsumerState<SignInScreen> {
             padding: const EdgeInsetsDirectional.all(AppSpacing.page),
             child: ConstrainedBox(
               constraints: const BoxConstraints(maxWidth: 440),
-              child: KPanel(
+              child: SignInCard(
                 child: AutofillGroup(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,

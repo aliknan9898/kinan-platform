@@ -23,9 +23,38 @@ test('the launch screen always ends by itself and respects reduced motion', () =
   assert.match(js, /prefers-reduced-motion: reduce/);
   assert.match(js, /window\.KinanNative/, 'the native apps draw their own');
   const css = read('public/assets/experience.css');
-  assert.match(css, /prefers-reduced-motion: reduce\)[\s\S]*\.kn-launch\.out \.kn-launch-stage \{ transform: none; \}/, 'no flight through the logo');
+  const moving = css.match(/@media \(prefers-reduced-motion: no-preference\) \{[\s\S]*?\n\}/)[0];
+  assert.match(moving, /\.kn-launch\.out \.kn-set \{[^}]*scale/, 'the flight through the logo is only for people who allow motion');
   assert.doesNotMatch(css.match(/@keyframes kn-logo-in \{.*\}/)[0], /opacity/, 'opacity would flatten the 3D logo');
   assert.match(read('public/assets/experience.css'), /\.kn-launch[^{]*\{[^}]*pointer-events:\s*none/, 'it never takes a tap');
+});
+
+test('each app has its own 3D scene, the same in the browser and in the Flutter app', () => {
+  const js = read('public/assets/experience.js'); const css = read('public/assets/experience.css'); const sw = read('public/sw.js');
+  const version = js.match(/-set\.webp\?v=(\d+)/)[1];
+  for (const m of (js + css + sw).matchAll(/\.webp\?v=(\d+)/g)) assert.equal(m[1], version, 'one version for all launch pictures');
+  for (const [dir, app] of [['mobile', 'shop'], ['seller', 'seller'], ['admin', 'admin'], ['warehouse', 'warehouse'], ['ship', 'ship'], ['reels', 'reels']]) {
+    let total = 0;
+    for (const part of ['set', 'left', 'right', 'logo', 'signin']) {
+      const web = fs.readFileSync(path.join(root, `public/assets/launch-${app}-${part}.webp`));
+      assert.ok(web.equals(fs.readFileSync(path.join(root, dir, `assets/images/launch-${part}.webp`))), `${app} ${part}`);
+      total += web.length;
+    }
+    assert.ok(total < 300_000, `${app}: light enough for a phone (${total})`);
+    assert.ok(css.includes(`/assets/launch-${app}-signin.webp`), `${app}: sign-in scene`);
+  }
+});
+
+test('the sign-in look never reaches the checkout address form, which shares the id #af', () => {
+  const css = read('public/assets/experience.css').replace(/\/\*[\s\S]*?\*\//g, '');
+  for (const [selector] of css.matchAll(/[^{}]*#af[^{}]*(?=\{)/g)) assert.match(selector, /\.auth > form/, selector.trim());
+  const checkout = read('public/assets/route-checkout.js');
+  assert.match(checkout, /id="af"/);
+  assert.doesNotMatch(checkout, /class="auth"/);
+});
+
+test('all six Flutter apps sign in under their own 3D scene', () => {
+  for (const f of ['mobile/lib/features/auth/presentation/sign_in_panel', 'seller/lib/features/auth/presentation/sign_in_screen', ...['admin', 'warehouse', 'ship', 'reels'].map((a) => `${a}/lib/features/access/presentation/sign_in_screen`)]) assert.match(read(`${f}.dart`), /SignInCard\(/, f);
 });
 
 test('all six Flutter apps open with the animated logo of their own app', () => {

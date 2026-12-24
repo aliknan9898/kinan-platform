@@ -22,7 +22,7 @@ void main() {
     var taps = 0;
     await tester.pumpWidget(app(onTap: () => taps++));
     expect(find.text('home'), findsOneWidget, reason: 'the app is built under the launch screen from the first frame');
-    await tester.pump(const Duration(milliseconds: 1300));
+    await tester.pump(const Duration(milliseconds: 2200));
     expect(find.text('Kinan Shop'), findsOneWidget);
     await tester.pumpAndSettle();
     expect(find.text('Kinan Shop'), findsNothing);
@@ -51,6 +51,30 @@ void main() {
     await tester.pump(LaunchIntro.stillDuration);
     await tester.pump();
     expect(find.text('Kinan Shop'), findsNothing);
+  });
+
+  testWidgets('sign-in: the scene shows when there is room and steps aside for the keyboard', (tester) async {
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    Finder scene() => find.byType(SolidLogo);
+    for (final (size, keyboard, shown) in [
+      (const Size(390, 844), 0.0, true),
+      (const Size(390, 844), 320.0, false),
+      (const Size(320, 568), 0.0, false),
+    ]) {
+      tester.view.physicalSize = size;
+      tester.view.viewInsets = FakeViewPadding(bottom: keyboard);
+      await tester.pumpWidget(
+        const MaterialApp(
+          home: Scaffold(
+            body: SingleChildScrollView(child: SignInCard(child: Text('form'))),
+          ),
+        ),
+      );
+      await tester.pump();
+      expect(find.text('form'), findsOneWidget);
+      expect(scene(), shown ? findsOneWidget : findsNothing, reason: '$size keyboard $keyboard');
+    }
   });
 
   testWidgets('every app has its own colour and full name', (tester) async {

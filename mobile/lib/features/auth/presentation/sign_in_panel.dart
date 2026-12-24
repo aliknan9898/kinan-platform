@@ -9,6 +9,7 @@ import 'package:kinan_account/l10n/sign_in_server_text.dart';
 import 'package:kinan_account/sign_in_options.dart';
 import 'package:kinan_account/social_icons_row.dart';
 import 'package:kinan_account/whatsapp_sign_in_screen.dart';
+import 'package:kinan_core/core/ui/launch_intro.dart';
 import 'package:kinan_device/browser_sign_in.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -163,7 +164,7 @@ class _SignInPanelState extends ConsumerState<SignInPanel> {
         constraints: const BoxConstraints(maxWidth: 420),
         child: Padding(
           padding: const EdgeInsetsDirectional.symmetric(horizontal: AppSpacing.page, vertical: 24),
-          child: KPanel(
+          child: SignInCard(
             child: Form(
               key: _form,
               child: AutofillGroup(

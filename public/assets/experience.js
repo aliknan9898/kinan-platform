@@ -2,7 +2,7 @@
 // Proprietary and confidential. See LICENSE.
 /*
  * Shared by the six Kinan web apps (styles: experience.css):
- *   1. launch screen: the app's own logo in motion on the app's own colour, then the app opens;
+ *   1. launch screen: the app's own logo in a 3D scene in the app's own colour, then the app opens;
  *   2. page changes: the new page slides in from the side it comes from (mirrored in Arabic);
  *   3. an icon on every action button, red / yellow / green by meaning;
  *   4. 3D tilt on cards for a mouse or trackpad.
@@ -13,8 +13,8 @@
   'use strict';
   const root = document.documentElement;
   const APPS = {
-    shop: ['Kinan', 'Shop', 'logo-main'], seller: ['Kinan', 'Seller', 'logo-seller'], admin: ['Kinan', 'Admin', 'logo-admin'],
-    warehouse: ['Kinan', 'Warehouse', 'logo-warehouse'], ship: ['Kinan', 'Ship', 'logo-ship'], reels: ['KINAN', 'Reels', 'icon-reels-192']
+    shop: ['Kinan', 'Shop'], seller: ['Kinan', 'Seller'], admin: ['Kinan', 'Admin'],
+    warehouse: ['Kinan', 'Warehouse'], ship: ['Kinan', 'Ship'], reels: ['KINAN', 'Reels']
   };
   const app = document.currentScript?.dataset.app || 'shop';
   root.dataset.knApp = app;
@@ -23,7 +23,7 @@
 
   // ---------- 1. launch screen ----------
   function launch() {
-    const [first, second, logo] = APPS[app] || APPS.shop;
+    const [first, second] = APPS[app] || APPS.shop;
     const key = `kinan_launched_${app}`;
     let seen = false;
     try { seen = sessionStorage.getItem(key) === '1'; sessionStorage.setItem(key, '1'); } catch { /* private mode: shown on each open */ }
@@ -34,24 +34,38 @@
     el.className = 'kn-launch';
     el.dataset.app = app;
     el.setAttribute('aria-hidden', 'true');
-    // One real 3D scene: a floor running towards the viewer, a solid logo tile (its thickness is a stack of layers)
-    // and two orbits that pass behind and in front of it.
-    const depth = Array.from({ length: 11 }, (_, i) => `<i class="kn-slab" style="--z:${i * 2 - 11}px"></i>`).join('');
-    el.innerHTML = `<i class="kn-floor"></i><div class="kn-launch-stage"><div class="kn-scene">
-        <i class="kn-orbit a"><b></b></i><i class="kn-orbit b"><b></b></i>
-        <div class="kn-launch-logo">${depth}<div class="kn-face"><img src="/assets/${logo}.png" width="112" height="112" alt=""></div></div>
-      </div></div><div class="kn-launch-name" dir="ltr"><b>${first}</b> <span>${second}</span></div>`;
+    // One 3D scene per app (rendered by scripts/launch-scenes): the stage, the app's own objects on both sides, and the
+    // original logo as a solid body (its thickness is a stack of layers) between two rings of light.
+    const at = `/assets/launch-${app in APPS ? app : 'shop'}`;
+    const depth = Array.from({ length: 10 }, (_, i) => `<i class="kn-slab" style="--z:${(i * .42 - 2.1).toFixed(2)}cqw"></i>`).join('');
+    el.style.setProperty('--logo', `url("${at}-logo.webp?v=1")`);
+    el.style.setProperty('--set', `url("${at}-set.webp?v=1")`);
+    el.innerHTML = `<div class="kn-set"><img class="kn-stage" src="${at}-set.webp?v=1" alt=""><i class="kn-dark"></i>
+      <img class="kn-side l" src="${at}-left.webp?v=1" alt=""><img class="kn-side r" src="${at}-right.webp?v=1" alt="">
+      <div class="kn-launch-stage"><div class="kn-scene"><i class="kn-orbit a"><b></b></i><i class="kn-orbit b"><b></b></i>
+        <div class="kn-launch-logo">${depth}<img class="kn-face" src="${at}-logo.webp?v=1" alt=""></div></div></div>
+      <div class="kn-launch-name" dir="ltr"><b>${first}</b> <span>${second}</span></div></div>`;
     root.appendChild(el);
-    const start = performance.now();
-    const least = reduced ? 350 : installed ? 2100 : 1800;
+    let start = performance.now();
+    const least = reduced ? 700 : 2400;
     let ended = false;
     const end = () => {
       if (ended) return;
       ended = true;
       setTimeout(() => { el.classList.add('out'); setTimeout(() => el.remove(), 560); }, Math.max(0, least - (performance.now() - start)));
     };
-    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', end, { once: true }); else end();
-    setTimeout(end, 2200); // a slow network never keeps the launch screen up
+    // The motion starts when the pictures are ready, or after 0.6 s without them (the app's colour is there at once).
+    let playing = false;
+    const play = () => {
+      if (playing) return;
+      playing = true;
+      start = performance.now();
+      el.classList.add('play');
+      if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', end, { once: true }); else end();
+      setTimeout(end, 2200); // a slow network never keeps the launch screen up
+    };
+    Promise.all([...el.querySelectorAll('img')].map((i) => i.decode())).then(play, play);
+    setTimeout(play, 600);
   }
   launch();
 
