@@ -31,10 +31,7 @@ void main() {
       UncontrolledProviderScope(
         container: app.container,
         child: ProviderScope(
-          overrides: [
-            launchMotionProvider.overrideWithValue(motion),
-            launchReadyProvider.overrideWithValue(ready ?? Future<void>.value()),
-          ],
+          overrides: [launchMotionProvider.overrideWithValue(motion), launchReadyProvider.overrideWithValue(ready ?? Future<void>.value())],
           child: const KinanApp(),
         ),
       ),
