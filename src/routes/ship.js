@@ -23,6 +23,7 @@ r('POST', '/api/ship/quotes', null, async ({ req }) => { const q = shipOn(req); 
 // Kinan Ship bookings (src/ship/bookings.js): same gate as the quotes. The customer follows a booking with its reference and
 // the secret token from the booking link; failed lookups count towards the sign-in limit per IP.
 const shipBookings = () => require('../ship/bookings');
+const signedIn = (req) => { try { return auth.authenticate(req); } catch { return null; } };
 const bookingToken = (url) => String(url.searchParams.get('t') || '');
 r('POST', '/api/ship/bookings', null, async ({ req }) => {
   shipOn(req); throttle(clientIp(req)); throttleLight(req);
@@ -30,8 +31,8 @@ r('POST', '/api/ship/bookings', null, async ({ req }) => {
   return shipBookings().create(await readJson(req), u);
 });
 const bookingLookup = async (req, fn) => { const ip = clientIp(req); throttle(ip); try { return await fn(); } catch (e) { if (e.status === 404) recordFailure(ip); throw e; } };
-r('GET', '/api/ship/bookings/:ref', null, async ({ req, url, params }) => { shipOn(req); return bookingLookup(req, () => shipBookings().view(params.ref, bookingToken(url))); });
-r('POST', '/api/ship/bookings/:ref/demo-pay', null, async ({ req, params }) => { shipOn(req); const b = await readJson(req); return bookingLookup(req, () => shipBookings().demoPay(params.ref, b.t)); });
+r('GET', '/api/ship/bookings/:ref', null, async ({ req, url, params }) => { shipOn(req); return bookingLookup(req, () => shipBookings().view(params.ref, bookingToken(url), signedIn(req))); });
+r('POST', '/api/ship/bookings/:ref/demo-pay', null, async ({ req, params }) => { shipOn(req); const b = await readJson(req); return bookingLookup(req, () => shipBookings().demoPay(params.ref, b.t, signedIn(req))); });
 r('GET', '/api/ship/bookings/:ref/label', null, async ({ req, url, params, res }) => {
   shipOn(req);
   const l = await bookingLookup(req, async () => shipBookings().label(params.ref, bookingToken(url), Number(url.searchParams.get('n')) || 0));
@@ -54,7 +55,7 @@ r('POST', '/api/admin/ship/readiness/check', ADMIN, async () => require('../ship
 r('GET', '/api/admin/ship/bookings/:id/label', ADMIN, async ({ params, url, res }) => sendLabel(res, shipBookings().adminLabel(params.id, Number(url.searchParams.get('n')) || 0)));
 r('GET', '/api/admin/ship/bookings/:id/customs-invoice', ADMIN, async ({ params, res }) => sendLabel(res, shipBookings().adminCustomsInvoice(params.id)));
 r('GET', '/api/admin/ship/bookings', ADMIN, async ({ url }) => ({ bookings: shipBookings().list({ status: url.searchParams.get('status') || undefined }) }));
-r('POST', '/api/admin/ship/bookings/:id/book', ADMIN, async ({ req, params, user }) => { const b = await readJson(req); return b.auto === true ? shipBookings().bookAuto(params.id, user) : shipBookings().bookManual(params.id, b, user); });
+r('POST', '/api/admin/ship/bookings/:id/book', ADMIN, async ({ req, params, user }) => { const b = await readJson(req); return b.auto === true ? shipBookings().bookAuto(params.id, user, { again: b.again === true }) : shipBookings().bookManual(params.id, b, user); });
 r('POST', '/api/admin/ship/bookings/:id/delivered', ADMIN, async ({ params, user }) => shipBookings().delivered(params.id, user));
 r('POST', '/api/admin/ship/bookings/:id/cancel', ADMIN, async ({ req, params, user }) => { const b = await readJson(req); return shipBookings().cancel(params.id, user, b.reason, { checkedCarrier: b.checked_carrier === true }); });
 

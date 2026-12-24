@@ -65,12 +65,15 @@ function party(raw, key, place, errors, { emailRequired }) {
 
 // ------------------------------------------------------------------ views
 const statusLabel = (s) => STATUS[s] || s;
-function customerView(b) {
+const person = ({ name, phone, email, line1, line2, city, postal_code, country }) => ({ name, phone, email, line1, line2, city, postal_code, country });
+/** `user`: the signed-in person. Names and addresses go only to the account that booked, never to whoever holds the link. */
+function customerView(b, user = null) {
   const couriers = require('../services/carriers/catalog');
   return {
-    ref: b.ref, status: b.status, status_label: statusLabel(b.status), demo: b.demo, created_at: b.created_at,
+    ref: b.ref, status: b.status, status_label: b.status === 'booked' && b.option.dropoff ? 'Booked — hand the parcel in at the post office' : statusLabel(b.status), demo: b.demo, created_at: b.created_at,
     carrier: b.option.carrier, service: b.option.service, days_min: b.option.days_min, days_max: b.option.days_max,
-    incoterm: 'DDP', door_to_door: true, currency: 'EUR',
+    incoterm: 'DDP', door_to_door: !b.option.dropoff, dropoff: Boolean(b.option.dropoff), currency: 'EUR',
+    ...(user && b.user_id && user.id === b.user_id ? { sender: person(b.sender), receiver: person(b.receiver) } : {}), parcels: b.shipment.parcels, goods: b.shipment.goods, work_orders: (b.maltapost?.work_orders || []).filter(Boolean),
     shipping_minor: b.option.shipping_minor, duties_taxes_minor: b.option.duties_taxes_minor, price_minor: b.price_minor,
     from: { city: b.sender.city, country: b.sender.country }, to: { city: b.receiver.city, country: b.receiver.country },
     pay_url: b.status === 'pending_payment' ? b.payment.url || null : null, demo_payment: b.status === 'pending_payment' && b.payment.provider === 'demo',
@@ -116,6 +119,7 @@ async function create(body, user = null) {
   const receiver = party(b.receiver, 'receiver', q.shipment.to, errors, { emailRequired: false });
   if (b.accept_terms !== true) errors.accept_terms = 'Accept the terms to book';
   if (b.no_prohibited !== true) errors.no_prohibited = 'Confirm the parcel has no prohibited or dangerous goods';
+  if (option.id.startsWith('maltapost:')) for (const [k, v] of Object.entries(require('./maltapostProvider').check(receiver))) errors[k] = errors[k] || v;
   if (Object.keys(errors).length) throw Object.assign(httpError(400, 'Check the booking details'), { details: errors });
   const live = !stripe.demoMode() && stripe.keyMode() === 'live';
   if (q.demo && live) throw httpError(409, 'Example prices cannot be booked');
@@ -142,10 +146,10 @@ async function create(body, user = null) {
   }
   const mailer = require('../mailer');
   mailer.send({ to: sender.email, key: `ks:${booking.id}`, kind: 'order', lang: booking.lang || undefined, subject: `Kinan Ship booking ${ref}`, title: 'Your Kinan Ship booking',
-    lines: [`${option.carrier} · ${option.service}`, `${sender.city} → ${receiver.city}`, 'Door to door, delivered duty paid: the receiver pays nothing on delivery.', 'Keep this email: the button opens your booking.'],
+    lines: [`${option.carrier} · ${option.service}`, `${sender.city} → ${receiver.city}`, option.dropoff ? 'You hand the parcel in at the post office. The receiver pays nothing on delivery.' : 'Door to door, delivered duty paid: the receiver pays nothing on delivery.', 'Keep this email: the button opens your booking.'],
     button: { text: 'Open my booking', url: `${config.publicBaseUrl}/ship?booking=${ref}#t=${token}` },
-    ar: { subject: `حجز Kinan Ship ${ref}`, title: 'حجزك في Kinan Ship', lines: [`${option.carrier} · ${option.service}`, `${sender.city} ← ${receiver.city}`, 'من الباب إلى الباب وخالص الرسوم: لا يدفع المستلم شيئًا عند الاستلام.', 'احتفظ بهذه الرسالة: الزر يفتح حجزك.'], button: { text: 'افتح حجزي', url: `${config.publicBaseUrl}/ship?booking=${ref}#t=${token}` } } }).catch(() => {});
-  return { ...customerView(booking), token };
+    ar: { subject: `حجز Kinan Ship ${ref}`, title: 'حجزك في Kinan Ship', lines: [`${option.carrier} · ${option.service}`, `${sender.city} ← ${receiver.city}`, option.dropoff ? 'تسلّم الطرد في مكتب البريد. لا يدفع المستلم شيئًا عند الاستلام.' : 'من الباب إلى الباب وخالص الرسوم: لا يدفع المستلم شيئًا عند الاستلام.', 'احتفظ بهذه الرسالة: الزر يفتح حجزك.'], button: { text: 'افتح حجزي', url: `${config.publicBaseUrl}/ship?booking=${ref}#t=${token}` } } }).catch(() => {});
+  return { ...customerView(booking, user), token };
 }
 
 // ------------------------------------------------------------------ 3. payment
@@ -188,16 +192,16 @@ async function refreshPayment(b) {
   return db.ship_bookings.get(b.id);
 }
 
-async function view(ref, token) { return customerView(await require('./dhlTracking').refresh(await refreshPayment(byRef(ref, token)))); }
+async function view(ref, token, user = null) { return customerView(await require('./dhlTracking').refresh(await refreshPayment(byRef(ref, token))), user); }
 
 /** Without Stripe keys (development / preview): mark the booking paid with a demo payment. */
-async function demoPay(ref, token) {
+async function demoPay(ref, token, user = null) {
   const b = byRef(ref, token);
   if (b.payment.provider !== 'demo' || !stripe.demoMode()) throw httpError(409, 'Pay on the payment page');
   const out = move(b.id, ['pending_payment'], 'paid', { payment: { ...b.payment, intent_id: `demo_${b.id}`, mode: 'demo', paid_at: now() } });
   await flush();
   if (out) sendInvoice(out);
-  return customerView(out || db.ship_bookings.get(b.id));
+  return customerView(out || db.ship_bookings.get(b.id), user);
 }
 
 /** The invoice PDF for the token holder (once paid). */
@@ -262,19 +266,23 @@ async function bookManual(id, body, user) {
   if (!numbers.length) throw httpError(400, 'Enter the tracking number');
   const labelUrl = text(body?.label_url, 500);
   if (labelUrl && !/^https:\/\//.test(labelUrl)) throw httpError(400, 'The label link must start with https://');
+  // The label as a PDF file (MaltaPost prints it on its own website), kept with the booking like DHL's
+  const pdf = body?.label_pdf ? Buffer.from(String(body.label_pdf), 'base64') : null;
+  if (pdf && (pdf.length > 2.5e6 || pdf.subarray(0, 5).toString('latin1') !== '%PDF-')) throw httpError(400, 'The label must be a PDF file up to 2.5 MB');
   const cost = body?.cost_minor === undefined ? null : Number(body.cost_minor);
   if (cost !== null && (!Number.isInteger(cost) || cost < 0 || cost > 1e7)) throw httpError(400, 'Carrier cost in cents');
-  const out = move(id, ['paid'], 'booked', { tracking: { carrier: b.option.carrier, numbers }, label_urls: labelUrl ? [labelUrl] : [], carrier_cost_minor: cost ?? b.option.cost_minor, booked_via: 'manual' }, 'booked by hand', user?.email || user?.id);
+  const out = move(id, ['paid'], 'booked', { tracking: { carrier: b.option.carrier, numbers }, label_urls: labelUrl ? [labelUrl] : [], ...(pdf && !labelUrl ? { label_docs: [storeDoc(b, 'label', pdf.toString('base64'))] } : {}), carrier_cost_minor: cost ?? b.option.cost_minor, booked_via: 'manual' }, 'booked by hand', user?.email || user?.id);
   await flush();
   sendBooked(out);
   return adminView(out);
 }
 
 /** EasyPost bookings: buy the labels for the quoted carrier and service. Only with EASYPOST_LABELS=1. */
-async function bookAuto(id, user) {
+async function bookAuto(id, user, { again = false } = {}) {
   const b = need(id);
   if (b.status !== 'paid') throw httpError(409, `Only a paid booking can be booked (this one is: ${statusLabel(b.status)})`);
   if (b.option.id.startsWith('dhl:')) return bookDhl(b, user);
+  if (b.option.id.startsWith('maltapost:')) return orderMaltaPost(b, user, again);
   if (!b.option.id.startsWith('easypost:')) throw httpError(400, 'Automatic booking works for DHL Express and EasyPost offers; book this carrier by hand and enter the tracking number');
   if (process.env.EASYPOST_LABELS !== '1' || !process.env.EASYPOST_API_KEY) throw httpError(409, 'EasyPost labels are switched off (EASYPOST_LABELS=1 enables them)');
   const ep = require('./easypostProvider');
@@ -341,11 +349,45 @@ async function bookDhl(b, user) {
   return adminView(out);
 }
 
+/**
+ * MaltaPost: one work order per parcel, from the booking's own details. Nothing is charged by this: staff then pay and print
+ * the label on the eSellers website and save its tracking number and PDF (bookManual), so the booking stays `paid` here.
+ * After an answer that was lost, `again` is needed: the work order may already exist.
+ */
+const ordering = new Set();
+async function orderMaltaPost(b, user, again) {
+  if (b.demo) throw httpError(409, 'This is an example booking');
+  if (ordering.has(b.id)) throw httpError(409, 'This booking is already being sent to MaltaPost');
+  const done = [...(b.maltapost?.work_orders || [])];
+  if (b.shipment.parcels.every((_, i) => done[i])) throw httpError(409, `The work order exists already: ${done.join(', ')}`);
+  if (b.maltapost?.unclear && !again) throw httpError(409, 'The last try got no answer. Check the eSellers website first: the work order may be there');
+  const by = user?.email || user?.id;
+  const save = async (patch, note) => { db.ship_bookings.update(b.id, (x) => ({ ...x, maltapost: { work_orders: [...done], unclear: false, ...patch }, events: event(x, x.status, note, by) })); await flush(); };
+  ordering.add(b.id);
+  try {
+    for (const [i, p] of b.shipment.parcels.entries()) {
+      if (done[i]) continue;
+      if (need(b.id).status !== 'paid') throw httpError(409, 'This booking changed; reload and try again');
+      // Written first: if the server stops in the middle, the next try asks for a check
+      await save({ unclear: true }, `sending parcel ${i + 1} to MaltaPost`);
+      try {
+        done[i] = (await require('../services/maltapost').create({ ...require('./maltapostProvider').workOrder(b, p), again }, { key: `${b.ref}:${i}` })).number;
+      } catch (e) {
+        const lost = e.status === 502 && /Check the eSellers website/.test(e.message);
+        await save({ unclear: lost }, `MaltaPost: ${String(e.message).slice(0, 160)}`);
+        throw e;
+      }
+      await save({}, `MaltaPost work order ${done[i]}`);
+    }
+  } finally { ordering.delete(b.id); }
+  return adminView(need(b.id));
+}
+
 /** The sender gets the tracking number and the label link once the carrier is booked (best effort). */
 function sendBooked(b) {
   if (!b || !b.sender.email) return;
   const n = b.tracking.numbers.join(', ');
-  const pickup = b.pickup ? `${b.option.carrier} will collect the parcel from your address (collection ${b.pickup.confirmation}).` : 'Hand the parcel to the carrier or wait for the collection.';
+  const pickup = b.pickup ? `${b.option.carrier} will collect the parcel from your address (collection ${b.pickup.confirmation}).` : b.option.dropoff ? 'Hand the parcel in at the post office.' : 'Hand the parcel to the carrier or wait for the collection.';
   require('../mailer').send({ to: b.sender.email, key: `ksb:${b.id}`, kind: 'order', lang: b.lang || undefined, subject: `Kinan Ship ${b.ref}: booked with ${b.option.carrier}`, title: 'Your shipment is booked',
     lines: [`${b.option.carrier} tracking: ${n}`, 'Print the label from your booking page (the link in your booking email) and stick it on the parcel.', pickup],
     ar: { subject: `Kinan Ship ${b.ref}: تم الحجز مع ${b.option.carrier}`, title: 'تم حجز شحنتك', lines: [`رقم التتبع لدى ${b.option.carrier}: ${n}`, 'اطبع البوليصة من صفحة حجزك (الرابط في رسالة الحجز) وألصقها على الطرد.', b.pickup ? `ستستلم ${b.option.carrier} الطرد من عنوانك (رقم الاستلام ${b.pickup.confirmation}).` : 'سلّم الطرد لشركة الشحن أو انتظر موعد الاستلام.'] } }).catch(() => {});
@@ -368,6 +410,8 @@ async function cancel(id, user, reason = '', { checkedCarrier = false } = {}) {
   }
   if (!['paid', 'attention'].includes(b.status) || b.buying || b.tracking) throw httpError(409, 'This booking cannot be cancelled here (the carrier may already be booked)');
   if (b.purchase_unclear && !checkedCarrier) throw httpError(409, 'A label purchase failed for this booking: check with the carrier (MyDHL or EasyPost) that nothing was booked, then confirm');
+  if (ordering.has(b.id)) throw httpError(409, 'This booking is being sent to MaltaPost');
+  if (b.maltapost && (b.maltapost.unclear || b.maltapost.work_orders.some(Boolean)) && !checkedCarrier) throw httpError(409, 'This booking has a MaltaPost work order: check with the carrier (eSellers website) that it is removed and not paid, then confirm');
   const claimed = move(id, ['paid', 'attention'], 'refunding', {}, text(reason, 200) || null, by);
   if (!claimed) throw httpError(409, 'This booking changed; reload and try again');
   await flush();
@@ -382,4 +426,4 @@ async function cancel(id, user, reason = '', { checkedCarrier = false } = {}) {
   return adminView(out);
 }
 
-module.exports = { saveQuote, create, paid, view, demoPay, invoice, adminInvoice, label, adminLabel, adminCustomsInvoice, bookDhl, checkUnpaid, list, bookManual, bookAuto, delivered, cancel, customerView, STATUS, QUOTE_TTL_MS };
+module.exports = { saveQuote, create, paid, view, demoPay, invoice, adminInvoice, label, adminLabel, adminCustomsInvoice, bookDhl, checkUnpaid, list, bookManual, bookAuto, orderMaltaPost, delivered, cancel, customerView, STATUS, QUOTE_TTL_MS };

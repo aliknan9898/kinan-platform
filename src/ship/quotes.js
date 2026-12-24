@@ -33,7 +33,7 @@ const PREVIEW_ROLES = new Set(['admin', 'procurement', 'finance', 'support', 'wa
 const openToAll = () => process.env.KINAN_SHIP_MODE === 'demo';
 // The owner (signed in with Google, any role) may always open it; staff only while the preview is on
 const enabledFor = (user) => openToAll() || Boolean(user?.owner) || (settings.get().preview && PREVIEW_ROLES.has(user?.role));
-const LIVE = () => [require('./easypostProvider'), require('./dhlProvider'), require('./aramexProvider'), require('./eurosenderProvider'), require('./easyshipProvider')];
+const LIVE = () => [require('./easypostProvider'), require('./dhlProvider'), require('./aramexProvider'), require('./eurosenderProvider'), require('./easyshipProvider'), require('./maltapostProvider')];
 /** Live carriers whose accounts are configured; the demo carriers only when there is none (or in demo mode). */
 function providers() {
   if (openToAll()) return [require('./demoProvider')];
@@ -123,7 +123,7 @@ async function ask(provider, shipment, timeoutMs) {
     const rows = await Promise.race([Promise.resolve().then(() => provider.quote(shipment, { signal: ctl.signal })), late]);
     if (!Array.isArray(rows)) throw new Error('bad response');
     return rows.filter((x) => x && x.currency === CURRENCY && Number.isInteger(x.cost_minor) && x.cost_minor > 0 && Number.isInteger(x.days_min) && Number.isInteger(x.days_max) && x.days_min >= 0 && x.days_max >= x.days_min)
-      .map((x) => ({ ...x, provider: provider.id, pickup: Boolean(x.pickup), ddp: Boolean(x.ddp) }));
+      .map((x) => ({ ...x, provider: provider.id, pickup: Boolean(x.pickup), dropoff: Boolean(x.dropoff), ddp: Boolean(x.ddp) }));
   } finally { clearTimeout(timer); }
 }
 
@@ -140,7 +140,8 @@ async function compareInternal(body, { list = providers(), timeoutMs = TIMEOUT_M
   const excluded = { switched_off: 0, not_door_to_door: 0, not_ddp: 0 };
   const rows = settled.flatMap((s) => (s.status === 'fulfilled' ? s.value : [])).map((x) => ({ ...x, id: `${x.provider}:${x.code}` })).filter((x) => {
     if (off.has(x.id)) { excluded.switched_off += 1; return false; }
-    if (!x.pickup) { excluded.not_door_to_door += 1; return false; } // door to door only: collected from the sender
+    // Collected from the sender, or a postal service the owner chose to offer where the sender hands the parcel in (MaltaPost)
+    if (!x.pickup && !x.dropoff) { excluded.not_door_to_door += 1; return false; }
     if (!ddp.ddpAllowed(x, shipment)) { excluded.not_ddp += 1; return false; } // the receiver must never pay on delivery
     return true;
   });
@@ -154,13 +155,13 @@ async function compareInternal(body, { list = providers(), timeoutMs = TIMEOUT_M
       id: x.id, carrier: x.carrier, service: x.service, cost_minor: x.cost_minor, profit_minor: profit, ddp_fee_minor: fee,
       duty_minor: d.duty_minor, tax_minor: d.tax_minor, fees_minor: d.fees_minor,
       shipping_minor: shipping, duties_taxes_minor: dutiesTaxes, price_minor: shipping + dutiesTaxes,
-      duties_estimated: customs && d.status === 'estimated', incoterm: 'DDP', door_to_door: true,
-      days_min: x.days_min, days_max: x.days_max, pickup: true, tracked: Boolean(x.tracked)
+      duties_estimated: customs && d.status === 'estimated', incoterm: 'DDP', door_to_door: !x.dropoff, dropoff: x.dropoff,
+      days_min: x.days_min, days_max: x.days_max, pickup: !x.dropoff, tracked: Boolean(x.tracked)
     };
   }).sort((a, b) => a.price_minor - b.price_minor || a.days_max - b.days_max);
   const fastest = [...options].sort((a, b) => a.days_max - b.days_max || a.days_min - b.days_min || a.price_minor - b.price_minor)[0];
   return {
-    demo: list.some((p) => p.demo), currency: CURRENCY, chargeable_kg: shipment.chargeable_kg, incoterm: 'DDP', door_to_door: true,
+    demo: list.some((p) => p.demo), currency: CURRENCY, chargeable_kg: shipment.chargeable_kg, incoterm: 'DDP', door_to_door: options.every((o) => o.door_to_door),
     customs_expected: customs, prepaid_scheme: customs ? ddp.prepaidScheme(shipment.to.country, shipment.goods.value) : null, partial: failed > 0, excluded,
     options: options.map((o, i) => ({ ...o, cheapest: i === 0, fastest: o === fastest }))
   };
@@ -186,8 +187,8 @@ function adminView() {
     countries: shipCountries(), updated_at: s.updated_at || null, updated_by: s.updated_by || null
   };
 }
-// Live offers (EasyPost, DHL, Eurosender, Easyship) are not known in advance: an offer seen in a price check can be switched off by its id.
-const LIVE_ID = /^(easypost|dhl|eurosender|easyship):[A-Za-z0-9_-]{1,60}$/;
+// Live offers (EasyPost, DHL, Eurosender, Easyship, MaltaPost) are not known in advance: an offer seen in a price check can be switched off by its id.
+const LIVE_ID = /^(easypost|dhl|eurosender|easyship|maltapost):[A-Za-z0-9_-]{1,60}$/;
 function saveSettings(patch, by) {
   const dynamic = (Array.isArray(patch?.disabled) ? patch.disabled : []).filter((x) => typeof x === 'string' && LIVE_ID.test(x));
   settings.set(patch, by, [...services().map((x) => x.id), ...dynamic, ...settings.get().disabled]);

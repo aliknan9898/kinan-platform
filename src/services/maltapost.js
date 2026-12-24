@@ -2,7 +2,7 @@
 // Proprietary and confidential. See LICENSE.
 'use strict';
 /**
- * MaltaPost work orders for parcels Kinan posts from Malta (Admin → eBay → MaltaPost). An admin compares postage, then
+ * MaltaPost work orders for parcels Kinan posts from Malta (Admin → MaltaPost, the warehouse page and Kinan Ship bookings). An admin compares postage, then
  * creates one work order per parcel. It is paid and its label printed on the eSellers website, so nothing is charged here.
  * Settings `maltapost` keeps the last work orders without any recipient details.
  */
@@ -109,10 +109,11 @@ const view = () => ({ connected: mp.enabled(), content_types: CONTENT_TYPES, wor
 
 const sending = new Set();
 /** Create the work order once. The same parcel again needs `again: true`, also after a lost answer. */
-async function create(b = {}) {
+async function create(b = {}, { key: ownKey } = {}) {
   if (!mp.enabled()) throw httpError(503, 'MaltaPost is not connected: add MALTAPOST_API_KEY');
   const item = parcel(b);
-  const key = crypto.createHash('sha256').update(JSON.stringify(item)).digest('hex').slice(0, 24);
+  // A Kinan Ship parcel has its own key, so two equal parcels of one booking are both sent
+  const key = ownKey || crypto.createHash('sha256').update(JSON.stringify(item)).digest('hex').slice(0, 24);
   if (sending.has(key)) throw httpError(409, 'This parcel is being sent to MaltaPost');
   const before = history().find((x) => x.key === key);
   if (before && b.again !== true) {
@@ -132,4 +133,15 @@ async function create(b = {}) {
   } finally { sending.delete(key); }
 }
 
-module.exports = { view, rates, lockers, create, parcel };
+/** What an order already says about its parcel, for the form. Staff check it, and add weight, service and customs codes. */
+function fromOrder(o) {
+  const a = o.shipping_address || {}; const words = text(a.name).split(' ');
+  return {
+    first_name: words.length > 1 ? words.slice(0, -1).join(' ') : words[0], last_name: words.length > 1 ? words[words.length - 1] : '',
+    country: text(a.country_code).toUpperCase(), postcode: text(a.postal_code), town: text(a.city), address1: text(a.line1), address2: text(a.line2),
+    phone: text(a.phone).replace(/[^\d+]/g, ''), email: text(a.email), description: (o.lines || []).map((l) => l.title).join(', ').slice(0, 250),
+    qty: (o.lines || []).reduce((n, l) => n + (Number(l.qty) || 0), 0) || 1, value_eur: String(o.currency).toLowerCase() === 'eur' ? o.subtotal || '' : ''
+  };
+}
+
+module.exports = { view, rates, lockers, create, parcel, fromOrder };

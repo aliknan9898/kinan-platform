@@ -17,10 +17,24 @@ const COUNTRY = /^[A-Z]{2}$/;
 const FIELDS = { name: [80, 1], country: [2, 1], recipient: [80, 1], line1: [160, 1], line2: [160], city: [80, 1], region: [80], postal_code: [20], phone: [30] };
 const settings = () => ({ enabled: {}, custom: [], ...(db.settings.get(ID) || {}) });
 
+/** MALTA_WAREHOUSE (Render): Kinan's storage and consolidation address in Malta as JSON. A private address, so never in the code. */
+function malta() {
+  if (!process.env.MALTA_WAREHOUSE) return null;
+  try {
+    const j = JSON.parse(process.env.MALTA_WAREHOUSE);
+    const m = Object.fromEntries(['recipient', 'line1', 'line2', 'city', 'region', 'postal_code', 'phone'].map((k) => [k, String(j[k] ?? '').trim()]));
+    if (m.recipient && m.line1 && m.city) return m;
+  } catch { /* reported below */ }
+  console.warn('[warehouses] MALTA_WAREHOUSE needs JSON with recipient, line1 and city');
+  return null;
+}
+
 async function candidates() {
   const out = [];
   const w = config.warehouse;
   if (w.name && w.detail_address && w.city) out.push({ key: 'config', source: 'Server settings', name: 'KINAN China', country: 'CN', recipient: w.name, line1: w.detail_address, line2: w.district || '', city: w.city, region: w.state || '', postal_code: w.zip || '', phone: w.mobile || '' });
+  const m = malta();
+  if (m) out.push({ key: 'malta', source: 'Server settings', name: 'KINAN Malta', country: 'MT', ...m });
   const n = require('./nss').warehouseAddress();
   out.push({ key: 'nss', source: 'NSS', name: 'KINAN China (NSS)', country: 'CN', recipient: n.name, line1: n.detail, line2: n.district, city: n.city, region: n.state, postal_code: n.zip, phone: n.mobile });
   try {

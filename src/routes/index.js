@@ -16,6 +16,7 @@ require('./seller');
 require('./adminOrders');
 require('./adminPeople');
 require('./adminCatalog');
+require('./maltapost');
 require('./adminMarketing');
 require('./adminMoney');
 require('./adminSystem');

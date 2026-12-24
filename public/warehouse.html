@@ -11,6 +11,7 @@
 <script src="/assets/i18n-staff.js"></script>
 <link rel="stylesheet" href="/assets/app-settings.css">
 <script src="/assets/app-settings.js"></script>
+<script src="/assets/maltapost.js"></script>
 <link rel="manifest" href="/assets/warehouse.webmanifest">
 <link rel="icon" href="/assets/favicon-warehouse-48.png" type="image/png" sizes="48x48">
 <link rel="apple-touch-icon" href="/assets/apple-touch-icon-warehouse.png">
@@ -248,6 +249,7 @@ function boot(user) {
       <div id="scanOut" aria-live="assertive"></div>
       <p class="note">Goods count as legally delivered once signed for here. After they leave this warehouse they can no longer be returned to the original seller, so inspect them before packing.</p>
     </section>
+    <details class="card" id="malta-box" hidden><summary><b>Send with MaltaPost</b></summary><section id="malta" style="margin-top:12px"></section></details>
     <section class="card" id="addresses" aria-labelledby="addresses-title" hidden><h2 id="addresses-title">Our warehouses</h2><div id="address-list" style="display:grid;gap:12px"></div></section>
     <section class="card" id="queues" aria-labelledby="queue-title">
       <div class="queue-head"><h2 id="queue-title" tabindex="-1">Warehouse queues</h2><span class="muted" id="match-count" role="status"></span></div>
@@ -272,7 +274,20 @@ function boot(user) {
   $('#queue-clear').onclick = () => selectQueue(tab);
   api('/api/warehouse/couriers').then((c) => { couriers = c; }).catch(() => {});
   loadAddresses();
+  loadMalta();
   load();
+}
+
+/** MaltaPost (assets/maltapost.js), filled in from an order when it is opened from one. Shown only when it is connected. */
+let maltaOn = false;
+async function loadMalta(prefill) {
+  const el = $('#malta'); if (!el) return;
+  try { maltaOn = (await api('/api/warehouse/maltapost')).connected; } catch { maltaOn = false; }
+  if (!maltaOn || !el.isConnected) return;
+  $('#malta-box').hidden = false;
+  if (prefill) $('#malta-box').open = true;
+  await window.KinanMaltaPost.render(el, { api, esc, base: '/api/warehouse/maltapost', prefill });
+  if (prefill) { el.scrollIntoView({ block: 'start' }); el.querySelector('#mpf [name=weight_g]')?.focus({ preventScroll: true }); }
 }
 
 /** Kinan's warehouses (added in Admin → Customer warehouses). The chosen one is remembered on this device. */
@@ -347,9 +362,10 @@ const queues = [
   ['stock', 'Unmatched', 'unmatched', 'unmatched'],
   ['shipments', 'Shipments in transit', 'in_transit', 'in_transit']
 ];
-const queueNames = { expected: 'Expected', stock: 'In stock', orders: 'Orders', shipments: 'Shipments' };
+const queueNames = { expected: 'Expected', stock: 'In stock', storage: 'Customer storage', orders: 'Orders', shipments: 'Shipments' };
 const queueFilters = {
   expected: [],
+  storage: [],
   stock: [['received', 'Received'], ['qc_failed', 'QC failed'], ['unmatched', 'Unmatched']],
   orders: [['ready_to_ship', 'Ready to ship'], ['awaiting_parcels', 'Awaiting parcels'], ['attention', 'Needs attention'], ['hold', 'Stored — wait for customer']],
   shipments: [['in_transit', 'In transit'], ['delivered', 'Delivered']]
@@ -397,7 +413,7 @@ function filterRows(rows, status, query) {
   return rows.filter((row) => {
     if (status === 'ready_to_ship' && row.can_ship === false) return false;
     if (status === 'unmatched' ? !row.unmatched : status === 'hold' ? !row.hold : status && row.status !== status) return false;
-    const searchFields = [row.id, row.order_id, row.tracking, row.carrier, row.item, row.shop, row.location, row.warehouse_name, row.recipient,
+    const searchFields = [row.id, row.order_id, row.tracking, row.carrier, row.item, row.shop, row.location, row.warehouse_name, row.kinan_id, ...(row.parcels || []).map((p) => p.tracking), row.recipient,
       typeof row.destination === 'string' ? row.destination : row.destination?.city, row.destination?.country];
     const text = searchFields.join(' ').toLowerCase();
     return terms.every((term) => text.includes(term));
@@ -485,6 +501,7 @@ function openShip(o) {
       <div class="grid2"><label>Weight (g)<input name="weight_g" type="number" min="1" required value="${esc(o.weight_g || '')}"></label>
         <label>Box L×W×H (cm)<div class="row" style="flex-wrap:nowrap;gap:4px"><input name="length_cm" type="number" min="1" placeholder="30"><input name="width_cm" type="number" min="1" placeholder="20"><input name="height_cm" type="number" min="1" placeholder="10"></div></label></div>
       ${api_on ? `<div><button type="button" class="btn" id="getr">Get courier prices</button> <span class="muted">${[couriers.dhl && 'DHL', couriers.aramex && 'Aramex', couriers.easypost && 'EasyPost (multi-carrier)'].filter(Boolean).join(' · ')}</span></div><div id="rates" style="display:grid;gap:8px"></div><hr style="border:0;border-top:1px solid var(--line);width:100%">` : ''}
+      ${maltaOn ? '<div><button type="button" class="btn ghost" id="shmalta">Send with MaltaPost</button></div>' : ''}
       <b>${api_on ? 'Or ship by hand' : 'Courier details'}</b>
       <div class="grid2"><label>Courier<select name="carrier">${(couriers.carriers.length ? couriers.carriers : [{ key: 'other', label: 'Other' }]).map((c) => `<option value="${esc(c.label)}">${esc(c.label)}</option>`).join('')}</select></label>
         <label>Courier cost (${'what you paid'})<input name="cost" type="number" min="0" step="0.01" placeholder="for profit reports"></label></div>
@@ -495,6 +512,7 @@ function openShip(o) {
   d.showModal();
   const f = $('#shf');
   $('#shx').onclick = () => d.close();
+  if ($('#shmalta')) $('#shmalta').onclick = async () => { try { const p = await api(`/api/warehouse/orders/${o.id}/maltapost`); d.close(); await loadMalta(p); } catch (err) { $('#she').textContent = err.message; } };
   f.querySelector('[data-cam]').onclick = () => scanInto(f.tracking);
   const withIds = () => [...f.querySelectorAll('[name=with]:checked')].map((x) => x.value);
   const dims = () => ({ with: withIds(), weight_g: Number(f.weight_g.value), length_cm: Number(f.length_cm.value) || undefined, width_cm: Number(f.width_cm.value) || undefined, height_cm: Number(f.height_cm.value) || undefined });
@@ -592,6 +610,26 @@ function packSteps(o) {
   return `<ol class="psteps" aria-label="${esc(KT('Steps'))}">${steps.map(([done, t], i) => `<li class="${done ? 'done' : i === cur ? 'cur' : ''}">${esc(t)}</li>`).join('')}</ol>`;
 }
 const LISTS = {
+  /** Parcels kept for customers: combine several into one box, or record that one was sent. */
+  storage(el, rows) {
+    el.innerHTML = rows.map((c) => `<form class="card" data-box style="display:grid;gap:10px;margin:0 0 12px"><div><b dir="auto" data-no-tr>${esc(c.recipient)}</b> <code>${esc(c.kinan_id || '')}</code>${c.warehouse_name ? ` · <span dir="auto" data-no-tr>${esc(c.warehouse_name)}</span>` : ''}</div>
+      ${c.parcels.map((p) => `<div class="row" style="justify-content:space-between;gap:8px"><label class="row" style="gap:8px"><input type="checkbox" name="p" value="${esc(p.id)}" style="width:auto"><span><code>${esc(p.tracking)}</code> <span class="muted">${[p.weight_g && `${p.weight_g} g`, p.location].filter(Boolean).map(esc).join(' · ')}</span>${p.combined ? ` <span class="pill">${esc(KT('Box'))} · ${p.combined}</span>` : ''}</span></label><button type="button" class="btn ghost" data-sent="${esc(p.id)}">Mark as sent</button></div>`).join('')}
+      ${c.parcels.length > 1 ? `<div class="grid2"><label>Weight of the box (g)<input name="weight_g" type="number" min="1" max="70000" required></label><label>Location<input name="location" maxlength="40"></label></div><button class="btn">Combine into one box</button>` : ''}<div class="err" role="alert"></div></form>`).join('') || `<p class="muted">${esc(KT('No customer parcels in storage'))}</p>`;
+    el.querySelectorAll('[data-box]').forEach((f) => {
+      const say = (m) => { f.querySelector('.err').textContent = KT(m); };
+      f.onsubmit = async (e) => {
+        e.preventDefault(); const ids = [...f.querySelectorAll('[name=p]:checked')].map((x) => x.value);
+        if (ids.length < 2) return say('Choose at least 2 parcels');
+        if (!confirm(KT('Combine the chosen parcels into one box? This cannot be undone here.'))) return;
+        try { await api('/api/warehouse/storage/combine', 'POST', { parcel_ids: ids, weight_g: f.weight_g.value, location: f.location.value }); load(); } catch (err) { say(err.message); }
+      };
+      f.querySelectorAll('[data-sent]').forEach((b) => b.onclick = async () => {
+        const carrier = prompt(KT('Carrier'), 'MaltaPost'); if (!carrier) return;
+        const tracking = prompt(KT('Tracking number')); if (!tracking) return;
+        try { await api(`/api/warehouse/storage/${b.dataset.sent}/sent`, 'POST', { carrier, tracking }); load(); } catch (err) { say(err.message); }
+      });
+    });
+  },
   expected(el, rows) {
     el.innerHTML = `<div class="scroll"><table><thead><tr><th>Tracking no.</th><th>Carrier</th><th>Product</th><th>Shop</th><th>Order</th></tr></thead><tbody>
       ${rows.map((p) => `<tr><td><code>${esc(p.tracking)}</code></td><td>${esc(p.carrier || '—')}</td><td>${esc(p.item || '—')}</td><td>${esc(p.shop || '—')}</td><td><code>${esc((p.order_id || '').slice(-8))}</code></td></tr>`).join('') || '<tr><td colspan="5" class="muted">No expected parcels</td></tr>'}

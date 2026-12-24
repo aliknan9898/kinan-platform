@@ -8,6 +8,7 @@
   const esc = (v) => String(v ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const form = $('#form');
   const ar = KinanLang.lang === 'ar';
+  const CUSTOMS = 'Every offer is door to door and delivered duty paid (DDP): import duty, tax and customs fees are included in the price. The receiver pays nothing on delivery.';
   let result = null; let sort = 'price'; let chosen = null; let maxParcels = 10; let run = 0;
 
   async function api(path, body) {
@@ -75,7 +76,7 @@
     $('#offers').innerHTML = list.map((o) => `<article class="offer${o.id === chosen ? ' on' : ''}">
       <div class="offertop"><div><h3>${esc(o.carrier)}</h3><p class="muted">${esc(o.service)}</p></div><span class="price" dir="ltr" data-no-tr>${esc(money(o.price_minor, result.currency))}</span></div>
       ${result.customs_expected ? `<p class="small breakdown"><span>Shipping</span> <span dir="ltr" data-no-tr>${esc(money(o.shipping_minor, result.currency))}</span> · <span>Duties and taxes</span> <span dir="ltr" data-no-tr>${esc(money(o.duties_taxes_minor, result.currency))}</span></p>` : ''}
-      <div class="offerend"><div><p class="days">${days(o)}</p><p class="muted">Door to door: collected from the sender, delivered to the receiver</p></div>
+      <div class="offerend"><div><p class="days">${days(o)}</p><p class="muted">${o.dropoff ? 'You hand the parcel in at the post office in Malta' : 'Door to door: collected from the sender, delivered to the receiver'}</p></div>
         <div class="row"><span class="pill ok" title="Delivered duty paid">DDP</span>${o.cheapest ? '<span class="pill ok">Lowest price</span>' : ''}${o.fastest ? '<span class="pill">Fastest delivery</span>' : ''}</div></div>
       <button type="button" class="btn ${o.id === chosen ? '' : 'ghost'}" data-pick="${esc(o.id)}" aria-pressed="${o.id === chosen}">${o.id === chosen ? 'Chosen' : 'Choose this offer'}</button>
       </article>`).join('');
@@ -154,6 +155,23 @@
 
   // ---------- booking status ----------
   const STEPS = [['pending_payment', 'Payment'], ['paid', 'Paid'], ['booked', 'Carrier booked'], ['delivered', 'Delivered']];
+  /** Everything about the booking as text to copy: one button per value and one for all of it. */
+  const copyBtn = (text, label = 'Copy') => `<button type="button" class="btn ghost sm" data-copy="${esc(text)}">${label}</button>`;
+  const address = (p) => [p.name, p.line1, p.line2, [p.postal_code, p.city].filter(Boolean).join(' '), p.country, p.phone, p.email].filter(Boolean).join('\n');
+  function details(b) {
+    if (!b.parcels) return '';
+    const T = KinanLang.t;
+    const parcels = b.parcels.map((p) => `${p.weight_kg} kg · ${p.length_cm} × ${p.width_cm} × ${p.height_cm} cm`).join('\n');
+    const rows = [['Reference', b.ref], ['Tracking number', b.tracking ? b.tracking.numbers.join(', ') : ''], ['MaltaPost work order', (b.work_orders || []).join(', ')], ['Sender', b.sender ? address(b.sender) : ''], ['Receiver', b.receiver ? address(b.receiver) : ''], ['Parcels', parcels], ['What is inside', b.goods.description]].filter(([, v]) => v);
+    const all = [...rows.map(([k, v]) => `${T(k)}: ${v.includes('\n') ? '\n' : ''}${v}`), `${T('Carrier')}: ${b.carrier} · ${b.service}`, `${T('Total')}: ${money(b.price_minor, b.currency)}`].join('\n\n');
+    return `<div class="bookdata"><h3>Shipment details</h3>${rows.map(([k, v]) => `<div class="datarow"><div><span class="muted small">${k}</span><p dir="auto" data-no-tr>${esc(v)}</p></div>${copyBtn(v)}</div>`).join('')}<p>${copyBtn(all, 'Copy all details')}</p>${b.sender ? '' : '<p class="muted small">Names and addresses are shown only when you are signed in with the account that booked.</p>'}</div>`;
+  }
+  $('#statusBody').addEventListener('click', async (e) => {
+    const c = e.target.closest('[data-copy]'); if (!c) return;
+    const label = c.dataset.label || (c.dataset.label = c.textContent);
+    try { await navigator.clipboard.writeText(c.dataset.copy); c.textContent = KinanLang.t('Copied'); } catch { c.textContent = KinanLang.t('Could not copy'); }
+    setTimeout(() => { c.textContent = label; }, 1500);
+  });
   function drawStatus(b, ref, token) {
     const at = STEPS.findIndex(([s]) => s === b.status);
     const tracking = b.tracking ? `<p><b>${esc(b.tracking.carrier)}</b> <span dir="ltr" data-no-tr>${b.tracking.numbers.map(esc).join(', ')}</span> <a class="btn ghost sm" href="${esc(b.tracking.url)}" target="_blank" rel="noopener noreferrer">Follow the parcel</a></p>` : '';
@@ -164,12 +182,13 @@
       <p><b>${esc(b.carrier)}</b> · <span>${esc(b.service)}</span> · <span>${days(b)}</span></p>
       <p class="small"><span data-no-tr>${esc(b.from.city)} → ${esc(b.to.city)}</span></p>
       <p class="small"><span>Shipping</span> <span dir="ltr" data-no-tr>${esc(money(b.shipping_minor, b.currency))}</span> · <span>Duties and taxes</span> <span dir="ltr" data-no-tr>${esc(money(b.duties_taxes_minor, b.currency))}</span> · <b><span>Total</span> <span dir="ltr" data-no-tr>${esc(money(b.price_minor, b.currency))}</span></b></p>
-      <p class="muted small">Door to door, delivered duty paid (DDP): the receiver pays nothing on delivery.</p>
+      <p class="muted small">${b.dropoff ? 'Hand the parcel in at the post office. The receiver pays nothing on delivery.' : 'Door to door, delivered duty paid (DDP): the receiver pays nothing on delivery.'}</p>
+      ${details(b)}
       ${tracking}
       ${b.track && b.track.events.length ? `<ol class="track" aria-label="Shipment updates">${b.track.events.map((e) => `<li><time dir="ltr" data-no-tr>${esc(new Date(e.at).toLocaleString(KinanLang.lang === 'ar' ? 'ar' : 'en-GB', { dateStyle: 'medium', timeStyle: 'short' }))}</time> <span data-no-tr>${esc(e.text)}</span>${e.place ? ` <span class="muted" data-no-tr>· ${esc(e.place)}</span>` : ''}</li>`).join('')}</ol>` : ''}
       ${b.invoice_available ? `<p><a class="btn ghost" href="/api/ship/bookings/${encodeURIComponent(ref)}/invoice?t=${encodeURIComponent(token)}&lang=${KinanLang.lang === 'ar' ? 'ar' : 'en'}" download>Download the invoice (PDF)</a></p>` : ''}
       ${b.pickup ? `<p class="small"><span>The carrier will collect the parcel from your address. Collection number:</span> <b dir="ltr" data-no-tr>${esc(b.pickup.confirmation)}</b></p>` : ''}
-      ${b.label_available ? `<p><a class="btn" href="/api/ship/bookings/${encodeURIComponent(ref)}/label?t=${encodeURIComponent(token)}" target="_blank" rel="noopener">Print the label</a></p><p class="muted small">Stick the label on the parcel before the carrier comes.</p>` : ''}
+      ${b.label_available ? `<p><a class="btn" href="/api/ship/bookings/${encodeURIComponent(ref)}/label?t=${encodeURIComponent(token)}" target="_blank" rel="noopener">Print the label</a></p><p class="muted small">${b.dropoff ? 'Stick the label on the parcel and hand it in at the post office.' : 'Stick the label on the parcel before the carrier comes.'}</p>` : ''}
       ${b.status === 'paid' ? '<p class="small">We are booking the carrier. You will get the label and the collection day by email.</p>' : ''}
       ${b.pay_url ? `<p><a class="btn" href="${esc(b.pay_url)}">Pay now</a></p>` : ''}
       ${b.demo_payment ? '<p><button type="button" class="btn" id="demoPay">Pay (test, no money)</button></p><p class="muted small">Card payments are not switched on here, so this test payment is used.</p>' : ''}
@@ -226,6 +245,7 @@
       $('#status').textContent = !n ? 'No carrier offers door-to-door delivery with duties paid for this shipment. Try smaller or lighter parcels.'
         : `${n === 1 ? '1 offer' : `${n} offers`} · charged weight ${out.chargeable_kg} kg`;
       $('#sort').hidden = n < 2; $('#customs').hidden = !n;
+      $('#customs').textContent = out.door_to_door ? CUSTOMS : 'Every offer is delivered duty paid (DDP): the receiver pays nothing on delivery. Each offer says whether the parcel is collected or you hand it in.';
       $('#estimated').hidden = !out.options.some((o) => o.duties_estimated);
       draw();
       $('#resultsTitle').focus({ preventScroll: true });

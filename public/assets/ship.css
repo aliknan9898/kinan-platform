@@ -75,3 +75,7 @@ html[dir="rtl"] #form legend { font-family: inherit; }
 .account-panel :is(a, button):hover { background: var(--chip); }
 .account-panel .account-main { justify-content: center; margin-bottom: 4px; background: #ffbd00; color: #081429; } .account-panel .account-main:hover { background: #ffd45b; }
 .account-panel .account-out { color: var(--bad); }
+.bookdata{border-top:1px solid var(--line);margin-top:14px;padding-top:4px}
+.datarow{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;padding:8px 0;border-bottom:1px solid var(--line)}
+.datarow p{margin:2px 0 0;white-space:pre-line;overflow-wrap:anywhere}
+.datarow .btn{flex:none}

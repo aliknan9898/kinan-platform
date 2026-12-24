@@ -4,7 +4,13 @@
 'use strict';
 (function () {
   if (!window.KinanLang) return;
-  KinanLang.add({ 'Kinan warehouse': 'مستودع Kinan', 'None': 'بدون', 'Shipment updates': 'تحديثات الشحنة',
+  KinanLang.add({ 'You hand the parcel in at the post office in Malta': 'تسلّم الطرد بنفسك في مكتب البريد في مالطا', 'Hand the parcel in at the post office. The receiver pays nothing on delivery.': 'سلّم الطرد في مكتب البريد. لا يدفع المستلم شيئًا عند الاستلام.',
+    'Stick the label on the parcel and hand it in at the post office.': 'ألصق البوليصة على الطرد وسلّمه في مكتب البريد.', 'Booked — hand the parcel in at the post office': 'تم الحجز — سلّم الطرد في مكتب البريد',
+    'Every offer is delivered duty paid (DDP): the receiver pays nothing on delivery. Each offer says whether the parcel is collected or you hand it in.': 'كل العروض خالصة الرسوم (DDP): لا يدفع المستلم شيئًا عند الاستلام. يوضّح كل عرض هل نستلم الطرد منك أم تسلّمه بنفسك.',
+    'Shipment details': 'بيانات الشحنة', 'Names and addresses are shown only when you are signed in with the account that booked.': 'تظهر الأسماء والعناوين فقط عند تسجيل الدخول بالحساب الذي أنشأ الحجز.', 'Copy': 'نسخ', 'Copied': 'تم النسخ', 'Could not copy': 'تعذّر النسخ', 'Copy all details': 'نسخ كل البيانات', 'Tracking number': 'رقم التتبع', 'MaltaPost work order': 'أمر شحن بريد مالطا', 'Parcels': 'الطرود', 'Carrier': 'شركة الشحن',
+    'MaltaPost needs a first name (up to 14 letters) and a last name (up to 20)': 'يحتاج بريد مالطا إلى اسم أول (حتى 14 حرفًا) واسم عائلة (حتى 20)', 'The town name is too long for MaltaPost (35 characters)': 'اسم المدينة أطول مما يقبله بريد مالطا (35 حرفًا)', 'MaltaPost accepts at most 15 digits': 'يقبل بريد مالطا 15 رقمًا كحد أقصى',
+    'MaltaPost accepts at most 50 characters here': 'يقبل بريد مالطا 50 حرفًا كحد أقصى هنا', 'MaltaPost accepts at most 17 characters here': 'يقبل بريد مالطا 17 حرفًا كحد أقصى هنا', 'Enter the postcode': 'أدخل الرمز البريدي',
+    'Kinan warehouse': 'مستودع Kinan', 'None': 'بدون', 'Shipment updates': 'تحديثات الشحنة',
     'Preview: the carriers and prices are examples, not real offers.': 'نسخة تجريبية: الشركات والأسعار أمثلة وليست عروضًا حقيقية.',
     'Kinan Shop': 'متجر Kinan', 'Download the app': 'تنزيل التطبيق', 'You can download the Kinan Ship app here when it opens.': 'ستتمكن من تنزيل تطبيق Kinan Ship من هنا عند افتتاحه.',
     'Opening soon': 'قريبًا', 'Send a parcel with the carrier that suits you': 'أرسل طردك مع الشركة التي تناسبك', 'Visit the shop': 'زيارة المتجر',

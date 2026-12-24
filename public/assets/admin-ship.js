@@ -18,7 +18,7 @@ window.KinanShipAdmin = (() => {
         <dl class="kv"><dt>Customers</dt><dd>Closed. Customers cannot open it until a real carrier is connected.</dd>
           <dt>Carrier connection</dt><dd>${d.live_providers ? 'Connected' : 'Not connected. Prices are examples only.'}</dd>
           <dt>Carriers</dt><dd>${d.carriers.map((c) => `<span class="pill${c.connected ? ' ok' : ''}" data-no-tr>${esc(c.name)}</span>`).join(' ')}</dd>
-          <dt>Delivery terms</dt><dd>Door to door, delivered duty paid (DDP) on every offer</dd>
+          <dt>Delivery terms</dt><dd>Delivered duty paid (DDP) on every offer. Door to door, except MaltaPost: the sender hands the parcel in.</dd>
           <dt>Tax prepaid at sale</dt><dd><span>EU IOSS</span>: <span>${d.ddp.eu_ioss ? 'Registered' : 'Not set'}</span> · <span>UK VAT</span>: <span>${d.ddp.uk_vat ? 'Registered' : 'Not set'}</span></dd>
           <dt>Booking and payment</dt><dd>Built: card payment, PDF invoice, DHL booking and tracking</dd></dl></section>
       <section class="card" id="ksready"><div class="od-head"><h2 style="margin:0">Ready for customers?</h2><span id="ksreadystate"></span></div>
@@ -94,9 +94,11 @@ window.KinanShipAdmin = (() => {
           <dl class="kv"><dt>Sender</dt><dd>${who(b.sender)}</dd><dt>Receiver</dt><dd>${who(b.receiver)}</dd>
             <dt>Goods</dt><dd data-no-tr>${esc(b.shipment.goods.description || '—')} · ${euro(Math.round((b.shipment.goods.value || 0) * 100))} · ${b.shipment.parcels.length} × ${esc(b.shipment.chargeable_kg)} kg</dd>
             ${b.tracking ? `<dt>Tracking</dt><dd dir="ltr" data-no-tr>${b.tracking.numbers.map(esc).join(', ')}</dd>` : ''}
+            ${b.maltapost?.work_orders?.some(Boolean) ? `<dt>MaltaPost work order</dt><dd dir="ltr" data-no-tr>${b.maltapost.work_orders.filter(Boolean).map(esc).join(', ')}</dd>` : ''}
             <dt>History</dt><dd data-no-tr>${(b.events || []).map((e) => `${esc(new Date(e.at).toLocaleString('en-GB'))} ${esc(e.status)}${e.note ? ` — ${esc(e.note)}` : ''}`).join('<br>')}</dd></dl>
-          ${b.status === 'paid' ? `<form class="ks-grid" data-manual><label class="small">Tracking number<input name="tracking" maxlength="40" required dir="ltr"></label><label class="small">Label link (optional)<input name="label_url" maxlength="500" dir="ltr" placeholder="https://"></label><p><button class="btn sm">Save as booked</button></p></form>
+          ${b.status === 'paid' ? `<form class="ks-grid" data-manual><label class="small">Tracking number<input name="tracking" maxlength="40" required dir="ltr"></label><label class="small">Label link (optional)<input name="label_url" maxlength="500" dir="ltr" placeholder="https://"></label><label class="small">Label file (PDF, optional)<input name="label_file" type="file" accept="application/pdf"></label><p><button class="btn sm">Save as booked</button></p></form>
             ${b.option.id.startsWith('easypost:') ? '<p><button type="button" class="btn sm" data-act="auto">Buy the label through EasyPost</button></p>' : ''}
+            ${b.option.id.startsWith('maltapost:') ? `<p><button type="button" class="btn sm" data-act="malta">Create the MaltaPost work order</button></p><p class="muted small">Then pay and print the label on the eSellers website, and save its tracking number and PDF here. The customer gets both at once.</p>` : ''}
             ${b.option.id.startsWith('dhl:') ? '<p><button type="button" class="btn sm" data-act="auto-dhl">Book DHL: label + collection</button></p>' : ''}` : ''}
           ${b.pickup ? `<p class="small"><span>DHL collection</span>: <b dir="ltr" data-no-tr>${esc(b.pickup.confirmation)}</b></p>` : ''}
           <p class="row">${(b.label_urls || []).length || (b.label_docs || []).length ? `<a class="btn ghost sm" href="/api/admin/ship/bookings/${encodeURIComponent(b.id)}/label" target="_blank" rel="noopener">Label</a>` : ''}
@@ -118,10 +120,14 @@ window.KinanShipAdmin = (() => {
       btn.disabled = true; msg.textContent = '';
       try {
         if (act === 'auto' || act === 'auto-dhl') await api(`/api/admin/ship/bookings/${id}/book`, 'POST', { auto: true });
+        else if (act === 'malta') {
+          try { await api(`/api/admin/ship/bookings/${id}/book`, 'POST', { auto: true }); }
+          catch (err) { if (!/last try got no answer/.test(err.message) || !confirm(`${KinanLang.t('The last try got no answer.')} ${KinanLang.t('Did you check on the eSellers website that there is no work order for this parcel?')}`)) throw err; await api(`/api/admin/ship/bookings/${id}/book`, 'POST', { auto: true, again: true }); }
+        }
         else if (act === 'delivered') await api(`/api/admin/ship/bookings/${id}/delivered`, 'POST', {});
         else {
           try { await api(`/api/admin/ship/bookings/${id}/cancel`, 'POST', {}); }
-          catch (err) { if (!/check with the carrier/.test(err.message) || !confirm('A booking with the carrier failed. Did you check in MyDHL or EasyPost that nothing was booked?')) throw err; await api(`/api/admin/ship/bookings/${id}/cancel`, 'POST', { checked_carrier: true }); }
+          catch (err) { if (!/check with the carrier/.test(err.message) || !confirm(KinanLang.t('Did you check with the carrier (MyDHL, EasyPost or MaltaPost eSellers) that nothing is booked?'))) throw err; await api(`/api/admin/ship/bookings/${id}/cancel`, 'POST', { checked_carrier: true }); }
         }
         await loadBookings();
       } catch (err) { msg.textContent = err.message; btn.disabled = false; }
@@ -130,7 +136,10 @@ window.KinanShipAdmin = (() => {
       const f = e.target.closest('[data-manual]'); if (!f) return;
       e.preventDefault();
       const card = f.closest('[data-id]'); const msg = card.querySelector('[data-msg]');
-      try { await api(`/api/admin/ship/bookings/${card.dataset.id}/book`, 'POST', { tracking: f.elements.tracking.value, label_url: f.elements.label_url.value || undefined }); await loadBookings(); }
+      try {
+        const file = f.elements.label_file.files[0];
+        const pdf = file && await new Promise((ok, no) => { const r = new FileReader(); r.onload = () => ok(String(r.result).split(',')[1]); r.onerror = () => no(new Error('Could not read the file')); r.readAsDataURL(file); });
+        await api(`/api/admin/ship/bookings/${card.dataset.id}/book`, 'POST', { tracking: f.elements.tracking.value, label_url: f.elements.label_url.value || undefined, label_pdf: pdf || undefined }); await loadBookings(); }
       catch (err) { msg.textContent = err.message; }
     });
     loadBookings();

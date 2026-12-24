@@ -68,6 +68,45 @@ function readback(p) {
     parcels_received: got, parcels_total: ps.length, location: p.location || null, warehouse: p.warehouse_name || null, weight_g: p.weight_g || null, received_at: p.received_at || null, next };
 }
 
+// ---------------- Customer storage: keep parcels under a Kinan ID and combine them into one box ----------------
+const stored = (p) => p.customer_id && !p.order_id && p.status === 'received';
+/** Customers with parcels in storage, one row per customer and warehouse. */
+function storage() {
+  const rows = new Map();
+  for (const p of db.parcels.all(stored)) {
+    const id = `${p.customer_id}:${p.warehouse_key || ''}`;
+    if (!rows.has(id)) rows.set(id, { id, recipient: db.users.get(p.customer_id)?.name || '', kinan_id: p.kinan_id, warehouse_name: p.warehouse_name || null, parcels: [] });
+    rows.get(id).parcels.push({ id: p.id, tracking: p.tracking, weight_g: p.weight_g || null, location: p.location || null, received_at: p.received_at, combined: p.combined_from?.length || 0 });
+  }
+  return [...rows.values()];
+}
+/** Put 2 or more stored parcels of one customer in one box. The box stays in storage; its contents point to it. */
+function combine({ parcel_ids, weight_g, location }, staff) {
+  const ids = [...new Set((Array.isArray(parcel_ids) ? parcel_ids : []).map(String))];
+  const ps = ids.map((id) => db.parcels.get(id));
+  if (ps.length < 2) throw httpError(400, 'Choose at least 2 parcels');
+  if (!ps.every((p) => p && stored(p))) throw httpError(409, 'A parcel is no longer in storage. Refresh and choose again');
+  const [a] = ps;
+  if (!ps.every((p) => p.customer_id === a.customer_id && (p.warehouse_key || null) === (a.warehouse_key || null))) throw httpError(400, 'Only parcels of one customer in the same warehouse can share a box');
+  const grams = Number(weight_g);
+  if (!(Number.isFinite(grams) && grams > 0 && grams <= 70000)) throw httpError(400, 'Weight must be in grams, between 1 and 70000 g');
+  const box = db.parcels.insert({
+    tracking: `KB${require('crypto').randomBytes(4).toString('hex').toUpperCase()}`, order_id: null, unmatched: false, status: 'received', customer_id: a.customer_id, kinan_id: a.kinan_id,
+    ...(a.warehouse_key ? { warehouse_key: a.warehouse_key, warehouse_name: a.warehouse_name } : {}), weight_g: grams, location: String(location || '').slice(0, 40) || null,
+    combined_from: ids, received_at: Date.now(), received_by: staff.id
+  });
+  for (const p of ps) db.parcels.update(p.id, { status: 'packed', unmatched: false, box_id: box.id });
+  return box;
+}
+/** A stored parcel or box left the warehouse. */
+function sendStored(id, { carrier, tracking }, staff) {
+  const p = db.parcels.get(id);
+  if (!p) throw httpError(404, 'Not found');
+  if (!stored(p)) throw httpError(409, 'This parcel is no longer in storage');
+  if (!String(carrier || '').trim() || !normTracking(tracking)) throw httpError(400, 'Carrier and tracking number are required');
+  return db.parcels.update(p.id, { status: 'packed', unmatched: false, sent: { carrier: String(carrier).trim().slice(0, 60), tracking: normTracking(tracking).slice(0, 60), at: Date.now(), by: staff.id } });
+}
+
 function assign(parcelId, orderId) {
   const p = db.parcels.get(parcelId);
   const o = db.orders.get(orderId);
@@ -278,9 +317,10 @@ function lists() {
   return {
     expected: db.parcels.all((p) => p.status === 'expected').map(parcelView),
     in_stock: db.parcels.all((p) => p.status === 'received' || p.status === 'qc_failed' || p.unmatched).map(parcelView),
+    storage: storage(),
     orders: readyOrders,
     shipments: db.shipments.all().slice(-50).reverse().map((x) => ({ ...x, label: x.label ? { type: x.label.type } : null, tracking_url: require('./couriers').trackingUrl(x.carrier, x.tracking) }))
   };
 }
 
-module.exports = { shippingGroup, receive, assign, ship, settleGroup, markDelivered, inventory, lists, addQcPhotos, qcPhoto, qcDecision, releaseStored, releaseExpired, PARCEL_LABEL };
+module.exports = { shippingGroup, receive, storage, combine, sendStored, assign, ship, settleGroup, markDelivered, inventory, lists, addQcPhotos, qcPhoto, qcDecision, releaseStored, releaseExpired, PARCEL_LABEL };
