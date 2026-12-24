@@ -41,12 +41,15 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('one tap skips it, and it never shows unless main() asks for it', (tester) async {
+  testWidgets('one tap skips it', (tester) async {
     await open(tester, LaunchMotion.full);
     await run(tester, .4);
     await tester.tap(launch);
     await run(tester, .3);
     expect(launch, findsNothing);
+  });
+
+  testWidgets('it never shows unless main() asks for it', (tester) async {
     await open(tester, LaunchMotion.none);
     await tester.pump();
     expect(launch, findsNothing);
