@@ -133,6 +133,11 @@ r('GET', '/api/admin/ebay/own', ADMIN, async () => require('../services/ebayOwn'
 r('PUT', '/api/admin/ebay/own/:key', ADMIN, async ({ req, params }) => require('../services/ebayOwn').save(params.key, await readJson(req)));
 r('POST', '/api/admin/ebay/own/:key/publish', ADMIN, async ({ params }) => require('../services/ebayOwn').publish(params.key));
 r('POST', '/api/admin/ebay/own/:key/end', ADMIN, async ({ params }) => require('../services/ebayOwn').end(params.key));
+// MaltaPost eSellers: postage and work orders for parcels posted from Malta (paid on MaltaPost's website)
+r('GET', '/api/admin/maltapost', ADMIN, async () => require('../services/maltapost').view());
+r('GET', '/api/admin/maltapost/lockers', ADMIN, async () => require('../services/maltapost').lockers());
+r('POST', '/api/admin/maltapost/rates', ADMIN, async ({ req }) => require('../services/maltapost').rates(await readJson(req)));
+r('POST', '/api/admin/maltapost/work-orders', ADMIN, async ({ req }) => require('../services/maltapost').create(await readJson(req)));
 r('GET', '/api/admin/ebay/review', ADMIN, async () => require('../services/ebayLaunch').review());
 r('POST', '/api/admin/ebay/launch', ADMIN, async ({ req }) => { const L = require('../services/ebayLaunch'); if (L._running()) throw httpError(409, 'The eBay launch is already running'); const n = Math.min(50, Math.max(1, Number((await readJson(req)).n) || 10)); require('../cj/client').background(() => L.launch({ n })).catch((e) => console.warn('[ebay] launch', e.message)); return { started: true, n }; });
 r('GET', '/api/admin/sourcing', ADMIN, async () => require('../services/sourcing').status());
