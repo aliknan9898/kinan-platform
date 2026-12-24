@@ -65,7 +65,7 @@ A live provider is used as soon as its settings are present; the demo carriers a
 | `aramexProvider.js` | Aramex (Gulf, Middle East, North Africa…) | `ARAMEX_USERNAME`, `ARAMEX_PASSWORD`, `ARAMEX_ACCOUNT`, `ARAMEX_PIN`; `ARAMEX_TRANSIT_DAYS` (default 2-5) | only with `ARAMEX_DDP=1` |
 | `eurosenderProvider.js` | Eurosender couriers (shown as "Eurosender": the API gives no courier name) | `EUROSENDER_API_KEY` (`EUROSENDER_TEST=1` sandbox, `EUROSENDER_PAYMENT`) | never: only routes without a customs border, or prepaid tax |
 | `easyshipProvider.js` | Couriers enabled in the Easyship account | `EASYSHIP_API_TOKEN` (scope `public.rate:read`), `EASYSHIP_CATEGORY` | when Easyship's rate says DDP |
-| `maltapostProvider.js` | MaltaPost, from Malta to Malta and the EU | `MALTAPOST_API_KEY`; `MALTAPOST_TRANSIT_LOCAL` (1-3), `MALTAPOST_TRANSIT_EU` (3-10): Kinan's estimates | only routes without a customs border |
+| `maltapostProvider.js` | MaltaPost, from Malta to every country it has a price for, except the USA | `MALTAPOST_API_KEY`; `MALTAPOST_TRANSIT_LOCAL` (1-3), `_EU` (3-10), `_WORLD` (7-20): Kinan's estimates | in the EU; elsewhere DAP |
 
 Prices in other currencies are converted to EUR at today's rate (`ddp.toEurMinor`, rounded up). Offers without a transit
 time are left out. Live offers can be switched off in Admin → Kinan Ship after they appear in a price check.
@@ -186,6 +186,14 @@ Owner decision (24 December 2026): MaltaPost is its own section (Admin → Malta
 and a Kinan Ship carrier. It is the exception to "door to door": its API cannot order a collection, so the sender hands the
 parcel in and the offer says so (`dropoff: true`, `door_to_door: false`).
 
+Worldwide (owner decision, 24 December 2026): from Malta the destination list is every country (`countries.postalCountries()`)
+except the restricted ones and Libya; a country without a MaltaPost price shows no offer. Outside the EU the offer is DAP
+(`dap: true`, `incoterm: "DAP"`): MaltaPost's API cannot bill duties to the sender, so the receiver may pay them on delivery.
+The offer, booking page, email, payment page and invoice say so, the customer must accept it (`accept_duties`), and it never gets
+the "Lowest price" mark next to a DDP offer. The booking also asks for the kind of sending, the country of origin and, if known,
+the HS code; staff complete the HS code before the work order. USA: MaltaPost asked on 9 July 2026 not to use eSellers, so
+`services/maltapost.js` refuses it (staff form too) until `NOT_BY_ESELLERS` is changed.
+
 1. The customer books and pays Kinan. Names and addresses MaltaPost would refuse are corrected before payment.
 2. Staff press "Create the MaltaPost work order" (`orderMaltaPost`): one per parcel, never twice; a lost answer needs a check.
 3. Staff pay and print the label on the eSellers website, then save the tracking number and label PDF. The customer gets both.
@@ -193,7 +201,7 @@ parcel in and the offer says so (`dropoff: true`, `door_to_door: false`).
 A booking with a work order is refunded only after staff confirm it was removed on the eSellers website. The booking page has
 copy buttons; names and addresses are shown only to the signed-in account that booked, not to anyone holding the link.
 
-VERIFY: the format and currency (EUR assumed) of the rates answer, size limits, whose return address is on the label, and
+VERIFY: that `00000` is accepted for countries without postcodes, the format and currency (EUR assumed) of the rates answer, size limits, whose return address is on the label, and
 MaltaPost's permission to post for third parties.
 
 Storage in Malta: `MALTA_WAREHOUSE` (JSON) or Admin → Customer warehouses. `/warehouse` → Customer storage combines parcels of one

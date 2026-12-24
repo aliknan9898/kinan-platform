@@ -75,9 +75,10 @@
     document.querySelectorAll('[data-sort]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.sort === sort)));
     $('#offers').innerHTML = list.map((o) => `<article class="offer${o.id === chosen ? ' on' : ''}">
       <div class="offertop"><div><h3>${esc(o.carrier)}</h3><p class="muted">${esc(o.service)}</p></div><span class="price" dir="ltr" data-no-tr>${esc(money(o.price_minor, result.currency))}</span></div>
-      ${result.customs_expected ? `<p class="small breakdown"><span>Shipping</span> <span dir="ltr" data-no-tr>${esc(money(o.shipping_minor, result.currency))}</span> · <span>Duties and taxes</span> <span dir="ltr" data-no-tr>${esc(money(o.duties_taxes_minor, result.currency))}</span></p>` : ''}
+      ${result.customs_expected ? `<p class="small breakdown"><span>Shipping</span> <span dir="ltr" data-no-tr>${esc(money(o.shipping_minor, result.currency))}</span> · <span>Duties and taxes</span> <span dir="ltr" data-no-tr>${o.dap ? '' : esc(money(o.duties_taxes_minor, result.currency))}</span>${o.dap ? '<b>Not included</b>' : ''}</p>` : ''}
+      ${o.dap ? '<p class="warn small">The price does not include import duty and tax: the receiver may have to pay them, and a customs fee, on delivery.</p>' : ''}
       <div class="offerend"><div><p class="days">${days(o)}</p><p class="muted">${o.dropoff ? 'You hand the parcel in at the post office in Malta' : 'Door to door: collected from the sender, delivered to the receiver'}</p></div>
-        <div class="row"><span class="pill ok" title="Delivered duty paid">DDP</span>${o.cheapest ? '<span class="pill ok">Lowest price</span>' : ''}${o.fastest ? '<span class="pill">Fastest delivery</span>' : ''}</div></div>
+        <div class="row">${o.dap ? '<span class="pill">Duties not included</span>' : '<span class="pill ok" title="Delivered duty paid">DDP</span>'}${o.cheapest ? '<span class="pill ok">Lowest price</span>' : ''}${o.fastest ? '<span class="pill">Fastest delivery</span>' : ''}</div></div>
       <button type="button" class="btn ${o.id === chosen ? '' : 'ghost'}" data-pick="${esc(o.id)}" aria-pressed="${o.id === chosen}">${o.id === chosen ? 'Chosen' : 'Choose this offer'}</button>
       </article>`).join('');
     showBooking();
@@ -117,6 +118,7 @@
     booking.hidden = !o;
     if (!o) return;
     $('#bookingOffer').innerHTML = `<span>${esc(o.carrier)} · ${esc(o.service)}</span> · <span dir="ltr" data-no-tr>${esc(money(o.price_minor, result.currency))}</span> · <span>${days(o)}</span>`;
+    $('#customsForm').hidden = !o.customs_form; $('#dutiesCheck').hidden = !o.dap; booking.elements.accept_duties.checked = false;
     for (const k of ['from', 'to']) {
       const pc = form.elements[`${k}.postal_code`].value.trim(); const input = booking.elements[`${k === 'from' ? 'sender' : 'receiver'}.postal_code`];
       if (pc) { input.value = pc; input.readOnly = true; } else input.readOnly = false;
@@ -142,6 +144,7 @@
     const go = $('#bookGo'); go.disabled = true; $('#bookingError').textContent = '';
     try {
       const b = await api('/api/ship/bookings', { lang: KinanLang.lang === 'ar' ? 'ar' : 'en', quote_id: result.quote_id, option_id: o.id, sender: person('sender'), receiver: person('receiver'),
+        customs: o.customs_form ? Object.fromEntries(['content_type', 'origin', 'hs_code'].map((f) => [f, booking.elements[`customs.${f}`].value])) : undefined, accept_duties: booking.elements.accept_duties.checked,
         accept_terms: booking.elements.accept_terms.checked, no_prohibited: booking.elements.no_prohibited.checked });
       remember(b.ref, b.token);
       history.replaceState(null, '', `/ship?booking=${encodeURIComponent(b.ref)}`);
@@ -181,8 +184,8 @@
       ${at >= 0 ? `<ol class="steps">${STEPS.map(([s, label], i) => `<li class="${i <= at ? 'done' : ''}">${label}</li>`).join('')}</ol>` : ''}
       <p><b>${esc(b.carrier)}</b> · <span>${esc(b.service)}</span> · <span>${days(b)}</span></p>
       <p class="small"><span data-no-tr>${esc(b.from.city)} → ${esc(b.to.city)}</span></p>
-      <p class="small"><span>Shipping</span> <span dir="ltr" data-no-tr>${esc(money(b.shipping_minor, b.currency))}</span> · <span>Duties and taxes</span> <span dir="ltr" data-no-tr>${esc(money(b.duties_taxes_minor, b.currency))}</span> · <b><span>Total</span> <span dir="ltr" data-no-tr>${esc(money(b.price_minor, b.currency))}</span></b></p>
-      <p class="muted small">${b.dropoff ? 'Hand the parcel in at the post office. The receiver pays nothing on delivery.' : 'Door to door, delivered duty paid (DDP): the receiver pays nothing on delivery.'}</p>
+      <p class="small"><span>Shipping</span> <span dir="ltr" data-no-tr>${esc(money(b.shipping_minor, b.currency))}</span> · <span>Duties and taxes</span> ${b.dap ? '<span>Not included</span>' : `<span dir="ltr" data-no-tr>${esc(money(b.duties_taxes_minor, b.currency))}</span>`} · <b><span>Total</span> <span dir="ltr" data-no-tr>${esc(money(b.price_minor, b.currency))}</span></b></p>
+      <p class="${b.dap ? 'warn' : 'muted'} small">${b.dap ? 'The price does not include import duty and tax: the receiver may have to pay them, and a customs fee, on delivery.' : b.dropoff ? 'Hand the parcel in at the post office. The receiver pays nothing on delivery.' : 'Door to door, delivered duty paid (DDP): the receiver pays nothing on delivery.'}</p>
       ${details(b)}
       ${tracking}
       ${b.track && b.track.events.length ? `<ol class="track" aria-label="Shipment updates">${b.track.events.map((e) => `<li><time dir="ltr" data-no-tr>${esc(new Date(e.at).toLocaleString(KinanLang.lang === 'ar' ? 'ar' : 'en-GB', { dateStyle: 'medium', timeStyle: 'short' }))}</time> <span data-no-tr>${esc(e.text)}</span>${e.place ? ` <span class="muted" data-no-tr>· ${esc(e.place)}</span>` : ''}</li>`).join('')}</ol>` : ''}
@@ -242,10 +245,10 @@
       showErrors({}); $('#formError').textContent = '';
       result = out; sort = 'price';
       const n = out.options.length;
-      $('#status').textContent = !n ? 'No carrier offers door-to-door delivery with duties paid for this shipment. Try smaller or lighter parcels.'
+      $('#status').textContent = !n ? 'No carrier offers this shipment right now. Try smaller or lighter parcels.'
         : `${n === 1 ? '1 offer' : `${n} offers`} · charged weight ${out.chargeable_kg} kg`;
       $('#sort').hidden = n < 2; $('#customs').hidden = !n;
-      $('#customs').textContent = out.door_to_door ? CUSTOMS : 'Every offer is delivered duty paid (DDP): the receiver pays nothing on delivery. Each offer says whether the parcel is collected or you hand it in.';
+      $('#customs').textContent = out.options.some((o) => o.dap) ? 'Each offer says whether import duty and tax are included, and whether the parcel is collected or you hand it in.' : out.door_to_door ? CUSTOMS : 'Every offer is delivered duty paid (DDP): the receiver pays nothing on delivery. Each offer says whether the parcel is collected or you hand it in.';
       $('#estimated').hidden = !out.options.some((o) => o.duties_estimated);
       draw();
       $('#resultsTitle').focus({ preventScroll: true });
@@ -274,13 +277,16 @@
   api('/api/ship/config').then((c) => {
     $('#demo').hidden = !c.demo;
     maxParcels = c.limits.parcels; number();
-    const opts = c.countries.map(([code, en, arName]) => [code, ar ? arName : en]).sort((a, b) => a[1].localeCompare(b[1], KinanLang.lang));
-    const html = opts.map(([code, name]) => `<option value="${esc(code)}" data-no-tr>${esc(name)}</option>`).join('');
+    const named = (list) => list.map(([code, en, arName]) => [code, ar ? arName : en]).sort((a, b) => a[1].localeCompare(b[1], KinanLang.lang));
+    const options = (list) => list.map(([code, name]) => `<option value="${esc(code)}" data-no-tr>${esc(name)}</option>`).join('');
+    const lists = { from: named(c.countries), to: named(c.destinations) };
+    booking.elements['customs.origin'].innerHTML = `<option value="">Choose</option>${options(lists.to)}`;
+    booking.elements['customs.content_type'].innerHTML = `<option value="">Choose</option>${c.content_types.map((x) => `<option value="${esc(x)}">${esc(x)}</option>`).join('')}`;
     const q = new URLSearchParams(location.search);
     for (const [k, fallback] of [['from', 'GB'], ['to', 'MT']]) {
-      const s = form.elements[`${k}.country`]; s.innerHTML = html;
+      const s = form.elements[`${k}.country`]; s.innerHTML = options(lists[k]);
       const want = String(q.get(k) || '').toUpperCase();
-      s.value = opts.some(([code]) => code === want) ? want : fallback;
+      s.value = lists[k].some(([code]) => code === want) ? want : fallback;
     }
     api('/api/ship/warehouses').then((r) => { warehouses = r.warehouses; drawWarehouses(); }).catch(() => {}); // the form works without it
   }).catch((err) => { $('#formError').textContent = err.message === 'Failed to fetch' ? 'No connection. Check the internet and try again.' : err.message; });

@@ -9,8 +9,8 @@ window.KinanShipAdmin = (() => {
   async function render(view, api, esc) {
     let d = await api('/api/admin/ship');
     const ar = window.KinanLang && KinanLang.lang === 'ar';
-    const names = d.countries.map(([code, en, arName]) => [code, ar ? arName : en]).sort((a, b) => a[1].localeCompare(b[1], ar ? 'ar' : 'en'));
-    const country = (name, label, chosen) => `<label class="small">${label}<select name="${name}">${names.map(([code, n]) => `<option value="${esc(code)}" data-no-tr${code === chosen ? ' selected' : ''}>${esc(n)}</option>`).join('')}</select></label>`;
+    const names = (list) => list.map(([code, en, arName]) => [code, ar ? arName : en]).sort((a, b) => a[1].localeCompare(b[1], ar ? 'ar' : 'en'));
+    const country = (name, label, chosen) => `<label class="small">${label}<select name="${name}">${names(name === 'to' ? d.destinations : d.countries).map(([code, n]) => `<option value="${esc(code)}" data-no-tr${code === chosen ? ' selected' : ''}>${esc(n)}</option>`).join('')}</select></label>`;
     const number = (name, label, value, max) => `<label class="small">${label}<input name="${name}" type="number" inputmode="decimal" min="0.1" max="${max}" step="any" value="${value}" required></label>`;
 
     view.innerHTML = `
@@ -18,7 +18,7 @@ window.KinanShipAdmin = (() => {
         <dl class="kv"><dt>Customers</dt><dd>Closed. Customers cannot open it until a real carrier is connected.</dd>
           <dt>Carrier connection</dt><dd>${d.live_providers ? 'Connected' : 'Not connected. Prices are examples only.'}</dd>
           <dt>Carriers</dt><dd>${d.carriers.map((c) => `<span class="pill${c.connected ? ' ok' : ''}" data-no-tr>${esc(c.name)}</span>`).join(' ')}</dd>
-          <dt>Delivery terms</dt><dd>Delivered duty paid (DDP) on every offer. Door to door, except MaltaPost: the sender hands the parcel in.</dd>
+          <dt>Delivery terms</dt><dd>Door to door, delivered duty paid (DDP). MaltaPost is the exception: the sender hands the parcel in, and outside the EU the receiver may pay duty and tax.</dd>
           <dt>Tax prepaid at sale</dt><dd><span>EU IOSS</span>: <span>${d.ddp.eu_ioss ? 'Registered' : 'Not set'}</span> · <span>UK VAT</span>: <span>${d.ddp.uk_vat ? 'Registered' : 'Not set'}</span></dd>
           <dt>Booking and payment</dt><dd>Built: card payment, PDF invoice, DHL booking and tracking</dd></dl></section>
       <section class="card" id="ksready"><div class="od-head"><h2 style="margin:0">Ready for customers?</h2><span id="ksreadystate"></span></div>
@@ -93,12 +93,14 @@ window.KinanShipAdmin = (() => {
           <p><b data-no-tr>${esc(b.option.carrier)}</b> <span class="muted" data-no-tr>${esc(b.option.service)}</span> · <span dir="ltr" data-no-tr>${euro(b.price_minor)}</span> · <span>Carrier cost</span> <span dir="ltr" data-no-tr>${euro(b.carrier_cost_minor ?? b.option.cost_minor)}</span>${b.demo ? ' <span class="pill warn">Example</span>' : ''}</p>
           <dl class="kv"><dt>Sender</dt><dd>${who(b.sender)}</dd><dt>Receiver</dt><dd>${who(b.receiver)}</dd>
             <dt>Goods</dt><dd data-no-tr>${esc(b.shipment.goods.description || '—')} · ${euro(Math.round((b.shipment.goods.value || 0) * 100))} · ${b.shipment.parcels.length} × ${esc(b.shipment.chargeable_kg)} kg</dd>
+            ${b.customs ? `<dt>Customs</dt><dd><span>${esc(b.customs.content_type)}</span> · <span>Made in</span> <span data-no-tr>${esc(b.customs.origin)}${b.customs.hs_code ? ` · HS ${esc(b.customs.hs_code)}` : ''}</span></dd>` : ''}
+            ${b.option.dap ? '<dt>Duties and taxes</dt><dd>Not included: the receiver may pay them</dd>' : ''}
             ${b.tracking ? `<dt>Tracking</dt><dd dir="ltr" data-no-tr>${b.tracking.numbers.map(esc).join(', ')}</dd>` : ''}
             ${b.maltapost?.work_orders?.some(Boolean) ? `<dt>MaltaPost work order</dt><dd dir="ltr" data-no-tr>${b.maltapost.work_orders.filter(Boolean).map(esc).join(', ')}</dd>` : ''}
             <dt>History</dt><dd data-no-tr>${(b.events || []).map((e) => `${esc(new Date(e.at).toLocaleString('en-GB'))} ${esc(e.status)}${e.note ? ` — ${esc(e.note)}` : ''}`).join('<br>')}</dd></dl>
           ${b.status === 'paid' ? `<form class="ks-grid" data-manual><label class="small">Tracking number<input name="tracking" maxlength="40" required dir="ltr"></label><label class="small">Label link (optional)<input name="label_url" maxlength="500" dir="ltr" placeholder="https://"></label><label class="small">Label file (PDF, optional)<input name="label_file" type="file" accept="application/pdf"></label><p><button class="btn sm">Save as booked</button></p></form>
             ${b.option.id.startsWith('easypost:') ? '<p><button type="button" class="btn sm" data-act="auto">Buy the label through EasyPost</button></p>' : ''}
-            ${b.option.id.startsWith('maltapost:') ? `<p><button type="button" class="btn sm" data-act="malta">Create the MaltaPost work order</button></p><p class="muted small">Then pay and print the label on the eSellers website, and save its tracking number and PDF here. The customer gets both at once.</p>` : ''}
+            ${b.option.id.startsWith('maltapost:') ? `${b.customs ? `<label class="small">HS code (6, 8 or 10 digits)<input data-hs inputmode="numeric" maxlength="14" dir="ltr" value="${esc(b.customs.hs_code)}"></label>` : ''}<p><button type="button" class="btn sm" data-act="malta">Create the MaltaPost work order</button></p><p class="muted small">Then pay and print the label on the eSellers website, and save its tracking number and PDF here. The customer gets both at once.</p>` : ''}
             ${b.option.id.startsWith('dhl:') ? '<p><button type="button" class="btn sm" data-act="auto-dhl">Book DHL: label + collection</button></p>' : ''}` : ''}
           ${b.pickup ? `<p class="small"><span>DHL collection</span>: <b dir="ltr" data-no-tr>${esc(b.pickup.confirmation)}</b></p>` : ''}
           <p class="row">${(b.label_urls || []).length || (b.label_docs || []).length ? `<a class="btn ghost sm" href="/api/admin/ship/bookings/${encodeURIComponent(b.id)}/label" target="_blank" rel="noopener">Label</a>` : ''}
@@ -121,8 +123,9 @@ window.KinanShipAdmin = (() => {
       try {
         if (act === 'auto' || act === 'auto-dhl') await api(`/api/admin/ship/bookings/${id}/book`, 'POST', { auto: true });
         else if (act === 'malta') {
-          try { await api(`/api/admin/ship/bookings/${id}/book`, 'POST', { auto: true }); }
-          catch (err) { if (!/last try got no answer/.test(err.message) || !confirm(`${KinanLang.t('The last try got no answer.')} ${KinanLang.t('Did you check on the eSellers website that there is no work order for this parcel?')}`)) throw err; await api(`/api/admin/ship/bookings/${id}/book`, 'POST', { auto: true, again: true }); }
+          const hs_code = card.querySelector('[data-hs]')?.value;
+          try { await api(`/api/admin/ship/bookings/${id}/book`, 'POST', { auto: true, hs_code }); }
+          catch (err) { if (!/last try got no answer/.test(err.message) || !confirm(`${KinanLang.t('The last try got no answer.')} ${KinanLang.t('Did you check on the eSellers website that there is no work order for this parcel?')}`)) throw err; await api(`/api/admin/ship/bookings/${id}/book`, 'POST', { auto: true, again: true, hs_code }); }
         }
         else if (act === 'delivered') await api(`/api/admin/ship/bookings/${id}/delivered`, 'POST', {});
         else {
@@ -156,10 +159,11 @@ window.KinanShipAdmin = (() => {
           goods: { value: f.goods_value, description: f.goods_description, items: 1 }
         });
         if (mine !== checkNumber) return;
+        const dutiesIn = q.customs_expected && !q.options.every((o) => o.dap);
         out.innerHTML = !q.options.length ? '<p>No offers for this shipment with the current settings.</p>' : `${q.demo ? '<p class="warn">These are example prices, not real offers.</p>' : ''}
           <div class="scroll"><table><thead><tr><th>Carrier</th><th>Carrier cost</th><th>Our profit</th><th>Duties and taxes</th><th>Customer price</th></tr></thead><tbody>${q.options.map((o) => `<tr>
-            <td><b>${esc(o.carrier)}</b><br><span class="muted">${esc(o.service)}</span><br><span class="muted">${days(o)}</span></td>${[o.cost_minor, o.profit_minor, o.duties_taxes_minor, o.price_minor].map((x, i) => `<td data-no-tr>${i === 3 ? '<b dir="ltr">' : '<span dir="ltr">'}${euro(x)}${i === 3 ? '</b>' : '</span>'}</td>`).join('')}</tr>`).join('')}</tbody></table></div>
-          ${q.customs_expected ? '<p class="muted small">Duty and tax are paid by Kinan (DDP) and included in the customer price.</p>' : ''}
+            <td><b>${esc(o.carrier)}</b><br><span class="muted">${esc(o.service)}</span><br><span class="muted">${days(o)}</span>${o.dap ? '<br><span class="pill warn">Duties not included</span>' : ''}</td>${[o.cost_minor, o.profit_minor, o.duties_taxes_minor, o.price_minor].map((x, i) => `<td data-no-tr>${i === 3 ? '<b dir="ltr">' : '<span dir="ltr">'}${euro(x)}${i === 3 ? '</b>' : '</span>'}</td>`).join('')}</tr>`).join('')}</tbody></table></div>
+          ${dutiesIn ? '<p class="muted small">Duty and tax are paid by Kinan (DDP) and included in the customer price.</p>' : ''}
           ${q.excluded.not_door_to_door + q.excluded.not_ddp ? `<p class="muted small"><span>Left out</span>: <span data-no-tr>${q.excluded.not_door_to_door + q.excluded.not_ddp}</span> <span>(not door to door, or not DDP on this route)</span></p>` : ''}`;
       } catch (err) { if (mine === checkNumber) out.innerHTML = `<p class="err" role="alert">${esc(err.message)}</p>`; }
     };

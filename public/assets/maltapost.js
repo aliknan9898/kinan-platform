@@ -12,7 +12,7 @@ function render(el, { api, esc, base, prefill }) {
     el.innerHTML = `${head}<p class="muted small">Send a parcel from Malta: compare postage, then create the work order. You pay and print the label on the MaltaPost eSellers website.</p>
       ${d.connected ? '' : '<p class="warn small">Not connected yet. Add MALTAPOST_API_KEY in Render (eSellers website → API Integration).</p>'}
       <form id="mpf"><div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:8px 12px">
-        ${f('country', 'Country (2 letters)', 'maxlength="2" required value="GB" dir="ltr"')}${f('postcode', 'Postcode', 'maxlength="17" required dir="ltr"')}${f('weight_g', 'Parcel weight (g)', 'type="number" min="1" required value="500"')}
+        ${f('country', 'Country (2 letters)', 'maxlength="2" required value="GB" dir="ltr"')}${f('postcode', 'Postcode', 'maxlength="17" dir="ltr"')}${f('weight_g', 'Parcel weight (g)', 'type="number" min="1" required value="500"')}
         <label class="small" style="display:grid;gap:2px;align-content:start"><span>Postage service</span><select name="service" required><option value="">Get prices first</option></select></label>
         ${f('first_name', 'First name', 'maxlength="14" required')}${f('last_name', 'Last name', 'maxlength="20" required')}${f('company', 'Company (optional)', 'maxlength="100"')}
         ${f('phone', 'Phone', 'maxlength="15" dir="ltr"')}${f('email', 'Email', 'type="email" maxlength="50" dir="ltr"')}

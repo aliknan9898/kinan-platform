@@ -11,10 +11,19 @@ const db = require('../db');
 const mp = require('../maltapost/client');
 const { httpError } = require('../auth');
 const { isEU } = require('./landed');
+const { isRestrictedDestination } = require('../countries');
 
 const SID = 'maltapost';
 const KEEP = 50;
 const CONTENT_TYPES = ['Sales of Goods', 'Gift', 'Commercial Sample', 'Documents', 'Returned Goods', 'Other'];
+/**
+ * MaltaPost asked its eSellers (9 July 2026) not to send parcels to the USA through this platform: they are declared at
+ * maltapost.com/sendyouritem and handed in at Marsa or Għajnsielem. Its suspension also named the US territories. UN and UO are its own codes for the USA.
+ */
+const NOT_BY_ESELLERS = new Set(['US', 'PR', 'GU', 'VI', 'AS', 'MP', 'UM', 'UN', 'UO']);
+// Places that use no postcodes: MaltaPost requires one, so zeros are sent
+const NO_POSTCODE = new Set('AE QA HK MO AO AG AW BS BZ BJ BO BW BF CM KM CK CI CW DJ DM FJ GA GM GH GQ GD GY JM KI ML MR MW NR NU RW SC SL SB SR SX TG TK TO TT TV UG VU WS ZW'.split(' '));
+const HS = /^(\d{6}|\d{8}|\d{10})$/;
 // MaltaPost's own codes where they are not the ISO code (from its country table)
 const OWN_CODE = { LY: '141', XK: 'KO', KP: '133' };
 
@@ -24,6 +33,8 @@ const text = (v) => String(v ?? '').replace(/\s+/g, ' ').trim();
 function country(v, postcode = '') {
   const cc = text(v).toUpperCase();
   if (!/^[A-Z]{2}$/.test(cc)) throw httpError(400, 'Country: 2 letters, for example GB');
+  if (NOT_BY_ESELLERS.has(cc)) throw httpError(400, 'MaltaPost does not accept parcels to the USA through eSellers. Declare the parcel at maltapost.com/sendyouritem and hand it in at the Marsa post office.');
+  if (isRestrictedDestination({ country_code: cc })) throw httpError(400, 'We cannot ship to or from this place');
   if (cc === 'GB' && /^BT\d/i.test(text(postcode))) return 'GZ'; // Northern Ireland has its own code
   return OWN_CODE[cc] || cc;
 }
@@ -72,7 +83,7 @@ function parcel(b = {}) {
   const item = {
     recipientName: field(b.first_name, 'First name', 14), recipientSurname: field(b.last_name, 'Last name', 20),
     recipientCountry: code, recipientAddressLine1: field(b.address1, 'Address line 1', 50),
-    recipientTown: field(b.town, 'Town', 35), recipientPostCode: field(b.postcode, 'Postcode', 17),
+    recipientTown: field(b.town, 'Town', 35), recipientPostCode: field(b.postcode || (NO_POSTCODE.has(cc) ? '00000' : ''), 'Postcode', 17),
     totalParcelWeight: whole(b.weight_g, 'Weight in grams', 100000), postageServiceCode: field(b.service, 'Postage service', 20)
   };
   const optional = { recipientOrganisation: field(b.company, 'Company', 100, false), recipientContactNumber: phone, recipientEmail: email, recipientAddressLine2: field(b.address2, 'Address line 2', 50, false), recipientAddressLine3: field(b.address3, 'Address line 3', 50, false) };
@@ -87,7 +98,7 @@ function parcel(b = {}) {
     const type = CONTENT_TYPES.includes(b.content_type) ? b.content_type : 'Sales of Goods';
     const value = Number(b.value_eur); const hs = text(b.hs_code).replace(/[ .]/g, '');
     if (!(value > 0 && value <= 100000)) throw httpError(400, 'Value in euros is missing');
-    if (!/^(\d{6}|\d{8}|\d{10})$/.test(hs)) throw httpError(400, 'HS code: 6, 8 or 10 digits');
+    if (!HS.test(hs)) throw httpError(400, 'HS code: 6, 8 or 10 digits');
     const origin = text(b.origin).toUpperCase();
     if (!/^[A-Z]{2}$/.test(origin)) throw httpError(400, 'Country of origin: 2 letters, for example CN');
     const net = whole(b.net_weight_g || b.weight_g, 'Net weight in grams', 100000);
@@ -144,4 +155,4 @@ function fromOrder(o) {
   };
 }
 
-module.exports = { view, rates, lockers, create, parcel, fromOrder };
+module.exports = { CONTENT_TYPES, NOT_BY_ESELLERS, NO_POSTCODE, HS, view, rates, lockers, create, parcel, fromOrder };

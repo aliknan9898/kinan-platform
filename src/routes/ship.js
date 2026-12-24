@@ -55,7 +55,7 @@ r('POST', '/api/admin/ship/readiness/check', ADMIN, async () => require('../ship
 r('GET', '/api/admin/ship/bookings/:id/label', ADMIN, async ({ params, url, res }) => sendLabel(res, shipBookings().adminLabel(params.id, Number(url.searchParams.get('n')) || 0)));
 r('GET', '/api/admin/ship/bookings/:id/customs-invoice', ADMIN, async ({ params, res }) => sendLabel(res, shipBookings().adminCustomsInvoice(params.id)));
 r('GET', '/api/admin/ship/bookings', ADMIN, async ({ url }) => ({ bookings: shipBookings().list({ status: url.searchParams.get('status') || undefined }) }));
-r('POST', '/api/admin/ship/bookings/:id/book', ADMIN, async ({ req, params, user }) => { const b = await readJson(req); return b.auto === true ? shipBookings().bookAuto(params.id, user, { again: b.again === true }) : shipBookings().bookManual(params.id, b, user); });
+r('POST', '/api/admin/ship/bookings/:id/book', ADMIN, async ({ req, params, user }) => { const b = await readJson(req); return b.auto === true ? shipBookings().bookAuto(params.id, user, { again: b.again === true, hs_code: b.hs_code }) : shipBookings().bookManual(params.id, b, user); });
 r('POST', '/api/admin/ship/bookings/:id/delivered', ADMIN, async ({ params, user }) => shipBookings().delivered(params.id, user));
 r('POST', '/api/admin/ship/bookings/:id/cancel', ADMIN, async ({ req, params, user }) => { const b = await readJson(req); return shipBookings().cancel(params.id, user, b.reason, { checkedCarrier: b.checked_carrier === true }); });
 

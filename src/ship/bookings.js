@@ -2,7 +2,7 @@
 // Proprietary and confidential. See LICENSE.
 'use strict';
 /**
- * Kinan Ship bookings: quote → booking → payment → carrier booking → delivered. Door to door, DDP.
+ * Kinan Ship bookings: quote → booking → payment → carrier booking → delivered. Door to door, DDP (MaltaPost: handed in, and DAP outside the EU).
  *
  *   1. Quote lock    /api/ship/quotes stores what it showed for 30 minutes (ship_quotes). A booking names a quote and one of
  *                    its offers, so the customer pays exactly the price shown; nothing in the request can change it.
@@ -72,7 +72,7 @@ function customerView(b, user = null) {
   return {
     ref: b.ref, status: b.status, status_label: b.status === 'booked' && b.option.dropoff ? 'Booked — hand the parcel in at the post office' : statusLabel(b.status), demo: b.demo, created_at: b.created_at,
     carrier: b.option.carrier, service: b.option.service, days_min: b.option.days_min, days_max: b.option.days_max,
-    incoterm: 'DDP', door_to_door: !b.option.dropoff, dropoff: Boolean(b.option.dropoff), currency: 'EUR',
+    incoterm: b.option.dap ? 'DAP' : 'DDP', dap: Boolean(b.option.dap), door_to_door: !b.option.dropoff, dropoff: Boolean(b.option.dropoff), currency: 'EUR',
     ...(user && b.user_id && user.id === b.user_id ? { sender: person(b.sender), receiver: person(b.receiver) } : {}), parcels: b.shipment.parcels, goods: b.shipment.goods, work_orders: (b.maltapost?.work_orders || []).filter(Boolean),
     shipping_minor: b.option.shipping_minor, duties_taxes_minor: b.option.duties_taxes_minor, price_minor: b.price_minor,
     from: { city: b.sender.city, country: b.sender.country }, to: { city: b.receiver.city, country: b.receiver.country },
@@ -119,6 +119,8 @@ async function create(body, user = null) {
   const receiver = party(b.receiver, 'receiver', q.shipment.to, errors, { emailRequired: false });
   if (b.accept_terms !== true) errors.accept_terms = 'Accept the terms to book';
   if (b.no_prohibited !== true) errors.no_prohibited = 'Confirm the parcel has no prohibited or dangerous goods';
+  if (option.dap && b.accept_duties !== true) errors.accept_duties = 'Confirm that the receiver may have to pay import duty and tax';
+  const customs = option.customs_form ? require('./maltapostProvider').customsForm(b.customs, errors) : null;
   if (option.id.startsWith('maltapost:')) for (const [k, v] of Object.entries(require('./maltapostProvider').check(receiver))) errors[k] = errors[k] || v;
   if (Object.keys(errors).length) throw Object.assign(httpError(400, 'Check the booking details'), { details: errors });
   const live = !stripe.demoMode() && stripe.keyMode() === 'live';
@@ -127,7 +129,7 @@ async function create(body, user = null) {
   const token = crypto.randomBytes(24).toString('base64url');
   let ref; do { ref = `KS${crypto.randomBytes(5).toString('hex').toUpperCase().slice(0, 8)}`; } while (db.ship_bookings.find((x) => x.ref === ref));
   let booking = db.ship_bookings.insert({
-    ref, token_hash: sha(token), status: 'pending_payment', demo: q.demo, quote_id: q.id, shipment: q.shipment, option, price_minor: option.price_minor, currency: 'EUR',
+    ref, token_hash: sha(token), status: 'pending_payment', demo: q.demo, quote_id: q.id, shipment: q.shipment, option, ...(customs ? { customs } : {}), price_minor: option.price_minor, currency: 'EUR',
     sender, receiver, lang: ['ar', 'en'].includes(b.lang) ? b.lang : (user && ['ar', 'en'].includes(user.lang) ? user.lang : null), user_id: user?.id || null, payment: { provider: stripe.demoMode() ? 'demo' : 'stripe' }, events: [{ at: now(), status: 'pending_payment' }]
   });
   db.ship_quotes.remove(q.id); // one booking per comparison
@@ -146,9 +148,9 @@ async function create(body, user = null) {
   }
   const mailer = require('../mailer');
   mailer.send({ to: sender.email, key: `ks:${booking.id}`, kind: 'order', lang: booking.lang || undefined, subject: `Kinan Ship booking ${ref}`, title: 'Your Kinan Ship booking',
-    lines: [`${option.carrier} · ${option.service}`, `${sender.city} → ${receiver.city}`, option.dropoff ? 'You hand the parcel in at the post office. The receiver pays nothing on delivery.' : 'Door to door, delivered duty paid: the receiver pays nothing on delivery.', 'Keep this email: the button opens your booking.'],
+    lines: [`${option.carrier} · ${option.service}`, `${sender.city} → ${receiver.city}`, option.dap ? 'You hand the parcel in at the post office. The price does not include import duty and tax: the receiver may have to pay them, and a customs fee, on delivery.' : option.dropoff ? 'You hand the parcel in at the post office. The receiver pays nothing on delivery.' : 'Door to door, delivered duty paid: the receiver pays nothing on delivery.', 'Keep this email: the button opens your booking.'],
     button: { text: 'Open my booking', url: `${config.publicBaseUrl}/ship?booking=${ref}#t=${token}` },
-    ar: { subject: `حجز Kinan Ship ${ref}`, title: 'حجزك في Kinan Ship', lines: [`${option.carrier} · ${option.service}`, `${sender.city} ← ${receiver.city}`, option.dropoff ? 'تسلّم الطرد في مكتب البريد. لا يدفع المستلم شيئًا عند الاستلام.' : 'من الباب إلى الباب وخالص الرسوم: لا يدفع المستلم شيئًا عند الاستلام.', 'احتفظ بهذه الرسالة: الزر يفتح حجزك.'], button: { text: 'افتح حجزي', url: `${config.publicBaseUrl}/ship?booking=${ref}#t=${token}` } } }).catch(() => {});
+    ar: { subject: `حجز Kinan Ship ${ref}`, title: 'حجزك في Kinan Ship', lines: [`${option.carrier} · ${option.service}`, `${sender.city} ← ${receiver.city}`, option.dap ? 'تسلّم الطرد في مكتب البريد. السعر لا يشمل الرسوم الجمركية والضرائب: قد يدفعها المستلم مع رسوم تخليص عند الاستلام.' : option.dropoff ? 'تسلّم الطرد في مكتب البريد. لا يدفع المستلم شيئًا عند الاستلام.' : 'من الباب إلى الباب وخالص الرسوم: لا يدفع المستلم شيئًا عند الاستلام.', 'احتفظ بهذه الرسالة: الزر يفتح حجزك.'], button: { text: 'افتح حجزي', url: `${config.publicBaseUrl}/ship?booking=${ref}#t=${token}` } } }).catch(() => {});
   return { ...customerView(booking, user), token };
 }
 
@@ -278,11 +280,11 @@ async function bookManual(id, body, user) {
 }
 
 /** EasyPost bookings: buy the labels for the quoted carrier and service. Only with EASYPOST_LABELS=1. */
-async function bookAuto(id, user, { again = false } = {}) {
+async function bookAuto(id, user, { again = false, hs_code } = {}) {
   const b = need(id);
   if (b.status !== 'paid') throw httpError(409, `Only a paid booking can be booked (this one is: ${statusLabel(b.status)})`);
   if (b.option.id.startsWith('dhl:')) return bookDhl(b, user);
-  if (b.option.id.startsWith('maltapost:')) return orderMaltaPost(b, user, again);
+  if (b.option.id.startsWith('maltapost:')) return orderMaltaPost(b, user, again, hs_code);
   if (!b.option.id.startsWith('easypost:')) throw httpError(400, 'Automatic booking works for DHL Express and EasyPost offers; book this carrier by hand and enter the tracking number');
   if (process.env.EASYPOST_LABELS !== '1' || !process.env.EASYPOST_API_KEY) throw httpError(409, 'EasyPost labels are switched off (EASYPOST_LABELS=1 enables them)');
   const ep = require('./easypostProvider');
@@ -355,14 +357,17 @@ async function bookDhl(b, user) {
  * After an answer that was lost, `again` is needed: the work order may already exist.
  */
 const ordering = new Set();
-async function orderMaltaPost(b, user, again) {
+async function orderMaltaPost(b, user, again, hsCode) {
   if (b.demo) throw httpError(409, 'This is an example booking');
+  const hs = String(hsCode || b.customs?.hs_code || '').replace(/[ .]/g, '');
+  if (b.customs && !require('../services/maltapost').HS.test(hs)) throw httpError(400, 'HS code: 6, 8 or 10 digits');
   if (ordering.has(b.id)) throw httpError(409, 'This booking is already being sent to MaltaPost');
   const done = [...(b.maltapost?.work_orders || [])];
   if (b.shipment.parcels.every((_, i) => done[i])) throw httpError(409, `The work order exists already: ${done.join(', ')}`);
   if (b.maltapost?.unclear && !again) throw httpError(409, 'The last try got no answer. Check the eSellers website first: the work order may be there');
   const by = user?.email || user?.id;
   const save = async (patch, note) => { db.ship_bookings.update(b.id, (x) => ({ ...x, maltapost: { work_orders: [...done], unclear: false, ...patch }, events: event(x, x.status, note, by) })); await flush(); };
+  if (b.customs && hs !== b.customs.hs_code) b = db.ship_bookings.update(b.id, (x) => ({ ...x, customs: { ...x.customs, hs_code: hs } }));
   ordering.add(b.id);
   try {
     for (const [i, p] of b.shipment.parcels.entries()) {

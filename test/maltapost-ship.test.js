@@ -35,12 +35,11 @@ async function paid(over = {}) {
   return { v, id: db.ship_bookings.find((x) => x.ref === v.ref).id };
 }
 
-test('offers from Malta to the EU only: the sum of the parcels, handed in by the sender, never one without a price', async () => {
+test('offers from Malta: the sum of the parcels, handed in by the sender, never one without a price', async () => {
   const q = await quotes.compare(ship(), { list: [P] });
   assert.equal(q.options.length, 1); const [o] = q.options;
   assert.equal(o.shipping_minor, 1900); assert.equal(o.duties_taxes_minor, 0); assert.equal(o.dropoff, true); assert.equal(o.door_to_door, false); assert.equal(q.door_to_door, false);
   assert.equal(o.cost_minor, undefined);
-  assert.equal((await quotes.compare(ship({ to: { country: 'GB', city: 'London', postal_code: 'W1A 1AA' } }), { list: [P] })).options.length, 0, 'a customs border');
   assert.equal((await quotes.compare(ship({ from: { country: 'GB', city: 'London' }, to: { country: 'MT', city: 'Valletta' } }), { list: [P] })).options.length, 0, 'not from Malta');
 });
 
@@ -100,4 +99,37 @@ test('stored parcels of one customer share a box; others, other warehouses and b
   W.sendStored(kb.id, { carrier: 'MaltaPost', tracking: 'rr 1 mt' }, boss);
   assert.equal(db.parcels.get(kb.id).sent.tracking, 'RR1MT');
   assert.ok(!W.storage().some((r) => r.parcels.some((p) => p.id === kb.id)));
+});
+
+const london = { from: { country: 'MT', city: 'Valletta' }, to: { country: 'GB', city: 'London', postal_code: 'W1A 1AA' }, parcels: [box, box], goods: { value: 20.01, description: 'Shirts' } };
+test('outside the EU: offered without duties, said everywhere, and accepted by the customer before paying', async () => {
+  const q = await quotes.compare(london, { list: [P] }); const [o] = q.options;
+  assert.equal(o.dap, true); assert.equal(o.incoterm, 'DAP'); assert.equal(o.duties_taxes_minor, 0); assert.equal(o.price_minor, 1900);
+  const r = { ...receiver, phone: '+44 20 0000 0000', postal_code: 'W1A 1AA' };
+  const req = { quote_id: q.quote_id, option_id: o.id, sender, receiver: r, accept_terms: true, no_prohibited: true };
+  await assert.rejects(B.create(req, { id: 'buyer1' }), (e) => Boolean(e.details.accept_duties && e.details['customs.origin'] && e.details['customs.content_type']));
+  const v = await B.create({ ...req, accept_duties: true, customs: { content_type: 'Gift', origin: 'cn' } }, { id: 'buyer1' });
+  assert.equal(v.incoterm, 'DAP'); await B.demoPay(v.ref, v.token);
+  const id = db.ship_bookings.find((x) => x.ref === v.ref).id; orders.length = 0;
+  await assert.rejects(B.bookAuto(id, boss), /HS code/); assert.equal(orders.length, 0);
+  await B.bookAuto(id, boss, { hs_code: '6109.10' });
+  assert.deepEqual(orders.map((x) => x.contents[0].itemValue), [10.01, 10], 'together exactly the declared value');
+  assert.equal(orders[0].contentType, 'Gift'); assert.equal(orders[0].contents[0].itemHSTariffNumber, '610910'); assert.equal(orders[0].contents[0].itemCountryOfOrigin, 'CN');
+  assert.match(B.invoice(v.ref, v.token, 'ar').body.toString('latin1').slice(0, 5), /%PDF-/);
+});
+
+test('worldwide from Malta only; never the USA through eSellers, never a restricted country', async () => {
+  const to = (country, extra) => quotes.compare({ ...london, to: { country, city: 'City' }, ...extra }, { list: [P] });
+  assert.equal((await to('JP')).options.length, 1);
+  assert.equal((await to('US')).options.length, 0);
+  await assert.rejects(to('JP', { from: { country: 'GB', city: 'London' } }), (e) => /only from Malta/.test(e.details['to.country']));
+  for (const c of ['RU', 'KP', 'IR', 'SY', 'LY']) await assert.rejects(to(c), (e) => Boolean(e.details['to.country']), c);
+  const dhl = { id: 'x', quote: async () => { throw new Error('must not be asked'); } };
+  assert.equal((await quotes.compare({ ...london, to: { country: 'JP', city: 'Tokyo' } }, { list: [P, dhl] })).partial, false);
+  const list = require('../src/countries').postalCountries(); const codes = list.map(([c]) => c);
+  assert.equal(new Set(codes).size, codes.length); for (const [c, en, ar] of list) assert.ok(en && ar && en !== c && ar !== c, c);
+  const M = require('../src/services/maltapost');
+  await assert.rejects(M.rates({ weight_g: 500, country: 'US' }), /sendyouritem/);
+  await assert.rejects(M.rates({ weight_g: 500, country: 'RU' }), /cannot ship/);
+  assert.equal(P.check({ ...receiver, country: 'AE', postal_code: '' })['receiver.postal_code'], undefined);
 });

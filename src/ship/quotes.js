@@ -10,6 +10,8 @@
  * Every offer is DOOR TO DOOR and DELIVERED DUTY PAID (DDP): the carrier collects from the sender, delivers to the
  * receiver's door, and Kinan pays import duty, tax and customs fees (estimated in ./ddp.js, shown apart and included in the
  * price). Offers without collection from the door, or that cannot be sold as DDP on the route, are left out.
+ * The one exception is MaltaPost (owner decision): handed in by the sender (`dropoff`), and outside the EU without duties
+ * and taxes (`dap`): the receiver may have to pay them, and the customer accepts that before paying.
  * A provider row may carry `ddp: true` when the carrier bills duties and taxes to the sender.
  *
  * Providers: the live ones whose accounts are configured (EasyPost, Eurosender and Easyship multi-carrier, DHL Express, Aramex); the invented demo
@@ -47,6 +49,9 @@ function shipCountries() {
   return [...list, ...EXTRA.filter(([code]) => !list.some(([c]) => c === code))];
 }
 
+/** Where a parcel may go: with a worldwide postal carrier connected, more than the countries parcels are collected in. */
+const destinations = () => (providers().some((p) => p.worldwide) ? [...new Map([...shipCountries(), ...countries.postalCountries()].map((x) => [x[0], x])).values()] : shipCountries());
+
 /** Kinan's profit in cents: the percentage (rounded up) or the minimum, whichever is higher. */
 function profitMinor(cost, { margin_pct: pct, min_profit_minor: min }) {
   return Math.max(Math.ceil(Math.round(cost * pct * 100) / 10000), min);
@@ -58,16 +63,18 @@ const text = (v, max) => String(v ?? '').replace(/[\u0000-\u001f\u007f]/g, ' ').
 function parseShipment(body) {
   const b = body && typeof body === 'object' && !Array.isArray(body) ? body : {};
   const errors = {};
-  const known = new Set(shipCountries().map(([c]) => c));
+  const known = new Set(shipCountries().map(([c]) => c)); const world = new Set(countries.postalCountries().map(([c]) => c));
   const place = (key) => {
     const raw = b[key] && typeof b[key] === 'object' ? b[key] : {};
     const out = { country: text(raw.country, 2).toUpperCase(), city: text(raw.city, 80), postal_code: text(raw.postal_code, 16) };
-    if (!known.has(out.country)) errors[`${key}.country`] = 'Choose a country from the list';
+    if (!known.has(out.country) && !(key === 'to' && world.has(out.country))) errors[`${key}.country`] = 'Choose a country from the list';
     else if (countries.isRestrictedDestination({ country_code: out.country, city: out.city, postal_code: out.postal_code })) errors[`${key}.city`] = 'We cannot ship to or from this place';
     if (!out.city) errors[`${key}.city`] = 'Enter the town or city';
     return out;
   };
   const from = place('from'); const to = place('to');
+  const postal_only = !known.has(to.country);
+  if (postal_only && !errors['to.country'] && from.country !== 'MT') errors['to.country'] = 'We ship to this country only from Malta';
 
   const list = Array.isArray(b.parcels) ? b.parcels : [];
   if (!list.length) errors.parcels = 'Add at least one parcel';
@@ -109,7 +116,7 @@ function parseShipment(body) {
 
   // Each parcel is charged by its real or volumetric weight, whichever is higher, in half-kilo steps
   const chargeable = parcels.reduce((sum, p) => sum + Math.ceil(Math.max(p.weight_kg, (p.length_cm * p.width_cm * p.height_cm) / VOLUMETRIC_DIVISOR) * 2) / 2, 0);
-  return { from, to, parcels, goods, chargeable_kg: chargeable };
+  return { from, to, parcels, goods, chargeable_kg: chargeable, ...(postal_only ? { postal_only } : {}) };
 }
 
 /** Goods move without customs formalities inside one country or between EU countries; everywhere else a declaration is expected. */
@@ -123,13 +130,14 @@ async function ask(provider, shipment, timeoutMs) {
     const rows = await Promise.race([Promise.resolve().then(() => provider.quote(shipment, { signal: ctl.signal })), late]);
     if (!Array.isArray(rows)) throw new Error('bad response');
     return rows.filter((x) => x && x.currency === CURRENCY && Number.isInteger(x.cost_minor) && x.cost_minor > 0 && Number.isInteger(x.days_min) && Number.isInteger(x.days_max) && x.days_min >= 0 && x.days_max >= x.days_min)
-      .map((x) => ({ ...x, provider: provider.id, pickup: Boolean(x.pickup), dropoff: Boolean(x.dropoff), ddp: Boolean(x.ddp) }));
+      .map((x) => ({ ...x, provider: provider.id, pickup: Boolean(x.pickup), dropoff: Boolean(x.dropoff), ddp: Boolean(x.ddp), dap: Boolean(x.dap) }));
   } finally { clearTimeout(timer); }
 }
 
 /** Offers for a shipment, cheapest first, WITH Kinan's cost and profit: for Admin only. */
 async function compareInternal(body, { list = providers(), timeoutMs = TIMEOUT_MS } = {}) {
   const shipment = parseShipment(body);
+  if (shipment.postal_only) list = list.filter((p) => p.worldwide); // duties are not known there, so no other carrier is asked
   const settled = await Promise.allSettled(list.map((p) => ask(p, shipment, timeoutMs)));
   settled.forEach((s, i) => { if (s.status === 'rejected') console.warn(`[ship] ${list[i].id} gave no prices: ${s.reason && s.reason.message}`); });
   const failed = settled.filter((s) => s.status === 'rejected').length;
@@ -142,28 +150,31 @@ async function compareInternal(body, { list = providers(), timeoutMs = TIMEOUT_M
     if (off.has(x.id)) { excluded.switched_off += 1; return false; }
     // Collected from the sender, or a postal service the owner chose to offer where the sender hands the parcel in (MaltaPost)
     if (!x.pickup && !x.dropoff) { excluded.not_door_to_door += 1; return false; }
-    if (!ddp.ddpAllowed(x, shipment)) { excluded.not_ddp += 1; return false; } // the receiver must never pay on delivery
+    if (ddp.ddpAllowed(x, shipment)) x.dap = false;
+    else if (!x.dap) { excluded.not_ddp += 1; return false; } // the receiver must never pay on delivery
     return true;
   });
   const options = rows.map((x) => {
     const profit = profitMinor(x.cost_minor, s0);
     const shipping = x.cost_minor + profit;
-    const d = ddp.estimate(shipment, shipping);
-    const fee = customs ? s0.ddp_fee_minor : 0; // Kinan's customs clearance / duty-advance fee
+    const d = x.dap ? { duty_minor: 0, tax_minor: 0, fees_minor: 0, total_minor: 0, status: 'receiver' } : ddp.estimate(shipment, shipping);
+    const fee = customs && !x.dap ? s0.ddp_fee_minor : 0; // Kinan's customs clearance / duty-advance fee
     const dutiesTaxes = d.total_minor + fee;
     return {
       id: x.id, carrier: x.carrier, service: x.service, cost_minor: x.cost_minor, profit_minor: profit, ddp_fee_minor: fee,
       duty_minor: d.duty_minor, tax_minor: d.tax_minor, fees_minor: d.fees_minor,
       shipping_minor: shipping, duties_taxes_minor: dutiesTaxes, price_minor: shipping + dutiesTaxes,
-      duties_estimated: customs && d.status === 'estimated', incoterm: 'DDP', door_to_door: !x.dropoff, dropoff: x.dropoff,
+      duties_estimated: customs && d.status === 'estimated', incoterm: x.dap ? 'DAP' : 'DDP', dap: x.dap, customs_form: Boolean(x.customs_form), door_to_door: !x.dropoff, dropoff: x.dropoff,
       days_min: x.days_min, days_max: x.days_max, pickup: !x.dropoff, tracked: Boolean(x.tracked)
     };
   }).sort((a, b) => a.price_minor - b.price_minor || a.days_max - b.days_max);
   const fastest = [...options].sort((a, b) => a.days_max - b.days_max || a.days_min - b.days_min || a.price_minor - b.price_minor)[0];
+  // A price without duties is not "the lowest" next to prices that include them
+  const cheapest = options.find((o) => !o.dap) || options[0];
   return {
-    demo: list.some((p) => p.demo), currency: CURRENCY, chargeable_kg: shipment.chargeable_kg, incoterm: 'DDP', door_to_door: options.every((o) => o.door_to_door),
+    demo: list.some((p) => p.demo), currency: CURRENCY, chargeable_kg: shipment.chargeable_kg, incoterm: options.some((o) => o.dap) ? 'mixed' : 'DDP', door_to_door: options.every((o) => o.door_to_door),
     customs_expected: customs, prepaid_scheme: customs ? ddp.prepaidScheme(shipment.to.country, shipment.goods.value) : null, partial: failed > 0, excluded,
-    options: options.map((o, i) => ({ ...o, cheapest: i === 0, fastest: o === fastest }))
+    options: options.map((o) => ({ ...o, cheapest: o === cheapest, fastest: o === fastest }))
   };
 }
 
@@ -184,7 +195,7 @@ function adminView() {
     live_providers: providers().filter((p) => !p.demo).length,
     carriers: LIVE().map((p) => ({ id: p.id, name: p.name, connected: p.configured(), missing: p.missing() })),
     ddp: { eu_ioss: Boolean(ddp.prepaidScheme('MT', 1)), uk_vat: Boolean(String(process.env.UK_VAT_NUMBER || '').trim()) }, services: [...services(), ...s.disabled.filter((id) => !services().some((x) => x.id === id)).map((id) => ({ id, carrier: id.split(':')[0], service: id.split(':')[1] }))].map((x) => ({ ...x, on: !off.has(x.id) })),
-    countries: shipCountries(), updated_at: s.updated_at || null, updated_by: s.updated_by || null
+    countries: shipCountries(), destinations: destinations(), updated_at: s.updated_at || null, updated_by: s.updated_by || null
   };
 }
 // Live offers (EasyPost, DHL, Eurosender, Easyship, MaltaPost) are not known in advance: an offer seen in a price check can be switched off by its id.
@@ -195,6 +206,6 @@ function saveSettings(patch, by) {
   return adminView();
 }
 
-const publicConfig = () => ({ demo: providers().some((p) => p.demo), currency: CURRENCY, limits: LIMITS, countries: shipCountries() });
+const publicConfig = () => ({ demo: providers().some((p) => p.demo), currency: CURRENCY, limits: LIMITS, countries: shipCountries(), destinations: destinations(), content_types: require('../services/maltapost').CONTENT_TYPES });
 
 module.exports = { enabledFor, parseShipment, compare, compareInternal, adminView, saveSettings, publicConfig, customsExpected, shipCountries, LIMITS };

@@ -56,7 +56,7 @@
           <label class="field">Value of the goods (€)<input name="goods.value" type="number" inputmode="decimal" min="0.01" max="10000" step="any" dir="ltr"></label>
           <label class="field">Kinds of goods<input name="goods.items" type="number" inputmode="numeric" min="1" max="50" step="1" value="1" dir="ltr"></label>
         </div>
-        <p class="muted small">Needed for customs. Kinan pays the import duty and tax, so the receiver pays nothing on delivery.</p>
+        <p class="muted small">Needed for customs. Each offer says who pays the import duty and tax.</p>
       </fieldset>
       <p class="error" id="formError" role="alert"></p>
       <button class="btn block" id="go">Compare prices</button>
@@ -98,6 +98,14 @@
             <label class="field">Postcode<input name="receiver.postal_code" maxlength="16" dir="ltr"></label>
           </div>
         </fieldset>
+        <fieldset id="customsForm" hidden><legend>For customs</legend>
+          <label class="field">Kind of sending<select name="customs.content_type"></select></label>
+          <div class="two">
+            <label class="field">Made in<select name="customs.origin"></select></label>
+            <label class="field">HS code (optional)<input name="customs.hs_code" maxlength="14" inputmode="numeric" dir="ltr"></label>
+          </div>
+        </fieldset>
+        <label class="check" id="dutiesCheck" hidden><input type="checkbox" name="accept_duties"> <span>I understand that import duty and tax are not included: the receiver may have to pay them, and a customs fee, on delivery.</span></label>
         <label class="check"><input type="checkbox" name="no_prohibited"> <span>The parcel has no prohibited or dangerous goods (batteries on their own, liquids that burn, weapons, cash, medicines without a prescription).</span></label>
         <label class="check"><input type="checkbox" name="accept_terms"> <span>I accept the <a href="/legal" target="_blank" rel="noopener">terms</a> and the <a href="/privacy" target="_blank" rel="noopener">privacy notice</a>.</span></label>
         <p class="error" id="bookingError" role="alert"></p>

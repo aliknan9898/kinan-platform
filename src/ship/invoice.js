@@ -33,6 +33,7 @@ const TEXT = {
     sender: 'SENDER', receiver: 'RECEIVER', shipment: 'SHIPMENT', route: 'Route', to: 'to', carrier: 'Carrier and service', time: 'Delivery time',
     days: (a, b) => (a === b ? `${b} working days` : `${a}–${b} working days`), terms: 'Terms', termsV: 'DDP, door to door — the receiver pays nothing on delivery',
     dropoff: { tagline: 'Delivered Duty Paid (DDP)', termsV: 'DDP, handed in by the sender — the receiver pays nothing on delivery', shipping: 'Shipping' },
+    dap: { tagline: 'International postal delivery', termsV: 'DAP — duty and tax not included; the receiver may pay them' },
     weight: 'Chargeable weight', kg: 'kg', cm: 'cm', tracking: 'Tracking', parcel: 'Parcel', pWeight: 'Weight', pSize: 'Size (L × W × H)',
     goods: 'Goods (customs)', goodsValue: 'Declared value', kinds: (n) => `${n} kind${n === 1 ? '' : 's'} of goods`,
     charges: 'CHARGES', shipping: 'Door-to-door shipping', duty: 'Import duty (prepaid, DDP)', tax: 'Import VAT / tax (prepaid, DDP)',
@@ -48,6 +49,7 @@ const TEXT = {
     sender: 'المرسل', receiver: 'المستلم', shipment: 'تفاصيل الشحنة', route: 'المسار', to: 'إلى', carrier: 'شركة الشحن والخدمة', time: 'مدة التوصيل',
     days: (a, b) => (a === b ? `${b} أيام عمل` : `من ${a} إلى ${b} أيام عمل`), terms: 'شروط التسليم', termsV: 'خالص الرسوم (DDP) من الباب إلى الباب — لا يدفع المستلم شيئًا عند الاستلام',
     dropoff: { tagline: 'خالص الرسوم (DDP)', termsV: 'خالص الرسوم (DDP)، يسلّم المرسل الطرد — لا يدفع المستلم شيئًا عند الاستلام', shipping: 'الشحن' },
+    dap: { tagline: 'توصيل بريدي دولي', termsV: 'الرسوم والضرائب غير مشمولة (DAP) — قد يدفعها المستلم' },
     weight: 'الوزن المحتسب', kg: 'كغ', cm: 'سم', tracking: 'رقم التتبع', parcel: 'الطرد', pWeight: 'الوزن', pSize: 'المقاس (طول × عرض × ارتفاع)',
     goods: 'البضائع (للجمارك)', goodsValue: 'القيمة المصرّح بها', kinds: (n) => `${n} ${n === 1 ? 'صنف' : 'أصناف'}`,
     charges: 'التكاليف', shipping: 'الشحن من الباب إلى الباب', duty: 'الرسوم الجمركية (مدفوعة مسبقًا)', tax: 'ضريبة الاستيراد (مدفوعة مسبقًا)',
@@ -83,7 +85,7 @@ function stampAllowed(b) {
  */
 function invoicePdf(b, lang) {
   if (!invoiceReady(b)) throw httpError(409, 'The invoice is available once the booking is paid');
-  const L10 = langOr(lang, b.lang); const T = b.option.dropoff ? { ...TEXT[L10], ...TEXT[L10].dropoff } : TEXT[L10]; const rtl = L10 === 'ar';
+  const L10 = langOr(lang, b.lang); const T = b.option.dropoff ? { ...TEXT[L10], ...TEXT[L10].dropoff, ...(b.option.dap ? TEXT[L10].dap : {}) } : TEXT[L10]; const rtl = L10 === 'ar';
   const no = invoiceNo(b); const op = config.operator; const o = b.option; const s = b.shipment;
   const doc = new PDF({ title: `Kinan Ship invoice ${no}`, author: op.tradingName || 'Kinan', arabicTypeface: rtl });
   const M = 44; const W = doc.w;

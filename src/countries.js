@@ -110,4 +110,17 @@ const regionOf = (code) => (MARKETS.find(([c]) => c === code) || [])[3] || null;
 const SUPPLIER_CODES = {};
 const supplierCode = (supplier, code) => (SUPPLIER_CODES[supplier] && SUPPLIER_CODES[supplier][code]) || code;
 
-module.exports = { MARKETS, RESTRICTED, isRestrictedDestination, COUNTRIES, countryCode, countryName, countryNameAr, isMarket, isPublicMarket, publicMarkets, regionOf, supplierCode };
+/**
+ * Every other country and territory a postal parcel from Malta may go to (Kinan Ship with MaltaPost), beyond the markets, from
+ * MaltaPost's own country table (eSellers API documentation):
+ * [code, English, Arabic]. Never the restricted ones; Libya has its own closed market.
+ */
+const POSTAL_ONLY = ('AG AI AO AR AM AW AZ BS BD BB BZ BJ BM BT BO BQ BW BR BN BF KH CM CV KY CL CN CX CC CO KM CK CR CI CW DJ DM DO EC SV GQ SZ ET FK FO FJ GF PF GA GM GE GH GI GL GD GP GT GG GN GW GY HT HN HK IN IL IM JM JP JE KZ KE KI KR XK KG LA LS LR MH FM PW MO MG MW MV ML MQ MU MX MN MS MZ NA NR NP NC NI NE NG NU NF PA PG PY PE PH RE RW BL SH KN LC PM VC WS ST SN SC SL SG SX SB ZA LK SR TW TJ TZ TH TL TG TO TT TM TC TV UG UY UZ VU VN VG WF ZM ZW').split(' ')
+  .filter((c) => !RESTRICTED_CODES.has(c) && !MARKETS.some(([m]) => m === c));
+let postal;
+function postalCountries() {
+  if (!postal) { const [en, ar] = ['en', 'ar'].map((l) => new Intl.DisplayNames(l, { type: 'region' })); postal = [...publicMarkets().map(([c, e, a]) => [c, e, a]), ...POSTAL_ONLY.map((c) => [c, en.of(c), ar.of(c)])]; }
+  return postal;
+}
+
+module.exports = { postalCountries, MARKETS, RESTRICTED, isRestrictedDestination, COUNTRIES, countryCode, countryName, countryNameAr, isMarket, isPublicMarket, publicMarkets, regionOf, supplierCode };
