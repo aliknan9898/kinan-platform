@@ -190,7 +190,7 @@ class _LaunchIntroState extends State<LaunchIntro> with SingleTickerProviderStat
     return [
       for (var i = 0; i < _layers; i++)
         () {
-          // Flutter's z axis points away from the reader, so the front face has the lowest z.
+          // Flutter's z axis runs away from the reader, so the front face has the lowest z.
           final step = facing ? i : _layers - 1 - i;
           final z = (_layers - 1) / 2 * _gap - step * _gap;
           final front = step == _layers - 1;
