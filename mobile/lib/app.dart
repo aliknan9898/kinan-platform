@@ -9,6 +9,8 @@ import 'package:material_ui/material_ui.dart';
 
 import 'core/deep_link/deep_link_providers.dart';
 import 'core/di/providers.dart';
+import 'core/launch/launch_animation.dart';
+import 'core/launch/launch_motion.dart';
 import 'core/push/push_notification_service.dart';
 import 'core/push/push_providers.dart';
 import 'core/preferences/app_preferences.dart';
@@ -91,6 +93,7 @@ class _KinanAppState extends ConsumerState<KinanApp> {
         children: [
           ShellFrame(child: child ?? const SizedBox.shrink()),
           if (!ref.watch(onboardingDoneProvider)) const Positioned.fill(child: OnboardingScreen()),
+          if (ref.watch(launchMotionProvider) != LaunchMotion.none) const Positioned.fill(child: LaunchAnimation()),
         ],
       ),
     );
