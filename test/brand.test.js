@@ -104,7 +104,7 @@ test('supplier branding is confined to adding a product in the seller UI', async
   location.hash = '#/manual/existing-product';
   await assert.rejects(K.api('/api/seller/products/existing-product'), /Supplier authorization expired/);
   assert.match(read('seller.html'), /<b>From Taobao<\/b>/);
-  for (const page of ['shop', 'admin', 'warehouse', 'legal/terms', 'legal/privacy']) {
+  for (const page of ['shop', 'admin', 'warehouse', 'legal/terms', 'legal/privacy', 'legal/privacy-ar']) {
     assert.doesNotMatch(read(page + '.html'), /Taobao|تاوباو/);
   }
 });
