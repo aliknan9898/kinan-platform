@@ -16,6 +16,7 @@ import 'app.dart';
 import 'composition.dart';
 import 'core/config/app_config.dart';
 import 'core/di/providers.dart';
+import 'core/launch/launch_motion.dart';
 import 'core/preferences/app_preferences.dart';
 import 'core/push/push_config.dart';
 import 'core/push/push_token_registry.dart';
@@ -52,6 +53,7 @@ Future<void> main() async {
   // app never flashes the wrong theme or direction.
   final preferences = SharedPreferencesStore();
   final saved = await SavedPreferences.load(preferences).catchError((Object _) => const SavedPreferences());
+  final motion = await LaunchMotion.next(preferences, DateTime.now());
   final container = ProviderContainer(
     overrides: [
       appConfigProvider.overrideWithValue(config),
@@ -61,6 +63,7 @@ Future<void> main() async {
       pushTokenRegistryProvider.overrideWith((ref) => ref.watch(pushNotificationServiceProvider) ?? const NoopPushTokenRegistry()),
       preferencesStoreProvider.overrideWithValue(preferences),
       savedPreferencesProvider.overrideWithValue(saved),
+      launchMotionProvider.overrideWithValue(motion),
       ...compositionOverrides(),
     ],
   );

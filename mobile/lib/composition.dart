@@ -13,12 +13,14 @@ import 'package:kinan_device/browser_sign_in.dart';
 
 import 'core/deep_link/deep_link_providers.dart';
 import 'core/di/providers.dart';
+import 'core/launch/launch_motion.dart';
 import 'core/push/push_providers.dart';
 import 'core/session/auth_state.dart';
 import 'core/session/session_controller.dart';
 import 'core/ui/shell_tab.dart';
 import 'features/auth/auth_module.dart';
 import 'features/cart_checkout/cart_module.dart';
+import 'features/catalog/catalog_module.dart';
 
 /// App-level wiring that crosses features. Used by main() and by tests that want the real wiring.
 List<Override> compositionOverrides() => [
@@ -36,6 +38,8 @@ List<Override> compositionOverrides() => [
   browserSignInAppProvider.overrideWithValue(const BrowserSignInApp(app: 'shop_app', scheme: 'kinanshop')),
   signInLinksProvider.overrideWith((ref) => ref.watch(appLinkSourceProvider).links),
   browserSignInCompleteProvider.overrideWith((ref) => ref.read(authControllerProvider).signInWithBrowserCode),
+  // The opening animation waits (briefly) for the home page's departments and campaign.
+  launchReadyProvider.overrideWith((ref) => ref.read(storeConfigProvider.future)),
   // Tab-bar and top-bar cart badge.
   cartCountProvider.overrideWith((ref) => ref.watch(cartControllerProvider.select((c) => c.itemCount))),
 ];
