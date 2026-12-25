@@ -6,7 +6,7 @@ import 'package:kinan_core/core/preferences/app_preferences.dart';
 import 'package:kinan_core/core/theme/app_colors.dart';
 import 'package:kinan_core/core/theme/app_theme.dart';
 import 'package:kinan_core/core/ui/kinan_ui.dart';
-import 'package:kinan_core/core/ui/launch_intro.dart';
+import 'package:kinan_core/core/ui/sign_in_card.dart';
 import 'package:kinan_core/l10n/app_localizations.dart';
 import 'package:kinan_device/browser_sign_in.dart';
 import 'package:kinan_device/site_links.dart';

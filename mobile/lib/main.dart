@@ -10,8 +10,8 @@ import 'package:material_ui/material_ui.dart';
 
 import 'package:kinan_device/token_store.dart';
 import 'package:kinan_device/profile_cache.dart';
+import 'package:kinan_core/core/launch/launch_motion.dart';
 import 'package:kinan_core/core/session/session_controller.dart';
-import 'package:kinan_core/core/ui/launch_intro.dart';
 
 import 'app.dart';
 import 'composition.dart';
@@ -53,6 +53,7 @@ Future<void> main() async {
   // app never flashes the wrong theme or direction.
   final preferences = SharedPreferencesStore();
   final saved = await SavedPreferences.load(preferences).catchError((Object _) => const SavedPreferences());
+  final motion = await LaunchMotion.next(preferences, DateTime.now());
   final container = ProviderContainer(
     overrides: [
       appConfigProvider.overrideWithValue(config),
@@ -62,6 +63,7 @@ Future<void> main() async {
       pushTokenRegistryProvider.overrideWith((ref) => ref.watch(pushNotificationServiceProvider) ?? const NoopPushTokenRegistry()),
       preferencesStoreProvider.overrideWithValue(preferences),
       savedPreferencesProvider.overrideWithValue(saved),
+      launchMotionProvider.overrideWithValue(motion),
       ...compositionOverrides(),
     ],
   );
@@ -70,11 +72,6 @@ Future<void> main() async {
   container.read(cartControllerProvider);
   await startAppServices(container);
   unawaited(container.read(authControllerProvider).restore());
-  runApp(
-    UncontrolledProviderScope(
-      container: container,
-      child: const LaunchIntro(brand: LaunchBrand.shop, child: KinanApp()),
-    ),
-  );
+  runApp(UncontrolledProviderScope(container: container, child: const KinanApp()));
   FlutterNativeSplash.remove();
 }

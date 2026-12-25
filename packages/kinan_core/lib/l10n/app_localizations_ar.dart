@@ -36,4 +36,16 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get noAccessBack => 'العودة إلى أقسامي';
+
+  @override
+  String get launchGoodMorning => 'صباح الخير';
+
+  @override
+  String get launchGoodAfternoon => 'مساء الخير';
+
+  @override
+  String get launchGoodEvening => 'مساء الخير';
+
+  @override
+  String get launchWait => 'لحظة، نجهّز كل شيء';
 }

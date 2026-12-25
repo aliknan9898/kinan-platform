@@ -1557,6 +1557,18 @@ class AppLocalizationsAr extends AppLocalizations {
   String get onboardingSkip => 'تخطٍّ';
 
   @override
+  String get launchGoodMorning => 'صباح الخير';
+
+  @override
+  String get launchGoodAfternoon => 'مساء الخير';
+
+  @override
+  String get launchGoodEvening => 'مساء الخير';
+
+  @override
+  String get launchWait => 'لحظة، المتجر يجهز';
+
+  @override
   String get onboardingNext => 'التالي';
 
   @override

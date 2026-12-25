@@ -1572,6 +1572,18 @@ class AppLocalizationsEn extends AppLocalizations {
   String get onboardingSkip => 'Skip';
 
   @override
+  String get launchGoodMorning => 'Good morning';
+
+  @override
+  String get launchGoodAfternoon => 'Good afternoon';
+
+  @override
+  String get launchGoodEvening => 'Good evening';
+
+  @override
+  String get launchWait => 'One moment, the shop is getting ready';
+
+  @override
   String get onboardingNext => 'Next';
 
   @override

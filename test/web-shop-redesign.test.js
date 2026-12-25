@@ -51,6 +51,7 @@ test('the timeline is labelled in the page language and marks the current step w
   assert.match(ar, /data-no-tr/, 'the page translator must not replace the token labels');
   const en = common().stages('delivered', []);
   assert.equal((en.match(/class="on/g) || []).length, 4);
+  assert.doesNotMatch(read('public/assets/common.js'), /max-width:520px\)\{\.stg/, 'one horizontal line on phones too (owner, 25 Dec 2026)');
 });
 
 test('order detail and public tracking show the four stages', () => {

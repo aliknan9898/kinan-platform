@@ -459,8 +459,9 @@
   @media (max-width:430px) { .hdr-actions .apps summary span { position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%); } }
   @keyframes admin-sheet { from { opacity:0; transform:translateY(28px); } }
 </style>
+<link rel="stylesheet" href="/assets/kinan-3d.css">
 </head>
-<body>
+<body class="k3 k3-admin">
 <div id="app"></div>
 <footer style="text-align:center;color:var(--muted);font-size:12px;padding:20px 16px 28px">© 2026 KINAN COMMERCE LTD. All rights reserved. Company no. 17613327. · <a href="/legal" style="color:inherit">Legal notice</a> · <a href="/privacy" style="color:inherit">Privacy</a></footer>
 
@@ -1650,6 +1651,10 @@ const VIEWS = {
     data.innerHTML = `
       <div class="live" id="live"><div class="lv"><i></i><span>Live on Shop</span><b id="lvShop">…</b></div><div class="lv"><i></i><span>Live on Seller</span><b id="lvSeller">…</b></div><small class="muted" id="lvPeak"></small></div>
       <h2 class="summary-label">Business performance</h2>
+      <div class="k3-lead">
+      <section class="k3-band k3-rev"><span>Revenue (30 days)</span><b>${fmt(k.revenue_30d, c)}</b>
+        <div class="bars">${d.daily.map((x) => `<div title="${esc(x.date)}: ${fmt(x.revenue, c)}"><i style="height:${(x.revenue / max) * 100}%"></i><small>${esc(x.date.slice(3))}</small></div>`).join('')}</div>
+        <h2>Daily revenue (14 days)</h2></section>
       <div class="kpis">
         <div class="kpi"><span>${adminIcon('reports')} <span>Revenue (30 days)</span></span><b>${fmt(k.revenue_30d, c)}</b></div>
 
@@ -1658,10 +1663,9 @@ const VIEWS = {
         <div class="kpi"><span>${adminIcon('sellers')} <span>Active sellers</span></span><b>${fmt(k.active_sellers)}</b></div>
         <div class="kpi"><span>${adminIcon('cj')} <span>Live products</span></span><b>${fmt(k.listings)}</b></div>
         </div>
-      <div class="overview-priority">
+      </div>
+      <div>
       <div class="card"><h2>Alerts</h2>${d.alerts_total > d.alerts.length ? `<p class="muted">${fmt(d.alerts.length)} / ${fmt(d.alerts_total)}</p>` : ''}${d.alerts.length ? `<ul class="alerts">${d.alerts.map((a) => `<li class="${a.kind === 'order' || a.kind === 'pay_deadline' ? 'bad' : 'warn'}">${esc(a.text)}</li>`).join('')}</ul>` : '<p class="muted">No alerts.</p>'}</div>
-      <div class="card"><h2>Daily revenue (14 days)</h2>
-        <div class="bars">${d.daily.map((x) => `<div title="${esc(x.date)}: ${fmt(x.revenue, c)}"><i style="height:${(x.revenue / max) * 100}%"></i><small>${esc(x.date.slice(3))}</small></div>`).join('')}</div></div>
       </div>
       <div class="card"><h2>Orders by status</h2><div class="row">${Object.entries(d.by_status).map(([s, n]) => `<span class="pill ${statusClass(s)}">${esc(STATUS_LABEL[s] || s)}: ${n}</span>`).join('') || '<span class="muted">No orders</span>'}</div></div>
       <div class="row">

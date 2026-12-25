@@ -29,7 +29,7 @@ test('the launch screen always ends by itself and respects reduced motion', () =
   assert.match(read('public/assets/experience.css'), /\.kn-launch[^{]*\{[^}]*pointer-events:\s*none/, 'it never takes a tap');
 });
 
-test('each app has its own 3D scene, the same in the browser and in the Flutter app', () => {
+test('each app has its own 3D scene; the Flutter sign-in uses the same pictures', () => {
   const js = read('public/assets/experience.js'); const css = read('public/assets/experience.css'); const sw = read('public/sw.js');
   const version = js.match(/-set\.webp\?v=(\d+)/)[1];
   for (const m of (js + css + sw).matchAll(/\.webp\?v=(\d+)/g)) assert.equal(m[1], version, 'one version for all launch pictures');
@@ -37,7 +37,7 @@ test('each app has its own 3D scene, the same in the browser and in the Flutter 
     let total = 0;
     for (const part of ['set', 'left', 'right', 'logo', 'signin']) {
       const web = fs.readFileSync(path.join(root, `public/assets/launch-${app}-${part}.webp`));
-      assert.ok(web.equals(fs.readFileSync(path.join(root, dir, `assets/images/launch-${part}.webp`))), `${app} ${part}`);
+      if (['logo', 'signin'].includes(part)) assert.ok(web.equals(fs.readFileSync(path.join(root, dir, `assets/images/launch-${part}.webp`))), `${app} ${part}`);
       total += web.length;
     }
     assert.ok(total < 300_000, `${app}: light enough for a phone (${total})`);
@@ -57,9 +57,11 @@ test('all six Flutter apps sign in under their own 3D scene', () => {
   for (const f of ['mobile/lib/features/auth/presentation/sign_in_panel', 'seller/lib/features/auth/presentation/sign_in_screen', ...['admin', 'warehouse', 'ship', 'reels'].map((a) => `${a}/lib/features/access/presentation/sign_in_screen`)]) assert.match(read(`${f}.dart`), /SignInCard\(/, f);
 });
 
-test('all six Flutter apps open with the animated logo of their own app', () => {
-  for (const [dir, brand] of [['mobile', 'shop'], ['seller', 'seller'], ['admin', 'admin'], ['warehouse', 'warehouse'], ['ship', 'ship'], ['reels', 'reels']]) {
-    assert.match(read(`${dir}/lib/main.dart`), new RegExp(`LaunchIntro\\(brand: LaunchBrand\\.${brand},`), dir);
+test('all six Flutter apps play one opening, never two over each other', () => {
+  for (const dir of ['mobile', 'seller', 'admin', 'warehouse', 'ship', 'reels']) {
+    assert.match(read(`${dir}/lib/main.dart`), /launchMotionProvider\.overrideWithValue/, dir);
+    assert.equal((read(`${dir}/lib/app.dart`).match(/KinanLaunch\(/g) || []).length, 1, dir);
+    assert.doesNotMatch(read(`${dir}/lib/main.dart`), /LaunchIntro/, dir);
     assert.ok(fs.existsSync(path.join(root, dir, 'assets/images/launch.png')), dir);
   }
 });
