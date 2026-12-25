@@ -24,10 +24,7 @@ function letter({ title, seller, lang, name, pages }) {
   const L = 52; const R = doc.w - 52;
   const code = mailLang(lang); const p = pages[code]; const ar = code === 'ar';
   const X = ar ? R : L; const align = ar ? 'right' : 'left'; let y = 132;
-  ops.drawLogo(doc, L, 40, 46, seller);
-  doc.text('KINAN', L + 56, 72, { size: 24, bold: true, color: INK });
-  doc.text(seller ? (ar ? 'مركز البائعين' : 'Seller Center') : ar ? 'المتجر' : 'Shop', R, 70, { size: 12, bold: true, color: accent, align: 'right' });
-  doc.line(L, 100, R, 100, { color: LINE });
+  require('../pdfBrand').letterhead(doc, seller ? 'seller' : 'shop', { rtl: ar, margin: L, title: seller ? (ar ? 'مركز البائعين' : 'Seller Center') : ar ? 'رسالة ترحيب' : 'Welcome letter' });
   const para = (t, { size = 11, bold = false, color = INK, gap = 10 } = {}) => { for (const ln of doc.wrap(t, R - L, size, bold)) { doc.text(ln, X, y, { size, bold, color, align }); y += size * 1.65; } y += gap; };
   para(p.title, { size: 20, bold: true, color: accent, gap: 6 });
   p.intro.forEach((t) => para(t));

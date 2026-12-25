@@ -57,11 +57,9 @@ test('the page has one layout grid, the address once, and every new phrase in Ar
   for (const p of phrases) assert.ok(i18n.includes(`'${p}':`), `Arabic for "${p}"`);
 });
 
-test('phones get a one-line progress bar that opens the full list', () => {
+test('a delivered order shows its delivery date, also on phones where the stages are hidden', () => {
   const { orderHero } = load();
   const done = orderHero({ id: 'ord_5', status: 'delivered', timeline: [] });
-  assert.match(done, /<button type="button" class="ordbar" aria-expanded="false" aria-controls="ordstages"/);
-  assert.match(done, /id="ordstages"><ol class="stg">/);
-  assert.match(done, /<b>Sat,? 28 Nov<\/b>/, 'a delivered order shows its delivery date');
-  assert.doesNotMatch(orderHero({ id: 'ord_6', status: 'cancelled', timeline: [] }), /ordbar/, 'no progress for a cancelled order');
+  assert.match(done, /class="ordhero-eta">[^<]*<b>Sat,? 28 Nov<\/b>/);
+  assert.doesNotMatch(done, /ordbar/);
 });

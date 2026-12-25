@@ -252,6 +252,12 @@ class PDF {
   }
   line(x1, y1, x2, y2, { color = '#e3e9e4', width = 1 } = {}) { this.ops.push(`${hexColor(color)} RG ${num(width)} w ${num(x1)} ${num(this.h - y1)} m ${num(x2)} ${num(this.h - y2)} l S`); return this; }
   circle(cx, cy, r, { fill = '#000' } = {}) { return this.rect(cx - r, cy - r, 2 * r, 2 * r, { fill, radius: r }); }
+  /** A curved sweep rising from the baseline to the corner (x, y): the gold foot of the Kinan logo. dir -1 runs left, 1 runs right. */
+  sweep(x, y, dir, w, h, { fill = '#ffbd00' } = {}) {
+    const P = (dx, dy) => `${num(x + dir * dx)} ${num(this.h - (y - dy))}`;
+    this.ops.push(`${hexColor(fill)} rg ${P(0, 0)} m ${P(0, h)} l ${P(w * 0.18, h * 0.42)} ${P(w * 0.5, h * 0.1)} ${P(w, 0)} c h f`);
+    return this;
+  }
   /** Fill an SVG path made of M/L/H/V/Z commands (absolute or relative), drawn in a box scaled from viewBox units. */
   path(d, x, y, scale, { fill = '#000' } = {}) {
     const tok = String(d).match(/[MLHVZmlhvz]|-?\d*\.?\d+/g) || []; const out = []; let cx = 0; let cy = 0; let sx = 0; let sy = 0; let cmd = 'M'; let i = 0;

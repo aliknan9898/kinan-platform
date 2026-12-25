@@ -7,6 +7,8 @@
 <title>KINAN Admin — Commerce Control Center</title>
 <meta name="theme-color" content="#ffffff">
 <script src="/assets/theme.js"></script>
+<link rel="stylesheet" href="/assets/experience.css">
+<script src="/assets/experience.js" data-app="admin"></script>
 <script src="/assets/i18n.js"></script>
 <script src="/assets/i18n-staff.js"></script>
 <link rel="stylesheet" href="/assets/app-settings.css">
@@ -382,6 +384,80 @@
   .ic-feed li > div { min-width:0; overflow-wrap:anywhere; } .ic-icon { width:16px; text-align:center; flex:none; } .ic-more { display:block; }
   .ic-feed .ok { color:var(--ok); } .ic-feed .warn { color:var(--warn); } .ic-feed .bad { color:var(--bad); } .ic-feed .muted { color:var(--muted); }
   .ic-shops { display:grid; grid-template-columns:repeat(auto-fill,minmax(260px,1fr)); gap:10px; margin:10px 0; } .ic-shop { display:flex; gap:10px; align-items:center; border:1px solid var(--line); border-radius:12px; padding:8px 10px; } .ic-shop img { border-radius:10px; } .ic-shop > div { flex:1; min-width:0; } .ic-shop small { display:block; }
+  /* ---------- Admin layout (Dec 2026): graphite menu in the colour of the Admin logo, icon tiles, bottom bar on phones ---------- */
+  .admin-shell { transition:grid-template-columns .22s ease; }
+  .admin-menu { background:var(--nav); color:var(--nav-ink); border-inline-end:0; scrollbar-width:thin; scrollbar-color:rgba(255,255,255,.25) transparent; }
+  .admin-menu nav { background:transparent; }
+  .admin-search { background:var(--nav); padding-top:4px; }
+  .admin-search input { color:var(--nav-ink); background:rgba(255,255,255,.09); border-color:rgba(255,255,255,.28); border-radius:12px; min-height:42px; }
+  .admin-search input::placeholder { color:var(--nav-muted); } .admin-search .muted { color:var(--nav-muted); }
+  .admin-rail { display:grid; place-items:center; width:42px; height:42px; margin:10px 12px 4px; padding:0; border:0; border-radius:12px; color:var(--nav-ink); background:rgba(255,255,255,.09); cursor:pointer; }
+  .admin-rail:hover { background:rgba(255,255,255,.18); }
+  .nav-group { border-bottom:0; padding:0; border-radius:14px; }
+  .nav-group[open] { background:rgba(255,255,255,.06); padding-bottom:6px; }
+  .admin-menu .nav-group summary { display:flex; align-items:center; gap:10px; min-height:48px; padding:6px 8px; border-radius:14px; color:var(--nav-ink); font-size:14px; list-style:none; }
+  .nav-group summary::-webkit-details-marker { display:none; }
+  .nav-group summary::after { content:""; width:7px; height:7px; margin-inline:auto 6px; border-inline-end:2px solid; border-bottom:2px solid; opacity:.6; rotate:45deg; transition:rotate .2s ease; }
+  .nav-group[open] summary::after { rotate:225deg; } [dir=rtl] .nav-group summary::after { rotate:-45deg; } [dir=rtl] .nav-group[open] summary::after { rotate:-225deg; }
+  .admin-menu .nav-group summary:hover { background:rgba(255,255,255,.1); }
+  .admin-menu .nav-group[open] summary { color:#fff; }
+  .nav-group summary .admin-icon { box-sizing:border-box; width:34px; height:34px; margin:0; padding:7px; border-radius:10px; color:#fff; background:rgba(255,255,255,.14); }
+  .nav-group summary .admin-icon[data-tone="green"] { color:#fff; background:#1f7a4d; }
+  .nav-group summary .admin-icon[data-tone="yellow"] { color:#172923; background:#ffbd00; }
+  .nav-group summary .admin-icon[data-tone="red"] { color:#fff; background:#c0261d; }
+  .admin-menu svg[data-duo] path { fill:none !important; }
+  .admin-menu .nav-items { margin:0; padding:0 8px; border:0; }
+  .admin-menu nav .nav-items button { min-height:42px; padding:8px 10px; border-radius:10px; color:var(--nav-muted); }
+  .admin-menu nav .nav-items button.navsub { margin-inline-start:20px; min-height:36px; font-size:13px; }
+  .admin-menu nav .nav-items button .admin-icon { color:var(--nav-muted); }
+  .admin-menu nav .nav-items .admin-icon[data-tone="green"] { color:#6fdcae; } .admin-menu nav .nav-items .admin-icon[data-tone="yellow"] { color:#ffbd00; } .admin-menu nav .nav-items .admin-icon[data-tone="red"] { color:#ff9d96; }
+  .admin-menu nav .nav-items button:hover { color:#fff; background:rgba(255,255,255,.1); }
+  .admin-menu nav .nav-items button.on { color:#172923; background:#ffbd00; border:0; font-weight:700; }
+  .admin-menu nav .nav-items button.on .admin-icon { color:#172923; }
+  .admin-menu :focus-visible { outline-color:#ffbd00; }
+  .admin-heading { grid-template-columns:auto minmax(0,1fr); align-items:center; gap:14px; margin-bottom:18px; }
+  .admin-heading > div { display:grid; }
+  .admin-heading-icon:empty { display:none; }
+  .admin-heading-icon .admin-icon { box-sizing:border-box; display:block; width:52px; height:52px; padding:12px; border-radius:16px; color:#fff; background:var(--nav); box-shadow:0 10px 20px -10px rgba(23,41,35,.7), inset 0 -4px 0 rgba(0,0,0,.18), inset 0 1px 0 rgba(255,255,255,.25); }
+  .admin-heading-icon .admin-icon[data-tone="green"] { color:#fff; background:#1f7a4d; } .admin-heading-icon .admin-icon[data-tone="yellow"] { color:#172923; background:#ffbd00; } .admin-heading-icon .admin-icon[data-tone="red"] { color:#fff; background:#c0261d; }
+  .admin-heading-icon svg[data-duo] path { fill:none !important; }
+  .admin-quick { gap:12px; margin-bottom:20px; }
+  .admin-content .admin-quick .btn { justify-content:flex-start; gap:12px; min-height:64px; padding:10px 14px; border-radius:16px; font-weight:650; }
+  .admin-quick .btn .admin-icon { box-sizing:border-box; width:40px; height:40px; padding:9px; border-radius:12px; background:var(--accent-soft); }
+  .admin-quick .btn .admin-icon[data-tone="yellow"] { background:var(--tone-yellow-soft); color:var(--money-ink); } .admin-quick .btn .admin-icon[data-tone="red"] { background:var(--tone-red-soft); }
+  .admin-quick svg[data-duo] path { fill:none !important; }
+  .admin-content .card { border-radius:16px; box-shadow:0 1px 2px rgba(23,41,35,.04), 0 10px 24px -18px rgba(23,41,35,.35); }
+  .admin-content .tday { border-radius:16px; } .tday > span, .kpi > span { display:flex; align-items:center; gap:7px; }
+  .admin-content button.btn, .admin-content a.btn { border-radius:11px; }
+  .hdr-actions .apps summary.btn { display:inline-flex; align-items:center; gap:8px; min-height:44px; border-radius:12px; } .hdr-actions .apps .admin-icon { color:#ffbd00; }
+  #app > header .bell-btn { display:inline-flex; min-width:44px; min-height:44px; padding:0; align-items:center; justify-content:center; } #app > header .bell-btn svg { inline-size:25px; block-size:25px; width:25px; height:25px; } #app > header .hdr-actions { align-items:center; }
+  .admin-dock { display:none; }
+  @media (min-width:901px) {
+    .admin-shell.rail { grid-template-columns:66px minmax(0,1fr); }
+    .admin-shell.rail .admin-search, .admin-shell.rail .nav-items, .admin-shell.rail .nav-group summary > span, .admin-shell.rail .nav-group summary::after { display:none; }
+    .admin-shell.rail .admin-menu nav { padding-inline:8px; } .admin-shell.rail .nav-group[open] { padding:0; }
+  }
+  @media (max-width:900px) {
+    body { padding-bottom:calc(72px + env(safe-area-inset-bottom)); }
+    #app > header { flex-wrap:nowrap; } #app > header > .row { width:auto; flex-wrap:nowrap; margin-inline-start:auto; } .appsmenu { inset-inline:auto 0 !important; }
+    .admin-rail, .admin-menu .admin-menu-toggle { display:none; }
+    .admin-menu { border-bottom:0; } .admin-shell { min-height:0; }
+    .admin-menu.menu-open { position:fixed; inset:0; z-index:44; overflow:auto; height:100dvh; max-height:none; padding:calc(12px + env(safe-area-inset-top)) 4px calc(84px + env(safe-area-inset-bottom)); animation:admin-sheet .26s cubic-bezier(.2,.8,.2,1); }
+    .admin-menu.menu-open .admin-navigation { max-height:none; overflow:visible; }
+    .admin-menu.menu-open nav { grid-template-columns:minmax(0,1fr); }
+    .admin-menu.menu-open .nav-items { grid-template-columns:repeat(2,minmax(0,1fr)); gap:6px; }
+    .admin-menu.menu-open nav .nav-items button { min-height:52px; background:rgba(255,255,255,.07); } .admin-menu.menu-open nav .nav-items button.on { background:#ffbd00; }
+    .admin-menu.menu-open nav .nav-items button.navsub { margin:0; }
+    html.admin-menu-open { overflow:hidden; } html.admin-menu-open .admin-dock button.on { color:var(--nav-muted); background:none; }
+    .admin-dock { display:grid; grid-template-columns:repeat(auto-fit,minmax(0,1fr)); grid-auto-flow:column; grid-auto-columns:minmax(0,1fr); gap:2px; position:fixed; inset:auto 0 0; z-index:45; margin:0; padding:6px 6px calc(6px + env(safe-area-inset-bottom)); overflow:visible; background:var(--nav); border:0; box-shadow:0 -10px 26px -14px rgba(0,0,0,.5); }
+    .admin-dock button { display:grid; justify-items:center; align-content:center; gap:3px; min-width:0; min-height:56px; padding:4px 2px; border-radius:14px; color:var(--nav-muted); font-size:11px; font-weight:600; white-space:normal; line-height:1.15; text-align:center; }
+    .admin-dock button span { max-width:100%; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; } .admin-dock .admin-icon { width:23px; height:23px; color:inherit; }
+    .admin-dock svg[data-duo] path { fill:none !important; }
+    .admin-dock button.on, .admin-dock button[aria-expanded="true"] { color:#172923; background:#ffbd00; }
+    .admin-content .admin-quick .btn { min-height:58px; padding:8px 10px; } .admin-heading-icon .admin-icon { width:44px; height:44px; padding:10px; border-radius:14px; }
+  }
+  @media (max-width:430px) { .hdr-actions .apps summary span { position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%); } }
+  @keyframes admin-sheet { from { opacity:0; transform:translateY(28px); } }
 </style>
 <link rel="stylesheet" href="/assets/kinan-3d.css">
 </head>
@@ -483,10 +559,11 @@ const GROUP_ICON = {
   'Customers & Sellers': 'people', 'Settings & System': 'gear'
 };
 const SECTION_ICON = {
-  notifications:'bell', tasks:'check', exceptions:'alert', control:'sliders', mobileHome:'sliders', orders:'list', 'team-orders':'list', shipping:'truck', 'kinan-ship':'box', 'customer-warehouses':'pin', maltapost:'truck', countries:'pin',
-  'delivery-audit':'check', returns:'return', requests:'list', listings:'check', imports:'download', 'ai-tools':'sparkle',
+  users:'people', sellers:'shop', reviews:'star', team:'badge', cj:'box', platforms:'grid', reels:'play', advertising:'megaphone', partners:'handshake', ebay:'cart', kinan:'shop', tools:'wrench', libya:'flag',
+  'smart-import':'sparkle', notifications:'bell', tasks:'check', exceptions:'alert', control:'power', mobileHome:'phone', orders:'cart', 'team-orders':'cart', shipping:'truck', 'kinan-ship':'box', 'customer-warehouses':'pin', maltapost:'truck', countries:'pin',
+  'delivery-audit':'check', returns:'return', requests:'inbox', listings:'eye', imports:'download', 'ai-tools':'sparkle',
   pricing:'tag', payouts:'wallet', reports:'chart', deals:'tag', coupons:'tag', mail:'mail',
-  connections:'link', 'api-center':'link', activity:'list', backup:'download', 'system-health':'pulse', settings:'gear', warehouse:'box'
+  connections:'link', 'api-center':'key', activity:'clock', backup:'shield', 'system-health':'pulse', settings:'gear', warehouse:'box'
 };
 const ICON_PATHS = {
   home:'M3 11 12 3l9 8v9H3z M9 20v-6h6v6', truck:'M3 5h11v12H3z M14 9h4l3 4v4h-7 M7 17v2 M17 17v2',
@@ -498,15 +575,30 @@ const ICON_PATHS = {
   check:'M5 4h14v16H5z M8 12l3 3 5-6', return:'M8 5l-4 4 4 4 M4 9h12a4 4 0 0 1 0 8h-4',
   sparkle:'M12 3l2 7 7 2-7 2-2 7-2-7-7-2 7-2z', tag:'M4 4h8l8 8-8 8-8-8z M8 8h.01',
   mail:'M3 5h18v14H3z M3 7l9 7 9-7', link:'M10 8l2-2a4 4 0 0 1 6 6l-2 2m-2 2-2 2a4 4 0 0 1-6-6l2-2m1 5 6-6',
+  shop:'M4 10h16v10H4z M3 10l2-6h14l2 6 M9 20v-5h6v5', star:'M12 3.5l2.6 5.4 5.9.8-4.3 4.1 1 5.9-5.2-2.8-5.2 2.8 1-5.9-4.3-4.1 5.9-.8z', badge:'M5 3h14v18H5z M12 12a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5 M8 17c.6-1.8 2-2.7 4-2.7s3.4.9 4 2.7',
+  grid:'M4 4h6v6H4z M14 4h6v6h-6z M4 14h6v6H4z M14 14h6v6h-6z', play:'M4 4h16v16H4z M10 8.5v7l6-3.5z', megaphone:'M4 9v6h4l9 5V4L8 9z M20 10v4', handshake:'M3 7l5-2 4 3 4-3 5 2v8l-3 1-6 4-6-4-3-1z M12 8l-3 4 3 1 3-2 3 4',
+  cart:'M3 4h3l2 11h10l2-8H7 M9 20h.01 M17 20h.01', wrench:'M14 6a4 4 0 0 1 5-1l-3 3 1 2 2 1 2-3a4.5 4.5 0 0 1-6 5l-8 8-3-3 8-8a4 4 0 0 1 2-4z', flag:'M5 21V4 M5 4h13l-3 4.5 3 4.5H5', power:'M12 3v9 M7 6a8 8 0 1 0 10 0',
+  phone:'M7 2.5h10v19H7z M11 18.5h2', inbox:'M4 4h16v16H4z M4 14h5l1 2h4l1-2h5', eye:'M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12 M12 14.5a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5', key:'M15 14a5 5 0 1 0-4.6-3L4 17.5V20h3.5v-2H10v-2.5l1.5-1.5 M16 8h.01',
+  clock:'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18 M12 7v5l3.5 2', shield:'M12 3l7 3v5c0 4.4-3 8.3-7 9.5-4-1.2-7-5.1-7-9.5V6z M9 12l2 2 4-4', menu:'M4 7h16M4 12h16M4 17h16',
   pulse:'M3 12h5l3-6 3 12 2-6h5', bell:'M6 16V11a6 6 0 0 1 12 0v5l2 2H4z M10 20a2 2 0 0 0 4 0'
 };
 // Colour by meaning (see "Colour by meaning" in app-settings.css): problems red, money/rewards/alerts-to-read yellow, done green.
 // [tone, fill the shape too] — open line icons (return) only colour their outline.
-const ICON_TONE = { alert: ['red', 1], return: ['red', 0], bell: ['yellow', 1], wallet: ['yellow', 1], tag: ['yellow', 1], sparkle: ['yellow', 1], check: ['green', 1] };
+const ICON_TONE = { alert: ['red', 1], return: ['red', 0], bell: ['yellow', 1], wallet: ['yellow', 1], tag: ['yellow', 1], sparkle: ['yellow', 1], check: ['green', 1],
+  star: ['yellow', 1], key: ['yellow', 0], box: ['yellow', 1], megaphone: ['yellow', 1], inbox: ['yellow', 1], play: ['red', 1], flag: ['red', 1], power: ['red', 0],
+  truck: ['green', 1], chart: ['green', 0], shield: ['green', 1], pulse: ['green', 0], cart: ['green', 0], shop: ['green', 1], people: ['green', 1], link: ['green', 0] };
 function adminIcon(key) {
   const icon = SECTION_ICON[key] || GROUP_ICON[key] || GROUP_ICON[NAV_GROUPS.find(([, ids]) => ids.includes(key))?.[0]] || 'list';
   const [tone, duo] = ICON_TONE[icon] || [];
   return `<svg class="admin-icon"${tone ? ` data-tone="${tone}"${duo ? ' data-duo' : ''}` : ''} viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="${ICON_PATHS[icon]}"/></svg>`;
+}
+const plainIcon = (icon) => `<svg class="admin-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="${ICON_PATHS[icon]}"/></svg>`;
+/** Phones: the four sections this person uses most, one tap away at the bottom; the fifth button opens every section. */
+const DOCK = ['overview', 'orders', 'team-orders', 'platforms', 'reports', 'requests', 'users', 'mail', 'libya', 'notifications', 'settings'];
+const DOCK_LABEL = { platforms: 'Products', reports: 'Reports' }; // short names that fit under an icon
+function adminDock() {
+  return DOCK.filter(sectionLabel).slice(0, 4).map((key) => `<button type="button" data-t="${key}">${adminLabel(key, DOCK_LABEL[key] || sectionLabel(key))}</button>`).join('')
+    + `<button type="button" id="dockmenu" aria-controls="admin-navigation" aria-expanded="false">${plainIcon('menu')}<span>Sections</span></button>`;
 }
 const adminLabel = (key, label) => `${adminIcon(key)}<span>${esc(label)}</span>`;
 const ADMIN_RELATED = {
@@ -520,7 +612,7 @@ function adminNav() {
   return NAV_GROUPS.map(([name, ids]) => {
     const links = ids.filter((id) => sectionLabel(id));
     return links.length ? `<details class="nav-group" data-group="${esc(name)}"${name === activeGroup() ? ' open' : ''}><summary>${adminLabel(name, name)}</summary><div class="nav-items">${links.map((key) =>
-      `<button type="button" data-t="${key}">${adminLabel(key, sectionLabel(key))}</button>`).join('')}</div></details>` : '';
+      `<button type="button" data-t="${key}"${smartImportTabs.includes(key) ? ' class="navsub"' : ''}>${adminLabel(key, sectionLabel(key))}</button>`).join('')}</div></details>` : '';
   }).join('');
 }
 function hashSection() {
@@ -558,21 +650,22 @@ function boot(user) {
   TABS = ALL_TABS.filter(([id, , r]) => can(r) || (me?.role === 'operator' && (me.access_tabs || []).includes(id)));
   tab = hashSection() || (sectionLabel(tab) ? tab : TABS[0][0]);
   $('#app').innerHTML = `<header><a class="brand" href="/admin"><img class="brand-mark" src="/assets/logo-admin.png" width="32" height="32" alt=""><span dir="ltr">KINAN</span><small>${user.role === 'admin' ? 'Admin' : esc(user.role.charAt(0).toUpperCase() + user.role.slice(1))}</small></a>
-      <div class="row hdr-actions"><span id="ctlchip"></span><details class="apps"><summary class="btn ghost">Apps</summary><div class="appsmenu"><a href="/shop" target="_blank" rel="noopener">Kinan Shop</a><a href="/reels" target="_blank" rel="noopener">KINAN Reels</a><a href="/ship" target="_blank" rel="noopener">Kinan Ship</a>${user.role === 'operator' ? '' : '<a href="/seller" target="_blank" rel="noopener">Seller Center</a><a href="/warehouse">Warehouse</a>'}<a href="/catalogue" target="_blank" rel="noopener">Catalogue</a><a href="/admin/guide" target="_blank" rel="noopener">Team guide</a><a href="/download/admin">Install app</a></div></details>${user.role === 'admin' ? '<div class="bell" id="bell"></div>' : ''}${accountMenu(user)}</div></header>
+      <div class="row hdr-actions"><span id="ctlchip"></span><details class="apps"><summary class="btn ghost" data-plain-buttons>${plainIcon('grid')}<span>Apps</span></summary><div class="appsmenu"><a href="/shop" target="_blank" rel="noopener">Kinan Shop</a><a href="/reels" target="_blank" rel="noopener">KINAN Reels</a><a href="/ship" target="_blank" rel="noopener">Kinan Ship</a>${user.role === 'operator' ? '' : '<a href="/seller" target="_blank" rel="noopener">Seller Center</a><a href="/warehouse">Warehouse</a>'}<a href="/catalogue" target="_blank" rel="noopener">Catalogue</a><a href="/admin/guide" target="_blank" rel="noopener">Team guide</a><a href="/download/admin">Install app</a></div></details>${user.role === 'admin' ? '<div class="bell" id="bell"></div>' : ''}${accountMenu(user)}</div></header>
     <div class="admin-shell">
-      <div class="admin-menu"><button type="button" class="btn ghost admin-menu-toggle" id="menutoggle" aria-controls="admin-navigation" aria-expanded="false">Sections</button>
+      <div class="admin-menu"><button type="button" class="admin-rail" id="adminrail" aria-pressed="false" aria-label="Narrow menu" title="Narrow menu">${plainIcon('menu')}</button><button type="button" class="btn ghost admin-menu-toggle" id="menutoggle" aria-controls="admin-navigation" aria-expanded="false">Sections</button>
         <div class="admin-navigation" id="admin-navigation">
           <div class="admin-search"><input id="admin-search" type="search" aria-label="Find a section" placeholder="Find a section" autocomplete="off"><p class="muted" id="admin-no-results" role="status" hidden>No matching sections</p></div>
           <nav id="adminnav" aria-label="Admin sections">${adminNav()}</nav>
         </div>
       </div>
       <div class="admin-content">
-        <div class="admin-heading"><span class="admin-section" id="viewgroup"></span><h1 id="viewtitle" tabindex="-1"></h1></div>
+        <div class="admin-heading"><span class="admin-heading-icon" id="viewicon" aria-hidden="true"></span><div><span class="admin-section" id="viewgroup"></span><h1 id="viewtitle" tabindex="-1"></h1></div></div>
         <div class="admin-quick" id="adminquick" role="group" aria-label="Quick access">${quickSections().map((key) => `<button type="button" class="btn ghost" data-t="${key}">${adminLabel(key, sectionLabel(key))}</button>`).join('')}</div>
         <div class="admin-viewlinks" id="adminrelated" aria-label="Related sections" hidden></div>
         <main id="view" aria-labelledby="viewtitle"></main>
       </div>
     </div>
+    <nav class="admin-dock" id="admindock" aria-label="Main sections">${adminDock()}</nav>
     <dialog id="dlg"><div class="dlg" id="dlgBody"></div></dialog>`;
   adminHeaderObserver?.disconnect();
   const header = $('#app > header');
@@ -592,10 +685,26 @@ function boot(user) {
   const setMenu = (open) => {
     toggle.parentElement.classList.toggle('menu-open', open);
     toggle.setAttribute('aria-expanded', String(open));
+    $('#dockmenu').setAttribute('aria-expanded', String(open));
+    document.documentElement.classList.toggle('admin-menu-open', open);
   };
+  $('#dockmenu').onclick = () => setMenu(toggle.getAttribute('aria-expanded') === 'false');
+  // Wide screens: the menu can shrink to its group icons; the choice stays on this device.
+  const shell = $('.admin-shell'); const rail = $('#adminrail');
+  const setRail = (on, save = true) => {
+    shell.classList.toggle('rail', on); rail.setAttribute('aria-pressed', String(on));
+    if (save) try { localStorage.setItem('kinan_admin_rail', on ? '1' : '0'); } catch { /* private mode */ }
+  };
+  try { setRail(localStorage.getItem('kinan_admin_rail') === '1', false); } catch { /* private mode */ }
+  rail.onclick = () => setRail(!shell.classList.contains('rail'));
   const search = $('#admin-search');
   const groups = [...$('#adminnav').querySelectorAll('.nav-group')];
   let expandedBeforeSearch = null;
+  // One group open at a time keeps the menu short; a search opens every group with a match.
+  groups.forEach((group) => group.querySelector('summary').addEventListener('click', () => {
+    if (shell.classList.contains('rail')) { setRail(false); if (group.open) group.open = false; }
+    if (!group.open && !search.value.trim()) groups.forEach((other) => { if (other !== group) other.open = false; });
+  }));
   function filterSections() {
     const query = navText(search.value).trim().split(/\s+/).filter(Boolean);
     if (query.length && !expandedBeforeSearch) expandedBeforeSearch = groups.map((group) => group.open);
@@ -638,7 +747,7 @@ function boot(user) {
     setMenu(open);
     if (open) search.focus();
   };
-  ['#adminnav', '#adminquick', '#adminrelated'].forEach((id) => {
+  ['#adminnav', '#adminquick', '#adminrelated', '#admindock'].forEach((id) => {
     $(id).addEventListener('click', (event) => {
       const button = event.target.closest('[data-t]');
       if (!button) return;
@@ -664,6 +773,7 @@ function showNoAccess() {
   ++renderSeq;
   const v = $('#view'); if (!v) return;
   $('#viewgroup').textContent = '';
+  $('#viewicon').innerHTML = '';
   $('#adminquick').hidden = true;
   $('#adminrelated').hidden = true;
   $('#viewtitle').textContent = KinanLang.t('No access');
@@ -776,8 +886,9 @@ function openSection(section, businessTab, updateUrl = true) {
   if (businessTab) KB.sub = businessTab;
   tab = section;
   if (updateUrl && hashSection() !== section) history.pushState(null, '', '#section/' + section);
+  window.KinanMotion?.enter();
   render();
-  $('#viewtitle').focus();
+  $('#viewtitle').focus({ preventScroll: true });
   window.scrollTo(0, 0);
 }
 
@@ -789,17 +900,18 @@ async function render() {
   stopImportMonitor();
   clearInterval(window.__live);
   $('#viewtitle').textContent = sectionLabel(tab) || 'Overview';
+  $('#viewicon').innerHTML = adminIcon(tab);
   const groupName = activeGroup();
   $('#viewgroup').textContent = groupName === sectionLabel(tab) ? '' : KinanLang.t(groupName);
   const quick = $('#adminquick');
   quick.hidden = tab !== 'overview' || !quick.childElementCount;
-  $('#app').querySelectorAll('#adminnav [data-t], #adminquick [data-t]').forEach((button) => {
+  $('#app').querySelectorAll('#adminnav [data-t], #adminquick [data-t], #admindock [data-t]').forEach((button) => {
     const active = button.dataset.t === tab;
     button.classList.toggle('on', active);
     if (active) {
       button.setAttribute('aria-current', 'page');
       const group = button.closest('details');
-      if (group) group.open = true;
+      if (group && !group.open) { group.parentElement.querySelectorAll('details[open]').forEach((other) => { other.open = false; }); group.open = true; }
     }
     else button.removeAttribute('aria-current');
   });
@@ -1544,10 +1656,12 @@ const VIEWS = {
         <div class="bars">${d.daily.map((x) => `<div title="${esc(x.date)}: ${fmt(x.revenue, c)}"><i style="height:${(x.revenue / max) * 100}%"></i><small>${esc(x.date.slice(3))}</small></div>`).join('')}</div>
         <h2>Daily revenue (14 days)</h2></section>
       <div class="kpis">
-        <div class="kpi"><span>Platform commission</span><b>${fmt(k.commission_total, c)}</b></div>
-        <div class="kpi"><span>Payable to sellers</span><b>${fmt(k.payable_to_sellers, c)}</b></div>
-        <div class="kpi"><span>Active sellers</span><b>${fmt(k.active_sellers)}</b></div>
-        <div class="kpi"><span>Live products</span><b>${fmt(k.listings)}</b></div>
+        <div class="kpi"><span>${adminIcon('reports')} <span>Revenue (30 days)</span></span><b>${fmt(k.revenue_30d, c)}</b></div>
+
+        <div class="kpi"><span>${adminIcon('payouts')} <span>Platform commission</span></span><b>${fmt(k.commission_total, c)}</b></div>
+        <div class="kpi"><span>${adminIcon('payouts')} <span>Payable to sellers</span></span><b>${fmt(k.payable_to_sellers, c)}</b></div>
+        <div class="kpi"><span>${adminIcon('sellers')} <span>Active sellers</span></span><b>${fmt(k.active_sellers)}</b></div>
+        <div class="kpi"><span>${adminIcon('cj')} <span>Live products</span></span><b>${fmt(k.listings)}</b></div>
         </div>
       </div>
       <div>

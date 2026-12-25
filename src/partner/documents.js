@@ -5,8 +5,6 @@
  * decision on the invoicing entity, VAT registration and numbering, so live requests answer 503 until then.
  * Only the packing slip shows the recipient (it travels with the parcel); the other documents show city and country. */
 'use strict';
-const fs = require('fs');
-const path = require('path');
 const pg = require('./pg');
 const orders = require('./orders');
 const catalog = require('./catalog');
@@ -14,7 +12,6 @@ const { PartnerError } = catalog;
 const { open } = orders.internal;
 
 const INK = '#172923'; const MUTED = '#55655e'; const JADE = '#036747'; const LINE = '#e3e9e4'; const SOFT = '#e8f3ec';
-let LOGO = null;
 const eur = (minor) => `€${(Number(minor) / 100).toLocaleString('en-GB', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
 const day = (d) => new Date(d).toISOString().slice(0, 10);
 
@@ -52,18 +49,15 @@ async function render(ctx, orderId, documentId) {
   const ship = open(o.env, o.ship_to);
   const doc = new PDF({ title: `KINAN ${kind.toLowerCase()} ${o.id}`, author: 'KINAN' });
   const L = 48; const R = doc.w - 48; let y;
-  if (!LOGO) LOGO = fs.readFileSync(path.join(__dirname, '..', '..', 'public', 'assets', 'logo-main.jpg'));
   const header = () => {
     doc.rect(0, 0, doc.w, 22, { fill: '#fff4e0' });
     doc.text('SANDBOX — NOT A TAX DOCUMENT · test data only', doc.w / 2, 15, { size: 8.5, bold: true, color: '#9a6400', align: 'center' });
-    doc.image(LOGO, L, 40, 46, 46);
-    doc.text('KINAN', L + 56, 72, { size: 24, bold: true, color: INK });
-    doc.text(kind, R, 70, { size: 17, bold: true, color: INK, align: 'right' });
+    require('../pdfBrand').letterhead(doc, 'shop', { name: 'KINAN Partners', title: kind, margin: L, top: 22 });
     const meta = [['Order', o.id], ['Your reference', o.external_order_ref], ['Date', day(ret ? ret.updated_at : documentId === 'credit_cancellation' ? cancel.decided_at : o.created_at)], ...(ret ? [['RMA', ret.rma_number]] : [])];
-    meta.forEach(([k, v], i) => { doc.text(k, R - 230, 104 + i * 14, { size: 9, color: MUTED }); doc.text(String(v), R, 104 + i * 14, { size: 9, bold: true, align: 'right' }); });
-    doc.text('KINAN B2B · partners@kinan.shop · kinan.shop', L, 104, { size: 8.5, color: MUTED });
-    let yy = 117; for (const t of require('../config').companyLines()) for (const ln of doc.wrap(t, 240, 8)) { doc.text(ln, L, yy, { size: 8, color: MUTED }); yy += 11; }
-    return Math.max(104 + meta.length * 14 + 18, yy + 12);
+    meta.forEach(([k, v], i) => { doc.text(k, R - 230, 128 + i * 14, { size: 9, color: MUTED }); doc.text(String(v), R, 128 + i * 14, { size: 9, bold: true, align: 'right' }); });
+    doc.text('KINAN B2B · partners@kinan.shop · kinan.shop', L, 128, { size: 8.5, color: MUTED });
+    let yy = 141; for (const t of require('../config').companyLines()) for (const ln of doc.wrap(t, 240, 8)) { doc.text(ln, L, yy, { size: 8, color: MUTED }); yy += 11; }
+    return Math.max(128 + meta.length * 14 + 18, yy + 12);
   };
   y = header();
   doc.text(documentId === 'packing_slip' ? 'SHIP TO' : 'DELIVERY TO', L, y, { size: 9, bold: true, color: JADE }); y += 15;

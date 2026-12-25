@@ -10,7 +10,7 @@ class AppLocalizationsEn extends AppLocalizations {
   AppLocalizationsEn([String locale = 'en']) : super(locale);
 
   @override
-  String get appTitle => 'KINAN';
+  String get appTitle => 'Kinan Shop';
 
   @override
   String get homeGuestGreeting => 'Browse freely — no account needed.';

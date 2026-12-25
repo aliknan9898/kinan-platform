@@ -82,8 +82,8 @@ const K = (() => {
   const brand = (sub) => {
     const seller = sub === 'Seller Center' || sub === 'Seller';
     const href = seller ? '/seller' : sub === 'Admin' ? '/admin' : sub === 'Warehouse' ? '/warehouse' : '/';
-    const name = sub === 'Shop' ? '<span class="brand-name" dir="ltr">KINAN<span class="brand-tld">.shop</span></span>' : '<span class="brand-name" dir="ltr">KINAN</span>';
-    return `<a class="brand" href="${href}" aria-label="KINAN${sub ? ` ${esc(sub)}` : ''}">${logoImg(seller)}${name}${sub && sub !== 'Shop' ? `<small>${esc(sub)}</small>` : ''}</a>`;
+    const name = sub === 'Shop' ? '<span class="brand-name" dir="ltr">Kinan <span class="brand-tld">Shop</span></span>' : '<span class="brand-name" dir="ltr">KINAN</span>';
+    return `<a class="brand" href="${href}" aria-label="${sub === 'Shop' ? 'Kinan Shop' : `KINAN${sub ? ` ${esc(sub)}` : ''}`}">${logoImg(seller)}${name}${sub && sub !== 'Shop' ? `<small>${esc(sub)}</small>` : ''}</a>`;
   };
 
   const ORDER_STATUS = {
@@ -422,8 +422,8 @@ const K = (() => {
       '.jrny-bad{color:var(--bad,#dc2626);font-weight:600;font-size:13px}.jrny-ev{list-style:none;margin:6px 0 0;padding:0 0 0 12px;border-inline-start:2px solid color-mix(in srgb,var(--jade,#036747) 25%,transparent);display:grid;gap:8px;font-size:13px}.jrny-ev small{color:var(--muted,#6b7280);display:block}';
     document.head.appendChild(st);
   }
-  // The four stages every customer sees (design tokens tracking.marketplaceStages, never renamed or re-ordered; the
-  // Shop app uses the same rules in marketplace_stage.dart). Only the display is grouped: the order keeps its own
+  // The four stages every customer sees (design tokens tracking.marketplaceStages, never renamed or
+  // re-ordered; not shown on phones and in the apps). Only the display is grouped: the order keeps its own
   // detailed statuses. A stage is reached when the order's status is at or past it, or when its timeline already holds
   // one of its steps. Unpaid, cancelled and refunded orders reach none.
   var STAGES = [
@@ -446,13 +446,12 @@ const K = (() => {
     var st = document.createElement('style'); st.id = 'stg-css';
     st.textContent = '.kn-sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}' +
       '.stg{list-style:none;margin:4px 0 0;padding:0;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px}' +
-      '.stg li{position:relative;display:grid;gap:6px;justify-items:center;text-align:center;font-size:12px;line-height:1.25;color:var(--muted)}' +
+      '.stg li{position:relative;display:grid;align-content:start;gap:6px;justify-items:center;text-align:center;font-size:12px;line-height:1.25;color:var(--muted)}' +
       '.stg li:not(:first-child):before{content:"";position:absolute;top:11px;inset-inline-end:50%;width:100%;height:2px;background:var(--line-strong)}' +
       '.stg i{width:24px;height:24px;border-radius:50%;border:2px solid var(--line-strong);background:var(--surface);z-index:1;display:grid;place-items:center;font-style:normal;font-size:13px;font-weight:700}' +
       '.stg .on{color:var(--ink)}.stg .on i{background:var(--jade);border-color:var(--jade);color:#fff}.stg li.on:not(:first-child):before{background:var(--jade)}' +
-      '.stg .now span{font-weight:700}.stg small{color:var(--muted);font-variant-numeric:tabular-nums;direction:ltr;unicode-bidi:isolate}' +
-      '@media(max-width:520px){.stg{grid-template-columns:1fr;gap:0}.stg li{grid-template-columns:24px 1fr auto;justify-items:start;text-align:start;align-items:center;gap:10px;min-height:40px}' +
-      '.stg li:not(:first-child):before{top:-50%;inset-inline-end:auto;inset-inline-start:11px;width:2px;height:100%}}';
+      '.stg .now span{font-weight:700}.stg small{color:var(--muted);font-variant-numeric:tabular-nums;direction:ltr;unicode-bidi:isolate}';
+    st.textContent += '@media(max-width:720px){.stg{display:none}}'; // no stages on phones (owner, 25 Dec 2026): the status name and the parcel card stay
     document.head.appendChild(st);
   }
   /** The four-stage order timeline (icon + text, never colour alone). Empty for orders that are not paid. */
