@@ -61,7 +61,15 @@
 
   // ---------- results ----------
   /** Old offers must not stay on screen next to changed shipment details. */
-  function reset(message = 'Fill in the shipment to see prices and delivery times.') {
+  const START = 'Fill in the shipment to see prices and delivery times.';
+  /** The place of the offers before there are any: how to get them, or that no carrier takes this shipment. */
+  function idle(kind) {
+    const el = $('#idle'); el.hidden = !kind; el.className = `panel ${kind}`;
+    el.innerHTML = !kind ? '' : kind === 'start' ? KinanUI.renderEmpty({ art: 'scale', title: 'Prices appear here', desc: START })
+      : KinanUI.renderEmpty({ art: 'search', title: 'No offers for this shipment', desc: 'No carrier offers this shipment right now. Try smaller or lighter parcels.' });
+  }
+  function reset(message = START) {
+    idle(message === START ? 'start' : '');
     run += 1; result = null; chosen = null;
     $('#status').textContent = message;
     $('#offers').textContent = ''; $('#sort').hidden = true; $('#customs').hidden = true; $('#estimated').hidden = true;
@@ -113,11 +121,20 @@
   const SAVED = 'kinan_ship_bookings';
   const saved = () => { try { return JSON.parse(localStorage.getItem(SAVED) || '{}'); } catch { return {}; } };
   const remember = (ref, token) => { try { localStorage.setItem(SAVED, JSON.stringify({ ...saved(), [ref]: token })); } catch { /* private mode */ } };
+  /** "My bookings": the places and the carrier of each booking, kept beside its link on this device only (no names or addresses). */
+  const TRIPS = 'kinan_ship_trips';
+  const trips = () => { try { return JSON.parse(localStorage.getItem(TRIPS) || '{}'); } catch { return {}; } };
+  const rememberTrip = (b) => { try { localStorage.setItem(TRIPS, JSON.stringify({ ...trips(), [b.ref]: { from: b.from.city, to: b.to.city, carrier: b.carrier } })); } catch { /* private mode */ } };
+  function drawMine() {
+    const refs = Object.keys(saved()).reverse(); const known = trips();
+    $('#mine').hidden = !refs.length; $('#minelink').hidden = !refs.length;
+    $('#mineList').innerHTML = refs.map((ref) => { const x = known[ref]; return `<li><a href="/ship?booking=${encodeURIComponent(ref)}"><span><b dir="ltr" data-no-tr>${esc(ref)}</b>${x ? `<small data-no-tr>${esc(x.from)} → ${esc(x.to)}</small><small>${esc(x.carrier)}</small>` : ''}</span><span class="openit">Open</span></a></li>`; }).join('');
+  }
   function showBooking() {
     const o = result && result.options.find((x) => x.id === chosen);
     booking.hidden = !o;
     if (!o) return;
-    $('#bookingOffer').innerHTML = `<span>${esc(o.carrier)} · ${esc(o.service)}</span> · <span dir="ltr" data-no-tr>${esc(money(o.price_minor, result.currency))}</span> · <span>${days(o)}</span>`;
+    $('#bookingOffer').innerHTML = `<span>${esc(o.carrier)}</span> · <span>${esc(o.service)}</span> · <span dir="ltr" data-no-tr>${esc(money(o.price_minor, result.currency))}</span> · <span>${days(o)}</span>`;
     $('#customsForm').hidden = !o.customs_form; $('#dutiesCheck').hidden = !o.dap; booking.elements.accept_duties.checked = false;
     for (const k of ['from', 'to']) {
       const pc = form.elements[`${k}.postal_code`].value.trim(); const input = booking.elements[`${k === 'from' ? 'sender' : 'receiver'}.postal_code`];
@@ -157,7 +174,8 @@
   };
 
   // ---------- booking status ----------
-  const STEPS = [['pending_payment', 'Payment'], ['paid', 'Paid'], ['booked', 'Carrier booked'], ['delivered', 'Delivered']];
+  /** The status during which each step is under way. */
+  const STEPS = [['pending_payment', 'Payment'], ['paid', 'Carrier booking'], ['booked', 'Delivery']];
   /** Everything about the booking as text to copy: one button per value and one for all of it. */
   const copyBtn = (text, label = 'Copy') => `<button type="button" class="btn ghost sm" data-copy="${esc(text)}">${label}</button>`;
   const address = (p) => [p.name, p.line1, p.line2, [p.postal_code, p.city].filter(Boolean).join(' '), p.country, p.phone, p.email].filter(Boolean).join('\n');
@@ -175,36 +193,42 @@
     try { await navigator.clipboard.writeText(c.dataset.copy); c.textContent = KinanLang.t('Copied'); } catch { c.textContent = KinanLang.t('Could not copy'); }
     setTimeout(() => { c.textContent = label; }, 1500);
   });
+  /** The object beside the title says where the booking stands; a cancelled booking has none. */
+  const STATUS_ART = { pending_payment: 'pay', paid: 'waiting', booked: 'booked', delivered: 'door' };
   function drawStatus(b, ref, token) {
-    const at = STEPS.findIndex(([s]) => s === b.status);
-    const tracking = b.tracking ? `<p><b>${esc(b.tracking.carrier)}</b> <span dir="ltr" data-no-tr>${b.tracking.numbers.map(esc).join(', ')}</span> <a class="btn ghost sm" href="${esc(b.tracking.url)}" target="_blank" rel="noopener noreferrer">Follow the parcel</a></p>` : '';
-    $('#statusBody').innerHTML = `
-      <p class="small"><span>Reference</span> <b dir="ltr" data-no-tr>${esc(b.ref)}</b></p>
-      <p><span class="pill${['paid', 'booked', 'delivered'].includes(b.status) ? ' ok' : ''}">${esc(b.status_label)}</span></p>
-      ${at >= 0 ? `<ol class="steps">${STEPS.map(([s, label], i) => `<li class="${i <= at ? 'done' : ''}">${label}</li>`).join('')}</ol>` : ''}
-      <p><b>${esc(b.carrier)}</b> · <span>${esc(b.service)}</span> · <span>${days(b)}</span></p>
-      <p class="small"><span data-no-tr>${esc(b.from.city)} → ${esc(b.to.city)}</span></p>
-      <p class="small"><span>Shipping</span> <span dir="ltr" data-no-tr>${esc(money(b.shipping_minor, b.currency))}</span> · <span>Duties and taxes</span> ${b.dap ? '<span>Not included</span>' : `<span dir="ltr" data-no-tr>${esc(money(b.duties_taxes_minor, b.currency))}</span>`} · <b><span>Total</span> <span dir="ltr" data-no-tr>${esc(money(b.price_minor, b.currency))}</span></b></p>
-      <p class="${b.dap ? 'warn' : 'muted'} small">${b.dap ? 'The price does not include import duty and tax: the receiver may have to pay them, and a customs fee, on delivery.' : b.dropoff ? 'Hand the parcel in at the post office. The receiver pays nothing on delivery.' : 'Door to door, delivered duty paid (DDP): the receiver pays nothing on delivery.'}</p>
-      ${details(b)}
-      ${tracking}
-      ${b.track && b.track.events.length ? `<ol class="track" aria-label="Shipment updates">${b.track.events.map((e) => `<li><time dir="ltr" data-no-tr>${esc(new Date(e.at).toLocaleString(KinanLang.lang === 'ar' ? 'ar' : 'en-GB', { dateStyle: 'medium', timeStyle: 'short' }))}</time> <span data-no-tr>${esc(e.text)}</span>${e.place ? ` <span class="muted" data-no-tr>· ${esc(e.place)}</span>` : ''}</li>`).join('')}</ol>` : ''}
-      ${b.invoice_available ? `<p><a class="btn ghost" href="/api/ship/bookings/${encodeURIComponent(ref)}/invoice?t=${encodeURIComponent(token)}&lang=${KinanLang.lang === 'ar' ? 'ar' : 'en'}" download>Download the invoice (PDF)</a></p>` : ''}
+    if (token) rememberTrip(b);
+    // Finished steps are ticked and the one under way is gold; a cancelled booking (-1) shows no steps
+    const next = b.status === 'delivered' ? STEPS.length : STEPS.findIndex(([s]) => s === b.status);
+    const link = (what, extra = '') => `/api/ship/bookings/${encodeURIComponent(ref)}/${what}?t=${encodeURIComponent(token)}${extra}`;
+    $('#statusBody').innerHTML = `${KinanUI.renderBand({ title: 'Your booking', desc: `${b.from.city} → ${b.to.city}`, art: STATUS_ART[b.status], metaHtml: `<span class="kn-tag">${esc(b.status_label)}</span><span class="kn-tag" dir="ltr" data-no-tr>${esc(b.ref)}</span>` })}
+      <div class="bookgrid"><div class="panel">
+      ${next >= 0 ? `<ol class="steps">${STEPS.map(([, label], i) => `<li class="${i < next ? 'done' : i === next ? 'current' : ''}"${i === next ? ' aria-current="step"' : ''}>${label}</li>`).join('')}</ol>` : ''}
+      ${b.pay_url ? `<p><a class="btn block k3-gold" href="${esc(b.pay_url)}">Pay now</a></p>` : ''}
+      ${b.demo_payment ? '<p><button type="button" class="btn block k3-gold" id="demoPay">Pay (test, no money)</button></p><p class="muted small">Card payments are not switched on here, so this test payment is used.</p>' : ''}
+      ${b.status === 'paid' ? '<p>We are booking the carrier. You will get the label and the collection day by email.</p>' : ''}
+      ${b.label_available ? `<p><a class="btn block" href="${link('label')}" target="_blank" rel="noopener">Print the label</a></p><p class="muted small">${b.dropoff ? 'Stick the label on the parcel and hand it in at the post office.' : 'Stick the label on the parcel before the carrier comes.'}</p>` : ''}
       ${b.pickup ? `<p class="small"><span>The carrier will collect the parcel from your address. Collection number:</span> <b dir="ltr" data-no-tr>${esc(b.pickup.confirmation)}</b></p>` : ''}
-      ${b.label_available ? `<p><a class="btn" href="/api/ship/bookings/${encodeURIComponent(ref)}/label?t=${encodeURIComponent(token)}" target="_blank" rel="noopener">Print the label</a></p><p class="muted small">${b.dropoff ? 'Stick the label on the parcel and hand it in at the post office.' : 'Stick the label on the parcel before the carrier comes.'}</p>` : ''}
-      ${b.status === 'paid' ? '<p class="small">We are booking the carrier. You will get the label and the collection day by email.</p>' : ''}
-      ${b.pay_url ? `<p><a class="btn" href="${esc(b.pay_url)}">Pay now</a></p>` : ''}
-      ${b.demo_payment ? '<p><button type="button" class="btn" id="demoPay">Pay (test, no money)</button></p><p class="muted small">Card payments are not switched on here, so this test payment is used.</p>' : ''}
-      ${b.demo ? '<p class="warn small">Preview: the carriers and prices are examples, not real offers.</p>' : ''}`;
+      <p class="bookcarrier"><b>${esc(b.carrier)}</b> · <span>${esc(b.service)}</span> · <span>${days(b)}</span></p>
+      ${b.tracking ? `<p class="row"><b>${esc(b.tracking.carrier)}</b> <span dir="ltr" data-no-tr>${b.tracking.numbers.map(esc).join(', ')}</span> <a class="btn ghost sm" href="${esc(b.tracking.url)}" target="_blank" rel="noopener noreferrer">Follow the parcel</a></p>` : ''}
+      ${b.track && b.track.events.length ? `<ol class="track" aria-label="Shipment updates">${b.track.events.map((e) => `<li><time data-no-tr>${esc(new Date(e.at).toLocaleString(KinanLang.lang === 'ar' ? 'ar-u-nu-latn' : 'en-GB', { dateStyle: 'medium', timeStyle: 'short' }))}</time> <span data-no-tr>${esc(e.text)}</span>${e.place ? ` <span class="muted" data-no-tr>· ${esc(e.place)}</span>` : ''}</li>`).join('')}</ol>` : ''}
+      <dl class="booksum"><dt>Shipping</dt><dd dir="ltr" data-no-tr>${esc(money(b.shipping_minor, b.currency))}</dd><dt>Duties and taxes</dt>${b.dap ? '<dd>Not included</dd>' : `<dd dir="ltr" data-no-tr>${esc(money(b.duties_taxes_minor, b.currency))}</dd>`}<dt>Total</dt><dd dir="ltr" data-no-tr>${esc(money(b.price_minor, b.currency))}</dd></dl>
+      <p class="${b.dap ? 'warn' : 'muted'} small">${b.dap ? 'The price does not include import duty and tax: the receiver may have to pay them, and a customs fee, on delivery.' : b.dropoff ? 'Hand the parcel in at the post office. The receiver pays nothing on delivery.' : 'Door to door, delivered duty paid (DDP): the receiver pays nothing on delivery.'}</p>
+      ${b.invoice_available ? `<p><a class="btn ghost" href="${link('invoice', `&lang=${KinanLang.lang === 'ar' ? 'ar' : 'en'}`)}" download>Download the invoice (PDF)</a></p>` : ''}
+      ${b.demo ? '<p class="warn small">Preview: the carriers and prices are examples, not real offers.</p>' : ''}</div>
+      ${b.parcels ? `<div class="panel">${details(b)}</div>` : ''}</div>`;
     const dp = $('#demoPay');
-    if (dp) dp.onclick = async () => { dp.disabled = true; try { drawStatus(await api(`/api/ship/bookings/${encodeURIComponent(ref)}/demo-pay`, { t: token }), ref, token); } catch (err) { dp.disabled = false; $('#statusBody').insertAdjacentHTML('beforeend', `<p class="error">${esc(err.message)}</p>`); } };
+    if (dp) dp.onclick = async () => { dp.disabled = true; try { drawStatus(await api(`/api/ship/bookings/${encodeURIComponent(ref)}/demo-pay`, { t: token }), ref, token); } catch (err) { dp.disabled = false; dp.closest('.panel').querySelector('.error')?.remove(); dp.closest('p').insertAdjacentHTML('afterend', `<p class="error" role="alert">${esc(err.message)}</p>`); } };
   }
   async function openStatus(ref, token, first) {
-    form.hidden = true; $('#results').hidden = true; $('#bookingView').hidden = false;
+    form.hidden = true; $('#results').hidden = true; $('#bookingView').hidden = false; $('.shiphead').hidden = true; $('#mine').hidden = true; $('#layout').classList.add('viewing');
     if (first) drawStatus(first, ref, token);
     try { drawStatus(await api(`/api/ship/bookings/${encodeURIComponent(ref)}?t=${encodeURIComponent(token)}`), ref, token); }
-    catch (err) { if (!first) $('#statusBody').innerHTML = `<p class="error">${esc(err.message === 'Failed to fetch' ? 'No connection. Check the internet and try again.' : err.message)}</p>`; }
-    $('#statusTitle').focus({ preventScroll: true });
+    catch (err) {
+      const offline = err.message === 'Failed to fetch';
+      if (!first) $('#statusBody').innerHTML = `<div class="panel">${KinanUI.renderEmpty({ art: offline ? 'offline' : 'search', role: 'alert', title: offline ? 'No connection. Check the internet and try again.' : err.message, actionsHtml: offline ? '<button type="button" class="btn" id="again">Try again</button>' : '' })}</div>`;
+      if ($('#again')) $('#again').onclick = () => openStatus(ref, token);
+    }
+    const title = $('#statusBody h1, #statusBody h2'); title.tabIndex = -1; title.focus({ preventScroll: true });
   }
 
   // ---------- events ----------
@@ -245,8 +269,8 @@
       showErrors({}); $('#formError').textContent = '';
       result = out; sort = 'price';
       const n = out.options.length;
-      $('#status').textContent = !n ? 'No carrier offers this shipment right now. Try smaller or lighter parcels.'
-        : `${n === 1 ? '1 offer' : `${n} offers`} · charged weight ${out.chargeable_kg} kg`;
+      $('#status').textContent = !n ? '' : `${n === 1 ? '1 offer' : `${n} offers`} · charged weight ${out.chargeable_kg} kg`;
+      idle(n ? '' : 'none');
       $('#sort').hidden = n < 2; $('#customs').hidden = !n;
       $('#customs').textContent = out.options.some((o) => o.dap) ? 'Each offer says whether import duty and tax are included, and whether the parcel is collected or you hand it in.' : out.door_to_door ? CUSTOMS : 'Every offer is delivered duty paid (DDP): the receiver pays nothing on delivery. Each offer says whether the parcel is collected or you hand it in.';
       $('#estimated').hidden = !out.options.some((o) => o.duties_estimated);
@@ -267,13 +291,13 @@
     if (ref) {
       if (fromLink) { remember(ref, fromLink); history.replaceState(null, '', `/ship?booking=${encodeURIComponent(ref)}`); } // keep the secret out of history
       const token = fromLink || saved()[ref];
-      if (token) openStatus(ref, token);
-    }
+      if (token) openStatus(ref, token); else drawMine();
+    } else drawMine();
   }
   if (K.inApp || K.isStandalone()) $('#getapp').hidden = true; // already installed
   K.offerInstall({ name: 'Kinan Ship', icon: '/assets/icon-ship-192.png' });
   K.registerSW();
-  addParcel();
+  addParcel(); idle('start');
   api('/api/ship/config').then((c) => {
     $('#demo').hidden = !c.demo;
     maxParcels = c.limits.parcels; number();

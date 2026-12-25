@@ -17,6 +17,7 @@ function load() {
     K: { stages: (st) => (st === 'cancelled' ? '' : '<ol class="stg"></ol>'),
       stageStates: (st) => ['a', 'b'].map((k, i) => ({ en: k, ar: k, reached: true, current: i === 1, at: st === 'delivered' ? Date.UTC(2026, 10, 28, 12) : null })) },
     KinanLang: { t: (x) => x, lang: 'en' },
+    KinanUI: require('../public/assets/ui.js'),
     document: { addEventListener: () => {} },
     console, Date
   });
@@ -62,4 +63,11 @@ test('a delivered order shows its delivery date, also on phones where the stages
   const done = orderHero({ id: 'ord_5', status: 'delivered', timeline: [] });
   assert.match(done, /class="ordhero-eta">[^<]*<b>Sat,? 28 Nov<\/b>/);
   assert.doesNotMatch(done, /ordbar/);
+});
+
+test('order stages: red is kept for problems, the current stage is gold with its own icon', () => {
+  const pub = (f) => require('fs').readFileSync(require('path').join(__dirname, '..', 'public', 'assets', f), 'utf8');
+  assert.doesNotMatch(pub('shop.css'), /(?:\.stg|\.ordbar-segs)[^{}]*\{[^}]*(?:danger|--bad)/);
+  assert.match(pub('common.js'), /\.stg \.now\.go i\{background:#ffbd00;color:#172923/);
+  for (const stage of ['paid', 'preparing', 'shipped', 'delivered']) assert.match(pub('common.js'), new RegExp(`${stage}: '<svg viewBox`));
 });

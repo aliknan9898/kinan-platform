@@ -1,6 +1,7 @@
 // Copyright (c) 2026 Ali Almadhoun Mohammed Kinan. All rights reserved.
 // Proprietary and confidential. See LICENSE.
 
+import 'package:kinan_core/core/ui/kinan_actions.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:kinan_core/core/theme/app_colors.dart';
 import 'package:kinan_core/core/theme/app_theme.dart';
@@ -17,7 +18,8 @@ import '../seller_auth_module.dart';
 
 /// A centred card with the brand and a sign-out link: the screens a seller must pass before the Seller Center.
 class _GateCard extends ConsumerWidget {
-  const _GateCard({required this.children});
+  const _GateCard({required this.art, required this.children});
+  final KArt art;
   final List<Widget> children;
 
   @override
@@ -42,11 +44,13 @@ class _GateCard extends ConsumerWidget {
                         TextButton(
                           key: const Key('gate.signout'),
                           onPressed: () => ref.read(sellerAccountProvider.notifier).signOut(),
-                          child: Text(t.signOut),
+                          child: KActionLabel(t.signOut),
                         ),
                       ],
                     ),
-                    const SizedBox(height: AppSpacing.lg),
+                    const SizedBox(height: AppSpacing.md),
+                    Center(child: KObject(art)),
+                    const SizedBox(height: AppSpacing.md),
                     ...children,
                   ],
                 ),
@@ -112,6 +116,7 @@ class _NewPasswordScreenState extends ConsumerState<NewPasswordScreen> {
       ),
     );
     return _GateCard(
+      art: KArt.security,
       children: [
         Text(t.npTitle, style: type.h2),
         const SizedBox(height: AppSpacing.sm),
@@ -165,6 +170,7 @@ class _TermsScreenState extends ConsumerState<TermsScreen> {
     final type = KinanType.of(context);
     final open = ref.read(openSitePageProvider);
     return _GateCard(
+      art: KArt.neworder,
       children: [
         Text(t.termsTitle, style: type.h2),
         const SizedBox(height: AppSpacing.sm),
@@ -173,8 +179,8 @@ class _TermsScreenState extends ConsumerState<TermsScreen> {
         Wrap(
           spacing: AppSpacing.sm,
           children: [
-            TextButton(onPressed: () => open('/seller-terms'), child: Text(t.termsRead)),
-            TextButton(onPressed: () => open('/privacy'), child: Text(t.privacyRead)),
+            TextButton(onPressed: () => open('/seller-terms'), child: KActionLabel(t.termsRead)),
+            TextButton(onPressed: () => open('/privacy'), child: KActionLabel(t.privacyRead)),
           ],
         ),
         // Own transparent Material: the tile's ink shows above the card's background.
@@ -209,6 +215,7 @@ class VerificationScreen extends ConsumerWidget {
     final k = context.k;
     final submitted = shop.verificationState == 'submitted';
     return _GateCard(
+      art: submitted ? KArt.waiting : KArt.identity,
       children: [
         Text(submitted ? t.verifyReviewTitle : t.verifyTitle, key: const Key('verify.title'), style: type.h2),
         const SizedBox(height: AppSpacing.sm),

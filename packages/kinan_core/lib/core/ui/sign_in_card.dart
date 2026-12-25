@@ -48,7 +48,7 @@ class SolidLogo extends StatelessWidget {
   }
 }
 
-/// The sign-in card (pictures: scripts/launch-scenes): the app's 3D stage with its logo standing on it, a gold edge, and the form underneath.
+/// The sign-in card (pictures: scripts/launch-scenes/art.py): the app's 3D stage with its logo standing on it, a gold edge, and the form underneath.
 ///
 /// The picture steps aside when there is little height (small phones, the keyboard is open), so the form stays in view.
 class SignInCard extends StatefulWidget {
@@ -101,7 +101,7 @@ class _SignInStage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => SizedBox(
-    height: 200,
+    height: 212,
     child: CustomPaint(
       foregroundPainter: const _GoldEdge(),
       child: ClipPath(
@@ -112,7 +112,7 @@ class _SignInStage extends StatelessWidget {
             Image.asset(
               'assets/images/launch-signin.webp',
               fit: BoxFit.cover,
-              alignment: const Alignment(0, .24),
+              alignment: const Alignment(0, .1),
               excludeFromSemantics: true,
             ),
             Align(

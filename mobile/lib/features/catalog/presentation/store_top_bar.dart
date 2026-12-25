@@ -5,6 +5,7 @@ import 'photo_screen.dart';
 
 import 'dart:async';
 
+import 'package:kinan_core/core/ui/kinan_actions.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:url_launcher/url_launcher.dart';
@@ -223,7 +224,7 @@ class _StoreSearchFieldState extends ConsumerState<StoreSearchField> {
               IconButton(
                 key: const Key('search.photo'),
                 tooltip: t.photoSearch,
-                onPressed: () => pickSearchImage(context),
+                onPressed: () => pickSearchImage(context, ref),
                 icon: Icon(Icons.photo_camera_outlined, color: k.muted),
               ),
               if (_text.text.isNotEmpty)
@@ -281,7 +282,7 @@ class _StoreSearchFieldState extends ConsumerState<StoreSearchField> {
                       _text.text = term;
                       _go();
                     },
-                    child: Text(term),
+                    child: KActionLabel(term, look: const KActionLook('search', KActionTone.blue)),
                   ),
               ],
             ),
@@ -302,7 +303,7 @@ class _StoreSearchFieldState extends ConsumerState<StoreSearchField> {
                           _focus.unfocus();
                           Navigator.push(context, CatalogRoutes.shop(shop.id));
                         },
-                        child: Text(shop.name),
+                        child: KActionLabel(shop.name, look: const KActionLook('shop', KActionTone.green)),
                       ),
                   ],
                 ),

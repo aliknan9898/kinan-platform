@@ -34,7 +34,7 @@ const esc = (v) => String(v ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '
  * `highlight` = { label, value } shows a boxed code (e.g. a discount code). `copy` = { text, url } adds a button to a page that copies it (an email cannot). With `copy` or `card: true` it is a code to use, in its own card above the message. `app` (a key of BRANDS) picks the logo, its label and the colours.
  */
 /** Each platform's approved logo (design/tokens: logoMapping). The partner API has no logo of its own: like its pages, it uses the main one. */
-const GREEN = { accent: '#036747', soft: '#e8f3ec' };
+const GREEN = { accent: '#016744', soft: '#e8f3ec' };
 const BRANDS = {
   shop: { icon: 'icon-192.png', en: 'Shop', ar: 'المتجر', ...GREEN },
   seller: { icon: 'icon-seller-192.png', en: 'Seller Center', ar: 'مركز البائعين', accent: '#48278C', soft: '#f1ecfa' },

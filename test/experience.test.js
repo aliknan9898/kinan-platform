@@ -35,9 +35,9 @@ test('each app has its own 3D scene; the Flutter sign-in uses the same pictures'
   for (const m of (js + css + sw).matchAll(/\.webp\?v=(\d+)/g)) assert.equal(m[1], version, 'one version for all launch pictures');
   for (const [dir, app] of [['mobile', 'shop'], ['seller', 'seller'], ['admin', 'admin'], ['warehouse', 'warehouse'], ['ship', 'ship'], ['reels', 'reels']]) {
     let total = 0;
-    for (const part of ['set', 'left', 'right', 'logo', 'signin']) {
+    for (const part of ['set', 'logo', 'signin']) {
       const web = fs.readFileSync(path.join(root, `public/assets/launch-${app}-${part}.webp`));
-      if (['logo', 'signin'].includes(part)) assert.ok(web.equals(fs.readFileSync(path.join(root, dir, `assets/images/launch-${part}.webp`))), `${app} ${part}`);
+      assert.ok(web.equals(fs.readFileSync(path.join(root, dir, `assets/images/launch-${part}.webp`))), `${app} ${part}`);
       total += web.length;
     }
     assert.ok(total < 300_000, `${app}: light enough for a phone (${total})`);
@@ -92,7 +92,17 @@ test('each platform prints documents with its own logo and colour', () => {
   }
 });
 
-test('download page: every app opens in the browser first, a download is optional', () => {
+test('main site: every app opens in the browser first, a download is optional', () => {
+  // The Seller, Ship and Reels pages; the main page has its own search, products and platform cards (main-site-3d.test.js)
+  for (const p of ['about-seller', 'about-ship', 'about-reels']) for (const l of ['', '-en']) {
+    const f = `public/${p}${l}.html`; const html = read(f);
+    const suite = html.match(/<section class="wrap section suite" id="apps"[\s\S]*?<\/section>/)?.[0];
+    assert.ok(suite, f);
+    for (const app of ['shop', 'seller', 'ship', 'reels']) assert.ok(suite.includes(`class="suite-open" href="/${app}"`), `${f} ${app}`);
+    assert.match(html.match(/<header[\s\S]*?<\/header>/)[0], /class="header-open" href="\/(shop|seller|ship|reels)"/, f);
+    assert.match(html, /about-site\.css">.*about-3d\.css">/, `${f}: the 3D layer comes last`);
+    assert.ok(html.includes('/assets/about-site.js') && html.includes('/assets/fonts.css'), f);
+  }
   const dl = read('public/download.html');
   for (const app of ['shop', 'seller', 'ship', 'reels']) {
     const block = dl.match(new RegExp(`<!--app:${app}-->\\s*<article[\\s\\S]*?<!--/app:${app}-->`))[0];

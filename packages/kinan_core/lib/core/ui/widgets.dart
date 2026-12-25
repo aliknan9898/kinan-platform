@@ -47,14 +47,18 @@ class LoadingView extends StatelessWidget {
 class MessageView extends StatelessWidget {
   const MessageView({
     super.key,
-    required this.icon,
+    this.icon,
+    this.art,
     required this.message,
     this.title,
     this.actionLabel,
     this.onAction,
     this.primaryAction = false,
-  });
-  final IconData icon;
+  }) : assert(icon != null || art != null, 'a message shows an icon or a 3D object');
+  final IconData? icon;
+
+  /// The 3D object of this message (takes the icon's place).
+  final KArt? art;
   final String message;
   final String? title;
   final String? actionLabel;
@@ -72,8 +76,8 @@ class MessageView extends StatelessWidget {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Icon(icon, size: 40, color: k.muted.withValues(alpha: .7)),
-            const SizedBox(height: 10),
+            if (art != null) KObject(art!) else Icon(icon, size: 40, color: k.muted.withValues(alpha: .7)),
+            SizedBox(height: art != null ? 14 : 10),
             if (title != null) ...[Text(title!, textAlign: TextAlign.center, style: t.h3), const SizedBox(height: 10)],
             Text(
               message,
@@ -100,7 +104,7 @@ class ErrorView extends StatelessWidget {
   Widget build(BuildContext context) {
     final t = lookupAppLocalizations(Localizations.localeOf(context));
     return MessageView(
-      icon: Icons.cloud_off_outlined,
+      art: isOffline(error) ? KArt.offline : KArt.support,
       message: errorText(t, error),
       actionLabel: t.retry,
       onAction: onRetry,
@@ -108,6 +112,9 @@ class ErrorView extends StatelessWidget {
     );
   }
 }
+
+/// True when the phone could not reach the server (no connection or no answer in time).
+bool isOffline(Object? error) => error is ApiException && (error.kind == ApiErrorKind.network || error.kind == ApiErrorKind.timeout);
 
 /// True when the server refused the request for lack of access (HTTP 403).
 bool isForbidden(Object? error) => error is ApiException && error.kind == ApiErrorKind.forbidden;

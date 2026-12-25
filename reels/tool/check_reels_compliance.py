@@ -79,6 +79,9 @@ if not any('CA92.1' in api['NSPrivacyAccessedAPITypeReasons'] and
            api['NSPrivacyAccessedAPIType'] == 'NSPrivacyAccessedAPICategoryUserDefaults'
            for api in privacy['NSPrivacyAccessedAPITypes']):
     raise SystemExit('Missing reels UserDefaults reason')
+collected = {d['NSPrivacyCollectedDataType'].removeprefix('NSPrivacyCollectedDataType') for d in privacy['NSPrivacyCollectedDataTypes']}
+if collected != {'EmailAddress', 'Name', 'OtherUserContent', 'PhoneNumber', 'ProductInteraction', 'PurchaseHistory', 'UserID'}:
+    raise SystemExit(f'Reels privacy manifest: what the app collects changed or is not declared: {sorted(collected)}')
 print('Reels privacy manifest and Runner resource reference OK.')
 
 # Sign in with Apple (App Store 4.8: the app offers Google too) is the only capability, in every Runner build.

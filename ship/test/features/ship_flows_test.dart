@@ -4,6 +4,7 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:kinan_core/core/preferences/app_preferences.dart';
 import 'package:kinan_core/core/storage/token_store.dart';
+import 'package:kinan_core/core/ui/kinan_ui.dart';
 import 'package:kinan_ship/features/bookings/domain/booking.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -229,4 +230,26 @@ void main() {
     expect(find.byKey(const Key('ship.formError')), findsOneWidget);
     expect(find.text('London'), findsOneWidget);
   });
+
+  // The 3D design on every main screen: at most one object at a time, nothing cut off.
+  for (final (dark, language, size, text) in const [
+    (false, 'en', Size(400, 900), 1.0),
+    (true, 'ar', Size(400, 900), 1.0),
+    (true, 'en', Size(320, 640), 2.0),
+    (false, 'ar', Size(320, 640), 2.0),
+  ]) {
+    testWidgets('3D screens $language ${dark ? 'dark' : 'light'} ${size.width.toInt()} text $text', (tester) async {
+      tester.platformDispatcher.textScaleFactorTestValue = text;
+      addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+      final app = ShipTestApp(backend(), session: _session, language: language);
+      addTearDown(app.dispose);
+      if (dark) app.container.read(themeModeProvider.notifier).set(ThemeMode.dark);
+      await app.pump(tester);
+      await tester.binding.setSurfaceSize(size);
+      await tester.pumpAndSettle();
+      expect(find.byType(KBand), findsOneWidget);
+      expect(find.byType(KObject), text > 1.5 ? findsNothing : findsOneWidget);
+      expect(tester.takeException(), isNull);
+    });
+  }
 }

@@ -57,40 +57,37 @@ class _OverviewBody extends StatelessWidget {
       children: [
         const SizedBox(height: AppSpacing.md),
         // Hero: revenue of the last 30 days on graphite, the change in a pill (never colour alone: a sign and words).
-        Container(
+        KBand(
           key: const Key('overview.revenue'),
-          padding: const EdgeInsetsDirectional.all(AppSpacing.lg),
-          decoration: BoxDecoration(color: k.graphite, borderRadius: AppRadius.lg),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(t.revenue30d, style: type.body(size: 14, color: k.onGraphite.withValues(alpha: .85))),
-              const SizedBox(height: 6),
-              FittedBox(
-                fit: BoxFit.scaleDown,
-                alignment: AlignmentDirectional.centerStart,
+          color: k.graphite,
+          art: KArt.payout,
+          children: [
+            Text(t.revenue30d, style: type.body(size: 14, color: k.onGraphite.withValues(alpha: .85))),
+            const SizedBox(height: 6),
+            FittedBox(
+              fit: BoxFit.scaleDown,
+              alignment: AlignmentDirectional.centerStart,
+              child: Text(
+                money(o.revenue30dMinor),
+                style: type.display(size: 32, color: k.onGraphite).copyWith(fontFeatures: tabular),
+              ),
+            ),
+            if (change != null) ...[
+              const SizedBox(height: AppSpacing.sm),
+              Container(
+                key: const Key('overview.change'),
+                padding: const EdgeInsetsDirectional.symmetric(horizontal: 10, vertical: 4),
+                decoration: BoxDecoration(
+                  color: change >= 0 ? KinanLightTokens.primary : KinanLightTokens.dangerFill,
+                  borderRadius: AppRadius.pill,
+                ),
                 child: Text(
-                  money(o.revenue30dMinor),
-                  style: type.display(size: 32, color: k.onGraphite).copyWith(fontFeatures: tabular),
+                  t.changeVsPrevious('\u2066${change >= 0 ? '+' : '−'}${(change.abs() / 10).toStringAsFixed(1)}%\u2069'),
+                  style: type.body(size: 13, weight: FontWeight.w600, color: Colors.white).copyWith(fontFeatures: tabular),
                 ),
               ),
-              if (change != null) ...[
-                const SizedBox(height: AppSpacing.sm),
-                Container(
-                  key: const Key('overview.change'),
-                  padding: const EdgeInsetsDirectional.symmetric(horizontal: 10, vertical: 4),
-                  decoration: BoxDecoration(
-                    color: change >= 0 ? KinanLightTokens.primary : KinanLightTokens.dangerFill,
-                    borderRadius: AppRadius.pill,
-                  ),
-                  child: Text(
-                    t.changeVsPrevious('\u2066${change >= 0 ? '+' : '−'}${(change.abs() / 10).toStringAsFixed(1)}%\u2069'),
-                    style: type.body(size: 13, weight: FontWeight.w600, color: Colors.white).copyWith(fontFeatures: tabular),
-                  ),
-                ),
-              ],
             ],
-          ),
+          ],
         ),
         const SizedBox(height: AppSpacing.md),
         Row(
@@ -306,7 +303,7 @@ class _LimitedHome extends StatelessWidget {
         Text(t.mySections, style: type.h2),
         const SizedBox(height: AppSpacing.sm),
         if (mine.isEmpty)
-          KEmptyState(key: const Key('home.noSections'), title: t.noSectionsYet, message: t.askOwner)
+          KEmptyState(key: const Key('home.noSections'), art: KArt.security, title: t.noSectionsYet, message: t.askOwner)
         else
           for (final s in mine)
             Padding(

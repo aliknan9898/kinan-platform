@@ -43,5 +43,18 @@
   "signInWithCode": "تسجيل الدخول",
   "confirmCode": "تأكيد",
   "newCode": "إرسال رمز جديد",
-  "browserWaiting": "أكمل الدخول في المتصفح ثم عُد إلى هنا."
+  "browserWaiting": "أكمل الدخول في المتصفح ثم عُد إلى هنا.",
+  "report": "إبلاغ",
+  "reportTitle": "الإبلاغ عن هذا المحتوى",
+  "reportHint": "أخبرنا بالمشكلة. يراجع فريقنا كل بلاغ، ولا يظهر اسمك لأحد.",
+  "reportOffensive": "مسيء أو يحض على الكراهية",
+  "reportSexual": "محتوى جنسي",
+  "reportIllegal": "غير قانوني أو خطير",
+  "reportMisleading": "كاذب أو مضلل",
+  "reportSpam": "محتوى مزعج",
+  "reportOther": "سبب آخر",
+  "reportNote": "أضف تفاصيل (اختياري)",
+  "reportSend": "إرسال البلاغ",
+  "reportSent": "شكرًا لك. سيراجعه فريقنا.",
+  "reportFailed": "تعذر إرسال البلاغ. حاول مرة أخرى، أو راسلنا من kinan.shop/contact."
 }

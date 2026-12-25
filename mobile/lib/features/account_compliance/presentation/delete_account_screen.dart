@@ -1,6 +1,7 @@
 // Copyright (c) 2026 Ali Almadhoun Mohammed Kinan. All rights reserved.
 // Proprietary and confidential. See LICENSE.
 
+import 'package:kinan_core/core/ui/kinan_actions.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:kinan_account/account_deletion.dart' show identityConfirmedProvider;
 import 'package:kinan_account/l10n/account_localizations.dart';
@@ -100,7 +101,7 @@ class _DeleteAccountScreenState extends ConsumerState<DeleteAccountScreen> {
               children: [
                 Text(t.deleteCheckFailed, textAlign: TextAlign.center),
                 const SizedBox(height: 12),
-                OutlinedButton(onPressed: () => ref.invalidate(deletionEligibilityProvider), child: Text(t.retry)),
+                OutlinedButton(onPressed: () => ref.invalidate(deletionEligibilityProvider), child: KActionLabel(t.retry)),
               ],
             ),
           ),
@@ -216,7 +217,10 @@ class _DeleteAccountScreenState extends ConsumerState<DeleteAccountScreen> {
           ),
           Align(
             alignment: AlignmentDirectional.centerEnd,
-            child: TextButton(onPressed: e.canDelete && !ui.busy ? () => ctrl.sendCode(_phone.text) : null, child: Text(t.deleteSendCode)),
+            child: TextButton(
+              onPressed: e.canDelete && !ui.busy ? () => ctrl.sendCode(_phone.text) : null,
+              child: KActionLabel(t.deleteSendCode),
+            ),
           ),
           if (ui.codeError != null && ui.codeError!.isNotEmpty) Text(ui.codeError!, style: TextStyle(color: theme.colorScheme.error)),
           if (ui.codeSent) ...[
@@ -308,7 +312,7 @@ class _DangerButton extends StatelessWidget {
       child: FilledButton(
         style: FilledButton.styleFrom(backgroundColor: c.error, foregroundColor: c.onError, minimumSize: const Size.fromHeight(48)),
         onPressed: onPressed,
-        child: Text(label),
+        child: KActionLabel(label, filled: true),
       ),
     );
   }

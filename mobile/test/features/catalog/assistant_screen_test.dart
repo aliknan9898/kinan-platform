@@ -12,21 +12,32 @@ import '../../support/test_app.dart';
 
 void main() {
   /// [assistant] answers `POST /api/assistant`; every other route gets an empty, valid answer.
-  Future<TestApp> start(WidgetTester tester, ResponseBody Function(Map<String, dynamic> body) assistant) async {
-    final app = TestApp((o, _) {
-      final route = '${o.method} ${o.uri.path}';
-      if (route == 'POST /api/assistant') return assistant(o.data as Map<String, dynamic>);
-      if (route == 'GET /api/catalog') return json(200, {'total': 0, 'items': <Object>[]});
-      if (route == 'GET /api/config/public') {
-        return json(200, {
-          'fx': {
-            'base': 'USD',
-            'rates': {'EUR': 0.9, 'GBP': 0.8},
-          },
-        });
-      }
-      return json(200, {'items': <Object>[]});
-    });
+  Future<TestApp> start(
+    WidgetTester tester,
+    ResponseBody Function(Map<String, dynamic> body) assistant, {
+    bool aiConsent = true,
+    String language = 'en',
+    bool reportFails = false,
+  }) async {
+    final app = TestApp(
+      (o, _) {
+        final route = '${o.method} ${o.uri.path}';
+        if (route == 'POST /api/reports') return reportFails ? json(404, {'error': 'Not found'}) : json(200, {'ok': true});
+        if (route == 'POST /api/assistant') return assistant(o.data as Map<String, dynamic>);
+        if (route == 'GET /api/catalog') return json(200, {'total': 0, 'items': <Object>[]});
+        if (route == 'GET /api/config/public') {
+          return json(200, {
+            'fx': {
+              'base': 'USD',
+              'rates': {'EUR': 0.9, 'GBP': 0.8},
+            },
+          });
+        }
+        return json(200, {'items': <Object>[]});
+      },
+      aiConsent: aiConsent,
+      language: language,
+    );
     addTearDown(app.dispose);
     await tester.pumpWidget(UncontrolledProviderScope(container: app.container, child: const KinanApp()));
     await tester.pumpAndSettle();
@@ -85,6 +96,62 @@ void main() {
       {'role': 'assistant', 'text': 'Answer 1'},
       {'role': 'user', 'text': 'something for the garden'},
     ]);
+  });
+
+  testWidgets('nothing is sent to the AI before the shopper agrees; the answer is remembered', (tester) async {
+    final app = await start(tester, (_) => json(200, {'reply': 'Hello', 'items': <Object>[]}), aiConsent: false);
+    await say(tester, 'a lamp');
+    expect(find.byKey(const Key('ai.consent')), findsOneWidget);
+    expect(find.textContaining('OpenAI, Anthropic or Google. Do not include'), findsOneWidget);
+    await tester.tap(find.byKey(const Key('ai.consent.privacy')));
+    await tester.pumpAndSettle();
+    expect(app.sitePages, ['/privacy']);
+    await tester.tap(find.byKey(const Key('ai.consent.cancel')));
+    await tester.pumpAndSettle();
+    expect(app.adapter.to('/api/assistant'), isEmpty);
+    expect(app.preferences.values, isNot(contains('kinan_ai_ok')));
+    expect(find.text('a lamp'), findsOneWidget, reason: 'what was typed stays in the box');
+
+    await tester.tap(find.byKey(const Key('assistant.send')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('ai.consent.agree')));
+    await tester.pumpAndSettle();
+    expect(app.adapter.to('/api/assistant'), hasLength(1));
+    expect(app.preferences.values['kinan_ai_ok'], '1');
+    await say(tester, 'and a table');
+    expect(find.byKey(const Key('ai.consent')), findsNothing);
+    expect(app.adapter.to('/api/assistant'), hasLength(2));
+  });
+
+  testWidgets('an answer can be reported, in Arabic too', (tester) async {
+    final app = await start(tester, (_) => json(200, {'reply': 'Bad answer', 'items': <Object>[]}), language: 'ar');
+    expect(find.byKey(const Key('assistant.aiNote')), findsOneWidget);
+    expect(find.byKey(const Key('assistant.report')), findsNothing, reason: 'nothing to report yet');
+    await say(tester, 'مصباح');
+    expect(tester.getSize(find.byKey(const Key('assistant.report'))).height, greaterThanOrEqualTo(48));
+    await tester.tap(find.byKey(const Key('assistant.report')));
+    await tester.pumpAndSettle();
+    expect(find.text('الإبلاغ عن هذا المحتوى'), findsOneWidget);
+    await tester.tap(find.byKey(const Key('report.misleading')));
+    await tester.pumpAndSettle();
+    await tester.ensureVisible(find.byKey(const Key('report.send')));
+    await tester.tap(find.byKey(const Key('report.send')));
+    await tester.pumpAndSettle();
+    expect(app.adapter.to('/api/reports').single.data, {'kind': 'assistant', 'reason': 'misleading', 'text': 'Bad answer'});
+    expect(find.text('شكرًا لك. سيراجعه فريقنا.'), findsOneWidget);
+  });
+
+  testWidgets('a report the server did not take says so and stays open', (tester) async {
+    await start(tester, (_) => json(200, {'reply': 'Bad answer', 'items': <Object>[]}), reportFails: true);
+    await say(tester, 'lamp');
+    await tester.tap(find.byKey(const Key('assistant.report')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('report.spam')));
+    await tester.pumpAndSettle();
+    await tester.ensureVisible(find.byKey(const Key('report.send')));
+    await tester.tap(find.byKey(const Key('report.send')));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('report.error')), findsOneWidget);
   });
 
   testWidgets('a blank message sends nothing', (tester) async {

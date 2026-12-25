@@ -1,6 +1,7 @@
 // Copyright (c) 2026 Ali Almadhoun Mohammed Kinan. All rights reserved.
 // Proprietary and confidential. See LICENSE.
 
+import 'package:kinan_core/core/ui/kinan_actions.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:kinan_core/core/theme/app_colors.dart';
 import 'package:kinan_core/core/theme/app_theme.dart';
@@ -80,28 +81,21 @@ class _Body extends ConsumerWidget {
       children: [
         const SizedBox(height: AppSpacing.lg),
         // B2: welcome card with the shop's state (dot + word, never colour alone).
-        KPanel(
+        KBand(
           key: const Key('dashboard.welcome'),
-          child: Row(
-            children: [
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(t.hello(shop?.name ?? ''), style: type.display(size: 20, color: k.ink)),
-                    const SizedBox(height: 4),
-                    Text(t.helloSub, style: type.body(size: 13, color: k.muted)),
-                  ],
-                ),
-              ),
-              if (shop != null) _StatusDot(status: shop!.status),
-            ],
-          ),
-        ),
-        const SizedBox(height: AppSpacing.md),
-        Align(
-          alignment: AlignmentDirectional.centerStart,
-          child: KButton(key: const Key('dashboard.add'), label: t.addProduct, onPressed: () => openAddProduct(context, ref)),
+          title: t.hello(shop?.name ?? ''),
+          subtitle: t.helloSub,
+          art: KArt.store,
+          children: [
+            if (shop != null) ...[const SizedBox(height: 10), _StatusDot(status: shop!.status)],
+            const SizedBox(height: 14),
+            KButton(
+              key: const Key('dashboard.add'),
+              label: t.addProduct,
+              variant: KButtonVariant.gold,
+              onPressed: () => openAddProduct(context, ref),
+            ),
+          ],
         ),
         const SizedBox(height: AppSpacing.md),
         if (shop?.status == ShopStatus.paused) SellerBanner(title: t.bannerPaused, body: t.bannerPausedBody, tone: k.warn),
@@ -180,7 +174,7 @@ class _Body extends ConsumerWidget {
               Row(
                 children: [
                   Expanded(child: Text(t.recentOrders, style: type.display(size: 20))),
-                  TextButton(onPressed: () => go(SellerTab.orders), child: Text(t.seeAll)),
+                  TextButton(onPressed: () => go(SellerTab.orders), child: KActionLabel(t.seeAll)),
                 ],
               ),
               if (d.recent.isEmpty)
@@ -367,21 +361,26 @@ class _StatusDot extends StatelessWidget {
     };
     if (label.isEmpty) return const SizedBox.shrink();
     final text = label[0].toUpperCase() + label.substring(1);
-    return Row(
+    // On its own light pill: the state colours stay readable on the brand band.
+    return Container(
       key: const Key('dashboard.status'),
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        Container(
-          width: 8,
-          height: 8,
-          decoration: BoxDecoration(color: color, shape: BoxShape.circle),
-        ),
-        const SizedBox(width: 6),
-        Text(
-          text,
-          style: KinanType.of(context).body(size: 13, weight: FontWeight.w600, color: color),
-        ),
-      ],
+      padding: const EdgeInsetsDirectional.symmetric(horizontal: 10, vertical: 4),
+      decoration: BoxDecoration(color: k.surface, borderRadius: AppRadius.pill),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Container(
+            width: 8,
+            height: 8,
+            decoration: BoxDecoration(color: color, shape: BoxShape.circle),
+          ),
+          const SizedBox(width: 6),
+          Text(
+            text,
+            style: KinanType.of(context).body(size: 13, weight: FontWeight.w600, color: color),
+          ),
+        ],
+      ),
     );
   }
 }

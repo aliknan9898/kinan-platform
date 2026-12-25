@@ -21,6 +21,7 @@ async function renderOrders(list) {
     money: (n, c) => `${c} ${n}`,
     pill: (l) => `<span>${l}</span>`,
     K: { img: () => '' },
+    KinanUI: require('../public/assets/ui.js'),
     KinanLang: { t: (x) => x },
     ORDER_STATUS: {},
     document: { querySelector: () => null, querySelectorAll: () => [], getElementById: () => null, addEventListener: () => {}, removeEventListener: () => {} },

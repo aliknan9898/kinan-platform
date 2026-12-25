@@ -25,6 +25,6 @@ test('the services removed from the home page are in Account', () => {
 test('sort and price fields are only on search and category pages, and never filter the home page unseen', () => {
   const core = read('core.js');
   const home = core.slice(core.indexOf('async function home('), core.indexOf('async function collectionPage('));
-  assert.match(home, /\$\{q \|\| category \? `<div class="sechead">[\s\S]*?\$\{toolbar\(\)\}` : /);
+  assert.match(home, /\$\{q \|\| category \? `\$\{q \? '<div class="sechead"><h2>Products<\/h2><\/div>' : ''\}\s*\$\{toolbar\(\)\}` : /);
   assert.match(home, /if \(!q && !category\) filters = \{ sort: 'new', min_price: '', max_price: '' \};/);
 });

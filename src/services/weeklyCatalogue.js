@@ -18,7 +18,7 @@ const GROUPS = CATEGORIES.filter(([id]) => !['men', 'phone'].includes(id)).map((
   return [id, en, ar, [id]];
 });
 const logo = require('fs').readFileSync(require('path').join(__dirname, '../../public/assets/logo-main-print.jpg'));
-const brand = '#036747';
+const brand = '#016744';
 const origin = () => config.publicBaseUrl.replace(/\/$/, '');
 
 function weekStart(now = Date.now()) {

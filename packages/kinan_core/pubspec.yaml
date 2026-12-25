@@ -15,3 +15,5 @@ dependencies:
   material_ui: ^1.1.0
 flutter:
   generate: true
+  assets:
+    - assets/objects/

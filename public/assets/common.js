@@ -76,6 +76,25 @@ const K = (() => {
     clearTimeout(toastTimer); toastTimer = setTimeout(() => t.classList.add('hide'), 2800);
   }
 
+  // ---------- consent before text or photos go to OpenAI, Anthropic or Google (shop and seller pages) ----------
+  let aiAsking = null; let aiAgreed = false;
+  /** Has this person agreed already? (at once, for a tap that must open the photo picker itself) */
+  function agreedToAi() {
+    try { aiAgreed = aiAgreed || localStorage.getItem('kinan_ai_ok') === '1'; } catch { /* private mode: asked once per visit */ }
+    return aiAgreed;
+  }
+  /** True once this person agreed; send nothing before. `ask` shows the question (route-report.js) and resolves to the answer. */
+  function aiConsent(ask) {
+    if (agreedToAi()) return Promise.resolve(true);
+    aiAsking = aiAsking || ask().then((ok) => {
+      if (ok) { aiAgreed = true; try { localStorage.setItem('kinan_ai_ok', '1'); } catch { /* private mode */ } }
+      return ok;
+    }, () => { toast(KinanLang.t('Could not connect. Try again.')); return false; }).finally(() => { aiAsking = null; });
+    return aiAsking;
+  }
+  /** At sign-out: the next person on this device is asked again. */
+  function forgetAiConsent() { aiAgreed = false; try { localStorage.removeItem('kinan_ai_ok'); } catch { /* private mode */ } }
+
   // Brand artwork is the KINAN bag; the seller apps use the purple version. The live product name stays text beside it.
   const logoImg = (seller) => `<img class="brand-mark" src="/assets/logo-${seller ? 'seller' : 'main'}.png" width="36" height="36" alt="" decoding="async">`;
   const LOGO = logoImg(false);
@@ -403,7 +422,7 @@ const K = (() => {
       '.jrny>div{display:grid;gap:4px;justify-items:center;align-content:start;text-align:center;font-size:12px;line-height:1.25;color:var(--muted,#6b7280);position:relative}' +
       '.jrny i{width:14px;height:14px;border-radius:50%;border:2px solid var(--line-strong,#d1d5db);background:var(--surface,#fff);z-index:1}' +
       '.jrny>div:not(:first-child):before{content:"";position:absolute;top:6px;inset-inline-end:50%;width:100%;height:2px;background:var(--line-strong,#d1d5db)}' +
-      '.jrny .on{color:inherit;font-weight:600}.jrny .on i,.jrny>div.on:not(:first-child):before{background:var(--jade,#036747);border-color:var(--jade,#036747)}' +
+      '.jrny .on{color:inherit;font-weight:600}.jrny .on i,.jrny>div.on:not(:first-child):before{background:var(--jade,#016744);border-color:var(--jade,#016744)}' +
       '.jrny[data-leg="-1"]{--from:0%;--to:8%}.jrny[data-leg="0"]{--from:12.5%;--to:25%}.jrny[data-leg="1"]{--from:37.5%;--to:50%}.jrny[data-leg="2"]{--from:62.5%;--to:75%}' +
       '.jrny[data-leg="11"]{--from:50%;--to:62.5%}.jrny[data-leg="12"]{--from:75%;--to:87.5%}' +
       '.jrny[data-leg]{--marker-radius:15px;--travel-time:1.15s;--trail-angle:90deg}' +
@@ -412,14 +431,14 @@ const K = (() => {
 
       '.jrny-trail{overflow:hidden}.jrny.in-transit .jrny-trail:after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,transparent 25%,#ecfdf5 50%,transparent 75%);background-size:35% 100%;background-repeat:no-repeat;animation:jrnyShimmer 2s linear infinite}' +
       '@keyframes jrnyShimmer{from{background-position:-55% 0}to{background-position:155% 0}}[dir=rtl] .jrny.in-transit .jrny-trail:after{animation-direction:reverse}' +
-      '.jrny-marker{position:absolute;top:-8px;inset-inline-start:calc(var(--to) - var(--marker-radius));width:30px;height:30px;display:grid;place-items:center;z-index:2;color:#fff;background:var(--jade,#036747);border-radius:50%;pointer-events:none}' +
+      '.jrny-marker{position:absolute;top:-8px;inset-inline-start:calc(var(--to) - var(--marker-radius));width:30px;height:30px;display:grid;place-items:center;z-index:2;color:#fff;background:var(--jade,#016744);border-radius:50%;pointer-events:none}' +
       '[dir=rtl] .jrny[data-leg]{--trail-angle:270deg}.jrny-marker svg{width:18px;height:18px}[dir=rtl] .jrny-marker svg{transform:scaleX(-1)}' +
       '.jrny .now span{font-weight:700}' +
       '.jrny.updated .jrny-marker{animation:jrnyTravel var(--travel-time) ease-out both}.jrny.updated .jrny-trail{animation:jrnyTrail var(--travel-time) ease-out both}' +
       '@keyframes jrnyTravel{from{inset-inline-start:calc(var(--from) - var(--marker-radius))}to{inset-inline-start:calc(var(--to) - var(--marker-radius))}}' +
       '@keyframes jrnyTrail{from{width:0}to{width:calc(var(--to) - var(--from))}}' +
       '@media(prefers-reduced-motion:reduce){.jrny.updated .jrny-marker,.jrny.updated .jrny-trail,.jrny.in-transit .jrny-trail:after{animation:none}}' +
-      '.jrny-bad{color:var(--bad,#dc2626);font-weight:600;font-size:13px}.jrny-ev{list-style:none;margin:6px 0 0;padding:0 0 0 12px;border-inline-start:2px solid color-mix(in srgb,var(--jade,#036747) 25%,transparent);display:grid;gap:8px;font-size:13px}.jrny-ev small{color:var(--muted,#6b7280);display:block}';
+      '.jrny-bad{color:var(--bad,#dc2626);font-weight:600;font-size:13px}.jrny-ev{list-style:none;margin:6px 0 0;padding:0 0 0 12px;border-inline-start:2px solid color-mix(in srgb,var(--jade,#016744) 25%,transparent);display:grid;gap:8px;font-size:13px}.jrny-ev small{color:var(--muted,#6b7280);display:block}';
     document.head.appendChild(st);
   }
   // The four stages every customer sees (design tokens tracking.marketplaceStages, never renamed or
@@ -432,6 +451,12 @@ const K = (() => {
     ['shipped', 'Shipped', 'تم الشحن', ['shipped', 'out_for_delivery']],
     ['delivered', 'Delivered', 'تم التسليم', ['delivered']]
   ];
+  var STAGE_ICON = {
+    paid: '<svg viewBox="0 0 24 24"><rect x="3" y="5.5" width="18" height="13" rx="3"/><path d="M3 10h18M7 14.5h4"/></svg>',
+    preparing: '<svg viewBox="0 0 24 24"><path d="m12 3 8 4.3v9.4L12 21l-8-4.3V7.3zM4 7.3l8 4.4 8-4.4M12 11.7V21"/></svg>',
+    shipped: '<svg viewBox="0 0 24 24"><path d="M2 16V7a2 2 0 0 1 2-2h9v12H8m5-9h4l5 5v4h-3m-4 0h-2"/><circle cx="6" cy="17" r="2"/><circle cx="17" cy="17" r="2"/></svg>',
+    delivered: '<svg viewBox="0 0 24 24"><path d="M3.5 11 12 4l8.5 7M6 9.5V20h12V9.5M9.5 20v-5.5h5V20"/></svg>'
+  };
   var STAGE_RANK = { paid: 0, procuring: 1, awaiting_parcels: 1, ready_to_ship: 1, shipped: 2, out_for_delivery: 2, delivered: 3 };
   function stageStates(status, timeline) {
     var seen = {};
@@ -447,23 +472,26 @@ const K = (() => {
     st.textContent = '.kn-sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}' +
       '.stg{list-style:none;margin:4px 0 0;padding:0;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px}' +
       '.stg li{position:relative;display:grid;align-content:start;gap:6px;justify-items:center;text-align:center;font-size:12px;line-height:1.25;color:var(--muted)}' +
-      '.stg li:not(:first-child):before{content:"";position:absolute;top:11px;inset-inline-end:50%;width:100%;height:2px;background:var(--line-strong)}' +
-      '.stg i{width:24px;height:24px;border-radius:50%;border:2px solid var(--line-strong);background:var(--surface);z-index:1;display:grid;place-items:center;font-style:normal;font-size:13px;font-weight:700}' +
-      '.stg .on{color:var(--ink)}.stg .on i{background:var(--jade);border-color:var(--jade);color:#fff}.stg li.on:not(:first-child):before{background:var(--jade)}' +
+      '.stg li:not(:first-child):before{content:"";position:absolute;top:18px;inset-inline-end:50%;width:100%;height:4px;background:var(--line)}' +
+      '.stg i{width:40px;height:40px;border-radius:50%;background:var(--surface-2,#eef1ef);color:var(--muted);box-shadow:inset 0 2px 4px rgba(23,41,35,.16);z-index:1;display:grid;place-items:center;font-style:normal;font-size:17px;font-weight:700}.stg svg{width:21px;height:21px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}[dir=rtl] .stg li[data-stage=shipped] svg{transform:scaleX(-1)}' +
+      '.stg .on{color:var(--ink)}.stg .on i{background:#016744;color:#fff;box-shadow:inset 0 2px 0 rgba(255,255,255,.22),0 3px 0 #013f29}.stg .now.go i{background:#ffbd00;color:#172923;box-shadow:inset 0 2px 0 rgba(255,255,255,.5),0 3px 0 #cc9700}.stg li.on:not(:first-child):before{background:var(--jade)}' +
       '.stg .now span{font-weight:700}.stg small{color:var(--muted);font-variant-numeric:tabular-nums;direction:ltr;unicode-bidi:isolate}';
     st.textContent += '@media(max-width:720px){.stg{display:none}}'; // no stages on phones (owner, 25 Dec 2026): the status name and the parcel card stay
     document.head.appendChild(st);
   }
   /** The four-stage order timeline (icon + text, never colour alone). Empty for orders that are not paid. */
-  function stages(status, timeline) {
+  var STAGE_ART = { paid: 'pay', preparing: 'pack', shipped: 'van', delivered: 'door' };
+  /** art: KinanUI.renderArt, for pages with room for one 3D object per stage. */
+  function stages(status, timeline, art) {
     var list = stageStates(status, timeline);
     if (!list[0].reached) return '';
+    var moving = !list[list.length - 1].reached;
     stageCss();
     var ar = window.KinanLang && KinanLang.lang === 'ar';
     var d = function (t) { try { return new Date(t).toLocaleDateString('en-GB', { day: '2-digit', month: '2-digit' }); } catch (_) { return ''; } };
-    return '<ol class="stg" data-no-tr aria-label="' + esc(ar ? 'مراحل الطلب' : 'Order progress') + '">' + list.map(function (s) {
-      return '<li class="' + (s.reached ? 'on' : '') + (s.current ? ' now' : '') + '" data-stage="' + s.key + '"' + (s.current ? ' aria-current="step"' : '') + '>' +
-        '<i aria-hidden="true">' + (s.reached ? '✓' : '') + '</i><span>' + esc(ar ? s.ar : s.en) + '<span class="kn-sr">' + esc(s.reached ? (ar ? ' (تم)' : ' (done)') : '') + '</span></span>' +
+    return '<ol class="stg' + (art ? ' stg-art' : '') + '" data-no-tr aria-label="' + esc(ar ? 'مراحل الطلب' : 'Order progress') + '">' + list.map(function (s) {
+      return '<li class="' + (s.reached ? 'on' : '') + (s.current ? ' now' : '') + (s.current && moving ? ' go' : '') + '" data-stage="' + s.key + '"' + (s.current ? ' aria-current="step"' : '') + '>' + (art ? art(STAGE_ART[s.key]) : '') +
+        '<i aria-hidden="true">' + (s.reached && !(s.current && moving) ? '✓' : STAGE_ICON[s.key]) + '</i><span>' + esc(ar ? s.ar : s.en) + '<span class="kn-sr">' + esc(s.reached ? (ar ? ' (تم)' : ' (done)') : '') + '</span></span>' +
         (s.at ? '<small>' + esc(d(s.at)) + '</small>' : '') + '</li>';
     }).join('') + '</ol>';
   }
@@ -503,7 +531,7 @@ const K = (() => {
     const letter = String(u?.name || u?.email || 'K').trim().charAt(0).toUpperCase();
     return `<span class="avatar ${cls}" aria-hidden="true" data-no-tr>${esc(letter)}${u?.avatar ? `<img src="${esc(u.avatar)}" alt="" referrerpolicy="no-referrer" onerror="this.remove()">` : ''}</span>`;
   }
-  return { avatar, payNative, inApp, supplierCopy, journey, stages, stageStates, sized, img, presence, googleButton, continueAs, takeLoginError, $, $$, esc, money, num, date, plain, api, toast, brand, LOGO, ORDER_STATUS, pill, ICONS, registerSW, footer, SOCIAL, offerInstall, installSheet, isIOS, isStandalone, pushPanel, enablePush, disablePush, pushState, analyticsConsent, track, set onUnauthorized(f) { onUnauthorized = f; } };
+  return { avatar, payNative, inApp, supplierCopy, journey, stages, stageStates, sized, img, presence, googleButton, continueAs, takeLoginError, $, $$, esc, money, num, date, plain, api, toast, aiAgreed: agreedToAi, aiConsent, forgetAiConsent, brand, LOGO, ORDER_STATUS, pill, ICONS, registerSW, footer, SOCIAL, offerInstall, installSheet, isIOS, isStandalone, pushPanel, enablePush, disablePush, pushState, analyticsConsent, track, set onUnauthorized(f) { onUnauthorized = f; } };
 })();
 
 /* Script errors on this page go to the server (and from there to Sentry, when it is set up): at most 5 per page view,

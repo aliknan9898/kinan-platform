@@ -46,6 +46,7 @@ test('a failed deals request can be retried and a detached shelf is never update
     cfg: { deals: { ids: ['one', 'two'] } },
     AbortController, setTimeout, clearTimeout,
     KinanLang: { t: (key) => key },
+    KinanUI: require('../public/assets/ui.js'),
     productCard: (item) => item.id,
     api: async (url, method, body, options) => {
       assert.equal(url, '/api/catalog/many?ids=one%2Ctwo');

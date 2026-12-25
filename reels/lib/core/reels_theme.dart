@@ -10,7 +10,7 @@ import 'package:material_ui/material_ui.dart';
 abstract final class Stage {
   static const background = Color(0xFF07131F);
   static const accent = Color(0xFF38BDF8);
-  static const primary = Color(0xFF0369A1);
+  static const primary = Color(0xFF0279B7);
   static const sky = Color(0xFF0284C7);
   static const gold = Color(0xFFFFBD00);
   static const goldInk = Color(0xFF0B1B2B);
@@ -86,6 +86,7 @@ abstract final class ReelsTheme {
     overlay: k.overlay,
     info: softInk,
     dark: k.dark,
+    ownObjects: const {'offline', 'search', 'waiting'},
   );
 
   static ThemeData light({bool rtl = false}) => _build(lightColors, rtl);

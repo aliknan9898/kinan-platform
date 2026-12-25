@@ -49,6 +49,7 @@ class SavedScreen extends ConsumerWidget {
             switch (items) {
               AsyncData(:final value) when value.isEmpty => KEmptyState(
                 key: const Key('saved.empty'),
+                art: KArt.heart,
                 title: t.acNothingSaved,
                 message: t.acNothingSavedSub,
                 action: KButton(label: t.cartBrowse, onPressed: () => ref.read(shellTabProvider.notifier).show(ShellTab.shop)),

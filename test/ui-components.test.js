@@ -153,3 +153,48 @@ test('service worker precaches ui.js under a new cache version', () => {
   assert.match(sw, /r\.ok && r\.type === 'basic'/);
   assert.doesNotMatch(sw, /startsWith\('\/api/, 'API responses are never cached');
 });
+
+test('an empty page shows one shared 3D object, local, sized and decorative', () => {
+  const pub = path.join(__dirname, '..', 'public');
+  const drawn = fs.readdirSync(path.join(pub, 'assets')).filter((f) => /^obj-.*\.webp$/.test(f)).map((f) => f.slice(4, -5));
+  const own = drawn.filter((n) => n.includes('-')); const shared = drawn.filter((n) => !n.includes('-'));
+  assert.equal(shared.length, 48);
+  // The other platforms show the same objects in the colour of their own logo.
+  for (const file of own) {
+    const [name, app] = file.split('-');
+    assert.equal(UI.renderArt(name, app).match(/src="([^"]+)"/)[1], `/assets/obj-${file}.webp`, `${file} is used`);
+    const bytes = fs.readFileSync(path.join(pub, 'assets', `obj-${file}.webp`));
+    assert.ok(bytes.length <= 15.4 * 1024 && bytes.toString('latin1', 12, 16) === 'VP8X', `${file}: ${bytes.length}`);
+    const size = (b) => [b.readUIntLE(24, 3) + 1, b.readUIntLE(27, 3) + 1]; const base = size(fs.readFileSync(path.join(pub, 'assets', `obj-${name}.webp`)));
+    size(bytes).forEach((v, i) => assert.ok(Math.abs(v - base[i]) <= 1, `${file} keeps the room of the shared one`));
+  }
+  for (const app of ['seller', 'ship', 'warehouse', 'admin', 'reels']) for (const name of shared) {
+    const src = UI.renderArt(name, app).match(/src="\/assets\/([^"]+)"/)[1]; assert.ok(fs.existsSync(path.join(pub, 'assets', src)), src);
+  }
+  for (const name of ['cart', ...shared]) {
+    const html = UI.renderEmpty({ art: name, title: 'T' });
+    const [, src, w, h] = html.match(/<img class="kn-art" src="([^"]+)" width="(\d+)" height="(\d+)" alt=""/);
+    const file = fs.readFileSync(path.join(pub, src));
+    if (src.includes('/obj-')) {
+      assert.ok(file.length <= 15 * 1024, `${name}: ${file.length} bytes`);
+      assert.equal(file.toString('latin1', 12, 16), 'VP8X', 'transparent');
+      assert.deepEqual([file.readUIntLE(24, 3) + 1, file.readUIntLE(27, 3) + 1], [Number(w), Number(h)], `${name}: the page keeps its room before it loads`);
+    }
+  }
+  assert.doesNotMatch(UI.renderEmpty({ art: 'constructor', title: 'T' }), /<img/, 'an unknown name draws nothing');
+  assert.doesNotMatch(UI.renderEmpty({ title: 'T' }), /kn-empty__ico/);
+});
+
+test('the page header escapes its text and links back', () => {
+  const html = UI.renderPageHead({ title: '<b>x</b>', desc: '<i>', backHref: '#/account', backLabel: '<u>' });
+  assert.match(html, /<h1>&lt;b&gt;x&lt;\/b&gt;<\/h1><p>&lt;i&gt;<\/p>/);
+  assert.match(html, /class="kn-head__back" href="#\/account"/);
+  assert.doesNotMatch(html, /<u>|kn-head__acts/);
+});
+
+test('the staff and seller sites turn their tables into cards on phones', () => {
+  for (const f of ['admin', 'warehouse', 'seller']) {
+    const html = fs.readFileSync(path.join(__dirname, '..', 'public', `${f}.html`), 'utf8');
+    assert.ok(html.indexOf('/assets/ui.js') < html.indexOf('KinanUI.watchTables('), f);
+  }
+});

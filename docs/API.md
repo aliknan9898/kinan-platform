@@ -95,6 +95,7 @@ total) and `parcels`. A parcel that crosses a value threshold adds the differenc
 | POST | `/api/buyer/checkout` + header `Idempotency-Key: <8–100 chars>` | buyer | Same key from the same customer within 24 h returns the same order (no second order or charge). Same key with a different cart → 409 |
 | POST | `/api/auth/phone/verify` | public | Now also returns `token` (Bearer for the apps). `app:"ship"` records no shop terms |
 | POST | `/api/auth/phone/start` | public | `{phone, lang?, channel?}`. `channel:"whatsapp"` sends the code on WhatsApp; only while `whatsapp_signin` in `/api/config/public` is true |
+| POST | `/api/reports` | public | `{kind: review\|product\|reel\|assistant, id, reason: offensive\|sexual\|illegal\|misleading\|spam\|other, note?, text?}` → `{ok:true}`. `id` is the review id or the product id (a reel is its product); an assistant answer has no id and sends `text`. Opens a task for the team, due in 24 h; 10 reports per visitor every 10 minutes |
 | GET | `/auth/google`, `/auth/facebook`, `/auth/apple` | public | Browser sign-in. An app adds `app` and a PKCE `challenge`, and gets a one-time code for `POST /api/auth/google/handoff`. `app_signin` in `/api/config/public` lists the apps each provider is set up for |
 | PATCH | `/api/buyer/profile` | buyer | `{name?, lang?: en\|ar\|fr\|de\|it\|es}` |
 | POST | `/api/buyer/password` | buyer | `{current, password}` — signs out every other session |

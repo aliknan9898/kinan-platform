@@ -79,7 +79,7 @@ function generate(tokens) {
     `  static const messageEn = ${JSON.stringify(tokens.ddp.messageEn)};`, `  static const messageAr = ${JSON.stringify(tokens.ddp.messageAr)};`, '}', '');
   const stages = (name, list) => [`  static const ${name} = <({String key, String en, String ar})>[`,
     ...list.map((s) => `    (key: ${JSON.stringify(s.key)}, en: ${JSON.stringify(s.en)}, ar: ${JSON.stringify(s.ar)}),`), '  ];'];
-  parts.push('/// Tracking stages: the marketplace order (4) and the separate KINAN Ship parcel lifecycle.', 'abstract final class KinanTracking {',
+  parts.push('/// Tracking stages: the marketplace order and the separate KINAN Ship parcel lifecycle.', 'abstract final class KinanTracking {',
     ...stages('marketplace', tokens.tracking.marketplaceStages), ...stages('ship', tokens.tracking.shipLifecycleSeparate), '}', '');
   // The 20 Admin permission sections are deliberately not emitted: kinan_core ships inside the Shop app, which must not
   // carry wallet / stored-value wording (App Store 3.1.3, tool/check_store_compliance.py). The Admin app reads the

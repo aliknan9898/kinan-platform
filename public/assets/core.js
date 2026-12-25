@@ -482,7 +482,7 @@ window.addEventListener('online', syncOffline); window.addEventListener('offline
 
 const routes = [
   [/^#\/?$/, home], [/^#\/search\/(.+)$/, (q) => home(decodeURIComponent(q))], [/^#\/s\/([\w-]+)$/, shopPage],
-  [/^#\/p\/([\w-]+)$/, product], [/^#\/cart$/, cart], [/^#\/add\/(.+)$/, addLink], [/^#\/checkout$/, checkout], [/^#\/pay\/([\w-]+)$/, pay],
+  [/^#\/p\/([\w-]+)$/, product], [/^#\/cart$/, cart], [/^#\/add\/(.+)$/, addLink], [/^#\/checkout$/, checkout], [/^#\/pay\/([\w-]+)$/, pay], [/^#\/paid\/([\w-]+)(?:\/(failed))?$/, paid],
   [/^#\/shops$/, shopsList], [/^#\/c\/([\w-]+)$/, (c) => home('', c)], [/^#\/x\/([\w-]+)(?:\/([\w-]+))?$/, (c, g) => collectionPage(c, g || '')], [/^#\/wallet$/, walletPage], [/^#\/points$/, pointsPage], [/^#\/deals$/, dealsPage], [/^#\/giftcards(?:\/([\w-]+))?$/, (c) => giftcardsPage(c || '')], [/^#\/photo$/, photoPage], [/^#\/photo\/item\/([\w-]+)$/, photoItemPage], [/^#\/request$/, requestPage], [/^#\/saved$/, savedPage],
   [/^#\/track(?:\/([\w%-]+))?$/, trackPage], [/^#\/orders$/, ordersList], [/^#\/orders\/([\w-]+)$/, orderDetail], [/^#\/account$/, account], [/^#\/code\/([\w-]{3,24})$/, codePage], [/^#\/signin(?:\/(.+))?$/, (next) => signin(next)], [/^#\/signup(?:\/(.+))?$/, (next) => signin(next, 'up')], [/^#\/reels$/, () => location.replace('/reels')]
 ];
@@ -554,7 +554,7 @@ async function route() {
     if (top) window.scrollTo(0, top);
   } catch (e) {
     if (displayedPage !== page || h !== shopHash()) return;
-    view.innerHTML = `<div class="empty"><h3>Something went wrong</h3><p>${esc(e.message)}</p><a class="btn ghost" href="#/">Back to shop</a></div>`;
+    view.innerHTML = KinanUI.renderEmpty({ art: navigator.onLine === false ? 'offline' : 'support', role: 'alert', title: 'Something went wrong', desc: e.message, actionsHtml: '<a class="btn ghost" href="#/">Back to shop</a>' });
   }
 }
 window.addEventListener('hashchange', () => {
@@ -720,6 +720,15 @@ function cardEta(p) {
   return days ? `<div class="small muted cardeta">🚚 ${KinanLang.t('Delivery')} <b dir="ltr">${esc(days)}</b> ${KinanLang.t('days')}</div>` : '';
 }
 const EU_WH = new Set(['DE', 'FR', 'ES', 'IT', 'PL', 'CZ', 'NL', 'BE', 'AT', 'HU', 'PT', 'IE', 'SE', 'DK']);
+// The 3D object of every department (sourcing.js) and seller category (shipping.js); the pictures are listed in ui.js.
+const DEPT_OBJECT = {
+  'home-kitchen': 'kitchen', 'home-decor': 'home', 'garden-outdoor': 'garden', pets: 'pets', beauty: 'beauty', sports: 'sports', electronics: 'tech',
+  phone: 'phone', car: 'car', 'baby-kids': 'kids', toys: 'toys', fashion: 'fashion', 'tools-diy': 'tools', office: 'office',
+  'health-wellness': 'health', travel: 'travel', 'party-crafts': 'party', gaming: 'gaming', motorcycle: 'motorcycle', 'auto-parts': 'autoparts',
+  bikes: 'bikes', fishing: 'fishing', music: 'music', 'home-security': 'security', appliances: 'appliances', hardware: 'hardware',
+  home: 'home', women: 'fashion', men: 'fashion', shoes_bags: 'fashion', kids: 'kids'
+};
+const deptObject = (id) => (Object.hasOwn(DEPT_OBJECT, id) ? DEPT_OBJECT[id] : 'catalogue');
 const depts = () => (cfg.collections || []).filter((c) => c.kind === 'department');
 const xmasLive = () => (cfg.collections || []).find((c) => c.id === 'christmas' && Date.now() < c.ends);
 const daysToXmas = () => Math.max(0, Math.ceil((Date.UTC(2026, 11, 25) - Date.now()) / 86400e3));
@@ -819,14 +828,15 @@ async function home(q = '', category = '') {
   // The home page has no sort or price fields, so a filter chosen on another page must not silently apply here.
   if (!q && !category) filters = { sort: 'new', min_price: '', max_price: '' };
   const v = $('#view');
-  v.innerHTML = `${q || category ? `<div class="pagehead"><div><a class="back" href="#/">${ICONS.back} All products</a>${q ? `<h2 style="margin-top:6px">Results for “${esc(q)}”</h2>` : ''}</div></div>` : `
-    `}
+  const back = `<a class="back" href="#/">${ICONS.back} All products</a>`;
+  v.innerHTML = `${q ? KinanUI.renderPageHead({ title: `Results for “${q}”`, backHref: '#/', backLabel: 'All products' })
+    : category ? `${back}${KinanUI.renderBand({ title: (cfg.categories || []).find((c) => c.id === category)?.en || 'Products', art: deptObject(category) })}` : ''}
     ${!q && !category ? campaignBand() : ''}
     ${!q && !category && cfg.deals ? `<section class="aisle" id="dealsrow"><div class="sechead deals-head"><h2>🔥 ${KinanLang.t('Today’s deals')}</h2><span class="row" style="gap:10px">${validEnd(cfg.deals.ends) ? `<span class="countdown" data-countdown="${validEnd(cfg.deals.ends)}" data-no-tr></span>` : ''}<a href="#/deals">${KinanLang.t('See all')} →</a></span></div><div class="xstrip" id="dealstrip">${Array.from({ length: 4 }, () => '<div class="skeleton" style="aspect-ratio:1"></div>').join('')}</div></section>` : ''}
     ${!q && !category ? '<div id="seenrow"></div>' : ''}
     ${q ? '<div id="matching-shops"></div>' : ''}
     <div class="cats" id="cats">${!q && !category ? homeChips() : ''}</div>
-    ${q || category ? `<div class="sechead"><h2>${q ? 'Products' : esc((cfg.categories || []).find((c) => c.id === category)?.en || 'Products')}</h2></div>
+    ${q || category ? `${q ? '<div class="sechead"><h2>Products</h2></div>' : ''}
     ${toolbar()}` : `<h1 class="kn-vh">${KinanLang.t('All products')}</h1>`}
     <div id="results">${skeletonGrid()}</div>`;
   // The 3D home page (owner request, 25 Dec 2026). /shop?home=plain still opens on the products alone.
@@ -889,8 +899,10 @@ async function home(q = '', category = '') {
         if (grid) grid.insertAdjacentHTML('beforeend', items.map(productCard).join(''));
       } else {
         results.innerHTML = items.length ? `<div class="grid">${items.map(productCard).join('')}</div>`
-          : !q && !emptyFiltered() && DeliveryCountry.get() ? `<div class="empty" data-no-tr><h3>${esc(cs('empty'))}</h3><p>${esc(marketName(DeliveryCountry.get()))}</p><button type="button" class="btn" id="emptychange">${esc(cs('changeCountry'))}</button></div>`
-          : `<div class="empty"><h3>${q || emptyFiltered() ? 'No products match' : 'New products are on the way'}</h3><p>${q || emptyFiltered() ? 'Try a different word or price range — or ask us to find it for you.' : 'Sellers are adding their first items. Check back soon.'}</p><a class="btn ghost" href="#/request">Request an item</a></div>`;
+          : !q && !emptyFiltered() && DeliveryCountry.get() ? `<div data-no-tr>${KinanUI.renderEmpty({ art: 'van', title: cs('empty'), desc: marketName(DeliveryCountry.get()), actionsHtml: `<button type="button" class="btn" id="emptychange">${esc(cs('changeCountry'))}</button>` })}</div>`
+          : KinanUI.renderEmpty(q || emptyFiltered()
+            ? { art: 'search', title: 'No products match', desc: 'Try a different word or price range — or ask us to find it for you.', actionsHtml: '<a class="btn" href="#/request">Request an item</a>' }
+            : { art: category ? '' : 'van', title: 'New products are on the way', desc: 'Sellers are adding their first items. Check back soon.', actionsHtml: '<a class="btn" href="#/request">Request an item</a>' });
         results.querySelector('#emptychange')?.addEventListener('click', () => countrySelector());
       }
       results.querySelector('#catalog-more-wrap')?.remove();
@@ -910,7 +922,7 @@ async function home(q = '', category = '') {
           wrap.querySelector('button').onclick = () => { void load(true); };
         }
       } else {
-        results.innerHTML = '<div class="empty" role="alert"><h3>Products could not load</h3><p>Please check your connection and try again.</p><button type="button" class="btn" id="retry-catalog">Try again</button></div>';
+        results.innerHTML = KinanUI.renderEmpty({ art: 'offline', role: 'alert', title: 'Products could not load', desc: 'Please check your connection and try again.', actionsHtml: '<button type="button" class="btn" id="retry-catalog">Try again</button>' });
         results.querySelector('#retry-catalog')?.addEventListener('click', () => { void load(); });
       }
       console.warn('[catalog] failed to load', e.message);
@@ -946,7 +958,7 @@ async function home(q = '', category = '') {
 async function collectionPage(id, group = '') {
   const c = (cfg.collections || []).find((x) => x.id === id);
   const v = $('#view');
-  if (!c) { v.innerHTML = `<div class="empty"><h3>This collection has ended</h3><p>Browse everything else in the shop.</p><a class="btn ghost" href="#/">Back to shop</a></div>`; return; }
+  if (!c) { v.innerHTML = KinanUI.renderEmpty({ art: 'waiting', title: 'This collection has ended', desc: 'Browse everything else in the shop.', actionsHtml: '<a class="btn" href="#/">Back to shop</a>' }); return; }
   if (c.kind === 'department') return departmentPage(c, group);
   const d2x = daysToXmas();
   v.innerHTML = `<a class="back" href="#/">${ICONS.back} All products</a>
@@ -965,7 +977,7 @@ async function collectionPage(id, group = '') {
     v.querySelector('#results').innerHTML = skeletonGrid();
     const query = catalogQuery({ collection: id, ...(group ? { group } : {}) });
     const d = await api(`/api/catalog?${query}`); if (v.isConnected) followPrices(query, d.items);
-    v.querySelector('#results').innerHTML = d.items.length ? `<div class="grid">${d.items.map(productCard).join('')}</div>` : '<div class="empty"><h3>No products match</h3><p>Try a different price range.</p></div>';
+    v.querySelector('#results').innerHTML = d.items.length ? `<div class="grid">${d.items.map(productCard).join('')}</div>` : KinanUI.renderEmpty({ title: 'No products match', desc: 'Try a different price range.' });
   };
   wireToolbar(load); await load();
 }
@@ -974,20 +986,17 @@ async function departmentPage(c, group = '') {
   const v = $('#view'); const ar = KinanLang.lang === 'ar';
   const name = ar && c.name_ar ? c.name_ar : c.name;
   v.innerHTML = `<a class="back" href="#/">${ICONS.back} All products</a>
-    <section class="dept-hero"><span class="dh-emoji" aria-hidden="true">${c.emoji || ''}</span>
-      <h1>${esc(name)}</h1>
-      <p>${KinanLang.t('Popular products shipped fast from European and UK warehouses.')}</p>
-      <div class="xh-row"><span class="pill">🚚 ${KinanLang.t('Fast delivery in Europe & UK')}</span><span class="pill">📦 ${c.count} ${KinanLang.t('products')}</span><button class="pill" id="dshare" type="button">${ICONS.share} ${KinanLang.t('Share')}</button></div>
-    </section>
+    ${KinanUI.renderBand({ title: name, desc: KinanLang.t('Popular products shipped fast from European and UK warehouses.'), art: deptObject(c.id),
+      metaHtml: `<span class="kn-tag">${c.count} ${KinanLang.t('products')}</span><button class="kn-tag" id="dshare" type="button">${ICONS.share} ${KinanLang.t('Share')}</button>` })}
     <div class="cats"><a class="chip ${group ? '' : 'on'}" href="#/x/${esc(c.id)}">${KinanLang.t('All')}</a>${c.groups.map((g) => `<a class="chip ${g.id === group ? 'on' : ''}" href="#/x/${esc(c.id)}/${esc(g.id)}">${esc(ar && g.ar ? g.ar : g.en)}</a>`).join('')}</div>
-    <div class="sechead"><h2>${group ? esc((ar && c.groups.find((g) => g.id === group)?.ar) || c.groups.find((g) => g.id === group)?.en || name) : esc(name)}</h2></div>
+    ${group ? `<div class="sechead"><h2>${esc((ar && c.groups.find((g) => g.id === group)?.ar) || c.groups.find((g) => g.id === group)?.en || name)}</h2></div>` : ''}
     ${toolbar()}<div id="results">${skeletonGrid()}</div>`;
   $('#dshare').onclick = () => shareLink(`${location.origin}/shop/${c.id}`, `Kinan ${c.name}`);
   const load = async () => {
     v.querySelector('#results').innerHTML = skeletonGrid();
     const query = catalogQuery({ collection: c.id, ...(group ? { group } : {}) });
     const d = await api(`/api/catalog?${query}`); if (v.isConnected) followPrices(query, d.items);
-    v.querySelector('#results').innerHTML = d.items.length ? `<div class="grid">${d.items.map(productCard).join('')}</div>` : '<div class="empty"><h3>No products match</h3><p>Try a different price range.</p></div>';
+    v.querySelector('#results').innerHTML = d.items.length ? `<div class="grid">${d.items.map(productCard).join('')}</div>` : KinanUI.renderEmpty({ title: 'No products match', desc: 'Try a different price range.' });
   };
   wireToolbar(load); await load();
 }
@@ -1100,6 +1109,7 @@ function loadStripe() {
 }
 
 function pay(...args) { return lazyRoute('checkout').then((m) => m.pay(...args)); } // route-checkout.js
+function paid(...args) { return lazyRoute('checkout').then((m) => m.paid(...args)); } // route-checkout.js
 
 function ordersList(...args) { return lazyRoute('orders').then((m) => m.ordersList(...args)); } // route-orders.js
 
@@ -1148,6 +1158,17 @@ async function fillSeen(el, skip) {
   if (d.items.length >= 2) el.innerHTML = stripSection(KinanLang.t('Recently viewed'), d.items);
 }
 
+// ---------- report content, consent for AI (route-report.js) ----------
+function openReport(...args) { return lazyRoute('report').then((m) => m.openReport(...args)); } // route-report.js
+function askAiConsent(...args) { return lazyRoute('report').then((m) => m.askAiConsent(...args)); } // route-report.js
+const say = (s) => KinanLang.t(s);
+const FLAG = '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 21V4M5 4.5h12.5l-2.5 4 2.5 4H5"/></svg>';
+const flagButton = (attrs) => `<button type="button" class="flagbtn" ${attrs} aria-label="${say('Report')}" title="${say('Report')}">${FLAG}</button>`;
+async function report(kind, what) {
+  try { if (await openReport({ kind, ...what, t: say, api })) toast(say('Thank you. Our team will check it.')); } catch { toast(say('Could not connect. Try again.')); }
+}
+const aiConsent = () => K.aiConsent(() => askAiConsent({ t: say }));
+
 // ---------- shopping assistant ----------
 const Assist = { msgs: [], open: false, busy: false };
 function assistantButton() {
@@ -1163,11 +1184,12 @@ function assistantButton() {
   $('#asform').onsubmit = async (e) => {
     e.preventDefault(); if (Assist.busy) return;
     const text = e.target.m.value.trim(); if (!text) return;
+    if (!await aiConsent() || Assist.busy) return;
     e.target.m.value = ''; Assist.msgs.push({ role: 'user', text }); Assist.busy = true; renderAssist();
     try {
       const r = await api('/api/assistant', 'POST', { messages: Assist.msgs.map(({ role, text: t }) => ({ role, text: t })), currency: Locale.get().currency, lang: KinanLang.lang });
       Assist.msgs.push({ role: 'assistant', text: r.reply, items: r.items || [] });
-    } catch (err) { Assist.msgs.push({ role: 'assistant', text: err.message, items: [] }); }
+    } catch (err) { Assist.msgs.push({ role: 'assistant', text: err.message, items: [], failed: true }); }
     Assist.busy = false; renderAssist();
   };
 }
@@ -1192,10 +1214,11 @@ function helpDock() {
 }
 function renderAssist() {
   const b = $('#asbody'); if (!b) return;
-  const hello = `<div class="asmsg bot">${KinanLang.t('Hi! Tell me what you are looking for — a gift, a budget, a room to decorate — and I will find it on Kinan.')}</div>`;
-  b.innerHTML = hello + Assist.msgs.map((m) => m.role === 'user' ? `<div class="asmsg me" dir="auto">${esc(m.text)}</div>`
-    : `<div class="asmsg bot" dir="auto">${esc(m.text)}</div>${(m.items || []).length ? `<div class="asitems">${m.items.map((p) => `<a href="#/p/${esc(p.id)}" class="asitem">${p.images?.[0] ? `${K.img(p.images[0], 120, 'alt="" loading="lazy"')}` : ''}<span><b dir="auto">${esc(T(p)).slice(0, 70)}</b><span class="small">${money(p.min_price, p.currency)}</span>${p.why ? `<span class="muted small" dir="auto">${esc(p.why)}</span>` : ''}</span></a>`).join('')}</div>` : ''}`).join('')
+  const hello = `<div class="asmsg bot">${KinanLang.t('Hi! Tell me what you are looking for — a gift, a budget, a room to decorate — and I will find it on Kinan.')}</div><p class="muted small asnote">${KinanLang.t('AI answers can be wrong. Messages go to OpenAI, Anthropic or Google.')}</p>`;
+  b.innerHTML = hello + Assist.msgs.map((m, i) => m.role === 'user' ? `<div class="asmsg me" dir="auto">${esc(m.text)}</div>`
+    : `<div class="asrow"><div class="asmsg bot" dir="auto">${esc(m.text)}</div>${m.failed ? '' : flagButton(`data-asreport="${i}"`)}</div>${(m.items || []).length ? `<div class="asitems">${m.items.map((p) => `<a href="#/p/${esc(p.id)}" class="asitem">${p.images?.[0] ? `${K.img(p.images[0], 120, 'alt="" loading="lazy"')}` : ''}<span><b dir="auto">${esc(T(p)).slice(0, 70)}</b><span class="small">${money(p.min_price, p.currency)}</span>${p.why ? `<span class="muted small" dir="auto">${esc(p.why)}</span>` : ''}</span></a>`).join('')}</div>` : ''}`).join('')
     + (Assist.busy ? `<div class="asmsg bot muted">${KinanLang.t('Thinking…')}</div>` : '');
+  for (const f of $$('[data-asreport]', b)) f.onclick = () => report('assistant', { text: Assist.msgs[f.dataset.asreport].text });
   b.scrollTop = b.scrollHeight;
 }
 
@@ -1238,11 +1261,11 @@ async function paintDealCards(el, { shelf = false } = {}) {
     } else if (shelf) {
       el.closest('#dealsrow')?.remove();
     } else {
-      el.innerHTML = `<div class="empty"><h3>${KinanLang.t('No deals right now')}</h3><p>${KinanLang.t('New deals every day at midnight')}</p><a class="btn" href="#/">${KinanLang.t('Back to shop')}</a></div>`;
+      el.innerHTML = KinanUI.renderEmpty({ title: KinanLang.t('No deals right now'), desc: KinanLang.t('New deals every day at midnight'), actionsHtml: `<a class="btn" href="#/">${KinanLang.t('Back to shop')}</a>` });
     }
   } catch {
     if (!el.isConnected) return;
-    el.innerHTML = `<div class="empty" role="status"><p>${KinanLang.t('Deals could not load')}</p><button type="button" class="btn sm ghost">${KinanLang.t('Try again')}</button></div>`;
+    el.innerHTML = KinanUI.renderEmpty({ title: KinanLang.t('Deals could not load'), actionsHtml: `<button type="button" class="btn sm ghost">${KinanLang.t('Try again')}</button>` });
     const retry = el.querySelector('button');
     retry.onclick = async () => { retry.disabled = true; await paintDealCards(el, { shelf }); };
   } finally { clearTimeout(timer); }
@@ -1251,8 +1274,11 @@ async function paintDealCards(el, { shelf = false } = {}) {
 async function dealsPage() {
   const v = $('#view');
   const c = cfg.campaign && cfg.campaign.live ? cfg.campaign : null;
-  const title = c ? `🖤 ${esc(KinanLang.lang === 'ar' ? c.name_ar : c.name)}` : `🔥 ${KinanLang.t('Today’s deals')}`;
-  v.innerHTML = `<div class="pagehead"><div><a class="back" href="#/">${ICONS.back} ${KinanLang.t('Back to shop')}</a><h2 style="margin-top:6px">${title}</h2>${cfg.deals ? `<p class="muted">${KinanLang.t('New deals every day at midnight')} · ${KinanLang.t('Ends in')} ${validEnd(cfg.deals.ends) ? `<span class="countdown" data-countdown="${validEnd(cfg.deals.ends)}" data-no-tr></span>` : ''}</p>` : ''}</div></div><div class="grid" id="dealgrid">${Array.from({ length: 8 }, () => '<div class="skeleton" style="aspect-ratio:1"></div>').join('')}</div>`;
+  const title = c ? (KinanLang.lang === 'ar' ? c.name_ar : c.name) : KinanLang.t('Today’s deals');
+  const ends = cfg.deals && validEnd(cfg.deals.ends);
+  v.innerHTML = `<a class="back" href="#/">${ICONS.back} ${KinanLang.t('Back to shop')}</a>
+    ${KinanUI.renderBand({ title, desc: cfg.deals ? KinanLang.t('New deals every day at midnight') : '', art: 'waiting', metaHtml: ends ? `<span class="kn-tag">${KinanLang.t('Ends in')} <span class="countdown" data-countdown="${ends}" data-no-tr></span></span>` : '' })}
+    <div class="grid" id="dealgrid">${Array.from({ length: 8 }, () => '<div class="skeleton" style="aspect-ratio:1"></div>').join('')}</div>`;
   await paintDealCards(v.querySelector('#dealgrid'));
 }
 
@@ -1261,7 +1287,8 @@ function pointsPage(...args) { return lazyRoute('account').then((m) => m.pointsP
 // ---------- search by photo ----------
 let photoResult = null;
 let photoSearchVersion = 0;
-function photoSource() {
+async function photoSource() {
+  if (!await aiConsent()) return;
   const d = document.createElement('dialog');
   d.id = 'photo-source';
   d.dir = KinanLang.lang === 'ar' ? 'rtl' : 'ltr';
@@ -1302,7 +1329,7 @@ async function searchPhoto(file) {
   return null;
 }
 async function searchByPhoto(file) {
-  if (!file) return;
+  if (!file || !await aiConsent()) return;
   const version = ++photoSearchVersion;
   const country = window.KinanCountry;
   const isCurrent = () => version === photoSearchVersion && country === window.KinanCountry;
@@ -1411,7 +1438,7 @@ function photoPage() {
   const progress = r.loading ? `<div class="photo-progress stack" role="status"><p class="muted">${esc(KinanLang.t(message))}</p><progress aria-label="${esc(KinanLang.t(message))}"></progress></div>` : '';
   const content = items.length ? '<div id="photocards"></div>'
     : r.loading ? skeletonGrid()
-    : `<div class="empty"><h3>${esc(KinanLang.t(r.error || r.message || 'We could not find a product close to your photo'))}</h3><p class="muted">${esc(KinanLang.t('Try another photo, or search with words.'))}</p></div>`;
+    : KinanUI.renderEmpty({ art: 'search', title: KinanLang.t(r.error || r.message || 'We could not find a product close to your photo'), desc: KinanLang.t('Try another photo, or search with words.') });
   v.innerHTML = `<a class="back" href="#/">${ICONS.back} Shop</a>${head}${progress}${content}`;
   if (items.length) paintPhotoCards();
   $('#again').onclick = photoSource;
@@ -1442,7 +1469,7 @@ async function photoItemPage(ref) {
   const current = () => location.hash === `#/photo/item/${ref}` && country === window.KinanCountry;
   try { p = await api(`/api/search/image/item/${encodeURIComponent(ref)}`); } catch (e) {
     if (!current()) return;
-    v.innerHTML = `<a class="back" href="#/photo">${ICONS.back} ${esc(KinanLang.t('Search by photo'))}</a><div class="empty"><h3>${esc(KinanLang.t(e.message))}</h3></div>`; return;
+    v.innerHTML = `<a class="back" href="#/photo">${ICONS.back} ${esc(KinanLang.t('Search by photo'))}</a>${KinanUI.renderEmpty({ art: 'search', role: 'alert', title: KinanLang.t(e.message) })}`; return;
   }
   if (!current()) return;
   if (p.listing_id) { location.replace(`#/p/${p.listing_id}`); return; }
@@ -1665,9 +1692,10 @@ function wireInstall() {
   // Back from a bank check (3-D Secure) or a wallet app: confirm the payment with Stripe before showing the order
   const backFromPay = params.get('order');
   if (backFromPay) {
-    history.replaceState(null, '', `/shop#/orders/${encodeURIComponent(backFromPay)}`);
+    const result = params.get('redirect_status');
+    const place = result === 'failed' ? ['paid', '/failed'] : result ? ['paid', ''] : ['orders', ''];
+    history.replaceState(null, '', `/shop#/${place[0]}/${encodeURIComponent(backFromPay)}${place[1]}`);
     if (params.get('redirect_status') === 'succeeded') await api(`/api/buyer/orders/${encodeURIComponent(backFromPay)}/confirm-card`, 'POST').catch(() => {});
-    else if (params.get('redirect_status') === 'failed') setTimeout(() => toast('The payment did not go through. You can try again from the order.'), 600);
   }
   const savedCountry = DeliveryCountry.get();
   if (['', '#', '#/'].includes(location.hash)) {

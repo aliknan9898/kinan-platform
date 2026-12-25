@@ -42,7 +42,7 @@ class _StaffScreenState extends ConsumerState<StaffScreen> {
           ),
           const SizedBox(height: AppSpacing.md),
           if (value.isEmpty)
-            KEmptyState(key: const Key('staff.empty'), title: t.noEmployees, message: t.noEmployeesBody)
+            KEmptyState(key: const Key('staff.empty'), art: KArt.identity, title: t.noEmployees, message: t.noEmployeesBody)
           else ...[
             for (final e in value.where((e) => _query.isEmpty || '${e.name} ${e.email}'.toLowerCase().contains(_query)))
               Padding(

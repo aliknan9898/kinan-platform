@@ -19,7 +19,7 @@ const contrast = (a, b) => { const [x, y] = [luminance(a), luminance(b)].sort((m
 test('each page names itself and loads the layer after its own styles', () => {
   for (const [file, name] of Object.entries(PAGES)) {
     const html = read(file); const head = html.slice(0, html.indexOf('</head>'));
-    assert.match(html, new RegExp(`<body class="(?:[\\w-]+ )?k3 k3-${name}">`), file);
+    assert.match(html, new RegExp(`<body class="(?:[\\w-]+ )?k3 k3-${name}"[ >]`), file);
     assert.ok(head.lastIndexOf('kinan-3d.css') > Math.max(head.lastIndexOf('</style>'), head.lastIndexOf('kinan.css')), file);
   }
 });

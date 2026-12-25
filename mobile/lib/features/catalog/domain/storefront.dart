@@ -222,7 +222,10 @@ class ShopDetail extends ShopSummary {
 }
 
 class Review {
-  const Review({required this.name, required this.rating, this.text, this.photos = const [], this.at});
+  const Review({this.id, required this.name, required this.rating, this.text, this.photos = const [], this.at});
+
+  /// For "Report"; null when an older server did not send it.
+  final String? id;
   final String name;
   final int rating;
   final String? text;

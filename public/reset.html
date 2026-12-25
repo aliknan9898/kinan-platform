@@ -13,10 +13,14 @@
 <link rel="icon" href="/assets/favicon-48.png" type="image/png" sizes="48x48">
 <link rel="stylesheet" href="/assets/fonts.css">
 <link rel="stylesheet" href="/assets/kinan.css">
+<link rel="stylesheet" href="/assets/kinan-3d.css">
+<link rel="stylesheet" href="/assets/experience.css">
+<script src="/assets/experience.js" data-app="site"></script>
 </head>
-<body>
+<body class="k3 k3-shop">
 <div class="auth" style="min-height:90vh"><div class="panel stack" id="box" style="width:min(420px,100%)"></div></div>
 <script src="/assets/common.js"></script>
+<script src="/assets/ui.js"></script>
 <script>
 (function () {
   var $ = K.$, esc = K.esc, api = K.api;
@@ -25,22 +29,23 @@
   var HOME = { buyer: '/#/', seller: '/seller', admin: '/admin', warehouse: '/warehouse' };
   var box = $('#box');
   var head = K.brand();
+  var art = function (name) { return '<div class="reset-art">' + KinanUI.renderArt(name) + '</div>'; };
 
   function ask(msg) {
-    box.innerHTML = head + '<h2>Forgot your password?</h2><p class="muted">Enter the email of your Kinan account and we’ll send you a link to choose a new password.</p>' +
+    box.innerHTML = head + art('security') + '<h2>Forgot your password?</h2><p class="muted">Enter the email of your Kinan account and we’ll send you a link to choose a new password.</p>' +
       '<form class="stack" id="f"><label class="field">Email<input name="email" type="email" required autocomplete="username"></label><div class="error">' + esc(msg || '') + '</div><button class="btn">Send reset link</button></form>' +
       '<a class="muted" href="' + (app === 'seller' ? '/seller' : app === 'admin' ? '/admin' : '/#/signin') + '">Back to sign in</a>';
     $('#f').onsubmit = function (e) {
       e.preventDefault(); var b = e.target.querySelector('button'); b.disabled = true;
       api('/api/auth/forgot', 'POST', { email: e.target.email.value, app: new URLSearchParams(location.search).get('app') || 'shop' }).then(function (r) {
-        box.innerHTML = head + '<h2>Check your email</h2><p>If an account exists for <b>' + esc(e.target.email.value) + '</b>, a reset link is on its way. It works for 1 hour.</p>' +
+        box.innerHTML = head + art('waiting') + '<h2>Check your email</h2><p>If an account exists for <b>' + esc(e.target.email.value) + '</b>, a reset link is on its way. It works for 1 hour.</p>' +
           (r.email_enabled ? '' : '<p class="muted small">Email isn’t switched on for Kinan yet — ask Kinan support for a reset link.</p>');
       }, function (err) { ask(err.message); });
     };
   }
 
   function choose(msg) {
-    box.innerHTML = head + '<h2>Choose a new password</h2>' +
+    box.innerHTML = head + art('security') + '<h2>Choose a new password</h2>' +
       '<form class="stack" id="f"><label class="field">New password<input name="p1" type="password" minlength="8" required autocomplete="new-password"></label>' +
       '<label class="field">Repeat it<input name="p2" type="password" minlength="8" required autocomplete="new-password"></label>' +
       '<span class="muted small">At least 8 characters. You’ll be signed out on other devices.</span><div class="error">' + esc(msg || '') + '</div><button class="btn">Save password</button></form>';
@@ -50,7 +55,7 @@
       f.querySelector('button').disabled = true;
       api('/api/auth/reset', 'POST', { token: token, password: f.p1.value }).then(function (r) {
         history.replaceState(null, '', '/reset');
-        box.innerHTML = head + '<h2>Password saved</h2><p>You’re signed in.</p><a class="btn" href="' + (HOME[r.user.role] || '/') + '">Continue</a>';
+        box.innerHTML = head + art('identity') + '<h2>Password saved</h2><p>You’re signed in.</p><a class="btn" href="' + (HOME[r.user.role] || '/') + '">Continue</a>';
       }, function (err) { choose(err.message); });
     };
   }

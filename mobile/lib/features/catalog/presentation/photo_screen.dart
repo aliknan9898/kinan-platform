@@ -17,6 +17,7 @@ import '../../../core/ui/kinan_ui.dart';
 import '../../../l10n/app_localizations.dart';
 import '../catalog_module.dart';
 import '../domain/photo_search.dart';
+import 'ai_consent.dart';
 
 (String, String?) _encode(Uint8List bytes) {
   final image = img.decodeImage(bytes);
@@ -37,7 +38,8 @@ import '../domain/photo_search.dart';
 
 /// Search by photo: asks whether to take a new photo or choose one from the gallery, then runs the KINAN camera
 /// search (`POST /api/search/image` → AliExpress / CJ / KINAN catalogue matches, see `src/services/visualCatalog.js`).
-Future<void> pickSearchImage(BuildContext context) async {
+Future<void> pickSearchImage(BuildContext context, WidgetRef ref) async {
+  if (!await ensureAiConsent(context, ref) || !context.mounted) return;
   final t = AppLocalizations.of(context);
   final source = await showModalBottomSheet<ImageSource>(
     context: context,

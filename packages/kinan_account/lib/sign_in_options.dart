@@ -3,6 +3,7 @@
 
 import 'package:flutter/foundation.dart' show TargetPlatform, defaultTargetPlatform;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:kinan_apple/apple_sign_in.dart' show appleOfferedProvider;
 import 'package:kinan_core/core/di/providers.dart';
 import 'package:kinan_device/browser_sign_in.dart' show SignInProvider;
 
@@ -35,6 +36,13 @@ class SignInOptions {
   /// A 6-digit code sent on WhatsApp.
   final bool whatsApp;
 }
+
+/// App Store Review Guideline 4.8: on iOS, Google and Facebook are offered only next to Sign in with Apple. Until the
+/// server accepts Apple for this app they stay hidden; email and WhatsApp remain. Not used to confirm an account deletion:
+/// a customer who already signs in with Google must still be able to do that.
+final socialSignInAllowedProvider = Provider.autoDispose<bool>(
+  (ref) => defaultTargetPlatform != TargetPlatform.iOS || (ref.watch(appleOfferedProvider).value ?? false),
+);
 
 /// The server's name for this app (`CUSTOMER_APPS` in src/googleAuth.js).
 final customerAppProvider = Provider<String>((ref) => throw StateError('Override customerAppProvider'));

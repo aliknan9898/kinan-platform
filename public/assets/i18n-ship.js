@@ -75,6 +75,8 @@
     'Too many requests, try again in a few minutes': 'طلبات كثيرة. حاول بعد بضع دقائق.',
     'Something went wrong. Try again.': 'حدث خطأ. حاول مرة أخرى.', 'Something went wrong on our side. Please try again.': 'حدث خطأ لدينا. حاول مرة أخرى.',
     'No connection. Check the internet and try again.': 'لا يوجد اتصال. تحقق من الإنترنت وحاول مرة أخرى.',
+    'Carrier booking': 'حجز شركة الشحن', 'Delivery': 'التوصيل', 'My bookings': 'حجوزاتي', 'Bookings made or opened on this device.': 'الحجوزات التي أُنشئت أو فُتحت على هذا الجهاز.', 'Open': 'فتح', 'Try again': 'حاول مرة أخرى',
+    'Prices appear here': 'ستظهر الأسعار هنا', 'No offers for this shipment': 'لا توجد عروض لهذه الشحنة',
     'Legal notice': 'إشعار قانوني', 'Privacy': 'الخصوصية', 'Staff: warehouse': 'للموظفين: المستودع',
     '© 2026 KINAN COMMERCE LTD. All rights reserved. Company no. 17613327.': '© 2026 KINAN COMMERCE LTD. جميع الحقوق محفوظة. رقم الشركة 17613327.'
   }, [

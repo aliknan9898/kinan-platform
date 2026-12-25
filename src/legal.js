@@ -33,6 +33,17 @@ function footer() {
     <p>${esc(o.name)}${o.companyNumber ? `, registered in ${esc(o.registeredIn.replace(' and ', ' & '))} no. ${esc(o.companyNumber)}. Registered office: ${esc(o.address.replace(', Covent Garden', '').replace(/, United Kingdom$/, ''))}` : ''}.</p></div></footer>`;
 }
 
+/** Long texts get a contents list made from their own headings. The wording is not touched: headings only gain an id. */
+function contents(html, arabic) {
+  const found = [];
+  const body = html.replace(/<h2>([\s\S]*?)<\/h2>/g, (m, title) => {
+    found.push(title.replace(/<[^>]*>/g, ''));
+    return `<h2 id="section-${found.length}">${title}</h2>`;
+  });
+  if (found.length < 4) return { body, toc: '' };
+  return { body, toc: `<details class="toc"><summary>${arabic ? 'المحتويات' : 'Contents'}</summary><ol>${found.map((t, i) => `<li><a href="#section-${i + 1}">${t}</a></li>`).join('')}</ol></details>` };
+}
+
 function render(pathname) {
   if (!has(pathname)) return null;
   const ar = ARABIC[pathname];
@@ -48,11 +59,12 @@ function render(pathname) {
     COMPANY_SENTENCE: o.companyNumber ? `Kinan is a trading name of ${esc(o.name)}, a company registered in ${esc(o.registeredIn)} under number ${esc(o.companyNumber)}${o.address ? `, registered office: ${esc(o.address)}` : ''}.` : '',
     LAW: esc(o.registeredIn || o.country), REGISTERED_IN: esc(o.registeredIn || o.country),
     EMAIL: email, CURRENCY: esc(config.currency.toUpperCase()), COMMISSION: esc(config.defaultCommissionPct), PROFIT_COMMISSION: esc(config.profitCommissionPct),
-    NAV: Object.entries(PAGES).map(([href, [, t]]) => `<a href="${href}"${href === menu ? ' aria-current="page"' : ''}>${t}</a>`).join(''),
+    NAV: Object.entries(PAGES).map(([href, [, t]]) => `<a class="sitelink" href="${href}"${href === menu ? ' aria-current="page"' : ''}>${t}</a>`).join(''),
     FOOTER: footer()
   };
   const fill = (s) => s.replace(/\{\{(\w+)\}\}/g, (m, k) => (k in vars ? String(vars[k]) : m));
-  vars.BODY = fill(fs.readFileSync(path.join(DIR, page[0]), 'utf8'));
+  const text = contents(fill(fs.readFileSync(path.join(DIR, page[0]), 'utf8')), Boolean(ar));
+  vars.BODY = text.body; vars.TOC = text.toc;
   return fill(fs.readFileSync(path.join(DIR, '_shell.html'), 'utf8'));
 }
 

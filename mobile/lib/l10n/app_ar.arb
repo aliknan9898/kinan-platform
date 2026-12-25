@@ -486,5 +486,11 @@
   "onboardingTrackTitle": "تابع كل خطوة",
   "onboardingTrackBody": "تم الدفع، قيد التجهيز، تم الشحن، تم التسليم — تعرف دائمًا أين طلبك.",
   "onboardingProgress": "الخطوة {current} من {total}",
-  "signInGuestTrack": "تتبّع طلبًا دون تسجيل الدخول"
+  "signInGuestTrack": "تتبّع طلبًا دون تسجيل الدخول",
+  "reportProduct": "أبلغ عن هذا المنتج",
+  "aiConsentTitle": "قبل استخدام الذكاء الاصطناعي",
+  "aiConsentBody": "ليجد لك Kinan المنتجات، يرسل ما تكتبه هنا والصور التي تختارها إلى خدمات ذكاء اصطناعي: OpenAI أو Anthropic أو Google. لا تكتب بيانات شخصية. قد تخطئ إجابات الذكاء الاصطناعي.",
+  "aiConsentPrivacy": "اقرأ سياسة الخصوصية",
+  "aiConsentAgree": "أوافق وأتابع",
+  "aiNote": "قد تخطئ إجابات الذكاء الاصطناعي. تُرسل الرسائل إلى OpenAI أو Anthropic أو Google."
 }

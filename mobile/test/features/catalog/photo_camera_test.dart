@@ -32,7 +32,7 @@ void main() {
   setUp(() => original = ImagePickerPlatform.instance);
   tearDown(() => ImagePickerPlatform.instance = original);
 
-  Future<TestApp> start(WidgetTester tester) async {
+  Future<TestApp> start(WidgetTester tester, {bool aiConsent = true}) async {
     final app = TestApp((o, _) {
       final route = '${o.method} ${o.uri.path}';
       if (route == 'POST /api/search/image') return json(200, {'query': 'Lamp'});
@@ -52,7 +52,7 @@ void main() {
       }
       if (route == 'GET /api/catalog') return json(200, {'total': 0, 'items': <Object>[]});
       return json(200, {'items': <Object>[]});
-    });
+    }, aiConsent: aiConsent);
     addTearDown(app.dispose);
     await tester.pumpWidget(UncontrolledProviderScope(container: app.container, child: const KinanApp()));
     await tester.pumpAndSettle();
@@ -67,6 +67,21 @@ void main() {
     }
     await tester.pumpAndSettle();
   }
+
+  testWidgets('the camera and the gallery open only after agreeing that photos go to AI services', (tester) async {
+    await start(tester, aiConsent: false);
+    await tester.tap(find.byKey(const Key('search.photo')));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('photo.camera')), findsNothing);
+    await tester.tap(find.byKey(const Key('ai.consent.cancel')));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('photo.camera')), findsNothing);
+    await tester.tap(find.byKey(const Key('search.photo')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('ai.consent.agree')));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('photo.camera')), findsOneWidget);
+  });
 
   for (final (key, source) in [('photo.camera', ImageSource.camera), ('photo.gallery', ImageSource.gallery)]) {
     testWidgets('search by photo with $source sends the photo to camera search', (tester) async {

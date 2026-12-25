@@ -120,8 +120,127 @@
   const renderSkeletonGrid = (n = 6) => Array.from({ length: Math.max(0, Math.min(48, n | 0)) }, renderSkeletonCard).join('');
 
   // 11. Empty / error / offline
-  const renderEmpty = ({ title, desc, icon = '', actionsHtml = '' } = {}) =>
-    `<section class="kn-empty" role="status"><div class="kn-empty__ico" aria-hidden="true">${esc(icon)}</div><h2 class="kn-empty__title">${esc(title)}</h2>${desc ? `<p class="kn-empty__desc">${esc(desc)}</p>` : ''}${actionsHtml ? `<div class="kn-empty__actions">${actionsHtml}</div>` : ''}</section>`;
+  // `art` is a shared 3D object: the NAME of /assets/obj-NAME.webp, or one of the older pictures in ART.
+  const ART = {
+    cart: ['home3d-cart', 190, 209],
+    home: ['home3d-home', 190, 189],
+    tech: ['home3d-tech', 164, 201],
+    beauty: ['home3d-beauty', 196, 167],
+    kids: ['home3d-kids', 203, 199],
+    fashion: ['home3d-fashion', 206, 186],
+    pets: ['home3d-pets', 218, 169],
+    parcel: ['obj-parcel', 288, 217],
+    heart: ['obj-heart', 288, 248],
+    wallet: ['obj-wallet', 288, 258],
+    points: ['obj-points', 288, 275],
+    search: ['obj-search', 288, 287],
+    bell: ['obj-bell', 275, 288],
+    offline: ['obj-offline', 288, 205],
+    pay: ['obj-pay', 274, 288],
+    pack: ['obj-pack', 288, 200],
+    van: ['obj-van', 288, 161],
+    door: ['obj-door', 244, 288],
+    paid: ['obj-paid', 288, 288],
+    booked: ['obj-booked', 288, 259],
+    waiting: ['obj-waiting', 195, 288],
+    payfail: ['obj-payfail', 288, 237],
+    addproduct: ['obj-addproduct', 273, 288],
+    identity: ['obj-identity', 288, 220],
+    payout: ['obj-payout', 288, 283],
+    neworder: ['obj-neworder', 282, 288],
+    store: ['obj-store', 288, 257],
+    scale: ['obj-scale', 288, 258],
+    label: ['obj-label', 288, 266],
+    shelf: ['obj-shelf', 216, 288],
+    inspect: ['obj-inspect', 288, 245],
+    partners: ['obj-partners', 288, 228],
+    download: ['obj-download', 181, 288],
+    catalogue: ['obj-catalogue', 288, 279],
+    support: ['obj-support', 288, 250],
+    kitchen: ['obj-kitchen', 288, 189],
+    garden: ['obj-garden', 213, 288],
+    sports: ['obj-sports', 288, 237],
+    phone: ['obj-phone', 249, 288],
+    car: ['obj-car', 288, 212],
+    toys: ['obj-toys', 288, 254],
+    tools: ['obj-tools', 288, 206],
+    office: ['obj-office', 282, 288],
+    health: ['obj-health', 281, 288],
+    travel: ['obj-travel', 197, 288],
+    party: ['obj-party', 288, 256],
+    gaming: ['obj-gaming', 288, 233],
+    motorcycle: ['obj-motorcycle', 257, 288],
+    autoparts: ['obj-autoparts', 285, 288],
+    bikes: ['obj-bikes', 264, 187],
+    fishing: ['obj-fishing', 288, 199],
+    music: ['obj-music', 202, 288],
+    security: ['obj-security', 241, 288],
+    appliances: ['obj-appliances', 198, 288],
+    hardware: ['obj-hardware', 262, 288]
+  };
+  // Each platform shows the objects in the colour of its own logo: /assets/obj-NAME-APP.webp (scripts/launch-scenes/objects.py).
+  const TINTED = {
+    seller: 'addproduct catalogue identity offline paid parcel payout search security waiting neworder store support van',
+    ship: 'offline scale search booked van label waiting paid parcel support',
+    warehouse: 'booked label offline pack search shelf van support waiting security',
+    admin: 'bell booked inspect neworder offline security identity parcel payout search store support waiting van',
+    reels: 'offline search waiting support van'
+  };
+  const artFile = (name, app) => (Object.prototype.hasOwnProperty.call(TINTED, app) && TINTED[app].split(' ').includes(name) ? `obj-${name}-${app}` : ART[name][0]);
+  const renderArt = (name, app = typeof document === 'undefined' ? '' : document.documentElement.dataset.knApp) => {
+    const a = Object.prototype.hasOwnProperty.call(ART, name) ? ART[name] : null;
+    return a ? `<img class="kn-art" src="/assets/${artFile(name, app)}.webp" width="${a[1]}" height="${a[2]}" alt="" decoding="async">` : '';
+  };
+  const renderEmpty = ({ title, desc, icon = '', art = '', actionsHtml = '', role = 'status' } = {}) =>
+    `<section class="kn-empty" role="${role === 'alert' ? 'alert' : 'status'}">${renderArt(art) || (icon ? `<div class="kn-empty__ico" aria-hidden="true">${esc(icon)}</div>` : '')}<h2 class="kn-empty__title">${esc(title)}</h2>${desc ? `<p class="kn-empty__desc">${esc(desc)}</p>` : ''}${actionsHtml ? `<div class="kn-empty__actions">${actionsHtml}</div>` : ''}</section>`;
+
+  // 13. Page header: way back, title, one line of help and the page's own actions (actionsHtml is built from escaped templates).
+  const renderPageHead = ({ title, desc, backHref, backLabel, actionsHtml = '' } = {}) =>
+    `<header class="kn-head"><div class="kn-head__txt">${backHref ? `<a class="kn-head__back" href="${esc(backHref)}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 5-7 7 7 7"/></svg><span>${esc(backLabel)}</span></a>` : ''}`
+    + `<h1>${esc(title)}</h1>${desc ? `<p>${esc(desc)}</p>` : ''}</div>${actionsHtml ? `<div class="kn-head__acts">${actionsHtml}</div>` : ''}</header>`;
+
+  // 13b. Band: the page's name on the brand colour with one 3D object beside it. metaHtml is built from escaped templates.
+  const renderBand = ({ title, desc, art = '', metaHtml = '', role = '' } = {}) =>
+    `<section class="k3-band kn-band"${role === 'status' ? ' role="status"' : ''}><div class="kn-band__txt"><h1>${esc(title)}</h1>${desc ? `<p>${esc(desc)}</p>` : ''}${metaHtml ? `<div class="kn-band__meta">${metaHtml}</div>` : ''}</div>${renderArt(art)}</section>`;
+
+  // 14. Tables that become cards on phones: every cell learns the name of its column (CSS: .kn-stack in kinan-3d.css).
+  // Tables without a heading row, with fewer than three columns, or with their own phone layout are left alone.
+  function stackTable(table, tr = (x) => x) {
+    if (table.matches('.mail-table, [data-no-stack]')) return false;
+    const rows = Array.from(table.rows);
+    const head = rows[0];
+    if (!head || head.cells.length < 3 || !Array.from(head.cells).every((c) => c.tagName === 'TH')) return false;
+    const names = Array.from(head.cells).map((c) => tr(c.textContent.replace(/[▲▼]/g, '').trim()));
+    const role = (el, r) => { if (!el.hasAttribute('role')) el.setAttribute('role', r); }; // display:grid drops the table meaning
+    table.classList.add('kn-stack'); role(table, 'table');
+    head.classList.add('kn-stack__head'); role(head, 'row');
+    Array.from(head.cells).forEach((c) => role(c, 'columnheader'));
+    for (const row of rows.slice(1)) {
+      role(row, 'row');
+      let i = 0;
+      for (const cell of Array.from(row.cells)) {
+        role(cell, 'cell');
+        const name = cell.colSpan > 1 ? '' : names[i] || '';
+        if (cell.getAttribute('data-label') !== name) cell.setAttribute('data-label', name);
+        i += cell.colSpan || 1;
+      }
+    }
+    return true;
+  }
+  /** Keeps every table under `root` ready for phones, also those drawn later. */
+  function watchTables(root, tr) {
+    const apply = (tables) => tables.forEach((x) => stackTable(x, tr));
+    apply(new Set(root.querySelectorAll('table')));
+    new MutationObserver((changes) => {
+      const found = new Set();
+      for (const c of changes) {
+        if (!c.addedNodes.length || c.target.nodeType !== 1) continue;
+        const own = c.target.closest('table');
+        if (own) found.add(own); else c.target.querySelectorAll('table').forEach((x) => found.add(x));
+      }
+      apply(found);
+    }).observe(root, { childList: true, subtree: true });
+  }
 
   // 12. FAB dock (assistant + WhatsApp in one button). Hidden on checkout/pay routes.
   const renderFabDock = ({ lang = 'en', whatsappUrl = '', assistant = true } = {}) =>
@@ -195,5 +314,5 @@
     return set;
   }
 
-  return { esc, formatMoney, renderButton, renderPrice, renderBadge, renderCard, renderChip, renderField, renderTrustCluster, renderDrawer, renderJourney, renderSkeletonCard, renderSkeletonGrid, renderEmpty, renderFabDock, fabHiddenFor, fabRaisedFor, openDrawer, toast, bindFabDock };
+  return { esc, formatMoney, renderButton, renderPrice, renderBadge, renderCard, renderChip, renderField, renderTrustCluster, renderDrawer, renderJourney, renderSkeletonCard, renderSkeletonGrid, renderEmpty, renderPageHead, renderBand, renderArt, stackTable, watchTables, renderFabDock, fabHiddenFor, fabRaisedFor, openDrawer, toast, bindFabDock };
 });

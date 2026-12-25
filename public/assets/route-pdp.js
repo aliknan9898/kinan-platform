@@ -43,6 +43,7 @@ async function product(id) {
           ${p.shop ? `<a href="#/s/${esc(p.shop.id)}" class="muted row" style="text-decoration:none;gap:8px">${shopLogo(p.shop, 'sm')}<span>Sold by <b>${esc(p.shop.name)}</b></span></a>` : ''}
           <h1 style="font-size:clamp(22px,3.4vw,30px)" dir="auto">${esc(T(p))}</h1>
           <div id="price"></div>
+          <div class="arrive small" id="eta"></div><div class="landed small" id="landed"></div>
           ${p.deal ? `<div class="dealline"><span class="dealbadge" style="position:static">−${p.deal.pct}%</span><span>${KinanLang.t('Today’s deal · ends in')}</span><span class="countdown" data-countdown="${p.deal.ends}" data-no-tr></span></div>` : ''}
           <div id="ptsline" class="ptsline"></div>
           ${DeliveryCountry.get() && p.ships_from && Number(cfg.free_shipping_over) > 0 ? `<div class="small muted">🚚 ${KinanLang.t('Free delivery from European warehouses over')} ${money(cfg.free_shipping_over, p.currency)}</div>` : ''}
@@ -55,7 +56,6 @@ async function product(id) {
         <div class="row"><button class="btn" id="add" style="flex:1">Add to cart</button><button class="btn ghost" id="buy" style="flex:1">Buy now</button></div>
         <div id="trust">${pdpTrust(p)}</div>
         <div class="row"><button class="btn quiet" id="share">${ICONS.share} Share</button><button class="btn quiet heart" id="save" type="button">${HEART} <span>Save</span></button>${p.rating ? `<a href="#reviews" class="small" style="text-decoration:none">${stars(p.rating, p.reviews)}</a>` : ''}</div>
-        <div class="landed small" id="landed"></div><div class="arrive small" id="eta"></div>
         ${DeliveryCountry.get() ? `<details class="panel flat small" open><summary><b>${KinanLang.t('Shipping and delivery')}</b></summary><div class="stack" style="margin-top:8px">
           <div><b>Shipping:</b> priced for your address · tracking included</div>
           ${p.fulfillment === 'direct' ? `<div class="eta"><div><span class="muted">Delivery</span><b>${esc(realDays(p, Locale.get().country) || cfg.aliexpress?.delivery_days || '10–15')} days</b></div><div><span class="muted">Tracking</span><b>Included</b></div></div>
@@ -70,22 +70,26 @@ async function product(id) {
         ${desc ? `<details class="panel flat pdesc"><summary><b>${KinanLang.t('About this product')}</b></summary><p class="desc" dir="auto" style="margin-top:8px">${esc(desc)}</p></details>` : ''}
         <div class="stack" id="reviews"></div>
         <div class="stack" id="qa"></div>
+        <div><button type="button" class="btn quiet sm" id="reportit">${KinanLang.t('Report this product')}</button></div>
       </div>
     </div>
     <div id="together"></div><div data-photo-alternatives="${esc(p.id)}">${photoAlternatives(p.id)}</div><div id="similar"></div><div id="seenrow"></div>`;
   Seen.add(p.id);
+  $('#reportit').onclick = () => report('product', { id: p.id });
   loadQA(p);
   showEta(p.id);
   api(`/api/catalog/${encodeURIComponent(p.id)}/together`).then((d) => { if (v.isConnected) boughtTogether(p, d); }).catch(() => {});
   api(`/api/catalog/${encodeURIComponent(p.id)}/similar`).then((d) => { const el = v.querySelector('#similar'); if (el && d.items.length) el.innerHTML = stripSection(KinanLang.t('Similar products'), d.items); }).catch(() => {});
   fillSeen($('#seenrow'), p.id);
+  const reviewsBox = $('#reviews'); // this product's own: a late answer never shows under the next one
   api(`/api/catalog/${encodeURIComponent(p.id)}/reviews`).then((r) => {
     if (!r.count) return;
     const shots = r.reviews.flatMap((x) => x.photos).slice(0, 12);
     const sm = r.summary ? `<div class="panel flat small revsum"><b>✨ ${KinanLang.t('Customers say')}</b><p dir="auto" style="margin:6px 0">${esc(KinanLang.lang === 'ar' && r.summary.text_ar ? r.summary.text_ar : r.summary.text)}</p>${(r.summary.tags || []).length ? `<div class="row" style="gap:6px;flex-wrap:wrap">${r.summary.tags.map((t) => `<span class="pill ${t.good ? 'ok' : 'warn'}">${t.good ? '✓' : '!'} ${esc(KinanLang.lang === 'ar' && t.label_ar ? t.label_ar : t.label)}</span>`).join('')}</div>` : ''}<div class="muted" style="margin-top:6px">${KinanLang.t('AI summary of')} ${r.summary.based_on} ${KinanLang.t('reviews')}</div></div>` : '';
-    $('#reviews').innerHTML = `<h3>Reviews ${stars(r.average, r.count)}</h3>${sm}${shots.length ? `<div class="muted small">${KinanLang.t('Customer photos')}</div><div class="row" style="gap:6px;overflow-x:auto">${shots.map((u) => `<a href="${esc(u)}" target="_blank"><img src="${esc(u)}" alt="" loading="lazy" style="width:72px;height:72px;object-fit:cover;border-radius:10px"></a>`).join('')}</div>` : ''}<div>${r.reviews.map((x) => `<div class="rev"><div class="row between"><b>${esc(x.name)}</b><span>${'★'.repeat(x.rating)}<span class="muted">${'★'.repeat(5 - x.rating)}</span></span></div>
+    reviewsBox.innerHTML = `<h3>Reviews ${stars(r.average, r.count)}</h3>${sm}${shots.length ? `<div class="muted small">${KinanLang.t('Customer photos')}</div><div class="row" style="gap:6px;overflow-x:auto">${shots.map((u) => `<a href="${esc(u)}" target="_blank"><img src="${esc(u)}" alt="" loading="lazy" style="width:72px;height:72px;object-fit:cover;border-radius:10px"></a>`).join('')}</div>` : ''}<div>${r.reviews.map((x) => `<div class="rev"><div class="row between"><b>${esc(x.name)}</b><span>${'★'.repeat(x.rating)}<span class="muted">${'★'.repeat(5 - x.rating)}</span></span></div>
       ${x.text ? `<div dir="auto">${esc(x.text)}</div>` : ''}${x.photos.length ? `<div class="ph">${x.photos.map((u) => `<a href="${esc(u)}" target="_blank"><img src="${esc(u)}" alt="" loading="lazy"></a>`).join('')}</div>` : ''}
-      <span class="small"><b style="color:var(--brand,#0f7a5c)">✓</b> <span style="color:var(--brand,#0f7a5c)">Verified purchase</span> <span class="muted">· ${date(x.at, false)}</span></span></div>`).join('')}</div>`;
+      <div class="row between"><span class="small"><b style="color:var(--brand,#0f7a5c)">✓</b> <span style="color:var(--brand,#0f7a5c)">Verified purchase</span> <span class="muted">· ${date(x.at, false)}</span></span>${flagButton(`data-revreport="${esc(x.id)}"`)}</div></div>`).join('')}</div>`;
+    for (const f of $$('[data-revreport]', reviewsBox)) f.onclick = () => report('review', { id: f.dataset.revreport });
   }).catch(() => {});
   const sv = $('#save');
   const paintSave = (on) => { sv.classList.toggle('on', on); sv.querySelector('span').textContent = on ? 'Saved' : 'Save'; };
@@ -217,15 +221,18 @@ function klarnaMsg(amount, cur) {
 async function loadQA(p) {
   const el = $('#qa'); if (!el) return;
   const d = await api(`/api/catalog/${encodeURIComponent(p.id)}/questions`).catch(() => ({ questions: [] }));
+  // Only inside this product's own element: another page may be open by now
   el.innerHTML = `<h3>${KinanLang.t('Questions & answers')}</h3>
     <form class="row" id="qaf" style="gap:8px"><input name="q" maxlength="400" placeholder="${KinanLang.t('Ask about size, material, delivery…')}" style="flex:1;min-width:0" required><button class="btn">${KinanLang.t('Ask')}</button></form>
     <p class="muted small">${KinanLang.t('Kinan’s assistant answers right away from the product details; if it cannot, Kinan answers soon.')}</p>
     <div class="stack">${d.questions.map((q) => `<div class="rev"><div><b>Q:</b> <span dir="auto">${esc(q.question)}</span></div>${q.answer ? `<div><b>A:</b> <span dir="auto">${esc(q.answer)}</span> <span class="muted small">· ${q.by === 'ai' ? KinanLang.t('Answered by Kinan’s assistant') : KinanLang.t('Answered by Kinan')}</span></div>` : `<div class="muted small">${KinanLang.t('Waiting for an answer')}</div>`}</div>`).join('')}</div>`;
-  $('#qaf').onsubmit = async (e) => {
+  el.querySelector('#qaf').onsubmit = async (e) => {
     e.preventDefault();
     if (!me || me.role !== 'buyer') { signin(encodeURIComponent(`/p/${p.id}`)); return; }
-    const b = e.target.querySelector('button'); b.disabled = true; b.textContent = KinanLang.t('Thinking…');
-    try { await api(`/api/catalog/${encodeURIComponent(p.id)}/questions`, 'POST', { question: e.target.q.value }); loadQA(p); }
+    const b = el.querySelector('#qaf button');
+    if (!await aiConsent() || b.disabled) return; // a double tap sends one question
+    b.disabled = true; b.textContent = KinanLang.t('Thinking…');
+    try { await api(`/api/catalog/${encodeURIComponent(p.id)}/questions`, 'POST', { question: el.querySelector('#qaf').q.value }); loadQA(p); }
     catch (err) { toast(err.message); b.disabled = false; b.textContent = KinanLang.t('Ask'); }
   };
 }
@@ -233,8 +240,9 @@ async function loadQA(p) {
 // ---------- delivery dates ("Arrives Thu 20 – Mon 24 Nov") ----------
 function showEta(id) {
   const cc = savedAddress().country_code || Locale.get().country; if (!cc) return;
+  const el = $('#eta');
   api(`/api/catalog/${encodeURIComponent(id)}/delivery?country=${encodeURIComponent(cc)}`).then((d) => {
-    const el = $('#eta'); if (!el || !d.from) return;
+    if (!el || !d.from) return;
     const loc = KinanLang.lang === 'ar' ? 'ar' : !KinanLang.lang || KinanLang.lang === 'en' ? 'en-GB' : KinanLang.lang;
     const f = (t, withMonth) => new Date(t).toLocaleDateString(loc, { weekday: 'short', day: 'numeric', ...(withMonth ? { month: 'short' } : {}), timeZone: 'Europe/Malta' });
     const sameMonth = new Date(d.from).getUTCMonth() === new Date(d.to).getUTCMonth();
@@ -295,15 +303,21 @@ function stickyBuy(v) {
   bar.innerHTML = `<span class="kn-sticky-cta__price" id="stickyprice" data-no-tr></span><button type="button" class="kn-btn kn-btn--primary">${esc(KinanLang.t('Add to cart'))}</button>`;
   document.body.append(bar);
   const root = document.documentElement;
+  // The bar can be open while the price is still loading or an option changes, so it copies every change.
+  const sync = () => { const t = $('#price .tag'); bar.querySelector('#stickyprice').textContent = t ? t.textContent : ''; bar.querySelector('button').disabled = add.disabled; };
+  const live = new MutationObserver(sync);
+  live.observe($('#price'), { childList: true, subtree: true, characterData: true });
+  live.observe(add, { attributes: true, attributeFilter: ['disabled'] });
   const show = (on) => {
     bar.hidden = !on;
-    if (on) { const t = $('#price .tag'); bar.querySelector('#stickyprice').textContent = t ? t.textContent : ''; bar.querySelector('button').disabled = add.disabled; }
+    if (on) sync();
     root.style.setProperty('--sticky-cta-h', on ? '64px' : '0px');
   };
-  const io = new IntersectionObserver(([en]) => show(!en.isIntersecting && en.boundingClientRect.top < 0 && v.isConnected));
+  // Price and button stay on screen whenever the page's own button is not: above it, below it or behind the bar itself.
+  const io = new IntersectionObserver(([en]) => show(!en.isIntersecting && v.isConnected), { rootMargin: '-60px 0px -140px 0px' });
   io.observe(add);
   bar.querySelector('button').onclick = () => add.click();
-  const stop = () => { io.disconnect(); bar.remove(); root.style.setProperty('--sticky-cta-h', '0px'); window.removeEventListener('hashchange', onHash); };
+  const stop = () => { io.disconnect(); live.disconnect(); bar.remove(); root.style.setProperty('--sticky-cta-h', '0px'); window.removeEventListener('hashchange', onHash); };
   const onHash = () => { if (!document.body.contains(add) || !location.hash.startsWith('#/p/')) stop(); };
   window.addEventListener('hashchange', onHash);
 }

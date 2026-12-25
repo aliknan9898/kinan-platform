@@ -7,6 +7,7 @@ import 'package:dio/dio.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:kinan_device/browser_sign_in.dart';
+import 'package:kinan_device/site_links.dart';
 import 'package:kinan_shop/composition.dart';
 import 'package:kinan_shop/core/config/app_config.dart';
 import 'package:kinan_shop/core/deep_link/app_link_source.dart';
@@ -114,6 +115,7 @@ class TestApp {
     PushMessaging? messaging,
     AppLinkSource? links,
     bool onboarded = true,
+    bool aiConsent = true,
     String language = 'en',
   }) : links = links ?? FakeLinks(),
        adapter = FakeAdapter(handler),
@@ -125,7 +127,7 @@ class TestApp {
         devicePlatformProvider.overrideWithValue('ios'),
         appLinkSourceProvider.overrideWithValue(this.links),
         appConfigProvider.overrideWithValue(config),
-        savedPreferencesProvider.overrideWithValue(SavedPreferences(language: language, onboarded: onboarded)),
+        savedPreferencesProvider.overrideWithValue(SavedPreferences(language: language, onboarded: onboarded, aiConsent: aiConsent)),
         preferencesStoreProvider.overrideWithValue(preferences),
         tokenStoreProvider.overrideWithValue(tokens),
         profileCacheProvider.overrideWithValue(profile),
@@ -152,6 +154,7 @@ class TestApp {
           external.add(url);
           return true;
         }),
+        openSitePageProvider.overrideWithValue((path) async => sitePages.add(path)),
         ...compositionOverrides(),
       ],
     );
@@ -170,6 +173,9 @@ class TestApp {
 
   /// Pages opened in the phone's browser.
   final external = <Uri>[];
+
+  /// Pages of kinan.shop opened in the phone's browser.
+  final sitePages = <String>[];
   final push = FakePush();
   late final ProviderContainer container;
 

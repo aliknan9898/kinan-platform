@@ -1,6 +1,7 @@
 // Copyright (c) 2026 Ali Almadhoun Mohammed Kinan. All rights reserved.
 // Proprietary and confidential. See LICENSE.
 
+import 'package:kinan_core/core/ui/kinan_actions.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:kinan_core/core/preferences/app_preferences.dart';
 import 'package:kinan_core/core/theme/app_colors.dart';
@@ -99,8 +100,8 @@ class SettingsScreen extends ConsumerWidget {
           alignment: WrapAlignment.center,
           spacing: AppSpacing.md,
           children: [
-            TextButton(onPressed: () => open('/legal'), child: Text(t.legal)),
-            TextButton(onPressed: () => open('/privacy'), child: Text(t.privacy)),
+            TextButton(onPressed: () => open('/legal'), child: KActionLabel(t.legal)),
+            TextButton(onPressed: () => open('/privacy'), child: KActionLabel(t.privacy)),
           ],
         ),
       ],

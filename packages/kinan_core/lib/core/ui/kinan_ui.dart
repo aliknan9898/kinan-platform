@@ -2,12 +2,17 @@
 // Proprietary and confidential. See LICENSE.
 
 import 'package:flutter/services.dart';
+import 'package:flutter_svg/flutter_svg.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../theme/app_colors.dart';
 import '../theme/app_theme.dart';
+import 'kinan_3d.dart';
+import 'kinan_actions.dart';
 import 'kinan_icons.dart';
 import 'widgets.dart' show imageUrlFor;
+
+export 'kinan_3d.dart';
 
 /// Native counterparts of the website's CSS components (`public/assets/kinan.css`, `public/shop.html` <style>).
 /// Each widget names the class it reproduces; sizes, radii and colours are the CSS values.
@@ -145,21 +150,28 @@ class KPanel extends StatelessWidget {
 
 // ───────────────────────────── .btn ─────────────────────────────
 
+/// Google's own mark, unchanged, on every "Continue with Google".
+const _googleLogo =
+    '<svg viewBox="0 0 48 48" xmlns="http://www.w3.org/2000/svg"><path fill="#EA4335" d="M24 9.5c3.5 0 6.6 1.2 9.1 3.6l6.8-6.8C35.8 2.4 30.3 0 24 0 14.6 0 6.6 5.4 2.7 13.3l7.9 6.1C12.5 13.6 17.8 9.5 24 9.5z"/><path fill="#4285F4" d="M46.1 24.6c0-1.6-.1-3.1-.4-4.6H24v9h12.4c-.5 2.9-2.2 5.3-4.6 6.9l7.4 5.7c4.3-4 6.9-9.9 6.9-17z"/><path fill="#FBBC05" d="M10.6 28.6c-.5-1.4-.8-3-.8-4.6s.3-3.2.8-4.6l-7.9-6.1C1 16.6 0 20.2 0 24s1 7.4 2.7 10.7l7.9-6.1z"/><path fill="#34A853" d="M24 48c6.5 0 11.9-2.1 15.9-5.8l-7.4-5.7c-2.1 1.4-4.8 2.2-8.5 2.2-6.2 0-11.5-4.1-13.4-9.8l-7.9 6.1C6.6 42.6 14.6 48 24 48z"/></svg>';
+
 enum KButtonVariant {
   /// `.btn`: jade background, jade-ink text.
   primary,
 
-  /// `.btn.ghost`: transparent, ink text, line border.
+  /// `.btn.ghost`: surface, ink text, line border.
   ghost,
 
   /// `.btn.quiet`: chip background, ink text.
   quiet,
 
-  /// `.btn.danger`: transparent, bad text, bad-tinted border.
+  /// `.btn.danger`: surface, bad text, bad-tinted border.
   danger,
 
   /// `.btn.gbtn` (Continue with Google): white, #1f1f1f text, #dadce0 border — also in dark mode, as on the website.
   google,
+
+  /// `.btn.gold`: the one most important action on a brand band.
+  gold,
 }
 
 /// `.btn` and its modifiers: 600 14px body font, padding 10×16, min-height [KinanTouch.min] (48dp; `.sm`: 6×12, 13px).
@@ -172,6 +184,7 @@ class KButton extends StatelessWidget {
     this.small = false,
     this.block = false,
     this.icon,
+    this.look,
     this.leading,
     this.busy = false,
     this.haptic = false,
@@ -183,6 +196,9 @@ class KButton extends StatelessWidget {
   final bool small;
   final bool block;
   final KinanIcon? icon;
+
+  /// The icon and its colour. Null: read from [label], so every button has one.
+  final KActionLook? look;
   final Widget? leading;
   final bool busy;
 
@@ -196,12 +212,15 @@ class KButton extends StatelessWidget {
     final enabled = onPressed != null && !busy;
     final (Color bg, Color fg, Color? border) = switch (variant) {
       KButtonVariant.primary => (k.jade, k.jadeInk, null),
-      KButtonVariant.ghost => (Colors.transparent, k.ink, k.line),
+      KButtonVariant.ghost => (k.surface, k.ink, k.line),
       KButtonVariant.quiet => (k.chip, k.ink, null),
-      KButtonVariant.danger => (Colors.transparent, k.bad, Color.lerp(k.line, k.bad, .4)),
+      KButtonVariant.danger => (k.surface, k.bad, Color.lerp(k.line, k.bad, .4)),
       KButtonVariant.google => (Colors.white, const Color(0xFF1F1F1F), const Color(0xFFDADCE0)),
+      KButtonVariant.gold => (k.marigold, k.marigoldInk, null),
     };
     final style = t.body(size: small ? 13 : 14, weight: FontWeight.w600, color: fg, height: 1.2);
+    // Gold on the filled key, as on the website; the colour of the words where those are dark.
+    final glyph = fg.computeLuminance() > .5 ? const Color(0xFFFFD257) : fg;
     final content = Row(
       mainAxisSize: block ? MainAxisSize.max : MainAxisSize.min,
       mainAxisAlignment: MainAxisAlignment.center,
@@ -216,21 +235,59 @@ class KButton extends StatelessWidget {
             padding: EdgeInsetsDirectional.only(end: variant == KButtonVariant.google ? 10 : 6),
             child: leading,
           )
+        else if (variant == KButtonVariant.google)
+          Padding(
+            padding: const EdgeInsetsDirectional.only(end: 10),
+            child: SvgPicture.string(_googleLogo, width: 18, height: 18, excludeFromSemantics: true),
+          )
         else if (icon != null)
           Padding(
             padding: const EdgeInsetsDirectional.only(end: 6),
-            child: KIcon(icon!, size: 18, color: fg),
+            child: KIcon(icon!, size: 18, color: variant == KButtonVariant.primary ? glyph : fg),
+          )
+        else
+          Padding(
+            padding: const EdgeInsetsDirectional.only(end: 6),
+            child: KActionIcon(
+              look ?? KActionLook.of(label),
+              size: small ? 18 : 20,
+              on: switch (variant) {
+                KButtonVariant.primary => glyph,
+                KButtonVariant.gold => fg,
+                _ => null,
+              },
+            ),
           ),
         Flexible(
-          child: Text(label, style: style, maxLines: 1, overflow: TextOverflow.ellipsis, textAlign: TextAlign.center),
+          child: Text(
+            label,
+            style: style,
+            maxLines: variant == KButtonVariant.google ? 1 : 2,
+            overflow: TextOverflow.ellipsis,
+            textAlign: TextAlign.center,
+          ),
         ),
       ],
     );
-    final button = Opacity(
+    final press = enabled
+        ? () {
+            if (haptic) HapticFeedback.lightImpact();
+            onPressed!();
+          }
+        : null;
+    final face = Opacity(
       // `.btn:disabled { opacity: .5 }`
       opacity: enabled || busy ? 1 : .5,
-      child: _Key3d(
-        edge: variant == KButtonVariant.primary && enabled ? k.keyEdge(bg) : null,
+      child: KKey3d(
+        // Main keys stand on their own darker edge, the others on the line colour.
+        edge: !enabled
+            ? null
+            : switch (variant) {
+                KButtonVariant.primary || KButtonVariant.gold => k.keyEdge(bg),
+                KButtonVariant.quiet => Color.lerp(bg, k.ink, .16),
+                _ => border,
+              },
+        depth: variant == KButtonVariant.primary || variant == KButtonVariant.gold ? 3 : 2,
         child: Material(
           color: bg,
           shape: RoundedRectangleBorder(
@@ -239,12 +296,7 @@ class KButton extends StatelessWidget {
           ),
           clipBehavior: Clip.antiAlias,
           child: InkWell(
-            onTap: enabled
-                ? () {
-                    if (haptic) HapticFeedback.lightImpact();
-                    onPressed!();
-                  }
-                : null,
+            onTap: press,
             child: ConstrainedBox(
               constraints: BoxConstraints(minHeight: small ? AppSpacing.buttonHeightSmall : AppSpacing.buttonHeight),
               child: Padding(
@@ -258,6 +310,7 @@ class KButton extends StatelessWidget {
         ),
       ),
     );
+    final button = small ? _TapRoom(onTap: press, child: face) : face;
     return Semantics(
       button: true,
       enabled: enabled,
@@ -266,23 +319,23 @@ class KButton extends StatelessWidget {
   }
 }
 
-/// The solid edge under a main button (Kinan 3D design). Painted outside the button, so sizes stay the same.
-class _Key3d extends StatelessWidget {
-  const _Key3d({required this.edge, required this.child});
-  final Color? edge;
+/// A control that looks smaller than a finger (`.btn.sm`, `.chip`) still takes a [AppSpacing.tapTarget] high tap: the
+/// space around it presses the same control.
+class _TapRoom extends StatelessWidget {
+  const _TapRoom({required this.onTap, required this.child});
+  final VoidCallback? onTap;
   final Widget child;
 
   @override
-  Widget build(BuildContext context) {
-    final e = edge;
-    return DecoratedBox(
-      decoration: BoxDecoration(
-        borderRadius: AppRadius.md,
-        boxShadow: e == null ? null : [BoxShadow(color: e, offset: const Offset(0, 3))],
-      ),
-      child: child,
-    );
-  }
+  Widget build(BuildContext context) => GestureDetector(
+    behavior: HitTestBehavior.opaque,
+    excludeFromSemantics: true,
+    onTap: onTap,
+    child: ConstrainedBox(
+      constraints: const BoxConstraints(minHeight: AppSpacing.tapTarget),
+      child: Align(widthFactor: 1, heightFactor: 1, child: child),
+    ),
+  );
 }
 
 /// `.iconbtn`: 42×42 circle, ink icon 22, chip hover; optional marigold badge.
@@ -462,21 +515,30 @@ class KChip extends StatelessWidget {
     return Semantics(
       selected: selected,
       button: true,
-      child: Material(
-        color: selected ? k.jade : k.surface,
-        shape: RoundedRectangleBorder(
-          borderRadius: AppRadius.pill,
-          side: BorderSide(color: selected ? k.jadeText : k.line),
-        ),
-        clipBehavior: Clip.antiAlias,
-        child: InkWell(
-          onTap: onTap,
-          child: Padding(
-            padding: const EdgeInsetsDirectional.symmetric(horizontal: 14, vertical: 7),
-            child: Text(
-              label,
-              style: KinanType.of(context)
-                  .body(size: 14, weight: selected ? FontWeight.w600 : FontWeight.w400, color: selected ? k.jadeInk : k.ink, height: 1.3),
+      child: _TapRoom(
+        onTap: onTap,
+        child: KKey3d(
+          edge: selected ? k.keyEdge(k.jade) : k.line,
+          radius: AppRadius.pill,
+          depth: 2,
+          child: Material(
+            color: selected ? k.jade : k.surface,
+            shape: RoundedRectangleBorder(
+              borderRadius: AppRadius.pill,
+              side: BorderSide(color: selected ? k.jadeText : k.line),
+            ),
+            clipBehavior: Clip.antiAlias,
+            child: InkWell(
+              onTap: onTap,
+              child: Padding(
+                padding: const EdgeInsetsDirectional.symmetric(horizontal: 14, vertical: 7),
+                child: Text(
+                  label,
+                  style: KinanType.of(
+                    context,
+                  ).body(size: 14, weight: selected ? FontWeight.w600 : FontWeight.w400, color: selected ? k.jadeInk : k.ink, height: 1.3),
+                ),
+              ),
             ),
           ),
         ),
@@ -489,11 +551,14 @@ class KChip extends StatelessWidget {
 
 /// `.empty`: centred, padding 48×16, gap 10, h3 in ink, text muted, optional button.
 class KEmptyState extends StatelessWidget {
-  const KEmptyState({super.key, required this.title, this.message, this.action, this.icon});
+  const KEmptyState({super.key, required this.title, this.message, this.action, this.icon, this.art});
   final String title;
   final String? message;
   final Widget? action;
   final KinanIcon? icon;
+
+  /// The 3D object of this state (takes the icon's place).
+  final KArt? art;
 
   @override
   Widget build(BuildContext context) {
@@ -505,7 +570,13 @@ class KEmptyState extends StatelessWidget {
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.center,
         children: [
-          if (icon != null) ...[KIcon(icon!, size: 40, color: k.muted.withValues(alpha: .7)), const SizedBox(height: 10)],
+          if (art != null) ...[
+            KObject(art!),
+            const SizedBox(height: 14),
+          ] else if (icon != null) ...[
+            KIcon(icon!, size: 40, color: k.muted.withValues(alpha: .7)),
+            const SizedBox(height: 10),
+          ],
           Text(title, textAlign: TextAlign.center, style: t.h3),
           if (message != null) ...[
             const SizedBox(height: 10),
@@ -659,7 +730,7 @@ class KSegmented<T> extends StatelessWidget {
                   child: AnimatedContainer(
                     duration: const Duration(milliseconds: 150),
                     padding: const EdgeInsetsDirectional.all(8),
-                    constraints: const BoxConstraints(minHeight: 40),
+                    constraints: const BoxConstraints(minHeight: AppSpacing.tapTarget),
                     alignment: Alignment.center,
                     decoration: BoxDecoration(
                       color: values[i] == selected ? k.surface : Colors.transparent,

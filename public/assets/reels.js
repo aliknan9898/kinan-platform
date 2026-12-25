@@ -25,11 +25,26 @@
     'Search reels': 'ابحث في Reels', 'Search products, categories or shops': 'ابحث عن منتج أو قسم أو متجر', Search: 'بحث', Categories: 'الأقسام',
     'No reels match “%s”': 'لا توجد مقاطع لـ «%s»', 'Try other words, or clear the search.': 'جرّب كلمات أخرى، أو امسح البحث.', 'Clear search': 'مسح البحث',
     'For you': 'لك', Deals: 'العروض', 'Reels settings': 'إعدادات Reels', 'Sign in': 'تسجيل الدخول', 'Loading reels…': 'جارٍ تحميل المقاطع…',
+    'Report': 'إبلاغ',
+    'Report this': 'الإبلاغ عن هذا المحتوى',
+    'Tell us what is wrong. Our team checks every report. Your name is not shown to anyone.': 'أخبرنا بالمشكلة. يراجع فريقنا كل بلاغ، ولا يظهر اسمك لأحد.',
+    'Offensive or hateful': 'مسيء أو يحض على الكراهية',
+    'Sexual content': 'محتوى جنسي',
+    'Illegal or dangerous': 'غير قانوني أو خطير',
+    'False or misleading': 'كاذب أو مضلل',
+    'Spam or fake': 'محتوى مزعج أو مزيف',
+    'Something else': 'سبب آخر',
+    'Add details (optional)': 'أضف تفاصيل (اختياري)',
+    'Send report': 'إرسال البلاغ',
+    'Thank you. Our team will check it.': 'شكرًا لك. سيراجعه فريقنا.',
+    'The report could not be sent. Please try again.': 'تعذّر إرسال البلاغ. حاول مرة أخرى.',
+    'Cancel': 'إلغاء',
+    'Could not connect. Try again.': 'تعذّر الاتصال. حاول مرة أخرى.',
     'Skip to the reels': 'انتقل إلى المقاطع', Buy: 'اشترِ', Details: 'التفاصيل', Like: 'إعجاب', Save: 'حفظ', Share: 'مشاركة', 'Not interested': 'غير مهتم',
     'Delivered Duty Paid (DDP): duties and taxes are included — no fees on delivery.': 'السعر شامل الرسوم والجمارك (DDP): الضرائب والجمارك مشمولة بالكامل — لا رسوم عند التسليم.',
     'Because you chose %s': 'لأنك اخترت %s', 'Because you watched %s': 'لأنك شاهدت %s', 'Something new in %s': 'شيء جديد في %s', 'Deal': 'عرض', 'New on Kinan': 'جديد على Kinan',
     'Popular in %s': 'رائج في %s', 'Shared with you': 'مشارَك معك', 'Arrives in %s days': 'يصل خلال %s يوم', '%s colours': '%s ألوان', '%s options': '%s خيارات', 'Tracked delivery': 'توصيل متتبَّع',
-    'Add to cart': 'أضف إلى السلة', 'Buy now': 'اشترِ الآن', 'Quantity': 'الكمية', 'Sold out': 'نفدت الكمية', 'Choose %s': 'اختر %s', 'Added to your cart': 'أُضيف إلى سلتك',
+    'Color': 'اللون', 'Colour': 'اللون', 'Size': 'المقاس', 'Style': 'الطراز', 'Add to cart': 'أضف إلى السلة', 'Buy now': 'اشترِ الآن', 'Quantity': 'الكمية', 'Sold out': 'نفدت الكمية', 'Choose %s': 'اختر %s', 'Added to your cart': 'أُضيف إلى سلتك',
     'View cart': 'عرض السلة', 'Open the product page': 'افتح صفحة المنتج', 'Close': 'إغلاق', 'Saved': 'تم الحفظ', 'Removed from saved': 'أُزيل من المحفوظات',
     'Sign in to save products': 'سجّل الدخول لحفظ المنتجات', 'Link copied': 'تم نسخ الرابط', 'We will show you fewer reels like this': 'سنعرض لك مقاطع أقل من هذا النوع', 'Undo': 'تراجع',
     'What do you like?': 'ماذا تحب؟', 'Pick at least 3 so your first reels fit you. You can change this any time in Reels settings.': 'اختر 3 على الأقل لتناسبك المقاطع الأولى. يمكنك تغيير ذلك في أي وقت من إعدادات Reels.',
@@ -59,6 +74,7 @@
     heart: '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 21s-7.5-4.6-9.6-9.2C.9 8.4 3 4.5 6.8 4.5c2.1 0 3.6 1.1 5.2 3 1.6-1.9 3.1-3 5.2-3 3.8 0 5.9 3.9 4.4 7.3C19.5 16.4 12 21 12 21z"/></svg>',
     save: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M6 3.5h12v17l-6-4-6 4z"/></svg>',
     share: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 15V3M7 8l5-5 5 5"/><path d="M5 13v6.5h14V13"/></svg>',
+    flag: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 21V4M5 4.5h12.5l-2.5 4 2.5 4H5"/></svg>',
     nope: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M6 18L18 6"/></svg>',
     play: '<svg viewBox="0 0 24 24" width="34" height="34" fill="#fff" aria-hidden="true"><path d="M8 5v14l11-7z"/></svg>',
     pause: '<svg viewBox="0 0 24 24" width="34" height="34" fill="#fff" aria-hidden="true"><path d="M7 5h3.5v14H7zM13.5 5H17v14h-3.5z"/></svg>',
@@ -75,7 +91,7 @@
     const own = ['USD', 'EUR', 'GBP'].includes(s.cur) && (s.cur === base || shopCfg.fx?.rates?.[s.cur]) ? s.cur : null;
     const cc = country(); return own || (cc ? (shopCfg.currency_by_country || {})[cc] || 'USD' : base);
   };
-  const fmt = (n, cur) => { try { return (Number(n) || 0).toLocaleString(lang === 'ar' ? 'ar-u-nu-latn' : 'en-GB', { style: 'currency', currency: String(cur).toUpperCase() }).replace(/[\u200e\u200f\u061c]/g, ''); } catch { return `${(Number(n) || 0).toFixed(2)} ${String(cur).toUpperCase()}`; } };
+  const fmt = (n, cur) => { try { return (Number(n) || 0).toLocaleString('en-US', { style: 'currency', currency: String(cur).toUpperCase() }).replace(/[\u200e\u200f\u061c]/g, ''); } catch { return `${(Number(n) || 0).toFixed(2)} ${String(cur).toUpperCase()}`; } };
   // Counts under the side icons: 999, 1.2K, 14.9K, 1.2M (Western digits)
   const countText = (n) => { n = Math.max(0, Number(n) || 0); if (n < 1000) return String(n); const [d, u] = n < 1e6 ? [1e3, 'K'] : [1e6, 'M']; const v = n / d; return `${v < 100 ? Math.floor(v * 10) / 10 : Math.floor(v)}${u}`; };
   const money = (n, cur) => {
@@ -186,8 +202,10 @@
       if (!items.length) showEmpty('Reels could not load. Check your connection.', '', true);
     } finally { loading = false; }
   }
+  /** No reels: one shared 3D object, what happened and the way on. */
   function showEmpty(head, body, retry = false) {
-    $('#loading')?.remove(); feedEl.innerHTML = `<section class="empty" role="status"><img src="/assets/icon-reels-192.png" width="72" height="72" alt="" style="border-radius:18px;background:#fff"><h2>${esc(t(head))}</h2>${body ? `<p>${esc(t(body))}</p>` : ''}<div class="row">${retry ? `<button class="btn primary" id="retry">${esc(t('Try again'))}</button>` : ''}<a class="btn ghost" href="/shop">${esc(t('Open the shop'))}</a></div></section>`;
+    const art = retry ? ['offline', 288, 205] : ['search', 288, 287];
+    $('#loading')?.remove(); feedEl.innerHTML = `<section class="empty" role="status"><img class="art" src="/assets/obj-${art[0]}.webp" width="${art[1]}" height="${art[2]}" alt="" decoding="async"><h2>${esc(t(head))}</h2>${body ? `<p>${esc(t(body))}</p>` : ''}<div class="row">${retry ? `<button class="btn primary" id="retry">${esc(t('Try again'))}</button>` : ''}<a class="btn ghost" href="/shop">${esc(t('Open the shop'))}</a></div></section>`;
     $('#retry')?.addEventListener('click', () => { more = true; feedEl.innerHTML = `<div class="loading" id="loading"><span class="spinner"></span></div>`; load(); });
   }
 
@@ -223,6 +241,7 @@
           <button type="button" class="save" aria-pressed="${saved}" aria-label="${esc(t('Save'))}"><span class="ic">${ICON.save}</span><b class="n" dir="ltr">${countText(el._counts.saves)}</b></button>
           <button type="button" class="share" aria-label="${esc(t('Share'))}"><span class="ic">${ICON.share}</span><b class="n" dir="ltr">${countText(el._counts.shares)}</b></button>
           <button type="button" class="nope" aria-label="${esc(t('Not interested'))}"><span class="ic">${ICON.nope}</span></button>
+          <button type="button" class="flag" aria-label="${esc(t('Report'))}"><span class="ic">${ICON.flag}</span></button>
         </div>
         <div class="info">
           ${p.shop?.name ? `<p class="who">${p.shop.id ? `<a href="/shop#/s/${encodeURIComponent(p.shop.id)}" aria-label="${esc(t('Open %s', p.shop.name))}"><bdi>${esc(p.shop.name)}</bdi></a>` : `<bdi>${esc(p.shop.name)}</bdi>`}</p>` : ''}
@@ -325,6 +344,7 @@
     $('.share', el).addEventListener('click', () => { bump(el, 'share', 'shares', 1); share(p); });
     $('.follow', el)?.addEventListener('click', () => toggleFollow(p.shop));
     $('.nope', el).addEventListener('click', () => notInterested(el, it));
+    $('.flag', el).addEventListener('click', () => report(it.product));
     $('.card .buy', el).addEventListener('click', () => quickBuy(it, 'buy'));
     $('.card .addcart', el).addEventListener('click', () => quickBuy(it, 'add'));
   }
@@ -378,6 +398,15 @@
     try { if (navigator.share) { await navigator.share({ title: title(p), url }); return; } } catch { return; }
     try { await navigator.clipboard.writeText(url); toast(t('Link copied')); } catch { prompt('', url); }
   }
+  /** The same form as in the shop, loaded on the first tap (route-report.js). */
+  async function report(p) {
+    pauseAll();
+    try {
+      const { openReport } = await import(document.body.dataset.report);
+      if (await openReport({ kind: 'reel', id: p.id, t, api })) toast(t('Thank you. Our team will check it.'));
+    } catch { toast(t('Could not connect. Try again.')); }
+    if (active) play(active);
+  }
   function notInterested(el, it) {
     track('not_interested', it.product);
     const next = el.nextElementSibling;
@@ -424,7 +453,7 @@
       $('#qv', node).textContent = String(qty);
       $('#qb-add', node).disabled = !ok; $('#qb-now', node).disabled = !ok;
       $('#qb-note', node).textContent = !sku ? t('Choose an option') : !sku.in_stock ? t('Sold out') : '';
-      $('#qb-opts', node).innerHTML = groups.map((g, gi) => `<h3>${esc(t('Choose %s', g.name))}</h3><div class="opts" role="group" aria-label="${esc(g.name)}">${(g.values || []).map((o) => {
+      $('#qb-opts', node).innerHTML = groups.map((g, gi) => `<h3>${esc(t('Choose %s', t(g.name)))}</h3><div class="opts" role="group" aria-label="${esc(g.name)}">${(g.values || []).map((o) => {
         const v = typeof o === 'object' ? o.value : o;
         const avail = skus.some((s) => s.pick && s.pick[gi] === v && s.in_stock);
         return `<button type="button" class="opt" data-g="${gi}" data-v="${esc(v)}" aria-pressed="${pick[gi] === v}" ${avail ? '' : 'disabled'}>${esc(v)}</button>`;
@@ -461,7 +490,7 @@
   }
   document.addEventListener('keydown', (e) => {
     if (e.key === 'Escape' && $('#layer').innerHTML) { closeSheet(); return; }
-    if ($('#layer').innerHTML || /input|textarea|select/i.test(e.target.tagName)) return;
+    if ($('#layer').innerHTML || $('dialog[open]') || /input|textarea|select/i.test(e.target.tagName)) return;
     if (['ArrowDown', 'j', 'PageDown'].includes(e.key)) { e.preventDefault(); active?.nextElementSibling?.scrollIntoView({ behavior: 'smooth' }); }
     if (['ArrowUp', 'k', 'PageUp'].includes(e.key)) { e.preventDefault(); active?.previousElementSibling?.scrollIntoView({ behavior: 'smooth' }); }
     if (e.key === ' ' && active && e.target === document.body) { e.preventDefault(); togglePause(active); }

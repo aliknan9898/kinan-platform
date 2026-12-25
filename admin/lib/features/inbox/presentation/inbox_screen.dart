@@ -1,6 +1,7 @@
 // Copyright (c) 2026 Ali Almadhoun Mohammed Kinan. All rights reserved.
 // Proprietary and confidential. See LICENSE.
 
+import 'package:kinan_core/core/ui/kinan_actions.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:kinan_core/core/preferences/app_preferences.dart';
 import 'package:kinan_core/core/theme/app_colors.dart';
@@ -135,7 +136,7 @@ class _Notifications extends ConsumerWidget {
           ),
           const SizedBox(height: AppSpacing.sm),
           if (page.items.isEmpty)
-            KEmptyState(key: const Key('notifications.empty'), title: t.noNotifications)
+            KEmptyState(key: const Key('notifications.empty'), art: KArt.bell, title: t.noNotifications)
           else
             for (final n in page.items)
               Padding(
@@ -197,7 +198,7 @@ class _Exceptions extends ConsumerWidget {
         children: [
           const SizedBox(height: AppSpacing.sm),
           if (items.isEmpty)
-            KEmptyState(key: const Key('exceptions.empty'), title: t.noExceptions, message: t.noExceptionsBody)
+            KEmptyState(key: const Key('exceptions.empty'), art: KArt.security, title: t.noExceptions, message: t.noExceptionsBody)
           else ...[
             Text(t.exceptionsSummary(items.length, items.where((x) => x.urgent).length), style: type.body(color: k.muted)),
             const SizedBox(height: AppSpacing.sm),
@@ -295,7 +296,7 @@ class _Tasks extends ConsumerWidget {
             ),
           const SizedBox(height: AppSpacing.sm),
           if (items.isEmpty)
-            KEmptyState(key: const Key('tasks.empty'), title: t.noTasks, message: t.noTasksBody)
+            KEmptyState(key: const Key('tasks.empty'), art: KArt.booked, title: t.noTasks, message: t.noTasksBody)
           else
             for (final task in items)
               Padding(
@@ -397,11 +398,11 @@ class _NewTaskState extends State<_NewTask> {
         ],
       ),
       actions: [
-        TextButton(key: const Key('task.cancel'), onPressed: () => Navigator.pop(context), child: Text(t.cancel)),
+        TextButton(key: const Key('task.cancel'), onPressed: () => Navigator.pop(context), child: KActionLabel(t.cancel)),
         FilledButton(
           key: const Key('task.create'),
           onPressed: _title.text.trim().isEmpty ? null : () => Navigator.pop(context, (title: _title.text.trim(), priority: _priority)),
-          child: Text(t.create),
+          child: KActionLabel(t.create, filled: true),
         ),
       ],
     );

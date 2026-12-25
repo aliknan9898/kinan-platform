@@ -1,9 +1,10 @@
 // Copyright (c) 2026 Ali Almadhoun Mohammed Kinan. All rights reserved.
 // Proprietary and confidential. See LICENSE.
 
+import 'package:kinan_core/core/ui/kinan_actions.dart';
+import 'package:flutter/foundation.dart' show TargetPlatform, defaultTargetPlatform;
 import 'package:flutter/gestures.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:flutter_svg/flutter_svg.dart';
 import 'package:kinan_account/l10n/account_localizations.dart';
 import 'package:kinan_account/l10n/sign_in_server_text.dart';
 import 'package:kinan_account/sign_in_options.dart';
@@ -44,9 +45,6 @@ class SignInGate extends ConsumerWidget {
 }
 
 enum _Busy { none, apple, google, email }
-
-const _googleLogo =
-    '<svg viewBox="0 0 48 48" xmlns="http://www.w3.org/2000/svg"><path fill="#EA4335" d="M24 9.5c3.5 0 6.6 1.2 9.1 3.6l6.8-6.8C35.8 2.4 30.3 0 24 0 14.6 0 6.6 5.4 2.7 13.3l7.9 6.1C12.5 13.6 17.8 9.5 24 9.5z"/><path fill="#4285F4" d="M46.1 24.6c0-1.6-.1-3.1-.4-4.6H24v9h12.4c-.5 2.9-2.2 5.3-4.6 6.9l7.4 5.7c4.3-4 6.9-9.9 6.9-17z"/><path fill="#FBBC05" d="M10.6 28.6c-.5-1.4-.8-3-.8-4.6s.3-3.2.8-4.6l-7.9-6.1C1 16.6 0 20.2 0 24s1 7.4 2.7 10.7l7.9-6.1z"/><path fill="#34A853" d="M24 48c6.5 0 11.9-2.1 15.9-5.8l-7.4-5.7c-2.1 1.4-4.8 2.2-8.5 2.2-6.2 0-11.5-4.1-13.4-9.8l-7.9 6.1C6.6 42.6 14.6 48 24 48z"/></svg>';
 
 /// The website's sign-in card (`signin()` in public/shop.html): "Sign in to Kinan", Sign in / Create account, the
 /// provider buttons with the small Facebook and WhatsApp icons under them, "or with email", e-mail and password, Forgot your password?. Sign in with Apple is offered on
@@ -152,7 +150,10 @@ class _SignInPanelState extends ConsumerState<SignInPanel> {
     final appleSheet = (ref.watch(_appleAvailableProvider).value ?? false) && (cfg?.appleSignIn ?? true);
     final apple = appleSheet || offers.apple;
     final googlePicker = cfg?.googleSignIn ?? true;
-    final google = googlePicker || offers.google;
+    // App Store 4.8: on iOS Google and Facebook are offered only next to Sign in with Apple.
+    final social = apple || defaultTargetPlatform != TargetPlatform.iOS;
+    final google = social && (googlePicker || offers.google);
+    final facebook = social && offers.facebook;
     final openSite = ref.read(openSitePageProvider);
     final busy = _busy != _Busy.none;
     String? need(String? v) => (v ?? '').trim().isEmpty ? t.fieldRequired : null;
@@ -204,7 +205,6 @@ class _SignInPanelState extends ConsumerState<SignInPanel> {
                         label: t.signInGoogle,
                         block: true,
                         variant: KButtonVariant.google,
-                        leading: SvgPicture.string(_googleLogo, width: 18, height: 18),
                         busy: _busy == _Busy.google,
                         onPressed: busy
                             ? null
@@ -214,7 +214,7 @@ class _SignInPanelState extends ConsumerState<SignInPanel> {
                       ),
                     SocialIconsRow(
                       enabled: !busy,
-                      onFacebook: offers.facebook ? () => browse(provider: SignInProvider.facebook) : null,
+                      onFacebook: facebook ? () => browse(provider: SignInProvider.facebook) : null,
                       onWhatsApp: offers.whatsApp ? _whatsApp : null,
                     ),
                     if (browser is BrowserSignInWaiting)
@@ -226,7 +226,7 @@ class _SignInPanelState extends ConsumerState<SignInPanel> {
                     if (browser case BrowserSignInFailed(:final error))
                       KErrorText(_text(error) ?? t.signInFailed, key: const Key('signin.browserError')),
                     // .ordiv (only between provider buttons and the e-mail form)
-                    if (google || apple || offers.facebook || offers.whatsApp)
+                    if (google || apple || facebook || offers.whatsApp)
                       Row(
                         spacing: 10,
                         children: [
@@ -317,7 +317,7 @@ class _SignInPanelState extends ConsumerState<SignInPanel> {
                       key: const Key('signin.guestTrack'),
                       style: TextButton.styleFrom(minimumSize: const Size.fromHeight(48), foregroundColor: k.jadeText),
                       onPressed: () => Navigator.of(context).pushNamed('/track'),
-                      child: Text(t.signInGuestTrack),
+                      child: KActionLabel(t.signInGuestTrack),
                     ),
                   ],
                 ),

@@ -4,6 +4,7 @@
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../ui/kinan_3d.dart' show KSunkenBorder;
 import 'app_colors.dart';
 import 'kinan_tokens.g.dart';
 
@@ -129,6 +130,8 @@ abstract final class AppTheme {
     final controlSide = BorderSide(color: k.lineControl);
     const buttonShape = RoundedRectangleBorder(borderRadius: AppRadius.md);
     const buttonPadding = EdgeInsetsDirectional.symmetric(horizontal: 16, vertical: 10);
+    // The shade inside the top of a text field.
+    final sunken = k.dark ? const Color(0x59000000) : const Color(0x1F172923);
     const minButton = Size(0, AppSpacing.buttonHeight);
     final label = t.body(size: 14, weight: FontWeight.w600, height: 1.2);
     final body = t.body();
@@ -221,17 +224,20 @@ abstract final class AppTheme {
         hintStyle: t.body(color: k.muted),
         labelStyle: t.body(size: 13, weight: FontWeight.w600, color: k.ink2),
         floatingLabelBehavior: FloatingLabelBehavior.never,
-        border: OutlineInputBorder(borderRadius: AppRadius.md, borderSide: controlSide),
-        enabledBorder: OutlineInputBorder(borderRadius: AppRadius.md, borderSide: controlSide),
-        focusedBorder: OutlineInputBorder(
+        border: KSunkenBorder(shade: sunken, borderRadius: AppRadius.md, borderSide: controlSide),
+        enabledBorder: KSunkenBorder(shade: sunken, borderRadius: AppRadius.md, borderSide: controlSide),
+        focusedBorder: KSunkenBorder(
+          shade: sunken,
           borderRadius: AppRadius.md,
           borderSide: BorderSide(color: k.jadeText, width: 2),
         ),
-        errorBorder: OutlineInputBorder(
+        errorBorder: KSunkenBorder(
+          shade: sunken,
           borderRadius: AppRadius.md,
           borderSide: BorderSide(color: k.bad),
         ),
-        focusedErrorBorder: OutlineInputBorder(
+        focusedErrorBorder: KSunkenBorder(
+          shade: sunken,
           borderRadius: AppRadius.md,
           borderSide: BorderSide(color: k.bad),
         ),

@@ -1,6 +1,7 @@
 // Copyright (c) 2026 Ali Almadhoun Mohammed Kinan. All rights reserved.
 // Proprietary and confidential. See LICENSE.
 
+import 'package:kinan_core/core/ui/kinan_ui.dart';
 import 'package:dio/dio.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
@@ -272,6 +273,7 @@ void main() {
         addTearDown(t.platformDispatcher.clearTextScaleFactorTestValue);
         final app = WarehouseTestApp(Warehouse().call, language: language, theme: 'dark');
         await app.pump(t, size: size);
+        expect(find.descendant(of: find.byType(KBand), matching: find.byType(KObject)), findsOneWidget);
         for (final q in ['orders', 'stock', 'shipments']) {
           await tapKey(t, 'queue.tab.$q');
           await t.drag(find.byType(CustomScrollView), const Offset(0, -1500));

@@ -1,6 +1,7 @@
 // Copyright (c) 2026 Ali Almadhoun Mohammed Kinan. All rights reserved.
 // Proprietary and confidential. See LICENSE.
 
+import 'package:kinan_core/core/ui/kinan_actions.dart';
 import 'package:flutter/services.dart';
 
 import '../../../core/push/push_providers.dart';
@@ -127,7 +128,7 @@ class AccountScreen extends ConsumerWidget {
                 (t.privacyPolicy, '/privacy'),
                 (t.acLegalNotice, '/legal'),
               ])
-                TextButton(onPressed: () => ref.read(openSitePageProvider)(link.$2), child: Text(link.$1)),
+                TextButton(onPressed: () => ref.read(openSitePageProvider)(link.$2), child: KActionLabel(link.$1)),
             ],
           ),
         ],
@@ -145,36 +146,40 @@ class _ProfileCard extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final t = AppLocalizations.of(context);
     final type = KinanType.of(context);
-    return KPanel(
-      child: Row(
-        spacing: 12,
-        children: [
-          KAvatar(key: const Key('account.avatar'), name: user.name.isEmpty ? user.email : user.name, url: user.avatar, size: 56),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  user.name.isEmpty ? t.acKinanCustomer : user.name,
-                  key: const Key('account.name'),
-                  style: type.body(weight: FontWeight.w700),
-                ),
-                Text(
-                  user.email,
-                  textDirection: TextDirection.ltr,
-                  style: type.body(size: 14, color: context.k.muted),
-                ),
-              ],
+    return KBand(
+      art: KArt.parcel,
+      children: [
+        Row(
+          spacing: 12,
+          children: [
+            KAvatar(key: const Key('account.avatar'), name: user.name.isEmpty ? user.email : user.name, url: user.avatar, size: 56),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    user.name.isEmpty ? t.acKinanCustomer : user.name,
+                    key: const Key('account.name'),
+                    style: type.display(size: 20, color: KBand.onBand),
+                  ),
+                  Text(
+                    user.email,
+                    textDirection: TextDirection.ltr,
+                    style: type.body(size: 14, color: KBand.onBandSoft),
+                  ),
+                ],
+              ),
             ),
-          ),
-          KButton(
-            key: const Key('account.orders'),
-            label: t.acYourOrders,
-            variant: KButtonVariant.ghost,
-            onPressed: () => ref.read(shellTabProvider.notifier).show(ShellTab.orders),
-          ),
-        ],
-      ),
+          ],
+        ),
+        const SizedBox(height: 14),
+        KButton(
+          key: const Key('account.orders'),
+          label: t.acYourOrders,
+          variant: KButtonVariant.gold,
+          onPressed: () => ref.read(shellTabProvider.notifier).show(ShellTab.orders),
+        ),
+      ],
     );
   }
 }
@@ -403,8 +408,8 @@ class _Addresses extends ConsumerWidget {
                     builder: (c) => AlertDialog(
                       content: Text(t.acRemoveAddress),
                       actions: [
-                        TextButton(onPressed: () => Navigator.pop(c, false), child: Text(t.acCancel)),
-                        TextButton(onPressed: () => Navigator.pop(c, true), child: Text(t.cartRemove)),
+                        TextButton(onPressed: () => Navigator.pop(c, false), child: KActionLabel(t.acCancel)),
+                        TextButton(onPressed: () => Navigator.pop(c, true), child: KActionLabel(t.cartRemove)),
                       ],
                     ),
                   );

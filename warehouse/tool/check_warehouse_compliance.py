@@ -93,3 +93,12 @@ for scale, name in ((1, 'LaunchImage.png'), (2, 'LaunchImage@2x.png'), (3, 'Laun
     if png_size(ios / 'Runner/Assets.xcassets/LaunchImage.imageset' / name) != (168 * scale, 168 * scale):
         raise SystemExit(f'{name} is not the Kinan Warehouse launch logo')
 print('Warehouse launch screen OK.')
+
+# iOS asks for the camera and the photos in the phone's language.
+texts = {lang: re.findall(r'^"(\w+)" = "(.+)";$', (ios / f'Runner/{lang}.lproj/InfoPlist.strings').read_text(encoding='utf-8'), re.M) for lang in ('en', 'ar')}
+info = plistlib.loads((ios / 'Runner/Info.plist').read_bytes())
+if any(info[k] != v for k, v in texts['en']) or [k for k, _ in texts['en']] != [k for k, _ in texts['ar']] or len(texts['ar']) != 3:
+    raise SystemExit('InfoPlist.strings (en, ar) and Info.plist do not say the same')
+if 'InfoPlist.strings in Resources' not in resources or not re.search(r'knownRegions = \([^)]*\bar,', project):
+    raise SystemExit('The Arabic permission texts are not part of the Runner target')
+print('Warehouse permission texts OK (en, ar).')

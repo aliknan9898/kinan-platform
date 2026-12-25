@@ -4,11 +4,11 @@
 :root {
   color-scheme: light;
   /* Brand */
-  --jade: #036747;            /* white text on top ~6.9:1 */
+  --jade: #016744;            /* white text on top ~6.9:1 */
   --jade-hover: #025238;
-  --jade-active: #02422e;
+  --jade-active: #013f29;
   --jade-soft: #e8f3ec;
-  --jade-text: #036747;       /* links and active icons */
+  --jade-text: #016744;       /* links and active icons */
   --on-jade: #ffffff;
   --jade-ink: var(--on-jade); /* legacy alias: text on jade (overridden by seller/download pages) */
   --marigold: #ffbd00;        /* highlight BACKGROUND only in light mode (1.68:1 as text on white) */
@@ -67,8 +67,8 @@
   --shadow-sm: 0 3px 10px rgba(23, 41, 35, .07);
   --shadow-md: 0 10px 28px rgba(23, 41, 35, .10);
   --shadow-bar: 0 -4px 18px rgba(23, 41, 35, .08);
-  --focus-ring: 0 0 0 3px rgba(3, 103, 71, .24);
-  --focus-color: #036747;
+  --focus-ring: 0 0 0 3px rgba(1, 103, 68, .24);
+  --focus-color: #016744;
   /* Layers — one scale so docks, tab bar and sticky CTA never overlap */
   --z-base: 1; --z-sticky: 20; --z-header: 30; --z-tabbar: 35; --z-fab: 38; --z-sticky-cta: 39;
   --z-drawer: 50; --z-modal: 60; --z-toast: 70;
@@ -79,8 +79,8 @@
   --ddp-bg: #ffbd00; --ddp-ink: #172923; --ddp-soft: #fff4cc; --ddp-soft-ink: #7a5400;
   /* Staff permission levels — "No access" is neutral gray, never green */
   --perm-none: #e4e9e6; --perm-none-ink: #46544f; --perm-none-border: #7a8982;
-  --perm-view: #e8f3ec; --perm-view-ink: #02422e; --perm-view-border: #036747;
-  --perm-manage: #036747; --perm-manage-ink: #ffffff;
+  --perm-view: #e8f3ec; --perm-view-ink: #013f29; --perm-view-border: #016744;
+  --perm-manage: #016744; --perm-manage-ink: #ffffff;
   /* Skeleton */
   --skeleton: #eaefeb; --skeleton-hi: #f5f7f6;
   /* Warehouse (gloved) targets */
@@ -484,11 +484,7 @@ body.kn-lock { overflow: hidden; }
 @keyframes kn-shimmer { from { background-position: 200% 0; } to { background-position: -200% 0; } }
 
 /* 11. Empty / error / offline */
-.kn-empty { display: grid; justify-items: center; gap: var(--space-3); text-align: center; padding-block: var(--space-12); padding-inline: var(--space-4); color: var(--ink); }
-.kn-empty__ico { font-size: 40px; color: var(--muted); }
-.kn-empty__title { font-size: var(--text-lg); }
-.kn-empty__desc { color: var(--muted); max-width: 46ch; }
-.kn-empty__actions { display: flex; flex-wrap: wrap; justify-content: center; gap: var(--space-2); }
+/* in kinan-3d.css, which every site loads */
 
 /* 12. Toast and FAB dock — stacked above the tab bar and any sticky CTA */
 .kn-toast { position: fixed; z-index: var(--z-toast); inset-inline: var(--space-4); inset-block-end: calc(var(--tabbar-h) + var(--sticky-cta-h, 0px) + 12px + env(safe-area-inset-bottom)); margin-inline: auto; max-width: 480px; display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); padding-block: var(--space-2); padding-inline: var(--space-4); border-radius: var(--r-md); background: var(--ink); color: var(--surface); box-shadow: var(--shadow-md); font-size: var(--text-sm); }
@@ -527,7 +523,7 @@ main:focus { outline: none; }
 
 /* Download the app, at the top of the shop; hidden inside the installed or native app */
 .dlbtn{display:inline-flex;align-items:center;gap:6px;min-height:44px}
-.reelsbtn{display:inline-flex;align-items:center;gap:6px;min-height:44px;color:#0369A1;border-color:#0369A1}
+.reelsbtn{display:inline-flex;align-items:center;gap:6px;min-height:44px;color:#0279B7;border-color:#0279B7}
 .reelsbtn svg{width:18px;height:18px;flex:none}
 @media (prefers-color-scheme:dark){.reelsbtn{color:#38BDF8;border-color:#38BDF8}}
 :root[data-theme="dark"] .reelsbtn{color:#38BDF8;border-color:#38BDF8}
@@ -544,7 +540,7 @@ html.in-app .dlbtn{display:none!important}
    yellow = rewards, money and things waiting (marigold is a fill only: outlines and text on it stay dark)
    green  = done
    Mark an icon with data-tone="red|yellow|green"; add data-duo to fill its shape as well as colour its outline. */
-:root { --tone-red: #c0261d; --tone-red-soft: #fdecea; --tone-yellow: #ffbd00; --tone-yellow-ink: #172923; --tone-yellow-soft: #fff4cc; --tone-green: #036747; --tone-green-soft: #e8f3ec; }
+:root { --tone-red: #c0261d; --tone-red-soft: #fdecea; --tone-yellow: #ffbd00; --tone-yellow-ink: #172923; --tone-yellow-soft: #fff4cc; --tone-green: #016744; --tone-green-soft: #e8f3ec; }
 :root[data-theme="dark"] { --tone-red: #ff857d; --tone-red-soft: #381816; --tone-yellow-soft: #362b0b; --tone-green: #4ed6a3; --tone-green-soft: #142e24; }
 svg[data-tone="red"] { color: var(--tone-red); }
 svg[data-tone="green"] { color: var(--tone-green); }

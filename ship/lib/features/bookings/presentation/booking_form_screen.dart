@@ -1,6 +1,7 @@
 // Copyright (c) 2026 Ali Almadhoun Mohammed Kinan. All rights reserved.
 // Proprietary and confidential. See LICENSE.
 
+import 'package:kinan_core/core/ui/kinan_actions.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:kinan_core/core/preferences/app_preferences.dart';
@@ -317,8 +318,8 @@ class _BookingFormScreenState extends ConsumerState<BookingFormScreen> {
                     Wrap(
                       spacing: AppSpacing.sm,
                       children: [
-                        TextButton(onPressed: () => open('/legal'), child: Text(t.readTerms)),
-                        TextButton(onPressed: () => open('/privacy'), child: Text(t.readPrivacy)),
+                        TextButton(onPressed: () => open('/legal'), child: KActionLabel(t.readTerms)),
+                        TextButton(onPressed: () => open('/privacy'), child: KActionLabel(t.readPrivacy)),
                       ],
                     ),
                   ],
