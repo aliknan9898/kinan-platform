@@ -432,23 +432,29 @@ def shoot(path, show, catch=False):
     bpy.ops.render.render(write_still=True)
 
 
-os.makedirs(OUT, exist_ok=True)
-for app in args[1:] or APPS:
-    scene = Set(app)
-    setup()
-    scene.stage()
-    scene.lights()
-    scene.props()
-    GROUPS = scene.groups
-    camera((0, -17, 4.6), (0, 0, 1.45), 6.1, (780, 1560))
-    shoot(f'{OUT}/{app}-set.png', ())
-    shoot(f'{OUT}/{app}-left.png', ('left',), True)
-    shoot(f'{OUT}/{app}-right.png', ('right',), True)
-    scene = Set(app)
-    setup()
-    scene.stage()
-    scene.lights()
-    scene.props(wide=True)
-    GROUPS = scene.groups
-    camera((0, -17, 3.7), (0, 0, 1.72), 9.4, (1200, 666))
-    shoot(f'{OUT}/{app}-signin.png', ('left', 'right'))
+def main():
+    global GROUPS
+    os.makedirs(OUT, exist_ok=True)
+    for app in args[1:] or APPS:
+        scene = Set(app)
+        setup()
+        scene.stage()
+        scene.lights()
+        scene.props()
+        GROUPS = scene.groups
+        camera((0, -17, 4.6), (0, 0, 1.45), 6.1, (780, 1560))
+        shoot(f'{OUT}/{app}-set.png', ())
+        shoot(f'{OUT}/{app}-left.png', ('left',), True)
+        shoot(f'{OUT}/{app}-right.png', ('right',), True)
+        scene = Set(app)
+        setup()
+        scene.stage()
+        scene.lights()
+        scene.props(wide=True)
+        GROUPS = scene.groups
+        camera((0, -17, 3.7), (0, 0, 1.72), 9.4, (1200, 666))
+        shoot(f'{OUT}/{app}-signin.png', ('left', 'right'))
+
+
+if __name__ == '__main__':
+    main()

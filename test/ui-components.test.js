@@ -153,3 +153,33 @@ test('service worker precaches ui.js under a new cache version', () => {
   assert.match(sw, /r\.ok && r\.type === 'basic'/);
   assert.doesNotMatch(sw, /startsWith\('\/api/, 'API responses are never cached');
 });
+
+test('an empty page shows one shared 3D object, local, sized and decorative', () => {
+  const pub = path.join(__dirname, '..', 'public');
+  for (const name of ['cart', 'parcel', 'heart', 'wallet']) {
+    const html = UI.renderEmpty({ art: name, title: 'T' });
+    const [, src, w, h] = html.match(/<img class="kn-art" src="([^"]+)" width="(\d+)" height="(\d+)" alt=""/);
+    const file = fs.readFileSync(path.join(pub, src));
+    if (src.includes('/obj-')) {
+      assert.ok(file.length <= 15 * 1024, `${name}: ${file.length} bytes`);
+      assert.equal(file.toString('latin1', 12, 16), 'VP8X', 'transparent');
+      assert.deepEqual([file.readUIntLE(24, 3) + 1, file.readUIntLE(27, 3) + 1], [Number(w), Number(h)], `${name}: the page keeps its room before it loads`);
+    }
+  }
+  assert.doesNotMatch(UI.renderEmpty({ art: 'constructor', title: 'T' }), /<img/, 'an unknown name draws nothing');
+  assert.doesNotMatch(UI.renderEmpty({ title: 'T' }), /kn-empty__ico/);
+});
+
+test('the page header escapes its text and links back', () => {
+  const html = UI.renderPageHead({ title: '<b>x</b>', desc: '<i>', backHref: '#/account', backLabel: '<u>' });
+  assert.match(html, /<h1>&lt;b&gt;x&lt;\/b&gt;<\/h1><p>&lt;i&gt;<\/p>/);
+  assert.match(html, /class="kn-head__back" href="#\/account"/);
+  assert.doesNotMatch(html, /<u>|kn-head__acts/);
+});
+
+test('the staff and seller sites turn their tables into cards on phones', () => {
+  for (const f of ['admin', 'warehouse', 'seller']) {
+    const html = fs.readFileSync(path.join(__dirname, '..', 'public', `${f}.html`), 'utf8');
+    assert.ok(html.indexOf('/assets/ui.js') < html.indexOf('KinanUI.watchTables('), f);
+  }
+});

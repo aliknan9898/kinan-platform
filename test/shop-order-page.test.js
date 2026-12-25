@@ -65,3 +65,10 @@ test('phones get a one-line progress bar that opens the full list', () => {
   assert.match(done, /<b>Sat,? 28 Nov<\/b>/, 'a delivered order shows its delivery date');
   assert.doesNotMatch(orderHero({ id: 'ord_6', status: 'cancelled', timeline: [] }), /ordbar/, 'no progress for a cancelled order');
 });
+
+test('order stages: red is kept for problems, the current stage is gold with its own icon', () => {
+  const pub = (f) => require('fs').readFileSync(require('path').join(__dirname, '..', 'public', 'assets', f), 'utf8');
+  assert.doesNotMatch(pub('shop.css'), /(?:\.stg|\.ordbar-segs)[^{}]*\{[^}]*(?:danger|--bad)/);
+  assert.match(pub('common.js'), /\.stg \.now\.go i\{background:#ffbd00;color:#172923/);
+  for (const stage of ['paid', 'preparing', 'shipped', 'delivered']) assert.match(pub('common.js'), new RegExp(`${stage}: '<svg viewBox`));
+});

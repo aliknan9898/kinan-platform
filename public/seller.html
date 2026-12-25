@@ -188,7 +188,9 @@
 <body class="k3 k3-seller">
 <div id="app"></div>
 <script src="/assets/common.js"></script>
+<script src="/assets/ui.js"></script>
 <script>
+KinanUI.watchTables(document.getElementById('app'), (x) => KinanLang.t(x)); // tables become cards on phones
 // The platform owner has full access to every app: act as this app's role
 const asMe = (u) => (u && (u.owner || u.role === 'kinan_store') ? { ...u, role: 'seller' } : u); // the owner and Kinan store staff use the Kinan store
 const { $, $$, esc, money, num, date, plain, api, toast, ICONS, pill } = K;
@@ -317,7 +319,7 @@ async function dashboard() {
     ${attentionPanel(summary, toPay)}
     <section class="panel" id="stats"></section>
     <section class="panel"><div class="row between" style="margin-bottom:6px"><h2>Recent orders</h2><a class="muted" href="#/orders">See all</a></div>
-      ${ords.slice(0, 5).map(orderRow).join('') || '<div class="empty" style="padding:24px"><p>No orders yet. Once buyers order your products, they appear here.</p></div>'}</section>`;
+      ${ords.slice(0, 5).map(orderRow).join('') || KinanUI.renderEmpty({ art: 'parcel', title: 'No orders yet. Once buyers order your products, they appear here.' })}</section>`;
   wireConnect(); wireOrderActions();
   const statsBox = $('#stats');
   api('/api/seller/stats').then((st) => {
@@ -1218,7 +1220,7 @@ async function orders() {
   const list = result.items;
   const cancelled = list.filter(isCancelled); const active = list.filter((o) => !isCancelled(o));
   v.innerHTML = `<div class="head"><div class="row between" style="gap:10px;align-items:center;width:100%"><h1>Orders</h1>${cancelled.length ? '<button type="button" class="btn sm ghost" id="osel">Select</button>' : ''}</div><div><p class="muted">${cfg.taobao_kinan ? 'Kinan orders and pays the supplier for every order and ships it to the customer — nothing to do on your side. ' : shop.taobao?.connected ? `For imported products, Kinan creates a purchase order from your account. ${shop.auto_pay ? 'Automatic payment is on.' : 'Pay each one before its deadline.'} Kinan buys AliExpress and manually added products for you.` : 'Kinan buys AliExpress and manually added products for you.'}</p></div></div>
-    <section class="panel">${active.map(orderRow).join('') || `<div class="empty"><h3>${cancelled.length ? 'No open orders' : 'No orders yet'}</h3><p>Paid orders for your products appear here.</p></div>`}</section>
+    <section class="panel">${active.map(orderRow).join('') || KinanUI.renderEmpty({ art: 'parcel', title: cancelled.length ? 'No open orders' : 'No orders yet', desc: 'Paid orders for your products appear here.' })}</section>
     ${cancelled.length ? `<details class="panel ocancelled"><summary><b>Cancelled orders</b> <span class="muted">(${cancelled.length})</span></summary>${cancelled.map(orderRow).join('')}<div class="row" style="padding-top:12px"><button type="button" class="btn sm ghost" id="ohideall">Remove all cancelled from my list</button></div></details>` : ''}
     <div class="oselbar" id="oselbar" hidden><label class="row" style="gap:8px;align-items:center"><input type="checkbox" id="oall" style="width:20px;height:20px;accent-color:var(--jade)"><span>Select all</span></label><span class="row" style="gap:8px"><button type="button" class="btn sm ghost" id="ocancel">Cancel</button><button type="button" class="btn sm" id="odel" disabled>Delete</button></span></div>
     <p class="muted">Buyer names and addresses stay private. Kinan takes care of delivery to the buyer.</p>`;

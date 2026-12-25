@@ -300,11 +300,11 @@ function account(openSection = '') {
 async function savedPage() {
   if (!requireBuyer('/saved')) return;
   const list = await api('/api/buyer/wishlist');
-  $('#view').innerHTML = `<div class="pagehead"><div><a class="back" href="#/account">${ICONS.back} Account</a><h1 style="margin-top:6px">Saved items</h1><p class="muted">We email you when one of these gets cheaper or comes back in stock.</p></div></div>
+  $('#view').innerHTML = `${KinanUI.renderPageHead({ title: 'Saved items', desc: 'We email you when one of these gets cheaper or comes back in stock.', backHref: '#/account', backLabel: 'Account' })}
     ${list.length ? `<div class="panel">${list.map((x) => `<div class="line">${x.image ? `${K.img(x.image, 120, 'alt=""')}` : '<div class="thumb"></div>'}<div><a href="#/p/${esc(x.listing_id)}" style="text-decoration:none;font-weight:600" dir="auto">${esc(T(x))}</a>
       <div class="muted small">${x.in_stock ? '' : 'Out of stock · '}${x.price < x.price_when_saved ? `<span class="amt pos">Price dropped from ${money(x.price_when_saved, x.currency)}</span>` : ''}</div></div>
       <div style="text-align:end"><b>${money(x.price, x.currency)}</b><div><button class="btn sm quiet" data-unsave="${esc(x.listing_id)}">Remove</button></div></div></div>`).join('')}</div>`
-    : `<div class="empty"><h3>Nothing saved yet</h3><p>Tap Save on any product to keep it here.</p><a class="btn" href="#/">Browse products</a></div>`}`;
+    : KinanUI.renderEmpty({ art: 'heart', title: 'Nothing saved yet', desc: 'Tap Save on any product to keep it here.', actionsHtml: '<a class="btn" href="#/">Browse products</a>' })}`;
   $$('[data-unsave]').forEach((b) => b.onclick = async () => { await api(`/api/buyer/wishlist/${b.dataset.unsave}`, 'DELETE').catch(() => {}); savedPage(); });
 }
 
@@ -387,11 +387,11 @@ async function pointsPage() {
 async function walletPage() {
   if (!requireBuyer('/wallet')) return;
   const w = await api('/api/buyer/wallet');
-  $('#view').innerHTML = `<div class="pagehead"><div><a class="back" href="#/account">${ICONS.back} Account</a><h1 style="margin-top:6px">Wallet</h1></div></div>
+  $('#view').innerHTML = `${KinanUI.renderPageHead({ title: 'Wallet', backHref: '#/account', backLabel: 'Account' })}
     <div class="stack" style="max-width:620px">
       <div class="panel stack"><span class="muted">Available balance</span><span class="balance">${money(w.balance, w.currency)}</span>
         <p class="muted small">Refunds from cancelled orders and shipping differences after your parcel is weighed are added here. You can use the balance to pay for your next order.</p></div>
-      <div class="panel"><h3 style="margin-bottom:6px">History</h3>${w.entries.length ? w.entries.map((e) => `<div class="orderrow"><div><b>${esc(e.reason)}</b><div class="muted">${date(e.created_at)}</div></div><b class="amt ${e.amount > 0 ? 'pos' : 'neg'}">${e.amount > 0 ? '+' : ''}${money(e.amount, e.currency)}</b></div>`).join('') : '<p class="muted">No transactions yet.</p>'}</div>
+      <div class="panel"><h3 style="margin-bottom:6px">History</h3>${w.entries.length ? w.entries.map((e) => `<div class="orderrow"><div><b>${esc(e.reason)}</b><div class="muted">${date(e.created_at)}</div></div><b class="amt ${e.amount > 0 ? 'pos' : 'neg'}">${e.amount > 0 ? '+' : ''}${money(e.amount, e.currency)}</b></div>`).join('') : KinanUI.renderEmpty({ art: 'wallet', title: 'No transactions yet.' })}</div>
     </div>`;
 }
 

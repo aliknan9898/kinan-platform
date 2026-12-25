@@ -484,11 +484,7 @@ body.kn-lock { overflow: hidden; }
 @keyframes kn-shimmer { from { background-position: 200% 0; } to { background-position: -200% 0; } }
 
 /* 11. Empty / error / offline */
-.kn-empty { display: grid; justify-items: center; gap: var(--space-3); text-align: center; padding-block: var(--space-12); padding-inline: var(--space-4); color: var(--ink); }
-.kn-empty__ico { font-size: 40px; color: var(--muted); }
-.kn-empty__title { font-size: var(--text-lg); }
-.kn-empty__desc { color: var(--muted); max-width: 46ch; }
-.kn-empty__actions { display: flex; flex-wrap: wrap; justify-content: center; gap: var(--space-2); }
+/* in kinan-3d.css, which every site loads */
 
 /* 12. Toast and FAB dock — stacked above the tab bar and any sticky CTA */
 .kn-toast { position: fixed; z-index: var(--z-toast); inset-inline: var(--space-4); inset-block-end: calc(var(--tabbar-h) + var(--sticky-cta-h, 0px) + 12px + env(safe-area-inset-bottom)); margin-inline: auto; max-width: 480px; display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); padding-block: var(--space-2); padding-inline: var(--space-4); border-radius: var(--r-md); background: var(--ink); color: var(--surface); box-shadow: var(--shadow-md); font-size: var(--text-sm); }

@@ -531,7 +531,6 @@ dialog.cdlg { width: min(520px, 100vw); max-height: min(720px, 100dvh); border-r
 .ordhero-txt p { margin: 0; color: var(--ink-2); }
 .ordhero-eta { color: var(--ink) !important; font-variant-numeric: tabular-nums; }
 .ordhero-top > .btn { flex: none; align-self: center; min-height: 48px; }
-.ordhero .stg li.now i { box-shadow: 0 0 0 5px var(--jade-soft); }
 .ordpts { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; padding: 12px 16px; border-radius: var(--r-md); background: var(--warn-soft); border: 1px solid color-mix(in srgb, var(--warn) 45%, transparent); color: var(--warn-ink); font-size: 14px; }
 .ordpts svg { flex: none; width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
 .ordpts span { flex: 1; min-width: 0; }
@@ -571,7 +570,7 @@ dialog.cdlg { width: min(520px, 100vw); max-height: min(720px, 100dvh); border-r
   .ordbar-segs { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 4px; }
   .ordbar-segs i { height: 6px; border-radius: 3px; background: var(--line-strong); }
   .ordbar-segs .on { background: var(--jade); }
-  .ordbar-segs .now { background: var(--danger-fill); }
+  .ordbar-segs .now { background: #ffbd00; }
   .ordbar-txt { display: flex; justify-content: space-between; align-items: center; gap: 12px; font-size: 14px; }
   .ordbar-more { display: inline-flex; align-items: center; gap: 4px; color: var(--muted); }
   .ordbar-more svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
@@ -583,9 +582,7 @@ dialog.cdlg { width: min(520px, 100vw); max-height: min(720px, 100dvh); border-r
   .ordhero-txt h2 { font-size: 19px; }
 }
 
-/* Order page accents (owner's request): red marks where the parcel is now and where it goes, yellow marks points and carrier details */
-.ordhero .stg li.now i:has(svg) { background: var(--danger-fill); border-color: var(--danger-fill); color: var(--on-danger); box-shadow: 0 0 0 5px var(--bad-soft); }
-.ordhero .stg li.now i svg { display: block; }
+/* Order page accents (owner's request): red marks where the parcel goes on the map, yellow marks points and carrier details */
 .pc-pin.end { fill: var(--danger-fill); }
 .pc-logo { background: var(--marigold); color: var(--on-marigold); }
 .pcard [data-copy] { border: 1.5px solid var(--marigold); color: var(--warn-ink); background: var(--warn-soft); }

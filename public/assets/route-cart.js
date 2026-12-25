@@ -13,7 +13,7 @@ function freeBar(items, byId) {
 }
 
 // Mockup override (design v2): "Your cart is empty — Browse products now" / «السلة فارغة — تصفّح المنتجات الآن».
-const emptyCart = () => KinanUI.renderEmpty({ icon: '🛍', title: KinanLang.t('Your cart is empty'), desc: KinanLang.t('Browse products now'),
+const emptyCart = () => KinanUI.renderEmpty({ art: 'cart', title: KinanLang.t('Your cart is empty'), desc: KinanLang.t('Browse products now'),
   actionsHtml: `<a class="kn-btn kn-btn--primary" href="#/" data-empty-browse>${esc(KinanLang.t('Browse products'))}</a><a class="kn-btn kn-btn--secondary" href="#/deals">${esc(KinanLang.t('Today’s deals'))}</a><a class="kn-btn kn-btn--secondary" href="#/saved">${esc(KinanLang.t('Saved items'))}</a><a class="kn-btn kn-btn--ghost" href="#/request">${esc(KinanLang.t('Request any product by link'))}</a>` });
 
 async function cart() {
@@ -49,7 +49,7 @@ async function cart() {
           ${x.image ? `${K.img(x.image, 350, 'alt=""')}` : `<div class="thumb"></div>`}
           <div class="stack" style="gap:4px"><a href="#/p/${esc(x.listing_id)}" style="text-decoration:none;font-weight:600">${esc(x.title)}</a>${x.props ? `<span class="muted">${esc(x.props)}</span>` : ''}${x.direct ? '<span class="pill" style="justify-self:start">Ships separately</span>' : ''}${x.why ? `<span class="cline-why" data-no-tr>${esc(cs(`why_${x.why}`))}</span>` : ''}
             <div class="row"><div class="qty"><button data-dec="${i}" aria-label="Less">−</button><input value="${x.qty}" data-q="${i}" inputmode="numeric" aria-label="Quantity"><button data-inc="${i}" aria-label="More">+</button></div><span class="cart-acts">${me && me.role === 'buyer' ? `<button type="button" class="kn-link" data-later="${i}">${KinanLang.t('Save for later')}</button>` : ''}<button type="button" class="kn-link" data-rm="${i}">Remove</button></span></div></div>
-          <b>${money(x.price * x.qty, x.currency)}</b></div>`).join('') : '<div class="empty"><h3>Nothing left in your cart</h3></div>'}</div>
+          <b>${money(x.price * x.qty, x.currency)}</b></div>`).join('') : KinanUI.renderEmpty({ art: 'cart', title: 'Nothing left in your cart' })}</div>
       <aside class="panel sum">
         ${country ? freeBar(items, byId) : ''}
         <div><span>Subtotal</span><span>${money(sub, cur)}</span></div>

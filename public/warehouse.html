@@ -11,6 +11,7 @@
 <script src="/assets/experience.js" data-app="warehouse"></script>
 <script src="/assets/i18n.js"></script>
 <script src="/assets/i18n-staff.js"></script>
+<script src="/assets/ui.js"></script>
 <link rel="stylesheet" href="/assets/app-settings.css">
 <script src="/assets/app-settings.js"></script>
 <script src="/assets/maltapost.js"></script>
@@ -155,6 +156,7 @@
 <dialog id="dlg"><div class="dlg" id="dlgBody"></div></dialog>
 <footer style="text-align:center;color:var(--muted);font-size:12px;padding:20px 16px 28px">© 2026 KINAN COMMERCE LTD. All rights reserved. Company no. 17613327. · <a href="/legal" style="color:inherit">Legal notice</a> · <a href="/privacy" style="color:inherit">Privacy</a></footer>
 <script>
+KinanUI.watchTables(document.getElementById('app'), (x) => KinanLang.t(x)); // tables become cards on phones
 // The platform owner has full access to every app: act as this app's role
 const asMe = (u) => (u && u.owner ? { ...u, role: 'admin' } : u);
 const $ = (s, el = document) => el.querySelector(s);

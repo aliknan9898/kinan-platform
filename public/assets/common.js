@@ -431,6 +431,12 @@ const K = (() => {
     ['shipped', 'Shipped', 'تم الشحن', ['shipped', 'out_for_delivery']],
     ['delivered', 'Delivered', 'تم التسليم', ['delivered']]
   ];
+  var STAGE_ICON = {
+    paid: '<svg viewBox="0 0 24 24"><rect x="3" y="5.5" width="18" height="13" rx="3"/><path d="M3 10h18M7 14.5h4"/></svg>',
+    preparing: '<svg viewBox="0 0 24 24"><path d="m12 3 8 4.3v9.4L12 21l-8-4.3V7.3zM4 7.3l8 4.4 8-4.4M12 11.7V21"/></svg>',
+    shipped: '<svg viewBox="0 0 24 24"><path d="M2 16V7a2 2 0 0 1 2-2h9v12H8m5-9h4l5 5v4h-3m-4 0h-2"/><circle cx="6" cy="17" r="2"/><circle cx="17" cy="17" r="2"/></svg>',
+    delivered: '<svg viewBox="0 0 24 24"><path d="M3.5 11 12 4l8.5 7M6 9.5V20h12V9.5M9.5 20v-5.5h5V20"/></svg>'
+  };
   var STAGE_RANK = { paid: 0, procuring: 1, awaiting_parcels: 1, ready_to_ship: 1, shipped: 2, out_for_delivery: 2, delivered: 3 };
   function stageStates(status, timeline) {
     var seen = {};
@@ -446,9 +452,9 @@ const K = (() => {
     st.textContent = '.kn-sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}' +
       '.stg{list-style:none;margin:4px 0 0;padding:0;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px}' +
       '.stg li{position:relative;display:grid;align-content:start;gap:6px;justify-items:center;text-align:center;font-size:12px;line-height:1.25;color:var(--muted)}' +
-      '.stg li:not(:first-child):before{content:"";position:absolute;top:11px;inset-inline-end:50%;width:100%;height:2px;background:var(--line-strong)}' +
-      '.stg i{width:24px;height:24px;border-radius:50%;border:2px solid var(--line-strong);background:var(--surface);z-index:1;display:grid;place-items:center;font-style:normal;font-size:13px;font-weight:700}' +
-      '.stg .on{color:var(--ink)}.stg .on i{background:var(--jade);border-color:var(--jade);color:#fff}.stg li.on:not(:first-child):before{background:var(--jade)}' +
+      '.stg li:not(:first-child):before{content:"";position:absolute;top:18px;inset-inline-end:50%;width:100%;height:4px;background:var(--line)}' +
+      '.stg i{width:40px;height:40px;border-radius:50%;background:var(--surface-2,#eef1ef);color:var(--muted);box-shadow:inset 0 2px 4px rgba(23,41,35,.16);z-index:1;display:grid;place-items:center;font-style:normal;font-size:17px;font-weight:700}.stg svg{width:21px;height:21px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}[dir=rtl] .stg li[data-stage=shipped] svg{transform:scaleX(-1)}' +
+      '.stg .on{color:var(--ink)}.stg .on i{background:#036747;color:#fff;box-shadow:inset 0 2px 0 rgba(255,255,255,.22),0 3px 0 #02422e}.stg .now.go i{background:#ffbd00;color:#172923;box-shadow:inset 0 2px 0 rgba(255,255,255,.5),0 3px 0 #cc9700}.stg li.on:not(:first-child):before{background:var(--jade)}' +
       '.stg .now span{font-weight:700}.stg small{color:var(--muted);font-variant-numeric:tabular-nums;direction:ltr;unicode-bidi:isolate}';
     document.head.appendChild(st);
   }
@@ -456,12 +462,13 @@ const K = (() => {
   function stages(status, timeline) {
     var list = stageStates(status, timeline);
     if (!list[0].reached) return '';
+    var moving = !list[list.length - 1].reached;
     stageCss();
     var ar = window.KinanLang && KinanLang.lang === 'ar';
     var d = function (t) { try { return new Date(t).toLocaleDateString('en-GB', { day: '2-digit', month: '2-digit' }); } catch (_) { return ''; } };
     return '<ol class="stg" data-no-tr aria-label="' + esc(ar ? 'مراحل الطلب' : 'Order progress') + '">' + list.map(function (s) {
-      return '<li class="' + (s.reached ? 'on' : '') + (s.current ? ' now' : '') + '" data-stage="' + s.key + '"' + (s.current ? ' aria-current="step"' : '') + '>' +
-        '<i aria-hidden="true">' + (s.reached ? '✓' : '') + '</i><span>' + esc(ar ? s.ar : s.en) + '<span class="kn-sr">' + esc(s.reached ? (ar ? ' (تم)' : ' (done)') : '') + '</span></span>' +
+      return '<li class="' + (s.reached ? 'on' : '') + (s.current ? ' now' : '') + (s.current && moving ? ' go' : '') + '" data-stage="' + s.key + '"' + (s.current ? ' aria-current="step"' : '') + '>' +
+        '<i aria-hidden="true">' + (s.reached && !(s.current && moving) ? '✓' : STAGE_ICON[s.key]) + '</i><span>' + esc(ar ? s.ar : s.en) + '<span class="kn-sr">' + esc(s.reached ? (ar ? ' (تم)' : ' (done)') : '') + '</span></span>' +
         (s.at ? '<small>' + esc(d(s.at)) + '</small>' : '') + '</li>';
     }).join('') + '</ol>';
   }

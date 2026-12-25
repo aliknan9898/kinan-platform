@@ -52,7 +52,7 @@ async function ordersList() {
   const list = await api('/api/buyer/orders');
   const HIDEABLE = ['delivered', 'cancelled', 'refunded'];
   const canHide = list.some((o) => HIDEABLE.includes(o.status));
-  v.innerHTML = `<div class="pagehead"><h1>Your orders</h1>${canHide ? '<button class="btn ghost sm" id="osel" type="button">Select</button>' : ''}</div>${list.length ? `<div class="panel" id="olist">${list.map((o) => {
+  v.innerHTML = `${KinanUI.renderPageHead({ title: 'Your orders', actionsHtml: canHide ? '<button class="btn ghost sm" id="osel" type="button">Select</button>' : '' })}${list.length ? `<div class="panel" id="olist">${list.map((o) => {
     const [label, cls] = ORDER_STATUS[o.status] || [o.status_label, ''];
     const first = o.lines[0] || {}; const more = o.lines.length - 1;
     const pic = o.lines.map((l) => l.image).find(Boolean);
@@ -62,7 +62,7 @@ async function ordersList() {
       <div style="min-width:0"><div class="otitle" data-no-tr>${esc(first.title || '')}${more > 0 ? ` <span class="muted small">+${more}</span>` : ''}</div><div class="muted oref"><span data-no-tr>#${esc(o.id.slice(-8).toUpperCase())}</span> · ${date(o.created_at, false)} · ${o.lines.reduce((a, l) => a + l.qty, 0)} item(s)</div></div>
       <div style="text-align:end"><b>${money(o.total, o.currency)}</b><div>${pill(label, cls)}</div>${o.hold ? `<div>${pill('Stored', 'warn')}</div>` : ''}</div></a>`; }).join('')}</div>
     <div class="oselbar" id="oselbar" hidden><label class="row" style="gap:8px;align-items:center"><input type="checkbox" id="oall" style="width:20px;height:20px;accent-color:var(--jade)"><span>Select all</span></label><span class="muted small" id="ocount" data-no-tr></span><span class="row" style="gap:8px"><button class="btn ghost sm" id="ocancel" type="button">Cancel</button><button class="btn sm" id="odel" type="button" disabled>Delete</button></span></div>`
-    : `<div class="empty"><h3>No orders yet</h3><p>When you place an order, you can follow it here.</p><a class="btn" href="#/">Start shopping</a></div>`}`;
+    : KinanUI.renderEmpty({ art: 'parcel', title: 'No orders yet', desc: 'When you place an order, you can follow it here.', actionsHtml: '<a class="btn" href="#/">Start shopping</a>' })}`;
   wireOrderSelect();
 }
 
@@ -259,10 +259,8 @@ function orderHero(o) {
   const t = (x) => esc(KinanLang.t(x));
   const [title, text, mood] = HERO[o.status] || [o.status_label || 'Order', '', 'go'];
   const eta = heroEta(o);
-  // The current stage carries a red truck while the order is still moving (owner's design); delivered stays green
-  const truck = '<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 16V7a2 2 0 0 1 2-2h9v12H8m5-9h4l5 5v4h-3m-4 0h-2"/><circle cx="6" cy="17" r="2"/><circle cx="17" cy="17" r="2"/></svg>';
   const moving = !['delivered', 'cancelled', 'refunded'].includes(o.status);
-  const stages = moving ? K.stages(o.status, o.timeline).replace(/(<li class="on now"[^>]*><i aria-hidden="true">)✓(<\/i>)/, `$1${truck}$2`) : K.stages(o.status, o.timeline);
+  const stages = K.stages(o.status, o.timeline);
   // Phones get one slim bar with the current step; the full list with dates opens on demand. Wider screens always show the list.
   const list = stages ? K.stageStates(o.status, o.timeline) : [];
   const step = list.findIndex((s) => s.current);
