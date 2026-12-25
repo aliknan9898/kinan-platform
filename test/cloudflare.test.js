@@ -1,7 +1,7 @@
 'use strict';
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const cloudflare = require('../src/services/cloudflare');
+const cloudflare = require('../src/services/system/cloudflare');
 
 test('Cloudflare module exposes only read-only diagnostics', () => {
   assert.equal(typeof cloudflare.configured, 'function');

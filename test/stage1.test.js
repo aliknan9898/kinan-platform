@@ -27,8 +27,8 @@ global.fetch = async (url, opts = {}) => {
 };
 
 const db = require('../src/db');
-const points = require('../src/services/points');
-const growth = require('../src/services/growth');
+const points = require('../src/services/money/points');
+const growth = require('../src/services/storefront/growth');
 
 test('Kinan points: earned on delivery, taken back on refund, turned into a personal code', () => {
   const u = db.users.insert({ email: 'p@x.com', role: 'buyer', name: 'P' });
@@ -59,13 +59,13 @@ test('Kinan points: earned on delivery, taken back on refund, turned into a pers
 });
 
 test('search by photo: the AI names the product, the closest live products come first', async () => {
-  const seller = require('../src/services/buyforme').systemSeller();
+  const seller = require('../src/services/orders/buyforme').systemSeller();
   const mk = (title, keywords = [], category = 'home') => db.listings.insert({ seller_id: seller.id, status: 'active', title, keywords, category, images: ['https://x/1.jpg'], skus: [{ mp_sku_id: title, price: 10, stock: 5 }] });
   mk('Reflective No Pull Dog Harness Vest', ['dog harness']);
   mk('Dog Leash Nylon Rope', ['dog leash']);
   mk('LED Strip Lights 10m RGB', ['led lights'], 'electronics');
   AI = () => ({ found: true, query: 'dog harness', alternatives: ['pet vest', 'dog leash'], colour: 'black', category: 'home' });
-  const visual = require('../src/services/visual');
+  const visual = require('../src/services/catalog/visual');
   await assert.rejects(visual.search('not a photo'), /Choose a photo/);
   const r = await visual.search('data:image/jpeg;base64,/9j/4AAQSkZJRg==');
   assert.strictEqual(r.query, 'dog harness');
@@ -75,7 +75,7 @@ test('search by photo: the AI names the product, the closest live products come 
 });
 
 test('languages: phrases translated by the AI (blanks kept), served per language, used by the page', async () => {
-  const ui = require('../src/services/uilang');
+  const ui = require('../src/services/system/uilang');
   const src = ui.source();
   assert.ok(src.keys.length > 900);
   assert.ok(src.keys.includes('Only {0} left'));
@@ -119,9 +119,9 @@ test('languages: phrases translated by the AI (blanks kept), served per language
 });
 
 test('free delivery from European warehouses above the threshold; similar and recently viewed', () => {
-  const cj = require('../src/services/cj');
-  const catalog = require('../src/services/catalog');
-  const seller = require('../src/services/buyforme').systemSeller();
+  const cj = require('../src/services/suppliers/cj');
+  const catalog = require('../src/services/catalog/catalog');
+  const seller = require('../src/services/orders/buyforme').systemSeller();
   const eu = db.listings.insert({ seller_id: seller.id, source: 'cj', fulfillment: 'direct', status: 'active', cj_from: 'DE', title: 'Garden Solar Lights Warm White', keywords: ['solar lights'], category: 'home', collections: ['garden-outdoor'], collection_group: 'solar', images: ['https://x/1.jpg'], skus: [{ mp_sku_id: 'e1', price: 20, stock: 9, cj_vid: 'V' }] });
   const cn = db.listings.insert({ seller_id: seller.id, source: 'cj', fulfillment: 'direct', status: 'active', cj_from: 'CN', title: 'Solar Lights Outdoor Garden Path', keywords: ['solar lights'], category: 'home', collections: ['garden-outdoor'], collection_group: 'solar', images: ['https://x/2.jpg'], skus: [{ mp_sku_id: 'c1', price: 30, stock: 9, cj_vid: 'W' }] });
   const q = { fee: 11, fees: { DE: 4, CN: 7 } };
@@ -135,9 +135,9 @@ test('free delivery from European warehouses above the threshold; similar and re
 });
 
 test("today's deals: AI picks, 10–20% off within the margin, shown and charged, ends at midnight Malta time", async () => {
-  const deals = require('../src/services/deals');
-  const catalog = require('../src/services/catalog');
-  const seller = require('../src/services/buyforme').systemSeller();
+  const deals = require('../src/services/catalog/deals');
+  const catalog = require('../src/services/catalog/catalog');
+  const seller = require('../src/services/orders/buyforme').systemSeller();
   for (const l of db.listings.all(() => true)) db.listings.update(l.id, { status: 'paused' }); // only the products below
   const a = db.listings.insert({ seller_id: seller.id, source: 'cj', status: 'active', title: 'Deal Lamp', images: ['https://x/a.jpg'], skus: [{ mp_sku_id: 'a1', price: 20, cost_sale: 8, stock: 50 }] });
   const b = db.listings.insert({ seller_id: seller.id, source: 'cj', status: 'active', title: 'Thin Margin Mug', images: ['https://x/b.jpg'], skus: [{ mp_sku_id: 'b1', price: 10, cost_sale: 8.5, stock: 50 }] });
@@ -162,8 +162,8 @@ test("today's deals: AI picks, 10–20% off within the margin, shown and charged
 });
 
 test('shopping assistant, product questions, points for reviews', async () => {
-  const assistant = require('../src/services/assistant');
-  const seller = require('../src/services/buyforme').systemSeller();
+  const assistant = require('../src/services/ai/assistant');
+  const seller = require('../src/services/orders/buyforme').systemSeller();
   for (const l of db.listings.all(() => true)) db.listings.update(l.id, { status: 'paused' });
   const scarf = db.listings.insert({ seller_id: seller.id, source: 'cj', status: 'active', title: 'Cashmere Feel Winter Scarf Women', keywords: ['scarf', 'gift for her'], description: 'Material: acrylic. Size: 180 x 70 cm.', images: ['https://x/s.jpg'], skus: [{ mp_sku_id: 's1', price: 18, stock: 30 }] });
   db.listings.insert({ seller_id: seller.id, source: 'cj', status: 'active', title: 'Luxury Scarf Silk', images: ['https://x/l.jpg'], skus: [{ mp_sku_id: 'l1', price: 90, stock: 30 }] });
@@ -196,14 +196,14 @@ test('shopping assistant, product questions, points for reviews', async () => {
   await assert.rejects(assistant.ask(buyer, scarf.id, 'call me on 0123 456'), /about the product/);
 
   // a review with a photo earns points
-  const growth = require('../src/services/growth');
+  const growth = require('../src/services/storefront/growth');
   const o = db.orders.insert({ buyer_id: buyer.id, status: 'delivered', lines: [{ listing_id: scarf.id, seller_id: seller.id, qty: 1, price: 18 }], subtotal: 18, total: 18 });
   const rv = growth.addReview(db.users.get(buyer.id), o.id, { listing_id: scarf.id, rating: 5, text: 'Lovely', photos: ['data:image/jpeg;base64,/9j/4AAQ'] });
   assert.strictEqual(rv.points, 0, 'no points before approval'); assert.strictEqual(rv.points_on_approval, 100);
-  assert.strictEqual(require('../src/services/points').info(buyer.id).balance, 0);
+  assert.strictEqual(require('../src/services/money/points').info(buyer.id).balance, 0);
   growth.moderate(rv.id, { status: 'published' });
   growth.moderate(rv.id, { status: 'hidden' }); growth.moderate(rv.id, { status: 'published' });
-  assert.strictEqual(require('../src/services/points').info(buyer.id).balance, 100, 'points once, on approval');
+  assert.strictEqual(require('../src/services/money/points').info(buyer.id).balance, 100, 'points once, on approval');
 });
 
 test('CJ background work stops at its daily limit and when CJ says the points are gone; orders still go through', async () => {
@@ -234,7 +234,7 @@ test('CJ background work stops at its daily limit and when CJ says the points ar
 });
 
 test('NSS receiving orders: Taobao parcels on their way are listed with SKU, barcode and quantity until marked done', () => {
-  const nss = require('../src/services/nss');
+  const nss = require('../src/services/shipping/nss');
   const o = db.orders.insert({ buyer_id: 'u1', status: 'processing', lines: [{ line_no: '1', listing_id: 'lst_abc123', mp_sku_id: '555', title: 'Silk scarf', props: 'Red', qty: 2, price: 10 }, { line_no: '2', listing_id: 'lst_cj', mp_sku_id: 'x', title: 'CJ item', qty: 1, direct: true }] });
   const p = db.parcels.insert({ order_id: o.id, tracking: 'YT 1234 5678', carrier: 'YTO', mp_sku_id: '555', status: 'expected' });
   const list = nss.receivings().filter((x) => x.order_id === o.id);
@@ -249,10 +249,10 @@ test('NSS receiving orders: Taobao parcels on their way are listed with SKU, bar
 
 
 test('sale campaign (Black Friday): bigger deals, still above cost, banner info, one notification', async () => {
-  const deals = require('../src/services/deals');
-  const campaigns = require('../src/services/campaigns');
-  const catalog = require('../src/services/catalog');
-  const seller = require('../src/services/buyforme').systemSeller();
+  const deals = require('../src/services/catalog/deals');
+  const campaigns = require('../src/services/storefront/campaigns');
+  const catalog = require('../src/services/catalog/catalog');
+  const seller = require('../src/services/orders/buyforme').systemSeller();
   // Malta-time parsing (winter = UTC+1)
   assert.strictEqual(campaigns.maltaTime('2026-11-27T00:00'), Date.UTC(2026, 10, 26, 23, 0));
   assert.strictEqual(campaigns.maltaTime('2026-07-01T00:00'), Date.UTC(2026, 5, 30, 22, 0));
@@ -288,8 +288,8 @@ test('sale campaign (Black Friday): bigger deals, still above cost, banner info,
 });
 
 test('catalog price filtering and sorting preserve pagination and product details', () => {
-  const catalog = require('../src/services/catalog');
-  const seller = require('../src/services/buyforme').systemSeller();
+  const catalog = require('../src/services/catalog/catalog');
+  const seller = require('../src/services/orders/buyforme').systemSeller();
   const add = (price) => db.listings.insert({
     seller_id: seller.id, status: 'active', title: 'Browse Price Fixture',
     images: ['https://x/browse.jpg'], skus: [{ mp_sku_id: 'sku', price, stock: 2 }]
@@ -307,8 +307,8 @@ test('catalog price filtering and sorting preserve pagination and product detail
 });
 
 test('products CJ cannot deliver to a country are left out there, flagged on the product, and kept off eBay', () => {
-  const catalog = require('../src/services/catalog');
-  const seller = require('../src/services/buyforme').systemSeller();
+  const catalog = require('../src/services/catalog/catalog');
+  const seller = require('../src/services/orders/buyforme').systemSeller();
   for (const l of db.listings.all(() => true)) db.listings.update(l.id, { status: 'paused' });
   const sku = { cj_vid: 'VN1', mp_sku_id: 'cj_VN1', price: 12, stock: 10 };
   const ok = db.listings.insert({ seller_id: seller.id, source: 'cj', status: 'active', title: 'Ships Everywhere Mug', images: ['https://x/m.jpg'], skus: [{ ...sku, cj_vid: 'VN2', mp_sku_id: 'cj_VN2' }] });

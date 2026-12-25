@@ -3,7 +3,7 @@
 
 import 'package:kinan_core/core/money/money.dart';
 
-/// One product of the Kinan catalogue (`kinanCatalog.browse` in src/services/kinanCatalog.js). Suppliers are not shown.
+/// One product of the Kinan catalogue (`kinanCatalog.browse` in src/services/catalog/kinanCatalog.js). Suppliers are not shown.
 class CatalogItem {
   const CatalogItem({
     required this.id,

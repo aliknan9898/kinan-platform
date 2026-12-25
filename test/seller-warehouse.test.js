@@ -7,9 +7,9 @@ const os = require('os'); const fs = require('fs'); const path = require('path')
 process.env.DATA_DIR = fs.mkdtempSync(path.join(os.tmpdir(), 'sw-'));
 for (const k of ['STRIPE_SECRET_KEY', 'DATABASE_URL']) delete process.env[k];
 const db = require('../src/db');
-const orders = require('../src/services/orders');
-const money = require('../src/services/money');
-const warehouse = require('../src/services/warehouse');
+const orders = require('../src/services/orders/orders');
+const money = require('../src/services/money/money');
+const warehouse = require('../src/services/shipping/warehouse');
 
 test('seller statement: sale net after commission, then a partial refund, reconcile to the cent', async () => {
   const s = db.sellers.insert({ shop_name: 'Atlas', status: 'active', commission_pct: 10 });

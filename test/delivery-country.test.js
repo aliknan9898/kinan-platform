@@ -14,8 +14,8 @@ for (const k of ['STRIPE_SECRET_KEY', 'CJ_API_KEY', 'GEMINI_API_KEY', 'ANTHROPIC
 
 const auth = require('../src/auth');
 const db = require('../src/db');
-const E = require('../src/services/eligibility');
-const { skuPub } = require('../src/services/publicIds');
+const E = require('../src/services/catalog/eligibility');
+const { skuPub } = require('../src/services/catalog/publicIds');
 const { server } = require('../src/server');
 
 let base;
@@ -360,8 +360,8 @@ test('supplier outage after expiry: verified products stay in the enforced shop 
 });
 
 test('without a destination a KINAN direct product shows its item price, excluding the embedded supplier freight', async () => {
-  const landed = require('../src/services/landed');
-  const seller = require('../src/services/buyforme').systemSeller();
+  const landed = require('../src/services/money/landed');
+  const seller = require('../src/services/orders/buyforme').systemSeller();
   const sku = { mp_sku_id: 'test-item-only', props: 'One', price: 19.99, cost_sale: 10, stock: 5 };
   const listing = db.listings.insert({
     seller_id: seller.id, status: 'active', source: 'aliexpress', fulfillment: 'direct',

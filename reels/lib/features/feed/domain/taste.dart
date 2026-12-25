@@ -5,7 +5,7 @@ import 'dart:math';
 
 import 'reel.dart';
 
-/// What a viewer does with a reel. The names are the server's (`WEIGHTS` in src/services/reels.js).
+/// What a viewer does with a reel. The names are the server's (`WEIGHTS` in src/services/storefront/reels.js).
 enum ReelEvent {
   addToCart('add_to_cart', 6),
   save('save', 4.5),

@@ -83,7 +83,7 @@ function generate(tokens) {
     ...stages('marketplace', tokens.tracking.marketplaceStages), ...stages('ship', tokens.tracking.shipLifecycleSeparate), '}', '');
   // The 20 Admin permission sections are deliberately not emitted: kinan_core ships inside the Shop app, which must not
   // carry wallet / stored-value wording (App Store 3.1.3, tool/check_store_compliance.py). The Admin app reads the
-  // sections from the server's staff catalogue (src/services/staffAccess.js), the source of truth for permissions.
+  // sections from the server's staff catalogue (src/services/accounts/staffAccess.js), the source of truth for permissions.
   return parts.join('\n');
 }
 

@@ -7,7 +7,7 @@ process.env.DATA_DIR = fs.mkdtempSync(path.join(os.tmpdir(), 'stale-'));
 for (const k of ['CJ_API_KEY', 'STRIPE_SECRET_KEY', 'DATABASE_URL']) delete process.env[k];
 Object.assign(process.env, { EU_DUTY_EUR: '0', EU_IMPORT_HANDLING: '0' });
 const db = require('../src/db');
-const orders = require('../src/services/orders');
+const orders = require('../src/services/orders/orders');
 
 const seller = db.sellers.insert({ shop_name: 'Atlas', status: 'active', kyc: { state: 'approved' } });
 const buyer = db.users.insert({ email: 'b@x.test', role: 'buyer', name: 'B', status: 'active' });

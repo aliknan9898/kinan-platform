@@ -1,6 +1,6 @@
 # App link verification files (kinan.shop)
 
-The backend serves both files itself (`src/services/appLinks.js`), built from **public** identifiers set as
+The backend serves both files itself (`src/services/system/appLinks.js`), built from **public** identifiers set as
 Render environment variables (owner action, see `mobile/docs/NATIVE_SETUP.md`):
 
 | File (served at) | Template | Variables |

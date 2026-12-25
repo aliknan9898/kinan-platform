@@ -10,7 +10,7 @@ no secrets, Clean Architecture, one Dio, money in minor units, SecureTokenStore 
 - Payments go through Stripe Checkout in the browser only. Real payments, refunds or live carrier bookings in tests
   are forbidden; use the fake adapter.
 - Delete account is in the app (`packages/kinan_account`, stores require it). A sign-in while signed in only confirms who
-  the person is: another account is refused (`sameAs`). New data kept per customer must be erased here and in `src/services/account.js`.
+  the person is: another account is refused (`sameAs`). New data kept per customer must be erased here and in `src/services/accounts/account.js`.
 - iOS capability: Sign in with Apple only (`Runner.entitlements`), shown when `apple_apps` in `/api/config/public` lists
   this app. Code in `packages/kinan_apple`, which staff apps must not use.
 - Shared code comes from `packages/kinan_core` and `packages/kinan_device`. A change there must keep `mobile/` and

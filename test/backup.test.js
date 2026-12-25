@@ -12,7 +12,7 @@ const KEY = crypto.randomBytes(32).toString('base64');
 Object.assign(process.env, { BACKUP_ENCRYPTION_KEY: KEY, R2_ACCOUNT_ID: 'acc', BACKUP_R2_ACCESS_KEY_ID: 'kid', BACKUP_R2_SECRET_ACCESS_KEY: 'sec' });
 
 const db = require('../src/db');
-const backup = require('../src/services/backup');
+const backup = require('../src/services/system/backup');
 
 // fake private bucket
 const bucket = new Map();

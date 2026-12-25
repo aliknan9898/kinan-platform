@@ -9,7 +9,7 @@ process.env.DATA_DIR = fs.mkdtempSync(path.join(os.tmpdir(), 'weekly-catalogue-'
 delete process.env.DATABASE_URL;
 const db = require('../src/db');
 const mailer = require('../src/mailer');
-const catalogue = require('../src/services/weeklyCatalogue');
+const catalogue = require('../src/services/catalog/weeklyCatalogue');
 
 test('rolls over on Monday in Malta and ranks each category by paid units and recency', () => {
   const week = Date.UTC(2026, 10, 30);
@@ -39,7 +39,7 @@ test('one weekly PDF per subscribed active customer; no sends before the deliver
   db.users.insert({ id: 'no', role: 'buyer', status: 'active', email: 'no@example.test', weekly_catalogue: false });
   db.users.insert({ id: 'staff', role: 'warehouse', status: 'active', email: 'staff@example.test', weekly_catalogue: true });
   const calls = [];
-  t.mock.method(require('../src/services/catalog'), 'browse', () => ({
+  t.mock.method(require('../src/services/catalog/catalog'), 'browse', () => ({
     items: edition.sections.flatMap((section) => section.items.map((p) => ({
       ...p, skus: [{ price: p.min_price, in_stock: true }]
     })))
@@ -61,14 +61,14 @@ test('one weekly PDF per subscribed active customer; no sends before the deliver
 
 test('signed-in preferences control PDF language, currency and confirmed delivery prices', (t) => {
   const { config } = require('../src/config');
-  const fx = require('../src/services/fx');
+  const fx = require('../src/services/money/fx');
   t.mock.method(fx, 'chargeRate', (currency) => currency === 'GBP' ? 0.8 : 1);
   const preference = catalogue.readerPreferences({ lang: 'ar', weekly_catalogue_lang: 'en', delivery_country: 'MT', display_currency: 'GBP' });
   assert.equal(preference.language, 'ar');
   assert.equal(preference.country, 'MT');
   assert.equal(preference.currency, 'GBP');
   const input = { week: '2026-11-30', sections: [{ id: 'home', items: [{ id: 'item' }, { id: 'unavailable' }] }] };
-  t.mock.method(require('../src/services/catalog'), 'browse', ({ country }) => {
+  t.mock.method(require('../src/services/catalog/catalog'), 'browse', ({ country }) => {
     assert.equal(country, 'MT');
     return { items: [{ id: 'item', currency: config.currency, min_price: 10, delivered_price: 15,
       skus: [{ price: 10, in_stock: true }], title: 'Lamp' }] };
@@ -79,7 +79,7 @@ test('signed-in preferences control PDF language, currency and confirmed deliver
 });
 
 test('PDF photo source only permits known HTTPS image hosts without redirects', () => {
-  const { remotePhoto } = require('../src/services/cataloguePhotos');
+  const { remotePhoto } = require('../src/services/catalog/cataloguePhotos');
   assert.equal(remotePhoto('https://img.alicdn.com/item.jpg').hostname, 'img.alicdn.com');
   assert.equal(remotePhoto('https://alicdn.com.evil.example/image.jpg'), null);
   assert.equal(remotePhoto('http://127.0.0.1/image.jpg'), null);
@@ -90,11 +90,11 @@ test('catalogue uses the account session and keeps personalised responses out of
   const auth = require('../src/auth');
   const { server } = require('../src/server');
   const { config } = require('../src/config');
-  const fx = require('../src/services/fx');
+  const fx = require('../src/services/money/fx');
   const edition = { week: '2026-11-30', sections: [{ id: 'home', en: 'Home', ar: 'المنزل', items: [{ id: 'fixture' }] }] };
   t.mock.method(catalogue, 'current', () => edition);
   t.mock.method(fx, 'chargeRate', (currency) => currency === 'EUR' ? 0.9 : 1);
-  t.mock.method(require('../src/services/catalog'), 'browse', ({ country }) => ({
+  t.mock.method(require('../src/services/catalog/catalog'), 'browse', ({ country }) => ({
     items: [{ id: 'fixture', title: 'Lamp', title_ar: 'مصباح', currency: config.currency, min_price: 10,
       ...(country === 'MT' ? { delivered_price: 20 } : {}),
       skus: [{ price: 10, in_stock: true }] }]
@@ -133,8 +133,8 @@ test('the weekly catalogue PDF has exactly ten category pages even if an eligibi
 
 test('PDF embeds R2 WebP, local PNG and fallback product gallery photos as compact JPEGs', async (t) => {
   const sharp = require('sharp');
-  const cataloguePhotos = require('../src/services/cataloguePhotos');
-  const catalogue = require('../src/services/catalog');
+  const cataloguePhotos = require('../src/services/catalog/cataloguePhotos');
+  const catalogue = require('../src/services/catalog/catalog');
   const source = sharp({ create: { width: 850, height: 900, channels: 4, background: '#008b5a' } });
   const png = await source.clone().png().toBuffer();
   const webp = await source.clone().webp().toBuffer();
@@ -170,7 +170,7 @@ test('PDF embeds R2 WebP, local PNG and fallback product gallery photos as compa
     assert.ok(meta.width <= 420);
     assert.ok(body.length <= 60 * 1024);
   }
-  const pdf = require('../src/services/weeklyCatalogue').formatPdf(edition, 'en', { photos });
+  const pdf = require('../src/services/catalog/weeklyCatalogue').formatPdf(edition, 'en', { photos });
   const embedded = pdf.body.toString('latin1').match(/\/Subtype \/Image/g);
   assert.equal(embedded.length, 4, 'three product photos and the KINAN logo');
 });

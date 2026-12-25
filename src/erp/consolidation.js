@@ -208,7 +208,7 @@ async function packGroup(client, { groupId, carrierCode, serviceCode, packagingS
   if (!parcels.length) throw err('ERP_NO_PARCELS', `group ${g.group_code} has no arrived parcels`);
 
   // Stock is checked (and locked) now, and decremented when the box is dispatched (markDispatched).
-  const pack = await require('../services/repackAndVolumetricEngine').reservePackaging(client, { cartonSku: packagingSku, warehouseCode, actualWeightKg, includeCard, includeSticker });
+  const pack = await require('../services/shipping/repackAndVolumetricEngine').reservePackaging(client, { cartonSku: packagingSku, warehouseCode, actualWeightKg, includeCard, includeSticker });
 
   const q = quotePackage({ card, dims, actualWeightKg, parcelCount: parcels.length, packagingCostUsd: pack.packaging_cost_usd, fxUsdToGbp });
   const pkg = (await client.query(
@@ -219,7 +219,7 @@ async function packGroup(client, { groupId, carrierCode, serviceCode, packagingS
     [groupId, carrierCode, serviceCode, packagingSku, warehouseCode, String(dims.l), String(dims.w), String(dims.h), q.actual_weight_kg,
       q.volumetric_divisor, q.volumetric_weight_kg, q.chargeable_weight_kg, q.shipping_cost_usd, q.repack_total_fee_usd,
       q.packaging_cost_usd, q.fx_usd_to_gbp, q.total_logistics_cost_gbp])).rows[0];
-  await require('../services/repackAndVolumetricEngine').recordPackageMaterials(client, pkg.id, warehouseCode, pack.materials);
+  await require('../services/shipping/repackAndVolumetricEngine').recordPackageMaterials(client, pkg.id, warehouseCode, pack.materials);
   await client.query("UPDATE inbound_supplier_parcels SET status = 'CONSOLIDATED' WHERE id = ANY($1::uuid[])", [parcels.map((p) => p.id)]);
 
   const allocations = await allocateGroupCost(client, groupId, q.total_logistics_cost_gbp);
@@ -266,7 +266,7 @@ async function markDispatched(client, { groupId, carrierOrderId, trackingNo }) {
     "UPDATE outbound_packages SET carrier_order_id = $2, international_tracking_no = $3, status = 'HANDED_TO_CARRIER' WHERE id = $1 RETURNING *",
     [pkg.id, carrierOrderId, trackingNo])).rows[0];
   // The box has left: decrement its packaging stock now (alerts are returned, to be sent after the commit).
-  const stock = await require('../services/repackAndVolumetricEngine').consumePackagingOnDispatch(client, pkg.id);
+  const stock = await require('../services/shipping/repackAndVolumetricEngine').consumePackagingOnDispatch(client, pkg.id);
   return { group: await setStatus(client, g, 'DISPATCHED'), package: updated, materials_consumed: stock.consumed, stock_alerts: stock.alerts, duplicate: false };
 }
 

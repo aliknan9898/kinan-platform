@@ -12,8 +12,8 @@ delete process.env.DATABASE_URL;
 test.after(() => fs.rmSync(dir, { recursive: true, force: true }));
 
 const db = require('../src/db');
-const eligibility = require('../src/services/eligibility');
-const autoreview = require('../src/services/autoreview');
+const eligibility = require('../src/services/catalog/eligibility');
+const autoreview = require('../src/services/catalog/autoreview');
 const jobMemory = require('../src/jobMemory');
 
 test('delivery selection and AI review counters avoid deep cloning the catalogue', (t) => {
@@ -47,7 +47,7 @@ test('memory tracking clears concurrent jobs after success and failure without l
 });
 
 test('media candidate selection uses shallow records and deduplicates photos in order', (t) => {
-  const media = require('../src/services/media');
+  const media = require('../src/services/catalog/media');
   db.listings.insert({ id: 'photo-1', status: 'active', images: ['https://cdn.example/a.png', 'https://cdn.example/b.png'],
     skus: [{ image: 'https://cdn.example/a.png' }, { image: 'https://cdn.example/c.png' }] });
   db.media.insert({ url: 'https://cdn.example/b.png', hosted: 'https://media.example/b.png' });

@@ -77,7 +77,7 @@ lib/
   headers or personal data. No `print` (`avoid_print`).
 - Payment card data never touches app code: Stripe's SDK (PaymentSheet / Apple Pay / Google Pay) collects it.
 - Untrusted content (product HTML, seller text) is rendered as text or sanitized — never in an unrestricted WebView.
-- Deep links / universal links are validated against an allowlist of paths before navigation (`core/deep_link/deep_link_parser.dart`: https, `kinan.shop` only, strict id / `GRP-` / `RMA-` / tracking formats). Push `data` goes through the same parser. The allowlist, the Android intent-filter, `LINK_PATHS` in `src/services/appLinks.js` and `deploy/well-known/` change together. Signed-in-only targets wait for sign-in.
+- Deep links / universal links are validated against an allowlist of paths before navigation (`core/deep_link/deep_link_parser.dart`: https, `kinan.shop` only, strict id / `GRP-` / `RMA-` / tracking formats). Push `data` goes through the same parser. The allowlist, the Android intent-filter, `LINK_PATHS` in `src/services/system/appLinks.js` and `deploy/well-known/` change together. Signed-in-only targets wait for sign-in.
 
 ## 4. Apple App Store (MUST)
 | Rule | Guideline | How the app complies |

@@ -1,7 +1,7 @@
 // Copyright (c) 2026 Ali Almadhoun Mohammed Kinan. All rights reserved.
 // Proprietary and confidential. See LICENSE.
 
-/// What `GET /api/warehouse/overview` answers (src/services/warehouse.js `inventory()` + `lists()`).
+/// What `GET /api/warehouse/overview` answers (src/services/shipping/warehouse.js `inventory()` + `lists()`).
 class WarehouseOverview {
   const WarehouseOverview({
     required this.counts,

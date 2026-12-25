@@ -101,7 +101,7 @@ test('card payment flow', async () => {
 });
 
 test('customers in the UK pay in GBP and in Europe in EUR; the order keeps USD inside', async () => {
-  const fx = require('../src/services/fx');
+  const fx = require('../src/services/money/fx');
   db.settings.get('set_fx') ? db.settings.update('set_fx', { base: 'USD', rates: { CNY: 7.1, EUR: 0.9, GBP: 0.8 }, updated_at: Date.now() }) : db.settings.insert({ id: 'set_fx', base: 'USD', rates: { CNY: 7.1, EUR: 0.9, GBP: 0.8 }, updated_at: Date.now() });
   assert.strictEqual(fx.chargeRate('EUR'), 0.909);
   const cust = await login('c@x.com', 'buyerpass1');
@@ -135,7 +135,7 @@ test('a chargeback holds the seller earnings of the order; won releases them, lo
   assert.ok(sale().length && sale().every((l) => l.status === 'pending_payout'));
   const dispute = { id: 'dp_1', object: 'dispute', payment_intent: 'pi_1', charge: 'ch_1', amount: intents.pi_1.amount, currency: intents.pi_1.currency, reason: 'fraudulent', status: 'needs_response', evidence_details: { due_by: Math.floor(Date.now() / 1000) + 7 * 86400 } };
 
-  const bal = () => require('../src/services/money').sellerBalance(sale()[0].seller_id);
+  const bal = () => require('../src/services/money/money').sellerBalance(sale()[0].seller_id);
   const pendingBefore = bal().pending;
   const held = sale().reduce((a, l) => a + l.net, 0);
   assert.strictEqual((await event('charge.dispute.created', dispute)).status, 200);

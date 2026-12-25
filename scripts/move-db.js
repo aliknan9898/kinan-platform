@@ -11,7 +11,7 @@
  *                    process does not touch the new database while the copy runs.
  * Prints table names and row counts only, never connection strings or data. Exit code 0 = identical. */
 'use strict';
-const { copyDatabase } = require('../src/services/moveDb');
+const { copyDatabase } = require('../src/services/system/moveDb');
 
 function pool(url, Pool) {
   const u = new URL(url);

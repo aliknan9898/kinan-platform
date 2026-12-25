@@ -4,35 +4,35 @@
 /** Admin: customers, sellers, staff and their access, the team page, app control, and the activity and audit trails. */
 const db = require('../db');
 const auth = require('../auth');
-const appControl = require('../services/appControl');
-const admin = require('../services/admin');
-const shopSvc = require('../services/shop');
+const appControl = require('../services/admin/appControl');
+const admin = require('../services/admin/admin');
+const shopSvc = require('../services/storefront/shop');
 const { httpError } = auth;
-const adminMail = require('../services/adminMail');
-const staffAccess = require('../services/staffAccess');
+const adminMail = require('../services/admin/adminMail');
+const staffAccess = require('../services/accounts/staffAccess');
 const { r, ADMIN, requireOwner, PEOPLE, STAFF } = require('../http/router');
 const { readJson } = require('../http/respond');
 const { resetUrl } = require('../http/request');
 
-r('GET', '/api/admin/customer-warehouses', ADMIN, async () => require('../services/customerWarehouses').adminList());
-r('POST', '/api/admin/customer-warehouses', ADMIN, async ({ req }) => require('../services/customerWarehouses').add(await readJson(req)));
-r('PATCH', '/api/admin/customer-warehouses', ADMIN, async ({ req }) => { const b = await readJson(req); return require('../services/customerWarehouses').setEnabled(String(b.key || ''), b.enabled); });
-r('DELETE', '/api/admin/customer-warehouses/:key', ADMIN, async ({ params }) => require('../services/customerWarehouses').remove(params.key));
+r('GET', '/api/admin/customer-warehouses', ADMIN, async () => require('../services/shipping/customerWarehouses').adminList());
+r('POST', '/api/admin/customer-warehouses', ADMIN, async ({ req }) => require('../services/shipping/customerWarehouses').add(await readJson(req)));
+r('PATCH', '/api/admin/customer-warehouses', ADMIN, async ({ req }) => { const b = await readJson(req); return require('../services/shipping/customerWarehouses').setEnabled(String(b.key || ''), b.enabled); });
+r('DELETE', '/api/admin/customer-warehouses/:key', ADMIN, async ({ params }) => require('../services/shipping/customerWarehouses').remove(params.key));
 r('GET', '/api/admin/sellers', ADMIN, async () => admin.sellers());
-r('GET', '/api/admin/sellers/:id/verification', ADMIN, async ({ params }) => { const sl = db.sellers.get(params.id); if (!sl) throw httpError(404, 'Seller not found'); return require('../services/kyc').adminView(sl); });
+r('GET', '/api/admin/sellers/:id/verification', ADMIN, async ({ params }) => { const sl = db.sellers.get(params.id); if (!sl) throw httpError(404, 'Seller not found'); return require('../services/accounts/kyc').adminView(sl); });
 r('GET', '/api/admin/sellers/:id/verification/:kind', ADMIN, async ({ params, res }) => {
   const sl = db.sellers.get(params.id); if (!sl || !['id_front', 'id_back', 'selfie'].includes(params.kind)) throw httpError(404, 'Not found');
-  const img = require('../services/kyc').photo(sl, params.kind); if (!img) throw httpError(404, 'Photo not found');
+  const img = require('../services/accounts/kyc').photo(sl, params.kind); if (!img) throw httpError(404, 'Photo not found');
   res.writeHead(200, { 'Content-Type': img.type, 'Content-Length': img.body.length, 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff' }); res.end(img.body);
 });
-r('POST', '/api/admin/sellers/:id/verification', ADMIN, async ({ req, params, user }) => require('../services/kyc').decide(params.id, await readJson(req), user.id));
+r('POST', '/api/admin/sellers/:id/verification', ADMIN, async ({ req, params, user }) => require('../services/accounts/kyc').decide(params.id, await readJson(req), user.id));
 r('PATCH', '/api/admin/sellers/:id', ADMIN, async ({ req, params }) => admin.updateSeller(params.id, await readJson(req)));
 r('GET', '/api/admin/staff-roles', ADMIN, async () => auth.STAFF_ROLES);
 r('GET', '/api/admin/staff-access', ADMIN, async ({ user }) => { requireOwner(user); return staffAccess.catalogue(); });
 r('GET', '/api/admin/users', PEOPLE, async () => admin.users().map((u) => (u.role === 'buyer' ? { ...u, wallet: shopSvc.walletOf(u.id).balance } : u)));
 /** Admin → Customer cards: search, sort and the card of one customer. Read only; the wallet is changed through /api/admin/wallet. */
-r('GET', '/api/admin/customers', PEOPLE, async ({ url }) => require('../services/customers').list(Object.fromEntries(url.searchParams)));
-r('GET', '/api/admin/customers/:id', PEOPLE, async ({ params }) => require('../services/customers').card(params.id));
+r('GET', '/api/admin/customers', PEOPLE, async ({ url }) => require('../services/accounts/customers').list(Object.fromEntries(url.searchParams)));
+r('GET', '/api/admin/customers/:id', PEOPLE, async ({ params }) => require('../services/accounts/customers').card(params.id));
 r('POST', '/api/admin/users/:id/reset-link', ['admin', 'support'], async ({ params, user }) => {
   const u = db.users.get(params.id); if (!u) throw httpError(404, 'User not found');
   if (user.role !== 'admin' && !['buyer', 'seller'].includes(u.role)) throw httpError(403, 'Only an admin can reset a staff password');

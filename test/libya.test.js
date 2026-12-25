@@ -13,7 +13,7 @@ for (const k of ['STRIPE_SECRET_KEY', 'CJ_API_KEY', 'GEMINI_API_KEY', 'ANTHROPIC
 
 const auth = require('../src/auth');
 const db = require('../src/db');
-const LYS = require('../src/services/libya');
+const LYS = require('../src/services/libya/libya');
 const { server } = require('../src/server');
 
 let base;

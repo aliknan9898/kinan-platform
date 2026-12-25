@@ -67,11 +67,11 @@ global.fetch = async (url, opts = {}) => {
 const db = require('../src/db');
 const { config } = require('../src/config');
 const ebayClient = require('../src/ebay/client');
-const ebay = require('../src/services/ebay');
+const ebay = require('../src/services/ebay/ebay');
 
 test('eBay: connect, list, sync, orders and tracking', async () => {
   await db.init?.();
-  require('../src/services/buyforme').systemSeller();
+  require('../src/services/orders/buyforme').systemSeller();
   db.settings.insert({ id: 'set_fx', base: config.currency.toUpperCase(), rates: { CNY: 7.1, GBP: 0.8, EUR: 0.9 }, updated_at: Date.now() });
   const l = db.listings.insert({
     seller_id: 'sel_kinan', source: 'cj', fulfillment: 'direct', status: 'active', cj_from: 'DE', cj_pid: 'P1', title: 'Christmas Tree Ornaments Ball Set Plastic 12 pcs', description: 'Material: Plastic\nSize: 6cm',
@@ -189,7 +189,7 @@ test('eBay: finish connecting by pasting the eBay "Thank you" page address', asy
 });
 
 test('eBay: AI best picks — reviews a collection, keeps the good ones, gives them eBay titles, lists them', async () => {
-  const ai = require('../src/services/ai');
+  const ai = require('../src/services/ai/ai');
   const orig = { enabled: ai.enabled, structured: ai.structured };
   const mk = (title, extra = {}) => db.listings.insert({
     seller_id: 'sel_kinan', source: 'cj', fulfillment: 'direct', status: 'active', cj_from: 'GB', cj_pid: `P-${title}`, title, description: 'Material: Felt',
@@ -220,8 +220,8 @@ test('eBay: AI best picks — reviews a collection, keeps the good ones, gives t
 });
 
 test('GPSR: Kinan as the EU responsible person, warnings by kind of product, on the product page and on eBay', async () => {
-  const gpsr = require('../src/services/gpsr');
-  const catalog = require('../src/services/catalog');
+  const gpsr = require('../src/services/catalog/gpsr');
+  const catalog = require('../src/services/catalog/catalog');
   const toy = db.listings.insert({
     seller_id: 'sel_kinan', source: 'cj', fulfillment: 'direct', status: 'active', cj_from: 'DE', cj_pid: 'P-toy', title: 'Kids LED Night Light Plush Toy', description: 'Soft plush',
     images: ['https://img.example/t1.jpg', 'https://img.example/t2.jpg'], skus: [{ cj_vid: 'VT1', mp_sku_id: 'cj_VT1', props: '', price: 14, cost_sale: 4, stock: 20 }]
@@ -253,7 +253,7 @@ test('sellers on eBay: only Kinan’s eBay shop unless own accounts are switched
 
 test('sellers on eBay: on Kinan’s account (after approval, profit share) or on their own account (they fund Kinan’s part)', async () => {
   process.env.EBAY_SELLER_OWN_ACCOUNTS = '1';
-  const money = require('../src/services/money');
+  const money = require('../src/services/money/money');
   const mkSeller = (name) => { const u = db.users.insert({ email: `${name}@s.example`, role: 'seller', name }); return db.sellers.insert({ user_id: u.id, shop_name: name, status: 'active', commission_pct: 10 }); };
   const mkProduct = (sel, vid) => db.listings.insert({
     seller_id: sel.id, source: 'cj', fulfillment: 'direct', status: 'active', cj_from: 'DE', cj_pid: `P-${vid}`, title: `Wool Scarf ${vid}`, description: 'Wool',
@@ -310,7 +310,7 @@ test('sellers on eBay: on Kinan’s account (after approval, profit share) or on
 });
 
 test('eBay launch: account check, competitor prices with a VAT-aware profit floor', async () => {
-  const L = require('../src/services/ebayLaunch');
+  const L = require('../src/services/ebay/ebayLaunch');
   const rv = await L.review();
   assert.strictEqual(rv.ok, true, JSON.stringify(rv.blockers));
   assert.strictEqual(rv.facts.limit.quantity, 20); assert.strictEqual(rv.facts.business_policies, true);

@@ -54,7 +54,7 @@ async function run({ env = process.env, send = fetch, print = console.log, only 
   if (unknown.length) { print(`Unknown destination: ${unknown.join(', ')} (use ${Object.keys(DESTINATIONS).join(', ')})`); return 1; }
   const say = (s) => print(redactLine(s, env));
   const io = { env, send }; const divisionId = env.SFC_DIVISION_ID || '17'; const service = env.SFC_RATE_SERVICE || '';
-  // Same format as src/services/carriers/sfcRates.js (repeated here: this file also runs on its own)
+  // Same format as src/services/shipping/carriers/sfcRates.js (repeated here: this file also runs on its own)
   const perCountry = {};
   for (const entry of String(env.SFC_RATE_SERVICES || '').split(',').map((s) => s.trim()).filter(Boolean)) {
     const m = /^([A-Z]{2}):([A-Z0-9]+(?:\|[A-Z0-9]+)*)$/.exec(entry);

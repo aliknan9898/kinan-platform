@@ -5,7 +5,7 @@
  * The drawings are original vector shapes; no photo, brand or third-party artwork is used.
  */
 const fs = require('fs'); const path = require('path'); const sharp = require('sharp');
-const { SHOPS } = require('../src/services/brandShops');
+const { SHOPS } = require('../src/services/catalog/brandShops');
 
 // Each mark is drawn on a 100×100 grid. F = filled with the shop's colour, B = cut out in the background colour.
 const F = 'fill="var(--c)"'; const B = 'fill="var(--b)"';

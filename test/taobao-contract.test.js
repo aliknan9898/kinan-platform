@@ -28,8 +28,8 @@ const last = (api) => calls.filter((c) => c.api === api).at(-1).params;
 const db = require('../src/db');
 const { parseJson } = require('../src/taobao/client');
 const { productRef } = require('../src/taobao/link');
-const catalog = require('../src/services/catalog');
-const orders = require('../src/services/orders');
+const catalog = require('../src/services/catalog/catalog');
+const orders = require('../src/services/orders/orders');
 
 const BIG = '600068435000185143'; // above Number.MAX_SAFE_INTEGER
 const LINK = 'https://item.taobao.com/item.htm?ft=t&id=1002532732865';

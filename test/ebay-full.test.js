@@ -13,8 +13,8 @@ process.env.DATA_DIR = fs.mkdtempSync(path.join(os.tmpdir(), 'kinan-ebay-full-')
 const db = require('../src/db');
 const auth = require('../src/auth');
 const { server } = require('../src/server');
-const publisher = require('../src/services/ebayPublisher');
-const sync = require('../src/services/ebaySyncBatch');
+const publisher = require('../src/services/ebay/ebayPublisher');
+const sync = require('../src/services/ebay/ebaySyncBatch');
 const setup = require('../scripts/ebay-setup-malta');
 
 const env = {

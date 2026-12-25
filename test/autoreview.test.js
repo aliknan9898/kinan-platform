@@ -39,7 +39,7 @@ global.fetch = async (url, opts = {}) => {
 const auth = require('../src/auth');
 const db = require('../src/db');
 const { server } = require('../src/server');
-const ar = require('../src/services/autoreview');
+const ar = require('../src/services/catalog/autoreview');
 let base;
 test.before(async () => { auth.bootstrapAdmin(); await new Promise((r) => server.listen(0, r)); base = `http://127.0.0.1:${server.address().port}`; });
 test.after(() => server.close());
@@ -59,7 +59,7 @@ test('every product is reviewed by the AI: text, photos, blocked items, own prod
   const imgs = ['https://img.example.com/1.jpg', 'https://img.example.com/2.jpg', 'https://img.example.com/3.jpg'];
   const jacket = db.listings.insert({ seller_id: reg.seller_id, source: 'cj', fulfillment: 'direct', status: 'active', title: 'Fashion Hooded Down Cotton Jacket Women Short Loose 2024 New Hot', description: '<p>cotton</p>', images: imgs, own_images: [], currency: 'USD', skus: [sku(14.99)], category: 'other' });
   const fake = db.listings.insert({ seller_id: reg.seller_id, source: 'aliexpress', fulfillment: 'direct', status: 'pending_review', review: { state: 'pending' }, title: 'Rolex style luxury watch men', description: '', images: ['https://img.example.com/r.jpg'], own_images: [], currency: 'USD', skus: [sku(20)] });
-  const kinan = require('../src/services/buyforme').systemSeller();
+  const kinan = require('../src/services/orders/buyforme').systemSeller();
   const own = db.listings.insert({ seller_id: kinan.id, source: 'cj', fulfillment: 'direct', title: 'Fashion Hooded Down Cotton Jacket', description: 'cotton', images: imgs, own_images: [], currency: 'USD', skus: [sku(19.99)], ...ar.holdOwn() });
   assert.strictEqual(own.status, 'pending_review', 'Kinan’s own new product waits for the AI');
   const xmasWaiting = db.listings.insert({ seller_id: kinan.id, source: 'cj', status: 'active', title: 'Xmas lights', images: imgs, currency: 'USD', skus: [sku(5)], xmas: { copy: 'supplier' } });
@@ -85,7 +85,7 @@ test('every product is reviewed by the AI: text, photos, blocked items, own prod
   assert.strictEqual(j.category, 'women');
   assert.deepStrictEqual(j.images, [imgs[1], imgs[2]], 'logo photo removed, best photo first, text photo last');
   assert.strictEqual(j.title_ar, 'جاكيت شتوي منفوخ بقبعة للنساء');
-  assert.strictEqual(j.ar_src, require('../src/services/translate').fingerprint(j));
+  assert.strictEqual(j.ar_src, require('../src/services/ai/translate').fingerprint(j));
   assert.strictEqual(j.status, 'active');
   assert.strictEqual(j.ai_review.decision, 'ok'); assert.strictEqual(j.ai_review.removed_photos, 1);
   assert.deepStrictEqual(j.ai_review.notes, ['Options look like different products']);

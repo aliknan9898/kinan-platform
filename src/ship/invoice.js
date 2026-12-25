@@ -70,7 +70,7 @@ const invoiceReady = (b) => Boolean(b && b.payment && b.payment.paid_at);
 
 /** True when the stamp may go on this invoice: registered company, and a real (Stripe) payment. */
 function stampAllowed(b) {
-  const ops = require('../services/ops');
+  const ops = require('../services/admin/ops');
   return ops.approvedStampIssuer() && b.payment.provider === 'stripe' && b.payment.mode !== 'demo' && !b.demo;
 }
 
@@ -198,7 +198,7 @@ function invoicePdf(b, lang) {
   doc.line(M, y - 6, W - M, y - 6, { color: LINE, width: 0.8 }); y += 8;
   const stamp = stampAllowed(b);
   const stampY = y - 4;
-  if (stamp) img(require('../services/ops').stampImage('company'), S + 6, stampY, 92, 92);
+  if (stamp) img(require('../services/admin/ops').stampImage('company'), S + 6, stampY, 92, 92);
   const TX = S + 270;
   text(T.total, TX, y, { size: 11, bold: true });
   text(eur(b.price_minor), E - 10, y, { size: 13, bold: true, color: NAVY, align: 'right' });

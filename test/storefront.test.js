@@ -101,7 +101,7 @@ test('only delivered customers can review once, and shop ratings remain separate
   db.orders.insert({ status: 'delivered', buyer_id: otherBuyer.id, lines: [{ seller_id: shop.id }] });
   assert.equal((await submit(otherBuyer.token, 3)).status, 200);
   assert.equal((await api(publicUrl)).data.count, 0, 'nothing public before Kinan approves it');
-  for (const r of db.reviews.all((x) => x.kind === 'shop' && x.seller_id === shop.id)) require('../src/services/growth').moderate(r.id, { status: 'published' });
+  for (const r of db.reviews.all((x) => x.kind === 'shop' && x.seller_id === shop.id)) require('../src/services/storefront/growth').moderate(r.id, { status: 'published' });
   const summary = (await api(publicUrl)).data;
   assert.deepEqual([summary.average, summary.count], [4, 2]);
   assert.equal(summary.reviews[0].verified, true);
@@ -109,7 +109,7 @@ test('only delivered customers can review once, and shop ratings remain separate
   assert.ok(summary.reviews.every((review) => !('order_id' in review) && !('user_id' in review)));
   assert.equal((await api(publicUrl + '?offset=1')).data.reviews.length, 1);
   assert.deepEqual((await api('/api/buyer/reviews', { token: buyer.token })).data, []);
-  assert.equal(require('../src/services/growth').ratingMap().has(undefined), false);
+  assert.equal(require('../src/services/storefront/growth').ratingMap().has(undefined), false);
   db.reviews.update(summary.reviews[0].id, { status: 'hidden' });
   assert.equal((await api(publicUrl)).data.count, 1);
 });

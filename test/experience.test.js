@@ -87,7 +87,7 @@ test('each platform prints documents with its own logo and colour', () => {
     assert.ok(brand.logo(app).length > 1000, app);
   }
   assert.equal(colours.size, 6);
-  for (const [file, app] of [['services/ops', 'shop'], ['services/ops', 'seller'], ['ship/invoice', 'ship'], ['partner/documents', 'shop'], ['publicApi/services/shipping', 'warehouse'], ['services/brandShops', 'admin']]) {
+  for (const [file, app] of [['services/admin/ops', 'shop'], ['services/admin/ops', 'seller'], ['ship/invoice', 'ship'], ['partner/documents', 'shop'], ['publicApi/services/shipping', 'warehouse'], ['services/catalog/brandShops', 'admin']]) {
     assert.match(read(`src/${file}.js`), new RegExp(`letterhead\\(\\w+, '${app}'`), `${file}: ${app}`);
   }
 });

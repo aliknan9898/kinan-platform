@@ -32,7 +32,7 @@ import 'saved_screen.dart';
 
 /// The website's Account page (`account()` in public/shop.html). A guest gets the sign-in card, then the preferences
 /// and legal links the website keeps in its footer. Website sections that App Store guideline 3.1.3 keeps out of a
-/// physical-goods app are not shown: see reports/02_PWA_TO_NATIVE_COMPARISON.md.
+/// physical-goods app are not shown: see docs/archive/reports/02_PWA_TO_NATIVE_COMPARISON.md.
 class AccountScreen extends ConsumerWidget {
   const AccountScreen({super.key});
 

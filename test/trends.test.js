@@ -6,7 +6,7 @@ const os = require('os'); const fs = require('fs'); const path = require('path')
 process.env.DATA_DIR = fs.mkdtempSync(path.join(os.tmpdir(), 'tr-'));
 process.env.TRENDS_SEEDS_PER_TICK = '1000';
 const db = require('../src/db');
-const T = require('../src/services/trends');
+const T = require('../src/services/catalog/trends');
 
 // fake Google: every query returns a few product phrases plus junk that must be filtered out
 global.fetch = async (u) => {
@@ -37,12 +37,12 @@ test('daily scan fills the bank; hot keywords feed sourcing; products get phrase
   const hot = T.hotKeywords({ n: 50 });
   assert.strictEqual(hot[0].kw, 'electric spin scrubber');
   assert.strictEqual(hot[0].why, 'shop search');
-  const S = require('../src/services/sourcing');
+  const S = require('../src/services/suppliers/sourcing');
   const q = S.queue(S.prefs());
   assert.strictEqual(q[0].kw, 'electric spin scrubber');
 
   // Kinan product gets the real phrases that match it
-  const kinan = require('../src/services/buyforme').systemSeller();
+  const kinan = require('../src/services/orders/buyforme').systemSeller();
   const l = db.listings.insert({ seller_id: kinan.id, status: 'active', title: 'Stainless Garlic Press Rechargeable Electric', collections: ['home-kitchen'], keywords: [], skus: [] });
   assert.ok(T.enrich() >= 1);
   assert.ok(db.listings.get(l.id).keywords.includes('garlic press rechargeable'));

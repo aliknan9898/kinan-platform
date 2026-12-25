@@ -17,7 +17,7 @@ const money = (n, cur) => { try { return Number(n).toLocaleString('en-US', { sty
 
 /** A line's product page and photo (https only), for the email and for Gmail. */
 function itemLinks(l) {
-  const src = String(require('./services/media').hosted(l.image) || ''); const image = src.startsWith('/') ? base() + src : src;
+  const src = String(require('./services/catalog/media').hosted(l.image) || ''); const image = src.startsWith('/') ? base() + src : src;
   return { ...(l.listing_id ? { url: `${base()}/p/${l.listing_id}` } : {}), ...(/^https:\/\//.test(image) ? { image } : {}) };
 }
 /** The order at a glance on top of the buyer's and the seller's email. `unit`: the price of one, as a text. */
@@ -53,7 +53,7 @@ const saleMarkup = (name, description) => ({ '@type': 'EmailMessage', descriptio
 /** The buyer's confirmation of a paid order, with the invoice (PDF with the Kinan logo). `orderStatus`: a schema.org OrderStatus address. */
 function orderConfirmation(o, { orderStatus } = {}) {
   const paid = require('./payments/stripe').chargeOf(o); const total = money(paid.amount, paid.currency);
-  let attachments; try { const f = require('./services/ops').invoicePdf(o); attachments = [{ name: f.name, content: f.body.toString('base64') }]; } catch (e) { console.error('[invoice] pdf', e.message); }
+  let attachments; try { const f = require('./services/admin/ops').invoicePdf(o); attachments = [{ name: f.name, content: f.body.toString('base64') }]; } catch (e) { console.error('[invoice] pdf', e.message); }
   const card = (ar) => orderCard(o, o.lines, `${total} ${String(paid.currency).toUpperCase()}`, orderUrl(o), ar, false, (n) => money(n * (Number(paid.rate) || 1), paid.currency));
   return { kind: 'order', desk: 'shop', stamp: 'shop', markup: orderMarkup(o, paid, orderStatus), card: card(false), subject: `Kinan order confirmation: ${total} (${ref(o)})`, title: 'Thank you — your order is confirmed',
     ar: { card: card(true), subject: `تأكيد طلبك من Kinan: ${total} (${ref(o)}) ✅`, title: 'شكراً لك، تم تأكيد طلبك', lines: [`استلمنا دفعتك بقيمة ${total}.`, ...(attachments ? ['فاتورتك مرفقة بهذه الرسالة بصيغة PDF.'] : []), 'سنراسلك مجدداً عند شحن الطلب مع رقم التتبع.'] },
@@ -106,7 +106,7 @@ function orderPaid(o) {
   fire(sendOrderConfirmationEmail(o));
   push.toUser(o.buyer_id, { title: 'Order confirmed', body: `Order ${ref(o)} — ${total}`, url: `/#/orders/${o.id}`, tag: `o-${o.id}`, ar: { title: 'تم تأكيد طلبك ✅', body: `الطلب ${ref(o)} — ${total}` } });
   push.telegram(`🛒 New paid order ${ref(o)} — ${money(o.total, o.currency)}${o.charge ? ` (paid ${total})` : ''}${o.payment?.provider === 'demo' || o.payment?.mode === 'test' ? ' (TEST)' : ''}\n${o.lines.map((l) => `${l.qty} × ${l.title}`).slice(0, 5).join('\n')}\nTo: ${o.shipping_address?.city || ''}, ${o.shipping_address?.country || ''}\n${base()}/admin`);
-  try { require('./services/adminNotifications').notify({ type: 'order', priority: 'info', title: `New paid order ${ref(o)} — ${money(o.total, o.currency)}`, message: o.lines.map((l) => `${l.qty} × ${l.title}`).slice(0, 3).join(', '), action_url: '/admin#section/orders', key: `order-paid:${o.id}` }); } catch { /* the feed never blocks an order */ }
+  try { require('./services/admin/adminNotifications').notify({ type: 'order', priority: 'info', title: `New paid order ${ref(o)} — ${money(o.total, o.currency)}`, message: o.lines.map((l) => `${l.qty} × ${l.title}`).slice(0, 3).join(', '), action_url: '/admin#section/orders', key: `order-paid:${o.id}` }); } catch { /* the feed never blocks an order */ }
   for (const sellerId of new Set(o.lines.map((l) => l.seller_id))) {
     const lines = o.lines.filter((l) => l.seller_id === sellerId); const n = lines.reduce((a, l) => a + l.qty, 0);
     push.toUser(sellerUser(sellerId), { title: 'New order', body: `Order ${ref(o)}: ${n} item(s)`, url: '/seller#/orders', tag: `s-${o.id}`, ar: { title: 'طلب جديد 🛍️', body: `الطلب ${ref(o)}: ${n} قطعة` } });
@@ -130,8 +130,8 @@ function orderShipped(o, tracking = []) {
   const t = tracking.filter((x) => x && x.number);
   push.toUser(o.buyer_id, { title: 'Your order is on its way', body: `Order ${ref(o)}${t[0] ? ` · ${t[0].carrier || ''} ${t[0].number}` : ''}`, url: `/#/orders/${o.id}`, tag: `o-${o.id}`, ar: { title: 'طلبك في الطريق إليك 🚚', body: `الطلب ${ref(o)}${t[0] ? ` · ${t[0].carrier || ''} ${t[0].number}` : ''}` } });
   fire(mailer.send({ to: emailOf(o.buyer_id), key: `shipped:${o.id}:${t.map((x) => x.number).join(',')}`, kind: 'order', subject: `Order ${ref(o)} is on its way`, title: 'Your order has shipped',
-    lines: [...shippingDetails(o), ...t.map((x) => `Tracking: ${x.carrier ? `${x.carrier} ` : ''}${x.number} — ${require('./services/couriers').trackingUrl(x.carrier, x.number)}`), 'You can follow every step in your Kinan orders.'],
-    ar: { subject: `طلبك ${ref(o)} في الطريق 🚚`, title: 'تم شحن طلبك', lines: [...shippingDetails(o, true), ...t.map((x) => `رقم التتبع: ${x.carrier ? `${x.carrier} ` : ''}${x.number} — ${require('./services/couriers').trackingUrl(x.carrier, x.number)}`), 'يمكنك متابعة كل خطوة من صفحة طلباتك في Kinan.'], button: { text: 'تتبّع طلبك', url: `${base()}/#/orders/${o.id}` } },
+    lines: [...shippingDetails(o), ...t.map((x) => `Tracking: ${x.carrier ? `${x.carrier} ` : ''}${x.number} — ${require('./services/shipping/couriers').trackingUrl(x.carrier, x.number)}`), 'You can follow every step in your Kinan orders.'],
+    ar: { subject: `طلبك ${ref(o)} في الطريق 🚚`, title: 'تم شحن طلبك', lines: [...shippingDetails(o, true), ...t.map((x) => `رقم التتبع: ${x.carrier ? `${x.carrier} ` : ''}${x.number} — ${require('./services/shipping/couriers').trackingUrl(x.carrier, x.number)}`), 'يمكنك متابعة كل خطوة من صفحة طلباتك في Kinan.'], button: { text: 'تتبّع طلبك', url: `${base()}/#/orders/${o.id}` } },
     button: { text: 'Track your order', url: `${base()}/#/orders/${o.id}` } }));
 }
 
@@ -144,7 +144,7 @@ function orderDelivered(o) {
 
 // The customer is notified only at the big moments of the journey (every step is still shown on the order page):
 // left the country it ships from → arrived in their country → out for delivery → delivered / not delivered.
-// Codes are CJ's tracking codes (other carriers are mapped to the same codes by services/tracking.js).
+// Codes are CJ's tracking codes (other carriers are mapped to the same codes by services/shipping/tracking.js).
 const STAGES = {
   1: ['Your parcel left the warehouse', 'غادر طردك المستودع'],
   2: ['Your parcel is with the shipping partner', 'طردك لدى شريك الشحن'],
@@ -247,12 +247,12 @@ function sellerApproved(s) {
 function customerWelcome(u, gift = null, change = (m) => m) {
   if (!u?.email) return null;
   // The stamped welcome letter, with the version of the terms this customer agreed to
-  let attachments; try { const w = require('./services/welcomeDocs'); if (u.kinan_id) attachments = [w.attach(w.customerLetter(u))]; } catch (e) { console.error('[welcome] pdf', e.message); }
+  let attachments; try { const w = require('./services/system/welcomeDocs'); if (u.kinan_id) attachments = [w.attach(w.customerLetter(u))]; } catch (e) { console.error('[welcome] pdf', e.message); }
   const n = firstName(u);
-  // /shop, not the introduction at /: it is also the link the Kinan Shop app opens itself (services/appLinks.js)
+  // /shop, not the introduction at /: it is also the link the Kinan Shop app opens itself (services/system/appLinks.js)
   const c = gift || db.coupons.find((x) => x.code === 'WELCOME10' && x.active !== false && (!x.expires_at || x.expires_at > Date.now()));
   const code = (label, own, copy) => (c ? { label: gift ? own : label, value: c.code, ...(gift ? { copy: { text: copy, url: `${base()}/code/${c.code}` } } : {}) } : undefined);
-  const top = gift?.max_discount ? require('./services/growth').fmt(gift.max_discount) : null;
+  const top = gift?.max_discount ? require('./services/storefront/growth').fmt(gift.max_discount) : null;
   // The code beside the subject in the inbox list; in the Promotions tab Gmail can show it as a deal
   const seen = (text, deal) => (gift ? { preview: `${text}: ${c.code}`, markup: { '@type': 'DiscountOffer', description: deal, discountCode: c.code } } : {});
   return mailer.send(change({ ...seen(`Your ${gift?.value}% code`, `${gift?.value}% off`), to: u.email, key: `welcome:${u.id}`, desk: 'shop', kind: 'account', app: 'shop', lang: mailer.mailLang(u.lang), highlight: code('Welcome code', `Your ${gift?.value}% code`, 'Copy the code'), attachments,
@@ -278,9 +278,9 @@ function sellerInvite(u) {
     button: { text: 'Open the Seller Center', url } });
 }
 
-/** Kinan's warehouses with this person's ID on every address (services/customerWarehouses.js: only the ones the admin opened). */
+/** Kinan's warehouses with this person's ID on every address (services/shipping/customerWarehouses.js: only the ones the admin opened). */
 function warehouseAddresses(u, list) {
-  const { lines } = require('./services/customerWarehouses'); const url = `${base()}/#/account`;
+  const { lines } = require('./services/shipping/customerWarehouses'); const url = `${base()}/#/account`;
   const body = list.flatMap((w) => [`📦 ${w.name}`, lines(w).join(' — ')]);
   return mailer.send({ to: u.email, desk: 'warehouse', kind: 'account', app: 'warehouse', lang: mailer.mailLang(u.lang), highlight: idBox(u),
     subject: 'Your Kinan warehouse addresses',
@@ -294,7 +294,7 @@ function warehouseAddresses(u, list) {
 function sellerWelcome(s) {
   const u = db.users.get(s.user_id); if (!u?.email) return;
   const n = firstName(u) || s.shop_name;
-  let attachments; try { const w = require('./services/welcomeDocs'); attachments = [w.attach(w.sellerLetter(s)), ...w.guides('seller', u.lang)]; } catch (e) { console.error('[welcome] seller pdf', e.message); }
+  let attachments; try { const w = require('./services/system/welcomeDocs'); attachments = [w.attach(w.sellerLetter(s)), ...w.guides('seller', u.lang)]; } catch (e) { console.error('[welcome] seller pdf', e.message); }
   const url = `${base()}/seller`;
   fire(mailer.send({ to: u.email, key: `seller-welcome:${s.id}`, desk: 'seller', kind: 'seller', app: 'seller', lang: mailer.mailLang(u.lang), attachments, highlight: idBox(u),
     subject: 'Welcome to Kinan Seller',

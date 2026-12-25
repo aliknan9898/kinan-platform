@@ -23,7 +23,7 @@ test('server resize rule matches the browser one', () => {
 test('a product page head preloads the resized main photo and the product module', async () => {
   const { server } = require('../src/server');
   const db = require('../src/db');
-  const seller = require('../src/services/buyforme').systemSeller();
+  const seller = require('../src/services/orders/buyforme').systemSeller();
   const l = db.listings.insert({ seller_id: seller.id, status: 'active', source: 'aliexpress', fulfillment: 'direct', ae_product_id: '77', title: 'Preload lamp', currency: 'usd',
     ae_from: 'CN', last_synced_at: Date.now(), sourcing: { gb_fee: 2, eu_fee: 2, from: 'CN' }, images: ['https://ae01.alicdn.com/kf/lamp.jpg'], skus: [{ mp_sku_id: 'S1', props: 'Standard', price: 1, cost_sale: 5, stock: 5 }] });
   await new Promise((r) => server.listen(0, '127.0.0.1', r));
@@ -37,7 +37,7 @@ test('a product page head preloads the resized main photo and the product module
 test('product data is embedded only for a known delivery country, identical to the API answer', async () => {
   const { server } = require('../src/server');
   const db = require('../src/db');
-  const seller = require('../src/services/buyforme').systemSeller();
+  const seller = require('../src/services/orders/buyforme').systemSeller();
   const l = db.listings.insert({ seller_id: seller.id, status: 'active', source: 'aliexpress', fulfillment: 'direct', ae_product_id: '78', title: 'Lamp </script><script>alert(1)</script>', currency: 'usd',
     ae_from: 'CN', last_synced_at: Date.now(), sourcing: { gb_fee: 2, eu_fee: 2, from: 'CN' }, images: ['https://ae01.alicdn.com/kf/l2.jpg'], skus: [{ mp_sku_id: 'S1', props: 'Standard', price: 1, cost_sale: 7, stock: 5 }] });
   await new Promise((r) => server.listen(0, '127.0.0.1', r));

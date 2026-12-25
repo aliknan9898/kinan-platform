@@ -1,6 +1,6 @@
 'use strict';
 /*
- * Per-employee Admin access (src/services/staffAccess.js): the owner grants each employee (operator) sections one by
+ * Per-employee Admin access (src/services/accounts/staffAccess.js): the owner grants each employee (operator) sections one by
  * one, as view or manage. Synthetic accounts only, temporary DATA_DIR, no network.
  */
 const test = require('node:test');
@@ -13,7 +13,7 @@ for (const k of ['STRIPE_SECRET_KEY', 'CJ_API_KEY', 'GEMINI_API_KEY', 'ANTHROPIC
 
 const auth = require('../src/auth');
 const db = require('../src/db');
-const staffAccess = require('../src/services/staffAccess');
+const staffAccess = require('../src/services/accounts/staffAccess');
 const { server } = require('../src/server');
 let base;
 test.before(async () => { auth.bootstrapAdmin(); await new Promise((r) => server.listen(0, r)); base = `http://127.0.0.1:${server.address().port}`; });

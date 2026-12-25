@@ -9,7 +9,7 @@ import 'package:material_ui/material_ui.dart';
 import '../features/access/domain/admin_account.dart';
 import '../l10n/admin_localizations.dart';
 
-/// The 20 Admin sections an employee can be granted, in the order of src/services/staffAccess.js (the source of truth;
+/// The 20 Admin sections an employee can be granted, in the order of src/services/accounts/staffAccess.js (the source of truth;
 /// test/admin-app-sections.test.js keeps this list and the labels in step with it). Money sections carry the marigold
 /// badge (design tokens: #6, 7, 8, 14, 15, 16, 17).
 const adminSections = <({String id, bool money})>[

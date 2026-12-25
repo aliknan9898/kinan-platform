@@ -50,7 +50,7 @@ test('move-db copies everything, identically, into an empty database (PostgreSQL
   const url = (d) => `postgres://kinan_test@${HOST}:5432/${d}`;
   const src = MiniPool({ user: 'kinan_test', database: 'kinan_move_src', host: HOST });
   const dst = MiniPool({ user: 'kinan_test', database: 'kinan_move_dst', host: HOST });
-  const { schemaStatements } = require('../src/services/moveDb');
+  const { schemaStatements } = require('../src/services/system/moveDb');
   const { main } = require('../scripts/move-db');
   const env = { OLD_DATABASE_URL: url('kinan_move_src'), DATABASE_URL: url('kinan_move_dst') };
   const run = async (args = []) => { const out = []; const code = await main(args, env, { Pool, log: (l) => out.push(l) }); return { code, out: out.join('\n') }; };

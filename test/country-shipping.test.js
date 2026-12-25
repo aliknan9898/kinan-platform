@@ -12,8 +12,8 @@ for (const k of ['STRIPE_SECRET_KEY', 'CJ_API_KEY', 'GEMINI_API_KEY', 'ANTHROPIC
 
 const auth = require('../src/auth');
 const db = require('../src/db');
-const S = require('../src/services/shipping');
-const E = require('../src/services/eligibility');
+const S = require('../src/services/shipping/shipping');
+const E = require('../src/services/catalog/eligibility');
 const { server } = require('../src/server');
 
 let base; let admin; let buyer;
@@ -61,11 +61,11 @@ test('blocked country: no quote, no order, clear reason', async () => {
   const o = await order('JO'); assert.equal(o.status, 409);
   assert.match(JSON.stringify(o.body), /NOT_DELIVERABLE/); assert.match(JSON.stringify(o.body), /Mug/);
   assert.equal(db.orders.all().length, n);
-  assert.equal(require('../src/services/catalog').delivery('lst_mug', 'JO').none, true);
+  assert.equal(require('../src/services/catalog/catalog').delivery('lst_mug', 'JO').none, true);
   const l = db.listings.get('lst_mug');
   assert.equal(E.variantState(l, l.skus[0], 'JO').state, 'unavailable'); assert.equal(E.variantState(l, l.skus[0], 'SA').state, 'eligible');
   assert.equal(S.quote([{ listing_id: 'x', qty: 1 }], 'JO').fee, 0, 'nothing from the warehouse');
-  assert.throws(() => require('../src/services/buyforme').estimate({ price_cny: 50, country_code: 'JO' }), { status: 409 });
+  assert.throws(() => require('../src/services/orders/buyforme').estimate({ price_cny: 50, country_code: 'JO' }), { status: 409 });
   await save({}); assert.equal(E.variantState(l, l.skus[0], 'JO').state, 'eligible', 'the block ends at once');
   assert.equal((await order('JO')).status, 201);
 });

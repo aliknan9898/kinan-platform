@@ -15,7 +15,7 @@ const { chromium } = require('playwright');
 const { server } = require('../src/server');
 const db = require('../src/db');
 const auth = require('../src/auth');
-const seller = require('../src/services/buyforme').systemSeller();
+const seller = require('../src/services/orders/buyforme').systemSeller();
 const mk = (i, cost) => db.listings.insert({ seller_id: seller.id, status: 'active', source: 'aliexpress', fulfillment: 'direct', ae_product_id: String(90 + i), title: `Cart check item ${i}`, currency: 'usd',
   ae_from: 'CN', last_synced_at: Date.now(), sourcing: { gb_fee: 2, eu_fee: 2, from: 'CN' }, images: ['/assets/icon-192.png'], skus: [{ mp_sku_id: 'S1', props: 'Standard', price: 1, cost_sale: cost, stock: 50 }] });
 const a = mk(1, 6); const b = mk(2, 11);
@@ -26,7 +26,7 @@ const totalsOnly = process.argv.includes('--totals-only');
 (async () => {
   await new Promise((r) => server.listen(0, '127.0.0.1', r));
   const base = `http://127.0.0.1:${server.address().port}`;
-  const view = (l) => require('../src/services/catalog').buyerListing(l.id, 'DE');
+  const view = (l) => require('../src/services/catalog/catalog').buyerListing(l.id, 'DE');
   const line = (l, qty) => { const v = view(l); return { listing_id: v.id, mp_sku_id: v.skus[0].mp_sku_id, qty, title: v.title, shop_id: v.shop && v.shop.id, direct: true, props: '', price: v.skus[0].price, currency: v.currency, image: v.images[0] || null }; };
   const cartItems = JSON.stringify([line(a, 2), line(b, 1)]);
   const browser = await chromium.launch();

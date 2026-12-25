@@ -3,19 +3,19 @@
 'use strict';
 /** Admin: orders, supplier purchases, NextSmartShip, returns, item requests and exceptions. */
 const db = require('../db');
-const catalog = require('../services/catalog');
-const orders = require('../services/orders');
-const warehouse = require('../services/warehouse');
-const admin = require('../services/admin');
-const shopSvc = require('../services/shop');
-const moneySvc = require('../services/money');
-const messages = require('../services/messages');
+const catalog = require('../services/catalog/catalog');
+const orders = require('../services/orders/orders');
+const warehouse = require('../services/shipping/warehouse');
+const admin = require('../services/admin/admin');
+const shopSvc = require('../services/storefront/shop');
+const moneySvc = require('../services/money/money');
+const messages = require('../services/accounts/messages');
 const { httpError } = require('../auth');
 const { r, ADMIN, STAFF, PROC, CARE, FIN, PEOPLE, OPERATOR } = require('../http/router');
 const { readJson, sendImage } = require('../http/respond');
 const { throttleLight } = require('../http/request');
 
-r('GET', '/api/admin/carriers', ADMIN, async () => require('../services/carriers/catalog').adminOverview());
+r('GET', '/api/admin/carriers', ADMIN, async () => require('../services/shipping/carriers/catalog').adminOverview());
 r('GET', '/api/admin/orders', STAFF, async ({ url }) => admin.listOrders({ status: url.searchParams.get('status') || undefined }));
 r('GET', '/api/admin/orders/:id', STAFF, async ({ params }) => orders.decorate(db.orders.get(params.id)) || Promise.reject(httpError(404, 'Not found')));
 r('POST', '/api/admin/orders/:id/procure', PROC, async ({ params }) => orders.decorate(await orders.procure(params.id)));
@@ -33,7 +33,7 @@ r('POST', '/api/admin/orders/:id/pay-taobao', PROC, async ({ params }) => {
 r('POST', '/api/admin/orders/:id/manual-bought', PROC, async ({ req, params, user }) => orders.decorate(orders.markManualBought(params.id, await readJson(req), user.id)));
 r('POST', '/api/admin/orders/:id/aliexpress', PROC, async ({ req, params, user }) => orders.decorate(await orders.updateDirect(params.id, await readJson(req), user.id)));
 // NextSmartShip (China warehouse + international shipping)
-const sfc = () => require('../services/sfcFulfil');
+const sfc = () => require('../services/shipping/sfcFulfil');
 r('GET', '/api/admin/sfc/warehouse', ADMIN, async () => sfc().overview());
 r('GET', '/api/admin/sfc/candidates', ADMIN, async ({ url }) => ({ products: sfc().candidates(url.searchParams.get('q')) }));
 r('POST', '/api/admin/sfc/products', ADMIN, async ({ req }) => sfc().add(String((await readJson(req)).listing_id || '')));
@@ -58,12 +58,12 @@ r('POST', '/api/admin/sfc/orders/:id', ADMIN, async ({ req, params, user }) => {
   if (b.action === 'absent') return sfc().resolve(params.id, null);
   throw httpError(400, 'Unknown action');
 });
-r('GET', '/api/admin/nss', STAFF, async () => require('../services/nss').status());
-r('GET', '/api/admin/nss/receivings', STAFF, async () => ({ list: require('../services/nss').receivings(), address: require('../services/nss').warehouseAddress() }));
-r('POST', '/api/admin/nss/receivings/:id', STAFF, async ({ req, params }) => require('../services/nss').receivingDone(params.id, (await readJson(req)).done !== false));
-r('PUT', '/api/admin/nss/settings', ADMIN, async ({ req }) => require('../services/nss').savePrefs(await readJson(req)));
+r('GET', '/api/admin/nss', STAFF, async () => require('../services/shipping/nss').status());
+r('GET', '/api/admin/nss/receivings', STAFF, async () => ({ list: require('../services/shipping/nss').receivings(), address: require('../services/shipping/nss').warehouseAddress() }));
+r('POST', '/api/admin/nss/receivings/:id', STAFF, async ({ req, params }) => require('../services/shipping/nss').receivingDone(params.id, (await readJson(req)).done !== false));
+r('PUT', '/api/admin/nss/settings', ADMIN, async ({ req }) => require('../services/shipping/nss').savePrefs(await readJson(req)));
 r('POST', '/api/admin/orders/:id/nss', PROC, async ({ req, params, user }) => {
-  const n = require('../services/nss'); const b = await readJson(req);
+  const n = require('../services/shipping/nss'); const b = await readJson(req);
   if (b.action === 'create') await n.createOrder(params.id, { force: Boolean(b.force) });
   else if (b.action === 'options') return n.options(params.id);
   else if (b.action === 'ship') await n.ship(params.id, b, user.id);
@@ -83,7 +83,7 @@ r('GET', '/api/admin/orders/:id/messages', CARE, async ({ params }) => { const o
 r('POST', '/api/admin/orders/:id/messages', CARE, async ({ req, user, params }) => { const o = db.orders.get(params.id); if (!o) throw httpError(404, 'Not found'); const b = await readJson(req); return messages.post(o, { role: 'staff', user }, { thread: 'kinan', text: b.text }); });
 r('POST', '/api/admin/sfc/check', ADMIN, async ({ req }) => {
   throttleLight(req);
-  return require('../services/carriers/sfcCheck').check(catalog.__publicListings().listings);
+  return require('../services/shipping/carriers/sfcCheck').check(catalog.__publicListings().listings);
 });
 r('POST', '/api/admin/orders/:id/cancel', FIN, async ({ params, user }) => orders.decorate(await orders.cancelOrder(params.id, user.id)));
 r('GET', '/api/admin/returns', PEOPLE, async () => moneySvc.adminReturns());
@@ -96,12 +96,12 @@ r('GET', '/api/admin/requests', CARE, async () => shopSvc.adminRequests());
 r('PATCH', '/api/admin/requests/:id', CARE, async ({ req, params }) => shopSvc.answerRequest(params.id, await readJson(req)));
 // One queue of cross-app exceptions; derived from live records, staff can assign and note
 r('GET', '/api/admin/exceptions', STAFF, async ({ url, user }) => {
-  const exceptions = require('../services/exceptions');
+  const exceptions = require('../services/orders/exceptions');
   if (url.searchParams.get('summary') === '1') return exceptions.summary();
   const filters = Object.fromEntries(url.searchParams);
   return exceptions.list(filters, user);
 });
-r('POST', '/api/admin/exceptions/assign', STAFF, async ({ req, user }) => { const b = await readJson(req); return require('../services/exceptions').assign(b.key, { assignee_id: b.assignee_id, note: b.note }, user); });
+r('POST', '/api/admin/exceptions/assign', STAFF, async ({ req, user }) => { const b = await readJson(req); return require('../services/orders/exceptions').assign(b.key, { assignee_id: b.assignee_id, note: b.note }, user); });
 r('GET', '/api/admin/team-orders', OPERATOR, async () =>
   db.orders.all().sort((a, b) => b.created_at - a.created_at).slice(0, 100)
     .map(({ id, status, created_at }) => ({ id, status, created_at })));

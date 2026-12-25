@@ -6,9 +6,9 @@ const assert = require('node:assert');
 const os = require('os'); const fs = require('fs'); const path = require('path');
 process.env.DATA_DIR = fs.mkdtempSync(path.join(os.tmpdir(), 'ld-'));
 const db = require('../src/db');
-const L = require('../src/services/landed');
+const L = require('../src/services/money/landed');
 
-const kinan = () => require('../src/services/buyforme').systemSeller();
+const kinan = () => require('../src/services/orders/buyforme').systemSeller();
 const ae = (over = {}) => db.listings.insert({ seller_id: kinan().id, status: 'active', source: 'aliexpress', fulfillment: 'direct', ae_product_id: '1', title: 'Cap', currency: 'usd',
   sourcing: { gb_fee: 1.99, eu_fee: 1.99, from: 'CN' }, skus: [{ mp_sku_id: 'A', price: 4.57, stock: 9, cost_sale: 6.78 }], ...over });
 
@@ -23,7 +23,7 @@ test('without a destination: 5% net after supplier price, shipping and card fees
 
 // What Kinan keeps from a price P to `cc` after supplier, shipping, card fees, tax and duty, as a share of P
 function keptShare(l, s, cc, P) {
-  const T = require('../src/services/taxes').profile(cc);
+  const T = require('../src/services/money/taxes').profile(cc);
   const tax = P * T.vat / (100 + T.vat);
   const r = L.parcelPrice([{ cost: L.unitCost(l, s, cc), qty: 1, line: l.id }], cc, 0.05, { origin: L.originOf(l, s) });
   const duty = r.mode === 'ad_valorem' ? (P / (1 + T.vat / 100)) * T.duty / 100 : r.duty;
@@ -108,7 +108,7 @@ test('Kinan\'s own product at checkout: the guard uses the all-inclusive break-e
 });
 
 test('admin override of a country profile', () => {
-  const T = require('../src/services/taxes');
+  const T = require('../src/services/money/taxes');
   assert.strictEqual(T.profile('EG').status, 'estimated');
   const p = T.setOverride('EG', { duty: 10 }, { id: 'usr_admin' });
   assert.strictEqual(p.duty, 10); assert.strictEqual(p.status, 'override');

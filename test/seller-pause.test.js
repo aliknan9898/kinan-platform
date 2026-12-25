@@ -6,8 +6,8 @@ const assert = require('node:assert');
 const os = require('os'); const fs = require('fs'); const path = require('path');
 process.env.DATA_DIR = fs.mkdtempSync(path.join(os.tmpdir(), 'seller-pause-'));
 const db = require('../src/db');
-const catalog = require('../src/services/catalog');
-const admin = require('../src/services/admin');
+const catalog = require('../src/services/catalog/catalog');
+const admin = require('../src/services/admin/admin');
 
 db.users.insert({ id: 'u1', email: 's@x.com', role: 'seller', status: 'active' });
 db.sellers.insert({ id: 's1', user_id: 'u1', status: 'active', shop_name: 'Atlas', commission_pct: 10, kyc: { state: 'approved' } });

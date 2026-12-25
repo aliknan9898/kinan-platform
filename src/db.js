@@ -16,9 +16,9 @@ const COLLECTIONS = [['users', 'usr'], ['sessions', 'ses'], ['sellers', 'sel'], 
   ['shipments', 'shp'], ['ledger', 'led'], ['inbox', 'msg'], ['oauth_states', 'st'], ['wallet', 'wal'], ['requests', 'req'], ['settings', 'set'],
   ['payouts', 'pay'], ['returns', 'ret'], ['tokens', 'tok'], ['mail', 'mail'],
   ['coupons', 'cpn'], ['reviews', 'rev'], ['wishlist', 'wsh'], ['carts', 'crt'], ['push_subs', 'psh'], ['messages', 'chat'], ['views', 'vw'], ['kyc_docs', 'kyc'], ['questions', 'qst'], ['giftcards', 'gc'], ['devices', 'dev'], ['media', 'med'], ['user_photos', 'uph'], ['product_review_feedback', 'prf'], ['audit', 'aud'], ['activity', 'act'], ['exceptions_meta', 'exm'],
-  // delivery eligibility: one document per listing × destination country (services/eligibility.js)
+  // delivery eligibility: one document per listing × destination country (services/catalog/eligibility.js)
   ['eligibility', 'elg'],
-  // Libya market (services/libya.js)
+  // Libya market (services/libya/libya.js)
   ['ly_offers', 'lyo'], ['ly_cities', 'lyc'], ['ly_locations', 'lyl'], ['ly_carriers', 'lycr'], ['ly_stock', 'lys'], ['ly_moves', 'lym'], ['ly_reservations', 'lyr'], ['ly_orders', 'lyord'], ['ly_inbound', 'lyp'], ['ly_cash', 'lyk'], ['ly_returns', 'lyt'],
   // Partner API (B2B): organisations, stores, hashed keys, projected state, change feed, synthetic sandbox catalogue
   ['partner_orgs', 'por'], ['partner_stores', 'pst'], ['partner_keys', 'pky'], ['partner_state', 'pps'], ['partner_changes', 'pch'], ['partner_sandbox', 'psb'],
@@ -32,9 +32,9 @@ const COLLECTIONS = [['users', 'usr'], ['sessions', 'ses'], ['sellers', 'sel'], 
   ['reel_prefs', 'rlp'],
   // KINAN Reels: how many times each product's reel was shared (likes and saves are counted from reel_prefs and wishlist)
   ['reel_counts', 'rlc'],
-  // Shoppers following shops (services/follows.js)
+  // Shoppers following shops (services/accounts/follows.js)
   ['shop_follows', 'sfl'],
-  // Admin operations centre: the notification feed and the task queue (services/adminNotifications.js, adminTasks.js)
+  // Admin operations centre: the notification feed and the task queue (services/admin/adminNotifications.js, adminTasks.js)
   ['admin_notifications', 'ntf'], ['admin_tasks', 'tsk']];
 
 let pool = null;          // pg Pool when DATABASE_URL is used
@@ -166,7 +166,7 @@ const id = (prefix) => `${prefix}_${crypto.randomBytes(8).toString('hex')}`;
 const clone = (v) => (v === undefined ? v : JSON.parse(JSON.stringify(v)));
 
 function collection(name, prefix) {
-  const guard = name === 'listings' ? require('./services/smartImportPolicy').gateListing : (doc) => doc;
+  const guard = name === 'listings' ? require('./services/suppliers/smartImportPolicy').gateListing : (doc) => doc;
   return {
     all: (pred) => clone(pred ? load(name).filter(pred) : load(name)),
     /** Like all(), without copying: the live documents. READ ONLY — never modify what this returns (hot read paths only). */

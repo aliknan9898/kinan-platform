@@ -66,7 +66,7 @@ test('admin cannot activate an unverified seller; unverified active shops go bac
   const reg = (await api('POST', '/api/auth/register', { role: 'seller', accept_terms: true, email: 'u@x.com', password: 'sellerpass', shop_name: 'U' })).body;
   assert.strictEqual((await api('PATCH', `/api/admin/sellers/${reg.seller_id}`, { status: 'active' }, boss)).status, 409);
   db.sellers.update(reg.seller_id, { status: 'active' }); // a shop approved before verification existed
-  assert.strictEqual(require('../src/services/kyc').enforce(), 1);
+  assert.strictEqual(require('../src/services/accounts/kyc').enforce(), 1);
   assert.strictEqual(db.sellers.get(reg.seller_id).status, 'pending');
 });
 

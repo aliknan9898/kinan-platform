@@ -1,6 +1,6 @@
 # Deployment guide
 
-The server's release steps, checks and rollback are in `docs/RELEASE.md`. **A merge to `main` goes live within minutes** and needs the owner's approval each time.
+The server's release steps, checks and rollback are in `docs/operations/RELEASE.md`. **A merge to `main` goes live within minutes** and needs the owner's approval each time.
 
 ## Order
 

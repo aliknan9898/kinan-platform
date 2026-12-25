@@ -5,7 +5,7 @@ const assert = require('node:assert');
 const os = require('os'); const fs = require('fs'); const path = require('path');
 process.env.DATA_DIR = fs.mkdtempSync(path.join(os.tmpdir(), 'whs-'));
 const db = require('../src/db');
-const W = require('../src/services/warehouse');
+const W = require('../src/services/shipping/warehouse');
 
 const staff = db.users.insert({ email: 'w@kinan.test', role: 'warehouse', name: 'W' });
 const order = db.orders.insert({ status: 'awaiting_parcels', currency: 'eur', total: 10, lines: [{ line_no: 1, title: 'Mug', props: 'White', qty: 2, price: 5, mp_sku_id: 'm1', seller_id: 's1' }, { line_no: 2, title: 'Plate', qty: 1, price: 5, mp_sku_id: 'm2', seller_id: 's1' }], shipping_address: { name: 'n', city: 'c', country: 'MT' } });

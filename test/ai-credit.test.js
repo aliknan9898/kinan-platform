@@ -7,7 +7,7 @@ process.env.DATA_DIR = fs.mkdtempSync(path.join(os.tmpdir(), 'aicredit-'));
 delete process.env.DATABASE_URL;
 Object.assign(process.env, { ANTHROPIC_API_KEY: 'sk-ant-test-key-0000000000000000', GEMINI_API_KEY: 'g-test' });
 delete process.env.AI_PROVIDER;
-const ai = require('../src/services/ai');
+const ai = require('../src/services/ai/ai');
 
 test('credit used up: one Claude attempt, then Gemini only', async (t) => {
   const calls = [];

@@ -15,7 +15,7 @@ global.fetch = async (url, opts) => {
   if (m === 'newMonitor') { assert.strictEqual(b.get('url'), 'https://kinan.example/healthz'); assert.strictEqual(b.get('alert_contacts'), '11_0_0-22_0_0'); monitors = [{ id: 9, url: b.get('url') }]; return ok({ monitor: { id: 9 } }); }
   throw new Error(m);
 };
-const uptime = require('../src/services/uptime');
+const uptime = require('../src/services/system/uptime');
 test('creates the monitor once', async () => {
   assert.deepStrictEqual(await uptime.setup(), { ok: true, id: 9, created: true, contacts: 2 });
   assert.deepStrictEqual(await uptime.setup(), { ok: true, id: 9, created: false });

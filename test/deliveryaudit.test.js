@@ -8,9 +8,9 @@ const os = require('os'); const fs = require('fs'); const path = require('path')
 process.env.DATA_DIR = fs.mkdtempSync(path.join(os.tmpdir(), 'daudit-'));
 delete process.env.TELEGRAM_BOT_TOKEN;
 const db = require('../src/db');
-const cj = require('../src/services/cj');
-const A = require('../src/services/aeSourcing');
-const D = require('../src/services/deliveryAudit');
+const cj = require('../src/services/suppliers/cj');
+const A = require('../src/services/suppliers/aeSourcing');
+const D = require('../src/services/shipping/deliveryAudit');
 
 const asked = [];
 cj.freightOptions = async (dest, items) => { asked.push(dest); return items[0].vid === 'FAST' ? [{ fee: 3, method: 'CJPacket', days: '4-6', min: 4, max: 6 }] : [{ fee: 2, method: 'Slow', max: 25 }]; };

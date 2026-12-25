@@ -24,7 +24,7 @@ global.fetch = async (url, opts = {}) => {
 const answer = (obj, usage = { prompt_tokens: 1000, completion_tokens: 500 }) => ({ ok: true, status: 200, json: async () => ({ choices: [{ finish_reason: 'stop', message: { content: JSON.stringify(obj) } }], usage }) });
 
 const auth = require('../src/auth');
-const ai = require('../src/services/ai');
+const ai = require('../src/services/ai/ai');
 const { server } = require('../src/server');
 let base;
 test.before(async () => { auth.bootstrapAdmin(); await new Promise((r) => server.listen(0, r)); base = `http://127.0.0.1:${server.address().port}`; });

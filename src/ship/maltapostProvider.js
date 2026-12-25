@@ -5,7 +5,7 @@
  * Kinan Ship ← MaltaPost eSellers: parcels from Malta to every country MaltaPost has a price for.
  * Malta and the EU have no customs border, so nothing is due on delivery. Elsewhere the post collects import duty, tax and
  * its customs fee from the receiver: those offers are DAP (`dap: true`, owner decision 24 December 2026) and say so
- * everywhere. MaltaPost's API cannot bill them to the sender. Not the USA: see NOT_BY_ESELLERS in services/maltapost.js.
+ * everywhere. MaltaPost's API cannot bill them to the sender. Not the USA: see NOT_BY_ESELLERS in services/shipping/maltapost.js.
  *
  *   MALTAPOST_API_KEY         required
  *   MALTAPOST_TRANSIT_LOCAL   working days inside Malta (default 1-3)
@@ -15,7 +15,7 @@
  * MaltaPost's API gives no delivery time, so these are Kinan's own estimates. It cannot order a collection either: the
  * sender hands the parcel in (`dropoff`). The label is paid and printed on the eSellers website by staff (bookings.js).
  */
-const malta = require('../services/maltapost');
+const malta = require('../services/shipping/maltapost');
 const { customsExpected } = require('./ddp');
 
 const missing = () => (malta.view().connected ? [] : ['MALTAPOST_API_KEY']);

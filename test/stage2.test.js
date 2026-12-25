@@ -118,12 +118,12 @@ test('gift card: bought by card, emailed, added to a wallet once; wallet pays pa
   assert.strictEqual(db.orders.get(o.id).status !== 'pending_payment', true);
   assert.strictEqual((await api('GET', '/api/buyer/wallet', null, friend)).body.balance, 0, 'the wallet part was taken when the card paid');
   // cancel → card refunded and the wallet part comes back
-  await require('../src/services/orders').cancelOrder(o.id, 'admin');
+  await require('../src/services/orders/orders').cancelOrder(o.id, 'admin');
   assert.strictEqual((await api('GET', '/api/buyer/wallet', null, friend)).body.balance, 25);
 });
 
 test('delivery dates and the Christmas cut-off', () => {
-  const catalog = require('../src/services/catalog');
+  const catalog = require('../src/services/catalog/catalog');
   const l = db.listings.insert({ seller_id: 'x', source: 'cj', status: 'active', title: 'Bauble', cj_from: 'DE', skus: [{ cj_vid: 'V1', mp_sku_id: 'cj_V1', price: 5, stock: 5 }], cj_ship: { GB: { fee: 3, vid: 'V1', at: Date.now(), min: 4, max: 6 } } });
   const now = Date.UTC(2026, 11, 10, 10); // Thu 10 Dec
   const d = catalog.delivery(l.id, 'GB', now);
@@ -138,7 +138,7 @@ test('delivery dates and the Christmas cut-off', () => {
 });
 
 test('AI review summary: from 3 written reviews, redone after 3 more', async () => {
-  const growth = require('../src/services/growth');
+  const growth = require('../src/services/storefront/growth');
   const l = db.listings.insert({ seller_id: 'x', source: 'cj', status: 'active', title: 'Fairy Lights', skus: [{ mp_sku_id: 'f1', price: 9, stock: 5 }] });
   const add = (rating, text) => db.reviews.insert({ listing_id: l.id, user_id: 'u', name: 'A', rating, text, photos: [], status: 'published' });
   add(5, 'Very bright and pretty lights'); add(4, 'Lovely warm colour, cable a bit short');
@@ -187,23 +187,23 @@ test('Kinan points end to end: delivered order → points → discount code → 
   const A2 = db.listings.find((l) => l.title === 'Table Lamp');
   const items = [{ listing_id: A2.id, mp_sku_id: A2.skus[0].mp_sku_id, qty: 3 }];
   const o = (await api('POST', '/api/buyer/checkout', { items, shipping_address: addr }, cust2)).body;
-  await require('../src/services/orders').markPaid(o.id, { provider: 'demo' });
+  await require('../src/services/orders/orders').markPaid(o.id, { provider: 'demo' });
   assert.ok((await api('GET', '/api/buyer/points', null, cust2)).body.pending > 0, 'shown as coming while on the way');
   db.orders.update(o.id, { status: 'delivered' });
-  require('../src/services/points').settle();
+  require('../src/services/money/points').settle();
   const info = (await api('GET', '/api/buyer/points', null, cust2)).body;
   assert.ok(info.balance >= 500, `earned ${info.balance}`);
   const r = await api('POST', '/api/buyer/points/redeem', { points: 500 }, cust2);
   assert.strictEqual(r.status, 200, JSON.stringify(r.body)); assert.strictEqual(r.body.value, 1.5);
   const o2 = (await api('POST', '/api/buyer/checkout', { items: [{ listing_id: A2.id, mp_sku_id: A2.skus[0].mp_sku_id, qty: 1 }], shipping_address: addr, coupon: r.body.code }, cust2));
   assert.ok([200, 201].includes(o2.status), JSON.stringify(o2.body)); assert.strictEqual(o2.body.coupon_code, r.body.code); assert.ok(o2.body.discount >= 1.5);
-  await require('../src/services/orders').markPaid(o2.body.id, { provider: 'demo' });
+  await require('../src/services/orders/orders').markPaid(o2.body.id, { provider: 'demo' });
   const again = await api('POST', '/api/buyer/checkout', { items: [{ listing_id: A2.id, mp_sku_id: A2.skus[0].mp_sku_id, qty: 1 }], shipping_address: addr, coupon: r.body.code }, cust2);
   assert.ok(![200, 201].includes(again.status), 'a points code works once'); void me;
 });
 
 test('re-classify: every live product gets a department and section (AI, word rules as fallback); seasonal collections kept', async () => {
-  const s = require('../src/services/sourcing');
+  const s = require('../src/services/suppliers/sourcing');
   const seller = db.sellers.all()[0];
   const mk = (title, extra = {}) => db.listings.insert({ seller_id: seller.id, title, status: 'active', images: ['x'], skus: [{ mp_sku_id: '1', price: 5, stock: 3 }], ...extra });
   const a = mk('Glow In The Dark Moon Pendant Necklace');
@@ -225,7 +225,7 @@ test('re-classify: every live product gets a department and section (AI, word ru
 
 test('Kinan business dashboard: Kinan’s own sales, profit, products, eBay and the other shops', async () => {
   const boss = await login('boss@x.com', 'adminpass1');
-  const kinan = require('../src/services/buyforme').systemSeller();
+  const kinan = require('../src/services/orders/buyforme').systemSeller();
   const l = db.listings.insert({ seller_id: kinan.id, title: 'Kinan Test Lamp', status: 'active', source: 'cj', fulfillment: 'direct', images: ['x'], cj_from: 'DE',
     sourcing: { dept: 'home-decor', group: 'lighting' }, collections: ['home-decor'], skus: [{ mp_sku_id: 'k1', price: 20, cost_sale: 8, stock: 5 }] });
   db.views.insert({ id: `vw_${l.id}_x`, listing_id: l.id, seller_id: kinan.id, day: new Date().toISOString().slice(0, 10), n: 10 });
@@ -248,7 +248,7 @@ test('currency chosen in Account (USD / EUR / GBP) is what the customer pays in,
   const A2 = db.listings.find((l) => l.title === 'Table Lamp');
   const items = [{ listing_id: A2.id, mp_sku_id: A2.skus[0].mp_sku_id, qty: 1 }];
   const gb = { ...addr, country_code: 'GB', country: 'United Kingdom' };
-  const fx = require('../src/services/fx');
+  const fx = require('../src/services/money/fx');
   const doc = { base: 'USD', rates: { CNY: 7.1, EUR: 0.92, GBP: 0.79 }, updated_at: Date.now(), source: 'test' };
   if (db.settings.get('set_fx')) db.settings.update('set_fx', doc); else db.settings.insert({ id: 'set_fx', ...doc });
   assert.ok(fx.chargeRate('GBP') && fx.chargeRate('EUR'));

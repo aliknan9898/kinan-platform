@@ -23,7 +23,7 @@ global.fetch = async (url, opts = {}) => {
 
 const auth = require('../src/auth');
 const db = require('../src/db');
-const ai = require('../src/services/ai');
+const ai = require('../src/services/ai/ai');
 const { server } = require('../src/server');
 let base;
 test.before(async () => { auth.bootstrapAdmin(); await new Promise((r) => server.listen(0, r)); base = `http://127.0.0.1:${server.address().port}`; });
@@ -34,7 +34,7 @@ const api = async (method, p, body, token) => {
 };
 
 test('Kinan catalogue copy: waits for the key, rewrites in batches, counts cost, can undo', async () => {
-  const kinan = require('../src/services/buyforme').systemSeller();
+  const kinan = require('../src/services/orders/buyforme').systemSeller();
   const mk = (i, extra = {}) => db.listings.insert({ seller_id: kinan.id, source: 'cj', status: 'active', title: `NEW Hot Sale Item ${i} Cross-border`, description: 'supplier text', skus: [{ mp_sku_id: `s${i}`, price: 5, stock: 3, props: 'Red' }], ...extra });
   const ids = Array.from({ length: 10 }, (_, i) => mk(i).id);
   mk(99, { xmas: { copy: 'template' } }); // seasonal products are left to the Christmas job

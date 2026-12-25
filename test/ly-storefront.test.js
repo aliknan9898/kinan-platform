@@ -9,7 +9,7 @@ for (const k of ['DATABASE_URL', 'STRIPE_SECRET_KEY', 'TELEGRAM_BOT_TOKEN']) del
 Object.assign(process.env, { LIBYA_OPERATIONS_ENABLED: '1', PUBLIC_BASE_URL: 'https://kinan.example' });
 const db = require('../src/db');
 const auth = require('../src/auth');
-const L = require('../src/services/libya');
+const L = require('../src/services/libya/libya');
 const { server } = require('../src/server');
 const owner = { id: 'own', role: 'admin', owner: true };
 let base; let offer; let city; let store; const T = {};
@@ -89,7 +89,7 @@ test('one account cannot hold all the stock, and a confirmed order is not cancel
 });
 
 test('Kinan Shop maintenance does not close the Libya shop', async () => {
-  const control = require('../src/services/appControl');
+  const control = require('../src/services/admin/appControl');
   control.set({ shop: 'maintenance' }, { id: 'own', email: 'o@kinan.test' });
   try {
     assert.equal((await call('GET', '/shop')).status, 503);

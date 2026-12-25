@@ -112,7 +112,7 @@ test('my products: pick by id, list, CSV for Shopify / WooCommerce / any platfor
 test('live: a KINAN product offered by the admin can be picked by pasting its shop link', async () => {
   process.env.PARTNER_LIVE_ENABLED = '1';
   try {
-    const kinan = require('../src/services/buyforme').systemSeller();
+    const kinan = require('../src/services/orders/buyforme').systemSeller();
     const l = db.listings.insert({ seller_id: kinan.id, status: 'active', source: 'aliexpress', fulfillment: 'direct', title: 'Desk lamp', currency: 'usd', images: ['https://ae01.alicdn.com/l.jpg'], sourcing: { gb_fee: 2, eu_fee: 2 }, skus: [{ mp_sku_id: 'AE1', props: 'White', price: 20, cost_sale: 8, stock: 40 }] });
     const org = S.createOrg({ name: 'Live shop' }, admin); const st = S.createStore(org.id, { name: 'Live shop', markets: ['DE'] }, admin);
     const live = S.issueKey(st.id, { env: 'live' }, admin).key;

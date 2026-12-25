@@ -14,7 +14,7 @@ global.fetch = async (url) => {
   if (u.hostname === 'a.aliexpress.com' && u.pathname === '/_Page') return { status: 200, headers: { get: () => null }, text: async () => '<script>location.href="https://www.aliexpress.com/item/1005009999999999.html"</script>' };
   return { status: 404, headers: { get: () => null }, text: async () => '' };
 };
-const ae = require('../src/services/aliexpress');
+const ae = require('../src/services/suppliers/aliexpress');
 
 test('AliExpress links: full, short (redirects), short (script page), and not AliExpress', async () => {
   assert.strictEqual(await ae.resolveProductId('https://www.aliexpress.com/item/1005001111111111.html'), '1005001111111111');
@@ -33,7 +33,7 @@ test('AliExpress replies: "00" / "Call succeeds" is success, other codes are err
 });
 
 test('AliExpress order phone: country code apart from the number', () => {
-  const { splitPhone } = require('../src/services/aliexpress');
+  const { splitPhone } = require('../src/services/suppliers/aliexpress');
   assert.deepStrictEqual(splitPhone('+35699630490', 'MT'), { phone_country: '+356', mobile_no: '99630490' });
   assert.deepStrictEqual(splitPhone('99630490', 'MT'), { phone_country: '+356', mobile_no: '99630490' });
   assert.deepStrictEqual(splitPhone('07700 900123', 'GB'), { phone_country: '+44', mobile_no: '7700900123' });

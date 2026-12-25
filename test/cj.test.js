@@ -46,7 +46,7 @@ global.fetch = async (url, opts = {}) => {
 
 const auth = require('../src/auth');
 const db = require('../src/db');
-const cj = require('../src/services/cj');
+const cj = require('../src/services/suppliers/cj');
 const { server } = require('../src/server');
 let base;
 test.before(async () => { auth.bootstrapAdmin(); await new Promise((r) => server.listen(0, r)); base = `http://127.0.0.1:${server.address().port}`; });
@@ -93,7 +93,7 @@ test('CJ end to end: import → checkout → sandbox order paid → shipped → 
   const o = (await api('POST', '/api/buyer/checkout', { items: [{ listing_id: l.id, mp_sku_id: 'cj_V1', qty: 1 }], shipping_address: addr }, cust)).body;
   assert.strictEqual(o.shipping_fee, 4.2);
   // Kinan's own CJ product: the all-inclusive price for Germany (VAT and EU duty included, 5% net), CJ shipping on top
-  { const L = require('../src/services/landed'); const db = require('../src/db'); const ll = db.listings.get(l.id); const ss = ll.skus.find((x) => x.mp_sku_id === 'cj_V1');
+  { const L = require('../src/services/money/landed'); const db = require('../src/db'); const ll = db.listings.get(l.id); const ss = ll.skus.find((x) => x.mp_sku_id === 'cj_V1');
     assert.ok(o.subtotal >= L.minPrice(ll, ss, 'DE') - 0.01, `${o.subtotal} covers ${L.minPrice(ll, ss, 'DE')}`);
     assert.strictEqual(o.total, Math.round((o.subtotal + 4.2) * 100) / 100); }
   await api('POST', `/api/buyer/orders/${o.id}/demo-pay`, null, cust);

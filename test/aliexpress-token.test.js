@@ -19,7 +19,7 @@ global.fetch = async (url, { body }) => {
 };
 const db = require('../src/db');
 const ae = require('../src/aliexpress/client');
-const svc = require('../src/services/aliexpress');
+const svc = require('../src/services/suppliers/aliexpress');
 
 const renewed = () => { valid = 'new'; return { code: '0', access_token: 'new', refresh_token: 'r2', expires_in: 2592000, refresh_expires_in: 5184000 }; };
 const refused = () => ({ code: 'IllegalRefreshToken', message: 'The specified refresh token is invalid or expired' });
@@ -54,8 +54,8 @@ test('a refused renewal of a dead token stops the calls and asks for a reconnect
   assert.match(s.auth_error, /refresh token/);
   await assert.rejects(call(), /reconnect/);
   assert.strictEqual(calls, 1); assert.strictEqual(refreshes, 1);
-  assert.deepStrictEqual(await require('../src/services/aeSourcing').run({}), { skipped: 'AliExpress account not connected' });
-  assert.ok(require('../src/services/admin').overview().alerts.some((x) => /AliExpress sign-in has expired/.test(x.text)));
+  assert.deepStrictEqual(await require('../src/services/suppliers/aeSourcing').run({}), { skipped: 'AliExpress account not connected' });
+  assert.ok(require('../src/services/admin/admin').overview().alerts.some((x) => /AliExpress sign-in has expired/.test(x.text)));
 });
 
 test('a refused renewal while the token still works is only a warning', async () => {

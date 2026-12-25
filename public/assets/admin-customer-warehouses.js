@@ -1,6 +1,6 @@
 /* Copyright (c) 2026 Ali Almadhoun Mohammed Kinan. All rights reserved. Proprietary — see LICENSE. */
 'use strict';
-/* Admin: which warehouse addresses customers get with their Kinan ID (src/services/customerWarehouses.js). */
+/* Admin: which warehouse addresses customers get with their Kinan ID (src/services/shipping/customerWarehouses.js). */
 window.KinanCustomerWarehouses = (() => {
   const URL_ = '/api/admin/customer-warehouses';
   const FIELDS = [['name', 'Warehouse name', 80, 1], ['country', 'Country code', 2, 1], ['recipient', 'Recipient', 80, 1], ['line1', 'Address', 160, 1], ['line2', 'Address line 2', 160, 0], ['city', 'City', 80, 1], ['region', 'Region', 80, 0], ['postal_code', 'Postal code', 20, 0], ['phone', 'Phone', 30, 0]];

@@ -34,8 +34,8 @@ global.fetch = async (url, o = {}) => {
   throw new Error(`unexpected ${o.method} ${p}`);
 };
 const db = require('../src/db');
-const nss = require('../src/services/nss');
-const orders = require('../src/services/orders');
+const nss = require('../src/services/shipping/nss');
+const orders = require('../src/services/orders/orders');
 let n = 0;
 function make(over = {}, address = {}) {
   n += 1; const id = `ord_${String(n).padStart(16, '0')}`; const title = over.title || 'Mug';
@@ -128,7 +128,7 @@ test('cancel that failed: the shipped parcel is followed and nothing is refunded
 });
 
 test('activated warehouses: a checklist without addresses, and the page survives an NSS failure', async () => {
-  const W = require('../src/services/customerWarehouses');
+  const W = require('../src/services/shipping/customerWarehouses');
   whDown = true; const down = await W.adminList(); assert.ok(down.nss_error && down.warehouses.length); assert.doesNotMatch(down.nss_error, /unexpected/);
   whDown = false; const list = (await W.adminList()).nss_warehouses;
   assert.deepEqual(list.map((w) => [w.name, w.city, w.has_address]), [['CN Warehouse', 'DongGuan', true], ['US-CA04', 'Rancho Cucamonga', false]]);

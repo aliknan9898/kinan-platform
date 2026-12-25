@@ -1,6 +1,6 @@
 /* Copyright (c) 2026 Ali Almadhoun Mohammed Kinan. All rights reserved. Proprietary — see LICENSE. */
 'use strict';
-/* Admin: products stocked at the SFC warehouse, their labels, and the orders SFC ships (src/services/sfcFulfil.js). */
+/* Admin: products stocked at the SFC warehouse, their labels, and the orders SFC ships (src/services/shipping/sfcFulfil.js). */
 window.KinanSfc = (() => {
   const A = '/api/admin/sfc';
   const t = (s) => (window.KinanLang ? window.KinanLang.t(s) : s);

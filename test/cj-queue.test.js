@@ -40,6 +40,6 @@ test('"too many requests" is retried after a short pause', async () => {
 });
 
 test('a variant SKU finds its product', async () => {
-  const p = await require('../src/services/cj').fetchProduct('CJQB188313305EV');
+  const p = await require('../src/services/suppliers/cj').fetchProduct('CJQB188313305EV');
   assert.strictEqual(p.title || p.name || p.title_en, 'Lamp');
 });

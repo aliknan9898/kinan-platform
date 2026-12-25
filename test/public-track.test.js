@@ -5,8 +5,8 @@ const assert = require('node:assert');
 const os = require('os'); const fs = require('fs'); const path = require('path');
 process.env.DATA_DIR = fs.mkdtempSync(path.join(os.tmpdir(), 'ptrk-'));
 const db = require('../src/db');
-const T = require('../src/services/tracking');
-const P = require('../src/services/publicTrack');
+const T = require('../src/services/shipping/tracking');
+const P = require('../src/services/orders/publicTrack');
 
 T._setFetcher(async () => ({})); // never reach a carrier from tests
 

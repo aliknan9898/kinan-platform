@@ -5,7 +5,7 @@
  * Kinan Ship ← DHL Express (MyDHL API, POST /rates): door to door from any country to any country, with duties and
  * taxes billed to the shipper's account (DHL "Duties & Taxes Paid", value-added service DD), so every DHL offer is DDP.
  *
- *   DHL_API_KEY, DHL_API_SECRET, DHL_ACCOUNT   the same settings as the warehouse labels (services/couriers.js)
+ *   DHL_API_KEY, DHL_API_SECRET, DHL_ACCOUNT   the same settings as the warehouse labels (services/shipping/couriers.js)
  *   DHL_TEST=1                                 DHL's test environment
  *
  *   DHL_LABELS=1                               allow Admin → Kinan Ship to book DHL (label + pickup) for a paid booking

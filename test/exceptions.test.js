@@ -5,7 +5,7 @@ const assert = require('node:assert');
 const os = require('os'); const fs = require('fs'); const path = require('path');
 process.env.DATA_DIR = fs.mkdtempSync(path.join(os.tmpdir(), 'exq-'));
 const db = require('../src/db');
-const X = require('../src/services/exceptions');
+const X = require('../src/services/orders/exceptions');
 
 const admin = db.users.insert({ email: 'a@kinan.test', role: 'admin', name: 'Admin' });
 const buyer = db.users.insert({ email: 'b@kinan.test', role: 'buyer', name: 'B' });

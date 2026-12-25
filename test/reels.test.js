@@ -11,7 +11,7 @@ process.env.PUBLIC_BASE_URL = 'https://kinan.example';
 
 const db = require('../src/db');
 const auth = require('../src/auth');
-const reels = require('../src/services/reels');
+const reels = require('../src/services/storefront/reels');
 const { server } = require('../src/server');
 const read = (f) => fs.readFileSync(path.join(__dirname, '..', f), 'utf8');
 
@@ -337,7 +337,7 @@ test('follow a shop from its picture on a reel: signed-in shoppers only, active 
   const js = read('public/assets/reels.js');
   assert.match(js, /class="shop-avatar" href="\/shop#\/s\/\$\{encodeURIComponent\(p\.shop\.id\)\}"/, 'the picture opens the shop');
   assert.match(js, /class="follow" data-shop=/, 'a follow button on the picture');
-  assert.match(read('src/services/account.js'), /require\('\.\/follows'\)\.forgetUser\(u\.id\)/, 'deleting an account removes its follows');
+  assert.match(read('src/services/accounts/account.js'), /require\('\.\/follows'\)\.forgetUser\(u\.id\)/, 'deleting an account removes its follows');
 });
 
 test('Reels side icons are evenly spaced: every item the same height, with or without a count', () => {

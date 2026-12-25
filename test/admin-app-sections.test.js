@@ -17,7 +17,7 @@ delete process.env.DATABASE_URL;
 delete process.env.PG_URL;
 after(() => fs.rmSync(dir, { recursive: true, force: true }));
 
-const staffAccess = require('../src/services/staffAccess');
+const staffAccess = require('../src/services/accounts/staffAccess');
 const ADMIN = path.join(__dirname, '../admin');
 
 test('admin app sections match staffAccess ids, order and Money flags', () => {
@@ -42,7 +42,7 @@ test('admin app section labels match the server catalogue in English and Arabic'
 
 test('overview reports the previous 30 days of revenue next to the last 30', () => {
   const db = require('../src/db');
-  const admin = require('../src/services/admin');
+  const admin = require('../src/services/admin/admin');
   const DAY = 86400000;
   const now = Date.now();
   db.orders.insert({ status: 'paid', total: 120, paid_at: now - 2 * DAY });

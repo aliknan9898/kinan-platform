@@ -15,7 +15,7 @@ delete process.env.STRIPE_SECRET_KEY;
 
 const auth = require('../src/auth');
 const db = require('../src/db');
-const bfm = require('../src/services/buyforme');
+const bfm = require('../src/services/orders/buyforme');
 const { server } = require('../src/server');
 let base;
 test.before(async () => { auth.bootstrapAdmin(); await new Promise((r) => server.listen(0, r)); base = `http://127.0.0.1:${server.address().port}`; });

@@ -1,7 +1,7 @@
 # AGENTS.md — mobile app (Flutter) rules for Codex and other agents
 
 Read before any change under `mobile/`: `../AGENTS.md`, `CLAUDE.md` (this folder — every **MUST** rule applies to you
-too), then `../reports/10_CODEX_TASKS.md` (your work queue) and `../reports/02_PWA_TO_NATIVE_COMPARISON.md`.
+too), then `../docs/archive/reports/10_CODEX_TASKS.md` (your work queue) and `../docs/archive/reports/02_PWA_TO_NATIVE_COMPARISON.md`.
 
 ## Branch
 Work on `feat/mobile-native-pwa-parity` (or a new `feat/mobile-…` branch from it). Never commit to `main`: a merge

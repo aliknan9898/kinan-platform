@@ -68,7 +68,7 @@ const statusLabel = (s) => STATUS[s] || s;
 const person = ({ name, phone, email, line1, line2, city, postal_code, country }) => ({ name, phone, email, line1, line2, city, postal_code, country });
 /** `user`: the signed-in person. Names and addresses go only to the account that booked, never to whoever holds the link. */
 function customerView(b, user = null) {
-  const couriers = require('../services/carriers/catalog');
+  const couriers = require('../services/shipping/carriers/catalog');
   return {
     ref: b.ref, status: b.status, from_storage: Boolean(b.stored_parcel_id), status_label: b.stored_parcel_id && b.status === 'booked' ? 'Booked — our warehouse hands the parcel to the carrier' : b.status === 'booked' && b.option.dropoff ? 'Booked — hand the parcel in at the post office' : statusLabel(b.status), demo: b.demo, created_at: b.created_at,
     carrier: b.option.carrier, service: b.option.service, days_min: b.option.days_min, days_max: b.option.days_max,
@@ -96,7 +96,7 @@ function byRef(ref, token) {
 }
 
 /** Parcels kept in our warehouses: reserved, freed and announced as the booking moves. */
-const storedShip = () => require('../services/storedShip');
+const storedShip = () => require('../services/shipping/storedShip');
 function event(b, status, note = null, by = null) { return [...(b.events || []), { at: now(), status, ...(note ? { note } : {}), ...(by ? { by } : {}) }]; }
 function move(id, from, to, patch = {}, note = null, by = null) {
   let moved = null;
@@ -282,7 +282,7 @@ const need = (id) => { const b = db.ship_bookings.get(id); if (!b) throw httpErr
 async function bookManual(id, body, user) {
   const b = need(id);
   if (b.status !== 'paid') throw httpError(409, `Only a paid booking can be booked (this one is: ${statusLabel(b.status)})`);
-  const { normNumber } = require('../services/carriers/catalog');
+  const { normNumber } = require('../services/shipping/carriers/catalog');
   const numbers = (Array.isArray(body?.tracking) ? body.tracking : [body?.tracking]).map(normNumber).filter(Boolean).slice(0, 10);
   if (!numbers.length) throw httpError(400, 'Enter the tracking number');
   const labelUrl = text(body?.label_url, 500);
@@ -379,7 +379,7 @@ const ordering = new Set();
 async function orderMaltaPost(b, user, again, hsCode) {
   if (b.demo) throw httpError(409, 'This is an example booking');
   const hs = String(hsCode || b.customs?.hs_code || '').replace(/[ .]/g, '');
-  if (b.customs && !require('../services/maltapost').HS.test(hs)) throw httpError(400, 'HS code: 6, 8 or 10 digits');
+  if (b.customs && !require('../services/shipping/maltapost').HS.test(hs)) throw httpError(400, 'HS code: 6, 8 or 10 digits');
   if (ordering.has(b.id)) throw httpError(409, 'This booking is already being sent to MaltaPost');
   const done = [...(b.maltapost?.work_orders || [])];
   if (b.shipment.parcels.every((_, i) => done[i])) throw httpError(409, `The work order exists already: ${done.join(', ')}`);
@@ -395,7 +395,7 @@ async function orderMaltaPost(b, user, again, hsCode) {
       // Written first: if the server stops in the middle, the next try asks for a check
       await save({ unclear: true }, `sending parcel ${i + 1} to MaltaPost`);
       try {
-        done[i] = (await require('../services/maltapost').create({ ...require('./maltapostProvider').workOrder(b, p), again }, { key: `${b.ref}:${i}` })).number;
+        done[i] = (await require('../services/shipping/maltapost').create({ ...require('./maltapostProvider').workOrder(b, p), again }, { key: `${b.ref}:${i}` })).number;
       } catch (e) {
         const lost = e.status === 502 && /Check the eSellers website/.test(e.message);
         await save({ unclear: lost }, `MaltaPost: ${String(e.message).slice(0, 160)}`);

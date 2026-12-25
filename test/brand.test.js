@@ -65,7 +65,7 @@ test('brand helper picks the seller artwork only for the seller apps', () => {
 test('invoices and statements carry the bag logo as an image, not the old K mark', () => {
   const os = require('os');
   process.env.DATA_DIR = process.env.DATA_DIR || fs.mkdtempSync(path.join(os.tmpdir(), 'brand-'));
-  const db = require('../src/db'); const ops = require('../src/services/ops');
+  const db = require('../src/db'); const ops = require('../src/services/admin/ops');
   const b = db.users.insert({ email: 'b@kinan.test', role: 'buyer', name: 'B' });
   const o = db.orders.insert({ buyer_id: b.id, status: 'paid', currency: 'eur', subtotal: 10, shipping_fee: 2, total: 12, paid_at: Date.now(), shipping_address: { name: 'B', city: 'Valletta', country: 'Malta' }, lines: [{ line_no: 1, title: 'Lamp', qty: 1, price: 10 }] });
   for (const pdf of [ops.invoicePdf(o).body, ops.sellerStatementPdf(db.sellers.insert({ shop_name: 'S', status: 'active' }), {}).body]) {

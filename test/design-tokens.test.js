@@ -74,7 +74,7 @@ test('the generated Flutter tokens file is up to date', () => {
 });
 
 test('the 20 staff-permission sections match the tokens (order, Arabic label, Money badge)', () => {
-  const { SECTIONS } = require('../src/services/staffAccess');
+  const { SECTIONS } = require('../src/services/accounts/staffAccess');
   const spec = tokens.permissions20Sections;
   assert.equal(SECTIONS.length, 20);
   assert.deepEqual(SECTIONS.map((s) => s.key), spec.map((s) => s.key));

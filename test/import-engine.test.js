@@ -12,13 +12,13 @@ const db = require('../src/db');
 const auth = require('../src/auth');
 const aeClient = require('../src/aliexpress/client');
 const realCall = aeClient.call; // before any test replaces it
-const aes = require('../src/services/aliexpress');
-const ai = require('../src/services/ai');
-const A = require('../src/services/aeSourcing');
-const live = require('../src/services/importEvents');
-const guard = require('../src/services/importGuard');
+const aes = require('../src/services/suppliers/aliexpress');
+const ai = require('../src/services/ai/ai');
+const A = require('../src/services/suppliers/aeSourcing');
+const live = require('../src/services/suppliers/importEvents');
+const guard = require('../src/services/suppliers/importGuard');
 const { server } = require('../src/server');
-const kinan = () => require('../src/services/buyforme').systemSeller();
+const kinan = () => require('../src/services/orders/buyforme').systemSeller();
 const pause = (ms) => new Promise((r) => setTimeout(r, ms));
 
 const productOf = (id) => ({ ae_product_id: id, title: `Motorcycle brake lever ${id.slice(-3)}`, description: 'x', images: [1, 2, 3, 4].map((i) => `https://img.example/${id}/${i}.jpg`),
@@ -49,7 +49,7 @@ function supplier(t, { pool = 200, ms = 2, categories = [], decide = () => ({}) 
   });
   t.mock.method(ai, 'enabled', () => true);
   t.mock.method(ai, 'structured', async (request) => { await pause(ms * 4); return { keep: true, reason: 'ok', quality: 8, photos_ok: true, clean_photos: [1, 2, 3], main_photo: 1, department: 'motorcycle', section: 'motorcycle:parts', ebay_ok: true, ebay_title: 'Brake lever', keywords: ['brake lever'], ...decide(request) }; });
-  t.mock.method(require('../src/services/translate'), 'translateListing', async () => {});
+  t.mock.method(require('../src/services/ai/translate'), 'translateListing', async () => {});
   return seen;
 }
 function reset() {
@@ -95,7 +95,7 @@ test('stop ends every worker, and the next run continues after the products alre
 
 test('best sellers are read category by category, emptiest departments first, and later pages next time', async (t) => {
   reset();
-  const C = require('../src/services/aeCategories');
+  const C = require('../src/services/suppliers/aeCategories');
   const seen = supplier(t, { pool: 0, categories: [
     { category_id: 34, category_name: 'Automobiles, Parts & Accessories' }, { category_id: 340, category_name: 'Motorcycle Brakes', parent_category_id: 34 },
     { category_id: 341, category_name: 'Interior Accessories', parent_category_id: 34 }, { category_id: 9, category_name: 'Sexy Lingerie' }, { category_id: 77, category_name: 'Dog Toys' }] });
@@ -106,7 +106,7 @@ test('best sellers are read category by category, emptiest departments first, an
   const list = [{ id: 'a', dept: 'pets' }, { id: 'b', dept: 'car' }, { id: 'c', dept: 'pets' }];
   assert.deepEqual(C.order(list, { pets: 90, car: 2 }).map((x) => x.id), ['b', 'a', 'c']);
   // every department and section a rule names exists
-  const D = require('../src/services/sourcing').DEPARTMENTS;
+  const D = require('../src/services/suppliers/sourcing').DEPARTMENTS;
   for (const name of ['Motorcycle', 'Bicycle Parts', 'Fishing', 'Guitar', 'Car Interior', 'Brake Pads auto parts', 'Vehicle', 'Alarm', 'Gaming', 'Pet Products', 'Baby', 'Toys', 'Phones', 'Home Appliances', 'Electrical', 'Lamps', 'Tools', 'Garden', 'Kitchen', 'Wedding', 'Office', 'Luggage', 'Massage', 'Makeup', 'Yoga', 'Jewelry', 'Bags', "Men's shirts", 'Women', 'Furniture', 'Laptop', 'Headphone', 'Electronics']) {
     const at = C.place(name); assert.ok(at && D[at.dept]?.groups[at.group], `${name} → ${JSON.stringify(at)}`);
   }
@@ -188,7 +188,7 @@ test('live feed: fixed size, one row a minute, staff only, streamed as it happen
   const login = await (await fetch(`${base}/api/auth/login`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ email: 'owner@x.com', password: 'adminpass1' }) })).json();
   const headers = { Authorization: `Bearer ${login.token}` };
   const now = await (await fetch(`${base}/api/admin/imports/live`, { headers })).json();
-  assert.equal(now.status.shops.shops.length, require('../src/services/brandShops').SHOPS.length);
+  assert.equal(now.status.shops.shops.length, require('../src/services/catalog/brandShops').SHOPS.length);
   const abort = new AbortController();
   const res = await fetch(`${base}/api/admin/imports/stream`, { headers, signal: abort.signal });
   assert.match(res.headers.get('content-type'), /text\/event-stream/);
@@ -204,7 +204,7 @@ test('live feed: fixed size, one row a minute, staff only, streamed as it happen
 
 test('a category shop opens by itself with its logo once its department has enough products', async () => {
   reset();
-  const B = require('../src/services/brandShops');
+  const B = require('../src/services/catalog/brandShops');
   const add = (n, dept) => { for (let i = 0; i < n; i++) db.listings.insert({ seller_id: kinan().id, status: 'active', source: 'aliexpress', collections: [dept], title: `${dept} ${i}`, currency: 'USD', images: ['a', 'b', 'c'], skus: [{ mp_sku_id: `${dept}${i}`, price: 20, cost_sale: 5, stock: 9 }] }); };
   add(B.MIN_PRODUCTS, 'motorcycle'); add(B.MIN_PRODUCTS - 1, 'fishing');
   assert.deepEqual(B.openReady(), [], 'not before the owner has created the first shops');
@@ -225,5 +225,5 @@ test('a category shop opens by itself with its logo once its department has enou
   assert.throws(() => B.create({ slugs: ['nope'] }), /Unknown company shop/);
   // every department has exactly one shop
   const depts = B.SHOPS.flatMap((s) => s.depts);
-  assert.deepEqual([...depts].sort(), Object.keys(require('../src/services/sourcing').DEPARTMENTS).sort());
+  assert.deepEqual([...depts].sort(), Object.keys(require('../src/services/suppliers/sourcing').DEPARTMENTS).sort());
 });

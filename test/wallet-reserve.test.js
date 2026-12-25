@@ -51,7 +51,7 @@ function hook(pi) {
   return api('POST', '/webhooks/stripe', body, null, { 'Stripe-Signature': `t=${t},v1=${sig}` });
 }
 const wait = (ms = 50) => new Promise((r) => setTimeout(r, ms));
-const shop = require('../src/services/shop');
+const shop = require('../src/services/storefront/shop');
 const addr = { name: 'C', phone: '+966', country_code: 'SA', city: 'Riyadh', line1: 'St 1' };
 
 test('wallet: one balance cannot pay two orders; full wallet payment takes the reserved part too', async () => {
@@ -98,6 +98,6 @@ test('wallet: one balance cannot pay two orders; full wallet payment takes the r
   assert.strictEqual((await api('POST', `/api/buyer/orders/${o3.id}/pay-wallet`, null, c)).status, 409, 'only once');
   // cancelling gives everything back
   const mid = shop.walletOf(me.id).ledger;
-  await require('../src/services/orders').cancelOrder(o3.id, 'admin');
+  await require('../src/services/orders/orders').cancelOrder(o3.id, 'admin');
   assert.strictEqual(Math.round((shop.walletOf(me.id).ledger - mid) * 100) / 100, full);
 });

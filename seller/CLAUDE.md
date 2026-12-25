@@ -14,4 +14,4 @@ no secrets, Clean Architecture, one Dio, money in minor units, SecureTokenStore 
 - The application id `shop.kinan.seller` is a proposal; never register it, sign, or upload without approval.
 - Checks before a commit (from `seller/`): `dart format --line-length 140 lib test` · `flutter analyze` ·
   `flutter test` · `python3 -I tool/check_seller_compliance.py`.
-- Status and open tasks: `../reports/11_SELLER_APP.md`, `../reports/10_CODEX_TASKS.md` (CX-S01…S09).
+- Status and open tasks: `../docs/archive/reports/11_SELLER_APP.md`, `../docs/archive/reports/10_CODEX_TASKS.md` (CX-S01…S09).

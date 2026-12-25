@@ -126,7 +126,7 @@ test('operations and growth', async () => {
 
   // ---- price alerts ----
   db.listings.update(p.id, (l) => ({ ...l, skus: l.skus.map((s) => ({ ...s, cost_cny: 250 })) })); // supplier price up: 250¥ ≈ 34.72 > 30
-  const { checkMargins } = require('../src/services/catalog');
+  const { checkMargins } = require('../src/services/catalog/catalog');
   checkMargins(db.listings.get(p.id));
   let mine = (await api('GET', '/api/seller/products', null, sel)).body.find((x) => x.id === p.id);
   assert.strictEqual(mine.price_alert.skus[0].cost, 34.72);

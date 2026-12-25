@@ -10,10 +10,10 @@ import 'package:material_ui/material_ui.dart';
 
 import 'l10n/account_localizations.dart';
 
-/// What can be reported (`KINDS` in src/services/contentReports.js).
+/// What can be reported (`KINDS` in src/services/admin/contentReports.js).
 enum ReportKind { review, product, reel, assistant }
 
-/// Why (`REASONS` in src/services/contentReports.js).
+/// Why (`REASONS` in src/services/admin/contentReports.js).
 enum ReportReason { offensive, sexual, illegal, misleading, spam, other }
 
 typedef SendReport = Future<void> Function({

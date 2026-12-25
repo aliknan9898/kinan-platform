@@ -11,11 +11,11 @@ delete process.env.TELEGRAM_BOT_TOKEN;
 const db = require('../src/db');
 const auth = require('../src/auth');
 const { server } = require('../src/server');
-const B = require('../src/services/brandShops');
+const B = require('../src/services/catalog/brandShops');
 
 test('company shops: create, PDF, first sign-in, fill', async (t) => {
   auth.bootstrapAdmin();
-  const kinan = require('../src/services/buyforme').systemSeller();
+  const kinan = require('../src/services/orders/buyforme').systemSeller();
   for (let i = 0; i < 6; i++) db.listings.insert({ id: `lst_src${i}`, seller_id: kinan.id, status: 'active', source: 'cj', category: 'home', collections: [i < 4 ? 'home-kitchen' : 'pets'], title: `Item ${i}`, currency: 'USD', images: ['a', 'b', 'c'], skus: [{ mp_sku_id: `v${i}`, price: 20, cost_sale: 8, stock: 10 }], fulfillment: 'direct', created_at: Date.now() - i });
   await new Promise((r) => server.listen(0, r)); t.after(() => server.close());
   const base = `http://127.0.0.1:${server.address().port}`;
@@ -103,7 +103,7 @@ test('company shops: create, PDF, first sign-in, fill', async (t) => {
   const activation = await api('POST', '/api/admin/brand-shops', { activate: true }, owner);
   assert.strictEqual(activation.body.activated, B.SHOPS.length);
   assert.strictEqual((await api('POST', '/api/admin/brand-shops', { activate: true }, owner)).body.activated, 0);
-  require('../src/services/kyc').enforce();
+  require('../src/services/accounts/kyc').enforce();
   assert.strictEqual(db.sellers.get(shop.id).status, 'active');
   assert.strictEqual(db.sellers.get(outsider.id).status, 'pending');
 

@@ -11,8 +11,8 @@ process.env.DATA_DIR = fs.mkdtempSync(path.join(os.tmpdir(), 'carriers-dir-'));
 for (const k of ['EASYPOST_API_KEY', 'EASYPOST_LABELS', 'TRACK17_API_KEY', 'DHL_API_KEY', 'DHL_API_SECRET', 'DHL_ACCOUNT', 'ARAMEX_USERNAME', 'ARAMEX_PASSWORD', 'ARAMEX_ACCOUNT', 'ARAMEX_PIN', 'CARRIER_MOCK_MODE']) delete process.env[k];
 Object.assign(process.env, { ADMIN_EMAIL: 'boss@x.com', ADMIN_PASSWORD: 'adminpass1', WAREHOUSE_NAME: 'WH', WAREHOUSE_CITY: 'Guangzhou', WAREHOUSE_DETAIL: 'road 1', WAREHOUSE_MOBILE: '138' });
 
-const C = require('../src/services/carriers/catalog');
-const couriers = require('../src/services/couriers');
+const C = require('../src/services/shipping/carriers/catalog');
+const couriers = require('../src/services/shipping/couriers');
 
 const withEnv = async (vars, fn) => {
   const prev = Object.fromEntries(Object.keys(vars).map((k) => [k, process.env[k]]));

@@ -6,9 +6,9 @@ const assert = require('node:assert');
 const os = require('os'); const fs = require('fs'); const path = require('path');
 process.env.DATA_DIR = fs.mkdtempSync(path.join(os.tmpdir(), 'cp-'));
 const db = require('../src/db');
-const catalog = require('../src/services/catalog');
-const L = require('../src/services/landed');
-const kinan = () => require('../src/services/buyforme').systemSeller().id;
+const catalog = require('../src/services/catalog/catalog');
+const L = require('../src/services/money/landed');
+const kinan = () => require('../src/services/orders/buyforme').systemSeller().id;
 
 const ae = (title, at) => db.listings.insert({ seller_id: kinan(), status: 'active', source: 'aliexpress', fulfillment: 'direct', ae_product_id: '9', title, currency: 'usd', created_at: at,
   images: ['https://x/1.jpg'], sourcing: { gb_fee: 2, eu_fee: 2, from: 'CN' },
@@ -25,7 +25,7 @@ test('EU customer: the product page and cards show the EU-warehouse price (no EU
   const v = catalog.buyerListing(l.id, 'MT');
   const shown = v.skus[0].price;
   const es = db.listings.get(l.id).skus[1];
-  const cart = require('../src/services/charm').shopPrice(db.listings.get(l.id), es, 'MT', require('../src/services/deals').priceOf(db.listings.get(l.id), es, 'MT')).price;
+  const cart = require('../src/services/money/charm').shopPrice(db.listings.get(l.id), es, 'MT', require('../src/services/catalog/deals').priceOf(db.listings.get(l.id), es, 'MT')).price;
   assert.strictEqual(shown, cart, 'page price = cart price');
   const fromChina = L.minPrice(db.listings.get(l.id), db.listings.get(l.id).skus[0], 'MT');
   assert.ok(shown < fromChina - 4, `EU stock ${shown} is well under the China price ${fromChina}`);
@@ -67,7 +67,7 @@ test('the quote says what the price includes: duty, EU handling fee, VAT', () =>
 test('Malta uses the fresh AliExpress quote for the selected warehouse variant, including free shipping', () => {
   const l = ae('Malta route lamp', Date.now());
   const [china, spain] = l.skus;
-  const E = require('../src/services/eligibility');
+  const E = require('../src/services/catalog/eligibility');
   const currency = require('../src/config').config.currency.toUpperCase();
   const baseline = catalog.buyerListing(l.id, 'MT').skus[0].price;
   const write = (s, fields) => E.writeRecord(l.id, 'MT', s.mp_sku_id, 'ae_direct', {
@@ -89,7 +89,7 @@ test('Malta uses the fresh AliExpress quote for the selected warehouse variant, 
   assert.equal(L.aeShip(l, 'DE', spain), 2, 'price stays tied to the destination');
 
   const price = catalog.buyerListing(l.id, 'MT').skus[0].price;
-  const cart = require('../src/services/charm').shopPrice(l, spain, 'MT', require('../src/services/deals').priceOf(l, spain, 'MT')).price;
+  const cart = require('../src/services/money/charm').shopPrice(l, spain, 'MT', require('../src/services/catalog/deals').priceOf(l, spain, 'MT')).price;
   assert.equal(price, cart);
   assert.ok(price < baseline);
   assert.ok(price >= L.breakEven(l, spain, 'MT'));

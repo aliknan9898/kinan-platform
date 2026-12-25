@@ -117,14 +117,14 @@ function accountFor(claims, app, lang) {
   }
   if (APPS[app].signInOnly) throw httpError(403, 'This email has no seller account yet — tap “Open a shop”');
   const name = String(claims.name || claims.given_name || email.split('@')[0]).slice(0, 80);
-  u = db.users.insert({ email, name, role, status: 'active', pass: null, google_sub: claims.sub, avatar: avatarUrl(claims.picture), lang: lang || (/^ar/i.test(String(claims.locale || '')) ? 'ar' : null), ...(SHOP_TERMS.includes(app) ? { terms: require('./services/identity').consent('google') } : {}) });
+  u = db.users.insert({ email, name, role, status: 'active', pass: null, google_sub: claims.sub, avatar: avatarUrl(claims.picture), lang: lang || (/^ar/i.test(String(claims.locale || '')) ? 'ar' : null), ...(SHOP_TERMS.includes(app) ? { terms: require('./services/accounts/identity').consent('google') } : {}) });
   if (role === 'seller') {
     const seller = db.sellers.insert({
       user_id: u.id, shop_name: `${String(claims.given_name || name).slice(0, 60)}'s Shop`,
       status: 'pending', commission_pct: config.defaultCommissionPct, auto_pay: false, taobao: null
     });
     u = db.users.update(u.id, { seller_id: seller.id });
-  } else if (app !== 'libya') require('./services/identity').joined(u).catch((e) => console.error('[identity]', e.message)); // those emails are about Kinan Shop
+  } else if (app !== 'libya') require('./services/accounts/identity').joined(u).catch((e) => console.error('[identity]', e.message)); // those emails are about Kinan Shop
   return u;
 }
 

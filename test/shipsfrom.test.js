@@ -5,10 +5,10 @@ const assert = require('node:assert');
 const os = require('os'); const fs = require('fs'); const path = require('path');
 process.env.DATA_DIR = fs.mkdtempSync(path.join(os.tmpdir(), 'sf-'));
 const db = require('../src/db');
-const SF = require('../src/services/shipsFrom');
-const L = require('../src/services/landed');
+const SF = require('../src/services/shipping/shipsFrom');
+const L = require('../src/services/money/landed');
 
-const mk = () => db.listings.insert({ seller_id: require('../src/services/buyforme').systemSeller().id, status: 'active', source: 'aliexpress', fulfillment: 'direct', ae_product_id: '9', title: 'Lamp', currency: 'usd',
+const mk = () => db.listings.insert({ seller_id: require('../src/services/orders/buyforme').systemSeller().id, status: 'active', source: 'aliexpress', fulfillment: 'direct', ae_product_id: '9', title: 'Lamp', currency: 'usd',
   images: ['https://x/1.jpg'], sourcing: { gb_fee: 2, eu_fee: 2, from: 'CN' },
   skus: [
     { mp_sku_id: 'R-CN', props: 'Red / China', opts: [{ name: 'Color', value: 'Red' }, { name: 'Ships From', value: 'China' }], price: 9, cost_sale: 3, stock: 50, ae_sku_attr: 'a1' },
@@ -21,7 +21,7 @@ test('the shop shows one option per colour, without the warehouse', () => {
   const vis = SF.visibleSkus(l);
   assert.deepStrictEqual(vis.map((s) => s.props).sort(), ['Blue', 'Red']);
   assert.strictEqual(vis.find((s) => s.props === 'Red').stock, 60);
-  const v = require('../src/services/catalog').buyerListing(l.id);
+  const v = require('../src/services/catalog/catalog').buyerListing(l.id);
   assert.strictEqual(v.skus.length, 2);
   assert.ok(!(v.option_groups || []).some((g) => /ship/i.test(g.name)));
 });

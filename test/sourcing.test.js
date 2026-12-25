@@ -70,10 +70,10 @@ global.fetch = async (url, opts = {}) => {
 };
 
 const db = require('../src/db');
-const sourcing = require('../src/services/sourcing');
+const sourcing = require('../src/services/suppliers/sourcing');
 
 test('catalog builder: picks best sellers in EU/UK warehouses, fast delivery, AI-checked, into departments', async () => {
-  require('../src/services/buyforme').systemSeller();
+  require('../src/services/orders/buyforme').systemSeller();
   sourcing.savePrefs({ departments: ['pets'], warehouses: 'DE,GB', min_listed: 20, per_keyword: 5, max_days_eu: 7, max_days_gb: 10, daily: false });
   const cjQueue = sourcing.queue({ departments: ['car', 'travel'] }, { cj: true });
   assert.ok(cjQueue.some((x) => x.group === 'interior' && x.kw === 'foldable car boot organiser'));
@@ -151,7 +151,7 @@ test('CJ photo-only import requires a successful image review before making a li
   assert.equal(listing.title, P[pid].name);
   assert.deepStrictEqual(listing.images.map((image) => new URL(image).pathname), ['/D9-2.jpg', '/D9.jpg']);
   assert.equal(listing.sourcing.ebay_ok, false);
-  assert.equal(require('../src/services/autoreview').needsReview(listing), false);
+  assert.equal(require('../src/services/catalog/autoreview').needsReview(listing), false);
 });
 
 test('CJ products rejected by photo review make no freight requests and are not fetched again', async () => {

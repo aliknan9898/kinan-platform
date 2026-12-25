@@ -7,8 +7,8 @@ const os = require('os'); const fs = require('fs'); const path = require('path')
 process.env.DATA_DIR = fs.mkdtempSync(path.join(os.tmpdir(), 'deals-admin-'));
 for (const k of ['GEMINI_API_KEY', 'ANTHROPIC_API_KEY', 'OPENAI_API_KEY', 'DEALS_COUNT', 'DEALS_MAX_PCT', 'CAMPAIGNS_JSON']) delete process.env[k];
 const db = require('../src/db');
-const deals = require('../src/services/deals');
-const campaigns = require('../src/services/campaigns');
+const deals = require('../src/services/catalog/deals');
+const campaigns = require('../src/services/storefront/campaigns');
 
 db.users.insert({ id: 'u1', email: 's@x.com', role: 'seller', status: 'active' });
 db.sellers.insert({ id: 's1', user_id: 'u1', status: 'active', shop_name: 'Atlas', commission_pct: 10 });

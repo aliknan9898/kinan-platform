@@ -1,13 +1,13 @@
 // Copyright (c) 2026 Ali Almadhoun Mohammed Kinan. All rights reserved.
 // Proprietary and confidential. See LICENSE.
-/* Volumetric weight, branded repackaging and the checkout estimator (src/services/repackAndVolumetricEngine.js).
+/* Volumetric weight, branded repackaging and the checkout estimator (src/services/shipping/repackAndVolumetricEngine.js).
    Part 1 — unit tests, no database. Part 2 — real PostgreSQL (KINAN_TEST_PG=1): stock at pack and dispatch, alerts.
    Packaging sizes and prices here are illustrative test data, not SFC's real catalogue. */
 'use strict';
 const test = require('node:test');
 const assert = require('node:assert');
 const crypto = require('crypto');
-const E = require('../src/services/repackAndVolumetricEngine');
+const E = require('../src/services/shipping/repackAndVolumetricEngine');
 
 E.setLogger({ warn() {}, log() {}, error() {} });
 const CATALOG = [

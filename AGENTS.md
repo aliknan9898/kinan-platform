@@ -18,4 +18,4 @@ change. The short version:
 
 ## Mobile app (`mobile/`)
 Read `mobile/AGENTS.md` and `mobile/CLAUDE.md`. Mobile work happens on `feat/mobile-native-pwa-parity`; the open work
-queue is `reports/10_CODEX_TASKS.md`.
+queue is `docs/archive/reports/10_CODEX_TASKS.md`.

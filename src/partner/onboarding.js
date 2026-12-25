@@ -21,7 +21,7 @@ const REVEAL_DAYS = 7;
 const clean = (s, max = 120) => String(s ?? '').replace(/[\u0000-\u001f<>]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, max);
 const site = () => String(require('../config').config.publicBaseUrl || 'https://kinan.shop').replace(/\/$/, '');
 /** The partner guide (PDF) for the approval email; the email still goes out when the file cannot be read. */
-const guide = (lang) => { try { return require('../services/welcomeDocs').guides('partner', lang); } catch (e) { console.error('[partner] guide', e.message); return undefined; } };
+const guide = (lang) => { try { return require('../services/system/welcomeDocs').guides('partner', lang); } catch (e) { console.error('[partner] guide', e.message); return undefined; } };
 const mail = (o) => { try { return require('../mailer').send(o); } catch { return null; } };
 
 function validUrl(u) {

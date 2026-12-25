@@ -21,7 +21,7 @@ async function api(method, p, body, token) {
 }
 
 test('Kinan catalogue: browse without suppliers, add at own price, Kinan price as seller cost, supplier imports closed', async () => {
-  const kinan = require('../src/services/buyforme').systemSeller();
+  const kinan = require('../src/services/orders/buyforme').systemSeller();
   const src = db.listings.insert({ seller_id: kinan.id, source: 'cj', fulfillment: 'direct', status: 'active', title: 'LED Desk Lamp', cj_pid: 'P1', cj_from: 'GB', source_link: 'https://cjdropshipping.com/p1', images: ['https://img.example/1.jpg'], collections: ['home'],
     skus: [{ mp_sku_id: 'cj_V1', cj_vid: 'V1', props: 'White', price: 19.99, cost_sale: 10, stock: 40 }], sourcing: { gb_days: 5, eu_days: 8, quality: 9 } });
   const reg = await api('POST', '/api/auth/register', { role: 'seller', email: 's1@x.com', password: 'sellerpass1', shop_name: 'Lina', accept_terms: true });
@@ -38,7 +38,7 @@ test('Kinan catalogue: browse without suppliers, add at own price, Kinan price a
   const b = await api('GET', '/api/seller/kinan-catalog', null, tok);
   assert.strictEqual(b.status, 200, JSON.stringify(b.body)); assert.strictEqual(b.body.total, 1);
   const it = b.body.items[0];
-  const kp = require('../src/services/kinanCatalog').lineCost(db.listings.get(it.id), db.listings.get(it.id).skus[0]);
+  const kp = require('../src/services/catalog/kinanCatalog').lineCost(db.listings.get(it.id), db.listings.get(it.id).skus[0]);
   assert.ok(kp >= 11, 'at least cost + 10%'); assert.strictEqual(it.kinan_price, kp); assert.strictEqual(it.delivery_days, 5);
   assert.doesNotMatch(JSON.stringify(b.body), /cj|CJ|cjdropshipping|source_link|cost_sale/);
   // price must be above the Kinan price
@@ -58,7 +58,7 @@ test('Kinan catalogue: browse without suppliers, add at own price, Kinan price a
   // the copy still ships through the supplier internally
   const copy = db.listings.get(add.body.id);
   assert.strictEqual(copy.cj_pid, 'P1'); assert.strictEqual(copy.from_kinan, src.id); assert.strictEqual(copy.seller_id, sid);
-  assert.strictEqual(require('../src/services/kinanCatalog').lineCost(copy, copy.skus[0]), kp);
+  assert.strictEqual(require('../src/services/catalog/kinanCatalog').lineCost(copy, copy.skus[0]), kp);
   // price change below the Kinan price is refused
   assert.strictEqual((await api('PATCH', `/api/seller/products/${copy.id}`, { prices: { cj_V1: 9 } }, tok)).status, 400);
   assert.strictEqual((await api('PATCH', `/api/seller/products/${copy.id}`, { prices: { cj_V1: 22 } }, tok)).status, 200);
@@ -80,7 +80,7 @@ test('Kinan catalogue: browse without suppliers, add at own price, Kinan price a
   assert.equal(anotherCopy.status, 200, 'the notice does not block the second seller');
   assert.equal((await api('GET', `/api/catalog/${anotherCopy.body.id}`)).body.shop.name, 'Second Shop');
 
-  const E = require('../src/services/eligibility');
+  const E = require('../src/services/catalog/eligibility');
   const route = E.routeOf(src);
   E.writeRecord(src.id, 'GB', 'cj_V1', route, { state: 'eligible', max_days: 5, expires_at: Date.now() + 86400e3 });
   assert.equal(E.variantState(copy, copy.skus[0], 'GB').state, 'eligible');
@@ -95,8 +95,8 @@ test('Kinan catalogue: browse without suppliers, add at own price, Kinan price a
 });
 
 test('seller catalogue pages and adds never deep-copy the whole Kinan catalogue', (t) => {
-  const catalogue = require('../src/services/kinanCatalog');
-  const kinan = require('../src/services/buyforme').systemSeller();
+  const catalogue = require('../src/services/catalog/kinanCatalog');
+  const kinan = require('../src/services/orders/buyforme').systemSeller();
   const seller = { id: 'seller_memory_test', status: 'active' };
   const products = Array.from({ length: 25 }, (_, quality) => db.listings.insert({
     seller_id: kinan.id, source: 'cj', status: 'active', title: `Travel Mug ${quality}`,

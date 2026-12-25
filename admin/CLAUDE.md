@@ -5,7 +5,7 @@ no secrets, Clean Architecture, one Dio, money in minor units, SecureTokenStore 
 `EdgeInsetsDirectional`, fake HTTP in tests). Additions for `admin/`:
 
 - Source of truth: `public/admin.html` and the `/api/admin/*` routes in `src/server.js`; permission sections come from
-  `src/services/staffAccess.js` (`lib/core/sections.dart` mirrors it, `test/admin-app-sections.test.js` checks it).
+  `src/services/accounts/staffAccess.js` (`lib/core/sections.dart` mirrors it, `test/admin-app-sections.test.js` checks it).
 - Who sees what is the server's decision. The app hides tabs and sections a signed-in employee lacks, but every
   route is still checked server-side; a 403 shows "No access" (neutral grey, never green).
 - Sign-in: the owner (`OWNER_EMAIL`) with Google (`app=admin_app`, PKCE handoff to `kinanadmin://signin`); employees

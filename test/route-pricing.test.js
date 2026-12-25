@@ -9,7 +9,7 @@ process.env.DATA_DIR = fs.mkdtempSync(path.join(os.tmpdir(), 'kinan-pricing-'));
 delete process.env.DATABASE_URL;
 delete process.env.STRIPE_SECRET_KEY;
 const db = require('../src/db');
-const pricing = require('../src/services/routePricing');
+const pricing = require('../src/services/shipping/routePricing');
 
 test('calculates landed cost, overhead, UK profit reserve and rounds up', () => {
   const q = pricing.calculate({ cost: 10, shipping: 2, duty: 1, import_tax: 1, handling: 1, sales_tax_pct: 0 }, { operating_pct: 10, corporation_reserve_pct: 20 });
@@ -22,7 +22,7 @@ test('calculates landed cost, overhead, UK profit reserve and rounds up', () => 
 });
 
 test('approved price is shared by catalog, quote and checkout without duplicated duties or freight', async () => {
-  const seller = require('../src/services/buyforme').systemSeller();
+  const seller = require('../src/services/orders/buyforme').systemSeller();
   const sku = { mp_sku_id: 'pricing-sku', price: 25, cost_sale: 10, stock: 20, props: 'Standard' };
   const listing = db.listings.insert({
     seller_id: seller.id, status: 'active', title: 'Pricing fixture', source: 'aliexpress', fulfillment: 'direct',
@@ -34,13 +34,13 @@ test('approved price is shared by catalog, quote and checkout without duplicated
   assert.throws(() => pricing.save({ ...rules, route: { ...route, origin: 'GB' } }, { id: 'owner' }), /dispatch country/);
   pricing.save({ ...rules, route }, { id: 'owner' });
   assert.throws(() => pricing.save({ ...rules, route }, { id: 'owner' }), /Reload/);
-  const catalog = require('../src/services/catalog');
+  const catalog = require('../src/services/catalog/catalog');
   const product = catalog.buyerListing(listing.id, 'DE');
   assert.equal(product.skus[0].price, 19.99);
   assert.equal(catalog.browse({ country: 'DE' }).items.find((p) => p.id === listing.id).delivered_price, 19.99);
   // no approved route to the UK: Kinan's all-inclusive price for the UK (landed.js), not the German delivered price
-  { const L = require('../src/services/landed'); const l2 = db.listings.get(listing.id);
-    assert.equal(catalog.buyerListing(listing.id, 'GB').skus[0].price, require('../src/services/charm').shopPrice(l2, l2.skus[0], 'GB', L.priceFor(l2, l2.skus[0], 'GB')).price); }
+  { const L = require('../src/services/money/landed'); const l2 = db.listings.get(listing.id);
+    assert.equal(catalog.buyerListing(listing.id, 'GB').skus[0].price, require('../src/services/money/charm').shopPrice(l2, l2.skus[0], 'GB', L.priceFor(l2, l2.skus[0], 'GB')).price); }
   const items = [{ listing_id: listing.id, mp_sku_id: product.skus[0].mp_sku_id, qty: 1 }];
   const { server } = require('../src/server');
   await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve));
@@ -51,7 +51,7 @@ test('approved price is shared by catalog, quote and checkout without duplicated
     const quote = await response.json();
     assert.equal(quote.pricing_subtotal, 19.99);
     assert.equal(quote.fee, 0);
-    const order = await require('../src/services/orders').checkout({ id: 'test-buyer' }, {
+    const order = await require('../src/services/orders/orders').checkout({ id: 'test-buyer' }, {
       items, shipping_address: { name: 'Test Buyer', phone: '+4930123456', line1: 'Test street', city: 'Berlin', country_code: 'DE', postal_code: '10115' },
       expected_total: 19.99, currency: 'USD',
     });

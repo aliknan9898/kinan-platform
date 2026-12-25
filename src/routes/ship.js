@@ -8,7 +8,7 @@ const { r, ADMIN, WH } = require('../http/router');
 const { readJson, sendPdf } = require('../http/respond');
 const { throttleLight, clientIp, throttle, recordFailure } = require('../http/request');
 
-// Kinan Ship: compare delivery offers (staff preview only for now, see docs/KINAN_SHIP.md)
+// Kinan Ship: compare delivery offers (staff preview only for now, see docs/logistics/KINAN_SHIP.md)
 const shipFor = (req) => { const q = require('../ship/quotes'); let u = null; try { u = auth.authenticate(req); } catch { u = null; } return q.enabledFor(u) ? q : null; };
 const shipOn = (req) => { const q = shipFor(req); if (!q) throw httpError(404, 'Not found'); return q; };
 r('GET', '/api/admin/ship', ADMIN, async () => require('../ship/quotes').adminView());
@@ -17,15 +17,15 @@ r('POST', '/api/admin/ship/check', ADMIN, async ({ req }) => require('../ship/qu
 r('GET', '/api/ship/config', null, async ({ req }) => shipOn(req).publicConfig());
 r('GET', '/api/ship/warehouses', null, async ({ req }) => {
   shipOn(req); let u = null; try { u = auth.authenticate(req); } catch { u = null; }
-  return { warehouses: await require('../services/customerWarehouses').forShip(u) };
+  return { warehouses: await require('../services/shipping/customerWarehouses').forShip(u) };
 });
 r('POST', '/api/ship/quotes', null, async ({ req }) => {
   const q = shipOn(req); throttleLight(req); const b = await readJson(req);
   if (!b?.stored_parcel) return q.compare(b);
-  return q.compare(await require('../services/storedShip').shipmentFor(b, signedIn(req)), { stored_parcel_id: String(b.stored_parcel) });
+  return q.compare(await require('../services/shipping/storedShip').shipmentFor(b, signedIn(req)), { stored_parcel_id: String(b.stored_parcel) });
 });
 // The signed-in customer's parcels in our warehouses, to send with Kinan Ship
-r('GET', '/api/ship/parcels', null, async ({ req }) => { shipOn(req); const u = signedIn(req); return { parcels: u ? await require('../services/storedShip').forCustomer(u) : [] }; });
+r('GET', '/api/ship/parcels', null, async ({ req }) => { shipOn(req); const u = signedIn(req); return { parcels: u ? await require('../services/shipping/storedShip').forCustomer(u) : [] }; });
 // Kinan Ship bookings (src/ship/bookings.js): same gate as the quotes. The customer follows a booking with its reference and
 // the secret token from the booking link; failed lookups count towards the sign-in limit per IP.
 const shipBookings = () => require('../ship/bookings');
@@ -65,6 +65,6 @@ r('POST', '/api/admin/ship/bookings/:id/book', ADMIN, async ({ req, params, user
 r('POST', '/api/admin/ship/bookings/:id/delivered', ADMIN, async ({ params, user }) => shipBookings().delivered(params.id, user));
 r('POST', '/api/admin/ship/bookings/:id/cancel', ADMIN, async ({ req, params, user }) => { const b = await readJson(req); return shipBookings().cancel(params.id, user, b.reason, { checkedCarrier: b.checked_carrier === true }); });
 
-r('GET', '/api/warehouse/storage/:id/label', WH, async ({ params, url, res }) => sendLabel(res, require('../services/storedShip').label(params.id, Number(url.searchParams.get('n')) || 0)));
+r('GET', '/api/warehouse/storage/:id/label', WH, async ({ params, url, res }) => sendLabel(res, require('../services/shipping/storedShip').label(params.id, Number(url.searchParams.get('n')) || 0)));
 
 module.exports = { shipFor };

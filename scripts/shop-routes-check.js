@@ -15,7 +15,7 @@ const { server } = require('../src/server');
 // Throwaway data so the lazily loaded route modules really run: one product, one signed-in buyer, one order.
 const db = require('../src/db');
 const auth = require('../src/auth');
-const seller = require('../src/services/buyforme').systemSeller();
+const seller = require('../src/services/orders/buyforme').systemSeller();
 const listing = db.listings.insert({ seller_id: seller.id, status: 'active', source: 'aliexpress', fulfillment: 'direct', ae_product_id: '7', title: 'Route check cap', currency: 'usd',
   ae_from: 'CN', last_synced_at: Date.now(), sourcing: { gb_fee: 2, eu_fee: 2, from: 'CN' }, images: ['/assets/icon-192.png'],
   skus: [{ mp_sku_id: 'S1', props: 'Standard', price: 1, cost_sale: 6, stock: 50 }] });
@@ -26,7 +26,7 @@ const ROUTES = ['#/', '#/search?q=bag', '#/photo', '#/c/home', '#/x/christmas', 
 (async () => {
   await new Promise((r) => server.listen(0, '127.0.0.1', r));
   const base = `http://127.0.0.1:${server.address().port}`;
-  const view = require('../src/services/catalog').buyerListing(listing.id, 'DE');
+  const view = require('../src/services/catalog/catalog').buyerListing(listing.id, 'DE');
   const sku = view.skus[0].mp_sku_id;
   const buyer = auth.register({ email: 'route-check@kinan.test', password: 'route-check-only-1', name: 'Route Check', role: 'buyer' });
   const buyerUser = db.users.get(buyer.user ? buyer.user.id : buyer.id) || buyer.user || buyer;
@@ -35,7 +35,7 @@ const ROUTES = ['#/', '#/search?q=bag', '#/photo', '#/c/home', '#/x/christmas', 
   const items = [{ listing_id: listing.id, mp_sku_id: sku, qty: 1 }];
   const quote = await (await fetch(`${base}/api/shipping/quote`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ items, country_code: 'DE' }) })).json();
   const total = Math.round((view.skus[0].price + (quote.fee || 0) - (quote.consolidation_saving || 0)) * 100) / 100;
-  const order = await require('../src/services/orders').checkout({ id: buyerUser.id }, { items, shipping_address: addr, expected_total: total, currency: 'USD' });
+  const order = await require('../src/services/orders/orders').checkout({ id: buyerUser.id }, { items, shipping_address: addr, expected_total: total, currency: 'USD' });
   ROUTES.push(`#/p/${listing.id}`, `#/orders/${order.id}`, `#/track/${order.ref || order.id}`, `#/pay/${order.id}`);
   const browser = await chromium.launch();
   const problems = [];

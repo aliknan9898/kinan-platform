@@ -6,7 +6,7 @@ const { httpError } = require('../auth');
 const { send, readJson } = require('../http/respond');
 const { r, ADMIN, BUYER, WH, STAFF } = require('../http/router');
 const { throttleLight } = require('../http/request');
-const { shippingQuote } = require('../services/shippingQuote');
+const { shippingQuote } = require('../services/shipping/shippingQuote');
 
 require('./account');
 require('./catalog');

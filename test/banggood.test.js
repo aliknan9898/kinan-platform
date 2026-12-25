@@ -96,18 +96,18 @@ test('Banggood: import, checkout shipping, order, paid by hand, tracking', async
   const paid = await api('POST', `/api/admin/orders/${o.id}/aliexpress`, { outer_purchase_id: sub.outer_purchase_id, pay: true }, boss);
   assert.strictEqual(paid.status, 200, JSON.stringify(paid.body));
   orderState = 'Shipped';
-  await require('../src/services/orders').syncSub(o.id, sub.outer_purchase_id);
+  await require('../src/services/orders/orders').syncSub(o.id, sub.outer_purchase_id);
   sub = db.orders.get(o.id).sub_orders.find((s) => s.source === 'banggood');
   assert.strictEqual(sub.status, 'AE_SHIPPED');
   assert.strictEqual(sub.logistics[0].tracking, 'LX987654321GB', 'tracking number from getOrderHistory');
   assert.strictEqual(tokens, 1, 'token reused');
   // Banggood stopped selling it: hourly update list marks it unavailable; unknown products are ignored
-  assert.deepStrictEqual(await require('../src/services/banggood').updateTick(), { checked: 1 });
+  assert.deepStrictEqual(await require('../src/services/suppliers/banggood').updateTick(), { checked: 1 });
   assert.strictEqual(db.listings.get(l.id).status, 'unavailable');
 });
 
 test('Banggood: browse sub-categories and their products', async () => {
-  const b = require('../src/services/banggood');
+  const b = require('../src/services/suppliers/banggood');
   assert.deepStrictEqual(await b.categories(), [{ id: '100', name: 'Home › Lighting › Desk Lamps' }]);
   const r = await b.listProducts({ cat_id: '100' });
   assert.deepStrictEqual([r.page_total, r.total, r.items[0].pid, r.items[0].image], [3, 41, '1234567', 'https://img.bg/t.jpg']);
@@ -115,8 +115,8 @@ test('Banggood: browse sub-categories and their products', async () => {
 });
 
 test('Banggood brand minimum prices: refused below, products below get paused', async () => {
-  const b = require('../src/services/banggood');
-  const sys = require('../src/services/buyforme').systemSeller();
+  const b = require('../src/services/suppliers/banggood');
+  const sys = require('../src/services/orders/buyforme').systemSeller();
   const before = db.listings.find((x) => x.source === 'banggood');
   const black = before.skus.find((x) => x.props.startsWith('Black'));
   db.listings.update(before.id, { status: 'active', skus: before.skus.map((x) => (x === black ? { ...x, price: 20 } : x)) });
@@ -129,7 +129,7 @@ test('Banggood brand minimum prices: refused below, products below get paused', 
 });
 
 test('Banggood country names and status mapping', () => {
-  const b = require('../src/services/banggood');
+  const b = require('../src/services/suppliers/banggood');
   assert.strictEqual(b.countryName('GB'), 'united kingdom');
   assert.strictEqual(b.countryName('SY'), 'syrian arab republic');
   assert.strictEqual(b.countryName('CZ'), 'czech republic');
@@ -144,7 +144,7 @@ test('Banggood country names and status mapping', () => {
 });
 
 test('Banggood: a refused product keeps the reason and a retry gets a new sale_record_id', async () => {
-  const b = require('../src/services/banggood');
+  const b = require('../src/services/suppliers/banggood');
   const o = { id: 'ord_aaaabbbbccccdddd', shipping_address: { name: 'C', country_code: 'MT', city: 'Valletta', line1: 'x', phone: '1' }, payment: { provider: 'stripe', mode: 'live' } };
   const sub = { seller_id: 'sel_x1234', status: 'AE_TO_BUY' };
   const line = { listing_id: 'none', bg_pid: 'FAIL', bg_poa: '1', bg_warehouse: 'UK', qty: 1, mp_sku_id: 'm', title: 'Bad' };

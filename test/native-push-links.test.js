@@ -33,8 +33,8 @@ global.fetch = async (url, opts = {}) => {
 const db = require('../src/db');
 const auth = require('../src/auth');
 const push = require('../src/push');
-const fcm = require('../src/services/fcm');
-const appLinks = require('../src/services/appLinks');
+const fcm = require('../src/services/system/fcm');
+const appLinks = require('../src/services/system/appLinks');
 const { server } = require('../src/server');
 let base;
 test.before(async () => { await db.init(); auth.bootstrapAdmin(); await new Promise((r) => server.listen(0, r)); base = `http://127.0.0.1:${server.address().port}`; });

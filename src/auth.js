@@ -48,7 +48,7 @@ function avatarUrl(url) {
   if (u.protocol !== 'https:' || u.username || u.port || u.href.length > 2000 || !/(^|\.)(googleusercontent\.com|fbcdn\.net|fbsbx\.com)$/.test(u.hostname)) return null;
   return u.href.replace(/=s96-c$/, '=s192-c');
 }
-const publicUser = (u) => u && { id: u.id, email: u.email, name: u.name, role: u.role, ...(avatarUrl(u.avatar) ? { avatar: avatarUrl(u.avatar) } : {}), status: u.status, seller_id: u.seller_id, ...(u.kinan_id ? { kinan_id: u.kinan_id } : {}), owner: isOwner(u) || undefined, ...(u.delivery_country ? { delivery_country: u.delivery_country } : {}), ...(u.display_currency !== undefined ? { display_currency: u.display_currency } : {}), ...(u.role === 'ly_staff' ? { ly_perms: u.ly_perms || [] } : {}), ...(u.role === 'operator' ? { access: require('./services/staffAccess').grantsOf(u), access_tabs: require('./services/staffAccess').tabsOf(u) } : isOwner(u) ? { access: require('./services/staffAccess').ownerGrants() } : {}), ...(u.must_change_password ? { must_change_password: true } : {}) };
+const publicUser = (u) => u && { id: u.id, email: u.email, name: u.name, role: u.role, ...(avatarUrl(u.avatar) ? { avatar: avatarUrl(u.avatar) } : {}), status: u.status, seller_id: u.seller_id, ...(u.kinan_id ? { kinan_id: u.kinan_id } : {}), owner: isOwner(u) || undefined, ...(u.delivery_country ? { delivery_country: u.delivery_country } : {}), ...(u.display_currency !== undefined ? { display_currency: u.display_currency } : {}), ...(u.role === 'ly_staff' ? { ly_perms: u.ly_perms || [] } : {}), ...(u.role === 'operator' ? { access: require('./services/accounts/staffAccess').grantsOf(u), access_tabs: require('./services/accounts/staffAccess').tabsOf(u) } : isOwner(u) ? { access: require('./services/accounts/staffAccess').ownerGrants() } : {}), ...(u.must_change_password ? { must_change_password: true } : {}) };
 
 /**
  * Kinan's own store (`official: true`): the "Kinan" shop buyers see on product cards — the system shop that holds
@@ -56,7 +56,7 @@ const publicUser = (u) => u && { id: u.id, email: u.email, name: u.name, role: u
  * Exactly one shop is official; an earlier choice (the owner's personal shop) is cleared.
  */
 function kinanStore() {
-  const s = require('./services/buyforme').systemSeller();
+  const s = require('./services/orders/buyforme').systemSeller();
   for (const x of db.sellers.all((y) => y.official && y.id !== s.id)) db.sellers.update(x.id, { official: false });
   return s.official ? s : db.sellers.update(s.id, { official: true });
 }
@@ -73,10 +73,10 @@ function ownerSeller(user) {
   return s;
 }
 
-const identity = () => require('./services/identity'); // one Kinan ID per person (loaded late: it uses this module)
+const identity = () => require('./services/accounts/identity'); // one Kinan ID per person (loaded late: it uses this module)
 const background = (p) => { Promise.resolve(p).catch((e) => console.error('[identity]', e.message)); };
 /**
- * Undo "one sign-in for both apps" (services/identity.js) when an account's proof of ownership changes — a new password,
+ * Undo "one sign-in for both apps" (services/accounts/identity.js) when an account's proof of ownership changes — a new password,
  * or a first link to Google / Facebook / Apple — so whoever used it before cannot come back in through the other account.
  */
 function unlinkApps(userId) {
@@ -137,7 +137,7 @@ function createStaff({ email, password, name, role, mailboxes = [], ly_perms = [
   if (!validEmail(email) || typeof password !== 'string' || password.length < (['operator', 'ly_staff'].includes(role) ? 12 : 8)) throw httpError(400, 'Invalid data');
   email = email.trim().toLowerCase();
   if (db.users.find((u) => u.email === email)) throw httpError(409, 'Email is already registered');
-  return publicUser(db.users.insert({ email, name, role, status: 'active', pass: hashPassword(password), ...(role === 'operator' ? { mailboxes, access: require('./services/staffAccess').sanitize(access) } : {}), ...(role === 'ly_staff' ? { ly_perms: (Array.isArray(ly_perms) ? ly_perms : []).filter((f) => ['catalog', 'stock', 'orders', 'coverage', 'finance'].includes(f)) } : {}) }));
+  return publicUser(db.users.insert({ email, name, role, status: 'active', pass: hashPassword(password), ...(role === 'operator' ? { mailboxes, access: require('./services/accounts/staffAccess').sanitize(access) } : {}), ...(role === 'ly_staff' ? { ly_perms: (Array.isArray(ly_perms) ? ly_perms : []).filter((f) => ['catalog', 'stock', 'orders', 'coverage', 'finance'].includes(f)) } : {}) }));
 }
 
 /** Sign in. `app` (shop / seller) picks the right account when the email has both. */

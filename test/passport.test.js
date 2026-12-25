@@ -4,7 +4,7 @@
    returned as "not checked". Handwritten documents are refused. */
 const test = require('node:test');
 const assert = require('node:assert');
-const P = require('../src/services/passport');
+const P = require('../src/services/accounts/passport');
 
 const L1 = 'P<UTOERIKSSON<<ANNA<MARIA<<<<<<<<<<<<<<<<<<<'; // ICAO 9303 specimen
 const L2 = 'L898902C36UTO7408122F1204159ZE184226B<<<<<10';

@@ -7,7 +7,7 @@ const { config } = require('./config');
 const { verifyMessage } = require('./taobao/sign');
 const { parseJson } = require('./taobao/client');
 const stripe = require('./payments/stripe');
-const orders = require('./services/orders');
+const orders = require('./services/orders/orders');
 
 /** Taobao Message Service: verify on RAW body, store, ack 200 fast (<500 ms), process later. */
 function taobao(rawBody, headers) {
@@ -21,8 +21,8 @@ function taobao(rawBody, headers) {
 
 const receiver = process.env.RENDER_SERVICE_ID || null;
 const supplierHandlers = {
-  cj: (msg) => require('./services/cj').handleQueuedWebhook(msg),
-  nss: (msg) => require('./services/nss').onWebhook(msg)
+  cj: (msg) => require('./services/suppliers/cj').handleQueuedWebhook(msg),
+  nss: (msg) => require('./services/shipping/nss').onWebhook(msg)
 };
 
 async function queueSupplier(source, raw) {
@@ -95,13 +95,13 @@ async function processSupplierInbox() {
  */
 const stripeRunning = new Set();
 /** Stripe events Kinan acts on (others are acknowledged and ignored). */
-const actedOn = (type) => type === 'payment_intent.succeeded' || Object.hasOwn(require('./services/stripeEvents').HANDLERS, type || '');
+const actedOn = (type) => type === 'payment_intent.succeeded' || Object.hasOwn(require('./services/money/stripeEvents').HANDLERS, type || '');
 async function processStripeItem(item) {
   if (!item || item.processed || stripeRunning.has(item.id)) return;
   stripeRunning.add(item.id);
   try {
     const type = item.msg?.type;
-    const other = require('./services/stripeEvents').HANDLERS[type];
+    const other = require('./services/money/stripeEvents').HANDLERS[type];
     if (other) {
       if (!item.msg.object) throw new Error('Missing persisted event object; manual reconciliation required');
       await other(item.msg.object);
@@ -109,7 +109,7 @@ async function processStripeItem(item) {
       const pi = item.msg?.payment_intent;
       if (!pi) throw new Error('Missing persisted payment intent; manual reconciliation required');
       if (pi?.metadata?.ship_booking_id) await require('./ship/bookings').paid(pi); // Kinan Ship booking
-      else if (String(pi?.metadata?.order_id || '').startsWith('gc_')) await require('./services/giftcards').paid(pi);
+      else if (String(pi?.metadata?.order_id || '').startsWith('gc_')) await require('./services/money/giftcards').paid(pi);
       else await orders.stripePaid(pi);
     }
     db.inbox.update(item.id, { processed: true, processed_at: Date.now() });

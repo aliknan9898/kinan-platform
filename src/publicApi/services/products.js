@@ -107,7 +107,7 @@ const tidy = (s) => s.replace(PROMO, ' ').replace(/[ \t]+/g, ' ').replace(/ ?\n 
 /** Title and description clean-up. Sandbox: fixed rules, no AI cost. Production: KINAN's AI copywriter (English and Arabic). */
 async function clean(ctx, original) {
   if (ctx.env === 'sandbox') { const title = tidy(original.title) || original.title; return { title, description: tidy(original.description).replace(/^[\s.]+$/gm, '').trim(), keywords: title.toLowerCase().split(/\s+/).filter((x) => x.length > 2).slice(0, 8), translations: {} }; }
-  const ai = require('../../services/ai');
+  const ai = require('../../services/ai/ai');
   if (!ai.enabled()) throw fail(503, 'AI_UNAVAILABLE', 'The AI service is not connected');
   let r; try { [r] = await ai.copywrite([original]); } catch (e) { console.error('[public-api] ai', e.message); throw fail(503, 'AI_UNAVAILABLE', 'The AI service did not answer'); }
   if (!r?.title) throw fail(502, 'AI_UNAVAILABLE', 'The AI service gave no usable text');

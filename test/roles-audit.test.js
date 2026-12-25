@@ -41,7 +41,7 @@ test('setup: admin, staff of each role, two sellers with a product each, two buy
     T[`buyer_${n}`] = await login(`buy${n}@x.com`, 'buyerpass1');
     const l = db.listings.get(p.id);
     const o = (await api('POST', '/api/buyer/checkout', { items: [{ listing_id: l.id, mp_sku_id: l.skus[0].mp_sku_id, qty: 1 }], shipping_address: addr }, T[`buyer_${n}`])).body;
-    await require('../src/services/orders').markPaid(o.id, { provider: 'demo' });
+    await require('../src/services/orders/orders').markPaid(o.id, { provider: 'demo' });
     ids[`order_${n}`] = o.id;
   }
 });

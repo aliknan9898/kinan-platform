@@ -13,8 +13,8 @@ const db = require('../src/db');
 const quotes = require('../src/ship/quotes');
 const P = require('../src/ship/maltapostProvider');
 const B = require('../src/ship/bookings');
-const W = require('../src/services/warehouse');
-const S = require('../src/services/storedShip');
+const W = require('../src/services/shipping/warehouse');
+const S = require('../src/services/shipping/storedShip');
 
 const realFetch = global.fetch;
 global.fetch = async (url, opt) => {

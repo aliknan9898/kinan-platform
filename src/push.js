@@ -98,7 +98,7 @@ function toUser(userId, { title, body, url, tag, ar, data }) {
   if (!userId) return;
   if (ar && db.users.get(userId)?.lang === 'ar') ({ title, body } = { title: ar.title || title, body: ar.body ?? body });
   const msg = { title: String(title).slice(0, 80), body: String(body || '').slice(0, 200), url: url || '/', tag: tag || undefined };
-  // `data` (native apps only): where a tap opens in the app — see services/fcm.js for the keys
+  // `data` (native apps only): where a tap opens in the app — see services/system/fcm.js for the keys
   const appMsg = { ...msg, data: data || dataFromUrl(msg.url) };
   for (const s of db.push_subs.all((x) => x.user_id === userId)) {
     sendOne(s, msg).catch((e) => console.warn('[push]', e.message));
@@ -108,7 +108,7 @@ function toUser(userId, { title, body, url, tag, ar, data }) {
   const fcmDevices = devices.filter((d) => d.provider === 'fcm');
   if (expo.length) sendExpo(expo, msg).catch((e) => console.warn('[push] expo', e.message));
   if (fcmDevices.length) {
-    require('./services/fcm').send(fcmDevices, appMsg, { onGone: (d) => db.devices.remove(d.id) }).catch((e) => console.warn('[push] fcm', e.message));
+    require('./services/system/fcm').send(fcmDevices, appMsg, { onGone: (d) => db.devices.remove(d.id) }).catch((e) => console.warn('[push] fcm', e.message));
   }
 }
 
@@ -129,7 +129,7 @@ function registerDevice(user, b = {}) {
   const token = String(b.token || '').trim();
   // Expo tokens (earlier app) or FCM registration tokens (Flutter app: provider "fcm", Android and iOS)
   const provider = b.provider === 'fcm' ? 'fcm' : 'expo';
-  const valid = provider === 'fcm' ? require('./services/fcm').FCM_TOKEN.test(token) : EXPO_TOKEN.test(token);
+  const valid = provider === 'fcm' ? require('./services/system/fcm').FCM_TOKEN.test(token) : EXPO_TOKEN.test(token);
   if (!valid) throw Object.assign(new Error('Unsupported push token'), { status: 400 });
   const platform = ['ios', 'android'].includes(b.platform) ? b.platform : null;
   // One token belongs to one phone: if someone else signed in on it before, it moves to this account

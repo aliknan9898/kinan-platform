@@ -90,7 +90,7 @@ function tooFast() {
 }
 const pace = () => ({ gap_ms: Math.round(currentGap()), open, waiting: queues.hi.length + queues.lo.length, calls, last_refusal: refused || null });
 // AliExpress checks the token before it does anything, so a call refused for its token can safely be sent again with a
-// new one (orders included). services/aliexpress.js supplies the replacement.
+// new one (orders included). services/suppliers/aliexpress.js supplies the replacement.
 let tokenRefused = null;
 const onTokenRefused = (fn) => { tokenRefused = fn; };
 const isTokenError = (e) => /^IllegalAccessToken$/i.test(String(e.code || '')) || /access token is (invalid|expired)|invalid session/i.test(e.message);

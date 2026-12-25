@@ -5,7 +5,7 @@ const assert = require('node:assert');
 const os = require('os'); const fs = require('fs'); const path = require('path');
 process.env.DATA_DIR = fs.mkdtempSync(path.join(os.tmpdir(), 'ctl-'));
 const db = require('../src/db');
-const C = require('../src/services/appControl');
+const C = require('../src/services/admin/appControl');
 const { server } = require('../src/server');
 let base;
 test.before(async () => { await new Promise((r) => server.listen(0, r)); base = `http://127.0.0.1:${server.address().port}`; });
@@ -147,7 +147,7 @@ test('health telemetry is owner-only and reports the effective checkout pause', 
   assert.ok(data.memory.heap_limit_mib > 0);
   assert.deepStrictEqual(Object.keys(data).sort(), ['active_jobs', 'checked_at', 'controls', 'database', 'memory', 'uptime_seconds']);
 
-  const audit = require('../src/services/deliveryAudit');
+  const audit = require('../src/services/shipping/deliveryAudit');
   t.mock.method(audit, 'status', () => ({ per_country: true }));
   assert.strictEqual((await fetch(base + '/api/admin/delivery-audit', { method: 'POST', headers: headers(admin) })).status, 403);
   const blocked = await fetch(base + '/api/admin/delivery-audit', { method: 'POST', headers: ownerHeaders });

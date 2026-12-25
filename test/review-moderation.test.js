@@ -6,7 +6,7 @@ const assert = require('node:assert');
 const os = require('os'); const fs = require('fs'); const path = require('path');
 process.env.DATA_DIR = fs.mkdtempSync(path.join(os.tmpdir(), 'rvm-'));
 const db = require('../src/db');
-const growth = require('../src/services/growth');
+const growth = require('../src/services/storefront/growth');
 
 const PNG = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==';
 const buyer = db.users.insert({ email: 'b@x.com', role: 'buyer', name: 'Sara K' });

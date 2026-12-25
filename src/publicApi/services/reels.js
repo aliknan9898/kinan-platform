@@ -14,7 +14,7 @@ const urls = (id) => ({ player_url: `${config.publicBaseUrl}/api/v1/player/${id}
 const view = (r) => ({ reel_id: r.id, source: 'mine', product_id: r.product_id, title: r.title, template: r.template, locale: r.locale, scenes: r.scenes, duration_ms: r.scenes.reduce((a, s) => a + s.duration_ms, 0), ...urls(r.id), created_at: new Date(r.created_at).toISOString() });
 async function list(ctx, { source = 'mine', limit = 20, cursor }) {
   if (source === 'mine') { const r = await page(ctx, 'api_reels', { type: 'reels', limit, cursor }); return { data: r.rows.map(view), next_cursor: r.next_cursor }; }
-  const all = require('../../services/reels').reelable().sort((a, b) => (a.id < b.id ? 1 : -1)); const from = cursor ? all.findIndex((l) => l.id < cursor) : 0; const rows = from < 0 ? [] : all.slice(from, from + limit);
+  const all = require('../../services/storefront/reels').reelable().sort((a, b) => (a.id < b.id ? 1 : -1)); const from = cursor ? all.findIndex((l) => l.id < cursor) : 0; const rows = from < 0 ? [] : all.slice(from, from + limit);
   return {
     data: rows.map((l) => ({ reel_id: l.id, source: 'kinan', product_id: l.id, title: l.title, template: null, locale: 'en', scenes: [...(l.own_images || []), ...(l.images || [])].slice(0, 6).map((image) => ({ image, text: '', motion: 'zoom-in', duration_ms: 2500 })), duration_ms: Math.min(6, (l.own_images || []).length + (l.images || []).length) * 2500, player_url: `${config.publicBaseUrl}/p/${l.id}`, embed_html: null, created_at: l.created_at ? new Date(l.created_at).toISOString() : null })),
     next_cursor: rows.length && from + limit < all.length ? rows[rows.length - 1].id : null

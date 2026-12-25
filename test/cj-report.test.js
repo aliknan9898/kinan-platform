@@ -7,7 +7,7 @@ const os = require('node:os');
 const path = require('node:path');
 process.env.DATA_DIR = fs.mkdtempSync(path.join(os.tmpdir(), 'kinan-digest-'));
 const push = require('../src/push');
-const report = require('../src/services/importDigest');
+const report = require('../src/services/suppliers/importDigest');
 
 test('imports send one Telegram message per source after midnight in Malta', async (t) => {
   const messages = [];

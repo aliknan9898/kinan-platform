@@ -13,7 +13,7 @@ delete process.env.STRIPE_SECRET_KEY;
 const db = require('../src/db');
 
 test('prefetching a product page returns it without counting a view; opening it counts one', async () => {
-  const seller = require('../src/services/buyforme').systemSeller();
+  const seller = require('../src/services/orders/buyforme').systemSeller();
   const l = db.listings.insert({ seller_id: seller.id, status: 'active', title: 'Prefetch fixture', source: 'manual', currency: 'usd',
     skus: [{ mp_sku_id: 'pf', price: 12, stock: 5, props: 'One' }] });
   const { server } = require('../src/server');

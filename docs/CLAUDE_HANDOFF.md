@@ -28,7 +28,7 @@ Stabilize the existing marketplace before adding major features. Preserve custom
 ### P0 — data durability and payments
 1. Audit `src/db.js` write queue and collection operations for crash loss, stale reads, race conditions, and partial updates.
 2. Propose transactional PostgreSQL storage for money/orders/ledger with constraints, migrations, and a safe backfill plan; do not run migrations against production.
-3. Audit `src/webhooks.js`, Stripe service, `src/services/payouts.js`, and order transitions for signature verification, idempotency, event replay, and double transfer risk.
+3. Audit `src/webhooks.js`, Stripe service, `src/services/money/payouts.js`, and order transitions for signature verification, idempotency, event replay, and double transfer risk.
 4. Add isolated tests for duplicate webhooks, concurrent payment events, process interruption, and retry behavior.
 **Accept:** no duplicate money movement under retries; deterministic tests; migration plan reviewed separately before any production execution.
 
@@ -64,4 +64,4 @@ Stabilize the existing marketplace before adding major features. Preserve custom
 Do not claim that GitHub CI success proves production readiness, that all integrations are live, or that any performance optimization improved live `kinan.shop` before measured deployment.
 
 ## Product imports
-Engine, category shops, live admin console, settings and unverified supplier calls: `docs/IMPORT_ENGINE.md`.
+Engine, category shops, live admin console, settings and unverified supplier calls: `docs/suppliers/IMPORT_ENGINE.md`.

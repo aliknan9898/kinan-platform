@@ -23,7 +23,7 @@ global.fetch = async (url, opts = {}) => {
 };
 
 const db = require('../src/db');
-const tg = require('../src/services/telegram');
+const tg = require('../src/services/system/telegram');
 const push = require('../src/push');
 const wait = () => new Promise((r) => setTimeout(r, 1300));
 

@@ -20,7 +20,7 @@ global.fetch = async (url) => {
 
 const db = require('../src/db');
 const { config } = require('../src/config');
-const fx = require('../src/services/fx');
+const fx = require('../src/services/money/fx');
 
 test('rates refresh, cost margin and display currencies', async () => {
   await db.init();

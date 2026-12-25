@@ -182,7 +182,7 @@ async function compareInternal(body, { list = providers(), timeoutMs = TIMEOUT_M
 }
 
 /** What customers get: the same offers without Kinan's cost and profit. */
-/** `stored_parcel_id`: the parcel from our storage this quote is for (set by the server, services/storedShip.js). */
+/** `stored_parcel_id`: the parcel from our storage this quote is for (set by the server, services/shipping/storedShip.js). */
 async function compare(body, { stored_parcel_id = null, ...opts } = {}) {
   const out = await compareInternal(body, { list: bookable(), ...opts });
   const { excluded, prepaid_scheme, ...pub } = out;
@@ -210,6 +210,6 @@ function saveSettings(patch, by) {
   return adminView();
 }
 
-const publicConfig = () => ({ demo: providers().some((p) => p.demo), currency: CURRENCY, limits: LIMITS, countries: shipCountries(), destinations: destinations(), content_types: require('../services/maltapost').CONTENT_TYPES });
+const publicConfig = () => ({ demo: providers().some((p) => p.demo), currency: CURRENCY, limits: LIMITS, countries: shipCountries(), destinations: destinations(), content_types: require('../services/shipping/maltapost').CONTENT_TYPES });
 
 module.exports = { enabledFor, parseShipment, compare, compareInternal, adminView, saveSettings, publicConfig, customsExpected, shipCountries, LIMITS };

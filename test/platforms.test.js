@@ -7,10 +7,10 @@ const assert = require('node:assert');
 const os = require('os'); const fs = require('fs'); const path = require('path');
 process.env.DATA_DIR = fs.mkdtempSync(path.join(os.tmpdir(), 'pf-'));
 const db = require('../src/db');
-const P = require('../src/services/platforms');
+const P = require('../src/services/catalog/platforms');
 
 test('products by platform', () => {
-  const k = require('../src/services/buyforme').systemSeller();
+  const k = require('../src/services/orders/buyforme').systemSeller();
   const add = (x) => db.listings.insert({ seller_id: k.id, status: 'active', title: 'T', skus: [{ price: 10, cost_sale: 4, stock: 5 }], created_at: Date.now(), ...x });
   add({ source: 'cj', sourcing: { gb_days: 5 } }); add({ source: 'cj', status: 'paused' }); add({ source: 'aliexpress', ae_product_id: '1005000000000001', sourcing: { gb_days: 9 } });
   add({ source: 'cj', from_kinan: 'x', seller_id: 'sel_other' }); add({ source: 'temu' }); add({});

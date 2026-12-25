@@ -1,7 +1,7 @@
 'use strict';
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const {review,SUPPLIERS} = require('../src/services/smartImportPolicy');
+const {review,SUPPLIERS} = require('../src/services/suppliers/smartImportPolicy');
 const valid = {source:'cj',id:'1',sales:1000,shippingDays:20,margin:.30,images:['image'],title:'Product',imageReview:'pass',complianceReview:'pass'};
 test('eligible at boundaries',()=>assert.equal(review(valid).status,'eligible'));
 test('duplicate rejected',()=>assert.equal(review({...valid,duplicate:true}).status,'rejected'));

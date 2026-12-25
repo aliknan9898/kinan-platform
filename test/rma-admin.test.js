@@ -1,6 +1,6 @@
 // Copyright (c) 2026 Ali Almadhoun Mohammed Kinan. All rights reserved.
 // Proprietary and confidential. See LICENSE.
-/* RMA engine (src/services/rmaService.js) and admin ERP actions (src/services/adminErpService.js) on PostgreSQL
+/* RMA engine (src/services/orders/rmaService.js) and admin ERP actions (src/services/admin/adminErpService.js) on PostgreSQL
    (KINAN_TEST_PG=1). Shop orders, Stripe refunds, wallet, replacement orders and notifications are injected fakes:
    no network, no real money, fake test data only. */
 'use strict';
@@ -13,10 +13,10 @@ const path = require('path');
 
 process.env.DATA_DIR = fs.mkdtempSync(path.join(os.tmpdir(), 'rma-'));
 delete process.env.ERP_RMA_CARD_REFUNDS;
-const RMA = require('../src/services/rmaService');
+const RMA = require('../src/services/orders/rmaService');
 const quiet = { warn() {}, log() {}, error() {} };
 RMA.setLogger(quiet);
-require('../src/services/ledgerService').setLogger(quiet);
+require('../src/services/money/ledgerService').setLogger(quiet);
 
 test('hub routing: GB → UK hub, EU → EU hub, elsewhere none', () => {
   assert.strictEqual(RMA.hubFor('GB'), 'UK-HUB');
@@ -49,10 +49,10 @@ test('RMA engine and admin ERP actions on PostgreSQL', { skip: process.env.KINAN
   await admin.query(`CREATE SCHEMA ${schema}`);
   const pool = new Pool({ ...conn, max: 6, options: `-c search_path=${schema}` });
   const erp = require('../src/erp/pg');
-  const L = require('../src/services/ledgerService');
-  const A = require('../src/services/autoConsolidationService');
+  const L = require('../src/services/money/ledgerService');
+  const A = require('../src/services/shipping/autoConsolidationService');
   const G = require('../src/erp/consolidation');
-  const ADM = require('../src/services/adminErpService');
+  const ADM = require('../src/services/admin/adminErpService');
   const prev = process.env.ERP_ENABLED; process.env.ERP_ENABLED = '1'; erp.setPool(pool);
   const realLog = console.log; console.log = () => {};
   t.after(async () => { console.log = realLog; if (prev === undefined) delete process.env.ERP_ENABLED; else process.env.ERP_ENABLED = prev; await pool.end(); await admin.query(`DROP SCHEMA IF EXISTS ${schema} CASCADE`).catch(() => {}); await admin.end(); });

@@ -8,8 +8,8 @@ const { cached, readJson } = require('../http/respond');
 const { r, BUYER, ADMIN } = require('../http/router');
 const { throttleLight, countryOf } = require('../http/request');
 
-// ---------- KINAN Reels (services/reels.js): the feed is made from live, in-stock products; one account with the shop ----------
-const reelsSvc = () => require('../services/reels');
+// ---------- KINAN Reels (services/storefront/reels.js): the feed is made from live, in-stock products; one account with the shop ----------
+const reelsSvc = () => require('../services/storefront/reels');
 const optionalUser = (req) => { let u = null; try { u = auth.authenticate(req); } catch { u = null; } return u && u.role === 'buyer' ? u : null; };
 const guestSignals = (raw) => { if (!raw) return null; try { return JSON.parse(String(raw).slice(0, 6000)); } catch { return null; } };
 r('GET', '/api/reels/config', null, async () => cached(`reels-config|${db.version('listings')}|${db.version('sellers')}|${db.version('settings')}`, 30e3, () => reelsSvc().config()));

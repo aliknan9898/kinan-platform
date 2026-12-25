@@ -10,7 +10,7 @@ process.env.DATA_DIR = fs.mkdtempSync(path.join(require('node:os').tmpdir(), 'cu
 for (const k of ['DATABASE_URL', 'STRIPE_SECRET_KEY']) delete process.env[k];
 const db = require('../src/db');
 const auth = require('../src/auth');
-const shop = require('../src/services/shop');
+const shop = require('../src/services/storefront/shop');
 const { server } = require('../src/server');
 let base; const T = {}; const U = {};
 const read = (f) => fs.readFileSync(path.join(__dirname, '..', f), 'utf8');

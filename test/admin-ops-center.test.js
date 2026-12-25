@@ -11,9 +11,9 @@ Object.assign(process.env, { CAMPAIGNS_JSON: '[]', PUBLIC_BASE_URL: 'https://kin
 for (const k of ['TELEGRAM_BOT_TOKEN', 'TELEGRAM_CHAT_ID', 'TELEGRAM_REPORT_TIME', 'TELEGRAM_REPORT_TZ', 'TELEGRAM_REPORT_HOUR', 'CJ_API_KEY', 'STRIPE_SECRET_KEY']) delete process.env[k];
 
 const db = require('../src/db');
-const N = require('../src/services/adminNotifications');
-const T = require('../src/services/adminTasks');
-const tg = require('../src/services/telegram');
+const N = require('../src/services/admin/adminNotifications');
+const T = require('../src/services/admin/adminTasks');
+const tg = require('../src/services/system/telegram');
 const push = require('../src/push');
 const auth = require('../src/auth');
 const { server } = require('../src/server');

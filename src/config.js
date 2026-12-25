@@ -95,7 +95,7 @@ function configProblems() {
   if (config.stripeSecretKey && !config.stripePublishableKey) p.push('STRIPE_PUBLISHABLE_KEY (buyer website card payments)');
   const w = config.warehouse;
   if (!w.name || !w.mobile || !w.city || !w.detail_address) p.push('WAREHOUSE_*');
-  const sfc = require('./services/carriers/sfcRates').missingSettings();
+  const sfc = require('./services/shipping/carriers/sfcRates').missingSettings();
   if (sfc.length) p.push(`${sfc.join(' + ')} (SFC_RATES_ENABLED is on, but live SFC rates are not used)`);
   if (!config.operator.email) p.push('CONTACT_EMAIL (legal pages)');
   if (!config.mail.brevoKey || !config.mail.from) p.push('BREVO_API_KEY + MAIL_FROM (emails, password reset)');

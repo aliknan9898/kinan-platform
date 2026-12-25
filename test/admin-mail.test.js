@@ -2,7 +2,7 @@
 
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const mail = require('../src/services/adminMail');
+const mail = require('../src/services/admin/adminMail');
 
 test('Admin mail reads only KINAN recipients and sends only from verified addresses', async (t) => {
   Object.assign(process.env, {

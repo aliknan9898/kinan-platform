@@ -7,8 +7,8 @@ const assert = require('node:assert');
 const os = require('os'); const fs = require('fs'); const path = require('path');
 process.env.DATA_DIR = fs.mkdtempSync(path.join(os.tmpdir(), 'rep-'));
 const db = require('../src/db');
-const reports = require('../src/services/contentReports');
-const tasks = require('../src/services/adminTasks');
+const reports = require('../src/services/admin/contentReports');
+const tasks = require('../src/services/admin/adminTasks');
 const { reportLimit } = require('../src/http/request');
 
 const l = db.listings.insert({ seller_id: 's1', status: 'active', title: 'Lamp', skus: [] });

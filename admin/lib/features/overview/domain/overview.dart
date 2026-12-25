@@ -1,7 +1,7 @@
 // Copyright (c) 2026 Ali Almadhoun Mohammed Kinan. All rights reserved.
 // Proprietary and confidential. See LICENSE.
 
-/// `GET /api/admin/overview` (src/services/admin.js `overview()`), money in minor units of [currency].
+/// `GET /api/admin/overview` (src/services/admin/admin.js `overview()`), money in minor units of [currency].
 class Overview {
   const Overview({
     required this.currency,

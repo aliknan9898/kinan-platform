@@ -20,6 +20,6 @@ tokens JSON (e.g. a different error red), the JSON wins.
 - Logos: the PNG files already in `public/assets/` are the originals. The redesign package's `logo-*.png` files are
   JPEG data under a `.png` name (lossy copies), so they are not used.
 - The owner's e-mail address is configuration (`OWNER_EMAIL` / `ADMIN_EMAIL` on the server), never committed.
-- Staff permissions: `src/services/staffAccess.js` keeps its stored ids; each section also carries the JSON `key`.
+- Staff permissions: `src/services/accounts/staffAccess.js` keeps its stored ids; each section also carries the JSON `key`.
 - Brand name: always written in English, **Kinan** in sentences and **KINAN** as a title or wordmark, also inside
   Arabic text (owner decision, 20 Dec 2026). No Arabic spelling of the name anywhere; `test/brand-name.test.js` checks it.
