@@ -1,10 +1,12 @@
 # Copyright (c) 2026 Ali Almadhoun Mohammed Kinan. All rights reserved. Proprietary - see LICENSE.
-"""python scripts/launch-scenes/art.py [vans] [scenes]      (from the repository root; needs pillow, numpy, scipy)
+"""python scripts/launch-scenes/art.py [vans] [scenes] [sites]      (from the repository root; needs pillow, numpy, scipy)
 
 vans    The Kinan delivery van: painted in the colour of each platform, with that platform's original logo on its side.
         Writes public/assets/obj-van*.webp (at most 288 px and 15 KB) and the copies the apps carry.
 scenes  The opening scene (portrait) and the sign-in scene (wide) of every platform.
         Writes public/assets/launch-APP-{set,signin}.webp and the copies the apps carry.
+sites   The background of every platform on the main website, and its card on the main page.
+        Writes public/assets/site-APP{,-s,-card}.webp and prints the wall colours used by public/assets/about-3d.css.
 
 Sources: design/scenes/*.webp (AI-generated for Kinan, without any logo or text). The logo is always the original file."""
 import os
@@ -122,9 +124,43 @@ def scenes():
         print(app, *(os.path.getsize(f'{WEB}/launch-{app}-{p}.webp') for p in ('set', 'signin')))
 
 
+SITES = ('shop', 'seller', 'ship', 'reels')
+
+
+def sites():
+    """The two groups of objects side by side, on their own empty wall: the page continues that wall behind its text."""
+    for app in SITES:
+        im = pixels(Image.open(f'{SRC}/{app}-wide.webp').convert('RGB'))[60:860]
+        if app == 'reels':
+            im = im ** 1.75  # a deeper blue: white text stays easy to read
+        wall = nd.gaussian_filter1d(im[:, 730:790].mean(1), 9, axis=0)[:, None]  # one colour per row, from the empty middle
+        # the picture is darker at its sides than in the middle: the wall around it takes the colour of its corner
+        wall = np.clip(wall * (im[:50, :50].mean((0, 1)) / wall[:50].mean((0, 1))), 0, 1)
+        join, pad, soft = 90, 110, 60
+        left, right = im[:, :600], im[:, 925:]
+        k = np.linspace(0, 1, join)[None, :, None]
+        group = np.concatenate([left[:, :-join], left[:, -join:] * (1 - k) + right[:, :join] * k, right[:, join:]], 1)
+        w = group.shape[1]
+        edge = np.clip(np.minimum(np.arange(w), np.arange(w)[::-1]) / soft, 0, 1)[None, :, None]
+        whole = np.repeat(wall, w + 2 * pad, 1)
+        whole[:, pad:pad + w] = group * edge + wall * (1 - edge)
+        big = picture(whole)
+        big.save(f'{WEB}/site-{app}.webp', quality=80, method=6)
+        big.resize((big.width * 6 // 10, big.height * 6 // 10), Image.LANCZOS).save(f'{WEB}/site-{app}-s.webp', quality=76, method=6)
+        # the card: the first object under a higher wall, where the name is written
+        top = np.repeat(np.repeat(wall[:1], {'reels': 380, 'seller': 270}.get(app, 210), 0), 600, 1)
+        blend = np.linspace(0, 1, 120)[:, None, None]
+        card = np.concatenate([top, wall[:120] * (1 - blend) + left[:120] * blend, left[120:]], 0)
+        picture(card).resize((420, round(420 * len(card) / 600)), Image.LANCZOS).save(f'{WEB}/site-{app}-card.webp', quality=76, method=6)
+        stops = ['#%02x%02x%02x' % tuple((wall[min(799, round(799 * p / 100)), 0] * 255).round().astype(int)) for p in (0, 25, 45, 55, 60, 65, 75, 100)]
+        print(app, big.size, stops, *(os.path.getsize(f'{WEB}/site-{app}{p}.webp') for p in ('', '-s', '-card')))
+
+
 if __name__ == '__main__':
-    wanted = sys.argv[1:] or ['vans', 'scenes']
+    wanted = sys.argv[1:] or ['vans', 'scenes', 'sites']
     if 'vans' in wanted:
         vans()
     if 'scenes' in wanted:
         scenes()
+    if 'sites' in wanted:
+        sites()

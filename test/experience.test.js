@@ -100,7 +100,7 @@ test('main site: every app opens in the browser first, a download is optional', 
     assert.ok(suite, f);
     for (const app of ['shop', 'seller', 'ship', 'reels']) assert.ok(suite.includes(`class="suite-open" href="/${app}"`), `${f} ${app}`);
     assert.match(html.match(/<header[\s\S]*?<\/header>/)[0], /class="header-open" href="\/(shop|seller|ship|reels)"/, f);
-    assert.match(html, /about-site\.css">.*about-3d\.css">/, `${f}: the 3D layer comes last`);
+    assert.match(html, /about-site\.css">.*about-3d\.css\?v=\d+">/, `${f}: the 3D layer comes last`);
     assert.ok(html.includes('/assets/about-site.js') && html.includes('/assets/fonts.css'), f);
   }
   const dl = read('public/download.html');
