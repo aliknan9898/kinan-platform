@@ -126,6 +126,8 @@ test('each app has its own page in its own colours, with its download at the top
   const ship = read('public/about-ship.html');
   const shipStages = ship.match(/<ol class="stages">([\s\S]*?)<\/ol>/)[1];
   assert.deepEqual([...shipStages.matchAll(/<li>([^<]+)<\/li>/g)].map((m) => m[1]), ['تم الحجز والدفع', 'تم التسليم للناقل', 'في الطريق', 'تم التسليم']);
+  const card = ship.match(/<figure class="app-visual"[\s\S]*?<\/figure>/)[0];
+  assert.deepEqual([...card.matchAll(/<\/span>([^<]+)<\/span><\/li>/g)].map((m) => m[1]), ['تم الحجز والدفع', 'تم التسليم للناقل', 'في الطريق', 'تم التسليم'], 'the card at the top shows the same four');
   assert.doesNotMatch(ship, /£|€|\$\d/, 'no invented Ship prices');
   const admin = read('public/admin/guide.html');
   assert.match(admin, /class="level none">لا وصول</, '"No access" uses the neutral grey level');

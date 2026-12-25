@@ -17,12 +17,6 @@ svg.bi{width:20px;height:20px;flex:none}
 
 /* Header */
 .header{border-bottom-color:#ffffff14;transition:box-shadow .2s}.header.scrolled{box-shadow:0 10px 30px #0000003d}
-.nav{min-height:72px}
-.main-nav{background:#ffffff12;border:1px solid #ffffff1c;border-radius:100px;padding:4px}
-.nav .main-nav{gap:2px;flex-wrap:nowrap}
-.main-nav .nav-app{display:inline-flex;align-items:center;min-height:40px;padding:4px 18px;border-radius:100px;color:#fff;font-weight:650;transition:background-color .16s}
-.nav nav.main-nav a:hover{text-decoration:none;background:#ffffff1f}
-.nav nav.main-nav a[aria-current="page"]{background:var(--gold);color:var(--dark);text-decoration:none;font-weight:750}
 .header-open{display:inline-flex;align-items:center;gap:7px;min-height:44px;padding:5px 16px;border-radius:100px;background:var(--gold);color:var(--dark);font-weight:750;font-size:.95rem;white-space:nowrap;transition:transform .16s}
 .header-open:hover{transform:translateY(-1px)}
 .nav-actions .header-download{border-color:#ffffff4d;color:#fff}
@@ -108,10 +102,6 @@ footer{font-size:1rem}
  .hero .hero-grid{grid-template-columns:minmax(0,1fr);padding-block:34px 36px}
  .scene-card,.scene-card img{border-radius:20px}.scene-card img{aspect-ratio:16/11}
  .chip{min-height:38px;font-size:.92rem}.chip svg{width:26px;height:26px}.chip-paid{inset-inline-start:-4px}.chip-way{inset-inline-end:-4px}
-}
-@media(max-width:720px){
- .nav .main-nav{border-top:0;padding:4px;justify-content:stretch;width:100%}
- .main-nav .nav-app{flex:1;justify-content:center;padding-inline:4px}
 }
 @media(max-width:560px){
  .suite-grid{grid-template-columns:minmax(0,1fr)}
