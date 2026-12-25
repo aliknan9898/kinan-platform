@@ -149,6 +149,7 @@ async function createOrder(orderId, { force = false } = {}) {
   const o = db.orders.get(orderId);
   if (!o) throw httpError(404, 'Order not found');
   if (o.nss?.order_number) return o;
+  if (o.sfc) throw httpError(409, 'This order is reserved for the SFC warehouse. Release it on the SFC page first');
   if (!enabled()) throw httpError(503, 'NextSmartShip is not connected');
   if (!force && isTest(o)) throw httpError(409, 'This order was paid with a test payment — create it at NextSmartShip by hand if you really want to ship it');
   const lines = warehouseLines(o);
@@ -291,7 +292,7 @@ async function stockReady(o) {
 async function onPaid(orderId) {
   if (!enabled() || !prefs().auto_create) return null;
   const o = db.orders.get(orderId);
-  if (!o || isTest(o) || !warehouseLines(o).length) return null;
+  if (!o || o.sfc || isTest(o) || !warehouseLines(o).length) return null;
   try { return await createOrder(orderId); } catch (e) { console.error('[nss] create order', o.id, e.message); return null; }
 }
 

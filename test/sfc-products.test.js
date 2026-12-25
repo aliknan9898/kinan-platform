@@ -68,8 +68,8 @@ test('an order that SFC would refuse or misroute is stopped first', () => {
 
 test('order status gives tracking, review reason and fee', async () => {
   const s = (x) => sfc.orderStatus('SO1', io(`<data><ordersCode>SO1</ordersCode>${x}</data>`));
-  assert.deepEqual(await s('<ordersStatus>6</ordersStatus><underReviewStatus>0</underReviewStatus><trackingNumber>T1</trackingNumber><shippingFee>38.5</shippingFee><currencyCode>RMB</currencyCode>'),
-    { code: 'SO1', status: 'shipped', review: null, tracking: 'T1', fee: 38.5, currency: 'RMB' });
+  assert.deepEqual(await s('<referenceNo>ord_1</referenceNo><shipDate>2026-12-28</shipDate><ordersStatus>6</ordersStatus><underReviewStatus>0</underReviewStatus><trackingNumber>T1</trackingNumber><shippingFee>38.5</shippingFee><currencyCode>RMB</currencyCode>'),
+    { code: 'SO1', reference: 'ord_1', shipped_at: '2026-12-28', status: 'shipped', review: null, tracking: 'T1', fee: 38.5, currency: 'RMB' });
   assert.equal((await s('<ordersStatus>4</ordersStatus><underReviewStatus>2</underReviewStatus>')).review, 'insufficient_funds');
 });
 

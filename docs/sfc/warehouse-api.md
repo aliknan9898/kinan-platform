@@ -1,7 +1,7 @@
 # SFC warehouse API (inbound, inspection, repacking)
 
 SFC is an additional warehouse next to NextSmartShip. `src/services/carriers/sfcWarehouse.js` speaks its SOAP API
-(SFC Warehouse Fulfillment Service API, 2025-10-29). It is not connected to orders or to any page yet.
+(SFC Warehouse Fulfillment Service API, 2025-10-29). The admin page and shop orders use it through `src/services/sfcFulfil.js`.
 
 | Setting | Meaning |
 | --- | --- |
@@ -25,7 +25,17 @@ marketplace sellers send without our SKU do not belong at this warehouse.
 
 `src/services/carriers/sfcProducts.js` prepares the data: `productOf()` and `orderOf()` return `problems` that must be
 empty first, and `labels()` gives a printable label page. Orders are created as drafts unless `submit` is true.
-Still open: which products are stocked at SFC, the admin page, and sending paid orders. Until then nothing is sent.
+
+## Admin → SFC warehouse
+
+Choose products typed in by hand, complete their data, open and print the labels, then register them. After "Ship its
+orders from SFC", paid orders with only such products are reserved: nothing is bought and NextSmartShip is not used.
+Each reserved order waits until an admin sends it, because SFC then ships it and charges the account. Tracking is read
+every 30 minutes. A refund waits until SFC confirms that the parcel was stopped. Orders that also contain other items,
+ask for inspection photos, or were paid in test mode follow the usual steps, and staff get a notice.
+
+Not covered yet: announcing inbound parcels and requesting repacking from this page, replacement orders, eBay listings
+and the partner Shopify/WooCommerce orders. SFC's document does not say which currency declared values use: confirm it.
 
 A write that times out is marked `unconfirmed`: look it up at SFC first, a second call could create a duplicate.
 Every SKU must exist at SFC before an inbound notice. SKUs in notices have at most 16 characters.

@@ -7,7 +7,7 @@
  * An additional warehouse next to NextSmartShip. Its credentials are separate from the SFC shipping API (sfcRates.js).
  *
  * Contract: SFC Warehouse Fulfillment Service API, 2025-10-29, and its WSDL (document/literal, unqualified children in
- * schema order). Not verified against the live service yet, and nothing in the running shop calls this module.
+ * schema order). Not verified against the live service yet. Orders use it through services/sfcFulfil.js.
  *
  * SFC_WMS_URL has no default on purpose: the WSDL publishes a plain http:// address, which would send the credentials
  * unencrypted. Only an https:// address confirmed by SFC is accepted. Calls that change something at SFC also need
@@ -198,7 +198,8 @@ async function orderStatus(code, io) {
   const d = kidsOf(await call('getOrderByCode', [['ordersCode', id], ['detailLevel', 1]], io), 'data').find((x) => text(x, 'ordersCode') === id);
   if (!d) throw fail('SFC_WMS_NOT_FOUND', 'the order was not in the answer');
   const fee = text(d, 'shippingFee');
-  return { code: id, status: named(ORDER_STATUS, int(d, 'ordersStatus')), review: named(ORDER_REVIEW, int(d, 'underReviewStatus')) || null, tracking: text(d, 'trackingNumber'),
+  const day = [text(d, 'shipDate'), text(d, 'sendDate')].find((x) => /^20\d\d-\d\d-\d\d/.test(x || '')) || null;
+  return { code: id, reference: text(d, 'referenceNo'), shipped_at: day, status: named(ORDER_STATUS, int(d, 'ordersStatus')), review: named(ORDER_REVIEW, int(d, 'underReviewStatus')) || null, tracking: text(d, 'trackingNumber'),
     fee: fee !== null && /^\d+(\.\d+)?$/.test(fee) ? Number(fee) : null, currency: text(d, 'currencyCode') };
 }
 /** Ask SFC to stop an order. Read orderStatus() afterwards: the parcel may already have left. */
