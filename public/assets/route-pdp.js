@@ -229,8 +229,9 @@ async function loadQA(p) {
   el.querySelector('#qaf').onsubmit = async (e) => {
     e.preventDefault();
     if (!me || me.role !== 'buyer') { signin(encodeURIComponent(`/p/${p.id}`)); return; }
-    if (!await aiConsent()) return;
-    const b = el.querySelector('#qaf button'); b.disabled = true; b.textContent = KinanLang.t('Thinking…');
+    const b = el.querySelector('#qaf button');
+    if (!await aiConsent() || b.disabled) return; // a double tap sends one question
+    b.disabled = true; b.textContent = KinanLang.t('Thinking…');
     try { await api(`/api/catalog/${encodeURIComponent(p.id)}/questions`, 'POST', { question: el.querySelector('#qaf').q.value }); loadQA(p); }
     catch (err) { toast(err.message); b.disabled = false; b.textContent = KinanLang.t('Ask'); }
   };

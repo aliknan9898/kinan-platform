@@ -47,6 +47,12 @@ test('nothing is sent to AI before consent: assistant, photo search and product 
   assert.match(read('assets/route-account.js'), /\/api\/auth\/logout[^\n]*K\.forgetAiConsent\(\)/, 'the next person is asked again');
 });
 
+test('two quick taps while the question loads send one request, not two', () => {
+  assert.match(seller, /!await aiConsent\(\) \|\| go\.disabled\) return;[^\n]*\n\s*go\.disabled = true/);
+  assert.match(pdp, /!await aiConsent\(\) \|\| b\.disabled\) return;[^\n]*\n\s*b\.disabled = true/);
+  assert.match(core, /!await aiConsent\(\) \|\| Assist\.busy\) return;/);
+});
+
 test('consent is asked once, shared by simultaneous requests, kept after yes only, and forgotten at sign-out', async () => {
   const src = common.slice(common.indexOf('let aiAsking'), common.indexOf('// Brand artwork'));
   const kept = new Map(); let asked = 0; let answer = false;

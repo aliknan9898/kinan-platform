@@ -945,7 +945,7 @@ function aiBox(el, { read, apply, removePhoto, applyTranslations = true }) {
   go.onclick = async () => {
     const b = read();
     if ((b.title || '').trim().length < 3 && !(b.images || []).length) { out.innerHTML = '<div class="error">Write a title or add a photo first.</div>'; return; }
-    if (!await aiConsent()) return;
+    if (!await aiConsent() || go.disabled) return; // a double tap sends one request
     go.disabled = true; go.textContent = 'Thinking…';
     out.innerHTML = '<div class="skeleton" style="height:120px"></div><p class="muted small" style="margin:0">This takes about 10–20 seconds.</p>';
     try {
