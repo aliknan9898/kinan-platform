@@ -7,6 +7,9 @@
   if (!window.KinanLang) return;
   var country = function (m, name, code) { return KinanLang.t(name) + ' (' + code + ')'; };
   KinanLang.add({
+    'Live prices only': 'الأسعار الحيّة فقط', 'Suppliers: ask for the price, stock and shipping again at every order': 'الموردون: اسأل عن السعر والمخزون والشحن من جديد عند كل طلب',
+    'China warehouse: only a carrier’s live rate, never the prices in this form': 'مستودع الصين: سعر حيّ من شركة الشحن فقط، وليس أسعار هذا النموذج',
+    'Without an answer the order is refused instead of using a fixed amount. The China warehouse needs a carrier with live rates (SFC): without one, its items cannot be ordered.': 'إن لم يصل رد يُرفض الطلب بدل استخدام مبلغ ثابت. يحتاج مستودع الصين إلى شركة شحن بأسعار حيّة (SFC)، ومن دونها لا يمكن طلب منتجاته.',
     // Shell and words used on several screens
     'Smart Import Center': 'مركز الاستيراد الذكي', 'CJ orders & balance': 'طلبات CJ ورصيده', 'Not set up': 'غير مُعدّ', 'Not connected. Add': 'غير متصل. أضف',
     'Setup required': 'يحتاج إلى إعداد', 'Platform': 'المنصة', 'Product ID': 'معرّف المنتج', 'Product id': 'معرّف المنتج', 'Product:': 'المنتج:', 'Variant': 'النوع', 'New': 'جديد',

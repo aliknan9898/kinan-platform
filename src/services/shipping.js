@@ -39,6 +39,8 @@ const DEFAULTS = {
   default_item_kg: 0.5,
   rates: { gulf: { first: 8, extra: 3 }, levant: { first: 10, extra: 4 }, africa: { first: 11, extra: 4 }, europe: { first: 9, extra: 3.5 }, other: { first: 14, extra: 5 } },
   countries: {}, // { SA: { first, extra, days } } or { JO: { blocked: true } }; a country not listed uses its zone
+  live_only: false, // refuse instead of guessing when a supplier gives no live price (livePrices.js)
+  live_warehouse: false, // refuse the zone and country prices: only a carrier's live rate from the China warehouse
   settle_tolerance: 0.5, // differences smaller than this are ignored
   days: { gulf: '7–12', levant: '9–15', africa: '10–18', europe: '8–14', other: '12–20' }
 };
@@ -80,7 +82,7 @@ function assertShips(code) {
 
 function saveSettings(b = {}) {
   const cur = settings();
-  const next = { mode: b.mode === 'flat' ? 'flat' : 'weight', flat: money(b.flat ?? cur.flat), default_item_kg: Number(b.default_item_kg ?? cur.default_item_kg), settle_tolerance: money(b.settle_tolerance ?? cur.settle_tolerance), rates: {}, days: {}, countries: b.countries === undefined ? cur.countries : cleanCountries(b.countries) };
+  const next = { mode: b.mode === 'flat' ? 'flat' : 'weight', flat: money(b.flat ?? cur.flat), default_item_kg: Number(b.default_item_kg ?? cur.default_item_kg), settle_tolerance: money(b.settle_tolerance ?? cur.settle_tolerance), live_only: b.live_only === undefined ? cur.live_only : b.live_only === true, live_warehouse: b.live_warehouse === undefined ? cur.live_warehouse : b.live_warehouse === true, rates: {}, days: {}, countries: b.countries === undefined ? cur.countries : cleanCountries(b.countries) };
   if (!(next.flat >= 0) || !(next.default_item_kg > 0 && next.default_item_kg < 50)) throw httpError(400, 'Invalid values');
   for (const [z] of ZONES) {
     const r = (b.rates || {})[z] || cur.rates[z];
@@ -186,9 +188,10 @@ function noteSfc(r, now = Date.now()) {
 
 async function checkoutQuote(items, address) {
   const fallback = quote(items, address.country_code || address.country);
-  return require('./carriers/sfcRates').liveQuote(items, address, fallback, {
+  const quoted = await require('./carriers/sfcRates').liveQuote(items, address, fallback, {
     env: process.env, lookup: id => db.listings.get(id), cnyRate: config.cnyRate, onResult: noteSfc
   });
+  return require('./livePrices').assertWarehouse(quoted);
 }
 
 module.exports = { checkoutQuote, CATEGORIES, cleanCategory, ZONES, zoneOf, settings, saveSettings, priceFor, blocked, daysFor, assertShips, quote, settleAfterWeighing, payShippingDue };
