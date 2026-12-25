@@ -46,7 +46,7 @@ class RequestsScreen extends ConsumerWidget {
           children: [
             const SizedBox(height: AppSpacing.md),
             if (items.isEmpty)
-              KEmptyState(key: const Key('requests.empty'), title: t.noRequests)
+              KEmptyState(key: const Key('requests.empty'), art: KArt.search, title: t.noRequests)
             else
               for (final r in items)
                 Padding(

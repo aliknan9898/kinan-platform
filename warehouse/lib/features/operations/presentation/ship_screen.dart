@@ -373,7 +373,9 @@ class _ShipOrderScreenState extends ConsumerState<ShipOrderScreen> {
       key: Key('rate.$i'),
       padding: const EdgeInsetsDirectional.symmetric(horizontal: 12, vertical: 10),
       decoration: BoxDecoration(
+        color: k.surface,
         border: Border.all(color: k.line),
+        boxShadow: k.raised,
         borderRadius: BorderRadius.circular(10),
       ),
       child: Column(

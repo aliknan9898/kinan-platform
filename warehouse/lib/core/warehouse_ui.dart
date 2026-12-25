@@ -102,36 +102,44 @@ class WhButton extends StatelessWidget {
       enabled: enabled,
       child: Opacity(
         opacity: enabled ? 1 : .6,
-        child: Material(
-          color: ghost ? Colors.transparent : k.jade,
-          clipBehavior: Clip.antiAlias,
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(10),
-            side: ghost ? BorderSide(color: k.line, width: 2) : BorderSide.none,
-          ),
-          child: InkWell(
-            onTap: enabled ? onPressed : null,
-            child: ConstrainedBox(
-              constraints: const BoxConstraints(minHeight: WarehouseTheme.control),
-              child: Padding(
-                padding: const EdgeInsetsDirectional.symmetric(horizontal: 20, vertical: 12),
-                child: Row(
-                  mainAxisSize: block ? MainAxisSize.max : MainAxisSize.min,
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  spacing: 8,
-                  children: [
-                    if (busy)
-                      SizedBox.square(dimension: 18, child: CircularProgressIndicator(strokeWidth: 2, color: fg))
-                    else if (icon != null)
-                      Icon(icon, size: 22, color: fg),
-                    Flexible(
-                      child: Text(
-                        label,
-                        textAlign: TextAlign.center,
-                        style: KinanType.of(context).body(size: 16, weight: FontWeight.w700, color: fg, height: 1.25),
+        child: KKey3d(
+          edge: !enabled
+              ? null
+              : ghost
+              ? k.lineControl
+              : k.keyEdge(k.jade),
+          radius: BorderRadius.circular(10),
+          child: Material(
+            color: ghost ? k.surface : k.jade,
+            clipBehavior: Clip.antiAlias,
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(10),
+              side: ghost ? BorderSide(color: k.line, width: 2) : BorderSide.none,
+            ),
+            child: InkWell(
+              onTap: enabled ? onPressed : null,
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(minHeight: WarehouseTheme.control),
+                child: Padding(
+                  padding: const EdgeInsetsDirectional.symmetric(horizontal: 20, vertical: 12),
+                  child: Row(
+                    mainAxisSize: block ? MainAxisSize.max : MainAxisSize.min,
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    spacing: 8,
+                    children: [
+                      if (busy)
+                        SizedBox.square(dimension: 18, child: CircularProgressIndicator(strokeWidth: 2, color: fg))
+                      else if (icon != null)
+                        Icon(icon, size: 22, color: fg),
+                      Flexible(
+                        child: Text(
+                          label,
+                          textAlign: TextAlign.center,
+                          style: KinanType.of(context).body(size: 16, weight: FontWeight.w700, color: fg, height: 1.25),
+                        ),
                       ),
-                    ),
-                  ],
+                    ],
+                  ),
                 ),
               ),
             ),

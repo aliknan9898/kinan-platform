@@ -263,7 +263,7 @@ class _ShipScreenState extends ConsumerState<ShipScreen> {
           ),
           const SizedBox(height: AppSpacing.lg),
         ],
-        Text(t.sendParcel, style: type.h1),
+        KBand(title: t.sendParcel, subtitle: t.ddpShort, art: KArt.truck),
         const SizedBox(height: AppSpacing.lg),
         KPanel(
           child: Column(

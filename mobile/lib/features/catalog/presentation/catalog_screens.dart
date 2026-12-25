@@ -129,6 +129,7 @@ class _CatalogFeedViewState extends ConsumerState<CatalogFeedView> {
       else if (feed.items.isEmpty && feed.error != null)
         SliverToBoxAdapter(
           child: KEmptyState(
+            art: isOffline(feed.error) ? KArt.offline : KArt.support,
             title: t.productsLoadFailed,
             message: errorText(t, feed.error),
             action: KButton(label: t.retry, onPressed: () => ref.read(catalogFeedProvider(q).notifier).refresh()),
@@ -138,6 +139,7 @@ class _CatalogFeedViewState extends ConsumerState<CatalogFeedView> {
         SliverToBoxAdapter(
           child: KEmptyState(
             key: const Key('catalog.empty'),
+            art: KArt.search,
             title: filtered ? t.noProductsMatch : (widget.emptyTitle ?? t.noProductsMatch),
             message: filtered ? t.noProductsMatchBody : widget.emptyMessage,
             action: filtered ? null : widget.emptyAction,
@@ -440,6 +442,7 @@ class CollectionScreen extends ConsumerWidget {
         child: cfg.isLoading
             ? const LoadingView()
             : KEmptyState(
+                art: KArt.waiting,
                 title: t.collectionEnded,
                 message: t.collectionEndedBody,
                 action: KButton(
@@ -603,7 +606,7 @@ class ShopsScreen extends ConsumerWidget {
             Text(t.shopsIntro, style: type.body(size: 13, color: context.k.muted)),
             const SizedBox(height: 16),
             ...switch (shops) {
-              AsyncData(:final value) when value.isEmpty => [KEmptyState(title: t.noShops, message: t.noShopsBody)],
+              AsyncData(:final value) when value.isEmpty => [KEmptyState(art: KArt.store, title: t.noShops, message: t.noShopsBody)],
               AsyncData(:final value) => [
                 for (final s in value)
                   Padding(
@@ -822,10 +825,13 @@ class DealsScreen extends ConsumerWidget {
             SliverPadding(
               padding: const EdgeInsetsDirectional.symmetric(horizontal: AppSpacing.page),
               sliver: switch (items) {
-                AsyncData(:final value) when value.isEmpty => SliverToBoxAdapter(child: KEmptyState(title: t.noDeals)),
+                AsyncData(:final value) when value.isEmpty => SliverToBoxAdapter(
+                  child: KEmptyState(art: KArt.waiting, title: t.noDeals),
+                ),
                 AsyncData(:final value) => ProductGrid(products: value),
                 AsyncError() => SliverToBoxAdapter(
                   child: KEmptyState(
+                    art: KArt.support,
                     title: t.dealsFailed,
                     action: KButton(label: t.retry, onPressed: () => ref.invalidate(dealsProductsProvider)),
                   ),

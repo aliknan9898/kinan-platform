@@ -194,6 +194,7 @@ class _ProductsScreenState extends ConsumerState<ProductsScreen> {
             if (result.page.items.isEmpty)
               KEmptyState(
                 key: const Key('products.empty'),
+                art: KArt.addproduct,
                 title: (counts['all'] ?? 0) > 0 ? t.productsEmptyFiltered : t.productsEmpty,
                 action: KButton(label: t.addOnWeb, onPressed: () => ref.read(openSitePageProvider)('/seller#/add')),
               )

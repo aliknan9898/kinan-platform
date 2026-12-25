@@ -49,99 +49,101 @@ class ProductTile extends ConsumerWidget {
         : t.pricePlusShipping;
     final eta = product.eta;
     final shipsFrom = product.shipsFrom;
-    final card = Material(
-      color: k.surface,
-      shape: RoundedRectangleBorder(
-        borderRadius: AppRadius.lg,
-        side: BorderSide(color: k.line),
-      ),
-      clipBehavior: Clip.antiAlias,
-      child: InkWell(
-        key: Key('product.${product.id}'),
-        onTap: () => Navigator.of(context).push(CatalogRoutes.product(product.id)),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            AspectRatio(
-              aspectRatio: 1,
-              child: Stack(
-                fit: StackFit.expand,
-                children: [
-                  NetImage(product.imageUrl, label: title, decodeWidth: width ?? 200),
-                  if (product.dealPct != null) PositionedDirectional(top: 8, start: 8, child: DealBadge(product.dealPct!)),
-                  PositionedDirectional(
-                    start: 10,
-                    bottom: 10,
-                    child: PriceTag(formatMoney(show(product.tagPrice)), key: Key('price.${product.id}')),
-                  ),
-                ],
+    final card = KRaised(
+      child: Material(
+        color: k.surface,
+        shape: RoundedRectangleBorder(
+          borderRadius: AppRadius.lg,
+          side: BorderSide(color: k.line),
+        ),
+        clipBehavior: Clip.antiAlias,
+        child: InkWell(
+          key: Key('product.${product.id}'),
+          onTap: () => Navigator.of(context).push(CatalogRoutes.product(product.id)),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              AspectRatio(
+                aspectRatio: 1,
+                child: Stack(
+                  fit: StackFit.expand,
+                  children: [
+                    NetImage(product.imageUrl, label: title, decodeWidth: width ?? 200),
+                    if (product.dealPct != null) PositionedDirectional(top: 8, start: 8, child: DealBadge(product.dealPct!)),
+                    PositionedDirectional(
+                      start: 10,
+                      bottom: 10,
+                      child: PriceTag(formatMoney(show(product.tagPrice)), key: Key('price.${product.id}')),
+                    ),
+                  ],
+                ),
               ),
-            ),
-            Padding(
-              padding: const EdgeInsetsDirectional.fromSTEB(12, 10, 12, 14),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                mainAxisSize: MainAxisSize.min,
-                spacing: 4,
-                children: [
-                  Text(
-                    title,
-                    maxLines: 2,
-                    overflow: TextOverflow.ellipsis,
-                    style: type.body(size: 14, height: 1.35, color: k.ink),
-                  ),
-                  if (product.taxesIncluded) const DdpBadge(compact: true),
-                  if (product.dealPct != null && product.wasPrice != null)
-                    Text.rich(
-                      TextSpan(
-                        children: [
-                          TextSpan(
-                            text: formatMoney(show(product.wasPrice!)),
-                            style: small.copyWith(decoration: TextDecoration.lineThrough),
-                          ),
-                          const TextSpan(text: ' '),
-                          TextSpan(
-                            text: t.dealLabel,
-                            style: type.body(
-                              size: 13,
-                              weight: FontWeight.w700,
-                              color: k.dark ? KinanDarkTokens.priceSale : KinanLightTokens.priceSale,
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                  if ((product.rating ?? 0) > 0) KStars(rating: product.rating!, count: product.reviews),
-                  Text(note, style: small, key: Key('shipnote.${product.id}')),
-                  if (country != null && eta != null)
-                    Text.rich(
-                      TextSpan(
-                        children: [
-                          TextSpan(text: '🚚 ${t.cardDelivery} '),
-                          TextSpan(
-                            text: eta.$1 < eta.$2 ? '${eta.$1}–${eta.$2}' : '${eta.$2}',
-                            style: TextStyle(color: k.ink, fontWeight: FontWeight.w600),
-                          ),
-                          TextSpan(text: ' ${t.cardDays}'),
-                        ],
-                      ),
-                      style: small,
-                    ),
-                  if (shipsFrom != null && (euWarehouses.contains(shipsFrom) || shipsFrom == 'GB'))
+              Padding(
+                padding: const EdgeInsetsDirectional.fromSTEB(12, 10, 12, 14),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  mainAxisSize: MainAxisSize.min,
+                  spacing: 4,
+                  children: [
                     Text(
-                      shipsFrom == 'GB' ? t.shipsFromUk : t.shipsFromEurope,
-                      style: type.body(
-                        size: 13,
-                        weight: FontWeight.w600,
-                        color: k.dark ? const Color(0xFF5FD3A3) : const Color(0xFF0F6B47),
-                      ),
+                      title,
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: type.body(size: 14, height: 1.35, color: k.ink),
                     ),
-                  if (product.shop != null) _CardShop(shop: product.shop!),
-                ],
+                    if (product.taxesIncluded) const DdpBadge(compact: true),
+                    if (product.dealPct != null && product.wasPrice != null)
+                      Text.rich(
+                        TextSpan(
+                          children: [
+                            TextSpan(
+                              text: formatMoney(show(product.wasPrice!)),
+                              style: small.copyWith(decoration: TextDecoration.lineThrough),
+                            ),
+                            const TextSpan(text: ' '),
+                            TextSpan(
+                              text: t.dealLabel,
+                              style: type.body(
+                                size: 13,
+                                weight: FontWeight.w700,
+                                color: k.dark ? KinanDarkTokens.priceSale : KinanLightTokens.priceSale,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    if ((product.rating ?? 0) > 0) KStars(rating: product.rating!, count: product.reviews),
+                    Text(note, style: small, key: Key('shipnote.${product.id}')),
+                    if (country != null && eta != null)
+                      Text.rich(
+                        TextSpan(
+                          children: [
+                            TextSpan(text: '🚚 ${t.cardDelivery} '),
+                            TextSpan(
+                              text: eta.$1 < eta.$2 ? '${eta.$1}–${eta.$2}' : '${eta.$2}',
+                              style: TextStyle(color: k.ink, fontWeight: FontWeight.w600),
+                            ),
+                            TextSpan(text: ' ${t.cardDays}'),
+                          ],
+                        ),
+                        style: small,
+                      ),
+                    if (shipsFrom != null && (euWarehouses.contains(shipsFrom) || shipsFrom == 'GB'))
+                      Text(
+                        shipsFrom == 'GB' ? t.shipsFromUk : t.shipsFromEurope,
+                        style: type.body(
+                          size: 13,
+                          weight: FontWeight.w600,
+                          color: k.dark ? const Color(0xFF5FD3A3) : const Color(0xFF0F6B47),
+                        ),
+                      ),
+                    if (product.shop != null) _CardShop(shop: product.shop!),
+                  ],
+                ),
               ),
-            ),
-          ],
+            ],
+          ),
         ),
       ),
     );

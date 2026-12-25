@@ -6,8 +6,11 @@ import 'package:material_ui/material_ui.dart';
 
 import '../theme/app_colors.dart';
 import '../theme/app_theme.dart';
+import 'kinan_3d.dart';
 import 'kinan_icons.dart';
 import 'widgets.dart' show imageUrlFor;
+
+export 'kinan_3d.dart';
 
 /// Native counterparts of the website's CSS components (`public/assets/kinan.css`, `public/shop.html` <style>).
 /// Each widget names the class it reproduces; sizes, radii and colours are the CSS values.
@@ -149,17 +152,20 @@ enum KButtonVariant {
   /// `.btn`: jade background, jade-ink text.
   primary,
 
-  /// `.btn.ghost`: transparent, ink text, line border.
+  /// `.btn.ghost`: surface, ink text, line border.
   ghost,
 
   /// `.btn.quiet`: chip background, ink text.
   quiet,
 
-  /// `.btn.danger`: transparent, bad text, bad-tinted border.
+  /// `.btn.danger`: surface, bad text, bad-tinted border.
   danger,
 
   /// `.btn.gbtn` (Continue with Google): white, #1f1f1f text, #dadce0 border — also in dark mode, as on the website.
   google,
+
+  /// `.btn.gold`: the one most important action on a brand band.
+  gold,
 }
 
 /// `.btn` and its modifiers: 600 14px body font, padding 10×16, min-height [KinanTouch.min] (48dp; `.sm`: 6×12, 13px).
@@ -196,10 +202,11 @@ class KButton extends StatelessWidget {
     final enabled = onPressed != null && !busy;
     final (Color bg, Color fg, Color? border) = switch (variant) {
       KButtonVariant.primary => (k.jade, k.jadeInk, null),
-      KButtonVariant.ghost => (Colors.transparent, k.ink, k.line),
+      KButtonVariant.ghost => (k.surface, k.ink, k.line),
       KButtonVariant.quiet => (k.chip, k.ink, null),
-      KButtonVariant.danger => (Colors.transparent, k.bad, Color.lerp(k.line, k.bad, .4)),
+      KButtonVariant.danger => (k.surface, k.bad, Color.lerp(k.line, k.bad, .4)),
       KButtonVariant.google => (Colors.white, const Color(0xFF1F1F1F), const Color(0xFFDADCE0)),
+      KButtonVariant.gold => (k.marigold, k.marigoldInk, null),
     };
     final style = t.body(size: small ? 13 : 14, weight: FontWeight.w600, color: fg, height: 1.2);
     final content = Row(
@@ -226,11 +233,25 @@ class KButton extends StatelessWidget {
         ),
       ],
     );
-    final button = Opacity(
+    final press = enabled
+        ? () {
+            if (haptic) HapticFeedback.lightImpact();
+            onPressed!();
+          }
+        : null;
+    final face = Opacity(
       // `.btn:disabled { opacity: .5 }`
       opacity: enabled || busy ? 1 : .5,
-      child: _Key3d(
-        edge: variant == KButtonVariant.primary && enabled ? k.keyEdge(bg) : null,
+      child: KKey3d(
+        // Main keys stand on their own darker edge, the others on the line colour.
+        edge: !enabled
+            ? null
+            : switch (variant) {
+                KButtonVariant.primary || KButtonVariant.gold => k.keyEdge(bg),
+                KButtonVariant.quiet => Color.lerp(bg, k.ink, .16),
+                _ => border,
+              },
+        depth: variant == KButtonVariant.primary || variant == KButtonVariant.gold ? 3 : 2,
         child: Material(
           color: bg,
           shape: RoundedRectangleBorder(
@@ -239,12 +260,7 @@ class KButton extends StatelessWidget {
           ),
           clipBehavior: Clip.antiAlias,
           child: InkWell(
-            onTap: enabled
-                ? () {
-                    if (haptic) HapticFeedback.lightImpact();
-                    onPressed!();
-                  }
-                : null,
+            onTap: press,
             child: ConstrainedBox(
               constraints: BoxConstraints(minHeight: small ? AppSpacing.buttonHeightSmall : AppSpacing.buttonHeight),
               child: Padding(
@@ -258,6 +274,7 @@ class KButton extends StatelessWidget {
         ),
       ),
     );
+    final button = small ? _TapRoom(onTap: press, child: face) : face;
     return Semantics(
       button: true,
       enabled: enabled,
@@ -266,23 +283,23 @@ class KButton extends StatelessWidget {
   }
 }
 
-/// The solid edge under a main button (Kinan 3D design). Painted outside the button, so sizes stay the same.
-class _Key3d extends StatelessWidget {
-  const _Key3d({required this.edge, required this.child});
-  final Color? edge;
+/// A control that looks smaller than a finger (`.btn.sm`, `.chip`) still takes a [AppSpacing.tapTarget] high tap: the
+/// space around it presses the same control.
+class _TapRoom extends StatelessWidget {
+  const _TapRoom({required this.onTap, required this.child});
+  final VoidCallback? onTap;
   final Widget child;
 
   @override
-  Widget build(BuildContext context) {
-    final e = edge;
-    return DecoratedBox(
-      decoration: BoxDecoration(
-        borderRadius: AppRadius.md,
-        boxShadow: e == null ? null : [BoxShadow(color: e, offset: const Offset(0, 3))],
-      ),
-      child: child,
-    );
-  }
+  Widget build(BuildContext context) => GestureDetector(
+    behavior: HitTestBehavior.opaque,
+    excludeFromSemantics: true,
+    onTap: onTap,
+    child: ConstrainedBox(
+      constraints: const BoxConstraints(minHeight: AppSpacing.tapTarget),
+      child: Align(widthFactor: 1, heightFactor: 1, child: child),
+    ),
+  );
 }
 
 /// `.iconbtn`: 42×42 circle, ink icon 22, chip hover; optional marigold badge.
@@ -462,21 +479,30 @@ class KChip extends StatelessWidget {
     return Semantics(
       selected: selected,
       button: true,
-      child: Material(
-        color: selected ? k.jade : k.surface,
-        shape: RoundedRectangleBorder(
-          borderRadius: AppRadius.pill,
-          side: BorderSide(color: selected ? k.jadeText : k.line),
-        ),
-        clipBehavior: Clip.antiAlias,
-        child: InkWell(
-          onTap: onTap,
-          child: Padding(
-            padding: const EdgeInsetsDirectional.symmetric(horizontal: 14, vertical: 7),
-            child: Text(
-              label,
-              style: KinanType.of(context)
-                  .body(size: 14, weight: selected ? FontWeight.w600 : FontWeight.w400, color: selected ? k.jadeInk : k.ink, height: 1.3),
+      child: _TapRoom(
+        onTap: onTap,
+        child: KKey3d(
+          edge: selected ? k.keyEdge(k.jade) : k.line,
+          radius: AppRadius.pill,
+          depth: 2,
+          child: Material(
+            color: selected ? k.jade : k.surface,
+            shape: RoundedRectangleBorder(
+              borderRadius: AppRadius.pill,
+              side: BorderSide(color: selected ? k.jadeText : k.line),
+            ),
+            clipBehavior: Clip.antiAlias,
+            child: InkWell(
+              onTap: onTap,
+              child: Padding(
+                padding: const EdgeInsetsDirectional.symmetric(horizontal: 14, vertical: 7),
+                child: Text(
+                  label,
+                  style: KinanType.of(
+                    context,
+                  ).body(size: 14, weight: selected ? FontWeight.w600 : FontWeight.w400, color: selected ? k.jadeInk : k.ink, height: 1.3),
+                ),
+              ),
             ),
           ),
         ),
@@ -489,11 +515,14 @@ class KChip extends StatelessWidget {
 
 /// `.empty`: centred, padding 48×16, gap 10, h3 in ink, text muted, optional button.
 class KEmptyState extends StatelessWidget {
-  const KEmptyState({super.key, required this.title, this.message, this.action, this.icon});
+  const KEmptyState({super.key, required this.title, this.message, this.action, this.icon, this.art});
   final String title;
   final String? message;
   final Widget? action;
   final KinanIcon? icon;
+
+  /// The 3D object of this state (takes the icon's place).
+  final KArt? art;
 
   @override
   Widget build(BuildContext context) {
@@ -505,7 +534,13 @@ class KEmptyState extends StatelessWidget {
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.center,
         children: [
-          if (icon != null) ...[KIcon(icon!, size: 40, color: k.muted.withValues(alpha: .7)), const SizedBox(height: 10)],
+          if (art != null) ...[
+            KObject(art!),
+            const SizedBox(height: 14),
+          ] else if (icon != null) ...[
+            KIcon(icon!, size: 40, color: k.muted.withValues(alpha: .7)),
+            const SizedBox(height: 10),
+          ],
           Text(title, textAlign: TextAlign.center, style: t.h3),
           if (message != null) ...[
             const SizedBox(height: 10),
@@ -659,7 +694,7 @@ class KSegmented<T> extends StatelessWidget {
                   child: AnimatedContainer(
                     duration: const Duration(milliseconds: 150),
                     padding: const EdgeInsetsDirectional.all(8),
-                    constraints: const BoxConstraints(minHeight: 40),
+                    constraints: const BoxConstraints(minHeight: AppSpacing.tapTarget),
                     alignment: Alignment.center,
                     decoration: BoxDecoration(
                       color: values[i] == selected ? k.surface : Colors.transparent,

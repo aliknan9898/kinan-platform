@@ -434,9 +434,13 @@ class _FeedScreenState extends ConsumerState<FeedScreen> with WidgetsBindingObse
             mainAxisSize: MainAxisSize.min,
             spacing: 14,
             children: [
-              ClipRRect(
-                borderRadius: BorderRadius.circular(18),
-                child: ColoredBox(color: Colors.white, child: Image.asset('assets/images/logo-reels.png', width: 72, height: 72)),
+              KObject(
+                failed
+                    ? KArt.offline
+                    : searching
+                    ? KArt.search
+                    : KArt.waiting,
+                size: 132,
               ),
               StageText(head, heading: true),
               if (body.isNotEmpty) StageText(body),

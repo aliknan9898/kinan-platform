@@ -172,6 +172,7 @@ class _OrdersListState extends ConsumerState<_OrdersList> {
                   if (orders.isEmpty)
                     KEmptyState(
                       key: const Key('orders.empty'),
+                      art: KArt.parcel,
                       title: t.ordEmptyTitle,
                       message: t.ordEmptyBody,
                       action: KButton(label: t.ordStartShopping, onPressed: () => ref.read(shellTabProvider.notifier).show(ShellTab.shop)),

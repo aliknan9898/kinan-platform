@@ -35,14 +35,15 @@ class OpeningSoonScreen extends ConsumerWidget {
         child: ListView(
           padding: const EdgeInsetsDirectional.all(AppSpacing.page),
           children: [
-            const SizedBox(height: AppSpacing.lg),
-            Center(child: Image.asset('assets/images/logo-ship.png', width: 120, height: 120)),
-            const SizedBox(height: AppSpacing.lg),
-            Center(child: KPill(t.openingSoon)),
-            const SizedBox(height: AppSpacing.md),
-            Text(t.soonTitle, style: type.h1, textAlign: TextAlign.center),
-            const SizedBox(height: AppSpacing.md),
-            Text(t.soonBody, style: type.body(), textAlign: TextAlign.center),
+            KBand(
+              title: t.soonTitle,
+              subtitle: t.soonBody,
+              art: KArt.truck,
+              children: [
+                const SizedBox(height: AppSpacing.md),
+                KPill(t.openingSoon),
+              ],
+            ),
             const SizedBox(height: AppSpacing.xl),
             if (account == null) ...[
               Text(

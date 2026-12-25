@@ -96,7 +96,11 @@ class _CampaignBand extends StatelessWidget {
     final band = Container(
       margin: const EdgeInsetsDirectional.only(top: 10, bottom: 16),
       padding: const EdgeInsetsDirectional.symmetric(horizontal: 18, vertical: 16),
-      decoration: const BoxDecoration(color: Color(0xFF111111), borderRadius: BorderRadius.all(Radius.circular(16))),
+      decoration: const BoxDecoration(
+        borderRadius: BorderRadius.all(Radius.circular(24)),
+        gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xFF262626), Color(0xFF111111)]),
+        boxShadow: [BoxShadow(color: Color(0xFF000000), offset: Offset(0, 4))],
+      ),
       child: Wrap(
         alignment: WrapAlignment.spaceBetween,
         crossAxisAlignment: WrapCrossAlignment.center,
@@ -129,7 +133,11 @@ class _CampaignBand extends StatelessWidget {
           if (campaign.live)
             Container(
               padding: const EdgeInsetsDirectional.symmetric(horizontal: 18, vertical: 10),
-              decoration: const BoxDecoration(color: Color(0xFFF6C453), borderRadius: AppRadius.pill),
+              decoration: const BoxDecoration(
+                color: Color(0xFFF6C453),
+                borderRadius: AppRadius.pill,
+                boxShadow: [BoxShadow(color: Color(0xFF98793A), offset: Offset(0, 3))],
+              ),
               child: Text(
                 t.shopTheSale,
                 style: type.body(weight: FontWeight.w700, color: const Color(0xFF111111), height: 1.2),
@@ -230,40 +238,42 @@ class _Departments extends StatelessWidget {
               for (final d in departments)
                 SizedBox(
                   width: w,
-                  child: Material(
-                    color: k.surface,
-                    shape: RoundedRectangleBorder(
-                      borderRadius: AppRadius.lg,
-                      side: BorderSide(color: k.line),
-                    ),
-                    clipBehavior: Clip.antiAlias,
-                    child: InkWell(
-                      key: Key('dept.${d.id}'),
-                      onTap: () => Navigator.of(context).push(CatalogRoutes.collection(d.id)),
-                      child: Padding(
-                        padding: const EdgeInsetsDirectional.fromSTEB(4, 10, 4, 8),
-                        child: Column(
-                          spacing: 5,
-                          children: [
-                            ClipOval(
-                              child: SizedBox.square(
-                                dimension: 48,
-                                child: d.image != null
-                                    ? NetImage(d.image, decodeWidth: 48)
-                                    : ColoredBox(
-                                        color: k.chip,
-                                        child: Center(child: Text(d.emoji ?? '', style: const TextStyle(fontSize: 26))),
-                                      ),
+                  child: KRaised(
+                    child: Material(
+                      color: k.surface,
+                      shape: RoundedRectangleBorder(
+                        borderRadius: AppRadius.lg,
+                        side: BorderSide(color: k.line),
+                      ),
+                      clipBehavior: Clip.antiAlias,
+                      child: InkWell(
+                        key: Key('dept.${d.id}'),
+                        onTap: () => Navigator.of(context).push(CatalogRoutes.collection(d.id)),
+                        child: Padding(
+                          padding: const EdgeInsetsDirectional.fromSTEB(4, 10, 4, 8),
+                          child: Column(
+                            spacing: 5,
+                            children: [
+                              ClipOval(
+                                child: SizedBox.square(
+                                  dimension: 48,
+                                  child: d.image != null
+                                      ? NetImage(d.image, decodeWidth: 48)
+                                      : ColoredBox(
+                                          color: k.chip,
+                                          child: Center(child: Text(d.emoji ?? '', style: const TextStyle(fontSize: 26))),
+                                        ),
+                                ),
                               ),
-                            ),
-                            Text(
-                              d.nameFor(lang),
-                              textAlign: TextAlign.center,
-                              maxLines: 3,
-                              style: type.body(size: 11.5, weight: FontWeight.w600, height: 1.2),
-                            ),
-                            Text('${d.count}', style: type.body(size: 11, color: k.muted, height: 1.2)),
-                          ],
+                              Text(
+                                d.nameFor(lang),
+                                textAlign: TextAlign.center,
+                                maxLines: 3,
+                                style: type.body(size: 11.5, weight: FontWeight.w600, height: 1.2),
+                              ),
+                              Text('${d.count}', style: type.body(size: 11, color: k.muted, height: 1.2)),
+                            ],
+                          ),
                         ),
                       ),
                     ),

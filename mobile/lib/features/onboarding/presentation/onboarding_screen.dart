@@ -7,7 +7,6 @@ import 'package:material_ui/material_ui.dart';
 import '../../../core/preferences/app_preferences.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_theme.dart';
-import '../../../core/ui/kinan_icons.dart';
 import '../../../core/ui/kinan_ui.dart';
 import '../../../core/ui/widgets.dart';
 import '../../../l10n/app_localizations.dart';
@@ -44,9 +43,9 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
     final t = AppLocalizations.of(context);
     final k = context.k;
     final slides = [
-      (icon: KinanIcon.check, title: t.onboardingDdpTitle, body: t.onboardingDdpBody, ddp: true),
-      (icon: KinanIcon.cart, title: t.onboardingCartTitle, body: t.onboardingCartBody, ddp: false),
-      (icon: KinanIcon.truck, title: t.onboardingTrackTitle, body: t.onboardingTrackBody, ddp: false),
+      (art: KArt.paid, title: t.onboardingDdpTitle, body: t.onboardingDdpBody, ddp: true),
+      (art: KArt.cart, title: t.onboardingCartTitle, body: t.onboardingCartBody, ddp: false),
+      (art: KArt.truck, title: t.onboardingTrackTitle, body: t.onboardingTrackBody, ddp: false),
     ];
     final last = _index == slides.length - 1;
     final type = KinanType.of(context);
@@ -86,13 +85,7 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
                         child: Column(
                           mainAxisAlignment: MainAxisAlignment.center,
                           children: [
-                            Container(
-                              width: 112,
-                              height: 112,
-                              decoration: BoxDecoration(color: k.jadeSoft, shape: BoxShape.circle),
-                              alignment: Alignment.center,
-                              child: KIcon(s.icon, size: 48, color: k.jadeText),
-                            ),
+                            KObject(s.art, size: 140),
                             const SizedBox(height: 28),
                             Text(
                               s.title,

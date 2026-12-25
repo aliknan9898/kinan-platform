@@ -5,6 +5,7 @@ import 'dart:async';
 import 'dart:ui' as ui;
 
 import 'package:kinan_core/core/theme/app_theme.dart';
+import 'package:kinan_core/core/ui/kinan_ui.dart';
 import 'package:kinan_core/core/ui/widgets.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -589,22 +590,26 @@ class _ReelViewState extends State<ReelView> with TickerProviderStateMixin {
                 ),
               ),
               Expanded(
-                child: Material(
-                  color: const Color(0xC70369A1),
-                  clipBehavior: Clip.antiAlias,
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(14),
-                    side: const BorderSide(color: Color(0x47FFFFFF)),
-                  ),
-                  child: InkWell(
-                    key: Key('reel.buy.${p.id}'),
-                    onTap: widget.actions.onBuy,
-                    child: Container(
-                      constraints: const BoxConstraints(minHeight: 48),
-                      alignment: Alignment.center,
-                      child: Text(
-                        t.buy,
-                        style: type.body(size: 16, weight: FontWeight.w700, color: Colors.white, height: 1.2),
+                child: KKey3d(
+                  edge: const Color(0xFF02466B),
+                  radius: BorderRadius.circular(14),
+                  child: Material(
+                    color: const Color(0xC70369A1),
+                    clipBehavior: Clip.antiAlias,
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(14),
+                      side: const BorderSide(color: Color(0x47FFFFFF)),
+                    ),
+                    child: InkWell(
+                      key: Key('reel.buy.${p.id}'),
+                      onTap: widget.actions.onBuy,
+                      child: Container(
+                        constraints: const BoxConstraints(minHeight: 48),
+                        alignment: Alignment.center,
+                        child: Text(
+                          t.buy,
+                          style: type.body(size: 16, weight: FontWeight.w700, color: Colors.white, height: 1.2),
+                        ),
                       ),
                     ),
                   ),

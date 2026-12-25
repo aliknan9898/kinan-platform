@@ -135,7 +135,7 @@ class _Notifications extends ConsumerWidget {
           ),
           const SizedBox(height: AppSpacing.sm),
           if (page.items.isEmpty)
-            KEmptyState(key: const Key('notifications.empty'), title: t.noNotifications)
+            KEmptyState(key: const Key('notifications.empty'), art: KArt.bell, title: t.noNotifications)
           else
             for (final n in page.items)
               Padding(
@@ -197,7 +197,7 @@ class _Exceptions extends ConsumerWidget {
         children: [
           const SizedBox(height: AppSpacing.sm),
           if (items.isEmpty)
-            KEmptyState(key: const Key('exceptions.empty'), title: t.noExceptions, message: t.noExceptionsBody)
+            KEmptyState(key: const Key('exceptions.empty'), art: KArt.security, title: t.noExceptions, message: t.noExceptionsBody)
           else ...[
             Text(t.exceptionsSummary(items.length, items.where((x) => x.urgent).length), style: type.body(color: k.muted)),
             const SizedBox(height: AppSpacing.sm),
@@ -295,7 +295,7 @@ class _Tasks extends ConsumerWidget {
             ),
           const SizedBox(height: AppSpacing.sm),
           if (items.isEmpty)
-            KEmptyState(key: const Key('tasks.empty'), title: t.noTasks, message: t.noTasksBody)
+            KEmptyState(key: const Key('tasks.empty'), art: KArt.booked, title: t.noTasks, message: t.noTasksBody)
           else
             for (final task in items)
               Padding(

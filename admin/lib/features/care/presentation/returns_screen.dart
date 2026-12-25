@@ -43,7 +43,7 @@ class ReturnsScreen extends ConsumerWidget {
             const WebsiteActionNote(adminTab: 'returns'),
             const SizedBox(height: AppSpacing.md),
             if (items.isEmpty)
-              KEmptyState(key: const Key('returns.empty'), title: t.noReturns)
+              KEmptyState(key: const Key('returns.empty'), art: KArt.parcel, title: t.noReturns)
             else
               for (final r in items)
                 Padding(

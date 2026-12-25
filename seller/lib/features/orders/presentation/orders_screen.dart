@@ -102,6 +102,7 @@ class _SellerOrdersScreenState extends ConsumerState<SellerOrdersScreen> {
             if (active.isEmpty)
               KEmptyState(
                 key: const Key('orders.empty'),
+                art: KArt.neworder,
                 title: cancelled.isEmpty ? t.ordersEmpty : t.noOpenOrders,
                 message: t.ordersEmptyBody,
               )

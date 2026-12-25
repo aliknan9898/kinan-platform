@@ -145,36 +145,40 @@ class _ProfileCard extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final t = AppLocalizations.of(context);
     final type = KinanType.of(context);
-    return KPanel(
-      child: Row(
-        spacing: 12,
-        children: [
-          KAvatar(key: const Key('account.avatar'), name: user.name.isEmpty ? user.email : user.name, url: user.avatar, size: 56),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  user.name.isEmpty ? t.acKinanCustomer : user.name,
-                  key: const Key('account.name'),
-                  style: type.body(weight: FontWeight.w700),
-                ),
-                Text(
-                  user.email,
-                  textDirection: TextDirection.ltr,
-                  style: type.body(size: 14, color: context.k.muted),
-                ),
-              ],
+    return KBand(
+      art: KArt.parcel,
+      children: [
+        Row(
+          spacing: 12,
+          children: [
+            KAvatar(key: const Key('account.avatar'), name: user.name.isEmpty ? user.email : user.name, url: user.avatar, size: 56),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    user.name.isEmpty ? t.acKinanCustomer : user.name,
+                    key: const Key('account.name'),
+                    style: type.display(size: 20, color: KBand.onBand),
+                  ),
+                  Text(
+                    user.email,
+                    textDirection: TextDirection.ltr,
+                    style: type.body(size: 14, color: KBand.onBandSoft),
+                  ),
+                ],
+              ),
             ),
-          ),
-          KButton(
-            key: const Key('account.orders'),
-            label: t.acYourOrders,
-            variant: KButtonVariant.ghost,
-            onPressed: () => ref.read(shellTabProvider.notifier).show(ShellTab.orders),
-          ),
-        ],
-      ),
+          ],
+        ),
+        const SizedBox(height: 14),
+        KButton(
+          key: const Key('account.orders'),
+          label: t.acYourOrders,
+          variant: KButtonVariant.gold,
+          onPressed: () => ref.read(shellTabProvider.notifier).show(ShellTab.orders),
+        ),
+      ],
     );
   }
 }

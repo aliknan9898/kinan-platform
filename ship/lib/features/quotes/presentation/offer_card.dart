@@ -44,6 +44,7 @@ class OfferCard extends ConsumerWidget {
       decoration: BoxDecoration(
         color: k.surface,
         borderRadius: AppRadius.lg,
+        boxShadow: k.raised,
         border: Border.all(color: chosen ? k.jadeText : k.line, width: chosen ? 2 : 1),
       ),
       child: Column(

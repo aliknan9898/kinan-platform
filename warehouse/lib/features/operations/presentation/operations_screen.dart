@@ -10,6 +10,7 @@ import 'package:kinan_core/core/ui/widgets.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../core/warehouse_format.dart';
+import '../../../core/warehouse_theme.dart';
 import '../../../core/warehouse_ui.dart';
 import '../../../l10n/warehouse_localizations.dart';
 import '../domain/warehouse_models.dart';
@@ -78,33 +79,46 @@ class _OperationsScreenState extends ConsumerState<OperationsScreen> with Widget
     final data = o.data;
     final name = widget.user.name.isEmpty ? widget.user.email : widget.user.name;
     final failed = o.failure != null;
-    final muted = type.body(size: 13, color: failed ? k.bad : k.muted);
     final wide = MediaQuery.sizeOf(context).width >= 700;
     final side = wide ? 32.0 : 12.0;
-    final heading = Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
+    final heading = KBand(
+      title: t.operations,
+      art: KArt.shelf,
+      color: WarehouseTheme.bandFill,
       children: [
-        Text(t.operations, style: type.h1),
+        const SizedBox(height: 4),
         Semantics(
           liveRegion: true,
-          child: Text(
-            o.loading
-                ? t.loadingData
-                : failed
-                ? t.refreshFailed
-                : t.lastUpdated(shortDateTime(o.updatedAt)),
-            key: const Key('overview.status'),
-            style: muted,
+          child: Row(
+            children: [
+              // Red cannot be read on the blue band: a failed refresh is marked with a sign, not only in words.
+              if (failed)
+                const Padding(
+                  padding: EdgeInsetsDirectional.only(end: 6),
+                  child: Icon(Icons.warning_amber_rounded, size: 18, color: KBand.onBand),
+                ),
+              Flexible(
+                child: Text(
+                  o.loading
+                      ? t.loadingData
+                      : failed
+                      ? t.refreshFailed
+                      : t.lastUpdated(shortDateTime(o.updatedAt)),
+                  key: const Key('overview.status'),
+                  style: type.body(size: 14, weight: failed ? FontWeight.w700 : FontWeight.w400, color: KBand.onBand),
+                ),
+              ),
+            ],
           ),
         ),
+        const SizedBox(height: 14),
+        WhButton(
+          key: const Key('overview.refresh'),
+          label: t.refresh,
+          ghost: true,
+          onPressed: o.loading ? null : ref.read(overviewProvider.notifier).load,
+        ),
       ],
-    );
-    final refresh = WhButton(
-      key: const Key('overview.refresh'),
-      label: t.refresh,
-      ghost: true,
-      block: !wide,
-      onPressed: o.loading ? null : ref.read(overviewProvider.notifier).load,
     );
     final rows = data == null ? const <QueueRow>[] : _queue.rowsOf(data);
     final matches = filterRows(rows, status: _status, query: _search.text);
@@ -135,17 +149,7 @@ class _OperationsScreenState extends ConsumerState<OperationsScreen> with Widget
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     spacing: 16,
                     children: [
-                      if (wide)
-                        Row(
-                          children: [
-                            Expanded(child: heading),
-                            refresh,
-                          ],
-                        )
-                      else ...[
-                        heading,
-                        refresh,
-                      ],
+                      heading,
                       if (data != null) _Counters(counts: data.counts, queue: _queue, status: _status, onOpen: _openCounter),
                       const ReceiveForm(),
                       _queueTools(rows.length, matches.length, hasData: data != null),
@@ -168,7 +172,7 @@ class _OperationsScreenState extends ConsumerState<OperationsScreen> with Widget
                         )
                       : matches.isEmpty
                       ? SliverToBoxAdapter(
-                          child: KEmptyState(key: const Key('queue.empty'), title: _emptyText(t)),
+                          child: KEmptyState(key: const Key('queue.empty'), art: KArt.shelf, title: _emptyText(t)),
                         )
                       : SliverList.builder(
                           itemCount: matches.length,
@@ -320,19 +324,23 @@ class _Tab extends StatelessWidget {
     return Semantics(
       button: true,
       selected: selected,
-      child: Material(
-        color: selected ? k.jade : Colors.transparent,
-        borderRadius: AppRadius.sm,
-        clipBehavior: Clip.antiAlias,
-        child: InkWell(
-          onTap: onTap,
-          child: Container(
-            constraints: const BoxConstraints(minHeight: 52),
-            alignment: Alignment.center,
-            padding: const EdgeInsetsDirectional.symmetric(horizontal: 16),
-            child: Text(
-              label,
-              style: KinanType.of(context).body(size: 15, weight: FontWeight.w600, color: selected ? k.jadeInk : k.muted),
+      child: KKey3d(
+        edge: selected ? k.keyEdge(k.jade) : null,
+        radius: AppRadius.sm,
+        child: Material(
+          color: selected ? k.jade : Colors.transparent,
+          borderRadius: AppRadius.sm,
+          clipBehavior: Clip.antiAlias,
+          child: InkWell(
+            onTap: onTap,
+            child: Container(
+              constraints: const BoxConstraints(minHeight: 52),
+              alignment: Alignment.center,
+              padding: const EdgeInsetsDirectional.symmetric(horizontal: 16),
+              child: Text(
+                label,
+                style: KinanType.of(context).body(size: 15, weight: FontWeight.w600, color: selected ? k.jadeInk : k.muted),
+              ),
             ),
           ),
         ),
@@ -381,42 +389,45 @@ class _Counters extends StatelessWidget {
                 child: Semantics(
                   button: true,
                   selected: q == queue && s == status,
-                  child: Material(
-                    clipBehavior: Clip.antiAlias,
-                    color: q == queue && s == status ? k.jadeSoft : k.surface,
-                    shape: RoundedRectangleBorder(
-                      borderRadius: AppRadius.md,
-                      side: BorderSide(color: q == queue && s == status ? k.jade : k.line),
-                    ),
-                    child: InkWell(
-                      key: Key('count.$key'),
-                      onTap: () => onOpen(q, s),
-                      child: Container(
-                        constraints: const BoxConstraints(minHeight: 92),
-                        padding: const EdgeInsetsDirectional.all(12),
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(label, style: type.body(size: 14, height: 1.3)),
-                            Text(
-                              '${counts[key] ?? 0}',
-                              style: type
-                                  .body(
-                                    size: 30,
-                                    weight: FontWeight.w700,
-                                    height: 1.3,
-                                    color: (counts[key] ?? 0) == 0
-                                        ? k.ink
-                                        : switch (tone) {
-                                            KTone.red => k.bad,
-                                            KTone.yellow => k.warn,
-                                            KTone.green => k.ok,
-                                            null => k.ink,
-                                          },
-                                  )
-                                  .copyWith(fontFeatures: const [FontFeature.tabularFigures()]),
-                            ),
-                          ],
+                  child: KRaised(
+                    radius: AppRadius.md,
+                    child: Material(
+                      clipBehavior: Clip.antiAlias,
+                      color: q == queue && s == status ? k.jadeSoft : k.surface,
+                      shape: RoundedRectangleBorder(
+                        borderRadius: AppRadius.md,
+                        side: BorderSide(color: q == queue && s == status ? k.jade : k.line),
+                      ),
+                      child: InkWell(
+                        key: Key('count.$key'),
+                        onTap: () => onOpen(q, s),
+                        child: Container(
+                          constraints: const BoxConstraints(minHeight: 92),
+                          padding: const EdgeInsetsDirectional.all(12),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(label, style: type.body(size: 14, height: 1.3)),
+                              Text(
+                                '${counts[key] ?? 0}',
+                                style: type
+                                    .body(
+                                      size: 30,
+                                      weight: FontWeight.w700,
+                                      height: 1.3,
+                                      color: (counts[key] ?? 0) == 0
+                                          ? k.ink
+                                          : switch (tone) {
+                                              KTone.red => k.bad,
+                                              KTone.yellow => k.warn,
+                                              KTone.green => k.ok,
+                                              null => k.ink,
+                                            },
+                                    )
+                                    .copyWith(fontFeatures: const [FontFeature.tabularFigures()]),
+                              ),
+                            ],
+                          ),
                         ),
                       ),
                     ),

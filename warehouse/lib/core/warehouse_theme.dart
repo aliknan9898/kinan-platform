@@ -4,6 +4,7 @@
 import 'package:flutter/services.dart';
 import 'package:kinan_core/core/theme/app_colors.dart';
 import 'package:kinan_core/core/theme/app_theme.dart';
+import 'package:kinan_core/core/ui/kinan_3d.dart';
 import 'package:material_ui/material_ui.dart';
 
 /// The warehouse has its own royal blue on the header, the actions and the whole background (`public/warehouse.html`
@@ -85,12 +86,16 @@ abstract final class WarehouseTheme {
     dark: k.dark,
   );
 
+  /// The blue of the website's header in both modes: the light blue of dark mode is too pale for white text.
+  static const bandFill = Color(0xFF1D4ED8);
+
   static ThemeData light({bool rtl = false}) => _build(lightColors, navLight, rtl);
   static ThemeData dark({bool rtl = false}) => _build(darkColors, navDark, rtl);
 
   static ThemeData _build(KinanColors k, Color nav, bool rtl) {
     final base = AppTheme.build(k, rtl: rtl);
-    OutlineInputBorder border(Color c, [double w = 2]) => OutlineInputBorder(
+    OutlineInputBorder border(Color c, [double w = 2]) => KSunkenBorder(
+      shade: k.dark ? const Color(0x59000000) : const Color(0x1F172923),
       borderRadius: AppRadius.sm,
       borderSide: BorderSide(color: c, width: w),
     );

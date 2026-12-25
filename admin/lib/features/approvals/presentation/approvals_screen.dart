@@ -52,7 +52,7 @@ class ApprovalsScreen extends ConsumerWidget {
           children: [
             const SizedBox(height: AppSpacing.md),
             if (page.items.isEmpty)
-              KEmptyState(key: const Key('approvals.empty'), title: t.noApprovals, message: t.noApprovalsBody)
+              KEmptyState(key: const Key('approvals.empty'), art: KArt.store, title: t.noApprovals, message: t.noApprovalsBody)
             else ...[
               Text(t.waitingReview(page.total), style: type.body(color: k.muted)),
               const SizedBox(height: AppSpacing.sm),

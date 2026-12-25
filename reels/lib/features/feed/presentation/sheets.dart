@@ -256,23 +256,28 @@ class _Choice extends StatelessWidget {
       enabled: enabled,
       child: Opacity(
         opacity: enabled ? 1 : .45,
-        child: Material(
-          color: selected ? k.jadeSoft : k.surface,
-          clipBehavior: Clip.antiAlias,
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(12),
-            side: BorderSide(color: selected ? k.jade : k.lineControl, width: selected ? 2 : 1),
-          ),
-          child: InkWell(
-            onTap: enabled ? onTap : null,
-            child: Container(
-              constraints: const BoxConstraints(minHeight: 44),
-              padding: const EdgeInsetsDirectional.symmetric(horizontal: 14, vertical: 10),
-              child: Text(
-                label,
-                style: KinanType.of(context)
-                    .body(weight: FontWeight.w600, color: selected ? k.jadeText : k.ink, height: 1.4)
-                    .copyWith(decoration: enabled ? null : TextDecoration.lineThrough),
+        child: KKey3d(
+          edge: enabled ? (selected ? k.jade : k.line) : null,
+          radius: BorderRadius.circular(12),
+          depth: 2,
+          child: Material(
+            color: selected ? k.jadeSoft : k.surface,
+            clipBehavior: Clip.antiAlias,
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(12),
+              side: BorderSide(color: selected ? k.jade : k.lineControl, width: selected ? 2 : 1),
+            ),
+            child: InkWell(
+              onTap: enabled ? onTap : null,
+              child: Container(
+                constraints: const BoxConstraints(minHeight: 48),
+                padding: const EdgeInsetsDirectional.symmetric(horizontal: 14, vertical: 10),
+                child: Text(
+                  label,
+                  style: KinanType.of(context)
+                      .body(weight: FontWeight.w600, color: selected ? k.jadeText : k.ink, height: 1.4)
+                      .copyWith(decoration: enabled ? null : TextDecoration.lineThrough),
+                ),
               ),
             ),
           ),
@@ -339,26 +344,30 @@ class _InterestsSheetState extends ConsumerState<InterestsSheet> {
                   Semantics(
                     button: true,
                     selected: _chosen.contains(c.id),
-                    child: Material(
-                      color: _chosen.contains(c.id) ? k.jadeSoft : k.surface,
-                      clipBehavior: Clip.antiAlias,
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(14),
-                        side: BorderSide(color: _chosen.contains(c.id) ? k.jade : k.lineControl, width: _chosen.contains(c.id) ? 2 : 1),
-                      ),
-                      child: InkWell(
-                        key: Key('interest.${c.id}'),
-                        onTap: () => setState(() => _chosen.remove(c.id) || _chosen.add(c.id)),
-                        child: Container(
-                          width: width,
-                          constraints: const BoxConstraints(minHeight: 64),
-                          padding: const EdgeInsetsDirectional.symmetric(horizontal: 14, vertical: 12),
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Text(c.nameIn(language), style: type.body(weight: FontWeight.w700, height: 1.35)),
-                              Text(t.reelsCount('${c.count}'), style: _hint(context)),
-                            ],
+                    child: KKey3d(
+                      edge: _chosen.contains(c.id) ? k.jade : k.line,
+                      radius: BorderRadius.circular(14),
+                      child: Material(
+                        color: _chosen.contains(c.id) ? k.jadeSoft : k.surface,
+                        clipBehavior: Clip.antiAlias,
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(14),
+                          side: BorderSide(color: _chosen.contains(c.id) ? k.jade : k.lineControl, width: _chosen.contains(c.id) ? 2 : 1),
+                        ),
+                        child: InkWell(
+                          key: Key('interest.${c.id}'),
+                          onTap: () => setState(() => _chosen.remove(c.id) || _chosen.add(c.id)),
+                          child: Container(
+                            width: width,
+                            constraints: const BoxConstraints(minHeight: 64),
+                            padding: const EdgeInsetsDirectional.symmetric(horizontal: 14, vertical: 12),
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(c.nameIn(language), style: type.body(weight: FontWeight.w700, height: 1.35)),
+                                Text(t.reelsCount('${c.count}'), style: _hint(context)),
+                              ],
+                            ),
                           ),
                         ),
                       ),
