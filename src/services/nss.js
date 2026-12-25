@@ -363,4 +363,4 @@ function warehouseAddress() {
   return { name: `智选云仓+${code}`, mobile: '18128567051', zip: '523820', state: '广东省', city: '东莞市', district: '大岭山镇', detail: '连平村连环路35号2号楼501室（智选云仓公司件）', country: '中国' };
 }
 
-module.exports = { warehouses, shortAddress, setShortAddress, CN_WAREHOUSE, receivings, receivingDone, warehouseAddress, prefs, savePrefs, status, ensureProduct, createOrder, options, ship, sync, cancel, onPaid, tick, verify, onWebhook, registerWebhook, skuOf, recipientOf, CUSTOMS };
+module.exports = { warehouses, shortAddress, setShortAddress, CN_WAREHOUSE, receivings, receivingDone, warehouseAddress, prefs, savePrefs, status, ensureProduct, createOrder, options, ship, sync, cancel, onPaid, tick, verify, onWebhook, registerWebhook, skuOf, recipientOf, attributeOf, CUSTOMS };

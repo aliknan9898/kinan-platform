@@ -2,7 +2,8 @@
 // Proprietary and confidential. See LICENSE.
 'use strict';
 /**
- * SFC warehouse (fulfillment) SOAP API: inbound notices (ASN), inspection results and add-on services such as repacking.
+ * SFC warehouse (fulfillment) SOAP API: products, inbound notices (ASN), inspection results, add-on services such as
+ * repacking, and outbound orders. Kinan's own data is turned into these requests in sfcProducts.js.
  * An additional warehouse next to NextSmartShip. Its credentials are separate from the SFC shipping API (sfcRates.js).
  *
  * Contract: SFC Warehouse Fulfillment Service API, 2025-10-29, and its WSDL (document/literal, unqualified children in
@@ -16,8 +17,11 @@ const { parseXml, kid, kidsOf, xmlEsc } = require('../../ebay/client');
 
 const NS = 'http://www.chinafulfill.com/CffSvc/';
 const REQUIRED = ['SFC_WMS_URL', 'SFC_WMS_CUSTOMER_ID', 'SFC_WMS_APP_TOKEN', 'SFC_WMS_APP_KEY'];
-const READS = new Set(['getWarehouse', 'listSpecialProject', 'getAsnInfo', 'getSpecialProjectByCode', 'getStockBySKU']);
-const WRITES = new Set(['createASN', 'createSpecialProject']);
+const READS = new Set(['getWarehouse', 'listSpecialProject', 'getAsnInfo', 'getSpecialProjectByCode', 'getStockBySKU', 'getOrderByCode']);
+const WRITES = new Set(['createProduct', 'createASN', 'createSpecialProject', 'createOrder', 'stopOrder']);
+const REQUEST_ELEMENT = { createProduct: 'createProductRequest' }; // the only one the WSDL names differently
+const ORDER_STATUS = ['deleted', 'draft', 'pending_submit', 'processing', 'abnormal', 'packed', 'shipped'];
+const ORDER_REVIEW = [null, 'insufficient_stock', 'insufficient_funds', 'intercepted'];
 const ASN_STATUS = ['deleted', 'pending_review', 'awaiting_arrival', 'arrived', 'processing', 'completed', 'on_shelf', 'partial_arrival'];
 const QC_STATUS = ['draft', 'normal', 'pending', 'processed', 'completed'];
 const SERVICE_STATUS = ['deleted', 'pending_submit', 'pending_review', 'approved', 'processing', 'completed'];
@@ -35,7 +39,7 @@ function toXml(pairs) {
 }
 const text = (el, name) => { const v = kid(el, name)?.text; return v ? v : null; };
 const int = (el, name) => { const v = text(el, name); return v !== null && /^\d+$/.test(v) ? Number(v) : null; };
-const named = (list, n) => (n === null ? null : list[n] || `unknown_${n}`);
+const named = (list, n) => (n === null ? null : list[n] === undefined ? `unknown_${n}` : list[n]);
 
 /** One call. Returns the response element once SFC answered Success. Errors never contain credentials or bodies. */
 async function call(operation, pairs, { env = process.env, send = fetch, timeoutMs = 20000 } = {}) {
@@ -45,7 +49,8 @@ async function call(operation, pairs, { env = process.env, send = fetch, timeout
   if (missing.length) throw fail('SFC_WMS_NOT_CONFIGURED', `set ${missing.join(', ')}${missing.includes('SFC_WMS_URL') ? ' (the address must be https://)' : ''}`, { missing });
   if (write && env.SFC_WMS_WRITES !== 'true') throw fail('SFC_WMS_WRITES_OFF', `${operation} is switched off (SFC_WMS_WRITES)`);
   const header = [['customerId', env.SFC_WMS_CUSTOMER_ID], ['appToken', env.SFC_WMS_APP_TOKEN], ['appKey', env.SFC_WMS_APP_KEY], ['langId', 2]];
-  const body = `<?xml version="1.0" encoding="UTF-8"?><soap:Envelope xmlns:soap="http://schemas.xmlsoap.org/soap/envelope/" xmlns:c="${NS}"><soap:Body><c:${operation}>${toXml([['HeaderRequest', header], ...pairs])}</c:${operation}></soap:Body></soap:Envelope>`;
+  const root = REQUEST_ELEMENT[operation] || operation;
+  const body = `<?xml version="1.0" encoding="UTF-8"?><soap:Envelope xmlns:soap="http://schemas.xmlsoap.org/soap/envelope/" xmlns:c="${NS}"><soap:Body><c:${root}>${toXml([['HeaderRequest', header], ...pairs])}</c:${root}></soap:Body></soap:Envelope>`;
   // After a write was sent, any unclear answer may still have created something: look it up before trying again.
   const unclear = (code, message) => fail(code, `${operation} ${message}${write ? '; it may have been accepted, check at SFC before trying again' : ''}`, write ? { unconfirmed: true } : {});
   let r; let raw;
@@ -151,4 +156,52 @@ async function stock(sku, warehouseId, io = {}) {
   return { sku: id, available: int(d, 'stock'), held: int(d, 'stockOnHold'), pending: int(d, 'putawayQuantity') };
 }
 
-module.exports = { missingSettings, warehouses, services, createInbound, inboundStatus, requestServices, serviceStatus, stock };
+const positive = (v, name) => { if (!Number.isFinite(v) || v <= 0) throw fail('SFC_WMS_BAD_INPUT', `${name} must be above 0`); return v; };
+/** Register one SKU. product: the `product` of sfcProducts.productOf(). */
+async function createProduct(p, io = {}) {
+  const sku = required(p.sku, 'SKU', 16);
+  await call('createProduct', [['ProductInfo', [
+    ['sku', sku], ['skuName', required(p.name, 'name', 256)], ['skuCNName', required(p.name_cn, 'Chinese name', 256)],
+    ['weight', positive(p.weight_kg, 'weight')], ['length', positive(p.length_cm, 'length')], ['width', positive(p.width_cm, 'width')], ['height', positive(p.height_cm, 'height')],
+    ['declareValue', positive(p.declared_value, 'declared value')],
+    ...(p.image ? [['image', [['imgUrl', required(p.image, 'image', 256)]]]] : []),
+    ['hsCode', required(p.hs_code, 'HS code', 50)], ['productDescription', required(p.description, 'description', 255)], ['withbattery', p.battery === true ? 1 : 0],
+    ['opOrigin', 'China'], ['enMaterial', required(p.material, 'material', 100)], ['cnMaterial', required(p.material_cn, 'Chinese material', 100)],
+    ['productPackectType', 0], ['productUsage', required(p.usage, 'usage', 100)], ['productLabel', required(p.barcode, 'barcode', 18)]
+  ]]], io);
+  return { sku };
+}
+
+/**
+ * Create an outbound order. It stays a draft at SFC, which ships nothing, unless `submit` is true.
+ * order: the `order` of sfcProducts.orderOf() → { code }
+ */
+async function createOrder(o, io = {}) {
+  const to = o.recipient || {};
+  const out = await call('createOrder', [['orderInfo', [
+    ['referenceNo', required(o.reference, 'reference', 32)], ['warehouseId', warehouseOf(o.warehouseId, io.env)],
+    ['consigneeFirstName', required(to.first_name, 'first name', 32)], ['consigneeLastName', required(to.last_name, 'last name', 32)],
+    ['consigneeCountry', required(to.country, 'country', 128)], ['shippingMethodCode', required(o.service, 'shipping service', 16)], ['consigneeZip', required(to.zip, 'postcode', 16)],
+    ['consigneeCity', optional(to.city, 'city', 64)], ['consigneeState', optional(to.state, 'state', 64)],
+    ['consigneeAddress1', required(to.address1, 'address', 128)], ['consigneeAddress2', optional(to.address2, 'address line 2', 128)],
+    ['consigneePhone', optional(to.phone, 'phone', 16)], ['consigneeEmail', optional(to.email, 'email', 64)],
+    ...rowsOf(o.items, 'items').map((i) => ['orderDetail', [['sku', required(i.sku, 'SKU', 16)], ['quantity', count(i.qty, 'quantity')]]]),
+    ['orderStatu', o.submit === true ? 3 : 1], ['returnable', 0]
+  ]]], io);
+  const code = text(out, 'orderCode');
+  if (!code) throw fail('SFC_WMS_BAD_RESPONSE', 'createOrder was accepted without a number; check at SFC before trying again', { unconfirmed: true });
+  return { code };
+}
+
+async function orderStatus(code, io) {
+  const id = required(code, 'order number', 20);
+  const d = kidsOf(await call('getOrderByCode', [['ordersCode', id], ['detailLevel', 1]], io), 'data').find((x) => text(x, 'ordersCode') === id);
+  if (!d) throw fail('SFC_WMS_NOT_FOUND', 'the order was not in the answer');
+  const fee = text(d, 'shippingFee');
+  return { code: id, status: named(ORDER_STATUS, int(d, 'ordersStatus')), review: named(ORDER_REVIEW, int(d, 'underReviewStatus')) || null, tracking: text(d, 'trackingNumber'),
+    fee: fee !== null && /^\d+(\.\d+)?$/.test(fee) ? Number(fee) : null, currency: text(d, 'currencyCode') };
+}
+/** Ask SFC to stop an order. Read orderStatus() afterwards: the parcel may already have left. */
+async function stopOrder(code, io) { await call('stopOrder', [['ordersCode', required(code, 'order number', 16)]], io); return { requested: true }; }
+
+module.exports = { missingSettings, createProduct, createOrder, orderStatus, stopOrder, warehouses, services, createInbound, inboundStatus, requestServices, serviceStatus, stock };
