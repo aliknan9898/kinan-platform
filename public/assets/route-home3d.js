@@ -55,7 +55,7 @@ async function homePreviewBands(view) {
   const t = (s) => esc(KinanLang.t(s));
   const cards = grid.querySelectorAll(':scope > .card');
   const promise = `<div class="h3-bands h3-why">
-    <section class="h3-price"><div><h2>${t('The price you see is the price you pay')}</h2><p>${t('Products marked DDP include duties and taxes, with nothing to pay on delivery.')}</p></div>${art('price', 320, 217)}</section>
+    <section class="h3-price"><div><h2>${t('See the shipping cost before you pay')}</h2><p>${t('Products marked DDP include duties and taxes, with nothing to pay on delivery.')}</p></div>${art('price', 320, 217)}</section>
     <section><div><h3>${t('One cart for many shops')}</h3><p>${t('Pay once, and we bring your parcels together.')}</p></div>${art('cart', 190, 209)}</section>
     <section><div><h3>${t('Follow every step')}</h3><p>${t('From payment to your door, in six clear stages.')}</p></div>${art('track', 197, 202)}</section>
   </div>`;

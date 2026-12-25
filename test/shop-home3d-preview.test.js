@@ -13,7 +13,9 @@ const mod = read('route-home3d.js');
 test('the 3D home opens by default, never on search or category pages, and can be left out with ?home=plain', () => {
   const home = core.slice(core.indexOf('async function home('), core.indexOf('async function collectionPage('));
   assert.match(home, /const preview3d = !q && !category && new URLSearchParams\(location\.search\)\.get\('home'\) !== 'plain';/);
-  for (const call of home.match(/^.*homePreview(?:Bands)?\(v\).*$/gm)) assert.match(call, /^\s*if \(preview3d\) /);
+  assert.strictEqual((core.match(/homePreview\(v\)/g) || []).length, 1);
+  assert.match(core, /if \(preview3d\) \{[^}]*homePreview\(v\)/, 'only behind the preview3d check');
+  for (const call of home.match(/^.*homePreviewBands\(v\).*$/gm)) assert.match(call, /^\s*if \(preview3d\) /);
   assert.doesNotMatch(fs.readFileSync(path.join(A, '..', 'shop.html'), 'utf8'), /home3d\.css|home3d-/);
 });
 

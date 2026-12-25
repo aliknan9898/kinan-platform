@@ -1,0 +1,62 @@
+/* Copyright (c) 2026 Ali Almadhoun Mohammed Kinan. All rights reserved. Proprietary — see LICENSE. */
+/* The Kinan 3D design for the main website (kinan.shop and its Seller, Ship and Reels pages).
+   Loaded after about-kinan.css: raised cards, buttons with a pressed edge, brand fonts and 3D pictures. */
+:root{font-family:'Instrument Sans','IBM Plex Sans Arabic',Arial,sans-serif;--raise:0 1px 0 #fff inset,0 2px 3px #0a2a1f14,0 14px 30px -12px #0a2a1f33;--edge:#c98f00}
+h1,h2,h3,.logo bdi,.a3-apps b{font-family:'Bricolage Grotesque','IBM Plex Sans Arabic',Arial,sans-serif}
+.hero h1,h2{letter-spacing:-.025em}
+.seller-theme{--edge:#a994dc}.reels-theme{--edge:#064a72}
+
+/* Buttons: a 4px edge that goes down when pressed */
+.button{border-radius:13px;min-height:52px;padding-inline:24px;transition:transform .12s,box-shadow .12s}
+.button.primary{box-shadow:0 4px 0 var(--edge),0 12px 20px -8px #00000059}
+.button.primary:active{transform:translateY(3px);box-shadow:0 1px 0 var(--edge)}
+
+/* Raised cards */
+.cards article,.feature-grid article{border:0;border-radius:22px;box-shadow:var(--raise)}
+.stages li{background:#fff;border:0;border-radius:16px;box-shadow:var(--raise)}
+.ship-theme .stages li{background:#fff}
+.strip li{border:0;border-radius:14px;box-shadow:0 1px 0 #ffffff2e inset,0 3px 0 #00000040}
+.app-visual{border-radius:26px;box-shadow:0 1px 0 #ffffff40 inset,0 24px 44px -20px #000000a6}
+.app-visual li{border-radius:14px;box-shadow:0 2px 0 #00000033}
+.closing{border-radius:28px;box-shadow:0 6px 0 var(--dark),0 28px 46px -22px #000000a6}
+.faq-grid details{background:#fff;border:0;border-radius:16px;box-shadow:var(--raise);padding:14px 18px;margin-bottom:14px}
+.faq-grid summary{min-height:32px}
+
+.a3-top{overflow-x:clip}
+/* Main page: words at the start, the order journey at the end */
+.a3-hero{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.12fr);align-items:center;gap:clamp(12px,3vw,44px);padding-block:clamp(34px,4.5vw,64px)}
+.a3-hero h1{font-size:clamp(2.5rem,4.6vw,4.15rem);line-height:1.08}
+[dir=rtl] .a3-hero h1{font-size:clamp(2.2rem,3.5vw,3.2rem);line-height:1.35}
+.hero .a3-journey{aspect-ratio:1448/900;object-fit:cover;object-position:50% 52%;-webkit-mask:linear-gradient(90deg,transparent,#000 9%,#000 91%,transparent),linear-gradient(transparent,#000 14%,#000 86%,transparent);-webkit-mask-composite:source-in;mask:linear-gradient(90deg,transparent,#000 9%,#000 91%,transparent),linear-gradient(transparent,#000 14%,#000 86%,transparent);mask-composite:intersect;margin-inline-end:calc(-1*clamp(0px,8vw,130px));width:calc(100% + clamp(0px,8vw,130px));max-width:none}
+
+/* The four platforms, each in the colour of its own logo */
+.a3-apps{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:18px;margin-top:28px}
+.a3-apps a{--c:#036747;--d:#02422e;display:flex;flex-direction:column;min-height:330px;padding:22px;border-radius:26px;overflow:hidden;color:#fff;background:linear-gradient(170deg,var(--c),var(--d));box-shadow:0 1px 0 #ffffff40 inset,0 6px 0 var(--d),0 26px 36px -20px #000000a6;transition:transform .2s}
+.a3-apps a:hover{transform:translateY(-4px)}.a3-apps a:active{transform:translateY(3px)}
+.a3-apps .seller{--c:#48278C;--d:#2e185c}.a3-apps .ship{--c:#1a3a72;--d:#10264D}.a3-apps .reels{--c:#0369A1;--d:#0a4568}
+.a3-apps b{font-size:1.45rem;line-height:1.3}
+.a3-apps p{margin-top:6px;color:#ffffffe6}
+.a3-apps img{margin:auto auto 0;height:158px;width:auto;object-fit:contain;filter:drop-shadow(0 14px 14px #00000059)}
+.a3-apps .reels img{height:132px;margin-bottom:12px;border-radius:30px}
+
+.cards article{display:flex;flex-direction:column}
+.cards article>img{height:132px;width:auto;object-fit:contain;align-self:flex-start;margin-bottom:16px;filter:drop-shadow(0 10px 10px #0a2a1f33)}
+.a3-journey-head{display:flex;align-items:flex-end;justify-content:space-between;gap:24px}
+.a3-journey-head img{height:150px;width:auto;flex:none;margin-bottom:-8px}
+.stages li:last-child{background:var(--gold)}.stages li:last-child::before{color:var(--dark)}
+.a3-closing{position:relative;padding-block:clamp(26px,4vw,44px)}
+.a3-closing>img{height:210px;width:auto;margin-block:-14px}
+.a3-seller{display:grid;grid-template-columns:1.2fr .8fr;align-items:center;gap:30px}
+.a3-seller>img{width:min(100%,340px);height:auto;aspect-ratio:auto;justify-self:center;filter:drop-shadow(0 22px 22px #00000066)}
+
+@media(max-width:1000px){.a3-apps{grid-template-columns:1fr 1fr}.a3-apps a{min-height:290px}}
+@media(max-width:870px){.a3-hero{grid-template-columns:minmax(0,1fr);gap:6px;padding-bottom:20px}.hero .a3-journey{margin-inline:0;width:100%}.a3-closing{align-items:flex-start}}
+@media(max-width:650px){
+ .a3-hero{padding-top:30px}.a3-hero .button,.a3-closing .actions,.a3-closing .button{width:100%}
+ .hero .a3-journey{margin-inline:-16px;width:calc(100% + 32px)}
+ .a3-apps{gap:14px}.a3-apps a{min-height:236px;padding:16px;border-radius:22px}.a3-apps b{font-size:1.2rem}.a3-apps p{font-size:.92rem;line-height:1.5}
+ .a3-apps img{height:96px;padding-top:8px}.a3-apps .reels img{height:80px;padding:0;margin-bottom:8px;border-radius:20px}
+ .a3-journey-head img{height:92px}.a3-closing>img{height:170px;align-self:center}
+ .a3-seller{grid-template-columns:1fr}.a3-seller>img{width:220px}
+}
+@media(prefers-reduced-motion:reduce){.button,.a3-apps a{transition:none}.a3-apps a:hover{transform:none}}
