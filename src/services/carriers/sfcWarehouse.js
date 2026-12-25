@@ -1,0 +1,154 @@
+// Copyright (c) 2026 Ali Almadhoun Mohammed Kinan. All rights reserved.
+// Proprietary and confidential. See LICENSE.
+'use strict';
+/**
+ * SFC warehouse (fulfillment) SOAP API: inbound notices (ASN), inspection results and add-on services such as repacking.
+ * An additional warehouse next to NextSmartShip. Its credentials are separate from the SFC shipping API (sfcRates.js).
+ *
+ * Contract: SFC Warehouse Fulfillment Service API, 2025-10-29, and its WSDL (document/literal, unqualified children in
+ * schema order). Not verified against the live service yet, and nothing in the running shop calls this module.
+ *
+ * SFC_WMS_URL has no default on purpose: the WSDL publishes a plain http:// address, which would send the credentials
+ * unencrypted. Only an https:// address confirmed by SFC is accepted. Calls that change something at SFC also need
+ * SFC_WMS_WRITES=true.
+ */
+const { parseXml, kid, kidsOf, xmlEsc } = require('../../ebay/client');
+
+const NS = 'http://www.chinafulfill.com/CffSvc/';
+const REQUIRED = ['SFC_WMS_URL', 'SFC_WMS_CUSTOMER_ID', 'SFC_WMS_APP_TOKEN', 'SFC_WMS_APP_KEY'];
+const READS = new Set(['getWarehouse', 'listSpecialProject', 'getAsnInfo', 'getSpecialProjectByCode', 'getStockBySKU']);
+const WRITES = new Set(['createASN', 'createSpecialProject']);
+const ASN_STATUS = ['deleted', 'pending_review', 'awaiting_arrival', 'arrived', 'processing', 'completed', 'on_shelf', 'partial_arrival'];
+const QC_STATUS = ['draft', 'normal', 'pending', 'processed', 'completed'];
+const SERVICE_STATUS = ['deleted', 'pending_submit', 'pending_review', 'approved', 'processing', 'completed'];
+
+const fail = (code, message, extra = {}) => Object.assign(new Error(`SFC warehouse: ${message}`), { code, ...extra });
+const secure = (url) => { try { const u = new URL(url); return u.protocol === 'https:' && !u.username && !u.password; } catch { return false; } };
+
+/** Names (never values) of the settings that are missing or unusable. */
+const missingSettings = (env = process.env) => REQUIRED.filter((k) => !String(env[k] || '').trim() || (k === 'SFC_WMS_URL' && !secure(env[k])));
+
+/** [name, value] pairs → XML in the given order. Nested arrays are elements; undefined, null and '' are left out. */
+function toXml(pairs) {
+  return pairs.filter(([, v]) => v !== undefined && v !== null && v !== '')
+    .map(([name, v]) => `<${name}>${Array.isArray(v) ? toXml(v) : xmlEsc(v)}</${name}>`).join('');
+}
+const text = (el, name) => { const v = kid(el, name)?.text; return v ? v : null; };
+const int = (el, name) => { const v = text(el, name); return v !== null && /^\d+$/.test(v) ? Number(v) : null; };
+const named = (list, n) => (n === null ? null : list[n] || `unknown_${n}`);
+
+/** One call. Returns the response element once SFC answered Success. Errors never contain credentials or bodies. */
+async function call(operation, pairs, { env = process.env, send = fetch, timeoutMs = 20000 } = {}) {
+  const write = WRITES.has(operation);
+  if (!write && !READS.has(operation)) throw fail('SFC_WMS_UNSUPPORTED', `${operation} is not supported`);
+  const missing = missingSettings(env);
+  if (missing.length) throw fail('SFC_WMS_NOT_CONFIGURED', `set ${missing.join(', ')}${missing.includes('SFC_WMS_URL') ? ' (the address must be https://)' : ''}`, { missing });
+  if (write && env.SFC_WMS_WRITES !== 'true') throw fail('SFC_WMS_WRITES_OFF', `${operation} is switched off (SFC_WMS_WRITES)`);
+  const header = [['customerId', env.SFC_WMS_CUSTOMER_ID], ['appToken', env.SFC_WMS_APP_TOKEN], ['appKey', env.SFC_WMS_APP_KEY], ['langId', 2]];
+  const body = `<?xml version="1.0" encoding="UTF-8"?><soap:Envelope xmlns:soap="http://schemas.xmlsoap.org/soap/envelope/" xmlns:c="${NS}"><soap:Body><c:${operation}>${toXml([['HeaderRequest', header], ...pairs])}</c:${operation}></soap:Body></soap:Envelope>`;
+  // After a write was sent, any unclear answer may still have created something: look it up before trying again.
+  const unclear = (code, message) => fail(code, `${operation} ${message}${write ? '; it may have been accepted, check at SFC before trying again' : ''}`, write ? { unconfirmed: true } : {});
+  let r; let raw;
+  try {
+    r = await send(env.SFC_WMS_URL, { method: 'POST', body, redirect: 'error', signal: AbortSignal.timeout(timeoutMs),
+      headers: { 'Content-Type': 'text/xml; charset=utf-8', SOAPAction: `"${NS}${operation}"` } });
+    raw = await r.text();
+  } catch (e) { throw unclear('SFC_WMS_UNREACHABLE', e?.name === 'TimeoutError' ? 'timed out' : 'could not be reached'); }
+  const xml = parseXml(raw.replace(/<!\[CDATA\[([\s\S]*?)\]\]>/g, (_, t) => xmlEsc(t)));
+  const out = kid(kid(kid(xml, 'Envelope'), 'Body'), `${operation}Response`);
+  if (!r.ok || !out) throw unclear('SFC_WMS_BAD_RESPONSE', `was not answered correctly (HTTP ${r.status})`);
+  if (!['Success', 'SuccessWithWarning'].includes(text(out, 'ask'))) {
+    let why = text(out, 'message') || 'no reason given';
+    for (const k of ['SFC_WMS_APP_TOKEN', 'SFC_WMS_APP_KEY']) why = why.split(env[k]).join('[hidden]');
+    throw fail('SFC_WMS_REFUSED', `${operation} refused: ${why.slice(0, 200)}`);
+  }
+  return out;
+}
+
+const required = (v, name, max) => {
+  const s = String(v ?? '').trim();
+  if (!s || s.length > max) throw fail('SFC_WMS_BAD_INPUT', `${name} must have 1 to ${max} characters`);
+  return s;
+};
+const optional = (v, name, max) => (v === undefined || v === null || v === '' ? undefined : required(v, name, max));
+const count = (v, name) => { if (!Number.isSafeInteger(v) || v < 1) throw fail('SFC_WMS_BAD_INPUT', `${name} must be a whole number above 0`); return v; };
+/** getWarehouse gives the IDs. No default: SFC's own document names two different ones. */
+const warehouseOf = (id, env = process.env) => count(Number(id ?? env.SFC_WMS_WAREHOUSE_ID), 'warehouse ID (SFC_WMS_WAREHOUSE_ID)');
+const rowsOf = (v, name) => { if (!Array.isArray(v) || !v.length) throw fail('SFC_WMS_BAD_INPUT', `${name}: at least one row`); return v; };
+
+/** Warehouses the account can use: [{ id, name }]. */
+async function warehouses(io) {
+  return kidsOf(await call('getWarehouse', [], io), 'data').map((d) => ({ id: int(d, 'warehouseId'), name: text(d, 'warehouseName') })).filter((w) => w.id !== null);
+}
+
+/** Add-on services of a warehouse (inspection extras, repacking…) with the IDs requestServices() needs. */
+async function services(warehouseId, io = {}) {
+  const out = await call('listSpecialProject', [['warehouseId', warehouseOf(warehouseId, io.env)]], io);
+  return kidsOf(out, 'data').map((d) => ({ id: int(d, 'pocId'), name: text(d, 'pocValue'), name_cn: text(d, 'pocValueCn'), requirements: text(d, 'pocDesc') })).filter((s) => s.id !== null);
+}
+
+/**
+ * Announce a supplier parcel. Every SKU must already exist at SFC.
+ * notice: { reference, tracking, items: [{ sku, qty }], inspect, warehouseId?, note? } → { code }
+ */
+async function createInbound(notice, io = {}) {
+  const items = rowsOf(notice.items, 'items').map((i) => ['ASNDetail', [['sku', required(i.sku, 'SKU', 16)], ['quantity', count(i.qty, 'quantity')], ['isQC', notice.inspect === true ? 1 : 0]]]);
+  const out = await call('createASN', [['ASNInfo', [
+    ['referenceNo', required(notice.reference, 'reference', 32)],
+    ['trackingNumber', optional(notice.tracking, 'tracking', 32)],
+    ['instructions', optional(notice.note, 'note', 32)],
+    ...items,
+    ['warehouseId', warehouseOf(notice.warehouseId, io.env)],
+    ['asnIsQualityControl', notice.inspect === true ? 1 : 0],
+    ['ASNType', 1]
+  ]]], io);
+  const code = text(out, 'ASNCode');
+  if (!code) throw fail('SFC_WMS_BAD_RESPONSE', 'createASN was accepted without a number; check at SFC before trying again', { unconfirmed: true });
+  return { code };
+}
+
+/** Arrival and inspection result of one inbound notice. Counts are null, never 0, when SFC did not send them. */
+async function inboundStatus(code, io) {
+  const asn = required(code, 'ASN number', 32);
+  const out = await call('getAsnInfo', [['AsnCode', asn], ['detailLevel', 1]], io);
+  const d = kidsOf(out, 'data').find((x) => text(x, 'AsnCode') === asn);
+  if (!d) throw fail('SFC_WMS_NOT_FOUND', 'the ASN was not in the answer');
+  return {
+    code: asn, reference: text(d, 'refCode'), status: named(ASN_STATUS, int(d, 'AsnStatu')), service_code: text(d, 'SPCode'),
+    items: kidsOf(d, 'AsnDetail').map((x) => ({ sku: text(x, 'sku'), qty: int(x, 'quantity'), inspected: int(x, 'isQC') === 1 })),
+    inspections: kidsOf(d, 'QCDetail').map((x) => ({ code: text(x, 'QCCode'), sku: text(x, 'sku'), status: named(QC_STATUS, int(x, 'statu')), received: int(x, 'quantity'),
+      failed: int(x, 'problemQuantity'), passed: int(x, 'putawayQuantity'), note: text(x, 'QCNote') }))
+  };
+}
+
+/**
+ * Ask for add-on work such as repacking. SFC reviews the request and sets the fee, so read serviceStatus() afterwards.
+ * request: { reference, items: [{ sku, serviceId, note, qty? }], warehouseId? } → { code }
+ */
+async function requestServices(request, io = {}) {
+  const items = rowsOf(request.items, 'items').map((i) => ['specialProjectDetail', [['sku', required(i.sku, 'SKU', 16)], ['pocId', count(i.serviceId, 'service ID')],
+    ['note', required(i.note, 'note', 200)], ['quantity', i.qty === undefined ? undefined : count(i.qty, 'quantity')]]]);
+  const out = await call('createSpecialProject', [['SpecialProjectInfo', [
+    ['referenceNo', required(request.reference, 'reference', 32)], ['warehouseId', warehouseOf(request.warehouseId, io.env)], ...items]]], io);
+  const code = text(out, 'SPCode');
+  if (!code) throw fail('SFC_WMS_BAD_RESPONSE', 'createSpecialProject was accepted without a number; check at SFC before trying again', { unconfirmed: true });
+  return { code };
+}
+
+async function serviceStatus(code, io) {
+  const sp = required(code, 'service number', 20);
+  const d = kid(await call('getSpecialProjectByCode', [['SPCode', sp], ['detailLevel', 1]], io), 'data');
+  if (!d || text(d, 'SPCode') !== sp) throw fail('SFC_WMS_NOT_FOUND', 'the service request was not in the answer');
+  const fee = text(d, 'serviceFee');
+  return { code: sp, status: named(SERVICE_STATUS, int(d, 'statu')), fee: fee !== null && /^\d+(\.\d+)?$/.test(fee) ? Number(fee) : null, currency: text(d, 'currencyCode'), note: text(d, 'SPNote') };
+}
+
+/** Units of one SKU: available, on hold and still to be put on the shelf. */
+async function stock(sku, warehouseId, io = {}) {
+  const id = required(sku, 'SKU', 32);
+  const d = kid(await call('getStockBySKU', [['sku', id], ['warehouseId', warehouseOf(warehouseId, io.env)]], io), 'data');
+  if (!d || text(d, 'sku') !== id) throw fail('SFC_WMS_NOT_FOUND', 'the SKU was not in the answer');
+  return { sku: id, available: int(d, 'stock'), held: int(d, 'stockOnHold'), pending: int(d, 'putawayQuantity') };
+}
+
+module.exports = { missingSettings, warehouses, services, createInbound, inboundStatus, requestServices, serviceStatus, stock };
