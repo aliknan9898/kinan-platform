@@ -82,7 +82,7 @@ test('emails use the app colour and the KINAN name', () => {
   const shop = m.layout({ title: 'Hi', button: { text: 'Go', url: 'https://kinan.shop' }, app: 'shop' });
   const seller = m.layout({ title: 'Hi', button: { text: 'Go', url: 'https://kinan.shop/seller' }, app: 'seller' });
   assert.ok(!/#0e7c66|#141b3a/.test(shop + seller), 'old colours gone');
-  assert.match(shop, /#036747/); assert.match(seller, /#48278C/); assert.match(shop, />KINAN</);
+  assert.match(shop, /#016744/); assert.match(seller, /#48278C/); assert.match(shop, />KINAN</);
 });
 
 test('supplier branding is confined to adding a product in the seller UI', async () => {

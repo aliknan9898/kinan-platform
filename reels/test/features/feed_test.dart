@@ -80,6 +80,19 @@ void main() {
     expect((jsonDecode(app.preferences.values['kinan_reels_sig']!) as Map)['liked'], ['p1']);
   });
 
+  testWidgets('a reel can be reported without an account; it stays in the feed', (t) async {
+    final app = ReelsTestApp(ReelsServer().call, signedIn: false);
+    await app.pump(t);
+    expect(find.bySemanticsLabel('Report'), findsOneWidget);
+    await tapKey(t, 'reel.report.p1');
+    await tapKey(t, 'report.sexual');
+    await t.ensureVisible(find.byKey(const Key('report.send')));
+    await tapKey(t, 'report.send');
+    expect(app.adapter.to('/api/reports').single.data, {'kind': 'reel', 'id': 'p1', 'reason': 'sexual'});
+    expect(find.text('Thank you. Our team will check it.'), findsOneWidget);
+    expect(find.text('Product p1'), findsOneWidget);
+  });
+
   testWidgets('not interested removes the reel and can be undone', (t) async {
     final app = ReelsTestApp(ReelsServer().call, signedIn: false);
     await app.pump(t);

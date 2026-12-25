@@ -174,4 +174,17 @@ void main() {
     expect(app.adapter.to('/api/buyer/requests/r/accept'), hasLength(1));
     expect(app.container.read(shellTabProvider), ShellTab.cart);
   });
+
+  testWidgets('3D band: Arabic, dark — name, one object and the gold orders key', (tester) async {
+    final app = await open(tester);
+    app.container.read(themeModeProvider.notifier).set(ThemeMode.dark);
+    app.container.read(appLanguageProvider.notifier).set('ar');
+    await tester.pumpAndSettle();
+    expect(find.byType(KBand), findsOneWidget);
+    expect(find.byType(KObject), findsOneWidget);
+    expect(tester.widget<Text>(find.byKey(const Key('account.name'))).data, 'Ali');
+    final orders = tester.widget<KButton>(find.byKey(const Key('account.orders')));
+    expect(orders.variant, KButtonVariant.gold);
+    expect(tester.takeException(), isNull);
+  });
 }

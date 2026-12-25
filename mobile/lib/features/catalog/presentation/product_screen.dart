@@ -9,6 +9,9 @@ import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:share_plus/share_plus.dart';
 
+import 'package:kinan_account/l10n/account_localizations.dart';
+import 'package:kinan_account/report_sheet.dart';
+
 import '../../../core/money/money.dart';
 import '../../../core/session/session_controller.dart';
 import '../../../core/theme/app_colors.dart';
@@ -470,6 +473,16 @@ class _ProductBodyState extends ConsumerState<_ProductBody> {
         KFold(title: t.returnsTitle, text: p.returnPolicy ?? t.defaultReturnPolicy),
         if ((description ?? '').isNotEmpty) ...[const SizedBox(height: 20), KFold(title: t.aboutProduct, text: description!)],
         _Reviews(listingId: p.id),
+        const SizedBox(height: 12),
+        Align(
+          alignment: AlignmentDirectional.centerStart,
+          child: KButton(
+            key: const Key('product.report'),
+            label: t.reportProduct,
+            variant: KButtonVariant.quiet,
+            onPressed: () => _report(context, ReportKind.product, p.id),
+          ),
+        ),
         _Similar(listingId: p.id, together: true), _Similar(listingId: p.id),
       ],
     );
@@ -695,6 +708,11 @@ class _ShippingPanel extends StatelessWidget {
   }
 }
 
+Future<void> _report(BuildContext context, ReportKind kind, String id) async {
+  final sent = await showReportSheet(context, kind: kind, id: id);
+  if (sent && context.mounted) showKToast(context, AccountLocalizations.of(context).reportSent);
+}
+
 /// `#reviews`: average, then each review (name, stars, text, "✓ Verified purchase · date").
 class _Reviews extends ConsumerWidget {
   const _Reviews({required this.listingId});
@@ -762,21 +780,35 @@ class _Reviews extends ConsumerWidget {
                           ),
                       ],
                     ),
-                  Text.rich(
-                    TextSpan(
-                      children: [
-                        TextSpan(
-                          text: '✓ ${t.verifiedPurchase}',
-                          style: const TextStyle(color: Color(0xFF0F7A5C)),
-                        ),
-                        if (x.at != null)
+                  Row(
+                    children: [
+                      Expanded(
+                        child: Text.rich(
                           TextSpan(
-                            text: ' · ${DateFormat.yMMMd(lang == 'ar' ? 'ar' : 'en_GB').format(x.at!.toLocal())}',
-                            style: TextStyle(color: k.muted),
+                            children: [
+                              TextSpan(
+                                text: '✓ ${t.verifiedPurchase}',
+                                style: const TextStyle(color: Color(0xFF0F7A5C)),
+                              ),
+                              if (x.at != null)
+                                TextSpan(
+                                  text: ' · ${DateFormat.yMMMd(lang == 'ar' ? 'ar' : 'en_GB').format(x.at!.toLocal())}',
+                                  style: TextStyle(color: k.muted),
+                                ),
+                            ],
                           ),
-                      ],
-                    ),
-                    style: type.body(size: 13),
+                          style: type.body(size: 13),
+                        ),
+                      ),
+                      if (x.id != null)
+                        IconButton(
+                          key: Key('review.report.${x.id}'),
+                          tooltip: AccountLocalizations.of(context).report,
+                          constraints: const BoxConstraints(minWidth: 48, minHeight: 48),
+                          icon: Icon(Icons.flag_outlined, size: 20, color: k.muted),
+                          onPressed: () => _report(context, ReportKind.review, x.id!),
+                        ),
+                    ],
                   ),
                 ],
               ),

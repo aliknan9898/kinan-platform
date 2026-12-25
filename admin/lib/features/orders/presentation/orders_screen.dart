@@ -75,7 +75,7 @@ class OrdersScreen extends ConsumerWidget {
               children: [
                 const SizedBox(height: AppSpacing.sm),
                 if (rows.isEmpty)
-                  KEmptyState(key: const Key('orders.empty'), title: t.noOrders, message: t.noOrdersBody)
+                  KEmptyState(key: const Key('orders.empty'), art: KArt.neworder, title: t.noOrders, message: t.noOrdersBody)
                 else
                   for (final o in rows)
                     Padding(

@@ -31,7 +31,16 @@ class MemoryPreferencesStore implements PreferencesStore {
 
 /// What was saved, read once before the first frame (no light→dark flash on start).
 class SavedPreferences {
-  const SavedPreferences({this.theme, this.language, this.country, this.currency, this.recent, this.push, this.onboarded = true});
+  const SavedPreferences({
+    this.theme,
+    this.language,
+    this.country,
+    this.currency,
+    this.recent,
+    this.push,
+    this.onboarded = true,
+    this.aiConsent = false,
+  });
   final String? theme;
   final String? language;
   final String? country;
@@ -41,7 +50,19 @@ class SavedPreferences {
   /// other choice is an existing customer and never sees it. Defaults to true so a missing store shows no onboarding.
   final bool onboarded;
 
-  static const keys = {'kinan_theme', 'kinan_lang', 'kinan_country', 'kinan_currency', 'kinan_recent_q', 'kinan_push', 'kinan_onboarded'};
+  /// Whether the customer agreed that the shop's AI search sends messages and photos to outside AI services.
+  final bool aiConsent;
+
+  static const keys = {
+    'kinan_theme',
+    'kinan_lang',
+    'kinan_country',
+    'kinan_currency',
+    'kinan_recent_q',
+    'kinan_push',
+    'kinan_onboarded',
+    'kinan_ai_ok',
+  };
 
   static Future<SavedPreferences> load(PreferencesStore store) async {
     try {
@@ -54,6 +75,7 @@ class SavedPreferences {
         language: v['kinan_lang'],
         country: v['kinan_country'],
         onboarded: v.isNotEmpty,
+        aiConsent: v['kinan_ai_ok'] == '1',
       );
     } catch (_) {
       return const SavedPreferences();
@@ -72,6 +94,25 @@ class OnboardingController extends Notifier<bool> {
     if (state) return;
     state = true;
     unawaited(ref.read(preferencesStoreProvider).write('kinan_onboarded', '1').catchError((Object _) {}));
+  }
+}
+
+/// App Store 5.1.2(i): nothing goes to an outside AI service before the customer agreed. Asked once, then remembered.
+final aiConsentProvider = NotifierProvider<AiConsentController, bool>(AiConsentController.new);
+
+class AiConsentController extends Notifier<bool> {
+  @override
+  bool build() => ref.read(savedPreferencesProvider).aiConsent;
+
+  void agree() {
+    state = true;
+    unawaited(ref.read(preferencesStoreProvider).write('kinan_ai_ok', '1').catchError((Object _) {}));
+  }
+
+  /// At sign-out: the next person on this phone is asked again.
+  Future<void> clear() {
+    state = false;
+    return ref.read(preferencesStoreProvider).write('kinan_ai_ok', null);
   }
 }
 

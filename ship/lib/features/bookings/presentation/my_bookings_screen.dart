@@ -26,7 +26,7 @@ class MyBookingsScreen extends ConsumerWidget {
           loading: () => const LoadingView(),
           error: (e, _) => ErrorView(error: e, onRetry: () => ref.invalidate(savedBookingsProvider)),
           data: (items) => items.isEmpty
-              ? KEmptyState(key: const Key('bookings.empty'), title: t.myBookings, message: t.noBookings)
+              ? KEmptyState(key: const Key('bookings.empty'), art: KArt.booked, title: t.myBookings, message: t.noBookings)
               : ListView.separated(
                   padding: const EdgeInsetsDirectional.all(AppSpacing.page),
                   itemCount: items.length,

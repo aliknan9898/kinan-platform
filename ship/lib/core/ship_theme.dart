@@ -8,17 +8,20 @@ import 'package:material_ui/material_ui.dart';
 
 /// KINAN Ship wears the navy of its logo (design tokens `color.app.ship`); everything else is the shared system.
 abstract final class ShipTheme {
+  static const _own = {'booked', 'van'};
   static final lightColors = KinanColors.light.copyWith(
     jade: KinanShipAccent.primary,
     jadeInk: KinanShipAccent.onPrimary,
     jadeSoft: KinanShipAccent.soft,
     jadeText: KinanShipAccent.primary,
+    ownObjects: _own,
   );
   static final darkColors = KinanColors.darkPalette.copyWith(
     jade: KinanShipAccent.darkPrimary,
     jadeInk: KinanShipAccent.onPrimary,
     jadeSoft: KinanShipAccent.darkSoft,
     jadeText: KinanShipAccent.darkText,
+    ownObjects: _own,
   );
 
   static ThemeData light({bool rtl = false}) => AppTheme.build(lightColors, rtl: rtl);

@@ -4,9 +4,13 @@
 import 'dart:async';
 import 'dart:ui' as ui;
 
+import 'package:kinan_core/core/ui/kinan_actions.dart';
 import 'package:kinan_core/core/theme/app_theme.dart';
+import 'package:kinan_core/core/ui/kinan_ui.dart';
 import 'package:kinan_core/core/ui/widgets.dart';
 import 'package:material_ui/material_ui.dart';
+
+import 'package:kinan_account/l10n/account_localizations.dart';
 
 import '../../../core/reels_format.dart';
 import '../../../core/reels_theme.dart';
@@ -22,6 +26,7 @@ class ReelActions {
     required this.onFollow,
     required this.onOpenShop,
     required this.onNotInterested,
+    required this.onReport,
     required this.onBuy,
     required this.onAddToCart,
     required this.onDdp,
@@ -29,7 +34,7 @@ class ReelActions {
     required this.onPaused,
   });
   final ValueChanged<bool> onLike;
-  final VoidCallback onSave, onFollow, onOpenShop, onNotInterested, onBuy, onAddToCart, onDdp, onPaused;
+  final VoidCallback onSave, onFollow, onOpenShop, onNotInterested, onReport, onBuy, onAddToCart, onDdp, onPaused;
   final ValueChanged<Rect> onShare;
 
   /// Called with 1 after all photos were shown once, 2 after twice…
@@ -465,6 +470,12 @@ class _ReelViewState extends State<ReelView> with TickerProviderStateMixin {
           ),
         ),
         _RailButton(key: Key('reel.nope.${p.id}'), icon: Icons.block, label: t.notInterested, onTap: a.onNotInterested),
+        _RailButton(
+          key: Key('reel.report.${p.id}'),
+          icon: Icons.flag_outlined,
+          label: AccountLocalizations.of(context).report,
+          onTap: a.onReport,
+        ),
       ],
     );
   }
@@ -589,22 +600,38 @@ class _ReelViewState extends State<ReelView> with TickerProviderStateMixin {
                 ),
               ),
               Expanded(
-                child: Material(
-                  color: const Color(0xC70369A1),
-                  clipBehavior: Clip.antiAlias,
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(14),
-                    side: const BorderSide(color: Color(0x47FFFFFF)),
-                  ),
-                  child: InkWell(
-                    key: Key('reel.buy.${p.id}'),
-                    onTap: widget.actions.onBuy,
-                    child: Container(
-                      constraints: const BoxConstraints(minHeight: 48),
-                      alignment: Alignment.center,
-                      child: Text(
-                        t.buy,
-                        style: type.body(size: 16, weight: FontWeight.w700, color: Colors.white, height: 1.2),
+                child: KKey3d(
+                  edge: const Color(0xFF02466B),
+                  radius: BorderRadius.circular(14),
+                  child: Material(
+                    color: Stage.primary,
+                    clipBehavior: Clip.antiAlias,
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(14),
+                      side: const BorderSide(color: Color(0x47FFFFFF)),
+                    ),
+                    child: InkWell(
+                      key: Key('reel.buy.${p.id}'),
+                      onTap: widget.actions.onBuy,
+                      child: Container(
+                        constraints: const BoxConstraints(minHeight: 48),
+                        alignment: Alignment.center,
+                        // A long price or large text leaves little room: the word stays, the drawing goes.
+                        child: LayoutBuilder(
+                          builder: (context, box) => Row(
+                            mainAxisAlignment: MainAxisAlignment.center,
+                            spacing: 6,
+                            children: [
+                              if (box.maxWidth >= 72) const KActionIcon(KActionLook('cart', KActionTone.green), on: Color(0xFFFFD257)),
+                              Flexible(
+                                child: Text(
+                                  t.buy,
+                                  style: type.body(size: 16, weight: FontWeight.w700, color: Colors.white, height: 1.2),
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
                       ),
                     ),
                   ),

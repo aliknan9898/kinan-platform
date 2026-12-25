@@ -11,12 +11,12 @@ const path = require('path');
 
 const GOLD = '#ffbd00';
 const APPS = {
-  shop: { name: 'Kinan Shop', color: '#036747', soft: '#e8f3ec', tint: '#cfe6da', tile: '#ffffff', site: 'kinan.shop' },
+  shop: { name: 'Kinan Shop', color: '#016744', soft: '#e8f3ec', tint: '#cfe6da', tile: '#ffffff', site: 'kinan.shop' },
   seller: { name: 'Kinan Seller', color: '#48278c', soft: '#f1ecfa', tint: '#ddd2f2', tile: '#ffffff', site: 'kinan.shop/seller' },
   ship: { name: 'Kinan Ship', color: '#10264d', soft: '#e9eff7', tint: '#ccd8ea', tile: '#ffffff', site: 'kinan.shop/ship' },
   warehouse: { name: 'Kinan Warehouse', color: '#1d4ed8', soft: '#e8eefd', tint: '#d3defb', tile: '#e8eefd', site: 'kinan.shop/warehouse' },
   admin: { name: 'Kinan Admin', color: '#172923', soft: '#eaefeb', tint: '#cdd8d2', tile: '#ffffff', site: 'kinan.shop' },
-  reels: { name: 'KINAN Reels', color: '#0369a1', soft: '#e0f2fe', tint: '#cbe6f6', tile: '#ffffff', site: 'kinan.shop/reels' }
+  reels: { name: 'KINAN Reels', color: '#0279b7', soft: '#e0f2fe', tint: '#cbe6f6', tile: '#ffffff', site: 'kinan.shop/reels' }
 };
 /** Height of the band; page content starts below it. */
 const BAND = 82;

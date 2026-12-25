@@ -92,7 +92,7 @@ class _KinanCatalogScreenState extends ConsumerState<KinanCatalogScreen> {
             error: (e, _) => [ErrorView(error: e, onRetry: () => ref.invalidate(kinanCatalogProvider(_query)))],
             data: (page) => [
               if (page.items.isEmpty)
-                KEmptyState(key: const Key('catalog.empty'), title: t.nothingFound, message: t.catalogEmptyHint)
+                KEmptyState(key: const Key('catalog.empty'), art: KArt.search, title: t.nothingFound, message: t.catalogEmptyHint)
               else
                 LayoutBuilder(
                   builder: (context, box) {

@@ -303,7 +303,7 @@ test('shop page: the photo search starts at once, sends the photo to KINAN searc
   const code = html.slice(html.indexOf('async function searchPhoto('), html.indexOf('function photoCard('));
   const calls = [];
   const context = {
-    photoSearchVersion: 0, photoResult: null, window: { KinanCountry: 'MT' }, location: { hash: '#/photo' },
+    photoSearchVersion: 0, aiConsent: async () => true, photoResult: null, window: { KinanCountry: 'MT' }, location: { hash: '#/photo' },
     shrinkPhoto: async (f, max) => (max ? 'data:image/jpeg;base64,' + 'A'.repeat(max === 640 ? 200000 : 4000) : 'image-bytes'), photoPage() {}, paintPhotoCards() {}, toast() {},
     api: async (url, method, body) => {
       calls.push({ url, body });

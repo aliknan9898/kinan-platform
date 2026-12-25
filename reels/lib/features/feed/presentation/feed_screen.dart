@@ -1,6 +1,7 @@
 // Copyright (c) 2026 Ali Almadhoun Mohammed Kinan. All rights reserved.
 // Proprietary and confidential. See LICENSE.
 
+import 'package:kinan_core/core/ui/kinan_actions.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:kinan_core/core/money/money.dart';
@@ -11,6 +12,9 @@ import 'package:kinan_core/core/ui/widgets.dart';
 import 'package:kinan_core/l10n/app_localizations.dart';
 import 'package:kinan_device/site_links.dart';
 import 'package:material_ui/material_ui.dart';
+
+import 'package:kinan_account/l10n/account_localizations.dart';
+import 'package:kinan_account/report_sheet.dart';
 
 import '../../../core/reels_errors.dart';
 import '../../../core/reels_paths.dart';
@@ -127,6 +131,16 @@ class _FeedScreenState extends ConsumerState<FeedScreen> with WidgetsBindingObse
   Future<void> _askInterests(List<ReelCategory> categories) async {
     await _sheet<bool>(InterestsSheet(categories: categories));
     await ref.read(reelsStoreProvider).setOnboarded(done: true);
+  }
+
+  Future<void> _report(ReelProduct p) async {
+    setState(() => _sheets++);
+    try {
+      final sent = await showReportSheet(context, kind: ReportKind.reel, id: p.id);
+      if (sent && mounted) _toast(AccountLocalizations.of(context).reportSent);
+    } finally {
+      if (mounted) setState(() => _sheets--);
+    }
   }
 
   Future<T?> _sheet<T>(Widget child) async {
@@ -399,6 +413,7 @@ class _FeedScreenState extends ConsumerState<FeedScreen> with WidgetsBindingObse
             onShare: (from) => _share(p, from),
             onOpenShop: () => ref.read(openSitePageProvider)(SitePages.shopPage(p.shop!.id)),
             onNotInterested: () => _notInterested(r, i),
+            onReport: () => _report(p),
             onBuy: () => _quickBuy(p, QuickBuy.buy, show),
             onAddToCart: () => _quickBuy(p, QuickBuy.add, show),
             onDdp: () => _toast(t.ddp, ms: 5000),
@@ -434,9 +449,13 @@ class _FeedScreenState extends ConsumerState<FeedScreen> with WidgetsBindingObse
             mainAxisSize: MainAxisSize.min,
             spacing: 14,
             children: [
-              ClipRRect(
-                borderRadius: BorderRadius.circular(18),
-                child: ColoredBox(color: Colors.white, child: Image.asset('assets/images/logo-reels.png', width: 72, height: 72)),
+              KObject(
+                failed
+                    ? KArt.offline
+                    : searching
+                    ? KArt.search
+                    : KArt.waiting,
+                size: 132,
               ),
               StageText(head, heading: true),
               if (body.isNotEmpty) StageText(body),
@@ -450,7 +469,7 @@ class _FeedScreenState extends ConsumerState<FeedScreen> with WidgetsBindingObse
                   shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
                 ),
                 onPressed: () => ref.read(openSitePageProvider)(SitePages.shop),
-                child: Text(t.openShop),
+                child: KActionLabel(t.openShop),
               ),
             ],
           ),

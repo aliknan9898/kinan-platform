@@ -33,7 +33,7 @@ test('seller stats compare sales with the 30 days before', () => {
 test('Seller Center uses the token purple and shows one tracker and the trend', () => {
   const page = read('public/seller.html');
   assert.match(page, /:root \{ --jade: #48278C;/);
-  assert.match(page, /:root\[data-theme="dark"\] \{ --jade: #b399ec;/);
+  assert.match(page, /:root\[data-theme="dark"\] \{ --jade: #5e38ab; --jade-text: #b399ec;/);
   assert.doesNotMatch(page, /#4b319b/i);
   // One tracker per order: the carrier tracking below the lines. The six-stage list was removed (owner, 20 Dec 2026).
   assert.doesNotMatch(page, /K\.stages\(/);

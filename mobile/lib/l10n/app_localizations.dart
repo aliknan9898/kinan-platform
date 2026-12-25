@@ -3016,6 +3016,42 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Track an order without signing in'**
   String get signInGuestTrack;
+
+  /// No description provided for @reportProduct.
+  ///
+  /// In en, this message translates to:
+  /// **'Report this product'**
+  String get reportProduct;
+
+  /// No description provided for @aiConsentTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Before you use AI'**
+  String get aiConsentTitle;
+
+  /// No description provided for @aiConsentBody.
+  ///
+  /// In en, this message translates to:
+  /// **'To find products for you, Kinan sends what you type here and the photos you choose to AI services: OpenAI, Anthropic or Google. Do not include personal details. AI answers can be wrong.'**
+  String get aiConsentBody;
+
+  /// No description provided for @aiConsentPrivacy.
+  ///
+  /// In en, this message translates to:
+  /// **'Read the privacy policy'**
+  String get aiConsentPrivacy;
+
+  /// No description provided for @aiConsentAgree.
+  ///
+  /// In en, this message translates to:
+  /// **'Agree and continue'**
+  String get aiConsentAgree;
+
+  /// No description provided for @aiNote.
+  ///
+  /// In en, this message translates to:
+  /// **'AI answers can be wrong. Messages go to OpenAI, Anthropic or Google.'**
+  String get aiNote;
 }
 
 class _AppLocalizationsDelegate

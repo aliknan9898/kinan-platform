@@ -8,7 +8,7 @@
  "orientation": "portrait",
  "description": "Short product reels from the shops on Kinan. Buy in two taps with your Kinan account and cart.",
  "background_color": "#07131F",
- "theme_color": "#0369A1",
+ "theme_color": "#0279B7",
  "icons": [
   { "src": "/assets/icon-reels-192.png", "sizes": "192x192", "type": "image/png" },
   { "src": "/assets/icon-reels-512.png", "sizes": "512x512", "type": "image/png" },

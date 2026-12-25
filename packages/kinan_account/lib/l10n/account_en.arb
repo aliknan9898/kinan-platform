@@ -57,5 +57,18 @@
   "signInWithCode": "Sign in",
   "confirmCode": "Confirm",
   "newCode": "Send a new code",
-  "browserWaiting": "Finish signing in in the browser, then come back here."
+  "browserWaiting": "Finish signing in in the browser, then come back here.",
+  "report": "Report",
+  "reportTitle": "Report this",
+  "reportHint": "Tell us what is wrong. Our team checks every report. Your name is not shown to anyone.",
+  "reportOffensive": "Offensive or hateful",
+  "reportSexual": "Sexual content",
+  "reportIllegal": "Illegal or dangerous",
+  "reportMisleading": "False or misleading",
+  "reportSpam": "Spam",
+  "reportOther": "Something else",
+  "reportNote": "Add details (optional)",
+  "reportSend": "Send report",
+  "reportSent": "Thank you. Our team will check it.",
+  "reportFailed": "The report could not be sent. Try again, or write to us from kinan.shop/contact."
 }

@@ -1,7 +1,7 @@
 // Copyright (c) 2026 Ali Almadhoun Mohammed Kinan. All rights reserved.
 // Proprietary and confidential. See LICENSE.
 'use strict';
-/* An answer that arrives after the person opened another page must change nothing there (Sentry TAOBAO-PLATFORM-1 and -2).
+/* An answer that arrives after the person opened another page must change nothing there (Sentry TAOBAO-PLATFORM-1, -2, -6 and -8).
    The real page code runs against a tiny stand-in for the page. */
 const test = require('node:test');
 const assert = require('node:assert');
@@ -34,7 +34,8 @@ async function run(code, selector, answer, leave) {
 
 const cases = [
   ['shop order messages', source('assets/route-orders.js', 'const paintMsgs = async', '\n  };') + '; await paintMsgs();', '#msgbox', { shops: [], messages: [] }],
-  ['admin order messages', source('admin.html', 'const paintMsgs = async', '\n  };') + '; await paintMsgs();', '#amsgs', []]
+  ['admin order messages', source('admin.html', 'const paintMsgs = async', '\n  };') + '; await paintMsgs();', '#amsgs', []],
+  ['product questions', source('assets/route-pdp.js', 'async function loadQA(p)', '\n}') + "; await loadQA({ id: 'prd_1' });", '#qa', { questions: [] }]
 ];
 for (const [name, code, selector, answer] of cases) {
   test(`${name}: painted when open, ignored after leaving`, async () => {
@@ -53,4 +54,18 @@ test('seller statistics: hidden on failure, and a late failure touches nothing o
   const st = { per_day: {}, revenue: 0, revenue_prev: 0, views: 1, orders: 0, currency: 'USD', products: [] };
   assert.match((await run(code, '#stats', st, false)).box.innerHTML, /Last 30 days/);
   assert.equal((await run(code, '#stats', st, true)).next.innerHTML, '');
+});
+
+test('product reviews and delivery dates: a late answer never lands on the next product', async () => {
+  const reviews = source('assets/route-pdp.js', "const reviewsBox = $('#reviews');", '\n  }).catch(() => {});').replace(/\bp\.id\b/g, "'prd_1'")
+    .replace('const reviewsBox', "const stars = String, date = String, flagButton = String, $$$$ = () => []; const reviewsBox");
+  const r = { count: 1, average: 5, reviews: [{ photos: [], text: 'Great', name: 'A', at: 1, stars: 5 }] };
+  assert.match((await run(reviews, '#reviews', r, false)).box.innerHTML, /Reviews/);
+  const left = await run(reviews, '#reviews', r, true);
+  assert.equal(left.next.innerHTML, '');
+  assert.match(left.box.innerHTML, /Reviews/, 'written to its own product only');
+  const eta = "const savedAddress = () => ({ country_code: 'MT' }); const countryName = String;" + source('assets/route-pdp.js', 'function showEta(id)', '\n}') + "; showEta('prd_1');";
+  const d = { from: 1766000000000, to: 1766400000000, country: 'MT' };
+  assert.match((await run(eta, '#eta', d, false)).box.innerHTML, /Arrives/);
+  assert.equal((await run(eta, '#eta', d, true)).next.innerHTML, '');
 });

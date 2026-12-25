@@ -4,7 +4,10 @@
 import 'dart:convert';
 
 import 'package:dio/dio.dart';
-import 'package:kinan_seller/features/products/products_module.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:kinan_core/core/preferences/app_preferences.dart';
+import 'package:kinan_core/core/storage/token_store.dart';
+import 'package:kinan_core/core/ui/kinan_ui.dart';
 import 'package:kinan_seller/features/account/presentation/account_screen.dart';
 import 'package:kinan_seller/features/dashboard/presentation/dashboard_screen.dart';
 import 'package:kinan_seller/features/earnings/domain/statement_period.dart';
@@ -12,12 +15,11 @@ import 'package:kinan_seller/features/earnings/presentation/earnings_screen.dart
 import 'package:kinan_seller/features/orders/presentation/orders_screen.dart';
 import 'package:kinan_seller/features/products/presentation/manual_product_screen.dart';
 import 'package:kinan_seller/features/products/presentation/product_prices_screen.dart';
-import 'package:flutter_test/flutter_test.dart';
-import 'package:kinan_core/core/storage/token_store.dart';
+import 'package:kinan_seller/features/products/products_module.dart';
 import 'package:material_ui/material_ui.dart';
 
-import '../support/fake_http.dart';
 import '../support/backend.dart';
+import '../support/fake_http.dart';
 import '../support/fixtures.dart';
 import '../support/seller_test_app.dart';
 
@@ -1127,4 +1129,34 @@ void main() {
     ]);
     expect(find.text('Saved'), findsOneWidget);
   });
+
+  // The 3D design on every main screen: at most one object at a time, nothing cut off.
+  for (final (dark, language, size, text) in const [
+    (false, 'en', Size(400, 900), 1.0),
+    (true, 'ar', Size(400, 900), 1.0),
+    (true, 'en', Size(320, 640), 2.0),
+    (false, 'ar', Size(320, 640), 2.0),
+  ]) {
+    testWidgets('3D screens $language ${dark ? 'dark' : 'light'} ${size.width.toInt()} text $text', (tester) async {
+      tester.platformDispatcher.textScaleFactorTestValue = text;
+      addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+      final app = SellerTestApp(
+        backend(),
+        language: language,
+        session: const AuthTokens(accessToken: 'tok-1'),
+      );
+      addTearDown(app.dispose);
+      if (dark) app.container.read(themeModeProvider.notifier).set(ThemeMode.dark);
+      await app.pump(tester);
+      await tester.binding.setSurfaceSize(size);
+      await tester.pumpAndSettle();
+      for (final tab in ['earnings', 'dashboard']) {
+        await tester.tap(find.byKey(Key('tab.$tab')));
+        await tester.pumpAndSettle();
+        expect(find.byType(KBand), findsOneWidget);
+        expect(find.byType(KObject), text > 1.5 ? findsNothing : findsOneWidget);
+        expect(tester.takeException(), isNull);
+      }
+    });
+  }
 }

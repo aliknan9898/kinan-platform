@@ -1,11 +1,13 @@
 // Copyright (c) 2026 Ali Almadhoun Mohammed Kinan. All rights reserved.
 // Proprietary and confidential. See LICENSE.
 
+import 'package:kinan_core/core/ui/kinan_actions.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_theme.dart';
+import '../../../core/ui/kinan_ui.dart';
 import '../../../core/ui/widgets.dart';
 import '../../../l10n/app_localizations.dart';
 import '../../auth/auth_module.dart';
@@ -188,7 +190,7 @@ class _ReturnFormState extends ConsumerState<_ReturnForm> {
         FilledButton(
           key: const Key('return.submit'),
           onPressed: _sending ? null : _submit,
-          child: Text(_sending ? t.returnUploading : t.returnSubmit),
+          child: KActionLabel(_sending ? t.returnUploading : t.returnSubmit, filled: true),
         ),
       ],
     );
@@ -229,7 +231,7 @@ class _ReturnsList extends ConsumerWidget {
           loading: () => const LoadingView(),
           error: (e, _) => ErrorView(error: e, onRetry: () => ref.invalidate(returnsListProvider)),
           data: (list) => list.isEmpty
-              ? MessageView(icon: Icons.assignment_return_outlined, message: t.returnsEmpty)
+              ? MessageView(art: KArt.parcel, message: t.returnsEmpty)
               : ListView(
                   padding: const EdgeInsetsDirectional.all(AppSpacing.lg),
                   children: [

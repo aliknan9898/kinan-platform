@@ -186,6 +186,7 @@ class _ReceiveFormState extends ConsumerState<ReceiveForm> {
         color: k.surface,
         borderRadius: AppRadius.md,
         border: Border.all(color: k.line),
+        boxShadow: k.raised,
       ),
       clipBehavior: Clip.antiAlias,
       child: Column(

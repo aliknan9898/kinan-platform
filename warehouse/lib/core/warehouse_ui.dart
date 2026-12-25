@@ -1,6 +1,7 @@
 // Copyright (c) 2026 Ali Almadhoun Mohammed Kinan. All rights reserved.
 // Proprietary and confidential. See LICENSE.
 
+import 'package:kinan_core/core/ui/kinan_actions.dart';
 import 'package:kinan_core/core/theme/app_colors.dart';
 import 'package:kinan_core/core/theme/app_theme.dart';
 import 'package:kinan_core/core/ui/kinan_ui.dart';
@@ -92,6 +93,9 @@ class WhButton extends StatelessWidget {
   final bool ghost, busy, block;
   final IconData? icon;
 
+  /// Gold on the filled key, as on the website; the colour of the words where those are dark.
+  static Color _glyph(Color fg) => fg.computeLuminance() > .5 ? const Color(0xFFFFD257) : fg;
+
   @override
   Widget build(BuildContext context) {
     final k = context.k;
@@ -102,36 +106,46 @@ class WhButton extends StatelessWidget {
       enabled: enabled,
       child: Opacity(
         opacity: enabled ? 1 : .6,
-        child: Material(
-          color: ghost ? Colors.transparent : k.jade,
-          clipBehavior: Clip.antiAlias,
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(10),
-            side: ghost ? BorderSide(color: k.line, width: 2) : BorderSide.none,
-          ),
-          child: InkWell(
-            onTap: enabled ? onPressed : null,
-            child: ConstrainedBox(
-              constraints: const BoxConstraints(minHeight: WarehouseTheme.control),
-              child: Padding(
-                padding: const EdgeInsetsDirectional.symmetric(horizontal: 20, vertical: 12),
-                child: Row(
-                  mainAxisSize: block ? MainAxisSize.max : MainAxisSize.min,
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  spacing: 8,
-                  children: [
-                    if (busy)
-                      SizedBox.square(dimension: 18, child: CircularProgressIndicator(strokeWidth: 2, color: fg))
-                    else if (icon != null)
-                      Icon(icon, size: 22, color: fg),
-                    Flexible(
-                      child: Text(
-                        label,
-                        textAlign: TextAlign.center,
-                        style: KinanType.of(context).body(size: 16, weight: FontWeight.w700, color: fg, height: 1.25),
+        child: KKey3d(
+          edge: !enabled
+              ? null
+              : ghost
+              ? k.lineControl
+              : k.keyEdge(k.jade),
+          radius: BorderRadius.circular(10),
+          child: Material(
+            color: ghost ? k.surface : k.jade,
+            clipBehavior: Clip.antiAlias,
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(10),
+              side: ghost ? BorderSide(color: k.line, width: 2) : BorderSide.none,
+            ),
+            child: InkWell(
+              onTap: enabled ? onPressed : null,
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(minHeight: WarehouseTheme.control),
+                child: Padding(
+                  padding: const EdgeInsetsDirectional.symmetric(horizontal: 20, vertical: 12),
+                  child: Row(
+                    mainAxisSize: block ? MainAxisSize.max : MainAxisSize.min,
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    spacing: 8,
+                    children: [
+                      if (busy)
+                        SizedBox.square(dimension: 18, child: CircularProgressIndicator(strokeWidth: 2, color: fg))
+                      else if (icon != null)
+                        Icon(icon, size: 22, color: ghost ? fg : _glyph(fg))
+                      else
+                        KActionIcon(KActionLook.of(label), size: 24, on: ghost ? null : _glyph(fg)),
+                      Flexible(
+                        child: Text(
+                          label,
+                          textAlign: TextAlign.center,
+                          style: KinanType.of(context).body(size: 16, weight: FontWeight.w700, color: fg, height: 1.25),
+                        ),
                       ),
-                    ),
-                  ],
+                    ],
+                  ),
                 ),
               ),
             ),

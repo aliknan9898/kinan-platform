@@ -55,6 +55,7 @@ function mountLinkForm(handle) {
     cfg: { taobao_kinan: true, aliexpress: { import: true }, cj: true, banggood: true },
     shop: { supplier_imports: true },
     esc: String,
+    KinanUI: require('../public/assets/ui.js'),
     wireConnect() {},
     async api(route, method, body) {
       if (route === '/api/seller/ebay') return { products: [] };
@@ -143,7 +144,8 @@ test('a Kinan shop hash link offers pricing only when the listing has a catalogu
 });
 
 // One add-product box: the supplier tiles are gone; search by keywords or by photo opens the Kinan catalogue.
-function mountSearch(recognize) {
+function mountSearch(recognize, consent = true) {
+  let given = false;
   const view = {};
   const elements = new Map();
   const element = (selector) => {
@@ -159,6 +161,8 @@ function mountSearch(recognize) {
     $$: () => [],
     cfg: {}, shop: { supplier_imports: true, product_sources: [{ id: 'taobao', label: 'Taobao / Tmall', panel: 'taobao' }, { id: 'kinan', label: 'Browse the Kinan catalogue', href: '#/catalog' }] },
     esc: String, wireConnect() {},
+    KinanUI: require('../public/assets/ui.js'),
+    aiConsent: async () => { given = consent; return consent; }, K: { aiAgreed: () => given },
     async api(route, method, body) {
       if (route === '/api/seller/ebay') return { products: [] };
       requests.push([route, method, JSON.parse(JSON.stringify(body))]);
@@ -198,6 +202,21 @@ test('photo search sends the photo for recognition, then searches the catalogue 
   assert.deepEqual(requests, [['/api/search/image', 'POST', { image: 'data:image/jpeg;base64,AAAA' }]]);
   assert.equal(context.location.hash, '#/catalog?q=ceramic+table+lamp');
   assert.equal(photo.value, '', 'the same photo can be chosen again');
+});
+
+test('photo search asks for AI consent before the picker opens and sends nothing without it', async () => {
+  for (const consent of [false, true]) {
+    const { element, requests } = mountSearch(() => ({ query: 'lamp' }), consent);
+    const photo = element('#product-photo'); let opened = 0; let stopped = 0;
+    photo.click = () => { opened += 1; };
+    const tap = () => photo.onclick({ preventDefault() { stopped += 1; } });
+    await tap();
+    assert.deepEqual([stopped, opened], [1, consent ? 1 : 0], 'the picker waits for the answer');
+    if (consent) { await tap(); assert.equal(stopped, 1, 'later taps open the picker at once'); }
+    photo.files = [{ type: 'image/jpeg' }];
+    await photo.onchange();
+    assert.equal(requests.length, consent ? 1 : 0);
+  }
 });
 
 test('a photo with no recognised product shows a message and stays on the page', async () => {

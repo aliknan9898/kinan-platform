@@ -62,20 +62,15 @@ import 'account_localizations_en.dart';
 /// be consistent with the languages listed in the AccountLocalizations.supportedLocales
 /// property.
 abstract class AccountLocalizations {
-  AccountLocalizations(String locale)
-    : localeName = intl.Intl.canonicalizedLocale(locale.toString());
+  AccountLocalizations(String locale) : localeName = intl.Intl.canonicalizedLocale(locale.toString());
 
   final String localeName;
 
   static AccountLocalizations of(BuildContext context) {
-    return Localizations.of<AccountLocalizations>(
-      context,
-      AccountLocalizations,
-    )!;
+    return Localizations.of<AccountLocalizations>(context, AccountLocalizations)!;
   }
 
-  static const LocalizationsDelegate<AccountLocalizations> delegate =
-      _AccountLocalizationsDelegate();
+  static const LocalizationsDelegate<AccountLocalizations> delegate = _AccountLocalizationsDelegate();
 
   /// A list of this localizations delegate along with the default localizations
   /// delegates.
@@ -86,17 +81,13 @@ abstract class AccountLocalizations {
   /// Additional delegates can be added by appending to this list in
   /// MaterialApp. This list does not have to be used at all if a custom list
   /// of delegates is preferred or required.
-  static const List<LocalizationsDelegate<dynamic>> localizationsDelegates =
-      <LocalizationsDelegate<dynamic>>[
-        delegate,
-        ...GlobalMaterialLocalizations.delegates,
-      ];
+  static const List<LocalizationsDelegate<dynamic>> localizationsDelegates = <LocalizationsDelegate<dynamic>>[
+    delegate,
+    ...GlobalMaterialLocalizations.delegates,
+  ];
 
   /// A list of this localizations delegate's supported locales.
-  static const List<Locale> supportedLocales = <Locale>[
-    Locale('ar'),
-    Locale('en'),
-  ];
+  static const List<Locale> supportedLocales = <Locale>[Locale('ar'), Locale('en')];
 
   /// No description provided for @title.
   ///
@@ -361,22 +352,96 @@ abstract class AccountLocalizations {
   /// In en, this message translates to:
   /// **'Finish signing in in the browser, then come back here.'**
   String get browserWaiting;
+
+  /// No description provided for @report.
+  ///
+  /// In en, this message translates to:
+  /// **'Report'**
+  String get report;
+
+  /// No description provided for @reportTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Report this'**
+  String get reportTitle;
+
+  /// No description provided for @reportHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Tell us what is wrong. Our team checks every report. Your name is not shown to anyone.'**
+  String get reportHint;
+
+  /// No description provided for @reportOffensive.
+  ///
+  /// In en, this message translates to:
+  /// **'Offensive or hateful'**
+  String get reportOffensive;
+
+  /// No description provided for @reportSexual.
+  ///
+  /// In en, this message translates to:
+  /// **'Sexual content'**
+  String get reportSexual;
+
+  /// No description provided for @reportIllegal.
+  ///
+  /// In en, this message translates to:
+  /// **'Illegal or dangerous'**
+  String get reportIllegal;
+
+  /// No description provided for @reportMisleading.
+  ///
+  /// In en, this message translates to:
+  /// **'False or misleading'**
+  String get reportMisleading;
+
+  /// No description provided for @reportSpam.
+  ///
+  /// In en, this message translates to:
+  /// **'Spam'**
+  String get reportSpam;
+
+  /// No description provided for @reportOther.
+  ///
+  /// In en, this message translates to:
+  /// **'Something else'**
+  String get reportOther;
+
+  /// No description provided for @reportNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Add details (optional)'**
+  String get reportNote;
+
+  /// No description provided for @reportSend.
+  ///
+  /// In en, this message translates to:
+  /// **'Send report'**
+  String get reportSend;
+
+  /// No description provided for @reportSent.
+  ///
+  /// In en, this message translates to:
+  /// **'Thank you. Our team will check it.'**
+  String get reportSent;
+
+  /// No description provided for @reportFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'The report could not be sent. Try again, or write to us from kinan.shop/contact.'**
+  String get reportFailed;
 }
 
-class _AccountLocalizationsDelegate
-    extends LocalizationsDelegate<AccountLocalizations> {
+class _AccountLocalizationsDelegate extends LocalizationsDelegate<AccountLocalizations> {
   const _AccountLocalizationsDelegate();
 
   @override
   Future<AccountLocalizations> load(Locale locale) {
-    return SynchronousFuture<AccountLocalizations>(
-      lookupAccountLocalizations(locale),
-    );
+    return SynchronousFuture<AccountLocalizations>(lookupAccountLocalizations(locale));
   }
 
   @override
-  bool isSupported(Locale locale) =>
-      <String>['ar', 'en'].contains(locale.languageCode);
+  bool isSupported(Locale locale) => <String>['ar', 'en'].contains(locale.languageCode);
 
   @override
   bool shouldReload(_AccountLocalizationsDelegate old) => false;

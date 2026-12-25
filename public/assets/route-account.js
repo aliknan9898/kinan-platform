@@ -70,7 +70,7 @@ async function paintKinanId() {
   const text = (w) => [w.recipient, w.line1, w.line2, [w.city, w.region, w.postal_code].filter(Boolean).join(', '), w.country, w.phone].filter(Boolean).join('\n');
   el.innerHTML = `<div class="row between"><div><b>${t('Your Kinan ID')}</b><div class="muted small">${t('One ID for every Kinan app. Give it to support, and write it on your parcels.')}</div></div>
       <button type="button" class="btn ghost" data-copy="${esc(d.kinan_id)}"><bdi dir="ltr" translate="no">${esc(d.kinan_id)}</bdi></button></div>
-    <a class="acrow" href="/api/buyer/welcome-letter" target="_blank" rel="noopener"><span class="acticon">📄</span><span><b>${t('Your welcome letter')}</b><div class="muted small">${t('Stamped PDF')}</div></span><span class="muted flip-rtl">›</span></a>
+    <a class="acrow" href="/api/buyer/welcome-letter" target="_blank" rel="noopener"><span class="acticon">${ROW_ICON.page}</span><span><b>${t('Your welcome letter')}</b><div class="muted small">${t('Stamped PDF')}</div></span><span class="muted flip-rtl">›</span></a>
     <div><b>${t('Your warehouse addresses')}</b><div class="muted small">${t(d.warehouses.length ? 'Write to support before you send your first parcel, so we can confirm the service and the fees.' : 'No warehouse is open for customer parcels yet. We will email you the addresses.')}</div></div>
     ${d.warehouses.map((w) => `<div class="panel flat stack" style="gap:8px"><b>${esc(w.name)}</b><bdi dir="ltr" translate="no" style="white-space:pre-line;overflow-wrap:anywhere;text-align:start">${esc(text(w))}</bdi><button type="button" class="btn sm ghost" data-copy="${esc(text(w))}">${t('Copy address')}</button></div>`).join('')}`;
   el.querySelectorAll('[data-copy]').forEach((b) => b.onclick = async () => { toast(await copyText(b.dataset.copy) ? 'Copied' : 'Could not copy'); });
@@ -144,6 +144,24 @@ function codePage(code) {
   };
 }
 
+const LINE = (d) => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
+const ROW_ICON = {
+  link: LINE('<path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/>'),
+  gift: LINE('<path d="M4 11h16v9H4zM3 7.5h18V11H3zM12 7.5V20M12 7.5S10.5 3.5 8.3 4 8 7.5 12 7.5zM12 7.5S13.5 3.5 15.7 4 16 7.5 12 7.5z"/>'),
+  back: LINE('<path d="M8.5 5 4 9.5 8.5 14M4 9.5h10a5.5 5 0 0 1 0 10h-3"/>'),
+  page: LINE('<path d="M6 3h8l4 4v14H6zM14 3v4h4M9 12h6M9 16h6"/>'),
+  lock: LINE('<rect x="5" y="10.5" width="14" height="10" rx="2.5"/><path d="M8 10.5V8a4 4 0 0 1 8 0v2.5"/>'),
+  office: LINE('<path d="M5 21V4h10v17M15 9h4v12M3 21h18M8.5 8h3M8.5 12h3M8.5 16h3"/>'),
+  mail: LINE('<rect x="3" y="5.5" width="18" height="13" rx="2.5"/><path d="m4 7.5 8 6 8-6"/>'),
+  chat: LINE('<path d="M4 5h16v11H10l-5 4v-4H4zM8.5 10.5h.01M12 10.5h.01M15.5 10.5h.01"/>'),
+  star: LINE('<path d="m12 3.5 2.6 5.4 5.9.8-4.3 4.1 1 5.9L12 16.9l-5.2 2.8 1-5.9L3.5 9.7l5.9-.8z"/>')
+};
+/** The places a customer opens most, each with its 3D object. */
+const accountTiles = () => `<nav class="acct-tiles" aria-label="${esc(KinanLang.t('Shortcuts'))}">${[
+  ['orders', 'parcel', 'Your orders'], ['wallet', 'wallet', 'Wallet'], ['points', 'points', 'Kinan points'],
+  ['saved', 'heart', 'Saved items'], ['giftcards', 'party', 'Kinan gift cards'], ['request', 'inspect', 'Buy for me']
+].map(([to, art, name]) => `<a href="#/${to}">${KinanUI.renderArt(art)}<b>${esc(KinanLang.t(name))}</b></a>`).join('')}</nav>`;
+
 function account(openSection = '') {
   if (!me || me.role !== 'buyer') { signin('/account'); return; }
   if (codeAdded) { openSection = 'code'; codeAdded = false; }
@@ -151,14 +169,14 @@ function account(openSection = '') {
   const section = (id, title, content) => `<details class="panel acct-section" name="shop-account" data-section="${id}"${id === openSection ? ' open' : ''}>
     <summary>${esc(KinanLang.t(title))}</summary><div class="stack acct-body">${content}</div>
   </details>`;
-  view.innerHTML = `<div class="pagehead"><h1>Account</h1></div>
+  view.innerHTML = `${KinanUI.renderPageHead({ title: 'Account' })}
     <div class="stack acct">
-      <div class="panel acct-profile">${K.avatar(me, 'lg')}<div dir="auto" class="who"><b>${esc(me.name || 'Kinan customer')}</b><div class="muted">${esc(me.email || me.phone || '')}</div></div>
-        <a class="btn ghost" href="#/orders">Your orders</a></div>
+      <div class="panel acct-profile">${K.avatar(me, 'lg')}<div dir="auto" class="who"><b>${esc(me.name || 'Kinan customer')}</b><div class="muted">${esc(me.email || me.phone || '')}</div></div></div>
+      ${accountTiles()}
       ${section('code', 'Discount code', '<div class="stack" id="mycode"><div class="skeleton" style="height:48px"></div></div>')}
-      ${section('services', 'Services', `<a class="acrow" href="#/request"><span class="acticon">🔗</span><span><b>${KinanLang.t('Request any product by link')}</b><div class="muted small">${KinanLang.t('Paste a product link from another site and get a price before you pay.')}</div></span><span class="muted flip-rtl">›</span></a>
-        <a class="acrow" href="#/giftcards"><span class="acticon">🎁</span><span><b>${KinanLang.t('Kinan gift cards')}</b><div class="muted small">${KinanLang.t('Send one, or add a code to your wallet')}</div></span><span class="muted flip-rtl">›</span></a>
-        <a class="acrow" href="/refunds"><span class="acticon">↩</span><span><b>${KinanLang.t('Clear returns')}</b><div class="muted small">${KinanLang.t('Orders, delivery, returns and refunds')}</div></span><span class="muted flip-rtl">›</span></a>`)}
+      ${section('services', 'Services', `<a class="acrow" href="#/request"><span class="acticon">${ROW_ICON.link}</span><span><b>${KinanLang.t('Request any product by link')}</b><div class="muted small">${KinanLang.t('Paste a product link from another site and get a price before you pay.')}</div></span><span class="muted flip-rtl">›</span></a>
+        <a class="acrow" href="#/giftcards"><span class="acticon">${ROW_ICON.gift}</span><span><b>${KinanLang.t('Kinan gift cards')}</b><div class="muted small">${KinanLang.t('Send one, or add a code to your wallet')}</div></span><span class="muted flip-rtl">›</span></a>
+        <a class="acrow" href="/refunds"><span class="acticon flip-rtl">${ROW_ICON.back}</span><span><b>${KinanLang.t('Clear returns')}</b><div class="muted small">${KinanLang.t('Orders, delivery, returns and refunds')}</div></span><span class="muted flip-rtl">›</span></a>`)}
       ${section('profile', 'Profile and security', `<form class="stack" id="acname"><label class="stack small" style="gap:4px"><b>${KinanLang.t('Your name')}</b><input name="name" maxlength="80" autocomplete="name" required value="${esc(me.name || '')}"></label>
           <div class="muted small">${KinanLang.t('E-mail')}: <bdi dir="ltr">${esc(me.email || me.phone || '')}</bdi></div><button class="btn sm" type="submit">${KinanLang.t('Save name')}</button></form>
         <details class="panel flat"><summary><b>${KinanLang.t('Change password')}</b></summary><form class="stack" id="acpass" style="margin-top:8px">
@@ -171,7 +189,7 @@ function account(openSection = '') {
       ${section('delivery', 'Delivery addresses', '<div class="stack" id="addrbook"><div class="skeleton" style="height:48px"></div></div>')}
       ${section('payments', 'Payments and rewards', `<div class="stack" id="cardbox"></div>
         <a class="acrow" href="#/wallet"><span class="acticon">${ICONS.wallet}</span><span><b>Wallet</b><div class="muted small">Refunds and shipping differences</div></span><b id="acwallet"></b></a>
-        <a class="acrow" href="#/points"><span class="acticon">★</span><span><b>Kinan points</b><div class="muted small">Earn points on every order, turn them into discounts</div></span><b id="acpts"></b></a>`)}
+        <a class="acrow" href="#/points"><span class="acticon">${ROW_ICON.star}</span><span><b>Kinan points</b><div class="muted small">Earn points on every order, turn them into discounts</div></span><b id="acpts"></b></a>`)}
       ${section('shopping', 'Saved items and shops', `<a class="acrow" href="#/shops"><span class="acticon">${ICONS.shop || ICONS.box}</span><span><b>Shops</b><div class="muted small">All Kinan shops</div></span><span class="muted flip-rtl">›</span></a>
         <a class="acrow" href="#/saved"><span class="acticon">${HEART}</span><span><b>Saved items</b><div class="muted small">We email you when a price drops or an item is back</div></span><span class="muted flip-rtl">›</span></a>`)}
       ${section('preferences', 'Preferences', `${KinanLang.folded('Language', 'The app and our emails use this language.', 'panel')}
@@ -185,12 +203,12 @@ function account(openSection = '') {
           <li><b>${KinanLang.t('Choose')}</b> — ${KinanLang.t('Order from any shop on Kinan, in your currency.')}</li>
           <li><b>${KinanLang.t('We check')}</b> — ${KinanLang.t('Your items are checked and packed together where possible.')}</li>
           <li><b>${KinanLang.t('At your door')}</b> — ${KinanLang.t('Delivered to your door, with tracking at every step.')}</li></ol></details>
-        ${cfg.ai ? `<a class="acrow" href="#" id="acassist"><span class="acticon">✨</span><span><b>${KinanLang.t('Shopping assistant')}</b><div class="muted small">${KinanLang.t('Questions about products, orders and delivery')}</div></span><span class="muted flip-rtl">›</span></a>` : ''}
+        ${cfg.ai ? `<a class="acrow" href="#" id="acassist"><span class="acticon">${ROW_ICON.chat}</span><span><b>${KinanLang.t('Shopping assistant')}</b><div class="muted small">${KinanLang.t('Questions about products, orders and delivery')}</div></span><span class="muted flip-rtl">›</span></a>` : ''}
         <a class="acrow" href="#/orders"><span class="acticon">${ICONS.box}</span><span><b>${KinanLang.t('Track an order or ask for a return')}</b><div class="muted small">${KinanLang.t('Open the order, then Track parcel or Return')}</div></span><span class="muted flip-rtl">›</span></a>
-        <a class="acrow" href="mailto:support@kinan.shop"><span class="acticon">✉️</span><span><b>${KinanLang.t('E-mail support')}</b><div class="muted small"><bdi dir="ltr">support@kinan.shop</bdi></div></span><span class="muted flip-rtl">›</span></a>`)}
-      ${section('legal', 'Terms and privacy', `<a class="acrow" href="/terms" target="_blank" rel="noopener"><span class="acticon">📄</span><span><b>${KinanLang.t('Terms of Service')}</b><div class="muted small">${KinanLang.t('Orders, delivery, returns and refunds')}</div></span><span class="muted flip-rtl">›</span></a>
-        <a class="acrow" href="/privacy" target="_blank" rel="noopener"><span class="acticon">🔒</span><span><b>${KinanLang.t('Privacy Policy')}</b><div class="muted small">${KinanLang.t('What we keep about you and why')}</div></span><span class="muted flip-rtl">›</span></a>
-        <a class="acrow" href="/legal" target="_blank" rel="noopener"><span class="acticon">🏢</span><span><b>${KinanLang.t('Legal notice')}</b><div class="muted small">${KinanLang.t('Who runs Kinan')}</div></span><span class="muted flip-rtl">›</span></a>`)}
+        <a class="acrow" href="mailto:support@kinan.shop"><span class="acticon">${ROW_ICON.mail}</span><span><b>${KinanLang.t('E-mail support')}</b><div class="muted small"><bdi dir="ltr">support@kinan.shop</bdi></div></span><span class="muted flip-rtl">›</span></a>`)}
+      ${section('legal', 'Terms and privacy', `<a class="acrow" href="/terms" target="_blank" rel="noopener"><span class="acticon">${ROW_ICON.page}</span><span><b>${KinanLang.t('Terms of Service')}</b><div class="muted small">${KinanLang.t('Orders, delivery, returns and refunds')}</div></span><span class="muted flip-rtl">›</span></a>
+        <a class="acrow" href="/privacy" target="_blank" rel="noopener"><span class="acticon">${ROW_ICON.lock}</span><span><b>${KinanLang.t('Privacy Policy')}</b><div class="muted small">${KinanLang.t('What we keep about you and why')}</div></span><span class="muted flip-rtl">›</span></a>
+        <a class="acrow" href="/legal" target="_blank" rel="noopener"><span class="acticon">${ROW_ICON.office}</span><span><b>${KinanLang.t('Legal notice')}</b><div class="muted small">${KinanLang.t('Who runs Kinan')}</div></span><span class="muted flip-rtl">›</span></a>`)}
       <button class="btn danger" id="out" type="button">Sign out</button>
       <p class="muted">Want to sell on Kinan? <a href="/seller">Open the Seller Center</a></p>
     </div>`;
@@ -251,7 +269,7 @@ function account(openSection = '') {
       const wallet = view.querySelector('#acwallet');
       const points = view.querySelector('#acpts');
       api('/api/buyer/wallet').then((d) => { if (wallet.isConnected) wallet.textContent = money(d.balance, d.currency); }).catch(() => {});
-      api('/api/buyer/points').then((d) => { if (points.isConnected) points.textContent = `★ ${d.balance.toLocaleString()}${d.pending ? ` (+${d.pending.toLocaleString()} ⏳)` : ''}`; }).catch(() => {});
+      api('/api/buyer/points').then((d) => { if (points.isConnected) points.textContent = `★ ${d.balance.toLocaleString()}${d.pending ? ` (+${d.pending.toLocaleString()})` : ''}`; }).catch(() => {});
     },
     preferences: () => K.pushPanel(view.querySelector('#pushbox'), 'shop'),
     invite: async () => {
@@ -293,18 +311,18 @@ function account(openSection = '') {
     view.querySelector(`#curbox [data-cur="${b.dataset.cur}"]`)?.focus({ preventScroll: true });
   });
   view.querySelector('#acassist')?.addEventListener('click', (e) => { e.preventDefault(); toggleAssist(true); });
-  view.querySelector('#out').onclick = async () => { if (K.inApp) await K.disablePush().catch(() => {}); await api('/api/auth/logout', 'POST').catch(() => {}); me = null; toast('Signed out'); location.hash = '#/'; };
+  view.querySelector('#out').onclick = async () => { if (K.inApp) await K.disablePush().catch(() => {}); await api('/api/auth/logout', 'POST').catch(() => {}); me = null; K.forgetAiConsent(); toast('Signed out'); location.hash = '#/'; };
   wireInstall();
 }
 
 async function savedPage() {
   if (!requireBuyer('/saved')) return;
   const list = await api('/api/buyer/wishlist');
-  $('#view').innerHTML = `<div class="pagehead"><div><a class="back" href="#/account">${ICONS.back} Account</a><h1 style="margin-top:6px">Saved items</h1><p class="muted">We email you when one of these gets cheaper or comes back in stock.</p></div></div>
+  $('#view').innerHTML = `${KinanUI.renderPageHead({ title: 'Saved items', desc: 'We email you when one of these gets cheaper or comes back in stock.', backHref: '#/account', backLabel: 'Account' })}
     ${list.length ? `<div class="panel">${list.map((x) => `<div class="line">${x.image ? `${K.img(x.image, 120, 'alt=""')}` : '<div class="thumb"></div>'}<div><a href="#/p/${esc(x.listing_id)}" style="text-decoration:none;font-weight:600" dir="auto">${esc(T(x))}</a>
       <div class="muted small">${x.in_stock ? '' : 'Out of stock · '}${x.price < x.price_when_saved ? `<span class="amt pos">Price dropped from ${money(x.price_when_saved, x.currency)}</span>` : ''}</div></div>
       <div style="text-align:end"><b>${money(x.price, x.currency)}</b><div><button class="btn sm quiet" data-unsave="${esc(x.listing_id)}">Remove</button></div></div></div>`).join('')}</div>`
-    : `<div class="empty"><h3>Nothing saved yet</h3><p>Tap Save on any product to keep it here.</p><a class="btn" href="#/">Browse products</a></div>`}`;
+    : KinanUI.renderEmpty({ art: 'heart', title: 'Nothing saved yet', desc: 'Tap Save on any product to keep it here.', actionsHtml: '<a class="btn" href="#/">Browse products</a>' })}`;
   $$('[data-unsave]').forEach((b) => b.onclick = async () => { await api(`/api/buyer/wishlist/${b.dataset.unsave}`, 'DELETE').catch(() => {}); savedPage(); });
 }
 
@@ -314,7 +332,8 @@ async function giftcardsPage(code = '') {
   const v = $('#view');
   const loc = Locale.get(); const cur = (loc.currency || cfg.currency || 'EUR').toUpperCase();
   const amounts = [10, 25, 50, 100];
-  v.innerHTML = `<div class="pagehead"><div><a class="back" href="#/">${ICONS.back} ${KinanLang.t('Back to shop')}</a><h1 style="margin-top:6px">🎁 ${KinanLang.t('Kinan gift cards')}</h1><p class="muted">${KinanLang.t('Sent by email in minutes. Spend it on anything at Kinan — it never expires.')}</p></div></div>
+  v.innerHTML = `<a class="back" href="#/">${ICONS.back} ${KinanLang.t('Back to shop')}</a>
+    ${KinanUI.renderBand({ title: KinanLang.t('Kinan gift cards'), desc: KinanLang.t('Sent by email in minutes. Spend it on anything at Kinan — it never expires.'), art: 'party' })}
     <div class="two"><form class="panel stack" id="gcf">
       <b>${KinanLang.t('Amount')}</b><div class="row" style="gap:8px;flex-wrap:wrap" id="gcamts">${amounts.map((a, i) => `<button type="button" class="btn ${i === 1 ? '' : 'ghost'}" data-amt="${a}">${money(a, cur)}</button>`).join('')}<input name="custom" inputmode="decimal" placeholder="${KinanLang.t('Other amount')}" style="width:130px"></div>
       <label class="field">${KinanLang.t('Their email')}<input name="to_email" type="email" required autocomplete="off"></label>
@@ -349,7 +368,7 @@ async function giftcardsPage(code = '') {
         gc = await api('/api/buyer/giftcards', 'POST', { amount, currency: cur, to_email: f.to_email.value, to_name: f.to_name.value, from_name: f.from_name.value, message: f.message.value });
         if (gc.demo) { await api(`/api/buyer/giftcards/${gc.id}/confirm`, 'POST'); return done(f.to_email.value); }
         const Stripe = await loadStripe(); stripe = Stripe(cfg.stripe_publishable_key, { locale: stripeLocale() });
-        elements = stripe.elements({ clientSecret: gc.client_secret, appearance: { theme: KinanTheme.isDark() ? 'night' : 'stripe', variables: { colorPrimary: '#036747', borderRadius: '10px' } } });
+        elements = stripe.elements({ clientSecret: gc.client_secret, appearance: { theme: KinanTheme.isDark() ? 'night' : 'stripe', variables: { colorPrimary: '#016744', borderRadius: '10px' } } });
         elements.create('payment').mount('#gc-element'); $('#gcpay').hidden = false;
         $$('#gcf input, #gcf textarea, [data-amt]').forEach((x) => { x.disabled = true; });
         $('#gcgo').textContent = `${KinanLang.t('Pay')} ${money(gc.amount, gc.currency)}`; $('#gcgo').disabled = false; return;
@@ -360,25 +379,25 @@ async function giftcardsPage(code = '') {
       done(r.to_email);
     } catch (err) { $('#gce').textContent = err.message; $('#gcgo').disabled = false; }
   };
-  const done = (to) => { v.innerHTML = `<div class="empty"><h3>🎁 ${KinanLang.t('Gift card sent')}</h3><p>${KinanLang.t('We emailed it to')} <b>${esc(to)}</b>.</p><a class="btn" href="#/">${KinanLang.t('Back to shop')}</a></div>`; };
+  const done = (to) => { v.innerHTML = KinanUI.renderEmpty({ art: 'party', title: KinanLang.t('Gift card sent'), desc: `${KinanLang.t('We emailed it to')} ${to}`, actionsHtml: `<a class="btn" href="#/">${KinanLang.t('Back to shop')}</a>` }); };
 }
 
 async function pointsPage() {
   if (!requireBuyer('/points')) return;
   const d = await api('/api/buyer/points');
   const can = d.balance >= d.min;
-  $('#view').innerHTML = `<div class="pagehead"><div><a class="back" href="#/account">${ICONS.back} Account</a><h1 style="margin-top:6px">Kinan points</h1></div></div>
-    <div class="stack" style="max-width:620px">
-      <div class="panel stack"><span class="muted">Your points</span><span class="ptsbig">★ ${d.balance.toLocaleString()}</span>
-        <span>Worth <b>${money(d.value, d.currency)}</b></span>
-        ${d.pending ? `<div class="panel row" style="gap:10px;background:var(--soft,#f0fdfa)"><span style="font-size:22px">⏳</span><span><b>${d.pending.toLocaleString()} ${KinanLang.t('points on the way')}</b><div class="muted small">${KinanLang.t('Added to your balance when your order is delivered.')}</div></span></div>` : ''}
+  $('#view').innerHTML = `<div class="acct-page"><a class="back" href="#/account">${ICONS.back} Account</a>
+    ${KinanUI.renderBand({ title: 'Kinan points', art: 'points', metaHtml: `<span class="kn-band__num"><span class="kn-sr">Your points</span> <b class="num" data-no-tr>${d.balance.toLocaleString()}</b></span><span class="kn-tag"><span>Worth</span> <b class="num" data-no-tr>${money(d.value, d.currency)}</b></span>` })}
+    <div class="stack">
+      <div class="panel stack">
+        ${d.pending ? `<div class="panel row pts-wait"><span><b>${d.pending.toLocaleString()} ${KinanLang.t('points on the way')}</b><div class="muted small">${KinanLang.t('Added to your balance when your order is delivered.')}</div></span></div>` : ''}
         <p class="muted small">You earn ${d.per_unit} points for every ${money(1, d.currency)} you spend on products, added when your order is delivered. ${d.example.points.toLocaleString()} points = ${money(d.example.worth, d.currency)} off. Turn ${d.min.toLocaleString()} points or more into a discount code for your next order.</p>
         <form class="row" id="redeemf" style="gap:8px;align-items:end"><label class="field" style="flex:1">Points to use<input name="points" type="number" min="${d.min}" max="${d.balance}" step="100" value="${Math.max(d.min, Math.floor(d.balance / 100) * 100)}" ${can ? '' : 'disabled'}></label><button class="btn" ${can ? '' : 'disabled'}>Get discount code</button></form>
         ${can ? '' : `<p class="muted small">You need ${d.min.toLocaleString()} points to get a code — ${(d.min - d.balance).toLocaleString()} to go.</p>`}
       </div>
       ${d.codes.length ? `<div class="panel stack"><h3>Your discount codes</h3>${d.codes.map((c) => `<div class="orderrow"><div><b data-no-tr>${esc(c.code)}</b><div class="muted small">Use at checkout · until ${date(c.expires_at)}</div></div><button class="btn ghost" data-copy="${esc(c.code)}">${money(c.value, d.currency)} · Copy</button></div>`).join('')}</div>` : ''}
-      <div class="panel"><h3 style="margin-bottom:6px">History</h3>${d.log.length ? d.log.map((e) => `<div class="orderrow"><div><b>${esc(e.reason)}</b><div class="muted">${date(e.at)}</div></div><b class="amt ${e.pts > 0 ? 'pos' : 'neg'}">${e.pts > 0 ? '+' : ''}${e.pts.toLocaleString()}</b></div>`).join('') : '<p class="muted">Your points appear here when your first order is delivered.</p>'}</div>
-    </div>`;
+      <div class="panel"><h3 style="margin-bottom:6px">History</h3>${d.log.length ? d.log.map((e) => `<div class="orderrow"><div><b>${esc(e.reason)}</b><div class="muted">${date(e.at)}</div></div><b class="amt ${e.pts > 0 ? 'pos' : 'neg'}"><bdi dir="ltr">${e.pts > 0 ? '+' : ''}${e.pts.toLocaleString()}</bdi></b></div>`).join('') : '<p class="muted">Your points appear here when your first order is delivered.</p>'}</div>
+    </div></div>`;
   const f = $('#redeemf');
   f.onsubmit = async (e) => { e.preventDefault(); try { const r = await api('/api/buyer/points/redeem', 'POST', { points: Number(f.points.value) }); toast(`Your code ${r.code} — ${money(r.value, d.currency)} off`); await copyText(r.code); pointsPage(); } catch (err) { toast(err.message); } };
   $$('[data-copy]').forEach((b) => b.onclick = async () => { if (await copyText(b.dataset.copy)) toast('Code copied — use it at checkout'); else { toast(b.dataset.copy); } });
@@ -387,12 +406,12 @@ async function pointsPage() {
 async function walletPage() {
   if (!requireBuyer('/wallet')) return;
   const w = await api('/api/buyer/wallet');
-  $('#view').innerHTML = `<div class="pagehead"><div><a class="back" href="#/account">${ICONS.back} Account</a><h1 style="margin-top:6px">Wallet</h1></div></div>
-    <div class="stack" style="max-width:620px">
-      <div class="panel stack"><span class="muted">Available balance</span><span class="balance">${money(w.balance, w.currency)}</span>
-        <p class="muted small">Refunds from cancelled orders and shipping differences after your parcel is weighed are added here. You can use the balance to pay for your next order.</p></div>
-      <div class="panel"><h3 style="margin-bottom:6px">History</h3>${w.entries.length ? w.entries.map((e) => `<div class="orderrow"><div><b>${esc(e.reason)}</b><div class="muted">${date(e.created_at)}</div></div><b class="amt ${e.amount > 0 ? 'pos' : 'neg'}">${e.amount > 0 ? '+' : ''}${money(e.amount, e.currency)}</b></div>`).join('') : '<p class="muted">No transactions yet.</p>'}</div>
-    </div>`;
+  $('#view').innerHTML = `<div class="acct-page"><a class="back" href="#/account">${ICONS.back} Account</a>
+    ${KinanUI.renderBand({ title: 'Wallet', art: 'wallet', metaHtml: `<span class="kn-band__num"><span>Available balance</span> <b class="num" data-no-tr>${money(w.balance, w.currency)}</b></span>` })}
+    <div class="stack">
+      <p class="muted" style="margin:0">Refunds from cancelled orders and shipping differences after your parcel is weighed are added here. You can use the balance to pay for your next order.</p>
+      <div class="panel"><h3 style="margin-bottom:6px">History</h3>${w.entries.length ? w.entries.map((e) => `<div class="orderrow"><div><b>${esc(e.reason)}</b><div class="muted">${date(e.created_at)}</div></div><b class="amt ${e.amount > 0 ? 'pos' : 'neg'}"><bdi dir="ltr">${e.amount > 0 ? '+' : ''}${money(e.amount, e.currency)}</bdi></b></div>`).join('') : '<p class="muted">No transactions yet.</p>'}</div>
+    </div></div>`;
 }
 
 export { account, codePage, walletPage, pointsPage, giftcardsPage, savedPage };

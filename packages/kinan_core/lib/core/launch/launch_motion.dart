@@ -13,7 +13,7 @@ enum LaunchMotion {
   /// Every later start of the same day: the logo grows into the shop at once.
   brief,
 
-  /// The first start of the day: products drop into the bag, then the shop opens.
+  /// The first start of the day: the camera travels through the app's world, then the app opens.
   full;
 
   /// Day of the last full animation (`2026-12-24`, the phone's own date). Not personal data. It is deliberately not one
@@ -43,8 +43,8 @@ final launchReadyProvider = Provider<Future<void>>((ref) => Future<void>.value()
 
 /// Moments of the animation, in seconds.
 abstract final class LaunchTimes {
-  /// The brand colour starts to fill the screen.
-  static double flood(LaunchMotion m) => m == LaunchMotion.full ? 1.3 : .05;
+  /// The app's world starts to open around the logo.
+  static double open(LaunchMotion m) => m == LaunchMotion.full ? .12 : .05;
 
   /// The logo, name and greeting are complete; the shop may open.
   static double complete(LaunchMotion m) => m == LaunchMotion.full ? 2.15 : .85;

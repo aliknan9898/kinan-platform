@@ -7,14 +7,14 @@ async function trackPage(refArg) {
   const v = $('#view');
   const ref0 = refArg ? decodeURIComponent(refArg) : '';
   const mine = me && me.role === 'buyer';
-  v.innerHTML = `<div class="pagehead"><div><h1>Track your order</h1><p class="muted">Enter the order reference from your confirmation email and the email you used to order.</p></div></div>
-    <form class="panel stack track-form" id="tf" novalidate style="max-width:560px">
+  v.innerHTML = `<div class="acct-page">${KinanUI.renderBand({ title: 'Track your order', desc: 'Enter the order reference from your confirmation email and the email you used to order.', art: 'van' })}
+    <form class="panel stack track-form" id="tf" novalidate>
       <label class="field"><span>Order reference</span><input id="tref" name="ref" autocomplete="off" autocapitalize="characters" spellcheck="false" dir="ltr" placeholder="e.g. 1A2B3C4D" value="${esc(ref0)}" required aria-describedby="tref-h"><small class="muted" id="tref-h">The 8 characters after “Order” in your email.</small></label>
       <label class="field"><span>Email</span><input id="tmail" name="email" type="email" autocomplete="email" dir="ltr" required value="${mine ? esc(me.email || '') : ''}"></label>
       <p class="error" id="terr" role="alert" hidden></p>
       <div class="row"><button class="btn" id="tgo">Track order</button>${mine ? '<a class="btn ghost" href="#/orders">My orders</a>' : '<a class="btn ghost" href="#/signin/orders">Sign in to see all orders</a>'}</div>
     </form>
-    <div id="tres" aria-live="polite"></div>`;
+    <div id="tres" aria-live="polite"></div></div>`;
   const form = $('#tf'); const err = $('#terr'); const res = $('#tres'); const go = $('#tgo');
   form.onsubmit = async (ev) => {
     ev.preventDefault(); err.hidden = true;
@@ -39,8 +39,8 @@ function trackResult(t) {
     <div class="panel stack" style="gap:8px"><div class="row between"><h2 tabindex="-1">${esc(KinanLang.t('Order'))} <bdi dir="ltr">${esc(t.ref)}</bdi></h2>${pill(t.status_label, cls)}</div>
       <p class="muted small">${esc(KinanLang.t('Placed'))} ${date(t.placed_at)} · ${t.items} ${esc(KinanLang.t(t.items === 1 ? 'item' : 'items'))}</p>
       <div class="nextstep"><div><b>${esc(KinanLang.t('What happens next'))}</b><div class="small">${esc(KinanLang.t(t.next))}</div></div></div>
-      ${K.stages(t.status, t.timeline)}
-      <ul class="small" style="margin:0;padding-inline-start:18px">${t.lines.map((l) => `<li dir="auto">${esc(l.title)} × ${l.qty}</li>`).join('')}</ul></div>
+      ${K.stages(t.status, t.timeline, KinanUI.renderArt)}
+      <ul class="small" style="margin:0;padding:0;list-style:none">${t.lines.map((l) => `<li><bdi>${esc(l.title)}</bdi> × ${l.qty}</li>`).join('')}</ul></div>
     ${t.parcels.map(parcel).join('') || `<p class="muted small">${esc(KinanLang.t('No parcel has left yet.'))}</p>`}
     ${t.timeline.length ? `<details class="panel"><summary><b>${esc(KinanLang.t('Order history'))}</b></summary><ul class="jrny-ev">${t.timeline.slice().reverse().map((x) => `<li><b>${esc(KinanLang.t(x.event))}</b><small>${date(x.at)}</small></li>`).join('')}</ul></details>` : ''}
   </section>`;
@@ -48,21 +48,21 @@ function trackResult(t) {
 
 async function ordersList() {
   if (!requireBuyer('/orders')) return;
-  const v = $('#view'); v.innerHTML = '<div class="pagehead"><h1>Your orders</h1></div><div class="skeleton" style="height:160px"></div>';
+  const v = $('#view'); v.innerHTML = KinanUI.renderPageHead({ title: 'Your orders' }) + '<div class="skeleton" style="height:160px"></div>';
   const list = await api('/api/buyer/orders');
   const HIDEABLE = ['delivered', 'cancelled', 'refunded'];
   const canHide = list.some((o) => HIDEABLE.includes(o.status));
-  v.innerHTML = `<div class="pagehead"><h1>Your orders</h1>${canHide ? '<button class="btn ghost sm" id="osel" type="button">Select</button>' : ''}</div>${list.length ? `<div class="panel" id="olist">${list.map((o) => {
+  v.innerHTML = `${KinanUI.renderPageHead({ title: 'Your orders', actionsHtml: canHide ? '<button class="btn ghost sm" id="osel" type="button">Select</button>' : '' })}${list.length ? `<div class="panel" id="olist">${list.map((o) => {
     const [label, cls] = ORDER_STATUS[o.status] || [o.status_label, ''];
     const first = o.lines[0] || {}; const more = o.lines.length - 1;
     const pic = o.lines.map((l) => l.image).find(Boolean);
     return `<a class="orderrow olist" href="#/orders/${esc(o.id)}" data-oid="${esc(o.id)}" data-hide="${HIDEABLE.includes(o.status) ? 1 : 0}">
       <span class="ocheck"><input type="checkbox" tabindex="-1" aria-label="Select order" ${HIDEABLE.includes(o.status) ? '' : 'disabled'}></span>
       <span class="othumb">${pic ? K.img(pic, 120, 'alt="" loading="lazy"') : ''}</span>
-      <div style="min-width:0"><div class="otitle" data-no-tr>${esc(first.title || '')}${more > 0 ? ` <span class="muted small">+${more}</span>` : ''}</div><div class="muted oref"><span data-no-tr>#${esc(o.id.slice(-8).toUpperCase())}</span> · ${date(o.created_at, false)} · ${o.lines.reduce((a, l) => a + l.qty, 0)} item(s)</div></div>
-      <div style="text-align:end"><b>${money(o.total, o.currency)}</b><div>${pill(label, cls)}</div>${o.hold ? `<div>${pill('Stored', 'warn')}</div>` : ''}</div></a>`; }).join('')}</div>
+      <div style="min-width:0"><div class="otitle" data-no-tr>${esc(first.title || '')}${more > 0 ? ` <span class="muted small">+${more}</span>` : ''}</div><div class="muted oref"><span data-no-tr>#${esc(o.id.slice(-8).toUpperCase())}</span> · ${date(o.created_at, false)} · ${o.lines.reduce((a, l) => a + l.qty, 0)} item(s)</div><div class="ostate">${pill(label, cls)}${o.hold ? pill('Stored', 'warn') : ''}</div></div>
+      <b class="num">${money(o.total, o.currency)}</b></a>`; }).join('')}</div>
     <div class="oselbar" id="oselbar" hidden><label class="row" style="gap:8px;align-items:center"><input type="checkbox" id="oall" style="width:20px;height:20px;accent-color:var(--jade)"><span>Select all</span></label><span class="muted small" id="ocount" data-no-tr></span><span class="row" style="gap:8px"><button class="btn ghost sm" id="ocancel" type="button">Cancel</button><button class="btn sm" id="odel" type="button" disabled>Delete</button></span></div>`
-    : `<div class="empty"><h3>No orders yet</h3><p>When you place an order, you can follow it here.</p><a class="btn" href="#/">Start shopping</a></div>`}`;
+    : KinanUI.renderEmpty({ art: 'parcel', title: 'No orders yet', desc: 'When you place an order, you can follow it here.', actionsHtml: '<a class="btn" href="#/">Start shopping</a>' })}`;
   wireOrderSelect();
 }
 
@@ -255,18 +255,18 @@ const HERO_ICON = {
   warn: '<circle cx="12" cy="12" r="9"/><path d="M12 7v6M12 16.5v.5"/>',
   bad: '<circle cx="12" cy="12" r="9"/><path d="m9 9 6 6M15 9l-6 6"/>'
 };
+// The object of the status card; problems and endings without one keep their drawn icon.
+const HERO_ART = { pending_payment: 'pay', paid: 'cart', procuring: 'cart', awaiting_parcels: 'pack', ready_to_ship: 'parcel', shipped: 'van', delivered: 'door', refunded: 'wallet', attention: 'support' };
 function orderHero(o) {
   const t = (x) => esc(KinanLang.t(x));
   const [title, text, mood] = HERO[o.status] || [o.status_label || 'Order', '', 'go'];
   // Phones show no stages, so a finished order tells its delivery date here
   const arrived = o.status === 'delivered' ? K.stageStates(o.status, o.timeline).pop()?.at : null;
   const eta = arrived ? `${t('Delivered')}: <b>${esc(heroDay(arrived))}</b>` : heroEta(o);
-  // The current stage carries a red truck while the order is still moving (owner's design); delivered stays green
-  const truck = '<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 16V7a2 2 0 0 1 2-2h9v12H8m5-9h4l5 5v4h-3m-4 0h-2"/><circle cx="6" cy="17" r="2"/><circle cx="17" cy="17" r="2"/></svg>';
-  const moving = !['delivered', 'cancelled', 'refunded'].includes(o.status);
-  const stages = moving ? K.stages(o.status, o.timeline).replace(/(<li class="on now"[^>]*><i aria-hidden="true">)✓(<\/i>)/, `$1${truck}$2`) : K.stages(o.status, o.timeline);
+  const stages = K.stages(o.status, o.timeline, KinanUI.renderArt);
+  const picture = KinanUI.renderArt(HERO_ART[o.status]);
   return `<section class="ordhero ${mood}" aria-labelledby="ordherot">
-    <div class="ordhero-top"><span class="ordhero-ic" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${HERO_ICON[mood]}</svg></span>
+    <div class="ordhero-top">${picture || `<span class="ordhero-ic" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${HERO_ICON[mood]}</svg></span>`}
       <div class="ordhero-txt"><h2 id="ordherot">${t(title)}</h2>${text ? `<p>${t(text)}</p>` : ''}${eta ? `<p class="ordhero-eta">${eta}</p>` : ''}</div>
       ${o.status === 'pending_payment' ? `<a class="btn" href="#/pay/${esc(o.id)}">${t('Pay now')}</a>` : ''}</div>
     ${stages ? `<div class="ordhero-stg">${stages}</div>` : ''}

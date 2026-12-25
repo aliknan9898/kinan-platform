@@ -89,8 +89,8 @@ function invoiceHtml(o) {
 <style>body{font:14px/1.5 system-ui,-apple-system,Segoe UI,Arial,sans-serif;color:#172923;margin:0;background:#f5f7f4}.p{max-width:780px;margin:20px auto;background:#fff;padding:32px;border:1px solid #e3e9e4;border-radius:12px}
 h1{font-size:22px;margin:0}.top{display:flex;justify-content:space-between;gap:20px;flex-wrap:wrap}.brand{display:flex;align-items:center;gap:10px;color:#172923;font-weight:800;font-size:26px}.brand img{width:44px;height:44px}.m{color:#55655e;font-size:12px}.ar{color:#55655e;font-size:12px}
 table{width:100%;border-collapse:collapse;margin-top:20px}th,td{padding:8px 6px;border-bottom:1px solid #eef0f5;text-align:start;vertical-align:top}th{font-size:12px;color:#55655e;font-weight:600}.r{text-align:end;white-space:nowrap}.tot td{font-weight:700;font-size:16px;border-bottom:0}
-.band{margin:0 -32px 24px;padding:20px 32px;background:#036747;color:#fff;border-bottom:7px solid #ffbd00;-webkit-print-color-adjust:exact;print-color-adjust:exact}.band .brand{color:#fff}.band .brand img{background:#fff;border-radius:11px;padding:2px}.band .m{color:#cfe6da}
-.cols{display:grid;grid-template-columns:1fr 1fr;gap:20px;margin-top:20px}.btn{display:inline-block;margin:0 0 12px;padding:8px 14px;border-radius:8px;background:#036747;color:#fff;text-decoration:none;font-weight:600;border:0;cursor:pointer}
+.band{margin:0 -32px 24px;padding:20px 32px;background:#016744;color:#fff;border-bottom:7px solid #ffbd00;-webkit-print-color-adjust:exact;print-color-adjust:exact}.band .brand{color:#fff}.band .brand img{background:#fff;border-radius:11px;padding:2px}.band .m{color:#cfe6da}
+.cols{display:grid;grid-template-columns:1fr 1fr;gap:20px;margin-top:20px}.btn{display:inline-block;margin:0 0 12px;padding:8px 14px;border-radius:8px;background:#016744;color:#fff;text-decoration:none;font-weight:600;border:0;cursor:pointer}
 @media print{body{background:#fff}.p{border:0;margin:0;max-width:none}.noprint{display:none}}</style></head><body><div class="p">
 <a class="btn noprint" href="/invoice/${o.id}.pdf">Download PDF</a> <button class="btn noprint" onclick="print()" style="background:#172923">Print</button>
 <div class="top band"><div><div class="brand"><img src="/assets/logo-main.png" alt="">Kinan Shop</div>${op.vatNumber ? `<div class="m">VAT ${esc(op.vatNumber)}</div>` : ''}</div>
@@ -116,7 +116,7 @@ function invoicePdf(o) {
   const cur = (o.charge?.currency || o.currency || config.currency).toUpperCase(); const rate = o.charge?.rate || 1;
   const fmt = (n) => { const v = Math.round(Number(n) * rate * 100) / 100; try { return v.toLocaleString('en-US', { style: 'currency', currency: cur }); } catch { return `${v.toFixed(2)} ${cur}`; } };
   const no = invoiceNo(o); const op = config.operator;
-  const INK = '#172923'; const MUTED = '#55655e'; const JADE = '#036747'; const LINE = '#e3e9e4';
+  const INK = '#172923'; const MUTED = '#55655e'; const JADE = '#016744'; const LINE = '#e3e9e4';
   const doc = new PDF({ title: `Kinan invoice ${no}`, author: 'Kinan' });
   const L = 48; const R = doc.w - 48; let y;
 

@@ -1,6 +1,7 @@
 // Copyright (c) 2026 Ali Almadhoun Mohammed Kinan. All rights reserved.
 // Proprietary and confidential. See LICENSE.
 
+import 'package:kinan_core/core/ui/kinan_actions.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:kinan_account/sign_in_options.dart';
 import 'package:kinan_account/social_icons_row.dart';
@@ -81,6 +82,7 @@ class _SignInScreenState extends ConsumerState<SignInScreen> {
     final browser = ref.watch(browserSignInProvider);
     final browse = ref.read(browserSignInProvider.notifier).start;
     final offers = ref.watch(signInOptionsProvider).value;
+    final social = ref.watch(socialSignInAllowedProvider);
     ref.listen(customerProvider, (_, next) {
       if (next.value != null && (ModalRoute.of(context)?.isCurrent ?? false)) Navigator.of(context).pop();
     });
@@ -124,7 +126,7 @@ class _SignInScreenState extends ConsumerState<SignInScreen> {
                         child: TextButton(
                           key: const Key('signin.forgot'),
                           onPressed: () => ref.read(openSitePageProvider)(SitePages.reset),
-                          child: Text(t.forgotPassword),
+                          child: KActionLabel(t.forgotPassword),
                         ),
                       ),
                       const Divider(),
@@ -136,15 +138,16 @@ class _SignInScreenState extends ConsumerState<SignInScreen> {
                         inBrowser: offers?.apple ?? false ? () => browse(provider: SignInProvider.apple) : null,
                       ),
                       if (_appleError != null) KErrorText(_appleError!, key: const Key('signin.appleError')),
-                      KButton(
-                        key: const Key('signin.google'),
-                        label: t.continueWithGoogle,
-                        variant: KButtonVariant.google,
-                        block: true,
-                        onPressed: browse,
-                      ),
+                      if (social)
+                        KButton(
+                          key: const Key('signin.google'),
+                          label: t.continueWithGoogle,
+                          variant: KButtonVariant.google,
+                          block: true,
+                          onPressed: browse,
+                        ),
                       SocialIconsRow(
-                        onFacebook: offers?.facebook ?? false ? () => browse(provider: SignInProvider.facebook) : null,
+                        onFacebook: social && (offers?.facebook ?? false) ? () => browse(provider: SignInProvider.facebook) : null,
                         onWhatsApp: offers?.whatsApp ?? false ? _whatsApp : null,
                       ),
                       if (browser is BrowserSignInWaiting)
@@ -165,8 +168,8 @@ class _SignInScreenState extends ConsumerState<SignInScreen> {
                       Wrap(
                         spacing: 8,
                         children: [
-                          TextButton(onPressed: () => ref.read(openSitePageProvider)('/terms'), child: Text(t.terms)),
-                          TextButton(onPressed: () => ref.read(openSitePageProvider)('/privacy'), child: Text(t.privacy)),
+                          TextButton(onPressed: () => ref.read(openSitePageProvider)('/terms'), child: KActionLabel(t.terms)),
+                          TextButton(onPressed: () => ref.read(openSitePageProvider)('/privacy'), child: KActionLabel(t.privacy)),
                         ],
                       ),
                     ],

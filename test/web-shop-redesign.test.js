@@ -25,6 +25,7 @@ function common(lang = 'en') {
 
 test('the four stages are the token stages, in order, in English and Arabic', () => {
   const tokens = JSON.parse(read('design/tokens/kinan-design-tokens.json')).tracking.marketplaceStages;
+  assert.equal(tokens.length, 4);
   const states = common().stageStates('paid', []);
   assert.deepEqual(JSON.parse(JSON.stringify(states.map((s) => [s.key, s.en, s.ar]))), tokens.map((s) => [s.key, s.en, s.ar]));
 });
@@ -37,6 +38,7 @@ test('stages follow the order status and the timeline, like the Shop app', () =>
   assert.deepEqual(reached('paid'), ['paid']);
   assert.deepEqual(reached('ready_to_ship'), ['paid', 'preparing']);
   // A carrier event can arrive before the status moves: the timeline moves the stage forward, never back.
+  assert.deepEqual(reached('shipped', [{ event: 'out_for_delivery', at: 5 }]), ['paid', 'preparing', 'shipped']);
   assert.deepEqual(reached('ready_to_ship', [{ event: 'out_for_delivery', at: 5 }]), ['paid', 'preparing', 'shipped']);
   assert.equal(K.stageStates('shipped', []).find((s) => s.current).key, 'shipped');
   assert.equal(K.stages('pending_payment', []), '');
@@ -59,8 +61,8 @@ test('phones show no stages (owner, 25 Dec 2026), in the browser and in the apps
 
 test('order detail and public tracking show the four stages', () => {
   const orders = read('public/assets/route-orders.js');
-  assert.match(orders, /K\.stages\(o\.status, o\.timeline\)/);
-  assert.match(orders, /K\.stages\(t\.status, t\.timeline\)/);
+  assert.match(orders, /K\.stages\(o\.status, o\.timeline, KinanUI\.renderArt\)/);
+  assert.match(orders, /K\.stages\(t\.status, t\.timeline, KinanUI\.renderArt\)/);
 });
 
 test('footer shows the payment logos and one short legal line, without Stripe and the cart empty state uses the brief copy', () => {
@@ -128,6 +130,8 @@ test('each app has its own page in its own colours, with its download at the top
   const ship = read('public/about-ship.html');
   const shipStages = ship.match(/<ol class="stages">([\s\S]*?)<\/ol>/)[1];
   assert.deepEqual([...shipStages.matchAll(/<li>([^<]+)<\/li>/g)].map((m) => m[1]), ['تم الحجز والدفع', 'تم التسليم للناقل', 'في الطريق', 'تم التسليم']);
+  const card = ship.match(/<figure class="app-visual"[\s\S]*?<\/figure>/)[0];
+  assert.deepEqual([...card.matchAll(/<\/span>([^<]+)<\/span><\/li>/g)].map((m) => m[1]), ['تم الحجز والدفع', 'تم التسليم للناقل', 'في الطريق', 'تم التسليم'], 'the card at the top shows the same four');
   assert.doesNotMatch(ship, /£|€|\$\d/, 'no invented Ship prices');
   const admin = read('public/admin/guide.html');
   assert.match(admin, /class="level none">لا وصول</, '"No access" uses the neutral grey level');

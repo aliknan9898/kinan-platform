@@ -21,7 +21,7 @@ function page(res, status, title, text) {
   const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   res.writeHead(status, { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff', 'Content-Security-Policy': "default-src 'none'; style-src 'unsafe-inline'; img-src 'self'" });
   res.end(`<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${esc(title)}</title>
-<style>body{font:16px/1.5 system-ui,sans-serif;background:#f4f7f5;color:#172923;display:grid;place-items:center;min-height:100vh;margin:0;padding:16px}main{background:#fff;border-radius:16px;padding:28px;max-width:440px;box-shadow:0 2px 12px #0001}h1{font-size:20px;margin:0 0 8px;color:#036747}</style>
+<style>body{font:16px/1.5 system-ui,sans-serif;background:#f4f7f5;color:#172923;display:grid;place-items:center;min-height:100vh;margin:0;padding:16px}main{background:#fff;border-radius:16px;padding:28px;max-width:440px;box-shadow:0 2px 12px #0001}h1{font-size:20px;margin:0 0 8px;color:#016744}</style>
 </head><body><main><h1>${esc(title)}</h1><p>${esc(text)}</p></main></body></html>`);
 }
 function json(res, status, body) { res.writeHead(status, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' }); res.end(JSON.stringify(body)); }

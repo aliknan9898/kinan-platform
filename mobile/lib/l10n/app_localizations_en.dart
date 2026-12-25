@@ -1617,4 +1617,24 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get signInGuestTrack => 'Track an order without signing in';
+
+  @override
+  String get reportProduct => 'Report this product';
+
+  @override
+  String get aiConsentTitle => 'Before you use AI';
+
+  @override
+  String get aiConsentBody =>
+      'To find products for you, Kinan sends what you type here and the photos you choose to AI services: OpenAI, Anthropic or Google. Do not include personal details. AI answers can be wrong.';
+
+  @override
+  String get aiConsentPrivacy => 'Read the privacy policy';
+
+  @override
+  String get aiConsentAgree => 'Agree and continue';
+
+  @override
+  String get aiNote =>
+      'AI answers can be wrong. Messages go to OpenAI, Anthropic or Google.';
 }

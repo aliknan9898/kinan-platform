@@ -1,12 +1,9 @@
 # Copyright (c) 2026 Ali Almadhoun Mohammed Kinan. All rights reserved. Proprietary - see LICENSE.
-"""Renders the 3D sets behind the Kinan launch and sign-in screens (Blender as a Python module, Cycles).
+"""The kit of 3D shapes, materials, light and camera behind the objects of objects.py (Blender as a Python module, Cycles).
 
   pip install bpy==5.2.6 pillow      # Python 3.13
-  python render.py OUT_DIR [app ...] [--draft]
 
-Per app it writes: set (stage without objects), left / right (its objects, transparent) and signin (wide, complete).
-No logo and no text is rendered: the apps place the original logo file and live text on top.
-"""
+The opening and sign-in scenes and the van are made by art.py."""
 import math
 import os
 import sys
@@ -19,12 +16,12 @@ OUT = os.path.abspath(args[0])
 DRAFT = '--draft' in sys.argv
 # base, deep, bright
 APPS = {
-    'shop': ('#036747', '#01301f', '#12a06f'),
+    'shop': ('#016744', '#01301f', '#12a06f'),
     'seller': ('#48278C', '#1c0e3d', '#8a5cf0'),
     'admin': ('#25453a', '#0b1613', '#5a9a83'),
     'warehouse': ('#1D4ED8', '#0a1f63', '#5b8cff'),
     'ship': ('#173a75', '#060f22', '#4a86e0'),
-    'reels': ('#0369A1', '#041c2e', '#25a7ec'),
+    'reels': ('#0284C7', '#041c2e', '#25a7ec'),
 }
 
 
@@ -291,18 +288,6 @@ class Set:
                 self.box((px, -.02, zz + .04 + h / 2), (w, .5, h), self.kraft if (i + j) % 3 else self.bright, .02, r)
                 self.box((px, -.02, zz + .04 + h / 2), (.09, .51, h + .01), self.yellow if (i + j) % 3 else self.white, .003, r)
 
-    def truck(self, x, y, s, turn=-32):
-        r = self.root(x, y, 0, turn, s)
-        self.box((.28, 0, .8), (1.35, .86, 1.0), self.white, .05, r)
-        self.box((.28, -.435, .8), (1.1, .02, .16), self.yellow, .005, r)
-        self.box((-.72, 0, .62), (.56, .82, .66), self.bright, .1, r)
-        self.box((-.84, 0, .78), (.36, .84, .26), self.dark, .05, r)
-        self.box((-.1, 0, .25), (1.8, .8, .12), self.dark, .03, r)
-        for px in (-.62, .62):
-            for py in (-.4, .4):
-                self.cyl((px, py, .2), .2, .14, self.dark, .03, r, (math.pi / 2, 0, 0), 48)
-                self.cyl((px, py * 1.13, .2), .09, .08, self.gold, .02, r, (math.pi / 2, 0, 0), 48)
-
     def pin(self, x, y, s, z=0.0):
         r = self.root(x, y, z, 0, s)
         bpy.ops.mesh.primitive_cone_add(radius1=0, radius2=.338, depth=.72, location=(0, 0, .36), vertices=96)
@@ -362,33 +347,6 @@ class Set:
         self.light('AREA', (0, 2.2, 2.2), (0, 4.6, 2.6), 300, 1.6, [min(1, .3 + c) for c in tint])
         self.light('AREA', (0, 1.5, 8), (0, 0, 0), 420, 3, (1, .93, .78))
 
-    def props(self, wide=False):
-        """Left and right objects of this app; `wide` spreads them a little for the sign-in picture."""
-        a, d = self.app, .25 if wide else 0
-        L, R = 'left', 'right'
-        if a == 'shop':
-            self.use(L); self.bag(-2.02 - d, .7, 1.5, self.bright, self.gold, 16); self.gift(-1.72 - d, -1.35, 1.0, self.white, self.gold, 24)
-            self.use(R); self.bag(1.9 + d, 1.5, 1.45, self.white, self.gold, -14); self.cart(1.85 + d, -.3, 1.05, -28); self.gift(1.5 + d, -1.8, .66, self.base, self.gold, -20)
-        elif a == 'seller':
-            self.use(L); self.shop_front(-1.95 - d, .35, 1.0, 20); self.parcel(-1.42 - d, -1.6, .62, 24)
-            self.use(R); self.chart(1.9 + d, -.15, .95, -18); self.gift(1.62 + d, -1.75, .5, self.white, self.gold, -20)
-        elif a == 'admin':
-            self.use(L); self.panel(-1.95 - d, .1, 1.12, 'bars', 24); self.panel(-1.35 - d, -1.6, .5, 'dials', 18)
-            self.use(R); self.panel(1.95 + d, .1, 1.12, 'dials', -24); self.panel(1.4 + d, -1.6, .5, 'bars', -18)
-        elif a == 'warehouse':
-            self.use(L); self.rack(-2.0 - d, .7, 1.05, 18); self.parcel(-1.6 - d, -1.45, .72, 24)
-            self.use(R); self.parcel(2.0 + d, .1, 1.15, -18, size=(1, .8, .8)); self.parcel(1.95 + d, .1, .8, -4, .92, self.white, body=self.bright); self.parcel(1.5 + d, -1.6, .6, -26)
-        elif a == 'ship':
-            self.use(L); self.truck(-1.75 - d, -.35, 1.05, 32); self.parcel(-2.2 - d, 1.6, 1.1, 14); self.parcel(-1.25 - d, -1.95, .45, 24)
-            self.use(R); self.parcel(2.05 + d, .3, 1.1, -18); self.pin(2.0 + d, .3, .72, .8); self.parcel(1.5 + d, -1.6, .58, -24, body=self.white)
-            for i in range(9):
-                t = i / 8
-                self.ball((1.15 + d + 1.2 * t - .9 * t * t, -2.2 + 1.2 * t, .05), .05, self.glow)
-        else:
-            self.use(L); self.clip(-1.95 - d, .4, 1.15, self.bright, 22, .1); self.clip(-1.5 - d, -1.5, .62, self.base, 26, .05)
-            self.use(R); self.clip(1.95 + d, .4, 1.15, self.screen, -22, .1); self.bag(1.58 + d, -1.5, .62, self.white, self.gold, -20)
-
-
 def camera(at, look, width, res):
     s = bpy.context.scene
     c = bpy.data.cameras.new('c')
@@ -416,39 +374,3 @@ def setup():
     s.render.image_settings.file_format = 'PNG'
     s.render.image_settings.color_mode = 'RGBA'
 
-
-def shoot(path, show, catch=False):
-    s = bpy.context.scene
-    s.render.film_transparent = catch
-    for name, c in GROUPS.items():
-        for o in c.objects:
-            if name == 'stage':
-                # with `catch` only the floor and the podium stay, as shadow catchers
-                o.is_shadow_catcher = catch
-                o.hide_render = catch and (o.type != 'MESH' or o.location.y > 3)
-            else:
-                o.hide_render = name not in show
-    s.render.filepath = path
-    bpy.ops.render.render(write_still=True)
-
-
-os.makedirs(OUT, exist_ok=True)
-for app in args[1:] or APPS:
-    scene = Set(app)
-    setup()
-    scene.stage()
-    scene.lights()
-    scene.props()
-    GROUPS = scene.groups
-    camera((0, -17, 4.6), (0, 0, 1.45), 6.1, (780, 1560))
-    shoot(f'{OUT}/{app}-set.png', ())
-    shoot(f'{OUT}/{app}-left.png', ('left',), True)
-    shoot(f'{OUT}/{app}-right.png', ('right',), True)
-    scene = Set(app)
-    setup()
-    scene.stage()
-    scene.lights()
-    scene.props(wide=True)
-    GROUPS = scene.groups
-    camera((0, -17, 3.7), (0, 0, 1.72), 9.4, (1200, 666))
-    shoot(f'{OUT}/{app}-signin.png', ('left', 'right'))

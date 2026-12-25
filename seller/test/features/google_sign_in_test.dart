@@ -45,7 +45,15 @@ void main() {
     expect(find.byKey(const Key('kpi.0')), findsOneWidget, reason: 'signed in: dashboard open');
     // The verifier is used once
     expect(await const FlutterSecureStorage().read(key: PkceStore.key), isNull);
-  }, variant: const TargetPlatformVariant({TargetPlatform.android, TargetPlatform.iOS}));
+  }, variant: TargetPlatformVariant.only(TargetPlatform.android));
+
+  testWidgets('no Google on iOS while the app has no Sign in with Apple (App Store 4.8)', (tester) async {
+    final app = _app();
+    addTearDown(app.dispose);
+    await app.pump(tester);
+    expect(find.byKey(const Key('signin.google')), findsNothing);
+    expect(find.byKey(const Key('signin.email')), findsOneWidget);
+  }, variant: TargetPlatformVariant.only(TargetPlatform.iOS));
 
   testWidgets('a customer Google account is refused and its session is not kept', (tester) async {
     final app = _app(user: sellerUser(role: 'customer'));

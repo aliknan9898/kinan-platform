@@ -70,10 +70,8 @@ class _KinanAppState extends ConsumerState<KinanApp> {
   static const _brand = LaunchBrand(
     name: 'KINAN',
     color: AppColors.jade,
-    scene: LaunchScene.products,
     logo: 'assets/images/logo-main.png',
     logoFill: .788,
-    pictures: ['assets/images/launch-tech.webp', 'assets/images/launch-beauty.webp', 'assets/images/launch-kids.webp'],
     nativeLogo: 128,
   );
 

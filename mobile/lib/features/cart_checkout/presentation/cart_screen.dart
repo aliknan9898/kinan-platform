@@ -55,6 +55,7 @@ class CartScreen extends ConsumerWidget {
           : cart.lines.isEmpty
           ? KEmptyState(
               key: const Key('cart.empty'),
+              art: KArt.cart,
               title: t.cartEmptyTitle,
               message: t.cartEmptyBody,
               action: KButton(label: t.cartBrowse, onPressed: () => ref.read(shellTabProvider.notifier).show(ShellTab.shop)),

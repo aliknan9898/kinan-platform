@@ -67,6 +67,8 @@ void main() {
   testWidgets('not offered while the server does not accept this app', (t) async {
     await _signInScreen(t, apps: const ['shop.kinan.app']);
     expect(_apple, findsNothing);
+    expect(find.byKey(const Key('signin.google')), findsNothing, reason: 'App Store 4.8');
+    expect(find.byKey(const Key('signin.email')), findsOneWidget);
   }, variant: _iOS);
 
   testWidgets('not offered on Android while the server has no browser sign-in for it', (t) async {

@@ -6,6 +6,8 @@
 (function () {
   if (!window.KinanLang) return;
   KinanLang.add({
+    '© 2026 KINAN COMMERCE LTD. All rights reserved. Company no. 17613327.': '© 2026 KINAN COMMERCE LTD. جميع الحقوق محفوظة. رقم الشركة 17613327.',
+    'Courier details': 'بيانات شركة الشحن', 'Courier cost (what you paid)': 'تكلفة الشحن (ما دفعته)', 'Link to order': 'ربط بالطلب',
     // Admin → Customers
     'Newest customers': 'الأحدث انضمامًا', 'Oldest customers': 'الأقدم انضمامًا', 'Name (A–Z)': 'الاسم (أبجديًا)', 'Highest balance': 'الأعلى رصيدًا', 'Most orders': 'الأكثر طلبات', 'Latest order': 'أحدث طلب', 'Search customers': 'البحث عن عميل', 'Kinan ID, name, email or phone': 'معرّف Kinan أو الاسم أو البريد أو الهاتف', 'Sort by': 'الترتيب حسب', 'Kinan ID': 'معرّف Kinan', 'Given at next sign-in': 'يُمنح عند الدخول القادم', 'Open card': 'فتح البطاقة', 'No customers match.': 'لا يوجد عملاء مطابقون.', 'Customer cards': 'بطاقات العملاء', 'Customer card': 'بطاقة العميل', 'Held for unpaid orders': 'محجوز لطلبات غير مدفوعة', 'Customer since': 'عميل منذ', 'Adjust balance': 'تعديل الرصيد', 'Balance history': 'حركات الرصيد', 'No balance entries yet.': 'لا توجد حركات رصيد بعد.', 'Addresses': 'العناوين', 'Selected': 'المختار', 'No saved addresses.': 'لا توجد عناوين محفوظة.', 'Customer not found': 'العميل غير موجود',
     'Reports': 'التقارير', 'Delivery countries': 'دول التوصيل', 'Buyer': 'المشتري', 'Narrow menu': 'قائمة مختصرة', 'Main sections': 'الأقسام الرئيسية',
@@ -613,6 +615,7 @@
     "Overdue since": "متأخرة منذ",
     "Due": "تستحق في",
     "Opened by the system": "أنشأها النظام",
+    "Reported by a visitor": "بلاغ من زائر",
     "Manual": "يدوية",
     "Status": "الحالة",
     "Complete": "إكمال",

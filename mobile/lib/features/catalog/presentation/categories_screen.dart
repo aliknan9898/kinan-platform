@@ -43,7 +43,9 @@ class CategoriesScreen extends ConsumerWidget {
           ),
           data: (list) => list.isEmpty
               ? ListView(
-                  children: [KEmptyState(key: const Key('categories.empty'), title: t.productsTitle, message: t.errorGeneric)],
+                  children: [
+                    KEmptyState(key: const Key('categories.empty'), art: KArt.search, title: t.productsTitle, message: t.errorGeneric),
+                  ],
                 )
               : ListView(
                   key: const Key('categories.list'),
@@ -79,33 +81,35 @@ class _CategoryTile extends StatelessWidget {
   Widget build(BuildContext context) {
     final k = context.k;
     final type = KinanType.of(context);
-    return Material(
-      color: k.surface,
-      shape: RoundedRectangleBorder(
-        borderRadius: AppRadius.lg,
-        side: BorderSide(color: k.line),
-      ),
-      clipBehavior: Clip.antiAlias,
-      child: InkWell(
-        key: Key('categories.${category.id}'),
-        onTap: () => Navigator.of(context).push(CatalogRoutes.category(category.id)),
-        child: Padding(
-          padding: const EdgeInsetsDirectional.symmetric(horizontal: 14, vertical: 10),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              Text(
-                label,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: type.body(weight: FontWeight.w600),
-              ),
-              Text(
-                '${category.count}',
-                style: type.body(size: 12, color: k.muted).copyWith(fontFeatures: const [FontFeature.tabularFigures()]),
-              ),
-            ],
+    return KRaised(
+      child: Material(
+        color: k.surface,
+        shape: RoundedRectangleBorder(
+          borderRadius: AppRadius.lg,
+          side: BorderSide(color: k.line),
+        ),
+        clipBehavior: Clip.antiAlias,
+        child: InkWell(
+          key: Key('categories.${category.id}'),
+          onTap: () => Navigator.of(context).push(CatalogRoutes.category(category.id)),
+          child: Padding(
+            padding: const EdgeInsetsDirectional.symmetric(horizontal: 14, vertical: 10),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                Text(
+                  label,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: type.body(weight: FontWeight.w600),
+                ),
+                Text(
+                  '${category.count}',
+                  style: type.body(size: 12, color: k.muted).copyWith(fontFeatures: const [FontFeature.tabularFigures()]),
+                ),
+              ],
+            ),
           ),
         ),
       ),

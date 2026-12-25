@@ -44,7 +44,9 @@
   const routeText = (p) => `<span class="route ${p.route === 'local' ? 'local' : ''}">${esc(p.route_label.ar)}</span>`;
   const dayCount = (n) => (n === 1 ? 'يوم واحد' : n === 2 ? 'يومين' : `${n} ${n <= 10 ? 'أيام' : 'يومًا'}`);
   const days = (d) => (!d.max_days ? '' : d.min_days && d.min_days !== d.max_days ? `من ${d.min_days} إلى ${d.max_days === 2 ? 'يومين' : dayCount(d.max_days)}` : `خلال ${dayCount(d.max_days)}`);
-  const empty = (title, text, action = '') => `<div class="empty"><h1>${title}</h1>${text ? `<p>${text}</p>` : ''}${action}</div>`;
+  const ART = { cart: ['home3d-cart', 190, 209], parcel: ['obj-parcel', 288, 217], search: ['obj-search', 288, 287], store: ['obj-store', 288, 257], offline: ['obj-offline', 288, 205], security: ['obj-security', 241, 288] }; // shared 3D objects
+  const art = (name) => { const a = ART[name]; return a ? `<img class="kn-art" src="/assets/${a[0]}.webp" width="${a[1]}" height="${a[2]}" alt="">` : ''; };
+  const empty = (title, text, action = '', object = '') => `<div class="empty">${art(object)}<h1>${title}</h1>${text ? `<p>${text}</p>` : ''}${action}</div>`;
   function saveCart() { write('kinan_ly_cart', cart); header(); }
   function header() {
     const n = cart.reduce((a, x) => a + x.qty, 0); $('#count').textContent = n; $('#count').hidden = !n;
@@ -79,7 +81,7 @@
       $('#total').textContent = out.total ? `عدد المنتجات: ${out.total}` : '';
       const filtered = filter.q || filter.category;
       $('.more', view).innerHTML = shown < out.total && out.items.length ? '<button type="button" class="btn line wide">عرض المزيد</button>'
-        : out.total ? '' : `<div class="empty"><h2>${filtered ? 'لا توجد منتجات مطابقة' : 'لا توجد منتجات متاحة الآن'}</h2><p>${filtered ? 'جرّب كلمة أخرى أو قسمًا آخر.' : cityOf() ? `لا توجد منتجات يمكن توصيلها إلى ${esc(cityOf().name_ar)} حاليًا. يمكنك اختيار مدينة أخرى.` : 'عد لاحقًا لرؤية المنتجات الجديدة.'}</p></div>`;
+        : out.total ? '' : `<div class="empty">${art('search')}<h2>${filtered ? 'لا توجد منتجات مطابقة' : 'لا توجد منتجات متاحة الآن'}</h2><p>${filtered ? 'جرّب كلمة أخرى أو قسمًا آخر.' : cityOf() ? `لا توجد منتجات يمكن توصيلها إلى ${esc(cityOf().name_ar)} حاليًا. يمكنك اختيار مدينة أخرى.` : 'عد لاحقًا لرؤية المنتجات الجديدة.'}</p></div>`;
     };
     const reload = () => home(alive).catch(fail);
     $('.find', view).onsubmit = (e) => { e.preventDefault(); filter.q = e.target.q.value.trim(); reload(); };
@@ -93,7 +95,7 @@
     let p;
     try { p = await api(`/api/ly/products/${encodeURIComponent(id)}?city=${encodeURIComponent(cityOf() ? cityId : '')}`); } catch (e) {
       if (e.status !== 404) throw e;
-      if (alive()) view.innerHTML = empty('هذا المنتج غير متاح', 'ربما نفد أو أُزيل من المتجر.', '<a class="btn" href="/ly#/">تصفّح المنتجات</a>'); return;
+      if (alive()) view.innerHTML = empty('هذا المنتج غير متاح', 'ربما نفد أو أُزيل من المتجر.', '<a class="btn" href="/ly#/">تصفّح المنتجات</a>', 'search'); return;
     }
     if (!alive()) return;
     const title = p.title_ar || p.title; document.title = `${title} | KINAN ليبيا`;
@@ -128,7 +130,7 @@
   const form = { name: '', phone: '', area_id: '', address: '', landmark: '', lat: null, lon: null }; let prefilled = false; let submitKey = '';
   const newKey = () => { const a = new Uint32Array(4); crypto.getRandomValues(a); return [...a].map((x) => x.toString(36)).join('-'); };
   async function checkout(alive, problem = '') {
-    if (!cart.length) { view.innerHTML = empty('سلتك فارغة', 'أضف منتجًا لتبدأ طلبك.', '<a class="btn" href="/ly#/">تصفّح المنتجات</a>'); return; }
+    if (!cart.length) { view.innerHTML = empty('سلتك فارغة', 'أضف منتجًا لتبدأ طلبك.', '<a class="btn" href="/ly#/">تصفّح المنتجات</a>', 'cart'); return; }
     const user = await whoami();
     if (user?.role === 'buyer' && !prefilled) {
       prefilled = true;
@@ -212,9 +214,9 @@
   async function orders(alive, just) {
     const user = await whoami(); if (!alive()) return;
     if (!user) { location.replace('#/signin/orders'); return; }
-    if (user.role !== 'buyer') { view.innerHTML = empty('هذا حساب موظف', 'سجّل الدخول بحساب عميل لرؤية طلباته هنا.', '<a class="btn" href="/ly#/account">الحساب</a>'); return; }
+    if (user.role !== 'buyer') { view.innerHTML = empty('هذا حساب موظف', 'سجّل الدخول بحساب عميل لرؤية طلباته هنا.', '<a class="btn" href="/ly#/account">الحساب</a>', 'security'); return; }
     const all = await api('/api/ly/orders'); if (!alive()) return;
-    if (!all.length) { view.innerHTML = empty('لا توجد طلبات بعد', 'ستظهر طلباتك وحالة توصيلها هنا.', '<a class="btn" href="/ly#/">تصفّح المنتجات</a>'); return; }
+    if (!all.length) { view.innerHTML = empty('لا توجد طلبات بعد', 'ستظهر طلباتك وحالة توصيلها هنا.', '<a class="btn" href="/ly#/">تصفّح المنتجات</a>', 'parcel'); return; }
     view.innerHTML = `<h1>طلباتي</h1>${just === 'new' ? `<p role="status">استلمنا طلبك. سنؤكده معك على الرقم <bdi dir="ltr">${esc(all[0].recipient.phone)}</bdi>.</p>` : ''}${all.map((o) => `<article class="panel order" data-id="${esc(o.id)}"><header><h2>طلب <bdi dir="ltr">${esc(o.id.slice(-8).toUpperCase())}</bdi></h2><span class="state ${['cancelled', 'refused', 'delivery_attempted'].includes(o.delivery_status) ? 'bad' : ''}">${STATUS[o.delivery_status] || ''}</span></header><p class="muted">${day(o.created_at)} · ${esc([o.recipient.city, o.recipient.area].filter(Boolean).join('، '))}</p>
       <ul class="plain">${o.lines.map((l) => `<li>${esc(l.title)}${l.props && l.props !== 'Standard' ? ` (${esc(l.props)})` : ''} × ${l.qty}</li>`).join('')}</ul><p>الإجمالي <b>${money(o.totals.total_lyd)}</b>${o.payment.method === 'cod' && !['delivered', 'cancelled', 'returned', 'refused', 'returned_to_sender'].includes(o.delivery_status) ? ' نقدًا عند الاستلام' : ''}</p>
       ${o.deliveries.filter((d) => d.tracking).map((d) => `<p>رقم التتبع: ${/^https:\/\//.test(d.tracking_url || '') ? `<a href="${esc(d.tracking_url)}" target="_blank" rel="noopener noreferrer"><bdi dir="ltr">${esc(d.tracking)}</bdi></a>` : `<bdi dir="ltr">${esc(d.tracking)}</bdi>`}</p>`).join('')}
@@ -234,7 +236,7 @@
 
   // ---------------- start ----------------
   let seq = 0;
-  function fail(e) { view.innerHTML = empty('تعذّر فتح الصفحة', esc(e.message), '<button type="button" class="btn">حاول مرة أخرى</button>'); $('button', view).onclick = () => (info ? route() : start()); }
+  function fail(e) { view.innerHTML = empty('تعذّر فتح الصفحة', esc(e.message), '<button type="button" class="btn">حاول مرة أخرى</button>', 'offline'); $('button', view).onclick = () => (info ? route() : start()); }
   async function route() {
     const n = ++seq; const alive = () => n === seq;
     const shared = !location.hash && location.pathname.match(/^\/ly\/p\/([\w-]+)$/);
@@ -242,7 +244,7 @@
     document.title = 'KINAN ليبيا'; view.innerHTML = '<p class="wait" role="status">جارٍ التحميل…</p>'; scrollTo(0, 0);
     try {
       // Closed: people can still follow orders they already have
-      if (!info.open && !info.preview && !['orders', 'signin', 'account'].includes(page)) view.innerHTML = empty('KINAN ليبيا يفتح قريبًا', 'نجهّز المنتجات والتوصيل داخل ليبيا. لا يمكن الطلب الآن.');
+      if (!info.open && !info.preview && !['orders', 'signin', 'account'].includes(page)) view.innerHTML = empty('KINAN ليبيا يفتح قريبًا', 'نجهّز المنتجات والتوصيل داخل ليبيا. لا يمكن الطلب الآن.', '', 'store');
       else if (page === 'p') await product(alive, arg); else if (page === 'cart') await checkout(alive); else if (page === 'orders') await orders(alive, arg);
       else if (page === 'signin') signin(alive, arg); else if (page === 'account') await account(alive); else await home(alive);
     } catch (e) { if (alive()) fail(e); }

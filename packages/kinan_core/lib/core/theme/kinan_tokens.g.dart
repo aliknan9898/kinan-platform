@@ -6,12 +6,12 @@ import 'dart:ui' show Color;
 
 /// Light palette.
 abstract final class KinanLightTokens {
-  static const primary = Color(0xFF036747);
+  static const primary = Color(0xFF016744);
   static const primaryHover = Color(0xFF025238);
-  static const primaryActive = Color(0xFF02422E);
+  static const primaryActive = Color(0xFF013F29);
   static const primarySoft = Color(0xFFE8F3EC);
-  static const primarySoftInk = Color(0xFF02422E);
-  static const primaryText = Color(0xFF036747);
+  static const primarySoftInk = Color(0xFF013F29);
+  static const primaryText = Color(0xFF016744);
   static const onPrimary = Color(0xFFFFFFFF);
   static const accent = Color(0xFFFFBD00);
   static const accentHover = Color(0xFFE6AA00);
@@ -30,8 +30,8 @@ abstract final class KinanLightTokens {
   static const line = Color(0xFFDCE3DF);
   static const lineStrong = Color(0xFFB8C4BD);
   static const lineControl = Color(0xFF7A8982);
-  static const focusRing = Color(0xFF036747);
-  static const focusHalo = Color(0x3D036747);
+  static const focusRing = Color(0xFF016744);
+  static const focusHalo = Color(0x3D016744);
   static const price = Color(0xFF172923);
   static const priceSale = Color(0xFF9E1C13);
   static const ok = Color(0xFF1F7A4D);
@@ -55,10 +55,10 @@ abstract final class KinanLightTokens {
   static const permissionNoAccessBorder = Color(0xFF7A8982);
   static const permissionNoAccessInk = Color(0xFF46544F);
   static const permissionView = Color(0xFFE8F3EC);
-  static const permissionViewBorder = Color(0xFF036747);
-  static const permissionViewInk = Color(0xFF02422E);
-  static const permissionManage = Color(0xFF036747);
-  static const permissionManageBorder = Color(0xFF036747);
+  static const permissionViewBorder = Color(0xFF016744);
+  static const permissionViewInk = Color(0xFF013F29);
+  static const permissionManage = Color(0xFF016744);
+  static const permissionManageBorder = Color(0xFF016744);
   static const permissionManageInk = Color(0xFFFFFFFF);
   static const double disabledOpacity = 0.45;
   static const overlay = Color(0x80172923);
@@ -130,9 +130,9 @@ abstract final class KinanDarkTokens {
 
 /// KINAN Shop accent (UI controls only — logos are never recoloured).
 abstract final class KinanShopAccent {
-  static const primary = Color(0xFF036747);
+  static const primary = Color(0xFF016744);
   static const hover = Color(0xFF025238);
-  static const active = Color(0xFF02422E);
+  static const active = Color(0xFF013F29);
   static const soft = Color(0xFFE8F3EC);
   static const logoBagFill = Color(0xFF016744);
   static const darkPrimary = Color(0xFF0B7D57);
@@ -264,7 +264,7 @@ abstract final class KinanDdp {
   static const messageAr = "السعر شامل الرسوم والجمارك (DDP): الضرائب والجمارك مشمولة بالكامل — لا رسوم عند التسليم.";
 }
 
-/// Tracking stages: the marketplace order (4) and the separate KINAN Ship parcel lifecycle.
+/// Tracking stages: the marketplace order and the separate KINAN Ship parcel lifecycle.
 abstract final class KinanTracking {
   static const marketplace = <({String key, String en, String ar})>[
     (key: "paid", en: "Paid", ar: "تم الدفع"),

@@ -81,7 +81,7 @@ const SHOPS = [
   { slug: 'calmroot', name: 'Calm Root', depts: ['health-wellness'], colors: ['#166534', '#EFFAF2'],
     en: 'Relaxation, sleep, posture and personal-care products for everyday comfort.',
     ar: 'منتجات للاسترخاء، والنوم، ودعم القوام، والعناية الشخصية لراحة كل يوم.' },
-  { slug: 'roamkit', name: 'Roam Kit', depts: ['travel'], colors: ['#0369A1', '#EBF7FE'],
+  { slug: 'roamkit', name: 'Roam Kit', depts: ['travel'], colors: ['#0279B7', '#EBF7FE'],
     en: 'Packing cubes, travel pillows, adapters and luggage accessories.',
     ar: 'مكعبات تنظيم الحقائب، ووسائد السفر، والمحوّلات، وإكسسوارات الأمتعة.' },
   { slug: 'confettilane', name: 'Confetti Lane', depts: ['party-crafts'], colors: ['#A21CAF', '#FCF0FE'],

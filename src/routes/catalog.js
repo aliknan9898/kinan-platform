@@ -28,7 +28,7 @@ const { httpError } = auth;
 const eligibility = require('../services/eligibility');
 const weeklyCatalogue = require('../services/weeklyCatalogue');
 const { readJson, cached } = require('../http/respond');
-const { throttleLight, countryOf, photoLimit, clientIp, reqLang, throttle, recordFailure } = require('../http/request');
+const { throttleLight, countryOf, photoLimit, reportLimit, clientIp, reqLang, throttle, recordFailure } = require('../http/request');
 const { r, BUYER } = require('../http/router');
 const { shippingQuote } = require('../services/shippingQuote');
 
@@ -58,6 +58,7 @@ r('GET', '/api/catalog/many', null, async ({ req, url }) => {
 r('GET', '/api/catalog/:id/similar', null, async ({ req, url, params }) => { const cc = countryOf(req, url); return cached(`similar:${params.id}|${cc}|${db.version('listings')}|${db.version('sellers')}|${eligibility.version()}|${db.version('settings')}`, 60e3, () => catalog.similar(params.id, 12, cc)); });
 r('GET', '/api/catalog/:id/questions', null, async ({ params }) => require('../services/assistant').questionsFor(params.id));
 r('POST', '/api/catalog/:id/questions', BUYER, async ({ req, params, user }) => { throttleLight(req); return require('../services/assistant').ask(db.users.get(user.id), params.id, (await readJson(req)).question); });
+r('POST', '/api/reports', null, async ({ req }) => { reportLimit(req); return require('../services/contentReports').add(await readJson(req)); });
 r('POST', '/api/assistant', null, async ({ req, url }) => { throttleLight(req); photoLimit(req); const b = await readJson(req); return require('../services/assistant').chat({ messages: b.messages, currency: b.currency, lang: b.lang, country: countryOf(req, url) }); });
 r('GET', '/api/catalog/:id', null, async ({ req, url, params }) => {
   const cc = countryOf(req, url);

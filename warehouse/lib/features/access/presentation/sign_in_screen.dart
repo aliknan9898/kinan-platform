@@ -1,6 +1,7 @@
 // Copyright (c) 2026 Ali Almadhoun Mohammed Kinan. All rights reserved.
 // Proprietary and confidential. See LICENSE.
 
+import 'package:kinan_core/core/ui/kinan_actions.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:kinan_core/core/preferences/app_preferences.dart';
 import 'package:kinan_core/core/theme/app_colors.dart';
@@ -108,7 +109,7 @@ class _SignInScreenState extends ConsumerState<SignInScreen> {
                         child: TextButton(
                           key: const Key('signin.forgot'),
                           onPressed: () => ref.read(openSitePageProvider)('/reset?app=warehouse'),
-                          child: Text(t.forgotPassword),
+                          child: KActionLabel(t.forgotPassword),
                         ),
                       ),
                       const Divider(),

@@ -123,27 +123,40 @@ class _BookingStatusScreenState extends ConsumerState<BookingStatusScreen> with 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Text.rich(
-          TextSpan(
-            children: [
-              TextSpan(text: '${t.reference} '),
-              TextSpan(
-                text: '\u2066${b.ref}\u2069',
-                style: const TextStyle(fontWeight: FontWeight.w700),
+        Row(
+          children: [
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text.rich(
+                    TextSpan(
+                      children: [
+                        TextSpan(text: '${t.reference} '),
+                        TextSpan(
+                          text: '\u2066${b.ref}\u2069',
+                          style: const TextStyle(fontWeight: FontWeight.w700),
+                        ),
+                      ],
+                    ),
+                    key: const Key('status.ref'),
+                    style: type.body(size: 14),
+                  ),
+                  const SizedBox(height: AppSpacing.sm),
+                  Align(
+                    alignment: AlignmentDirectional.centerStart,
+                    child: KPill(
+                      serverText(b.statusLabel, language),
+                      key: const Key('status.label'),
+                      tone: b.settled ? PillTone.ok : PillTone.neutral,
+                    ),
+                  ),
+                ],
               ),
-            ],
-          ),
-          key: const Key('status.ref'),
-          style: type.body(size: 14),
-        ),
-        const SizedBox(height: AppSpacing.sm),
-        Align(
-          alignment: AlignmentDirectional.centerStart,
-          child: KPill(
-            serverText(b.statusLabel, language),
-            key: const Key('status.label'),
-            tone: b.settled ? PillTone.ok : PillTone.neutral,
-          ),
+            ),
+            // On the road once the carrier has the parcel, booked before that.
+            KObject(b.handedToCarrier ? KArt.van : KArt.booked, size: 72),
+          ],
         ),
         const SizedBox(height: AppSpacing.md),
         Text(

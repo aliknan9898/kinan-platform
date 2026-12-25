@@ -11,6 +11,8 @@
 <script src="/assets/experience.js" data-app="admin"></script>
 <script src="/assets/i18n.js"></script>
 <script src="/assets/i18n-staff.js"></script>
+<script src="/assets/i18n-admin.js"></script>
+<script src="/assets/ui.js"></script>
 <link rel="stylesheet" href="/assets/app-settings.css">
 <script src="/assets/app-settings.js"></script>
 <link rel="stylesheet" href="/assets/admin-advertising.css">
@@ -30,11 +32,11 @@
 
 <style>
   /* Design tokens v2 (KINAN_DESIGN_TOKENS.json): Admin is told apart by its graphite accent #172923 and its logo */
-  :root { --bg:#f8f9f7; --card:#fff; --ink:#172923; --muted:#52605b; --line:#dce3df; --accent:#036747; --accent-ink:#fff; --accent-soft:#e8f3ec; --nav:#172923; --nav-ink:#fff; --nav-muted:rgba(255,255,255,.72); --ok:#1f7a4d; --warn:#8f5b00; --bad:#c0261d; --chip:#f0f3f1; --marigold:#ffbd00;
-    --perm-none:#e4e9e6; --perm-none-line:#7a8982; --perm-none-ink:#46544f; --perm-view:#e8f3ec; --perm-view-line:#036747; --perm-view-ink:#02422e; --perm-manage:#036747; --perm-manage-ink:#fff; --money-soft:#fff4cc; --money-ink:#7a5400; }
+  :root { --bg:#f8f9f7; --card:#fff; --ink:#172923; --muted:#52605b; --line:#dce3df; --accent:#172923; --accent-ink:#fff; --accent-soft:#e3e9e5; --nav:#172923; --nav-ink:#fff; --nav-muted:rgba(255,255,255,.72); --ok:#1f7a4d; --warn:#8f5b00; --bad:#c0261d; --chip:#f0f3f1; --marigold:#ffbd00;
+    --perm-none:#e4e9e6; --perm-none-line:#7a8982; --perm-none-ink:#46544f; --perm-view:#e3e9e5; --perm-view-line:#172923; --perm-view-ink:#172923; --perm-manage:#172923; --perm-manage-ink:#fff; --money-soft:#fff4cc; --money-ink:#7a5400; }
   :root { color-scheme: light; }
-  :root[data-theme="dark"] { --bg:#0b1210; --card:#121c19; --ink:#f1f5f3; --muted:#9cb0a8; --line:#253630; --chip:#192622; --accent:#4ed6a3; --accent-ink:#04221b; --accent-soft:#142e24; --nav:#070c0a; --ok:#38c17d; --warn:#f5b83d; --bad:#ff857d;
-    --perm-none:#2a3833; --perm-none-line:#6b8279; --perm-none-ink:#cbd5d0; --perm-view:#1a3b2e; --perm-view-line:#4ed6a3; --perm-view-ink:#82e3be; --perm-manage:#0b7d57; --perm-manage-ink:#fff; --money-soft:#362b0b; --money-ink:#ffd666; color-scheme: dark; }
+  :root[data-theme="dark"] { --bg:#0b1210; --card:#121c19; --ink:#f1f5f3; --muted:#9cb0a8; --line:#253630; --chip:#192622; --accent:#d4dfd9; --accent-ink:#0b1210; --accent-soft:#253630; --nav:#070c0a; --ok:#38c17d; --warn:#f5b83d; --bad:#ff857d;
+    --perm-none:#2a3833; --perm-none-line:#6b8279; --perm-none-ink:#cbd5d0; --perm-view:#253630; --perm-view-line:#d4dfd9; --perm-view-ink:#f1f5f3; --perm-manage:#4b6259; --perm-manage-ink:#fff; --money-soft:#362b0b; --money-ink:#ffd666; color-scheme: dark; }
   [data-theme-toggle] { display:inline-flex; align-items:center; gap:6px; }
   * { box-sizing:border-box; }
   body { margin:0; font-family:"Instrument Sans",system-ui,"Segoe UI",sans-serif; background:var(--bg); color:var(--ink); line-height:1.55; }
@@ -214,7 +216,7 @@
   .bell-btn { position:relative; display:inline-flex; align-items:center; padding-inline:10px; }
   .bell-count { position:absolute; top:-4px; inset-inline-end:-4px; min-width:18px; height:18px; padding:0 5px; border-radius:99px; background:var(--accent); color:#fff; font-size:11px; font-weight:700; line-height:18px; text-align:center; }
   .no-access { display: grid; justify-items: center; gap: 12px; text-align: center; padding: 40px 20px; max-width: 520px; margin: 24px auto; }
-  .no-access svg { color: var(--perm-none-ink, #46544f); background: var(--perm-none, #e4e9e6); border-radius: 50%; padding: 14px; width: 68px; height: 68px; }
+  .load-failed { display:grid; justify-items:center; gap:12px; text-align:center; padding:32px 20px; } .load-failed p { margin:0; }
   .no-access .btn { min-height: 48px; }
   .bell-count.crit { background:var(--bad); }
   .bell-menu { position:absolute; inset-inline-end:0; top:calc(100% + 6px); z-index:40; width:min(380px, calc(100vw - 24px)); max-height:70vh; overflow:auto; background:var(--card); color:var(--ink); border:1px solid var(--line); border-radius:12px; padding:10px; display:grid; gap:8px; box-shadow:0 8px 24px rgba(0,0,0,.16); }
@@ -299,7 +301,7 @@
 @media (prefers-reduced-motion:reduce){.lv i{animation:none}}
 .pfgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:12px}
 .pfcard{display:grid;gap:12px;cursor:pointer;border:1px solid var(--line);font:inherit;color:inherit;background:var(--card,#fff);text-align:start}
-.pfcard:hover{border-color:var(--accent,#036747)}
+.pfcard:hover{border-color:var(--accent,#016744)}
 .pfico{display:inline-grid;place-items:center;width:40px;height:40px;border-radius:10px;color:#fff;font-weight:800;font-size:14px;flex:none}
 .pfstats{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
 .pfstats div{display:grid;text-align:center;background:var(--bg,#f4f6f9);border-radius:8px;padding:6px 2px}
@@ -403,7 +405,7 @@
   .admin-menu .nav-group summary:hover { background:rgba(255,255,255,.1); }
   .admin-menu .nav-group[open] summary { color:#fff; }
   .nav-group summary .admin-icon { box-sizing:border-box; width:34px; height:34px; margin:0; padding:7px; border-radius:10px; color:#fff; background:rgba(255,255,255,.14); }
-  .nav-group summary .admin-icon[data-tone="green"] { color:#fff; background:#1f7a4d; }
+  .nav-group summary .admin-icon[data-tone="green"] { color:#fff; background:#4b6259; }
   .nav-group summary .admin-icon[data-tone="yellow"] { color:#172923; background:#ffbd00; }
   .nav-group summary .admin-icon[data-tone="red"] { color:#fff; background:#c0261d; }
   .admin-menu svg[data-duo] path { fill:none !important; }
@@ -420,7 +422,7 @@
   .admin-heading > div { display:grid; }
   .admin-heading-icon:empty { display:none; }
   .admin-heading-icon .admin-icon { box-sizing:border-box; display:block; width:52px; height:52px; padding:12px; border-radius:16px; color:#fff; background:var(--nav); box-shadow:0 10px 20px -10px rgba(23,41,35,.7), inset 0 -4px 0 rgba(0,0,0,.18), inset 0 1px 0 rgba(255,255,255,.25); }
-  .admin-heading-icon .admin-icon[data-tone="green"] { color:#fff; background:#1f7a4d; } .admin-heading-icon .admin-icon[data-tone="yellow"] { color:#172923; background:#ffbd00; } .admin-heading-icon .admin-icon[data-tone="red"] { color:#fff; background:#c0261d; }
+  .admin-heading-icon .admin-icon[data-tone="green"] { color:#fff; background:#4b6259; } .admin-heading-icon .admin-icon[data-tone="yellow"] { color:#172923; background:#ffbd00; } .admin-heading-icon .admin-icon[data-tone="red"] { color:#fff; background:#c0261d; }
   .admin-heading-icon svg[data-duo] path { fill:none !important; }
   .admin-quick { gap:12px; margin-bottom:20px; }
   .admin-content .admin-quick .btn { justify-content:flex-start; gap:12px; min-height:64px; padding:10px 14px; border-radius:16px; font-weight:650; }
@@ -464,9 +466,10 @@
 </head>
 <body class="k3 k3-admin">
 <div id="app"></div>
-<footer style="text-align:center;color:var(--muted);font-size:12px;padding:20px 16px 28px">© 2026 KINAN COMMERCE LTD. All rights reserved. Company no. 17613327. · <a href="/legal" style="color:inherit">Legal notice</a> · <a href="/privacy" style="color:inherit">Privacy</a></footer>
+<footer style="text-align:center;color:var(--muted);font-size:12px;padding:20px 16px 28px"><span>© 2026 KINAN COMMERCE LTD. All rights reserved. Company no. 17613327.</span> · <a href="/legal" style="color:inherit">Legal notice</a> · <a href="/privacy" style="color:inherit">Privacy</a></footer>
 
 <script>
+KinanUI.watchTables(document.getElementById('app'), (x) => KinanLang.t(x)); // tables become cards on phones
 // The platform owner has full access to every app: act as this app's role
 const asMe = (u) => (u && u.owner ? { ...u, role: 'admin' } : u);
 const $ = (s, el = document) => el.querySelector(s);
@@ -482,7 +485,12 @@ const K = {
     .replace(/\u062A\u0627\u0648\u0628\u0627\u0648/g, 'المورد') // the Arabic supplier name, kept out of the page text
 };
 const fmt = (n, cur) => (Number(n) || 0).toLocaleString('en-GB', { style: cur ? 'currency' : undefined, currency: cur ? cur.toUpperCase() : undefined, maximumFractionDigits: 2 });
-const date = (t) => t ? new Date(Number(t)).toLocaleString('en-GB', { dateStyle: 'medium', timeStyle: 'short' }) : '—';
+/** Dates and times in the language of the page, always with 0-9 digits. */
+const LOCALE = KinanLang.lang === 'ar' ? 'ar-u-nu-latn' : 'en-GB';
+const date = (t) => t ? new Date(Number(t)).toLocaleString(LOCALE, { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit', hour12: false }).replace(/^|$/g, (m, at) => (KinanLang.lang === 'ar' ? (at ? '\u2069' : '\u2068') : '')) : '—'; // isolated: a date next to an English name keeps its own order
+/** An empty list: one 3D object, what it means and what happens next (never a bare line of grey text). */
+const nothing = (title, art, desc = 'This list is empty now. New items appear here by themselves.') => KinanUI.renderEmpty({ title, desc, art });
+const nothingCard = (title, art, desc) => `<div class="card">${nothing(title, art, desc)}</div>`;
 const statusClass = (s) => ({ delivered:'ok', shipped:'ok', ready_to_ship:'ok', active:'ok', attention:'bad', cancelled:'bad', refunded:'bad', suspended:'bad', pending:'warn', paused:'warn' }[s] || 'warn');
 
 async function api(path, method = 'GET', body, signal) {
@@ -522,7 +530,7 @@ const ALL_TABS = [
   ['smart-import-taobao','Supplier platform','admin'],['smart-import-aliexpress','AliExpress','admin'],['smart-import-cj','CJdropshipping','admin'],
   ['smart-import-1688','1688','admin'],['smart-import-buckydrop','BuckyDrop','admin'],['smart-import-hiobuy','HIOBuy','admin'],['smart-import-banggood','Banggood','admin'],
   ['overview','Overview','*'],['notifications','Notifications','admin'],['tasks','Tasks','admin'],['team-orders','Order status','operator'],['team','Staff & activity','owner'],['control','Control centre','admin'],['mobileHome','App management','admin'],['partners','Partner API (B2B)','admin'],['api-center','API Control Center','admin'],['imports','Live Imports','admin'],['ai-tools','AI & Product Research','*'],
-  ['connections','Integrations','*'],['tools','Admin Tools','admin'],['system-health','System health','owner'],['delivery-audit','Delivery audit','admin'],['kinan','KINAN Business','admin'],['advertising','Advertising','admin'],['mail','KINAN Email','owner operator'],['platforms','Product Catalog','admin'],['listings','Product Review','admin'],['cj','CJdropshipping','admin procurement'],['ebay','eBay','admin'],
+  ['connections','Integrations','*'],['tools','Admin Tools','admin'],['system-health','System health','owner'],['delivery-audit','Delivery audit','admin'],['kinan','KINAN Business','admin'],['advertising','Advertising','admin'],['mail','KINAN Email','owner operator'],['platforms','Product Catalog','admin'],['listings','Product Review','admin'],['cj','CJ orders & balance','admin procurement'],['ebay','eBay','admin'],
   ['exceptions','Exceptions','*'],['orders','Orders','*'],['shipping','Shipping','admin'],['kinan-ship','Kinan Ship','admin'],['maltapost','MaltaPost','admin'],['customer-warehouses','Customer warehouses','admin'],['countries','Delivery countries','admin'],['libya','Libya','owner admin procurement finance support ly_staff'],['returns','Returns','admin finance support'],['requests','Item Requests','admin procurement support'],
   ['sellers','Sellers','admin'],['customers','Customer cards','admin finance support'],['users','Users','admin finance support'],['activity','Activity log','admin'],['reviews','Reviews','admin support'],
   ['pricing','Pricing studio','owner'],['reports','Reports & Analytics','admin finance'],['payouts','Withdrawals','admin finance'],['deals','Deals & sales','admin'],['reels','KINAN Reels','admin'],['coupons','Discount Codes','admin'],['backup','Backup & Data','admin'],
@@ -556,18 +564,18 @@ const sectionLabel = (id) => TABS.find(([key]) => key === id)?.[1];
 const activeGroup = () => NAV_GROUPS.find(([, ids]) => ids.includes(tab))?.[0] || '';
 const navText = (...values) => values.map((value) => String(value || '').normalize('NFKD').replace(/\p{M}/gu,'').toLowerCase()).join(' ');
 const GROUP_ICON = {
-  Overview: 'home', 'Orders & Fulfillment': 'truck', 'Products & Catalog': 'box', 'Sales & Finance': 'wallet',
+  Overview: 'home', 'Orders & Fulfillment': 'van', 'Products & Catalog': 'box', 'Sales & Finance': 'wallet',
   'Customers & Sellers': 'people', 'Settings & System': 'gear'
 };
 const SECTION_ICON = {
   customers:'people', users:'people', sellers:'shop', reviews:'star', team:'badge', cj:'box', platforms:'grid', reels:'play', advertising:'megaphone', partners:'handshake', ebay:'cart', kinan:'shop', tools:'wrench', libya:'flag',
-  'smart-import':'sparkle', notifications:'bell', tasks:'check', exceptions:'alert', control:'power', mobileHome:'phone', orders:'cart', 'team-orders':'cart', shipping:'truck', 'kinan-ship':'box', 'customer-warehouses':'pin', maltapost:'truck', countries:'pin',
+  'smart-import':'sparkle', notifications:'bell', tasks:'check', exceptions:'alert', control:'power', mobileHome:'phone', orders:'cart', 'team-orders':'cart', shipping:'van', 'kinan-ship':'box', 'customer-warehouses':'pin', maltapost:'van', countries:'pin',
   'delivery-audit':'check', returns:'return', requests:'inbox', listings:'eye', imports:'download', 'ai-tools':'sparkle',
   pricing:'tag', payouts:'wallet', reports:'chart', deals:'tag', coupons:'tag', mail:'mail',
   connections:'link', 'api-center':'key', activity:'clock', backup:'shield', 'system-health':'pulse', settings:'gear', warehouse:'box'
 };
 const ICON_PATHS = {
-  home:'M3 11 12 3l9 8v9H3z M9 20v-6h6v6', truck:'M3 5h11v12H3z M14 9h4l3 4v4h-7 M7 17v2 M17 17v2',
+  home:'M3 11 12 3l9 8v9H3z M9 20v-6h6v6', van:'M2 6h12l4.5 5 3.5 1.2V17H2zM14 6v5.5h4.8M9 6v11M6.5 19.5a1.8 1.8 0 1 0 0-3.6 1.8 1.8 0 0 0 0 3.6M17.5 19.5a1.8 1.8 0 1 0 0-3.6 1.8 1.8 0 0 0 0 3.6',
   box:'M4 6 12 3l8 3v12l-8 3-8-3z M4 6l8 3 8-3 M12 9v12', download:'M12 3v12m-4-4 4 4 4-4 M4 17v4h16v-4',
   wallet:'M4 5h15v14H4z M19 10h-6v4h6 M15 12h1', pin:'M12 21s6-6 6-12a6 6 0 1 0-12 0c0 6 6 12 6 12z M12 9h.01',
   chart:'M4 4v16h16 M8 16v-4m4 4V8m4 8V5', people:'M16 21H4v-3a4 4 0 0 1 4-4h4a4 4 0 0 1 4 4z M10 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8m7 3a4 4 0 0 1 4 4v3',
@@ -587,7 +595,7 @@ const ICON_PATHS = {
 // [tone, fill the shape too] — open line icons (return) only colour their outline.
 const ICON_TONE = { alert: ['red', 1], return: ['red', 0], bell: ['yellow', 1], wallet: ['yellow', 1], tag: ['yellow', 1], sparkle: ['yellow', 1], check: ['green', 1],
   star: ['yellow', 1], key: ['yellow', 0], box: ['yellow', 1], megaphone: ['yellow', 1], inbox: ['yellow', 1], play: ['red', 1], flag: ['red', 1], power: ['red', 0],
-  truck: ['green', 1], chart: ['green', 0], shield: ['green', 1], pulse: ['green', 0], cart: ['green', 0], shop: ['green', 1], people: ['green', 1], link: ['green', 0] };
+  van: ['green', 1], chart: ['green', 0], shield: ['green', 1], pulse: ['green', 0], cart: ['green', 0], shop: ['green', 1], people: ['green', 1], link: ['green', 0] };
 function adminIcon(key) {
   const icon = SECTION_ICON[key] || GROUP_ICON[key] || GROUP_ICON[NAV_GROUPS.find(([, ids]) => ids.includes(key))?.[0]] || 'list';
   const [tone, duo] = ICON_TONE[icon] || [];
@@ -628,7 +636,7 @@ function deniedSection() {
 /** The polite "No access" state (design system: shield, plain words, a way home). Never a blank page or a raw error. */
 function noAccessHtml() {
   return `<div class="card no-access" role="status" data-no-access>
-    <svg viewBox="0 0 24 24" width="40" height="40" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l7 3v5c0 4.4-3 8.3-7 9.5-4-1.2-7-5.1-7-9.5V6z"/><path d="M4 4l16 16"/></svg>
+    ${KinanUI.renderArt('security')}
     <h2>${esc(KinanLang.t('You don’t have access to this section'))}</h2>
     <p class="muted">${esc(KinanLang.t('Ask the owner to grant you access if you need it for your work.'))}</p>
     <button class="btn" type="button" data-go="${esc(TABS[0][0])}">${esc(KinanLang.t('Back to my sections'))}</button></div>`;
@@ -935,7 +943,7 @@ async function render() {
   } catch (error) {
     if (run === renderSeq && error.status === 403) { v.innerHTML = noAccessHtml(); return; }
     if (run === renderSeq) {
-      v.innerHTML = `<div class="card"><p class="err" role="alert">${esc(error.message || KinanLang.t('Request failed'))}</p><button class="btn ghost" data-reload>Try again</button></div>`;
+      v.innerHTML = `<div class="card load-failed">${KinanUI.renderArt('offline')}<h2>This section did not open</h2><p class="err" role="alert">${esc(error.message || KinanLang.t('Request failed'))}</p><p class="muted">Check your connection, then try again. Nothing was changed.</p><button class="btn" data-reload>Try again</button></div>`;
     }
   }
 }
@@ -1026,9 +1034,9 @@ function ebayCard() {
       el.innerHTML = `<h2>eBay</h2>
         <p>${e.connected ? `<span class="pill ok">Connected</span>${e.account ? ` as <b>${esc(e.account)}</b>` : ''}` : '<span class="pill bad">Not connected</span>'}${env} · ${esc(p.marketplace)} · <b>${e.live}</b> on eBay · ${e.ready} ready (${e.ready_christmas} Christmas) · ${e.orders} eBay order(s)</p>
         ${e.connected ? `<p class="small">${e.store?.has ? `🏬 <b>eBay Store:</b> ${e.store.categories} categories, same departments as Kinan${e.organizing ? ' · <span class="pill warn">Organising…</span>' : ''}` : e.store ? `🏬 <b>No eBay Store yet</b> — listings still go live in eBay's own categories. With an eBay Store subscription they are also sorted into Kinan's departments and sections (<a href="https://www.ebay.co.uk/sh/store" target="_blank" rel="noopener">eBay Store</a>). <span class="muted">${esc(e.store.error || '')}</span>` : '🏬 eBay Store not checked yet'} ${isAdmin() ? '<button class="btn ghost" id="ebstore">Organise eBay store</button>' : ''}</p>` : ''}
-        ${e.connect_error ? `<p class="bad">Last connect attempt (${new Date(e.connect_error.at).toLocaleTimeString()}): ${esc(e.connect_error.message)}</p>` : ''}
+        ${e.connect_error ? `<p class="bad">Last connect attempt (${new Date(e.connect_error.at).toLocaleTimeString(LOCALE)}): ${esc(e.connect_error.message)}</p>` : ''}
         ${j ? `<p class="muted">${j.running ? '<span class="pill warn">Listing…</span> ' : ''}Last run: ${j.listed} listed, ${j.failed} failed of ${j.total}${j.stopped ? ` · <b>${esc(j.stopped)}</b>` : ''}${j.errors?.length ? ` — <span class="bad">${esc(j.errors[j.errors.length - 1].error)}</span>` : ''}</p>` : ''}
-        ${e.last_sync ? `<p class="muted small">Price/stock sync ${new Date(e.last_sync.at).toLocaleString()}: ${e.last_sync.ok}/${e.last_sync.items}${e.last_orders ? ` · orders checked ${new Date(e.last_orders.at).toLocaleString()} (+${e.last_orders.added})` : ''}</p>` : ''}
+        ${e.last_sync ? `<p class="muted small">Price/stock sync ${new Date(e.last_sync.at).toLocaleString(LOCALE)}: ${e.last_sync.ok}/${e.last_sync.items}${e.last_orders ? ` · orders checked ${new Date(e.last_orders.at).toLocaleString(LOCALE)} (+${e.last_orders.added})` : ''}</p>` : ''}
         ${isAdmin() ? `<p class="row">${e.connected ? '<button class="btn ghost" id="ebdis">Disconnect</button>' : '<button class="btn" id="ebcon">Connect eBay</button>'}
           ${e.connected ? `<button class="btn" id="ebbest" ${j?.running ? 'disabled' : ''}>AI: best 5 Christmas</button><button class="btn ghost" id="ebtest" ${j?.running ? 'disabled' : ''}>Test: list 5</button><button class="btn" id="eblist" data-c="christmas" ${j?.running ? 'disabled' : ''}>List Christmas products</button><button class="btn ghost" id="eball" ${j?.running ? 'disabled' : ''}>List all ready</button><button class="btn ghost" id="ebsync">Sync now</button>` : ''}<span class="muted" id="ebm"></span></p>
           ${e.connected ? '' : `<form class="row" id="ebcode"><label style="flex:1">eBay showed its own “Thank you” page? Copy that page’s address and paste it here <input name="url" placeholder="https://auth2.ebay.com/oauth2/...code=..." style="width:100%"></label><button class="btn">Finish connecting</button></form>`}
@@ -1072,7 +1080,7 @@ function sourcingCard() {
     el.innerHTML = `<h2>🛍️ AI catalog builder</h2>
       <p class="muted">Prioritizes CJ products with more listings and requires a shipping quote for the UK and a checked EU destination — like a big marketplace. The AI checks the photos and the product, keeps only good ones, puts each in the right department and section, writes an eBay title and keywords; the AI product review then polishes it before it goes live. Ready for eBay too.</p>
       <p>${d.running ? '<span class="pill warn">Running…</span>' : r?.retry_at && Date.now() < r.retry_at ? '<span class="pill warn">Paused — retries automatically</span>' : '<span class="pill ok">Ready</span>'} · <b>${d.total}</b> products added so far · <b>${d.added_today}</b> today${p.daily ? ` of ${p.per_day} a day (automatic)` : ''}${d.ai ? '' : ' · <span class="pill bad">AI is off — products still get the AI review later</span>'}</p>
-      ${r ? `<p class="muted small">Last run ${new Date(r.started_at).toLocaleString()}: <b>${r.added}</b> added of ${r.target}, ${r.checked} checked, ${r.skipped} turned down${reasons ? ` (${reasons})` : ''}${r.error ? ` — <span class="bad">${esc(r.error)}</span>` : ''}</p>` : ''}
+      ${r ? `<p class="muted small">Last run ${new Date(r.started_at).toLocaleString(LOCALE)}: <b>${r.added}</b> added of ${r.target}, ${r.checked} checked, ${r.skipped} turned down${reasons ? ` (${reasons})` : ''}${r.error ? ` — <span class="bad">${esc(r.error)}</span>` : ''}</p>` : ''}
       ${r?.last?.length ? `<details><summary>Latest added</summary><ul class="small">${r.last.map((x) => `<li><a href="/p/${esc(x.id)}" target="_blank" rel="noopener">${esc(x.title)}</a> · ${esc(x.dept)}${x.quality ? ` · AI ${x.quality}/10` : ''}</li>`).join('')}</ul></details>` : ''}
       <div style="overflow-x:auto"><table><thead><tr><th>On</th><th>Department</th><th>Live</th><th>AI checking</th><th>On eBay</th><th>Sections</th><th></th></tr></thead><tbody>${d.departments.map((x) => `<tr><td><input type="checkbox" data-dep="${esc(x.id)}" ${x.on ? 'checked' : ''}></td><td>${x.emoji} ${esc(x.en)}</td><td>${x.live}</td><td>${x.waiting}</td><td>${x.ebay}</td><td class="small muted">${x.groups.map((g) => esc(g.en)).join(', ')}</td><td>${x.live ? `<a href="/shop/${esc(x.id)}" target="_blank" rel="noopener">Shop page</a>` : ''}</td></tr>`).join('')}</tbody></table></div>
       <form id="srcf" class="row" style="flex-wrap:wrap;gap:10px;margin-top:10px">
@@ -1135,7 +1143,7 @@ const VIEWS = {
       <div class="row"><button type="button" class="btn ghost" id="pricing-preview">Preview</button><button class="btn">Approve route</button></div></form>
       <div id="pricing-breakdown" aria-live="polite"></div></section>
       <section class="card"><h2>Approved routes</h2><div style="overflow:auto"><table><thead><tr><th>Product / variant</th><th>Route</th><th>HS / origin</th><th>Shipping / duty / import tax</th><th>Evidence</th><th>Expires</th><th></th></tr></thead>
-      <tbody>${state.routes.map((r,i) => `<tr><td>${esc(r.listing_id)} / ${esc(r.sku_id)}</td><td>${esc(r.origin)} → ${esc(r.destination)}</td><td>${esc(r.hs_code)} / ${esc(r.made_in)}</td><td>${amount(r.shipping)} / ${amount(r.duty)} / ${amount(r.import_tax)}</td><td>${esc(r.evidence)}</td><td>${esc(new Date(r.expires_at).toLocaleDateString())}</td><td><button class="btn ghost" data-route-remove="${i}">Remove</button></td></tr>`).join('')}</tbody></table></div></section>
+      <tbody>${state.routes.map((r,i) => `<tr><td>${esc(r.listing_id)} / ${esc(r.sku_id)}</td><td>${esc(r.origin)} → ${esc(r.destination)}</td><td>${esc(r.hs_code)} / ${esc(r.made_in)}</td><td>${amount(r.shipping)} / ${amount(r.duty)} / ${amount(r.import_tax)}</td><td>${esc(r.evidence)}</td><td>${esc(new Date(r.expires_at).toLocaleDateString(LOCALE))}</td><td><button class="btn ghost" data-route-remove="${i}">Remove</button></td></tr>`).join('')}</tbody></table></div></section>
       <p id="pricing-result" role="status"></p>`;
     const route = v.querySelector('#pricing-route');
     const policy = v.querySelector('#pricing-policy');
@@ -1459,7 +1467,7 @@ const VIEWS = {
           ${x.retry.eligible && canBuy() ? `<button class="btn" data-exretry="${esc(x.order_id)}" title="${esc(x.retry.why)}">Retry purchase</button>` : x.order_id && x.area === 'supplier' ? `<span class="muted" title="Retry not available">${esc(x.retry.why)}</span>` : ''}
           <select data-exwho aria-label="Assign to"><option value="">Unassigned</option>${d.staff.map((u) => `<option value="${esc(u.id)}" ${u.id === x.assignee_id ? 'selected' : ''}>${esc(u.name)} · ${esc(u.role)}</option>`).join('')}</select>
           <input data-exnote placeholder="Note for the team" value="${esc(x.note)}" maxlength="300" aria-label="Note"><button class="btn ghost" data-exsave>Save</button></div>
-        <div class="err" data-exerr role="alert"></div></li>`).join('')}</ul>` : '<p>Nothing is open. 🎉</p>'}`;
+        <div class="err" data-exerr role="alert"></div></li>`).join('')}</ul>` : nothing('Nothing is open. 🎉', 'inspect')}`;
     v.querySelectorAll('[data-exf]').forEach((el) => el.onchange = () => { exFilter[el.dataset.exf] = el.value; render(); });
     v.querySelectorAll('[data-exopen]').forEach((b) => b.onclick = () => openOrder(b.dataset.exopen));
     v.querySelectorAll('[data-exretry]').forEach((b) => b.onclick = async () => {
@@ -1509,7 +1517,7 @@ const VIEWS = {
       };
     }
   },
-  maltapost: (view) => window.KinanMaltaPost.render(view.appendChild(document.createElement('section')), { api, esc, base: '/api/admin/maltapost' }),
+  maltapost: (view) => (view.textContent = '', window.KinanMaltaPost.render(view.appendChild(document.createElement('section')), { api, esc, base: '/api/admin/maltapost' })),
   'kinan-ship': (view) => window.KinanShipAdmin.render(view, api, esc),
   'api-center': (view) => window.KinanApiCenter.render(view, api, esc),
   async notifications(v) {
@@ -1521,7 +1529,7 @@ const VIEWS = {
         <div class="row" style="justify-content:space-between;align-items:center"><div class="seg-tabs" role="tablist">${TABS_N.map(([k, label]) => `<button type="button" role="tab" class="btn ${k === current ? '' : 'ghost'} sm" aria-selected="${k === current}" data-ntab="${k}">${esc(label)}${k !== 'all' && d.counts[k] ? ` <span class="pill">${d.counts[k]}</span>` : ''}</button>`).join('')}</div>
         <button type="button" class="btn ghost sm" data-nall ${d.counts.unread ? '' : 'disabled'}>Mark all as read</button></div>
         <p class="muted small">Alerts from orders, product syncs, tasks and the server. A problem that repeats stays on one line with a count; when it is fixed it closes by itself.</p>
-        ${d.items.length ? `<ul class="notes">${d.items.map((n) => noteItem(n)).join('')}</ul>` : '<p class="muted">Nothing here.</p>'}
+        ${d.items.length ? `<ul class="notes">${d.items.map((n) => noteItem(n)).join('')}</ul>` : nothing('Nothing here.', 'bell')}
         ${d.total > d.items.length ? `<p class="muted small">${d.items.length} / ${d.total}</p>` : ''}</section>`;
     }
     v.onclick = async (e) => {
@@ -1540,7 +1548,7 @@ const VIEWS = {
     const FILTERS = [['open', 'Open'], ['overdue', 'Overdue'], ...STATUS, ['', 'All']];
     let filter = 'open';
     const label = (list, k) => (list.find(([x]) => x === k) || [k, k])[1];
-    const day = (t) => (t ? new Date(t).toLocaleDateString() : '');
+    const day = (t) => (t ? new Date(t).toLocaleDateString(LOCALE) : '');
     async function load() {
       const d = await api(`/api/admin/tasks?status=${filter}`);
       const c = d.counts;
@@ -1560,11 +1568,11 @@ const VIEWS = {
             <div class="task-main"><b>${esc(t.title)}</b>
               <small class="muted"><span class="pill ${t.priority === 'high' ? 'bad' : t.priority === 'medium' ? 'warn' : ''}">${esc(label(PRIO, t.priority))}</span>
               ${t.due_at ? `<span class="${t.overdue ? 'err' : ''}">${esc(KinanLang.t(t.overdue ? 'Overdue since' : 'Due'))} ${esc(day(t.due_at))}</span>` : ''}
-              ${t.ref ? `<span aria-hidden="true"> · </span><span>${esc(label(KIND, t.ref.kind))}</span> <code>${esc(t.ref.id)}</code>` : ''}<span aria-hidden="true"> · </span><span>${esc(KinanLang.t(t.source === 'system' ? 'Opened by the system' : 'Manual'))}</span></small>
+              ${t.ref ? `<span aria-hidden="true"> · </span><span>${esc(label(KIND, t.ref.kind))}</span> <code>${esc(t.ref.id)}</code>` : ''}<span aria-hidden="true"> · </span><span>${esc(KinanLang.t(t.source === 'system' ? 'Opened by the system' : t.source === 'report' ? 'Reported by a visitor' : 'Manual'))}</span></small>
               ${t.notes ? `<p class="muted small task-notes">${esc(t.notes)}</p>` : ''}</div>
             <div class="task-actions"><select aria-label="${esc(KinanLang.t('Status'))}" data-tstatus="${esc(t.id)}">${STATUS.map(([k, l]) => `<option value="${k}" ${k === t.status ? 'selected' : ''}>${esc(l)}</option>`).join('')}</select>
               ${t.status !== 'completed' ? `<button type="button" class="btn ghost sm" data-tdone="${esc(t.id)}">Complete</button>` : ''}
-              ${t.source === 'manual' ? `<button type="button" class="btn ghost sm" data-tdel="${esc(t.id)}">Delete</button>` : ''}</div></li>`).join('')}</ul>` : '<p class="muted">No tasks here.</p>'}</section>`;
+              ${t.source !== 'system' ? `<button type="button" class="btn ghost sm" data-tdel="${esc(t.id)}">Delete</button>` : ''}</div></li>`).join('')}</ul>` : nothing('No tasks here.', 'booked', 'Add one above. The system also opens tasks when something needs you.')}</section>`;
       v.querySelector('#tnew').onsubmit = async (ev) => {
         ev.preventDefault();
         const f = Object.fromEntries(new FormData(ev.target));
@@ -1600,7 +1608,7 @@ const VIEWS = {
         const critOpen = crit.items.filter((n) => !n.is_read);
         box.innerHTML = `<div class="overview-priority">
           <section class="card"><h2>Needs action</h2>
-            ${critOpen.length || urgentTasks.length ? `<ul class="notes">${critOpen.map((n) => noteItem(n, { compact: true })).join('')}${urgentTasks.map((t) => `<li class="note unread p-${t.overdue ? 'critical' : 'warning'}"><span class="note-dot" aria-hidden="true"></span><div class="note-body"><b>${esc(t.title)}</b><small class="muted">${esc(KinanLang.t(t.overdue ? 'Overdue task' : 'High-priority task'))}</small></div><div class="note-actions"><button type="button" class="btn ghost sm" data-go="tasks">Open</button></div></li>`).join('')}</ul>` : '<p class="muted">Nothing urgent. ✅</p>'}
+            ${critOpen.length || urgentTasks.length ? `<ul class="notes">${critOpen.map((n) => noteItem(n, { compact: true })).join('')}${urgentTasks.map((t) => `<li class="note unread p-${t.overdue ? 'critical' : 'warning'}"><span class="note-dot" aria-hidden="true"></span><div class="note-body"><b>${esc(t.title)}</b><small class="muted">${esc(KinanLang.t(t.overdue ? 'Overdue task' : 'High-priority task'))}</small></div><div class="note-actions"><button type="button" class="btn ghost sm" data-go="tasks">Open</button></div></li>`).join('')}</ul>` : KinanUI.renderEmpty({ title: 'Nothing urgent. ✅', art: 'booked' })}
             <div class="row"><button type="button" class="btn ghost sm" data-go="notifications">All notifications</button><button type="button" class="btn ghost sm" data-go="tasks">Tasks (${tasks.counts.open})</button></div></section>
           <section class="card"><h2>Recent activity</h2>${recent.items.length ? `<ul class="notes">${recent.items.map((n) => noteItem(n, { compact: true })).join('')}</ul>` : '<p class="muted">No recent activity.</p>'}</section></div>`;
       }).catch(() => { box.innerHTML = ''; });
@@ -1692,7 +1700,7 @@ const VIEWS = {
       if (!a.enabled) { el.innerHTML = '<h2>🤖 AI product review</h2><p class="muted">Off. Add <code>GEMINI_API_KEY</code> (free from aistudio.google.com) or <code>ANTHROPIC_API_KEY</code> in Render → Environment. Every product — imported or added by hand — is then checked automatically: title, description, keywords (English + Arabic), category and photos.</p>'; return; }
       const CH = { title: 'title', description: 'description', keywords: 'keywords', category: 'category', arabic: 'Arabic', photos_removed: 'photos removed', photos_ordered: 'photos reordered', stopped: 'stopped', approved: 'went live' };
       el.innerHTML = `<h2>🤖 AI product review</h2>
-        <p>${a.running ? '<span class="pill ok">On</span>' : '<span class="pill warn">Paused (AI_AUTO_REVIEW=off)</span>'} ${esc(a.provider === 'gemini' ? 'Google Gemini' : 'Claude')} <span class="muted">${esc(a.model || '')}</span> · ${a.reviewed} reviewed · <b>${a.waiting}</b> waiting · today ${a.today}/${a.daily_cap}${a.stopped ? ` · <span class="bad">${a.stopped} stopped</span>` : ''}${a.paused_until ? ` · <span class="warn">AI quota reached, retrying at ${new Date(a.paused_until).toLocaleTimeString()}</span>` : ''}</p>
+        <p>${a.running ? '<span class="pill ok">On</span>' : '<span class="pill warn">Paused (AI_AUTO_REVIEW=off)</span>'} ${esc(a.provider === 'gemini' ? 'Google Gemini' : 'Claude')} <span class="muted">${esc(a.model || '')}</span> · ${a.reviewed} reviewed · <b>${a.waiting}</b> waiting · today ${a.today}/${a.daily_cap}${a.stopped ? ` · <span class="bad">${a.stopped} stopped</span>` : ''}${a.paused_until ? ` · <span class="warn">AI quota reached, retrying at ${new Date(a.paused_until).toLocaleTimeString(LOCALE)}</span>` : ''}</p>
         <p class="muted">Checks up to ${a.concurrency ?? 1} new or changed products in parallel. Kinan’s own new imports go live after the check; sellers’ products still wait for your approval. Undo puts a product back as it was.</p>
         ${isAdmin() ? '<p><button class="btn ghost" id="airun">Review the next 10 now</button> <span class="muted" id="airm"></span></p>' : ''}
         ${a.recent.length ? `<details><summary>Latest reviews (${a.recent.length})</summary><div style="overflow-x:auto"><table><thead><tr><th>Product</th><th>Result</th><th>Changed</th><th></th></tr></thead><tbody>${a.recent.map((r) => `<tr><td><b>${esc(r.title)}</b>${r.before_title && r.before_title !== r.title ? `<div class="muted small">was: ${esc(r.before_title)}</div>` : ''}${r.notes.length ? `<div class="small warn">${r.notes.map(esc).join(' · ')}</div>` : ''}</td><td>${r.decision === 'stopped' ? `<span class="pill bad">Stopped</span><div class="small">${esc(r.reason || '')}</div>` : '<span class="pill ok">OK</span>'}</td><td class="small">${r.changed.map((c) => esc(CH[c] || c)).join(', ')}${r.removed_photos ? ` (${r.removed_photos})` : ''}</td><td>${isAdmin() && r.can_undo ? `<button class="btn ghost" data-aiundo="${esc(r.id)}">Undo</button>` : ''}</td></tr>`).join('')}</tbody></table></div></details>` : ''}`;
@@ -1731,7 +1739,7 @@ const VIEWS = {
       const sc = t.scan;
       el.innerHTML = `<h2>📈 Winning products &amp; keywords</h2>
         <p class="muted small">Free: ${esc(t.source)}. Google is scanned once a day (${sc.keywords} department keywords); the hottest phrases go first in the CJ / AliExpress product search, and Kinan products get the matching real search phrases as keywords.</p>
-        <p class="small">${sc.done_today ? '<span class="ok">✓ Today’s scan is done</span>' : `Today’s scan: ${sc.progress}%`} · days scanned: ${sc.days_scanned}${sc.last_run ? ` · last ${new Date(sc.last_run).toLocaleString()}` : ''}${sc.error ? ` · <span class="warn">${esc(sc.error)}</span>` : ''} <button class="btn sm ghost" id="trgo">Scan now</button></p>
+        <p class="small">${sc.done_today ? '<span class="ok">✓ Today’s scan is done</span>' : `Today’s scan: ${sc.progress}%`} · days scanned: ${sc.days_scanned}${sc.last_run ? ` · last ${new Date(sc.last_run).toLocaleString(LOCALE)}` : ''}${sc.error ? ` · <span class="warn">${esc(sc.error)}</span>` : ''} <button class="btn sm ghost" id="trgo">Scan now</button></p>
         <details open><summary><b>🚀 Rising on Google (UK)</b> <span class="muted small">— growth shows from the 2nd day</span></summary>${t.rising.length ? tbl(['Search phrase', 'Department', 'Strength', 'Change', 'eBay UK'], t.rising.map(kwRow).join('')) : '<p class="muted small">Nothing rising yet — it needs two days of scans to compare.</p>'}</details>
         <details><summary><b>🔥 Most searched (UK)</b></summary>${t.popular.length ? tbl(['Search phrase', 'Department', 'Strength', 'Change', 'eBay UK'], t.popular.map(kwRow).join('')) : '<p class="muted small">The first scan is running…</p>'}</details>
         <details><summary><b>🏆 Winning products in Kinan</b> <span class="muted small">— sales, views (7 days), AliExpress orders, CJ sellers</span></summary>${t.winners.length ? tbl(['', 'Product', 'Sold', 'Views', 'AE orders', 'CJ sellers', 'Days'], t.winners.map((x) => `<tr><td>${x.image ? `<img src="${esc(x.image)}" style="width:40px;height:40px;object-fit:cover;border-radius:6px" referrerpolicy="no-referrer">` : ''}</td><td><a href="/p/${esc(x.id)}" target="_blank" rel="noopener">${esc(x.title.slice(0, 60))}</a>${x.on_ebay ? ' <span class="pill">eBay</span>' : ''}</td><td>${x.sold}</td><td>${x.views}</td><td>${x.ae_orders ? fmt(x.ae_orders) : '—'}</td><td>${x.cj_sellers ? fmt(x.cj_sellers) : '—'}</td><td>${x.days || '—'}</td></tr>`).join('')) : '<p class="muted small">No data yet.</p>'}</details>
@@ -1765,7 +1773,7 @@ const VIEWS = {
     api('/api/admin/questions').then((qs) => {
       const el = $('#qacard'); if (!el || !qs.length) return; el.hidden = false;
       el.innerHTML = `<h2>Customer questions (${qs.length})</h2><p class="muted">The AI could not answer these from the product details. Your answer is shown on the product page and the customer gets a notification. Leave it empty and press Hide to remove a question.</p>
-        ${qs.map((q) => `<form class="stack" data-q="${esc(q.id)}" style="border-top:1px solid var(--line);padding-top:10px"><div class="small"><a href="/p/${esc(q.listing_id)}" target="_blank" rel="noopener">${esc(q.title.slice(0, 80))}</a> · ${esc(q.name)} · ${new Date(q.at).toLocaleString()}</div><b dir="auto">${esc(q.question)}</b><div class="row"><input name="a" placeholder="Your answer" style="flex:1"><button class="btn">Answer</button><button class="btn ghost" type="button" data-hide>Hide</button></div></form>`).join('')}`;
+        ${qs.map((q) => `<form class="stack" data-q="${esc(q.id)}" style="border-top:1px solid var(--line);padding-top:10px"><div class="small"><a href="/p/${esc(q.listing_id)}" target="_blank" rel="noopener">${esc(q.title.slice(0, 80))}</a> · ${esc(q.name)} · ${new Date(q.at).toLocaleString(LOCALE)}</div><b dir="auto">${esc(q.question)}</b><div class="row"><input name="a" placeholder="Your answer" style="flex:1"><button class="btn">Answer</button><button class="btn ghost" type="button" data-hide>Hide</button></div></form>`).join('')}`;
       el.querySelectorAll('form[data-q]').forEach((f) => {
         const send = async (a) => { try { await api(`/api/admin/questions/${f.dataset.q}`, 'POST', { answer: a }); f.remove(); } catch (e) { alert(e.message); } };
         f.onsubmit = (e) => { e.preventDefault(); if (f.a.value.trim()) send(f.a.value); };
@@ -1942,7 +1950,7 @@ const VIEWS = {
       const avg = live.length ? Math.round(live.reduce((a, r) => a + (r.margin_pct || 0), 0) / live.length) : 0;
       el.innerHTML = `<h2>🎄 Christmas Shop</h2>
         <p>${st.running ? `<span class="pill warn">Importing…</span> ${st.added || 0} added, ${st.checked || 0} checked` : `<span class="pill ok">${live.length} products live</span>`} · average margin ${avg}% · shop page <a href="/christmas" target="_blank" rel="noopener">kinan.shop/christmas</a></p>
-        ${st.done_at ? `<p class="muted">Last import ${new Date(st.done_at).toLocaleString()}: added ${st.added}, skipped ${st.skipped}${st.reasons && Object.keys(st.reasons).length ? ` (${Object.entries(st.reasons).map(([k, v]) => `${esc(k)}: ${v}`).join(', ')})` : ''}${st.error ? ` — <span class="bad">${esc(st.error)}</span>` : ''}</p>` : ''}
+        ${st.done_at ? `<p class="muted">Last import ${new Date(st.done_at).toLocaleString(LOCALE)}: added ${st.added}, skipped ${st.skipped}${st.reasons && Object.keys(st.reasons).length ? ` (${Object.entries(st.reasons).map(([k, v]) => `${esc(k)}: ${v}`).join(', ')})` : ''}${st.error ? ` — <span class="bad">${esc(st.error)}</span>` : ''}</p>` : ''}
         <p class="muted">CJ products kept in European warehouses (Germany, France, Spain, Italy, Poland, Czechia, Netherlands, then UK), checked for stock and shipping. Coupon <b>XMAS10</b> (10%) is in Coupons.</p>
         ${isAdmin() ? `<form class="row" id="xf"><label>Products <input type="number" name="count" min="1" max="400" value="${esc(st.prefs?.count || 200)}" style="width:70px"></label><label>Markup % <input type="number" name="markup_pct" min="10" max="400" value="${esc(st.prefs?.markup_pct || 100)}" style="width:70px"></label><label>Max CJ cost $ <input type="number" name="max_cost" min="2" max="200" value="${esc(st.prefs?.max_cost || 35)}" style="width:70px"></label><button class="btn" ${st.running ? 'disabled' : ''}>Add products</button><a href="/api/admin/collections/christmas/export.csv" download><button type="button" class="btn ghost">Download CSV</button></a><span class="muted" id="xm"></span></form>` : ''}
         ${rows.length ? `<details style="margin-top:8px"><summary>Products (${rows.length})</summary><div style="overflow-x:auto"><table><thead><tr><th></th><th>Product</th><th>Group</th><th>CJ cost</th><th>Price</th><th>Margin</th><th>Ship</th><th>From</th><th></th></tr></thead><tbody>${rows.map((r) => `<tr><td>${r.image ? `<img src="${esc(r.image)}" alt="" width="40" height="40" style="object-fit:cover;border-radius:6px" referrerpolicy="no-referrer" loading="lazy">` : ''}</td><td><a href="/p/${esc(r.id)}" target="_blank" rel="noopener">${esc(r.title)}</a>${r.status !== 'active' ? ` <span class="pill warn">${esc(r.status)}</span>` : ''}</td><td>${esc(r.group)}</td><td>$${r.cost_usd.toFixed(2)}</td><td>$${r.price_usd.toFixed(2)}</td><td>${r.margin_pct ?? ''}%</td><td>${r.ship_usd != null ? `$${Number(r.ship_usd).toFixed(2)}` : ''} ${esc(r.ship_days)}</td><td>${esc(r.warehouse)}</td><td><a href="${esc(r.cj_link)}" target="_blank" rel="noopener noreferrer">CJ</a></td></tr>`).join('')}</tbody></table></div></details>` : ''}`;
@@ -1990,7 +1998,7 @@ const VIEWS = {
         <div class="row"><select id="ebfilter"><option value="all">All (${d.rows.length})</option><option value="live">On eBay (${S.live})</option><option value="ready">Ready (${S.ready})</option><option value="failed">Not listed (${S.failed})</option></select><select id="ebdep"><option value="">All departments</option>${[...new Set(d.rows.map((r) => r.department))].sort().map((x) => `<option>${esc(x)}</option>`).join('')}</select>
           <a href="/api/admin/ebay/products.csv" download><button type="button" class="btn ghost">Download CSV</button></a><span class="muted" id="ebpm"></span></div>
         <div id="ebrows">${table()}</div></div>
-      <div class="card"><h2>eBay orders</h2>${d.orders.length ? `<div style="overflow-x:auto"><table><thead><tr><th>Date</th><th>eBay order</th><th>Buyer</th><th>Items</th><th>Total</th><th>Fees</th><th>CJ cost</th><th>Profit</th><th>Status</th><th>Tracking</th></tr></thead><tbody>${d.orders.map((o) => `<tr><td>${new Date(o.created).toLocaleString()}</td><td>${esc(o.ebay_order)}</td><td>${esc(o.buyer)} ${esc(o.country)}</td><td class="small">${esc(o.items)}</td><td>${money(o.total)}</td><td>${money(o.fees)}</td><td>${money(o.cj_cost)}</td><td><b>${money(o.profit)}</b></td><td>${esc(o.status)}</td><td class="small">${o.tracking.map(esc).join(', ') || '—'}${o.tracking_sent ? ' ✓ sent to eBay' : ''}</td></tr>`).join('')}</tbody></table></div>` : '<p class="muted">No eBay orders yet. Paid eBay orders appear here within 15 minutes and are sent to CJ automatically.</p>'}</div>`;
+      <div class="card"><h2>eBay orders</h2>${d.orders.length ? `<div style="overflow-x:auto"><table><thead><tr><th>Date</th><th>eBay order</th><th>Buyer</th><th>Items</th><th>Total</th><th>Fees</th><th>CJ cost</th><th>Profit</th><th>Status</th><th>Tracking</th></tr></thead><tbody>${d.orders.map((o) => `<tr><td>${new Date(o.created).toLocaleString(LOCALE)}</td><td>${esc(o.ebay_order)}</td><td>${esc(o.buyer)} ${esc(o.country)}</td><td class="small">${esc(o.items)}</td><td>${money(o.total)}</td><td>${money(o.fees)}</td><td>${money(o.cj_cost)}</td><td><b>${money(o.profit)}</b></td><td>${esc(o.status)}</td><td class="small">${o.tracking.map(esc).join(', ') || '—'}${o.tracking_sent ? ' ✓ sent to eBay' : ''}</td></tr>`).join('')}</tbody></table></div>` : '<p class="muted">No eBay orders yet. Paid eBay orders appear here within 15 minutes and are sent to CJ automatically.</p>'}</div>`;
     ebayCard(); ebayOwnCard();
     const bind = () => {
       v.querySelectorAll('[data-eblist]').forEach((b) => b.onclick = async () => { b.disabled = true; b.textContent = 'Listing…'; try { await api('/api/admin/ebay/list', 'POST', { listing_id: b.dataset.eblist }); VIEWS.ebay(v); } catch (err) { alert(err.message); b.disabled = false; b.textContent = 'List'; } });
@@ -2016,7 +2024,7 @@ const VIEWS = {
         ${st.connected ? `<p><span class="pill ok">Connected</span> CJ balance <b>${fmtUsd(st.balance?.amount)}</b>${st.balance?.bonus ? ` + ${fmtUsd(st.balance.bonus)} bonus` : ''}${st.balance?.frozen ? ` · ${fmtUsd(st.balance.frozen)} frozen` : ''} · <a href="https://cjdropshipping.com/my.html#/myWallet" target="_blank" rel="noopener">Top up on CJ</a></p>` : `<p><span class="pill bad">Cannot sign in</span> ${esc(st.error || '')}</p>`}
         <p class="muted">CJ items ship from CJ straight to the customer. After payment Kinan creates the CJ order with the customer’s address and pays it from your CJ balance. Orders paid with test payments become CJ sandbox orders (nothing is bought).
         Webhooks: ${st.webhooks ? `<code>${esc(st.webhooks.url)}</code>` : '<span class="warn">not registered yet</span>'}</p>
-        ${st.api ? `<p class="small">CJ API today: <b>${st.api.background_calls}</b> of ${st.api.background_limit} calls for background work (imports, price and shipping checks) — the rest of CJ's daily points stay free for orders and checkouts.${st.api.points ? ` <br>CJ points: <b>${Number(st.api.points.remaining).toLocaleString()}</b> left of ${st.api.points.total ? Number(st.api.points.total).toLocaleString() : '?'} today${st.api.points.refill_per_minute ? ` (+${st.api.points.refill_per_minute} every minute)` : ''} · ${st.api.points.reserve} kept for customers. More points: 100 for every $1 of your best month of CJ orders.` : ''}${st.api.points_out_until ? ` <span class="bad">Points used up — background work starts again at ${new Date(st.api.points_out_until).toLocaleTimeString()} as they refill.</span>` : ''} Full refill: ${new Date(st.api.resets_at).toLocaleTimeString()}.</p>` : ''}
+        ${st.api ? `<p class="small">CJ API today: <b>${st.api.background_calls}</b> of ${st.api.background_limit} calls for background work (imports, price and shipping checks) — the rest of CJ's daily points stay free for orders and checkouts.${st.api.points ? ` <br>CJ points: <b>${Number(st.api.points.remaining).toLocaleString()}</b> left of ${st.api.points.total ? Number(st.api.points.total).toLocaleString() : '?'} today${st.api.points.refill_per_minute ? ` (+${st.api.points.refill_per_minute} every minute)` : ''} · ${st.api.points.reserve} kept for customers. More points: 100 for every $1 of your best month of CJ orders.` : ''}${st.api.points_out_until ? ` <span class="bad">Points used up — background work starts again at ${new Date(st.api.points_out_until).toLocaleTimeString(LOCALE)} as they refill.</span>` : ''} Full refill: ${new Date(st.api.resets_at).toLocaleTimeString(LOCALE)}.</p>` : ''}
         ${isAdmin() ? `<form class="row" id="cjset">
           <label>Shipping method <select name="shipping"><option value="cheapest" ${p.shipping === 'cheapest' ? 'selected' : ''}>Cheapest</option><option value="balanced" ${p.shipping === 'balanced' ? 'selected' : ''}>Cheapest within max days</option><option value="fastest" ${p.shipping === 'fastest' ? 'selected' : ''}>Fastest</option></select></label>
           <label>Max days <input name="max_days" type="number" min="3" max="60" value="${esc(p.max_days)}" style="width:70px"></label>
@@ -2152,8 +2160,8 @@ const VIEWS = {
           <span class="pill ${STATUS[x.status]?.[1] || ''}">${STATUS[x.status]?.[0] || esc(x.status)}</span></div>
         <div class="shopstats"><div><b>${x.listings}</b><span>Live products</span></div><div><b>${fmt(x.gross)}</b><span>Sales</span></div>
           <div><label><input type="number" min="0" max="50" step="0.5" value="${x.commission_pct}" data-com="${esc(x.id)}" aria-label="Commission %"> %</label><span>Commission</span></div>
-          <div><span class="pill ${x.company_approved ? 'ok' : ID[x.verification.state]?.[1] || ''}">${x.company_approved ? 'Company shop approved' : ID[x.verification.state]?.[0] || ''}</span>${x.paused_at ? `<span>Paused ${esc(new Date(x.paused_at).toLocaleDateString())}</span>` : ''}</div></div>
-        <div class="row" style="gap:6px;flex-wrap:wrap">${actions(x)}</div></div>`).join('') || '<div class="card muted">No shops here.</div>'}</div>`;
+          <div><span class="pill ${x.company_approved ? 'ok' : ID[x.verification.state]?.[1] || ''}">${x.company_approved ? 'Company shop approved' : ID[x.verification.state]?.[0] || ''}</span>${x.paused_at ? `<span>Paused ${esc(new Date(x.paused_at).toLocaleDateString(LOCALE))}</span>` : ''}</div></div>
+        <div class="row" style="gap:6px;flex-wrap:wrap">${actions(x)}</div></div>`).join('') || nothingCard('No shops here.', 'store')}</div>`;
     v.querySelectorAll('[data-sg]').forEach((b) => b.onclick = () => { v.dataset.sg = b.dataset.sg; render(); });
     const brandPdf = async (reset, shared = false) => {
       const r = await api('/api/admin/brand-shops', 'POST', { reset, shared });
@@ -2200,7 +2208,7 @@ const VIEWS = {
           <div class="row" style="gap:10px"><span class="pfico" style="background:${esc(p.color)}">${esc(p.icon)}</span><div style="text-align:start"><b>${esc(p.name)}</b><div class="muted small">${p.total} products${p.added_today ? ` · <span class="ok">+${p.added_today} today</span>` : ''}</div></div></div>
           <div class="pfstats"><div><b class="ok">${p.active}</b><span>Live</span></div><div><b class="warn">${p.pending}</b><span>Review</span></div><div><b>${p.paused}</b><span>Paused</span></div><div><b class="bad">${p.rejected}</b><span>Rejected</span></div></div>
           <div class="muted small" style="text-align:start">${p.kinan_shop} in Kinan’s shop · ${p.seller_shops} seller shop(s)${p.avg_days ? ` · average delivery ${p.avg_days} days` : ''}</div>
-        </button>`).join('') || '<div class="card muted">No products yet.</div>'}</div>`;
+        </button>`).join('') || nothingCard('No products yet.', 'catalogue')}</div>`;
       v.querySelectorAll('[data-pf]').forEach((b) => b.onclick = () => { v.dataset.pf = b.dataset.pf; v.dataset.pst = ''; v.dataset.pq = ''; v.dataset.pp = '1'; render(); });
       return;
     }
@@ -2267,7 +2275,7 @@ const VIEWS = {
               <button class="btn" data-approve="${esc(l.id)}">Approve & publish</button>
               <input placeholder="Rejection reason (shown to the seller)" style="flex:1;min-width:200px" data-reason="${esc(l.id)}">
               <button class="btn ghost bad" data-reject="${esc(l.id)}">Reject</button></div>` : ''}
-        </div>`; }).join('') || '<div class="card muted">No products here.</div>'}`;
+        </div>`; }).join('') || nothingCard('No products here.', 'inspect')}`;
     if (pages > 1) v.insertAdjacentHTML('beforeend', `<div class="card row">
       <button class="btn ghost" data-lp="${page - 1}" ${page === 1 ? 'disabled' : ''}>Previous</button>
       <span class="muted">${fmt(page)} / ${fmt(pages)} · ${fmt(total)}</span>
@@ -2345,8 +2353,8 @@ VIEWS.activity = async (v) => {
   const qs = (extra = {}) => new URLSearchParams(Object.entries({ ...actState, failed: actState.failed ? '1' : '', limit: 200, ...extra }).filter(([, x]) => x !== '' && x !== false)).toString();
   const catName = Object.fromEntries(ACT_CATS);
   const who = (a) => (a.category === 'staff' ? 'Staff' : a.actor?.role === 'seller' ? 'Seller' : a.actor?.role === 'guest' ? 'Visitor' : 'Customer');
-  const day = (t) => new Date(t).toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
-  const time = (t) => new Date(t).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+  const day = (t) => new Date(t).toLocaleDateString(LOCALE, { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
+  const time = (t) => new Date(t).toLocaleTimeString(LOCALE, { hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: false });
   const row = (a) => `<tr class="${a.ok ? '' : 'actfail'}"><td class="nowrap"><b>${time(a.at)}</b></td>
     <td><span class="pill act-${esc(a.category)}">${esc(catName[a.category] || a.category)}</span></td>
     <td><b>${esc(a.action)}</b>${a.ref ? `<div class="muted small"><bdi dir="ltr">${esc(a.ref)}</bdi></div>` : ''}${a.reason ? `<div class="muted small">“${esc(a.reason)}”</div>` : ''}</td>
@@ -2358,7 +2366,7 @@ VIEWS.activity = async (v) => {
     return groups.map((g) => `<h3 class="actday">${esc(g.d)} <span class="muted small">(${g.items.length})</span></h3><div style="overflow-x:auto"><table class="acttable"><thead><tr><th>Time</th><th>Type</th><th>Action</th><th>Who</th><th>Result</th><th>IP</th></tr></thead><tbody>${g.items.map(row).join('')}</tbody></table></div>`).join('');
   };
   const d = await api(`/api/admin/activity?${qs()}`);
-  v.innerHTML = `<style>.acttable{width:100%;min-width:760px;border-collapse:collapse;font-size:13px;table-layout:fixed}.acttable th:nth-child(1){width:80px}.acttable th:nth-child(2){width:150px}.acttable th:nth-child(4){width:180px}.acttable th:nth-child(5){width:130px}.acttable th:nth-child(6){width:95px}.acttable td{overflow-wrap:anywhere}.acttable th,.acttable td{text-align:start;padding:7px 8px;border-bottom:1px solid var(--line,#e5e7eb);vertical-align:top}.acttable tr.actfail td{background:rgba(220,38,38,.06)}.actday{margin:18px 0 6px;font-size:15px}.nowrap{white-space:nowrap}.actchips{display:flex;flex-wrap:wrap;gap:6px}.actchips button{border-radius:99px}.actchips button.on{outline:2px solid currentColor}</style>
+  v.innerHTML = `<style>.acttable{width:100%;border-collapse:collapse;font-size:13px;table-layout:fixed}@media(min-width:761px){.acttable{min-width:760px}}.acttable th:nth-child(1){width:80px}.acttable th:nth-child(2){width:150px}.acttable th:nth-child(4){width:180px}.acttable th:nth-child(5){width:130px}.acttable th:nth-child(6){width:95px}.acttable td{overflow-wrap:anywhere}.acttable th,.acttable td{text-align:start;padding:7px 8px;border-bottom:1px solid var(--line,#e5e7eb);vertical-align:top}.acttable tr.actfail td{background:rgba(220,38,38,.06)}.actday{margin:18px 0 6px;font-size:15px}.nowrap{white-space:nowrap}.actchips{display:flex;flex-wrap:wrap;gap:6px}.actchips button{border-radius:99px}.actchips button.on{outline:2px solid currentColor}</style>
     <div class="card stack">
       <p class="muted small" style="margin:0">Every action customers and sellers take, with date and time: sign-ins, account changes, cart, orders, payments, returns, reviews, messages, products and payouts${me?.owner ? ' — and, for you as owner, every staff action' : ''}. Passwords, card details, addresses and message text are never recorded. Kept 180 days.</p>
       <form class="row" id="actf" style="gap:8px;flex-wrap:wrap;align-items:end">
@@ -2372,7 +2380,7 @@ VIEWS.activity = async (v) => {
       <div class="actchips">${ACT_CATS.filter(([k]) => d.counts[k]).map(([k, n]) => `<button type="button" class="btn sm ghost ${actState.category === k ? 'on' : ''}" data-actcat="${k}">${esc(n)} · ${d.counts[k]}</button>`).join('') || '<span class="muted small">Nothing recorded in this period.</span>'}</div>
       <p class="muted small" style="margin:0">${d.total} action${d.total === 1 ? '' : 's'}</p>
     </div>
-    <div id="actlist">${table(d.items) || '<div class="card muted">No actions match.</div>'}</div>
+    <div id="actlist">${table(d.items) || nothingCard('No actions match.', 'search', '')}</div>
     <div class="row" style="justify-content:center;padding:12px">${d.more ? '<button class="btn ghost" id="actmore">Show older</button>' : ''}</div>`;
   const f = v.querySelector('#actf');
   f.who.value = actState.who; f.category.value = actState.category; f.days.value = actState.days; f.q.value = actState.q; f.failed.checked = actState.failed;
@@ -2393,8 +2401,8 @@ VIEWS['team-orders'] = async (v) => {
   const orders = await api('/api/admin/team-orders');
   v.innerHTML = `<section class="card"><h2>Latest order statuses</h2>
     <div style="overflow-x:auto"><table><thead><tr><th>Reference</th><th>Status</th><th>Created</th></tr></thead>
-    <tbody>${orders.map((order) => `<tr><td>${esc(order.id)}</td><td>${esc(order.status)}</td><td>${esc(new Date(order.created_at).toLocaleString())}</td></tr>`).join('')}</tbody></table></div>
-    ${orders.length ? '' : '<p class="muted">No orders yet.</p>'}</section>`;
+    <tbody>${orders.map((order) => `<tr><td>${esc(order.id)}</td><td>${esc(order.status)}</td><td>${esc(new Date(order.created_at).toLocaleString(LOCALE))}</td></tr>`).join('')}</tbody></table></div>
+    ${orders.length ? '' : nothing('No orders yet.', 'neworder')}</section>`;
 };
 
 VIEWS.team = async (v) => {
@@ -2453,7 +2461,7 @@ VIEWS.team = async (v) => {
     const legacy = team.filter((member) => member.role !== 'operator' && member.status === 'active').length;
     roster.innerHTML = (legacy ? `<p class="small warn" role="note">Older staff roles keep broad access. Review them below: ${legacy}</p>` : '') + (team.length ? `<table class="mail-table"><thead><tr><th>Employee</th><th>Presence</th><th>Account</th><th>Access</th><th>Actions</th></tr></thead>
       <tbody>${team.map((member) => `<tr><td>${esc(member.name || member.email)}<br><small>${esc(member.email)}</small></td>
-        <td>${member.online ? 'Online' : 'Offline'}${member.last_seen ? `<br><small>${esc(new Date(member.last_seen).toLocaleString())}</small>` : ''}</td>
+        <td>${member.online ? 'Online' : 'Offline'}${member.last_seen ? `<br><small>${esc(new Date(member.last_seen).toLocaleString(LOCALE))}</small>` : ''}</td>
         <td>${esc(member.role)} · ${esc(member.status)}</td><td>${access(member)}</td><td>
           <button class="btn ghost" type="button" data-activity="${esc(member.id)}">Activity log</button>
           ${member.role === 'operator' ? `<form data-employee="${esc(member.id)}">
@@ -2527,7 +2535,7 @@ VIEWS.team = async (v) => {
       if (request !== activityRequest) return;
       activity.hidden = false;
       activity.innerHTML = `<h2>Activity for ${esc(employee)}</h2>${entries.length ? `<ul>${entries.map((entry) =>
-        `<li>${esc(new Date(entry.at).toLocaleString())} · ${esc(entry.method)} ${esc(entry.path)}
+        `<li>${esc(new Date(entry.at).toLocaleString(LOCALE))} · ${esc(entry.method)} ${esc(entry.path)}
           ${entry.mailbox ? ' · ' + esc(entry.mailbox) : ''} · ${esc(String(entry.status))}</li>`).join('')}</ul>` : '<p class="muted">No activity recorded yet.</p>'}`;
     } catch (err) { notice.textContent = err.message; }
   };
@@ -2959,7 +2967,7 @@ function startImportConsole() {
   }
 
   function drawChart(rows) {
-    const max = Math.max(1, ...rows.map((m) => m.added)); const at = (t) => new Date(t).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+    const max = Math.max(1, ...rows.map((m) => m.added)); const at = (t) => new Date(t).toLocaleTimeString(LOCALE, { hour: '2-digit', minute: '2-digit' });
     put('ic-chart', `<div class="ic-plot" dir="ltr"><span class="ic-max">${max}</span>${rows.map((m) => `<span class="ic-col" tabindex="-1" data-tip="${at(m.t)} · ${m.added} / ${m.checked}"><i style="height:${m.added ? Math.max(3, m.added / max * 100) : 0}%"></i></span>`).join('')}</div>
       <div class="ic-axis" dir="ltr"><span>${at(rows[0].t)}</span><span id="ic-tip" class="muted"></span><span>${at(rows.at(-1).t)}</span></div>
       <details class="small"><summary>Show as a table</summary><div style="max-height:220px;overflow:auto"><table><thead><tr><th>Time</th><th>Added</th><th>Checked</th></tr></thead><tbody>${rows.filter((m) => m.checked || m.added).reverse().map((m) => `<tr><td>${at(m.t)}</td><td>${m.added}</td><td>${m.checked}</td></tr>`).join('') || '<tr><td colspan="3">Nothing in the last hour.</td></tr>'}</tbody></table></div></details>`);
@@ -2988,7 +2996,7 @@ function startImportConsole() {
     const [icon, label, tone] = IMPORT_EVENTS[e.type] || ['•', e.type, 'muted'];
     const title = e.id && ['added', 'staged'].includes(e.type) ? `<a href="/p/${encodeURIComponent(e.id)}" target="_blank" rel="noopener" dir="auto">${esc(e.title)}</a>` : `<span dir="auto">${esc(e.title || '')}</span>`;
     const more = [e.reason && `<span>${esc(e.reason)}</span>`, e.dept && `<span>${esc(e.dept)}</span>`, e.cost != null && `$${e.cost}${e.price != null ? ` → $${e.price}` : ''}`, e.days != null && `${e.days} <span>days</span>`, e.count != null && `${num(e.count)} <span>products</span>`, e.note && `<span>${esc(e.note)}</span>`].filter(Boolean).join(' · ');
-    return `<li><time>${new Date(e.at).toLocaleTimeString()}</time><span class="ic-icon ${tone}" aria-hidden="true">${icon}</span><div><b class="${tone}">${esc(label)}</b> <small class="muted">${esc(e.source)}</small> ${title}${more ? `<small class="muted ic-more">${more}</small>` : ''}</div></li>`;
+    return `<li><time>${new Date(e.at).toLocaleTimeString(LOCALE)}</time><span class="ic-icon ${tone}" aria-hidden="true">${icon}</span><div><b class="${tone}">${esc(label)}</b> <small class="muted">${esc(e.source)}</small> ${title}${more ? `<small class="muted ic-more">${more}</small>` : ''}</div></li>`;
   }
   let frame = 0;
   const drawFeed = () => { if (frame) return; frame = requestAnimationFrame(() => { frame = 0; if (alive()) put('ic-feed', events.filter(shown).slice(0, 80).map(line).join('') || '<li class="muted">Nothing yet. Activity appears here as soon as an import runs.</li>'); }); };
@@ -3057,7 +3065,7 @@ function monitorImports() {
           : '';
         const aliWork = name === 'AliExpress' && r.queries
           ? `<p class="small"><span>Local checks passed today</span> <b>${Number(s.today_staged) || 0}</b> · <span>Waiting for AI review</span> <b>${Number(s.ai_backlog) || 0}</b> · <span>Product checks</span> ${Number(r.queries.details) || 0} · <span>Shipping checks</span> ${Number(r.queries.freight) || 0} · <span>AI review attempts</span> ${Number(r.queries.review) || 0}</p>
-          ${Number(s.ai_retry_after) > Date.now() ? `<p class="small muted"><span>AI review retry after</span> ${esc(new Date(s.ai_retry_after).toLocaleString())}</p>` : ''}`
+          ${Number(s.ai_retry_after) > Date.now() ? `<p class="small muted"><span>AI review retry after</span> ${esc(new Date(s.ai_retry_after).toLocaleString(LOCALE))}</p>` : ''}`
           : '';
         const recent = Array.isArray(r.last) ? r.last.slice(0, 5).map((p) =>
           `<li><a href="/p/${encodeURIComponent(p.id)}" target="_blank" rel="noopener">${esc(p.title)}</a></li>`) :
@@ -3074,7 +3082,7 @@ function monitorImports() {
           ${r.markets ? `<div class="small">Delivery within the limit, per country (passed / checked): ${Object.entries(r.markets).map(([cc, m]) => `<b>${esc(cc)}</b> ${Number(m.passed) || 0}/${Number(m.checked) || 0}`).join(' · ')}</div>` : ''}
           ${progress === null ? '' : `<progress max="100" value="${progress}" style="width:100%"></progress><small class="muted">${progress}% of target</small>`}
           ${r.error ? `<p class="err small">${esc(String(r.error).slice(0,250))}</p>` : ''}
-          ${start ? `<p class="muted small">Started ${new Date(start).toLocaleString()}</p>` : ''}</div>`;
+          ${start ? `<p class="muted small">Started ${new Date(start).toLocaleString(LOCALE)}</p>` : ''}</div>`;
         previous.set(url, html);
         return html;
       } catch {
@@ -3127,7 +3135,7 @@ VIEWS.kinan = async (v) => {
       <div class="kb-two">
         <div class="card"><h2>Sales by channel</h2>${ch.map(([n, o, r]) => `<div style="margin:8px 0"><div class="row" style="justify-content:space-between"><b>${n}</b><span>${m(r)} · ${o} order(s)</span></div><div class="kb-bar"><i style="width:${(r / chMax) * 100}%"></i></div></div>`).join('')}
           <p class="muted small">eBay profit ${m(k.ebay_profit)} after eBay fees, goods and delivery.</p></div>
-        <div class="card"><h2>Top products</h2>${d.top.length ? `<table>${d.top.map((p, i) => `<tr><td>${i + 1}</td><td>${prodCell(p)}</td><td class="num">${p.units} sold<div class="muted small">${m(p.revenue)}</div></td></tr>`).join('')}</table>` : '<p class="muted">No sales in this period yet.</p>'}</div>
+        <div class="card"><h2>Top products</h2>${d.top.length ? `<table>${d.top.map((p, i) => `<tr><td>${i + 1}</td><td>${prodCell(p)}</td><td class="num">${p.units} sold<div class="muted small">${m(p.revenue)}</div></td></tr>`).join('')}</table>` : nothing('No sales in this period yet.', 'neworder', '')}</div>
       </div>
       <div class="kb-two">
         <div class="card"><h2>Products by department</h2>${d.catalog.by_dept.map((x) => `<div style="margin:6px 0"><div class="row" style="justify-content:space-between"><span>${x.emoji} ${esc(x.name)}</span><span class="muted">${x.count}${x.revenue ? ` · ${m(x.revenue)}` : ''}</span></div><div class="kb-bar"><i style="width:${(x.count / depMax) * 100}%"></i></div></div>`).join('')}</div>
@@ -3170,18 +3178,18 @@ VIEWS.kinan = async (v) => {
       <div class="scroll"><table><thead><tr><th>Product</th><th class="num">eBay price</th><th>eBay item</th><th class="num">Listed</th><th class="num">Sold on eBay</th><th>Status</th></tr></thead><tbody>
       ${items.map((x) => `<tr><td><div class="kb-prod">${x.image ? `<img class="kb-thumb" src="${esc(x.image)}" alt="" loading="lazy" referrerpolicy="no-referrer">` : ''}<a href="/p/${esc(x.id)}" target="_blank" rel="noopener">${esc(x.title)}</a></div></td>
         <td class="num">${x.price ? x.price : '—'}</td><td>${x.url ? `<a href="${esc(x.url)}" target="_blank" rel="noopener">${esc(x.ebay_id)}</a>` : '—'}</td>
-        <td class="num muted">${x.listed_at ? new Date(x.listed_at).toLocaleDateString('en-GB') : ''}</td><td class="num">${x.ebay_units || ''}</td>
+        <td class="num muted">${x.listed_at ? new Date(x.listed_at).toLocaleDateString(LOCALE) : ''}</td><td class="num">${x.ebay_units || ''}</td>
         <td><span class="pill ${(ST[x.status] || [])[1] || ''}">${esc((ST[x.status] || [x.status])[0])}</span>${x.reason && x.status !== 'live' ? `<div class="muted small">${esc(String(x.reason).slice(0, 140))}</div>` : ''}</td></tr>`).join('') || '<tr><td colspan="6" class="muted">Nothing here.</td></tr>'}</tbody></table></div></div>
-      ${(e.orders || []).length ? `<div class="card"><h2>eBay orders</h2><div class="scroll"><table><thead><tr><th>Date</th><th>eBay order</th><th>Items</th><th>Status</th></tr></thead><tbody>${e.orders.map((o) => `<tr><td class="muted">${new Date(o.created).toLocaleDateString('en-GB')}</td><td>${esc(o.ebay_order || '')}</td><td>${esc(o.items)}</td><td>${esc(o.status)}</td></tr>`).join('')}</tbody></table></div></div>` : ''}`;
+      ${(e.orders || []).length ? `<div class="card"><h2>eBay orders</h2><div class="scroll"><table><thead><tr><th>Date</th><th>eBay order</th><th>Items</th><th>Status</th></tr></thead><tbody>${e.orders.map((o) => `<tr><td class="muted">${new Date(o.created).toLocaleDateString(LOCALE)}</td><td>${esc(o.ebay_order || '')}</td><td>${esc(o.items)}</td><td>${esc(o.status)}</td></tr>`).join('')}</tbody></table></div></div>` : ''}`;
   } else if (KB.sub === 'shops') {
     body = `<div class="card"><h2>Shops on Kinan</h2><p class="muted small">Kinan's own shop is in the other tabs. Sales and commission for the last ${d.days} day(s).</p><div class="scroll"><table><thead><tr><th>Shop</th><th>Status</th><th class="num">Live products</th><th class="num">Waiting review</th><th class="num">Orders</th><th class="num">Sales</th><th class="num">Commission</th><th class="num">Last sale</th></tr></thead><tbody>
       ${d.stores.map((s) => `<tr><td><b>${esc(s.shop_name)}</b><div class="muted small">${esc(s.email || '')}${s.ebay ? ` · eBay: ${esc(s.ebay)}` : ''}${s.terms_ok ? '' : ' · <span class="warn">terms not accepted</span>'}</div></td>
         <td><span class="pill ${s.status === 'active' ? 'ok' : s.status === 'pending' ? 'warn' : ''}">${esc(s.status)}</span>${s.verification ? `<div class="muted small">ID: ${esc(s.verification)}</div>` : ''}</td>
-        <td class="num">${s.products}</td><td class="num ${s.pending_products ? 'warn' : ''}">${s.pending_products || ''}</td><td class="num">${s.orders || ''}</td><td class="num">${s.sales ? m(s.sales) : ''}</td><td class="num">${s.commission ? m(s.commission) : ''}<div class="muted small">${s.commission_pct ?? ''}%</div></td><td class="num muted">${s.last_sale ? new Date(s.last_sale).toLocaleDateString('en-GB') : '—'}</td></tr>`).join('') || '<tr><td colspan="8" class="muted">No other shops yet.</td></tr>'}</tbody></table></div>
+        <td class="num">${s.products}</td><td class="num ${s.pending_products ? 'warn' : ''}">${s.pending_products || ''}</td><td class="num">${s.orders || ''}</td><td class="num">${s.sales ? m(s.sales) : ''}</td><td class="num">${s.commission ? m(s.commission) : ''}<div class="muted small">${s.commission_pct ?? ''}%</div></td><td class="num muted">${s.last_sale ? new Date(s.last_sale).toLocaleDateString(LOCALE) : '—'}</td></tr>`).join('') || '<tr><td colspan="8" class="muted">No other shops yet.</td></tr>'}</tbody></table></div>
       <p><button class="btn ghost" onclick="tab='sellers';render()">Manage shops (approve, commission)</button></p></div>`;
   } else {
     body = `<div class="card"><h2>Recent orders with Kinan's products</h2><div class="scroll"><table><thead><tr><th>Date</th><th>Order</th><th>Channel</th><th>Items</th><th class="num">Sales</th><th class="num">Profit</th><th>Status</th></tr></thead><tbody>
-      ${d.recent.map((o) => `<tr><td class="muted">${new Date(o.at).toLocaleString('en-GB', { dateStyle: 'short', timeStyle: 'short' })}</td><td><code>${esc(o.id.slice(-8))}</code>${o.country ? ` <span class="muted">${esc(o.country)}</span>` : ''}</td><td>${o.channel === 'ebay' ? '<span class="pill">eBay</span>' : 'Website'}</td><td>${esc(o.items)}</td><td class="num">${m(o.revenue)}</td><td class="num">${m(o.profit)}</td><td><span class="pill ${statusClass(o.status)}">${esc(STATUS_LABEL[o.status] || o.status)}</span></td></tr>`).join('') || '<tr><td colspan="7" class="muted">No orders yet.</td></tr>'}</tbody></table></div>
+      ${d.recent.map((o) => `<tr><td class="muted">${new Date(o.at).toLocaleString(LOCALE, { dateStyle: 'short', timeStyle: 'short' })}</td><td><code>${esc(o.id.slice(-8))}</code>${o.country ? ` <span class="muted">${esc(o.country)}</span>` : ''}</td><td>${o.channel === 'ebay' ? '<span class="pill">eBay</span>' : 'Website'}</td><td>${esc(o.items)}</td><td class="num">${m(o.revenue)}</td><td class="num">${m(o.profit)}</td><td><span class="pill ${statusClass(o.status)}">${esc(STATUS_LABEL[o.status] || o.status)}</span></td></tr>`).join('') || '<tr><td colspan="7" class="muted">No orders yet.</td></tr>'}</tbody></table></div>
       <p><button class="btn ghost" onclick="tab='orders';render()">All orders</button></p></div>`;
   }
   if (KB.sub === 'products') {
@@ -3219,7 +3227,7 @@ VIEWS.requests = async (v) => {
         <input data-quote="${esc(r.id)}" type="number" min="0" step="0.01" placeholder="Price per item" value="${r.quote ?? ''}" style="width:130px">
         <input data-lst="${esc(r.id)}" placeholder="Product ID (lst_…)" value="${esc(r.listing_id || '')}" style="width:170px"></div>
       <div class="row"><button class="btn" data-ans="quoted" data-id="${esc(r.id)}">Send price</button><button class="btn" data-ans="listed" data-id="${esc(r.id)}">Mark listed</button><button class="btn ghost bad" data-ans="declined" data-id="${esc(r.id)}">Decline</button></div>
-    </div>`).join('') || '<div class="card muted">No requests here.</div>'}`;
+    </div>`).join('') || nothingCard('No requests here.', 'search')}`;
   v.querySelectorAll('[data-rf]').forEach((b) => b.onclick = () => { v.dataset.rf = b.dataset.rf; render(); });
   v.querySelectorAll('[data-ans]').forEach((b) => b.onclick = async () => {
     const id = b.dataset.id; const q = (sel) => v.querySelector(`[${sel}="${id}"]`).value.trim();
@@ -3254,7 +3262,7 @@ VIEWS.backup = async (v) => {
       const lines = [
         `Bucket <b>${esc(c.bucket || st.bucket)}</b>: ${c.reachable ? '<span class="ok">✓ reachable</span>' : `<span class="bad">✗ ${esc(c.missing?.length ? `missing ${c.missing.join(', ')}` : c.error || 'not reachable')}</span>`}`,
         `Encryption key: ${c.encryption_key ? '<span class="ok">✓ set</span>' : '<span class="bad">✗ BACKUP_ENCRYPTION_KEY not set</span>'}`,
-        `Last backup: ${st.last ? `${esc(new Date(st.last.at).toLocaleString())} (${st.age_hours} h ago, ${Math.round(st.last.bytes / 1024)} KB)` : 'none yet'}`];
+        `Last backup: ${st.last ? `${esc(new Date(st.last.at).toLocaleString(LOCALE))} (${st.age_hours} h ago, ${Math.round(st.last.bytes / 1024)} KB)` : 'none yet'}`];
       $('#osb').innerHTML = lines.join('<br>'); $('#osnow').hidden = !st.enabled;
     } catch (e) { $('#osb').textContent = e.message; }
   };
@@ -3401,7 +3409,7 @@ VIEWS.reviews = async (v) => {
         ${r.status !== 'published' ? `<button class="btn sm" data-rv="${esc(r.id)}" data-st="published">Approve and publish</button>` : ''}
         ${['pending', 'published'].includes(r.status) ? `<button class="btn ghost sm" data-rv="${esc(r.id)}" data-st="rejected">Reject…</button>` : ''}
         ${r.status === 'published' ? `<button class="btn ghost sm" data-rv="${esc(r.id)}" data-st="hidden">Hide</button>` : ''}
-      </div></div>`).join('') || `<div class="card muted">${tab === 'pending' ? 'Nothing waiting for approval.' : 'None.'}</div>`}`;
+      </div></div>`).join('') || nothingCard(tab === 'pending' ? 'Nothing waiting for approval.' : 'No reviews here.', 'heart')}`;
   v.querySelectorAll('[data-rtab]').forEach((b) => b.onclick = () => { VIEWS.reviews.tab = b.dataset.rtab; VIEWS.reviews(v); });
   v.querySelectorAll('[data-rv]').forEach((b) => b.onclick = async () => {
     const body = { status: b.dataset.st };
@@ -3455,7 +3463,7 @@ VIEWS.reports = async (v) => {
 /* Delivery countries: per-country coverage (variant × country × route), variant detail, retries, rollout. */
 VIEWS.countries = async (v) => {
   const d = await api('/api/admin/eligibility');
-  const when = (t) => (t ? new Date(t).toLocaleString() : '—');
+  const when = (t) => (t ? new Date(t).toLocaleString(LOCALE) : '—');
   const owner = Boolean(me.owner);
   const paused = Object.entries(d.paused || {}).filter(([, p]) => p.until > Date.now());
   const sum = (k) => d.markets.reduce((a, m) => a + m.totals[k], 0);
@@ -3531,7 +3539,7 @@ VIEWS.libya = async (v, sub) => {
   const requested = sub || location.hash.split('/')[2];
   sub = tabs.some(([key]) => key === requested) ? requested : 'overview';
   const LYD = (n) => `${(Number(n) || 0).toFixed(3)} LYD`;
-  const when = (t) => (t ? new Date(t).toLocaleString() : '—');
+  const when = (t) => (t ? new Date(t).toLocaleString(LOCALE) : '—');
   const k = (p) => `${p}-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
   v.innerHTML = `<div class="card ly-workspace">
     <div class="ly-heading"><h2>Libya workspace</h2><span class="pill ${cfgL.enabled ? 'ok' : ''}">${cfgL.enabled ? 'Order entry enabled' : 'Preparation mode'}</span></div>
@@ -3941,7 +3949,7 @@ VIEWS.payouts = async (v) => {
       ${p.status === 'requested' && ((p.details.method === 'paypal' && ps?.paypal) || (p.details.method === 'stripe' && ps?.stripe_connect)) ? `<div class="row"><button class="btn" data-send="${esc(p.id)}">Send ${fmt(p.net ?? p.amount, p.currency)} via ${p.details.method === 'paypal' ? 'PayPal' : 'Stripe'} now</button></div>` : ''}
       ${p.status === 'requested' ? `<div class="row"><input data-ref="${esc(p.id)}" placeholder="Transfer reference" style="flex:1;min-width:160px"><button class="btn" data-pay="${esc(p.id)}">Mark paid</button>
         <input data-note="${esc(p.id)}" placeholder="Reason to decline" style="flex:1;min-width:160px"><button class="btn ghost bad" data-dec="${esc(p.id)}">Decline</button></div>` : ''}
-    </div>`).join('') || '<div class="card muted">Nothing here.</div>'}`;
+    </div>`).join('') || nothingCard('Nothing here.', 'payout')}`;
   v.querySelectorAll('[data-pf]').forEach((b) => b.onclick = () => { v.dataset.pf = b.dataset.pf; render(); });
   const pmAct = (sel, action, extra) => v.querySelectorAll(sel).forEach((b) => b.onclick = async () => {
     const [sid, id] = b.dataset[Object.keys(b.dataset)[0]].split('|'); const body = { action, ...extra(id) };
@@ -3985,7 +3993,7 @@ VIEWS.returns = async (v) => {
           ${canMoney() ? `<button class="btn" data-ract="refund" data-id="${esc(r.id)}">Refund</button>` : ''}
           ${r.status === 'requested' ? `<button class="btn ghost" data-ract="approve" data-id="${esc(r.id)}">Approve return</button>` : ''}
           <button class="btn ghost bad" data-ract="reject" data-id="${esc(r.id)}">Reject</button></div>` : ''}
-    </div>`).join('') || '<div class="card muted">No returns here.</div>'}`;
+    </div>`).join('') || nothingCard('No returns here.', 'parcel')}`;
   v.querySelectorAll('[data-rtf]').forEach((b) => b.onclick = () => { v.dataset.rtf = b.dataset.rtf; render(); });
   v.querySelectorAll('[data-ract]').forEach((b) => b.onclick = async () => {
     const id = b.dataset.id; const q = (k) => v.querySelector(`[${k}="${id}"]`);
@@ -3996,11 +4004,24 @@ VIEWS.returns = async (v) => {
   });
 };
 
-async function openWallet(userId, email) {
+/** A details window never stays on "Loading…": when its data cannot be shown it says so and can be closed. */
+const detailWindow = (show) => async (...args) => {
+  try { await show(...args); } catch (error) {
+    console.error(error);
+    const d = $('#dlg'); if (!d.open) d.showModal();
+    $('#dlgBody').innerHTML = `<div class="load-failed">${KinanUI.renderArt('offline')}<h2>These details did not open</h2><p class="err" role="alert">${esc(error.status ? error.message : KinanLang.t('Request failed'))}</p><button class="btn" id="close">Close</button></div>`;
+    $('#close').onclick = () => d.close();
+  }
+};
+const openWallet = detailWindow(showWallet);
+const openKyc = detailWindow(showKyc);
+const openOrder = detailWindow(showOrder);
+
+async function showWallet(userId, email) {
   const d = $('#dlg'); const b = $('#dlgBody');
   b.innerHTML = '<p class="muted">Loading…</p>'; d.showModal();
   const w = await api(`/api/admin/wallet/${userId}`);
-  b.innerHTML = `<div class="row" style="justify-content:space-between"><h2>Wallet · ${esc(email)}</h2><b>${fmt(w.balance, w.currency)}</b></div>
+  b.innerHTML = `<div class="row" style="justify-content:space-between"><h2>Wallet <bdi class="muted">${esc(email)}</bdi></h2><b>${fmt(w.balance, w.currency)}</b></div>
     <form class="row" id="wf"><input name="amount" type="number" step="0.01" placeholder="Amount (−5 to deduct)" required style="width:180px"><input name="reason" placeholder="Reason, shown to the customer" required style="flex:1;min-width:200px"><button class="btn">Apply</button></form>
     <div class="err" id="we"></div>
     <table><thead><tr><th>Date</th><th>Reason</th><th>Amount</th></tr></thead><tbody>${w.entries.map((e) => `<tr><td class="muted">${date(e.created_at)}</td><td>${esc(e.reason)}</td><td class="${e.amount > 0 ? 'ok' : 'bad'}">${fmt(e.amount, e.currency)}</td></tr>`).join('') || '<tr><td colspan="3" class="muted">No entries</td></tr>'}</tbody></table>
@@ -4010,7 +4031,7 @@ async function openWallet(userId, email) {
 }
 
 /** Seller identity check: details, document photos and live selfie side by side. */
-async function openKyc(id) {
+async function showKyc(id) {
   const d = $('#dlg'); const b = $('#dlgBody'); b.innerHTML = '<p class="muted">Loading…</p>'; d.showModal();
   const k = await api(`/api/admin/sellers/${id}/verification`); const x = k.details || {};
   const age = x.date_of_birth ? Math.floor((Date.now() - new Date(x.date_of_birth)) / (365.25 * 86400e3)) : null;
@@ -4019,8 +4040,8 @@ async function openKyc(id) {
   const keep = k.erased_at ? `<p>The identity photos and details were erased on ${date(k.erased_at)}. To sell again, the seller must verify again.</p>`
     : r ? `<p class="small"><b>Shop closed ${date(r.closed_at)}.</b> ${r.on ? `Identity photos and details are erased for good on ${date(r.erase_on)}.` : 'Automatic erasing is off.'}${r.blocked_by.length ? ` Kept for now: ${r.blocked_by.map((x) => why[x]).join(', ')}.` : ''}</p>` : '';
   const pic = (kind, t) => k.has[kind] ? `<figure style="margin:0;display:grid;gap:4px"><a href="/api/admin/sellers/${esc(id)}/verification/${kind}" target="_blank"><img src="/api/admin/sellers/${esc(id)}/verification/${kind}" alt="${t}" style="width:100%;max-height:260px;object-fit:contain;border-radius:10px;background:#f1f3f7"></a><figcaption class="muted">${t}</figcaption></figure>` : '';
-  b.innerHTML = `<div class="row" style="justify-content:space-between"><h2>Seller verification — ${esc(k.shop_name)}</h2><span class="pill ${k.state === 'approved' ? 'ok' : k.state === 'rejected' ? 'bad' : 'warn'}">${esc({ submitted: 'Waiting for review', approved: 'Verified', rejected: 'Correction asked', none: 'Not sent', erased: 'Erased' }[k.state])}</span></div>
-    <div class="muted">${esc(k.email || '')}${k.submitted_at ? ` · sent ${date(k.submitted_at)}` : ''}</div>
+  b.innerHTML = `<div class="row" style="justify-content:space-between"><h2><span>Seller verification</span> — <bdi>${esc(k.shop_name)}</bdi></h2><span class="pill ${k.state === 'approved' ? 'ok' : k.state === 'rejected' ? 'bad' : 'warn'}">${esc({ submitted: 'Waiting for review', approved: 'Verified', rejected: 'Correction asked', none: 'Not sent', erased: 'Erased' }[k.state])}</span></div>
+    <div class="muted">${esc(k.email || '')}${k.submitted_at ? ` · <span>sent</span> ${date(k.submitted_at)}` : ''}</div>
     ${keep}
     <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px;margin:10px 0">${pic('selfie', 'Live selfie')}${pic('id_front', 'Document — front / photo page')}${pic('id_back', 'Document — back')}</div>
     ${k.erased_at && !k.details ? '' : `<table>${row('Full name', x.full_name)}${row('Date of birth', x.date_of_birth ? `${x.date_of_birth}${age !== null ? ` (${age} years)` : ''}` : '')}${row('Nationality', x.nationality)}${row('Phone', x.phone)}
@@ -4038,7 +4059,7 @@ async function openKyc(id) {
 const STATUS_LABEL = { pending_payment:'Awaiting payment', paid:'Paid', procuring:'Buying', awaiting_parcels:'Awaiting parcels', ready_to_ship:'Ready to ship', shipped:'Shipped', delivered:'Delivered', cancelled:'Cancelled', refunded:'Refunded', attention:'Needs attention' };
 
 let aeApi = false;
-async function openOrder(id) {
+async function showOrder(id) {
   aeApi = await api('/api/admin/aliexpress').then((x) => x.mode === 'api').catch(() => false);
   const d = $('#dlg'); const b = $('#dlgBody');
   b.innerHTML = '<p class="muted">Loading…</p>'; d.showModal();

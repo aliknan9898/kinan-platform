@@ -11,7 +11,7 @@ const catalog = require('./catalog');
 const { PartnerError } = catalog;
 const { open } = orders.internal;
 
-const INK = '#172923'; const MUTED = '#55655e'; const JADE = '#036747'; const LINE = '#e3e9e4'; const SOFT = '#e8f3ec';
+const INK = '#172923'; const MUTED = '#55655e'; const JADE = '#016744'; const LINE = '#e3e9e4'; const SOFT = '#e8f3ec';
 const eur = (minor) => `€${(Number(minor) / 100).toLocaleString('en-GB', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
 const day = (d) => new Date(d).toISOString().slice(0, 10);
 

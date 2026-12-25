@@ -72,7 +72,8 @@ void main() {
   for (final platform in [TargetPlatform.android, TargetPlatform.iOS]) {
     testWidgets('Google opens the browser and the link back signs in (${platform.name})', (t) async {
       debugDefaultTargetPlatformOverride = platform;
-      final app = ReelsTestApp(ReelsServer().call, signedIn: false);
+      // iOS offers Google only next to Apple
+      final app = ReelsTestApp(ReelsServer().call, signedIn: false, apple: FakeAppleSignIn(() async => null));
       await app.pump(t);
       await openSignIn(t);
       await t.ensureVisible(find.byKey(const Key('signin.google')));
@@ -131,6 +132,9 @@ void main() {
       await app.pump(t);
       await openSignIn(t);
       expect(apple(), findsNothing);
+      expect(find.byKey(const Key('signin.google')), findsNothing, reason: 'App Store 4.8');
+      expect(find.byKey(const Key('signin.facebook')), findsNothing);
+      expect(find.byKey(const Key('signin.submit')), findsOneWidget);
     }, variant: TargetPlatformVariant.only(TargetPlatform.iOS));
 
     testWidgets('not offered on Android', (t) async {

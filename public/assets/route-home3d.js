@@ -5,7 +5,7 @@
 
 // Departments that have a 3D picture; the others stay reachable from the chips row under the hero.
 const DEPT_ART = { 'home-decor': 'home', electronics: 'tech', beauty: 'beauty', 'baby-kids': 'kids', toys: 'kids', fashion: 'fashion', pets: 'pets' };
-const art = (name, width, height, lazy = true) => `<img src="/assets/home3d-${name}.webp?v=2" alt="" width="${width}" height="${height}" decoding="async"${lazy ? ' loading="lazy"' : ' fetchpriority="high"'}>`;
+const art = (name, width, height, lazy = true) => `<img src="/assets/home3d-${name}.webp?v=3" alt="" width="${width}" height="${height}" decoding="async"${lazy ? ' loading="lazy"' : ' fetchpriority="high"'}>`;
 
 let styles;
 function loadStyles() {
@@ -26,13 +26,22 @@ function pickDepartments() {
     used.add(a); return true;
   });
 }
+const TILES = 8;
+/** Tiles on the home page: the departments with a studio picture first, then the others with their 3D object, eight at most. */
+function homeTiles() {
+  const first = pickDepartments().slice(0, TILES).map((d) => [d, art(DEPT_ART[d.id], 200, 200)]);
+  const shown = new Set(first.map(([d]) => d.id));
+  const more = depts().filter((d) => !shown.has(d.id) && !DEPT_ART[d.id] && Object.hasOwn(DEPT_OBJECT, d.id)).slice(0, TILES - first.length)
+    .map((d) => [d, KinanUI.renderArt(DEPT_OBJECT[d.id]).replace('<img ', '<img loading="lazy" ')]);
+  return [...first, ...more];
+}
 
 /** Hero and department tiles, above the page that home() already painted. */
 async function homePreview(view) {
   await loadStyles();
   if (!view.isConnected || view.querySelector('.h3')) return;
   const t = (s) => esc(KinanLang.t(s));
-  const tiles = pickDepartments();
+  const tiles = homeTiles();
   view.insertAdjacentHTML('afterbegin', `<div class="h3">
     <section class="h3-hero">
       <div class="h3-copy">
@@ -42,7 +51,7 @@ async function homePreview(view) {
       </div>
       ${art('hero', 899, 684, false)}
     </section>
-    ${tiles.length > 1 ? `<section><h2 class="h3-title">${t('Shop by department')}</h2><div class="h3-depts">${tiles.map((d) => `<a href="#/x/${esc(d.id)}">${art(DEPT_ART[d.id], 200, 200)}<b>${esc(KinanLang.lang === 'ar' && d.name_ar ? d.name_ar : d.name)}</b></a>`).join('')}</div></section>` : ''}
+    ${tiles.length > 1 ? `<section><h2 class="h3-title">${t('Shop by department')}</h2><div class="h3-depts">${tiles.map(([d, picture]) => `<a href="#/x/${esc(d.id)}">${picture}<b>${esc(KinanLang.lang === 'ar' && d.name_ar ? d.name_ar : d.name)}</b></a>`).join('')}</div></section>` : ''}
   </div>`);
   view.querySelector('[data-h3-products]').onclick = () => view.querySelector('#results')?.scrollIntoView({ block: 'start' });
 }

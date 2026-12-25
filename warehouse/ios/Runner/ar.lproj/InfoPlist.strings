@@ -1,0 +1,4 @@
+/* Permission texts shown by iOS (Arabic). */
+"CFBundleDisplayName" = "Kinan Warehouse";
+"NSCameraUsageDescription" = "يستخدم Kinan Warehouse الكاميرا لمسح باركود الطرود والتقاط صور الفحص.";
+"NSPhotoLibraryUsageDescription" = "يفتح Kinan Warehouse صورك فقط عندما تختار صور فحص لإرسالها إلى المشتري.";
