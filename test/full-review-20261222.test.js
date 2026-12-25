@@ -25,12 +25,12 @@ test('Admin defines the K and $$ helpers its sections use (Integrations showed "
 });
 
 test('Delivery countries: no queue pass yet reads "not yet", not "undefined checked · {}"', () => {
-  const report = require('../src/services/eligibility').report();
+  const report = require('../src/services/catalog/eligibility').report();
   assert.equal(report.last_run, null);
 });
 
 test('Warehouse: a parcel for an item without options never reads "undefined"', () => {
-  const lists = () => require('../src/services/warehouse').lists().expected;
+  const lists = () => require('../src/services/shipping/warehouse').lists().expected;
   const o = db.orders.insert({ status: 'awaiting_parcels', currency: 'usd', total: 9, lines: [{ line_no: 1, title: 'Lamp', qty: 1, price: 9, mp_sku_id: 'np1' }], shipping_address: { name: 'n', city: 'c', country: 'MT' } });
   db.parcels.insert({ tracking: 'NOPROPS1', order_id: o.id, mp_sku_id: 'np1', status: 'expected' });
   assert.equal(lists().find((x) => x.tracking === 'NOPROPS1').item, 'Lamp × 1');

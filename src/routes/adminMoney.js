@@ -4,21 +4,21 @@
 /** Admin: pricing, payouts, wallets, reports, taxes and shipping settings. */
 const { config } = require('../config');
 const db = require('../db');
-const shopSvc = require('../services/shop');
-const moneySvc = require('../services/money');
-const shipping = require('../services/shipping');
-const reports = require('../services/reports');
+const shopSvc = require('../services/storefront/shop');
+const moneySvc = require('../services/money/money');
+const shipping = require('../services/shipping/shipping');
+const reports = require('../services/admin/reports');
 const mailer = require('../mailer');
-const fx = require('../services/fx');
-const ops = require('../services/ops');
+const fx = require('../services/money/fx');
+const ops = require('../services/admin/ops');
 const { httpError } = require('../auth');
-const routePricing = require('../services/routePricing');
+const routePricing = require('../services/shipping/routePricing');
 const { r, ADMIN, requireOwner, FIN, STAFF } = require('../http/router');
 const { readJson } = require('../http/respond');
 
-// Import duty and tax per country (all-inclusive prices of Kinan's own products, services/taxes.js)
-r('GET', '/api/admin/taxes', ADMIN, async () => ({ countries: require('../services/taxes').table(), rules: require('../services/landed').rules() }));
-r('PUT', '/api/admin/taxes/:cc', ADMIN, async ({ req, params, user }) => require('../services/taxes').setOverride(params.cc, await readJson(req), user));
+// Import duty and tax per country (all-inclusive prices of Kinan's own products, services/money/taxes.js)
+r('GET', '/api/admin/taxes', ADMIN, async () => ({ countries: require('../services/money/taxes').table(), rules: require('../services/money/landed').rules() }));
+r('PUT', '/api/admin/taxes/:cc', ADMIN, async ({ req, params, user }) => require('../services/money/taxes').setOverride(params.cc, await readJson(req), user));
 r('GET', '/api/admin/pricing', ADMIN, async ({ user }) => {
   requireOwner(user);
   return { ...routePricing.load(), currency: config.currency, countries: require('../countries').MARKETS };
@@ -37,7 +37,7 @@ r('GET', '/api/admin/pricing/products/:id', ADMIN, async ({ params, user }) => {
   requireOwner(user);
   const listing = db.listings.get(params.id);
   if (!listing || listing.seller_id !== 'sel_kinan' || listing.fulfillment !== 'direct' || listing.from_kinan) throw httpError(404, 'KINAN direct product not found.');
-  return { title: listing.title, variants: listing.skus.map((s) => ({ id: s.mp_sku_id, label: s.props, cost: s.cost_sale ?? null, origin: require('../services/landed').originOf(listing, s) })) };
+  return { title: listing.title, variants: listing.skus.map((s) => ({ id: s.mp_sku_id, label: s.props, cost: s.cost_sale ?? null, origin: require('../services/money/landed').originOf(listing, s) })) };
 });
 // Email the admin a sample of the PDF invoice customers get after paying (the latest paid order, or example items)
 r('POST', '/api/admin/invoice/sample', ADMIN, async ({ user }) => {
@@ -66,11 +66,11 @@ r('GET', '/api/admin/reports/orders.csv', FIN, async ({ url, res }) => {
 });
 r('GET', '/api/admin/payouts', FIN, async ({ url }) => moneySvc.listPayouts({ status: url.searchParams.get('status') || undefined }));
 // Payout settings (days, automatic sending, minimum and fee per method) and sending through PayPal / Stripe
-r('GET', '/api/admin/payout-settings', FIN, async () => require('../services/payouts').view());
-r('POST', '/api/admin/payout-settings', ADMIN, async ({ req }) => require('../services/payouts').save(await readJson(req)));
-r('POST', '/api/admin/payouts/:id/send', FIN, async ({ params, user }) => require('../services/payouts').send(params.id, user));
-r('POST', '/api/admin/payouts/:id/reconcile', FIN, async ({ req, params, user }) => require('../services/payouts').reconcile(params.id, await readJson(req), user));
-r('POST', '/api/admin/payout-methods/:sid/:id/send-test', FIN, async ({ params, user }) => require('../services/payouts').sendTest(params.sid, params.id, user));
+r('GET', '/api/admin/payout-settings', FIN, async () => require('../services/money/payouts').view());
+r('POST', '/api/admin/payout-settings', ADMIN, async ({ req }) => require('../services/money/payouts').save(await readJson(req)));
+r('POST', '/api/admin/payouts/:id/send', FIN, async ({ params, user }) => require('../services/money/payouts').send(params.id, user));
+r('POST', '/api/admin/payouts/:id/reconcile', FIN, async ({ req, params, user }) => require('../services/money/payouts').reconcile(params.id, await readJson(req), user));
+r('POST', '/api/admin/payout-methods/:sid/:id/send-test', FIN, async ({ params, user }) => require('../services/money/payouts').sendTest(params.sid, params.id, user));
 r('GET', '/api/admin/payout-methods', FIN, async ({ url }) => moneySvc.adminMethods({ status: url.searchParams.get('status') || undefined }));
 r('POST', '/api/admin/payout-methods/:sid/:id', FIN, async ({ req, params, user }) => moneySvc.decideMethod(params.sid, params.id, await readJson(req), user));
 r('POST', '/api/admin/payouts/:id', FIN, async ({ req, params, user }) => moneySvc.decidePayout(params.id, await readJson(req), user));

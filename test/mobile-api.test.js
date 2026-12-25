@@ -51,7 +51,7 @@ const succeed = (id) => Object.assign(intents[id], { status: 'succeeded', amount
 
 const auth = require('../src/auth');
 const db = require('../src/db');
-const orders = require('../src/services/orders');
+const orders = require('../src/services/orders/orders');
 const webhooks = require('../src/webhooks');
 const push = require('../src/push');
 const { server } = require('../src/server');
@@ -223,7 +223,7 @@ test('account deletion: checks, then personal data is removed and orders are kep
   assert.deepStrictEqual((await api('GET', '/api/buyer/account/delete', null, t)).body.open_orders, [o.id]);
   db.orders.update(o.id, { status: 'delivered' });
   // money in the wallet must be given up explicitly
-  require('../src/services/shop').walletEntry(me.id, 5, 'Gift');
+  require('../src/services/storefront/shop').walletEntry(me.id, 5, 'Gift');
   const money = await api('POST', '/api/buyer/account/delete', { password: 'buyerpass1', confirm: 'DELETE' }, t);
   assert.strictEqual(money.body.code, 'wallet_balance');
   const ok = await api('POST', '/api/buyer/account/delete', { password: 'buyerpass1', confirm: 'DELETE', forfeit_wallet: true }, t);
@@ -308,7 +308,7 @@ test('measured delivery days are used for supplier-direct products', async () =>
 });
 
 test('parcels shipped straight from a supplier carry a neutral state', () => {
-  const pid = require('../src/services/publicIds');
+  const pid = require('../src/services/catalog/publicIds');
   assert.strictEqual(pid.directState('AE_SHIPPED'), 'shipped');
   assert.strictEqual(pid.directState('AE_PAID'), 'preparing');
   assert.strictEqual(pid.directState('SOMETHING_NEW'), 'ordering');
@@ -316,7 +316,7 @@ test('parcels shipped straight from a supplier carry a neutral state', () => {
 
 test('the public account deletion page and authenticated API remain available during Shop maintenance', async () => {
   const token = await customer('public-deletion@x.com');
-  const control = require('../src/services/appControl');
+  const control = require('../src/services/admin/appControl');
   const owner = db.users.find((u) => u.email === 'boss@x.com');
   control.set({ shop: 'maintenance' }, owner);
   try {

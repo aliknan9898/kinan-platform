@@ -10,9 +10,9 @@ delete process.env.TELEGRAM_BOT_TOKEN;
 
 const db = require('../src/db');
 const aeClient = require('../src/aliexpress/client');
-const aes = require('../src/services/aliexpress');
-const ai = require('../src/services/ai');
-const A = require('../src/services/aeSourcing');
+const aes = require('../src/services/suppliers/aliexpress');
+const ai = require('../src/services/ai/ai');
+const A = require('../src/services/suppliers/aeSourcing');
 
 const PRODUCTS = {
   '1005000000000001': { title: 'Fast lamp', days: 6, imgs: 5, keep: true },
@@ -56,7 +56,7 @@ test('AliExpress builder: only fast, AI-approved products with clean photos are 
   assert.equal(st.reasons['no US delivery in 15 days'], undefined, 'no all-markets rule any more');
   // the answers became per-country eligibility: 16 days to the US is outside this import's 15-day setting but
   // within the shop's 3-week limit per country, so the US can still sell it; a stricter US limit hides it there
-  const E = require('../src/services/eligibility');
+  const E = require('../src/services/catalog/eligibility');
   const us = db.listings.find((x) => x.ae_product_id === '1005000000000005');
   assert.equal(E.variantState(us, us.skus[0], 'US').state, 'eligible');
   E.saveConfig({ max_days: { US: 15 } });
@@ -73,7 +73,7 @@ test('AliExpress builder: only fast, AI-approved products with clean photos are 
   assert.strictEqual(l.status, 'active');
   assert.strictEqual(l.sourcing.orders, 1001);
   assert.deepEqual(Object.keys(l.sourcing.delivery_by_country), ['GB', 'US', 'DE', 'FR', 'ES', 'IT', 'PL', 'MT', 'CA', 'AU', 'NZ']);
-  const catalog = require('../src/services/catalog');
+  const catalog = require('../src/services/catalog/catalog');
   assert.equal(catalog.delivery(l.id, 'US').known, true);
   assert.equal(catalog.delivery(l.id, 'NL').known, false);
   assert.deepStrictEqual(l.images, ['https://img.example/1005000000000001/4.jpg', 'https://img.example/1005000000000001/2.jpg'], 'main photo first, only the clean ones, no duplicates, nothing the AI did not see');
@@ -206,8 +206,8 @@ test('free local intake keeps importing during AI cooldown and never publishes d
     const draft = db.listings.find((row) => row.ae_product_id === id);
     assert.equal(draft.status, 'pending_review');
     assert.equal(draft.sourcing.ebay_ok, false);
-    assert.equal(require('../src/services/autoreview').needsReview(draft), false, 'local drafts do not consume automatic AI quota');
-    assert.equal(require('../src/services/eligibility').variantState(draft, draft.skus[0], 'GB').state, 'eligible');
+    assert.equal(require('../src/services/catalog/autoreview').needsReview(draft), false, 'local drafts do not consume automatic AI quota');
+    assert.equal(require('../src/services/catalog/eligibility').variantState(draft, draft.skus[0], 'GB').state, 'eligible');
   }
   db.settings.remove('ae_sourcing');
   if (old) db.settings.insert(old);

@@ -37,11 +37,11 @@ read models, roles and permission checks.
 
 | Gap | What shipped | Where |
 |---|---|---|
-| Public tracking by reference | `#/track`: order reference + email, one answer for every mismatch, counted against the per-IP sign-in limit, no address/amount/supplier/internal ids | `src/services/publicTrack.js`, `POST /api/track`, `public/shop.html` |
+| Public tracking by reference | `#/track`: order reference + email, one answer for every mismatch, counted against the per-IP sign-in limit, no address/amount/supplier/internal ids | `src/services/orders/publicTrack.js`, `POST /api/track`, `public/shop.html` |
 | Full cost before payment | Destination, currency, delivery range, subtotal, shipping, EU import duty and a taxes note together in the order summary | `public/shop.html` checkout |
 | Seller queues and payouts | Needs-attention list on the dashboard; four payout stages on Earnings | `public/seller.html` |
-| Admin exceptions | One queue with area/provider/result/assignee filters, assignment and notes, retry only where `procure` can redo the purchase | `src/services/exceptions.js`, `/api/admin/exceptions`, admin "Exceptions" |
-| Warehouse scanning | Duplicate scan never overwrites; readback with next step; grams validated 1–70000; pack steps per order | `src/services/warehouse.js`, `public/warehouse.html` |
+| Admin exceptions | One queue with area/provider/result/assignee filters, assignment and notes, retry only where `procure` can redo the purchase | `src/services/orders/exceptions.js`, `/api/admin/exceptions`, admin "Exceptions" |
+| Warehouse scanning | Duplicate scan never overwrites; readback with next step; grams validated 1–70000; pack steps per order | `src/services/shipping/warehouse.js`, `public/warehouse.html` |
 | Arabic for staff apps | Admin and warehouse offer English/Arabic only (`data-langs`), RTL, translated shell, navigation, overview, exceptions and the whole warehouse | `public/assets/i18n-staff.js`, `KinanLang.add` |
 
 Still open: Arabic for the deeper admin sections (catalog tools, integrations, reports), the editorial shop home (hero and serif headline), and self-hosted Inter / Noto Sans Arabic files.

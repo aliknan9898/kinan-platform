@@ -8,8 +8,8 @@ const os = require('os'); const fs = require('fs'); const path = require('path')
 process.env.DATA_DIR = fs.mkdtempSync(path.join(os.tmpdir(), 'wh-merge-'));
 const db = require('../src/db');
 const { config } = require('../src/config');
-const n = require('../src/services/nss').warehouseAddress();
-const W = require('../src/services/customerWarehouses');
+const n = require('../src/services/shipping/nss').warehouseAddress();
+const W = require('../src/services/shipping/customerWarehouses');
 const same = { name: n.name, detail_address: ` ${n.detail}`, district: n.district, city: n.city, state: n.state, zip: n.zip, mobile: n.mobile };
 const reset = (w, enabled = {}) => {
   Object.assign(config.warehouse, w); const id = 'set_customer_warehouses';

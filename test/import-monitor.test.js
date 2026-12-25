@@ -14,7 +14,7 @@ test.after(() => fs.rmSync(dir, { recursive: true, force: true }));
 
 test('sourcing status counts products without cloning their catalogue records', (t) => {
   const db = require('../src/db');
-  const sourcing = require('../src/services/sourcing');
+  const sourcing = require('../src/services/suppliers/sourcing');
   db.listings.insert({ status: 'active', sourcing: { dept: 'home' } });
   t.mock.method(db.listings, 'all', () => { throw new Error('Deep copy of the listing collection'); });
   assert.equal(sourcing.status().total, 1);

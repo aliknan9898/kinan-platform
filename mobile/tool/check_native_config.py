@@ -17,7 +17,7 @@ import xml.etree.ElementTree as ET
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 A = '{http://schemas.android.com/apk/res/android}'
 T = '{http://schemas.android.com/tools}'
-LINK_PATHS = ['/p/', '/s/', '/orders/', '/x/', '/deals', '/shop']  # backend src/services/appLinks.js LINK_PATHS (AASA form /p/* …)
+LINK_PATHS = ['/p/', '/s/', '/orders/', '/x/', '/deals', '/shop']  # backend src/services/system/appLinks.js LINK_PATHS (AASA form /p/* …)
 errors = []
 
 

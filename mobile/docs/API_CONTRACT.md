@@ -1,6 +1,6 @@
 # Backend contract for the app (kinan-platform) — gaps to close
 
-Checked against `src/server.js` / `src/auth.js` / `src/services/account.js` on `main` (Phases 1–2). Each change on the backend needs owner approval.
+Checked against `src/server.js` / `src/auth.js` / `src/services/accounts/account.js` on `main` (Phases 1–2). Each change on the backend needs owner approval.
 
 | Topic | Backend today | App today | Needed |
 |---|---|---|---|

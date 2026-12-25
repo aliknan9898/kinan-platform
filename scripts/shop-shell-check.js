@@ -15,7 +15,7 @@ const { server } = require('../src/server');
 const shots = process.argv[2];
 const db = require('../src/db');
 const auth = require('../src/auth');
-const seller = require('../src/services/buyforme').systemSeller();
+const seller = require('../src/services/orders/buyforme').systemSeller();
 const listing = db.listings.insert({ seller_id: seller.id, status: 'active', source: 'aliexpress', fulfillment: 'direct', ae_product_id: '7', title: 'Shell check cap', currency: 'usd',
   ae_from: 'CN', last_synced_at: Date.now(), sourcing: { gb_fee: 2, eu_fee: 2, from: 'CN' }, images: ['/assets/icon-192.png'],
   skus: [{ mp_sku_id: 'S1', props: 'Standard', price: 1, cost_sale: 6, stock: 50 }] });
@@ -28,7 +28,7 @@ const overlap = (a, b) => a && b && a.x < b.x + b.width && b.x < a.x + a.width &
   await new Promise((r) => server.listen(0, '127.0.0.1', r));
   const base = `http://127.0.0.1:${server.address().port}`;
   const browser = await chromium.launch();
-  const v = require('../src/services/catalog').buyerListing(listing.id, 'DE');
+  const v = require('../src/services/catalog/catalog').buyerListing(listing.id, 'DE');
   const cart = JSON.stringify([{ listing_id: v.id, mp_sku_id: v.skus[0].mp_sku_id, qty: 1, title: v.title, shop_id: v.shop && v.shop.id, direct: true, props: '', price: v.skus[0].price, currency: v.currency, image: v.images[0] || null }]);
   const problems = [];
   const fail = (m) => problems.push(m);

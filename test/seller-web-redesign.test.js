@@ -7,8 +7,8 @@ const os = require('os'); const fs = require('fs'); const path = require('path')
 process.env.DATA_DIR = fs.mkdtempSync(path.join(os.tmpdir(), 'sweb-'));
 for (const k of ['STRIPE_SECRET_KEY', 'DATABASE_URL']) delete process.env[k];
 const db = require('../src/db');
-const orders = require('../src/services/orders');
-const ops = require('../src/services/ops');
+const orders = require('../src/services/orders/orders');
+const ops = require('../src/services/admin/ops');
 const read = (f) => fs.readFileSync(path.join(__dirname, '..', f), 'utf8');
 
 test('the seller order view carries only the marketplace stage events', () => {

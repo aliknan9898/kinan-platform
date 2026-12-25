@@ -8,10 +8,10 @@ const ON = { SFC_WMS_URL: 'https://sfc.invalid/svc', SFC_WMS_CUSTOMER_ID: 'Y0000
 Object.assign(process.env, ON, { ADMIN_EMAIL: 'boss@x.com', ADMIN_PASSWORD: 'adminpass1', CNY_PER_SALE_UNIT: '8' });
 const db = require('../src/db');
 const auth = require('../src/auth');
-const F = require('../src/services/sfcFulfil');
+const F = require('../src/services/shipping/sfcFulfil');
 const { server } = require('../src/server');
 
-const seller = require('../src/services/buyforme').systemSeller();
+const seller = require('../src/services/orders/buyforme').systemSeller();
 const realFetch = global.fetch;
 let calls = []; let answer = {}; let base;
 const ok = (x = '') => `<ask>Success</ask>${x}`;

@@ -32,7 +32,7 @@ test('seller downloads an account statement PDF', async () => {
   assert.strictEqual(r.status, 200); assert.strictEqual(r.headers.get('content-type'), 'application/pdf');
   assert.match(r.headers.get('content-disposition'), /Kinan-statement-Atlas-\d{4}-\d{2}-01_\d{4}-\d{2}-\d{2}\.pdf/);
   const buf = Buffer.from(await r.arrayBuffer()); assert.strictEqual(buf.slice(0, 5).toString(), '%PDF-');
-  const ops = require('../src/services/ops');
+  const ops = require('../src/services/admin/ops');
   assert.throws(() => ops.statementPeriod('2026-12-01', '2026-11-01'), /start date/);
   assert.strictEqual((await fetch(`${base}/api/seller/statement.pdf?from=2026-12-01&to=2026-11-01`, { headers: { Authorization: `Bearer ${sel}` } })).status, 400);
   await api('POST', '/api/auth/register', { role: 'buyer', email: 'b@x.com', password: 'buyerpass1', name: 'B' });

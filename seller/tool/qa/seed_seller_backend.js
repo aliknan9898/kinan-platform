@@ -49,7 +49,7 @@ products.forEach(([id, title, status, source, skus], i) => db.listings.insert({
 }));
 
 // The Kinan catalogue: active CJ products of the Kinan store, with a supplier cost (never shown to sellers).
-require(path.join(root, 'src/services/buyforme.js')).systemSeller();
+require(path.join(root, 'src/services/orders/buyforme.js')).systemSeller();
 [['lst_k1', 'Wireless earbuds with charging case', 'voltcorner', 14.2], ['lst_k2', 'Yoga mat 6 mm, non-slip', 'peakmotion', 9.8],
   ['lst_k3', 'Silk sleep mask', 'glowtheory', 3.4], ['lst_k4', 'USB-C fast charger 65 W', 'voltcorner', 8.9]].forEach(([id, title, shop, cost], i) => db.listings.insert({
   id, seller_id: 'sel_kinan', status: 'active', source: 'cj', category: 'other', title, description: `${title}. Demo catalogue product.`,

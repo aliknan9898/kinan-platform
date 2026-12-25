@@ -5,19 +5,19 @@
 const jobMemory = require('../jobMemory');
 const { config } = require('../config');
 const db = require('../db');
-const mobileHome = require('../services/mobileHome');
-const appControl = require('../services/appControl');
-const admin = require('../services/admin');
+const mobileHome = require('../services/storefront/mobileHome');
+const appControl = require('../services/admin/appControl');
+const admin = require('../services/admin/admin');
 const mailer = require('../mailer');
-const ops = require('../services/ops');
+const ops = require('../services/admin/ops');
 const { httpError } = require('../auth');
-const adminMail = require('../services/adminMail');
+const adminMail = require('../services/admin/adminMail');
 const { r, STAFF, OPERATOR, ADMIN, requireOwner } = require('../http/router');
 const { readJson } = require('../http/respond');
 const { throttleLight } = require('../http/request');
 
 r('GET', '/api/admin/overview', STAFF, async () => admin.overview());
-r('GET', '/api/admin/live', STAFF, async () => require('../services/presence').counts());
+r('GET', '/api/admin/live', STAFF, async () => require('../services/storefront/presence').counts());
 const assignedMailboxes = (user) => {
   if (user.owner) return adminMail.addresses;
   if (user.role !== 'operator') throw httpError(403, 'Business email access has not been granted');
@@ -82,23 +82,23 @@ r('DELETE', '/api/admin/verify-files/:name', ADMIN, async ({ params }) => {
   const files = { ...cur.files }; delete files[params.name]; db.settings.update('verify_files', { files }); return { ok: true };
 });
 r('GET', '/api/admin/backup', ADMIN, async ({ res }) => { const f = ops.backupFile(); res.writeHead(200, { 'Content-Type': 'application/gzip', 'Content-Disposition': `attachment; filename="${f.name}"`, 'Content-Length': f.body.length, 'Cache-Control': 'no-store' }); res.end(f.body); });
-r('GET', '/api/admin/backup/offsite', ADMIN, async () => ({ ...require('../services/backup').status(), check: await require('../services/backup').checkBucket() }));
-r('POST', '/api/admin/backup/offsite', ADMIN, async () => require('../services/backup').run({ reason: 'manual' })); // e.g. right before a migration
+r('GET', '/api/admin/backup/offsite', ADMIN, async () => ({ ...require('../services/system/backup').status(), check: await require('../services/system/backup').checkBucket() }));
+r('POST', '/api/admin/backup/offsite', ADMIN, async () => require('../services/system/backup').run({ reason: 'manual' })); // e.g. right before a migration
 r('POST', '/api/admin/backup/email', ADMIN, async () => { const k = `backup:${new Date().toISOString().slice(0, 10)}`; for (const m of db.mail.all((x) => x.key === k)) db.mail.remove(m.id); return { ...(await ops.dailyBackup()), to: ops.backupRecipient() }; });
-r('GET', '/api/admin/telegram', ADMIN, async () => require('../services/telegram').status());
-r('POST', '/api/admin/telegram/check', ADMIN, async () => { await require('../services/telegram').poll(); return require('../services/telegram').status(); });
-r('POST', '/api/admin/telegram/test', ADMIN, async () => require('../services/telegram').test());
-r('POST', '/api/admin/telegram/report', ADMIN, async () => require('../services/telegram').sendReport());
+r('GET', '/api/admin/telegram', ADMIN, async () => require('../services/system/telegram').status());
+r('POST', '/api/admin/telegram/check', ADMIN, async () => { await require('../services/system/telegram').poll(); return require('../services/system/telegram').status(); });
+r('POST', '/api/admin/telegram/test', ADMIN, async () => require('../services/system/telegram').test());
+r('POST', '/api/admin/telegram/report', ADMIN, async () => require('../services/system/telegram').sendReport());
 // Admin operations centre: notification feed (bell + Notifications view) and the task queue
-r('GET', '/api/admin/notifications', ADMIN, async ({ url }) => require('../services/adminNotifications').list({ tab: url.searchParams.get('tab') || 'all', limit: url.searchParams.get('limit'), before: url.searchParams.get('before') }));
-r('GET', '/api/admin/notifications/summary', ADMIN, async () => require('../services/adminNotifications').summary());
-r('POST', '/api/admin/notifications/read-all', ADMIN, async ({ req }) => require('../services/adminNotifications').markAllRead(await readJson(req)));
-r('POST', '/api/admin/notifications/:id/read', ADMIN, async ({ params }) => require('../services/adminNotifications').markRead(params.id));
-r('GET', '/api/admin/tasks', ADMIN, async ({ url }) => require('../services/adminTasks').list({ status: url.searchParams.get('status') || '', priority: url.searchParams.get('priority') || '', source: url.searchParams.get('source') || '' }));
-r('POST', '/api/admin/tasks', ADMIN, async ({ req, user }) => require('../services/adminTasks').create(await readJson(req), user));
-r('PATCH', '/api/admin/tasks/:id', ADMIN, async ({ req, user, params }) => require('../services/adminTasks').update(params.id, await readJson(req), user));
-r('DELETE', '/api/admin/tasks/:id', ADMIN, async ({ params }) => require('../services/adminTasks').remove(params.id));
-r('POST', '/api/admin/telegram/unlink', ADMIN, async () => require('../services/telegram').unlink());
+r('GET', '/api/admin/notifications', ADMIN, async ({ url }) => require('../services/admin/adminNotifications').list({ tab: url.searchParams.get('tab') || 'all', limit: url.searchParams.get('limit'), before: url.searchParams.get('before') }));
+r('GET', '/api/admin/notifications/summary', ADMIN, async () => require('../services/admin/adminNotifications').summary());
+r('POST', '/api/admin/notifications/read-all', ADMIN, async ({ req }) => require('../services/admin/adminNotifications').markAllRead(await readJson(req)));
+r('POST', '/api/admin/notifications/:id/read', ADMIN, async ({ params }) => require('../services/admin/adminNotifications').markRead(params.id));
+r('GET', '/api/admin/tasks', ADMIN, async ({ url }) => require('../services/admin/adminTasks').list({ status: url.searchParams.get('status') || '', priority: url.searchParams.get('priority') || '', source: url.searchParams.get('source') || '' }));
+r('POST', '/api/admin/tasks', ADMIN, async ({ req, user }) => require('../services/admin/adminTasks').create(await readJson(req), user));
+r('PATCH', '/api/admin/tasks/:id', ADMIN, async ({ req, user, params }) => require('../services/admin/adminTasks').update(params.id, await readJson(req), user));
+r('DELETE', '/api/admin/tasks/:id', ADMIN, async ({ params }) => require('../services/admin/adminTasks').remove(params.id));
+r('POST', '/api/admin/telegram/unlink', ADMIN, async () => require('../services/system/telegram').unlink());
 r('GET', '/api/admin/system/health', ADMIN, async ({ user }) => {
   requireOwner(user);
   const control = appControl.status();

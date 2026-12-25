@@ -9,7 +9,7 @@ delete process.env.DATABASE_URL; delete process.env.MALTAPOST_API_KEY; delete pr
 const db = require('../src/db');
 const auth = require('../src/auth');
 const { server } = require('../src/server');
-const malta = require('../src/services/maltapost');
+const malta = require('../src/services/shipping/maltapost');
 
 const realFetch = global.fetch;
 const calls = [];

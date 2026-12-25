@@ -18,6 +18,7 @@ pasted into chat.** "Public" values may sit in `config/*.json`; "secret" values 
 | 11 | **Stripe publishable key** (`pk_live_…`) | Stripe Dashboard → Developers → API keys | Render env `STRIPE_PUBLISHABLE_KEY` (already used by the website). The app reads it from `GET /api/config/public`, so it is **not** in `config/*.json` and a key rotation needs no app release. Never the secret key. | public |
 | 12 | **Google Pay production access** | Google Pay & Wallet Console → Google Pay API → integrate with Android app → submit screenshots of the payment sheet | — (Stripe is the gateway; until approved, Google Pay works with test keys only) | — |
 | 13 | **Return evidence bucket** (private, no public URL; lifecycle rule for retention, e.g. delete after 400 days: owner + accountant decision) | Cloudflare R2 | Render env `RMA_R2_BUCKET`; keys `RMA_R2_ACCESS_KEY_ID` / `RMA_R2_SECRET_ACCESS_KEY` (object read/write on that bucket only), or the existing `R2_ACCOUNT_ID` | **secret** keys |
+| 14 | **App Store Connect API key** (Team Key, role Admin: cloud signing needs it), and the app entry `shop.kinan.app` (New App, SKU `kinan-shop`) | App Store Connect → Users and Access → Integrations; Apps → New App | GitHub → Settings → Environments → `release` (required reviewer = owner) → secrets `ASC_KEY_ID`, `ASC_ISSUER_ID`, `ASC_PRIVATE_KEY` (the whole `.p8` text) | **secret** |
 
 ## Decisions and switches (production changes, each needs the owner's approval)
 - `DELIVERY_DAYS_UNIT=business` and the UK / EU day ranges in Admin → Shipping, if "7–12 business days" is the promise
@@ -32,3 +33,8 @@ pasted into chat.** "Public" values may sit in `config/*.json`; "secret" values 
 `flutter analyze` · `flutter test` · format · native config · store compliance (no wallet / credits / digital-goods
 wording, Apple Pay / Google Pay wiring) · prod `.aab` release build with R8 + merged-manifest permission check ·
 iOS Release archive without signing.
+
+## Signed iPhone build for TestFlight (manual, owner's approval each time)
+Needs #1, #3, #5 and #14. Actions → mobile-ci → Run workflow → `signed_ios` + `apple_team_id`. The job signs with Apple's
+cloud certificate, checks the signed capabilities (`tool/check_signed_entitlements.py`), then uploads. The build is
+marked for internal testers only: Apple does not accept it for external testing or the App Store. Push also needs #4 and #6.

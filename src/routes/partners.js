@@ -26,7 +26,7 @@ r('POST', '/api/admin/partners/applications/:id/reject', ADMIN, async ({ req, us
 // Offer a KINAN product to partner stores (live catalogue): { eligible: true | false }
 r('POST', '/api/admin/partners/products/:id/publication', ADMIN, async ({ req, params }) => {
   const id = String(params.id).match(/lst_[A-Za-z0-9]+/)?.[0]; const l = id && db.listings.get(id);
-  if (!l || l.seller_id !== require('../services/buyforme').systemSeller().id || !['cj', 'aliexpress'].includes(l.source)) throw httpError(404, 'Only KINAN’s own AliExpress or CJ products can be offered to partners');
+  if (!l || l.seller_id !== require('../services/orders/buyforme').systemSeller().id || !['cj', 'aliexpress'].includes(l.source)) throw httpError(404, 'Only KINAN’s own AliExpress or CJ products can be offered to partners');
   const eligible = (await readJson(req)).eligible !== false;
   db.listings.update(l.id, { partner_publication: eligible ? 'eligible' : 'review_required' });
   require('../partner/catalog').sync('live', { force: true });
@@ -79,20 +79,20 @@ const erpCall = async (fn) => {
   }
 };
 const RMA_DESK = ['admin', 'support'];
-r('GET', '/api/admin/consolidation', ADMIN, async ({ url }) => erpCall(() => require('../services/adminErpService').listConsolidation({ limit: url.searchParams.get('limit') })));
-r('POST', '/api/admin/consolidation/:id/release', ADMIN, async ({ params, user }) => erpCall(() => require('../services/adminErpService').forceRelease(params.id, { adminId: user.id })));
-r('POST', '/api/admin/consolidation/:id/split', ADMIN, async ({ params, user }) => erpCall(() => require('../services/adminErpService').splitMissing(params.id, { adminId: user.id })));
-r('GET', '/api/admin/ledger', FIN, async () => erpCall(() => require('../services/adminErpService').ledgerSummary()));
-r('POST', '/api/admin/ledger/approvals/:id', ADMIN, async ({ req, params, user }) => { const b = await readJson(req); return erpCall(() => require('../services/adminErpService').decideApproval(params.id, { approve: b.approve === true, adminId: user.id })); });
-r('GET', '/api/admin/rma', RMA_DESK, async ({ url }) => erpCall(() => require('../services/rmaService').listRmas({ status: url.searchParams.get('status') || null, limit: url.searchParams.get('limit') })));
-r('POST', '/api/admin/rma/:id/decide', ADMIN, async ({ req, params, user }) => { const b = await readJson(req); return erpCall(() => require('../services/rmaService').decideRma(params.id, String(b.action || ''), { adminId: user.id, note: b.note })); });
-r('POST', '/api/admin/rma/:id/inspect', WH, async ({ req, params, user }) => { const b = await readJson(req); return erpCall(() => require('../services/rmaService').recordHubInspection(params.id, { condition: b.condition, refundGbp: b.refund_gbp, note: b.note, adminId: user.id, refund: user.role === 'admin' })); });
+r('GET', '/api/admin/consolidation', ADMIN, async ({ url }) => erpCall(() => require('../services/admin/adminErpService').listConsolidation({ limit: url.searchParams.get('limit') })));
+r('POST', '/api/admin/consolidation/:id/release', ADMIN, async ({ params, user }) => erpCall(() => require('../services/admin/adminErpService').forceRelease(params.id, { adminId: user.id })));
+r('POST', '/api/admin/consolidation/:id/split', ADMIN, async ({ params, user }) => erpCall(() => require('../services/admin/adminErpService').splitMissing(params.id, { adminId: user.id })));
+r('GET', '/api/admin/ledger', FIN, async () => erpCall(() => require('../services/admin/adminErpService').ledgerSummary()));
+r('POST', '/api/admin/ledger/approvals/:id', ADMIN, async ({ req, params, user }) => { const b = await readJson(req); return erpCall(() => require('../services/admin/adminErpService').decideApproval(params.id, { approve: b.approve === true, adminId: user.id })); });
+r('GET', '/api/admin/rma', RMA_DESK, async ({ url }) => erpCall(() => require('../services/orders/rmaService').listRmas({ status: url.searchParams.get('status') || null, limit: url.searchParams.get('limit') })));
+r('POST', '/api/admin/rma/:id/decide', ADMIN, async ({ req, params, user }) => { const b = await readJson(req); return erpCall(() => require('../services/orders/rmaService').decideRma(params.id, String(b.action || ''), { adminId: user.id, note: b.note })); });
+r('POST', '/api/admin/rma/:id/inspect', WH, async ({ req, params, user }) => { const b = await readJson(req); return erpCall(() => require('../services/orders/rmaService').recordHubInspection(params.id, { condition: b.condition, refundGbp: b.refund_gbp, note: b.note, adminId: user.id, refund: user.role === 'admin' })); });
 // Customers: their own returns only
 r('POST', '/api/rma', BUYER, async ({ req, user }) => {
-  const b = await readJson(req); const rma = require('../services/rmaService');
+  const b = await readJson(req); const rma = require('../services/orders/rmaService');
   return erpCall(async () => rma.customerView(await rma.openRma({ orderId: String(b.order_id || ''), customerId: user.id, type: b.type, lines: Array.isArray(b.lines) ? b.lines.map(String) : undefined, evidenceUrls: b.evidence_urls, note: b.note })));
 });
-r('GET', '/api/rma', BUYER, async ({ user }) => erpCall(async () => (await require('../services/rmaService').listRmas({ customerId: user.id })).map(require('../services/rmaService').customerView)));
-r('POST', '/api/rma/:id/choose', BUYER, async ({ req, params, user }) => { const b = await readJson(req); const rma = require('../services/rmaService'); return erpCall(async () => rma.customerView(await rma.chooseOffer(params.id, String(b.option || ''), { customerId: user.id }))); });
+r('GET', '/api/rma', BUYER, async ({ user }) => erpCall(async () => (await require('../services/orders/rmaService').listRmas({ customerId: user.id })).map(require('../services/orders/rmaService').customerView)));
+r('POST', '/api/rma/:id/choose', BUYER, async ({ req, params, user }) => { const b = await readJson(req); const rma = require('../services/orders/rmaService'); return erpCall(async () => rma.customerView(await rma.chooseOffer(params.id, String(b.option || ''), { customerId: user.id }))); });
 r('POST', '/api/admin/partners/orders/:id/settle', ADMIN, async ({ req, user, params }) => { const b = await readJson(req); const o = await require('../partner/orders').settle(params.id, { mode: b.mode || 'settled', actor: user.email || user.id }); return { id: o.id, payment_state: o.payment_state }; });
 r('POST', '/api/admin/partners/sandbox/simulate', ADMIN, async ({ req }) => { const b = await readJson(req); return b.reset ? require('../partner/catalog').resetSandbox() : require('../partner/catalog').simulate(b.product, b); });

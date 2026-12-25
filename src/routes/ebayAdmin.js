@@ -1,6 +1,6 @@
 'use strict';
 
-const sync = require('../services/ebaySyncBatch');
+const sync = require('../services/ebay/ebaySyncBatch');
 
 function register(route, roles, { readJson, send }) {
   const base = '/api/admin/ebay';

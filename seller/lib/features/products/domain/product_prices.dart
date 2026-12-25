@@ -87,7 +87,7 @@ class ProductPrices {
   }
 
   /// B5 preview of what one sale of [o] at [price] leaves the seller, the way the server books it
-  /// (`src/services/orders.js`): where the cost is known, Kinan's commission is [commissionPct] of the profit
+  /// (`src/services/orders/orders.js`): where the cost is known, Kinan's commission is [commissionPct] of the profit
   /// (price − cost, never below zero), and the net is profit − commission. Null when the cost is unknown — the
   /// server then takes its usual share of the sale price instead, which this preview does not guess.
   ({Money commission, Money net, int netPermille})? netFor(PriceOption o, Money price, num commissionPct) {

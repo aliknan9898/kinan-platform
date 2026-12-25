@@ -4,7 +4,7 @@
 /* Live visitors on Kinan Shop / Seller Center. */
 const test = require('node:test');
 const assert = require('node:assert');
-const P = require('../src/services/presence');
+const P = require('../src/services/storefront/presence');
 
 test('live counts: heartbeats count for 75 s, closing the tab leaves at once, bad input ignored', () => {
   P.reset(); const t = Date.parse('2026-11-15T10:00:00Z');

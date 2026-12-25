@@ -17,6 +17,19 @@ on:
         description: 'Build an installable test APK (debug-signed, kept 7 days; not for stores)'
         type: boolean
         default: false
+      signed_ios:
+        description: 'Build a SIGNED iPhone app and send it to TestFlight, internal testers only (needs the "release" environment secrets; owner approval)'
+        type: boolean
+        default: false
+      apple_team_id:
+        description: 'Apple Team ID, 10 characters (only with signed_ios; not a secret)'
+        type: string
+        default: ''
+      ios_runner:
+        description: 'Mac for the iPhone builds (Intel: when GitHub has no arm64 Mac free)'
+        type: choice
+        options: [macos-15, macos-26-intel]
+        default: macos-15
 permissions:
   contents: read
 concurrency:
@@ -52,7 +65,7 @@ jobs:
   # Pull requests: the prod App Bundle builds with R8, and its merged manifest asks for no policy-sensitive permission.
   # KINAN_VERIFY_BUILD=1 allows the build without the upload key; that bundle is debug-signed and is NOT kept.
   android-bundle:
-    if: github.event_name == 'pull_request' || (github.event_name == 'workflow_dispatch' && !inputs.test_apk)
+    if: github.event_name == 'pull_request' || (github.event_name == 'workflow_dispatch' && !inputs.test_apk && !inputs.signed_ios)
     needs: analyze-test
     runs-on: ubuntu-latest
     timeout-minutes: 45
@@ -79,9 +92,9 @@ jobs:
   # Pull requests: the iOS app compiles in Release and archives (xcarchive) without signing.
   # Signing, the App ID capabilities and per-flavor schemes are checked on a Mac by the owner (docs/READINESS_CHECKLIST.md).
   ios-archive:
-    if: github.event_name == 'pull_request' || (github.event_name == 'workflow_dispatch' && !inputs.test_apk)
+    if: github.event_name == 'pull_request' || (github.event_name == 'workflow_dispatch' && !inputs.test_apk && !inputs.signed_ios)
     needs: analyze-test
-    runs-on: macos-15
+    runs-on: ${{ inputs.ios_runner || 'macos-15' }}
     timeout-minutes: 60
     defaults:
       run:
@@ -146,6 +159,86 @@ jobs:
           name: kinan-shop-prod-aab
           path: mobile/build/app/outputs/bundle/prodRelease/app-prod-release.aab
           retention-days: 7
+
+  # Manual only (Run workflow → signed_ios + apple_team_id): a signed iPhone app sent to TestFlight for INTERNAL testers.
+  # testFlightInternalTestingOnly: Apple refuses this build for external testing and for the App Store.
+  # The "release" environment must require the owner's approval. The App Store Connect key reaches only the last steps,
+  # after every dependency has been built, and is deleted at the end. Apple keeps the distribution certificate
+  # (cloud signing), so no certificate or private key of ours exists. The .ipa is not kept: this repository's
+  # artifacts can be downloaded by others.
+  ios-testflight:
+    if: github.event_name == 'workflow_dispatch' && inputs.signed_ios
+    needs: analyze-test
+    runs-on: ${{ inputs.ios_runner || 'macos-15' }}
+    timeout-minutes: 75
+    environment: release
+    defaults:
+      run:
+        working-directory: mobile
+    env:
+      TEAM_ID: ${{ inputs.apple_team_id }}
+      ARCHIVE: build/ios/archive/Runner.xcarchive
+    steps:
+      - name: Check the Team ID
+        working-directory: .
+        run: '[[ "$TEAM_ID" =~ ^[A-Z0-9]{10}$ ]] || { echo "apple_team_id must be the 10-character Apple Team ID"; exit 1; }'
+      - name: Check that the release secrets are set
+        working-directory: .
+        env:
+          HAS_KEY: ${{ secrets.ASC_KEY_ID != '' && secrets.ASC_ISSUER_ID != '' && secrets.ASC_PRIVATE_KEY != '' }}
+        run: '[ "$HAS_KEY" = true ] || { echo "release secrets are not set: ASC_KEY_ID, ASC_ISSUER_ID, ASC_PRIVATE_KEY"; exit 1; }'
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: ${{ env.FLUTTER_VERSION }}
+          channel: stable
+          cache: true
+      - uses: maxim-lobanov/setup-xcode@v1
+        with:
+          xcode-version: latest-stable
+      - run: flutter pub get
+      # App Store Connect refuses a build number twice: run number, then attempt.
+      - run: flutter build ipa --release --no-codesign --build-number="$((GITHUB_RUN_NUMBER * 10 + GITHUB_RUN_ATTEMPT))" --dart-define-from-file=config/prod.json
+      # The export step takes the capabilities from the archived app's signature, and this archive has none: sign it
+      # ad hoc (no identity) with Runner.entitlements. Signing in the archive step instead would need a registered iPhone.
+      - name: Put the entitlements into the archive
+        run: |
+          app="$ARCHIVE/Products/Applications/Runner.app"
+          for f in "$app"/Frameworks/*; do [ -e "$f" ] && codesign --force --sign - "$f"; done
+          codesign --force --sign - --entitlements ios/Runner/Runner.entitlements "$app"
+      - name: Sign with Apple, check, send to TestFlight
+        env:
+          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+          ASC_PRIVATE_KEY: ${{ secrets.ASC_PRIVATE_KEY }}
+        run: |
+          umask 077
+          printf '%s\n' "$ASC_PRIVATE_KEY" > "$RUNNER_TEMP/asc.p8"
+          options() {
+            plutil -create xml1 "$1"
+            plutil -insert method -string app-store-connect "$1"
+            plutil -insert destination -string "$2" "$1"
+            plutil -insert teamID -string "$TEAM_ID" "$1"
+            plutil -insert signingStyle -string automatic "$1"
+            plutil -insert testFlightInternalTestingOnly -bool true "$1"
+            plutil -insert manageAppVersionAndBuildNumber -bool false "$1"
+          }
+          export_archive() {
+            xcodebuild -exportArchive -archivePath "$ARCHIVE" -exportOptionsPlist "$1" -exportPath "$2" -allowProvisioningUpdates \
+              -authenticationKeyPath "$RUNNER_TEMP/asc.p8" -authenticationKeyID "$ASC_KEY_ID" -authenticationKeyIssuerID "$ASC_ISSUER_ID"
+          }
+          options "$RUNNER_TEMP/export.plist" export
+          options "$RUNNER_TEMP/upload.plist" upload
+          # 1. Sign a copy and read what it was really signed with. Nothing is sent if a capability is missing.
+          export_archive "$RUNNER_TEMP/export.plist" "$RUNNER_TEMP/ipa"
+          unzip -q "$RUNNER_TEMP"/ipa/*.ipa -d "$RUNNER_TEMP/signed"
+          codesign --verify --deep --strict "$RUNNER_TEMP/signed/Payload/Runner.app"
+          codesign -d --xml --entitlements "$RUNNER_TEMP/signed.plist" "$RUNNER_TEMP/signed/Payload/Runner.app"
+          python3 -I tool/check_signed_entitlements.py "$RUNNER_TEMP/signed.plist" "$TEAM_ID"
+          # 2. The same archive, signed the same way, goes to TestFlight.
+          export_archive "$RUNNER_TEMP/upload.plist" "$RUNNER_TEMP/upload"
+      - run: rm -rf "$RUNNER_TEMP/asc.p8" "$RUNNER_TEMP/ipa" "$RUNNER_TEMP/signed"
+        if: always()
 
   # Manual only (Run workflow → test_apk): a release APK for the owner to install on a phone for testing.
   # Signed with the CI debug key (no upload key, KINAN_VERIFY_BUILD=1): Google Play would refuse it and it is

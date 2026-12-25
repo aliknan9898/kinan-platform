@@ -7,7 +7,7 @@ const db = require('../db');
 const auth = require('../auth');
 const google = require('../googleAuth');
 const phoneAuth = require('../phoneAuth');
-const growth = require('../services/growth');
+const growth = require('../services/storefront/growth');
 const { httpError } = auth;
 const { readJson, setSession, sendPdf } = require('../http/respond');
 const { clientIp, throttle, recordFailure, reqLang, appLang, throttleLight, resetUrl } = require('../http/request');
@@ -25,7 +25,7 @@ r('POST', '/api/auth/register', null, async ({ req }) => {
   if (signups.size > 5000) for (const [k, v] of signups) if (!v.some((t) => now - t < 3600e3)) signups.delete(k);
   if (out?.role === 'seller' || out?.user?.role === 'seller') {
     require('../push').telegram(`🏪 New seller signed up — approve them in the admin dashboard\n${config.publicBaseUrl}/admin`);
-    try { require('../services/adminNotifications').notify({ type: 'task', priority: 'warning', title: 'New seller to approve', message: 'A seller signed up and is waiting for approval.', action_url: '/admin#section/sellers', key: 'sellers:new' }); } catch { /* optional */ }
+    try { require('../services/admin/adminNotifications').notify({ type: 'task', priority: 'warning', title: 'New seller to approve', message: 'A seller signed up and is waiting for approval.', action_url: '/admin#section/sellers', key: 'sellers:new' }); } catch { /* optional */ }
   }
   return out;
 });
@@ -82,22 +82,22 @@ r('POST', '/api/auth/logout', null, async ({ req, res }) => {
   res.setHeader('Set-Cookie', `${auth.sellerContext(req) ? 'ssid' : 'sid'}=; HttpOnly; SameSite=Strict; Path=/; Max-Age=0`);
   return { ok: true };
 });
-// One account for the shop and the Seller Center: what the person signed in to the other app needs, and entering (services/identity.js)
-r('GET', '/api/auth/app-access', null, async ({ req, url }) => { throttleLight(req); const app = String(url.searchParams.get('app') || ''); return require('../services/identity').accessView(auth.otherAppUser(req, app), app); });
+// One account for the shop and the Seller Center: what the person signed in to the other app needs, and entering (services/accounts/identity.js)
+r('GET', '/api/auth/app-access', null, async ({ req, url }) => { throttleLight(req); const app = String(url.searchParams.get('app') || ''); return require('../services/accounts/identity').accessView(auth.otherAppUser(req, app), app); });
 r('POST', '/api/auth/app-access', null, async ({ req, res }) => {
   throttle(clientIp(req)); const b = await readJson(req); const app = String(b.app || '');
   let out;
-  try { out = require('../services/identity').openApp(auth.otherAppUser(req, app), app, b, { ip: clientIp(req), canCreate: require('../services/appControl').status().signups !== false }); } catch (e) { if (e.code === 'link_password') recordFailure(clientIp(req)); throw e; }
+  try { out = require('../services/accounts/identity').openApp(auth.otherAppUser(req, app), app, b, { ip: clientIp(req), canCreate: require('../services/admin/appControl').status().signups !== false }); } catch (e) { if (e.code === 'link_password') recordFailure(clientIp(req)); throw e; }
   setSession(res, out.token, app === 'seller' ? 'seller' : 'buyer');
-  if (out.created && app === 'seller') { try { require('../services/adminNotifications').notify({ type: 'task', priority: 'warning', title: 'New seller to approve', message: 'A seller signed up and is waiting for approval.', action_url: '/admin#section/sellers', key: 'sellers:new' }); } catch { /* optional */ } }
+  if (out.created && app === 'seller') { try { require('../services/admin/adminNotifications').notify({ type: 'task', priority: 'warning', title: 'New seller to approve', message: 'A seller signed up and is waiting for approval.', action_url: '/admin#section/sellers', key: 'sellers:new' }); } catch { /* optional */ } }
   return out;
 });
 // The person's Kinan ID, the warehouse addresses that carry it, and the stamped welcome letter
-const myId = async ({ user }) => { const u = require('../services/identity').ensure(user); return { kinan_id: u?.kinan_id || null, warehouses: u?.kinan_id ? await require('../services/customerWarehouses').addressesFor(u.kinan_id) : [] }; };
+const myId = async ({ user }) => { const u = require('../services/accounts/identity').ensure(user); return { kinan_id: u?.kinan_id || null, warehouses: u?.kinan_id ? await require('../services/shipping/customerWarehouses').addressesFor(u.kinan_id) : [] }; };
 r('GET', '/api/buyer/kinan-id', BUYER, myId);
 r('GET', '/api/seller/kinan-id', SELLER, myId);
-r('GET', '/api/buyer/welcome-letter', BUYER, async ({ user, res }) => { const u = require('../services/identity').ensure(user); if (!u?.kinan_id) throw httpError(404, 'Not found'); sendPdf(res, require('../services/welcomeDocs').customerLetter(u)); });
-r('GET', '/api/seller/welcome-letter', SELLER, async ({ seller, res }) => sendPdf(res, require('../services/welcomeDocs').sellerLetter(seller)));
+r('GET', '/api/buyer/welcome-letter', BUYER, async ({ user, res }) => { const u = require('../services/accounts/identity').ensure(user); if (!u?.kinan_id) throw httpError(404, 'Not found'); sendPdf(res, require('../services/system/welcomeDocs').customerLetter(u)); });
+r('GET', '/api/seller/welcome-letter', SELLER, async ({ seller, res }) => sendPdf(res, require('../services/system/welcomeDocs').sellerLetter(seller)));
 // Forgot / reset password. Always answers OK so nobody can probe which emails have accounts.
 r('POST', '/api/auth/forgot', null, async ({ req }) => {
   throttle(clientIp(req)); recordFailure(clientIp(req)); // every request counts towards the limit
@@ -117,8 +117,8 @@ r('POST', '/api/auth/reset', null, async ({ req, res }) => {
   return out;
 });
 // Own profile photo, shown in the Admin header
-r('GET', '/api/me/photo', [...STAFF, 'operator', 'ly_staff'], async ({ user }) => require('../services/account').photoOf(user));
-r('POST', '/api/me/photo', [...STAFF, 'operator', 'ly_staff'], async ({ req, user }) => require('../services/account').savePhoto(user, await readJson(req)));
+r('GET', '/api/me/photo', [...STAFF, 'operator', 'ly_staff'], async ({ user }) => require('../services/accounts/account').photoOf(user));
+r('POST', '/api/me/photo', [...STAFF, 'operator', 'ly_staff'], async ({ req, user }) => require('../services/accounts/account').savePhoto(user, await readJson(req)));
 r('GET', '/api/me', auth.ROLES, async ({ req, user }) => {
   // Invited by a friend (?ref= link, kept in a cookie): link the new customer to them once
   const full = user.role === 'buyer' ? db.users.get(user.id) : null;
@@ -135,4 +135,4 @@ r('POST', '/api/push/unsubscribe', auth.ROLES, async ({ req, user }) => require(
 r('POST', '/api/push/devices', auth.ROLES, async ({ req, user }) => require('../push').registerDevice(user, await readJson(req)));
 r('DELETE', '/api/push/devices', auth.ROLES, async ({ req, user }) => require('../push').removeDevice(user, (await readJson(req)).token));
 // Live visitors (Kinan Shop / Seller Center heartbeats)
-r('POST', '/api/presence', null, async ({ req }) => ({ ok: require('../services/presence').ping(await readJson(req).catch(() => ({}))) }));
+r('POST', '/api/presence', null, async ({ req }) => ({ ok: require('../services/storefront/presence').ping(await readJson(req).catch(() => ({}))) }));

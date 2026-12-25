@@ -1,6 +1,6 @@
 'use strict';
 
-const { createClient, environment, LOCATION_KEY, MARKETS, stageError } = require('../src/services/ebayPublisher');
+const { createClient, environment, LOCATION_KEY, MARKETS, stageError } = require('../src/services/ebay/ebayPublisher');
 
 function plan(env = process.env) {
   const marketplace = env.EBAY_MARKETPLACE || 'EBAY_GB';

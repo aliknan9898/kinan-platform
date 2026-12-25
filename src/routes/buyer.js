@@ -4,16 +4,16 @@
 /** Customers: checkout, orders, cards, wallet, gift cards, wishlist, reviews, addresses, points, and buy-for-me requests. */
 const db = require('../db');
 const auth = require('../auth');
-const orders = require('../services/orders');
-const warehouse = require('../services/warehouse');
-const shopSvc = require('../services/shop');
-const moneySvc = require('../services/money');
-const shipping = require('../services/shipping');
+const orders = require('../services/orders/orders');
+const warehouse = require('../services/shipping/warehouse');
+const shopSvc = require('../services/storefront/shop');
+const moneySvc = require('../services/money/money');
+const shipping = require('../services/shipping/shipping');
 const stripe = require('../payments/stripe');
-const growth = require('../services/growth');
-const messages = require('../services/messages');
+const growth = require('../services/storefront/growth');
+const messages = require('../services/accounts/messages');
 const { httpError } = auth;
-const libya = require('../services/libya');
+const libya = require('../services/libya/libya');
 const { r, BUYER } = require('../http/router');
 const { readJson, sendImage } = require('../http/respond');
 const { throttleLight, clientIp, throttle, recordFailure } = require('../http/request');
@@ -91,7 +91,7 @@ r('GET', '/api/buyer/orders/:id', BUYER, async ({ user, params }) => {
   // By its id, or by the order number of the emails (/orders/<number>): only among the buyer's own orders
   let o = db.orders.get(params.id) || (/^[\w-]{8}$/.test(params.id) && db.orders.find((x) => x.buyer_id === user.id && x.id.slice(-8).toUpperCase() === params.id.toUpperCase()));
   if (!o || o.buyer_id !== user.id) throw httpError(404, 'Not found');
-  o = await require('../services/tracking').freshen(o.id); // the latest steps of the parcel when the customer opens it
+  o = await require('../services/shipping/tracking').freshen(o.id); // the latest steps of the parcel when the customer opens it
   return { ...orders.buyerView(o), returns: db.returns.all((r) => r.order_id === o.id).map(moneySvc.buyerReturnView), return_days: moneySvc.RETURN_DAYS };
 });
 r('POST', '/api/buyer/orders/:id/cancel', BUYER, async ({ user, params }) => {
@@ -116,10 +116,10 @@ r('POST', '/api/buyer/orders/:id/card-payment', BUYER, async ({ user, params }) 
 r('POST', '/api/buyer/orders/:id/confirm-card', BUYER, async ({ user, params }) => orders.buyerView(await orders.confirmCard(params.id, user)));
 r('POST', '/api/buyer/orders/:id/apply-wallet', BUYER, async ({ user, params }) => orders.buyerView(await orders.applyWallet(params.id, user)));
 r('POST', '/api/buyer/orders/:id/remove-wallet', BUYER, async ({ user, params }) => orders.buyerView(orders.removeWallet(params.id, user)));
-r('GET', '/api/buyer/giftcards', BUYER, async ({ user }) => require('../services/giftcards').mine(user));
-r('POST', '/api/buyer/giftcards', BUYER, async ({ req, user }) => require('../services/giftcards').create(user, await readJson(req)));
-r('POST', '/api/buyer/giftcards/redeem', BUYER, async ({ req, user }) => require('../services/giftcards').redeem(user, (await readJson(req)).code));
-r('POST', '/api/buyer/giftcards/:id/confirm', BUYER, async ({ user, params }) => require('../services/giftcards').confirm(user, params.id));
+r('GET', '/api/buyer/giftcards', BUYER, async ({ user }) => require('../services/money/giftcards').mine(user));
+r('POST', '/api/buyer/giftcards', BUYER, async ({ req, user }) => require('../services/money/giftcards').create(user, await readJson(req)));
+r('POST', '/api/buyer/giftcards/redeem', BUYER, async ({ req, user }) => require('../services/money/giftcards').redeem(user, (await readJson(req)).code));
+r('POST', '/api/buyer/giftcards/:id/confirm', BUYER, async ({ user, params }) => require('../services/money/giftcards').confirm(user, params.id));
 r('POST', '/api/buyer/orders/:id/pay-wallet', BUYER, async ({ user, params }) => orders.buyerView(await orders.payWithWallet(params.id, user)));
 r('POST', '/api/buyer/orders/:id/pay-shipping-due', BUYER, async ({ user, params }) => {
   const o = db.orders.get(params.id); if (!o || o.buyer_id !== user.id) throw httpError(404, 'Not found');
@@ -136,9 +136,9 @@ r('GET', '/api/buyer/referral', BUYER, async ({ user }) => growth.referralInfo(d
 r('GET', '/api/buyer/wishlist', BUYER, async ({ user }) => growth.wishlist(user));
 r('POST', '/api/buyer/wishlist/:id', BUYER, async ({ user, params }) => growth.save(user, params.id));
 // Following shops (the "+" on a reel's shop picture)
-r('GET', '/api/buyer/follows', BUYER, async ({ user }) => require('../services/follows').following(user));
-r('POST', '/api/buyer/follows/:id', BUYER, async ({ user, params }) => require('../services/follows').follow(user, params.id));
-r('DELETE', '/api/buyer/follows/:id', BUYER, async ({ user, params }) => require('../services/follows').unfollow(user, params.id));
+r('GET', '/api/buyer/follows', BUYER, async ({ user }) => require('../services/accounts/follows').following(user));
+r('POST', '/api/buyer/follows/:id', BUYER, async ({ user, params }) => require('../services/accounts/follows').follow(user, params.id));
+r('DELETE', '/api/buyer/follows/:id', BUYER, async ({ user, params }) => require('../services/accounts/follows').unfollow(user, params.id));
 r('DELETE', '/api/buyer/wishlist/:id', BUYER, async ({ user, params }) => growth.unsave(user, params.id));
 r('GET', '/api/buyer/wishlist/:id', BUYER, async ({ user, params }) => ({ saved: growth.isSaved(user, params.id) }));
 r('POST', '/api/buyer/orders/:id/reviews', BUYER, async ({ req, user, params }) => { const r = growth.addReview(db.users.get(user.id), params.id, await readJson(req)); return { ...growth.publicReview(r), points: r.points || 0 }; });
@@ -160,28 +160,28 @@ r('PUT', '/api/buyer/addresses', BUYER, async ({ req, user }) => {
   db.users.update(user.id, { addresses: list, address_selected: selected });
   return { addresses: list, selected };
 });
-r('GET', '/api/buyer/points', BUYER, async ({ user }) => require('../services/points').info(user.id));
-r('POST', '/api/buyer/points/redeem', BUYER, async ({ req, user }) => { throttleLight(req); return require('../services/points').redeem(user.id, (await readJson(req)).points); });
+r('GET', '/api/buyer/points', BUYER, async ({ user }) => require('../services/money/points').info(user.id));
+r('POST', '/api/buyer/points/redeem', BUYER, async ({ req, user }) => { throttleLight(req); return require('../services/money/points').redeem(user.id, (await readJson(req)).points); });
 r('GET', '/api/buyer/wallet', BUYER, async ({ user }) => shopSvc.walletOf(user.id));
-r('POST', '/api/buyforme/parse', null, async ({ req }) => { throttleLight(req); const b = await readJson(req); return require('../services/buyforme').parse(b.text || b.link); });
-r('POST', '/api/buyforme/estimate', null, async ({ req }) => { throttleLight(req); return require('../services/buyforme').estimate(await readJson(req)); });
-r('POST', '/api/buyer/requests/:id/accept', BUYER, async ({ user, params }) => require('../services/buyforme').accept(user, params.id));
+r('POST', '/api/buyforme/parse', null, async ({ req }) => { throttleLight(req); const b = await readJson(req); return require('../services/orders/buyforme').parse(b.text || b.link); });
+r('POST', '/api/buyforme/estimate', null, async ({ req }) => { throttleLight(req); return require('../services/orders/buyforme').estimate(await readJson(req)); });
+r('POST', '/api/buyer/requests/:id/accept', BUYER, async ({ user, params }) => require('../services/orders/buyforme').accept(user, params.id));
 r('GET', '/api/buyer/requests', BUYER, async ({ user }) => db.requests.all((x) => x.buyer_id === user.id).sort((a, b) => b.created_at - a.created_at).map(shopSvc.buyerRequestView));
 r('POST', '/api/buyer/requests', BUYER, async ({ req, user }) => shopSvc.buyerRequestView(shopSvc.createRequest(user, await readJson(req))));
 
 // Account self-service (Kinan Shop site and apps)
-r('PATCH', '/api/buyer/profile', BUYER, async ({ req, user }) => require('../services/account').updateProfile(user, await readJson(req)));
+r('PATCH', '/api/buyer/profile', BUYER, async ({ req, user }) => require('../services/accounts/account').updateProfile(user, await readJson(req)));
 r('POST', '/api/buyer/password', BUYER, async ({ req, user }) => {
   throttle(clientIp(req));
-  try { return require('../services/account').changePassword(user, await readJson(req), auth.tokenFromRequest(req)); } catch (e) { if (e.status === 401) recordFailure(clientIp(req)); throw e; }
+  try { return require('../services/accounts/account').changePassword(user, await readJson(req), auth.tokenFromRequest(req)); } catch (e) { if (e.status === 401) recordFailure(clientIp(req)); throw e; }
 });
-r('GET', '/api/buyer/account/delete', BUYER, async ({ user }) => { const out = require('../services/account').deletionCheck(user); return libya.openOrdersOf(user.id) ? { ...out, can_delete: false, open_libya_orders: true } : out; });
+r('GET', '/api/buyer/account/delete', BUYER, async ({ user }) => { const out = require('../services/accounts/account').deletionCheck(user); return libya.openOrdersOf(user.id) ? { ...out, can_delete: false, open_libya_orders: true } : out; });
 r('POST', '/api/buyer/account/delete', BUYER, async ({ req, res, user }) => {
   throttle(clientIp(req));
   if (libya.openOrdersOf(user.id)) throw Object.assign(httpError(409, 'You have a Libya order on the way. You can delete the account once it is delivered or cancelled.'), { code: 'open_orders' });
-  let out; try { out = await require('../services/account').deleteAccount(user, await readJson(req), auth.tokenFromRequest(req)); } catch (e) { if (e.status === 401) recordFailure(clientIp(req)); throw e; }
+  let out; try { out = await require('../services/accounts/account').deleteAccount(user, await readJson(req), auth.tokenFromRequest(req)); } catch (e) { if (e.status === 401) recordFailure(clientIp(req)); throw e; }
   res.setHeader('Set-Cookie', 'sid=; HttpOnly; SameSite=Strict; Path=/; Max-Age=0');
   return out;
 });
 // The cart saved on the server (PUT /api/buyer/cart), to restore it on another phone; check it with /api/catalog/lines before showing prices
-r('GET', '/api/buyer/cart', BUYER, async ({ user }) => { const c = db.carts.get(`crt_${user.id}`); return { items: require('../services/publicIds').itemsOut(c?.items || []), changed_at: c?.changed_at || null }; });
+r('GET', '/api/buyer/cart', BUYER, async ({ user }) => { const c = db.carts.get(`crt_${user.id}`); return { items: require('../services/catalog/publicIds').itemsOut(c?.items || []), changed_at: c?.changed_at || null }; });

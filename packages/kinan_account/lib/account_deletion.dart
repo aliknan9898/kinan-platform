@@ -22,7 +22,7 @@ class IdentityConfirmed extends Notifier<int> {
   void confirmed() => state++;
 }
 
-/// What stands between the customer and deletion (`GET buyer/account/delete`, src/services/account.js).
+/// What stands between the customer and deletion (`GET buyer/account/delete`, src/services/accounts/account.js).
 class DeletionCheck {
   const DeletionCheck({
     required this.openOrders,

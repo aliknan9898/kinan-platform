@@ -16,9 +16,9 @@ const { after } = require('node:test');
 after(() => fs.rmSync(dir, { recursive: true, force: true }));
 
 const db = require('../src/db');
-const admin = require('../src/services/admin');
-const exceptions = require('../src/services/exceptions');
-const platforms = require('../src/services/platforms');
+const admin = require('../src/services/admin/admin');
+const exceptions = require('../src/services/orders/exceptions');
+const platforms = require('../src/services/catalog/platforms');
 
 test('overview, exception counts and product catalogue read without copying listing payloads', (t) => {
   db.listings.insert({ id: 'active-product', status: 'active', source: 'manual', title: 'Active product',

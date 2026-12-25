@@ -4,8 +4,8 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 process.env.DATA_DIR = require('node:fs').mkdtempSync(require('node:path').join(require('node:os').tmpdir(), 'sfc-products-'));
 delete process.env.DATABASE_URL;
-const P = require('../src/services/carriers/sfcProducts');
-const sfc = require('../src/services/carriers/sfcWarehouse');
+const P = require('../src/services/shipping/carriers/sfcProducts');
+const sfc = require('../src/services/shipping/carriers/sfcWarehouse');
 
 const env = { SFC_WMS_URL: 'https://sfc.invalid/svc', SFC_WMS_CUSTOMER_ID: 'Y0000', SFC_WMS_APP_TOKEN: 't', SFC_WMS_APP_KEY: 'k', SFC_WMS_WAREHOUSE_ID: '4', SFC_WMS_WRITES: 'true', SFC_RATE_SERVICE: 'STEXPTHPH' };
 const listing = { id: 'lst_1', title: 'Ceramic mug', category: 'home', images: ['https://example.com/a.jpg'], skus: [{ mp_sku_id: 'a', props: 'Blue', price: 12, weight_kg: 0.3, length_cm: 10, width_cm: 9, height_cm: 8 }] };

@@ -1,7 +1,7 @@
 'use strict';
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const { inventory, probe } = require('../src/services/carriers/sfcCheck');
+const { inventory, probe } = require('../src/services/shipping/carriers/sfcCheck');
 const env = { SFC_APP_KEY: 'example', SFC_API_TOKEN: 'private-test', SFC_CUSTOMER_CODE: 'abc',
   SFC_RATE_SERVICE: 'TEST', SFC_RATES_ENABLED: 'true', SFC_HANDLING_CNY: '0,0,0' };
 const response = data => ({ ok: true, json: async () => data });
@@ -31,7 +31,7 @@ test('read-only diagnostics use fixed parcels and redact errors and prices', asy
 test('seller measurements are validated, persisted and counted only for warehouse variants', () => {
   process.env.DATA_DIR = require('node:fs').mkdtempSync(require('node:path').join(require('node:os').tmpdir(), 'sfc-check-'));
   delete process.env.DATABASE_URL;
-  const catalog = require('../src/services/catalog');
+  const catalog = require('../src/services/catalog/catalog');
   const seller = { id: 'demo', status: 'active' };
   const b = { title: 'Sample', images: ['https://example.com/image.jpg'], variants: [{ price: 20 }],
     length_cm: '20', height_cm: '5', width_cm: '10', weight_kg: '0.5' };

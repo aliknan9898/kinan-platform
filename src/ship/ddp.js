@@ -6,7 +6,7 @@
  * fees, so the receiver pays nothing on delivery. This module estimates those charges and decides whether an offer can be
  * sold as DDP at all.
  *
- * Duty and tax come from the destination's profile in services/taxes.js (the same table the shop uses for its
+ * Duty and tax come from the destination's profile in services/money/taxes.js (the same table the shop uses for its
  * all-inclusive prices; admins can override any country). Customs value = goods + shipping (CIF); tax is charged on
  * goods + shipping + duty. EU consignments up to €150 pay the flat duty per item line instead of the ad valorem duty.
  * These are ESTIMATES for ordinary consumer goods: the real charge depends on the HS code and the customs officer.
@@ -19,7 +19,7 @@
  *     UK VAT on low-value imports (UK_VAT_NUMBER, goods ≤ £135). Then any carrier, postal ones included, delivers DDP.
  * Anything else is left out: the receiver could be asked to pay on delivery.
  */
-const { profile, toSale, isEU } = require('../services/taxes');
+const { profile, toSale, isEU } = require('../services/money/taxes');
 
 /** EUR per USD at today's rate (taxes.js converts every amount to USD). */
 const eurPerUsd = () => 1 / toSale(1, 'EUR');

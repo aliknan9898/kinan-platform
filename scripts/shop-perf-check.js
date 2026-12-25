@@ -11,7 +11,7 @@ for (const k of ['TAOBAO_APP_KEY', 'STRIPE_SECRET_KEY', 'STRIPE_PUBLISHABLE_KEY'
 const { chromium } = require('playwright');
 const { server } = require('../src/server');
 const db = require('../src/db');
-const seller = require('../src/services/buyforme').systemSeller();
+const seller = require('../src/services/orders/buyforme').systemSeller();
 const ids = [];
 for (let i = 0; i < 24; i++) ids.push(db.listings.insert({ seller_id: seller.id, status: 'active', source: 'aliexpress', fulfillment: 'direct', ae_product_id: String(500 + i), title: `Perf item ${i}`, currency: 'usd', category: 'home',
   ae_from: 'CN', last_synced_at: Date.now(), sourcing: { gb_fee: 2, eu_fee: 2, from: 'CN' }, images: ['/assets/icon-512.png'], skus: [{ mp_sku_id: 'S1', props: 'Standard', price: 1, cost_sale: 5 + i, stock: 50 }] }).id);

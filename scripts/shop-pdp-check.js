@@ -15,7 +15,7 @@ for (const k of ['TAOBAO_APP_KEY', 'STRIPE_SECRET_KEY', 'STRIPE_PUBLISHABLE_KEY'
 const { chromium } = require('playwright');
 const { server } = require('../src/server');
 const db = require('../src/db');
-const seller = require('../src/services/buyforme').systemSeller();
+const seller = require('../src/services/orders/buyforme').systemSeller();
 const mk = (i, skus) => db.listings.insert({ seller_id: seller.id, status: 'active', source: 'aliexpress', fulfillment: 'direct', ae_product_id: String(70 + i), title: `PDP check item ${i}`, currency: 'usd',
   ae_from: 'CN', last_synced_at: Date.now(), sourcing: { gb_fee: 2, eu_fee: 2, from: 'CN' }, images: ['/assets/kinan-delivery-van.jpg', '/assets/about-kinan-journey.webp'], description: 'A test product. '.repeat(40), skus });
 const two = mk(1, [{ mp_sku_id: 'S1', props: 'Color:Red', price: 1, cost_sale: 6, stock: 50 }, { mp_sku_id: 'S2', props: 'Color:Blue', price: 1, cost_sale: 8, stock: 50 }]);

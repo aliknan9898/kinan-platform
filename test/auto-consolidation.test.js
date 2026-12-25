@@ -1,6 +1,6 @@
 // Copyright (c) 2026 Ali Almadhoun Mohammed Kinan. All rights reserved.
 // Proprietary and confidential. See LICENSE.
-/* Dual-mode auto-consolidation (src/services/autoConsolidationService.js) and its worker (src/workers/consolidationWorker.js).
+/* Dual-mode auto-consolidation (src/services/shipping/autoConsolidationService.js) and its worker (src/workers/consolidationWorker.js).
    Part 1 — unit tests. Part 2 — integration on real PostgreSQL (KINAN_TEST_PG=1): two orders from one customer merge
    into one outbound package, end to end (payment → group → parcels → release → pack → allocation + margin → dispatch).
    Packaging sizes and prices are illustrative test data. */
@@ -8,12 +8,12 @@
 const test = require('node:test');
 const assert = require('node:assert');
 const crypto = require('crypto');
-const A = require('../src/services/autoConsolidationService');
+const A = require('../src/services/shipping/autoConsolidationService');
 const W = require('../src/workers/consolidationWorker');
 
 W.setLogger({ warn() {}, log() {}, error() {} });
-require('../src/services/ledgerService').setLogger({ warn() {}, log() {}, error() {} });
-require('../src/services/repackAndVolumetricEngine').setLogger({ warn() {}, log() {}, error() {} });
+require('../src/services/money/ledgerService').setLogger({ warn() {}, log() {}, error() {} });
+require('../src/services/shipping/repackAndVolumetricEngine').setLogger({ warn() {}, log() {}, error() {} });
 
 // ------------------------------------------------------------------ Part 1: unit tests ---------------------------
 
@@ -45,8 +45,8 @@ test('auto-consolidation on PostgreSQL', { skip: process.env.KINAN_TEST_PG !== '
   await admin.query(`CREATE SCHEMA ${schema}`);
   const pool = new Pool({ ...conn, max: 6, options: `-c search_path=${schema}` });
   const erp = require('../src/erp/pg');
-  const L = require('../src/services/ledgerService');
-  const R = require('../src/services/repackAndVolumetricEngine');
+  const L = require('../src/services/money/ledgerService');
+  const R = require('../src/services/shipping/repackAndVolumetricEngine');
   const G = require('../src/erp/consolidation');
   const prev = process.env.ERP_ENABLED; process.env.ERP_ENABLED = '1'; erp.setPool(pool);
   t.after(async () => { if (prev === undefined) delete process.env.ERP_ENABLED; else process.env.ERP_ENABLED = prev; await pool.end(); await admin.query(`DROP SCHEMA IF EXISTS ${schema} CASCADE`).catch(() => {}); await admin.end(); });

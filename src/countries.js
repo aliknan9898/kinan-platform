@@ -49,7 +49,7 @@ const MARKETS = [
 /**
  * Sanctioned and high-risk destinations Kinan never serves (payment-partner acceptable-use policies). They are not in
  * MARKETS, and checkout refuses them even when an older app sends a free-text country name. Libya (LY) is handled by its
- * own closed market (docs/LIBYA.md) and is not listed here.
+ * own closed market (docs/logistics/LIBYA.md) and is not listed here.
  */
 const RESTRICTED = [
   ['AF', 'Afghanistan', 'أفغانستان'], ['BY', 'Belarus', 'بيلاروسيا'], ['BI', 'Burundi', 'بوروندي'],
@@ -105,7 +105,7 @@ const regionOf = (code) => (MARKETS.find(([c]) => c === code) || [])[3] || null;
 /**
  * The country code a supplier expects, mapped at the integration boundary. KINAN uses ISO codes (GB for the UK) everywhere.
  * CJ, AliExpress and Banggood currently accept the ISO codes Kinan sends (the live imports already quote "GB"); add an
- * entry here if a supplier needs another spelling (for example AliExpress "UK"). See docs/DELIVERY_COUNTRY.md.
+ * entry here if a supplier needs another spelling (for example AliExpress "UK"). See docs/logistics/DELIVERY_COUNTRY.md.
  */
 const SUPPLIER_CODES = {};
 const supplierCode = (supplier, code) => (SUPPLIER_CODES[supplier] && SUPPLIER_CODES[supplier][code]) || code;

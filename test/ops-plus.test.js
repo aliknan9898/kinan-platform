@@ -18,7 +18,7 @@ global.fetch = async (url, opts) => { if (/api\.brevo\.com\/v3\/smtp/.test(Strin
 
 const auth = require('../src/auth');
 const db = require('../src/db');
-const ops = require('../src/services/ops');
+const ops = require('../src/services/admin/ops');
 const { server } = require('../src/server');
 let base;
 test.before(async () => { auth.bootstrapAdmin(); await new Promise((r) => server.listen(0, r)); base = `http://127.0.0.1:${server.address().port}`; });

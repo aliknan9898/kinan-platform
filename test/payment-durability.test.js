@@ -11,7 +11,7 @@ for (const k of ['STRIPE_SECRET_KEY', 'CJ_API_KEY', 'GEMINI_API_KEY', 'ANTHROPIC
 
 const auth = require('../src/auth');
 const db = require('../src/db');
-const orders = require('../src/services/orders');
+const orders = require('../src/services/orders/orders');
 const { server } = require('../src/server');
 let base;
 test.before(async () => { auth.bootstrapAdmin(); await new Promise((r) => server.listen(0, r)); base = `http://127.0.0.1:${server.address().port}`; });

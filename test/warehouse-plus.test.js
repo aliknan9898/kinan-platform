@@ -100,7 +100,7 @@ test('packing, storage, combined box and photos', async () => {
   const s = (await ship(o1.id, { with: [o2.id] })).body;
   assert.deepStrictEqual(s.order_ids, [o1.id, o2.id]);
   assert.strictEqual(db.orders.get(o2.id).status, 'shipped');
-  const actual = require('../src/services/shipping').priceFor(1, 'SA').fee;
+  const actual = require('../src/services/shipping/shipping').priceFor(1, 'SA').fee;
   const w = (await api('GET', '/api/buyer/wallet', null, cust)).body;
   assert.strictEqual(w.balance, Math.round((paid - actual) * 100) / 100);
   // delivering one delivers the box
@@ -110,7 +110,7 @@ test('packing, storage, combined box and photos', async () => {
 
 
 test('photo inspection applies only to Taobao and 1688 routes through the warehouse', () => {
-  const available = require('../src/services/catalog').photoInspectionAvailable;
+  const available = require('../src/services/catalog/catalog').photoInspectionAvailable;
   assert.ok(available({ taobao_item_id: '42' }));
   assert.ok(available({ source: '1688', fulfillment: 'warehouse' }));
   assert.ok(available({ source: 'manual', source_link: 'https://item.taobao.com/item.htm?id=42' }));

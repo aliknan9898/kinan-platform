@@ -67,7 +67,7 @@ const login = async (e, p) => (await api('POST', '/api/auth/login', { email: e, 
 async function customer(email) { await api('POST', '/api/auth/register', { role: 'buyer', email, password: 'buyerpass1', name: 'C' }); return login(email, 'buyerpass1'); }
 
 test('customers get a plain error message; staff keep the details', async () => {
-  const points = require('../src/services/points'); const admin = require('../src/services/admin');
+  const points = require('../src/services/money/points'); const admin = require('../src/services/admin/admin');
   const realInfo = points.info; const realOverview = admin.overview;
   points.info = () => { throw new Error('CJ API key rejected for account 4471'); };
   admin.overview = () => { throw new Error('CJ API key rejected for account 4471'); };
@@ -85,7 +85,7 @@ test('customers get a plain error message; staff keep the details', async () => 
 });
 
 test('orders of deleted accounts lose name, phone and street after the retention period (off by default)', async () => {
-  const acc = require('../src/services/account');
+  const acc = require('../src/services/accounts/account');
   const u = db.users.insert({ email: 'gone@x.com', name: 'Gone', role: 'buyer', status: 'deleted' });
   const o = db.orders.insert({ buyer_id: u.id, lines: [], currency: 'usd', subtotal: 10, shipping_fee: 0, total: 10, status: 'delivered', sub_orders: [], timeline: [], shipping_address: { name: 'Gone Person', phone: '+356 7900 0000', country_code: 'MT', country: 'Malta', city: 'Valletta', line1: 'Street 1' } });
   db.orders.update(o.id, { created_at: Date.now() - 400 * 86400e3 });
@@ -95,7 +95,7 @@ test('orders of deleted accounts lose name, phone and street after the retention
   assert.strictEqual(acc.redactDeletedOrders(), 1);
   assert.deepStrictEqual(db.orders.get(o.id).shipping_address, { country_code: 'MT', country: 'Malta', redacted: true });
   assert.strictEqual(acc.redactDeletedOrders(), 0, 'once only');
-  assert.ok(require('../src/services/ops').invoicePdf(db.orders.get(o.id)).body.length > 100, 'the invoice still renders');
+  assert.ok(require('../src/services/admin/ops').invoicePdf(db.orders.get(o.id)).body.length > 100, 'the invoice still renders');
   delete process.env.ORDER_PII_RETENTION_DAYS;
 });
 
@@ -148,7 +148,7 @@ test('Sign in with Apple: nonce checked, private relay email, revoked when the a
 });
 
 test('supplier photos are copied to R2 and customers see the Kinan copy', async () => {
-  const media = require('../src/services/media');
+  const media = require('../src/services/catalog/media');
   const boss = await login('boss@x.com', 'adminpass1');
   const reg = (await api('POST', '/api/auth/register', { role: 'seller', accept_terms: true, email: 'sel@x.com', password: 'sellerpass', shop_name: 'Atlas' })).body;
   await api('PATCH', `/api/admin/sellers/${reg.seller_id}`, { status: 'active', verified_manually: true }, boss);

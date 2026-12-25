@@ -49,4 +49,4 @@ backend send path supports FIDs; until then do not remove the ignores.
   implement or remove them, and keep App Store privacy labels identical.
 - Feature screens replace the deep-link placeholder screens (`LinkTargetScreen`).
 - Group / tracking / RMA notifications: the ERP emitters call `push.toUser(user, msg, {data: {kind: 'group' |
-  'tracking' | 'rma', ...}})` with the keys in `src/services/fcm.js` `DATA_KEYS`.
+  'tracking' | 'rma', ...}})` with the keys in `src/services/system/fcm.js` `DATA_KEYS`.

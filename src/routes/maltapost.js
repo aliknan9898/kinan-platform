@@ -6,7 +6,7 @@ const db = require('../db');
 const { httpError } = require('../auth');
 const { r, ADMIN, WH } = require('../http/router');
 const { readJson } = require('../http/respond');
-const malta = require('../services/maltapost');
+const malta = require('../services/shipping/maltapost');
 
 for (const [base, roles] of [['/api/admin/maltapost', ADMIN], ['/api/warehouse/maltapost', WH]]) {
   r('GET', base, roles, async () => malta.view());

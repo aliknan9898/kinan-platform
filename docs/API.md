@@ -126,13 +126,13 @@ next to its ISO currency (`fee_minor` + `currency`). Errors as everywhere: `{err
 
 ## Kinan Ship (preview)
 
-The API answers 404 to customers (the page `/ship` says "opening soon"). Open to signed-in staff while the preview is on in Admin → Kinan Ship. Details: `docs/KINAN_SHIP.md`.
+The API answers 404 to customers (the page `/ship` says "opening soon"). Open to signed-in staff while the preview is on in Admin → Kinan Ship. Details: `docs/logistics/KINAN_SHIP.md`.
 
 | Method | Path | Who | Notes |
 |---|---|---|---|
 | GET | `/api/ship/config` | staff preview | `{demo, currency, limits, countries[[code, en, ar]]}` |
 | GET | `/api/ship/warehouses` | staff preview | `{warehouses[{name, country, recipient, line1, line2, city, region, postal_code, phone}]}`: every warehouse for an admin, the open ones with the Kinan ID for a customer, none for a visitor. |
-| POST | `/api/ship/quotes` | staff preview, rate limited | `{from{country, city, postal_code?}, to{…}, parcels[{weight_kg, length_cm, width_cm, height_cm}], goods{value (EUR), description, items?}}` (`goods` required on customs routes) → `{demo, currency, chargeable_kg, incoterm: "DDP", door_to_door: true, customs_expected, partial, options[{id, carrier, service, shipping_minor, duties_taxes_minor, price_minor, duties_estimated, incoterm, door_to_door, days_min, days_max, pickup, tracked, cheapest, fastest}]}`. Door-to-door DDP offers only (`docs/KINAN_SHIP.md`). 400 carries `details{field: message}`; 503 when no carrier answered. |
+| POST | `/api/ship/quotes` | staff preview, rate limited | `{from{country, city, postal_code?}, to{…}, parcels[{weight_kg, length_cm, width_cm, height_cm}], goods{value (EUR), description, items?}}` (`goods` required on customs routes) → `{demo, currency, chargeable_kg, incoterm: "DDP", door_to_door: true, customs_expected, partial, options[{id, carrier, service, shipping_minor, duties_taxes_minor, price_minor, duties_estimated, incoterm, door_to_door, days_min, days_max, pickup, tracked, cheapest, fastest}]}`. Door-to-door DDP offers only (`docs/logistics/KINAN_SHIP.md`). 400 carries `details{field: message}`; 503 when no carrier answered. |
 | GET | `/api/admin/ship` | admin | Settings, carrier services with `on`, countries. |
 | POST | `/api/admin/ship` | admin, audited | Any of `{preview, margin_pct (0–100), min_profit_minor (0–10000), ddp_fee_minor (0–10000), disabled[service id]}`; returns the same view (also `carriers[{id, name, connected, missing}]`, `ddp{eu_ioss, uk_vat}`). |
 | POST | `/api/admin/ship/check` | admin | Same body as `/api/ship/quotes`; each option also has `cost_minor`, `profit_minor`, `ddp_fee_minor`, `duty_minor`, `tax_minor`, `fees_minor`; plus `excluded{switched_off, not_door_to_door, not_ddp}` and `prepaid_scheme`. |
@@ -154,7 +154,7 @@ The API answers 404 to customers (the page `/ship` says "opening soon"). Open to
 
 ## Shipping carriers (page `/carriers`)
 
-Global carrier directory (78 express, postal, e-commerce and regional carriers across 7 regions) used by the public page `/carriers` (aliases `/shipping-carriers`). Source: `src/services/carriers/catalog.js`.
+Global carrier directory (78 express, postal, e-commerce and regional carriers across 7 regions) used by the public page `/carriers` (aliases `/shipping-carriers`). Source: `src/services/shipping/carriers/catalog.js`.
 
 | Method | Path | Who | Notes |
 |---|---|---|---|
@@ -167,7 +167,7 @@ Settings: `TRACK17_API_KEY` (live tracking, 3,000+ carriers), `EASYPOST_API_KEY`
 ## Product imports (admin)
 
 `GET /api/admin/imports/live`, `GET /api/admin/imports/stream` (server-sent events) and the `auto` / `slug` options of
-`POST /api/admin/brand-shops`: see `docs/IMPORT_ENGINE.md`.
+`POST /api/admin/brand-shops`: see `docs/suppliers/IMPORT_ENGINE.md`.
 
 ## Partner API (B2B, server-to-server)
 
@@ -192,7 +192,7 @@ are under `/api/admin/partners/connections…` and `/api/admin/partners/stores/:
 
 ## Live prices only
 
-Admin → Shipping has two switches, both off by default (`live_only`, `live_warehouse` in `PUT /api/admin/settings/shipping`; `src/services/livePrices.js`).
+Admin → Shipping has two switches, both off by default (`live_only`, `live_warehouse` in `PUT /api/admin/settings/shipping`; `src/services/suppliers/livePrices.js`).
 
 - `live_only`: supplier cost, stock and shipping must have been confirmed within 10 minutes when an order is placed. Fixed fallbacks are refused.
 - `live_warehouse`: only a carrier's live rate (SFC) from the China warehouse; zone and country prices are refused.

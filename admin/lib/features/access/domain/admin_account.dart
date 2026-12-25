@@ -3,7 +3,7 @@
 
 import 'package:kinan_core/core/session/auth_state.dart';
 
-/// No access / View / Manage for one Admin section (stored grants use the section `id` of src/services/staffAccess.js).
+/// No access / View / Manage for one Admin section (stored grants use the section `id` of src/services/accounts/staffAccess.js).
 enum AccessLevel { none, view, manage }
 
 AccessLevel accessLevelOf(Object? v) => switch (v) {

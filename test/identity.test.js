@@ -18,7 +18,7 @@ global.fetch = async (url, o = {}) => {
 };
 const auth = require('../src/auth');
 const db = require('../src/db');
-const identity = require('../src/services/identity');
+const identity = require('../src/services/accounts/identity');
 const { server } = require('../src/server');
 let base;
 test.before(async () => { auth.bootstrapAdmin(); await new Promise((r) => server.listen(0, r)); base = `http://127.0.0.1:${server.address().port}`; });
@@ -130,7 +130,7 @@ test('warehouse: staff see whose parcel it is by the Kinan ID; a wrong or foreig
 });
 
 test('a letter states an agreement only when it is on record; a deleted account loses its ID', async () => {
-  const docs = require('../src/services/welcomeDocs'); const lina = db.users.find((u) => u.email === 'lina@x.com');
+  const docs = require('../src/services/system/welcomeDocs'); const lina = db.users.find((u) => u.email === 'lina@x.com');
   const { PDF } = require('../src/pdf'); const drawn = []; const real = PDF.prototype.text;
   PDF.prototype.text = function text(s, ...a) { drawn.push(String(s)); return real.call(this, s, ...a); };
   try {
@@ -169,7 +169,7 @@ test('one language and one platform logo per email: the language of the sign-in,
   assert.strictEqual(db.users.get(u.id).lang, 'ar');
   await signIn('fr1@x.com', 'buyerpass1', 'shop');
   assert.strictEqual(db.users.get(u.id).lang, 'ar', 'a sign-in that names no language keeps it');
-  assert.deepStrictEqual(['ar', 'de', null].map((l) => require('../src/services/welcomeDocs').guides('seller', l).map((x) => x.name).join()), ['Kinan-seller-guide-ar.pdf', 'Kinan-seller-guide-en.pdf', 'Kinan-seller-guide-en.pdf']);
+  assert.deepStrictEqual(['ar', 'de', null].map((l) => require('../src/services/system/welcomeDocs').guides('seller', l).map((x) => x.name).join()), ['Kinan-seller-guide-ar.pdf', 'Kinan-seller-guide-en.pdf', 'Kinan-seller-guide-en.pdf']);
 });
 
 test('an approved API partner gets the working guide with the approval email', async () => {

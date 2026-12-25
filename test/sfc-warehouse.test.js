@@ -2,7 +2,7 @@
 // SFC warehouse SOAP API: request shape, safety switches, inspection results and add-on services. No network.
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const sfc = require('../src/services/carriers/sfcWarehouse');
+const sfc = require('../src/services/shipping/carriers/sfcWarehouse');
 const check = require('../scripts/sfc-warehouse-check');
 
 const env = { SFC_WMS_URL: 'https://sfc.invalid/svc', SFC_WMS_CUSTOMER_ID: 'CUST9', SFC_WMS_APP_TOKEN: 'tok&en', SFC_WMS_APP_KEY: 'secret<key', SFC_WMS_WAREHOUSE_ID: '4' };

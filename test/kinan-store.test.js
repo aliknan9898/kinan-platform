@@ -27,7 +27,7 @@ test('Kinan store: run by the owner and store staff, money stays with the owner'
   const store = (await api('GET', '/api/admin/kinan-store', null, owner)).body;
   assert.ok(store.id); assert.strictEqual(store.logo, '/assets/logo-main.png'); assert.deepStrictEqual(store.staff, []);
   assert.strictEqual(db.sellers.get(store.id).official, true);
-  assert.strictEqual(store.id, require('../src/services/buyforme').systemSeller().id, 'the "Kinan" shop on product cards');
+  assert.strictEqual(store.id, require('../src/services/orders/buyforme').systemSeller().id, 'the "Kinan" shop on product cards');
   assert.strictEqual(store.name, 'Kinan'); assert.strictEqual(db.sellers.get('old_official').official, false);
   assert.strictEqual((await api('GET', '/api/seller/me', null, owner)).body.id, store.id, 'the owner runs the same store');
 
@@ -62,7 +62,7 @@ test('Kinan store: run by the owner and store staff, money stays with the owner'
   assert.deepStrictEqual(page.body.sections.map((x) => x.category), ['home', 'beauty']);
   assert.strictEqual((await api('GET', '/api/shops/old_official')).status, 404, 'other system shops stay hidden');
   // a seller with no logo still shows none; the Kinan store shows the KINAN logo on product cards
-  const catalog = require('../src/services/catalog');
+  const catalog = require('../src/services/catalog/catalog');
   assert.strictEqual(catalog.logoUrl({ id: 's', shop_name: 'X' }), null);
   assert.strictEqual(catalog.logoUrl(db.sellers.get(store.id)), '/assets/logo-main.png');
 });

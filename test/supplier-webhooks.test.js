@@ -10,8 +10,8 @@ const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'supplier-inbox-'));
 process.env.DATA_DIR = dir;
 const db = require('../src/db');
 const webhooks = require('../src/webhooks');
-const cj = require('../src/services/cj');
-const nss = require('../src/services/nss');
+const cj = require('../src/services/suppliers/cj');
+const nss = require('../src/services/shipping/nss');
 after(() => fs.rmSync(dir, { recursive: true, force: true }));
 
 test('CJ acknowledgement follows persistence and duplicate IDs survive a cache restart', async (t) => {

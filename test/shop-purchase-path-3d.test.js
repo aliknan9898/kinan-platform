@@ -14,7 +14,7 @@ const checkout = read('route-checkout.js');
 
 test('every department and seller category has its own 3D object', () => {
   const map = vm.runInNewContext(`(${core.match(/const DEPT_OBJECT = (\{[\s\S]*?\n\});/)[1]})`);
-  const sourcing = fs.readFileSync(path.join(__dirname, '..', 'src', 'services', 'sourcing.js'), 'utf8');
+  const sourcing = fs.readFileSync(path.join(__dirname, '..', 'src', 'services', 'suppliers', 'sourcing.js'), 'utf8');
   const ids = [...sourcing.matchAll(/^ {2}'?([\w-]+)'?: \{ en: '[^']+', ar: '[^']+', emoji/gm)].map((m) => m[1]);
   assert.ok(ids.length >= 26);
   for (const id of ids) assert.ok(map[id], id);

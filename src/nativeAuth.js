@@ -113,8 +113,8 @@ function appleAccount(c, { name, lang, terms }) {
   if (!u) {
     // Apple sends the name only the first time, beside the token (not in it)
     const nm = String(name || '').trim().slice(0, 80) || (email && !/privaterelay\.appleid\.com$/i.test(email) ? email.split('@')[0] : 'Kinan customer');
-    u = db.users.insert({ email, name: nm, role: 'buyer', status: 'active', pass: null, apple_sub: c.sub, apple_relay: Boolean(email && /privaterelay\.appleid\.com$/i.test(email)), lang: LANGS.includes(lang) ? lang : null, ...(terms ? { terms: require('./services/identity').consent('apple') } : {}) });
-    if (email) require('./services/identity').joined(u).catch((e) => console.error('[identity]', e.message));
+    u = db.users.insert({ email, name: nm, role: 'buyer', status: 'active', pass: null, apple_sub: c.sub, apple_relay: Boolean(email && /privaterelay\.appleid\.com$/i.test(email)), lang: LANGS.includes(lang) ? lang : null, ...(terms ? { terms: require('./services/accounts/identity').consent('apple') } : {}) });
+    if (email) require('./services/accounts/identity').joined(u).catch((e) => console.error('[identity]', e.message));
   }
   return u;
 }

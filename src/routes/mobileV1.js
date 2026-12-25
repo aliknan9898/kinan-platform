@@ -76,8 +76,8 @@ async function consolidationFor(orderId, customerId) {
 }
 
 const defaults = () => ({
-  storage: require('../services/evidenceStorage'),
-  rma: () => (erpReady() ? optional('../services/rmaService') : null),
+  storage: require('../services/orders/evidenceStorage'),
+  rma: () => (erpReady() ? optional('../services/orders/rmaService') : null),
   consolidationFor,
   now: () => Date.now()
 });
@@ -129,7 +129,7 @@ function register(r, { BUYER, STAFF, WH }, { readJson, httpError, throttleLight,
     const country = String(b.country_code || '').toUpperCase();
     if (!/^[A-Z]{2}$/.test(country)) throw httpError(400, 'Choose a delivery country');
     const q = await shippingQuote({ items: b.items, country_code: country });
-    const fx = require('../services/fx');
+    const fx = require('../services/money/fx');
     const sale = String(config.currency).toUpperCase();
     const asked = String(b.currency || '').toUpperCase();
     let display = fx.CHARGE.includes(asked) ? asked : fx.currencyFor(q.country_code || country);
@@ -157,8 +157,8 @@ function register(r, { BUYER, STAFF, WH }, { readJson, httpError, throttleLight,
 
   r('GET', '/api/v1/orders/:id/tracking', BUYER, async ({ user, params }) => {
     ownOrder(user, params.id);
-    const orders = require('../services/orders');
-    const o = await require('../services/tracking').freshen(params.id);
+    const orders = require('../services/orders/orders');
+    const o = await require('../services/shipping/tracking').freshen(params.id);
     const v = orders.buyerView(o);
     const events = (list) => (Array.isArray(list) ? list : []).map((e) => ({ at: e.at || null, text: String(e.text || e.description || ''), place: e.place || null }));
     const shipments = [];

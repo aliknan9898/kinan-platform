@@ -71,5 +71,5 @@ test('pausing a product is not marked with the red delete sign', () => {
 });
 
 test('departments of the seller catalogue have names, not ids', () => {
-  assert.match(fs.readFileSync(path.join(__dirname, '../src/services/kinanCatalog.js'), 'utf8'), /name: d\.en \|\| id/);
+  assert.match(fs.readFileSync(path.join(__dirname, '../src/services/catalog/kinanCatalog.js'), 'utf8'), /name: d\.en \|\| id/);
 });

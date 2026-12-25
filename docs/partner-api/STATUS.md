@@ -7,12 +7,12 @@ Batch 1 was built on the development branch `fix/chatgpt-security-db-ci-20261118
 
 | Need | Existing code | Used in Batch 1? | Notes |
 |---|---|---|---|
-| Curated KINAN catalogue with costs | `src/services/kinanCatalog.js` (`lineCost`, reviewed CJ/AliExpress listings) | Yes, live projection only (switched off) | The live catalogue needs `partner_publication = 'eligible'` per listing before partners see it. There is no evidence workflow for that yet. |
-| Landed cost and delivery | `src/services/landed.js`, `shipping.js` | No | For Batch 2 quotes. |
+| Curated KINAN catalogue with costs | `src/services/catalog/kinanCatalog.js` (`lineCost`, reviewed CJ/AliExpress listings) | Yes, live projection only (switched off) | The live catalogue needs `partner_publication = 'eligible'` per listing before partners see it. There is no evidence workflow for that yet. |
+| Landed cost and delivery | `src/services/money/landed.js`, `shipping.js` | No | For Batch 2 quotes. |
 | Orders, procurement, warehouse, tracking | `orders.js`, `warehouse.js`, `tracking.js`, `money.js` | No | Batch 2 and 3 link through an explicit partner order record. Buyer checkout is never called for partners. |
 | Audit trail | `src/audit.js` | Yes | Admin partner routes are under `/api/admin/` and are audited automatically. |
-| Kill switches | `src/services/appControl.js` | Yes | The partner API is not held by shop maintenance. It has a per-store pause (503) instead. |
-| eBay mapping pattern | `src/services/ebay.js` | No | Reference for the Shopify and WooCommerce adapters (Batch 4). |
+| Kill switches | `src/services/admin/appControl.js` | Yes | The partner API is not held by shop maintenance. It has a per-store pause (503) instead. |
+| eBay mapping pattern | `src/services/ebay/ebay.js` | No | Reference for the Shopify and WooCommerce adapters (Batch 4). |
 | Persistence | `src/db.js` document store: in-memory, with a transactional write-behind to PostgreSQL per batch | Yes | Fine for catalogue state and keys. **Not** sufficient for orders, idempotency or reservations: see `BATCH2_DESIGN.md`. |
 
 ## Batch 1 — delivered

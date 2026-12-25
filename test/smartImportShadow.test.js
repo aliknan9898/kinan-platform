@@ -8,8 +8,8 @@ const path = require('node:path');
 process.env.DATA_DIR = fs.mkdtempSync(path.join(os.tmpdir(), 'kinan-shadow-'));
 process.env.DATABASE_URL = '';
 const db = require('../src/db');
-const shadow = require('../src/services/smartImportShadow');
-const { SUPPLIERS } = require('../src/services/smartImportPolicy');
+const shadow = require('../src/services/suppliers/smartImportShadow');
+const { SUPPLIERS } = require('../src/services/suppliers/smartImportPolicy');
 const id = 'local-test-run-01';
 
 test.after(() => fs.rmSync(process.env.DATA_DIR, { recursive: true, force: true }));

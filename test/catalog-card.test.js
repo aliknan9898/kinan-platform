@@ -6,7 +6,7 @@ const assert = require('node:assert');
 const os = require('os'); const fs = require('fs'); const path = require('path');
 process.env.DATA_DIR = fs.mkdtempSync(path.join(os.tmpdir(), 'catalog-card-'));
 const db = require('../src/db');
-const catalog = require('../src/services/catalog');
+const catalog = require('../src/services/catalog/catalog');
 
 db.sellers.insert({ id: 's1', status: 'active', shop_name: 'Kinan', user_id: 'u1' });
 for (let i = 0; i < 60; i += 1) {

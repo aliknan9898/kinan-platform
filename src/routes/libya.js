@@ -7,13 +7,13 @@ const db = require('../db');
 const auth = require('../auth');
 const google = require('../googleAuth');
 const { httpError } = auth;
-const libya = require('../services/libya');
-const lyInbound = require('../services/libyaInbound');
+const libya = require('../services/libya/libya');
+const lyInbound = require('../services/libya/libyaInbound');
 const { r, BUYER, LYR, requireOwner, ADMIN } = require('../http/router');
 const { readJson } = require('../http/respond');
 const { throttleLight } = require('../http/request');
 
-// ---------------- Libya market (services/libya.js) ----------------
+// ---------------- Libya market (services/libya/libya.js) ----------------
 // The customers' shop at /ly. While it is closed only Libya staff see it, as a preview without ordering.
 const lyView = (req) => ({ preview: !libya.open() && libya.funcsOf(auth.authenticate(req)).length > 0 });
 r('GET', '/api/ly/info', null, async ({ req }) => ({ ...libya.storefront(lyView(req)), google: google.enabled() }));
@@ -27,7 +27,7 @@ r('POST', '/api/ly/checkout', BUYER, async ({ req, user }) => {
   if (out.created) {
     const sum = `${out.order.totals.total_lyd} LYD · ${out.order.recipient.city}`; // no name, phone or address
     try { require('../push').telegram(`🇱🇾 New Libya order to confirm: ${sum}\n${config.publicBaseUrl}/admin#section/libya/orders`); } catch { /* optional */ }
-    try { require('../services/adminNotifications').notify({ type: 'task', priority: 'warning', title: 'New Libya order to confirm', message: sum, action_url: '/admin#section/libya/orders', key: 'libya:new-order' }); } catch { /* optional */ }
+    try { require('../services/admin/adminNotifications').notify({ type: 'task', priority: 'warning', title: 'New Libya order to confirm', message: sum, action_url: '/admin#section/libya/orders', key: 'libya:new-order' }); } catch { /* optional */ }
   }
   return out.order;
 });

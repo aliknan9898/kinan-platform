@@ -46,7 +46,7 @@ global.fetch = async (input, options = {}) => {
 
 const auth = require('../src/auth');
 const db = require('../src/db');
-const adminMail = require('../src/services/adminMail');
+const adminMail = require('../src/services/admin/adminMail');
 const { server } = require('../src/server');
 let base;
 test.before(async () => { auth.bootstrapAdmin(); await new Promise((r) => server.listen(0, r)); base = `http://127.0.0.1:${server.address().port}`; });
@@ -84,7 +84,7 @@ test('setup: owner, two operators, legacy support and legacy admin, one paid ord
   const buyer = (await api('POST', '/api/auth/login', { email: 'buyer@x.com', password: 'buyerpass1', app: 'shop' })).body.token;
   const l = db.listings.get(p.id);
   const o = (await api('POST', '/api/buyer/checkout', { items: [{ listing_id: l.id, mp_sku_id: l.skus[0].mp_sku_id, qty: 1 }], shipping_address: { name: 'Buyer Person', phone: '+356 7900 0000', country_code: 'MT', city: 'Valletta', line1: 'Secret Street 1' } }, buyer)).body;
-  await require('../src/services/orders').markPaid(o.id, { provider: 'demo' });
+  await require('../src/services/orders/orders').markPaid(o.id, { provider: 'demo' });
   ids.order = o.id;
 });
 

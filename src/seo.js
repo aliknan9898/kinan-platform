@@ -16,10 +16,10 @@ const plain = (s) => String(s || '').replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' 
 
 function liveProducts() {
   const active = new Map(db.sellers.peek((s) => s.status === 'active').map((s) => [s.id, s]));
-  const { hideOriginal } = require('./services/kinanCatalog');
+  const { hideOriginal } = require('./services/catalog/kinanCatalog');
   return db.listings.peek((l) => l.status === 'active' && active.has(l.seller_id) && !hideOriginal(l)).map((l) => ({ l, s: active.get(l.seller_id) }));
 }
-const images = (l) => [...(l.own_images || []).map((u, i) => require('./services/catalog').photoUrl(l, i, u)), ...(l.images || [])];
+const images = (l) => [...(l.own_images || []).map((u, i) => require('./services/catalog/catalog').photoUrl(l, i, u)), ...(l.images || [])];
 
 const PRIVATE = ['/admin', '/warehouse', '/seller', '/api/', '/invoice/'];
 /** Search engines and AI search (ChatGPT, Perplexity, Gemini, Copilot) may read the shop; private areas stay closed. */
@@ -31,8 +31,8 @@ function robots() {
 
 function sitemap(extra = []) {
   const cats = new Set(liveProducts().map(({ l }) => l.category || 'other'));
-  const xmas = require('./services/seasonal').publicInfo().length ? [['/christmas', 'daily', '0.9']] : [];
-  const deps = require('./services/sourcing').publicDepartments().map((d) => [`/shop/${d.id}`, 'daily', '0.8']);
+  const xmas = require('./services/catalog/seasonal').publicInfo().length ? [['/christmas', 'daily', '0.9']] : [];
+  const deps = require('./services/suppliers/sourcing').publicDepartments().map((d) => [`/shop/${d.id}`, 'daily', '0.8']);
   const urls = [['/', 'weekly', '1.0'], ['/about/en/', 'weekly', '0.8'], ['/shop', 'daily', '0.9'], ...xmas, ...deps, ...[...cats].map((c) => [`/c/${c}`, 'daily', '0.7']), ['/about/seller/', 'monthly', '0.5'], ['/about/en/seller/', 'monthly', '0.5'], ['/about/ship/', 'monthly', '0.4'], ['/about/en/ship/', 'monthly', '0.4'], ['/partners', 'monthly', '0.5'], ['/download', 'monthly', '0.4'], ['/download/seller', 'monthly', '0.3'], ['/terms', 'yearly', '0.2'], ['/privacy', 'yearly', '0.2'], ['/legal', 'yearly', '0.2']]
     .map(([u, f, p]) => ({ loc: abs(u), changefreq: f, priority: p }));
   for (const u of extra) urls.push({ loc: abs(u), changefreq: 'daily', priority: '0.6' });
@@ -51,7 +51,7 @@ function merchantFeed() {
     if (!imgs.length) continue;
     const price = Math.min(...l.skus.map((k) => k.price));
     const stock = l.skus.some((k) => k.stock > 0);
-    const r = require('./services/growth').ratingFor(l.id);
+    const r = require('./services/storefront/growth').ratingFor(l.id);
     items.push(`<item><g:id>${xml(l.id)}</g:id><title>${xml(l.title.slice(0, 150))}</title><description>${xml(plain(l.description || l.title).slice(0, 4900))}</description>
 <link>${xml(abs(`/p/${l.id}`))}</link><g:image_link>${xml(imgs[0])}</g:image_link>${imgs.slice(1, 10).map((u) => `<g:additional_image_link>${xml(u)}</g:additional_image_link>`).join('')}
 <g:price>${price.toFixed(2)} ${cur}</g:price><g:availability>${stock ? 'in_stock' : 'out_of_stock'}</g:availability><g:condition>new</g:condition>${catName(l) ? `<g:product_type>${xml(catName(l))}</g:product_type>` : ''}<g:brand>${xml(s.shop_name)}</g:brand><g:identifier_exists>no</g:identifier_exists>${l.weight_kg ? `<g:shipping_weight>${l.weight_kg} kg</g:shipping_weight>` : ''}${r.reviews ? `<g:product_review_average>${r.rating}</g:product_review_average><g:product_review_count>${r.reviews}</g:product_review_count>` : ''}</item>`);
@@ -59,7 +59,7 @@ function merchantFeed() {
   return `<?xml version="1.0" encoding="UTF-8"?>\n<rss version="2.0" xmlns:g="http://base.google.com/ns/1.0"><channel><title>Kinan Shop</title><link>${xml(config.publicBaseUrl)}</link><description>Products delivered to your door</description>\n${items.join('\n')}\n</channel></rss>\n`;
 }
 
-const catName = (l) => (require('./services/shipping').CATEGORIES.find(([id]) => id === (l.category || 'other')) || [])[1] || '';
+const catName = (l) => (require('./services/shipping/shipping').CATEGORIES.find(([id]) => id === (l.category || 'other')) || [])[1] || '';
 
 /** OpenAI (ChatGPT shopping) product feed, JSON Lines — https://developers.openai.com/commerce/product-feeds/spec */
 function openaiFeed() {
@@ -67,7 +67,7 @@ function openaiFeed() {
   for (const { l, s } of liveProducts()) {
     const imgs = images(l).map(abs).filter((u) => /^https:\/\//.test(u));
     if (!imgs.length) continue;
-    const r = require('./services/growth').ratingFor(l.id);
+    const r = require('./services/storefront/growth').ratingFor(l.id);
     const many = l.skus.length > 1;
     for (const k of l.skus) {
       out.push(JSON.stringify({
@@ -89,12 +89,12 @@ function llmsTxt() {
   const list = liveProducts();
   const cats = new Map(); for (const { l } of list) cats.set(l.category || 'other', (cats.get(l.category || 'other') || 0) + 1);
   const money = (v) => `${Number(v).toFixed(2)} ${config.currency.toUpperCase()}`;
-  const x = require('./services/seasonal').publicInfo()[0];
+  const x = require('./services/catalog/seasonal').publicInfo()[0];
   return [
     '# Kinan Shop', '',
     '> Kinan (kinan.shop) is an online marketplace that delivers to Europe, the UK and worldwide with tracking. Independent sellers and Kinan\'s own shop sell home and kitchen items, fashion, electronics, beauty, toys and seasonal gifts. Prices are in USD and shown in the visitor\'s currency (EUR, GBP…); shipping is calculated for the address at checkout. Arabic and English.', '',
     '## Shop', `- [Home](${abs('/')}): all products`, ...(x ? [`- [Christmas Shop](${abs('/christmas')}): ${x.count} Christmas decorations, lights, jumpers and gifts shipped from European warehouses; code XMAS10 = 10% off`] : []),
-    ...[...cats].map(([c, n]) => `- [${(require('./services/shipping').CATEGORIES.find(([id]) => id === c) || [c, c])[1]}](${abs(`/c/${c}`)}): ${n} products`), '',
+    ...[...cats].map(([c, n]) => `- [${(require('./services/shipping/shipping').CATEGORIES.find(([id]) => id === c) || [c, c])[1]}](${abs(`/c/${c}`)}): ${n} products`), '',
     '## Feeds', `- [Product feed (JSON Lines)](${abs('/feeds/openai.jsonl')})`, `- [Google Merchant feed](${abs('/feeds/google.xml')})`, `- [Sitemap](${abs('/sitemap.xml')})`, '',
     '## Products', ...list.slice(0, 300).map(({ l }) => `- [${plain(l.title)}](${abs(`/p/${l.id}`)}): from ${money(Math.min(...l.skus.map((k) => k.price)))}`), '',
     '## Help', `- [Terms and returns](${abs('/terms')})`, `- [Privacy](${abs('/privacy')})`, '- Contact: support@kinan.shop', ''
@@ -134,7 +134,7 @@ function ssrListBuild({ title, intro, collection, category, seller_id, limit = 1
   const list = live.filter(({ l }) => (!collection || (l.collections || []).includes(collection)) && (!category || (l.category || 'other') === category) && (!seller_id || l.seller_id === seller_id)).slice(0, limit).map(({ l }) => l);
   const cats = [...new Set(live.map(({ l }) => l.category || 'other'))];
   return `<h1>${h(title)}</h1>${intro ? `<p>${h(intro)}</p>` : ''}${cardsHtml(list)}
-<nav aria-label="Categories">${cats.map((c) => `<a href="/c/${h(c)}">${h((require('./services/shipping').CATEGORIES.find(([id]) => id === c) || [c, c])[1])}</a>`).join(' · ')}${require('./services/seasonal').publicInfo().length ? ' · <a href="/christmas">Christmas Shop</a>' : ''}</nav>`;
+<nav aria-label="Categories">${cats.map((c) => `<a href="/c/${h(c)}">${h((require('./services/shipping/shipping').CATEGORIES.find(([id]) => id === c) || [c, c])[1])}</a>`).join(' · ')}${require('./services/catalog/seasonal').publicInfo().length ? ' · <a href="/christmas">Christmas Shop</a>' : ''}</nav>`;
 }
 /** The company behind Kinan for search engines: legal name, company number, registered office. */
 function orgLegal() {
@@ -174,7 +174,7 @@ async function indexNowTick() {
   for (const { l } of liveProducts()) { live.add(l.id); const f = fp(l); if (sent[l.id] !== f) { urls.push(abs(`/p/${l.id}`)); sent[l.id] = f; } }
   for (const id of Object.keys(sent)) if (!live.has(id)) { urls.push(abs(`/p/${id}`)); delete sent[id]; } // removed pages: let them drop out
   if (!urls.length) return 0;
-  const extra = [abs('/'), abs('/sitemap.xml'), ...(require('./services/seasonal').publicInfo().length ? [abs('/christmas')] : [])];
+  const extra = [abs('/'), abs('/sitemap.xml'), ...(require('./services/catalog/seasonal').publicInfo().length ? [abs('/christmas')] : [])];
   const host = new URL(config.publicBaseUrl).host;
   const r = await fetch('https://api.indexnow.org/indexnow', { method: 'POST', headers: { 'Content-Type': 'application/json; charset=utf-8' }, body: JSON.stringify({ host, key, keyLocation: abs(`/${key}.txt`), urlList: [...extra, ...urls].slice(0, 10000) }), signal: AbortSignal.timeout(20000) });
   if (![200, 202].includes(r.status)) throw new Error(`IndexNow answered ${r.status}`);
@@ -186,7 +186,7 @@ async function indexNowTick() {
 
 /** Product structured data for Google rich results (price, stock, stars). */
 function productJsonLd(l, seller) {
-  const r = require('./services/growth').ratingFor(l.id);
+  const r = require('./services/storefront/growth').ratingFor(l.id);
   const prices = l.skus.map((k) => k.price);
   const data = {
     '@context': 'https://schema.org', '@type': 'Product', name: l.title, image: images(l).map(abs).slice(0, 6), description: plain(l.description || l.title).slice(0, 500),

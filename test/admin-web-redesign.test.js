@@ -18,7 +18,7 @@ test('the sidebar has the six groups of the brief, with section search', () => {
 });
 
 test('the access editor offers No access, View and Manage for each of the 20 sections', () => {
-  const sections = require('../src/services/staffAccess').catalogue();
+  const sections = require('../src/services/accounts/staffAccess').catalogue();
   assert.equal(sections.length, 20);
   assert.deepEqual(sections.filter((s) => s.money).map((s) => s.key),
     ['buying_orders_from_suppliers', 'cancel_and_refund_orders', 'returns', 'customer_wallets', 'seller_withdrawals', 'reports_and_ledger', 'discount_codes']);

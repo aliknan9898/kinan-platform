@@ -21,12 +21,12 @@ async function main() {
   if (process.env.DATABASE_URL && prod.some((h) => process.env.DATABASE_URL.includes(h))) throw new Error('DATABASE_URL points at production: refused');
   if (!process.env.DATABASE_URL && !process.env.DATA_DIR) throw new Error('Set DATABASE_URL (staging PostgreSQL) or DATA_DIR (empty folder)');
   const t0 = Date.now();
-  const backup = require('../src/services/backup');
+  const backup = require('../src/services/system/backup');
   const snap = backup.decrypt(fs.readFileSync(file), process.env.BACKUP_ENCRYPTION_KEY);
   const db = require('../src/db');
   await db.init();
   const counts = await backup.restoreInto(db, snap);
-  const report = require('../src/services/backupCheck').reconcile(db, snap);
+  const report = require('../src/services/system/backupCheck').reconcile(db, snap);
   console.log(JSON.stringify({ backup_at: snap.at, backup_age_hours: Math.round((Date.now() - Date.parse(snap.at)) / 36e5 * 10) / 10, restore_ms: Date.now() - t0, counts, reconcile: report }, null, 2));
   await db.close();
   if (!report.ok) process.exitCode = 2;

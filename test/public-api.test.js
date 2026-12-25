@@ -49,7 +49,7 @@ test('public API v1 (PostgreSQL)', { skip: !RUN && 'set KINAN_TEST_PG=1 with a l
   await t.test('welcome email: the developer guide goes to the contact, whose Kinan ID becomes the suite code once', async () => {
     const mailer = require('../src/mailer'); const real = mailer.send; const sent = []; mailer.send = async (m) => { sent.push(m); return null; };
     try {
-      const u = require('../src/services/identity').ensure(require('../src/db').users.insert({ email: 'dev@shop.example', name: 'Dev', role: 'buyer', status: 'active', lang: 'en' }));
+      const u = require('../src/services/accounts/identity').ensure(require('../src/db').users.insert({ email: 'dev@shop.example', name: 'Dev', role: 'buyer', status: 'active', lang: 'en' }));
       const one = await keys.createPartner({ name: 'Dev Shop', contact_email: 'dev@shop.example', country: 'DE' }, admin);
       const two = await keys.createPartner({ name: 'Dev Shop 2', contact_email: 'dev@shop.example', country: 'DE' }, admin);
       assert.strictEqual(one.suite_code, u.kinan_id); assert.notStrictEqual(two.suite_code, u.kinan_id);

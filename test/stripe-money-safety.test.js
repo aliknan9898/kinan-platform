@@ -55,11 +55,11 @@ function hook(pi) {
   return api('POST', '/webhooks/stripe', body, null, { 'Stripe-Signature': `t=${t},v1=${sig}` });
 }
 const wait = (ms = 50) => new Promise((r) => setTimeout(r, ms));
-const shop = require('../src/services/shop');
+const shop = require('../src/services/storefront/shop');
 const addr = { name: 'C', phone: '+966', country_code: 'SA', city: 'Riyadh', line1: 'St 1' };
 
 
-const orders = require('../src/services/orders');
+const orders = require('../src/services/orders/orders');
 const webhooks = require('../src/webhooks');
 let P, c, me;
 const order = async () => (await api('POST', '/api/buyer/checkout', { items: [{ listing_id: P.id, mp_sku_id: P.skus[0].mp_sku_id, qty: 2 }], shipping_address: addr }, c)).body;
@@ -156,7 +156,7 @@ test('gift card paid with a wrong amount: a failed refund keeps the event open',
 });
 
 test('a bank inquiry closed without a chargeback releases the seller earnings', async () => {
-  const S = require('../src/services/stripeEvents');
+  const S = require('../src/services/money/stripeEvents');
   const o = await order(); await hook(succeed(intentOf(o))); await wait(100);
   const status = () => db.ledger.find((l) => l.order_id === o.id).status;
   const d = { id: 'dp_1', payment_intent: intentOf(o), amount: 1, currency: 'usd' };

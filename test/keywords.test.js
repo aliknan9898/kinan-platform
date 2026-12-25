@@ -39,7 +39,7 @@ global.fetch = async (url, opts = {}) => {
 };
 
 const db = require('../src/db');
-const kw = require('../src/services/keywords');
+const kw = require('../src/services/catalog/keywords');
 
 test('Keyword Planner: busiest relevant Google searches become the keywords', async () => {
   assert.ok(kw.configured()); assert.ok(!kw.connected());

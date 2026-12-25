@@ -18,7 +18,7 @@ global.fetch = async (url, opts) => {
   return { ok: true, status: 200, json: async () => ({ translations: b.text.map((t) => ({ text: `AR(${t})` })) }) };
 };
 const db = require('../src/db');
-const tr = require('../src/services/translate');
+const tr = require('../src/services/ai/translate');
 
 test('translation lifecycle', async () => {
   await db.init();

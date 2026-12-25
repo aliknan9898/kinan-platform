@@ -60,8 +60,8 @@ global.fetch = async (url, opts = {}) => {
 
 const auth = require('../src/auth');
 const db = require('../src/db');
-const cj = require('../src/services/cj');
-const seasonal = require('../src/services/seasonal');
+const cj = require('../src/services/suppliers/cj');
+const seasonal = require('../src/services/catalog/seasonal');
 const { server } = require('../src/server');
 let base;
 test.before(async () => { auth.bootstrapAdmin(); await new Promise((r) => server.listen(0, r)); base = `http://127.0.0.1:${server.address().port}`; });
@@ -112,7 +112,7 @@ test('Christmas import → collection → checkout splits CJ orders by warehouse
   seasonal.ensureCoupon(); assert.ok(db.coupons.find((c) => c.code === 'XMAS10'));
 
   // A cart with a German-warehouse item and a China item: shipping per warehouse, two CJ orders
-  const kinan = require('../src/services/buyforme').systemSeller();
+  const kinan = require('../src/services/orders/buyforme').systemSeller();
   const lamp = await cj.publish(kinan, { ref: { pid: 'CN1' } });
   assert.strictEqual(lamp.cj_from, null);
   await api('POST', '/api/auth/register', { role: 'buyer', email: 'c@x.com', password: 'buyerpass1', name: 'C' });

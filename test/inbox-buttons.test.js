@@ -76,7 +76,7 @@ test('the welcome code: beside the subject in the inbox list and as a deal, in t
 });
 
 test('new codes are letters and digits only, as Gmail asks', () => {
-  assert.match(require('../src/services/growth').welcomeCode(user('new@x.com', 'buyer', 'en')).code, /^KINAN50[A-Z2-9]{6}$/);
+  assert.match(require('../src/services/storefront/growth').welcomeCode(user('new@x.com', 'buyer', 'en')).code, /^KINAN50[A-Z2-9]{6}$/);
 });
 
 test('the example emails: to the person asking only, marked as a test, and nothing is created', async () => {
@@ -140,14 +140,14 @@ test('buyer confirmation uses the authenticated shop desk, explicit language and
 
 test('gift card and cart reminder: the whole code in its own card above the message, with its button', async () => {
   const cards = (m) => { const at = m.htmlContent.indexOf('user-select:all'); assert.ok(at > 0 && at < m.htmlContent.indexOf('>KINAN<')); assert.doesNotMatch(m.htmlContent, /undefined|2px dashed/); assert.doesNotMatch(m.htmlContent + m.textContent + m.subject, /verification code/i); return m.htmlContent.match(/user-select:all">(.*?)<\/div>/)[1].replace(/<[^>]*>/g, ''); };
-  const buyer = user('giver@x.com', 'buyer', 'en'); mails.length = 0; const giftcards = require('../src/services/giftcards');
+  const buyer = user('giver@x.com', 'buyer', 'en'); mails.length = 0; const giftcards = require('../src/services/money/giftcards');
   const g = await giftcards.create(buyer, { amount: 25, currency: 'USD', to_email: 'friend@x.com' }); await giftcards.confirm(buyer, g.id);
   const { code } = db.giftcards.get(g.id); for (let i = 0; i < 100 && mails.length < 2; i++) await new Promise((r) => setTimeout(r, 20));
   assert.deepStrictEqual([cards(to('friend@x.com')), cards(to('giver@x.com'))], [code, code]);
   assert.ok(to('friend@x.com').htmlContent.includes(`href="https://kinan.example/#/giftcards/${code}"`)); assert.ok(to('friend@x.com').textContent.includes(`gift card code: ${code}`));
   const now = Date.now(); const u = user('cart@x.com', 'buyer', 'en'); mails.length = 0;
   const c = db.carts.insert({ user_id: u.id, items: [{ listing_id: 'gone', title: 'Lamp', qty: 1 }], changed_at: now - 25 * 3600e3, reminded_step: 1 });
-  assert.strictEqual(require('../src/services/growth').cartReminders(now), 1); for (let i = 0; i < 100 && !mails.length; i++) await new Promise((r) => setTimeout(r, 20));
+  assert.strictEqual(require('../src/services/storefront/growth').cartReminders(now), 1); for (let i = 0; i < 100 && !mails.length; i++) await new Promise((r) => setTimeout(r, 20));
   const cart = db.carts.get(c.id).reminder_code; assert.match(cart, /^CART-/); assert.strictEqual(cards(mails[0]), cart); assert.ok(mails[0].htmlContent.includes(`href="https://kinan.example/code/${cart}"`));
 });
 

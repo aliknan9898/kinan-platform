@@ -1,13 +1,13 @@
 // Copyright (c) 2026 Ali Almadhoun Mohammed Kinan. All rights reserved.
 // Proprietary and confidential. See LICENSE.
-/* Accounting engine (src/services/ledgerService.js).
+/* Accounting engine (src/services/money/ledgerService.js).
    Part 1 — unit tests, no database: every posting balances in GBP across EUR, GBP, USD and CNH; amounts worked by hand.
    Part 2 — real PostgreSQL (KINAN_TEST_PG=1): postings, idempotency, auto-pay caps, low-balance alerts, profitability. */
 'use strict';
 const test = require('node:test');
 const assert = require('node:assert');
 const crypto = require('crypto');
-const S = require('../src/services/ledgerService');
+const S = require('../src/services/money/ledgerService');
 const { scaled } = require('../src/erp/calc');
 
 const warnings = [];

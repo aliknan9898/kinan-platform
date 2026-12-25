@@ -20,10 +20,10 @@ function read(item) {
   if (item.url) {
     let u; try { u = new URL(item.url); } catch { throw err('INVALID_REFERENCE', 'The link is not valid'); }
     const host = u.hostname.toLowerCase(); const on = (d) => host === d || host.endsWith(`.${d}`);
-    if (on('cjdropshipping.com')) return { source: 'cj', ref: Object.values(require('../../services/cj').parseRef(item.url))[0], url: item.url };
-    if (on('banggood.com')) return { source: 'banggood', ref: require('../../services/banggood').parseRef(item.url), url: item.url };
+    if (on('cjdropshipping.com')) return { source: 'cj', ref: Object.values(require('../../services/suppliers/cj').parseRef(item.url))[0], url: item.url };
+    if (on('banggood.com')) return { source: 'banggood', ref: require('../../services/suppliers/banggood').parseRef(item.url), url: item.url };
     if (on('kinan.shop')) { const m = u.pathname.match(/lst_([A-Za-z0-9]+)/); if (m) return { source: 'kinan', ref: `kp_${m[1]}`, url: item.url }; }
-    let p; try { p = require('../../services/buyforme').parse(item.url); } catch { throw err('SOURCE_NOT_SUPPORTED', 'This website is not supported', `Supported: ${SOURCES.join(', ')}`); }
+    let p; try { p = require('../../services/orders/buyforme').parse(item.url); } catch { throw err('SOURCE_NOT_SUPPORTED', 'This website is not supported', `Supported: ${SOURCES.join(', ')}`); }
     // Short share links have no product number in them; the supplier adapter opens them later
     return { source: p.platform, ref: p.item_id || p.url, url: p.url };
   }
@@ -73,10 +73,10 @@ async function fetchProduct(env, source, ref, tweak) {
   if (env === 'sandbox') return sandboxProduct(source, ref, tweak);
   const background = require('../../cj/client').background;
   try {
-    if (source === 'cj') return fromSupplier(await background(() => require('../../services/cj').fetchProduct(ref)));
-    if (source === 'banggood') return fromSupplier(await require('../../services/banggood').fetchProduct(ref));
+    if (source === 'cj') return fromSupplier(await background(() => require('../../services/suppliers/cj').fetchProduct(ref)));
+    if (source === 'banggood') return fromSupplier(await require('../../services/suppliers/banggood').fetchProduct(ref));
     if (source === 'aliexpress') {
-      const ae = require('../../services/aliexpress'); if (!ae.apiReady()) throw err('SOURCE_NOT_CONNECTED', 'AliExpress is not connected');
+      const ae = require('../../services/suppliers/aliexpress'); if (!ae.apiReady()) throw err('SOURCE_NOT_CONNECTED', 'AliExpress is not connected');
       const id = await ae.resolveProductId(ref); if (!id) throw err('PRODUCT_NOT_FOUND', 'AliExpress product not found');
       return fromSupplier(await ae.fetchProduct(id));
     }

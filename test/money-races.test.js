@@ -10,10 +10,10 @@ process.env.DATA_DIR = fs.mkdtempSync(path.join(os.tmpdir(), 'money-races-'));
 for (const k of ['STRIPE_SECRET_KEY', 'DATABASE_URL', 'CJ_API_KEY', 'TELEGRAM_BOT_TOKEN']) delete process.env[k];
 
 const db = require('../src/db');
-const shop = require('../src/services/shop');
-const orders = require('../src/services/orders');
-const growth = require('../src/services/growth');
-const cj = require('../src/services/cj');
+const shop = require('../src/services/storefront/shop');
+const orders = require('../src/services/orders/orders');
+const growth = require('../src/services/storefront/growth');
+const cj = require('../src/services/suppliers/cj');
 
 const buyer = (credit) => { const u = db.users.insert({ email: `b${Math.random()}@x.test`, role: 'buyer', status: 'active' }); if (credit) shop.walletEntry(u.id, credit, 'gift', { kind: 'credit' }); return u; };
 const order = (u, total, extra = {}) => db.orders.insert({ buyer_id: u.id, status: 'pending_payment', currency: 'usd', subtotal: total, total, lines: [], sub_orders: [], timeline: [],

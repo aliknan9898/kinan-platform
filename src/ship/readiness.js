@@ -41,7 +41,7 @@ function items() {
     { id: 'easypost', state: !easypost.configured() ? 'info' : c && c.routes.some((r) => r.shown.length) ? 'ok' : 'info', configured: easypost.configured(), key_mode: easypost.configured() ? easypost.keyMode() : null, checked_at: c?.at || null, shown: c ? c.routes.reduce((n, r) => n + r.shown.length, 0) : null },
     { id: 'email', state: config.mail.brevoKey && config.mail.from ? 'ok' : 'todo' },
     { id: 'tax', state: ddp.prepaidScheme('MT', 1) || set('UK_VAT_NUMBER') ? 'ok' : 'info', eu_ioss: Boolean(ddp.prepaidScheme('MT', 1)), uk_vat: set('UK_VAT_NUMBER') },
-    { id: 'stamp', state: require('../services/ops').approvedStampIssuer() ? 'ok' : 'todo' },
+    { id: 'stamp', state: require('../services/admin/ops').approvedStampIssuer() ? 'ok' : 'todo' },
     { id: 'preview', state: s.preview ? 'ok' : 'todo' }
   ];
 }

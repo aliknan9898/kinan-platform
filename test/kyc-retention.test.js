@@ -11,9 +11,9 @@ const path = require('path');
 process.env.DATA_DIR = fs.mkdtempSync(path.join(os.tmpdir(), 'kyc-ret-'));
 delete process.env.SELLER_ID_RETENTION_MONTHS;
 const db = require('../src/db');
-const R = require('../src/services/kycRetention');
-const kyc = require('../src/services/kyc');
-const admin = require('../src/services/admin');
+const R = require('../src/services/accounts/kycRetention');
+const kyc = require('../src/services/accounts/kyc');
+const admin = require('../src/services/admin/admin');
 
 const CLOSED = Date.UTC(2026, 0, 15, 10); const DUE = Date.UTC(2026, 6, 15, 10); const LATER = Date.UTC(2027, 0, 1);
 const SECRETS = ['Secret Person', 'DOC-998877', 'Hidden Street 5', 'base64', 'blurry passport'];

@@ -10,7 +10,7 @@ const data = fs.mkdtempSync(path.join(os.tmpdir(), 'kinan-probe-'));
 process.env.DATA_DIR = data;
 process.env.DATABASE_URL = '';
 delete process.env.SMART_IMPORT_V2_PROBE;
-const probe = require('../src/services/smartImportProbe');
+const probe = require('../src/services/suppliers/smartImportProbe');
 const db = require('../src/db');
 
 test.after(() => fs.rmSync(data, { recursive: true, force: true }));
@@ -28,9 +28,9 @@ test('probe defaults off, rejects unknown and unsupported operations, and valida
 });
 
 test('read adapters share identical calls, persist an isolated operation budget and cool down on 429', async (t) => {
-  const cj = require('../src/services/cj');
-  const ae = require('../src/services/aeSourcing');
-  const bg = require('../src/services/banggood');
+  const cj = require('../src/services/suppliers/cj');
+  const ae = require('../src/services/suppliers/aeSourcing');
+  const bg = require('../src/services/suppliers/banggood');
   const search = t.mock.method(cj, 'search', async ({ q }) => ({ items: [{ pid: q }] }));
   const freight = t.mock.method(cj, 'freightOptions', async () => [{ fee: 3 }]);
   t.mock.method(ae, 'search', async () => [{ id: '10000000001' }]);

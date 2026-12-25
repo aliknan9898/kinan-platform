@@ -21,11 +21,11 @@ global.fetch = async (url) => {
   throw new Error(`offline ${p}`);
 };
 const db = require('../src/db');
-const orders = require('../src/services/orders');
-const shipping = require('../src/services/shipping');
-const live = require('../src/services/livePrices');
-const E = require('../src/services/eligibility');
-const { shippingQuote } = require('../src/services/shippingQuote');
+const orders = require('../src/services/orders/orders');
+const shipping = require('../src/services/shipping/shipping');
+const live = require('../src/services/suppliers/livePrices');
+const E = require('../src/services/catalog/eligibility');
+const { shippingQuote } = require('../src/services/shipping/shippingQuote');
 
 const seller = db.sellers.insert({ shop_name: 'Atlas', status: 'active', kyc: { state: 'approved' } });
 const buyer = db.users.insert({ email: 'b@x.test', role: 'buyer', name: 'B', status: 'active' });

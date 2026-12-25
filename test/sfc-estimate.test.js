@@ -1,7 +1,7 @@
 'use strict';
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const { estimate, stockBySku } = require('../src/services/carriers/sfcEstimate');
+const { estimate, stockBySku } = require('../src/services/shipping/carriers/sfcEstimate');
 const card = { date: 'fixture', routes: [{ country: 'XX', code: 'DEMO', volume: 'YES',
   rates: { 120: 900 }, capUsdCents: 800, eurCentsPerHs: 20, vatPercent: 10 }],
   fees: { first: 70, extra: 30, cbmDay: 80, minimumMinutes: 15, hour: 1200,

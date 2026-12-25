@@ -8,30 +8,30 @@ process.env.DATA_DIR = fs.mkdtempSync(path.join(require('node:os').tmpdir(), 'ly
 for (const k of ['DATABASE_URL', 'STRIPE_SECRET_KEY']) delete process.env[k];
 process.env.LIBYA_OPERATIONS_ENABLED = '1';
 const db = require('../src/db');
-const L = require('../src/services/libya');
+const L = require('../src/services/libya/libya');
 const owner = { id: 'own', role: 'admin', owner: true };
 const buyer = db.users.insert({ id: 'usr_ly', role: 'buyer', email: 'ly@kinan.test' });
 const fails = (status) => (e) => e.status === status;
 
 test('no other service reads or writes Libya data', () => {
   const root = path.join(__dirname, '..', 'src');
-  const allowed = new Set(['db.js', 'routes/libya.js', 'services/libya.js', 'services/libyaInbound.js']);
+  const allowed = new Set(['db.js', 'routes/libya.js', 'services/libya/libya.js', 'services/libya/libyaInbound.js']);
   const serviceOnly = new Set(['server.js', 'jobs.js', 'http/pages.js', 'routes/index.js', 'routes/buyer.js']); // call the Libya service, never its data
   for (const f of fs.readdirSync(root, { recursive: true }).filter((x) => x.endsWith('.js') && !allowed.has(x))) {
     const code = fs.readFileSync(path.join(root, f), 'utf8');
-    assert.doesNotMatch(code, serviceOnly.has(f) ? /\bdb\.ly_/ : /\bdb\.ly_|services\/libya|require\('\.\/libya/, f);
+    assert.doesNotMatch(code, serviceOnly.has(f) ? /\bdb\.ly_/ : /\bdb\.ly_|services\/libya|require\('[^']*\/libya/, f);
   }
   for (const f of ['libya.js', 'libyaInbound.js']) {
-    const code = fs.readFileSync(path.join(root, 'services', f), 'utf8').replace(/\/\*[\s\S]*?\*\/|\/\/ .*$/gm, ''); // code only, not comments
+    const code = fs.readFileSync(path.join(root, 'services', 'libya', f), 'utf8').replace(/\/\*[\s\S]*?\*\/|\/\/ .*$/gm, ''); // code only, not comments
     assert.match(code, /db\.ly_/, f);
     assert.doesNotMatch(code, /db\.(listings|orders|shipments|parcels|ledger|wallet)\b|config\.warehouse|carriers\/|nss|sfc/i, f);
   }
 });
 
 test('the international shop has no Libya shipping price or estimate', () => {
-  assert.equal(require('../src/services/shipping').ZONES.some(([, , c]) => c.includes('LY')), false);
-  assert.throws(() => require('../src/services/buyforme').estimate({ price_cny: 50, country_code: 'ly' }), fails(409));
-  assert.ok(require('../src/services/buyforme').estimate({ price_cny: 50, country_code: 'MT' }).total > 0);
+  assert.equal(require('../src/services/shipping/shipping').ZONES.some(([, , c]) => c.includes('LY')), false);
+  assert.throws(() => require('../src/services/orders/buyforme').estimate({ price_cny: 50, country_code: 'ly' }), fails(409));
+  assert.ok(require('../src/services/orders/buyforme').estimate({ price_cny: 50, country_code: 'MT' }).total > 0);
 });
 
 let city; let store; let local; let cargo;

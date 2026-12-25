@@ -7,7 +7,7 @@
  * Needs SFC_WMS_URL (https), SFC_WMS_CUSTOMER_ID, SFC_WMS_APP_TOKEN and SFC_WMS_APP_KEY. Creates nothing and prints no
  * credentials. Exit code 0 = the account answered with at least one warehouse, 1 = not.
  */
-const sfc = require('../src/services/carriers/sfcWarehouse');
+const sfc = require('../src/services/shipping/carriers/sfcWarehouse');
 
 async function run({ env = process.env, send = fetch, print = console.log } = {}) {
   const io = { env, send };

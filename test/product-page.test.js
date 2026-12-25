@@ -1,6 +1,6 @@
 const assert = require('node:assert/strict');
 const test = require('node:test');
-const { preview, extractProduct } = require('../src/services/productPage');
+const { preview, extractProduct } = require('../src/services/catalog/productPage');
 
 const url = new URL('https://shop.example/item');
 const schema = (data) => `<script type="application/ld+json">${JSON.stringify(data)}</script>`;

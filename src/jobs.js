@@ -6,16 +6,16 @@ const jobMemory = require('./jobMemory');
 const { config } = require('./config');
 const db = require('./db');
 const sellerAuth = require('./taobao/sellerAuth');
-const catalog = require('./services/catalog');
-const orders = require('./services/orders');
-const warehouse = require('./services/warehouse');
-const cjs = require('./services/cj');
-const growth = require('./services/growth');
-const ops = require('./services/ops');
+const catalog = require('./services/catalog/catalog');
+const orders = require('./services/orders/orders');
+const warehouse = require('./services/shipping/warehouse');
+const cjs = require('./services/suppliers/cj');
+const growth = require('./services/storefront/growth');
+const ops = require('./services/admin/ops');
 const seo = require('./seo');
 const webhooks = require('./webhooks');
-const libya = require('./services/libya');
-const weeklyCatalogue = require('./services/weeklyCatalogue');
+const libya = require('./services/libya/libya');
+const weeklyCatalogue = require('./services/catalog/weeklyCatalogue');
 
 /** Re-sort every live product into the shop's departments, then tell the owner on Telegram. */
 async function runReclassify(s) {
@@ -52,19 +52,19 @@ const every = (ms, fn) => setInterval(() => Promise.resolve(require('./cj/client
 function startCatalogueJobs() {
   every(3600e3, catalog.resyncStale);
   // Company shops: opens the shop of every department that has enough products, then adds the new products to each shop
-  every(20 * 60e3, jobMemory.track('category-shops', async () => { const r = await require('./services/brandShops').tick(); if (r && (r.opened.length || Object.values(r.filled).some(Boolean))) console.log('[brand-shops]', JSON.stringify(r)); }));
+  every(20 * 60e3, jobMemory.track('category-shops', async () => { const r = await require('./services/catalog/brandShops').tick(); if (r && (r.opened.length || Object.values(r.filled).some(Boolean))) console.log('[brand-shops]', JSON.stringify(r)); }));
   // delivery eligibility per variant × country: a bounded, quota-aware pass of the verification queue every 5 minutes
-  every(5 * 60e3, jobMemory.track('delivery-eligibility', () => require('./services/eligibility').tick()));
-  // AliExpress catalog builder (services/aeSourcing.js): every 15 minutes, first run 4 minutes after start
-  const sourceAliExpress = jobMemory.track('aliexpress-sourcing', () => require('./services/aeSourcing').tick());
+  every(5 * 60e3, jobMemory.track('delivery-eligibility', () => require('./services/catalog/eligibility').tick()));
+  // AliExpress catalog builder (services/suppliers/aeSourcing.js): every 15 minutes, first run 4 minutes after start
+  const sourceAliExpress = jobMemory.track('aliexpress-sourcing', () => require('./services/suppliers/aeSourcing').tick());
   setTimeout(() => sourceAliExpress().catch(() => {}), 4 * 60e3).unref?.();
   every(15 * 60e3, sourceAliExpress);
-  every(60e3, jobMemory.track('ai-product-review', () => require('./services/autoreview').tick()));
+  every(60e3, jobMemory.track('ai-product-review', () => require('./services/catalog/autoreview').tick()));
   // Kinan's supplier products: keep every price at 20% net after all costs (supplier, shipping, card fees)
-  every(3600e3, jobMemory.track('catalog-repricing', () => { const r = require('./services/landed').repriceKinan(); if (r.changed) console.log(`[pricing] ${r.changed} product(s) repriced to ${r.rule.net_margin_pct}% net`); }));
-  every(20 * 60e3, jobMemory.track('supplier-sourcing', () => require('./services/sourcing').tick()));
-  every(5 * 60e3, () => require('./services/importDigest').tick()); // jobOwner already limits jobs to one process
-  setTimeout(() => Promise.resolve(require('./cj/client').background(() => require('./services/sourcing').tick())).catch(() => {}), 3 * 60e3); // AI catalog builder: the daily batch, and resuming a paused run // eBay: orders in, tracking out, hourly price/stock // AI review of new and changed products
+  every(3600e3, jobMemory.track('catalog-repricing', () => { const r = require('./services/money/landed').repriceKinan(); if (r.changed) console.log(`[pricing] ${r.changed} product(s) repriced to ${r.rule.net_margin_pct}% net`); }));
+  every(20 * 60e3, jobMemory.track('supplier-sourcing', () => require('./services/suppliers/sourcing').tick()));
+  every(5 * 60e3, () => require('./services/suppliers/importDigest').tick()); // jobOwner already limits jobs to one process
+  setTimeout(() => Promise.resolve(require('./cj/client').background(() => require('./services/suppliers/sourcing').tick())).catch(() => {}), 3 * 60e3); // AI catalog builder: the daily batch, and resuming a paused run // eBay: orders in, tracking out, hourly price/stock // AI review of new and changed products
   every(3600e3, async () => { if (new Date().getUTCHours() === 3) await cjs.resyncStale(300); });
   every(3600e3, () => require('./cj/client').background(() => cjs.autoTick()));
   setTimeout(() => require('./cj/client').background(() => cjs.autoTick()).catch((e) => console.warn('[cj] best sellers:', e.message)), 90e3).unref();
@@ -80,13 +80,13 @@ function startJobs() {
   every(5 * 60e3, updateCatalogue);
   every(30e3, webhooks.processInbox);
   every(3600e3, () => webhooks.checkUnpaidCards()); // card payments whose webhook failed or never came
-  every(3600e3, async () => { await require('./ship/bookings').checkUnpaid(); require('./services/storedShip').releaseUnpaid(); }); // Kinan Ship: payments the webhook missed, then stored parcels nobody paid for are freed
+  every(3600e3, async () => { await require('./ship/bookings').checkUnpaid(); require('./services/shipping/storedShip').releaseUnpaid(); }); // Kinan Ship: payments the webhook missed, then stored parcels nobody paid for are freed
   every(3600e3, () => require('./ship/dhlTracking').refreshDue()); // Kinan Ship: live DHL tracking (DHL_TRACKING_API_KEY)
-  every(10 * 60e3, jobMemory.track('product-media', () => require('./services/media').tick())); // supplier photos → Kinan's own storage (off unless R2_* is set)
-  every(3600e3, async () => { if (new Date().getUTCHours() === 3) require('./services/account').redactDeletedOrders(); }); // retention for deleted accounts (off unless ORDER_PII_RETENTION_DAYS is set)
-  every(3600e3, async () => { if (new Date().getUTCHours() === 3) require('./services/kycRetention').run(); }); // identity data of closed shops (off unless SELLER_ID_RETENTION_MONTHS is set)
+  every(10 * 60e3, jobMemory.track('product-media', () => require('./services/catalog/media').tick())); // supplier photos → Kinan's own storage (off unless R2_* is set)
+  every(3600e3, async () => { if (new Date().getUTCHours() === 3) require('./services/accounts/account').redactDeletedOrders(); }); // retention for deleted accounts (off unless ORDER_PII_RETENTION_DAYS is set)
+  every(3600e3, async () => { if (new Date().getUTCHours() === 3) require('./services/accounts/kycRetention').run(); }); // identity data of closed shops (off unless SELLER_ID_RETENTION_MONTHS is set)
   every(config.orderSyncMinutes * 60e3, orders.syncOpen);
-  every(30 * 60e3, () => require('./services/tracking').refreshOpen()); // parcel steps + milestone notices (left the country, arrived, out for delivery, delivered)
+  every(30 * 60e3, () => require('./services/shipping/tracking').refreshOpen()); // parcel steps + milestone notices (left the country, arrived, out for delivery, delivered)
   every(6 * 3600e3, sellerAuth.refreshAllDue);
   every(3600e3, async () => cleanup());
   every(3600e3, async () => warehouse.releaseExpired());
@@ -97,48 +97,48 @@ function startJobs() {
   setTimeout(async () => {
     if (db.settings.get('ae_option_photos_v1')) return;
     db.settings.insert({ id: 'ae_option_photos_v1', at: Date.now() });
-    const ae = require('./services/aliexpress'); let n = 0; let withPics = 0;
+    const ae = require('./services/suppliers/aliexpress'); let n = 0; let withPics = 0;
     for (const l of db.listings.all((x) => x.source === 'aliexpress' && x.ae_product_id && ['active', 'private'].includes(x.status))) {
       try { const u = await ae.resync(l); n++; if ((u?.skus || []).some((s) => s.image)) withPics++; } catch { /* next */ }
       await new Promise((r) => setTimeout(r, 1500));
     }
     console.log(`[ae-option-photos] ${n} AliExpress products refreshed, ${withPics} with option photos`);
   }, 150e3).unref?.();
-  setTimeout(() => { if (!db.settings.get('delivery_audit_v1')) { db.settings.insert({ id: 'delivery_audit_v1', at: Date.now() }); require('./cj/client').background(jobMemory.track('delivery-audit-start', () => require('./services/deliveryAudit').run({ restart: true }))).catch((e) => console.warn('[delivery-audit]', e.message)); } }, 90e3).unref?.();
-  every(30 * 60e3, jobMemory.track('delivery-audit', () => require('./services/deliveryAudit').tick()));
+  setTimeout(() => { if (!db.settings.get('delivery_audit_v1')) { db.settings.insert({ id: 'delivery_audit_v1', at: Date.now() }); require('./cj/client').background(jobMemory.track('delivery-audit-start', () => require('./services/shipping/deliveryAudit').run({ restart: true }))).catch((e) => console.warn('[delivery-audit]', e.message)); } }, 90e3).unref?.();
+  every(30 * 60e3, jobMemory.track('delivery-audit', () => require('./services/shipping/deliveryAudit').tick()));
   // Libya: stock held by unconfirmed orders goes back once their hold expires
   if (libya.operationsAvailable()) every(15 * 60e3, async () => libya.releaseExpired());
-  every(5 * 60e3, () => require('./services/deals').tick());
+  every(5 * 60e3, () => require('./services/catalog/deals').tick());
   // Operations centre: alerts and system tasks follow the exceptions queue (one per cause, closed when it is fixed)
-  every(5 * 60e3, async () => { const items = require('./services/exceptions').collect(); require('./services/adminNotifications').syncFromExceptions(items); require('./services/adminTasks').syncFromExceptions(items); });
-  every(60e3, () => require('./services/telegram').tick()); // link the owner's Telegram; morning report // today's deals: new ones at midnight (Malta)
-  setTimeout(() => require('./services/deals').tick().catch(() => {}), 20e3); // abandoned cart: after 1 hour, then after a day with a code
+  every(5 * 60e3, async () => { const items = require('./services/orders/exceptions').collect(); require('./services/admin/adminNotifications').syncFromExceptions(items); require('./services/admin/adminTasks').syncFromExceptions(items); });
+  every(60e3, () => require('./services/system/telegram').tick()); // link the owner's Telegram; morning report // today's deals: new ones at midnight (Malta)
+  setTimeout(() => require('./services/catalog/deals').tick().catch(() => {}), 20e3); // abandoned cart: after 1 hour, then after a day with a code
   every(3600e3, async () => { if (new Date().getUTCHours() === 2) await ops.dailyBackup(); });
-  every(3600e3, () => require('./services/backup').tick()); // encrypted off-site backup to the private R2 bucket (off until BACKUP_ENCRYPTION_KEY + R2 keys are set)
-  every(10 * 60e3, () => require('./services/translate').translatePending());
-  every(15 * 60e3, jobMemory.track('ebay-sync', () => require('./services/ebay').tick()));
-  every(3600e3, () => require('./services/points').settle()); // Kinan points for delivered orders
-  every(3600e3, jobMemory.track('google-keywords', () => require('./services/keywords').tick()));
+  every(3600e3, () => require('./services/system/backup').tick()); // encrypted off-site backup to the private R2 bucket (off until BACKUP_ENCRYPTION_KEY + R2 keys are set)
+  every(10 * 60e3, () => require('./services/ai/translate').translatePending());
+  every(15 * 60e3, jobMemory.track('ebay-sync', () => require('./services/ebay/ebay').tick()));
+  every(3600e3, () => require('./services/money/points').settle()); // Kinan points for delivered orders
+  every(3600e3, jobMemory.track('google-keywords', () => require('./services/catalog/keywords').tick()));
   setTimeout(() => {
-    const L = require('./services/landed'); const r = L.repriceKinan();
+    const L = require('./services/money/landed'); const r = L.repriceKinan();
     console.log(`[pricing] start: ${r.changed} product(s) repriced (${r.sku_up} options up, ${r.sku_down} down) — rule ${JSON.stringify(r.rule)} samples ${JSON.stringify(r.samples.slice(0, 4))}`);
     if (r.changed && !db.settings.get('pricing_net20_v1')) { db.settings.insert({ id: 'pricing_net20_v1', at: Date.now(), ...r }); require('./push').telegram(`💷 New prices: ${r.changed} Kinan products repriced so Kinan keeps ${r.rule.net_margin_pct}% after supplier price, shipping and card fees (${r.sku_up} options up, ${r.sku_down} down). EU orders now include the €3 import duty and handling at checkout.`).catch(() => {}); }
   }, 90e3).unref?.();
   // free trends engine: Google search suggestions scanned once a day (a batch each hour), then product keywords
-  every(3600e3, async () => { const t = require('./services/trends'); await t.tick(); t.enrich(); });
-  setTimeout(() => { const t = require('./services/trends'); t.tick().then(() => t.enrich()).catch((e) => console.warn('[trends]', e.message)); }, 6 * 60e3).unref?.(); // Google Keyword Planner: real search keywords for products
-  setTimeout(() => require('./cj/client').background(() => require('./services/keywords').checkAccount()).catch((e) => console.warn('[keywords] check:', e.message)), 45e3);
-  every(10 * 60e3, () => require('./services/uilang').tick()); // French, German, Italian, Spanish
-  setTimeout(() => require('./services/uilang').tick().catch(() => {}), 90e3); // start translating soon after a deploy
-  every(5 * 60e3, () => require('./services/payouts').tick()); // PayPal payouts follow-up and payout-day sending // checked every 20 min (a deploy no longer pushes it back an hour); it only runs when there is room today
-  every(3600e3, async () => { const b = require('./services/banggood'); await b.updateTick(); const h = new Date().getUTCHours(); if (h === 4) await b.resyncStale(300); if (h === 5) await b.refreshLimits(); });
-  every(30 * 60e3, () => require('./services/nss').tick());
-  every(30 * 60e3, () => require('./services/sfcFulfil').tick());
-  every(3600e3, async () => { const sz = require('./services/seasonal'); sz.autoStart(); await sz.polish('christmas', 40); }); // also resumes an import CJ's limits paused
-  every(3600e3, jobMemory.track('catalog-copy', () => require('./services/ai').tick()));
+  every(3600e3, async () => { const t = require('./services/catalog/trends'); await t.tick(); t.enrich(); });
+  setTimeout(() => { const t = require('./services/catalog/trends'); t.tick().then(() => t.enrich()).catch((e) => console.warn('[trends]', e.message)); }, 6 * 60e3).unref?.(); // Google Keyword Planner: real search keywords for products
+  setTimeout(() => require('./cj/client').background(() => require('./services/catalog/keywords').checkAccount()).catch((e) => console.warn('[keywords] check:', e.message)), 45e3);
+  every(10 * 60e3, () => require('./services/system/uilang').tick()); // French, German, Italian, Spanish
+  setTimeout(() => require('./services/system/uilang').tick().catch(() => {}), 90e3); // start translating soon after a deploy
+  every(5 * 60e3, () => require('./services/money/payouts').tick()); // PayPal payouts follow-up and payout-day sending // checked every 20 min (a deploy no longer pushes it back an hour); it only runs when there is room today
+  every(3600e3, async () => { const b = require('./services/suppliers/banggood'); await b.updateTick(); const h = new Date().getUTCHours(); if (h === 4) await b.resyncStale(300); if (h === 5) await b.refreshLimits(); });
+  every(30 * 60e3, () => require('./services/shipping/nss').tick());
+  every(30 * 60e3, () => require('./services/shipping/sfcFulfil').tick());
+  every(3600e3, async () => { const sz = require('./services/catalog/seasonal'); sz.autoStart(); await sz.polish('christmas', 40); }); // also resumes an import CJ's limits paused
+  every(3600e3, jobMemory.track('catalog-copy', () => require('./services/ai/ai').tick()));
   every(3 * 3600e3, () => seo.indexNowTick().catch((e) => console.warn('[seo] IndexNow:', e.message)));
   setTimeout(() => seo.indexNowTick().catch((e) => console.warn('[seo] IndexNow:', e.message)), 5 * 60e3).unref();
-  setTimeout(() => require('./services/translate').translatePending().catch(() => {}), 30e3).unref();
+  setTimeout(() => require('./services/ai/translate').translatePending().catch(() => {}), 30e3).unref();
 }
 
 module.exports = { runReclassify, cleanup, retrySupplierInbox, startCatalogueJobs, startJobs };

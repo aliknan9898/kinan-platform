@@ -4,7 +4,7 @@
 /* Product options grouped into Color / Size for every product source. */
 const test = require('node:test');
 const assert = require('node:assert');
-const { optionGroups } = require('../src/services/catalog');
+const { optionGroups } = require('../src/services/catalog/catalog');
 const names = (og) => og && og.groups.map((g) => [g.name, g.values.map((v) => v.value)]);
 
 test('Taobao style "Name: value / Name: value"', () => {
@@ -38,7 +38,7 @@ test('the colour keeps its photos even when it is the second option', () => {
 });
 
 test('AliExpress options carry their own photo and names', () => {
-  const { normalizeProduct } = require('../src/services/aliexpress');
+  const { normalizeProduct } = require('../src/services/suppliers/aliexpress');
   const p = normalizeProduct({ ae_item_base_info_dto: { product_id: 1, subject: 'Mug' }, ae_multimedia_info_dto: { image_urls: 'https://a/1.jpg' },
     ae_item_sku_info_dtos: { ae_item_sku_info_d_t_o: [
       { sku_id: '11', sku_attr: '14:1', offer_sale_price: '3', sku_available_stock: 5, ae_sku_property_dtos: { ae_sku_property_d_t_o: [{ sku_property_name: 'Color', sku_property_value: 'red', property_value_definition_name: 'Red', sku_image: 'http://a/red.jpg' }] } },

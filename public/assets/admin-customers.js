@@ -1,6 +1,6 @@
 /* Copyright (c) 2026 Ali Almadhoun Mohammed Kinan. All rights reserved. Proprietary — see LICENSE. */
 'use strict';
-/* Admin → Customer cards: search, sort and one card per customer (src/services/customers.js). */
+/* Admin → Customer cards: search, sort and one card per customer (src/services/accounts/customers.js). */
 window.KinanCustomers = (() => {
   const URL_ = '/api/admin/customers';
   const SORTS = [['newest', 'Newest customers'], ['oldest', 'Oldest customers'], ['name', 'Name (A–Z)'], ['balance', 'Highest balance'], ['orders', 'Most orders'], ['last_order', 'Latest order']];

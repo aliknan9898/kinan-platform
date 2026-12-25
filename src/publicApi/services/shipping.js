@@ -14,7 +14,7 @@ const events = require('./events');
 const providers = require('../providers/shipping/registry');
 const floors = require('../../partner/pricing');
 const ddp = require('../../ship/ddp');
-const carriers = require('../../services/carriers/catalog');
+const carriers = require('../../services/shipping/carriers/catalog');
 const engine = require('../../partner/orders').internal;
 const { fail, invalid, notFound, conflict } = require('../errors');
 

@@ -74,11 +74,11 @@ function upsertUser(p, app, lang) {
     return u;
   }
   const name = String(p.name || email.split('@')[0]).slice(0, 80);
-  u = db.users.insert({ email, name, role, status: 'active', pass: null, facebook_id: p.id, avatar: require('./auth').avatarUrl(p.picture?.data?.url), lang: lang || null, ...(SHOP_TERMS.includes(app) ? { terms: require('./services/identity').consent('facebook') } : {}) });
+  u = db.users.insert({ email, name, role, status: 'active', pass: null, facebook_id: p.id, avatar: require('./auth').avatarUrl(p.picture?.data?.url), lang: lang || null, ...(SHOP_TERMS.includes(app) ? { terms: require('./services/accounts/identity').consent('facebook') } : {}) });
   if (role === 'seller') {
     const seller = db.sellers.insert({ user_id: u.id, shop_name: `${name.split(' ')[0].slice(0, 60)}'s Shop`, status: 'pending', commission_pct: config.defaultCommissionPct, auto_pay: false, taobao: null });
     u = db.users.update(u.id, { seller_id: seller.id });
-  } else require('./services/identity').joined(u).catch((e) => console.error('[identity]', e.message));
+  } else require('./services/accounts/identity').joined(u).catch((e) => console.error('[identity]', e.message));
   return u;
 }
 

@@ -36,7 +36,7 @@ function welcome(p) {
   try {
     const site = String(require('../../config').config.publicBaseUrl || 'https://kinan.shop').replace(/\/$/, '');
     const mailer = require('../../mailer'); const lang = mailer.langOf(p.contact_email) || 'en'; const box = (label) => ({ label, value: p.suite_code });
-    const attachments = require('../../services/welcomeDocs').guides('api', lang);
+    const attachments = require('../../services/system/welcomeDocs').guides('api', lang);
     mailer.send({ to: p.contact_email, key: `api-welcome:${p.id}`, desk: 'api', kind: 'account', app: 'api', lang, attachments, highlight: box('Warehouse suite code'),
       subject: 'Your KINAN API account is open', title: 'Your KINAN API account is open',
       lines: [`${p.name} can now use the KINAN API.`, 'The attached guide shows the full cycle, from importing a product to tracking a shipment.', `Interactive documentation: ${site}/api/docs`, 'KINAN gives you your API key and secret separately. Never send them by email.'],

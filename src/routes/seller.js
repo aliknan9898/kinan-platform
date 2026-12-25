@@ -6,16 +6,16 @@ const { config } = require('../config');
 const db = require('../db');
 const auth = require('../auth');
 const sellerAuth = require('../taobao/sellerAuth');
-const catalog = require('../services/catalog');
-const orders = require('../services/orders');
-const shopSvc = require('../services/shop');
-const moneySvc = require('../services/money');
-const aliexpress = require('../services/aliexpress');
-const cjs = require('../services/cj');
-const messages = require('../services/messages');
-const ops = require('../services/ops');
+const catalog = require('../services/catalog/catalog');
+const orders = require('../services/orders/orders');
+const shopSvc = require('../services/storefront/shop');
+const moneySvc = require('../services/money/money');
+const aliexpress = require('../services/suppliers/aliexpress');
+const cjs = require('../services/suppliers/cj');
+const messages = require('../services/accounts/messages');
+const ops = require('../services/admin/ops');
 const { httpError } = auth;
-const bgs = require('../services/banggood');
+const bgs = require('../services/suppliers/banggood');
 const { readJson } = require('../http/respond');
 const { clientIp, throttle, recordFailure, safeReturnTo, throttleLight, reqLang } = require('../http/request');
 const { r, SELLER, SELLER_OR_STAFF } = require('../http/router');
@@ -36,15 +36,15 @@ r('POST', '/api/seller/password', SELLER, async ({ req, user }) => {
 });
 
 /** Set SELLER_SUPPLIER_IMPORTS=0 to restrict supplier imports to Kinan and the owner. */
-const supplierAllowed = (s) => process.env.SELLER_SUPPLIER_IMPORTS !== '0' || (s && (s.id === require('../services/buyforme').systemSeller().id || auth.isOwner(db.users.get(s.user_id))));
+const supplierAllowed = (s) => process.env.SELLER_SUPPLIER_IMPORTS !== '0' || (s && (s.id === require('../services/orders/buyforme').systemSeller().id || auth.isOwner(db.users.get(s.user_id))));
 // Affiliate model: Kinan buys from every supplier. Sellers' own Taobao accounts are off unless the owner enables them.
 const sellerOwnTaobao = () => process.env.SELLER_TAOBAO_ACCOUNTS === '1';
 const supplierGate = (user, seller) => { if (user && user.role !== 'seller') return undefined; if (!supplierAllowed(seller)) throw httpError(403, 'Add products from the Kinan catalogue'); return undefined; };
-const sellerSelf = (s) => ({ profit_commission_pct: Number(s.profit_commission_pct ?? config.profitCommissionPct), supplier_imports: supplierAllowed(s), verification: (({ state, reason, submitted_at }) => ({ state, reason, submitted_at }))(require('../services/kyc').view(s)), id: s.id, shop_name: s.shop_name, logo: s.logo || null, cover: s.cover || null, sections: shopSvc.storefrontSections(s), description: s.description || '', return_policy: s.return_policy || '', status: s.status, commission_pct: s.commission_pct, default_markup_pct: s.default_markup_pct ?? 30, auto_pay: s.auto_pay, taobao: sellerAuth.status(s), terms_ok: s.terms?.version === auth.SELLER_TERMS_VERSION, terms_version: auth.SELLER_TERMS_VERSION });
+const sellerSelf = (s) => ({ profit_commission_pct: Number(s.profit_commission_pct ?? config.profitCommissionPct), supplier_imports: supplierAllowed(s), verification: (({ state, reason, submitted_at }) => ({ state, reason, submitted_at }))(require('../services/accounts/kyc').view(s)), id: s.id, shop_name: s.shop_name, logo: s.logo || null, cover: s.cover || null, sections: shopSvc.storefrontSections(s), description: s.description || '', return_policy: s.return_policy || '', status: s.status, commission_pct: s.commission_pct, default_markup_pct: s.default_markup_pct ?? 30, auto_pay: s.auto_pay, taobao: sellerAuth.status(s), terms_ok: s.terms?.version === auth.SELLER_TERMS_VERSION, terms_version: auth.SELLER_TERMS_VERSION });
 function sellerProductSources(profile) {
   const logo = db.settings.get('ebay_icon');
   const imports = profile.supplier_imports;
-  return require('../services/sellerProductSources').directory({
+  return require('../services/suppliers/sellerProductSources').directory({
     taobao: imports && Boolean(sellerAuth.platformConnected() || profile.taobao?.connected),
     aliexpress: imports && aliexpress.apiReady(),
     cj: imports && require('../cj/client').enabled(),
@@ -62,11 +62,11 @@ r('POST', '/api/seller/terms', SELLER, async ({ req, user }) => {
   const s = db.sellers.get(user.seller_id); if (!s) throw httpError(404, 'Shop not found');
   const first = !s.terms?.accepted_at;
   const saved = db.sellers.update(s.id, { terms: { version: auth.SELLER_TERMS_VERSION, accepted_at: Date.now(), ip: clientIp(req) } });
-  if (first && s.status === 'pending') { require('../services/identity').ensure(db.users.get(saved.user_id)); require('../notify').sellerWelcome(saved); }
+  if (first && s.status === 'pending') { require('../services/accounts/identity').ensure(db.users.get(saved.user_id)); require('../notify').sellerWelcome(saved); }
   return { ok: true, version: auth.SELLER_TERMS_VERSION };
 });
-r('GET', '/api/seller/verification', SELLER, async ({ seller }) => require('../services/kyc').view(seller));
-r('POST', '/api/seller/verification', SELLER, async ({ req, seller, user }) => require('../services/kyc').submit(seller, user, await readJson(req)));
+r('GET', '/api/seller/verification', SELLER, async ({ seller }) => require('../services/accounts/kyc').view(seller));
+r('POST', '/api/seller/verification', SELLER, async ({ req, seller, user }) => require('../services/accounts/kyc').submit(seller, user, await readJson(req)));
 // Sign-up: read a printed identity document (passport, ID card, residence permit, licence; Arabic or English) and fill in the identity form (the seller checks it before sending)
 const passportScans = new Map();
 r('POST', '/api/seller/verification/scan', SELLER, async ({ req, seller }) => {
@@ -76,7 +76,7 @@ r('POST', '/api/seller/verification/scan', SELLER, async ({ req, seller }) => {
   if (n > 8) throw httpError(429, 'Too many tries today — please fill in the form by hand');
   passportScans.set(key, n); if (passportScans.size > 5000) passportScans.clear();
   const b = await readJson(req);
-  return require('../services/passport').readDocument(b?.image);
+  return require('../services/accounts/passport').readDocument(b?.image);
 });
 r('PATCH', '/api/seller/me', SELLER, async ({ req, seller }) => {
   const b = await readJson(req); const patch = shopSvc.profilePatch(b);
@@ -100,17 +100,17 @@ r('POST', '/api/seller/products/link-preview', SELLER, async ({ req, seller, use
   supplierGate(user, seller);
   if (seller.status !== 'active') throw httpError(403, 'Seller account is awaiting admin approval');
   throttleLight(req);
-  return require('../services/productPage').preview((await readJson(req)).link);
+  return require('../services/catalog/productPage').preview((await readJson(req)).link);
 });
 r('POST', '/api/seller/products/manual', SELLER, async ({ req, seller }) => catalog.publishManual(seller, await readJson(req)));
 r('PUT', '/api/seller/products/:id/manual', SELLER, async ({ req, seller, params }) => catalog.publishManual(seller, await readJson(req), params.id));
-r('POST', '/api/seller/ai/listing', SELLER, async ({ req, seller }) => { throttleLight(req); const b = await readJson(req); return require('../services/ai').assist(seller, { ...b, lang: b.lang || reqLang(req) }); });
+r('POST', '/api/seller/ai/listing', SELLER, async ({ req, seller }) => { throttleLight(req); const b = await readJson(req); return require('../services/ai/ai').assist(seller, { ...b, lang: b.lang || reqLang(req) }); });
 const sellerProducts = (seller) => db.listings.peek((l) => l.seller_id === seller.id && l.status !== 'removed');
 const sellerOrders = (seller) => {
   const hidden = new Set(seller.hidden_orders || []);
   return db.orders.peek((o) => o.status !== 'pending_payment' && !hidden.has(o.id) && o.lines.some((l) => l.seller_id === seller.id));
 };
-const sellerProductView = (l) => require('../services/kinanCatalog').sellerSafe(l.ai_review ? { ...l, ai_review: { ...l.ai_review, before: undefined } } : l);
+const sellerProductView = (l) => require('../services/catalog/kinanCatalog').sellerSafe(l.ai_review ? { ...l, ai_review: { ...l.ai_review, before: undefined } } : l);
 const newestSellerOrder = (a, b) => b.created_at - a.created_at || a.id.localeCompare(b.id);
 function sellerPage(rows, url, map) {
   const page = Number(url.searchParams.get('page'));
@@ -157,15 +157,15 @@ r('GET', '/api/seller/products/:id', SELLER, async ({ seller, params }) => {
   return sellerProductView(l);
 });
 // the Kinan catalogue: sellers add Kinan's products to their shop at their own price (suppliers are not shown)
-r('GET', '/api/seller/kinan-catalog', SELLER, async ({ seller, url }) => require('../services/kinanCatalog').browse(seller, { q: url.searchParams.get('q') || '', dept: url.searchParams.get('dept') || '', page: url.searchParams.get('page') || 1 }));
-r('GET', '/api/seller/kinan-catalog/:id', SELLER, async ({ seller, params }) => require('../services/kinanCatalog').details(seller, params.id));
-r('POST', '/api/seller/kinan-catalog/:id', SELLER, async ({ req, seller, params }) => require('../services/kinanCatalog').add(seller, params.id, await readJson(req)));
+r('GET', '/api/seller/kinan-catalog', SELLER, async ({ seller, url }) => require('../services/catalog/kinanCatalog').browse(seller, { q: url.searchParams.get('q') || '', dept: url.searchParams.get('dept') || '', page: url.searchParams.get('page') || 1 }));
+r('GET', '/api/seller/kinan-catalog/:id', SELLER, async ({ seller, params }) => require('../services/catalog/kinanCatalog').details(seller, params.id));
+r('POST', '/api/seller/kinan-catalog/:id', SELLER, async ({ req, seller, params }) => require('../services/catalog/kinanCatalog').add(seller, params.id, await readJson(req)));
 r('PATCH', '/api/seller/products/:id', SELLER, async ({ req, seller, params }) => {
   const l = db.listings.get(params.id); if (!l || l.seller_id !== seller.id) throw httpError(404, 'Not found');
   const b = await readJson(req); const patch = {};
   if (b.status) patch.status = catalog.sellerSetStatus(l, b.status);
   if (b.prices) patch.skus = l.skus.map((s) => (b.prices[s.mp_sku_id] > 0 ? { ...s, price: Math.round(b.prices[s.mp_sku_id] * 100) / 100 } : s));
-  const KC = require('../services/kinanCatalog');
+  const KC = require('../services/catalog/kinanCatalog');
   if (b.prices && l.from_kinan) for (const s of patch.skus) { const kp = KC.lineCost(l, s); if (!(s.price > kp)) throw httpError(400, `The price must be higher than the Kinan price (${kp})`); }
   return KC.sellerSafe(b.prices && !l.from_kinan ? catalog.checkMargins(db.listings.update(l.id, patch)) : db.listings.update(l.id, patch));
 });
@@ -175,14 +175,14 @@ r('POST', '/api/seller/products/remove', SELLER, async ({ req, seller }) => {
   let removed = 0;
   for (const id of ids) {
     const l = db.listings.get(id); if (!l || l.seller_id !== seller.id || l.status === 'removed') continue;
-    if (l.ebay?.listing_id) { try { await require('../services/ebay').endOne(l.id); } catch (e) { console.warn('[remove] eBay', e.message); } }
+    if (l.ebay?.listing_id) { try { await require('../services/ebay/ebay').endOne(l.id); } catch (e) { console.warn('[remove] eBay', e.message); } }
     db.listings.update(l.id, { status: 'removed', removed_at: Date.now(), removed_by: 'seller', status_before_remove: l.status });
     removed++;
   }
   return { removed };
 });
 r('POST', '/api/seller/products/:id/resync', SELLER, async ({ seller, params }) => {
-  const l = db.listings.get(params.id); if (!l || l.seller_id !== seller.id) throw httpError(404, 'Not found'); return require('../services/kinanCatalog').sellerSafe(await catalog.resync(l.id));
+  const l = db.listings.get(params.id); if (!l || l.seller_id !== seller.id) throw httpError(404, 'Not found'); return require('../services/catalog/kinanCatalog').sellerSafe(await catalog.resync(l.id));
 });
 r('GET', '/api/seller/stats', SELLER, async ({ seller, url }) => ops.sellerStats(seller, Math.min(90, Math.max(7, Number(url.searchParams.get('days')) || 30))));
 r('POST', '/api/seller/products/bulk', SELLER, async ({ req, seller }) => ops.bulkUpload(seller, (await readJson(req)).rows));
@@ -225,13 +225,13 @@ r('POST', '/api/seller/orders/:id/sync', SELLER, async ({ seller, params }) => {
   const parts = (o.sub_orders || []).filter((part) => part.seller_id === seller.id && !part.manual);
   if (!parts.length) throw httpError(404, 'Not found');
   for (const part of parts) if (!part.direct) await orders.syncSub(o.id, part.outer_purchase_id);
-  if (parts.some((part) => part.direct)) await require('../services/tracking').refresh(o.id, { maxAgeMs: 2 * 60e3, sellerId: seller.id });
+  if (parts.some((part) => part.direct)) await require('../services/shipping/tracking').refresh(o.id, { maxAgeMs: 2 * 60e3, sellerId: seller.id });
   return orders.sellerView(db.orders.get(o.id), seller.id);
 });
 r('GET', '/api/seller/earnings', SELLER, async ({ seller }) => {
   const led = db.ledger.all((l) => l.seller_id === seller.id && l.status !== 'void');
   const b = moneySvc.sellerBalance(seller.id);
-  return { ...b, payable: b.available, paid: b.withdrawn, entries: led.slice(-100).reverse(), payouts: moneySvc.listPayouts({ sellerId: seller.id }).slice(0, 50), payout_methods: moneySvc.methodsOf(seller).filter((m) => m.status !== 'removed').map(moneySvc.methodView), payout_rules: (() => { const P = require('../services/payouts'); const v = P.view(); return { next: v.next, days: v.day_names, methods: v.methods, stripe: v.stripe_connect && v.methods.stripe.enabled, stripe_state: seller.stripe_connect ? { started: true, enabled: Boolean(seller.stripe_connect.payouts_enabled), needs: seller.stripe_connect.requirements || [] } : null }; })() };
+  return { ...b, payable: b.available, paid: b.withdrawn, entries: led.slice(-100).reverse(), payouts: moneySvc.listPayouts({ sellerId: seller.id }).slice(0, 50), payout_methods: moneySvc.methodsOf(seller).filter((m) => m.status !== 'removed').map(moneySvc.methodView), payout_rules: (() => { const P = require('../services/money/payouts'); const v = P.view(); return { next: v.next, days: v.day_names, methods: v.methods, stripe: v.stripe_connect && v.methods.stripe.enabled, stripe_state: seller.stripe_connect ? { started: true, enabled: Boolean(seller.stripe_connect.payouts_enabled), needs: seller.stripe_connect.requirements || [] } : null }; })() };
 });
 r('GET', '/api/seller/statement.pdf', SELLER, async ({ seller, url, res }) => {
   const f = ops.sellerStatementPdf(seller, { from: url.searchParams.get('from'), to: url.searchParams.get('to') });
@@ -240,8 +240,8 @@ r('GET', '/api/seller/statement.pdf', SELLER, async ({ seller, url, res }) => {
 });
 r('POST', '/api/seller/payouts', SELLER, async ({ req, seller }) => moneySvc.requestWithdrawal(seller, await readJson(req)));
 // Payout accounts (IBAN, PayPal, Payoneer, Wise), each confirmed with a small test payment
-r('POST', '/api/seller/stripe/onboard', SELLER, async ({ seller }) => require('../services/payouts').stripeOnboard(seller));
-r('POST', '/api/seller/stripe/refresh', SELLER, async ({ seller }) => require('../services/payouts').stripeRefresh(seller));
+r('POST', '/api/seller/stripe/onboard', SELLER, async ({ seller }) => require('../services/money/payouts').stripeOnboard(seller));
+r('POST', '/api/seller/stripe/refresh', SELLER, async ({ seller }) => require('../services/money/payouts').stripeRefresh(seller));
 r('POST', '/api/seller/payout-methods', SELLER, async ({ req, seller }) => moneySvc.addMethod(seller, await readJson(req)));
 r('POST', '/api/seller/payout-methods/:id/confirm', SELLER, async ({ req, seller, params }) => { throttleLight(req); return moneySvc.confirmMethod(seller, params.id, await readJson(req)); });
 r('POST', '/api/seller/payout-methods/:id/default', SELLER, async ({ seller, params }) => moneySvc.setDefault(seller, params.id));
@@ -255,10 +255,10 @@ r('GET', '/api/cj/search', SELLER_OR_STAFF, async ({ url, user, seller }) => sup
 r('GET', '/api/cj/categories', SELLER_OR_STAFF, async () => cjs.categories());
 r('POST', '/api/seller/products/cj/preview', SELLER, async ({ req, seller, user }) => supplierGate(user, seller) || cjs.preview(seller, (await readJson(req)).ref));
 r('POST', '/api/seller/products/cj', SELLER, async ({ req, seller, user }) => supplierGate(user, seller) || cjs.publish(seller, pickPublish(await readJson(req))));
-r('GET', '/api/seller/ebay', SELLER, async ({ seller }) => require('../services/ebay').sellerView(seller));
-r('PUT', '/api/seller/ebay', SELLER, async ({ req, seller }) => require('../services/ebay').sellerSettings(seller, await readJson(req)));
-r('POST', '/api/seller/ebay/connect', SELLER, async ({ seller }) => require('../services/ebay').sellerConnectUrl(seller));
-r('POST', '/api/seller/ebay/disconnect', SELLER, async ({ seller }) => require('../services/ebay').sellerDisconnect(seller));
-r('POST', '/api/seller/ebay/list', SELLER, async ({ req, seller }) => { const b = await readJson(req); return require('../services/ebay').sellerList(seller, { ids: Array.isArray(b.ids) ? b.ids.map(String) : undefined }); });
-r('POST', '/api/seller/ebay/end/:id', SELLER, async ({ seller, params }) => { const l = db.listings.get(params.id); if (!l || l.seller_id !== seller.id) throw httpError(404, 'Not found'); return require('../services/ebay').endOne(l.id); });
-r('POST', '/api/seller/ebay/orders/:id/pay', SELLER, async ({ seller, params }) => require('../services/ebay').payLink(seller, params.id));
+r('GET', '/api/seller/ebay', SELLER, async ({ seller }) => require('../services/ebay/ebay').sellerView(seller));
+r('PUT', '/api/seller/ebay', SELLER, async ({ req, seller }) => require('../services/ebay/ebay').sellerSettings(seller, await readJson(req)));
+r('POST', '/api/seller/ebay/connect', SELLER, async ({ seller }) => require('../services/ebay/ebay').sellerConnectUrl(seller));
+r('POST', '/api/seller/ebay/disconnect', SELLER, async ({ seller }) => require('../services/ebay/ebay').sellerDisconnect(seller));
+r('POST', '/api/seller/ebay/list', SELLER, async ({ req, seller }) => { const b = await readJson(req); return require('../services/ebay/ebay').sellerList(seller, { ids: Array.isArray(b.ids) ? b.ids.map(String) : undefined }); });
+r('POST', '/api/seller/ebay/end/:id', SELLER, async ({ seller, params }) => { const l = db.listings.get(params.id); if (!l || l.seller_id !== seller.id) throw httpError(404, 'Not found'); return require('../services/ebay/ebay').endOne(l.id); });
+r('POST', '/api/seller/ebay/orders/:id/pay', SELLER, async ({ seller, params }) => require('../services/ebay/ebay').payLink(seller, params.id));

@@ -13,7 +13,7 @@ const db = require('../src/db');
 const quotes = require('../src/ship/quotes');
 const P = require('../src/ship/maltapostProvider');
 const B = require('../src/ship/bookings');
-const W = require('../src/services/warehouse');
+const W = require('../src/services/shipping/warehouse');
 
 const realFetch = global.fetch; const orders = []; let onOrder;
 global.fetch = async (url, opt = {}) => {
@@ -78,7 +78,7 @@ test('a lost answer stops until staff checked; a refund needs the same check', a
 });
 
 test('MALTA_WAREHOUSE is a warehouse, closed to customers until an admin opens it', async () => {
-  const C = require('../src/services/customerWarehouses');
+  const C = require('../src/services/shipping/customerWarehouses');
   const m = (await C.staffList()).find((w) => w.key === 'malta'); assert.equal(m.name, 'KINAN Malta'); assert.equal(m.open, false);
   assert.equal((await C.addressesFor('KN1')).length, 0);
 });
@@ -128,7 +128,7 @@ test('worldwide from Malta only; never the USA through eSellers, never a restric
   assert.equal((await quotes.compare({ ...london, to: { country: 'JP', city: 'Tokyo' } }, { list: [P, dhl] })).partial, false);
   const list = require('../src/countries').postalCountries(); const codes = list.map(([c]) => c);
   assert.equal(new Set(codes).size, codes.length); for (const [c, en, ar] of list) assert.ok(en && ar && en !== c && ar !== c, c);
-  const M = require('../src/services/maltapost');
+  const M = require('../src/services/shipping/maltapost');
   await assert.rejects(M.rates({ weight_g: 500, country: 'US' }), /sendyouritem/);
   await assert.rejects(M.rates({ weight_g: 500, country: 'RU' }), /cannot ship/);
   assert.equal(P.check({ ...receiver, country: 'AE', postal_code: '' })['receiver.postal_code'], undefined);

@@ -9,26 +9,26 @@ const jobMemory = require('./jobMemory');
 const { config, configProblems } = require('./config');
 const db = require('./db');
 const auth = require('./auth');
-const appControl = require('./services/appControl');
+const appControl = require('./services/admin/appControl');
 const sellerAuth = require('./taobao/sellerAuth');
-const catalog = require('./services/catalog');
-const shipping = require('./services/shipping');
+const catalog = require('./services/catalog/catalog');
+const shipping = require('./services/shipping/shipping');
 const google = require('./googleAuth');
 const facebook = require('./facebookAuth');
 const appleWeb = require('./appleAuth');
-const aliexpress = require('./services/aliexpress');
-const cjs = require('./services/cj');
+const aliexpress = require('./services/suppliers/aliexpress');
+const cjs = require('./services/suppliers/cj');
 const stripe = require('./payments/stripe');
 const mailer = require('./mailer');
-const fx = require('./services/fx');
-const growth = require('./services/growth');
-const ops = require('./services/ops');
+const fx = require('./services/money/fx');
+const growth = require('./services/storefront/growth');
+const ops = require('./services/admin/ops');
 const seo = require('./seo');
 const webhooks = require('./webhooks');
 const legal = require('./legal');
 const { httpError } = auth;
-const libya = require('./services/libya');
-const staffAccess = require('./services/staffAccess');
+const libya = require('./services/libya/libya');
+const staffAccess = require('./services/accounts/staffAccess');
 const { PUBLIC, page, attr, shareHead, sharePage, libyaPage, downloadPage, aboutPages, asset, sizedImage } = require('./http/pages');
 const { send, readRaw, setSession } = require('./http/respond');
 const { safeReturnTo, clientIp, throttle, recordFailure, APP_LANGS, reqLang } = require('./http/request');
@@ -41,7 +41,7 @@ const { retrySupplierInbox, runReclassify, startCatalogueJobs, startJobs, cleanu
 let lastErrAlert = 0;
 function errorAlert(text) {
   // The bell keeps one line per error message (counted), whatever the Telegram limit
-  try { require('./services/adminNotifications').notify({ type: 'system', priority: 'critical', title: 'Server error', message: String(text).slice(0, 400), action_url: '/admin#section/system-health', key: `error:${String(text).slice(0, 120)}` }); } catch { /* the feed must never break error handling */ }
+  try { require('./services/admin/adminNotifications').notify({ type: 'system', priority: 'critical', title: 'Server error', message: String(text).slice(0, 400), action_url: '/admin#section/system-health', key: `error:${String(text).slice(0, 120)}` }); } catch { /* the feed must never break error handling */ }
   if (Date.now() - lastErrAlert < 10 * 60e3) return; lastErrAlert = Date.now(); require('./push').telegram(`🔴 Kinan server error\n${String(text).slice(0, 400)}`);
 }
 process.on('unhandledRejection', (e) => { console.error('[unhandled]', e?.message || e); errorAlert(`Unhandled: ${e?.message || e}`); require('./sentry').captureException(e, { tags: { kind: 'unhandledRejection' } }); });
@@ -73,9 +73,9 @@ const server = http.createServer(async (req, res) => {
       res.writeHead(301, { Location: config.publicBaseUrl + req.url });
       return res.end();
     }
-    // App link verification files (Apple / Google fetch them; served even during maintenance). See services/appLinks.js
+    // App link verification files (Apple / Google fetch them; served even during maintenance). See services/system/appLinks.js
     if (req.method === 'GET' && (p.startsWith('/.well-known/') || p === '/apple-app-site-association')) {
-      const file = require('./services/appLinks').wellKnown(p);
+      const file = require('./services/system/appLinks').wellKnown(p);
       if (file !== undefined) {
         if (!file) return send(res, 404, 'Not configured');
         res.writeHead(200, { 'Content-Type': 'application/json', 'Cache-Control': 'public, max-age=3600', 'X-Content-Type-Options': 'nosniff' });
@@ -118,7 +118,7 @@ const server = http.createServer(async (req, res) => {
         if (cat) return page(res, 'shop.html', { stripe: true, title: `${cat[1]} — Kinan Shop`, body: seo.ssrList({ title: cat[1], intro: `${cat[1]} delivered to your door with tracking — ${cat[2]}.`, category: cat[0] }), head: seo.listJsonLd(cat[1], seo.liveProducts().filter(({ l }) => (l.category || 'other') === cat[0]), `/c/${cat[0]}`) + shareHead({ title: `${cat[1]} — Kinan Shop`, description: `Shop ${cat[1].toLowerCase()} on Kinan, delivered with tracking.`, url: `/c/${cat[0]}`, hash: `#/c/${cat[0]}` }) });
       }
       const il = p.match(/^\/i18n\/(fr|de|it|es)\.json$/);
-      if (il) { const d = require('./services/uilang').serve(il[1]); res.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'public, max-age=600' }); return res.end(JSON.stringify(d)); }
+      if (il) { const d = require('./services/system/uilang').serve(il[1]); res.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'public, max-age=600' }); return res.end(JSON.stringify(d)); }
       // Site-ownership files (Banggood, Google, Pinterest …) uploaded in the admin, served from the site root
       const vf = /^\/[\w.-]{3,100}\.(html|txt|xml)$/.test(p) ? (db.settings.get('verify_files')?.files || {})[p.slice(1)] : null;
       if (vf != null) { res.writeHead(200, { 'Content-Type': `${p.endsWith('.html') ? 'text/html' : p.endsWith('.xml') ? 'application/xml' : 'text/plain'}; charset=utf-8`, 'Cache-Control': 'no-cache' }); return res.end(vf); }
@@ -143,8 +143,8 @@ const server = http.createServer(async (req, res) => {
       const sh = p.match(/^\/(p|s)\/([\w-]{1,80})$/);
       if (sh) return sharePage(res, sh[1], sh[2], req);
       const dep = p.match(/^\/shop\/([a-z-]{2,30})$/);
-      if (dep && require('./services/sourcing').DEPARTMENTS[dep[1]]) {
-        const D = require('./services/sourcing').DEPARTMENTS[dep[1]];
+      if (dep && require('./services/suppliers/sourcing').DEPARTMENTS[dep[1]]) {
+        const D = require('./services/suppliers/sourcing').DEPARTMENTS[dep[1]];
         const intro = `${D.en} on Kinan: ${Object.values(D.groups).map((g) => g.en.toLowerCase()).join(', ')} — shipped fast from European and UK warehouses.`;
         return page(res, 'shop.html', { stripe: true, title: `${D.en} — fast delivery from Europe | Kinan`, body: seo.ssrList({ title: `Kinan ${D.en}`, intro, collection: dep[1] }), head: seo.listJsonLd(`Kinan ${D.en}`, seo.liveProducts().filter(({ l }) => (l.collections || []).includes(dep[1])), `/shop/${dep[1]}`) + shareHead({ title: `Kinan ${D.en} ${D.emoji}`, description: intro, url: `/shop/${dep[1]}`, hash: `#/x/${dep[1]}` }) });
       }
@@ -235,7 +235,7 @@ const server = http.createServer(async (req, res) => {
     }
     if (p === '/webhooks/nss') {
       if (req.method !== 'POST') return send(res, 200, { ok: true });
-      const raw = await readRaw(req); const n = require('./services/nss');
+      const raw = await readRaw(req); const n = require('./services/shipping/nss');
       if (!n.verify(raw, req.headers['x-nss-signature'])) { if (req.headers['x-nss-signature']) console.warn('[nss] webhook with a bad signature — ignored'); return send(res, 200, { ok: true }); }
       const out = await webhooks.queueSupplier('nss', raw);
       send(res, out.status, out.body);
@@ -245,7 +245,7 @@ const server = http.createServer(async (req, res) => {
     if (p === '/webhooks/warehouse') {
       // SFC / 4PX warehouse events (ERP). Inert unless ERP_ENABLED=1 and WAREHOUSE_WEBHOOK_SECRET are set (503 otherwise).
       if (req.method !== 'POST') return send(res, 405, { ok: false });
-      const out = await require('./services/carriers/warehouseWebhook').handleWarehouseWebhook(await readRaw(req), req.headers);
+      const out = await require('./services/shipping/carriers/warehouseWebhook').handleWarehouseWebhook(await readRaw(req), req.headers);
       return send(res, out.status, out.body);
     }
     if (p === '/webhooks/stripe' && req.method === 'POST') {
@@ -317,7 +317,7 @@ const server = http.createServer(async (req, res) => {
       return res.end();
     }
     if (p === '/oauth/google-ads/callback' && req.method === 'GET') {
-      try { await require('./services/keywords').handleCallback(url.searchParams.get('code'), url.searchParams.get('state')); res.writeHead(302, { Location: '/admin?gads=connected#keywords' }); }
+      try { await require('./services/catalog/keywords').handleCallback(url.searchParams.get('code'), url.searchParams.get('state')); res.writeHead(302, { Location: '/admin?gads=connected#keywords' }); }
       catch (e) { console.warn('[keywords] connect failed:', e.message); res.writeHead(302, { Location: `/admin?login_error=${encodeURIComponent(url.searchParams.get('error') || e.message)}` }); }
       return res.end();
     }
@@ -331,7 +331,7 @@ const server = http.createServer(async (req, res) => {
       const q = url.searchParams;
       console.log(`[ebay] sign-in returned (${req.method}, keys: ${[...q.keys()].join(',') || 'none'}, ref: ${String(req.headers.referer || '').split('?')[0]}): code ${q.get('code') ? 'yes' : 'no'}, state ${q.get('state') ? 'yes' : 'no'}${q.get('error') ? `, error ${q.get('error')}: ${q.get('error_description') || ''}` : ''}`);
       try { const acct = await require('./ebay/client').handleCallback(q.get('code'), q.get('state')); console.log(`[ebay] connected (${acct})`); res.writeHead(302, { Location: acct === 'kinan' ? '/admin?ebay=connected#ebay' : '/seller?ebay=connected#/ebay' }); }
-      catch (e) { console.warn('[ebay] connect failed:', e.message); require('./services/ebay').noteError?.(e.message); res.writeHead(302, { Location: `/admin?login_error=${encodeURIComponent(q.get('error_description') || e.message)}#ebay` }); }
+      catch (e) { console.warn('[ebay] connect failed:', e.message); require('./services/ebay/ebay').noteError?.(e.message); res.writeHead(302, { Location: `/admin?login_error=${encodeURIComponent(q.get('error_description') || e.message)}#ebay` }); }
       return res.end();
     }
     if (p === '/oauth/aliexpress/callback' && req.method === 'GET') {
@@ -369,7 +369,7 @@ const server = http.createServer(async (req, res) => {
         const user = auth.authenticate(req);
         auditCtx = { user, params: ctx.params };
         // An employee (operator) reaches a route outside their own role only through a section the owner granted them
-        // (src/services/staffAccess.js: exact method + pattern). They then act with the least role the route accepts.
+        // (src/services/accounts/staffAccess.js: exact method + pattern). They then act with the least role the route accepts.
         const granted = user && user.role === 'operator' && !rt.roles.includes('operator') ? staffAccess.grantFor(db.users.get(user.id), req.method, rt.pattern) : null;
         if (granted) ctx.user = { ...user, role: rt.roles.find((x) => !['admin', 'seller', 'buyer'].includes(x)) || 'admin', employee: 'operator', granted };
         else Object.assign(ctx, auth.requireRole(user, ...rt.roles));
@@ -459,7 +459,7 @@ if (require.main === module && process.env.KINAN_COPY_MODE === '1') {
   const onlyImports = jobOwner.mode() === 'imports'; // same lock either way: two servers never import at once
   if (onlyImports) console.log('[jobs] IMPORT_JOBS=1: only the catalogue jobs run here');
   jobOwner.run(onlyImports ? startCatalogueJobs : startJobs, { pool: db.pgPool(), ...(onlyImports ? { env: { ...process.env, RUN_JOBS: '1' } } : {}) }).catch((e) => console.error('[jobs]', e.message));
-  try { require('./services/kyc').enforce(); } catch (e) { console.error('[kyc]', e.message); }
+  try { require('./services/accounts/kyc').enforce(); } catch (e) { console.error('[kyc]', e.message); }
   // Brevo: add/check the site's domain now, then every 30 minutes until it is authenticated
   const mailDomain = () => mailer.setupDomain().catch((e) => console.error('[mail] domain setup:', e.message));
   // MAIL_SELFTEST=a@x,b@y sends one test email to each address at start-up (to check sending and forwarding), then remove it
@@ -473,19 +473,19 @@ if (require.main === module && process.env.KINAN_COPY_MODE === '1') {
   // Exchange rates: now, then every 6 hours (refreshes when older than 20 hours)
   fx.refresh().catch((e) => console.warn('[fx]', e.message));
   setInterval(() => fx.refresh().catch((e) => console.warn('[fx]', e.message)), 6 * 3600e3).unref();
-  require('./services/uptime').setup().then((r) => { if (r.ok) console.log(`[uptime] monitoring on (${r.created ? 'new monitor' : 'monitor already there'})`); }).catch((e) => console.warn('[uptime]', e.message));
+  require('./services/system/uptime').setup().then((r) => { if (r.ok) console.log(`[uptime] monitoring on (${r.created ? 'new monitor' : 'monitor already there'})`); }).catch((e) => console.warn('[uptime]', e.message));
   try { sellerAuth.adoptOwnerToken(); } catch (e) { console.warn('[taobao] adopt:', e.message); }
   // Christmas Shop: the XMAS10 coupon, and the CJ import once after deploy (after the CJ webhooks/options work)
   // eBay: say which keys are set (names only, never values) and whether eBay accepts them
   { const near = Object.keys(process.env).filter((k) => /ebay/i.test(k));
     if (near.length) {
       console.log(`[ebay] keys found: ${near.map((k) => JSON.stringify(k)).join(', ')} · missing: ${['EBAY_CLIENT_ID', 'EBAY_CLIENT_SECRET', 'EBAY_RUNAME'].filter((k) => !String(process.env[k] || '').trim()).join(', ') || 'none'}`);
-      if (require('./ebay/client').configured()) require('./ebay/client').checkKeys().then((r) => { console.log(`[ebay] ${r}`); const c = require('./ebay/client'); if (c.connected()) { c.whoAmI().catch((e) => console.warn('[ebay] GetUser:', e.message)); setTimeout(() => require('./cj/client').background(() => require('./services/ebay').autopick()).catch((e) => console.warn('[ebay] autopick', e.message)), 60000);
-        setTimeout(() => { try { console.log('[ai] claude credit:', JSON.stringify(require('./services/ai').claudeCredit())); } catch { /* optional */ } }, 20000);
+      if (require('./ebay/client').configured()) require('./ebay/client').checkKeys().then((r) => { console.log(`[ebay] ${r}`); const c = require('./ebay/client'); if (c.connected()) { c.whoAmI().catch((e) => console.warn('[ebay] GetUser:', e.message)); setTimeout(() => require('./cj/client').background(() => require('./services/ebay/ebay').autopick()).catch((e) => console.warn('[ebay] autopick', e.message)), 60000);
+        setTimeout(() => { try { console.log('[ai] claude credit:', JSON.stringify(require('./services/ai/ai').claudeCredit())); } catch { /* optional */ } }, 20000);
         // once: a full check of the eBay seller account, to the log and Telegram (no listing)
-        setTimeout(() => { if (!db.settings.get('ebay_review_v2')) { db.settings.insert({ id: 'ebay_review_v2', at: Date.now() }); const L = require('./services/ebayLaunch'); L.review().then(async (rv) => { console.log('[ebay] account check:', JSON.stringify(rv).slice(0, 3000)); await require('./push').telegram(L.reviewText(rv, !rv.ok).replace(/ — (⛔ NOT listing|✅ all good, listing now)/, ' (account check)')); }).catch((e) => console.warn('[ebay] account check', e.message)); } }, 75000);
+        setTimeout(() => { if (!db.settings.get('ebay_review_v2')) { db.settings.insert({ id: 'ebay_review_v2', at: Date.now() }); const L = require('./services/ebay/ebayLaunch'); L.review().then(async (rv) => { console.log('[ebay] account check:', JSON.stringify(rv).slice(0, 3000)); await require('./push').telegram(L.reviewText(rv, !rv.ok).replace(/ — (⛔ NOT listing|✅ all good, listing now)/, ' (account check)')); }).catch((e) => console.warn('[ebay] account check', e.message)); } }, 75000);
         // once (17 Nov): account review for selling in the EU from EU warehouses — account facts + how many products sit in EU warehouses
-        setTimeout(() => { if (db.settings.get('ebay_review_eu_v1')) return; db.settings.insert({ id: 'ebay_review_eu_v1', at: Date.now() }); const L = require('./services/ebayLaunch'); const SF = require('./services/shipsFrom'); const kin = require('./services/buyforme').systemSeller().id;
+        setTimeout(() => { if (db.settings.get('ebay_review_eu_v1')) return; db.settings.insert({ id: 'ebay_review_eu_v1', at: Date.now() }); const L = require('./services/ebay/ebayLaunch'); const SF = require('./services/shipping/shipsFrom'); const kin = require('./services/orders/buyforme').systemSeller().id;
           const EU = SF.EU; const live = db.listings.all((x) => x.seller_id === kin && x.status === 'active' && x.fulfillment === 'direct');
           const by = {}; let ae = 0; for (const x of live) { if (x.source === 'cj' && EU.has(String(x.cj_from || '').toUpperCase())) by[x.cj_from] = (by[x.cj_from] || 0) + 1; if (x.source === 'aliexpress' && (x.skus || []).some((k) => EU.has(SF.originOfSku(k) || '') && k.stock > 0)) ae++; }
           console.log(`[ebay-eu] products in EU warehouses: CJ ${JSON.stringify(by)} · AliExpress with an EU warehouse ${ae} · all live supplier products ${live.length}`);
@@ -495,25 +495,25 @@ if (require.main === module && process.env.KINAN_COPY_MODE === '1') {
         // once (17 Nov, owner): sell on eBay.de from European warehouses only (no UK/China stock), German listings; one test product first
         setTimeout(async () => { if (db.settings.get('ebay_de_switch_v1')) return; db.settings.insert({ id: 'ebay_de_switch_v1', at: Date.now() });
           try {
-            const E = require('./services/ebay'); E.savePrefs({ marketplace: 'EBAY_DE', from: 'DE,ES,PL,FR,IT,CZ,NL,AT,BE', max_qty: 1 });
-            const r = await require('./services/ebayLaunch').launch({ n: 1 });
+            const E = require('./services/ebay/ebay'); E.savePrefs({ marketplace: 'EBAY_DE', from: 'DE,ES,PL,FR,IT,CZ,NL,AT,BE', max_qty: 1 });
+            const r = await require('./services/ebay/ebayLaunch').launch({ n: 1 });
             console.log(`[ebay-de] test launch ${JSON.stringify({ picked: r.picked, listed: r.listed, failed: r.failed, skipped: r.skipped?.slice(0, 5), blockers: r.review?.blockers, warnings: r.review?.warnings, ready: r.review?.facts?.ready_by_warehouse })}`.slice(0, 3800));
           } catch (e) { console.warn('[ebay-de] test launch failed:', e.message); }
         }, 100e3).unref?.();
         // once: the owner's first eBay launch (check everything, then 10 products priced against competitors)
-        setTimeout(() => { if (!db.settings.get('ebay_launch_v3')) { db.settings.insert({ id: 'ebay_launch_v3', at: Date.now() }); if (!db.settings.get('ebay_launch_v1')) db.settings.insert({ id: 'ebay_launch_v1', at: Date.now() }); require('./cj/client').background(() => require('./services/ebayLaunch').launch({ n: 10 })).catch((e) => console.warn('[ebay] launch', e.message)); } }, 120000); } }).catch((e) => console.warn(`[ebay] key check: ${e.message}`));
+        setTimeout(() => { if (!db.settings.get('ebay_launch_v3')) { db.settings.insert({ id: 'ebay_launch_v3', at: Date.now() }); if (!db.settings.get('ebay_launch_v1')) db.settings.insert({ id: 'ebay_launch_v1', at: Date.now() }); require('./cj/client').background(() => require('./services/ebay/ebayLaunch').launch({ n: 10 })).catch((e) => console.warn('[ebay] launch', e.message)); } }, 120000); } }).catch((e) => console.warn(`[ebay] key check: ${e.message}`));
     } }
   // once: a sample cart reminder (with the shop's real product photos) to the owner
-  setTimeout(() => { try { if (!db.settings.get('test_cart_mail_v1') && !process.env.NODE_TEST_CONTEXT) { const to = config.adminGoogleEmails[0] || config.bootstrapAdminEmail; if (to) { db.settings.insert({ id: 'test_cart_mail_v1', at: Date.now() }); require('./services/growth').testCartMail(to).then((m) => console.log('[mail] test cart email:', m?.status)).catch((e) => console.warn('[mail] test cart:', e.message)); } } } catch (e) { console.warn('[mail] test cart:', e.message); } }, 60e3).unref();
+  setTimeout(() => { try { if (!db.settings.get('test_cart_mail_v1') && !process.env.NODE_TEST_CONTEXT) { const to = config.adminGoogleEmails[0] || config.bootstrapAdminEmail; if (to) { db.settings.insert({ id: 'test_cart_mail_v1', at: Date.now() }); require('./services/storefront/growth').testCartMail(to).then((m) => console.log('[mail] test cart email:', m?.status)).catch((e) => console.warn('[mail] test cart:', e.message)); } } } catch (e) { console.warn('[mail] test cart:', e.message); } }, 60e3).unref();
   // once: sort the whole shop into departments (products imported before departments existed showed nowhere)
-  setTimeout(() => { try { if (!db.settings.get('reclassify_v1') && !process.env.NODE_TEST_CONTEXT) { db.settings.insert({ id: 'reclassify_v1', at: Date.now() }); require('./cj/client').background(() => runReclassify(require('./services/sourcing'))).catch((e) => console.warn('[classify]', e.message)); } } catch (e) { console.warn('[classify]', e.message); } }, 45e3).unref();
-  try { require('./services/seasonal').ensureCoupon(); } catch (e) { console.warn('[xmas] coupon:', e.message); }
-  setTimeout(() => { try { if (require('./services/seasonal').autoStart()) console.log('[xmas] Christmas Shop import queued'); } catch (e) { console.warn('[xmas]', e.message); } }, 20e3).unref();
+  setTimeout(() => { try { if (!db.settings.get('reclassify_v1') && !process.env.NODE_TEST_CONTEXT) { db.settings.insert({ id: 'reclassify_v1', at: Date.now() }); require('./cj/client').background(() => runReclassify(require('./services/suppliers/sourcing'))).catch((e) => console.warn('[classify]', e.message)); } } catch (e) { console.warn('[classify]', e.message); } }, 45e3).unref();
+  try { require('./services/catalog/seasonal').ensureCoupon(); } catch (e) { console.warn('[xmas] coupon:', e.message); }
+  setTimeout(() => { try { if (require('./services/catalog/seasonal').autoStart()) console.log('[xmas] Christmas Shop import queued'); } catch (e) { console.warn('[xmas]', e.message); } }, 20e3).unref();
   // Banggood: sign in once at start so the logs show whether the keys and the server IP are accepted
   if (require('./banggood/client').enabled()) require('./banggood/client').token({ force: true }).then(() => console.log('[banggood] connected — keys and server IP accepted')).catch((e) => console.warn('[banggood] not connected:', e.message));
   if (require('./cj/client').enabled()) require('./cj/client').background(async () => { await cjs.registerWebhooks().catch((e) => console.warn('[cj] webhooks:', e.message)); await cjs.upgradeOptions().catch((e) => console.warn('[cj] options:', e.message)); });
   if (config.appKey) require('./taobao/check').check().then((r) => console.log(`[taobao] app ${config.appKey}: ${r.ok ? 'connected' : 'NOT accepted'} — ${r.message}`)).catch((e) => console.warn('[taobao] check failed:', e.message));
-  if (require('./nss/client').enabled()) require('./nss/client').check().then((r) => { console.log(`[nss] NextSmartShip ${process.env.NSS_CUSTOMER_CODE || ''}: ${r.ok ? 'connected' : 'NOT connected'} — ${r.message}`); if (r.ok) require('./services/nss').registerWebhook().catch((e) => console.warn('[nss] webhook:', e.message)); });
+  if (require('./nss/client').enabled()) require('./nss/client').check().then((r) => { console.log(`[nss] NextSmartShip ${process.env.NSS_CUSTOMER_CODE || ''}: ${r.ok ? 'connected' : 'NOT connected'} — ${r.message}`); if (r.ok) require('./services/shipping/nss').registerWebhook().catch((e) => console.warn('[nss] webhook:', e.message)); });
   stripe.setup().then((r) => { if (r.ok) console.log(`[stripe] ready (${r.mode} mode)`); }).catch((e) => console.error('[stripe] setup failed:', e.message));
   // Render stops the instance with SIGTERM: write pending changes first
   const stop = async () => { try { await db.close(); } catch { /* exiting */ } process.exit(0); };

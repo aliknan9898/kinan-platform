@@ -29,8 +29,8 @@ global.fetch = async (url, opts = {}) => {
 };
 
 const db = require('../src/db');
-const P = require('../src/services/payouts');
-const money = require('../src/services/money');
+const P = require('../src/services/money/payouts');
+const money = require('../src/services/money/money');
 
 function seller(extra = {}) {
   const u = db.users.insert({ email: `s${Math.random()}@x.com`, role: 'seller', name: 'S' });

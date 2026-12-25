@@ -9,7 +9,7 @@ const vm = require('vm');
 const read = (f) => fs.readFileSync(path.join(__dirname, '..', 'public', f), 'utf8');
 const core = read('assets/core.js'); const pdp = read('assets/route-pdp.js'); const mod = read('assets/route-report.js');
 const common = read('assets/common.js'); const seller = read('seller.html');
-const reels = read('assets/reels.js'); const { REASONS, KINDS } = require('../src/services/contentReports');
+const reels = read('assets/reels.js'); const { REASONS, KINDS } = require('../src/services/admin/contentReports');
 const list = (x) => (Array.isArray(x) ? x : x instanceof Set ? [...x] : Object.keys(x)).map(String).sort();
 const fnBody = (src, name) => src.slice(src.indexOf(`function ${name}(`)).split(/\n\}/)[0];
 

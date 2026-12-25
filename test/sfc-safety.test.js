@@ -6,14 +6,14 @@ process.env.DATA_DIR = require('node:fs').mkdtempSync(require('node:path').join(
 for (const k of ['DATABASE_URL', 'STRIPE_SECRET_KEY', 'TELEGRAM_BOT_TOKEN', 'SFC_APP_KEY', 'SFC_API_TOKEN', 'SFC_CUSTOMER_CODE', 'SFC_RATE_SERVICE']) delete process.env[k];
 Object.assign(process.env, { CNY_PER_SALE_UNIT: '5', CHARM_PRICES: '0', SFC_RATES_ENABLED: 'true' });
 const db = require('../src/db');
-const shipping = require('../src/services/shipping');
-const warehouse = require('../src/services/warehouse');
-const orders = require('../src/services/orders');
-const landed = require('../src/services/landed');
-const { liveQuote } = require('../src/services/carriers/sfcRates');
+const shipping = require('../src/services/shipping/shipping');
+const warehouse = require('../src/services/shipping/warehouse');
+const orders = require('../src/services/orders/orders');
+const landed = require('../src/services/money/landed');
+const { liveQuote } = require('../src/services/shipping/carriers/sfcRates');
 const check = require('../scripts/sfc-check');
 
-const seller = require('../src/services/buyforme').systemSeller();
+const seller = require('../src/services/orders/buyforme').systemSeller();
 const address = { name: 'Test Buyer', phone: '+442071234567', line1: 'Test Road', city: 'London', country_code: 'GB', postal_code: 'SW1A 1AA' };
 const SFC = { SFC_APP_KEY: 'key+secret', SFC_API_TOKEN: 'token&secret', SFC_CUSTOMER_CODE: 'CUST9', SFC_RATE_SERVICE: 'TEST', SFC_HANDLING_CNY: '0,0,0' };
 const product = (price, cost_cny, extra = {}) => db.listings.insert({ seller_id: seller.id, source: 'manual', fulfillment: 'warehouse', status: 'active', title: 'Mug',

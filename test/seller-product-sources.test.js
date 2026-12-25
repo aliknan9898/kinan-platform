@@ -3,7 +3,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const test = require('node:test');
 const vm = require('node:vm');
-const { directory } = require('../src/services/sellerProductSources');
+const { directory } = require('../src/services/suppliers/sellerProductSources');
 
 const sellerPage = fs.readFileSync(path.join(__dirname, '../public/seller.html'), 'utf8');
 const notice = sellerPage.slice(sellerPage.indexOf('function offerNotice'), sellerPage.indexOf('async function catalogAdd'));

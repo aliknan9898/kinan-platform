@@ -15,14 +15,14 @@ process.env.DATA_DIR = fs.mkdtempSync(path.join(os.tmpdir(), 'carriers-'));
 for (const k of ['CARRIER_MOCK_MODE', 'CARRIER_MOCK_FAIL', 'SFC_APP_KEY', 'SFC_API_TOKEN', 'SFC_API_BASE_URL', 'FOURPX_APP_KEY', 'FOURPX_APP_SECRET', 'STRIPE_SECRET_KEY']) delete process.env[k];
 Object.assign(process.env, { SFC_CUSTOMER_CODE: 'Y7422', UK_EORI_NUMBER: 'GB123456789000', WAREHOUSE_WEBHOOK_SECRET: 'whsec_test_only', ERP_FX_USD_GBP: '0.79' });
 
-const AD = require('../src/services/carriers/adapters');
-const GW = require('../src/services/carriers/carrierGateway');
-const WH = require('../src/services/carriers/warehouseWebhook');
+const AD = require('../src/services/shipping/carriers/adapters');
+const GW = require('../src/services/shipping/carriers/carrierGateway');
+const WH = require('../src/services/shipping/carriers/warehouseWebhook');
 const quiet = { warn() {}, log() {}, error() {} };
 WH.setLogger(quiet);
 require('../src/workers/consolidationWorker').setLogger(quiet);
-require('../src/services/ledgerService').setLogger(quiet);
-require('../src/services/repackAndVolumetricEngine').setLogger(quiet);
+require('../src/services/money/ledgerService').setLogger(quiet);
+require('../src/services/shipping/repackAndVolumetricEngine').setLogger(quiet);
 const realWarn = console.warn;
 
 const withEnv = async (vars, fn) => {
@@ -174,8 +174,8 @@ test('carrier gateway end to end on PostgreSQL (mock mode)', { skip: process.env
   await admin.query(`CREATE SCHEMA ${schema}`);
   const pool = new Pool({ ...conn, max: 8, options: `-c search_path=${schema}` });
   const erp = require('../src/erp/pg');
-  const L = require('../src/services/ledgerService');
-  const A = require('../src/services/autoConsolidationService');
+  const L = require('../src/services/money/ledgerService');
+  const A = require('../src/services/shipping/autoConsolidationService');
   const W = require('../src/workers/consolidationWorker');
   const G = require('../src/erp/consolidation');
   const prev = process.env.ERP_ENABLED; process.env.ERP_ENABLED = '1'; erp.setPool(pool);

@@ -1,7 +1,7 @@
 'use strict';
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const { liveQuote } = require('../src/services/carriers/sfcRates');
+const { liveQuote } = require('../src/services/shipping/carriers/sfcRates');
 const fallback = { country_code: 'GB', mode: 'weight', fee: 10 };
 const items = [{ listing_id: 'p', mp_sku_id: 'a', qty: 2 }];
 const address = { postal_code: 'SW1A 1AA' };
@@ -47,8 +47,8 @@ test('warehouse quote and order agree without a second zone settlement', async t
   delete process.env.STRIPE_SECRET_KEY;
   Object.assign(process.env, env, { CNY_PER_SALE_UNIT: '5', CHARM_PRICES: '0' });
   const db = require('../src/db');
-  const shipping = require('../src/services/shipping');
-  const seller = require('../src/services/buyforme').systemSeller();
+  const shipping = require('../src/services/shipping/shipping');
+  const seller = require('../src/services/orders/buyforme').systemSeller();
   const listing = db.listings.insert({ ...lookup(), source: 'manual', title: 'Test', seller_id: seller.id,
     fulfillment: 'warehouse', currency: 'usd', last_synced_at: Date.now(),
     skus: [{ ...lookup().skus[0], price: 20, stock: 5, props: 'Demo' }] });
@@ -57,7 +57,7 @@ test('warehouse quote and order agree without a second zone settlement', async t
   const mock = t.mock.method(global, 'fetch', async () => response(rate));
   const q = await shipping.checkoutQuote(lines, addr);
   assert.equal(q.fee, 14);
-  const order = await require('../src/services/orders').checkout({ id: 'demo' },
+  const order = await require('../src/services/orders/orders').checkout({ id: 'demo' },
     { items: lines, shipping_address: addr, currency: 'USD' });
   assert.equal(order.shipping_carrier, 'SFC');
   assert.equal(order.shipping_fee, q.fee);
@@ -66,7 +66,7 @@ test('warehouse quote and order agree without a second zone settlement', async t
 });
 
 test('warehouse counters distinguish verified rates from zone estimates', async () => {
-  const { usage } = require('../src/services/carriers/sfcRates');
+  const { usage } = require('../src/services/shipping/carriers/sfcRates');
   const before = usage();
   await quote({ send: async () => response(rate) });
   await quote({ env: {} });

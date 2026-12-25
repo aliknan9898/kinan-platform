@@ -7,7 +7,7 @@ const os = require('os'); const fs = require('fs'); const path = require('path')
 process.env.DATA_DIR = fs.mkdtempSync(path.join(os.tmpdir(), 'notices-'));
 delete process.env.BREVO_API_KEY;
 const db = require('../src/db');
-const notices = require('../src/services/notices');
+const notices = require('../src/services/admin/notices');
 
 for (const [i, status, extra] of [[1, 'active'], [2, 'paused'], [3, 'pending'], [4, 'active', { official: true }]]) {
   db.users.insert({ id: `u${i}`, email: `s${i}@x.com`, role: 'seller', status: 'active' });

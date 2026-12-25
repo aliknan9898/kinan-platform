@@ -7,7 +7,7 @@ process.env.DATA_DIR = fs.mkdtempSync(path.join(os.tmpdir(), 'refund-'));
 delete process.env.DATABASE_URL;
 const db = require('../src/db');
 const stripe = require('../src/payments/stripe');
-const money = require('../src/services/money');
+const money = require('../src/services/money/money');
 
 const admin = { id: 'usr_admin' };
 const sA = db.sellers.insert({ shop_name: 'A', status: 'active' }); const sB = db.sellers.insert({ shop_name: 'B', status: 'active' });

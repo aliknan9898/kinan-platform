@@ -37,7 +37,7 @@ import 'ai_consent.dart';
 }
 
 /// Search by photo: asks whether to take a new photo or choose one from the gallery, then runs the KINAN camera
-/// search (`POST /api/search/image` → AliExpress / CJ / KINAN catalogue matches, see `src/services/visualCatalog.js`).
+/// search (`POST /api/search/image` → AliExpress / CJ / KINAN catalogue matches, see `src/services/catalog/visualCatalog.js`).
 Future<void> pickSearchImage(BuildContext context, WidgetRef ref) async {
   if (!await ensureAiConsent(context, ref) || !context.mounted) return;
   final t = AppLocalizations.of(context);

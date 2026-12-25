@@ -2,7 +2,7 @@
 // Proprietary and confidential. See LICENSE.
 
 /// KINAN Admin routes (relative to API_PREFIX), from `src/server.js`. The server checks every call: the owner, an
-/// admin, or an employee with the section granted (`src/services/staffAccess.js`); anything else answers 403.
+/// admin, or an employee with the section granted (`src/services/accounts/staffAccess.js`); anything else answers 403.
 abstract final class AdminPaths {
   static const login = 'auth/login';
   static const googleHandoff = 'auth/google/handoff';

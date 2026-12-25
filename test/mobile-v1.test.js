@@ -21,7 +21,7 @@ const { server } = require('../src/server');
 let base;
 test.before(async () => {
   await db.init(); auth.bootstrapAdmin();
-  require('../src/services/tracking')._setFetcher(async () => ({})); // no carrier network
+  require('../src/services/shipping/tracking')._setFetcher(async () => ({})); // no carrier network
   await new Promise((r) => server.listen(0, '127.0.0.1', r)); base = `http://127.0.0.1:${server.address().port}`;
 });
 test.after(() => { v1._setDeps(null); server.close(); });
@@ -54,7 +54,7 @@ test('estimate-shipping: same fee as the website quote, minor units, display cur
     : db.settings.insert({ id: 'set_fx', base: 'USD', rates: { EUR: 0.9, GBP: 0.8, CNY: 7.2 }, updated_at: Date.now() });
   const seller = db.sellers.insert({ user_id: 'u-seller', shop_name: 'Shop', status: 'active' });
   const l = db.listings.insert({ seller_id: seller.id, status: 'active', source: 'manual', title: 'Mug', currency: 'usd', images: [], skus: [{ mp_sku_id: 'S1', props: 'Blue', price: 12, stock: 9, weight_kg: 0.4 }] });
-  const sku = require('../src/services/catalog').buyerListing(l.id).skus[0].mp_sku_id;
+  const sku = require('../src/services/catalog/catalog').buyerListing(l.id).skus[0].mp_sku_id;
   const items = [{ listing_id: l.id, mp_sku_id: sku, qty: 2 }];
 
   assert.equal((await api('POST', '/api/v1/checkout/estimate-shipping', { items, country_code: 'X' })).status, 400);
@@ -66,7 +66,7 @@ test('estimate-shipping: same fee as the website quote, minor units, display cur
   assert.equal(e.currency, 'USD');
   assert.equal(e.fee_minor, Math.round(web.fee * 100));
   assert.ok(e.fee_minor > 0);
-  const rate = require('../src/services/fx').chargeRate('EUR');
+  const rate = require('../src/services/money/fx').chargeRate('EUR');
   assert.deepEqual(e.display, { currency: 'EUR', rate, fee_minor: Math.round(Math.round(web.fee * rate * 100) / 100 * 100) }, 'Germany → EUR, as the website shows it');
   assert.deepEqual(e.delivery_window, { ...v1.parseDays(web.days), unit: 'calendar_days' });
   assert.equal(e.groups[0].kind, 'warehouse');
@@ -177,7 +177,7 @@ test('open a return: evidence must be this customer\'s upload for this order; st
     listRmas: async ({ customerId }) => (customerId === a.id ? [{ id: 'r1', rma_code: 'RMA-0A1B2C3D', order_id: o.id, rma_type: 'DAMAGED_DEFECTIVE', status: 'OFFERED' }] : [])
   };
   Object.assign(process.env, R2);
-  v1._setDeps({ rma: () => fakeRma, storage: { ...require('../src/services/evidenceStorage'), exists: async (key) => present.has(key) } });
+  v1._setDeps({ rma: () => fakeRma, storage: { ...require('../src/services/orders/evidenceStorage'), exists: async (key) => present.has(key) } });
   try {
     const slots = (await api('POST', '/api/v1/rma/uploads', { order_id: o.id, files: [{ content_type: 'image/png', size_bytes: 1000 }] }, a.token)).body.uploads;
     const slot2 = (await api('POST', '/api/v1/rma/uploads', { order_id: o2.id, files: [{ content_type: 'image/png', size_bytes: 1000 }] }, a.token)).body.uploads;

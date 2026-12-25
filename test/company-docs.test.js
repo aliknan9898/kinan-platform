@@ -20,7 +20,7 @@ test('company lines', () => {
 
 test('customer invoice (HTML and PDF) and seller statement PDF carry the company details', () => {
   const db = require('../src/db');
-  const ops = require('../src/services/ops');
+  const ops = require('../src/services/admin/ops');
   const { execFileSync } = require('child_process');
   db.users.insert({ id: 'b1', email: 'b@x.com', role: 'buyer', name: 'Mona' });
   db.users.insert({ id: 'u1', email: 's@x.com', role: 'seller' });
@@ -35,7 +35,7 @@ test('customer invoice (HTML and PDF) and seller statement PDF carry the company
 });
 
 test('brand stamps match the document and seller verification status', () => {
-  const ops = require('../src/services/ops');
+  const ops = require('../src/services/admin/ops');
   const seller = { id: 'sel_stamp123', status: 'active', shop_name: 'Atlas' };
   const time = Date.now();
   const order = { id: 'ord_stamp123', created_at: time, paid_at: time, currency: 'USD',

@@ -11,7 +11,7 @@ One server powers six interfaces, all in English and installable on phones as ap
 | Admin dashboard `/admin` | You | Built |
 | Warehouse site `/warehouse` | China warehouse staff | Built |
 | KINAN Reels `/reels` | Customers: products as short reels, same account and cart as the shop | Built |
-| Kinan Ship `/ship` | Anyone sending a parcel: compare delivery prices and speed | Staff preview with example prices, managed in Admin → Kinan Ship, closed to customers (`docs/KINAN_SHIP.md`) |
+| Kinan Ship `/ship` | Anyone sending a parcel: compare delivery prices and speed | Staff preview with example prices, managed in Admin → Kinan Ship, closed to customers (`docs/logistics/KINAN_SHIP.md`) |
 
 Each site is a responsive web app with its own manifest and icon, so it can be added to a phone's home screen and runs full-screen like a native app. Each also has a native Android and iOS app (Flutter) on the same API (`docs/API.md`): `mobile/` (Shop), `seller/`, `ship/`, `admin/`, `warehouse/`, `reels/`. None is published in a store yet.
 
@@ -24,7 +24,7 @@ npm start
 ```
 Node.js 22, no framework. Three packages: `pg` (PostgreSQL), `sharp` (images) and `swagger-ui-dist` (API documentation page).
 
-**Where things are:** the code map is in [GEMINI.md](GEMINI.md), every document is listed in [docs/README.md](docs/README.md).
+**Where things are:** the project map is in [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md), every document is listed in [docs/README.md](docs/README.md).
 
 ## How it works
 
@@ -84,7 +84,7 @@ Sellers can add products from **Taobao** (→ China warehouse → customer) or *
 
 - **Staff roles** (Admin → Users): *Procurement* buys orders and answers item requests; *Warehouse* uses the warehouse app; *Finance* handles withdrawals, refunds, wallets and reports; *Support* sees orders, returns and requests and can send password links to customers. Every API route checks the role.
 - **Reports** (Admin → Reports): profit & loss for any period (revenue − seller earnings − goods Kinan bought − courier costs − refunds/credits), best sellers, sellers, countries, CSV export. Test payments are left out unless ticked. Enter the courier cost when shipping so profit is right.
-- **Couriers:** every tracking number gets a "Track parcel" link (DHL, Aramex, FedEx, UPS, SMSA, Cainiao, YunExpress, 4PX, others via 17TRACK). With DHL / Aramex credentials the warehouse can compare live prices, book, and print the label in one step (`src/services/couriers.js`, fields marked VERIFY).
+- **Couriers:** every tracking number gets a "Track parcel" link (DHL, Aramex, FedEx, UPS, SMSA, Cainiao, YunExpress, 4PX, others via 17TRACK). With DHL / Aramex credentials the warehouse can compare live prices, book, and print the label in one step (`src/services/shipping/couriers.js`, fields marked VERIFY).
 - **Barcode scanning:** the warehouse app reads barcodes with the phone camera (Chrome on Android); Bluetooth/USB scanners work everywhere.
 - **Price sync:** Taobao and AliExpress costs refresh every 6 hours. Options that would sell below cost are flagged to the seller and admin; AliExpress ones are paused automatically.
 - **Share links:** `/p/<product>` and `/s/<shop>` show a photo, name and price when shared on WhatsApp, Instagram, Facebook or X.
@@ -93,7 +93,7 @@ Sellers can add products from **Taobao** (→ China warehouse → customer) or *
 ## Before production
 
 - **Database:** set `DATABASE_URL` (PostgreSQL). The free Render database expires after 30 days — upgrade it before then.
-- **Seller payouts:** the ledger calculates what each seller is owed. Transfers go through **Stripe Connect** (one account per merchant) or PayPal once their keys are set (`src/services/payouts.js`); otherwise the admin pays by hand and records it.
+- **Seller payouts:** the ledger calculates what each seller is owed. Transfers go through **Stripe Connect** (one account per merchant) or PayPal once their keys are set (`src/services/money/payouts.js`); otherwise the admin pays by hand and records it.
 - **Taobao field names:** some aren't documented in the guides provided; they're all in `src/taobao/apis.js`, marked VERIFY.
 - **Taobao after-sales:** customer returns and refunds are built (see *Returns* above); claiming the money back from the Taobao merchant through the API is not. The endpoints are listed in the Taobao manual §6.1.4.
 - **Authorization policy:** your app type must allow multiple users to authorize it ("Allow logged-in users"); check the maximum number of sellers allowed.

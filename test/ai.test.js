@@ -74,7 +74,7 @@ test('AI assistant suggests a cleaned listing, checks photos and respects the da
 });
 
 test('Claude answers first when both keys are set; when it is busy, Gemini answers', async () => {
-  const ai = require('../src/services/ai');
+  const ai = require('../src/services/ai/ai');
   const keep = { G: process.env.GEMINI_API_KEY, P: process.env.AI_PROVIDER };
   process.env.GEMINI_API_KEY = 'g-test'; delete process.env.AI_PROVIDER;
   assert.deepEqual(ai.providers(), ['claude', 'gemini']);
@@ -92,7 +92,7 @@ test('Claude answers first when both keys are set; when it is busy, Gemini answe
 });
 
 test('Claude key: only the sk-ant-… part is used; a daily budget keeps the credit for 15 days', () => {
-  const ai = require('../src/services/ai');
+  const ai = require('../src/services/ai/ai');
   const db = require('../src/db');
   const keep = process.env.ANTHROPIC_API_KEY;
   process.env.ANTHROPIC_API_KEY = 'curl https://api.anthropic.com/v1/messages \\ --header "x-api-key: $ANTHROPIC_API_KEY"';

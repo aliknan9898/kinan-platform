@@ -43,7 +43,7 @@ class DeepLinkParser {
     };
   }
 
-  /// FCM data (strings): `kind` = group | tracking | rma | order | product (see backend src/services/fcm.js), with
+  /// FCM data (strings): `kind` = group | tracking | rma | order | product (see backend src/services/system/fcm.js), with
   /// `url` as a fallback. Invalid ids → the next best valid route (e.g. the order), else null.
   AppRoute? parseNotification(Map<String, dynamic> data) {
     String? s(String key) {

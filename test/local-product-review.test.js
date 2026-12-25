@@ -2,7 +2,7 @@
 
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const { compare } = require('../src/services/localProductReview');
+const { compare } = require('../src/services/catalog/localProductReview');
 
 const historical = (id, title, at, decision = 'ok') => ({
   id, title: 'Title after review', status: 'active',
@@ -55,7 +55,7 @@ test('supplier full reviews inform suggestions and photo-only reviews are tracke
 
 
 test('local intake counts distinct HTTPS photo links without treating them as inspected photos', () => {
-  const { checkIntake } = require('../src/services/localProductReview');
+  const { checkIntake } = require('../src/services/catalog/localProductReview');
   const title = 'Desk lamp';
   const base = 'https://photos.example/';
   const duplicate = checkIntake({ title, images: [base + '1.jpg?w=100', base + '1.jpg?w=200', 'http://photos.example/2.jpg', 'invalid'] });

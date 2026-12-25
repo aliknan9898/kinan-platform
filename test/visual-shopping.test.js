@@ -11,10 +11,10 @@ process.env.ALIEXPRESS_MIN_GAP_MS = '0';
 delete process.env.TELEGRAM_BOT_TOKEN;
 
 const db = require('../src/db');
-const visual = require('../src/services/visual');
-const V = require('../src/services/visualCatalog');
-const aes = require('../src/services/aliexpress');
-const aeSourcing = require('../src/services/aeSourcing');
+const visual = require('../src/services/catalog/visual');
+const V = require('../src/services/catalog/visualCatalog');
+const aes = require('../src/services/suppliers/aliexpress');
+const aeSourcing = require('../src/services/suppliers/aeSourcing');
 const aeClient = require('../src/aliexpress/client');
 
 const MOTO = {
@@ -43,7 +43,7 @@ function product(id, { cost = 10, stock = 50, images = 5, skus = null } = {}) {
 }
 
 function fakeAliExpress(t, { freight = { days: 8, min: 5, fee: 2, from: 'CN', method: 'CAINIAO' }, rows = ROWS, imageError = 'Insufficient isv permissions', productOpts = {} } = {}) {
-  V._reset(); require('../src/services/visualSuppliers')._reset();
+  V._reset(); require('../src/services/catalog/visualSuppliers')._reset();
   const calls = { words: [], image: 0, product: 0, freight: 0 };
   t.mock.method(aes, 'apiReady', () => true);
   t.mock.method(aes, 'token', async () => 'test-token');
@@ -110,7 +110,7 @@ test('no close product: a clear message, never unrelated items', async (t) => {
 
 test('a product Kinan already sells opens its own KINAN page with its catalogue price (no duplicate)', async (t) => {
   fakeAliExpress(t);
-  const kinan = require('../src/services/buyforme').systemSeller();
+  const kinan = require('../src/services/orders/buyforme').systemSeller();
   const l = db.listings.insert({ seller_id: kinan.id, status: 'active', source: 'aliexpress', fulfillment: 'direct', ae_product_id: '1005000000000101', title: 'Kinan moto kit', images: ['https://ae01.alicdn.com/k.jpg'], currency: 'usd', review: { state: 'approved' }, skus: [{ mp_sku_id: 'AE1', ae_sku_id: '1', props: '', price: 19.99, cost_sale: 8, stock: 40 }] });
   const r = await V.find({ recognized: MOTO, country: 'GB' });
   const card = r.items.find((x) => x.listing_id === l.id);
@@ -124,10 +124,10 @@ test('a product Kinan already sells opens its own KINAN page with its catalogue 
 test('an exact live catalogue match skips both supplier APIs and keeps similar products', async (t) => {
   const calls = fakeAliExpress(t);
   const cjClient = require('../src/cj/client');
-  const cj = require('../src/services/cj');
+  const cj = require('../src/services/suppliers/cj');
   t.mock.method(cjClient, 'enabled', () => true);
   const cjSearch = t.mock.method(cj, 'search', async () => ({ items: [] }));
-  const seller = require('../src/services/buyforme').systemSeller();
+  const seller = require('../src/services/orders/buyforme').systemSeller();
   const base = { seller_id: seller.id, source: 'manual', status: 'active', currency: 'usd', images: [], skus: [{ price: 20, stock: 5 }] };
   const exact = db.listings.insert({ ...base, title: 'Motorcycle Brake Lever and Grips Kit' });
   const similar = db.listings.insert({ ...base, title: 'Motorcycle Brake Clutch Levers Set' });
@@ -142,7 +142,7 @@ test('an exact live catalogue match skips both supplier APIs and keeps similar p
 test('both suppliers contribute when no catalogue match exists, and a CJ result opens a KINAN preview', async (t) => {
   fakeAliExpress(t);
   const cjClient = require('../src/cj/client');
-  const cj = require('../src/services/cj');
+  const cj = require('../src/services/suppliers/cj');
   const pid = '1234567890123456789';
   const image = 'https://cf.cjdropshipping.com/kit.jpg';
   t.mock.method(cjClient, 'enabled', () => true);
@@ -220,12 +220,12 @@ test('KINAN product page: photos, options with their own price, no supplier iden
 
 test('add to cart: rechecks, imports through the review gate, then returns the KINAN cart line', async (t) => {
   fakeAliExpress(t);
-  const kinan = require('../src/services/buyforme').systemSeller();
+  const kinan = require('../src/services/orders/buyforme').systemSeller();
   const buyer = { id: 'usr_photo_buyer', role: 'buyer' };
   const ref = V.seal('1005000000000106', 2400);
   await assert.rejects(V.adopt(ref, null, 'GB', null), /Sign in/);
   t.mock.method(aes, 'publish', async (seller, { link }) => db.listings.insert({ seller_id: seller.id, source: 'aliexpress', fulfillment: 'direct', ae_product_id: link, title: 'Imported kit', description: '', images: product(link).images, currency: 'usd', status: 'pending_review', review: { state: 'pending' }, skus: product(link).skus.map((s) => ({ ...s, price: 1 })) }));
-  const src = require('../src/services/sourcing');
+  const src = require('../src/services/suppliers/sourcing');
   // 1. the AI cannot decide: the product waits in the admin review queue, nothing can be bought
   t.mock.method(src, 'curate', async () => null);
   const page = await V.preview(ref, 'GB');
@@ -271,10 +271,10 @@ test('add to cart refuses products that break the publishing rules or cannot shi
 test('fast camera search returns an exact result before background import review finishes', async (t) => {
   const match = { ...ROWS[0], id: '1005000000000401' };
   const calls = fakeAliExpress(t, { rows: [match], imageError: null });
-  const cj = require('../src/services/cj');
+  const cj = require('../src/services/suppliers/cj');
   const cjSearch = t.mock.method(cj, 'search', async () => ({ items: [] }));
   t.mock.method(aes, 'publish', async (seller, { link }) => db.listings.insert({ seller_id: seller.id, source: 'aliexpress', fulfillment: 'direct', ae_product_id: link, title: 'Imported kit', images: product(link).images, currency: 'usd', status: 'pending_review', skus: product(link).skus }));
-  const src = require('../src/services/sourcing');
+  const src = require('../src/services/suppliers/sourcing');
   let release;
   let reached;
   const waiting = new Promise((resolve) => { reached = resolve; });

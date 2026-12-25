@@ -15,7 +15,7 @@ delete process.env.STRIPE_SECRET_KEY;
 
 const auth = require('../src/auth');
 const db = require('../src/db');
-const growth = require('../src/services/growth');
+const growth = require('../src/services/storefront/growth');
 const { server } = require('../src/server');
 let base;
 test.before(async () => { auth.bootstrapAdmin(); growth.ensureWelcome(); await new Promise((r) => server.listen(0, r)); base = `http://127.0.0.1:${server.address().port}`; });

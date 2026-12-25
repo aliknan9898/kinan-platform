@@ -10,7 +10,7 @@ import 'package:material_ui/material_ui.dart';
 ///
 /// Every icon down to [whatsapp] is copied verbatim from the website. The ones after it ([close] onward) do not exist
 /// as SVG on the website (it uses text glyphs such as "×" or has no icon there); they are drawn in the same 24-unit grid,
-/// 1.8 stroke, round caps, so they sit with the others. `reports/02_PWA_TO_NATIVE_COMPARISON.md` lists them.
+/// 1.8 stroke, round caps, so they sit with the others. `docs/archive/reports/02_PWA_TO_NATIVE_COMPARISON.md` lists them.
 enum KinanIcon {
   shop(
     '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9h16l-1.5 10.5a1 1 0 0 1-1 .5h-11a1 1 0 0 1-1-.5z"/><path d="M8.5 9V7a3.5 3.5 0 0 1 7 0v2"/></svg>',

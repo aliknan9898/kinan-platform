@@ -6,10 +6,10 @@ const fs = require('fs');
 const path = require('path');
 const { config } = require('../config');
 const db = require('../db');
-const catalog = require('../services/catalog');
-const shopSvc = require('../services/shop');
+const catalog = require('../services/catalog/catalog');
+const shopSvc = require('../services/storefront/shop');
 const seo = require('../seo');
-const libya = require('../services/libya');
+const libya = require('../services/libya/libya');
 const { endCompressed, send } = require('./respond');
 
 const PUBLIC = path.join(__dirname, '..', '..', 'public');

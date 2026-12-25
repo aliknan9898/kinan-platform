@@ -86,7 +86,7 @@ function baseFromSandbox(p) {
 }
 function liveProducts() {
   if (!require('./store').liveEnabled()) return [];
-  const shop = require('../services/buyforme').systemSeller().id;
+  const shop = require('../services/orders/buyforme').systemSeller().id;
   return db.listings.peek((l) => l.status === 'active' && ['cj', 'aliexpress'].includes(l.source) && l.seller_id === shop) // read-only
     .map((l) => ({ l }));
 }
@@ -100,7 +100,7 @@ function baseFromLive({ l }) {
     media: (l.images || []).slice(0, 8).map((u) => ({ url: String(u), alt: { en: l.title } })),
     // cost = what KINAN pays (supplier price + supplier shipping), not KINAN's shop price: the partner margin
     // (pricing.js) is the only margin on a wholesale price
-    variants: skus.map((s) => ({ variant_id: `kv_${String(s.mp_sku_id)}`, sku: `KIN-${String(s.mp_sku_id).slice(-10).toUpperCase()}`, options: { option: { en: s.props || 'Standard' } }, weight_grams: s.weight_g || null, dimensions_mm: null, stock: Math.max(0, Number(s.stock) || 0), quantity_backed: false, cost_minor: Math.round(require('../services/landed').unitCost(l, s) * 100), min_order_quantity: 1 })),
+    variants: skus.map((s) => ({ variant_id: `kv_${String(s.mp_sku_id)}`, sku: `KIN-${String(s.mp_sku_id).slice(-10).toUpperCase()}`, options: { option: { en: s.props || 'Standard' } }, weight_grams: s.weight_g || null, dimensions_mm: null, stock: Math.max(0, Number(s.stock) || 0), quantity_backed: false, cost_minor: Math.round(require('../services/money/landed').unitCost(l, s) * 100), min_order_quantity: 1 })),
     // Live products need publication evidence (manufacturer, responsible person, warnings) before partners may list them
     compliance: { publication_status: l.partner_publication === 'eligible' ? 'eligible' : 'review_required', warnings: [], resources: [] },
     active: skus.length > 0 && l.partner_publication === 'eligible'

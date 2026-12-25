@@ -104,7 +104,7 @@ test('publication guard covers legacy inserts, stock recovery, and policy-held w
     const queued = db.listings.insert({ source: 'cj', status: 'active', review: { auto: 'ai' } });
     assert.equal(queued.status, 'pending_review');
     assert.equal(queued.review.auto, undefined);
-    assert.throws(() => require('../src/services/catalog').approve(queued.id, { id: 'admin' }), { status: 409 });
+    assert.throws(() => require('../src/services/catalog/catalog').approve(queued.id, { id: 'admin' }), { status: 409 });
     assert.equal(db.listings.update(queued.id, (doc) => ({ ...doc, status: 'active' })).status, 'pending_review');
     const unavailable = db.listings.insert({ taobao_item_id: '123', status: 'unavailable' });
     assert.equal(db.listings.update(unavailable.id, { status: 'active' }).status, 'pending_review');

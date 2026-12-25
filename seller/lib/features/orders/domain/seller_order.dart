@@ -26,7 +26,7 @@ class SellerPurchase {
   bool get awaitingPayment => status.contains('WAIT_BUYER_P');
 }
 
-/// `orders.sellerView` in src/services/orders.js.
+/// `orders.sellerView` in src/services/orders/orders.js.
 class SellerParcel {
   const SellerParcel(this.status, this.numbers, this.events, this.error, this.deadline);
   final String status;
@@ -76,7 +76,7 @@ class SellerOrder {
   int get itemCount => lines.fold(0, (n, l) => n + l.qty);
 }
 
-/// One message in the seller's thread of an order (`messages.view` in src/services/messages.js).
+/// One message in the seller's thread of an order (`messages.view` in src/services/accounts/messages.js).
 class OrderMessage {
   const OrderMessage({required this.id, required this.fromSeller, required this.name, required this.text, this.at});
   final String id;

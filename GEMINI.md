@@ -24,14 +24,14 @@ products sourced from AliExpress, CJ Dropshipping, Taobao, Banggood and partner 
 | `src/jobs.js` | Scheduled background jobs |
 | `src/db.js` | Document store: collections in memory, writes flushed to PostgreSQL |
 | `src/auth.js` | Sessions, roles (buyer, seller, admin, staff), owner checks |
-| `src/services/` | Business logic: catalogue, orders, payments (Stripe), sourcing, shipping, wallet… |
+| `src/services/` | Business logic, one folder per area: `catalog/`, `suppliers/`, `orders/`, `money/`, `shipping/`, `libya/`, `ebay/`, `accounts/`, `storefront/`, `admin/`, `ai/`, `system/` (see `docs/ARCHITECTURE.md`) |
 | `src/aliexpress/`, `src/cj/`, `src/taobao/`, `src/banggood/` | Supplier API clients |
 | `src/partner/` | B2B Partner API, Shopify and WooCommerce connectors |
 | `src/activity.js`, `src/audit.js` | Admin activity log (customers/sellers) and staff audit trail |
 | `public/shop.html` | Customer app (PWA, one large inline script) |
 | `public/seller.html`, `public/admin.html`, `public/warehouse.html` | Seller Center, Admin, Warehouse apps |
 | `public/assets/common.js`, `kinan.css`, `i18n.js`, `i18n-staff.js` | Shared UI code, styles and Arabic translations |
-| `docs/API.md`, `docs/CLAUDE_HANDOFF.md`, `docs/RELEASE.md`, `docs/partner-api/` | API reference, work queue, release steps |
+| `docs/API.md`, `docs/CLAUDE_HANDOFF.md`, `docs/operations/RELEASE.md`, `docs/partner-api/` | API reference, work queue, release steps |
 | `test/*.test.js` | Tests (`node:test`) |
 
 ## 2. Getting started

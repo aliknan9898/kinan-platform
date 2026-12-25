@@ -6,11 +6,11 @@ process.env.DATA_DIR = require('node:fs').mkdtempSync(require('node:path').join(
 for (const k of ['DATABASE_URL', 'STRIPE_SECRET_KEY', 'TELEGRAM_BOT_TOKEN', 'SFC_DIVISION_ID', 'SFC_RATE_SERVICES']) delete process.env[k];
 const SFC = { SFC_RATES_ENABLED: 'true', SFC_APP_KEY: 'k', SFC_API_TOKEN: 't', SFC_CUSTOMER_CODE: 'c', SFC_RATE_SERVICE: 'STEXPTH', SFC_HANDLING_CNY: '0,0,0', SFC_RATES_EU: 'true' };
 Object.assign(process.env, SFC, { CNY_PER_SALE_UNIT: '8', CHARM_PRICES: '0' });
-const { liveQuote, missingSettings } = require('../src/services/carriers/sfcRates');
-const { probe } = require('../src/services/carriers/sfcCheck');
+const { liveQuote, missingSettings } = require('../src/services/shipping/carriers/sfcRates');
+const { probe } = require('../src/services/shipping/carriers/sfcCheck');
 const script = require('../scripts/sfc-check');
 const db = require('../src/db');
-const shipping = require('../src/services/shipping');
+const shipping = require('../src/services/shipping/shipping');
 
 const rate = (shiptypecode, totalfee, extra = {}) => ({ shiptypecode, totalfee, currency: 'RMB', deliverytime: '7-13', ...extra });
 const answer = (...rates) => ({ ok: true, json: async () => ({ rates }) });
@@ -54,15 +54,15 @@ test('the order keeps the service it was priced with; the public quote does not 
   process.env.SFC_RATE_SERVICES = 'DE:WWMGR';
   t.after(() => { delete process.env.SFC_RATE_SERVICES; });
   t.mock.method(global, 'fetch', async () => answer(rate('STEXPTH', '80'), rate('WWMGR', '56')));
-  const listing = db.listings.insert({ seller_id: require('../src/services/buyforme').systemSeller().id, source: 'manual', fulfillment: 'warehouse',
+  const listing = db.listings.insert({ seller_id: require('../src/services/orders/buyforme').systemSeller().id, source: 'manual', fulfillment: 'warehouse',
     status: 'active', title: 'Mug', currency: 'usd', last_synced_at: Date.now(), images: [], skus: [{ ...sku, props: '', price: 30, stock: 9 }] });
   const items = [{ listing_id: listing.id, mp_sku_id: 'a', qty: 1 }];
   const address = { name: 'Test Buyer', phone: '+4930123456', line1: 'Test 1', city: 'Berlin', country_code: 'DE', postal_code: '10115' };
   assert.equal((await shipping.checkoutQuote(items, address)).sfc_service, 'WWMGR');
-  const shown = await require('../src/services/shippingQuote').shippingQuote({ items, ...address });
+  const shown = await require('../src/services/shipping/shippingQuote').shippingQuote({ items, ...address });
   assert.equal(shown.carrier, 'SFC');
   assert.doesNotMatch(JSON.stringify(shown), /WWMGR|sfc_service/);
-  const order = await require('../src/services/orders').checkout({ id: 'b1' }, { items, shipping_address: address, currency: 'USD' });
+  const order = await require('../src/services/orders/orders').checkout({ id: 'b1' }, { items, shipping_address: address, currency: 'USD' });
   assert.equal(order.shipping_carrier, 'SFC');
   assert.equal(order.shipping_service, 'WWMGR');
 });
@@ -98,7 +98,7 @@ test('both checks cover every configured service', async () => {
 });
 
 test('an SFC error sent with HTTP 200 is a refusal with its reason, not an accepted request', async (t) => {
-  const { sfc } = require('../src/services/carriers/adapters');
+  const { sfc } = require('../src/services/shipping/carriers/adapters');
   process.env.SFC_API_BASE_URL = 'https://sfc.invalid';
   t.after(() => { delete process.env.SFC_API_BASE_URL; });
   let body = { code: 500, msg: 'bad shipping method' };

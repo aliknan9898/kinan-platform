@@ -5,7 +5,7 @@ const assert = require('node:assert');
 const os = require('os'); const fs = require('fs'); const path = require('path');
 process.env.DATA_DIR = fs.mkdtempSync(path.join(os.tmpdir(), 'trk-'));
 const db = require('../src/db');
-const T = require('../src/services/tracking');
+const T = require('../src/services/shipping/tracking');
 
 const ev = (text, at, action = '') => ({ text, place: '', at, action });
 
@@ -66,7 +66,7 @@ test('an order follows its parcel: notified once per milestone, delivered at the
   assert.deepStrictEqual((x.notices || []).filter((k) => k.startsWith('trk:')).map((k) => k.split(':').pop()), ['5', '6', '10']);
 
   // the seller sees the same journey (without the customer's address)
-  const sv = require('../src/services/orders').sellerView(x, 's1');
+  const sv = require('../src/services/orders/orders').sellerView(x, 's1');
   assert.strictEqual(sv.purchase.track.stage, 12);
   assert.ok(sv.purchase.track.events.length >= 5);
   assert.ok(!('shipping_address' in sv));
@@ -85,7 +85,7 @@ test('two parcels of one order are tracked apart: one delivered, the other still
   const x = db.orders.get(o.id);
   assert.deepEqual(x.sub_orders.map((s) => [s.outer_purchase_id, s.status, s.track.status]), [['P1', 'AE_DELIVERED', 12], ['P2', 'AE_SHIPPED', 5]]);
   assert.notEqual(x.status, 'delivered');
-  const { sellerView } = require('../src/services/orders');
+  const { sellerView } = require('../src/services/orders/orders');
   const delivered = sellerView(x, 's1').purchase;
   assert.equal(delivered.error, null);
   assert.equal(delivered.track.stage, 12);
@@ -181,7 +181,7 @@ test('shipping email keeps order details without the van', async (t) => {
 });
 
 test('17TRACK registers unknown numbers and merges origin and last-mile events without exposing locations', async (context) => {
-  const provider = require('../src/services/track17');
+  const provider = require('../src/services/shipping/track17');
   const number = 'LZ123456789CN';
   const requests = [];
   context.mock.method(global, 'fetch', async (url, options) => {

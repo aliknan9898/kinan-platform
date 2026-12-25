@@ -35,7 +35,7 @@ const fake = {
   }
 };
 require.cache[require.resolve('../src/ebay/client')] = { id: 'x', filename: 'x', loaded: true, exports: fake };
-const own = require('../src/services/ebayOwn');
+const own = require('../src/services/ebay/ebayOwn');
 
 test('the draft is ready and nothing has been sent to eBay', () => {
   const v = own.view();
