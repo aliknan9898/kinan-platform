@@ -60,6 +60,7 @@ function orderRow(o) {
 function overview() {
   const c = connection();
   return { connection: { ...c, ready: canSend(c) }, products: Object.entries(products()).map(([id, e]) => describe(id, e)),
+    inbound: jobs('inbound').map(jobView), services: jobs('service').map(jobView),
     orders: db.orders.all((o) => o.sfc && !['cancelled', 'refunded', 'delivered'].includes(o.status)).sort((a, b) => b.created_at - a.created_at).slice(0, 100).map(orderRow) };
 }
 /** Products that may be chosen, by title. */
@@ -113,6 +114,108 @@ function labels(id, option, qty) {
   if (blocking) throw httpError(409, `Complete the product first: ${blocking}`);
   return P.labels([{ product, qty: n }]);
 }
+
+// ---------------- goods on their way to SFC, and work such as repacking ----------------
+const JOBS = 'set_sfc_jobs'; const KEEP = 300;
+const CLOSED = { inbound: ['completed', 'on_shelf', 'deleted'], service: ['completed', 'deleted'] };
+const allJobs = () => db.settings.get(JOBS)?.list || [];
+const jobs = (kind) => allJobs().filter((j) => j.kind === kind).slice(0, 50);
+const saveJobs = (list) => { if (db.settings.get(JOBS)) db.settings.update(JOBS, { list }); else db.settings.insert({ id: JOBS, list }); };
+const jobOf = (id) => allJobs().find((j) => j.id === id) || (() => { throw httpError(404, 'Not found'); })();
+const isClosed = (j) => j.state === 'sent' && CLOSED[j.kind].includes(j.warehouse_status);
+const patchJob = (id, patch) => saveJobs(allJobs().map((j) => (j.id === id ? { ...j, ...patch, updated_at: now() } : j)));
+const jobView = ({ sent_by: _, ...j }) => ({ ...j, closed: isClosed(j) });
+function addJob(job) {
+  const id = db.id('sfj'); const list = [{ id, created_at: now(), updated_at: now(), state: 'sending', ...job }, ...allJobs()];
+  // Old finished ones go first; an open one is never dropped
+  let extra = list.length - KEEP;
+  saveJobs(extra > 0 ? list.reverse().filter((j) => !(isClosed(j) && extra-- > 0)).reverse() : list);
+  return id;
+}
+function jobAlert(j, title, message) {
+  try { require('./adminNotifications').notify({ type: 'task', priority: 'warning', title, message, action_url: '/admin#section/sfc-warehouse', key: `sfc_job:${j.id}` }); } catch (e) { console.error('[sfc] alert', e.message); }
+}
+/** Chosen options of one registered product: [{ option, qty }] → [{ sku, qty, props }]. */
+function itemsOf(listingId, rows) {
+  const e = entryOf(listingId); const d = describe(listingId, e); const out = new Map();
+  for (const r of Array.isArray(rows) ? rows : []) {
+    const qty = Number(r?.qty);
+    if (!qty) continue;
+    if (!Number.isSafeInteger(qty) || qty < 1 || qty > 100000) throw httpError(400, 'Quantities must be whole numbers');
+    const o = d.options.find((x) => x.mp_sku_id === String(r.option));
+    if (!o) throw httpError(404, 'Option not found');
+    if (!o.registered) throw httpError(409, 'Register this product at SFC first');
+    if (out.has(o.sku)) throw httpError(400, 'Choose each option once');
+    out.set(o.sku, { sku: o.sku, qty, props: o.props });
+  }
+  if (!out.size) throw httpError(400, 'Enter a quantity for at least one option');
+  return { title: d.title, items: [...out.values()] };
+}
+const line1 = (v, max, name) => { const s = String(v ?? '').replace(/\s+/g, ' ').trim(); if (s.length > max) throw httpError(400, `${name}: at most ${max} characters`); return s; };
+
+/** Store first, then call: a crash or a lost answer leaves a record to check instead of a silent duplicate. */
+async function submit(job, call) {
+  const id = addJob(job); const reference = `KN-${id.replace(/[^a-zA-Z0-9]/g, '').slice(-20)}`; patchJob(id, { reference });
+  try { const { code } = await call(reference); patchJob(id, { state: 'sent', code }); } catch (e) {
+    if (e.unconfirmed) { patchJob(id, { state: 'unconfirmed', error: e.message }); jobAlert({ id }, 'Check a request at SFC', 'SFC did not confirm it. Look it up in the SFC portal before sending it again.'); } else saveJobs(allJobs().filter((j) => j.id !== id));
+    throw e;
+  }
+  return overview();
+}
+const mustConnect = () => { if (!canSend()) throw httpError(409, 'SFC is not connected yet'); };
+
+/** Tell SFC that a supplier parcel is coming. b: { listing_id, items: [{ option, qty }], tracking, inspect, note } */
+const announce = (b, by = null) => once(`in:${b.listing_id}`, async () => {
+  mustConnect();
+  const { title, items } = itemsOf(b.listing_id, b.items);
+  const tracking = line1(b.tracking, 32, 'Tracking number').replace(/\s/g, ''); const note = line1(b.note, 32, 'Note');
+  if (tracking && allJobs().some((j) => j.kind === 'inbound' && j.tracking === tracking)) throw httpError(409, 'A parcel with this tracking number was already announced');
+  return submit({ kind: 'inbound', listing_id: b.listing_id, title, items, tracking, note, inspect: b.inspect === true, sent_by: by },
+    (reference) => api.createInbound({ reference, tracking, note, inspect: b.inspect === true, items: items.map(({ sku, qty }) => ({ sku, qty })) }));
+});
+
+let menu = null; // { at, list }: SFC's add-on services rarely change
+async function serviceList() {
+  mustConnect();
+  if (!menu || now() - menu.at > 3600e3) menu = await once('services', async () => ({ at: now(), list: await api.services() }));
+  return menu.list;
+}
+/** Ask for repacking or other work. SFC reviews it and names the fee afterwards. b: { listing_id, items, service_id, note } */
+const requestWork = (b, by = null) => once(`sv:${b.listing_id}`, async () => {
+  mustConnect();
+  const { title, items } = itemsOf(b.listing_id, b.items);
+  const note = line1(b.note, 200, 'Instructions');
+  if (!note) throw httpError(400, 'Write what SFC has to do');
+  const service = (await serviceList()).find((s) => s.id === Number(b.service_id));
+  if (!service) throw httpError(400, 'Choose a service from the list');
+  return submit({ kind: 'service', listing_id: b.listing_id, title, items, note, service_id: service.id, service: service.name || service.name_cn || String(service.id), sent_by: by },
+    (reference) => api.requestServices({ reference, items: items.map(({ sku, qty }) => ({ sku, qty, serviceId: service.id, note })) }));
+});
+
+const readJob = (j, code = j.code) => (j.kind === 'inbound' ? api.inboundStatus(code) : api.serviceStatus(code));
+async function refreshJob(j) {
+  const s = await readJob(j);
+  if (s.reference && s.reference !== j.reference) throw httpError(409, 'That SFC number belongs to another reference');
+  if (j.kind === 'inbound') {
+    const failed = s.inspections.reduce((a, q) => a + (q.failed || 0), 0);
+    patchJob(j.id, { warehouse_status: s.status, inspections: s.inspections, error: null });
+    if (failed && failed !== (j.inspections || []).reduce((a, q) => a + (q.failed || 0), 0)) jobAlert(j, `SFC found ${failed} faulty units`, `${j.title}: open the SFC warehouse page for the inspection result.`);
+  } else {
+    patchJob(j.id, { warehouse_status: s.status, fee: s.fee, currency: s.currency, error: null });
+    if (s.fee && s.fee !== j.fee) jobAlert(j, 'SFC named the fee for a service', `${j.service} — ${j.title}: ${s.fee} ${s.currency || ''}`.trim());
+  }
+}
+const syncJob = (id) => once(`j:${id}`, async () => { const j = jobOf(id); if (j.state !== 'sent') throw httpError(409, 'SFC has not confirmed this yet'); await refreshJob(j); return overview(); });
+/** A person looked in the SFC portal after an unclear answer: `code` = it is there, none = it is not. */
+const resolveJob = (id, code) => once(`j:${id}`, async () => {
+  const j = jobOf(id);
+  if (j.state !== 'unconfirmed') throw httpError(409, 'Nothing to check here');
+  if (!code) { saveJobs(allJobs().filter((x) => x.id !== id)); return overview(); }
+  const s = await readJob(j, code);
+  if (s.reference !== j.reference) throw httpError(409, 'That SFC number belongs to another reference');
+  patchJob(id, { state: 'sent', code: s.code, error: null }); await refreshJob(jobOf(id));
+  return overview();
+});
 
 // ---------------- orders ----------------
 const isLive = (line) => { const e = products()[line.listing_id]; return e?.live === true && Boolean(e.registered?.[P.skuOf(line)]); };
@@ -207,13 +310,18 @@ const cancel = (id) => once(`o:${id}`, async () => {
   throw httpError(409, 'SFC was asked to stop this order but has not confirmed. Nothing was refunded; try again later');
 });
 
-/** Every 30 minutes: tracking of the orders at SFC. */
+/** Every 30 minutes: goods on their way, requested work and the tracking of the orders at SFC. */
 async function tick() {
   for (const o of db.orders.all((x) => ['sending'].includes(x.sfc?.status) && !busy.has(`o:${x.id}`) && now() - (x.sfc.updated_at || 0) > 10 * 60e3)) save(o.id, { status: 'unconfirmed', error: 'The last attempt was interrupted' });
+  // A call takes at most 20 seconds, so an old "sending" was interrupted
+  for (const j of allJobs().filter((x) => x.state === 'sending' && now() - x.updated_at > 10 * 60e3)) patchJob(j.id, { state: 'unconfirmed', error: 'The last attempt was interrupted' });
   if (api.missingSettings().length) return;
+  for (const j of allJobs().filter((x) => x.state === 'sent' && !isClosed(x))) {
+    try { await once(`j:${j.id}`, () => refreshJob(jobOf(j.id))); } catch (e) { patchJob(j.id, { error: e.message }); }
+  }
   for (const o of db.orders.all((x) => x.sfc?.status === 'sent' && !['cancelled', 'refunded', 'delivered'].includes(x.status))) {
     try { await once(`o:${o.id}`, () => refresh(db.orders.get(o.id))); } catch (e) { save(o.id, { error: e.message }); }
   }
 }
 
-module.exports = { overview, candidates, add, remove, register, setLive, labels, claim, send, resolve, sync, release, cancel, tick };
+module.exports = { overview, candidates, add, remove, register, setLive, labels, announce, serviceList, requestWork, syncJob, resolveJob, claim, send, resolve, sync, release, cancel, tick };
