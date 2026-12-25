@@ -70,4 +70,16 @@ async function itemIdFromInput(input) {
   return resolveShortLink(p.shortUrl);
 }
 
-module.exports = { parseTaobaoLink, itemIdFromInput };
+/**
+ * How to name a product to Taobao, from what the seller pasted. item_id is no longer accepted, and Taobao says
+ * links built by hand are invalid, so the pasted link is sent as it is.
+ * Short links (m.tb.cn / e.tb.cn) are part of a shared "Tao password": the whole pasted text goes as tao_password.
+ */
+function productRef(input) {
+  const raw = String(input || '').trim();
+  const url = extractUrl(raw);
+  if (!url) return null;
+  return parseTaobaoLink(raw).reason === 'SHORT_LINK' ? { tao_password: raw.slice(0, 1000) } : { item_url: url };
+}
+
+module.exports = { parseTaobaoLink, itemIdFromInput, productRef };

@@ -110,6 +110,11 @@ class Booking {
   /// The carrier's tracking stage (`track.stage`: `pre_transit`, `in_transit`, `delivered`, `problem`, `unknown`).
   final String? trackStage;
 
+  /// The carrier has the parcel: delivered, a carrier stage on the way, or a first scan on a booked parcel.
+  bool get handedToCarrier =>
+      settled &&
+      (status == 'delivered' || trackStage == 'delivered' || trackStage == 'in_transit' || (status == 'booked' && events.isNotEmpty));
+
   static const steps = ['pending_payment', 'paid', 'booked', 'delivered'];
 
   /// Index of the website's progress step (Payment → Paid → Carrier booked → Delivered), or -1 (cancelled, refunded…).

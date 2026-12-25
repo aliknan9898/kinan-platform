@@ -25,6 +25,14 @@ function serialize(v) {
   return String(v);
 }
 
+/** JSON.parse that keeps integers of 16+ digits as strings: Taobao's mp_id (18-19 digits) does not fit in a JS number. */
+function parseJson(text) {
+  return JSON.parse(text.replace(/"(?:[^"\\]|\\.)*"|-?\d{16,}(?![\d.eE])/g, (m, at) => (m[0] === '"' || /[\d.eE+]/.test(text[at - 1] || '') ? m : `"${m}"`)));
+}
+
+/** Number[] parameter, written without converting the IDs to JS numbers. */
+const idArray = (list) => `[${list.map((x) => (/^\d+$/.test(x) ? x : JSON.stringify(String(x)))).join(',')}]`;
+
 /**
  * Call an Open Platform API.
  * @param {string} apiPath e.g. '/product/get'
@@ -32,7 +40,7 @@ function serialize(v) {
  * @param {object} opts { accessToken, method: 'GET'|'POST', retries }
  */
 async function call(apiPath, params = {}, opts = {}) {
-  const { accessToken, method = 'POST', retries = 2 } = opts;
+  const { accessToken, method = 'POST', retries = 2, renewed = false } = opts;
   const sys = {
     app_key: config.appKey,
     timestamp: String(Date.now()), // must be within 7200s of UTC
@@ -72,7 +80,7 @@ async function call(apiPath, params = {}, opts = {}) {
       }
       const text = await res.text();
       let json;
-      try { json = JSON.parse(text); } catch {
+      try { json = parseJson(text); } catch {
         throw new TaobaoApiError('Non-JSON response', { raw: text.slice(0, 500) });
       }
       const code = json.code ?? json.error_code;
@@ -81,6 +89,11 @@ async function call(apiPath, params = {}, opts = {}) {
         const err = new TaobaoApiError(json.message || json.error_msg || json.msg || `API error ${code}`, {
           code: json.error_code || json.code, type: json.type, requestId: json.request_id, raw: json
         });
+        // Refused before anything was done, so repeating the call with a fresh token is safe, orders included
+        if (accessToken && !renewed && String(err.code) === 'IllegalAccessToken') {
+          const fresh = await require('./sellerAuth').renewRejected(accessToken);
+          if (fresh) return call(apiPath, params, { ...opts, accessToken: fresh, renewed: true });
+        }
         if (err.retryable && attempt < retries) { lastErr = err; await sleep(500 * 2 ** attempt); continue; }
         throw err;
       }
@@ -96,4 +109,4 @@ async function call(apiPath, params = {}, opts = {}) {
 
 function sleep(ms) { return new Promise((r) => setTimeout(r, ms)); }
 
-module.exports = { call, TaobaoApiError };
+module.exports = { call, parseJson, idArray, TaobaoApiError };

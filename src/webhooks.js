@@ -5,6 +5,7 @@ const crypto = require('crypto');
 const db = require('./db');
 const { config } = require('./config');
 const { verifyMessage } = require('./taobao/sign');
+const { parseJson } = require('./taobao/client');
 const stripe = require('./payments/stripe');
 const orders = require('./services/orders');
 
@@ -12,7 +13,7 @@ const orders = require('./services/orders');
 function taobao(rawBody, headers) {
   if (!verifyMessage(rawBody, headers.authorization, config.appKey, config.appSecret)) return { status: 401, body: 'invalid signature' };
   let msg;
-  try { msg = JSON.parse(rawBody); } catch { return { status: 400, body: 'bad json' }; }
+  try { msg = parseJson(rawBody); } catch { return { status: 400, body: 'bad json' }; }
   const key = `msg_tb_${crypto.createHash('sha1').update(rawBody).digest('hex')}`;
   if (!db.inbox.get(key)) db.inbox.insert({ id: key, source: 'taobao', msg, processed: false });
   return { status: 200, body: 'ok' };
