@@ -210,6 +210,7 @@
     'We could not check the delivery price. Please try again.': 'تعذّر التحقق من سعر التوصيل. حاول مرة أخرى.',
     'Thank you. Our team is checking your order and will message you.': 'شكراً لك. فريقنا يراجع طلبك وسيراسلك.',
     'Your address is only used to deliver your order. By placing your order you agree to the': 'نستخدم عنوانك لتوصيل طلبك فقط. بإتمام الطلب أنت توافق على',
+    'Shortcuts': 'اختصارات',
     'Who receives it': 'من يستلم الطلب',
     'Where to deliver': 'مكان التوصيل',
     'Amount to pay': 'المبلغ المطلوب',

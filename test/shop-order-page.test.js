@@ -17,6 +17,7 @@ function load() {
     K: { stages: (st) => (st === 'cancelled' ? '' : '<ol class="stg"></ol>'),
       stageStates: (st) => ['a', 'b'].map((k, i) => ({ en: k, ar: k, reached: true, current: i === 1, at: st === 'delivered' ? Date.UTC(2026, 10, 28, 12) : null })) },
     KinanLang: { t: (x) => x, lang: 'en' },
+    KinanUI: require('../public/assets/ui.js'),
     document: { addEventListener: () => {} },
     console, Date
   });

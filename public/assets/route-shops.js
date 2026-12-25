@@ -2,11 +2,12 @@
 /* Kinan Shop route module "shops" — loaded on demand by core.js (lazyRoute). Shared helpers and state live in core.js
    as global script bindings; this file holds the route pages and the helpers only they use. Moved verbatim from shop.html. */
 async function shopsList() {
-  const v = $('#view'); v.innerHTML = '<div class="pagehead"><h1>Shops</h1></div><div class="skeleton" style="height:160px"></div>';
+  const v = $('#view'); v.innerHTML = KinanUI.renderBand({ title: 'Shops', art: 'store' }) + '<div class="skeleton" style="height:160px"></div>';
   const shops = await api('/api/shops');
-  v.innerHTML = `<div class="pagehead"><div><a class="back" href="#/">${ICONS.back} All products</a><h1 style="margin-top:6px">Shops</h1><p class="muted">Independent Kinan sellers. Mix products from any of them in one cart.</p></div></div>
+  v.innerHTML = `<a class="back" href="#/">${ICONS.back} All products</a>
+    ${KinanUI.renderBand({ title: 'Shops', desc: 'Independent Kinan sellers. Mix products from any of them in one cart.', art: 'store' })}
     ${shops.length ? `<div class="shopgrid">${shops.map((sh) => `<a class="panel shopcard" href="#/s/${esc(sh.id)}">${shopLogo(sh, 'lg')}<div class="stack" style="gap:2px"><b>${esc(sh.name)}</b><span class="muted small">${sh.products} product${sh.products === 1 ? '' : 's'}</span>${sh.description ? `<span class="small" dir="auto" data-no-tr style="display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden">${esc(sh.description)}</span>` : ''}</div></a>`).join('')}</div>`
-      : '<div class="empty"><h3>No shops yet</h3><p>Sellers are setting up. Check back soon.</p></div>'}`;
+      : KinanUI.renderEmpty({ title: 'No shops yet', desc: 'Sellers are setting up. Check back soon.' })}`;
 }
 
 function storefrontStars(rating, count) {
@@ -68,7 +69,7 @@ async function shopPage(sellerId) {
       followPrices(sq, d.items);
       const cards = d.items.map(productCard).join('');
       if (append) results.querySelector('.grid').insertAdjacentHTML('beforeend', cards);
-      else results.innerHTML = cards ? `<div class="grid">${cards}</div>` : '<div class="empty"><h3>No products match</h3></div>';
+      else results.innerHTML = cards ? `<div class="grid">${cards}</div>` : KinanUI.renderEmpty({ art: 'waiting', title: 'New products are on the way' });
       offset += d.items.length;
       more.hidden = offset >= d.total || !d.items.length;
     } catch (error) {

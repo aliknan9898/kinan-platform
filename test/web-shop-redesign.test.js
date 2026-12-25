@@ -57,8 +57,8 @@ test('the timeline is labelled in the page language and marks the current step w
 
 test('order detail and public tracking show the four stages', () => {
   const orders = read('public/assets/route-orders.js');
-  assert.match(orders, /K\.stages\(o\.status, o\.timeline\)/);
-  assert.match(orders, /K\.stages\(t\.status, t\.timeline\)/);
+  assert.match(orders, /K\.stages\(o\.status, o\.timeline, KinanUI\.renderArt\)/);
+  assert.match(orders, /K\.stages\(t\.status, t\.timeline, KinanUI\.renderArt\)/);
 });
 
 test('footer shows the payment logos and one short legal line, without Stripe and the cart empty state uses the brief copy', () => {

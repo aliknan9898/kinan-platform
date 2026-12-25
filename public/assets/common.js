@@ -459,15 +459,17 @@ const K = (() => {
     document.head.appendChild(st);
   }
   /** The four-stage order timeline (icon + text, never colour alone). Empty for orders that are not paid. */
-  function stages(status, timeline) {
+  var STAGE_ART = { paid: 'pay', preparing: 'pack', shipped: 'truck', delivered: 'door' };
+  /** art: KinanUI.renderArt, for pages with room for one 3D object per stage. */
+  function stages(status, timeline, art) {
     var list = stageStates(status, timeline);
     if (!list[0].reached) return '';
     var moving = !list[list.length - 1].reached;
     stageCss();
     var ar = window.KinanLang && KinanLang.lang === 'ar';
     var d = function (t) { try { return new Date(t).toLocaleDateString('en-GB', { day: '2-digit', month: '2-digit' }); } catch (_) { return ''; } };
-    return '<ol class="stg" data-no-tr aria-label="' + esc(ar ? 'مراحل الطلب' : 'Order progress') + '">' + list.map(function (s) {
-      return '<li class="' + (s.reached ? 'on' : '') + (s.current ? ' now' : '') + (s.current && moving ? ' go' : '') + '" data-stage="' + s.key + '"' + (s.current ? ' aria-current="step"' : '') + '>' +
+    return '<ol class="stg' + (art ? ' stg-art' : '') + '" data-no-tr aria-label="' + esc(ar ? 'مراحل الطلب' : 'Order progress') + '">' + list.map(function (s) {
+      return '<li class="' + (s.reached ? 'on' : '') + (s.current ? ' now' : '') + (s.current && moving ? ' go' : '') + '" data-stage="' + s.key + '"' + (s.current ? ' aria-current="step"' : '') + '>' + (art ? art(STAGE_ART[s.key]) : '') +
         '<i aria-hidden="true">' + (s.reached && !(s.current && moving) ? '✓' : STAGE_ICON[s.key]) + '</i><span>' + esc(ar ? s.ar : s.en) + '<span class="kn-sr">' + esc(s.reached ? (ar ? ' (تم)' : ' (done)') : '') + '</span></span>' +
         (s.at ? '<small>' + esc(d(s.at)) + '</small>' : '') + '</li>';
     }).join('') + '</ol>';
