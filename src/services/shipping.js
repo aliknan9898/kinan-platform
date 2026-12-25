@@ -156,7 +156,7 @@ function payShippingDue(order, buyer) {
 
 // Why a warehouse quote used the zone price instead of SFC. Fixed texts only: no carrier message, address or credential.
 const SFC_REASONS = {
-  not_configured: 'settings are missing', no_exchange_rate: 'there is no CNY exchange rate', missing_dimensions: 'a product has no weight or dimensions',
+  not_configured: 'settings are missing or invalid', no_exchange_rate: 'there is no CNY exchange rate', missing_dimensions: 'a product has no weight or dimensions',
   busy: 'too many requests at once', timeout: 'SFC did not answer in time', network_error: 'SFC could not be reached', http_error: 'SFC answered with an HTTP error',
   api_error: 'SFC refused the request (check the credentials)', service_unavailable: 'the configured service is not offered for this parcel', bad_rate: 'SFC returned an unusable price'
 };

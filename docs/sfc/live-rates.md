@@ -8,8 +8,10 @@ Set these on both web services in Render, using the same account and service.
 Keep credentials out of Git and logs.
 
 - SFC_CUSTOMER_CODE, SFC_APP_KEY, SFC_API_TOKEN: shipping gateway credentials.
-- SFC_RATE_SERVICE: exact approved shiptypecode for warehouse orders.
-- SFC_DIVISION_ID: distribution center. Defaults to Shenzhen (1).
+- SFC_RATE_SERVICE: exact approved shiptypecode for warehouse orders, used when no country choice below applies.
+- SFC_RATE_SERVICES (optional): services per country, best first, e.g. `DE:WWMGR|STEXPTH,FR:WWMGR`. The first one SFC
+  prices for the parcel is used, then SFC_RATE_SERVICE. A malformed value switches live rates off and is reported.
+- SFC_DIVISION_ID: distribution center. Defaults to Huizhou Warehouse (17), the center of the Kinan account.
 - SFC_RATES_ENABLED: set to true to activate rating. Set to false to roll back.
 
 Leave CARRIER_MOCK_MODE unchanged. This flow only reads getRates. It never books shipments.

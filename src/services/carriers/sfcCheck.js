@@ -1,6 +1,6 @@
 'use strict';
 // Fixed synthetic parcels only. Never return credentials, provider messages or wholesale fees.
-const { request, getRate, usage } = require('./sfcRates');
+const { request, getRate, usage, countryServices, divisionOf } = require('./sfcRates');
 const destinations = [
   ['GB', 'London', 'SW1A 1AA'], ['DE', 'Berlin', '10115'], ['FR', 'Paris', '75001'],
   ['IT', 'Roma', '00118'], ['ES', 'Madrid', '28001'], ['LY', 'Tripoli', '']
@@ -25,14 +25,17 @@ async function probe(env, send) {
   const missing = requirements.filter(k => !env[k]?.trim());
   const result = { enabled: env.SFC_RATES_ENABLED === 'true', missing, routes: [] };
   if (missing.length) return { ...result, status: 'Missing settings' };
-  const divisionId = env.SFC_DIVISION_ID || '1';
+  const perCountry = countryServices(env);
+  if (!perCountry) return { ...result, missing: ['SFC_RATE_SERVICES'], status: 'Missing settings' };
+  const divisionId = divisionOf(env);
   try {
     const data = await request('getShipTypes', { divisionId }, env, send);
     const types = Array.isArray(data) ? data : data?.shiptypes;
     if (!Array.isArray(types) || !types.length || (data.ask && data.ask !== 'Success')) {
       return { ...result, status: 'Service list unavailable' };
     }
-    if (!types.some(t => t?.method_code === env.SFC_RATE_SERVICE)) {
+    const listed = new Set(types.map(t => t?.method_code));
+    if (![env.SFC_RATE_SERVICE, ...Object.values(perCountry).flat()].every(code => listed.has(code))) {
       return { ...result, status: 'Configured service missing' };
     }
   } catch { return { ...result, status: 'Connection failed' }; }

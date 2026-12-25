@@ -5,6 +5,24 @@
 // Read-only rating. Never enable the carrier booking adapter from checkout.
 const endpoint = 'https://www.sfcservice.com/ishipsvc/http-api';
 const pending = new Map();
+const DEFAULT_DIVISION = '17'; // Huizhou Warehouse, the distribution center of the Kinan account
+const divisionOf = (env) => env.SFC_DIVISION_ID || DEFAULT_DIVISION;
+
+/**
+ * SFC_RATE_SERVICES picks services per country in order of preference, e.g. "DE:WWMGR|STEXPTH,FR:WWMGR".
+ * Returns { CC: [codes] }, or null when any entry is malformed: a typo must not silently change what customers pay.
+ */
+function countryServices(env) {
+  const map = {};
+  for (const entry of String(env.SFC_RATE_SERVICES || '').split(',').map(s => s.trim()).filter(Boolean)) {
+    const m = /^([A-Z]{2}):([A-Z0-9]+(?:\|[A-Z0-9]+)*)$/.exec(entry);
+    if (!m || Object.hasOwn(map, m[1])) return null;
+    map[m[1]] = m[2].split('|');
+  }
+  return map;
+}
+/** Services to try for a country, best first. SFC_RATE_SERVICE is always the last resort. */
+const servicesFor = (country, env) => [...new Set([...((countryServices(env) || {})[country] || []), env.SFC_RATE_SERVICE])].filter(Boolean);
 
 async function request(apiName, fields, env, send) {
   if (!['getRates', 'getShipTypes'].includes(apiName)) throw new Error('Unsupported operation');
@@ -21,18 +39,24 @@ async function findRate(info, env, send) {
   if (!data) return { failure: 'http_error' };
   // SFC answers its own errors with HTTP 200 and { code: 500, msg }. Never pass msg on: it is carrier-controlled text.
   if (!Array.isArray(data.rates) || (data.ask && data.ask !== 'Success')) return { failure: 'api_error' };
-  const offered = data.rates.filter(r => r?.shiptypecode === env.SFC_RATE_SERVICE);
-  if (!offered.length) return { failure: 'service_unavailable' };
-  const rate = offered.find(r => ['CNY', 'RMB'].includes(r.currency) && /^\d+(\.\d+)?$/.test(String(r.totalfee)) &&
-    Number(r.totalfee) > 0 && Number.isFinite(Number(r.totalfee)));
-  return rate ? { rate } : { failure: 'bad_rate' };
+  const usable = r => ['CNY', 'RMB'].includes(r.currency) && /^\d+(\.\d+)?$/.test(String(r.totalfee)) &&
+    Number(r.totalfee) > 0 && Number.isFinite(Number(r.totalfee));
+  let seen = false;
+  for (const code of servicesFor(info.country, env)) {
+    const offered = data.rates.filter(r => r?.shiptypecode === code);
+    if (offered.length) seen = true;
+    const rate = offered.find(usable);
+    if (rate) return { rate };
+  }
+  return { failure: seen ? 'bad_rate' : 'service_unavailable' };
 }
 
 const getRate = async (info, env, send) => (await findRate(info, env, send)).rate || null;
 
 const REQUIRED = ['SFC_CUSTOMER_CODE', 'SFC_APP_KEY', 'SFC_API_TOKEN', 'SFC_RATE_SERVICE'];
-/** Names (never values) of the settings live rates still need; empty when rating is switched off. */
-const missingSettings = (env = process.env) => (env.SFC_RATES_ENABLED === 'true' ? REQUIRED.filter(k => !env[k]) : []);
+/** Names (never values) of the settings live rates still need or cannot read; empty when rating is switched off. */
+const missingSettings = (env = process.env) => (env.SFC_RATES_ENABLED === 'true'
+  ? [...REQUIRED.filter(k => !env[k]), ...(countryServices(env) ? [] : ['SFC_RATE_SERVICES'])] : []);
 
 /**
  * onResult({ ok, reason, listing_id?, missing? }) reports whether a warehouse quote used SFC. It is not called when SFC does
@@ -65,10 +89,10 @@ async function rateWarehouse(items, address, fallback, { env, lookup, cnyRate, s
     height += h * qty;
   }
   if (!weight || !Number.isFinite(weight + height)) return fallback;
-  const info = { country: cc, state, zip_code: zip, divisionId: env.SFC_DIVISION_ID || '1', priceType: '1',
+  const info = { country: cc, state, zip_code: zip, divisionId: divisionOf(env), priceType: '1',
     weight: String(Math.ceil(weight * 1000) / 1000), length: String(Math.ceil(length)),
     width: String(Math.ceil(width)), height: String(Math.ceil(height)) };
-  const key = JSON.stringify([env.SFC_RATE_SERVICE, info]);
+  const key = JSON.stringify([servicesFor(cc, env), info]);
   try {
     if (!pending.has(key)) {
       if (pending.size >= 8) return fail('busy');
@@ -80,7 +104,7 @@ async function rateWarehouse(items, address, fallback, { env, lookup, cnyRate, s
     if (!Number.isSafeInteger(cents) || cents <= 0) return fail('bad_rate');
     const days = String(rate.deliverytime || '');
     onResult({ ok: true });
-    return { ...fallback, fee: cents / 100, carrier: 'SFC', weight_kg: Number(info.weight),
+    return { ...fallback, fee: cents / 100, carrier: 'SFC', sfc_service: rate.shiptypecode, weight_kg: Number(info.weight),
       chargeable_kg: null, days: /^\d+(?:\.\d+)?(?:[-~]\d+(?:\.\d+)?)?$/.test(days) ? days : fallback.days };
   } catch (e) {
     // Network exceptions can contain request details. Report only the kind of failure.
@@ -96,4 +120,4 @@ async function liveQuote(items, address, fallback, options) {
   }
   return quote;
 }
-module.exports = { liveQuote, missingSettings, getRate, request, usage: () => ({ ...counts }) };
+module.exports = { liveQuote, rateWarehouse, missingSettings, countryServices, servicesFor, divisionOf, getRate, request, usage: () => ({ ...counts }) };

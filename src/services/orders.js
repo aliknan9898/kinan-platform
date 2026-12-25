@@ -245,7 +245,7 @@ async function checkout(buyer, { items, shipping_address, packaging = 'standard'
   }
   const order = db.orders.insert({
     buyer_id: buyer.id, lines, currency: config.currency, subtotal, shipping_fee: shipping,
-    ...(ship.carrier === 'SFC' ? { shipping_carrier: 'SFC', shipping_service: process.env.SFC_RATE_SERVICE } : {}),
+    ...(ship.carrier === 'SFC' ? { shipping_carrier: 'SFC', shipping_service: ship.sfc_service } : {}),
     ...(disc || bundle.amount || consSaving ? { discount } : {}), ...(disc ? { coupon_code: disc.code, coupon_id: disc.coupon_id, coupon_discount: disc.discount } : {}),
     ...(bundle.amount ? { bundle_discount: bundle.amount, bundle_lines: bundle.lines } : {}),
     ...(!includedShipping && freeEu ? { free_shipping: { amount: freeEu, over: fso } } : {}),
