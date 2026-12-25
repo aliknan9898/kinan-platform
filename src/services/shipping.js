@@ -3,6 +3,7 @@
 'use strict';
 /**
  * Product categories and international shipping prices.
+ * A country can have its own price, or no delivery from the China warehouse at all (settings `countries`); the rest use their zone.
  * Shipping is charged only for items that go through the China warehouse (AliExpress items ship
  * direct with the supplier's shipping). Price = zone rate for the first 0.5 kg + rate per extra 0.5 kg.
  * After the parcel is weighed at dispatch, the difference is settled with the customer's wallet.
@@ -10,7 +11,7 @@
 const db = require('../db');
 const { config } = require('../config');
 const { httpError } = require('../auth');
-const { countryCode } = require('../countries');
+const { countryCode, isPublicMarket } = require('../countries');
 
 const money = (n) => Math.round(Number(n) * 100) / 100;
 
@@ -37,6 +38,7 @@ const DEFAULTS = {
   flat: Number(config.shippingFlat || 8),
   default_item_kg: 0.5,
   rates: { gulf: { first: 8, extra: 3 }, levant: { first: 10, extra: 4 }, africa: { first: 11, extra: 4 }, europe: { first: 9, extra: 3.5 }, other: { first: 14, extra: 5 } },
+  countries: {}, // { SA: { first, extra, days } } or { JO: { blocked: true } }; a country not listed uses its zone
   settle_tolerance: 0.5, // differences smaller than this are ignored
   days: { gulf: '7–12', levant: '9–15', africa: '10–18', europe: '8–14', other: '12–20' }
 };
@@ -47,9 +49,38 @@ function settings() {
   return { ...DEFAULTS, ...(s || {}), rates: { ...DEFAULTS.rates, ...(s?.rates || {}) }, days: { ...DEFAULTS.days, ...(s?.days || {}) } };
 }
 
+/** The whole list of country prices, checked. An empty price is an error, never free delivery. */
+function cleanCountries(raw) {
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) throw httpError(400, 'Invalid country prices');
+  const out = {};
+  for (const [key, v] of Object.entries(raw)) {
+    const cc = String(key).toUpperCase();
+    if (!isPublicMarket(cc)) throw httpError(400, `${cc} is not a delivery country`);
+    if (v?.blocked === true) { out[cc] = { blocked: true }; continue; }
+    const price = (n) => (typeof n === 'number' && Number.isFinite(n) && n > 0 && n < 1000 ? money(n) : null);
+    const first = price(v?.first); const extra = price(v?.extra);
+    if (first === null || extra === null) throw httpError(400, `Enter both prices for ${cc}, above 0`);
+    out[cc] = { first, extra, days: String(v.days ?? '').trim().slice(0, 20) };
+  }
+  return out;
+}
+/** The country's own rule, or null when it uses its zone. */
+const countryRule = (code, s = settings()) => (code && Object.prototype.hasOwnProperty.call(s.countries, code) ? s.countries[code] : null);
+/** No parcel can leave the China warehouse for this country. */
+let blockedAt = null; let blockedSet = new Set(); // read for every variant of a catalogue scan, so kept until settings change
+function blocked(code) {
+  const v = db.version('settings');
+  if (v !== blockedAt) { blockedSet = new Set(Object.entries(settings().countries).filter(([, r]) => r.blocked === true).map(([c]) => c)); blockedAt = v; }
+  return blockedSet.has(code);
+}
+const daysFor = (code, s = settings()) => countryRule(code, s)?.days || s.days[zoneOf(code)];
+function assertShips(code) {
+  if (blocked(code)) throw Object.assign(httpError(409, 'Items from our China warehouse cannot be delivered to this country'), { code: 'DESTINATION_UNAVAILABLE' });
+}
+
 function saveSettings(b = {}) {
   const cur = settings();
-  const next = { mode: b.mode === 'flat' ? 'flat' : 'weight', flat: money(b.flat ?? cur.flat), default_item_kg: Number(b.default_item_kg ?? cur.default_item_kg), settle_tolerance: money(b.settle_tolerance ?? cur.settle_tolerance), rates: {}, days: {} };
+  const next = { mode: b.mode === 'flat' ? 'flat' : 'weight', flat: money(b.flat ?? cur.flat), default_item_kg: Number(b.default_item_kg ?? cur.default_item_kg), settle_tolerance: money(b.settle_tolerance ?? cur.settle_tolerance), rates: {}, days: {}, countries: b.countries === undefined ? cur.countries : cleanCountries(b.countries) };
   if (!(next.flat >= 0) || !(next.default_item_kg > 0 && next.default_item_kg < 50)) throw httpError(400, 'Invalid values');
   for (const [z] of ZONES) {
     const r = (b.rates || {})[z] || cur.rates[z];
@@ -58,16 +89,19 @@ function saveSettings(b = {}) {
     next.rates[z] = { first, extra };
     next.days[z] = String((b.days || {})[z] ?? cur.days[z]).slice(0, 20);
   }
-  return db.settings.get(SID) ? db.settings.update(SID, next) : db.settings.insert({ id: SID, ...next });
+  const saved = db.settings.get(SID) ? db.settings.update(SID, next) : db.settings.insert({ id: SID, ...next });
+  require('./eligibility').changed(); // a blocked country changes what can be bought there
+  return saved;
 }
 
-/** Price for a weight (kg) to a country. */
+/** Price for a weight (kg) to a country. Works for a blocked country too: orders placed before the block are still settled. */
 function priceFor(weightKg, code) {
   const s = settings();
   const zone = zoneOf(code);
   if (s.mode === 'flat') return { fee: money(s.flat), zone, chargeable_kg: null };
   const kg = Math.max(0.5, Math.ceil((Number(weightKg) || 0) / 0.5) * 0.5);
-  const r = s.rates[zone];
+  const own = countryRule(code, s);
+  const r = own && !own.blocked ? own : s.rates[zone];
   return { fee: money(r.first + ((kg - 0.5) / 0.5) * r.extra), zone, chargeable_kg: kg };
 }
 
@@ -85,8 +119,9 @@ function quote(items = [], country) {
   }
   const zone = zoneOf(code);
   if (!warehouseItems) return { fee: 0, weight_kg: 0, zone, country_code: code, direct_items: directItems, days: null, note: 'Shipping is included for items that ship directly from the supplier' };
+  assertShips(code);
   const p = priceFor(weight, code);
-  return { fee: p.fee, weight_kg: Math.round(weight * 100) / 100, chargeable_kg: p.chargeable_kg, zone, country_code: code, direct_items: directItems, days: s.days[zone], mode: s.mode };
+  return { fee: p.fee, weight_kg: Math.round(weight * 100) / 100, chargeable_kg: p.chargeable_kg, zone, country_code: code, direct_items: directItems, days: daysFor(code, s), mode: s.mode };
 }
 
 /**
@@ -156,4 +191,4 @@ async function checkoutQuote(items, address) {
   });
 }
 
-module.exports = { checkoutQuote, CATEGORIES, cleanCategory, ZONES, zoneOf, settings, saveSettings, priceFor, quote, settleAfterWeighing, payShippingDue };
+module.exports = { checkoutQuote, CATEGORIES, cleanCategory, ZONES, zoneOf, settings, saveSettings, priceFor, blocked, daysFor, assertShips, quote, settleAfterWeighing, payShippingDue };

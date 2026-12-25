@@ -3891,6 +3891,10 @@ VIEWS.shipping = async (v) => {
         <td><input type="number" step="0.01" min="0" name="extra_${z.id}" value="${s.rates[z.id].extra}" style="width:90px"></td>
         <td><input name="days_${z.id}" value="${esc(s.days[z.id])}" style="width:90px"></td></tr>`).join('')}
     </tbody></table></div>
+    <h3>Country prices</h3>
+    <p class="muted">A country listed here uses its own price instead of its zone. Tick “No delivery” when no carrier takes parcels there from the China warehouse: those items cannot be ordered to that country.</p>
+    <div class="scroll"><table><thead><tr><th>Country</th><th>First 0.5 kg</th><th>Each extra 0.5 kg</th><th>Delivery days</th><th>No delivery</th><th></th></tr></thead><tbody id="shcc"></tbody></table></div>
+    <div class="row"><select id="shadd" aria-label="Country"></select><button type="button" class="btn sm ghost" id="shaddb">Add country</button></div>
     <div class="row"><label>Default weight per item (kg) <input name="default_item_kg" type="number" step="0.01" min="0.01" value="${s.default_item_kg}" style="width:90px"></label>
       <label>Ignore differences under <input name="settle_tolerance" type="number" step="0.01" min="0" value="${s.settle_tolerance}" style="width:90px"></label></div>
     <div class="row"><button class="btn">Save</button><span class="ok" id="shok"></span><span class="err" id="sherr"></span></div></form>
@@ -3899,10 +3903,25 @@ VIEWS.shipping = async (v) => {
       <div class="row"><span>Market: <b>1 USD = ${s.fx.cny_market ?? '—'} CNY</b></span><span>Used for costs: <b>${s.fx.cny_used} CNY</b></span><span class="muted">${s.fx.updated_at ? date(s.fx.updated_at) : 'Not updated yet'}</span>
       <button class="btn sm ghost" id="fxr" type="button">Update now</button></div></div>`;
   $('#fxr').onclick = async () => { const b = $('#fxr'); b.disabled = true; try { await api('/api/admin/fx/refresh', 'POST'); VIEWS.shipping(v); } catch (err) { b.disabled = false; b.textContent = err.message; } };
+  const nameOf = (c) => (s.markets.find((m) => m.code === c) || { name: c }).name;
+  const ccRow = (c, r) => `<tr data-cc="${esc(c)}"><td><b>${esc(nameOf(c))}</b> <span class="muted">${esc(c)}</span></td>
+    <td><input type="number" step="0.01" min="0.01" data-k="first" value="${esc(r.first ?? '')}" style="width:90px"></td><td><input type="number" step="0.01" min="0.01" data-k="extra" value="${esc(r.extra ?? '')}" style="width:90px"></td>
+    <td><input data-k="days" maxlength="20" value="${esc(r.days || '')}" style="width:90px"></td><td><input type="checkbox" data-k="blocked" ${r.blocked ? 'checked' : ''} aria-label="No delivery" style="width:auto"></td><td><button type="button" class="btn sm ghost" data-ccdel>Remove</button></td></tr>`;
+  const ccRows = () => [...$('#shcc').querySelectorAll('tr')];
+  const ccSync = () => {
+    for (const tr of ccRows()) for (const k of ['first', 'extra', 'days']) tr.querySelector(`[data-k=${k}]`).disabled = tr.querySelector('[data-k=blocked]').checked;
+    const used = new Set(ccRows().map((tr) => tr.dataset.cc));
+    $('#shadd').innerHTML = s.markets.filter((m) => !used.has(m.code)).map((m) => `<option value="${esc(m.code)}">${esc(m.name)}</option>`).join('');
+  };
+  $('#shcc').innerHTML = Object.entries(s.countries || {}).sort((a, b) => nameOf(a[0]).localeCompare(nameOf(b[0]))).map(([c, r]) => ccRow(c, r)).join(''); ccSync();
+  $('#shaddb').onclick = () => { const c = $('#shadd').value; if (!c) return; const z = s.rates[s.markets.find((m) => m.code === c).zone]; $('#shcc').insertAdjacentHTML('beforeend', ccRow(c, z)); ccSync(); };
+  $('#shcc').onclick = (e) => { const b = e.target.closest('[data-ccdel]'); if (b) { b.closest('tr').remove(); ccSync(); } };
+  $('#shcc').onchange = ccSync;
   $('#shf').onsubmit = async (e) => {
-    e.preventDefault(); const f = e.target; const rates = {}; const days = {};
+    e.preventDefault(); const f = e.target; const rates = {}; const days = {}; const countries = {};
+    for (const tr of ccRows()) { const g = (k) => tr.querySelector(`[data-k=${k}]`); countries[tr.dataset.cc] = g('blocked').checked ? { blocked: true } : { first: Number(g('first').value), extra: Number(g('extra').value), days: g('days').value }; }
     for (const z of s.zones) { rates[z.id] = { first: Number(f[`first_${z.id}`].value), extra: Number(f[`extra_${z.id}`].value) }; days[z.id] = f[`days_${z.id}`].value; }
-    try { await api('/api/admin/settings/shipping', 'PUT', { mode: f.mode.value, flat: Number(f.flat.value), default_item_kg: Number(f.default_item_kg.value), settle_tolerance: Number(f.settle_tolerance.value), rates, days }); $('#shok').textContent = 'Saved'; $('#sherr').textContent = ''; }
+    try { await api('/api/admin/settings/shipping', 'PUT', { mode: f.mode.value, flat: Number(f.flat.value), default_item_kg: Number(f.default_item_kg.value), settle_tolerance: Number(f.settle_tolerance.value), rates, days, countries }); $('#shok').textContent = 'Saved'; $('#sherr').textContent = ''; }
     catch (err) { $('#sherr').textContent = err.message; }
   };
 };

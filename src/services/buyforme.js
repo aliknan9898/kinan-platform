@@ -54,9 +54,10 @@ function estimate({ price_cny, qty = 1, weight_kg, country_code } = {}) {
   const china = money(CHINA_SHIP_CNY / config.cnyRate);
   const fee = money(Math.max(MIN_FEE, items * FEE_PCT / 100));
   const shipping = require('./shipping');
+  shipping.assertShips(require('../countries').countryCode(country_code));
   const kg = Number(weight_kg) > 0 ? Number(weight_kg) * q : shipping.settings().default_item_kg * q;
   const intl = shipping.priceFor(kg, country_code);
-  const days = shipping.settings().days[intl.zone];
+  const days = shipping.daysFor(country_code);
   return {
     currency: config.currency, qty: q, items, china_shipping: china, service_fee: fee, fee_pct: FEE_PCT,
     international_shipping: intl.fee, total: money(items + china + fee + intl.fee), weight_kg: Math.round(kg * 100) / 100, days,
