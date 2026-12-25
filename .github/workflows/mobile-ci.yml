@@ -17,6 +17,11 @@ on:
         description: 'Build an installable test APK (debug-signed, kept 7 days; not for stores)'
         type: boolean
         default: false
+      ios_runner:
+        description: 'Mac for the unsigned iPhone build (Intel: when GitHub has no arm64 Mac free)'
+        type: choice
+        options: [macos-15, macos-26-intel]
+        default: macos-15
 permissions:
   contents: read
 concurrency:
@@ -81,7 +86,7 @@ jobs:
   ios-archive:
     if: github.event_name == 'pull_request' || (github.event_name == 'workflow_dispatch' && !inputs.test_apk)
     needs: analyze-test
-    runs-on: macos-15
+    runs-on: ${{ inputs.ios_runner || 'macos-15' }}
     timeout-minutes: 60
     defaults:
       run:
