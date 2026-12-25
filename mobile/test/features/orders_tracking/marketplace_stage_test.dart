@@ -10,12 +10,7 @@ void main() {
 
   test('exactly the four token steps, in order', () {
     expect(MarketplaceStage.values.length, KinanTracking.marketplace.length);
-    expect(KinanTracking.marketplace.map((s) => s.key).toList(), [
-      'confirmed',
-      'preparing',
-      'on_the_way',
-      'delivered',
-    ]);
+    expect(KinanTracking.marketplace.map((s) => s.key).toList(), ['confirmed', 'preparing', 'on_the_way', 'delivered']);
   });
 
   test('backend statuses map onto the stages', () {
