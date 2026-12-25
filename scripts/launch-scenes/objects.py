@@ -417,6 +417,251 @@ class Objects(kit.Set):
         for x in (-.26, 0, .26):
             self.ball((x, -.13, .1), .075, self.green, q)
 
+    # departments of the shop that had no picture
+    def kitchen_(self):
+        r = self.root(-.1, 0, 0, 14, 1.0)
+        self.lathe((0, 0, 0), [(0, .06), (.66, .06), (.8, .16), (.84, .5), (.84, .92), (.88, .96), (.8, .96), (.78, .5), (0, .3)], self.green, r)
+        self.lathe((0, 0, .95), [(.9, 0), (.88, .07), (.62, .2), (.3, .28), (0, .3)], self.leaf, r)
+        self.cyl((0, 0, 1.31), .07, .14, self.coin, .02, r)
+        self.ball((0, 0, 1.44), .13, self.sun, r)
+        for side in (-1, 1):
+            self.tube([(side * .82, 0, .82), (side * 1.1, 0, .82), (side * 1.1, 0, .6), (side * .82, 0, .6)], .06, self.coin, r, smooth=True)
+        q = self.root(.98, -.62, 0, 0, 1.0, 14)
+        self.cyl((0, 0, .5), .055, 1.0, self.box_paper, .02, q)
+        self.ball((0, 0, 1.12), .2, self.box_paper, q).scale = (1, .45, 1.3)
+
+    def garden_(self):
+        r = self.root(-.05, 0, 0, 0, 1.0)
+        self.lathe((0, 0, 0), [(0, .02), (.46, .02), (.5, .06), (.64, .7), (.64, .72), (.72, .74), (.72, .94), (.62, .94), (.58, .8), (0, .78)], self.sun, r)
+        self.ball((0, 0, .72), .56, self.ink, r).scale = (1, 1, .32)
+        for a, tilt, h, m in ((0, 0, 1.42, self.leaf), (62, 26, 1.3, self.green), (-62, 26, 1.3, self.green), (40, 50, 1.08, self.leaf), (-40, 50, 1.08, self.leaf)):
+            q = self.root(0, 0, 0, 0)
+            q.parent, q.location, q.rotation_euler = r, (0, 0, .78), (0, math.radians(tilt if a >= 0 else -tilt), math.radians(a * .35))
+            leaf = [(.24 * math.sin(math.pi * t) ** .8, h * t) for t in (i / 14 for i in range(15))]
+            self.poly(leaf + [(-x, z) for x, z in leaf[-2:0:-1]], .05, m, q, (0, 0, 0), .02)
+
+    def sports_(self):
+        r = self.root(0, 0, .52, 24, 1.05, -8)
+        self.cyl((0, 0, 0), .1, 1.5, self.coin, .02, r, (0, math.pi / 2, 0))
+        for side in (-1, 1):
+            self.cyl((side * .56, 0, 0), .52, .24, self.green, .07, r, (0, math.pi / 2, 0))
+            self.cyl((side * .8, 0, 0), .38, .2, self.leaf, .06, r, (0, math.pi / 2, 0))
+            self.cyl((side * .96, 0, 0), .15, .16, self.sun, .03, r, (0, math.pi / 2, 0))
+        self.ball((.55, -1.0, .34), .34, self.sun, None)
+        self.ring((.55, -1.0, .34), .335, .018, self.cream, None, (math.radians(65), math.radians(20), 0))
+
+    def phone_(self):
+        r = self.root(-.12, .1, .06, 18, 1.08, -7)
+        self.poly(self.rounded(1.06, 2.0, .2), .14, self.green, r, (0, 0, 1.03), .04)
+        self.poly(self.rounded(.92, 1.84, .14), .02, self.cream, r, (0, -.11, 1.03), .006)
+        self.box((0, -.13, 1.84), (.26, .02, .06), self.ink, .02, r)
+        for i in range(3):
+            for j in range(3):
+                self.poly(self.rounded(.2, .2, .05), .03, (self.sun, self.leaf, self.green, self.box_paper)[(i + j * 2) % 4], r, (-.27 + i * .27, -.14, 1.5 - j * .28), .01)
+        self.poly(self.rounded(.7, .2, .09), .03, self.leaf, r, (0, -.14, .32), .01)
+        q = self.root(.78, -.5, 0, -8, 1.0)
+        self.poly(self.rounded(.66, .62, .2), .34, self.cream, q, (0, 0, .33), .12)
+        self.line([(-.3, -.3, .42), (.3, -.3, .42)], .012, self.ink, q)
+        self.ball((0, -.31, .26), .045, self.sun, q)
+
+    def car_(self):
+        r = self.root(0, 0, 0, 28, 1.05)
+        body = [(-1.1, .3), (1.1, .3), (1.14, .62), (1.02, .8), (.62, .88), (.3, 1.3), (-.52, 1.32), (-.86, .9), (-1.08, .8)]
+        self.poly(body, .96, self.green, r, (0, 0, 0), .09)
+        self.poly([(.5, .9), (.24, 1.2), (-.08, 1.2), (-.08, .9)], 1.17, self.cream, r, (0, 0, 0), .02)
+        self.poly([(-.18, .9), (-.18, 1.2), (-.46, 1.2), (-.7, .9)], 1.17, self.cream, r, (0, 0, 0), .02)
+        for x in (-.62, .66):
+            for y in (-.54, .54):
+                self.cyl((x, y, .3), .29, .2, self.ink, .05, r, (math.pi / 2, 0, 0))
+                self.cyl((x, y * 1.2, .3), .15, .06, self.coin, .02, r, (math.pi / 2, 0, 0))
+        for y in (-.3, .3):
+            self.ball((1.12, y, .62), .1, self.sun, r)
+        self.line([(-.16, -.58, .72), (.02, -.58, .72)], .025, self.coin, r)
+
+    def toys_(self):
+        r = self.root(-.25, .1, 0, 12, 1.0)
+        for i, (w, m) in enumerate(((.72, self.green), (.6, self.sun), (.48, self.leaf), (.36, self.cream))):
+            self.ring((0, 0, .2 + i * .33), w - .16, .17, m, r)
+        self.cyl((0, 0, .75), .1, 1.3, self.box_paper, .02, r)
+        self.ball((0, 0, 1.52), .22, self.coin, r)
+        self.box((.95, -.45, .27), (.54, .54, .54), self.sun, .08, None, (0, 0, math.radians(24)))
+        self.star(.9, -.75, .27, .24, self.green, 24)
+
+    def tools_(self):
+        r = self.root(0, .1, 0, 18, 1.02)
+        self.box((0, 0, .38), (1.8, .84, .76), self.green, .08, r)
+        self.box((0, 0, .84), (1.86, .9, .2), self.leaf, .06, r)
+        self.tube([(-.42, 0, .92), (-.42, 0, 1.26), (.42, 0, 1.26), (.42, 0, .92)], .065, self.coin, r)
+        for x in (-.52, .52):
+            self.box((x, -.46, .74), (.2, .08, .26), self.sun, .03, r)
+        q = self.root(.72, -.86, 0, 6, .95, 24)
+        self.cyl((0, 0, .5), .075, 1.0, self.box_paper, .03, q)
+        self.box((0, 0, 1.06), (.56, .22, .24), self.sun, .05, q)
+
+    def office_(self):
+        r = self.root(-.3, .1, 0, 0, 1.0)
+        self.lathe((0, 0, 0), [(0, .02), (.44, .02), (.46, .06), (.46, .88), (.46, .92), (.4, .92), (.4, .2), (0, .2)], self.green, r)
+        for x, tilt, h, m in ((-.2, -12, 1.5, self.sun), (.04, 2, 1.66, self.leaf), (.22, 14, 1.46, self.cream)):
+            q = self.root(0, 0, 0)
+            q.parent, q.location, q.rotation_euler = r, (x, -.05, .1), (0, math.radians(tilt), 0)
+            self.cyl((0, 0, h / 2), .075, h, m, .01, q)
+            self.lathe((0, 0, h), [(.075, 0), (.03, .15), (0, .2)], self.box_paper, q)
+        n = self.root(.68, -.45, 0, 16, 1.0)
+        self.box((0, 0, .1), (.96, 1.16, .16), self.cream, .02, n)
+        self.box((0, 0, .2), (1.0, 1.2, .05), self.sun, .02, n)
+        self.box((.3, 0, .232), (.1, 1.21, .02), self.green, .004, n)
+
+    def health_(self):
+        r = self.root(-.2, 0, 0, 14, 1.05)
+        self.cyl((0, 0, .72), .56, 1.4, self.green, .1, r)
+        self.cyl((0, 0, 1.6), .48, .36, self.sun, .06, r)
+        self.cyl((0, 0, .72), .572, .8, self.cream, .01, r)
+        self.box((0, -.57, .72), (.42, .07, .13), self.leaf, .02, r)
+        self.box((0, -.565, .72), (.13, .065, .42), self.leaf, .02, r)
+        for x, y, a in ((.72, -.62, 25), (1.02, -.3, -40)):
+            q = self.root(x, y, .15, a)
+            self.tube([(-.2, 0, 0), (0, 0, 0)], .14, self.sun, q)
+            self.tube([(0, 0, 0), (.2, 0, 0)], .14, self.cream, q)
+            self.ball((-.2, 0, 0), .14, self.sun, q)
+            self.ball((.2, 0, 0), .14, self.cream, q)
+
+    def travel_(self):
+        r = self.root(0, 0, 0, 22, 1.05)
+        self.poly(self.rounded(1.2, 1.5, .2), .56, self.green, r, (0, 0, .92), .07)
+        for x in (-.36, -.12, .12, .36):
+            self.line([(x, -.36, .42), (x, -.36, 1.42)], .03, self.leaf, r)
+        for x in (-.26, .26):
+            self.cyl((x, .1, 1.86), .035, .5, self.cream, 0, r)
+        self.line([(-.26, .1, 2.1), (.26, .1, 2.1)], .065, self.sun, r)
+        for x in (-.44, .44):
+            for y in (-.2, .2):
+                self.cyl((x, y, .1), .1, .1, self.ink, .02, r, (0, math.pi / 2, 0))
+        self.line([(.42, -.38, 1.36), (.42, -.44, 1.16)], .02, self.coin, r)
+        self.poly(self.rounded(.24, .34, .05), .04, self.sun, r, (.42, -.45, .98), .015)
+
+    def party_(self):
+        self.gift(-.35, .1, 1.0, self.green, self.sun, 20)
+        for x, y, z, q, m in ((.62, -.1, 1.5, .4, self.sun), (1.0, .3, 1.12, .34, self.leaf)):
+            self.ball((x, y, z), q, m).scale = (1, 1, 1.18)
+            self.cyl((x, y, z - q * 1.22), .06, .08, m)
+            self.tube([(x, y, z - q * 1.25), (x - .06, y, z - q * 1.25 - .25), (.55, -.2, .05)], .012, self.ink, smooth=True)
+
+    def gaming_(self):
+        r = self.root(0, 0, .15, 12, 1.1, -14)
+        self.poly(self.rounded(1.7, .84, .38), .3, self.green, r, (0, 0, .82), .11)
+        for side in (-1, 1):
+            q = self.root(0, 0, 0)
+            q.parent, q.location, q.rotation_euler = r, (side * .72, 0, .5), (0, math.radians(-side * 20), 0)
+            self.poly(self.rounded(.52, .96, .25), .25, self.green, q, (0, 0, 0), .11)
+        f = -.27
+        self.box((-.52, f, .96), (.36, .09, .12), self.cream, .025, r)
+        self.box((-.52, f, .96), (.12, .09, .36), self.cream, .025, r)
+        for x, z, m in ((.52, 1.12, self.sun), (.52, .82, self.sun), (.37, .97, self.cream), (.67, .97, self.cream)):
+            self.disc((x, f, z), .08, .1, m, r)
+        for x in (-.24, .24):
+            self.disc((x, f, .66), .16, .1, self.ink, r)
+            self.disc((x, f - .07, .66), .11, .06, self.leaf, r)
+
+    def motorcycle_(self):
+        r = self.root(0, 0, 0, -28, 1.12)
+        self.ball((0, 0, .92), .88, self.green, r).scale = (.94, 1.08, 1)
+        self.box((0, -.3, .3), (1.3, 1.1, .42), self.green, .2, r)
+        self.ball((0, -.2, .98), .8, self.ink, r).scale = (.98, 1.06, .52)
+        g = self.ring((0, 0, .92), .87, .045, self.sun, r, (0, math.pi / 2, 0))
+        g.scale = (1, 1.08, 2.6)
+        self.ball((0, -.24, .98), .805, self.ink, r).scale = (.98, 1.06, .52)
+        for x in (-.76, .76):
+            self.cyl((x, -.3, 1.0), .13, .1, self.sun, .03, r, (0, math.pi / 2, 0))
+
+    def autoparts_(self):
+        r = self.root(0, 0, .95, 24, 1.05)
+        self.cyl((0, 0, 0), .92, .52, self.ink, .14, r, (math.pi / 2, 0, 0))
+        for i in range(24):
+            a = 2 * math.pi * i / 24
+            self.box((.9 * math.cos(a), 0, .9 * math.sin(a)), (.1, .5, .1), self.ink, .02, r, (0, -a, 0))
+        self.disc((0, -.24, 0), .6, .1, self.cream, r)
+        for i in range(5):
+            a = math.radians(90 + 72 * i)
+            self.line([(0, -.32, 0), (.5 * math.cos(a), -.32, .5 * math.sin(a))], .075, self.sun, r)
+        self.ring((0, -.3, 0), .56, .05, self.sun, r, (math.pi / 2, 0, 0))
+        self.disc((0, -.36, 0), .17, .12, self.green, r)
+
+    def bikes_(self):
+        r = self.root(0, 0, 0, 14, 1.1)
+        a, b, seat, bar = (-.78, 0, .5), (.8, 0, .5), (-.32, 0, 1.24), (.52, 0, 1.26)
+        for c in (a, b):
+            self.ring(c, .46, .065, self.ink, r, (math.pi / 2, 0, 0))
+            self.ring(c, .39, .028, self.cream, r, (math.pi / 2, 0, 0))
+            for i in range(3):
+                t = math.pi * i / 3
+                self.tube([(c[0] - .4 * math.cos(t), 0, c[2] - .4 * math.sin(t)), (c[0] + .4 * math.cos(t), 0, c[2] + .4 * math.sin(t))], .016, self.cream, r)
+        k = (-.12, 0, .48)
+        for pts in ([a, seat, k, a], [seat, bar, k], [bar, b]):
+            self.line(pts, .06, self.green, r)
+        self.line([seat, (-.38, 0, 1.42)], .04, self.cream, r)
+        self.ball((-.38, 0, 1.46), .2, self.sun, r).scale = (1.25, .7, .32)
+        self.line([bar, (.46, 0, 1.52)], .04, self.cream, r)
+        self.line([(.42, -.32, 1.54), (.46, 0, 1.54), (.42, .32, 1.54)], .05, self.sun, r)
+        self.disc((k[0], -.08, k[2]), .16, .05, self.coin, r)
+
+    def fishing_(self):
+        r = self.root(0, 0, .85, 16, 1.05)
+        body = [(.95 * math.cos(t), .46 * math.sin(t)) for t in (math.pi * i / 24 for i in range(-21, 22))]
+        self.poly(body + [(-1.34, .44), (-1.2, 0), (-1.34, -.44)], .2, self.green, r, (.1, 0, 0), .14)
+        self.poly([(-.3, .4), (.3, .4), (-.1, .74), (-.42, .66)], .08, self.sun, r, (.1, 0, 0), .04)
+        self.poly([(0, .06), (-.12, .16), (-.4, .2), (-.3, 0), (-.4, -.2), (-.12, -.1)], .06, self.leaf, r, (.16, -.27, -.04), .03)
+        self.disc((.7, -.25, .12), .11, .08, self.cream, r)
+        self.disc((.72, -.3, .12), .055, .05, self.ink, r)
+        q = self.root(.95, -.75, .3, 0, 1.0, 10)
+        self.ball((0, 0, 0), .26, self.cream, q)
+        self.lathe((0, 0, 0), [(.265, 0), (.23, .13), (.13, .23), (0, .27)], self.sun, q)
+        self.cyl((0, 0, .36), .03, .26, self.ink, 0, q)
+
+    def music_(self):
+        r = self.root(-.05, 0, .08, 12, 1.0, 24)
+        self.disc((0, 0, .52), .58, .3, self.green, r)
+        self.disc((0, 0, 1.12), .44, .3, self.green, r)
+        self.box((0, 0, .84), (.62, .29, .5), self.green, .02, r)
+        self.disc((0, -.17, 1.0), .19, .05, self.ink, r)
+        self.ring((0, -.17, 1.0), .21, .025, self.sun, r, (math.pi / 2, 0, 0))
+        self.box((0, -.18, 1.78), (.16, .1, 1.3), self.box_paper, .02, r)
+        self.box((0, -.18, 2.5), (.26, .1, .34), self.ink, .03, r)
+        for z in (2.4, 2.52, 2.62):
+            for x in (-.17, .17):
+                self.ball((x, -.18, z), .035, self.coin, r)
+        self.box((0, -.18, .44), (.44, .07, .09), self.sun, .02, r)
+        for x in (-.045, 0, .045):
+            self.tube([(x, -.25, .44), (x, -.25, 2.4)], .008, self.cream, r)
+
+    def security_(self):
+        r = self.root(0, 0, 0, 16, 1.12)
+        self.tube([(-.42, 0, .95), (-.42, 0, 1.4)] + [(.42 * math.cos(math.radians(a)), 0, 1.4 + .42 * math.sin(math.radians(a))) for a in range(170, 0, -10)] + [(.42, 0, 1.4), (.42, 0, .95)], .11, self.cream, r)
+        self.poly(self.rounded(1.4, 1.15, .24), .5, self.green, r, (0, 0, .62), .09)
+        self.disc((0, -.36, .74), .17, .06, self.sun, r)
+        self.box((0, -.355, .5), (.13, .05, .4), self.sun, .02, r)
+
+    def appliances_(self):
+        r = self.root(0, 0, 0, 16, 1.0)
+        self.lathe((0, 0, 0), [(0, .02), (.56, .02), (.6, .08), (.46, .6), (.42, .66), (0, .66)], self.green, r)
+        self.disc((0, -.55, .3), .14, .1, self.sun, r)
+        self.lathe((0, 0, .68), [(.36, 0), (.52, 1.1), (.52, 1.14)], self.glass, r)
+        self.lathe((0, 0, .7), [(0, 0), (.33, 0), (.43, .62), (0, .62)], self.sun, r)
+        self.cyl((0, 0, 1.88), .54, .14, self.leaf, .04, r)
+        self.cyl((0, 0, 2.0), .2, .14, self.cream, .04, r)
+        self.line([(.5, 0, 1.6), (.84, 0, 1.52), (.78, 0, .96), (.42, 0, .9)], .065, self.green, r)
+
+    def hardware_(self):
+        r = self.root(-.1, 0, 0, 10, 1.1)
+        self.ball((0, 0, 1.3), .62, self.sun, r)
+        self.lathe((0, 0, 0), [(.36, .84), (.29, .66), (.27, .54)], self.sun, r)
+        for i in range(3):
+            self.ring((0, 0, .5 - i * .12), .24, .065, self.cream, r)
+        self.cyl((0, 0, .34), .24, .4, self.cream, .02, r)
+        self.cyl((0, 0, .1), .15, .12, self.ink, .03, r)
+        q = self.root(.85, -.5, 0, -6, 1.0)
+        self.poly(self.rounded(.7, .7, .12), .1, self.cream, q, (0, 0, .36), .03)
+        self.box((0, -.1, .36), (.28, .1, .42), self.green, .03, q, (math.radians(8), 0, 0))
+
     def scene(self):
         w = bpy.data.worlds.new('w')
         bpy.context.scene.world = w
@@ -434,11 +679,14 @@ NAMES = (
     'paid', 'booked', 'waiting', 'payfail',                                      # results
     'addproduct', 'identity', 'payout', 'neworder', 'store',                     # Seller
     'scale', 'label', 'shelf', 'inspect',                                        # Ship and warehouse (and truck)
+    'kitchen', 'garden', 'sports', 'phone', 'car', 'toys', 'tools', 'office',
+    'health', 'travel', 'party', 'gaming', 'motorcycle', 'autoparts',
+    'bikes', 'fishing', 'music', 'security', 'appliances', 'hardware',           # departments of the shop
     'partners', 'download', 'catalogue', 'support',                              # every site
 )
 
 
-def pack(png, name):
+def pack(png, name, side=264):
     """Crops the object and lays one soft contact shadow under it, the same for all, readable on light and dark pages."""
     im = Image.open(png).convert('RGBA')
     # glass is rendered as see-through grain: smooth the transparency inside it, leave every edge as it is
@@ -447,7 +695,7 @@ def pack(png, name):
     inside = ImageChops.multiply(low.point(lambda v: 255 if v > 8 else 0), high.point(lambda v: 255 if v < 215 else 0))
     im.putalpha(Image.composite(alpha.filter(ImageFilter.GaussianBlur(5)), alpha, inside))
     im = im.crop(im.getbbox())
-    im.thumbnail((264, 264), Image.LANCZOS)
+    im.thumbnail((side, side), Image.LANCZOS)
     w, h = im.size
     pad, drop = 12, 22
     page = Image.new('RGBA', (w + 2 * pad, h + pad + drop))
@@ -464,6 +712,8 @@ def pack(png, name):
         page.save(out, 'WEBP', quality=q, method=6)
         if os.path.getsize(out) <= 15 * 1024:
             break
+    if os.path.getsize(out) > 15 * 1024:
+        return pack(png, name, side - 24)  # thin parts everywhere: a slightly smaller picture
     print(name, page.size, os.path.getsize(out), 'q', q)
 
 

@@ -123,6 +123,12 @@
   // `art` is a shared 3D object: the NAME of /assets/obj-NAME.webp, or one of the older pictures in ART.
   const ART = {
     cart: ['home3d-cart', 190, 209],
+    home: ['home3d-home', 190, 189],
+    tech: ['home3d-tech', 164, 201],
+    beauty: ['home3d-beauty', 196, 167],
+    kids: ['home3d-kids', 203, 199],
+    fashion: ['home3d-fashion', 206, 186],
+    pets: ['home3d-pets', 218, 169],
     parcel: ['obj-parcel', 288, 217],
     heart: ['obj-heart', 288, 248],
     wallet: ['obj-wallet', 288, 258],
@@ -150,19 +156,43 @@
     partners: ['obj-partners', 288, 228],
     download: ['obj-download', 181, 288],
     catalogue: ['obj-catalogue', 288, 279],
-    support: ['obj-support', 288, 250]
+    support: ['obj-support', 288, 250],
+    kitchen: ['obj-kitchen', 288, 189],
+    garden: ['obj-garden', 213, 288],
+    sports: ['obj-sports', 288, 237],
+    phone: ['obj-phone', 249, 288],
+    car: ['obj-car', 288, 212],
+    toys: ['obj-toys', 288, 254],
+    tools: ['obj-tools', 288, 206],
+    office: ['obj-office', 282, 288],
+    health: ['obj-health', 281, 288],
+    travel: ['obj-travel', 197, 288],
+    party: ['obj-party', 288, 256],
+    gaming: ['obj-gaming', 288, 233],
+    motorcycle: ['obj-motorcycle', 257, 288],
+    autoparts: ['obj-autoparts', 285, 288],
+    bikes: ['obj-bikes', 264, 187],
+    fishing: ['obj-fishing', 288, 199],
+    music: ['obj-music', 202, 288],
+    security: ['obj-security', 241, 288],
+    appliances: ['obj-appliances', 198, 288],
+    hardware: ['obj-hardware', 262, 288]
   };
   const renderArt = (name) => {
     const a = Object.prototype.hasOwnProperty.call(ART, name) ? ART[name] : null;
     return a ? `<img class="kn-art" src="/assets/${a[0]}.webp" width="${a[1]}" height="${a[2]}" alt="" decoding="async">` : '';
   };
-  const renderEmpty = ({ title, desc, icon = '', art = '', actionsHtml = '' } = {}) =>
-    `<section class="kn-empty" role="status">${renderArt(art) || (icon ? `<div class="kn-empty__ico" aria-hidden="true">${esc(icon)}</div>` : '')}<h2 class="kn-empty__title">${esc(title)}</h2>${desc ? `<p class="kn-empty__desc">${esc(desc)}</p>` : ''}${actionsHtml ? `<div class="kn-empty__actions">${actionsHtml}</div>` : ''}</section>`;
+  const renderEmpty = ({ title, desc, icon = '', art = '', actionsHtml = '', role = 'status' } = {}) =>
+    `<section class="kn-empty" role="${role === 'alert' ? 'alert' : 'status'}">${renderArt(art) || (icon ? `<div class="kn-empty__ico" aria-hidden="true">${esc(icon)}</div>` : '')}<h2 class="kn-empty__title">${esc(title)}</h2>${desc ? `<p class="kn-empty__desc">${esc(desc)}</p>` : ''}${actionsHtml ? `<div class="kn-empty__actions">${actionsHtml}</div>` : ''}</section>`;
 
   // 13. Page header: way back, title, one line of help and the page's own actions (actionsHtml is built from escaped templates).
   const renderPageHead = ({ title, desc, backHref, backLabel, actionsHtml = '' } = {}) =>
     `<header class="kn-head"><div class="kn-head__txt">${backHref ? `<a class="kn-head__back" href="${esc(backHref)}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 5-7 7 7 7"/></svg><span>${esc(backLabel)}</span></a>` : ''}`
     + `<h1>${esc(title)}</h1>${desc ? `<p>${esc(desc)}</p>` : ''}</div>${actionsHtml ? `<div class="kn-head__acts">${actionsHtml}</div>` : ''}</header>`;
+
+  // 13b. Band: the page's name on the brand colour with one 3D object beside it. metaHtml is built from escaped templates.
+  const renderBand = ({ title, desc, art = '', metaHtml = '', role = '' } = {}) =>
+    `<section class="k3-band kn-band"${role === 'status' ? ' role="status"' : ''}><div class="kn-band__txt"><h1>${esc(title)}</h1>${desc ? `<p>${esc(desc)}</p>` : ''}${metaHtml ? `<div class="kn-band__meta">${metaHtml}</div>` : ''}</div>${renderArt(art)}</section>`;
 
   // 14. Tables that become cards on phones: every cell learns the name of its column (CSS: .kn-stack in kinan-3d.css).
   // Tables without a heading row, with fewer than three columns, or with their own phone layout are left alone.
@@ -275,5 +305,5 @@
     return set;
   }
 
-  return { esc, formatMoney, renderButton, renderPrice, renderBadge, renderCard, renderChip, renderField, renderTrustCluster, renderDrawer, renderJourney, renderSkeletonCard, renderSkeletonGrid, renderEmpty, renderPageHead, renderArt, stackTable, watchTables, renderFabDock, fabHiddenFor, fabRaisedFor, openDrawer, toast, bindFabDock };
+  return { esc, formatMoney, renderButton, renderPrice, renderBadge, renderCard, renderChip, renderField, renderTrustCluster, renderDrawer, renderJourney, renderSkeletonCard, renderSkeletonGrid, renderEmpty, renderPageHead, renderBand, renderArt, stackTable, watchTables, renderFabDock, fabHiddenFor, fabRaisedFor, openDrawer, toast, bindFabDock };
 });

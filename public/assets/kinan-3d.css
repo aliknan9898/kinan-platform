@@ -58,6 +58,22 @@
 .panel .kn-empty { padding-block: 20px 24px; }
 .panel .kn-empty .kn-art { height: 104px; }
 
+.grid > .kn-empty { grid-column: 1 / -1; }
+
+/* Band: the page's name on the brand colour, one object beside it */
+.kn-band { display: flex; align-items: center; justify-content: space-between; gap: 12px 28px; margin: 10px 0 18px; padding: 22px 32px; }
+.kn-band__txt { display: grid; gap: 8px; min-width: 0; }
+.kn-band h1 { margin: 0; font-size: clamp(26px, 4vw, 42px); line-height: 1.2; text-wrap: balance; }
+.kn-band p { margin: 0; max-width: 46ch; }
+.kn-band .kn-art { flex: none; width: auto; height: 144px; margin: 0; }
+.kn-band__meta { display: flex; flex-wrap: wrap; gap: 8px; margin-block-start: 4px; }
+.kn-tag { display: inline-flex; align-items: center; gap: 6px; min-height: 36px; padding: 4px 14px; border: 0; border-radius: 12px; background: rgba(255, 255, 255, .15); color: #fff; font: 600 14px/1.4 var(--font-body, inherit); }
+button.kn-tag { min-height: 44px; cursor: pointer; }
+button.kn-tag:hover { background: rgba(255, 255, 255, .26); }
+.kn-tag svg { width: 18px; height: 18px; }
+.kn-band :focus-visible { outline-color: #fff; }
+@media (max-width: 640px) { .kn-band { padding: 16px 18px; border-radius: 20px; } .kn-band .kn-art { height: 96px; max-width: 34vw; object-fit: contain; } }
+
 /* Form fields: short ones share a line, long ones take it whole; phones keep only the pairs marked .kn-pair together */
 .kn-form { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px 12px; align-items: end; }
 .kn-form > * { grid-column: 1 / -1; min-width: 0; }
@@ -184,6 +200,36 @@
 @media (hover: hover) { .k3-shop :is(.grid, .rowscroll, .hscroll) > .card:hover { transform: translateY(-3px); } }
 .k3-shop .topbar #sf { box-shadow: var(--k3-sunken); }
 .k3-shop .gallery .main { border-radius: 24px; box-shadow: var(--k3-raised); }
+
+/* Product: the photo stands on a thick base; on phones it leaves room for the name, the price and the buy bar */
+.k3-shop .gallery .main { box-shadow: inset 0 1px 0 var(--k3-shine), 0 8px 0 var(--k3-lip), 0 24px 30px -14px var(--k3-shade); margin-block-end: 8px; }
+.k3-shop .thumbs button { border-radius: 14px; }
+@media (max-width: 820px) { .k3-shop .gallery .main { aspect-ratio: auto; height: min(100vw, 40svh); } .k3-shop .thumbs button { width: 52px; height: 52px; } }
+/* Cart: on phones the fixed bar is the only checkout button */
+@media (max-width: 760px) { .k3-shop.has-cartbar #cgo { display: none; } }
+/* Checkout steps: the same raised discs as the stages of an order */
+.k3-shop .co-steps .kn-journey__dot { display: grid; place-items: center; width: 30px; height: 30px; border: 0; background: var(--surface-2, #eef1ef); box-shadow: inset 0 2px 4px rgba(23, 41, 35, .16); }
+.k3-shop .co-steps .is-done .kn-journey__dot { background: #036747; box-shadow: inset 0 2px 0 rgba(255, 255, 255, .22), 0 3px 0 #02422e; }
+.k3-shop .co-steps .is-done .kn-journey__dot::after { content: ""; width: 7px; height: 12px; margin-block-start: -3px; border: solid #fff; border-width: 0 2.5px 2.5px 0; rotate: 45deg; }
+.k3-shop .co-steps .is-current .kn-journey__dot { background: var(--k3-gold); box-shadow: inset 0 2px 0 rgba(255, 255, 255, .5), 0 3px 0 var(--k3-gold-edge); }
+.k3-shop .co-steps .is-current .kn-journey__dot::after { content: ""; width: 10px; height: 10px; border-radius: 50%; background: var(--k3-on-gold); }
+.k3-shop .co-steps .kn-journey__step + .kn-journey__step::before { inset-block-start: 13px; inset-inline-start: calc(-50% - var(--space-2) / 2 + 15px); inline-size: calc(100% + var(--space-2) - 30px); block-size: 4px; }
+/* Address: two groups with a name each */
+.co-sec { min-width: 0; margin: 0; padding: 0; border: 0; }
+.co-sec legend { padding: 0; margin-block-end: 10px; font: 700 18px/1.4 var(--font-display); }
+.co-sec + .co-sec { padding-block-start: 6px; }
+#checkout-location-status:empty { margin: 0; }
+/* Payment: the amount, the way to pay, and plain facts. Nothing moves here. */
+.pay-sum { display: grid; gap: 2px; padding-block-end: 14px; border-block-end: 1px solid var(--line); }
+.pay-sum b { font: 800 clamp(32px, 7vw, 44px)/1.15 var(--font-display); font-variant-numeric: tabular-nums; }
+.pay-sum :is(span, small) { color: var(--muted); font-size: 15px; }
+.pay-safe { display: grid; gap: 8px; margin: 0; padding: 0; list-style: none; font-size: 15px; }
+.pay-safe li { position: relative; padding-inline-start: 28px; }
+.pay-safe li::before { content: ""; position: absolute; inset-inline-start: 6px; inset-block-start: 3px; width: 6px; height: 11px; border: solid var(--jade); border-width: 0 2.5px 2.5px 0; rotate: 45deg; }
+/* Paid */
+.paid { display: grid; gap: 4px; max-width: 760px; margin-inline: auto; padding-block-end: 40px; }
+.paid h2 { margin: 0; font-size: 20px; }
+.paid-acts { display: flex; flex-wrap: wrap; gap: 10px; }
 
 @media (prefers-reduced-motion: reduce) { .k3 :is(.btn, .kpi, .card) { transition: none; } .k3 :is(.kpi, .card):hover { transform: none !important; } }
 @media (forced-colors: active) { .k3 :is(.panel, .kpi, .card, .offer, .count) { border: 1px solid; } }
