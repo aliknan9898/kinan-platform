@@ -3,33 +3,25 @@
 'use strict';
 /**
  * All API paths and request-parameter names in ONE place.
- *
- * The paths come from the Open Platform Development Manual §6.1.
- * Parameter names marked VERIFY are not spelled out in the guides you shared —
- * open App Console → API Test Tool, enter the path, click "get parameters",
- * and correct the name here if it differs. Nothing else in the code needs to change.
+ * Checked against the public API Reference (open.taobao.global/doc/api.htm) on 2026-12-25.
+ * Not yet checked against a live response from Kinan's own account.
  */
 module.exports = {
   // System
-  TOKEN_CREATE: '/auth/token/create',          // param: code
-  TOKEN_REFRESH: '/auth/token/refresh',        // param: refresh_token
+  TOKEN_CREATE: '/auth/token/create',          // code
+  TOKEN_REFRESH: '/auth/token/refresh',        // refresh_token
 
-  // Products (procurement / buy-by-link)
-  PRODUCT_GET: '/product/get',                 // single Taobao ID → supply-platform model (mp_id / mp_sku_id)
-  PRODUCT_GET_PARAM: 'item_id',                // VERIFY
-  BATCH_CHECK: '/batch/src/products/check',    // several Taobao IDs at once
-  BATCH_CHECK_PARAM: 'item_ids',               // VERIFY
-  PRODUCT_RECOMMEND: '/product/recommend',     // similar items, low → high price
-  PRODUCT_RECOMMEND_PARAM: 'item_id',          // VERIFY
+  // Products. Taobao stopped accepting item_id on 2026-06-30 (announcement 150):
+  // send one of item_url | mi_id | tao_password — see productRef() in link.js.
+  // Announcement 135 limits /product/get to batch ordering; web display belongs on /traffic/item/get.
+  PRODUCT_GET: '/product/get',                 // → supply-platform model (mp_id / mp_skuId)
 
   // Orders
-  ORDER_RENDER: '/purchase/order/render',      // VERIFY path (purchaseOrderRender in the solution guide)
-  ORDER_CREATE: '/purchase/order/create',      // param: purchase_request_param (VERIFY wrapper name)
-  ORDER_CREATE_WRAPPER: 'purchase_request_param', // VERIFY — set to null to send fields flat
-  ORDER_QUERY: '/purchase/orders/query',
-  ORDER_QUERY_PARAM: 'purchase_order_ids',     // VERIFY
+  ORDER_CREATE: '/purchase/order/create',      // flat fields, purchase_amount in fen
+  ORDER_QUERY: '/purchase/orders/query',       // outer_purchase_id, or a time range + page
   ORDER_PAY: '/purchase/order/batch/pay',
-  ORDER_PAY_PARAM: 'purchase_order_ids',       // VERIFY
-  ORDER_CANCEL: '/purchase/order/asyn/cancel',
-  ORDER_CANCEL_PARAM: 'purchase_order_id'      // VERIFY
+  ORDER_PAY_PARAM: 'purchaseOrderIdList',      // Number[]
+  ORDER_PAY_MAX: 10,                           // per call
+  ORDER_CANCEL: '/purchase/order/asyn/cancel', // purchase_id + cancel_reason, both required
+  ORDER_CANCEL_PARAM: 'purchase_id'
 };

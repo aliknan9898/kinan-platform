@@ -25,6 +25,14 @@ function serialize(v) {
   return String(v);
 }
 
+/** JSON.parse that keeps integers of 16+ digits as strings: Taobao's mp_id (18-19 digits) does not fit in a JS number. */
+function parseJson(text) {
+  return JSON.parse(text.replace(/"(?:[^"\\]|\\.)*"|-?\d{16,}(?![\d.eE])/g, (m, at) => (m[0] === '"' || /[\d.eE+]/.test(text[at - 1] || '') ? m : `"${m}"`)));
+}
+
+/** Number[] parameter, written without converting the IDs to JS numbers. */
+const idArray = (list) => `[${list.map((x) => (/^\d+$/.test(x) ? x : JSON.stringify(String(x)))).join(',')}]`;
+
 /**
  * Call an Open Platform API.
  * @param {string} apiPath e.g. '/product/get'
@@ -72,7 +80,7 @@ async function call(apiPath, params = {}, opts = {}) {
       }
       const text = await res.text();
       let json;
-      try { json = JSON.parse(text); } catch {
+      try { json = parseJson(text); } catch {
         throw new TaobaoApiError('Non-JSON response', { raw: text.slice(0, 500) });
       }
       const code = json.code ?? json.error_code;
@@ -96,4 +104,4 @@ async function call(apiPath, params = {}, opts = {}) {
 
 function sleep(ms) { return new Promise((r) => setTimeout(r, ms)); }
 
-module.exports = { call, TaobaoApiError };
+module.exports = { call, parseJson, idArray, TaobaoApiError };

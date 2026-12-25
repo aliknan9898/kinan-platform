@@ -64,13 +64,14 @@ global.fetch = async (url, opts = {}) => {
   switch (apiPath) {
     case '/auth/token/create': return ok({ access_token: `AT_${params.code}`, refresh_token: 'RT', expires_in: 2592000, refresh_expires_in: 5184000, seller_id: `TB_${params.code}`, account: `${params.code}@dist.com` });
     case '/product/get':
-      if (params.item_id === '999999999') return ok({ code: 'SYSTEM_ERROR', message: '未查到淘宝商品' });
-      return ok({ data: params.item_id === '680001112223'
+      assert.ok(!('item_id' in params), 'item_id is no longer accepted');
+      if (/999999999/.test(params.item_url)) return ok({ code: 'SYSTEM_ERROR', message: '未查到淘宝商品' });
+      return ok({ data: /680001112223/.test(params.item_url)
         ? { item_type: 'WITHOUT_MATERIAL', mp_id: 'MP2', title: 'Earbuds', pic_urls: ['https://x/should-not-appear.jpg'], sku_list: [{ mp_sku_id: 'S2', price: '36.00', quantity: 50 }] }
         : { item_type: 'HAVE_MATERIAL', mp_id: 'MP1', title: 'Backpack', pic_urls: ['https://img/1.jpg'], sku_list: [{ mp_sku_id: 'S1', properties: 'Black', price: '72.00', quantity: 200 }, { mp_sku_id: 'S1b', properties: 'Brown', price: '72.00', quantity: 0 }] } });
-    case '/purchase/order/create': return ok({ data: { purchase_order_id: `PID_${params.access_token}` } });
-    case '/purchase/orders/query': return ok({ data: { purchase_orders: [{ purchase_id: `PID_${params.access_token}`, status: tb.poStatus, pay_timeout_time: Date.now() + 3600e3, sub_purchase_orders: [{ sku_id: 'S1', logistic_orders: tb.logistics }] }] } });
-    case '/purchase/order/batch/pay': return ok({ data: { will_pay_purchase_order_ids: params.purchase_order_ids, pay_failure_purchase_order_ids: '' } });
+    case '/purchase/order/create': return ok({ data: { success: 'true', order_list: [{ purchase_id: `PID_${params.access_token}` }] } });
+    case '/purchase/orders/query': return ok({ data: { purchase_orders: [{ purchase_id: `PID_${params.access_token}`, status: tb.poStatus, purchase_amount: '14400', next_close_time_without_payment: String(Date.now() + 3600e3), sub_purchase_orders: [{ sku_id: 'S1', logistic_orders: tb.logistics }] }] } });
+    case '/purchase/order/batch/pay': return ok({ data: { will_pay_purchase_order_ids: JSON.parse(params.purchaseOrderIdList), pay_failure_purchase_order_ids: [], pay_failed_results: [] } });
     default: return ok({});
   }
 };
@@ -164,6 +165,7 @@ test('full marketplace flow: seller → buyer → Taobao → warehouse → deliv
   const cat = await api('GET', '/api/catalog');
   assert.strictEqual(cat.body.total, 2);
   assert.ok(!JSON.stringify(cat.body).includes('cost_cny'));
+  assert.ok(!/taobao_ref|item\.taobao\.com/.test(JSON.stringify([cat.body, (await api('GET', `/api/catalog/${pub.body.id}`)).body])), 'the supplier link is never shown to buyers');
   await api('POST', '/api/auth/register', { role: 'buyer', email: 'b@x.com', password: 'buyerpass', name: 'Sara' });
   const bTok = await login('b@x.com', 'buyerpass');
   assert.strictEqual((await api('POST', '/api/buyer/checkout', { items: [{ listing_id: pub.body.id, mp_sku_id: 'S1b', qty: 1 }], shipping_address: { name: 'Sara', phone: '1', country: 'MT', city: 'Valletta', line1: 'St 1' } }, bTok)).status, 409, 'out-of-stock rejected');
@@ -177,11 +179,12 @@ test('full marketplace flow: seller → buyer → Taobao → warehouse → deliv
   assert.strictEqual(paid.body.status, 'procuring');
   const create = tb.calls.find((c) => c.apiPath === '/purchase/order/create');
   assert.strictEqual(create.params.access_token, 'AT_seller1');
-  const payload = JSON.parse(create.params.purchase_request_param);
-  assert.strictEqual(payload.channel_order_type, 'PANAMA_DG');
-  assert.strictEqual(payload.order_line_list[0].itemId, 'MP1');
-  assert.strictEqual(payload.receiver.name, 'WH', 'buyer address is not shared with Taobao sellers');
-  assert.ok(!create.params.purchase_request_param.includes('Valletta'));
+  assert.strictEqual(create.params.channel_order_type, 'PANAMA_DG');
+  assert.strictEqual(create.params.purchase_amount, '14400', '2 × ¥72.00 in fen');
+  assert.strictEqual(JSON.parse(create.params.order_line_list)[0].itemId, 'MP1');
+  assert.strictEqual(JSON.parse(create.params.receiver).name, 'WH', 'buyer address is not shared with Taobao sellers');
+  assert.ok(!JSON.stringify(create.params).includes('Valletta'));
+  assert.strictEqual(db.orders.get(orderId).sub_orders[0].total_cny, 144, 'fen → yuan');
 
   // Seller sees their sub-order (no buyer address), pays it from their account
   const so = await api('GET', '/api/seller/orders', null, sTok);

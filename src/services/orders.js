@@ -11,7 +11,7 @@
 const crypto = require('crypto');
 const db = require('../db');
 const { config } = require('../config');
-const { call } = require('../taobao/client');
+const { call, idArray } = require('../taobao/client');
 const { tokenFor } = require('../taobao/sellerAuth');
 const API = require('../taobao/apis');
 const stripe = require('../payments/stripe');
@@ -442,20 +442,20 @@ function adjustStock(o, sign) {
 
 function buildPurchasePayload(subOrder, lines) {
   const w = config.warehouse;
-  const payload = {
+  const to = { name: w.name, phone: w.mobile, mobile_phone: w.mobile, state: w.state, city: w.city, district: w.district, address: w.detail_address, zip: w.zip, country: '中国' };
+  return {
     outer_purchase_id: subOrder.outer_purchase_id,
-    purchase_amount: (lines.reduce((s, l) => s + l.cost_cny * l.qty, 0)).toFixed(2),
+    purchase_amount: lines.reduce((s, l) => s + Math.round(l.cost_cny * 100) * l.qty, 0), // fen
     seller_order_number: subOrder.order_id,
     order_source: 'taobao',
     order_line_list: lines.map((l, i) => ({ itemId: String(l.mp_id), skuId: String(l.mp_sku_id), quantity: l.qty, orderLineNo: String(i + 1) })),
     // Privacy: Taobao sellers only see the China warehouse, never the end buyer's address
-    receiver: { name: w.name, mobile: w.mobile, state: w.state, city: w.city, district: w.district, detail_address: w.detail_address, zip: w.zip, country: w.country },
-    warehouse_address_info: w,
+    receiver: to,
+    warehouse_address_info: to,
     channel_order_type: config.channelOrderType,
     support_partial_success: false,
     order_remark: `#${subOrder.order_id.slice(-10)}`.slice(0, 35)
   };
-  return API.ORDER_CREATE_WRAPPER ? { [API.ORDER_CREATE_WRAPPER]: payload } : payload;
 }
 
 /**
@@ -507,7 +507,9 @@ async function procureOnce(orderId) {
       const token = await tokenFor(sellerId);
       const r = await call(API.ORDER_CREATE, buildPurchasePayload(sub, lines), { accessToken: token });
       const d = r.data || r.result || r;
-      sub.purchase_ids = ids(pick(d, 'purchase_order_ids', 'purchase_order_id', 'purchase_id', 'purchaseOrderId'));
+      if (String(d.success) === 'false') throw Object.assign(new Error(d.error_message || d.error_code || 'Taobao did not create the purchase order'), { code: d.error_code });
+      // Taobao splits one request into a purchase order per supplier
+      sub.purchase_ids = ids((d.order_list || []).map((x) => x.purchase_id));
       sub.status = 'BULIDING';
       sub.error = null;
     } catch (e) {
@@ -532,12 +534,14 @@ async function procureOnce(orderId) {
   return db.orders.get(o.id);
 }
 
+/** Missing values come as null, "null" or "-". */
+const num = (v) => (Number(v) > 0 ? Number(v) : null);
 function normalizePO(po) {
   return {
     purchase_id: String(pick(po, 'purchase_id', 'purchase_order_id', 'id') ?? ''),
     status: pick(po, 'status', 'purchase_order_status'),
-    total_cny: pick(po, 'purchase_amount', 'total_fee', 'actual_pay_fee'),
-    pay_deadline: pick(po, 'pay_timeout_time', 'expected_close_time', 'timeout_time', 'close_time'),
+    total_cny: (num(po.purchase_amount) || 0) / 100, // fen
+    pay_deadline: num(po.next_close_time_without_payment),
     logistics: (pick(po, 'sub_purchase_orders', 'purchase_order_lines', 'order_lines', 'sku_list') || []).flatMap((l) =>
       (Array.isArray(l.logistic_orders) ? l.logistic_orders : []).map((x) => ({
         carrier: pick(x, 'logistic_company_name', 'company_name'),
@@ -559,8 +563,7 @@ async function syncSub(orderId, outer) {
     return recompute(o.id);
   }
   const token = await tokenFor(sub.seller_id);
-  const params = sub.purchase_ids.length ? { [API.ORDER_QUERY_PARAM]: sub.purchase_ids.join(',') } : { outer_purchase_id: outer };
-  const r = await call(API.ORDER_QUERY, params, { accessToken: token });
+  const r = await call(API.ORDER_QUERY, { outer_purchase_id: outer, page_no: 1, page_size: 20 }, { accessToken: token });
   const d = r.data || r.result || r;
   const pos = (pick(d, 'purchase_orders', 'list', 'orders') || (Array.isArray(d) ? d : [d])).map(normalizePO).filter((p) => p.purchase_id);
   if (!pos.length) return o;
@@ -572,6 +575,7 @@ async function syncSub(orderId, outer) {
   sub.total_cny = pos.reduce((a, p) => a + Number(p.total_cny || 0), 0) || sub.total_cny;
   sub.logistics = pos.flatMap((p) => p.logistics);
   sub.synced_at = now();
+  if (!/WAIT_BUYER_P|BU?ILDING/.test(sub.status)) sub.error = null; // paid since: an earlier payment failure no longer applies
 
   // Every tracking number becomes an expected inbound parcel in the warehouse
   for (const lg of sub.logistics) {
@@ -590,10 +594,24 @@ async function paySub(orderId, outer) {
   const sub = o?.sub_orders.find((s) => s.outer_purchase_id === outer);
   if (!sub || !sub.purchase_ids.length) throw httpError(400, 'No purchase order is ready for payment');
   const token = await tokenFor(sub.seller_id);
-  const r = await call(API.ORDER_PAY, { [API.ORDER_PAY_PARAM]: sub.purchase_ids.join(',') }, { accessToken: token });
-  const d = r.data || r;
-  sub.pay_submitted = ids(d.will_pay_purchase_order_ids);
-  sub.pay_failed = ids(d.pay_failure_purchase_order_ids);
+  const submitted = []; const failed = []; const reasons = [];
+  for (let i = 0; i < sub.purchase_ids.length; i += API.ORDER_PAY_MAX) {
+    const part = sub.purchase_ids.slice(i, i + API.ORDER_PAY_MAX);
+    try {
+      const r = await call(API.ORDER_PAY, { [API.ORDER_PAY_PARAM]: idArray(part) }, { accessToken: token });
+      const d = r.data || r;
+      const bad = d.pay_failed_results || []; // e.g. INSUFFICIENT_BALANCE_FOR_PAYMENT; the call itself still says success
+      submitted.push(...ids(d.will_pay_purchase_order_ids));
+      failed.push(...ids(d.pay_failure_purchase_order_ids), ...bad.map((x) => String(x.gspOrderId)));
+      reasons.push(...bad.map((x) => x.errorCode || x.errorMessage));
+    } catch (e) {
+      if (!i) throw e;
+      failed.push(...part); reasons.push(e.message); // earlier parts were submitted: keep that on record
+    }
+  }
+  sub.pay_submitted = submitted;
+  sub.pay_failed = [...new Set(failed)];
+  sub.error = sub.pay_failed.length ? `Taobao payment failed: ${[...new Set(reasons.filter(Boolean))].join(', ') || 'no reason given'}` : null;
   sub.pay_requested_at = now();
   db.orders.update(o.id, (x) => ({ ...x, sub_orders: x.sub_orders.map((s) => (s.outer_purchase_id === outer ? sub : s)), timeline: log(x, 'seller_pay_submitted', { outer }) }));
   setTimeout(() => syncSub(o.id, outer).catch(() => {}), 5000).unref?.();
@@ -714,7 +732,7 @@ async function cancelOnce(orderId, by) {
   for (const s of o.sub_orders) {
     if (s.direct) continue; // AliExpress / CJ handled above
     for (const pid of s.purchase_ids || []) {
-      try { await call(API.ORDER_CANCEL, { [API.ORDER_CANCEL_PARAM]: pid }, { accessToken: await tokenFor(s.seller_id) }); } catch { /* reported in timeline */ }
+      try { await call(API.ORDER_CANCEL, { [API.ORDER_CANCEL_PARAM]: pid, cancel_reason: '不想采购了' }, { accessToken: await tokenFor(s.seller_id) }); } catch { /* reported in timeline */ }
     }
   }
   // Everything that can refuse the cancel comes before the money: a retry must not find the wallet already credited

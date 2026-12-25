@@ -5,7 +5,7 @@ const db = require('../db');
 const { config } = require('../config');
 const { call } = require('../taobao/client');
 const { tokenFor } = require('../taobao/sellerAuth');
-const { itemIdFromInput } = require('../taobao/link');
+const { itemIdFromInput, productRef } = require('../taobao/link');
 const API = require('../taobao/apis');
 const { httpError } = require('../auth');
 const aliexpress = require('./aliexpress');
@@ -44,6 +44,7 @@ function normalizeProduct(r, taobaoItemId) {
   const withMaterial = itemType !== 'WITHOUT_MATERIAL';
   return {
     taobao_item_id: String(taobaoItemId),
+    mi_id: real(pick(d, 'mi_id')) || null, // TaoWorld product ID, valid for 90 days
     mp_id: String(pick(d, 'mp_id', 'mpId', 'item_id', 'itemId') ?? ''),
     title: pick(d, 'title', 'item_title', 'name') || '',
     item_type: itemType,
@@ -63,11 +64,18 @@ function normalizeProduct(r, taobaoItemId) {
   };
 }
 
-async function fetchProduct(sellerId, taobaoItemId) {
+/** Taobao's samples write missing values as "null" or "-". */
+const real = (v) => (v === undefined || v === null || ['', 'null', '-'].includes(String(v)) ? '' : String(v));
+
+/** ref: { item_url } | { mi_id } | { tao_password }. Without one, a link is built from the ID; Taobao may refuse it. */
+async function fetchProduct(sellerId, taobaoItemId, ref) {
   const token = await tokenFor(sellerId);
   try {
-    const r = await call(API.PRODUCT_GET, { [API.PRODUCT_GET_PARAM]: taobaoItemId }, { accessToken: token });
-    return normalizeProduct(r, taobaoItemId);
+    const r = await call(API.PRODUCT_GET, ref || { item_url: `https://item.taobao.com/item.htm?id=${taobaoItemId}` }, { accessToken: token });
+    const prod = normalizeProduct(r, taobaoItemId);
+    // What the next price and stock check will use. A Tao password can expire, so mi_id is preferred to it.
+    prod.taobao_ref = ref?.item_url ? { item_url: ref.item_url } : prod.mi_id ? { mi_id: prod.mi_id } : ref || null;
+    return prod;
   } catch (e) {
     const msg = `${e.message} ${JSON.stringify(e.raw || {})}`;
     for (const [re, ar] of API_ERRORS) if (re.test(msg)) throw httpError(422, ar);
@@ -83,7 +91,7 @@ function defaultPrice(costCny, markupPct) {
 async function preview(seller, link) {
   const p = await itemIdFromInput(link);
   if (!p.ok) throw httpError(400, LINK_ERRORS[p.reason] || 'Unsupported link');
-  const prod = await fetchProduct(seller.id, p.itemId);
+  const prod = await fetchProduct(seller.id, p.itemId, productRef(link));
   const markup = Number(seller.default_markup_pct ?? 30);
   prod.skus = prod.skus.map((s) => ({ ...s, suggested_price: defaultPrice(s.cost_cny, markup) }));
   return prod;
@@ -97,7 +105,7 @@ async function publish(seller, { link, prices = {}, title, description, own_imag
   if (seller.status !== 'active') throw httpError(403, 'Seller account is awaiting admin approval');
   const p = await itemIdFromInput(link);
   if (!p.ok) throw httpError(400, LINK_ERRORS[p.reason] || 'Unsupported link');
-  const prod = await fetchProduct(seller.id, p.itemId);
+  const prod = await fetchProduct(seller.id, p.itemId, productRef(link));
 
   const ownImgs = arr(own_images).map(String).filter((u) => /^https:\/\//.test(u)).slice(0, 10);
   if (ownImgs.length && !images_rights_confirmed) throw httpError(400, 'Confirm that you own the rights to the uploaded photos');
@@ -122,7 +130,7 @@ async function publish(seller, { link, prices = {}, title, description, own_imag
   const doc = {
     category: require('./shipping').cleanCategory(category ?? existing?.category),
     seller_id: seller.id,
-    taobao_item_id: prod.taobao_item_id, mp_id: prod.mp_id, item_type: prod.item_type,
+    taobao_item_id: prod.taobao_item_id, mp_id: prod.mp_id, item_type: prod.item_type, taobao_ref: prod.taobao_ref || existing?.taobao_ref || null,
     title: newTitle,
     // Never copy Taobao material for WITHOUT_MATERIAL items; only seller-owned images then
     images: prod.with_material ? prod.images : [],
@@ -241,15 +249,15 @@ async function resync(listingId) {
   if (l.source === 'cj') return checkMargins(await require('./cj').resync(l));
   if (l.source === 'banggood') return checkMargins(await require('./banggood').resync(l));
   try {
-    const prod = await fetchProduct(l.seller_id, l.taobao_item_id);
+    const prod = await fetchProduct(l.seller_id, l.taobao_item_id, l.taobao_ref);
     const bySku = new Map(prod.skus.map((s) => [s.mp_sku_id, s]));
     const skus = l.skus.map((s) => {
       const fresh = bySku.get(s.mp_sku_id);
       return fresh ? { ...s, cost_cny: fresh.cost_cny, stock: fresh.stock } : { ...s, stock: 0 };
     });
-    return checkMargins(db.listings.update(l.id, { skus, last_synced_at: Date.now(), sync_error: null, status: l.status === 'unavailable' && l.review?.state === 'approved' ? 'active' : l.status }));
+    return checkMargins(db.listings.update(l.id, { skus, taobao_ref: prod.taobao_ref || l.taobao_ref || null, last_synced_at: Date.now(), sync_error: null, status: l.status === 'unavailable' && l.review?.state === 'approved' ? 'active' : l.status }));
   } catch (e) {
-    const unavailable = e.status === 422;
+    const unavailable = e.status === 422 && Boolean(l.taobao_ref); // a refused hand-built link does not mean the product is gone
     return db.listings.update(l.id, { sync_error: e.message, status: unavailable ? 'unavailable' : l.status, last_synced_at: Date.now() });
   }
 }
