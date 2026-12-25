@@ -85,7 +85,7 @@
       <div class="offertop"><div><h3>${esc(o.carrier)}</h3><p class="muted">${esc(o.service)}</p></div><span class="price" dir="ltr" data-no-tr>${esc(money(o.price_minor, result.currency))}</span></div>
       ${result.customs_expected ? `<p class="small breakdown"><span>Shipping</span> <span dir="ltr" data-no-tr>${esc(money(o.shipping_minor, result.currency))}</span> · <span>Duties and taxes</span> <span dir="ltr" data-no-tr>${o.dap ? '' : esc(money(o.duties_taxes_minor, result.currency))}</span>${o.dap ? '<b>Not included</b>' : ''}</p>` : ''}
       ${o.dap ? '<p class="warn small">The price does not include import duty and tax: the receiver may have to pay them, and a customs fee, on delivery.</p>' : ''}
-      <div class="offerend"><div><p class="days">${days(o)}</p><p class="muted">${o.dropoff ? 'You hand the parcel in at the post office in Malta' : 'Door to door: collected from the sender, delivered to the receiver'}</p></div>
+      <div class="offerend"><div><p class="days">${days(o)}</p><p class="muted">${stored ? 'Our warehouse hands the parcel to the carrier' : o.dropoff ? 'You hand the parcel in at the post office in Malta' : 'Door to door: collected from the sender, delivered to the receiver'}</p></div>
         <div class="row">${o.dap ? '<span class="pill">Duties not included</span>' : '<span class="pill ok" title="Delivered duty paid">DDP</span>'}${o.cheapest ? '<span class="pill ok">Lowest price</span>' : ''}${o.fastest ? '<span class="pill">Fastest delivery</span>' : ''}</div></div>
       <button type="button" class="btn ${o.id === chosen ? '' : 'ghost'}" data-pick="${esc(o.id)}" aria-pressed="${o.id === chosen}">${o.id === chosen ? 'Chosen' : 'Choose this offer'}</button>
       </article>`).join('');
@@ -109,6 +109,26 @@
         reset();
       };
     }
+  }
+  // ---------- a parcel in our storage ----------
+  /** The signed-in customer's parcels at our warehouses. The server takes origin, weight and size from the warehouse's record. */
+  let kept = []; let stored = null;
+  const WAITING = { booked: 'already booked', measure: 'the warehouse has to measure it first', warehouse: 'write to support' };
+  function drawStored(want) {
+    const s = $('#stored'); $('#storedField').hidden = !kept.length; if (!kept.length) return;
+    s.innerHTML = `<option value="">No, a parcel I have</option>${kept.map((p) => `<option value="${esc(p.id)}" data-no-tr${p.can_ship ? '' : ' disabled'}>${esc([p.tracking, p.warehouse, p.weight_g && `${p.weight_g / 1000} kg`].filter(Boolean).join(' · '))}${p.can_ship ? '' : ` — ${esc(KinanLang.t(WAITING[p.waiting] || ''))}`}</option>`).join('')}`;
+    s.onchange = () => {
+      stored = kept.find((p) => p.id === s.value && p.can_ship) || null; const on = Boolean(stored);
+      unpick('from');
+      for (const f of PLACE) { const el = form.elements[`from.${f}`]; el.closest('label').hidden = on; clearError(el); }
+      if (on) form.elements['from.country'].value = stored.country;
+      form.elements['from.city'].value = on ? stored.city : ''; form.elements['from.postal_code'].value = '';
+      for (const el of [$('#parcels'), $('#swap'), $('#parcelsTitle'), $('#senderForm')]) el.hidden = on;
+      whSelect('from').closest('label').hidden = on || whSelect('to').closest('label').hidden;
+      $('#storedNote').hidden = !on; $('#senderNote').hidden = !on; if (on) $('#add').hidden = true; else number();
+      reset();
+    };
+    if (want && kept.some((p) => p.id === want && p.can_ship)) { s.value = want; s.onchange(); }
   }
   function fillAddress(k, who) {
     const w = picked[k]; if (w === (filled[k] || null)) return; // keep what was typed since
@@ -160,7 +180,7 @@
     const person = (k) => Object.fromEntries(['name', 'phone', 'email', 'line1', 'line2', 'postal_code'].map((f) => [f, booking.elements[`${k}.${f}`].value]));
     const go = $('#bookGo'); go.disabled = true; $('#bookingError').textContent = '';
     try {
-      const b = await api('/api/ship/bookings', { lang: KinanLang.lang === 'ar' ? 'ar' : 'en', quote_id: result.quote_id, option_id: o.id, sender: person('sender'), receiver: person('receiver'),
+      const b = await api('/api/ship/bookings', { lang: KinanLang.lang === 'ar' ? 'ar' : 'en', quote_id: result.quote_id, option_id: o.id, sender: stored ? undefined : person('sender'), receiver: person('receiver'),
         customs: o.customs_form ? Object.fromEntries(['content_type', 'origin', 'hs_code'].map((f) => [f, booking.elements[`customs.${f}`].value])) : undefined, accept_duties: booking.elements.accept_duties.checked,
         accept_terms: booking.elements.accept_terms.checked, no_prohibited: booking.elements.no_prohibited.checked });
       remember(b.ref, b.token);
@@ -259,7 +279,7 @@
     const place = (k) => Object.fromEntries(['country', 'city', 'postal_code'].map((f) => [f, form.elements[`${k}.${f}`].value]));
     const parcels = [...document.querySelectorAll('.parcel')].map((el) => Object.fromEntries([...el.querySelectorAll('[data-f]')].map((x) => [x.dataset.f, x.value])));
     const goods = Object.fromEntries(['description', 'value', 'items'].map((f) => [f, form.elements[`goods.${f}`].value]));
-    const body = { from: place('from'), to: place('to'), parcels, goods };
+    const body = stored ? { stored_parcel: stored.id, to: place('to'), goods } : { from: place('from'), to: place('to'), parcels, goods };
     reset('Comparing prices…');
     const mine = run; const go = $('#go');
     go.disabled = true;
@@ -272,7 +292,7 @@
       $('#status').textContent = !n ? '' : `${n === 1 ? '1 offer' : `${n} offers`} · charged weight ${out.chargeable_kg} kg`;
       idle(n ? '' : 'none');
       $('#sort').hidden = n < 2; $('#customs').hidden = !n;
-      $('#customs').textContent = out.options.some((o) => o.dap) ? 'Each offer says whether import duty and tax are included, and whether the parcel is collected or you hand it in.' : out.door_to_door ? CUSTOMS : 'Every offer is delivered duty paid (DDP): the receiver pays nothing on delivery. Each offer says whether the parcel is collected or you hand it in.';
+      $('#customs').textContent = stored ? 'Each offer says whether import duty and tax are included.' : out.options.some((o) => o.dap) ? 'Each offer says whether import duty and tax are included, and whether the parcel is collected or you hand it in.' : out.door_to_door ? CUSTOMS : 'Every offer is delivered duty paid (DDP): the receiver pays nothing on delivery. Each offer says whether the parcel is collected or you hand it in.';
       $('#estimated').hidden = !out.options.some((o) => o.duties_estimated);
       draw();
       $('#resultsTitle').focus({ preventScroll: true });
@@ -312,6 +332,7 @@
       const want = String(q.get(k) || '').toUpperCase();
       s.value = lists[k].some(([code]) => code === want) ? want : fallback;
     }
-    api('/api/ship/warehouses').then((r) => { warehouses = r.warehouses; drawWarehouses(); }).catch(() => {}); // the form works without it
+    api('/api/ship/warehouses').then((r) => { warehouses = r.warehouses; drawWarehouses(); }).catch(() => {}) // the form works without it
+      .then(() => api('/api/ship/parcels')).then((r) => { kept = r.parcels; drawStored(q.get('parcel')); }).catch(() => {});
   }).catch((err) => { $('#formError').textContent = err.message === 'Failed to fetch' ? 'No connection. Check the internet and try again.' : err.message; });
 })();

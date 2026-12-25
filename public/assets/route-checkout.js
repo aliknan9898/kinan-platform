@@ -40,7 +40,8 @@ async function checkout() {
         <label class="field kn-pair">City<input name="city" required autocomplete="address-level2" value="${esc(a.city)}"></label>
         <label class="field kn-pair">Postal code<input name="postal_code" autocomplete="postal-code" value="${esc(a.postal_code)}"></label>
         <label class="field">Address<input name="line1" required autocomplete="address-line1" placeholder="Street and number" value="${esc(a.line1)}"></label>
-        <label class="field">Apartment, building (optional)<input name="line2" autocomplete="address-line2" value="${esc(a.line2)}"></label></div></fieldset>
+        <label class="field">Apartment, building (optional)<input name="line2" autocomplete="address-line2" value="${esc(a.line2)}"></label>
+        <label class="field" data-sa hidden>Short address (Saudi Arabia)<input name="short_address" maxlength="12" autocomplete="off" autocapitalize="characters" placeholder="RRRD2929" dir="ltr" value="${esc(a.short_address || '')}"></label></div></fieldset>
       ${items.some((x) => !x.direct) ? `<fieldset class="opts"><legend>Packing</legend>
         <label class="opt"><input type="radio" name="packaging" value="standard" checked><span><b>Standard</b><small>We pack your items safely.</small></span><span>Free</span></label>
         <label class="opt"><input type="radio" name="packaging" value="no_boxes"><span><b>Remove product boxes</b><small>Lighter parcel — cheaper shipping, often refunded to your wallet.</small></span><span>Free</span></label>
@@ -98,17 +99,25 @@ async function checkout() {
       if (!(approvedPrice && !q.fee) && q.taxes_included) $('#ktax').insertAdjacentHTML('afterbegin', `<span class="ddp" data-ddp>${esc(KinanLang.t('DDP · Duties included'))}</span> `);
       $('#kshipnote').textContent = q.weight_kg && q.carrier !== 'SFC' ? KinanLang.t('If your parcel weighs less, we refund the difference to your wallet.') : '';
       paintTotal();
-    } catch {}
+    } catch (err) {
+      if (request !== quoteRequest || !deliverySummary.isConnected || !['LIVE_PRICE_UNAVAILABLE', 'NO_DELIVERY_METHOD'].includes(err.code)) return;
+      // No live price: never leave an older shipping price or total on screen
+      $('#kship').textContent = '—'; $('#kshipnote').textContent = KinanLang.t(err.message); deliverySummary.replaceChildren();
+    }
   };
   if ($('#abook')) $('#abook').onchange = (e) => {
     if (e.target.value) { Book.select(e.target.value); checkout(); return; }
-    const f = $('#af'); for (const k of ['name', 'phone', 'line1', 'line2', 'city', 'postal_code', 'state']) if (f[k]) f[k].value = k === 'name' ? (me.name || '') : '';
+    const f = $('#af'); for (const k of ['name', 'phone', 'line1', 'line2', 'city', 'postal_code', 'state', 'short_address']) if (f[k]) f[k].value = k === 'name' ? (me.name || '') : '';
   };
+  // Only parcels from the China warehouse need the Saudi short address: the carrier refuses them without it
+  const saudi = () => { const f = $('#af'); const on = f.country_code.value === 'SA'; f.querySelector('[data-sa]').hidden = !on; f.short_address.required = on && items.some((x) => !x.direct); };
+  saudi();
   $('#af').country_code.onchange = () => {
+    saudi();
     const f = $('#af'); const code = f.country_code.value;
     if (code && currencyFor(code) !== Locale.get().currency) {
       // New currency: keep what was typed and show every amount again in the new currency
-      const keep = Object.fromEntries(['name', 'phone', 'line1', 'line2', 'city', 'postal_code', 'state', 'country_code'].map((k) => [k, f[k] ? f[k].value : '']));
+      const keep = Object.fromEntries(['name', 'phone', 'line1', 'line2', 'city', 'postal_code', 'state', 'short_address', 'country_code'].map((k) => [k, f[k] ? f[k].value : '']));
       try { localStorage.setItem('kinan_addr', JSON.stringify({ ...savedAddress(), ...keep })); } catch {}
       Locale.set({ country: code }); checkout(); return;
     }
@@ -181,6 +190,8 @@ async function checkout() {
       }
     }
     const { packaging = 'standard', hold, photo_inspection, ...addr } = Object.fromEntries(new FormData(e.target));
+    if (addr.country_code !== 'SA') delete addr.short_address;
+    else if (addr.short_address && !isShortAddress(addr.short_address)) { $('#ce').textContent = KinanLang.t('Check the short address: 4 letters and 4 digits, for example RRRD2929'); $('#af').short_address.focus(); return; }
     // Keep it in the address book: update the chosen address, or add it when it is a new one
     const sid = $('#abook') ? $('#abook').value : Book.selectedId();
     Book.upsert({ ...Object.fromEntries(ADDR_KEYS.map((k) => [k, addr[k] ?? (Book.list().find((x) => x.id === sid) || {})[k] ?? ''])), ...(sid ? { id: sid } : {}) });

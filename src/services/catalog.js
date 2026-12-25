@@ -701,6 +701,7 @@ function delivery(id, country, now = Date.now()) {
     d = cj.deliveryDays(l, cc);
   } else if (l.fulfillment === 'direct' && measuredDays(l, cc)) d = measuredDays(l, cc);
   else if (l.fulfillment === 'direct') d = { min: 10, max: 20, known: false };
+  else if (require('./shipping').blocked(cc)) return { country: cc, none: true, reason: 'unavailable' };
   else d = { min: 8, max: 18, known: false }; // via Kinan's warehouse in China
   // Skip Sundays for dispatch (warehouses do not ship then)
   let start = now; let left = DISPATCH_DAYS();

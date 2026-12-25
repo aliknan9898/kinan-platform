@@ -206,3 +206,16 @@ MaltaPost's permission to post for third parties.
 
 Storage in Malta: `MALTA_WAREHOUSE` (JSON) or Admin → Customer warehouses. `/warehouse` → Customer storage combines parcels of one
 customer into a box (`KB…`) and records what was sent. Storage and combining are not charged automatically.
+
+## Kinan Ship and Kinan Warehouse (`src/services/storedShip.js`)
+
+Sending a stored parcel: staff measure it (`/warehouse` → Customer storage → Measure); its customer picks it on `/ship`; origin, weight
+and size come from the warehouse's record, and the warehouse is the sender. The booking reserves the parcel, so it cannot be boxed, sent by
+hand or booked again. Staff see the booking without prices, print the label once the carrier is booked, and press "Handed to the
+carrier", which records the booking's tracking number. Cancelled or refunded frees the parcel; so does no payment within 24 hours.
+
+Sending to one of our warehouses: when a booking addressed there gets its tracking number, the parcel is listed as expected under the
+Kinan ID written on the address, else the ID of the account that booked. The dock scan then files it.
+
+Warehouses NSS activated but whose street address is not added are listed for staff as such and cannot be used. NSS shows
+no street address in its API or its receiving form before a receiving order exists (checked 25 December 2026).

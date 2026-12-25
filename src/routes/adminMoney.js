@@ -55,7 +55,7 @@ r('POST', '/api/admin/invoice/sample', ADMIN, async ({ user }) => {
 });
 r('GET', '/api/admin/wallet/:id', FIN, async ({ params }) => shopSvc.walletOf(params.id));
 r('POST', '/api/admin/wallet/:id', FIN, async ({ req, params, user }) => shopSvc.adminAdjust(params.id, await readJson(req), user));
-r('GET', '/api/admin/settings/shipping', STAFF, async () => ({ ...shipping.settings(), fx: fx.status(), zones: shipping.ZONES.map(([id, name, countries]) => ({ id, name, countries })) }));
+r('GET', '/api/admin/settings/shipping', STAFF, async () => ({ ...shipping.settings(), fx: fx.status(), zones: shipping.ZONES.map(([id, name, countries]) => ({ id, name, countries })), markets: require('../countries').publicMarkets().map(([code, name]) => ({ code, name, zone: shipping.zoneOf(code) })) }));
 r('POST', '/api/admin/fx/refresh', ADMIN, async () => { await fx.refresh({ force: true }); return fx.status(); });
 r('PUT', '/api/admin/settings/shipping', ADMIN, async ({ req }) => shipping.saveSettings(await readJson(req)));
 r('GET', '/api/admin/reports', FIN, async ({ url }) => reports.report(Object.fromEntries(url.searchParams)));

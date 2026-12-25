@@ -18,6 +18,7 @@
 <link rel="stylesheet" href="/assets/admin-advertising.css">
 <script src="/assets/admin-advertising.js" defer></script>
 <script src="/assets/admin-customer-warehouses.js" defer></script>
+<script src="/assets/admin-sfc.js" defer></script>
 <script src="/assets/admin-customers.js" defer></script>
 <script src="/assets/admin-ship.js" defer></script>
 <script src="/assets/maltapost.js" defer></script>
@@ -531,7 +532,7 @@ const ALL_TABS = [
   ['smart-import-1688','1688','admin'],['smart-import-buckydrop','BuckyDrop','admin'],['smart-import-hiobuy','HIOBuy','admin'],['smart-import-banggood','Banggood','admin'],
   ['overview','Overview','*'],['notifications','Notifications','admin'],['tasks','Tasks','admin'],['team-orders','Order status','operator'],['team','Staff & activity','owner'],['control','Control centre','admin'],['mobileHome','App management','admin'],['partners','Partner API (B2B)','admin'],['api-center','API Control Center','admin'],['imports','Live Imports','admin'],['ai-tools','AI & Product Research','*'],
   ['connections','Integrations','*'],['tools','Admin Tools','admin'],['system-health','System health','owner'],['delivery-audit','Delivery audit','admin'],['kinan','KINAN Business','admin'],['advertising','Advertising','admin'],['mail','KINAN Email','owner operator'],['platforms','Product Catalog','admin'],['listings','Product Review','admin'],['cj','CJ orders & balance','admin procurement'],['ebay','eBay','admin'],
-  ['exceptions','Exceptions','*'],['orders','Orders','*'],['shipping','Shipping','admin'],['kinan-ship','Kinan Ship','admin'],['maltapost','MaltaPost','admin'],['customer-warehouses','Customer warehouses','admin'],['countries','Delivery countries','admin'],['libya','Libya','owner admin procurement finance support ly_staff'],['returns','Returns','admin finance support'],['requests','Item Requests','admin procurement support'],
+  ['exceptions','Exceptions','*'],['orders','Orders','*'],['shipping','Shipping','admin'],['kinan-ship','Kinan Ship','admin'],['maltapost','MaltaPost','admin'],['customer-warehouses','Customer warehouses','admin'],['sfc-warehouse','SFC warehouse','admin'],['countries','Delivery countries','admin'],['libya','Libya','owner admin procurement finance support ly_staff'],['returns','Returns','admin finance support'],['requests','Item Requests','admin procurement support'],
   ['sellers','Sellers','admin'],['customers','Customer cards','admin finance support'],['users','Users','admin finance support'],['activity','Activity log','admin'],['reviews','Reviews','admin support'],
   ['pricing','Pricing studio','owner'],['reports','Reports & Analytics','admin finance'],['payouts','Withdrawals','admin finance'],['deals','Deals & sales','admin'],['reels','KINAN Reels','admin'],['coupons','Discount Codes','admin'],['backup','Backup & Data','admin'],
   ['settings','Settings','admin procurement finance support operator ly_staff']
@@ -542,7 +543,7 @@ const smartImportTabs = ALL_TABS.map(([id]) => id).filter((id) => id.startsWith(
 // Sidebar: operational domains, most-used first. Every section appears in exactly one group.
 const NAV_GROUPS = [
   ['Overview',['overview','tasks','notifications','team-orders']],
-  ['Orders & Fulfillment',['orders','exceptions','returns','requests','shipping','kinan-ship','maltapost','customer-warehouses','delivery-audit','countries','libya']],
+  ['Orders & Fulfillment',['orders','exceptions','returns','requests','shipping','kinan-ship','maltapost','customer-warehouses','sfc-warehouse','delivery-audit','countries','libya']],
   ['Products & Catalog',['listings','platforms','imports','smart-import', ...smartImportTabs, 'cj','ai-tools','reels']],
   ['Sales & Finance',['reports','payouts','pricing','deals','coupons','advertising','ebay','partners','api-center','kinan']],
   ['Customers & Sellers',['mail','customers','users','sellers','reviews']],
@@ -569,7 +570,7 @@ const GROUP_ICON = {
 };
 const SECTION_ICON = {
   customers:'people', users:'people', sellers:'shop', reviews:'star', team:'badge', cj:'box', platforms:'grid', reels:'play', advertising:'megaphone', partners:'handshake', ebay:'cart', kinan:'shop', tools:'wrench', libya:'flag',
-  'smart-import':'sparkle', notifications:'bell', tasks:'check', exceptions:'alert', control:'power', mobileHome:'phone', orders:'cart', 'team-orders':'cart', shipping:'van', 'kinan-ship':'box', 'customer-warehouses':'pin', maltapost:'van', countries:'pin',
+  'smart-import':'sparkle', notifications:'bell', tasks:'check', exceptions:'alert', control:'power', mobileHome:'phone', orders:'cart', 'team-orders':'cart', shipping:'van', 'kinan-ship':'box', 'customer-warehouses':'pin', 'sfc-warehouse':'box', maltapost:'van', countries:'pin',
   'delivery-audit':'check', returns:'return', requests:'inbox', listings:'eye', imports:'download', 'ai-tools':'sparkle',
   pricing:'tag', payouts:'wallet', reports:'chart', deals:'tag', coupons:'tag', mail:'mail',
   connections:'link', 'api-center':'key', activity:'clock', backup:'shield', 'system-health':'pulse', settings:'gear', warehouse:'box'
@@ -1482,6 +1483,7 @@ const VIEWS = {
     });
   },
   'customer-warehouses': (view) => window.KinanCustomerWarehouses.render(view, api, esc),
+  'sfc-warehouse': (view) => window.KinanSfc.render(view, api, esc),
   customers: (view) => window.KinanCustomers.render(view, { api, esc, fmt, date, statusClass, canMoney, openWallet, openOrder }),
   advertising: (view) => window.KinanAdvertising.render(view, api, esc),
   settings: (view) => {
@@ -3891,6 +3893,14 @@ VIEWS.shipping = async (v) => {
         <td><input type="number" step="0.01" min="0" name="extra_${z.id}" value="${s.rates[z.id].extra}" style="width:90px"></td>
         <td><input name="days_${z.id}" value="${esc(s.days[z.id])}" style="width:90px"></td></tr>`).join('')}
     </tbody></table></div>
+    <h3>Country prices</h3>
+    <p class="muted">A country listed here uses its own price instead of its zone. Tick “No delivery” when no carrier takes parcels there from the China warehouse: those items cannot be ordered to that country.</p>
+    <div class="scroll"><table><thead><tr><th>Country</th><th>First 0.5 kg</th><th>Each extra 0.5 kg</th><th>Delivery days</th><th>No delivery</th><th></th></tr></thead><tbody id="shcc"></tbody></table></div>
+    <div class="row"><select id="shadd" aria-label="Country"></select><button type="button" class="btn sm ghost" id="shaddb">Add country</button></div>
+    <h3>Live prices only</h3>
+    <label class="row" style="gap:6px"><input type="checkbox" name="live_only" ${s.live_only ? 'checked' : ''} style="width:auto"> Suppliers: ask for the price, stock and shipping again at every order</label>
+    <label class="row" style="gap:6px"><input type="checkbox" name="live_warehouse" ${s.live_warehouse ? 'checked' : ''} style="width:auto"> China warehouse: only a carrier’s live rate, never the prices in this form</label>
+    <p class="muted">Without an answer the order is refused instead of using a fixed amount. The China warehouse needs a carrier with live rates (SFC): without one, its items cannot be ordered.</p>
     <div class="row"><label>Default weight per item (kg) <input name="default_item_kg" type="number" step="0.01" min="0.01" value="${s.default_item_kg}" style="width:90px"></label>
       <label>Ignore differences under <input name="settle_tolerance" type="number" step="0.01" min="0" value="${s.settle_tolerance}" style="width:90px"></label></div>
     <div class="row"><button class="btn">Save</button><span class="ok" id="shok"></span><span class="err" id="sherr"></span></div></form>
@@ -3899,10 +3909,25 @@ VIEWS.shipping = async (v) => {
       <div class="row"><span>Market: <b>1 USD = ${s.fx.cny_market ?? '—'} CNY</b></span><span>Used for costs: <b>${s.fx.cny_used} CNY</b></span><span class="muted">${s.fx.updated_at ? date(s.fx.updated_at) : 'Not updated yet'}</span>
       <button class="btn sm ghost" id="fxr" type="button">Update now</button></div></div>`;
   $('#fxr').onclick = async () => { const b = $('#fxr'); b.disabled = true; try { await api('/api/admin/fx/refresh', 'POST'); VIEWS.shipping(v); } catch (err) { b.disabled = false; b.textContent = err.message; } };
+  const nameOf = (c) => (s.markets.find((m) => m.code === c) || { name: c }).name;
+  const ccRow = (c, r) => `<tr data-cc="${esc(c)}"><td><b>${esc(nameOf(c))}</b> <span class="muted">${esc(c)}</span></td>
+    <td><input type="number" step="0.01" min="0.01" data-k="first" value="${esc(r.first ?? '')}" style="width:90px"></td><td><input type="number" step="0.01" min="0.01" data-k="extra" value="${esc(r.extra ?? '')}" style="width:90px"></td>
+    <td><input data-k="days" maxlength="20" value="${esc(r.days || '')}" style="width:90px"></td><td><input type="checkbox" data-k="blocked" ${r.blocked ? 'checked' : ''} aria-label="No delivery" style="width:auto"></td><td><button type="button" class="btn sm ghost" data-ccdel>Remove</button></td></tr>`;
+  const ccRows = () => [...$('#shcc').querySelectorAll('tr')];
+  const ccSync = () => {
+    for (const tr of ccRows()) for (const k of ['first', 'extra', 'days']) tr.querySelector(`[data-k=${k}]`).disabled = tr.querySelector('[data-k=blocked]').checked;
+    const used = new Set(ccRows().map((tr) => tr.dataset.cc));
+    $('#shadd').innerHTML = s.markets.filter((m) => !used.has(m.code)).map((m) => `<option value="${esc(m.code)}">${esc(m.name)}</option>`).join('');
+  };
+  $('#shcc').innerHTML = Object.entries(s.countries || {}).sort((a, b) => nameOf(a[0]).localeCompare(nameOf(b[0]))).map(([c, r]) => ccRow(c, r)).join(''); ccSync();
+  $('#shaddb').onclick = () => { const c = $('#shadd').value; if (!c) return; const z = s.rates[s.markets.find((m) => m.code === c).zone]; $('#shcc').insertAdjacentHTML('beforeend', ccRow(c, z)); ccSync(); };
+  $('#shcc').onclick = (e) => { const b = e.target.closest('[data-ccdel]'); if (b) { b.closest('tr').remove(); ccSync(); } };
+  $('#shcc').onchange = ccSync;
   $('#shf').onsubmit = async (e) => {
-    e.preventDefault(); const f = e.target; const rates = {}; const days = {};
+    e.preventDefault(); const f = e.target; const rates = {}; const days = {}; const countries = {};
+    for (const tr of ccRows()) { const g = (k) => tr.querySelector(`[data-k=${k}]`); countries[tr.dataset.cc] = g('blocked').checked ? { blocked: true } : { first: Number(g('first').value), extra: Number(g('extra').value), days: g('days').value }; }
     for (const z of s.zones) { rates[z.id] = { first: Number(f[`first_${z.id}`].value), extra: Number(f[`extra_${z.id}`].value) }; days[z.id] = f[`days_${z.id}`].value; }
-    try { await api('/api/admin/settings/shipping', 'PUT', { mode: f.mode.value, flat: Number(f.flat.value), default_item_kg: Number(f.default_item_kg.value), settle_tolerance: Number(f.settle_tolerance.value), rates, days }); $('#shok').textContent = 'Saved'; $('#sherr').textContent = ''; }
+    try { await api('/api/admin/settings/shipping', 'PUT', { mode: f.mode.value, flat: Number(f.flat.value), default_item_kg: Number(f.default_item_kg.value), settle_tolerance: Number(f.settle_tolerance.value), live_only: f.live_only.checked, live_warehouse: f.live_warehouse.checked, rates, days, countries }); $('#shok').textContent = 'Saved'; $('#sherr').textContent = ''; }
     catch (err) { $('#sherr').textContent = err.message; }
   };
 };
@@ -4085,11 +4110,11 @@ async function showOrder(id) {
       <div class="muted">Customer: ${{ pending: 'has not answered yet', approved: 'looks good', problem: `<b class="bad">reported a problem</b>${o.qc_note ? ` — “${esc(o.qc_note)}”` : ''}`, resolved: 'problem resolved' }[o.qc_review] || '—'}</div>
       ${o.qc_review === 'problem' && !o.qc_requested ? '<div class="row"><input id="qcres" placeholder="What was agreed with the customer" style="flex:1"><button class="btn" data-qcres>Mark resolved — allow shipping</button></div>' : ''}` : ''}
     <h3 class="od-h">Messages with the customer</h3><div id="amsgs" style="display:grid;gap:6px"><span class="muted">Loading…</span></div>
-    ${o.lines.some((l) => !l.direct) ? `<h2>NextSmartShip</h2><div class="sub" id="nssbox">${o.nss?.order_number ? `<div class="row" style="justify-content:space-between"><b>NSS order <code>${esc(o.nss.order_number)}</code></b><span class="pill ${o.nss.status === 'on_hold' ? 'bad' : ['fulfilled'].includes(o.nss.status) ? 'ok' : 'warn'}">${esc({ open: 'Waiting for the goods', requested: 'Getting tracking number', on_hold: 'On hold', scheduled: 'Tracking ready', fulfilling: 'Packing', partially_fulfilled: 'Partly shipped', fulfilled: 'Shipped', cancelled: 'Cancelled' }[o.nss.status] || o.nss.status)}</span></div>
+    ${o.lines.some((l) => !l.direct) ? `<h2>NextSmartShip</h2><div class="sub" id="nssbox">${o.nss?.cancel_requested_at ? '<div class="err">Cancellation requested. The warehouse was already packing, so it may still ship. Nothing is refunded until it answers.</div>' : ''}${o.shipping_address?.country_code === 'SA' && !o.shipping_address.short_address && canBuy() && (!o.nss?.order_number || ['open', 'on_hold'].includes(o.nss.status)) ? '<div class="row"><label>Saudi short address <input id="nsssa" maxlength="12" placeholder="RRRD2929" dir="ltr" autocomplete="off" style="width:120px"></label><button class="btn ghost sm" data-nss="short_address">Save short address</button></div>' : ''}${o.nss?.order_number ? `<div class="row" style="justify-content:space-between"><b>NSS order <code>${esc(o.nss.order_number)}</code></b><span class="pill ${o.nss.status === 'on_hold' ? 'bad' : ['fulfilled'].includes(o.nss.status) ? 'ok' : 'warn'}">${esc({ open: 'Waiting for the goods', requested: 'Getting tracking number', on_hold: 'On hold', scheduled: 'Tracking ready', fulfilling: 'Packing', partially_fulfilled: 'Partly shipped', fulfilled: 'Shipped', cancelled: 'Cancelled' }[o.nss.status] || o.nss.status)}</span></div>
         <div class="muted">${o.nss.route ? `Route: ${esc(o.nss.route)}${o.nss.est_fee ? ` · about $${esc(o.nss.est_fee)}` : ''} · ` : ''}${(o.nss.packages || []).map((x) => `${esc(x.courier || '')} <a href="${esc(x.url || '#')}" target="_blank" rel="noopener">${esc(x.tracking)}</a>`).join(', ') || 'no tracking yet'}</div>
         ${o.nss.hold_reason ? `<div class="err">${esc(o.nss.hold_reason)}</div>` : ''}${o.nss.error ? `<div class="err">${esc(o.nss.error)}</div>` : ''}
         ${canBuy() ? `<div class="row">${['open', 'on_hold'].includes(o.nss.status) ? '<button class="btn" data-nss="options">Ship now…</button>' : ''}<button class="btn ghost" data-nss="sync">Refresh</button></div><div id="nssopts"></div>` : ''}`
-      : `<div class="muted">Not at NextSmartShip yet.${o.nss?.error ? ` <span class="err">${esc(o.nss.error)}</span>` : ''}</div>${canBuy() && !['pending_payment', 'cancelled', 'refunded'].includes(o.status) ? '<div class="row"><button class="btn ghost" data-nss="create">Create at NextSmartShip</button></div>' : ''}`}</div>` : ''}
+      : `<div class="muted">Not at NextSmartShip yet.${o.nss?.error ? ` <span class="err">${esc(o.nss.error)}</span>` : ''}</div>${o.sfc ? '<div class="row"><span class="pill">Reserved for the SFC warehouse</span><a class="btn ghost sm" href="#section/sfc-warehouse">Open SFC warehouse</a></div>' : canBuy() && !['pending_payment', 'cancelled', 'refunded'].includes(o.status) ? '<div class="row"><button class="btn ghost" data-nss="create">Create at NextSmartShip</button></div>' : ''}`}</div>` : ''}
     <h3 class="od-h">${o.sub_orders.every((s) => s.direct) ? 'Supplier orders' : o.sub_orders.some((s) => s.direct) ? 'Direct and warehouse purchase orders' : 'Warehouse purchase orders'}</h3>
     ${o.sub_orders.map((s) => `<div class="sub"><div class="row" style="justify-content:space-between"><b>${esc(s.shop)}</b><span class="pill ${s.status === 'CREATE_FAILED' || s.status === 'TRADE_CLOSED' ? 'bad' : s.status === 'WAIT_BUYER_CONFIRM_GOODS' ? 'ok' : 'warn'}">${esc(s.status_label)}</span></div>
       ${s.direct ? '' : `<div class="muted"><code>${esc(s.outer_purchase_id)}</code> · ${esc((s.purchase_ids || []).join(', ') || '—')}${s.pay_deadline && /WAIT_BUYER_P/.test(s.status) ? ` · pay by ${date(s.pay_deadline)}` : ''}</div>`}
@@ -4147,6 +4172,7 @@ async function showOrder(id) {
     const a = btn.dataset.nss;
     if (a === 'create') { const test = o.payment?.provider === 'demo' || o.payment?.mode === 'test'; if (test && !confirm('This order was paid with a TEST payment. Create it at NextSmartShip anyway? Shipping it costs real money.')) return; if (await nssDo({ action: 'create', force: test }, btn)) openOrder(id); }
     else if (a === 'sync') { if (await nssDo({ action: 'sync' }, btn)) openOrder(id); }
+    else if (a === 'short_address') { if (await nssDo({ action: 'short_address', value: $('#nsssa').value }, btn)) openOrder(id); }
     else if (a === 'options') {
       const list = await nssDo({ action: 'options' }, btn); btn.disabled = false; if (!list) return;
       $('#nssopts').innerHTML = list.length ? `<div style="display:grid;gap:6px;margin-top:6px">${list.map((x, i) => `<label class="row"><input type="radio" name="nssr" value="${i}" ${i ? '' : 'checked'}> <b>${esc(x.name)}</b> · $${esc(x.fee)} · ${esc(x.min_days)}–${esc(x.max_days)} days</label>`).join('')}<div class="row"><button class="btn" id="nssgo">Send for shipping</button></div></div>` : '<p class="err">No shipping option for this address.</p>';

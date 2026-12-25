@@ -11,7 +11,7 @@ const { httpError } = require('../auth');
 const shippingQuote = async (b) => {
   const items = require('./publicIds').itemsIn(Array.isArray(b.items) ? b.items.slice(0, 100).filter((x) => x && typeof x === 'object') : []);
   if (require('../countries').countryCode(b.country_code || b.country) === 'LY') throw httpError(400, 'Choose a delivery country');
-  const q = await shipping.checkoutQuote(items, b);
+  const { sfc_service: _internal, ...q } = await shipping.checkoutQuote(items, b); // the carrier service code stays internal
   const cc = q.country_code || require('../countries').countryCode(b.country_code || b.country);
   const pricing = require('./routePricing');
   const rules = pricing.load();
@@ -35,6 +35,7 @@ const shippingQuote = async (b) => {
   }
   const c = await cjs.quote(extra, cc);
   const g = await require('./banggood').quote(extra, cc);
+  const live = require('./livePrices'); live.assertShipping('cj', c); live.assertShipping('banggood', g);
   const groups = new Map();
   const eligibility = require('./eligibility');
   for (const { index, listing, sku, routePriced } of deliveryLines) {

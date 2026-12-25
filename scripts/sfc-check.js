@@ -5,7 +5,8 @@
  *   node scripts/sfc-check.js                 all destinations and weights
  *   node scripts/sfc-check.js GB LY           only these destinations
  *
- * Needs SFC_CUSTOMER_CODE, SFC_APP_KEY and SFC_API_TOKEN; SFC_RATE_SERVICE and SFC_DIVISION_ID are optional.
+ * Needs SFC_CUSTOMER_CODE, SFC_APP_KEY and SFC_API_TOKEN; SFC_RATE_SERVICE, SFC_RATE_SERVICES and
+ * SFC_DIVISION_ID are optional.
  * It can only call the three read operations in READ_ONLY: it never creates an order, label or shipment and never touches
  * the shop database. Credentials are never printed. The output has SFC's private prices: do not publish it.
  * No dependencies on the app, so it also runs as a single copied file. Exit code 0 = authenticated and rated, 1 = not.
@@ -52,16 +53,27 @@ async function run({ env = process.env, send = fetch, print = console.log, only 
   const unknown = only.filter((c) => !Object.hasOwn(DESTINATIONS, c));
   if (unknown.length) { print(`Unknown destination: ${unknown.join(', ')} (use ${Object.keys(DESTINATIONS).join(', ')})`); return 1; }
   const say = (s) => print(redactLine(s, env));
-  const io = { env, send }; const divisionId = env.SFC_DIVISION_ID || '1'; const service = env.SFC_RATE_SERVICE || '';
+  const io = { env, send }; const divisionId = env.SFC_DIVISION_ID || '17'; const service = env.SFC_RATE_SERVICE || '';
+  // Same format as src/services/carriers/sfcRates.js (repeated here: this file also runs on its own)
+  const perCountry = {};
+  for (const entry of String(env.SFC_RATE_SERVICES || '').split(',').map((s) => s.trim()).filter(Boolean)) {
+    const m = /^([A-Z]{2}):([A-Z0-9]+(?:\|[A-Z0-9]+)*)$/.exec(entry);
+    if (!m || Object.hasOwn(perCountry, m[1])) { print('SFC_RATE_SERVICES is not valid (expected e.g. DE:WWMGR|STEXPTH,FR:WWMGR)'); return 1; }
+    perCountry[m[1]] = m[2].split('|');
+  }
 
   const types = await call('getShipTypes', { divisionId }, io);
   if (types.error) { say(`getShipTypes: FAILED (${types.error})`); return 1; }
   say(`getShipTypes: OK, ${types.rows.length} services at division ${divisionId} (${types.ms} ms)`);
   if (!types.rows.length) { say('No service returned: authentication is not proven.'); return 1; }
-  const known = types.rows.some((t) => (t?.method_code ?? t?.shiptypecode) === service);
+  const listed = new Set(types.rows.map((t) => t?.method_code ?? t?.shiptypecode));
+  const known = listed.has(service);
+  const absent = [...new Set(Object.values(perCountry).flat())].filter((code) => !listed.has(code));
   say(`SFC_RATE_SERVICE ${service || '(not set)'}: ${known ? 'exists' : 'NOT in this division’s list'}`);
 
-  let failed = !known;
+  if (absent.length) say(`SFC_RATE_SERVICES: ${absent.join(', ')} NOT in this division’s list`);
+
+  let failed = !known || absent.length > 0;
   for (const cc of only.length ? only : Object.keys(DESTINATIONS)) {
     const to = DESTINATIONS[cc];
     const list = await call('getShiptypesByCountry', { getShiptypesByCountryRequestInfo: { country: cc, divisionId } }, io);
@@ -73,7 +85,7 @@ async function run({ env = process.env, send = fetch, print = console.log, only 
       if (r.error) { say(`${label}: FAILED (${r.error})`); if (cc !== 'LY') failed = true; continue; }
       const priced = r.rows.filter((x) => Number(x?.totalfee) > 0).sort((a, b) => Number(a.totalfee) - Number(b.totalfee));
       const show = (x) => `${redact(x.shiptypecode, env)} ${Number(x.totalfee).toFixed(2)} ${redact(x.currency, env)}, ${redact(x.deliverytime || '?', env)} days, volumetric ${redact(x.isweight || '?', env)}, battery ${redact(x.isbattery || '?', env)}, VAT ${redact(x.is_VAT || '?', env)}, duty ${redact(x.is_Duty || '?', env)}, IOSS ${redact(x.is_IOSS || '?', env)}`;
-      const mine = priced.find((x) => x.shiptypecode === service);
+      const mine = [...(perCountry[cc] || []), service].map((code) => priced.find((x) => x.shiptypecode === code)).find(Boolean);
       say(`${label}: ${priced.length} prices (${r.ms} ms)`);
       say(`    configured: ${mine ? show(mine) : 'NOT offered for this parcel'}`);
       if (priced[0] && priced[0] !== mine) say(`    cheapest:   ${show(priced[0])}`);

@@ -4,7 +4,7 @@
 /** Kinan Ship: quotes, bookings, labels and administration. */
 const auth = require('../auth');
 const { httpError } = auth;
-const { r, ADMIN } = require('../http/router');
+const { r, ADMIN, WH } = require('../http/router');
 const { readJson, sendPdf } = require('../http/respond');
 const { throttleLight, clientIp, throttle, recordFailure } = require('../http/request');
 
@@ -19,7 +19,13 @@ r('GET', '/api/ship/warehouses', null, async ({ req }) => {
   shipOn(req); let u = null; try { u = auth.authenticate(req); } catch { u = null; }
   return { warehouses: await require('../services/customerWarehouses').forShip(u) };
 });
-r('POST', '/api/ship/quotes', null, async ({ req }) => { const q = shipOn(req); throttleLight(req); return q.compare(await readJson(req)); });
+r('POST', '/api/ship/quotes', null, async ({ req }) => {
+  const q = shipOn(req); throttleLight(req); const b = await readJson(req);
+  if (!b?.stored_parcel) return q.compare(b);
+  return q.compare(await require('../services/storedShip').shipmentFor(b, signedIn(req)), { stored_parcel_id: String(b.stored_parcel) });
+});
+// The signed-in customer's parcels in our warehouses, to send with Kinan Ship
+r('GET', '/api/ship/parcels', null, async ({ req }) => { shipOn(req); const u = signedIn(req); return { parcels: u ? await require('../services/storedShip').forCustomer(u) : [] }; });
 // Kinan Ship bookings (src/ship/bookings.js): same gate as the quotes. The customer follows a booking with its reference and
 // the secret token from the booking link; failed lookups count towards the sign-in limit per IP.
 const shipBookings = () => require('../ship/bookings');
@@ -58,5 +64,7 @@ r('GET', '/api/admin/ship/bookings', ADMIN, async ({ url }) => ({ bookings: ship
 r('POST', '/api/admin/ship/bookings/:id/book', ADMIN, async ({ req, params, user }) => { const b = await readJson(req); return b.auto === true ? shipBookings().bookAuto(params.id, user, { again: b.again === true, hs_code: b.hs_code }) : shipBookings().bookManual(params.id, b, user); });
 r('POST', '/api/admin/ship/bookings/:id/delivered', ADMIN, async ({ params, user }) => shipBookings().delivered(params.id, user));
 r('POST', '/api/admin/ship/bookings/:id/cancel', ADMIN, async ({ req, params, user }) => { const b = await readJson(req); return shipBookings().cancel(params.id, user, b.reason, { checkedCarrier: b.checked_carrier === true }); });
+
+r('GET', '/api/warehouse/storage/:id/label', WH, async ({ params, url, res }) => sendLabel(res, require('../services/storedShip').label(params.id, Number(url.searchParams.get('n')) || 0)));
 
 module.exports = { shipFor };

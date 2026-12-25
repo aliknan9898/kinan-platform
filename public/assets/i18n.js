@@ -251,6 +251,7 @@
     'Check out': 'إتمام الشراء', 'Keep shopping': 'متابعة التسوق', 'At checkout': 'عند الدفع', 'Ships direct': 'شحن مباشر',
     'Items from different shops are packed together and arrive in one parcel.': 'منتجات المتاجر المختلفة تُجمع وتصلك في طرد واحد.',
     'Items marked “Ships direct” come straight from the supplier in a separate parcel. Everything else is packed together at our warehouse.': 'المنتجات المعلّمة بـ "شحن مباشر" تصل من المورّد في طرد مستقل، وباقي المنتجات تُجمع معاً في مستودعنا.',
+    'Short address (Saudi Arabia)': 'العنوان الوطني المختصر (السعودية)', 'Check the short address: 4 letters and 4 digits, for example RRRD2929': 'تحقق من العنوان الوطني المختصر: 4 أحرف و4 أرقام، مثل RRRD2929',
     'Delivery address': 'عنوان التوصيل', 'Full name': 'الاسم الكامل', 'Street and number': 'الشارع والرقم', 'Apartment, building (optional)': 'الشقة أو المبنى (اختياري)', 'State / province (optional)': 'المنطقة / المحافظة (اختياري)',
     'Continue to payment': 'المتابعة إلى الدفع', 'Placing order…': 'جارٍ إنشاء الطلب…', 'Choose a country': 'اختر الدولة',
     'Your address is only shared with Kinan’s shipping team. Sellers and suppliers never see it. By placing your order you agree to the': 'لا يُشارك عنوانك إلا مع فريق الشحن في Kinan، ولا يراه البائعون أو الموردون أبداً. بإتمام الطلب فإنك توافق على',
@@ -464,6 +465,7 @@
     "Pakistan": "باكستان",
     // ---- common API errors ----
     'Incorrect email or password': 'البريد أو كلمة المرور غير صحيحة', 'Email is already registered': 'هذا البريد مسجّل مسبقاً', 'Password must be at least 8 characters': 'يجب أن تتكون كلمة المرور من 8 أحرف على الأقل', 'Invalid email': 'بريد إلكتروني غير صالح',
+    'We cannot get the live price for these items right now. Please try again in a few minutes.': 'لا يمكننا الحصول على السعر الحيّ لهذه المنتجات الآن. حاول بعد بضع دقائق.', 'We cannot get the live price for shipping from our China warehouse right now. Please try again in a few minutes.': 'لا يمكننا الحصول على سعر الشحن الحيّ من مستودعنا في الصين الآن. حاول بعد بضع دقائق.', 'The supplier has no delivery to this country for some items': 'لا يوجد توصيل لبعض المنتجات إلى هذا البلد',
     'Please sign in first': 'سجّل الدخول أولاً', 'Too many attempts, try again later': 'محاولات كثيرة، حاول لاحقاً', 'Cart is empty': 'السلة فارغة', 'An item in the cart is no longer available': 'أحد منتجات السلة لم يعد متوفراً', 'Product not available': 'المنتج غير متوفر',
     'Add at least one photo': 'أضف صورة واحدة على الأقل', 'Enter a product title': 'أدخل عنوان المنتج', 'Choose a reason': 'اختر السبب', 'Choose the item(s) you want to return': 'اختر المنتج أو المنتجات التي تريد إرجاعها',
     'This is not a customer account. Sellers sign in at the Seller Center.': 'هذا ليس حساب عميل. يسجّل البائعون الدخول من مركز البائعين.', 'This reset link has expired or was already used. Ask for a new one.': 'انتهت صلاحية رابط إعادة التعيين أو استُخدم مسبقاً. اطلب رابطاً جديداً.',

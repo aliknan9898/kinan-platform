@@ -149,7 +149,7 @@ r('POST', '/api/buyer/orders/:id/messages', BUYER, async ({ req, user, params })
 // Address book: several delivery addresses, one chosen for shipping
 const cleanAddr = (a = {}) => {
   const t = (v, n) => String(v ?? '').trim().slice(0, n);
-  const o = { id: /^adr_[a-z0-9]{6,20}$/.test(a.id) ? a.id : `adr_${require('crypto').randomBytes(6).toString('hex')}`, label: t(a.label, 40), name: t(a.name, 100), phone: t(a.phone, 30), country_code: t(a.country_code, 2).toUpperCase(), city: t(a.city, 80), line1: t(a.line1, 200), line2: t(a.line2, 200), postal_code: t(a.postal_code, 20), state: t(a.state, 80) };
+  const o = { id: /^adr_[a-z0-9]{6,20}$/.test(a.id) ? a.id : `adr_${require('crypto').randomBytes(6).toString('hex')}`, label: t(a.label, 40), name: t(a.name, 100), phone: t(a.phone, 30), country_code: t(a.country_code, 2).toUpperCase(), city: t(a.city, 80), line1: t(a.line1, 200), line2: t(a.line2, 200), postal_code: t(a.postal_code, 20), state: t(a.state, 80), ...(t(a.short_address, 12) ? { short_address: t(a.short_address, 12) } : {}) };
   if (!o.name || !o.phone || !o.city || !o.line1 || !/^[A-Z]{2}$/.test(o.country_code)) throw httpError(400, 'Each address needs a name, phone, country, city and street');
   return o;
 };
