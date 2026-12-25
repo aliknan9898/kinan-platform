@@ -98,12 +98,12 @@
     apps: 'M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h6v6h-6z', spark: 'M12 3l2 7 7 2-7 2-2 7-2-7-7-2 7-2z', play: 'M8 5v14l11-7z', back: 'M19 12H5m6-6-6 6 6 6', next: 'M5 12h14m-6-6 6 6-6 6', shop: 'M4 9h16l-1 11H5zM8.5 9V7a3.5 3.5 0 0 1 7 0v2', link: 'M10 8l2-2a4 4 0 0 1 6 6l-2 2m-2 2-2 2a4 4 0 0 1-6-6l2-2m1 5 6-6', filter: 'M4 5h16l-6 8v6l-4-2v-4z', user: 'M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8M4 20.5c1-4 4.2-6 8-6s7 2 8 6'
   };
   const RULES = [
+    ['pause', 'yellow', /^(pause|hold|snooze)\b|^(إيقاف مؤقت|تأجيل)/i],
     ['trash', 'red', /^(delete|remove|erase|clear)\b|^(حذف|احذف|إزالة|أزل|مسح|امسح)/i],
     ['stop', 'red', /^(cancel|reject|decline|block|suspend|revoke|deny|disable|void|don.t)\b|^(إلغاء|ألغِ|رفض|ارفض|حظر|تعليق|إيقاف|تعطيل)/i],
     ['stop', '', /^(close|dismiss|not now)\b|^(إغلاق|أغلق|ليس الآن)/i],
     ['logout', 'red', /^(sign out|log ?out)\b|^تسجيل الخروج/i],
     ['undo', 'red', /^(refund|return)\b|^(استرداد|إرجاع|رد المبلغ)/i],
-    ['pause', 'yellow', /^(pause|hold|snooze)\b|^(إيقاف مؤقت|تأجيل)/i],
     ['bell', 'yellow', /notification|reminder|إشعار|تنبيه/i],
     ['money', 'yellow', /^(withdraw|pay ?out|top up|earnings|wallet)|^(سحب|اسحب|شحن الرصيد|المحفظة|أرباح)/i],
     ['card', 'yellow', /^(pay|checkout|place order|continue to pay)\b|^(ادفع|الدفع|إتمام)/i],

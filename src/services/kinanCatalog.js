@@ -36,7 +36,7 @@ function browse(seller, { q = '', dept = '', page = 1 } = {}) {
   const D = require('./sourcing').DEPARTMENTS;
   return {
     pct: PCT(), total, page: pg, pages: Math.max(1, Math.ceil(total / per)),
-    departments: Object.entries(D).map(([id, d]) => ({ id, name: d.name || id })),
+    departments: Object.entries(D).map(([id, d]) => ({ id, name: d.en || id })),
     items: items.map((l) => {
       const skus = list(l.skus).filter((s) => s.stock > 0 && s.cost_sale > 0);
       const kp = Math.min(...skus.map((s) => kinanPrice(s, l)));

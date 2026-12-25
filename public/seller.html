@@ -10,6 +10,7 @@
 <link rel="stylesheet" href="/assets/experience.css">
 <script src="/assets/experience.js" data-app="seller"></script>
 <script src="/assets/i18n.js"></script>
+<script src="/assets/i18n-seller.js"></script>
 <link rel="manifest" href="/assets/seller.webmanifest">
 <link rel="icon" href="/assets/icon-seller-192.png" type="image/png">
 <link rel="apple-touch-icon" href="/assets/apple-touch-icon-seller.png">
@@ -50,10 +51,12 @@
   .side :focus-visible { outline-color: #ffffff; }
   .side nav a svg { width: 20px; height: 20px; }
   .side nav a.on { background: rgba(255,255,255,.14); color: var(--nav-ink); font-weight: 650; }
-  .payflow { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; counter-reset: pf; }
-  .payflow li { position: relative; padding: 10px 12px; border-radius: var(--r-md); background: var(--jade-soft); display: grid; gap: 2px; font-size: 13px; counter-increment: pf; }
-  .payflow li b::before { content: counter(pf) ". "; }
-  .payflow li span { color: var(--ink-2); font-size: 12px; }
+  .payflow { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; counter-reset: pf; }
+  .payflow li { padding: 14px 16px; border-radius: 18px; background: var(--surface); box-shadow: var(--k3-raised); display: grid; gap: 4px; align-content: start; counter-increment: pf; }
+  .payflow li > span { display: flex; align-items: center; gap: 8px; font-weight: 650; font-size: 14px; }
+  .payflow li > span::before { content: counter(pf); flex: none; width: 24px; height: 24px; border-radius: 50%; display: grid; place-items: center; background: var(--jade); color: var(--on-jade); font-size: 13px; }
+  .payflow li b { font: 700 24px var(--font-display); font-variant-numeric: tabular-nums; }
+  .payflow li small { color: var(--muted); font-size: 13px; line-height: 1.45; }
   @media (max-width: 760px) { .payflow { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); } }
   .attn-list { list-style: none; margin: 8px 0 0; padding: 0; display: grid; }
   .attn-list a { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 11px 4px; border-top: 1px solid var(--line); text-decoration: none; color: inherit; font-weight: 600; font-size: 14px; }
@@ -208,7 +211,7 @@ function variantLabel(props) {
   return String(props).split(/[;,]/).map((p) => p.split(':').pop()).filter(Boolean).join(' / ') || 'Standard';
 }
 const costInSale = (cny) => Number(cny) / Number(cfg.cny_rate || 7.2);
-function marginPct(price, cny) { const c = costInSale(cny); return price > 0 ? Math.round(((price - c) / price) * 100) : null; }
+function marginPct(price, cny) { const c = costInSale(cny); return price > 0 && Number.isFinite(c) ? Math.round(((price - c) / price) * 100) : null; }
 const marginCls = (m) => m === null ? '' : m < 10 ? 'bad' : m < 25 ? 'warn' : 'ok';
 
 // ---------- shell ----------
@@ -222,7 +225,7 @@ function shell() {
       <nav>${NAV.map(([href, t, ic]) => `<a href="${href}" class="${isOn(href) ? 'on' : ''}">${ic}${t}</a>`).join('')}</nav>
       <div class="foot"><a class="shopbtn" href="/shop" id="nav-shop-side" title="${esc(KinanLang.t('Kinan Shop'))}">${SHOP_ICON}<span>${esc(KinanLang.t('Kinan Shop'))}</span></a><div class="small row" style="gap:10px;flex-wrap:nowrap">${K.avatar(me, 'side-face')}<div style="min-width:0;overflow-wrap:anywhere"><b>${esc(shop?.shop_name || '')}</b><div class="muted">${esc(me.email)}</div></div></div><div class="row"><button class="btn ghost sm" data-out>Sign out</button></div></div>
     </aside>
-    <div><div class="mtop mob-only">${K.brand('Seller')}<span class="row" style="gap:6px"><a class="shopbtn" href="/shop" id="nav-shop" aria-label="${esc(KinanLang.t('Kinan Shop'))}" title="${esc(KinanLang.t('Kinan Shop'))}">${SHOP_ICON}</a><a class="btn sm quiet" href="#/settings">${esc((shop?.shop_name || '').slice(0, 18))}</a><a class="acctlink" href="#/settings" aria-label="${esc(KinanLang.t('Account'))}">${K.avatar(me)}</a></span></div>
+    <div><div class="mtop mob-only">${K.brand('Seller')}<span class="row" style="gap:6px"><a class="shopbtn" href="/shop" id="nav-shop" aria-label="${esc(KinanLang.t('Kinan Shop'))}" title="${esc(KinanLang.t('Kinan Shop'))}">${SHOP_ICON}</a><a class="btn sm quiet" data-plain-buttons href="#/settings">${esc((shop?.shop_name || '').slice(0, 18))}</a><a class="acctlink" href="#/settings" aria-label="${esc(KinanLang.t('Account'))}">${K.avatar(me)}</a></span></div>
     <main class="content" id="view"></main>${K.footer(cfg.operator)}</div></div>
     <nav class="tabbar">${NAV.map(([href, t, ic]) => `<a href="${href}" class="${isOn(href) ? 'on' : ''}">${href === '#/settings' ? K.avatar(me) : ic}${t === 'Add product' ? 'Add' : t}</a>`).join('')}</nav>`;
   document.body.classList.add('has-tabbar');
@@ -231,16 +234,17 @@ function shell() {
 async function signOut() { await api('/api/auth/logout', 'POST').catch(() => {}); me = null; shop = null; authScreen(); }
 
 const routes = [[/^#\/?$/, dashboard], [/^#\/products$/, products], [/^#\/add$/, addStart], [/^#\/catalog(?:\?(.*))?$/, catalogPage], [/^#\/edit\/([\w-]+)$/, editProduct], [/^#\/review$/, editorScreen], [/^#\/manual(?:\/([\w-]+)|\?(ae|link))?$/, manualForm], [/^#\/orders$/, orders], [/^#\/earnings$/, earnings], [/^#\/settings$/, settings]];
+const loadError = (e) => KinanUI.renderEmpty({ art: 'offline', title: 'Couldn’t load this page', desc: e.message, actionsHtml: '<button class="btn ghost" onclick="route()">Try again</button>' });
 async function route() {
   if (!me) return;
   if (me.must_change_password) return newPasswordScreen();
   if (shop && shop.terms_ok === false) return termsScreen();
-  if (needsVerification()) { try { await verifyScreen(); } catch (e) { $('#app').innerHTML = `<div class="kyc"><div class="empty"><h3>Couldn’t load this page</h3><p>${esc(e.message)}</p><button class="btn ghost" onclick="route()">Try again</button></div></div>`; } return; }
+  if (needsVerification()) { try { await verifyScreen(); } catch (e) { $('#app').innerHTML = `<div class="kyc">${loadError(e)}</div>`; } return; }
   shell();
   const h = location.hash || '#/';
   for (const [re, fn] of routes) {
     const m = h.match(re);
-    if (m) { try { await fn(...m.slice(1)); } catch (e) { $('#view').innerHTML = `<div class="empty"><h3>Couldn’t load this page</h3><p>${esc(e.message)}</p><button class="btn ghost" onclick="route()">Try again</button></div>`; } window.scrollTo(0, 0); return; }
+    if (m) { try { await fn(...m.slice(1)); } catch (e) { $('#view').innerHTML = `${loadError(e)}`; } window.scrollTo(0, 0); return; }
   }
   location.hash = '#/';
 }
@@ -248,7 +252,7 @@ window.addEventListener('hashchange', route);
 const refreshShop = async () => { shop = await api('/api/seller/me'); };
 /** Shops created by the company start with a temporary password: the first sign-in asks for a new one. */
 function newPasswordScreen() {
-  $('#app').innerHTML = `<div class="kyc"><section class="panel stack" style="max-width:440px;margin:40px auto">
+  $('#app').innerHTML = `<div class="kyc"><section class="panel stack" style="max-width:440px;margin:40px auto">${KinanUI.renderArt('security')}
     <h2>Choose your own password</h2><p class="muted">You signed in with a temporary password. Choose a new one (at least 10 characters) to open your shop.</p>
     <form id="npf" class="stack" autocomplete="off">
       <label class="field">Temporary password<input name="current" type="password" required autocomplete="current-password"></label>
@@ -304,6 +308,7 @@ async function dashboard() {
   const { recent: ords, earnings: earn, counts } = summary;
   const count = (status) => counts[status] || 0;
   const toPay = cfg.taobao_kinan ? 0 : summary.awaiting;
+  const fresh = !summary.orderCount && !Object.values(counts).some((n) => Number(n) > 0); // nothing added and nothing sold yet
   v.innerHTML = `<div class="head"><div><h1>Hello, ${esc(shop.shop_name)}</h1><p class="muted">Here’s what needs your attention today.</p></div><a class="btn" href="#/add">Add product</a></div>
     ${approvalBanner()}${taobaoCard()}
     ${toPay ? `<div class="banner" style="background:color-mix(in srgb,var(--bad) 9%,var(--surface))"><div><b>${toPay} order${toPay > 1 ? 's' : ''} waiting for your supplier payment</b><div class="small">Unpaid purchase orders are closed by the supplier at the deadline and the buyer is refunded.</div></div><a class="btn" href="#/orders">Pay now</a></div>` : ''}
@@ -316,11 +321,12 @@ async function dashboard() {
       <a class="kpi" href="#/orders"><span>Orders</span><b>${summary.orderCount}</b></a>
       </div>
     </div>
-    ${attentionPanel(summary, toPay)}
+    ${fresh ? firstSteps() : `${attentionPanel(summary, toPay)}
     <section class="panel" id="stats"></section>
     <section class="panel"><div class="row between" style="margin-bottom:6px"><h2>Recent orders</h2><a class="muted" href="#/orders">See all</a></div>
-      ${ords.slice(0, 5).map(orderRow).join('') || KinanUI.renderEmpty({ art: 'parcel', title: 'No orders yet. Once buyers order your products, they appear here.' })}</section>`;
+      ${ords.slice(0, 5).map(orderRow).join('') || KinanUI.renderEmpty({ art: 'parcel', title: 'No orders yet. Once buyers order your products, they appear here.' })}</section>`}`;
   wireConnect(); wireOrderActions();
+  if (fresh) return;
   const statsBox = $('#stats');
   api('/api/seller/stats').then((st) => {
     if (!statsBox.isConnected) return; // another page was opened meanwhile
@@ -333,6 +339,13 @@ async function dashboard() {
       ${st.products.length ? `<div class="scroll"><table><thead><tr><th>Product</th><th>Views</th><th>Orders</th><th>Conversion</th></tr></thead><tbody>${st.products.slice(0, 10).map((p) => `<tr><td>${esc(p.title.slice(0, 60))}</td><td>${p.views}</td><td>${p.orders}</td><td>${p.conversion === null ? '—' : p.conversion + '%'}</td></tr>`).join('')}</tbody></table></div>` : '<p class="muted small">Views of your products will appear here.</p>'}`;
   }).catch(() => { statsBox.hidden = true; });
 }
+
+/** A new shop has no numbers to read yet: it sees the way to its first sale instead of empty panels. */
+const firstSteps = () => `<section class="panel" aria-labelledby="first-h"><h2 id="first-h">Your first sale in three steps</h2><ol class="first-steps">${[
+  ['addproduct', 'Add your first product', 'Paste a product link, or add your own photos and price.', '<a class="btn sm" href="#/add">Add product</a>'],
+  ['inspect', 'Kinan reviews it', 'Usually within a day. Then customers can see it.', ''],
+  ['payout', 'Get paid', 'Add the account where Kinan sends your money.', '<a class="btn sm ghost" href="#/earnings">Payout accounts</a>']
+].map(([art, title, text, action]) => `<li>${KinanUI.renderArt(art)}<b>${title}</b><span>${text}</span>${action}</li>`).join('')}</ol></section>`;
 
 /** One list of what the seller should look at, most urgent first; every row links to the screen that fixes it. */
 function attentionPanel(summary, toPay) {
@@ -388,16 +401,16 @@ async function products() {
   const list = result.items;
   const shown = list;
   const F = [['all', 'All'], ['active', 'Live'], ['pending_review', 'In review'], ['rejected', 'Needs changes'], ['paused', 'Paused']];
-  v.innerHTML = `<div class="head"><h1>Products</h1><a class="btn" href="#/add">Add product</a></div>
+  v.innerHTML = `${KinanUI.renderPageHead({ title: 'Products', actionsHtml: '<a class="btn" href="#/add">Add product</a>' })}
     <div class="tabs">${F.map(([k, t]) => `<button data-f="${k}" class="${k === prodFilter ? 'on' : ''}">${t} (${result.counts[k]})</button>`).join('')}</div>
-    <section class="panel prodlist">${shown.length ? `<div class="selbar"><label><input type="checkbox" id="selall"> Select all</label><span class="muted small" id="selinfo"></span><span style="flex:1"></span><button class="btn sm danger" id="selremove" disabled>🗑 <span>Remove</span></button></div>` : ''}${shown.map((p) => {
+    <section class="panel prodlist">${shown.length ? `<div class="selbar"><label><input type="checkbox" id="selall"> Select all</label><span class="muted small" id="selinfo"></span><span style="flex:1"></span><button class="btn sm danger" id="selremove" disabled>Remove</button></div>` : ''}${shown.map((p) => {
       const img = [...(p.own_images || []), ...(p.images || [])][0];
       const [lab, cls] = PRODUCT_STATUS[p.status] || [p.status, ''];
       const prices = p.skus.map((s) => s.price); const lo = Math.min(...prices), hi = Math.max(...prices);
       return `<div class="prod" data-row="${esc(p.id)}"><label class="pick" title="Select"><input type="checkbox" data-pick="${esc(p.id)}" aria-label="Select">${img ? `<img src="${esc(img)}" alt="" referrerpolicy="no-referrer" loading="lazy">` : '<div class="thumb"></div>'}</label>
         <div style="min-width:0;display:grid;gap:4px"><div class="t">${esc(p.title)}</div>
           <div class="row">${pill(lab, cls)}<span class="muted">${money(lo, p.currency)}${hi !== lo ? ` – ${money(hi, p.currency)}` : ''} · ${p.skus.length} option${p.skus.length > 1 ? 's' : ''}</span></div>
-          ${p.status === 'rejected' && p.review?.reason ? `<div class="small bad">Kinan’s note: ${esc(p.review.reason)}</div>` : ''}
+          ${p.status === 'rejected' && p.review?.reason ? `<div class="small bad"><span>Kinan’s note:</span> <bdi>${esc(p.review.reason)}</bdi></div>` : ''}
           ${p.sync_error ? `<div class="small warn">${esc(K.supplierCopy(p.sync_error))}</div>` : ''}
           ${p.ai_review?.at && p.ai_review.decision === 'ok' ? `<div class="small muted">✓ Checked by Kinan AI${[p.ai_review.removed_photos ? `${p.ai_review.removed_photos} photo(s) taken off` : '', (p.ai_review.photo_issues || []).some((x) => x.verdict === 'fix') ? 'some photos have text or blur — upload cleaner ones if you can' : ''].filter(Boolean).map((x) => ` · ${x}`).join('')}</div>` : ''}
           ${p.price_alert?.skus?.length ? `<div class="small bad">${p.supplier_hidden ? "Kinan price went up" : "Supplier price went up"} — ${p.price_alert.skus.map((s) => `${esc(s.props || 'Standard')}: price ${money(s.price, p.currency)} < cost ${money(s.cost, p.currency)}`).join('; ')}.${p.price_alert.paused ? ' Paused to avoid a loss.' : ''} Raise the price.</div>` : ''}</div>
@@ -406,7 +419,7 @@ async function products() {
           ${p.status === 'active' ? `<button class="btn sm ghost" data-st="paused" data-id="${esc(p.id)}">Pause</button>` : ''}
           ${p.status === 'paused' ? `<button class="btn sm" data-st="active" data-id="${esc(p.id)}">Go live</button>` : ''}
           ${p.source === 'kinan' || p.supplier_hidden ? '<span class="pill">Kinan catalogue · Kinan ships it</span>' : p.source === 'cj' ? `<span class="pill">${shop?.supplier_imports ? 'CJdropshipping' : 'Kinan'} · ships direct</span><button class="btn sm quiet" data-sync="${esc(p.id)}">Refresh</button>` : p.source === 'aliexpress' ? `<span class="pill">${shop?.supplier_imports ? 'AliExpress' : 'Kinan'} · ships direct</span>${p.ae_product_id && cfg.aliexpress?.import ? `<button class="btn sm quiet" data-sync="${esc(p.id)}">Refresh</button>` : ''}` : p.source === 'manual' ? '<span class="muted small">Added manually</span>' : `<button class="btn sm quiet" data-sync="${esc(p.id)}" title="Refresh supplier cost and stock">Refresh</button>`}
-        </div></div>`; }).join('') || `<div class="empty"><h3>${list.length ? 'Nothing in this list' : 'No products yet'}</h3><p>Paste a supplier link to import your first product.</p><a class="btn" href="#/add">Add product</a></div>`}</section>
+        </div></div>`; }).join('') || (prodFilter === 'all' ? KinanUI.renderEmpty({ art: 'addproduct', title: 'No products yet', desc: 'Paste a supplier link to import your first product.', actionsHtml: '<a class="btn" href="#/add">Add product</a>' }) : KinanUI.renderEmpty({ art: 'search', title: 'Nothing in this list' }))}</section>
     <p class="muted">New products and changes to titles, descriptions or photos are reviewed by Kinan before buyers see them. Price changes go live right away.</p>`;
   v.insertAdjacentHTML('beforeend', sellerPager(result));
   wireSellerPager((page) => { productPage = page; products(); });
@@ -451,16 +464,16 @@ async function catalogPage(qs = '') {
   const d = await api(`/api/seller/kinan-catalog?q=${encodeURIComponent(q)}&dept=${encodeURIComponent(dept)}&page=${page}`);
   const m = (n) => K.money ? K.money(n, cfg.currency) : `${Number(n).toFixed(2)}`;
   const go = (o) => { const n = new URLSearchParams({ q, dept, page: 1, ...o }); for (const [k, val] of [...n]) if (!val || val === '1' && k === 'page' && !o.page) n.delete(k); location.hash = `#/catalog${[...n].length ? `?${n}` : ''}`; };
-  v.innerHTML = `<div class="head"><div><h1>Kinan catalogue</h1><p class="muted">${d.total} products ready to sell. You pay the Kinan price only when a customer buys; your profit is your price − the Kinan price − Kinan’s commission. Delivery is added at checkout.</p></div></div>
-    <form class="row" id="kcf" style="gap:8px;flex-wrap:wrap"><input name="q" value="${esc(q)}" placeholder="Search products" style="flex:1;min-width:180px">
-      <select name="dept"><option value="">All departments</option>${d.departments.map((x) => `<option value="${esc(x.id)}" ${x.id === dept ? 'selected' : ''}>${esc(x.name)}</option>`).join('')}</select><button class="btn">Search</button></form>
+  v.innerHTML = `${KinanUI.renderBand({ title: 'Kinan catalogue', desc: 'You pay the Kinan price only when a customer buys. Your profit is your price minus the Kinan price and Kinan’s commission.', art: 'catalogue', metaHtml: `<span class="kn-tag">${esc(d.total)} products ready to sell</span>` })}
+    <form class="row kcat" id="kcf" role="search"><input name="q" value="${esc(q)}" placeholder="Search products" aria-label="Search products">
+      <select name="dept" aria-label="Department"><option value="">All departments</option>${d.departments.map((x) => `<option value="${esc(x.id)}" ${x.id === dept ? 'selected' : ''}>${esc(x.name)}</option>`).join('')}</select><button class="btn">Search</button></form>
     <div class="kgrid">${d.items.map((x) => `<div class="panel kitem">
         ${x.image ? `<img src="${esc(x.image)}" alt="" loading="lazy" referrerpolicy="no-referrer">` : '<div class="kimg"></div>'}
         <b class="small">${esc(x.title)}</b>
         <div class="small muted">Kinan price <b>${m(x.kinan_price)}</b>${x.options > 1 ? ' (from)' : ''}${x.delivery_days ? ` · delivery ${esc(x.delivery_days)} days` : ''}</div>
         ${x.added ? '<span class="pill ok">In your shop</span>' : `<button class="btn sm" data-kadd="${esc(x.id)}">Add to my shop</button>`}
-      </div>`).join('') || '<div class="empty"><h3>Nothing found</h3><p>Try another word or department.</p></div>'}</div>
-    ${d.pages > 1 ? `<div class="row" style="justify-content:center;gap:8px">${page > 1 ? `<button class="btn ghost sm" data-pg="${page - 1}">‹ Previous</button>` : ''}<span class="muted small">Page ${d.page} of ${d.pages}</span>${page < d.pages ? `<button class="btn ghost sm" data-pg="${page + 1}">Next ›</button>` : ''}</div>` : ''}
+      </div>`).join('') || KinanUI.renderEmpty({ art: 'search', title: 'Nothing found', desc: 'Try another word or department.' })}</div>
+    ${d.pages > 1 ? `<div class="row" style="justify-content:center;gap:8px">${page > 1 ? `<button class="btn ghost sm" data-pg="${page - 1}">Previous</button>` : ''}<span class="muted small">Page ${d.page} of ${d.pages}</span>${page < d.pages ? `<button class="btn ghost sm" data-pg="${page + 1}">Next</button>` : ''}</div>` : ''}
     <div id="kdlg"></div>`;
   $('#kcf').onsubmit = (e) => { e.preventDefault(); go({ q: e.target.q.value.trim(), dept: e.target.dept.value }); };
   $$('[data-pg]').forEach((b) => b.onclick = () => go({ page: b.dataset.pg }));
@@ -543,7 +556,7 @@ function addStart() {
   const v = $('#view');
   const connected = cfg.taobao_kinan || shop.taobao?.connected;
   const sup = Boolean(shop?.supplier_imports);
-  v.innerHTML = `<div class="head"><div><h1>Add product</h1></div></div>
+  v.innerHTML = `${KinanUI.renderBand({ title: 'Add product', desc: 'Paste a link and Kinan fills in the photos and details for you.', art: 'addproduct' })}
     <section class="panel stack product-source-box">
       <form class="stack" id="product-link-form">
         <label class="field" for="product-link">Product link
@@ -961,7 +974,7 @@ async function manualForm(id, mode) {
   const ex = id ? await api('/api/seller/products/' + encodeURIComponent(id)) : null;
   if (id && !ex) throw new Error('Product not found');
   const m = { source: ex ? (ex.source === 'aliexpress' ? 'aliexpress' : 'taobao') : (imported ? 'manual' : mode === 'ae' ? 'aliexpress' : 'taobao'), images: [...(ex?.own_images || []), ...(ex?.source === 'aliexpress' ? ex.images || [] : [])], variants: ex ? ex.skus.map((s) => ({ name: s.props, price: s.price, stock: s.stock, cost_cny: (ex.source === 'aliexpress' ? s.cost_sale : s.cost_cny) ?? '' })) : [{ name: '', price: '', stock: 99, cost_cny: '' }] };
-  v.innerHTML = `<div class="head"><div><a class="muted" href="#/add" style="text-decoration:none">← Add product</a><h1>${ex ? 'Edit product' : 'Add a product manually'}</h1></div></div>
+  v.innerHTML = `${KinanUI.renderPageHead({ title: ex ? 'Edit product' : 'Add a product manually', backHref: ex ? '#/products' : '#/add', backLabel: ex ? 'Products' : 'Add product' })}
     <form class="panel stack" id="mf" style="max-width:760px">
       <div class="stack" style="gap:6px;${imported ? 'display:none' : ''}"><b>Where does it come from?</b><div class="seg" id="srcseg"><button type="button" data-src="taobao">${ex ? 'Supplier platform' : 'Taobao'}</button><button type="button" data-src="aliexpress">AliExpress</button></div>
         <span class="muted small" id="srchint"></span></div>
@@ -1161,7 +1174,7 @@ function orderRow(o) {
   const pic = o.lines.map((l) => l.image).find(Boolean);
   return `<details class="ocard" data-order="${esc(o.id)}" data-hide="${isCancelled(o) ? 1 : 0}">
     <summary><header class="ohead oh2"><div class="omain"><span class="ocheck"><input type="checkbox" tabindex="-1" aria-label="Select order" ${isCancelled(o) ? '' : 'disabled'}></span><span class="othumb">${pic ? K.img(pic, 120, 'alt="" loading="lazy"') : ''}</span>
-      <div style="min-width:0"><div class="otitle" dir="auto">${esc(o.lines[0]?.title || '')}${o.lines.length > 1 ? ` <span class="muted small">+${o.lines.length - 1}</span>` : ''}</div><div class="muted oref"><bdi dir="ltr">#${esc(o.id.slice(-8).toUpperCase())}</bdi> · ${date(o.created_at)} · ${items}×</div></div></div>
+      <div style="min-width:0"><div class="otitle" dir="auto">${esc(o.lines[0]?.title || '')}${o.lines.length > 1 ? ` <span class="muted small">+${o.lines.length - 1}</span>` : ''}</div><div class="muted oref"><bdi dir="ltr">#${esc(o.id.slice(-8).toUpperCase())}</bdi> · ${date(o.created_at, false)} · ${items}×</div></div></div>
       <div class="oamt"><b>${money(o.revenue, o.currency)}</b>${o.cost_cny ? `<span class="muted small">cost ¥${num(o.cost_cny)}</span>` : ''}</div></header>
       <div class="osum"><span class="ot"></span>${pills}<svg class="ochev" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></div></summary>
     <div class="obody">
@@ -1287,25 +1300,24 @@ async function earnings() {
   // back from Stripe's onboarding page: read the account once
   if (/[?&]stripe=(done|retry)/.test(location.search)) { history.replaceState(null, '', '/seller#/earnings'); try { await api('/api/seller/stripe/refresh', 'POST'); } catch {} return earnings(); }
   const PMS_ST = { pending_test: ['Waiting for test payment', 'warn'], test_sent: ['Confirm the amount', 'warn'], verified: ['Confirmed', 'ok'], failed: ['Not confirmed', 'bad'], rejected: ['Rejected', 'bad'] };
-  const PM_ICON = { bank: '🏦', paypal: '🅿️', payoneer: '💳', wise: '🌍', stripe: '💳' };
   const waiting = e.payouts.find((p) => p.status === 'requested' || p.status === 'processing');
-  $('#view').innerHTML = `<div class="head"><h1>Earnings</h1></div>
-    <div class="kpis"><div class="kpi"><span>On the way (order not delivered yet)</span><b>${money(e.pending, e.currency)}</b></div>
-      <div class="kpi"><span>Available to withdraw</span><b class="ok">${money(e.available, e.currency)}</b></div>
-      <div class="kpi"><span>Withdrawal in progress</span><b>${money(e.requested, e.currency)}</b></div>
-      <div class="kpi"><span>Withdrawn</span><b>${money(e.withdrawn, e.currency)}</b></div></div>
-    <ol class="payflow" aria-label="How your money moves"><li><b>On the way</b><span>Order paid, not delivered yet</span></li><li><b>Available</b><span>Delivered and the return window has ended</span></li><li><b>Withdrawal in progress</b><span>You asked for a payout; Kinan sends it</span></li><li><b>Withdrawn</b><span>Sent to your payout account</span></li></ol>
-    <section class="panel stack" style="max-width:720px"><div><h2>Payout accounts</h2><p class="muted small" style="margin:4px 0 0">Where Kinan sends your money: a bank account (IBAN), PayPal, Payoneer or Wise. To protect your earnings, Kinan sends a small test payment (under 1) to each new account — enter the exact amount you received to confirm it.</p></div>
+  const canWithdraw = VER.length && !waiting && e.available > 0 && e.available >= e.min_withdrawal;
+  $('#view').innerHTML = `${KinanUI.renderBand({ title: 'Earnings', art: 'payout', metaHtml: `<span class="kn-band__num"><span>Available to withdraw</span> <b class="num" data-no-tr>${money(e.available, e.currency)}</b></span>${canWithdraw ? '<button type="button" class="btn k3-gold" id="towithdraw">Withdraw</button>' : ''}` })}
+    <ol class="payflow" aria-label="How your money moves">${[
+      ['On the way', e.pending, 'Order paid, not delivered yet'], ['Available', e.available, 'Delivered and the return window has ended'],
+      ['Withdrawal in progress', e.requested, 'You asked for a payout; Kinan sends it'], ['Withdrawn', e.withdrawn, 'Sent to your payout account']
+    ].map(([name, amount, text]) => `<li><span>${name}</span><b data-no-tr>${money(amount, e.currency)}</b><small>${text}</small></li>`).join('')}</ol>
+    <section class="panel stack"><div><h2>Payout accounts</h2><p class="muted small" style="margin:4px 0 0">Where Kinan sends your money: a bank account (IBAN), PayPal, Payoneer or Wise. To protect your earnings, Kinan sends a small test payment (under 1) to each new account — enter the exact amount you received to confirm it.</p></div>
       ${PMS.length ? `<div class="stack" style="gap:8px">${PMS.map((m) => `<div class="panel" style="padding:12px;display:grid;gap:8px">
-        <div class="row between"><div><b>${PM_ICON[m.type] || '🏦'} ${esc(m.type_name)}</b>${m.is_default ? ' <span class="pill ok">Default</span>' : ''}<div class="muted small" dir="ltr" style="text-align:start">${esc(m.label)} · ${esc(m.holder)}</div></div><span class="pill ${PMS_ST[m.status][1]}">${PMS_ST[m.status][0]}</span></div>
+        <div class="row between"><div><b>${esc(m.type_name)}</b>${m.is_default ? ' <span class="pill ok">Default</span>' : ''}<div class="muted small" dir="ltr" style="text-align:start">${esc(m.label)} · ${esc(m.holder)}</div></div><span class="pill ${PMS_ST[m.status][1]}">${PMS_ST[m.status][0]}</span></div>
         ${m.status === 'pending_test' ? '<div class="muted small">Kinan will send the test payment within 1–2 working days. We email you when it is on its way.</div>' : ''}
         ${m.status === 'test_sent' ? `<form class="row" data-pmc="${esc(m.id)}" style="gap:8px;flex-wrap:wrap"><span class="small">Test payment sent ${date(m.test_sent_at, false)}. Amount you received:</span><input name="amount" inputmode="decimal" placeholder="0.00" required style="width:110px"><button class="btn sm">Confirm</button><span class="muted small">${m.tries_left} try(s) left</span></form>` : ''}
         ${m.note && m.status !== 'verified' ? `<div class="small ${m.status === 'rejected' || m.status === 'failed' ? 'bad' : 'muted'}">${esc(m.note)}</div>` : ''}
         <div class="row" style="gap:8px">${m.status === 'verified' && !m.is_default ? `<button class="btn ghost sm" data-pmd="${esc(m.id)}">Make default</button>` : ''}<button class="btn ghost sm" data-pmx="${esc(m.id)}">Remove</button></div></div>`).join('')}</div>` : ''}
-      ${R.stripe && !PMS.some((m) => m.type === 'stripe') ? `<div class="panel row between" style="padding:12px;gap:10px;flex-wrap:wrap;background:var(--soft,#f0fdfa)"><div><b>💳 Get paid to your Visa / Mastercard or bank with Stripe</b><div class="muted small">${R.stripe_state && R.stripe_state.started ? 'Finish your Stripe setup to use it.' : 'Stripe checks your identity and account — no test payment needed. Takes about 5 minutes.'}</div></div><button class="btn sm" id="stripego">${R.stripe_state && R.stripe_state.started ? 'Finish Stripe setup' : 'Connect with Stripe'}</button></div>` : ''}
+      ${R.stripe && !PMS.some((m) => m.type === 'stripe') ? `<div class="panel row between" style="padding:12px;gap:10px;flex-wrap:wrap;background:var(--jade-soft)"><div><b>Get paid to your Visa / Mastercard or bank with Stripe</b><div class="muted small">${R.stripe_state && R.stripe_state.started ? 'Finish your Stripe setup to use it.' : 'Stripe checks your identity and account — no test payment needed. Takes about 5 minutes.'}</div></div><button class="btn sm" id="stripego">${R.stripe_state && R.stripe_state.started ? 'Finish Stripe setup' : 'Connect with Stripe'}</button></div>` : ''}
       <details ${PMS.length ? '' : 'open'}><summary class="btn ghost sm" style="display:inline-flex">+ Add a payout account</summary>
         <form class="stack" id="pmf" style="margin-top:10px">
-          <div class="seg" id="pmt" style="grid-template-columns:repeat(4,1fr)"><button type="button" data-t="bank">🏦 IBAN</button><button type="button" data-t="paypal">PayPal</button><button type="button" data-t="payoneer">Payoneer</button><button type="button" data-t="wise">Wise</button></div>
+          <div class="seg" id="pmt" style="grid-template-columns:repeat(4,1fr)"><button type="button" data-t="bank">IBAN</button><button type="button" data-t="paypal">PayPal</button><button type="button" data-t="payoneer">Payoneer</button><button type="button" data-t="wise">Wise</button></div>
           <label class="field">Account holder (exactly as on the account)<input name="holder" required autocomplete="name" value="${esc(me?.name || '')}"></label>
           <div class="grid-2" id="pmbank"><label class="field">IBAN<input name="iban" autocomplete="off" dir="ltr" placeholder="MT84 MALT 0110 0001 2345 MTLC AST0 01S"></label><label class="field">BIC / SWIFT (optional)<input name="bic" dir="ltr"></label></div>
           <label class="field" id="pmmail" hidden><span id="pmmaill">Account email</span><input name="email" type="email" dir="ltr"></label>
@@ -1313,7 +1325,7 @@ async function earnings() {
           <p class="muted small">Card numbers are never asked for. To get money on your Visa or Mastercard, use PayPal or Payoneer and withdraw to your card from there.</p>
           <div class="error" id="pme"></div><button class="btn" style="justify-self:start">Add account</button></form></details>
     </section>
-    <section class="panel stack" style="max-width:720px"><h2>Withdraw</h2>
+    <section class="panel stack" id="withdraw"><h2>Withdraw</h2>
       ${waiting ? `<p>Your request for <b>${money(waiting.amount, waiting.currency)}</b> is ${waiting.status === 'processing' ? 'being sent' : 'waiting'}${R.next && waiting.status === 'requested' ? ` — it will be paid on the next payout day, <b>${esc(R.next.weekday)} ${esc(R.next.day)}</b>` : ''}.</p>`
       : !VER.length ? '<p class="muted">Add a payout account above and confirm its test payment to withdraw.</p>'
       : e.available < e.min_withdrawal ? `<p class="muted">You can withdraw once you have at least ${money(e.min_withdrawal, e.currency)} available.</p>`
@@ -1321,11 +1333,11 @@ async function earnings() {
         <div class="grid-2"><label class="field">Amount (${esc(String(e.currency).toUpperCase())})<input name="amount" type="number" step="0.01" min="${e.min_withdrawal}" max="${e.available}" value="${e.available}" required></label>
         <label class="field">To<select name="method_id">${VER.map((m) => `<option value="${esc(m.id)}" data-type="${esc(m.type)}" ${m.is_default ? 'selected' : ''}>${esc(m.type_name)} · ${esc(m.label)}</option>`).join('')}</select></label></div>
         <div class="muted small" id="wfee"></div>
-        ${R.next ? `<div class="small">📅 Kinan pays withdrawals on ${esc((R.days || []).join(' and '))}. Next payout day: <b>${esc(R.next.weekday)} ${esc(R.next.day)}</b>.</div>` : ''}
+        ${R.next ? `<div class="small">Kinan pays withdrawals on ${esc((R.days || []).join(' and '))}. Next payout day: <b>${esc(R.next.weekday)} ${esc(R.next.day)}</b>.</div>` : ''}
         <div class="error" id="we"></div><button class="btn" style="justify-self:start">Request withdrawal</button></form>`}
       ${e.payouts.length ? `<div class="scroll"><table><thead><tr><th>Date</th><th>Amount</th><th>To</th><th>Status</th></tr></thead><tbody>${e.payouts.map((p) => `<tr><td class="muted">${date(p.created_at, false)}</td><td>${money(p.amount, p.currency)}</td><td class="muted">${esc(p.details.method === 'bank' ? `IBAN …${p.details.iban.slice(-4)}` : p.details.method === 'stripe' ? `Stripe ${p.details.destination || ''}` : `${({ paypal: 'PayPal', payoneer: 'Payoneer', wise: 'Wise' })[p.details.method] || ''} ${p.details.email}`)}${p.fee ? ` <span class="small">(fee ${money(p.fee, p.currency)})</span>` : ''}</td><td>${pill(...(PS[p.status] || [p.status, '']))}${p.reference ? ` <span class="muted small">${esc(p.reference)}</span>` : ''}${p.note ? `<div class="small bad">${esc(p.note)}</div>` : ''}</td></tr>`).join('')}</tbody></table></div>` : ''}
     </section>
-    <section class="panel stack" style="max-width:720px"><div><h2>Account statement</h2><p class="muted small" style="margin:4px 0 0">A PDF of your sales, Kinan commission, refunds and withdrawals for a period, with your balance.</p></div>
+    <section class="panel stack"><div><h2>Account statement</h2><p class="muted small" style="margin:4px 0 0">A PDF of your sales, Kinan commission, refunds and withdrawals for a period, with your balance.</p></div>
       <div class="seg" id="stp"><button type="button" data-p="this">This month</button><button type="button" data-p="last">Last month</button><button type="button" data-p="3m">Last 3 months</button><button type="button" data-p="year">This year</button></div>
       <div class="grid-2"><label class="field">From<input type="date" id="stfrom"></label><label class="field">To<input type="date" id="stto"></label></div>
       <div class="row"><button type="button" class="btn" id="stdl">Download PDF</button><span class="error" id="ste"></span></div></section>
@@ -1333,6 +1345,7 @@ async function earnings() {
       ${e.entries.map((x) => `<tr><td class="muted">${date(x.created_at, false)}</td><td><code>${esc(String(x.order_id).slice(-8).toUpperCase())}</code>${x.type === 'refund' ? ' <span class="pill bad">Refund</span>' : ''}</td><td>${money(x.gross, x.currency)}</td><td class="muted">−${money(x.commission, x.currency)}</td><td class="muted">${x.cost ? `−${money(x.cost, x.currency)}` : '—'}</td><td><b>${money(x.net, x.currency)}</b></td><td>${pill(...(ST[x.status] || [x.status, '']))}</td></tr>`).join('') || '<tr><td colspan="7" class="muted">No earnings yet.</td></tr>'}
     </tbody></table></div></section>
     <p class="muted">Earnings become available when the buyer receives the order. Your earnings are your sale price minus the product cost, minus Kinan’s commission: ${esc(shop.profit_commission_pct ?? 20)}% of your profit (sale price − cost) for products Kinan supplies or buys for you, or ${esc(shop.commission_pct)}% of the sale price for products you ship yourself.</p>`;
+  if ($('#towithdraw')) $('#towithdraw').onclick = () => { $('#withdraw').scrollIntoView({ block: 'center' }); $('#wf').amount.focus({ preventScroll: true }); };
   // Account statement
   const iso = (dt) => dt.toISOString().slice(0, 10);
   const setPeriod = (k) => {
@@ -1533,7 +1546,7 @@ function settings() {
         <summary><b>Partner API (B2B)</b></summary>
         <div class="stack settings-content">${partnerEntry()}</div>
       </details>
-      <button type="button" class="btn danger settings-signout" data-out>Sign out</button>
+      <button type="button" class="btn ghost settings-signout" data-out>Sign out</button>
     </div>`;
   wireConnect(); wireInstall();
   $$('[data-out]').forEach((b) => b.onclick = signOut);
@@ -1581,11 +1594,8 @@ async function verifyScreen() {
   const k = await api('/api/seller/verification');
   const top = `<div class="top">${K.brand('Seller Center')}<span class="row" style="gap:6px"><button class="btn sm ghost" data-out>Sign out</button></span></div>`;
   if (k.state === 'submitted') {
-    $('#app').innerHTML = `<div class="kyc">${top}<section class="panel stack" style="text-align:center;justify-items:center;padding:28px 18px">
-      <div style="font-size:44px">⏳</div><h2>Your application is being reviewed</h2>
-      <p class="muted">Thank you, ${esc(k.details?.full_name || '')}. Kinan checks your details and documents, usually within 1–2 working days. We will email you and you can start adding products as soon as your shop is approved.</p>
-      <div class="muted small">Sent ${new Date(k.submitted_at).toLocaleString()}</div>
-      <button class="btn ghost" id="kref">Check again</button></section></div>${K.footer(cfg.operator)}`;
+    $('#app').innerHTML = `<div class="kyc">${top}<section class="panel">${KinanUI.renderEmpty({ art: 'waiting', title: 'Your application is being reviewed', desc: 'Kinan checks your details and documents, usually within 1–2 working days. We will email you, and you can start adding products as soon as your shop is approved.', actionsHtml: '<button class="btn ghost" id="kref">Check again</button>' })}
+      <p class="muted small" style="text-align:center;margin:0"><span>Sent</span> <bdi>${date(k.submitted_at)}</bdi></p></section></div>${K.footer(cfg.operator)}`;
     $$('[data-out]').forEach((b) => b.onclick = signOut);
     $('#kref').onclick = async () => { await refreshShop(); route(); };
     return;
@@ -1595,12 +1605,12 @@ async function verifyScreen() {
   const cSel = (name, cur) => `<select name="${name}" required><option value="">Choose…</option>${cs.map(([c, n]) => `<option value="${esc(c)}" ${c === cur ? 'selected' : ''}>${esc(n)}</option>`).join('')}</select>`;
   const photos = { id_front: null, id_back: null, selfie: null };
   $('#app').innerHTML = `<div class="kyc">${top}
-    <div class="stack" style="gap:6px"><h1 style="margin:0">Verify your identity</h1><p class="muted" style="margin:0">To keep Kinan safe for customers, every seller confirms who they are before opening a shop. It takes about 3 minutes.</p>
-      <div class="steps"><span>1 · Your details</span><span>2 · Your shop</span><span>3 · ID document</span><span>4 · Live selfie</span></div></div>
-    ${k.state === 'rejected' ? `<div class="banner" style="background:color-mix(in srgb,var(--bad) 10%,var(--surface))"><div><b>Please correct your application</b><div class="small">${esc(k.reason || '')}</div></div></div>` : ''}
+    ${KinanUI.renderBand({ title: 'Verify your identity', desc: 'To keep Kinan safe for customers, every seller confirms who they are before opening a shop. It takes about 3 minutes.', art: 'identity',
+      metaHtml: ['1 · Your details', '2 · Your shop', '3 · ID document', '4 · Live selfie'].map((x) => `<span class="kn-tag">${x}</span>`).join('') })}
+    ${k.state === 'rejected' ? `<div class="banner" style="background:color-mix(in srgb,var(--bad) 10%,var(--surface))"><div><b>Please correct your application</b><div class="small" dir="auto">${esc(k.reason || '')}</div></div></div>` : ''}
     <form id="kf" class="stack" style="gap:16px" novalidate>
-      <section class="panel stack passscan"><div class="row" style="gap:12px;flex-wrap:nowrap;align-items:flex-start"><span style="font-size:28px;line-height:1">🪪</span><div class="stack" style="gap:4px"><b>Fill in the form from your ID</b><span class="muted small">Passport, national ID card, residence permit or driving licence — printed in Arabic or English. Handwritten documents are not accepted. Take a clear photo of the page with your photo (for an ID card, scan the back too). We fill in your name, date of birth, nationality and document details — check them before sending.</span></div></div>
-        <div class="row"><label class="btn" style="cursor:pointer" id="passbtn">📷 Scan my ID<input type="file" accept="image/*" capture="environment" hidden id="passfile"></label></div>
+      <section class="panel stack passscan"><div class="row" style="gap:12px;flex-wrap:nowrap;align-items:flex-start"><div class="stack" style="gap:4px"><b>Fill in the form from your ID</b><span class="muted small">Passport, national ID card, residence permit or driving licence — printed in Arabic or English. Handwritten documents are not accepted. Take a clear photo of the page with your photo (for an ID card, scan the back too). We fill in your name, date of birth, nationality and document details — check them before sending.</span></div></div>
+        <div class="row"><label class="btn" style="cursor:pointer" id="passbtn">${PHOTO_ICON} <span>Scan my ID</span><input type="file" accept="image/*" capture="environment" hidden id="passfile"></label></div>
         <div class="small" id="passst" role="status"></div></section>
       <section class="panel stack"><h3><i>1</i>Your details</h3>
         <label class="field">Full name (as on your document)<input name="full_name" required maxlength="100" autocomplete="name" value="${esc(d.full_name || me.name || '')}"></label>
@@ -1713,17 +1723,18 @@ async function verifyScreen() {
   };
 }
 // The Kinan Seller guide (PDF, English and Arabic) — on the sign-up page and in the Seller Center
-const guideBox = () => `<div class="panel stack" style="gap:8px;background:var(--soft,#f0fdfa)">
-    <b>📘 How to use Kinan Seller</b><span class="muted small">A short step-by-step guide: opening your shop, adding products, orders and earnings.</span>
-    <div class="row" style="gap:8px;flex-wrap:wrap"><a class="btn ghost sm" href="/assets/kinan-seller-guide-en.pdf" download target="_blank">⬇ Guide (English) PDF</a><a class="btn ghost sm" href="/assets/kinan-seller-guide-ar.pdf" download target="_blank">⬇ الدليل بالعربية PDF</a></div></div>`;
+const guideBox = () => `<div class="panel stack" style="gap:8px;background:var(--jade-soft)">
+    <b>How to use Kinan Seller</b><span class="muted small">A short step-by-step guide: opening your shop, adding products, orders and earnings.</span>
+    <div class="row" style="gap:8px;flex-wrap:wrap"><a class="btn ghost sm" href="/assets/kinan-seller-guide-en.pdf" download target="_blank">Guide in English (PDF)</a><a class="btn ghost sm" href="/assets/kinan-seller-guide-ar.pdf" download target="_blank">الدليل بالعربية (PDF)</a></div></div>`;
 // Sellers who joined before the current Seller Terms (or with Google/Facebook) accept them once
 function termsScreen(msg = '') {
   document.body.classList.remove('has-tabbar');
-  $('#app').innerHTML = `<div class="auth"><form class="panel stack" id="tf">
+  $('#app').innerHTML = `<div class="auth auth-terms"><form class="panel stack" id="tf">
       <div class="row between">${K.brand('Seller Center')}</div>
+      <div class="auth-art">${KinanUI.renderArt('paid')}</div>
       <h2>Please accept the Seller Terms</h2>
       <p class="muted">To keep selling on Kinan, read and accept the current <a href="/seller-terms" target="_blank">Seller Terms</a> (version ${esc(shop.terms_version || '')}). They explain what you may sell, how orders, commission and payouts work, and your rights.</p>
-      <label class="row" style="gap:10px;align-items:flex-start"><input type="checkbox" name="accept" required style="width:22px;height:22px;flex:none;margin-top:2px">
+      <label class="row" style="gap:10px;align-items:flex-start;flex-wrap:nowrap"><input type="checkbox" name="accept" required style="width:22px;height:22px;flex:none;margin-top:2px">
         <span>I have read and accept the <a href="/seller-terms" target="_blank">Seller Terms</a> and the <a href="/privacy" target="_blank">Privacy Policy</a>, and I confirm that I will only sell legal, safe and genuine products.</span></label>
       <div class="error">${esc(msg)}</div>
       <button class="btn">Accept and continue</button>
@@ -1746,7 +1757,7 @@ function authScreen(mode = 'in', msg = '') {
       <label class="field">Email<input name="email" type="email" required autocomplete="username"></label>
       <label class="field">Password<input name="password" type="password" required minlength="${mode === 'up' ? 8 : 1}" autocomplete="${mode === 'up' ? 'new-password' : 'current-password'}"></label>
       ${mode === 'up' ? `<span class="muted small">At least 8 characters. Kinan reviews new shops before they can publish.</span>
-        <label class="row" style="gap:10px;align-items:flex-start"><input type="checkbox" name="accept_terms" required style="width:22px;height:22px;flex:none;margin-top:2px">
+        <label class="row" style="gap:10px;align-items:flex-start;flex-wrap:nowrap"><input type="checkbox" name="accept_terms" required style="width:22px;height:22px;flex:none;margin-top:2px">
           <span>I have read and accept the <a href="/seller-terms" target="_blank">Seller Terms</a> and the <a href="/privacy" target="_blank">Privacy Policy</a>, and I confirm that I will only sell legal, safe and genuine products.</span></label>` : ''}
       <div class="error">${esc(msg)}</div>
       <button class="btn">${mode === 'in' ? 'Sign in' : 'Open shop'}</button>

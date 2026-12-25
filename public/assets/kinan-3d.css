@@ -118,6 +118,27 @@ button.kn-tag:hover { background: rgba(255, 255, 255, .26); }
 @media (max-width: 520px) { .k3-seller .k3-money { padding: 20px; padding-inline-end: 132px; min-height: 176px; } .k3-seller .k3-money .k3-art { width: 136px; inset-inline-end: 4px; } }
 .k3-seller .k3-views { height: 120px !important; }
 
+.k3-seller .content > .kn-band { margin: 0 0 4px; }
+.k3-seller .content > .kn-head { padding-block: 0; }
+.k3-seller .content:has(> .product-source-box) > .kn-band { max-width: 720px; }
+@media (max-width: 640px) { .k3-seller .kyc .kn-band__meta { display: none; } } /* the four sections below carry the same numbers */
+.k3-seller .kn-band__num b { color: var(--k3-gold); }
+.k3-seller .first-steps { list-style: none; margin: 14px 0 0; padding: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; }
+.k3-seller .first-steps li { display: grid; justify-items: center; align-content: start; gap: 6px; padding: 18px 14px; border-radius: 18px; background: var(--jade-soft); text-align: center; }
+.k3-seller .first-steps .kn-art { height: 104px; margin: 0; }
+.k3-seller .first-steps span { color: var(--ink-2); font-size: 14px; }
+.k3-seller .first-steps .btn { margin-block-start: 6px; }
+.k3-seller .kcat { gap: 8px; flex-wrap: wrap; } .k3-seller .kcat > input { flex: 1 1 220px; min-width: 0; } .k3-seller .kcat > select { flex: 0 1 240px; }
+.k3-seller .kitem { justify-content: space-between; }
+.k3-seller .auth-art .kn-art { height: 116px; margin: 4px auto; }
+.auth.auth-terms form { width: min(480px, 100%); }
+@media (max-width: 640px) {
+  .k3-seller .first-steps { grid-template-columns: minmax(0, 1fr); }
+  .k3-seller .first-steps li { grid-template-columns: 84px minmax(0, 1fr); justify-items: start; column-gap: 14px; text-align: start; }
+  .k3-seller .first-steps .kn-art { width: 84px; height: 76px; object-fit: contain; grid-row: 1 / span 3; align-self: center; }
+  .k3-seller .first-steps li > :not(.kn-art) { grid-column: 2; }
+}
+
 /* ---------- Admin ---------- */
 .k3-admin #app > header { background: linear-gradient(180deg, #1d332c, #172923) !important; }
 .k3-admin .admin-menu { background: linear-gradient(180deg, #172923, #0f1c18); border-inline-end: 0; color: #fff; }

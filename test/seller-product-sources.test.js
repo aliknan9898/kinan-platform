@@ -55,6 +55,7 @@ function mountLinkForm(handle) {
     cfg: { taobao_kinan: true, aliexpress: { import: true }, cj: true, banggood: true },
     shop: { supplier_imports: true },
     esc: String,
+    KinanUI: require('../public/assets/ui.js'),
     wireConnect() {},
     async api(route, method, body) {
       if (route === '/api/seller/ebay') return { products: [] };
@@ -159,6 +160,7 @@ function mountSearch(recognize) {
     $$: () => [],
     cfg: {}, shop: { supplier_imports: true, product_sources: [{ id: 'taobao', label: 'Taobao / Tmall', panel: 'taobao' }, { id: 'kinan', label: 'Browse the Kinan catalogue', href: '#/catalog' }] },
     esc: String, wireConnect() {},
+    KinanUI: require('../public/assets/ui.js'),
     async api(route, method, body) {
       if (route === '/api/seller/ebay') return { products: [] };
       requests.push([route, method, JSON.parse(JSON.stringify(body))]);
