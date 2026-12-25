@@ -121,7 +121,8 @@ test('each app has its own page in its own colours, with its download at the top
   }
   for (const f of ['guide.html', 'guide-en.html']) assert.match(read(`public/admin/${f}`), /<meta name="robots" content="noindex">/, 'the team page stays out of search');
   const ship = read('public/about-ship.html');
-  for (const stage of ['تم الحجز والدفع', 'تم إنشاء البوليصة', 'تم التسليم للناقل', 'في الطريق', 'في التوصيل', 'تم التسليم']) assert.ok(ship.includes(`<li>${stage}</li>`), stage);
+  const shipStages = ship.match(/<ol class="stages">([\s\S]*?)<\/ol>/)[1];
+  assert.deepEqual([...shipStages.matchAll(/<li>([^<]+)<\/li>/g)].map((m) => m[1]), ['تم الحجز والدفع', 'تم التسليم للناقل', 'في الطريق', 'تم التسليم']);
   assert.doesNotMatch(ship, /£|€|\$\d/, 'no invented Ship prices');
   const admin = read('public/admin/guide.html');
   assert.match(admin, /class="level none">لا وصول</, '"No access" uses the neutral grey level');
