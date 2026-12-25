@@ -150,11 +150,12 @@ function trackingUrl(key, number) {
  * Likely carriers for a tracking number, best first. UPU S10 numbers (two letters, 9 digits, country code) go to
  * that country's postal operator; then carrier-specific patterns. Always ends with 17TRACK auto-detection.
  */
+const { isInternal } = require('./publicNames');
 function detect(number) {
   const n = normNumber(number);
   if (!n) return { number: null, candidates: [] };
   const out = [];
-  const add = (c, confidence, reason) => { if (c && !out.some((x) => x.key === c.key)) out.push({ key: c.key, name: c.name, name_ar: c.name_ar, confidence, reason, url: trackingUrl(c.key, n) }); };
+  const add = (c, confidence, reason) => { if (c && !isInternal(c.name) && !out.some((x) => x.key === c.key)) out.push({ key: c.key, name: c.name, name_ar: c.name_ar, confidence, reason, url: trackingUrl(c.key, n) }); };
   const s10 = n.match(/^([A-Z]{2})(\d{8})(\d)([A-Z]{2})$/);
   if (s10 && s10Valid(s10[2], Number(s10[3]))) {
     // Some e-commerce carriers issue S10-looking numbers with their own suffix (Yanwen …YP); patterns win there.
@@ -231,10 +232,12 @@ function adminOverview() {
   return { integrations, carriers: CARRIERS.map((c) => publicCarrier(c, conn)), total: CARRIERS.length };
 }
 
+/** The public directory: Kinan's internal carriers are not in it (publicNames.js). */
+const PUBLIC = CARRIERS.filter((c) => !isInternal(c.name));
 function list({ region, type, q } = {}) {
   const conn = connections();
   const needle = String(q || '').trim().toLowerCase().slice(0, 60);
-  const items = CARRIERS.filter((c) => (!region || c.region === region) && (!type || c.type === type) &&
+  const items = PUBLIC.filter((c) => (!region || c.region === region) && (!type || c.type === type) &&
     (!needle || [c.name, c.name_ar, c.key, ...(c.countries || [])].some((v) => String(v).toLowerCase().includes(needle))))
     .map((c) => publicCarrier(c, conn));
   return { carriers: items, total: items.length, regions: REGIONS, types: TYPES, live_tracking: conn.track17 };

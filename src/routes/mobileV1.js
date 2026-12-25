@@ -175,7 +175,7 @@ function register(r, { BUYER, STAFF, WH }, { readJson, httpError, throttleLight,
     }
     const consolidation = await deps.consolidationFor(o.id, user.id);
     if (consolidation && consolidation.tracking_number && !shipments.some((s) => s.tracking_number === consolidation.tracking_number)) {
-      shipments.unshift({ source: 'consolidated', carrier: carrierCode(consolidation.carrier), carrier_name: consolidation.carrier, tracking_number: consolidation.tracking_number, url: null, stage: null, events: [] });
+      shipments.unshift({ source: 'consolidated', carrier: carrierCode(consolidation.carrier), carrier_name: require('../services/carriers/publicNames').carrierName(consolidation.carrier), tracking_number: consolidation.tracking_number, url: null, stage: null, events: [] });
     }
     return {
       order_id: v.id, status: v.status, status_label: v.status_label || null, placed_at: v.created_at || null,

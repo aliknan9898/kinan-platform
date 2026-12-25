@@ -782,6 +782,7 @@ function buyerView(o) {
   return { ...v, currency: o.charge.currency, subtotal: exact ? money(o.lines.reduce((a, l) => a + l.local_price * l.qty, 0)) : c(v.subtotal), shipping_fee: c(v.shipping_fee), total: o.charge.total, discount: c(v.discount), bundle_discount: c(v.bundle_discount), wallet_applied: c(v.wallet_applied), packaging_fee: c(v.packaging_fee), shipping_due: c(v.shipping_due),
     shipping_settled: v.shipping_settled ? { ...v.shipping_settled, diff: c(v.shipping_settled.diff) } : null, lines: v.lines.map((l, i) => ({ ...l, price: exact ? o.lines[i].local_price : c(l.price) })), charged: { currency: o.charge.currency, total: o.charge.total } };
 }
+const PUB = require('./carriers/publicNames');
 function buyerViewBase(o) {
   const shipment = o.shipment_id ? db.shipments.get(o.shipment_id) : null;
   return {
@@ -793,13 +794,13 @@ function buyerViewBase(o) {
     lines: o.lines.map(({ line_no, title, props, qty, price, image, listing_id, direct }) => ({ line_no, title, props, qty, price, image: require('./media').hosted(image), listing_id, direct: Boolean(direct) })),
     shipping_address: o.shipping_address,
     payment: { provider: o.payment?.provider, client_secret: o.status === 'pending_payment' ? o.payment?.client_secret : undefined },
-    tracking: shipment ? { carrier: shipment.carrier, number: shipment.tracking, shipped_at: shipment.shipped_at, track: shipment.track ? { stage: shipment.track.status, events: require('./track17').customerEvents(shipment.track.events, 40) } : null, url: shipment.url || require('./couriers').trackingUrl(shipment.carrier, shipment.tracking) } : null,
+    tracking: shipment ? { carrier: PUB.carrierName(shipment.carrier), number: shipment.tracking, shipped_at: shipment.shipped_at, track: shipment.track ? { stage: shipment.track.status, events: PUB.events(require('./track17').customerEvents(shipment.track.events, 40), shipment.carrier) } : null, url: PUB.url(shipment.carrier, shipment.tracking, shipment.url) } : null,
     // AliExpress parts travel separately, straight to the customer
     direct: (o.sub_orders || []).filter((s) => s.direct).map((s) => ({
       // `status` keeps the stored code for the website; apps read the neutral `state` (ordering, preparing, shipped, delivered, review)
       status: s.status, state: require('./publicIds').directState(s.status), label: { AE_TO_BUY: 'Being ordered', AE_PLACED: 'Being ordered', AE_PAID: 'Ordered — preparing', AE_SHIPPED: 'On its way to you', AE_DELIVERED: 'Delivered', AE_CANCELLED: 'Being reviewed' }[s.status] || 'Being ordered',
-      items: o.lines.filter((l) => s.line_nos.includes(l.line_no)).map((l) => l.title), tracking: (s.logistics || []).map((x) => ({ carrier: x.carrier, number: x.tracking, url: require('./couriers').trackingUrl(x.carrier, x.tracking) })),
-      track: s.track ? { stage: s.track.status || 0, events: require('./track17').customerEvents(s.track.events) } : null
+      items: o.lines.filter((l) => s.line_nos.includes(l.line_no)).map((l) => l.title), tracking: (s.logistics || []).map((x) => ({ carrier: PUB.carrierName(x.carrier), number: x.tracking, url: PUB.url(x.carrier, x.tracking) })),
+      track: s.track ? { stage: s.track.status || 0, events: PUB.events(require('./track17').customerEvents(s.track.events), s.logistics?.[0]?.carrier) } : null
     })),
     all_direct: (o.lines || []).every((l) => l.direct),
     timeline: (o.timeline || []).map((t) => ({ at: t.at, event: t.event }))
@@ -813,7 +814,7 @@ function sellerView(o, sellerId) {
   const parts = (o.sub_orders || []).filter((s) => s.seller_id === sellerId);
   const viewPart = (sub) => sub.direct
       // Kinan orders and pays the supplier: the seller sees neutral steps, never the supplier's name, order numbers or Kinan's to-dos
-    ? { direct: true, source: null, manual: false, status: sub.status, status_label: SELLER_DIRECT_LABEL[sub.status] || 'Kinan is handling it', error: sub.error && sub.status !== 'AE_DELIVERED' && Number(sub.track?.status) !== 12 ? 'Kinan is sorting out a supplier issue with this order — nothing to do on your side' : null, logistics: (sub.logistics || []).map(({ carrier, tracking }) => ({ carrier, tracking, url: require('./couriers').trackingUrl(carrier, tracking) })), track: sub.track ? { stage: sub.track.status || 0, events: require('./track17').customerEvents(sub.track.events) } : null }
+    ? { direct: true, source: null, manual: false, status: sub.status, status_label: SELLER_DIRECT_LABEL[sub.status] || 'Kinan is handling it', error: sub.error && sub.status !== 'AE_DELIVERED' && Number(sub.track?.status) !== 12 ? 'Kinan is sorting out a supplier issue with this order — nothing to do on your side' : null, logistics: (sub.logistics || []).map(({ carrier, tracking }) => ({ carrier: PUB.carrierName(carrier), tracking, url: PUB.url(carrier, tracking) })), track: sub.track ? { stage: sub.track.status || 0, events: PUB.events(require('./track17').customerEvents(sub.track.events), sub.logistics?.[0]?.carrier) } : null }
     : { direct: false, source: sub.source || null, manual: Boolean(sub.manual), outer_purchase_id: sub.outer_purchase_id, purchase_ids: sub.purchase_ids, status: sub.status, status_label: (LABELS_OF(sub.source) ? LABELS_OF(sub.source)[sub.status] : TB_STATUS_LABEL[sub.status]) || sub.status, pay_deadline: sub.pay_deadline, error: sub.error, logistics: sub.logistics || [] };
   const purchases = parts.map(viewPart);
   return {
@@ -823,7 +824,7 @@ function sellerView(o, sellerId) {
     cost_cny: money(lines.reduce((a, l) => a + l.cost_cny * l.qty, 0)),
     purchase: purchases.find((part) => !part.direct) || purchases[0] || null,
     purchases,
-    // Only the marketplace stage events and their time (the six-stage timeline); nothing about the buyer or Kinan's own work
+    // Only the marketplace stage events and their time (the four-step timeline); nothing about the buyer or Kinan's own work
     timeline: (o.timeline || []).map((e) => ({ event: String(e?.event || '').replace(/^status:/, ''), at: e?.at })).filter((e) => SELLER_STAGE_EVENTS.has(e.event) && e.at)
   };
 }

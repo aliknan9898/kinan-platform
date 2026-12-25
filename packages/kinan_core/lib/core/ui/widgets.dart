@@ -380,7 +380,7 @@ class QuantityStepper extends StatelessWidget {
 /// One row of [KTrackingTimeline].
 typedef TimelineStep = ({String label, bool reached, String? when});
 
-/// Vertical tracking timeline (6 marketplace stages, or the Ship parcel lifecycle): a filled jade check for every
+/// Vertical tracking timeline (4 marketplace steps, or the Ship parcel lifecycle): a filled jade check for every
 /// reached step, an outlined circle for the rest, joined by a line that is solid up to the current step. Status is
 /// never colour alone: reached steps also carry the check icon and a semantics label.
 class KTrackingTimeline extends StatelessWidget {

@@ -39,7 +39,8 @@ test('offers from Malta: the sum of the parcels, handed in by the sender, never 
   const q = await quotes.compare(ship(), { list: [P] });
   assert.equal(q.options.length, 1); const [o] = q.options;
   assert.equal(o.shipping_minor, 1900); assert.equal(o.duties_taxes_minor, 0); assert.equal(o.dropoff, true); assert.equal(o.door_to_door, false); assert.equal(q.door_to_door, false);
-  assert.equal(o.cost_minor, undefined);
+  assert.equal(o.cost_minor, undefined); assert.equal(o.id, 'kinan:TRK'); assert.equal(o.carrier, 'Kinan Delivery'); assert.doesNotMatch(JSON.stringify(q), /malta/i);
+  assert.equal((await quotes.compareInternal(ship(), { list: [P] })).options[0].carrier, 'MaltaPost');
   assert.equal((await quotes.compare(ship({ from: { country: 'GB', city: 'London' }, to: { country: 'MT', city: 'Valletta' } }), { list: [P] })).options.length, 0, 'not from Malta');
 });
 
@@ -49,7 +50,7 @@ test('a name or address MaltaPost would refuse is corrected before payment', asy
   assert.deepEqual(P.splitName('Maria Anna Test'), { first_name: 'Maria Anna', last_name: 'Test' });
 });
 
-test('a paid booking gets one work order per parcel, then the label; the customer sees everything', async () => {
+test('a paid booking gets one work order per parcel, then the label; the customer sees everything but the carrier', async () => {
   const { v, id } = await paid(); orders.length = 0;
   const [a, b] = await Promise.allSettled([B.bookAuto(id, boss), B.bookAuto(id, boss)]);
   assert.equal(a.status, 'fulfilled'); assert.equal(b.reason.status, 409); assert.equal(orders.length, 2, 'two equal parcels, two work orders');
@@ -60,8 +61,10 @@ test('a paid booking gets one work order per parcel, then the label; the custome
   await B.bookManual(id, { tracking: 'RR123456789MT', label_pdf: Buffer.from('%PDF-1.4 test').toString('base64') }, boss);
   const link = await B.view(v.ref, v.token, { id: 'someone-else' }); assert.doesNotMatch(JSON.stringify(link), /Test Receiver|Test Road|Test Sender|example\.test/);
   const seen = await B.view(v.ref, v.token, { id: 'buyer1' });
-  assert.equal(seen.receiver.line1, '2 Test Road'); assert.deepEqual(seen.work_orders, ['TES1', 'TES2']); assert.equal(seen.label_available, true);
-  assert.match(seen.tracking.url, /maltapost\.com.*RR123456789MT/); assert.match(seen.status_label, /post office/);
+  assert.equal(seen.receiver.line1, '2 Test Road'); assert.equal(seen.work_orders, undefined); assert.equal(seen.label_available, true);
+  assert.deepEqual(seen.tracking, { carrier: 'Kinan Delivery', numbers: ['RR123456789MT'], url: null });
+  assert.doesNotMatch(JSON.stringify([seen, link]), /malta/i); assert.equal(db.ship_bookings.get(id).option.carrier, 'MaltaPost', 'staff keep the real carrier');
+  assert.match(seen.status_label, /post office/);
   assert.match(B.label(v.ref, v.token).pdf.toString(), /^%PDF-/);
   assert.match(B.invoice(v.ref, v.token, 'en').body.toString('latin1').slice(0, 5), /%PDF-/);
   assert.throws(() => B.label(v.ref, 'wrong'), (e) => e.status === 404);
@@ -122,7 +125,7 @@ test('worldwide from Malta only; never the USA through eSellers, never a restric
   const to = (country, extra) => quotes.compare({ ...london, to: { country, city: 'City' }, ...extra }, { list: [P] });
   assert.equal((await to('JP')).options.length, 1);
   assert.equal((await to('US')).options.length, 0);
-  await assert.rejects(to('JP', { from: { country: 'GB', city: 'London' } }), (e) => /only from Malta/.test(e.details['to.country']));
+  await assert.rejects(to('JP', { from: { country: 'GB', city: 'London' } }), (e) => /do not ship/.test(e.details['to.country']));
   for (const c of ['RU', 'KP', 'IR', 'SY', 'LY']) await assert.rejects(to(c), (e) => Boolean(e.details['to.country']), c);
   const dhl = { id: 'x', quote: async () => { throw new Error('must not be asked'); } };
   assert.equal((await quotes.compare({ ...london, to: { country: 'JP', city: 'Tokyo' } }, { list: [P, dhl] })).partial, false);

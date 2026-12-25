@@ -452,45 +452,33 @@
     ]
   },
   "tracking": {
-    "marketplace6Stages": [
+    "marketplaceStages": [
       {
         "order": 1,
-        "key": "paid",
-        "en": "Paid",
-        "ar": "تم الدفع"
+        "key": "confirmed",
+        "en": "Order confirmed",
+        "ar": "تم تأكيد الطلب"
       },
       {
         "order": 2,
-        "key": "purchasing",
-        "en": "Purchasing",
-        "ar": "قيد الشراء"
+        "key": "preparing",
+        "en": "Being prepared",
+        "ar": "قيد التجهيز"
       },
       {
         "order": 3,
-        "key": "at_warehouse",
-        "en": "At warehouse",
-        "ar": "في المستودع"
+        "key": "on_the_way",
+        "en": "On the way",
+        "ar": "في الطريق"
       },
       {
         "order": 4,
-        "key": "shipped",
-        "en": "Shipped",
-        "ar": "تم الشحن"
-      },
-      {
-        "order": 5,
-        "key": "out_for_delivery",
-        "en": "Out for delivery",
-        "ar": "في التوصيل"
-      },
-      {
-        "order": 6,
         "key": "delivered",
         "en": "Delivered",
         "ar": "تم التسليم"
       }
     ],
-    "note": "Exact 6 stages from original brief §1. Do not invent or rename stages. Exception/delay state renders as an icon+text banner alongside the current stage without altering stage order.",
+    "note": "Four customer steps (owner decision, 25 December 2026; replaces the six stages of the original brief). An exception or delay renders as an icon+text banner next to the current step without altering the order.",
     "shipLifecycleSeparate": [
       {
         "order": 1,

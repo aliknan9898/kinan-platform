@@ -12,6 +12,7 @@
  *
  * Available once a booking has been paid (`payment.paid_at`). Nothing here charges or changes the booking.
  */
+const { carrierName, service } = require('../services/carriers/publicNames');
 const fs = require('fs');
 const path = require('path');
 const { config, companyFooter } = require('../config');
@@ -157,11 +158,11 @@ function invoicePdf(b, lang) {
   section(T.shipment);
   const place = (p) => `${p.city}${rtl ? '، ' : ', '}${countryName(p.country, L10)}`;
   row(T.route, `${place(b.sender)}  ${T.to}  ${place(b.receiver)}`);
-  row(T.carrier, `${o.carrier} · ${o.service}`);
+  row(T.carrier, `${carrierName(o.carrier)} · ${service(o.carrier, o.service)}`);
   row(T.time, T.days(o.days_min, o.days_max));
   row(T.terms, T.termsV);
   row(T.weight, `${s.chargeable_kg} ${T.kg}`);
-  if (b.tracking && b.tracking.numbers && b.tracking.numbers.length) row(T.tracking, `${b.tracking.carrier}: ${b.tracking.numbers.join(', ')}`);
+  if (b.tracking && b.tracking.numbers && b.tracking.numbers.length) row(T.tracking, `${carrierName(b.tracking.carrier)}: ${b.tracking.numbers.join(', ')}`);
   y += 6;
 
   // Parcels

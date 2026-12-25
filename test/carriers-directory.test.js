@@ -78,7 +78,7 @@ test('existing courier links keep working and now reach the wider directory', ()
 
 test('public list: filters, no regexes or internal flags, services reflect configured integrations', async () => {
   const all = C.list();
-  assert.strictEqual(all.total, C.CARRIERS.length);
+  assert.strictEqual(all.total, C.CARRIERS.length - 1, 'every carrier but the one Kinan keeps internal');
   const sample = all.carriers[0];
   assert.deepStrictEqual(Object.keys(sample).sort(), ['countries', 'key', 'name', 'name_ar', 'region', 'services', 'type', 'website']);
   assert.ok(all.carriers.every((c) => c.services.includes('tracking')));

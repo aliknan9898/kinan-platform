@@ -12,9 +12,9 @@ window.KinanCustomerWarehouses = (() => {
     view.innerHTML = `<section class="card"><p>Customers see and receive only the warehouses you open here, with their Kinan ID on the address.</p>
         <p class="muted small">Open a warehouse only after it agrees to accept customer parcels. Opening the first one emails the addresses to each customer at their next sign-in.</p><div class="err" role="alert" data-err></div></section>
       ${data.warehouses.map((w) => `<section class="card"><h2>${esc(w.name)}</h2>
-        <p><span class="pill ${w.enabled ? 'ok' : ''}">${w.enabled ? 'Open to customers' : 'Closed to customers'}</span> <span class="muted small">${esc(w.source)}</span></p>
+        <p><span class="pill ${w.enabled ? 'ok' : ''}">${w.internal ? 'Kinan staff only' : w.enabled ? 'Open to customers' : 'Closed to customers'}</span> <span class="muted small">${esc(w.source)}</span></p>
         <p dir="auto" style="overflow-wrap:anywhere">${esc([w.recipient, w.line1, w.line2, w.city, w.region, w.postal_code, w.country, w.phone].filter(Boolean).join(', '))}</p>
-        <button class="btn ${w.enabled ? 'ghost' : ''}" type="button" data-toggle="${esc(w.key)}" data-on="${w.enabled ? '' : '1'}">${w.enabled ? 'Close to customers' : 'Open for customers'}</button>
+        ${w.internal ? '<p class="muted small">Customers never see this warehouse.</p>' : `<button class="btn ${w.enabled ? 'ghost' : ''}" type="button" data-toggle="${esc(w.key)}" data-on="${w.enabled ? '' : '1'}">${w.enabled ? 'Close to customers' : 'Open for customers'}</button>`}
         ${w.custom ? `<button class="btn ghost" type="button" data-remove="${esc(w.key)}">Remove</button>` : ''}</section>`).join('')}
       <form class="card"><h2>Add a warehouse</h2><div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr));gap:12px;margin-bottom:12px">
         ${FIELDS.map(([k, label, max, need]) => `<label>${label}<input name="${k}" maxlength="${max}" ${need ? 'required' : ''} autocomplete="off" style="width:100%;box-sizing:border-box"></label>`).join('')}</div>

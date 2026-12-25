@@ -48,11 +48,17 @@ async function candidates() {
   return out;
 }
 
-async function adminList() { const on = settings().enabled; return { warehouses: (await candidates()).map((c) => ({ ...c, enabled: on[c.key] === true })) }; }
+/** The Malta warehouse is Kinan's own operation (owner decision, 25 December 2026): customers never see it, even if it was opened before. */
+const isInternal = (c) => c.key === 'malta' || String(c.country).toUpperCase() === 'MT';
+const isOpen = (on, c) => on[c.key] === true && !isInternal(c);
+
+async function adminList() { const on = settings().enabled; return { warehouses: (await candidates()).map((c) => ({ ...c, enabled: isOpen(on, c), internal: isInternal(c) })) }; }
 
 function store(next) { if (db.settings.get(ID)) db.settings.update(ID, next); else db.settings.insert({ id: ID, ...next }); }
 async function setEnabled(key, enabled) {
-  if (!(await candidates()).some((c) => c.key === key)) throw httpError(404, 'Warehouse not found');
+  const w = (await candidates()).find((c) => c.key === key);
+  if (!w) throw httpError(404, 'Warehouse not found');
+  if (enabled === true && isInternal(w)) throw httpError(409, 'This warehouse is for Kinan staff only');
   const s = settings(); store({ enabled: { ...s.enabled, [key]: enabled === true } });
   return adminList();
 }
@@ -75,7 +81,7 @@ async function remove(key) {
 async function addressesFor(kinanId) {
   const on = settings().enabled;
   if (!Object.values(on).includes(true)) return [];
-  return (await candidates()).filter((c) => on[c.key] === true).map((c) => ({
+  return (await candidates()).filter((c) => isOpen(on, c)).map((c) => ({
     name: c.name, country: c.country, recipient: `${c.recipient} (${kinanId})`, line1: `${c.line1} · ID ${kinanId}`, line2: c.line2 || '', city: c.city, region: c.region || '', postal_code: c.postal_code || '', phone: c.phone || ''
   }));
 }
@@ -84,7 +90,7 @@ const STAFF_NAME = { config: 'Main warehouse', nss: 'NSS warehouse' };
 async function staffList() {
   const on = settings().enabled;
   return (await candidates()).filter((c) => c.line1 && c.city).map((c) => ({
-    key: c.key, name: STAFF_NAME[c.key] || c.name, country: c.country, recipient: c.recipient, line1: c.line1, line2: c.line2 || '', city: c.city, region: c.region || '', postal_code: c.postal_code || '', phone: c.phone || '', open: on[c.key] === true
+    key: c.key, name: STAFF_NAME[c.key] || c.name, country: c.country, recipient: c.recipient, line1: c.line1, line2: c.line2 || '', city: c.city, region: c.region || '', postal_code: c.postal_code || '', phone: c.phone || '', open: isOpen(on, c)
   }));
 }
 /** The warehouse a scan names, as { key, name }; null when none was chosen. */

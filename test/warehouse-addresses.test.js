@@ -47,8 +47,14 @@ test('Kinan Ship: visitors get none, a customer only open ones with their ID, an
   const list = async (t) => (await call('GET', '/api/ship/warehouses', null, t)).body.warehouses;
   assert.deepEqual(await list(), []); assert.deepEqual(await list(buyer), []);
   assert.ok((await list(boss)).some((w) => w.key === key));
-  await call('PATCH', '/api/admin/customer-warehouses', { key, enabled: true }, boss);
-  const [w] = await list(buyer);
+  // Malta is Kinan's own operation: it cannot be opened, and one opened earlier stays hidden from customers
+  assert.equal((await call('PATCH', '/api/admin/customer-warehouses', { key, enabled: true }, boss)).status, 409);
+  const id = 'set_customer_warehouses'; db.settings.update(id, { enabled: { [key]: true } });
+  assert.deepEqual(await list(buyer), []);
+  assert.equal((await list(boss)).find((w) => w.key === key).open, false);
+  const de = (await call('POST', '/api/admin/customer-warehouses', { ...MALTA, name: 'Test Berlin', country: 'de', city: 'Berlin' }, boss)).body.warehouses.find((w) => w.name === 'Test Berlin').key;
+  await call('PATCH', '/api/admin/customer-warehouses', { key: de, enabled: true }, boss);
+  const [w, ...more] = await list(buyer); assert.equal(more.length, 0);
   assert.match(w.line1, /^1 Test Street · ID KN/); assert.deepEqual(await list(), []);
 });
 

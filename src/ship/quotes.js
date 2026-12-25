@@ -74,7 +74,7 @@ function parseShipment(body) {
   };
   const from = place('from'); const to = place('to');
   const postal_only = !known.has(to.country);
-  if (postal_only && !errors['to.country'] && from.country !== 'MT') errors['to.country'] = 'We ship to this country only from Malta';
+  if (postal_only && !errors['to.country'] && from.country !== 'MT') errors['to.country'] = 'We do not ship to this country from there yet';
 
   const list = Array.isArray(b.parcels) ? b.parcels : [];
   if (!list.length) errors.parcels = 'Add at least one parcel';
@@ -178,13 +178,14 @@ async function compareInternal(body, { list = providers(), timeoutMs = TIMEOUT_M
   };
 }
 
-/** What customers get: the same offers without Kinan's cost and profit. */
+/** What customers get: the same offers without Kinan's cost and profit, and without the name of an internal carrier. */
+const PUB = require('./publicOffer');
 async function compare(body, opts) {
   const out = await compareInternal(body, opts);
   const { excluded, prepaid_scheme, ...pub } = out;
   // Kept 30 minutes: a booking pays exactly these prices (src/ship/bookings.js).
   const lock = out.options.length ? require('./bookings').saveQuote(parseShipment(body), out) : {};
-  return { ...pub, ...lock, options: out.options.map(({ cost_minor, profit_minor, ddp_fee_minor, ...o }) => o) };
+  return { ...pub, ...lock, options: out.options.map(({ cost_minor, profit_minor, ddp_fee_minor, ...o }) => ({ ...o, ...PUB.offer(o) })) };
 }
 
 /** Admin → Kinan Ship. */

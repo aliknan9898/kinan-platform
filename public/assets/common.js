@@ -422,18 +422,15 @@ const K = (() => {
       '.jrny-bad{color:var(--bad,#dc2626);font-weight:600;font-size:13px}.jrny-ev{list-style:none;margin:6px 0 0;padding:0 0 0 12px;border-inline-start:2px solid color-mix(in srgb,var(--jade,#036747) 25%,transparent);display:grid;gap:8px;font-size:13px}.jrny-ev small{color:var(--muted,#6b7280);display:block}';
     document.head.appendChild(st);
   }
-  // The six marketplace stages every customer sees (design tokens tracking.marketplace6Stages, never renamed or
-  // re-ordered; the Shop app uses the same rules in marketplace_stage.dart). A stage is reached when the order's status
+  // The four steps every customer sees (owner decision, 25 December 2026; design tokens tracking.marketplaceStages; the Shop app uses the same rules in marketplace_stage.dart). A stage is reached when the order's status
   // is at or past it, or when its timeline already holds that step. Unpaid, cancelled and refunded orders reach none.
   var STAGES = [
-    ['paid', 'Paid', 'تم الدفع', ['paid']],
-    ['purchasing', 'Purchasing', 'قيد الشراء', ['procuring', 'procure_started']],
-    ['at_warehouse', 'At warehouse', 'في المستودع', ['awaiting_parcels', 'ready_to_ship', 'at_warehouse']],
-    ['shipped', 'Shipped', 'تم الشحن', ['shipped']],
-    ['out_for_delivery', 'Out for delivery', 'في التوصيل', ['out_for_delivery']],
+    ['confirmed', 'Order confirmed', 'تم تأكيد الطلب', ['paid']],
+    ['preparing', 'Being prepared', 'قيد التجهيز', ['procuring', 'procure_started', 'awaiting_parcels', 'at_warehouse', 'ready_to_ship']],
+    ['on_the_way', 'On the way', 'في الطريق', ['shipped', 'out_for_delivery']],
     ['delivered', 'Delivered', 'تم التسليم', ['delivered']]
   ];
-  var STAGE_RANK = { paid: 0, procuring: 1, awaiting_parcels: 2, ready_to_ship: 2, shipped: 3, out_for_delivery: 4, delivered: 5 };
+  var STAGE_RANK = { paid: 0, procuring: 1, awaiting_parcels: 1, ready_to_ship: 1, shipped: 2, out_for_delivery: 2, delivered: 3 };
   function stageStates(status, timeline) {
     var seen = {};
     (timeline || []).forEach(function (e) { var k = String(e && e.event || '').replace(/^status:/, ''); if (k && e.at && !seen[k]) seen[k] = e.at; });
@@ -446,8 +443,8 @@ const K = (() => {
     if (document.getElementById('stg-css')) return;
     var st = document.createElement('style'); st.id = 'stg-css';
     st.textContent = '.kn-sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}' +
-      '.stg{list-style:none;margin:4px 0 0;padding:0;display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:4px}' +
-      '.stg li{position:relative;display:grid;gap:6px;justify-items:center;text-align:center;font-size:12px;line-height:1.25;color:var(--muted)}' +
+      '.stg{list-style:none;margin:4px 0 0;padding:0;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px}' +
+      '.stg li{position:relative;display:grid;gap:6px;align-content:start;justify-items:center;text-align:center;font-size:12px;line-height:1.25;color:var(--muted)}' +
       '.stg li:not(:first-child):before{content:"";position:absolute;top:11px;inset-inline-end:50%;width:100%;height:2px;background:var(--line-strong)}' +
       '.stg i{width:24px;height:24px;border-radius:50%;border:2px solid var(--line-strong);background:var(--surface);z-index:1;display:grid;place-items:center;font-style:normal;font-size:13px;font-weight:700}' +
       '.stg .on{color:var(--ink)}.stg .on i{background:var(--jade);border-color:var(--jade);color:#fff}.stg li.on:not(:first-child):before{background:var(--jade)}' +
@@ -456,7 +453,7 @@ const K = (() => {
       '.stg li:not(:first-child):before{top:-50%;inset-inline-end:auto;inset-inline-start:11px;width:2px;height:100%}}';
     document.head.appendChild(st);
   }
-  /** The six-stage order timeline (icon + text, never colour alone). Empty for orders that are not paid. */
+  /** The four-step order timeline (icon + text, never colour alone). Empty for orders that are not paid. */
   function stages(status, timeline) {
     var list = stageStates(status, timeline);
     if (!list[0].reached) return '';

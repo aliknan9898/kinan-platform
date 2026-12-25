@@ -23,8 +23,8 @@ function common(lang = 'en') {
   });
 }
 
-test('the six stages are the token stages, in order, in English and Arabic', () => {
-  const tokens = JSON.parse(read('design/tokens/kinan-design-tokens.json')).tracking.marketplace6Stages;
+test('the four steps are the token steps, in order, in English and Arabic', () => {
+  const tokens = JSON.parse(read('design/tokens/kinan-design-tokens.json')).tracking.marketplaceStages;
   const states = common().stageStates('paid', []);
   assert.deepEqual(JSON.parse(JSON.stringify(states.map((s) => [s.key, s.en, s.ar]))), tokens.map((s) => [s.key, s.en, s.ar]));
 });
@@ -34,25 +34,26 @@ test('stages follow the order status and the timeline, like the Shop app', () =>
   const reached = (status, timeline = []) => JSON.parse(JSON.stringify(K.stageStates(status, timeline).filter((s) => s.reached).map((s) => s.key)));
   assert.deepEqual(reached('pending_payment'), []);
   assert.deepEqual(reached('cancelled', [{ event: 'paid', at: 1 }]), []);
-  assert.deepEqual(reached('paid'), ['paid']);
-  assert.deepEqual(reached('ready_to_ship'), ['paid', 'purchasing', 'at_warehouse']);
+  assert.deepEqual(reached('paid'), ['confirmed']);
+  for (const s of ['procuring', 'awaiting_parcels', 'ready_to_ship']) assert.deepEqual(reached(s), ['confirmed', 'preparing'], s);
+  assert.deepEqual(reached('delivered'), ['confirmed', 'preparing', 'on_the_way', 'delivered']);
   // A carrier event can arrive before the status moves: the timeline moves the stage forward, never back.
-  assert.deepEqual(reached('shipped', [{ event: 'out_for_delivery', at: 5 }]), ['paid', 'purchasing', 'at_warehouse', 'shipped', 'out_for_delivery']);
-  assert.equal(K.stageStates('shipped', []).find((s) => s.current).key, 'shipped');
+  assert.deepEqual(reached('ready_to_ship', [{ event: 'out_for_delivery', at: 5 }]), ['confirmed', 'preparing', 'on_the_way']);
+  assert.equal(K.stageStates('shipped', []).find((s) => s.current).key, 'on_the_way');
   assert.equal(K.stages('pending_payment', []), '');
 });
 
 test('the timeline is labelled in the page language and marks the current step with text, not colour only', () => {
   const ar = common('ar').stages('procuring', [{ event: 'paid', at: Date.UTC(2026, 11, 1) }]);
-  assert.match(ar, /قيد الشراء/);
+  assert.match(ar, /قيد التجهيز/);
   assert.match(ar, /aria-current="step"/);
   assert.match(ar, /\(تم\)/);
   assert.match(ar, /data-no-tr/, 'the page translator must not replace the token labels');
   const en = common().stages('delivered', []);
-  assert.equal((en.match(/class="on/g) || []).length, 6);
+  assert.equal((en.match(/<li class="on/g) || []).length, 4);
 });
 
-test('order detail and public tracking show the six stages', () => {
+test('order detail and public tracking show the four steps', () => {
   const orders = read('public/assets/route-orders.js');
   assert.match(orders, /K\.stages\(o\.status, o\.timeline\)/);
   assert.match(orders, /K\.stages\(t\.status, t\.timeline\)/);

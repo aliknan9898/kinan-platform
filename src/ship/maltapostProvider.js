@@ -48,14 +48,14 @@ function splitName(name) {
   }
   return null;
 }
-/** The receiver's details that MaltaPost would refuse, by booking field, so they are corrected before payment. */
+/** The receiver's details that MaltaPost would refuse, by booking field, so they are corrected before payment. Customers read these: they never name the carrier. */
 function check(receiver) {
   const e = {};
-  if (!splitName(receiver.name)) e['receiver.name'] = 'MaltaPost needs a first name (up to 14 letters) and a last name (up to 20)';
-  for (const [k, max] of [['line1', 50], ['line2', 50], ['postal_code', 17]]) if (String(receiver[k] || '').length > max) e[`receiver.${k}`] = `MaltaPost accepts at most ${max} characters here`;
-  if (String(receiver.city || '').length > 35) e['receiver.line1'] = 'The town name is too long for MaltaPost (35 characters)';
+  if (!splitName(receiver.name)) e['receiver.name'] = 'Enter a first name (up to 14 letters) and a last name (up to 20)';
+  for (const [k, max] of [['line1', 50], ['line2', 50], ['postal_code', 17]]) if (String(receiver[k] || '').length > max) e[`receiver.${k}`] = `Use at most ${max} characters here`;
+  if (String(receiver.city || '').length > 35) e['receiver.line1'] = 'The town name is too long (at most 35 characters)';
   if (!receiver.postal_code && !malta.NO_POSTCODE.has(receiver.country)) e['receiver.postal_code'] = 'Enter the postcode';
-  if (receiver.phone.replace(/[^\d+]/g, '').length > 15) e['receiver.phone'] = 'MaltaPost accepts at most 15 digits';
+  if (receiver.phone.replace(/[^\d+]/g, '').length > 15) e['receiver.phone'] = 'Use at most 15 digits';
   return e;
 }
 /** What customs needs besides the goods already entered: the kind of sending, where it was made and, when known, the HS code. */

@@ -33,7 +33,7 @@ const settle = async (n, to) => { for (let i = 0; i < 100 && mails.filter((m) =>
 const isPdf = (a) => Buffer.from(a.content, 'base64').subarray(0, 5).toString() === '%PDF-';
 const buyer = (email, more = {}) => call('POST', '/api/auth/register', { role: 'buyer', email, password: 'buyerpass1', name: 'Lina Haddad', ...more }, { 'X-Kinan-Lang': 'en' });
 const signIn = (email, password, app) => call('POST', '/api/auth/login', { email, password, app });
-const NAMES = { name: 'KINAN Malta', country: 'mt', recipient: 'KINAN', line1: '1 Test Street', city: 'Valletta' };
+const NAMES = { name: 'KINAN Test', country: 'de', recipient: 'KINAN', line1: '1 Test Street', city: 'Berlin' };
 let bossToken;
 
 test('no warehouse open: the ID, a stamped welcome letter and the invitation to sell — no warehouse email yet', async () => {
@@ -62,7 +62,7 @@ test('admin opens a warehouse: new customers get it as the third email, earlier 
   assert.ok(list.length && list.every((w) => w.enabled === false), 'every address starts closed');
   assert.strictEqual((await call('POST', U, { ...NAMES, city: '' }, bearer(bossToken))).status, 400);
   list = (await call('POST', U, NAMES, bearer(bossToken))).body.warehouses;
-  const w = list.find((x) => x.custom); assert.strictEqual(w.enabled, false); assert.strictEqual(w.country, 'MT');
+  const w = list.find((x) => x.custom); assert.strictEqual(w.enabled, false); assert.strictEqual(w.country, 'DE');
   await call('PATCH', U, { key: w.key, enabled: true }, bearer(bossToken));
 
   const omar = (await buyer('omar@x.com')).body;

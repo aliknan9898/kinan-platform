@@ -3,6 +3,8 @@
 ## Unreleased (development branch)
 
 ### Added
+- Customers follow an order in four steps on the website and in the Shop app: Order confirmed, Being prepared, On the way, Delivered.
+- MaltaPost and the Malta warehouse are internal: customers, sellers and partners read "Kinan Delivery"; staff and eBay keep the real carrier.
 - Identity photos and details of closed shops can be erased automatically (`SELLER_ID_RETENTION_MONTHS`, off by default).
 - Privacy Policy: Apple, WhatsApp, direct suppliers, email, AI, error and location providers, seller identity checks; Arabic text at `/privacy/ar`.
 - Sign-in choices on the website and in the Shop, Reels and Ship apps: Google and Apple as buttons, Facebook and WhatsApp (6-digit code) as small icons under them. Each is shown only where the server has it set up. The same choices confirm the deletion of an account without a password (in the Shop app a phone account uses its SMS code).

@@ -35,6 +35,8 @@ const STATUS = {
 const sha = (v) => crypto.createHash('sha256').update(String(v)).digest('hex');
 const text = (v, max) => String(v ?? '').replace(/[\u0000-\u001f\u007f]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, max);
 const now = () => Date.now();
+const shown = require('./publicOffer').offer; // id, carrier and service as customers see them
+const PUB = require('../services/carriers/publicNames');
 const flush = async () => { if (typeof db.flush === 'function') await db.flush(); };
 
 // ------------------------------------------------------------------ quotes
@@ -68,20 +70,20 @@ const statusLabel = (s) => STATUS[s] || s;
 const person = ({ name, phone, email, line1, line2, city, postal_code, country }) => ({ name, phone, email, line1, line2, city, postal_code, country });
 /** `user`: the signed-in person. Names and addresses go only to the account that booked, never to whoever holds the link. */
 function customerView(b, user = null) {
-  const couriers = require('../services/carriers/catalog');
+  const couriers = require('../services/carriers/catalog'); const o = shown(b.option);
   return {
     ref: b.ref, status: b.status, status_label: b.status === 'booked' && b.option.dropoff ? 'Booked — hand the parcel in at the post office' : statusLabel(b.status), demo: b.demo, created_at: b.created_at,
-    carrier: b.option.carrier, service: b.option.service, days_min: b.option.days_min, days_max: b.option.days_max,
+    carrier: o.carrier, service: o.service, days_min: b.option.days_min, days_max: b.option.days_max,
     incoterm: b.option.dap ? 'DAP' : 'DDP', dap: Boolean(b.option.dap), door_to_door: !b.option.dropoff, dropoff: Boolean(b.option.dropoff), currency: 'EUR',
-    ...(user && b.user_id && user.id === b.user_id ? { sender: person(b.sender), receiver: person(b.receiver) } : {}), parcels: b.shipment.parcels, goods: b.shipment.goods, work_orders: (b.maltapost?.work_orders || []).filter(Boolean),
+    ...(user && b.user_id && user.id === b.user_id ? { sender: person(b.sender), receiver: person(b.receiver) } : {}), parcels: b.shipment.parcels, goods: b.shipment.goods,
     shipping_minor: b.option.shipping_minor, duties_taxes_minor: b.option.duties_taxes_minor, price_minor: b.price_minor,
     from: { city: b.sender.city, country: b.sender.country }, to: { city: b.receiver.city, country: b.receiver.country },
     pay_url: b.status === 'pending_payment' ? b.payment.url || null : null, demo_payment: b.status === 'pending_payment' && b.payment.provider === 'demo',
-    tracking: b.tracking ? { carrier: b.tracking.carrier, numbers: b.tracking.numbers, url: couriers.trackingUrl(couriers.CARRIERS.find((c) => c.name === b.tracking.carrier)?.key || b.tracking.carrier, b.tracking.numbers[0]) } : null,
+    tracking: b.tracking ? { carrier: PUB.carrierName(b.tracking.carrier), numbers: b.tracking.numbers, url: PUB.isInternal(b.tracking.carrier) ? null : couriers.trackingUrl(couriers.CARRIERS.find((c) => c.name === b.tracking.carrier)?.key || b.tracking.carrier, b.tracking.numbers[0]) } : null,
     label_available: Boolean((b.label_urls && b.label_urls.length) || (b.label_docs && b.label_docs.length)),
     invoice_available: Boolean(b.payment && b.payment.paid_at),
     pickup: b.pickup ? { confirmation: b.pickup.confirmation } : null,
-    track: b.track && b.track.events ? { stage: b.track.stage, at: b.track.at, events: b.track.events.slice(0, 20) } : null
+    track: b.track && b.track.events ? { stage: b.track.stage, at: b.track.at, events: PUB.events(b.track.events.slice(0, 20), b.tracking?.carrier) } : null
   };
 }
 const adminView = (b) => ({ ...b, token_hash: undefined, invoice_available: Boolean(b.payment && b.payment.paid_at) });
@@ -112,7 +114,7 @@ async function create(body, user = null) {
   const b = body && typeof body === 'object' && !Array.isArray(body) ? body : {};
   const q = typeof b.quote_id === 'string' && /^shq_[\w-]{1,60}$/.test(b.quote_id) ? db.ship_quotes.get(b.quote_id) : null;
   if (!q || q.expires_at < now()) throw httpError(410, 'These prices have expired. Compare prices again.');
-  const option = q.options.find((o) => o.id === b.option_id);
+  const option = q.options.find((o) => shown(o).id === b.option_id);
   if (!option) throw httpError(400, 'Choose one of the offers');
   const errors = {};
   const sender = party(b.sender, 'sender', q.shipment.from, errors, { emailRequired: true });
@@ -148,9 +150,9 @@ async function create(body, user = null) {
   }
   const mailer = require('../mailer');
   mailer.send({ to: sender.email, key: `ks:${booking.id}`, kind: 'order', lang: booking.lang || undefined, subject: `Kinan Ship booking ${ref}`, title: 'Your Kinan Ship booking',
-    lines: [`${option.carrier} · ${option.service}`, `${sender.city} → ${receiver.city}`, option.dap ? 'You hand the parcel in at the post office. The price does not include import duty and tax: the receiver may have to pay them, and a customs fee, on delivery.' : option.dropoff ? 'You hand the parcel in at the post office. The receiver pays nothing on delivery.' : 'Door to door, delivered duty paid: the receiver pays nothing on delivery.', 'Keep this email: the button opens your booking.'],
+    lines: [`${shown(option).carrier} · ${shown(option).service}`, `${sender.city} → ${receiver.city}`, option.dap ? 'You hand the parcel in at the post office. The price does not include import duty and tax: the receiver may have to pay them, and a customs fee, on delivery.' : option.dropoff ? 'You hand the parcel in at the post office. The receiver pays nothing on delivery.' : 'Door to door, delivered duty paid: the receiver pays nothing on delivery.', 'Keep this email: the button opens your booking.'],
     button: { text: 'Open my booking', url: `${config.publicBaseUrl}/ship?booking=${ref}#t=${token}` },
-    ar: { subject: `حجز Kinan Ship ${ref}`, title: 'حجزك في Kinan Ship', lines: [`${option.carrier} · ${option.service}`, `${sender.city} ← ${receiver.city}`, option.dap ? 'تسلّم الطرد في مكتب البريد. السعر لا يشمل الرسوم الجمركية والضرائب: قد يدفعها المستلم مع رسوم تخليص عند الاستلام.' : option.dropoff ? 'تسلّم الطرد في مكتب البريد. لا يدفع المستلم شيئًا عند الاستلام.' : 'من الباب إلى الباب وخالص الرسوم: لا يدفع المستلم شيئًا عند الاستلام.', 'احتفظ بهذه الرسالة: الزر يفتح حجزك.'], button: { text: 'افتح حجزي', url: `${config.publicBaseUrl}/ship?booking=${ref}#t=${token}` } } }).catch(() => {});
+    ar: { subject: `حجز Kinan Ship ${ref}`, title: 'حجزك في Kinan Ship', lines: [`${shown(option).carrier} · ${shown(option).service}`, `${sender.city} ← ${receiver.city}`, option.dap ? 'تسلّم الطرد في مكتب البريد. السعر لا يشمل الرسوم الجمركية والضرائب: قد يدفعها المستلم مع رسوم تخليص عند الاستلام.' : option.dropoff ? 'تسلّم الطرد في مكتب البريد. لا يدفع المستلم شيئًا عند الاستلام.' : 'من الباب إلى الباب وخالص الرسوم: لا يدفع المستلم شيئًا عند الاستلام.', 'احتفظ بهذه الرسالة: الزر يفتح حجزك.'], button: { text: 'افتح حجزي', url: `${config.publicBaseUrl}/ship?booking=${ref}#t=${token}` } } }).catch(() => {});
   return { ...customerView(booking, user), token };
 }
 
@@ -217,8 +219,8 @@ function sendInvoice(b) {
   try { f = require('./invoice').invoicePdf(b, b.lang); } catch (e) { console.warn('[ship] invoice', b.ref, e.message); return; }
   // One language: the one the customer booked in (the invoice is in the same language)
   require('../mailer').send({ to: b.sender.email, key: `ksi:${b.id}`, kind: 'order', lang: f.lang, subject: `Kinan Ship invoice ${f.number} — booking ${b.ref}`, title: 'Payment received',
-    lines: [`We received €${(b.price_minor / 100).toFixed(2)} for booking ${b.ref}.`, `${b.option.carrier} · ${b.option.service}`, 'Your invoice is attached (PDF). We are now booking the carrier; the label and tracking follow by email.'],
-    ar: { subject: `فاتورة Kinan Ship ${f.number} — الحجز ${b.ref}`, title: 'تم استلام الدفع', lines: [`استلمنا €${(b.price_minor / 100).toFixed(2)} للحجز ${b.ref}.`, `${b.option.carrier} · ${b.option.service}`, 'الفاتورة مرفقة (PDF). نحجز الآن شركة الشحن، وتصلك البوليصة ورقم التتبع بالبريد.'] },
+    lines: [`We received €${(b.price_minor / 100).toFixed(2)} for booking ${b.ref}.`, `${shown(b.option).carrier} · ${shown(b.option).service}`, 'Your invoice is attached (PDF). We are now booking the carrier; the label and tracking follow by email.'],
+    ar: { subject: `فاتورة Kinan Ship ${f.number} — الحجز ${b.ref}`, title: 'تم استلام الدفع', lines: [`استلمنا €${(b.price_minor / 100).toFixed(2)} للحجز ${b.ref}.`, `${shown(b.option).carrier} · ${shown(b.option).service}`, 'الفاتورة مرفقة (PDF). نحجز الآن شركة الشحن، وتصلك البوليصة ورقم التتبع بالبريد.'] },
     attachments: [{ name: f.name, content: f.body.toString('base64') }] }).catch(() => {});
 }
 
@@ -391,11 +393,11 @@ async function orderMaltaPost(b, user, again, hsCode) {
 /** The sender gets the tracking number and the label link once the carrier is booked (best effort). */
 function sendBooked(b) {
   if (!b || !b.sender.email) return;
-  const n = b.tracking.numbers.join(', ');
-  const pickup = b.pickup ? `${b.option.carrier} will collect the parcel from your address (collection ${b.pickup.confirmation}).` : b.option.dropoff ? 'Hand the parcel in at the post office.' : 'Hand the parcel to the carrier or wait for the collection.';
-  require('../mailer').send({ to: b.sender.email, key: `ksb:${b.id}`, kind: 'order', lang: b.lang || undefined, subject: `Kinan Ship ${b.ref}: booked with ${b.option.carrier}`, title: 'Your shipment is booked',
-    lines: [`${b.option.carrier} tracking: ${n}`, 'Print the label from your booking page (the link in your booking email) and stick it on the parcel.', pickup],
-    ar: { subject: `Kinan Ship ${b.ref}: تم الحجز مع ${b.option.carrier}`, title: 'تم حجز شحنتك', lines: [`رقم التتبع لدى ${b.option.carrier}: ${n}`, 'اطبع البوليصة من صفحة حجزك (الرابط في رسالة الحجز) وألصقها على الطرد.', b.pickup ? `ستستلم ${b.option.carrier} الطرد من عنوانك (رقم الاستلام ${b.pickup.confirmation}).` : 'سلّم الطرد لشركة الشحن أو انتظر موعد الاستلام.'] } }).catch(() => {});
+  const { carrier } = shown(b.option); const n = b.tracking.numbers.join(', ');
+  const pickup = b.pickup ? `${carrier} will collect the parcel from your address (collection ${b.pickup.confirmation}).` : b.option.dropoff ? 'Hand the parcel in at the post office.' : 'Hand the parcel to the carrier or wait for the collection.';
+  require('../mailer').send({ to: b.sender.email, key: `ksb:${b.id}`, kind: 'order', lang: b.lang || undefined, subject: `Kinan Ship ${b.ref}: booked with ${carrier}`, title: 'Your shipment is booked',
+    lines: [`${carrier} tracking: ${n}`, 'Print the label from your booking page (the link in your booking email) and stick it on the parcel.', pickup],
+    ar: { subject: `Kinan Ship ${b.ref}: تم الحجز مع ${carrier}`, title: 'تم حجز شحنتك', lines: [`رقم التتبع لدى ${carrier}: ${n}`, 'اطبع البوليصة من صفحة حجزك (الرابط في رسالة الحجز) وألصقها على الطرد.', b.pickup ? `ستستلم ${carrier} الطرد من عنوانك (رقم الاستلام ${b.pickup.confirmation}).` : 'سلّم الطرد لشركة الشحن أو انتظر موعد الاستلام.'] } }).catch(() => {});
 }
 
 async function delivered(id, user) {

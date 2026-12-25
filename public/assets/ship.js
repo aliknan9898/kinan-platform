@@ -77,7 +77,7 @@
       <div class="offertop"><div><h3>${esc(o.carrier)}</h3><p class="muted">${esc(o.service)}</p></div><span class="price" dir="ltr" data-no-tr>${esc(money(o.price_minor, result.currency))}</span></div>
       ${result.customs_expected ? `<p class="small breakdown"><span>Shipping</span> <span dir="ltr" data-no-tr>${esc(money(o.shipping_minor, result.currency))}</span> · <span>Duties and taxes</span> <span dir="ltr" data-no-tr>${o.dap ? '' : esc(money(o.duties_taxes_minor, result.currency))}</span>${o.dap ? '<b>Not included</b>' : ''}</p>` : ''}
       ${o.dap ? '<p class="warn small">The price does not include import duty and tax: the receiver may have to pay them, and a customs fee, on delivery.</p>' : ''}
-      <div class="offerend"><div><p class="days">${days(o)}</p><p class="muted">${o.dropoff ? 'You hand the parcel in at the post office in Malta' : 'Door to door: collected from the sender, delivered to the receiver'}</p></div>
+      <div class="offerend"><div><p class="days">${days(o)}</p><p class="muted">${o.dropoff ? 'You hand the parcel in at the post office' : 'Door to door: collected from the sender, delivered to the receiver'}</p></div>
         <div class="row">${o.dap ? '<span class="pill">Duties not included</span>' : '<span class="pill ok" title="Delivered duty paid">DDP</span>'}${o.cheapest ? '<span class="pill ok">Lowest price</span>' : ''}${o.fastest ? '<span class="pill">Fastest delivery</span>' : ''}</div></div>
       <button type="button" class="btn ${o.id === chosen ? '' : 'ghost'}" data-pick="${esc(o.id)}" aria-pressed="${o.id === chosen}">${o.id === chosen ? 'Chosen' : 'Choose this offer'}</button>
       </article>`).join('');
@@ -165,7 +165,7 @@
     if (!b.parcels) return '';
     const T = KinanLang.t;
     const parcels = b.parcels.map((p) => `${p.weight_kg} kg · ${p.length_cm} × ${p.width_cm} × ${p.height_cm} cm`).join('\n');
-    const rows = [['Reference', b.ref], ['Tracking number', b.tracking ? b.tracking.numbers.join(', ') : ''], ['MaltaPost work order', (b.work_orders || []).join(', ')], ['Sender', b.sender ? address(b.sender) : ''], ['Receiver', b.receiver ? address(b.receiver) : ''], ['Parcels', parcels], ['What is inside', b.goods.description]].filter(([, v]) => v);
+    const rows = [['Reference', b.ref], ['Tracking number', b.tracking ? b.tracking.numbers.join(', ') : ''], ['Sender', b.sender ? address(b.sender) : ''], ['Receiver', b.receiver ? address(b.receiver) : ''], ['Parcels', parcels], ['What is inside', b.goods.description]].filter(([, v]) => v);
     const all = [...rows.map(([k, v]) => `${T(k)}: ${v.includes('\n') ? '\n' : ''}${v}`), `${T('Carrier')}: ${b.carrier} · ${b.service}`, `${T('Total')}: ${money(b.price_minor, b.currency)}`].join('\n\n');
     return `<div class="bookdata"><h3>Shipment details</h3>${rows.map(([k, v]) => `<div class="datarow"><div><span class="muted small">${k}</span><p dir="auto" data-no-tr>${esc(v)}</p></div>${copyBtn(v)}</div>`).join('')}<p>${copyBtn(all, 'Copy all details')}</p>${b.sender ? '' : '<p class="muted small">Names and addresses are shown only when you are signed in with the account that booked.</p>'}</div>`;
   }
@@ -177,7 +177,7 @@
   });
   function drawStatus(b, ref, token) {
     const at = STEPS.findIndex(([s]) => s === b.status);
-    const tracking = b.tracking ? `<p><b>${esc(b.tracking.carrier)}</b> <span dir="ltr" data-no-tr>${b.tracking.numbers.map(esc).join(', ')}</span> <a class="btn ghost sm" href="${esc(b.tracking.url)}" target="_blank" rel="noopener noreferrer">Follow the parcel</a></p>` : '';
+    const tracking = b.tracking ? `<p><b>${esc(b.tracking.carrier)}</b> <span dir="ltr" data-no-tr>${b.tracking.numbers.map(esc).join(', ')}</span>${b.tracking.url ? ` <a class="btn ghost sm" href="${esc(b.tracking.url)}" target="_blank" rel="noopener noreferrer">Follow the parcel</a>` : ''}</p>` : '';
     $('#statusBody').innerHTML = `
       <p class="small"><span>Reference</span> <b dir="ltr" data-no-tr>${esc(b.ref)}</b></p>
       <p><span class="pill${['paid', 'booked', 'delivered'].includes(b.status) ? ' ok' : ''}">${esc(b.status_label)}</span></p>

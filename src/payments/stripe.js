@@ -331,9 +331,10 @@ async function checkoutUrl({ amount, currency, name, order_id, success_url, canc
  * order_id), so the payment webhook routes it to src/ship/bookings.js. Returns { id, url }.
  */
 async function shipCheckout({ booking, success_url, cancel_url }) {
+  const offer = require('../ship/publicOffer').offer(booking.option);
   const s = await stripe('/checkout/sessions', {
     mode: 'payment', success_url, cancel_url, customer_email: booking.sender.email || undefined,
-    line_items: [{ quantity: 1, price_data: { currency: 'eur', unit_amount: booking.price_minor, product_data: { name: `Kinan Ship ${booking.ref} — ${booking.option.carrier} ${booking.option.service}`.slice(0, 250), description: booking.option.dap ? 'Handed in by the sender. Import duty and tax are not included.' : booking.option.dropoff ? 'Handed in by the sender, delivered duty paid (DDP)' : 'Door to door, delivered duty paid (DDP)' } } }],
+    line_items: [{ quantity: 1, price_data: { currency: 'eur', unit_amount: booking.price_minor, product_data: { name: `Kinan Ship ${booking.ref} — ${offer.carrier} ${offer.service}`.slice(0, 250), description: booking.option.dap ? 'Handed in by the sender. Import duty and tax are not included.' : booking.option.dropoff ? 'Handed in by the sender, delivered duty paid (DDP)' : 'Door to door, delivered duty paid (DDP)' } } }],
     payment_intent_data: { metadata: { ship_booking_id: booking.id, ship_ref: booking.ref } }, metadata: { ship_booking_id: booking.id }
   }, `ks_${booking.id}_${booking.price_minor}`);
   return { id: s.id, url: s.url };

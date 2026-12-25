@@ -126,12 +126,13 @@ function shippingDetails(o, ar = false) {
   ];
 }
 
+const PUB = require('./services/carriers/publicNames');
 function orderShipped(o, tracking = []) {
   const t = tracking.filter((x) => x && x.number);
-  push.toUser(o.buyer_id, { title: 'Your order is on its way', body: `Order ${ref(o)}${t[0] ? ` · ${t[0].carrier || ''} ${t[0].number}` : ''}`, url: `/#/orders/${o.id}`, tag: `o-${o.id}`, ar: { title: 'طلبك في الطريق إليك 🚚', body: `الطلب ${ref(o)}${t[0] ? ` · ${t[0].carrier || ''} ${t[0].number}` : ''}` } });
+  push.toUser(o.buyer_id, { title: 'Your order is on its way', body: `Order ${ref(o)}${t[0] ? ` · ${PUB.carrierName(t[0].carrier) || ''} ${t[0].number}` : ''}`, url: `/#/orders/${o.id}`, tag: `o-${o.id}`, ar: { title: 'طلبك في الطريق إليك 🚚', body: `الطلب ${ref(o)}${t[0] ? ` · ${PUB.carrierName(t[0].carrier) || ''} ${t[0].number}` : ''}` } });
   fire(mailer.send({ to: emailOf(o.buyer_id), key: `shipped:${o.id}:${t.map((x) => x.number).join(',')}`, kind: 'order', subject: `Order ${ref(o)} is on its way`, title: 'Your order has shipped',
-    lines: [...shippingDetails(o), ...t.map((x) => `Tracking: ${x.carrier ? `${x.carrier} ` : ''}${x.number} — ${require('./services/couriers').trackingUrl(x.carrier, x.number)}`), 'You can follow every step in your Kinan orders.'],
-    ar: { subject: `طلبك ${ref(o)} في الطريق 🚚`, title: 'تم شحن طلبك', lines: [...shippingDetails(o, true), ...t.map((x) => `رقم التتبع: ${x.carrier ? `${x.carrier} ` : ''}${x.number} — ${require('./services/couriers').trackingUrl(x.carrier, x.number)}`), 'يمكنك متابعة كل خطوة من صفحة طلباتك في Kinan.'], button: { text: 'تتبّع طلبك', url: `${base()}/#/orders/${o.id}` } },
+    lines: [...shippingDetails(o), ...t.map((x) => `Tracking: ${PUB.line(x.carrier, x.number)}`), 'You can follow every step in your Kinan orders.'],
+    ar: { subject: `طلبك ${ref(o)} في الطريق 🚚`, title: 'تم شحن طلبك', lines: [...shippingDetails(o, true), ...t.map((x) => `رقم التتبع: ${PUB.line(x.carrier, x.number)}`), 'يمكنك متابعة كل خطوة من صفحة طلباتك في Kinan.'], button: { text: 'تتبّع طلبك', url: `${base()}/#/orders/${o.id}` } },
     button: { text: 'Track your order', url: `${base()}/#/orders/${o.id}` } }));
 }
 
@@ -183,7 +184,7 @@ function trackingStage(o, sub, code, event) {
   const details = (ar) => [
     ...(last?.at ? [`${ar ? 'وقت التحديث' : 'Update time'}: ${last.at}`] : []),
     ...(instructions[ar ? 1 : 0] ? [instructions[ar ? 1 : 0]] : []),
-    ...tracking.map((x) => `${ar ? 'رقم التتبع' : 'Tracking'}: ${x.carrier || ''} ${x.tracking}`),
+    ...tracking.map((x) => `${ar ? 'رقم التتبع' : 'Tracking'}: ${PUB.carrierName(x.carrier) || ''} ${x.tracking}`),
     ...shippingDetails(o, ar)
   ];
   const url = `/#/orders/${o.id}`;

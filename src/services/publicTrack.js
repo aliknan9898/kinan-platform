@@ -43,18 +43,18 @@ function find(ref, email) {
 }
 
 function view(o) {
-  const couriers = require('./couriers');
+  const PUB = require('./carriers/publicNames');
   const { ORDER_STATUS_LABEL } = require('./orders');
   const shipment = o.shipment_id ? db.shipments.get(o.shipment_id) : null;
   const parcels = [];
-  if (shipment && shipment.tracking) parcels.push({ kind: 'consolidated', label: 'From our warehouse', carrier: shipment.carrier || null, number: shipment.tracking, url: shipment.url || couriers.trackingUrl(shipment.carrier, shipment.tracking), shipped_at: shipment.shipped_at || null, days: o.shipping_quote?.days || null, track: shipment.track ? { stage: shipment.track.status, events: require('./track17').customerEvents(shipment.track.events).map(({ text, at }) => ({ text, at })) } : null, items: o.lines.filter((l) => !l.direct).reduce((a, l) => a + l.qty, 0) });
+  if (shipment && shipment.tracking) parcels.push({ kind: 'consolidated', label: 'From our warehouse', carrier: PUB.carrierName(shipment.carrier) || null, number: shipment.tracking, url: PUB.url(shipment.carrier, shipment.tracking, shipment.url), shipped_at: shipment.shipped_at || null, days: o.shipping_quote?.days || null, track: shipment.track ? { stage: shipment.track.status, events: PUB.events(require('./track17').customerEvents(shipment.track.events), shipment.carrier).map(({ text, at }) => ({ text, at })) } : null, items: o.lines.filter((l) => !l.direct).reduce((a, l) => a + l.qty, 0) });
   for (const s of o.sub_orders || []) {
     if (!s.direct) continue;
     parcels.push({
       kind: 'direct', label: DIRECT_LABEL[s.status] || 'Being ordered',
-      carrier: s.logistics?.[0]?.carrier || null, number: s.logistics?.[0]?.tracking || null,
-      url: s.logistics?.[0] ? couriers.trackingUrl(s.logistics[0].carrier, s.logistics[0].tracking) : null,
-      track: s.track ? { stage: s.track.status || 0, events: require('./track17').customerEvents(s.track.events).map((e) => ({ text: e.text, place: e.place, at: e.at })) } : null,
+      carrier: PUB.carrierName(s.logistics?.[0]?.carrier) || null, number: s.logistics?.[0]?.tracking || null,
+      url: s.logistics?.[0] ? PUB.url(s.logistics[0].carrier, s.logistics[0].tracking) : null,
+      track: s.track ? { stage: s.track.status || 0, events: PUB.events(require('./track17').customerEvents(s.track.events), s.logistics?.[0]?.carrier).map((e) => ({ text: e.text, place: e.place, at: e.at })) } : null,
       items: o.lines.filter((l) => (s.line_nos || []).includes(l.line_no)).reduce((a, l) => a + l.qty, 0)
     });
   }
