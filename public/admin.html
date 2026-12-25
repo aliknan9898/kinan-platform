@@ -18,6 +18,7 @@
 <link rel="stylesheet" href="/assets/admin-advertising.css">
 <script src="/assets/admin-advertising.js" defer></script>
 <script src="/assets/admin-customer-warehouses.js" defer></script>
+<script src="/assets/admin-sfc.js" defer></script>
 <script src="/assets/admin-customers.js" defer></script>
 <script src="/assets/admin-ship.js" defer></script>
 <script src="/assets/maltapost.js" defer></script>
@@ -531,7 +532,7 @@ const ALL_TABS = [
   ['smart-import-1688','1688','admin'],['smart-import-buckydrop','BuckyDrop','admin'],['smart-import-hiobuy','HIOBuy','admin'],['smart-import-banggood','Banggood','admin'],
   ['overview','Overview','*'],['notifications','Notifications','admin'],['tasks','Tasks','admin'],['team-orders','Order status','operator'],['team','Staff & activity','owner'],['control','Control centre','admin'],['mobileHome','App management','admin'],['partners','Partner API (B2B)','admin'],['api-center','API Control Center','admin'],['imports','Live Imports','admin'],['ai-tools','AI & Product Research','*'],
   ['connections','Integrations','*'],['tools','Admin Tools','admin'],['system-health','System health','owner'],['delivery-audit','Delivery audit','admin'],['kinan','KINAN Business','admin'],['advertising','Advertising','admin'],['mail','KINAN Email','owner operator'],['platforms','Product Catalog','admin'],['listings','Product Review','admin'],['cj','CJ orders & balance','admin procurement'],['ebay','eBay','admin'],
-  ['exceptions','Exceptions','*'],['orders','Orders','*'],['shipping','Shipping','admin'],['kinan-ship','Kinan Ship','admin'],['maltapost','MaltaPost','admin'],['customer-warehouses','Customer warehouses','admin'],['countries','Delivery countries','admin'],['libya','Libya','owner admin procurement finance support ly_staff'],['returns','Returns','admin finance support'],['requests','Item Requests','admin procurement support'],
+  ['exceptions','Exceptions','*'],['orders','Orders','*'],['shipping','Shipping','admin'],['kinan-ship','Kinan Ship','admin'],['maltapost','MaltaPost','admin'],['customer-warehouses','Customer warehouses','admin'],['sfc-warehouse','SFC warehouse','admin'],['countries','Delivery countries','admin'],['libya','Libya','owner admin procurement finance support ly_staff'],['returns','Returns','admin finance support'],['requests','Item Requests','admin procurement support'],
   ['sellers','Sellers','admin'],['customers','Customer cards','admin finance support'],['users','Users','admin finance support'],['activity','Activity log','admin'],['reviews','Reviews','admin support'],
   ['pricing','Pricing studio','owner'],['reports','Reports & Analytics','admin finance'],['payouts','Withdrawals','admin finance'],['deals','Deals & sales','admin'],['reels','KINAN Reels','admin'],['coupons','Discount Codes','admin'],['backup','Backup & Data','admin'],
   ['settings','Settings','admin procurement finance support operator ly_staff']
@@ -542,7 +543,7 @@ const smartImportTabs = ALL_TABS.map(([id]) => id).filter((id) => id.startsWith(
 // Sidebar: operational domains, most-used first. Every section appears in exactly one group.
 const NAV_GROUPS = [
   ['Overview',['overview','tasks','notifications','team-orders']],
-  ['Orders & Fulfillment',['orders','exceptions','returns','requests','shipping','kinan-ship','maltapost','customer-warehouses','delivery-audit','countries','libya']],
+  ['Orders & Fulfillment',['orders','exceptions','returns','requests','shipping','kinan-ship','maltapost','customer-warehouses','sfc-warehouse','delivery-audit','countries','libya']],
   ['Products & Catalog',['listings','platforms','imports','smart-import', ...smartImportTabs, 'cj','ai-tools','reels']],
   ['Sales & Finance',['reports','payouts','pricing','deals','coupons','advertising','ebay','partners','api-center','kinan']],
   ['Customers & Sellers',['mail','customers','users','sellers','reviews']],
@@ -569,7 +570,7 @@ const GROUP_ICON = {
 };
 const SECTION_ICON = {
   customers:'people', users:'people', sellers:'shop', reviews:'star', team:'badge', cj:'box', platforms:'grid', reels:'play', advertising:'megaphone', partners:'handshake', ebay:'cart', kinan:'shop', tools:'wrench', libya:'flag',
-  'smart-import':'sparkle', notifications:'bell', tasks:'check', exceptions:'alert', control:'power', mobileHome:'phone', orders:'cart', 'team-orders':'cart', shipping:'van', 'kinan-ship':'box', 'customer-warehouses':'pin', maltapost:'van', countries:'pin',
+  'smart-import':'sparkle', notifications:'bell', tasks:'check', exceptions:'alert', control:'power', mobileHome:'phone', orders:'cart', 'team-orders':'cart', shipping:'van', 'kinan-ship':'box', 'customer-warehouses':'pin', 'sfc-warehouse':'box', maltapost:'van', countries:'pin',
   'delivery-audit':'check', returns:'return', requests:'inbox', listings:'eye', imports:'download', 'ai-tools':'sparkle',
   pricing:'tag', payouts:'wallet', reports:'chart', deals:'tag', coupons:'tag', mail:'mail',
   connections:'link', 'api-center':'key', activity:'clock', backup:'shield', 'system-health':'pulse', settings:'gear', warehouse:'box'
@@ -1482,6 +1483,7 @@ const VIEWS = {
     });
   },
   'customer-warehouses': (view) => window.KinanCustomerWarehouses.render(view, api, esc),
+  'sfc-warehouse': (view) => window.KinanSfc.render(view, api, esc),
   customers: (view) => window.KinanCustomers.render(view, { api, esc, fmt, date, statusClass, canMoney, openWallet, openOrder }),
   advertising: (view) => window.KinanAdvertising.render(view, api, esc),
   settings: (view) => {
@@ -4112,7 +4114,7 @@ async function showOrder(id) {
         <div class="muted">${o.nss.route ? `Route: ${esc(o.nss.route)}${o.nss.est_fee ? ` · about $${esc(o.nss.est_fee)}` : ''} · ` : ''}${(o.nss.packages || []).map((x) => `${esc(x.courier || '')} <a href="${esc(x.url || '#')}" target="_blank" rel="noopener">${esc(x.tracking)}</a>`).join(', ') || 'no tracking yet'}</div>
         ${o.nss.hold_reason ? `<div class="err">${esc(o.nss.hold_reason)}</div>` : ''}${o.nss.error ? `<div class="err">${esc(o.nss.error)}</div>` : ''}
         ${canBuy() ? `<div class="row">${['open', 'on_hold'].includes(o.nss.status) ? '<button class="btn" data-nss="options">Ship now…</button>' : ''}<button class="btn ghost" data-nss="sync">Refresh</button></div><div id="nssopts"></div>` : ''}`
-      : `<div class="muted">Not at NextSmartShip yet.${o.nss?.error ? ` <span class="err">${esc(o.nss.error)}</span>` : ''}</div>${canBuy() && !['pending_payment', 'cancelled', 'refunded'].includes(o.status) ? '<div class="row"><button class="btn ghost" data-nss="create">Create at NextSmartShip</button></div>' : ''}`}</div>` : ''}
+      : `<div class="muted">Not at NextSmartShip yet.${o.nss?.error ? ` <span class="err">${esc(o.nss.error)}</span>` : ''}</div>${o.sfc ? '<div class="row"><span class="pill">Reserved for the SFC warehouse</span><a class="btn ghost sm" href="#section/sfc-warehouse">Open SFC warehouse</a></div>' : canBuy() && !['pending_payment', 'cancelled', 'refunded'].includes(o.status) ? '<div class="row"><button class="btn ghost" data-nss="create">Create at NextSmartShip</button></div>' : ''}`}</div>` : ''}
     <h3 class="od-h">${o.sub_orders.every((s) => s.direct) ? 'Supplier orders' : o.sub_orders.some((s) => s.direct) ? 'Direct and warehouse purchase orders' : 'Warehouse purchase orders'}</h3>
     ${o.sub_orders.map((s) => `<div class="sub"><div class="row" style="justify-content:space-between"><b>${esc(s.shop)}</b><span class="pill ${s.status === 'CREATE_FAILED' || s.status === 'TRADE_CLOSED' ? 'bad' : s.status === 'WAIT_BUYER_CONFIRM_GOODS' ? 'ok' : 'warn'}">${esc(s.status_label)}</span></div>
       ${s.direct ? '' : `<div class="muted"><code>${esc(s.outer_purchase_id)}</code> · ${esc((s.purchase_ids || []).join(', ') || '—')}${s.pay_deadline && /WAIT_BUYER_P/.test(s.status) ? ` · pay by ${date(s.pay_deadline)}` : ''}</div>`}

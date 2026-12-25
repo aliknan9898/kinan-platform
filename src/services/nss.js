@@ -149,6 +149,7 @@ async function createOrder(orderId, { force = false } = {}) {
   const o = db.orders.get(orderId);
   if (!o) throw httpError(404, 'Order not found');
   if (o.nss?.order_number) return o;
+  if (o.sfc) throw httpError(409, 'This order is reserved for the SFC warehouse. Release it on the SFC page first');
   if (!enabled()) throw httpError(503, 'NextSmartShip is not connected');
   if (!force && isTest(o)) throw httpError(409, 'This order was paid with a test payment — create it at NextSmartShip by hand if you really want to ship it');
   const lines = warehouseLines(o);
@@ -291,7 +292,7 @@ async function stockReady(o) {
 async function onPaid(orderId) {
   if (!enabled() || !prefs().auto_create) return null;
   const o = db.orders.get(orderId);
-  if (!o || isTest(o) || !warehouseLines(o).length) return null;
+  if (!o || o.sfc || isTest(o) || !warehouseLines(o).length) return null;
   try { return await createOrder(orderId); } catch (e) { console.error('[nss] create order', o.id, e.message); return null; }
 }
 
@@ -363,4 +364,4 @@ function warehouseAddress() {
   return { name: `智选云仓+${code}`, mobile: '18128567051', zip: '523820', state: '广东省', city: '东莞市', district: '大岭山镇', detail: '连平村连环路35号2号楼501室（智选云仓公司件）', country: '中国' };
 }
 
-module.exports = { warehouses, shortAddress, setShortAddress, CN_WAREHOUSE, receivings, receivingDone, warehouseAddress, prefs, savePrefs, status, ensureProduct, createOrder, options, ship, sync, cancel, onPaid, tick, verify, onWebhook, registerWebhook, skuOf, recipientOf, CUSTOMS };
+module.exports = { warehouses, shortAddress, setShortAddress, CN_WAREHOUSE, receivings, receivingDone, warehouseAddress, prefs, savePrefs, status, ensureProduct, createOrder, options, ship, sync, cancel, onPaid, tick, verify, onWebhook, registerWebhook, skuOf, recipientOf, attributeOf, CUSTOMS };

@@ -62,7 +62,8 @@ const sfc = {
     // VERIFY: SFC authenticates with appKey + token + user (customer) code; the docs say URL-encode them over HTTP.
     const headers = { appKey: encodeURIComponent(env('SFC_APP_KEY')), token: encodeURIComponent(env('SFC_API_TOKEN')), userId: encodeURIComponent(env('SFC_CUSTOMER_CODE')) };
     const j = await postJson('SFC', `${env('SFC_API_BASE_URL').replace(/\/$/, '')}${path}`, { headers, body: JSON.stringify(payload) });
-    if (businessFailure(j)) throw new CarrierError(`SFC: ${String(j.message || j.msg || j.Error?.message || 'request refused').slice(0, 200)}`, { carrier: 'SFC', code: 'CARRIER_REJECTED', status: 422 });
+    // SFC also reports its own errors with HTTP 200 and { code: 500, msg }: a refusal, not an accepted request.
+    if (businessFailure(j) || /^[45]\d\d$/.test(String(j?.code ?? ''))) throw new CarrierError(`SFC: ${String(j.message || j.msg || j.Error?.message || 'request refused').slice(0, 200)}`, { carrier: 'SFC', code: 'CARRIER_REJECTED', status: 422 });
     return j;
   },
   async submitAsn(asn) {

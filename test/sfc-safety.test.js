@@ -15,7 +15,7 @@ const check = require('../scripts/sfc-check');
 
 const seller = require('../src/services/buyforme').systemSeller();
 const address = { name: 'Test Buyer', phone: '+442071234567', line1: 'Test Road', city: 'London', country_code: 'GB', postal_code: 'SW1A 1AA' };
-const SFC = { SFC_APP_KEY: 'key+secret', SFC_API_TOKEN: 'token&secret', SFC_CUSTOMER_CODE: 'CUST9', SFC_RATE_SERVICE: 'TEST' };
+const SFC = { SFC_APP_KEY: 'key+secret', SFC_API_TOKEN: 'token&secret', SFC_CUSTOMER_CODE: 'CUST9', SFC_RATE_SERVICE: 'TEST', SFC_HANDLING_CNY: '0,0,0' };
 const product = (price, cost_cny, extra = {}) => db.listings.insert({ seller_id: seller.id, source: 'manual', fulfillment: 'warehouse', status: 'active', title: 'Mug',
   currency: 'usd', last_synced_at: Date.now(), images: [], skus: [{ mp_sku_id: 'a', props: '', price, stock: 9, cost_cny }], ...extra });
 const line = (l, qty = 1) => ({ listing_id: l.id, mp_sku_id: 'a', qty });
