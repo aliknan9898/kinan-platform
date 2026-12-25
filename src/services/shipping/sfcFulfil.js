@@ -133,7 +133,7 @@ function addJob(job) {
   return id;
 }
 function jobAlert(j, title, message) {
-  try { require('./adminNotifications').notify({ type: 'task', priority: 'warning', title, message, action_url: '/admin#section/sfc-warehouse', key: `sfc_job:${j.id}` }); } catch (e) { console.error('[sfc] alert', e.message); }
+  try { require('../admin/adminNotifications').notify({ type: 'task', priority: 'warning', title, message, action_url: '/admin#section/sfc-warehouse', key: `sfc_job:${j.id}` }); } catch (e) { console.error('[sfc] alert', e.message); }
 }
 /** Chosen options of one registered product: [{ option, qty }] → [{ sku, qty, props }]. */
 function itemsOf(listingId, rows) {
