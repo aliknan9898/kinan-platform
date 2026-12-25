@@ -29,7 +29,22 @@ function malta() {
   return null;
 }
 
+/** Same parcel destination, whatever the source and however it is spaced. */
+const place = (c) => ['country', 'recipient', 'line1', 'line2', 'city', 'region', 'postal_code', 'phone'].map((k) => String(c[k] || '').replace(/\s+/g, '').toLowerCase()).join('|');
+
+/**
+ * Every warehouse once. When the server settings hold the NSS address too, the two become the NSS entry; `aliases` keeps
+ * the merged key working, so a warehouse already opened or chosen under it stays open and stays valid.
+ */
 async function candidates() {
+  const all = await sources(); const nss = all.find((c) => c.key === 'nss'); const own = all.find((c) => c.key === 'config');
+  if (!nss || !own || place(nss) !== place(own)) return all;
+  return all.filter((c) => c !== own).map((c) => (c === nss ? { ...c, aliases: [own.key] } : c));
+}
+const keysOf = (c) => [c.key, ...(c.aliases || [])];
+const isOpen = (c, on) => keysOf(c).some((k) => on[k] === true);
+
+async function sources() {
   const out = [];
   const w = config.warehouse;
   if (w.name && w.detail_address && w.city) out.push({ key: 'config', source: 'Server settings', name: 'KINAN China', country: 'CN', recipient: w.name, line1: w.detail_address, line2: w.district || '', city: w.city, region: w.state || '', postal_code: w.zip || '', phone: w.mobile || '' });
@@ -48,12 +63,13 @@ async function candidates() {
   return out;
 }
 
-async function adminList() { const on = settings().enabled; return { warehouses: (await candidates()).map((c) => ({ ...c, enabled: on[c.key] === true })) }; }
+async function adminList() { const on = settings().enabled; return { warehouses: (await candidates()).map((c) => ({ ...c, enabled: isOpen(c, on) })) }; }
 
 function store(next) { if (db.settings.get(ID)) db.settings.update(ID, next); else db.settings.insert({ id: ID, ...next }); }
 async function setEnabled(key, enabled) {
-  if (!(await candidates()).some((c) => c.key === key)) throw httpError(404, 'Warehouse not found');
-  const s = settings(); store({ enabled: { ...s.enabled, [key]: enabled === true } });
+  const w = (await candidates()).find((c) => keysOf(c).includes(key));
+  if (!w) throw httpError(404, 'Warehouse not found');
+  const s = settings(); store({ enabled: { ...s.enabled, ...Object.fromEntries(keysOf(w).map((k) => [k, enabled === true])) } });
   return adminList();
 }
 async function add(b = {}) {
@@ -75,7 +91,7 @@ async function remove(key) {
 async function addressesFor(kinanId) {
   const on = settings().enabled;
   if (!Object.values(on).includes(true)) return [];
-  return (await candidates()).filter((c) => on[c.key] === true).map((c) => ({
+  return (await candidates()).filter((c) => isOpen(c, on)).map((c) => ({
     name: c.name, country: c.country, recipient: `${c.recipient} (${kinanId})`, line1: `${c.line1} · ID ${kinanId}`, line2: c.line2 || '', city: c.city, region: c.region || '', postal_code: c.postal_code || '', phone: c.phone || ''
   }));
 }
@@ -84,13 +100,13 @@ const STAFF_NAME = { config: 'Main warehouse', nss: 'NSS warehouse' };
 async function staffList() {
   const on = settings().enabled;
   return (await candidates()).filter((c) => c.line1 && c.city).map((c) => ({
-    key: c.key, name: STAFF_NAME[c.key] || c.name, country: c.country, recipient: c.recipient, line1: c.line1, line2: c.line2 || '', city: c.city, region: c.region || '', postal_code: c.postal_code || '', phone: c.phone || '', open: on[c.key] === true
+    key: c.key, name: STAFF_NAME[c.key] || c.name, country: c.country, recipient: c.recipient, line1: c.line1, line2: c.line2 || '', city: c.city, region: c.region || '', postal_code: c.postal_code || '', phone: c.phone || '', open: isOpen(c, on), ...(c.aliases ? { aliases: c.aliases } : {})
   }));
 }
 /** The warehouse a scan names, as { key, name }; null when none was chosen. */
 async function pick(key) {
   if (!String(key || '').trim()) return null;
-  const w = (await staffList()).find((x) => x.key === String(key));
+  const w = (await staffList()).find((x) => keysOf(x).includes(String(key)));
   if (!w) throw httpError(400, 'Choose a warehouse from the list');
   return { key: w.key, name: w.name };
 }
