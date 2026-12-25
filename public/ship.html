@@ -35,6 +35,8 @@
   <div class="layout" id="layout">
     <form id="form" class="panel" novalidate>
       <fieldset><legend>From</legend>
+        <label class="field" id="storedField" hidden>A parcel in our storage<select id="stored"></select></label>
+        <p class="nextstep small" id="storedNote" hidden>Our warehouse weighed and measured this parcel and hands it to the carrier.</p>
         <label class="field" data-wh="from" hidden>Kinan warehouse<select></select></label>
         <label class="field">Country<select name="from.country"></select></label>
         <div class="two">
@@ -51,7 +53,7 @@
           <label class="field">Postcode (optional)<input name="to.postal_code" maxlength="16" autocomplete="off" dir="ltr"></label>
         </div>
       </fieldset>
-      <h2 class="formstep">Parcels</h2>
+      <h2 class="formstep" id="parcelsTitle">Parcels</h2>
       <div id="parcels"></div>
       <button type="button" class="btn ghost sm" id="add">Add another parcel</button>
       <fieldset><legend>What is inside</legend>
@@ -79,7 +81,8 @@
       <form id="booking" class="panel" novalidate hidden aria-labelledby="bookingTitle">
         <h2 id="bookingTitle" tabindex="-1">Book this offer</h2>
         <p class="muted small" id="bookingOffer"></p>
-        <fieldset><legend>Sender</legend>
+        <p class="nextstep small" id="senderNote" hidden>The sender is our warehouse. We email you the invoice and the tracking number.</p>
+        <fieldset id="senderForm"><legend>Sender</legend>
           <label class="field">Full name<input name="sender.name" maxlength="80" autocomplete="name"></label>
           <div class="two">
             <label class="field">Phone with country code<input name="sender.phone" maxlength="24" type="tel" autocomplete="tel" dir="ltr"></label>

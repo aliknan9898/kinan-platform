@@ -26,6 +26,13 @@
     'Default weight per item (kg)': 'الوزن الافتراضي للقطعة (كغ)', 'Ignore differences under': 'تجاهل الفروق الأقل من', 'Market:': 'السوق:', 'Used for costs:': 'المستخدم لحساب التكلفة:', 'Not updated yet': 'لم يُحدَّث بعد',
     'Charged at checkout for items that go through the China warehouse (AliExpress items ship direct and are not charged). Price = first 0.5 kg + each extra 0.5 kg. When the warehouse ships with the real weight, overpayments go back to the customer’s wallet and underpayments become an amount due on the order.': 'تُحتسب عند الدفع للمنتجات التي تمر بمستودع الصين (منتجات علي إكسبرس تُشحن مباشرة ولا تُحتسب). السعر = أول 0.5 كغ + كل 0.5 كغ إضافية. وعند الشحن بالوزن الفعلي يعود الفرق الزائد إلى محفظة العميل، ويصبح الفرق الناقص مبلغاً مستحقاً على الطلب.',
     'Updated automatically every day. Buying costs use the market rate minus 2% as a safety margin.': 'يُحدَّث تلقائياً كل يوم. تُحسب تكاليف الشراء بسعر السوق ناقص 2٪ كهامش أمان.',
+    'Country prices': 'أسعار حسب البلد', 'Add country': 'إضافة بلد', 'No delivery': 'لا توصيل',
+    'A country listed here uses its own price instead of its zone. Tick “No delivery” when no carrier takes parcels there from the China warehouse: those items cannot be ordered to that country.': 'البلد المضاف هنا يستخدم سعره الخاص بدل سعر منطقته. اختر «لا توصيل» إذا لم تكن هناك شركة شحن تنقل الطرود إليه من مستودع الصين: لا يمكن عندها طلب تلك المنتجات إلى ذلك البلد.',
+    // NextSmartShip
+    'NextSmartShip warehouses': 'مستودعات NextSmartShip', 'Address added': 'العنوان مضاف', 'Add address': 'إضافة العنوان', 'Saudi short address': 'العنوان الوطني المختصر', 'Save short address': 'حفظ العنوان المختصر',
+    'The warehouses activated on the NextSmartShip account. It gives the town but not the street address: ask NextSmartShip for it, then add it here.': 'المستودعات المفعّلة في حساب NextSmartShip. يعرض الحساب المدينة دون عنوان الشارع: اطلبه من NextSmartShip ثم أضفه هنا.',
+    'NextSmartShip did not answer. Open this page again in a few minutes.': 'لم يرد NextSmartShip. افتح هذه الصفحة مجدداً بعد دقائق.',
+    'Cancellation requested. The warehouse was already packing, so it may still ship. Nothing is refunded until it answers.': 'طُلب الإلغاء. بدأ المستودع التغليف وقد يشحن الطلب. لا يُعاد أي مبلغ قبل أن يرد.',
     // Item requests
     'Item requests': 'طلبات المنتجات', 'Mark listed': 'تعليم كمعروض', 'Send price': 'إرسال السعر', 'Cost ¥ per item': 'التكلفة ¥ للقطعة', 'Price per item': 'السعر للقطعة', 'Product ID (lst_…)': 'معرّف المنتج (lst_…)',
     'Product name for the customer': 'اسم المنتج كما يراه العميل', 'Reply to the customer': 'الرد على العميل', 'Weight kg': 'الوزن (كغ)',

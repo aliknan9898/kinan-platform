@@ -43,6 +43,7 @@ r('POST', '/api/admin/orders/:id/nss', PROC, async ({ req, params, user }) => {
   else if (b.action === 'options') return n.options(params.id);
   else if (b.action === 'ship') await n.ship(params.id, b, user.id);
   else if (b.action === 'sync') await n.sync(params.id);
+  else if (b.action === 'short_address') await n.setShortAddress(params.id, b.value);
   else throw httpError(400, 'Unknown action');
   return orders.decorate(db.orders.get(params.id));
 });

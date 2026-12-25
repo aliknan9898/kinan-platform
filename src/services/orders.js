@@ -62,6 +62,11 @@ function validateAddress(a) {
   const out = Object.fromEntries([...need, 'postal_code', 'line2', 'state'].map((k) => [k, String(a[k] || '').slice(0, 200)]));
   out.country_code = countryCode(a.country_code) || countryCode(a.country);
   if (out.country_code) out.country = countryName(out.country_code);
+  // Saudi national short address. Optional here: older apps do not ask for it, and staff can add it to the order
+  if (out.country_code === 'SA' && String(a.short_address || '').trim()) {
+    out.short_address = require('./nss').shortAddress(a.short_address);
+    if (!out.short_address) throw httpError(400, 'Check the short address: 4 letters and 4 digits, for example RRRD2929');
+  }
   return out;
 }
 
@@ -153,6 +158,9 @@ async function checkout(buyer, { items, shipping_address, packaging = 'standard'
       const st = E.lineStatus(l, sku.mp_sku_id, market);
       if (!st.ok) { undeliverable.push({ listing_id: it.listing_id, mp_sku_id: it.mp_sku_id, title: String(l.title).slice(0, 80), reason: st.reason }); continue; }
     }
+    if (l.fulfillment !== 'direct' && require('./shipping').blocked(address.country_code)) {
+      undeliverable.push({ listing_id: it.listing_id, mp_sku_id: it.mp_sku_id, title: String(l.title).slice(0, 80), reason: 'unavailable' }); continue;
+    }
     // AliExpress warehouse ("Ships From") chosen for this address: in the customer's region if possible, else the cheapest
     // (in an enforced market, only among the warehouse copies that can deliver there)
     sku = require('./shipsFrom').pick(l, sku, address.country_code, qty, market ? (s) => E.variantState(l, s, market).state === 'eligible' : null);
@@ -176,7 +184,7 @@ async function checkout(buyer, { items, shipping_address, packaging = 'standard'
     });
   }
   if (undeliverable.length) {
-    throw Object.assign(httpError(409, `${undeliverable.length === 1 ? `“${undeliverable[0].title}” cannot` : `${undeliverable.length} items cannot`} be delivered to ${address.country}. Remove ${undeliverable.length === 1 ? 'it' : 'them'} to continue.`), { code: 'NOT_DELIVERABLE', details: { country: market, lines: undeliverable } });
+    throw Object.assign(httpError(409, `${undeliverable.length === 1 ? `“${undeliverable[0].title}” cannot` : `${undeliverable.length} items cannot`} be delivered to ${address.country}. Remove ${undeliverable.length === 1 ? 'it' : 'them'} to continue.`), { code: 'NOT_DELIVERABLE', details: { country: address.country_code, lines: undeliverable } });
   }
   if (photo_inspection && !lines.some((line) => line.photo_inspection)) {
     throw httpError(409, 'Photo inspection is unavailable for these products');
@@ -847,7 +855,7 @@ function sellerView(o, sellerId) {
 }
 const SELLER_STAGE_EVENTS = new Set(['paid', 'procuring', 'procure_started', 'awaiting_parcels', 'ready_to_ship', 'at_warehouse', 'shipped', 'out_for_delivery', 'delivered']);
 
-module.exports = { applyWallet, removeWallet,
+module.exports = { validateAddress, applyWallet, removeWallet,
   PACKAGING, STORAGE_DAYS,
   cardPayment, stripePaid, confirmCard,
   checkout, markPaid, payWithWallet, markManualBought, updateDirect, procure, syncSub, paySub, recompute, cancelOrder, syncOpen, findSub,

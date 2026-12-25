@@ -35,13 +35,16 @@ const PREVIEW_ROLES = new Set(['admin', 'procurement', 'finance', 'support', 'wa
 const openToAll = () => process.env.KINAN_SHIP_MODE === 'demo';
 // The owner (signed in with Google, any role) may always open it; staff only while the preview is on
 const enabledFor = (user) => openToAll() || Boolean(user?.owner) || (settings.get().preview && PREVIEW_ROLES.has(user?.role));
-const LIVE = () => [require('./easypostProvider'), require('./dhlProvider'), require('./aramexProvider'), require('./eurosenderProvider'), require('./easyshipProvider'), require('./maltapostProvider')];
+const LIVE = () => [require('./easypostProvider'), require('./dhlProvider'), require('./aramexProvider'), require('./eurosenderProvider'), require('./easyshipProvider'), require('./maltapostProvider'), require('./nssProvider')];
 /** Live carriers whose accounts are configured; the demo carriers only when there is none (or in demo mode). */
 function providers() {
   if (openToAll()) return [require('./demoProvider')];
   const live = LIVE().filter((p) => p.configured());
-  return live.length ? live : [require('./demoProvider')];
+  // A provider for price checks only cannot take a booking, so it does not count as a connected carrier
+  return live.some((p) => !p.priceCheckOnly) ? live : [require('./demoProvider')];
 }
+/** The carriers a customer can book. */
+const bookable = () => providers().filter((p) => !p.priceCheckOnly);
 const services = () => providers().flatMap((p) => p.services().map((s) => ({ ...s, id: `${p.id}:${s.code}`, demo: Boolean(p.demo) })));
 
 function shipCountries() {
@@ -179,11 +182,12 @@ async function compareInternal(body, { list = providers(), timeoutMs = TIMEOUT_M
 }
 
 /** What customers get: the same offers without Kinan's cost and profit. */
-async function compare(body, opts) {
-  const out = await compareInternal(body, opts);
+/** `stored_parcel_id`: the parcel from our storage this quote is for (set by the server, services/storedShip.js). */
+async function compare(body, { stored_parcel_id = null, ...opts } = {}) {
+  const out = await compareInternal(body, { list: bookable(), ...opts });
   const { excluded, prepaid_scheme, ...pub } = out;
   // Kept 30 minutes: a booking pays exactly these prices (src/ship/bookings.js).
-  const lock = out.options.length ? require('./bookings').saveQuote(parseShipment(body), out) : {};
+  const lock = out.options.length ? require('./bookings').saveQuote(parseShipment(body), out, { stored_parcel_id }) : {};
   return { ...pub, ...lock, options: out.options.map(({ cost_minor, profit_minor, ddp_fee_minor, ...o }) => o) };
 }
 
@@ -192,14 +196,14 @@ function adminView() {
   const s = settings.get(); const off = new Set(s.disabled);
   return {
     preview: s.preview, open_to_all: openToAll(), margin_pct: s.margin_pct, min_profit_minor: s.min_profit_minor, ddp_fee_minor: s.ddp_fee_minor, currency: CURRENCY,
-    live_providers: providers().filter((p) => !p.demo).length,
+    live_providers: bookable().filter((p) => !p.demo).length,
     carriers: LIVE().map((p) => ({ id: p.id, name: p.name, connected: p.configured(), missing: p.missing() })),
     ddp: { eu_ioss: Boolean(ddp.prepaidScheme('MT', 1)), uk_vat: Boolean(String(process.env.UK_VAT_NUMBER || '').trim()) }, services: [...services(), ...s.disabled.filter((id) => !services().some((x) => x.id === id)).map((id) => ({ id, carrier: id.split(':')[0], service: id.split(':')[1] }))].map((x) => ({ ...x, on: !off.has(x.id) })),
     countries: shipCountries(), destinations: destinations(), updated_at: s.updated_at || null, updated_by: s.updated_by || null
   };
 }
 // Live offers (EasyPost, DHL, Eurosender, Easyship, MaltaPost) are not known in advance: an offer seen in a price check can be switched off by its id.
-const LIVE_ID = /^(easypost|dhl|eurosender|easyship|maltapost):[A-Za-z0-9_-]{1,60}$/;
+const LIVE_ID = /^(easypost|dhl|eurosender|easyship|maltapost|nss):[A-Za-z0-9_-]{1,60}$/;
 function saveSettings(patch, by) {
   const dynamic = (Array.isArray(patch?.disabled) ? patch.disabled : []).filter((x) => typeof x === 'string' && LIVE_ID.test(x));
   settings.set(patch, by, [...services().map((x) => x.id), ...dynamic, ...settings.get().disabled]);

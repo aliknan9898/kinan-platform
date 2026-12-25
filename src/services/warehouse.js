@@ -28,15 +28,20 @@ function receive({ tracking, location, weight_g, qc = 'pass', notes, update = fa
   let p = db.parcels.find((x) => normTracking(x.tracking) === tr);
   const owner = p?.order_id && db.orders.get(p.order_id)?.buyer_id;
   if (customer && owner && owner !== customer.user_id) throw httpError(409, 'This parcel belongs to another customer’s order — check the Kinan ID');
+  const held = storedShip.bookingOf(p);
+  // Filed or announced under someone else: only a deliberate correction (update) moves it, never once it is booked
+  if (customer && p && !p.order_id && p.customer_id && p.customer_id !== customer.user_id && (update !== true || held)) throw httpError(409, 'This parcel belongs to another customer — check the Kinan ID');
   // Scanned twice: say so and keep the first record unless the person explicitly updates it
   update = update === true;
   if (p && ['received', 'qc_failed'].includes(p.status) && !update) {
     return { parcel: p, matched: Boolean(p.order_id), duplicate: true, readback: readback(p) };
   }
+  if (held && (qc === 'fail' || (grams !== null && grams !== p.weight_g))) storedShip.assertFree(p); // its price was paid for this weight
   const patch = {
     status: qc === 'fail' ? 'qc_failed' : 'received',
     location: String(location || '').slice(0, 40) || (update && p ? p.location : null),
     weight_g: grams ?? (update && p ? p.weight_g : null),
+    ...(p && grams !== null && grams !== p.weight_g ? { length_cm: null, width_cm: null, height_cm: null } : {}), // weighed again: measure again
     notes: String(notes || '').slice(0, 300) || null,
     ...(warehouse ? { warehouse_key: warehouse.key, warehouse_name: warehouse.name } : {}),
     received_at: Date.now(), received_by: staff.id, ...(customer ? { customer_id: customer.user_id, kinan_id: customer.kinan_id } : {})
@@ -69,14 +74,16 @@ function readback(p) {
 }
 
 // ---------------- Customer storage: keep parcels under a Kinan ID and combine them into one box ----------------
-const stored = (p) => p.customer_id && !p.order_id && p.status === 'received';
+const storedShip = require('./storedShip');
+const { stored } = storedShip;
 /** Customers with parcels in storage, one row per customer and warehouse. */
 function storage() {
   const rows = new Map();
   for (const p of db.parcels.all(stored)) {
     const id = `${p.customer_id}:${p.warehouse_key || ''}`;
     if (!rows.has(id)) rows.set(id, { id, recipient: db.users.get(p.customer_id)?.name || '', kinan_id: p.kinan_id, warehouse_name: p.warehouse_name || null, parcels: [] });
-    rows.get(id).parcels.push({ id: p.id, tracking: p.tracking, weight_g: p.weight_g || null, location: p.location || null, received_at: p.received_at, combined: p.combined_from?.length || 0 });
+    rows.get(id).parcels.push({ id: p.id, tracking: p.tracking, weight_g: p.weight_g || null, location: p.location || null, received_at: p.received_at, combined: p.combined_from?.length || 0,
+      size: p.length_cm ? `${p.length_cm} × ${p.width_cm} × ${p.height_cm} cm` : null, booking: storedShip.staffBooking(p) });
   }
   return [...rows.values()];
 }
@@ -86,6 +93,7 @@ function combine({ parcel_ids, weight_g, location }, staff) {
   const ps = ids.map((id) => db.parcels.get(id));
   if (ps.length < 2) throw httpError(400, 'Choose at least 2 parcels');
   if (!ps.every((p) => p && stored(p))) throw httpError(409, 'A parcel is no longer in storage. Refresh and choose again');
+  ps.forEach(storedShip.assertFree);
   const [a] = ps;
   if (!ps.every((p) => p.customer_id === a.customer_id && (p.warehouse_key || null) === (a.warehouse_key || null))) throw httpError(400, 'Only parcels of one customer in the same warehouse can share a box');
   const grams = Number(weight_g);
@@ -103,6 +111,7 @@ function sendStored(id, { carrier, tracking }, staff) {
   const p = db.parcels.get(id);
   if (!p) throw httpError(404, 'Not found');
   if (!stored(p)) throw httpError(409, 'This parcel is no longer in storage');
+  storedShip.assertFree(p);
   if (!String(carrier || '').trim() || !normTracking(tracking)) throw httpError(400, 'Carrier and tracking number are required');
   return db.parcels.update(p.id, { status: 'packed', unmatched: false, sent: { carrier: String(carrier).trim().slice(0, 60), tracking: normTracking(tracking).slice(0, 60), at: Date.now(), by: staff.id } });
 }
@@ -111,6 +120,7 @@ function assign(parcelId, orderId) {
   const p = db.parcels.get(parcelId);
   const o = db.orders.get(orderId);
   if (!p || !o) throw httpError(404, 'Not found');
+  storedShip.assertFree(p);
   const r = db.parcels.update(p.id, { order_id: o.id, unmatched: false });
   orders.recompute(o.id);
   return r;

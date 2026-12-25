@@ -142,6 +142,7 @@ function effective(rec, cc, at = now(), c = config()) {
 /** State of one raw variant for a country. */
 function variantState(l, sku, cc, at = now(), c = config()) {
   if (cc === 'LY') return { state: 'unavailable', reason: 'market_not_open' };
+  if (l.fulfillment !== 'direct' && require('./shipping').blocked(cc)) return { state: 'unavailable', reason: 'no_warehouse_route' };
   if (!supplierOf(l)) return derived(l, cc);
   const route = routeOf(l);
   const own = recordOf(l.id, cc, sku.mp_sku_id, route);
@@ -472,7 +473,7 @@ function retry({ listing_ids = [], country = null } = {}) {
 }
 
 module.exports = {
-  STATES, config, saveConfig, limitFor, modeOf, enforced, anyEnforced, version, routeOf, variantState, eligibleSkus, forMarket, marketView, reasonFor, lineStatus,
+  STATES, changed: bump, config, saveConfig, limitFor, modeOf, enforced, anyEnforced, version, routeOf, variantState, eligibleSkus, forMarket, marketView, reasonFor, lineStatus,
   classify, decide, verifyOne, pauseSupplier, tick, nextTasks, noteDemand, backfill, legacyFor, report, detail, retry, removeListing, writeRecord, recordOf,
   _setVerifier, _reset: () => { index = null; ver++; }, SupplierError
 };

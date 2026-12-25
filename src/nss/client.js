@@ -38,7 +38,10 @@ async function call(method, path, { query, body } = {}, retry = true) {
   const r = await fetch(url, { method, signal: AbortSignal.timeout(30000), headers: { Authorization: `Bearer ${await token()}`, ...(body ? { 'Content-Type': 'application/json' } : {}) }, body: body ? JSON.stringify(body) : undefined });
   if (r.status === 401 && retry) { tok = null; return call(method, path, { query, body }, false); }
   const text = await r.text(); let j = {}; try { j = text ? JSON.parse(text) : {}; } catch { j = { raw: text.slice(0, 300) }; }
-  if (!r.ok) throw new NssError(`NextSmartShip: ${j.error?.message || j.message || `HTTP ${r.status}`}`, r.status, j.error?.code, j.error?.fields);
+  if (!r.ok) {
+    const fields = (Array.isArray(j.error?.fields) ? j.error.fields : []).slice(0, 5).map((f) => f?.message || f?.field).filter(Boolean).join('; ');
+    throw new NssError(`NextSmartShip: ${j.error?.message || j.message || `HTTP ${r.status}`}${fields ? ` (${fields.slice(0, 300)})` : ''}`, r.status, j.error?.code, j.error?.fields);
+  }
   return j;
 }
 

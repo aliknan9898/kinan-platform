@@ -63,7 +63,21 @@ async function sources() {
   return out;
 }
 
-async function adminList() { const on = settings().enabled; return { warehouses: (await candidates()).map((c) => ({ ...c, enabled: isOpen(c, on) })) }; }
+async function adminList() {
+  const on = settings().enabled; const list = await candidates();
+  return { warehouses: list.map((c) => ({ ...c, enabled: isOpen(c, on) })), ...(await nssNetwork(list)) };
+}
+/**
+ * Every warehouse NSS activated on the account. NSS's API gives no street address, so these are a checklist for the admin
+ * page, never an address for a parcel: each one becomes usable when its address is added here under the same name.
+ */
+async function nssNetwork(list) {
+  const n = require('./nss');
+  try {
+    const named = new Set(list.map((c) => c.name.trim().toLowerCase()));
+    return { nss_warehouses: (await n.warehouses()).map((w) => ({ ...w, has_address: w.id === n.CN_WAREHOUSE || named.has(w.name.trim().toLowerCase()) })) };
+  } catch (e) { console.warn('[warehouses] NSS list:', e.message); return { nss_warehouses: [], nss_error: 'NextSmartShip did not answer. Open this page again in a few minutes.' }; }
+}
 
 function store(next) { if (db.settings.get(ID)) db.settings.update(ID, next); else db.settings.insert({ id: ID, ...next }); }
 async function setEnabled(key, enabled) {
@@ -103,6 +117,8 @@ async function staffList() {
     key: c.key, name: STAFF_NAME[c.key] || c.name, country: c.country, recipient: c.recipient, line1: c.line1, line2: c.line2 || '', city: c.city, region: c.region || '', postal_code: c.postal_code || '', phone: c.phone || '', open: isOpen(c, on), ...(c.aliases ? { aliases: c.aliases } : {})
   }));
 }
+/** NSS warehouses whose street address is still to be added: shown to staff so the list is complete, usable for nothing. */
+async function withoutAddress() { return (await nssNetwork(await candidates())).nss_warehouses.filter((w) => !w.has_address).map(({ name, country, city }) => ({ name, country, city })); }
 /** The warehouse a scan names, as { key, name }; null when none was chosen. */
 async function pick(key) {
   if (!String(key || '').trim()) return null;
@@ -120,4 +136,4 @@ async function forShip(user) {
 /** One address as lines of text. */
 const lines = (a) => [a.recipient, a.line1, a.line2, [a.city, a.region, a.postal_code].filter(Boolean).join(', '), a.country, a.phone].filter(Boolean);
 
-module.exports = { adminList, setEnabled, add, remove, addressesFor, staffList, pick, forShip, lines };
+module.exports = { adminList, withoutAddress, setEnabled, add, remove, addressesFor, staffList, pick, forShip, lines };

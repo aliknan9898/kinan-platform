@@ -130,7 +130,9 @@ function invoicePdf(b, lang) {
     for (const r of rows.filter(Boolean)) for (const ln of doc.wrap(r, 240, 9)) { text(ln, x, yy, { size: 9 }); yy += 12.5; }
     return yy;
   };
-  y = Math.max(party(S, T.sender, b.sender), party(S + 263, T.receiver, b.receiver)) + 14;
+  // From our storage the warehouse sends it: the invoice names the customer who paid, without the warehouse's street
+  const payer = b.stored_parcel_id ? { ...b.customer, line1: 'Kinan Warehouse', city: b.sender.city, country: b.sender.country } : b.sender;
+  y = Math.max(party(S, T.sender, payer), party(S + 263, T.receiver, b.receiver)) + 14;
 
   const section = (label) => {
     box(S, y, E - S, 22, { fill: SOFT, radius: 5 });

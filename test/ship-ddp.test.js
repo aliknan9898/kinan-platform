@@ -84,7 +84,7 @@ test('drop-off and non-DDP offers never reach the customer', async () => {
 });
 
 test('providers: live carriers replace the demo carriers once an account is configured', async () => {
-  assert.deepEqual(ship.adminView().carriers.map((c) => [c.id, c.connected]), [['easypost', false], ['dhl', false], ['aramex', false], ['eurosender', false], ['easyship', false], ['maltapost', false]]);
+  assert.deepEqual(ship.adminView().carriers.map((c) => [c.id, c.connected]), [['easypost', false], ['dhl', false], ['aramex', false], ['eurosender', false], ['easyship', false], ['maltapost', false], ['nss', false]]);
   assert.equal(ship.adminView().live_providers, 0);
   await withEnv({ ...EP, ...DHL }, async () => {
     const v = ship.adminView();

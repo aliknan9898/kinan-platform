@@ -94,7 +94,9 @@ function localPrice() { return ''; }
 /** The customer's full delivery address (kept on this phone, used at checkout). */
 const hasAddress = () => { const a = savedAddress(); return Boolean(a.country_code && a.city && a.line1 && a.name && a.phone); };
 /** Several delivery addresses; the chosen one is used for prices and checkout. Kept on the phone and in the account. */
-const ADDR_KEYS = ['name', 'phone', 'country_code', 'city', 'line1', 'line2', 'postal_code', 'state', 'label'];
+const ADDR_KEYS = ['name', 'phone', 'country_code', 'city', 'line1', 'line2', 'postal_code', 'state', 'short_address', 'label'];
+/** Saudi national short address: 4 letters and 4 digits. */
+const isShortAddress = (v) => /^[A-Za-z]{4}\d{4}$/.test(String(v || '').replace(/[\s-]/g, ''));
 const Book = {
   list() {
     try { const l = JSON.parse(localStorage.getItem('kinan_addrs') || '[]'); if (Array.isArray(l) && l.length) return l; } catch {}
@@ -143,20 +145,23 @@ function addressDialog(after, { first = false, edit = null } = {}) {
     <div class="grid-2"><label class="field">City<input name="city" required autocomplete="address-level2" value="${esc(a.city || '')}"></label>
       <label class="field">Postal code<input name="postal_code" autocomplete="postal-code" value="${esc(a.postal_code || '')}"></label></div>
     <label class="field">State / province (optional)<input name="state" autocomplete="address-level1" value="${esc(a.state || '')}"></label>
+    <label class="field" data-sa hidden>Short address (Saudi Arabia)<input name="short_address" maxlength="12" autocomplete="off" autocapitalize="characters" placeholder="RRRD2929" dir="ltr" value="${esc(a.short_address || '')}"></label>
     <label class="field">Name for this address (optional)<input name="label" maxlength="40" placeholder="Home, Work…" value="${esc(a.label || '')}"></label>
     <div class="error" id="aerr"></div>
     <div class="row"><button class="btn" type="submit" style="flex:1">${edit || !first ? 'Save address' : 'Show price with shipping'}</button><button class="btn ghost" type="button" data-close>${first ? 'Later' : 'Cancel'}</button></div></form>`;
   document.body.append(d);
   const f = d.querySelector('form');
-  const note = () => { const c = currencyFor(f.country_code.value); d.querySelector('#curnote').textContent = f.country_code.value ? `Prices and payment in ${({ USD: 'US dollars (USD)', EUR: 'euros (EUR)', GBP: 'pounds sterling (GBP)' })[c] || c}.` : ''; };
+  const note = () => { const c = currencyFor(f.country_code.value); d.querySelector('#curnote').textContent = f.country_code.value ? `Prices and payment in ${({ USD: 'US dollars (USD)', EUR: 'euros (EUR)', GBP: 'pounds sterling (GBP)' })[c] || c}.` : ''; f.querySelector('[data-sa]').hidden = f.country_code.value !== 'SA'; };
   f.country_code.onchange = note; note();
   d.querySelector('[data-close]').onclick = () => { d.close(); d.remove(); };
   f.onsubmit = (e) => {
     e.preventDefault();
-    const v = Object.fromEntries(['country_code', 'name', 'phone', 'line1', 'line2', 'city', 'postal_code', 'state', 'label'].map((k) => [k, f[k].value.trim()]));
+    const v = Object.fromEntries(['country_code', 'name', 'phone', 'line1', 'line2', 'city', 'postal_code', 'state', 'short_address', 'label'].map((k) => [k, f[k].value.trim()]));
+    if (v.country_code !== 'SA') v.short_address = '';
     const miss = [['country_code', 'country'], ['name', 'full name'], ['phone', 'phone'], ['line1', 'address'], ['city', 'city']].filter(([k]) => !v[k]).map(([, t]) => t);
     if (miss.length) { d.querySelector('#aerr').textContent = `Please fill in: ${miss.join(', ')}`; return; }
     if (!/^\+?[0-9 ()-]{6,30}$/.test(v.phone)) { d.querySelector('#aerr').textContent = 'Check the phone number'; return; }
+    if (v.short_address && !isShortAddress(v.short_address)) { d.querySelector('#aerr').textContent = 'Check the short address: 4 letters and 4 digits, for example RRRD2929'; return; }
     Book.upsert(edit ? { ...v, id: edit.id } : v);
     d.close(); d.remove(); renderLocaleChip(); if (after) after();
   };
