@@ -4,7 +4,24 @@
 'use strict';
 (function () {
   if (!window.KinanLang) return;
-  KinanLang.add({ 'The price does not include import duty and tax: the receiver may have to pay them, and a customs fee, on delivery.': 'السعر لا يشمل الرسوم الجمركية والضرائب: قد يدفعها المستلم مع رسوم تخليص عند الاستلام.', 'Not included': 'غير مشمولة', 'Duties not included': 'الرسوم غير مشمولة',
+  KinanLang.add({
+    "A parcel in our storage": "طرد في مستودعاتنا",
+    "No, a parcel I have": "لا، طرد لديّ",
+    "already booked": "محجوز بالفعل",
+    "the warehouse has to measure it first": "يجب أن يقيسه المستودع أولًا",
+    "write to support": "راسل الدعم",
+    "Our warehouse weighed and measured this parcel and hands it to the carrier.": "وزن مستودعنا هذا الطرد وقاسه، وسيسلّمه لشركة الشحن.",
+    "The sender is our warehouse. We email you the invoice and the tracking number.": "المرسل هو مستودعنا. نرسل إليك الفاتورة ورقم التتبع بالبريد.",
+    "Our warehouse hands the parcel to the carrier": "يسلّم مستودعنا الطرد لشركة الشحن",
+    "Each offer says whether import duty and tax are included.": "يوضّح كل عرض هل الرسوم الجمركية والضرائب مشمولة.",
+    "Booked — our warehouse hands the parcel to the carrier": "تم الحجز — يسلّم مستودعنا الطرد لشركة الشحن",
+    "This parcel is not in your storage": "هذا الطرد ليس في مخزنك",
+    "This parcel is no longer in storage": "لم يعد هذا الطرد في المخزن",
+    "The warehouse has not measured this parcel yet": "لم يقس المستودع هذا الطرد بعد",
+    "The warehouse measured the parcel again. Compare prices again.": "أعاد المستودع قياس الطرد. قارن الأسعار من جديد.",
+    "The address of this warehouse is not complete yet. Write to support": "عنوان هذا المستودع غير مكتمل بعد. راسل الدعم",
+    "The warehouse of this parcel is not recorded. Write to support": "مستودع هذا الطرد غير مسجّل. راسل الدعم",
+    'The price does not include import duty and tax: the receiver may have to pay them, and a customs fee, on delivery.': 'السعر لا يشمل الرسوم الجمركية والضرائب: قد يدفعها المستلم مع رسوم تخليص عند الاستلام.', 'Not included': 'غير مشمولة', 'Duties not included': 'الرسوم غير مشمولة',
     'Each offer says whether import duty and tax are included, and whether the parcel is collected or you hand it in.': 'يوضّح كل عرض هل الرسوم والضرائب مشمولة، وهل نستلم الطرد منك أم تسلّمه بنفسك.', 'Needed for customs. Each offer says who pays the import duty and tax.': 'مطلوبة للجمارك. يوضّح كل عرض من يدفع الرسوم الجمركية والضرائب.',
     'No carrier offers this shipment right now. Try smaller or lighter parcels.': 'لا توجد شركة شحن لهذه الشحنة حاليًا. جرّب طرودًا أصغر أو أخف.', 'We ship to this country only from Malta': 'نشحن إلى هذا البلد من مالطا فقط',
     'For customs': 'للجمارك', 'Kind of sending': 'نوع الإرسالية', 'Made in': 'بلد الصنع', 'HS code (optional)': 'رمز HS (اختياري)', 'Choose': 'اختر', 'Sales of Goods': 'بيع بضائع', 'Gift': 'هدية', 'Commercial Sample': 'عينة تجارية', 'Documents': 'مستندات', 'Returned Goods': 'بضائع مرتجعة', 'Other': 'أخرى',

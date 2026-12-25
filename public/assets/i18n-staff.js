@@ -6,6 +6,22 @@
 (function () {
   if (!window.KinanLang) return;
   KinanLang.add({
+    "Booked with Kinan Ship": "محجوز عبر Kinan Ship",
+    "To measure": "بحاجة إلى قياس",
+    "Measure": "قياس",
+    "Save size": "حفظ القياسات",
+    "Handed to the carrier": "سُلّم لشركة الشحن",
+    "Has the carrier taken this parcel, with the label on it?": "هل استلمت شركة الشحن هذا الطرد والبوليصة عليه؟",
+    "Put the label on the parcel and give it to the carrier": "ضع البوليصة على الطرد وسلّمه لشركة الشحن",
+    "Waiting for the customer to pay": "بانتظار دفع العميل",
+    "Paid. Get it ready; the office books the carrier": "مدفوع. جهّزه؛ الإدارة تحجز شركة الشحن",
+    "Wait: the office is checking this booking": "انتظر: الإدارة تراجع هذا الحجز",
+    "Street address not added yet: do not send parcels here": "لم يُضف عنوان الشارع بعد: لا ترسل طرودًا إلى هنا",
+    "Each side must be above 0 and up to 270 cm": "كل ضلع أكبر من 0 وحتى 270 سم",
+    "The carrier is not booked yet": "لم تُحجز شركة الشحن بعد",
+    "This parcel has no Kinan Ship booking": "لا يوجد حجز Kinan Ship لهذا الطرد",
+    "This parcel belongs to another customer — check the Kinan ID": "هذا الطرد لعميل آخر — تحقق من رقم Kinan ID",
+   
     '© 2026 KINAN COMMERCE LTD. All rights reserved. Company no. 17613327.': '© 2026 KINAN COMMERCE LTD. جميع الحقوق محفوظة. رقم الشركة 17613327.',
     'Courier details': 'بيانات شركة الشحن', 'Courier cost (what you paid)': 'تكلفة الشحن (ما دفعته)', 'Link to order': 'ربط بالطلب',
     // Admin → Customers

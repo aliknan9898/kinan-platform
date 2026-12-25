@@ -182,11 +182,12 @@ async function compareInternal(body, { list = providers(), timeoutMs = TIMEOUT_M
 }
 
 /** What customers get: the same offers without Kinan's cost and profit. */
-async function compare(body, opts) {
+/** `stored_parcel_id`: the parcel from our storage this quote is for (set by the server, services/storedShip.js). */
+async function compare(body, { stored_parcel_id = null, ...opts } = {}) {
   const out = await compareInternal(body, { list: bookable(), ...opts });
   const { excluded, prepaid_scheme, ...pub } = out;
   // Kept 30 minutes: a booking pays exactly these prices (src/ship/bookings.js).
-  const lock = out.options.length ? require('./bookings').saveQuote(parseShipment(body), out) : {};
+  const lock = out.options.length ? require('./bookings').saveQuote(parseShipment(body), out, { stored_parcel_id }) : {};
   return { ...pub, ...lock, options: out.options.map(({ cost_minor, profit_minor, ddp_fee_minor, ...o }) => o) };
 }
 

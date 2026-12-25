@@ -117,6 +117,8 @@ async function staffList() {
     key: c.key, name: STAFF_NAME[c.key] || c.name, country: c.country, recipient: c.recipient, line1: c.line1, line2: c.line2 || '', city: c.city, region: c.region || '', postal_code: c.postal_code || '', phone: c.phone || '', open: isOpen(c, on), ...(c.aliases ? { aliases: c.aliases } : {})
   }));
 }
+/** NSS warehouses whose street address is still to be added: shown to staff so the list is complete, usable for nothing. */
+async function withoutAddress() { return (await nssNetwork(await candidates())).nss_warehouses.filter((w) => !w.has_address).map(({ name, country, city }) => ({ name, country, city })); }
 /** The warehouse a scan names, as { key, name }; null when none was chosen. */
 async function pick(key) {
   if (!String(key || '').trim()) return null;
@@ -134,4 +136,4 @@ async function forShip(user) {
 /** One address as lines of text. */
 const lines = (a) => [a.recipient, a.line1, a.line2, [a.city, a.region, a.postal_code].filter(Boolean).join(', '), a.country, a.phone].filter(Boolean);
 
-module.exports = { adminList, setEnabled, add, remove, addressesFor, staffList, pick, forShip, lines };
+module.exports = { adminList, withoutAddress, setEnabled, add, remove, addressesFor, staffList, pick, forShip, lines };

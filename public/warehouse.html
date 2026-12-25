@@ -309,9 +309,10 @@ async function loadMalta(prefill) {
 /** Kinan's warehouses (added in Admin → Customer warehouses). The chosen one is remembered on this device. */
 const WH_KEY = 'kinan_wh';
 async function loadAddresses() {
-  let list; try { list = (await api('/api/warehouse/addresses')).warehouses; } catch { return; }
-  const box = $('#addresses'); if (!box || !list.length) return;
-  $('#address-list').innerHTML = list.map((w) => `<div data-no-tr><b dir="auto">${esc(w.name)}</b><div class="muted" dir="ltr" style="overflow-wrap:anywhere">${esc([w.recipient, w.line1, w.line2, w.city, w.region, w.postal_code, w.country, w.phone].filter(Boolean).join(', '))}</div></div>`).join('');
+  let list; let pending; try { ({ warehouses: list, pending = [] } = await api('/api/warehouse/addresses')); } catch { return; }
+  const box = $('#addresses'); if (!box || !(list.length + pending.length)) return;
+  $('#address-list').innerHTML = list.map((w) => `<div data-no-tr><b dir="auto">${esc(w.name)}</b><div class="muted" dir="ltr" style="overflow-wrap:anywhere">${esc([w.recipient, w.line1, w.line2, w.city, w.region, w.postal_code, w.country, w.phone].filter(Boolean).join(', '))}</div></div>`).join('')
+    + pending.map((w) => `<div data-no-tr><b dir="auto">${esc(w.name)}</b><div class="muted"><bdi>${esc([w.city, w.country].filter(Boolean).join(', '))}</bdi> · ${esc(KT('Street address not added yet: do not send parcels here'))}</div></div>`).join('');
   box.hidden = false;
   const s = $('#scan').warehouse;
   s.innerHTML = `<option value="">${esc(KT('Not set'))}</option>${list.map((w) => `<option value="${esc(w.key)}" data-no-tr>${esc(w.name)}</option>`).join('')}`;
@@ -381,7 +382,7 @@ const queues = [
 const queueNames = { expected: 'Expected', stock: 'In stock', storage: 'Customer storage', orders: 'Orders', shipments: 'Shipments' };
 const queueFilters = {
   expected: [],
-  storage: [],
+  storage: [['kinan_ship', 'Booked with Kinan Ship'], ['to_measure', 'To measure']],
   stock: [['received', 'Received'], ['qc_failed', 'QC failed'], ['unmatched', 'Unmatched']],
   orders: [['ready_to_ship', 'Ready to ship'], ['awaiting_parcels', 'Awaiting parcels'], ['attention', 'Needs attention'], ['hold', 'Stored — wait for customer']],
   shipments: [['in_transit', 'In transit'], ['delivered', 'Delivered']]
@@ -429,8 +430,8 @@ function filterRows(rows, status, query) {
   const terms = query.toLowerCase().trim().split(/\s+/).filter(Boolean);
   return rows.filter((row) => {
     if (status === 'ready_to_ship' && row.can_ship === false) return false;
-    if (status === 'unmatched' ? !row.unmatched : status === 'hold' ? !row.hold : status && row.status !== status) return false;
-    const searchFields = [row.id, row.order_id, row.tracking, row.carrier, row.item, row.shop, row.location, row.warehouse_name, row.kinan_id, ...(row.parcels || []).map((p) => p.tracking), row.recipient,
+    if (status === 'kinan_ship' ? !row.parcels?.some((p) => p.booking) : status === 'to_measure' ? !row.parcels?.some((p) => !p.booking && !p.size) : status === 'unmatched' ? !row.unmatched : status === 'hold' ? !row.hold : status && row.status !== status) return false;
+    const searchFields = [row.id, row.order_id, row.tracking, row.carrier, row.item, row.shop, row.location, row.warehouse_name, row.kinan_id, ...(row.parcels || []).flatMap((p) => [p.tracking, p.booking?.ref, p.booking?.tracking]), row.recipient,
       typeof row.destination === 'string' ? row.destination : row.destination?.city, row.destination?.country];
     const text = searchFields.join(' ').toLowerCase();
     return terms.every((term) => text.includes(term));
@@ -634,11 +635,17 @@ function packSteps(o) {
   const cur = steps.findIndex(([done]) => !done);
   return `<ol class="psteps" aria-label="${esc(KT('Steps'))}">${steps.map(([done, t], i) => `<li class="${done ? 'done' : i === cur ? 'cur' : ''}">${esc(t)}</li>`).join('')}</ol>`;
 }
+/** A stored parcel its customer booked with Kinan Ship: what to do next. No prices here. */
+function shipLine(p) {
+  const b = p.booking; const ready = ['booked', 'delivered'].includes(b.status) && b.tracking;
+  const next = ready ? 'Put the label on the parcel and give it to the carrier' : b.status === 'pending_payment' ? 'Waiting for the customer to pay' : b.status === 'paid' ? 'Paid. Get it ready; the office books the carrier' : 'Wait: the office is checking this booking';
+  return `<div style="flex-basis:100%"><span class="pill">Kinan Ship</span> <code>${esc(b.ref)}</code> <span class="muted" dir="auto" data-no-tr>${esc([b.carrier, b.to, b.tracking].filter(Boolean).join(' · '))}</span><div>${esc(KT(next))}</div>${ready ? `<span class="row" style="gap:8px;margin-top:6px">${b.label ? `<a class="btn ghost" href="/api/warehouse/storage/${esc(p.id)}/label" target="_blank" rel="noopener">Label</a>` : ''}<button type="button" class="btn" data-hand="${esc(p.id)}">Handed to the carrier</button></span>` : ''}</div>`;
+}
 const LISTS = {
   /** Parcels kept for customers: combine several into one box, or record that one was sent. */
   storage(el, rows) {
     el.innerHTML = rows.map((c) => `<form class="card" data-box style="display:grid;gap:10px;margin:0 0 12px"><div><b dir="auto" data-no-tr>${esc(c.recipient)}</b> <code>${esc(c.kinan_id || '')}</code>${c.warehouse_name ? ` · <span dir="auto" data-no-tr>${esc(c.warehouse_name)}</span>` : ''}</div>
-      ${c.parcels.map((p) => `<div class="row" style="justify-content:space-between;gap:8px"><label class="row" style="gap:8px"><input type="checkbox" name="p" value="${esc(p.id)}" style="width:auto"><span><code>${esc(p.tracking)}</code> <span class="muted">${[p.weight_g && `${p.weight_g} g`, p.location].filter(Boolean).map(esc).join(' · ')}</span>${p.combined ? ` <span class="pill">${esc(KT('Box'))} · ${p.combined}</span>` : ''}</span></label><button type="button" class="btn ghost" data-sent="${esc(p.id)}">Mark as sent</button></div>`).join('')}
+      ${c.parcels.map((p) => `<div class="row" style="justify-content:space-between;gap:8px"><label class="row" style="gap:8px"><input type="checkbox" name="p" value="${esc(p.id)}" style="width:auto"${p.booking ? ' disabled' : ''}><span><code>${esc(p.tracking)}</code> <span class="muted">${[p.weight_g && `${p.weight_g} g`, p.size, p.location].filter(Boolean).map(esc).join(' · ')}</span>${p.combined ? ` <span class="pill">${esc(KT('Box'))} · ${p.combined}</span>` : ''}</span></label>${p.booking ? shipLine(p) : `<span class="row" style="gap:8px"><button type="button" class="btn ghost" data-measure="${esc(p.id)}" aria-expanded="false">Measure</button><button type="button" class="btn ghost" data-sent="${esc(p.id)}">Mark as sent</button></span>`}</div>`).join('')}
       ${c.parcels.length > 1 ? `<div class="grid2"><label>Weight of the box (g)<input name="weight_g" type="number" min="1" max="70000" required></label><label>Location<input name="location" maxlength="40"></label></div><button class="btn">Combine into one box</button>` : ''}<div class="err" role="alert"></div></form>`).join('');
     el.querySelectorAll('[data-box]').forEach((f) => {
       const say = (m) => { f.querySelector('.err').textContent = KT(m); };
@@ -648,6 +655,26 @@ const LISTS = {
         if (!confirm(KT('Combine the chosen parcels into one box? This cannot be undone here.'))) return;
         try { await api('/api/warehouse/storage/combine', 'POST', { parcel_ids: ids, weight_g: f.weight_g.value, location: f.location.value }); load(); } catch (err) { say(err.message); }
       };
+      f.querySelectorAll('[data-hand]').forEach((b) => b.onclick = async () => {
+        if (!confirm(KT('Has the carrier taken this parcel, with the label on it?'))) return;
+        try { await api(`/api/warehouse/storage/${b.dataset.hand}/handover`, 'POST', {}); load(); } catch (err) { say(err.message); }
+      });
+      f.querySelectorAll('[data-measure]').forEach((b) => b.onclick = () => {
+        const line = b.closest('.row').parentElement; const open = f.querySelector('[data-size]');
+        f.querySelectorAll('[data-measure]').forEach((x) => x.setAttribute('aria-expanded', 'false'));
+        if (open) { const same = open.dataset.size === b.dataset.measure; open.remove(); if (same) return; }
+        b.setAttribute('aria-expanded', 'true');
+        const box = document.createElement('div'); box.className = 'grid2'; box.dataset.size = b.dataset.measure;
+        box.innerHTML = [['weight_g', 'Weight in grams', 70000], ['length_cm', 'Length (cm)', 270], ['width_cm', 'Width (cm)', 270], ['height_cm', 'Height (cm)', 270]]
+          .map(([k, name, max]) => `<label>${esc(KT(name))}<input data-k="${k}" type="number" inputmode="decimal" min="0.1" max="${max}" step="any"></label>`).join('') + `<button type="button" class="btn" data-save>${esc(KT('Save size'))}</button>`;
+        line.after(box); box.querySelector('input').focus();
+        const save = async () => {
+          const body = Object.fromEntries([...box.querySelectorAll('[data-k]')].map((x) => [x.dataset.k, x.value]));
+          try { await api(`/api/warehouse/storage/${box.dataset.size}/measure`, 'POST', body); load(); } catch (err) { say(err.message); }
+        };
+        box.querySelector('[data-save]').onclick = save;
+        box.onkeydown = (e) => { if (e.key === 'Enter') { e.preventDefault(); save(); } }; // not the "Combine" form around it
+      });
       f.querySelectorAll('[data-sent]').forEach((b) => b.onclick = async () => {
         const carrier = prompt(KT('Carrier'), 'MaltaPost'); if (!carrier) return;
         const tracking = prompt(KT('Tracking number')); if (!tracking) return;
