@@ -2,7 +2,7 @@
 // Proprietary and confidential. See LICENSE.
 /* Kinan service worker: makes the sites installable as apps and keeps the app shell available offline.
    API calls always go to the network; nothing personal is cached. */
-const CACHE = 'kinan-v17';
+const CACHE = 'kinan-v18';
 const SHELL = ['/assets/fonts.css', '/assets/plexar-regular.woff', '/assets/plexar-semibold.woff', '/assets/plexar-bold.woff', '/assets/kinan.css', '/assets/shop.css', '/assets/kinan-3d.css', '/assets/experience.css', '/assets/experience.js', '/assets/common.js', '/assets/ui.js', '/assets/core.js', '/assets/logo-main.png', '/assets/icon-192.png',
   ...['set', 'left', 'right', 'logo'].map((part) => `/assets/launch-shop-${part}.webp?v=1`)];
 // Shown when a page is opened with no connection. Bilingual because the worker does not know the chosen language.

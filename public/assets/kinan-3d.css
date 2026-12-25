@@ -155,6 +155,45 @@ button.kn-tag:hover { background: rgba(255, 255, 255, .26); }
 .k3-admin .admin-menu :focus-visible { outline-color: #fff; }
 .k3-admin .admin-menu .muted { color: #c4d1cb; }
 .k3-admin .admin-menu-toggle { background: #243b33; color: #fff; border-color: #4b6259; }
+/* Admin templates. 1: dashboard — an odd last figure fills its row on phones, so there is no hole. */
+@media (max-width: 760px) { .k3-admin .admin-content .kpis > .kpi:last-child:nth-child(odd) { grid-column: 1 / -1; } }
+/* 2: lists — one object says the list is empty; filters wrap; the page below the content keeps the same ground colour. */
+body.k3-admin { background: var(--chip); }
+.k3-admin .admin-content .kn-empty { padding: 20px 12px 24px; gap: 6px; }
+.k3-admin .admin-content .kn-empty__title { font-size: 18px; }
+.k3-admin .admin-content :is(.kn-empty, .no-access, .load-failed) .kn-art { height: 104px; }
+.k3-admin .overview-priority .kn-empty .kn-art { height: 84px; }
+.k3-admin :is(.admin-content, dialog) a:not(.btn, .kpi, .tday) { color: var(--accent); }
+.k3-admin .od-box > * { unicode-bidi: plaintext; } [dir="rtl"] .k3-admin .od-box > * { text-align: right; }
+/* 3 and 4: details and settings — the label sits above its field, fields are sunken and share the row evenly. */
+.k3-admin :is(.admin-content, dialog) :is(input:not([type="checkbox"], [type="radio"], [type="file"], [type="range"], [type="color"]), select, textarea) { min-width: 0; min-height: 44px; border: 1px solid var(--line); border-radius: 12px; background: var(--card); box-shadow: var(--k3-sunken); }
+.k3-admin :is(.admin-content, dialog) textarea { width: 100%; padding: 10px 12px; font: inherit; color: inherit; }
+.k3-admin :is(.admin-content, dialog) label:not(.row):has(> :is(input:not([type="checkbox"], [type="radio"], [type="file"], [type="hidden"]), select, textarea)) { display: grid; gap: 6px; align-content: start; flex: 1 1 200px; min-width: 0; max-width: 100%; font-size: 14px; }
+.k3-admin :is(.admin-content, dialog) label:not(.row) > :is(input:not([type="checkbox"], [type="radio"], [type="file"]), select, textarea) { width: 100% !important; }
+.k3-admin .admin-content form.row { align-items: end; gap: 12px; }
+.k3-admin :is(.admin-content, dialog) fieldset { min-width: 0; margin: 0; padding: 14px; border: 1px solid var(--line); border-radius: 14px; }
+.k3-admin :is(.admin-content, dialog) legend { padding: 0 6px; font-weight: 600; }
+.k3-admin :is(.admin-content, dialog) input:is([type="checkbox"], [type="radio"]) { width: 20px; height: 20px; accent-color: var(--accent); flex: none; }
+.k3-admin .admin-content form.stack > label { max-width: 480px; }
+/* A label with a tick box keeps the box beside its words; a file field never widens the page. */
+.k3-admin :is(.admin-content, dialog) fieldset:not(.access-grid, .opts) > label:has(> input[type="checkbox"]) { display: flex; align-items: center; gap: 10px; min-height: 44px; unicode-bidi: isolate; }
+.k3-admin .admin-content input:is([type="checkbox"], [type="radio"]) { vertical-align: middle; margin-inline: 2px 6px; }
+.k3-admin .admin-content label { min-width: 0; max-width: 100%; }
+.k3-admin .admin-content input[type="file"] { width: 100%; min-width: 0; }
+.k3-admin .admin-content .btn:not(.ghost) .pill { color: inherit; }
+/* Supplier screens */
+.k3-admin .supplier-toolbar nav { background: none; border: 0; padding: 0; }
+.k3-admin .supplier-overview { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.k3-admin .supplier-overview div { border-color: transparent; border-radius: 16px; box-shadow: var(--k3-raised); }
+.k3-admin .admin-content .exact > select { flex: 1 1 180px; }
+.k3-admin .admin-content .exact > [data-exnote] { flex: 1 1 200px; }
+@media (max-width: 760px) {
+  .k3-admin .supplier-overview { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .k3-admin #app > header .bell-menu { position: fixed; inset-inline: 12px; inset-block-start: var(--admin-header-height, 65px); width: auto; }
+  .k3-admin .admin-content .card > .row + .scroll, .k3-admin .admin-content .card > .row + table { margin-block-start: 12px; }
+  .k3-admin .admin-content label:not(.row):has(> :is(input:not([type="checkbox"], [type="radio"], [type="file"], [type="hidden"]), select, textarea)) { flex-basis: 128px; }
+  .k3-admin .admin-content :is(form, .row) > :is(input:not([type="checkbox"], [type="radio"], [type="file"]), select) { flex: 1 1 140px; }
+}
 .k3-admin .admin-content .today .tday { border-inline-start-width: 6px; }
 .k3-admin .admin-content .today .tday:not(.bad, .ok, .warn) { border-color: transparent; border-inline-start-color: var(--accent); }
 .k3-admin .k3-lead { display: grid; gap: 16px; grid-template-columns: minmax(0, 1.7fr) minmax(0, 1fr); }
