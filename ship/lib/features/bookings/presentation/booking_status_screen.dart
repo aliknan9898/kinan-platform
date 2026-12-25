@@ -6,7 +6,6 @@ import 'package:intl/intl.dart' show DateFormat;
 import 'package:kinan_core/core/preferences/app_preferences.dart';
 import 'package:kinan_core/core/theme/app_colors.dart';
 import 'package:kinan_core/core/theme/app_theme.dart';
-import 'package:kinan_core/core/theme/kinan_tokens.g.dart';
 import 'package:kinan_core/core/ui/kinan_ui.dart';
 import 'package:kinan_core/core/ui/widgets.dart';
 import 'package:kinan_core/l10n/app_localizations.dart';
@@ -159,22 +158,6 @@ class _BookingStatusScreenState extends ConsumerState<BookingStatusScreen> with 
             KObject(b.lifecycle.length > 1 && b.lifecycle[1] ? KArt.van : KArt.booked, size: 72),
           ],
         ),
-        if (b.lifecycle case final reached when reached.isNotEmpty) ...[
-          const SizedBox(height: AppSpacing.md),
-          // C5: the Ship parcel lifecycle (four stages of its own, never the marketplace order stages).
-          KTrackingTimeline(
-            doneLabel: language == 'ar' ? 'تم' : 'done',
-            steps: [
-              for (final (i, st) in KinanTracking.ship.indexed)
-                (
-                  label: language == 'ar' ? st.ar : st.en,
-                  reached: reached[i],
-                  // The first carrier scan dates the hand-over (events are newest first).
-                  when: i == 1 && reached[i] && b.events.isNotEmpty ? dates.format(b.events.last.at.toLocal()) : null,
-                ),
-            ],
-          ),
-        ],
         const SizedBox(height: AppSpacing.md),
         Text(
           '${serverText(b.carrier, language)} · ${serverText(b.service, language)} · ${shipDays(t, b.daysMin, b.daysMax)}',

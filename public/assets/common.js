@@ -441,9 +441,10 @@ const K = (() => {
       '.jrny-bad{color:var(--bad,#dc2626);font-weight:600;font-size:13px}.jrny-ev{list-style:none;margin:6px 0 0;padding:0 0 0 12px;border-inline-start:2px solid color-mix(in srgb,var(--jade,#016744) 25%,transparent);display:grid;gap:8px;font-size:13px}.jrny-ev small{color:var(--muted,#6b7280);display:block}';
     document.head.appendChild(st);
   }
-  // The four marketplace stages every customer sees (design tokens tracking.marketplaceStages, never renamed or
-  // re-ordered; the Shop app uses the same rules in marketplace_stage.dart). A stage is reached when the order's status
-  // is at or past it, or when its timeline already holds that step. Unpaid, cancelled and refunded orders reach none.
+  // The four stages every customer sees (design tokens tracking.marketplaceStages, never renamed or
+  // re-ordered; not shown on phones and in the apps). Only the display is grouped: the order keeps its own
+  // detailed statuses. A stage is reached when the order's status is at or past it, or when its timeline already holds
+  // one of its steps. Unpaid, cancelled and refunded orders reach none.
   var STAGES = [
     ['paid', 'Paid', 'تم الدفع', ['paid']],
     ['preparing', 'Preparing', 'قيد التجهيز', ['procuring', 'procure_started', 'awaiting_parcels', 'ready_to_ship', 'at_warehouse']],
@@ -475,6 +476,7 @@ const K = (() => {
       '.stg i{width:40px;height:40px;border-radius:50%;background:var(--surface-2,#eef1ef);color:var(--muted);box-shadow:inset 0 2px 4px rgba(23,41,35,.16);z-index:1;display:grid;place-items:center;font-style:normal;font-size:17px;font-weight:700}.stg svg{width:21px;height:21px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}[dir=rtl] .stg li[data-stage=shipped] svg{transform:scaleX(-1)}' +
       '.stg .on{color:var(--ink)}.stg .on i{background:#016744;color:#fff;box-shadow:inset 0 2px 0 rgba(255,255,255,.22),0 3px 0 #013f29}.stg .now.go i{background:#ffbd00;color:#172923;box-shadow:inset 0 2px 0 rgba(255,255,255,.5),0 3px 0 #cc9700}.stg li.on:not(:first-child):before{background:var(--jade)}' +
       '.stg .now span{font-weight:700}.stg small{color:var(--muted);font-variant-numeric:tabular-nums;direction:ltr;unicode-bidi:isolate}';
+    st.textContent += '@media(max-width:720px){.stg{display:none}}'; // no stages on phones (owner, 25 Dec 2026): the status name and the parcel card stay
     document.head.appendChild(st);
   }
   /** The four-stage order timeline (icon + text, never colour alone). Empty for orders that are not paid. */

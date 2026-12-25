@@ -52,7 +52,11 @@ test('the timeline is labelled in the page language and marks the current step w
   assert.match(ar, /data-no-tr/, 'the page translator must not replace the token labels');
   const en = common().stages('delivered', []);
   assert.equal((en.match(/class="on/g) || []).length, 4);
-  assert.doesNotMatch(read('public/assets/common.js'), /max-width:520px\)\{\.stg/, 'one horizontal line on phones too (owner, 25 Dec 2026)');
+});
+
+test('phones show no stages (owner, 25 Dec 2026), in the browser and in the apps', () => {
+  assert.match(read('public/assets/common.js'), /@media\(max-width:720px\)\{\.stg\{display:none\}\}/);
+  for (const f of ['mobile/lib/features/orders_tracking/presentation/order_sections.dart', 'ship/lib/features/bookings/presentation/booking_status_screen.dart']) assert.doesNotMatch(read(f), /Timeline\(/, f);
 });
 
 test('order detail and public tracking show the four stages', () => {
