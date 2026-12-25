@@ -189,3 +189,12 @@ Shopify calls `GET /api/partner/connect/shopify/callback` and `POST /api/partner
 are under `/api/admin/partners/connections…` and `/api/admin/partners/stores/:id/shopify/…`. The WooCommerce connector
 (`docs/partner-api/WOOCOMMERCE_RUNBOOK.md`) adds `POST /api/partner/connect/woocommerce/callback`, `GET …/return`,
 `POST …/webhooks/:connection` and the admin routes `/api/admin/partners/stores/:id/woocommerce/{connect,keys}`.
+
+## Live prices only
+
+Admin → Shipping has two switches, both off by default (`live_only`, `live_warehouse` in `PUT /api/admin/settings/shipping`; `src/services/livePrices.js`).
+
+- `live_only`: supplier cost, stock and shipping must have been confirmed within 10 minutes when an order is placed. Fixed fallbacks are refused.
+- `live_warehouse`: only a carrier's live rate (SFC) from the China warehouse; zone and country prices are refused.
+
+`POST /api/shipping/quote` and checkout then answer 409 `LIVE_PRICE_UNAVAILABLE` or `NO_DELIVERY_METHOD`. NextSmartShip has no rate request before an order exists, so it cannot be the live source. Prices on product lists stay estimates; the cart and checkout ask again.

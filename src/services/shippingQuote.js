@@ -35,6 +35,7 @@ const shippingQuote = async (b) => {
   }
   const c = await cjs.quote(extra, cc);
   const g = await require('./banggood').quote(extra, cc);
+  const live = require('./livePrices'); live.assertShipping('cj', c); live.assertShipping('banggood', g);
   const groups = new Map();
   const eligibility = require('./eligibility');
   for (const { index, listing, sku, routePriced } of deliveryLines) {

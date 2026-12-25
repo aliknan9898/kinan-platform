@@ -319,7 +319,7 @@ async function shipOptions(pid, warehouse, poa, qty, countryCode) {
   const country = countryName(countryCode);
   if (!country) throw httpError(400, 'Banggood does not deliver to this country');
   const key = `${pid}|${warehouse}|${poa}|${qty}|${countryCode}`;
-  const c = fcache.get(key); if (c && now() - c.at < 6 * 3600e3) return c.v;
+  const c = fcache.get(key); if (c && now() - c.at < require('./livePrices').cacheMs(6 * 3600e3)) return c.v;
   const j = await bg.call('GET', 'product/getShipments', { product_id: pid, warehouse, country, poa_id: poa || undefined, quantity: Math.min(99, qty) });
   const v = arr(j.shipment_list || j.shipmethod_list).map((o) => {
     const m = String(o.shipday || '').match(/(\d+)\D+(\d+)/) || String(o.shipday || '').match(/(\d+)/);
@@ -375,14 +375,14 @@ async function quote(items, countryCode) {
   }).filter(Boolean);
   if (!lines.length) return null;
   if (!countryCode) return { fee: 0, method: null, days: null, pending_country: true };
-  let fee = 0; let estimated = false; const methods = []; let days = null;
+  let fee = 0; let estimated = false; let failed = false; const methods = []; let days = null;
   for (const x of lines) {
     try {
       const o = choose(await shipOptions(x.l.bg_pid, x.l.bg_warehouse || 'CN', x.s.bg_poa, x.qty, countryCode));
       if (o) { fee += o.fee; methods.push({ listing_id: x.l.id, mp_sku_id: x.s.mp_sku_id, code: o.code, days: o.days || null }); days = o.days; } else { fee += FALLBACK; estimated = true; }
-    } catch { fee += FALLBACK; estimated = true; }
+    } catch { fee += FALLBACK; estimated = true; failed = true; }
   }
-  return { fee: money(fee), method: methods.length ? 'Banggood' : null, methods, days, estimated };
+  return { fee: money(fee), method: methods.length ? 'Banggood' : null, methods, days, estimated, ...(estimated && !failed ? { no_method: true } : {}) };
 }
 
 // ---------------- orders ----------------
