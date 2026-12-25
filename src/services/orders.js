@@ -35,7 +35,7 @@ const log = (order, event, extra = {}) => [...(order.timeline || []), { at: now(
 
 const TB_STATUS_LABEL = {
   ...aliexpress.LABEL,
-  MANUAL_TO_BUY: 'To buy manually from the supplier', MANUAL_BOUGHT: 'Bought — waiting for supplier shipment',
+  SFC_STOCK: 'In stock at the warehouse', MANUAL_TO_BUY: 'To buy manually from the supplier', MANUAL_BOUGHT: 'Bought — waiting for supplier shipment',
   LOCAL_PENDING: 'Submitting', BULIDING: 'Being created', BUILDING: 'Being created',
   WAIT_BUYER_P: 'Awaiting seller payment', WAIT_BUYER_PAY: 'Awaiting seller payment',
   WAIT_SELLER_SEND_GOODS: 'Paid, awaiting supplier shipment', WAIT_BUYER_CONFIRM_GOODS: 'Shipped to warehouse',
@@ -248,7 +248,7 @@ async function checkout(buyer, { items, shipping_address, packaging = 'standard'
   }
   const order = db.orders.insert({
     buyer_id: buyer.id, lines, currency: config.currency, subtotal, shipping_fee: shipping, ...(require('./livePrices').on() ? { live_prices_at: now() } : {}),
-    ...(ship.carrier === 'SFC' ? { shipping_carrier: 'SFC', shipping_service: process.env.SFC_RATE_SERVICE } : {}),
+    ...(ship.carrier === 'SFC' ? { shipping_carrier: 'SFC', shipping_service: ship.sfc_service } : {}),
     ...(disc || bundle.amount || consSaving ? { discount } : {}), ...(disc ? { coupon_code: disc.code, coupon_id: disc.coupon_id, coupon_discount: disc.discount } : {}),
     ...(bundle.amount ? { bundle_discount: bundle.amount, bundle_lines: bundle.lines } : {}),
     ...(!includedShipping && freeEu ? { free_shipping: { amount: freeEu, over: fso } } : {}),
@@ -306,6 +306,7 @@ async function markPaid(orderId, { provider, intent_id }) {
   notify.orderPaid(db.orders.get(o.id));
   try { require('./growth').redeem(o); } catch (e) { console.error('[coupon]', e.message); }
   adjustStock(o, -1);
+  require('./sfcFulfil').claim(o.id); // goods already at SFC: reserved before anything is bought
   await procure(o.id);
   // China warehouse items: the order is created at NextSmartShip at once (it ships when the goods arrive)
   setImmediate(() => require('./nss').onPaid(o.id).catch(() => {}));
@@ -506,6 +507,11 @@ async function procureOnce(orderId) {
     let sub = subs.find((s) => !s.direct && s.seller_id === sellerId);
     if (sub && sub.status !== 'CREATE_FAILED') continue;
     if (!sub) { sub = { seller_id: sellerId, order_id: o.id, outer_purchase_id: outerId(), line_nos: lines.map((l) => l.line_no), status: 'LOCAL_PENDING', purchase_ids: [] }; subs.push(sub); }
+    if (o.sfc) { // in stock at SFC: nothing to buy
+      Object.assign(sub, { manual: true, status: 'SFC_STOCK', error: null, links: [] });
+      db.orders.update(o.id, { sub_orders: subs });
+      continue;
+    }
     if (lines.some((l) => l.manual)) {
       // Manually listed products: Kinan's team buys them on Taobao by hand (see markManualBought)
       Object.assign(sub, { manual: true, status: 'MANUAL_TO_BUY', error: null, links: lines.map((l) => ({ title: l.title, props: l.props, qty: l.qty, link: l.source_link || '' })) });
@@ -637,7 +643,7 @@ function markManualBought(orderId, { outer_purchase_id, taobao_order_no, trackin
   const o = db.orders.get(orderId);
   if (!o) throw httpError(404, 'Order not found');
   if (['pending_payment', 'cancelled', 'refunded', 'shipped', 'delivered'].includes(o.status)) throw httpError(409, 'This order is not being bought');
-  const sub = o.sub_orders.find((s) => s.manual && (!outer_purchase_id || s.outer_purchase_id === outer_purchase_id));
+  const sub = o.sub_orders.find((s) => s.manual && s.status !== 'SFC_STOCK' && (!outer_purchase_id || s.outer_purchase_id === outer_purchase_id));
   if (!sub) throw httpError(404, 'No manual purchase in this order');
   const tr = String(tracking || '').trim().slice(0, 60);
   if (taobao_order_no !== undefined) sub.purchase_ids = ids(String(taobao_order_no).slice(0, 200));
@@ -748,6 +754,7 @@ async function cancelOnce(orderId, by) {
   }
   // Everything that can refuse the cancel comes before the money: a retry must not find the wallet already credited
   if (o.nss?.order_number) { try { await require('./nss').cancel(o.id); } catch (e) { throw httpError(409, `Could not cancel at NextSmartShip: ${e.message}`); } }
+  if (o.sfc) { try { await require('./sfcFulfil').cancel(o.id); } catch (e) { throw httpError(409, `Could not cancel at SFC: ${e.message}`); } }
   if (['shipped', 'delivered', 'cancelled', 'refunded'].includes(db.orders.get(o.id).status)) throw httpError(409, 'This order cannot be cancelled'); // it moved on while the suppliers answered
   if (o.payment?.provider !== 'wallet') await stripe.refund(o);
   // No await from here on: wallet, ledger, stock and status change together
@@ -831,7 +838,7 @@ function buyerViewBase(o) {
       track: s.track ? { stage: s.track.status || 0, events: require('./track17').customerEvents(s.track.events) } : null
     })),
     all_direct: (o.lines || []).every((l) => l.direct),
-    timeline: (o.timeline || []).map((t) => ({ at: t.at, event: t.event }))
+    timeline: (o.timeline || []).filter((t) => !/^sfc_/.test(t.event)).map((t) => ({ at: t.at, event: t.event })) // which warehouse is Kinan's own matter
   };
 }
 

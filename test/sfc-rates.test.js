@@ -6,7 +6,7 @@ const fallback = { country_code: 'GB', mode: 'weight', fee: 10 };
 const items = [{ listing_id: 'p', mp_sku_id: 'a', qty: 2 }];
 const address = { postal_code: 'SW1A 1AA' };
 const env = { SFC_APP_KEY: 'demo+', SFC_API_TOKEN: 'demo&', SFC_CUSTOMER_CODE: 'demo',
-  SFC_RATE_SERVICE: 'TEST', SFC_RATES_ENABLED: 'true' };
+  SFC_RATE_SERVICE: 'TEST', SFC_RATES_ENABLED: 'true', SFC_HANDLING_CNY: '0,0,0' };
 const lookup = () => ({ status: 'active', skus: [{ mp_sku_id: 'a', weight_kg: 0.25, length_cm: 8, width_cm: 4, height_cm: 3 }] });
 const rate = { currency: 'RMB', totalfee: '70.00', shiptypecode: 'TEST', deliverytime: '5-7' };
 const response = r => ({ ok: true, json: async () => ({ rates: [r] }) });
