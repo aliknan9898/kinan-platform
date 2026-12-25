@@ -8,6 +8,7 @@ const path = require('path');
 const vm = require('vm');
 const read = (f) => fs.readFileSync(path.join(__dirname, '..', 'public', f), 'utf8');
 const core = read('assets/core.js'); const pdp = read('assets/route-pdp.js'); const mod = read('assets/route-report.js');
+const common = read('assets/common.js'); const seller = read('seller.html');
 const reels = read('assets/reels.js'); const { REASONS, KINDS } = require('../src/services/contentReports');
 const list = (x) => (Array.isArray(x) ? x : x instanceof Set ? [...x] : Object.keys(x)).map(String).sort();
 const fnBody = (src, name) => src.slice(src.indexOf(`function ${name}(`)).split(/\n\}/)[0];
@@ -39,25 +40,29 @@ test('nothing is sent to AI before consent: assistant, photo search and product 
   before(fnBody(core, 'photoSource'), 'await aiConsent()', 'showModal');
   before(fnBody(core, 'searchByPhoto'), 'await aiConsent()', "api('/api/search/image'");
   before(fnBody(pdp, 'loadQA'), 'await aiConsent()', "'POST', { question");
+  before(fnBody(seller, 'aiBox'), 'await aiConsent()', "api('/api/seller/ai/listing'");
+  before(seller, '!file || !await aiConsent()', "api('/api/search/image'");
+  assert.strictEqual(seller.match(/K\.forgetAiConsent\(\)/g).length, 2, 'both sign-out buttons of the Seller Center');
   for (const name of ['OpenAI', 'Anthropic', 'Google']) assert.ok(mod.includes(name));
-  assert.match(read('assets/route-account.js'), /\/api\/auth\/logout[^\n]*forgetAiConsent\(\)/, 'the next person is asked again');
+  assert.match(read('assets/route-account.js'), /\/api\/auth\/logout[^\n]*K\.forgetAiConsent\(\)/, 'the next person is asked again');
 });
 
 test('consent is asked once, shared by simultaneous requests, kept after yes only, and forgotten at sign-out', async () => {
-  const src = core.slice(core.indexOf('let aiAsking'), core.indexOf('// ---------- shopping assistant'));
+  const src = common.slice(common.indexOf('let aiAsking'), common.indexOf('// Brand artwork'));
   const kept = new Map(); let asked = 0; let answer = false;
-  const box = { localStorage: { getItem: (k) => kept.get(k) ?? null, setItem: (k, v) => kept.set(k, v), removeItem: (k) => kept.delete(k) }, askAiConsent: async () => { asked += 1; return answer; }, say: (s) => s, toast: () => {} };
-  vm.runInNewContext(`${src}; this.aiConsent = aiConsent; this.forget = forgetAiConsent;`, box);
-  assert.deepStrictEqual(await Promise.all([box.aiConsent(), box.aiConsent()]), [false, false]);
+  const box = { localStorage: { getItem: (k) => kept.get(k) ?? null, setItem: (k, v) => kept.set(k, v), removeItem: (k) => kept.delete(k) }, KinanLang: { t: (s) => s }, toast: () => {}, ask: async () => { asked += 1; return answer; } };
+  vm.runInNewContext(`${src}; this.agree = () => aiConsent(ask); this.forget = forgetAiConsent;`, box);
+  assert.deepStrictEqual(await Promise.all([box.agree(), box.agree()]), [false, false]);
   assert.strictEqual(asked, 1); assert.strictEqual(kept.size, 0, 'no is not remembered');
   answer = true;
-  assert.strictEqual(await box.aiConsent(), true); assert.strictEqual(await box.aiConsent(), true);
+  assert.strictEqual(await box.agree(), true); assert.strictEqual(await box.agree(), true);
   assert.strictEqual(asked, 2); assert.strictEqual(kept.get('kinan_ai_ok'), '1');
   box.forget(); assert.strictEqual(kept.size, 0);
-  await box.aiConsent(); assert.strictEqual(asked, 3);
+  await box.agree(); assert.strictEqual(asked, 3);
 });
 
-test('Reels loads the form by the versioned address in its page', () => {
+test('Reels and the Seller Center load the form by the versioned address in their page', () => {
+  assert.match(seller, /<body[^>]* data-report="\/assets\/route-report\.js"/);
   assert.match(read('reels.html'), /<body[^>]* data-report="\/assets\/route-report\.js"/);
   assert.match(reels, /import\(document\.body\.dataset\.report\)/);
 });

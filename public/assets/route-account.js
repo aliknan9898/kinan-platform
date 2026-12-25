@@ -311,7 +311,7 @@ function account(openSection = '') {
     view.querySelector(`#curbox [data-cur="${b.dataset.cur}"]`)?.focus({ preventScroll: true });
   });
   view.querySelector('#acassist')?.addEventListener('click', (e) => { e.preventDefault(); toggleAssist(true); });
-  view.querySelector('#out').onclick = async () => { if (K.inApp) await K.disablePush().catch(() => {}); await api('/api/auth/logout', 'POST').catch(() => {}); me = null; forgetAiConsent(); toast('Signed out'); location.hash = '#/'; };
+  view.querySelector('#out').onclick = async () => { if (K.inApp) await K.disablePush().catch(() => {}); await api('/api/auth/logout', 'POST').catch(() => {}); me = null; K.forgetAiConsent(); toast('Signed out'); location.hash = '#/'; };
   wireInstall();
 }
 

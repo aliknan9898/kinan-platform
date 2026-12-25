@@ -188,7 +188,7 @@
 </style>
 <link rel="stylesheet" href="/assets/kinan-3d.css">
 </head>
-<body class="k3 k3-seller">
+<body class="k3 k3-seller" data-report="/assets/route-report.js">
 <div id="app"></div>
 <script src="/assets/common.js"></script>
 <script src="/assets/ui.js"></script>
@@ -199,6 +199,7 @@ const asMe = (u) => (u && (u.owner || u.role === 'kinan_store') ? { ...u, role: 
 const { $, $$, esc, money, num, date, plain, api, toast, ICONS, pill } = K;
 K.offerInstall({ name: 'Kinan Seller', icon: '/assets/icon-seller-192.png' });
 let me = null, shop = null, cfg = { currency: 'usd', cny_rate: 7.2 };
+const aiConsent = () => K.aiConsent(async () => (await import(document.body.dataset.report)).askAiConsent({ t: (s) => KinanLang.t(s) }));
 let draft = null; // product being imported or edited
 
 const PRODUCT_STATUS = { pending_review: ['In review', 'warn'], active: ['Live', 'ok'], paused: ['Paused', ''], rejected: ['Needs changes', 'bad'], unavailable: ['Unavailable from supplier', 'bad'] };
@@ -231,7 +232,7 @@ function shell() {
   document.body.classList.add('has-tabbar');
   $$('[data-out]').forEach((b) => b.onclick = signOut);
 }
-async function signOut() { await api('/api/auth/logout', 'POST').catch(() => {}); me = null; shop = null; authScreen(); }
+async function signOut() { await api('/api/auth/logout', 'POST').catch(() => {}); me = null; shop = null; K.forgetAiConsent(); authScreen(); }
 
 const routes = [[/^#\/?$/, dashboard], [/^#\/products$/, products], [/^#\/add$/, addStart], [/^#\/catalog(?:\?(.*))?$/, catalogPage], [/^#\/edit\/([\w-]+)$/, editProduct], [/^#\/review$/, editorScreen], [/^#\/manual(?:\/([\w-]+)|\?(ae|link))?$/, manualForm], [/^#\/orders$/, orders], [/^#\/earnings$/, earnings], [/^#\/settings$/, settings]];
 const loadError = (e) => KinanUI.renderEmpty({ art: 'offline', title: 'Couldn’t load this page', desc: e.message, actionsHtml: '<button class="btn ghost" onclick="route()">Try again</button>' });
@@ -644,10 +645,16 @@ function addStart() {
     openSearch(String($('#product-search').value || '').trim().slice(0, 80));
   };
   const photoInput = $('#product-photo');
+  // Ask before the picker opens, not after a photo was chosen; the answer is kept, so later taps open it at once.
+  photoInput.onclick = async (e) => {
+    if (K.aiAgreed()) return;
+    e.preventDefault();
+    if (await aiConsent()) photoInput.click();
+  };
   photoInput.onchange = async () => {
     const file = photoInput.files && photoInput.files[0];
     photoInput.value = '';
-    if (!file) return;
+    if (!file || !await aiConsent()) return;
     const label = $('#product-photo-label');
     searchError.textContent = '';
     label.setAttribute('aria-busy', 'true');
@@ -938,6 +945,7 @@ function aiBox(el, { read, apply, removePhoto, applyTranslations = true }) {
   go.onclick = async () => {
     const b = read();
     if ((b.title || '').trim().length < 3 && !(b.images || []).length) { out.innerHTML = '<div class="error">Write a title or add a photo first.</div>'; return; }
+    if (!await aiConsent()) return;
     go.disabled = true; go.textContent = 'Thinking…';
     out.innerHTML = '<div class="skeleton" style="height:120px"></div><p class="muted small" style="margin:0">This takes about 10–20 seconds.</p>';
     try {
@@ -1740,7 +1748,7 @@ function termsScreen(msg = '') {
       <button class="btn">Accept and continue</button>
       ${guideBox()}
       <a class="muted small" href="#" id="tout">Sign out</a></form></div>`;
-  $('#tout').onclick = async (e) => { e.preventDefault(); await api('/api/auth/logout', 'POST').catch(() => {}); me = null; authScreen('in'); };
+  $('#tout').onclick = async (e) => { e.preventDefault(); await api('/api/auth/logout', 'POST').catch(() => {}); me = null; K.forgetAiConsent(); authScreen('in'); };
   $('#tf').onsubmit = async (e) => { e.preventDefault(); try { await api('/api/seller/terms', 'POST', { accept: true }); await refreshShop(); route(); } catch (err) { termsScreen(err.message); } };
 }
 

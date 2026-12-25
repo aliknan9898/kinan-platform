@@ -76,6 +76,25 @@ const K = (() => {
     clearTimeout(toastTimer); toastTimer = setTimeout(() => t.classList.add('hide'), 2800);
   }
 
+  // ---------- consent before text or photos go to OpenAI, Anthropic or Google (shop and seller pages) ----------
+  let aiAsking = null; let aiAgreed = false;
+  /** Has this person agreed already? (at once, for a tap that must open the photo picker itself) */
+  function agreedToAi() {
+    try { aiAgreed = aiAgreed || localStorage.getItem('kinan_ai_ok') === '1'; } catch { /* private mode: asked once per visit */ }
+    return aiAgreed;
+  }
+  /** True once this person agreed; send nothing before. `ask` shows the question (route-report.js) and resolves to the answer. */
+  function aiConsent(ask) {
+    if (agreedToAi()) return Promise.resolve(true);
+    aiAsking = aiAsking || ask().then((ok) => {
+      if (ok) { aiAgreed = true; try { localStorage.setItem('kinan_ai_ok', '1'); } catch { /* private mode */ } }
+      return ok;
+    }, () => { toast(KinanLang.t('Could not connect. Try again.')); return false; }).finally(() => { aiAsking = null; });
+    return aiAsking;
+  }
+  /** At sign-out: the next person on this device is asked again. */
+  function forgetAiConsent() { aiAgreed = false; try { localStorage.removeItem('kinan_ai_ok'); } catch { /* private mode */ } }
+
   // Brand artwork is the KINAN bag; the seller apps use the purple version. The live product name stays text beside it.
   const logoImg = (seller) => `<img class="brand-mark" src="/assets/logo-${seller ? 'seller' : 'main'}.png" width="36" height="36" alt="" decoding="async">`;
   const LOGO = logoImg(false);
@@ -510,7 +529,7 @@ const K = (() => {
     const letter = String(u?.name || u?.email || 'K').trim().charAt(0).toUpperCase();
     return `<span class="avatar ${cls}" aria-hidden="true" data-no-tr>${esc(letter)}${u?.avatar ? `<img src="${esc(u.avatar)}" alt="" referrerpolicy="no-referrer" onerror="this.remove()">` : ''}</span>`;
   }
-  return { avatar, payNative, inApp, supplierCopy, journey, stages, stageStates, sized, img, presence, googleButton, continueAs, takeLoginError, $, $$, esc, money, num, date, plain, api, toast, brand, LOGO, ORDER_STATUS, pill, ICONS, registerSW, footer, SOCIAL, offerInstall, installSheet, isIOS, isStandalone, pushPanel, enablePush, disablePush, pushState, analyticsConsent, track, set onUnauthorized(f) { onUnauthorized = f; } };
+  return { avatar, payNative, inApp, supplierCopy, journey, stages, stageStates, sized, img, presence, googleButton, continueAs, takeLoginError, $, $$, esc, money, num, date, plain, api, toast, aiAgreed: agreedToAi, aiConsent, forgetAiConsent, brand, LOGO, ORDER_STATUS, pill, ICONS, registerSW, footer, SOCIAL, offerInstall, installSheet, isIOS, isStandalone, pushPanel, enablePush, disablePush, pushState, analyticsConsent, track, set onUnauthorized(f) { onUnauthorized = f; } };
 })();
 
 /* Script errors on this page go to the server (and from there to Sentry, when it is set up): at most 5 per page view,

@@ -1167,19 +1167,7 @@ const flagButton = (attrs) => `<button type="button" class="flagbtn" ${attrs} ar
 async function report(kind, what) {
   try { if (await openReport({ kind, ...what, t: say, api })) toast(say('Thank you. Our team will check it.')); } catch { toast(say('Could not connect. Try again.')); }
 }
-/** True once this shopper agreed that OpenAI, Anthropic or Google may receive the text or photo. Nothing is sent before. */
-let aiAsking = null; let aiAgreed = false;
-function aiConsent() {
-  try { aiAgreed = aiAgreed || localStorage.getItem('kinan_ai_ok') === '1'; } catch { /* private mode: asked once per visit */ }
-  if (aiAgreed) return Promise.resolve(true);
-  aiAsking = aiAsking || askAiConsent({ t: say }).then((ok) => {
-    if (ok) { aiAgreed = true; try { localStorage.setItem('kinan_ai_ok', '1'); } catch { /* private mode */ } }
-    return ok;
-  }, () => { toast(say('Could not connect. Try again.')); return false; }).finally(() => { aiAsking = null; });
-  return aiAsking;
-}
-/** At sign-out: the next person on this device is asked again. */
-function forgetAiConsent() { aiAgreed = false; try { localStorage.removeItem('kinan_ai_ok'); } catch { /* private mode */ } }
+const aiConsent = () => K.aiConsent(() => askAiConsent({ t: say }));
 
 // ---------- shopping assistant ----------
 const Assist = { msgs: [], open: false, busy: false };
