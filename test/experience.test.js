@@ -93,13 +93,15 @@ test('each platform prints documents with its own logo and colour', () => {
 });
 
 test('main site: every app opens in the browser first, a download is optional', () => {
-  for (const p of ['about', 'about-seller', 'about-ship', 'about-reels']) for (const l of ['', '-en']) {
+  // The Seller, Ship and Reels pages; the main page has its own search, products and platform cards (main-site-3d.test.js)
+  for (const p of ['about-seller', 'about-ship', 'about-reels']) for (const l of ['', '-en']) {
     const f = `public/${p}${l}.html`; const html = read(f);
     const suite = html.match(/<section class="wrap section suite" id="apps"[\s\S]*?<\/section>/)?.[0];
     assert.ok(suite, f);
     for (const app of ['shop', 'seller', 'ship', 'reels']) assert.ok(suite.includes(`class="suite-open" href="/${app}"`), `${f} ${app}`);
     assert.match(html.match(/<header[\s\S]*?<\/header>/)[0], /class="header-open" href="\/(shop|seller|ship|reels)"/, f);
-    assert.ok(html.includes('/assets/about-site.css') && html.includes('/assets/about-site.js') && html.includes('/assets/fonts.css'), f);
+    assert.match(html, /about-site\.css">.*about-3d\.css">/, `${f}: the 3D layer comes last`);
+    assert.ok(html.includes('/assets/about-site.js') && html.includes('/assets/fonts.css'), f);
   }
   const dl = read('public/download.html');
   for (const app of ['shop', 'seller', 'ship', 'reels']) {

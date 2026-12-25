@@ -39,6 +39,7 @@ test('stages follow the order status and the timeline, like the Shop app', () =>
   assert.deepEqual(reached('ready_to_ship'), ['paid', 'preparing']);
   // A carrier event can arrive before the status moves: the timeline moves the stage forward, never back.
   assert.deepEqual(reached('shipped', [{ event: 'out_for_delivery', at: 5 }]), ['paid', 'preparing', 'shipped']);
+  assert.deepEqual(reached('ready_to_ship', [{ event: 'out_for_delivery', at: 5 }]), ['paid', 'preparing', 'shipped']);
   assert.equal(K.stageStates('shipped', []).find((s) => s.current).key, 'shipped');
   assert.equal(K.stages('pending_payment', []), '');
 });
@@ -123,7 +124,8 @@ test('each app has its own page in its own colours, with its download at the top
   }
   for (const f of ['guide.html', 'guide-en.html']) assert.match(read(`public/admin/${f}`), /<meta name="robots" content="noindex">/, 'the team page stays out of search');
   const ship = read('public/about-ship.html');
-  for (const stage of ['تم الحجز والدفع', 'تم التسليم للناقل', 'في الطريق', 'تم التسليم']) assert.ok(ship.includes(`<li>${stage}</li>`), stage);
+  const shipStages = ship.match(/<ol class="stages">([\s\S]*?)<\/ol>/)[1];
+  assert.deepEqual([...shipStages.matchAll(/<li>([^<]+)<\/li>/g)].map((m) => m[1]), ['تم الحجز والدفع', 'تم التسليم للناقل', 'في الطريق', 'تم التسليم']);
   assert.doesNotMatch(ship, /£|€|\$\d/, 'no invented Ship prices');
   const admin = read('public/admin/guide.html');
   assert.match(admin, /class="level none">لا وصول</, '"No access" uses the neutral grey level');
