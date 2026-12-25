@@ -130,6 +130,7 @@ class KPanel extends StatelessWidget {
         color: color ?? k.surface,
         border: Border.all(color: borderColor ?? k.line),
         borderRadius: AppRadius.lg,
+        boxShadow: color == null ? k.raised : null,
       ),
       child: child,
     );
@@ -228,27 +229,30 @@ class KButton extends StatelessWidget {
     final button = Opacity(
       // `.btn:disabled { opacity: .5 }`
       opacity: enabled || busy ? 1 : .5,
-      child: Material(
-        color: bg,
-        shape: RoundedRectangleBorder(
-          borderRadius: AppRadius.md,
-          side: border == null ? BorderSide.none : BorderSide(color: border),
-        ),
-        clipBehavior: Clip.antiAlias,
-        child: InkWell(
-          onTap: enabled
-              ? () {
-                  if (haptic) HapticFeedback.lightImpact();
-                  onPressed!();
-                }
-              : null,
-          child: ConstrainedBox(
-            constraints: BoxConstraints(minHeight: small ? AppSpacing.buttonHeightSmall : AppSpacing.buttonHeight),
-            child: Padding(
-              padding: small
-                  ? const EdgeInsetsDirectional.symmetric(horizontal: 12, vertical: 6)
-                  : const EdgeInsetsDirectional.symmetric(horizontal: 16, vertical: 10),
-              child: Center(widthFactor: block ? null : 1, child: content),
+      child: _Key3d(
+        edge: variant == KButtonVariant.primary && enabled ? k.keyEdge(bg) : null,
+        child: Material(
+          color: bg,
+          shape: RoundedRectangleBorder(
+            borderRadius: AppRadius.md,
+            side: border == null ? BorderSide.none : BorderSide(color: border),
+          ),
+          clipBehavior: Clip.antiAlias,
+          child: InkWell(
+            onTap: enabled
+                ? () {
+                    if (haptic) HapticFeedback.lightImpact();
+                    onPressed!();
+                  }
+                : null,
+            child: ConstrainedBox(
+              constraints: BoxConstraints(minHeight: small ? AppSpacing.buttonHeightSmall : AppSpacing.buttonHeight),
+              child: Padding(
+                padding: small
+                    ? const EdgeInsetsDirectional.symmetric(horizontal: 12, vertical: 6)
+                    : const EdgeInsetsDirectional.symmetric(horizontal: 16, vertical: 10),
+                child: Center(widthFactor: block ? null : 1, child: content),
+              ),
             ),
           ),
         ),
@@ -258,6 +262,25 @@ class KButton extends StatelessWidget {
       button: true,
       enabled: enabled,
       child: block ? SizedBox(width: double.infinity, child: button) : button,
+    );
+  }
+}
+
+/// The solid edge under a main button (Kinan 3D design). Painted outside the button, so sizes stay the same.
+class _Key3d extends StatelessWidget {
+  const _Key3d({required this.edge, required this.child});
+  final Color? edge;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    final e = edge;
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        borderRadius: AppRadius.md,
+        boxShadow: e == null ? null : [BoxShadow(color: e, offset: const Offset(0, 3))],
+      ),
+      child: child,
     );
   }
 }

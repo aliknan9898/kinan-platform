@@ -7,5 +7,9 @@
   "qtyMore": "زيادة",
   "noAccessTitle": "لا يوجد لديك وصول لهذا القسم",
   "noAccessBody": "اطلب من المالك منحك الصلاحية إذا كنت تحتاجها لعملك.",
-  "noAccessBack": "العودة إلى أقسامي"
+  "noAccessBack": "العودة إلى أقسامي",
+  "launchGoodMorning": "صباح الخير",
+  "launchGoodAfternoon": "مساء الخير",
+  "launchGoodEvening": "مساء الخير",
+  "launchWait": "لحظة، نجهّز كل شيء"
 }

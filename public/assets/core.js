@@ -829,6 +829,9 @@ async function home(q = '', category = '') {
     ${q || category ? `<div class="sechead"><h2>${q ? 'Products' : esc((cfg.categories || []).find((c) => c.id === category)?.en || 'Products')}</h2></div>
     ${toolbar()}` : `<h1 class="kn-vh">${KinanLang.t('All products')}</h1>`}
     <div id="results">${skeletonGrid()}</div>`;
+  // The 3D home page (owner request, 25 Dec 2026). /shop?home=plain still opens on the products alone.
+  const preview3d = !q && !category && new URLSearchParams(location.search).get('home') !== 'plain';
+  if (preview3d) homePreview(v).catch(() => {});
   Search.set(q);
   const matchPanel = v.querySelector('#matching-shops');
   if (matchPanel) void shopMatches(q).then((matches) => {
@@ -853,7 +856,7 @@ async function home(q = '', category = '') {
     const version = ++requestVersion;
     const results = v.querySelector('#results');
     if (!results) return;
-    const existing = append ? (results.querySelector('.grid')?.children.length || 0) : 0;
+    const existing = append ? (results.querySelectorAll('.grid > .card').length) : 0;
     if (!append) results.innerHTML = skeletonGrid();
     else {
       const wrap = results.querySelector('#catalog-more-wrap');
@@ -914,6 +917,7 @@ async function home(q = '', category = '') {
   if (!await load()) return false;
   if (!v.isConnected) return;
   const seen = v.querySelector('#seenrow'); if (seen) fillSeen(seen);
+  if (preview3d) homePreviewBands(v).catch(() => {});
   const secondary = [];
   // The home page already has its department row; category and search pages list the seller categories.
   if (q || category || !depts().length) secondary.push(async () => {
@@ -982,6 +986,8 @@ async function departmentPage(c, group = '') {
   wireToolbar(load); await load();
 }
 
+function homePreview(...args) { return lazyRoute('home3d').then((m) => m.homePreview(...args)); } // route-home3d.js
+function homePreviewBands(...args) { return lazyRoute('home3d').then((m) => m.homePreviewBands(...args)); } // route-home3d.js
 function shopsList(...args) { return lazyRoute('shops').then((m) => m.shopsList(...args)); } // route-shops.js
 
 async function shareLink(url, title) {

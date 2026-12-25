@@ -204,6 +204,17 @@ class KinanColors extends ThemeExtension<KinanColors> {
   /// `color-mix(in srgb, <tone> N%, transparent)` used by the website's status pills.
   Color tint(Color tone, double fraction) => tone.withValues(alpha: fraction);
 
+  /// Kinan 3D design: a panel stands on a thin edge with a soft shadow under it.
+  List<BoxShadow> get raised => dark
+      ? const [BoxShadow(color: Color(0x8C000000), offset: Offset(0, 3))]
+      : [
+          BoxShadow(color: line, offset: const Offset(0, 3)),
+          const BoxShadow(color: Color(0x1F172923), offset: Offset(0, 12), blurRadius: 18, spreadRadius: -8),
+        ];
+
+  /// The darker edge under a button filled with [fill].
+  Color keyEdge(Color fill) => Color.lerp(fill, const Color(0xFF000000), .38)!;
+
   /// Card shadow: light `0 1px 2px rgba(23,41,35,.06), 0 4px 12px rgba(23,41,35,.05)`; dark is a 1px line ring.
   List<BoxShadow> get shadow => dark
       ? const [BoxShadow(color: KinanDarkTokens.line, spreadRadius: 1)]

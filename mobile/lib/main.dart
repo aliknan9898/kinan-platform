@@ -10,13 +10,13 @@ import 'package:material_ui/material_ui.dart';
 
 import 'package:kinan_device/token_store.dart';
 import 'package:kinan_device/profile_cache.dart';
+import 'package:kinan_core/core/launch/launch_motion.dart';
 import 'package:kinan_core/core/session/session_controller.dart';
 
 import 'app.dart';
 import 'composition.dart';
 import 'core/config/app_config.dart';
 import 'core/di/providers.dart';
-import 'core/launch/launch_motion.dart';
 import 'core/preferences/app_preferences.dart';
 import 'core/push/push_config.dart';
 import 'core/push/push_token_registry.dart';

@@ -1,0 +1,145 @@
+/* Copyright (c) 2026 Ali Almadhoun Mohammed Kinan. All rights reserved. Proprietary — see LICENSE. */
+/* Kinan 3D design: one layer over every Kinan website. Each page keeps its own colours (the colour of its logo) in its own
+   tokens; this file only adds depth — raised cards, buttons with a pressed edge, sunken fields — and the brand bands.
+   Loaded last. The page names itself with a class on <body>: k3-shop, k3-seller, k3-ship, k3-admin, k3-warehouse. */
+.k3 {
+  --k3-lip: #dce3df; --k3-shade: rgba(23, 41, 35, .22); --k3-shine: #ffffff;
+  --k3-brand: #036747; --k3-brand-edge: #02422e; --k3-gold: #ffbd00; --k3-gold-edge: #cc9700; --k3-on-gold: #172923;
+  --k3-raised: inset 0 1px 0 var(--k3-shine), 0 3px 0 var(--k3-lip), 0 14px 24px -10px var(--k3-shade);
+  --k3-key: inset 0 2px 0 rgba(255, 255, 255, .22), 0 4px 0 var(--k3-edge), 0 10px 14px -6px var(--k3-shade);
+  --k3-edge: var(--k3-brand-edge); --k3-sunken: inset 0 2px 5px rgba(23, 41, 35, .13);
+}
+.k3-seller { --k3-brand: #48278c; --k3-brand-edge: #2e185c; --k3-lip: #dcd3ee; }
+.k3-ship { --k3-brand: #10264d; --k3-brand-edge: #081429; --k3-lip: #ccd8e9; }
+.k3-admin { --k3-brand: #172923; --k3-brand-edge: #0b1512; }
+.k3-warehouse { --k3-brand: #1d4ed8; --k3-brand-edge: #14379b; --k3-lip: #bccbf0; }
+:root[data-theme="dark"] .k3 { --k3-lip: rgba(0, 0, 0, .55); --k3-shade: rgba(0, 0, 0, .6); --k3-shine: rgba(255, 255, 255, .07); --k3-edge: rgba(0, 0, 0, .5); --k3-sunken: inset 0 2px 5px rgba(0, 0, 0, .45); }
+
+/* ---------- page grounds: a pale tint of the logo's colour ---------- */
+:root:not([data-theme="dark"]) body.k3-seller { background: #f1ecfa; }
+:root:not([data-theme="dark"]) body.k3-ship { background: #e9eff7; }
+:root:not([data-theme="dark"]) body.k3-admin .admin-shell { background: #f0f3f1; }
+
+/* ---------- raised cards ---------- */
+.k3 :is(.panel, .kpi, .offer), .k3-admin :is(.admin-content .card, .login, .tday, .supplier-card), .k3-warehouse :is(main > .card, .login) {
+  border-color: transparent; border-radius: 20px; box-shadow: var(--k3-raised); }
+.k3 .panel .panel, .k3 .panel.flat, .k3-admin .card .card { border-color: var(--line); border-radius: 14px; box-shadow: none; }
+.k3 .kpi { transition: transform .15s, box-shadow .15s; }
+.k3 :is(a, button).kpi:hover { transform: translateY(-2px); }
+
+/* ---------- keys: the main button has an edge and goes down when pressed ---------- */
+.k3 :is(button, a, summary).btn:not(.ghost, .quiet, .danger, .gbtn, .link) { box-shadow: var(--k3-key); margin-block-end: 4px; transition: transform .08s, box-shadow .08s; }
+.k3 :is(button, a, summary).btn:not(.ghost, .quiet, .danger, .gbtn, .link):active { transform: translateY(3px); box-shadow: inset 0 2px 0 rgba(255, 255, 255, .16), 0 1px 0 var(--k3-edge); }
+.k3 .btn:disabled { box-shadow: none; }
+.k3 .btn.k3-gold { background: var(--k3-gold); color: var(--k3-on-gold); --k3-edge: var(--k3-gold-edge); }
+
+/* ---------- sunken fields ---------- */
+.k3 :is(.field, .scan, .queue-tools, .admin-search, .settings-content) :is(input:not([type="checkbox"], [type="radio"], [type="file"], [type="range"]), select, textarea) { box-shadow: var(--k3-sunken); }
+
+/* ---------- brand band: the logo's colour with a 3D picture ---------- */
+.k3-band { position: relative; color: #fff; background: linear-gradient(180deg, var(--k3-brand), var(--k3-brand-edge)); border-radius: 24px; box-shadow: inset 0 2px 0 rgba(255, 255, 255, .16), 0 5px 0 var(--k3-brand-edge), 0 18px 28px -12px var(--k3-shade); }
+.k3-band :is(h1, h2, p, .muted) { color: inherit; }
+.k3-art { display: block; height: auto; pointer-events: none; user-select: none; }
+
+/* ---------- Seller Center ---------- */
+.k3-seller .side { background: linear-gradient(180deg, var(--k3-brand), var(--k3-brand-edge)); border-inline-end: 0; }
+.k3-seller .side nav { gap: 6px; }
+.k3-seller .side nav a { min-height: 48px; padding-inline: 14px; border-radius: 14px; color: #e6def7; }
+.k3-seller .side nav a.on { background: #fff; color: #48278c; box-shadow: 0 4px 0 rgba(0, 0, 0, .32), 0 10px 14px -6px rgba(0, 0, 0, .4); }
+.k3-seller .k3-top { display: grid; gap: 14px; grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); align-items: stretch; }
+.k3-seller .k3-top .kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.k3-seller .k3-top .kpi { align-content: center; padding: 16px 18px; }
+.k3-seller .k3-money { display: grid; gap: 2px; align-content: center; min-height: 212px; padding: 22px 26px; padding-inline-end: 210px; overflow: hidden; }
+.k3-seller .k3-money > span { font-size: 15px; }
+.k3-seller .k3-money > b { font: 800 clamp(30px, 3.4vw, 42px)/1.15 var(--font-display); color: var(--k3-gold); font-variant-numeric: tabular-nums; }
+.k3-seller .k3-money .btn { justify-self: start; margin-top: 12px; }
+.k3-seller .k3-money .k3-art { position: absolute; inset-block-start: 50%; inset-inline-end: 14px; width: 196px; translate: 0 -50%; }
+@media (max-width: 1180px) { .k3-seller .k3-top { grid-template-columns: minmax(0, 1fr); } }
+@media (max-width: 520px) { .k3-seller .k3-money { padding: 20px; padding-inline-end: 132px; min-height: 176px; } .k3-seller .k3-money .k3-art { width: 136px; inset-inline-end: 4px; } }
+.k3-seller .k3-views { height: 120px !important; }
+
+/* ---------- Admin ---------- */
+.k3-admin #app > header { background: linear-gradient(180deg, #1d332c, #172923) !important; }
+.k3-admin .admin-menu { background: linear-gradient(180deg, #172923, #0f1c18); border-inline-end: 0; color: #fff; }
+.k3-admin .admin-search { background: #172923; }
+.k3-admin .admin-search input { background: #243b33; border-color: #4b6259; color: #fff; }
+.k3-admin .admin-search input::placeholder { color: #c4d1cb; }
+.k3-admin .admin-menu nav { background: transparent; }
+.k3-admin .admin-menu .nav-group { border-bottom-color: rgba(255, 255, 255, .13); }
+.k3-admin .admin-menu .nav-group summary, .k3-admin .admin-menu .nav-group[open] summary, .k3-admin .nav-group summary .admin-icon { color: #ffd661; }
+.k3-admin .admin-menu .nav-items { border-inline-start-color: rgba(255, 255, 255, .16); }
+.k3-admin .admin-menu nav button { color: #e4ece8; border-radius: 12px; }
+.k3-admin .admin-menu nav button:hover { background: rgba(255, 255, 255, .09); color: #fff; }
+.k3-admin .admin-menu .nav-items button.on { background: var(--k3-gold); color: var(--k3-on-gold); border-inline-start: 0; box-shadow: inset 0 2px 0 rgba(255, 255, 255, .5), 0 4px 0 var(--k3-gold-edge); margin-block-end: 4px; }
+.k3-admin .admin-menu :focus-visible { outline-color: #fff; }
+.k3-admin .admin-menu .muted { color: #c4d1cb; }
+.k3-admin .admin-menu-toggle { background: #243b33; color: #fff; border-color: #4b6259; }
+.k3-admin .admin-content .today .tday { border-inline-start-width: 6px; }
+.k3-admin .admin-content .today .tday:not(.bad, .ok, .warn) { border-color: transparent; border-inline-start-color: var(--accent); }
+.k3-admin .k3-lead { display: grid; gap: 16px; grid-template-columns: minmax(0, 1.7fr) minmax(0, 1fr); }
+.k3-admin .k3-rev { padding: 22px 24px; display: grid; gap: 4px; align-content: start; min-width: 0; }
+.k3-admin .k3-rev > b { font: 800 clamp(30px, 4vw, 46px)/1.15 "Bricolage Grotesque", system-ui, sans-serif; font-variant-numeric: tabular-nums; }
+.k3-admin .k3-rev h2 { font-size: 13px; font-weight: 500; margin: 8px 0 0; }
+.k3-admin .k3-rev .bars { height: 150px; }
+.k3-admin .k3-rev .bars i { background: #5f7a70; border-radius: 5px 5px 0 0; }
+.k3-admin .k3-rev .bars div:last-child i { background: var(--k3-gold); }
+.k3-admin .k3-rev .bars small { color: #d5dfda; }
+.k3-admin .k3-lead .kpis { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; margin: 0 !important; }
+.k3-admin .k3-lead .kpi { display: grid; align-content: center; grid-column: auto !important; }
+.k3-admin .k3-lead .kpi b { order: -1; font-size: 26px; }
+@media (max-width: 1100px) { .k3-admin .k3-lead { grid-template-columns: minmax(0, 1fr); } }
+
+/* ---------- Warehouse ---------- */
+.k3-warehouse #app > header { background: var(--k3-brand) !important; }
+:root[data-theme="dark"] .k3-warehouse { --k3-brand: #1b43b0; --k3-brand-edge: #122a6b; }
+.k3-warehouse .k3-band { padding: 22px 24px; display: grid; gap: 18px; padding-inline-end: 236px; }
+.k3-warehouse .k3-band .k3-art { position: absolute; inset-inline-end: 20px; inset-block-end: -14px; width: 200px; }
+.k3-warehouse .k3-band .count { border: 0; border-radius: 16px; background: var(--card); color: var(--ink); box-shadow: 0 4px 0 rgba(0, 0, 0, .28); }
+.k3-warehouse .k3-band button.count:hover { background: var(--accent-soft); }
+.k3-warehouse .k3-band button.count[aria-pressed="true"] { outline: 3px solid var(--k3-gold); outline-offset: 1px; background: var(--card); }
+.k3-warehouse .k3-band .counts { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.k3-warehouse .k3-band .btn.ghost { color: #fff; border-color: rgba(255, 255, 255, .6); }
+.k3-warehouse .k3-band :focus-visible { outline-color: #fff; }
+.k3-warehouse .receive { border-block-start: 0; }
+.k3-warehouse .receive h2, .k3-warehouse .queue-head h2 { font-size: 22px; }
+.k3-warehouse .scan > .btn { min-height: 64px; font-size: 18px; }
+.k3-warehouse .cambtn { background: var(--k3-gold); color: var(--k3-on-gold); border-color: var(--k3-gold); box-shadow: inset 0 2px 0 rgba(255, 255, 255, .5), 0 4px 0 var(--k3-gold-edge); }
+.k3-warehouse .tabs button { background: var(--accent-soft); color: var(--ink); border-radius: 14px; }
+.k3-warehouse .tabs { gap: 8px; border-bottom: 0; padding-block: 2px 8px; }
+.k3-warehouse .tabs button.on { background: var(--accent); color: var(--accent-ink); box-shadow: 0 4px 0 var(--k3-edge); }
+@media (max-width: 900px) { .k3-warehouse .k3-band { padding: 18px 16px 20px; } .k3-warehouse .k3-band .k3-art { width: 118px; inset-block: 10px auto; inset-inline-end: 10px; } .k3-warehouse .k3-band .workspace-head { padding-inline-end: 124px; min-height: 104px; } }
+@media (max-width: 480px) { .k3-warehouse .k3-band .counts { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+
+/* ---------- Ship ---------- */
+.k3-ship .topbar { background: var(--k3-brand); border-bottom-color: transparent; backdrop-filter: none; }
+.k3-ship .topbar :is(.brand, .shipword), .k3-ship .topbar .btn.ghost { color: #fff; }
+.k3-ship .topbar #tools > :is(a, button), .k3-ship .topbar #tools summary { color: #fff; }
+.k3-ship .topbar .btn.ghost { border-color: rgba(255, 255, 255, .5); }
+.k3-ship .ship { padding-block-start: 0; gap: 0; }
+.k3-ship .k3-hero { position: relative; display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 12px 24px; padding-block: 26px 104px; color: #fff;
+  border-image: linear-gradient(180deg, #10264d, #081429) fill 0 / 0 / 0 100vmax; }
+.k3-ship .k3-hero h1 { font-size: clamp(34px, 6vw, 58px); line-height: 1.15; color: #fff; margin: 0; }
+.k3-ship .k3-hero p { margin: 8px 0 16px; font-size: clamp(16px, 1.6vw, 20px); max-width: 34ch; color: #fff; }
+.k3-ship .k3-hero .btn.ghost { color: #fff; border-color: rgba(255, 255, 255, .6); }
+.k3-ship .k3-hero .k3-art { width: clamp(132px, 24vw, 250px); }
+.k3-ship .k3-hero .demo { margin: 14px 0 0; font-size: 14px; max-width: 46ch; background: #fff4cc; color: #5c3f00; }
+.k3-ship .layout { position: relative; margin-block-start: -72px; }
+.k3-ship #results > h2, .k3-ship #results > #status { color: #fff; }
+.k3-ship #results { min-width: 0; }
+.k3-ship #results > #status { min-height: 44px; }
+.k3-ship .offer { padding: 20px; }
+.k3-ship .offer.on { outline: 2px solid var(--jade); }
+.k3-ship .segment { background: var(--surface); border-color: transparent; box-shadow: var(--k3-raised); }
+@media (max-width: 899px) { .k3-ship #results > :is(h2, #status) { color: inherit; } }
+.k3-ship .soon { min-height: 70vh; }
+.k3-ship .soon .k3-art { width: min(240px, 60vw); border-radius: 0; }
+
+/* ---------- Shop ---------- */
+.k3-shop :is(.grid, .rowscroll, .hscroll) > .card { border-color: transparent; border-radius: 20px; box-shadow: var(--k3-raised); transition: transform .15s; }
+.k3-shop .card:hover { border-color: transparent; }
+@media (hover: hover) { .k3-shop :is(.grid, .rowscroll, .hscroll) > .card:hover { transform: translateY(-3px); } }
+.k3-shop .topbar #sf { box-shadow: var(--k3-sunken); }
+.k3-shop .gallery .main { border-radius: 24px; box-shadow: var(--k3-raised); }
+
+@media (prefers-reduced-motion: reduce) { .k3 :is(.btn, .kpi, .card) { transition: none; } .k3 :is(.kpi, .card):hover { transform: none !important; } }
+@media (forced-colors: active) { .k3 :is(.panel, .kpi, .card, .offer, .count) { border: 1px solid; } }

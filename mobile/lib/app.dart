@@ -5,15 +5,16 @@ import 'dart:async';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:kinan_account/l10n/account_localizations.dart';
+import 'package:kinan_core/core/launch/kinan_launch.dart';
+import 'package:kinan_core/core/launch/launch_motion.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'core/deep_link/deep_link_providers.dart';
 import 'core/di/providers.dart';
-import 'core/launch/launch_animation.dart';
-import 'core/launch/launch_motion.dart';
 import 'core/push/push_notification_service.dart';
 import 'core/push/push_providers.dart';
 import 'core/preferences/app_preferences.dart';
+import 'core/theme/app_colors.dart';
 import 'core/theme/app_theme.dart';
 import 'core/ui/shell_tab.dart';
 import 'features/onboarding/presentation/onboarding_screen.dart';
@@ -66,6 +67,25 @@ class _KinanAppState extends ConsumerState<KinanApp> {
     );
   }
 
+  static const _brand = LaunchBrand(
+    name: 'KINAN',
+    color: AppColors.jade,
+    scene: LaunchScene.products,
+    logo: 'assets/images/logo-main.png',
+    logoFill: .788,
+    pictures: ['assets/images/launch-tech.webp', 'assets/images/launch-beauty.webp', 'assets/images/launch-kids.webp'],
+    nativeLogo: 128,
+  );
+
+  Widget _launch(BuildContext context) {
+    final t = AppLocalizations.of(context);
+    return KinanLaunch(
+      brand: _brand,
+      texts: (morning: t.launchGoodMorning, afternoon: t.launchGoodAfternoon, evening: t.launchGoodEvening, wait: t.launchWait),
+      interrupted: () => ref.read(navigatorKeyProvider).currentState?.canPop() ?? false, // a link or a notification opened a page
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final config = ref.watch(appConfigProvider);
@@ -93,7 +113,7 @@ class _KinanAppState extends ConsumerState<KinanApp> {
         children: [
           ShellFrame(child: child ?? const SizedBox.shrink()),
           if (!ref.watch(onboardingDoneProvider)) const Positioned.fill(child: OnboardingScreen()),
-          if (ref.watch(launchMotionProvider) != LaunchMotion.none) const Positioned.fill(child: LaunchAnimation()),
+          if (ref.watch(launchMotionProvider) != LaunchMotion.none) Positioned.fill(child: _launch(context)),
         ],
       ),
     );

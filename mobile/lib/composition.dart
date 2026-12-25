@@ -9,11 +9,11 @@ import 'dart:async';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:kinan_account/sign_in_options.dart';
+import 'package:kinan_core/core/launch/launch_motion.dart';
 import 'package:kinan_device/browser_sign_in.dart';
 
 import 'core/deep_link/deep_link_providers.dart';
 import 'core/di/providers.dart';
-import 'core/launch/launch_motion.dart';
 import 'core/push/push_providers.dart';
 import 'core/session/auth_state.dart';
 import 'core/session/session_controller.dart';
