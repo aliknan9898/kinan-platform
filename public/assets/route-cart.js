@@ -9,7 +9,7 @@ function freeBar(items, byId) {
   const sub = eu.reduce((a, x) => a + x.price * x.qty, 0);
   const pct = Math.min(100, Math.round(sub / over * 100));
   const cur = eu[0].currency || cfg.currency;
-  return `<div class="freebar ${pct >= 100 ? 'done' : ''}"><div class="fbtext">${pct >= 100 ? `🎉 ${KinanLang.t('Free delivery on items from European warehouses')}` : `🚚 ${KinanLang.t('Add')} <b>${money(over - sub, cur)}</b> ${KinanLang.t('more for free delivery on items from European warehouses')}`}</div><div class="fbtrack"><span style="width:${pct}%"></span></div></div>`;
+  return `<div class="freebar ${pct >= 100 ? 'done' : ''}"><div class="fbtext">${pct >= 100 ? `${KinanLang.t('Free delivery on items from European warehouses')}` : `${KinanLang.t('Add')} <b>${money(over - sub, cur)}</b> ${KinanLang.t('more for free delivery on items from European warehouses')}`}</div><div class="fbtrack"><span style="width:${pct}%"></span></div></div>`;
 }
 
 // Mockup override (design v2): "Your cart is empty — Browse products now" / «السلة فارغة — تصفّح المنتجات الآن».
@@ -19,7 +19,7 @@ const emptyCart = () => KinanUI.renderEmpty({ art: 'cart', title: KinanLang.t('Y
 async function cart() {
   const v = $('#view'); await Cart.migrate(); let items = Cart.get();
   if (!items.length) { v.innerHTML = emptyCart(); return; }
-  v.innerHTML = '<div class="pagehead"><h1>Cart</h1></div><div class="skeleton" style="height:200px"></div>';
+  v.innerHTML = KinanUI.renderPageHead({ title: 'Shopping cart' }) + '<div class="skeleton" style="height:200px"></div>';
   // Refresh prices and availability
   const country = DeliveryCountry.get();
   const [fresh, check] = await Promise.all([
@@ -42,7 +42,7 @@ async function cart() {
   const blocked = items.filter((x) => x.why);
   const cur = items[0]?.currency || cfg.currency;
   const sub = items.reduce((a, x) => a + x.price * x.qty, 0);
-  v.innerHTML = `<div class="pagehead cart-head"><h1>${KinanLang.t('Shopping cart')} <span class="muted" data-no-tr>(<bdi dir="ltr">${Cart.count()}</bdi>)</span></h1><a class="kn-btn kn-btn--ghost" href="#/">${KinanLang.t('Keep shopping')}</a></div>
+  v.innerHTML = `<header class="kn-head cart-head"><h1>${KinanLang.t('Shopping cart')} <span class="muted" data-no-tr>(<bdi dir="ltr">${Cart.count()}</bdi>)</span></h1><a class="kn-btn kn-btn--ghost" href="#/">${KinanLang.t('Keep shopping')}</a></header>
     ${notes.length ? `<div class="panel flat warn small" style="margin-bottom:12px">${notes.map(esc).join('<br>')}</div>` : ''}
     <div class="two">
       <div class="panel">${items.length ? items.map((x, i) => `<div class="line">
@@ -54,12 +54,11 @@ async function cart() {
         ${country ? freeBar(items, byId) : ''}
         <div><span>Subtotal</span><span>${money(sub, cur)}</span></div>
         <div><span>Shipping${country ? ` to ${esc(countryName(country))}` : ''}</span><span id="cship">${country ? '…' : 'At checkout'}</span></div>
-        <div class="total"><span>Total</span><span id="ctot">${money(sub, cur)}${country ? '' : ' + shipping'}</span></div>
+        <div class="total"><span>Total</span><span id="ctot">${money(sub, cur)}${country ? '' : ` ${KinanLang.t('+ shipping')}`}</span></div>
         <section id="cdelivery" class="small" aria-live="polite" data-no-tr></section>
         ${blocked.length ? `<div class="cartblock" role="alert" data-no-tr>${esc(cs('cartBlocked', marketName(country)))} <button type="button" class="btn sm ghost" id="cartcc">${esc(cs('changeCountry'))}</button></div>` : ''}
         <p class="small muted cart-note">${KinanLang.t('Delivery, import charges or taxes and the delivery date are shown in full before you pay.')}</p>
         <a class="btn block" id="cgo" href="#/checkout" ${items.length && !blocked.length ? '' : 'aria-disabled="true" tabindex="-1" style="pointer-events:none;opacity:.5"'}>Check out</a>
-        <a class="btn block ghost" href="#/">Keep shopping</a>
       </aside>
     </div>
     ${items.length ? `<div class="cart-bar" id="cartbar"><span class="cart-bar__tot" id="cbartot" data-no-tr>${money(sub, cur)}</span><a class="kn-btn kn-btn--primary" href="#/checkout" ${blocked.length ? 'aria-disabled="true" tabindex="-1"' : ''}>${KinanLang.t('Continue to checkout')}</a></div>` : ''}`;

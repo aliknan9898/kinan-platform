@@ -43,6 +43,7 @@ async function product(id) {
           ${p.shop ? `<a href="#/s/${esc(p.shop.id)}" class="muted row" style="text-decoration:none;gap:8px">${shopLogo(p.shop, 'sm')}<span>Sold by <b>${esc(p.shop.name)}</b></span></a>` : ''}
           <h1 style="font-size:clamp(22px,3.4vw,30px)" dir="auto">${esc(T(p))}</h1>
           <div id="price"></div>
+          <div class="arrive small" id="eta"></div><div class="landed small" id="landed"></div>
           ${p.deal ? `<div class="dealline"><span class="dealbadge" style="position:static">−${p.deal.pct}%</span><span>${KinanLang.t('Today’s deal · ends in')}</span><span class="countdown" data-countdown="${p.deal.ends}" data-no-tr></span></div>` : ''}
           <div id="ptsline" class="ptsline"></div>
           ${DeliveryCountry.get() && p.ships_from && Number(cfg.free_shipping_over) > 0 ? `<div class="small muted">🚚 ${KinanLang.t('Free delivery from European warehouses over')} ${money(cfg.free_shipping_over, p.currency)}</div>` : ''}
@@ -55,7 +56,6 @@ async function product(id) {
         <div class="row"><button class="btn" id="add" style="flex:1">Add to cart</button><button class="btn ghost" id="buy" style="flex:1">Buy now</button></div>
         <div id="trust">${pdpTrust(p)}</div>
         <div class="row"><button class="btn quiet" id="share">${ICONS.share} Share</button><button class="btn quiet heart" id="save" type="button">${HEART} <span>Save</span></button>${p.rating ? `<a href="#reviews" class="small" style="text-decoration:none">${stars(p.rating, p.reviews)}</a>` : ''}</div>
-        <div class="landed small" id="landed"></div><div class="arrive small" id="eta"></div>
         ${DeliveryCountry.get() ? `<details class="panel flat small" open><summary><b>${KinanLang.t('Shipping and delivery')}</b></summary><div class="stack" style="margin-top:8px">
           <div><b>Shipping:</b> priced for your address · tracking included</div>
           ${p.fulfillment === 'direct' ? `<div class="eta"><div><span class="muted">Delivery</span><b>${esc(realDays(p, Locale.get().country) || cfg.aliexpress?.delivery_days || '10–15')} days</b></div><div><span class="muted">Tracking</span><b>Included</b></div></div>
@@ -298,15 +298,21 @@ function stickyBuy(v) {
   bar.innerHTML = `<span class="kn-sticky-cta__price" id="stickyprice" data-no-tr></span><button type="button" class="kn-btn kn-btn--primary">${esc(KinanLang.t('Add to cart'))}</button>`;
   document.body.append(bar);
   const root = document.documentElement;
+  // The bar can be open while the price is still loading or an option changes, so it copies every change.
+  const sync = () => { const t = $('#price .tag'); bar.querySelector('#stickyprice').textContent = t ? t.textContent : ''; bar.querySelector('button').disabled = add.disabled; };
+  const live = new MutationObserver(sync);
+  live.observe($('#price'), { childList: true, subtree: true, characterData: true });
+  live.observe(add, { attributes: true, attributeFilter: ['disabled'] });
   const show = (on) => {
     bar.hidden = !on;
-    if (on) { const t = $('#price .tag'); bar.querySelector('#stickyprice').textContent = t ? t.textContent : ''; bar.querySelector('button').disabled = add.disabled; }
+    if (on) sync();
     root.style.setProperty('--sticky-cta-h', on ? '64px' : '0px');
   };
-  const io = new IntersectionObserver(([en]) => show(!en.isIntersecting && en.boundingClientRect.top < 0 && v.isConnected));
+  // Price and button stay on screen whenever the page's own button is not: above it, below it or behind the bar itself.
+  const io = new IntersectionObserver(([en]) => show(!en.isIntersecting && v.isConnected), { rootMargin: '-60px 0px -140px 0px' });
   io.observe(add);
   bar.querySelector('button').onclick = () => add.click();
-  const stop = () => { io.disconnect(); bar.remove(); root.style.setProperty('--sticky-cta-h', '0px'); window.removeEventListener('hashchange', onHash); };
+  const stop = () => { io.disconnect(); live.disconnect(); bar.remove(); root.style.setProperty('--sticky-cta-h', '0px'); window.removeEventListener('hashchange', onHash); };
   const onHash = () => { if (!document.body.contains(add) || !location.hash.startsWith('#/p/')) stop(); };
   window.addEventListener('hashchange', onHash);
 }

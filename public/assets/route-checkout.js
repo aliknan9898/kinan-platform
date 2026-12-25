@@ -12,7 +12,7 @@ async function checkout() {
   const items = Cart.get(); if (!items.length) { location.hash = '#/cart'; return; }
   // lines that cannot be delivered to the chosen country are resolved in the cart first
   if (DeliveryCountry.get()) { const c = await api('/api/cart/check', 'POST', { country: DeliveryCountry.get(), items: items.map(({ listing_id, mp_sku_id, qty }) => ({ listing_id, mp_sku_id, qty })) }).catch(() => null); if (c && !c.ok) { location.hash = '#/cart'; return; } }
-  if (cfg.payments_paused) { $('#view').innerHTML = `<div class="panel" style="text-align:center;padding:28px"><h2>${KinanLang.t('Checkout is paused for a short while')}</h2><p class="muted">${KinanLang.t('Your cart is saved. Please come back soon to complete your order.')}</p><a class="btn" href="#/">${KinanLang.t('Keep shopping')}</a></div>`; return; }
+  if (cfg.payments_paused) { $('#view').innerHTML = KinanUI.renderEmpty({ art: 'waiting', title: KinanLang.t('Checkout is paused for a short while'), desc: KinanLang.t('Your cart is saved. Please come back soon to complete your order.'), actionsHtml: `<a class="btn" href="#/">${KinanLang.t('Keep shopping')}</a>` }); return; }
   const checkoutView = $('#view');
   const products = await Promise.all([...new Set(items.map((item) => item.listing_id))]
     .map((id) => api(`/api/catalog/${encodeURIComponent(id)}?prefetch=1`).catch(() => null)));
@@ -22,23 +22,25 @@ async function checkout() {
   a.country_code ||= DeliveryCountry.get() || '';
   const cur = items[0].currency || cfg.currency;
   const sub = items.reduce((s, x) => s + x.price * x.qty, 0);
-  $('#view').innerHTML = `<div class="pagehead"><div><a class="back" href="#/cart">${ICONS.back} Cart</a><h1 style="margin-top:6px">Delivery address</h1></div></div>
+  $('#view').innerHTML = `${KinanUI.renderPageHead({ title: 'Delivery address', backHref: '#/cart', backLabel: 'Cart' })}
     ${checkoutSteps(1)}
     <div class="two"><form class="panel stack" id="af">
-      <div class="stack small" data-no-tr>
-        <div class="row"><button type="button" class="btn sm ghost" id="checkout-locate">${esc(cs('loc'))}</button>
-        <button type="button" class="btn sm" id="checkout-location-apply" hidden>${esc(cs('confirm'))}</button></div>
-        <p class="muted" role="status" id="checkout-location-status"></p>
-      </div>
       ${Book.list().length > 1 ? `<label class="field">Saved addresses<select id="abook">${Book.list().map((x) => `<option value="${esc(x.id)}" ${x.id === Book.selectedId() ? 'selected' : ''}>${esc(x.label || x.name)} — ${esc(addrLine(x))}</option>`).join('')}<option value="">+ New address</option></select></label>` : ''}
-      <div class="grid-2"><label class="field">Full name<input name="name" required autocomplete="name" value="${esc(a.name)}"></label>
-      <label class="field">Phone<input name="phone" type="tel" required autocomplete="tel" value="${esc(a.phone)}"></label></div>
-      <label class="field">Address<input name="line1" required autocomplete="address-line1" placeholder="Street and number" value="${esc(a.line1)}"></label>
-      <label class="field">Apartment, building (optional)<input name="line2" autocomplete="address-line2" value="${esc(a.line2)}"></label>
-      <div class="kn-form"><label class="field kn-pair">City<input name="city" required autocomplete="address-level2" value="${esc(a.city)}"></label>
-      <label class="field kn-pair">Postal code<input name="postal_code" autocomplete="postal-code" value="${esc(a.postal_code)}"></label></div>
-      <div class="grid-2"><label class="field">Country<select name="country_code" required autocomplete="country">${(cfg.countries || []).length ? `<option value="">Choose…</option>${KinanLang.sortCountries(cfg.countries).map(([c, n]) => `<option value="${c}" ${a.country_code === c || (!a.country_code && String(a.country || '').toLowerCase() === n.toLowerCase()) ? 'selected' : ''}>${esc(n)}</option>`).join('')}` : ''}</select></label>
-      <label class="field">State / province (optional)<input name="state" autocomplete="address-level1" value="${esc(a.state)}"></label></div>
+      <fieldset class="co-sec"><legend>Who receives it</legend><div class="kn-form">
+        <label class="field kn-half">Full name<input name="name" required autocomplete="name" value="${esc(a.name)}"></label>
+        <label class="field kn-half">Phone<input name="phone" type="tel" required autocomplete="tel" value="${esc(a.phone)}"></label></div></fieldset>
+      <fieldset class="co-sec"><legend>Where to deliver</legend><div class="kn-form">
+        <div class="stack small" data-no-tr>
+          <div class="row"><button type="button" class="btn sm ghost" id="checkout-locate">${esc(cs('loc'))}</button>
+          <button type="button" class="btn sm" id="checkout-location-apply" hidden>${esc(cs('confirm'))}</button></div>
+          <p class="muted" role="status" id="checkout-location-status"></p>
+        </div>
+        <label class="field kn-half">Country<select name="country_code" required autocomplete="country">${(cfg.countries || []).length ? `<option value="">Choose…</option>${KinanLang.sortCountries(cfg.countries).map(([c, n]) => `<option value="${c}" ${a.country_code === c || (!a.country_code && String(a.country || '').toLowerCase() === n.toLowerCase()) ? 'selected' : ''}>${esc(n)}</option>`).join('')}` : ''}</select></label>
+        <label class="field kn-half">State / province (optional)<input name="state" autocomplete="address-level1" value="${esc(a.state)}"></label>
+        <label class="field kn-pair">City<input name="city" required autocomplete="address-level2" value="${esc(a.city)}"></label>
+        <label class="field kn-pair">Postal code<input name="postal_code" autocomplete="postal-code" value="${esc(a.postal_code)}"></label>
+        <label class="field">Address<input name="line1" required autocomplete="address-line1" placeholder="Street and number" value="${esc(a.line1)}"></label>
+        <label class="field">Apartment, building (optional)<input name="line2" autocomplete="address-line2" value="${esc(a.line2)}"></label></div></fieldset>
       ${items.some((x) => !x.direct) ? `<fieldset class="opts"><legend>Packing</legend>
         <label class="opt"><input type="radio" name="packaging" value="standard" checked><span><b>Standard</b><small>We pack your items safely.</small></span><span>Free</span></label>
         <label class="opt"><input type="radio" name="packaging" value="no_boxes"><span><b>Remove product boxes</b><small>Lighter parcel — cheaper shipping, often refunded to your wallet.</small></span><span>Free</span></label>
@@ -46,7 +48,7 @@ async function checkout() {
       </fieldset>
       <label class="opt"><input type="checkbox" name="hold"><span><b>Store in the warehouse</b><small>Keep this order up to ${cfg.storage_days || 30} days and ship it in one box with your next orders. Tap “Ship now” any time.</small></span><span>Free</span></label>` : ''}
       ${inspectionAvailable ? '<label class="opt"><input type="checkbox" name="photo_inspection"><span><b>Request warehouse photo inspection</b><small>Applies to eligible items only. We’ll hold the warehouse shipment until you approve the photos.</small></span></label>' : ''}
-      <div class="error" id="ce"></div>
+      <div class="error" id="ce" role="alert"></div>
       <div class="co-total" aria-live="polite"><span>Total</span><span id="gotot">${money(sub, cur)}</span></div>
       <button class="btn" id="go">Continue to payment</button>
       <p class="muted">Your address is only used to deliver your order. By placing your order you agree to the <a href="/terms" target="_blank">Terms of Service</a>; import taxes may apply in your country.</p>
@@ -69,7 +71,8 @@ async function checkout() {
   let coupon = null;
   let bundleOff = 0; let consOff = 0;
   let shownTotal = null; let quoted = false;
-  const paintTotal = () => { const t = Math.max(0, quotedSub + lastFee + extras() - (coupon ? coupon.discount : 0) - bundleOff - consOff); { const kc = $('#kcons'); if (kc) { kc.hidden = !consOff; kc.querySelector('span:last-child').textContent = '−' + money(consOff, cur); } } shownTotal = quoted ? Math.round(t * 100) / 100 : null; { const kb = $('#kbundle'); if (kb) { kb.hidden = !bundleOff; kb.querySelector('span:last-child').textContent = '−' + money(bundleOff, cur); } } $('#kdisc').hidden = !coupon; if (coupon) { $('#kcode').textContent = coupon.code; $('#kdiscv').textContent = '−' + money(coupon.discount, cur); } $('#ktot').innerHTML = `${money(t, cur)}${localPrice(t) ? `<div class="lp" style="font-weight:400">${localPrice(t)}</div>` : ''}`; $('#kpack').hidden = !extras(); $('#kpackv').textContent = money(extras(), cur); const gt = $('#gotot'); if (gt) gt.innerHTML = $('#ktot').innerHTML; };
+  let seenTotal = null; // the last checked total on screen; survives while a changed address is priced again
+  const paintTotal = () => { const t = Math.max(0, quotedSub + lastFee + extras() - (coupon ? coupon.discount : 0) - bundleOff - consOff); { const kc = $('#kcons'); if (kc) { kc.hidden = !consOff; kc.querySelector('span:last-child').textContent = '−' + money(consOff, cur); } } shownTotal = quoted ? Math.round(t * 100) / 100 : null; { const kb = $('#kbundle'); if (kb) { kb.hidden = !bundleOff; kb.querySelector('span:last-child').textContent = '−' + money(bundleOff, cur); } } $('#kdisc').hidden = !coupon; if (coupon) { $('#kcode').textContent = coupon.code; $('#kdiscv').textContent = '−' + money(coupon.discount, cur); } $('#ktot').innerHTML = `${money(t, cur)}${localPrice(t) ? `<div class="lp" style="font-weight:400">${localPrice(t)}</div>` : ''}`; $('#kpack').hidden = !extras(); $('#kpackv').textContent = money(extras(), cur); const gt = $('#gotot'); if (gt) gt.innerHTML = $('#ktot').innerHTML; if (shownTotal !== null) seenTotal = shownTotal; };
   const requote = async () => {
     const deliverySummary = $('#kdelivery');
     deliverySummary.replaceChildren();
@@ -163,7 +166,20 @@ async function checkout() {
   api('/api/buyer/my-code').then((d) => { const f = $('#cpf'); if (d.code && !d.waiting && f && !f.code.value && !approvedPrice) { f.code.value = d.code; f.requestSubmit(); } }).catch(() => {});
   $('#af').onsubmit = async (e) => {
     e.preventDefault();
-    if (!quoted) { await requote(); return; }
+    if (!quoted) {
+      // The address changed just before the press: price it again and go on only when the customer already saw this total
+      const seen = seenTotal; const goBtn = $('#go');
+      goBtn.disabled = true; $('#ce').textContent = '';
+      await requote();
+      if (!goBtn.isConnected) return;
+      goBtn.disabled = false;
+      if (!quoted) { $('#ce').textContent = KinanLang.t('We could not check the delivery price. Please try again.'); return; }
+      if (shownTotal !== seen) {
+        $('#ce').innerHTML = `<span data-no-tr>${esc(cs('totalChanged', money(shownTotal, cur)))}</span> <button type="button" class="btn sm" id="ctconfirm" data-no-tr>${esc(cs('confirmTotal'))}</button>`;
+        $('#ctconfirm').onclick = () => { $('#ce').textContent = ''; $('#af').requestSubmit(); };
+        return;
+      }
+    }
     const { packaging = 'standard', hold, photo_inspection, ...addr } = Object.fromEntries(new FormData(e.target));
     // Keep it in the address book: update the chosen address, or add it when it is a new one
     const sid = $('#abook') ? $('#abook').value : Book.selectedId();
@@ -192,6 +208,14 @@ async function checkout() {
   };
 }
 
+const orderRef = (o) => o.id.slice(-8).toUpperCase();
+/** Plain facts under the pay button. The card lines are only true when Stripe takes the payment. */
+function paySafe(demo) {
+  const rows = [...(demo ? [] : ['Secure card payment with Stripe.', 'Your card number goes straight to Stripe. Kinan never sees it.']),
+    'Nothing is bought until the payment goes through.', 'You can follow every step from your order page.'];
+  return `<ul class="pay-safe">${rows.map((x) => `<li>${esc(KinanLang.t(x))}</li>`).join('')}</ul>`;
+}
+
 async function pay(id) {
   if (!requireBuyer(`/pay/${id}`)) return;
   const o = await api(`/api/buyer/orders/${id}`);
@@ -199,14 +223,16 @@ async function pay(id) {
   const demo = cfg.payments === 'demo';
   const wallet = await api('/api/buyer/wallet').catch(() => ({ balance: 0 }));
   const canWallet = wallet.balance >= o.total;
-  $('#view').innerHTML = `<div class="pagehead"><h1>Payment</h1></div>
+  $('#view').innerHTML = `${KinanUI.renderPageHead({ title: 'Payment', backHref: `#/orders/${id}`, backLabel: 'Order details' })}
     ${checkoutSteps(2)}
     <div class="two"><div class="panel stack">
+      <div class="pay-sum"><span>${KinanLang.t('Amount to pay')}</span><b data-no-tr>${money(o.total, o.currency)}</b><small>${KinanLang.t('Order')} <bdi dir="ltr" data-no-tr>${esc(orderRef(o))}</bdi></small></div>
       ${demo ? `<div class="pill warn" style="justify-self:start">Test mode</div><p>Card payments are not switched on yet. Use the test payment to try the full order flow — no money is charged.</p><button class="btn" id="demo">Pay ${money(o.total, o.currency)} (test)</button>`
         : `<div id="savedcards" class="stack" hidden></div><div id="pay-element"></div><button class="btn" id="paybtn" disabled>Pay ${money(o.total, o.currency)}</button>`}
       ${o.wallet_applied ? `<div class="panel flat row between small"><span>${KinanLang.t('From your wallet')}: <b>−${money(o.wallet_applied, o.currency)}</b> · ${KinanLang.t('rest by card')}</span><button class="btn sm quiet" id="wundo">${KinanLang.t('Undo')}</button></div>`
         : wallet.balance > 0 ? `<div class="panel flat row between small"><span>Wallet balance: <b>${money(wallet.balance, o.currency)}</b></span>${canWallet ? `<button class="btn sm ghost" id="wpay">Pay with wallet</button>` : `<button class="btn sm ghost" id="wpart">${KinanLang.t('Use it, pay the rest by card')}</button>`}</div>` : ''}
-      <div class="error" id="pe"></div>
+      <div class="error" id="pe" role="alert"></div>
+      ${paySafe(demo)}
       <a class="muted" href="#/orders/${esc(id)}">Pay later — the order stays in your orders</a>
     </div>
     <aside class="panel sum">${o.lines.map((l) => `<div class="small"><span>${l.qty} × ${esc(l.title.slice(0, 40))}</span><span>${money(l.price * l.qty, o.currency)}</span></div>`).join('')}
@@ -214,16 +240,16 @@ async function pay(id) {
   const wpart = $('#wpart'); if (wpart) wpart.onclick = async () => { wpart.disabled = true; try { await api(`/api/buyer/orders/${id}/apply-wallet`, 'POST'); pay(id); } catch (e) { $('#pe').textContent = e.message; wpart.disabled = false; } };
   const wundo = $('#wundo'); if (wundo) wundo.onclick = async () => { try { await api(`/api/buyer/orders/${id}/remove-wallet`, 'POST'); pay(id); } catch (e) { $('#pe').textContent = e.message; } };
   const wp = $('#wpay');
-  if (wp) wp.onclick = async () => { wp.disabled = true; try { await api(`/api/buyer/orders/${id}/pay-wallet`, 'POST'); toast('Paid from your wallet'); location.hash = `#/orders/${id}`; } catch (e) { $('#pe').textContent = e.message; wp.disabled = false; } };
+  if (wp) wp.onclick = async () => { wp.disabled = true; try { await api(`/api/buyer/orders/${id}/pay-wallet`, 'POST'); location.hash = `#/paid/${id}`; } catch (e) { $('#pe').textContent = e.message; wp.disabled = false; } };
   if (demo) {
-    $('#demo').onclick = async () => { $('#demo').disabled = true; try { await api(`/api/buyer/orders/${id}/demo-pay`, 'POST'); toast('Payment received'); location.hash = `#/orders/${id}`; } catch (e) { $('#pe').textContent = e.message; $('#demo').disabled = false; } };
+    $('#demo').onclick = async () => { $('#demo').disabled = true; try { await api(`/api/buyer/orders/${id}/demo-pay`, 'POST'); location.hash = `#/paid/${id}`; } catch (e) { $('#pe').textContent = e.message; $('#demo').disabled = false; } };
     return;
   }
   try {
     if (!cfg.stripe_publishable_key) throw new Error('Card payments are not configured yet. Please try again later.');
     const [saved, Stripe] = await Promise.all([api('/api/buyer/cards').catch(() => []), K.inApp ? null : loadStripe()]);
     const cp = await api(`/api/buyer/orders/${id}/card-payment`, 'POST');
-    if (cp.paid) { toast('Payment received'); location.hash = `#/orders/${id}`; return; }
+    if (cp.paid) { location.hash = `#/paid/${id}`; return; }
     const stripe = Stripe && Stripe(cfg.stripe_publishable_key, { locale: stripeLocale() });
     const elements = stripe && stripe.elements({ clientSecret: cp.client_secret, appearance: { theme: KinanTheme.isDark() ? 'night' : 'stripe', variables: { colorPrimary: '#036747', borderRadius: '10px' } } });
     if (!K.inApp) elements.create('payment').mount('#pay-element');
@@ -266,9 +292,50 @@ async function pay(id) {
         }
       }
       K.track('purchase', { id, currency: (o.charge?.currency || o.currency || '').toUpperCase(), value: o.charge?.total ?? o.total }); // what the customer actually paid
-      toast('Payment received'); location.hash = `#/orders/${id}`;
+      location.hash = `#/paid/${id}`;
     };
   } catch (e) { $('#pe').textContent = e.message; }
 }
 
-export { checkout, pay };
+/** After the payment. "Payment received" is shown only when the server says the order is paid: a bank check or a wallet app
+    can send the customer back before Stripe has confirmed, so an unpaid order waits here and is looked up again. */
+async function paid(id, failed) {
+  if (!requireBuyer(`/paid/${id}`)) return;
+  const v = $('#view'); const t = (x) => KinanLang.t(x);
+  const here = () => v.isConnected && location.hash.startsWith(`#/paid/${id}`);
+  const load = () => api(`/api/buyer/orders/${encodeURIComponent(id)}`);
+  let o = await load();
+  const order = `<a class="btn" href="#/orders/${esc(id)}">${esc(t('Follow your order'))}</a>`;
+  const ref = `<span class="kn-tag">${esc(t('Order'))} <bdi dir="ltr" data-no-tr>${esc(orderRef(o))}</bdi></span><span class="kn-tag" data-no-tr>${money(o.total, o.currency)}</span>`;
+  if (o.status === 'pending_payment') {
+    if (failed) {
+      v.innerHTML = KinanUI.renderEmpty({ art: 'payfail', role: 'alert', title: t('The payment did not go through'), desc: t('Your order is saved. You can try again or use another card.'),
+        actionsHtml: `<a class="btn" href="#/pay/${esc(id)}">${esc(t('Try again'))}</a><a class="btn ghost" href="#/orders/${esc(id)}">${esc(t('Order details'))}</a>` });
+      return;
+    }
+    v.innerHTML = KinanUI.renderEmpty({ art: 'waiting', title: t('Waiting for the payment confirmation'), desc: t('This can take a minute. Do not pay again. The order page shows the result.'),
+      actionsHtml: `<a class="btn ghost" href="#/orders/${esc(id)}">${esc(t('Order details'))}</a>` });
+    void (async () => {
+      for (let i = 0; i < 20 && o.status === 'pending_payment'; i++) {
+        await new Promise((next) => setTimeout(next, 3000));
+        if (!here()) return;
+        o = await load().catch(() => o);
+      }
+      if (here() && o.status !== 'pending_payment') show();
+    })();
+    return;
+  }
+  show();
+  function show() {
+    // Paid, but buying the item needs a person: the customer still gets the receipt, with a text that says so
+    const checking = o.status === 'attention' && (o.timeline || []).some((e) => e.event === 'paid');
+    const stages = K.stages(checking ? 'paid' : o.status, o.timeline);
+    if (!stages) { location.replace(`#/orders/${id}`); return; } // cancelled or refunded: the order page explains it
+    K.track('purchase', { id: o.id, currency: String(o.charge?.currency || o.currency || '').toUpperCase(), value: o.charge?.total ?? o.total });
+    v.innerHTML = `<div class="paid">${KinanUI.renderBand({ role: 'status', title: t('Payment received'), desc: checking ? t('Thank you. Our team is checking your order and will message you.') : t('Thank you. We’re preparing your order now.'), art: 'parcel', metaHtml: ref })}
+      <section class="panel stack"><h2>${esc(t('What happens next'))}</h2>${stages}<p class="muted">${esc(t('You can follow every step from your order page.'))}</p>
+        <div class="paid-acts">${order}<a class="btn ghost" href="#/">${esc(t('Keep shopping'))}</a></div></section></div>`;
+  }
+}
+
+export { checkout, pay, paid };
