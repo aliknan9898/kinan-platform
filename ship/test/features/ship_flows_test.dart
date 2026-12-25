@@ -134,7 +134,7 @@ void main() {
 
     await _tap(tester, const Key('status.demoPay'));
     expect(find.text('Paid'), findsWidgets);
-    // C5: the Ship lifecycle — paid is the first of its six stages; the label comes once the carrier is booked.
+    // C5: the Ship lifecycle — paid is the first of its four stages; the carrier gets the parcel next.
     expect(find.byKey(const Key('tracking.step.0.done.current')), findsOneWidget);
     expect(find.byKey(const Key('tracking.step.1')), findsOneWidget);
     expect(find.text('Booked & paid'), findsOneWidget);

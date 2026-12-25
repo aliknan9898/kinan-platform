@@ -168,8 +168,8 @@ void main() {
     await tester.tap(find.byKey(const Key('orders.ord_abcdef123456')));
     await tester.pumpAndSettle();
     expect(find.byKey(const Key('tracking.timeline')), findsOneWidget);
-    for (final label in ['Paid', 'Purchasing', 'At warehouse', 'Shipped', 'Out for delivery']) {
-      expect(find.textContaining(label), findsWidgets, reason: 'six marketplace stages');
+    for (final label in ['Paid', 'Preparing', 'Shipped']) {
+      expect(find.textContaining(label), findsWidgets, reason: 'four marketplace stages');
     }
     for (final label in [
       'Delivered',

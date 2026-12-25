@@ -3002,7 +3002,7 @@ abstract class AppLocalizations {
   /// No description provided for @onboardingTrackBody.
   ///
   /// In en, this message translates to:
-  /// **'Paid, purchasing, at our warehouse, shipped, out for delivery, delivered — you always know where your order is.'**
+  /// **'Paid, preparing, shipped, delivered — you always know where your order is.'**
   String get onboardingTrackBody;
 
   /// No description provided for @onboardingProgress.

@@ -148,7 +148,7 @@ class _BookingStatusScreenState extends ConsumerState<BookingStatusScreen> with 
         ),
         if (b.lifecycle case final reached when reached.isNotEmpty) ...[
           const SizedBox(height: AppSpacing.md),
-          // C5: the Ship parcel lifecycle (six stages of its own, never the marketplace order stages).
+          // C5: the Ship parcel lifecycle (four stages of its own, never the marketplace order stages).
           KTrackingTimeline(
             doneLabel: language == 'ar' ? 'تم' : 'done',
             steps: [
@@ -157,7 +157,7 @@ class _BookingStatusScreenState extends ConsumerState<BookingStatusScreen> with 
                   label: language == 'ar' ? st.ar : st.en,
                   reached: reached[i],
                   // The first carrier scan dates the hand-over (events are newest first).
-                  when: i == 2 && reached[i] && b.events.isNotEmpty ? dates.format(b.events.last.at.toLocal()) : null,
+                  when: i == 1 && reached[i] && b.events.isNotEmpty ? dates.format(b.events.last.at.toLocal()) : null,
                 ),
             ],
           ),
