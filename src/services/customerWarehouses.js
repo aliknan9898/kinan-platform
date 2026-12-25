@@ -63,7 +63,21 @@ async function sources() {
   return out;
 }
 
-async function adminList() { const on = settings().enabled; return { warehouses: (await candidates()).map((c) => ({ ...c, enabled: isOpen(c, on) })) }; }
+async function adminList() {
+  const on = settings().enabled; const list = await candidates();
+  return { warehouses: list.map((c) => ({ ...c, enabled: isOpen(c, on) })), ...(await nssNetwork(list)) };
+}
+/**
+ * Every warehouse NSS activated on the account. NSS's API gives no street address, so these are a checklist for the admin
+ * page, never an address for a parcel: each one becomes usable when its address is added here under the same name.
+ */
+async function nssNetwork(list) {
+  const n = require('./nss');
+  try {
+    const named = new Set(list.map((c) => c.name.trim().toLowerCase()));
+    return { nss_warehouses: (await n.warehouses()).map((w) => ({ ...w, has_address: w.id === n.CN_WAREHOUSE || named.has(w.name.trim().toLowerCase()) })) };
+  } catch (e) { console.warn('[warehouses] NSS list:', e.message); return { nss_warehouses: [], nss_error: 'NextSmartShip did not answer. Open this page again in a few minutes.' }; }
+}
 
 function store(next) { if (db.settings.get(ID)) db.settings.update(ID, next); else db.settings.insert({ id: ID, ...next }); }
 async function setEnabled(key, enabled) {

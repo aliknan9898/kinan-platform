@@ -32,10 +32,10 @@ global.fetch = async (url, opts = {}) => {
     return ok({ success: true, data: { order_number: 'WK1' } }, 201);
   }
   if (p === '/inventory/501') return ok({ success: true, data: [{ product_id: 501, warehouse_id: 1, available_qty: stock, committed_qty: 0 }] });
-  if (p === '/orders/WK1/shipping-options') return ok({ success: true, data: [{ route_id: 7, channel_id: 70, route_name_en: 'Express', estimated_fee: { total: 19, currency: 'USD' }, min_transit_days: 4, max_transit_days: 7 }, { route_id: 8, channel_id: 80, route_name_en: 'Economy', estimated_fee: { total: 9.5, currency: 'USD' }, min_transit_days: 10, max_transit_days: 18 }] });
+  if (p === '/orders/WK1/shipping-options') return ok({ success: true, data: { options: [{ route_id: 7, channel_id: 70, route_name_en: 'Express', estimated_fee: { total: 19, currency: 'USD' }, min_transit_days: 4, max_transit_days: 7 }, { route_id: 8, channel_id: 80, route_name_en: 'Economy', estimated_fee: { total: 9.5, currency: 'USD' }, min_transit_days: 10, max_transit_days: 18 }] } });
   if (p === '/orders/WK1/fulfillments') { assert.deepStrictEqual(body, { route_id: 8, channel_id: 80 }); nssStatus = 'requested'; return ok({ success: true, data: { order_number: 'WK1', status: 'requested' } }, 202); }
   if (p === '/orders/WK1') return ok({ success: true, data: { order_number: 'WK1', status: nssStatus, hold_reason: '', packages: nssStatus === 'fulfilled' ? [{ nss_tracking_number: 'NSS123', nss_tracking_url: 'https://t.nss/NSS123', last_mile_courier: 'Royal Mail', last_mile_tracking_number: 'RM9', delivery_status: 'in_transit', ship_date: '2026-11-12T00:00:00Z' }] : [] } });
-  if (p === '/orders/WK1/cancellations') return ok({ success: true, data: { cancellation_result: 'ok' } });
+  if (p === '/orders/WK1/cancellations') return ok({ success: true, data: { cancellation_result: 'cancelled' } });
   throw new Error(`unexpected ${opts.method} ${p}`);
 };
 

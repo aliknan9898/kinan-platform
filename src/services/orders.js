@@ -62,6 +62,11 @@ function validateAddress(a) {
   const out = Object.fromEntries([...need, 'postal_code', 'line2', 'state'].map((k) => [k, String(a[k] || '').slice(0, 200)]));
   out.country_code = countryCode(a.country_code) || countryCode(a.country);
   if (out.country_code) out.country = countryName(out.country_code);
+  // Saudi national short address. Optional here: older apps do not ask for it, and staff can add it to the order
+  if (out.country_code === 'SA' && String(a.short_address || '').trim()) {
+    out.short_address = require('./nss').shortAddress(a.short_address);
+    if (!out.short_address) throw httpError(400, 'Check the short address: 4 letters and 4 digits, for example RRRD2929');
+  }
   return out;
 }
 
@@ -850,7 +855,7 @@ function sellerView(o, sellerId) {
 }
 const SELLER_STAGE_EVENTS = new Set(['paid', 'procuring', 'procure_started', 'awaiting_parcels', 'ready_to_ship', 'at_warehouse', 'shipped', 'out_for_delivery', 'delivered']);
 
-module.exports = { applyWallet, removeWallet,
+module.exports = { validateAddress, applyWallet, removeWallet,
   PACKAGING, STORAGE_DAYS,
   cardPayment, stripePaid, confirmCard,
   checkout, markPaid, payWithWallet, markManualBought, updateDirect, procure, syncSub, paySub, recompute, cancelOrder, syncOpen, findSub,

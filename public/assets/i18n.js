@@ -251,6 +251,7 @@
     'Check out': 'إتمام الشراء', 'Keep shopping': 'متابعة التسوق', 'At checkout': 'عند الدفع', 'Ships direct': 'شحن مباشر',
     'Items from different shops are packed together and arrive in one parcel.': 'منتجات المتاجر المختلفة تُجمع وتصلك في طرد واحد.',
     'Items marked “Ships direct” come straight from the supplier in a separate parcel. Everything else is packed together at our warehouse.': 'المنتجات المعلّمة بـ "شحن مباشر" تصل من المورّد في طرد مستقل، وباقي المنتجات تُجمع معاً في مستودعنا.',
+    'Short address (Saudi Arabia)': 'العنوان الوطني المختصر (السعودية)', 'Check the short address: 4 letters and 4 digits, for example RRRD2929': 'تحقق من العنوان الوطني المختصر: 4 أحرف و4 أرقام، مثل RRRD2929',
     'Delivery address': 'عنوان التوصيل', 'Full name': 'الاسم الكامل', 'Street and number': 'الشارع والرقم', 'Apartment, building (optional)': 'الشقة أو المبنى (اختياري)', 'State / province (optional)': 'المنطقة / المحافظة (اختياري)',
     'Continue to payment': 'المتابعة إلى الدفع', 'Placing order…': 'جارٍ إنشاء الطلب…', 'Choose a country': 'اختر الدولة',
     'Your address is only shared with Kinan’s shipping team. Sellers and suppliers never see it. By placing your order you agree to the': 'لا يُشارك عنوانك إلا مع فريق الشحن في Kinan، ولا يراه البائعون أو الموردون أبداً. بإتمام الطلب فإنك توافق على',
