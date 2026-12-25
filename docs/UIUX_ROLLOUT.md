@@ -54,7 +54,7 @@ Still open: Arabic for the deeper admin sections (catalog tools, integrations, r
 | Sign-in screens | The form card opens with the app's 3D stage and its logo. In the Flutter apps the picture steps aside on a small screen or when the keyboard is open | `experience.css`; `SignInCard` in `sign_in_card.dart` |
 | Action icons | Icon + label on action buttons; red = stop/remove, yellow = money/attention, green = go. `data-plain-buttons` opts out | `public/assets/experience.js` |
 | Documents | One letterhead per platform: its logo and logo background colour | `src/pdfBrand.js`, `assets/document-logos/` |
-| Main site | The 3D main site from #258: search, services and live products at once | `public/about*.html`, `public/assets/about-3d.css`, `public/assets/main-home.js` |
+| Main site | Every platform opens on its own background scene with its eight services under it; calmer sections | `public/about*.html`, `public/assets/about-3d.css`, `scripts/launch-scenes/art.py sites` |
 | Admin | One open group at a time, narrow menu on computers, bottom bar on phones | `public/admin.html` |
 
 Guarded by `test/experience.test.js` and `mobile/test/core/sign_in_card_test.dart`.
