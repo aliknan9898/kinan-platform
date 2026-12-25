@@ -1,6 +1,6 @@
 'use strict';
 // Fixed synthetic parcels only. Never return credentials, provider messages or wholesale fees.
-const { request, getRate, usage, countryServices, divisionOf } = require('./sfcRates');
+const { request, getRate, usage, countryServices, divisionOf, handling } = require('./sfcRates');
 const destinations = [
   ['GB', 'London', 'SW1A 1AA'], ['DE', 'Berlin', '10115'], ['FR', 'Paris', '75001'],
   ['IT', 'Roma', '00118'], ['ES', 'Madrid', '28001'], ['LY', 'Tripoli', '']
@@ -23,6 +23,7 @@ function inventory(listings) {
 }
 async function probe(env, send) {
   const missing = requirements.filter(k => !env[k]?.trim());
+  if (env.SFC_RATES_ENABLED === 'true' && !handling(env)) missing.push('SFC_HANDLING_CNY');
   const result = { enabled: env.SFC_RATES_ENABLED === 'true', missing, routes: [] };
   if (missing.length) return { ...result, status: 'Missing settings' };
   const perCountry = countryServices(env);

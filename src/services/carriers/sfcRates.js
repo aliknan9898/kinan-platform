@@ -21,6 +21,17 @@ function countryServices(env) {
   }
   return map;
 }
+/**
+ * SFC_HANDLING_CNY: what the warehouse charges per order on top of the freight, as "first unit,each further unit,box".
+ * getRates does not include it. Returns { first, extra, box }, or null when it is missing or malformed.
+ */
+function handling(env) {
+  const m = /^(\d{1,4}(?:\.\d{1,2})?),(\d{1,4}(?:\.\d{1,2})?),(\d{1,4}(?:\.\d{1,2})?)$/.exec(String(env.SFC_HANDLING_CNY || '').replace(/\s+/g, ''));
+  return m ? { first: Number(m[1]), extra: Number(m[2]), box: Number(m[3]) } : null;
+}
+const EU = new Set(['AT', 'BE', 'BG', 'HR', 'CY', 'CZ', 'DK', 'EE', 'FI', 'FR', 'DE', 'GR', 'HU', 'IE', 'IT', 'LV', 'LT', 'LU', 'MT', 'NL', 'PL', 'PT', 'RO', 'SK', 'SI', 'ES', 'SE']);
+/** SFC charges import VAT on EU parcels. Until it is confirmed whether getRates includes it, EU orders keep Kinan's own price. */
+const allowedTo = (country, env) => !EU.has(country) || env.SFC_RATES_EU === 'true';
 /** Services to try for a country, best first. SFC_RATE_SERVICE is always the last resort. */
 const servicesFor = (country, env) => [...new Set([...((countryServices(env) || {})[country] || []), env.SFC_RATE_SERVICE])].filter(Boolean);
 
@@ -56,15 +67,15 @@ const getRate = async (info, env, send) => (await findRate(info, env, send)).rat
 const REQUIRED = ['SFC_CUSTOMER_CODE', 'SFC_APP_KEY', 'SFC_API_TOKEN', 'SFC_RATE_SERVICE'];
 /** Names (never values) of the settings live rates still need or cannot read; empty when rating is switched off. */
 const missingSettings = (env = process.env) => (env.SFC_RATES_ENABLED === 'true'
-  ? [...REQUIRED.filter(k => !env[k]), ...(countryServices(env) ? [] : ['SFC_RATE_SERVICES'])] : []);
+  ? [...REQUIRED.filter(k => !env[k]), ...(countryServices(env) ? [] : ['SFC_RATE_SERVICES']), ...(handling(env) ? [] : ['SFC_HANDLING_CNY'])] : []);
 
 /**
  * onResult({ ok, reason, listing_id?, missing? }) reports whether a warehouse quote used SFC. It is not called when SFC does
- * not apply (switched off, no warehouse items, flat pricing) or the address is still incomplete. It must not throw.
+ * not apply (switched off, also for the EU, no warehouse items, flat pricing) or the address is still incomplete. It must not throw.
  */
 async function rateWarehouse(items, address, fallback, { env, lookup, cnyRate, send = fetch, onResult = () => {} }) {
   const cc = fallback.country_code;
-  if (env.SFC_RATES_ENABLED !== 'true' || !/^[A-Z]{2}$/.test(cc) || fallback.mode !== 'weight' || !fallback.fee) return fallback;
+  if (env.SFC_RATES_ENABLED !== 'true' || !/^[A-Z]{2}$/.test(cc) || fallback.mode !== 'weight' || !fallback.fee || !allowedTo(cc, env)) return fallback;
   const fail = (reason, extra = {}) => { onResult({ ok: false, reason, ...extra }); return fallback; };
   const missing = missingSettings(env);
   if (missing.length) return fail('not_configured', { missing });
@@ -72,7 +83,7 @@ async function rateWarehouse(items, address, fallback, { env, lookup, cnyRate, s
   const zip = String(address.postal_code || '').trim();
   const state = String(address.state || '').trim() || cc;
   if (!/^[a-z0-9 -]{3,10}$/i.test(zip) || state.length > 64) return fallback;
-  let weight = 0, length = 0, width = 0, height = 0;
+  let units = 0, weight = 0, length = 0, width = 0, height = 0;
   for (const item of items) {
     const listing = lookup(item.listing_id);
     if (!listing || !['active', 'private'].includes(listing.status)) return fallback;
@@ -83,6 +94,7 @@ async function rateWarehouse(items, address, fallback, { env, lookup, cnyRate, s
     const [kg, l, w, h] = ['weight_kg', 'length_cm', 'width_cm', 'height_cm'].map(k => Number(sku[k] ?? listing[k]));
     if (![kg, l, w, h].every(v => Number.isFinite(v) && v > 0)) return fail('missing_dimensions', { listing_id: item.listing_id });
     // Conservative single stack. SFC determines dimensional weight.
+    units += qty;
     weight += kg * qty;
     length = Math.max(length, l);
     width = Math.max(width, w);
@@ -100,7 +112,9 @@ async function rateWarehouse(items, address, fallback, { env, lookup, cnyRate, s
     }
     const { rate, failure } = await pending.get(key);
     if (!rate) return fail(failure);
-    const cents = Math.round(Number(rate.totalfee) * 100 / cnyRate);
+    const h = handling(env);
+    // Rounded up: a fraction of a cent must not become Kinan's loss (1e-6 absorbs floating point noise)
+    const cents = Math.ceil((Number(rate.totalfee) + h.first + (units - 1) * h.extra + h.box) * 100 / cnyRate - 1e-6);
     if (!Number.isSafeInteger(cents) || cents <= 0) return fail('bad_rate');
     const days = String(rate.deliverytime || '');
     onResult({ ok: true });
@@ -120,4 +134,4 @@ async function liveQuote(items, address, fallback, options) {
   }
   return quote;
 }
-module.exports = { liveQuote, rateWarehouse, missingSettings, countryServices, servicesFor, divisionOf, getRate, request, usage: () => ({ ...counts }) };
+module.exports = { liveQuote, rateWarehouse, missingSettings, countryServices, servicesFor, divisionOf, handling, allowedTo, getRate, request, usage: () => ({ ...counts }) };

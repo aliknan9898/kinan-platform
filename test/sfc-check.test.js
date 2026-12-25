@@ -3,7 +3,7 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const { inventory, probe } = require('../src/services/carriers/sfcCheck');
 const env = { SFC_APP_KEY: 'example', SFC_API_TOKEN: 'private-test', SFC_CUSTOMER_CODE: 'abc',
-  SFC_RATE_SERVICE: 'TEST', SFC_RATES_ENABLED: 'true' };
+  SFC_RATE_SERVICE: 'TEST', SFC_RATES_ENABLED: 'true', SFC_HANDLING_CNY: '0,0,0' };
 const response = data => ({ ok: true, json: async () => data });
 test('missing configuration and unsupported service never trigger rate requests', async () => {
   let calls = 0;

@@ -4,7 +4,7 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 process.env.DATA_DIR = require('node:fs').mkdtempSync(require('node:path').join(require('node:os').tmpdir(), 'sfc-account-'));
 for (const k of ['DATABASE_URL', 'STRIPE_SECRET_KEY', 'TELEGRAM_BOT_TOKEN', 'SFC_DIVISION_ID', 'SFC_RATE_SERVICES']) delete process.env[k];
-const SFC = { SFC_RATES_ENABLED: 'true', SFC_APP_KEY: 'k', SFC_API_TOKEN: 't', SFC_CUSTOMER_CODE: 'c', SFC_RATE_SERVICE: 'STEXPTH' };
+const SFC = { SFC_RATES_ENABLED: 'true', SFC_APP_KEY: 'k', SFC_API_TOKEN: 't', SFC_CUSTOMER_CODE: 'c', SFC_RATE_SERVICE: 'STEXPTH', SFC_HANDLING_CNY: '0,0,0', SFC_RATES_EU: 'true' };
 Object.assign(process.env, SFC, { CNY_PER_SALE_UNIT: '8', CHARM_PRICES: '0' });
 const { liveQuote, missingSettings } = require('../src/services/carriers/sfcRates');
 const { probe } = require('../src/services/carriers/sfcCheck');
@@ -106,4 +106,30 @@ test('an SFC error sent with HTTP 200 is a refusal with its reason, not an accep
   await assert.rejects(sfc.submitAsn({ items: [] }), (e) => e.code === 'CARRIER_REJECTED' && !e.retryable && /bad shipping method/.test(e.message));
   body = { code: 200, data: { asnCode: 'A1' } };
   assert.equal((await sfc.submitAsn({ items: [] })).reference, 'A1');
+});
+
+test('the price covers handling per unit and one box, rounded up', async () => {
+  const price = async (qty, over) => (await liveQuote([{ listing_id: 'p', mp_sku_id: 'a', qty }], { postal_code: 'SW1A 1AA' }, { country_code: 'GB', mode: 'weight', fee: 9 }, {
+    env: { ...SFC, SFC_HANDLING_CNY: '2, 0.5, 1', ...over }, lookup: () => ({ status: 'active', skus: [sku] }), cnyRate: 8, send: async () => answer(rate('STEXPTH', '80')) }));
+  assert.equal((await price(1)).fee, 10.38); // (80 + 2 + 1) / 8 = 10.375
+  assert.equal((await price(3)).fee, 10.5); // (80 + 2 + 2 × 0.5 + 1) / 8
+  assert.equal((await price(1, { SFC_HANDLING_CNY: '0,0,0' })).fee, 10);
+});
+
+test('without handling costs live rates stay off and the team is told', async () => {
+  for (const bad of [undefined, '', '2', '2,1', '2,-1,1', 'a,b,c']) {
+    assert.deepEqual(missingSettings({ ...SFC, SFC_HANDLING_CNY: bad }), ['SFC_HANDLING_CNY']);
+    const { q, info, result } = await quote('GB', { SFC_HANDLING_CNY: bad }, [rate('STEXPTH', '80')]);
+    assert.equal(q.fee, 9); assert.equal(info, undefined); assert.equal(result.reason, 'not_configured');
+  }
+  assert.deepEqual((await probe({ ...SFC, SFC_HANDLING_CNY: '' }, async () => { throw new Error('no call'); })).missing, ['SFC_HANDLING_CNY']);
+});
+
+test('EU orders keep the own price until the VAT question is settled; it is not reported as a failure', async () => {
+  for (const cc of ['DE', 'FR', 'IT', 'ES', 'MT', 'CY', 'GR']) {
+    const { q, info, result } = await quote(cc, { SFC_RATES_EU: undefined }, [rate('STEXPTH', '80')]);
+    assert.equal(q.fee, 9, cc); assert.equal(info, undefined); assert.equal(result, undefined);
+  }
+  assert.equal((await quote('GB', { SFC_RATES_EU: undefined }, [rate('STEXPTH', '80')])).q.carrier, 'SFC');
+  assert.equal((await quote('DE', { SFC_RATES_EU: 'true' }, [rate('STEXPTH', '80')])).q.carrier, 'SFC');
 });
