@@ -29,7 +29,7 @@
     'Delivered Duty Paid (DDP): duties and taxes are included — no fees on delivery.': 'السعر شامل الرسوم والجمارك (DDP): الضرائب والجمارك مشمولة بالكامل — لا رسوم عند التسليم.',
     'Because you chose %s': 'لأنك اخترت %s', 'Because you watched %s': 'لأنك شاهدت %s', 'Something new in %s': 'شيء جديد في %s', 'Deal': 'عرض', 'New on Kinan': 'جديد على Kinan',
     'Popular in %s': 'رائج في %s', 'Shared with you': 'مشارَك معك', 'Arrives in %s days': 'يصل خلال %s يوم', '%s colours': '%s ألوان', '%s options': '%s خيارات', 'Tracked delivery': 'توصيل متتبَّع',
-    'Add to cart': 'أضف إلى السلة', 'Buy now': 'اشترِ الآن', 'Quantity': 'الكمية', 'Sold out': 'نفدت الكمية', 'Choose %s': 'اختر %s', 'Added to your cart': 'أُضيف إلى سلتك',
+    'Color': 'اللون', 'Colour': 'اللون', 'Size': 'المقاس', 'Style': 'الطراز', 'Add to cart': 'أضف إلى السلة', 'Buy now': 'اشترِ الآن', 'Quantity': 'الكمية', 'Sold out': 'نفدت الكمية', 'Choose %s': 'اختر %s', 'Added to your cart': 'أُضيف إلى سلتك',
     'View cart': 'عرض السلة', 'Open the product page': 'افتح صفحة المنتج', 'Close': 'إغلاق', 'Saved': 'تم الحفظ', 'Removed from saved': 'أُزيل من المحفوظات',
     'Sign in to save products': 'سجّل الدخول لحفظ المنتجات', 'Link copied': 'تم نسخ الرابط', 'We will show you fewer reels like this': 'سنعرض لك مقاطع أقل من هذا النوع', 'Undo': 'تراجع',
     'What do you like?': 'ماذا تحب؟', 'Pick at least 3 so your first reels fit you. You can change this any time in Reels settings.': 'اختر 3 على الأقل لتناسبك المقاطع الأولى. يمكنك تغيير ذلك في أي وقت من إعدادات Reels.',
@@ -75,7 +75,7 @@
     const own = ['USD', 'EUR', 'GBP'].includes(s.cur) && (s.cur === base || shopCfg.fx?.rates?.[s.cur]) ? s.cur : null;
     const cc = country(); return own || (cc ? (shopCfg.currency_by_country || {})[cc] || 'USD' : base);
   };
-  const fmt = (n, cur) => { try { return (Number(n) || 0).toLocaleString(lang === 'ar' ? 'ar-u-nu-latn' : 'en-GB', { style: 'currency', currency: String(cur).toUpperCase() }).replace(/[\u200e\u200f\u061c]/g, ''); } catch { return `${(Number(n) || 0).toFixed(2)} ${String(cur).toUpperCase()}`; } };
+  const fmt = (n, cur) => { try { return (Number(n) || 0).toLocaleString('en-US', { style: 'currency', currency: String(cur).toUpperCase() }).replace(/[\u200e\u200f\u061c]/g, ''); } catch { return `${(Number(n) || 0).toFixed(2)} ${String(cur).toUpperCase()}`; } };
   // Counts under the side icons: 999, 1.2K, 14.9K, 1.2M (Western digits)
   const countText = (n) => { n = Math.max(0, Number(n) || 0); if (n < 1000) return String(n); const [d, u] = n < 1e6 ? [1e3, 'K'] : [1e6, 'M']; const v = n / d; return `${v < 100 ? Math.floor(v * 10) / 10 : Math.floor(v)}${u}`; };
   const money = (n, cur) => {
@@ -186,8 +186,10 @@
       if (!items.length) showEmpty('Reels could not load. Check your connection.', '', true);
     } finally { loading = false; }
   }
+  /** No reels: one shared 3D object, what happened and the way on. */
   function showEmpty(head, body, retry = false) {
-    $('#loading')?.remove(); feedEl.innerHTML = `<section class="empty" role="status"><img src="/assets/icon-reels-192.png" width="72" height="72" alt="" style="border-radius:18px;background:#fff"><h2>${esc(t(head))}</h2>${body ? `<p>${esc(t(body))}</p>` : ''}<div class="row">${retry ? `<button class="btn primary" id="retry">${esc(t('Try again'))}</button>` : ''}<a class="btn ghost" href="/shop">${esc(t('Open the shop'))}</a></div></section>`;
+    const art = retry ? ['offline', 288, 205] : ['search', 288, 287];
+    $('#loading')?.remove(); feedEl.innerHTML = `<section class="empty" role="status"><img class="art" src="/assets/obj-${art[0]}.webp" width="${art[1]}" height="${art[2]}" alt="" decoding="async"><h2>${esc(t(head))}</h2>${body ? `<p>${esc(t(body))}</p>` : ''}<div class="row">${retry ? `<button class="btn primary" id="retry">${esc(t('Try again'))}</button>` : ''}<a class="btn ghost" href="/shop">${esc(t('Open the shop'))}</a></div></section>`;
     $('#retry')?.addEventListener('click', () => { more = true; feedEl.innerHTML = `<div class="loading" id="loading"><span class="spinner"></span></div>`; load(); });
   }
 
@@ -424,7 +426,7 @@
       $('#qv', node).textContent = String(qty);
       $('#qb-add', node).disabled = !ok; $('#qb-now', node).disabled = !ok;
       $('#qb-note', node).textContent = !sku ? t('Choose an option') : !sku.in_stock ? t('Sold out') : '';
-      $('#qb-opts', node).innerHTML = groups.map((g, gi) => `<h3>${esc(t('Choose %s', g.name))}</h3><div class="opts" role="group" aria-label="${esc(g.name)}">${(g.values || []).map((o) => {
+      $('#qb-opts', node).innerHTML = groups.map((g, gi) => `<h3>${esc(t('Choose %s', t(g.name)))}</h3><div class="opts" role="group" aria-label="${esc(g.name)}">${(g.values || []).map((o) => {
         const v = typeof o === 'object' ? o.value : o;
         const avail = skus.some((s) => s.pick && s.pick[gi] === v && s.in_stock);
         return `<button type="button" class="opt" data-g="${gi}" data-v="${esc(v)}" aria-pressed="${pick[gi] === v}" ${avail ? '' : 'disabled'}>${esc(v)}</button>`;

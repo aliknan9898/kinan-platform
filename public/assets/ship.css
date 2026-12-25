@@ -11,11 +11,11 @@
 .demo { padding: 10px 14px; border-radius: var(--r-md); background: color-mix(in srgb, var(--marigold) 18%, var(--surface)); font-size: 14px; }
 .layout { display: grid; gap: 24px; grid-template-columns: minmax(0, 1fr); align-items: start; }
 @media (min-width: 900px) { .layout { grid-template-columns: minmax(0, 5fr) minmax(0, 6fr); } }
-#form { display: grid; gap: 16px; grid-template-columns: minmax(0, 1fr); }
-#form fieldset { border: 0; margin: 0; padding: 0; min-width: 0; display: grid; gap: 12px; }
-#form legend { font: 650 17px var(--font-display); padding: 0; margin-bottom: 10px; }
-html[dir="rtl"] #form legend { font-family: inherit; }
-#form .two { display: grid; gap: 12px; grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; }
+#form, #booking:not([hidden]) { display: grid; gap: 16px; grid-template-columns: minmax(0, 1fr); }
+#form fieldset, #booking fieldset:not([hidden]) { border: 0; margin: 0; padding: 0; min-width: 0; display: grid; gap: 12px; }
+#form legend, #booking legend, .formstep { font: 650 17px var(--font-display); padding: 0; margin-bottom: 10px; }
+html[dir="rtl"] :is(#form legend, #booking legend, .formstep) { font-family: inherit; }
+:is(#form, #booking) .two { display: grid; gap: 12px; grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; }
 #swap, #add { justify-self: start; }
 #parcels { display: grid; gap: 20px; }
 .parcelhead { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
@@ -48,11 +48,30 @@ html[dir="rtl"] #form legend { font-family: inherit; }
 .shiphead { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
 .offer .breakdown { margin: -4px 0 0; color: var(--muted, #55655e); }
 .ship .check { display: flex; gap: 8px; align-items: flex-start; margin: 10px 0; font-size: 14px; }
-.ship .check input { margin-top: 4px; }
+.ship .check { margin: 0; line-height: 1.5; } .ship .check input { flex: none; width: 22px; height: 22px; min-height: 0; margin: 0; accent-color: var(--jade); }
 .ship #booking { margin-top: 16px; }
-.ship .steps { display: flex; gap: 6px; flex-wrap: wrap; padding: 0; list-style: none; margin: 10px 0; }
-.ship .steps li { font-size: 13px; padding: 4px 10px; border-radius: 999px; border: 1px solid var(--line); }
-.ship .steps li.done { background: var(--jade, #0e7c66); color: #fff; border-color: transparent; }
+.ship .steps { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; padding: 0; list-style: none; margin: 0 0 6px; counter-reset: st; }
+.ship .steps li { position: relative; display: grid; justify-items: center; align-content: start; gap: 6px; text-align: center; font-size: 14px; line-height: 1.35; color: var(--muted); counter-increment: st; }
+.ship .steps li::before { content: counter(st); position: relative; z-index: 1; display: grid; place-items: center; width: 34px; height: 34px; border-radius: 50%; background: var(--jade-soft); color: var(--ink); font-weight: 700; }
+.ship .steps li + li::after { content: ""; position: absolute; inset-block-start: 15px; inset-inline-end: calc(50% + 17px); width: calc(100% - 28px); height: 4px; background: var(--jade-soft); }
+.ship .steps li.done { color: var(--ink); } .ship .steps li.done::before { content: "✓"; background: var(--jade); color: var(--on-jade); }
+.ship .steps li:is(.done, .current)::after { background: var(--jade); }
+.ship .steps li.current { color: var(--ink); font-weight: 700; } .ship .steps li.current::before { background: var(--marigold); color: #172923; }
+
+/* A booking, and the bookings of this device */
+#bookingView:not([hidden]) { display: grid; grid-template-columns: minmax(0, 1fr); justify-items: start; gap: 16px; } #statusBody { width: 100%; } #statusBody :is(h1, h2):focus { outline: none; }
+#status:empty { min-height: 0 !important; }
+.layout.viewing { grid-template-columns: minmax(0, 1fr); }
+.bookgrid { display: grid; gap: 16px; grid-template-columns: minmax(0, 1fr); align-items: start; }
+@media (min-width: 900px) { .bookgrid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+.bookgrid > .panel { display: grid; gap: 14px; grid-template-columns: minmax(0, 1fr); } .bookgrid > .panel > p { margin: 0; }
+.booksum { display: grid; grid-template-columns: 1fr auto; gap: 6px 16px; margin: 0; padding-block-start: 12px; border-block-start: 1px solid var(--line); }
+.booksum dd { margin: 0; font-variant-numeric: tabular-nums; } .booksum :is(dt, dd):nth-last-child(-n+2) { font-weight: 700; font-size: 18px; }
+#mine { margin-block-start: 24px; scroll-margin-top: 80px; } #mine:focus { outline: none; }
+#mineList { list-style: none; margin: 12px 0 0; padding: 0; display: grid; gap: 10px; }
+#mineList a { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 56px; padding: 10px 16px; border-radius: 14px; background: var(--jade-soft); color: var(--ink); text-decoration: none; }
+#mineList a > span:first-child { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 12px; min-width: 0; } #mineList small { color: var(--ink-2); font-size: 14px; }
+#mineList .openit { font-weight: 700; text-decoration: underline; text-underline-offset: 4px; }
 
 /* Live carrier updates on the booking page (newest first) */
 .ship .track { list-style: none; margin: 10px 0; padding: 0 0 0 0; border-inline-start: 2px solid var(--line); }
@@ -75,7 +94,7 @@ html[dir="rtl"] #form legend { font-family: inherit; }
 .account-panel :is(a, button):hover { background: var(--chip); }
 .account-panel .account-main { justify-content: center; margin-bottom: 4px; background: #ffbd00; color: #081429; } .account-panel .account-main:hover { background: #ffd45b; }
 .account-panel .account-out { color: var(--bad); }
-.bookdata{border-top:1px solid var(--line);margin-top:14px;padding-top:4px}
 .datarow{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;padding:8px 0;border-bottom:1px solid var(--line)}
 .datarow p{margin:2px 0 0;white-space:pre-line;overflow-wrap:anywhere}
 .datarow .btn{flex:none}
+.datarow:last-of-type{border-bottom:0}

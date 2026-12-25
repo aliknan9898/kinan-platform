@@ -165,7 +165,7 @@ test('the Reels page follows the design rules', () => {
   assert.ok(js.includes('السعر شامل الرسوم والجمارك (DDP): الضرائب والجمارك مشمولة بالكامل — لا رسوم عند التسليم.'));
   assert.doesNotMatch(html, /lang-switch|data-lang=/, 'no language switcher in the header');
   assert.doesNotMatch(js + html, /wallet|gift ?card|points/i, 'no wallet, points or gift cards');
-  assert.match(js, /'ar-u-nu-latn'/, 'Western digits in Arabic');
+  assert.match(js, /toLocaleString\('en-US', \{ style: 'currency'/, 'prices are written as in the shop: $14.50, Western digits in Arabic too');
   const manifest = JSON.parse(read('public/assets/reels.webmanifest'));
   assert.equal(manifest.name, 'KINAN Reels'); assert.equal(manifest.start_url, '/reels'); assert.equal(manifest.theme_color, '#0369A1');
   for (const icon of manifest.icons) assert.ok(fs.existsSync(path.join(__dirname, '..', 'public', icon.src)), icon.src);

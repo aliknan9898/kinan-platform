@@ -113,7 +113,7 @@ html[data-kn-app="warehouse"] { --kn-scene: url("/assets/launch-warehouse-signin
 html[data-kn-app="ship"] { --kn-scene: url("/assets/launch-ship-signin.webp?v=1"); --kn-logo: url("/assets/launch-ship-logo.webp?v=1"); }
 html[data-kn-app="reels"] { --kn-scene: url("/assets/launch-reels-signin.webp?v=1"); --kn-logo: url("/assets/launch-reels-logo.webp?v=1"); }
 body:has(form.login) { background: radial-gradient(130vw 46vh at 50% 0, #2b453c, #172923 98%, transparent 100%) no-repeat, var(--paper, #f7f8f7); min-height: 100vh; }
-html[data-kn-app="warehouse"] body:has(form.login) { background: radial-gradient(130vw 46vh at 50% 0, #4f7bf0, #1D4ED8 98%, transparent 100%) no-repeat, var(--paper, #f7f8f7); }
+html[data-kn-app="warehouse"] body:has(form.login) { background: radial-gradient(130vw 46vh at 50% 0, #4f7bf0, #1D4ED8 98%, transparent 100%) no-repeat, var(--bg, #f7f8f7); }
 html[data-kn-app="seller"] body:has(.auth > form#af) { background: radial-gradient(130vw 46vh at 50% 0, #6b45bd, #48278C 98%, transparent 100%) no-repeat, var(--paper, #f7f8f7); min-height: 100vh; }
 :is(form.login, .auth > form:is(#af, #lf)) { --pad: 18px; position: relative; overflow: hidden; padding: 0 var(--pad) 22px; border-radius: 24px; box-shadow: 0 30px 60px -18px rgba(10, 20, 40, .38); }
 :is(form.login, .auth > form:is(#af, #lf))::before { content: ""; height: 208px; margin: 0 calc(-1 * var(--pad)) 4px; background: var(--kn-scene) 50% 62% / cover no-repeat; border-bottom: 4px solid #ffbd00; border-radius: 0 0 50% 50% / 0 0 30px 30px; }

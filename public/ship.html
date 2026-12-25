@@ -30,9 +30,9 @@
   <span class="grow"></span><span class="row" id="tools"></span>
 </div></header>
 <main class="wrap ship">
-  <div class="shiphead k3-hero"><div><h1>Send a parcel</h1><p>Compare carriers door to door, then book and pay in one place.</p><a class="btn ghost sm" id="getapp" href="/download/ship">Download the app</a>
+  <div class="shiphead k3-hero"><div><h1>Send a parcel</h1><p>Compare carriers door to door, then book and pay in one place.</p><a class="btn ghost sm" id="getapp" href="/download/ship">Download the app</a> <a class="btn ghost sm" id="minelink" href="#mine" hidden>My bookings</a>
     <p class="demo" id="demo" hidden>Preview: the carriers and prices are examples, not real offers.</p></div><img class="k3-art" src="/assets/k3-globe.webp" width="251" height="284" alt=""></div>
-  <div class="layout">
+  <div class="layout" id="layout">
     <form id="form" class="panel" novalidate>
       <fieldset><legend>From</legend>
         <label class="field" data-wh="from" hidden>Kinan warehouse<select></select></label>
@@ -51,6 +51,7 @@
           <label class="field">Postcode (optional)<input name="to.postal_code" maxlength="16" autocomplete="off" dir="ltr"></label>
         </div>
       </fieldset>
+      <h2 class="formstep">Parcels</h2>
       <div id="parcels"></div>
       <button type="button" class="btn ghost sm" id="add">Add another parcel</button>
       <fieldset><legend>What is inside</legend>
@@ -67,6 +68,7 @@
     <section id="results" aria-labelledby="resultsTitle">
       <h2 id="resultsTitle" tabindex="-1">Delivery offers</h2>
       <p class="muted" id="status" role="status">Fill in the shipment to see prices and delivery times.</p>
+      <div id="idle" class="panel"></div>
       <div id="sort" class="segment" role="group" aria-label="Sort offers" hidden>
         <button type="button" data-sort="price" aria-pressed="true">Lowest price</button>
         <button type="button" data-sort="speed" aria-pressed="false">Fastest delivery</button>
@@ -115,12 +117,16 @@
         <button class="btn block" id="bookGo">Book and pay</button>
       </form>
     </section>
-    <section id="bookingView" class="panel" hidden aria-labelledby="statusTitle">
-      <h2 id="statusTitle" tabindex="-1">Your booking</h2>
+    <section id="bookingView" hidden aria-label="Your booking">
       <div id="statusBody" aria-live="polite"></div>
-      <a class="btn ghost sm" href="/ship">Send another parcel</a>
+      <a class="btn ghost" href="/ship">Send another parcel</a>
     </section>
   </div>
+  <section id="mine" class="panel" hidden aria-labelledby="mineTitle" tabindex="-1">
+    <h2 id="mineTitle">My bookings</h2>
+    <p class="muted small">Bookings made or opened on this device.</p>
+    <ul id="mineList"></ul>
+  </section>
 </main>
 <footer class="wrap shipfoot">
   <span>© 2026 KINAN COMMERCE LTD. All rights reserved. Company no. 17613327.</span>
@@ -129,6 +135,7 @@
 <script src="/assets/ship-account.js"></script>
 <script src="/assets/about-kinan-account.js"></script>
 <script src="/assets/common.js"></script>
+<script src="/assets/ui.js"></script>
 <script src="/assets/ship.js"></script>
 </body>
 </html>

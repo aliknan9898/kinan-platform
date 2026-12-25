@@ -28,8 +28,8 @@
   :root { color-scheme: light; }
   :root[data-theme="dark"] { --bg:#0a1022; --card:#121a30; --ink:#f1f4fb; --muted:#a3b1cd; --line:#3c4a6e; --chip:#1a2440; --accent:#8fb0ff; --accent-ink:#081433; --accent-soft:#172550; --nav:#122a6b; --ok:#38c17d; --warn:#f5b83d; --bad:#ff857d; color-scheme: dark; }
   .unitin { position:relative; display:flex; } .unitin input { width:100%; padding-inline-end:28px; } .unitin span { position:absolute; inset-inline-end:10px; top:50%; transform:translateY(-50%); color:var(--muted); font-size:13px; }
-  .psteps { list-style:none; margin:6px 0 0; padding:0; display:flex; gap:4px; flex-wrap:wrap; font-size:11px; }
-  .psteps li { padding:1px 7px; border-radius:99px; background:var(--chip); color:var(--muted); }
+  .psteps { list-style:none; margin:6px 0 0; padding:0; display:flex; gap:4px; flex-wrap:wrap; font-size:13px; }
+  .psteps li { padding:3px 10px; border-radius:99px; background:var(--chip); color:var(--muted); }
   .psteps li.done { background:color-mix(in srgb, var(--ok) 14%, transparent); color:var(--ok); } .psteps li.done::before { content:"✓ "; }
   .psteps li.cur { background:var(--accent); color:var(--accent-ink); font-weight:600; }
   * { box-sizing:border-box; }
@@ -98,7 +98,18 @@
   h1 { font-size:clamp(23px,3vw,34px); margin:0; }
   .workspace-head .muted, .queue-head h2 { margin:0; }
   .receive { border-block-start:4px solid var(--accent); }
-  .scan { grid-template-columns:minmax(0,2fr) minmax(0,1fr) minmax(0,1fr) minmax(0,1fr) auto; align-items:end; }
+  .scan { grid-template-columns:repeat(6,minmax(0,1fr)); align-items:end; gap:12px 8px; }
+  .scan .wide { grid-column:span 2; } .scan > .btn, .qcpick { grid-column:span 3; }
+  /* Pass or fail: two big keys instead of a list */
+  .qcpick { border:0; margin:0; padding:0; min-width:0; display:grid; grid-template-columns:1fr 1fr; gap:8px; } .qcpick legend { padding:0; margin-bottom:4px; font-size:13px; font-weight:600; }
+  .scan .qcpick label { position:relative; display:flex; align-items:center; justify-content:center; gap:8px; min-height:64px; padding:8px; border:2px solid var(--line); border-radius:12px; font-size:17px; font-weight:700; text-align:center; cursor:pointer; }
+  .scan .qcpick input { position:absolute; inset:0; width:100%; height:100%; min-height:0; margin:0; opacity:0; cursor:pointer; }
+  .qcpick label::before { content:"✓"; font-size:20px; } .qcpick .qcfail::before { content:"✕"; }
+  .qcpick label:has(:checked) { background:var(--ok); border-color:var(--ok); color:var(--card); } .qcpick .qcfail:has(:checked) { background:var(--bad); border-color:var(--bad); }
+  .qcpick label:has(:focus-visible) { outline:3px solid var(--accent); outline-offset:2px; }
+  .dlg .dlg { padding:0; } #inspection-files:empty { display:none; }
+  .pick { position:relative; display:flex; align-items:center; justify-content:center; min-height:64px; border:2px solid var(--accent); border-radius:12px; background:var(--accent-soft); color:var(--ink); font-size:17px; cursor:pointer; }
+  .pick input { position:absolute; inset:0; height:100%; min-height:0; opacity:0; cursor:pointer; } .pick:focus-within { outline:3px solid var(--accent); outline-offset:2px; }
   .scan :is(input, select, button), .queue-tools :is(input, select, button) { min-height:44px; }
   .scan label, .field-title { display:block; font-size:13px; font-weight:600; }
   .scan label > :is(input, select, div) { margin-top:4px; }
@@ -123,7 +134,7 @@
   @media (max-width:700px) {
     header { position:static; flex-wrap:wrap; }
     .scan { grid-template-columns:repeat(2,minmax(0,1fr)); }
-    .scan > .btn { align-self:end; }
+    .scan :is(.wide, .qcpick), .scan > :is(.wide, .btn, .qcpick) { grid-column:1/-1; }
   }
   @media (max-width:480px) {
     .counts { grid-template-columns:repeat(2,minmax(0,1fr)); }
@@ -154,7 +165,7 @@
 <body class="k3 k3-warehouse">
 <div id="app"></div>
 <dialog id="dlg"><div class="dlg" id="dlgBody"></div></dialog>
-<footer style="text-align:center;color:var(--muted);font-size:12px;padding:20px 16px 28px">© 2026 KINAN COMMERCE LTD. All rights reserved. Company no. 17613327. · <a href="/legal" style="color:inherit">Legal notice</a> · <a href="/privacy" style="color:inherit">Privacy</a></footer>
+<footer style="text-align:center;color:var(--muted);font-size:12px;padding:20px 16px 28px"><span>© 2026 KINAN COMMERCE LTD. All rights reserved. Company no. 17613327.</span> · <a href="/legal" style="color:inherit">Legal notice</a> · <a href="/privacy" style="color:inherit">Privacy</a></footer>
 <script>
 KinanUI.watchTables(document.getElementById('app'), (x) => KinanLang.t(x)); // tables become cards on phones
 // The platform owner has full access to every app: act as this app's role
@@ -248,24 +259,24 @@ function boot(user) {
         <label id="wh-pick" hidden>Warehouse<select name="warehouse"></select></label>
         <label>Location<input name="location" placeholder="A-01" autocomplete="off"></label>
         <label>Weight<div class="unitin"><input name="weight_g" type="number" min="1" max="70000" step="1" inputmode="numeric" aria-label="Weight in grams"><span aria-hidden="true">g</span></div></label>
-        <label>Quality check<select name="qc"><option value="pass">QC passed</option><option value="fail">QC failed</option></select></label>
+        <fieldset class="qcpick"><legend>Quality check</legend><label><input type="radio" name="qc" value="pass" checked><span>QC passed</span></label><label class="qcfail"><input type="radio" name="qc" value="fail"><span>QC failed</span></label></fieldset>
         <button class="btn">Receive</button>
       </form>
       <div id="scanOut" aria-live="assertive"></div>
       <p class="note">Goods count as legally delivered once signed for here. After they leave this warehouse they can no longer be returned to the original seller, so inspect them before packing.</p>
     </section>
     <details class="card" id="malta-box" hidden><summary><b>Send with MaltaPost</b></summary><section id="malta" style="margin-top:12px"></section></details>
-    <section class="card" id="addresses" aria-labelledby="addresses-title" hidden><h2 id="addresses-title">Our warehouses</h2><div id="address-list" style="display:grid;gap:12px"></div></section>
     <section class="card" id="queues" aria-labelledby="queue-title">
       <div class="queue-head"><h2 id="queue-title" tabindex="-1">Warehouse queues</h2><span class="muted" id="match-count" role="status"></span></div>
       <nav class="tabs" id="tabs" aria-label="${esc(KT('Warehouse queues'))}"></nav>
       <div class="queue-tools" id="queue-tools" hidden>
         <label><span class="field-title">Search this queue</span><input id="queue-search" type="search" autocomplete="off"></label>
         <label><span class="field-title">Status</span><select id="queue-filter"></select></label>
-        <button class="btn ghost" id="queue-clear" type="button">Clear filters</button>
+        <button class="btn ghost" id="queue-clear" type="button" data-plain-buttons>Clear filters</button>
       </div>
       <div id="list"></div>
     </section>
+    <section class="card" id="addresses" aria-labelledby="addresses-title" hidden><h2 id="addresses-title">Our warehouses</h2><div id="address-list" style="display:grid;gap:12px"></div></section>
   </main>`;
   $('#lo').onclick = async () => { await api('/api/auth/logout', 'POST'); showLogin(); };
   $('#scan').onsubmit = onScan;
@@ -403,6 +414,7 @@ function renderControls() {
     const active = button.dataset.t === tab;
     button.classList.toggle('on', active);
     button.setAttribute('aria-pressed', String(active));
+    if (active) { const bar = $('#tabs'); const a = button.getBoundingClientRect(); const n = bar.getBoundingClientRect(); bar.scrollLeft += a.left + a.width / 2 - n.left - n.width / 2; } // phones: the open queue is in view
   });
   const control = $('#queue-filter');
   control.innerHTML = [['', 'All statuses'], ...queueFilters[tab]]
@@ -432,12 +444,18 @@ function renderQueue() {
   const matches = filterRows(rows, filter, query);
   $('#match-count').textContent = `${matches.length} / ${rows.length}`;
   if (!matches.length && (filter || query.trim())) {
-    $('#list').innerHTML = `<p class="muted">${esc(KT('No records match these filters'))}</p>`;
+    $('#list').innerHTML = KinanUI.renderEmpty({ art: 'search', title: 'No records match these filters' });
     return;
   }
+  if (!rows.length) { $('#list').innerHTML = KinanUI.renderEmpty(EMPTY[tab]); return; }
   LISTS[tab]($('#list'), matches);
 }
 
+/** An empty queue says so, with the thing that will be in it. */
+const EMPTY = {
+  expected: { art: 'truck', title: 'No expected parcels' }, stock: { art: 'shelf', title: 'Warehouse is empty' }, storage: { art: 'shelf', title: 'No customer parcels in storage' },
+  orders: { art: 'pack', title: 'No orders' }, shipments: { art: 'label', title: 'No shipments' }
+};
 let overviewRequest = 0;
 async function load() {
   const request = ++overviewRequest;
@@ -465,7 +483,9 @@ async function load() {
     renderControls();
     status.textContent = `${KT('Last updated')} · ${date(Date.now())}`;
   } catch {
-    if (request === overviewRequest) status.textContent = KT('Could not refresh warehouse data. Try again.');
+    if (request !== overviewRequest || !refresh.isConnected) return;
+    status.textContent = KT('Could not refresh warehouse data. Try again.');
+    if (!data) { $('#list').innerHTML = KinanUI.renderEmpty({ art: 'offline', role: 'alert', title: 'Could not refresh warehouse data. Try again.', actionsHtml: '<button type="button" class="btn" id="reload">Refresh warehouse</button>' }); $('#reload').onclick = load; }
   } finally {
     if (request === overviewRequest) refresh.disabled = false;
   }
@@ -500,7 +520,7 @@ function openShip(o) {
   const d = $('#dlg'); const b = $('#dlgBody');
   const api_on = couriers.dhl || couriers.aramex || couriers.easypost;
   b.innerHTML = `<h2>Ship order <code>${esc(o.id.slice(-8))}</code></h2>
-    <div class="muted">${esc(o.recipient)} · ${esc(o.destination)} · ${o.items} item(s)</div>
+    <div class="muted"><bdi>${esc(o.recipient)}</bdi> · <bdi>${esc(o.destination)}</bdi> · <bdi>${o.items} item(s)</bdi></div>
     <form id="shf" style="display:grid;gap:10px">
       ${o.combine_with.length ? `<div class="card" style="display:grid;gap:6px"><b>Same customer and address — put in the same box?</b>${o.combine_with.map((id) => { const x = data.orders.find((y) => y.id === id); return `<label class="row" style="gap:8px"><input type="checkbox" name="with" value="${esc(id)}" style="width:auto" ${x && x.ship_group && x.ship_group === o.ship_group ? 'checked' : ''}> Order <code>${esc(id.slice(-8))}</code>${x ? ` · ${x.items} item(s)` : ''}</label>`; }).join('')}<span class="muted">One box costs less: the customer gets the shipping saving back automatically.</span></div>` : ''}
       <div class="grid2"><label>Weight (g)<input name="weight_g" type="number" min="1" required value="${esc(o.weight_g || '')}"></label>
@@ -509,7 +529,7 @@ function openShip(o) {
       ${maltaOn ? '<div><button type="button" class="btn ghost" id="shmalta">Send with MaltaPost</button></div>' : ''}
       <b>${api_on ? 'Or ship by hand' : 'Courier details'}</b>
       <div class="grid2"><label>Courier<select name="carrier">${(couriers.carriers.length ? couriers.carriers : [{ key: 'other', label: 'Other' }]).map((c) => `<option value="${esc(c.label)}">${esc(c.label)}</option>`).join('')}</select></label>
-        <label>Courier cost (${'what you paid'})<input name="cost" type="number" min="0" step="0.01" placeholder="for profit reports"></label></div>
+        <label>Courier cost (what you paid)<input name="cost" type="number" min="0" step="0.01" placeholder="for profit reports"></label></div>
       <label>Tracking number<div class="camin"><input name="tracking" autocomplete="off"><button type="button" class="cambtn" data-cam="tracking" aria-label="Scan with camera">${CAM}</button></div></label>
       <div class="err" id="she"></div>
       <div class="row"><button class="btn" id="shgo">Ship by hand</button><button type="button" class="btn ghost" id="shx">Close</button></div>
@@ -541,7 +561,7 @@ function openShip(o) {
         bt.disabled = true; bt.textContent = 'Booking…';
         try {
           const s = await api(`/api/warehouse/orders/${o.id}/label`, 'POST', { carrier: x.carrier, code: x.code, price: x.price, ...dims() });
-          b.innerHTML = `<h2>Shipped ✓</h2><p>${esc(s.carrier)} · <code>${esc(s.tracking)}</code></p>${s.label ? `<a class="btn" href="/api/warehouse/shipments/${esc(s.id)}/label" target="_blank" rel="noopener">Print label</a>` : '<p class="muted">The courier did not return a label — print it from their website.</p>'}<button class="btn ghost" id="shx2">Close</button>`;
+          b.innerHTML = `<div class="dlg sent" role="status">${KinanUI.renderArt('booked')}<h2>Shipped ✓</h2><p>${esc(s.carrier)} · <code>${esc(s.tracking)}</code></p>${s.label ? `<a class="btn" href="/api/warehouse/shipments/${esc(s.id)}/label" target="_blank" rel="noopener">Print label</a>` : '<p class="muted">The courier did not return a label — print it from their website.</p>'}<button class="btn ghost" id="shx2">Close</button></div>`;
           $('#shx2').onclick = () => { d.close(); }; selectQueue('shipments'); load();
         } catch (err) { bt.disabled = false; bt.textContent = 'Buy label'; $('#she').textContent = err.message; }
       });
@@ -557,8 +577,8 @@ function openInspection(order) {
   body.innerHTML = `<h2>Inspection photos</h2>
     <ul>${order.inspection_items.map((item) => `<li>${esc(item.title)} ${esc(item.props || '')} × ${esc(item.qty)}</li>`).join('')}</ul>
     <form class="dlg" id="inspection-form">
-      <label>Take a photo<input name="camera" type="file" accept="image/*" capture="environment"></label>
-      <label>Choose photos<input name="gallery" type="file" accept="image/*" multiple></label>
+      <label class="pick"><span>Take a photo</span><input name="camera" type="file" accept="image/*" capture="environment"></label>
+      <label class="pick"><span>Choose photos</span><input name="gallery" type="file" accept="image/*" multiple></label>
       <ul id="inspection-files"></ul>
       <p class="err" role="status" id="inspection-error"></p>
       <div class="row"><button class="btn" type="submit" disabled>Send photos to buyer</button><button class="btn ghost" type="button" id="inspection-close">Close</button></div>
@@ -619,7 +639,7 @@ const LISTS = {
   storage(el, rows) {
     el.innerHTML = rows.map((c) => `<form class="card" data-box style="display:grid;gap:10px;margin:0 0 12px"><div><b dir="auto" data-no-tr>${esc(c.recipient)}</b> <code>${esc(c.kinan_id || '')}</code>${c.warehouse_name ? ` · <span dir="auto" data-no-tr>${esc(c.warehouse_name)}</span>` : ''}</div>
       ${c.parcels.map((p) => `<div class="row" style="justify-content:space-between;gap:8px"><label class="row" style="gap:8px"><input type="checkbox" name="p" value="${esc(p.id)}" style="width:auto"><span><code>${esc(p.tracking)}</code> <span class="muted">${[p.weight_g && `${p.weight_g} g`, p.location].filter(Boolean).map(esc).join(' · ')}</span>${p.combined ? ` <span class="pill">${esc(KT('Box'))} · ${p.combined}</span>` : ''}</span></label><button type="button" class="btn ghost" data-sent="${esc(p.id)}">Mark as sent</button></div>`).join('')}
-      ${c.parcels.length > 1 ? `<div class="grid2"><label>Weight of the box (g)<input name="weight_g" type="number" min="1" max="70000" required></label><label>Location<input name="location" maxlength="40"></label></div><button class="btn">Combine into one box</button>` : ''}<div class="err" role="alert"></div></form>`).join('') || `<p class="muted">${esc(KT('No customer parcels in storage'))}</p>`;
+      ${c.parcels.length > 1 ? `<div class="grid2"><label>Weight of the box (g)<input name="weight_g" type="number" min="1" max="70000" required></label><label>Location<input name="location" maxlength="40"></label></div><button class="btn">Combine into one box</button>` : ''}<div class="err" role="alert"></div></form>`).join('');
     el.querySelectorAll('[data-box]').forEach((f) => {
       const say = (m) => { f.querySelector('.err').textContent = KT(m); };
       f.onsubmit = async (e) => {
@@ -637,14 +657,14 @@ const LISTS = {
   },
   expected(el, rows) {
     el.innerHTML = `<div class="scroll"><table><thead><tr><th>Tracking no.</th><th>Carrier</th><th>Product</th><th>Shop</th><th>Order</th></tr></thead><tbody>
-      ${rows.map((p) => `<tr><td><code>${esc(p.tracking)}</code></td><td>${esc(p.carrier || '—')}</td><td>${esc(p.item || '—')}</td><td>${esc(p.shop || '—')}</td><td><code>${esc((p.order_id || '').slice(-8))}</code></td></tr>`).join('') || '<tr><td colspan="5" class="muted">No expected parcels</td></tr>'}
+      ${rows.map((p) => `<tr><td><code>${esc(p.tracking)}</code></td><td>${esc(p.carrier || '—')}</td><td>${esc(p.item || '—')}</td><td>${esc(p.shop || '—')}</td><td><code>${esc((p.order_id || '').slice(-8))}</code></td></tr>`).join('')}
       </tbody></table></div>`;
   },
   stock(el, rows) {
     el.innerHTML = `<div class="scroll"><table><thead><tr><th>Tracking no.</th><th>Product</th><th>Location</th><th>Weight</th><th>Status</th><th>Received at</th><th></th></tr></thead><tbody>
       ${rows.map((p) => `<tr><td><code>${esc(p.tracking)}</code></td><td>${esc(p.item || '—')}</td><td>${p.warehouse_name ? `<span dir="auto" data-no-tr>${esc(p.warehouse_name)}</span> · ` : ''}${esc(p.location || '—')}</td><td>${p.weight_g ? esc(p.weight_g) + ' g' : '—'}</td>
         <td>${p.unmatched ? '<span class="pill warn">Unmatched</span>' : `<span class="pill ${p.status === 'qc_failed' ? 'bad' : 'ok'}">${esc(p.status_label)}</span>`}</td><td class="muted">${date(p.received_at)}</td>
-        <td>${p.unmatched ? `<div class="row"><input placeholder="Order ID" style="width:150px" data-ord="${esc(p.id)}"><button class="btn ghost" data-assign="${esc(p.id)}">Link</button></div>` : ''}</td></tr>`).join('') || '<tr><td colspan="7" class="muted">Warehouse is empty</td></tr>'}
+        <td>${p.unmatched ? `<div class="row"><input placeholder="Order ID" style="width:150px" data-ord="${esc(p.id)}"><button class="btn ghost" data-assign="${esc(p.id)}">Link to order</button></div>` : ''}</td></tr>`).join('')}
       </tbody></table></div>`;
     el.querySelectorAll('[data-assign]').forEach((b) => b.onclick = async () => {
       const v = el.querySelector(`[data-ord="${b.dataset.assign}"]`).value.trim();
@@ -660,7 +680,7 @@ const LISTS = {
           ${o.qc_photos ? `<div class="muted"><span class="pill ${o.qc_review === 'approved' ? 'ok' : o.qc_review === 'problem' ? 'bad' : 'warn'}">${esc(KT(({ pending: 'Awaiting buyer approval', approved: 'Buyer approved photos', problem: 'Buyer reported a problem', resolved: 'Resolved' })[o.qc_review] || 'Inspection photos'))}</span></div>` : ''}
           ${o.combine_with.length ? `<div class="muted">+${o.combine_with.length} more ready for this customer</div>` : ''}</td>
         <td><div class="row" style="gap:6px">${o.can_ship ? `<button class="btn" data-ship="${esc(o.id)}">Ship…</button>` : o.status === 'ready_to_ship' ? '' : '<span class="muted">Awaiting parcels</span>'}
-          ${o.qc_requested && o.status === 'ready_to_ship' && o.qc_review !== 'approved' ? `<button class="btn ghost" data-qc="${esc(o.id)}">${o.qc_photos ? 'Replace inspection photos' : 'Add inspection photos'}</button>` : ''}</div></td></tr>`).join('') || '<tr><td colspan="7" class="muted">No orders</td></tr>'}
+          ${o.qc_requested && o.status === 'ready_to_ship' && o.qc_review !== 'approved' ? `<button class="btn ghost" data-qc="${esc(o.id)}">${o.qc_photos ? 'Replace inspection photos' : 'Add inspection photos'}</button>` : ''}</div></td></tr>`).join('')}
       </tbody></table></div>`;
     el.querySelectorAll('[data-ship]').forEach((b) => b.onclick = () => openShip(data.orders.find((o) => o.id === b.dataset.ship)));
     el.querySelectorAll('[data-qc]').forEach((button) => button.onclick = () => openInspection(data.orders.find((order) => order.id === button.dataset.qc)));
@@ -669,7 +689,7 @@ const LISTS = {
     el.innerHTML = `<div class="scroll"><table><thead><tr><th>Order</th><th>Carrier</th><th>Tracking no.</th><th>Destination</th><th>Parcels</th><th>Shipped at</th><th>Status</th><th></th></tr></thead><tbody>
       ${rows.map((s) => `<tr><td><code>${esc(s.order_id.slice(-8))}</code></td><td>${esc(s.carrier)}${s.cost ? `<div class="muted">cost ${esc(s.cost)}</div>` : ''}</td><td><a href="${esc(s.tracking_url || '#')}" target="_blank" rel="noopener"><code>${esc(s.tracking)}</code></a>${s.label ? ` <a class="btn ghost" href="/api/warehouse/shipments/${esc(s.id)}/label" target="_blank" rel="noopener">Label</a>` : ''}</td><td>${esc(s.destination.city)}, ${esc(s.destination.country)}</td><td>${s.parcel_ids.length}</td><td class="muted">${date(s.shipped_at)}</td>
         <td><span class="pill ${s.status === 'delivered' ? 'ok' : 'warn'}">${s.status === 'delivered' ? 'Delivered' : 'In transit'}</span></td>
-        <td>${s.status !== 'delivered' ? `<button class="btn ghost" data-dlv="${esc(s.order_id)}">Confirm delivery</button>` : ''}</td></tr>`).join('') || '<tr><td colspan="8" class="muted">No shipments</td></tr>'}
+        <td>${s.status !== 'delivered' ? `<button class="btn ghost" data-dlv="${esc(s.order_id)}">Confirm delivery</button>` : ''}</td></tr>`).join('')}
       </tbody></table></div>`;
     el.querySelectorAll('[data-dlv]').forEach((b) => b.onclick = async () => { if (!confirm('Confirm this order was delivered to the buyer?')) return; try { await api(`/api/warehouse/orders/${b.dataset.dlv}/delivered`, 'POST'); load(); } catch (e) { alert(e.message); } });
   }
