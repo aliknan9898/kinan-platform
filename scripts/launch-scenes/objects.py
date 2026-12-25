@@ -12,7 +12,7 @@ import os
 import sys
 
 import bpy
-from PIL import Image, ImageFilter
+from PIL import Image, ImageChops, ImageFilter
 
 import render as kit
 
@@ -96,7 +96,11 @@ class Objects(kit.Set):
             self.line([(0, f, -.2), (0, f, .2)], .055, c, r)
 
     def lathe(self, at, profile, m, parent=None, n=96):
-        """Turns a list of (radius, height) around the upright axis."""
+        """Turns a list of (radius, height) around the upright axis, with a smooth curve through the points."""
+        p, k = [profile[0], *profile, profile[-1]], 8
+        curve = [tuple(.5 * (2 * b[i] + (c[i] - a[i]) * t + (2 * a[i] - 5 * b[i] + 4 * c[i] - d[i]) * t * t + (3 * b[i] - a[i] - 3 * c[i] + d[i]) * t ** 3) for i in (0, 1))
+                 for a, b, c, d in zip(p, p[1:], p[2:], p[3:]) for t in (j / k for j in range(k))]
+        profile = [(max(0, q), z) for q, z in curve] + [profile[-1]]
         verts = [(q * math.cos(2 * math.pi * j / n), q * math.sin(2 * math.pi * j / n), z) for q, z in profile for j in range(n)]
         faces = [(i * n + j, i * n + (j + 1) % n, (i + 1) * n + (j + 1) % n, (i + 1) * n + j) for i in range(len(profile) - 1) for j in range(n)]
         me = bpy.data.meshes.new('lathe')
@@ -437,6 +441,11 @@ NAMES = (
 def pack(png, name):
     """Crops the object and lays one soft contact shadow under it, the same for all, readable on light and dark pages."""
     im = Image.open(png).convert('RGBA')
+    # glass is rendered as see-through grain: smooth the transparency inside it, leave every edge as it is
+    alpha = im.getchannel('A')
+    low, high = alpha.filter(ImageFilter.MinFilter(3)), alpha.filter(ImageFilter.MaxFilter(3))
+    inside = ImageChops.multiply(low.point(lambda v: 255 if v > 8 else 0), high.point(lambda v: 255 if v < 215 else 0))
+    im.putalpha(Image.composite(alpha.filter(ImageFilter.GaussianBlur(5)), alpha, inside))
     im = im.crop(im.getbbox())
     im.thumbnail((264, 264), Image.LANCZOS)
     w, h = im.size

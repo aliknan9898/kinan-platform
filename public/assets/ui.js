@@ -121,7 +121,37 @@
 
   // 11. Empty / error / offline
   // `art` is a shared 3D object: the NAME of /assets/obj-NAME.webp, or one of the older pictures in ART.
-  const ART = { cart: ['home3d-cart', 190, 209], parcel: ['obj-parcel', 288, 217], heart: ['obj-heart', 288, 248], wallet: ['obj-wallet', 288, 258] };
+  const ART = {
+    cart: ['home3d-cart', 190, 209],
+    parcel: ['obj-parcel', 288, 217],
+    heart: ['obj-heart', 288, 248],
+    wallet: ['obj-wallet', 288, 258],
+    points: ['obj-points', 288, 275],
+    search: ['obj-search', 288, 287],
+    bell: ['obj-bell', 275, 288],
+    offline: ['obj-offline', 288, 205],
+    pay: ['obj-pay', 274, 288],
+    pack: ['obj-pack', 288, 200],
+    truck: ['obj-truck', 288, 241],
+    door: ['obj-door', 244, 288],
+    paid: ['obj-paid', 288, 288],
+    booked: ['obj-booked', 288, 259],
+    waiting: ['obj-waiting', 195, 288],
+    payfail: ['obj-payfail', 288, 237],
+    addproduct: ['obj-addproduct', 273, 288],
+    identity: ['obj-identity', 288, 220],
+    payout: ['obj-payout', 288, 283],
+    neworder: ['obj-neworder', 282, 288],
+    store: ['obj-store', 288, 257],
+    scale: ['obj-scale', 288, 258],
+    label: ['obj-label', 288, 266],
+    shelf: ['obj-shelf', 216, 288],
+    inspect: ['obj-inspect', 288, 245],
+    partners: ['obj-partners', 288, 228],
+    download: ['obj-download', 181, 288],
+    catalogue: ['obj-catalogue', 288, 279],
+    support: ['obj-support', 288, 250]
+  };
   const renderArt = (name) => {
     const a = Object.prototype.hasOwnProperty.call(ART, name) ? ART[name] : null;
     return a ? `<img class="kn-art" src="/assets/${a[0]}.webp" width="${a[1]}" height="${a[2]}" alt="" decoding="async">` : '';

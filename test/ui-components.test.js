@@ -156,7 +156,9 @@ test('service worker precaches ui.js under a new cache version', () => {
 
 test('an empty page shows one shared 3D object, local, sized and decorative', () => {
   const pub = path.join(__dirname, '..', 'public');
-  for (const name of ['cart', 'parcel', 'heart', 'wallet']) {
+  const drawn = fs.readdirSync(path.join(pub, 'assets')).filter((f) => /^obj-.*\.webp$/.test(f)).map((f) => f.slice(4, -5));
+  assert.equal(drawn.length, 28);
+  for (const name of ['cart', ...drawn]) {
     const html = UI.renderEmpty({ art: name, title: 'T' });
     const [, src, w, h] = html.match(/<img class="kn-art" src="([^"]+)" width="(\d+)" height="(\d+)" alt=""/);
     const file = fs.readFileSync(path.join(pub, src));
