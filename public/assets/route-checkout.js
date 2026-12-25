@@ -100,7 +100,7 @@ async function checkout() {
       $('#kshipnote').textContent = q.weight_kg && q.carrier !== 'SFC' ? KinanLang.t('If your parcel weighs less, we refund the difference to your wallet.') : '';
       paintTotal();
     } catch (err) {
-      if (request !== quoteRequest || !deliverySummary.isConnected || !['LIVE_PRICE_UNAVAILABLE', 'NO_DELIVERY_METHOD'].includes(err.code)) return;
+      if (request !== quoteRequest || !deliverySummary.isConnected || !['LIVE_PRICE_UNAVAILABLE', 'NO_DELIVERY_METHOD', 'ADDRESS_NEEDED'].includes(err.code)) return;
       // No live price: never leave an older shipping price or total on screen
       $('#kship').textContent = '—'; $('#kshipnote').textContent = KinanLang.t(err.message); deliverySummary.replaceChildren();
     }

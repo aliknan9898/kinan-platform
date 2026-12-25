@@ -69,12 +69,22 @@ test('AliExpress shipping is asked again before its all-inclusive price is accep
   let calls = 0; let answer = { options: [{ method: 'STD', fee: 2, min: 5, max: 9 }], origin: 'CN', currency: 'USD' };
   E._setVerifier('aliexpress', async () => { calls += 1; if (!answer) throw new Error('down'); return answer; });
   await live.refreshAliExpress(l, l.skus[0], 'GB'); await live.refreshAliExpress(l, l.skus[0], 'GB'); assert.equal(calls, 1);
+  const L = require('../src/services/landed');
+  assert.equal(L.aeShip(l, 'GB', l.skus[0]), 2, 'the live price is the one used');
+  later(11); answer = { ...answer, origin: null, options: [{ method: 'STD', fee: 3.4, min: 5, max: 9 }] }; await live.refreshAliExpress(l, l.skus[0], 'GB');
+  assert.equal(L.aeShip(l, 'GB', l.skus[0]), 3.4, 'also when the answer does not name the warehouse');
+  later(11); answer = { ...answer, origin: 'ES' }; await assert.rejects(live.refreshAliExpress(l, l.skus[0], 'GB'), code('LIVE_PRICE_UNAVAILABLE'), 'an answer for another warehouse is not a price');
   later(11); answer = null; await assert.rejects(live.refreshAliExpress(l, l.skus[0], 'GB'), code('LIVE_PRICE_UNAVAILABLE'));
+});
+
+test('a failed check is repeated at the next order, not held against the product for 10 minutes', async () => {
+  db.listings.update(lamp.id, { last_synced_at: Date.now(), sync_error: 'System busy' });
+  assert.ok((await buy(lamp)).id); assert.equal(db.listings.get(lamp.id).sync_error, null);
 });
 
 test('warehouse switch: zone and country prices are refused, supplier items are not touched', async () => {
   assert.ok((await buy(mug)).id, 'the supplier switch alone leaves the warehouse as it is');
   shipping.saveSettings({ live_warehouse: true }); assert.equal(live.on(), true, 'the other switch is kept');
-  await assert.rejects(quote(mug), code('LIVE_PRICE_UNAVAILABLE')); await assert.rejects(buy(mug), code('LIVE_PRICE_UNAVAILABLE'));
+  await assert.rejects(quote(mug), code('ADDRESS_NEEDED'), 'no postcode yet: said plainly, no alarm'); await assert.rejects(buy(mug), code('LIVE_PRICE_UNAVAILABLE'));
   assert.equal(live.assertWarehouse({ fee: 9, carrier: 'SFC' }).fee, 9); assert.ok((await buy(lamp)).id);
 });

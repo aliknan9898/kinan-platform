@@ -78,7 +78,11 @@ async function cart() {
     const bt = $('#cbartot'); if (bt) bt.textContent = money(ct, cur);
     // DDP badge only when the quote says duties and taxes are included (design v2: product, cart and checkout)
     if (q.taxes_included) $('#ctot').parentElement.insertAdjacentHTML('afterend', `<div class="cart-ddp"><span class="ddp" data-ddp>${esc(KinanLang.t('DDP · Duties included'))}</span></div>`);
-  }).catch(() => {});
+  }).catch((err) => {
+    if (!deliverySummary.isConnected || !['LIVE_PRICE_UNAVAILABLE', 'NO_DELIVERY_METHOD', 'ADDRESS_NEEDED'].includes(err.code)) return;
+    $('#cship').textContent = '—';
+    deliverySummary.innerHTML = `<p class="muted small" role="status">${esc(KinanLang.t(err.message))}</p>`;
+  });
   $('#cartcc')?.addEventListener('click', () => countrySelector());
   const upd = (i, q) => { if (q <= 0) { takeOut(i, 'Removed from your cart'); return; } const c = Cart.get(); c[i].qty = Math.min(q, items[i].max || 999); Cart.set(c); cart(); };
   $$('[data-dec]').forEach((b) => b.onclick = () => upd(+b.dataset.dec, items[+b.dataset.dec].qty - 1));

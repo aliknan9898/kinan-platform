@@ -140,7 +140,7 @@ async function checkout(buyer, { items, shipping_address, packaging = 'standard'
     const seller = db.sellers.get(l.seller_id);
     if (!seller || seller.status !== 'active') throw httpError(409, 'The shop of one of the items is unavailable');
     // Fresh stock/cost before taking money
-    if (now() - (l.last_synced_at || 0) > 10 * 60e3) {
+    if (now() - (l.last_synced_at || 0) > 10 * 60e3 || require('./livePrices').retry(l)) {
       let why = '';
       try { l = await catalog.resync(l.id) || l; } catch (e) { why = e.message; }
       // The supplier could not confirm stock and price right now: the last confirmed ones are used — unless they are too

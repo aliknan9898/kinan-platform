@@ -191,7 +191,7 @@ async function checkoutQuote(items, address) {
   const quoted = await require('./carriers/sfcRates').liveQuote(items, address, fallback, {
     env: process.env, lookup: id => db.listings.get(id), cnyRate: config.cnyRate, onResult: noteSfc
   });
-  return require('./livePrices').assertWarehouse(quoted);
+  return require('./livePrices').assertWarehouse(quoted, address);
 }
 
 module.exports = { checkoutQuote, CATEGORIES, cleanCategory, ZONES, zoneOf, settings, saveSettings, priceFor, blocked, daysFor, assertShips, quote, settleAfterWeighing, payShippingDue };

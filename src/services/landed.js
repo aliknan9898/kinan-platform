@@ -61,6 +61,8 @@ function aeShip(l, cc, sku = null) {
   if (cc && sku && l.source === 'aliexpress') {
     const eligibility = require('./eligibility');
     const quote = eligibility.recordOf(l.id, cc, sku.mp_sku_id, 'ae_direct');
+    const live = require('./livePrices');
+    if (live.on()) { const f = live.liveFee(quote, originOf(l, sku)); if (f !== null) return f; }
     const fee = quote?.fee;
     if (quote?.state === 'eligible' && quote.expires_at > Date.now()
         && quote.origin === originOf(l, sku)

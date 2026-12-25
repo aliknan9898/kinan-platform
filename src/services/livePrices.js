@@ -12,9 +12,15 @@ const { httpError } = require('../auth');
 
 const FRESH_MS = 10 * 60e3;
 const ALERT_EVERY = 10 * 60e3;
-const settings = () => require('./shipping').settings();
-const on = () => settings().live_only === true;
-const warehouseOn = () => settings().live_warehouse === true;
+// Read for every variant of a catalogue scan, so kept until a setting changes
+let cache = { v: null, only: false, warehouse: false };
+function flags() {
+  const v = require('../db').version('settings');
+  if (v !== cache.v) { const s = require('./shipping').settings(); cache = { v, only: s.live_only === true, warehouse: s.live_warehouse === true }; }
+  return cache;
+}
+const on = () => flags().only;
+const warehouseOn = () => flags().warehouse;
 /** How long a supplier's shipping answer may be reused. Background checks keep the long life: every question costs API points. */
 const cacheMs = (normal, background = false) => (on() && !background ? Math.min(FRESH_MS, normal) : normal);
 
@@ -32,6 +38,9 @@ function refuse(source, title = null) {
   const what = title ? `“${String(title).slice(0, 60)}”` : source === 'warehouse' ? 'shipping from our China warehouse' : 'these items';
   return Object.assign(httpError(409, `We cannot get the live price for ${what} right now. Please try again in a few minutes.`), { code: 'LIVE_PRICE_UNAVAILABLE' });
 }
+
+/** Ask the supplier again although the last check is recent: it had failed. */
+const retry = (l) => Boolean(on() && l.sync_error);
 
 /** The supplier confirmed this product's cost and stock just now. Typed-in products have no supplier to ask. */
 function assertProduct(l) {
@@ -55,12 +64,21 @@ async function refreshAliExpress(l, sku, cc) {
   const r = E.recordOf(l.id, cc, sku.mp_sku_id, 'ae_direct');
   if (!fresh(r)) throw refuse('aliexpress', l.title);
   if (r.state === 'unavailable') throw Object.assign(httpError(409, 'The supplier has no delivery to this country for some items'), { code: 'NO_DELIVERY_METHOD' });
+  // landed.aeShip must be able to use this answer; otherwise the price would rest on an older estimate
+  if (liveFee(r, require('./landed').originOf(l, sku)) === null) throw refuse('aliexpress', l.title);
+}
+/** The shipping price in an AliExpress answer for one option, or null when it cannot be used. The option itself names its warehouse, so an answer without one is for that option. */
+function liveFee(r, origin) {
+  const currency = String(require('../config').config.currency).toUpperCase();
+  return r && r.state === 'eligible' && r.expires_at > Date.now() && r.currency === currency && (!r.origin || r.origin === origin) && typeof r.fee === 'number' && Number.isFinite(r.fee) && r.fee >= 0 ? r.fee : null;
 }
 
 /** Warehouse shipping: `quote` after the carrier was asked. Direct items have nothing to pay here. */
-function assertWarehouse(quote) {
-  if (warehouseOn() && quote.fee > 0 && quote.carrier !== 'SFC') throw refuse('warehouse');
-  return quote;
+function assertWarehouse(quote, address = {}) {
+  if (!warehouseOn() || !(quote.fee > 0) || quote.carrier === 'SFC') return quote;
+  // The carrier prices by postcode. Before the customer typed one nothing is wrong, so no alert
+  if (!String(address.postal_code || '').trim()) throw Object.assign(httpError(409, 'Enter your address with its postcode to see the shipping price'), { code: 'ADDRESS_NEEDED' });
+  throw refuse('warehouse');
 }
 
-module.exports = { FRESH_MS, on, warehouseOn, cacheMs, assertProduct, assertShipping, refreshAliExpress, assertWarehouse };
+module.exports = { FRESH_MS, on, warehouseOn, cacheMs, retry, liveFee, assertProduct, assertShipping, refreshAliExpress, assertWarehouse };
