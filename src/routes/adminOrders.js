@@ -49,6 +49,16 @@ r('GET', '/api/admin/sfc/products/:id/labels', ADMIN, async ({ params, url, res 
   res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store', 'X-Frame-Options': 'DENY', 'X-Content-Type-Options': 'nosniff', 'Content-Security-Policy': "default-src 'none'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'" });
   res.end(html);
 });
+r('GET', '/api/admin/sfc/services', ADMIN, async () => ({ services: await sfc().serviceList() }));
+r('POST', '/api/admin/sfc/inbound', ADMIN, async ({ req, user }) => sfc().announce(await readJson(req), user.id));
+r('POST', '/api/admin/sfc/work', ADMIN, async ({ req, user }) => sfc().requestWork(await readJson(req), user.id));
+r('POST', '/api/admin/sfc/jobs/:id', ADMIN, async ({ req, params }) => {
+  const b = await readJson(req);
+  if (b.action === 'sync') return sfc().syncJob(params.id);
+  if (b.action === 'found') { if (!String(b.code || '').trim()) throw httpError(400, 'Enter the SFC number'); return sfc().resolveJob(params.id, String(b.code).trim()); }
+  if (b.action === 'absent') return sfc().resolveJob(params.id, null);
+  throw httpError(400, 'Unknown action');
+});
 r('POST', '/api/admin/sfc/orders/:id', ADMIN, async ({ req, params, user }) => {
   const b = await readJson(req);
   if (b.action === 'send') return sfc().send(params.id, user.id);

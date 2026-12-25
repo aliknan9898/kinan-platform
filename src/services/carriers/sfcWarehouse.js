@@ -145,7 +145,7 @@ async function serviceStatus(code, io) {
   const d = kid(await call('getSpecialProjectByCode', [['SPCode', sp], ['detailLevel', 1]], io), 'data');
   if (!d || text(d, 'SPCode') !== sp) throw fail('SFC_WMS_NOT_FOUND', 'the service request was not in the answer');
   const fee = text(d, 'serviceFee');
-  return { code: sp, status: named(SERVICE_STATUS, int(d, 'statu')), fee: fee !== null && /^\d+(\.\d+)?$/.test(fee) ? Number(fee) : null, currency: text(d, 'currencyCode'), note: text(d, 'SPNote') };
+  return { code: sp, reference: text(d, 'RefCode'), status: named(SERVICE_STATUS, int(d, 'statu')), fee: fee !== null && /^\d+(\.\d+)?$/.test(fee) ? Number(fee) : null, currency: text(d, 'currencyCode'), note: text(d, 'SPNote') };
 }
 
 /** Units of one SKU: available, on hold and still to be put on the shelf. */

@@ -34,7 +34,12 @@ Each reserved order waits until an admin sends it, because SFC then ships it and
 every 30 minutes. A refund waits until SFC confirms that the parcel was stopped. Orders that also contain other items,
 ask for inspection photos, or were paid in test mode follow the usual steps, and staff get a notice.
 
-Not covered yet: announcing inbound parcels and requesting repacking from this page, replacement orders, eBay listings
+For a registered product the page also announces supplier parcels (with or without inspection) and requests add-on work
+such as repacking. Arrival, inspection counts and fees are read every 30 minutes. SFC names the fee after its review; the
+API has no call to accept or refuse it, so agree prices with the account manager first. SFC's API returns no photos, and
+Kinan's own stock count is not changed by an arrival.
+
+Not covered yet: replacement orders, eBay listings
 and the partner Shopify/WooCommerce orders. SFC's document does not say which currency declared values use: confirm it.
 
 A write that times out is marked `unconfirmed`: look it up at SFC first, a second call could create a duplicate.

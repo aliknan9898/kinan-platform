@@ -85,8 +85,8 @@ test('add-on services: list, request, fee and stock', async () => {
   const c = io(`${ok}<SPCode>SP1</SPCode>`, live);
   assert.deepEqual(await sfc.requestServices({ reference: 'R1', items: [{ sku: 'A', serviceId: 7, note: 'Remove supplier box', qty: 3 }] }, c), { code: 'SP1' });
   assert.match(c.sent[0].body, /<SpecialProjectInfo><referenceNo>R1<\/referenceNo><warehouseId>4<\/warehouseId><specialProjectDetail><sku>A<\/sku><pocId>7<\/pocId><note>Remove supplier box<\/note><quantity>3<\/quantity><\/specialProjectDetail><\/SpecialProjectInfo>/);
-  const status = (fee) => io(`${ok}<data><SPCode>SP1</SPCode><statu>2</statu>${fee}<currencyCode>RMB</currencyCode></data>`);
-  assert.deepEqual(await sfc.serviceStatus('SP1', status('<serviceFee>12.5</serviceFee>')), { code: 'SP1', status: 'pending_review', fee: 12.5, currency: 'RMB', note: null });
+  const status = (fee) => io(`${ok}<data><SPCode>SP1</SPCode><RefCode>R1</RefCode><statu>2</statu>${fee}<currencyCode>RMB</currencyCode></data>`);
+  assert.deepEqual(await sfc.serviceStatus('SP1', status('<serviceFee>12.5</serviceFee>')), { code: 'SP1', reference: 'R1', status: 'pending_review', fee: 12.5, currency: 'RMB', note: null });
   assert.equal((await sfc.serviceStatus('SP1', status(''))).fee, null);
   assert.deepEqual(await sfc.stock('A', 4, io(`${ok}<data><sku>A</sku><stock>7</stock><stockOnHold>3</stockOnHold><putawayQuantity>0</putawayQuantity></data>`)), { sku: 'A', available: 7, held: 3, pending: 0 });
 });
