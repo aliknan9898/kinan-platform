@@ -13,8 +13,10 @@ module.exports = {
 
   // Products. Taobao stopped accepting item_id on 2026-06-30 (announcement 150):
   // send one of item_url | mi_id | tao_password — see productRef() in link.js.
-  // Announcement 135 limits /product/get to batch ordering; web display belongs on /traffic/item/get.
-  PRODUCT_GET: '/product/get',                 // → supply-platform model (mp_id / mp_skuId)
+  // Announcement 135 limits /product/get to batch ordering, so listings are read from the display API and the
+  // IDs needed to buy (mpId / mpSkuId) come from the batch check.
+  ITEM_GET: '/traffic/item/get',               // item_resource=taobao; Taobao sku_id, prices in fen
+  BATCH_CHECK: '/batch/src/products/check',    // param: [{ miId | itemUrl | taoPassword }]
 
   // Orders
   ORDER_CREATE: '/purchase/order/create',      // flat fields, purchase_amount in fen

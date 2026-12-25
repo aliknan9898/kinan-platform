@@ -15,7 +15,8 @@
 ## تحديث 25 ديسمبر 2026
 
 - **توقف `item_id`** في 30 يونيو 2026 ([إعلان 150](https://open.taobao.global/announcement/index.htm#/announcement/detail?id=150)). البديل `item_url` أو `mi_id` (صالح 90 يومًا) أو `tao_password`. الرابط المركّب يدويًا غير صالح، لذلك يرسل KINAN الرابط الذي لصقه البائع كما هو ويحفظه في `taobao_ref`. المنتجات القديمة بلا رابط محفوظ تحتاج إعادة لصق الرابط.
-- **`/product/get` للشراء المجمّع فقط** ([إعلان 135](https://open.taobao.global/announcement/index.htm#/announcement/detail?id=135))، ويُفعَّل خلال 1–2 يوم عمل بعد أول طلب مدفوع على TaoWorld. عرض المنتجات وجمعها يتطلب `/traffic/item/get` بصلاحية من مدير الحساب. KINAN ما زال يستخدم `/product/get` في الاستيراد، ويجب نقله بعد منح الصلاحية.
+- **`/product/get` للشراء المجمّع فقط** ([إعلان 135](https://open.taobao.global/announcement/index.htm#/announcement/detail?id=135)). الاستيراد يقرأ المنتج من `/traffic/item/get`، ويأخذ معرّفات الشراء من `/batch/src/products/check`. مجموعة صلاحيات «消费者流量» مفعّلة على تطبيق Kinan Shop.
+- **التفويض**: مدة الرمز 30 يومًا والتجديد 60 يومًا. إذا رفضت Taobao الرمز، يجدده KINAN مرة واحدة ويعيد الطلب. إذا فشل التجديد تظهر الحالة «غير متصل» في لوحة الإدارة، ويلزم الربط من جديد.
 - **الشراء**: حقول `/purchase/order/create` مسطحة والمبلغ بالفِن. الدفع عبر `purchaseOrderIdList` بحد 10 أوامر. الإلغاء يتطلب `purchase_id` و`cancel_reason`.
 
 ## 1. اختيار البرنامج والتسجيل

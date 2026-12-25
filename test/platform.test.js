@@ -63,12 +63,16 @@ global.fetch = async (url, opts = {}) => {
   const ok = (data) => ({ status: 200, text: async () => JSON.stringify({ code: '0', ...data }) });
   switch (apiPath) {
     case '/auth/token/create': return ok({ access_token: `AT_${params.code}`, refresh_token: 'RT', expires_in: 2592000, refresh_expires_in: 5184000, seller_id: `TB_${params.code}`, account: `${params.code}@dist.com` });
-    case '/product/get':
+    case '/traffic/item/get':
       assert.ok(!('item_id' in params), 'item_id is no longer accepted');
-      if (/999999999/.test(params.item_url)) return ok({ code: 'SYSTEM_ERROR', message: '未查到淘宝商品' });
-      return ok({ data: /680001112223/.test(params.item_url)
-        ? { item_type: 'WITHOUT_MATERIAL', mp_id: 'MP2', title: 'Earbuds', pic_urls: ['https://x/should-not-appear.jpg'], sku_list: [{ mp_sku_id: 'S2', price: '36.00', quantity: 50 }] }
-        : { item_type: 'HAVE_MATERIAL', mp_id: 'MP1', title: 'Backpack', pic_urls: ['https://img/1.jpg'], sku_list: [{ mp_sku_id: 'S1', properties: 'Black', price: '72.00', quantity: 200 }, { mp_sku_id: 'S1b', properties: 'Brown', price: '72.00', quantity: 0 }] } });
+      if (/999999999/.test(params.item_url)) return ok({ biz_error_code: 'E1', biz_error_msg: '未查到淘宝商品' });
+      return ok({ biz_error_code: 'null', data: /680001112223/.test(params.item_url)
+        ? { item_type: 'WITHOUT_MATERIAL', mi_id: 'MI2', title: 'Earbuds', pic_urls: ['https://x/should-not-appear.jpg'], sku_list: [{ sku_id: '2', price: '36.00', quantity: 50 }] }
+        : { mi_id: 'MI1', title: 'Backpack', pic_urls: ['https://img/1.jpg'], sku_list: [{ sku_id: '1', properties: 'Black', price: '72.00', quantity: 200 }, { sku_id: '11', properties: 'Brown', price: '72.00', quantity: 0 }] } });
+    case '/batch/src/products/check':
+      return ok({ data: { mpProducts: [JSON.parse(params.param)[0].miId === 'MI2'
+        ? { mpId: 'MP2', skuDTOList: [{ skuId: '2', mpSkuId: 'S2' }] }
+        : { mpId: 'MP1', skuDTOList: [{ skuId: '1', mpSkuId: 'S1' }, { skuId: '11', mpSkuId: 'S1b' }] }] } });
     case '/purchase/order/create': return ok({ data: { success: 'true', order_list: [{ purchase_id: `PID_${params.access_token}` }] } });
     case '/purchase/orders/query': return ok({ data: { purchase_orders: [{ purchase_id: `PID_${params.access_token}`, status: tb.poStatus, purchase_amount: '14400', next_close_time_without_payment: String(Date.now() + 3600e3), sub_purchase_orders: [{ sku_id: 'S1', logistic_orders: tb.logistics }] }] } });
     case '/purchase/order/batch/pay': return ok({ data: { will_pay_purchase_order_ids: JSON.parse(params.purchaseOrderIdList), pay_failure_purchase_order_ids: [], pay_failed_results: [] } });

@@ -40,7 +40,7 @@ const idArray = (list) => `[${list.map((x) => (/^\d+$/.test(x) ? x : JSON.string
  * @param {object} opts { accessToken, method: 'GET'|'POST', retries }
  */
 async function call(apiPath, params = {}, opts = {}) {
-  const { accessToken, method = 'POST', retries = 2 } = opts;
+  const { accessToken, method = 'POST', retries = 2, renewed = false } = opts;
   const sys = {
     app_key: config.appKey,
     timestamp: String(Date.now()), // must be within 7200s of UTC
@@ -89,6 +89,11 @@ async function call(apiPath, params = {}, opts = {}) {
         const err = new TaobaoApiError(json.message || json.error_msg || json.msg || `API error ${code}`, {
           code: json.error_code || json.code, type: json.type, requestId: json.request_id, raw: json
         });
+        // Refused before anything was done, so repeating the call with a fresh token is safe, orders included
+        if (accessToken && !renewed && String(err.code) === 'IllegalAccessToken') {
+          const fresh = await require('./sellerAuth').renewRejected(accessToken);
+          if (fresh) return call(apiPath, params, { ...opts, accessToken: fresh, renewed: true });
+        }
         if (err.retryable && attempt < retries) { lastErr = err; await sleep(500 * 2 ** attempt); continue; }
         throw err;
       }

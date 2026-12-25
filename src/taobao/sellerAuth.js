@@ -51,7 +51,8 @@ function normalize(r) {
     refresh_expires_at: Number(r.refresh_expires_in || 0) > 0 ? now + Number(r.refresh_expires_in) * 1000 : 0,
     taobao_seller_id: String(r.seller_id || r.seller_Id || ''),
     account: r.account,
-    short_code: r.short_code
+    short_code: r.short_code,
+    invalid_at: null
   };
 }
 
@@ -83,11 +84,36 @@ async function refreshWith(t, save) {
   return n.access_token;
 }
 async function validToken(t, save, who) {
+  if (t.invalid_at) throw Object.assign(new Error(`Taobao no longer accepts the authorization for ${who} — reconnect in the admin dashboard`), { status: 401 });
   if (t.expires_at - Date.now() < 7 * DAY && t.refresh_expires_at > Date.now()) {
     try { return await refreshWith(t, save); } catch (e) { if (t.expires_at > Date.now()) return t.access_token; throw e; }
   }
   if (t.expires_at <= Date.now()) throw Object.assign(new Error(`Taobao authorization expired for ${who} — reconnect in the admin dashboard`), { status: 401 });
   return t.access_token;
+}
+
+/**
+ * Taobao refused a token that should still be valid (revoked, or replaced by a newer authorization).
+ * Returns a working token, or null after marking the account as needing a new connection.
+ */
+const renewing = new Map();
+function renewRejected(token) {
+  // A success is remembered: later steps of the same job may still hold the old token
+  if (!renewing.has(token)) renewing.set(token, renewOnce(token).then((fresh) => { if (!fresh) renewing.delete(token); return fresh; }));
+  return renewing.get(token);
+}
+async function renewOnce(token) {
+  const p = platform();
+  const owner = p?.access_token === token ? { t: p, save: savePlatform } : (() => {
+    const s = db.sellers.find((x) => x.taobao?.access_token === token);
+    return s && { t: s.taobao, save: (x) => db.sellers.update(s.id, { taobao: x }) };
+  })();
+  if (!owner) return p?.access_token && !p.invalid_at ? p.access_token : null; // already replaced while this call was out
+  try { return await refreshWith(owner.t, owner.save); } catch (e) {
+    if (!e.retryable && e.code !== 'NETWORK') owner.save({ ...owner.t, invalid_at: Date.now() });
+    console.warn(`[taobao] authorization refused and not renewed: ${e.message}`);
+    return null;
+  }
 }
 
 /** The token used for a seller's Taobao calls: Kinan's account when connected, else the seller's own. */
@@ -107,7 +133,7 @@ function status(seller) {
   const t = seller && seller.taobao;
   if (!t) return { connected: false };
   return {
-    connected: t.expires_at > Date.now(),
+    connected: t.expires_at > Date.now() && !t.invalid_at,
     account: t.account,
     expires_at: t.expires_at,
     refresh_expires_at: t.refresh_expires_at,
@@ -135,4 +161,4 @@ async function refreshAllDue() {
   }
 }
 
-module.exports = { buildAuthorizeUrl, handleCallback, tokenFor, status, refreshAllDue, platformConnected, platformStatus, prefs, savePrefs, disconnectPlatform, adoptOwnerToken };
+module.exports = { buildAuthorizeUrl, handleCallback, tokenFor, renewRejected, status, refreshAllDue, platformConnected, platformStatus, prefs, savePrefs, disconnectPlatform, adoptOwnerToken };

@@ -67,12 +67,28 @@ function normalizeProduct(r, taobaoItemId) {
 /** Taobao's samples write missing values as "null" or "-". */
 const real = (v) => (v === undefined || v === null || ['', 'null', '-'].includes(String(v)) ? '' : String(v));
 
-/** ref: { item_url } | { mi_id } | { tao_password }. Without one, a link is built from the ID; Taobao may refuse it. */
+const NOT_SOLD = 'This product cannot be bought through the Distribution Platform.';
+/**
+ * ref: { item_url } | { mi_id } | { tao_password }. Without one, a link is built from the ID; Taobao may refuse it.
+ * Options that the platform cannot sell have no mpSkuId and are left out: an order for them would fail.
+ */
 async function fetchProduct(sellerId, taobaoItemId, ref) {
-  const token = await tokenFor(sellerId);
+  const accessToken = await tokenFor(sellerId);
   try {
-    const r = await call(API.PRODUCT_GET, ref || { item_url: `https://item.taobao.com/item.htm?id=${taobaoItemId}` }, { accessToken: token });
-    const prod = normalizeProduct(r, taobaoItemId);
+    const named = ref || { item_url: `https://item.taobao.com/item.htm?id=${taobaoItemId}` };
+    const r = await call(API.ITEM_GET, { item_resource: 'taobao', ...named }, { accessToken });
+    const d = r.data;
+    if (real(r.biz_error_code) || !d) throw new Error(real(r.biz_error_msg) || real(r.biz_error_code) || 'Taobao returned no product');
+
+    const miId = real(d.mi_id) || named.mi_id;
+    const c = await call(API.BATCH_CHECK, { param: [miId ? { miId } : named.item_url ? { itemUrl: named.item_url } : { taoPassword: named.tao_password }] }, { accessToken });
+    const mp = arr(c.data?.mpProducts)[0];
+    if (!mp) { const why = arr(c.data?.noMpReasonList)[0]?.reason; throw Object.assign(new Error(why || NOT_SOLD), why ? {} : { status: 422 }); }
+    const mpSku = new Map(arr(mp.skuDTOList).map((x) => [String(x.skuId), String(x.mpSkuId)]));
+    const skus = arr(d.sku_list).filter((x) => mpSku.has(String(x.sku_id))).map((x) => ({ ...x, mp_sku_id: mpSku.get(String(x.sku_id)) }));
+    if (!skus.length) throw httpError(422, NOT_SOLD);
+
+    const prod = normalizeProduct({ data: { ...d, description: real(d.description), mp_id: mp.mpId, sku_list: skus } }, taobaoItemId);
     // What the next price and stock check will use. A Tao password can expire, so mi_id is preferred to it.
     prod.taobao_ref = ref?.item_url ? { item_url: ref.item_url } : prod.mi_id ? { mi_id: prod.mi_id } : ref || null;
     return prod;

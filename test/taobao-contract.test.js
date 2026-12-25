@@ -35,7 +35,9 @@ const BIG = '600068435000185143'; // above Number.MAX_SAFE_INTEGER
 const LINK = 'https://item.taobao.com/item.htm?ft=t&id=1002532732865';
 const SHORT = '【淘宝】 https://e.tb.cn/h.abc?tk=xyz HU006 「shoe」';
 const seller = db.sellers.insert({ user_id: 'u1', shop_name: 'S', status: 'active', taobao: { access_token: 'AT', refresh_token: 'r', expires_at: Date.now() + 90 * 86400e3, refresh_expires_at: Date.now() + 200 * 86400e3 } });
-const product = () => `{"code":"0","success":true,"data":{"mp_id":${BIG},"mi_id":"0000ABC","item_type":"HAVE_MATERIAL","title":"Shoe","pic_urls":[],"sku_list":[{"mp_skuId":4683815098027,"price":27900,"quantity":5}]}}`;
+const ITEM = '/traffic/item/get'; const CHECK = '/batch/src/products/check';
+const detail = () => '{"code":"0","biz_error_code":"null","data":{"mi_id":"0000ABC","title":"Shoe","description":"null","pic_urls":["https://img.alicdn.com/a.jpg"],"sku_list":[{"sku_id":5033625983283,"price":27900,"promotion_price":17900,"quantity":5},{"sku_id":5033625983284,"price":27900,"quantity":5}]}}';
+const check = () => `{"code":"0","success":true,"data":{"mpProducts":[{"mpId":${BIG},"skuDTOList":[{"skuId":5033625983283,"mpSkuId":4683815098027}]}]}}`;
 function order(purchaseIds) {
   return db.orders.insert({ status: 'procuring', buyer_id: 'b1', currency: 'gbp', total: 1, timeline: [], payment: { provider: 'wallet' },
     lines: [{ line_no: '1', listing_id: 'l1', seller_id: seller.id, mp_id: BIG, mp_sku_id: '4683815098027', title: 'Shoe', qty: 3, price: 10, cost_cny: 19.9 }],
@@ -57,23 +59,50 @@ test('a product is named by its pasted link or Tao password, never by item_id', 
   assert.strictEqual(productRef('1002532732865'), null);
 });
 
-test('import sends item_url, keeps the exact mp_id, and later syncs reuse the link', async () => {
-  answers['/product/get'] = product;
+test('import reads the display API and takes the IDs to buy from the batch check', async () => {
+  answers[ITEM] = detail; answers[CHECK] = check;
   const l = await catalog.publish(seller, { link: LINK, prices: { 4683815098027: 50 } });
-  assert.strictEqual(last('/product/get').item_url, LINK);
-  assert.ok(!('item_id' in last('/product/get')));
+  assert.strictEqual(last(ITEM).item_url, LINK);
+  assert.strictEqual(last(ITEM).item_resource, 'taobao');
+  assert.ok(!('item_id' in last(ITEM)));
+  assert.deepStrictEqual(JSON.parse(last(CHECK).param), [{ miId: '0000ABC' }]);
+  assert.ok(!calls.some((c) => c.api === '/product/get'), '/product/get is for batch ordering only');
   assert.strictEqual(l.mp_id, BIG);
+  assert.deepStrictEqual(l.skus.map((x) => [x.mp_sku_id, x.cost_cny]), [['4683815098027', 179]], 'an option the platform cannot sell is left out');
+  assert.strictEqual(l.description, '');
   assert.deepStrictEqual(l.taobao_ref, { item_url: LINK });
   await catalog.resync(l.id);
-  assert.strictEqual(last('/product/get').item_url, LINK);
+  assert.strictEqual(last(ITEM).item_url, LINK);
+});
+
+test('a product the platform does not sell is refused with a clear reason', async () => {
+  answers[ITEM] = detail; answers[CHECK] = () => '{"code":"0","data":{"mpProducts":[],"noMpReasonList":[{"reason":"不是供销平台签约商品"}]}}';
+  await assert.rejects(() => catalog.preview(seller, LINK), (e) => e.status === 422 && /Distribution Platform/.test(e.message));
 });
 
 test('older products without a saved link are not taken off sale when Taobao refuses a hand-built link', async () => {
-  answers['/product/get'] = () => '{"code":"1","message":"未查到淘宝商品"}';
+  answers[ITEM] = () => '{"code":"0","biz_error_code":"E1","biz_error_msg":"未查到淘宝商品"}';
   const l = db.listings.insert({ seller_id: seller.id, taobao_item_id: '1', status: 'active', skus: [] });
   const out = await catalog.resync(l.id);
   assert.strictEqual(out.status, 'active');
   assert.ok(out.sync_error);
+});
+
+test('a refused token is renewed once and the call repeated; if it cannot be renewed the account shows as disconnected', async () => {
+  const ta = require('../src/taobao/sellerAuth');
+  const s = db.sellers.insert({ user_id: 'u9', shop_name: 'R', status: 'active', taobao: { access_token: 'OLD', refresh_token: 'RT', expires_at: Date.now() + 20 * 86400e3, refresh_expires_at: Date.now() + 50 * 86400e3 } });
+  const refuse = (good) => (p) => (p.access_token === 'NEW' ? good() : '{"code":"IllegalAccessToken","type":"ISV","message":"The specified access token is invalid or expired"}');
+  answers[ITEM] = refuse(detail); answers[CHECK] = refuse(check);
+  answers['/auth/token/refresh'] = () => '{"code":"0","access_token":"NEW","refresh_token":"RT2","expires_in":2592000,"refresh_expires_in":5184000}';
+  assert.strictEqual((await catalog.preview(s, LINK)).mp_id, BIG);
+  assert.strictEqual(calls.filter((c) => c.api === '/auth/token/refresh').length, 1);
+  assert.strictEqual(ta.status(db.sellers.get(s.id)).connected, true);
+
+  db.sellers.update(s.id, { taobao: { ...db.sellers.get(s.id).taobao, access_token: 'DEAD' } });
+  answers['/auth/token/refresh'] = () => '{"code":"IllegalRefreshToken","type":"ISV","message":"The specified refresh token is invalid or expired"}';
+  await assert.rejects(() => catalog.preview(db.sellers.get(s.id), LINK));
+  assert.strictEqual(ta.status(db.sellers.get(s.id)).connected, false);
+  await assert.rejects(() => ta.tokenFor(s.id), /reconnect/);
 });
 
 test('create → query → pay → cancel use the documented fields', async () => {
