@@ -1,6 +1,7 @@
 // Copyright (c) 2026 Ali Almadhoun Mohammed Kinan. All rights reserved.
 // Proprietary and confidential. See LICENSE.
 
+import 'package:kinan_core/core/ui/kinan_actions.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -94,10 +95,10 @@ class _CampaignBand extends StatelessWidget {
     final lang = Localizations.localeOf(context).languageCode;
     final ends = campaign.ends;
     final band = Container(
-      margin: const EdgeInsetsDirectional.only(top: 10, bottom: 16),
-      padding: const EdgeInsetsDirectional.symmetric(horizontal: 18, vertical: 16),
+      margin: const EdgeInsetsDirectional.only(top: 8, bottom: 12),
+      padding: const EdgeInsetsDirectional.symmetric(horizontal: 14, vertical: 9),
       decoration: const BoxDecoration(
-        borderRadius: BorderRadius.all(Radius.circular(24)),
+        borderRadius: BorderRadius.all(Radius.circular(16)),
         gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xFF262626), Color(0xFF111111)]),
         boxShadow: [BoxShadow(color: Color(0xFF000000), offset: Offset(0, 4))],
       ),
@@ -118,7 +119,7 @@ class _CampaignBand extends StatelessWidget {
               const SizedBox(height: 3),
               Text(
                 campaign.live ? t.campaignUpTo(campaign.maxPct) : t.campaignSoon(campaign.maxPct),
-                style: type.body(size: 19, weight: FontWeight.w700, color: Colors.white, height: 1.3),
+                style: type.body(size: 16, weight: FontWeight.w700, color: Colors.white, height: 1.3),
               ),
               if (campaign.live && ends != null)
                 Row(
@@ -138,9 +139,9 @@ class _CampaignBand extends StatelessWidget {
                 borderRadius: AppRadius.pill,
                 boxShadow: [BoxShadow(color: Color(0xFF98793A), offset: Offset(0, 3))],
               ),
-              child: Text(
-                t.shopTheSale,
+              child: DefaultTextStyle.merge(
                 style: type.body(weight: FontWeight.w700, color: const Color(0xFF111111), height: 1.2),
+                child: KActionLabel(t.shopTheSale, look: const KActionLook('tag', KActionTone.yellow), filled: true),
               ),
             ),
         ],

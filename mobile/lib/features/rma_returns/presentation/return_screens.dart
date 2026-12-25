@@ -1,6 +1,7 @@
 // Copyright (c) 2026 Ali Almadhoun Mohammed Kinan. All rights reserved.
 // Proprietary and confidential. See LICENSE.
 
+import 'package:kinan_core/core/ui/kinan_actions.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -189,7 +190,7 @@ class _ReturnFormState extends ConsumerState<_ReturnForm> {
         FilledButton(
           key: const Key('return.submit'),
           onPressed: _sending ? null : _submit,
-          child: Text(_sending ? t.returnUploading : t.returnSubmit),
+          child: KActionLabel(_sending ? t.returnUploading : t.returnSubmit, filled: true),
         ),
       ],
     );

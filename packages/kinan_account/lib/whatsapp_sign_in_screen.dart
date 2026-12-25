@@ -1,6 +1,7 @@
 // Copyright (c) 2026 Ali Almadhoun Mohammed Kinan. All rights reserved.
 // Proprietary and confidential. See LICENSE.
 
+import 'package:kinan_core/core/ui/kinan_actions.dart';
 import 'package:dio/dio.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -180,7 +181,7 @@ class _WhatsAppSignInScreenState extends ConsumerState<WhatsAppSignInScreen> {
                                 _sentTo = null;
                                 _error = null;
                               }),
-                        child: Text(t.newCode),
+                        child: KActionLabel(t.newCode),
                       ),
                   ],
                 ),

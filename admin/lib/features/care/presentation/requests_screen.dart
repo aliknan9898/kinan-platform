@@ -1,6 +1,7 @@
 // Copyright (c) 2026 Ali Almadhoun Mohammed Kinan. All rights reserved.
 // Proprietary and confidential. See LICENSE.
 
+import 'package:kinan_core/core/ui/kinan_actions.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:kinan_core/core/preferences/app_preferences.dart';
 import 'package:kinan_core/core/theme/app_colors.dart';
@@ -178,11 +179,11 @@ class _AnswerState extends State<_Answer> {
         ],
       ),
       actions: [
-        TextButton(key: const Key('answer.cancel'), onPressed: () => Navigator.pop(context), child: Text(t.cancel)),
+        TextButton(key: const Key('answer.cancel'), onPressed: () => Navigator.pop(context), child: KActionLabel(t.cancel)),
         FilledButton(
           key: const Key('answer.send'),
           onPressed: _reply.text.trim().isEmpty ? null : () => Navigator.pop(context, (reply: _reply.text.trim(), decline: _decline)),
-          child: Text(t.send),
+          child: KActionLabel(t.send, filled: true),
         ),
       ],
     );

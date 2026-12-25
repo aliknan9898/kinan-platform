@@ -1,6 +1,7 @@
 // Copyright (c) 2026 Ali Almadhoun Mohammed Kinan. All rights reserved.
 // Proprietary and confidential. See LICENSE.
 
+import 'package:kinan_core/core/ui/kinan_actions.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:kinan_core/core/preferences/app_preferences.dart';
 import 'package:kinan_core/core/theme/app_colors.dart';
@@ -397,11 +398,11 @@ class _NewTaskState extends State<_NewTask> {
         ],
       ),
       actions: [
-        TextButton(key: const Key('task.cancel'), onPressed: () => Navigator.pop(context), child: Text(t.cancel)),
+        TextButton(key: const Key('task.cancel'), onPressed: () => Navigator.pop(context), child: KActionLabel(t.cancel)),
         FilledButton(
           key: const Key('task.create'),
           onPressed: _title.text.trim().isEmpty ? null : () => Navigator.pop(context, (title: _title.text.trim(), priority: _priority)),
-          child: Text(t.create),
+          child: KActionLabel(t.create, filled: true),
         ),
       ],
     );

@@ -251,7 +251,7 @@ async function pay(id) {
     const cp = await api(`/api/buyer/orders/${id}/card-payment`, 'POST');
     if (cp.paid) { location.hash = `#/paid/${id}`; return; }
     const stripe = Stripe && Stripe(cfg.stripe_publishable_key, { locale: stripeLocale() });
-    const elements = stripe && stripe.elements({ clientSecret: cp.client_secret, appearance: { theme: KinanTheme.isDark() ? 'night' : 'stripe', variables: { colorPrimary: '#036747', borderRadius: '10px' } } });
+    const elements = stripe && stripe.elements({ clientSecret: cp.client_secret, appearance: { theme: KinanTheme.isDark() ? 'night' : 'stripe', variables: { colorPrimary: '#016744', borderRadius: '10px' } } });
     if (!K.inApp) elements.create('payment').mount('#pay-element');
     // Saved cards: pick one, or "new card" to use the form
     let pick = saved.length ? saved[0].id : 'new';

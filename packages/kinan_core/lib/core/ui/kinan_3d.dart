@@ -11,7 +11,8 @@ import '../theme/app_theme.dart';
 /// The Kinan 3D design in the apps: the same objects, keys and bands as the website (`public/assets/kinan-3d.css`).
 /// One scene per page at most: a [KBand] or an empty state, never both next to each other.
 
-/// The 3D objects shared by the apps (`assets/objects/<name>.webp`, each at most 15 KB). They hold no text and no logo.
+/// The 3D objects shared by the apps (`assets/objects/<name>.webp`, each at most 15 KB). They hold no text;
+/// only the van carries the logo of its app.
 enum KArt {
   addproduct,
   bell,
@@ -29,7 +30,7 @@ enum KArt {
   shelf,
   store,
   support,
-  truck,
+  van,
   waiting;
 
   String get asset => 'assets/objects/$name.webp';
@@ -44,7 +45,7 @@ class KObject extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Image.asset(
     art.asset,
-    package: 'kinan_core',
+    package: context.k.ownObjects.contains(art.name) ? null : 'kinan_core',
     width: size,
     height: size,
     fit: BoxFit.contain,
@@ -205,9 +206,9 @@ class KBand extends StatelessWidget {
     final fill = color ?? k.jade;
     final edge = k.keyEdge(fill);
     return Container(
-      padding: const EdgeInsetsDirectional.fromSTEB(20, 18, 16, 20),
+      padding: const EdgeInsetsDirectional.fromSTEB(16, 12, 12, 14),
       decoration: BoxDecoration(
-        borderRadius: const BorderRadius.all(Radius.circular(24)),
+        borderRadius: const BorderRadius.all(Radius.circular(18)),
         gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [fill, edge]),
         boxShadow: [
           BoxShadow(color: Color.lerp(edge, Colors.black, .35)!, offset: const Offset(0, 4)),
@@ -229,14 +230,14 @@ class KBand extends StatelessWidget {
                     if (title != null)
                       Semantics(
                         header: header,
-                        child: Text(title!, style: type.display(size: 22, color: onBand)),
+                        child: Text(title!, style: type.display(size: 19, color: onBand)),
                       ),
-                    if (subtitle != null) ...[const SizedBox(height: 4), Text(subtitle!, style: type.body(size: 14, color: onBandSoft))],
+                    if (subtitle != null) ...[const SizedBox(height: 2), Text(subtitle!, style: type.body(size: 13, color: onBandSoft))],
                     ...children,
                   ],
                 ),
               ),
-              if (object) ...[const SizedBox(width: 12), KObject(art!, size: box.maxWidth >= 300 ? 96 : 72)],
+              if (object) ...[const SizedBox(width: 12), KObject(art!, size: box.maxWidth >= 300 ? 72 : 60)],
             ],
           );
         },

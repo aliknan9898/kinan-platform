@@ -14,18 +14,18 @@
     "languageSwitchPolicy": "Settings only — never in headers",
     "jadeResolution": {
       "logoBagFill": "#016744",
-      "uiPrimary": "#036747",
-      "note": "Per §2 of the original brief, logo-main.png keeps its exact unmodified raster asset (#016744 bag fill) while interactive UI controls use #036747 primary jade."
+      "uiPrimary": "#016744",
+      "note": "The logo picture is unmodified. The primary colour of every control is the exact colour of its bag, #016744; the other apps do the same with their own logo (color.app)."
     }
   },
   "color": {
     "light": {
-      "primary": "#036747",
+      "primary": "#016744",
       "primaryHover": "#025238",
-      "primaryActive": "#02422e",
+      "primaryActive": "#013f29",
       "primarySoft": "#e8f3ec",
-      "primarySoftInk": "#02422e",
-      "primaryText": "#036747",
+      "primarySoftInk": "#013f29",
+      "primaryText": "#016744",
       "onPrimary": "#ffffff",
       "accent": "#ffbd00",
       "accentHover": "#e6aa00",
@@ -44,8 +44,8 @@
       "line": "#dce3df",
       "lineStrong": "#b8c4bd",
       "lineControl": "#7a8982",
-      "focusRing": "#036747",
-      "focusHalo": "rgba(3, 103, 71, 0.24)",
+      "focusRing": "#016744",
+      "focusHalo": "rgba(1, 103, 68, 0.24)",
       "price": "#172923",
       "priceSale": "#9e1c13",
       "ok": "#1f7a4d",
@@ -69,10 +69,10 @@
       "permissionNoAccessBorder": "#7a8982",
       "permissionNoAccessInk": "#46544f",
       "permissionView": "#e8f3ec",
-      "permissionViewBorder": "#036747",
-      "permissionViewInk": "#02422e",
-      "permissionManage": "#036747",
-      "permissionManageBorder": "#036747",
+      "permissionViewBorder": "#016744",
+      "permissionViewInk": "#013f29",
+      "permissionManage": "#016744",
+      "permissionManageBorder": "#016744",
       "permissionManageInk": "#ffffff",
       "disabledOpacity": 0.45,
       "overlay": "rgba(23, 41, 35, 0.50)",
@@ -141,9 +141,9 @@
     },
     "app": {
       "shop": {
-        "primary": "#036747",
+        "primary": "#016744",
         "hover": "#025238",
-        "active": "#02422e",
+        "active": "#013f29",
         "soft": "#e8f3ec",
         "logoBagFill": "#016744",
         "darkPrimary": "#0b7d57",
@@ -334,13 +334,13 @@
     "modal": "0 20px 48px rgba(23, 41, 35, 0.24)",
     "cardDark": "0 0 0 1px #253630",
     "sheetDark": "0 -8px 28px rgba(0, 0, 0, 0.56)",
-    "focusLight": "0 0 0 3px rgba(3, 103, 71, 0.24)",
+    "focusLight": "0 0 0 3px rgba(1, 103, 68, 0.24)",
     "focusDark": "0 0 0 3px rgba(78, 214, 163, 0.28)"
   },
   "focus": {
     "outlineWidth": 2,
     "outlineOffset": 2,
-    "lightColor": "#036747",
+    "lightColor": "#016744",
     "darkColor": "#4ed6a3",
     "mode": ":focus-visible"
   },
@@ -664,7 +664,7 @@
       "en": "View",
       "ar": "عرض",
       "lightBg": "#e8f3ec",
-      "lightInk": "#02422e",
+      "lightInk": "#013f29",
       "darkBg": "#1a3b2e",
       "darkInk": "#82e3be"
     },
@@ -672,7 +672,7 @@
       "key": "manage",
       "en": "Manage",
       "ar": "إدارة",
-      "lightBg": "#036747",
+      "lightBg": "#016744",
       "lightInk": "#ffffff",
       "darkBg": "#0b7d57",
       "darkInk": "#ffffff"
@@ -707,7 +707,7 @@
   },
   "wcagVerification": [
     {
-      "pair": "Light primary button (#fff on #036747)",
+      "pair": "Light primary button (#fff on #016744)",
       "ratio": 6.92,
       "required": 4.5,
       "pass": true
@@ -773,7 +773,7 @@
       "pass": true
     },
     {
-      "pair": "Light View pill (#02422e on #e8f3ec)",
+      "pair": "Light View pill (#013f29 on #e8f3ec)",
       "ratio": 10.14,
       "required": 4.5,
       "pass": true

@@ -6,13 +6,13 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>KINAN catalogue</title>
 <meta name="description" content="The KINAN.shop product catalogue: live products by department with prices and a QR code to buy each one.">
-<meta name="theme-color" content="#036747">
+<meta name="theme-color" content="#016744">
 <script src="/assets/theme.js"></script>
 <script src="/assets/i18n.js"></script>
 <link rel="icon" href="/assets/favicon-48.png" type="image/png" sizes="48x48">
 <link rel="stylesheet" href="/assets/fonts.css">
 <style>
-  :root { --brand: #036747; --soft: #e8f3ec; --gold: #ffbd00; --ink: #172923; --muted: #55655e; --line: #e3e9e4; --paper: #f5f7f4; --card: #fff; --text: #036747; --bar: #1e302a; }
+  :root { --brand: #016744; --soft: #e8f3ec; --gold: #ffbd00; --ink: #172923; --muted: #55655e; --line: #e3e9e4; --paper: #f5f7f4; --card: #fff; --text: #016744; --bar: #1e302a; }
   /* Dark is for the screen; paper stays white */
   @media screen { :root[data-theme="dark"] { color-scheme: dark; --brand: #0b7d57; --soft: #142e24; --ink: #f1f5f3; --muted: #9cb0a8; --line: #253630; --paper: #0b1210; --card: #121c19; --text: #4ed6a3; } }
   * { box-sizing: border-box; }
@@ -28,7 +28,7 @@
   .bar select { box-shadow: var(--k3-sunken); min-width: 200px; } .bar a { display: inline-flex; align-items: center; min-height: 44px; color: var(--text); font-weight: 600; }
   .bar button { cursor: pointer; }
   .bar .home { gap: 8px; color: var(--ink); font-size: 20px; font-weight: 750; text-decoration: none; margin-inline-end: auto; } .home img { border-radius: 8px; background: #fff; }
-  @media (max-width: 640px) { .head .kn-band { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px 12px; } .head .kn-band__txt { display: contents; } .head .kn-art { grid-area: 1 / 2; height: 84px !important; } .head .kn-band__txt > :not(h1) { grid-column: 1 / -1; } }
+  @media (max-width: 640px) { .head .kn-band { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px 12px; } .head .kn-band__txt { display: contents; } .head .kn-art { grid-area: 1 / 2; height: 60px !important; } .head .kn-band__txt > :not(h1) { grid-column: 1 / -1; } }
   .head { max-width: 210mm; margin: 0 auto; padding: 4px 8px 0; } .head .kn-band { margin-block-end: 6px; } .head .btn { min-height: 48px; padding: 10px 20px; border: 0; border-radius: 12px; font: inherit; font-weight: 700; cursor: pointer; justify-self: start; margin-block-start: 6px; }
   .bar .sp { flex: 1; }
   .status { max-width: 210mm; margin: 12px auto 0; padding: 0 16px; color: var(--muted); font-size: 14px; }
@@ -92,6 +92,8 @@
   }
 </style>
 <link rel="stylesheet" href="/assets/kinan-3d.css">
+<link rel="stylesheet" href="/assets/experience.css">
+<script src="/assets/experience.js" data-app="site"></script>
 </head>
 <body class="k3 k3-site">
 <div class="bar"><div class="in">

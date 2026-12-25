@@ -1,6 +1,7 @@
 // Copyright (c) 2026 Ali Almadhoun Mohammed Kinan. All rights reserved.
 // Proprietary and confidential. See LICENSE.
 
+import 'package:kinan_core/core/ui/kinan_actions.dart';
 import 'package:flutter/services.dart';
 
 import '../../../core/push/push_providers.dart';
@@ -127,7 +128,7 @@ class AccountScreen extends ConsumerWidget {
                 (t.privacyPolicy, '/privacy'),
                 (t.acLegalNotice, '/legal'),
               ])
-                TextButton(onPressed: () => ref.read(openSitePageProvider)(link.$2), child: Text(link.$1)),
+                TextButton(onPressed: () => ref.read(openSitePageProvider)(link.$2), child: KActionLabel(link.$1)),
             ],
           ),
         ],
@@ -407,8 +408,8 @@ class _Addresses extends ConsumerWidget {
                     builder: (c) => AlertDialog(
                       content: Text(t.acRemoveAddress),
                       actions: [
-                        TextButton(onPressed: () => Navigator.pop(c, false), child: Text(t.acCancel)),
-                        TextButton(onPressed: () => Navigator.pop(c, true), child: Text(t.cartRemove)),
+                        TextButton(onPressed: () => Navigator.pop(c, false), child: KActionLabel(t.acCancel)),
+                        TextButton(onPressed: () => Navigator.pop(c, true), child: KActionLabel(t.cartRemove)),
                       ],
                     ),
                   );

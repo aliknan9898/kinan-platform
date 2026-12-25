@@ -159,7 +159,7 @@ test('one account: the shop sign-in cookie is the Reels sign-in; the page shares
 
 test('the Reels page follows the design rules', () => {
   const js = read('public/assets/reels.js'); const css = read('public/assets/reels.css'); const html = read('public/reels.html');
-  assert.match(css, /--primary: #0369A1;/); assert.match(css, /--buy: #0369A1;/); assert.match(css, /--ddp-bg: #FFBD00;/); assert.match(css, /--danger: #C0261D;/);
+  assert.match(css, /--primary: #0279B7;/); assert.match(css, /--buy: #0279B7;/); assert.match(css, /--ddp-bg: #FFBD00;/); assert.match(css, /--danger: #C0261D;/);
   assert.match(css, /--tap: 48px;/); assert.match(css, /prefers-reduced-motion: reduce/);
   assert.ok(js.includes('Delivered Duty Paid (DDP): duties and taxes are included — no fees on delivery.'));
   assert.ok(js.includes('السعر شامل الرسوم والجمارك (DDP): الضرائب والجمارك مشمولة بالكامل — لا رسوم عند التسليم.'));
@@ -167,7 +167,7 @@ test('the Reels page follows the design rules', () => {
   assert.doesNotMatch(js + html, /wallet|gift ?card|points/i, 'no wallet, points or gift cards');
   assert.match(js, /toLocaleString\('en-US', \{ style: 'currency'/, 'prices are written as in the shop: $14.50, Western digits in Arabic too');
   const manifest = JSON.parse(read('public/assets/reels.webmanifest'));
-  assert.equal(manifest.name, 'KINAN Reels'); assert.equal(manifest.start_url, '/reels'); assert.equal(manifest.theme_color, '#0369A1');
+  assert.equal(manifest.name, 'KINAN Reels'); assert.equal(manifest.start_url, '/reels'); assert.equal(manifest.theme_color, '#0279B7');
   for (const icon of manifest.icons) assert.ok(fs.existsSync(path.join(__dirname, '..', 'public', icon.src)), icon.src);
 });
 
@@ -241,7 +241,7 @@ test('KINAN Reels has its own download page, linked from the top of its intro pa
   assert.match(block, /<h2>KINAN Reels<\/h2>/);
   assert.match(block, /data-app-key="reels" href="\/reels\?install=1"/);
   assert.match(dl, /<!--app:reels--><link rel="manifest" href="\/assets\/reels\.webmanifest"><!--\/app:reels-->/, 'Android installs Reels in one tap');
-  assert.match(dl, /html\[data-app-page="reels"\] \{ --jade: #0369A1;/, 'Reels colours');
+  assert.match(dl, /html\[data-app-page="reels"\] \{ --jade: #0279B7;/, 'Reels colours');
   for (const [f, word] of [['public/about-reels.html', 'تنزيل'], ['public/about-reels-en.html', 'Download']]) {
     const header = fs.readFileSync(f, 'utf8').match(/<header[\s\S]*?<\/header>/)[0];
     assert.match(header, new RegExp(`class="locale header-download" href="https://kinan\\.shop/download/reels"><svg[^>]*><path d="M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4"/></svg><span>${word}</span>`), f);

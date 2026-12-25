@@ -2,10 +2,10 @@
 """Renders the small shared 3D objects (empty pages, stages, results) with the materials of the launch scenes.
 
   pip install bpy==5.2.6 pillow      # Python 3.13
-  python objects.py WORK_DIR [name ...] [--draft]
+  python objects.py WORK_DIR [name ...] [--app=seller] [--draft]
 
-Writes public/assets/obj-NAME.webp: transparent, at most 288 px (shown at up to 144) and 15 KB. One camera, one light from
-the top left, the same cream, green, gold and kraft for every object. No text, no logo, and no red: red means an error.
+Writes public/assets/obj-NAME.webp (shop) or obj-NAME-APP.webp, where the green parts take the colour of that app's logo: transparent, at most 288 px (shown at up to 144) and 15 KB. One camera, one light from
+the top left, the same cream, green, gold and kraft for every object. No text and no red: red means an error. Only the van carries the KINAN logo.
 """
 import math
 import os
@@ -16,16 +16,27 @@ from PIL import Image, ImageChops, ImageFilter
 
 import render as kit
 
-CREAM, GREEN, GOLD, KRAFT = '#f3e9d8', '#036747', '#ffbd00', '#dcb88e'
+CREAM, GOLD, KRAFT = '#f3e9d8', '#ffbd00', '#dcb88e'
+APP = next((a[6:] for a in sys.argv if a.startswith('--app=')), 'shop')
+# the colour of each logo, how deep it is painted, and its lighter partner
+PAINT = {
+    'shop': ('#016744', .72, '#0a7a53', .85),
+    'seller': ('#48278c', .95, '#6a44b8', 1),
+    'ship': ('#10264d', 1.5, '#1f4a94', 1),
+    'warehouse': ('#1d4ed8', .85, '#3d6cf0', 1),
+    'admin': ('#172923', 1.6, '#3c5a4f', 1),
+    'reels': ('#0284c7', .85, '#25a7ec', 1),
+}[APP]
 ASSETS = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', 'public', 'assets')
 
 
 class Objects(kit.Set):
     def __init__(self):
-        super().__init__('shop')
+        super().__init__(APP)
+        self.livery = APP
         self.cream = kit.mat('cream', kit.lin(CREAM), .45, coat=.15)
-        self.green = kit.mat('green', kit.lin(GREEN, .72), .34, coat=.35)
-        self.leaf = kit.mat('leaf', kit.lin('#0a7a53', .85), .36, coat=.3)
+        self.green = kit.mat('green', kit.lin(PAINT[0], PAINT[1]), .34, coat=.35)
+        self.leaf = kit.mat('leaf', kit.lin(PAINT[2], PAINT[3]), .36, coat=.3)
         self.sun = kit.mat('sun', kit.lin(GOLD), .3, coat=.5)
         self.coin = kit.mat('coin', kit.lin('#ffb91f'), .26, .75)
         self.box_paper = kit.mat('paper', kit.lin(KRAFT), .62)
@@ -207,8 +218,8 @@ class Objects(kit.Set):
         self.cyl((.42, .0, .45), .27, .95, self.green, .05, g)
         self.cyl((.42, .0, .98), .18, .14, self.coin, .03, g)
 
-    def truck_(self):
-        self.truck(0, 0, 1.28, 30)
+    def van_(self):
+        self.van(0, 0, 1.12, 24, self.livery)
 
     def door_(self):
         r = self.root(-.1, .2, 0, 16)
@@ -675,10 +686,10 @@ class Objects(kit.Set):
 
 NAMES = (
     'parcel', 'heart', 'wallet', 'points', 'search', 'bell', 'offline',          # empty pages
-    'pay', 'pack', 'truck', 'door',                                              # stages of an order
+    'pay', 'pack', 'van', 'door',                                              # stages of an order
     'paid', 'booked', 'waiting', 'payfail',                                      # results
     'addproduct', 'identity', 'payout', 'neworder', 'store',                     # Seller
-    'scale', 'label', 'shelf', 'inspect',                                        # Ship and warehouse (and truck)
+    'scale', 'label', 'shelf', 'inspect',                                        # Ship and warehouse (and van)
     'kitchen', 'garden', 'sports', 'phone', 'car', 'toys', 'tools', 'office',
     'health', 'travel', 'party', 'gaming', 'motorcycle', 'autoparts',
     'bikes', 'fishing', 'music', 'security', 'appliances', 'hardware',           # departments of the shop
@@ -707,7 +718,7 @@ def pack(png, name, side=264):
     page.putalpha(shade)
     page.alpha_composite(im, (pad, pad))
     page = page.crop((0, pad - 2, page.width, page.height))
-    out = os.path.join(ASSETS, f'obj-{name}.webp')
+    out = os.path.join(ASSETS, f'obj-{name}.webp' if APP == 'shop' else f'obj-{name}-{APP}.webp')
     for q in range(90, 40, -4):
         page.save(out, 'WEBP', quality=q, method=6)
         if os.path.getsize(out) <= 15 * 1024:
@@ -728,7 +739,7 @@ if __name__ == '__main__':
         getattr(s, name + '_')()
         s.scene()
         kit.camera((0, -11, 5.2), (0, 0, .85), 4.4, (640, 612))
-        png = f'{kit.OUT}/{name}.png'
+        png = f'{kit.OUT}/{name}-{APP}.png'
         bpy.context.scene.render.filepath = png
         bpy.ops.render.render(write_still=True)
         if not kit.DRAFT:

@@ -1,6 +1,7 @@
 // Copyright (c) 2026 Ali Almadhoun Mohammed Kinan. All rights reserved.
 // Proprietary and confidential. See LICENSE.
 
+import 'package:kinan_core/core/ui/kinan_actions.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:kinan_core/core/theme/app_colors.dart';
 import 'package:kinan_core/core/theme/app_theme.dart';
@@ -38,7 +39,7 @@ class OpeningSoonScreen extends ConsumerWidget {
             KBand(
               title: t.soonTitle,
               subtitle: t.soonBody,
-              art: KArt.truck,
+              art: KArt.van,
               children: [
                 const SizedBox(height: AppSpacing.md),
                 KPill(t.openingSoon),
@@ -76,7 +77,7 @@ class OpeningSoonScreen extends ConsumerWidget {
               ),
             ],
             const SizedBox(height: AppSpacing.md),
-            TextButton(onPressed: () => ref.read(openSitePageProvider)('/shop'), child: Text(t.visitShop)),
+            TextButton(onPressed: () => ref.read(openSitePageProvider)('/shop'), child: KActionLabel(t.visitShop)),
             const ShipFooter(),
           ],
         ),

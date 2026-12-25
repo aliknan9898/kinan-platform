@@ -1,6 +1,7 @@
 // Copyright (c) 2026 Ali Almadhoun Mohammed Kinan. All rights reserved.
 // Proprietary and confidential. See LICENSE.
 
+import 'package:kinan_core/core/ui/kinan_actions.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:kinan_core/core/preferences/app_preferences.dart';
 import 'package:kinan_core/core/session/session_controller.dart';
@@ -570,7 +571,7 @@ class _SettingsSheetState extends ConsumerState<SettingsSheet> {
             key: const Key('settings.reset'),
             style: TextButton.styleFrom(foregroundColor: k.bad, padding: EdgeInsets.zero, minimumSize: const Size(48, 48)),
             onPressed: _reset,
-            child: Text(t.resetFeed, style: const TextStyle(fontWeight: FontWeight.w700)),
+            child: KActionLabel(t.resetFeed, style: const TextStyle(fontWeight: FontWeight.w700)),
           ),
         ),
         if (rates.countries.isNotEmpty)
@@ -625,12 +626,12 @@ class _SettingsSheetState extends ConsumerState<SettingsSheet> {
           alignment: WrapAlignment.center,
           children: [
             for (final (label, path) in [(t.terms, '/terms'), (t.privacy, '/privacy'), (t.legal, '/legal')])
-              TextButton(onPressed: () => open(path), child: Text(label)),
+              TextButton(onPressed: () => open(path), child: KActionLabel(label)),
             if (user != null)
               TextButton(
                 key: const Key('settings.deleteAccount'),
                 onPressed: () => close(SettingsAction.deleteAccount),
-                child: Text(t.deleteAccount),
+                child: KActionLabel(t.deleteAccount),
               ),
           ],
         ),

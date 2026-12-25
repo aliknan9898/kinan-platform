@@ -19,7 +19,7 @@ const { mailLang } = require('../mailer');
 
 function letter({ title, seller, lang, name, pages }) {
   const { PDF } = require('../pdf'); const ops = require('./ops');
-  const accent = seller ? '#48278C' : '#036747'; const soft = seller ? '#f1ecfa' : '#e8f3ec';
+  const accent = seller ? '#48278C' : '#016744'; const soft = seller ? '#f1ecfa' : '#e8f3ec';
   const doc = new PDF({ title, author: config.operator.name || 'Kinan', arabicTypeface: true });
   const L = 52; const R = doc.w - 52;
   const code = mailLang(lang); const p = pages[code]; const ar = code === 'ar';

@@ -899,10 +899,10 @@ async function home(q = '', category = '') {
         if (grid) grid.insertAdjacentHTML('beforeend', items.map(productCard).join(''));
       } else {
         results.innerHTML = items.length ? `<div class="grid">${items.map(productCard).join('')}</div>`
-          : !q && !emptyFiltered() && DeliveryCountry.get() ? `<div data-no-tr>${KinanUI.renderEmpty({ art: 'truck', title: cs('empty'), desc: marketName(DeliveryCountry.get()), actionsHtml: `<button type="button" class="btn" id="emptychange">${esc(cs('changeCountry'))}</button>` })}</div>`
+          : !q && !emptyFiltered() && DeliveryCountry.get() ? `<div data-no-tr>${KinanUI.renderEmpty({ art: 'van', title: cs('empty'), desc: marketName(DeliveryCountry.get()), actionsHtml: `<button type="button" class="btn" id="emptychange">${esc(cs('changeCountry'))}</button>` })}</div>`
           : KinanUI.renderEmpty(q || emptyFiltered()
             ? { art: 'search', title: 'No products match', desc: 'Try a different word or price range — or ask us to find it for you.', actionsHtml: '<a class="btn" href="#/request">Request an item</a>' }
-            : { art: category ? '' : 'truck', title: 'New products are on the way', desc: 'Sellers are adding their first items. Check back soon.', actionsHtml: '<a class="btn" href="#/request">Request an item</a>' });
+            : { art: category ? '' : 'van', title: 'New products are on the way', desc: 'Sellers are adding their first items. Check back soon.', actionsHtml: '<a class="btn" href="#/request">Request an item</a>' });
         results.querySelector('#emptychange')?.addEventListener('click', () => countrySelector());
       }
       results.querySelector('#catalog-more-wrap')?.remove();

@@ -1,6 +1,7 @@
 // Copyright (c) 2026 Ali Almadhoun Mohammed Kinan. All rights reserved.
 // Proprietary and confidential. See LICENSE.
 
+import 'package:kinan_core/core/ui/kinan_actions.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:kinan_core/core/theme/app_colors.dart';
 import 'package:kinan_core/core/theme/app_theme.dart';
@@ -173,7 +174,7 @@ class _Body extends ConsumerWidget {
               Row(
                 children: [
                   Expanded(child: Text(t.recentOrders, style: type.display(size: 20))),
-                  TextButton(onPressed: () => go(SellerTab.orders), child: Text(t.seeAll)),
+                  TextButton(onPressed: () => go(SellerTab.orders), child: KActionLabel(t.seeAll)),
                 ],
               ),
               if (d.recent.isEmpty)

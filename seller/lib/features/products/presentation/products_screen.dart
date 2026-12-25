@@ -1,6 +1,7 @@
 // Copyright (c) 2026 Ali Almadhoun Mohammed Kinan. All rights reserved.
 // Proprietary and confidential. See LICENSE.
 
+import 'package:kinan_core/core/ui/kinan_actions.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:kinan_core/core/theme/app_colors.dart';
 import 'package:kinan_core/core/theme/app_theme.dart';
@@ -66,8 +67,12 @@ class _ProductsScreenState extends ConsumerState<ProductsScreen> {
       builder: (c) => AlertDialog(
         content: Text('${t.bulkWarning} (${ids.length})'),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(c, false), child: Text(t.cancel)),
-          TextButton(key: const Key('product.remove.confirm'), onPressed: () => Navigator.pop(c, true), child: Text(t.removeProduct)),
+          TextButton(onPressed: () => Navigator.pop(c, false), child: KActionLabel(t.cancel)),
+          TextButton(
+            key: const Key('product.remove.confirm'),
+            onPressed: () => Navigator.pop(c, true),
+            child: KActionLabel(t.removeProduct),
+          ),
         ],
       ),
     );
@@ -179,13 +184,13 @@ class _ProductsScreenState extends ConsumerState<ProductsScreen> {
                                 _picked.clear();
                                 if (selected.length != page.length) _picked.addAll(page);
                               }),
-                        child: Text('${t.pickPage} (${selected.length}/${page.length})'),
+                        child: KActionLabel('${t.pickPage} (${selected.length}/${page.length})'),
                       ),
                       if (selected.isNotEmpty)
                         TextButton(
                           key: const Key('products.remove'),
                           onPressed: _busy.isNotEmpty ? null : () => _remove(selected),
-                          child: Text(t.removeProduct),
+                          child: KActionLabel(t.removeProduct),
                         ),
                     ],
                   );

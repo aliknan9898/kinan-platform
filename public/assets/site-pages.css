@@ -28,8 +28,8 @@
 }
 
 /* The page's name on the brand band, with its buttons */
-.k3-site .kn-band { margin-block: 18px 22px; }
-.k3-site .kn-band p { max-width: 56ch; font-size: 17px; }
+.k3-site .kn-band { margin-block: 12px 16px; }
+.k3-site .kn-band p { max-width: 70ch; font-size: 15px; }
 .site-acts { display: flex; flex-wrap: wrap; gap: 10px; margin-block-start: 8px; }
 .k3-site .k3-band .btn.ghost { background: rgba(255, 255, 255, .1); color: #fff; border-color: rgba(255, 255, 255, .55); }
 .k3-site .k3-band a:not(.btn) { color: #fff; }
@@ -37,7 +37,7 @@
   /* Phones: the object stands beside the name only; the words and buttons below use the whole width */
   .k3-site .kn-band { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px 12px; }
   .k3-site .kn-band__txt { display: contents; }
-  .k3-site .kn-band .kn-art { grid-area: 1 / 2; height: 84px; }
+  .k3-site .kn-band .kn-art { grid-area: 1 / 2; height: 60px; }
   .k3-site .kn-band__txt > :not(h1) { grid-column: 1 / -1; }
   .k3-site .site-acts > .btn { flex: 1 1 auto; }
 }

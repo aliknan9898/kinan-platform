@@ -7,7 +7,7 @@ async function trackPage(refArg) {
   const v = $('#view');
   const ref0 = refArg ? decodeURIComponent(refArg) : '';
   const mine = me && me.role === 'buyer';
-  v.innerHTML = `<div class="acct-page">${KinanUI.renderBand({ title: 'Track your order', desc: 'Enter the order reference from your confirmation email and the email you used to order.', art: 'truck' })}
+  v.innerHTML = `<div class="acct-page">${KinanUI.renderBand({ title: 'Track your order', desc: 'Enter the order reference from your confirmation email and the email you used to order.', art: 'van' })}
     <form class="panel stack track-form" id="tf" novalidate>
       <label class="field"><span>Order reference</span><input id="tref" name="ref" autocomplete="off" autocapitalize="characters" spellcheck="false" dir="ltr" placeholder="e.g. 1A2B3C4D" value="${esc(ref0)}" required aria-describedby="tref-h"><small class="muted" id="tref-h">The 8 characters after “Order” in your email.</small></label>
       <label class="field"><span>Email</span><input id="tmail" name="email" type="email" autocomplete="email" dir="ltr" required value="${mine ? esc(me.email || '') : ''}"></label>
@@ -256,7 +256,7 @@ const HERO_ICON = {
   bad: '<circle cx="12" cy="12" r="9"/><path d="m9 9 6 6M15 9l-6 6"/>'
 };
 // The object of the status card; problems and endings without one keep their drawn icon.
-const HERO_ART = { pending_payment: 'pay', paid: 'cart', procuring: 'cart', awaiting_parcels: 'pack', ready_to_ship: 'parcel', shipped: 'truck', delivered: 'door', refunded: 'wallet', attention: 'support' };
+const HERO_ART = { pending_payment: 'pay', paid: 'cart', procuring: 'cart', awaiting_parcels: 'pack', ready_to_ship: 'parcel', shipped: 'van', delivered: 'door', refunded: 'wallet', attention: 'support' };
 function orderHero(o) {
   const t = (x) => esc(KinanLang.t(x));
   const [title, text, mood] = HERO[o.status] || [o.status_label || 'Order', '', 'go'];

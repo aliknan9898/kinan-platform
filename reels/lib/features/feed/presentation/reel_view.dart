@@ -4,6 +4,7 @@
 import 'dart:async';
 import 'dart:ui' as ui;
 
+import 'package:kinan_core/core/ui/kinan_actions.dart';
 import 'package:kinan_core/core/theme/app_theme.dart';
 import 'package:kinan_core/core/ui/kinan_ui.dart';
 import 'package:kinan_core/core/ui/widgets.dart';
@@ -594,7 +595,7 @@ class _ReelViewState extends State<ReelView> with TickerProviderStateMixin {
                   edge: const Color(0xFF02466B),
                   radius: BorderRadius.circular(14),
                   child: Material(
-                    color: const Color(0xC70369A1),
+                    color: Stage.primary,
                     clipBehavior: Clip.antiAlias,
                     shape: RoundedRectangleBorder(
                       borderRadius: BorderRadius.circular(14),
@@ -606,9 +607,21 @@ class _ReelViewState extends State<ReelView> with TickerProviderStateMixin {
                       child: Container(
                         constraints: const BoxConstraints(minHeight: 48),
                         alignment: Alignment.center,
-                        child: Text(
-                          t.buy,
-                          style: type.body(size: 16, weight: FontWeight.w700, color: Colors.white, height: 1.2),
+                        // A long price or large text leaves little room: the word stays, the drawing goes.
+                        child: LayoutBuilder(
+                          builder: (context, box) => Row(
+                            mainAxisAlignment: MainAxisAlignment.center,
+                            spacing: 6,
+                            children: [
+                              if (box.maxWidth >= 72) const KActionIcon(KActionLook('cart', KActionTone.green), on: Color(0xFFFFD257)),
+                              Flexible(
+                                child: Text(
+                                  t.buy,
+                                  style: type.body(size: 16, weight: FontWeight.w700, color: Colors.white, height: 1.2),
+                                ),
+                              ),
+                            ],
+                          ),
                         ),
                       ),
                     ),

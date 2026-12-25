@@ -38,6 +38,7 @@ flutter:
   uses-material-design: true
   assets:
     - assets/images/
+    - assets/objects/
   # The website's self-hosted typefaces (public/assets/fonts.css), SIL OFL 1.1, same files and weights as mobile/.
   fonts:
     - family: Bricolage Grotesque

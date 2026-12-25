@@ -403,7 +403,7 @@ const K = (() => {
       '.jrny>div{display:grid;gap:4px;justify-items:center;align-content:start;text-align:center;font-size:12px;line-height:1.25;color:var(--muted,#6b7280);position:relative}' +
       '.jrny i{width:14px;height:14px;border-radius:50%;border:2px solid var(--line-strong,#d1d5db);background:var(--surface,#fff);z-index:1}' +
       '.jrny>div:not(:first-child):before{content:"";position:absolute;top:6px;inset-inline-end:50%;width:100%;height:2px;background:var(--line-strong,#d1d5db)}' +
-      '.jrny .on{color:inherit;font-weight:600}.jrny .on i,.jrny>div.on:not(:first-child):before{background:var(--jade,#036747);border-color:var(--jade,#036747)}' +
+      '.jrny .on{color:inherit;font-weight:600}.jrny .on i,.jrny>div.on:not(:first-child):before{background:var(--jade,#016744);border-color:var(--jade,#016744)}' +
       '.jrny[data-leg="-1"]{--from:0%;--to:8%}.jrny[data-leg="0"]{--from:12.5%;--to:25%}.jrny[data-leg="1"]{--from:37.5%;--to:50%}.jrny[data-leg="2"]{--from:62.5%;--to:75%}' +
       '.jrny[data-leg="11"]{--from:50%;--to:62.5%}.jrny[data-leg="12"]{--from:75%;--to:87.5%}' +
       '.jrny[data-leg]{--marker-radius:15px;--travel-time:1.15s;--trail-angle:90deg}' +
@@ -412,14 +412,14 @@ const K = (() => {
 
       '.jrny-trail{overflow:hidden}.jrny.in-transit .jrny-trail:after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,transparent 25%,#ecfdf5 50%,transparent 75%);background-size:35% 100%;background-repeat:no-repeat;animation:jrnyShimmer 2s linear infinite}' +
       '@keyframes jrnyShimmer{from{background-position:-55% 0}to{background-position:155% 0}}[dir=rtl] .jrny.in-transit .jrny-trail:after{animation-direction:reverse}' +
-      '.jrny-marker{position:absolute;top:-8px;inset-inline-start:calc(var(--to) - var(--marker-radius));width:30px;height:30px;display:grid;place-items:center;z-index:2;color:#fff;background:var(--jade,#036747);border-radius:50%;pointer-events:none}' +
+      '.jrny-marker{position:absolute;top:-8px;inset-inline-start:calc(var(--to) - var(--marker-radius));width:30px;height:30px;display:grid;place-items:center;z-index:2;color:#fff;background:var(--jade,#016744);border-radius:50%;pointer-events:none}' +
       '[dir=rtl] .jrny[data-leg]{--trail-angle:270deg}.jrny-marker svg{width:18px;height:18px}[dir=rtl] .jrny-marker svg{transform:scaleX(-1)}' +
       '.jrny .now span{font-weight:700}' +
       '.jrny.updated .jrny-marker{animation:jrnyTravel var(--travel-time) ease-out both}.jrny.updated .jrny-trail{animation:jrnyTrail var(--travel-time) ease-out both}' +
       '@keyframes jrnyTravel{from{inset-inline-start:calc(var(--from) - var(--marker-radius))}to{inset-inline-start:calc(var(--to) - var(--marker-radius))}}' +
       '@keyframes jrnyTrail{from{width:0}to{width:calc(var(--to) - var(--from))}}' +
       '@media(prefers-reduced-motion:reduce){.jrny.updated .jrny-marker,.jrny.updated .jrny-trail,.jrny.in-transit .jrny-trail:after{animation:none}}' +
-      '.jrny-bad{color:var(--bad,#dc2626);font-weight:600;font-size:13px}.jrny-ev{list-style:none;margin:6px 0 0;padding:0 0 0 12px;border-inline-start:2px solid color-mix(in srgb,var(--jade,#036747) 25%,transparent);display:grid;gap:8px;font-size:13px}.jrny-ev small{color:var(--muted,#6b7280);display:block}';
+      '.jrny-bad{color:var(--bad,#dc2626);font-weight:600;font-size:13px}.jrny-ev{list-style:none;margin:6px 0 0;padding:0 0 0 12px;border-inline-start:2px solid color-mix(in srgb,var(--jade,#016744) 25%,transparent);display:grid;gap:8px;font-size:13px}.jrny-ev small{color:var(--muted,#6b7280);display:block}';
     document.head.appendChild(st);
   }
   // The four marketplace stages every customer sees (design tokens tracking.marketplaceStages, never renamed or
@@ -454,12 +454,12 @@ const K = (() => {
       '.stg li{position:relative;display:grid;align-content:start;gap:6px;justify-items:center;text-align:center;font-size:12px;line-height:1.25;color:var(--muted)}' +
       '.stg li:not(:first-child):before{content:"";position:absolute;top:18px;inset-inline-end:50%;width:100%;height:4px;background:var(--line)}' +
       '.stg i{width:40px;height:40px;border-radius:50%;background:var(--surface-2,#eef1ef);color:var(--muted);box-shadow:inset 0 2px 4px rgba(23,41,35,.16);z-index:1;display:grid;place-items:center;font-style:normal;font-size:17px;font-weight:700}.stg svg{width:21px;height:21px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}[dir=rtl] .stg li[data-stage=shipped] svg{transform:scaleX(-1)}' +
-      '.stg .on{color:var(--ink)}.stg .on i{background:#036747;color:#fff;box-shadow:inset 0 2px 0 rgba(255,255,255,.22),0 3px 0 #02422e}.stg .now.go i{background:#ffbd00;color:#172923;box-shadow:inset 0 2px 0 rgba(255,255,255,.5),0 3px 0 #cc9700}.stg li.on:not(:first-child):before{background:var(--jade)}' +
+      '.stg .on{color:var(--ink)}.stg .on i{background:#016744;color:#fff;box-shadow:inset 0 2px 0 rgba(255,255,255,.22),0 3px 0 #013f29}.stg .now.go i{background:#ffbd00;color:#172923;box-shadow:inset 0 2px 0 rgba(255,255,255,.5),0 3px 0 #cc9700}.stg li.on:not(:first-child):before{background:var(--jade)}' +
       '.stg .now span{font-weight:700}.stg small{color:var(--muted);font-variant-numeric:tabular-nums;direction:ltr;unicode-bidi:isolate}';
     document.head.appendChild(st);
   }
   /** The four-stage order timeline (icon + text, never colour alone). Empty for orders that are not paid. */
-  var STAGE_ART = { paid: 'pay', preparing: 'pack', shipped: 'truck', delivered: 'door' };
+  var STAGE_ART = { paid: 'pay', preparing: 'pack', shipped: 'van', delivered: 'door' };
   /** art: KinanUI.renderArt, for pages with room for one 3D object per stage. */
   function stages(status, timeline, art) {
     var list = stageStates(status, timeline);

@@ -1,6 +1,7 @@
 // Copyright (c) 2026 Ali Almadhoun Mohammed Kinan. All rights reserved.
 // Proprietary and confidential. See LICENSE.
 
+import 'package:kinan_core/core/ui/kinan_actions.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:kinan_core/core/preferences/app_preferences.dart';
 import 'package:kinan_core/core/theme/app_colors.dart';
@@ -150,12 +151,12 @@ class ApprovalsScreen extends ConsumerWidget {
                                           TextButton(
                                             key: const Key('approve.cancel'),
                                             onPressed: () => Navigator.pop(c, false),
-                                            child: Text(t.cancel),
+                                            child: KActionLabel(t.cancel),
                                           ),
                                           FilledButton(
                                             key: const Key('approve.confirm'),
                                             onPressed: () => Navigator.pop(c, true),
-                                            child: Text(t.approve),
+                                            child: KActionLabel(t.approve, filled: true),
                                           ),
                                         ],
                                       ),
@@ -208,11 +209,11 @@ class _RejectReasonState extends State<_RejectReason> {
         onChanged: (_) => setState(() {}),
       ),
       actions: [
-        TextButton(key: const Key('reject.cancel'), onPressed: () => Navigator.pop(context), child: Text(t.cancel)),
+        TextButton(key: const Key('reject.cancel'), onPressed: () => Navigator.pop(context), child: KActionLabel(t.cancel)),
         FilledButton(
           key: const Key('reject.confirm'),
           onPressed: _reason.text.trim().isEmpty ? null : () => Navigator.pop(context, _reason.text.trim()),
-          child: Text(t.reject),
+          child: KActionLabel(t.reject, filled: true),
         ),
       ],
     );

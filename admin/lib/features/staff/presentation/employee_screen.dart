@@ -1,6 +1,7 @@
 // Copyright (c) 2026 Ali Almadhoun Mohammed Kinan. All rights reserved.
 // Proprietary and confidential. See LICENSE.
 
+import 'package:kinan_core/core/ui/kinan_actions.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart' show DateFormat;
 import 'package:kinan_core/core/preferences/app_preferences.dart';
@@ -47,8 +48,12 @@ class _EmployeeScreenState extends ConsumerState<EmployeeScreen> {
           title: Text(t.moneyGrantTitle),
           content: Text(t.moneyGrantBody(sectionLabel(t, s.id))),
           actions: [
-            TextButton(key: const Key('money.cancel'), onPressed: () => Navigator.pop(c, false), child: Text(t.cancel)),
-            FilledButton(key: const Key('money.confirm'), onPressed: () => Navigator.pop(c, true), child: Text(t.grant)),
+            TextButton(key: const Key('money.cancel'), onPressed: () => Navigator.pop(c, false), child: KActionLabel(t.cancel)),
+            FilledButton(
+              key: const Key('money.confirm'),
+              onPressed: () => Navigator.pop(c, true),
+              child: KActionLabel(t.grant, filled: true),
+            ),
           ],
         ),
       );

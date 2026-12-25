@@ -2,12 +2,12 @@
 /* Launch screen, page changes, button icons and 3D motion for the six Kinan web apps (experience.js). */
 
 /* ---------- launch screen: each app's own 3D scene (pictures: scripts/launch-scenes) ---------- */
-.kn-launch { --c: #036747; --c2: #01301f; position: fixed; inset: 0; z-index: 2147483000; overflow: hidden; pointer-events: none; color: #fff; background: radial-gradient(circle at 50% 38%, var(--c), var(--c2) 72%); transition: opacity .3s .22s ease; }
+.kn-launch { --c: #016744; --c2: #01301f; position: fixed; inset: 0; z-index: 2147483000; overflow: hidden; pointer-events: none; color: #fff; background: radial-gradient(circle at 50% 38%, var(--c), var(--c2) 72%); transition: opacity .3s .22s ease; }
 .kn-launch[data-app="seller"] { --c: #48278c; --c2: #1c0e3d; }
 .kn-launch[data-app="admin"] { --c: #25453a; --c2: #0b1613; }
 .kn-launch[data-app="warehouse"] { --c: #1d4ed8; --c2: #0a1f63; }
 .kn-launch[data-app="ship"] { --c: #173a75; --c2: #060f22; }
-.kn-launch[data-app="reels"] { --c: #0369a1; --c2: #041c2e; }
+.kn-launch[data-app="reels"] { --c: #0279b7; --c2: #041c2e; }
 .kn-launch.out { opacity: 0; }
 /* The set keeps the 1:2 shape of its pictures: it fills a phone, and stands in the middle of a wide screen. */
 .kn-set { position: absolute; left: 50%; top: 50%; height: max(100%, 200vw); aspect-ratio: 1 / 2; transform: translate(-50%, -50%); container-type: inline-size; transform-origin: 50% 40%; transition: transform .54s cubic-bezier(.6, 0, .9, .4); }
@@ -77,15 +77,28 @@
 @keyframes kn-fade-out { to { opacity: 0; } }
 @keyframes kn-fade-in { from { opacity: 0; } }
 
-/* ---------- icons on action buttons: red = stop or remove, yellow = money or attention, green = go ---------- */
+/* ---------- icons on buttons ----------
+   green = go, yellow = money or attention, blue = look or open, red = stop or remove, plain = close or back.
+   On a light button the icon sits on a small coloured tile; on a filled button it is gold. */
 .kn-ico { width: 1.2em; height: 1.2em; flex: none; transition: transform .22s cubic-bezier(.3, 1.6, .5, 1); }
 .kn-ico.flow { display: inline-block; vertical-align: -.24em; margin-inline-end: .45em; }
+:where(button, a):not(.btn) > .kn-ico:not(.flow) { margin-inline-end: .45em; }
 [dir="rtl"] .kn-ico.dir { scale: -1 1; }
-:is(.ghost, .quiet, .danger) > .kn-ico[data-mean] { box-sizing: content-box; width: 1.05em; height: 1.05em; padding: .26em; margin-block: -.3em; border-radius: .5em; }
-:is(.ghost, .quiet, .danger) > .kn-ico[data-mean="red"] { color: #fff; background: #c0261d; }
-:is(.ghost, .quiet, .danger) > .kn-ico[data-mean="yellow"] { color: #172923; background: #ffbd00; }
-:is(.ghost, .quiet, .danger) > .kn-ico[data-mean="green"] { color: #fff; background: #1f7a4d; }
-.btn:disabled > .kn-ico { opacity: .7; }
+.kn-ico[data-mean] { box-sizing: content-box; width: 1.05em; height: 1.05em; padding: .26em; margin-block: -.3em; border-radius: .5em; }
+.kn-ico[data-mean="red"] { color: #fff; background: #c0261d; }
+.kn-ico[data-mean="yellow"] { color: #172923; background: #ffbd00; }
+.kn-ico[data-mean="green"] { color: #fff; background: #1f7a4d; }
+.kn-ico[data-mean="blue"] { color: #fff; background: #1d5fd1; }
+.kn-ico[data-mean="plain"] { color: #fff; background: #5b6b64; }
+/* filled buttons: a gold line icon, dark on gold and white on red */
+:is(.btn:not(.ghost, .quiet, .danger, .k3-gold), .kn-btn--primary) > .kn-ico[data-mean] { width: 1.2em; height: 1.2em; padding: 0; margin-block: 0; color: #ffd257; background: none; }
+.home-search button > .kn-ico[data-mean] { padding: 0; color: #ffd257; background: none; }
+/* a choice with two lines (language): the icon stands at its side; a counter: in its corner */
+:is(.langopt, .applang button) { position: relative; }
+:is(.langopt, .applang button) > .kn-ico[data-mean] { position: absolute; inset-inline-start: 12px; top: 50%; translate: 0 -50%; margin: 0; }
+.count > .kn-ico[data-mean] { margin: 0 0 4px; }
+:is(.k3-gold, .h3-key, .btn.buy) > .kn-ico[data-mean] { width: 1.2em; height: 1.2em; padding: 0; margin-block: 0; color: #172923; background: none; }
+button:disabled > .kn-ico { opacity: .7; }
 
 /* ---------- depth ---------- */
 @media (prefers-reduced-motion: no-preference) {
@@ -106,12 +119,12 @@
 
 /* ---------- sign-in screens: the card opens with the app's 3D scene, its logo standing on the stage ----------
    Only sign-in forms carry these ids together with a password field: the checkout address form is also #af. */
-:root { --kn-scene: url("/assets/launch-shop-signin.webp?v=1"); --kn-logo: url("/assets/launch-shop-logo.webp?v=1"); }
-html[data-kn-app="seller"] { --kn-scene: url("/assets/launch-seller-signin.webp?v=1"); --kn-logo: url("/assets/launch-seller-logo.webp?v=1"); }
-html[data-kn-app="admin"] { --kn-scene: url("/assets/launch-admin-signin.webp?v=1"); --kn-logo: url("/assets/launch-admin-logo.webp?v=1"); }
-html[data-kn-app="warehouse"] { --kn-scene: url("/assets/launch-warehouse-signin.webp?v=1"); --kn-logo: url("/assets/launch-warehouse-logo.webp?v=1"); }
-html[data-kn-app="ship"] { --kn-scene: url("/assets/launch-ship-signin.webp?v=1"); --kn-logo: url("/assets/launch-ship-logo.webp?v=1"); }
-html[data-kn-app="reels"] { --kn-scene: url("/assets/launch-reels-signin.webp?v=1"); --kn-logo: url("/assets/launch-reels-logo.webp?v=1"); }
+:root { --kn-scene: url("/assets/launch-shop-signin.webp?v=2"); --kn-logo: url("/assets/launch-shop-logo.webp?v=2"); }
+html[data-kn-app="seller"] { --kn-scene: url("/assets/launch-seller-signin.webp?v=2"); --kn-logo: url("/assets/launch-seller-logo.webp?v=2"); }
+html[data-kn-app="admin"] { --kn-scene: url("/assets/launch-admin-signin.webp?v=2"); --kn-logo: url("/assets/launch-admin-logo.webp?v=2"); }
+html[data-kn-app="warehouse"] { --kn-scene: url("/assets/launch-warehouse-signin.webp?v=2"); --kn-logo: url("/assets/launch-warehouse-logo.webp?v=2"); }
+html[data-kn-app="ship"] { --kn-scene: url("/assets/launch-ship-signin.webp?v=2"); --kn-logo: url("/assets/launch-ship-logo.webp?v=2"); }
+html[data-kn-app="reels"] { --kn-scene: url("/assets/launch-reels-signin.webp?v=2"); --kn-logo: url("/assets/launch-reels-logo.webp?v=2"); }
 body:has(form.login) { background: radial-gradient(130vw 46vh at 50% 0, #2b453c, #172923 98%, transparent 100%) no-repeat, var(--paper, #f7f8f7); min-height: 100vh; }
 html[data-kn-app="warehouse"] body:has(form.login) { background: radial-gradient(130vw 46vh at 50% 0, #4f7bf0, #1D4ED8 98%, transparent 100%) no-repeat, var(--bg, #f7f8f7); }
 html[data-kn-app="seller"] body:has(.auth > form#af) { background: radial-gradient(130vw 46vh at 50% 0, #6b45bd, #48278C 98%, transparent 100%) no-repeat, var(--paper, #f7f8f7); min-height: 100vh; }

@@ -1,6 +1,7 @@
 // Copyright (c) 2026 Ali Almadhoun Mohammed Kinan. All rights reserved.
 // Proprietary and confidential. See LICENSE.
 
+import 'package:kinan_core/core/ui/kinan_actions.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:kinan_core/core/theme/app_colors.dart';
 import 'package:kinan_core/core/theme/app_theme.dart';
@@ -58,8 +59,12 @@ class _SellerOrdersScreenState extends ConsumerState<SellerOrdersScreen> {
       builder: (c) => AlertDialog(
         content: Text(ids == null ? t.removeAllCancelledConfirm : '${t.hideSelected} (${ids.length})'),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(c, false), child: Text(t.cancel)),
-          TextButton(key: const Key('orders.removeAll.confirm'), onPressed: () => Navigator.pop(c, true), child: Text(t.removeFromList)),
+          TextButton(onPressed: () => Navigator.pop(c, false), child: KActionLabel(t.cancel)),
+          TextButton(
+            key: const Key('orders.removeAll.confirm'),
+            onPressed: () => Navigator.pop(c, true),
+            child: KActionLabel(t.removeFromList),
+          ),
         ],
       ),
     );
@@ -143,13 +148,13 @@ class _SellerOrdersScreenState extends ConsumerState<SellerOrdersScreen> {
                                       _selected.clear();
                                       if (picked.length < ids.length) _selected.addAll(ids);
                                     }),
-                              child: Text(t.pickPage),
+                              child: KActionLabel(t.pickPage),
                             ),
                             if (picked.isNotEmpty)
                               TextButton(
                                 key: const Key('orders.selected'),
                                 onPressed: _hiding ? null : () => _hideAll(picked),
-                                child: Text('${t.removeFromList} (${picked.length})'),
+                                child: KActionLabel('${t.removeFromList} (${picked.length})'),
                               ),
                           ],
                         ),

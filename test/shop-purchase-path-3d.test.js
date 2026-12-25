@@ -22,7 +22,7 @@ test('every department and seller category has its own 3D object', () => {
 });
 
 test('a band escapes its texts and carries one decorative object', () => {
-  const html = UI.renderBand({ title: '<b>x</b>', desc: '"y"', art: 'truck' });
+  const html = UI.renderBand({ title: '<b>x</b>', desc: '"y"', art: 'van' });
   assert.match(html, /<h1>&lt;b&gt;x&lt;\/b&gt;<\/h1>/);
   assert.strictEqual((html.match(/<img /g) || []).length, 1);
   assert.match(html, /alt=""/);

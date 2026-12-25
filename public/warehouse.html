@@ -272,7 +272,7 @@ function boot(user) {
       <div class="queue-tools" id="queue-tools" hidden>
         <label><span class="field-title">Search this queue</span><input id="queue-search" type="search" autocomplete="off"></label>
         <label><span class="field-title">Status</span><select id="queue-filter"></select></label>
-        <button class="btn ghost" id="queue-clear" type="button" data-plain-buttons>Clear filters</button>
+        <button class="btn ghost" id="queue-clear" type="button">Clear filters</button>
       </div>
       <div id="list"></div>
     </section>
@@ -453,7 +453,7 @@ function renderQueue() {
 
 /** An empty queue says so, with the thing that will be in it. */
 const EMPTY = {
-  expected: { art: 'truck', title: 'No expected parcels' }, stock: { art: 'shelf', title: 'Warehouse is empty' }, storage: { art: 'shelf', title: 'No customer parcels in storage' },
+  expected: { art: 'van', title: 'No expected parcels' }, stock: { art: 'shelf', title: 'Warehouse is empty' }, storage: { art: 'shelf', title: 'No customer parcels in storage' },
   orders: { art: 'pack', title: 'No orders' }, shipments: { art: 'label', title: 'No shipments' }
 };
 let overviewRequest = 0;

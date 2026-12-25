@@ -3,6 +3,7 @@
 
 import 'order_sections.dart';
 
+import 'package:kinan_core/core/ui/kinan_actions.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart' show DateFormat;
 import 'package:material_ui/material_ui.dart';
@@ -95,8 +96,8 @@ class _OrdersListState extends ConsumerState<_OrdersList> {
         builder: (c) => AlertDialog(
           content: Text(t.ordersConfirm),
           actions: [
-            TextButton(onPressed: () => Navigator.pop(c, false), child: Text(t.acCancel)),
-            TextButton(onPressed: () => Navigator.pop(c, true), child: Text(t.ordersHide)),
+            TextButton(onPressed: () => Navigator.pop(c, false), child: KActionLabel(t.acCancel)),
+            TextButton(onPressed: () => Navigator.pop(c, true), child: KActionLabel(t.ordersHide)),
           ],
         ),
       );
@@ -536,8 +537,8 @@ class _OrderContentsState extends ConsumerState<_OrderContents> {
       builder: (c) => AlertDialog(
         content: Text(t.ordCancelConfirm),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(c, false), child: Text(t.ordKeep)),
-          TextButton(key: const Key('order.cancel.confirm'), onPressed: () => Navigator.pop(c, true), child: Text(t.ordCancel)),
+          TextButton(onPressed: () => Navigator.pop(c, false), child: KActionLabel(t.ordKeep)),
+          TextButton(key: const Key('order.cancel.confirm'), onPressed: () => Navigator.pop(c, true), child: KActionLabel(t.ordCancel)),
         ],
       ),
     );

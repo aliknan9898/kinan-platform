@@ -156,7 +156,7 @@ class _BookingStatusScreenState extends ConsumerState<BookingStatusScreen> with 
               ),
             ),
             // On the road once the carrier has the parcel, booked before that.
-            KObject(b.lifecycle.length > 1 && b.lifecycle[1] ? KArt.truck : KArt.booked, size: 72),
+            KObject(b.lifecycle.length > 1 && b.lifecycle[1] ? KArt.van : KArt.booked, size: 72),
           ],
         ),
         if (b.lifecycle case final reached when reached.isNotEmpty) ...[

@@ -1,6 +1,7 @@
 // Copyright (c) 2026 Ali Almadhoun Mohammed Kinan. All rights reserved.
 // Proprietary and confidential. See LICENSE.
 
+import 'package:kinan_core/core/ui/kinan_actions.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:kinan_core/core/theme/app_colors.dart';
 import 'package:kinan_core/core/theme/app_theme.dart';
@@ -43,7 +44,7 @@ class _GateCard extends ConsumerWidget {
                         TextButton(
                           key: const Key('gate.signout'),
                           onPressed: () => ref.read(sellerAccountProvider.notifier).signOut(),
-                          child: Text(t.signOut),
+                          child: KActionLabel(t.signOut),
                         ),
                       ],
                     ),
@@ -178,8 +179,8 @@ class _TermsScreenState extends ConsumerState<TermsScreen> {
         Wrap(
           spacing: AppSpacing.sm,
           children: [
-            TextButton(onPressed: () => open('/seller-terms'), child: Text(t.termsRead)),
-            TextButton(onPressed: () => open('/privacy'), child: Text(t.privacyRead)),
+            TextButton(onPressed: () => open('/seller-terms'), child: KActionLabel(t.termsRead)),
+            TextButton(onPressed: () => open('/privacy'), child: KActionLabel(t.privacyRead)),
           ],
         ),
         // Own transparent Material: the tile's ink shows above the card's background.

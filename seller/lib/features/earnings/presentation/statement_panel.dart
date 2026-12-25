@@ -1,6 +1,7 @@
 // Copyright (c) 2026 Ali Almadhoun Mohammed Kinan. All rights reserved.
 // Proprietary and confidential. See LICENSE.
 
+import 'package:kinan_core/core/ui/kinan_actions.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 import 'package:kinan_core/core/theme/app_colors.dart';
@@ -112,7 +113,7 @@ class _StatementPanelState extends ConsumerState<StatementPanel> {
         child: OutlinedButton(
           key: Key(start ? 'statement.from' : 'statement.to'),
           onPressed: _busy ? null : () => _pick(start: start),
-          child: Text(fmt.format(d)),
+          child: KActionLabel(fmt.format(d), look: const KActionLook('calendar', KActionTone.blue)),
         ),
       ),
     );

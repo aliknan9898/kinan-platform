@@ -1,6 +1,7 @@
 // Copyright (c) 2026 Ali Almadhoun Mohammed Kinan. All rights reserved.
 // Proprietary and confidential. See LICENSE.
 
+import 'package:kinan_core/core/ui/kinan_actions.dart';
 import 'package:kinan_core/core/theme/app_colors.dart';
 import 'package:kinan_core/core/theme/app_theme.dart';
 import 'package:kinan_core/core/ui/kinan_ui.dart';
@@ -92,6 +93,9 @@ class WhButton extends StatelessWidget {
   final bool ghost, busy, block;
   final IconData? icon;
 
+  /// Gold on the filled key, as on the website; the colour of the words where those are dark.
+  static Color _glyph(Color fg) => fg.computeLuminance() > .5 ? const Color(0xFFFFD257) : fg;
+
   @override
   Widget build(BuildContext context) {
     final k = context.k;
@@ -130,7 +134,9 @@ class WhButton extends StatelessWidget {
                       if (busy)
                         SizedBox.square(dimension: 18, child: CircularProgressIndicator(strokeWidth: 2, color: fg))
                       else if (icon != null)
-                        Icon(icon, size: 22, color: fg),
+                        Icon(icon, size: 22, color: ghost ? fg : _glyph(fg))
+                      else
+                        KActionIcon(KActionLook.of(label), size: 24, on: ghost ? null : _glyph(fg)),
                       Flexible(
                         child: Text(
                           label,

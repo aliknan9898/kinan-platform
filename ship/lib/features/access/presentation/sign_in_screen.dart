@@ -117,7 +117,7 @@ class _SignInScreenState extends ConsumerState<SignInScreen> {
                       KButton(
                         key: const Key('signin.google'),
                         label: t.continueWithGoogle,
-                        variant: KButtonVariant.ghost,
+                        variant: KButtonVariant.google,
                         block: true,
                         onPressed: browse,
                       ),

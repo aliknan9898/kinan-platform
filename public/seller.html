@@ -22,7 +22,7 @@
   /* Seller Center wears the colours of its app icon: deep blue with the Kinan marigold dot (the shop stays green) */
   /* Design tokens v2 (color.app.seller): purple #48278C; dark text #b399ec on soft #23193b */
   :root { --jade: #48278C; --jade-text: #48278C; --on-jade: #ffffff; --jade-ink: #ffffff; --jade-soft: #f1ecfa; --logo: #48278C; --nav: #2e185c; --nav-ink: #ffffff; --nav-muted: #d3c6f0; }
-  :root[data-theme="dark"] { --jade: #b399ec; --jade-text: #b399ec; --on-jade: #1a1033; --jade-ink: #1a1033; --jade-soft: #23193b; --logo: #48278C; --nav: #1a1033; --nav-ink: #ffffff; --nav-muted: #c4b5ea; }
+  :root[data-theme="dark"] { --jade: #5e38ab; --jade-text: #b399ec; --on-jade: #ffffff; --jade-ink: #ffffff; --jade-soft: #23193b; --logo: #48278C; --nav: #1a1033; --nav-ink: #ffffff; --nav-muted: #c4b5ea; }
   .kyc { max-width: 720px; margin: 0 auto; padding: 18px 16px 60px; display: grid; gap: 16px; }
   .kyc .top { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
   .kyc .steps { display: flex; gap: 6px; flex-wrap: wrap; }
@@ -594,7 +594,7 @@ function addStart() {
           <div class="stack" style="margin-top:10px"><label class="field">Category<select id="bgcatsel"><option value="">Loading…</option></select></label><div id="bglist" class="stack"></div></div></details>
         <div id="bgprev" class="stack"></div>` : `<p class="small">${sup ? 'Supplier connection is unavailable.' : 'Supplier import is disabled for this account.'}</p>`}
       </section>
-      <section class="stack" id="product-panel-csv" data-product-source="csv" hidden><div class="srchead"><span class="srcico mn">⇪</span><div><b>Upload a spreadsheet</b><div class="muted small">Many products at once from Excel or Google Sheets (saved as CSV).</div></div></div>
+      <section class="stack" id="product-panel-csv" data-product-source="csv" hidden><div class="srchead"><span class="srcico mn" aria-hidden="true"><svg class="kn-ico" data-mean="green" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 16V4m-5 5 5-5 5 5M4 16v4h16v-4"/></svg></span><div><b>Upload a spreadsheet</b><div class="muted small">Many products at once from Excel or Google Sheets (saved as CSV).</div></div></div>
         <p class="small">Columns: title, price, stock, option, cost_cny, category, weight_kg, source_link, image_urls, description. Rows with the same title become one product with options. Leave the price empty to use your markup on cost_cny.</p>
         <div class="row"><a class="btn ghost sm" id="csvtpl" download="kinan-products.csv">Download template</a><label class="btn sm" style="cursor:pointer">Choose CSV file<input type="file" accept=".csv,text/csv" hidden id="csvf"></label></div>
         <div id="csvout"></div>
@@ -603,8 +603,8 @@ function addStart() {
         <summary>Other ways to add products</summary>
         <div class="stack" style="margin-top:12px">
           <div class="product-tool-grid">
-            ${productToolCard({ id: 'manual', label: 'Add manually', href: '#/manual' }, '✎')}
-            ${productToolCard({ id: 'csv', label: 'Upload a spreadsheet', panel: 'csv' }, '⇪')}
+            ${productToolCard({ id: 'manual', label: 'Add manually', href: '#/manual' }, '<svg class="kn-ico" data-mean="yellow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20h4L19 9l-4-4L4 16zM13 7l4 4"/></svg>')}
+            ${productToolCard({ id: 'csv', label: 'Upload a spreadsheet', panel: 'csv' }, '<svg class="kn-ico" data-mean="green" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 16V4m-5 5 5-5 5 5M4 16v4h16v-4"/></svg>')}
           </div>
         </div>
       </details>

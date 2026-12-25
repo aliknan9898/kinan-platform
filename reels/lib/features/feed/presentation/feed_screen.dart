@@ -1,6 +1,7 @@
 // Copyright (c) 2026 Ali Almadhoun Mohammed Kinan. All rights reserved.
 // Proprietary and confidential. See LICENSE.
 
+import 'package:kinan_core/core/ui/kinan_actions.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:kinan_core/core/money/money.dart';
@@ -454,7 +455,7 @@ class _FeedScreenState extends ConsumerState<FeedScreen> with WidgetsBindingObse
                   shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
                 ),
                 onPressed: () => ref.read(openSitePageProvider)(SitePages.shop),
-                child: Text(t.openShop),
+                child: KActionLabel(t.openShop),
               ),
             ],
           ),

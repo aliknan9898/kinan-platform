@@ -23,7 +23,7 @@
   .asform { display: flex; gap: 8px; padding: 10px; border-top: 1px solid var(--line); }
   .asform input { flex: 1; min-width: 0; }
 .gc-band { display: block; margin: -6px 0 14px; padding: 10px 14px; border-radius: 12px; border: 1px dashed var(--line); text-decoration: none; color: inherit; font-size: 14.5px; }
-  .gcard { aspect-ratio: 1.6; border-radius: 18px; padding: 18px; background: linear-gradient(135deg, #036747, #013d2a); color: #fff; display: grid; align-content: space-between; box-shadow: 0 10px 30px rgba(0,0,0,.15); } .gcard span { font-weight: 800; font-size: 20px; } .gcard b { font-size: 34px; } .gcard small { opacity: .8; }
+  .gcard { aspect-ratio: 1.6; border-radius: 18px; padding: 18px; background: linear-gradient(135deg, #016744, #013d2a); color: #fff; display: grid; align-content: space-between; box-shadow: 0 10px 30px rgba(0,0,0,.15); } .gcard span { font-weight: 800; font-size: 20px; } .gcard b { font-size: 34px; } .gcard small { opacity: .8; }
   .arrive { margin-top: 6px; line-height: 1.5; } .xmas-ok { color: var(--jade-text); font-weight: 600; }
   .fbt { display: flex; align-items: stretch; gap: 8px; overflow-x: auto; padding-bottom: 4px; }
   .fbt-item { display: grid; gap: 4px; width: 140px; flex: none; cursor: pointer; } .fbt-item img { width: 140px; aspect-ratio: 1; object-fit: cover; border-radius: 10px; background: var(--line); }

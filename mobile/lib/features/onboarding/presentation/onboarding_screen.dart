@@ -1,6 +1,7 @@
 // Copyright (c) 2026 Ali Almadhoun Mohammed Kinan. All rights reserved.
 // Proprietary and confidential. See LICENSE.
 
+import 'package:kinan_core/core/ui/kinan_actions.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -45,7 +46,7 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
     final slides = [
       (art: KArt.paid, title: t.onboardingDdpTitle, body: t.onboardingDdpBody, ddp: true),
       (art: KArt.cart, title: t.onboardingCartTitle, body: t.onboardingCartBody, ddp: false),
-      (art: KArt.truck, title: t.onboardingTrackTitle, body: t.onboardingTrackBody, ddp: false),
+      (art: KArt.van, title: t.onboardingTrackTitle, body: t.onboardingTrackBody, ddp: false),
     ];
     final last = _index == slides.length - 1;
     final type = KinanType.of(context);
@@ -66,7 +67,7 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
                       key: const Key('onboarding.skip'),
                       style: TextButton.styleFrom(minimumSize: const Size(48, 48), foregroundColor: k.ink),
                       onPressed: _finish,
-                      child: Text(t.onboardingSkip),
+                      child: KActionLabel(t.onboardingSkip),
                     ),
                 ],
               ),

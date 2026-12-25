@@ -1,6 +1,7 @@
 // Copyright (c) 2026 Ali Almadhoun Mohammed Kinan. All rights reserved.
 // Proprietary and confidential. See LICENSE.
 
+import 'package:kinan_core/core/ui/kinan_actions.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:kinan_core/core/theme/app_colors.dart';
 import 'package:kinan_core/core/theme/app_theme.dart';
@@ -150,7 +151,7 @@ class _SignInScreenState extends ConsumerState<SignInScreen> {
                         onPressed: _busy ? null : _submit,
                       ),
                       const SizedBox(height: AppSpacing.md),
-                      TextButton(onPressed: () => open('/reset?app=seller'), child: Text(t.forgotPassword)),
+                      TextButton(onPressed: () => open('/reset?app=seller'), child: KActionLabel(t.forgotPassword)),
                       Divider(color: k.line),
                       Text(t.openShopHint, style: type.body(size: 13, color: k.muted)),
                       const SizedBox(height: AppSpacing.sm),
@@ -161,7 +162,7 @@ class _SignInScreenState extends ConsumerState<SignInScreen> {
                         block: true,
                         onPressed: () => open('/seller'),
                       ),
-                      TextButton(onPressed: () => open('/'), child: Text(t.goToStore)),
+                      TextButton(onPressed: () => open('/'), child: KActionLabel(t.goToStore)),
                     ],
                   ),
                 ),

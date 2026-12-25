@@ -2,11 +2,13 @@
 // Proprietary and confidential. See LICENSE.
 
 import 'package:flutter/services.dart';
+import 'package:flutter_svg/flutter_svg.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../theme/app_colors.dart';
 import '../theme/app_theme.dart';
 import 'kinan_3d.dart';
+import 'kinan_actions.dart';
 import 'kinan_icons.dart';
 import 'widgets.dart' show imageUrlFor;
 
@@ -148,6 +150,10 @@ class KPanel extends StatelessWidget {
 
 // ───────────────────────────── .btn ─────────────────────────────
 
+/// Google's own mark, unchanged, on every "Continue with Google".
+const _googleLogo =
+    '<svg viewBox="0 0 48 48" xmlns="http://www.w3.org/2000/svg"><path fill="#EA4335" d="M24 9.5c3.5 0 6.6 1.2 9.1 3.6l6.8-6.8C35.8 2.4 30.3 0 24 0 14.6 0 6.6 5.4 2.7 13.3l7.9 6.1C12.5 13.6 17.8 9.5 24 9.5z"/><path fill="#4285F4" d="M46.1 24.6c0-1.6-.1-3.1-.4-4.6H24v9h12.4c-.5 2.9-2.2 5.3-4.6 6.9l7.4 5.7c4.3-4 6.9-9.9 6.9-17z"/><path fill="#FBBC05" d="M10.6 28.6c-.5-1.4-.8-3-.8-4.6s.3-3.2.8-4.6l-7.9-6.1C1 16.6 0 20.2 0 24s1 7.4 2.7 10.7l7.9-6.1z"/><path fill="#34A853" d="M24 48c6.5 0 11.9-2.1 15.9-5.8l-7.4-5.7c-2.1 1.4-4.8 2.2-8.5 2.2-6.2 0-11.5-4.1-13.4-9.8l-7.9 6.1C6.6 42.6 14.6 48 24 48z"/></svg>';
+
 enum KButtonVariant {
   /// `.btn`: jade background, jade-ink text.
   primary,
@@ -178,6 +184,7 @@ class KButton extends StatelessWidget {
     this.small = false,
     this.block = false,
     this.icon,
+    this.look,
     this.leading,
     this.busy = false,
     this.haptic = false,
@@ -189,6 +196,9 @@ class KButton extends StatelessWidget {
   final bool small;
   final bool block;
   final KinanIcon? icon;
+
+  /// The icon and its colour. Null: read from [label], so every button has one.
+  final KActionLook? look;
   final Widget? leading;
   final bool busy;
 
@@ -209,6 +219,8 @@ class KButton extends StatelessWidget {
       KButtonVariant.gold => (k.marigold, k.marigoldInk, null),
     };
     final style = t.body(size: small ? 13 : 14, weight: FontWeight.w600, color: fg, height: 1.2);
+    // Gold on the filled key, as on the website; the colour of the words where those are dark.
+    final glyph = fg.computeLuminance() > .5 ? const Color(0xFFFFD257) : fg;
     final content = Row(
       mainAxisSize: block ? MainAxisSize.max : MainAxisSize.min,
       mainAxisAlignment: MainAxisAlignment.center,
@@ -223,13 +235,37 @@ class KButton extends StatelessWidget {
             padding: EdgeInsetsDirectional.only(end: variant == KButtonVariant.google ? 10 : 6),
             child: leading,
           )
+        else if (variant == KButtonVariant.google)
+          Padding(
+            padding: const EdgeInsetsDirectional.only(end: 10),
+            child: SvgPicture.string(_googleLogo, width: 18, height: 18, excludeFromSemantics: true),
+          )
         else if (icon != null)
           Padding(
             padding: const EdgeInsetsDirectional.only(end: 6),
-            child: KIcon(icon!, size: 18, color: fg),
+            child: KIcon(icon!, size: 18, color: variant == KButtonVariant.primary ? glyph : fg),
+          )
+        else
+          Padding(
+            padding: const EdgeInsetsDirectional.only(end: 6),
+            child: KActionIcon(
+              look ?? KActionLook.of(label),
+              size: small ? 18 : 20,
+              on: switch (variant) {
+                KButtonVariant.primary => glyph,
+                KButtonVariant.gold => fg,
+                _ => null,
+              },
+            ),
           ),
         Flexible(
-          child: Text(label, style: style, maxLines: 1, overflow: TextOverflow.ellipsis, textAlign: TextAlign.center),
+          child: Text(
+            label,
+            style: style,
+            maxLines: variant == KButtonVariant.google ? 1 : 2,
+            overflow: TextOverflow.ellipsis,
+            textAlign: TextAlign.center,
+          ),
         ),
       ],
     );

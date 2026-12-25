@@ -5,7 +5,8 @@
   python render.py OUT_DIR [app ...] [--draft]
 
 Per app it writes: set (stage without objects), left / right (its objects, transparent) and signin (wide, complete).
-No logo and no text is rendered: the apps place the original logo file and live text on top.
+No text is rendered: the apps place the original logo file and live text on top. The one exception is the KINAN van,
+which carries the original logo file on its side.
 """
 import math
 import os
@@ -19,12 +20,12 @@ OUT = os.path.abspath(args[0])
 DRAFT = '--draft' in sys.argv
 # base, deep, bright
 APPS = {
-    'shop': ('#036747', '#01301f', '#12a06f'),
+    'shop': ('#016744', '#01301f', '#12a06f'),
     'seller': ('#48278C', '#1c0e3d', '#8a5cf0'),
     'admin': ('#25453a', '#0b1613', '#5a9a83'),
     'warehouse': ('#1D4ED8', '#0a1f63', '#5b8cff'),
     'ship': ('#173a75', '#060f22', '#4a86e0'),
-    'reels': ('#0369A1', '#041c2e', '#25a7ec'),
+    'reels': ('#0284C7', '#041c2e', '#25a7ec'),
 }
 
 
@@ -291,17 +292,52 @@ class Set:
                 self.box((px, -.02, zz + .04 + h / 2), (w, .5, h), self.kraft if (i + j) % 3 else self.bright, .02, r)
                 self.box((px, -.02, zz + .04 + h / 2), (.09, .51, h + .01), self.yellow if (i + j) % 3 else self.white, .003, r)
 
-    def truck(self, x, y, s, turn=-32):
+    def sign(self, app):
+        """The original logo file of the app with the name beside it, as the paint on the side of the van."""
+        from PIL import Image, ImageDraw, ImageFont
+        root = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..')
+        im = Image.new('RGBA', (1500, 560))
+        logo = Image.open(f'{root}/public/assets/launch-{app}-logo.webp').convert('RGBA').resize((540, 540), Image.LANCZOS)
+        im.alpha_composite(logo, (0, 10))
+        font = ImageFont.truetype(f'{root}/mobile/assets/fonts/bricolage-700.ttf', 232)
+        ImageDraw.Draw(im).text((570, 300), 'KINAN', font=font, fill=APPS[app][0], anchor='lm')
+        im = im.crop(im.getbbox())
+        os.makedirs(OUT, exist_ok=True)
+        path = os.path.abspath(f'{OUT}/van-sign-{app}.png')
+        im.save(path)
+        m = bpy.data.materials.new('sign')
+        m.use_nodes = True
+        t, b = m.node_tree, m.node_tree.nodes['Principled BSDF']
+        n = t.nodes.new('ShaderNodeTexImage')
+        n.image = bpy.data.images.load(path)
+        t.links.new(n.outputs['Color'], b.inputs['Base Color'])
+        t.links.new(n.outputs['Alpha'], b.inputs['Alpha'])
+        b.inputs['Roughness'].default_value = .4
+        return m, im.width / im.height
+
+    def van(self, x, y, s, turn=32, app=None):
+        """The KINAN delivery van: a white body, the colour of the app below, and its logo on the side."""
         r = self.root(x, y, 0, turn, s)
-        self.box((.28, 0, .8), (1.35, .86, 1.0), self.white, .05, r)
-        self.box((.28, -.435, .8), (1.1, .02, .16), self.yellow, .005, r)
-        self.box((-.72, 0, .62), (.56, .82, .66), self.bright, .1, r)
-        self.box((-.84, 0, .78), (.36, .84, .26), self.dark, .05, r)
-        self.box((-.1, 0, .25), (1.8, .8, .12), self.dark, .03, r)
-        for px in (-.62, .62):
-            for py in (-.4, .4):
-                self.cyl((px, py, .2), .2, .14, self.dark, .03, r, (math.pi / 2, 0, 0), 48)
-                self.cyl((px, py * 1.13, .2), .09, .08, self.gold, .02, r, (math.pi / 2, 0, 0), 48)
+        body = [(-1.42, .3), (1.32, .3), (1.36, .4), (1.36, 1.46), (1.3, 1.56), (1.2, 1.6), (-.42, 1.6), (-.56, 1.55), (-1.02, 1.0), (-1.4, .86), (-1.46, .76), (-1.47, .4)]
+        self.poly(body, .96, self.white, r, (0, 0, 0), .035)
+        self.poly([(-1.44, .28), (1.35, .28), (1.38, .36), (1.38, .5), (-1.48, .5), (-1.48, .36)], .99, self.base, r, (0, 0, 0), .035)
+        self.poly([(-.56, 1.44), (-.18, 1.44), (-.18, 1.02), (-.9, 1.02)], .99, self.dark, r, (0, 0, 0), .025)   # side windows
+        w = self.box((-.83, 0, 1.27), (.04, .84, .62), self.dark, .012, r)                                        # windscreen
+        w.rotation_euler = (0, math.radians(40), 0)
+        for side in (-.34, .34):
+            self.ball((-1.46, side, .72), .085, self.glow, r)
+        self.box((-1.5, 0, .4), (.06, .8, .12), self.dark, .02, r)
+        self.box((-.16, -.525, .78), (.012, .012, .52), self.dark, 0, r)
+        self.box((-.28, -.535, .84), (.13, .03, .035), self.dark, .01, r)
+        for px in (-.92, .84):
+            for side in (-.42, .42):
+                self.cyl((px, side, .27), .27, .2, self.dark, .04, r, (math.pi / 2, 0, 0), 64)
+                self.cyl((px, side * 1.22, .27), .14, .06, self.yellow, .02, r, (math.pi / 2, 0, 0), 48)
+        m, k = self.sign(app or self.app)
+        bpy.ops.mesh.primitive_plane_add(size=1, location=(.59, -.522, 1.05), rotation=(math.pi / 2, 0, 0))
+        o = bpy.context.object
+        o.scale = (1.4, 1.4 / k, 1)
+        self.add(m, 0, r, smooth=False)
 
     def pin(self, x, y, s, z=0.0):
         r = self.root(x, y, z, 0, s)
@@ -379,7 +415,7 @@ class Set:
             self.use(L); self.rack(-2.0 - d, .7, 1.05, 18); self.parcel(-1.6 - d, -1.45, .72, 24)
             self.use(R); self.parcel(2.0 + d, .1, 1.15, -18, size=(1, .8, .8)); self.parcel(1.95 + d, .1, .8, -4, .92, self.white, body=self.bright); self.parcel(1.5 + d, -1.6, .6, -26)
         elif a == 'ship':
-            self.use(L); self.truck(-1.75 - d, -.35, 1.05, 32); self.parcel(-2.2 - d, 1.6, 1.1, 14); self.parcel(-1.25 - d, -1.95, .45, 24)
+            self.use(L); self.van(-1.75 - d, -.35, .74, 32); self.parcel(-2.2 - d, 1.6, 1.1, 14); self.parcel(-1.25 - d, -1.95, .45, 24)
             self.use(R); self.parcel(2.05 + d, .3, 1.1, -18); self.pin(2.0 + d, .3, .72, .8); self.parcel(1.5 + d, -1.6, .58, -24, body=self.white)
             for i in range(9):
                 t = i / 8

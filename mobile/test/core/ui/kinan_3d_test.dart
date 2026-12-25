@@ -61,7 +61,7 @@ void main() {
   test('white text is readable on every brand band', () {
     // Shop, seller, ship, warehouse, admin: light mode, then the dark mode fill.
     for (final c in const [
-      Color(0xFF036747),
+      Color(0xFF016744),
       Color(0xFF0B7D57),
       Color(0xFF48278C),
       Color(0xFF5E38AB),
@@ -168,7 +168,7 @@ void main() {
                 KBand(
                   title: rtl ? 'أرسل طردًا إلى أي مكان' : 'Send a parcel anywhere',
                   subtitle: rtl ? 'خالص الرسوم من الباب إلى الباب' : 'Door to door, duties paid',
-                  art: KArt.truck,
+                  art: KArt.van,
                   children: [
                     const SizedBox(height: 12),
                     KButton(label: rtl ? 'ابدأ الآن' : 'Start now', variant: KButtonVariant.gold, onPressed: () {}),

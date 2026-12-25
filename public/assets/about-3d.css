@@ -36,16 +36,16 @@ h1,h2,h3,.logo bdi,.a3-apps b{font-family:'Bricolage Grotesque','IBM Plex Sans A
 
 .a3-top{overflow-x:clip}
 /* Main page: words at the start, the order journey at the end */
-.a3-hero{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.12fr);align-items:center;gap:clamp(12px,3vw,44px);padding-block:clamp(34px,4.5vw,64px)}
-.a3-hero h1{font-size:clamp(2.5rem,4.6vw,4.15rem);line-height:1.08}
-[dir=rtl] .a3-hero h1{font-size:clamp(2.2rem,3.5vw,3.2rem);line-height:1.35}
-.hero .a3-journey{aspect-ratio:1448/900;object-fit:cover;object-position:50% 52%;-webkit-mask:linear-gradient(90deg,transparent,#000 9%,#000 91%,transparent),linear-gradient(transparent,#000 14%,#000 86%,transparent);-webkit-mask-composite:source-in;mask:linear-gradient(90deg,transparent,#000 9%,#000 91%,transparent),linear-gradient(transparent,#000 14%,#000 86%,transparent);mask-composite:intersect;margin-inline-end:calc(-1*clamp(0px,8vw,130px));width:calc(100% + clamp(0px,8vw,130px));max-width:none}
+.a3-hero{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.12fr);align-items:center;gap:clamp(12px,3vw,44px);padding-block:clamp(14px,1.8vw,26px)}
+.a3-hero h1{font-size:clamp(1.6rem,2.7vw,2.4rem);line-height:1.08}
+[dir=rtl] .a3-hero h1{font-size:clamp(1.55rem,2.4vw,2.2rem);line-height:1.35}
+.hero .a3-journey{aspect-ratio:1448/620;max-height:270px;object-fit:cover;object-position:50% 52%;-webkit-mask:linear-gradient(90deg,transparent,#000 9%,#000 91%,transparent),linear-gradient(transparent,#000 14%,#000 86%,transparent);-webkit-mask-composite:source-in;mask:linear-gradient(90deg,transparent,#000 9%,#000 91%,transparent),linear-gradient(transparent,#000 14%,#000 86%,transparent);mask-composite:intersect;margin-inline-end:calc(-1*clamp(0px,8vw,130px));width:calc(100% + clamp(0px,8vw,130px));max-width:none}
 
 /* The four platforms, each in the colour of its own logo */
 .a3-apps{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:18px;margin-top:28px}
-.a3-apps a{--c:#036747;--d:#02422e;display:flex;flex-direction:column;min-height:330px;padding:22px;border-radius:26px;overflow:hidden;color:#fff;background:linear-gradient(170deg,var(--c),var(--d));box-shadow:0 1px 0 #ffffff40 inset,0 6px 0 var(--d),0 26px 36px -20px #000000a6;transition:transform .2s}
+.a3-apps a{--c:#016744;--d:#013f29;display:flex;flex-direction:column;min-height:330px;padding:22px;border-radius:26px;overflow:hidden;color:#fff;background:linear-gradient(170deg,var(--c),var(--d));box-shadow:0 1px 0 #ffffff40 inset,0 6px 0 var(--d),0 26px 36px -20px #000000a6;transition:transform .2s}
 .a3-apps a:hover{transform:translateY(-4px)}.a3-apps a:active{transform:translateY(3px)}
-.a3-apps .seller{--c:#48278C;--d:#2e185c}.a3-apps .ship{--c:#1a3a72;--d:#10264D}.a3-apps .reels{--c:#0369A1;--d:#0a4568}
+.a3-apps .seller{--c:#48278C;--d:#2e185c}.a3-apps .ship{--c:#1a3a72;--d:#10264D}.a3-apps .reels{--c:#0279B7;--d:#0a4568}
 .a3-apps b{font-size:1.45rem;line-height:1.3}
 .a3-apps p{margin-top:6px;color:#ffffffe6}
 .a3-apps img{margin:auto auto 0;height:158px;width:auto;object-fit:contain;filter:drop-shadow(0 14px 14px #00000059)}
@@ -88,7 +88,7 @@ h1,h2,h3,.logo bdi,.a3-apps b{font-family:'Bricolage Grotesque','IBM Plex Sans A
 .home-services ul{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:6px;margin:0;padding:12px;list-style:none;background:#fff;border-radius:24px;box-shadow:var(--raise)}
 .home-services a{display:grid;justify-items:center;align-content:start;gap:7px;min-height:88px;padding:12px 4px;border-radius:16px;font-weight:650;font-size:.95rem;line-height:1.35;text-align:center}
 .home-services a:hover{background:#eef6f0}
-.home-services svg{width:30px;height:30px;color:#036747}
+.home-services svg{width:30px;height:30px;color:#016744}
 .home-products{padding-top:clamp(36px,4.5vw,58px);padding-bottom:clamp(20px,3vw,36px)}
 .hp-chips{display:flex;gap:9px;overflow-x:auto;margin-top:16px;padding:4px 2px 12px;scrollbar-width:none}
 .hp-chips[hidden]{display:none}.hp-chips::-webkit-scrollbar{display:none}
@@ -111,6 +111,6 @@ h1,h2,h3,.logo bdi,.a3-apps b{font-family:'Bricolage Grotesque','IBM Plex Sans A
 .hp-more{display:flex;justify-content:center;margin-top:26px}.hp-more button{cursor:pointer;font:inherit;font-weight:750}.hp-more button[hidden]{display:none}.hp-more button:disabled{opacity:.6}
 .home-trust .strip{border:0;padding-block:18px 8px}
 @media(max-width:870px){.home-services ul{grid-template-columns:repeat(4,minmax(0,1fr))}}
-@media(max-width:650px){.home-search{margin-top:18px}.a3-hero .actions,.a3-hero .lead,.a3-hero .eyebrow{display:none}.a3-hero{padding-top:22px}.hero .a3-journey{aspect-ratio:1448/760}.home-services a{font-size:.85rem;min-height:82px;padding-inline:2px}.hp-grid{grid-template-columns:1fr 1fr;gap:11px}.hp-card>:not(.hp-photo){margin-inline:10px}.hp-name{font-size:.9rem}.hp-more button{width:100%}}
+@media(max-width:650px){.home-search{margin-top:18px}.a3-hero .actions,.a3-hero .lead,.a3-hero .eyebrow{display:none}.a3-hero{padding-top:14px}.hero .a3-journey{aspect-ratio:1448/600}.home-services a{font-size:.85rem;min-height:82px;padding-inline:2px}.hp-grid{grid-template-columns:1fr 1fr;gap:11px}.hp-card>:not(.hp-photo){margin-inline:10px}.hp-name{font-size:.9rem}.hp-more button{width:100%}}
 @media(max-width:400px){.nav-actions:has(.home-cart){gap:2px}.nav-actions:has(.home-cart) .header-download span{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}}
 @media(prefers-reduced-motion:reduce){.hp-card{transition:none}.hp-card:hover{transform:none}}

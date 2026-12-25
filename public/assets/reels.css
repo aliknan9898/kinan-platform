@@ -1,9 +1,9 @@
 /* KINAN Reels — design tokens v3 (Sky Blue edition). The reels themselves sit on a dark stage in both themes;
    sheets and dialogs follow the light or dark theme. Every colour follows the Reels logo: sky blue, white and the gold of the bag handle (DDP badge, "+" marks). */
 :root {
-  --primary: #0369A1; --primary-hover: #075985; --primary-active: #0C4A6E; --logo-sky: #0284C7;
+  --primary: #0279B7; --primary-hover: #075985; --primary-active: #0C4A6E; --logo-sky: #0284C7;
   --soft: #E0F2FE; --soft-ink: #0C4A6E; --on-primary: #FFFFFF;
-  --buy: #0369A1; --buy-hover: #075985; --gold: #FFBD00; --ddp-bg: #FFBD00; --ddp-ink: #0B1B2B; --danger: #C0261D;
+  --buy: #0279B7; --buy-hover: #075985; --gold: #FFBD00; --ddp-bg: #FFBD00; --ddp-ink: #0B1B2B; --danger: #C0261D;
   --line: #7C8A99; --hair: #E2E8F0; --bg: #F5F9FC; --surface: #FFFFFF; --ink: #0B1B2B; --muted: #4E5D6C;
   --stage: #07131F; --glass: rgba(7, 25, 44, .82); --glass-line: rgba(255, 255, 255, .16); --accent: #38BDF8;
   --radius: 18px; --tap: 48px;
@@ -13,7 +13,7 @@
 }
 @media (prefers-color-scheme: dark) {
   :root {
-    --soft: #0C2A3B; --soft-ink: #7DD3FC; --buy: #0369A1; --buy-hover: #0284C7;
+    --soft: #0C2A3B; --soft-ink: #7DD3FC; --buy: #0279B7; --buy-hover: #0284C7;
     --line: #6B7F93; --hair: #1C2E40; --bg: #07131F; --surface: #0E1E2E; --ink: #F1F6FA; --muted: #9DB0C2;
     color-scheme: dark;
   }
@@ -264,7 +264,7 @@ html[dir="rtl"] .specs span { transform: translateX(12px); }
 
 /* the shop's picture above the icons, with "+" to follow (a tick once followed) */
 .avatar-wrap { position: relative; width: 50px; height: 60px; margin-bottom: 2px; }
-.shop-avatar { display: grid; place-items: center; width: 50px; height: 50px; border-radius: 50%; overflow: hidden; background: #fff; border: 2px solid #fff; box-shadow: 0 2px 8px rgba(0, 0, 0, .45); color: #0369A1; font-weight: 800; font-size: 20px; text-decoration: none; }
+.shop-avatar { display: grid; place-items: center; width: 50px; height: 50px; border-radius: 50%; overflow: hidden; background: #fff; border: 2px solid #fff; box-shadow: 0 2px 8px rgba(0, 0, 0, .45); color: #0279B7; font-weight: 800; font-size: 20px; text-decoration: none; }
 .shop-avatar img { width: 100%; height: 100%; object-fit: cover; }
 .rail .follow { position: absolute; left: 50%; bottom: 0; transform: translateX(-50%); width: 24px; height: 24px; min-width: 0; padding: 0; border-radius: 50%; border: 0; display: grid; place-items: center; background: #0284C7; color: #fff; box-shadow: 0 1px 4px rgba(0, 0, 0, .4); }
 .rail .follow::after { content: ""; position: absolute; inset: -12px; } /* 48px touch target */
@@ -286,17 +286,17 @@ html[dir="rtl"] .specs span { transform: translateX(12px); }
 /* ---------- Kinan 3D design: the logo's sky blue around the reel, buttons with a pressed edge ---------- */
 html, body { background: #075985; }
 .reel .backdrop { background-image: linear-gradient(180deg, #0284c7, #075985) !important; filter: none; transform: none; inset: 0; }
-.loading, .empty { background: linear-gradient(180deg, #0369a1, #075985); }
+.loading, .empty { background: linear-gradient(180deg, #0279b7, #075985); }
 .btn.buy, .btn.primary { box-shadow: inset 0 2px 0 rgba(255, 255, 255, .24), 0 4px 0 #0c4a6e, 0 10px 14px -6px rgba(0, 0, 0, .5); transition: transform .08s, box-shadow .08s; }
 .btn.buy:active, .btn.primary:active { transform: translateY(3px); box-shadow: inset 0 2px 0 rgba(255, 255, 255, .2), 0 1px 0 #0c4a6e; }
 .card .btn.buy { background: #ffbd00; color: #0b1b2b; border: 0; text-shadow: none; backdrop-filter: none; -webkit-backdrop-filter: none; box-shadow: inset 0 2px 0 rgba(255, 255, 255, .5), 0 4px 0 #cc9700, 0 10px 14px -6px rgba(0, 0, 0, .5); }
 .card .btn.buy:hover { background: #ffc726; }
 .card .btn.buy:active { box-shadow: inset 0 2px 0 rgba(255, 255, 255, .4), 0 1px 0 #cc9700; }
-.card .addcart { background: #0369a1; border: 0; box-shadow: inset 0 2px 0 rgba(255, 255, 255, .24), 0 4px 0 #0c4a6e; backdrop-filter: none; -webkit-backdrop-filter: none; }
+.card .addcart { background: #0279b7; border: 0; box-shadow: inset 0 2px 0 rgba(255, 255, 255, .24), 0 4px 0 #0c4a6e; backdrop-filter: none; -webkit-backdrop-filter: none; }
 .card { padding-block-end: 13px; }
-.icon-btn { background: rgba(3, 60, 92, .72); }
+.icon-btn { background: #0284c7; }
 @media (min-width: 700px) {
-  .icon-btn { background: #fff; color: #0c4a6e; box-shadow: 0 4px 0 #0c4a6e; border-radius: 16px; }
+  .icon-btn { background: #fff; color: #0279b7; box-shadow: 0 4px 0 #0c4a6e; border-radius: 16px; }
   .icon-btn:hover { background: #e0f2fe; }
   .top { background: none; }
   .stage { box-shadow: 0 6px 0 #0c4a6e, 0 26px 44px -10px rgba(0, 0, 0, .5); }

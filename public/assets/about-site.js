@@ -9,10 +9,10 @@
     card: 'M3 5h18v14H3zM3 10h18M7 15h4', cart: 'M3 4h3l2.5 11h10l2-8H7M9 20h.01M17 20h.01',
     home: 'M3 11l9-7 9 7M5 10v10h14V10M10 20v-6h4v6', label: 'M6 3h8l4 4v14H6zM14 3v4h4M9 12h6M9 16h6',
     hand: 'm12 3 8 4.5v9L12 21l-8-4.5v-9zM4 7.5l8 4.5 8-4.5M12 12v9', plane: 'M3 13l18-9-6 17-4-7z',
-    truck: 'M2 6h12v10H2zM14 10h4l3 3v3h-7M7 19a2 2 0 1 0 0-4 2 2 0 0 0 0 4M17 19a2 2 0 1 0 0-4 2 2 0 0 0 0 4', check: 'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18M8 12.3l2.7 2.7L16 9.5'
+    van: 'M2 6h12l4.5 5 3.5 1.2V17H2zM14 6v5.5h4.8M9 6v11M6.5 19.5a1.8 1.8 0 1 0 0-3.6 1.8 1.8 0 0 0 0 3.6M17.5 19.5a1.8 1.8 0 1 0 0-3.6 1.8 1.8 0 0 0 0 3.6', check: 'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18M8 12.3l2.7 2.7L16 9.5'
   };
   const ship = document.body.classList.contains('ship-theme');
-  const order = ship ? ['card', 'hand', 'plane', 'check'] : ['card', 'home', 'truck', 'check'];
+  const order = ship ? ['card', 'hand', 'plane', 'check'] : ['card', 'home', 'van', 'check'];
   document.querySelectorAll('.stages li').forEach((li, i) => {
     if (!order[i]) return;
     const svg = document.createElementNS(NS, 'svg');

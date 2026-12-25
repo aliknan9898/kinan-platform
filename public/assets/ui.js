@@ -138,7 +138,7 @@
     offline: ['obj-offline', 288, 205],
     pay: ['obj-pay', 274, 288],
     pack: ['obj-pack', 288, 200],
-    truck: ['obj-truck', 288, 241],
+    van: ['obj-van', 288, 209],
     door: ['obj-door', 244, 288],
     paid: ['obj-paid', 288, 288],
     booked: ['obj-booked', 288, 259],
@@ -178,9 +178,18 @@
     appliances: ['obj-appliances', 198, 288],
     hardware: ['obj-hardware', 262, 288]
   };
-  const renderArt = (name) => {
+  // Each platform shows the objects in the colour of its own logo: /assets/obj-NAME-APP.webp (scripts/launch-scenes/objects.py).
+  const TINTED = {
+    seller: 'addproduct catalogue identity offline paid parcel payout search security waiting neworder store support van',
+    ship: 'offline scale search booked van label waiting paid parcel support',
+    warehouse: 'booked label offline pack search shelf van support waiting security',
+    admin: 'bell booked inspect neworder offline security identity parcel payout search store support waiting van',
+    reels: 'offline search waiting support'
+  };
+  const artFile = (name, app) => (Object.prototype.hasOwnProperty.call(TINTED, app) && TINTED[app].split(' ').includes(name) ? `obj-${name}-${app}` : ART[name][0]);
+  const renderArt = (name, app = typeof document === 'undefined' ? '' : document.documentElement.dataset.knApp) => {
     const a = Object.prototype.hasOwnProperty.call(ART, name) ? ART[name] : null;
-    return a ? `<img class="kn-art" src="/assets/${a[0]}.webp" width="${a[1]}" height="${a[2]}" alt="" decoding="async">` : '';
+    return a ? `<img class="kn-art" src="/assets/${artFile(name, app)}.webp" width="${a[1]}" height="${a[2]}" alt="" decoding="async">` : '';
   };
   const renderEmpty = ({ title, desc, icon = '', art = '', actionsHtml = '', role = 'status' } = {}) =>
     `<section class="kn-empty" role="${role === 'alert' ? 'alert' : 'status'}">${renderArt(art) || (icon ? `<div class="kn-empty__ico" aria-hidden="true">${esc(icon)}</div>` : '')}<h2 class="kn-empty__title">${esc(title)}</h2>${desc ? `<p class="kn-empty__desc">${esc(desc)}</p>` : ''}${actionsHtml ? `<div class="kn-empty__actions">${actionsHtml}</div>` : ''}</section>`;
