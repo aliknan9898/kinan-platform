@@ -138,7 +138,7 @@
     offline: ['obj-offline', 288, 205],
     pay: ['obj-pay', 274, 288],
     pack: ['obj-pack', 288, 200],
-    van: ['obj-van', 288, 209],
+    van: ['obj-van', 288, 161],
     door: ['obj-door', 244, 288],
     paid: ['obj-paid', 288, 288],
     booked: ['obj-booked', 288, 259],
@@ -184,7 +184,7 @@
     ship: 'offline scale search booked van label waiting paid parcel support',
     warehouse: 'booked label offline pack search shelf van support waiting security',
     admin: 'bell booked inspect neworder offline security identity parcel payout search store support waiting van',
-    reels: 'offline search waiting support'
+    reels: 'offline search waiting support van'
   };
   const artFile = (name, app) => (Object.prototype.hasOwnProperty.call(TINTED, app) && TINTED[app].split(' ').includes(name) ? `obj-${name}-${app}` : ART[name][0]);
   const renderArt = (name, app = typeof document === 'undefined' ? '' : document.documentElement.dataset.knApp) => {

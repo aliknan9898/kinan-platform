@@ -5,7 +5,7 @@
   python objects.py WORK_DIR [name ...] [--app=seller] [--draft]
 
 Writes public/assets/obj-NAME.webp (shop) or obj-NAME-APP.webp, where the green parts take the colour of that app's logo: transparent, at most 288 px (shown at up to 144) and 15 KB. One camera, one light from
-the top left, the same cream, green, gold and kraft for every object. No text and no red: red means an error. Only the van carries the KINAN logo.
+the top left, the same cream, green, gold and kraft for every object. No text and no red: red means an error. The van, the one object with the KINAN logo, is made by art.py.
 """
 import math
 import os
@@ -33,7 +33,6 @@ ASSETS = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', 'p
 class Objects(kit.Set):
     def __init__(self):
         super().__init__(APP)
-        self.livery = APP
         self.cream = kit.mat('cream', kit.lin(CREAM), .45, coat=.15)
         self.green = kit.mat('green', kit.lin(PAINT[0], PAINT[1]), .34, coat=.35)
         self.leaf = kit.mat('leaf', kit.lin(PAINT[2], PAINT[3]), .36, coat=.3)
@@ -217,9 +216,6 @@ class Objects(kit.Set):
         self.box((-.32, .1, .5), (.13, .714, 1.014), self.cream, .004, g)
         self.cyl((.42, .0, .45), .27, .95, self.green, .05, g)
         self.cyl((.42, .0, .98), .18, .14, self.coin, .03, g)
-
-    def van_(self):
-        self.van(0, 0, 1.12, 24, self.livery)
 
     def door_(self):
         r = self.root(-.1, .2, 0, 16)
@@ -686,10 +682,10 @@ class Objects(kit.Set):
 
 NAMES = (
     'parcel', 'heart', 'wallet', 'points', 'search', 'bell', 'offline',          # empty pages
-    'pay', 'pack', 'van', 'door',                                              # stages of an order
+    'pay', 'pack', 'door',                                                     # stages of an order
     'paid', 'booked', 'waiting', 'payfail',                                      # results
     'addproduct', 'identity', 'payout', 'neworder', 'store',                     # Seller
-    'scale', 'label', 'shelf', 'inspect',                                        # Ship and warehouse (and van)
+    'scale', 'label', 'shelf', 'inspect',                                        # Ship and warehouse 
     'kitchen', 'garden', 'sports', 'phone', 'car', 'toys', 'tools', 'office',
     'health', 'travel', 'party', 'gaming', 'motorcycle', 'autoparts',
     'bikes', 'fishing', 'music', 'security', 'appliances', 'hardware',           # departments of the shop

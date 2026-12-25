@@ -12,88 +12,52 @@ import 'package:material_ui/material_ui.dart';
 import '../theme/app_theme.dart';
 import 'launch_motion.dart';
 
-/// What happens around the logo before its colour fills the screen: one scene per Kinan app.
-enum LaunchScene {
-  /// Shop: products drop into the bag.
-  products,
-
-  /// Seller: gold pieces drop into the bag and its golden wave rises.
-  earnings,
-
-  /// Ship: a plane circles the bag.
-  plane,
-
-  /// Reels: videos scroll past and stop on the logo; the play badge lights up.
-  videos,
-
-  /// Admin: bars of a chart grow and close into the logo.
-  bars,
-
-  /// Warehouse: a scanner line turns a barcode into the logo.
-  scan,
-}
-
 /// The app the animation introduces.
 @immutable
 class LaunchBrand {
   const LaunchBrand({
     required this.name,
     required this.color,
-    required this.scene,
     required this.logo,
     required this.logoFill,
-    this.pictures = const [],
     this.nativeLogo = 168,
+    this.play = false,
   });
 
   final String name;
 
   /// The colour of the app's logo.
   final Color color;
-  final LaunchScene scene;
 
   /// The asset the app shows in its top bar: the animation ends on it. [logoFill] is the share of that picture's width the bag takes.
   final String logo;
   final double logoFill;
 
-  /// Pictures of [LaunchScene.products] (three).
-  final List<String> pictures;
-
   /// Size of the logo on the native launch screen before Android 12, and on iOS.
   final double nativeLogo;
 
-  static const seller = LaunchBrand(
-    name: 'KINAN Seller',
-    color: Color(0xFF48278C),
-    scene: LaunchScene.earnings,
-    logo: 'assets/images/icon-seller.png',
-    logoFill: .724,
-  );
-  static const ship = LaunchBrand(
-    name: 'KINAN Ship',
-    color: Color(0xFF10264D),
-    scene: LaunchScene.plane,
-    logo: 'assets/images/logo-ship.png',
-    logoFill: .792,
-  );
+  /// The Reels logo carries a play badge.
+  final bool play;
+
+  /// The app's own world, 1:2 (scripts/launch-scenes/art.py): the camera follows its golden road.
+  static const scene = 'assets/images/launch-set.webp';
+
+  /// The same world for a tablet on its side; the sign-in card shows it too.
+  static const wideScene = 'assets/images/launch-signin.webp';
+
+  static const seller = LaunchBrand(name: 'KINAN Seller', color: Color(0xFF48278C), logo: 'assets/images/icon-seller.png', logoFill: .724);
+  static const ship = LaunchBrand(name: 'KINAN Ship', color: Color(0xFF10264D), logo: 'assets/images/logo-ship.png', logoFill: .792);
   static const reels = LaunchBrand(
     name: 'KINAN Reels',
     color: Color(0xFF0284C7),
-    scene: LaunchScene.videos,
     logo: 'assets/images/logo-reels.png',
     logoFill: .74,
+    play: true,
   );
-  static const admin = LaunchBrand(
-    name: 'KINAN Admin',
-    color: Color(0xFF172923),
-    scene: LaunchScene.bars,
-    logo: 'assets/images/logo-admin.png',
-    logoFill: .781,
-  );
+  static const admin = LaunchBrand(name: 'KINAN Admin', color: Color(0xFF172923), logo: 'assets/images/logo-admin.png', logoFill: .781);
   static const warehouse = LaunchBrand(
     name: 'KINAN Warehouse',
     color: Color(0xFF1D4ED8),
-    scene: LaunchScene.scan,
     logo: 'assets/images/logo-warehouse.png',
     logoFill: .719,
   );
@@ -102,8 +66,8 @@ class LaunchBrand {
 /// The words of the animation, from the app's own localizations.
 typedef LaunchTexts = ({String morning, String afternoon, String evening, String wait});
 
-/// The opening animation over an app: it starts from the native launch screen's logo, plays the app's scene, fills the screen
-/// with the brand colour, and lands on the logo of the app's top bar.
+/// The opening animation over an app: it starts from the native launch screen's logo, opens the app's own 3D world around it,
+/// follows the golden road through that world, and lands on the logo of the app's top bar.
 ///
 /// The app below is mounted and loading from the first frame; this layer only covers it. A tap, a page opened by a link
 /// ([interrupted]) and the end of the animation all remove it. With "reduce motion" or a screen reader it never shows.
@@ -252,26 +216,17 @@ class _KinanLaunchState extends ConsumerState<KinanLaunch> with SingleTickerProv
             opacity: f.opacity,
             child: LayoutBuilder(
               builder: (context, box) {
-                final centre = box.biggest.center(Offset.zero);
                 return Stack(
                   children: [
                     if (!f.revealing && !f.flooded) const Positioned.fill(child: ColoredBox(color: Colors.white)),
-                    if (_motion == LaunchMotion.full && brand.scene == LaunchScene.products && !f.flooded)
-                      for (final (i, picture) in brand.pictures.indexed)
-                        if (f.product(i, centre) case final p?)
-                          Positioned(
-                            left: p.at.dx - 46,
-                            top: p.at.dy - 46,
-                            child: Transform.rotate(
-                              angle: p.angle,
-                              child: Image.asset(picture, width: 92, height: 92, errorBuilder: (_, _, _) => const SizedBox.shrink()),
-                            ),
-                          ),
-                    Positioned.fill(child: CustomPaint(painter: _LaunchPainter(f))),
+                    Positioned.fill(
+                      child: ClipOval(clipper: _Field(f), child: _World(f, box.biggest)),
+                    ),
+                    Positioned.fill(child: CustomPaint(painter: _LogoPainter(f))),
                     PositionedDirectional(
                       start: 24,
                       end: 24,
-                      top: centre.dy + 156,
+                      top: box.maxHeight * .845,
                       child: Column(
                         children: [
                           _word(
@@ -347,15 +302,14 @@ class LaunchFrame {
 
   /// Logo scale (512-unit artwork) while the animation plays.
   static const _scale = .52;
-  static const _drops = [(from: -50.0, to: -34.0, turn: 10.0), (from: 40.0, to: 36.0, turn: -12.0), (from: -30.0, to: 0.0, turn: 8.0)];
 
   /// Scale at which the bag matches the top bar's picture.
   double get _landed => target == null ? _scale : target!.width * brand.logoFill / 367;
   bool get _full => motion == LaunchMotion.full;
-  bool _plays(LaunchScene s) => _full && brand.scene == s;
 
   double phase(double a, double b) => _unit((time - a) / (b - a));
-  double get _floodAt => LaunchTimes.flood(motion);
+  double get _opensAt => LaunchTimes.open(motion);
+  double get _wordsAt => _full ? 1.5 : .25;
 
   /// Leaving towards the top bar (otherwise the layer fades).
   bool get revealing => exit != null && target != null;
@@ -363,135 +317,140 @@ class LaunchFrame {
   double get _flight => _inOut(_unit(_leaving / .74));
   double get opacity => exit != null && target == null ? 1 - exit! : 1;
 
-  /// The brand colour covers the whole screen.
-  bool get flooded => revealing || phase(_floodAt, _floodAt + .42) >= 1;
+  /// The app's world covers the whole screen.
+  bool get flooded => revealing || phase(_opensAt, _opensAt + .42) >= 1;
 
-  double get name => _out(phase(_floodAt + .2, _floodAt + .53));
-  double get greeting => _out(phase(_floodAt + .34, _floodAt + .66));
+  double get name => _out(phase(_wordsAt, _wordsAt + .33));
+  double get greeting => _out(phase(_wordsAt + .14, _wordsAt + .46));
 
-  Offset centre(Offset middle) =>
-      revealing ? Offset.lerp(middle, target!.center, _flight)! - Offset(0, math.sin(_flight * math.pi) * 26) : middle;
+  /// The logo rises from the middle, where the native launch screen draws it, to the open place in the picture.
+  double get lift => _inOut(_full ? phase(1.05, 1.55) : phase(.1, .55));
+  Offset centre(Size size) {
+    final rest = Offset(size.width / 2, size.height * _mix(.5, .39, lift));
+    return revealing ? Offset.lerp(rest, target!.center, _flight)! - Offset(0, math.sin(_flight * math.pi) * 26) : rest;
+  }
 
-  /// The colour field is a circle: it grows out of the bag and closes into the top-bar logo.
-  Offset fieldCentre(Offset middle) => revealing ? Offset.lerp(middle, target!.center, _flight)! : middle;
-  double fieldRadius(double full) =>
-      revealing ? _mix(full, 0, _inOut(_unit(_leaving / .96))) : full * _inOut(phase(_floodAt, _floodAt + .42));
+  /// The world opens as a circle around the logo and closes into the top-bar logo.
+  Rect field(Size size) {
+    final middle = size.center(Offset.zero);
+    final full = size.longestSide;
+    return revealing
+        ? Rect.fromCircle(center: Offset.lerp(middle, target!.center, _flight)!, radius: _mix(full, 0, _inOut(_unit(_leaving / .96))))
+        : Rect.fromCircle(center: middle, radius: full * _inOut(phase(_opensAt, _opensAt + .42)));
+  }
+
+  /// The camera: how close it is, and which height of the picture (0 top, 1 bottom) it looks at.
+  ({double zoom, double at}) get camera {
+    if (!_full) return (zoom: _mix(1.14, 1, _out(phase(0, .8))), at: .5);
+    final along = _inOut(phase(.3, 1));
+    final back = _inOut(phase(.95, 1.6));
+    return (zoom: _mix(2, 1, back), at: _mix(_mix(.25, .68, along), .5, back));
+  }
+
+  /// The light that runs once over the gold.
+  double get shine => _full ? phase(1.2, 2.1) : phase(.2, .85);
 
   /// The native launch screen draws the logo at [LaunchBrand.nativeLogo], or at 288 dp from Android 12 on.
   double get scale {
     final native = platform == TargetPlatform.iOS ? brand.nativeLogo / 512 : .5625;
-    final grown = _mix(native, _scale, _out(phase(0, .3))) * (1 + .07 * math.sin(phase(_floodAt, _floodAt + .5) * math.pi));
-    return _mix(grown, _landed, _flight);
+    final travelling = _full ? _mix(1, .8, _inOut(phase(.2, .6)) - _back(phase(1.05, 1.5))) : 1.0;
+    return _mix(_mix(native, _scale, _out(phase(0, .3))) * travelling, _landed, _flight);
   }
-
-  bool get _fills => _plays(LaunchScene.products) || _plays(LaunchScene.earnings);
-
-  /// 0: the bag is closed (handle on, wave at rest); 1: open.
-  double get _open => _fills ? _out(phase(0, .16)) : 0;
-  double get handle => !_fills || time < .5 ? 1 - _open : _back(phase(1, 1.28));
-  double get wave {
-    if (!_fills || time < .16) return 1 - _open;
-    if (brand.scene == LaunchScene.products) return time < .5 ? 0 : _out(phase(.92, 1.24));
-    var level = 0.0;
-    for (var i = 0; i < pieces; i++) {
-      level += _out(phase(_pieceAt(i) + .3, _pieceAt(i) + .46)) / pieces;
-    }
-    return level;
-  }
-
-  /// The bag gives a little each time something lands in it.
-  double get squash {
-    var s = 0.0;
-    if (_plays(LaunchScene.products)) {
-      for (var i = 0; i < _drops.length; i++) {
-        s += math.sin(phase(.56 + i * .18, .72 + i * .18) * math.pi);
-      }
-    } else if (_plays(LaunchScene.earnings)) {
-      for (var i = 0; i < pieces; i++) {
-        s += .4 * math.sin(phase(_pieceAt(i) + .3, _pieceAt(i) + .42) * math.pi);
-      }
-    }
-    return s;
-  }
-
-  // ---- Seller: gold pieces
-  static const pieces = 6;
-  static const _pieceX = [-30.0, 26.0, -6.0, 38.0, -40.0, 8.0];
-  double _pieceAt(int i) => .16 + i * .125;
-  ({Offset at, double turn})? piece(int i, Offset middle) {
-    final u = phase(_pieceAt(i), _pieceAt(i) + .34);
-    if (!_plays(LaunchScene.earnings) || u <= 0 || u >= .98) return null;
-    return (at: Offset(middle.dx + _pieceX[i], _mix(-50, middle.dy - 24, u * u)), turn: .15 + .85 * math.cos(u * 9 + i).abs());
-  }
-
-  // ---- Ship: the plane's path around the bag; it leaves at the top right
-  double get flight => _plays(LaunchScene.plane) ? .5 * _inOut(phase(.05, 1.3)) + .5 * phase(.05, 1.3) : 0;
-  static double _turn(double u) => -2.6 + u * 8.3;
-  static bool inFront(double u) => math.sin(_turn(u)) >= 0;
-  static Offset orbit(double u, Offset middle) {
-    final a = _turn(u);
-    final far = 1 + math.max(0, u - .8) * 3.2;
-    return middle + Offset(math.cos(a) * 158, math.sin(a) * 62 - math.cos(a) * 46) * far;
-  }
-
-  // ---- Reels: the strip scrolls by four places, from the logo to the logo
-  static const _place = 330.0;
-  double get _scrolled => _plays(LaunchScene.videos) ? _inOut(phase(.08, .95)) * .65 + _back(phase(.08, .95)) * .35 : 1;
-  double card(int i) => (i + 1 - 4 * _scrolled) * _place;
-  bool get cardsShown => _plays(LaunchScene.videos) && time < .95;
-
-  /// Where the logo is on that strip: it leaves at the top, and comes back from below.
-  double get logoShift {
-    if (!_plays(LaunchScene.videos)) return 0;
-    final up = -4 * _scrolled * _place;
-    return up > -2 * _place ? up : up + 4 * _place;
-  }
-
-  /// The play badge of the Reels logo.
-  double get badge => _plays(LaunchScene.videos) && time > .5 ? math.max(.0001, _back(phase(.92, 1.2))) : 1;
-  double ring(int i) => _plays(LaunchScene.videos) ? phase(.96 + i * .12, 1.36 + i * .12) : 0;
-
-  // ---- Admin: the bars
-  bool get barsShown => _plays(LaunchScene.bars) && time > .14 && time < 1.02;
-  double bar(int i) => _back(phase(.16 + i * .08, .54 + i * .08));
-  double get barsClosed => _inOut(phase(.7, 1));
-
-  // ---- Warehouse: the barcode under the scanner line
-  bool get scanning => _plays(LaunchScene.scan) && time < 1.3;
-  double get barcode => phase(.04, .2);
-  double get scanned => _inOut(phase(.28, 1.02));
-  double get brackets => _back(phase(.04, .3));
-  double get bracketsLeft => 1 - phase(1.08, 1.3);
-
-  /// How much of the logo itself is drawn.
-  double get logoSize {
-    if (!_plays(LaunchScene.bars)) return 1;
-    if (time >= 1) return 1 + .05 * math.sin(phase(1, 1.16) * math.pi);
-    return math.max(.0001, 1 - _inOut(phase(0, .16)));
-  }
-
-  double get logoOpacity => _plays(LaunchScene.scan) && time < .28 ? 1 - barcode : 1;
 
   /// The waiting movement: the handle breathes and the wave rolls until the data is there.
   double get breath => math.sin(held * 4.2);
-  double get clock => time + held;
-  double get rise => _out(phase(_floodAt + .1, _floodAt + .65));
-  double get sink => math.pow(_leaving, 3).toDouble();
 
   /// White plate of the top-bar logo.
   double get plate => _unit((_leaving - .45) / .2);
 
-  ({Offset at, double angle})? product(int i, Offset middle) {
-    final u = phase(.18 + i * .18, .56 + i * .18);
-    if (u <= 0 || u >= .97) return null;
-    final d = _drops[i];
-    final y = _mix(-60, middle.dy - 14, u * u * u * .6 + u * .4);
-    return (at: Offset(middle.dx + d.to, y), angle: _mix(d.from, d.turn, u) * math.pi / 180);
+  /// The calm pool of colour behind the logo, so it reads on the golden road.
+  double get glow => _unit(phase(_opensAt, _opensAt + .42)) * (1 - _unit(_leaving / .3));
+}
+
+class _Field extends CustomClipper<Rect> {
+  const _Field(this.f);
+  final LaunchFrame f;
+  @override
+  Rect getClip(Size size) => f.field(size);
+  @override
+  bool shouldReclip(_Field old) => true;
+}
+
+/// The app's picture under the moving camera. On a wide screen it stands in the middle and melts into the brand colour.
+class _World extends StatelessWidget {
+  const _World(this.f, this.size);
+  final LaunchFrame f;
+  final Size size;
+
+  @override
+  Widget build(BuildContext context) {
+    final camera = f.camera;
+    final across = size.width / size.height >= 1.2;
+    final wide = !across && size.width / size.height > .62;
+    Widget picture = Image.asset(
+      across ? LaunchBrand.wideScene : LaunchBrand.scene,
+      fit: BoxFit.cover,
+      gaplessPlayback: true,
+      filterQuality: FilterQuality.medium,
+      errorBuilder: (_, _, _) => const SizedBox.shrink(),
+    );
+    if (wide) {
+      picture = Center(
+        child: SizedBox(
+          width: size.height / 2,
+          height: size.height,
+          child: ShaderMask(
+            blendMode: BlendMode.dstIn,
+            shaderCallback: const LinearGradient(
+              colors: [Color(0x00000000), Color(0xFF000000), Color(0xFF000000), Color(0x00000000)],
+              stops: [0, .2, .8, 1],
+            ).createShader,
+            child: picture,
+          ),
+        ),
+      );
+    }
+    final shine = f.shine;
+    return ColoredBox(
+      color: wide ? Color.lerp(f.brand.color, Colors.black, .45)! : f.brand.color,
+      child: Stack(
+        fit: StackFit.expand,
+        children: [
+          Transform(
+            transform:
+                (across
+                      ? Matrix4.translationValues(size.width * (.5 - camera.at) * camera.zoom, 0, 0)
+                      : Matrix4.translationValues(0, size.height * (.5 - camera.at) * camera.zoom, 0))
+                  ..translateByDouble(size.width / 2, size.height / 2, 0, 1)
+                  ..scaleByDouble(camera.zoom, camera.zoom, 1, 1)
+                  ..translateByDouble(-size.width / 2, -size.height / 2, 0, 1),
+            child: picture,
+          ),
+          if (shine > 0 && shine < 1)
+            Transform.translate(
+              offset: Offset(0, size.height * (shine * 1.2 - .6)),
+              child: Opacity(
+                opacity: math.sin(shine * math.pi),
+                child: const DecoratedBox(
+                  decoration: BoxDecoration(
+                    gradient: LinearGradient(
+                      begin: Alignment(-.4, -1),
+                      end: Alignment(.4, 1),
+                      colors: [Color(0x00FFF3CF), Color(0x38FFE9B0), Color(0x00FFF3CF)],
+                      stops: [.4, .5, .6],
+                    ),
+                  ),
+                ),
+              ),
+            ),
+        ],
+      ),
+    );
   }
 }
 
-class _LaunchPainter extends CustomPainter {
-  const _LaunchPainter(this.f);
+class _LogoPainter extends CustomPainter {
+  const _LogoPainter(this.f);
   final LaunchFrame f;
 
   static final _tile = RRect.fromLTRBR(72, 89, 439, 469, const Radius.circular(98));
@@ -508,44 +467,29 @@ class _LaunchPainter extends CustomPainter {
 
   @override
   void paint(Canvas canvas, Size size) {
-    final middle = size.center(Offset.zero);
+    final at = f.centre(size);
+    if (f.glow > 0) {
+      final pool = Rect.fromCircle(center: at, radius: 190 * f.scale / LaunchFrame._scale);
+      final dark = Color.lerp(f.brand.color, Colors.black, .5)!;
+      canvas.drawCircle(
+        at,
+        pool.width / 2,
+        Paint()
+          ..shader = RadialGradient(
+            colors: [
+              dark.withValues(alpha: .85 * f.glow),
+              dark.withValues(alpha: .5 * f.glow),
+              dark.withValues(alpha: 0),
+            ],
+            stops: const [.3, .62, 1],
+          ).createShader(pool),
+      );
+    }
     final ground = Paint()..color = f.brand.color;
     final gold = Paint()..color = _gold;
     final white = Paint()..color = Colors.white;
-
-    final playing = !f.flooded;
-    if (playing) _behind(canvas, middle, ground, gold, white);
-    final radius = f.fieldRadius(size.longestSide);
-    if (radius > 0) {
-      final field = Rect.fromCircle(center: f.fieldCentre(middle), radius: radius);
-      canvas.drawOval(field, ground);
-      if (f.rise > 0) {
-        canvas.save();
-        canvas.clipPath(Path()..addOval(field));
-        final drop = (1 - f.rise) * 300 + f.sink * 260;
-        final faint = Paint()..color = const Color(0x73FFBD00);
-        canvas.drawPath(_sea(size, size.height * .81 + drop, 1 - f.clock * 2.4, 11), faint);
-        canvas.drawPath(_sea(size, size.height * .836 + drop, f.clock * 3.2, 9), gold);
-        canvas.restore();
-      }
-    }
-
-    if (f.logoOpacity > 0 && !(f.barsShown && f.logoSize < .01)) {
-      canvas.save();
-      if (playing && f.scanning && f.time >= .28) canvas.clipRect(Rect.fromLTRB(0, 0, size.width, _line(middle)));
-      if (f.logoOpacity < 1) canvas.saveLayer(null, Paint()..color = Colors.white.withValues(alpha: f.logoOpacity));
-      _logo(canvas, f.centre(middle) + Offset(0, f.logoShift), ground, gold, white);
-      if (f.logoOpacity < 1) canvas.restore();
-      canvas.restore();
-    }
-    if (playing) _inFront(canvas, middle, gold);
-  }
-
-  void _logo(Canvas canvas, Offset at, Paint ground, Paint gold, Paint white) {
-    canvas.save();
     canvas.translate(at.dx, at.dy);
-    final size = f.scale * f.logoSize;
-    canvas.scale(size * (1 + .06 * f.squash), size * (1 - .09 * f.squash));
+    canvas.scale(f.scale);
     canvas.translate(-256, -256);
     if (f.plate > 0) {
       final plate = Paint()..color = Colors.white.withValues(alpha: f.plate);
@@ -555,164 +499,36 @@ class _LaunchPainter extends CustomPainter {
     canvas.drawPath(_rim, white);
     canvas.save();
     canvas.clipRRect(_tile);
-    canvas.translate((1 - f.wave) * -60, (1 - f.wave) * 150 + f.breath * 3);
+    canvas.translate(0, f.breath * 3);
     canvas.drawPath(_wave, gold);
     canvas.restore();
     canvas.drawPath(_k, white);
-    if (f.handle > 0) {
-      canvas.save();
-      canvas.translate(0, (1 - f.handle) * -170 + 158);
-      canvas.scale(1, 1 + f.breath * .05);
-      canvas.translate(0, -158);
-      canvas.drawPath(_handle, Paint()..color = _gold.withValues(alpha: _unit(f.handle * 3)));
-      canvas.restore();
-    }
-    if (f.brand.scene == LaunchScene.videos) {
+    canvas.save();
+    canvas.translate(0, 158);
+    canvas.scale(1, 1 + f.breath * .05);
+    canvas.translate(0, -158);
+    canvas.drawPath(_handle, gold);
+    canvas.restore();
+    if (f.brand.play) {
       canvas.translate(379, 358);
-      canvas.scale(f.badge * (1 + .05 * f.breath));
+      canvas.scale(1 + .05 * f.breath);
       canvas.drawCircle(Offset.zero, 66, Paint()..color = const Color(0xFF0C486C));
       canvas.drawCircle(Offset.zero, 60, white);
-      canvas.drawPath(_play(const Offset(3, 0), 30), ground);
+      canvas.drawPath(
+        Path()
+          ..moveTo(-18.6, -30)
+          ..lineTo(33, 0)
+          ..lineTo(-18.6, 30)
+          ..close(),
+        ground,
+      );
     }
-    canvas.restore();
   }
 
   static const _gold = Color(0xFFFFBD00);
-  static Path _play(Offset c, double r) => Path()
-    ..moveTo(c.dx - r * .72, c.dy - r)
-    ..lineTo(c.dx + r, c.dy)
-    ..lineTo(c.dx - r * .72, c.dy + r)
-    ..close();
-
-  double _line(Offset middle) => middle.dy - 118 + 240 * f.scanned;
-
-  /// The parts of a scene that pass behind the logo.
-  void _behind(Canvas canvas, Offset middle, Paint ground, Paint gold, Paint white) {
-    for (var i = 0; i < LaunchFrame.pieces; i++) {
-      final c = f.piece(i, middle);
-      if (c == null) continue;
-      canvas.save();
-      canvas.translate(c.at.dx, c.at.dy);
-      canvas.scale(c.turn, 1);
-      canvas.drawCircle(const Offset(0, 2.5), 19, Paint()..color = const Color(0xFFCC9700));
-      canvas.drawCircle(Offset.zero, 19, gold);
-      canvas.drawCircle(Offset.zero, 13.5, _stroke(const Color(0xFFFFF4CC), 2.5));
-      canvas.restore();
-    }
-    if (f.flight > 0) _plane(canvas, middle, front: false);
-    if (f.cardsShown) {
-      const colors = [_gold, Color(0xFF075985), Color(0xFFBAE6FD)];
-      for (final (i, color) in colors.indexed) {
-        final centre = middle + Offset(0, f.card(i));
-        canvas.drawRRect(
-          RRect.fromRectAndRadius(Rect.fromCenter(center: centre, width: 192, height: 300), const Radius.circular(30)),
-          Paint()..color = color,
-        );
-        canvas.drawPath(_play(centre, 30), white);
-        final bar = Rect.fromLTWH(centre.dx - 74, centre.dy + 112, 148, 7);
-        canvas.drawRRect(RRect.fromRectAndRadius(bar, const Radius.circular(4)), Paint()..color = const Color(0x8CFFFFFF));
-        canvas.drawRRect(RRect.fromRectAndRadius(Rect.fromLTWH(bar.left, bar.top, 86, 7), const Radius.circular(4)), white);
-      }
-    }
-    if (f.barsShown) {
-      const heights = [70.0, 104.0, 88.0, 136.0, 178.0];
-      final k = f.barsClosed;
-      for (final (i, h) in heights.indexed) {
-        final tall = _mix(h * f.bar(i), 197, k);
-        final left = _mix(middle.dx - 90 + i * 39, middle.dx - 95.5 + i * 38.2, k);
-        final box = Rect.fromLTWH(left, middle.dy + 111 - tall, _mix(26, 39.4, k), math.max(0, tall));
-        canvas.drawRRect(RRect.fromRectAndRadius(box, Radius.circular(7 * (1 - k))), i == 4 && k < .55 ? gold : ground);
-      }
-    }
-    if (f.scanning) {
-      const widths = [6.0, 3.0, 9.0, 4.0, 12.0, 3.0, 6.0, 9.0, 3.0, 12.0, 4.0, 6.0, 3.0, 9.0, 6.0];
-      final ink = Paint()..color = const Color(0xFF172923).withValues(alpha: f.barcode);
-      var x = middle.dx - 88;
-      final top = math.max(middle.dy - 70, f.time < .28 ? 0.0 : _line(middle));
-      for (final w in widths) {
-        if (top < middle.dy + 86) canvas.drawRect(Rect.fromLTRB(x, top, x + w, middle.dy + 86), ink);
-        x += w + 6;
-      }
-    }
-  }
-
-  void _inFront(Canvas canvas, Offset middle, Paint gold) {
-    if (f.flight > 0) _plane(canvas, middle, front: true);
-    for (var i = 0; i < 2; i++) {
-      final r = f.ring(i);
-      if (r <= 0 || r >= 1) continue;
-      final badge = middle + const Offset((379 - 256) * .52, (358 - 256) * .52);
-      canvas.drawCircle(badge, _mix(20, 130, _out(r)), _stroke(_gold.withValues(alpha: 1 - r), 5 - i * 2));
-    }
-    if (f.scanning) {
-      final line = _stroke(f.brand.color.withValues(alpha: _unit(f.bracketsLeft * f.barcode)), 7);
-      final s = 118 * f.brackets * (1 + .25 * _out(1 - f.bracketsLeft));
-      for (final (x, y) in const [(-1.0, -1.0), (1.0, -1.0), (1.0, 1.0), (-1.0, 1.0)]) {
-        final corner = middle + Offset(0, 4) + Offset(x * s, y * s);
-        canvas.drawPath(
-          Path()
-            ..moveTo(corner.dx, corner.dy - y * 34)
-            ..lineTo(corner.dx, corner.dy)
-            ..lineTo(corner.dx - x * 34, corner.dy),
-          line,
-        );
-      }
-      if (f.time > .22 && f.time < 1.06) {
-        final beam = Rect.fromCenter(center: Offset(middle.dx, _line(middle)), width: 244, height: 6);
-        canvas.drawRRect(RRect.fromRectAndRadius(beam, const Radius.circular(3)), gold);
-      }
-    }
-  }
-
-  static Paint _stroke(Color color, double width) => Paint()
-    ..color = color
-    ..style = PaintingStyle.stroke
-    ..strokeWidth = width
-    ..strokeCap = StrokeCap.round
-    ..strokeJoin = StrokeJoin.round;
-
-  /// The plane and its golden trail: the half behind the bag is drawn before it, the other half after it.
-  void _plane(Canvas canvas, Offset middle, {required bool front}) {
-    final u = f.flight;
-    final trail = Path();
-    var drawing = false;
-    for (var v = math.max(0.0, u - .34); v <= u - .03; v += .008) {
-      if (LaunchFrame.inFront(v) != front) {
-        drawing = false;
-        continue;
-      }
-      final p = LaunchFrame.orbit(v, middle);
-      drawing ? trail.lineTo(p.dx, p.dy) : trail.moveTo(p.dx, p.dy);
-      drawing = true;
-    }
-    canvas.drawPath(trail, _stroke(_gold.withValues(alpha: 1 - f.phase(1.1, 1.3)), front ? 6 : 5));
-    if (u >= 1 || LaunchFrame.inFront(u) != front) return;
-    final at = LaunchFrame.orbit(u, middle);
-    canvas.save();
-    canvas.translate(at.dx, at.dy);
-    canvas.rotate((LaunchFrame.orbit(u + .01, middle) - at).direction);
-    canvas.scale(front ? 1.12 : .78);
-    canvas.drawPath(_planeShape, _stroke(Colors.white, 5));
-    canvas.drawPath(_planeShape, Paint()..color = _gold);
-    canvas.restore();
-  }
-
-  static final _planeShape = _shape(
-    '34 0L32 -3L27 -6L20 -7L8 -7L-8 -30L-16 -30L-7 -7L-22 -6L-29 -15L-34 -15L-30 0L-34 15L-29 15L-22 6L-7 7L-16 30L-8 30L8 7L20 7L27 6L32 3',
-  );
-
-  Path _sea(Size size, double y, double phase, double height) {
-    final path = Path()..moveTo(0, size.height + 400);
-    for (var x = 0.0; x <= size.width + 14; x += 14) {
-      path.lineTo(x, y + (size.width - x) * .16 + math.sin(x / 62 + phase) * height);
-    }
-    return path
-      ..lineTo(size.width + 14, size.height + 400)
-      ..close();
-  }
 
   @override
-  bool shouldRepaint(_LaunchPainter old) => true;
+  bool shouldRepaint(_LogoPainter old) => true;
 }
 
 // The logo's shapes, traced from the 512-pixel icon (public/assets/icon-512.png).

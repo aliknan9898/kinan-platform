@@ -36,16 +36,14 @@
     el.className = 'kn-launch';
     el.dataset.app = app;
     el.setAttribute('aria-hidden', 'true');
-    // One 3D scene per app (rendered by scripts/launch-scenes): the stage, the app's own objects on both sides, and the
-    // original logo as a solid body (its thickness is a stack of layers) between two rings of light.
+    // Every app opens on its own world (design/scenes, prepared by scripts/launch-scenes/art.py). The camera follows the
+    // golden road through it and pulls back, while the original logo lands as a solid body (a stack of layers).
     const at = `/assets/launch-${app}`;
     const depth = Array.from({ length: 10 }, (_, i) => `<i class="kn-slab" style="--z:${(i * .42 - 2.1).toFixed(2)}cqw"></i>`).join('');
-    el.style.setProperty('--logo', `url("${at}-logo.webp?v=2")`);
-    el.style.setProperty('--set', `url("${at}-set.webp?v=2")`);
-    el.innerHTML = `<div class="kn-set"><img class="kn-stage" src="${at}-set.webp?v=2" alt=""><i class="kn-dark"></i>
-      <img class="kn-side l" src="${at}-left.webp?v=2" alt=""><img class="kn-side r" src="${at}-right.webp?v=2" alt="">
-      <div class="kn-launch-stage"><div class="kn-scene"><i class="kn-orbit a"><b></b></i><i class="kn-orbit b"><b></b></i>
-        <div class="kn-launch-logo">${depth}<img class="kn-face" src="${at}-logo.webp?v=2" alt=""></div></div></div>
+    el.style.setProperty('--logo', `url("${at}-logo.webp?v=3")`);
+    el.style.setProperty('--set', `url("${at}-set.webp?v=3")`);
+    el.innerHTML = `<picture><source media="(min-aspect-ratio: 6/5)" srcset="${at}-signin.webp?v=3"><img class="kn-stage" src="${at}-set.webp?v=3" alt=""></picture><div class="kn-set"><i class="kn-light"></i><i class="kn-dark"></i><i class="kn-glow"></i>
+      <div class="kn-launch-stage"><div class="kn-scene"><div class="kn-launch-logo">${depth}<img class="kn-face" src="${at}-logo.webp?v=3" alt=""></div></div></div>
       <div class="kn-launch-name" dir="ltr"><b>${first}</b> <span>${second}</span></div></div>`;
     root.appendChild(el);
     let start = performance.now();

@@ -1,13 +1,9 @@
 # Copyright (c) 2026 Ali Almadhoun Mohammed Kinan. All rights reserved. Proprietary - see LICENSE.
-"""Renders the 3D sets behind the Kinan launch and sign-in screens (Blender as a Python module, Cycles).
+"""The kit of 3D shapes, materials, light and camera behind the objects of objects.py (Blender as a Python module, Cycles).
 
   pip install bpy==5.2.6 pillow      # Python 3.13
-  python render.py OUT_DIR [app ...] [--draft]
 
-Per app it writes: set (stage without objects), left / right (its objects, transparent) and signin (wide, complete).
-No text is rendered: the apps place the original logo file and live text on top. The one exception is the KINAN van,
-which carries the original logo file on its side.
-"""
+The opening and sign-in scenes and the van are made by art.py."""
 import math
 import os
 import sys
@@ -292,53 +288,6 @@ class Set:
                 self.box((px, -.02, zz + .04 + h / 2), (w, .5, h), self.kraft if (i + j) % 3 else self.bright, .02, r)
                 self.box((px, -.02, zz + .04 + h / 2), (.09, .51, h + .01), self.yellow if (i + j) % 3 else self.white, .003, r)
 
-    def sign(self, app):
-        """The original logo file of the app with the name beside it, as the paint on the side of the van."""
-        from PIL import Image, ImageDraw, ImageFont
-        root = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..')
-        im = Image.new('RGBA', (1500, 560))
-        logo = Image.open(f'{root}/public/assets/launch-{app}-logo.webp').convert('RGBA').resize((540, 540), Image.LANCZOS)
-        im.alpha_composite(logo, (0, 10))
-        font = ImageFont.truetype(f'{root}/mobile/assets/fonts/bricolage-700.ttf', 232)
-        ImageDraw.Draw(im).text((570, 300), 'KINAN', font=font, fill=APPS[app][0], anchor='lm')
-        im = im.crop(im.getbbox())
-        os.makedirs(OUT, exist_ok=True)
-        path = os.path.abspath(f'{OUT}/van-sign-{app}.png')
-        im.save(path)
-        m = bpy.data.materials.new('sign')
-        m.use_nodes = True
-        t, b = m.node_tree, m.node_tree.nodes['Principled BSDF']
-        n = t.nodes.new('ShaderNodeTexImage')
-        n.image = bpy.data.images.load(path)
-        t.links.new(n.outputs['Color'], b.inputs['Base Color'])
-        t.links.new(n.outputs['Alpha'], b.inputs['Alpha'])
-        b.inputs['Roughness'].default_value = .4
-        return m, im.width / im.height
-
-    def van(self, x, y, s, turn=32, app=None):
-        """The KINAN delivery van: a white body, the colour of the app below, and its logo on the side."""
-        r = self.root(x, y, 0, turn, s)
-        body = [(-1.42, .3), (1.32, .3), (1.36, .4), (1.36, 1.46), (1.3, 1.56), (1.2, 1.6), (-.42, 1.6), (-.56, 1.55), (-1.02, 1.0), (-1.4, .86), (-1.46, .76), (-1.47, .4)]
-        self.poly(body, .96, self.white, r, (0, 0, 0), .035)
-        self.poly([(-1.44, .28), (1.35, .28), (1.38, .36), (1.38, .5), (-1.48, .5), (-1.48, .36)], .99, self.base, r, (0, 0, 0), .035)
-        self.poly([(-.56, 1.44), (-.18, 1.44), (-.18, 1.02), (-.9, 1.02)], .99, self.dark, r, (0, 0, 0), .025)   # side windows
-        w = self.box((-.83, 0, 1.27), (.04, .84, .62), self.dark, .012, r)                                        # windscreen
-        w.rotation_euler = (0, math.radians(40), 0)
-        for side in (-.34, .34):
-            self.ball((-1.46, side, .72), .085, self.glow, r)
-        self.box((-1.5, 0, .4), (.06, .8, .12), self.dark, .02, r)
-        self.box((-.16, -.525, .78), (.012, .012, .52), self.dark, 0, r)
-        self.box((-.28, -.535, .84), (.13, .03, .035), self.dark, .01, r)
-        for px in (-.92, .84):
-            for side in (-.42, .42):
-                self.cyl((px, side, .27), .27, .2, self.dark, .04, r, (math.pi / 2, 0, 0), 64)
-                self.cyl((px, side * 1.22, .27), .14, .06, self.yellow, .02, r, (math.pi / 2, 0, 0), 48)
-        m, k = self.sign(app or self.app)
-        bpy.ops.mesh.primitive_plane_add(size=1, location=(.59, -.522, 1.05), rotation=(math.pi / 2, 0, 0))
-        o = bpy.context.object
-        o.scale = (1.4, 1.4 / k, 1)
-        self.add(m, 0, r, smooth=False)
-
     def pin(self, x, y, s, z=0.0):
         r = self.root(x, y, z, 0, s)
         bpy.ops.mesh.primitive_cone_add(radius1=0, radius2=.338, depth=.72, location=(0, 0, .36), vertices=96)
@@ -398,33 +347,6 @@ class Set:
         self.light('AREA', (0, 2.2, 2.2), (0, 4.6, 2.6), 300, 1.6, [min(1, .3 + c) for c in tint])
         self.light('AREA', (0, 1.5, 8), (0, 0, 0), 420, 3, (1, .93, .78))
 
-    def props(self, wide=False):
-        """Left and right objects of this app; `wide` spreads them a little for the sign-in picture."""
-        a, d = self.app, .25 if wide else 0
-        L, R = 'left', 'right'
-        if a == 'shop':
-            self.use(L); self.bag(-2.02 - d, .7, 1.5, self.bright, self.gold, 16); self.gift(-1.72 - d, -1.35, 1.0, self.white, self.gold, 24)
-            self.use(R); self.bag(1.9 + d, 1.5, 1.45, self.white, self.gold, -14); self.cart(1.85 + d, -.3, 1.05, -28); self.gift(1.5 + d, -1.8, .66, self.base, self.gold, -20)
-        elif a == 'seller':
-            self.use(L); self.shop_front(-1.95 - d, .35, 1.0, 20); self.parcel(-1.42 - d, -1.6, .62, 24)
-            self.use(R); self.chart(1.9 + d, -.15, .95, -18); self.gift(1.62 + d, -1.75, .5, self.white, self.gold, -20)
-        elif a == 'admin':
-            self.use(L); self.panel(-1.95 - d, .1, 1.12, 'bars', 24); self.panel(-1.35 - d, -1.6, .5, 'dials', 18)
-            self.use(R); self.panel(1.95 + d, .1, 1.12, 'dials', -24); self.panel(1.4 + d, -1.6, .5, 'bars', -18)
-        elif a == 'warehouse':
-            self.use(L); self.rack(-2.0 - d, .7, 1.05, 18); self.parcel(-1.6 - d, -1.45, .72, 24)
-            self.use(R); self.parcel(2.0 + d, .1, 1.15, -18, size=(1, .8, .8)); self.parcel(1.95 + d, .1, .8, -4, .92, self.white, body=self.bright); self.parcel(1.5 + d, -1.6, .6, -26)
-        elif a == 'ship':
-            self.use(L); self.van(-1.75 - d, -.35, .74, 32); self.parcel(-2.2 - d, 1.6, 1.1, 14); self.parcel(-1.25 - d, -1.95, .45, 24)
-            self.use(R); self.parcel(2.05 + d, .3, 1.1, -18); self.pin(2.0 + d, .3, .72, .8); self.parcel(1.5 + d, -1.6, .58, -24, body=self.white)
-            for i in range(9):
-                t = i / 8
-                self.ball((1.15 + d + 1.2 * t - .9 * t * t, -2.2 + 1.2 * t, .05), .05, self.glow)
-        else:
-            self.use(L); self.clip(-1.95 - d, .4, 1.15, self.bright, 22, .1); self.clip(-1.5 - d, -1.5, .62, self.base, 26, .05)
-            self.use(R); self.clip(1.95 + d, .4, 1.15, self.screen, -22, .1); self.bag(1.58 + d, -1.5, .62, self.white, self.gold, -20)
-
-
 def camera(at, look, width, res):
     s = bpy.context.scene
     c = bpy.data.cameras.new('c')
@@ -452,45 +374,3 @@ def setup():
     s.render.image_settings.file_format = 'PNG'
     s.render.image_settings.color_mode = 'RGBA'
 
-
-def shoot(path, show, catch=False):
-    s = bpy.context.scene
-    s.render.film_transparent = catch
-    for name, c in GROUPS.items():
-        for o in c.objects:
-            if name == 'stage':
-                # with `catch` only the floor and the podium stay, as shadow catchers
-                o.is_shadow_catcher = catch
-                o.hide_render = catch and (o.type != 'MESH' or o.location.y > 3)
-            else:
-                o.hide_render = name not in show
-    s.render.filepath = path
-    bpy.ops.render.render(write_still=True)
-
-
-def main():
-    global GROUPS
-    os.makedirs(OUT, exist_ok=True)
-    for app in args[1:] or APPS:
-        scene = Set(app)
-        setup()
-        scene.stage()
-        scene.lights()
-        scene.props()
-        GROUPS = scene.groups
-        camera((0, -17, 4.6), (0, 0, 1.45), 6.1, (780, 1560))
-        shoot(f'{OUT}/{app}-set.png', ())
-        shoot(f'{OUT}/{app}-left.png', ('left',), True)
-        shoot(f'{OUT}/{app}-right.png', ('right',), True)
-        scene = Set(app)
-        setup()
-        scene.stage()
-        scene.lights()
-        scene.props(wide=True)
-        GROUPS = scene.groups
-        camera((0, -17, 3.7), (0, 0, 1.72), 9.4, (1200, 666))
-        shoot(f'{OUT}/{app}-signin.png', ('left', 'right'))
-
-
-if __name__ == '__main__':
-    main()

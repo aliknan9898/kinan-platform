@@ -2,9 +2,9 @@
 // Proprietary and confidential. See LICENSE.
 /* Kinan service worker: makes the sites installable as apps and keeps the app shell available offline.
    API calls always go to the network; nothing personal is cached. */
-const CACHE = 'kinan-v20';
+const CACHE = 'kinan-v21';
 const SHELL = ['/assets/fonts.css', '/assets/plexar-regular.woff', '/assets/plexar-semibold.woff', '/assets/plexar-bold.woff', '/assets/kinan.css', '/assets/shop.css', '/assets/kinan-3d.css', '/assets/experience.css', '/assets/experience.js', '/assets/common.js', '/assets/ui.js', '/assets/core.js', '/assets/logo-main.png', '/assets/icon-192.png',
-  ...['set', 'left', 'right', 'logo'].map((part) => `/assets/launch-shop-${part}.webp?v=2`)];
+  ...['set', 'logo'].map((part) => `/assets/launch-shop-${part}.webp?v=3`)];
 // Shown when a page is opened with no connection. Bilingual because the worker does not know the chosen language.
 const OFFLINE = '<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>Offline · Kinan</title>'
   + '<link rel="stylesheet" href="/assets/fonts.css"><style>:root{color-scheme:light dark}body{margin:0;min-height:100vh;display:grid;place-items:center;font-family:"IBM Plex Sans Arabic",system-ui,sans-serif;background:#fff;color:#14201b}main{max-width:420px;padding:32px 20px;text-align:center}img{border-radius:12px}h1{font-size:22px;margin:16px 0 6px}p{color:#4b5a53;line-height:1.6;margin:0 0 4px}button{margin-top:18px;min-height:48px;padding:0 24px;border:0;border-radius:999px;background:#016744;color:#fff;font:inherit;font-weight:700;cursor:pointer}@media(prefers-color-scheme:dark){body{background:#0d1512;color:#e7efeb}p{color:#a9bab2}}</style>'

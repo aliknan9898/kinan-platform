@@ -5,7 +5,7 @@
 
 // Departments that have a 3D picture; the others stay reachable from the chips row under the hero.
 const DEPT_ART = { 'home-decor': 'home', electronics: 'tech', beauty: 'beauty', 'baby-kids': 'kids', toys: 'kids', fashion: 'fashion', pets: 'pets' };
-const art = (name, width, height, lazy = true) => `<img src="/assets/home3d-${name}.webp?v=2" alt="" width="${width}" height="${height}" decoding="async"${lazy ? ' loading="lazy"' : ' fetchpriority="high"'}>`;
+const art = (name, width, height, lazy = true) => `<img src="/assets/home3d-${name}.webp?v=3" alt="" width="${width}" height="${height}" decoding="async"${lazy ? ' loading="lazy"' : ' fetchpriority="high"'}>`;
 
 let styles;
 function loadStyles() {

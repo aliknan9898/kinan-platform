@@ -35,9 +35,9 @@ test('each app has its own 3D scene; the Flutter sign-in uses the same pictures'
   for (const m of (js + css + sw).matchAll(/\.webp\?v=(\d+)/g)) assert.equal(m[1], version, 'one version for all launch pictures');
   for (const [dir, app] of [['mobile', 'shop'], ['seller', 'seller'], ['admin', 'admin'], ['warehouse', 'warehouse'], ['ship', 'ship'], ['reels', 'reels']]) {
     let total = 0;
-    for (const part of ['set', 'left', 'right', 'logo', 'signin']) {
+    for (const part of ['set', 'logo', 'signin']) {
       const web = fs.readFileSync(path.join(root, `public/assets/launch-${app}-${part}.webp`));
-      if (['logo', 'signin'].includes(part)) assert.ok(web.equals(fs.readFileSync(path.join(root, dir, `assets/images/launch-${part}.webp`))), `${app} ${part}`);
+      assert.ok(web.equals(fs.readFileSync(path.join(root, dir, `assets/images/launch-${part}.webp`))), `${app} ${part}`);
       total += web.length;
     }
     assert.ok(total < 300_000, `${app}: light enough for a phone (${total})`);

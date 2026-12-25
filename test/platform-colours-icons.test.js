@@ -24,10 +24,22 @@ test('each platform uses the colour of its logo and white words stay readable on
   for (const f of ['public/assets/kinan.css', 'public/shop.html', 'design/tokens/kinan-design-tokens.json']) assert.doesNotMatch(read(f), /#036747/i, `${f}: the earlier green is gone`);
 });
 
+test('every platform opens on its own world, and the logo on the pictures is always the original file', () => {
+  const seen = new Set();
+  for (const app of ['shop', 'seller', 'ship', 'warehouse', 'admin', 'reels']) {
+    for (const part of ['set', 'signin']) {
+      const file = fs.readFileSync(path.join(root, `public/assets/launch-${app}-${part}.webp`));
+      seen.add(file.toString('base64')); assert.ok(file.length < 110 * 1024, `${app} ${part} stays light`);
+    }
+  }
+  assert.equal(seen.size, 12, 'no two platforms share a picture');
+  assert.match(read('scripts/launch-scenes/art.py'), /launch-\{app\}-logo\.webp/);
+});
+
 test('the truck is a van with the KINAN logo everywhere', () => {
   assert.ok(!fs.existsSync(path.join(root, 'public/assets/obj-truck.webp')));
   assert.ok(!fs.existsSync(path.join(root, 'packages/kinan_core/assets/objects/truck.webp')));
-  for (const app of ['', '-seller', '-ship', '-warehouse', '-admin']) assert.ok(fs.existsSync(path.join(root, `public/assets/obj-van${app}.webp`)), app);
+  for (const app of ['', '-seller', '-ship', '-warehouse', '-admin', '-reels']) assert.ok(fs.existsSync(path.join(root, `public/assets/obj-van${app}.webp`)), app);
   assert.ok(fs.readFileSync(path.join(root, 'public/assets/obj-van.webp')).equals(fs.readFileSync(path.join(root, 'packages/kinan_core/assets/objects/van.webp'))));
   for (const f of ['core.js', 'common.js', 'route-orders.js', 'ui.js', 'experience.js', 'about-site.js']) assert.doesNotMatch(read(`public/assets/${f}`), /\btruck:|art: 'truck'|obj-truck/, f);
 });
