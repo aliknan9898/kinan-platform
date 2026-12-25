@@ -28,10 +28,10 @@ void main() {
   test('only what the server knows is reached', () {
     expect(_b('pending_payment').lifecycle, isEmpty, reason: 'not paid yet: no parcel lifecycle');
     expect(_b('cancelled').lifecycle, isEmpty);
-    expect(_b('paid').lifecycle, [true, false, false, false, false, false]);
-    expect(_b('booked').lifecycle, [true, true, false, false, false, false]);
-    expect(_b('booked', stage: 'pre_transit', events: scan).lifecycle, [true, true, true, false, false, false]);
-    expect(_b('booked', stage: 'in_transit', events: scan).lifecycle, [true, true, true, true, false, false]);
+    expect(_b('paid').lifecycle, [true, false, false, false]);
+    expect(_b('booked').lifecycle, [true, false, false, false]);
+    expect(_b('booked', stage: 'pre_transit', events: scan).lifecycle, [true, true, false, false]);
+    expect(_b('booked', stage: 'in_transit', events: scan).lifecycle, [true, true, true, false]);
     expect(_b('delivered').lifecycle, everyElement(isTrue));
   });
 }

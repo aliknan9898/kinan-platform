@@ -831,7 +831,13 @@ async function home(q = '', category = '') {
     <div id="results">${skeletonGrid()}</div>`;
   // The 3D home page (owner request, 25 Dec 2026). /shop?home=plain still opens on the products alone.
   const preview3d = !q && !category && new URLSearchParams(location.search).get('home') !== 'plain';
-  if (preview3d) homePreview(v).catch(() => {});
+  if (preview3d) {
+    // Hold the products back until the hero is in place, so the old page never flashes; at most 1.5 s.
+    v.classList.add('h3-wait');
+    const show = () => v.classList.remove('h3-wait');
+    setTimeout(show, 1500);
+    homePreview(v).catch(() => {}).finally(show);
+  }
   Search.set(q);
   const matchPanel = v.querySelector('#matching-shops');
   if (matchPanel) void shopMatches(q).then((matches) => {

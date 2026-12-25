@@ -23,8 +23,8 @@ function common(lang = 'en') {
   });
 }
 
-test('the six stages are the token stages, in order, in English and Arabic', () => {
-  const tokens = JSON.parse(read('design/tokens/kinan-design-tokens.json')).tracking.marketplace6Stages;
+test('the four stages are the token stages, in order, in English and Arabic', () => {
+  const tokens = JSON.parse(read('design/tokens/kinan-design-tokens.json')).tracking.marketplaceStages;
   const states = common().stageStates('paid', []);
   assert.deepEqual(JSON.parse(JSON.stringify(states.map((s) => [s.key, s.en, s.ar]))), tokens.map((s) => [s.key, s.en, s.ar]));
 });
@@ -35,24 +35,24 @@ test('stages follow the order status and the timeline, like the Shop app', () =>
   assert.deepEqual(reached('pending_payment'), []);
   assert.deepEqual(reached('cancelled', [{ event: 'paid', at: 1 }]), []);
   assert.deepEqual(reached('paid'), ['paid']);
-  assert.deepEqual(reached('ready_to_ship'), ['paid', 'purchasing', 'at_warehouse']);
+  assert.deepEqual(reached('ready_to_ship'), ['paid', 'preparing']);
   // A carrier event can arrive before the status moves: the timeline moves the stage forward, never back.
-  assert.deepEqual(reached('shipped', [{ event: 'out_for_delivery', at: 5 }]), ['paid', 'purchasing', 'at_warehouse', 'shipped', 'out_for_delivery']);
+  assert.deepEqual(reached('ready_to_ship', [{ event: 'out_for_delivery', at: 5 }]), ['paid', 'preparing', 'shipped']);
   assert.equal(K.stageStates('shipped', []).find((s) => s.current).key, 'shipped');
   assert.equal(K.stages('pending_payment', []), '');
 });
 
 test('the timeline is labelled in the page language and marks the current step with text, not colour only', () => {
   const ar = common('ar').stages('procuring', [{ event: 'paid', at: Date.UTC(2026, 11, 1) }]);
-  assert.match(ar, /قيد الشراء/);
+  assert.match(ar, /قيد التجهيز/);
   assert.match(ar, /aria-current="step"/);
   assert.match(ar, /\(تم\)/);
   assert.match(ar, /data-no-tr/, 'the page translator must not replace the token labels');
   const en = common().stages('delivered', []);
-  assert.equal((en.match(/class="on/g) || []).length, 6);
+  assert.equal((en.match(/class="on/g) || []).length, 4);
 });
 
-test('order detail and public tracking show the six stages', () => {
+test('order detail and public tracking show the four stages', () => {
   const orders = read('public/assets/route-orders.js');
   assert.match(orders, /K\.stages\(o\.status, o\.timeline\)/);
   assert.match(orders, /K\.stages\(t\.status, t\.timeline\)/);
@@ -98,11 +98,11 @@ test('download.html carries the four exact app logos, one per app page, and the 
   assert.match(read('src/server.js'), /\/download\/admin/);
 });
 
-test('about pages list the six marketplace stages', () => {
+test('about pages list the four marketplace stages', () => {
   for (const f of ['public/about.html', 'public/about-en.html']) {
     const m = read(f).match(/<ol class="stages"[\s\S]*?<\/ol>/);
     assert.ok(m, f);
-    assert.equal((m[0].match(/<li/g) || []).length, 6, f);
+    assert.equal((m[0].match(/<li/g) || []).length, 4, f);
   }
 });
 
@@ -121,7 +121,8 @@ test('each app has its own page in its own colours, with its download at the top
   }
   for (const f of ['guide.html', 'guide-en.html']) assert.match(read(`public/admin/${f}`), /<meta name="robots" content="noindex">/, 'the team page stays out of search');
   const ship = read('public/about-ship.html');
-  for (const stage of ['تم الحجز والدفع', 'تم إنشاء البوليصة', 'تم التسليم للناقل', 'في الطريق', 'في التوصيل', 'تم التسليم']) assert.ok(ship.includes(`<li>${stage}</li>`), stage);
+  const shipStages = ship.match(/<ol class="stages">([\s\S]*?)<\/ol>/)[1];
+  assert.deepEqual([...shipStages.matchAll(/<li>([^<]+)<\/li>/g)].map((m) => m[1]), ['تم الحجز والدفع', 'تم التسليم للناقل', 'في الطريق', 'تم التسليم']);
   assert.doesNotMatch(ship, /£|€|\$\d/, 'no invented Ship prices');
   const admin = read('public/admin/guide.html');
   assert.match(admin, /class="level none">لا وصول</, '"No access" uses the neutral grey level');
