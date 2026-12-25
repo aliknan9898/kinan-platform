@@ -79,11 +79,12 @@ async function product(id) {
   api(`/api/catalog/${encodeURIComponent(p.id)}/together`).then((d) => { if (v.isConnected) boughtTogether(p, d); }).catch(() => {});
   api(`/api/catalog/${encodeURIComponent(p.id)}/similar`).then((d) => { const el = v.querySelector('#similar'); if (el && d.items.length) el.innerHTML = stripSection(KinanLang.t('Similar products'), d.items); }).catch(() => {});
   fillSeen($('#seenrow'), p.id);
+  const reviewsBox = $('#reviews'); // this product's own: a late answer never shows under the next one
   api(`/api/catalog/${encodeURIComponent(p.id)}/reviews`).then((r) => {
     if (!r.count) return;
     const shots = r.reviews.flatMap((x) => x.photos).slice(0, 12);
     const sm = r.summary ? `<div class="panel flat small revsum"><b>✨ ${KinanLang.t('Customers say')}</b><p dir="auto" style="margin:6px 0">${esc(KinanLang.lang === 'ar' && r.summary.text_ar ? r.summary.text_ar : r.summary.text)}</p>${(r.summary.tags || []).length ? `<div class="row" style="gap:6px;flex-wrap:wrap">${r.summary.tags.map((t) => `<span class="pill ${t.good ? 'ok' : 'warn'}">${t.good ? '✓' : '!'} ${esc(KinanLang.lang === 'ar' && t.label_ar ? t.label_ar : t.label)}</span>`).join('')}</div>` : ''}<div class="muted" style="margin-top:6px">${KinanLang.t('AI summary of')} ${r.summary.based_on} ${KinanLang.t('reviews')}</div></div>` : '';
-    $('#reviews').innerHTML = `<h3>Reviews ${stars(r.average, r.count)}</h3>${sm}${shots.length ? `<div class="muted small">${KinanLang.t('Customer photos')}</div><div class="row" style="gap:6px;overflow-x:auto">${shots.map((u) => `<a href="${esc(u)}" target="_blank"><img src="${esc(u)}" alt="" loading="lazy" style="width:72px;height:72px;object-fit:cover;border-radius:10px"></a>`).join('')}</div>` : ''}<div>${r.reviews.map((x) => `<div class="rev"><div class="row between"><b>${esc(x.name)}</b><span>${'★'.repeat(x.rating)}<span class="muted">${'★'.repeat(5 - x.rating)}</span></span></div>
+    reviewsBox.innerHTML = `<h3>Reviews ${stars(r.average, r.count)}</h3>${sm}${shots.length ? `<div class="muted small">${KinanLang.t('Customer photos')}</div><div class="row" style="gap:6px;overflow-x:auto">${shots.map((u) => `<a href="${esc(u)}" target="_blank"><img src="${esc(u)}" alt="" loading="lazy" style="width:72px;height:72px;object-fit:cover;border-radius:10px"></a>`).join('')}</div>` : ''}<div>${r.reviews.map((x) => `<div class="rev"><div class="row between"><b>${esc(x.name)}</b><span>${'★'.repeat(x.rating)}<span class="muted">${'★'.repeat(5 - x.rating)}</span></span></div>
       ${x.text ? `<div dir="auto">${esc(x.text)}</div>` : ''}${x.photos.length ? `<div class="ph">${x.photos.map((u) => `<a href="${esc(u)}" target="_blank"><img src="${esc(u)}" alt="" loading="lazy"></a>`).join('')}</div>` : ''}
       <span class="small"><b style="color:var(--brand,#0f7a5c)">✓</b> <span style="color:var(--brand,#0f7a5c)">Verified purchase</span> <span class="muted">· ${date(x.at, false)}</span></span></div>`).join('')}</div>`;
   }).catch(() => {});
@@ -217,11 +218,12 @@ function klarnaMsg(amount, cur) {
 async function loadQA(p) {
   const el = $('#qa'); if (!el) return;
   const d = await api(`/api/catalog/${encodeURIComponent(p.id)}/questions`).catch(() => ({ questions: [] }));
+  // Only inside this product's own element: another page may be open by now
   el.innerHTML = `<h3>${KinanLang.t('Questions & answers')}</h3>
     <form class="row" id="qaf" style="gap:8px"><input name="q" maxlength="400" placeholder="${KinanLang.t('Ask about size, material, delivery…')}" style="flex:1;min-width:0" required><button class="btn">${KinanLang.t('Ask')}</button></form>
     <p class="muted small">${KinanLang.t('Kinan’s assistant answers right away from the product details; if it cannot, Kinan answers soon.')}</p>
     <div class="stack">${d.questions.map((q) => `<div class="rev"><div><b>Q:</b> <span dir="auto">${esc(q.question)}</span></div>${q.answer ? `<div><b>A:</b> <span dir="auto">${esc(q.answer)}</span> <span class="muted small">· ${q.by === 'ai' ? KinanLang.t('Answered by Kinan’s assistant') : KinanLang.t('Answered by Kinan')}</span></div>` : `<div class="muted small">${KinanLang.t('Waiting for an answer')}</div>`}</div>`).join('')}</div>`;
-  $('#qaf').onsubmit = async (e) => {
+  el.querySelector('#qaf').onsubmit = async (e) => {
     e.preventDefault();
     if (!me || me.role !== 'buyer') { signin(encodeURIComponent(`/p/${p.id}`)); return; }
     const b = e.target.querySelector('button'); b.disabled = true; b.textContent = KinanLang.t('Thinking…');
@@ -233,8 +235,9 @@ async function loadQA(p) {
 // ---------- delivery dates ("Arrives Thu 20 – Mon 24 Nov") ----------
 function showEta(id) {
   const cc = savedAddress().country_code || Locale.get().country; if (!cc) return;
+  const el = $('#eta');
   api(`/api/catalog/${encodeURIComponent(id)}/delivery?country=${encodeURIComponent(cc)}`).then((d) => {
-    const el = $('#eta'); if (!el || !d.from) return;
+    if (!el || !d.from) return;
     const loc = KinanLang.lang === 'ar' ? 'ar' : !KinanLang.lang || KinanLang.lang === 'en' ? 'en-GB' : KinanLang.lang;
     const f = (t, withMonth) => new Date(t).toLocaleDateString(loc, { weekday: 'short', day: 'numeric', ...(withMonth ? { month: 'short' } : {}), timeZone: 'Europe/Malta' });
     const sameMonth = new Date(d.from).getUTCMonth() === new Date(d.to).getUTCMonth();
