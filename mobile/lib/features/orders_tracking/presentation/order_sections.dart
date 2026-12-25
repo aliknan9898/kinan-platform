@@ -17,10 +17,7 @@ import '../../../core/ui/kinan_ui.dart';
 import '../../../core/ui/widgets.dart';
 import '../../../core/theme/app_theme.dart';
 
-import 'package:kinan_core/core/theme/kinan_tokens.g.dart';
-
 import '../../../l10n/app_localizations.dart';
-import '../domain/marketplace_stage.dart';
 import '../domain/order_summary.dart';
 import '../orders_module.dart';
 
@@ -34,7 +31,6 @@ class OrderSections extends ConsumerWidget {
     final o = order;
     final ended = ['cancelled', 'refunded'].contains(o.status);
     final active = !ended && o.status != 'pending_payment';
-    final ar = Localizations.localeOf(context).languageCode == 'ar';
     final dates = MaterialLocalizations.of(context);
     final numbers = {
       if (o.number != null) o.number!,
@@ -75,20 +71,6 @@ class OrderSections extends ConsumerWidget {
                 ),
             ]
           : [
-              if (active)
-                KPanel(
-                  child: KTrackingTimeline(
-                    doneLabel: ar ? 'تم' : 'done',
-                    steps: [
-                      for (final st in marketplaceStages(o.status, o.timeline))
-                        (
-                          label: ar ? KinanTracking.marketplace[st.stage.index].ar : KinanTracking.marketplace[st.stage.index].en,
-                          reached: st.reached,
-                          when: st.at == null ? null : dates.formatShortDate(st.at!.toLocal()),
-                        ),
-                    ],
-                  ),
-                ),
               for (final d in o.direct)
                 KPanel(
                   child: Column(

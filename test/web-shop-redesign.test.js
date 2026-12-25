@@ -25,7 +25,6 @@ function common(lang = 'en') {
 
 test('the four stages are the token stages, in order, in English and Arabic', () => {
   const tokens = JSON.parse(read('design/tokens/kinan-design-tokens.json')).tracking.marketplaceStages;
-  assert.equal(tokens.length, 4);
   const states = common().stageStates('paid', []);
   assert.deepEqual(JSON.parse(JSON.stringify(states.map((s) => [s.key, s.en, s.ar]))), tokens.map((s) => [s.key, s.en, s.ar]));
 });
@@ -38,7 +37,7 @@ test('stages follow the order status and the timeline, like the Shop app', () =>
   assert.deepEqual(reached('paid'), ['paid']);
   assert.deepEqual(reached('ready_to_ship'), ['paid', 'preparing']);
   // A carrier event can arrive before the status moves: the timeline moves the stage forward, never back.
-  assert.deepEqual(reached('shipped', [{ event: 'out_for_delivery', at: 5 }]), ['paid', 'preparing', 'shipped']);
+  assert.deepEqual(reached('ready_to_ship', [{ event: 'out_for_delivery', at: 5 }]), ['paid', 'preparing', 'shipped']);
   assert.equal(K.stageStates('shipped', []).find((s) => s.current).key, 'shipped');
   assert.equal(K.stages('pending_payment', []), '');
 });
@@ -51,7 +50,11 @@ test('the timeline is labelled in the page language and marks the current step w
   assert.match(ar, /data-no-tr/, 'the page translator must not replace the token labels');
   const en = common().stages('delivered', []);
   assert.equal((en.match(/class="on/g) || []).length, 4);
-  assert.doesNotMatch(read('public/assets/common.js'), /max-width:520px\)\{\.stg/, 'one horizontal line on phones too (owner, 25 Dec 2026)');
+});
+
+test('phones show no stages (owner, 25 Dec 2026), in the browser and in the apps', () => {
+  assert.match(read('public/assets/common.js'), /@media\(max-width:720px\)\{\.stg\{display:none\}\}/);
+  for (const f of ['mobile/lib/features/orders_tracking/presentation/order_sections.dart', 'ship/lib/features/bookings/presentation/booking_status_screen.dart']) assert.doesNotMatch(read(f), /Timeline\(/, f);
 });
 
 test('order detail and public tracking show the four stages', () => {
@@ -123,7 +126,8 @@ test('each app has its own page in its own colours, with its download at the top
   }
   for (const f of ['guide.html', 'guide-en.html']) assert.match(read(`public/admin/${f}`), /<meta name="robots" content="noindex">/, 'the team page stays out of search');
   const ship = read('public/about-ship.html');
-  for (const stage of ['تم الحجز والدفع', 'تم التسليم للناقل', 'في الطريق', 'تم التسليم']) assert.ok(ship.includes(`<li>${stage}</li>`), stage);
+  const shipStages = ship.match(/<ol class="stages">([\s\S]*?)<\/ol>/)[1];
+  assert.deepEqual([...shipStages.matchAll(/<li>([^<]+)<\/li>/g)].map((m) => m[1]), ['تم الحجز والدفع', 'تم التسليم للناقل', 'في الطريق', 'تم التسليم']);
   assert.doesNotMatch(ship, /£|€|\$\d/, 'no invented Ship prices');
   const admin = read('public/admin/guide.html');
   assert.match(admin, /class="level none">لا وصول</, '"No access" uses the neutral grey level');

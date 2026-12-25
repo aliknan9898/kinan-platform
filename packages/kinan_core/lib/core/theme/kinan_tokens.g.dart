@@ -264,7 +264,7 @@ abstract final class KinanDdp {
   static const messageAr = "السعر شامل الرسوم والجمارك (DDP): الضرائب والجمارك مشمولة بالكامل — لا رسوم عند التسليم.";
 }
 
-/// Tracking stages: the marketplace order and the separate KINAN Ship parcel lifecycle.
+/// Tracking stages: the marketplace order (4) and the separate KINAN Ship parcel lifecycle.
 abstract final class KinanTracking {
   static const marketplace = <({String key, String en, String ar})>[
     (key: "paid", en: "Paid", ar: "تم الدفع"),

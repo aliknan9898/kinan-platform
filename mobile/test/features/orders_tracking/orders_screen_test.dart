@@ -167,10 +167,9 @@ void main() {
     ]);
     await tester.tap(find.byKey(const Key('orders.ord_abcdef123456')));
     await tester.pumpAndSettle();
-    expect(find.byKey(const Key('tracking.timeline')), findsOneWidget);
-    for (final label in ['Paid', 'Preparing', 'Shipped']) {
-      expect(find.textContaining(label), findsWidgets, reason: 'four marketplace stages');
-    }
+    // No stages on phones (owner, 25 Dec 2026): the status name and the parcel card tell where the order is.
+    expect(find.byKey(const Key('tracking.timeline')), findsNothing);
+    expect(find.text('Preparing'), findsNothing);
     for (final label in [
       'Delivered',
       'Separate parcel',

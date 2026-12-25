@@ -143,3 +143,6 @@
 
 @media (prefers-reduced-motion: reduce) { .k3 :is(.btn, .kpi, .card) { transition: none; } .k3 :is(.kpi, .card):hover { transform: none !important; } }
 @media (forced-colors: active) { .k3 :is(.panel, .kpi, .card, .offer, .count) { border: 1px solid; } }
+
+/* Shop home: nothing is painted until the 3D hero is in place (core.js) */
+.h3-wait > * { visibility: hidden; }

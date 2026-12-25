@@ -258,25 +258,18 @@ const HERO_ICON = {
 function orderHero(o) {
   const t = (x) => esc(KinanLang.t(x));
   const [title, text, mood] = HERO[o.status] || [o.status_label || 'Order', '', 'go'];
-  const eta = heroEta(o);
+  // Phones show no stages, so a finished order tells its delivery date here
+  const arrived = o.status === 'delivered' ? K.stageStates(o.status, o.timeline).pop()?.at : null;
+  const eta = arrived ? `${t('Delivered')}: <b>${esc(heroDay(arrived))}</b>` : heroEta(o);
   // The current stage carries a red truck while the order is still moving (owner's design); delivered stays green
   const truck = '<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 16V7a2 2 0 0 1 2-2h9v12H8m5-9h4l5 5v4h-3m-4 0h-2"/><circle cx="6" cy="17" r="2"/><circle cx="17" cy="17" r="2"/></svg>';
   const moving = !['delivered', 'cancelled', 'refunded'].includes(o.status);
   const stages = moving ? K.stages(o.status, o.timeline).replace(/(<li class="on now"[^>]*><i aria-hidden="true">)✓(<\/i>)/, `$1${truck}$2`) : K.stages(o.status, o.timeline);
-  // Phones get one slim bar with the current step; the full list with dates opens on demand. Wider screens always show the list.
-  const list = stages ? K.stageStates(o.status, o.timeline) : [];
-  const step = list.findIndex((s) => s.current);
-  const name = (s) => esc(KinanLang.lang === 'ar' ? s.ar : s.en);
-  // the title already says "Delivered", so a finished order shows its date here instead of repeating the step
-  const arrived = o.status === 'delivered' && list.length ? list[list.length - 1].at : null;
-  const bar = step >= 0 ? `<button type="button" class="ordbar" aria-expanded="false" aria-controls="ordstages" data-no-tr>
-      <span class="ordbar-segs" aria-hidden="true">${list.map((s) => `<i class="${s.reached ? 'on' : ''}${s.current && moving ? ' now' : ''}"></i>`).join('')}</span>
-      <span class="ordbar-txt"><b>${arrived ? esc(heroDay(arrived)) : name(list[step])}</b><span class="ordbar-more">${t('Order progress')} <bdi dir="ltr">${step + 1}/${list.length}</bdi> <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></span></span></button>` : '';
   return `<section class="ordhero ${mood}" aria-labelledby="ordherot">
     <div class="ordhero-top"><span class="ordhero-ic" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${HERO_ICON[mood]}</svg></span>
       <div class="ordhero-txt"><h2 id="ordherot">${t(title)}</h2>${text ? `<p>${t(text)}</p>` : ''}${eta ? `<p class="ordhero-eta">${eta}</p>` : ''}</div>
       ${o.status === 'pending_payment' ? `<a class="btn" href="#/pay/${esc(o.id)}">${t('Pay now')}</a>` : ''}</div>
-    ${stages ? `${bar}<div class="ordhero-stg" id="ordstages">${stages}</div>` : ''}
+    ${stages ? `<div class="ordhero-stg">${stages}</div>` : ''}
   </section>`;
 }
 
@@ -345,8 +338,6 @@ async function orderDetail(id) {
       <div class="error" id="oe"></div>
       </div>
     </div>`;
-  const bar = $('.ordbar');
-  if (bar) bar.onclick = () => { const open = bar.closest('.ordhero').classList.toggle('open'); bar.setAttribute('aria-expanded', String(open)); };
   wireReturn(o);
   const paintMsgs = async () => {
     const box = $('#msgbox'); if (!box) return;

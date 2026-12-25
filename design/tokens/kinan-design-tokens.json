@@ -478,7 +478,7 @@
         "ar": "تم التسليم"
       }
     ],
-    "note": "Four stages (owner decision, 25 Dec 2026; the brief had six). Do not invent or rename stages. Exception/delay state renders as an icon+text banner alongside the current stage without altering stage order.",
+    "note": "Four stages for every customer (owner decision, 25 Dec 2026; it was six). Do not invent or rename stages. Buying and warehouse work count as Preparing; out for delivery stays under Shipped and is told by the parcel card. Exception/delay state renders as an icon+text banner alongside the current stage without altering stage order.",
     "shipLifecycleSeparate": [
       {
         "order": 1,

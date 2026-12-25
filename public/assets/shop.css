@@ -539,7 +539,6 @@ dialog.cdlg { width: min(520px, 100vw); max-height: min(720px, 100dvh); border-r
 .ordcol { min-width: 0; display: grid; gap: 18px; }
 .ordcol > :empty { display: none; }
 .ordpts { margin: 0; }
-.ordbar { display: none; }
 .ordcol .pcard.done .pc-map { display: none; } /* a finished trip needs no route drawing */
 #revbox form:not(:has(.rate .on)) > :not(b, .rate) { display: none; } /* the review form opens once a star is chosen */
 .ordh { display: flex; align-items: center; gap: 8px; }
@@ -565,17 +564,6 @@ dialog.cdlg { width: min(520px, 100vw); max-height: min(720px, 100dvh); border-r
   .ordhead h1 { font-size: 22px; }
   .ordhero { gap: 12px; margin-bottom: 12px; }
   .ordhero-stg { display: none; }
-  .ordhero.open .ordhero-stg { display: block; }
-  .ordbar { display: grid; gap: 8px; width: 100%; min-height: 48px; align-content: center; padding: 0; border: 0; background: none; color: var(--ink); font: inherit; text-align: start; cursor: pointer; }
-  .ordbar:focus-visible { outline: 2px solid var(--jade); outline-offset: 4px; border-radius: 6px; }
-  .ordbar-segs { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 4px; }
-  .ordbar-segs i { height: 6px; border-radius: 3px; background: var(--line-strong); }
-  .ordbar-segs .on { background: var(--jade); }
-  .ordbar-segs .now { background: var(--danger-fill); }
-  .ordbar-txt { display: flex; justify-content: space-between; align-items: center; gap: 12px; font-size: 14px; }
-  .ordbar-more { display: inline-flex; align-items: center; gap: 4px; color: var(--muted); }
-  .ordbar-more svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
-  .ordhero.open .ordbar-more svg { transform: rotate(180deg); }
   body:has(.ordhead) .kn-fab-dock { display: none; } /* it covered the cards; this page has its own help section */
   .ordhero { padding: 16px; }
   .ordhero-top { flex-wrap: wrap; }
