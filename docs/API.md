@@ -78,6 +78,8 @@ Register a URL scheme in the app (e.g. `myseller://`) and pass it as `return_to`
 | POST | `/api/buyer/orders/:id/pay-wallet` | buyer | Pays the whole order from the wallet |
 | GET/POST | `/api/buyer/requests` | buyer | `{ link, note, qty }` — request a Taobao item that isn't listed |
 | PATCH | `/api/seller/me` | seller | Also accepts `logo` (data URL ≤ 200 KB), `description`, `return_policy` |
+| GET | `/api/admin/customers?q=&sort=newest\|oldest\|name\|balance\|orders\|last_order&page=` | admin, finance, support | `{ currency, total, page, pages, items[] }`, 50 a page. `q` finds the Kinan ID, name, email or phone |
+| GET | `/api/admin/customers/:id` | admin, finance, support | One customer's card: Kinan ID, details, wallet, latest orders, addresses. Read only |
 | GET/POST | `/api/admin/wallet/:userId` | admin | POST `{ amount, reason }` — negative to deduct |
 | GET | `/api/admin/requests` · PATCH `/api/admin/requests/:id` | admin | `{ status: new\|quoted\|listed\|declined, reply, quote, listing_id }` |
 | GET | `/api/admin/taxes` | admin | Import duty and tax profile of every market (`vat`, `duty`, `duty_free_upto`, `flat_line`, `fee_line`, `fee_parcel`, `status`: verified / estimated / override) and the pricing rules (5% net) |

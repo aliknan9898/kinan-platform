@@ -30,6 +30,9 @@ r('PATCH', '/api/admin/sellers/:id', ADMIN, async ({ req, params }) => admin.upd
 r('GET', '/api/admin/staff-roles', ADMIN, async () => auth.STAFF_ROLES);
 r('GET', '/api/admin/staff-access', ADMIN, async ({ user }) => { requireOwner(user); return staffAccess.catalogue(); });
 r('GET', '/api/admin/users', PEOPLE, async () => admin.users().map((u) => (u.role === 'buyer' ? { ...u, wallet: shopSvc.walletOf(u.id).balance } : u)));
+/** Admin → Customer cards: search, sort and the card of one customer. Read only; the wallet is changed through /api/admin/wallet. */
+r('GET', '/api/admin/customers', PEOPLE, async ({ url }) => require('../services/customers').list(Object.fromEntries(url.searchParams)));
+r('GET', '/api/admin/customers/:id', PEOPLE, async ({ params }) => require('../services/customers').card(params.id));
 r('POST', '/api/admin/users/:id/reset-link', ['admin', 'support'], async ({ params, user }) => {
   const u = db.users.get(params.id); if (!u) throw httpError(404, 'User not found');
   if (user.role !== 'admin' && !['buyer', 'seller'].includes(u.role)) throw httpError(403, 'Only an admin can reset a staff password');
