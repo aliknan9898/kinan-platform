@@ -1602,4 +1602,24 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get signInGuestTrack => 'تتبّع طلبًا دون تسجيل الدخول';
+
+  @override
+  String get reportProduct => 'أبلغ عن هذا المنتج';
+
+  @override
+  String get aiConsentTitle => 'قبل استخدام الذكاء الاصطناعي';
+
+  @override
+  String get aiConsentBody =>
+      'ليجد لك Kinan المنتجات، يرسل ما تكتبه هنا والصور التي تختارها إلى خدمات ذكاء اصطناعي: OpenAI أو Anthropic أو Google. لا تكتب بيانات شخصية. قد تخطئ إجابات الذكاء الاصطناعي.';
+
+  @override
+  String get aiConsentPrivacy => 'اقرأ سياسة الخصوصية';
+
+  @override
+  String get aiConsentAgree => 'أوافق وأتابع';
+
+  @override
+  String get aiNote =>
+      'قد تخطئ إجابات الذكاء الاصطناعي. تُرسل الرسائل إلى OpenAI أو Anthropic أو Google.';
 }

@@ -64,6 +64,14 @@ function photoLimit(req) {
   if (++a.n > 20) throw httpError(429, 'Too many photo searches — try again in a few minutes');
   if (photoHits.size > 5000) for (const [k, v] of photoHits) if (now - v.t > 10 * 60e3) photoHits.delete(k);
 }
+const reportHits = new Map();
+/** Reports of content open work for the team: at most 10 per visitor every 10 minutes. */
+function reportLimit(req) {
+  const ip = limitKey(req); const now = Date.now(); let a = reportHits.get(ip);
+  if (!a || now - a.t > 10 * 60e3) { a = { n: 0, t: now }; reportHits.set(ip, a); }
+  if (++a.n > 10) throw httpError(429, 'Too many requests, try again in a few minutes');
+  if (reportHits.size > 5000) for (const [k, v] of reportHits) if (now - v.t > 10 * 60e3) reportHits.delete(k);
+}
 function throttleLight(req) {
   const ip = limitKey(req); const now = Date.now(); let a = light.get(ip);
   if (!a || now - a.t > 10 * 60e3) { a = { n: 0, t: now }; light.set(ip, a); }
@@ -90,4 +98,4 @@ function countryOf(req, url) {
   return require('../countries').isPublicMarket(raw) ? raw : null;
 }
 
-module.exports = { safeReturnTo, clientIp, throttle, recordFailure, photoLimit, throttleLight, APP_LANGS, appLang, reqLang, resetUrl, countryOf };
+module.exports = { safeReturnTo, clientIp, throttle, recordFailure, photoLimit, reportLimit, throttleLight, APP_LANGS, appLang, reqLang, resetUrl, countryOf };

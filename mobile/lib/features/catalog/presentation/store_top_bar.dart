@@ -224,7 +224,7 @@ class _StoreSearchFieldState extends ConsumerState<StoreSearchField> {
               IconButton(
                 key: const Key('search.photo'),
                 tooltip: t.photoSearch,
-                onPressed: () => pickSearchImage(context),
+                onPressed: () => pickSearchImage(context, ref),
                 icon: Icon(Icons.photo_camera_outlined, color: k.muted),
               ),
               if (_text.text.isNotEmpty)

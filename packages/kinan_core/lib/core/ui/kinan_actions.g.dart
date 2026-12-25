@@ -5,6 +5,7 @@
 // dart format off
 
 const kActionPaths = <String, String>{
+  'flag': 'M5 21V4M5 4.5h12.5l-2.5 4 2.5 4H5',
   'trash': 'M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v5m4-5v5',
   'stop': 'M6 6l12 12M18 6 6 18',
   'pause': 'M9 5v14M15 5v14',
@@ -65,6 +66,7 @@ const kActionPaths = <String, String>{
 
 /// Icon, tone and the words (English and Arabic) of the action. The first match wins.
 final kActionRules = <(String, String, RegExp)>[
+  ('flag', 'red', RegExp(r'^report( (a|this|the)\b|$)|^(أبلغ|إبلاغ)', caseSensitive: false)),
   ('pause', 'yellow', RegExp(r'^(pause|hold|snooze)\b|^(إيقاف مؤقت|إيقاف$|تأجيل)', caseSensitive: false)),
   ('trash', 'red', RegExp(r'^(delete|remove|erase|clear)\b|^(حذف|احذف|إزالة|أزل|مسح|امسح)', caseSensitive: false)),
   ('stop', 'red', RegExp(r'^(cancel|reject|decline|block|suspend|revoke|deny|disable|void|don.t)\b|^(إلغاء|ألغِ|رفض|ارفض|حظر|تعليق|إيقاف|تعطيل)', caseSensitive: false)),

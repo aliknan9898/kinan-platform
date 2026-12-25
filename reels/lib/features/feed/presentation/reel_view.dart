@@ -10,6 +10,8 @@ import 'package:kinan_core/core/ui/kinan_ui.dart';
 import 'package:kinan_core/core/ui/widgets.dart';
 import 'package:material_ui/material_ui.dart';
 
+import 'package:kinan_account/l10n/account_localizations.dart';
+
 import '../../../core/reels_format.dart';
 import '../../../core/reels_theme.dart';
 import '../../../l10n/reels_localizations.dart';
@@ -24,6 +26,7 @@ class ReelActions {
     required this.onFollow,
     required this.onOpenShop,
     required this.onNotInterested,
+    required this.onReport,
     required this.onBuy,
     required this.onAddToCart,
     required this.onDdp,
@@ -31,7 +34,7 @@ class ReelActions {
     required this.onPaused,
   });
   final ValueChanged<bool> onLike;
-  final VoidCallback onSave, onFollow, onOpenShop, onNotInterested, onBuy, onAddToCart, onDdp, onPaused;
+  final VoidCallback onSave, onFollow, onOpenShop, onNotInterested, onReport, onBuy, onAddToCart, onDdp, onPaused;
   final ValueChanged<Rect> onShare;
 
   /// Called with 1 after all photos were shown once, 2 after twice…
@@ -467,6 +470,12 @@ class _ReelViewState extends State<ReelView> with TickerProviderStateMixin {
           ),
         ),
         _RailButton(key: Key('reel.nope.${p.id}'), icon: Icons.block, label: t.notInterested, onTap: a.onNotInterested),
+        _RailButton(
+          key: Key('reel.report.${p.id}'),
+          icon: Icons.flag_outlined,
+          label: AccountLocalizations.of(context).report,
+          onTap: a.onReport,
+        ),
       ],
     );
   }

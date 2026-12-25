@@ -31,6 +31,7 @@ List<Override> compositionOverrides() => [
       ...cartLocalDataErasers(ref),
       ...authLocalDataErasers(ref),
       CallbackEraser('recentSearches', ref.read(recentSearchProvider.notifier).clear),
+      CallbackEraser('aiConsent', ref.read(aiConsentProvider.notifier).clear),
     ],
   ),
   // Sign-in in the phone's browser, ended by a kinanshop://signin link.

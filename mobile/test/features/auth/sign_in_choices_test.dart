@@ -150,4 +150,13 @@ void main() {
     expect(app.external, isEmpty);
     expect(app.adapter.to('/api/auth/apple'), hasLength(1));
   }, variant: TargetPlatformVariant.only(TargetPlatform.iOS));
+
+  testWidgets('iOS without Apple on the server: no Google or Facebook, but email and WhatsApp', (t) async {
+    await _open(t, {..._all, 'apple_signin': false, 'google_native': true});
+    for (final k in ['apple', 'google', 'facebook']) {
+      expect(_key('signin.$k'), findsNothing);
+    }
+    expect(_key('signin.whatsapp'), findsOneWidget);
+    expect(_key('signin.email'), findsOneWidget);
+  }, variant: TargetPlatformVariant.only(TargetPlatform.iOS));
 }

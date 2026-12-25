@@ -613,6 +613,7 @@
     "Overdue since": "متأخرة منذ",
     "Due": "تستحق في",
     "Opened by the system": "أنشأها النظام",
+    "Reported in an app": "بلاغ من أحد التطبيقات",
     "Manual": "يدوية",
     "Status": "الحالة",
     "Complete": "إكمال",

@@ -2,6 +2,7 @@
 // Proprietary and confidential. See LICENSE.
 
 import 'package:kinan_core/core/ui/kinan_actions.dart';
+import 'package:flutter/foundation.dart' show TargetPlatform, defaultTargetPlatform;
 import 'package:flutter/gestures.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:kinan_account/l10n/account_localizations.dart';
@@ -149,7 +150,10 @@ class _SignInPanelState extends ConsumerState<SignInPanel> {
     final appleSheet = (ref.watch(_appleAvailableProvider).value ?? false) && (cfg?.appleSignIn ?? true);
     final apple = appleSheet || offers.apple;
     final googlePicker = cfg?.googleSignIn ?? true;
-    final google = googlePicker || offers.google;
+    // App Store 4.8: on iOS Google and Facebook are offered only next to Sign in with Apple.
+    final social = apple || defaultTargetPlatform != TargetPlatform.iOS;
+    final google = social && (googlePicker || offers.google);
+    final facebook = social && offers.facebook;
     final openSite = ref.read(openSitePageProvider);
     final busy = _busy != _Busy.none;
     String? need(String? v) => (v ?? '').trim().isEmpty ? t.fieldRequired : null;
@@ -210,7 +214,7 @@ class _SignInPanelState extends ConsumerState<SignInPanel> {
                       ),
                     SocialIconsRow(
                       enabled: !busy,
-                      onFacebook: offers.facebook ? () => browse(provider: SignInProvider.facebook) : null,
+                      onFacebook: facebook ? () => browse(provider: SignInProvider.facebook) : null,
                       onWhatsApp: offers.whatsApp ? _whatsApp : null,
                     ),
                     if (browser is BrowserSignInWaiting)
@@ -222,7 +226,7 @@ class _SignInPanelState extends ConsumerState<SignInPanel> {
                     if (browser case BrowserSignInFailed(:final error))
                       KErrorText(_text(error) ?? t.signInFailed, key: const Key('signin.browserError')),
                     // .ordiv (only between provider buttons and the e-mail form)
-                    if (google || apple || offers.facebook || offers.whatsApp)
+                    if (google || apple || facebook || offers.whatsApp)
                       Row(
                         spacing: 10,
                         children: [

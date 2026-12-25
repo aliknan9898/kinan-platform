@@ -4,8 +4,9 @@
 /**
  * Admin task queue: manual tasks written by staff and operational tasks the system opens by itself.
  *   { title, notes, status: pending|in_progress|blocked|completed, priority: high|medium|low, due_at,
- *     ref: { kind: order|product|supplier|other, id }, source: manual|system, key (system only) }
+ *     ref: { kind: order|product|supplier|other, id }, source: manual|system|report, key (system and report) }
  * System tasks come from the exceptions queue (failed supplier orders, failed deliveries, product syncs, reviews to do).
+ * `report` tasks come from the Report button of the apps (services/contentReports.js).
  * One task per cause (`key`); when the cause disappears an open system task is completed with a note.
  */
 const db = require('../db');

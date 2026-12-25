@@ -88,6 +88,7 @@
   // ---------- 3. icons on action buttons ----------
   // [icon, tone, words]. The first match wins, so the more specific meaning comes first.
   const PATHS = {
+    flag: 'M5 21V4M5 4.5h12.5l-2.5 4 2.5 4H5',
     trash: 'M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v5m4-5v5', stop: 'M6 6l12 12M18 6 6 18', pause: 'M9 5v14M15 5v14', logout: 'M10 4H5v16h5M14 8l4 4-4 4M18 12H9',
     undo: 'M8 5 4 9l4 4M4 9h11a5 5 0 0 1 0 10h-4', check: 'M4 12.5 9.5 18 20 6.5', save: 'M5 4h11l3 3v13H5zM8 4v5h7V4M8 20v-6h8v6', plus: 'M12 5v14M5 12h14',
     edit: 'M4 20h4L19 9l-4-4L4 16zM13 7l4 4', refresh: 'M20 11a8 8 0 1 0-2 6M20 5v6h-6', download: 'M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4', upload: 'M12 16V4m-5 5 5-5 5 5M4 16v4h16v-4',
@@ -103,6 +104,7 @@
     help: 'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.7.3-1 .8-1 1.7M12 16.8h.01', gift: 'M4 9h16v4H4zM6 13v7h12v-7M12 9v11M12 9C9 9 7 7.5 8 5.5S12 6 12 9c0-3 3-5.5 4-3.5S15 9 12 9', bank: 'M3 9l9-5 9 5zM5 9v8M10 9v8M14 9v8M19 9v8M3 20h18', select: 'M4 4h16v16H4zM8 12.5l3 3 5-6.5'
   };
   const RULES = [
+    ['flag', 'red', /^report( (a|this|the)\b|$)|^(أبلغ|إبلاغ)/i],
     ['pause', 'yellow', /^(pause|hold|snooze)\b|^(إيقاف مؤقت|إيقاف$|تأجيل)/i],
     ['trash', 'red', /^(delete|remove|erase|clear)\b|^(حذف|احذف|إزالة|أزل|مسح|امسح)/i],
     ['stop', 'red', /^(cancel|reject|decline|block|suspend|revoke|deny|disable|void|don.t)\b|^(إلغاء|ألغِ|رفض|ارفض|حظر|تعليق|إيقاف|تعطيل)/i],

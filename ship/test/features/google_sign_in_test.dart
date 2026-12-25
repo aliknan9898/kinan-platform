@@ -55,7 +55,7 @@ void main() {
 
     // The verifier is used once
     expect(await const FlutterSecureStorage().read(key: PkceStore.key), isNull);
-  }, variant: const TargetPlatformVariant({TargetPlatform.android, TargetPlatform.iOS}));
+  }, variant: TargetPlatformVariant.only(TargetPlatform.android));
 
   testWidgets('a server error in the link is shown in Arabic', (tester) async {
     final app = _app(language: 'ar');

@@ -78,6 +78,7 @@ class _SignInScreenState extends ConsumerState<SignInScreen> {
     final browser = ref.watch(browserSignInProvider);
     final browse = ref.read(browserSignInProvider.notifier).start;
     final offers = ref.watch(signInOptionsProvider).value;
+    final social = ref.watch(socialSignInAllowedProvider);
     ref.listen(staffAccountProvider, (_, next) {
       if (next.value != null && (ModalRoute.of(context)?.isCurrent ?? false) && Navigator.of(context).canPop()) Navigator.of(context).pop();
     });
@@ -114,16 +115,17 @@ class _SignInScreenState extends ConsumerState<SignInScreen> {
                         KErrorText(_appleError!, key: const Key('signin.appleError')),
                         const SizedBox(height: AppSpacing.md),
                       ],
-                      KButton(
-                        key: const Key('signin.google'),
-                        label: t.continueWithGoogle,
-                        variant: KButtonVariant.google,
-                        block: true,
-                        onPressed: browse,
-                      ),
+                      if (social)
+                        KButton(
+                          key: const Key('signin.google'),
+                          label: t.continueWithGoogle,
+                          variant: KButtonVariant.google,
+                          block: true,
+                          onPressed: browse,
+                        ),
                       SocialIconsRow(
                         padding: const EdgeInsetsDirectional.only(top: AppSpacing.md),
-                        onFacebook: offers?.facebook ?? false ? () => browse(provider: SignInProvider.facebook) : null,
+                        onFacebook: social && (offers?.facebook ?? false) ? () => browse(provider: SignInProvider.facebook) : null,
                         onWhatsApp: offers?.whatsApp ?? false ? _whatsApp : null,
                       ),
                       if (browser is BrowserWaiting) ...[
@@ -138,12 +140,14 @@ class _SignInScreenState extends ConsumerState<SignInScreen> {
                         const SizedBox(height: AppSpacing.sm),
                         KErrorText(_browserError(error), key: const Key('signin.googleError')),
                       ],
-                      const SizedBox(height: AppSpacing.lg),
-                      Text(
-                        t.orEmail,
-                        style: type.body(size: 13, color: k.muted),
-                        textAlign: TextAlign.center,
-                      ),
+                      if (social || (offers?.whatsApp ?? false)) ...[
+                        const SizedBox(height: AppSpacing.lg),
+                        Text(
+                          t.orEmail,
+                          style: type.body(size: 13, color: k.muted),
+                          textAlign: TextAlign.center,
+                        ),
+                      ],
                       const SizedBox(height: AppSpacing.md),
                       KField(
                         label: t.email,

@@ -13,6 +13,9 @@ import 'package:kinan_core/l10n/app_localizations.dart';
 import 'package:kinan_device/site_links.dart';
 import 'package:material_ui/material_ui.dart';
 
+import 'package:kinan_account/l10n/account_localizations.dart';
+import 'package:kinan_account/report_sheet.dart';
+
 import '../../../core/reels_errors.dart';
 import '../../../core/reels_paths.dart';
 import '../../../core/reels_theme.dart';
@@ -128,6 +131,16 @@ class _FeedScreenState extends ConsumerState<FeedScreen> with WidgetsBindingObse
   Future<void> _askInterests(List<ReelCategory> categories) async {
     await _sheet<bool>(InterestsSheet(categories: categories));
     await ref.read(reelsStoreProvider).setOnboarded(done: true);
+  }
+
+  Future<void> _report(ReelProduct p) async {
+    setState(() => _sheets++);
+    try {
+      final sent = await showReportSheet(context, kind: ReportKind.reel, id: p.id);
+      if (sent && mounted) _toast(AccountLocalizations.of(context).reportSent);
+    } finally {
+      if (mounted) setState(() => _sheets--);
+    }
   }
 
   Future<T?> _sheet<T>(Widget child) async {
@@ -400,6 +413,7 @@ class _FeedScreenState extends ConsumerState<FeedScreen> with WidgetsBindingObse
             onShare: (from) => _share(p, from),
             onOpenShop: () => ref.read(openSitePageProvider)(SitePages.shopPage(p.shop!.id)),
             onNotInterested: () => _notInterested(r, i),
+            onReport: () => _report(p),
             onBuy: () => _quickBuy(p, QuickBuy.buy, show),
             onAddToCart: () => _quickBuy(p, QuickBuy.add, show),
             onDdp: () => _toast(t.ddp, ms: 5000),

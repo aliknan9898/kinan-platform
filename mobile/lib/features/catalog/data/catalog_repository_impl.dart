@@ -71,6 +71,7 @@ class CatalogRepositoryImpl implements CatalogRepository {
       reviews: [
         for (final v in r.objects('reviews'))
           Review(
+            id: v.strOrNull('id'),
             name: v.strOrNull('name') ?? '',
             rating: (v.intOrNull('rating') ?? 0).clamp(0, 5),
             text: v.strOrNull('text'),

@@ -82,6 +82,7 @@ class _SignInScreenState extends ConsumerState<SignInScreen> {
     final browser = ref.watch(browserSignInProvider);
     final browse = ref.read(browserSignInProvider.notifier).start;
     final offers = ref.watch(signInOptionsProvider).value;
+    final social = ref.watch(socialSignInAllowedProvider);
     ref.listen(customerProvider, (_, next) {
       if (next.value != null && (ModalRoute.of(context)?.isCurrent ?? false)) Navigator.of(context).pop();
     });
@@ -137,15 +138,16 @@ class _SignInScreenState extends ConsumerState<SignInScreen> {
                         inBrowser: offers?.apple ?? false ? () => browse(provider: SignInProvider.apple) : null,
                       ),
                       if (_appleError != null) KErrorText(_appleError!, key: const Key('signin.appleError')),
-                      KButton(
-                        key: const Key('signin.google'),
-                        label: t.continueWithGoogle,
-                        variant: KButtonVariant.google,
-                        block: true,
-                        onPressed: browse,
-                      ),
+                      if (social)
+                        KButton(
+                          key: const Key('signin.google'),
+                          label: t.continueWithGoogle,
+                          variant: KButtonVariant.google,
+                          block: true,
+                          onPressed: browse,
+                        ),
                       SocialIconsRow(
-                        onFacebook: offers?.facebook ?? false ? () => browse(provider: SignInProvider.facebook) : null,
+                        onFacebook: social && (offers?.facebook ?? false) ? () => browse(provider: SignInProvider.facebook) : null,
                         onWhatsApp: offers?.whatsApp ?? false ? _whatsApp : null,
                       ),
                       if (browser is BrowserSignInWaiting)

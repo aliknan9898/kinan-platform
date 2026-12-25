@@ -1,8 +1,13 @@
 // Copyright (c) 2026 Ali Almadhoun Mohammed Kinan. All rights reserved.
 // Proprietary and confidential. See LICENSE.
 
+import 'dart:async';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
+
+import 'package:kinan_account/l10n/account_localizations.dart';
+import 'package:kinan_account/report_sheet.dart';
 
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_theme.dart';
@@ -10,6 +15,7 @@ import '../../../core/ui/kinan_ui.dart';
 import '../../../core/ui/widgets.dart';
 import '../../../l10n/app_localizations.dart';
 import '../catalog_module.dart';
+import 'ai_consent.dart';
 import 'product_tile.dart';
 
 /// KINAN's AI shopping assistant: the shopper describes what they want ("a gift for my mum under 30"), the server's
@@ -39,11 +45,17 @@ class _AssistantState extends ConsumerState<AssistantScreen> {
 
   String get _lang => Localizations.localeOf(context).languageCode == 'ar' ? 'ar' : 'en';
 
-  void _send() {
+  Future<void> _send() async {
     final text = _text.text;
     if (text.trim().isEmpty || ref.read(assistantControllerProvider).busy) return;
+    if (!await ensureAiConsent(context, ref) || !mounted) return;
     _text.clear();
-    ref.read(assistantControllerProvider.notifier).send(text, lang: _lang);
+    unawaited(ref.read(assistantControllerProvider.notifier).send(text, lang: _lang));
+  }
+
+  Future<void> _report(String answer) async {
+    final sent = await showReportSheet(context, kind: ReportKind.assistant, text: answer);
+    if (sent && mounted) showKToast(context, AccountLocalizations.of(context).reportSent);
   }
 
   void _toEnd() => WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -73,8 +85,27 @@ class _AssistantState extends ConsumerState<AssistantScreen> {
                 padding: const EdgeInsetsDirectional.all(AppSpacing.page),
                 children: [
                   _Bubble(text: t.assistantIntro, fromShopper: false),
+                  Text(
+                    t.aiNote,
+                    key: const Key('assistant.aiNote'),
+                    style: KinanType.of(context).body(size: 13, color: k.muted),
+                  ),
                   for (final turn in state.turns) ...[
-                    _Bubble(text: turn.text, fromShopper: turn.fromShopper),
+                    if (turn.fromShopper)
+                      _Bubble(text: turn.text, fromShopper: true)
+                    else
+                      Row(
+                        children: [
+                          Flexible(child: _Bubble(text: turn.text, fromShopper: false)),
+                          IconButton(
+                            key: const Key('assistant.report'),
+                            tooltip: AccountLocalizations.of(context).report,
+                            constraints: const BoxConstraints(minWidth: 48, minHeight: 48),
+                            icon: Icon(Icons.flag_outlined, size: 20, color: k.muted),
+                            onPressed: () => _report(turn.text),
+                          ),
+                        ],
+                      ),
                     if (turn.products.isNotEmpty) ProductStrip(products: turn.products),
                   ],
                   if (state.busy)
@@ -147,6 +178,7 @@ class _Bubble extends StatelessWidget {
     final k = context.k;
     return Align(
       alignment: fromShopper ? AlignmentDirectional.centerEnd : AlignmentDirectional.centerStart,
+      widthFactor: fromShopper ? null : 1,
       child: Container(
         constraints: BoxConstraints(maxWidth: MediaQuery.sizeOf(context).width * .8),
         margin: const EdgeInsetsDirectional.symmetric(vertical: AppSpacing.xs),

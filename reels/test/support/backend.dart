@@ -107,6 +107,8 @@ class ReelsServer {
         if (deleteAnswer != null) return deleteAnswer!;
         deleted = true;
         return json(200, {'deleted': true});
+      case 'reports':
+        return json(200, {'ok': true});
       case 'auth/login':
         return (o.data as Map)['password'] == 'right'
             ? json(200, {'token': 'tok', 'user': user})

@@ -90,7 +90,7 @@ def ios():
     got = {a['NSPrivacyAccessedAPIType'].replace('NSPrivacyAccessedAPICategory', ''): a['NSPrivacyAccessedAPITypeReasons'] for a in pm['NSPrivacyAccessedAPITypes']}
     check(got == {k: [v] for k, v in reasons.items()}, f'iOS: required-reason APIs {got} != {reasons}')
     types = {d['NSPrivacyCollectedDataType'].replace('NSPrivacyCollectedDataType', '') for d in pm['NSPrivacyCollectedDataTypes']}
-    check(types >= {'Name', 'EmailAddress', 'PhysicalAddress', 'PurchaseHistory', 'CrashData'}, f'iOS: collected types missing: {types}')
+    check(types >= {'Name', 'EmailAddress', 'PhoneNumber', 'PhysicalAddress', 'PurchaseHistory', 'PaymentInfo', 'OtherUserContent', 'SearchHistory', 'DeviceID', 'CrashData'}, f'iOS: collected types missing: {types}')
     check(all(d['NSPrivacyCollectedDataTypeTracking'] is False for d in pm['NSPrivacyCollectedDataTypes']), 'iOS: a data type is marked as tracking')
     # Plugins come in through Swift Package Manager (no CocoaPods): the Xcode project carries the minimum iOS version.
     pbx = (ROOT / 'ios/Runner.xcodeproj/project.pbxproj').read_text()
