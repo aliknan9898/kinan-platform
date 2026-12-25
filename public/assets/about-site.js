@@ -12,12 +12,12 @@
     truck: 'M2 6h12v10H2zM14 10h4l3 3v3h-7M7 19a2 2 0 1 0 0-4 2 2 0 0 0 0 4M17 19a2 2 0 1 0 0-4 2 2 0 0 0 0 4', check: 'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18M8 12.3l2.7 2.7L16 9.5'
   };
   const ship = document.body.classList.contains('ship-theme');
-  const order = ship ? ['card', 'label', 'hand', 'plane', 'truck', 'check'] : ['card', 'cart', 'home', 'plane', 'truck', 'check'];
+  const order = ship ? ['card', 'hand', 'plane', 'check'] : ['card', 'home', 'truck', 'check'];
   document.querySelectorAll('.stages li').forEach((li, i) => {
     if (!order[i]) return;
     const svg = document.createElementNS(NS, 'svg');
     svg.setAttribute('viewBox', '0 0 24 24'); svg.setAttribute('aria-hidden', 'true');
-    svg.setAttribute('class', `stage-ico ${i === 0 || i === 5 ? 'go' : 'wait'}`);
+    svg.setAttribute('class', `stage-ico ${i === 0 || i === order.length - 1 ? 'go' : 'wait'}`);
     const path = document.createElementNS(NS, 'path'); path.setAttribute('d', PATHS[order[i]]);
     svg.append(path); li.prepend(svg);
   });

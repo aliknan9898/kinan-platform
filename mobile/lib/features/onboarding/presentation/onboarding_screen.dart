@@ -12,7 +12,7 @@ import '../../../core/ui/kinan_ui.dart';
 import '../../../core/ui/widgets.dart';
 import '../../../l10n/app_localizations.dart';
 
-/// Shop A1: first-launch onboarding, at most three slides (duties included / one cart across sellers / six-stage
+/// Shop A1: first-launch onboarding, at most three slides (duties included / one cart across sellers / four-stage
 /// tracking). Shown once over the shop; "Skip" and "Start shopping" both finish it. Guest browsing stays the default:
 /// nothing here asks for sign-in.
 class OnboardingScreen extends ConsumerStatefulWidget {

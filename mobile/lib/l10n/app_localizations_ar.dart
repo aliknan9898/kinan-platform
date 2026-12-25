@@ -1581,7 +1581,7 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get onboardingTrackBody =>
-      'مدفوع، قيد الشراء، في مستودعنا، تم الشحن، خرج للتوصيل، تم التسليم — تعرف دائمًا أين طلبك.';
+      'تم الدفع، قيد التجهيز، تم الشحن، تم التسليم — تعرف دائمًا أين طلبك.';
 
   @override
   String onboardingProgress(int current, int total) {

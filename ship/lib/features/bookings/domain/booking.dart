@@ -110,18 +110,16 @@ class Booking {
   /// The carrier's tracking stage (`track.stage`: `pre_transit`, `in_transit`, `delivered`, `problem`, `unknown`).
   final String? trackStage;
 
-  /// The six stages of the Ship parcel lifecycle (design tokens `shipLifecycleSeparate`: booked & paid, label created,
-  /// handed to carrier, in transit, out for delivery, delivered) — separate from the marketplace's six order stages.
-  /// Only what the server knows is marked reached: the booking status, the carrier's tracking stage and its scans.
-  /// Carriers do not report "out for delivery" here, so it is reached together with delivery. Empty for a booking
-  /// that is not paid, or was cancelled / refunded.
+  /// The four stages of the Ship parcel lifecycle (design tokens `shipLifecycleSeparate`: booked & paid, handed to
+  /// carrier, in transit, delivered) — separate from the marketplace's four order stages.
+  /// Only what the server knows is marked reached: the booking status, the carrier's tracking stage and its scans. Empty for
+  /// a booking that is not paid, or was cancelled / refunded.
   List<bool> get lifecycle {
     if (!settled) return const [];
     final delivered = status == 'delivered' || trackStage == 'delivered';
-    final booked = status == 'booked' || delivered;
     final moving = delivered || trackStage == 'in_transit';
-    final handed = moving || (booked && events.isNotEmpty);
-    return [true, booked, handed, moving, delivered, delivered];
+    final handed = moving || (status == 'booked' && events.isNotEmpty);
+    return [true, handed, moving, delivered];
   }
 
   static const steps = ['pending_payment', 'paid', 'booked', 'delivered'];

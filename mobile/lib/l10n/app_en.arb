@@ -719,7 +719,7 @@
   "onboardingCartTitle": "One cart, many shops",
   "onboardingCartBody": "Add products from different sellers and pay once. We group your delivery for you.",
   "onboardingTrackTitle": "Follow every step",
-  "onboardingTrackBody": "Paid, purchasing, at our warehouse, shipped, out for delivery, delivered — you always know where your order is.",
+  "onboardingTrackBody": "Paid, preparing, shipped, delivered — you always know where your order is.",
   "onboardingProgress": "Step {current} of {total}",
   "@onboardingProgress": {
     "placeholders": {

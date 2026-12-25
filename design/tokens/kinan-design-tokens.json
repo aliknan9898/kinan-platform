@@ -452,7 +452,7 @@
     ]
   },
   "tracking": {
-    "marketplace6Stages": [
+    "marketplaceStages": [
       {
         "order": 1,
         "key": "paid",
@@ -461,36 +461,24 @@
       },
       {
         "order": 2,
-        "key": "purchasing",
-        "en": "Purchasing",
-        "ar": "قيد الشراء"
+        "key": "preparing",
+        "en": "Preparing",
+        "ar": "قيد التجهيز"
       },
       {
         "order": 3,
-        "key": "at_warehouse",
-        "en": "At warehouse",
-        "ar": "في المستودع"
-      },
-      {
-        "order": 4,
         "key": "shipped",
         "en": "Shipped",
         "ar": "تم الشحن"
       },
       {
-        "order": 5,
-        "key": "out_for_delivery",
-        "en": "Out for delivery",
-        "ar": "في التوصيل"
-      },
-      {
-        "order": 6,
+        "order": 4,
         "key": "delivered",
         "en": "Delivered",
         "ar": "تم التسليم"
       }
     ],
-    "note": "Exact 6 stages from original brief §1. Do not invent or rename stages. Exception/delay state renders as an icon+text banner alongside the current stage without altering stage order.",
+    "note": "Four stages (owner decision, 25 Dec 2026; the brief had six). Do not invent or rename stages. Exception/delay state renders as an icon+text banner alongside the current stage without altering stage order.",
     "shipLifecycleSeparate": [
       {
         "order": 1,
@@ -500,30 +488,18 @@
       },
       {
         "order": 2,
-        "key": "label_ready",
-        "en": "Label created",
-        "ar": "تم إنشاء البوليصة"
-      },
-      {
-        "order": 3,
         "key": "handed_over",
         "en": "Handed to carrier",
         "ar": "تم التسليم للناقل"
       },
       {
-        "order": 4,
+        "order": 3,
         "key": "in_transit",
         "en": "In transit",
         "ar": "في الطريق"
       },
       {
-        "order": 5,
-        "key": "out_delivery",
-        "en": "Out for delivery",
-        "ar": "في التوصيل"
-      },
-      {
-        "order": 6,
+        "order": 4,
         "key": "delivered",
         "en": "Delivered",
         "ar": "تم التسليم"
