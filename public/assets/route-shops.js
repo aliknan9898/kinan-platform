@@ -95,9 +95,10 @@ async function shopPage(sellerId) {
     const summary = layout.querySelector('#shop-rating');
     if (data.count) summary.innerHTML = storefrontStars(data.average, data.count);
     const list = layout.querySelector('#shop-review-list');
-    const cards = data.reviews.map((r) => `<article class="storefront-review" data-shop-review><div class="row between"><b dir="auto" data-no-tr>${esc(r.name)}</b>${storefrontStars(r.rating)}</div><span class="muted small">Verified purchase</span>${r.text ? `<p dir="auto" data-no-tr>${esc(r.text)}</p>` : ''}</article>`).join('');
+    const cards = data.reviews.map((r) => `<article class="storefront-review" data-shop-review><div class="row between"><b dir="auto" data-no-tr>${esc(r.name)}</b>${storefrontStars(r.rating)}</div><div class="row between"><span class="muted small">Verified purchase</span>${r.id ? flagButton(`data-revreport="${esc(r.id)}"`) : ''}</div>${r.text ? `<p dir="auto" data-no-tr>${esc(r.text)}</p>` : ''}</article>`).join('');
     if (append) list.insertAdjacentHTML('beforeend', cards);
     else list.innerHTML = cards || '<p class="muted">No reviews yet</p>';
+    for (const f of list.querySelectorAll('[data-revreport]')) f.onclick = () => report('review', { id: f.dataset.revreport });
     const next = list.querySelectorAll('[data-shop-review]').length;
     const button = layout.querySelector('#shop-more-reviews');
     button.hidden = next >= data.count;

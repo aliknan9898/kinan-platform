@@ -589,3 +589,8 @@ dialog.cdlg { width: min(520px, 100vw); max-height: min(720px, 100dvh); border-r
 .ordpts svg { width: 32px; height: 32px; padding: 6px; border-radius: 50%; background: var(--marigold); color: var(--on-marigold); }
 .ordh svg { color: var(--danger-fill); }
 
+/* Report: a quiet flag beside a review or an assistant answer (route-report.js) */
+.flagbtn { flex: none; display: inline-grid; place-items: center; width: 44px; height: 44px; border: 0; border-radius: 50%; background: none; color: var(--muted); cursor: pointer; }
+.flagbtn:hover { background: var(--soft, #f3f1ec); color: var(--ink); }
+.asrow { display: flex; align-items: center; gap: 2px; }
+.asnote { margin: 0 2px; }

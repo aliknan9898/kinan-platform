@@ -58,7 +58,7 @@ test('seller statistics: hidden on failure, and a late failure touches nothing o
 
 test('product reviews and delivery dates: a late answer never lands on the next product', async () => {
   const reviews = source('assets/route-pdp.js', "const reviewsBox = $('#reviews');", '\n  }).catch(() => {});').replace(/\bp\.id\b/g, "'prd_1'")
-    .replace('const reviewsBox', "const stars = String, date = String; const reviewsBox");
+    .replace('const reviewsBox', "const stars = String, date = String, flagButton = String, $$$$ = () => []; const reviewsBox");
   const r = { count: 1, average: 5, reviews: [{ photos: [], text: 'Great', name: 'A', at: 1, stars: 5 }] };
   assert.match((await run(reviews, '#reviews', r, false)).box.innerHTML, /Reviews/);
   const left = await run(reviews, '#reviews', r, true);

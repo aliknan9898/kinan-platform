@@ -1566,7 +1566,7 @@ const VIEWS = {
             <div class="task-main"><b>${esc(t.title)}</b>
               <small class="muted"><span class="pill ${t.priority === 'high' ? 'bad' : t.priority === 'medium' ? 'warn' : ''}">${esc(label(PRIO, t.priority))}</span>
               ${t.due_at ? `<span class="${t.overdue ? 'err' : ''}">${esc(KinanLang.t(t.overdue ? 'Overdue since' : 'Due'))} ${esc(day(t.due_at))}</span>` : ''}
-              ${t.ref ? `<span aria-hidden="true"> · </span><span>${esc(label(KIND, t.ref.kind))}</span> <code>${esc(t.ref.id)}</code>` : ''}<span aria-hidden="true"> · </span><span>${esc(KinanLang.t(t.source === 'system' ? 'Opened by the system' : t.source === 'report' ? 'Reported in an app' : 'Manual'))}</span></small>
+              ${t.ref ? `<span aria-hidden="true"> · </span><span>${esc(label(KIND, t.ref.kind))}</span> <code>${esc(t.ref.id)}</code>` : ''}<span aria-hidden="true"> · </span><span>${esc(KinanLang.t(t.source === 'system' ? 'Opened by the system' : t.source === 'report' ? 'Reported by a visitor' : 'Manual'))}</span></small>
               ${t.notes ? `<p class="muted small task-notes">${esc(t.notes)}</p>` : ''}</div>
             <div class="task-actions"><select aria-label="${esc(KinanLang.t('Status'))}" data-tstatus="${esc(t.id)}">${STATUS.map(([k, l]) => `<option value="${k}" ${k === t.status ? 'selected' : ''}>${esc(l)}</option>`).join('')}</select>
               ${t.status !== 'completed' ? `<button type="button" class="btn ghost sm" data-tdone="${esc(t.id)}">Complete</button>` : ''}

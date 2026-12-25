@@ -70,10 +70,12 @@ async function product(id) {
         ${desc ? `<details class="panel flat pdesc"><summary><b>${KinanLang.t('About this product')}</b></summary><p class="desc" dir="auto" style="margin-top:8px">${esc(desc)}</p></details>` : ''}
         <div class="stack" id="reviews"></div>
         <div class="stack" id="qa"></div>
+        <div><button type="button" class="btn quiet sm" id="reportit">${KinanLang.t('Report this product')}</button></div>
       </div>
     </div>
     <div id="together"></div><div data-photo-alternatives="${esc(p.id)}">${photoAlternatives(p.id)}</div><div id="similar"></div><div id="seenrow"></div>`;
   Seen.add(p.id);
+  $('#reportit').onclick = () => report('product', { id: p.id });
   loadQA(p);
   showEta(p.id);
   api(`/api/catalog/${encodeURIComponent(p.id)}/together`).then((d) => { if (v.isConnected) boughtTogether(p, d); }).catch(() => {});
@@ -86,7 +88,8 @@ async function product(id) {
     const sm = r.summary ? `<div class="panel flat small revsum"><b>✨ ${KinanLang.t('Customers say')}</b><p dir="auto" style="margin:6px 0">${esc(KinanLang.lang === 'ar' && r.summary.text_ar ? r.summary.text_ar : r.summary.text)}</p>${(r.summary.tags || []).length ? `<div class="row" style="gap:6px;flex-wrap:wrap">${r.summary.tags.map((t) => `<span class="pill ${t.good ? 'ok' : 'warn'}">${t.good ? '✓' : '!'} ${esc(KinanLang.lang === 'ar' && t.label_ar ? t.label_ar : t.label)}</span>`).join('')}</div>` : ''}<div class="muted" style="margin-top:6px">${KinanLang.t('AI summary of')} ${r.summary.based_on} ${KinanLang.t('reviews')}</div></div>` : '';
     reviewsBox.innerHTML = `<h3>Reviews ${stars(r.average, r.count)}</h3>${sm}${shots.length ? `<div class="muted small">${KinanLang.t('Customer photos')}</div><div class="row" style="gap:6px;overflow-x:auto">${shots.map((u) => `<a href="${esc(u)}" target="_blank"><img src="${esc(u)}" alt="" loading="lazy" style="width:72px;height:72px;object-fit:cover;border-radius:10px"></a>`).join('')}</div>` : ''}<div>${r.reviews.map((x) => `<div class="rev"><div class="row between"><b>${esc(x.name)}</b><span>${'★'.repeat(x.rating)}<span class="muted">${'★'.repeat(5 - x.rating)}</span></span></div>
       ${x.text ? `<div dir="auto">${esc(x.text)}</div>` : ''}${x.photos.length ? `<div class="ph">${x.photos.map((u) => `<a href="${esc(u)}" target="_blank"><img src="${esc(u)}" alt="" loading="lazy"></a>`).join('')}</div>` : ''}
-      <span class="small"><b style="color:var(--brand,#0f7a5c)">✓</b> <span style="color:var(--brand,#0f7a5c)">Verified purchase</span> <span class="muted">· ${date(x.at, false)}</span></span></div>`).join('')}</div>`;
+      <div class="row between"><span class="small"><b style="color:var(--brand,#0f7a5c)">✓</b> <span style="color:var(--brand,#0f7a5c)">Verified purchase</span> <span class="muted">· ${date(x.at, false)}</span></span>${flagButton(`data-revreport="${esc(x.id)}"`)}</div></div>`).join('')}</div>`;
+    for (const f of $$('[data-revreport]', reviewsBox)) f.onclick = () => report('review', { id: f.dataset.revreport });
   }).catch(() => {});
   const sv = $('#save');
   const paintSave = (on) => { sv.classList.toggle('on', on); sv.querySelector('span').textContent = on ? 'Saved' : 'Save'; };
@@ -226,8 +229,9 @@ async function loadQA(p) {
   el.querySelector('#qaf').onsubmit = async (e) => {
     e.preventDefault();
     if (!me || me.role !== 'buyer') { signin(encodeURIComponent(`/p/${p.id}`)); return; }
-    const b = e.target.querySelector('button'); b.disabled = true; b.textContent = KinanLang.t('Thinking…');
-    try { await api(`/api/catalog/${encodeURIComponent(p.id)}/questions`, 'POST', { question: e.target.q.value }); loadQA(p); }
+    if (!await aiConsent()) return;
+    const b = el.querySelector('#qaf button'); b.disabled = true; b.textContent = KinanLang.t('Thinking…');
+    try { await api(`/api/catalog/${encodeURIComponent(p.id)}/questions`, 'POST', { question: el.querySelector('#qaf').q.value }); loadQA(p); }
     catch (err) { toast(err.message); b.disabled = false; b.textContent = KinanLang.t('Ask'); }
   };
 }

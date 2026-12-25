@@ -1158,6 +1158,29 @@ async function fillSeen(el, skip) {
   if (d.items.length >= 2) el.innerHTML = stripSection(KinanLang.t('Recently viewed'), d.items);
 }
 
+// ---------- report content, consent for AI (route-report.js) ----------
+function openReport(...args) { return lazyRoute('report').then((m) => m.openReport(...args)); } // route-report.js
+function askAiConsent(...args) { return lazyRoute('report').then((m) => m.askAiConsent(...args)); } // route-report.js
+const say = (s) => KinanLang.t(s);
+const FLAG = '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 21V4M5 4.5h12.5l-2.5 4 2.5 4H5"/></svg>';
+const flagButton = (attrs) => `<button type="button" class="flagbtn" ${attrs} aria-label="${say('Report')}" title="${say('Report')}">${FLAG}</button>`;
+async function report(kind, what) {
+  try { if (await openReport({ kind, ...what, t: say, api })) toast(say('Thank you. Our team will check it.')); } catch { toast(say('Could not connect. Try again.')); }
+}
+/** True once this shopper agreed that OpenAI, Anthropic or Google may receive the text or photo. Nothing is sent before. */
+let aiAsking = null; let aiAgreed = false;
+function aiConsent() {
+  try { aiAgreed = aiAgreed || localStorage.getItem('kinan_ai_ok') === '1'; } catch { /* private mode: asked once per visit */ }
+  if (aiAgreed) return Promise.resolve(true);
+  aiAsking = aiAsking || askAiConsent({ t: say }).then((ok) => {
+    if (ok) { aiAgreed = true; try { localStorage.setItem('kinan_ai_ok', '1'); } catch { /* private mode */ } }
+    return ok;
+  }, () => { toast(say('Could not connect. Try again.')); return false; }).finally(() => { aiAsking = null; });
+  return aiAsking;
+}
+/** At sign-out: the next person on this device is asked again. */
+function forgetAiConsent() { aiAgreed = false; try { localStorage.removeItem('kinan_ai_ok'); } catch { /* private mode */ } }
+
 // ---------- shopping assistant ----------
 const Assist = { msgs: [], open: false, busy: false };
 function assistantButton() {
@@ -1173,11 +1196,12 @@ function assistantButton() {
   $('#asform').onsubmit = async (e) => {
     e.preventDefault(); if (Assist.busy) return;
     const text = e.target.m.value.trim(); if (!text) return;
+    if (!await aiConsent() || Assist.busy) return;
     e.target.m.value = ''; Assist.msgs.push({ role: 'user', text }); Assist.busy = true; renderAssist();
     try {
       const r = await api('/api/assistant', 'POST', { messages: Assist.msgs.map(({ role, text: t }) => ({ role, text: t })), currency: Locale.get().currency, lang: KinanLang.lang });
       Assist.msgs.push({ role: 'assistant', text: r.reply, items: r.items || [] });
-    } catch (err) { Assist.msgs.push({ role: 'assistant', text: err.message, items: [] }); }
+    } catch (err) { Assist.msgs.push({ role: 'assistant', text: err.message, items: [], failed: true }); }
     Assist.busy = false; renderAssist();
   };
 }
@@ -1202,10 +1226,11 @@ function helpDock() {
 }
 function renderAssist() {
   const b = $('#asbody'); if (!b) return;
-  const hello = `<div class="asmsg bot">${KinanLang.t('Hi! Tell me what you are looking for — a gift, a budget, a room to decorate — and I will find it on Kinan.')}</div>`;
-  b.innerHTML = hello + Assist.msgs.map((m) => m.role === 'user' ? `<div class="asmsg me" dir="auto">${esc(m.text)}</div>`
-    : `<div class="asmsg bot" dir="auto">${esc(m.text)}</div>${(m.items || []).length ? `<div class="asitems">${m.items.map((p) => `<a href="#/p/${esc(p.id)}" class="asitem">${p.images?.[0] ? `${K.img(p.images[0], 120, 'alt="" loading="lazy"')}` : ''}<span><b dir="auto">${esc(T(p)).slice(0, 70)}</b><span class="small">${money(p.min_price, p.currency)}</span>${p.why ? `<span class="muted small" dir="auto">${esc(p.why)}</span>` : ''}</span></a>`).join('')}</div>` : ''}`).join('')
+  const hello = `<div class="asmsg bot">${KinanLang.t('Hi! Tell me what you are looking for — a gift, a budget, a room to decorate — and I will find it on Kinan.')}</div><p class="muted small asnote">${KinanLang.t('AI answers can be wrong. Messages go to OpenAI, Anthropic or Google.')}</p>`;
+  b.innerHTML = hello + Assist.msgs.map((m, i) => m.role === 'user' ? `<div class="asmsg me" dir="auto">${esc(m.text)}</div>`
+    : `<div class="asrow"><div class="asmsg bot" dir="auto">${esc(m.text)}</div>${m.failed ? '' : flagButton(`data-asreport="${i}"`)}</div>${(m.items || []).length ? `<div class="asitems">${m.items.map((p) => `<a href="#/p/${esc(p.id)}" class="asitem">${p.images?.[0] ? `${K.img(p.images[0], 120, 'alt="" loading="lazy"')}` : ''}<span><b dir="auto">${esc(T(p)).slice(0, 70)}</b><span class="small">${money(p.min_price, p.currency)}</span>${p.why ? `<span class="muted small" dir="auto">${esc(p.why)}</span>` : ''}</span></a>`).join('')}</div>` : ''}`).join('')
     + (Assist.busy ? `<div class="asmsg bot muted">${KinanLang.t('Thinking…')}</div>` : '');
+  for (const f of $$('[data-asreport]', b)) f.onclick = () => report('assistant', { text: Assist.msgs[f.dataset.asreport].text });
   b.scrollTop = b.scrollHeight;
 }
 
@@ -1274,7 +1299,8 @@ function pointsPage(...args) { return lazyRoute('account').then((m) => m.pointsP
 // ---------- search by photo ----------
 let photoResult = null;
 let photoSearchVersion = 0;
-function photoSource() {
+async function photoSource() {
+  if (!await aiConsent()) return;
   const d = document.createElement('dialog');
   d.id = 'photo-source';
   d.dir = KinanLang.lang === 'ar' ? 'rtl' : 'ltr';
@@ -1315,7 +1341,7 @@ async function searchPhoto(file) {
   return null;
 }
 async function searchByPhoto(file) {
-  if (!file) return;
+  if (!file || !await aiConsent()) return;
   const version = ++photoSearchVersion;
   const country = window.KinanCountry;
   const isCurrent = () => version === photoSearchVersion && country === window.KinanCountry;

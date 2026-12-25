@@ -271,8 +271,8 @@ test('reels show no "because you chose …" chip on the video (owner decision, 2
 
 test('Reels side buttons show icons without words; each keeps its name for screen readers', () => {
   const rail = read('public/assets/reels.js').match(/<div class="rail">([\s\S]*?)<\/div>\s*<div class="info">/)[1];
-  const buttons = rail.match(/<button type="button" class="(?:like|save|share|nope)"[\s\S]*?<\/button>/g);
-  assert.equal(buttons.length, 4);
+  const buttons = rail.match(/<button type="button" class="(?:like|save|share|nope|flag)"[\s\S]*?<\/button>/g);
+  assert.equal(buttons.length, 5);
   for (const b of buttons) {
     assert.match(b, /aria-label="\$\{esc\(t\('[^']+'\)\)\}"/, 'named for screen readers');
     assert.match(b, /<\/span>(<b class="n" dir="ltr">[^<]+<\/b>)?<\/button>$/, 'no word after the icon, only its count');
