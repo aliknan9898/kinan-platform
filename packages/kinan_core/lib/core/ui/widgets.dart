@@ -377,10 +377,10 @@ class QuantityStepper extends StatelessWidget {
   }
 }
 
-/// One row of [KTrackingTimeline].
+/// One step of [KTrackingTimeline].
 typedef TimelineStep = ({String label, bool reached, String? when});
 
-/// Vertical tracking timeline (6 marketplace stages, or the Ship parcel lifecycle): a filled jade check for every
+/// Horizontal tracking timeline (4 marketplace stages, or the 4 of the Ship parcel lifecycle): a filled jade check for every
 /// reached step, an outlined circle for the rest, joined by a line that is solid up to the current step. Status is
 /// never colour alone: reached steps also carry the check icon and a semantics label.
 class KTrackingTimeline extends StatelessWidget {
@@ -395,60 +395,54 @@ class KTrackingTimeline extends StatelessWidget {
     final k = context.k;
     final type = KinanType.of(context);
     final last = steps.lastIndexWhere((s) => s.reached);
-    return Column(
+    Widget line(bool on, bool shown) => Expanded(child: shown ? Container(height: 2, color: on ? k.jade : k.line) : const SizedBox());
+    return Row(
       key: const Key('tracking.timeline'),
-      crossAxisAlignment: CrossAxisAlignment.stretch,
+      crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         for (final (i, s) in steps.indexed)
-          Semantics(
-            label: s.reached ? '${s.label}, $doneLabel' : s.label,
-            excludeSemantics: true,
-            child: IntrinsicHeight(
-              child: Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
+          Expanded(
+            child: Semantics(
+              label: [s.reached ? '${s.label}, $doneLabel' : s.label, ?s.when].join(', '),
+              excludeSemantics: true,
+              child: Column(
                 children: [
-                  SizedBox(
-                    width: 28,
-                    child: Column(
-                      children: [
-                        Container(
-                          key: Key('tracking.step.$i${s.reached ? '.done' : ''}${i == last ? '.current' : ''}'),
-                          width: 22,
-                          height: 22,
-                          decoration: BoxDecoration(
-                            shape: BoxShape.circle,
-                            color: s.reached ? k.jade : Colors.transparent,
-                            border: Border.all(color: s.reached ? k.jade : k.lineControl, width: 1.75),
-                          ),
-                          child: s.reached ? Icon(Icons.check_rounded, size: 15, color: k.jadeInk) : null,
+                  Row(
+                    children: [
+                      line(i <= last, i > 0),
+                      Container(
+                        key: Key('tracking.step.$i${s.reached ? '.done' : ''}${i == last ? '.current' : ''}'),
+                        width: 24,
+                        height: 24,
+                        decoration: BoxDecoration(
+                          shape: BoxShape.circle,
+                          color: s.reached ? k.jade : Colors.transparent,
+                          border: Border.all(color: s.reached ? k.jade : k.lineControl, width: 1.75),
                         ),
-                        if (i < steps.length - 1)
-                          Expanded(
-                            child: Container(width: 2, constraints: const BoxConstraints(minHeight: 18), color: i < last ? k.jade : k.line),
-                          ),
-                      ],
-                    ),
+                        child: s.reached ? Icon(Icons.check_rounded, size: 16, color: k.jadeInk) : null,
+                      ),
+                      line(i < last, i < steps.length - 1),
+                    ],
                   ),
-                  const SizedBox(width: 10),
-                  Expanded(
-                    child: Padding(
-                      padding: const EdgeInsetsDirectional.only(bottom: 14),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            s.label,
-                            style: type.body(weight: i == last ? FontWeight.w700 : FontWeight.w500, color: s.reached ? k.ink : k.muted),
-                          ),
-                          if (s.when != null)
-                            Text(
-                              s.when!,
-                              style: type.body(size: 12, color: k.muted).copyWith(fontFeatures: const [FontFeature.tabularFigures()]),
-                            ),
-                        ],
+                  const SizedBox(height: 6),
+                  Padding(
+                    padding: const EdgeInsetsDirectional.symmetric(horizontal: 2),
+                    child: Text(
+                      s.label,
+                      textAlign: TextAlign.center,
+                      style: type.body(
+                        size: 12.5,
+                        weight: i == last ? FontWeight.w700 : FontWeight.w500,
+                        color: s.reached ? k.ink : k.muted,
                       ),
                     ),
                   ),
+                  if (s.when != null)
+                    Text(
+                      s.when!,
+                      textAlign: TextAlign.center,
+                      style: type.body(size: 12, color: k.muted).copyWith(fontFeatures: const [FontFeature.tabularFigures()]),
+                    ),
                 ],
               ),
             ),

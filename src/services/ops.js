@@ -89,10 +89,11 @@ function invoiceHtml(o) {
 <style>body{font:14px/1.5 system-ui,-apple-system,Segoe UI,Arial,sans-serif;color:#172923;margin:0;background:#f5f7f4}.p{max-width:780px;margin:20px auto;background:#fff;padding:32px;border:1px solid #e3e9e4;border-radius:12px}
 h1{font-size:22px;margin:0}.top{display:flex;justify-content:space-between;gap:20px;flex-wrap:wrap}.brand{display:flex;align-items:center;gap:10px;color:#172923;font-weight:800;font-size:26px}.brand img{width:44px;height:44px}.m{color:#55655e;font-size:12px}.ar{color:#55655e;font-size:12px}
 table{width:100%;border-collapse:collapse;margin-top:20px}th,td{padding:8px 6px;border-bottom:1px solid #eef0f5;text-align:start;vertical-align:top}th{font-size:12px;color:#55655e;font-weight:600}.r{text-align:end;white-space:nowrap}.tot td{font-weight:700;font-size:16px;border-bottom:0}
+.band{margin:0 -32px 24px;padding:20px 32px;background:#036747;color:#fff;border-bottom:7px solid #ffbd00;-webkit-print-color-adjust:exact;print-color-adjust:exact}.band .brand{color:#fff}.band .brand img{background:#fff;border-radius:11px;padding:2px}.band .m{color:#cfe6da}
 .cols{display:grid;grid-template-columns:1fr 1fr;gap:20px;margin-top:20px}.btn{display:inline-block;margin:0 0 12px;padding:8px 14px;border-radius:8px;background:#036747;color:#fff;text-decoration:none;font-weight:600;border:0;cursor:pointer}
 @media print{body{background:#fff}.p{border:0;margin:0;max-width:none}.noprint{display:none}}</style></head><body><div class="p">
 <a class="btn noprint" href="/invoice/${o.id}.pdf">Download PDF</a> <button class="btn noprint" onclick="print()" style="background:#172923">Print</button>
-<div class="top"><div><div class="brand"><img src="/assets/logo-main.png" alt="">KINAN</div>${op.vatNumber ? `<div class="m">VAT ${esc(op.vatNumber)}</div>` : ''}</div>
+<div class="top band"><div><div class="brand"><img src="/assets/logo-main.png" alt="">Kinan Shop</div>${op.vatNumber ? `<div class="m">VAT ${esc(op.vatNumber)}</div>` : ''}</div>
 <div style="text-align:end"><h1>Invoice</h1><div>${no}</div><div class="m">Date: ${day(o.paid_at || o.created_at)}<br>Order: ${o.id.slice(-8).toUpperCase()}</div></div></div>
 <div class="cols"><div><b>Bill to</b><div>${esc(a.name || buyer.name || '')}<br>${esc(buyer.email || '')}</div></div>
 <div><b>Ship to</b><div>${esc(a.name || '')}<br>${esc(a.line1 || '')}${a.line2 ? `, ${esc(a.line2)}` : ''}<br>${esc(a.city || '')} ${esc(a.postal_code || '')}<br>${esc(a.country || '')}</div></div></div>
@@ -120,11 +121,8 @@ function invoicePdf(o) {
   const L = 48; const R = doc.w - 48; let y;
 
   const header = (first) => {
-    // Logo: the KINAN bag
-    drawLogo(doc, L, 40, 46);
-    doc.text('KINAN', L + 56, 72, { size: 24, bold: true, color: INK });
-    doc.text('INVOICE', R, 70, { size: 20, bold: true, color: INK, align: 'right' });
-    if (!first) { doc.text(no, R, 96, { size: 9, color: MUTED, align: 'right' }); return 120; }
+    require('../pdfBrand').letterhead(doc, 'shop', { title: 'INVOICE', sub: no, margin: L });
+    if (!first) return 116;
     let yy = 108;
     // The company's legal details are at the bottom of the page (UK Companies Act); never the owner's home address
     if (op.vatNumber) { doc.text(`VAT ${op.vatNumber}`, L, yy, { size: 8.5, color: MUTED }); yy += 12; }
@@ -199,14 +197,6 @@ function invoicePdf(o) {
 }
 
 // ---------------- Seller account statement ----------------
-/** The KINAN bag logo (emerald for customers, purple for sellers). */
-const LOGOS = {};
-function drawLogo(doc, x, y, size, seller = false) {
-  const k = seller ? 'seller' : 'main';
-  if (!LOGOS[k]) LOGOS[k] = require('fs').readFileSync(require('path').join(__dirname, '..', '..', 'public', 'assets', `logo-${k}.jpg`));
-  doc.image(LOGOS[k], x, y, size, size);
-}
-
 const isDay = (v) => /^\d{4}-\d{2}-\d{2}$/.test(String(v || '')) && !Number.isNaN(Date.parse(v));
 /** Statement period from ?from=&to= (YYYY-MM-DD, inclusive); default: this month so far. */
 function statementPeriod(from, to) {
@@ -247,11 +237,8 @@ function sellerStatementPdf(seller, { from, to } = {}) {
   const doc = new PDF({ title: `Kinan statement ${seller.shop_name || ''} ${per.from} to ${per.to}`, author: 'Kinan' });
   const L = 40; const R = doc.w - 40; let y;
   const header = (first) => {
-    drawLogo(doc, L, 36, 42, true);
-    doc.text('KINAN', L + 52, 66, { size: 22, bold: true, color: INK });
-    doc.text('ACCOUNT STATEMENT', R, 58, { size: 16, bold: true, color: INK, align: 'right' });
-    doc.text(`${per.from}  to  ${per.to}`, R, 74, { size: 9, color: MUTED, align: 'right' });
-    if (!first) return 100;
+    require('../pdfBrand').letterhead(doc, 'seller', { title: 'ACCOUNT STATEMENT', sub: `${per.from}  to  ${per.to}`, margin: L });
+    if (!first) return 108;
     doc.text(seller.shop_name || 'Shop', L, 104, { size: 11, bold: true });
     doc.text(owner.email || '', L, 118, { size: 9, color: MUTED });
     doc.text(`Seller ID ${String(seller.id).slice(-8).toUpperCase()}`, L, 131, { size: 9, color: MUTED });
@@ -390,4 +377,4 @@ function bulkUpload(seller, rows) {
   return { created: out.filter((x) => x.ok).length, failed: out.filter((x) => !x.ok).length, results: out };
 }
 
-module.exports = { approvedStampIssuer, stampImage, drawLogo, backupZip, zipOne, backupFile, dailyBackup, backupRecipient, invoiceHtml, invoicePdf, invoiceNo, sellerStatementPdf, statementPeriod, countView, sellerStats, bulkUpload };
+module.exports = { approvedStampIssuer, stampImage, backupZip, zipOne, backupFile, dailyBackup, backupRecipient, invoiceHtml, invoicePdf, invoiceNo, sellerStatementPdf, statementPeriod, countView, sellerStats, bulkUpload };

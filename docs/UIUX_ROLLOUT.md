@@ -46,6 +46,19 @@ read models, roles and permission checks.
 
 Still open: Arabic for the deeper admin sections (catalog tools, integrations, reports), the editorial shop home (hero and serif headline), and self-hosted Inter / Noto Sans Arabic files.
 
+## Suite refresh (24 Dec 2026)
+
+| Area | What | Where |
+|---|---|---|
+| Launch screens (websites) | Each app has its own 3D scene: the stage lights up, the original logo flies in as a solid body between two rings of light, the app's objects land on both sides, the name appears, then the camera flies through the logo into the app. The app loads underneath; reduced motion gets a short still picture | `public/assets/experience.{js,css}` (`data-app`). Pictures: `scripts/launch-scenes` (`render.py`, then `pack.py` and `logos.py`) in `public/assets/launch-<app>-*.webp`; the logo and sign-in pictures are also in each app's `assets/images/`. The Flutter apps open with `packages/kinan_core/lib/core/launch` instead. After a change raise `?v=` in `experience.{js,css}` and `sw.js` |
+| Sign-in screens | The form card opens with the app's 3D stage and its logo. In the Flutter apps the picture steps aside on a small screen or when the keyboard is open | `experience.css`; `SignInCard` in `sign_in_card.dart` |
+| Action icons | Icon + label on action buttons; red = stop/remove, yellow = money/attention, green = go. `data-plain-buttons` opts out | `public/assets/experience.js` |
+| Documents | One letterhead per platform: its logo and logo background colour | `src/pdfBrand.js`, `assets/document-logos/` |
+| Main site | Brand typefaces, two-column hero, app suite section, browser first and download optional | `public/about*.html`, `public/assets/about-site.{css,js}`, `public/download.html` |
+| Admin | One open group at a time, narrow menu on computers, bottom bar on phones | `public/admin.html` |
+
+Guarded by `test/experience.test.js` and `mobile/test/core/sign_in_card_test.dart`.
+
 ## Next stages (each one is a separate PR and needs owner approval)
 
 1. Editorial shop home: hero, featured grid, serif English headline.

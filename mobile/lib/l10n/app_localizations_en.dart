@@ -10,7 +10,7 @@ class AppLocalizationsEn extends AppLocalizations {
   AppLocalizationsEn([String locale = 'en']) : super(locale);
 
   @override
-  String get appTitle => 'KINAN';
+  String get appTitle => 'Kinan Shop';
 
   @override
   String get homeGuestGreeting => 'Browse freely — no account needed.';
@@ -1608,7 +1608,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get onboardingTrackBody =>
-      'Paid, purchasing, at our warehouse, shipped, out for delivery, delivered — you always know where your order is.';
+      'Paid, preparing, shipped, delivered — you always know where your order is.';
 
   @override
   String onboardingProgress(int current, int total) {

@@ -263,9 +263,10 @@ function credentialsPdf(list) {
   const { PDF } = require('../pdf');
   const doc = new PDF({ title: 'Shop sign-in details', author: config.operator.name });
   const L = 48; const R = doc.w - 48; const INK = '#14213D'; const MUTED = '#5F6B7A';
-  doc.text('Shop sign-in details — CONFIDENTIAL', L, 60, { size: 16, bold: true, color: INK });
-  doc.text(`${config.operator.name} · created ${new Date().toISOString().slice(0, 10)}`, L, 80, { size: 9, color: MUTED });
-  let y = 104;
+  require('../pdfBrand').letterhead(doc, 'admin', { title: 'CONFIDENTIAL', margin: L });
+  doc.text('Shop sign-in details — CONFIDENTIAL', L, 114, { size: 16, bold: true, color: INK });
+  doc.text(`${config.operator.name} · created ${new Date().toISOString().slice(0, 10)}`, L, 132, { size: 9, color: MUTED });
+  let y = 156;
   for (const ln of doc.wrap('Sign in at https://kinan.shop/seller. Temporary passwords must be changed to a unique password for each shop at first sign-in. Keep this file private, give each person only their own line, and delete the file once the passwords are changed.', R - L, 9)) { doc.text(ln, L, y, { size: 9, color: MUTED }); y += 12; }
   y += 10;
   doc.text('Shop', L, y, { size: 9, bold: true, color: INK }); doc.text('Specialty', L + 120, y, { size: 9, bold: true, color: INK });

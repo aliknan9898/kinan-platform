@@ -316,7 +316,7 @@ function listingDecision(l, approved, reason) {
   fire(mailer.send({ to: sellerEmail(l.seller_id), key: `listing:${l.id}:${l.review?.submitted_at || l.updated_at}:${approved ? 'ok' : 'no'}`, kind: 'seller',
     subject: approved ? `Approved: ${l.title}` : `Changes needed: ${l.title}`, title: approved ? 'Your product is live' : 'Your product needs changes',
     lines: approved ? [`“${l.title}” is now visible to customers in Kinan Shop.`] : [`“${l.title}” was not approved.`, `Kinan’s note: ${reason}`],
-    ar: { subject: approved ? `تمت الموافقة: ${l.title}` : `مطلوب تعديل: ${l.title}`, title: approved ? 'منتجك أصبح ظاهراً للعملاء ✅' : 'منتجك يحتاج تعديلات', lines: approved ? [`«${l.title}» يظهر الآن للعملاء في متجر Kinan.`] : [`لم تتم الموافقة على «${l.title}».`, `ملاحظة Kinan: ${reason}`], button: { text: approved ? 'عرض منتجاتك' : 'تعديل المنتج', url: `${base()}/seller#/products` } },
+    ar: { subject: approved ? `تمت الموافقة: ${l.title}` : `مطلوب تعديل: ${l.title}`, title: approved ? 'منتجك أصبح ظاهراً للعملاء ✅' : 'منتجك يحتاج تعديلات', lines: approved ? [`«${l.title}» يظهر الآن للعملاء في Kinan Shop.`] : [`لم تتم الموافقة على «${l.title}».`, `ملاحظة Kinan: ${reason}`], button: { text: approved ? 'عرض منتجاتك' : 'تعديل المنتج', url: `${base()}/seller#/products` } },
     button: { text: approved ? 'See your products' : 'Edit product', url: `${base()}/seller#/products` } }));
 }
 
@@ -331,7 +331,7 @@ function passwordReset(user, url) {
   // One email can have a Kinan Shop account and a Seller Center account: say which one this is
   const which = user.role === 'seller' ? 'Seller Center' : user.role === 'buyer' ? 'Kinan Shop' : 'Kinan';
   return mailer.send({ to: user.email, kind: 'reset', subject: `Reset your ${which} password`, title: `Reset your ${which} password`,
-    ar: { subject: `إعادة تعيين كلمة مرور ${user.role === 'seller' ? 'مركز البائعين' : 'متجر Kinan'}`, title: `إعادة تعيين كلمة مرور ${user.role === 'seller' ? 'مركز البائعين' : 'متجر Kinan'}`, lines: ['طلب أحدهم إعادة تعيين كلمة مرور هذا الحساب في Kinan. إذا كنت أنت فاستخدم الزر أدناه، والرابط صالح لمدة ساعة.', 'إذا لم تكن أنت فتجاهل هذه الرسالة، وستبقى كلمة مرورك كما هي.'], button: { text: 'اختر كلمة مرور جديدة', url } },
+    ar: { subject: `إعادة تعيين كلمة مرور ${user.role === 'seller' ? 'مركز البائعين' : 'Kinan Shop'}`, title: `إعادة تعيين كلمة مرور ${user.role === 'seller' ? 'مركز البائعين' : 'Kinan Shop'}`, lines: ['طلب أحدهم إعادة تعيين كلمة مرور هذا الحساب في Kinan. إذا كنت أنت فاستخدم الزر أدناه، والرابط صالح لمدة ساعة.', 'إذا لم تكن أنت فتجاهل هذه الرسالة، وستبقى كلمة مرورك كما هي.'], button: { text: 'اختر كلمة مرور جديدة', url } },
     lines: ['Someone asked to reset the password for this Kinan account. If it was you, use the button below — the link works for 1 hour.', 'If it wasn’t you, ignore this email; your password stays the same.'],
     button: { text: 'Choose a new password', url } });
 }

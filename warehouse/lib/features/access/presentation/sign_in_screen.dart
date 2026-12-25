@@ -6,6 +6,7 @@ import 'package:kinan_core/core/preferences/app_preferences.dart';
 import 'package:kinan_core/core/theme/app_colors.dart';
 import 'package:kinan_core/core/theme/app_theme.dart';
 import 'package:kinan_core/core/ui/kinan_ui.dart';
+import 'package:kinan_core/core/ui/sign_in_card.dart';
 import 'package:kinan_core/l10n/app_localizations.dart';
 import 'package:kinan_device/browser_sign_in.dart';
 import 'package:kinan_device/site_links.dart';
@@ -74,7 +75,7 @@ class _SignInScreenState extends ConsumerState<SignInScreen> {
             padding: const EdgeInsetsDirectional.all(AppSpacing.page),
             child: ConstrainedBox(
               constraints: const BoxConstraints(maxWidth: 400),
-              child: KPanel(
+              child: SignInCard(
                 child: AutofillGroup(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,

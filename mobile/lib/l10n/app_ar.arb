@@ -1,6 +1,6 @@
 {
   "@@locale": "ar",
-  "appTitle": "KINAN",
+  "appTitle": "Kinan Shop",
   "homeGuestGreeting": "تصفّح بحرية — لا حاجة إلى حساب.",
   "homeSignedInGreeting": "مسجّل الدخول باسم {name}",
   "homeExpired": "انتهت جلستك. سجّل الدخول مجددًا عند الدفع — يمكنك متابعة التصفح.",
@@ -484,7 +484,7 @@
   "onboardingCartTitle": "سلة واحدة لعدة متاجر",
   "onboardingCartBody": "أضف منتجات من بائعين مختلفين وادفع مرة واحدة، ونحن نجمع شحنتك لك.",
   "onboardingTrackTitle": "تابع كل خطوة",
-  "onboardingTrackBody": "مدفوع، قيد الشراء، في مستودعنا، تم الشحن، خرج للتوصيل، تم التسليم — تعرف دائمًا أين طلبك.",
+  "onboardingTrackBody": "تم الدفع، قيد التجهيز، تم الشحن، تم التسليم — تعرف دائمًا أين طلبك.",
   "onboardingProgress": "الخطوة {current} من {total}",
   "signInGuestTrack": "تتبّع طلبًا دون تسجيل الدخول"
 }

@@ -58,7 +58,7 @@ test('brand helper picks the seller artwork only for the seller apps', () => {
   assert.match(K.brand('Seller Center'), /logo-seller\.png/);
   assert.match(K.brand('Seller'), /logo-seller\.png/);
   for (const sub of ['Shop', 'Admin', 'Warehouse', undefined]) assert.match(K.brand(sub), /logo-main\.png/);
-  assert.match(K.brand('Shop'), /KINAN<span class="brand-tld">\.shop<\/span>/);
+  assert.match(K.brand('Shop'), /Kinan <span class="brand-tld">Shop<\/span>/);
   assert.match(K.brand('Shop'), /dir="ltr"/, 'the name stays upright in Arabic');
 });
 

@@ -18,7 +18,7 @@
     'MaltaPost accepts at most 50 characters here': 'يقبل بريد مالطا 50 حرفًا كحد أقصى هنا', 'MaltaPost accepts at most 17 characters here': 'يقبل بريد مالطا 17 حرفًا كحد أقصى هنا', 'Enter the postcode': 'أدخل الرمز البريدي',
     'Kinan warehouse': 'مستودع Kinan', 'None': 'بدون', 'Shipment updates': 'تحديثات الشحنة',
     'Preview: the carriers and prices are examples, not real offers.': 'نسخة تجريبية: الشركات والأسعار أمثلة وليست عروضًا حقيقية.',
-    'Kinan Shop': 'متجر Kinan', 'Download the app': 'تنزيل التطبيق', 'You can download the Kinan Ship app here when it opens.': 'ستتمكن من تنزيل تطبيق Kinan Ship من هنا عند افتتاحه.',
+    'Kinan Shop': 'Kinan Shop', 'Download the app': 'تنزيل التطبيق', 'You can download the Kinan Ship app here when it opens.': 'ستتمكن من تنزيل تطبيق Kinan Ship من هنا عند افتتاحه.',
     'Opening soon': 'قريبًا', 'Send a parcel with the carrier that suits you': 'أرسل طردك مع الشركة التي تناسبك', 'Visit the shop': 'زيارة المتجر',
     'Kinan Ship will let you enter a shipment once, then compare carriers by price and delivery time.': 'مع Kinan Ship تُدخل بيانات شحنتك مرة واحدة، ثم تقارن شركات الشحن حسب السعر ومدة التوصيل.',
     'Kinan Ship — opening soon': 'Kinan Ship — قريبًا',
