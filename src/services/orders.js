@@ -152,6 +152,7 @@ async function checkout(buyer, { items, shipping_address, packaging = 'standard'
         throw httpError(409, `We cannot confirm the current price and stock of “${String(l.title).slice(0, 60)}” right now — please try again later`);
       }
     }
+    require('./livePrices').assertProduct(l);
     let sku = l.skus.find((s) => s.mp_sku_id === require('./publicIds').skuIn(l, it.mp_sku_id));
     if (!sku) throw httpError(409, 'Variant not found');
     if (market) {
@@ -164,6 +165,7 @@ async function checkout(buyer, { items, shipping_address, packaging = 'standard'
     // AliExpress warehouse ("Ships From") chosen for this address: in the customer's region if possible, else the cheapest
     // (in an enforced market, only among the warehouse copies that can deliver there)
     sku = require('./shipsFrom').pick(l, sku, address.country_code, qty, market ? (s) => E.variantState(l, s, market).state === 'eligible' : null);
+    await require('./livePrices').refreshAliExpress(l, sku, address.country_code);
     if (sku.stock < qty) throw httpError(409, `Not enough stock: ${l.title} (${sku.props})`);
     if (qty < (l.begin_amount || 1)) throw httpError(400, `Minimum order quantity is ${l.begin_amount}`);
     const routePrice = pricing.priceFor(l, sku, address.country_code, pricingRules);
@@ -213,6 +215,7 @@ async function checkout(buyer, { items, shipping_address, packaging = 'standard'
   const cjShip = await cj.quote(lines.filter((l) => l.source === 'cj').map((l) => ({ listing_id: l.listing_id, mp_sku_id: l.mp_sku_id, qty: l.qty })), address.country_code);
   // Banggood items: Banggood's real shipping price to the customer's country
   const bgShip = await banggood.quote(lines.filter((l) => l.source === 'banggood').map((l) => ({ listing_id: l.listing_id, mp_sku_id: l.mp_sku_id, qty: l.qty })), address.country_code);
+  { const live = require('./livePrices'); live.assertShipping('cj', cjShip); live.assertShipping('banggood', bgShip); }
   // Free delivery for items from CJ's European/UK warehouses once they add up to the threshold (Kinan pays that delivery)
   const fe = cj.freeEu(lines.map((l) => ({ listing_id: l.listing_id, mp_sku_id: l.mp_sku_id, qty: l.qty })), cjShip); const freeEu = fe.free; const fso = fe.over;
   const cjExtra = lines.some((l) => l.route_pricing && l.source === 'cj') ? await cj.quote(extraLines.filter((l) => l.source === 'cj'), address.country_code) : cjShip;
@@ -244,7 +247,7 @@ async function checkout(buyer, { items, shipping_address, packaging = 'standard'
     throw Object.assign(httpError(409, 'The total changed after we checked your address and items. Please review it and confirm again.'), { code: 'TOTAL_CHANGED', details: { total, subtotal, shipping_fee: shipping, packaging_fee: packagingFee, discount, currency: config.currency, expected_total: Number(expected_total) } });
   }
   const order = db.orders.insert({
-    buyer_id: buyer.id, lines, currency: config.currency, subtotal, shipping_fee: shipping,
+    buyer_id: buyer.id, lines, currency: config.currency, subtotal, shipping_fee: shipping, ...(require('./livePrices').on() ? { live_prices_at: now() } : {}),
     ...(ship.carrier === 'SFC' ? { shipping_carrier: 'SFC', shipping_service: ship.sfc_service } : {}),
     ...(disc || bundle.amount || consSaving ? { discount } : {}), ...(disc ? { coupon_code: disc.code, coupon_id: disc.coupon_id, coupon_discount: disc.discount } : {}),
     ...(bundle.amount ? { bundle_discount: bundle.amount, bundle_lines: bundle.lines } : {}),

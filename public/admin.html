@@ -3895,6 +3895,10 @@ VIEWS.shipping = async (v) => {
     <p class="muted">A country listed here uses its own price instead of its zone. Tick “No delivery” when no carrier takes parcels there from the China warehouse: those items cannot be ordered to that country.</p>
     <div class="scroll"><table><thead><tr><th>Country</th><th>First 0.5 kg</th><th>Each extra 0.5 kg</th><th>Delivery days</th><th>No delivery</th><th></th></tr></thead><tbody id="shcc"></tbody></table></div>
     <div class="row"><select id="shadd" aria-label="Country"></select><button type="button" class="btn sm ghost" id="shaddb">Add country</button></div>
+    <h3>Live prices only</h3>
+    <label class="row" style="gap:6px"><input type="checkbox" name="live_only" ${s.live_only ? 'checked' : ''} style="width:auto"> Suppliers: ask for the price, stock and shipping again at every order</label>
+    <label class="row" style="gap:6px"><input type="checkbox" name="live_warehouse" ${s.live_warehouse ? 'checked' : ''} style="width:auto"> China warehouse: only a carrier’s live rate, never the prices in this form</label>
+    <p class="muted">Without an answer the order is refused instead of using a fixed amount. The China warehouse needs a carrier with live rates (SFC): without one, its items cannot be ordered.</p>
     <div class="row"><label>Default weight per item (kg) <input name="default_item_kg" type="number" step="0.01" min="0.01" value="${s.default_item_kg}" style="width:90px"></label>
       <label>Ignore differences under <input name="settle_tolerance" type="number" step="0.01" min="0" value="${s.settle_tolerance}" style="width:90px"></label></div>
     <div class="row"><button class="btn">Save</button><span class="ok" id="shok"></span><span class="err" id="sherr"></span></div></form>
@@ -3921,7 +3925,7 @@ VIEWS.shipping = async (v) => {
     e.preventDefault(); const f = e.target; const rates = {}; const days = {}; const countries = {};
     for (const tr of ccRows()) { const g = (k) => tr.querySelector(`[data-k=${k}]`); countries[tr.dataset.cc] = g('blocked').checked ? { blocked: true } : { first: Number(g('first').value), extra: Number(g('extra').value), days: g('days').value }; }
     for (const z of s.zones) { rates[z.id] = { first: Number(f[`first_${z.id}`].value), extra: Number(f[`extra_${z.id}`].value) }; days[z.id] = f[`days_${z.id}`].value; }
-    try { await api('/api/admin/settings/shipping', 'PUT', { mode: f.mode.value, flat: Number(f.flat.value), default_item_kg: Number(f.default_item_kg.value), settle_tolerance: Number(f.settle_tolerance.value), rates, days, countries }); $('#shok').textContent = 'Saved'; $('#sherr').textContent = ''; }
+    try { await api('/api/admin/settings/shipping', 'PUT', { mode: f.mode.value, flat: Number(f.flat.value), default_item_kg: Number(f.default_item_kg.value), settle_tolerance: Number(f.settle_tolerance.value), live_only: f.live_only.checked, live_warehouse: f.live_warehouse.checked, rates, days, countries }); $('#shok').textContent = 'Saved'; $('#sherr').textContent = ''; }
     catch (err) { $('#sherr').textContent = err.message; }
   };
 };

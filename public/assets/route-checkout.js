@@ -99,7 +99,11 @@ async function checkout() {
       if (!(approvedPrice && !q.fee) && q.taxes_included) $('#ktax').insertAdjacentHTML('afterbegin', `<span class="ddp" data-ddp>${esc(KinanLang.t('DDP · Duties included'))}</span> `);
       $('#kshipnote').textContent = q.weight_kg && q.carrier !== 'SFC' ? KinanLang.t('If your parcel weighs less, we refund the difference to your wallet.') : '';
       paintTotal();
-    } catch {}
+    } catch (err) {
+      if (request !== quoteRequest || !deliverySummary.isConnected || !['LIVE_PRICE_UNAVAILABLE', 'NO_DELIVERY_METHOD'].includes(err.code)) return;
+      // No live price: never leave an older shipping price or total on screen
+      $('#kship').textContent = '—'; $('#kshipnote').textContent = KinanLang.t(err.message); deliverySummary.replaceChildren();
+    }
   };
   if ($('#abook')) $('#abook').onchange = (e) => {
     if (e.target.value) { Book.select(e.target.value); checkout(); return; }
