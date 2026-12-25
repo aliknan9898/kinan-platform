@@ -5,17 +5,24 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>KINAN API documentation</title>
+<link rel="icon" href="/assets/favicon-48.png" type="image/png" sizes="48x48">
+<link rel="stylesheet" href="/assets/fonts.css">
 <link rel="stylesheet" href="/api/docs/ui/swagger-ui.css">
 <style>
   body { margin: 0; background: #fff; }
-  .top { display: flex; align-items: center; gap: 12px; padding: 12px 20px; background: #0d1512; color: #fff; font: 600 16px system-ui, sans-serif; }
-  .top a { color: #fff; margin-inline-start: auto; font-weight: 500; }
+  .top { display: flex; align-items: center; gap: 12px; padding: 12px 20px; background: linear-gradient(180deg, #036747, #02422e); color: #fff; font: 600 17px "Instrument Sans", system-ui, sans-serif; }
+  .top img { border-radius: 8px; background: #fff; }
+  .top nav { margin-inline-start: auto; display: flex; flex-wrap: wrap; }
+  .top a { display: inline-flex; align-items: center; min-height: 44px; padding: 0 12px; border-radius: 12px; color: #fff; font-size: 15px; font-weight: 500; }
+  .top a:hover { background: rgba(255, 255, 255, .15); } .top a:focus-visible { outline: 3px solid #ffbd00; }
+  .swagger-ui .opblock { border-radius: 14px; box-shadow: 0 3px 0 #dce3df, 0 12px 20px -12px rgba(23, 41, 35, .3); }
+  .swagger-ui .btn { min-height: 44px; border-radius: 10px; }
   .swagger-ui .scheme-container { box-shadow: none; padding: 12px 0; }
   .swagger-ui .topbar { display: none; }
 </style>
 </head>
 <body>
-<header class="top">KINAN API<a href="/api/v1/openapi.json">OpenAPI file</a></header>
+<header class="top"><img src="/assets/logo-main.png" width="32" height="32" alt="">KINAN API<nav><a href="/docs/partner-api">Partner guide</a><a href="/api/v1/openapi.json">OpenAPI file</a></nav></header>
 <main id="docs">Loading…</main>
 <script src="/api/docs/ui/swagger-ui-bundle.js"></script>
 <script src="/assets/api-docs.js"></script>

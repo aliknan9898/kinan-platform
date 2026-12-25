@@ -6,84 +6,50 @@
   <title>KINAN Partners — sell KINAN products in your shop</title>
   <meta name="description" content="Any online shop, app or website can sell KINAN products: apply in two minutes, get API keys by email, pick products by link, import them into Shopify, WooCommerce or any platform.">
   <link rel="icon" href="/assets/icon-192.png">
-  <link rel="stylesheet" href="/assets/app-settings.css">
   <script src="/assets/app-settings.js"></script>
-  <style>
-    :root { --g: #036747; --g2: #0e7c66; --soft: #e8f3ec; --ink: #172923; --mut: #55655e; --line: #e3e9e4; --bg: #f5f7f4; --bad: #b42318; }
-    * { box-sizing: border-box; }
-    body { margin: 0; font: 16px/1.6 system-ui, -apple-system, "Segoe UI", Tahoma, sans-serif; color: var(--ink); background: var(--bg); }
-    a { color: var(--g2); }
-    header { background: #fff; border-bottom: 1px solid var(--line); position: sticky; top: 0; z-index: 5; }
-    .bar { max-width: 1040px; margin: 0 auto; display: flex; align-items: center; gap: 12px; padding: 10px 16px; }
-    .bar b { font-size: 18px; } .bar nav { margin-inline-start: auto; display: flex; gap: 6px; flex-wrap: wrap; }
-    .bar nav a, .bar button { font: inherit; font-size: 14px; padding: 7px 12px; border-radius: 999px; border: 1px solid var(--line); background: #fff; color: var(--ink); text-decoration: none; cursor: pointer; }
-    .bar nav a.on { background: var(--g); color: #fff; border-color: var(--g); }
-    main { max-width: 1040px; margin: 0 auto; padding: 20px 16px 60px; }
-    h1 { font-size: clamp(26px, 5vw, 38px); line-height: 1.25; margin: 10px 0; } h2 { font-size: 22px; margin: 28px 0 10px; } h3 { margin: 0 0 6px; font-size: 17px; }
-    .lead { color: var(--mut); font-size: 18px; max-width: 720px; }
-    .btn { display: inline-block; font: inherit; font-weight: 700; padding: 11px 18px; border-radius: 12px; border: 0; background: var(--g); color: #fff; text-decoration: none; cursor: pointer; }
-    .btn.ghost { background: #fff; color: var(--g); border: 1.5px solid var(--g); } .btn.sm { padding: 7px 12px; font-size: 14px; } .btn:disabled { opacity: .5; cursor: default; }
-    .grid { display: grid; gap: 12px; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); }
-    .card { background: #fff; border: 1px solid var(--line); border-radius: 16px; padding: 16px; }
-    .step b.n { display: inline-grid; place-items: center; width: 30px; height: 30px; border-radius: 50%; background: var(--soft); color: var(--g); margin-bottom: 6px; }
-    .muted { color: var(--mut); } .small { font-size: 14px; }
-    form .f { display: grid; gap: 4px; margin-bottom: 12px; } label { font-weight: 600; font-size: 14px; }
-    input, select, textarea { font: inherit; padding: 10px 12px; border: 1px solid #cdd7d0; border-radius: 10px; background: #fff; width: 100%; }
-    .two { display: grid; gap: 12px; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); }
-    .chips { display: flex; flex-wrap: wrap; gap: 6px; } .chips label { font-weight: 400; border: 1px solid var(--line); border-radius: 999px; padding: 4px 10px; background: #fff; display: flex; gap: 6px; align-items: center; }
-    .chips input { width: auto; }
-    .msg { padding: 12px 14px; border-radius: 12px; margin: 12px 0; } .msg.ok { background: var(--soft); } .msg.bad { background: #fdecea; color: var(--bad); }
-    .key { font-family: ui-monospace, Menlo, monospace; direction: ltr; text-align: left; word-break: break-all; background: #fff; border: 2px dashed var(--g2); border-radius: 12px; padding: 12px; user-select: all; }
-    table { width: 100%; border-collapse: collapse; background: #fff; } td, th { padding: 8px; border-bottom: 1px solid var(--line); text-align: start; vertical-align: middle; font-size: 14px; }
-    td img { width: 52px; height: 52px; object-fit: cover; border-radius: 8px; }
-    code, pre { direction: ltr; unicode-bidi: embed; } pre { background: #172923; color: #e8f3ec; padding: 12px; border-radius: 12px; overflow-x: auto; text-align: left; font-size: 13px; }
-    .pill { font-size: 12px; padding: 2px 8px; border-radius: 999px; background: var(--soft); color: var(--g); white-space: nowrap; }
-    .actions { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
-    @media (max-width: 640px) {
-      .bar { flex-wrap: wrap; }
-      .bar nav { margin-inline-start: 0; width: 100%; }
-      .two { grid-template-columns: minmax(0, 1fr); gap: 8px; }
-    }
-    details { background: #fff; border: 1px solid var(--line); border-radius: 12px; padding: 10px 14px; margin-bottom: 8px; } summary { font-weight: 700; cursor: pointer; }
-    .hide { display: none !important; }
-  </style>
+  <link rel="stylesheet" href="/assets/fonts.css">
+  <link rel="stylesheet" href="/assets/kinan.css">
+  <link rel="stylesheet" href="/assets/app-settings.css">
+  <link rel="stylesheet" href="/assets/site-pages.css">
+  <link rel="stylesheet" href="/assets/kinan-3d.css">
+  <script src="/assets/theme.js"></script>
 </head>
-<body>
-<header><div class="bar">
-  <img src="/assets/icon-192.png" width="32" height="32" alt=""><b>KINAN <span data-t="Partners">الشركاء</span></b>
-  <nav>
-    <a href="#/" data-nav="home" data-t="How it works">كيف يعمل</a>
-    <a href="#/apply" data-nav="apply" data-t="Apply">قدّم الآن</a>
-    <a href="#/portal" data-nav="portal" data-t="My products">منتجاتي</a>
-    <a href="/docs/partner-api" data-t="Developers">للمطوّرين</a>
-    <span id="settings"></span>
+<body class="k3 k3-site">
+<header class="topbar site-tabs"><div class="wrap">
+  <a class="brand" href="/partners"><img class="brand-mark" src="/assets/logo-main.png" width="32" height="32" alt=""><span><bdi>KINAN</bdi> <span data-t="Partners">الشركاء</span></span></a>
+  <nav class="site-nav">
+    <a class="sitelink" href="#/" data-nav="home" data-t="How it works">كيف يعمل</a>
+    <a class="sitelink" href="#/apply" data-nav="apply" data-t="Apply">قدّم الآن</a>
+    <a class="sitelink" href="#/portal" data-nav="portal" data-t="My products">منتجاتي</a>
+    <a class="sitelink" href="/docs/partner-api" data-t="Developers">للمطوّرين</a>
   </nav>
+  <span class="site-set" id="settings"></span>
 </div></header>
-<main>
+<main class="site-main">
   <!-- How it works -->
   <section id="v-home">
-    <h1 data-t="Sell KINAN products in your shop — without stock">بِع منتجات KINAN في متجرك — بدون مخزون</h1>
-    <p class="lead" data-t="Import KINAN products into your own store, choose your prices and start with a test catalogue.">استورد منتجات KINAN إلى متجرك وحدّد أسعارك وابدأ بكتالوج تجريبي.</p>
-    <div class="actions">
-      <a class="btn" href="#/apply" data-t="Apply for access">قدّم طلب شراكة</a>
+    <section class="k3-band kn-band"><div class="kn-band__txt"><h1 data-t="Sell KINAN products in your shop — without stock">بِع منتجات KINAN في متجرك — بدون مخزون</h1>
+    <p data-t="Import KINAN products into your own store, choose your prices and start with a test catalogue.">استورد منتجات KINAN إلى متجرك وحدّد أسعارك وابدأ بكتالوج تجريبي.</p>
+    <div class="site-acts">
+      <a class="btn k3-gold" href="#/apply" data-t="Apply for access">قدّم طلب شراكة</a>
       <a class="btn ghost" href="#/portal" data-t="I have a key">لدي مفتاح</a>
       <a id="pdf-guide" class="btn ghost" href="/assets/kinan-partner-guide-ar.pdf" download data-t="Download illustrated PDF">تحميل الدليل المصوّر (PDF)</a>
-    </div>
+    </div></div><img class="kn-art" src="/assets/obj-partners.webp" width="288" height="228" alt="" decoding="async"></section>
     <h2 data-t="How it works">كيف يعمل</h2>
-    <div class="grid">
-      <div class="card step"><b class="n">1</b><h3 data-t="Apply">قدّم</h3><p class="muted small" data-t="Fill in your shop name, website and platform. No fees to apply.">اكتب اسم متجرك وموقعك والمنصة التي تستخدمها. التقديم مجاني.</p></div>
-      <div class="card step"><b class="n">2</b><h3 data-t="Get your keys by email">استلم مفاتيحك بالبريد</h3><p class="muted small" data-t="After KINAN approves you, an email brings a one-time link to your API keys.">بعد موافقة KINAN يصلك بريد فيه رابط لمرة واحدة لعرض مفاتيح API.</p></div>
-      <div class="card step"><b class="n">3</b><h3 data-t="Pick products">اختر المنتجات</h3><p class="muted small" data-t="Paste a KINAN product link, or choose from the catalogue through the API.">الصق رابط منتج من KINAN، أو اختر من الكتالوج عبر الـ API.</p></div>
-      <div class="card step"><b class="n">4</b><h3 data-t="Import and sell">استورد وبِع</h3><p class="muted small" data-t="Download a CSV for Shopify, WooCommerce or a platform that supports CSV imports.">نزّل ملف CSV لـ Shopify أو WooCommerce أو أي منصة تدعم استيراد CSV.</p></div>
+    <div class="site-grid site-steps">
+      <div class="site-card"><b class="site-num">1</b><h3 data-t="Apply">قدّم</h3><p class="muted small" data-t="Fill in your shop name, website and platform. No fees to apply.">اكتب اسم متجرك وموقعك والمنصة التي تستخدمها. التقديم مجاني.</p></div>
+      <div class="site-card"><b class="site-num">2</b><h3 data-t="Get your keys by email">استلم مفاتيحك بالبريد</h3><p class="muted small" data-t="After KINAN approves you, an email brings a one-time link to your API keys.">بعد موافقة KINAN يصلك بريد فيه رابط لمرة واحدة لعرض مفاتيح API.</p></div>
+      <div class="site-card"><b class="site-num">3</b><h3 data-t="Pick products">اختر المنتجات</h3><p class="muted small" data-t="Paste a KINAN product link, or choose from the catalogue through the API.">الصق رابط منتج من KINAN، أو اختر من الكتالوج عبر الـ API.</p></div>
+      <div class="site-card"><b class="site-num">4</b><h3 data-t="Import and sell">استورد وبِع</h3><p class="muted small" data-t="Download a CSV for Shopify, WooCommerce or a platform that supports CSV imports.">نزّل ملف CSV لـ Shopify أو WooCommerce أو أي منصة تدعم استيراد CSV.</p></div>
     </div>
     <h2 data-t="Works with your platform">يعمل مع منصتك</h2>
-    <div class="grid">
-      <div class="card"><h3>Shopify · WooCommerce</h3><p class="muted small" data-t="Start with a CSV import. Ask KINAN about enabling a direct connection and order sync for your store.">ابدأ باستيراد CSV. اسأل KINAN عن تفعيل الربط المباشر ومزامنة الطلبات لمتجرك.</p></div>
-      <div class="card"><h3>Wix · Salla · Zid · Magento · PrestaShop · BigCommerce · OpenCart</h3><p class="muted small" data-t="Import the CSV file from “My products” with your own price.">استورد ملف CSV من صفحة «منتجاتي» بسعرك أنت.</p></div>
-      <div class="card"><h3 data-t="Apps and custom websites">التطبيقات والمواقع الخاصة</h3><p class="muted small" data-t="A simple REST API with JSON: catalogue, stock changes, quotes and orders.">واجهة REST بسيطة بصيغة JSON: الكتالوج، تغييرات المخزون، عروض الأسعار والطلبات.</p></div>
+    <div class="site-grid">
+      <div class="site-card"><h3>Shopify · WooCommerce</h3><p class="muted small" data-t="Start with a CSV import. Ask KINAN about enabling a direct connection and order sync for your store.">ابدأ باستيراد CSV. اسأل KINAN عن تفعيل الربط المباشر ومزامنة الطلبات لمتجرك.</p></div>
+      <div class="site-card"><h3>Wix · Salla · Zid · Magento · PrestaShop · BigCommerce · OpenCart</h3><p class="muted small" data-t="Import the CSV file from “My products” with your own price.">استورد ملف CSV من صفحة «منتجاتي» بسعرك أنت.</p></div>
+      <div class="site-card"><h3 data-t="Apps and custom websites">التطبيقات والمواقع الخاصة</h3><p class="muted small" data-t="A simple REST API with JSON: catalogue, stock changes, quotes and orders.">واجهة REST بسيطة بصيغة JSON: الكتالوج، تغييرات المخزون، عروض الأسعار والطلبات.</p></div>
     </div>
     <h2 data-t="Prices">الأسعار</h2>
-    <div class="card"><p class="small" style="margin:0" data-t="Every product shows KINAN’s wholesale price per unit (in EUR, before tax and delivery). You choose your selling price — the export file suggests one with your markup. The final price of an order is confirmed by a quote.">كل منتج يظهر بسعر الجملة من KINAN للقطعة (باليورو، قبل الضريبة والتوصيل). أنت تحدد سعر البيع، وملف التصدير يقترح سعرًا بنسبة الربح التي تختارها. السعر النهائي للطلب يؤكده عرض السعر (quote).</p></div>
+    <div class="site-card"><p class="small" data-t="Every product shows KINAN’s wholesale price per unit (in EUR, before tax and delivery). You choose your selling price — the export file suggests one with your markup. The final price of an order is confirmed by a quote.">كل منتج يظهر بسعر الجملة من KINAN للقطعة (باليورو، قبل الضريبة والتوصيل). أنت تحدد سعر البيع، وملف التصدير يقترح سعرًا بنسبة الربح التي تختارها. السعر النهائي للطلب يؤكده عرض السعر (quote).</p></div>
     <h2 data-t="Questions">أسئلة</h2>
     <details><summary data-t="Who can apply?">من يستطيع التقديم؟</summary><p class="small" data-t="Any business with an online shop, a website or an app that sells to customers in our markets.">أي نشاط لديه متجر إلكتروني أو موقع أو تطبيق يبيع لعملاء في أسواقنا.</p></details>
     <details><summary data-t="What is the test (sandbox) key?">ما هو مفتاح الاختبار (sandbox)؟</summary><p class="small" data-t="A key that starts with knp_test_ shows sample products so you can try the catalogue and export. Real products come with a live key (knp_live_).">المفتاح الذي يبدأ بـ knp_test_ يعرض منتجات تجريبية لتجربة الكتالوج والتصدير. المنتجات الحقيقية تأتي مع المفتاح الحي knp_live_.</p></details>
@@ -93,22 +59,24 @@
 
   <!-- Apply -->
   <section id="v-apply" class="hide">
+    <header class="kn-head"><div class="kn-head__txt">
     <h1 data-t="Apply to become a KINAN partner">قدّم لتصبح شريك KINAN</h1>
-    <p class="muted" data-t="We review applications within 2 working days and reply by email.">نراجع الطلبات خلال يومي عمل ونرد بالبريد.</p>
-    <form id="apply" class="card" novalidate>
-      <div class="two">
-        <div class="f"><label for="business_name" data-t="Shop or business name">اسم المتجر أو النشاط</label><input id="business_name" name="business_name" required maxlength="120" autocomplete="organization"></div>
-        <div class="f"><label for="website" data-t="Shop, website or app link">رابط المتجر أو الموقع أو التطبيق</label><input id="website" name="website" type="url" required placeholder="https://" dir="ltr"></div>
-        <div class="f"><label for="platform" data-t="Platform">المنصة</label><select id="platform" name="platform" required></select></div>
-        <div class="f"><label for="country" data-t="Your country">بلدك</label><select id="country" name="country" required></select></div>
-        <div class="f"><label for="contact_name" data-t="Your name">اسمك</label><input id="contact_name" name="contact_name" required maxlength="80" autocomplete="name"></div>
-        <div class="f"><label for="email" data-t="Email (your keys arrive here)">البريد الإلكتروني (تصل مفاتيحك إليه)</label><input id="email" name="email" type="email" required dir="ltr" autocomplete="email"></div>
-        <div class="f"><label for="phone" data-t="Phone (optional)">الهاتف (اختياري)</label><input id="phone" name="phone" maxlength="30" dir="ltr" autocomplete="tel"></div>
+    <p data-t="We review applications within 2 working days and reply by email.">نراجع الطلبات خلال يومي عمل ونرد بالبريد.</p>
+    </div></header>
+    <form id="apply" class="site-card site-form" novalidate>
+      <div class="site-two">
+        <div class="site-field"><label for="business_name" data-t="Shop or business name">اسم المتجر أو النشاط</label><input id="business_name" name="business_name" required maxlength="120" autocomplete="organization"></div>
+        <div class="site-field"><label for="website" data-t="Shop, website or app link">رابط المتجر أو الموقع أو التطبيق</label><input id="website" name="website" type="url" required placeholder="https://" dir="ltr"></div>
+        <div class="site-field"><label for="platform" data-t="Platform">المنصة</label><select id="platform" name="platform" required></select></div>
+        <div class="site-field"><label for="country" data-t="Your country">بلدك</label><select id="country" name="country" required></select></div>
+        <div class="site-field"><label for="contact_name" data-t="Your name">اسمك</label><input id="contact_name" name="contact_name" required maxlength="80" autocomplete="name"></div>
+        <div class="site-field"><label for="email" data-t="Email (your keys arrive here)">البريد الإلكتروني (تصل مفاتيحك إليه)</label><input id="email" name="email" type="email" required dir="ltr" autocomplete="email"></div>
+        <div class="site-field"><label for="phone" data-t="Phone (optional)">الهاتف (اختياري)</label><input id="phone" name="phone" maxlength="30" dir="ltr" autocomplete="tel"></div>
       </div>
-      <div class="f"><label data-t="Where do you sell?">أين تبيع؟</label><div class="chips" id="markets"></div></div>
-      <div class="f"><label for="message" data-t="Anything we should know? (optional)">ملاحظات (اختياري)</label><textarea id="message" name="message" rows="3" maxlength="1000"></textarea></div>
+      <div class="site-field"><span class="site-label" id="markets-h" data-t="Where do you sell?">أين تبيع؟</span><div class="site-chips" id="markets" role="group" aria-labelledby="markets-h"></div></div>
+      <div class="site-field"><label for="message" data-t="Anything we should know? (optional)">ملاحظات (اختياري)</label><textarea id="message" name="message" rows="3" maxlength="1000"></textarea></div>
       <input name="website_confirm" tabindex="-1" autocomplete="off" style="position:absolute;width:1px;height:1px;padding:0;border:0;clip-path:inset(50%)" aria-hidden="true">
-      <label style="font-weight:400;display:flex;gap:8px;align-items:flex-start"><input type="checkbox" id="accept" style="width:auto;margin-top:5px"> <span data-t="I accept the KINAN partner terms and will keep the API keys secret.">أوافق على شروط شركاء KINAN وسأحفظ مفاتيح API بسرية.</span></label>
+      <label class="site-tick"><input type="checkbox" id="accept"> <span data-t="I accept the KINAN partner terms and will keep the API keys secret.">أوافق على شروط شركاء KINAN وسأحفظ مفاتيح API بسرية.</span></label>
       <div id="apply-msg" role="status"></div>
       <button class="btn" data-t="Send application">أرسل الطلب</button>
     </form>
@@ -116,35 +84,39 @@
 
   <!-- One-time keys -->
   <section id="v-keys" class="hide">
+    <header class="kn-head"><div class="kn-head__txt">
     <h1 data-t="Your API keys">مفاتيح API الخاصة بك</h1>
-    <p class="muted" data-t="This link works once. Copy your keys now and keep them safe.">هذا الرابط يعمل مرة واحدة. انسخ مفاتيحك الآن واحفظها بأمان.</p>
+    <p data-t="This link works once. Copy your keys now and keep them safe.">هذا الرابط يعمل مرة واحدة. انسخ مفاتيحك الآن واحفظها بأمان.</p>
+    </div></header>
     <button class="btn" id="reveal" data-t="Show my keys">اعرض مفاتيحي</button>
     <div id="keys-out" role="status"></div>
   </section>
 
   <!-- Portal -->
   <section id="v-portal" class="hide">
+    <header class="kn-head"><div class="kn-head__txt">
     <h1 data-t="My products">منتجاتي</h1>
-    <form id="signin" class="card">
-      <div class="f"><label for="pkey" data-t="Your API key">مفتاح API</label><input id="pkey" type="password" spellcheck="false" autocomplete="off" dir="ltr" placeholder="knp_test_… / knp_live_…" required></div>
+    </div></header>
+    <form id="signin" class="site-card site-form">
+      <div class="site-field"><label for="pkey" data-t="Your API key">مفتاح API</label><input id="pkey" type="password" spellcheck="false" autocomplete="off" dir="ltr" placeholder="knp_test_… / knp_live_…" required></div>
       <p class="muted small" data-t="The key stays in this browser tab only and is forgotten when you close it.">يبقى المفتاح في هذه الصفحة فقط ويُنسى عند إغلاقها.</p>
-      <button class="btn" data-t="Open">افتح</button>
-      <a href="#/apply" data-t="Apply for access">قدّم طلب شراكة</a>
+      <div class="site-acts"><button class="btn" data-t="Open">افتح</button>
+      <a class="btn ghost" href="#/apply" data-t="Apply for access">قدّم طلب شراكة</a></div>
       <div id="signin-msg" role="status"></div>
     </form>
-    <div id="portal" class="hide">
-      <div class="card" style="margin-bottom:12px"><div id="me"></div></div>
-      <form id="add" class="card" style="margin-bottom:12px">
-        <div class="f"><label for="plink" data-t="Add a product: paste a KINAN product link or id">أضف منتجًا: الصق رابط منتج من KINAN أو رقمه</label><input id="plink" dir="ltr" placeholder="https://kinan.shop/p/lst_…  ·  kp_…" required></div>
-        <button class="btn" data-t="Add">أضف</button> <span id="add-msg" class="small" role="status"></span>
+    <div id="portal" class="site-form hide">
+      <div class="site-card"><div id="me"></div></div>
+      <form id="add" class="site-card site-form">
+        <div class="site-field"><label for="plink" data-t="Add a product: paste a KINAN product link or id">أضف منتجًا: الصق رابط منتج من KINAN أو رقمه</label><input id="plink" dir="ltr" placeholder="https://kinan.shop/p/lst_…  ·  kp_…" required></div>
+        <div class="site-acts"><button class="btn" data-t="Add">أضف</button> <span id="add-msg" class="msg small" role="status"></span></div>
       </form>
-      <div class="card" style="margin-bottom:12px">
+      <div class="site-card">
         <h3 data-t="Import into your shop">استورد إلى متجرك</h3>
-        <div class="two">
-          <div class="f"><label for="market" data-t="Market">السوق</label><select id="market"></select></div>
-          <div class="f"><label for="markup" data-t="Your markup on the wholesale price (%)">نسبة ربحك فوق سعر الجملة (%)</label><input id="markup" type="number" min="0" max="300" value="40"></div>
+        <div class="site-two" style="margin-block:12px">
+          <div class="site-field"><label for="market" data-t="Market">السوق</label><select id="market"></select></div>
+          <div class="site-field"><label for="markup" data-t="Your markup on the wholesale price (%)">نسبة ربحك فوق سعر الجملة (%)</label><input id="markup" type="number" min="0" max="300" value="40"></div>
         </div>
-        <p style="display:flex;gap:8px;flex-wrap:wrap;margin:0"><button type="button" class="btn sm" data-export="shopify" data-t="Shopify file">ملف Shopify</button><button type="button" class="btn sm" data-export="woocommerce" data-t="WooCommerce file">ملف WooCommerce</button><button type="button" class="btn sm ghost" data-export="generic" data-t="Any platform (CSV)">أي منصة (CSV)</button></p>
+        <div class="site-acts"><button type="button" class="btn sm" data-export="shopify" data-t="Shopify file">ملف Shopify</button><button type="button" class="btn sm" data-export="woocommerce" data-t="WooCommerce file">ملف WooCommerce</button><button type="button" class="btn sm ghost" data-export="generic" data-t="Any platform (CSV)">أي منصة (CSV)</button></div>
         <p class="muted small" data-t="Shopify: Products → Import. WooCommerce: Products → Import. Other platforms: their product import with this CSV.">Shopify: المنتجات ← استيراد. WooCommerce: المنتجات ← استيراد. المنصات الأخرى: استيراد المنتجات بملف CSV هذا.</p>
       </div>
       <div id="list"></div>
@@ -152,6 +124,7 @@
     </div>
   </section>
 </main>
+<footer class="site-foot"><bdi>© 2026 KINAN COMMERCE LTD</bdi></footer>
 <script>
 (() => {
   'use strict';
@@ -175,7 +148,7 @@
     document.querySelectorAll('[data-t]').forEach((el) => { el.textContent = t(el.dataset.t); });
     $('#pdf-guide').href = `/assets/kinan-partner-guide-${lang}.pdf`;
   }
-  $('#settings').innerHTML = KinanSettings.button();
+  $('#settings').innerHTML = KinanSettings.button('sitelink');
 
   async function call(url, { method = 'GET', body, key } = {}) {
     const r = await fetch(url, { method, headers: { ...(body ? { 'Content-Type': 'application/json' } : {}), ...(key ? { Authorization: `Bearer ${key}` } : {}) }, body: body ? JSON.stringify(body) : undefined });
@@ -212,7 +185,7 @@
     const token = location.hash.split('/')[2] || ''; const out = $('#keys-out'); $('#reveal').disabled = true;
     try {
       const r = await call('/api/partner/keys/reveal', { method: 'POST', body: { token } });
-      out.innerHTML = r.keys.map((k) => `<div class="card" style="margin-top:12px"><h3>${esc(t(k.env === 'live' ? 'Live key' : 'Test key (sandbox)'))}</h3><div class="key">${esc(k.key)}</div><p><button type="button" class="btn sm" data-copy="${esc(k.key)}">${esc(t('Copy'))}</button></p></div>`).join('')
+      out.innerHTML = r.keys.map((k) => `<div class="site-card" style="margin-top:12px"><h3>${esc(t(k.env === 'live' ? 'Live key' : 'Test key (sandbox)'))}</h3><div class="site-key">${esc(k.key)}</div><p><button type="button" class="btn sm" data-copy="${esc(k.key)}">${esc(t('Copy'))}</button></p></div>`).join('')
         + `<p class="msg ok">${esc(t('This link works once. Copy your keys now and keep them safe.'))}</p><p><a class="btn ghost" href="#/portal">${esc(t('My products'))}</a> <a class="btn ghost" href="/docs/partner-api">${esc(t('Developers'))}</a></p>`;
       out.querySelectorAll('[data-copy]').forEach((b) => b.onclick = () => navigator.clipboard?.writeText(b.dataset.copy).then(() => { b.textContent = t('Copied'); }));
       history.replaceState(null, '', '#/keys');
@@ -228,7 +201,7 @@
     try { me = await call('/api/partner/v1/me', { key: k }); key = k; try { sessionStorage.setItem('kinan_partner_key', k); } catch {} $('#pkey').value = ''; openPortal(); }
     catch (er) { $('#signin-msg').innerHTML = `<p class="msg bad">${esc(er.message)}</p>`; }
   };
-  $('#signout').onclick = () => { key = ''; me = null; try { sessionStorage.removeItem('kinan_partner_key'); } catch {} $('#portal').classList.add('hide'); $('#signin').classList.remove('hide'); };
+  $('#signout').onclick = () => { key = ''; me = null; try { sessionStorage.removeItem('kinan_partner_key'); } catch {} $('#list').innerHTML = ''; $('#portal').classList.add('hide'); $('#signin').classList.remove('hide'); };
   async function openPortal() {
     if (!me) {
       try { me = await call('/api/partner/v1/me', { key }); }
@@ -242,7 +215,7 @@
       }
     }
     $('#signin').classList.add('hide'); $('#portal').classList.remove('hide');
-    $('#me').innerHTML = `<div class="two small"><div><b>${esc(t('Store'))}:</b> ${esc(me.store.name)}</div><div><b>${esc(t('Environment'))}:</b> ${esc(t(me.environment === 'live' ? 'live' : 'sandbox (sample products)'))}</div><div><b>${esc(t('Markets'))}:</b> ${esc(me.markets.join(', '))}</div></div>${me.environment === 'sandbox' ? `<p class="muted small" style="margin:6px 0 0">${esc(t('Sandbox keys see sample products: try kp_sbx_lamp.'))}</p>` : ''}`;
+    $('#me').innerHTML = `<div class="site-two small"><div><b>${esc(t('Store'))}:</b> ${esc(me.store.name)}</div><div><b>${esc(t('Environment'))}:</b> ${esc(t(me.environment === 'live' ? 'live' : 'sandbox (sample products)'))}</div><div><b>${esc(t('Markets'))}:</b> ${esc(me.markets.join(', '))}</div></div>${me.environment === 'sandbox' ? `<p class="muted small" style="margin:6px 0 0">${esc(t('Sandbox keys see sample products: try kp_sbx_lamp.'))}</p>` : ''}`;
     const previousMarket = $('#market').value;
     $('#market').innerHTML = me.markets.map((m) => `<option>${esc(m)}</option>`).join('');
     if (me.markets.includes(previousMarket)) $('#market').value = previousMarket;
@@ -250,8 +223,8 @@
   }
   async function loadList() {
     const r = await call(`/api/partner/v1/selections?market=${encodeURIComponent($('#market').value)}&locale=${lang === 'ar' ? 'ar' : 'en'}`, { key }).catch((er) => ({ error: er.message, data: [] }));
-    const rows = r.data.map((s) => { const p = s.product; const v = p?.variants?.[0]; return `<tr><td>${p?.media?.[0] ? `<img src="${esc(p.media[0].url)}" alt="" loading="lazy">` : ''}</td><td><b>${esc(p?.title || s.product_id)}</b><div class="muted small" dir="ltr">${esc(s.product_id)}</div></td><td>${v ? `${esc(t('Wholesale'))}: <b dir="ltr">€${(v.wholesale_unit_price_ex_tax.amount_minor / 100).toFixed(2)}</b>` : `<span class="pill">${esc(t('Not available'))}</span>`}</td><td><button type="button" class="btn sm ghost" data-rm="${esc(s.product_id)}">${esc(t('Remove'))}</button></td></tr>`; }).join('');
-    $('#list').innerHTML = r.error ? `<p class="msg bad">${esc(r.error)}</p>` : rows ? `<div class="card" style="padding:0;overflow-x:auto"><table><tbody>${rows}</tbody></table></div>` : `<p class="muted">${esc(t('No products yet — paste a KINAN product link above.'))}</p>`;
+    const rows = r.data.map((s) => { const p = s.product; const v = p?.variants?.[0]; return `<li class="site-card">${p?.media?.[0] ? `<img src="${esc(p.media[0].url)}" alt="" loading="lazy">` : '<span></span>'}<div><b>${esc(p?.title || s.product_id)}</b><div class="muted small"><bdi dir="ltr">${esc(s.product_id)}</bdi></div>${v ? `${esc(t('Wholesale'))}: <b dir="ltr">€${(v.wholesale_unit_price_ex_tax.amount_minor / 100).toFixed(2)}</b>` : `<span class="pill">${esc(t('Not available'))}</span>`}</div><button type="button" class="btn sm ghost" data-rm="${esc(s.product_id)}">${esc(t('Remove'))}</button></li>`; }).join('');
+    $('#list').innerHTML = r.error ? `<p class="msg bad">${esc(r.error)}</p>` : rows ? `<ul class="pp-list">${rows}</ul>` : `<section class="kn-empty site-card"><img class="kn-art" src="/assets/obj-addproduct.webp" width="273" height="288" alt=""><p class="kn-empty__desc">${esc(t('No products yet — paste a KINAN product link above.'))}</p></section>`;
     document.querySelectorAll('[data-rm]').forEach((b) => b.onclick = () => call(`/api/partner/v1/selections/${encodeURIComponent(b.dataset.rm)}`, { method: 'DELETE', key }).then(loadList, (er) => alert(er.message)));
   }
   $('#market').onchange = loadList;
@@ -272,7 +245,7 @@
   function route() {
     const h = location.hash || '#/'; const view = h.startsWith('#/keys') ? 'keys' : h.startsWith('#/apply') ? 'apply' : h.startsWith('#/portal') ? 'portal' : 'home';
     for (const v of ['home', 'apply', 'keys', 'portal']) $(`#v-${v}`).classList.toggle('hide', v !== view);
-    document.querySelectorAll('[data-nav]').forEach((a) => a.classList.toggle('on', a.dataset.nav === view));
+    document.querySelectorAll('[data-nav]').forEach((a) => { if (a.dataset.nav === view) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current'); });
     if (view === 'portal' && key) openPortal();
     window.scrollTo(0, 0);
   }

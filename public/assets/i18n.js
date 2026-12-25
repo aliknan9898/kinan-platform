@@ -489,6 +489,7 @@
     'Being prepared': 'قيد التجهيز', 'Ordered — waiting for supplier': 'تم الطلب — بانتظار المورد',
     'Left origin country': 'غادر بلد الشحن', 'In your country': 'وصل إلى بلدك', 'In customer’s country': 'وصل إلى بلد الزبون', 'To warehouse': 'إلى المستودع',
     'Catalogue': 'الكتالوج', 'Products per department': 'عدد المنتجات لكل قسم', 'Departments': 'الأقسام', 'All departments': 'كل الأقسام', 'Download PDF': 'تحميل PDF',
+    'KINAN catalogue': 'كتالوج KINAN', 'Live products by department, with a QR code to buy each one.': 'منتجات متاحة حسب القسم، مع رمز QR لشراء كل منتج.',
     'Loading the catalogue…': 'جارٍ تحميل الكتالوج…', 'Could not load the catalogue': 'تعذّر تحميل الكتالوج', 'No products are live right now.': 'لا توجد منتجات منشورة الآن.', 'Delivered price': 'السعر مع التوصيل',
     'Everyday goods. Global finds.': 'منتجات يومية. من حول العالم.', 'Products from trusted suppliers, checked and delivered to your door across the UK, Europe and the Middle East.': 'منتجات من موردين موثوقين، نفحصها ونوصلها إلى بابك في بريطانيا وأوروبا والشرق الأوسط.',
     'Scan a product code or visit kinan.shop': 'امسح رمز المنتج أو زر kinan.shop', 'Pay securely by card': 'ادفع بأمان بالبطاقة', 'We buy and check every item': 'نشتري كل منتج ونفحصه', 'Track your parcel to your door': 'تابع طردك حتى بابك',

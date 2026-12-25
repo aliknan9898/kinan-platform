@@ -25,10 +25,11 @@
   /* Each app keeps its own colour */
   html[data-app-page="seller"] { --jade: #48278C; --jade-soft: #f1ecfa; } html[data-app-page="ship"] { --jade: #10264d; --jade-soft: #e7ecf5; } html[data-app-page="admin"] { --jade: #172923; --jade-soft: #e4e9e6; } html[data-app-page="reels"] { --jade: #0369A1; --jade-soft: #e0f2fe; }
   html[data-app-page="seller"][data-theme="dark"] { --jade: #b9a6f5; --jade-ink: #1d1638; --jade-soft: #33265f; } html[data-app-page="ship"][data-theme="dark"] { --jade: #9dbcf2; --jade-ink: #0b1730; --jade-soft: #1f2f55; } html[data-app-page="reels"][data-theme="dark"] { --jade: #38BDF8; --jade-ink: #07131F; --jade-soft: #0c2a40; }
+  html[data-app-page="warehouse"] { --jade: #1d4ed8; --jade-soft: #e6ecfd; } html[data-app-page="warehouse"][data-theme="dark"] { --jade: #9db8ff; --jade-ink: #0b1730; --jade-soft: #1b2748; }
+  @media (min-width: 641px) { .k3-warehouse .wrap .kn-band { display: flex; padding: 22px 32px; } } @media (max-width: 640px) { .k3-warehouse .wrap .kn-band { padding: 16px 18px; } }
+  .top .btn { min-width: 44px; min-height: 44px; }
   .top { display: flex; align-items: center; justify-content: space-between; padding: 14px 0; }
-  .hero { padding: 28px 0 8px; display: grid; gap: 10px; max-width: 640px; }
-  .hero h1 { font-size: clamp(30px, 7vw, 48px); font-weight: 750; letter-spacing: -.03em; }
-  .hero p { color: var(--ink-2); font-size: 17px; }
+  @media (max-width: 640px) { .wrap .kn-band { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px 12px; } .wrap .kn-band__txt { display: contents; } .wrap .kn-art { grid-area: 1 / 2; } .kn-band__txt > p { grid-column: 1 / -1; } }
   .apps { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 14px; margin: 22px 0; }
   .app { display: grid; gap: 14px; align-content: start; }
   .app .head { display: flex; gap: 14px; align-items: center; }
@@ -38,8 +39,8 @@
   .app .link { font-size: 13px; color: var(--muted); word-break: break-all; }
   .open-web { min-height: 52px; font-size: 16px; }
   .or { margin: 0; text-align: center; color: var(--muted); font-size: 14px; }
-  .copy { font: inherit; color: var(--jade); background: none; border: 0; padding: 0; cursor: pointer; font-weight: 600; }
-  .seg { margin: 6px 0 14px; max-width: 340px; }
+  .copy { font: inherit; min-height: 44px; color: var(--jade); background: none; border: 0; padding: 0 6px; cursor: pointer; font-weight: 600; }
+  .seg { margin: 6px 0 14px; max-width: 340px; } .seg button { min-height: 44px; }
   .steps { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px; counter-reset: s; padding: 0; margin: 0; }
   .steps li { list-style: none; display: grid; grid-template-columns: 30px 1fr; gap: 12px; align-items: center; }
   .steps li::before { counter-increment: s; content: counter(s); width: 30px; height: 30px; border-radius: 50%; display: grid; place-items: center; background: var(--jade); color: var(--jade-ink); font-weight: 700; }
@@ -51,7 +52,7 @@
   .why b { display: block; }
   [hidden] { display: none !important; }
   .stores { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
-  .store { display: flex; align-items: center; gap: 10px; padding: 10px 14px; border-radius: 14px; background: #0b0f1e; color: #fff; text-decoration: none; min-height: 56px; border: 1px solid #0b0f1e; transition: transform .12s; }
+  .store { box-shadow: 0 4px 0 rgba(0, 0, 0, .45), 0 10px 14px -8px rgba(0, 0, 0, .5); display: flex; align-items: center; gap: 10px; padding: 10px 14px; border-radius: 14px; background: #0b0f1e; color: #fff; text-decoration: none; min-height: 56px; border: 1px solid #0b0f1e; transition: transform .12s; }
   html.dark .store, html[data-theme=dark] .store { background: #fff; color: #0b0f1e; border-color: #fff; }
   .store:active { transform: scale(.98); }
   .store svg { width: 26px; height: 26px; flex: none; }
@@ -60,15 +61,16 @@
   .store.mine { outline: 3px solid var(--jade); outline-offset: 2px; }
   @media (max-width: 360px) { .stores { grid-template-columns: 1fr; } }
 </style>
+<link rel="stylesheet" href="/assets/kinan-3d.css">
 </head>
-<body>
+<body class="k3 k3-{{key}}">
 <div class="wrap">
   <div class="top"><span id="brand"></span><span class="row" style="gap:6px"><button class="btn sm ghost" data-theme-toggle></button></span></div>
 
-  <section class="hero">
+  <section class="k3-band kn-band"><div class="kn-band__txt">
     <h1>Download {{app}}</h1>
     <p data-hero-text>No download needed: open it in your browser and start. If you like, install it free on Android or iPhone — it updates itself.</p>
-  </section>
+  </div><img class="kn-art" src="/assets/obj-download.webp" width="181" height="288" alt="" decoding="async"></section>
 
   <section class="apps">
 <!--app:shop-->

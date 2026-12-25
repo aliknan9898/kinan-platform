@@ -7,28 +7,35 @@
 <title>KINAN catalogue</title>
 <meta name="description" content="The KINAN.shop product catalogue: live products by department with prices and a QR code to buy each one.">
 <meta name="theme-color" content="#036747">
+<script src="/assets/theme.js"></script>
 <script src="/assets/i18n.js"></script>
 <link rel="icon" href="/assets/favicon-48.png" type="image/png" sizes="48x48">
 <link rel="stylesheet" href="/assets/fonts.css">
 <style>
-  :root { --brand: #036747; --soft: #e8f3ec; --gold: #ffbd00; --ink: #172923; --muted: #55655e; --line: #e3e9e4; --paper: #f5f7f4; }
+  :root { --brand: #036747; --soft: #e8f3ec; --gold: #ffbd00; --ink: #172923; --muted: #55655e; --line: #e3e9e4; --paper: #f5f7f4; --card: #fff; --text: #036747; --bar: #1e302a; }
+  /* Dark is for the screen; paper stays white */
+  @media screen { :root[data-theme="dark"] { color-scheme: dark; --brand: #0b7d57; --soft: #142e24; --ink: #f1f5f3; --muted: #9cb0a8; --line: #253630; --paper: #0b1210; --card: #121c19; --text: #4ed6a3; } }
   * { box-sizing: border-box; }
   body { margin: 0; background: var(--paper); color: var(--ink); font: 15px/1.5 "Instrument Sans", "IBM Plex Sans Arabic", system-ui, sans-serif; -webkit-font-smoothing: antialiased; }
   h1, h2, h3 { font-family: "Bricolage Grotesque", "IBM Plex Sans Arabic", system-ui, sans-serif; margin: 0; letter-spacing: -.01em; }
   :focus-visible { outline: 2px solid var(--brand); outline-offset: 2px; }
 
   /* screen toolbar */
-  .bar { position: sticky; top: 0; z-index: 5; background: #fff; border-bottom: 1px solid var(--line); }
+  .bar { position: sticky; top: 0; z-index: 5; background: var(--card); border-bottom: 1px solid var(--line); }
   .bar .in { max-width: 210mm; margin: 0 auto; padding: 10px 16px; display: flex; gap: 10px; align-items: end; flex-wrap: wrap; }
   .bar label { display: grid; gap: 4px; font-size: 12px; font-weight: 600; color: var(--muted); }
-  .bar select, .bar button { font: inherit; font-size: 14px; border: 1px solid var(--line); border-radius: 8px; padding: 8px 10px; background: #fff; color: var(--ink); min-height: 40px; }
-  .bar .go { background: var(--brand); color: #fff; border-color: var(--brand); font-weight: 600; cursor: pointer; }
+  .bar select, .bar button { font: inherit; font-size: 14px; border: 1px solid var(--line); border-radius: 8px; padding: 8px 12px; background: var(--card); color: var(--ink); min-height: 44px; }
+  .bar select { box-shadow: var(--k3-sunken); min-width: 200px; } .bar a { display: inline-flex; align-items: center; min-height: 44px; color: var(--text); font-weight: 600; }
+  .bar button { cursor: pointer; }
+  .bar .home { gap: 8px; color: var(--ink); font-size: 20px; font-weight: 750; text-decoration: none; margin-inline-end: auto; } .home img { border-radius: 8px; background: #fff; }
+  @media (max-width: 640px) { .head .kn-band { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px 12px; } .head .kn-band__txt { display: contents; } .head .kn-art { grid-area: 1 / 2; height: 84px !important; } .head .kn-band__txt > :not(h1) { grid-column: 1 / -1; } }
+  .head { max-width: 210mm; margin: 0 auto; padding: 4px 8px 0; } .head .kn-band { margin-block-end: 6px; } .head .btn { min-height: 48px; padding: 10px 20px; border: 0; border-radius: 12px; font: inherit; font-weight: 700; cursor: pointer; justify-self: start; margin-block-start: 6px; }
   .bar .sp { flex: 1; }
   .status { max-width: 210mm; margin: 12px auto 0; padding: 0 16px; color: var(--muted); font-size: 14px; }
 
   /* pages */
   .pages { display: grid; gap: 16px; justify-items: center; padding: 16px 0 40px; }
-  .page { width: 210mm; min-height: 297mm; background: #fff; box-shadow: 0 2px 16px rgba(23,41,35,.1); padding: 14mm 12mm 16mm; position: relative; overflow: hidden; display: flex; flex-direction: column; }
+  .page { width: 210mm; background: var(--card); border-radius: 20px; box-shadow: var(--k3-raised); padding: 14mm 12mm 16mm; position: relative; overflow: hidden; display: flex; flex-direction: column; }
   @media (max-width: 230mm) { .page { width: calc(100vw - 16px); min-height: 0; padding: 18px 14px 26px; } }
 
   .cover { justify-content: space-between; background: linear-gradient(180deg, #fff 0 70%, var(--soft) 70% 100%); }
@@ -54,17 +61,17 @@
   .sect span { color: var(--muted); font-size: 13px; }
   .grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
   @media (max-width: 600px) { .grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } .ctitle h1 { font-size: 38px; } .cfoot, .steps { grid-template-columns: minmax(0, 1fr); } }
-  .item { border: 1px solid var(--line); border-radius: 12px; overflow: hidden; display: flex; flex-direction: column; break-inside: avoid; background: #fff; }
+  .item { border: 1px solid var(--line); border-radius: 14px; box-shadow: 0 3px 0 var(--k3-lip); overflow: hidden; display: flex; flex-direction: column; break-inside: avoid; background: var(--card); }
   .item .ph { aspect-ratio: 1; background: var(--paper); }
   .item .ph img { width: 100%; height: 100%; object-fit: cover; display: block; }
   .item .bd { padding: 8px 10px 10px; display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 6px 8px; align-items: end; flex: 1; }
-  .item .t { grid-column: 1 / -1; font-size: 11.5px; line-height: 1.35; font-weight: 600; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; min-height: 2.7em; overflow-wrap: anywhere; }
-  .item .pr { font: 800 15px/1.1 "Bricolage Grotesque", sans-serif; color: var(--brand); }
-  .item .pr small { display: block; font: 500 10.5px/1.3 "Instrument Sans", "IBM Plex Sans Arabic", sans-serif; color: var(--muted); }
-  .item .mq { width: 15mm; height: 15mm; }
+  .item .t { grid-column: 1 / -1; font-size: 13px; line-height: 1.35; font-weight: 600; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; min-height: 2.7em; overflow-wrap: anywhere; }
+  .item .pr { font: 800 15px/1.1 "Bricolage Grotesque", sans-serif; color: var(--text); }
+  .item .pr small { display: block; font: 500 12px/1.3 "Instrument Sans", "IBM Plex Sans Arabic", sans-serif; color: var(--muted); }
+  .item .mq { width: 15mm; height: 15mm; padding: 1mm; border-radius: 6px; background: #fff; }
   .item .mq svg { width: 100%; height: 100%; display: block; }
-  .item .shop { grid-column: 1 / -1; font-size: 11px; color: var(--muted); }
-  .pfoot { position: absolute; inset: auto 12mm 6mm; display: flex; justify-content: space-between; font-size: 11px; color: var(--muted); }
+  .item .shop { grid-column: 1 / -1; font-size: 12px; color: var(--muted); }
+  .pfoot { position: absolute; inset: auto 12mm 6mm; display: flex; justify-content: space-between; font-size: 12px; color: var(--muted); }
   .sweep { position: absolute; inset: auto 0 0 0; height: 4mm; background: linear-gradient(90deg, var(--brand) 0 70%, var(--gold) 70% 100%); }
 
   .back { justify-content: center; align-items: center; text-align: center; gap: 14px; background: var(--brand); color: #fff; }
@@ -77,25 +84,27 @@
   @page { size: A4; margin: 0; }
   @media print {
     body { background: #fff; }
-    .bar, .status { display: none !important; }
+    .bar, .status, .head { display: none !important; }
     .pages { display: block; padding: 0; }
-    .page { box-shadow: none; width: 210mm; height: 297mm; min-height: 297mm; page-break-after: always; break-after: page; }
+    .page, .item { box-shadow: none; } .page { border-radius: 0; width: 210mm; height: 297mm; min-height: 297mm; page-break-after: always; break-after: page; }
     .cover { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
     .back, .sweep, .steps li::before, .edition { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
   }
 </style>
+<link rel="stylesheet" href="/assets/kinan-3d.css">
 </head>
-<body>
+<body class="k3 k3-site">
 <div class="bar"><div class="in">
+  <a class="home" href="/shop"><img src="/assets/logo-main.png" width="32" height="32" alt=""><bdi>KINAN</bdi></a>
   <label>Departments<select id="dep"><option value="">All departments</option></select></label>
   <button type="button" id="subscription" hidden></button>
   <a id="signin" href="/shop#/signin" hidden>Sign in for weekly emails</a>
-  <span class="sp"></span>
-  <button type="button" class="go" id="print">Download PDF</button>
 </div></div>
+<div class="head"><section class="k3-band kn-band"><div class="kn-band__txt"><h1>KINAN catalogue</h1><p>Live products by department, with a QR code to buy each one.</p><button type="button" class="btn k3-gold" id="print">Download PDF</button></div><img class="kn-art" src="/assets/obj-catalogue.webp" width="288" height="279" alt="" decoding="async"></section></div>
 <p class="status" id="status" role="status">Loading the catalogue…</p>
 <div class="pages" id="pages"></div>
 <script src="/assets/common.js"></script>
+<script src="/assets/ui.js"></script>
 <script src="/assets/qr.js"></script>
 <script>
 'use strict';
@@ -122,12 +131,13 @@ function itemCard(p) {
       <div class="mq" title="${esc(url)}">${qr(url, '#172923')}</div>
       ${p.highlight ? `<div class="shop">${esc(T(p.highlight === 'popular' ? 'Most ordered' : 'Latest arrivals'))}</div>` : ''}</div></article>`;
 }
+const nothing = () => KinanUI.renderEmpty({ title: T('No products are live right now.'), art: 'search' });
 const footer = (n) => `<div class="pfoot"><span>KINAN.shop · ${esc(T('Catalogue'))}</span><span>${n}</span></div><div class="sweep"></div>`;
 
 function build(edition) {
   const only = $('#dep').value;
   const st = $('#status');
-  const sections = edition.sections.filter((section) => !only || section.id === only);
+  const sections = edition.sections.filter((section) => (only ? section.id === only : section.items.length)); // no blank pages
   const all = sections.flatMap((section) => section.items);
   const lang = AR() ? 'ar' : 'en';
   const date = new Date(`${edition.week}T00:00:00Z`).toLocaleDateString(lang === 'ar' ? 'ar' : 'en-GB',
@@ -137,9 +147,9 @@ function build(edition) {
   for (const section of sections) {
     const name = AR() ? section.ar : section.en;
     pages.push(`<section class="page" aria-label="${esc(name)}"><div class="sect"><h2>${esc(name)}</h2></div>
-      <div class="grid">${section.items.map(itemCard).join('') || '<p>' + esc(T('No products are live right now.')) + '</p>'}</div>${footer(n++)}</section>`);
+      <div class="grid">${section.items.map(itemCard).join('') || nothing()}</div>${footer(n++)}</section>`);
   }
-  $('#pages').innerHTML = pages.join('');
+  $('#pages').innerHTML = pages.join('') || nothing();
   st.textContent = sections.length ? `${T('Week of')} ${date} · ${all.length} ${T('products')}` : T('No products are live right now.');
   history.replaceState(null, '', only ? `?${qs({ dep: only })}` : location.pathname);
 }

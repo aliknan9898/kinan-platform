@@ -6,79 +6,37 @@
   <title>شركات الشحن | KINAN Shipping Carriers</title>
   <meta name="description" content="KINAN ships and tracks with the world's carriers: DHL, FedEx, UPS, Aramex, SMSA, Royal Mail, USPS, China Post, Cainiao and more. Find your carrier and track your parcel.">
   <link rel="icon" href="/assets/icon-192.png">
-  <link rel="stylesheet" href="/assets/app-settings.css">
   <script src="/assets/app-settings.js"></script>
-  <style>
-    :root { --g: #036747; --g2: #0e7c66; --soft: #e8f3ec; --ink: #172923; --mut: #55655e; --line: #e3e9e4; --bg: #f5f7f4; --bad: #b42318; }
-    * { box-sizing: border-box; }
-    body { margin: 0; font: 16px/1.6 system-ui, -apple-system, "Segoe UI", Tahoma, sans-serif; color: var(--ink); background: var(--bg); }
-    a { color: var(--g2); }
-    header { background: #fff; border-bottom: 1px solid var(--line); position: sticky; top: 0; z-index: 5; }
-    .bar { max-width: 1100px; margin: 0 auto; display: flex; align-items: center; gap: 12px; padding: 10px 16px; }
-    .bar b { font-size: 18px; } .bar nav { margin-inline-start: auto; display: flex; gap: 6px; flex-wrap: wrap; }
-    .bar nav a, .bar button { font: inherit; font-size: 14px; padding: 7px 12px; border-radius: 999px; border: 1px solid var(--line); background: #fff; color: var(--ink); text-decoration: none; cursor: pointer; }
-    main { max-width: 1100px; margin: 0 auto; padding: 20px 16px 60px; }
-    h1 { font-size: clamp(26px, 5vw, 38px); line-height: 1.25; margin: 10px 0; } h2 { font-size: 22px; margin: 30px 0 10px; }
-    .lead { color: var(--mut); font-size: 18px; max-width: 760px; }
-    .stats { display: grid; gap: 10px; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); margin: 18px 0; }
-    .stat { background: #fff; border: 1px solid var(--line); border-radius: 14px; padding: 12px 14px; }
-    .stat b { display: block; font-size: 24px; color: var(--g); }
-    .card { background: #fff; border: 1px solid var(--line); border-radius: 16px; padding: 16px; }
-    .track { display: flex; gap: 8px; flex-wrap: wrap; }
-    .track input { flex: 1 1 260px; font: inherit; padding: 11px 13px; border: 1px solid #cdd7d0; border-radius: 12px; direction: ltr; text-align: start; }
-    .btn { font: inherit; font-weight: 700; padding: 11px 18px; border-radius: 12px; border: 0; background: var(--g); color: #fff; cursor: pointer; text-decoration: none; display: inline-block; }
-    .btn.ghost { background: #fff; color: var(--g); border: 1.5px solid var(--g); } .btn.sm { padding: 6px 12px; font-size: 14px; }
-    .cands { display: grid; gap: 8px; margin-top: 12px; }
-    .cand { display: flex; align-items: center; gap: 10px; justify-content: space-between; border: 1px solid var(--line); border-radius: 12px; padding: 10px 12px; }
-    .cand .btn { white-space: nowrap; flex: 0 0 auto; }
-    .conf { font-size: 12px; padding: 2px 8px; border-radius: 999px; background: var(--soft); color: var(--g); }
-    .conf.low, .conf.fallback { background: #f1f3f2; color: var(--mut); }
-    .filters { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin: 10px 0 14px; }
-    .filters input, .filters select { font: inherit; padding: 9px 12px; border: 1px solid #cdd7d0; border-radius: 10px; background: #fff; }
-    .filters input { flex: 1 1 220px; }
-    .chips { display: flex; gap: 6px; flex-wrap: wrap; }
-    .chip { font: inherit; font-size: 14px; border: 1px solid var(--line); border-radius: 999px; padding: 5px 12px; background: #fff; cursor: pointer; color: var(--ink); }
-    .chip.on { background: var(--g); color: #fff; border-color: var(--g); }
-    .grid { display: grid; gap: 12px; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); }
-    .carrier { display: flex; flex-direction: column; gap: 8px; }
-    .carrier .top { display: flex; gap: 10px; align-items: center; }
-    .logo { flex: 0 0 44px; height: 44px; border-radius: 12px; display: grid; place-items: center; font-weight: 800; color: #fff; font-size: 15px; letter-spacing: .5px; direction: ltr; }
-    .carrier h3 { margin: 0; font-size: 16px; line-height: 1.3; } .carrier .en { font-size: 13px; color: var(--mut); direction: ltr; text-align: start; }
-    .tags { display: flex; gap: 4px; flex-wrap: wrap; }
-    .tag { font-size: 12px; padding: 2px 8px; border-radius: 999px; background: #f1f3f2; color: var(--mut); }
-    .tag.svc { background: var(--soft); color: var(--g); }
-    .carrier .foot { margin-top: auto; display: flex; justify-content: space-between; align-items: center; font-size: 14px; }
-    .muted { color: var(--mut); } .small { font-size: 14px; }
-    .msg { padding: 10px 12px; border-radius: 10px; margin-top: 10px; } .msg.bad { background: #fdecea; color: var(--bad); }
-    .how { display: grid; gap: 12px; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); }
-    footer { text-align: center; color: var(--mut); font-size: 14px; padding: 24px 16px; }
-  </style>
+  <link rel="stylesheet" href="/assets/fonts.css">
+  <link rel="stylesheet" href="/assets/kinan.css">
+  <link rel="stylesheet" href="/assets/app-settings.css">
+  <link rel="stylesheet" href="/assets/site-pages.css">
+  <link rel="stylesheet" href="/assets/kinan-3d.css">
+  <script src="/assets/theme.js"></script>
 </head>
-<body>
-<header>
-  <div class="bar">
-    <a href="/shop" style="text-decoration:none;color:inherit"><b>KINAN</b></a>
-    <nav>
-      <a href="/shop" data-t="shop">المتجر</a>
-      <a href="/shop#/track" data-t="track_order">تتبع طلبي</a>
-      <span id="settings"></span>
-    </nav>
-  </div>
-</header>
-<main>
-  <h1 data-t="title">شركات الشحن</h1>
-  <p class="lead" data-t="lead">نشحن طلباتك مع أكبر شركات الشحن في العالم ونتابعها حتى باب بيتك. ابحث عن شركة الشحن، أو أدخل رقم التتبع لنعرف لك الشركة ونفتح لك صفحة التتبع.</p>
+<body class="k3 k3-site">
+<header class="topbar"><div class="wrap">
+  <a class="brand" href="/shop"><img class="brand-mark" src="/assets/logo-main.png" width="32" height="32" alt=""><bdi>KINAN</bdi></a>
+  <nav class="site-nav">
+    <a class="sitelink" href="/shop" data-t="shop">المتجر</a>
+    <a class="sitelink" href="/shop#/track" data-t="track_order">تتبع طلبي</a>
+    <span id="settings"></span>
+  </nav>
+</div></header>
+<main class="site-main">
+  <section class="k3-band kn-band"><div class="kn-band__txt"><h1 data-t="title">شركات الشحن</h1>
+  <p data-t="lead">نشحن طلباتك مع أكبر شركات الشحن في العالم ونتابعها حتى باب بيتك. ابحث عن شركة الشحن، أو أدخل رقم التتبع لنعرف لك الشركة ونفتح لك صفحة التتبع.</p></div><img class="kn-art" src="/assets/obj-truck.webp" width="288" height="241" alt="" decoding="async"></section>
 
-  <div class="stats">
-    <div class="stat"><b id="s-total">—</b><span data-t="s_total">شركة شحن في الدليل</span></div>
-    <div class="stat"><b>3000+</b><span data-t="s_track">شركة يمكن تتبعها تلقائيًا</span></div>
-    <div class="stat"><b id="s-regions">—</b><span data-t="s_regions">مناطق حول العالم</span></div>
+  <div class="cr-stats">
+    <div class="site-card"><b id="s-total">—</b><span data-t="s_total">شركة شحن في الدليل</span></div>
+    <div class="site-card"><b>3000+</b><span data-t="s_track">شركة يمكن تتبعها تلقائيًا</span></div>
+    <div class="site-card"><b id="s-regions">—</b><span data-t="s_regions">مناطق حول العالم</span></div>
   </div>
 
-  <section class="card" aria-labelledby="trk-h">
+  <section class="site-card" aria-labelledby="trk-h">
     <h2 id="trk-h" style="margin-top:0" data-t="track_h">تتبع شحنة برقم التتبع</h2>
-    <form class="track" id="trk">
-      <input id="num" autocomplete="off" maxlength="60" placeholder="مثال: 1Z999AA10123456784" aria-label="رقم التتبع" data-tp="track_ph">
+    <form class="cr-track" id="trk">
+      <input id="num" autocomplete="off" maxlength="60" placeholder="1Z999AA10123456784" aria-label="رقم التتبع" data-tp="track_ph">
       <button class="btn" data-t="track_btn">ابحث</button>
     </form>
     <div id="trk-out" aria-live="polite"></div>
@@ -86,23 +44,24 @@
   </section>
 
   <h2 data-t="dir_h">دليل شركات الشحن</h2>
-  <div class="filters">
+  <div class="cr-filters">
     <input id="q" type="search" placeholder="ابحث باسم الشركة أو رمز الدولة (SA، GB، US…)" aria-label="بحث" data-tp="search_ph">
     <select id="type" aria-label="النوع"></select>
   </div>
-  <div class="chips" id="regions" role="tablist"></div>
-  <p class="muted small" id="count" style="margin:10px 0"></p>
-  <div class="grid" id="grid"></div>
+  <div class="cr-regions" id="regions" role="group" aria-label="المناطق"></div>
+  <p class="muted small" id="count" role="status"></p>
+  <div class="cr-grid" id="grid"></div>
+  <div class="cr-more"><button type="button" class="btn ghost" id="more" hidden></button></div>
 
   <h2 data-t="how_h">كيف نشحن؟</h2>
-  <div class="how">
-    <div class="card"><b data-t="how1_t">شحن سريع دولي</b><p class="muted small" data-t="how1">DHL Express وAramex وFedEx وUPS للطلبات العاجلة، مع رقم تتبع من أول يوم.</p></div>
-    <div class="card"><b data-t="how2_t">تجميع الطلبات</b><p class="muted small" data-t="how2">نجمع مشترياتك من عدة موردين في صندوق واحد عبر SFC و4PX لتوفير تكلفة الشحن.</p></div>
-    <div class="card"><b data-t="how3_t">البريد المحلي والتوصيل الأخير</b><p class="muted small" data-t="how3">في بلدك يكمل البريد الوطني أو شركة محلية (SMSA، ناقل، Royal Mail، USPS…) التوصيل حتى بابك.</p></div>
-    <div class="card"><b data-t="how4_t">تتبع موحد</b><p class="muted small" data-t="how4">مهما تغيرت الشركة أثناء الرحلة، تظهر كل التحديثات في صفحة طلبك.</p></div>
+  <div class="site-grid">
+    <div class="site-card"><b data-t="how1_t">شحن سريع دولي</b><p class="muted small" data-t="how1">DHL Express وAramex وFedEx وUPS للطلبات العاجلة، مع رقم تتبع من أول يوم.</p></div>
+    <div class="site-card"><b data-t="how2_t">تجميع الطلبات</b><p class="muted small" data-t="how2">نجمع مشترياتك من عدة موردين في صندوق واحد عبر SFC و4PX لتوفير تكلفة الشحن.</p></div>
+    <div class="site-card"><b data-t="how3_t">البريد المحلي والتوصيل الأخير</b><p class="muted small" data-t="how3">في بلدك يكمل البريد الوطني أو شركة محلية (SMSA، ناقل، Royal Mail، USPS…) التوصيل حتى بابك.</p></div>
+    <div class="site-card"><b data-t="how4_t">تتبع موحد</b><p class="muted small" data-t="how4">مهما تغيرت الشركة أثناء الرحلة، تظهر كل التحديثات في صفحة طلبك.</p></div>
   </div>
 </main>
-<footer>© KINAN</footer>
+<footer class="site-foot"><bdi>© 2026 KINAN COMMERCE LTD</bdi></footer>
 <script>
 (() => {
   const $ = (s) => document.querySelector(s);
@@ -120,8 +79,8 @@
     how4_t: 'One tracking view', how4: 'Whichever carrier handles the parcel along the way, every update shows on your order page.'
   };
   const UI = {
-    ar: { all: 'الكل', anyType: 'كل الأنواع', count: (n) => `${n} شركة`, visit: 'الموقع', track: 'تتبع', none: 'لا توجد شركات مطابقة.', bad: 'أدخل رقم تتبع صحيحًا (4–40 حرفًا ورقمًا).', err: 'تعذر الاتصال، حاول مرة أخرى.', conf: { high: 'مرجح جدًا', medium: 'محتمل', low: 'ممكن', fallback: 'تلقائي' }, open: 'افتح التتبع', svc: { tracking: 'تتبع', rates: 'أسعار مباشرة', labels: 'بوالص شحن', consolidation: 'تجميع' }, types: { express: 'سريع', postal: 'بريد وطني', ecommerce: 'تجارة إلكترونية', regional: 'إقليمي', freight: 'شحن بضائع' } },
-    en: { all: 'All', anyType: 'All types', count: (n) => `${n} carriers`, visit: 'Website', track: 'Track', none: 'No carriers match.', bad: 'Enter a valid tracking number (4–40 letters and digits).', err: 'Could not connect, please try again.', conf: { high: 'Very likely', medium: 'Likely', low: 'Possible', fallback: 'Automatic' }, open: 'Open tracking', svc: { tracking: 'Tracking', rates: 'Live rates', labels: 'Labels', consolidation: 'Consolidation' }, types: { express: 'Express', postal: 'Postal', ecommerce: 'E-commerce', regional: 'Regional', freight: 'Freight' } }
+    ar: { all: 'الكل', anyType: 'كل الأنواع', count: (n) => `${n} شركة`, more: (n) => `عرض كل الشركات (${n})`, regions: 'المناطق', number: 'رقم التتبع', search: 'بحث', type: 'النوع', visit: 'الموقع', track: 'تتبع', none: 'لا توجد شركات مطابقة.', bad: 'أدخل رقم تتبع صحيحًا (4–40 حرفًا ورقمًا).', err: 'تعذر الاتصال، حاول مرة أخرى.', conf: { high: 'مرجح جدًا', medium: 'محتمل', low: 'ممكن', fallback: 'تلقائي' }, open: 'افتح التتبع', svc: { tracking: 'تتبع', rates: 'أسعار مباشرة', labels: 'بوالص شحن', consolidation: 'تجميع' }, types: { express: 'سريع', postal: 'بريد وطني', ecommerce: 'تجارة إلكترونية', regional: 'إقليمي', freight: 'شحن بضائع' } },
+    en: { all: 'All', anyType: 'All types', count: (n) => `${n} carriers`, more: (n) => `Show all ${n} carriers`, regions: 'Regions', number: 'Tracking number', search: 'Search', type: 'Type', visit: 'Website', track: 'Track', none: 'No carriers match.', bad: 'Enter a valid tracking number (4–40 letters and digits).', err: 'Could not connect, please try again.', conf: { high: 'Very likely', medium: 'Likely', low: 'Possible', fallback: 'Automatic' }, open: 'Open tracking', svc: { tracking: 'Tracking', rates: 'Live rates', labels: 'Labels', consolidation: 'Consolidation' }, types: { express: 'Express', postal: 'Postal', ecommerce: 'E-commerce', regional: 'Regional', freight: 'Freight' } }
   };
   const AR = {};
   document.querySelectorAll('[data-t]').forEach((el) => { AR[el.dataset.t] = el.textContent; });
@@ -129,8 +88,7 @@
   const lang = KinanSettings.language(); // the phone's language, or the choice in Settings
   let data = { carriers: [], regions: [], types: {} }; let region = ''; let lastDetect = null;
   const name = (x) => (lang === 'ar' ? x.name_ar || x.name : x.name);
-  const COLORS = ['#036747', '#0e7c66', '#1d4ed8', '#b45309', '#7c3aed', '#be123c', '#0f766e', '#4d7c0f', '#c2410c', '#334155'];
-  const color = (k) => COLORS[[...k].reduce((a, c) => a + c.charCodeAt(0), 0) % COLORS.length];
+  const FIRST = 12; let shown = FIRST; // the list opens short; the button shows the rest
   const initials = (n) => n.replace(/\(.*?\)/g, '').split(/[\s/&-]+/).filter(Boolean).slice(0, 2).map((w) => w[0]).join('').toUpperCase();
 
   function applyLang() {
@@ -138,15 +96,16 @@
     const dict = lang === 'en' ? EN : AR;
     document.querySelectorAll('[data-t]').forEach((el) => { if (dict[el.dataset.t]) el.textContent = dict[el.dataset.t]; });
     document.querySelectorAll('[data-tp]').forEach((el) => { if (dict[el.dataset.tp]) el.placeholder = dict[el.dataset.tp]; });
+    for (const [id, key] of [['regions', 'regions'], ['num', 'number'], ['q', 'search'], ['type', 'type']]) $('#' + id).setAttribute('aria-label', UI[lang][key]);
     renderFilters(); render(); if (lastDetect) showDetect(lastDetect);
   }
-  $('#settings').innerHTML = KinanSettings.button();
+  $('#settings').innerHTML = KinanSettings.button('sitelink');
 
   function renderFilters() {
     const u = UI[lang];
     $('#regions').innerHTML = [{ key: '', name: u.all, name_ar: u.all }, ...data.regions]
-      .map((r) => `<button type="button" class="chip${r.key === region ? ' on' : ''}" data-r="${esc(r.key)}">${esc(name(r))}</button>`).join('');
-    $('#regions').querySelectorAll('[data-r]').forEach((b) => { b.onclick = () => { region = b.dataset.r; renderFilters(); render(); }; });
+      .map((r) => `<button type="button" aria-pressed="${r.key === region}" data-r="${esc(r.key)}">${esc(name(r))}</button>`).join('');
+    $('#regions').querySelectorAll('[data-r]').forEach((b) => { b.onclick = () => { region = b.dataset.r; shown = FIRST; renderFilters(); render(); }; });
     const t = $('#type').value;
     $('#type').innerHTML = `<option value="">${esc(u.anyType)}</option>` + Object.keys(data.types).map((k) => `<option value="${esc(k)}">${esc(u.types[k] || data.types[k])}</option>`).join('');
     $('#type').value = t;
@@ -158,21 +117,21 @@
       (!q || [c.name, c.name_ar, c.key, ...c.countries].some((v) => String(v).toLowerCase().includes(q))));
     $('#count').textContent = u.count(items.length);
     const regionName = (k) => { const r = data.regions.find((x) => x.key === k); return r ? name(r) : k; };
-    $('#grid').innerHTML = items.map((c) => `
-      <article class="card carrier">
-        <div class="top"><div class="logo" style="background:${color(c.key)}" aria-hidden="true">${esc(initials(c.name))}</div>
-          <div><h3>${esc(name(c))}</h3>${lang === 'ar' ? `<div class="en">${esc(c.name)}</div>` : ''}</div></div>
-        <div class="tags"><span class="tag">${esc(regionName(c.region))}</span><span class="tag">${esc(u.types[c.type] || c.type)}</span>${c.countries.slice(0, 6).map((x) => `<span class="tag">${esc(x)}</span>`).join('')}</div>
-        <div class="tags">${c.services.map((s) => `<span class="tag svc">${esc(u.svc[s] || s)}</span>`).join('')}</div>
-        <div class="foot"><a href="${esc(c.website)}" target="_blank" rel="noopener noreferrer">${esc(u.visit)} ↗</a></div>
+    $('#grid').innerHTML = items.slice(0, shown).map((c) => `
+      <article class="site-card cr-item"><div class="cr-logo" aria-hidden="true">${esc(initials(c.name))}</div>
+        <div><h3>${esc(name(c))}</h3>${lang === 'ar' && name(c) !== c.name ? `<div class="en"><bdi>${esc(c.name)}</bdi></div>` : ''}</div>
+        <a href="${esc(c.website)}" target="_blank" rel="noopener noreferrer" aria-label="${esc(u.visit)}: ${esc(name(c))}">${esc(u.visit)} ↗</a>
+        <div class="cr-tags">${[regionName(c.region), u.types[c.type] || c.type, ...c.services.map((x) => u.svc[x] || x), ...c.countries.slice(0, 6)].map((x) => `<bdi>${esc(x)}</bdi>`).join(' · ')}</div>
       </article>`).join('') || `<p class="muted">${esc(u.none)}</p>`;
+    $('#more').hidden = items.length <= shown; $('#more').textContent = u.more(items.length);
   }
-  $('#q').addEventListener('input', render); $('#type').addEventListener('change', render);
+  $('#q').addEventListener('input', () => { shown = FIRST; render(); }); $('#type').addEventListener('change', () => { shown = FIRST; render(); });
+  $('#more').onclick = () => { shown = Infinity; render(); $('#grid').children[FIRST]?.querySelector('a').focus(); };
 
   function showDetect(d) {
     const u = UI[lang];
-    $('#trk-out').innerHTML = `<div class="cands">${d.candidates.map((c) => `
-      <div class="cand"><div><b>${esc(name(c))}</b> <span class="conf ${esc(c.confidence)}">${esc(u.conf[c.confidence] || c.confidence)}</span></div>
+    $('#trk-out').innerHTML = `<div class="cr-cands">${d.candidates.map((c) => `
+      <div class="cr-cand"><div><b>${esc(name(c))}</b> <span class="pill${c.confidence === 'high' ? ' ok' : ''}">${esc(u.conf[c.confidence] || c.confidence)}</span></div>
       <a class="btn sm" href="${esc(c.url)}" target="_blank" rel="noopener noreferrer">${esc(u.open)} ↗</a></div>`).join('')}</div>`;
   }
   $('#trk').onsubmit = async (ev) => {
