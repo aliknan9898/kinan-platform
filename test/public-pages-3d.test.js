@@ -76,3 +76,19 @@ test('account deletion: the red button comes after the confirmation box, and the
   assert.match(html, /Deletion is permanent\. Your profile and saved addresses are removed or anonymized\./);
   assert.match(html, /<input type="checkbox" required>/);
 });
+
+test('the partner pages and their PDF guide wear the Seller colours and logo, and no other public page does', () => {
+  for (const file of PAGES) {
+    const html = read(file); const partner = file.startsWith('partner');
+    assert.strictEqual(/<html data-app="seller"/.test(html), partner, file);
+    if (!partner) continue;
+    for (const name of ['icon-seller-192.png', 'logo-seller.png', 'obj-partners-seller.webp']) assert.ok(html.includes(`/assets/${name}"`), `${file} ${name}`);
+    assert.doesNotMatch(html, /logo-main|\/icon-192|obj-partners\.webp/, file);
+    assert.match(html, /site-pages\.css\?v=\d+"/, `${file}: cached copies of the old colours are not reused`);
+  }
+  const css = read('assets/site-pages.css');
+  assert.match(css, /:root\[data-app="seller"\] \.k3-site \{ --k3-brand: #48278c;/);
+  assert.match(css, /:root\[data-app="seller"\] \.k3-site pre \{ background: #2b2050;/);
+  const guide = fs.readFileSync(path.join(__dirname, '../scripts/partner-guide.js'), 'utf8');
+  assert.match(guide, /logo-seller\.png/); assert.doesNotMatch(guide, /logo-main|#0a5c3d|#0a6b46/);
+});
