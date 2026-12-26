@@ -100,6 +100,7 @@ function setLive(id, live) {
   const e = entryOf(id);
   if (live && !canSend()) throw httpError(409, 'SFC is not connected yet');
   if (live && !describe(id, e).ready) throw httpError(409, 'Register every option of this product at SFC first');
+  if (live && require('./chinadivision').isLiveListing(id)) throw httpError(409, 'ChinaDivision ships this product. Stop its orders there first');
   saveProducts({ ...products(), [id]: { ...e, live: live === true } });
   return overview();
 }

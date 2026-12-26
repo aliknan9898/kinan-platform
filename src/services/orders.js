@@ -307,6 +307,7 @@ async function markPaid(orderId, { provider, intent_id }) {
   try { require('./growth').redeem(o); } catch (e) { console.error('[coupon]', e.message); }
   adjustStock(o, -1);
   require('./sfcFulfil').claim(o.id); // goods already at SFC: reserved before anything is bought
+  require('./chinadivision').claim(o.id); // the same, for goods at ChinaDivision
   await procure(o.id);
   // China warehouse items: the order is created at NextSmartShip at once (it ships when the goods arrive)
   setImmediate(() => require('./nss').onPaid(o.id).catch(() => {}));
@@ -507,7 +508,7 @@ async function procureOnce(orderId) {
     let sub = subs.find((s) => !s.direct && s.seller_id === sellerId);
     if (sub && sub.status !== 'CREATE_FAILED') continue;
     if (!sub) { sub = { seller_id: sellerId, order_id: o.id, outer_purchase_id: outerId(), line_nos: lines.map((l) => l.line_no), status: 'LOCAL_PENDING', purchase_ids: [] }; subs.push(sub); }
-    if (o.sfc) { // in stock at SFC: nothing to buy
+    if (o.sfc || o.cd) { // in stock at SFC or ChinaDivision: nothing to buy
       Object.assign(sub, { manual: true, status: 'SFC_STOCK', error: null, links: [] });
       db.orders.update(o.id, { sub_orders: subs });
       continue;
@@ -755,6 +756,7 @@ async function cancelOnce(orderId, by) {
   // Everything that can refuse the cancel comes before the money: a retry must not find the wallet already credited
   if (o.nss?.order_number) { try { await require('./nss').cancel(o.id); } catch (e) { throw httpError(409, `Could not cancel at NextSmartShip: ${e.message}`); } }
   if (o.sfc) { try { await require('./sfcFulfil').cancel(o.id); } catch (e) { throw httpError(409, `Could not cancel at SFC: ${e.message}`); } }
+  if (o.cd) { try { await require('./chinadivision').cancel(o.id); } catch (e) { throw httpError(409, `Could not cancel at ChinaDivision: ${e.message}`); } }
   if (['shipped', 'delivered', 'cancelled', 'refunded'].includes(db.orders.get(o.id).status)) throw httpError(409, 'This order cannot be cancelled'); // it moved on while the suppliers answered
   if (o.payment?.provider !== 'wallet') await stripe.refund(o);
   // No await from here on: wallet, ledger, stock and status change together

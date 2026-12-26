@@ -30,6 +30,7 @@ const DHL = ['DHL_API_KEY', 'DHL_API_SECRET', 'DHL_ACCOUNT'];
 const ARAMEX = ['ARAMEX_USERNAME', 'ARAMEX_PASSWORD', 'ARAMEX_ACCOUNT', 'ARAMEX_PIN'];
 const UPS = ['UPS_CLIENT_ID', 'UPS_CLIENT_SECRET', 'UPS_ACCOUNT'];
 const NSS = ['NSS_CLIENT_ID', 'NSS_CLIENT_SECRET'];
+const CD = ['CHINADIVISION_APP_ID', 'CHINADIVISION_APP_SECRET'];
 const viaTrack17 = () => built(['TRACK17_API_KEY']);
 const tracked = () => ({ track: viaTrack17(), webhook: viaTrack17() });
 
@@ -50,9 +51,10 @@ const PROVIDERS = [
   { id: '4px', name: '4PX', group: 'china', docs: 'account', missing: needs('FOURPX_APP_KEY', 'FOURPX_APP_SECRET'), module: 'services/carriers/adapters.js',
     caps: () => ({ book: 'elsewhere', ...tracked() }), gaps: ['Rates and labels', 'Consolidation code is unverified and runs as a simulation (CARRIER_MOCK_MODE)'] },
   { id: 'china_post', name: 'China Post / EMS', group: 'china', docs: 'account', contract: 'China Post contract through a branch or agent', caps: tracked, gaps: ['Rates, booking and labels'] },
-  // Account and developer app exist; the API contract has not been read yet, so no capability is claimed and no key is asked for.
-  { id: 'chinadivision', name: 'ChinaDivision', group: 'fulfilment', docs: 'account', contract: 'ChinaDivision API documentation and written permission to serve KINAN sellers', countries: 'From warehouses in China, Europe, the UK, North America and Australia',
-    caps: () => ({}), gaps: ['Rates, booking, labels and tracking'] },
+  // Their API has no shipping prices, so Kinan Ship can never quote it; the shop uses it as a warehouse
+  { id: 'chinadivision', name: 'ChinaDivision', group: 'fulfilment', docs: 'account', missing: needs(...CD), module: 'services/chinadivision.js', countries: 'Kinan products stored in its China warehouses',
+    caps: () => { const on = has(...CD) && process.env.CHINADIVISION_WRITES === 'true' ? 'elsewhere' : 'off'; return { book: on, cancel: on, track: has(...CD) ? 'elsewhere' : 'off', webhook: has(...CD, 'CHINADIVISION_WEBHOOK_TOKEN', 'CHINADIVISION_WEBHOOK_AES_KEY') ? 'elsewhere' : 'off' }; },
+    ddp: 'Not stated by their API', gaps: ['Shipping prices, stock levels and choice of shipping method are not in their API', 'First test with the real account'] },
   { id: 'easypost', name: 'EasyPost', group: 'aggregator', quoteModule: './easypostProvider', docs: 'public', missing: needs('EASYPOST_API_KEY'), countries: 'Depends on the carriers enabled in the EasyPost account',
     caps: () => ({ quote: built(['EASYPOST_API_KEY']), book: built(['EASYPOST_API_KEY'], flag('EASYPOST_LABELS')), label: built(['EASYPOST_API_KEY'], flag('EASYPOST_LABELS')), cancel: 'manual', ...tracked() }),
     ddp: 'An Incoterm on the individual rate; the documented rate has none', gaps: ['Label refund', 'Collection'] },

@@ -158,6 +158,7 @@ function inspectionBlocksShipping(order) {
 /** The outside warehouse that is already sending this order: it must not leave from our dock as well. */
 function sentElsewhere(order) {
   if (order.sfc && order.sfc.status !== 'cancelled') return 'SFC';
+  if (order.cd && order.cd.status !== 'cancelled') return 'ChinaDivision';
   return order.nss?.order_number && !['open', 'cancelled'].includes(order.nss.status) ? 'NextSmartShip' : null;
 }
 

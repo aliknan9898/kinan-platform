@@ -160,6 +160,7 @@ async function createOnce(orderId, { force = false } = {}) {
   if (o.nss?.order_number) return o;
   assertSendable(o);
   if (o.sfc) throw httpError(409, 'This order is reserved for the SFC warehouse. Release it on the SFC page first');
+  if (o.cd) throw httpError(409, 'This order is reserved for the ChinaDivision warehouse. Release it on the ChinaDivision page first');
   if (!enabled()) throw httpError(503, 'NextSmartShip is not connected');
   if (!force && isTest(o)) throw httpError(409, 'This order was paid with a test payment — create it at NextSmartShip by hand if you really want to ship it');
   const lines = warehouseLines(o);
@@ -310,7 +311,7 @@ async function stockReady(o) {
 async function onPaid(orderId) {
   if (!enabled() || !prefs().auto_create) return null;
   const o = db.orders.get(orderId);
-  if (!o || o.sfc || isTest(o) || !warehouseLines(o).length) return null;
+  if (!o || o.sfc || o.cd || isTest(o) || !warehouseLines(o).length) return null;
   try { return await createOrder(orderId); } catch (e) { console.error('[nss] create order', o.id, e.message); return null; }
 }
 

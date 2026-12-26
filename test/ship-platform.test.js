@@ -52,8 +52,7 @@ test('registry: every provider is there once, and nothing is operational without
   const p = byId();
   for (const id of ['sf', 'cainiao', 'yunexpress', 'china_post']) assert.deepEqual([p[id].status, p[id].capabilities.quote, p[id].capabilities.book], ['not_integrated', 'none', 'none'], id);
   for (const id of ['dhl', 'aramex', 'ups', '4px', 'easypost', 'easyship', 'eurosender', 'nss', 'maltapost', 'cj', 'sfc', 'track17']) assert.equal(p[id].status, 'credentials_required', id);
-  assert.equal(p.chinadivision.status, 'not_integrated');
-  assert.ok(Object.values(p.chinadivision.capabilities).every((c) => c === 'none'), 'ChinaDivision claims nothing before its API is read');
+  assert.deepEqual([p.chinadivision.status, p.chinadivision.capabilities.quote, p.chinadivision.capabilities.book], ['credentials_required', 'none', 'off']);
   assert.ok(!R.publicList().some((x) => x.id === 'chinadivision'), 'customers never see it');
   assert.deepEqual([p.track17.capabilities.quote, p.track17.capabilities.book], ['none', 'none'], '17TRACK never prices or books');
   assert.equal(p.nss.capabilities.quote, 'none', 'reference prices are not live quotes');

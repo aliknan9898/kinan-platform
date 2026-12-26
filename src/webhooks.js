@@ -23,6 +23,7 @@ const receiver = process.env.RENDER_SERVICE_ID || null;
 const supplierHandlers = {
   cj: (msg) => require('./services/cj').handleQueuedWebhook(msg),
   nss: (msg) => require('./services/nss').onWebhook(msg),
+  chinadivision: (msg) => require('./services/chinadivision').onWebhook(msg),
   track17: (msg) => require('./ship/tracking').onWebhook(msg)
 };
 

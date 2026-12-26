@@ -20,7 +20,7 @@ Source: `src/ship/carrierRegistry.js` (a test checks that every provider is in t
 | YunExpress | no | no | no | no | no | yes | yes | no |
 | 4PX | no | other module | no | no | no | yes | yes | no |
 | China Post / EMS | no | no | no | no | no | yes | yes | no |
-| ChinaDivision | no | no | no | no | no | no | no | no |
+| ChinaDivision | no | other module | no | no | no | other module | other module | other module |
 | EasyPost | yes | yes | yes | no | no | yes | yes | by hand |
 | Easyship | yes | by hand | by hand | no | no | yes | yes | by hand |
 | Eurosender | yes | by hand | by hand | no | no | yes | yes | by hand |
@@ -30,7 +30,7 @@ Source: `src/ship/carrierRegistry.js` (a test checks that every provider is in t
 | SFC (SendFromChina) | other module | other module | no | no | no | yes | yes | no |
 | 17TRACK | no | no | no | no | no | yes | yes | no |
 
-Tracking and automatic updates come from 17TRACK for every carrier except ChinaDivision, which is not connected; DHL (`DHL_TRACKING_API_KEY`) and UPS are also read directly.
+Tracking and automatic updates come from 17TRACK for every carrier except ChinaDivision, which is read directly (`src/services/chinadivision.js`); DHL (`DHL_TRACKING_API_KEY`) and UPS are also read directly.
 17TRACK only tracks. It is never a source of prices, bookings or shipping terms.
 
 ## Requirements and gaps
@@ -45,7 +45,7 @@ Tracking and automatic updates come from 17TRACK for every carrier except ChinaD
 | YunExpress | after an account is opened | YunExpress customer code and API secret | — | Rates, booking and labels |
 | 4PX | after an account is opened | `FOURPX_APP_KEY`, `FOURPX_APP_SECRET` | — | Rates and labels; Consolidation code is unverified and runs as a simulation (CARRIER_MOCK_MODE) |
 | China Post / EMS | after an account is opened | China Post contract through a branch or agent | — | Rates, booking and labels |
-| ChinaDivision | after an account is opened | ChinaDivision API documentation and written permission to serve KINAN sellers | — | Rates, booking, labels and tracking |
+| ChinaDivision | after an account is opened | `CHINADIVISION_APP_ID`, `CHINADIVISION_APP_SECRET` | Not stated by their API | Shipping prices, stock levels and choice of shipping method are not in their API; First test with the real account |
 | EasyPost | public | `EASYPOST_API_KEY` | An Incoterm on the individual rate; the documented rate has none | Label refund; Collection |
 | Easyship | public | `EASYSHIP_API_TOKEN` | incoterms on the individual rate | Booking and labels |
 | Eurosender | public | `EUROSENDER_API_KEY` | None: the quote has no Incoterm | Booking and labels |
