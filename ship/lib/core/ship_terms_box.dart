@@ -28,10 +28,7 @@ class ShipTermsBox extends StatelessWidget {
     String names(List<String> list) => list.map((e) => serverText(e, language)).join(' · ');
     return Container(
       padding: const EdgeInsetsDirectional.symmetric(horizontal: 12, vertical: 10),
-      decoration: BoxDecoration(
-        borderRadius: AppRadius.md,
-        border: Border.all(color: k.line),
-      ),
+      decoration: BoxDecoration(borderRadius: AppRadius.md, border: Border.all(color: k.line)),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [

@@ -158,9 +158,7 @@ void main() {
       offer('form', 'DAP', 'DAP – Import charges may be payable on delivery', form: true),
     ];
     final app = ShipTestApp(
-      backend(
-        extra: (o) => o.uri.path == '/api/ship/quotes' ? json(200, {...quote(), 'options': offers}) : null,
-      ),
+      backend(extra: (o) => o.uri.path == '/api/ship/quotes' ? json(200, {...quote(), 'options': offers}) : null),
       session: _session,
     );
     addTearDown(app.dispose);
