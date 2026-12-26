@@ -91,6 +91,11 @@ const shopUpdates = {
     for (const id of orderIds) {
       const o = db.orders.get(id);
       if (!o) { log.warn(`[warehouse] order ${id} not in the shop database`); continue; }
+      if (['cancelled', 'refunded'].includes(o.status)) { // the money went back: never reopen it, a person has to stop the parcel
+        log.warn(`[warehouse] order ${id} was dispatched after it was ${o.status}`);
+        try { require('../adminNotifications').notify({ type: 'order', priority: 'critical', title: `Order ${id.slice(-8).toUpperCase()} left the warehouse after a refund`, message: `Tracking ${trackingNo}. Ask the carrier to stop it.`, action_url: '/admin#section/orders', key: `sent_refunded:${id}` }); } catch (e) { log.warn(`[warehouse] alert: ${e.message}`); }
+        continue;
+      }
       if ((o.timeline || []).some((t) => t.event === 'shipped' && t.tracking === trackingNo)) continue; // already told
       if (!shipment) {
         shipment = db.shipments.insert({ order_id: orderIds[0], order_ids: orderIds, parcel_ids: [], carrier, tracking: trackingNo, url: couriers.trackingUrl(carrier, trackingNo),

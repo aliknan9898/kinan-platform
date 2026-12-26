@@ -80,15 +80,20 @@ function assertShips(code) {
   if (blocked(code)) throw Object.assign(httpError(409, 'Items from our China warehouse cannot be delivered to this country'), { code: 'DESTINATION_UNAVAILABLE' });
 }
 
+/** A typed amount: 0 is allowed, an empty field is an error (it would mean free delivery). */
+function amount(v, name) {
+  const n = ['number', 'string'].includes(typeof v) && String(v).trim() !== '' ? Number(v) : NaN;
+  if (!Number.isFinite(n) || n < 0) throw httpError(400, `Invalid ${name}`);
+  return money(n);
+}
 function saveSettings(b = {}) {
   const cur = settings();
-  const next = { mode: b.mode === 'flat' ? 'flat' : 'weight', flat: money(b.flat ?? cur.flat), default_item_kg: Number(b.default_item_kg ?? cur.default_item_kg), settle_tolerance: money(b.settle_tolerance ?? cur.settle_tolerance), live_only: b.live_only === undefined ? cur.live_only : b.live_only === true, live_warehouse: b.live_warehouse === undefined ? cur.live_warehouse : b.live_warehouse === true, rates: {}, days: {}, countries: b.countries === undefined ? cur.countries : cleanCountries(b.countries) };
+  if (b.mode !== undefined && !['flat', 'weight'].includes(b.mode)) throw httpError(400, 'Invalid price mode');
+  const next = { mode: b.mode ?? cur.mode, flat: b.flat === undefined ? cur.flat : amount(b.flat, 'flat price'), default_item_kg: Number(b.default_item_kg ?? cur.default_item_kg), settle_tolerance: b.settle_tolerance === undefined ? cur.settle_tolerance : amount(b.settle_tolerance, 'difference to ignore'), live_only: b.live_only === undefined ? cur.live_only : b.live_only === true, live_warehouse: b.live_warehouse === undefined ? cur.live_warehouse : b.live_warehouse === true, rates: {}, days: {}, countries: b.countries === undefined ? cur.countries : cleanCountries(b.countries) };
   if (!(next.flat >= 0) || !(next.default_item_kg > 0 && next.default_item_kg < 50)) throw httpError(400, 'Invalid values');
   for (const [z] of ZONES) {
     const r = (b.rates || {})[z] || cur.rates[z];
-    const first = money(r.first); const extra = money(r.extra);
-    if (!(first >= 0 && extra >= 0)) throw httpError(400, `Invalid rate for ${z}`);
-    next.rates[z] = { first, extra };
+    next.rates[z] = { first: amount(r.first, `rate for ${z}`), extra: amount(r.extra, `rate for ${z}`) };
     next.days[z] = String((b.days || {})[z] ?? cur.days[z]).slice(0, 20);
   }
   const saved = db.settings.get(SID) ? db.settings.update(SID, next) : db.settings.insert({ id: SID, ...next });
@@ -96,14 +101,19 @@ function saveSettings(b = {}) {
   return saved;
 }
 
-/** Price for a weight (kg) to a country. Works for a blocked country too: orders placed before the block are still settled. */
-function priceFor(weightKg, code) {
-  const s = settings();
-  const zone = zoneOf(code);
-  if (s.mode === 'flat') return { fee: money(s.flat), zone, chargeable_kg: null };
-  const kg = Math.max(0.5, Math.ceil((Number(weightKg) || 0) / 0.5) * 0.5);
+/** The price list a country has right now. Kept on the order, so a later change never bills or refunds an earlier customer. */
+function tariffFor(code, s = settings()) {
+  if (s.mode === 'flat') return { mode: 'flat', first: money(s.flat), extra: 0 };
   const own = countryRule(code, s);
-  const r = own && !own.blocked ? own : s.rates[zone];
+  const { first, extra } = own && !own.blocked ? own : s.rates[zoneOf(code)];
+  return { mode: 'weight', first, extra };
+}
+
+/** Price for a weight (kg) to a country. Works for a blocked country too: orders placed before the block are still settled. */
+function priceFor(weightKg, code, r = tariffFor(code)) {
+  const zone = zoneOf(code);
+  if (r.mode === 'flat') return { fee: money(r.first), zone, chargeable_kg: null };
+  const kg = Math.max(0.5, Math.ceil(Math.round((Number(weightKg) || 0) * 1000) / 500) * 0.5); // whole grams: 3.5000000000000004 kg is 3.5
   return { fee: money(r.first + ((kg - 0.5) / 0.5) * r.extra), zone, chargeable_kg: kg };
 }
 
@@ -127,14 +137,32 @@ function quote(items = [], country) {
 }
 
 /**
+ * What the customer paid for the parcel from our warehouse, or null when its weight changes nothing for them: carrier
+ * prices (SFC), flat prices, eBay orders and free replacements. `shipping_fee` alone is wrong for this: it also holds
+ * the suppliers' own shipping (CJ, Banggood) and the import duty.
+ */
+function warehousePaid(o) {
+  const q = o.shipping_quote || {};
+  if (o.shipping_carrier === 'SFC' || o.channel === 'ebay' || o.replacement_of || (q.tariff || settings()).mode === 'flat') return null;
+  if (Number.isFinite(q.warehouse_fee)) return q.warehouse_fee;
+  // Placed before the warehouse part was recorded. With an approved delivered price the parts cannot be told apart.
+  const supplier = (Number(o.cj_shipping?.fee) || 0) + (Number(o.bg_shipping?.fee) || 0);
+  if (!(o.shipping_fee >= 0) || (supplier && (o.lines || []).some((l) => l.route_pricing))) return null;
+  return Math.max(0, money(o.shipping_fee - supplier + (Number(o.free_shipping?.amount) || 0) - (Number(o.import_fee) || 0)));
+}
+/** The warehouse price of a real weight, on the order's own price list. */
+const actualFee = (order, grams) => priceFor(grams / 1000, order.shipping_address?.country_code, order.shipping_quote?.tariff).fee;
+
+/**
  * After dispatch: compare the real weight with what the customer paid for.
  * Overpaid → credit the wallet now. Underpaid → record `shipping_due` the customer can pay from the order page.
  */
 function settleAfterWeighing(order, actualWeightG) {
   const s = settings();
-  if (order.shipping_carrier === 'SFC' || s.mode !== 'weight' || !actualWeightG || !(order.shipping_fee >= 0) || order.shipping_settled) return null;
-  const actual = priceFor(actualWeightG / 1000, order.shipping_address?.country_code).fee;
-  const diff = money(actual - order.shipping_fee);
+  const paid = warehousePaid(order);
+  if (paid === null || !(actualWeightG > 0) || order.shipping_settled) return null;
+  const actual = actualFee(order, actualWeightG);
+  const diff = money(actual - paid);
   const shop = require('./shop');
   const rec = { actual_weight_kg: Math.round(actualWeightG) / 1000, actual_fee: actual, diff, at: Date.now() };
   if (Math.abs(diff) < s.settle_tolerance) { db.orders.update(order.id, { shipping_settled: { ...rec, result: 'within_tolerance' } }); return rec; }
@@ -194,4 +222,4 @@ async function checkoutQuote(items, address) {
   return require('./livePrices').assertWarehouse(quoted);
 }
 
-module.exports = { checkoutQuote, CATEGORIES, cleanCategory, ZONES, zoneOf, settings, saveSettings, priceFor, blocked, daysFor, assertShips, quote, settleAfterWeighing, payShippingDue };
+module.exports = { checkoutQuote, CATEGORIES, cleanCategory, ZONES, zoneOf, settings, saveSettings, tariffFor, priceFor, warehousePaid, actualFee, blocked, daysFor, assertShips, quote, settleAfterWeighing, payShippingDue };

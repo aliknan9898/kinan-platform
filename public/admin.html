@@ -3926,8 +3926,8 @@ VIEWS.shipping = async (v) => {
   $('#shf').onsubmit = async (e) => {
     e.preventDefault(); const f = e.target; const rates = {}; const days = {}; const countries = {};
     for (const tr of ccRows()) { const g = (k) => tr.querySelector(`[data-k=${k}]`); countries[tr.dataset.cc] = g('blocked').checked ? { blocked: true } : { first: Number(g('first').value), extra: Number(g('extra').value), days: g('days').value }; }
-    for (const z of s.zones) { rates[z.id] = { first: Number(f[`first_${z.id}`].value), extra: Number(f[`extra_${z.id}`].value) }; days[z.id] = f[`days_${z.id}`].value; }
-    try { await api('/api/admin/settings/shipping', 'PUT', { mode: f.mode.value, flat: Number(f.flat.value), default_item_kg: Number(f.default_item_kg.value), settle_tolerance: Number(f.settle_tolerance.value), live_only: f.live_only.checked, live_warehouse: f.live_warehouse.checked, rates, days, countries }); $('#shok').textContent = 'Saved'; $('#sherr').textContent = ''; }
+    for (const z of s.zones) { rates[z.id] = { first: f[`first_${z.id}`].value, extra: f[`extra_${z.id}`].value }; days[z.id] = f[`days_${z.id}`].value; }
+    try { await api('/api/admin/settings/shipping', 'PUT', { mode: f.mode.value, flat: f.flat.value, default_item_kg: Number(f.default_item_kg.value), settle_tolerance: f.settle_tolerance.value, live_only: f.live_only.checked, live_warehouse: f.live_warehouse.checked, rates, days, countries }); $('#shok').textContent = 'Saved'; $('#sherr').textContent = ''; }
     catch (err) { $('#sherr').textContent = err.message; }
   };
 };
