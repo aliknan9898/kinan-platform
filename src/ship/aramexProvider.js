@@ -61,4 +61,4 @@ async function quote(shipment, { signal } = {}) {
 
 const services = () => [{ code: 'PPX', carrier: 'Aramex', service: 'Priority Parcel Express' }, { code: 'ONP', carrier: 'Aramex', service: 'Domestic express' }];
 
-module.exports = { id: 'aramex', name: 'Aramex', configured: () => !missing().length, missing, services, quote };
+module.exports = { id: 'aramex', name: 'Aramex', configured: () => !missing().length, missing, services, quote, termsOf };

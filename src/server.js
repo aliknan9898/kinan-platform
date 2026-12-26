@@ -242,6 +242,16 @@ const server = http.createServer(async (req, res) => {
       if (out.status === 200) setImmediate(retrySupplierInbox);
       return;
     }
+    if (p === '/webhooks/17track') {
+      // Tracking updates for Kinan Ship. Only messages signed with our 17TRACK key are stored; the work happens after the answer.
+      if (req.method !== 'POST') return send(res, 405, { ok: false });
+      const raw = await readRaw(req);
+      if (!require('./ship/tracking').verify(raw, req.headers.sign)) return send(res, 401, { ok: false });
+      const out = await webhooks.queueSupplier('track17', raw);
+      send(res, out.status, out.body);
+      if (out.status === 200) setImmediate(retrySupplierInbox);
+      return;
+    }
     if (p === '/webhooks/warehouse') {
       // SFC / 4PX warehouse events (ERP). Inert unless ERP_ENABLED=1 and WAREHOUSE_WEBHOOK_SECRET are set (503 otherwise).
       if (req.method !== 'POST') return send(res, 405, { ok: false });

@@ -88,7 +88,7 @@ function customerView(b, user = null) {
     label_available: !b.stored_parcel_id && Boolean((b.label_urls && b.label_urls.length) || (b.label_docs && b.label_docs.length)),
     invoice_available: Boolean(b.payment && b.payment.paid_at),
     pickup: b.pickup ? { confirmation: b.pickup.confirmation } : null,
-    track: b.track && b.track.events ? { stage: b.track.stage, at: b.track.at, events: b.track.events.slice(0, 20) } : null
+    track: tracking().publicTrack(b), cancel_requested: Boolean(b.cancel_requested_at)
   };
 }
 const adminView = (b) => ({ ...b, token_hash: undefined, invoice_available: Boolean(b.payment && b.payment.paid_at) });
@@ -102,6 +102,8 @@ function byRef(ref, token) {
   return b;
 }
 
+const tracking = () => require('./tracking');
+const health = require('./health');
 /** Parcels kept in our warehouses: reserved, freed and announced as the booking moves. */
 const storedShip = () => require('../services/storedShip');
 function event(b, status, note = null, by = null) { return [...(b.events || []), { at: now(), status, ...(note ? { note } : {}), ...(by ? { by } : {}) }]; }
@@ -229,7 +231,29 @@ async function refreshPayment(b) {
   return db.ship_bookings.get(b.id);
 }
 
-async function view(ref, token, user = null) { return customerView(await require('./dhlTracking').refresh(await refreshPayment(byRef(ref, token))), user); }
+async function view(ref, token, user = null) { return customerView(await tracking().refresh(await refreshPayment(byRef(ref, token))), user); }
+
+/** The tracking timeline alone. */
+async function history(ref, token) {
+  const b = await tracking().refresh(byRef(ref, token));
+  return { ref: b.ref, status: b.status, carrier: b.tracking?.carrier || null, numbers: b.tracking?.numbers || [], tracking: tracking().publicTrack(b) };
+}
+
+/** The customer asks to cancel. Unpaid: done at once. Paid but not booked with the carrier: our team cancels and refunds. */
+async function requestCancel(ref, token, user = null) {
+  const b = byRef(ref, token);
+  if (b.status === 'pending_payment') {
+    if (b.payment.checkout_id && (await refreshPayment({ ...b, payment: { ...b.payment, checked_at: 0 } })).status !== 'pending_payment') throw httpError(409, 'This booking was just paid. Ask again to cancel it.');
+    move(b.id, ['pending_payment'], 'cancelled', {}, 'cancelled by the customer');
+  } else if (['paid', 'attention'].includes(b.status) && !b.buying && !b.tracking) {
+    if (!b.cancel_requested_at) { db.ship_bookings.update(b.id, (x) => ({ ...x, cancel_requested_at: now(), events: event(x, x.status, 'the customer asked to cancel') })); notifyStaff(`${b.ref}: the customer asked to cancel. Cancel and refund it in Admin → Kinan Ship.`); }
+  } else throw httpError(409, 'The carrier is already booked. Write to support to change this shipment');
+  await flush();
+  return customerView(db.ship_bookings.get(b.id), user);
+}
+
+/** The carrier's tracking says every parcel arrived. */
+function carrierDelivered(id, note) { return move(id, ['booked'], 'delivered', {}, note); }
 
 /** Without Stripe keys (development / preview): mark the booking paid with a demo payment. */
 async function demoPay(ref, token, user = null) {
@@ -354,7 +378,8 @@ async function bookAuto(id, user, { again = false, hs_code } = {}) {
   if (!claimed) throw httpError(409, 'This booking is already being booked');
   await flush();
   let bought;
-  try { bought = await ep.buyOrder(order.id, rate); } catch (e) {
+  try { bought = await ep.buyOrder(order.id, rate); health.ok('easypost', 'book'); } catch (e) {
+    health.failed('easypost', 'book', e);
     // The carrier may or may not have sold the label (a timeout): cancelling needs a check in EasyPost first.
     move(id, ['paid'], 'attention', { buying: null, purchase_unclear: true, easypost_order_id: order.id }, `label purchase failed: ${String(e.message).slice(0, 120)}`, user?.email); await flush();
     throw httpError(502, 'The carrier refused the booking. Nothing more will be tried; the booking is marked for attention.');
@@ -387,7 +412,8 @@ async function bookDhl(b, user) {
   if (!claimed) throw httpError(409, 'This booking is already being booked');
   await flush();
   let r;
-  try { r = await dhl.createShipment(b); } catch (e) {
+  try { r = await dhl.createShipment(b); health.ok('dhl', 'book'); } catch (e) {
+    health.failed('dhl', 'book', e);
     // DHL may or may not have created the shipment (a timeout): cancelling needs a check in MyDHL first.
     move(b.id, ['paid'], 'attention', { buying: null, purchase_unclear: true }, `DHL booking failed: ${String(e.message).slice(0, 160)}`, user?.email); await flush();
     throw httpError(502, `DHL refused the booking (${String(e.message).slice(0, 160)}). Nothing more will be tried; the booking is marked for attention.`);
@@ -431,9 +457,11 @@ async function orderMaltaPost(b, user, again, hsCode) {
         done[i] = (await require('../services/maltapost').create({ ...require('./maltapostProvider').workOrder(b, p), again }, { key: `${b.ref}:${i}` })).number;
       } catch (e) {
         const lost = e.status === 502 && /Check the eSellers website/.test(e.message);
+        health.failed('maltapost', 'book', e);
         await save({ unclear: lost }, `MaltaPost: ${String(e.message).slice(0, 160)}`);
         throw e;
       }
+      health.ok('maltapost', 'book');
       await save({}, `MaltaPost work order ${done[i]}`);
     }
   } finally { ordering.delete(b.id); }
@@ -483,4 +511,4 @@ async function cancel(id, user, reason = '', { checkedCarrier = false } = {}) {
   return adminView(out);
 }
 
-module.exports = { saveQuote, create, paid, view, demoPay, expire, invoice, adminInvoice, label, adminLabel, adminCustomsInvoice, bookDhl, checkUnpaid, list, bookManual, bookAuto, orderMaltaPost, delivered, cancel, customerView, STATUS, QUOTE_TTL_MS };
+module.exports = { saveQuote, create, paid, view, history, requestCancel, carrierDelivered, demoPay, expire, invoice, adminInvoice, label, adminLabel, adminCustomsInvoice, bookDhl, checkUnpaid, list, bookManual, bookAuto, orderMaltaPost, delivered, cancel, customerView, STATUS, QUOTE_TTL_MS };

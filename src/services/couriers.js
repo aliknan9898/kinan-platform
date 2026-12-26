@@ -163,7 +163,7 @@ async function rates(order, dims) {
   const p = parcel(dims); const out = []; const errors = [];
   for (const [on, fn, name] of [[dhlOn, dhlRates, 'DHL'], [aramexOn, aramexRates, 'Aramex'], [easypost.on, easypost.rates, 'EasyPost']]) {
     if (!on()) continue;
-    try { out.push(...await fn(order, p)); } catch (err) { errors.push(`${name}: ${err.message.replace(/^\w+: /, '')}`); }
+    try { out.push(...await require('../ship/health').run(name.toLowerCase(), 'quote', () => fn(order, p))); } catch (err) { errors.push(`${name}: ${err.message.replace(/^\w+: /, '')}`); }
   }
   if (!dhlOn() && !aramexOn() && !easypost.on()) throw httpError(503, 'No courier account is connected — enter the tracking number by hand');
   // DDP only: drop rates whose carrier would leave duties to the customer, unless the tax was prepaid at sale.
@@ -173,6 +173,7 @@ async function rates(order, dims) {
   const kept = [];
   for (const r of out) {
     r.ddp = rateIsDdp(r);
+    r.ddp_confirmed = r.carrier === 'aramex' && require('../ship/aramexProvider').termsOf('CN', cc).incoterm === 'DDP'; // DHL and EasyPost do not state it on these rates
     if (r.ddp || prepaid || !ddp.customsExpected('CN', cc)) kept.push(r);
     else if (!errors.some((m) => m.startsWith(`${r.carrier_label}:`))) errors.push(`${r.carrier_label}: left out — duties would be charged to the customer on delivery (not DDP)`);
   }

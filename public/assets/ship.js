@@ -79,21 +79,24 @@
   const TONE = { DDP: ' ok', DAP: ' warn', EXW: ' warn' };
   const badge = (t) => `<span class="pill terms${t.status === 'confirmed' ? (TONE[t.incoterm] || '') : ' bad'}">${esc(t.label)}</span>`;
   const parts = (title, list) => (list.length ? `<p class="small"><b>${title}</b>: ${list.map((x) => `<span>${esc(x)}</span>`).join(' · ')}</p>` : '');
+  const SOURCE = { example: 'Example price', reference: 'Reference price, not live', cached: 'Saved price, not live' }; // a live price needs no label
   const PAYER = { kinan: 'KINAN', receiver: 'The receiver', customer: 'You', none: 'Nothing to pay', unknown: 'Not confirmed' };
   const explain = (t) => `${badge(t)}<p class="small">${esc(t.note)}</p>${parts('Included', t.included_labels)}${parts('Not included', t.excluded_labels)}<p class="small"><b>Who pays import duty and tax</b>: <span>${PAYER[t.duties_payer]}</span></p>`;
   const handover = (o) => (stored ? 'Our warehouse hands the parcel to the carrier' : o.dropoff ? 'You hand the parcel in at the post office in Malta' : o.door_to_door ? 'Door to door: collected from the sender, delivered to the receiver' : 'Collection from the sender is not confirmed');
   const duties = (t, minor, currency) => (t.duties_payer === 'kinan' || t.duties_payer === 'none' ? `<span dir="ltr" data-no-tr>${esc(money(minor, currency))}</span>` : t.status === 'confirmed' ? '<b>Not included</b>' : '<b>Not confirmed</b>');
   function draw() {
-    const list = [...result.options].sort((a, b) => b.bookable - a.bookable || (sort === 'price'
+    const list = [...result.options].sort((a, b) => b.bookable - a.bookable || (sort === 'value' && b.best_value - a.best_value) || (sort !== 'speed'
       ? a.price_minor - b.price_minor || a.days_max - b.days_max
       : a.days_max - b.days_max || a.days_min - b.days_min || a.price_minor - b.price_minor));
     document.querySelectorAll('[data-sort]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.sort === sort)));
+    $('#valueNote').hidden = sort !== 'value';
     $('#offers').innerHTML = list.map((o) => `<article class="offer${o.id === chosen ? ' on' : ''}">
       <div class="offertop"><div><h3>${esc(o.carrier)}</h3><p class="muted">${esc(o.service)}</p></div><span class="price" dir="ltr" data-no-tr>${esc(money(o.price_minor, result.currency))}</span></div>
       ${result.customs_expected ? `<p class="small breakdown"><span>Shipping</span> <span dir="ltr" data-no-tr>${esc(money(o.shipping_minor, result.currency))}</span> · <span>Duties and taxes</span> ${duties(o.terms, o.duties_taxes_minor, result.currency)}</p>` : ''}
       <div class="termsbox">${explain(o.terms)}</div>
       <div class="offerend"><div><p class="days">${days(o)}</p><p class="muted">${handover(o)}</p></div>
-        <div class="row">${o.cheapest ? '<span class="pill ok">Lowest price</span>' : ''}${o.fastest ? '<span class="pill">Fastest delivery</span>' : ''}</div></div>
+        <div class="row">${o.cheapest ? '<span class="pill ok">Lowest price</span>' : ''}${o.fastest ? '<span class="pill">Fastest delivery</span>' : ''}${o.best_value ? '<span class="pill ok">Best value</span>' : ''}${SOURCE[o.price_source] ? `<span class="pill warn">${SOURCE[o.price_source]}</span>` : ''}${o.time_source === 'estimated' ? '<span class="pill">Delivery time estimated by Kinan</span>' : ''}</div></div>
+      ${o.receiver_duties_minor ? `<p class="small muted"><span>Duties and taxes the receiver may pay (our estimate):</span> <span dir="ltr" data-no-tr>${esc(money(o.receiver_duties_minor, result.currency))}</span></p>` : ''}
       ${o.bookable ? `<button type="button" class="btn ${o.id === chosen ? '' : 'ghost'}" data-pick="${esc(o.id)}" aria-pressed="${o.id === chosen}">${o.id === chosen ? 'Chosen' : 'Choose this offer'}</button>` : '<button type="button" class="btn ghost" disabled>Cannot be booked yet</button>'}
       </article>`).join('');
     showBooking();
@@ -240,12 +243,16 @@
       ${b.pickup ? `<p class="small"><span>The carrier will collect the parcel from your address. Collection number:</span> <b dir="ltr" data-no-tr>${esc(b.pickup.confirmation)}</b></p>` : ''}
       <p class="bookcarrier"><b>${esc(b.carrier)}</b> · <span>${esc(b.service)}</span> · <span>${days(b)}</span></p>
       ${b.tracking ? `<p class="row"><b>${esc(b.tracking.carrier)}</b> <span dir="ltr" data-no-tr>${b.tracking.numbers.map(esc).join(', ')}</span> <a class="btn ghost sm" href="${esc(b.tracking.url)}" target="_blank" rel="noopener noreferrer">Follow the parcel</a></p>` : ''}
+      ${b.track && b.track.status_label ? `<p class="row"><span class="pill${b.track.status === 'delivered' ? ' ok' : ['exception', 'return_in_transit', 'returned'].includes(b.track.status) ? ' bad' : ''}">${esc(b.track.status_label)}</span>${b.track.estimated_delivery ? ` <span class="small"><span>Expected by the carrier:</span> <span data-no-tr>${esc(new Date(b.track.estimated_delivery).toLocaleDateString(KinanLang.lang === 'ar' ? 'ar-u-nu-latn' : 'en-GB', { dateStyle: 'medium' }))}</span></span>` : ''}</p>` : ''}
       ${b.track && b.track.events.length ? `<ol class="track" aria-label="Shipment updates">${b.track.events.map((e) => `<li><time data-no-tr>${esc(new Date(e.at).toLocaleString(KinanLang.lang === 'ar' ? 'ar-u-nu-latn' : 'en-GB', { dateStyle: 'medium', timeStyle: 'short' }))}</time> <span data-no-tr>${esc(e.text)}</span>${e.place ? ` <span class="muted" data-no-tr>· ${esc(e.place)}</span>` : ''}</li>`).join('')}</ol>` : ''}
       <dl class="booksum"><dt>Shipping</dt><dd dir="ltr" data-no-tr>${esc(money(b.shipping_minor, b.currency))}</dd><dt>Duties and taxes</dt><dd>${duties(b.terms, b.duties_taxes_minor, b.currency)}</dd><dt>Total</dt><dd dir="ltr" data-no-tr>${esc(money(b.price_minor, b.currency))}</dd></dl>
       <div class="termsbox">${explain(b.terms)}</div>
       ${b.invoice_available ? `<p><a class="btn ghost" href="${link('invoice', `&lang=${KinanLang.lang === 'ar' ? 'ar' : 'en'}`)}" download>Download the invoice (PDF)</a></p>` : ''}
+      ${b.cancel_requested && ['paid', 'attention'].includes(b.status) ? '<p class="nextstep small">You asked to cancel. Our team cancels the booking and refunds you.</p>' : ['pending_payment', 'paid', 'attention'].includes(b.status) && !b.tracking ? '<p><button type="button" class="btn ghost sm" id="askCancel">Cancel this booking</button></p>' : ''}
       ${b.demo ? '<p class="warn small">Preview: the carriers and prices are examples, not real offers.</p>' : ''}</div>
       ${b.parcels ? `<div class="panel">${details(b)}</div>` : ''}</div>`;
+    const ac = $('#askCancel');
+    if (ac) ac.onclick = async () => { if (!confirm(KinanLang.t('Cancel this booking?'))) return; ac.disabled = true; try { drawStatus(await api(`/api/ship/bookings/${encodeURIComponent(ref)}/cancel`, { t: token }), ref, token); } catch (err) { ac.disabled = false; ac.closest('p').insertAdjacentHTML('afterend', `<p class="error" role="alert">${esc(err.message)}</p>`); } };
     const dp = $('#demoPay');
     if (dp) dp.onclick = async () => { dp.disabled = true; try { drawStatus(await api(`/api/ship/bookings/${encodeURIComponent(ref)}/demo-pay`, { t: token }), ref, token); } catch (err) { dp.disabled = false; dp.closest('.panel').querySelector('.error')?.remove(); dp.closest('p').insertAdjacentHTML('afterend', `<p class="error" role="alert">${esc(err.message)}</p>`); } };
   }
@@ -290,6 +297,7 @@
     const parcels = [...document.querySelectorAll('.parcel')].map((el) => Object.fromEntries([...el.querySelectorAll('[data-f]')].map((x) => [x.dataset.f, x.value])));
     const goods = Object.fromEntries(['description', 'value', 'items'].map((f) => [f, form.elements[`goods.${f}`].value]));
     const body = stored ? { stored_parcel: stored.id, to: place('to'), goods } : { from: place('from'), to: place('to'), parcels, goods };
+    body.shows_terms = true; // this page explains every kind of shipping terms
     reset('Comparing prices…');
     const mine = run; const go = $('#go');
     go.disabled = true;

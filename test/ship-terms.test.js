@@ -7,7 +7,7 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const os = require('os'); const fs = require('fs'); const path = require('path');
 process.env.DATA_DIR = fs.mkdtempSync(path.join(os.tmpdir(), 'ship-terms-'));
-for (const k of Object.keys(process.env)) if (/^(DATABASE_URL|KINAN_SHIP_MODE|STRIPE_|BREVO_|TELEGRAM_|EASYPOST_|DHL_|ARAMEX_|EUROSENDER_|EASYSHIP_|MALTAPOST_|NSS_|EU_IOSS|UK_VAT)/.test(k)) delete process.env[k];
+for (const k of Object.keys(process.env)) if (/^(DATABASE_URL|KINAN_SHIP_MODE|STRIPE_|BREVO_|TELEGRAM_|TRACK17_|UPS_|EASYPOST_|DHL_|ARAMEX_|EUROSENDER_|EASYSHIP_|MALTAPOST_|NSS_|EU_IOSS|UK_VAT)/.test(k)) delete process.env[k];
 
 const db = require('../src/db');
 const ship = require('../src/ship/quotes');
@@ -191,7 +191,7 @@ test('the warehouse passes origin, parcel and references, and cannot set the ter
 
 test('17TRACK gives tracking only: it is not a quote provider and never appears as evidence', () => {
   assert.ok(!ship.adminView().carriers.some((c) => /17/.test(c.id + c.name)));
-  for (const f of fs.readdirSync(path.join(__dirname, '../src/ship'))) assert.doesNotMatch(fs.readFileSync(path.join(__dirname, '../src/ship', f), 'utf8'), /track17|17track/i, f);
+  for (const f of fs.readdirSync(path.join(__dirname, '../src/ship')).filter((x) => /Provider\.js$|^(quotes|terms|ddp)\.js$/.test(x))) assert.doesNotMatch(fs.readFileSync(path.join(__dirname, '../src/ship', f), 'utf8'), /track17|17track/i, f);
 });
 
 test('every sentence about terms has the same Arabic on the page and in emails', () => {

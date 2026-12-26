@@ -209,10 +209,13 @@ test('every label in the admin section has Arabic text', () => {
   vm.runInNewContext(read('public/assets/i18n-staff.js'), { window: { KinanLang }, KinanLang });
   const main = read('public/assets/i18n.js');
   const has = (s) => s in dict || main.includes(`'${s}':`) || main.includes(`"${s}":`) || patterns.some(([re]) => re.test(s));
-  const src = read('public/assets/admin-ship.js');
+  const control = read('public/assets/admin-ship-control.js'); const src = read('public/assets/admin-ship.js') + control;
+  // The control centre keeps its status, ability and stage names in tables
+  const tables = [...control.matchAll(/const (?:STATUS|GROUP|CAP|HOW|STAGE|DOCS) = \{(.*)\};/g)].flatMap((m) => [...m[1].matchAll(/: \[?'([^']+)'/g)].map((x) => x[1]));
+  assert.ok(tables.length > 30, String(tables.length));
   const labels = [...src.matchAll(/>([^<>${}`\n;=]*[A-Za-z]{2}[^<>${}`\n;=]*)</g)].map((m) => m[1].trim()).concat([...src.matchAll(/(?:country|number)\('\w+', '([^']+)'/g)].map((m) => m[1]));
   assert.ok(labels.length > 25, String(labels.length));
-  for (const s of [...labels, 'Not connected. Prices are examples only.', '2–4 working days']) assert.ok(has(s), `label: ${s}`);
+  for (const s of [...labels, ...tables, 'Not connected. Prices are examples only.', '2–4 working days']) assert.ok(has(s), `label: ${s}`);
 });
 
 test('every label on the page and every server message has Arabic text', () => {

@@ -1,5 +1,7 @@
 # Kinan Ship
 
+Carriers, what each can do and what it still needs: [KINAN_SHIP_CARRIERS.md](KINAN_SHIP_CARRIERS.md).
+
 Public shipping broker: enter one shipment, compare price and speed between carriers, then book. It works for Kinan orders
 and for anyone else (for example a customer in the UK sending a parcel to Malta). The China warehouse app (`/warehouse`)
 stays as it is, as the internal staff screen.

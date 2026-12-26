@@ -24,6 +24,9 @@ const { httpError } = require('../auth');
 const settings = require('./settings');
 const ddp = require('./ddp');
 const terms = require('./terms');
+const health = require('./health');
+const registry = require('./carrierRegistry');
+const compareOffers = require('./compareOffers');
 
 const CURRENCY = 'EUR';
 const TIMEOUT_MS = 8000;
@@ -36,11 +39,13 @@ const PREVIEW_ROLES = new Set(['admin', 'procurement', 'finance', 'support', 'wa
 const openToAll = () => process.env.KINAN_SHIP_MODE === 'demo';
 // The owner (signed in with Google, any role) may always open it; staff only while the preview is on
 const enabledFor = (user) => openToAll() || Boolean(user?.owner) || (settings.get().preview && PREVIEW_ROLES.has(user?.role));
-const LIVE = () => [require('./easypostProvider'), require('./dhlProvider'), require('./aramexProvider'), require('./eurosenderProvider'), require('./easyshipProvider'), require('./maltapostProvider'), require('./nssProvider')];
+const LIVE = () => [require('./easypostProvider'), require('./dhlProvider'), require('./aramexProvider'), require('./upsProvider'), require('./eurosenderProvider'), require('./easyshipProvider'), require('./maltapostProvider'), require('./nssProvider')];
 /** Live carriers whose accounts are configured; the demo carriers only when there is none (or in demo mode). */
 function providers() {
   if (openToAll()) return [require('./demoProvider')];
-  const live = LIVE().filter((p) => p.configured());
+  const connected = LIVE().filter((p) => p.configured()); const live = connected.filter((p) => registry.active(p.id));
+  // Carriers switched off in Admin leave no offers; examples never take the place of real carriers
+  if (connected.some((p) => !p.priceCheckOnly) && !live.some((p) => !p.priceCheckOnly)) return live;
   // A provider for price checks only cannot take a booking, so it does not count as a connected carrier
   return live.some((p) => !p.priceCheckOnly) ? live : [require('./demoProvider')];
 }
@@ -131,11 +136,26 @@ async function ask(provider, shipment, timeoutMs) {
   let timer;
   try {
     const late = new Promise((_, reject) => { timer = setTimeout(() => { ctl.abort(); reject(new Error('timeout')); }, timeoutMs); });
-    const rows = await Promise.race([Promise.resolve().then(() => provider.quote(shipment, { signal: ctl.signal })), late]);
+    const once = () => Promise.resolve().then(() => provider.quote(shipment, { signal: ctl.signal }));
+    // One more try when the carrier did not answer (a price question changes nothing there), inside the same time limit
+    const call = () => Promise.race([once().catch(async (e) => { if (ctl.signal.aborted || health.classify(e).kind !== 'outage') throw e; await new Promise((ok) => setTimeout(ok, 200)); return once(); }), late]);
+    const rows = await (registry.get(provider.id) ? health.run(provider.id, 'quote', call) : call());
     if (!Array.isArray(rows)) throw new Error('bad response');
     return rows.filter((x) => x && x.currency === CURRENCY && Number.isInteger(x.cost_minor) && x.cost_minor > 0 && Number.isInteger(x.days_min) && Number.isInteger(x.days_max) && x.days_min >= 0 && x.days_max >= x.days_min)
       .map((x) => ({ ...x, provider: provider.id, pickup: Boolean(x.pickup), dropoff: Boolean(x.dropoff) }));
   } finally { clearTimeout(timer); }
+}
+
+/** Where a price and a delivery time come from: the carrier now, Kinan's own estimate, a table read by hand, or an example. */
+function provenance(x, list) {
+  if (list.some((p) => p.id === x.provider && p.demo)) return { price: 'example', time: 'example' };
+  if (x.reference_price) return { price: 'reference', time: 'reference' };
+  return { price: 'live', time: x.days_typical || ['aramex', 'maltapost'].includes(x.provider) ? 'estimated' : 'carrier' };
+}
+/** The wishes that steer a recommendation; anything unknown is ignored. */
+function wishOf(b) {
+  const days = Number(b?.deadline_days);
+  return { wish: ['price', 'speed', 'value'].includes(b?.wish) ? b.wish : 'value', deadline_days: Number.isInteger(days) && days > 0 && days <= 90 ? days : null, incoterm: ['DDP', 'DAP', 'EXW'].includes(b?.want_terms) ? b.want_terms : null };
 }
 
 /** Offers for a shipment, cheapest first, WITH Kinan's cost and profit: for Admin only. */
@@ -171,6 +191,8 @@ async function compareInternal(body, { list = providers(), timeoutMs = TIMEOUT_M
       duty_minor: d.duty_minor, tax_minor: d.tax_minor, fees_minor: d.fees_minor,
       shipping_minor: shipping, duties_taxes_minor: dutiesTaxes, price_minor: shipping + dutiesTaxes,
       duties_estimated: customs && d.status === 'estimated', incoterm: t.incoterm, terms: t, dap: t.incoterm === 'DAP', customs_form: Boolean(x.customs_form), door_to_door: door, collection, dropoff: x.dropoff,
+      price_source: provenance(x, list).price, time_source: provenance(x, list).time, insurance: 'not_offered',
+      ...(!paid && customs && t.incoterm && !shipment.postal_only ? { receiver_duties_minor: ddp.estimate(shipment, shipping).total_minor } : {}),
       ...(x.reference_price ? { reference_price: true } : {}), bookable: t.status === 'confirmed' && !x.reference_price,
       days_min: x.days_min, days_max: x.days_max, pickup: collection === 'confirmed', tracked: Boolean(x.tracked)
     };
@@ -178,21 +200,25 @@ async function compareInternal(body, { list = providers(), timeoutMs = TIMEOUT_M
   const fastest = options.filter((o) => o.bookable).sort((a, b) => a.days_max - b.days_max || a.days_min - b.days_min || a.price_minor - b.price_minor)[0];
   // A price without duties is not "the lowest" next to prices that include them
   const cheapest = options.find((o) => o.bookable && o.incoterm === 'DDP') || options.find((o) => o.bookable);
+  const best = compareOffers.bestValue(options);
+  const recommended = compareOffers.recommend(options, { ...wishOf(body), priority: compareOffers.priorityFor(s0.priorities, shipment.from.country, shipment.to.country), reliability: compareOffers.reliability() });
   return {
-    demo: list.some((p) => p.demo), currency: CURRENCY, chargeable_kg: shipment.chargeable_kg, incoterm: !options.length ? null : options.every((o) => o.incoterm === options[0].incoterm) ? options[0].incoterm : 'mixed', door_to_door: options.every((o) => o.door_to_door),
+    recommended, demo: list.some((p) => p.demo), currency: CURRENCY, chargeable_kg: shipment.chargeable_kg, incoterm: !options.length ? null : options.every((o) => o.incoterm === options[0].incoterm) ? options[0].incoterm : 'mixed', door_to_door: options.every((o) => o.door_to_door),
     customs_expected: customs, prepaid_scheme: customs ? ddp.prepaidScheme(shipment.to.country, shipment.goods.value) : null, partial: failed > 0, excluded,
-    options: options.map((o) => ({ ...o, cheapest: o === cheapest, fastest: o === fastest }))
+    options: options.map((o) => ({ ...o, cheapest: o === cheapest, fastest: o === fastest, best_value: o === best }))
   };
 }
 
 /** What customers get: the same offers without Kinan's cost and profit. */
 /** `stored_parcel_id`: the parcel from our storage this quote is for (set by the server, services/storedShip.js). */
-async function compare(body, { stored_parcel_id = null, ...opts } = {}) {
+async function compare(body, { stored_parcel_id = null, ddp_only = false, ...opts } = {}) {
   const out = await compareInternal(body, { list: bookable(), ...opts });
-  const { excluded, prepaid_scheme, ...pub } = out;
+  const { excluded, prepaid_scheme, recommended, ...pub } = out;
   // Kept 30 minutes: a booking pays exactly these prices (src/ship/bookings.js).
   const lock = out.options.length ? require('./bookings').saveQuote(parseShipment(body), out, { stored_parcel_id }) : {};
-  return { ...pub, ...lock, options: out.options.map(({ cost_minor, profit_minor, ddp_fee_minor, ...o }) => ({ ...o, terms: terms.publicView(o.terms) })) };
+  // App versions from before terms existed say "DDP, door to door" on every offer: they only get offers where that is true
+  const told = ddp_only ? out.options.filter((o) => o.bookable && o.incoterm === 'DDP' && o.door_to_door) : out.options;
+  return { ...pub, ...lock, options: told.map(({ cost_minor, profit_minor, ddp_fee_minor, ...o }) => ({ ...o, terms: terms.publicView(o.terms) })) };
 }
 
 /** Admin → Kinan Ship. */
@@ -207,7 +233,7 @@ function adminView() {
   };
 }
 // Live offers (EasyPost, DHL, Eurosender, Easyship, MaltaPost) are not known in advance: an offer seen in a price check can be switched off by its id.
-const LIVE_ID = /^(easypost|dhl|eurosender|easyship|maltapost|nss):[A-Za-z0-9_-]{1,60}$/;
+const LIVE_ID = /^(easypost|dhl|ups|eurosender|easyship|maltapost|nss):[A-Za-z0-9_-]{1,60}$/;
 function saveSettings(patch, by) {
   const dynamic = (Array.isArray(patch?.disabled) ? patch.disabled : []).filter((x) => typeof x === 'string' && LIVE_ID.test(x));
   settings.set(patch, by, [...services().map((x) => x.id), ...dynamic, ...settings.get().disabled]);
