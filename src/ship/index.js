@@ -18,6 +18,7 @@ const { httpError } = require('../auth');
 
 const SAMPLE = { from: { country: 'GB', city: 'London', postal_code: 'SW1A 1AA' }, to: { country: 'DE', city: 'Berlin', postal_code: '10115' }, parcels: [{ weight_kg: 2, length_cm: 30, width_cm: 20, height_cm: 10 }], goods: { value: 60, description: 'Books', items: 1 }, chargeable_kg: 2 };
 const FROM_MALTA = { ...SAMPLE, from: { country: 'MT', city: 'Valletta', postal_code: 'VLT 1000' } };
+const TO_DUBAI = { ...SAMPLE, to: { country: 'AE', city: 'Dubai', postal_code: '' } }; // a main Aramex route
 
 /** Admin → test one provider with a sample question. Nothing is booked, bought or registered. */
 async function test(id) {
@@ -25,7 +26,7 @@ async function test(id) {
   if (!registry.view(p).can_test) throw httpError(409, 'This provider cannot be tested here yet');
   try {
     if (id === 'track17') { await health.run(id, 'track', () => require('../services/track17').quota(process.env.TRACK17_API_KEY.trim())); return { ok: true, offers: null, provider: registry.view(p) }; }
-    const rows = await health.run(id, 'quote', () => require(p.quoteModule).quote(id === 'maltapost' ? FROM_MALTA : SAMPLE, { signal: AbortSignal.timeout(20000) }));
+    const rows = await health.run(id, 'quote', () => require(p.quoteModule).quote({ maltapost: FROM_MALTA, aramex: TO_DUBAI }[id] || SAMPLE, { signal: AbortSignal.timeout(20000) }));
     return { ok: rows.length > 0, offers: rows.length, provider: registry.view(p) };
   } catch (e) { return { ok: false, offers: 0, error: health.of(id).quote?.error || health.of(id).track?.error || 'No answer', provider: registry.view(p) }; }
 }

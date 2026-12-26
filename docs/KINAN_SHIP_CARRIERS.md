@@ -94,6 +94,12 @@ Cancelling by the customer: unpaid bookings end at once; for paid ones staff get
 The shop's own shipments (warehouse screen, `services/couriers.js`), CJ, SFC and NextSmartShip fulfilment, and the Libya route
 (`services/libya.js`) keep their own flows. Kinan Ship does not deliver to Libya. Sellers have no Kinan Ship access.
 
+## Aramex: first connection
+
+1. Test service only: `ARAMEX_USERNAME`, `ARAMEX_PASSWORD`, `ARAMEX_ACCOUNT`, `ARAMEX_PIN`, `ARAMEX_ENTITY`, `ARAMEX_COUNTRY`, and `ARAMEX_API_URL` when Aramex gives a separate test address.
+2. Admin → Kinan Ship → Aramex → test: one price from London to Dubai. Nothing is booked. A refusal shows Aramex's own reason and which of the two last settings is empty.
+3. Leave `ARAMEX_DDP` and `ARAMEX_DDP_ROUTES` empty until Aramex confirms in writing which routes it bills duties to Kinan on. Until then the offers are unconfirmed and cannot be booked.
+
 ## DHL Express: first connection
 
 1. Test service only: `DHL_API_KEY`, `DHL_API_SECRET`, `DHL_ACCOUNT`, `DHL_TEST=1`; leave `DHL_LABELS` empty (no bookings).

@@ -204,6 +204,20 @@ test('Aramex: DDP only with the account arrangement AND the route it was confirm
   }));
 });
 
+test('Aramex: a refusal says why and what is not set, never the credentials; the admin test asks a main Aramex route', async () => {
+  const no = { HasErrors: true, Notifications: [{ Code: 'ERR01', Message: 'ClientInfo - Invalid username or password' }] };
+  const secret = { ARAMEX_USERNAME: 'user_fake', ARAMEX_PASSWORD: 'pass_fake', ARAMEX_ACCOUNT: '60531487', ARAMEX_PIN: '654321', ARAMEX_ENTITY: undefined, ARAMEX_COUNTRY: undefined };
+  const aramex = require('../src/ship/aramexProvider');
+  const refused = (env) => withEnv(env, () => withFetch(async () => reply(no), () => aramex.quote(shipment('GB', 'AE')).then(() => null, (e) => e.message)));
+  const bare = await refused(secret);
+  assert.equal(bare, 'Aramex: rate refused — ERR01 ClientInfo - Invalid username or password (not set: ARAMEX_ENTITY, ARAMEX_COUNTRY)');
+  for (const v of ['user_fake', 'pass_fake', '60531487', '654321']) assert.ok(!bare.includes(v));
+  assert.equal(await refused({ ...secret, ARAMEX_ENTITY: 'LON', ARAMEX_COUNTRY: 'GB' }), 'Aramex: rate refused — ERR01 ClientInfo - Invalid username or password');
+  let sent;
+  await withEnv({ ...ARX, ARAMEX_ENTITY: 'LON', ARAMEX_COUNTRY: 'GB' }, () => withFetch(async (url, o) => { sent = JSON.parse(o.body); return reply({ HasErrors: false, TotalAmount: { CurrencyCode: 'EUR', Value: 30 } }); }, async () => assert.equal((await require('../src/ship/index').test('aramex')).ok, true)));
+  assert.deepEqual([sent.OriginAddress.CountryCode, sent.DestinationAddress.CountryCode, sent.ClientInfo.AccountEntity, sent.ClientInfo.AccountCountryCode], ['GB', 'AE', 'LON', 'GB']);
+});
+
 test('one live carrier failing does not hide the others', async () => {
   await withEnv({ ...EP, ...DHL }, () => withFetch(async (url) => {
     if (new URL(url).hostname === 'api.easypost.com') return reply({ error: { message: 'down' } }, 500);

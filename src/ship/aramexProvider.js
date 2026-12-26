@@ -6,6 +6,7 @@
  * East and North Africa.
  *
  *   ARAMEX_USERNAME, ARAMEX_PASSWORD, ARAMEX_ACCOUNT, ARAMEX_PIN (+ ARAMEX_ENTITY, ARAMEX_COUNTRY)   as in couriers.js
+ *   ARAMEX_API_URL        another address of the same API, for the test environment Aramex gives with test credentials.
  *   ARAMEX_TRANSIT_DAYS   "min-max" working days shown for international express (default 2-5), domestic is 1-2:
  *                         the rate calculator does not return a transit time.
  *   ARAMEX_DDP=1          the Aramex account bills duties and taxes to the shipper.
@@ -33,6 +34,13 @@ function termsOf(from, to) {
   return { ...terms.stated('DDP', 'Aramex account', 'ARAMEX_DDP + ARAMEX_DDP_ROUTES'), basis: 'account_config' };
 }
 
+/** Why Aramex refused, in its own words (code and message only). Its manual asks for the entity and country with every account. */
+function refusal(j) {
+  const why = (Array.isArray(j.Notifications) ? j.Notifications : []).slice(0, 3).map((n) => [n?.Code, n?.Message].filter(Boolean).join(' ')).filter(Boolean).join('; ').replace(/\s+/g, ' ').slice(0, 200);
+  const unset = ['ARAMEX_ENTITY', 'ARAMEX_COUNTRY'].filter((k) => !String(process.env[k] || '').trim());
+  return `Aramex: rate refused${why ? ` — ${why}` : ''}${unset.length ? ` (not set: ${unset.join(', ')})` : ''}`;
+}
+
 async function quote(shipment, { signal } = {}) {
   const e = process.env;
   const domestic = shipment.from.country === shipment.to.country;
@@ -48,7 +56,7 @@ async function quote(shipment, { signal } = {}) {
     PreferredCurrencyCode: 'EUR'
   };
   const j = await postJson('Aramex', `${base()}/RateCalculator/Service_1_0.svc/json/CalculateRate`, { signal, body });
-  if (j.HasErrors) throw new Error('Aramex: rate refused');
+  if (j.HasErrors) throw new Error(refusal(j));
   const t = j.TotalAmount || {};
   const [min, max] = transit(domestic);
   const cost = toEurMinor(t.Value, t.CurrencyCode);
