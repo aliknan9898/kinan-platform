@@ -79,7 +79,7 @@
             android:resource="@drawable/ic_stat_kinan"/>
         <meta-data
             android:name="com.google.firebase.messaging.default_notification_color"
-            android:resource="@color/kinan_teal"/>
+            android:resource="@color/kinan_green"/>
         <!-- Photo Picker backport for Android 11–12 through Google Play services (Android 13+ has it built in). -->
         <service
             android:name="com.google.android.gms.metadata.ModuleDependencies"

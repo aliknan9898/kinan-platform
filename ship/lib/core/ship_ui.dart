@@ -34,7 +34,7 @@ class ShipBrand extends StatelessWidget {
             // The brand stays "KINAN Ship" left to right in Arabic too, like the website (dir="ltr").
             textDirection: TextDirection.ltr,
             children: [
-              Image.asset('assets/images/logo-ship.png', width: 32, height: 32),
+              ClipRRect(borderRadius: BorderRadius.circular(8), child: Image.asset('assets/images/logo-ship.png', width: 32, height: 32)),
               const SizedBox(width: 8),
               Text('KINAN', style: style, textScaler: TextScaler.noScaling),
               const SizedBox(width: 6),

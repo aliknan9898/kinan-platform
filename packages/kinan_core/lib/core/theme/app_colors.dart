@@ -231,35 +231,50 @@ class KinanColors extends ThemeExtension<KinanColors> {
   /// The theme's tokens, or [light] when a test pumps a widget without the KINAN theme.
   static KinanColors of(BuildContext context) => Theme.of(context).extension<KinanColors>() ?? light;
 
+  /// An app sets its brand colours and its own grounds, lines and text here; the status colours and gold stay shared.
   @override
-  KinanColors copyWith({Color? jade, Color? jadeInk, Color? jadeSoft, Color? jadeText, Color? surface, Set<String>? ownObjects}) =>
-      KinanColors(
-        paper: paper,
-        surface: surface ?? this.surface,
-        ink: ink,
-        ink2: ink2,
-        muted: muted,
-        line: line,
-        jade: jade ?? this.jade,
-        jadeInk: jadeInk ?? this.jadeInk,
-        jadeSoft: jadeSoft ?? this.jadeSoft,
-        marigold: marigold,
-        marigoldInk: marigoldInk,
-        ok: ok,
-        warn: warn,
-        bad: bad,
-        chip: chip,
-        soft: soft,
-        jadeText: jadeText ?? this.jadeText,
-        marigoldSoft: marigoldSoft,
-        marigoldText: marigoldText,
-        dangerFill: dangerFill,
-        lineControl: lineControl,
-        overlay: overlay,
-        info: info,
-        dark: dark,
-        ownObjects: ownObjects ?? this.ownObjects,
-      );
+  KinanColors copyWith({
+    Color? paper,
+    Color? surface,
+    Color? ink,
+    Color? ink2,
+    Color? muted,
+    Color? line,
+    Color? jade,
+    Color? jadeInk,
+    Color? jadeSoft,
+    Color? chip,
+    Color? soft,
+    Color? jadeText,
+    Color? lineControl,
+    Set<String>? ownObjects,
+  }) => KinanColors(
+    paper: paper ?? this.paper,
+    surface: surface ?? this.surface,
+    ink: ink ?? this.ink,
+    ink2: ink2 ?? this.ink2,
+    muted: muted ?? this.muted,
+    line: line ?? this.line,
+    jade: jade ?? this.jade,
+    jadeInk: jadeInk ?? this.jadeInk,
+    jadeSoft: jadeSoft ?? this.jadeSoft,
+    marigold: marigold,
+    marigoldInk: marigoldInk,
+    ok: ok,
+    warn: warn,
+    bad: bad,
+    chip: chip ?? this.chip,
+    soft: soft ?? this.soft,
+    jadeText: jadeText ?? this.jadeText,
+    marigoldSoft: marigoldSoft,
+    marigoldText: marigoldText,
+    dangerFill: dangerFill,
+    lineControl: lineControl ?? this.lineControl,
+    overlay: overlay,
+    info: info,
+    dark: dark,
+    ownObjects: ownObjects ?? this.ownObjects,
+  );
 
   @override
   KinanColors lerp(KinanColors? other, double t) {
