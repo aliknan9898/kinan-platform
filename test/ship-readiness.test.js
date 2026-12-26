@@ -42,7 +42,7 @@ test('with DHL keys: the check quotes every sample route (UK and China) and acce
       origins.push(b.customerDetails.shipperDetails.countryCode);
       assert.deepEqual(b.valueAddedServices, [{ serviceCode: 'DD' }], 'every sample route is DDP');
       if (b.customerDetails.shipperDetails.countryCode === 'CN') return reply(400, { detail: 'Account not allowed for this origin' });
-      return reply(200, { products: [{ productCode: 'P', productName: 'EXPRESS WORLDWIDE', totalPrice: [{ currencyType: 'BILLC', price: 40, priceCurrency: 'EUR' }], deliveryCapabilities: { totalTransitDays: 3 } }] });
+      return reply(200, { products: [{ productCode: 'P', productName: 'EXPRESS WORLDWIDE', totalPrice: [{ currencyType: 'BILLC', price: 40, priceCurrency: 'EUR' }], detailedPriceBreakdown: [{ currencyType: 'BILLC', breakdown: [{ name: 'DUTY TAX PAID', serviceCode: 'DD', price: 15 }] }], deliveryCapabilities: { totalTransitDays: 3 } }] });
     }
     assert.equal(u.hostname, 'api-eu.dhl.com');
     assert.equal(opts.headers['DHL-API-Key'], SECRET[3]);
@@ -68,7 +68,7 @@ test('with DHL keys: the check quotes every sample route (UK and China) and acce
 test('all routes priced + labels on: DHL items are done; a refused tracking key is reported', async () => {
   process.env.DHL_LABELS = '1';
   global.fetch = async (url) => new URL(url).pathname.endsWith('/rates')
-    ? reply(200, { products: [{ productCode: 'P', productName: 'EXPRESS WORLDWIDE', totalPrice: [{ price: 40, priceCurrency: 'EUR' }], deliveryCapabilities: { totalTransitDays: 3 } }] })
+    ? reply(200, { products: [{ productCode: 'P', productName: 'EXPRESS WORLDWIDE', totalPrice: [{ price: 40, priceCurrency: 'EUR' }], detailedPriceBreakdown: [{ currencyType: 'BILLC', breakdown: [{ name: 'DUTY TAX PAID', serviceCode: 'DD', price: 15 }] }], deliveryCapabilities: { totalTransitDays: 3 } }] })
     : reply(401, { detail: 'Invalid API key' });
   const orig = console.log; console.log = () => {};
   let r;

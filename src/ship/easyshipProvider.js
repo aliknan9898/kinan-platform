@@ -8,7 +8,7 @@
  *   EASYSHIP_API_TOKEN   required, with the scope public.rate:read.
  *   EASYSHIP_CATEGORY    optional item category sent for every parcel (default: the customer's own description).
  *
- * DDP is requested and an offer counts as DDP only when Easyship's answer says so. Kinan estimates duty and tax itself
+ * DDP is requested, and each offer keeps the Incoterm Easyship returns for that rate (none: unconfirmed). Kinan estimates duty and tax itself
  * (ddp.js), so Easyship's own duty and tax are taken out of its total, but only when the total clearly contains them.
  * Only a pickup that is not charged separately counts as collection from the door.
  * VERIFY with the owner's account: (1) the form has no street or state, so the city is sent in their place; (2) which
@@ -16,6 +16,7 @@
  */
 const { missingOf, postJson, int } = require('./live');
 const { toEurMinor } = require('./ddp');
+const terms = require('./terms');
 
 const missing = missingOf(['EASYSHIP_API_TOKEN']);
 const base = () => (process.env.EASYSHIP_API_URL || 'https://public-api.easyship.com/2024-09').replace(/\/$/, '');
@@ -45,11 +46,11 @@ async function quote(shipment, { signal } = {}) {
   };
   const j = await postJson('Easyship', `${base()}/rates?per_page=100`, { signal, headers: { Authorization: `Bearer ${process.env.EASYSHIP_API_TOKEN.trim()}` }, body });
   return (j.rates || []).filter((r) => r.courier_service?.id && r.currency).map((r) => {
-    const c = r.courier_service;
+    const c = r.courier_service; const t = terms.stated(r.incoterms, 'Easyship', 'rate.incoterms');
     return {
       code: String(c.id).replace(/[^A-Za-z0-9_-]/g, '').slice(0, 60), carrier: String(c.umbrella_name || c.name || 'Easyship').slice(0, 80), service: String(c.name || '').slice(0, 80),
       cost_minor: toEurMinor(shippingCharge(r), r.currency), currency: 'EUR', days_min: int(r.min_delivery_time), days_max: int(r.max_delivery_time),
-      pickup: freePickup(r), ddp: r.incoterms === 'DDP', tracked: true
+      pickup: freePickup(r), terms: t, ddp: t.incoterm === 'DDP', tracked: true
     };
   }).filter((x) => x.days_min !== null && x.days_max !== null && x.cost_minor > 0);
 }

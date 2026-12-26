@@ -83,7 +83,7 @@ function startJobs() {
   every(60e3, () => require('./services/notificationCenter').tick()); // notifications scheduled in Admin
   every(3600e3, () => webhooks.checkUnpaidCards()); // card payments whose webhook failed or never came
   every(3600e3, async () => { await require('./ship/bookings').checkUnpaid(); require('./services/storedShip').releaseUnpaid(); }); // Kinan Ship: payments the webhook missed, then stored parcels nobody paid for are freed
-  every(3600e3, () => require('./ship/dhlTracking').refreshDue()); // Kinan Ship: live DHL tracking (DHL_TRACKING_API_KEY)
+  every(3600e3, () => require('./ship/tracking').refreshDue()); // Kinan Ship: tracking from DHL, UPS and 17TRACK, and late parcels
   every(10 * 60e3, jobMemory.track('product-media', () => require('./services/media').tick())); // supplier photos → Kinan's own storage (off unless R2_* is set)
   every(3600e3, async () => { if (new Date().getUTCHours() === 3) require('./services/account').redactDeletedOrders(); }); // retention for deleted accounts (off unless ORDER_PII_RETENTION_DAYS is set)
   every(3600e3, async () => { if (new Date().getUTCHours() === 3) require('./services/kycRetention').run(); }); // identity data of closed shops (off unless SELLER_ID_RETENTION_MONTHS is set)
@@ -136,6 +136,7 @@ function startJobs() {
   every(3600e3, async () => { const b = require('./services/banggood'); await b.updateTick(); const h = new Date().getUTCHours(); if (h === 4) await b.resyncStale(300); if (h === 5) await b.refreshLimits(); });
   every(30 * 60e3, () => require('./services/nss').tick());
   every(30 * 60e3, () => require('./services/sfcFulfil').tick());
+  every(30 * 60e3, () => require('./services/chinadivision').tick());
   every(3600e3, async () => { const sz = require('./services/seasonal'); sz.autoStart(); await sz.polish('christmas', 40); }); // also resumes an import CJ's limits paused
   every(3600e3, jobMemory.track('catalog-copy', () => require('./services/ai').tick()));
   every(3 * 3600e3, () => seo.indexNowTick().catch((e) => console.warn('[seo] IndexNow:', e.message)));

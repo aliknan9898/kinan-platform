@@ -423,7 +423,14 @@ const SHIP_STEPS = {
 };
 function shipBooking(b) {
   const t = SHIP_STEPS[b.status]; if (!t || !b.user_id) return;
-  push.toUser(b.user_id, { title: t[0], body: b.ref, url: '/ship#mine', tag: `ks-${b.id}-${b.status}`, ar: { title: t[1], body: b.ref } });
+  const terms = require('./ship/terms'); const sold = terms.of(b.option);
+  push.toUser(b.user_id, { title: t[0], body: `${b.ref} · ${terms.label(sold)}`, url: '/ship#mine', tag: `ks-${b.id}-${b.status}`, ar: { title: t[1], body: `${b.ref} · ${terms.label(sold, 'ar')}` } });
+}
+
+/** A new stage on the way (collected, customs, out for delivery, a problem …). Delivered has its own notice above. */
+function shipTracking(b, status, [en, ar]) {
+  if (!b.user_id || ['label_created', 'in_transit'].includes(status)) return;
+  push.toUser(b.user_id, { title: en, body: b.ref, url: '/ship#mine', tag: `ks-${b.id}-t-${status}`, ar: { title: ar, body: b.ref } });
 }
 
 function returnUpdate(r) {
@@ -457,4 +464,4 @@ function libyaTracking(order, event) {
     button: { text: 'Track your order', url: base() + path } }));
 }
 
-module.exports = { orderStage, parcelReceived, orderCancelled, returnRequested, reviewDecision, walletChanged, shipBooking, samples, sendVerificationCodeEmail, sendOrderConfirmationEmail, qcApproved, libyaTracking, trackingStage, STAGES, priceAlert, orderPaid, orderShipped, orderDelivered, sellerApproved, sellerUnderReview, customerWelcome, sellerKycRejected, listingDecision, requestAnswered, passwordReset, payoutUpdate, payoutMethodChanged, payoutMethodUpdate, returnUpdate, qcPhotos, sellerInvite, warehouseAddresses, sellerWelcome };
+module.exports = { orderStage, parcelReceived, orderCancelled, returnRequested, reviewDecision, walletChanged, shipBooking, shipTracking, samples, sendVerificationCodeEmail, sendOrderConfirmationEmail, qcApproved, libyaTracking, trackingStage, STAGES, priceAlert, orderPaid, orderShipped, orderDelivered, sellerApproved, sellerUnderReview, customerWelcome, sellerKycRejected, listingDecision, requestAnswered, passwordReset, payoutUpdate, payoutMethodChanged, payoutMethodUpdate, returnUpdate, qcPhotos, sellerInvite, warehouseAddresses, sellerWelcome };

@@ -8,7 +8,6 @@
   const esc = (v) => String(v ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const form = $('#form');
   const ar = KinanLang.lang === 'ar';
-  const CUSTOMS = 'Every offer is door to door and delivered duty paid (DDP): import duty, tax and customs fees are included in the price. The receiver pays nothing on delivery.';
   let result = null; let sort = 'price'; let chosen = null; let maxParcels = 10; let run = 0;
 
   async function api(path, body) {
@@ -76,18 +75,29 @@
   }
   const money = (minor, currency) => new Intl.NumberFormat('en-GB', { style: 'currency', currency }).format(minor / 100);
   const days = (o) => (o.days_min === o.days_max ? (o.days_min === 1 ? '1 working day' : `${o.days_min} working days`) : `${o.days_min}–${o.days_max} working days`);
+  /** Shipping terms, written by the server for each offer (src/ship/terms.js). An offer nobody confirmed comes last and cannot be chosen. */
+  const TONE = { DDP: ' ok', DAP: ' warn', EXW: ' warn' };
+  const badge = (t) => `<span class="pill terms${t.status === 'confirmed' ? (TONE[t.incoterm] || '') : ' bad'}">${esc(t.label)}</span>`;
+  const parts = (title, list) => (list.length ? `<p class="small"><b>${title}</b>: ${list.map((x) => `<span>${esc(x)}</span>`).join(' · ')}</p>` : '');
+  const SOURCE = { example: 'Example price', reference: 'Reference price, not live', cached: 'Saved price, not live' }; // a live price needs no label
+  const PAYER = { kinan: 'KINAN', receiver: 'The receiver', customer: 'You', none: 'Nothing to pay', unknown: 'Not confirmed' };
+  const explain = (t) => `${badge(t)}<p class="small">${esc(t.note)}</p>${parts('Included', t.included_labels)}${parts('Not included', t.excluded_labels)}<p class="small"><b>Who pays import duty and tax</b>: <span>${PAYER[t.duties_payer]}</span></p>`;
+  const handover = (o) => (stored ? 'Our warehouse hands the parcel to the carrier' : o.dropoff ? 'You hand the parcel in at the post office in Malta' : o.door_to_door ? 'Door to door: collected from the sender, delivered to the receiver' : 'Collection from the sender is not confirmed');
+  const duties = (t, minor, currency) => (t.duties_payer === 'kinan' || t.duties_payer === 'none' ? `<span dir="ltr" data-no-tr>${esc(money(minor, currency))}</span>` : t.status === 'confirmed' ? '<b>Not included</b>' : '<b>Not confirmed</b>');
   function draw() {
-    const list = [...result.options].sort(sort === 'price'
-      ? (a, b) => a.price_minor - b.price_minor || a.days_max - b.days_max
-      : (a, b) => a.days_max - b.days_max || a.days_min - b.days_min || a.price_minor - b.price_minor);
+    const list = [...result.options].sort((a, b) => b.bookable - a.bookable || (sort === 'value' && b.best_value - a.best_value) || (sort !== 'speed'
+      ? a.price_minor - b.price_minor || a.days_max - b.days_max
+      : a.days_max - b.days_max || a.days_min - b.days_min || a.price_minor - b.price_minor));
     document.querySelectorAll('[data-sort]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.sort === sort)));
+    $('#valueNote').hidden = sort !== 'value';
     $('#offers').innerHTML = list.map((o) => `<article class="offer${o.id === chosen ? ' on' : ''}">
       <div class="offertop"><div><h3>${esc(o.carrier)}</h3><p class="muted">${esc(o.service)}</p></div><span class="price" dir="ltr" data-no-tr>${esc(money(o.price_minor, result.currency))}</span></div>
-      ${result.customs_expected ? `<p class="small breakdown"><span>Shipping</span> <span dir="ltr" data-no-tr>${esc(money(o.shipping_minor, result.currency))}</span> · <span>Duties and taxes</span> <span dir="ltr" data-no-tr>${o.dap ? '' : esc(money(o.duties_taxes_minor, result.currency))}</span>${o.dap ? '<b>Not included</b>' : ''}</p>` : ''}
-      ${o.dap ? '<p class="warn small">The price does not include import duty and tax: the receiver may have to pay them, and a customs fee, on delivery.</p>' : ''}
-      <div class="offerend"><div><p class="days">${days(o)}</p><p class="muted">${stored ? 'Our warehouse hands the parcel to the carrier' : o.dropoff ? 'You hand the parcel in at the post office in Malta' : 'Door to door: collected from the sender, delivered to the receiver'}</p></div>
-        <div class="row">${o.dap ? '<span class="pill">Duties not included</span>' : '<span class="pill ok" title="Delivered duty paid">DDP</span>'}${o.cheapest ? '<span class="pill ok">Lowest price</span>' : ''}${o.fastest ? '<span class="pill">Fastest delivery</span>' : ''}</div></div>
-      <button type="button" class="btn ${o.id === chosen ? '' : 'ghost'}" data-pick="${esc(o.id)}" aria-pressed="${o.id === chosen}">${o.id === chosen ? 'Chosen' : 'Choose this offer'}</button>
+      ${result.customs_expected ? `<p class="small breakdown"><span>Shipping</span> <span dir="ltr" data-no-tr>${esc(money(o.shipping_minor, result.currency))}</span> · <span>Duties and taxes</span> ${duties(o.terms, o.duties_taxes_minor, result.currency)}</p>` : ''}
+      <div class="termsbox">${explain(o.terms)}</div>
+      <div class="offerend"><div><p class="days">${days(o)}</p><p class="muted">${handover(o)}</p></div>
+        <div class="row">${o.cheapest ? '<span class="pill ok">Lowest price</span>' : ''}${o.fastest ? '<span class="pill">Fastest delivery</span>' : ''}${o.best_value ? '<span class="pill ok">Best value</span>' : ''}${SOURCE[o.price_source] ? `<span class="pill warn">${SOURCE[o.price_source]}</span>` : ''}${o.time_source === 'estimated' ? '<span class="pill">Delivery time estimated by Kinan</span>' : ''}</div></div>
+      ${o.receiver_duties_minor ? `<p class="small muted"><span>Duties and taxes the receiver may pay (our estimate):</span> <span dir="ltr" data-no-tr>${esc(money(o.receiver_duties_minor, result.currency))}</span></p>` : ''}
+      ${o.bookable ? `<button type="button" class="btn ${o.id === chosen ? '' : 'ghost'}" data-pick="${esc(o.id)}" aria-pressed="${o.id === chosen}">${o.id === chosen ? 'Chosen' : 'Choose this offer'}</button>` : '<button type="button" class="btn ghost" disabled>Cannot be booked yet</button>'}
       </article>`).join('');
     showBooking();
   }
@@ -156,6 +166,8 @@
     if (!o) return;
     $('#bookingOffer').innerHTML = `<span>${esc(o.carrier)}</span> · <span>${esc(o.service)}</span> · <span dir="ltr" data-no-tr>${esc(money(o.price_minor, result.currency))}</span> · <span>${days(o)}</span>`;
     $('#customsForm').hidden = !o.customs_form; $('#dutiesCheck').hidden = !o.dap; booking.elements.accept_duties.checked = false;
+    $('#exwCheck').hidden = o.incoterm !== 'EXW'; booking.elements.accept_exw.checked = false;
+    $('#bookingTerms').innerHTML = explain(o.terms); $('#payTerms').innerHTML = `${badge(o.terms)}<p class="small">${esc(o.terms.note)}</p>`;
     for (const k of ['from', 'to']) {
       const pc = form.elements[`${k}.postal_code`].value.trim(); const input = booking.elements[`${k === 'from' ? 'sender' : 'receiver'}.postal_code`];
       if (pc) { input.value = pc; input.readOnly = true; } else input.readOnly = false;
@@ -180,8 +192,8 @@
     const person = (k) => Object.fromEntries(['name', 'phone', 'email', 'line1', 'line2', 'postal_code'].map((f) => [f, booking.elements[`${k}.${f}`].value]));
     const go = $('#bookGo'); go.disabled = true; $('#bookingError').textContent = '';
     try {
-      const b = await api('/api/ship/bookings', { lang: KinanLang.lang === 'ar' ? 'ar' : 'en', quote_id: result.quote_id, option_id: o.id, sender: stored ? undefined : person('sender'), receiver: person('receiver'),
-        customs: o.customs_form ? Object.fromEntries(['content_type', 'origin', 'hs_code'].map((f) => [f, booking.elements[`customs.${f}`].value])) : undefined, accept_duties: booking.elements.accept_duties.checked,
+      const b = await api('/api/ship/bookings', { lang: KinanLang.lang === 'ar' ? 'ar' : 'en', quote_id: result.quote_id, option_id: o.id, incoterm: o.incoterm, sender: stored ? undefined : person('sender'), receiver: person('receiver'),
+        customs: o.customs_form ? Object.fromEntries(['content_type', 'origin', 'hs_code'].map((f) => [f, booking.elements[`customs.${f}`].value])) : undefined, accept_duties: booking.elements.accept_duties.checked, accept_exw: booking.elements.accept_exw.checked,
         accept_terms: booking.elements.accept_terms.checked, no_prohibited: booking.elements.no_prohibited.checked });
       remember(b.ref, b.token);
       history.replaceState(null, '', `/ship?booking=${encodeURIComponent(b.ref)}`);
@@ -223,6 +235,7 @@
     $('#statusBody').innerHTML = `${KinanUI.renderBand({ title: 'Your booking', desc: `${b.from.city} → ${b.to.city}`, art: STATUS_ART[b.status], metaHtml: `<span class="kn-tag">${esc(b.status_label)}</span><span class="kn-tag" dir="ltr" data-no-tr>${esc(b.ref)}</span>` })}
       <div class="bookgrid"><div class="panel">
       ${next >= 0 ? `<ol class="steps">${STEPS.map(([, label], i) => `<li class="${i < next ? 'done' : i === next ? 'current' : ''}"${i === next ? ' aria-current="step"' : ''}>${label}</li>`).join('')}</ol>` : ''}
+      ${b.status === 'pending_payment' ? `<div class="termsbox">${badge(b.terms)}<p class="small">${esc(b.terms.note)}</p></div>` : ''}
       ${b.pay_url ? `<p><a class="btn block k3-gold" href="${esc(b.pay_url)}">Pay now</a></p>` : ''}
       ${b.demo_payment ? '<p><button type="button" class="btn block k3-gold" id="demoPay">Pay (test, no money)</button></p><p class="muted small">Card payments are not switched on here, so this test payment is used.</p>' : ''}
       ${b.status === 'paid' ? '<p>We are booking the carrier. You will get the label and the collection day by email.</p>' : ''}
@@ -230,12 +243,16 @@
       ${b.pickup ? `<p class="small"><span>The carrier will collect the parcel from your address. Collection number:</span> <b dir="ltr" data-no-tr>${esc(b.pickup.confirmation)}</b></p>` : ''}
       <p class="bookcarrier"><b>${esc(b.carrier)}</b> · <span>${esc(b.service)}</span> · <span>${days(b)}</span></p>
       ${b.tracking ? `<p class="row"><b>${esc(b.tracking.carrier)}</b> <span dir="ltr" data-no-tr>${b.tracking.numbers.map(esc).join(', ')}</span> <a class="btn ghost sm" href="${esc(b.tracking.url)}" target="_blank" rel="noopener noreferrer">Follow the parcel</a></p>` : ''}
+      ${b.track && b.track.status_label ? `<p class="row"><span class="pill${b.track.status === 'delivered' ? ' ok' : ['exception', 'return_in_transit', 'returned'].includes(b.track.status) ? ' bad' : ''}">${esc(b.track.status_label)}</span>${b.track.estimated_delivery ? ` <span class="small"><span>Expected by the carrier:</span> <span data-no-tr>${esc(new Date(b.track.estimated_delivery).toLocaleDateString(KinanLang.lang === 'ar' ? 'ar-u-nu-latn' : 'en-GB', { dateStyle: 'medium' }))}</span></span>` : ''}</p>` : ''}
       ${b.track && b.track.events.length ? `<ol class="track" aria-label="Shipment updates">${b.track.events.map((e) => `<li><time data-no-tr>${esc(new Date(e.at).toLocaleString(KinanLang.lang === 'ar' ? 'ar-u-nu-latn' : 'en-GB', { dateStyle: 'medium', timeStyle: 'short' }))}</time> <span data-no-tr>${esc(e.text)}</span>${e.place ? ` <span class="muted" data-no-tr>· ${esc(e.place)}</span>` : ''}</li>`).join('')}</ol>` : ''}
-      <dl class="booksum"><dt>Shipping</dt><dd dir="ltr" data-no-tr>${esc(money(b.shipping_minor, b.currency))}</dd><dt>Duties and taxes</dt>${b.dap ? '<dd>Not included</dd>' : `<dd dir="ltr" data-no-tr>${esc(money(b.duties_taxes_minor, b.currency))}</dd>`}<dt>Total</dt><dd dir="ltr" data-no-tr>${esc(money(b.price_minor, b.currency))}</dd></dl>
-      <p class="${b.dap ? 'warn' : 'muted'} small">${b.dap ? 'The price does not include import duty and tax: the receiver may have to pay them, and a customs fee, on delivery.' : b.dropoff ? 'Hand the parcel in at the post office. The receiver pays nothing on delivery.' : 'Door to door, delivered duty paid (DDP): the receiver pays nothing on delivery.'}</p>
+      <dl class="booksum"><dt>Shipping</dt><dd dir="ltr" data-no-tr>${esc(money(b.shipping_minor, b.currency))}</dd><dt>Duties and taxes</dt><dd>${duties(b.terms, b.duties_taxes_minor, b.currency)}</dd><dt>Total</dt><dd dir="ltr" data-no-tr>${esc(money(b.price_minor, b.currency))}</dd></dl>
+      <div class="termsbox">${explain(b.terms)}</div>
       ${b.invoice_available ? `<p><a class="btn ghost" href="${link('invoice', `&lang=${KinanLang.lang === 'ar' ? 'ar' : 'en'}`)}" download>Download the invoice (PDF)</a></p>` : ''}
+      ${b.cancel_requested && ['paid', 'attention'].includes(b.status) ? '<p class="nextstep small">You asked to cancel. Our team cancels the booking and refunds you.</p>' : ['pending_payment', 'paid', 'attention'].includes(b.status) && !b.tracking ? '<p><button type="button" class="btn ghost sm" id="askCancel">Cancel this booking</button></p>' : ''}
       ${b.demo ? '<p class="warn small">Preview: the carriers and prices are examples, not real offers.</p>' : ''}</div>
       ${b.parcels ? `<div class="panel">${details(b)}</div>` : ''}</div>`;
+    const ac = $('#askCancel');
+    if (ac) ac.onclick = async () => { if (!confirm(KinanLang.t('Cancel this booking?'))) return; ac.disabled = true; try { drawStatus(await api(`/api/ship/bookings/${encodeURIComponent(ref)}/cancel`, { t: token }), ref, token); } catch (err) { ac.disabled = false; ac.closest('p').insertAdjacentHTML('afterend', `<p class="error" role="alert">${esc(err.message)}</p>`); } };
     const dp = $('#demoPay');
     if (dp) dp.onclick = async () => { dp.disabled = true; try { drawStatus(await api(`/api/ship/bookings/${encodeURIComponent(ref)}/demo-pay`, { t: token }), ref, token); } catch (err) { dp.disabled = false; dp.closest('.panel').querySelector('.error')?.remove(); dp.closest('p').insertAdjacentHTML('afterend', `<p class="error" role="alert">${esc(err.message)}</p>`); } };
   }
@@ -280,6 +297,7 @@
     const parcels = [...document.querySelectorAll('.parcel')].map((el) => Object.fromEntries([...el.querySelectorAll('[data-f]')].map((x) => [x.dataset.f, x.value])));
     const goods = Object.fromEntries(['description', 'value', 'items'].map((f) => [f, form.elements[`goods.${f}`].value]));
     const body = stored ? { stored_parcel: stored.id, to: place('to'), goods } : { from: place('from'), to: place('to'), parcels, goods };
+    body.shows_terms = true; // this page explains every kind of shipping terms
     reset('Comparing prices…');
     const mine = run; const go = $('#go');
     go.disabled = true;
@@ -291,8 +309,7 @@
       const n = out.options.length;
       $('#status').textContent = !n ? '' : `${n === 1 ? '1 offer' : `${n} offers`} · charged weight ${out.chargeable_kg} kg`;
       idle(n ? '' : 'none');
-      $('#sort').hidden = n < 2; $('#customs').hidden = !n;
-      $('#customs').textContent = stored ? 'Each offer says whether import duty and tax are included.' : out.options.some((o) => o.dap) ? 'Each offer says whether import duty and tax are included, and whether the parcel is collected or you hand it in.' : out.door_to_door ? CUSTOMS : 'Every offer is delivered duty paid (DDP): the receiver pays nothing on delivery. Each offer says whether the parcel is collected or you hand it in.';
+      $('#sort').hidden = n < 2; $('#customs').hidden = !n || !out.customs_expected;
       $('#estimated').hidden = !out.options.some((o) => o.duties_estimated);
       draw();
       $('#resultsTitle').focus({ preventScroll: true });

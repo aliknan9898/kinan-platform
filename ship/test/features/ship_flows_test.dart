@@ -142,6 +142,50 @@ void main() {
     expect(app.shared, ['Kinan-Ship-label-KS-1001.pdf']);
   });
 
+  testWidgets('shipping terms: each offer says its own, DAP must be accepted, unconfirmed cannot be chosen', (tester) async {
+    Map<String, dynamic> offer(String id, String? incoterm, String label, {bool form = false}) => {
+      ...(quote()['options'] as List).first as Map<String, dynamic>,
+      'id': id,
+      'duties_taxes_minor': 0,
+      'door_to_door': false,
+      'bookable': incoterm != null,
+      'customs_form': form,
+      'terms': terms(incoterm, label),
+    };
+    final offers = [
+      offer('dap', 'DAP', 'DAP – Import charges may be payable on delivery'),
+      offer('none', null, 'Shipping terms unconfirmed'),
+      offer('form', 'DAP', 'DAP – Import charges may be payable on delivery', form: true),
+    ];
+    final app = ShipTestApp(
+      backend(extra: (o) => o.uri.path == '/api/ship/quotes' ? json(200, {...quote(), 'options': offers}) : null),
+      session: _session,
+    );
+    addTearDown(app.dispose);
+    await app.pump(tester);
+    // Tall enough for every offer: the list builds only what is on screen
+    await tester.binding.setSurfaceSize(const Size(400, 4000));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+    await tester.pumpAndSettle();
+    await _fillShipment(tester);
+    await _tap(tester, const Key('ship.compare'));
+    expect((app.adapter.to('/api/ship/quotes').single.data as Map)['shows_terms'], isTrue);
+    expect(find.text('Shipping terms unconfirmed'), findsOneWidget);
+    expect(find.textContaining('delivered duty paid'), findsNothing);
+    expect(find.text('Cannot be booked yet'), findsOneWidget);
+    expect(find.text('Book this offer on the website'), findsOneWidget);
+    await _tap(tester, const Key('offer.none.choose'));
+    expect(find.byKey(const Key('offer.none.book')), findsNothing);
+    await _tap(tester, const Key('offer.dap.choose'));
+    await _tap(tester, const Key('offer.dap.book'));
+    expect(find.byKey(const Key('book.terms')), findsOneWidget);
+    expect(find.byKey(const Key('book.accept_exw')), findsNothing);
+    await _tap(tester, const Key('book.accept_duties'));
+    await _tap(tester, const Key('book.submit'));
+    final b = app.adapter.to('/api/ship/bookings').single.data as Map;
+    expect([b['incoterm'], b['accept_duties'], b['accept_exw']], ['DAP', true, false]);
+  });
+
   testWidgets('a carrier label link opens in the browser', (tester) async {
     final app = ShipTestApp(
       backend(

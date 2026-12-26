@@ -32,6 +32,35 @@ r('POST', '/api/admin/orders/:id/pay-taobao', PROC, async ({ params }) => {
 });
 r('POST', '/api/admin/orders/:id/manual-bought', PROC, async ({ req, params, user }) => orders.decorate(orders.markManualBought(params.id, await readJson(req), user.id)));
 r('POST', '/api/admin/orders/:id/aliexpress', PROC, async ({ req, params, user }) => orders.decorate(await orders.updateDirect(params.id, await readJson(req), user.id)));
+// ChinaDivision (additional China warehouse)
+const cd = () => require('../services/chinadivision');
+r('GET', '/api/admin/chinadivision', ADMIN, async () => cd().overview());
+r('GET', '/api/admin/chinadivision/candidates', ADMIN, async ({ url }) => ({ products: cd().candidates(url.searchParams.get('q')) }));
+r('GET', '/api/admin/chinadivision/categories', ADMIN, async () => cd().categories());
+r('POST', '/api/admin/chinadivision/check', ADMIN, async () => cd().test());
+r('POST', '/api/admin/chinadivision/products', ADMIN, async ({ req }) => cd().add(String((await readJson(req)).listing_id || '')));
+r('PATCH', '/api/admin/chinadivision/products/:id', ADMIN, async ({ req, params }) => {
+  const b = await readJson(req);
+  if (b.action === 'details') return cd().setDetails(params.id, b.option, b.details || {});
+  if (b.action === 'register') return cd().register(params.id);
+  if (b.action === 'live' || b.action === 'stop') return cd().setLive(params.id, b.action === 'live');
+  throw httpError(400, 'Unknown action');
+});
+r('DELETE', '/api/admin/chinadivision/products/:id', ADMIN, async ({ params }) => cd().remove(params.id));
+r('GET', '/api/admin/chinadivision/products/:id/labels', ADMIN, async ({ params, url, res }) => {
+  const html = cd().labels(params.id, url.searchParams.get('option'), url.searchParams.get('qty'));
+  res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store', 'X-Frame-Options': 'DENY', 'X-Content-Type-Options': 'nosniff', 'Content-Security-Policy': "default-src 'none'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'" });
+  res.end(html);
+});
+r('POST', '/api/admin/chinadivision/orders/:id', ADMIN, async ({ req, params, user }) => {
+  const b = await readJson(req);
+  if (b.action === 'send') return cd().send(params.id, user.id);
+  if (b.action === 'sync') return cd().sync(params.id);
+  if (b.action === 'shipped') return cd().confirmShipped(params.id, user.id);
+  if (b.action === 'absent') return cd().absent(params.id);
+  if (b.action === 'release') return cd().release(params.id);
+  throw httpError(400, 'Unknown action');
+});
 // NextSmartShip (China warehouse + international shipping)
 const sfc = () => require('../services/sfcFulfil');
 r('GET', '/api/admin/sfc/warehouse', ADMIN, async () => sfc().overview());

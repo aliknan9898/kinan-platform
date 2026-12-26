@@ -6,6 +6,7 @@ import 'package:kinan_core/core/error/api_exception.dart';
 import 'package:kinan_core/core/network/kinan_api_client.dart';
 
 import '../../../core/ship_paths.dart';
+import '../../../core/ship_terms.dart';
 import '../domain/booking.dart';
 
 class BookingsRepositoryImpl implements BookingsRepository {
@@ -93,6 +94,7 @@ class BookingsRepositoryImpl implements BookingsRepository {
       invoiceAvailable: r.flag('invoice_available'),
       pickupConfirmation: r.objOrNull('pickup')?.strOrNull('confirmation'),
       trackStage: track?.strOrNull('stage'),
+      terms: ShipTerms.decode(r.objOrNull('terms')),
       events: [
         for (final e in track?.objects('events') ?? const <JsonReader>[])
           if (e.timeOrNull('at') case final at?) TrackEvent(at: at, text: e.strOrNull('text') ?? '', place: e.strOrNull('place')),

@@ -5,7 +5,7 @@
  * EasyPost connection check for Kinan Ship (read-only: nothing is bought).
  *
  * Lists the carrier accounts and asks for DDP rates on sample routes from the UK, then reports per route which
- * carriers answered, which offers Kinan would show (door to door + DDP) and EasyPost's own notes on carriers that
+ * carriers answered, which offers could be booked (terms stated on the rate, collection possible) and EasyPost's own notes on carriers that
  * gave no rate. Runs once, 20 seconds after start-up, when EASYPOST_API_KEY is set (EASYPOST_SELFCHECK=0 turns it
  * off), and on demand from Admin (GET /api/admin/ship/easypost-check). The log shows the key mode (test or
  * production, from its prefix) but never the key, and only the sample addresses below (no customer data).
@@ -36,8 +36,8 @@ async function run({ timeoutMs = 25000 } = {}) {
       r.rates = (j.rates || []).length;
       r.notes = ep.notesOf(j);
       for (const o of ep.offersOf(j)) {
-        const line = `${o.carrier} ${o.service} €${(o.cost_minor / 100).toFixed(2)} ${o.days_min}-${o.days_max}d${o.days_typical ? ' (typical)' : ''}`;
-        (o.ddp && o.pickup ? r.shown : r.left_out).push(line);
+        const line = `${o.carrier} ${o.service} €${(o.cost_minor / 100).toFixed(2)} ${o.days_min}-${o.days_max}d${o.days_typical ? ' (typical)' : ''} ${o.terms.incoterm || 'terms unconfirmed'}`;
+        (o.terms.incoterm && o.pickup ? r.shown : r.left_out).push(line);
       }
     } catch (e) { r.error = e.message; }
     out.routes.push(r);
@@ -47,11 +47,11 @@ async function run({ timeoutMs = 25000 } = {}) {
 }
 
 function log(res) {
-  const lines = [`[easypost-check] key=${res.key_mode} carriers=${res.carriers.map((c) => `${c.readable}${c.ddp ? '(DDP)' : ''}`).join(', ') || (res.carriers_note ? '(list needs a production key)' : '—')}${res.error ? ` ERROR: ${res.error}` : ''}`];
+  const lines = [`[easypost-check] key=${res.key_mode} carriers=${res.carriers.map((c) => `${c.readable}${c.ddp_possible ? '(DDP possible)' : ''}`).join(', ') || (res.carriers_note ? '(list needs a production key)' : '—')}${res.error ? ` ERROR: ${res.error}` : ''}`];
   for (const r of res.routes) {
     lines.push(`[easypost-check] ${r.route}: rates=${r.rates} shown=${r.shown.length}${r.error ? ` ERROR: ${r.error}` : ''}`);
     if (r.shown.length) lines.push(`[easypost-check] ${r.route} shown: ${r.shown.join(' | ')}`);
-    if (r.left_out.length) lines.push(`[easypost-check] ${r.route} left out (not DDP door to door): ${r.left_out.join(' | ')}`);
+    if (r.left_out.length) lines.push(`[easypost-check] ${r.route} not bookable (terms unconfirmed or no collection): ${r.left_out.join(' | ')}`);
     if (r.notes.length) lines.push(`[easypost-check] ${r.route} notes: ${r.notes.join(' | ')}`);
   }
   for (const l of lines) console.log(l);

@@ -5,7 +5,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Kinan Ship</title>
-<meta name="description" content="Door-to-door, duties-paid (DDP) shipping: enter a shipment once and compare carriers by total price and delivery time.">
+<meta name="description" content="Enter a shipment once and compare carriers by price, delivery time and shipping terms.">
 <meta name="theme-color" content="#ffffff">
 <script src="/assets/theme.js"></script>
 <link rel="stylesheet" href="/assets/experience.css">
@@ -31,7 +31,7 @@
   <span class="grow"></span><span class="row" id="tools"></span>
 </div></header>
 <main class="wrap ship">
-  <div class="shiphead k3-hero"><div><h1>Send a parcel</h1><p>Compare carriers door to door, then book and pay in one place.</p><a class="btn ghost sm" id="getapp" href="/download/ship">Download the app</a> <a class="btn ghost sm" id="minelink" href="#mine" hidden>My bookings</a>
+  <div class="shiphead k3-hero"><div><h1>Send a parcel</h1><p>Compare carriers, prices and shipping terms, then book and pay in one place.</p><a class="btn ghost sm" id="getapp" href="/download/ship">Download the app</a> <a class="btn ghost sm" id="minelink" href="#mine" hidden>My bookings</a>
     <p class="demo" id="demo" hidden>Preview: the carriers and prices are examples, not real offers.</p></div><img class="k3-art" src="/assets/k3-globe.webp" width="251" height="284" alt=""></div>
   <div class="layout" id="layout">
     <form id="form" class="panel" novalidate>
@@ -75,13 +75,16 @@
       <div id="sort" class="segment" role="group" aria-label="Sort offers" hidden>
         <button type="button" data-sort="price" aria-pressed="true">Lowest price</button>
         <button type="button" data-sort="speed" aria-pressed="false">Fastest delivery</button>
+        <button type="button" data-sort="value" aria-pressed="false">Best value</button>
       </div>
-      <p class="nextstep small" id="customs" hidden>Every offer is door to door and delivered duty paid (DDP): import duty, tax and customs fees are included in the price. The receiver pays nothing on delivery.</p>
+      <p class="nextstep small" id="customs" hidden>Each offer has its own shipping terms: they say who pays import duty and tax. The same carrier can have different terms for each service.</p>
       <p class="muted small" id="estimated" hidden>Duty and tax are estimated for ordinary goods; Kinan covers any difference.</p>
+      <p class="muted small" id="valueNote" hidden>Best value weighs price (60%) and delivery time (40%) of the offers you can book. When duties are not included, their estimate is counted too.</p>
       <div id="offers"></div>
       <form id="booking" class="panel" novalidate hidden aria-labelledby="bookingTitle">
         <h2 id="bookingTitle" tabindex="-1">Book this offer</h2>
         <p class="muted small" id="bookingOffer"></p>
+        <div class="termsbox" id="bookingTerms"></div>
         <p class="nextstep small" id="senderNote" hidden>The sender is our warehouse. We email you the invoice and the tracking number.</p>
         <fieldset id="senderForm"><legend>Sender</legend>
           <label class="field">Full name<input name="sender.name" maxlength="80" autocomplete="name"></label>
@@ -115,6 +118,8 @@
           </div>
         </fieldset>
         <label class="check" id="dutiesCheck" hidden><input type="checkbox" name="accept_duties"> <span>I understand that import duty and tax are not included: the receiver may have to pay them, and a customs fee, on delivery.</span></label>
+        <label class="check" id="exwCheck" hidden><input type="checkbox" name="accept_exw"> <span>I understand that I must arrange and pay for the services that are not included.</span></label>
+        <div class="termsbox" id="payTerms"></div>
         <label class="check"><input type="checkbox" name="no_prohibited"> <span>The parcel has no prohibited or dangerous goods (batteries on their own, liquids that burn, weapons, cash, medicines without a prescription).</span></label>
         <label class="check"><input type="checkbox" name="accept_terms"> <span>I accept the <a href="/legal" target="_blank" rel="noopener">terms</a> and the <a href="/privacy" target="_blank" rel="noopener">privacy notice</a>.</span></label>
         <p class="error" id="bookingError" role="alert"></p>

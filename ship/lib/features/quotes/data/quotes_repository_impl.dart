@@ -5,6 +5,7 @@ import 'package:kinan_core/core/error/api_exception.dart';
 import 'package:kinan_core/core/network/kinan_api_client.dart';
 
 import '../../../core/ship_paths.dart';
+import '../../../core/ship_terms.dart';
 import '../domain/shipment.dart';
 
 class QuotesRepositoryImpl implements QuotesRepository {
@@ -57,6 +58,12 @@ class QuotesRepositoryImpl implements QuotesRepository {
     dutiesEstimated: o.flag('duties_estimated'),
     cheapest: o.flag('cheapest'),
     fastest: o.flag('fastest'),
+    bestValue: o.flag('best_value'),
+    terms: ShipTerms.decode(o.objOrNull('terms')),
+    bookable: o.flag('bookable'),
+    doorToDoor: o.flag('door_to_door'),
+    dropoff: o.flag('dropoff'),
+    customsForm: o.flag('customs_form'),
   );
 
   static QuoteResult decodeQuote(JsonReader r) => QuoteResult(

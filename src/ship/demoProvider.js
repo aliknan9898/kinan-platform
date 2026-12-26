@@ -6,6 +6,8 @@
  * The names are deliberately generic: a made-up price must never be shown next to a real carrier's name.
  * Costs are whole EUR cents. The result is deterministic, so tests and screenshots are repeatable.
  */
+const { stated, NONE } = require('./terms');
+
 const SERVICES = [
   // code, carrier, service, base, per kg, days [min, max], pickup from the door, heaviest parcel (kg), duties billed to the sender (DDP)
   { code: 'express', carrier: 'Demo carrier A', service: 'Express air', base: 2400, perKg: 620, days: [1, 2], pickup: true, maxParcelKg: 70, ddp: true },
@@ -26,7 +28,7 @@ async function quote(shipment) {
     return {
       code: s.code, carrier: s.carrier, service: domestic ? `${s.service === 'Tracked post' ? 'Tracked post' : 'Domestic delivery'}` : s.service,
       cost_minor: Math.round(((s.base + s.perKg * shipment.chargeable_kg) * zonePct) / 100), currency: 'EUR',
-      days_min: min, days_max: max, pickup: s.pickup, ddp: s.ddp, tracked: true
+      days_min: min, days_max: max, pickup: s.pickup, terms: s.ddp ? { ...stated('DDP', 'Example carrier', 'demo'), basis: 'demo' } : NONE, ddp: s.ddp, tracked: true
     };
   });
 }

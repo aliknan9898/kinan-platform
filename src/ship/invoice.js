@@ -15,6 +15,7 @@
 const { config, companyFooter } = require('../config');
 const { PDF } = require('../pdf');
 const { httpError } = require('../auth');
+const terms = require('./terms');
 
 const INK = '#172923'; const MUTED = '#55655e'; const NAVY = '#10264d'; const SOFT = '#e7ecf5'; const LINE = '#e3e9e4';
 const day = (t) => new Date(t).toISOString().slice(0, 10);
@@ -22,13 +23,12 @@ const eur = (minor) => `€${(Math.round(Number(minor) || 0) / 100).toFixed(2)}`
 
 const TEXT = {
   en: {
-    tagline: 'Door to door · Delivered Duty Paid (DDP)', title: 'INVOICE', no: 'Invoice no.', date: 'Invoice date', booking: 'Booking', booked: 'Booked on',
+    tagline: 'Door to door', title: 'INVOICE', no: 'Invoice no.', date: 'Invoice date', booking: 'Booking', booked: 'Booked on',
     demo: 'DEMO — no money was received. Not a tax invoice.', paid: (d, test) => `PAID ${d} by card${test ? ' (test mode)' : ''}`,
     refunded: (d) => `Paid ${d} by card · REFUNDED in full`, refunding: (d) => `Paid ${d} by card · refund in progress`,
     sender: 'SENDER', receiver: 'RECEIVER', shipment: 'SHIPMENT', route: 'Route', to: 'to', carrier: 'Carrier and service', time: 'Delivery time',
-    days: (a, b) => (a === b ? `${b} working days` : `${a}–${b} working days`), terms: 'Terms', termsV: 'DDP, door to door — the receiver pays nothing on delivery',
-    dropoff: { tagline: 'Delivered Duty Paid (DDP)', termsV: 'DDP, handed in by the sender — the receiver pays nothing on delivery', shipping: 'Shipping' },
-    dap: { tagline: 'International postal delivery', termsV: 'DAP — duty and tax not included; the receiver may pay them' },
+    days: (a, b) => (a === b ? `${b} working days` : `${a}–${b} working days`), terms: 'Terms',
+    notDoor: { tagline: 'Parcel delivery', shipping: 'Shipping' }, dropoff: 'Handed in by the sender',
     weight: 'Chargeable weight', kg: 'kg', cm: 'cm', tracking: 'Tracking', parcel: 'Parcel', pWeight: 'Weight', pSize: 'Size (L × W × H)',
     goods: 'Goods (customs)', goodsValue: 'Declared value', kinds: (n) => `${n} kind${n === 1 ? '' : 's'} of goods`,
     charges: 'CHARGES', shipping: 'Door-to-door shipping', duty: 'Import duty (prepaid, DDP)', tax: 'Import VAT / tax (prepaid, DDP)',
@@ -38,13 +38,12 @@ const TEXT = {
     file: 'Kinan-Ship-invoice'
   },
   ar: {
-    tagline: 'من الباب إلى الباب · خالص الرسوم (DDP)', title: 'فاتورة', no: 'رقم الفاتورة', date: 'تاريخ الفاتورة', booking: 'رقم الحجز', booked: 'تاريخ الحجز',
+    tagline: 'من الباب إلى الباب', title: 'فاتورة', no: 'رقم الفاتورة', date: 'تاريخ الفاتورة', booking: 'رقم الحجز', booked: 'تاريخ الحجز',
     demo: 'نسخة تجريبية — لم يُستلم أي مبلغ، وليست فاتورة ضريبية.', paid: (d, test) => `مدفوعة بالبطاقة بتاريخ ${d}${test ? ' (وضع الاختبار)' : ''}`,
     refunded: (d) => `دُفعت بالبطاقة بتاريخ ${d} · تم استرداد المبلغ كاملاً`, refunding: (d) => `دُفعت بالبطاقة بتاريخ ${d} · الاسترداد قيد التنفيذ`,
     sender: 'المرسل', receiver: 'المستلم', shipment: 'تفاصيل الشحنة', route: 'المسار', to: 'إلى', carrier: 'شركة الشحن والخدمة', time: 'مدة التوصيل',
-    days: (a, b) => (a === b ? `${b} أيام عمل` : `من ${a} إلى ${b} أيام عمل`), terms: 'شروط التسليم', termsV: 'خالص الرسوم (DDP) من الباب إلى الباب — لا يدفع المستلم شيئًا عند الاستلام',
-    dropoff: { tagline: 'خالص الرسوم (DDP)', termsV: 'خالص الرسوم (DDP)، يسلّم المرسل الطرد — لا يدفع المستلم شيئًا عند الاستلام', shipping: 'الشحن' },
-    dap: { tagline: 'توصيل بريدي دولي', termsV: 'الرسوم والضرائب غير مشمولة (DAP) — قد يدفعها المستلم' },
+    days: (a, b) => (a === b ? `${b} أيام عمل` : `من ${a} إلى ${b} أيام عمل`), terms: 'شروط التسليم',
+    notDoor: { tagline: 'توصيل الطرود', shipping: 'الشحن' }, dropoff: 'يسلّم المرسل الطرد',
     weight: 'الوزن المحتسب', kg: 'كغ', cm: 'سم', tracking: 'رقم التتبع', parcel: 'الطرد', pWeight: 'الوزن', pSize: 'المقاس (طول × عرض × ارتفاع)',
     goods: 'البضائع (للجمارك)', goodsValue: 'القيمة المصرّح بها', kinds: (n) => `${n} ${n === 1 ? 'صنف' : 'أصناف'}`,
     charges: 'التكاليف', shipping: 'الشحن من الباب إلى الباب', duty: 'الرسوم الجمركية (مدفوعة مسبقًا)', tax: 'ضريبة الاستيراد (مدفوعة مسبقًا)',
@@ -80,7 +79,7 @@ function stampAllowed(b) {
  */
 function invoicePdf(b, lang) {
   if (!invoiceReady(b)) throw httpError(409, 'The invoice is available once the booking is paid');
-  const L10 = langOr(lang, b.lang); const T = b.option.dropoff ? { ...TEXT[L10], ...TEXT[L10].dropoff, ...(b.option.dap ? TEXT[L10].dap : {}) } : TEXT[L10]; const rtl = L10 === 'ar';
+  const L10 = langOr(lang, b.lang); const T = (b.option.door_to_door ?? !b.option.dropoff) ? TEXT[L10] : { ...TEXT[L10], ...TEXT[L10].notDoor }; const rtl = L10 === 'ar';
   const no = invoiceNo(b); const op = config.operator; const o = b.option; const s = b.shipment;
   const doc = new PDF({ title: `Kinan Ship invoice ${no}`, author: op.tradingName || 'Kinan', arabicTypeface: rtl });
   const M = 44; const W = doc.w;
@@ -153,7 +152,8 @@ function invoicePdf(b, lang) {
   row(T.route, `${place(b.sender)}  ${T.to}  ${place(b.receiver)}`);
   row(T.carrier, `${o.carrier} · ${o.service}`);
   row(T.time, T.days(o.days_min, o.days_max));
-  row(T.terms, T.termsV);
+  // The terms the customer confirmed, from the booking's own copy
+  row(T.terms, [o.dropoff ? `${T.dropoff}.` : null, terms.line(terms.of(o), L10)].filter(Boolean).join(' '));
   row(T.weight, `${s.chargeable_kg} ${T.kg}`);
   if (b.tracking && b.tracking.numbers && b.tracking.numbers.length) row(T.tracking, `${b.tracking.carrier}: ${b.tracking.numbers.join(', ')}`);
   y += 6;

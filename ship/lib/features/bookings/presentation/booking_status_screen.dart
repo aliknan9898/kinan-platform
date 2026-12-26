@@ -14,6 +14,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../../core/pdf_share.dart';
 import '../../../core/ship_errors.dart';
 import '../../../core/ship_format.dart';
+import '../../../core/ship_terms_box.dart';
 import '../../../core/ship_links.dart';
 import '../../../core/ship_ui.dart';
 import '../../../l10n/server_text.dart';
@@ -169,7 +170,11 @@ class _BookingStatusScreenState extends ConsumerState<BookingStatusScreen> with 
           TextSpan(
             children: [
               TextSpan(text: '${t.shipping} \u2066${money(b.shippingMinor)}\u2069 · '),
-              TextSpan(text: '${t.dutiesTaxes} \u2066${money(b.dutiesTaxesMinor)}\u2069 · '),
+              TextSpan(
+                text: b.terms.dutiesCovered
+                    ? '${t.dutiesTaxes} \u2066${money(b.dutiesTaxesMinor)}\u2069 · '
+                    : '${t.dutiesTaxes}: ${b.terms.confirmed ? t.notIncluded : t.notConfirmed} · ',
+              ),
               TextSpan(
                 text: '${t.total} \u2066${money(b.priceMinor)}\u2069',
                 style: const TextStyle(fontWeight: FontWeight.w700),
@@ -180,7 +185,7 @@ class _BookingStatusScreenState extends ConsumerState<BookingStatusScreen> with 
           style: type.body(size: 14),
         ),
         const SizedBox(height: AppSpacing.xs),
-        Text(t.ddpShort, style: type.body(size: 13, color: k.muted)),
+        ShipTermsBox(b.terms, key: const Key('status.terms'), language: language),
         if (b.trackingUrl != null || b.trackingNumbers.isNotEmpty) ...[
           const SizedBox(height: AppSpacing.md),
           Text.rich(

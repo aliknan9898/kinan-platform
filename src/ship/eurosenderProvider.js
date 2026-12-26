@@ -8,8 +8,7 @@
  *   EUROSENDER_API_KEY   required. EUROSENDER_TEST=1 uses the sandbox.
  *   EUROSENDER_PAYMENT   'deferred' (the API's default) or 'credit': how the Kinan account pays.
  *
- * The quote has no incoterm, so offers are never marked DDP: they appear on routes without a customs border, or where the
- * tax is prepaid (see ddp.js). It returns a courier id but no courier name, so the offer is shown as "Eurosender".
+ * The quote has no incoterm, so across a customs border the terms stay unconfirmed. It returns a courier id but no courier name, so the offer is shown as "Eurosender".
  * The gross price is used, so the cost is never understated. VERIFY: the format of `edt`, and written permission to resell.
  */
 const { missingOf, postJson } = require('./live');
@@ -52,7 +51,7 @@ async function quote(shipment, { signal } = {}) {
     return {
       code: [s.name, s.serviceSubtype, s.courierId].filter(Boolean).join('-').replace(/[^A-Za-z0-9_-]/g, '').slice(0, 60),
       carrier: 'Eurosender', service: NAMES[s.name], cost_minor: toEurMinor(price.gross, price.currencyCode || 'EUR'), currency: 'EUR',
-      days_min: days && days[0], days_max: days && days[1], pickup: s.serviceSubtype === 'door_to_door', ddp: false, tracked: true
+      days_min: days && days[0], days_max: days && days[1], pickup: s.serviceSubtype === 'door_to_door', terms: require('./terms').NONE, ddp: false, tracked: true
     };
   }).filter((x) => x.days_min !== null && x.cost_minor > 0);
 }

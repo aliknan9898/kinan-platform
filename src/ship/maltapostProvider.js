@@ -32,10 +32,11 @@ async function quote({ from, to, parcels }) {
   const customs = customsExpected(from.country, to.country);
   const answers = await Promise.all(parcels.map((p) => malta.rates({ weight_g: grams(p), country: to.country, postcode: to.postal_code })));
   const [min, max] = transit(to.country);
+  const terms = customs ? { incoterm: 'DAP', basis: 'carrier_policy', evidence: { source: 'MaltaPost eSellers', field: 'no duties-paid service outside the EU', value: 'DAP' } } : undefined;
   return answers[0].services.filter((s) => /^[A-Za-z0-9_-]{1,20}$/.test(s.code)).map((s) => {
     const prices = answers.map((a) => a.services.find((x) => x.code === s.code)?.price);
     if (!prices.every((x) => x > 0)) return null;
-    return { code: s.code, carrier: 'MaltaPost', service: s.name, cost_minor: prices.reduce((sum, x) => sum + Math.round(x * 100), 0), currency: 'EUR', days_min: min, days_max: max, pickup: false, dropoff: true, ddp: false, dap: customs, customs_form: customs, tracked: false };
+    return { code: s.code, carrier: 'MaltaPost', service: s.name, cost_minor: prices.reduce((sum, x) => sum + Math.round(x * 100), 0), currency: 'EUR', days_min: min, days_max: max, pickup: false, dropoff: true, terms, ddp: false, dap: customs, customs_form: customs, tracked: false };
   }).filter(Boolean);
 }
 

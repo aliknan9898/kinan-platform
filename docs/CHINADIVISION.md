@@ -1,0 +1,38 @@
+# ChinaDivision warehouse
+
+An additional China warehouse for chosen products, next to NextSmartShip and SFC. Client: `src/chinadivision/client.js`.
+Rules: `src/services/chinadivision.js`. Page: Admin → ChinaDivision warehouse. Never called with real keys yet.
+
+| Setting | Meaning |
+| --- | --- |
+| CHINADIVISION_APP_ID, CHINADIVISION_APP_SECRET | From the app in their developer portal. Enough to test the keys and read. |
+| CHINADIVISION_WRITES | `true` allows registering products, sending and cancelling orders. Leave unset until a paid test parcel is agreed. |
+| CHINADIVISION_WEBHOOK_TOKEN, CHINADIVISION_WEBHOOK_AES_KEY | From the app's subscription page. Address: `/webhooks/chinadivision`. Optional: orders are also read every 30 minutes. |
+
+## What happens to an order
+
+1. An admin chooses a product (added by hand, shipped from the warehouse), completes it, registers it and switches it on.
+2. A paid order made only of such products is reserved. Nothing is bought and NextSmartShip does not get it.
+3. A person presses **Send to ChinaDivision**. This is a real order: they have no test environment.
+4. Status and tracking are read from them. The order becomes shipped once there is a tracking number and a status that
+   clearly says it left. Their document lists no status names, so staff can also confirm it by hand (**It has left**).
+5. A cancellation is sent to them first. If they refuse, nothing is refunded.
+
+An unclear answer never leads to a second order: the order waits until it is found there or a person says it is not.
+
+## Not possible with their API (read 2026-12-26)
+
+- **Shipping prices.** Checkout prices do not come from ChinaDivision, and Kinan Ship cannot quote it.
+- **Stock levels**, and announcing goods on their way. Use their portal.
+- **Choosing the warehouse or the shipping method** of an order. Ask them how it is decided and what it costs.
+- **A test environment.**
+
+## Open points before the first real order
+
+- Written permission to store and ship for KINAN's sellers. Seller products are not taken until then.
+- Import VAT for the EU: no IOSS number is sent. Agree who declares and pays, and how the €2 per line fee is charged.
+- The currency of `freight`; until it is known the fee is shown but not booked as a cost.
+- Which webhook signature they use. Their document describes two; both are checked.
+
+EU orders (Malta included) need S-PID, NS-PID with supplier number, and M-PID for every product. An order without them
+cannot be sent. They are customs declarations: enter what the supplier gives, never a guess.

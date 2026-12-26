@@ -263,7 +263,7 @@ class _ShipScreenState extends ConsumerState<ShipScreen> {
           ),
           const SizedBox(height: AppSpacing.lg),
         ],
-        KBand(title: t.sendParcel, subtitle: t.ddpShort, art: KArt.van),
+        KBand(title: t.sendParcel, subtitle: t.termsShort, art: KArt.van),
         const SizedBox(height: AppSpacing.lg),
         KPanel(
           child: Column(
@@ -365,7 +365,7 @@ class _ShipScreenState extends ConsumerState<ShipScreen> {
             ),
           ],
           const SizedBox(height: AppSpacing.md),
-          KNextStep(child: Text(t.ddpAll, style: type.body(size: 13))),
+          KNextStep(child: Text(t.termsAll, style: type.body(size: 13))),
           if (result.options.any((o) => o.dutiesEstimated)) ...[
             const SizedBox(height: AppSpacing.sm),
             Text(t.dutiesEstimated, style: type.body(size: 13, color: k.muted)),

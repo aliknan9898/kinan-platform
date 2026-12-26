@@ -22,9 +22,9 @@ test('every object these pages name exists', () => {
 /** Draws one booking with the page's own code. */
 function booking(status, extra = {}) {
   const body = { innerHTML: '' };
-  const src = `${cut(ship, 'const STEPS =', '/** Everything about the booking')}${cut(ship, '/** The object beside the title', "    const dp = $('#demoPay');")}}; drawStatus`;
+  const src = `let stored = null; ${cut(ship, '/** Shipping terms, written by the server', '  function draw() {')}${cut(ship, 'const STEPS =', '/** Everything about the booking')}${cut(ship, '/** The object beside the title', "    const dp = $('#demoPay');")}}; drawStatus`;
   const draw = vm.runInNewContext(src, { $: () => body, KinanUI: UI, KinanLang: { lang: 'en' }, esc: UI.esc, days: () => '2 working days', money: (n) => `€${n / 100}`, details: () => '', rememberTrip() {}, encodeURIComponent, Date });
-  draw({ ref: 'KS1', status, status_label: status, carrier: 'A', service: 'B', from: { city: 'London' }, to: { city: 'Valletta' }, currency: 'EUR', shipping_minor: 100, duties_taxes_minor: 50, price_minor: 150, ...extra }, 'KS1', 'tok');
+  draw({ ref: 'KS1', status, status_label: status, carrier: 'A', service: 'B', from: { city: 'London' }, to: { city: 'Valletta' }, currency: 'EUR', shipping_minor: 100, duties_taxes_minor: 50, price_minor: 150, terms: require('../src/ship/terms').publicView({ status: 'confirmed', incoterm: 'DDP', duties_payer: 'kinan', included: ['shipping'], excluded: [] }), ...extra }, 'KS1', 'tok');
   return body.innerHTML;
 }
 

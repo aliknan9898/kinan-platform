@@ -1,6 +1,8 @@
 // Copyright (c) 2026 Ali Almadhoun Mohammed Kinan. All rights reserved.
 // Proprietary and confidential. See LICENSE.
 
+import '../../../core/ship_terms.dart';
+
 /// Sender or receiver, as the booking form sends them (src/ship/bookings.js validates every field).
 class Person {
   const Person({this.name = '', this.phone = '', this.email = '', this.line1 = '', this.line2 = '', this.postalCode = ''});
@@ -29,6 +31,9 @@ class BookingRequest {
     required this.acceptTerms,
     required this.noProhibited,
     required this.language,
+    this.incoterm,
+    this.acceptDuties = false,
+    this.acceptExw = false,
   });
   final String quoteId;
   final String optionId;
@@ -37,6 +42,11 @@ class BookingRequest {
   final bool acceptTerms;
   final bool noProhibited;
   final String language;
+
+  /// The terms the customer read; the server refuses the booking when they are not the ones of the quote.
+  final String? incoterm;
+  final bool acceptDuties;
+  final bool acceptExw;
   Map<String, dynamic> toJson() => {
     'lang': language,
     'quote_id': quoteId,
@@ -45,6 +55,9 @@ class BookingRequest {
     'receiver': receiver.toJson(),
     'accept_terms': acceptTerms,
     'no_prohibited': noProhibited,
+    'incoterm': incoterm,
+    'accept_duties': acceptDuties,
+    'accept_exw': acceptExw,
   };
 }
 
@@ -82,6 +95,7 @@ class Booking {
     this.pickupConfirmation,
     this.events = const [],
     this.trackStage,
+    this.terms = const ShipTerms(),
   });
   final String ref;
   final String status;
@@ -109,6 +123,7 @@ class Booking {
 
   /// The carrier's tracking stage (`track.stage`: `pre_transit`, `in_transit`, `delivered`, `problem`, `unknown`).
   final String? trackStage;
+  final ShipTerms terms;
 
   /// The carrier has the parcel: delivered, a carrier stage on the way, or a first scan on a booked parcel.
   bool get handedToCarrier =>

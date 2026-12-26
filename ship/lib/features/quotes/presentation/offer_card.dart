@@ -6,16 +6,16 @@ import 'package:kinan_core/core/preferences/app_preferences.dart';
 import 'package:kinan_core/core/theme/app_colors.dart';
 import 'package:kinan_core/core/theme/app_theme.dart';
 import 'package:kinan_core/core/ui/kinan_ui.dart';
-import 'package:kinan_core/core/ui/widgets.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../core/ship_format.dart';
+import '../../../core/ship_terms_box.dart';
 import '../../../l10n/server_text.dart';
 import '../../../l10n/ship_localizations.dart';
 import '../domain/shipment.dart';
 
 /// `.offer` in public/assets/ship.js: carrier, service, total, the shipping / duties split on customs routes, days,
-/// DDP and lowest / fastest pills, then "Choose this offer"; the chosen one also gets "Book this offer".
+/// the offer's own shipping terms, lowest / fastest / best value pills, then "Choose this offer"; the chosen one also gets "Book this offer".
 class OfferCard extends ConsumerWidget {
   const OfferCard({
     super.key,
@@ -78,7 +78,13 @@ class OfferCard extends ConsumerWidget {
                   TextSpan(text: '${t.shipping} '),
                   TextSpan(text: '\u2066${money(offer.shippingMinor)}\u2069'),
                   TextSpan(text: ' · ${t.dutiesTaxes} '),
-                  TextSpan(text: '\u2066${money(offer.dutiesTaxesMinor)}\u2069'),
+                  TextSpan(
+                    text: offer.terms.dutiesCovered
+                        ? '\u2066${money(offer.dutiesTaxesMinor)}\u2069'
+                        : offer.terms.confirmed
+                        ? t.notIncluded
+                        : t.notConfirmed,
+                  ),
                 ],
               ),
               style: type.body(size: 13),
@@ -86,27 +92,41 @@ class OfferCard extends ConsumerWidget {
           ],
           const SizedBox(height: AppSpacing.sm),
           Text(shipDays(t, offer.daysMin, offer.daysMax), style: type.body(weight: FontWeight.w600)),
-          Text(t.doorToDoor, style: type.body(size: 13, color: k.muted)),
+          Text(
+            offer.dropoff
+                ? t.dropOff
+                : offer.doorToDoor
+                ? t.doorToDoor
+                : t.collectionNotConfirmed,
+            style: type.body(size: 13, color: k.muted),
+          ),
+          const SizedBox(height: AppSpacing.sm),
+          ShipTermsBox(offer.terms, key: Key('offer.${offer.id}.terms'), language: language),
           const SizedBox(height: AppSpacing.sm),
           Wrap(
             spacing: AppSpacing.sm,
             runSpacing: AppSpacing.xs,
             children: [
-              // Every Ship offer is delivered duty paid (server rule): the marigold DDP badge of the design tokens.
-              Tooltip(message: t.ddpTooltip, child: const DdpBadge(compact: true)),
               if (offer.cheapest) KPill(t.lowestPrice, tone: PillTone.ok),
               if (offer.fastest) KPill(t.fastest),
+              if (offer.bestValue) KPill(t.bestValue, tone: PillTone.ok),
             ],
           ),
           const SizedBox(height: AppSpacing.md),
           KButton(
             key: Key('offer.${offer.id}.choose'),
-            label: chosen ? t.chosen : t.chooseOffer,
+            label: !offer.bookable
+                ? t.cannotBookYet
+                : offer.customsForm
+                ? t.bookOnWebsite
+                : chosen
+                ? t.chosen
+                : t.chooseOffer,
             variant: chosen ? KButtonVariant.primary : KButtonVariant.ghost,
             block: true,
-            onPressed: onChoose,
+            onPressed: offer.canChoose ? onChoose : null,
           ),
-          if (chosen) ...[
+          if (chosen && offer.canChoose) ...[
             const SizedBox(height: AppSpacing.sm),
             KButton(key: Key('offer.${offer.id}.book'), label: t.bookTitle, block: true, onPressed: onBook),
           ],

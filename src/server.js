@@ -242,6 +242,26 @@ const server = http.createServer(async (req, res) => {
       if (out.status === 200) setImmediate(retrySupplierInbox);
       return;
     }
+    if (p === '/webhooks/chinadivision') {
+      // Signed and encrypted. Only the opened event is stored; a repeat has the same content and is kept once. They count error_code 0 as received.
+      if (req.method !== 'POST') return send(res, 405, { error_code: 1 });
+      const event = require('./chinadivision/client').openWebhook(await readRaw(req));
+      if (!event) return send(res, 401, { error_code: 1, message: 'invalid signature' });
+      const out = await webhooks.queueSupplier('chinadivision', JSON.stringify(event));
+      send(res, out.status, out.status === 200 ? { error_code: 0, message: 'ok', data: { event_id: event.event_id } } : { error_code: 1 });
+      if (out.status === 200) setImmediate(retrySupplierInbox);
+      return;
+    }
+    if (p === '/webhooks/17track') {
+      // Tracking updates for Kinan Ship. Only messages signed with our 17TRACK key are stored; the work happens after the answer.
+      if (req.method !== 'POST') return send(res, 405, { ok: false });
+      const raw = await readRaw(req);
+      if (!require('./ship/tracking').verify(raw, req.headers.sign)) return send(res, 401, { ok: false });
+      const out = await webhooks.queueSupplier('track17', raw);
+      send(res, out.status, out.body);
+      if (out.status === 200) setImmediate(retrySupplierInbox);
+      return;
+    }
     if (p === '/webhooks/warehouse') {
       // SFC / 4PX warehouse events (ERP). Inert unless ERP_ENABLED=1 and WAREHOUSE_WEBHOOK_SECRET are set (503 otherwise).
       if (req.method !== 'POST') return send(res, 405, { ok: false });
