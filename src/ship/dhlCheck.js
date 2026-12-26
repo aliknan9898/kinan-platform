@@ -25,13 +25,17 @@ const ROUTES = [
   ['Kinan Shop CN→GB', SAMPLE(GUANGZHOU, LONDON)]
 ];
 
+// Only with an import account: between two countries outside the account's own
+const THIRD_COUNTRY = ['Kinan Ship CN→SA (third country)', SAMPLE(GUANGZHOU, { country: 'SA', city: 'Riyadh', postal_code: '11564' })];
+const routes = () => (String(process.env.DHL_IMPORT_ACCOUNT || '').trim() ? [...ROUTES, THIRD_COUNTRY] : ROUTES);
+
 let last = null;
 
 async function run({ timeoutMs = 25000 } = {}) {
   const out = { at: new Date().toISOString(), rates: { configured: dhl.configured(), missing: dhl.missing(), env: process.env.DHL_TEST === '1' ? 'test' : 'production', labels: dhl.labelsOn(), routes: [] }, tracking: { configured: tracking.configured(), ok: null, error: null } };
   if (out.rates.configured) {
-    for (const [name, shipment] of ROUTES) {
-      const r = { route: name, offers: [], ddp: 0, error: null };
+    for (const [name, shipment] of routes()) {
+      const r = { route: name, account: dhl.accountFor(shipment.from.country).kind, offers: [], ddp: 0, error: null };
       try {
         const offers = await dhl.quote(shipment, { signal: AbortSignal.timeout(timeoutMs) });
         r.ddp = offers.filter((o) => o.ddp).length;
@@ -57,7 +61,7 @@ function log(res) {
   const lines = [];
   const r = res.rates;
   lines.push(`[dhl-check] MyDHL API: ${r.configured ? `connected (${r.env}), booking ${r.labels ? 'on' : 'off'}` : `not set (missing: ${r.missing.join(', ')})`}`);
-  for (const x of r.routes) lines.push(`[dhl-check] ${x.route}: ${x.error ? `ERROR: ${x.error}` : x.offers.length ? x.offers.join(' | ') : 'no DHL products offered'}`);
+  for (const x of r.routes) lines.push(`[dhl-check] ${x.route}${x.account === 'import' ? ' [import account]' : ''}: ${x.error ? `ERROR: ${x.error}` : x.offers.length ? x.offers.join(' | ') : 'no DHL products offered'}`);
   const t = res.tracking;
   lines.push(`[dhl-check] Tracking API: ${!t.configured ? 'not set (DHL_TRACKING_API_KEY)' : t.ok ? 'key accepted' : `ERROR: ${t.error}`}`);
   for (const l of lines) console.log(l);

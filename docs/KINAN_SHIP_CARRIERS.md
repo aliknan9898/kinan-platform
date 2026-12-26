@@ -101,3 +101,4 @@ The shop's own shipments (warehouse screen, `services/couriers.js`), CJ, SFC and
 3. An offer is DDP only when DHL prices service `DD` into it. Where DHL refuses `DD` for a route, prices are asked once more without it and stay unconfirmed.
 4. Shipments inside the EU are sent as not customs declarable. The collection day is never a Saturday or Sunday; public holidays are not known.
 5. Ask DHL to confirm for the account: `DD` enabled, third-country shipping (collection outside the account's country), and production access.
+6. Two accounts: `DHL_ACCOUNT` is used for collections in `DHL_ACCOUNT_COUNTRY` (default GB) and `DHL_IMPORT_ACCOUNT` everywhere else, including the shop's warehouse in China. Without `DHL_IMPORT_ACCOUNT` every shipment uses `DHL_ACCOUNT`, as before. With it, the check also prices a third-country route (China to Saudi Arabia). Whether DHL accepts the import number as `shipper` is unconfirmed until the first real answer.

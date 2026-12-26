@@ -69,11 +69,12 @@ function parcel({ weight_g, length_cm, width_cm, height_cm }) {
 const tomorrow = () => { const d = new Date(Date.now() + 86400e3); d.setUTCHours(8, 0, 0, 0); return d; };
 
 // ---- DHL Express ----
+const dhlAccount = () => require('../ship/dhlProvider').accountFor('CN').number; // collected at the warehouse in China
 const dhlAuth = () => 'Basic ' + Buffer.from(`${e.DHL_API_KEY}:${e.DHL_API_SECRET}`).toString('base64');
 async function dhlRates(order, p) {
   const a = order.shipping_address;
   const q = new URLSearchParams({
-    accountNumber: e.DHL_ACCOUNT, originCountryCode: 'CN', originCityName: wh().city || 'Guangzhou', originPostalCode: wh().zip || '',
+    accountNumber: dhlAccount(), originCountryCode: 'CN', originCityName: wh().city || 'Guangzhou', originPostalCode: wh().zip || '',
     destinationCountryCode: a.country_code || '', destinationCityName: a.city, destinationPostalCode: a.postal_code || '',
     weight: String(p.kg), length: String(p.l), width: String(p.w), height: String(p.h),
     plannedShippingDate: tomorrow().toISOString().slice(0, 10), isCustomsDeclarable: 'true', unitOfMeasurement: 'metric'
@@ -93,7 +94,7 @@ async function dhlLabel(order, p, productCode) {
     plannedShippingDateAndTime: tomorrow().toISOString().replace(/\.\d+Z$/, ' GMT+00:00').replace('T', 'T'),
     pickup: { isRequested: false }, productCode,
     valueAddedServices: [{ serviceCode: 'DD' }], // Duties & Taxes Paid: DHL bills import duty and tax to Kinan's account (VERIFY on the account)
-    accounts: [{ typeCode: 'shipper', number: e.DHL_ACCOUNT }],
+    accounts: [{ typeCode: 'shipper', number: dhlAccount() }],
     customerDetails: {
       shipperDetails: { postalAddress: { postalCode: w.zip || '', cityName: w.city, countryCode: 'CN', addressLine1: w.detail_address || w.city }, contactInformation: { phone: w.mobile, companyName: config.operator.tradingName || 'Kinan', fullName: w.name } },
       receiverDetails: { postalAddress: { postalCode: a.postal_code || '', cityName: a.city, countryCode: a.country_code, addressLine1: a.line1, addressLine2: a.line2 || undefined }, contactInformation: { phone: a.phone, companyName: a.name, fullName: a.name } }

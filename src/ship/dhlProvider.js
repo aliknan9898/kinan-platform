@@ -7,6 +7,8 @@
  * customs route, and an offer is DDP only when DHL's answer lists DD in the price of that product for our account.
  *
  *   DHL_API_KEY, DHL_API_SECRET, DHL_ACCOUNT   the same settings as the warehouse labels (services/couriers.js)
+ *   DHL_IMPORT_ACCOUNT                         optional: the Import Express number, for collections outside the account's country
+ *   DHL_ACCOUNT_COUNTRY                        the country the accounts were opened in (default GB)
  *   DHL_TEST=1                                 DHL's test environment
  *
  *   DHL_LABELS=1                               allow Admin → Kinan Ship to book DHL (label + pickup) for a paid booking
@@ -21,6 +23,17 @@ const terms = require('./terms');
 
 const KEYS = ['DHL_API_KEY', 'DHL_API_SECRET', 'DHL_ACCOUNT'];
 const missing = missingOf(KEYS);
+
+/**
+ * The account a shipment is billed to, by the country it is collected in: the export account from its own country, the
+ * import account from anywhere else (into that country or between two others). Without an import account: always DHL_ACCOUNT.
+ * It is sent as typeCode "shipper", which DHL also charges. VERIFY with the first third-country rate on the real account.
+ */
+function accountFor(fromCountry) {
+  const home = String(process.env.DHL_ACCOUNT_COUNTRY || 'GB').trim().toUpperCase();
+  const imports = String(process.env.DHL_IMPORT_ACCOUNT || '').trim();
+  return imports && fromCountry !== home ? { kind: 'import', number: imports } : { kind: 'export', number: String(process.env.DHL_ACCOUNT || '').trim() };
+}
 const base = () => (process.env.DHL_TEST === '1' ? 'https://express.api.dhl.com/mydhlapi/test' : 'https://express.api.dhl.com/mydhlapi');
 
 const authHeader = () => ({ Authorization: 'Basic ' + Buffer.from(`${process.env.DHL_API_KEY.trim()}:${process.env.DHL_API_SECRET.trim()}`).toString('base64') });
@@ -44,7 +57,7 @@ async function quote(shipment, { signal } = {}) {
       shipperDetails: { postalCode: shipment.from.postal_code || '', cityName: shipment.from.city, countryCode: shipment.from.country },
       receiverDetails: { postalCode: shipment.to.postal_code || '', cityName: shipment.to.city, countryCode: shipment.to.country }
     },
-    accounts: [{ typeCode: 'shipper', number: process.env.DHL_ACCOUNT.trim() }],
+    accounts: [{ typeCode: 'shipper', number: accountFor(shipment.from.country).number }],
     plannedShippingDateAndTime: dhlTime(when),
     unitOfMeasurement: 'metric', isCustomsDeclarable: customs,
     monetaryAmount: customs ? [{ typeCode: 'declaredValue', value: shipment.goods.value, currency: 'EUR' }] : undefined,
@@ -85,7 +98,7 @@ function shipmentBody(b, when = collection()) {
     plannedShippingDateAndTime: dhlTime(when), productCode,
     // DHL collects the parcel from the sender (the booking is door to door). VERIFY closeTime/location with the first test booking.
     pickup: { isRequested: true, closeTime: '18:00', location: 'reception' },
-    accounts: [{ typeCode: 'shipper', number: process.env.DHL_ACCOUNT.trim() }],
+    accounts: [{ typeCode: 'shipper', number: accountFor(s.from.country).number }],
     valueAddedServices: customs && incoterm === 'DDP' ? [{ serviceCode: 'DD' }] : undefined, // Duties & Taxes Paid: billed to Kinan's account
     customerDetails: { shipperDetails: party(b.sender), receiverDetails: party(b.receiver) },
     customerReferences: [{ value: b.ref, typeCode: 'CU' }],
@@ -124,4 +137,4 @@ async function createShipment(b, { signal = AbortSignal.timeout(60000) } = {}) {
 
 const services = () => [];
 
-module.exports = { id: 'dhl', name: 'DHL Express', configured: () => !missing().length, missing, services, quote, labelsOn, shipmentBody, createShipment };
+module.exports = { id: 'dhl', name: 'DHL Express', configured: () => !missing().length, missing, services, accountFor, quote, labelsOn, shipmentBody, createShipment };

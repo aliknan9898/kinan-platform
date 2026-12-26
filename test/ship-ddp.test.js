@@ -8,7 +8,7 @@ const assert = require('node:assert/strict');
 const os = require('os'); const fs = require('fs'); const path = require('path');
 
 process.env.DATA_DIR = fs.mkdtempSync(path.join(os.tmpdir(), 'ship-ddp-'));
-const KEYS = ['KINAN_SHIP_MODE', 'EASYPOST_API_KEY', 'DHL_API_KEY', 'DHL_API_SECRET', 'DHL_ACCOUNT', 'DHL_TEST', 'ARAMEX_USERNAME', 'ARAMEX_PASSWORD', 'ARAMEX_ACCOUNT', 'ARAMEX_PIN', 'ARAMEX_DDP', 'ARAMEX_DDP_ROUTES', 'ARAMEX_TRANSIT_DAYS', 'UPS_CLIENT_ID', 'UPS_CLIENT_SECRET', 'UPS_ACCOUNT', 'EU_IOSS_NUMBER', 'UK_VAT_NUMBER', 'EUROSENDER_API_KEY', 'EASYSHIP_API_TOKEN'];
+const KEYS = ['KINAN_SHIP_MODE', 'EASYPOST_API_KEY', 'DHL_API_KEY', 'DHL_API_SECRET', 'DHL_ACCOUNT', 'DHL_IMPORT_ACCOUNT', 'DHL_ACCOUNT_COUNTRY', 'DHL_TEST', 'ARAMEX_USERNAME', 'ARAMEX_PASSWORD', 'ARAMEX_ACCOUNT', 'ARAMEX_PIN', 'ARAMEX_DDP', 'ARAMEX_DDP_ROUTES', 'ARAMEX_TRANSIT_DAYS', 'UPS_CLIENT_ID', 'UPS_CLIENT_SECRET', 'UPS_ACCOUNT', 'EU_IOSS_NUMBER', 'UK_VAT_NUMBER', 'EUROSENDER_API_KEY', 'EASYSHIP_API_TOKEN'];
 for (const k of KEYS) delete process.env[k];
 
 const ddp = require('../src/ship/ddp');
@@ -143,6 +143,24 @@ test('DHL Express: no customs inside the EU; without DD on a route the offers st
   assert.deepEqual([noDd.sent.length, noDd.sent[1].valueAddedServices, noDd.sent[1].isCustomsDeclarable, noDd.out[0].terms.incoterm, noDd.out[0].ddp], [2, undefined, true, null, false]);
   const other = await run(shipment('MT', 'US'), [reply({ status: 401, detail: 'Unauthorized' }, 401)]);
   assert.equal(other.sent.length, 1, 'refused keys are not tried again'); assert.match(other.error.message, /HTTP 401/);
+});
+
+test('DHL Express: export account from its own country, import account from anywhere else; one account keeps working', async () => {
+  const dhl = require('../src/ship/dhlProvider'); const check = require('../src/ship/dhlCheck');
+  const two = { ...DHL, DHL_ACCOUNT: '111111111', DHL_IMPORT_ACCOUNT: ' 222222222 ', DHL_ACCOUNT_COUNTRY: undefined };
+  const asked = async (env, from, to) => { let b; await withEnv(env, () => withFetch(async (url, o) => { b = JSON.parse(o.body); return reply({ products: [] }); }, () => dhl.quote(shipment(from, to)))); return b.accounts; };
+  assert.deepEqual(await asked(two, 'GB', 'SA'), [{ typeCode: 'shipper', number: '111111111' }]);
+  for (const [from, to] of [['CN', 'SA'], ['CN', 'GB'], ['DE', 'US']]) assert.deepEqual(await asked(two, from, to), [{ typeCode: 'shipper', number: '222222222' }], `${from}→${to}`);
+  assert.deepEqual(await asked({ ...two, DHL_ACCOUNT_COUNTRY: 'mt' }, 'MT', 'US'), [{ typeCode: 'shipper', number: '111111111' }]);
+  assert.deepEqual(await asked({ ...two, DHL_IMPORT_ACCOUNT: undefined }, 'CN', 'SA'), [{ typeCode: 'shipper', number: '111111111' }], 'no import account: as before');
+  await withEnv(two, () => withFetch(async () => reply({ products: [] }), async () => {
+    const booking = { ref: 'KS1', shipment: shipment('CN', 'SA'), option: { id: 'dhl:P', incoterm: 'DDP' }, sender: { country: 'CN' }, receiver: { country: 'SA' } };
+    assert.equal(dhl.shipmentBody(booking).accounts[0].number, '222222222', 'the booking is billed to the account that was quoted');
+    const res = await check.run();
+    assert.deepEqual(res.rates.routes.map((r) => r.account), ['export', 'export', 'export', 'import', 'import']);
+    const seen = JSON.stringify(res) + check.log(res).join();
+    assert.ok(!seen.includes('111111111') && !seen.includes('222222222'), 'account numbers are never reported');
+  }));
 });
 
 test('collection day: never at the weekend', () => {
