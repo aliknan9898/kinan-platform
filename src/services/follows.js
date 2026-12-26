@@ -27,6 +27,7 @@ function follow(user, sellerId) {
   if (!mine.some((f) => f.seller_id === s.id)) {
     if (mine.length >= MAX_FOLLOWS) throw httpError(400, `You can follow up to ${MAX_FOLLOWS} shops`);
     db.shop_follows.insert({ user_id: user.id, seller_id: s.id });
+    require('../push').toUser(s.user_id, { title: 'You have a new follower', body: `${followers(s.id)} followers`, url: '/seller', tag: `fol-${s.id}`, silent: true, ar: { title: 'لديك متابع جديد', body: `عدد المتابعين: ${followers(s.id)}` } });
   }
   return { following: true, followers: followers(s.id) };
 }

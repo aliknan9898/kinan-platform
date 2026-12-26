@@ -194,7 +194,10 @@ function walletOf(userId) {
 function walletEntry(userId, amount, reason, extra = {}) {
   const a = money(amount);
   if (!a) throw httpError(400, 'Amount must not be zero');
-  return db.wallet.insert({ user_id: userId, amount: a, currency: config.currency, reason: str(reason, 200) || (a > 0 ? 'Credit' : 'Debit'), ...extra });
+  const entry = db.wallet.insert({ user_id: userId, amount: a, currency: config.currency, reason: str(reason, 200) || (a > 0 ? 'Credit' : 'Debit'), ...extra });
+  // Payments the customer makes, and refunds (the cancelled order or the return already says it), are not announced twice
+  if (!['payment', 'shipping_due', 'refund'].includes(extra.kind)) { try { require('../notify').walletChanged(entry); } catch (e) { console.warn('[notify]', e.message); } }
+  return entry;
 }
 
 /** Admin adjustment, e.g. shipping difference after weighing. Debits may not push the balance below zero. */

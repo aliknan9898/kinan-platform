@@ -106,7 +106,7 @@ function orderPaid(o) {
   fire(sendOrderConfirmationEmail(o));
   push.toUser(o.buyer_id, { title: 'Order confirmed', body: `Order ${ref(o)} — ${total}`, url: `/#/orders/${o.id}`, tag: `o-${o.id}`, ar: { title: 'تم تأكيد طلبك ✅', body: `الطلب ${ref(o)} — ${total}` } });
   push.telegram(`🛒 New paid order ${ref(o)} — ${money(o.total, o.currency)}${o.charge ? ` (paid ${total})` : ''}${o.payment?.provider === 'demo' || o.payment?.mode === 'test' ? ' (TEST)' : ''}\n${o.lines.map((l) => `${l.qty} × ${l.title}`).slice(0, 5).join('\n')}\nTo: ${o.shipping_address?.city || ''}, ${o.shipping_address?.country || ''}\n${base()}/admin`);
-  try { require('./services/adminNotifications').notify({ type: 'order', priority: 'info', title: `New paid order ${ref(o)} — ${money(o.total, o.currency)}`, message: o.lines.map((l) => `${l.qty} × ${l.title}`).slice(0, 3).join(', '), action_url: '/admin#section/orders', key: `order-paid:${o.id}` }); } catch { /* the feed never blocks an order */ }
+  try { require('./services/adminNotifications').notify({ type: 'order', priority: 'info', title: `New paid order ${ref(o)} — ${money(o.total, o.currency)}`, message: o.lines.map((l) => `${l.qty} × ${l.title}`).slice(0, 3).join(', '), action_url: '/admin#section/orders', key: `order-paid:${o.id}`, ar: { title: `طلب جديد مدفوع ${ref(o)} — ${money(o.total, o.currency)}` } }); } catch { /* the feed never blocks an order */ }
   for (const sellerId of new Set(o.lines.map((l) => l.seller_id))) {
     const lines = o.lines.filter((l) => l.seller_id === sellerId); const n = lines.reduce((a, l) => a + l.qty, 0);
     push.toUser(sellerUser(sellerId), { title: 'New order', body: `Order ${ref(o)}: ${n} item(s)`, url: '/seller#/orders', tag: `s-${o.id}`, ar: { title: 'طلب جديد 🛍️', body: `الطلب ${ref(o)}: ${n} قطعة` } });
@@ -203,6 +203,7 @@ function qcPhotos(o) {
 }
 
 function qcApproved(order) {
+  push.toRole('warehouse', { title: 'Photos approved: ready to continue', body: `Order ${ref(order)}`, url: '/warehouse', tag: `qca-${order.id}`, ar: { title: 'وافق المشتري على صور الفحص', body: `الطلب ${ref(order)} — يمكنك المتابعة` } });
   const uploader = db.users.get(order.qc_photos?.[0]?.by);
   if (!uploader || !['warehouse', 'admin'].includes(uploader.role) || !uploader.email) return;
   const title = 'The buyer approved the inspection photos';
@@ -222,6 +223,7 @@ const firstName = (u) => String(u?.name || '').trim().split(/\s+/)[0] || '';
 
 /** Seller sent their verification: "your account is under review". */
 function sellerUnderReview(s) {
+  push.toUser(s.user_id, { title: 'Your account is under review', body: 'We received your details and will answer soon.', url: '/seller', ar: { title: 'حسابك قيد المراجعة', body: 'استلمنا بياناتك وسنرد عليك قريباً.' } });
   const u = db.users.get(s.user_id); const n = firstName(u) || s.kyc?.details?.full_name?.split(' ')[0] || '';
   fire(mailer.send({ to: u?.email, key: `seller-review:${s.id}:${s.kyc?.submitted_at}`, kind: 'seller', app: 'seller',
     subject: 'Your Kinan seller account is under review',
@@ -321,7 +323,8 @@ function listingDecision(l, approved, reason) {
 }
 
 function requestAnswered(r) {
-  push.toUser(r.buyer_id, { title: 'Kinan answered your request', body: r.quote ? `Price: ${money(r.quote, config.currency)} per item` : (r.reply || 'See the answer'), url: '/#/request', tag: `r-${r.id}` });
+  push.toUser(r.buyer_id, { title: 'Kinan answered your request', body: r.quote ? `Price: ${money(r.quote, config.currency)} per item` : (r.reply || 'See the answer'), url: '/#/request', tag: `r-${r.id}`,
+    ar: { title: 'رد Kinan على طلبك', body: r.quote ? `السعر: ${money(r.quote, config.currency)} للقطعة` : (r.reply || 'اطّلع على الرد') } });
   fire(mailer.send({ to: emailOf(r.buyer_id), key: `request:${r.id}:${r.status}:${r.quote}:${r.reply}`, kind: 'request', subject: 'Kinan replied to your item request', title: 'We have an answer about your item',
     lines: [r.quote ? `Price: ${money(r.quote, config.currency)} per item (shipping not included).` : '', r.reply ? `Kinan: ${r.reply}` : ''].filter(Boolean),
     button: { text: r.listing_id ? 'View the product' : 'See your request', url: r.listing_id ? `${base()}/#/p/${r.listing_id}` : `${base()}/#/request` } }));
@@ -338,12 +341,15 @@ function passwordReset(user, url) {
 
 function priceAlert(l, skus, paused) {
   const opts = skus.map((s) => `${s.props || 'Standard'}: your price ${money(s.price, config.currency)}, now costs ${money(s.cost, config.currency)}`);
+  push.toUser(sellerUser(l.seller_id), { title: paused ? 'Product paused: it would sell at a loss' : 'A product now costs more than its price', body: l.title, url: '/seller#/products', tag: `price-${l.id}`, ar: { title: paused ? 'أُوقف منتج لأنه سيُباع بخسارة' : 'تكلفة منتج أصبحت أعلى من سعره', body: l.title } });
   fire(mailer.send({ to: sellerEmail(l.seller_id), key: `price:${l.id}:${skus.map((s) => s.cost).join(',')}`, kind: 'seller', subject: `Price check: ${l.title}`, title: paused ? 'We paused a product that would sell at a loss' : 'A product now costs more than its price',
     lines: [`The supplier price of “${l.title}” went up:`, ...opts, paused ? 'It is paused so nobody can buy it at a loss. Raise the price, then put it live again.' : 'Raise the price in Seller Center so you don’t lose money on new orders.'],
     button: { text: 'Update the price', url: `${base()}/seller#/products` } }));
 }
 
 function payoutUpdate(p) {
+  const sum = money(p.amount, p.currency);
+  push.toUser(sellerUser(p.seller_id), { title: p.status === 'paid' ? 'Your withdrawal was sent' : 'Your withdrawal request was declined', body: sum, url: '/seller#/earnings', tag: `payout-${p.id}`, ar: { title: p.status === 'paid' ? 'تم إرسال مبلغ السحب' : 'رُفض طلب السحب', body: sum } });
   fire(mailer.send({ to: sellerEmail(p.seller_id), key: `payout:${p.id}:${p.status}`, kind: 'payout', subject: `Withdrawal ${p.status === 'paid' ? 'sent' : 'update'} — ${money(p.amount, p.currency)}`,
     title: p.status === 'paid' ? 'Your withdrawal was sent' : 'Your withdrawal request was declined',
     lines: [p.status === 'paid' ? `${money(p.amount, p.currency)} was sent to your account${p.reference ? ` (reference ${p.reference})` : ''}.` : `Reason: ${p.note || '—'}. The amount is back in your available earnings.`],
@@ -354,6 +360,7 @@ function payoutUpdate(p) {
 const PM_NAMES = { bank: 'bank account', paypal: 'PayPal account', payoneer: 'Payoneer account', wise: 'Wise account' };
 function payoutMethodChanged(seller, m) {
   const label = m.type === 'bank' ? `IBAN ending ${String(m.iban).slice(-4)}` : String(m.email).replace(/^(.).*(@.*)$/, '$1•••$2');
+  push.toUser(seller.user_id, { title: 'A payout account was added', body: `${label}. If this was not you, change your password now.`, url: '/seller#/earnings', tag: `pm-${m.id}`, ar: { title: 'أُضيف حساب سحب إلى متجرك', body: `${label}. إن لم تكن أنت، فغيّر كلمة المرور الآن.` } });
   fire(mailer.send({ to: emailOf(seller.user_id), key: `pm:${m.id}:added`, kind: 'payout', subject: `New payout account added to your Kinan shop`,
     title: 'A payout account was added', lines: [`A ${PM_NAMES[m.type]} (${label}) was added to ${seller.shop_name}.`, 'Kinan will send a small test payment to it. When it arrives, enter the exact amount in Earnings to confirm the account.', 'If this was not you, change your password now and write to us.'],
     button: { text: 'Open earnings', url: `${base()}/seller#/earnings` } }));
@@ -362,12 +369,67 @@ function payoutMethodUpdate(seller, m) {
   const t = { test_sent: ['Your test payment is on its way', 'Kinan sent a small test payment (less than 1) to your account. When it arrives (banks can take 1–2 working days), open Earnings and enter the exact amount to confirm the account.'],
     verified: ['Your payout account is confirmed', 'You can now withdraw your earnings to it.'], rejected: ['Your payout account could not be confirmed', `Reason: ${m.note || '—'}. You can add another account in Earnings.`] }[m.status];
   if (!t) return;
+  push.toUser(seller.user_id, { title: t[0], body: t[1], url: '/seller#/earnings', tag: `pm-${m.id}`, ar: { title: { test_sent: 'أُرسلت الدفعة التجريبية', verified: 'تم تأكيد حساب السحب', rejected: 'تعذّر تأكيد حساب السحب' }[m.status], body: { test_sent: 'عند وصولها أدخل المبلغ بالضبط في صفحة الأرباح.', verified: 'يمكنك الآن سحب أرباحك إليه.', rejected: m.note || 'يمكنك إضافة حساب آخر.' }[m.status] } });
   fire(mailer.send({ to: emailOf(seller.user_id), key: `pm:${m.id}:${m.status}:${m.test_sent_at || ''}`, kind: 'payout', subject: t[0], title: t[0], lines: [t[1]], button: { text: 'Open earnings', url: `${base()}/seller#/earnings` } }));
+}
+
+/** Steps between payment and shipping: being bought for the customer, and complete in our warehouse (which is told to pack it). */
+function orderStage(o) {
+  if (o.status === 'procuring') push.toUser(o.buyer_id, { title: 'We are preparing your order', body: `Order ${ref(o)}`, url: `/#/orders/${o.id}`, tag: `o-${o.id}`, ar: { title: 'نجهّز طلبك الآن', body: `الطلب ${ref(o)}` } });
+  if (o.status !== 'ready_to_ship') return;
+  push.toUser(o.buyer_id, { title: 'Your order is complete in our warehouse', body: `Order ${ref(o)} — we will pack it for shipping`, url: `/#/orders/${o.id}`, tag: `o-${o.id}`, ar: { title: 'اكتمل طلبك في مستودعنا', body: `الطلب ${ref(o)} — سنجهّزه للشحن` } });
+  push.toRole('warehouse', { title: 'Order ready to pack', body: `Order ${ref(o)}`, url: '/warehouse', tag: `rts-${o.id}`, ar: { title: 'طلب جاهز للتغليف', body: `الطلب ${ref(o)}` } });
+}
+
+/** A parcel the customer sent to one of Kinan's warehouses has arrived (services/warehouse.js receive). */
+function parcelReceived(p) {
+  if (!p.customer_id || p.order_id) return;
+  push.toUser(p.customer_id, { title: 'Your parcel arrived at our warehouse', body: String(p.tracking), url: '/#/account', tag: `pcl-${p.id}`, ar: { title: 'وصل طردك إلى مستودعنا', body: String(p.tracking) } });
+}
+
+/** An order was cancelled (and refunded when it was paid): the buyer, and the sellers who had been told about the sale. */
+function orderCancelled(o, wasPaid) {
+  push.toUser(o.buyer_id, { title: wasPaid ? 'Order cancelled and refunded' : 'Order cancelled', body: `Order ${ref(o)}`, url: `/#/orders/${o.id}`, tag: `o-${o.id}`, ar: { title: wasPaid ? 'أُلغي طلبك وأُعيد المبلغ' : 'أُلغي طلبك', body: `الطلب ${ref(o)}` } });
+  if (!wasPaid) return;
+  for (const id of new Set(o.lines.map((l) => l.seller_id))) push.toUser(sellerUser(id), { title: 'An order was cancelled', body: `Order ${ref(o)}`, url: '/seller#/orders', tag: `s-${o.id}`, ar: { title: 'أُلغي أحد طلباتك', body: `الطلب ${ref(o)}` } });
+}
+
+/** A customer asked to return items: the sellers of those items. */
+function returnRequested(r, o) {
+  for (const id of new Set(o.lines.filter((l) => r.lines.includes(l.line_no)).map((l) => l.seller_id))) push.toUser(sellerUser(id), { title: 'A customer asked for a return', body: `Order ${ref(o)}`, url: '/seller#/orders', tag: `ret-${r.id}`, ar: { title: 'طلب عميل إرجاع منتج', body: `الطلب ${ref(o)}` } });
+}
+
+/** A review was checked by Kinan: its writer, and the shop once it is public. */
+function reviewDecision(x) {
+  const ok = x.status === 'published';
+  if (!ok && x.status !== 'rejected') return;
+  push.toUser(x.user_id, { title: ok ? 'Your review is published' : 'Your review was not published', body: ok ? '' : x.reject_reason || '', url: '/#/orders', tag: `rev-${x.id}`, ar: { title: ok ? 'نُشر تقييمك' : 'لم يُنشر تقييمك', body: ok ? '' : x.reject_reason || '' } });
+  if (ok) push.toUser(sellerUser(x.seller_id), { title: `New review: ${x.rating}/5`, body: String(x.text || '').slice(0, 120), url: '/seller', tag: `rev-${x.id}`, ar: { title: `تقييم جديد: ${x.rating}/5` } });
+}
+
+/** Kinan wallet: money added or taken by Kinan (refunds and adjustments; payments the customer makes are not repeated). */
+function walletChanged(w) {
+  const amount = money(Math.abs(w.amount), w.currency);
+  push.toUser(w.user_id, { title: w.amount > 0 ? `${amount} added to your wallet` : `${amount} taken from your wallet`, body: w.reason || '', url: '/#/account', tag: `w-${w.id}`, ar: { title: w.amount > 0 ? `أُضيف ${amount} إلى محفظتك` : `خُصم ${amount} من محفظتك`, body: '' } });
+}
+
+/** Kinan Ship: every step of a booking, to the signed-in customer. */
+const SHIP_STEPS = {
+  paid: ['Payment received. We are booking the carrier', 'استلمنا الدفع، ونحجز شركة الشحن'],
+  booked: ['Your shipment is booked', 'تم حجز شحنتك'],
+  delivered: ['Your shipment was delivered', 'تم تسليم شحنتك'],
+  cancelled: ['Your booking was cancelled', 'أُلغي حجزك'],
+  refunded: ['Your booking was refunded', 'أُعيد مبلغ حجزك']
+};
+function shipBooking(b) {
+  const t = SHIP_STEPS[b.status]; if (!t || !b.user_id) return;
+  push.toUser(b.user_id, { title: t[0], body: b.ref, url: '/ship#mine', tag: `ks-${b.id}-${b.status}`, ar: { title: t[1], body: b.ref } });
 }
 
 function returnUpdate(r) {
   const o = db.orders.get(r.order_id);
-  push.toUser(r.buyer_id, { title: 'Return request update', body: `Order ${o ? ref(o) : ''}: ${r.status}`, url: `/#/orders/${r.order_id}` });
+  push.toUser(r.buyer_id, { title: 'Return request update', body: `Order ${o ? ref(o) : ''}: ${r.status}`, url: `/#/orders/${r.order_id}`,
+    ar: { title: 'تحديث على طلب الإرجاع', body: `الطلب ${o ? ref(o) : ''}: ${{ approved: 'تمت الموافقة', refunded: 'تم رد المبلغ', rejected: 'لم تتم الموافقة' }[r.status] || r.status}` } });
   fire(mailer.send({ to: emailOf(r.buyer_id), key: `return:${r.id}:${r.status}`, kind: 'return', subject: `Return request for order ${o ? ref(o) : ''}: ${r.status}`,
     title: { approved: 'Your return was approved', refunded: 'Your refund was issued', rejected: 'Your return request was declined' }[r.status] || 'Return request update',
     lines: [r.admin_note ? `Kinan: ${r.admin_note}` : '', r.refund_amount ? `Refund: ${money(r.refund_amount, config.currency)} ${r.refund_to === 'wallet' ? 'to your Kinan wallet' : 'to your card'}.` : ''].filter(Boolean),
@@ -395,4 +457,4 @@ function libyaTracking(order, event) {
     button: { text: 'Track your order', url: base() + path } }));
 }
 
-module.exports = { samples, sendVerificationCodeEmail, sendOrderConfirmationEmail, qcApproved, libyaTracking, trackingStage, STAGES, priceAlert, orderPaid, orderShipped, orderDelivered, sellerApproved, sellerUnderReview, customerWelcome, sellerKycRejected, listingDecision, requestAnswered, passwordReset, payoutUpdate, payoutMethodChanged, payoutMethodUpdate, returnUpdate, qcPhotos, sellerInvite, warehouseAddresses, sellerWelcome };
+module.exports = { orderStage, parcelReceived, orderCancelled, returnRequested, reviewDecision, walletChanged, shipBooking, samples, sendVerificationCodeEmail, sendOrderConfirmationEmail, qcApproved, libyaTracking, trackingStage, STAGES, priceAlert, orderPaid, orderShipped, orderDelivered, sellerApproved, sellerUnderReview, customerWelcome, sellerKycRejected, listingDecision, requestAnswered, passwordReset, payoutUpdate, payoutMethodChanged, payoutMethodUpdate, returnUpdate, qcPhotos, sellerInvite, warehouseAddresses, sellerWelcome };

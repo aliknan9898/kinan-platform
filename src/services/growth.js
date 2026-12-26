@@ -252,6 +252,7 @@ function moderate(id, b = {}, adminId = null) {
     let points = 0; try { points = require('./points').forReview(r); } catch { /* points are a bonus */ }
     db.reviews.update(x.id, { points_given: points || 0, points_at: Date.now() });
   }
+  if (to !== x.status) { try { require('../notify').reviewDecision(r); } catch (e) { console.warn('[notify]', e.message); } }
   return db.reviews.get(x.id);
 }
 

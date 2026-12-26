@@ -112,13 +112,15 @@ function record({ req, method, pattern, path, user, status, params, out, error }
   const typed = AUTH_EMAIL.test(key) && typeof body?.email === 'string' ? body.email.trim().toLowerCase().slice(0, 120) : null;
   if (!actorUser && !typed) return null; // nothing to tie it to
   const ref = params?.id || out?.id || out?.order?.id || null;
-  return db.activity.insert({
+  const row = db.activity.insert({
     at: Date.now(), category: a[0], action: a[1], method, path, status, ok: status < 400,
     actor: actorUser ? { id: actorUser.id, email: actorUser.email || null, role: actorUser.role, name: actorUser.name || null } : { id: null, email: typed, role: 'guest' },
     ...(ref ? { ref: String(ref).slice(0, 80) } : {}),
     ip: String(req.headers['x-forwarded-for'] || req.socket?.remoteAddress || '').split(',')[0].trim().slice(0, 64),
     ...(error ? { error: String(error).slice(0, 200) } : {})
   });
+  try { require('./services/activityNotices').announce(row); } catch (e) { console.warn('[activity] notification', e.message); }
+  return row;
 }
 
 /**

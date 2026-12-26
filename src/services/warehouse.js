@@ -60,11 +60,13 @@ function receive({ tracking, location, weight_g, qc = 'pass', notes, update = fa
   };
   if (!p) {
     p = db.parcels.insert({ tracking: tr, order_id: null, unmatched: true, ...patch });
+    notify.parcelReceived(p);
     return { parcel: p, matched: false, readback: readback(p) };
   }
   if (p.status === 'packed') throw httpError(409, 'Parcel is already packed in a shipment');
   p = db.parcels.update(p.id, { ...patch, ...(update ? { updated_by: staff.id, updated_at: Date.now() } : {}) });
   if (p.order_id) orders.recompute(p.order_id);
+  else if (!update) notify.parcelReceived(p);
   return { parcel: p, matched: Boolean(p.order_id), updated: Boolean(update), readback: readback(p) };
 }
 
@@ -298,6 +300,7 @@ function releaseStored(buyer) {
   if (!held.length) throw httpError(409, 'You have no stored orders');
   const group = `grp_${Date.now().toString(36)}`;
   for (const o of held) db.orders.update(o.id, (x) => ({ ...x, hold: false, ship_group: group, timeline: [...x.timeline, { at: Date.now(), event: 'ship_requested' }] }));
+  require('../push').toRole('warehouse', { title: 'A customer wants stored items shipped', body: `${held.length} order(s) in one box`, url: '/warehouse', tag: group, ar: { title: 'عميل يطلب شحن أغراضه المخزّنة', body: `${held.length} طلب في صندوق واحد` } });
   return { released: held.length, group };
 }
 

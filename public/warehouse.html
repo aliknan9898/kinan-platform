@@ -21,6 +21,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Kinan WH">
 <link rel="stylesheet" href="/assets/fonts.css">
+<link rel="stylesheet" href="/assets/notifications.css">
 
 <style>
   /* Design tokens v2: the warehouse has its own royal blue (logoMapping), on the header, the actions and the whole background */
@@ -725,5 +726,6 @@ const LISTS = {
 api('/api/me').then(asMe).then((u) => (['warehouse', 'admin'].includes(u.role) ? boot(u) : showLogin())).catch(() => showLogin());
 if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('/sw.js').catch(() => {});
 </script>
+<script src="/assets/notifications.js" data-app="warehouse"></script>
 </body>
 </html>

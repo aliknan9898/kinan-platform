@@ -104,6 +104,10 @@ total) and `parcels`. A parcel that crosses a value threshold adds the differenc
 | GET | `/api/buyer/cart` | buyer | `{items[], changed_at}` — the cart saved with `PUT /api/buyer/cart` |
 | POST | `/api/push/devices` | signed in | `{token: "ExponentPushToken[…]", platform: ios\|android, app_version?}` |
 | DELETE | `/api/push/devices` | signed in | `{token}` — call before signing out |
+| GET | `/api/notifications?app=` | signed in | The bell of one app (`shop`, `seller`, `ship`, `reels`, `warehouse`): `{unread, items: [{id, title, title_ar, body, body_ar, url, announcement, is_read, created_at}]}` |
+| POST | `/api/notifications/read` | signed in | `{app, id?}` — without `id`, everything in this app |
+| GET / POST | `/api/admin/broadcasts` | admin | Messages written in Admin. POST `{apps[], title, title_ar, body, body_ar, url?, lang?, email?, send_at? (Malta time), request_id?}` |
+| DELETE | `/api/admin/broadcasts/:id` | admin | Cancel a scheduled one, or remove a sent one from the inboxes |
 
 - Variant ids in buyer views are public ids (`v_…`); every buyer route accepts them and the old ids.
 - `direct[].state` in orders: `ordering | preparing | shipped | delivered | review` (use it instead of `status`).

@@ -689,6 +689,7 @@ function recompute(orderId) {
   const updated = db.orders.update(o.id, (x) => ({ ...x, status, timeline: log(x, `status:${status}`) }));
   if (status === 'shipped') notify.orderShipped(updated, direct.flatMap((s) => (s.logistics || []).map((t) => ({ carrier: t.carrier, number: t.tracking }))));
   if (status === 'delivered') notify.orderDelivered(updated);
+  try { notify.orderStage(updated); } catch (e) { console.warn('[notify]', e.message); }
   return updated;
 }
 
@@ -761,7 +762,9 @@ async function cancelOnce(orderId, by) {
   if (o.wallet_debited && o.wallet_applied) shop.walletEntry(o.buyer_id, o.wallet_applied, `Refund for order ${o.id.slice(-8).toUpperCase()} (wallet part)`, { order_id: o.id, kind: 'refund' });
   for (const led of db.ledger.all((l) => l.order_id === o.id)) db.ledger.update(led.id, { status: 'void' });
   adjustStock(o, +1);
-  return db.orders.update(o.id, (x) => ({ ...x, status: 'refunded', timeline: log(x, 'cancelled', { by }) }));
+  const out = db.orders.update(o.id, (x) => ({ ...x, status: 'refunded', timeline: log(x, 'cancelled', { by }) }));
+  try { notify.orderCancelled(out, true); } catch (e) { console.warn('[notify]', e.message); }
+  return out;
 }
 
 /**
@@ -777,7 +780,9 @@ async function cancelUnpaid(o, by) {
       if (pi?.status === 'succeeded') await settle(pi);
     } catch (e) { console.warn('[stripe] cancelled order', o.id, e.message); }
   }
-  return db.orders.get(o.id);
+  const out = db.orders.get(o.id);
+  try { if (out.status === 'cancelled') notify.orderCancelled(out, false); } catch (e) { console.warn('[notify]', e.message); }
+  return out;
 }
 
 async function syncOpen() {

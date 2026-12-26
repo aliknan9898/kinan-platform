@@ -105,10 +105,16 @@ function move(id, from, to, patch = {}, note = null, by = null) {
     moved = { ...b, ...patch, status: to, events: event(b, to, note, by) };
     return moved;
   });
-  if (moved) storedShip().follow(moved);
+  if (moved) {
+    storedShip().follow(moved);
+    try { require('../notify').shipBooking(moved); } catch (e) { console.warn('[ship] notification', e.message); }
+  }
   return moved;
 }
-const notifyStaff = (msg) => { try { require('../push').telegram(`🚚 Kinan Ship\n${msg}`); } catch { /* best effort */ } };
+const notifyStaff = (msg) => {
+  try { require('../push').telegram(`🚚 Kinan Ship\n${msg}`); } catch { /* best effort */ }
+  try { require('../services/adminNotifications').notify({ type: 'order', priority: 'warning', title: 'Kinan Ship booking', message: msg, action_url: '/admin#section/kinan-ship', ar: { title: 'حجز Kinan Ship' } }); } catch { /* best effort */ }
+};
 
 // ------------------------------------------------------------------ 2. booking
 async function create(body, user = null) {
