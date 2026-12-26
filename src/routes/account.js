@@ -105,7 +105,7 @@ r('POST', '/api/auth/forgot', null, async ({ req }) => {
   // The email may have a customer and a seller account: reset the one for the app it was asked from (else each)
   const all = auth.usersByEmail(email).filter((x) => x.status === 'active');
   const role = auth.APP_ROLE[app]; const mine = role ? all.filter((x) => x.role === role) : [];
-  for (const u of mine.length ? mine : all) await require('../notify').passwordReset(u, resetUrl(auth.createResetToken(u)));
+  for (const u of mine.length ? mine : all) await require('../notify').passwordReset(u, resetUrl(auth.createResetToken(u), u.role));
   return { ok: true, email_enabled: require('../mailer').enabled() };
 });
 r('POST', '/api/auth/reset', null, async ({ req, res }) => {

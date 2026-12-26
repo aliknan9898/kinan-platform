@@ -38,7 +38,7 @@ r('POST', '/api/admin/users/:id/reset-link', ['admin', 'support'], async ({ para
   if (user.role !== 'admin' && !['buyer', 'seller'].includes(u.role)) throw httpError(403, 'Only an admin can reset a staff password');
   // Nobody but the owner may set a password on the owner's accounts (that would hand over the whole platform)
   if ((auth.isOwner(u) || auth.ownerEmail(u.email)) && !user.owner) throw httpError(403, 'The owner account can only be reset by the owner');
-  return { url: resetUrl(auth.createResetToken(u)), expires_in_minutes: 60 };
+  return { url: resetUrl(auth.createResetToken(u), u.role), expires_in_minutes: 60 };
 });
 // Control centre (owner switches): maintenance for the shop / Seller Center, pause checkout or sign-ups
 r('GET', '/api/admin/control', ADMIN, async () => appControl.get());

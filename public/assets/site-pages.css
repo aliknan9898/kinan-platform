@@ -157,13 +157,9 @@
 :root[data-app="seller"] .k3-site { --k3-brand: #48278c; --k3-brand-edge: #2e185c; --k3-lip: #dcd3ee; }
 :root[data-app="seller"][data-theme="dark"] .k3-site { --k3-lip: rgba(0, 0, 0, .55); }
 :root[data-app="seller"]:not([data-theme="dark"]) body.k3-site { background: #f1ecfa; }
-:root[data-app="seller"]:not([data-theme="dark"]) { --ink: #2b2050; --ink-secondary: #44386a; --muted: #564b6d; --line: #dcd3ee; --line-control: #84789f; --surface-2: #f6f2fc; }
-:root[data-app="seller"][data-theme="dark"] { --bg: #120c20; --jade-soft-ink: #d3c6f0; --paper: #120c20; --surface: #1d1530; --surface-2: #281e40; --surface-sunken: #0c0816; --ink-secondary: #d6cdea; --muted: #b0a5c9; --line: #362a54; --line-strong: #51427a; --line-control: #85779f; }
 :root[data-app="seller"] .k3-site pre { background: #2b2050; color: #f1ecfa; }
 
 /* The carriers page belongs to Kinan Ship: <html data-app="ship">, navy like its logo. */
 :root[data-app="ship"] .k3-site { --k3-brand: #10264d; --k3-brand-edge: #081429; --k3-lip: #ccd8e9; }
 :root[data-app="ship"][data-theme="dark"] .k3-site { --k3-brand: #1c3f7a; --k3-brand-edge: #122a52; --k3-lip: rgba(0, 0, 0, .55); }
 :root[data-app="ship"]:not([data-theme="dark"]) body.k3-site { background: #e9eff7; }
-:root[data-app="ship"]:not([data-theme="dark"]) { --ink: #10264d; --ink-secondary: #2f4468; --muted: #4c5d7a; --line: #ccd8e9; --line-control: #6f82a0; --surface-2: #f1f5fb; }
-:root[data-app="ship"][data-theme="dark"] { --bg: #0a1120; --jade-soft-ink: #b9d0f7; --paper: #0a1120; --surface: #111c31; --surface-2: #182640; --surface-sunken: #060b16; --ink-secondary: #cbd6e8; --muted: #9db0cd; --line: #24344f; --line-strong: #3b5075; --line-control: #6d83a8; }

@@ -167,6 +167,10 @@ button.kn-tag:hover { background: rgba(255, 255, 255, .26); }
 @media (max-width: 760px) { .k3-admin .admin-content .kpis > .kpi:last-child:nth-child(odd) { grid-column: 1 / -1; } }
 /* 2: lists — one object says the list is empty; filters wrap; the page below the content keeps the same ground colour. */
 body.k3-admin { background: var(--chip); }
+/* Pages outside the apps (download, password) name their platform on <html> and take its pale ground */
+:root[data-app="admin"]:not([data-theme="dark"]) body.k3 { background: #f0f3f1; }
+:root[data-app="warehouse"]:not([data-theme="dark"]) body.k3 { background: #e8eefd; }
+:root[data-app="reels"]:not([data-theme="dark"]) body.k3 { background: #e6f4fb; }
 .k3-admin .admin-content .kn-empty { padding: 20px 12px 24px; gap: 6px; }
 .k3-admin .admin-content .kn-empty__title { font-size: 18px; }
 .k3-admin .admin-content :is(.kn-empty, .no-access, .load-failed) .kn-art { height: 104px; }
