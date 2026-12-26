@@ -233,7 +233,8 @@ VERIFY: that `00000` is accepted for countries without postcodes, the format and
 MaltaPost's permission to post for third parties.
 
 Storage in Malta: `MALTA_WAREHOUSE` (JSON) or Admin → Customer warehouses. `/warehouse` → Customer storage combines parcels of one
-customer into a box (`KB…`) and records what was sent. Storage and combining are not charged automatically.
+customer into a box (`KB…`) and records what was sent. Storage, and combining that staff do
+on their own, are not charged. Services a customer asks for are paid first: see "Services on stored parcels".
 
 ## Kinan Ship and Kinan Warehouse (`src/services/storedShip.js`)
 
@@ -251,3 +252,20 @@ Kinan ID written on the address, else the ID of the account that booked. The doc
 
 Warehouses NSS activated but whose street address is not added are listed for staff as such and cannot be used. NSS shows
 no street address in its API or in its receiving form before a receiving order exists (checked 25 December 2026).
+
+## Services on stored parcels (`src/services/parcelCare.js`)
+
+Closed until an admin sets a price and opens them (Admin → Kinan Ship → Services on stored parcels). A customer chooses parcels
+under "My parcels in KINAN warehouses" on `/ship`, sees the total and pays on Stripe before any work starts.
+
+- **Photo inspection** (one parcel): staff upload up to 6 photos (`/warehouse` → Customer services). The customer approves
+  them, which frees the parcel, or reports a problem, which keeps it held until new photos, a refund or "Settled".
+- **Combine into one box** (2 to 20 parcels of one warehouse): staff enter the box weight; the box is then measured as usual.
+- **Repacking rule** (off by default): every stored parcel must be in KINAN packaging before it is booked or sent. Staff choose
+  the size when measuring; a fixed box fills in its outer size. It covers stored parcels, not shop orders.
+
+A held parcel cannot be booked, boxed, measured, moved or sent. The price comes from the settings and must equal the one the
+customer saw. A wrong amount, or a payment after cancelling, is refunded automatically. Unpaid requests end after 24 hours, after
+Stripe was asked once more. Photos are private and deleted 60 days after the service ends.
+
+Not included: a PDF invoice for a service, the phone app's own screens, and shop orders.

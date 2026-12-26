@@ -111,6 +111,7 @@ async function processStripeItem(item) {
       const pi = item.msg?.payment_intent;
       if (!pi) throw new Error('Missing persisted payment intent; manual reconciliation required');
       if (pi?.metadata?.ship_booking_id) await require('./ship/bookings').paid(pi); // Kinan Ship booking
+      else if (pi?.metadata?.parcel_job_id) await require('./services/parcelCare').paid(pi); // service on a stored parcel
       else if (String(pi?.metadata?.order_id || '').startsWith('gc_')) await require('./services/giftcards').paid(pi);
       else await orders.stripePaid(pi);
     }

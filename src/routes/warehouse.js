@@ -19,6 +19,10 @@ r('POST', '/api/warehouse/storage/:id/sent', WH, async ({ req, params, user }) =
 // A stored parcel sent with Kinan Ship (services/storedShip.js); its label is in routes/ship.js
 r('POST', '/api/warehouse/storage/:id/measure', WH, async ({ req, params, user }) => { const p = require('../services/storedShip').measure(params.id, await readJson(req), user); return { id: p.id, weight_g: p.weight_g, length_cm: p.length_cm, width_cm: p.width_cm, height_cm: p.height_cm }; });
 r('POST', '/api/warehouse/storage/:id/handover', WH, async ({ params, user }) => ({ id: require('../services/storedShip').handOver(params.id, user).id }));
+// Paid services on stored parcels (services/parcelCare.js)
+r('POST', '/api/warehouse/services/:id/photos', WH, async ({ req, params, user }) => require('../services/parcelCare').addPhotos(params.id, (await readJson(req)).images, user));
+r('POST', '/api/warehouse/services/:id/combine', WH, async ({ req, params, user }) => require('../services/parcelCare').combine(params.id, await readJson(req), user));
+r('GET', '/api/warehouse/services/:id/photos/:n', WH, async ({ params, res }) => sendImage(res, require('../services/parcelCare').staffPhoto(params.id, params.n)));
 r('POST', '/api/warehouse/orders/:id/ship', WH, async ({ req, params, user }) => warehouse.ship(params.id, await readJson(req), user));
 r('GET', '/api/warehouse/couriers', WH, async () => couriers.status());
 r('POST', '/api/warehouse/orders/:id/rates', WH, async ({ req, params }) => {

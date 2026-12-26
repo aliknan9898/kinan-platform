@@ -5,7 +5,7 @@
 const auth = require('../auth');
 const { httpError } = auth;
 const { r, ADMIN, WH } = require('../http/router');
-const { readJson, sendPdf } = require('../http/respond');
+const { readJson, sendPdf, sendImage } = require('../http/respond');
 const { throttleLight, clientIp, throttle, recordFailure } = require('../http/request');
 
 // Kinan Ship: compare delivery offers (staff preview only for now, see docs/KINAN_SHIP.md)
@@ -72,6 +72,21 @@ r('GET', '/api/admin/ship/bookings', ADMIN, async ({ url }) => ({ bookings: ship
 r('POST', '/api/admin/ship/bookings/:id/book', ADMIN, async ({ req, params, user }) => { const b = await readJson(req); return b.auto === true ? shipBookings().bookAuto(params.id, user, { again: b.again === true, hs_code: b.hs_code }) : shipBookings().bookManual(params.id, b, user); });
 r('POST', '/api/admin/ship/bookings/:id/delivered', ADMIN, async ({ params, user }) => shipBookings().delivered(params.id, user));
 r('POST', '/api/admin/ship/bookings/:id/cancel', ADMIN, async ({ req, params, user }) => { const b = await readJson(req); return shipBookings().cancel(params.id, user, b.reason, { checkedCarrier: b.checked_carrier === true }); });
+
+// Services on stored parcels (services/parcelCare.js): the customer's own requests, then the admin's prices and refunds
+const care = () => require('../services/parcelCare');
+const customer = (req) => { shipOn(req); const u = signedIn(req); if (!u) throw httpError(401, 'Sign in to choose a parcel from your storage'); return u; };
+r('GET', '/api/ship/services', null, async ({ req }) => care().forCustomer(customer(req)));
+r('POST', '/api/ship/services', null, async ({ req }) => { const u = customer(req); throttleLight(req); return care().create(await readJson(req), u); });
+r('GET', '/api/ship/services/:id', null, async ({ req, params }) => care().view(params.id, customer(req)));
+r('POST', '/api/ship/services/:id/demo-pay', null, async ({ req, params }) => care().demoPay(params.id, customer(req)));
+r('POST', '/api/ship/services/:id/decision', null, async ({ req, params }) => { const u = customer(req); return care().decide(params.id, await readJson(req), u); });
+r('POST', '/api/ship/services/:id/cancel', null, async ({ req, params }) => care().requestCancel(params.id, customer(req)));
+r('GET', '/api/ship/services/:id/photos/:n', null, async ({ req, params, res }) => sendImage(res, care().customerPhoto(params.id, params.n, customer(req))));
+r('GET', '/api/admin/ship/services', ADMIN, async () => care().adminView());
+r('POST', '/api/admin/ship/services', ADMIN, async ({ req, user }) => care().saveSettings(await readJson(req), user));
+r('POST', '/api/admin/ship/services/:id/refund', ADMIN, async ({ req, params, user }) => care().refund(params.id, user, (await readJson(req)).reason));
+r('POST', '/api/admin/ship/services/:id/settle', ADMIN, async ({ req, params, user }) => care().settle(params.id, (await readJson(req)).action, user));
 
 r('GET', '/api/warehouse/storage/:id/label', WH, async ({ params, url, res }) => sendLabel(res, require('../services/storedShip').label(params.id, Number(url.searchParams.get('n')) || 0)));
 

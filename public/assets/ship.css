@@ -102,3 +102,10 @@ html[dir="rtl"] :is(#form legend, #booking legend, .formstep) { font-family: inh
 .termsbox { display: grid; gap: 6px; justify-items: start; border: 1px solid var(--line); border-radius: var(--r-md); padding: 10px 12px; }
 .termsbox p { margin: 0; }
 .pill.terms { white-space: normal; }
+
+/* Parcels in our storage and the services on them (ship-care.js) */
+#storage { margin-block-start: 24px; scroll-margin-top: 80px; } #storageBody { display: grid; gap: 14px; grid-template-columns: minmax(0, 1fr); } #storageBody > * { margin: 0; }
+.carelist { list-style: none; padding: 0; display: grid; gap: 10px; } .carelist > li { padding: 12px 14px; border: 1px solid var(--line); border-radius: var(--r-md); overflow-wrap: anywhere; }
+.careservices { display: grid; gap: 12px; grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr)); } .careservices .field { grid-column: 1 / -1; } .careservices .offer { align-content: space-between; } .careservices p { margin: 0 0 4px; }
+.carejob { display: grid; gap: 12px; } .carejob p { margin: 0; } .carejob .offertop { flex-wrap: wrap; } .carejob .pill { white-space: normal; } .carejob textarea { width: 100%; box-sizing: border-box; font: inherit; font-size: 16px; } .carejob [data-why] { display: grid; gap: 10px; margin-top: 12px; }
+.carephotos { display: grid; gap: 8px; grid-template-columns: repeat(auto-fill, minmax(96px, 1fr)); } .carephotos img { width: 100%; aspect-ratio: 1; object-fit: cover; border-radius: 10px; display: block; background: var(--chip); }

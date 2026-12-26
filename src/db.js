@@ -28,6 +28,8 @@ const COLLECTIONS = [['users', 'usr'], ['sessions', 'ses'], ['sellers', 'sel'], 
   ['ship_quotes', 'shq'], ['ship_bookings', 'shb'],
   // Kinan Ship: carrier documents returned as files (DHL label and customs invoice PDFs), one record per document
   ['ship_docs', 'shd'],
+  // Paid services on stored parcels (inspection, combining) and their photos (services/parcelCare.js)
+  ['parcel_jobs', 'pjb'], ['parcel_photos', 'pph'],
   // KINAN Reels: each signed-in viewer's feed preferences (interests, learned taste, likes, "not interested")
   ['reel_prefs', 'rlp'],
   // KINAN Reels: how many times each product's reel was shared (likes and saves are counted from reel_prefs and wishlist)

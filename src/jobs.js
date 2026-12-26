@@ -83,6 +83,7 @@ function startJobs() {
   every(60e3, () => require('./services/notificationCenter').tick()); // notifications scheduled in Admin
   every(3600e3, () => webhooks.checkUnpaidCards()); // card payments whose webhook failed or never came
   every(3600e3, async () => { await require('./ship/bookings').checkUnpaid(); require('./services/storedShip').releaseUnpaid(); }); // Kinan Ship: payments the webhook missed, then stored parcels nobody paid for are freed
+  every(3600e3, () => require('./services/parcelCare').tidy()); // services on stored parcels: missed payments, unpaid requests, old photos
   every(3600e3, () => require('./ship/tracking').refreshDue()); // Kinan Ship: tracking from DHL, UPS and 17TRACK, and late parcels
   every(10 * 60e3, jobMemory.track('product-media', () => require('./services/media').tick())); // supplier photos → Kinan's own storage (off unless R2_* is set)
   every(3600e3, async () => { if (new Date().getUTCHours() === 3) require('./services/account').redactDeletedOrders(); }); // retention for deleted accounts (off unless ORDER_PII_RETENTION_DAYS is set)

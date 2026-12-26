@@ -427,6 +427,18 @@ function shipBooking(b) {
   push.toUser(b.user_id, { title: t[0], body: `${b.ref} · ${terms.label(sold)}`, url: '/ship#mine', tag: `ks-${b.id}-${b.status}`, ar: { title: t[1], body: `${b.ref} · ${terms.label(sold, 'ar')}` } });
 }
 
+const CARE_STEPS = {
+  review: ['Photos of your parcel are ready', 'صور طردك جاهزة'], refunded: ['Your parcel service was refunded', 'أُعيد مبلغ خدمة طردك'], cancelled: ['Your parcel service was cancelled', 'أُلغيت خدمة طردك']
+};
+/** A service on a stored parcel moved on (services/parcelCare.js). */
+function parcelService(j) {
+  const t = j.status === 'done' && j.service === 'combine' ? ['Your parcels are in one box', 'جُمعت طرودك في صندوق واحد'] : CARE_STEPS[j.status];
+  if (t) push.toUser(j.user_id, { title: t[0], body: j.ref, url: '/ship#storage', tag: `kc-${j.id}-${j.status}-${j.revision || 0}`, ar: { title: t[1], body: j.ref } });
+}
+function parcelServiceWaiting(j) {
+  push.toRole('warehouse', { title: 'A customer asked for a parcel service', body: j.ref, url: '/warehouse', tag: `kc-${j.id}`, ar: { title: 'طلب عميل خدمة على طرد', body: j.ref } });
+}
+
 /** A new stage on the way (collected, customs, out for delivery, a problem …). Delivered has its own notice above. */
 function shipTracking(b, status, [en, ar]) {
   if (!b.user_id || ['label_created', 'in_transit'].includes(status)) return;
@@ -464,4 +476,4 @@ function libyaTracking(order, event) {
     button: { text: 'Track your order', url: base() + path } }));
 }
 
-module.exports = { orderStage, parcelReceived, orderCancelled, returnRequested, reviewDecision, walletChanged, shipBooking, shipTracking, samples, sendVerificationCodeEmail, sendOrderConfirmationEmail, qcApproved, libyaTracking, trackingStage, STAGES, priceAlert, orderPaid, orderShipped, orderDelivered, sellerApproved, sellerUnderReview, customerWelcome, sellerKycRejected, listingDecision, requestAnswered, passwordReset, payoutUpdate, payoutMethodChanged, payoutMethodUpdate, returnUpdate, qcPhotos, sellerInvite, warehouseAddresses, sellerWelcome };
+module.exports = { parcelService, parcelServiceWaiting, orderStage, parcelReceived, orderCancelled, returnRequested, reviewDecision, walletChanged, shipBooking, shipTracking, samples, sendVerificationCodeEmail, sendOrderConfirmationEmail, qcApproved, libyaTracking, trackingStage, STAGES, priceAlert, orderPaid, orderShipped, orderDelivered, sellerApproved, sellerUnderReview, customerWelcome, sellerKycRejected, listingDecision, requestAnswered, passwordReset, payoutUpdate, payoutMethodChanged, payoutMethodUpdate, returnUpdate, qcPhotos, sellerInvite, warehouseAddresses, sellerWelcome };

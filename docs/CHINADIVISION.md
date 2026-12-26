@@ -1,7 +1,9 @@
 # ChinaDivision warehouse
 
 An additional China warehouse for chosen products, next to NextSmartShip and SFC. Client: `src/chinadivision/client.js`.
-Rules: `src/services/chinadivision.js`. Page: Admin → ChinaDivision warehouse. Never called with real keys yet.
+Rules: `src/services/chinadivision.js`. Page: Admin → ChinaDivision warehouse. The keys were tested on
+2026-12-26 (sign-in and one read). No product, order or payment was ever sent. With the keys set and sending off, the page
+shows **Keys added, sending is off**.
 
 | Setting | Meaning |
 | --- | --- |
@@ -36,3 +38,11 @@ An unclear answer never leads to a second order: the order waits until it is fou
 
 EU orders (Malta included) need S-PID, NS-PID with supplier number, and M-PID for every product. An order without them
 cannot be sent. They are customs declarations: enter what the supplier gives, never a guess.
+
+## Goods bought in China and customers' parcels (not connected yet)
+
+Customer services (inspection, combining, KINAN packaging) are built in `src/services/parcelCare.js` and work at any of our
+warehouses. They do not call ChinaDivision: their API has no request for inspection or repacking and no announcement of
+incoming parcels. Before their China warehouse is added under Admin → Customer warehouses, or used as the delivery address
+of 1688 and Taobao purchases, they must answer (asked by email on 2026-12-26): the street address, how a parcel is matched
+to KINAN and its customer, prices for inspection, repacking and combining, and who prints and stocks the packaging.

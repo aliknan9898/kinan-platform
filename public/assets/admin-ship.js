@@ -26,6 +26,7 @@ window.KinanShipAdmin = (() => {
         <ul class="ks-ready" id="ksreadylist" aria-live="polite"></ul>
         <p class="row" style="margin-bottom:0"><button class="btn ghost" type="button" id="ksreadycheck">Run check now</button><span class="muted small">Asks DHL and EasyPost for sample prices. Nothing is booked or charged.</span></p></section>
       <div id="kscontrol"></div>
+      <div id="kscare"></div>
       <form class="card" id="ksset"><h2>Settings</h2>
         <p><label class="ks-check"><input type="checkbox" name="preview"><span>Let staff open the Kinan Ship preview</span></label></p>
         <div class="ks-grid">
@@ -53,6 +54,7 @@ window.KinanShipAdmin = (() => {
         <div id="kslist" aria-live="polite"></div></section>`;
 
     readiness(view, api, esc);
+    window.KinanParcelCare.render(view.querySelector('#kscare'), api, esc).catch((e) => { const box = view.querySelector('#kscare'); if (box) box.innerHTML = `<section class="card"><div class="err">${esc(e.message)}</div></section>`; });
     window.KinanShipControl.render(view.querySelector('#kscontrol'), api, esc, d);
     const set = view.querySelector('#ksset'); const msg = view.querySelector('#ksmsg');
     const check = view.querySelector('#kscheck'); const out = view.querySelector('#ksout');
