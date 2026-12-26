@@ -20,7 +20,8 @@ const _ar = <String, String>{
   'This order is closed, already shipped or not paid yet': 'هذا الطلب مغلق أو شُحن بالفعل أو لم يُدفع بعد',
   'This parcel belongs to another customer — check the Kinan ID': 'هذا الطرد يخص عميلاً آخر. تحقق من معرّف Kinan',
   'Invalid shipping cost': 'تكلفة الشحن غير صالحة',
-  'A label for this order is already being made. Wait a moment and refresh.': 'يجري الآن إصدار بوليصة لهذا الطلب. انتظر قليلاً ثم حدّث الصفحة.',
+  'A label for this order is already being made. Wait a moment and refresh.':
+      'يجري الآن إصدار بوليصة لهذا الطلب. انتظر قليلاً ثم حدّث الصفحة.',
   'Receive all parcels before submitting inspection photos': 'استلم جميع الطرود قبل إرسال صور الفحص',
   'The buyer did not request photo inspection': 'لم يطلب المشتري الفحص بالصور',
   'The buyer has already approved the photos': 'وافق المشتري على الصور بالفعل',
