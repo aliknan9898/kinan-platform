@@ -80,7 +80,7 @@ test('account deletion: the red button comes after the confirmation box, and the
 test('the partner pages and their PDF guide wear the Seller colours and logo, and no other public page does', () => {
   for (const file of PAGES) {
     const html = read(file); const partner = file.startsWith('partner');
-    assert.strictEqual(/<html data-app="seller"/.test(html), partner, file);
+    assert.strictEqual(/<html[^>]* data-app="seller"/.test(html), partner, file);
     if (!partner) continue;
     for (const name of ['icon-seller-192.png', 'logo-seller.png', 'obj-partners-seller.webp']) assert.ok(html.includes(`/assets/${name}"`), `${file} ${name}`);
     assert.doesNotMatch(html, /logo-main|\/icon-192|obj-partners\.webp/, file);
@@ -91,4 +91,14 @@ test('the partner pages and their PDF guide wear the Seller colours and logo, an
   assert.match(css, /:root\[data-app="seller"\] \.k3-site pre \{ background: #2b2050;/);
   const guide = fs.readFileSync(path.join(__dirname, '../scripts/partner-guide.js'), 'utf8');
   assert.match(guide, /logo-seller\.png/); assert.doesNotMatch(guide, /logo-main|#0a5c3d|#0a6b46/);
+});
+
+test('the carriers page is reached from Kinan Ship and wears its navy colours and logo', () => {
+  const html = read('carriers.html');
+  assert.match(html, /<html[^>]* data-app="ship"/); assert.match(html, /site-pages\.css\?v=\d+"/);
+  for (const name of ['icon-ship-192.png', 'logo-ship.png', 'obj-van-ship.webp']) assert.ok(html.includes(`/assets/${name}"`), name);
+  assert.doesNotMatch(html, /logo-main|\/icon-192|obj-van\.webp/);
+  assert.match(html, /<a class="brand" href="\/ship">/); assert.match(html, /href="\/shop#\/track"/, 'order tracking stays reachable');
+  assert.match(read('assets/site-pages.css'), /:root\[data-app="ship"\] \.k3-site \{ --k3-brand: #10264d;/);
+  assert.deepStrictEqual(PAGES.filter((f) => /<html[^>]* data-app="ship"/.test(read(f))), ['carriers.html']);
 });
