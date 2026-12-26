@@ -1,6 +1,8 @@
 // Copyright (c) 2026 Ali Almadhoun Mohammed Kinan. All rights reserved.
 // Proprietary and confidential. See LICENSE.
 
+import '../../../core/ship_terms.dart';
+
 /// `GET /api/ship/config`: the countries Kinan Ship serves and the limits (src/ship/quotes.js `publicConfig`).
 class ShipConfig {
   const ShipConfig({required this.demo, required this.currency, required this.maxParcels, required this.countries});
@@ -56,10 +58,12 @@ class ShipmentRequest {
     'to': to.toJson(),
     'parcels': [for (final p in parcels) p.toJson()],
     'goods': goods.toJson(),
+    // This app explains every kind of terms, so the server may send offers that are not DDP
+    'shows_terms': true,
   };
 }
 
-/// One carrier offer: always door to door and delivered duty paid. Money in whole cents of [QuoteResult.currency].
+/// One carrier offer with its own shipping terms. Money in whole cents of [QuoteResult.currency].
 class Offer {
   const Offer({
     required this.id,
@@ -73,6 +77,12 @@ class Offer {
     this.dutiesEstimated = false,
     this.cheapest = false,
     this.fastest = false,
+    this.bestValue = false,
+    this.terms = const ShipTerms(),
+    this.bookable = false,
+    this.doorToDoor = false,
+    this.dropoff = false,
+    this.customsForm = false,
   });
   final String id;
   final String carrier;
@@ -85,6 +95,17 @@ class Offer {
   final bool dutiesEstimated;
   final bool cheapest;
   final bool fastest;
+  final bool bestValue;
+  final ShipTerms terms;
+
+  /// The carrier confirmed the terms. Offers that are not bookable are shown last and cannot be chosen.
+  final bool bookable;
+  final bool doorToDoor;
+  final bool dropoff;
+
+  /// Needs the customs form, which only the website has.
+  final bool customsForm;
+  bool get canChoose => bookable && !customsForm;
 }
 
 enum OfferSort { price, speed }
@@ -109,15 +130,12 @@ class QuoteResult {
 
   /// The website's two orders: price then speed, or speed then price (public/assets/ship.js `draw`).
   List<Offer> sorted(OfferSort sort) => [...options]
-    ..sort(
-      sort == OfferSort.price
-          ? (a, b) => a.priceMinor != b.priceMinor ? a.priceMinor - b.priceMinor : a.daysMax - b.daysMax
-          : (a, b) => a.daysMax != b.daysMax
-                ? a.daysMax - b.daysMax
-                : a.daysMin != b.daysMin
-                ? a.daysMin - b.daysMin
-                : a.priceMinor - b.priceMinor,
-    );
+    ..sort((a, b) {
+      if (a.bookable != b.bookable) return a.bookable ? -1 : 1;
+      if (sort == OfferSort.price) return a.priceMinor != b.priceMinor ? a.priceMinor - b.priceMinor : a.daysMax - b.daysMax;
+      if (a.daysMax != b.daysMax) return a.daysMax - b.daysMax;
+      return a.daysMin != b.daysMin ? a.daysMin - b.daysMin : a.priceMinor - b.priceMinor;
+    });
 }
 
 /// The server's answer to a shipment it cannot price: per-field messages keyed like the website's inputs

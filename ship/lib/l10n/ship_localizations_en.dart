@@ -108,8 +108,38 @@ class ShipLocalizationsEn extends ShipLocalizations {
   String get fastest => 'Fastest delivery';
 
   @override
-  String get ddpAll =>
-      'Every offer is door to door and delivered duty paid (DDP): import duty, tax and customs fees are included in the price. The receiver pays nothing on delivery.';
+  String get termsAll => 'Each offer has its own shipping terms: they say who pays import duty and tax.';
+
+  @override
+  String get included => 'Included';
+
+  @override
+  String get notIncluded => 'Not included';
+
+  @override
+  String get notConfirmed => 'Not confirmed';
+
+  @override
+  String get dropOff => 'You hand the parcel in at the post office';
+
+  @override
+  String get collectionNotConfirmed => 'Collection from the sender is not confirmed';
+
+  @override
+  String get cannotBookYet => 'Cannot be booked yet';
+
+  @override
+  String get bookOnWebsite => 'Book this offer on the website';
+
+  @override
+  String get bestValue => 'Best value';
+
+  @override
+  String get acceptDuties =>
+      'I understand that import duty and tax are not included: the receiver may have to pay them, and a customs fee, on delivery.';
+
+  @override
+  String get acceptExw => 'I understand that I must arrange and pay for the services that are not included.';
 
   @override
   String get dutiesEstimated => 'Duty and tax are estimated for ordinary goods; Kinan covers any difference.';
@@ -125,9 +155,6 @@ class ShipLocalizationsEn extends ShipLocalizations {
 
   @override
   String get doorToDoor => 'Door to door: collected from the sender, delivered to the receiver';
-
-  @override
-  String get ddpTooltip => 'Delivered duty paid';
 
   @override
   String workingDays(num min) {
@@ -214,7 +241,7 @@ class ShipLocalizationsEn extends ShipLocalizations {
   String get reference => 'Reference';
 
   @override
-  String get ddpShort => 'Door to door, delivered duty paid (DDP): the receiver pays nothing on delivery.';
+  String get termsShort => 'Compare carriers, prices and shipping terms.';
 
   @override
   String get followParcel => 'Follow the parcel';

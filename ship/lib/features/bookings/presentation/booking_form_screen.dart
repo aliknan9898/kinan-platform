@@ -14,6 +14,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../core/ship_errors.dart';
 import '../../../core/ship_format.dart';
+import '../../../core/ship_terms_box.dart';
 import '../../../core/ship_links.dart';
 import '../../../core/ship_ui.dart';
 import '../../../l10n/server_text.dart';
@@ -59,6 +60,8 @@ class _BookingFormScreenState extends ConsumerState<BookingFormScreen> {
   late final _receiver = _PersonFields(widget.to.postalCode);
   bool _noProhibited = false;
   bool _acceptTerms = false;
+  bool _acceptDuties = false;
+  bool _acceptExw = false;
   bool _busy = false;
   Map<String, String> _errors = const {};
   String? _error;
@@ -109,6 +112,9 @@ class _BookingFormScreenState extends ConsumerState<BookingFormScreen> {
               acceptTerms: _acceptTerms,
               noProhibited: _noProhibited,
               language: language == 'ar' ? 'ar' : 'en',
+              incoterm: widget.offer.terms.incoterm,
+              acceptDuties: _acceptDuties,
+              acceptExw: _acceptExw,
             ),
           );
       final saved = SavedBooking(booking.ref, token);
@@ -145,6 +151,8 @@ class _BookingFormScreenState extends ConsumerState<BookingFormScreen> {
       for (final f in ['name', 'phone', 'email', 'line1', 'line2', 'postal_code']) '$who.$f',
     'accept_terms',
     'no_prohibited',
+    'accept_duties',
+    'accept_exw',
   };
 
   Widget _field(
@@ -301,6 +309,16 @@ class _BookingFormScreenState extends ConsumerState<BookingFormScreen> {
                 mine: false,
               ),
               const SizedBox(height: AppSpacing.lg),
+              ShipTermsBox(o.terms, key: const Key('book.terms'), language: language),
+              if (o.terms.incoterm == 'DAP')
+                _check(
+                  'accept_duties',
+                  _acceptDuties,
+                  (v) => setState(() => _acceptDuties = v),
+                  Text(t.acceptDuties, style: type.body(size: 14)),
+                ),
+              if (o.terms.incoterm == 'EXW')
+                _check('accept_exw', _acceptExw, (v) => setState(() => _acceptExw = v), Text(t.acceptExw, style: type.body(size: 14))),
               _check(
                 'no_prohibited',
                 _noProhibited,

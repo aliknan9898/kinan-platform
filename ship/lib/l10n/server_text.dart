@@ -40,6 +40,35 @@ const _ar = <String, String>{
   "Refund in progress": "جارٍ استرداد المبلغ",
   "Refunded": "تم استرداد المبلغ",
   "Our team is checking this booking": "فريقنا يراجع هذا الحجز",
+  "DDP – Duties and taxes prepaid": "DDP – الرسوم والضرائب مدفوعة مسبقًا",
+  "Import duty, tax and customs clearance are included in the price. The receiver does not pay them on delivery.":
+      "السعر يشمل الرسوم الجمركية والضريبة والتخليص الجمركي، ولا يدفعها المستلم عند الاستلام.",
+  "DAP – Import charges may be payable on delivery": "DAP – قد تُدفع رسوم الاستيراد عند الاستلام",
+  "Import duty, tax, customs clearance and destination charges are not included in the price. The receiver may have to pay them before or on delivery.":
+      "السعر لا يشمل الرسوم الجمركية والضريبة والتخليص الجمركي ورسوم بلد الوصول. قد يدفعها المستلم قبل الاستلام أو عنده.",
+  "EXW – Additional logistics arrangements required": "EXW – يلزم ترتيب خدمات شحن إضافية",
+  "The price does not include the services listed as not included. You must arrange and pay for them yourself.":
+      "السعر لا يشمل الخدمات المذكورة ضمن غير المشمول. عليك ترتيبها ودفع تكلفتها بنفسك.",
+  "No customs charges on this route": "لا رسوم جمركية على هذا المسار",
+  "This route has no customs border: no import duty or import tax is due on delivery.":
+      "لا حدود جمركية على هذا المسار: لا رسوم استيراد ولا ضريبة استيراد عند الاستلام.",
+  "Shipping terms unconfirmed": "شروط الشحن غير مؤكدة",
+  "The carrier has not confirmed who pays import duty and tax for this service. It cannot be booked until the terms are verified.":
+      "لم تؤكد شركة الشحن من يدفع الرسوم الجمركية والضريبة لهذه الخدمة. لا يمكن حجزها قبل التحقق من الشروط.",
+  "Shipping": "الشحن",
+  "Collection from the sender": "الاستلام من المرسل",
+  "Export clearance": "تخليص التصدير",
+  "Main transport": "النقل الرئيسي",
+  "Import duty": "الرسوم الجمركية",
+  "Import tax": "ضريبة الاستيراد",
+  "Import customs clearance": "التخليص الجمركي للاستيراد",
+  "Destination charges": "رسوم بلد الوصول",
+  "Delivery to the receiver": "التوصيل إلى المستلم",
+  "Booked": "تم الحجز",
+  "Booked — hand the parcel in at the post office": "تم الحجز — سلّم الطرد في مكتب البريد",
+  "The shipping terms are not the ones shown. Compare prices again.": "شروط الشحن ليست هي المعروضة. قارن الأسعار مرة أخرى.",
+  "Shipping terms unconfirmed. This offer cannot be booked until the terms are verified":
+      "شروط الشحن غير مؤكدة. لا يمكن حجز هذا العرض قبل التحقق من الشروط",
   "Demo carrier A": "شركة تجريبية أ",
   "Demo carrier B": "شركة تجريبية ب",
   "Demo carrier C": "شركة تجريبية ج",

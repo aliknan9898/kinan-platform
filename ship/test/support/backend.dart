@@ -18,6 +18,16 @@ Map<String, dynamic> config() => {
   ],
 };
 
+/// Terms as src/ship/terms.js `publicView` sends them.
+Map<String, dynamic> terms(String? incoterm, String label) => {
+  'status': incoterm == null ? 'unconfirmed' : 'confirmed',
+  'incoterm': incoterm,
+  'label': label,
+  'note': 'Note for $label',
+  'included_labels': ['Shipping'],
+  'excluded_labels': incoterm == 'DAP' ? ['Import duty'] : <String>[],
+};
+
 Map<String, dynamic> quote() => {
   'currency': 'EUR',
   'chargeable_kg': 3,
@@ -35,6 +45,9 @@ Map<String, dynamic> quote() => {
       'days_max': 7,
       'duties_estimated': true,
       'cheapest': true,
+      'bookable': true,
+      'door_to_door': true,
+      'terms': terms('DDP', 'DDP – Duties and taxes prepaid'),
     },
     {
       'id': 'fast',
@@ -46,6 +59,9 @@ Map<String, dynamic> quote() => {
       'days_min': 1,
       'days_max': 1,
       'fastest': true,
+      'bookable': true,
+      'door_to_door': true,
+      'terms': terms('DDP', 'DDP – Duties and taxes prepaid'),
     },
   ],
 };
@@ -69,6 +85,7 @@ Map<String, dynamic> booking({String status = 'pending_payment', bool demoPaymen
   'label_available': label,
   'invoice_available': status != 'pending_payment',
   'track': {'events': <Object>[]},
+  'terms': terms('DDP', 'DDP – Duties and taxes prepaid'),
 };
 
 /// A signed-in staff account and an open Kinan Ship; [extra] answers first (return null to fall through).

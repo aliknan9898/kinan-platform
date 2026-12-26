@@ -115,8 +115,37 @@ class ShipLocalizationsAr extends ShipLocalizations {
   String get fastest => 'الأسرع توصيلًا';
 
   @override
-  String get ddpAll =>
-      'كل العروض من الباب إلى الباب وخالصة الرسوم (DDP): الرسوم الجمركية والضرائب ورسوم التخليص مشمولة في السعر. لا يدفع المستلم شيئًا عند الاستلام.';
+  String get termsAll => 'لكل عرض شروط شحن خاصة به توضّح من يدفع الرسوم الجمركية والضريبة.';
+
+  @override
+  String get included => 'مشمول';
+
+  @override
+  String get notIncluded => 'غير مشمولة';
+
+  @override
+  String get notConfirmed => 'غير مؤكد';
+
+  @override
+  String get dropOff => 'تسلّم الطرد بنفسك في مكتب البريد';
+
+  @override
+  String get collectionNotConfirmed => 'الاستلام من المرسل غير مؤكد';
+
+  @override
+  String get cannotBookYet => 'لا يمكن حجزه بعد';
+
+  @override
+  String get bookOnWebsite => 'احجز هذا العرض من الموقع';
+
+  @override
+  String get bestValue => 'أفضل قيمة';
+
+  @override
+  String get acceptDuties => 'أفهم أن الرسوم الجمركية والضرائب غير مشمولة، وقد يدفعها المستلم مع رسوم تخليص عند الاستلام.';
+
+  @override
+  String get acceptExw => 'أفهم أن عليّ ترتيب الخدمات غير المشمولة ودفع تكلفتها.';
 
   @override
   String get dutiesEstimated => 'الرسوم والضرائب تقديرية للبضائع العادية، وKINAN تتحمل أي فرق.';
@@ -132,9 +161,6 @@ class ShipLocalizationsAr extends ShipLocalizations {
 
   @override
   String get doorToDoor => 'من الباب إلى الباب: الاستلام من المرسل والتسليم للمستلم';
-
-  @override
-  String get ddpTooltip => 'خالص الرسوم الجمركية';
 
   @override
   String workingDays(num min) {
@@ -228,7 +254,7 @@ class ShipLocalizationsAr extends ShipLocalizations {
   String get reference => 'رقم الحجز';
 
   @override
-  String get ddpShort => 'من الباب إلى الباب، خالص الرسوم (DDP): لا يدفع المستلم شيئًا عند الاستلام.';
+  String get termsShort => 'قارن شركات الشحن والأسعار وشروط الشحن.';
 
   @override
   String get followParcel => 'تتبع الطرد';
