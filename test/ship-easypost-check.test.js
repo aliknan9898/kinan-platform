@@ -29,7 +29,7 @@ const ORDER = {
 test('offers without delivery days keep the typical range; unknown carriers without days are dropped', async () => {
   global.fetch = async (url, opts) => {
     assert.equal(new URL(url).pathname, '/v2/orders');
-    assert.equal(JSON.parse(opts.body).order.options.incoterm, 'DDP');
+    assert.equal(JSON.parse(opts.body).order.shipments[0].options.incoterm, 'DDP');
     return reply(200, ORDER);
   };
   const offers = await ep.quote(check.ROUTES[0][1]);

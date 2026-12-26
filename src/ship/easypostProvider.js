@@ -7,7 +7,7 @@
  *
  *   EASYPOST_API_KEY   required (a test key EZTK… gives sandbox prices). Quotes only: nothing is bought here.
  *
- * POST /v2/orders with every parcel as one shipment and options.incoterm = DDP; the order's rates are per carrier service
+ * POST /v2/orders with every parcel as one shipment, each with its own options.incoterm = DDP and customs; the order's rates are per carrier service
  * for the whole shipment. The Incoterm we ask for is not proof: an offer's terms are the Incoterm on the individual rate.
  * EasyPost's documented Rate object has no such field (checked 26 December 2026), so across a customs border these offers
  * stay "unconfirmed" and cannot be booked until EasyPost returns one. Collection is not confirmed by a rate either.
@@ -29,13 +29,30 @@ const place = (p) => ({ city: p.city, zip: p.postal_code || undefined, country: 
 const codeOf = (r) => `${r.carrier}-${r.service}`.replace(/[^A-Za-z0-9_-]/g, '').slice(0, 60);
 const auth = () => ({ Authorization: 'Basic ' + Buffer.from(`${process.env.EASYPOST_API_KEY.trim()}:`).toString('base64') });
 const parcelOf = (p) => ({ length: +(p.length_cm / 2.54).toFixed(2), width: +(p.width_cm / 2.54).toFixed(2), height: +(p.height_cm / 2.54).toFixed(2), weight: +(p.weight_kg * 35.274).toFixed(2) });
+const ounces = (kg) => +(kg * 35.274).toFixed(2);
+
+/** Cut a whole number into parts that follow the weights, add up to it exactly and are never below 1. */
+function split(total, weights) {
+  const sum = weights.reduce((a, w) => a + w, 0); const spare = Math.max(0, total - weights.length);
+  let seen = 0; let given = 0;
+  return weights.map((w) => { seen += w; const upTo = Math.round((spare * seen) / sum); const part = 1 + upTo - given; given = upTo; return part; });
+}
+
+/** One customs declaration per parcel. The declared value is shared by weight, so the parcels together declare it once. */
 function customsOf(shipment, signer) {
-  if (shipment.from.country === shipment.to.country) return undefined;
-  return {
+  if (shipment.from.country === shipment.to.country) return shipment.parcels.map(() => undefined);
+  const weights = shipment.parcels.map((p) => p.weight_kg);
+  const cents = split(Math.round(shipment.goods.value * 100), weights); const items = split(shipment.goods.items, weights);
+  return shipment.parcels.map((p, i) => ({
     contents_type: 'merchandise', customs_certify: true, customs_signer: signer || 'Kinan', non_delivery_option: 'return', restriction_type: 'none', eel_pfc: 'NOEEI 30.37(a)',
-    customs_items: [{ description: shipment.goods.description.slice(0, 45) || 'Goods', quantity: shipment.goods.items, value: shipment.goods.value, currency: 'EUR',
-      weight: +(shipment.parcels.reduce((a, p) => a + p.weight_kg, 0) * 35.274).toFixed(2), origin_country: shipment.from.country }]
-  };
+    customs_items: [{ description: shipment.goods.description.slice(0, 45) || 'Goods', quantity: items[i], value: cents[i] / 100, currency: 'EUR', weight: ounces(p.weight_kg), origin_country: shipment.from.country }]
+  }));
+}
+
+/** Parcel, options and customs go on every shipment of the order: EasyPost has deprecated customs on the order itself. */
+function shipmentsOf(shipment, incoterm, signer) {
+  const customs = customsOf(shipment, signer);
+  return shipment.parcels.map((p, i) => ({ parcel: parcelOf(p), options: { incoterm }, customs_info: customs[i] }));
 }
 
 /** The terms EasyPost returned for this one rate. */
@@ -57,7 +74,7 @@ const notesOf = (j) => (j.messages || []).map((m) => `${m.carrier || 'EasyPost'}
 async function rawQuote(shipment, { signal } = {}) {
   const order = {
     from_address: place(shipment.from), to_address: place(shipment.to),
-    shipments: shipment.parcels.map((p) => ({ parcel: parcelOf(p) })), options: { incoterm: 'DDP' }, customs_info: customsOf(shipment)
+    shipments: shipmentsOf(shipment, 'DDP')
   };
   return postJson('EasyPost', `${base()}/orders`, { signal, headers: auth(), body: { order } });
 }
@@ -97,7 +114,7 @@ async function createOrder(booking) {
   const s = booking.shipment;
   const order = {
     reference: booking.ref, from_address: fullAddress(booking.sender), to_address: fullAddress(booking.receiver),
-    shipments: s.parcels.map((p) => ({ parcel: parcelOf(p) })), options: { incoterm: terms.of(booking.option).incoterm }, customs_info: customsOf(s, booking.sender.name)
+    shipments: shipmentsOf(s, terms.of(booking.option).incoterm, booking.sender.name)
   };
   return postJson('EasyPost', `${base()}/orders`, { signal: AbortSignal.timeout(30000), headers: auth(), body: { order } });
 }

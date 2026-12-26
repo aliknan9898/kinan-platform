@@ -102,9 +102,9 @@ test('EasyPost: one order for all parcels, DDP incoterm, customs; rates converte
     seen.push(new URL(url).pathname);
     assert.equal(opts.headers.Authorization, 'Basic ' + Buffer.from('EZTK_fake:').toString('base64'));
     const o = JSON.parse(opts.body).order;
-    assert.deepEqual(o.options, { incoterm: 'DDP' });
-    assert.equal(o.shipments.length, 2);
-    assert.deepEqual([o.from_address.country, o.to_address.country, o.customs_info.customs_items[0].value], ['GB', 'US', 100]);
+    assert.deepEqual(o.shipments.map((x) => x.options), [{ incoterm: 'DDP' }, { incoterm: 'DDP' }], 'the terms go on every shipment');
+    assert.deepEqual([o.options, o.customs_info], [undefined, undefined], 'EasyPost ignores or deprecates these on the order');
+    assert.deepEqual([o.from_address.country, o.to_address.country, ...o.shipments.map((x) => x.customs_info.customs_items[0].value)], ['GB', 'US', 50, 50]);
     return reply({ rates: [
       { carrier: 'FedEx', service: 'INTERNATIONAL_PRIORITY', rate: '80.00', currency: 'EUR', delivery_days: 3, incoterm: 'DDP' },
       { carrier: 'USPS', service: 'PriorityMailInternational', rate: '40.00', currency: 'USD', delivery_days: 8 },
@@ -117,6 +117,19 @@ test('EasyPost: one order for all parcels, DDP incoterm, customs; rates converte
     assert.deepEqual(out.options.filter((o) => !o.bookable).map((o) => [o.carrier, o.incoterm]), [['USPS', null]], 'no Incoterm on the rate: unconfirmed');
   }));
   assert.deepEqual(seen, ['/v2/orders']);
+});
+
+test('EasyPost customs: parcels share the declared value by weight, add up to it exactly, and domestic orders carry none', async () => {
+  const ep = require('../src/ship/easypostProvider');
+  const sent = async (shipment) => { let o; await withEnv(EP, () => withFetch(async (url, opts) => { o = JSON.parse(opts.body).order; return reply({ rates: [] }); }, () => ep.rawQuote(shipment))); return o.shipments; };
+  const box = (weight_kg) => ({ weight_kg, length_cm: 10, width_cm: 10, height_cm: 10 });
+  const base = { from: { country: 'GB', city: 'London' }, to: { country: 'US', city: 'NYC' }, goods: { value: 100.01, description: 'Shirts', items: 1 } };
+  const items = (await sent({ ...base, parcels: [box(1), box(1), box(4)] })).map((x) => x.customs_info.customs_items[0]);
+  assert.equal(items.reduce((a, i) => a + Math.round(i.value * 100), 0), 10001, 'declared once, not once per parcel');
+  assert.ok(items[2].value > items[0].value && items.every((i) => i.value > 0 && i.quantity >= 1));
+  assert.deepEqual(items.map((i) => i.weight), [35.27, 35.27, 141.1]);
+  const home = await sent({ ...base, to: { country: 'GB', city: 'Leeds' }, parcels: [box(1)] });
+  assert.equal(home[0].customs_info, undefined);
 });
 
 test('DHL Express: rates with Duties & Taxes Paid; DDP only where DHL priced DD', async () => {

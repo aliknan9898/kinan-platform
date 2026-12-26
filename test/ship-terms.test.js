@@ -155,7 +155,7 @@ test('carrier booking: DHL and EasyPost buy nothing when they no longer confirm 
       await assert.rejects(B.bookAuto(find(v).id, boss), (e) => e.status === 409 && /no longer confirms/.test(e.message), provider);
       assert.equal(find(v).status, 'attention'); assert.equal(find(v).option.incoterm, incoterm, 'never changed silently');
     }
-    assert.deepEqual(calls, ['/mydhlapi/rates', '/v2/orders'], 'no label, no shipment'); assert.deepEqual(order.options, { incoterm: 'DAP' }, 'the confirmed terms are requested, not DDP');
+    assert.deepEqual(calls, ['/mydhlapi/rates', '/v2/orders'], 'no label, no shipment'); assert.deepEqual(order.shipments.map((x) => x.options), order.shipments.map(() => ({ incoterm: 'DAP' })), 'the confirmed terms are requested, not DDP');
   } finally { global.fetch = realFetch; for (const k of ['DHL_API_KEY', 'DHL_API_SECRET', 'DHL_ACCOUNT', 'DHL_LABELS', 'EASYPOST_API_KEY', 'EASYPOST_LABELS']) delete process.env[k]; }
 });
 

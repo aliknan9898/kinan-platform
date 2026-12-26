@@ -145,7 +145,7 @@ test('EasyPost automatic booking: off without EASYPOST_LABELS, stops when the pr
     const body = JSON.parse(opts.body);
     if (u.pathname === '/v2/orders') {
       assert.equal(body.order.from_address.street1, '1 Test Street'); assert.equal(body.order.to_address.name, 'Test Receiver');
-      assert.deepEqual(body.order.options, { incoterm: 'DDP' });
+      assert.deepEqual(body.order.shipments.map((x) => x.options), body.order.shipments.map(() => ({ incoterm: 'DDP' }))); assert.ok(body.order.shipments.length >= 1);
       return { ok: true, status: 200, text: async () => JSON.stringify({ id: 'order_test123', rates: [{ carrier: 'FedEx', service: 'INTERNATIONAL_PRIORITY', rate: price, currency: 'EUR', incoterm: 'DDP' }] }) };
     }
     assert.deepEqual(body, { carrier: 'FedEx', service: 'INTERNATIONAL_PRIORITY' });
