@@ -7,6 +7,7 @@ import 'package:kinan_core/core/ui/kinan_ui.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:mobile_scanner/mobile_scanner.dart';
 
+import '../../../core/warehouse_theme.dart';
 import '../../../core/warehouse_ui.dart';
 import '../../../l10n/warehouse_localizations.dart';
 
@@ -105,7 +106,7 @@ class _ScannerScreenState extends State<ScannerScreen> {
                         heightFactor: .3,
                         child: DecoratedBox(
                           decoration: BoxDecoration(
-                            border: Border.all(color: const Color(0xFF2FB293), width: 3),
+                            border: Border.all(color: WarehouseTheme.darkColors.jade, width: 3),
                             borderRadius: BorderRadius.circular(10),
                           ),
                         ),
