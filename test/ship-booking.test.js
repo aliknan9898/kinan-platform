@@ -146,7 +146,7 @@ test('EasyPost automatic booking: off without EASYPOST_LABELS, stops when the pr
     if (u.pathname === '/v2/orders') {
       assert.equal(body.order.from_address.street1, '1 Test Street'); assert.equal(body.order.to_address.name, 'Test Receiver');
       assert.deepEqual(body.order.options, { incoterm: 'DDP' });
-      return { ok: true, status: 200, text: async () => JSON.stringify({ id: 'order_test123', rates: [{ carrier: 'FedEx', service: 'INTERNATIONAL_PRIORITY', rate: price, currency: 'EUR' }] }) };
+      return { ok: true, status: 200, text: async () => JSON.stringify({ id: 'order_test123', rates: [{ carrier: 'FedEx', service: 'INTERNATIONAL_PRIORITY', rate: price, currency: 'EUR', incoterm: 'DDP' }] }) };
     }
     assert.deepEqual(body, { carrier: 'FedEx', service: 'INTERNATIONAL_PRIORITY' });
     return { ok: true, status: 200, text: async () => JSON.stringify({ shipments: [{ tracking_code: '794600000000', postage_label: { label_url: 'https://easypost-files.example/l.png' } }] }) };
@@ -183,7 +183,7 @@ test('DHL automatic booking: DDP, collection from the sender, label + customs in
     assert.match(opts.headers.Authorization, /^Basic /);
     calls.push(u.pathname.replace('/mydhlapi/test', ''));
     const body = JSON.parse(opts.body);
-    if (u.pathname.endsWith('/rates')) return { ok: true, status: 200, text: async () => JSON.stringify({ products: [{ productCode: 'P', productName: 'EXPRESS WORLDWIDE', totalPrice: [{ currencyType: 'BILLC', price, priceCurrency: 'EUR' }], deliveryCapabilities: { totalTransitDays: 2 } }] }) };
+    if (u.pathname.endsWith('/rates')) return { ok: true, status: 200, text: async () => JSON.stringify({ products: [{ productCode: 'P', productName: 'EXPRESS WORLDWIDE', totalPrice: [{ currencyType: 'BILLC', price, priceCurrency: 'EUR' }], detailedPriceBreakdown: [{ currencyType: 'BILLC', breakdown: [{ name: 'DUTY TAX PAID', serviceCode: 'DD', price: 15 }] }], deliveryCapabilities: { totalTransitDays: 2 } }] }) };
     sent = body;
     return { ok: true, status: 201, text: async () => JSON.stringify({ shipmentTrackingNumber: '1234567890', dispatchConfirmationNumbers: ['PRG201216000123'], shipmentCharges: [{ currencyType: 'BILLC', price: 43.5, priceCurrency: 'EUR' }], documents: [{ typeCode: 'label', imageFormat: 'PDF', content: pdf }, { typeCode: 'invoice', imageFormat: 'PDF', content: inv }] }) };
   };
@@ -233,7 +233,7 @@ test('DHL booking failure: marked for attention as unclear; cancel needs a check
   global.fetch = async (url, opts) => {
     const u = new URL(url);
     if (u.hostname !== 'express.api.dhl.com') return realFetch(url, opts);
-    if (u.pathname.endsWith('/rates')) return { ok: true, status: 200, text: async () => JSON.stringify({ products: [{ productCode: 'P', productName: 'X', totalPrice: [{ price: 40, priceCurrency: 'EUR' }], deliveryCapabilities: { totalTransitDays: 2 } }] }) };
+    if (u.pathname.endsWith('/rates')) return { ok: true, status: 200, text: async () => JSON.stringify({ products: [{ productCode: 'P', productName: 'X', totalPrice: [{ price: 40, priceCurrency: 'EUR' }], detailedPriceBreakdown: [{ currencyType: 'BILLC', breakdown: [{ name: 'DUTY TAX PAID', serviceCode: 'DD', price: 15 }] }], deliveryCapabilities: { totalTransitDays: 2 } }] }) };
     return { ok: false, status: 400, text: async () => JSON.stringify({ title: 'Bad request', detail: 'Postal code invalid for MT' }) };
   };
   try {

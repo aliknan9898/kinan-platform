@@ -8,7 +8,7 @@ const assert = require('node:assert/strict');
 const os = require('os'); const fs = require('fs'); const path = require('path');
 
 process.env.DATA_DIR = fs.mkdtempSync(path.join(os.tmpdir(), 'ship-ddp-'));
-const KEYS = ['KINAN_SHIP_MODE', 'EASYPOST_API_KEY', 'DHL_API_KEY', 'DHL_API_SECRET', 'DHL_ACCOUNT', 'DHL_TEST', 'ARAMEX_USERNAME', 'ARAMEX_PASSWORD', 'ARAMEX_ACCOUNT', 'ARAMEX_PIN', 'ARAMEX_DDP', 'ARAMEX_TRANSIT_DAYS', 'EU_IOSS_NUMBER', 'UK_VAT_NUMBER', 'EUROSENDER_API_KEY', 'EASYSHIP_API_TOKEN'];
+const KEYS = ['KINAN_SHIP_MODE', 'EASYPOST_API_KEY', 'DHL_API_KEY', 'DHL_API_SECRET', 'DHL_ACCOUNT', 'DHL_TEST', 'ARAMEX_USERNAME', 'ARAMEX_PASSWORD', 'ARAMEX_ACCOUNT', 'ARAMEX_PIN', 'ARAMEX_DDP', 'ARAMEX_DDP_ROUTES', 'ARAMEX_TRANSIT_DAYS', 'EU_IOSS_NUMBER', 'UK_VAT_NUMBER', 'EUROSENDER_API_KEY', 'EASYSHIP_API_TOKEN'];
 for (const k of KEYS) delete process.env[k];
 
 const ddp = require('../src/ship/ddp');
@@ -68,16 +68,16 @@ test('an offer is DDP when the carrier bills duties, when there is no border, or
   assert.ok(ddp.toEurMinor(10, 'USD') > 0);
 });
 
-test('drop-off and non-DDP offers never reach the customer', async () => {
+test('drop-off offers without a drop-off service are left out; DDP needs evidence, a flag is not enough', async () => {
   const list = [{ id: 'x', quote: async () => [
-    { code: 'door', carrier: 'A', service: 'S', cost_minor: 1000, currency: 'EUR', days_min: 1, days_max: 2, pickup: true, ddp: true },
+    { code: 'door', carrier: 'A', service: 'S', cost_minor: 1000, currency: 'EUR', days_min: 1, days_max: 2, pickup: true, terms: { incoterm: 'DDP', evidence: { source: 'X', field: 'rate', value: 'DDP' } } },
     { code: 'dropoff', carrier: 'B', service: 'S', cost_minor: 500, currency: 'EUR', days_min: 1, days_max: 2, pickup: false, ddp: true },
     { code: 'dap', carrier: 'C', service: 'S', cost_minor: 600, currency: 'EUR', days_min: 1, days_max: 2, pickup: true, ddp: false }
   ] }];
   const body = { from: { country: 'GB', city: 'London' }, to: { country: 'US', city: 'NYC' }, parcels: [parcel], goods: { value: 100, description: 'Shirts' } };
   const internal = await ship.compareInternal(body, { list });
-  assert.deepEqual(internal.options.map((o) => o.id), ['x:door']);
-  assert.deepEqual(internal.excluded, { switched_off: 0, not_door_to_door: 1, not_ddp: 1 });
+  assert.deepEqual(internal.options.map((o) => [o.id, o.incoterm, o.bookable]), [['x:door', 'DDP', true], ['x:dap', null, false]]);
+  assert.deepEqual(internal.excluded, { switched_off: 0, not_door_to_door: 1, not_ddp: 0 });
   const pub = await ship.compare(body, { list });
   assert.equal(pub.options[0].door_to_door, true); assert.equal(pub.options[0].incoterm, 'DDP');
   assert.ok(pub.options[0].duties_taxes_minor > 0 && pub.options[0].duties_estimated, 'US duty is an estimate');
@@ -106,20 +106,20 @@ test('EasyPost: one order for all parcels, DDP incoterm, customs; rates converte
     assert.equal(o.shipments.length, 2);
     assert.deepEqual([o.from_address.country, o.to_address.country, o.customs_info.customs_items[0].value], ['GB', 'US', 100]);
     return reply({ rates: [
-      { carrier: 'FedEx', service: 'INTERNATIONAL_PRIORITY', rate: '80.00', currency: 'EUR', delivery_days: 3 },
+      { carrier: 'FedEx', service: 'INTERNATIONAL_PRIORITY', rate: '80.00', currency: 'EUR', delivery_days: 3, incoterm: 'DDP' },
       { carrier: 'USPS', service: 'PriorityMailInternational', rate: '40.00', currency: 'USD', delivery_days: 8 },
-      { carrier: 'UPS', service: 'Saver', rate: '70.00', currency: 'EUR', delivery_days: null }
+      { carrier: 'UPS', service: 'Saver', rate: '70.00', currency: 'EUR', delivery_days: null, incoterm: 'DAP' }
     ] });
   }, async () => {
     const out = await ship.compareInternal({ from: { country: 'GB', city: 'London' }, to: { country: 'US', city: 'NYC' }, parcels: [parcel, parcel], goods: { value: 100, description: 'Shirts' } });
-    assert.deepEqual(out.options.map((o) => [o.id, o.carrier, o.cost_minor, o.days_min, o.days_max]).sort(), [['easypost:FedEx-INTERNATIONAL_PRIORITY', 'FedEx', 8000, 3, 3], ['easypost:UPS-Saver', 'UPS', 7000, 2, 6]],
-      'USPS is not DDP to the US; a DDP rate without a transit time keeps the carrier\'s typical range');
-    assert.equal(out.excluded.not_ddp, 1);
+    assert.deepEqual(out.options.filter((o) => o.bookable).map((o) => [o.id, o.carrier, o.cost_minor, o.days_min, o.days_max, o.incoterm]).sort(), [['easypost:FedEx-INTERNATIONAL_PRIORITY', 'FedEx', 8000, 3, 3, 'DDP'], ['easypost:UPS-Saver', 'UPS', 7000, 2, 6, 'DAP']],
+      'each rate keeps its own Incoterm; a rate without a transit time keeps the carrier\'s typical range');
+    assert.deepEqual(out.options.filter((o) => !o.bookable).map((o) => [o.carrier, o.incoterm]), [['USPS', null]], 'no Incoterm on the rate: unconfirmed');
   }));
   assert.deepEqual(seen, ['/v2/orders']);
 });
 
-test('DHL Express: rates with Duties & Taxes Paid; every DHL offer is door to door and DDP', async () => {
+test('DHL Express: rates with Duties & Taxes Paid; DDP only where DHL priced DD', async () => {
   await withEnv(DHL, () => withFetch(async (url, opts) => {
     assert.equal(new URL(url).pathname, '/mydhlapi/rates');
     const b = JSON.parse(opts.body);
@@ -127,7 +127,7 @@ test('DHL Express: rates with Duties & Taxes Paid; every DHL offer is door to do
     assert.deepEqual([b.customerDetails.shipperDetails.countryCode, b.customerDetails.receiverDetails.countryCode, b.packages.length], ['CN', 'SA', 1]);
     assert.deepEqual(b.monetaryAmount, [{ typeCode: 'declaredValue', value: 100, currency: 'EUR' }]);
     return reply({ products: [
-      { productName: 'EXPRESS WORLDWIDE', productCode: 'P', totalPrice: [{ currencyType: 'BILLC', price: 55.5, priceCurrency: 'EUR' }], deliveryCapabilities: { totalTransitDays: '3' } },
+      { productName: 'EXPRESS WORLDWIDE', productCode: 'P', totalPrice: [{ currencyType: 'BILLC', price: 55.5, priceCurrency: 'EUR' }], detailedPriceBreakdown: [{ currencyType: 'BILLC', breakdown: [{ name: 'DUTY TAX PAID', serviceCode: 'DD', price: 15 }] }], deliveryCapabilities: { totalTransitDays: '3' } },
       { productName: 'NO PRICE', productCode: 'X', totalPrice: [], deliveryCapabilities: { totalTransitDays: '2' } }
     ] });
   }, async () => {
@@ -137,7 +137,7 @@ test('DHL Express: rates with Duties & Taxes Paid; every DHL offer is door to do
   }));
 });
 
-test('Aramex: offered on customs routes only when the account is DDP or the tax is prepaid', async () => {
+test('Aramex: DDP only with the account arrangement AND the route it was confirmed for', async () => {
   const fake = async (url, opts) => {
     const b = JSON.parse(opts.body);
     assert.equal(b.ShipmentDetails.ProductGroup, 'EXP');
@@ -146,9 +146,10 @@ test('Aramex: offered on customs routes only when the account is DDP or the tax 
   const body = { from: { country: 'AE', city: 'Dubai' }, to: { country: 'SA', city: 'Riyadh' }, parcels: [parcel], goods: { value: 100, description: 'Perfume' } };
   await withEnv(ARX, () => withFetch(fake, async () => {
     const out = await ship.compareInternal(body);
-    assert.deepEqual(out.options, []); assert.equal(out.excluded.not_ddp, 1);
+    assert.deepEqual(out.options.map((o) => [o.incoterm, o.bookable]), [[null, false]]);
   }));
-  await withEnv({ ...ARX, ARAMEX_DDP: '1', ARAMEX_TRANSIT_DAYS: '3-6' }, () => withFetch(fake, async () => {
+  for (const env of [{ ARAMEX_DDP: '1' }, { ARAMEX_DDP_ROUTES: 'AE-SA' }, { ARAMEX_DDP: '1', ARAMEX_DDP_ROUTES: 'AE-KW' }]) await withEnv({ ...ARX, ...env }, () => withFetch(fake, async () => assert.equal((await ship.compareInternal(body)).options[0].incoterm, null, JSON.stringify(env))));
+  await withEnv({ ...ARX, ARAMEX_DDP: '1', ARAMEX_DDP_ROUTES: 'AE-KW, ae-sa', ARAMEX_TRANSIT_DAYS: '3-6' }, () => withFetch(fake, async () => {
     const out = await ship.compare(body);
     assert.deepEqual(out.options.map((o) => [o.id, o.shipping_minor, o.days_min, o.days_max]), [['aramex:PPX', 3000, 3, 6]]);
   }));

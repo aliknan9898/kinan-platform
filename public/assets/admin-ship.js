@@ -18,7 +18,7 @@ window.KinanShipAdmin = (() => {
         <dl class="kv"><dt>Customers</dt><dd>Closed. Customers cannot open it until a real carrier is connected.</dd>
           <dt>Carrier connection</dt><dd>${d.live_providers ? 'Connected' : 'Not connected. Prices are examples only.'}</dd>
           <dt>Carriers</dt><dd>${d.carriers.map((c) => `<span class="pill${c.connected ? ' ok' : ''}" data-no-tr>${esc(c.name)}</span>`).join(' ')}</dd>
-          <dt>Delivery terms</dt><dd>Door to door, delivered duty paid (DDP). MaltaPost is the exception: the sender hands the parcel in, and outside the EU the receiver may pay duty and tax.</dd>
+          <dt>Delivery terms</dt><dd>Decided for each service and route, never by the carrier name. Offers with unconfirmed terms are shown but cannot be booked.</dd>
           <dt>Tax prepaid at sale</dt><dd><span>EU IOSS</span>: <span>${d.ddp.eu_ioss ? 'Registered' : 'Not set'}</span> · <span>UK VAT</span>: <span>${d.ddp.uk_vat ? 'Registered' : 'Not set'}</span></dd>
           <dt>Booking and payment</dt><dd>Built: card payment, PDF invoice, DHL booking and tracking</dd></dl></section>
       <section class="card" id="ksready"><div class="od-head"><h2 style="margin:0">Ready for customers?</h2><span id="ksreadystate"></span></div>
@@ -85,6 +85,9 @@ window.KinanShipAdmin = (() => {
     const STATUS = { pending_payment: 'Waiting for payment', paid: 'Paid, carrier to book', booked: 'Booked', delivered: 'Delivered', cancelled: 'Cancelled', refunding: 'Refund in progress', refunded: 'Refunded', attention: 'Needs attention' };
     const listEl = view.querySelector('#kslist'); const filter = view.querySelector('#ksfilter');
     const who = (p) => `<span data-no-tr>${esc(p.name)} · ${esc(p.phone)}${p.email ? ` · ${esc(p.email)}` : ''}<br>${esc(p.line1)}${p.line2 ? `, ${esc(p.line2)}` : ''}, ${esc(p.postal_code || '')} ${esc(p.city)}, ${esc(p.country)}</span>`;
+    /** The terms of an offer and where they come from; bookings made before terms were recorded show what they were sold as. */
+    const termsCell = (o) => { const t = o.terms; if (!t) return `<span class="pill" data-no-tr>${o.dap ? 'DAP' : 'DDP'}</span> <span class="muted small">No evidence on record (older booking)</span>`;
+      const e = t.evidence; return `<span class="pill${t.status !== 'confirmed' ? ' bad' : t.incoterm === 'DDP' ? ' ok' : ' warn'}">${t.basis === 'no_customs' ? 'No customs charges on this route' : t.incoterm || 'Shipping terms unconfirmed'}</span>${o.reference_price ? ' <span class="pill warn">Estimate, not a live price</span>' : ''}${o.door_to_door ? ' <span class="pill">Door to door</span>' : ''}${e ? `<br><span class="muted small" data-no-tr>${esc([e.source, e.field, e.value].filter(Boolean).join(' · '))}</span>` : ''}`; };
     async function loadBookings() {
       try {
         const { bookings } = await api(`/api/admin/ship/bookings${filter.value ? `?status=${encodeURIComponent(filter.value)}` : ''}`);
@@ -94,7 +97,7 @@ window.KinanShipAdmin = (() => {
           <dl class="kv"><dt>Sender</dt><dd>${who(b.sender)}</dd><dt>Receiver</dt><dd>${who(b.receiver)}</dd>
             <dt>Goods</dt><dd data-no-tr>${esc(b.shipment.goods.description || '—')} · ${euro(Math.round((b.shipment.goods.value || 0) * 100))} · ${b.shipment.parcels.length} × ${esc(b.shipment.chargeable_kg)} kg</dd>
             ${b.customs ? `<dt>Customs</dt><dd><span>${esc(b.customs.content_type)}</span> · <span>Made in</span> <span data-no-tr>${esc(b.customs.origin)}${b.customs.hs_code ? ` · HS ${esc(b.customs.hs_code)}` : ''}</span></dd>` : ''}
-            ${b.option.dap ? '<dt>Duties and taxes</dt><dd>Not included: the receiver may pay them</dd>' : ''}
+            <dt>Shipping terms</dt><dd>${termsCell(b.option)}</dd>
             ${b.tracking ? `<dt>Tracking</dt><dd dir="ltr" data-no-tr>${b.tracking.numbers.map(esc).join(', ')}</dd>` : ''}
             ${b.maltapost?.work_orders?.some(Boolean) ? `<dt>MaltaPost work order</dt><dd dir="ltr" data-no-tr>${b.maltapost.work_orders.filter(Boolean).map(esc).join(', ')}</dd>` : ''}
             <dt>History</dt><dd data-no-tr>${(b.events || []).map((e) => `${esc(new Date(e.at).toLocaleString('en-GB'))} ${esc(e.status)}${e.note ? ` — ${esc(e.note)}` : ''}`).join('<br>')}</dd></dl>
@@ -159,12 +162,12 @@ window.KinanShipAdmin = (() => {
           goods: { value: f.goods_value, description: f.goods_description, items: 1 }
         });
         if (mine !== checkNumber) return;
-        const dutiesIn = q.customs_expected && !q.options.every((o) => o.dap);
+        const dutiesIn = q.customs_expected && q.options.some((o) => o.incoterm === 'DDP');
         out.innerHTML = !q.options.length ? '<p>No offers for this shipment with the current settings.</p>' : `${q.demo ? '<p class="warn">These are example prices, not real offers.</p>' : ''}
           <div class="scroll"><table><thead><tr><th>Carrier</th><th>Carrier cost</th><th>Our profit</th><th>Duties and taxes</th><th>Customer price</th></tr></thead><tbody>${q.options.map((o) => `<tr>
-            <td><b>${esc(o.carrier)}</b><br><span class="muted">${esc(o.service)}</span><br><span class="muted">${days(o)}</span>${o.dap ? '<br><span class="pill warn">Duties not included</span>' : ''}</td>${[o.cost_minor, o.profit_minor, o.duties_taxes_minor, o.price_minor].map((x, i) => `<td data-no-tr>${i === 3 ? '<b dir="ltr">' : '<span dir="ltr">'}${euro(x)}${i === 3 ? '</b>' : '</span>'}</td>`).join('')}</tr>`).join('')}</tbody></table></div>
-          ${dutiesIn ? '<p class="muted small">Duty and tax are paid by Kinan (DDP) and included in the customer price.</p>' : ''}
-          ${q.excluded.not_door_to_door + q.excluded.not_ddp ? `<p class="muted small"><span>Left out</span>: <span data-no-tr>${q.excluded.not_door_to_door + q.excluded.not_ddp}</span> <span>(not door to door, or not DDP on this route)</span></p>` : ''}`;
+            <td><b>${esc(o.carrier)}</b><br><span class="muted">${esc(o.service)}</span><br><span class="muted">${days(o)}</span><br>${termsCell(o)}</td>${[o.cost_minor, o.profit_minor, o.duties_taxes_minor, o.price_minor].map((x, i) => `<td data-no-tr>${i === 3 ? '<b dir="ltr">' : '<span dir="ltr">'}${euro(x)}${i === 3 ? '</b>' : '</span>'}</td>`).join('')}</tr>`).join('')}</tbody></table></div>
+          ${dutiesIn ? '<p class="muted small">Duty and tax are paid by Kinan on DDP offers and included in their customer price.</p>' : ''}
+          ${q.excluded.not_door_to_door + q.excluded.not_ddp ? `<p class="muted small"><span>Left out</span>: <span data-no-tr>${q.excluded.not_door_to_door + q.excluded.not_ddp}</span> <span>(the carrier does not collect the parcel)</span></p>` : ''}`;
       } catch (err) { if (mine === checkNumber) out.innerHTML = `<p class="err" role="alert">${esc(err.message)}</p>`; }
     };
   }
@@ -183,11 +186,11 @@ window.KinanShipAdmin = (() => {
     dhl_tracking: { ok: ['DHL live tracking', 'On: customers see each step of the journey.'],
       todo: (x) => x.checked === false ? ['DHL live tracking', 'DHL refused the key.', 'Check the KINAN SHIP app key in the DHL developer portal.']
         : ['DHL live tracking', 'Waiting for DHL to approve the KINAN SHIP app.', 'Copy the app\'s API key into DHL_TRACKING_API_KEY in Render on both services.'] },
-    easypost: { ok: ['EasyPost (optional)', 'Door-to-door DDP offers are shown.'],
-      info: (x) => x.configured ? ['EasyPost (optional)', 'Connected, but no door-to-door DDP offers from the UK.', 'EasyPost\'s own carrier accounts ship only from the US. Add your own carrier accounts in EasyPost, or leave it as it is.']
+    easypost: { ok: ['EasyPost (optional)', 'Offers with confirmed shipping terms are shown.'],
+      info: (x) => x.configured ? ['EasyPost (optional)', 'Connected, but no offer from the UK has confirmed shipping terms.', 'EasyPost does not state who pays duties on its rates. Ask EasyPost how to confirm DDP for each service, or leave it as it is.']
         : ['EasyPost (optional)', 'Not set. Not needed when DHL is connected.'] },
     email: { ok: ['Emails', 'Customers receive the invoice and booking emails.'], todo: ['Emails', 'Not set: customers get no emails.', 'Set BREVO_API_KEY and MAIL_FROM in Render on this service.'] },
-    tax: { ok: ['Tax prepaid at sale', 'Registered: postal carriers may also deliver DDP.'], info: ['Tax prepaid at sale', 'EU IOSS and UK VAT are not set. DHL pays the duties and taxes (DDP), so this is optional.'] },
+    tax: { ok: ['Tax prepaid at sale', 'Registered. An offer is DDP only when its carrier confirms it.'], info: ['Tax prepaid at sale', 'EU IOSS and UK VAT are not set. This is optional.'] },
     stamp: { ok: ['Company stamp', 'Printed on paid invoices.'], todo: ['Company stamp', 'Off: the company name or number does not match.', 'Check the company name and number in the server settings.'] },
     preview: { ok: ['Staff preview', 'On: staff can open Kinan Ship and test a booking.'], todo: ['Staff preview', 'Off.', 'Turn on "Let staff open the Kinan Ship preview" below to test a booking.'] }
   };

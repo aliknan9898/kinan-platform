@@ -18,8 +18,8 @@ const reply = (status, body) => ({ ok: status < 400, status, text: async () => J
 
 const ORDER = {
   rates: [
-    { carrier: 'DHLExpress', service: 'ExpressWorldwideNonDoc', rate: '41.20', currency: 'USD', delivery_days: null },
-    { carrier: 'FedEx', service: 'INTERNATIONAL_PRIORITY', rate: '45.00', currency: 'EUR', delivery_days: 3 },
+    { carrier: 'DHLExpress', service: 'ExpressWorldwideNonDoc', rate: '41.20', currency: 'USD', delivery_days: null, incoterm: 'DDP' },
+    { carrier: 'FedEx', service: 'INTERNATIONAL_PRIORITY', rate: '45.00', currency: 'EUR', delivery_days: 3, incoterm: 'DDP' },
     { carrier: 'USPS', service: 'PriorityMailInternational', rate: '30.00', currency: 'EUR', delivery_days: 8 },
     { carrier: 'SomethingNew', service: 'X', rate: '10.00', currency: 'EUR', delivery_days: null }
   ],

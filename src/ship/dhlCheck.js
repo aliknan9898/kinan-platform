@@ -31,9 +31,11 @@ async function run({ timeoutMs = 25000 } = {}) {
   const out = { at: new Date().toISOString(), rates: { configured: dhl.configured(), missing: dhl.missing(), env: process.env.DHL_TEST === '1' ? 'test' : 'production', labels: dhl.labelsOn(), routes: [] }, tracking: { configured: tracking.configured(), ok: null, error: null } };
   if (out.rates.configured) {
     for (const [name, shipment] of ROUTES) {
-      const r = { route: name, offers: [], error: null };
+      const r = { route: name, offers: [], ddp: 0, error: null };
       try {
-        r.offers = (await dhl.quote(shipment, { signal: AbortSignal.timeout(timeoutMs) })).map((o) => `${o.service} €${(o.cost_minor / 100).toFixed(2)} ${o.days_min}d`);
+        const offers = await dhl.quote(shipment, { signal: AbortSignal.timeout(timeoutMs) });
+        r.ddp = offers.filter((o) => o.ddp).length;
+        r.offers = offers.map((o) => `${o.service} €${(o.cost_minor / 100).toFixed(2)} ${o.days_min}d ${o.ddp ? 'DDP' : 'terms unconfirmed'}`);
       } catch (e) { r.error = e.message; }
       out.rates.routes.push(r);
     }

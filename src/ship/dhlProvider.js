@@ -3,7 +3,8 @@
 'use strict';
 /**
  * Kinan Ship ← DHL Express (MyDHL API, POST /rates): door to door from any country to any country, with duties and
- * taxes billed to the shipper's account (DHL "Duties & Taxes Paid", value-added service DD), so every DHL offer is DDP.
+ * taxes billed to the shipper's account (DHL "Duties & Taxes Paid", value-added service DD). DD is requested for every
+ * customs route, and an offer is DDP only when DHL's answer lists DD in the price of that product for our account.
  *
  *   DHL_API_KEY, DHL_API_SECRET, DHL_ACCOUNT   the same settings as the warehouse labels (services/couriers.js)
  *   DHL_TEST=1                                 DHL's test environment
@@ -11,10 +12,12 @@
  *   DHL_LABELS=1                               allow Admin → Kinan Ship to book DHL (label + pickup) for a paid booking
  *
  * VERIFY with DHL: the account must be allowed to rate (and later book) shipments that start outside its own country
- * (import / third-country express account), and the DD service must be enabled on it.
+ * (import / third-country express account), and the DD service must be enabled on it. The field read as proof is
+ * products[].detailedPriceBreakdown[].breakdown[].serviceCode: compare it with the first real answer.
  */
 const { missingOf, postJson, daysUntil, int, collection } = require('./live');
 const { toEurMinor } = require('./ddp');
+const terms = require('./terms');
 
 const KEYS = ['DHL_API_KEY', 'DHL_API_SECRET', 'DHL_ACCOUNT'];
 const missing = missingOf(KEYS);
@@ -23,6 +26,12 @@ const base = () => (process.env.DHL_TEST === '1' ? 'https://express.api.dhl.com/
 const authHeader = () => ({ Authorization: 'Basic ' + Buffer.from(`${process.env.DHL_API_KEY.trim()}:${process.env.DHL_API_SECRET.trim()}`).toString('base64') });
 /** MyDHL date format: 2026-12-16T10:00:00GMT+00:00 */
 const dhlTime = (d) => d.toISOString().replace(/\.\d+Z$/, 'GMT+00:00');
+
+/** DDP only when DHL priced "Duties & Taxes Paid" (DD) into this product; asking for it is not enough. */
+function termsOf(product) {
+  const priced = (product.detailedPriceBreakdown || []).some((p) => (p.breakdown || []).some((x) => x.serviceCode === 'DD'));
+  return priced ? terms.stated('DDP', 'DHL Express', 'products.detailedPriceBreakdown.breakdown.serviceCode=DD') : terms.NONE;
+}
 
 async function quote(shipment, { signal } = {}) {
   const customs = shipment.from.country !== shipment.to.country;
@@ -44,10 +53,11 @@ async function quote(shipment, { signal } = {}) {
   return (j.products || []).map((x) => {
     const price = (x.totalPrice || []).find((t) => t.currencyType === 'BILLC') || (x.totalPrice || [])[0] || {};
     const days = int(x.deliveryCapabilities?.totalTransitDays) ?? daysUntil(x.deliveryCapabilities?.estimatedDeliveryDateAndTime, when.getTime());
+    const t = termsOf(x);
     return {
       code: String(x.productCode || '').replace(/[^A-Za-z0-9]/g, '').slice(0, 10), carrier: 'DHL Express', service: String(x.productName || 'Express'),
       cost_minor: toEurMinor(price.price, price.priceCurrency), currency: 'EUR', days_min: days, days_max: days,
-      pickup: true, ddp: true, tracked: true
+      pickup: true, terms: t, ddp: t.incoterm === 'DDP', tracked: true
     };
   }).filter((x) => x.code && x.days_min !== null && x.cost_minor > 0);
 }
@@ -59,9 +69,10 @@ const party = (p, company) => ({
   contactInformation: { fullName: p.name, companyName: p.company || company || p.name, phone: p.phone, email: p.email || undefined }
 });
 
-/** The MyDHL shipment request for a paid Kinan Ship booking: DDP, collection from the sender's door, label + invoice. */
+/** The MyDHL shipment request for a paid Kinan Ship booking: the terms the customer confirmed, collection from the sender's door, label + invoice. */
 function shipmentBody(b, when = collection()) {
   const s = b.shipment; const customs = s.from.country !== s.to.country; const g = s.goods || {};
+  const { incoterm } = terms.of(b.option);
   const productCode = String(b.option.id).split(':')[1];
   const kg = s.parcels.reduce((a, p) => a + p.weight_kg, 0);
   return {
@@ -69,12 +80,12 @@ function shipmentBody(b, when = collection()) {
     // DHL collects the parcel from the sender (the booking is door to door). VERIFY closeTime/location with the first test booking.
     pickup: { isRequested: true, closeTime: '18:00', location: 'reception' },
     accounts: [{ typeCode: 'shipper', number: process.env.DHL_ACCOUNT.trim() }],
-    valueAddedServices: customs ? [{ serviceCode: 'DD' }] : undefined, // Duties & Taxes Paid: billed to Kinan's account
+    valueAddedServices: customs && incoterm === 'DDP' ? [{ serviceCode: 'DD' }] : undefined, // Duties & Taxes Paid: billed to Kinan's account
     customerDetails: { shipperDetails: party(b.sender), receiverDetails: party(b.receiver) },
     customerReferences: [{ value: b.ref, typeCode: 'CU' }],
     content: {
       packages: s.parcels.map((p) => ({ weight: p.weight_kg, dimensions: { length: p.length_cm, width: p.width_cm, height: p.height_cm }, customerReferences: [{ value: b.ref, typeCode: 'CU' }] })),
-      isCustomsDeclarable: customs, unitOfMeasurement: 'metric', incoterm: 'DDP',
+      isCustomsDeclarable: customs, unitOfMeasurement: 'metric', incoterm,
       description: String(g.description || 'Goods').slice(0, 70),
       declaredValue: customs ? g.value : undefined, declaredValueCurrency: customs ? 'EUR' : undefined,
       exportDeclaration: customs ? {

@@ -2,9 +2,9 @@
 // Proprietary and confidential. See LICENSE.
 'use strict';
 /**
- * Delivered Duty Paid (DDP) for Kinan Ship: every offer is door to door, and Kinan pays the import duty, tax and customs
- * fees, so the receiver pays nothing on delivery. This module estimates those charges and decides whether an offer can be
- * sold as DDP at all.
+ * Delivered Duty Paid (DDP) estimates: the import duty, tax and customs fees Kinan pays when an offer is DDP. For Kinan Ship,
+ * the terms of each offer are decided in ./terms.js; an estimate is never proof of a DDP service. `ddpAllowed` is the older
+ * rule, still used by the partner API.
  *
  * Duty and tax come from the destination's profile in services/taxes.js (the same table the shop uses for its
  * all-inclusive prices; admins can override any country). Customs value = goods + shipping (CIF); tax is charged on
@@ -12,7 +12,7 @@
  * These are ESTIMATES for ordinary consumer goods: the real charge depends on the HS code and the customs officer.
  * `status` says how reliable the destination's figures are ('verified', 'override' or 'estimated').
  *
- * An offer is sold as DDP when one of these holds:
+ * ddpAllowed: an offer may be sold as DDP when one of these holds:
  *   - no customs border (same country, or EU to EU);
  *   - the carrier bills duties and taxes to the sender (`ddp: true` on the offer: DHL Express, FedEx, UPS …);
  *   - the tax is paid at sale through a scheme Kinan is registered for: EU IOSS (EU_IOSS_NUMBER, goods ≤ €150) or

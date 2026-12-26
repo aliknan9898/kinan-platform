@@ -423,7 +423,8 @@ const SHIP_STEPS = {
 };
 function shipBooking(b) {
   const t = SHIP_STEPS[b.status]; if (!t || !b.user_id) return;
-  push.toUser(b.user_id, { title: t[0], body: b.ref, url: '/ship#mine', tag: `ks-${b.id}-${b.status}`, ar: { title: t[1], body: b.ref } });
+  const terms = require('./ship/terms'); const sold = terms.of(b.option);
+  push.toUser(b.user_id, { title: t[0], body: `${b.ref} · ${terms.label(sold)}`, url: '/ship#mine', tag: `ks-${b.id}-${b.status}`, ar: { title: t[1], body: `${b.ref} · ${terms.label(sold, 'ar')}` } });
 }
 
 function returnUpdate(r) {

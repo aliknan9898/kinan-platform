@@ -16,9 +16,9 @@ const body = (to, parcel = {}, from = 'CN', n = 1) => ({ from: { country: from, 
   parcels: Array(n).fill({ weight_kg: 0.5, length_cm: 15, width_cm: 12, height_cm: 10, ...parcel }) });
 const check = (...a) => ship.compareInternal(body(...a), { list: [nss] });
 
-test('a checked country gets the table price, per parcel, with duties added apart', async () => {
+test('a checked country gets the table price, per parcel, as an estimate with unconfirmed terms', async () => {
   const [one] = (await check('SA')).options;
-  assert.deepEqual([one.id, one.cost_minor, one.days_min, one.days_max, one.incoterm, one.dropoff], ['nss:economic', toEurMinor(17.30, 'USD'), 7, 11, 'DDP', true]);
+  assert.deepEqual([one.id, one.cost_minor, one.days_min, one.days_max, one.incoterm, one.dropoff, one.reference_price, one.bookable], ['nss:economic', toEurMinor(17.30, 'USD'), 7, 11, null, true, true, false]);
   assert.equal(one.price_minor, one.shipping_minor + one.duties_taxes_minor);
   assert.equal((await check('SA', {}, 'CN', 2)).options[0].cost_minor, 2 * one.cost_minor);
 });
@@ -27,10 +27,10 @@ test('no guess: unchecked country, other origin, heavier or bulky parcel', async
   for (const args of [['JO'], ['DE'], ['SA', {}, 'MT'], ['SA', { weight_kg: 0.51 }], ['SA', { length_cm: 40 }]]) assert.equal((await check(...args)).options.length, 0, JSON.stringify(args));
 });
 
-test('UK: offered only with a UK VAT number, because NSS leaves the VAT to the seller', async () => {
-  const out = await check('GB'); assert.equal(out.options.length, 0); assert.equal(out.excluded.not_ddp, 1);
+test('UK: never bookable, with or without a UK VAT number', async () => {
+  assert.equal((await check('GB')).options[0].bookable, false);
   process.env.UK_VAT_NUMBER = 'GB123456789';
-  try { assert.equal((await check('GB')).options.length, 1); } finally { delete process.env.UK_VAT_NUMBER; }
+  try { assert.equal((await check('GB')).options[0].bookable, false); } finally { delete process.env.UK_VAT_NUMBER; }
 });
 
 test('every country in the table is a Kinan market', () => { for (const c of Object.keys(nss.RATES)) assert.ok(isMarket(c), c); });

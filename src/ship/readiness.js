@@ -23,7 +23,7 @@ const set = (name) => Boolean(String(process.env[name] || '').trim());
 function dhlRatesItem() {
   if (!dhl.configured()) return { id: 'dhl_rates', state: 'todo', missing: dhl.missing() };
   const c = dhlCheck.last();
-  const routes = c ? c.rates.routes.map((r) => ({ route: r.route, ok: !r.error && r.offers.length > 0, error: r.error || null, offers: r.offers.length })) : null;
+  const routes = c ? c.rates.routes.map((r) => ({ route: r.route, ok: !r.error && r.ddp > 0, error: r.error || (r.offers.length && !r.ddp ? 'DHL gave prices without confirming Duties & Taxes Paid (DD)' : null), offers: r.offers.length })) : null;
   const allOk = Boolean(routes && routes.length && routes.every((r) => r.ok));
   return { id: 'dhl_rates', state: allOk ? 'ok' : 'todo', env: process.env.DHL_TEST === '1' ? 'test' : 'production', checked_at: c?.at || null, routes };
 }

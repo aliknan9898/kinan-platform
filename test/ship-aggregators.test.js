@@ -40,25 +40,25 @@ test('Eurosender: request, gross price, parcel services only, door to door only'
   assert.deepEqual([seen.b.parcels.packages[0].length, seen.b.parcels.packages[0].value], [31, 50], 'whole centimetres and euros');
 });
 
-test('Eurosender: no offer across a customs border unless the tax is prepaid', async () => {
+test('Eurosender: across a customs border the terms are unconfirmed; a prepaid-tax number is not the carrier\'s confirmation', async () => {
   const impl = async () => reply({ options: { serviceTypes: [esService()] } });
-  await run(ES, impl, async () => { const o = await ship.compareInternal(body('GB', 'MT')); assert.equal(o.options.length, 0); assert.equal(o.excluded.not_ddp, 1); });
-  await run({ ...ES, EU_IOSS_NUMBER: 'IM1234567890' }, impl, async () => assert.equal((await ship.compareInternal(body('GB', 'MT'))).options.length, 1));
+  await run(ES, impl, async () => { const o = await ship.compareInternal(body('GB', 'MT')); assert.deepEqual(o.options.map((x) => [x.incoterm, x.bookable]), [[null, false]]); });
+  await run({ ...ES, EU_IOSS_NUMBER: 'IM1234567890' }, impl, async () => assert.equal((await ship.compareInternal(body('GB', 'MT'))).options[0].bookable, false));
 });
 
 test('Eurosender delivery time: days, hours, unknown', () => {
   assert.deepEqual(['2-4', '3 days', '24-48h', '1 - 2 working days', '', null, '2026-12-24'].map(euro.parseDays), [[2, 4], [3, 3], [1, 2], [1, 2], null, null, null]);
 });
 
-test('Easyship: DDP request; only DDP offers with an included pickup are shown', async () => {
+test('Easyship: DDP request; each rate keeps the Incoterm Easyship returned; only an included pickup counts', async () => {
   let seen;
   await run(EY, async (url, o) => {
     seen = { url, auth: o.headers.Authorization, b: JSON.parse(o.body) };
     return reply({ rates: [eyRate(), eyRate({ courier_service: { id: 'b', name: 'DDU' }, incoterms: 'DDU' }), eyRate({ courier_service: { id: 'c', name: 'Paid' }, available_handover_options: ['paid_pickup'] }), eyRate({ courier_service: { id: 'd', name: 'Drop' }, available_handover_options: ['dropoff'] })] });
   }, async () => {
     const out = await ship.compareInternal(body('GB', 'US'));
-    assert.deepEqual(out.options.map((o) => [o.id, o.carrier, o.cost_minor]), [['easyship:aaaa-1', 'FedEx', 5000]]);
-    assert.deepEqual(out.excluded, { switched_off: 0, not_door_to_door: 2, not_ddp: 1 });
+    assert.deepEqual(out.options.map((o) => [o.id, o.cost_minor, o.incoterm]).sort(), [['easyship:aaaa-1', 5000, 'DDP'], ['easyship:b', 5000, 'DAP']]);
+    assert.deepEqual(out.excluded, { switched_off: 0, not_door_to_door: 2, not_ddp: 0 });
   });
   assert.equal(seen.url, 'https://public-api.easyship.com/2024-09/rates?per_page=100'); assert.equal(seen.auth, 'Bearer ey_fake');
   assert.deepEqual([seen.b.incoterms, seen.b.calculate_tax_and_duties, seen.b.shipping_settings.output_currency], ['DDP', true, 'EUR']);
