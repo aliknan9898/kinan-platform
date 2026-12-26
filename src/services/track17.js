@@ -44,23 +44,28 @@ function parse(data) {
   return byNumber;
 }
 
-async function fetchTracking(numbers, key) {
+async function call(endpoint, body, key) {
+  const response = await fetch(`https://api.17track.net/track/v2.4/${endpoint}`, {
+    method: 'POST', signal: AbortSignal.timeout(4000),
+    headers: { 'content-type': 'application/json', '17token': key }, body: JSON.stringify(body)
+  });
+  if (!response.ok) throw new Error(`17TRACK HTTP ${response.status}`);
+  const json = await response.json();
+  if (json.code !== 0 || !json.data) throw new Error('17TRACK rejected the request');
+  return json.data;
+}
+/** The plan's remaining quota: a harmless question that proves the key works. */
+const quota = (key) => call('getquota', {}, key);
+
+/** `onParcel` also receives each raw 17TRACK parcel (ship/tracking.js keeps more of it). */
+async function fetchTracking(numbers, key, { onParcel = null } = {}) {
   const byNumber = Object.create(null);
   const unique = [...new Set(numbers)].filter((number) => /^[a-z0-9][a-z0-9 -]{3,59}$/i.test(number) &&
     !/^CAINIAO_/i.test(number));
-  async function call(endpoint, body) {
-    const response = await fetch(`https://api.17track.net/track/v2.4/${endpoint}`, {
-      method: 'POST', signal: AbortSignal.timeout(4000),
-      headers: { 'content-type': 'application/json', '17token': key }, body: JSON.stringify(body)
-    });
-    if (!response.ok) throw new Error(`17TRACK HTTP ${response.status}`);
-    const json = await response.json();
-    if (json.code !== 0 || !json.data) throw new Error('17TRACK rejected the request');
-    return json.data;
-  }
   for (let offset = 0; offset < unique.length; offset += 40) {
     const batch = unique.slice(offset, offset + 40);
-    const data = await call('gettrackinfo', batch.map((number) => ({ number })));
+    const data = await call('gettrackinfo', batch.map((number) => ({ number })), key);
+    if (onParcel) list(data.accepted).forEach(onParcel);
     for (const [number, events] of Object.entries(parse(data))) {
       const original = batch.find((value) => value.toUpperCase() === number.toUpperCase());
       if (original) byNumber[original] = events;
@@ -68,7 +73,7 @@ async function fetchTracking(numbers, key) {
     const missing = new Set(list(data.rejected).filter((x) => x.error?.code === -18019902)
       .map((x) => String(x.number).toUpperCase()));
     const registrations = batch.filter((number) => missing.has(number.toUpperCase())).map((number) => ({ number }));
-    if (registrations.length) await call('register', registrations);
+    if (registrations.length) await call('register', registrations, key);
   }
   return byNumber;
 }
@@ -86,4 +91,4 @@ function customerEvents(events, limit = 25) {
   }).slice(0, limit);
 }
 
-module.exports = { fetchTracking, customerEvents, parse };
+module.exports = { quota, fetchTracking, customerEvents, parse };

@@ -275,11 +275,71 @@ abstract class ShipLocalizations {
   /// **'Fastest delivery'**
   String get fastest;
 
-  /// No description provided for @ddpAll.
+  /// No description provided for @termsAll.
   ///
   /// In en, this message translates to:
-  /// **'Every offer is door to door and delivered duty paid (DDP): import duty, tax and customs fees are included in the price. The receiver pays nothing on delivery.'**
-  String get ddpAll;
+  /// **'Each offer has its own shipping terms: they say who pays import duty and tax.'**
+  String get termsAll;
+
+  /// No description provided for @included.
+  ///
+  /// In en, this message translates to:
+  /// **'Included'**
+  String get included;
+
+  /// No description provided for @notIncluded.
+  ///
+  /// In en, this message translates to:
+  /// **'Not included'**
+  String get notIncluded;
+
+  /// No description provided for @notConfirmed.
+  ///
+  /// In en, this message translates to:
+  /// **'Not confirmed'**
+  String get notConfirmed;
+
+  /// No description provided for @dropOff.
+  ///
+  /// In en, this message translates to:
+  /// **'You hand the parcel in at the post office'**
+  String get dropOff;
+
+  /// No description provided for @collectionNotConfirmed.
+  ///
+  /// In en, this message translates to:
+  /// **'Collection from the sender is not confirmed'**
+  String get collectionNotConfirmed;
+
+  /// No description provided for @cannotBookYet.
+  ///
+  /// In en, this message translates to:
+  /// **'Cannot be booked yet'**
+  String get cannotBookYet;
+
+  /// No description provided for @bookOnWebsite.
+  ///
+  /// In en, this message translates to:
+  /// **'Book this offer on the website'**
+  String get bookOnWebsite;
+
+  /// No description provided for @bestValue.
+  ///
+  /// In en, this message translates to:
+  /// **'Best value'**
+  String get bestValue;
+
+  /// No description provided for @acceptDuties.
+  ///
+  /// In en, this message translates to:
+  /// **'I understand that import duty and tax are not included: the receiver may have to pay them, and a customs fee, on delivery.'**
+  String get acceptDuties;
+
+  /// No description provided for @acceptExw.
+  ///
+  /// In en, this message translates to:
+  /// **'I understand that I must arrange and pay for the services that are not included.'**
+  String get acceptExw;
 
   /// No description provided for @dutiesEstimated.
   ///
@@ -310,12 +370,6 @@ abstract class ShipLocalizations {
   /// In en, this message translates to:
   /// **'Door to door: collected from the sender, delivered to the receiver'**
   String get doorToDoor;
-
-  /// No description provided for @ddpTooltip.
-  ///
-  /// In en, this message translates to:
-  /// **'Delivered duty paid'**
-  String get ddpTooltip;
 
   /// No description provided for @workingDays.
   ///
@@ -473,11 +527,11 @@ abstract class ShipLocalizations {
   /// **'Reference'**
   String get reference;
 
-  /// No description provided for @ddpShort.
+  /// No description provided for @termsShort.
   ///
   /// In en, this message translates to:
-  /// **'Door to door, delivered duty paid (DDP): the receiver pays nothing on delivery.'**
-  String get ddpShort;
+  /// **'Compare carriers, prices and shipping terms.'**
+  String get termsShort;
 
   /// No description provided for @followParcel.
   ///

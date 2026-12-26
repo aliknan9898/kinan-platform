@@ -15,6 +15,7 @@
 const db = require('../db');
 const { httpError } = require('../auth');
 const customerWarehouses = require('./customerWarehouses');
+const terms = require('../ship/terms');
 
 const UNPAID_HOLD_MS = 24 * 3600e3; // an unpaid booking keeps its parcel this long, the life of its payment page
 const LIMIT_CM = 270;
@@ -58,7 +59,18 @@ async function ready(id, user) {
   return { parcel: p, warehouse: w };
 }
 
-/** The quote request for a stored parcel: only the destination and the goods are the customer's to say. */
+/** What the warehouse knows this parcel by, kept with the quote and the booking: our reference, inbound tracking and booking, orders and products. */
+function references(id) {
+  const box = db.parcels.get(id); if (!box) return null;
+  const all = [box, ...(box.combined_from || []).map((x) => db.parcels.get(x)).filter(Boolean)];
+  const list = (fn) => [...new Set(all.flatMap(fn).filter(Boolean).map(String))].slice(0, 100);
+  const orderIds = list((p) => [p.order_id]);
+  return { shipment: box.id, tracking: list((p) => [p.tracking]), inbound_bookings: list((p) => [p.inbound_booking]), orders: orderIds,
+    products: [...new Set(orderIds.flatMap((x) => (db.orders.get(x)?.lines || []).map((l) => l.listing_id)).filter(Boolean))].slice(0, 100) };
+}
+
+/** The quote request for a stored parcel: only the destination and the goods are the customer's to say. The warehouse never
+ *  sets shipping terms: the chosen carrier service decides them (ship/terms.js). */
 async function shipmentFor(body, user) {
   const { parcel: p, warehouse: w } = await ready(body.stored_parcel, user);
   return { ...body, from: { country: w.country, city: w.city, postal_code: w.postal_code }, parcels: [{ weight_kg: p.weight_g / 1000, length_cm: p.length_cm, width_cm: p.width_cm, height_cm: p.height_cm }] };
@@ -135,7 +147,7 @@ function label(id, n) {
 /** What the warehouse needs to know of a booking: no prices, no payment and no receiver details. */
 function staffBooking(p) {
   const b = bookingOf(p);
-  return b ? { ref: b.ref, status: b.status, carrier: b.option.carrier, service: b.option.service, to: `${b.receiver.city}, ${b.receiver.country}`, tracking: b.tracking?.numbers.join(', ') || null, label: Boolean(b.label_urls?.length || b.label_docs?.length) } : null;
+  return b ? { ref: b.ref, status: b.status, carrier: b.option.carrier, service: b.option.service, to: `${b.receiver.city}, ${b.receiver.country}`, incoterm: terms.of(b.option).incoterm, terms: terms.label(terms.of(b.option)), tracking: b.tracking?.numbers.join(', ') || null, label: Boolean(b.label_urls?.length || b.label_docs?.length) } : null;
 }
 
 /** Hourly: bookings never paid give their parcel back. A payment that still arrives is refunded by bookings.paid(). */
@@ -145,4 +157,4 @@ function releaseUnpaid(at = Date.now()) {
   return n;
 }
 
-module.exports = { stored, bookingOf, assertFree, forCustomer, shipmentFor, senderFor, claim, follow, expectAtWarehouse, measure, handOver, label, staffBooking, releaseUnpaid };
+module.exports = { stored, bookingOf, assertFree, forCustomer, shipmentFor, senderFor, claim, follow, expectAtWarehouse, measure, handOver, label, staffBooking, releaseUnpaid, references };

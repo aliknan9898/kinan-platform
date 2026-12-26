@@ -15,7 +15,9 @@ const { getJson } = require('./live');
 const BASE = () => (process.env.DHL_TRACKING_API_URL || 'https://api-eu.dhl.com/track/shipments');
 const REFRESH_MS = 2 * 3600e3;
 const configured = () => Boolean(String(process.env.DHL_TRACKING_API_KEY || '').trim());
-const isDhl = (carrier) => /dhl/i.test(String(carrier || ''));
+const isDhl = (carrier) => /dhl/i.test(String(carrier || '')) && !/e-?commerce/i.test(String(carrier));
+/** Bookings this API answers for; the rest go to ./tracking.js. */
+const covers = (b) => Boolean(configured() && b?.tracking?.numbers?.length && isDhl(b.tracking.carrier));
 
 // Calls today (UTC), to stay under the plan's daily limit
 let usage = { day: '', n: 0 };
@@ -36,7 +38,7 @@ async function fetchTrack(number, { lang = 'en', signal = AbortSignal.timeout(10
   const j = await getJson('DHL tracking', url, { signal, headers: { 'DHL-API-Key': process.env.DHL_TRACKING_API_KEY.trim() } });
   const s = (j.shipments || [])[0];
   if (!s) return { stage: 'unknown', events: [] };
-  const events = (s.events || []).map((e) => ({ at: Date.parse(e.timestamp) || null, text: String(e.description || e.status || '').slice(0, 200), place: place(e.location) })).filter((e) => e.at && e.text);
+  const events = (s.events || []).map((e) => ({ at: Date.parse(e.timestamp) || null, text: String(e.description || e.status || '').slice(0, 200), place: place(e.location), raw: { status_code: e.statusCode || null } })).filter((e) => e.at && e.text);
   events.sort((a, b) => b.at - a.at);
   return { stage: STAGE[s.status?.statusCode] || 'unknown', events: events.slice(0, 30) };
 }
@@ -47,17 +49,17 @@ async function fetchTrack(number, { lang = 'en', signal = AbortSignal.timeout(10
  */
 async function refresh(b, { force = false } = {}) {
   const db = require('../db');
-  if (!configured() || !b || b.status !== 'booked' || !b.tracking || !isDhl(b.tracking.carrier) || !b.tracking.numbers?.length) return b;
+  if (!covers(b) || b.status !== 'booked') return b;
   if (!force && b.track && Date.now() - b.track.at < REFRESH_MS) return b;
   if (!allowCall()) return b;
   try {
-    const t = await fetchTrack(b.tracking.numbers[0], { lang: b.lang || 'en' });
-    let out = db.ship_bookings.update(b.id, (x) => ({ ...x, track: { ...t, at: Date.now() } }));
-    if (t.stage === 'delivered') {
-      out = db.ship_bookings.update(b.id, (x) => (x.status !== 'booked' ? x : { ...x, status: 'delivered', events: [...(x.events || []), { at: Date.now(), status: 'delivered', note: 'DHL tracking: delivered' }] }));
-    }
-    await db.flush();
-    return out;
+    // English words are read for the stage, so the question is always asked in English
+    const T = require('./tracking');
+    const reports = await require('./health').run('dhl', 'track', () => Promise.all(b.tracking.numbers.map(async (number) => {
+      const t = await fetchTrack(number); const status = { pre_transit: 'label_created', in_transit: 'in_transit', delivered: 'delivered', problem: 'exception' }[t.stage] || null;
+      return { number, status, eta: null, events: t.events.map((e) => ({ ...e, status: T.fromText(e.text, T.DHL_CODE[e.raw.status_code] || null) })) };
+    })));
+    return await T.apply(b.id, reports, 'dhl');
   } catch (e) {
     console.warn('[ship] DHL tracking', b.ref, e.message);
     db.ship_bookings.update(b.id, (x) => ({ ...x, track: { ...(x.track || { stage: 'unknown', events: [] }), at: Date.now(), error: true } }));
@@ -75,4 +77,4 @@ async function refreshDue(limit = 20) {
   return due.length;
 }
 
-module.exports = { configured, fetchTrack, refresh, refreshDue, REFRESH_MS, _usage: () => usage, _resetUsage: () => { usage = { day: '', n: 0 }; } };
+module.exports = { configured, covers, fetchTrack, refresh, refreshDue, REFRESH_MS, _usage: () => usage, _resetUsage: () => { usage = { day: '', n: 0 }; } };

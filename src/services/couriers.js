@@ -69,11 +69,12 @@ function parcel({ weight_g, length_cm, width_cm, height_cm }) {
 const tomorrow = () => { const d = new Date(Date.now() + 86400e3); d.setUTCHours(8, 0, 0, 0); return d; };
 
 // ---- DHL Express ----
+const dhlAccount = () => require('../ship/dhlProvider').accountFor('CN').number; // collected at the warehouse in China
 const dhlAuth = () => 'Basic ' + Buffer.from(`${e.DHL_API_KEY}:${e.DHL_API_SECRET}`).toString('base64');
 async function dhlRates(order, p) {
   const a = order.shipping_address;
   const q = new URLSearchParams({
-    accountNumber: e.DHL_ACCOUNT, originCountryCode: 'CN', originCityName: wh().city || 'Guangzhou', originPostalCode: wh().zip || '',
+    accountNumber: dhlAccount(), originCountryCode: 'CN', originCityName: wh().city || 'Guangzhou', originPostalCode: wh().zip || '',
     destinationCountryCode: a.country_code || '', destinationCityName: a.city, destinationPostalCode: a.postal_code || '',
     weight: String(p.kg), length: String(p.l), width: String(p.w), height: String(p.h),
     plannedShippingDate: tomorrow().toISOString().slice(0, 10), isCustomsDeclarable: 'true', unitOfMeasurement: 'metric'
@@ -93,7 +94,7 @@ async function dhlLabel(order, p, productCode) {
     plannedShippingDateAndTime: tomorrow().toISOString().replace(/\.\d+Z$/, ' GMT+00:00').replace('T', 'T'),
     pickup: { isRequested: false }, productCode,
     valueAddedServices: [{ serviceCode: 'DD' }], // Duties & Taxes Paid: DHL bills import duty and tax to Kinan's account (VERIFY on the account)
-    accounts: [{ typeCode: 'shipper', number: e.DHL_ACCOUNT }],
+    accounts: [{ typeCode: 'shipper', number: dhlAccount() }],
     customerDetails: {
       shipperDetails: { postalAddress: { postalCode: w.zip || '', cityName: w.city, countryCode: 'CN', addressLine1: w.detail_address || w.city }, contactInformation: { phone: w.mobile, companyName: config.operator.tradingName || 'Kinan', fullName: w.name } },
       receiverDetails: { postalAddress: { postalCode: a.postal_code || '', cityName: a.city, countryCode: a.country_code, addressLine1: a.line1, addressLine2: a.line2 || undefined }, contactInformation: { phone: a.phone, companyName: a.name, fullName: a.name } }
@@ -163,7 +164,7 @@ async function rates(order, dims) {
   const p = parcel(dims); const out = []; const errors = [];
   for (const [on, fn, name] of [[dhlOn, dhlRates, 'DHL'], [aramexOn, aramexRates, 'Aramex'], [easypost.on, easypost.rates, 'EasyPost']]) {
     if (!on()) continue;
-    try { out.push(...await fn(order, p)); } catch (err) { errors.push(`${name}: ${err.message.replace(/^\w+: /, '')}`); }
+    try { out.push(...await require('../ship/health').run(name.toLowerCase(), 'quote', () => fn(order, p))); } catch (err) { errors.push(`${name}: ${err.message.replace(/^\w+: /, '')}`); }
   }
   if (!dhlOn() && !aramexOn() && !easypost.on()) throw httpError(503, 'No courier account is connected — enter the tracking number by hand');
   // DDP only: drop rates whose carrier would leave duties to the customer, unless the tax was prepaid at sale.
@@ -173,6 +174,7 @@ async function rates(order, dims) {
   const kept = [];
   for (const r of out) {
     r.ddp = rateIsDdp(r);
+    r.ddp_confirmed = r.carrier === 'aramex' && require('../ship/aramexProvider').termsOf('CN', cc).incoterm === 'DDP'; // DHL and EasyPost do not state it on these rates
     if (r.ddp || prepaid || !ddp.customsExpected('CN', cc)) kept.push(r);
     else if (!errors.some((m) => m.startsWith(`${r.carrier_label}:`))) errors.push(`${r.carrier_label}: left out — duties would be charged to the customer on delivery (not DDP)`);
   }

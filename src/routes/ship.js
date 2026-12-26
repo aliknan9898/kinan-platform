@@ -14,6 +14,7 @@ const shipOn = (req) => { const q = shipFor(req); if (!q) throw httpError(404, '
 r('GET', '/api/admin/ship', ADMIN, async () => require('../ship/quotes').adminView());
 r('POST', '/api/admin/ship', ADMIN, async ({ req, user }) => require('../ship/quotes').saveSettings(await readJson(req), user));
 r('POST', '/api/admin/ship/check', ADMIN, async ({ req }) => require('../ship/quotes').compareInternal(await readJson(req)));
+r('GET', '/api/ship/carriers', null, async ({ req }) => { shipOn(req); return { carriers: require('../ship').carriers() }; });
 r('GET', '/api/ship/config', null, async ({ req }) => shipOn(req).publicConfig());
 r('GET', '/api/ship/warehouses', null, async ({ req }) => {
   shipOn(req); let u = null; try { u = auth.authenticate(req); } catch { u = null; }
@@ -21,8 +22,9 @@ r('GET', '/api/ship/warehouses', null, async ({ req }) => {
 });
 r('POST', '/api/ship/quotes', null, async ({ req }) => {
   const q = shipOn(req); throttleLight(req); const b = await readJson(req);
-  if (!b?.stored_parcel) return q.compare(b);
-  return q.compare(await require('../services/storedShip').shipmentFor(b, signedIn(req)), { stored_parcel_id: String(b.stored_parcel) });
+  const ddp_only = b?.shows_terms !== true;
+  if (!b?.stored_parcel) return q.compare(b, { ddp_only });
+  return q.compare(await require('../services/storedShip').shipmentFor(b, signedIn(req)), { stored_parcel_id: String(b.stored_parcel), ddp_only });
 });
 // The signed-in customer's parcels in our warehouses, to send with Kinan Ship
 r('GET', '/api/ship/parcels', null, async ({ req }) => { shipOn(req); const u = signedIn(req); return { parcels: u ? await require('../services/storedShip').forCustomer(u) : [] }; });
@@ -53,6 +55,12 @@ r('GET', '/api/ship/bookings/:ref/invoice', null, async ({ req, url, params, res
   shipOn(req);
   sendPdf(res, await bookingLookup(req, async () => shipBookings().invoice(params.ref, bookingToken(url), url.searchParams.get('lang'))));
 });
+// The tracking timeline alone, and the customer's wish to cancel (unpaid: cancelled now; paid: our team decides and refunds)
+r('GET', '/api/ship/bookings/:ref/tracking', null, async ({ req, url, params }) => { shipOn(req); return bookingLookup(req, () => shipBookings().history(params.ref, bookingToken(url))); });
+r('POST', '/api/ship/bookings/:ref/cancel', null, async ({ req, params }) => { shipOn(req); const b = await readJson(req); return bookingLookup(req, () => shipBookings().requestCancel(params.ref, b.t, signedIn(req))); });
+// Control centre: providers, alerts, reports, and a test question to one provider (nothing is booked)
+r('GET', '/api/admin/ship/control', ADMIN, async () => require('../ship').control());
+r('POST', '/api/admin/ship/providers/:id/test', ADMIN, async ({ params }) => require('../ship').test(params.id));
 r('GET', '/api/admin/ship/bookings/:id/invoice', ADMIN, async ({ params, url, res }) => { sendPdf(res, shipBookings().adminInvoice(params.id, url.searchParams.get('lang'))); });
 r('GET', '/api/admin/ship/easypost-check', ADMIN, async () => require('../ship/easypostCheck').run());
 // Go-live checklist: what is connected and the next step for each item (no keys or account numbers are returned)

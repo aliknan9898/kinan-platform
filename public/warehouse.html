@@ -555,7 +555,7 @@ function openShip(o) {
     gr.disabled = true; gr.textContent = 'Asking couriers…'; $('#rates').innerHTML = '';
     try {
       const r = await api(`/api/warehouse/orders/${o.id}/rates`, 'POST', dims());
-      $('#rates').innerHTML = r.rates.map((x, i) => `<div class="rate"><div><b>${esc(x.carrier_label)}</b> · ${esc(x.service || '')}${x.via ? ` <span class="muted">via ${esc(x.via)}</span>` : ''}${x.ddp ? ' <span class="muted">· DDP</span>' : ''}<div class="muted">${x.eta ? (x.via ? esc(x.eta) : 'Arrives ' + esc(String(x.eta).slice(0, 10))) : ''}</div></div><div class="row"><b>${esc(x.price)} ${esc(x.currency)}</b>${x.carrier === 'easypost' && !couriers.easypost_labels ? '<span class="muted">Price only</span>' : `<button type="button" class="btn" data-buy="${i}">Buy label</button>`}</div></div>`).join('')
+      $('#rates').innerHTML = r.rates.map((x, i) => `<div class="rate"><div><b>${esc(x.carrier_label)}</b> · ${esc(x.service || '')}${x.via ? ` <span class="muted">via ${esc(x.via)}</span>` : ''}${x.ddp_confirmed ? ' <span class="muted">· DDP</span>' : x.ddp ? ` <span class="muted">· ${esc(KT('DDP asked for, not confirmed by the carrier'))}</span>` : ''}<div class="muted">${x.eta ? (x.via ? esc(x.eta) : 'Arrives ' + esc(String(x.eta).slice(0, 10))) : ''}</div></div><div class="row"><b>${esc(x.price)} ${esc(x.currency)}</b>${x.carrier === 'easypost' && !couriers.easypost_labels ? '<span class="muted">Price only</span>' : `<button type="button" class="btn" data-buy="${i}">Buy label</button>`}</div></div>`).join('')
         + r.errors.map((m) => `<div class="err">${esc(m)}</div>`).join('') || '<div class="muted">No prices returned.</div>';
       $('#rates').querySelectorAll('[data-buy]').forEach((bt) => bt.onclick = async () => {
         const x = r.rates[Number(bt.dataset.buy)];
@@ -640,7 +640,7 @@ function packSteps(o) {
 function shipLine(p) {
   const b = p.booking; const ready = ['booked', 'delivered'].includes(b.status) && b.tracking;
   const next = ready ? 'Put the label on the parcel and give it to the carrier' : b.status === 'pending_payment' ? 'Waiting for the customer to pay' : b.status === 'paid' ? 'Paid. Get it ready; the office books the carrier' : 'Wait: the office is checking this booking';
-  return `<div style="flex-basis:100%"><span class="pill">Kinan Ship</span> <code>${esc(b.ref)}</code> <span class="muted" dir="auto" data-no-tr>${esc([b.carrier, b.to, b.tracking].filter(Boolean).join(' · '))}</span><div>${esc(KT(next))}</div>${ready ? `<span class="row" style="gap:8px;margin-top:6px">${b.label ? `<a class="btn ghost" href="/api/warehouse/storage/${esc(p.id)}/label" target="_blank" rel="noopener">Label</a>` : ''}<button type="button" class="btn" data-hand="${esc(p.id)}">Handed to the carrier</button></span>` : ''}</div>`;
+  return `<div style="flex-basis:100%"><span class="pill">Kinan Ship</span> <code>${esc(b.ref)}</code> <span class="muted" dir="auto" data-no-tr>${esc([b.carrier, b.to, b.incoterm, b.tracking].filter(Boolean).join(' · '))}</span><div>${esc(KT(next))}</div>${ready ? `<span class="row" style="gap:8px;margin-top:6px">${b.label ? `<a class="btn ghost" href="/api/warehouse/storage/${esc(p.id)}/label" target="_blank" rel="noopener">Label</a>` : ''}<button type="button" class="btn" data-hand="${esc(p.id)}">Handed to the carrier</button></span>` : ''}</div>`;
 }
 const LISTS = {
   /** Parcels kept for customers: combine several into one box, or record that one was sent. */
