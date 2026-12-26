@@ -132,6 +132,24 @@ test('EasyPost customs: parcels share the declared value by weight, add up to it
   assert.equal(home[0].customs_info, undefined);
 });
 
+test('DHL Express: no customs inside the EU; without DD on a route the offers stay unconfirmed; other refusals are errors', async () => {
+  const dhl = require('../src/ship/dhlProvider');
+  const product = { productName: 'EXPRESS WORLDWIDE', productCode: 'P', totalPrice: [{ currencyType: 'BILLC', price: 40, priceCurrency: 'EUR' }], deliveryCapabilities: { totalTransitDays: '2' } };
+  const run = async (route, answers) => { const sent = []; let out; let error; await withEnv(DHL, () => withFetch(async (url, o) => { sent.push(JSON.parse(o.body)); return answers[sent.length - 1]; }, async () => { try { out = await dhl.quote(route); } catch (e) { error = e; } })); return { sent, out, error }; };
+  const eu = await run(shipment('MT', 'DE'), [reply({ products: [product] })]);
+  assert.deepEqual([eu.sent[0].isCustomsDeclarable, eu.sent[0].valueAddedServices, eu.sent[0].monetaryAmount], [false, undefined, undefined]);
+  const refused = reply({ status: 400, title: 'Bad request', detail: 'Multiple problems found, see Additional Details', additionalDetails: ["7008: The requested Special Service Code #/valueAddedServices/0/serviceCode 'DD' is not available between this origin and destination."] }, 400);
+  const noDd = await run(shipment('MT', 'SA'), [refused, reply({ products: [product] })]);
+  assert.deepEqual([noDd.sent.length, noDd.sent[1].valueAddedServices, noDd.sent[1].isCustomsDeclarable, noDd.out[0].terms.incoterm, noDd.out[0].ddp], [2, undefined, true, null, false]);
+  const other = await run(shipment('MT', 'US'), [reply({ status: 401, detail: 'Unauthorized' }, 401)]);
+  assert.equal(other.sent.length, 1, 'refused keys are not tried again'); assert.match(other.error.message, /HTTP 401/);
+});
+
+test('collection day: never at the weekend', () => {
+  const { collection } = require('../src/ship/live');
+  for (const [now, day] of [['2026-12-24T12:00:00Z', '2026-12-25'], ['2026-12-25T12:00:00Z', '2026-12-28'], ['2026-12-26T12:00:00Z', '2026-12-28'], ['2026-12-27T12:00:00Z', '2026-12-28']]) assert.equal(collection(Date.parse(now)).toISOString().slice(0, 10), day);
+});
+
 test('DHL Express: rates with Duties & Taxes Paid; DDP only where DHL priced DD', async () => {
   await withEnv(DHL, () => withFetch(async (url, opts) => {
     assert.equal(new URL(url).pathname, '/mydhlapi/rates');

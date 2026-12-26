@@ -16,7 +16,7 @@
  * products[].detailedPriceBreakdown[].breakdown[].serviceCode: compare it with the first real answer.
  */
 const { missingOf, postJson, daysUntil, int, collection } = require('./live');
-const { toEurMinor } = require('./ddp');
+const { toEurMinor, customsExpected } = require('./ddp');
 const terms = require('./terms');
 
 const KEYS = ['DHL_API_KEY', 'DHL_API_SECRET', 'DHL_ACCOUNT'];
@@ -33,8 +33,11 @@ function termsOf(product) {
   return priced ? terms.stated('DDP', 'DHL Express', 'products.detailedPriceBreakdown.breakdown.serviceCode=DD') : terms.NONE;
 }
 
+/** DHL error 7008 for DD: "The requested Special Service Code … 'DD' is not available between this origin and destination". */
+const noDutiesPaid = (e) => /HTTP 4\d\d/.test(e.message) && /\bDD\b.{0,20}not available/i.test(e.message);
+
 async function quote(shipment, { signal } = {}) {
-  const customs = shipment.from.country !== shipment.to.country;
+  const customs = customsExpected(shipment.from.country, shipment.to.country); // not inside the EU
   const when = collection();
   const body = {
     customerDetails: {
@@ -49,7 +52,10 @@ async function quote(shipment, { signal } = {}) {
     estimatedDeliveryDate: { isRequested: true, typeCode: 'QDDC' },
     packages: shipment.parcels.map((p) => ({ weight: p.weight_kg, dimensions: { length: p.length_cm, width: p.width_cm, height: p.height_cm } }))
   };
-  const j = await postJson('DHL', `${base()}/rates`, { signal, headers: authHeader(), body });
+  const ask = (b) => postJson('DHL', `${base()}/rates`, { signal, headers: authHeader(), body: b });
+  // Where DHL has no "Duties & Taxes Paid" it refuses the whole request: ask once more without it. Those offers carry no
+  // proof of terms, so they stay unconfirmed and cannot be booked.
+  const j = await ask(body).catch((e) => { if (customs && noDutiesPaid(e)) return ask({ ...body, valueAddedServices: undefined }); throw e; });
   return (j.products || []).map((x) => {
     const price = (x.totalPrice || []).find((t) => t.currencyType === 'BILLC') || (x.totalPrice || [])[0] || {};
     const days = int(x.deliveryCapabilities?.totalTransitDays) ?? daysUntil(x.deliveryCapabilities?.estimatedDeliveryDateAndTime, when.getTime());
@@ -71,7 +77,7 @@ const party = (p, company) => ({
 
 /** The MyDHL shipment request for a paid Kinan Ship booking: the terms the customer confirmed, collection from the sender's door, label + invoice. */
 function shipmentBody(b, when = collection()) {
-  const s = b.shipment; const customs = s.from.country !== s.to.country; const g = s.goods || {};
+  const s = b.shipment; const customs = customsExpected(s.from.country, s.to.country); const g = s.goods || {};
   const { incoterm } = terms.of(b.option);
   const productCode = String(b.option.id).split(':')[1];
   const kg = s.parcels.reduce((a, p) => a + p.weight_kg, 0);

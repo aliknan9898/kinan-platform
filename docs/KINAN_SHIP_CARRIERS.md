@@ -94,3 +94,10 @@ Cancelling by the customer: unpaid bookings end at once; for paid ones staff get
 The shop's own shipments (warehouse screen, `services/couriers.js`), CJ, SFC and NextSmartShip fulfilment, and the Libya route
 (`services/libya.js`) keep their own flows. Kinan Ship does not deliver to Libya. Sellers have no Kinan Ship access.
 
+## DHL Express: first connection
+
+1. Test service only: `DHL_API_KEY`, `DHL_API_SECRET`, `DHL_ACCOUNT`, `DHL_TEST=1`; leave `DHL_LABELS` empty (no bookings).
+2. Admin → Kinan Ship → check: sample prices from the UK and China. Nothing is booked.
+3. An offer is DDP only when DHL prices service `DD` into it. Where DHL refuses `DD` for a route, prices are asked once more without it and stay unconfirmed.
+4. Shipments inside the EU are sent as not customs declarable. The collection day is never a Saturday or Sunday; public holidays are not known.
+5. Ask DHL to confirm for the account: `DD` enabled, third-country shipping (collection outside the account's country), and production access.
