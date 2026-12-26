@@ -37,6 +37,7 @@ function cleanup(now = Date.now()) {
   for (const x of db.tokens.all((t) => t.expires_at < now)) { db.tokens.remove(x.id); n++; }
   n += require('./audit').prune(now);
   n += require('./activity').prune(now);
+  n += require('./services/notificationCenter').prune(now);
   return n;
 }
 
@@ -79,6 +80,7 @@ function startJobs() {
   void updateCatalogue();
   every(5 * 60e3, updateCatalogue);
   every(30e3, webhooks.processInbox);
+  every(60e3, () => require('./services/notificationCenter').tick()); // notifications scheduled in Admin
   every(3600e3, () => webhooks.checkUnpaidCards()); // card payments whose webhook failed or never came
   every(3600e3, async () => { await require('./ship/bookings').checkUnpaid(); require('./services/storedShip').releaseUnpaid(); }); // Kinan Ship: payments the webhook missed, then stored parcels nobody paid for are freed
   every(3600e3, () => require('./ship/dhlTracking').refreshDue()); // Kinan Ship: live DHL tracking (DHL_TRACKING_API_KEY)

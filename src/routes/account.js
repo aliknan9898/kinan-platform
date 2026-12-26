@@ -134,5 +134,9 @@ r('POST', '/api/push/unsubscribe', auth.ROLES, async ({ req, user }) => require(
 // Native app notifications (Expo push tokens)
 r('POST', '/api/push/devices', auth.ROLES, async ({ req, user }) => require('../push').registerDevice(user, await readJson(req)));
 r('DELETE', '/api/push/devices', auth.ROLES, async ({ req, user }) => require('../push').removeDevice(user, (await readJson(req)).token));
+// The bell of each app: personal notifications and messages from Kinan. In the Seller Center it is the shop's bell
+const bellOwner = (user, app) => { try { return db.users.get(app === 'seller' ? auth.requireRole(user, 'seller').seller.user_id : user.id) || user; } catch { return user; } };
+r('GET', '/api/notifications', auth.ROLES, async ({ url, user }) => { const app = url.searchParams.get('app') || 'shop'; return require('../services/notificationCenter').inbox(bellOwner(user, app), app, { limit: url.searchParams.get('limit') }); });
+r('POST', '/api/notifications/read', auth.ROLES, async ({ req, user }) => { const b = await readJson(req); const app = String(b.app || 'shop'); return require('../services/notificationCenter').markRead(bellOwner(user, app), app, b.id ? String(b.id) : null); });
 // Live visitors (Kinan Shop / Seller Center heartbeats)
 r('POST', '/api/presence', null, async ({ req }) => ({ ok: require('../services/presence').ping(await readJson(req).catch(() => ({}))) }));

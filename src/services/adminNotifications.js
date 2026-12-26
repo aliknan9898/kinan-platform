@@ -29,7 +29,7 @@ const clip = (v, max) => String(v ?? '').replace(/\s+/g, ' ').trim().slice(0, ma
 const safeUrl = (u) => (typeof u === 'string' && /^\/(?!\/)[\w\-./?#=&%]*$/.test(u) ? u : null);
 
 /** Add (or refresh) a notification. Returns the stored record. */
-function notify({ type = 'system', priority = 'info', title, message = '', action_url = null, key = null } = {}, now = Date.now()) {
+function notify({ type = 'system', priority = 'info', title, message = '', action_url = null, key = null, ar = null, quiet = false } = {}, now = Date.now()) {
   if (!TYPES.includes(type)) throw new Error(`notification type ${type}`);
   if (!PRIORITIES.includes(priority)) throw new Error(`notification priority ${priority}`);
   const t = clip(title, 160);
@@ -44,7 +44,25 @@ function notify({ type = 'system', priority = 'info', title, message = '', actio
   }
   const created = coll().insert({ ...doc, key: k, is_read: false, read_at: null, resolved_at: null, count: 1, last_at: now, created_at: now });
   prune(now);
+  if (!quiet) pushToAdmins(created, ar, now);
   return created;
+}
+
+// A new line also goes to the phones where an admin switched notifications on in Admin. More than 10 in 10 minutes:
+// only the critical ones, the rest wait in the bell. A repeat of an unread line never buzzes again.
+let recentPushes = [];
+function pushToAdmins(n, ar, now) {
+  recentPushes = recentPushes.filter((t) => now - t < 10 * 60e3);
+  if (recentPushes.length >= 10 && n.priority !== 'critical') return;
+  const { appsOf } = require('./notificationCenter');
+  const admins = new Map(db.users.peek((u) => u.role === 'admin' && u.status === 'active').map((u) => [u.id, u.lang === 'ar' ? 'ar' : 'en']));
+  for (const lang of ['ar', 'en']) {
+    const mine = (d) => admins.get(d.user_id) === lang && appsOf(d).includes('admin');
+    const to = { subs: db.push_subs.all(mine), devices: db.devices.all(mine) };
+    if (!to.subs.length && !to.devices.length) continue;
+    recentPushes.push(now);
+    require('../push').deliver(to, { title: (lang === 'ar' && ar?.title) || n.title, body: (lang === 'ar' && ar?.body) || n.message, url: n.action_url || '/admin#section/notifications', tag: `adm-${n.id}` }).catch((e) => console.warn('[push] admin', e.message));
+  }
 }
 
 /** The cause went away (a background check no longer sees it): the unread alert is closed and marked read. */

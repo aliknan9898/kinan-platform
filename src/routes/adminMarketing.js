@@ -65,6 +65,10 @@ r('POST', '/api/admin/deals/items', ADMIN, async ({ req }) => { const D = requir
 r('DELETE', '/api/admin/deals/items/:id', ADMIN, async ({ params }) => { const D = require('../services/deals'); D.removeItem(params.id); return D.adminView(); });
 r('POST', '/api/admin/campaigns', ADMIN, async ({ req }) => { require('../services/campaigns').create(await readJson(req)); return require('../services/deals').adminView(); });
 r('DELETE', '/api/admin/campaigns/:id', ADMIN, async ({ params }) => { require('../services/campaigns').remove(params.id); return require('../services/deals').adminView(); });
+// Admin → Send notification: a message to the people of one app or several, now or at a chosen time
+r('GET', '/api/admin/broadcasts', ADMIN, async () => require('../services/notificationCenter').adminList());
+r('POST', '/api/admin/broadcasts', ADMIN, async ({ req, user }) => { throttleLight(req); return require('../services/notificationCenter').create(await readJson(req), user); });
+r('DELETE', '/api/admin/broadcasts/:id', ADMIN, async ({ params }) => require('../services/notificationCenter').remove(params.id));
 // One-off notices to all sellers (owner only; each seller gets each notice once)
 r('GET', '/api/admin/notices/:id', ADMIN, async ({ user, params }) => { if (!user.owner) throw httpError(403, 'Owner only'); return require('../services/notices').preview(params.id) || Promise.reject(httpError(404, 'Unknown notice')); });
 r('POST', '/api/admin/notices/:id/send', ADMIN, async ({ user, params }) => { if (!user.owner) throw httpError(403, 'Owner only'); return require('../services/notices').send(params.id) || Promise.reject(httpError(404, 'Unknown notice')); });

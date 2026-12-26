@@ -86,30 +86,53 @@ function subscribe(user, b) {
   if (!/^https:\/\//.test(endpoint) || !PUSH_HOSTS.test(host)) throw Object.assign(new Error('Unsupported push service'), { status: 400 });
   const p256dh = String(b?.keys?.p256dh || ''); const auth = String(b?.keys?.auth || '');
   if (unb64u(p256dh).length !== 65 || unb64u(auth).length !== 16) throw Object.assign(new Error('Invalid subscription'), { status: 400 });
-  for (const s of db.push_subs.all((x) => x.endpoint === endpoint)) db.push_subs.remove(s.id);
-  db.push_subs.insert({ user_id: user.id, endpoint, keys: { p256dh, auth }, app: String(b.app || 'shop').slice(0, 10) });
+  // One browser has one subscription for all Kinan apps: remember every app this account switched it on in
+  const app = String(b.app || 'shop').slice(0, 10); const apps = new Set([app]);
+  for (const s of db.push_subs.all((x) => x.endpoint === endpoint)) {
+    if (s.user_id === user.id) for (const a of s.apps || [s.app || 'shop']) apps.add(a);
+    db.push_subs.remove(s.id);
+  }
+  db.push_subs.insert({ user_id: user.id, endpoint, keys: { p256dh, auth }, app, apps: [...apps] });
   if (db.push_subs.all((x) => x.user_id === user.id).length > 10) { const old = db.push_subs.all((x) => x.user_id === user.id).sort((a, c) => a.created_at - c.created_at)[0]; db.push_subs.remove(old.id); }
   return { ok: true };
 }
 function unsubscribe(user, endpoint) { for (const s of db.push_subs.all((x) => x.user_id === user.id && x.endpoint === endpoint)) db.push_subs.remove(s.id); return { ok: true }; }
 
-/** Notify every device of a user (browsers and native apps). `url` is where tapping the notification opens. */
-function toUser(userId, { title, body, url, tag, ar, data }) {
+/**
+ * Notify every device of a user (browsers and native apps) and keep the message in the bell of the app it belongs to.
+ * `url` is where tapping the notification opens; `app` when the link does not say it; `silent`: the bell only, no push.
+ */
+function toUser(userId, { title, body, url, tag, ar, data, app, silent = false }) {
   if (!userId) return;
+  try { require('./services/notificationCenter').record(userId, { app, title, body, ar, url }); } catch (e) { console.warn('[notifications]', e.message); }
+  if (silent) return;
   if (ar && db.users.get(userId)?.lang === 'ar') ({ title, body } = { title: ar.title || title, body: ar.body ?? body });
+  const mine = (x) => x.user_id === userId;
+  deliver({ subs: db.push_subs.all(mine), devices: db.devices.all(mine) }, { title, body, url, tag, data }).catch((e) => console.warn('[push]', e.message));
+}
+
+/** Notify everyone with a role (e.g. the warehouse team). */
+function toRole(role, msg) { for (const u of db.users.peek((x) => x.role === role && x.status === 'active')) toUser(u.id, msg); }
+
+/** Send one message to these browsers and phones, at most 20 browsers at a time. Resolves to how many accepted it. */
+async function deliver({ subs = [], devices = [] }, { title, body, url, tag, data }) {
   const msg = { title: String(title).slice(0, 80), body: String(body || '').slice(0, 200), url: url || '/', tag: tag || undefined };
   // `data` (native apps only): where a tap opens in the app — see services/fcm.js for the keys
   const appMsg = { ...msg, data: data || dataFromUrl(msg.url) };
-  for (const s of db.push_subs.all((x) => x.user_id === userId)) {
-    sendOne(s, msg).catch((e) => console.warn('[push]', e.message));
-  }
-  const devices = db.devices.all((d) => d.user_id === userId);
   const expo = devices.filter((d) => d.provider !== 'fcm');
   const fcmDevices = devices.filter((d) => d.provider === 'fcm');
-  if (expo.length) sendExpo(expo, msg).catch((e) => console.warn('[push] expo', e.message));
-  if (fcmDevices.length) {
-    require('./services/fcm').send(fcmDevices, appMsg, { onGone: (d) => db.devices.remove(d.id) }).catch((e) => console.warn('[push] fcm', e.message));
-  }
+  let sent = 0;
+  const browsers = async () => {
+    for (let i = 0; i < subs.length; i += 20) {
+      await Promise.all(subs.slice(i, i + 20).map((s) => sendOne(s, msg).then((r) => { if (r === 'sent') sent++; }).catch((e) => console.warn('[push]', e.message))));
+    }
+  };
+  await Promise.all([
+    browsers(),
+    expo.length ? sendExpo(expo, msg).then((n) => { sent += n; }).catch((e) => console.warn('[push] expo', e.message)) : null,
+    fcmDevices.length ? require('./services/fcm').send(fcmDevices, appMsg, { onGone: (d) => db.devices.remove(d.id) }).then((r) => { sent += r.sent; }).catch((e) => console.warn('[push] fcm', e.message)) : null
+  ]);
+  return sent;
 }
 
 /** Shop links that have an app screen: orders and products (`/#/orders/<id>`, `/#/p/<id>`). */
@@ -147,7 +170,7 @@ function removeDevice(user, token) {
 /** Send one message to several app devices; tokens Expo reports as no longer registered are removed. */
 async function sendExpo(devices, msg) {
   const tokenOf = new Map(devices.map((d) => [d.token, d]));
-  const list = [...tokenOf.keys()];
+  const list = [...tokenOf.keys()]; let sent = 0;
   for (let i = 0; i < list.length; i += 100) {
     const batch = list.slice(i, i + 100);
     const body = batch.map((to) => ({ to, title: msg.title, body: msg.body, sound: 'default', data: { url: msg.url, tag: msg.tag || null } }));
@@ -159,9 +182,11 @@ async function sendExpo(devices, msg) {
     if (!r.ok) { console.warn('[push] expo HTTP', r.status); continue; }
     const j = await r.json().catch(() => ({}));
     (j.data || []).forEach((t, k) => {
+      if (t && t.status === 'ok') sent++;
       if (t && t.status === 'error' && t.details && t.details.error === 'DeviceNotRegistered') { const d = tokenOf.get(batch[k]); if (d) db.devices.remove(d.id); }
     });
   }
+  return sent;
 }
 
 // ---------------- Telegram (owner alerts) ----------------
@@ -211,4 +236,4 @@ function drain() {
   });
   tgTimer = setTimeout(drain, tgQueue.length ? 1050 : 0); tgTimer.unref?.();
 }
-module.exports = { dataFromUrl, tgChat, vapid, subscribe, unsubscribe, registerDevice, removeDevice, sendExpo, toUser, telegram, tgPlain, tgOn, encrypt, vapidHeader, sendOne };
+module.exports = { dataFromUrl, tgChat, vapid, subscribe, unsubscribe, registerDevice, removeDevice, sendExpo, toUser, toRole, deliver, telegram, tgPlain, tgOn, encrypt, vapidHeader, sendOne };

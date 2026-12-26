@@ -222,7 +222,9 @@ function requestReturn(buyer, orderId, b = {}) {
   for (const ph of photos) if (!IMG.test(ph) || ph.length > 400 * 1024) throw httpError(400, 'Photos must be JPEG, PNG or WebP under 300 KB');
   const value = money(o.lines.filter((l) => lines.includes(l.line_no)).reduce((a, l) => a + l.price * l.qty, 0));
   require('../push').telegram(`↩️ Return request for order ${o.id.slice(-8).toUpperCase()}: ${reason}\n${config.publicBaseUrl}/admin`);
-  return db.returns.insert({ order_id: o.id, buyer_id: buyer.id, lines, reason, note: str(b.note, 1000), photos, value, status: 'requested' });
+  const out = db.returns.insert({ order_id: o.id, buyer_id: buyer.id, lines, reason, note: str(b.note, 1000), photos, value, status: 'requested' });
+  try { notify.returnRequested(out, o); } catch { /* optional */ }
+  return out;
 }
 
 /** Admin: approve (customer sends it back) / reject / refund (wallet or card; optionally charged to the seller). */
