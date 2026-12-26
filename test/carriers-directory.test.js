@@ -158,7 +158,7 @@ test('HTTP: /carriers page, public directory and detection, admin-only overview'
     const page = await realFetch(`${base}/carriers`);
     assert.strictEqual(page.status, 200);
     const html = await page.text();
-    assert.match(html, /<html lang="ar" dir="rtl">/);
+    assert.match(html, /<html lang="ar" dir="rtl" data-app="ship">/);
     assert.match(html, /شركات الشحن/);
     assert.match(page.headers.get('content-security-policy'), /default-src 'self'/);
 

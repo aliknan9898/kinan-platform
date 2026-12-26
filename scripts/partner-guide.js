@@ -123,7 +123,7 @@ async function shot(page, selector, marks = [], pad = 6) {
     list.forEach((sel, i) => {
       const el = document.querySelector(sel); if (!el) throw new Error(`guide: ${sel} not found`);
       // on a label: right after its text, so no letter is covered; on a control: over its outer corner
-      const text = ['LABEL', 'B'].includes(el.tagName); const range = document.createRange(); range.selectNodeContents(el);
+      const text = ['LABEL', 'B', 'SPAN'].includes(el.tagName); const range = document.createRange(); range.selectNodeContents(el);
       const r = text ? range.getBoundingClientRect() : el.getBoundingClientRect(); const m = document.createElement('div'); m.className = 'gmark'; m.textContent = i + 1;
       const x = window.scrollX + (text ? (rtl ? r.left - 34 : r.right + 8) : (rtl ? r.right : r.left) - (rtl ? 8 : 20)); const y = window.scrollY + (text ? (r.top + r.bottom) / 2 - 12 : r.top - 16);
       m.style.cssText = `position:absolute;left:${Math.min(document.documentElement.clientWidth - 27, Math.max(3, x))}px;top:${y}px;width:24px;height:24px;border-radius:50%;background:#d9480f;color:#fff;font:700 14px/24px sans-serif;text-align:center;box-shadow:0 0 0 3px #fff;z-index:9999`;
@@ -140,7 +140,7 @@ async function capture(browser, L, adminHeaders) {
   const d = DEMO[L]; const img = {};
   const ctx = await browser.newContext({ viewport: { width: 860, height: 900 }, deviceScaleFactor: 2, locale: L === 'ar' ? 'ar' : 'en-GB' });
   // Sandbox photos are placeholders on a domain that does not exist; show a plain picture instead of a broken one.
-  await ctx.route('https://assets.example.com/**', (r) => r.fulfill({ contentType: 'image/svg+xml', body: '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 52 52"><rect width="52" height="52" fill="#e6f2eb"/><path d="M18 24l3-10h10l3 10zM25 24h2v13h-2zM19 37h14v2H19z" fill="#0a6b46"/></svg>' }));
+  await ctx.route('https://assets.example.com/**', (r) => r.fulfill({ contentType: 'image/svg+xml', body: '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 52 52"><rect width="52" height="52" fill="#eee9fb"/><path d="M18 24l3-10h10l3 10zM25 24h2v13h-2zM19 37h14v2H19z" fill="#48278c"/></svg>' }));
   const page = await ctx.newPage(); page.on('dialog', (x) => x.dismiss());
   await page.goto(`${BASE}/partners?lang=${L}`); await page.waitForFunction(() => document.querySelectorAll('#platform option').length > 1);
   if (await page.evaluate(() => document.documentElement.lang) !== L) throw new Error(`guide: the page did not open in ${L}`);
@@ -148,15 +148,15 @@ async function capture(browser, L, adminHeaders) {
   await page.addStyleTag({ content: 'body{-webkit-font-smoothing:antialiased}' });
 
   // home: header to the "how it works" cards
-  await page.evaluate(() => { const w = document.createElement('div'); w.id = 'gwrap'; const s = document.querySelector('#v-home'); const kids = [...s.children].slice(0, 5); s.prepend(w); w.append(...kids); });
-  img.home = await shot(page, '#gwrap', ['#gwrap .actions a:nth-child(1)', '#gwrap .actions a:nth-child(2)'], 24);
+  await page.evaluate(() => { const w = document.createElement('div'); w.id = 'gwrap'; const s = document.querySelector('#v-home'); const kids = [...s.children].slice(0, 3); s.prepend(w); w.append(...kids); });
+  img.home = await shot(page, '#gwrap', ['#gwrap .site-acts a:nth-child(1)', '#gwrap .site-acts a:nth-child(2)'], 24);
 
   // apply
   await page.goto(`${BASE}/partners?lang=${L}#/apply`); await page.waitForFunction(() => document.querySelectorAll('#platform option').length > 1);
   await page.fill('#business_name', d.business); await page.fill('#website', d.site); await page.selectOption('#platform', d.platform); await page.selectOption('#country', d.country);
   await page.fill('#contact_name', d.name); await page.fill('#email', d.email); await page.check('#markets input[value=DE]'); await page.check('#markets input[value=GB]'); await page.check('#accept');
   await page.evaluate(() => document.activeElement?.blur());
-  img.apply = await shot(page, '#apply', ['label[for=business_name]', 'label[for=platform]', 'label[for=email]', '.f:has(#markets) > label', '#apply button']);
+  img.apply = await shot(page, '#apply', ['label[for=business_name]', 'label[for=platform]', 'label[for=email]', '#markets-h', '#apply button']);
   await page.click('#apply button'); await page.waitForSelector('#apply-msg .ok');
   img.sent = await shot(page, '#apply-msg .ok');
 
@@ -165,9 +165,9 @@ async function capture(browser, L, adminHeaders) {
   const { j: ok } = await json(`/api/admin/partners/applications/${list.applications.find((a) => a.email === d.email).id}/approve`, { method: 'POST', body: {}, headers: adminHeaders });
   await page.goto('about:blank'); await page.goto(`${BASE}/partners?lang=${L}${new URL(ok.reveal_url).hash}`);
   const before = await page.locator('#reveal').boundingBox(); if (!before) throw new Error('guide: no reveal button');
-  await page.click('#reveal'); await page.waitForSelector('#keys-out .key');
-  const key = (await page.textContent('#keys-out .key')).trim();
-  await page.evaluate(() => { document.querySelector('#keys-out .key').textContent = 'knp_test_••••••••••••••••••••••••••••••••'; }); // never print a whole key
+  await page.click('#reveal'); await page.waitForSelector('#keys-out .site-key');
+  const key = (await page.textContent('#keys-out .site-key')).trim();
+  await page.evaluate(() => { document.querySelector('#keys-out .site-key').textContent = 'knp_test_••••••••••••••••••••••••••••••••'; }); // never print a whole key
   img.keys = await shot(page, '#v-keys', ['#reveal', '#keys-out [data-copy]', '#keys-out a[href="#/portal"]'], 24);
 
   // portal
@@ -178,8 +178,8 @@ async function capture(browser, L, adminHeaders) {
   await page.fill('#plink', 'kp_sbx_lamp'); await page.evaluate(() => { document.activeElement?.blur(); document.querySelector('#add-msg').textContent = ''; });
   await page.waitForLoadState('networkidle');
   // picture of the "add" form with the list right under it, without the export card between them
-  await page.evaluate(() => { const w = document.createElement('div'); w.id = 'gadd'; const p = document.querySelector('#portal'); const ex = document.querySelector('[data-export]').closest('.card'); ex.id = 'gexp'; p.prepend(w); w.append(document.querySelector('#add'), document.querySelector('#list')); });
-  img.add = await shot(page, '#gadd', ['label[for=plink]', '#add button', '#list tr:first-child b', '#list tr:first-child [data-rm]']);
+  await page.evaluate(() => { const w = document.createElement('div'); w.id = 'gadd'; const p = document.querySelector('#portal'); const ex = document.querySelector('[data-export]').closest('.site-card'); ex.id = 'gexp'; p.prepend(w); w.append(document.querySelector('#add'), document.querySelector('#list')); });
+  img.add = await shot(page, '#gadd', ['label[for=plink]', '#add button', '#list li:first-child b', '#list li:first-child [data-rm]']);
   img.exp = await shot(page, '#gexp', ['label[for=market]', 'label[for=markup]', '[data-export=shopify]']);
   const [dl] = await Promise.all([page.waitForEvent('download'), page.click('[data-export=generic]')]);
   const csv = fs.readFileSync(await dl.path(), 'utf8').replace(/^\ufeff/, '').trim().split('\r\n').map((l) => [...l.matchAll(/"((?:[^"]|"")*)"/g)].map((m) => m[1]));
@@ -199,22 +199,22 @@ function html(L, { img, x }) {
   const curl = 'curl -H "Authorization: Bearer $KINAN_PARTNER_KEY" \\\n  https://kinan.shop/api/partner/v1/me';
   return `<!doctype html><html lang="${L}" dir="${L === 'ar' ? 'rtl' : 'ltr'}"><head><meta charset="utf-8"><title>${esc(t.title)}</title><style>
 @font-face{font-family:Plex;font-weight:400;src:url(plexar-regular.woff)}@font-face{font-family:Plex;font-weight:600;src:url(plexar-semibold.woff)}@font-face{font-family:Plex;font-weight:700;src:url(plexar-bold.woff)}
-*{box-sizing:border-box}body{margin:0;font:400 11.5pt/1.7 Plex,sans-serif;color:#172923}b{font-weight:600}
-section{break-before:page}section:first-child{break-before:auto}h1{font-size:36pt;line-height:1.3;margin:0;color:#0a5c3d}
-h2{font-size:19pt;line-height:1.4;margin:0 0 6px;display:flex;gap:10px;align-items:center;color:#0a5c3d}h2:not(:first-child){margin-top:26px}h3{font-size:13pt;margin:18px 0 6px}
-h2 .n{flex:none;width:34px;height:34px;border-radius:50%;background:#0a5c3d;color:#fff;font-size:14pt;display:grid;place-items:center}p{margin:0 0 10px}
-.shot{display:block;max-width:100%;max-height:150mm;margin:10px auto 12px;border:1px solid #d5dfd9;border-radius:10px}.shot.s{max-width:78%}
+*{box-sizing:border-box}body{margin:0;font:400 11.5pt/1.7 Plex,sans-serif;color:#2b2050}b{font-weight:600}
+section{break-before:page}section:first-child{break-before:auto}h1{font-size:36pt;line-height:1.3;margin:0;color:#48278c}
+h2{font-size:19pt;line-height:1.4;margin:0 0 6px;display:flex;gap:10px;align-items:center;color:#48278c}h2:not(:first-child){margin-top:26px}h3{font-size:13pt;margin:18px 0 6px}
+h2 .n{flex:none;width:34px;height:34px;border-radius:50%;background:#48278c;color:#fff;font-size:14pt;display:grid;place-items:center}p{margin:0 0 10px}
+.shot{display:block;max-width:100%;max-height:150mm;margin:10px auto 12px;border:1px solid #dcd3ee;border-radius:10px}.shot.s{max-width:78%}
 ol{list-style:none;counter-reset:s;margin:0;padding:0}ol li{counter-increment:s;position:relative;padding-inline-start:34px;margin-bottom:6px}
 ol li::before{content:counter(s);position:absolute;inset-inline-start:0;top:3px;width:22px;height:22px;border-radius:50%;background:#d9480f;color:#fff;font:700 9.5pt/22px Plex;text-align:center}
 ul{margin:0;padding-inline-start:20px}.tip{margin:14px 0 0;background:#fff6e5;border:1px solid #f1d9a8;border-radius:10px;padding:9px 13px;break-inside:avoid}
-table{width:100%;border-collapse:collapse;margin:8px 0;break-inside:avoid}td,th{border-bottom:1px solid #d5dfd9;padding:9px 8px;text-align:start;vertical-align:top}th{background:#edf5f0;font-weight:600}td:first-child{font-weight:600;width:34%}.calc td{font-size:15pt;font-weight:600;width:auto}
-pre{direction:ltr;text-align:left;background:#172923;color:#e8f3ec;border-radius:10px;padding:12px 14px;font:9.5pt/1.6 'DejaVu Sans Mono',monospace;white-space:pre-wrap;margin:8px 0 12px}.ltr{direction:ltr;unicode-bidi:isolate}
-.cover{height:262mm;display:flex;flex-direction:column;justify-content:space-between}.brand{display:flex;gap:12px;align-items:center;font-size:18pt;font-weight:700}.brand img{width:54px}.lead{font-size:15pt;margin-top:10px;color:#40564c}
-.flow{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}.flow div{background:#edf5f0;border-radius:12px;padding:14px;font-weight:600}.flow i{display:block;font-style:normal;font-size:22pt;font-weight:700;color:#0a5c3d;line-height:1.3}
-.cols{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin:12px 0}.cols>div{border:1px solid #d5dfd9;border-radius:12px;padding:12px 14px}.cols h3{margin:0 0 8px}.muted{color:#5b7067;font-size:10pt}
-.check{list-style:none;padding:0}.check li{padding:5px 0}.check li::before{content:"";display:inline-block;width:13px;height:13px;border:1.6px solid #0a5c3d;border-radius:3px;margin-inline-end:10px;vertical-align:-1px}
+table{width:100%;border-collapse:collapse;margin:8px 0;break-inside:avoid}td,th{border-bottom:1px solid #dcd3ee;padding:9px 8px;text-align:start;vertical-align:top}th{background:#f1ecfa;font-weight:600}td:first-child{font-weight:600;width:34%}.calc td{font-size:15pt;font-weight:600;width:auto}
+pre{direction:ltr;text-align:left;background:#2b2050;color:#f1ecfa;border-radius:10px;padding:12px 14px;font:9.5pt/1.6 'DejaVu Sans Mono',monospace;white-space:pre-wrap;margin:8px 0 12px}.ltr{direction:ltr;unicode-bidi:isolate}
+.cover{height:262mm;display:flex;flex-direction:column;justify-content:space-between}.brand{display:flex;gap:12px;align-items:center;font-size:18pt;font-weight:700}.brand img{width:54px}.lead{font-size:15pt;margin-top:10px;color:#564b6d}
+.flow{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}.flow div{background:#f1ecfa;border-radius:12px;padding:14px;font-weight:600}.flow i{display:block;font-style:normal;font-size:22pt;font-weight:700;color:#48278c;line-height:1.3}
+.cols{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin:12px 0}.cols>div{border:1px solid #dcd3ee;border-radius:12px;padding:12px 14px}.cols h3{margin:0 0 8px}.muted{color:#564b6d;font-size:10pt}
+.check{list-style:none;padding:0}.check li{padding:5px 0}.check li::before{content:"";display:inline-block;width:13px;height:13px;border:1.6px solid #48278c;border-radius:3px;margin-inline-end:10px;vertical-align:-1px}
 </style></head><body>
-<section class="cover"><div class="brand"><img src="logo-main.png" alt=""><span>KINAN</span></div><div><h1>${t.title}</h1><p class="lead">${t.sub}</p></div>
+<section class="cover"><div class="brand"><img src="logo-seller.png" alt=""><span>KINAN</span></div><div><h1>${t.title}</h1><p class="lead">${t.sub}</p></div>
 <div class="flow">${t.steps.map((v, i) => `<div><i>${i + 1}</i>${v}</div>`).join('')}</div><div><h3>${t.before}</h3><ul>${t.need.map((v) => `<li>${v}</li>`).join('')}</ul></div><div class="muted">KINAN COMMERCE LTD · ${t.date}<br>${t.note}</div></section>
 ${page(h(s.home) + pic('home') + legend(s.home[2]))}
 ${page(h(s.apply) + pic('apply') + legend(s.apply[2]) + `<p style="margin-top:12px">${s.sent}</p>` + pic('sent', 's'))}
@@ -241,7 +241,7 @@ ${page(h([s.help[0]]) + `<table>${s.help[1].map(([a, b]) => `<tr><td>${a}</td><t
         fs.writeFileSync(f, html(L, data));
         const p = await browser.newPage(); await p.goto(`file://${f}`); await p.evaluate(() => document.fonts.ready);
         await p.pdf({ path: path.join(OUT, `kinan-partner-guide-${L}.pdf`), format: 'A4', printBackground: true, displayHeaderFooter: true, headerTemplate: '<span></span>',
-          footerTemplate: '<div style="font-size:8px;width:100%;text-align:center;color:#5b7067;font-family:sans-serif">kinan.shop/partners · <span class="pageNumber"></span> / <span class="totalPages"></span></div>', margin: { top: '14mm', bottom: '16mm', left: '15mm', right: '15mm' } });
+          footerTemplate: '<div style="font-size:8px;width:100%;text-align:center;color:#564b6d;font-family:sans-serif">kinan.shop/partners · <span class="pageNumber"></span> / <span class="totalPages"></span></div>', margin: { top: '14mm', bottom: '16mm', left: '15mm', right: '15mm' } });
         await p.close();
       } finally { fs.rmSync(f, { force: true }); }
       console.log(`kinan-partner-guide-${L}.pdf written`);

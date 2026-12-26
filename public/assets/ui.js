@@ -180,7 +180,7 @@
   };
   // Each platform shows the objects in the colour of its own logo: /assets/obj-NAME-APP.webp (scripts/launch-scenes/objects.py).
   const TINTED = {
-    seller: 'addproduct catalogue identity offline paid parcel payout search security waiting neworder store support van',
+    seller: 'addproduct catalogue identity offline paid parcel partners payout search security waiting neworder store support van',
     ship: 'offline scale search booked van label waiting paid parcel support',
     warehouse: 'booked label offline pack search shelf van support waiting security',
     admin: 'bell booked inspect neworder offline security identity parcel payout search store support waiting van',
