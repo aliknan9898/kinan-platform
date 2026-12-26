@@ -35,47 +35,50 @@ in half-kilo steps.
 **Customs notice** appears for every route except inside one country or between EU countries. It does not handle special
 territories (for example Northern Ireland, the Canary Islands or Livigno); the live provider must decide those.
 
-## Door to door, delivered duty paid (DDP) — every offer
+## Incoterms and customer shipping instructions — per offer
 
-Owner decision (15 December 2026): all Kinan shipping is DOOR TO DOOR and DDP. The carrier collects from the sender's door
-and delivers to the receiver's door; Kinan pays the import duty, tax and customs fees, so the receiver pays nothing on delivery.
+Owner clarification (26 December 2026): the shipping type is a property of the **specific service/quote offer**, not of the carrier company. A carrier may return multiple services with different customs arrangements. Never label every service from a carrier as DDP merely because that carrier can offer DDP on some routes.
 
-| Rule | Where |
-|---|---|
-| Offers without collection from the door are left out | `src/ship/quotes.js` (`excluded.not_door_to_door`) |
-| An offer is sold only if it can be DDP on the route: no customs border, or the carrier bills duties to the sender (DHL Express, FedEx, UPS…), or the tax is prepaid at sale (EU IOSS ≤ €150 with `EU_IOSS_NUMBER`; UK VAT ≤ £135 with `UK_VAT_NUMBER`) | `src/ship/ddp.js` (`excluded.not_ddp`) |
-| Duty, tax and fees are estimated from the destination profile in `services/taxes.js` (customs value = goods + shipping; tax on goods + shipping + duty; EU flat €3 per item line ≤ €150 + €2 handling fee) and shown apart from shipping | `src/ship/ddp.js` |
-| Admin "Customs clearance fee per shipment" (`ddp_fee_minor`) is added to duties and taxes on customs routes | `src/ship/settings.js` |
+- Show the actual Incoterm or shipping type returned and verified for each offer: for example `DDP`, `DAP`, or `EXW`. Preserve other supported Incoterms when the provider supplies them.
+- Show `DDP` only when the exact account + service + origin/destination route confirms duties and taxes are prepaid or billed to KINAN under an eligible arrangement. A tax estimate or carrier brand is not evidence of DDP.
+- If the provider does not supply enough evidence to classify the offer, show a neutral `Shipping terms unconfirmed` state. Do not silently default to DDP or DAP.
+- Display a clear customer-facing explanation beside every offer and again before payment. The explanation must state who is responsible for import duty, VAT/tax, customs clearance and any amount payable on delivery, based on verified offer data.
+- DDP customer text: duties/taxes and the included clearance charges are paid or billed to KINAN for this service; the recipient should not be asked to pay those covered import charges on delivery. Do not promise that unrelated charges, prohibited-goods penalties or carrier corrections are covered.
+- DAP customer text: the displayed shipping price excludes import duty/tax and any receiver-side clearance/handling charges not explicitly included. Customs or the carrier may collect these from the recipient before delivery.
+- EXW customer text: the price covers only the explicitly stated EXW scope. The customer must arrange and pay for the remaining collection, export, main-carriage and import steps that are not included. Do not present EXW as door-to-door.
+- For any other term, generate the explanation from the actual service scope and named payer; if that cannot be established, block checkout until clarified.
+- Keep the offer's term, payer, included/excluded charge components, evidence/source and route together in the stored quote so the checkout page, booking, email, invoice and admin view all use the same immutable snapshot.
 
-The customer enters the goods (description, value in €, kinds of goods): required on customs routes. Each offer returns
-`shipping_minor`, `duties_taxes_minor`, `price_minor` (= both), `incoterm: "DDP"`, `door_to_door: true`, `duties_estimated`.
-Admins also get `duty_minor`, `tax_minor`, `fees_minor`, `ddp_fee_minor` and `excluded`.
+The current blanket assumption that every KINAN Ship offer is DDP is superseded by this owner clarification. Keep the existing provider-specific facts and safeguards below, but expose DDP only on an offer whose exact service and route qualify. Preserve MaltaPost's documented drop-off and DAP behavior. This is a requirements clarification; it does not itself change running code or production behavior.
 
-**Risk:** duties are estimates for ordinary goods. The real charge depends on the HS code; Kinan covers the difference.
+## Door to door and customs responsibility
+
+Door-to-door is a separate service attribute from the Incoterm. A service can be door-to-door DAP; it must not be relabelled DDP. An offer may be shown only when its collection/delivery scope matches what the customer is being promised. Drop-off services must explicitly say where the sender hands over the parcel.
+
+For DDP, the carrier account, service and route must demonstrate that duties/taxes can be billed to KINAN, or a valid prepaid-tax scheme applies. Record the evidence and responsible payer. Do not advertise DDP for a destination until tax registration, customs process, brokerage charges, product restrictions and carrier account permissions have been verified. Estimates are not proof of a DDP service.
+
+Duty and tax estimates are ordinary-goods estimates. The real charge depends on the HS code and customs assessment. If KINAN promises DDP, the commercial policy must say who absorbs any difference between estimate and actual carrier/customs charges.
 
 ## Live carriers (connected through their APIs)
 
 A live provider is used as soon as its settings are present; the demo carriers are then no longer shown (except with
 `KINAN_SHIP_MODE=demo`). Quotes only: nothing is booked or paid.
 
-| Provider | Carriers | Settings | DDP |
+| Provider | Carriers | Settings | Customs terms |
 |---|---|---|---|
-| `easypostProvider.js` | Every carrier enabled in the EasyPost account: USPS, UPS, FedEx, DHL Express, DHL eCommerce, DPD, Canada Post, Purolator, Australia Post, Parcelforce … (100+) | `EASYPOST_API_KEY` | DHL Express, FedEx, UPS, Purolator; others only where tax is prepaid |
-| `dhlProvider.js` | DHL Express, any country to any country | `DHL_API_KEY`, `DHL_API_SECRET`, `DHL_ACCOUNT` (`DHL_TEST=1`) | yes (service DD, Duties & Taxes Paid) |
-| `aramexProvider.js` | Aramex (Gulf, Middle East, North Africa…) | `ARAMEX_USERNAME`, `ARAMEX_PASSWORD`, `ARAMEX_ACCOUNT`, `ARAMEX_PIN`; `ARAMEX_TRANSIT_DAYS` (default 2-5) | only with `ARAMEX_DDP=1` |
-| `eurosenderProvider.js` | Eurosender couriers (shown as "Eurosender": the API gives no courier name) | `EUROSENDER_API_KEY` (`EUROSENDER_TEST=1` sandbox, `EUROSENDER_PAYMENT`) | never: only routes without a customs border, or prepaid tax |
-| `easyshipProvider.js` | Couriers enabled in the Easyship account | `EASYSHIP_API_TOKEN` (scope `public.rate:read`), `EASYSHIP_CATEGORY` | when Easyship's rate says DDP |
-| `maltapostProvider.js` | MaltaPost, from Malta to every country it has a price for, except the USA | `MALTAPOST_API_KEY`; `MALTAPOST_TRANSIT_LOCAL` (1-3), `_EU` (3-10), `_WORLD` (7-20): Kinan's estimates | in the EU; elsewhere DAP |
+| `easypostProvider.js` | Every carrier enabled in the EasyPost account: USPS, UPS, FedEx, DHL Express, DHL eCommerce, DPD, Canada Post, Purolator, Australia Post, Parcelforce … (100+) | `EASYPOST_API_KEY` | Per returned rate/service and route; DDP only when the exact offer qualifies |
+| `dhlProvider.js` | DHL Express, any country to any country | `DHL_API_KEY`, `DHL_API_SECRET`, `DHL_ACCOUNT` (`DHL_TEST=1`) | DDP only for the verified Duties & Taxes Paid service (`DD`) |
+| `aramexProvider.js` | Aramex (Gulf, Middle East, North Africa…) | `ARAMEX_USERNAME`, `ARAMEX_PASSWORD`, `ARAMEX_ACCOUNT`, `ARAMEX_PIN`; `ARAMEX_TRANSIT_DAYS` (default 2-5) | DDP only with verified account/service configuration (`ARAMEX_DDP=1`) |
+| `eurosenderProvider.js` | Eurosender couriers (shown as "Eurosender": the API gives no courier name) | `EUROSENDER_API_KEY` (`EUROSENDER_TEST=1` sandbox, `EUROSENDER_PAYMENT`) | Use only the term actually supported by the returned offer; never infer DDP |
+| `easyshipProvider.js` | Couriers enabled in the Easyship account | `EASYSHIP_API_TOKEN` (scope `public.rate:read`), `EASYSHIP_CATEGORY` | Use DDP only when Easyship's exact rate says DDP |
+| `maltapostProvider.js` | MaltaPost, from Malta to every country it has a price for, except the USA | `MALTAPOST_API_KEY`; `MALTAPOST_TRANSIT_LOCAL` (1-3), `_EU` (3-10), `_WORLD` (7-20): Kinan's estimates | EU routes may qualify as no-import-customs routes; outside the EU DAP, receiver may pay duties/taxes |
 
 Prices in other currencies are converted to EUR at today's rate (`ddp.toEurMinor`, rounded up). Offers without a transit
 time are left out. Live offers can be switched off in Admin → Kinan Ship after they appear in a price check.
 
-VERIFY before opening to customers: EasyPost rating with city + postcode only, and `options.incoterm = DDP`; DHL account
-allowed to ship from other countries (import / third-country) with service DD; Aramex DDP on the account.
+VERIFY before opening to customers: EasyPost rating with city + postcode only, and the exact rate's Incoterm; DHL account allowed to ship from other countries (import / third-country) with service DD; Aramex DDP on the account.
 
-The shop's own shipments (warehouse screen, `services/couriers.js`) follow the same rule: DHL labels are booked as DDP with
-service DD, EasyPost with incoterm DDP, and a rate that would leave duties to the customer is left out (Aramex needs
-`ARAMEX_DDP=1`).
+The shop's own shipments (warehouse screen, `services/couriers.js`) must apply the same per-service customs-term rule. DHL labels booked with `DD` can be marked DDP only when the booked service and route confirm duties/taxes billed to KINAN. EasyPost must preserve the selected rate's Incoterm. Any rate that leaves duties to the customer must be presented as DAP (or its actual verified term), not silently converted to DDP. Aramex DDP requires verified `ARAMEX_DDP=1`.
 
 ## Logo and colour
 
@@ -85,13 +88,12 @@ stay the same. Files in `public/assets/`: `logo-ship.png`, `icon-ship-192/512.pn
 
 ## Downloads
 
-Each app has its own page: `/download` (Kinan Shop, linked from the homepage), `/download/seller` (linked from the seller page) and
-`/download/ship` (linked from the Kinan Ship page). Customers are sent from `/download/ship` to the opening-soon page until it opens.
+Each app has its own page: `/download` (Kinan Shop, linked from the homepage), `/download/seller` (linked from the seller page) and `/download/ship` (linked from the Kinan Ship page). Customers are sent from `/download/ship` to the opening-soon page until it opens.
 
 ## Adding a provider
 
 Create `src/ship/<name>Provider.js` exporting `{ id, services(), quote(shipment, { signal }) }`, return the rows described at the top of
-`quotes.js`, and add it to `providers()`. Each provider has 8 seconds; one that fails is left out and the rest are shown.
+`quotes.js`, and add it to `providers()`. Each provider has 8 seconds; one that fails is left out.
 
 ## EasyPost connection check
 
@@ -118,8 +120,7 @@ Code: `src/ship/bookings.js`; routes in `src/routes/ship.js`; Stripe in `src/pay
 1. `POST /api/ship/quotes` stores the shown offers as a quote (`shq_…`) for 30 minutes and returns `quote_id`, `expires_at`.
    The customer pays the price that was shown; it is never recomputed from the browser.
 2. The customer picks an offer and fills sender and receiver (name, phone, email, address, postcode) and confirms
-   the terms and that the parcel has no prohibited goods. `POST /api/ship/bookings` creates a booking `KS…`
-   (`pending_payment`) and a Stripe Checkout session (EUR). The quote is used once.
+   the terms and that the parcel has no prohibited goods. `POST /api/ship/bookings` creates a booking `KS…` (`pending_payment`) and a Stripe Checkout session (EUR). The quote is used once.
 3. Access to a booking is by its reference plus a random token (`#t=` in the return link; only a SHA-256 hash is stored).
 4. Stripe webhook (`payment_intent.succeeded` with `metadata.ship_booking_id`) → `paid`. Wrong amount or currency
    → automatic refund. The return page also checks the session (`refreshPayment`). Unpaid bookings expire.
@@ -128,8 +129,8 @@ Code: `src/ship/bookings.js`; routes in `src/routes/ship.js`; Stripe in `src/pay
    purchase goes to `attention` and must be checked at the carrier before a refund).
 6. `booked` → `delivered`. Cancel: unpaid → `cancelled`; paid → `refunding` → `refunded` (Stripe refund, idempotent).
 
-Invoice (`src/ship/invoice.js`): a PDF in one language — the customer's (Arabic right to left, or English; saved with the booking as `lang`, the page passes `?lang=`), available once paid — sender, receiver, route,
-carrier, delivery time, parcels, goods declared for customs, tracking, charges (shipping, import duty, import tax, clearance),
+Invoice (`src/ship/invoice.js`): a PDF in one language — the customer's (Arabic right to left, or English; saved with the booking as
+`lang`, the page passes `?lang=`), available once paid — sender, receiver, route, carrier, delivery time, parcels, goods declared for customs, tracking, charges (shipping, import duty, import tax, clearance),
 total, payment or refund, company details. Emailed to the sender on payment and downloadable from the booking page and
 Admin. The company stamp is printed only for KINAN COMMERCE LTD (company no. 17613327) and only on a real card payment;
 demo payments say "DEMO — not a tax invoice" and have no stamp. No VAT is shown unless `VAT_NUMBER` is set.
@@ -139,10 +140,10 @@ Without a Stripe key the page shows a demo "Pay (demo)" button; a demo quote can
 
 DHL Express booking (`bookDhl` in `src/ship/bookings.js`, `createShipment` in `src/ship/dhlProvider.js`, only with
 `DHL_LABELS=1` and the MyDHL keys): the button "Book DHL: label + collection" re-quotes (stops above +10%), books with
-`DD` (duties and taxes billed to Kinan's account), asks DHL to collect from the sender (`pickup.isRequested`) and stores
+`DD` (duties and taxes billed to KINAN's account), asks DHL to collect from the sender (`pickup.isRequested`) and stores
 the label PDF and DHL's commercial invoice (`ship_docs`). Staff open them in Admin (`/label`, `/customs-invoice`); the
-customer gets the label from the booking page. The sender receives a "booked" email with the tracking number and the
-DHL collection number. A failed or unclear booking goes to `attention` with DHL's own message and must be checked in
+customer gets the label from the booking page. The sender receives a "booked" email with the tracking number and the DHL
+collection number. A failed or unclear booking goes to `attention` with DHL's own message and must be checked in
 MyDHL before a refund.
 
 DHL live tracking (`src/ship/dhlTracking.js`, `DHL_TRACKING_API_KEY`): DHL bookings are refreshed at most every 2 hours
@@ -212,10 +213,14 @@ customer into a box (`KB…`) and records what was sent. Storage and combining a
 Sending a stored parcel: staff measure it (`/warehouse` → Customer storage → Measure); its customer picks it on `/ship`; origin, weight
 and size come from the warehouse's record, and the warehouse is the sender. The booking reserves the parcel, so it cannot be boxed, sent by
 hand or booked again. Staff see the booking without prices, print the label once the carrier is booked, and press "Handed to the
-carrier", which records the booking's tracking number. Cancelled or refunded frees the parcel; so does no payment within 24 hours.
+carrier", which records the booking's tracking number.
+
+The customer-facing offer must show the exact shipping term and explanation for that selected service, even when the parcel originated
+in KINAN Warehouse. The warehouse record supplies parcel facts; it does not determine the Incoterm. The same immutable term/payer/charge
+snapshot must flow from quote to checkout, booking, tracking/booking details, email and invoice.
 
 Sending to one of our warehouses: when a booking addressed there gets its tracking number, the parcel is listed as expected under the
 Kinan ID written on the address, else the ID of the account that booked. The dock scan then files it.
 
 Warehouses NSS activated but whose street address is not added are listed for staff as such and cannot be used. NSS shows
-no street address in its API or its receiving form before a receiving order exists (checked 25 December 2026).
+no street address in its API or in its receiving form before a receiving order exists (checked 25 December 2026).
