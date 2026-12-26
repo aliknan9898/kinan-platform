@@ -16,20 +16,27 @@ const db = require('../db');
 const { httpError } = require('../auth');
 const customerWarehouses = require('./customerWarehouses');
 const terms = require('../ship/terms');
+const care = require('./parcelCare');
 
 const UNPAID_HOLD_MS = 24 * 3600e3; // an unpaid booking keeps its parcel this long, the life of its payment page
 const LIMIT_CM = 270;
 const stored = (p) => Boolean(p && p.customer_id && !p.order_id && p.status === 'received');
 const measured = (p) => p.weight_g > 0 && p.length_cm > 0 && p.width_cm > 0 && p.height_cm > 0;
+/** Kinan's rule, when it is on: a parcel is sent only in Kinan's packaging. */
+const repacked = (p) => Boolean(p.packaging) || !care.settings().repack_required;
 
 /** The booking that holds this parcel, or null. */
 function bookingOf(p) {
   const b = p?.ship_booking_id ? db.ship_bookings.get(p.ship_booking_id) : null;
   return b && !['cancelled', 'refunded'].includes(b.status) ? b : null;
 }
-function assertFree(p) {
+/** What keeps this parcel from being changed or sent: a booking or a paid service. `job`: the service doing the work itself. */
+const holdOf = (p) => bookingOf(p) || care.jobOf(p);
+function assertFree(p, { job = null } = {}) {
   const b = bookingOf(p);
   if (b) throw httpError(409, `This parcel is booked with Kinan Ship (${b.ref})`);
+  const j = care.jobOf(p);
+  if (j && j.id !== job) throw httpError(409, `This parcel has a service in progress (${j.ref})`);
 }
 
 const owns = (p, user) => { const u = user && db.users.get(user.id); return Boolean(u && (p.customer_id === u.id || (u.kinan_id && p.kinan_id === u.kinan_id))); };
@@ -39,23 +46,27 @@ const warehouseOf = async (p) => (p.warehouse_key ? (await customerWarehouses.st
 async function forCustomer(user) {
   const out = [];
   for (const p of db.parcels.all((x) => stored(x) && owns(x, user))) {
-    const b = bookingOf(p); const w = await warehouseOf(p);
+    const w = await warehouseOf(p); const b = bookingOf(p); const j = care.jobOf(p); const ready = measured(p) && repacked(p);
     out.push({ id: p.id, tracking: p.tracking, warehouse: p.warehouse_name || null, country: w?.country || null, city: w?.city || null, received_at: p.received_at || null, parcels_inside: p.combined_from?.length || 1,
       weight_g: p.weight_g || null, length_cm: p.length_cm || null, width_cm: p.width_cm || null, height_cm: p.height_cm || null,
-      can_ship: Boolean(!b && w && measured(p)), waiting: b ? 'booked' : !w ? 'warehouse' : !measured(p) ? 'measure' : null, booking: b ? { ref: b.ref, status: b.status } : null });
+      can_ship: Boolean(!b && !j && w && ready), waiting: b ? 'booked' : j ? 'service' : !w ? 'warehouse' : !measured(p) ? 'measure' : !repacked(p) ? 'repack' : null, packaging: care.PACKAGING[p.packaging]?.name || null, service: j ? { id: j.id, ref: j.ref } : null, booking: b ? { ref: b.ref, status: b.status } : null });
   }
   return out.sort((a, b) => (b.received_at || 0) - (a.received_at || 0));
 }
 
+/** A parcel in this customer's storage. Someone else's answers like one that does not exist. */
+function ownParcel(id, user) {
+  const p = db.parcels.get(String(id || ''));
+  if (!stored(p) || !owns(p, user)) throw httpError(404, 'This parcel is not in your storage');
+  return p;
+}
 /** A stored parcel of this customer that is ready to be sent, with its warehouse. */
 async function ready(id, user) {
-  const find = () => { const p = db.parcels.get(String(id || '')); return stored(p) && owns(p, user) ? p : null; };
-  const first = find(); if (!first) throw httpError(404, 'This parcel is not in your storage');
-  const w = await warehouseOf(first); const p = find();
-  if (!p) throw httpError(404, 'This parcel is not in your storage');
+  const w = await warehouseOf(ownParcel(id, user)); const p = ownParcel(id, user);
   assertFree(p);
   if (!w) throw httpError(409, 'The warehouse of this parcel is not recorded. Write to support');
   if (!measured(p)) throw httpError(409, 'The warehouse has not measured this parcel yet');
+  if (!repacked(p)) throw httpError(409, 'The warehouse has not repacked this parcel yet');
   return { parcel: p, warehouse: w };
 }
 
@@ -123,14 +134,17 @@ async function expectAtWarehouse(b) {
 }
 
 // ---------------- warehouse staff ----------------
-/** Weight and size of a stored parcel, as Kinan Ship prices it. */
+/** Weight and size of a stored parcel, as Kinan Ship prices it, and the Kinan packaging it is in. */
 function measure(id, body, staff) {
   const p = db.parcels.get(id);
   if (!stored(p)) throw httpError(409, 'This parcel is no longer in storage');
   assertFree(p);
   const num = (k, max, what) => { const n = Number(body?.[k]); if (!(Number.isFinite(n) && n > 0 && n <= max)) throw httpError(400, what); return Math.round(n * 10) / 10; };
+  const packaging = body?.packaging || null;
+  if (packaging && !Object.hasOwn(care.PACKAGING, packaging)) throw httpError(400, 'Choose the packaging from the list');
+  if (!packaging && care.settings().repack_required) throw httpError(400, 'Repack this parcel in Kinan packaging, then choose its size');
   const size = Object.fromEntries(['length_cm', 'width_cm', 'height_cm'].map((k) => [k, num(k, LIMIT_CM, `Each side must be above 0 and up to ${LIMIT_CM} cm`)]));
-  return db.parcels.update(p.id, { weight_g: Math.ceil(num('weight_g', 70000, 'Weight must be in grams, between 1 and 70000 g')), ...size, measured_at: Date.now(), measured_by: staff.id });
+  return db.parcels.update(p.id, { weight_g: Math.ceil(num('weight_g', 70000, 'Weight must be in grams, between 1 and 70000 g')), ...size, packaging, measured_at: Date.now(), measured_by: staff.id });
 }
 /** The parcel left with the carrier of its booking. */
 function handOver(id, staff) {
@@ -157,4 +171,4 @@ function releaseUnpaid(at = Date.now()) {
   return n;
 }
 
-module.exports = { stored, bookingOf, assertFree, forCustomer, shipmentFor, senderFor, claim, follow, expectAtWarehouse, measure, handOver, label, staffBooking, releaseUnpaid, references };
+module.exports = { stored, bookingOf, holdOf, ownParcel, assertFree, forCustomer, shipmentFor, senderFor, claim, follow, expectAtWarehouse, measure, handOver, label, staffBooking, releaseUnpaid, references };

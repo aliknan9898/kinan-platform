@@ -55,6 +55,12 @@ test.before(async () => {
 test.beforeEach(() => { calls = []; answer = {}; C._reset(); });
 test.after(() => server.close());
 
+test('keys pasted with spaces or a line end still sign in', async () => {
+  let sent; const send = async (url, o) => { if (url.endsWith('/token')) sent = JSON.parse(o.body); return { ok: true, status: 200, text: async () => JSON.stringify(url.endsWith('/token') ? ok({ accessToken: 't', expiresIn: 7200 }) : ok([])) }; };
+  await C.check({ env: { CHINADIVISION_APP_ID: ' app-1\n', CHINADIVISION_APP_SECRET: 'very-secret ' }, send });
+  assert.deepEqual(sent, { app_id: 'app-1', app_secret: 'very-secret' });
+});
+
 test('without keys nothing is sent and orders follow the usual steps', async () => {
   disconnect(); const l = product(); F.add(l.id);
   assert.deepEqual(F.overview().connection, { missing: ['CHINADIVISION_APP_ID', 'CHINADIVISION_APP_SECRET'], writes: false, ready: false });

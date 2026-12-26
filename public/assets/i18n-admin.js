@@ -7,6 +7,28 @@
   if (!window.KinanLang) return;
   var country = function (m, name, code) { return KinanLang.t(name) + ' (' + code + ')'; };
   KinanLang.add({
+    // Services on stored parcels and KINAN packaging
+    "Services on stored parcels": "خدمات الطرود المخزّنة",
+    "Customers ask for these on their parcels in our warehouses and pay before the work starts. Leave a price empty to not offer that service. 0 means free.": "يطلبها العملاء لطرودهم في مستودعاتنا ويدفعون قبل بدء العمل. اترك السعر فارغًا كي لا تُعرض الخدمة. الرقم 0 يعني مجانًا.",
+    "Photo inspection, per parcel (€)": "الفحص بالصور، لكل طرد (€)",
+    "Combine into one box, per parcel (€)": "الدمج في صندوق واحد، لكل طرد (€)",
+    "Offer these services": "اعرض هذه الخدمات",
+    "Repack every stored parcel in KINAN packaging before it is sent": "أعد تغليف كل طرد مخزّن بتغليف KINAN قبل إرساله",
+    "With repacking on, the warehouse must choose the KINAN size when it measures a parcel. Until then it cannot be sent. Have the packaging in stock first.": "عند تفعيل إعادة التغليف يختار المستودع مقاس KINAN عند قياس الطرد، ولا يمكن إرساله قبل ذلك. وفّر مواد التغليف أولًا.",
+    "Service requests": "طلبات الخدمات",
+    "The customer asked to cancel.": "طلب العميل الإلغاء.",
+    "Cancel this request": "ألغِ هذا الطلب",
+    "Settled with the customer": "حُلّت مع العميل",
+    "Continue the work": "تابع العمل",
+    "Cancel this request and give the customer all the money back?": "إلغاء هذا الطلب وإعادة كامل المبلغ إلى العميل؟",
+    "Is the problem settled with the customer? The parcel can then be sent.": "هل حُلّت المشكلة مع العميل؟ يمكن بعدها إرسال الطرد.",
+    "Did the customer agree to continue?": "هل وافق العميل على المتابعة؟",
+    "Set at least one price before opening the services": "حدّد سعرًا واحدًا على الأقل قبل فتح الخدمات",
+    "A price is free, or between €0.50 and €1000": "السعر مجاني، أو بين 0.50€ و1000€",
+    "With our warehouse": "لدى مستودعنا",
+    "Photos are ready: check them": "الصور جاهزة للعميل",
+    "Our team is looking at the problem you reported": "أبلغ العميل عن مشكلة",
+    "Our team is checking this request": "يحتاج إلى مراجعتك",
     'Live prices only': 'الأسعار الحيّة فقط', 'Suppliers: ask for the price, stock and shipping again at every order': 'الموردون: اسأل عن السعر والمخزون والشحن من جديد عند كل طلب',
     'China warehouse: only a carrier’s live rate, never the prices in this form': 'مستودع الصين: سعر حيّ من شركة الشحن فقط، وليس أسعار هذا النموذج',
     'Without an answer the order is refused instead of using a fixed amount. The China warehouse needs a carrier with live rates (SFC): without one, its items cannot be ordered.': 'إن لم يصل رد يُرفض الطلب بدل استخدام مبلغ ثابت. يحتاج مستودع الصين إلى شركة شحن بأسعار حيّة (SFC)، ومن دونها لا يمكن طلب منتجاته.',

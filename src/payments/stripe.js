@@ -339,10 +339,20 @@ async function shipCheckout({ booking, success_url, cancel_url }) {
   return { id: s.id, url: s.url };
 }
 
+/** A paid service on a stored parcel (services/parcelCare.js). Its payment carries parcel_job_id, never order_id. */
+async function careCheckout({ job, name, email, success_url, cancel_url }) {
+  const s = await stripe('/checkout/sessions', {
+    mode: 'payment', success_url, cancel_url, customer_email: email || undefined,
+    line_items: [{ quantity: 1, price_data: { currency: 'eur', unit_amount: job.price_minor, product_data: { name: name.slice(0, 250) } } }],
+    payment_intent_data: { metadata: { parcel_job_id: job.id, parcel_job_ref: job.ref } }, metadata: { parcel_job_id: job.id }
+  }, `kc_${job.id}_${job.price_minor}`);
+  return { id: s.id, url: s.url };
+}
+
 /** Kinan Ship: read a Checkout Session (to confirm a payment when the customer comes back, before the webhook). */
 async function retrieveCheckout(id) {
   if (demoMode() || !/^cs_[\w]+$/.test(String(id))) return null;
   return stripe(`/checkout/sessions/${id}`, null, null, 'GET');
 }
 
-module.exports = { refused, shipCheckout, retrieveCheckout, keyMode, EVENTS, accountCurrency, stripeError, form, checkoutUrl, customerFor, deleteCustomer, cardSetup, listCards, removeCard, attachCustomer, chargeOf, isTestPayment, createPaymentIntent, retrieveIntent, retrieveBalanceTransaction, cancelIntent, refundIntent, refund, verifyWebhook, demoMode, toMinor, setup, status, webhookSecrets };
+module.exports = { refused, shipCheckout, careCheckout, retrieveCheckout, keyMode, EVENTS, accountCurrency, stripeError, form, checkoutUrl, customerFor, deleteCustomer, cardSetup, listCards, removeCard, attachCustomer, chargeOf, isTestPayment, createPaymentIntent, retrieveIntent, retrieveBalanceTransaction, cancelIntent, refundIntent, refund, verifyWebhook, demoMode, toMinor, setup, status, webhookSecrets };

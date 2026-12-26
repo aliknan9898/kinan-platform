@@ -13,7 +13,7 @@ window.KinanChinaDivision = (() => {
   function paint(view, api, esc, d) {
     const c = d.connection; const notes = [...c.missing, ...(c.writes ? [] : ['CHINADIVISION_WRITES'])];
     view.innerHTML = `<section class="card"><h2>ChinaDivision warehouse</h2>
-        <p><span class="pill ${c.ready ? 'ok' : 'warn'}">${c.ready ? 'Connected' : 'Not connected'}</span></p>
+        <p><span class="pill ${c.ready ? 'ok' : 'warn'}">${c.ready ? 'Connected' : c.missing.length ? 'Not connected' : 'Keys added, sending is off'}</span></p>
         ${c.ready ? '' : `<p>You can choose products and complete them now. Nothing is sent to ChinaDivision until these settings are complete in Render:</p><ul dir="ltr">${notes.map((k) => `<li><code>${esc(k)}</code></li>`).join('')}</ul>`}
         <p class="muted small">Their system gives no shipping price and no stock level before an order. Check both in their portal.</p>
         <div class="row"><button class="btn ghost sm" type="button" data-test ${c.missing.length ? 'disabled' : ''}>Test the connection</button><span data-tested role="status"></span></div>

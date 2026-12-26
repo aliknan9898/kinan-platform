@@ -100,8 +100,9 @@ function deletionCheck(user) {
   const u = buyerRecord(user);
   const open = db.orders.all((o) => o.buyer_id === u.id && OPEN.includes(o.status)).map((o) => o.id);
   const returns = db.returns.all((r) => r.buyer_id === u.id && ['requested', 'approved'].includes(r.status)).length;
+  const services = db.parcel_jobs.all((j) => j.user_id === u.id && ['paid', 'review', 'problem', 'attention', 'refunding'].includes(j.status)).length; // paid work on stored parcels
   const balance = require('./shop').walletOf(u.id).balance;
-  return { open_orders: open, open_returns: returns, wallet_balance: balance, currency: require('../config').config.currency.toUpperCase(), needs_password: Boolean(u.pass), can_delete: !open.length && !returns };
+  return { open_orders: open, open_returns: returns, wallet_balance: balance, currency: require('../config').config.currency.toUpperCase(), needs_password: Boolean(u.pass), open_services: services, can_delete: !open.length && !returns && !services };
 }
 
 /**
@@ -122,6 +123,7 @@ async function deleteAccount(user, b = {}, currentToken) {
   const chk = deletionCheck(u);
   if (chk.open_orders.length) throw Object.assign(httpError(409, `You have ${chk.open_orders.length} order(s) on the way. You can delete the account once they are delivered or cancelled.`), { code: 'open_orders' });
   if (chk.open_returns) throw Object.assign(httpError(409, 'You have an open return. You can delete the account once it is finished.'), { code: 'open_returns' });
+  if (chk.open_services) throw Object.assign(httpError(409, 'You have a service in progress on a stored parcel. You can delete the account once it is finished.'), { code: 'open_services' });
   if (chk.wallet_balance > 0 && b.forfeit_wallet !== true) throw Object.assign(httpError(409, `Your wallet still has ${chk.wallet_balance} ${require('../config').config.currency.toUpperCase()}. Use it first, or confirm that you give it up.`), { code: 'wallet_balance' });
 
   // Unpaid orders are cancelled (their PaymentIntents too)

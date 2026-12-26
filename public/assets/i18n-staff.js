@@ -6,6 +6,28 @@
 (function () {
   if (!window.KinanLang) return;
   KinanLang.add({
+    // Services on stored parcels and KINAN packaging
+    "Customer services": "خدمات العملاء",
+    "Waiting for the customer": "بانتظار العميل",
+    "Customer reported a problem": "أبلغ العميل عن مشكلة",
+    "No services to do": "لا توجد خدمات للتنفيذ",
+    "Photo inspection": "فحص بالصور",
+    "Customer note": "ملاحظة العميل",
+    "The customer asked to cancel. Wait for the office": "طلب العميل الإلغاء. انتظر المكتب",
+    "Are all these parcels in one box now? This cannot be undone here.": "هل أصبحت كل هذه الطرود في صندوق واحد؟ لا يمكن التراجع عن ذلك هنا.",
+    "Up to 6 photos": "6 صور كحد أقصى",
+    "KINAN packaging": "تغليف KINAN",
+    "KINAN packaging (optional)": "تغليف KINAN (اختياري)",
+    "Bag 25 × 35 cm": "كيس 25 × 35 سم",
+    "Box 30 × 20 × 10 cm": "صندوق 30 × 20 × 10 سم",
+    "Box 40 × 30 × 20 cm": "صندوق 40 × 30 × 20 سم",
+    "Box 60 × 40 × 30 cm": "صندوق 60 × 40 × 30 سم",
+    "Other size": "مقاس آخر",
+    "Repack this parcel in Kinan packaging, then choose its size": "أعد تغليف هذا الطرد بتغليف Kinan ثم اختر المقاس",
+    "Repack this parcel in Kinan packaging first": "أعد تغليف هذا الطرد بتغليف Kinan أولًا",
+    "Choose the packaging from the list": "اختر التغليف من القائمة",
+    "This request changed. Refresh the page": "تغيّر هذا الطلب. حدّث الصفحة",
+    "Keys added, sending is off": "المفاتيح مضافة، والإرسال متوقف",
     // Admin → ChinaDivision warehouse
     "Save": "حفظ",
     "ChinaDivision warehouse": "مستودع ChinaDivision",

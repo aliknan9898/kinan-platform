@@ -123,7 +123,7 @@
   // ---------- a parcel in our storage ----------
   /** The signed-in customer's parcels at our warehouses. The server takes origin, weight and size from the warehouse's record. */
   let kept = []; let stored = null;
-  const WAITING = { booked: 'already booked', measure: 'the warehouse has to measure it first', warehouse: 'write to support' };
+  const WAITING = { booked: 'already booked', measure: 'the warehouse has to measure it first', warehouse: 'write to support', service: 'a service is in progress', repack: 'the warehouse is repacking it' };
   function drawStored(want) {
     const s = $('#stored'); $('#storedField').hidden = !kept.length; if (!kept.length) return;
     s.innerHTML = `<option value="">No, a parcel I have</option>${kept.map((p) => `<option value="${esc(p.id)}" data-no-tr${p.can_ship ? '' : ' disabled'}>${esc([p.tracking, p.warehouse, p.weight_g && `${p.weight_g / 1000} kg`].filter(Boolean).join(' · '))}${p.can_ship ? '' : ` — ${esc(KinanLang.t(WAITING[p.waiting] || ''))}`}</option>`).join('')}`;
@@ -257,7 +257,7 @@
     if (dp) dp.onclick = async () => { dp.disabled = true; try { drawStatus(await api(`/api/ship/bookings/${encodeURIComponent(ref)}/demo-pay`, { t: token }), ref, token); } catch (err) { dp.disabled = false; dp.closest('.panel').querySelector('.error')?.remove(); dp.closest('p').insertAdjacentHTML('afterend', `<p class="error" role="alert">${esc(err.message)}</p>`); } };
   }
   async function openStatus(ref, token, first) {
-    form.hidden = true; $('#results').hidden = true; $('#bookingView').hidden = false; $('.shiphead').hidden = true; $('#mine').hidden = true; $('#layout').classList.add('viewing');
+    form.hidden = true; $('#results').hidden = true; $('#bookingView').hidden = false; $('.shiphead').hidden = true; $('#mine').hidden = true; $('#storage').hidden = true; $('#layout').classList.add('viewing');
     if (first) drawStatus(first, ref, token);
     try { drawStatus(await api(`/api/ship/bookings/${encodeURIComponent(ref)}?t=${encodeURIComponent(token)}`), ref, token); }
     catch (err) {

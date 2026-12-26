@@ -18,13 +18,15 @@ const fail = (code, message, extra = {}) => Object.assign(new Error(`ChinaDivisi
 
 /** Names (never values) of the settings that are missing. */
 const missingSettings = (env = process.env) => REQUIRED.filter((k) => !String(env[k] || '').trim());
+/** A key pasted into Render with a space or line end around it still works. */
+const keyOf = (env, k) => String(env[k] || '').trim();
 const writesOn = (env = process.env) => env.CHINADIVISION_WRITES === 'true';
 
 // Refused before the request reached their order system, or refused for what it says: nothing was created
 const REFUSED = (n) => (n >= 10000 && n <= 10006) || n === 20001 || n === 20002 || (n >= 20033 && n < 30000);
 
 let token = null; // { key, value, until }
-const hide = (s, env) => { let out = String(s || ''); for (const v of [env.CHINADIVISION_APP_SECRET, token?.value]) if (v) out = out.split(v).join('[hidden]'); return out.slice(0, 200); };
+const hide = (s, env) => { let out = String(s || ''); for (const v of [keyOf(env, 'CHINADIVISION_APP_SECRET'), token?.value]) if (v) out = out.split(v).join('[hidden]'); return out.slice(0, 200); };
 
 async function http(method, path, { headers = {}, query, body, env, send, timeoutMs, write }) {
   // After a write was sent, any unclear answer may still have created something: look it up before trying again.
@@ -51,9 +53,9 @@ async function call(method, path, { query, body, write = false } = {}, io = {}) 
   const missing = missingSettings(env);
   if (missing.length) throw fail('CD_NOT_CONFIGURED', `set ${missing.join(', ')}`, { missing });
   if (write && !writesOn(env)) throw fail('CD_WRITES_OFF', 'sending is switched off (CHINADIVISION_WRITES)');
-  const key = crypto.createHash('sha256').update(`${env.CHINADIVISION_APP_ID}\n${env.CHINADIVISION_APP_SECRET}`).digest('hex');
+  const key = crypto.createHash('sha256').update(`${keyOf(env, 'CHINADIVISION_APP_ID')}\n${keyOf(env, 'CHINADIVISION_APP_SECRET')}`).digest('hex');
   const signIn = async () => {
-    const d = await http('POST', '/api/oauth/token', { body: { app_id: env.CHINADIVISION_APP_ID, app_secret: env.CHINADIVISION_APP_SECRET }, env, send, timeoutMs });
+    const d = await http('POST', '/api/oauth/token', { body: { app_id: keyOf(env, 'CHINADIVISION_APP_ID'), app_secret: keyOf(env, 'CHINADIVISION_APP_SECRET') }, env, send, timeoutMs });
     if (typeof d?.accessToken !== 'string' || !d.accessToken) throw fail('CD_BAD_RESPONSE', 'sign-in gave no token');
     token = { key, value: d.accessToken, until: Date.now() + Math.max(60, (Number(d.expiresIn) || 7200) - 300) * 1000 };
   };
