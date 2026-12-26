@@ -132,7 +132,7 @@ test('an EU order needs the three identifiers; they can be added after registrat
 
 test('names their system refuses are stopped here', async () => {
   const l = await live();
-  for (const name of ['علي كنان', 'Single', 'Test 123']) { const o = await paid([line(l)], { shipping_address: { ...UK, name } }); await assert.rejects(F.send(o.id), /Latin letters/); }
+  for (const name of ['سارة أحمد', 'Single', 'Test 123']) { const o = await paid([line(l)], { shipping_address: { ...UK, name } }); await assert.rejects(F.send(o.id), /Latin letters/); }
   assert.equal(ops().length, 0);
 });
 
