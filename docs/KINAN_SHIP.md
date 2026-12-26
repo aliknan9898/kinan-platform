@@ -49,7 +49,32 @@ Owner clarification (26 December 2026): the shipping type is a property of the *
 - For any other term, generate the explanation from the actual service scope and named payer; if that cannot be established, block checkout until clarified.
 - Keep the offer's term, payer, included/excluded charge components, evidence/source and route together in the stored quote so the checkout page, booking, email, invoice and admin view all use the same immutable snapshot.
 
-The current blanket assumption that every KINAN Ship offer is DDP is superseded by this owner clarification. Keep the existing provider-specific facts and safeguards below, but expose DDP only on an offer whose exact service and route qualify. Preserve MaltaPost's documented drop-off and DAP behavior. This is a requirements clarification; it does not itself change running code or production behavior.
+The current blanket assumption that every KINAN Ship offer is DDP is superseded by this owner clarification. Keep the existing provider-specific facts and safeguards below, but expose DDP only on an offer whose exact service and route qualify. Preserve MaltaPost's documented drop-off and DAP behavior.
+### Implementation (`src/ship/terms.js`)
+
+- A provider states the terms of one row as `terms: { incoterm, evidence: { source, field, value } }`. Without both, the offer is
+  `unconfirmed`: it is shown with "Shipping terms unconfirmed" and `POST /api/ship/bookings` refuses it (409). Old flags (`ddp`, `dap`) prove nothing.
+- The snapshot (`option.terms`: status, Incoterm, basis, payer, included, excluded, evidence, route, service, time) is stored with the
+  quote and copied into the booking. Payment page, emails, push, invoice, Admin and warehouse read that copy. Customers do not get the evidence.
+- The page sends back the Incoterm the customer read; a different one is refused. DAP needs `accept_duties`, EXW needs `accept_exw`.
+- DHL and EasyPost bookings ask the carrier again first. When the carrier no longer confirms the same terms, nothing is bought and the booking goes to `attention`.
+- Without a customs border nothing is due on import (`basis: no_customs`). The API keeps `incoterm: DDP` there; the customer reads "No customs charges on this route".
+- A prepaid-tax number (EU IOSS, UK VAT) alone does not make an offer DDP: it is not the carrier's confirmation, and it does not turn a DAP offer into DDP.
+- `door_to_door` is true only when the provider confirms the collection. EasyPost and Aramex rates do not.
+- Bookings made before this change have no snapshot and keep showing what they were sold as.
+
+| Provider | What counts as proof across a customs border |
+|---|---|
+| DHL Express | `DD` in `products[].detailedPriceBreakdown[].breakdown[].serviceCode` (VERIFY with the first real answer) |
+| Aramex | `ARAMEX_DDP=1` and the route in `ARAMEX_DDP_ROUTES` (for example `AE-SA,AE-KW`), set only after Aramex confirms it |
+| EasyPost | `incoterm` on the individual rate. Its documented Rate object has none, so these offers are unconfirmed today |
+| Easyship | `incoterms` on the individual rate (`DDU` is shown as DAP) |
+| Eurosender | none: unconfirmed |
+| MaltaPost | drop-off; DAP outside the EU by the carrier's own rule |
+| NextSmartShip | none: reference prices read by hand, price check only |
+
+Not changed here: the shop's own warehouse labels (`services/couriers.js`) and the partner API (`publicApi/services/shipping.js`)
+still use the older rules.
 
 ## Door to door and customs responsibility
 
@@ -68,7 +93,7 @@ A live provider is used as soon as its settings are present; the demo carriers a
 |---|---|---|---|
 | `easypostProvider.js` | Every carrier enabled in the EasyPost account: USPS, UPS, FedEx, DHL Express, DHL eCommerce, DPD, Canada Post, Purolator, Australia Post, Parcelforce … (100+) | `EASYPOST_API_KEY` | Per returned rate/service and route; DDP only when the exact offer qualifies |
 | `dhlProvider.js` | DHL Express, any country to any country | `DHL_API_KEY`, `DHL_API_SECRET`, `DHL_ACCOUNT` (`DHL_TEST=1`) | DDP only for the verified Duties & Taxes Paid service (`DD`) |
-| `aramexProvider.js` | Aramex (Gulf, Middle East, North Africa…) | `ARAMEX_USERNAME`, `ARAMEX_PASSWORD`, `ARAMEX_ACCOUNT`, `ARAMEX_PIN`; `ARAMEX_TRANSIT_DAYS` (default 2-5) | DDP only with verified account/service configuration (`ARAMEX_DDP=1`) |
+| `aramexProvider.js` | Aramex (Gulf, Middle East, North Africa…) | `ARAMEX_USERNAME`, `ARAMEX_PASSWORD`, `ARAMEX_ACCOUNT`, `ARAMEX_PIN`; `ARAMEX_TRANSIT_DAYS` (default 2-5) | DDP only with verified account and route configuration (`ARAMEX_DDP=1` + `ARAMEX_DDP_ROUTES`) |
 | `eurosenderProvider.js` | Eurosender couriers (shown as "Eurosender": the API gives no courier name) | `EUROSENDER_API_KEY` (`EUROSENDER_TEST=1` sandbox, `EUROSENDER_PAYMENT`) | Use only the term actually supported by the returned offer; never infer DDP |
 | `easyshipProvider.js` | Couriers enabled in the Easyship account | `EASYSHIP_API_TOKEN` (scope `public.rate:read`), `EASYSHIP_CATEGORY` | Use DDP only when Easyship's exact rate says DDP |
 | `maltapostProvider.js` | MaltaPost, from Malta to every country it has a price for, except the USA | `MALTAPOST_API_KEY`; `MALTAPOST_TRANSIT_LOCAL` (1-3), `_EU` (3-10), `_WORLD` (7-20): Kinan's estimates | EU routes may qualify as no-import-customs routes; outside the EU DAP, receiver may pay duties/taxes |
@@ -100,7 +125,7 @@ Create `src/ship/<name>Provider.js` exporting `{ id, services(), quote(shipment,
 `src/ship/easypostCheck.js` runs once 20 s after start-up when `EASYPOST_API_KEY` is set (`EASYPOST_SELFCHECK=0` turns it off)
 and on demand at `GET /api/admin/ship/easypost-check` (admin). It lists the carrier accounts and asks for DDP rates
 London → Riyadh / Berlin / New York (2 kg, €60 books; nothing is bought) and logs lines starting `[easypost-check]`:
-key mode (test/production, from the prefix only), carriers, offers Kinan would show, offers left out (not DDP door to door)
+key mode (test/production, from the prefix only), carriers, offers that could be booked, offers that could not (terms unconfirmed or no collection)
 and EasyPost's own notes on carriers that gave no rate. When EasyPost gives no delivery time for a DDP carrier's rate, the
 carrier's typical range is shown (DHL Express 2–5, FedEx/UPS 2–6 working days) instead of dropping the offer.
 
