@@ -163,6 +163,10 @@ void main() {
     );
     addTearDown(app.dispose);
     await app.pump(tester);
+    // Tall enough for every offer: the list builds only what is on screen
+    await tester.binding.setSurfaceSize(const Size(400, 4000));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+    await tester.pumpAndSettle();
     await _fillShipment(tester);
     await _tap(tester, const Key('ship.compare'));
     expect((app.adapter.to('/api/ship/quotes').single.data as Map)['shows_terms'], isTrue);
