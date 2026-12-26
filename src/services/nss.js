@@ -144,11 +144,21 @@ function closeAlert(o, kind) { try { require('./adminNotifications').resolve(`ns
 const save = (orderId, patch) => db.orders.update(orderId, (x) => ({ ...x, nss: { ...(x.nss || {}), ...patch, updated_at: now() } }));
 const log = (orderId, event, extra = {}) => db.orders.update(orderId, (x) => ({ ...x, timeline: [...(x.timeline || []), { at: now(), event, ...extra }] }));
 
-/** Create the NSS order for the warehouse items of a paid Kinan order (once). */
-async function createOrder(orderId, { force = false } = {}) {
+/** Nothing may be sent for an order in one of these states: not paid, given back, or already on its way. */
+const NOT_SENDABLE = ['pending_payment', 'cancelled', 'refunded', 'shipped', 'delivered'];
+const assertSendable = (o) => { if (NOT_SENDABLE.includes(o.status) || o.shipment_id) throw httpError(409, 'This order is not paid, was cancelled or has already shipped'); };
+
+/** Create the NSS order for the warehouse items of a paid Kinan order (once): a second call meanwhile gets the same answer. */
+const creating = new Map();
+function createOrder(orderId, opts) {
+  if (!creating.has(orderId)) creating.set(orderId, createOnce(orderId, opts).finally(() => creating.delete(orderId)));
+  return creating.get(orderId);
+}
+async function createOnce(orderId, { force = false } = {}) {
   const o = db.orders.get(orderId);
   if (!o) throw httpError(404, 'Order not found');
   if (o.nss?.order_number) return o;
+  assertSendable(o);
   if (o.sfc) throw httpError(409, 'This order is reserved for the SFC warehouse. Release it on the SFC page first');
   if (!enabled()) throw httpError(503, 'NextSmartShip is not connected');
   if (!force && isTest(o)) throw httpError(409, 'This order was paid with a test payment — create it at NextSmartShip by hand if you really want to ship it');
@@ -185,15 +195,23 @@ async function options(orderId) {
 }
 
 /** Send the order for fulfilment with the chosen (or best) shipping option. */
-async function ship(orderId, { route_id, channel_id } = {}, by = 'auto') {
+const shipping = new Set();
+async function ship(orderId, choice, by) {
+  if (shipping.has(orderId)) throw httpError(409, 'This order is already being sent. Wait a moment and refresh.');
+  shipping.add(orderId);
+  try { return await shipOnce(orderId, choice, by); } finally { shipping.delete(orderId); }
+}
+async function shipOnce(orderId, { route_id, channel_id } = {}, by = 'auto') {
   const o = db.orders.get(orderId);
   if (!o?.nss?.order_number) throw httpError(409, 'Create the order at NextSmartShip first');
   if (!['open', 'on_hold'].includes(o.nss.status)) throw httpError(409, 'Already sent to NextSmartShip');
+  assertSendable(o);
   if (o.nss.cancel_requested_at) throw httpError(409, 'A cancellation was already requested at NextSmartShip');
   if (needsShortAddress(o)) throw httpError(409, 'Enter the customer’s Saudi short address first (4 letters and 4 digits, for example RRRD2929)');
   if (o.hold) throw httpError(409, 'The customer asked us to store this order until they tap “Ship now”');
   let pick = route_id && channel_id ? { route_id: Number(route_id), channel_id: Number(channel_id) } : (await options(orderId))[0];
   if (!pick) throw httpError(422, 'NextSmartShip has no shipping option for this address and parcel');
+  assertSendable(db.orders.get(o.id)); // it may have been cancelled or shipped while NSS answered
   await nss.call('POST', `/orders/${encodeURIComponent(o.nss.order_number)}/fulfillments`, { body: { route_id: pick.route_id, channel_id: pick.channel_id } });
   save(o.id, { status: 'requested', route: pick.name || null, est_fee: pick.fee ?? null, requested_at: now(), error: null });
   log(o.id, 'nss_ship_requested', { by, route: pick.name || null });
@@ -202,9 +220,10 @@ async function ship(orderId, { route_id, channel_id } = {}, by = 'auto') {
 
 /** Read the NSS order: status, tracking; marks the Kinan order shipped when NSS shipped it. */
 async function sync(orderId) {
-  const o = db.orders.get(orderId);
+  let o = db.orders.get(orderId);
   if (!o?.nss?.order_number) return o;
   const d = (await nss.call('GET', `/orders/${encodeURIComponent(o.nss.order_number)}`)).data || {};
+  o = db.orders.get(orderId); // the webhook and the schedule can ask at the same time: decide on what is true now
   const pk = (d.packages || []).filter((p) => p.nss_tracking_number || p.tracking_number || p.last_mile_tracking_number);
   save(o.id, { status: d.status || o.nss.status, hold_reason: d.hold_reason || '', packages: pk.map((p) => ({ tracking: p.nss_tracking_number || p.tracking_number, url: p.nss_tracking_url || p.last_mile_tracking_url || null, last_mile: p.last_mile_tracking_number || null, courier: p.last_mile_courier || null, status: p.delivery_status || '', ship_date: p.ship_date || null })) });
   if (o.nss.cancel_requested_at && ['cancelled', 'fulfilled', 'partially_fulfilled'].includes(d.status)) {
@@ -215,9 +234,8 @@ async function sync(orderId) {
   if (d.status === 'on_hold' && o.nss.status !== 'on_hold') { try { require('../push').telegram(`⚠️ NextSmartShip order ${o.nss.order_number} (Kinan ${o.id.slice(-8)}) is on hold: ${d.hold_reason || 'shipping problem'}`); } catch { /* optional */ } }
   if (['fulfilled', 'partially_fulfilled'].includes(d.status) && pk.length && !o.shipment_id && !['cancelled', 'refunded', 'delivered'].includes(o.status)) markShipped(o.id);
   if (pk.length && pk.every((p) => p.delivery_status === 'delivered') && o.status === 'shipped') {
-    db.orders.update(o.id, (x) => ({ ...x, status: 'delivered', delivered_at: now(), timeline: [...x.timeline, { at: now(), event: 'delivered', by: 'nss' }] }));
-    for (const led of db.ledger.all((l) => l.order_id === o.id && l.status === 'pending_payout')) db.ledger.update(led.id, { status: 'payable' });
-    require('../notify').orderDelivered(db.orders.get(o.id));
+    // Closes the shipment too, and waits for the parts a supplier ships directly before sellers are paid
+    require('./warehouse').markDelivered(o.id);
   }
   return db.orders.get(o.id);
 }
@@ -302,7 +320,11 @@ async function tick() {
   const p = prefs();
   for (const o of db.orders.all((x) => x.nss?.order_number && !['cancelled', 'refunded', 'delivered'].includes(x.status) && !['cancelled'].includes(x.nss.status))) {
     try {
-      if (o.nss.status === 'open' && p.auto_ship && !o.hold && o.qc_review !== 'problem' && !isTest(o) && await stockReady(o)) await ship(o.id);
+      if (o.nss.status === 'open') {
+        if (!p.auto_ship || o.hold || o.qc_review === 'problem' || isTest(o) || NOT_SENDABLE.includes(o.status) || o.shipment_id || !await stockReady(o)) continue;
+        if (o.qc_requested === true && o.qc_review !== 'approved') alertStaff(o, 'qc', `Order ${ref(o)} waits for inspection photos`, 'The goods are at NextSmartShip, but the customer paid for an order they want to see first. Add the photos in the Warehouse app; it ships after the customer approves them.');
+        else { closeAlert(o, 'qc'); await ship(o.id); }
+      }
       else if (['requested', 'scheduled', 'fulfilling', 'partially_fulfilled', 'on_hold'].includes(o.nss.status) || (o.nss.status === 'fulfilled' && o.status === 'shipped')) await sync(o.id);
     } catch (e) { save(o.id, { error: e.message }); }
   }

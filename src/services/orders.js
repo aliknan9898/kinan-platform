@@ -255,7 +255,7 @@ async function checkout(buyer, { items, shipping_address, packaging = 'standard'
     ...(imp.fee ? { import_fee: imp.fee, import_detail: imp } : {}),
     ...(cons.parcels.length ? { consolidation: { saving: consSaving, extra: money(Math.max(0, cons.adjustment)), parcels: cons.parcels, tax_status: cons.tax_status } } : {}),
     packaging: warehouseItems ? packaging : 'standard', packaging_fee: packagingFee, hold: Boolean(hold) && warehouseItems,
-    total: money(Math.max(0, subtotal + shipping + packagingFee - discount)), ...chargeFor(money(Math.max(0, subtotal + shipping + packagingFee - discount)), address.country_code, payCur, lines, shipping + packagingFee - discount), ...(payCur ? { pay_currency: payCur } : {}), shipping_address: address, shipping_quote: { weight_kg: ship.weight_kg, chargeable_kg: ship.chargeable_kg ?? null, zone: ship.zone, days: ship.days },
+    total: money(Math.max(0, subtotal + shipping + packagingFee - discount)), ...chargeFor(money(Math.max(0, subtotal + shipping + packagingFee - discount)), address.country_code, payCur, lines, shipping + packagingFee - discount), ...(payCur ? { pay_currency: payCur } : {}), shipping_address: address, shipping_quote: { ...(warehouseItems ? { warehouse_fee: ship.fee, tariff: require('./shipping').tariffFor(address.country_code) } : {}), weight_kg: ship.weight_kg, chargeable_kg: ship.chargeable_kg ?? null, zone: ship.zone, days: ship.days },
     ...(cjShip ? { cj_shipping: { method: cjShip.method, methods: cjShip.methods || {}, origins: cjShip.origins || {}, fee: cjShip.fee, days: cjShip.days, estimated: Boolean(cjShip.estimated) } } : {}),
     ...(bgShip ? { bg_shipping: { fee: bgShip.fee, days: bgShip.days, methods: bgShip.methods || [], estimated: Boolean(bgShip.estimated) } } : {}),
     qc_requested: photo_inspection, status: 'pending_payment', sub_orders: [], timeline: [{ at: now(), event: 'created' }],
@@ -596,8 +596,7 @@ async function syncSub(orderId, outer) {
 
   // Every tracking number becomes an expected inbound parcel in the warehouse
   for (const lg of sub.logistics) {
-    if (!db.parcels.find((p) => p.tracking === lg.tracking)) {
-      db.parcels.insert({ order_id: o.id, seller_id: sub.seller_id, outer_purchase_id: outer, tracking: lg.tracking, carrier: lg.carrier, mp_sku_id: lg.mp_sku_id, status: 'expected' });
+    if (require('./warehouse').expect({ order_id: o.id, seller_id: sub.seller_id, outer_purchase_id: outer, tracking: lg.tracking, carrier: lg.carrier, mp_sku_id: lg.mp_sku_id })) {
       try { require('../push').telegram(`📦 Supplier parcel on its way to the NSS China warehouse: ${lg.carrier || ''} ${lg.tracking} (order ${o.id.slice(-8).toUpperCase()}). Create the receiving order at NSS — Admin → NextSmartShip lists the SKU and quantity.`); } catch { /* optional */ }
     }
   }
@@ -649,7 +648,7 @@ function markManualBought(orderId, { outer_purchase_id, taobao_order_no, trackin
   if (taobao_order_no !== undefined) sub.purchase_ids = ids(String(taobao_order_no).slice(0, 200));
   if (tr) {
     sub.logistics = [...(sub.logistics || []).filter((x) => x.tracking !== tr), { carrier: String(carrier || '').slice(0, 40), tracking: tr }];
-    if (!db.parcels.find((p) => p.tracking === tr)) db.parcels.insert({ order_id: o.id, seller_id: sub.seller_id, outer_purchase_id: sub.outer_purchase_id, tracking: tr, carrier: String(carrier || '').slice(0, 40), status: 'expected' });
+    require('./warehouse').expect({ order_id: o.id, seller_id: sub.seller_id, outer_purchase_id: sub.outer_purchase_id, tracking: tr, carrier: String(carrier || '').slice(0, 40) });
   }
   sub.status = (sub.logistics || []).length ? 'WAIT_BUYER_CONFIRM_GOODS' : 'MANUAL_BOUGHT';
   sub.bought_at = sub.bought_at || now();

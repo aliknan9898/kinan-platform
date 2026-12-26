@@ -46,6 +46,8 @@ test('a country price replaces its zone for that country only, with its own days
   assert.equal((await quote('SA', 'lst_mug', 2)).body.fee, 24.87, '1 kg = first + one extra step');
   assert.equal((await quote('AE')).body.fee, 8);
   const o = await order('SA'); assert.equal(o.status, 201, JSON.stringify(o.body)); assert.equal(o.body.shipping_fee, 18.8);
+  const { warehouse_fee, tariff } = db.orders.get(o.body.id).shipping_quote;
+  assert.deepEqual([warehouse_fee, tariff], [18.8, { mode: 'weight', first: 18.8, extra: 6.07 }], 'kept for the settlement after weighing');
 });
 
 test('saving other settings keeps the country prices; removing a country returns it to its zone', async () => {
@@ -82,4 +84,15 @@ test('wrong values are refused and nothing is saved', async () => {
   for (const bad of [{ SA: { first: 0, extra: 6 } }, { SA: { first: '', extra: 6 } }, { SA: { first: 5 } }, { SA: null }, { SA: { first: 1e6, extra: 1 } }, { LY: { blocked: true } }, { IR: { first: 5, extra: 5 } }, { XX: { blocked: true } }, [], 'x']) assert.equal((await save(bad)).status, 400, JSON.stringify(bad));
   assert.deepEqual(S.settings().countries, { SA: { first: 18.8, extra: 6, days: '' } });
   assert.equal((await api('PUT', '/api/admin/settings/shipping', { countries: {} }, buyer)).status, 403);
+});
+
+test('two clicks on “Buy label” buy one label', async (t) => {
+  let bought = 0;
+  t.mock.method(require('../src/services/couriers'), 'label', async () => { bought += 1; await new Promise((r) => setTimeout(r, 40)); return { carrier: 'DHL', tracking: 'L1', cost: 9, label: null }; });
+  const id = (await order('AE')).body.id;
+  db.orders.update(id, { status: 'ready_to_ship' });
+  const buy = (weight_g = 500) => api('POST', `/api/warehouse/orders/${id}/label`, { carrier: 'dhl', weight_g }, admin);
+  assert.equal((await buy(-1)).status, 400); assert.equal(bought, 0, 'a wrong weight is refused before paying');
+  assert.deepEqual((await Promise.all([buy(), buy()])).map((r) => r.status).sort(), [200, 409]);
+  assert.equal(bought, 1);
 });

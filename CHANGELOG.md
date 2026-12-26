@@ -25,6 +25,11 @@
 - Simultaneous requests can no longer spend the same wallet balance twice, or run two supplier actions on one order at once.
 - A personal points code cannot be put on two unpaid orders; a failed PayPal batch is not reused as the reference of a later payout.
 - A damaged local data file is reported instead of being replaced by an empty one.
+- Settlement after weighing compares only the China warehouse part of the shipping price, on the price list of the order day. Supplier shipping, import duty, eBay orders and free replacements are left out, and nothing is settled when a parcel was not weighed.
+- An order goes out from one warehouse only (own dock, NextSmartShip or SFC); double clicks and simultaneous updates no longer create a second order, label or shipment.
+- NextSmartShip waits for the customer's approval when photo inspection was requested.
+- A parcel scanned before its supplier number was known joins its order; a parcel cannot be linked to another customer's or a closed order.
+- Shipping settings refuse an empty price instead of saving free delivery.
 - See also `docs/apps/BUG_FIXES.md`.
 
 ### Merged

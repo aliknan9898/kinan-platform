@@ -15,7 +15,19 @@ const { httpError } = require('../auth');
 
 const PARCEL_LABEL = { expected: 'Expected', received: 'Received', qc_failed: 'QC failed', packed: 'Packed' };
 
+const CLOSED = ['cancelled', 'refunded'];
 function normTracking(t) { return String(t || '').trim().toUpperCase().replace(/\s+/g, ''); }
+
+/**
+ * A supplier parcel on its way to an order. One that reached the dock before its number was known is waiting unmatched:
+ * it joins the order. Returns true only when a new expected parcel was added.
+ */
+function expect(link) {
+  const known = db.parcels.find((x) => normTracking(x.tracking) === normTracking(link.tracking));
+  if (!known) { db.parcels.insert({ ...link, status: 'expected' }); return true; }
+  if (!known.order_id && !known.customer_id && known.status !== 'packed') db.parcels.update(known.id, { ...link, tracking: known.tracking, unmatched: false });
+  return false;
+}
 
 /** Scan a tracking number at the dock. Unknown parcels are recorded for manual matching. */
 function receive({ tracking, location, weight_g, qc = 'pass', notes, update = false, kinan_id }, staff, warehouse = null) {
@@ -64,11 +76,13 @@ function readback(p) {
   const got = ps.filter((x) => ['received', 'qc_failed', 'packed'].includes(x.status)).length;
   const c = !o && p.customer_id ? db.users.get(p.customer_id) : null;
   const next = c ? 'Store it under this customer’s Kinan ID' : !o ? 'Put it on the unmatched shelf and link it to an order'
+    : CLOSED.includes(o.status) ? 'Keep it apart: this order was cancelled or refunded. Do not ship it'
     : p.status === 'qc_failed' ? 'Keep it apart: quality check failed'
       : got < ps.length ? `Store it: ${ps.length - got} more parcel(s) for this order to come`
         : o.qc_requested && o.qc_review !== 'approved'
           ? (o.qc_review === 'pending' ? 'Wait for the buyer to approve inspection photos' : 'Take inspection photos for the requested items')
-          : 'All parcels are here: pack and ship the order';
+          : o.hold ? 'All parcels are here: store it until the customer asks to ship'
+            : 'All parcels are here: pack and ship the order';
   return { customer: c ? { kinan_id: p.kinan_id, name: c.name || '' } : null, inspection_order_id: o?.qc_requested && o.status === 'ready_to_ship' ? o.id : null, order_ref: o ? o.id.slice(-8).toUpperCase() : null, item: line ? `${line.title}${line.props ? ` — ${line.props}` : ''} × ${line.qty}` : null, shop: db.sellers.get(p.seller_id)?.shop_name || null,
     parcels_received: got, parcels_total: ps.length, location: p.location || null, warehouse: p.warehouse_name || null, weight_g: p.weight_g || null, received_at: p.received_at || null, next };
 }
@@ -121,7 +135,12 @@ function assign(parcelId, orderId) {
   const o = db.orders.get(orderId);
   if (!p || !o) throw httpError(404, 'Not found');
   storedShip.assertFree(p);
+  if (p.status === 'packed') throw httpError(409, 'This parcel has already left or was packed in a box');
+  if ([...CLOSED, 'pending_payment', 'shipped', 'delivered'].includes(o.status)) throw httpError(409, 'This order is closed, already shipped or not paid yet');
+  if (p.customer_id && p.customer_id !== o.buyer_id) throw httpError(409, 'This parcel belongs to another customer — check the Kinan ID');
+  const from = p.order_id;
   const r = db.parcels.update(p.id, { order_id: o.id, unmatched: false });
+  if (from && from !== o.id) orders.recompute(from);
   orders.recompute(o.id);
   return r;
 }
@@ -134,8 +153,14 @@ function inspectionBlocksShipping(order) {
   return order.qc_review === 'problem';
 }
 
+/** The outside warehouse that is already sending this order: it must not leave from our dock as well. */
+function sentElsewhere(order) {
+  if (order.sfc && order.sfc.status !== 'cancelled') return 'SFC';
+  return order.nss?.order_number && !['open', 'cancelled'].includes(order.nss.status) ? 'NextSmartShip' : null;
+}
+
 function canShip(order) {
-  return order.status === 'ready_to_ship' && !order.hold && !inspectionBlocksShipping(order);
+  return order.status === 'ready_to_ship' && !order.hold && !inspectionBlocksShipping(order) && !sentElsewhere(order);
 }
 
 /**
@@ -152,15 +177,24 @@ function shippingGroup(orderId, withIds = []) {
     if (x.status !== 'ready_to_ship') throw httpError(409, `Order ${x.id.slice(-8)} is not ready to ship (all parcels must be received and pass QC)`);
     if (x.hold) throw httpError(409, `Order ${x.id.slice(-8)}: the customer asked us to store it until they tap “Ship now”`);
     if (inspectionBlocksShipping(x)) throw httpError(409, 'Wait for the buyer to approve inspection photos');
+    if (sentElsewhere(x)) throw httpError(409, `Order ${x.id.slice(-8)} is being shipped by ${sentElsewhere(x)}. Cancel it there first, or the customer gets it twice`);
     if (x !== o && (x.buyer_id !== o.buyer_id || !sameAddress(x.shipping_address, o.shipping_address))) throw httpError(400, 'Only orders of the same customer going to the same address can share a box');
   }
   return group;
+}
+
+const blank = (v) => v === undefined || v === null || v === '';
+/** Weight and cost as typed for a box. Checked before a label is bought too: money is settled on them. */
+function checkBox({ weight_g, cost }) {
+  if (!blank(weight_g) && !(Number(weight_g) > 0 && Number(weight_g) <= 70000)) throw httpError(400, 'Weight must be in grams, between 1 and 70000 g');
+  if (!blank(cost) && !(Number(cost) >= 0 && Number(cost) < 1e6)) throw httpError(400, 'Invalid shipping cost');
 }
 
 function ship(orderId, { carrier, tracking, weight_g, cost, label, with: withIds = [] }, staff) {
   const group = shippingGroup(orderId, withIds);
   const [o] = group;
   if (!carrier || !tracking) throw httpError(400, 'Carrier and tracking number are required');
+  checkBox({ weight_g, cost });
   const parcels = db.parcels.all((p) => group.some((x) => x.id === p.order_id) && p.status === 'received');
   const s = db.shipments.insert({
     order_id: o.id, order_ids: group.map((x) => x.id), parcel_ids: parcels.map((p) => p.id), carrier: String(carrier).slice(0, 60),
@@ -173,7 +207,8 @@ function ship(orderId, { carrier, tracking, weight_g, cost, label, with: withIds
   for (const p of parcels) db.parcels.update(p.id, { status: 'packed', shipment_id: s.id });
   for (const x of group) db.orders.update(x.id, (y) => ({ ...y, status: 'shipped', shipment_id: s.id, timeline: [...y.timeline, { at: Date.now(), event: 'shipped', tracking: s.tracking, ...(group.length > 1 ? { combined: group.length } : {}) }] }));
   // Settle the shipping price with the real weight (overpaid → wallet credit, underpaid → amount due)
-  const grams = Number(weight_g) || parcels.reduce((a, p) => a + (Number(p.weight_g) || 0), 0);
+  // One parcel without a weight makes the sum too low, and the customer would be refunded for it: then nothing is settled
+  const grams = Number(weight_g) || (parcels.every((p) => p.weight_g > 0) ? parcels.reduce((a, p) => a + Number(p.weight_g), 0) : 0);
   try {
     if (group.length === 1) require('./shipping').settleAfterWeighing(db.orders.get(o.id), grams);
     else settleGroup(group.map((x) => db.orders.get(x.id)), grams);
@@ -186,18 +221,19 @@ function ship(orderId, { carrier, tracking, weight_g, cost, label, with: withIds
 function settleGroup(group, grams) {
   const shipping = require('./shipping'); const shop = require('./shop');
   const st = shipping.settings();
-  if (st.mode !== 'weight' || !grams) return null;
-  // SFC orders were charged a carrier price, not a zone price: comparing the box with the zone list would refund or bill
-  // a wrong amount (same rule as shipping.settleAfterWeighing). A mixed box needs a person to settle the other orders.
-  if (group.some((x) => x.shipping_carrier === 'SFC')) {
-    if (group.some((x) => x.shipping_carrier !== 'SFC')) {
+  if (!grams) return null;
+  // Some orders have no price by weight (SFC's carrier price, a flat price, eBay, a free replacement): comparing the box
+  // with the zone list would refund or bill a wrong amount. A mixed box needs a person to settle the other orders.
+  const fees = group.map(shipping.warehousePaid);
+  if (fees.includes(null)) {
+    if (fees.some((x) => x !== null)) {
       require('./adminNotifications').notify({ type: 'order', priority: 'warning', title: 'Combined box needs a manual shipping settlement',
-        message: `Orders ${group.map((x) => x.id.slice(-8).toUpperCase()).join(', ')} mix SFC and zone shipping prices; nothing was refunded or charged automatically.`, key: `settle:${group.map((x) => x.id).join(',')}` });
+        message: `Orders ${group.map((x) => x.id.slice(-8).toUpperCase()).join(', ')} mix weight prices with other shipping prices (SFC, flat, eBay or a replacement); nothing was refunded or charged automatically.`, key: `settle:${group.map((x) => x.id).join(',')}` });
     }
     return null;
   }
-  const paid = money(group.reduce((a, x) => a + (Number(x.shipping_fee) || 0), 0));
-  const actual = shipping.priceFor(grams / 1000, group[0].shipping_address?.country_code).fee;
+  const paid = money(fees.reduce((a, x) => a + x, 0));
+  const actual = Math.min(...group.map((x) => shipping.actualFee(x, grams))); // ordered under different price lists: the lower one
   const diff = money(actual - paid);
   const rec = { actual_weight_kg: Math.round(grams) / 1000, actual_fee: actual, diff, combined: group.map((x) => x.id), at: Date.now() };
   const ref = group.map((x) => x.id.slice(-8).toUpperCase()).join(', ');
@@ -333,4 +369,4 @@ function lists() {
   };
 }
 
-module.exports = { shippingGroup, receive, storage, combine, sendStored, assign, ship, settleGroup, markDelivered, inventory, lists, addQcPhotos, qcPhoto, qcDecision, releaseStored, releaseExpired, PARCEL_LABEL };
+module.exports = { shippingGroup, checkBox, expect, receive, storage, combine, sendStored, assign, ship, settleGroup, markDelivered, inventory, lists, addQcPhotos, qcPhoto, qcDecision, releaseStored, releaseExpired, PARCEL_LABEL };

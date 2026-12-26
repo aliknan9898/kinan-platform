@@ -25,12 +25,18 @@ r('POST', '/api/warehouse/orders/:id/rates', WH, async ({ req, params }) => {
   const o = db.orders.get(params.id); if (!o) throw httpError(404, 'Order not found');
   return couriers.rates(o, await readJson(req));
 });
+const labelling = new Set(); // orders whose label is being bought: a second click must not buy another one
 r('POST', '/api/warehouse/orders/:id/label', WH, async ({ req, params, user }) => {
   const b = await readJson(req);
-  const [o] = warehouse.shippingGroup(params.id, b.with);
-  const out = await couriers.label(o, b, b);
-  const s = warehouse.ship(o.id, { carrier: out.carrier, tracking: out.tracking, weight_g: b.weight_g, cost: out.cost, label: out.label, with: b.with }, user);
-  return { ...s, label: s.label ? { type: s.label.type } : null };
+  const group = warehouse.shippingGroup(params.id, b.with); const [o] = group;
+  warehouse.checkBox({ weight_g: b.weight_g });
+  if (group.some((x) => labelling.has(x.id))) throw httpError(409, 'A label for this order is already being made. Wait a moment and refresh.');
+  for (const x of group) labelling.add(x.id);
+  try {
+    const out = await couriers.label(o, b, b);
+    const s = warehouse.ship(o.id, { carrier: out.carrier, tracking: out.tracking, weight_g: b.weight_g, cost: out.cost, label: out.label, with: b.with }, user);
+    return { ...s, label: s.label ? { type: s.label.type } : null };
+  } finally { for (const x of group) labelling.delete(x.id); }
 });
 r('GET', '/api/warehouse/shipments/:id/label', WH, async ({ params, res }) => {
   const s = db.shipments.get(params.id); if (!s?.label) throw httpError(404, 'No label for this shipment');
