@@ -127,9 +127,16 @@ All amounts remain integer minor units with an ISO currency. Currency conversion
 
 ## 4. DDP, customs and customer protection
 
-Preserve the current KINAN Ship owner rule: customer-facing offers should be door-to-door and DDP where supported, with the documented MaltaPost exception retained unless the owner explicitly changes it.
+Owner clarification (26 December 2026): shipping type is selected and displayed per exact service/quote offer, not per carrier company. A carrier may offer DDP on one service and DAP on another, or may not offer DDP at all. The previous blanket assumption that every KINAN Ship offer is DDP is superseded.
 
-Never infer DDP from a carrier brand or generic service name. DDP is enabled only when the carrier account, service and route demonstrate that duties/taxes can be billed to KINAN, or a valid prepaid-tax scheme applies. Record the evidence and responsible payer.
+- Preserve the exact Incoterm or shipping type returned and verified for each offer (for example DDP, DAP or EXW). If the provider cannot establish the term and payer, show `Shipping terms unconfirmed`; never infer DDP from a carrier brand, service name, destination, tax estimate or generic capability flag.
+- DDP is shown only when the exact carrier account + service + origin/destination route confirms duties/taxes are prepaid or billed to KINAN under an eligible arrangement. Record the evidence and responsible payer.
+- DAP must explain that import duty/tax and receiver-side clearance/handling not included in the offer may be collected from the recipient before delivery.
+- EXW must explain the exact limited scope and the remaining collection, export, carriage and import steps the customer must arrange/pay. Do not market EXW as door-to-door.
+- Door-to-door and Incoterm are separate attributes. A service can be door-to-door DAP; drop-off services must state where the sender hands over the parcel.
+- Show a compact type badge plus plain-language customer instructions beside each quote and repeat the same explanation before payment. Carry the immutable term, payer, included/excluded charge components, evidence/source and route snapshot through quote, checkout, booking, email, invoice and admin.
+- For any other term, explain the verified scope and payer. If that cannot be established, block checkout until clarified.
+- Preserve MaltaPost's documented drop-off and DAP behavior.
 
 Do not advertise DDP for a destination until tax registration, customs process, brokerage charges, product restrictions and carrier account permissions have been verified. Estimates are not proof of a DDP service.
 
