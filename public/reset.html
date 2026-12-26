@@ -26,15 +26,22 @@
   var $ = K.$, esc = K.esc, api = K.api;
   var token = (location.hash.match(/t=([\w-]+)/) || [])[1];
   var app = new URLSearchParams(location.search).get('app') || 'shop';
+  // The page wears the colours and logo of the app the person came from
+  var NAMES = { seller: 'Seller', admin: 'Admin', warehouse: 'Warehouse' };
+  var own = Object.prototype.hasOwnProperty.call(NAMES, app) ? app : 'shop';
+  if (own !== 'shop') {
+    document.documentElement.dataset.app = own; document.body.className = 'k3 k3-' + own;
+    document.querySelector('link[rel="icon"]').href = '/assets/favicon-' + own + '-48.png';
+  }
   var HOME = { buyer: '/#/', seller: '/seller', admin: '/admin', warehouse: '/warehouse' };
   var box = $('#box');
-  var head = K.brand();
-  var art = function (name) { return '<div class="reset-art">' + KinanUI.renderArt(name) + '</div>'; };
+  var head = own === 'shop' ? K.brand() : '<a class="brand" href="/' + own + '"><img class="brand-mark" src="/assets/logo-' + own + '.png" width="36" height="36" alt=""><span class="brand-name" dir="ltr">KINAN</span><small>' + NAMES[own] + '</small></a>';
+  var art = function (name) { return '<div class="reset-art">' + KinanUI.renderArt(name, own) + '</div>'; };
 
   function ask(msg) {
     box.innerHTML = head + art('security') + '<h2>Forgot your password?</h2><p class="muted">Enter the email of your Kinan account and we’ll send you a link to choose a new password.</p>' +
       '<form class="stack" id="f"><label class="field">Email<input name="email" type="email" required autocomplete="username"></label><div class="error">' + esc(msg || '') + '</div><button class="btn">Send reset link</button></form>' +
-      '<a class="muted" href="' + (app === 'seller' ? '/seller' : app === 'admin' ? '/admin' : '/#/signin') + '">Back to sign in</a>';
+      '<a class="muted" href="' + (own === 'shop' ? '/#/signin' : '/' + own) + '">Back to sign in</a>';
     $('#f').onsubmit = function (e) {
       e.preventDefault(); var b = e.target.querySelector('button'); b.disabled = true;
       api('/api/auth/forgot', 'POST', { email: e.target.email.value, app: new URLSearchParams(location.search).get('app') || 'shop' }).then(function (r) {

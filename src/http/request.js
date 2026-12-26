@@ -89,8 +89,8 @@ function reqLang(req) {
   const al = String(req.headers['accept-language'] || '').toLowerCase().slice(0, 2);
   return APP_LANGS.includes(al) ? al : /^[a-z]{2}$/.test(al) ? 'en' : null;
 }
-/** The page where a person chooses a new password. */
-const resetUrl = (token) => `${config.publicBaseUrl}/reset#t=${token}`;
+/** The page where a person chooses a new password, in the colours of the app their account belongs to. */
+const resetUrl = (token, role) => `${config.publicBaseUrl}/reset${['seller', 'admin', 'warehouse'].includes(role) ? `?app=${role}` : ''}#t=${token}`;
 
 /** The shopper's delivery country: ?country= or the X-Kinan-Country header the shop sends; only Kinan markets. */
 function countryOf(req, url) {

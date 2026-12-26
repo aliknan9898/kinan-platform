@@ -1,6 +1,6 @@
 <!doctype html>
 <!-- Copyright (c) 2026 Ali Almadhoun Mohammed Kinan. All rights reserved. Proprietary — see LICENSE. -->
-<html lang="en" dir="ltr" data-langs="en ar" data-app-page="{{key}}">
+<html lang="en" dir="ltr" data-langs="en ar" data-app-page="{{key}}" data-app="{{key}}">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
@@ -24,8 +24,7 @@
   .app .u { overflow-wrap:anywhere; }
   /* Each app keeps its own colour */
   html[data-app-page="seller"] { --jade: #48278C; --jade-soft: #f1ecfa; } html[data-app-page="ship"] { --jade: #10264d; --jade-soft: #e7ecf5; } html[data-app-page="admin"] { --jade: #172923; --jade-soft: #e4e9e6; } html[data-app-page="reels"] { --jade: #0279B7; --jade-soft: #e0f2fe; }
-  html[data-app-page="seller"][data-theme="dark"] { --jade: #b9a6f5; --jade-ink: #1d1638; --jade-soft: #33265f; } html[data-app-page="ship"][data-theme="dark"] { --jade: #9dbcf2; --jade-ink: #0b1730; --jade-soft: #1f2f55; } html[data-app-page="reels"][data-theme="dark"] { --jade: #38BDF8; --jade-ink: #07131F; --jade-soft: #0c2a40; }
-  html[data-app-page="warehouse"] { --jade: #1d4ed8; --jade-soft: #e6ecfd; } html[data-app-page="warehouse"][data-theme="dark"] { --jade: #9db8ff; --jade-ink: #0b1730; --jade-soft: #1b2748; }
+  html[data-app-page="warehouse"] { --jade: #1d4ed8; --jade-soft: #e6ecfd; }
   @media (min-width: 641px) { .k3-warehouse .wrap .kn-band { display: flex; padding: 12px 22px; } } @media (max-width: 640px) { .k3-warehouse .wrap .kn-band { padding: 10px 14px; } }
   .top .btn { min-width: 44px; min-height: 44px; }
   .top { display: flex; align-items: center; justify-content: space-between; padding: 14px 0; }
@@ -39,7 +38,7 @@
   .app .link { font-size: 13px; color: var(--muted); word-break: break-all; }
   .open-web { min-height: 52px; font-size: 16px; }
   .or { margin: 0; text-align: center; color: var(--muted); font-size: 14px; }
-  .copy { font: inherit; min-height: 44px; color: var(--jade); background: none; border: 0; padding: 0 6px; cursor: pointer; font-weight: 600; }
+  .copy { font: inherit; min-height: 44px; color: var(--jade-text); background: none; border: 0; padding: 0 6px; cursor: pointer; font-weight: 600; }
   .seg { margin: 6px 0 14px; max-width: 340px; } .seg button { min-height: 44px; }
   .steps { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px; counter-reset: s; padding: 0; margin: 0; }
   .steps li { list-style: none; display: grid; grid-template-columns: 30px 1fr; gap: 12px; align-items: center; }
@@ -179,7 +178,7 @@
 (function () {
   var $ = K.$, $$ = K.$$;
   var app = document.documentElement.getAttribute('data-app-page');
-  $('#brand').innerHTML = app === 'seller' ? K.brand('Seller') : app === 'reels' ? '<a class="brand" href="/reels"><img class="brand-mark" src="/assets/icon-reels-192.png" width="32" height="32" alt=""><span dir="ltr" data-no-tr>KINAN Reels</span></a>' : ['admin', 'warehouse', 'ship'].includes(app) ? `<a class="brand" href="/${app}"><img class="brand-mark" src="/assets/logo-${app === 'warehouse' ? 'admin' : app}.png" width="32" height="32" alt=""><span dir="ltr" data-no-tr>KINAN ${app === 'ship' ? 'Ship' : app === 'warehouse' ? 'Warehouse' : 'Admin'}</span></a>` : K.brand('Shop');
+  $('#brand').innerHTML = app === 'seller' ? K.brand('Seller') : app === 'reels' ? '<a class="brand" href="/reels"><img class="brand-mark" src="/assets/icon-reels-192.png" width="32" height="32" alt=""><span dir="ltr" data-no-tr>KINAN Reels</span></a>' : ['admin', 'warehouse', 'ship'].includes(app) ? `<a class="brand" href="/${app}"><img class="brand-mark" src="/assets/logo-${app}.png" width="32" height="32" alt=""><span dir="ltr" data-no-tr>KINAN ${app === 'ship' ? 'Ship' : app === 'warehouse' ? 'Warehouse' : 'Admin'}</span></a>` : K.brand('Shop');
   if (app === 'admin' || app === 'warehouse') $('[data-hero-text]').textContent = 'For the Kinan team. Open it, sign in, then add it to your home screen.';
   $('#foot').innerHTML = K.footer();
   // Full links shown under each app, ready to share

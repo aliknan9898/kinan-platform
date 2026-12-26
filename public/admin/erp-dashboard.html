@@ -1,20 +1,23 @@
 <!doctype html>
-<html lang="en" dir="ltr">
+<html lang="en" dir="ltr" data-app="admin">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex">
 <title>ERP &amp; Logistics | Kinan Admin</title>
+<link rel="icon" href="/assets/favicon-admin-48.png" type="image/png" sizes="48x48">
+<meta name="theme-color" content="#172923">
 <link rel="stylesheet" href="/assets/fonts.css">
 <link rel="stylesheet" href="/assets/kinan.css">
 <script src="/assets/app-settings.js"></script>
 <style>
-:root { --ink: #172923; --muted: #52605b; --line: #dce3df; --brand: #016744; --warn: #8f5b00; --bad: #c0261d; --bg: #f8f9f7; }
+:root { --ink: #172923; --muted: #52605b; --line: #dce3df; --brand: #172923; --ok: #1f7a4d; --warn: #8f5b00; --bad: #c0261d; --bg: #f8f9f7; }
 * { box-sizing: border-box; }
 body { margin: 0; background: var(--bg); color: var(--ink); font: 15px/1.5 "Instrument Sans", "IBM Plex Sans Arabic", system-ui, sans-serif; }
 [dir="rtl"] body, html[dir="rtl"] { font-family: "IBM Plex Sans Arabic", "Instrument Sans", system-ui, sans-serif; }
-header { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; justify-content: space-between; padding: 14px 20px; background: #fff; border-block-end: 1px solid var(--line); }
-header h1 { font-size: 20px; margin: 0; }
+header { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; justify-content: space-between; padding: 14px 20px; background: #172923; color: #fff; }
+header h1 { font-size: 20px; margin: 0; display: flex; align-items: center; gap: 10px; } header img { border-radius: 8px; background: #fff; }
+header nav { align-items: center; } header .muted { display: inline-flex; align-items: center; min-height: 44px; color: #fff; } header button.ghost { min-height: 44px; padding-inline: 14px; background: transparent; color: #fff; border-color: #7d938a; }
 nav { display: flex; gap: 8px; flex-wrap: wrap; }
 main { max-width: 1280px; margin: 0 auto; padding: 16px; display: grid; gap: 16px; }
 section { background: #fff; border: 1px solid var(--line); border-radius: 12px; padding: 16px; overflow-x: auto; }
@@ -30,20 +33,20 @@ td.num { font-variant-numeric: tabular-nums; text-align: end; white-space: nowra
 .bar { position: relative; inline-size: 140px; block-size: 10px; background: var(--line); border-radius: 99px; overflow: hidden; margin-block-start: 4px; }
 .bar i { position: absolute; inset-block: 0; inset-inline-start: 0; background: var(--brand); border-radius: 99px; }
 .pill { display: inline-block; padding: 1px 8px; border-radius: 99px; font-size: 12px; font-weight: 600; background: var(--line); }
-.pill.warn { background: #fff4cc; color: #6b4d00; } .pill.bad { background: #fde7e5; color: var(--bad); } .pill.ok { background: #e2f3ea; color: var(--brand); }
-.neg { color: var(--bad); } .pos { color: var(--brand); }
+.pill.warn { background: #fff4cc; color: #6b4d00; } .pill.bad { background: #fde7e5; color: var(--bad); } .pill.ok { background: #e2f3ea; color: #16603b; }
+.neg { color: var(--bad); } .pos { color: var(--ok); }
 button { font: inherit; font-size: 13px; padding: 5px 10px; border-radius: 8px; border: 1px solid var(--brand); background: var(--brand); color: #fff; cursor: pointer; margin: 2px; }
 button.ghost { background: #fff; color: var(--brand); } button.danger { border-color: var(--bad); background: #fff; color: var(--bad); }
 button:disabled { opacity: .5; cursor: default; }
 .muted { color: var(--muted); font-size: 13px; }
 #toast { position: fixed; inset-block-end: 16px; inset-inline-start: 50%; transform: translateX(-50%); background: var(--ink); color: #fff; padding: 10px 16px; border-radius: 10px; display: none; max-width: 90vw; }
 [dir="rtl"] #toast { transform: translateX(50%); }
-.grid2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(380px, 1fr)); gap: 16px; }
+.grid2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 380px), 1fr)); gap: 16px; }
 </style>
 </head>
 <body>
 <header>
-  <h1 data-t="title">ERP &amp; Logistics</h1>
+  <h1><img src="/assets/logo-admin.png" width="32" height="32" alt=""><span data-t="title">ERP &amp; Logistics</span></h1>
   <nav>
     <a class="muted" href="/admin" data-t="back">← Kinan Admin</a>
     <button class="ghost" id="refresh" type="button" data-t="refresh">Refresh</button>

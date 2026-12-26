@@ -26,6 +26,10 @@ const ARABIC = { '/privacy/ar': { file: 'privacy-ar.html', title: 'سياسة ا
 const has = (p) => Object.hasOwn(PAGES, p) || Object.hasOwn(ARABIC, p);
 const esc = (v) => String(v ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
+/** The Seller Terms belong to Kinan Seller and wear its colours; every other text belongs to the shop. */
+const SHOP = { THEME: '#016744', ICON: 'favicon-48.png', LOGO: 'logo-main.png', HOME: '/', HOME_LABEL: 'Kinan home', BRAND: 'KINAN<span class="brand-tld">.shop</span>' };
+const SELLER = { THEME: '#48278c', ICON: 'icon-seller-192.png', LOGO: 'logo-seller.png', HOME: '/seller', HOME_LABEL: 'Kinan Seller', BRAND: 'KINAN Seller' };
+
 function footer() {
   const o = config.operator;
   return `<footer class="sitefoot"><div class="wrap">
@@ -52,7 +56,8 @@ function render(pathname) {
   const o = config.operator;
   const email = o.email ? `<a href="mailto:${esc(o.email)}">${esc(o.email)}</a>` : '<em>our support email (published before launch)</em>';
   const vars = {
-    TITLE: page[1], HTML_LANG: ar ? 'lang="ar" dir="rtl"' : 'lang="en"',
+    TITLE: page[1], ...(menu === '/seller-terms' ? SELLER : SHOP),
+    HTML_LANG: ar ? 'lang="ar" dir="rtl"' : menu === '/seller-terms' ? 'lang="en" data-app="seller"' : 'lang="en"',
     UPDATED: menu === '/privacy' ? PRIVACY_UPDATED.en : UPDATED, UPDATED_AR: PRIVACY_UPDATED.ar, YEAR: new Date().getFullYear(),
     OPERATOR: esc(o.name), TRADING: esc(o.tradingName), COUNTRY: esc(o.country),
     ADDRESS: esc(o.address || o.country), COMPANY: esc(o.companyNumber || 'Registration in progress'), VAT: esc(o.vatNumber || 'Not yet registered'),

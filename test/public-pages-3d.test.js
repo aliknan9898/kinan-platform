@@ -102,3 +102,35 @@ test('the carriers page is reached from Kinan Ship and wears its navy colours an
   assert.match(read('assets/site-pages.css'), /:root\[data-app="ship"\] \.k3-site \{ --k3-brand: #10264d;/);
   assert.deepStrictEqual(PAGES.filter((f) => /<html[^>]* data-app="ship"/.test(read(f))), ['carriers.html']);
 });
+
+test('every page wears the colours of its own platform', () => {
+  const APP = { 'seller.html': 'seller', 'ship.html': 'ship', 'ship-soon.html': 'ship', 'admin-ebay.html': 'admin', 'admin/erp-dashboard.html': 'admin' };
+  for (const [file, app] of Object.entries(APP)) assert.match(read(file), new RegExp(`<html[^>]* data-app="${app}"`), file);
+  assert.match(read('download.html'), /<html[^>]* data-app="\{\{key\}\}"/);
+  assert.doesNotMatch(read('download.html'), /'warehouse' \? 'admin'/, 'the warehouse page shows its own logo');
+  for (const file of ['admin-ebay.html', 'admin/erp-dashboard.html', 'warehouse-libya.html', 'api-docs.html']) assert.doesNotMatch(read(file), /#016744/i, `${file}: the shop green`);
+  assert.match(read('api-docs.html'), /#48278c[\s\S]*logo-seller\.png/);
+  const css = read('assets/kinan.css');
+  for (const app of ['seller', 'ship', 'admin', 'reels', 'warehouse']) assert.match(css, new RegExp(`:root\\[data-app="${app}"\\]\\[data-theme="dark"\\] \\{ --jade: `), app);
+  for (const app of ['seller', 'ship', 'reels', 'warehouse']) assert.match(css, new RegExp(`:root\\[data-app="${app}"\\]\\[data-theme="dark"\\] \\{ --chip: #\\w+; --bg: `), app);
+});
+
+test('only the Seller Terms among the legal texts are purple', () => {
+  for (const url of [...Object.keys(LEGAL)]) {
+    const html = legal.render(url); const seller = url === '/seller-terms';
+    assert.strictEqual(html.includes('data-app="seller"'), seller, url);
+    assert.strictEqual(html.includes('/assets/logo-seller.png'), seller, url); assert.strictEqual(html.includes('/assets/logo-main.png'), !seller, url);
+    assert.ok(html.includes(`name="theme-color" content="${seller ? '#48278c' : '#016744'}"`), url);
+  }
+});
+
+test('the password page and its emailed link follow the app of the account', () => {
+  const { resetUrl } = require('../src/http/request');
+  for (const app of ['seller', 'admin', 'warehouse']) {
+    assert.match(resetUrl('abc', app), new RegExp(`/reset\\?app=${app}#t=abc$`));
+    for (const f of ['logo', 'favicon']) assert.ok(fs.existsSync(path.join(PUB, 'assets', f === 'logo' ? `logo-${app}.png` : `favicon-${app}-48.png`)), `${f} ${app}`);
+  }
+  assert.match(resetUrl('abc', 'buyer'), /\/reset#t=abc$/); assert.match(resetUrl('abc'), /\/reset#t=abc$/);
+  const html = read('reset.html');
+  assert.match(html, /hasOwnProperty\.call\(NAMES, app\) \? app : 'shop'/, 'an unknown ?app= is the shop, never part of the page');
+});
