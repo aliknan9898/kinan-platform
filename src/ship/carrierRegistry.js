@@ -50,6 +50,9 @@ const PROVIDERS = [
   { id: '4px', name: '4PX', group: 'china', docs: 'account', missing: needs('FOURPX_APP_KEY', 'FOURPX_APP_SECRET'), module: 'services/carriers/adapters.js',
     caps: () => ({ book: 'elsewhere', ...tracked() }), gaps: ['Rates and labels', 'Consolidation code is unverified and runs as a simulation (CARRIER_MOCK_MODE)'] },
   { id: 'china_post', name: 'China Post / EMS', group: 'china', docs: 'account', contract: 'China Post contract through a branch or agent', caps: tracked, gaps: ['Rates, booking and labels'] },
+  // Account and developer app exist; the API contract has not been read yet, so no capability is claimed and no key is asked for.
+  { id: 'chinadivision', name: 'ChinaDivision', group: 'fulfilment', docs: 'account', contract: 'ChinaDivision API documentation and written permission to serve KINAN sellers', countries: 'From warehouses in China, Europe, the UK, North America and Australia',
+    caps: () => ({}), gaps: ['Rates, booking, labels and tracking'] },
   { id: 'easypost', name: 'EasyPost', group: 'aggregator', quoteModule: './easypostProvider', docs: 'public', missing: needs('EASYPOST_API_KEY'), countries: 'Depends on the carriers enabled in the EasyPost account',
     caps: () => ({ quote: built(['EASYPOST_API_KEY']), book: built(['EASYPOST_API_KEY'], flag('EASYPOST_LABELS')), label: built(['EASYPOST_API_KEY'], flag('EASYPOST_LABELS')), cancel: 'manual', ...tracked() }),
     ddp: 'An Incoterm on the individual rate; the documented rate has none', gaps: ['Label refund', 'Collection'] },

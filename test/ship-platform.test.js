@@ -48,10 +48,13 @@ const parcel17 = (number, events, latest) => ({ number, track_info: { latest_sta
 
 test('registry: every provider is there once, and nothing is operational without proof', () => {
   const ids = R.PROVIDERS.map((p) => p.id); assert.equal(new Set(ids).size, ids.length);
-  for (const id of ['dhl', 'aramex', 'ups', 'sf', 'cainiao', 'yunexpress', '4px', 'china_post', 'easypost', 'easyship', 'eurosender', 'nss', 'maltapost', 'cj', 'track17']) assert.ok(ids.includes(id), id);
+  for (const id of ['dhl', 'aramex', 'ups', 'sf', 'cainiao', 'yunexpress', '4px', 'china_post', 'chinadivision', 'easypost', 'easyship', 'eurosender', 'nss', 'maltapost', 'cj', 'track17']) assert.ok(ids.includes(id), id);
   const p = byId();
   for (const id of ['sf', 'cainiao', 'yunexpress', 'china_post']) assert.deepEqual([p[id].status, p[id].capabilities.quote, p[id].capabilities.book], ['not_integrated', 'none', 'none'], id);
   for (const id of ['dhl', 'aramex', 'ups', '4px', 'easypost', 'easyship', 'eurosender', 'nss', 'maltapost', 'cj', 'sfc', 'track17']) assert.equal(p[id].status, 'credentials_required', id);
+  assert.equal(p.chinadivision.status, 'not_integrated');
+  assert.ok(Object.values(p.chinadivision.capabilities).every((c) => c === 'none'), 'ChinaDivision claims nothing before its API is read');
+  assert.ok(!R.publicList().some((x) => x.id === 'chinadivision'), 'customers never see it');
   assert.deepEqual([p.track17.capabilities.quote, p.track17.capabilities.book], ['none', 'none'], '17TRACK never prices or books');
   assert.equal(p.nss.capabilities.quote, 'none', 'reference prices are not live quotes');
 });
