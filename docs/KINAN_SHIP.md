@@ -98,6 +98,7 @@ A live provider is used as soon as its settings are present; the demo carriers a
 | `aramexProvider.js` | Aramex (Gulf, Middle East, North Africa…) | `ARAMEX_USERNAME`, `ARAMEX_PASSWORD`, `ARAMEX_ACCOUNT`, `ARAMEX_PIN`; `ARAMEX_TRANSIT_DAYS` (default 2-5) | DDP only with verified account and route configuration (`ARAMEX_DDP=1` + `ARAMEX_DDP_ROUTES`) |
 | `eurosenderProvider.js` | Eurosender couriers (shown as "Eurosender": the API gives no courier name) | `EUROSENDER_API_KEY` (`EUROSENDER_TEST=1` sandbox, `EUROSENDER_PAYMENT`) | Use only the term actually supported by the returned offer; never infer DDP |
 | `easyshipProvider.js` | Couriers enabled in the Easyship account | `EASYSHIP_API_TOKEN` (scope `public.rate:read`), `EASYSHIP_CATEGORY` | Use DDP only when Easyship's exact rate says DDP |
+| `sendcloudProvider.js` | European carriers in the Sendcloud account, sent from AT, BE, DE, ES, FR, GB, IT, NL | `SENDCLOUD_PUBLIC_KEY`, `SENDCLOUD_SECRET_KEY`; labels only with `SENDCLOUD_LABELS=1` | DAP / DDU only when the exact option says so; DDP is never confirmed |
 | `maltapostProvider.js` | MaltaPost, from Malta to every country it has a price for, except the USA | `MALTAPOST_API_KEY`; `MALTAPOST_TRANSIT_LOCAL` (1-3), `_EU` (3-10), `_WORLD` (7-20): Kinan's estimates | EU routes may qualify as no-import-customs routes; outside the EU DAP, receiver may pay duties/taxes |
 
 Prices in other currencies are converted to EUR at today's rate (`ddp.toEurMinor`, rounded up). Offers without a transit

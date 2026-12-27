@@ -29,6 +29,7 @@ const built = (keys, on = true) => (on && has(...keys) ? 'auto' : 'off');
 const DHL = ['DHL_API_KEY', 'DHL_API_SECRET', 'DHL_ACCOUNT'];
 const ARAMEX = ['ARAMEX_USERNAME', 'ARAMEX_PASSWORD', 'ARAMEX_ACCOUNT', 'ARAMEX_PIN'];
 const UPS = ['UPS_CLIENT_ID', 'UPS_CLIENT_SECRET', 'UPS_ACCOUNT'];
+const SENDCLOUD = ['SENDCLOUD_PUBLIC_KEY', 'SENDCLOUD_SECRET_KEY'];
 const NSS = ['NSS_CLIENT_ID', 'NSS_CLIENT_SECRET'];
 const CD = ['CHINADIVISION_APP_ID', 'CHINADIVISION_APP_SECRET'];
 const viaTrack17 = () => built(['TRACK17_API_KEY']);
@@ -62,6 +63,9 @@ const PROVIDERS = [
     caps: () => ({ quote: built(['EASYSHIP_API_TOKEN']), book: 'manual', label: 'manual', cancel: 'manual', ...tracked() }), ddp: 'incoterms on the individual rate', gaps: ['Booking and labels'] },
   { id: 'eurosender', name: 'Eurosender', group: 'aggregator', quoteModule: './eurosenderProvider', docs: 'public', missing: needs('EUROSENDER_API_KEY'), countries: 'Europe',
     caps: () => ({ quote: built(['EUROSENDER_API_KEY']), book: 'manual', label: 'manual', cancel: 'manual', ...tracked() }), ddp: 'None: the quote has no Incoterm', gaps: ['Booking and labels'] },
+  { id: 'sendcloud', name: 'Sendcloud', group: 'aggregator', quoteModule: './sendcloudProvider', docs: 'public', missing: needs(...SENDCLOUD), countries: 'From Austria, Belgium, France, Germany, Italy, the Netherlands, Spain and the UK; not from Malta or China',
+    caps: () => { const on = built(SENDCLOUD, flag('SENDCLOUD_LABELS')); return { quote: built(SENDCLOUD), book: on, label: on, documents: on, cancel: 'manual', ...tracked() }; },
+    ddp: 'None: DAP or DDU on the individual option; DDP needs a direct carrier contract', gaps: ['Collection', 'Cancel a label', 'Labels to countries that need a state or province', 'Written permission to ship for Kinan Ship customers', 'Whether VAT is added on the invoice', 'First real label'] },
   { id: 'nss', name: 'NextSmartShip', group: 'fulfilment', quoteModule: './nssProvider', reference: true, docs: 'account', missing: needs(...NSS), module: 'services/nss.js', countries: 'China to 9 countries (reference prices)',
     caps: () => ({ quote: 'none', book: 'elsewhere', label: 'elsewhere', ...tracked(), webhook: has(...NSS) ? 'elsewhere' : 'off' }), ddp: 'None: prices were read by hand', gaps: ['Live rates before an order exists', 'Booking from Kinan Ship'] },
   { id: 'maltapost', name: 'MaltaPost', group: 'postal', quoteModule: './maltapostProvider', docs: 'account', missing: () => require('./maltapostProvider').missing(), countries: 'From Malta to every country with a price, except the USA',

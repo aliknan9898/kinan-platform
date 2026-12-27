@@ -114,6 +114,7 @@ window.KinanShipAdmin = (() => {
             <dt>History</dt><dd data-no-tr>${(b.events || []).map((e) => `${esc(new Date(e.at).toLocaleString('en-GB'))} ${esc(e.status)}${e.note ? ` — ${esc(e.note)}` : ''}`).join('<br>')}</dd></dl>
           ${b.status === 'paid' ? `<form class="ks-grid" data-manual><label class="small">Tracking number<input name="tracking" maxlength="40" required dir="ltr"></label><label class="small">Label link (optional)<input name="label_url" maxlength="500" dir="ltr" placeholder="https://"></label><label class="small">Label file (PDF, optional)<input name="label_file" type="file" accept="application/pdf"></label><p><button class="btn sm">Save as booked</button></p></form>
             ${b.option.id.startsWith('easypost:') ? '<p><button type="button" class="btn sm" data-act="auto">Buy the label through EasyPost</button></p>' : ''}
+            ${b.option.id.startsWith('sendcloud:') ? `${b.customs ? `<label class="small">HS code (6, 8 or 10 digits)<input data-hs inputmode="numeric" maxlength="14" dir="ltr" value="${esc(b.customs.hs_code)}"></label>` : ''}<p><button type="button" class="btn sm" data-act="auto-sendcloud">Buy the label through Sendcloud</button></p>` : ''}
             ${b.option.id.startsWith('maltapost:') ? `${b.customs ? `<label class="small">HS code (6, 8 or 10 digits)<input data-hs inputmode="numeric" maxlength="14" dir="ltr" value="${esc(b.customs.hs_code)}"></label>` : ''}<p><button type="button" class="btn sm" data-act="malta">Create the MaltaPost work order</button></p><p class="muted small">Then pay and print the label on the eSellers website, and save its tracking number and PDF here. The customer gets both at once.</p>` : ''}
             ${b.option.id.startsWith('dhl:') ? '<p><button type="button" class="btn sm" data-act="auto-dhl">Book DHL: label + collection</button></p>' : ''}` : ''}
           ${b.pickup ? `<p class="small"><span>DHL collection</span>: <b dir="ltr" data-no-tr>${esc(b.pickup.confirmation)}</b></p>` : ''}
@@ -132,10 +133,12 @@ window.KinanShipAdmin = (() => {
       const act = btn.dataset.act;
       if (act === 'cancel' && !confirm('Cancel this booking? A paid booking is refunded in full.')) return;
       if (act === 'auto' && !confirm('Buy the label now? EasyPost charges the account.')) return;
+      if (act === 'auto-sendcloud' && !confirm('Buy the label now? Sendcloud charges the account.')) return;
       if (act === 'auto-dhl' && !confirm('Book DHL now? DHL charges the account and sends a courier to the sender.')) return;
       btn.disabled = true; msg.textContent = '';
       try {
         if (act === 'auto' || act === 'auto-dhl') await api(`/api/admin/ship/bookings/${id}/book`, 'POST', { auto: true });
+        else if (act === 'auto-sendcloud') await api(`/api/admin/ship/bookings/${id}/book`, 'POST', { auto: true, hs_code: card.querySelector('[data-hs]')?.value });
         else if (act === 'malta') {
           const hs_code = card.querySelector('[data-hs]')?.value;
           try { await api(`/api/admin/ship/bookings/${id}/book`, 'POST', { auto: true, hs_code }); }
@@ -144,7 +147,7 @@ window.KinanShipAdmin = (() => {
         else if (act === 'delivered') await api(`/api/admin/ship/bookings/${id}/delivered`, 'POST', {});
         else {
           try { await api(`/api/admin/ship/bookings/${id}/cancel`, 'POST', {}); }
-          catch (err) { if (!/check with the carrier/.test(err.message) || !confirm(KinanLang.t('Did you check with the carrier (MyDHL, EasyPost or MaltaPost eSellers) that nothing is booked?'))) throw err; await api(`/api/admin/ship/bookings/${id}/cancel`, 'POST', { checked_carrier: true }); }
+          catch (err) { if (!/check with the carrier/.test(err.message) || !confirm(KinanLang.t('Did you check with the carrier (MyDHL, EasyPost, Sendcloud or MaltaPost eSellers) that nothing is booked?'))) throw err; await api(`/api/admin/ship/bookings/${id}/cancel`, 'POST', { checked_carrier: true }); }
         }
         await loadBookings();
       } catch (err) { msg.textContent = err.message; btn.disabled = false; }

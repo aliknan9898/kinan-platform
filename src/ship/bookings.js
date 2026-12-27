@@ -359,7 +359,8 @@ async function bookAuto(id, user, { again = false, hs_code } = {}) {
   if (b.status !== 'paid') throw httpError(409, `Only a paid booking can be booked (this one is: ${statusLabel(b.status)})`);
   if (b.option.id.startsWith('dhl:')) return bookDhl(b, user);
   if (b.option.id.startsWith('maltapost:')) return orderMaltaPost(b, user, again, hs_code);
-  if (!b.option.id.startsWith('easypost:')) throw httpError(400, 'Automatic booking works for DHL Express and EasyPost offers; book this carrier by hand and enter the tracking number');
+  if (b.option.id.startsWith('sendcloud:')) return bookSendcloud(b, user, hs_code);
+  if (!b.option.id.startsWith('easypost:')) throw httpError(400, 'Automatic booking works for DHL Express, EasyPost and Sendcloud offers; book this carrier by hand and enter the tracking number');
   if (process.env.EASYPOST_LABELS !== '1' || !process.env.EASYPOST_API_KEY) throw httpError(409, 'EasyPost labels are switched off (EASYPOST_LABELS=1 enables them)');
   const ep = require('./easypostProvider');
   const { toEurMinor } = require('./ddp');
@@ -430,6 +431,44 @@ async function bookDhl(b, user) {
 }
 
 /**
+ * Sendcloud bookings: the label of the quoted option. Only with SENDCLOUD_LABELS=1. Price and terms are checked again first.
+ * Sendcloud keeps our booking number, so the same booking can never get two labels there.
+ */
+async function bookSendcloud(b, user, hsCode) {
+  const sc = require('./sendcloudProvider');
+  if (b.demo) throw httpError(409, 'This is an example booking');
+  if (!sc.labelsOn()) throw httpError(409, 'Sendcloud labels are switched off (SENDCLOUD_LABELS=1 and the Sendcloud keys enable them)');
+  const hs = String(hsCode || b.customs?.hs_code || '').replace(/[ .]/g, '');
+  const stop = sc.blocker(b, hs); if (stop) throw httpError(400, stop);
+  const found = await sc.current(b).catch((e) => { throw httpError(502, `Sendcloud price check failed: ${e.message}`); });
+  if (!found) { move(b.id, ['paid'], 'attention', {}, 'Sendcloud no longer offers the quoted service', user?.email); await flush(); throw httpError(409, 'Sendcloud no longer offers this service. The booking is marked for attention.'); }
+  await assertSameTerms(b, found.offer, user);
+  const cost = found.offer.cost_minor;
+  if (cost > Math.round(b.option.cost_minor * (1 + PRICE_RISE_LIMIT))) {
+    move(b.id, ['paid'], 'attention', {}, `Sendcloud price rose to ${cost} (quoted ${b.option.cost_minor})`, user?.email); await flush();
+    throw httpError(409, 'Sendcloud now asks more than 10% above the quote. Nothing was bought; the booking is marked for attention.');
+  }
+  let claimed = false;
+  db.ship_bookings.update(b.id, (x) => { if (x.status !== 'paid' || x.buying) return x; claimed = true; return { ...x, buying: { via: 'sendcloud', at: now() }, ...(x.customs ? { customs: { ...x.customs, hs_code: hs } } : {}), events: event(x, 'paid', 'buying the Sendcloud label', user?.email) }; });
+  if (!claimed) throw httpError(409, 'This booking is already being booked');
+  await flush();
+  let r;
+  try { r = await sc.createShipment(need(b.id), found.option, hs); health.ok('sendcloud', 'book'); } catch (e) {
+    health.failed('sendcloud', 'book', e);
+    // Refused: no label exists. Anything else (a timeout, a failed announcement): check in Sendcloud before cancelling.
+    move(b.id, ['paid'], 'attention', { buying: null, ...(e.refused ? {} : { purchase_unclear: true }) }, `Sendcloud booking failed: ${String(e.message).slice(0, 160)}`, user?.email); await flush();
+    throw httpError(502, `The label was not made (${String(e.message).slice(0, 160)}). Nothing more will be tried; the booking is marked for attention.`);
+  }
+  const out = move(b.id, ['paid'], 'booked', {
+    buying: null, sendcloud_shipment_id: r.id, tracking: { carrier: b.option.carrier, numbers: r.numbers }, label_docs: r.labels.map((c) => storeDoc(b, 'label', c)), customs_invoice_doc: r.customs ? storeDoc(b, 'customs-invoice', r.customs) : null,
+    carrier_cost_minor: cost, booked_via: 'sendcloud'
+  }, r.missing_labels ? `Sendcloud label made, but ${r.missing_labels} label file(s) could not be read: print them in Sendcloud and send them to the sender` : 'Sendcloud label made', user?.email);
+  await flush();
+  if (!r.missing_labels) sendBooked(out); // that email says the label is ready to print
+  return adminView(out);
+}
+
+/**
  * MaltaPost: one work order per parcel, from the booking's own details. Nothing is charged by this: staff then pay and print
  * the label on the eSellers website and save its tracking number and PDF (bookManual), so the booking stays `paid` here.
  * After an answer that was lost, `again` is needed: the work order may already exist.
@@ -494,7 +533,7 @@ async function cancel(id, user, reason = '', { checkedCarrier = false } = {}) {
     return adminView(out);
   }
   if (!['paid', 'attention'].includes(b.status) || b.buying || b.tracking) throw httpError(409, 'This booking cannot be cancelled here (the carrier may already be booked)');
-  if (b.purchase_unclear && !checkedCarrier) throw httpError(409, 'A label purchase failed for this booking: check with the carrier (MyDHL or EasyPost) that nothing was booked, then confirm');
+  if (b.purchase_unclear && !checkedCarrier) throw httpError(409, 'A label purchase failed for this booking: check with the carrier (MyDHL, EasyPost or Sendcloud) that nothing was booked, then confirm');
   if (ordering.has(b.id)) throw httpError(409, 'This booking is being sent to MaltaPost');
   if (b.maltapost && (b.maltapost.unclear || b.maltapost.work_orders.some(Boolean)) && !checkedCarrier) throw httpError(409, 'This booking has a MaltaPost work order: check with the carrier (eSellers website) that it is removed and not paid, then confirm');
   const claimed = move(id, ['paid', 'attention'], 'refunding', {}, text(reason, 200) || null, by);

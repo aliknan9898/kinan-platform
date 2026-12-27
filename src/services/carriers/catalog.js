@@ -213,6 +213,8 @@ function connections() {
     aramex: has('ARAMEX_USERNAME', 'ARAMEX_PASSWORD', 'ARAMEX_ACCOUNT', 'ARAMEX_PIN'),
     easypost: has('EASYPOST_API_KEY'),
     easypost_labels: has('EASYPOST_API_KEY') && process.env.EASYPOST_LABELS === '1',
+    sendcloud: has('SENDCLOUD_PUBLIC_KEY', 'SENDCLOUD_SECRET_KEY'),
+    sendcloud_labels: has('SENDCLOUD_PUBLIC_KEY', 'SENDCLOUD_SECRET_KEY') && process.env.SENDCLOUD_LABELS === '1',
     consolidation_mode: require('./adapters').mode()
   };
 }
@@ -224,6 +226,7 @@ function adminOverview() {
   const integrations = [
     { key: 'track17', name: '17TRACK', covers: 'Live tracking events for 3,000+ carriers worldwide', connected: conn.track17, missing: missing('TRACK17_API_KEY') },
     { key: 'easypost', name: 'EasyPost', covers: `Rates${conn.easypost_labels ? ' and labels' : ''} for ${CARRIERS.filter((c) => c.easypost).map((c) => c.name).join(', ')} and every other carrier enabled in the EasyPost account`, connected: conn.easypost, labels: conn.easypost_labels, missing: missing('EASYPOST_API_KEY') },
+    { key: 'sendcloud', name: 'Sendcloud', covers: `Kinan Ship prices${conn.sendcloud_labels ? ' and labels' : ''} for parcels sent from AT, BE, DE, ES, FR, GB, IT and NL; not for shop orders from China`, connected: conn.sendcloud, labels: conn.sendcloud_labels, missing: missing('SENDCLOUD_PUBLIC_KEY', 'SENDCLOUD_SECRET_KEY') },
     { key: 'dhl', name: 'DHL Express (MyDHL API)', covers: 'Rates and labels', connected: conn.dhl, missing: missing('DHL_API_KEY', 'DHL_API_SECRET', 'DHL_ACCOUNT') },
     { key: 'aramex', name: 'Aramex (Shipping API v2)', covers: 'Rates and labels', connected: conn.aramex, missing: missing('ARAMEX_USERNAME', 'ARAMEX_PASSWORD', 'ARAMEX_ACCOUNT', 'ARAMEX_PIN') },
     { key: 'consolidation', name: 'SFC / 4PX consolidation', covers: 'Inbound notices and consolidated DDP orders', connected: conn.consolidation_mode === 'LIVE', mode: conn.consolidation_mode, missing: [] }

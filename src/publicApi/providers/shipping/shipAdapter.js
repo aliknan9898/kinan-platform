@@ -16,4 +16,4 @@ const sfc = {
     return [{ code: 'standard', carrier: 'SFC', service: 'Standard', cost_minor: toEurMinor(r.fee, config.currency), currency: 'EUR', days_min: Number(d[1]), days_max: Number(d[2] || d[1]), ddp: false }];
   }
 };
-module.exports = [...['easypostProvider', 'dhlProvider', 'aramexProvider', 'eurosenderProvider', 'easyshipProvider'].map(wrap), sfc];
+module.exports = [...['easypostProvider', 'dhlProvider', 'aramexProvider', 'eurosenderProvider', 'easyshipProvider', 'sendcloudProvider'].map(wrap), sfc];

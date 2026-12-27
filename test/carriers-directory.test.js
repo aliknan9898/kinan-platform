@@ -174,7 +174,7 @@ test('HTTP: /carriers page, public directory and detection, admin-only overview'
     const ov = await realFetch(`${base}/api/admin/carriers`, { headers: { Authorization: `Bearer ${login.token}` } });
     assert.strictEqual(ov.status, 200);
     const body = await ov.json();
-    assert.deepStrictEqual(body.integrations.map((i) => i.key), ['track17', 'easypost', 'dhl', 'aramex', 'consolidation']);
+    assert.deepStrictEqual(body.integrations.map((i) => i.key), ['track17', 'easypost', 'sendcloud', 'dhl', 'aramex', 'consolidation']);
     assert.strictEqual(body.integrations.find((i) => i.key === 'consolidation').mode, 'MOCK');
   } finally { server.close(); }
 });
