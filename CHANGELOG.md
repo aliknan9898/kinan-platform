@@ -21,6 +21,10 @@
 - Phone app documents moved to `docs/apps/`; `docs/README.md` lists every document.
 
 ### Fixed
+- The last unit of a typed-in product is kept for 30 minutes for the customer who is paying. If more is sold anyway, the order is listed in Exceptions, and a cancel gives back only the stock that was taken.
+- NextSmartShip: units promised to one order are not counted for the next. A partly sent order stays open until the rest leaves, and it can no longer be refunded in full.
+- Parcels in different warehouses cannot be shipped as one box.
+- Exceptions also lists failed deliveries of Kinan's own shipments, problems at NextSmartShip, SFC and ChinaDivision, Kinan Ship bookings that wait for a person, and extra shipping unpaid for 3 days.
 - One text with an unreadable character no longer stops every later save to PostgreSQL.
 - Simultaneous requests can no longer spend the same wallet balance twice, or run two supplier actions on one order at once.
 - A personal points code cannot be put on two unpaid orders; a failed PayPal batch is not reused as the reference of a later payout.

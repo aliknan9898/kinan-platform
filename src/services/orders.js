@@ -246,6 +246,7 @@ async function checkout(buyer, { items, shipping_address, packaging = 'standard'
   if (expected_total !== undefined && expected_total !== null && expected_total !== '' && Math.abs(Number(expected_total) - total) > 0.009) {
     throw Object.assign(httpError(409, 'The total changed after we checked your address and items. Please review it and confirm again.'), { code: 'TOTAL_CHANGED', details: { total, subtotal, shipping_fee: shipping, packaging_fee: packagingFee, discount, currency: config.currency, expected_total: Number(expected_total) } });
   }
+  assertStockFree(lines, buyer.id); // again, after the waiting above and with no await before the order exists
   const order = db.orders.insert({
     buyer_id: buyer.id, lines, currency: config.currency, subtotal, shipping_fee: shipping, ...(require('./livePrices').on() ? { live_prices_at: now() } : {}),
     ...(ship.carrier === 'SFC' ? { shipping_carrier: 'SFC', shipping_service: ship.sfc_service } : {}),
@@ -444,11 +445,38 @@ function removeWallet(orderId, buyer) {
   return db.orders.update(o.id, (x) => { const { charge, wallet_applied, ...y } = x; return { ...y, ...chargeFor(full, o.shipping_address?.country_code, o.pay_currency, o.lines, restOf(o)), total: full, payment: { provider: 'stripe', attempt: x.payment?.attempt || 0 } }; });
 }
 
-/** Products typed in by hand keep their own stock count: take it when paid, give it back on cancel. */
-function adjustStock(o, sign) {
-  for (const line of o.lines.filter((x) => x.own_stock)) {
-    db.listings.update(line.listing_id, (l) => ({ ...l, skus: l.skus.map((s) => (s.mp_sku_id === line.mp_sku_id ? { ...s, stock: Math.max(0, (Number(s.stock) || 0) + sign * line.qty) } : s)) }));
+const STOCK_HOLD_MS = 30 * 60e3;
+/**
+ * Products typed in by hand: units in another customer's unpaid order are kept for them for 30 minutes, so the last one
+ * is not offered to two people who are both paying. A customer's own unpaid order never blocks their next try.
+ */
+function assertStockFree(lines, buyerId) {
+  const own = lines.filter((x) => x.own_stock);
+  if (!own.length) return;
+  const same = (a, b) => a.listing_id === b.listing_id && a.mp_sku_id === b.mp_sku_id;
+  const units = (list, line) => list.filter((x) => same(x, line)).reduce((a, x) => a + x.qty, 0);
+  const held = db.orders.peek((o) => o.status === 'pending_payment' && o.buyer_id !== buyerId && now() - o.created_at < STOCK_HOLD_MS).flatMap((o) => o.lines || []);
+  for (const line of own) {
+    const stock = Number((db.listings.get(line.listing_id)?.skus || []).find((s) => s.mp_sku_id === line.mp_sku_id)?.stock) || 0;
+    if (stock < units(lines, line)) throw httpError(409, `Not enough stock: ${line.title} (${line.props})`);
+    if (stock - units(held, line) < units(lines, line)) throw httpError(409, `Another customer is paying for the last “${String(line.title).slice(0, 60)}”. Please try again in 30 minutes`);
   }
+}
+
+/**
+ * Products typed in by hand keep their own stock count: take it when paid, give it back on cancel. A payment can still
+ * arrive after the hold: what was missing is kept as `oversold` (Exceptions), and a cancel gives back only what was taken.
+ */
+function adjustStock(o, sign) {
+  const taken = {}; const oversold = [];
+  for (const line of o.lines.filter((x) => x.own_stock)) {
+    const stock = Number((db.listings.get(line.listing_id)?.skus || []).find((s) => s.mp_sku_id === line.mp_sku_id)?.stock) || 0;
+    const n = sign < 0 ? Math.min(line.qty, Math.max(0, stock)) : o.stock_taken?.[line.line_no] ?? line.qty;
+    db.listings.update(line.listing_id, (l) => ({ ...l, skus: l.skus.map((s) => (s.mp_sku_id === line.mp_sku_id ? { ...s, stock: Math.max(0, stock + sign * n) } : s)) }));
+    taken[line.line_no] = n;
+    if (sign < 0 && n < line.qty) oversold.push({ line_no: line.line_no, title: String(line.title).slice(0, 80), missing: line.qty - n });
+  }
+  if (sign < 0 && oversold.length) db.orders.update(o.id, { stock_taken: taken, oversold });
 }
 
 // ---------------- Procurement on Taobao (per seller) ----------------

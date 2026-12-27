@@ -131,7 +131,7 @@ function syncFromExceptions(items = require('./exceptions').collect(), now = Dat
   let added = 0;
   for (const x of items) {
     const priority = SEV_PRIORITY[x.severity] || 'warning';
-    if (priority === 'info') continue;
+    if (priority === 'info' || x.quiet) continue; // quiet: the module that found it already rings the bell
     const key = `exc:${x.key}`;
     seen.add(key);
     const open = coll().find((n) => n.key === key && !n.resolved_at);
