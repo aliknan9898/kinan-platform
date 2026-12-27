@@ -6,6 +6,7 @@ import 'package:kinan_core/core/preferences/app_preferences.dart';
 import 'package:kinan_core/core/theme/app_colors.dart';
 import 'package:kinan_core/core/theme/app_theme.dart';
 import 'package:kinan_core/core/ui/kinan_ui.dart';
+import 'package:kinan_device/site_links.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../core/ship_format.dart';
@@ -124,7 +125,12 @@ class OfferCard extends ConsumerWidget {
                 : t.chooseOffer,
             variant: chosen ? KButtonVariant.primary : KButtonVariant.ghost,
             block: true,
-            onPressed: offer.canChoose ? onChoose : null,
+            // Customs offers are booked on the website, which has the customs form
+            onPressed: offer.canChoose
+                ? onChoose
+                : offer.bookable && offer.customsForm
+                ? () => ref.read(openSitePageProvider)('/ship')
+                : null,
           ),
           if (chosen && offer.canChoose) ...[
             const SizedBox(height: AppSpacing.sm),

@@ -173,7 +173,9 @@ void main() {
     expect(find.text('Shipping terms unconfirmed'), findsOneWidget);
     expect(find.textContaining('delivered duty paid'), findsNothing);
     expect(find.text('Cannot be booked yet'), findsOneWidget);
-    expect(find.text('Book this offer on the website'), findsOneWidget);
+    await _tap(tester, const Key('offer.form.choose'));
+    expect(app.opened, ['/ship']);
+    expect(find.byKey(const Key('offer.form.book')), findsNothing);
     await _tap(tester, const Key('offer.none.choose'));
     expect(find.byKey(const Key('offer.none.book')), findsNothing);
     await _tap(tester, const Key('offer.dap.choose'));
