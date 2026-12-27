@@ -27,6 +27,7 @@ const terms = require('./terms');
 const health = require('./health');
 const registry = require('./carrierRegistry');
 const compareOffers = require('./compareOffers');
+const { quoteProviders } = require('./offerFanout');
 
 const CURRENCY = 'EUR';
 const TIMEOUT_MS = 8000;
@@ -162,10 +163,10 @@ function wishOf(b) {
 async function compareInternal(body, { list = providers(), timeoutMs = TIMEOUT_MS } = {}) {
   const shipment = parseShipment(body);
   if (shipment.postal_only) list = list.filter((p) => p.worldwide); // duties are not known there, so no other carrier is asked
-  list = list.filter((p) => !p.covers || p.covers(shipment)); // a provider that never sends from there is not asked, and gets no credit for an answer
-  const settled = await Promise.allSettled(list.map((p) => ask(p, shipment, Math.max(timeoutMs, p.timeoutMs || 0)))); // a carrier known to answer slowly may take longer
-  settled.forEach((s, i) => { if (s.status === 'rejected') console.warn(`[ship] ${list[i].id} gave no prices: ${s.reason && s.reason.message}`); });
-  const failed = settled.filter((s) => s.status === 'rejected').length;
+  const fanout = await quoteProviders({ providers: list, shipment, ask, timeoutMs });
+  list = fanout.providers;
+  const { settled, failed, provider_results } = fanout;
+  settled.forEach((s, i) => { if (s.status === 'rejected') console.warn(`[ship] ${list[i].id} quote failed (${provider_results[i].reason})`); });
   if (list.length && failed === list.length) throw httpError(503, 'Prices are not available right now. Try again in a few minutes.');
 
   const s0 = settings.get(); const off = new Set(s0.disabled);
@@ -205,7 +206,7 @@ async function compareInternal(body, { list = providers(), timeoutMs = TIMEOUT_M
   const recommended = compareOffers.recommend(options, { ...wishOf(body), priority: compareOffers.priorityFor(s0.priorities, shipment.from.country, shipment.to.country), reliability: compareOffers.reliability() });
   return {
     recommended, demo: list.some((p) => p.demo), currency: CURRENCY, chargeable_kg: shipment.chargeable_kg, incoterm: !options.length ? null : options.every((o) => o.incoterm === options[0].incoterm) ? options[0].incoterm : 'mixed', door_to_door: options.every((o) => o.door_to_door),
-    customs_expected: customs, prepaid_scheme: customs ? ddp.prepaidScheme(shipment.to.country, shipment.goods.value) : null, partial: failed > 0, excluded,
+    customs_expected: customs, prepaid_scheme: customs ? ddp.prepaidScheme(shipment.to.country, shipment.goods.value) : null, partial: failed > 0, provider_results, excluded,
     options: options.map((o) => ({ ...o, cheapest: o === cheapest, fastest: o === fastest, best_value: o === best }))
   };
 }
@@ -214,7 +215,7 @@ async function compareInternal(body, { list = providers(), timeoutMs = TIMEOUT_M
 /** `stored_parcel_id`: the parcel from our storage this quote is for (set by the server, services/storedShip.js). */
 async function compare(body, { stored_parcel_id = null, ddp_only = false, ...opts } = {}) {
   const out = await compareInternal(body, { list: bookable(), ...opts });
-  const { excluded, prepaid_scheme, recommended, ...pub } = out;
+  const { excluded, prepaid_scheme, recommended, provider_results, ...pub } = out;
   // Kept 30 minutes: a booking pays exactly these prices (src/ship/bookings.js).
   const lock = out.options.length ? require('./bookings').saveQuote(parseShipment(body), out, { stored_parcel_id }) : {};
   // App versions from before terms existed say "DDP, door to door" on every offer: they only get offers where that is true
