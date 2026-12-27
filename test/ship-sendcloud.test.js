@@ -132,3 +132,12 @@ test('a label file that cannot be read does not hide a label that was bought', a
     assert.deepEqual([d.status, d.label_docs, d.tracking.numbers], ['booked', [], ['3SFAKE0']]); assert.match(d.events.at(-1).note, /print them in Sendcloud/);
   });
 });
+
+test('shapes seen in a real answer: FedEx without a time, an age check, a price converted to the account currency', async () => {
+  const fedex = { carrier: { code: 'fedex', name: 'FedEx' }, hours: null };
+  const converted = { quotes: [{ lead_time: null, price: { total: { value: '18.00000', currency: 'EUR' }, converted_price: { value: '20.00', currency: 'EUR' } } }] };
+  await run(KEYS, fake({ offers: [opt('fedex:connect', { ...fedex, ...converted }), opt('fedex:connect/age_check=18', fedex)] }).impl, async () => {
+    const { options } = await Q.compareInternal(body('DE', 'MT'));
+    assert.deepEqual(options.map((o) => [o.service, o.cost_minor, o.days_min, o.days_max, o.time_source]), [['Name fedex:connect', 2000, 2, 6, 'estimated']]);
+  });
+});

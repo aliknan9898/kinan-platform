@@ -3,7 +3,7 @@
 'use strict';
 /**
  * Kinan Ship ← Sendcloud (API v3, https://sendcloud.dev): one account, many European carriers.
- * Written from the published documentation and never run with a real account.
+ * Prices were checked against real answers of the owner's account (GB → DE, GB → MT, DE → MT). Labels were never made with it.
  *
  *   SENDCLOUD_PUBLIC_KEY, SENDCLOUD_SECRET_KEY   the API integration in the Sendcloud panel
  *   SENDCLOUD_LABELS=1                           also create labels (Admin only). Every label is invoiced when it is created
@@ -11,7 +11,7 @@
  * Origins: only the countries whose Sendcloud rates need no carrier contract of our own (ORIGINS). Malta and China are not among them.
  * Terms: DAP / DDU come from `functionalities.incoterm` of the exact option. DDP stays unconfirmed: Sendcloud sells it only with a
  * direct carrier contract. Collection is ordered apart from the label, so it is never confirmed here.
- * VERIFY with the first real answer: whether prices include VAT, and whether a shipment may be sent for a Kinan Ship customer.
+ * VERIFY: whether VAT is added on the invoice (the answer has no VAT line), and whether a shipment may be sent for a Kinan Ship customer.
  */
 const crypto = require('crypto');
 const { missingOf } = require('./live');
@@ -26,6 +26,8 @@ const ORIGINS = new Set(['AT', 'BE', 'DE', 'ES', 'FR', 'GB', 'IT', 'NL']);
 const covers = (shipment) => ORIGINS.has(shipment.from.country);
 /** Destinations where Sendcloud needs a state or province, which a Kinan Ship booking does not ask for. */
 const NEEDS_STATE = new Set(['US', 'CA', 'AU', 'IT', 'VN']);
+/** Sendcloud gives no delivery time for FedEx: its usual range is shown and marked as an estimate, as for EasyPost. */
+const TYPICAL_DAYS = { fedex: require('./easypostProvider').TYPICAL_DAYS.FedEx };
 const REASON = { 'Sales of Goods': 'commercial_goods', Gift: 'gift', 'Commercial Sample': 'commercial_sample', Documents: 'documents', 'Returned Goods': 'returned_goods' }; // 'Other' has no Sendcloud reason: never declared as something else
 
 /** One request. Errors carry the HTTP status and Sendcloud's own reason, never the request. `accept` are extra good statuses. */
@@ -64,16 +66,17 @@ const termsOf = (f) => (['dap', 'ddu'].includes(f.incoterm) ? terms.stated(f.inc
 /** Outbound parcels to the receiver's door only: no letters, no pick-up points, no return products. */
 function usable(o, count) {
   const f = o.functionalities || {};
-  return Boolean(o.code) && !/^sendcloud:/.test(o.code) && f.last_mile === 'home_delivery' && [undefined, null, 'parcel', 'long'].includes(f.form_factor) && f.returns !== true
+  return Boolean(o.code) && !/^sendcloud:/.test(o.code) && f.last_mile === 'home_delivery' && [undefined, null, 'parcel', 'long'].includes(f.form_factor) && f.returns !== true && !f.age_check && !/age_check/.test(o.code)
     && !o.requirements?.is_service_point_required && (count === 1 || f.multicollo === true) && ['pickup', 'dropoff', 'pickup_dropoff'].includes(f.first_mile);
 }
 function offerOf(o) {
   const quotes = [].concat(o.quotes || []); if (quotes.length !== 1) return null; // more than one price for one question: not guessed
-  const [q] = quotes; const total = q.price?.total || {}; const hours = Number(q.lead_time); const f = o.functionalities;
-  if (!(hours > 0)) return null;
-  const days = Math.ceil(hours / 24); const t = termsOf(f);
+  const [q] = quotes; const total = q.price?.converted_price || q.price?.total || {}; /* what the account pays, with the exchange fee */ const hours = Number(q.lead_time); const f = o.functionalities;
+  const range = hours > 0 ? [Math.ceil(hours / 24), Math.ceil(hours / 24)] : TYPICAL_DAYS[o.carrier?.code];
+  if (!range) return null;
+  const t = termsOf(f);
   return { code: codeOf(o), carrier: String(o.carrier?.name || o.carrier?.code || 'Sendcloud').slice(0, 60), service: `${String(o.name || o.product?.name || o.code).slice(0, 80)}${f.first_mile === 'dropoff' ? ' (drop-off point)' : ''}`,
-    cost_minor: toEurMinor(total.value, total.currency), currency: 'EUR', days_min: days, days_max: days, pickup: true, pickup_confirmed: false, terms: t, ddp: false, tracked: f.tracked === true };
+    cost_minor: toEurMinor(total.value, total.currency), currency: 'EUR', days_min: range[0], days_max: range[1], days_typical: !(hours > 0), pickup: true, pickup_confirmed: false, terms: t, ddp: false, tracked: f.tracked === true };
 }
 async function options(shipment, signal) {
   const j = await call('POST', '/shipping-options', { signal, body: { from_address: place(shipment.from), to_address: place(shipment.to), parcels: shipment.parcels.map(parcelOf), calculate_quotes: true } });

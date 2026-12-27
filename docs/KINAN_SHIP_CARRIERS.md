@@ -50,7 +50,7 @@ Tracking and automatic updates come from 17TRACK for every carrier except ChinaD
 | EasyPost | public | `EASYPOST_API_KEY` | An Incoterm on the individual rate; the documented rate has none | Label refund; Collection |
 | Easyship | public | `EASYSHIP_API_TOKEN` | incoterms on the individual rate | Booking and labels |
 | Eurosender | public | `EUROSENDER_API_KEY` | None: the quote has no Incoterm | Booking and labels |
-| Sendcloud | public | `SENDCLOUD_PUBLIC_KEY`, `SENDCLOUD_SECRET_KEY` (`SENDCLOUD_LABELS=1` for labels) | None: DAP or DDU on the individual option; DDP needs a direct carrier contract | Collection; Cancel a label; Labels to countries that need a state or province; Written permission to ship for Kinan Ship customers; Whether prices include VAT; First test with the real account |
+| Sendcloud | public | `SENDCLOUD_PUBLIC_KEY`, `SENDCLOUD_SECRET_KEY` (`SENDCLOUD_LABELS=1` for labels) | None: DAP or DDU on the individual option; DDP needs a direct carrier contract | Collection; Cancel a label; Labels to countries that need a state or province; Written permission to ship for Kinan Ship customers; Whether VAT is added on the invoice; First real label |
 | NextSmartShip | after an account is opened | `NSS_CLIENT_ID`, `NSS_CLIENT_SECRET` | None: prices were read by hand | Live rates before an order exists; Booking from Kinan Ship |
 | MaltaPost | after an account is opened | `MALTAPOST_API_KEY` | Never outside the EU: always DAP | Label and payment by API; Transit time from the carrier |
 | CJ Dropshipping | public | `CJ_API_KEY` | Not stated by CJ | CJ prices shipping only for its own products, so it is used by the shop and not by Kinan Ship quotes |
@@ -103,7 +103,7 @@ The shop's own shipments (warehouse screen, `services/couriers.js`), CJ, SFC and
 1. Sendcloud panel → Integrations → Sendcloud API: name `KINAN Ship`, read-only access if it allows prices. Put both keys in Render only; leave `SENDCLOUD_LABELS` empty.
 2. Admin → Kinan Ship → Sendcloud → test: one price from London to Berlin. Nothing is booked.
 3. It is asked only for parcels sent from Austria, Belgium, France, Germany, Italy, the Netherlands, Spain or the UK. Shop orders leave from China, so it never prices them.
-4. Options with no delivery time, no price, a pick-up point or a letter format are left out. Options without a stated Incoterm across a customs border, and all DDP options, stay unconfirmed and cannot be booked.
+4. FedEx has no delivery time in Sendcloud's answer, so its usual 2–6 days are shown as an estimate. Other options with no delivery time, no price, a pick-up point or a letter format are left out. Options without a stated Incoterm across a customs border, and all DDP options, stay unconfirmed and cannot be booked.
 5. Before `SENDCLOUD_LABELS=1`: Sendcloud's written answer that the account may ship parcels of Kinan Ship customers, keys with write access, and a check of one invoice for VAT. A label is invoiced when it is created, used or not.
 6. `external_reference_id` is the Kinan Ship booking number: a repeated request returns the same shipment. After an unclear answer staff check the Sendcloud panel before cancelling.
 
