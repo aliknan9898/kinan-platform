@@ -26,11 +26,24 @@ function transit(to) {
 }
 const grams = (p) => Math.ceil(Math.round(p.weight_kg * 1e6) / 1000);
 
+/** From Malta only, and not where eSellers refuses parcels. */
+const covers = (shipment) => shipment.from.country === 'MT' && !malta.NOT_BY_ESELLERS.has(shipment.to.country);
+
+/** The first question after a pause can stay without an answer, while a second one is answered in about a second. */
+const TIMEOUT_MS = 18000; const ASK_AGAIN_MS = 5000;
+/** Asks once more when there is no answer yet, and takes whichever comes first. A price question changes nothing at MaltaPost. */
+async function rates(question) {
+  let timer;
+  const first = malta.rates(question);
+  const second = new Promise((resolve) => { timer = setTimeout(() => resolve(malta.rates(question).catch(() => first)), ASK_AGAIN_MS); });
+  try { return await Promise.race([first, second]); } finally { clearTimeout(timer); }
+}
+
 /** A service is offered only when it has a price for every parcel; the cost is the sum. */
 async function quote({ from, to, parcels }) {
-  if (from.country !== 'MT' || malta.NOT_BY_ESELLERS.has(to.country)) return [];
+  if (!covers({ from, to })) return [];
   const customs = customsExpected(from.country, to.country);
-  const answers = await Promise.all(parcels.map((p) => malta.rates({ weight_g: grams(p), country: to.country, postcode: to.postal_code })));
+  const answers = await Promise.all(parcels.map((p) => rates({ weight_g: grams(p), country: to.country, postcode: to.postal_code })));
   const [min, max] = transit(to.country);
   const terms = customs ? { incoterm: 'DAP', basis: 'carrier_policy', evidence: { source: 'MaltaPost eSellers', field: 'no duties-paid service outside the EU', value: 'DAP' } } : undefined;
   return answers[0].services.filter((s) => /^[A-Za-z0-9_-]{1,20}$/.test(s.code)).map((s) => {
@@ -82,4 +95,4 @@ function workOrder(b, parcel) {
 /** Offers depend on the route: switched on or off by the id seen in a price check. */
 const services = () => [];
 
-module.exports = { id: 'maltapost', name: 'MaltaPost', configured: () => !missing().length, missing, services, worldwide: true, quote, check, customsForm, workOrder, splitName };
+module.exports = { id: 'maltapost', name: 'MaltaPost', configured: () => !missing().length, missing, services, worldwide: true, timeoutMs: TIMEOUT_MS, covers, quote, check, customsForm, workOrder, splitName };
