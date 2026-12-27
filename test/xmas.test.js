@@ -62,6 +62,7 @@ const auth = require('../src/auth');
 const db = require('../src/db');
 const cj = require('../src/services/cj');
 const seasonal = require('../src/services/seasonal');
+seasonal.CHRISTMAS.ends = Date.now() + 86400e3; // the season is open for these tests, whatever today's date is
 const { server } = require('../src/server');
 let base;
 test.before(async () => { auth.bootstrapAdmin(); await new Promise((r) => server.listen(0, r)); base = `http://127.0.0.1:${server.address().port}`; });
@@ -137,4 +138,10 @@ test('Christmas import → collection → checkout splits CJ orders by warehouse
   assert.strictEqual(created[2].fromCountryCode, 'CN'); assert.strictEqual(created[2].logisticName, 'CJPacket');
   // the gift box needed CJ's German storage named in the shipping request
   assert.deepStrictEqual(m.find((l) => l.cj_pid === 'P8').skus[0].cj_storage, ['DE-store']);
+});
+
+test('after its last day the collection leaves the shop and makes no new coupon', () => {
+  const { ends } = seasonal.CHRISTMAS; const live = () => seasonal.publicInfo().some((c) => c.id === 'christmas');
+  assert.strictEqual(live(), true);
+  try { seasonal.CHRISTMAS.ends = Date.now() - 1; assert.strictEqual(live(), false); assert.ok(!seasonal.ensureCoupon()); } finally { seasonal.CHRISTMAS.ends = ends; }
 });
