@@ -43,6 +43,13 @@ function collect() {
   // Warehouse
   for (const p of db.parcels.all((x) => x.unmatched && x.status !== 'packed')) add({ key: `unmatched:${p.id}`, area: 'warehouse', result: 'action', title: `Parcel ${p.tracking} received but not matched to an order`, detail: p.location ? `Location ${p.location}` : '', at: p.received_at });
   for (const p of db.parcels.all((x) => x.status === 'qc_failed')) { const o = p.order_id ? db.orders.get(p.order_id) : null; add({ key: `qcfail:${p.id}`, area: 'warehouse', result: 'failed', severity: 'high', title: `Parcel ${p.tracking} failed quality check`, detail: p.notes || '', order_ref: o ? ref(o) : null, order_id: o?.id || null, at: p.received_at }); }
+  // Shipping settlements that are not finished (services/warehouse.js): the parcel left, the money is still open
+  const WHY = { no_weight: 'The box has no weight', odd_weight: 'The box weight is far from what its parcels weighed', error: 'Saving the settlement failed' };
+  for (const o of db.orders.peek((x) => ['needs_person', 'retry_pending'].includes(x.shipping_settlement?.state))) {
+    const s = o.shipping_settlement;
+    add({ key: `settle:${o.id}`, area: 'finance', result: s.state === 'needs_person' ? 'action' : 'failed', severity: 'high', title: `Order ${ref(o)}: shipping not settled`,
+      detail: `${WHY[s.reason] || WHY.error}${s.grams && s.weighed_g ? ` (box ${s.grams} g, parcels ${s.weighed_g} g)` : ''}`, order_ref: ref(o), order_id: o.id, settle: { weight_g: s.weighed_g || s.grams || null }, at: s.at });
+  }
   // Product syncs, one row per provider
   const syncFail = {};
   for (const l of db.listings.peek((x) => x.sync_error && ['active', 'pending_review', 'unavailable'].includes(x.status))) (syncFail[l.source || 'taobao'] = syncFail[l.source || 'taobao'] || []).push(l);

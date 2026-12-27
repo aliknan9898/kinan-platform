@@ -214,19 +214,63 @@ function ship(orderId, { carrier, tracking, weight_g, cost, label, with: withIds
   // Settle the shipping price with the real weight (overpaid → wallet credit, underpaid → amount due)
   // One parcel without a weight makes the sum too low, and the customer would be refunded for it: then nothing is settled
   const grams = Number(weight_g) || (parcels.every((p) => p.weight_g > 0) ? parcels.reduce((a, p) => a + Number(p.weight_g), 0) : 0);
-  try {
-    if (group.length === 1) require('./shipping').settleAfterWeighing(db.orders.get(o.id), grams);
-    else settleGroup(group.map((x) => db.orders.get(x.id)), grams);
-  } catch (e) { console.error('[shipping] settle failed', e.message); }
+  settleShipment(group.map((x) => x.id), grams, parcels.every((p) => p.weight_g > 0) ? parcels.reduce((a, p) => a + Number(p.weight_g), 0) : 0);
   for (const x of group) notify.orderShipped(db.orders.get(x.id), [{ carrier: s.carrier, number: s.tracking }]);
   return s;
 }
 
+// ---------------- Settling a dispatched box ----------------
+const RETRY_MS = 3600e3; const MAX_TRIES = 5;
+/** Far from what the parcels weighed: under half, or more than double. Repacking changes a weight, but not this much. */
+const oddWeight = (grams, weighed) => weighed > 0 && ((grams < weighed / 2 && weighed - grams > 200) || (grams > weighed * 2 && grams - weighed > 1000));
+/**
+ * Settles the shipping price of a box that has left. The parcel is already gone, so nothing here may fail silently: what
+ * cannot be settled stays on the first order as `shipping_settlement`, is listed in Exceptions, and is tried again or waits
+ * for a person. A box is never settled twice.
+ *   retry_pending  an error: tried again after an hour, up to 5 times
+ *   needs_person   the weight is missing or cannot be right, or the retries are used up (settleByHand)
+ */
+function settleShipment(ids, grams, weighed = 0, { confirmed = false } = {}) {
+  const orders_ = ids.map((id) => db.orders.get(id)); const [first] = orders_; const cur = first.shipping_settlement;
+  const keep = (state, reason, error = null) => db.orders.update(first.id, { shipping_settlement: { state, reason, error, order_ids: ids, grams: grams || null, weighed_g: weighed || null, attempts: (cur?.attempts || 0) + (reason === 'error' ? 1 : 0), next_try_at: state === 'retry_pending' ? Date.now() + RETRY_MS : null, at: cur?.at || Date.now() } });
+  try {
+    const byWeight = orders_.some((x) => require('./shipping').warehousePaid(x) !== null) && !orders_.some((x) => x.shipping_settled);
+    if (byWeight && !(grams > 0)) return keep('needs_person', 'no_weight');
+    if (byWeight && !confirmed && oddWeight(grams, weighed)) return keep('needs_person', 'odd_weight');
+    if (orders_.length === 1) require('./shipping').settleAfterWeighing(first, grams); else settleGroup(orders_, grams);
+    if (cur) db.orders.update(first.id, { shipping_settlement: { ...cur, state: 'settled', error: null, next_try_at: null, settled_at: Date.now() } });
+  } catch (e) {
+    console.error('[shipping] settle failed', first.id, e.message);
+    keep((cur?.attempts || 0) + 1 >= MAX_TRIES ? 'needs_person' : 'retry_pending', 'error', String(e.message).slice(0, 200));
+  }
+  return db.orders.get(first.id);
+}
+/** Hourly: settlements that failed. */
+function retrySettlements(at = Date.now()) {
+  let n = 0;
+  for (const o of db.orders.all((x) => x.shipping_settlement?.state === 'retry_pending' && (x.shipping_settlement.next_try_at || 0) <= at)) {
+    const s = o.shipping_settlement; settleShipment(s.order_ids, s.grams, s.weighed_g, { confirmed: true }); n += 1;
+  }
+  return n;
+}
+/** A person looked at the parcel's papers and gives its real weight. */
+function settleByHand(orderId, { weight_g }, user) {
+  const o = db.orders.get(orderId); const s = o?.shipping_settlement;
+  if (!o) throw httpError(404, 'Order not found');
+  if (!s || s.state === 'settled') throw httpError(409, 'This order has no open shipping settlement');
+  const grams = Number(weight_g);
+  if (!(grams > 0 && grams <= 70000)) throw httpError(400, 'Weight must be in grams, between 1 and 70000 g');
+  db.orders.update(o.id, (x) => ({ ...x, shipping_settlement: { ...s, grams, attempts: 0 }, timeline: [...(x.timeline || []), { at: Date.now(), event: 'shipping_weight_confirmed', weight_g: grams, by: user.id }] }));
+  const out = settleShipment(s.order_ids, grams, s.weighed_g, { confirmed: true });
+  if (out.shipping_settlement.state !== 'settled') throw httpError(502, 'The settlement could not be saved. It will be tried again.');
+  return { id: out.id, result: out.shipping_settled?.result || null, diff: out.shipping_settled?.diff ?? null };
+}
+
 /** One box for several orders: compare one combined shipping price with what was paid in total. */
 function settleGroup(group, grams) {
-  const shipping = require('./shipping'); const shop = require('./shop');
+  const shipping = require('./shipping');
   const st = shipping.settings();
-  if (!grams) return null;
+  if (!grams || group.some((x) => x.shipping_settled)) return null;
   // Some orders have no price by weight (SFC's carrier price, a flat price, eBay, a free replacement): comparing the box
   // with the zone list would refund or bill a wrong amount. A mixed box needs a person to settle the other orders.
   const fees = group.map(shipping.warehousePaid);
@@ -244,8 +288,11 @@ function settleGroup(group, grams) {
   const ref = group.map((x) => x.id.slice(-8).toUpperCase()).join(', ');
   if (Math.abs(diff) < st.settle_tolerance) { for (const x of group) db.orders.update(x.id, { shipping_settled: { ...rec, result: 'within_tolerance' } }); return rec; }
   if (diff < 0) {
-    shop.walletEntry(group[0].buyer_id, -diff, `Combined shipping saving — orders ${ref} shipped in one box`, { order_id: group[0].id, kind: 'shipping_refund' });
-    for (const x of group) db.orders.update(x.id, { shipping_settled: { ...rec, result: 'credited' } });
+    const credit = Math.min(-diff, money(group.reduce((a, x) => a + shipping.refundable(x), 0)));
+    shipping.creditOnce(group[0], credit, `Combined shipping saving — orders ${ref} shipped in one box`);
+    // Each order carries its part of the credit, by what it paid: a later return of one order counts only its own
+    let left = credit;
+    group.forEach((x, i) => { const part = i === group.length - 1 ? left : Math.min(left, money(credit * fees[i] / (paid || 1))); left = money(left - part); db.orders.update(x.id, { shipping_settled: { ...rec, result: 'credited', credited: part } }); });
   } else {
     db.orders.update(group[0].id, { shipping_due: diff, shipping_settled: { ...rec, result: 'due' } });
     for (const x of group.slice(1)) db.orders.update(x.id, { shipping_settled: { ...rec, result: 'due_on_other_order' } });
@@ -376,4 +423,4 @@ function lists() {
   };
 }
 
-module.exports = { shippingGroup, checkBox, expect, receive, storage, combine, sendStored, assign, ship, settleGroup, markDelivered, inventory, lists, addQcPhotos, qcPhoto, qcDecision, releaseStored, releaseExpired, PARCEL_LABEL };
+module.exports = { shippingGroup, checkBox, expect, receive, storage, combine, sendStored, assign, ship, settleGroup, retrySettlements, settleByHand, markDelivered, inventory, lists, addQcPhotos, qcPhoto, qcDecision, releaseStored, releaseExpired, PARCEL_LABEL };

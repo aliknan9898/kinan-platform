@@ -242,16 +242,18 @@ async function decideReturn(id, { action, note, amount, refund_to = 'wallet', ch
   if (action !== 'refund') throw httpError(400, 'Unknown action');
   const a = money(amount ?? r.value);
   const already = money(db.returns.all((x) => x.order_id === o.id && x.id !== id && ['refunded', 'refunding'].includes(x.status)).reduce((s, x) => s + (x.refund_amount || 0), 0));
-  if (!(a > 0) || a > money(o.total - already)) throw httpError(400, `Refund must be between 0 and ${money(o.total - already)}`);
+  // Never more than the customer paid: a shipping credit given after weighing counts too
+  const most = Math.max(0, Math.min(money(o.total - already), require('./shipping').refundable(o, { exceptReturn: id })));
+  if (!(a > 0) || a > most) throw httpError(400, `Refund must be between 0 and ${most}`);
   const to = refund_to === 'card' && o.payment?.provider === 'stripe' ? 'card' : 'wallet';
   // Claimed before any money moves (no await since the status check above): a double click or a second admin
   // cannot refund the same return twice; another return's refund in progress counts against the order total
   const prev = r.status;
-  db.returns.update(id, { status: 'refunding', refunding_by: admin.id, refunding_at: Date.now(), refund_amount: a });
+  db.returns.update(id, { status: 'refunding', refunding_by: admin.id, refunding_at: Date.now(), refund_amount: a, refund_to: to });
   try {
     if (to === 'card') await stripe.refund(o, a, `ret_${r.id}`);
   } catch (e) {
-    db.returns.update(id, { status: prev, refunding_by: null, refunding_at: null, refund_amount: null, last_refund_error: String(e.message).slice(0, 200) });
+    db.returns.update(id, { status: prev, refunding_by: null, refunding_at: null, refund_amount: null, refund_to: null, last_refund_error: String(e.message).slice(0, 200) });
     throw e;
   }
   if (to !== 'card') shop.walletEntry(o.buyer_id, a, `Refund — return for order ${o.id.slice(-8).toUpperCase()}`, { order_id: o.id, kind: 'refund' });

@@ -93,6 +93,7 @@ function startJobs() {
   every(6 * 3600e3, sellerAuth.refreshAllDue);
   every(3600e3, async () => cleanup());
   every(3600e3, async () => warehouse.releaseExpired());
+  every(10 * 60e3, async () => warehouse.retrySettlements()); // shipping settlements that failed at dispatch
   every(3600e3, async () => { growth.payReferrals(); growth.wishlistAlerts(); });
   every(15 * 60e3, async () => growth.cartReminders());
   // delivery check of the live catalogue (≤15 days): once after this update, then it resumes until done
