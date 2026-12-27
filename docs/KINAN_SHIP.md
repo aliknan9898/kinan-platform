@@ -221,7 +221,8 @@ except the restricted ones and Libya; a country without a MaltaPost price shows 
 The offer, booking page, email, payment page and invoice say so, the customer must accept it (`accept_duties`), and it never gets
 the "Lowest price" mark next to a DDP offer. The booking also asks for the kind of sending, the country of origin and, if known,
 the HS code; staff complete the HS code before the work order. USA: MaltaPost asked on 9 July 2026 not to use eSellers, so
-`services/maltapost.js` refuses it (staff form too) until `NOT_BY_ESELLERS` is changed.
+`services/maltapost.js` refuses it (staff form too) until `NOT_BY_ESELLERS` is changed. The first price question after a pause can stay
+unanswered: it is asked again after 5 seconds, and a quote from Malta waits up to 18 seconds instead of 8.
 
 1. The customer books and pays Kinan. Names and addresses MaltaPost would refuse are corrected before payment.
 2. Staff press "Create the MaltaPost work order" (`orderMaltaPost`): one per parcel, never twice; a lost answer needs a check.

@@ -42,4 +42,4 @@ async function quote({ from, to, parcels }) {
 
 const services = () => [];
 
-module.exports = { id: 'nss', name: 'NextSmartShip (China)', configured: () => !missing().length, missing, services, priceCheckOnly: true, quote, RATES, CHECKED, MAX_KG };
+module.exports = { id: 'nss', name: 'NextSmartShip (China)', configured: () => !missing().length, missing, services, priceCheckOnly: true, covers: (shipment) => shipment.from.country === 'CN', quote, RATES, CHECKED, MAX_KG };

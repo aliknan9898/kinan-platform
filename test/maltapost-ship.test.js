@@ -43,6 +43,25 @@ test('offers from Malta: the sum of the parcels, handed in by the sender, never 
   assert.equal((await quotes.compare(ship({ from: { country: 'GB', city: 'London' }, to: { country: 'MT', city: 'Valletta' } }), { list: [P] })).options.length, 0, 'not from Malta');
 });
 
+test('a first price question without an answer is asked again, and other origins do not ask MaltaPost', async (t) => {
+  t.mock.timers.enable({ apis: ['setTimeout'] });
+  const fake = global.fetch; let asked = 0;
+  t.after(() => { global.fetch = fake; });
+  global.fetch = (url, opt) => { asked += 1; return asked === 1 ? new Promise(() => {}) : fake(url, opt); };
+  const pending = quotes.compare(ship({ parcels: [box] }), { list: [P] });
+  for (let i = 0; i < 20; i += 1) await Promise.resolve();
+  assert.equal(asked, 1); t.mock.timers.tick(5000);
+  assert.equal((await pending).options.length, 1); assert.equal(asked, 2);
+
+  // A refusal is final and is told at once
+  global.fetch = async () => { asked += 1; return new Response('{}', { status: 401 }); };
+  await assert.rejects(quotes.compare(ship({ parcels: [box] }), { list: [P] }), (e) => e.status === 503); assert.equal(asked, 3);
+
+  // Nothing is asked, so MaltaPost gets no credit for an answer, and an outage of the others is said
+  const down = { id: 'other', quote: async () => { throw new Error('bad response'); } };
+  await assert.rejects(quotes.compare(ship({ from: { country: 'GB', city: 'London' } }), { list: [P, down] }), (e) => e.status === 503); assert.equal(asked, 3);
+});
+
 test('a name or address MaltaPost would refuse is corrected before payment', async () => {
   await assert.rejects(paid({ name: 'Single' }), (e) => e.status === 400 && /first name/.test(e.details['receiver.name']));
   await assert.rejects(paid({ line1: 'x'.repeat(51) }), (e) => Boolean(e.details['receiver.line1']));

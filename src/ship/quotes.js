@@ -163,7 +163,7 @@ async function compareInternal(body, { list = providers(), timeoutMs = TIMEOUT_M
   const shipment = parseShipment(body);
   if (shipment.postal_only) list = list.filter((p) => p.worldwide); // duties are not known there, so no other carrier is asked
   list = list.filter((p) => !p.covers || p.covers(shipment)); // a provider that never sends from there is not asked, and gets no credit for an answer
-  const settled = await Promise.allSettled(list.map((p) => ask(p, shipment, timeoutMs)));
+  const settled = await Promise.allSettled(list.map((p) => ask(p, shipment, Math.max(timeoutMs, p.timeoutMs || 0)))); // a carrier known to answer slowly may take longer
   settled.forEach((s, i) => { if (s.status === 'rejected') console.warn(`[ship] ${list[i].id} gave no prices: ${s.reason && s.reason.message}`); });
   const failed = settled.filter((s) => s.status === 'rejected').length;
   if (list.length && failed === list.length) throw httpError(503, 'Prices are not available right now. Try again in a few minutes.');
