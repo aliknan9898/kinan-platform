@@ -39,7 +39,7 @@ const PREVIEW_ROLES = new Set(['admin', 'procurement', 'finance', 'support', 'wa
 const openToAll = () => process.env.KINAN_SHIP_MODE === 'demo';
 // The owner (signed in with Google, any role) may always open it; staff only while the preview is on
 const enabledFor = (user) => openToAll() || Boolean(user?.owner) || (settings.get().preview && PREVIEW_ROLES.has(user?.role));
-const LIVE = () => [require('./easypostProvider'), require('./dhlProvider'), require('./aramexProvider'), require('./upsProvider'), require('./eurosenderProvider'), require('./easyshipProvider'), require('./maltapostProvider'), require('./nssProvider')];
+const LIVE = () => [require('./easypostProvider'), require('./dhlProvider'), require('./aramexProvider'), require('./upsProvider'), require('./eurosenderProvider'), require('./easyshipProvider'), require('./sendcloudProvider'), require('./maltapostProvider'), require('./nssProvider')];
 /** Live carriers whose accounts are configured; the demo carriers only when there is none (or in demo mode). */
 function providers() {
   if (openToAll()) return [require('./demoProvider')];
@@ -162,6 +162,7 @@ function wishOf(b) {
 async function compareInternal(body, { list = providers(), timeoutMs = TIMEOUT_MS } = {}) {
   const shipment = parseShipment(body);
   if (shipment.postal_only) list = list.filter((p) => p.worldwide); // duties are not known there, so no other carrier is asked
+  list = list.filter((p) => !p.covers || p.covers(shipment)); // a provider that never sends from there is not asked, and gets no credit for an answer
   const settled = await Promise.allSettled(list.map((p) => ask(p, shipment, timeoutMs)));
   settled.forEach((s, i) => { if (s.status === 'rejected') console.warn(`[ship] ${list[i].id} gave no prices: ${s.reason && s.reason.message}`); });
   const failed = settled.filter((s) => s.status === 'rejected').length;
@@ -232,8 +233,8 @@ function adminView() {
     countries: shipCountries(), destinations: destinations(), updated_at: s.updated_at || null, updated_by: s.updated_by || null
   };
 }
-// Live offers (EasyPost, DHL, Eurosender, Easyship, MaltaPost) are not known in advance: an offer seen in a price check can be switched off by its id.
-const LIVE_ID = /^(easypost|dhl|ups|eurosender|easyship|maltapost|nss):[A-Za-z0-9_-]{1,60}$/;
+// Live offers (EasyPost, DHL, Eurosender, Easyship, Sendcloud, MaltaPost) are not known in advance: an offer seen in a price check can be switched off by its id.
+const LIVE_ID = /^(easypost|dhl|ups|eurosender|easyship|sendcloud|maltapost|nss):[A-Za-z0-9_-]{1,60}$/;
 function saveSettings(patch, by) {
   const dynamic = (Array.isArray(patch?.disabled) ? patch.disabled : []).filter((x) => typeof x === 'string' && LIVE_ID.test(x));
   settings.set(patch, by, [...services().map((x) => x.id), ...dynamic, ...settings.get().disabled]);

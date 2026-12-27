@@ -8,7 +8,7 @@ const assert = require('node:assert/strict');
 const crypto = require('node:crypto');
 const os = require('os'); const fs = require('fs'); const path = require('path');
 process.env.DATA_DIR = fs.mkdtempSync(path.join(os.tmpdir(), 'ship-platform-'));
-for (const k of Object.keys(process.env)) if (/^(DATABASE_URL|STRIPE_|BREVO_|TELEGRAM_|TRACK17_|UPS_|EASYPOST_|DHL_|ARAMEX_|EUROSENDER_|EASYSHIP_|MALTAPOST_|NSS_|CJ_|SFC_|FOURPX_|EU_IOSS|UK_VAT)/.test(k)) delete process.env[k];
+for (const k of Object.keys(process.env)) if (/^(DATABASE_URL|STRIPE_|BREVO_|TELEGRAM_|TRACK17_|UPS_|EASYPOST_|DHL_|ARAMEX_|EUROSENDER_|EASYSHIP_|SENDCLOUD_|MALTAPOST_|NSS_|CJ_|SFC_|FOURPX_|EU_IOSS|UK_VAT)/.test(k)) delete process.env[k];
 Object.assign(process.env, { KINAN_SHIP_MODE: 'demo', ADMIN_EMAIL: 'boss@x.com', ADMIN_PASSWORD: 'adminpass1' });
 
 const db = require('../src/db'); const auth = require('../src/auth');
@@ -48,7 +48,7 @@ const parcel17 = (number, events, latest) => ({ number, track_info: { latest_sta
 
 test('registry: every provider is there once, and nothing is operational without proof', () => {
   const ids = R.PROVIDERS.map((p) => p.id); assert.equal(new Set(ids).size, ids.length);
-  for (const id of ['dhl', 'aramex', 'ups', 'sf', 'cainiao', 'yunexpress', '4px', 'china_post', 'chinadivision', 'easypost', 'easyship', 'eurosender', 'nss', 'maltapost', 'cj', 'track17']) assert.ok(ids.includes(id), id);
+  for (const id of ['dhl', 'aramex', 'ups', 'sf', 'cainiao', 'yunexpress', '4px', 'china_post', 'chinadivision', 'easypost', 'easyship', 'eurosender', 'sendcloud', 'nss', 'maltapost', 'cj', 'track17']) assert.ok(ids.includes(id), id);
   const p = byId();
   for (const id of ['sf', 'cainiao', 'yunexpress', 'china_post']) assert.deepEqual([p[id].status, p[id].capabilities.quote, p[id].capabilities.book], ['not_integrated', 'none', 'none'], id);
   for (const id of ['dhl', 'aramex', 'ups', '4px', 'easypost', 'easyship', 'eurosender', 'nss', 'maltapost', 'cj', 'sfc', 'track17']) assert.equal(p[id].status, 'credentials_required', id);
