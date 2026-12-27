@@ -153,6 +153,7 @@ The API answers 404 to customers (the page `/ship` says "opening soon"). Open to
 | POST | `/api/admin/ship/services/:id/refund`, `/api/admin/ship/services/:id/settle` | admin | Cancel with a full refund; `{action: close\|keep}`. |
 | GET | `/api/admin/ship/bookings/:id/invoice?lang=` | admin | Same invoice PDF. |
 | GET | `/api/admin/ship/bookings?status=` | admin | Bookings with sender, receiver, goods, history. |
+| POST | `/api/admin/orders/:id/settle-shipping` | admin, finance | `{weight_g}`: settles a dispatched order whose shipping settlement waits for a person (missing or implausible weight, or repeated errors) → `{id, result, diff}`; 409 when nothing is open |
 | POST | `/api/admin/ship/bookings/:id/book` | admin (recorded in history) | `{auto: true}` (DHL Express with `DHL_LABELS=1`, EasyPost with `EASYPOST_LABELS=1`, or Sendcloud with `SENDCLOUD_LABELS=1` and `hs_code` across a customs border, by the chosen offer) or `{carrier, tracking_number, label_url?, cost_minor?}`. |
 | GET | `/api/admin/ship/bookings/:id/label?n=` | admin | Label (302 to a link, or the stored PDF). |
 | GET | `/api/admin/ship/bookings/:id/customs-invoice` | admin | DHL commercial invoice PDF of a DHL booking. 404 when there is none. |

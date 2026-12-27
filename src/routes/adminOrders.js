@@ -125,6 +125,7 @@ r('POST', '/api/admin/sfc/check', ADMIN, async ({ req }) => {
   return require('../services/carriers/sfcCheck').check(catalog.__publicListings().listings);
 });
 r('POST', '/api/admin/orders/:id/cancel', FIN, async ({ params, user }) => orders.decorate(await orders.cancelOrder(params.id, user.id)));
+r('POST', '/api/admin/orders/:id/settle-shipping', FIN, async ({ req, params, user }) => warehouse.settleByHand(params.id, await readJson(req), user));
 r('GET', '/api/admin/returns', PEOPLE, async () => moneySvc.adminReturns());
 r('POST', '/api/admin/returns/:id', PEOPLE, async ({ req, params, user }) => {
   const b = await readJson(req);

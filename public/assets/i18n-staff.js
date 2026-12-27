@@ -708,7 +708,8 @@
     'Note for the team': 'ملاحظة للفريق', 'Note': 'ملاحظة', 'Saved': 'تم الحفظ', 'Retry purchase': 'إعادة محاولة الشراء', 'Retrying…': 'جارٍ إعادة المحاولة…', 'Retry not available': 'إعادة المحاولة غير متاحة', 'Nothing is open. 🎉': 'لا يوجد شيء مفتوح. 🎉',
     'Carrier': 'شركة الشحن', 'Product sync': 'مزامنة المنتجات', 'Failed': 'فشل', 'Stuck': 'متوقف', 'Action needed': 'يلزم إجراء', 'To review': 'للمراجعة',
     'Order is not waiting for a purchase': 'الطلب لا ينتظر عملية شراء', 'Creating the purchase order failed': 'فشل إنشاء أمر الشراء', 'No supplier order was placed yet': 'لم يُرسل طلب للمورد بعد', 'A supplier order already exists — fix it with the supplier': 'يوجد طلب لدى المورد — عالجه مع المورد',
-    'This exception is no longer open': 'هذا الاستثناء لم يعد مفتوحاً', 'Choose a staff member': 'اختر موظفاً',
+    'This exception is no longer open': 'هذا الاستثناء لم يعد مفتوحاً', 'Real weight (g)': 'الوزن الفعلي (غ)', 'Settle shipping': 'سوِّ الشحن', 'This order has no open shipping settlement': 'لا توجد تسوية شحن مفتوحة لهذا الطلب', 'The settlement could not be saved. It will be tried again.': 'تعذّر حفظ التسوية. ستُعاد المحاولة.',
+    'Settle the shipping price with this weight? The difference goes to the customer’s wallet or becomes an amount to pay.': 'تسوية سعر الشحن بهذا الوزن؟ يُضاف الفرق إلى محفظة العميل أو يصبح مبلغًا مطلوبًا منه.', 'Choose a staff member': 'اختر موظفاً',
     // ---- warehouse ----
     'Receive parcel': 'استلام طرد', 'Scan or type tracking number': 'امسح رقم التتبع أو اكتبه', 'Scan with camera': 'المسح بالكاميرا', 'Scan barcode': 'مسح الباركود', 'Location (A-01)': 'الموقع (A-01)', 'Shelf location': 'موقع الرف',
     'Weight': 'الوزن', 'Weight (g)': 'الوزن (غ)', 'Weight in grams': 'الوزن بالغرام', 'Quality check': 'فحص الجودة', 'QC passed': 'نجح الفحص', 'QC failed': 'فشل الفحص', 'Receive': 'استلام',
@@ -889,6 +890,7 @@
     [/^(\d+) photo\(s\) · $/, '$1 صورة · '], [/^\+(\d+) more ready for this customer$/, '+$1 جاهزة أخرى لهذا الزبون'],
     [/^Order (\w+): (\w+) purchase problem$/, 'الطلب $1: مشكلة في الشراء من $2'], [/^Order (\w+) needs attention$/, 'الطلب $1 يحتاج متابعة'],
     [/^Order (\w+): supplier payment deadline is close$/, 'الطلب $1: اقترب موعد الدفع للمورد'], [/^Order (\w+): (\w+) item still to order$/, 'الطلب $1: منتج $2 لم يُطلب بعد'],
+    [/^Order (\w+): shipping not settled$/, 'الطلب $1: لم تُسوَّ أجرة الشحن'], [/^The box has no weight$/, 'الصندوق بلا وزن'], [/^The box has no weight \(box (\d+) g, parcels (\d+) g\)$/, 'الصندوق بلا وزن (الصندوق $1 غ، الطرود $2 غ)'], [/^The box weight is far from what its parcels weighed$/, 'وزن الصندوق بعيد عن وزن طروده'], [/^The box weight is far from what its parcels weighed \(box (\d+) g, parcels (\d+) g\)$/, 'وزن الصندوق بعيد عن وزن طروده (الصندوق $1 غ، الطرود $2 غ)'], [/^Saving the settlement failed$/, 'فشل حفظ التسوية'], [/^Saving the settlement failed \(box (\d+) g, parcels (\d+) g\)$/, 'فشل حفظ التسوية (الصندوق $1 غ، الطرود $2 غ)'],
     [/^Order (\w+): delivery failed$/, 'الطلب $1: فشل التسليم'], [/^Order (\w+): parcel going back to sender$/, 'الطلب $1: الطرد عائد إلى المرسل'], [/^Order (\w+): no carrier updates yet$/, 'الطلب $1: لا تحديثات من شركة الشحن بعد'],
     [/^Order (\w+): customer reported a problem with the QC photos$/, 'الطلب $1: أبلغ الزبون عن مشكلة في صور الفحص'],
     [/^Parcel (\S+) received but not matched to an order$/, 'الطرد $1 استُلم ولم يُطابق بطلب'], [/^Parcel (\S+) failed quality check$/, 'الطرد $1 فشل في فحص الجودة'],

@@ -153,6 +153,30 @@ function warehousePaid(o) {
 /** The warehouse price of a real weight, on the order's own price list. */
 const actualFee = (order, grams) => priceFor(grams / 1000, order.shipping_address?.country_code, order.shipping_quote?.tariff).fee;
 
+/** Shipping money already given back for this order. A box shared by several orders is one wallet entry: each order keeps its own part. */
+function shippingCredited(o) {
+  if (Number.isFinite(o.shipping_settled?.credited)) return o.shipping_settled.credited;
+  return money(db.wallet.all((w) => w.order_id === o.id && w.kind === 'shipping_refund').reduce((a, w) => a + w.amount, 0));
+}
+/**
+ * The most that can still be given back for an order, in the sale currency: everything the customer paid for it, less returns
+ * (also ones being refunded), shipping credits, store credit and card refunds made in Stripe. `exceptReturn`: the return being decided.
+ */
+function refundable(o, { exceptReturn = null } = {}) {
+  const sum = (rows, k) => rows.reduce((a, x) => a + (Number(x[k]) || 0), 0);
+  const returns = db.returns.all((x) => x.order_id === o.id && x.id !== exceptReturn && ['refunded', 'refunding'].includes(x.status));
+  const card = returns.filter((x) => x.refund_to === 'card'); const other = returns.filter((x) => x.refund_to !== 'card');
+  const stripeBack = (Number(o.card_refunded) || 0) / 100 / (Number(o.charge?.rate) || 1); // includes the card returns above
+  const given = sum(other, 'refund_amount') + Math.max(sum(card, 'refund_amount'), stripeBack) + shippingCredited(o) + sum(db.wallet.all((w) => w.order_id === o.id && w.kind === 'store_credit'), 'amount');
+  const paid = (Number(o.total) || 0) + (o.wallet_debited ? Number(o.wallet_applied) || 0 : 0) + (Number(o.shipping_due_paid) || 0);
+  return Math.max(0, money(paid - given));
+}
+/** One shipping credit per order, ever: the entry's own ID makes a repeat harmless. */
+function creditOnce(order, amount, reason) {
+  const id = `wal_ship_${order.id}`;
+  if (amount > 0 && !db.wallet.get(id)) require('./shop').walletEntry(order.buyer_id, amount, reason, { id, order_id: order.id, kind: 'shipping_refund' });
+}
+
 /**
  * After dispatch: compare the real weight with what the customer paid for.
  * Overpaid → credit the wallet now. Underpaid → record `shipping_due` the customer can pay from the order page.
@@ -163,12 +187,12 @@ function settleAfterWeighing(order, actualWeightG) {
   if (paid === null || !(actualWeightG > 0) || order.shipping_settled) return null;
   const actual = actualFee(order, actualWeightG);
   const diff = money(actual - paid);
-  const shop = require('./shop');
   const rec = { actual_weight_kg: Math.round(actualWeightG) / 1000, actual_fee: actual, diff, at: Date.now() };
   if (Math.abs(diff) < s.settle_tolerance) { db.orders.update(order.id, { shipping_settled: { ...rec, result: 'within_tolerance' } }); return rec; }
   if (diff < 0) {
-    shop.walletEntry(order.buyer_id, -diff, `Shipping refund — your parcel weighed less (order ${order.id.slice(-8).toUpperCase()})`, { order_id: order.id, kind: 'shipping_refund' });
-    db.orders.update(order.id, { shipping_settled: { ...rec, result: 'credited' } });
+    const credit = Math.min(-diff, refundable(order));
+    creditOnce(order, credit, `Shipping refund — your parcel weighed less (order ${order.id.slice(-8).toUpperCase()})`);
+    db.orders.update(order.id, { shipping_settled: { ...rec, result: 'credited', credited: credit } });
   } else {
     db.orders.update(order.id, { shipping_due: diff, shipping_settled: { ...rec, result: 'due' } });
   }
@@ -222,4 +246,4 @@ async function checkoutQuote(items, address) {
   return require('./livePrices').assertWarehouse(quoted);
 }
 
-module.exports = { checkoutQuote, CATEGORIES, cleanCategory, ZONES, zoneOf, settings, saveSettings, tariffFor, priceFor, warehousePaid, actualFee, blocked, daysFor, assertShips, quote, settleAfterWeighing, payShippingDue };
+module.exports = { checkoutQuote, CATEGORIES, cleanCategory, ZONES, zoneOf, settings, saveSettings, tariffFor, priceFor, warehousePaid, refundable, creditOnce, actualFee, blocked, daysFor, assertShips, quote, settleAfterWeighing, payShippingDue };
