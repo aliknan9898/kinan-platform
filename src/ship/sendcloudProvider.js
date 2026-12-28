@@ -15,7 +15,7 @@
  */
 const crypto = require('crypto');
 const { missingOf } = require('./live');
-const { toEurMinor, customsExpected } = require('./ddp');
+const { offerEurMinor, customsExpected } = require('./ddp');
 const terms = require('./terms');
 
 const BASE = 'https://panel.sendcloud.sc/api/v3';
@@ -76,7 +76,7 @@ function offerOf(o) {
   if (!range) return null;
   const t = termsOf(f);
   return { code: codeOf(o), carrier: String(o.carrier?.name || o.carrier?.code || 'Sendcloud').slice(0, 60), service: `${String(o.name || o.product?.name || o.code).slice(0, 80)}${f.first_mile === 'dropoff' ? ' (drop-off point)' : ''}`,
-    cost_minor: toEurMinor(total.value, total.currency), currency: 'EUR', days_min: range[0], days_max: range[1], days_typical: !(hours > 0), pickup: true, pickup_confirmed: false, terms: t, ddp: false, tracked: f.tracked === true };
+    cost_minor: offerEurMinor(total.value, total.currency), currency: 'EUR', days_min: range[0], days_max: range[1], days_typical: !(hours > 0), pickup: true, pickup_confirmed: false, terms: t, ddp: false, tracked: f.tracked === true };
 }
 async function options(shipment, signal) {
   const j = await call('POST', '/shipping-options', { signal, body: { from_address: place(shipment.from), to_address: place(shipment.to), parcels: shipment.parcels.map(parcelOf), calculate_quotes: true } });

@@ -15,7 +15,7 @@
  * categories are accepted; (3) the names in available_handover_options; (4) permission to resell.
  */
 const { missingOf, postJson, int } = require('./live');
-const { toEurMinor } = require('./ddp');
+const { offerEurMinor } = require('./ddp');
 const terms = require('./terms');
 
 const missing = missingOf(['EASYSHIP_API_TOKEN']);
@@ -49,7 +49,7 @@ async function quote(shipment, { signal } = {}) {
     const c = r.courier_service; const t = terms.stated(r.incoterms, 'Easyship', 'rate.incoterms');
     return {
       code: String(c.id).replace(/[^A-Za-z0-9_-]/g, '').slice(0, 60), carrier: String(c.umbrella_name || c.name || 'Easyship').slice(0, 80), service: String(c.name || '').slice(0, 80),
-      cost_minor: toEurMinor(shippingCharge(r), r.currency), currency: 'EUR', days_min: int(r.min_delivery_time), days_max: int(r.max_delivery_time),
+      cost_minor: offerEurMinor(shippingCharge(r), r.currency), currency: 'EUR', days_min: int(r.min_delivery_time), days_max: int(r.max_delivery_time),
       pickup: freePickup(r), terms: t, ddp: t.incoterm === 'DDP', tracked: true
     };
   }).filter((x) => x.days_min !== null && x.days_max !== null && x.cost_minor > 0);

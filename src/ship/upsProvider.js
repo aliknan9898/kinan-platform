@@ -14,7 +14,7 @@
  * VERIFY with the first real answer: rating with a town and no street, and the status types of tracking.
  */
 const { missingOf, postJson, getJson, int } = require('./live');
-const { toEurMinor } = require('./ddp');
+const { offerEurMinor } = require('./ddp');
 const terms = require('./terms');
 
 const missing = missingOf(['UPS_CLIENT_ID', 'UPS_CLIENT_SECRET', 'UPS_ACCOUNT']);
@@ -45,7 +45,7 @@ function offerOf(r) {
   const summary = r.TimeInTransit?.ServiceSummary?.EstimatedArrival || {};
   const days = int(summary.TotalTransitDays) || int(summary.BusinessDaysInTransit) || int(r.GuaranteedDelivery?.BusinessDaysInTransit);
   const t = code === '072' ? terms.stated('DDP', 'UPS', 'RatedShipment.Service.Code=072') : terms.NONE;
-  return { code, carrier: 'UPS', service: SERVICES[code] || `Service ${code}`, cost_minor: toEurMinor(price.MonetaryValue, price.CurrencyCode), currency: 'EUR', days_min: days || null, days_max: days || null,
+  return { code, carrier: 'UPS', service: SERVICES[code] || `Service ${code}`, cost_minor: offerEurMinor(price.MonetaryValue, price.CurrencyCode), currency: 'EUR', days_min: days || null, days_max: days || null,
     pickup: true, pickup_confirmed: false, terms: t, ddp: t.incoterm === 'DDP', tracked: true };
 }
 

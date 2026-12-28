@@ -25,6 +25,7 @@
 - NextSmartShip: units promised to one order are not counted for the next. A partly sent order stays open until the rest leaves, and it can no longer be refunded in full.
 - Parcels in different warehouses cannot be shipped as one box.
 - Exceptions also lists failed deliveries of Kinan's own shipments, problems at NextSmartShip, SFC and ChinaDivision, Kinan Ship bookings that wait for a person, and extra shipping unpaid for 3 days.
+- Kinan Ship: a carrier price in a currency without an exchange rate (for example HKD) is left out and never bought; it was counted as US dollars.
 - One text with an unreadable character no longer stops every later save to PostgreSQL.
 - Simultaneous requests can no longer spend the same wallet balance twice, or run two supplier actions on one order at once.
 - A personal points code cannot be put on two unpaid orders; a failed PayPal batch is not reused as the reference of a later payout.

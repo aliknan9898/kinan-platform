@@ -18,7 +18,7 @@
  * products[].detailedPriceBreakdown[].breakdown[].serviceCode: compare it with the first real answer.
  */
 const { missingOf, postJson, daysUntil, int, collection } = require('./live');
-const { toEurMinor, customsExpected } = require('./ddp');
+const { offerEurMinor, customsExpected } = require('./ddp');
 const terms = require('./terms');
 
 const KEYS = ['DHL_API_KEY', 'DHL_API_SECRET', 'DHL_ACCOUNT'];
@@ -75,7 +75,7 @@ async function quote(shipment, { signal } = {}) {
     const t = termsOf(x);
     return {
       code: String(x.productCode || '').replace(/[^A-Za-z0-9]/g, '').slice(0, 10), carrier: 'DHL Express', service: String(x.productName || 'Express'),
-      cost_minor: toEurMinor(price.price, price.priceCurrency), currency: 'EUR', days_min: days, days_max: days,
+      cost_minor: offerEurMinor(price.price, price.priceCurrency), currency: 'EUR', days_min: days, days_max: days,
       pickup: true, terms: t, ddp: t.incoterm === 'DDP', tracked: true
     };
   }).filter((x) => x.code && x.days_min !== null && x.cost_minor > 0);
@@ -125,13 +125,14 @@ async function createShipment(b, { signal = AbortSignal.timeout(60000) } = {}) {
   const main = j.shipmentTrackingNumber ? String(j.shipmentTrackingNumber) : null;
   if (!main) throw new Error('DHL: booked without a tracking number');
   const docs = j.documents || [];
+  // The shipment exists already: a charge without an exchange rate is left unknown, it must not lose the tracking number
   const charge = (j.shipmentCharges || []).find((t) => t.currencyType === 'BILLC') || (j.shipmentCharges || [])[0] || {};
   return {
     numbers: [main],
     labels: docs.filter((d) => d.typeCode === 'label' && d.content).map((d) => d.content),
     invoice: (docs.find((d) => d.typeCode === 'invoice' && d.content) || {}).content || null,
     pickup: j.dispatchConfirmationNumbers ? [].concat(j.dispatchConfirmationNumbers).join(', ') : null,
-    charge_minor: charge.price ? toEurMinor(charge.price, charge.priceCurrency) : null
+    charge_minor: offerEurMinor(charge.price, charge.priceCurrency) || null
   };
 }
 

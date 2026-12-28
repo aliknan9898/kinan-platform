@@ -37,11 +37,14 @@ const db = require('../db');
 const env = (k, d) => { const v = Number(process.env[k]); return Number.isFinite(v) && process.env[k] !== '' && process.env[k] != null ? v : d; };
 // Units of a currency per 1 USD, used when fx.js has no rate (only EUR and GBP are live there)
 const FALLBACK = { EUR: 0.93, GBP: 0.79, CAD: 1.38, AUD: 1.52, NZD: 1.68, NOK: 10.8, CHF: 0.88, SAR: 3.75, AED: 3.67, MYR: 4.4, RON: 4.65, USD: 1 };
+const liveRate = (c) => { try { return require('./fx').chargeRate(c); } catch { return null; } }; // null: no rate yet
+/** False when toSale has no rate for this currency and would count one unit as one dollar. */
+const hasRate = (cur) => { const c = String(cur || '').toUpperCase(); return Boolean(c) && (c === 'USD' || liveRate(c) > 0 || Object.hasOwn(FALLBACK, c)); };
 function toSale(amount, cur) {
   if (!amount) return 0;
   const c = String(cur || 'USD').toUpperCase();
   if (c === 'USD') return amount;
-  let r = null; try { r = require('./fx').chargeRate(c); } catch { /* no rate yet */ }
+  const r = liveRate(c);
   return amount / (r > 0 ? r : FALLBACK[c] || 1);
 }
 
@@ -138,4 +141,4 @@ function table() {
   return MARKETS.map(([cc, en]) => ({ name: en, ...profile(cc) }));
 }
 
-module.exports = { profile, table, setOverride, isEU, EU_VAT, toSale };
+module.exports = { profile, table, setOverride, isEU, EU_VAT, toSale, hasRate };
