@@ -14,7 +14,7 @@
  * VERIFY with the owner's account: whether rating accepts city + postcode without a street for every carrier.
  */
 const { missingOf, postJson, getJson, int, daysUntil } = require('./live');
-const { toEurMinor } = require('./ddp');
+const { offerEurMinor } = require('./ddp');
 const terms = require('./terms');
 
 const KEYS = ['EASYPOST_API_KEY'];
@@ -84,7 +84,7 @@ function offersOf(j) {
     const [min, max, typical] = daysOf(r); const t = termsOf(r);
     return {
       code: codeOf(r), carrier: NAMES[r.carrier] || r.carrier, service: String(r.service || ''),
-      cost_minor: toEurMinor(r.rate, r.currency), currency: 'EUR', days_min: min, days_max: max, days_typical: typical,
+      cost_minor: offerEurMinor(r.rate, r.currency), currency: 'EUR', days_min: min, days_max: max, days_typical: typical,
       pickup: PICKUP.has(r.carrier), pickup_confirmed: false, terms: t, ddp: t.incoterm === 'DDP', tracked: true
     };
   }).filter((x) => x.days_min !== null && x.cost_minor > 0);

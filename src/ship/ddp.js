@@ -19,7 +19,7 @@
  *     UK VAT on low-value imports (UK_VAT_NUMBER, goods ≤ £135). Then any carrier, postal ones included, delivers DDP.
  * Anything else is left out: the receiver could be asked to pay on delivery.
  */
-const { profile, toSale, isEU } = require('../services/taxes');
+const { profile, toSale, hasRate, isEU } = require('../services/taxes');
 
 /** EUR per USD at today's rate (taxes.js converts every amount to USD). */
 const eurPerUsd = () => 1 / toSale(1, 'EUR');
@@ -27,12 +27,26 @@ const toEur = (usd) => usd * eurPerUsd();
 const cents = (eur) => Math.max(0, Math.ceil(Math.round(eur * 10000) / 100));
 const customsExpected = (a, b) => a !== b && !(isEU(a) && isEU(b));
 
-/** Converts an amount in any currency to whole EUR cents (rounded up, so a converted cost is never understated). */
+/**
+ * Converts an amount to whole EUR cents (rounded up, so a converted cost is never understated).
+ * Throws NO_RATE for a missing currency or one without an exchange rate: it is never read as US dollars.
+ */
 function toEurMinor(amount, currency) {
   const n = Number(amount);
   if (!Number.isFinite(n) || n <= 0) return 0;
   const c = String(currency || '').toUpperCase();
-  return c === 'EUR' ? Math.round(n * 100) : cents(toEur(toSale(n, c)));
+  if (c === 'EUR') return Math.round(n * 100);
+  if (!hasRate(c)) throw Object.assign(new Error(`no exchange rate for ${/^[A-Z]{3}$/.test(c) ? c : 'an unnamed currency'}`), { code: 'NO_RATE' });
+  return cents(toEur(toSale(n, c)));
+}
+const warned = new Set();
+/** The same for one offer in a list: without an exchange rate it is 0, and offers without a price are left out while the others stay. */
+function offerEurMinor(amount, currency) {
+  try { return toEurMinor(amount, currency); } catch (e) {
+    if (e.code !== 'NO_RATE') throw e;
+    if (!warned.has(e.message)) { warned.add(e.message); console.warn(`[ship] offers left out: ${e.message}`); }
+    return 0;
+  }
 }
 
 /** The prepaid-tax scheme that makes every carrier DDP on this route, or null. */
@@ -72,4 +86,4 @@ function ddpAllowed(offer, shipment, env = process.env) {
   return Boolean(offer.ddp) || Boolean(prepaidScheme(shipment.to.country, Number(shipment.goods.value) || 0, env));
 }
 
-module.exports = { estimate, ddpAllowed, prepaidScheme, toEurMinor, customsExpected };
+module.exports = { estimate, ddpAllowed, prepaidScheme, toEurMinor, offerEurMinor, customsExpected };

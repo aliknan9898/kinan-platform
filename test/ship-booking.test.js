@@ -137,7 +137,7 @@ test('EasyPost automatic booking: off without EASYPOST_LABELS, stops when the pr
 
   process.env.EASYPOST_API_KEY = 'EZTK_fake'; process.env.EASYPOST_LABELS = '1';
   const calls = [];
-  let price = '46.00';
+  let price = '46.00'; let currency = 'EUR';
   global.fetch = async (url, opts) => {
     const u = new URL(url);
     if (u.hostname !== 'api.easypost.com') return realFetch(url, opts);
@@ -146,7 +146,7 @@ test('EasyPost automatic booking: off without EASYPOST_LABELS, stops when the pr
     if (u.pathname === '/v2/orders') {
       assert.equal(body.order.from_address.street1, '1 Test Street'); assert.equal(body.order.to_address.name, 'Test Receiver');
       assert.deepEqual(body.order.shipments.map((x) => x.options), body.order.shipments.map(() => ({ incoterm: 'DDP' }))); assert.ok(body.order.shipments.length >= 1);
-      return { ok: true, status: 200, text: async () => JSON.stringify({ id: 'order_test123', rates: [{ carrier: 'FedEx', service: 'INTERNATIONAL_PRIORITY', rate: price, currency: 'EUR', incoterm: 'DDP' }] }) };
+      return { ok: true, status: 200, text: async () => JSON.stringify({ id: 'order_test123', rates: [{ carrier: 'FedEx', service: 'INTERNATIONAL_PRIORITY', rate: price, currency, incoterm: 'DDP' }] }) };
     }
     assert.deepEqual(body, { carrier: 'FedEx', service: 'INTERNATIONAL_PRIORITY' });
     return { ok: true, status: 200, text: async () => JSON.stringify({ shipments: [{ tracking_code: '794600000000', postage_label: { label_url: 'https://easypost-files.example/l.png' } }] }) };
@@ -157,7 +157,11 @@ test('EasyPost automatic booking: off without EASYPOST_LABELS, stops when the pr
     assert.equal(db.ship_bookings.get(id).status, 'attention');
     assert.deepEqual(calls, ['/v2/orders'], 'nothing bought');
 
-    db.ship_bookings.update(id, { status: 'paid' }); price = '43.50'; calls.length = 0;
+    db.ship_bookings.update(id, { status: 'paid' }); price = '300.00'; currency = 'HKD'; calls.length = 0;
+    assert.equal((await api('POST', `/api/admin/ship/bookings/${id}/book`, { auto: true }, boss)).status, 409, 'no exchange rate: not comparable with the quote');
+    assert.equal(db.ship_bookings.get(id).status, 'attention'); assert.deepEqual(calls, ['/v2/orders'], 'nothing bought');
+
+    db.ship_bookings.update(id, { status: 'paid' }); price = '43.50'; currency = 'EUR'; calls.length = 0;
     const ok = await api('POST', `/api/admin/ship/bookings/${id}/book`, { auto: true }, boss);
     assert.equal(ok.status, 200, JSON.stringify(ok.body));
     assert.deepEqual([ok.body.status, ok.body.tracking.numbers, ok.body.carrier_cost_minor, ok.body.label_urls], ['booked', ['794600000000'], 4350, ['https://easypost-files.example/l.png']]);

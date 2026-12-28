@@ -12,7 +12,7 @@
  * The gross price is used, so the cost is never understated. VERIFY: the format of `edt`, and written permission to resell.
  */
 const { missingOf, postJson } = require('./live');
-const { toEurMinor } = require('./ddp');
+const { offerEurMinor } = require('./ddp');
 
 const missing = missingOf(['EUROSENDER_API_KEY']);
 const base = () => (process.env.EUROSENDER_API_URL || (process.env.EUROSENDER_TEST === '1' ? 'https://sandbox-api.eurosender.com' : 'https://api.eurosender.com')).replace(/\/$/, '');
@@ -50,7 +50,7 @@ async function quote(shipment, { signal } = {}) {
     const price = s.price?.original || {};
     return {
       code: [s.name, s.serviceSubtype, s.courierId].filter(Boolean).join('-').replace(/[^A-Za-z0-9_-]/g, '').slice(0, 60),
-      carrier: 'Eurosender', service: NAMES[s.name], cost_minor: toEurMinor(price.gross, price.currencyCode || 'EUR'), currency: 'EUR',
+      carrier: 'Eurosender', service: NAMES[s.name], cost_minor: offerEurMinor(price.gross, price.currencyCode || 'EUR'), currency: 'EUR',
       days_min: days && days[0], days_max: days && days[1], pickup: s.serviceSubtype === 'door_to_door', terms: require('./terms').NONE, ddp: false, tracked: true
     };
   }).filter((x) => x.days_min !== null && x.cost_minor > 0);

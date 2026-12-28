@@ -21,6 +21,7 @@
 - Phone app documents moved to `docs/apps/`; `docs/README.md` lists every document.
 
 ### Fixed
+- Kinan Ship: a carrier price in a currency without an exchange rate (for example HKD) is left out and never bought; it was counted as US dollars.
 - One text with an unreadable character no longer stops every later save to PostgreSQL.
 - Simultaneous requests can no longer spend the same wallet balance twice, or run two supplier actions on one order at once.
 - A personal points code cannot be put on two unpaid orders; a failed PayPal batch is not reused as the reference of a later payout.

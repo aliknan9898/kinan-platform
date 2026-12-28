@@ -363,12 +363,16 @@ async function bookAuto(id, user, { again = false, hs_code } = {}) {
   if (!b.option.id.startsWith('easypost:')) throw httpError(400, 'Automatic booking works for DHL Express, EasyPost and Sendcloud offers; book this carrier by hand and enter the tracking number');
   if (process.env.EASYPOST_LABELS !== '1' || !process.env.EASYPOST_API_KEY) throw httpError(409, 'EasyPost labels are switched off (EASYPOST_LABELS=1 enables them)');
   const ep = require('./easypostProvider');
-  const { toEurMinor } = require('./ddp');
+  const { offerEurMinor } = require('./ddp');
   const order = await ep.createOrder(b); // full addresses, the confirmed terms, customs
   const rate = (order.rates || []).find((r) => `easypost:${ep.codeOf(r)}` === b.option.id);
   if (!rate) { move(id, ['paid'], 'attention', {}, 'the quoted service is no longer offered', user?.email); await flush(); throw httpError(409, 'The carrier no longer offers this service. The booking is marked for attention.'); }
   await assertSameTerms(b, { terms: ep.termsOf(rate) }, user);
-  const cost = toEurMinor(rate.rate, rate.currency);
+  const cost = offerEurMinor(rate.rate, rate.currency);
+  if (!(cost > 0)) { // no price that can be compared with the quote: never bought
+    move(id, ['paid'], 'attention', { easypost_order_id: order.id }, `carrier price cannot be read (${String(rate.currency || 'no currency').slice(0, 12)})`, user?.email); await flush();
+    throw httpError(409, 'The carrier price cannot be compared with the quote. Nothing was bought; the booking is marked for attention.');
+  }
   if (cost > Math.round(b.option.cost_minor * (1 + PRICE_RISE_LIMIT))) {
     move(id, ['paid'], 'attention', { easypost_order_id: order.id }, `carrier price rose to ${cost} (quoted ${b.option.cost_minor})`, user?.email); await flush();
     throw httpError(409, 'The carrier now asks more than 10% above the quote. Nothing was bought; the booking is marked for attention.');
