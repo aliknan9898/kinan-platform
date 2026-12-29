@@ -1070,6 +1070,12 @@ class AppLocalizationsEs extends AppLocalizations {
   String get acKinanCustomer => 'Cliente de Kinan';
 
   @override
+  String get acKinanId => 'ID de Kinan';
+
+  @override
+  String get acKinanIdCopied => 'ID de Kinan copiado';
+
+  @override
   String get acYourOrders => 'Tus pedidos';
 
   @override
@@ -1557,10 +1563,4 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get aiNote => 'Las respuestas de la IA pueden ser erróneas. Los mensajes se envían a OpenAI, Anthropic o Google.';
-
-  @override
-  String get acKinanId => 'ID de Kinan';
-
-  @override
-  String get acKinanIdCopied => 'ID de Kinan copiado';
 }
