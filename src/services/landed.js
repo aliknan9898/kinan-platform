@@ -294,4 +294,4 @@ function rules() {
   return { net_margin_pct: Math.round(MARGIN() * 100), ae_net_margin_pct: Math.round(AE_MARGIN() * 100), card_fee_pct: Math.round(FEE_PCT() * 1000) / 10, card_fee_fixed: FEE_FIXED(), eu_duty_eur: DUTY_EUR(), eu_handling_per_ae_parcel: HANDLING(), ae_default_ship: AE_SHIP() };
 }
 
-module.exports = { minPrice, priceFor, breakEven, unitCost, aeShip, netOf, importCharges, guard, repriceKinan, costCheck, rules, isEU, originOf, VAT, isOwn, marginOf, parcelPrice, consolidate };
+module.exports = { minPrice, priceFor, breakEven, unitCost, aeShip, netOf, importCharges, guard, repriceKinan, costCheck, rules, isEU, originOf, VAT, isOwn, marginOf, parcelKey, parcelPrice, consolidate };

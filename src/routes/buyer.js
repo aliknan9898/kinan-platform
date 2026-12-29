@@ -132,7 +132,7 @@ r('GET', '/api/buyer/my-code', BUYER, async ({ user }) => growth.savedCode(user)
 r('PUT', '/api/buyer/my-code', BUYER, async ({ req, user }) => { throttleLight(req); return growth.saveCode(user, (await readJson(req)).code); });
 r('DELETE', '/api/buyer/my-code', BUYER, async ({ user }) => growth.dropCode(user));
 r('POST', '/api/buyer/coupon', BUYER, async ({ req, user }) => { throttleLight(req); const b = await readJson(req); 
-  // With the cart and the country, the discount is the one checkout will give (AliExpress products never go under their cost)
+  // With the cart and the country, the discount is the one checkout will give (supplier-shipped products never go under their cost)
   const country = require('../countries').countryCode(b.country_code) || null;
   return growth.couponFor(b.code, user, Number(b.subtotal) || 0, Array.isArray(b.items) ? { country, lines: require('../services/couponFloor').linesOf(b.items, country, b.currency) } : null); });
 r('GET', '/api/buyer/referral', BUYER, async ({ user }) => growth.referralInfo(db.users.get(user.id)));

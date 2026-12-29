@@ -74,7 +74,7 @@ async function checkout() {
   let shownTotal = null; let quoted = false;
   let seenTotal = null; // the last checked total on screen; survives while a changed address is priced again
   const paintTotal = () => { const t = Math.max(0, quotedSub + lastFee + extras() - (coupon ? coupon.discount : 0) - bundleOff - consOff); { const kc = $('#kcons'); if (kc) { kc.hidden = !consOff; kc.querySelector('span:last-child').textContent = '−' + money(consOff, cur); } } shownTotal = quoted ? Math.round(t * 100) / 100 : null; { const kb = $('#kbundle'); if (kb) { kb.hidden = !bundleOff; kb.querySelector('span:last-child').textContent = '−' + money(bundleOff, cur); } } $('#kdisc').hidden = !coupon; if (coupon) { $('#kcode').textContent = coupon.code; $('#kdiscv').textContent = '−' + money(coupon.discount, cur); } $('#ktot').innerHTML = `${money(t, cur)}${localPrice(t) ? `<div class="lp" style="font-weight:400">${localPrice(t)}</div>` : ''}`; $('#kpack').hidden = !extras(); $('#kpackv').textContent = money(extras(), cur); const gt = $('#gotot'); if (gt) gt.innerHTML = $('#ktot').innerHTML; if (shownTotal !== null) seenTotal = shownTotal; };
-  // The discount depends on the cart and the country: AliExpress items are never discounted under their cost
+  // The discount depends on the cart and the country: supplier-shipped items are never discounted under their cost
   const applyCode = async (code) => {
     try {
       coupon = await api('/api/buyer/coupon', 'POST', { code, subtotal: sub, items: items.map(({ listing_id, mp_sku_id, qty }) => ({ listing_id, mp_sku_id, qty })), country_code: $('#af').country_code.value, currency: Locale.get().currency });
