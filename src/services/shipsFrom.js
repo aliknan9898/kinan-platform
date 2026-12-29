@@ -3,7 +3,8 @@
  * AliExpress "Ships From" is a warehouse, not something the customer should choose. Kinan hides it and picks, for
  * each order, the best warehouse for the customer's address:
  *   1. in the customer's own region (an EU warehouse for an EU address, a UK one for the UK): fastest, and no EU
- *      import duty for the customer;
+ *      import duty for the customer — unless, for Kinan's own products, the customer would pay over 15% more than from
+ *      the cheapest warehouse (LOCAL_EXTRA), duty and tax included;
  *   2. otherwise the cheapest one in stock.
  * Every warehouse copy of an option gets the same shop price (the dearest one's price), so Kinan's margin holds
  * whichever warehouse sends it, and the customer always pays the price they saw.
@@ -61,7 +62,15 @@ function visibleSkus(l) {
   return out;
 }
 
-/** The warehouse copy to order for this customer: in their region if possible, else the cheapest in stock. */
+const LOCAL_EXTRA = 1.15; // what a nearer warehouse may cost the customer, against the cheapest one
+/** Is the local copy worth it? Compared on the all-inclusive price for `cc`, so the import charges it saves count. */
+function worthLocal(l, near, far, cc) {
+  if (near === far || !(Number(near.cost_sale) > Number(far.cost_sale)) || !(Number(far.cost_sale) > 0)) return true;
+  const landed = require('./landed');
+  return !landed.isOwn(l) || landed.minPrice(l, near, cc) <= landed.minPrice(l, far, cc) * LOCAL_EXTRA;
+}
+
+/** The warehouse copy to order for this customer: in their region if it is not much dearer, else the cheapest in stock. */
 function pick(l, sku, cc, qty = 1, ok = null) {
   if (!applies(l) || !sku) return sku;
   const key = split(sku).props;
@@ -71,7 +80,8 @@ function pick(l, sku, cc, qty = 1, ok = null) {
   cc = String(cc || '').toUpperCase();
   const local = (s) => { const f = split(s).from; return f === cc || (EU.has(cc) && EU.has(f)); };
   const cheap = (a, b) => (Number(a.cost_sale) || 0) - (Number(b.cost_sale) || 0);
-  return sibs.filter(local).sort(cheap)[0] || sibs.slice().sort(cheap)[0];
+  const near = sibs.filter(local).sort(cheap)[0]; const far = sibs.slice().sort(cheap)[0];
+  return near && worthLocal(l, near, far, cc) ? near : far;
 }
 
 /** Every warehouse copy of the same customer choice (just [sku] for other products). */
