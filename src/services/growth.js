@@ -40,8 +40,12 @@ function saveCoupon(b, existingId = null) {
 
 /** A personal code already on an order that waits for its payment. */
 const onWaitingOrder = (c) => Boolean((c.welcome || c.owner_id) && db.orders.find((o) => o.coupon_id === c.id && o.status === 'pending_payment'));
-/** Works out the discount for a code, or throws a message the customer understands. */
-function couponFor(code, buyer, subtotal) {
+/**
+ * Works out the discount for a code, or throws a message the customer understands. With the cart ({ lines, country }),
+ * AliExpress products are never discounted under their cost (couponFloor.js). Codes bought with Kinan points keep their
+ * full value: the customer already earned it.
+ */
+function couponFor(code, buyer, subtotal, cart = null) {
   const c = db.coupons.find((x) => x.code === normCode(code));
   if (!c || !c.active) throw httpError(400, 'This code is not valid');
   if (c.owner_id && c.owner_id !== buyer.id) throw httpError(400, 'This code is not valid'); // a personal code (Kinan points)
@@ -54,7 +58,15 @@ function couponFor(code, buyer, subtotal) {
   if (subtotal < c.min_subtotal) throw httpError(400, `Spend at least ${fmt(c.min_subtotal)} to use this code`);
   let d = c.kind === 'percent' ? subtotal * c.value / 100 : c.value;
   if (c.max_discount) d = Math.min(d, c.max_discount);
-  return { code: c.code, discount: money(Math.min(d, subtotal)), coupon_id: c.id, label: c.kind === 'percent' ? `${c.value}% off` : `${fmt(c.value)} off` };
+  d = money(Math.min(d, subtotal));
+  let limited = false;
+  if (cart && !c.points) {
+    const most = Math.floor(require('./couponFloor').limit(d, subtotal, cart.lines, cart.country || null) * 100 + 1e-6) / 100;
+    // Nothing to give: refused, so a one-time code is not used up for no discount
+    if (d > 0 && !(most > 0)) throw httpError(400, 'This code cannot be used on these items: they are already at their lowest price');
+    if (most < d) { d = most; limited = true; }
+  }
+  return { code: c.code, discount: d, ...(limited ? { limited } : {}), coupon_id: c.id, label: c.kind === 'percent' ? `${c.value}% off` : `${fmt(c.value)} off` };
 }
 
 /** For the page the email opens, before signing in: does this code still work (for the account it was sent to)? Nothing about whose it is. */

@@ -74,6 +74,13 @@ async function checkout() {
   let shownTotal = null; let quoted = false;
   let seenTotal = null; // the last checked total on screen; survives while a changed address is priced again
   const paintTotal = () => { const t = Math.max(0, quotedSub + lastFee + extras() - (coupon ? coupon.discount : 0) - bundleOff - consOff); { const kc = $('#kcons'); if (kc) { kc.hidden = !consOff; kc.querySelector('span:last-child').textContent = '−' + money(consOff, cur); } } shownTotal = quoted ? Math.round(t * 100) / 100 : null; { const kb = $('#kbundle'); if (kb) { kb.hidden = !bundleOff; kb.querySelector('span:last-child').textContent = '−' + money(bundleOff, cur); } } $('#kdisc').hidden = !coupon; if (coupon) { $('#kcode').textContent = coupon.code; $('#kdiscv').textContent = '−' + money(coupon.discount, cur); } $('#ktot').innerHTML = `${money(t, cur)}${localPrice(t) ? `<div class="lp" style="font-weight:400">${localPrice(t)}</div>` : ''}`; $('#kpack').hidden = !extras(); $('#kpackv').textContent = money(extras(), cur); const gt = $('#gotot'); if (gt) gt.innerHTML = $('#ktot').innerHTML; if (shownTotal !== null) seenTotal = shownTotal; };
+  // The discount depends on the cart and the country: AliExpress items are never discounted under their cost
+  const applyCode = async (code) => {
+    try {
+      coupon = await api('/api/buyer/coupon', 'POST', { code, subtotal: sub, items: items.map(({ listing_id, mp_sku_id, qty }) => ({ listing_id, mp_sku_id, qty })), country_code: $('#af').country_code.value, currency: Locale.get().currency });
+      if ($('#cpm')) $('#cpm').innerHTML = `<span class="ok">${esc(coupon.label)} applied</span>${coupon.limited ? `<div class="muted">${esc(KinanLang.t('The discount is smaller on some items: they are already at their lowest price.'))}</div>` : ''}`;
+    } catch (err) { coupon = null; if ($('#cpm')) $('#cpm').innerHTML = `<span class="error">${esc(KinanLang.t(err.message))}</span>`; }
+  };
   const requote = async () => {
     const deliverySummary = $('#kdelivery');
     deliverySummary.replaceChildren();
@@ -89,6 +96,7 @@ async function checkout() {
       $('#cpf').hidden = approvedPrice;
       quotedSub = q.pricing_subtotal ?? sub;
       $('#ksubtotal').textContent = money(quotedSub, cur);
+      if (coupon) { await applyCode(coupon.code); if (request !== quoteRequest || !deliverySummary.isConnected) return; } // another country, another discount
       lastFee = q.fee || 0; bundleOff = Number(q.bundle_discount) || 0; consOff = Number(q.consolidation_saving) || 0; quoted = true;
       const imp = Number(q.import_fee) || 0; const ship = Math.max(0, (q.fee || 0) - imp);
       $('#kship').textContent = ship ? money(ship, cur) : KinanLang.t('Included');
@@ -167,8 +175,8 @@ async function checkout() {
     e.preventDefault(); const code = e.target.code.value.trim(); $('#cpm').textContent = '';
     if (approvedPrice) return;
     if (!code) { coupon = null; paintTotal(); return; }
-    try { coupon = await api('/api/buyer/coupon', 'POST', { code, subtotal: sub }); $('#cpm').innerHTML = `<span class="ok">${esc(coupon.label)} applied</span>`; }
-    catch (err) { coupon = null; $('#cpm').innerHTML = `<span class="error">${esc(err.message)}</span>`; }
+    await applyCode(code);
+    if (!$('#cpm')) return;
     paintTotal();
   };
   // The code kept on the account is filled in and applied, unless the customer already typed one

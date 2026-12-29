@@ -236,7 +236,7 @@ async function checkout(buyer, { items, shipping_address, packaging = 'standard'
   const warehouseItems = lines.some((l) => !l.direct);
   const packagingFee = warehouseItems ? money(PACKAGING[packaging]) : 0;
   if (includedShipping && coupon) throw httpError(400, 'Coupons are unavailable for carts with approved delivered prices.');
-  const disc = coupon ? require('./growth').couponFor(coupon, buyer, subtotal) : null;
+  const disc = coupon ? require('./growth').couponFor(coupon, buyer, subtotal, { country: address.country_code, lines: lines.map((x) => { const l = db.listings.get(x.listing_id); return { listing: l, sku: l?.skus.find((k) => k.mp_sku_id === x.mp_sku_id), price: x.price, qty: x.qty }; }) }) : null;
   // Bought together: the bundle saving on items that go with another item in the cart
   const bundle = includedShipping ? { amount: 0 } : require('./together').discount(lines);
   const discount = money((disc ? disc.discount : 0) + bundle.amount + consSaving);
