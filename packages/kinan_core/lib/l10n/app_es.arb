@@ -1,0 +1,16 @@
+{
+  "@@locale": "es",
+  "errorNetwork": "Sin conexión. Revisa tu internet e inténtalo de nuevo.",
+  "errorGeneric": "Algo ha salido mal. Inténtalo de nuevo.",
+  "retry": "Reintentar",
+  "ddpIncluded": "Aranceles e impuestos incluidos",
+  "qtyLess": "Menos",
+  "qtyMore": "Más",
+  "noAccessTitle": "No tienes acceso a esta sección",
+  "noAccessBody": "Pide acceso al propietario si lo necesitas para tu trabajo.",
+  "noAccessBack": "Volver a mis secciones",
+  "launchGoodMorning": "Buenos días",
+  "launchGoodAfternoon": "Buenas tardes",
+  "launchGoodEvening": "Buenas noches",
+  "launchWait": "Un momento, preparándolo todo"
+}

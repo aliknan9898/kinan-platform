@@ -1,0 +1,16 @@
+{
+  "@@locale": "de",
+  "errorNetwork": "Keine Verbindung. Prüfen Sie Ihr Internet und versuchen Sie es erneut.",
+  "errorGeneric": "Etwas ist schiefgelaufen. Bitte versuchen Sie es erneut.",
+  "retry": "Erneut versuchen",
+  "ddpIncluded": "Zoll und Steuern inklusive",
+  "qtyLess": "Weniger",
+  "qtyMore": "Mehr",
+  "noAccessTitle": "Sie haben keinen Zugriff auf diesen Bereich",
+  "noAccessBody": "Bitten Sie den Inhaber um Zugriff, wenn Sie ihn für Ihre Arbeit brauchen.",
+  "noAccessBack": "Zurück zu meinen Bereichen",
+  "launchGoodMorning": "Guten Morgen",
+  "launchGoodAfternoon": "Guten Tag",
+  "launchGoodEvening": "Guten Abend",
+  "launchWait": "Einen Moment, wird vorbereitet"
+}

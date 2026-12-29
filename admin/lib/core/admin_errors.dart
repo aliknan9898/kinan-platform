@@ -3,6 +3,7 @@
 
 import 'package:kinan_core/core/ui/widgets.dart';
 import 'package:kinan_core/l10n/app_localizations.dart';
+import 'package:kinan_core/l10n/european_text.dart';
 
 import '../features/access/domain/admin_account.dart';
 import '../l10n/admin_localizations.dart';
@@ -19,7 +20,7 @@ const _ar = <String, String>{
   'Too many attempts, try again later': 'محاولات كثيرة، حاول لاحقًا',
 };
 
-String serverText(String text, String language) => language == 'ar' ? (_ar[text] ?? text) : text;
+String serverText(String text, String language) => (language == 'ar' ? _ar[text] : europeanText(text, language)) ?? text;
 
 /// Text for an error, in the app's language.
 String adminErrorText(AppLocalizations shared, AdminLocalizations t, String language, Object? error) =>

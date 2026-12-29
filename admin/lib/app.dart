@@ -14,7 +14,7 @@ import 'core/admin_theme.dart';
 import 'l10n/admin_localizations.dart';
 import 'routing/admin_root.dart';
 
-/// Root widget of KINAN Admin: English + Arabic (RTL), light first (dark only when chosen in Settings).
+/// Root widget of KINAN Admin: Arabic (RTL), English, French, German, Italian and Spanish, light first (dark only when chosen in Settings).
 class AdminApp extends ConsumerWidget {
   const AdminApp({super.key});
 

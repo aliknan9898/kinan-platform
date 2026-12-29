@@ -6,7 +6,11 @@ import 'package:material_ui/material_ui.dart' show GlobalMaterialLocalizations;
 import 'package:intl/intl.dart' as intl;
 
 import 'warehouse_localizations_ar.dart';
+import 'warehouse_localizations_de.dart';
 import 'warehouse_localizations_en.dart';
+import 'warehouse_localizations_es.dart';
+import 'warehouse_localizations_fr.dart';
+import 'warehouse_localizations_it.dart';
 
 // ignore_for_file: type=lint
 
@@ -87,7 +91,14 @@ abstract class WarehouseLocalizations {
   ];
 
   /// A list of this localizations delegate's supported locales.
-  static const List<Locale> supportedLocales = <Locale>[Locale('ar'), Locale('en')];
+  static const List<Locale> supportedLocales = <Locale>[
+    Locale('ar'),
+    Locale('de'),
+    Locale('en'),
+    Locale('es'),
+    Locale('fr'),
+    Locale('it'),
+  ];
 
   /// No description provided for @appTitle.
   ///
@@ -1059,7 +1070,7 @@ class _WarehouseLocalizationsDelegate extends LocalizationsDelegate<WarehouseLoc
   }
 
   @override
-  bool isSupported(Locale locale) => <String>['ar', 'en'].contains(locale.languageCode);
+  bool isSupported(Locale locale) => <String>['ar', 'de', 'en', 'es', 'fr', 'it'].contains(locale.languageCode);
 
   @override
   bool shouldReload(_WarehouseLocalizationsDelegate old) => false;
@@ -1070,8 +1081,16 @@ WarehouseLocalizations lookupWarehouseLocalizations(Locale locale) {
   switch (locale.languageCode) {
     case 'ar':
       return WarehouseLocalizationsAr();
+    case 'de':
+      return WarehouseLocalizationsDe();
     case 'en':
       return WarehouseLocalizationsEn();
+    case 'es':
+      return WarehouseLocalizationsEs();
+    case 'fr':
+      return WarehouseLocalizationsFr();
+    case 'it':
+      return WarehouseLocalizationsIt();
   }
 
   throw FlutterError(

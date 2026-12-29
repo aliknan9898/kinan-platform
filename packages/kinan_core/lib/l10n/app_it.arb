@@ -1,0 +1,16 @@
+{
+  "@@locale": "it",
+  "errorNetwork": "Nessuna connessione. Controlla Internet e riprova.",
+  "errorGeneric": "Qualcosa è andato storto. Riprova.",
+  "retry": "Riprova",
+  "ddpIncluded": "Dazi e tasse inclusi",
+  "qtyLess": "Meno",
+  "qtyMore": "Di più",
+  "noAccessTitle": "Non hai accesso a questa sezione",
+  "noAccessBody": "Chiedi l’accesso al proprietario se ti serve per lavorare.",
+  "noAccessBack": "Torna alle mie sezioni",
+  "launchGoodMorning": "Buongiorno",
+  "launchGoodAfternoon": "Buon pomeriggio",
+  "launchGoodEvening": "Buonasera",
+  "launchWait": "Un momento, ci stiamo preparando"
+}

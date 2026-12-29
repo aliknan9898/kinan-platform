@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="notification_channel_orders">Suivi des commandes</string>
+    <string name="notification_channel_orders_description">Vos commandes, expéditions, suivi et retours</string>
+</resources>

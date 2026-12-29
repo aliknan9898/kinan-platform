@@ -1,6 +1,8 @@
 // Copyright (c) 2026 Ali Almadhoun Mohammed Kinan. All rights reserved.
 // Proprietary and confidential. See LICENSE.
 
+import 'package:kinan_core/l10n/european_text.dart';
+
 /// The server writes warehouse messages in English; the website shows them in Arabic through `public/assets/i18n.js`
 /// and `i18n-staff.js`. Same Arabic here, so both read the same. Unknown text is shown as the server sent it.
 const _ar = <String, String>{
@@ -56,10 +58,17 @@ const _ar = <String, String>{
 
 final _more = RegExp(r'^Store it: (\d+) more parcel\(s\) for this order to come$');
 
-/// [text] from the server in the app's language ([language] is `en` or `ar`).
+/// [text] from the server in the app's language ([language]: a key of `appLanguages`).
 String serverText(String text, String language) {
-  if (language != 'ar') return text;
-  final m = _more.firstMatch(text.trim());
-  if (m != null) return 'خزّنه: بقي ${m[1]} طرد لهذا الطلب';
-  return _ar[text.trim()] ?? text;
+  if (_more.firstMatch(text.trim()) case final m?) {
+    return switch (language) {
+      'ar' => 'خزّنه: بقي ${m[1]} طرد لهذا الطلب',
+      'fr' => 'À stocker : encore ${m[1]} colis attendus pour cette commande',
+      'de' => 'Einlagern: noch ${m[1]} Paket(e) für diese Bestellung erwartet',
+      'it' => 'Da conservare: mancano ancora ${m[1]} pacchi per questo ordine',
+      'es' => 'Guárdalo: faltan ${m[1]} paquete(s) de este pedido',
+      _ => text,
+    };
+  }
+  return (language == 'ar' ? _ar[text.trim()] : europeanText(text, language)) ?? text;
 }

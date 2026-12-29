@@ -6,7 +6,11 @@ import 'package:material_ui/material_ui.dart' show GlobalMaterialLocalizations;
 import 'package:intl/intl.dart' as intl;
 
 import 'account_localizations_ar.dart';
+import 'account_localizations_de.dart';
 import 'account_localizations_en.dart';
+import 'account_localizations_es.dart';
+import 'account_localizations_fr.dart';
+import 'account_localizations_it.dart';
 
 // ignore_for_file: type=lint
 
@@ -87,7 +91,14 @@ abstract class AccountLocalizations {
   ];
 
   /// A list of this localizations delegate's supported locales.
-  static const List<Locale> supportedLocales = <Locale>[Locale('ar'), Locale('en')];
+  static const List<Locale> supportedLocales = <Locale>[
+    Locale('ar'),
+    Locale('de'),
+    Locale('en'),
+    Locale('es'),
+    Locale('fr'),
+    Locale('it'),
+  ];
 
   /// No description provided for @title.
   ///
@@ -441,7 +452,7 @@ class _AccountLocalizationsDelegate extends LocalizationsDelegate<AccountLocaliz
   }
 
   @override
-  bool isSupported(Locale locale) => <String>['ar', 'en'].contains(locale.languageCode);
+  bool isSupported(Locale locale) => <String>['ar', 'de', 'en', 'es', 'fr', 'it'].contains(locale.languageCode);
 
   @override
   bool shouldReload(_AccountLocalizationsDelegate old) => false;
@@ -452,8 +463,16 @@ AccountLocalizations lookupAccountLocalizations(Locale locale) {
   switch (locale.languageCode) {
     case 'ar':
       return AccountLocalizationsAr();
+    case 'de':
+      return AccountLocalizationsDe();
     case 'en':
       return AccountLocalizationsEn();
+    case 'es':
+      return AccountLocalizationsEs();
+    case 'fr':
+      return AccountLocalizationsFr();
+    case 'it':
+      return AccountLocalizationsIt();
   }
 
   throw FlutterError(

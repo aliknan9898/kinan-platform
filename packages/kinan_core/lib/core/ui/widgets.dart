@@ -5,6 +5,7 @@ import 'package:intl/intl.dart' show NumberFormat;
 import 'package:material_ui/material_ui.dart';
 
 import '../../l10n/app_localizations.dart';
+import '../../l10n/european_text.dart';
 import '../error/api_exception.dart';
 import '../money/money.dart';
 import '../theme/app_colors.dart';
@@ -19,17 +20,17 @@ import 'kinan_ui.dart';
 String formatMoney(Money m) => NumberFormat.simpleCurrency(locale: 'en', name: m.currency).format(m.minor / 100);
 
 String errorText(AppLocalizations t, Object? error) =>
-    localizedError(t.errorNetwork, t.errorGeneric, error, arabic: t.localeName.startsWith('ar'));
+    localizedError(t.errorNetwork, t.errorGeneric, error, language: t.localeName.split('_').first);
 
 /// Customer-facing text for any error: the backend's message when it has one, else a localized fallback.
-String localizedError(String network, String generic, Object? error, {bool arabic = false}) {
+String localizedError(String network, String generic, Object? error, {String language = 'en'}) {
   if (error is ApiException) {
     if (error.kind == ApiErrorKind.network || error.kind == ApiErrorKind.timeout) return network;
     final ar = error.messageAr;
-    if (arabic && error.statusCode != null && ar != null && ar.trim().isNotEmpty) return ar; // owner's maintenance / pause notice
+    if (language == 'ar' && error.statusCode != null && ar != null && ar.trim().isNotEmpty) return ar; // owner's maintenance / pause notice
     final m = error.message;
     // Only a message the backend wrote for the customer (an HTTP answer), never a transport or parsing detail.
-    if (error.statusCode != null && m != null && m.trim().isNotEmpty && error.code != 'BAD_RESPONSE') return m;
+    if (error.statusCode != null && m != null && m.trim().isNotEmpty && error.code != 'BAD_RESPONSE') return europeanText(m, language) ?? m;
   }
   return generic;
 }
@@ -208,6 +209,8 @@ class PriceText extends StatelessWidget {
   }
 }
 
+String _inLanguage(String language, String en, String ar) => language == 'ar' ? ar : europeanText(en, language) ?? en;
+
 /// DDP badge (design tokens `ddp`): solid marigold with graphite ink (9.09:1), "DDP · Duties included". Shown on
 /// product cards, the product page, the cart and checkout. [soft] is the quieter variant for long rows.
 class DdpBadge extends StatelessWidget {
@@ -218,18 +221,18 @@ class DdpBadge extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final k = context.k;
-    final ar = Localizations.localeOf(context).languageCode == 'ar';
+    final language = Localizations.localeOf(context).languageCode;
     final bg = soft ? k.marigoldSoft : KinanDdp.badgeBg;
     final ink = soft ? k.marigoldText : KinanDdp.badgeInk;
     return Semantics(
-      label: ar ? KinanDdp.messageAr : KinanDdp.messageEn,
+      label: _inLanguage(language, KinanDdp.messageEn, KinanDdp.messageAr),
       excludeSemantics: true,
       child: Container(
         key: const Key('ddp.badge'),
         padding: EdgeInsetsDirectional.symmetric(horizontal: compact ? 6 : 8, vertical: compact ? 2 : 3),
         decoration: BoxDecoration(color: bg, borderRadius: AppRadius.sm),
         child: Text(
-          ar ? KinanDdp.labelAr : KinanDdp.labelEn,
+          _inLanguage(language, KinanDdp.labelEn, KinanDdp.labelAr),
           maxLines: 1,
           overflow: TextOverflow.ellipsis,
           style: KinanType.of(context).body(size: compact ? 11 : 12, weight: FontWeight.w700, color: ink, height: 1.25),
@@ -247,7 +250,7 @@ class DdpNote extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final k = context.k;
-    final ar = Localizations.localeOf(context).languageCode == 'ar';
+    final language = Localizations.localeOf(context).languageCode;
     return Container(
       key: const Key('ddp.note'),
       padding: const EdgeInsetsDirectional.symmetric(horizontal: 12, vertical: 10),
@@ -258,7 +261,10 @@ class DdpNote extends StatelessWidget {
           Icon(Icons.verified_user_outlined, size: 18, color: k.marigoldText),
           const SizedBox(width: 8),
           Expanded(
-            child: Text(ar ? KinanDdp.messageAr : KinanDdp.messageEn, style: KinanType.of(context).body(size: 13, color: k.marigoldText)),
+            child: Text(
+              _inLanguage(language, KinanDdp.messageEn, KinanDdp.messageAr),
+              style: KinanType.of(context).body(size: 13, color: k.marigoldText),
+            ),
           ),
         ],
       ),

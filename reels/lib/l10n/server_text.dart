@@ -2,6 +2,7 @@
 // Proprietary and confidential. See LICENSE.
 
 import 'package:kinan_account/l10n/sign_in_server_text.dart';
+import 'package:kinan_core/l10n/european_text.dart';
 
 /// The server writes its messages in English; same Arabic as the website for the ones Reels can show.
 const _ar = <String, String>{
@@ -28,6 +29,6 @@ const _ar = <String, String>{
   'Please sign in first': 'سجّل الدخول أولاً',
 };
 
-/// [text] from the server in the app's language ([language] is `en` or `ar`).
+/// [text] from the server in the app's language ([language]: a key of `appLanguages`).
 String serverText(String text, String language) =>
-    language == 'ar' ? _ar[text.trim()] ?? signInServerText(text, language) : signInServerText(text, language);
+    (language == 'ar' ? _ar[text.trim()] : europeanText(text, language)) ?? signInServerText(text, language);

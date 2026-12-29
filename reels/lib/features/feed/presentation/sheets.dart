@@ -8,8 +8,10 @@ import 'package:kinan_core/core/session/session_controller.dart';
 import 'package:kinan_core/core/theme/app_colors.dart';
 import 'package:kinan_core/core/theme/app_theme.dart';
 import 'package:kinan_core/core/ui/kinan_ui.dart';
+import 'package:kinan_core/core/ui/language_picker.dart';
 import 'package:kinan_core/core/ui/widgets.dart';
 import 'package:kinan_core/l10n/app_localizations.dart';
+import 'package:kinan_core/l10n/european_text.dart';
 import 'package:kinan_device/site_links.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -586,7 +588,7 @@ class _SettingsSheetState extends ConsumerState<SettingsSheet> {
                 for (final (code, en, ar) in rates.countries)
                   DropdownMenuItem(
                     value: code,
-                    child: Text(language == 'ar' ? ar : en, overflow: TextOverflow.ellipsis),
+                    child: Text(language == 'ar' ? ar : europeanCountryName(code, language) ?? en, overflow: TextOverflow.ellipsis),
                   ),
               ],
               onChanged: (v) {
@@ -597,12 +599,7 @@ class _SettingsSheetState extends ConsumerState<SettingsSheet> {
           ),
         KField(
           label: t.language,
-          child: KSegmented<String>(
-            values: const ['en', 'ar'],
-            labels: const ['English', 'العربية'],
-            selected: language,
-            onChanged: (v) => ref.read(appLanguageProvider.notifier).set(v),
-          ),
+          child: const KLanguagePicker(),
         ),
         KField(
           label: t.theme,

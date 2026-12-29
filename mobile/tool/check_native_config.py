@@ -63,18 +63,22 @@ def android():
         ET.parse(f)
 
 
+# The languages of every Kinan app (appLanguages in packages/kinan_core)
+LANGS = ['en', 'ar', 'fr', 'de', 'it', 'es']
+
+
 def ios():
     info = plistlib.load(open(ROOT / 'ios/Runner/Info.plist', 'rb'))
     for k in ['NSCameraUsageDescription', 'NSPhotoLibraryUsageDescription', 'NSMicrophoneUsageDescription']:
         check(len(info.get(k, '')) >= 40 and 'return' in info.get(k, ''), f'iOS: {k} must explain the RMA use')
     check(info.get('FlutterDeepLinkingEnabled') is False, 'iOS: FlutterDeepLinkingEnabled must be false')
     check('remote-notification' in info.get('UIBackgroundModes', []), 'iOS: remote-notification background mode')
-    check(set(info.get('CFBundleLocalizations', [])) >= {'en', 'ar'}, 'iOS: CFBundleLocalizations must list en and ar')
+    check(set(info.get('CFBundleLocalizations', [])) >= set(LANGS), f'iOS: CFBundleLocalizations must list {LANGS}')
     keys = {}
-    for lang in ['en', 'ar']:
+    for lang in LANGS:
         txt = (ROOT / f'ios/Runner/{lang}.lproj/InfoPlist.strings').read_text(encoding='utf-8')
         keys[lang] = set(re.findall(r'^"(\w+)"\s*=\s*"(?:[^"\\]|\\.)+";\s*$', txt, re.M))
-    check(keys['en'] == keys['ar'] and 'NSCameraUsageDescription' in keys['ar'], 'iOS: en / ar InfoPlist.strings keys differ')
+    check(all(keys[x] == keys['en'] for x in LANGS) and 'NSCameraUsageDescription' in keys['ar'], 'iOS: InfoPlist.strings keys differ between languages')
 
     ent = plistlib.load(open(ROOT / 'ios/Runner/Runner.entitlements', 'rb'))
     check(ent.get('aps-environment') in ('development', 'production'), 'iOS: aps-environment entitlement (APNs)')

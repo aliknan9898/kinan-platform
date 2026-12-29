@@ -1,0 +1,5 @@
+/* Permission texts shown by iOS (German). */
+"CFBundleDisplayName" = "Kinan Shop";
+"NSCameraUsageDescription" = "KINAN nutzt die Kamera nur, wenn Sie mit einem Foto suchen oder einen beschädigten oder falschen Artikel für eine Rückgabe fotografieren oder filmen.";
+"NSMicrophoneUsageDescription" = "KINAN nimmt nur dann Ton auf, wenn Sie einen beschädigten oder falschen Artikel für eine Rückgabe filmen.";
+"NSPhotoLibraryUsageDescription" = "KINAN lässt Sie ein Foto auswählen, um ähnliche Produkte zu suchen, oder Fotos und Videos eines beschädigten oder falschen Artikels für eine Rückgabe. Nur Ihre Auswahl wird geteilt.";
