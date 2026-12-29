@@ -45,3 +45,19 @@ test('every warehouse copy of an option has the same price (the dearer one), so 
   assert.strictEqual(s[0].price, s[1].price);
   assert.ok(s[1].price >= L.minPrice(l, s[1]));
 });
+
+test('a local warehouse that is much dearer for the customer is not used; a slightly dearer one is', () => {
+  const withLocal = (from, cost, over = {}) => { const l = mk(); return db.listings.update(l.id, { ...over, skus: [
+    { ...l.skus[0], cost_sale: 20 }, { ...l.skus[1], mp_sku_id: 'R-NEAR', opts: [{ name: 'Color', value: 'Red' }, { name: 'Ships From', value: from }], cost_sale: cost }] }); };
+  const chosen = (l, cc) => SF.pick(l, l.skus[0], cc).mp_sku_id;
+  // from China the EU adds €3 duty and a €2 fee: a local copy that costs a little more is still the better price
+  assert.strictEqual(chosen(withLocal('Spain', 24), 'MT'), 'R-NEAR');
+  assert.strictEqual(chosen(withLocal('Spain', 60), 'MT'), 'R-CN');
+  assert.strictEqual(chosen(withLocal('United Kingdom', 22), 'GB'), 'R-NEAR');
+  assert.strictEqual(chosen(withLocal('United Kingdom', 40), 'GB'), 'R-CN');
+  const dear = withLocal('Spain', 60);
+  assert.ok(L.priceFor(dear, SF.pick(dear, dear.skus[0], 'MT'), 'MT') < L.priceFor(dear, dear.skus[1], 'MT') * 0.7);
+  // China sold out: the local copy, whatever it costs · a seller's own product: as before
+  assert.strictEqual(SF.pick({ ...dear, skus: [{ ...dear.skus[0], stock: 0 }, dear.skus[1]] }, dear.skus[0], 'MT').mp_sku_id, 'R-NEAR');
+  assert.strictEqual(chosen(withLocal('Spain', 60, { seller_id: 'sel_other' }), 'MT'), 'R-NEAR');
+});
