@@ -23,7 +23,7 @@ import 'routing/app_routes.dart';
 import 'routing/app_shell.dart';
 
 /// Root widget. Guest browsing is the default — no screen may require sign-in except checkout, orders, returns and
-/// account (App Store Guideline 5.1.1). English + Arabic (RTL) from the first screen.
+/// account (App Store Guideline 5.1.1). Arabic (RTL), English, French, German, Italian and Spanish from the first screen.
 class KinanApp extends ConsumerStatefulWidget {
   const KinanApp({super.key});
 

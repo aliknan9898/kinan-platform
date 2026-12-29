@@ -205,7 +205,7 @@ const CSTR = {
   totalChanged: ['The total is now %s after we checked your address. Confirm to continue.', 'أصبح الإجمالي %s بعد التحقق من عنوانك. أكّد للمتابعة.'],
   confirmTotal: ['Confirm and continue', 'تأكيد ومتابعة'],
 };
-const cs = (k, arg) => { const v = (CSTR[k] || [k, k])[KinanLang.lang === 'ar' ? 1 : 0]; return arg === undefined ? v : v.replace('%s', arg); };
+const cs = (k, arg) => { const [en, ar] = CSTR[k] || [k, k]; const v = KinanLang.lang === 'ar' ? ar : KinanLang.t(en); return arg === undefined ? v : v.replace('%s', arg); };
 const CHEV = '<svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg>';
 const LOC_IC = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/><circle cx="12" cy="12" r="7"/></svg>';
 const SEARCH_IC = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>';

@@ -436,7 +436,12 @@ class _CountrySheetState extends ConsumerState<_CountrySheet> {
       _chosen ??= _suggested;
     }
     final term = _norm(_q.text.trim());
-    bool match(Country c) => term.isEmpty || _norm(c.en).contains(term) || _norm(c.ar).contains(term) || c.code.toLowerCase() == term;
+    bool match(Country c) =>
+        term.isEmpty ||
+        _norm(c.en).contains(term) ||
+        _norm(c.ar).contains(term) ||
+        _norm(c.nameFor(lang)).contains(term) ||
+        c.code.toLowerCase() == term;
     final sorted = all.where(match).toList()..sort((a, b) => a.nameFor(lang).compareTo(b.nameFor(lang)));
     final groups = <(String, List<Country>)>[
       if (term.isEmpty && _suggested != null) (t.countrySuggested, all.where((c) => c.code == _suggested).toList()),

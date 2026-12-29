@@ -1,6 +1,8 @@
 // Copyright (c) 2026 Ali Almadhoun Mohammed Kinan. All rights reserved.
 // Proprietary and confidential. See LICENSE.
 
+import 'package:kinan_core/l10n/european_text.dart';
+
 import '../../../core/money/money.dart';
 import 'product.dart';
 
@@ -76,7 +78,7 @@ class Category {
   final String en;
   final String ar;
   final int count;
-  String nameFor(String language) => language == 'ar' && ar.isNotEmpty ? ar : en;
+  String nameFor(String language) => language == 'ar' && ar.isNotEmpty ? ar : europeanText(en, language) ?? en;
 }
 
 /// A sub-aisle of a department (`groups` in a collection).
@@ -86,7 +88,7 @@ class CollectionGroup {
   final String en;
   final String ar;
   final int count;
-  String nameFor(String language) => language == 'ar' && ar.isNotEmpty ? ar : en;
+  String nameFor(String language) => language == 'ar' && ar.isNotEmpty ? ar : europeanText(en, language) ?? en;
 }
 
 /// A department or seasonal collection (`collections` in `config/public`).
@@ -114,7 +116,7 @@ class StoreCollection {
   final List<CollectionGroup> groups;
   final DateTime? ends;
   bool get isDepartment => kind == 'department';
-  String nameFor(String language) => language == 'ar' && (nameAr ?? '').isNotEmpty ? nameAr! : name;
+  String nameFor(String language) => language == 'ar' && (nameAr ?? '').isNotEmpty ? nameAr! : europeanText(name, language) ?? name;
 }
 
 /// Today's deals (`deals` in `config/public`).
@@ -134,7 +136,7 @@ class CampaignInfo {
   final bool live;
   final int maxPct;
   final DateTime? ends;
-  String nameFor(String language) => language == 'ar' && (nameAr ?? '').isNotEmpty ? nameAr! : name;
+  String nameFor(String language) => language == 'ar' && (nameAr ?? '').isNotEmpty ? nameAr! : europeanText(name, language) ?? name;
 }
 
 /// The public shop configuration the storefront needs (subset of `GET /api/config/public`). Payment and stored-value
@@ -183,7 +185,7 @@ class Country {
 
   /// `europe`, `americas`, `oceania` or `other`: the groups of the country list.
   final String region;
-  String nameFor(String language) => language == 'ar' && ar.isNotEmpty ? ar : en;
+  String nameFor(String language) => language == 'ar' && ar.isNotEmpty ? ar : europeanCountryName(code, language) ?? en;
 
   /// Regional-indicator flag emoji for the code (🇬🇧).
   String get flag => String.fromCharCodes(code.toUpperCase().codeUnits.map((c) => 0x1F1E6 + c - 65));

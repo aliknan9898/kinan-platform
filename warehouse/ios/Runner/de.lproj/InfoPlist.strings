@@ -1,0 +1,4 @@
+/* Permission texts shown by iOS (German). */
+"CFBundleDisplayName" = "Kinan Warehouse";
+"NSCameraUsageDescription" = "Kinan Warehouse nutzt die Kamera, um Paket-Barcodes zu scannen und Prüffotos aufzunehmen.";
+"NSPhotoLibraryUsageDescription" = "Kinan Warehouse öffnet Ihre Fotos nur, wenn Sie Prüffotos für den Käufer auswählen.";

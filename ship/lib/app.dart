@@ -15,7 +15,7 @@ import 'core/ship_theme.dart';
 import 'l10n/ship_localizations.dart';
 import 'routing/ship_root.dart';
 
-/// Root widget of Kinan Ship: English + Arabic (RTL), light first (dark only when chosen in Preferences), navy.
+/// Root widget of Kinan Ship: Arabic (RTL), English, French, German, Italian and Spanish, light first (dark only when chosen in Preferences), navy.
 class ShipApp extends ConsumerWidget {
   const ShipApp({super.key});
 

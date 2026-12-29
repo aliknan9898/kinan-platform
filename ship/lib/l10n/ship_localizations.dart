@@ -6,7 +6,11 @@ import 'package:material_ui/material_ui.dart' show GlobalMaterialLocalizations;
 import 'package:intl/intl.dart' as intl;
 
 import 'ship_localizations_ar.dart';
+import 'ship_localizations_de.dart';
 import 'ship_localizations_en.dart';
+import 'ship_localizations_es.dart';
+import 'ship_localizations_fr.dart';
+import 'ship_localizations_it.dart';
 
 // ignore_for_file: type=lint
 
@@ -87,7 +91,14 @@ abstract class ShipLocalizations {
   ];
 
   /// A list of this localizations delegate's supported locales.
-  static const List<Locale> supportedLocales = <Locale>[Locale('ar'), Locale('en')];
+  static const List<Locale> supportedLocales = <Locale>[
+    Locale('ar'),
+    Locale('de'),
+    Locale('en'),
+    Locale('es'),
+    Locale('fr'),
+    Locale('it'),
+  ];
 
   /// No description provided for @appTitle.
   ///
@@ -831,7 +842,7 @@ class _ShipLocalizationsDelegate extends LocalizationsDelegate<ShipLocalizations
   }
 
   @override
-  bool isSupported(Locale locale) => <String>['ar', 'en'].contains(locale.languageCode);
+  bool isSupported(Locale locale) => <String>['ar', 'de', 'en', 'es', 'fr', 'it'].contains(locale.languageCode);
 
   @override
   bool shouldReload(_ShipLocalizationsDelegate old) => false;
@@ -842,8 +853,16 @@ ShipLocalizations lookupShipLocalizations(Locale locale) {
   switch (locale.languageCode) {
     case 'ar':
       return ShipLocalizationsAr();
+    case 'de':
+      return ShipLocalizationsDe();
     case 'en':
       return ShipLocalizationsEn();
+    case 'es':
+      return ShipLocalizationsEs();
+    case 'fr':
+      return ShipLocalizationsFr();
+    case 'it':
+      return ShipLocalizationsIt();
   }
 
   throw FlutterError(

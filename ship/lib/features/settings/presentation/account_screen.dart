@@ -7,6 +7,7 @@ import 'package:kinan_core/core/preferences/app_preferences.dart';
 import 'package:kinan_core/core/theme/app_colors.dart';
 import 'package:kinan_core/core/theme/app_theme.dart';
 import 'package:kinan_core/core/ui/kinan_ui.dart';
+import 'package:kinan_core/core/ui/language_picker.dart';
 import 'package:kinan_device/site_links.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -91,13 +92,7 @@ class AccountScreen extends ConsumerWidget {
                   const SizedBox(height: AppSpacing.md),
                   KField(
                     label: t.language,
-                    child: KSegmented<String>(
-                      key: const Key('settings.language'),
-                      values: const ['en', 'ar'],
-                      labels: const ['English', 'العربية'],
-                      selected: ref.watch(appLanguageProvider),
-                      onChanged: (v) => ref.read(appLanguageProvider.notifier).set(v),
-                    ),
+                    child: const KLanguagePicker(key: Key('settings.language')),
                   ),
                   const SizedBox(height: AppSpacing.md),
                   KField(

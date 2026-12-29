@@ -7,4 +7,4 @@ import 'package:kinan_core/core/ui/widgets.dart' show localizedError;
 export 'package:kinan_core/core/ui/widgets.dart' hide errorText;
 
 String errorText(AppLocalizations t, Object? error) =>
-    localizedError(t.errorNetwork, t.errorGeneric, error, arabic: t.localeName.startsWith('ar'));
+    localizedError(t.errorNetwork, t.errorGeneric, error, language: t.localeName.split('_').first);

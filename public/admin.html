@@ -1,6 +1,6 @@
 <!doctype html>
 <!-- Copyright (c) 2026 Ali Almadhoun Mohammed Kinan. All rights reserved. Proprietary — see LICENSE. -->
-<html lang="en" dir="ltr" data-langs="en ar">
+<html lang="en" dir="ltr">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -490,7 +490,7 @@ const K = {
 };
 const fmt = (n, cur) => (Number(n) || 0).toLocaleString('en-GB', { style: cur ? 'currency' : undefined, currency: cur ? cur.toUpperCase() : undefined, maximumFractionDigits: 2 });
 /** Dates and times in the language of the page, always with 0-9 digits. */
-const LOCALE = KinanLang.lang === 'ar' ? 'ar-u-nu-latn' : 'en-GB';
+const LOCALE = KinanLang.locale;
 const date = (t) => t ? new Date(Number(t)).toLocaleString(LOCALE, { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit', hour12: false }).replace(/^|$/g, (m, at) => (KinanLang.lang === 'ar' ? (at ? '\u2069' : '\u2068') : '')) : '—'; // isolated: a date next to an English name keeps its own order
 /** An empty list: one 3D object, what it means and what happens next (never a bare line of grey text). */
 const nothing = (title, art, desc = 'This list is empty now. New items appear here by themselves.') => KinanUI.renderEmpty({ title, desc, art });
@@ -808,8 +808,8 @@ const PRIORITY_LABEL = { critical: 'Critical', warning: 'Warning', info: 'Info' 
 const TYPE_LABEL = { order: 'Orders', catalog: 'Catalog & sync', task: 'Tasks', system: 'System' };
 const when = (t) => {
   const m = Math.round((Date.now() - t) / 60000);
-  const rel = new Intl.RelativeTimeFormat(KinanLang.lang === 'ar' ? 'ar' : 'en', { numeric: 'auto' });
-  return m < 1 ? KinanLang.t('just now') : m < 60 ? rel.format(-m, 'minute') : m < 1440 ? rel.format(-Math.round(m / 60), 'hour') : new Date(t).toLocaleDateString(KinanLang.lang === 'ar' ? 'ar' : 'en-GB');
+  const rel = new Intl.RelativeTimeFormat(KinanLang.lang, { numeric: 'auto' });
+  return m < 1 ? KinanLang.t('just now') : m < 60 ? rel.format(-m, 'minute') : m < 1440 ? rel.format(-Math.round(m / 60), 'hour') : new Date(t).toLocaleDateString(KinanLang.lang === 'en' ? 'en-GB' : KinanLang.lang);
 };
 function noteItem(n, { compact = false } = {}) {
   return `<li class="note ${n.is_read ? 'read' : 'unread'} p-${esc(n.priority)}" data-note="${esc(n.id)}">

@@ -11,6 +11,7 @@ import 'package:share_plus/share_plus.dart';
 
 import 'package:kinan_account/l10n/account_localizations.dart';
 import 'package:kinan_account/report_sheet.dart';
+import 'package:kinan_core/l10n/european_text.dart';
 
 import '../../../core/money/money.dart';
 import '../../../core/session/session_controller.dart';
@@ -60,10 +61,10 @@ const _optionNamesAr = {
   'plug type': 'نوع القابس',
 };
 
-/// The seller's option-group name, translated like the website when the app is in Arabic.
+/// The seller's option-group name, translated like the website in the app's language.
 String optionName(String name, String lang) {
   final k = name.trim();
-  return lang == 'ar' ? _optionNamesAr[k.toLowerCase()] ?? k : k;
+  return (lang == 'ar' ? _optionNamesAr[k.toLowerCase()] : europeanText(k.toLowerCase(), lang)) ?? k;
 }
 
 /// Whether the signed-in customer saved this product (false for guests).
@@ -544,7 +545,7 @@ class _Arrival extends ConsumerWidget {
     final lang = Localizations.localeOf(context).languageCode;
     final d = ref.watch(deliveryEstimateProvider(listingId)).value;
     if (d == null || d.from == null || d.to == null) return const SizedBox.shrink();
-    final loc = lang == 'ar' ? 'ar' : 'en_GB';
+    final loc = lang == 'en' ? 'en_GB' : lang;
     final sameMonth = d.from!.month == d.to!.month;
     String f(DateTime x, bool month) => DateFormat(month ? 'EEE d MMM' : 'EEE d', loc).format(x.toLocal());
     final name =
@@ -792,7 +793,7 @@ class _Reviews extends ConsumerWidget {
                               ),
                               if (x.at != null)
                                 TextSpan(
-                                  text: ' · ${DateFormat.yMMMd(lang == 'ar' ? 'ar' : 'en_GB').format(x.at!.toLocal())}',
+                                  text: ' · ${DateFormat.yMMMd(lang == 'en' ? 'en_GB' : lang).format(x.at!.toLocal())}',
                                   style: TextStyle(color: k.muted),
                                 ),
                             ],

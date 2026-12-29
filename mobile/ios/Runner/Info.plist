@@ -41,6 +41,10 @@
 	<array>
 		<string>en</string>
 		<string>ar</string>
+		<string>fr</string>
+		<string>de</string>
+		<string>it</string>
+		<string>es</string>
 	</array>
 	<key>NSCameraUsageDescription</key>
 	<string>KINAN uses the camera only when you choose to search by photo, or to take photos or a video of a damaged or wrong item for a return.</string>

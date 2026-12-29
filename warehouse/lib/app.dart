@@ -14,7 +14,7 @@ import 'core/warehouse_theme.dart';
 import 'l10n/warehouse_localizations.dart';
 import 'routing/warehouse_root.dart';
 
-/// Root widget of Kinan Warehouse: English + Arabic (RTL), light first (dark only when chosen in Settings).
+/// Root widget of Kinan Warehouse: Arabic (RTL), English, French, German, Italian and Spanish, light first (dark only when chosen in Settings).
 class WarehouseApp extends ConsumerWidget {
   const WarehouseApp({super.key});
 

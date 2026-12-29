@@ -6,7 +6,11 @@ import 'package:material_ui/material_ui.dart' show GlobalMaterialLocalizations;
 import 'package:intl/intl.dart' as intl;
 
 import 'reels_localizations_ar.dart';
+import 'reels_localizations_de.dart';
 import 'reels_localizations_en.dart';
+import 'reels_localizations_es.dart';
+import 'reels_localizations_fr.dart';
+import 'reels_localizations_it.dart';
 
 // ignore_for_file: type=lint
 
@@ -87,7 +91,14 @@ abstract class ReelsLocalizations {
   ];
 
   /// A list of this localizations delegate's supported locales.
-  static const List<Locale> supportedLocales = <Locale>[Locale('ar'), Locale('en')];
+  static const List<Locale> supportedLocales = <Locale>[
+    Locale('ar'),
+    Locale('de'),
+    Locale('en'),
+    Locale('es'),
+    Locale('fr'),
+    Locale('it'),
+  ];
 
   /// No description provided for @appTitle.
   ///
@@ -657,7 +668,7 @@ class _ReelsLocalizationsDelegate extends LocalizationsDelegate<ReelsLocalizatio
   }
 
   @override
-  bool isSupported(Locale locale) => <String>['ar', 'en'].contains(locale.languageCode);
+  bool isSupported(Locale locale) => <String>['ar', 'de', 'en', 'es', 'fr', 'it'].contains(locale.languageCode);
 
   @override
   bool shouldReload(_ReelsLocalizationsDelegate old) => false;
@@ -668,8 +679,16 @@ ReelsLocalizations lookupReelsLocalizations(Locale locale) {
   switch (locale.languageCode) {
     case 'ar':
       return ReelsLocalizationsAr();
+    case 'de':
+      return ReelsLocalizationsDe();
     case 'en':
       return ReelsLocalizationsEn();
+    case 'es':
+      return ReelsLocalizationsEs();
+    case 'fr':
+      return ReelsLocalizationsFr();
+    case 'it':
+      return ReelsLocalizationsIt();
   }
 
   throw FlutterError(

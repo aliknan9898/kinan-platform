@@ -1,6 +1,8 @@
 // Copyright (c) 2026 Ali Almadhoun Mohammed Kinan. All rights reserved.
 // Proprietary and confidential. See LICENSE.
 
+import 'package:kinan_core/l10n/european_text.dart';
+
 /// Arabic for the server's sign-in messages, the same as on the website.
 const _ar = <String, String>{
   'Enter your number with the country code, e.g. +356 7912 3456': 'اكتب رقمك مع رمز الدولة، مثال: ‎+356 7912 3456',
@@ -43,10 +45,12 @@ const _start = <String, (String, String)>{
   'Sign in with Apple failed': ('Sign in with Apple failed. Try again.', 'تعذّر الدخول عبر Apple. حاول مرة أخرى.'),
 };
 
-/// [text] from the server in the app's language ([language] is `en` or `ar`); text that is not about signing in is
-/// returned as it came.
+/// [text] from the server in the app's language ([language]: a key of `appLanguages`); text that is not about
+/// signing in is returned as it came.
 String signInServerText(String text, String language) {
   final arabic = language == 'ar';
+  final european = europeanText(text, language);
+  if (european != null) return european;
   for (final MapEntry(key: start, value: (en, ar)) in _start.entries) {
     if (text.startsWith(start)) return arabic ? ar : en;
   }

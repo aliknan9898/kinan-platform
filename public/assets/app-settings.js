@@ -7,16 +7,30 @@
 'use strict';
 (function () {
   const KEY = 'kinan_lang';
-  const NAMES = { ar: 'العربية', en: 'English' };
+  const NAMES = { ar: 'العربية', en: 'English', fr: 'Français', de: 'Deutsch', it: 'Italiano', es: 'Español' };
+  // The words of this window in the other languages, in the order fr, de, it, es (this window is never translated by i18n.js)
+  const WORDS = {
+    'Settings': ['Réglages', 'Einstellungen', 'Impostazioni', 'Ajustes'],
+    'Language': ['Langue', 'Sprache', 'Lingua', 'Idioma'],
+    'Phone language': ['Langue du téléphone', 'Telefonsprache', 'Lingua del telefono', 'Idioma del teléfono'],
+    'Automatic': ['Automatique', 'Automatisch', 'Automatico', 'Automático'],
+    'Appearance': ['Apparence', 'Darstellung', 'Aspetto', 'Apariencia'],
+    'Light': ['Clair', 'Hell', 'Chiaro', 'Claro'],
+    'Dark': ['Sombre', 'Dunkel', 'Scuro', 'Oscuro'],
+    'Close': ['Fermer', 'Schließen', 'Chiudi', 'Cerrar']
+  };
   function saved() { try { const v = localStorage.getItem(KEY); return NAMES[v] ? v : null; } catch { return null; } }
-  /** First language of the phone's list that Kinan has here; otherwise English. */
+  /** First language of the phone's list that Kinan has; otherwise English. */
   function phone() {
     const list = navigator.languages && navigator.languages.length ? navigator.languages : [navigator.language || ''];
     for (const item of list) { const code = String(item || '').slice(0, 2).toLowerCase(); if (NAMES[code]) return code; }
     return 'en';
   }
-  const language = () => saved() || phone();
-  const L = (en, ar) => (language() === 'ar' ? ar : en);
+  /** The reader's language: one of NAMES. */
+  const ui = () => saved() || phone();
+  /** The language a page written in English and Arabic draws itself in; page-lang.js or i18n.js translates the English one. */
+  const language = () => (ui() === 'ar' ? 'ar' : 'en');
+  const L = (en, ar) => (ui() === 'ar' ? ar : WORDS[en]?.[['fr', 'de', 'it', 'es'].indexOf(ui())] || en);
   function choose(value) {
     if (value !== 'auto' && !NAMES[value]) return;
     try { if (value === 'auto') localStorage.removeItem(KEY); else localStorage.setItem(KEY, value); } catch { /* private mode */ }
@@ -25,7 +39,7 @@
   function picker() {
     const now = saved() || 'auto';
     const option = (value, title, sub) => `<button type="button" data-app-lang="${value}" aria-pressed="${now === value}"><b>${title}</b>${sub ? `<small>${sub}</small>` : ''}</button>`;
-    return `<div class="applang" data-no-tr role="group" aria-label="${L('Language', 'اللغة')}">${option('auto', L('Phone language', 'لغة الهاتف'), `${L('Automatic', 'تلقائي')} · ${NAMES[phone()]}`)}${option('ar', NAMES.ar)}${option('en', NAMES.en)}</div>`;
+    return `<div class="applang" data-no-tr role="group" aria-label="${L('Language', 'اللغة')}">${option('auto', L('Phone language', 'لغة الهاتف'), `${L('Automatic', 'تلقائي')} · ${NAMES[phone()]}`)}${Object.keys(NAMES).map((code) => option(code, NAMES[code])).join('')}</div>`;
   }
   function button(cls) {
     const label = L('Settings', 'الإعدادات');
@@ -59,5 +73,5 @@
     }
     if (target.dataset.appLang !== (saved() || 'auto')) choose(target.dataset.appLang);
   });
-  window.KinanSettings = { language, picker, button, open };
+  window.KinanSettings = { language, ui, picker, button, open };
 })();

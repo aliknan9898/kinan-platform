@@ -7,6 +7,7 @@ import 'package:flutter/services.dart';
 import '../../../core/push/push_providers.dart';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:kinan_core/core/ui/language_picker.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:url_launcher/url_launcher.dart';
 
@@ -540,7 +541,6 @@ class _Preferences extends ConsumerWidget {
     final t = AppLocalizations.of(context);
     final k = context.k;
     final type = KinanType.of(context);
-    final lang = ref.watch(appLanguageProvider);
     final chosen = ref.watch(chosenCurrencyProvider);
     final auto = ref.watch(displayPricesProvider).value?.currency;
     final dark = Theme.of(context).brightness == Brightness.dark;
@@ -566,14 +566,10 @@ class _Preferences extends ConsumerWidget {
         ),
       Text(t.acLanguage, style: type.body(weight: FontWeight.w700)),
       Text(t.acLanguageSub, style: type.body(size: 13, color: k.muted)),
-      KSegmented<String>(
+      KLanguagePicker(
         key: const Key('account.language'),
-        values: const ['en', 'ar'],
-        labels: const ['English', 'العربية'],
-        selected: lang,
         onChanged: (v) {
           HapticFeedback.selectionClick();
-          ref.read(appLanguageProvider.notifier).set(v);
           if (ref.read(sessionProvider).isSignedIn) {
             ref.read(accountProfileRepositoryProvider).setLanguage(v).ignore(); // the shop's e-mails follow it
           }

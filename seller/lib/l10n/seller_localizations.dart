@@ -6,7 +6,11 @@ import 'package:material_ui/material_ui.dart' show GlobalMaterialLocalizations;
 import 'package:intl/intl.dart' as intl;
 
 import 'seller_localizations_ar.dart';
+import 'seller_localizations_de.dart';
 import 'seller_localizations_en.dart';
+import 'seller_localizations_es.dart';
+import 'seller_localizations_fr.dart';
+import 'seller_localizations_it.dart';
 
 // ignore_for_file: type=lint
 
@@ -87,7 +91,14 @@ abstract class SellerLocalizations {
   ];
 
   /// A list of this localizations delegate's supported locales.
-  static const List<Locale> supportedLocales = <Locale>[Locale('ar'), Locale('en')];
+  static const List<Locale> supportedLocales = <Locale>[
+    Locale('ar'),
+    Locale('de'),
+    Locale('en'),
+    Locale('es'),
+    Locale('fr'),
+    Locale('it'),
+  ];
 
   /// No description provided for @configError.
   ///
@@ -2235,7 +2246,7 @@ class _SellerLocalizationsDelegate extends LocalizationsDelegate<SellerLocalizat
   }
 
   @override
-  bool isSupported(Locale locale) => <String>['ar', 'en'].contains(locale.languageCode);
+  bool isSupported(Locale locale) => <String>['ar', 'de', 'en', 'es', 'fr', 'it'].contains(locale.languageCode);
 
   @override
   bool shouldReload(_SellerLocalizationsDelegate old) => false;
@@ -2246,8 +2257,16 @@ SellerLocalizations lookupSellerLocalizations(Locale locale) {
   switch (locale.languageCode) {
     case 'ar':
       return SellerLocalizationsAr();
+    case 'de':
+      return SellerLocalizationsDe();
     case 'en':
       return SellerLocalizationsEn();
+    case 'es':
+      return SellerLocalizationsEs();
+    case 'fr':
+      return SellerLocalizationsFr();
+    case 'it':
+      return SellerLocalizationsIt();
   }
 
   throw FlutterError(

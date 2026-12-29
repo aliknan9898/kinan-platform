@@ -6,7 +6,11 @@ import 'package:material_ui/material_ui.dart' show GlobalMaterialLocalizations;
 import 'package:intl/intl.dart' as intl;
 
 import 'admin_localizations_ar.dart';
+import 'admin_localizations_de.dart';
 import 'admin_localizations_en.dart';
+import 'admin_localizations_es.dart';
+import 'admin_localizations_fr.dart';
+import 'admin_localizations_it.dart';
 
 // ignore_for_file: type=lint
 
@@ -87,7 +91,14 @@ abstract class AdminLocalizations {
   ];
 
   /// A list of this localizations delegate's supported locales.
-  static const List<Locale> supportedLocales = <Locale>[Locale('ar'), Locale('en')];
+  static const List<Locale> supportedLocales = <Locale>[
+    Locale('ar'),
+    Locale('de'),
+    Locale('en'),
+    Locale('es'),
+    Locale('fr'),
+    Locale('it'),
+  ];
 
   /// No description provided for @appTitle.
   ///
@@ -1221,7 +1232,7 @@ class _AdminLocalizationsDelegate extends LocalizationsDelegate<AdminLocalizatio
   }
 
   @override
-  bool isSupported(Locale locale) => <String>['ar', 'en'].contains(locale.languageCode);
+  bool isSupported(Locale locale) => <String>['ar', 'de', 'en', 'es', 'fr', 'it'].contains(locale.languageCode);
 
   @override
   bool shouldReload(_AdminLocalizationsDelegate old) => false;
@@ -1232,8 +1243,16 @@ AdminLocalizations lookupAdminLocalizations(Locale locale) {
   switch (locale.languageCode) {
     case 'ar':
       return AdminLocalizationsAr();
+    case 'de':
+      return AdminLocalizationsDe();
     case 'en':
       return AdminLocalizationsEn();
+    case 'es':
+      return AdminLocalizationsEs();
+    case 'fr':
+      return AdminLocalizationsFr();
+    case 'it':
+      return AdminLocalizationsIt();
   }
 
   throw FlutterError(

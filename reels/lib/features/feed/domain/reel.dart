@@ -2,6 +2,7 @@
 // Proprietary and confidential. See LICENSE.
 
 import 'package:kinan_core/core/money/money.dart';
+import 'package:kinan_core/l10n/european_text.dart';
 
 enum ReelTemplate { showcase, discountDrop, detailZoom, quickSpecs }
 
@@ -99,7 +100,7 @@ class ReelCategory {
   const ReelCategory({required this.id, required this.en, required this.ar, required this.count});
   final String id, en, ar;
   final int count;
-  String nameIn(String language) => language == 'ar' ? ar : en;
+  String nameIn(String language) => language == 'ar' ? ar : europeanText(en, language) ?? en;
 }
 
 class ReelsConfig {
