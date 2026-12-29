@@ -255,9 +255,13 @@ function repriceKinan({ ids = null, dry = false } = {}) {
   let changed = 0; let up = 0; let down = 0; const samples = [];
   for (const l of db.listings.peek((x) => x.seller_id === kinan && isDirect(x) && (!ids || ids.includes(x.id)))) {
     let touched = false;
-    // every warehouse copy of an option ("Ships From") gets the dearest copy's price: the margin holds whichever ships
+    // every warehouse copy of an option ("Ships From") gets the price of the dearest copy that can ship: the margin holds
+    // whichever ships. A sold-out copy keeps an old cost and is never sent, so it does not count while another has stock.
     const SF = require('./shipsFrom'); const groupMax = new Map();
-    if (SF.applies(l)) for (const [k, sibs] of SF.groups(l)) groupMax.set(k, Math.max(...sibs.filter((x) => Number(x.cost_sale) > 0).map((x) => priceFor(l, x)), 0));
+    if (SF.applies(l)) for (const [k, sibs] of SF.groups(l)) {
+      const priced = sibs.filter((x) => Number(x.cost_sale) > 0); const stocked = priced.filter((x) => Number(x.stock) > 0);
+      groupMax.set(k, Math.max(...(stocked.length ? stocked : priced).map((x) => priceFor(l, x)), 0));
+    }
     const skus = list(l.skus).map((s) => {
       if (!(Number(s.cost_sale) > 0)) return s;
       const p = groupMax.size ? (groupMax.get(SF.split(s).props) || priceFor(l, s)) : priceFor(l, s);
@@ -271,8 +275,23 @@ function repriceKinan({ ids = null, dry = false } = {}) {
   return { changed, sku_up: up, sku_down: down, samples, rule: rules() };
 }
 
+/** Kinan's live AliExpress products whose recorded costs deserve a look, for the log (the database takes no outside connections). */
+function costCheck(top = 8) {
+  const SF = require('./shipsFrom'); const out = { products: 0, paid_shipping: 0, tax_in_cost: 0, tax_unknown: 0, warehouse_gap: 0 }; const rows = [];
+  for (const l of db.listings.peek((x) => x.status === 'active' && x.source === 'aliexpress' && isOwn(x))) {
+    const skus = list(l.skus).filter((s) => Number(s.stock) > 0 && Number(s.cost_sale) > 0); if (!skus.length) continue;
+    const ship = aeShip(l); const costs = skus.map((s) => Number(s.cost_sale)); const low = Math.min(...costs);
+    const gap = SF.applies(l) ? Math.max(1, ...[...SF.groups(l).values()].map((g) => g.filter((s) => skus.includes(s)).map((s) => Number(s.cost_sale))).filter((c) => c.length > 1).map((c) => Math.max(...c) / Math.min(...c))) : 1;
+    out.products++; if (ship > 0) out.paid_shipping++;
+    if (skus.some((s) => s.cost_tax_included === true)) out.tax_in_cost++; else if (skus.some((s) => s.cost_tax_included === undefined)) out.tax_unknown++;
+    if (gap >= 1.5) out.warehouse_gap++;
+    rows.push({ id: l.id, cost: low, ship, gap: Math.round(gap * 10) / 10, price: Math.min(...skus.map((s) => Number(s.price) || 0)), score: Math.max(ship / low, gap - 1) });
+  }
+  return { ...out, look_at: rows.filter((r) => r.score >= 0.5).sort((a, b) => b.score - a.score).slice(0, top).map(({ score, ...r }) => r) };
+}
+
 function rules() {
   return { net_margin_pct: Math.round(MARGIN() * 100), ae_net_margin_pct: Math.round(AE_MARGIN() * 100), card_fee_pct: Math.round(FEE_PCT() * 1000) / 10, card_fee_fixed: FEE_FIXED(), eu_duty_eur: DUTY_EUR(), eu_handling_per_ae_parcel: HANDLING(), ae_default_ship: AE_SHIP() };
 }
 
-module.exports = { minPrice, priceFor, breakEven, unitCost, aeShip, netOf, importCharges, guard, repriceKinan, rules, isEU, originOf, VAT, isOwn, marginOf, parcelPrice, consolidate };
+module.exports = { minPrice, priceFor, breakEven, unitCost, aeShip, netOf, importCharges, guard, repriceKinan, costCheck, rules, isEU, originOf, VAT, isOwn, marginOf, parcelPrice, consolidate };

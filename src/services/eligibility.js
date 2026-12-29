@@ -236,8 +236,8 @@ const VERIFIERS = {
   async aliexpress(l, sku, cc) {
     if (!l.ae_product_id || !sku.ae_sku_id) throw new SupplierError('error', 'variant has no AliExpress id');
     const { supplierCode } = require('../countries');
-    const o = await require('./aeSourcing').freight(l.ae_product_id, sku.ae_sku_id, supplierCode('aliexpress', cc));
-    return { options: o ? [{ method: o.method, fee: o.fee, min: o.min, max: o.days }] : [], origin: o?.from || null, currency: String(require('../config').config.currency || 'usd').toUpperCase() };
+    const opts = await require('./aeSourcing').freightOptions(l.ae_product_id, sku.ae_sku_id, supplierCode('aliexpress', cc));
+    return { options: opts.map((o) => ({ method: o.method, fee: o.fee, min: o.min, max: o.days })), origin: opts[0]?.from || null, currency: String(require('../config').config.currency || 'usd').toUpperCase() };
   }
 };
 /** Tests swap the supplier calls for mocks. */
@@ -262,6 +262,20 @@ function pausedSuppliers(at = now()) {
   return set;
 }
 
+/**
+ * The shipping fee kept on an AliExpress product (used where no country is chosen, and when a country's own answer is
+ * too old) follows the checks: the dearest of its options in stock, once all of them were checked by the current rule.
+ */
+function keepFee(id, cc) {
+  const key = { GB: 'gb_fee', DE: 'eu_fee' }[cc]; const l = key && db.listings.get(id);
+  if (!l || !l.sourcing || l.sourcing[key] == null) return;
+  const recs = l.skus.filter((s) => s.stock > 0).map((s) => recordOf(id, cc, s.mp_sku_id, 'ae_direct'));
+  if (!recs.length || recs.some((r) => !r || (r.fee_rule !== 'cheapest' && Number(r.fee) > 0))) return;
+  const fees = recs.filter((r) => r.state === 'eligible' && r.fee != null && Number.isFinite(Number(r.fee))).map((r) => Number(r.fee));
+  const fee = Math.max(...fees);
+  if (fees.length && fee !== Number(l.sourcing[key])) db.listings.update(id, { sourcing: { ...l.sourcing, [key]: fee } });
+}
+
 /** Check one variant × country with the supplier and store the outcome. */
 async function verifyOne(l, sku, cc) {
   const supplier = supplierOf(l); const route = routeOf(l);
@@ -271,11 +285,13 @@ async function verifyOne(l, sku, cc) {
     const r = await VERIFIERS[supplier](l, sku, cc);
     const d = decide(r.options, cc, r.origin);
     const life = (ttl[d.state] || 7) * DAY;
-    return writeRecord(l.id, cc, sku.mp_sku_id, route, {
+    const rec = writeRecord(l.id, cc, sku.mp_sku_id, route, {
       state: d.state === 'eligible' || d.state === 'over_limit' ? (d.max_days ? 'eligible' : 'pending_verification') : d.state,
       reason: d.reason, supplier, origin: d.origin || null, method: d.method || null, min_days: d.min_days ?? null, max_days: d.max_days ?? null,
-      fee: d.fee ?? null, currency: r.currency || null, verified_at: now(), expires_at: now() + life, attempts: 0, next_retry_at: d.max_days || d.state === 'unavailable' ? now() + life - DAY : now() + DAY, last_error: null
+      fee: d.fee ?? null, currency: r.currency || null, verified_at: now(), expires_at: now() + life, attempts: 0, next_retry_at: d.max_days || d.state === 'unavailable' ? now() + life - DAY : now() + DAY, last_error: null, ...(route === 'ae_direct' ? { fee_rule: 'cheapest' } : {})
     });
+    if (route === 'ae_direct' && rec?.state === 'eligible') keepFee(l.id, cc);
+    return rec;
   } catch (e) {
     const kind = classify(e, supplier);
     const attempts = (prev?.attempts || 0) + 1;
@@ -299,7 +315,9 @@ function noteDemand(cc) {
   const st = runState(); const demand = { ...(st.demand || {}) }; demand[cc] = (demand[cc] || 0) + 1;
   saveState({ demand });
 }
-const due = (rec, at) => !rec || !rec.state || (rec.next_retry_at || 0) <= at || (rec.expires_at || 0) <= at + DAY;
+// An AliExpress answer kept before the cheapest delivery was chosen may hold the fee of an express one: asked again
+const oldFee = (rec, at) => rec.supplier === 'aliexpress' && Number(rec.fee) > 0 && rec.fee_rule !== 'cheapest' && !(rec.attempts && (rec.next_retry_at || 0) > at);
+const due = (rec, at) => !rec || !rec.state || oldFee(rec, at) || (rec.next_retry_at || 0) <= at || (rec.expires_at || 0) <= at + DAY;
 /**
  * The next checks to run. Per market: first one variant (the cheapest in stock) of each listing with no eligible
  * variant yet, so a listing can appear as soon as one variant passes; then the remaining variants.
