@@ -68,6 +68,11 @@ function collect() {
   for (const o of db.orders.peek((x) => x.shipping_due > 0 && ['shipped', 'delivered'].includes(x.status) && Date.now() - (x.shipping_settled?.at || x.updated_at || 0) > DUE_DAYS * DAY)) {
     add({ key: `shipdue:${o.id}`, area: 'finance', result: 'action', title: `Order ${ref(o)}: extra shipping is not paid`, detail: `${Number(o.shipping_due).toFixed(2)} ${String(o.currency || '').toUpperCase()}`, order_ref: ref(o), order_id: o.id, at: o.shipping_settled?.at || o.updated_at });
   }
+  // Shop labels whose purchase had no clear answer: also on orders that were closed meanwhile
+  for (const o of db.orders.peek((x) => require('./shopLabels').open(x))) {
+    const p = o.label_purchase;
+    add({ key: `label:${o.id}`, area: 'carrier', provider: 'carrier', result: 'stuck', severity: 'high', title: `Order ${ref(o)}: check the label purchase with the courier`, detail: [p.carrier, p.tracking].filter(Boolean).join(' '), order_ref: ref(o), order_id: o.id, at: p.at });
+  }
   // Kinan Ship bookings that wait for a person
   const { interrupted } = require('../ship/bookings');
   for (const b of db.ship_bookings.peek((x) => x.status === 'attention' || interrupted(x) || (x.status === 'booked' && ['exception', 'return_in_transit', 'returned'].includes(x.track?.status)))) {

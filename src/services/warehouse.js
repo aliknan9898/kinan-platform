@@ -201,6 +201,8 @@ function checkBox({ weight_g, cost }) {
 function ship(orderId, { carrier, tracking, weight_g, cost, label, with: withIds = [] }, staff) {
   const group = shippingGroup(orderId, withIds);
   const [o] = group;
+  // Not while a label is being bought. After an unclear purchase the number found at the courier closes it here
+  for (const x of group) require('./shopLabels').assertFree(x);
   if (!carrier || !tracking) throw httpError(400, 'Carrier and tracking number are required');
   checkBox({ weight_g, cost });
   const parcels = db.parcels.all((p) => group.some((x) => x.id === p.order_id) && p.status === 'received');
@@ -213,7 +215,7 @@ function ship(orderId, { carrier, tracking, weight_g, cost, label, with: withIds
     shipped_at: Date.now(), shipped_by: staff.id, status: 'in_transit'
   });
   for (const p of parcels) db.parcels.update(p.id, { status: 'packed', shipment_id: s.id });
-  for (const x of group) db.orders.update(x.id, (y) => ({ ...y, status: 'shipped', shipment_id: s.id, timeline: [...y.timeline, { at: Date.now(), event: 'shipped', tracking: s.tracking, ...(group.length > 1 ? { combined: group.length } : {}) }] }));
+  for (const x of group) db.orders.update(x.id, (y) => ({ ...y, status: 'shipped', shipment_id: s.id, ...(y.label_purchase ? { label_purchase: null } : {}), timeline: [...y.timeline, { at: Date.now(), event: 'shipped', tracking: s.tracking, ...(group.length > 1 ? { combined: group.length } : {}) }] }));
   // Settle the shipping price with the real weight (overpaid → wallet credit, underpaid → amount due)
   // One parcel without a weight makes the sum too low, and the customer would be refunded for it: then nothing is settled
   const grams = Number(weight_g) || (parcels.every((p) => p.weight_g > 0) ? parcels.reduce((a, p) => a + Number(p.weight_g), 0) : 0);
@@ -411,7 +413,7 @@ function lists() {
   const readyOrders = db.orders.all((o) => ['ready_to_ship', 'awaiting_parcels', 'attention'].includes(o.status)).map((o) => {
     const ps = db.parcels.all((p) => p.order_id === o.id);
     return { id: o.id, status: o.status, status_label: orders.ORDER_STATUS_LABEL[o.status], destination: `${o.shipping_address.city}, ${o.shipping_address.country}`, recipient: o.shipping_address.name, parcels_total: ps.length, parcels_received: ps.filter((p) => p.status === 'received').length, items: o.lines.reduce((a, l) => a + l.qty, 0), weight_g: ps.reduce((a, p) => a + (Number(p.weight_g) || 0), 0) || null, country_code: o.shipping_address.country_code || null,
-      can_ship: canShip(o), qc_requested: o.qc_requested === true,
+      can_ship: canShip(o), label_purchase: require('./shopLabels').view(o), qc_requested: o.qc_requested === true,
       inspection_items: o.lines.filter((line) => line.photo_inspection).map(({ title, props, qty }) => ({ title, props, qty })),
       hold: Boolean(o.hold), ship_group: o.ship_group || null, packaging: o.packaging || 'standard', qc_photos: (o.qc_photos || []).length, qc_review: o.qc_review || null, qc_note: o.qc_note || null,
       combine_with: db.orders.all((x) => x.id !== o.id && x.buyer_id === o.buyer_id && canShip(x) && sameAddress(x.shipping_address, o.shipping_address)).map((x) => x.id) };

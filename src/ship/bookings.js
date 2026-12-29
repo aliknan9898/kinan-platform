@@ -329,13 +329,20 @@ const interrupted = (b, at = now()) => b.status === 'paid' && Boolean(b.buying) 
 
 const need = (id) => { const b = db.ship_bookings.get(id); if (!b) throw httpError(404, 'Booking not found'); return b; };
 
-/** A booking made with the carrier by hand (or through the carrier's own site): record its tracking number(s). */
+/** A refund was started and failed: it may still have gone through, so the parcel must not be sent as well. */
+const refundTried = (b) => (b.events || []).some((e) => e.status === 'attention' && /^refund failed/.test(e.note || ''));
+
+/**
+ * A booking made with the carrier by hand (or through the carrier's own site): record its tracking number(s). Also closes a
+ * booking that needs attention when the carrier did book it; staff then state its terms, because they can differ from the ones sold.
+ */
 async function bookManual(id, body, user) {
-  const b = need(id);
-  if (b.status !== 'paid') throw httpError(409, `Only a paid booking can be booked (this one is: ${statusLabel(b.status)})`);
+  const b = need(id); const checked = b.status === 'attention';
+  if (checked && refundTried(b)) throw httpError(409, 'A refund was started for this booking. Finish it with “Cancel and refund”; do not send the parcel');
+  if (b.status !== 'paid' && !checked) throw httpError(409, `Only a paid booking can be booked (this one is: ${statusLabel(b.status)})`);
   // The carrier is being asked right now: a second booking by hand would pay twice and lose the first label
   if (b.buying && !interrupted(b)) throw httpError(409, 'This booking is already being booked');
-  if (body?.incoterm !== undefined && body.incoterm !== terms.of(b.option).incoterm) throw httpError(409, `The customer confirmed ${terms.of(b.option).incoterm}: book the carrier with the same terms`);
+  if ((checked || body?.incoterm !== undefined) && body?.incoterm !== terms.of(b.option).incoterm) throw httpError(409, `The customer confirmed ${terms.of(b.option).incoterm}: book the carrier with the same terms`);
   const { normNumber } = require('../services/carriers/catalog');
   const numbers = (Array.isArray(body?.tracking) ? body.tracking : [body?.tracking]).map(normNumber).filter(Boolean).slice(0, 10);
   if (!numbers.length) throw httpError(400, 'Enter the tracking number');
@@ -346,7 +353,7 @@ async function bookManual(id, body, user) {
   if (pdf && (pdf.length > 2.5e6 || pdf.subarray(0, 5).toString('latin1') !== '%PDF-')) throw httpError(400, 'The label must be a PDF file up to 2.5 MB');
   const cost = body?.cost_minor === undefined ? null : Number(body.cost_minor);
   if (cost !== null && (!Number.isInteger(cost) || cost < 0 || cost > 1e7)) throw httpError(400, 'Carrier cost in cents');
-  const out = move(id, ['paid'], 'booked', { buying: null, tracking: { carrier: b.option.carrier, numbers }, label_urls: labelUrl ? [labelUrl] : [], ...(pdf && !labelUrl ? { label_docs: [storeDoc(b, 'label', pdf.toString('base64'))] } : {}), carrier_cost_minor: cost ?? b.option.cost_minor, booked_via: 'manual' }, 'booked by hand', user?.email || user?.id);
+  const out = move(id, ['paid', 'attention'], 'booked', { buying: null, purchase_unclear: false, tracking: { carrier: b.option.carrier, numbers }, label_urls: labelUrl ? [labelUrl] : [], ...(pdf && !labelUrl ? { label_docs: [storeDoc(b, 'label', pdf.toString('base64'))] } : {}), carrier_cost_minor: cost ?? b.option.cost_minor, booked_via: 'manual' }, checked ? 'booked by hand after a check with the carrier' : 'booked by hand', user?.email || user?.id);
   await flush();
   sendBooked(out);
   return adminView(out);

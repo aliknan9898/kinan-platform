@@ -148,13 +148,15 @@ The API answers 404 to customers (the page `/ship` says "opening soon"). Open to
 | GET, POST | `/api/ship/services` | signed in, preview | Services on stored parcels: `{open, prices{inspection, combine}, jobs[]}`. POST `{service: inspection\|combine, parcel_ids[], price_minor, note?}` → request with `pay_url`. 409 when closed, held or the price changed. |
 | GET | `/api/ship/services/:id`, `/api/ship/services/:id/photos/:n` | its customer | One request (asks Stripe about a payment), or one inspection photo. |
 | POST | `/api/ship/services/:id/decision`, `/cancel`, `/demo-pay` | its customer | `{ok, revision, note?}` on the photos; cancel (paid: our team refunds); demo payments only. |
+| POST | `/api/warehouse/orders/:id/label` | warehouse | Buys one courier label and ships the order. 502 when the courier gave no clear answer: the order then has `label_purchase` in the overview, and no other label is bought until it is checked. |
+| POST | `/api/warehouse/orders/:id/label/not-booked` | warehouse | A person checked with the courier that nothing is booked; a label can be bought again. If it is booked, send its number to `/api/warehouse/orders/:id/ship`. |
 | POST | `/api/warehouse/services/:id/photos`, `/api/warehouse/services/:id/combine` | warehouse | `{images[]}` (1–6) or `{weight_g, location?}`, for a paid request. |
 | GET, POST | `/api/admin/ship/services` | admin | Prices in cents (`null` = not offered), `open`, `repack_required`, and the requests. |
 | POST | `/api/admin/ship/services/:id/refund`, `/api/admin/ship/services/:id/settle` | admin | Cancel with a full refund; `{action: close\|keep}`. |
 | GET | `/api/admin/ship/bookings/:id/invoice?lang=` | admin | Same invoice PDF. |
 | GET | `/api/admin/ship/bookings?status=` | admin | Bookings with sender, receiver, goods, history. |
 | POST | `/api/admin/orders/:id/settle-shipping` | admin, finance | `{weight_g}`: settles a dispatched order whose shipping settlement waits for a person (missing or implausible weight, or repeated errors) → `{id, result, diff}`; 409 when nothing is open |
-| POST | `/api/admin/ship/bookings/:id/book` | admin (recorded in history) | `{auto: true}` (DHL Express with `DHL_LABELS=1`, EasyPost with `EASYPOST_LABELS=1`, or Sendcloud with `SENDCLOUD_LABELS=1` and `hs_code` across a customs border, by the chosen offer) or `{carrier, tracking_number, label_url?, cost_minor?}`. |
+| POST | `/api/admin/ship/bookings/:id/book` | admin (recorded in history) | `{auto: true}` (DHL Express with `DHL_LABELS=1`, EasyPost with `EASYPOST_LABELS=1`, or Sendcloud with `SENDCLOUD_LABELS=1` and `hs_code` across a customs border, by the chosen offer) or, booked by hand, `{tracking, label_url?, label_pdf?, cost_minor?, incoterm?}`. A booking in `attention` can be booked by hand too: `incoterm` is then required and must be the one the customer accepted. Refused once a refund was started. |
 | GET | `/api/admin/ship/bookings/:id/label?n=` | admin | Label (302 to a link, or the stored PDF). |
 | GET | `/api/admin/ship/bookings/:id/customs-invoice` | admin | DHL commercial invoice PDF of a DHL booking. 404 when there is none. |
 | GET | `/api/admin/ship/easypost-check` | admin | EasyPost connection check (sample DDP rates; nothing bought). |

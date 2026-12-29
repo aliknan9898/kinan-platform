@@ -765,6 +765,7 @@ async function cancelOnce(orderId, by) {
   if (!o) throw httpError(404, 'Order not found');
   if (o.status === 'pending_payment') return cancelUnpaid(o, by);
   if (['shipped', 'delivered', 'cancelled', 'refunded'].includes(o.status)) throw httpError(409, 'This order cannot be cancelled');
+  require('./shopLabels').assertFree(o, { strict: true }); // the parcel may be booked with a courier
   if (o.sub_orders.some((s) => s.direct && s.status !== 'AE_TO_BUY' && !(s.source === 'cj' && ['AE_PLACED', 'AE_CANCELLED'].includes(s.status)))) {
     throw httpError(409, 'Part of this order was already ordered and paid with the supplier — cancel it there first, then refund the customer');
   }
@@ -786,6 +787,7 @@ async function cancelOnce(orderId, by) {
   if (o.sfc) { try { await require('./sfcFulfil').cancel(o.id); } catch (e) { throw httpError(409, `Could not cancel at SFC: ${e.message}`); } }
   if (o.cd) { try { await require('./chinadivision').cancel(o.id); } catch (e) { throw httpError(409, `Could not cancel at ChinaDivision: ${e.message}`); } }
   if (['shipped', 'delivered', 'cancelled', 'refunded'].includes(db.orders.get(o.id).status)) throw httpError(409, 'This order cannot be cancelled'); // it moved on while the suppliers answered
+  require('./shopLabels').assertFree(db.orders.get(o.id), { strict: true });
   if (o.payment?.provider !== 'wallet') await stripe.refund(o);
   // No await from here on: wallet, ledger, stock and status change together
   if (o.payment?.provider === 'wallet') shop.walletEntry(o.buyer_id, o.total, `Refund for order ${o.id.slice(-8).toUpperCase()}`, { order_id: o.id, kind: 'refund' });
