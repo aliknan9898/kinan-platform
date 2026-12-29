@@ -33,6 +33,11 @@ r('GET', '/api/admin/advertising', ADMIN, async ({ url }) => {
   return cached(`advertising|${platform}|${from}|${to}`, 60e3, () => advertising.report(platform, from, to));
 });
 r('GET', '/api/admin/instagram/status', ADMIN, async () => require('../services/instagram').checkConnection());
+// Post a product to Kinan's Facebook Pages and Instagram accounts (owner only: it is public at once)
+r('GET', '/api/admin/social', ADMIN, async () => require('../services/social').status());
+r('GET', '/api/admin/social/draft/:id', ADMIN, async ({ params, url }) => require('../services/social').draft(params.id, url.searchParams.get('lang') || 'en'));
+r('POST', '/api/admin/social/posts', ADMIN, async ({ req, user }) => { requireOwner(user); throttleLight(req); return require('../services/social').publish(await readJson(req), user.id); });
+r('POST', '/api/admin/social/posts/:id/release', ADMIN, async ({ params, user }) => { requireOwner(user); return require('../services/social').release(params.id); });
 r('GET', '/api/admin/trends', ADMIN, async () => require('../services/trends').status());
 r('POST', '/api/admin/trends/run', ADMIN, async () => { require('../services/trends').tick({ force: true }).catch((e) => console.warn('[trends]', e.message)); return { started: true }; });
 r('GET', '/api/admin/keywords', ADMIN, async () => require('../services/keywords').status());

@@ -497,6 +497,36 @@ const nothing = (title, art, desc = 'This list is empty now. New items appear he
 const nothingCard = (title, art, desc) => `<div class="card">${nothing(title, art, desc)}</div>`;
 const statusClass = (s) => ({ delivered:'ok', shipped:'ok', ready_to_ship:'ok', active:'ok', attention:'bad', cancelled:'bad', refunded:'bad', suspended:'bad', pending:'warn', paused:'warn' }[s] || 'warn');
 
+// Connections → Social posts: one product to Kinan's Facebook Page or Instagram account of a language
+function socialCard(d) {
+  const el = $('#socialcard'); if (!el) return;
+  const names = { en: 'English', ar: 'العربية', fr: 'Français', de: 'Deutsch', it: 'Italiano', es: 'Español' };
+  const dot = (on) => (on ? '<span class="pill ok">Ready</span>' : '<span class="muted">Not set up</span>');
+  el.innerHTML = `<h2>Social posts</h2><p class="muted small">Send a product to Facebook or Instagram. Nothing is posted until you press Post now.</p>
+    <ul class="small">${d.accounts.map((a) => `<li>${names[a.lang]}: Facebook ${dot(a.facebook)} · Instagram ${dot(a.instagram)}</li>`).join('')}</ul>
+    <form id="socf" class="stack"><label>Product link or id<input name="product" required dir="ltr" placeholder="https://kinan.shop/p/lst_…"></label>
+      <label>Language<select name="lang">${d.accounts.map((a) => `<option value="${a.lang}">${names[a.lang]}</option>`).join('')}</select></label>
+      <button class="btn ghost">Prepare post</button></form><div id="socd"></div><p class="small" id="socm" role="status"></p>
+    ${d.posts.length ? `<h3>Latest posts</h3><table class="small">${d.posts.map((p) => `<tr><td>${esc(p.title)}</td><td>${names[p.lang]} · ${p.network === 'facebook' ? 'Facebook' : 'Instagram'}</td><td>${esc(p.status)}${['unknown', 'sending'].includes(p.status) ? ` <button type="button" class="btn ghost sm" data-socfree="${esc(p.id)}">It is not there</button>` : ''}</td></tr>`).join('')}</table>` : ''}`;
+  const say = (t) => { $('#socm').textContent = t; };
+  const reload = async () => socialCard(await api('/api/admin/social'));
+  el.querySelectorAll('[data-socfree]').forEach((b) => b.onclick = async () => { if (!confirm('Did you check the account, and the post is not there?')) return; try { socialCard(await api(`/api/admin/social/posts/${b.dataset.socfree}/release`, 'POST')); } catch (e) { say(e.message); } });
+  $('#socf').onsubmit = async (ev) => {
+    ev.preventDefault(); say(''); $('#socd').innerHTML = '';
+    const x = Object.fromEntries(new FormData(ev.target)); const id = (x.product.match(/lst_[a-z0-9]+/i) || [])[0];
+    if (!id) return say('Paste a product link from the shop.');
+    try {
+      const p = await api(`/api/admin/social/draft/${id}?lang=${x.lang}`); const acc = d.accounts.find((a) => a.lang === x.lang);
+      $('#socd').innerHTML = `${p.facebook_photo ? `<img src="${esc(p.facebook_photo)}" alt="" width="160" referrerpolicy="no-referrer">` : ''}<label>Post text<textarea id="soct" rows="7" maxlength="2200" dir="auto">${esc(p.text)}</textarea></label>
+        <div class="row">${['facebook', 'instagram'].map((n) => `<button type="button" class="btn" data-socpost="${n}" ${acc[n] && p[`${n}_photo`] ? '' : 'disabled'}>Post now · ${n === 'facebook' ? 'Facebook' : 'Instagram'}</button>`).join('')}</div>`;
+      $('#socd').querySelectorAll('[data-socpost]').forEach((b) => b.onclick = async () => {
+        if (!confirm('Post this publicly now?')) return;
+        b.disabled = true; say('Posting…');
+        try { await api('/api/admin/social/posts', 'POST', { listing_id: id, lang: x.lang, network: b.dataset.socpost, text: $('#soct').value }); await reload(); say('Posted.'); } catch (e) { await reload().catch(() => {}); say(e.message); }
+      });
+    } catch (e) { say(e.message); }
+  };
+}
 async function api(path, method = 'GET', body, signal) {
   const r = await fetch(path, { method, signal, headers: { 'Content-Type': 'application/json' }, body: body ? JSON.stringify(body) : undefined, credentials: 'same-origin' });
   const j = await r.json().catch(() => null);
@@ -1821,7 +1851,8 @@ const VIEWS = {
       <div class="card" id="aecard"><h2>AliExpress</h2><p class="muted">Loading…</p></div>
       ${isAdmin() ? `<div class="card" id="tbcard"><h2>Supplier integration — Kinan’s account</h2><p class="muted">Loading…</p></div>
       <div class="card"><h2>Instagram</h2><div class="row"><button type="button" class="btn ghost" id="instagram-check">Check connection</button>
-        <span class="muted" id="instagram-status" role="status">@kinanshop4u</span></div></div>` : ''}
+        <span class="muted" id="instagram-status" role="status">@kinanshop4u</span></div></div>
+      <div class="card" id="socialcard"><h2>Social posts</h2><p class="muted">Loading…</p></div>` : ''}
       <div class="card" id="bgcard"><h2>Banggood</h2><p class="muted">Loading…</p></div>
       <div class="card" id="nsscard"><h2>NextSmartShip — China warehouse &amp; shipping</h2><p class="muted">Loading…</p></div>
       ${isAdmin() ? '<div class="card" id="setupcard"><h2>Setup status</h2><p class="muted">Loading…</p></div>' : ''}`;
@@ -1899,6 +1930,7 @@ const VIEWS = {
       }).catch(() => {});
       const f = $('#nssf'); if (f) f.onsubmit = async (e) => { e.preventDefault(); const x = Object.fromEntries(new FormData(f)); try { await api('/api/admin/nss/settings', 'PUT', { auto_create: Boolean(x.auto_create), auto_ship: Boolean(x.auto_ship), shipping: x.shipping, max_days: Number(x.max_days) }); $('#nssm').textContent = 'Saved.'; } catch (err) { $('#nssm').textContent = err.message; } };
     }).catch(() => {});
+    if (isAdmin()) api('/api/admin/social').then((d) => { if (renderSeq === startedView) socialCard(d); }).catch((e) => { const c = $('#socialcard'); if (c) c.innerHTML = `<h2>Social posts</h2><p class="muted">${esc(e.message)}</p>`; });
     const instagramCheck = v.querySelector('#instagram-check');
     if (instagramCheck) instagramCheck.onclick = async () => {
       const status = v.querySelector('#instagram-status');
