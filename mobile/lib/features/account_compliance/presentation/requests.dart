@@ -19,16 +19,37 @@ import '../domain/requests.dart';
 class RequestScreen extends StatelessWidget {
   const RequestScreen({super.key});
   @override
-  Widget build(BuildContext context) => const StorePage(child: SignInGate(child: _Requests()));
+  Widget build(BuildContext context) => const StorePage(child: SignInGate(child: _RequestPage()));
 }
 
-class _Requests extends ConsumerStatefulWidget {
-  const _Requests();
+class _RequestPage extends StatelessWidget {
+  const _RequestPage();
   @override
-  ConsumerState<_Requests> createState() => _RequestsState();
+  Widget build(BuildContext context) {
+    final t = AppLocalizations.of(context);
+    return SingleChildScrollView(
+      padding: const EdgeInsetsDirectional.all(AppSpacing.page),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        spacing: AppSpacing.md,
+        children: [
+          KBackLink(label: t.accountTitle, onTap: () => Navigator.maybePop(context)),
+          Text(t.reqTitle, style: KinanType.of(context).h1),
+          const RequestsBody(),
+        ],
+      ),
+    );
+  }
 }
 
-class _RequestsState extends ConsumerState<_Requests> {
+/// The request form and the customer's requests: on its own page, and in the folding section of the Account page.
+class RequestsBody extends ConsumerStatefulWidget {
+  const RequestsBody({super.key});
+  @override
+  ConsumerState<RequestsBody> createState() => _RequestsState();
+}
+
+class _RequestsState extends ConsumerState<RequestsBody> {
   final fields = List.generate(6, (i) => TextEditingController(text: i == 3 ? '1' : ''));
   final keys = <Object, String>{};
   bool busy = false;
@@ -92,59 +113,54 @@ class _RequestsState extends ConsumerState<_Requests> {
     final t = AppLocalizations.of(context);
     final labels = [t.reqLink, t.reqName, t.reqPrice, t.reqQty, t.reqVariant, t.reqNotes];
     final states = {'new': t.reqWait, 'quoted': t.reqReady, 'listed': t.reqListed, 'declined': t.reqDeclined, 'accepted': t.addedToCart};
-    return SingleChildScrollView(
-      padding: const EdgeInsetsDirectional.all(AppSpacing.page),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        spacing: AppSpacing.md,
-        children: [
-          KBackLink(label: t.accountTitle, onTap: () => Navigator.maybePop(context)),
-          Text(t.reqTitle, style: KinanType.of(context).h1),
-          KPanel(
-            child: Column(
-              children: [
-                for (final (i, label) in labels.indexed)
-                  TextField(
-                    key: Key('req.$i'),
-                    enabled: !busy,
-                    controller: fields[i],
-                    keyboardType: i == 2 || i == 3 ? const TextInputType.numberWithOptions(decimal: true) : TextInputType.text,
-                    maxLength: [2000, 200, 12, 3, 200, 1000][i],
-                    decoration: InputDecoration(labelText: label),
-                  ),
-                KButton(key: const Key('req.send'), label: t.orderSend, onPressed: busy ? null : () => submit()),
-              ],
-            ),
-          ),
-          Text(t.reqList, style: KinanType.of(context).h3),
-          ref
-              .watch(requestsProvider)
-              .when(
-                loading: () => const LinearProgressIndicator(),
-                error: (e, _) => ErrorView(error: e, onRetry: () => ref.invalidate(requestsProvider)),
-                data: (list) => Column(
-                  children: [
-                    if (list.isEmpty) Text(t.reqEmpty),
-                    for (final r in list)
-                      KPanel(
-                        child: Column(
-                          children: [
-                            Text(r.title),
-                            Text(states[r.status] ?? r.status),
-                            if (r.reply.isNotEmpty) Text(r.reply),
-                            if (r.quote != null) PriceText(r.quote!),
-                            if (r.status == 'quoted')
-                              KButton(key: Key('accept.${r.id}'), label: t.reqBuy, onPressed: busy ? null : () => submit(r.id)),
-                            if (r.status == 'listed' && r.listing != null)
-                              KButton(label: t.photoDetails, onPressed: () => Navigator.push(context, CatalogRoutes.product(r.listing!))),
-                          ],
-                        ),
-                      ),
-                  ],
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      spacing: AppSpacing.md,
+      children: [
+        KPanel(
+          child: Column(
+            children: [
+              for (final (i, label) in labels.indexed)
+                TextField(
+                  key: Key('req.$i'),
+                  enabled: !busy,
+                  controller: fields[i],
+                  keyboardType: i == 2 || i == 3 ? const TextInputType.numberWithOptions(decimal: true) : TextInputType.text,
+                  maxLength: [2000, 200, 12, 3, 200, 1000][i],
+                  decoration: InputDecoration(labelText: label),
                 ),
+              KButton(key: const Key('req.send'), label: t.orderSend, onPressed: busy ? null : () => submit()),
+            ],
+          ),
+        ),
+        Text(t.reqList, style: KinanType.of(context).h3),
+        ref
+            .watch(requestsProvider)
+            .when(
+              loading: () => const LinearProgressIndicator(),
+              error: (e, _) => ErrorView(error: e, onRetry: () => ref.invalidate(requestsProvider)),
+              data: (list) => Column(
+                children: [
+                  if (list.isEmpty) Text(t.reqEmpty),
+                  for (final r in list)
+                    KPanel(
+                      child: Column(
+                        children: [
+                          Text(r.title),
+                          Text(states[r.status] ?? r.status),
+                          if (r.reply.isNotEmpty) Text(r.reply),
+                          if (r.quote != null) PriceText(r.quote!),
+                          if (r.status == 'quoted')
+                            KButton(key: Key('accept.${r.id}'), label: t.reqBuy, onPressed: busy ? null : () => submit(r.id)),
+                          if (r.status == 'listed' && r.listing != null)
+                            KButton(label: t.photoDetails, onPressed: () => Navigator.push(context, CatalogRoutes.product(r.listing!))),
+                        ],
+                      ),
+                    ),
+                ],
               ),
-        ],
-      ),
+            ),
+      ],
     );
   }
 }

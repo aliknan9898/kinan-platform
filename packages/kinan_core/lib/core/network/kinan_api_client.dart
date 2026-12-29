@@ -35,6 +35,7 @@ abstract final class KinanPaths {
   static const addresses = 'buyer/addresses';
   static const profile = 'buyer/profile';
   static const password = 'buyer/password';
+  static const kinanId = 'buyer/kinan-id';
 
   // Public order tracking (order reference + e-mail / tracking number)
   static const track = 'track';

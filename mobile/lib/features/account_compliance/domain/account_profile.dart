@@ -66,6 +66,9 @@ abstract interface class AccountProfileRepository {
   /// status 401 that does NOT end the session.
   Future<void> changePassword({required String current, required String next});
 
+  /// The customer's Kinan ID (`KN` + 8 characters), one for every Kinan app; null when the account has none.
+  Future<String?> kinanId();
+
   Future<AddressBook> addresses();
 
   /// Replaces the whole book (the backend keeps it in one write) and chooses [selected] for shipping.

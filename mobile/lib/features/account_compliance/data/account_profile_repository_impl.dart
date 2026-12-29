@@ -19,6 +19,9 @@ class AccountProfileRepositoryImpl implements AccountProfileRepository {
       _api.postObject(KinanPaths.password, {'current': current, 'password': next}, (_) {}, credentialCheck: true);
 
   @override
+  Future<String?> kinanId() => _api.getObject(KinanPaths.kinanId, (r) => r.strOrNull('kinan_id'));
+
+  @override
   Future<AddressBook> addresses() => _api.getObject(KinanPaths.addresses, _book);
 
   @override
