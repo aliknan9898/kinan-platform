@@ -9,7 +9,7 @@ process.env.DATA_DIR = fs.mkdtempSync(path.join(os.tmpdir(), 'lgs-'));
 Object.assign(process.env, { ADMIN_EMAIL: 'boss@x.com', ADMIN_PASSWORD: 'adminpass1', PUBLIC_BASE_URL: 'https://kinan.example', NSS_CLIENT_ID: 'cid_x', NSS_CLIENT_SECRET: 'csec_y' });
 for (const k of ['STRIPE_SECRET_KEY', 'DATABASE_URL']) delete process.env[k];
 
-const realFetch = global.fetch; const sent = []; const cancels = []; const nssOrders = {}; let onShelf = 0;
+const realFetch = global.fetch; const sent = []; const cancels = []; const nssOrders = {}; let onShelf = 0; let onCancel = null;
 global.fetch = async (url, opts = {}) => {
   const u = new URL(String(url)); if (u.hostname === '127.0.0.1') return realFetch(url, opts);
   const ok = (j) => ({ ok: true, status: 200, json: async () => j, text: async () => JSON.stringify(j) });
@@ -18,7 +18,7 @@ global.fetch = async (url, opts = {}) => {
   if (p === '/inventory/501') return ok({ data: [{ product_id: 501, warehouse_id: 1, available_qty: Math.max(0, onShelf - sent.length), committed_qty: Math.min(onShelf, sent.length) }] });
   if (/shipping-options$/.test(p)) return ok({ data: [{ route_id: 1, channel_id: 2, route_name_en: 'Economy', estimated_fee: { total: 5, currency: 'USD' } }] });
   if ((m = /^\/orders\/(\w+)\/fulfillments$/.exec(p))) { sent.push(m[1]); return ok({ data: {} }); }
-  if ((m = /^\/orders\/(\w+)\/cancellations$/.exec(p))) { cancels.push(m[1]); return ok({ data: { cancellation_result: 'cancelled' } }); }
+  if ((m = /^\/orders\/(\w+)\/cancellations$/.exec(p))) { cancels.push(m[1]); onCancel?.(m[1]); return ok({ data: { cancellation_result: 'cancelled' } }); }
   if ((m = /^\/orders\/(\w+)$/.exec(p)) && nssOrders[m[1]]) return ok({ data: nssOrders[m[1]] });
   throw new Error(`unexpected ${opts.method || 'GET'} ${u}`);
 };
@@ -106,6 +106,36 @@ test('NextSmartShip: the rest is cancelled there, so staff are told to refund th
   assert.equal(db.orders.get(o.id).status, 'shipped');
   assert.ok(db.admin_notifications.find((n) => n.key === `nss_missing:${o.id}`));
   await assert.rejects(nss.cancel(o.id), /already sent/);
+});
+
+test('NextSmartShip: a part that left since the last look stops the cancel, before and during it', async () => {
+  const refused = async (n, now, during) => {
+    const o = atNss(n, { status: 'requested' }); nssOrders[n] = now; onCancel = during ? () => { nssOrders[n] = during; } : null; const asked = cancels.length;
+    try { await assert.rejects(nss.cancel(o.id), /already sent/); } finally { onCancel = null; }
+    return { o: db.orders.get(o.id), asked: cancels.length - asked };
+  };
+  const before = await refused('S1', { status: 'partially_fulfilled', packages: [pack('L1')] });
+  assert.equal(before.asked, 0, 'not even asked to cancel'); assert.notEqual(before.o.status, 'refunded');
+  const during = await refused('S2', { status: 'requested', packages: [] }, { status: 'cancelled', packages: [pack('L2')] });
+  assert.equal(during.asked, 1); assert.equal(during.o.status, 'shipped');
+  assert.ok(db.admin_notifications.find((n) => n.key === `nss_missing:${during.o.id}`));
+});
+
+test('NextSmartShip: a cancelled order with a parcel on its way is never announced as a full refund', async () => {
+  const o = atNss('S3', { status: 'requested', cancel_requested_at: 1 });
+  nssOrders.S3 = { status: 'cancelled', packages: [{ nss_tracking_number: 'RESERVED' }, pack('L3')] }; await nss.sync(o.id);
+  const cur = db.orders.get(o.id);
+  assert.equal(cur.status, 'shipped'); assert.equal(db.shipments.get(cur.shipment_id).tracking, 'L3', 'the parcel that left, not the reserved number');
+  assert.ok(!db.admin_notifications.find((n) => n.key === `nss_cancel:${o.id}`)); assert.ok(db.admin_notifications.find((n) => n.key === `nss_missing:${o.id}`));
+});
+
+test('NextSmartShip: nothing left, so the cancel goes through; no answer, no cancel', async () => {
+  const o = atNss('S4', { status: 'requested' }); nssOrders.S4 = { status: 'requested', packages: [] };
+  onCancel = () => { nssOrders.S4 = { status: 'cancelled', packages: [{ nss_tracking_number: 'RESERVED', delivery_status: 'pending' }] }; };
+  try { assert.equal((await nss.cancel(o.id)).nss.status, 'cancelled'); } finally { onCancel = null; }
+  assert.equal(db.orders.get(o.id).shipment_id, undefined);
+  const lost = atNss('S5', { status: 'requested' }); const asked = cancels.length;
+  await assert.rejects(nss.cancel(lost.id)); assert.equal(cancels.length, asked);
 });
 
 test('parcels in two warehouses are not one box; scanned together they are', () => {
