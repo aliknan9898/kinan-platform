@@ -162,6 +162,17 @@ const accountTiles = () => `<nav class="acct-tiles" aria-label="${esc(KinanLang.
   ['saved', 'heart', 'Saved items'], ['giftcards', 'party', 'Kinan gift cards'], ['request', 'inspect', 'Buy for me']
 ].map(([to, art, name]) => `<a href="#/${to}">${KinanUI.renderArt(art)}<b>${esc(KinanLang.t(name))}</b></a>`).join('')}</nav>`;
 
+/** The Kinan ID on the green card; one tap copies it. Left out when it cannot be read. */
+async function paintHeroId() {
+  const b = $('#acctid'); if (!b) return;
+  const id = me.kinan_id || (await api('/api/buyer/kinan-id').catch(() => ({}))).kinan_id;
+  if (!b.isConnected || !id) return;
+  b.innerHTML = `${ICONS.user}<span>${esc(KinanLang.t('Kinan ID'))}</span><b dir="ltr">${esc(id)}</b>${LINE('<rect x="8" y="8" width="12" height="13" rx="2.5"/><path d="M4 16V5.5A2.5 2.5 0 0 1 6.5 3H15"/>')}`;
+  b.setAttribute('aria-label', `${KinanLang.t('Kinan ID')} ${id}. ${KinanLang.t('Copy')}`);
+  b.onclick = async () => { toast(await copyText(id) ? 'Copied' : 'Could not copy'); };
+  b.hidden = false;
+}
+
 function account(openSection = '') {
   if (!me || me.role !== 'buyer') { signin('/account'); return; }
   if (codeAdded) { openSection = 'code'; codeAdded = false; }
@@ -169,9 +180,13 @@ function account(openSection = '') {
   const section = (id, title, content) => `<details class="panel acct-section" name="shop-account" data-section="${id}"${id === openSection ? ' open' : ''}>
     <summary>${esc(KinanLang.t(title))}</summary><div class="stack acct-body">${content}</div>
   </details>`;
-  view.innerHTML = `${KinanUI.renderPageHead({ title: 'Account' })}
-    <div class="stack acct">
-      <div class="panel acct-profile">${K.avatar(me, 'lg')}<div dir="auto" class="who"><b>${esc(me.name || 'Kinan customer')}</b><div class="muted">${esc(me.email || me.phone || '')}</div></div></div>
+  // The green card opens the page (owner decision): shop.css hides the store header on phones and the help button here.
+  view.innerHTML = `<div class="stack acct">
+      <section class="k3-band acct-hero" aria-label="${esc(KinanLang.t('Account'))}">
+        <div class="acct-hero__top">${K.avatar(me, 'lg')}<div class="who"><h1 data-no-tr><bdi id="acctname">${esc(me.name || KinanLang.t('Kinan customer'))}</bdi></h1><bdi dir="ltr">${esc(me.email || me.phone || '')}</bdi></div>
+          <a class="iconbtn" id="acct-cart" href="#/cart" aria-label="${esc(KinanLang.t('Cart'))}"></a></div>
+        <div class="acct-hero__tiles"><button type="button" class="acct-glass" id="acctid" data-no-tr hidden></button><button type="button" class="acct-glass cchip" aria-haspopup="dialog" data-no-tr></button></div>
+      </section>
       ${accountTiles()}
       ${section('code', 'Discount code', '<div class="stack" id="mycode"><div class="skeleton" style="height:48px"></div></div>')}
       ${section('services', 'Services', `<a class="acrow" href="#/request"><span class="acticon">${ROW_ICON.link}</span><span><b>${KinanLang.t('Request any product by link')}</b><div class="muted small">${KinanLang.t('Paste a product link from another site and get a price before you pay.')}</div></span><span class="muted flip-rtl">›</span></a>
@@ -205,6 +220,7 @@ function account(openSection = '') {
           <li><b>${KinanLang.t('At your door')}</b> — ${KinanLang.t('Delivered to your door, with tracking at every step.')}</li></ol></details>
         ${cfg.ai ? `<a class="acrow" href="#" id="acassist"><span class="acticon">${ROW_ICON.chat}</span><span><b>${KinanLang.t('Shopping assistant')}</b><div class="muted small">${KinanLang.t('Questions about products, orders and delivery')}</div></span><span class="muted flip-rtl">›</span></a>` : ''}
         <a class="acrow" href="#/orders"><span class="acticon">${ICONS.box}</span><span><b>${KinanLang.t('Track an order or ask for a return')}</b><div class="muted small">${KinanLang.t('Open the order, then Track parcel or Return')}</div></span><span class="muted flip-rtl">›</span></a>
+        ${cfg.whatsapp ? `<a class="acrow" href="https://wa.me/${esc(cfg.whatsapp)}" target="_blank" rel="noopener"><span class="acticon">${ROW_ICON.chat}</span><span><b>${KinanLang.t('Help on WhatsApp')}</b></span><span class="muted flip-rtl">›</span></a>` : ''}
         <a class="acrow" href="mailto:support@kinan.shop"><span class="acticon">${ROW_ICON.mail}</span><span><b>${KinanLang.t('E-mail support')}</b><div class="muted small"><bdi dir="ltr">support@kinan.shop</bdi></div></span><span class="muted flip-rtl">›</span></a>`)}
       ${section('legal', 'Terms and privacy', `<a class="acrow" href="/terms" target="_blank" rel="noopener"><span class="acticon">${ROW_ICON.page}</span><span><b>${KinanLang.t('Terms of Service')}</b><div class="muted small">${KinanLang.t('Orders, delivery, returns and refunds')}</div></span><span class="muted flip-rtl">›</span></a>
         <a class="acrow" href="/privacy" target="_blank" rel="noopener"><span class="acticon">${ROW_ICON.lock}</span><span><b>${KinanLang.t('Privacy Policy')}</b><div class="muted small">${KinanLang.t('What we keep about you and why')}</div></span><span class="muted flip-rtl">›</span></a>
@@ -212,6 +228,7 @@ function account(openSection = '') {
       <button class="btn danger" id="out" type="button">Sign out</button>
       <p class="muted">Want to sell on Kinan? <a href="/seller">Open the Seller Center</a></p>
     </div>`;
+  updateBadge(); renderCountryChip(); paintHeroId();
   const panels = [...view.querySelectorAll('details[data-section]')];
   const loaders = {
     code: () => paintCode(),
@@ -219,7 +236,7 @@ function account(openSection = '') {
       const nf = view.querySelector('#acname');
       nf.onsubmit = async (e) => {
         e.preventDefault(); const b = nf.querySelector('button'); b.disabled = true;
-        try { const u = await api('/api/buyer/profile', 'PATCH', { name: nf.name.value.trim() }); me = { ...me, ...u }; view.querySelector('.acct-profile b').textContent = me.name; toast(KinanLang.t('Saved')); } catch (err) { toast(err.message); }
+        try { const u = await api('/api/buyer/profile', 'PATCH', { name: nf.name.value.trim() }); me = { ...me, ...u }; view.querySelector('#acctname').textContent = me.name; toast(KinanLang.t('Saved')); } catch (err) { toast(err.message); }
         b.disabled = false;
       };
       const pf = view.querySelector('#acpass');

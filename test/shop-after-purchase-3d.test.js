@@ -60,3 +60,17 @@ test('amounts in the wallet and points history keep their sign in front in Arabi
   assert.match(account, /<bdi dir="ltr">\$\{e\.amount > 0 \? '\+' : ''\}\$\{money\(e\.amount, e\.currency\)\}<\/bdi>/);
   assert.match(account, /<bdi dir="ltr">\$\{e\.pts > 0 \? '\+' : ''\}/);
 });
+
+test('the account opens with the green card: name, Kinan ID, delivery country, bell and cart; no page title or store header', () => {
+  const page = account.slice(account.indexOf('function account('), account.indexOf('async function savedPage'));
+  const css = read('assets/shop.css');
+  assert.match(page, /<section class="k3-band acct-hero"/);
+  for (const part of ['id="acctname"', 'id="acctid"', 'id="acct-cart"', 'class="acct-glass cchip"']) assert.ok(page.includes(part), part);
+  assert.doesNotMatch(page, /renderPageHead/);
+  assert.match(page, /updateBadge\(\); renderCountryChip\(\); paintHeroId\(\);/);
+  assert.match(read('assets/notifications.js'), /shop: \['#nav-cart', '#acct-cart'\]/, 'the bell stays reachable without the header');
+  assert.match(css, /@media \(max-width: 760px\) \{\s*body:has\(#view \.acct\) \.topbar \{ display: none; \}/);
+  assert.match(css, /body:has\(#view \.acct\) \.kn-fab-dock \{ display: none; \}/);
+  assert.match(page, /cfg\.whatsapp \? `<a class="acrow" href="https:\/\/wa\.me\//, 'WhatsApp help stays reachable without the help button');
+  assert.match(ar, /["']Kinan ID["']: ["']/);
+});

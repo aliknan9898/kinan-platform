@@ -296,6 +296,7 @@ class _GlassTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final type = KinanType.of(context);
+    final strong = type.body(size: 13, weight: FontWeight.w700, height: 1.3, color: KBand.onBand);
     return Semantics(
       button: onTap != null,
       child: Material(
@@ -322,13 +323,15 @@ class _GlassTile extends StatelessWidget {
                       mainAxisSize: MainAxisSize.min,
                       children: [
                         Text(label, style: type.body(size: 11, height: 1.3, color: KBand.onBandSoft)),
-                        Text(
-                          value,
-                          maxLines: 2,
-                          overflow: TextOverflow.ellipsis,
-                          textDirection: ltr ? TextDirection.ltr : null,
-                          style: type.body(size: 13, weight: FontWeight.w700, height: 1.3, color: KBand.onBand),
-                        ),
+                        // A code is never cut or broken over two lines: it shrinks a little instead.
+                        if (ltr)
+                          FittedBox(
+                            fit: BoxFit.scaleDown,
+                            alignment: AlignmentDirectional.centerStart,
+                            child: Text(value, maxLines: 1, textDirection: TextDirection.ltr, style: strong),
+                          )
+                        else
+                          Text(value, maxLines: 2, overflow: TextOverflow.ellipsis, style: strong),
                       ],
                     ),
                   ),
