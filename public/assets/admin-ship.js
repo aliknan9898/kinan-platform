@@ -97,6 +97,7 @@ window.KinanShipAdmin = (() => {
     /** The terms of an offer and where they come from; bookings made before terms were recorded show what they were sold as. */
     const termsCell = (o) => { const t = o.terms; if (!t) return `<span class="pill" data-no-tr>${o.dap ? 'DAP' : 'DDP'}</span> <span class="muted small">No evidence on record (older booking)</span>`;
       const e = t.evidence; return `<span class="pill${t.status !== 'confirmed' ? ' bad' : t.incoterm === 'DDP' ? ' ok' : ' warn'}">${t.basis === 'no_customs' ? 'No customs charges on this route' : t.incoterm || 'Shipping terms unconfirmed'}</span>${o.reference_price ? ' <span class="pill warn">Estimate, not a live price</span>' : ''}${o.door_to_door ? ' <span class="pill">Door to door</span>' : ''}${e ? `<br><span class="muted small" data-no-tr>${esc([e.source, e.field, e.value].filter(Boolean).join(' · '))}</span>` : ''}`; };
+    const refundTried = (b) => (b.events || []).some((e) => e.status === 'attention' && /^refund failed/.test(e.note || ''));
     async function loadBookings() {
       try {
         const { bookings } = await api(`/api/admin/ship/bookings${filter.value ? `?status=${encodeURIComponent(filter.value)}` : ''}`);
@@ -112,8 +113,9 @@ window.KinanShipAdmin = (() => {
             ${b.maltapost?.work_orders?.some(Boolean) ? `<dt>MaltaPost work order</dt><dd dir="ltr" data-no-tr>${b.maltapost.work_orders.filter(Boolean).map(esc).join(', ')}</dd>` : ''}
             ${b.track?.status ? `<dt>Tracking status</dt><dd>${window.KinanShipControl.stage(b.track.status)}</dd>` : ''}
             <dt>History</dt><dd data-no-tr>${(b.events || []).map((e) => `${esc(new Date(e.at).toLocaleString('en-GB'))} ${esc(e.status)}${e.note ? ` — ${esc(e.note)}` : ''}`).join('<br>')}</dd></dl>
-          ${b.status === 'paid' ? `<form class="ks-grid" data-manual><label class="small">Tracking number<input name="tracking" maxlength="40" required dir="ltr"></label><label class="small">Label link (optional)<input name="label_url" maxlength="500" dir="ltr" placeholder="https://"></label><label class="small">Label file (PDF, optional)<input name="label_file" type="file" accept="application/pdf"></label><p><button class="btn sm">Save as booked</button></p></form>
-            ${b.option.id.startsWith('easypost:') ? '<p><button type="button" class="btn sm" data-act="auto">Buy the label through EasyPost</button></p>' : ''}
+          ${b.status === 'attention' && !b.tracking && !refundTried(b) ? '<p class="warn small">Look for this shipment on the carrier’s website. If it is booked there, save its tracking number here. If not, book it there or cancel and refund.</p>' : ''}
+          ${b.status === 'paid' || (b.status === 'attention' && !b.tracking && !refundTried(b)) ? `<form class="ks-grid" data-manual data-incoterm="${b.status === 'attention' ? esc(b.option.terms ? b.option.incoterm : b.option.dap ? 'DAP' : 'DDP') : ''}"><label class="small">Tracking number<input name="tracking" maxlength="40" required dir="ltr"></label><label class="small">Label link (optional)<input name="label_url" maxlength="500" dir="ltr" placeholder="https://"></label><label class="small">Label file (PDF, optional)<input name="label_file" type="file" accept="application/pdf"></label><label class="small">Carrier cost in € (optional)<input name="cost" type="number" min="0" max="100000" step="0.01" dir="ltr"></label><p><button class="btn sm">Save as booked</button></p></form>` : ''}
+          ${b.status === 'paid' ? `${b.option.id.startsWith('easypost:') ? '<p><button type="button" class="btn sm" data-act="auto">Buy the label through EasyPost</button></p>' : ''}
             ${b.option.id.startsWith('sendcloud:') ? `${b.customs ? `<label class="small">HS code (6, 8 or 10 digits)<input data-hs inputmode="numeric" maxlength="14" dir="ltr" value="${esc(b.customs.hs_code)}"></label>` : ''}<p><button type="button" class="btn sm" data-act="auto-sendcloud">Buy the label through Sendcloud</button></p>` : ''}
             ${b.option.id.startsWith('maltapost:') ? `${b.customs ? `<label class="small">HS code (6, 8 or 10 digits)<input data-hs inputmode="numeric" maxlength="14" dir="ltr" value="${esc(b.customs.hs_code)}"></label>` : ''}<p><button type="button" class="btn sm" data-act="malta">Create the MaltaPost work order</button></p><p class="muted small">Then pay and print the label on the eSellers website, and save its tracking number and PDF here. The customer gets both at once.</p>` : ''}
             ${b.option.id.startsWith('dhl:') ? '<p><button type="button" class="btn sm" data-act="auto-dhl">Book DHL: label + collection</button></p>' : ''}` : ''}
@@ -156,10 +158,13 @@ window.KinanShipAdmin = (() => {
       const f = e.target.closest('[data-manual]'); if (!f) return;
       e.preventDefault();
       const card = f.closest('[data-id]'); const msg = card.querySelector('[data-msg]');
+      const incoterm = f.dataset.incoterm || undefined;
+      if (incoterm && !confirm(`${KinanLang.t('Is the shipment booked with the terms the customer accepted?')} (${incoterm})`)) return;
+      const cost = f.elements.cost.value === '' ? undefined : Math.round(Number(f.elements.cost.value) * 100);
       try {
         const file = f.elements.label_file.files[0];
         const pdf = file && await new Promise((ok, no) => { const r = new FileReader(); r.onload = () => ok(String(r.result).split(',')[1]); r.onerror = () => no(new Error('Could not read the file')); r.readAsDataURL(file); });
-        await api(`/api/admin/ship/bookings/${card.dataset.id}/book`, 'POST', { tracking: f.elements.tracking.value, label_url: f.elements.label_url.value || undefined, label_pdf: pdf || undefined }); await loadBookings(); }
+        await api(`/api/admin/ship/bookings/${card.dataset.id}/book`, 'POST', { tracking: f.elements.tracking.value, label_url: f.elements.label_url.value || undefined, label_pdf: pdf || undefined, cost_minor: cost, incoterm }); await loadBookings(); }
       catch (err) { msg.textContent = err.message; }
     });
     loadBookings();
