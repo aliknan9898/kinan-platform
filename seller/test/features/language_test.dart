@@ -37,9 +37,7 @@ void main() {
     await tester.pumpWidget(
       UncontrolledProviderScope(
         container: container,
-        child: const MaterialApp(
-          home: Scaffold(body: KLanguagePicker()),
-        ),
+        child: const MaterialApp(home: Scaffold(body: KLanguagePicker())),
       ),
     );
     expect(container.read(appLanguageProvider), 'de');
