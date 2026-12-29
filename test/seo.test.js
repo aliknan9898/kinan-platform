@@ -30,10 +30,12 @@ test('seo and analytics', async () => {
   const rb = await get('/robots.txt'); assert.match(rb.text, /Disallow: \/admin/); assert.match(rb.text, /Sitemap: https:\/\/kinan\.example\/sitemap\.xml/);
   const sm = await get('/sitemap.xml'); assert.match(sm.text, new RegExp(`/p/${p.id}`)); assert.match(sm.text, new RegExp(`/s/${reg.seller_id}`));
   const feed = await get('/feeds/google.xml');
-  assert.match(feed.text, /<g:price>39\.00 USD<\/g:price>/); assert.match(feed.text, /<g:brand>Atlas &amp; Co<\/g:brand>/); assert.match(feed.text, /in_stock/);
+  assert.match(feed.text, /<g:price>38\.99 USD<\/g:price>/); assert.match(feed.text, /<g:brand>Atlas &amp; Co<\/g:brand>/); assert.match(feed.text, /in_stock/);
   const page = await get(`/p/${p.id}`);
+  // The feed, the share tags and the page text must show the price the shop shows
+  assert.match(page.text, /product:price:amount" content="38\.99"/); assert.match(page.text, /<b>From \$38\.99<\/b>/);
   const ld = JSON.parse(page.text.match(/<script type="application\/ld\+json">(.+?)<\/script>/)[1]);
-  assert.strictEqual(ld['@type'], 'Product'); assert.strictEqual(ld.offers.lowPrice, '39.00'); assert.strictEqual(ld.offers.highPrice, '42.00');
+  assert.strictEqual(ld['@type'], 'Product'); assert.strictEqual(ld.offers.lowPrice, '38.99'); assert.strictEqual(ld.offers.highPrice, '41.99');
   assert.match(page.text, /google-site-verification" content="verify-me_1"/);
   const csp = page.headers.get('content-security-policy');
   assert.match(csp, /googletagmanager\.com/); assert.match(csp, /clarity\.ms/);
@@ -46,9 +48,9 @@ test('seo and analytics', async () => {
   assert.match(sm.text, /\/c\/men/);
   const home = await get('/shop'); assert.match(home.text, new RegExp(`href="/p/${p.id}"`)); assert.match(home.text, /"@type":"Organization"/);
   const cat = await get('/c/men'); assert.strictEqual(cat.status, 200); assert.match(cat.text, /<h1>Men’s fashion<\/h1>/); assert.match(cat.text, /"ItemList"/);
-  const llms = await get('/llms.txt'); assert.match(llms.text, /^# Kinan Shop/); assert.match(llms.text, new RegExp(`/p/${p.id}\\): from 39\\.00 USD`));
+  const llms = await get('/llms.txt'); assert.match(llms.text, /^# Kinan Shop/); assert.match(llms.text, new RegExp(`/p/${p.id}\\): from 38\\.99 USD`));
   const oa = (await get('/feeds/openai.jsonl')).text.trim().split('\n').map((x) => JSON.parse(x));
-  assert.strictEqual(oa.length, 2); assert.strictEqual(oa[0].group_id, p.id); assert.strictEqual(oa[0].price, '39.00 USD'); assert.strictEqual(oa[1].availability, 'out_of_stock');
+  assert.strictEqual(oa.length, 2); assert.strictEqual(oa[0].group_id, p.id); assert.strictEqual(oa[0].price, '38.99 USD'); assert.strictEqual(oa[1].availability, 'out_of_stock');
   for (const k of ['item_id', 'title', 'description', 'url', 'brand', 'seller_name', 'image_url', 'availability', 'price']) assert.ok(oa[0][k], k);
   assert.strictEqual((await get('/abcdef1234567890.txt')).text, 'abcdef1234567890');
   const realFetch = global.fetch; let sentTo = null;

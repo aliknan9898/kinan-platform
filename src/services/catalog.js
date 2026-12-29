@@ -741,4 +741,4 @@ function similar(id, limit = 12, country = null) {
 }
 
 module.exports = { __publicListings: publicListings, photoInspectionAvailable, delivery, many, similar, categoryCounts,
-  rankedProducts, optionGroups, checkMargins, photoUrl, imageData, logoUrl, publishManual, toYuan, propsLabel, approve, reject, sellerSetStatus, preview, publish, resync, resyncStale, browse, buyerListing, normalizeProduct, defaultPrice };
+  rankedProducts, optionGroups, checkMargins, photoUrl, imageData, logoUrl, publishManual, toYuan, propsLabel, approve, reject, sellerSetStatus, preview, publish, resync, resyncStale, browse, buyerListing, buyerPrice, normalizeProduct, defaultPrice };
