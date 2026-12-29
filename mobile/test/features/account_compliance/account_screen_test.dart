@@ -25,7 +25,8 @@ void main() {
   const me = SessionUser(id: 'u1', email: 'a@example.test', name: 'Ali', role: 'buyer');
   Object fixture(String name) => jsonDecode(File('test/fixtures/qa/$name.json').readAsStringSync()) as Object;
 
-  Future<TestApp> open(WidgetTester tester, {
+  Future<TestApp> open(
+    WidgetTester tester, {
     int passwordStatus = 200,
     int kinanIdStatus = 200,
     List<Map<String, Object?>> addresses = const [],
@@ -41,10 +42,7 @@ void main() {
         'PATCH /api/buyer/profile' => json(200, {'id': 'u1', 'name': (o.data as Map)['name']}),
         'POST /api/buyer/password' =>
           passwordStatus == 200 ? json(200, {'ok': true}) : json(passwordStatus, {'error': 'Your current password is not correct'}),
-        'GET /api/buyer/kinan-id' =>
-          kinanIdStatus == 200
-              ? json(200, {'kinan_id': 'KN7F3K9QXZ', 'warehouses': <Object>[]})
-              : json(kinanIdStatus, {'error': 'Not available'}),
+        'GET /api/buyer/kinan-id' => json(kinanIdStatus, {'kinan_id': 'KN7F3K9QXZ', 'warehouses': <Object>[]}),
         'GET /api/buyer/addresses' => json(200, {'addresses': addresses, 'selected': addresses.firstOrNull?['id']}),
         'PUT /api/buyer/addresses' => json(200, {
           'addresses': [
