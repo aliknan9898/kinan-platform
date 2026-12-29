@@ -63,6 +63,8 @@ function startCatalogueJobs() {
   const sourceAliExpress = jobMemory.track('aliexpress-sourcing', () => require('./services/aeSourcing').tick());
   setTimeout(() => sourceAliExpress().catch(() => {}), 4 * 60e3).unref?.();
   every(15 * 60e3, sourceAliExpress);
+  // products staged while the AI was busy: reviewed by the same rules, a few at a time
+  every(3 * 60e3, jobMemory.track('aliexpress-review', () => require('./services/aeSourcing').reviewStaged()));
   every(60e3, jobMemory.track('ai-product-review', () => require('./services/autoreview').tick()));
   // Kinan's supplier products: keep every price at 20% net after all costs (supplier, shipping, card fees)
   every(3600e3, jobMemory.track('catalog-repricing', () => { const r = require('./services/landed').repriceKinan(); if (r.changed) console.log(`[pricing] ${r.changed} product(s) repriced to ${r.rule.net_margin_pct}% net`); }));
