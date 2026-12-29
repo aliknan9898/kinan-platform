@@ -21,6 +21,10 @@ function liveProducts() {
 }
 const images = (l) => [...(l.own_images || []).map((u, i) => require('./services/catalog').photoUrl(l, i, u)), ...(l.images || [])];
 
+/** The price a shopper sees before choosing a country, so the page, structured data and feeds all agree. */
+const shopPrice = (l, k) => Number(require('./services/catalog').buyerPrice(l, k, null).price);
+const shopPrices = (l) => { const v = require('./services/shipsFrom').visibleSkus(l); return (v.length ? v : l.skus).map((k) => shopPrice(l, k)); };
+
 const PRIVATE = ['/admin', '/warehouse', '/seller', '/api/', '/invoice/'];
 /** Search engines and AI search (ChatGPT, Perplexity, Gemini, Copilot) may read the shop; private areas stay closed. */
 function robots() {
@@ -49,7 +53,7 @@ function merchantFeed() {
   for (const { l, s } of liveProducts()) {
     const imgs = images(l).map(abs).filter((u) => /^https:\/\//.test(u));
     if (!imgs.length) continue;
-    const price = Math.min(...l.skus.map((k) => k.price));
+    const price = Math.min(...shopPrices(l));
     const stock = l.skus.some((k) => k.stock > 0);
     const r = require('./services/growth').ratingFor(l.id);
     items.push(`<item><g:id>${xml(l.id)}</g:id><title>${xml(l.title.slice(0, 150))}</title><description>${xml(plain(l.description || l.title).slice(0, 4900))}</description>
@@ -75,7 +79,7 @@ function openaiFeed() {
         title: (many && k.props ? `${l.title} — ${k.props}` : l.title).slice(0, 150), description: plain(l.description || l.title).slice(0, 5000),
         url: abs(`/p/${l.id}`), brand: s.system ? 'Kinan' : s.shop_name, seller_name: s.shop_name || 'Kinan', seller_url: abs(s.system ? '/' : `/s/${s.id}`),
         image_url: k.image && /^https:\/\//.test(k.image) ? k.image : imgs[0], additional_image_urls: imgs.slice(1, 10),
-        price: `${Number(k.price).toFixed(2)} ${cur}`, availability: k.stock > 0 ? 'in_stock' : 'out_of_stock', condition: 'new',
+        price: `${shopPrice(l, k).toFixed(2)} ${cur}`, availability: k.stock > 0 ? 'in_stock' : 'out_of_stock', condition: 'new',
         ...(catName(l) ? { product_category: catName(l) } : {}), ...(l.weight_kg ? { weight: l.weight_kg, item_weight_unit: 'kg' } : {}),
         return_policy: abs('/terms'), ...(r.reviews ? { review_count: r.reviews, star_rating: Number(r.rating).toFixed(2) } : {})
       }));
@@ -96,14 +100,14 @@ function llmsTxt() {
     '## Shop', `- [Home](${abs('/')}): all products`, ...(x ? [`- [Christmas Shop](${abs('/christmas')}): ${x.count} Christmas decorations, lights, jumpers and gifts shipped from European warehouses; code XMAS10 = 10% off`] : []),
     ...[...cats].map(([c, n]) => `- [${(require('./services/shipping').CATEGORIES.find(([id]) => id === c) || [c, c])[1]}](${abs(`/c/${c}`)}): ${n} products`), '',
     '## Feeds', `- [Product feed (JSON Lines)](${abs('/feeds/openai.jsonl')})`, `- [Google Merchant feed](${abs('/feeds/google.xml')})`, `- [Sitemap](${abs('/sitemap.xml')})`, '',
-    '## Products', ...list.slice(0, 300).map(({ l }) => `- [${plain(l.title)}](${abs(`/p/${l.id}`)}): from ${money(Math.min(...l.skus.map((k) => k.price)))}`), '',
+    '## Products', ...list.slice(0, 300).map(({ l }) => `- [${plain(l.title)}](${abs(`/p/${l.id}`)}): from ${money(Math.min(...shopPrices(l)))}`), '',
     '## Help', `- [Terms and returns](${abs('/terms')})`, `- [Privacy](${abs('/privacy')})`, '- Contact: support@kinan.shop', ''
   ].join('\n');
 }
 
 // ---------------- Server-rendered content (crawlers read it; the app replaces it on load) ----------------
 const h = (v) => String(v ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-const priceOf = (l) => `$${Math.min(...l.skus.map((k) => k.price)).toFixed(2)}`;
+const priceOf = (l) => `$${Math.min(...shopPrices(l)).toFixed(2)}`;
 function cardsHtml(list) {
   return `<ul class="ssr-list">${list.map((l) => `<li><a href="/p/${h(l.id)}">${(images(l).map(abs).filter((u) => /^https:/.test(u))[0]) ? `<img src="${h(images(l).map(abs).filter((u) => /^https:/.test(u))[0])}" alt="${h(l.title)}" width="160" height="160" loading="lazy">` : ''}<span>${h(l.title)}</span> <b>${priceOf(l)}</b></a></li>`).join('')}</ul>`;
 }
@@ -187,7 +191,7 @@ async function indexNowTick() {
 /** Product structured data for Google rich results (price, stock, stars). */
 function productJsonLd(l, seller) {
   const r = require('./services/growth').ratingFor(l.id);
-  const prices = l.skus.map((k) => k.price);
+  const prices = shopPrices(l);
   const data = {
     '@context': 'https://schema.org', '@type': 'Product', name: l.title, image: images(l).map(abs).slice(0, 6), description: plain(l.description || l.title).slice(0, 500),
     sku: l.id, brand: { '@type': 'Brand', name: seller?.shop_name || 'Kinan' }, ...(l.title_ar ? { alternateName: l.title_ar } : {}), ...(catName(l) ? { category: catName(l) } : {}),
