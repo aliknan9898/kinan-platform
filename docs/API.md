@@ -82,7 +82,7 @@ Register a URL scheme in the app (e.g. `myseller://`) and pass it as `return_to`
 | GET | `/api/admin/customers/:id` | admin, finance, support | One customer's card: Kinan ID, details, wallet, latest orders, addresses. Read only |
 | GET/POST | `/api/admin/wallet/:userId` | admin | POST `{ amount, reason }` — negative to deduct |
 | GET | `/api/admin/requests` · PATCH `/api/admin/requests/:id` | admin | `{ status: new\|quoted\|listed\|declined, reply, quote, listing_id }` |
-| GET | `/api/admin/taxes` | admin | Import duty and tax profile of every market (`vat`, `duty`, `duty_free_upto`, `flat_line`, `fee_line`, `fee_parcel`, `status`: verified / estimated / override) and the pricing rules (5% net) |
+| GET | `/api/admin/taxes` | admin | Import duty and tax profile of every market (`vat`, `duty`, `duty_free_upto`, `flat_line`, `fee_line`, `fee_parcel`, `status`: verified / estimated / override) and the pricing rules (net margin: `ae_net_margin_pct` 10% for AliExpress, `net_margin_pct` 5% for other suppliers) |
 | PUT | `/api/admin/taxes/:cc` | admin | Override one country's profile, numbers in the sale currency: `{ vat, duty, duty_free_upto, flat_line, flat_line_upto, fee_line, fee_parcel }`, or `{ remove: true }` |
 
 `POST /api/shipping/quote` also returns, for Kinan's own supplier products, `taxes_included: true` (duty and tax of the

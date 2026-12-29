@@ -66,8 +66,8 @@ function startCatalogueJobs() {
   // products staged while the AI was busy: reviewed by the same rules, a few at a time
   every(3 * 60e3, jobMemory.track('aliexpress-review', async () => { const ae = require('./services/aeSourcing'); await ae.mistralTrial(); return ae.reviewStaged(); }));
   every(60e3, jobMemory.track('ai-product-review', () => require('./services/autoreview').tick()));
-  // Kinan's supplier products: keep every price at 20% net after all costs (supplier, shipping, card fees)
-  every(3600e3, jobMemory.track('catalog-repricing', () => { const r = require('./services/landed').repriceKinan(); if (r.changed) console.log(`[pricing] ${r.changed} product(s) repriced to ${r.rule.net_margin_pct}% net`); }));
+  // Kinan's supplier products: keep every price at its net margin (AliExpress 10%, others 5%) after all costs (supplier, shipping, card fees)
+  every(3600e3, jobMemory.track('catalog-repricing', () => { const r = require('./services/landed').repriceKinan(); if (r.changed) console.log(`[pricing] ${r.changed} product(s) repriced (net: AliExpress ${r.rule.ae_net_margin_pct}%, others ${r.rule.net_margin_pct}%)`); }));
   every(20 * 60e3, jobMemory.track('supplier-sourcing', () => require('./services/sourcing').tick()));
   every(5 * 60e3, () => require('./services/importDigest').tick()); // jobOwner already limits jobs to one process
   setTimeout(() => Promise.resolve(require('./cj/client').background(() => require('./services/sourcing').tick())).catch(() => {}), 3 * 60e3); // AI catalog builder: the daily batch, and resuming a paused run // eBay: orders in, tracking out, hourly price/stock // AI review of new and changed products
@@ -131,7 +131,7 @@ function startJobs() {
   setTimeout(() => {
     const L = require('./services/landed'); const r = L.repriceKinan();
     console.log(`[pricing] start: ${r.changed} product(s) repriced (${r.sku_up} options up, ${r.sku_down} down) — rule ${JSON.stringify(r.rule)} samples ${JSON.stringify(r.samples.slice(0, 4))}`);
-    if (r.changed && !db.settings.get('pricing_net20_v1')) { db.settings.insert({ id: 'pricing_net20_v1', at: Date.now(), ...r }); require('./push').telegram(`💷 New prices: ${r.changed} Kinan products repriced so Kinan keeps ${r.rule.net_margin_pct}% after supplier price, shipping and card fees (${r.sku_up} options up, ${r.sku_down} down). EU orders now include the €3 import duty and handling at checkout.`).catch(() => {}); }
+    if (r.changed && !db.settings.get('pricing_net20_v1')) { db.settings.insert({ id: 'pricing_net20_v1', at: Date.now(), ...r }); require('./push').telegram(`💷 New prices: ${r.changed} Kinan products repriced so Kinan keeps ${r.rule.ae_net_margin_pct}% on AliExpress and ${r.rule.net_margin_pct}% on other suppliers after supplier price, shipping and card fees (${r.sku_up} options up, ${r.sku_down} down). EU orders now include the €3 import duty and handling at checkout.`).catch(() => {}); }
   }, 90e3).unref?.();
   // free trends engine: Google search suggestions scanned once a day (a batch each hour), then product keywords
   every(3600e3, async () => { const t = require('./services/trends'); await t.tick(); t.enrich(); });

@@ -177,9 +177,9 @@ test('both suppliers contribute when no catalogue match exists, and a CJ result 
 test('card prices: KINAN rules for the shopper’s country; unreliable or undeliverable → price unavailable', async (t) => {
   const calls = fakeAliExpress(t);
   const ref = V.seal('1005000000000101', 1500);
-  // UK: $10 + $2 shipping + 20% VAT (no duty under £135), 5% net after card fees → 16.99 (landed.js), charm-priced
+  // UK: $10 + $2 shipping + 20% VAT (no duty under £135), 10% net after card fees → 17.99 (landed.js), charm-priced
   const [gb] = (await V.quotes([ref], 'GB')).quotes;
-  assert.deepEqual({ status: gb.price_status, price: gb.price, ok: gb.purchasable }, { status: 'ready', price: 16.99, ok: true });
+  assert.deepEqual({ status: gb.price_status, price: gb.price, ok: gb.purchasable }, { status: 'ready', price: 17.99, ok: true });
   await V.quotes([ref], 'GB');
   assert.equal(calls.product, 1, 'quotes are cached');
   // a country whose shipping rule would not cover the real fee: no price, not for sale
@@ -205,7 +205,7 @@ test('KINAN product page: photos, options with their own price, no supplier iden
   assert.equal(p.shop.name, 'Kinan');
   assert.equal(p.images.length, 5);
   assert.deepEqual(p.option_groups.map((g) => g.name), ['Color']);
-  assert.deepEqual(p.skus.map((s) => [s.props, s.price, s.purchasable]), [['Red', 16.99, true], ['Black', 23.99, true]]);
+  assert.deepEqual(p.skus.map((s) => [s.props, s.price, s.purchasable]), [['Red', 17.99, true], ['Black', 25.99, true]]);
   assert.ok(p.skus.every((s) => /^o_/.test(s.id)));
   assert.equal(p.purchasable, true);
   assert.deepEqual(p.delivery, { min_days: 5, max_days: 8 });

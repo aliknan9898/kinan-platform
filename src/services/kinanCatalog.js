@@ -16,7 +16,7 @@ const money = (v) => Math.round(Number(v) * 100) / 100;
 const list = (v) => (Array.isArray(v) ? v : []);
 const kinanId = () => require('./buyforme').SYSTEM_SELLER;
 /** Kinan price of one option. */
-// at least the supplier price + shipping + card fees with Kinan's 20% net (landed.js), and never under cost + PCT
+// at least the supplier price + shipping + card fees with Kinan's net margin (landed.js), and never under cost + PCT
 let curListing = null;
 const kinanPrice = (s, l = curListing) => money(Math.max(Number(s.cost_sale || 0) * (1 + PCT() / 100), l ? require('./landed').minPrice(l, s) : 0));
 
