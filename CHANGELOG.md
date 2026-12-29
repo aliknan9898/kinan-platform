@@ -22,6 +22,7 @@
 
 ### Fixed
 - Warehouse: a courier label for a shop order is bought at most once. After a timeout or a restart the order waits for a check with the courier: staff enter the tracking number found there, or confirm that nothing is booked.
+- Kinan Ship: a booking that needs attention can be saved as booked, with its tracking number and real cost, when the carrier did book it. Before, it could only be refunded.
 - Kinan Ship: a booking cannot be entered by hand while its carrier purchase is running (it could be booked twice and the first label was lost). A purchase cut off by a restart is listed in Exceptions, and can be cancelled after a check with the carrier.
 - The last unit of a typed-in product is kept for 30 minutes for the customer who is paying. If more is sold anyway, the order is listed in Exceptions, and a cancel gives back only the stock that was taken.
 - NextSmartShip: units promised to one order are not counted for the next. A partly sent order stays open until the rest leaves, and it can no longer be refunded in full. The warehouse is asked before and after a cancel, so a part that has just left is seen.
