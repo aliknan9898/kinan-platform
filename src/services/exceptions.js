@@ -69,8 +69,9 @@ function collect() {
     add({ key: `shipdue:${o.id}`, area: 'finance', result: 'action', title: `Order ${ref(o)}: extra shipping is not paid`, detail: `${Number(o.shipping_due).toFixed(2)} ${String(o.currency || '').toUpperCase()}`, order_ref: ref(o), order_id: o.id, at: o.shipping_settled?.at || o.updated_at });
   }
   // Kinan Ship bookings that wait for a person
-  for (const b of db.ship_bookings.peek((x) => x.status === 'attention' || (x.status === 'booked' && ['exception', 'return_in_transit', 'returned'].includes(x.track?.status)))) {
-    const stuck = b.status === 'attention';
+  const { interrupted } = require('../ship/bookings');
+  for (const b of db.ship_bookings.peek((x) => x.status === 'attention' || interrupted(x) || (x.status === 'booked' && ['exception', 'return_in_transit', 'returned'].includes(x.track?.status)))) {
+    const stuck = b.status !== 'booked';
     add({ key: `ship:${b.id}`, area: 'carrier', provider: 'kinan_ship', result: stuck ? 'stuck' : 'failed', severity: 'high', quiet: true, title: `Kinan Ship ${b.ref}: ${stuck ? 'booking needs a person' : 'delivery problem'}`, detail: `${b.option?.carrier || ''} ${b.option?.service || ''}`.trim(), at: b.updated_at || b.created_at });
   }
   // Product syncs, one row per provider
