@@ -84,3 +84,11 @@ test('pages without i18n.js load page-lang.js, which fills in numbers only', asy
   assert.equal(fr.t('Show all fast carriers'), 'Show all fast carriers');
   assert.equal((await load(['ja', 'es-MX'])).language, 'es'); assert.equal((await load(['fr'], 'ar')).language, 'ar'); assert.equal((await load(['ja'])).language, 'en');
 });
+
+test('page translations also run where only the catalogue jobs run (RUN_JOBS=0 with IMPORT_JOBS=1)', () => {
+  const src = read('src/jobs.js'); const at = src.indexOf('function startCatalogueJobs()'); const all = src.indexOf('function startJobs(');
+  const body = src.slice(at, all > at ? all : src.indexOf('\n}\n', at));
+  assert.equal(body.split("require('./services/uilang').tick()").length - 1, 2);
+  assert.equal(src.split("require('./services/uilang').tick()").length - 1, 2, 'started once, never twice');
+  assert.match(src.slice(src.indexOf('function startJobs(')), /startCatalogueJobs\(\)/, 'the full job owner runs them as well');
+});

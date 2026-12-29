@@ -48,9 +48,12 @@ function retrySupplierInbox() {
 // Scheduled jobs are background work: their CJ and AliExpress calls wait behind anything a person is doing
 const every = (ms, fn) => setInterval(() => Promise.resolve(require('./cj/client').background(fn)).catch(() => {}), ms).unref();
 
-/** The catalogue's jobs: product imports, category shops, prices, stock and delivery checks. Nothing here touches orders,
+/** The catalogue's jobs: product imports, category shops, prices, stock, delivery checks and page translations. Nothing here touches orders,
     payouts, accounts or messages to customers, so they can run alone (RUN_JOBS=0 with IMPORT_JOBS=1). */
 function startCatalogueJobs() {
+  // French, German, Italian and Spanish page texts (docs/LANGUAGES.md): public phrases only, so they run here too
+  every(10 * 60e3, () => require('./services/uilang').tick());
+  setTimeout(() => require('./services/uilang').tick().catch(() => {}), 90e3).unref?.(); // start translating soon after a deploy
   every(3600e3, catalog.resyncStale);
   // Company shops: opens the shop of every department that has enough products, then adds the new products to each shop
   every(20 * 60e3, jobMemory.track('category-shops', async () => { const r = await require('./services/brandShops').tick(); if (r && (r.opened.length || Object.values(r.filled).some(Boolean))) console.log('[brand-shops]', JSON.stringify(r)); }));
@@ -132,8 +135,6 @@ function startJobs() {
   every(3600e3, async () => { const t = require('./services/trends'); await t.tick(); t.enrich(); });
   setTimeout(() => { const t = require('./services/trends'); t.tick().then(() => t.enrich()).catch((e) => console.warn('[trends]', e.message)); }, 6 * 60e3).unref?.(); // Google Keyword Planner: real search keywords for products
   setTimeout(() => require('./cj/client').background(() => require('./services/keywords').checkAccount()).catch((e) => console.warn('[keywords] check:', e.message)), 45e3);
-  every(10 * 60e3, () => require('./services/uilang').tick()); // French, German, Italian, Spanish
-  setTimeout(() => require('./services/uilang').tick().catch(() => {}), 90e3); // start translating soon after a deploy
   every(5 * 60e3, () => require('./services/payouts').tick()); // PayPal payouts follow-up and payout-day sending // checked every 20 min (a deploy no longer pushes it back an hour); it only runs when there is room today
   every(3600e3, async () => { const b = require('./services/banggood'); await b.updateTick(); const h = new Date().getUTCHours(); if (h === 4) await b.resyncStale(300); if (h === 5) await b.refreshLimits(); });
   every(30 * 60e3, () => require('./services/nss').tick());
