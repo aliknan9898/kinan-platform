@@ -1557,4 +1557,10 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get aiNote => 'Las respuestas de la IA pueden ser erróneas. Los mensajes se envían a OpenAI, Anthropic o Google.';
+
+  @override
+  String get acKinanId => 'ID de Kinan';
+
+  @override
+  String get acKinanIdCopied => 'ID de Kinan copiado';
 }

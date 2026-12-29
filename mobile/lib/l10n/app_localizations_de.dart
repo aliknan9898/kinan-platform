@@ -1557,4 +1557,10 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get aiNote => 'KI-Antworten können falsch sein. Nachrichten gehen an OpenAI, Anthropic oder Google.';
+
+  @override
+  String get acKinanId => 'Kinan-ID';
+
+  @override
+  String get acKinanIdCopied => 'Kinan-ID kopiert';
 }
