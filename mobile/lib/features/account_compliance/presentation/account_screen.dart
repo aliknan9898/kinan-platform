@@ -44,101 +44,122 @@ class AccountScreen extends ConsumerWidget {
     final t = AppLocalizations.of(context);
     final user = ref.watch(sessionProvider).user;
     final type = KinanType.of(context);
-    return StorePage(
-      child: ListView(
-        padding: const EdgeInsetsDirectional.fromSTEB(AppSpacing.page, 0, AppSpacing.page, AppSpacing.xxl),
-        children: [
-          if (user == null) ...[
-            const SignInPanel(),
-            const _Preferences(),
-            const SizedBox(height: 12),
-            const _Legal(),
-          ] else ...[
-            Padding(
-              padding: const EdgeInsetsDirectional.only(top: 22, bottom: 12),
-              child: Text(t.accountTitle, style: type.h1),
+    final links = Wrap(
+      children: [
+        for (final link in [
+          (t.guestTrack, '/#/track'),
+          (t.footerCatalog, '/catalogue'),
+          (t.footerAbout, '/'),
+          (t.termsOfService, '/terms'),
+          (t.footerSeller, '/seller-terms'),
+          (t.privacyPolicy, '/privacy'),
+          (t.acLegalNotice, '/legal'),
+        ])
+          TextButton(onPressed: () => ref.read(openSitePageProvider)(link.$2), child: KActionLabel(link.$1)),
+      ],
+    );
+    if (user == null) {
+      return StorePage(
+        child: ListView(
+          padding: const EdgeInsetsDirectional.fromSTEB(AppSpacing.page, 0, AppSpacing.page, AppSpacing.xxl),
+          children: [const SignInPanel(), const _Preferences(), const SizedBox(height: 12), const _Legal(), links],
+        ),
+      );
+    }
+    // Signed in (owner decision): no store header and no page title. The green card starts at the top of the screen and
+    // holds the cart; the logo, search, the delivery bar and the Seller Center button are not shown here. The
+    // strip behind the status bar keeps its colour, so the white status icons stay readable while the page scrolls.
+    return AnnotatedRegion<SystemUiOverlayStyle>(
+      value: SystemUiOverlayStyle.light.copyWith(
+        statusBarColor: Colors.transparent,
+        systemNavigationBarColor: Colors.transparent,
+        systemNavigationBarContrastEnforced: false,
+      ),
+      child: Scaffold(
+        body: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            ColoredBox(
+              color: context.k.jade,
+              child: SizedBox(height: MediaQuery.paddingOf(context).top),
             ),
-            Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              spacing: 12,
-              children: [
-                _ProfileCard(user: user),
-                _ProfileSecurity(user: user),
-                const _Addresses(),
-                KButton(
-                  key: const Key('account.request'),
-                  label: t.reqTitle,
-                  variant: KButtonVariant.ghost,
-                  onPressed: () => Navigator.pushNamed(context, '/request'),
-                ),
-                KDisclosure(
-                  title: t.acSavedShops,
-                  children: [
-                    KLinkRow(
-                      leading: const KIcon(KinanIcon.shop, size: 20),
-                      title: t.acShops,
-                      subtitle: t.acAllShops,
-                      onTap: () => Navigator.of(context).push(CatalogRoutes.shops()),
+            Expanded(
+              child: ListView(
+                padding: const EdgeInsetsDirectional.only(bottom: AppSpacing.xxl),
+                children: [
+                  _ProfileCard(user: user),
+                  Padding(
+                    padding: const EdgeInsetsDirectional.fromSTEB(AppSpacing.page, 20, AppSpacing.page, 0),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      spacing: 12,
+                      children: [
+                        _ProfileSecurity(user: user),
+                        const _Addresses(),
+                        KDisclosure(key: const Key('account.request'), title: t.reqTitle, children: const [RequestsBody()]),
+                        KDisclosure(
+                          title: t.acSavedShops,
+                          children: [
+                            KLinkRow(
+                              leading: const KIcon(KinanIcon.shop, size: 20),
+                              title: t.acShops,
+                              subtitle: t.acAllShops,
+                              onTap: () => Navigator.of(context).push(CatalogRoutes.shops()),
+                            ),
+                            KLinkRow(
+                              key: const Key('account.saved'),
+                              leading: const KIcon(KinanIcon.heart, size: 20),
+                              title: t.acSavedItems,
+                              subtitle: t.acSavedItemsSub,
+                              onTap: () => Navigator.of(context).push(SavedScreen.route()),
+                            ),
+                          ],
+                        ),
+                        const _Preferences(folded: true),
+                        const _Help(),
+                        const _Legal(),
+                        KButton(
+                          key: const Key('account.signout'),
+                          label: t.signOut,
+                          block: true,
+                          variant: KButtonVariant.danger,
+                          onPressed: () async {
+                            await ref.read(authControllerProvider).signOut();
+                            if (context.mounted) Navigator.of(context).popUntil((r) => r.isFirst);
+                          },
+                        ),
+                        Wrap(
+                          crossAxisAlignment: WrapCrossAlignment.center,
+                          children: [
+                            Text('${t.acWantToSell} ', style: type.body(color: context.k.muted)),
+                            InkWell(
+                              onTap: () => ref.read(openSitePageProvider)('/seller'),
+                              child: Text(
+                                t.acOpenSellerCenter,
+                                style: type.body(color: context.k.jadeText).copyWith(decoration: TextDecoration.underline),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ],
                     ),
-                    KLinkRow(
-                      key: const Key('account.saved'),
-                      leading: const KIcon(KinanIcon.heart, size: 20),
-                      title: t.acSavedItems,
-                      subtitle: t.acSavedItemsSub,
-                      onTap: () => Navigator.of(context).push(SavedScreen.route()),
-                    ),
-                  ],
-                ),
-                const _Preferences(folded: true),
-                const _Help(),
-                const _Legal(),
-                KButton(
-                  key: const Key('account.signout'),
-                  label: t.signOut,
-                  block: true,
-                  variant: KButtonVariant.danger,
-                  onPressed: () async {
-                    await ref.read(authControllerProvider).signOut();
-                    if (context.mounted) Navigator.of(context).popUntil((r) => r.isFirst);
-                  },
-                ),
-                Wrap(
-                  crossAxisAlignment: WrapCrossAlignment.center,
-                  children: [
-                    Text('${t.acWantToSell} ', style: type.body(color: context.k.muted)),
-                    InkWell(
-                      onTap: () => ref.read(openSitePageProvider)('/seller'),
-                      child: Text(
-                        t.acOpenSellerCenter,
-                        style: type.body(color: context.k.jadeText).copyWith(decoration: TextDecoration.underline),
-                      ),
-                    ),
-                  ],
-                ),
-              ],
+                  ),
+                  Padding(
+                    padding: const EdgeInsetsDirectional.symmetric(horizontal: AppSpacing.page),
+                    child: links,
+                  ),
+                ],
+              ),
             ),
           ],
-          Wrap(
-            children: [
-              for (final link in [
-                (t.guestTrack, '/#/track'),
-                (t.footerCatalog, '/catalogue'),
-                (t.footerAbout, '/'),
-                (t.termsOfService, '/terms'),
-                (t.footerSeller, '/seller-terms'),
-                (t.privacyPolicy, '/privacy'),
-                (t.acLegalNotice, '/legal'),
-              ])
-                TextButton(onPressed: () => ref.read(openSitePageProvider)(link.$2), child: KActionLabel(link.$1)),
-            ],
-          ),
-        ],
+        ),
       ),
     );
   }
 }
 
-/// `.acct-profile`: name, e-mail, "Your orders".
+/// `.acct-profile`: picture, name, e-mail and cart; Kinan ID (tap to copy) and delivery country (tap to change) as two
+/// glass tiles; "Your orders" with the parcel.
 class _ProfileCard extends ConsumerWidget {
   const _ProfileCard({required this.user});
   final SessionUser user;
@@ -147,13 +168,58 @@ class _ProfileCard extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final t = AppLocalizations.of(context);
     final type = KinanType.of(context);
+    final lang = Localizations.localeOf(context).languageCode;
+    final code = ref.watch(deliveryCountryProvider);
+    final countries = ref.watch(storeConfigProvider).value?.countries ?? const <Country>[];
+    final country = code == null ? null : (countries.where((c) => c.code == code).firstOrNull?.nameFor(lang) ?? code);
+    final idState = ref.watch(kinanIdProvider);
+    final kinanId = idState.value;
+    // An ID that cannot be loaded is left out: the rest of the account works without it.
+    final showId = kinanId != null || (idState.isLoading && !idState.hasError);
+    // Large text needs the whole width: the tiles stack and the parcel gives way, as on every band.
+    final roomy = MediaQuery.textScalerOf(context).scale(16) / 16 < 1.6;
+    final tiles = [
+      if (showId)
+        _GlassTile(
+          key: const Key('account.kinanId'),
+          icon: KinanIcon.user,
+          label: t.acKinanId,
+          value: kinanId ?? '…',
+          ltr: true,
+          trailing: const Icon(Icons.copy_rounded, size: 15, color: KBand.onBandSoft),
+          onTap: kinanId == null
+              ? null
+              : () async {
+                  await Clipboard.setData(ClipboardData(text: kinanId));
+                  if (context.mounted) showKToast(context, t.acKinanIdCopied);
+                },
+        ),
+      _GlassTile(
+        key: const Key('account.country'),
+        icon: KinanIcon.pin,
+        label: t.deliverTo,
+        value: country ?? t.deliveryCountry,
+        trailing: const KIcon(KinanIcon.chevronDown, size: 14, color: KBand.onBandSoft),
+        onTap: () => showCountrySelector(context),
+      ),
+    ];
     return KBand(
-      art: KArt.parcel,
+      flush: true,
       children: [
+        const SizedBox(height: 4),
         Row(
           spacing: 12,
           children: [
-            KAvatar(key: const Key('account.avatar'), name: user.name.isEmpty ? user.email : user.name, url: user.avatar, size: 56),
+            Container(
+              padding: const EdgeInsetsDirectional.all(2),
+              decoration: const BoxDecoration(color: KBand.onBand, shape: BoxShape.circle),
+              child: KAvatar(
+                key: const Key('account.avatar'),
+                name: user.name.isEmpty ? user.email : user.name,
+                url: user.avatar,
+                size: 56,
+              ),
+            ),
             Expanded(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
@@ -166,21 +232,117 @@ class _ProfileCard extends ConsumerWidget {
                   Text(
                     user.email,
                     textDirection: TextDirection.ltr,
-                    style: type.body(size: 14, color: KBand.onBandSoft),
+                    style: type.body(size: 13, color: KBand.onBandSoft),
                   ),
                 ],
               ),
             ),
+            KIconButton(
+              key: const Key('account.cart'),
+              icon: KinanIcon.cart,
+              size: 48,
+              color: KBand.onBand,
+              badge: ref.watch(cartCountProvider),
+              tooltip: t.navCart,
+              onPressed: () => ref.read(shellTabProvider.notifier).show(ShellTab.cart),
+            ),
           ],
         ),
-        const SizedBox(height: 14),
-        KButton(
-          key: const Key('account.orders'),
-          label: t.acYourOrders,
-          variant: KButtonVariant.gold,
-          onPressed: () => ref.read(shellTabProvider.notifier).show(ShellTab.orders),
+        const SizedBox(height: 12),
+        if (roomy)
+          Row(spacing: 10, children: [for (final tile in tiles) Expanded(child: tile)])
+        else
+          Column(crossAxisAlignment: CrossAxisAlignment.stretch, spacing: 8, children: tiles),
+        const SizedBox(height: 10),
+        Row(
+          spacing: 12,
+          children: [
+            Expanded(
+              child: KButton(
+                key: const Key('account.orders'),
+                label: t.acYourOrders,
+                block: true,
+                variant: KButtonVariant.gold,
+                onPressed: () => ref.read(shellTabProvider.notifier).show(ShellTab.orders),
+              ),
+            ),
+            if (roomy) const KObject(KArt.parcel, size: 52),
+          ],
         ),
       ],
+    );
+  }
+}
+
+/// A see-through tile on the green card: icon, small label over a bold value, and what a tap does.
+class _GlassTile extends StatelessWidget {
+  const _GlassTile({
+    super.key,
+    required this.icon,
+    required this.label,
+    required this.value,
+    required this.trailing,
+    this.onTap,
+    this.ltr = false,
+  });
+  final KinanIcon icon;
+  final String label;
+  final String value;
+  final Widget trailing;
+  final VoidCallback? onTap;
+
+  /// Codes read left to right in Arabic too.
+  final bool ltr;
+
+  @override
+  Widget build(BuildContext context) {
+    final type = KinanType.of(context);
+    final strong = type.body(size: 13, weight: FontWeight.w700, height: 1.3, color: KBand.onBand);
+    return Semantics(
+      button: onTap != null,
+      child: Material(
+        // 10% white: white text on it stays above 4.5:1.
+        color: KBand.onBand.withValues(alpha: .10),
+        shape: RoundedRectangleBorder(
+          borderRadius: AppRadius.md,
+          side: BorderSide(color: KBand.onBand.withValues(alpha: .18)),
+        ),
+        clipBehavior: Clip.antiAlias,
+        child: InkWell(
+          onTap: onTap,
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(minHeight: 52),
+            child: Padding(
+              padding: const EdgeInsetsDirectional.symmetric(horizontal: 10, vertical: 6),
+              child: Row(
+                spacing: 8,
+                children: [
+                  KIcon(icon, size: 18, color: KBand.onBandSoft),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Text(label, style: type.body(size: 11, height: 1.3, color: KBand.onBandSoft)),
+                        // A code is never cut or broken over two lines: it shrinks a little instead.
+                        if (ltr)
+                          FittedBox(
+                            fit: BoxFit.scaleDown,
+                            alignment: AlignmentDirectional.centerStart,
+                            child: Text(value, maxLines: 1, textDirection: TextDirection.ltr, style: strong),
+                          )
+                        else
+                          Text(value, maxLines: 2, overflow: TextOverflow.ellipsis, style: strong),
+                      ],
+                    ),
+                  ),
+                  trailing,
+                ],
+              ),
+            ),
+          ),
+        ),
+      ),
     );
   }
 }

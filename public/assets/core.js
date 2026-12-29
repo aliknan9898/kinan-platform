@@ -380,7 +380,7 @@ $('#nav-orders').innerHTML = ICONS.box;
 const accountIcon = () => (me && me.role === 'buyer' ? K.avatar(me) : ICONS.user);
 function updateBadge() {
   const n = Cart.count();
-  $('#nav-cart').innerHTML = ICONS.cart + (n ? `<span class="badge">${n}</span>` : '');
+  $$('#nav-cart, #acct-cart').forEach((a) => { a.innerHTML = ICONS.cart + (n ? `<span class="badge">${n}</span>` : ''); });
   renderTabbar();
 }
 function renderTabbar() {

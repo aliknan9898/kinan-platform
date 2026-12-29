@@ -40,5 +40,11 @@ final accountProfileRepositoryProvider = Provider<AccountProfileRepository>(
 /// The signed-in customer's address book (server-side only; nothing is kept on the phone).
 final addressBookProvider = FutureProvider.autoDispose<AddressBook>((ref) => ref.watch(accountProfileRepositoryProvider).addresses());
 
+/// The signed-in customer's Kinan ID; read again when another customer signs in. Nothing is kept on the phone.
+final kinanIdProvider = FutureProvider.autoDispose<String?>((ref) async {
+  final userId = ref.watch(sessionProvider.select((s) => s.user?.id));
+  return userId == null ? null : ref.watch(accountProfileRepositoryProvider).kinanId();
+});
+
 final requestsRepositoryProvider = Provider<RequestRepository>((ref) => RequestApi(ref.watch(kinanApiClientProvider)));
 final requestsProvider = FutureProvider.autoDispose<List<ProductRequest>>((ref) => ref.watch(requestsRepositoryProvider).list());

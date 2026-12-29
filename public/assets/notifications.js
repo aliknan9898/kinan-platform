@@ -6,7 +6,7 @@
 (function () {
   const app = document.currentScript?.dataset.app || 'shop';
   // Where the bell goes in each app's header; several pages draw their header again, so it is put back when missing
-  const PLACES = { shop: ['#nav-cart'], seller: ['.mtop .shopbtn', '.side .foot .shopbtn'], ship: ['#tools'], reels: ['#settings-btn'], warehouse: ['#app > header .acct'], admin: [] }[app] || [];
+  const PLACES = { shop: ['#nav-cart', '#acct-cart'], seller: ['.mtop .shopbtn', '.side .foot .shopbtn'], ship: ['#tools'], reels: ['#settings-btn'], warehouse: ['#app > header .acct'], admin: [] }[app] || [];
   const ICON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9.5a6 6 0 0 1 12 0c0 6 2.5 7 2.5 7h-17S6 15.5 6 9.5"/><path d="M10 20a2.2 2.2 0 0 0 4 0"/></svg>';
   const arabic = () => (window.KinanSettings ? window.KinanSettings.language() : window.KinanLang ? window.KinanLang.lang : document.documentElement.lang) === 'ar';
   const L = (en, ar) => (arabic() ? ar : (window.KinanLang || window.KinanPageLang)?.t(en) || en);

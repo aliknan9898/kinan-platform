@@ -2095,6 +2095,18 @@ abstract class AppLocalizations {
   /// **'Kinan customer'**
   String get acKinanCustomer;
 
+  /// No description provided for @acKinanId.
+  ///
+  /// In en, this message translates to:
+  /// **'Kinan ID'**
+  String get acKinanId;
+
+  /// No description provided for @acKinanIdCopied.
+  ///
+  /// In en, this message translates to:
+  /// **'Kinan ID copied'**
+  String get acKinanIdCopied;
+
   /// No description provided for @acYourOrders.
   ///
   /// In en, this message translates to:

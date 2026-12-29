@@ -332,6 +332,8 @@
   "welcomeToast": "أهلاً بك في Kinan",
   "orWithEmail": "أو بالبريد الإلكتروني",
   "acKinanCustomer": "عميل Kinan",
+  "acKinanId": "معرّف Kinan",
+  "acKinanIdCopied": "تم نسخ معرّف Kinan",
   "acYourOrders": "طلباتك",
   "acProfileSecurity": "الملف الشخصي والأمان",
   "acYourName": "اسمك",

@@ -557,6 +557,8 @@
   "welcomeToast": "Welcome to Kinan",
   "orWithEmail": "or with email",
   "acKinanCustomer": "Kinan customer",
+  "acKinanId": "Kinan ID",
+  "acKinanIdCopied": "Kinan ID copied",
   "acYourOrders": "Your orders",
   "acProfileSecurity": "Profile and security",
   "acYourName": "Your name",

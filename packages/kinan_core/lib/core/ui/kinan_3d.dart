@@ -180,7 +180,16 @@ class KSunkenBorder extends OutlineInputBorder {
 
 /// The brand band at the top of an app's main screen: brand gradient, title, one line of text and one 3D object.
 class KBand extends StatelessWidget {
-  const KBand({super.key, this.title, this.subtitle, this.art, this.color, this.header = true, this.children = const []});
+  const KBand({
+    super.key,
+    this.title,
+    this.subtitle,
+    this.art,
+    this.color,
+    this.header = true,
+    this.flush = false,
+    this.children = const [],
+  });
   final String? title;
   final String? subtitle;
   final KArt? art;
@@ -190,6 +199,9 @@ class KBand extends StatelessWidget {
 
   /// The title is the page's heading.
   final bool header;
+
+  /// Edge to edge at the very top of a page: only the bottom corners are round.
+  final bool flush;
 
   /// Below the title, in white: use [onBand] for text colours.
   final List<Widget> children;
@@ -206,9 +218,9 @@ class KBand extends StatelessWidget {
     final fill = color ?? k.jade;
     final edge = k.keyEdge(fill);
     return Container(
-      padding: const EdgeInsetsDirectional.fromSTEB(16, 12, 12, 14),
+      padding: EdgeInsetsDirectional.fromSTEB(16, flush ? 4 : 12, 12, flush ? 10 : 14),
       decoration: BoxDecoration(
-        borderRadius: const BorderRadius.all(Radius.circular(18)),
+        borderRadius: flush ? const BorderRadius.vertical(bottom: Radius.circular(18)) : const BorderRadius.all(Radius.circular(18)),
         gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [fill, edge]),
         boxShadow: [
           BoxShadow(color: Color.lerp(edge, Colors.black, .35)!, offset: const Offset(0, 4)),

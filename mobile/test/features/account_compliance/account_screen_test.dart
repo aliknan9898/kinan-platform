@@ -4,6 +4,7 @@
 import 'dart:convert';
 import 'dart:io';
 
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
@@ -24,7 +25,12 @@ void main() {
   const me = SessionUser(id: 'u1', email: 'a@example.test', name: 'Ali', role: 'buyer');
   Object fixture(String name) => jsonDecode(File('test/fixtures/qa/$name.json').readAsStringSync()) as Object;
 
-  Future<TestApp> open(WidgetTester tester, {int passwordStatus = 200, List<Map<String, Object?>> addresses = const []}) async {
+  Future<TestApp> open(
+    WidgetTester tester, {
+    int passwordStatus = 200,
+    int kinanIdStatus = 200,
+    List<Map<String, Object?>> addresses = const [],
+  }) async {
     final app = TestApp(
       (o, _) => switch ('${o.method} ${o.uri.path}') {
         'GET /api/buyer/requests' => json(200, [
@@ -36,6 +42,7 @@ void main() {
         'PATCH /api/buyer/profile' => json(200, {'id': 'u1', 'name': (o.data as Map)['name']}),
         'POST /api/buyer/password' =>
           passwordStatus == 200 ? json(200, {'ok': true}) : json(passwordStatus, {'error': 'Your current password is not correct'}),
+        'GET /api/buyer/kinan-id' => json(kinanIdStatus, {'kinan_id': 'KN7F3K9QXZ', 'warehouses': <Object>[]}),
         'GET /api/buyer/addresses' => json(200, {'addresses': addresses, 'selected': addresses.firstOrNull?['id']}),
         'PUT /api/buyer/addresses' => json(200, {
           'addresses': [
@@ -95,6 +102,62 @@ void main() {
     await tester.tap(find.byKey(const Key('account.saveName')));
     await tester.pumpAndSettle();
     expect(app.container.read(sessionProvider).user!.avatar, photo);
+  });
+
+  testWidgets('the green card opens the page: the cart, no logo, search or seller button, the Kinan ID and the country', (tester) async {
+    final app = await open(tester);
+    app.container.read(deliveryCountryProvider.notifier).set('GB');
+    await tester.pumpAndSettle();
+    final band = find.byType(KBand);
+    expect(tester.getTopLeft(band), Offset.zero, reason: 'nothing above the card');
+    expect(tester.getSize(band).width, 540, reason: 'edge to edge');
+    for (final key in ['search.field', 'topbar.cart', 'topbar.seller', 'country.chip']) {
+      expect(find.byKey(Key(key)).hitTestable(), findsNothing, reason: key);
+    }
+    expect(find.descendant(of: band, matching: find.byType(KBrand)), findsNothing);
+    expect(tester.getSize(band).height, lessThan(220), reason: 'a compact card');
+    expect(find.byKey(const Key('tab.account')).hitTestable(), findsOneWidget, reason: 'the tab bar stays');
+    expect(find.descendant(of: band, matching: find.text('KN7F3K9QXZ')), findsOneWidget);
+    expect(find.descendant(of: band, matching: find.text('United Kingdom')), findsOneWidget);
+
+    String? copied;
+    tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(SystemChannels.platform, (call) async {
+      if (call.method == 'Clipboard.setData') copied = (call.arguments as Map)['text'] as String;
+      return null;
+    });
+    addTearDown(() => tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(SystemChannels.platform, null));
+    await tester.tap(find.byKey(const Key('account.kinanId')));
+    await tester.pumpAndSettle();
+    expect(copied, 'KN7F3K9QXZ');
+
+    await tester.tap(find.byKey(const Key('account.country')));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('country.search')), findsOneWidget);
+  });
+
+  testWidgets('the cart on the green card opens the cart', (tester) async {
+    final app = await open(tester);
+    await tester.tap(find.byKey(const Key('account.cart')));
+    await tester.pumpAndSettle();
+    expect(app.container.read(shellTabProvider), ShellTab.cart);
+  });
+
+  testWidgets('Request a product opens and closes on the account page', (tester) async {
+    final app = await open(tester);
+    expect(find.byKey(const Key('req.0')), findsNothing);
+    expect(app.adapter.to('/api/buyer/requests'), isEmpty, reason: 'nothing is loaded while it is closed');
+    await expand(tester, 'account.request');
+    expect(find.byKey(const Key('req.0')), findsOneWidget);
+    expect(find.text('Green coat'), findsOneWidget);
+    await expand(tester, 'account.request');
+    expect(find.byKey(const Key('req.0')).hitTestable(), findsNothing);
+  });
+
+  testWidgets('a Kinan ID that cannot be loaded is left out; the account still works', (tester) async {
+    await open(tester, kinanIdStatus: 404);
+    expect(find.byKey(const Key('account.kinanId')), findsNothing);
+    expect(find.byKey(const Key('account.country')), findsOneWidget);
+    expect(find.byKey(const Key('account.orders')), findsOneWidget);
   });
 
   testWidgets('rename updates the account and the header', (tester) async {
