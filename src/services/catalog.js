@@ -241,7 +241,7 @@ function publishManual(seller, b = {}, listingId = null) {
 function checkMargins(l) {
   if (!l) return l;
   const landed = require('./landed');
-  // Kinan's own supplier products follow the supplier's price: always the 20%-net price (see landed.js)
+  // Kinan's own supplier products follow the supplier's price: always the net-margin price (see landed.js)
   if (l.fulfillment === 'direct' && l.seller_id === require('./buyforme').systemSeller().id && !l.from_kinan) { landed.repriceKinan({ ids: [l.id] }); l = db.listings.get(l.id); }
   // what one unit really costs: supplier price + AliExpress shipping + card fees for supplier-shipped products
   const costOf = (s) => (l.fulfillment === 'direct' && Number(s.cost_sale) > 0 ? (landed.unitCost(l, s) + 0.35) / 0.96 : s.cost_sale !== undefined && s.cost_sale !== null ? s.cost_sale : s.cost_cny ? s.cost_cny / config.cnyRate : null);
@@ -546,8 +546,8 @@ function multiBuy(l, s, country, price) {
   if (!(Number(s.cost_sale) > 0) || !(Number(s.stock) >= 2) || !(price > 0)) return null;
   const landed = require('./landed');
   const cost = landed.unitCost(l, s, country); const origin = landed.originOf(l, s);
-  const one = landed.parcelPrice([{ cost, qty: 1, line: l.id }], country, undefined, { origin }).price;
-  const two = landed.parcelPrice([{ cost, qty: 2, line: l.id }], country, undefined, { origin }).price;
+  const one = landed.parcelPrice([{ cost, qty: 1, line: l.id }], country, landed.marginOf(l), { origin }).price;
+  const two = landed.parcelPrice([{ cost, qty: 2, line: l.id }], country, landed.marginOf(l), { origin }).price;
   const save = (2 * one - two) / 2;
   if (!(save > 0) || save / price < 0.03) return null;
   return Math.round((price - save) * 100) / 100;
