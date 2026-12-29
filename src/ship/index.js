@@ -37,7 +37,7 @@ function control() {
   const db = require('../db');
   return {
     providers: registry.list(), capabilities: registry.CAPS, errors: health.log().slice(0, 30), priorities: settings.get().priorities,
-    alerts: { failed_bookings: db.ship_bookings.all((b) => b.status === 'attention').map(brief), delayed: tracking.late().map(brief),
+    alerts: { failed_bookings: db.ship_bookings.all((b) => b.status === 'attention' || bookings.interrupted(b)).map(brief), delayed: tracking.late().map(brief),
       problems: db.ship_bookings.all((b) => b.status === 'booked' && ['exception', 'return_in_transit', 'returned'].includes(b.track?.status)).map(brief), cancel_requests: db.ship_bookings.all((b) => b.cancel_requested_at && ['paid', 'attention'].includes(b.status)).map(brief) },
     reports: compareOffers.report(), min_sample: compareOffers.MIN_SAMPLE
   };
