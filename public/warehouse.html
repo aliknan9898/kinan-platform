@@ -524,6 +524,9 @@ function openShip(o) {
   const api_on = couriers.dhl || couriers.aramex || couriers.easypost;
   b.innerHTML = `<h2>Ship order <code>${esc(o.id.slice(-8))}</code></h2>
     <div class="muted"><bdi>${esc(o.recipient)}</bdi> · <bdi>${esc(o.destination)}</bdi> · <bdi>${o.items} item(s)</bdi></div>
+    ${o.label_purchase ? `<div class="card" role="status" style="display:grid;gap:8px"><b>${esc(KT(o.label_purchase.state === 'buying' ? 'A label for this order is already being made. Wait a moment and refresh.' : o.label_purchase.state === 'bought' ? 'A label was bought, but the order was not marked as shipped' : 'The last label purchase had no clear answer'))}</b>
+      <span dir="auto" data-no-tr>${esc([o.label_purchase.carrier, o.label_purchase.tracking].filter(Boolean).join(' · '))}</span>
+      ${o.label_purchase.state === 'buying' ? '' : `<span>${esc(KT('Look for this shipment on the courier’s website. If it is booked, enter its tracking number below. If not, tap the button.'))}</span><button type="button" class="btn ghost" id="shnot">${esc(KT('Nothing is booked'))}</button>`}</div>` : ''}
     <form id="shf" style="display:grid;gap:10px">
       ${o.combine_with.length ? `<div class="card" style="display:grid;gap:6px"><b>Same customer and address — put in the same box?</b>${o.combine_with.map((id) => { const x = data.orders.find((y) => y.id === id); return `<label class="row" style="gap:8px"><input type="checkbox" name="with" value="${esc(id)}" style="width:auto" ${x && x.ship_group && x.ship_group === o.ship_group ? 'checked' : ''}> Order <code>${esc(id.slice(-8))}</code>${x ? ` · ${x.items} item(s)` : ''}</label>`; }).join('')}<span class="muted">One box costs less: the customer gets the shipping saving back automatically.</span></div>` : ''}
       <div class="grid2"><label>Weight (g)<input name="weight_g" type="number" min="1" required value="${esc(o.weight_g || '')}"></label>
@@ -542,6 +545,10 @@ function openShip(o) {
   $('#shx').onclick = () => d.close();
   if ($('#shmalta')) $('#shmalta').onclick = async () => { try { const p = await api(`/api/warehouse/orders/${o.id}/maltapost`); d.close(); await loadMalta(p); } catch (err) { $('#she').textContent = err.message; } };
   f.querySelector('[data-cam]').onclick = () => scanInto(f.tracking);
+  if ($('#shnot')) $('#shnot').onclick = async () => {
+    if (!confirm(KT('Did you check on the courier’s website that nothing is booked for this order?'))) return;
+    try { await api(`/api/warehouse/orders/${o.id}/label/not-booked`, 'POST'); d.close(); load(); } catch (err) { $('#she').textContent = err.message; }
+  };
   const withIds = () => [...f.querySelectorAll('[name=with]:checked')].map((x) => x.value);
   const dims = () => ({ with: withIds(), weight_g: Number(f.weight_g.value), length_cm: Number(f.length_cm.value) || undefined, width_cm: Number(f.width_cm.value) || undefined, height_cm: Number(f.height_cm.value) || undefined });
   f.onsubmit = async (e) => {
@@ -566,7 +573,7 @@ function openShip(o) {
           const s = await api(`/api/warehouse/orders/${o.id}/label`, 'POST', { carrier: x.carrier, code: x.code, price: x.price, ...dims() });
           b.innerHTML = `<div class="dlg sent" role="status">${KinanUI.renderArt('booked')}<h2>Shipped ✓</h2><p>${esc(s.carrier)} · <code>${esc(s.tracking)}</code></p>${s.label ? `<a class="btn" href="/api/warehouse/shipments/${esc(s.id)}/label" target="_blank" rel="noopener">Print label</a>` : '<p class="muted">The courier did not return a label — print it from their website.</p>'}<button class="btn ghost" id="shx2">Close</button></div>`;
           $('#shx2').onclick = () => { d.close(); }; selectQueue('shipments'); load();
-        } catch (err) { bt.disabled = false; bt.textContent = 'Buy label'; $('#she').textContent = err.message; }
+        } catch (err) { bt.disabled = false; bt.textContent = 'Buy label'; $('#she').textContent = err.message; load(); }
       });
     } catch (err) { $('#she').textContent = err.message; }
     gr.disabled = false; gr.textContent = 'Get courier prices';

@@ -31,7 +31,7 @@ async function call(path, body) {
   } catch (e) { throw httpError(502, `EasyPost: network error (${e.name === 'TimeoutError' ? 'timeout' : 'unreachable'})`); }
   const text = await r.text();
   let j = {}; try { j = text ? JSON.parse(text) : {}; } catch { j = {}; }
-  if (!r.ok) throw httpError(502, `EasyPost: ${String(j.error?.message || `HTTP ${r.status}`).slice(0, 200)}`);
+  if (!r.ok) throw Object.assign(httpError(502, `EasyPost: ${String(j.error?.message || `HTTP ${r.status}`).slice(0, 200)}`), { refused: r.status >= 400 && r.status < 500 && ![408, 409].includes(r.status) }); // refused: nothing was bought
   return j;
 }
 

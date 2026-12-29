@@ -16,6 +16,8 @@ const catalog = require('./carriers/catalog');
 const easypost = require('./carriers/easypost');
 
 const e = process.env;
+/** A 4xx answer is a refusal: nothing was booked. 408 and 409 are not certain, and neither is a 5xx or no answer. */
+const refusedBy = (status) => status >= 400 && status < 500 && ![408, 409].includes(status);
 const money = (n) => Math.round(Number(n) * 100) / 100;
 
 // ---------------- Tracking links ----------------
@@ -107,7 +109,7 @@ async function dhlLabel(order, p, productCode) {
     outputImageProperties: { imageOptions: [{ typeCode: 'label', templateName: 'ECOM26_84_001', isRequested: true }] } // VERIFY template for your account
   };
   const r = await http(`${DHL_BASE()}/shipments`, { method: 'POST', headers: { Authorization: dhlAuth(), 'Content-Type': 'application/json', Accept: 'application/json' }, body: JSON.stringify(body) });
-  if (!r.ok) throw httpError(502, `DHL: ${r.body.detail || r.body.title || r.body.message || r.status}`);
+  if (!r.ok) throw Object.assign(httpError(502, `DHL: ${r.body.detail || r.body.title || r.body.message || r.status}`), { refused: refusedBy(r.status) });
   const doc = (r.body.documents || []).find((d) => d.typeCode === 'label') || (r.body.documents || [])[0];
   const charge = (r.body.shipmentCharges || []).find((t) => t.currencyType === 'BILLC') || (r.body.shipmentCharges || [])[0] || {};
   return { carrier: 'DHL', tracking: r.body.shipmentTrackingNumber, cost: money(charge.price || 0) || null, label: doc ? { type: 'pdf', data: doc.content } : null };
@@ -146,7 +148,8 @@ async function aramexLabel(order, p) {
   };
   const r = await http(`${ARAMEX_BASE()}/Shipping/Service_1_0.svc/json/CreateShipments`, { method: 'POST', headers: { 'Content-Type': 'application/json', Accept: 'application/json' }, body: JSON.stringify(body) });
   const s = (r.body.Shipments || [])[0];
-  if (!r.ok || r.body.HasErrors || !s || s.HasErrors) throw httpError(502, `Aramex: ${aramexErr(s || r.body)}`);
+  // Aramex answers 200 with HasErrors and no number when it did not create the shipment
+  if (!r.ok || r.body.HasErrors || !s || s.HasErrors) throw Object.assign(httpError(502, `Aramex: ${aramexErr(s || r.body)}`), { refused: refusedBy(r.status) || Boolean(r.ok && (r.body.HasErrors || s?.HasErrors) && !s?.ID) });
   return { carrier: 'Aramex', tracking: s.ID, cost: null, label: s.ShipmentLabel?.LabelURL ? { type: 'url', url: s.ShipmentLabel.LabelURL } : null };
 }
 

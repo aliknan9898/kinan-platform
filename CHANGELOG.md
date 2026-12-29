@@ -21,6 +21,7 @@
 - Phone app documents moved to `docs/apps/`; `docs/README.md` lists every document.
 
 ### Fixed
+- Warehouse: a courier label for a shop order is bought at most once. After a timeout or a restart the order waits for a check with the courier: staff enter the tracking number found there, or confirm that nothing is booked.
 - The last unit of a typed-in product is kept for 30 minutes for the customer who is paying. If more is sold anyway, the order is listed in Exceptions, and a cancel gives back only the stock that was taken.
 - NextSmartShip: units promised to one order are not counted for the next. A partly sent order stays open until the rest leaves, and it can no longer be refunded in full. The warehouse is asked before and after a cancel, so a part that has just left is seen.
 - Parcels in different warehouses cannot be shipped as one box.

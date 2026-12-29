@@ -148,6 +148,8 @@ The API answers 404 to customers (the page `/ship` says "opening soon"). Open to
 | GET, POST | `/api/ship/services` | signed in, preview | Services on stored parcels: `{open, prices{inspection, combine}, jobs[]}`. POST `{service: inspection\|combine, parcel_ids[], price_minor, note?}` → request with `pay_url`. 409 when closed, held or the price changed. |
 | GET | `/api/ship/services/:id`, `/api/ship/services/:id/photos/:n` | its customer | One request (asks Stripe about a payment), or one inspection photo. |
 | POST | `/api/ship/services/:id/decision`, `/cancel`, `/demo-pay` | its customer | `{ok, revision, note?}` on the photos; cancel (paid: our team refunds); demo payments only. |
+| POST | `/api/warehouse/orders/:id/label` | warehouse | Buys one courier label and ships the order. 502 when the courier gave no clear answer: the order then has `label_purchase` in the overview, and no other label is bought until it is checked. |
+| POST | `/api/warehouse/orders/:id/label/not-booked` | warehouse | A person checked with the courier that nothing is booked; a label can be bought again. If it is booked, send its number to `/api/warehouse/orders/:id/ship`. |
 | POST | `/api/warehouse/services/:id/photos`, `/api/warehouse/services/:id/combine` | warehouse | `{images[]}` (1–6) or `{weight_g, location?}`, for a paid request. |
 | GET, POST | `/api/admin/ship/services` | admin | Prices in cents (`null` = not offered), `open`, `repack_required`, and the requests. |
 | POST | `/api/admin/ship/services/:id/refund`, `/api/admin/ship/services/:id/settle` | admin | Cancel with a full refund; `{action: close\|keep}`. |
