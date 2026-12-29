@@ -178,7 +178,8 @@
   ];
   const BUTTONS = 'button, a.btn, summary.btn, label.btn, a.kn-btn, a.button, a.h3-key, a.h3-line';
   // Buttons that are a picture, a value or a whole card already: a colour or size, a quantity step, a counter, a rating.
-  const PLAIN = '[data-plain-buttons], [data-no-icon], .kn-link, .swatches, .kn-swatches, [role="option"], .kn-card__wish, .tabbar';
+  // A language is its own name: the same globe on every choice says nothing and covered the first letters on phones.
+  const PLAIN = '.langpick, .applang:not(.apptheme), [data-plain-buttons], [data-no-icon], .kn-link, .swatches, .kn-swatches, [role="option"], .kn-card__wish, .tabbar';
   const LETTERS = /\p{L}{2}/u;
   const actionIcon = (text) => {
     const t = text.replace(/\s+/g, ' ').trim();
@@ -196,7 +197,7 @@
     for (const b of scope.querySelectorAll(BUTTONS)) {
       if (b.querySelector('svg, img, .kn-ico') || b.closest(PLAIN)) continue;
       const text = b.textContent;
-      if (!LETTERS.test(text) || (b.childElementCount > 1 && !b.matches('.count, .langopt, .applang button')) || b.querySelector('div, p, b + *')) continue;
+      if (!LETTERS.test(text) || (b.childElementCount > 1 && !b.matches('.count, .applang button')) || b.querySelector('div, p, b + *')) continue;
       const hit = actionIcon(text) || plainIcon(b);
       if (hit) found.push([b, hit, /flex|grid/.test(getComputedStyle(b).display)]); // read every style first, then write
     }
