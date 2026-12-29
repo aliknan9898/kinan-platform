@@ -185,6 +185,9 @@ function shippingGroup(orderId, withIds = []) {
     if (sentElsewhere(x)) throw httpError(409, `Order ${x.id.slice(-8)} is being shipped by ${sentElsewhere(x)}. Cancel it there first, or the customer gets it twice`);
     if (x !== o && (x.buyer_id !== o.buyer_id || !sameAddress(x.shipping_address, o.shipping_address))) throw httpError(400, 'Only orders of the same customer going to the same address can share a box');
   }
+  // One box has one place it leaves from. Parcels scanned without a warehouse are not judged
+  const at = new Map(db.parcels.all((p) => p.status === 'received' && p.warehouse_key && group.some((x) => x.id === p.order_id)).map((p) => [p.warehouse_key, p.warehouse_name || p.warehouse_key]));
+  if (at.size > 1) throw httpError(409, `The parcels are in different warehouses (${[...at.values()].join(', ')}). Bring them together and scan them again there, then ship`);
   return group;
 }
 

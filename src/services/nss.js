@@ -10,7 +10,7 @@
  *  2. When NSS has stock for every item (checked regularly) the order is sent for fulfilment with the
  *     cheapest (or fastest) shipping option → NSS fetches a tracking number and ships.
  *  3. Tracking comes back by webhook (order.shipped, signed) and polling → the Kinan order becomes "shipped"
- *     and the customer gets the tracking link.
+ *     and the customer gets the tracking link. When only a part has left, the order stays open until the rest follows.
  * Orders paid with test payments are never sent automatically (NSS has no sandbox and charges real fees).
  */
 const crypto = require('crypto');
@@ -219,22 +219,40 @@ async function shipOnce(orderId, { route_id, channel_id } = {}, by = 'auto') {
   return db.orders.get(o.id);
 }
 
+/** A package that left the warehouse. A tracking number alone is not proof: it can be reserved before anything is sent. */
+const leftWarehouse = (p) => Boolean(p.ship_date) || Boolean(p.delivery_status && !/^(not|un|pending|await|wait|creat|label|cancel|ready)/i.test(p.delivery_status));
+
 /** Read the NSS order: status, tracking; marks the Kinan order shipped when NSS shipped it. */
 async function sync(orderId) {
   let o = db.orders.get(orderId);
   if (!o?.nss?.order_number) return o;
   const d = (await nss.call('GET', `/orders/${encodeURIComponent(o.nss.order_number)}`)).data || {};
   o = db.orders.get(orderId); // the webhook and the schedule can ask at the same time: decide on what is true now
-  const pk = (d.packages || []).filter((p) => p.nss_tracking_number || p.tracking_number || p.last_mile_tracking_number);
-  save(o.id, { status: d.status || o.nss.status, hold_reason: d.hold_reason || '', packages: pk.map((p) => ({ tracking: p.nss_tracking_number || p.tracking_number, url: p.nss_tracking_url || p.last_mile_tracking_url || null, last_mile: p.last_mile_tracking_number || null, courier: p.last_mile_courier || null, status: p.delivery_status || '', ship_date: p.ship_date || null })) });
+  let pk = (d.packages || []).filter((p) => p.nss_tracking_number || p.tracking_number || p.last_mile_tracking_number);
+  // The rest was cancelled at NSS: what has left is the whole shipment, and the missing items still have to be refunded.
+  // The part may have left since the last look, so the packages count too, not only what was seen before
+  const gone = d.status === 'cancelled' ? pk.filter(leftWarehouse) : [];
+  const restCancelled = d.status === 'cancelled' && Boolean(o.nss.partly_shipped_at || gone.length);
+  if (gone.length) pk = gone;
+  save(o.id, { status: d.status || o.nss.status, error: null, hold_reason: d.hold_reason || '', packages: pk.map((p) => ({ tracking: p.nss_tracking_number || p.tracking_number, url: p.nss_tracking_url || p.last_mile_tracking_url || null, last_mile: p.last_mile_tracking_number || null, courier: p.last_mile_courier || null, status: p.delivery_status || '', ship_date: p.ship_date || null })) });
   if (o.nss.cancel_requested_at && ['cancelled', 'fulfilled', 'partially_fulfilled'].includes(d.status)) {
     save(o.id, { cancel_requested_at: null });
-    if (d.status === 'cancelled') alertStaff(o, 'cancel', `NextSmartShip cancelled order ${ref(o)}`, 'The warehouse stopped the parcel. Cancel the order now to refund the customer.');
+    if (restCancelled) { /* told below: a part is on its way */ } else if (d.status === 'cancelled') alertStaff(o, 'cancel', `NextSmartShip cancelled order ${ref(o)}`, 'The warehouse stopped the parcel. Cancel the order now to refund the customer.');
     else alertStaff(o, 'cancel', `Order ${ref(o)} was shipped, not cancelled`, 'The warehouse had already sent the parcel, so the cancellation failed. The customer was not refunded.');
   }
   if (d.status === 'on_hold' && o.nss.status !== 'on_hold') { try { require('../push').telegram(`⚠️ NextSmartShip order ${o.nss.order_number} (Kinan ${o.id.slice(-8)}) is on hold: ${d.hold_reason || 'shipping problem'}`); } catch { /* optional */ } }
-  if (['fulfilled', 'partially_fulfilled'].includes(d.status) && pk.length && !o.shipment_id && !['cancelled', 'refunded', 'delivered'].includes(o.status)) markShipped(o.id);
-  if (pk.length && pk.every((p) => p.delivery_status === 'delivered') && o.status === 'shipped') {
+  const waiting = pk.length && !o.shipment_id && !['cancelled', 'refunded', 'delivered'].includes(o.status);
+  if (waiting && d.status === 'partially_fulfilled' && !o.nss.partly_shipped_at) {
+    save(o.id, { partly_shipped_at: now() });
+    log(o.id, 'nss_partly_shipped');
+    alertStaff(o, 'partial', `Only a part of order ${ref(o)} has left NextSmartShip`, 'The order stays open until the rest is sent. If the rest cannot be sent, cancel it at NextSmartShip and refund only the missing items.');
+  }
+  if (restCancelled && !o.nss.partly_shipped_at) save(o.id, { partly_shipped_at: now() });
+  if (waiting && (d.status === 'fulfilled' || restCancelled)) {
+    markShipped(o.id); closeAlert(o, 'partial');
+    if (restCancelled) alertStaff(o, 'missing', `Refund the missing items of order ${ref(o)}`, 'NextSmartShip sent a part and cancelled the rest. The customer has not been refunded for the items that were not sent.');
+  }
+  if (pk.length && d.status !== 'partially_fulfilled' && pk.every((p) => p.delivery_status === 'delivered') && o.status === 'shipped') {
     // Closes the shipment too, and waits for the parts a supplier ships directly before sellers are paid
     require('./warehouse').markDelivered(o.id);
   }
@@ -244,7 +262,7 @@ async function sync(orderId) {
 function markShipped(orderId) {
   const o = db.orders.get(orderId); const p = (o.nss.packages || [])[0];
   const s = db.shipments.insert({ order_id: o.id, order_ids: [o.id], parcel_ids: [], carrier: p.courier || o.nss.route || 'NextSmartShip', tracking: p.tracking, url: p.url || null, last_mile: p.last_mile || null,
-    weight_g: null, cost: o.nss.est_fee ?? null, label: null, destination: { country: o.shipping_address?.country, city: o.shipping_address?.city }, shipped_at: now(), shipped_by: 'nss', status: 'in_transit', via: 'nss' });
+    weight_g: null, cost: o.nss.est_fee ?? null, label: null, destination: { country: o.shipping_address?.country, city: o.shipping_address?.city }, shipped_at: now(), shipped_by: 'nss', status: 'in_transit', via: 'nss', packages: o.nss.packages });
   db.orders.update(o.id, (x) => ({ ...x, status: 'shipped', shipment_id: s.id, timeline: [...x.timeline, { at: now(), event: 'shipped', tracking: s.tracking, by: 'nss' }] }));
   require('../notify').orderShipped(db.orders.get(o.id), (o.nss.packages || []).map((x) => ({ carrier: x.courier || 'NextSmartShip', number: x.tracking })));
 }
@@ -252,14 +270,24 @@ function markShipped(orderId) {
 /**
  * Cancel at NSS. Returns only when NSS confirms; the caller refunds the customer after that. While the warehouse is
  * packing, NSS only accepts the request (202 "cancelling") and may still ship, so this throws and tick() follows it up.
+ * What we saved can be 30 minutes old, so NSS is asked before the cancel and again after it: no answer, no refund.
  */
 async function cancel(orderId) {
   let o = db.orders.get(orderId);
-  if (o?.nss?.cancel_requested_at) o = await sync(orderId); // has the warehouse answered since?
-  if (!o?.nss?.order_number || ['cancelled', 'fulfilled'].includes(o.nss.status)) return o;
+  if (!o?.nss?.order_number) return o;
+  // Something has left the warehouse: the caller refunds the whole order after this returns, so it must not
+  const assertNothingSent = (x) => { if (x.nss.partly_shipped_at || ['fulfilled', 'partially_fulfilled'].includes(x.nss.status)) throw httpError(409, 'the warehouse has already sent this order or a part of it. Nothing was refunded; refund the missing items as a return'); };
+  assertNothingSent(o);
+  o = await sync(orderId);
+  assertNothingSent(o);
+  if (o.nss.status === 'cancelled') return o;
   if (!o.nss.cancel_requested_at) {
     const r = await nss.call('POST', `/orders/${encodeURIComponent(o.nss.order_number)}/cancellations`, { body: {} });
-    if (r.data?.cancellation_result === 'cancelled') { save(o.id, { status: 'cancelled' }); return db.orders.get(o.id); }
+    if (r.data?.cancellation_result === 'cancelled') {
+      assertNothingSent(await sync(o.id)); // a part may have left while NSS answered
+      save(o.id, { status: 'cancelled' });
+      return db.orders.get(o.id);
+    }
     // Only "cancelled" is an answer. Anything else means the warehouse is packing the parcel and may still send it.
     save(o.id, { cancel_requested_at: now() });
     log(o.id, 'nss_cancel_requested');
@@ -296,13 +324,18 @@ async function warehouses() {
   return network;
 }
 
-/** Has NSS received stock for every item of the order? */
+/** Units of a product that our other orders were already promised: sent to NSS for shipping, but not gone yet. */
+const PROMISED = ['requested', 'scheduled', 'fulfilling', 'on_hold', 'partially_fulfilled'];
+const promised = (productId, exceptId) => db.orders.peek((x) => x.id !== exceptId && PROMISED.includes(x.nss?.status))
+  .reduce((sum, x) => sum + (x.nss.items || []).filter((i) => i.product_id === productId).reduce((a, i) => a + (Number(i.qty) || 0), 0), 0);
+
+/** Has NSS received stock for every item of the order, on top of what our other orders are waiting for? */
 async function stockReady(o) {
   for (const it of o.nss.items || []) {
     const r = await nss.call('GET', `/inventory/${it.product_id}`).catch(() => null);
     const rows = Array.isArray(r?.data) ? r.data : r?.data ? [r.data] : [];
     const avail = rows.filter((x) => !x.warehouse_id || x.warehouse_id === CN_WAREHOUSE).reduce((a, x) => a + (Number(x.available_qty) || 0) + (Number(x.committed_qty) || 0), 0);
-    if (avail < it.qty) return false;
+    if (avail - promised(it.product_id, o.id) < it.qty) return false; // available + committed is everything on the shelf
   }
   return true;
 }

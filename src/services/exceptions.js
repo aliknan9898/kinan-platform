@@ -14,6 +14,10 @@ const ref = (o) => String(o.id).slice(-8).toUpperCase();
 const OPEN = ['paid', 'procuring', 'attention', 'awaiting_parcels', 'ready_to_ship', 'shipped'];
 const SEV = { high: 0, medium: 1, low: 2 };
 
+const DUE_DAYS = 3; // unpaid extra shipping is listed after this long
+/** The outside warehouses of an order: [field on the order, provider, name]. */
+const PARTNERS = [['nss', 'nss', 'NextSmartShip'], ['sfc', 'sfc', 'SFC'], ['cd', 'chinadivision', 'ChinaDivision']];
+
 /** Is the existing procure action allowed and useful for this supplier order? */
 function retryOf(o, s) {
   if (!['paid', 'procuring', 'attention'].includes(o.status)) return { eligible: false, why: 'Order is not waiting for a purchase' };
@@ -29,6 +33,17 @@ function collect() {
   for (const o of orders) {
     if (o.status === 'attention') add({ key: `order:${o.id}`, area: 'order', result: 'stuck', severity: 'high', title: `Order ${ref(o)} needs attention`, detail: (o.timeline || []).slice(-1)[0]?.event || '', order_ref: ref(o), order_id: o.id, at: o.updated_at || o.created_at });
     if (o.qc_review === 'problem') add({ key: `qc:${o.id}`, area: 'warehouse', result: 'review', severity: 'high', title: `Order ${ref(o)}: customer reported a problem with the QC photos`, detail: String(o.qc_note || '').slice(0, 160), order_ref: ref(o), order_id: o.id, at: o.qc_at || o.updated_at });
+    if (o.oversold?.length && !o.shipment_id) add({ key: `oversold:${o.id}`, area: 'warehouse', result: 'action', severity: 'high', title: `Order ${ref(o)}: sold more than the stock`, detail: o.oversold.map((x) => `${x.missing} × ${x.title}`).join(', '), order_ref: ref(o), order_id: o.id, at: o.paid_at || o.created_at });
+    // Outside warehouses. `quiet`: that module already rings the admin bell for it
+    if (!o.shipment_id) for (const [field, provider, name] of PARTNERS) {
+      const w = o[field]; if (!w || w.status === 'cancelled') continue;
+      if (w.status === 'unconfirmed') add({ key: `partner:${o.id}:${field}`, area: 'warehouse', provider, result: 'stuck', severity: 'high', quiet: true, title: `Order ${ref(o)}: check it at ${name}`, detail: String(w.error || '').slice(0, 200), order_ref: ref(o), order_id: o.id, at: w.updated_at || o.updated_at });
+      else if (w.status === 'partially_fulfilled') add({ key: `partner:${o.id}:${field}`, area: 'warehouse', provider, result: 'stuck', severity: 'high', quiet: true, title: `Order ${ref(o)}: only a part has left ${name}`, detail: (w.packages || []).map((x) => x.tracking).filter(Boolean).join(', '), order_ref: ref(o), order_id: o.id, at: w.partly_shipped_at || o.updated_at });
+      else if (w.error) add({ key: `partner:${o.id}:${field}`, area: 'warehouse', provider, result: 'failed', quiet: field === 'nss' && !w.order_number, title: `Order ${ref(o)}: ${name} reported a problem`, detail: String(w.error).slice(0, 200), order_ref: ref(o), order_id: o.id, at: w.updated_at || o.updated_at });
+    }
+    // The parcel that left our dock or an outside warehouse (the parcels suppliers send are below)
+    const sent = o.status === 'shipped' && o.shipment_id ? db.shipments.get(o.shipment_id) : null;
+    if (sent && sent.status !== 'delivered' && [13, 14].includes(sent.track?.status)) add({ key: `shipment:${o.id}`, area: 'carrier', provider: 'carrier', result: 'failed', severity: 'high', title: `Order ${ref(o)}: ${sent.track.status === 14 ? 'parcel going back to sender' : 'delivery failed'}`, detail: (sent.track.events || [])[0]?.text || '', order_ref: ref(o), order_id: o.id, at: sent.track.at || o.updated_at });
     for (const s of o.sub_orders || []) {
       const provider = s.direct ? (s.source || 'aliexpress') : (s.source || 'taobao');
       const k = `${o.id}:${s.outer_purchase_id || s.seller_id}`;
@@ -49,6 +64,14 @@ function collect() {
     const s = o.shipping_settlement;
     add({ key: `settle:${o.id}`, area: 'finance', result: s.state === 'needs_person' ? 'action' : 'failed', severity: 'high', title: `Order ${ref(o)}: shipping not settled`,
       detail: `${WHY[s.reason] || WHY.error}${s.grams && s.weighed_g ? ` (box ${s.grams} g, parcels ${s.weighed_g} g)` : ''}`, order_ref: ref(o), order_id: o.id, settle: { weight_g: s.weighed_g || s.grams || null }, at: s.at });
+  }
+  for (const o of db.orders.peek((x) => x.shipping_due > 0 && ['shipped', 'delivered'].includes(x.status) && Date.now() - (x.shipping_settled?.at || x.updated_at || 0) > DUE_DAYS * DAY)) {
+    add({ key: `shipdue:${o.id}`, area: 'finance', result: 'action', title: `Order ${ref(o)}: extra shipping is not paid`, detail: `${Number(o.shipping_due).toFixed(2)} ${String(o.currency || '').toUpperCase()}`, order_ref: ref(o), order_id: o.id, at: o.shipping_settled?.at || o.updated_at });
+  }
+  // Kinan Ship bookings that wait for a person
+  for (const b of db.ship_bookings.peek((x) => x.status === 'attention' || (x.status === 'booked' && ['exception', 'return_in_transit', 'returned'].includes(x.track?.status)))) {
+    const stuck = b.status === 'attention';
+    add({ key: `ship:${b.id}`, area: 'carrier', provider: 'kinan_ship', result: stuck ? 'stuck' : 'failed', severity: 'high', quiet: true, title: `Kinan Ship ${b.ref}: ${stuck ? 'booking needs a person' : 'delivery problem'}`, detail: `${b.option?.carrier || ''} ${b.option?.service || ''}`.trim(), at: b.updated_at || b.created_at });
   }
   // Product syncs, one row per provider
   const syncFail = {};
