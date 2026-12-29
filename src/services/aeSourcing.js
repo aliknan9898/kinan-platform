@@ -363,7 +363,7 @@ async function run({ count } = {}, by = 'auto') {
       let d;
       if (!localOnly) {
         st.queries.review++;
-        d = await src.curate(db.listings.get(l.id), item);
+        d = await src.curate(db.listings.get(l.id), item, { supplierOnly: true });
       }
       if (p.local_intake && (localOnly || !d || d.error)) {
         if (!localOnly) {
@@ -503,11 +503,11 @@ let reviewing = false; let reviewPausedUntil = 0;
  * The AI review those products are still waiting for, by the rules of a normal import: price and stock are read again,
  * the ones it keeps go live, the others are rejected with the reason. Stops for a while when the AI cannot answer.
  */
-async function reviewStaged({ max = REVIEW_BATCH } = {}) {
+async function reviewStaged({ max = require('./ai').mistralLive() ? 30 : REVIEW_BATCH } = {}) {
   const p = prefs();
-  if (reviewing || !p.enabled || now() < reviewPausedUntil || !require('./ai').enabled() || require('./smartImportPolicy').gateEnabled()) return null;
+  if (reviewing || !p.enabled || now() < reviewPausedUntil || !require('./ai').enabled({ supplierOnly: true }) || require('./smartImportPolicy').gateEnabled()) return null;
   const kinan = require('./buyforme').systemSeller(); const src = require('./sourcing'); const aes = require('./aliexpress'); const live = require('./importEvents');
-  const queue = db.listings.peek((l) => l.seller_id === kinan.id && isStaged(l)).sort((a, b) => (b.sourcing.orders || 0) - (a.sourcing.orders || 0)).slice(0, max).map((l) => l.id);
+  const queue = db.listings.peek((l) => l.seller_id === kinan.id && isStaged(l)).sort((a, b) => (a.sourcing.review_tries || 0) - (b.sourcing.review_tries || 0) || (b.sourcing.orders || 0) - (a.sourcing.orders || 0)).slice(0, max).map((l) => l.id);
   if (!queue.length) return null;
   reviewing = true; const st = { added: 0, rejected: 0, waiting: 0, reasons: {} }; const added = []; const refused = [];
   const reject = (l, why) => {
@@ -521,7 +521,7 @@ async function reviewStaged({ max = REVIEW_BATCH } = {}) {
       const l = await aes.resync(db.listings.get(id));
       if (l.sync_error) { // the supplier did not answer: later, behind the others
         const tries = (l.sourcing.review_tries || 0) + 1;
-        if (tries >= 3) reject(l, 'product details not available'); else db.listings.update(id, (x) => ({ ...x, sourcing: { ...x.sourcing, review_tries: tries, orders: 0 } }));
+        if (tries >= 3) reject(l, 'product details not available'); else db.listings.update(id, (x) => ({ ...x, sourcing: { ...x.sourcing, review_tries: tries } }));
         continue;
       }
       const sku = l.skus.find((k) => k.stock >= 5);
@@ -530,7 +530,12 @@ async function reviewStaged({ max = REVIEW_BATCH } = {}) {
       const quotes = l.sourcing.delivery_by_country && Object.keys(l.sourcing.delivery_by_country).length ? l.sourcing.delivery_by_country : storedQuotes(l, p.max_days);
       if (!Object.keys(quotes).length) { reject(l, `no delivery in ${p.max_days} days to any checked market`); continue; }
       const at = { dept: l.sourcing.dept, group: l.sourcing.group, kw: l.sourcing.keyword };
-      const d = await src.curate(l, at);
+      const d = await src.curate(l, at, { supplierOnly: true });
+      if (d?.error && d.status === 422) { // its photos could not be read: this product only, the AI is fine
+        const tries = (l.sourcing.review_tries || 0) + 1;
+        if (tries >= 3) reject(l, 'photos could not be read'); else db.listings.update(id, (x) => ({ ...x, sourcing: { ...x.sourcing, review_tries: tries } }));
+        continue;
+      }
       if (!d || d.error) {
         reviewPausedUntil = now() + (d?.status === 429 ? AI_QUOTA_DELAY : AI_RETRY_DELAY);
         st.error = d?.status === 429 ? 'AI rate or quota limit' : 'AI not reachable'; break;
@@ -560,6 +565,45 @@ async function reviewStaged({ max = REVIEW_BATCH } = {}) {
   return st;
 }
 
+/**
+ * Before Mistral decides anything (MISTRAL_LIVE=1), one trial: its answer for 20 waiting products and for 10 products an
+ * earlier AI review approved, written to the log only. No product is changed. Runs once per model.
+ */
+const TRIAL_ID = 'mistral_trial';
+async function mistralTrial() {
+  const ai = require('./ai');
+  if (reviewing || !ai.mistralReady() || ai.mistralLive()) return null;
+  const model = process.env.MISTRAL_MODEL || 'default';
+  const past = db.settings.get(TRIAL_ID);
+  if (past?.model === model && (past.done || past.attempts >= 5)) return null;
+  const save = (x) => (db.settings.get(TRIAL_ID) ? db.settings.update(TRIAL_ID, x) : db.settings.insert({ id: TRIAL_ID, ...x }));
+  const attempts = past?.model === model ? past.attempts + 1 : 1;
+  save({ model, done: false, attempts });
+  const src = require('./sourcing'); const min = src.prefs().min_quality;
+  const orders = (a, b) => (b.sourcing.orders || 0) - (a.sourcing.orders || 0);
+  const waiting = db.listings.peek(isStaged).sort(orders).slice(0, 20);
+  const approved = db.listings.peek((l) => l.source === 'aliexpress' && l.status === 'active' && l.ae_auto && l.sourcing?.quality).sort((a, b) => (b.sourcing.at || 0) - (a.sourcing.at || 0)).slice(0, 10);
+  const st = { waiting: { yes: 0, no: 0 }, approved: { yes: 0, no: 0 }, failed: 0 };
+  reviewing = true;
+  try {
+    for (const [group, rows] of [['waiting', waiting], ['approved', approved]]) {
+      for (const l of rows) {
+        const d = await src.curate(l, { dept: l.sourcing.dept, group: l.sourcing.group, kw: l.sourcing.keyword }, { only: 'mistral' });
+        if (!d || d.error) { st.failed++; if (!ai.mistralReady()) break; continue; }
+        const shown = Math.min(8, list(l.images).length);
+        const clean = new Set(list(d.clean_photos).filter((n) => Number.isInteger(n) && n >= 1 && n <= shown)).size;
+        const why = !d.photos_ok ? 'photos' : !d.keep ? 'product' : (Number(d.quality) || 0) < min ? 'quality' : clean < 2 ? 'clean photos' : '';
+        st[group][why ? 'no' : 'yes']++;
+        console.log(`[mistral-trial] ${group} ${l.id} ${why ? `no (${why})` : 'yes'} q${d.quality} photos ${clean}/${shown} — ${String(l.title || '').slice(0, 70)} — ${String(d.reason || '').slice(0, 140)}`);
+      }
+    }
+  } finally { reviewing = false; }
+  const answered = st.waiting.yes + st.waiting.no + st.approved.yes + st.approved.no;
+  save({ model, done: answered > 0 && st.failed <= answered, attempts, at: now(), result: st });
+  console.log(`[mistral-trial] finished, nothing changed: ${JSON.stringify(st)}`);
+  return st;
+}
+
 let lastSkip = '';
 async function tick() { const p = prefs(); if (!p.enabled || (!p.local_intake && Number(state().ai_retry_after) > now())) return null; 
   const out = await run({}, 'auto').catch((e) => console.warn('[ae-sourcing]', e.message));
@@ -578,4 +622,4 @@ function status() {
 }
 function stop() { stopAsked = true; return status(); }
 
-module.exports = { prefs, savePrefs, run, tick, reviewStaged, status, stop, search, freight, feeds, feedItems, findAll, _running: () => running };
+module.exports = { prefs, savePrefs, run, tick, reviewStaged, mistralTrial, status, stop, search, freight, feeds, feedItems, findAll, _running: () => running };
