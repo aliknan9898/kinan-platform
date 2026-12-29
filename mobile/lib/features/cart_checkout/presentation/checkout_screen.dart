@@ -2,6 +2,7 @@
 // Proprietary and confidential. See LICENSE.
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:kinan_core/l10n/european_text.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:uuid/uuid.dart';
 
@@ -289,7 +290,7 @@ class _CheckoutFormState extends ConsumerState<_CheckoutForm> {
                                 decoration: InputDecoration(labelText: t.fieldCountry),
                                 items: [
                                   for (final MapEntry(key: code, value: (en, ar)) in shippingCountries.entries)
-                                    DropdownMenuItem(value: code, child: Text(lang == 'ar' ? ar : en)),
+                                    DropdownMenuItem(value: code, child: Text(lang == 'ar' ? ar : europeanCountryName(code, lang) ?? en)),
                                 ],
                                 onChanged: (v) {
                                   if (v == null) return;

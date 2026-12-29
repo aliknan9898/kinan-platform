@@ -10,6 +10,7 @@ import 'package:kinan_core/core/theme/app_theme.dart';
 import 'package:kinan_core/core/ui/kinan_ui.dart';
 import 'package:kinan_core/core/ui/widgets.dart';
 import 'package:kinan_core/l10n/app_localizations.dart';
+import 'package:kinan_core/l10n/european_text.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../l10n/seller_localizations.dart';
@@ -218,7 +219,7 @@ class _ManualFormState extends ConsumerState<_ManualForm> {
     final t = SellerLocalizations.of(context);
     final k = context.k;
     final type = KinanType.of(context);
-    final ar = Localizations.localeOf(context).languageCode == 'ar';
+    final lang = Localizations.localeOf(context).languageCode;
     final currency = widget.config.currency;
     final hint = _source == ManualSource.aliexpress
         ? t.aliexpressShipsDirect(widget.config.aliexpressDeliveryDays ?? '7–15', currency)
@@ -369,7 +370,7 @@ class _ManualFormState extends ConsumerState<_ManualForm> {
                   items: [
                     DropdownMenuItem(value: '', child: Text(t.choose)),
                     for (final c in widget.config.categories)
-                      DropdownMenuItem(value: c.id, child: Text(ar && c.ar.isNotEmpty ? c.ar : c.en)),
+                      DropdownMenuItem(value: c.id, child: Text(lang == 'ar' && c.ar.isNotEmpty ? c.ar : europeanText(c.en, lang) ?? c.en)),
                   ],
                   onChanged: (v) => setState(() => _category = v ?? ''),
                 ),

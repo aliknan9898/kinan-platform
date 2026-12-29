@@ -87,7 +87,7 @@
     [/^is waiting — it will be paid on the next payout day,$/, 'قيد الانتظار، وسيُدفع في موعد الدفع القادم:'], [/^is being sent\.$/, 'قيد الإرسال.'], [/^is waiting\.$/, 'قيد الانتظار.'],
     [/^Earnings become available when the buyer receives the order\. Your earnings are your sale price minus the product cost, minus Kinan’s commission: (.+)% of your profit \(sale price − cost\) for products Kinan supplies or buys for you, or (.+)% of the sale price for products you ship yourself\.$/, 'تصبح الأرباح متاحة عندما يستلم المشتري الطلب. أرباحك هي سعر البيع ناقص تكلفة المنتج وعمولة Kinan: $1% من ربحك (سعر البيع − التكلفة) للمنتجات التي توفرها Kinan أو تشتريها لك، أو $2% من سعر البيع للمنتجات التي تشحنها بنفسك.'],
     [/^Commission: (.+)% of profit \((.+)% of the price on products you ship yourself\) · Status: (\w+)$/, function (m, a, b, st) { return 'العمولة: ' + a + '% من الربح (' + b + '% من السعر للمنتجات التي تشحنها بنفسك) · الحالة: ' + (STATUS[st] || st); }]
-  ]);
+  ], 'seller');
   // Browser dialogs are not part of the page, so the automatic translation never sees them.
   var ask = window.confirm.bind(window);
   window.confirm = function (text) { return ask(KinanLang.t(String(text))); };

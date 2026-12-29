@@ -157,3 +157,5 @@ h1,h2,h3,.logo bdi,.a3-apps b{font-family:'Bricolage Grotesque','IBM Plex Sans A
  .steps-row{grid-template-columns:1fr;gap:12px}.steps-row li,.steps-row li:first-child{flex-direction:row;padding:18px}
  .a3-apps a{min-height:310px}
 }
+/* German, French, Italian and Spanish words are longer: they break inside the tile instead of running over the next one. */
+.home-services li { min-width: 0; } .home-services span { max-width: 100%; overflow-wrap: anywhere; hyphens: auto; }

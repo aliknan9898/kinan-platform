@@ -15,7 +15,7 @@ import 'core/reels_theme.dart';
 import 'l10n/reels_localizations.dart';
 import 'routing/reels_root.dart';
 
-/// Root widget of KINAN Reels: English + Arabic (RTL), light first (dark only when chosen in Settings).
+/// Root widget of KINAN Reels: Arabic (RTL), English, French, German, Italian and Spanish, light first (dark only when chosen in Settings).
 class ReelsApp extends ConsumerWidget {
   const ReelsApp({super.key});
 

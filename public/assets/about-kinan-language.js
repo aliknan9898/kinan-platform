@@ -14,8 +14,11 @@
   // The phone's language, unless one was chosen in the Settings of a Kinan app on this device.
   let saved = null;
   try { saved = localStorage.getItem('kinan_lang'); } catch { /* private mode */ }
-  const locale = saved || navigator.language || navigator.languages?.[0] || '';
-  const language = /^ar(?:-|_|$)/i.test(locale) ? 'ar' : 'en';
+  // The introduction is written in Arabic and in English; page-lang.js turns the English one into French, German, Italian or Spanish.
+  const known = /^(ar|en|fr|de|it|es)(?:-|_|$)/i;
+  const phone = navigator.languages?.length ? [...navigator.languages] : [navigator.language || ''];
+  const locale = [saved || '', ...phone].find((l) => known.test(l)) || '';
+  const language = /^ar/i.test(locale) ? 'ar' : 'en';
   if (language === document.documentElement.lang) return;
 
   const alternate = document.querySelector(`link[rel="alternate"][hreflang="${language}"]`);

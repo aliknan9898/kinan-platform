@@ -14,7 +14,7 @@ import 'core/seller_theme.dart';
 import 'l10n/seller_localizations.dart';
 import 'routing/seller_root.dart';
 
-/// Root widget of Kinan Seller: English + Arabic (RTL), light / dark, the shop's design system in Seller colours.
+/// Root widget of Kinan Seller: Arabic (RTL), English, French, German, Italian and Spanish, light / dark, the shop's design system in Seller colours.
 class SellerApp extends ConsumerWidget {
   const SellerApp({super.key});
 

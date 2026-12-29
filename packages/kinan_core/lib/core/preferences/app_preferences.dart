@@ -4,7 +4,7 @@
 import 'dart:convert';
 import 'dart:async';
 
-import 'package:flutter/widgets.dart' show WidgetsBinding;
+import 'package:flutter/widgets.dart' show Locale, WidgetsBinding, WidgetsBindingObserver;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart' show ThemeMode;
 
@@ -136,25 +136,56 @@ class ThemeModeController extends Notifier<ThemeMode> {
   }
 }
 
-/// The customer's language for screens and backend texts (`X-Kinan-Lang`): `en` or `ar`. Follows the phone until the
-/// customer picks one in Account → Language.
-final appLanguageProvider = NotifierProvider<AppLanguageController, String>(AppLanguageController.new);
+/// The languages of every Kinan app and page, each in its own words. Arabic first, then English, as in the settings.
+const appLanguages = <String, String>{
+  'ar': 'العربية',
+  'en': 'English',
+  'fr': 'Français',
+  'de': 'Deutsch',
+  'it': 'Italiano',
+  'es': 'Español',
+};
 
-class AppLanguageController extends Notifier<String> {
-  static const supported = {'en', 'ar'};
+/// The language chosen in the settings, or null while the app follows the phone.
+final languageChoiceProvider = NotifierProvider<LanguageChoiceController, String?>(LanguageChoiceController.new);
 
+class LanguageChoiceController extends Notifier<String?> {
   @override
-  String build() {
+  String? build() {
     final saved = ref.read(savedPreferencesProvider).language;
-    if (saved != null && supported.contains(saved)) return saved;
-    return WidgetsBinding.instance.platformDispatcher.locale.languageCode == 'ar' ? 'ar' : 'en';
+    return appLanguages.containsKey(saved) ? saved : null;
   }
 
-  void set(String lang) {
-    if (!supported.contains(lang)) return;
+  void set(String? lang) {
+    if (lang != null && !appLanguages.containsKey(lang)) return;
     state = lang;
     unawaited(ref.read(preferencesStoreProvider).write('kinan_lang', lang).catchError((Object _) {}));
   }
+}
+
+/// The first of the phone's languages that Kinan has; otherwise English.
+String phoneLanguage(Iterable<Locale> locales) =>
+    locales.map((l) => l.languageCode).firstWhere(appLanguages.containsKey, orElse: () => 'en');
+
+/// The language of the screens and backend texts (`X-Kinan-Lang`): a key of [appLanguages]. It follows the phone, also
+/// when the phone's language changes while the app is open, until one is picked in the settings.
+final appLanguageProvider = NotifierProvider<AppLanguageController, String>(AppLanguageController.new);
+
+class AppLanguageController extends Notifier<String> with WidgetsBindingObserver {
+  @override
+  String build() {
+    final chosen = ref.watch(languageChoiceProvider);
+    if (chosen != null) return chosen;
+    final binding = WidgetsBinding.instance..addObserver(this);
+    ref.onDispose(() => binding.removeObserver(this));
+    return phoneLanguage(binding.platformDispatcher.locales);
+  }
+
+  @override
+  void didChangeLocales(List<Locale>? locales) => state = phoneLanguage(locales ?? const []);
+
+  /// Picks a language, or goes back to the phone's with null.
+  void set(String? lang) => ref.read(languageChoiceProvider.notifier).set(lang);
 }
 
 /// The delivery country the customer confirmed (ISO alpha-2), or null: then the catalogue shows product prices without

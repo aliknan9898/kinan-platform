@@ -9,7 +9,7 @@
   const PLACES = { shop: ['#nav-cart', '#acct-cart'], seller: ['.mtop .shopbtn', '.side .foot .shopbtn'], ship: ['#tools'], reels: ['#settings-btn'], warehouse: ['#app > header .acct'], admin: [] }[app] || [];
   const ICON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9.5a6 6 0 0 1 12 0c0 6 2.5 7 2.5 7h-17S6 15.5 6 9.5"/><path d="M10 20a2.2 2.2 0 0 0 4 0"/></svg>';
   const arabic = () => (window.KinanSettings ? window.KinanSettings.language() : window.KinanLang ? window.KinanLang.lang : document.documentElement.lang) === 'ar';
-  const L = (en, ar) => (arabic() ? ar : en);
+  const L = (en, ar) => (arabic() ? ar : (window.KinanLang || window.KinanPageLang)?.t(en) || en);
   const esc = (v) => String(v ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const link = (u) => (/^\/(?![/\\])/.test(u || '') ? u : '');
   let data = null; let dialog = null;
@@ -24,8 +24,9 @@
   function when(t) {
     const m = Math.max(0, Math.round((Date.now() - t) / 60000));
     if (m < 1) return L('just now', 'الآن');
-    const rel = new Intl.RelativeTimeFormat(L('en', 'ar-EG-u-nu-latn'), { numeric: 'auto' });
-    return m < 60 ? rel.format(-m, 'minute') : m < 1440 ? rel.format(-Math.round(m / 60), 'hour') : new Date(t).toLocaleDateString(L('en-GB', 'ar-EG-u-nu-latn'), { day: 'numeric', month: 'long' });
+    const code = arabic() ? 'ar-EG-u-nu-latn' : (window.KinanLang || {}).lang || (window.KinanPageLang || {}).language || 'en';
+    const rel = new Intl.RelativeTimeFormat(code, { numeric: 'auto' });
+    return m < 60 ? rel.format(-m, 'minute') : m < 1440 ? rel.format(-Math.round(m / 60), 'hour') : new Date(t).toLocaleDateString(code === 'en' ? 'en-GB' : code, { day: 'numeric', month: 'long' });
   }
 
   // ---------- phone notifications ----------

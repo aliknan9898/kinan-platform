@@ -31,7 +31,7 @@ const kActionPaths = <String, String>{
 ${Object.entries(paths).filter(([k]) => rules.some((r) => r.icon === k)).map(([k, v]) => `  '${k}': '${v}',`).join('\n')}
 };
 
-/// Icon, tone and the words (English and Arabic) of the action. The first match wins.
+/// Icon, tone and the words of the action, in the languages of the apps. The first match wins.
 final kActionRules = <(String, String, RegExp)>[
 ${rules.map((r) => `  ('${r.icon}', '${r.tone}', RegExp(r'${r.words}', caseSensitive: false)),`).join('\n')}
 ];

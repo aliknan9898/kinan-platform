@@ -117,8 +117,8 @@ const server = http.createServer(async (req, res) => {
         const cat = shipping.CATEGORIES.find(([id]) => id === catPage[1]);
         if (cat) return page(res, 'shop.html', { stripe: true, title: `${cat[1]} — Kinan Shop`, body: seo.ssrList({ title: cat[1], intro: `${cat[1]} delivered to your door with tracking — ${cat[2]}.`, category: cat[0] }), head: seo.listJsonLd(cat[1], seo.liveProducts().filter(({ l }) => (l.category || 'other') === cat[0]), `/c/${cat[0]}`) + shareHead({ title: `${cat[1]} — Kinan Shop`, description: `Shop ${cat[1].toLowerCase()} on Kinan, delivered with tracking.`, url: `/c/${cat[0]}`, hash: `#/c/${cat[0]}` }) });
       }
-      const il = p.match(/^\/i18n\/(fr|de|it|es)\.json$/);
-      if (il) { const d = require('./services/uilang').serve(il[1]); res.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'public, max-age=600' }); return res.end(JSON.stringify(d)); }
+      const il = p.match(/^\/i18n\/(fr|de|it|es)(?:-(seller|ship|staff|admin|pages))?\.json$/);
+      if (il) { const d = require('./services/uilang').serve(il[1], il[2]); res.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'public, max-age=600' }); return res.end(JSON.stringify(d)); }
       // Site-ownership files (Banggood, Google, Pinterest …) uploaded in the admin, served from the site root
       const vf = /^\/[\w.-]{3,100}\.(html|txt|xml)$/.test(p) ? (db.settings.get('verify_files')?.files || {})[p.slice(1)] : null;
       if (vf != null) { res.writeHead(200, { 'Content-Type': `${p.endsWith('.html') ? 'text/html' : p.endsWith('.xml') ? 'application/xml' : 'text/plain'}; charset=utf-8`, 'Cache-Control': 'no-cache' }); return res.end(vf); }

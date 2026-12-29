@@ -32,7 +32,7 @@ test('no page has a language switch outside Settings', () => {
   for (const f of files) assert.doesNotMatch(read(f), /data-lang-toggle|KinanLang\.button|id="lang"|kinan-erp-lang|kinan_partner_lang/, f);
   // The choices appear only in a settings screen or window
   const pickers = files.filter((f) => !f.endsWith('i18n.js') && /KinanLang\.(picker|folded)\(|KinanSettings\.picker\(/.test(read(f)));
-  assert.deepEqual(pickers.sort(), ['admin.html', 'assets/route-account.js', 'seller.html']); // shop Settings lives in the lazily loaded account route
+  assert.deepEqual(pickers.sort(), ['admin.html', 'assets/reels.js', 'assets/route-account.js', 'seller.html']); // Reels: its settings sheet; shop Settings lives in the lazily loaded account route
   assert.match(read('partners.html'), /KinanSettings\.button\(/);
   assert.match(read('warehouse.html'), /class="acct-menu">[\s\S]*?data-app-settings[\s\S]*?id="lo"/, 'warehouse: Settings and sign-out are inside the account menu');
   assert.doesNotMatch(read('warehouse.html'), /KinanSettings\.button/);
@@ -49,7 +49,12 @@ test('the language follows the phone until one is chosen in Settings', () => {
   assert.equal(lang({ phone: ['ar-MT'] }), 'ar');
   assert.equal(lang({ phone: ['en-US', 'ar'] }), 'en');
   assert.equal(lang({ phone: ['fr-FR'] }), 'en');
-  assert.equal(lang({ phone: ['fr-FR', 'ar'] }), 'ar');
+  assert.equal(lang({ phone: ['fr-FR', 'ar'] }), 'en', 'French comes first: the page is drawn in English and translated');
+  const ui = (o) => run('assets/app-settings.js', o).settings.ui();
+  assert.equal(ui({ phone: ['fr-FR', 'ar'] }), 'fr');
+  assert.equal(ui({ phone: ['ja', 'it-CH'] }), 'it');
+  assert.equal(ui({ phone: ['ja'] }), 'en');
+  assert.equal(ui({ phone: ['ar'], saved: 'de' }), 'de');
   assert.equal(lang({ phone: ['ar'], saved: 'en' }), 'en');
   assert.equal(lang({ phone: ['ar'], saved: 'junk' }), 'ar');
   assert.equal(lang({ phone: ['ar'], blocked: true }), 'ar');

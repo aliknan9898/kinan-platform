@@ -77,10 +77,10 @@ test('a section or details window that fails says so, offers a way on, and escap
 });
 
 test('dates follow the language of the page, with 0-9 digits', () => {
-  assert.match(html, /const LOCALE = KinanLang\.lang === 'ar' \? 'ar-u-nu-latn' : 'en-GB'/);
+  assert.match(html, /const LOCALE = KinanLang\.locale;/);
   assert.doesNotMatch(html, /new Date\([^)]*\)\.toLocale(String|DateString|TimeString)\('en-GB'/);
   const source = html.slice(html.indexOf('const LOCALE'), html.indexOf('/** An empty list'));
-  const date = (lang) => vm.runInNewContext(`${source}\ndate`, { KinanLang: { lang } });
+  const date = (lang) => vm.runInNewContext(`${source}\ndate`, { KinanLang: { lang, locale: lang === 'ar' ? 'ar-u-nu-latn' : 'en-GB' } });
   assert.match(date('en')(Date.UTC(2026, 11, 25, 8, 34)), /25 Dec 2026/);
   assert.match(date('ar')(Date.UTC(2026, 11, 25, 8, 34)), /^\u2068.*25 ديسمبر 2026.*\u2069$/);
   assert.equal(date('ar')(0), '—');

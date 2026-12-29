@@ -16,8 +16,8 @@
     del(k) { try { localStorage.removeItem(k); } catch { /* private mode */ } }
   };
 
-  // ---------- language (no switcher in the header: the language chosen in a Kinan app on this device, else the phone's) ----------
-  const lang = (() => { let saved = null; try { saved = localStorage.getItem('kinan_lang'); } catch { /* */ } const l = saved || navigator.language || ''; return /^ar\b|^ar[-_]/i.test(l) || l === 'ar' ? 'ar' : 'en'; })();
+  // ---------- language (no switcher in the header: the one chosen in Settings on this device, else the phone's) ----------
+  const lang = window.KinanSettings.language(); // 'ar' or 'en'; page-lang.js translates the English page into the other languages
   document.documentElement.lang = lang;
   document.documentElement.dir = lang === 'ar' ? 'rtl' : 'ltr';
   const AR = {
@@ -25,7 +25,7 @@
     'Search reels': 'ابحث في Reels', 'Search products, categories or shops': 'ابحث عن منتج أو قسم أو متجر', Search: 'بحث', Categories: 'الأقسام',
     'No reels match “%s”': 'لا توجد مقاطع لـ «%s»', 'Try other words, or clear the search.': 'جرّب كلمات أخرى، أو امسح البحث.', 'Clear search': 'مسح البحث',
     'For you': 'لك', Deals: 'العروض', 'Reels settings': 'إعدادات Reels', 'Sign in': 'تسجيل الدخول', 'Loading reels…': 'جارٍ تحميل المقاطع…',
-    'Report': 'إبلاغ',
+    'Report': 'إبلاغ', Language: 'اللغة',
     'Report this': 'الإبلاغ عن هذا المحتوى',
     'Tell us what is wrong. Our team checks every report. Your name is not shown to anyone.': 'أخبرنا بالمشكلة. يراجع فريقنا كل بلاغ، ولا يظهر اسمك لأحد.',
     'Offensive or hateful': 'مسيء أو يحض على الكراهية',
@@ -60,7 +60,7 @@
     'Reels are paused': 'المقاطع متوقفة مؤقتاً', 'You have seen everything — here they are again.': 'شاهدت كل شيء، وهذه المقاطع من جديد.', 'Paused': 'متوقف', 'Playing': 'قيد التشغيل',
     'This product sold out': 'نفدت كمية هذا المنتج', 'Choose an option': 'اختر خياراً', 'Cart': 'السلة'
   };
-  const t = (s, ...a) => { let out = lang === 'ar' ? (AR[s] || s) : s; for (const v of a) out = out.replace('%s', v); return out; };
+  const t = (s, ...a) => { let out = lang === 'ar' ? (AR[s] || s) : window.KinanPageLang ? window.KinanPageLang.t(s) : s; for (const v of a) out = out.replace('%s', v); return out; };
   for (const el of $$('[data-t]')) el.textContent = t(el.dataset.t);
   for (const el of $$('[data-t-label]')) el.setAttribute('aria-label', t(el.dataset.tLabel));
   $('.skip').textContent = t('Skip to the reels');
@@ -127,7 +127,7 @@
     } catch { /* plain text */ }
     return String(props).split(/[;,]/).map((x) => x.split(':').pop()).filter(Boolean).join(' / ') || fallback;
   }
-  const catName = (id) => { const c = reelsCfg.categories.find((x) => x.id === id); return c ? (lang === 'ar' ? c.ar : c.en) : id; };
+  const catName = (id) => { const c = reelsCfg.categories.find((x) => x.id === id); return c ? (lang === 'ar' ? c.ar : t(c.en)) : id; };
   const title = (p) => (lang === 'ar' && p.title_ar) || p.title;
 
   // ---------- the viewer's taste: guests keep it on this device (the server stores nothing for them) ----------
@@ -541,6 +541,7 @@
       <div class="who">${me ? `<a class="face" href="/shop#/account" aria-label="${esc(t('Account'))}">${esc(String(me.name || me.email || 'K').trim().charAt(0).toUpperCase())}${me.avatar ? `<img src="${esc(me.avatar)}" alt="" referrerpolicy="no-referrer" onerror="this.remove()">` : ''}</a>` : ''}<p>${esc(me ? t('Signed in as %s', me.name || me.email || '') : t('Guest: your choices stay on this device.'))}</p></div>
       <div class="switch"><div class="txt"><b>${esc(t('Personal feed'))}</b><small>${esc(t('Reels follow what you watch, like and buy. Off: newest reels and deals first.'))}</small></div>
         <button type="button" class="toggle" role="switch" id="st-personal" aria-checked="${personal}" aria-label="${esc(t('Personal feed'))}"></button></div>
+      <h3>${esc(t('Language'))}</h3>${window.KinanSettings.picker()}
       <h3>${esc(t('Your interests'))}</h3><p>${interests.length ? interests.map((c) => esc(catName(c))).join(' · ') : '—'}</p>
       <div class="stack"><button type="button" class="btn quiet" id="st-edit">${esc(t('Edit interests'))}</button></div>
       <h3>${esc(t('Reset my feed'))}</h3><p>${esc(t('This clears what Reels learned about you and your interests.'))}</p>

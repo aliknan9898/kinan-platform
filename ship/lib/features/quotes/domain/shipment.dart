@@ -1,6 +1,8 @@
 // Copyright (c) 2026 Ali Almadhoun Mohammed Kinan. All rights reserved.
 // Proprietary and confidential. See LICENSE.
 
+import 'package:kinan_core/l10n/european_text.dart';
+
 import '../../../core/ship_terms.dart';
 
 /// `GET /api/ship/config`: the countries Kinan Ship serves and the limits (src/ship/quotes.js `publicConfig`).
@@ -17,7 +19,7 @@ class ShipCountry {
   final String code;
   final String en;
   final String ar;
-  String name(String language) => language == 'ar' && ar.isNotEmpty ? ar : en;
+  String name(String language) => language == 'ar' && ar.isNotEmpty ? ar : europeanCountryName(code, language) ?? en;
 }
 
 /// One end of the shipment: country, town, optional postcode (the form's `from.*` / `to.*`).
