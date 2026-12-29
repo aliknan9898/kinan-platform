@@ -72,3 +72,11 @@ test('pages with buttons load the icons; a page that is not an app plays no open
   }
   assert.match(read('public/assets/experience.js'), /if \(!\(app in APPS\)\) return;/);
 });
+
+test('language choices carry no icon: it covered the first letters of the names on phones', () => {
+  const js = read('public/assets/experience.js');
+  assert.match(js, /const PLAIN = '\.langpick, \.applang:not\(\.apptheme\),/);
+  assert.match(js, /b\.closest\(PLAIN\)/);
+  assert.match(read('public/assets/i18n.js'), /class="langpick"/);
+  assert.match(read('public/assets/app-settings.js'), /class="applang" data-no-tr/);
+});

@@ -101,9 +101,9 @@
 /* filled buttons: a gold line icon, dark on gold and white on red */
 :is(.btn:not(.ghost, .quiet, .danger, .k3-gold), .kn-btn--primary) > .kn-ico[data-mean] { width: 1.2em; height: 1.2em; padding: 0; margin-block: 0; color: #ffd257; background: none; }
 .home-search button > .kn-ico[data-mean] { padding: 0; color: #ffd257; background: none; }
-/* a choice with two lines (language): the icon stands at its side; a counter: in its corner */
-:is(.langopt, .applang button) { position: relative; }
-:is(.langopt, .applang button) > .kn-ico[data-mean] { position: absolute; inset-inline-start: 12px; top: 50%; translate: 0 -50%; margin: 0; }
+/* light or dark: the icon stands at its side; a counter: in its corner */
+.applang button { position: relative; }
+.applang button > .kn-ico[data-mean] { position: absolute; inset-inline-start: 12px; top: 50%; translate: 0 -50%; margin: 0; }
 .count > .kn-ico[data-mean] { margin: 0 0 4px; }
 :is(.k3-gold, .h3-key, .btn.buy) > .kn-ico[data-mean] { width: 1.2em; height: 1.2em; padding: 0; margin-block: 0; color: #172923; background: none; }
 button:disabled > .kn-ico { opacity: .7; }
