@@ -199,5 +199,5 @@
     [/^1 offer · charged weight ([\d.]+) kg$/, 'عرض واحد · الوزن المحتسب $1 كغ'], [/^2 offers · charged weight ([\d.]+) kg$/, 'عرضان · الوزن المحتسب $1 كغ'],
     [/^([3-9]|10) offers · charged weight ([\d.]+) kg$/, '$1 عروض · الوزن المحتسب $2 كغ'], [/^(\d+) offers · charged weight ([\d.]+) kg$/, '$1 عرضًا · الوزن المحتسب $2 كغ'],
     [/^Up to (\d+) parcels per shipment$/, 'الحد الأقصى $1 طرود في الشحنة']
-  ]);
+  ], 'ship');
 })();

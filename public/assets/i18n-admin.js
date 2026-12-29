@@ -212,5 +212,5 @@
     [/^Render environment · (.+)$/, 'بيئة Render · $1'], [/^✗ missing (.+)$/, '✗ ينقص $1'], [/^Messages waiting to be processed: (\d+)$/, 'رسائل بانتظار المعالجة: $1'], [/^· Local data store$/, '· مخزن بيانات محلي'], [/^(\d+) min$/, '$1 دقيقة'], [/^(\d+) products live$/, '$1 منتج معروض'], [/^· average margin (.+)% · shop page$/, '· متوسط الهامش $1٪ · صفحة المتجر'],
     [/^Older staff roles keep broad access\. Review them below: (\d+)$/, 'أدوار الموظفين القديمة ما زالت بصلاحيات واسعة. راجعها أدناه: $1'], [/^Missing: (.+)$/, function (m, list) { var names = { company: 'الشركة', address: 'العنوان', city: 'المدينة', postal_code: 'الرمز البريدي', email: 'البريد' }; return 'الناقص: ' + list.split(', ').map(function (x) { return names[x] || x; }).join('، '); }],
     [/^· (.+) · order$/, '· $1 · الطلب'], [/^(.+) · not created$/, '$1 · غير مُنشأ']
-  ]);
+  ], 'admin');
 })();

@@ -1,6 +1,6 @@
 // Copyright (c) 2026 Ali Almadhoun Mohammed Kinan. All rights reserved.
 // Proprietary and confidential. See LICENSE.
-/* Arabic / English for Kinan Shop, Kinan Seller and the public pages.
+/* The languages of Kinan Shop, Kinan Seller and the public pages.
    Loaded in <head>: sets lang/dir before the first paint. The apps keep writing English;
    in Arabic mode every UI text node and placeholder is swapped for its Arabic version as it
    appears (exact phrases + a few patterns for text with numbers). Product titles and other
@@ -9,8 +9,8 @@
 (function () {
   var KEY = 'kinan_lang';
   var root = document.documentElement;
-  // English is the source; Arabic is written by hand below; French, German, Italian and Spanish are translated by Kinan's AI
-  // on the server (/i18n/<lang>.json) and kept in this browser.
+  // English is the source; Arabic is written by hand below; French, German, Italian and Spanish come from the server
+  // (/i18n/<lang>.json, src/services/uilang.js) and are kept in this browser.
   var LANGS = ['en', 'ar', 'fr', 'de', 'it', 'es'];
   var NAMES = { en: 'English', ar: 'العربية', fr: 'Français', de: 'Deutsch', it: 'Italiano', es: 'Español' };
   var only = ((root.getAttribute && root.getAttribute('data-langs')) || '').split(/\s+/).filter(Boolean);
@@ -602,20 +602,23 @@
     if (node.nodeName === 'OPTION' || node.nodeName === 'INPUT' && (node.type === 'button' || node.type === 'submit')) { /* option text is a text node; buttons handled by value below */ }
     for (var c = node.firstChild; c; c = c.nextSibling) walk(c);
   }
-  // fr/de/it/es: use the copy kept in this browser at once, then fetch the latest and translate the page again
-  var DKEY = 'kinan_i18n_' + lang;
-  if (lang !== 'en' && lang !== 'ar') {
-    try { var kept = JSON.parse(localStorage.getItem(DKEY) || 'null'); if (kept && kept.dict) DICT = kept.dict; } catch (e) { /* ignore */ }
+  // fr/de/it/es: use the copy kept in this browser at once, then fetch the latest and translate the page again.
+  // `group`: the extra phrases of one kind of page (seller, ship, staff, admin); none: the phrases of this file.
+  function load(group) {
+    if (lang === 'en' || lang === 'ar') return;
+    var name = lang + (group ? '-' + group : ''); var key = 'kinan_i18n_' + name; var version = null;
+    function use(dict) { DICT = DICT || {}; for (var k in dict) if (Object.prototype.hasOwnProperty.call(dict, k)) DICT[k] = dict[k]; }
+    try { var kept = JSON.parse(localStorage.getItem(key) || 'null'); if (kept && kept.dict) { use(kept.dict); version = kept.v; } } catch (e) { /* ignore */ }
     try {
-      fetch('/i18n/' + lang + '.json', { credentials: 'omit' }).then(function (r) { return r.ok ? r.json() : null; }).then(function (d) {
+      fetch('/i18n/' + name + '.json', { credentials: 'omit' }).then(function (r) { return r.ok ? r.json() : null; }).then(function (d) {
         if (!d || !d.dict) return;
-        var changed = !DICT || Object.keys(d.dict).length !== Object.keys(DICT).length;
-        DICT = d.dict;
-        try { localStorage.setItem(DKEY, JSON.stringify({ v: d.v, dict: d.dict })); } catch (e) { /* full */ }
-        if (changed && document.body) { document.title = tr(document.title); walk(document.body); }
+        use(d.dict);
+        try { localStorage.setItem(key, JSON.stringify({ v: d.v, dict: d.dict })); } catch (e) { /* full */ }
+        if (d.v !== version && document.body) { document.title = tr(document.title); walk(document.body); }
       }).catch(function () {});
     } catch (e) { /* old browser */ }
   }
+  load();
   function start() {
     if (lang === 'en') return;
     document.title = tr(document.title);
@@ -630,7 +633,7 @@
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
 
-  /** 'auto' follows the phone's language; 'ar' / 'en' is the person's own choice. */
+  /** 'auto' follows the phone's language; a language code is the person's own choice. */
   function set(l) { if (l !== 'auto' && supported.indexOf(l) < 0) return; try { if (l === 'auto') localStorage.removeItem(KEY); else localStorage.setItem(KEY, l); } catch (e) { /* ignore */ } location.reload(); }
   document.addEventListener('click', function (e) {
     var p = e.target.closest && e.target.closest('[data-lang-set]');
@@ -638,11 +641,14 @@
   });
   var phone = NAMES[phoneLang()];
   window.KinanLang = {
+    /** For dates: British order in English, Western digits in Arabic. */
+    locale: lang === 'ar' ? 'ar-u-nu-latn' : lang === 'en' ? 'en-GB' : lang,
     lang: lang, t: tr, set: set, langs: supported, names: NAMES,
-    /** Extra Arabic phrases and patterns for one app (admin, warehouse); call before the page is drawn. */
-    add: function (dict, patterns) {
+    /** Extra Arabic phrases and patterns for one kind of page, and its group of translations; call before the page is drawn. */
+    add: function (dict, patterns, group) {
       for (var k in dict) if (Object.prototype.hasOwnProperty.call(dict, k) && !Object.prototype.hasOwnProperty.call(AR, k)) AR[k] = dict[k];
-      if (patterns) for (var i = patterns.length - 1; i >= 0; i--) { PATTERNS.unshift(patterns[i]); TEMPLATES.unshift(null); }
+      if (patterns) for (var i = patterns.length - 1; i >= 0; i--) { PATTERNS.unshift(patterns[i]); TEMPLATES.unshift(template(patterns[i][0])); }
+      if (group) load(group);
     },
     /** For the server's translator: every English phrase, and the patterns as sentences with {0} blanks. */
     _source: function () { return { keys: Object.keys(AR), templates: TEMPLATES.filter(Boolean) }; },
@@ -650,7 +656,7 @@
     mode: mode,
     /** Countries A→Z in the language the person reads (Arabic names in Arabic order). */
     sortCountries: function (list) { var name = function (n) { return lang !== 'en' ? tr(n) : n; }; return (list || []).slice().sort(function (a, b) { return name(a[1]).localeCompare(name(b[1]), lang); }); },
-    /** Language setting for the settings page: phone language (automatic), العربية, English. */
+    /** Language setting for the settings page: phone language (automatic) or one of the languages. */
     picker: function () {
       var m = mode();
       var opt = function (v, label, sub) { return '<button type="button" data-lang-set="' + v + '" data-no-tr class="langopt' + (m === v ? ' on' : '') + '">' + '<b>' + label + '</b>' + (sub ? '<small>' + sub + '</small>' : '') + '</button>'; };

@@ -3,6 +3,7 @@
 ## Unreleased (development branch)
 
 ### Added
+- French, German, Italian and Spanish in all six phone apps and on every web page, next to Arabic and English. The language follows the device and can be changed in Settings. How it works: `docs/LANGUAGES.md`.
 - Admin → Customer cards: search and sort customers, and one card per customer with the Kinan ID, balance and its history, orders and addresses.
 - Identity photos and details of closed shops can be erased automatically (`SELLER_ID_RETENTION_MONTHS`, off by default).
 - Privacy Policy: Apple, WhatsApp, direct suppliers, email, AI, error and location providers, seller identity checks; Arabic text at `/privacy/ar`.

@@ -150,7 +150,7 @@ function pcPoint(frac) {
   const f = (want - len[i - 1]) / ((len[i] - len[i - 1]) || 1);
   return [pts[i - 1][0] + (pts[i][0] - pts[i - 1][0]) * f, pts[i - 1][1] + (pts[i][1] - pts[i - 1][1]) * f];
 }
-const pcShortDate = (d) => new Date(d).toLocaleDateString(KinanLang.lang === 'ar' ? 'ar-u-nu-latn' : undefined, { day: 'numeric', month: 'short' });
+const pcShortDate = (d) => new Date(d).toLocaleDateString(KinanLang.lang === 'en' ? undefined : KinanLang.locale, { day: 'numeric', month: 'short' });
 /** p: { carrier, number, url, track: { stage, events }, shipped_at?, days? ('7–12'), from?, to?, address?, extra? (html), key } */
 function parcelCard(p) {
   const t = (x) => esc(KinanLang.t(x));
@@ -236,7 +236,7 @@ const HERO = {
   refunded: ['Refunded', 'Your money went back to your payment method.', 'bad'],
   attention: ['We’re checking your order', 'Kinan support is looking into it and will message you here.', 'warn']
 };
-const heroDay = (ms) => new Date(ms).toLocaleDateString(KinanLang.lang === 'ar' ? 'ar-u-nu-latn' : 'en-GB', { weekday: 'short', day: 'numeric', month: 'short' });
+const heroDay = (ms) => new Date(ms).toLocaleDateString(KinanLang.locale || 'en-GB', { weekday: 'short', day: 'numeric', month: 'short' });
 /** Delivery estimate: from the shipping date once shipped, otherwise the quoted transit time. */
 function heroEta(o) {
   const m = String(o.shipping_days || '').match(/(\d+)\D+(\d+)|^(\d+)$/);

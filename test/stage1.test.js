@@ -90,7 +90,10 @@ test('languages: phrases translated by the AI (blanks kept), served per language
   assert.deepStrictEqual(Object.keys(done).sort(), ['de', 'es', 'fr', 'it']);
   assert.strictEqual(done.fr, 60);
   const served = ui.serve('fr');
-  assert.strictEqual(served.done, 60);
+  const seeded = src.keys.filter((k) => require('../src/services/uiSeed.json').text[k]).length;
+  assert.ok(seeded > 500, 'phrases the apps already have are not sent to the AI');
+  assert.strictEqual(served.done, seeded + 60);
+  assert.strictEqual(served.dict.Cart, 'Panier');
   assert.strictEqual(ui.serve('xx'), null);
 
   // the browser side: a French phone gets French text, numbers kept

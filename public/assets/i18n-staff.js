@@ -921,5 +921,5 @@
     [/^no delivery in (\d+) days to any checked market$/, 'لا شحن خلال $1 يومًا إلى أي سوق'],
     [/^Paused (.+)$/, 'متوقف منذ $1'], [/^(\d+) \/ (\d+) created$/, '$1 / $2 مُنشأ'], [/^(\d+) products$/, '$1 منتج'], [/^(\d+) to send · (\d+) sent$/, '$1 للإرسال · $2 أُرسل'], [/^(\d+) to send$/, '$1 للإرسال'], [/^Send to (\d+) sellers$/, 'إرسال إلى $1 بائع'], [/^✓ Company notice sent to (\d+) sellers\.$/, '✓ أُرسل إشعار الشركة إلى $1 بائع.'], [/^Pause$/, 'إيقاف مؤقت'], [/^(\d+) products · (\d+) store staff$/, '$1 منتج · $2 موظف للمتجر'], [/^(\d+) h ago$/, 'منذ $1 ساعة'], [/^(\d+) days ago$/, 'منذ $1 يوم'], [/^less than an hour ago$/, 'منذ أقل من ساعة'],
     [/^(\d+)–([2-9]|10) working days$/, 'من $1 إلى $2 أيام عمل'], [/^(\d+)–(\d+) working days$/, 'من $1 إلى $2 يوم عمل'], [/^(\d+) working days$/, '$1 أيام عمل']
-  ]);
+  ], 'staff');
 })();
