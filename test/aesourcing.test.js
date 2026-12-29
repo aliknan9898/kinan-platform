@@ -212,3 +212,56 @@ test('free local intake keeps importing during AI cooldown and never publishes d
   db.settings.remove('ae_sourcing');
   if (old) db.settings.insert(old);
 });
+
+test('staged products get their AI review once the AI answers: good ones go live, bad ones are rejected', async (t) => {
+  const seller = require('../src/services/buyforme').systemSeller();
+  const E = require('../src/services/eligibility');
+  const specs = {
+    '1005000000000031': { title: 'Staged good lamp', keep: true, orders: 900 },
+    '1005000000000032': { title: 'Staged poor lamp', keep: false, orders: 800 },
+    '1005000000000033': { title: 'Staged sold out lamp', keep: true, orders: 700, stock: 0 },
+    '1005000000000034': { title: 'Staged old record lamp', keep: true, orders: 600, old: true },
+    '1005000000000035': { title: 'Staged no delivery lamp', keep: true, orders: 500, none: true }
+  };
+  db.listings.all((l) => l.source === 'aliexpress' && l.sourcing?.ai === 'pending').forEach((l) => db.listings.remove(l.id));
+  const ids = {};
+  for (const [pid, x] of Object.entries(specs)) {
+    PRODUCTS[pid] = { title: x.title, days: 6, imgs: 5, keep: x.keep };
+    const l = db.listings.insert({ seller_id: seller.id, source: 'aliexpress', fulfillment: 'direct', ae_product_id: pid, title: x.title, description: 'A lamp', status: 'pending_review',
+      images: [1, 2, 3, 4, 5].map((n) => `https://img.example/${pid}/${n}.jpg`), skus: [{ mp_sku_id: `AE${pid}`, ae_sku_id: `S${pid}`, stock: x.stock ?? 50, cost_sale: 10, price: 1 }],
+      sourcing: { source: 'aliexpress', dept: 'home', group: 'lighting', keyword: 'lamp', orders: x.orders, cost: 10, ai: 'pending', ...(x.old || x.none ? {} : { delivery_by_country: { GB: { min: 4, days: 6, fee: 0 } } }) } });
+    ids[pid] = l.id;
+    // staged before the delivery facts were kept on the product: only the eligibility record exists
+    if (x.old) E.writeRecord(l.id, 'GB', `AE${pid}`, 'ae_direct', { state: 'eligible', reason: 'verified', supplier: 'aliexpress', min_days: 5, max_days: 9, fee: 1.5 });
+  }
+  t.mock.method(aes, 'resync', async (l) => l);
+  const get = (pid) => db.listings.get(ids[pid]);
+
+  const answer = ai.structured;
+  const down = t.mock.method(ai, 'structured', async () => { throw Object.assign(new Error('unavailable'), { status: 503 }); });
+  const stopped = await A.reviewStaged();
+  assert.equal(stopped.error, 'AI not reachable');
+  assert.equal(stopped.added + stopped.rejected, 0, 'an AI failure decides nothing');
+  assert.equal(get('1005000000000031').status, 'pending_review');
+  assert.equal(await A.reviewStaged(), null, 'waits before asking the AI again');
+  assert.equal(down.mock.callCount(), 1);
+
+  down.mock.mockImplementation(answer);
+  const later = Date.now() + 24 * 3600e3;
+  t.mock.method(Date, 'now', () => later);
+  const st = await A.reviewStaged();
+  assert.deepEqual([st.added, st.rejected, st.waiting], [2, 3, 0], JSON.stringify(st));
+  const good = get('1005000000000031');
+  assert.equal(good.status, 'active');
+  assert.equal(good.review.decided_by, 'ai');
+  assert.equal(good.sourcing.ai, 'ok');
+  assert.equal(good.sourcing.gb_days, 6);
+  assert.equal(good.images.length, 2, 'only the clean photos');
+  assert.ok(good.skus[0].price > good.skus[0].cost_sale, 'priced with the markup');
+  assert.equal(get('1005000000000034').status, 'active');
+  assert.deepEqual(get('1005000000000034').sourcing.delivery_by_country.GB, { min: 5, days: 9, fee: 1.5 });
+  assert.equal(get('1005000000000032').review.reason, 'AI: not a good product');
+  assert.equal(get('1005000000000033').review.reason, 'out of stock');
+  assert.match(get('1005000000000035').review.reason, /^no delivery in/);
+  assert.ok(['1005000000000032', '1005000000000033', '1005000000000035'].every((p) => get(p).status === 'rejected'));
+});
