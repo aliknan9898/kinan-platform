@@ -1070,6 +1070,12 @@ class AppLocalizationsDe extends AppLocalizations {
   String get acKinanCustomer => 'Kinan-Kunde';
 
   @override
+  String get acKinanId => 'Kinan-ID';
+
+  @override
+  String get acKinanIdCopied => 'Kinan-ID kopiert';
+
+  @override
   String get acYourOrders => 'Ihre Bestellungen';
 
   @override
