@@ -27,13 +27,13 @@ void main() {
   });
 
   test('Arabic shows the Arabic notice, English the English one', () {
-    expect(localizedError('net', 'generic', paused, arabic: true), 'الدفع متوقف مؤقتًا.');
+    expect(localizedError('net', 'generic', paused, language: 'ar'), 'الدفع متوقف مؤقتًا.');
     expect(localizedError('net', 'generic', paused), 'Checkout is paused for a moment.');
   });
 
   test('without error_ar the Arabic screen keeps the server message', () {
     final plain = _answer(409, {'error': 'Out of stock'});
     expect(plain.messageAr, isNull);
-    expect(localizedError('net', 'generic', plain, arabic: true), 'Out of stock');
+    expect(localizedError('net', 'generic', plain, language: 'ar'), 'Out of stock');
   });
 }

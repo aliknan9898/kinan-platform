@@ -597,10 +597,7 @@ class _SettingsSheetState extends ConsumerState<SettingsSheet> {
               },
             ),
           ),
-        KField(
-          label: t.language,
-          child: const KLanguagePicker(),
-        ),
+        KField(label: t.language, child: const KLanguagePicker()),
         KField(
           label: t.theme,
           child: KSegmented<ThemeMode>(

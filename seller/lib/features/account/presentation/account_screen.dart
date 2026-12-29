@@ -98,10 +98,7 @@ class AccountScreen extends ConsumerWidget {
           key: const Key('account.prefs'),
           title: t.displayPrefs,
           children: [
-            KField(
-              label: t.language,
-              child: const KLanguagePicker(),
-            ),
+            KField(label: t.language, child: const KLanguagePicker()),
             KField(
               label: t.theme,
               child: KSegmented<ThemeMode>(

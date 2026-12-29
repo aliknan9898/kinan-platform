@@ -35,7 +35,12 @@ void main() {
     addTearDown(tester.platformDispatcher.clearLocalesTestValue);
     tester.platformDispatcher.localesTestValue = const [Locale('de', 'AT')];
     await tester.pumpWidget(
-      UncontrolledProviderScope(container: container, child: const MaterialApp(home: Scaffold(body: KLanguagePicker()))),
+      UncontrolledProviderScope(
+        container: container,
+        child: const MaterialApp(
+          home: Scaffold(body: KLanguagePicker()),
+        ),
+      ),
     );
     expect(container.read(appLanguageProvider), 'de');
     expect(find.text('Telefonsprache'), findsOneWidget);
