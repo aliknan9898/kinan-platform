@@ -1,5 +1,5 @@
 'use strict';
-/* Discount codes never sell AliExpress products under their cost; other products keep the full discount. */
+/* Discount codes never sell supplier-shipped products under their cost; other products keep the full discount. */
 const test = require('node:test');
 const assert = require('node:assert');
 const os = require('os'); const fs = require('fs'); const path = require('path');
@@ -38,12 +38,30 @@ test('several pieces and products: the cart after its consolidation saving still
 });
 
 test('a mixed cart: the other products keep their full share of the discount', () => {
-  const x = line(add(), 'GB'); const cj = add({ source: 'cj', cj_from: 'CN' });
-  const lines = [x, { listing: cj, sku: cj.skus[0], price: 40, qty: 1 }];
+  const x = line(add(), 'GB'); const own = add({ source: 'manual', fulfillment: 'warehouse' });
+  const lines = [x, { listing: own, sku: own.skus[0], price: 40, qty: 1 }];
   const r = G.couponFor('HALF', buyer, x.price + 40, { lines, country: 'GB' });
-  assert.ok(Math.abs(r.discount - (20 + F.aliexpressRoom([x], 'GB').room)) < 0.02);
+  assert.ok(Math.abs(r.discount - (20 + F.supplierRoom([x], 'GB').room)) < 0.02);
   const only = G.couponFor('HALF', buyer, 40, { lines: [lines[1]], country: 'GB' });
   assert.deepStrictEqual([only.discount, only.limited], [20, undefined]);
+});
+
+test('CJ and Banggood: the same floor, for one item and for several from one warehouse', () => {
+  for (const over of [{ source: 'cj', cj_from: 'CN' }, { source: 'cj', cj_from: 'DE' }, { source: 'banggood', bg_warehouse: 'CN' }]) {
+    const a = add(over); const b = add(over);
+    for (const cc of ['GB', 'MT']) {
+      const x = line(a, cc); const r = G.couponFor('HALF', buyer, x.price, { lines: [x], country: cc });
+      const left = x.price - r.discount; const floor = L.breakEven(a, a.skus[0], cc);
+      assert.ok(r.limited && left >= floor - 1e-6 && left < floor + 0.02, `${over.source} ${cc}: ${left} against ${floor}`);
+      const lines = [line(a, cc, 2), line(b, cc)]; const many = G.couponFor('HALF', buyer, sum(lines), { lines, country: cc });
+      const paid = sum(lines) + L.consolidate(lines, cc).adjustment - many.discount;
+      const cost = L.parcelPrice(lines.map((y) => ({ cost: L.unitCost(y.listing, y.sku, cc), qty: y.qty, line: y.listing.id })), cc, 0, { origin: L.originOf(a, a.skus[0]) }).price;
+      assert.ok(paid >= cost - 0.02, `${over.source} ${cc}: ${paid} against ${cost}`);
+    }
+  }
+  // with a high margin there is room: the code gives all it promises
+  process.env.KINAN_NET_MARGIN_PCT = '70';
+  try { const l = add({ source: 'cj', cj_from: 'CN' }); const x = line(l, 'US'); const r = G.couponFor('HALF', buyer, x.price, { lines: [x], country: 'US' }); assert.ok(r.discount > 0); } finally { delete process.env.KINAN_NET_MARGIN_PCT; }
 });
 
 test('small codes are untouched, points keep their value, and a code that can give nothing is refused, not used up', () => {

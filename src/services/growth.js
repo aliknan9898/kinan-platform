@@ -42,7 +42,7 @@ function saveCoupon(b, existingId = null) {
 const onWaitingOrder = (c) => Boolean((c.welcome || c.owner_id) && db.orders.find((o) => o.coupon_id === c.id && o.status === 'pending_payment'));
 /**
  * Works out the discount for a code, or throws a message the customer understands. With the cart ({ lines, country }),
- * AliExpress products are never discounted under their cost (couponFloor.js). Codes bought with Kinan points keep their
+ * supplier-shipped products are never discounted under their cost (couponFloor.js). Codes bought with Kinan points keep their
  * full value: the customer already earned it.
  */
 function couponFor(code, buyer, subtotal, cart = null) {
