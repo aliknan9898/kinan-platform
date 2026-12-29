@@ -397,7 +397,7 @@ async function inspect(id, orders, country, { fresh = false } = {}) {
   const pick = inStock.find((s) => s.stock >= r.min_stock && s.cost_sale >= r.min_cost && s.cost_sale <= r.max_cost) || inStock[0];
   let quote = null;
   if (pick && pick.ae_sku_id) {
-    try { quote = await require('./aeSourcing').freight(id, pick.ae_sku_id, supplierCode('aliexpress', country)); } catch { quote = undefined; }
+    try { quote = await require('./aeSourcing').freight(id, pick.ae_sku_id, supplierCode('aliexpress', country), r.max_days); } catch { quote = undefined; }
   }
   const image = productImage(p.images[0]) ? shown(p.images[0]) : null;
   if (quote === undefined) return { price_status: 'unavailable', reason: 'supplier', purchasable: false, image };

@@ -19,6 +19,8 @@ function liveProducts() {
   const { hideOriginal } = require('./services/kinanCatalog');
   return db.listings.peek((l) => l.status === 'active' && active.has(l.seller_id) && !hideOriginal(l)).map((l) => ({ l, s: active.get(l.seller_id) }));
 }
+/** Prices of the options that can be bought now (all of them when the product is sold out). */
+const livePrices = (l) => { const s = l.skus.filter((k) => k.stock > 0); return (s.length ? s : l.skus).map((k) => k.price); };
 const images = (l) => [...(l.own_images || []).map((u, i) => require('./services/catalog').photoUrl(l, i, u)), ...(l.images || [])];
 
 const PRIVATE = ['/admin', '/warehouse', '/seller', '/api/', '/invoice/'];
@@ -49,7 +51,7 @@ function merchantFeed() {
   for (const { l, s } of liveProducts()) {
     const imgs = images(l).map(abs).filter((u) => /^https:\/\//.test(u));
     if (!imgs.length) continue;
-    const price = Math.min(...l.skus.map((k) => k.price));
+    const price = Math.min(...livePrices(l));
     const stock = l.skus.some((k) => k.stock > 0);
     const r = require('./services/growth').ratingFor(l.id);
     items.push(`<item><g:id>${xml(l.id)}</g:id><title>${xml(l.title.slice(0, 150))}</title><description>${xml(plain(l.description || l.title).slice(0, 4900))}</description>
@@ -96,14 +98,14 @@ function llmsTxt() {
     '## Shop', `- [Home](${abs('/')}): all products`, ...(x ? [`- [Christmas Shop](${abs('/christmas')}): ${x.count} Christmas decorations, lights, jumpers and gifts shipped from European warehouses; code XMAS10 = 10% off`] : []),
     ...[...cats].map(([c, n]) => `- [${(require('./services/shipping').CATEGORIES.find(([id]) => id === c) || [c, c])[1]}](${abs(`/c/${c}`)}): ${n} products`), '',
     '## Feeds', `- [Product feed (JSON Lines)](${abs('/feeds/openai.jsonl')})`, `- [Google Merchant feed](${abs('/feeds/google.xml')})`, `- [Sitemap](${abs('/sitemap.xml')})`, '',
-    '## Products', ...list.slice(0, 300).map(({ l }) => `- [${plain(l.title)}](${abs(`/p/${l.id}`)}): from ${money(Math.min(...l.skus.map((k) => k.price)))}`), '',
+    '## Products', ...list.slice(0, 300).map(({ l }) => `- [${plain(l.title)}](${abs(`/p/${l.id}`)}): from ${money(Math.min(...livePrices(l)))}`), '',
     '## Help', `- [Terms and returns](${abs('/terms')})`, `- [Privacy](${abs('/privacy')})`, '- Contact: support@kinan.shop', ''
   ].join('\n');
 }
 
 // ---------------- Server-rendered content (crawlers read it; the app replaces it on load) ----------------
 const h = (v) => String(v ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-const priceOf = (l) => `$${Math.min(...l.skus.map((k) => k.price)).toFixed(2)}`;
+const priceOf = (l) => `$${Math.min(...livePrices(l)).toFixed(2)}`;
 function cardsHtml(list) {
   return `<ul class="ssr-list">${list.map((l) => `<li><a href="/p/${h(l.id)}">${(images(l).map(abs).filter((u) => /^https:/.test(u))[0]) ? `<img src="${h(images(l).map(abs).filter((u) => /^https:/.test(u))[0])}" alt="${h(l.title)}" width="160" height="160" loading="lazy">` : ''}<span>${h(l.title)}</span> <b>${priceOf(l)}</b></a></li>`).join('')}</ul>`;
 }
@@ -191,7 +193,7 @@ function productJsonLd(l, seller) {
   const data = {
     '@context': 'https://schema.org', '@type': 'Product', name: l.title, image: images(l).map(abs).slice(0, 6), description: plain(l.description || l.title).slice(0, 500),
     sku: l.id, brand: { '@type': 'Brand', name: seller?.shop_name || 'Kinan' }, ...(l.title_ar ? { alternateName: l.title_ar } : {}), ...(catName(l) ? { category: catName(l) } : {}),
-    offers: { '@type': 'AggregateOffer', itemCondition: 'https://schema.org/NewCondition', seller: { '@type': 'Organization', name: seller?.shop_name || 'Kinan' }, priceCurrency: config.currency.toUpperCase(), lowPrice: Math.min(...prices).toFixed(2), highPrice: Math.max(...prices).toFixed(2), offerCount: l.skus.length,
+    offers: { '@type': 'AggregateOffer', itemCondition: 'https://schema.org/NewCondition', seller: { '@type': 'Organization', name: seller?.shop_name || 'Kinan' }, priceCurrency: config.currency.toUpperCase(), lowPrice: Math.min(...livePrices(l)).toFixed(2), highPrice: Math.max(...prices).toFixed(2), offerCount: l.skus.length,
       availability: l.skus.some((k) => k.stock > 0) ? 'https://schema.org/InStock' : 'https://schema.org/OutOfStock', url: abs(`/p/${l.id}`) },
     ...(r.reviews ? { aggregateRating: { '@type': 'AggregateRating', ratingValue: r.rating, reviewCount: r.reviews } } : {})
   };

@@ -195,7 +195,9 @@ function normalizeProduct(r, productId) {
       ...(img ? { image: String(img).replace(/^http:/, 'https:') } : {}), ...(opts.length && opts.every((o) => o.name) ? { opts } : {}),
       mp_sku_id: `AE${s.sku_id || s.id || i}`, ae_sku_id: String(s.sku_id || s.id || ''), ae_sku_attr: String(s.sku_attr || s.id || ''),
       props, stock: Math.max(0, Number(s.sku_available_stock ?? s.ipm_sku_stock ?? s.sku_stock ?? 0)),
-      cost_sale: money(s.offer_sale_price || s.sku_price || s.offer_bulk_sale_price || 0), cost_cny: null
+      cost_sale: money(s.offer_sale_price || s.sku_price || s.offer_bulk_sale_price || 0), cost_cny: null,
+      // whether AliExpress already counted the destination's tax in this price (kept to check the costs, not used in prices)
+      ...(s.price_include_tax === undefined ? {} : { cost_tax_included: String(s.price_include_tax) === 'true' })
     };
   }).filter((s) => s.cost_sale > 0);
   if (!skus.length) throw httpError(422, 'This AliExpress product has no buyable options right now');
@@ -251,7 +253,7 @@ async function resync(l) {
   try {
     const p = await fetchProduct(l.ae_product_id);
     const by = new Map(p.skus.map((s) => [s.ae_sku_id, s]));
-    const skus = l.skus.map((s) => { const f = by.get(s.ae_sku_id); return f ? { ...s, cost_sale: f.cost_sale, stock: f.stock, ...(f.image ? { image: f.image } : {}), ...(f.opts ? { opts: f.opts } : {}) } : { ...s, stock: s.ae_sku_id ? 0 : s.stock }; });
+    const skus = l.skus.map((s) => { const f = by.get(s.ae_sku_id); return f ? { ...s, cost_sale: f.cost_sale, stock: f.stock, ...(f.cost_tax_included === undefined ? {} : { cost_tax_included: f.cost_tax_included }), ...(f.image ? { image: f.image } : {}), ...(f.opts ? { opts: f.opts } : {}) } : { ...s, stock: s.ae_sku_id ? 0 : s.stock }; });
     return db.listings.update(l.id, { skus, last_synced_at: now(), sync_error: null });
   } catch (e) { return db.listings.update(l.id, { sync_error: e.message, sync_tried_at: now() /* a failed check is not a fresh price: last_synced_at keeps the last confirmed one */ }); }
 }
@@ -294,21 +296,33 @@ async function place(o, sub, lines) {
   const a = o.shipping_address;
   if (!a.country_code) { sub.error = 'Customer country is not recognised — order this one by hand'; return sub; }
   if (lines.some((l) => !l.ae_product_id)) { sub.error = 'Product was added manually — order it by hand'; return sub; }
-  const req = {
+  // The delivery the price was worked out with (services/eligibility.js), unless one is fixed in the settings
+  const service = (l) => {
+    if (config.aliexpress.shippingService) return config.aliexpress.shippingService;
+    const r = require('./eligibility').recordOf(l.listing_id, a.country_code, l.mp_sku_id, 'ae_direct');
+    return r?.state === 'eligible' && r.fee_rule === 'cheapest' && /^[A-Z0-9_]{3,60}$/.test(r.method || '') ? r.method : '';
+  };
+  const request = (quoted) => ({
     logistics_address: {
       full_name: a.name, contact_person: a.name, ...splitPhone(a.phone, a.country_code), address: a.line1, address2: a.line2 || '',
       city: a.city, province: a.state || a.city, zip: a.postal_code || '', country: a.country_code
     },
     product_items: lines.map((l) => ({
       product_id: Number(l.ae_product_id), product_count: l.qty, sku_attr: l.ae_sku_attr || '',
-      ...(config.aliexpress.shippingService ? { logistics_service_name: config.aliexpress.shippingService } : {}),
+      ...((name) => (name ? { logistics_service_name: name } : {}))(quoted ? service(l) : config.aliexpress.shippingService),
       order_memo: `Kinan ${o.id.slice(-8).toUpperCase()} — no invoice or prices in the parcel please`
     }))
+  });
+  const create = async (quoted) => {
+    const r = await ae.call(ae.API.ORDER_CREATE, { [ae.API.ORDER_CREATE_PARAM]: request(quoted), ds_extend_request: { payment: { pay_currency: String(config.currency).toUpperCase() } } }, await token());
+    const ids = asArr(r?.order_list?.number || r?.order_list || r?.order_ids || r?.orderIds).flat().map(String).filter((x) => /^\d+$/.test(x));
+    if (!ids.length && r?.is_success === false) throw Object.assign(new Error(r.error_msg || r.error_code || 'Order was not created'), { refused: `${r.error_code || ''} ${r.error_msg || ''}` });
+    return ids;
   };
   try {
-    const r = await ae.call(ae.API.ORDER_CREATE, { [ae.API.ORDER_CREATE_PARAM]: req, ds_extend_request: { payment: { pay_currency: String(config.currency).toUpperCase() } } }, await token());
-    const ids = asArr(r?.order_list?.number || r?.order_list || r?.order_ids || r?.orderIds).flat().map(String).filter((x) => /^\d+$/.test(x));
-    if (!ids.length && r?.is_success === false) throw new Error(r.error_msg || r.error_code || 'Order was not created');
+    let ids;
+    // AliExpress answered that it cannot use this delivery (nothing was ordered): once more with its own choice
+    try { ids = await create(true); } catch (e) { if (config.aliexpress.shippingService || !/logistic|freight|shipping|delivery/i.test(e.refused || '')) throw e; ids = await create(false); }
     sub.purchase_ids = ids; sub.status = 'AE_PLACED'; sub.error = null; sub.placed_at = now();
   } catch (e) { sub.error = `AliExpress: ${e.message}`; }
   return sub;

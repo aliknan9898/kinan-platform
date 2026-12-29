@@ -120,20 +120,26 @@ async function feedItems(name, page, category) {
   return findAll(j, ['product_id']).map((x) => ({ id: String(x.product_id), title: String(x.product_title || ''), orders: supplierOrders(x.lastest_volume, x.volume), price: num(x.target_sale_price, x.sale_price), rating: num(x.evaluate_rate) })).filter((x) => /^\d{9,20}$/.test(x.id));
 }
 
-/** The fastest delivery of one option (sku) to a country: { days, fee, from, method } or null. */
-async function freight(productId, skuId, country) {
+/** Every delivery of one option (sku) to a country, fastest first: [{ days, min, fee, from, method }]. */
+async function freightOptions(productId, skuId, country) {
   const ae = require('../aliexpress/client'); const tok = await require('./aliexpress').token();
   const j = await ae.call('aliexpress.ds.freight.query', { queryDeliveryReq: { quantity: 1, shipToCountry: country, productId, selectedSkuId: skuId, language: 'en_US', currency: String(config.currency).toUpperCase(), locale: 'en_US' } }, tok);
   logShape('freight', j);
   // look for the delivery options themselves (the envelope also has a "code", so that key must not be used to find them)
-  const opts = findAll(j, ['max_delivery_days', 'maxDeliveryDays', 'min_delivery_days', 'delivery_date_desc']).map((o) => ({
+  return findAll(j, ['max_delivery_days', 'maxDeliveryDays', 'min_delivery_days', 'delivery_date_desc']).map((o) => ({
     days: num(o.max_delivery_days, o.maxDeliveryDays, o.guaranteed_delivery_days), min: num(o.min_delivery_days, o.minDeliveryDays),
     // "shipping_fee_cent" is sent in currency units ("1.99"), despite its name; free shipping → 0
     fee: o.free_shipping === true ? 0 : (num(o.shipping_fee_format, o.shipping_fee, o.shippingFee) ?? (String(o.shipping_fee_cent ?? '').includes('.') ? num(o.shipping_fee_cent) : (num(o.shipping_fee_cent) ?? 0) / 100) ?? 0),
     from: String(o.ship_from_country || o.shipFromCountry || '').toUpperCase() || null, method: String(o.code || o.company || '')
-  })).filter((o) => o.days);
-  opts.sort((a, b) => a.days - b.days || a.fee - b.fee);
-  return opts[0] || null;
+  })).filter((o) => o.days).sort((a, b) => a.days - b.days || a.fee - b.fee);
+}
+/**
+ * One delivery: the cheapest that arrives within `maxDays` (the same rule as CJ, eligibility.decide), because its fee is
+ * part of the price. Without a limit, or when none is in time: the fastest. Null when there is no delivery.
+ */
+async function freight(productId, skuId, country, maxDays = 0) {
+  const opts = await freightOptions(productId, skuId, country);
+  return opts.filter((o) => o.days <= maxDays).sort((a, b) => a.fee - b.fee || a.days - b.days)[0] || opts[0] || null;
 }
 
 function saveDelivery(id, verified) {
@@ -143,7 +149,7 @@ function saveDelivery(id, verified) {
     const life = E.config().ttl_days;
     for (const [country, q] of Object.entries(verified.results)) {
       const ok = q && Number(q.days) > 0;
-      E.writeRecord(id, country, ks.mp_sku_id, 'ae_direct', { state: ok ? 'eligible' : 'unavailable', reason: ok ? 'verified' : 'no_route', supplier: 'aliexpress', origin: q?.from || null, method: q?.method || null, min_days: ok ? (Number(q.min) || Number(q.days)) : null, max_days: ok ? Number(q.days) : null, fee: q?.fee ?? null, currency: String(config.currency || 'usd').toUpperCase(), verified_at: now(), expires_at: now() + (ok ? life.eligible : life.unavailable) * 86400e3, attempts: 0, next_retry_at: now() + ((ok ? life.eligible : life.unavailable) - 1) * 86400e3, last_error: null });
+      E.writeRecord(id, country, ks.mp_sku_id, 'ae_direct', { state: ok ? 'eligible' : 'unavailable', reason: ok ? 'verified' : 'no_route', supplier: 'aliexpress', origin: q?.from || null, method: q?.method || null, min_days: ok ? (Number(q.min) || Number(q.days)) : null, max_days: ok ? Number(q.days) : null, fee: q?.fee ?? null, currency: String(config.currency || 'usd').toUpperCase(), verified_at: now(), expires_at: now() + (ok ? life.eligible : life.unavailable) * 86400e3, attempts: 0, next_retry_at: now() + ((ok ? life.eligible : life.unavailable) - 1) * 86400e3, last_error: null, fee_rule: 'cheapest' });
     }
   } catch (e) { console.warn('[ae-sourcing] eligibility', e.message); }
 }
@@ -286,7 +292,7 @@ async function run({ count } = {}, by = 'auto') {
     }
   }
 
-  /** The fastest delivery of the product: every market is asked at the same time (the client spaces the calls). */
+  /** The cheapest delivery of the product within the time limit: every market is asked at the same time (the client spaces the calls). */
   async function deliveryOf(c, inStock) {
     // Each destination is checked on its own (no all-markets rule): an option is kept when it reaches at least one
     // market within the limit. Every answer is stored per country (services/eligibility.js), so the product can
@@ -296,7 +302,7 @@ async function run({ count } = {}, by = 'auto') {
       const quotes = {}; const results = {};
       const answers = await Promise.allSettled(DELIVERY_MARKETS.map((country) => {
         st.queries.freight++;
-        return freight(c.id, sku.ae_sku_id, require('../countries').supplierCode('aliexpress', country));
+        return freight(c.id, sku.ae_sku_id, require('../countries').supplierCode('aliexpress', country), p.max_days);
       }));
       const failed = answers.find((x) => x.status === 'rejected');
       if (failed) throw failed.reason;
@@ -622,4 +628,4 @@ function status() {
 }
 function stop() { stopAsked = true; return status(); }
 
-module.exports = { prefs, savePrefs, run, tick, reviewStaged, mistralTrial, status, stop, search, freight, feeds, feedItems, findAll, _running: () => running };
+module.exports = { prefs, savePrefs, run, tick, reviewStaged, mistralTrial, status, stop, search, freight, freightOptions, feeds, feedItems, findAll, _running: () => running };
