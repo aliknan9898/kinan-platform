@@ -323,12 +323,18 @@ function list({ status } = {}) {
   return db.ship_bookings.all((b) => !status || b.status === status).sort((a, b) => b.created_at - a.created_at).slice(0, 200).map(adminView);
 }
 
+/** A carrier purchase takes at most a few minutes. A claim older than this was cut off (a restart): nobody knows if the carrier booked. */
+const PURCHASE_MS = 10 * 60e3;
+const interrupted = (b, at = now()) => b.status === 'paid' && Boolean(b.buying) && at - (b.buying.at || 0) > PURCHASE_MS;
+
 const need = (id) => { const b = db.ship_bookings.get(id); if (!b) throw httpError(404, 'Booking not found'); return b; };
 
 /** A booking made with the carrier by hand (or through the carrier's own site): record its tracking number(s). */
 async function bookManual(id, body, user) {
   const b = need(id);
   if (b.status !== 'paid') throw httpError(409, `Only a paid booking can be booked (this one is: ${statusLabel(b.status)})`);
+  // The carrier is being asked right now: a second booking by hand would pay twice and lose the first label
+  if (b.buying && !interrupted(b)) throw httpError(409, 'This booking is already being booked');
   if (body?.incoterm !== undefined && body.incoterm !== terms.of(b.option).incoterm) throw httpError(409, `The customer confirmed ${terms.of(b.option).incoterm}: book the carrier with the same terms`);
   const { normNumber } = require('../services/carriers/catalog');
   const numbers = (Array.isArray(body?.tracking) ? body.tracking : [body?.tracking]).map(normNumber).filter(Boolean).slice(0, 10);
@@ -340,7 +346,7 @@ async function bookManual(id, body, user) {
   if (pdf && (pdf.length > 2.5e6 || pdf.subarray(0, 5).toString('latin1') !== '%PDF-')) throw httpError(400, 'The label must be a PDF file up to 2.5 MB');
   const cost = body?.cost_minor === undefined ? null : Number(body.cost_minor);
   if (cost !== null && (!Number.isInteger(cost) || cost < 0 || cost > 1e7)) throw httpError(400, 'Carrier cost in cents');
-  const out = move(id, ['paid'], 'booked', { tracking: { carrier: b.option.carrier, numbers }, label_urls: labelUrl ? [labelUrl] : [], ...(pdf && !labelUrl ? { label_docs: [storeDoc(b, 'label', pdf.toString('base64'))] } : {}), carrier_cost_minor: cost ?? b.option.cost_minor, booked_via: 'manual' }, 'booked by hand', user?.email || user?.id);
+  const out = move(id, ['paid'], 'booked', { buying: null, tracking: { carrier: b.option.carrier, numbers }, label_urls: labelUrl ? [labelUrl] : [], ...(pdf && !labelUrl ? { label_docs: [storeDoc(b, 'label', pdf.toString('base64'))] } : {}), carrier_cost_minor: cost ?? b.option.cost_minor, booked_via: 'manual' }, 'booked by hand', user?.email || user?.id);
   await flush();
   sendBooked(out);
   return adminView(out);
@@ -357,6 +363,8 @@ async function assertSameTerms(b, row, user) {
 async function bookAuto(id, user, { again = false, hs_code } = {}) {
   const b = need(id);
   if (b.status !== 'paid') throw httpError(409, `Only a paid booking can be booked (this one is: ${statusLabel(b.status)})`);
+  if (interrupted(b)) throw httpError(409, 'The last purchase was cut off. Check with the carrier: if it is booked, enter the tracking number by hand; if not, cancel the booking');
+  if (b.buying) throw httpError(409, 'This booking is already being booked');
   if (b.option.id.startsWith('dhl:')) return bookDhl(b, user);
   if (b.option.id.startsWith('maltapost:')) return orderMaltaPost(b, user, again, hs_code);
   if (b.option.id.startsWith('sendcloud:')) return bookSendcloud(b, user, hs_code);
@@ -536,11 +544,11 @@ async function cancel(id, user, reason = '', { checkedCarrier = false } = {}) {
     const out = move(id, ['pending_payment'], 'cancelled', {}, text(reason, 200) || null, by); await flush();
     return adminView(out);
   }
-  if (!['paid', 'attention'].includes(b.status) || b.buying || b.tracking) throw httpError(409, 'This booking cannot be cancelled here (the carrier may already be booked)');
-  if (b.purchase_unclear && !checkedCarrier) throw httpError(409, 'A label purchase failed for this booking: check with the carrier (MyDHL, EasyPost or Sendcloud) that nothing was booked, then confirm');
+  if (!['paid', 'attention'].includes(b.status) || (b.buying && !interrupted(b)) || b.tracking) throw httpError(409, 'This booking cannot be cancelled here (the carrier may already be booked)');
+  if ((b.purchase_unclear || b.buying) && !checkedCarrier) throw httpError(409, 'A label purchase failed for this booking: check with the carrier (MyDHL, EasyPost or Sendcloud) that nothing was booked, then confirm');
   if (ordering.has(b.id)) throw httpError(409, 'This booking is being sent to MaltaPost');
   if (b.maltapost && (b.maltapost.unclear || b.maltapost.work_orders.some(Boolean)) && !checkedCarrier) throw httpError(409, 'This booking has a MaltaPost work order: check with the carrier (eSellers website) that it is removed and not paid, then confirm');
-  const claimed = move(id, ['paid', 'attention'], 'refunding', {}, text(reason, 200) || null, by);
+  const claimed = move(id, ['paid', 'attention'], 'refunding', { buying: null }, text(reason, 200) || null, by);
   if (!claimed) throw httpError(409, 'This booking changed; reload and try again');
   await flush();
   try {
@@ -554,4 +562,4 @@ async function cancel(id, user, reason = '', { checkedCarrier = false } = {}) {
   return adminView(out);
 }
 
-module.exports = { saveQuote, create, paid, view, history, requestCancel, carrierDelivered, demoPay, expire, invoice, adminInvoice, label, adminLabel, adminCustomsInvoice, bookDhl, checkUnpaid, list, bookManual, bookAuto, orderMaltaPost, delivered, cancel, customerView, STATUS, QUOTE_TTL_MS };
+module.exports = { saveQuote, create, paid, view, history, requestCancel, carrierDelivered, demoPay, expire, invoice, adminInvoice, label, adminLabel, adminCustomsInvoice, bookDhl, checkUnpaid, list, bookManual, bookAuto, orderMaltaPost, delivered, cancel, interrupted, customerView, STATUS, QUOTE_TTL_MS };
