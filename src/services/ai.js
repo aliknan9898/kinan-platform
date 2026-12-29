@@ -8,6 +8,9 @@
  * - OpenAI ChatGPT (OPENAI_API_KEY and OPENAI_MODEL, both required; OPENAI_PRICE_INPUT / OPENAI_PRICE_OUTPUT: USD per
  *   million tokens, for the cost report). The key stays on the server: the web shop and the mobile app reach it only
  *   through Kinan's own routes (e.g. POST /api/assistant).
+ * - Mistral (MISTRAL_API_KEY, free tier; MISTRAL_MODEL, default mistral-small-latest). ONLY for requests marked
+ *   supplierOnly (AliExpress product photos and texts): never for customers, sellers or the assistant. It answers a
+ *   trial until MISTRAL_LIVE=1 (services/aeSourcing.js), then it goes first for those requests.
  * Order: Claude, then Gemini, then OpenAI; AI_PROVIDER=claude|gemini|openai puts that one first. When the first one is
  * busy or out of quota, the next one answers.
  * Used by: the seller's listing assistant (suggestions only — nothing is saved until they press Save),
@@ -23,6 +26,12 @@ const OPENAI_API = 'https://api.openai.com/v1/chat/completions';
 /** The OpenAI key and model; ChatGPT is off unless both are set (no guessed default model). */
 const openaiKey = () => String(process.env.OPENAI_API_KEY || '').trim() || null;
 const openaiModel = () => String(process.env.OPENAI_MODEL || '').trim() || null;
+const MISTRAL_API = 'https://api.mistral.ai/v1/chat/completions';
+const mistralKey = () => String(process.env.MISTRAL_API_KEY || '').trim() || null;
+const mistralModel = () => String(process.env.MISTRAL_MODEL || '').trim() || 'mistral-small-latest';
+const mistralLive = () => Boolean(mistralKey()) && process.env.MISTRAL_LIVE === '1';
+let mistralOffUntil = 0; // set when Mistral refuses the key or the free quota is used up
+const mistralReady = () => Boolean(mistralKey()) && Date.now() >= mistralOffUntil;
 let openaiOffUntil = 0; // set when OpenAI refuses the key or the account has no quota
 /**
  * Which AI answers first. With both keys, Claude (paid: fast, no free-tier queue) answers and Gemini is the backup;
@@ -54,7 +63,7 @@ function claudeCredit() {
 }
 function claudeSpentToday() { const x = db.settings.get(`set_ai_claude_d_${new Date().toISOString().slice(0, 10)}`); return x ? x.cost : 0; }
 let claudeOffUntil = 0; // set when Anthropic says the credit is used up
-function providers() {
+function providers({ supplierOnly = false } = {}) {
   const want = String(process.env.AI_PROVIDER || '').toLowerCase();
   const out = [];
   if (claudeKey() && claudeSpentToday() < DAILY_BUDGET() && Date.now() >= claudeOffUntil) out.push('claude');
@@ -62,10 +71,11 @@ function providers() {
   if (openaiKey() && openaiModel() && Date.now() >= openaiOffUntil) out.push('openai');
   const i = out.indexOf(want);
   if (i > 0) out.unshift(...out.splice(i, 1));
+  if (supplierOnly && mistralLive() && mistralReady()) out.unshift('mistral');
   return out;
 }
-const provider = () => providers()[0] || null;
-const enabled = () => Boolean(provider());
+const provider = (scope) => providers(scope)[0] || null;
+const enabled = (scope) => Boolean(provider(scope));
 const modelFor = (p) => (p === 'gemini' ? process.env.GEMINI_MODEL || 'gemini-3.5-flash-lite' : p === 'openai' ? openaiModel() : process.env.AI_MODEL || 'claude-haiku-5-5');
 const model = () => modelFor(provider());
 const limit = () => Math.max(1, Number(process.env.AI_DAILY_LIMIT) || 40);
@@ -73,10 +83,10 @@ const IMG_RE = /^data:image\/(jpeg|png|webp|gif);base64,([A-Za-z0-9+/=]+)$/;
 const s = (v, n) => String(v ?? '').trim().slice(0, n);
 
 // ---------- usage & cost (USD per million tokens: input / output) ----------
-const PRICES = { haiku: [0.10, 0.50], sonnet: [2, 10], opus: [4, 20], gemini: [0, 0] }; // Gemini: free tier
+const PRICES = { haiku: [0.10, 0.50], sonnet: [2, 10], opus: [4, 20], gemini: [0, 0], mistral: [0, 0], ministral: [0, 0] }; // Gemini and Mistral: free tier
 const priceOf = (m) => (openaiModel() && m === openaiModel()
   ? [Number(process.env.OPENAI_PRICE_INPUT) || 0, Number(process.env.OPENAI_PRICE_OUTPUT) || 0]
-  : PRICES[(String(m).match(/haiku|sonnet|opus|gemini/) || ['sonnet'])[0]]);
+  : PRICES[(String(m).match(/haiku|sonnet|opus|gemini|ministral|mistral/) || ['sonnet'])[0]]);
 function record(m, usage, kind) {
   if (!usage) return;
   const [pi, po] = priceOf(m);
@@ -183,11 +193,11 @@ async function inlineImage(u) {
  * Errors carry status 429 when the AI is busy or the free quota is used up.
  */
 async function structured(req) {
-  const list = providers();
+  const list = req.only === 'mistral' ? (mistralReady() ? ['mistral'] : []) : providers({ supplierOnly: req.supplierOnly === true });
   if (!list.length) throw httpError(503, 'The AI assistant is not switched on yet');
   let err;
   for (const p of list) {
-    try { return await (p === 'claude' ? askClaude(req) : p === 'openai' ? askOpenAI(req) : askGemini(req)); } catch (e) {
+    try { return await (p === 'claude' ? askClaude(req) : p === 'openai' ? askOpenAI(req) : p === 'mistral' ? askMistral(req) : askGemini(req)); } catch (e) {
       err = e;
       // Busy, out of quota or not reachable: let the other AI answer. A bad request would fail there too.
       if (!(e.status === 429 || e.status === 502 || e.status === 503)) throw e;
@@ -261,6 +271,49 @@ async function askOpenAI({ system, name, schema, text, images = [], maxTokens = 
   if (choice?.finish_reason === 'length') throw httpError(502, 'The AI answer was too long — try again');
   if (!choice?.message?.content || choice.message.refusal) throw httpError(502, 'The AI assistant could not answer — try again');
   try { return JSON.parse(String(choice.message.content).trim().replace(/^```(?:json)?\s*|\s*```$/g, '')); } catch { throw httpError(502, 'The AI assistant could not answer — try again'); }
+}
+
+// Mistral's free tier allows one request a second: starts are spaced across all callers.
+let mistralNext = 0;
+const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+async function mistralTurn() {
+  const at = Math.max(Date.now(), mistralNext); mistralNext = at + 1100;
+  if (at > Date.now()) await sleep(at - Date.now());
+}
+/** Mistral Chat Completions with a strict JSON-schema answer. Supplier product data only. Never logs the key, prompts or answers. */
+async function askMistral({ system, name, schema, text, images = [], maxTokens = 2500, timeoutMs = 60000, kind = 'other' }) {
+  // The answer refers to photos by number, so a photo that cannot be read must not silently shift the others.
+  const photos = await Promise.all(images.map(inlineImage));
+  if (photos.some((x) => !x)) throw httpError(422, 'AI: could not read all photos');
+  const content = [...photos.map((x) => ({ type: 'image_url', image_url: `data:${x.inline_data.mime_type};base64,${x.inline_data.data}` })), { type: 'text', text }];
+  const body = JSON.stringify({
+    model: mistralModel(), max_tokens: maxTokens,
+    messages: [{ role: 'system', content: `${system}\nAnswer only with JSON that follows the ${name} schema.` }, { role: 'user', content }],
+    response_format: { type: 'json_schema', json_schema: { name: String(name || 'answer').replace(/[^A-Za-z0-9_-]/g, '_').slice(0, 64), schema: { ...schema, additionalProperties: false }, strict: true } }
+  });
+  let res; let j;
+  for (let attempt = 0; attempt < 2; attempt++) {
+    await mistralTurn();
+    res = await fetch(MISTRAL_API, { method: 'POST', headers: { authorization: `Bearer ${mistralKey()}`, 'content-type': 'application/json' }, body, signal: AbortSignal.timeout(timeoutMs) })
+      .catch((e) => { throw httpError(502, `The AI assistant could not be reached (${e.name})`); });
+    j = await res.json().catch(() => ({}));
+    if (res.status !== 429 || attempt) break;
+    await sleep(Math.min(10, Math.max(1, Number(res.headers?.get?.('retry-after')) || 3)) * 1000);
+  }
+  if (!res.ok) {
+    if (res.status === 401 || res.status === 403) mistralOffUntil = Date.now() + 6 * 3600e3;
+    else if (res.status === 429) mistralOffUntil = Date.now() + 10 * 60e3;
+    console.warn('[ai] mistral', res.status, String(j.code || j.type || '').slice(0, 60));
+    const busy = res.status === 429 || res.status >= 500;
+    throw httpError(busy ? 429 : 502, busy ? 'The AI assistant is busy — try again in a minute' : 'The AI assistant could not answer — try again');
+  }
+  record(mistralModel(), { input_tokens: j.usage?.prompt_tokens || 0, output_tokens: j.usage?.completion_tokens || 0 }, kind);
+  const choice = j.choices?.[0]; let out = null;
+  if (choice?.finish_reason === 'length') throw httpError(502, 'The AI answer was too long — try again');
+  try { out = JSON.parse(String(choice?.message?.content || '').trim().replace(/^```(?:json)?\s*|\s*```$/g, '')); } catch { /* handled below */ }
+  // An incomplete answer is an AI failure, never a verdict about the product.
+  if (!out || typeof out !== 'object' || (schema.required || []).some((k) => out[k] === undefined || out[k] === null)) throw httpError(502, 'The AI assistant could not answer — try again');
+  return out;
 }
 
 // Gemini exposes independent quotas for each model. Keep rejected models
@@ -468,4 +521,4 @@ async function tick() {
   if (enabled() && prefs().auto) return improveKinan(40); return null;
 }
 
-module.exports = { _claudeOff: (t) => { claudeOffUntil = t; }, _openaiOff: (t) => { openaiOffUntil = t; }, claudeCredit, claudeKey, DAILY_BUDGET, claudeSpentToday, enabled, provider, providers, model, structured, assist, cleanKeywords, copywrite, usage, status, savePrefs, improveKinan, undo, tick, PRICES };
+module.exports = { mistralLive, mistralReady, _mistralOff: (t) => { mistralOffUntil = t; }, _claudeOff: (t) => { claudeOffUntil = t; }, _openaiOff: (t) => { openaiOffUntil = t; }, claudeCredit, claudeKey, DAILY_BUDGET, claudeSpentToday, enabled, provider, providers, model, structured, assist, cleanKeywords, copywrite, usage, status, savePrefs, improveKinan, undo, tick, PRICES };

@@ -327,16 +327,17 @@ function reviewRejection(id, decision, minQuality) {
   return null;
 }
 
-async function curate(l, item) {
+/** scope.supplierOnly: only supplier data is sent, so the free Mistral tier may answer; scope.only: ask just that AI (a trial). */
+async function curate(l, item, scope = {}) {
   const ai = require('./ai');
-  if (!ai.enabled()) return null;
+  if (scope.only !== 'mistral' && !ai.enabled(scope)) return null;
   const deptIds = Object.keys(DEPARTMENTS);
   const groupIds = deptIds.flatMap((d) => Object.keys(DEPARTMENTS[d].groups).map((g) => `${d}:${g}`));
   const opts = [...new Set(list(l.skus).map((s) => s.props).filter(Boolean))].slice(0, 12);
   try {
     return await ai.structured({
       system: 'You are the head buyer of Kinan, a marketplace that sells to the UK and Europe and also lists on eBay UK. You decide which supplier products are good enough to sell, and you organise them like a big marketplace. Judge the photos strictly and keep only products you would be proud to sell: clear real photos, useful, likely to sell well, and fair for the price. Be honest and brief.',
-      name: 'product_decision', schema: SCHEMA(deptIds, groupIds), images: list(l.images).slice(0, 8), kind: 'sourcing', maxTokens: 1000,
+      name: 'product_decision', schema: SCHEMA(deptIds, groupIds), images: list(l.images).slice(0, 8), kind: 'sourcing', maxTokens: 1000, ...scope,
       text: `Photos attached: ${Math.min(8, list(l.images).length)} (numbered 1, 2, 3… in order)\nSupplier title: ${l.title}\nSearched as: "${item.kw}" (department ${item.dept}, section ${item.group})\nOptions: ${opts.join(', ') || 'one'}\nShips from: ${l.cj_from || l.ae_from || '?'} warehouse\nDescription:\n${String(l.description || '').slice(0, 1800)}`
     });
   } catch (e) { return { error: e.message, status: e.status }; }
