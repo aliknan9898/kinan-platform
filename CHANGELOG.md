@@ -3,6 +3,7 @@
 ## Unreleased (development branch)
 
 ### Added
+- Warehouse and orders: staff say who pays the import duty and tax of a box (Kinan, the customer, or not sure) when it leaves, and can correct it in Shipments. The customer’s “Shipment and customs” page then says it plainly. Nothing is guessed: without an answer the page still says customs may ask for payment.
 - Shop website, orders: a “Shipment and customs” page shows what the total covers (duty, handling, tax), which items customs may still charge for, and a way to ask support before paying anyone. It repeats the figures stored at checkout; no price or tax calculation changed.
 - Shop website, Saved items: products as cards, a filter for the ones that got cheaper, how much each is cheaper since it was saved, and Undo after removing one. Undo keeps the price it had when it was saved.
 - Shop and Seller websites: the tab bar is a raised card that floats above the page, and the open tab is a pressed-out key in the colour of the app.
