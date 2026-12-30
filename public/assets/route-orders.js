@@ -273,6 +273,44 @@ function orderHero(o) {
   </section>`;
 }
 
+// ---------- shipment and customs: what the total covers, and what customs may still ask for ----------
+// The figures come from the order as checkout stored them (services/importSummary.js); nothing is calculated here.
+const COVER = {
+  all: ['Nothing to pay on delivery', 'Import duty and taxes are in your total.', 'ok'],
+  part: ['Import charges are covered for some items', 'Customs may ask you to pay for the items marked below.', 'warn'],
+  none: ['Import charges are not included', 'Customs in your country may ask you to pay duty or tax on delivery.', 'warn'],
+  unknown: ['We can’t confirm the import charges', 'This order has no full record of them. Ask us if customs contacts you.', 'warn']
+};
+let askSupport = ''; // the order whose message box opens next
+const customsLink = (o) => (o.customs ? `<a class="cu-link ${COVER[o.customs.cover][2]}" href="#/orders/${esc(o.id)}/customs"><span><b>${esc(KinanLang.t('Shipment and customs'))}</b><small>${esc(KinanLang.t(COVER[o.customs.cover][0]))}</small></span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 5 7 7-7 7"/></svg></a>` : '');
+
+async function customsPage(id) {
+  if (!requireBuyer(`/orders/${id}/customs`)) return;
+  const o = await api(`/api/buyer/orders/${id}`);
+  if (!o.customs) { location.replace(`#/orders/${encodeURIComponent(o.id)}`); return; } // cancelled or refunded: nothing to show
+  const t = (x) => esc(KinanLang.t(x)); const c = o.customs; const paid = c.paid; const unpaid = o.status === 'pending_payment';
+  const [title, text, mood] = COVER[c.cover];
+  const row = (label, amount) => (amount > 0 ? `<div><span>${t(label)}</span><span class="num">${money(amount, o.currency)}</span></div>` : '');
+  const covered = new Map(c.lines.map((l) => [l.line_no, l.covered]));
+  const mark = (l) => { const v = covered.get(l.line_no); return v === true ? pill('Included', 'ok') : v === false ? pill('May be charged', 'warn') : pill('Not recorded', ''); };
+  const a = o.shipping_address; const kg = Number(o.shipping_settled?.actual_weight_kg) || 0;
+  const parcels = [o.tracking, ...(o.direct || []).flatMap((d) => d.tracking)].filter((x) => x && x.number);
+  const place = a && !a.redacted ? [a.city, a.country].filter(Boolean).join(', ') : '';
+  const facts = `${place ? `<div><dt>${t('Deliver to')}</dt><dd dir="auto">${esc(place)}</dd></div>` : ''}${kg ? `<div><dt>${t('Weight')}</dt><dd><bdi dir="ltr">${kg} kg</bdi></dd></div>` : ''}
+    ${parcels.map((x) => `<div><dt>${t('Tracking number')}</dt><dd><bdi dir="ltr">${esc(x.number)}</bdi></dd></div>`).join('')}`;
+  $('#view').innerHTML = `<div class="cu-page"><div class="pagehead ordhead"><div><a class="back" href="#/orders/${esc(o.id)}">${ICONS.back} ${t('Order')} <bdi dir="ltr">${esc(o.id.slice(-8).toUpperCase())}</bdi></a><h1>${t('Shipment and customs')}</h1></div></div>
+    <section class="panel cu-hero ${mood}">${KinanUI.renderArt('parcel') || ''}<div><h2>${t(title)}</h2><p>${t(text)}</p></div></section>
+    <section class="panel stack" aria-labelledby="cu-paid"><h2 id="cu-paid">${t(unpaid ? 'What you pay' : 'What you paid')}</h2>
+      <div class="sum">${paid ? row('Products and delivery', paid.goods) + row('Import duty', paid.duty) + row('Customs handling fee', paid.handling) + row('VAT / tax', paid.tax) + row('Import duty & handling', paid.import_fee) : ''}
+        <div class="total"><span>${t('Total')}</span><span class="num">${money(o.total, o.currency)}</span></div></div>
+      ${paid ? `<p class="muted small">${t(c.estimated ? 'Estimated for your country when you ordered. This is not a VAT invoice.' : 'Worked out when you ordered. This is not a VAT invoice.')}</p>` : ''}</section>
+    <section class="panel stack" aria-labelledby="cu-items"><h2 id="cu-items">${t('Import charges by item')}</h2>
+      <ul class="cu-items">${o.lines.map((l) => `<li>${l.image ? K.img(l.image, 120, 'alt=""') : '<span class="thumb"></span>'}<span class="cu-t"><b dir="auto">${esc(l.title)}</b><small>${t('Qty')} ${l.qty}</small></span>${mark(l)}</li>`).join('')}</ul></section>
+    ${facts.trim() ? `<section class="panel stack" aria-labelledby="cu-facts"><h2 id="cu-facts">${t('Shipment details')}</h2><dl class="cu-facts">${facts}</dl></section>` : ''}
+    ${unpaid ? '' : `<section class="panel stack"><h2>${t('Did someone ask you to pay?')}</h2><p>${t('Don’t pay yet. Write to us and we’ll check it for you.')}</p><a class="btn" id="cu-ask" href="#/orders/${esc(o.id)}">${t('Write to Kinan support')}</a></section>`}</div>`;
+  const ask = $('#cu-ask'); if (ask) ask.onclick = () => { askSupport = o.id; };
+}
+
 async function orderDetail(id) {
   if (!requireBuyer(`/orders/${id}`)) return;
   const o = await api(`/api/buyer/orders/${id}`);
@@ -297,6 +335,7 @@ async function orderDetail(id) {
   const itemsHtml = `<section class="panel ordbox ordcol-items" aria-labelledby="orditems"><h3 id="orditems">${t('Items')} <span class="muted">(${count})</span></h3>
         <div class="orditems">${o.lines.map((l) => { const v = variantLabel(l.props, ''); return `<div class="line">${l.image ? `${K.img(l.image, 120, 'alt=""')}` : '<div class="thumb"></div>'}<div><a href="#/p/${esc(l.listing_id)}" class="ordtitle" dir="auto">${esc(l.title)}</a><div class="muted small">${v ? `<span dir="auto">${esc(v)}</span> · ` : ''}${t('Qty')} <span class="num">${l.qty}</span>${l.qty > 1 ? ` × <span class="num">${money(l.price, o.currency)}</span>` : ''}</div></div><b class="num">${money(l.price * l.qty, o.currency)}</b></div>`; }).join('')}</div>
       <div class="sum ordsum"><div><span>Subtotal</span><span>${money(o.subtotal, o.currency)}</span></div><div><span>Shipping</span><span>${money(o.shipping_fee, o.currency)}</span></div>${o.discount ? `<div><span>Discount${o.coupon_code ? ` <code>${esc(o.coupon_code)}</code>` : ''}</span><span class="amt pos">−${money(o.discount, o.currency)}</span></div>` : ''}${o.packaging_fee ? `<div><span>Extra protection</span><span>${money(o.packaging_fee, o.currency)}</span></div>` : ''}${o.packaging === 'no_boxes' ? '<div class="muted small">Product boxes removed to save weight</div>' : ''}<div class="total"><span>Total</span><span>${money(o.total, o.currency)}</span></div>${o.payment?.provider === 'wallet' ? '<div class="muted small">Paid from your Kinan wallet</div>' : ''}</div>
+      ${customsLink(o)}
       </section>`;
   const reviewHtml = o.status === 'delivered' ? '<div class="panel stack" id="revbox"></div>' : '';
   $('#view').innerHTML = `<div class="pagehead ordhead"><div><a class="back" href="#/orders">${ICONS.back} ${t('Orders')}</a><h1>${t('Order')} <bdi dir="ltr">${esc(ref)}</bdi></h1>
@@ -349,7 +388,10 @@ async function orderDetail(id) {
         <div class="row" style="gap:6px;flex-wrap:nowrap"><textarea name="text" rows="2" maxlength="2000" placeholder="Write a message" style="flex:1" required></textarea><button class="btn">Send</button></div></form>`;
     box.querySelector('#msgf').onsubmit = async (e) => { e.preventDefault(); const f = e.target; try { await api(`/api/buyer/orders/${o.id}/messages`, 'POST', { thread: f.thread ? f.thread.value : 'kinan', text: f.text.value }); paintMsgs(); } catch (err) { toast(err.message); } };
   };
-  paintMsgs();
+  paintMsgs().then(() => {
+    if (askSupport !== o.id) return;
+    askSupport = ''; const box = $('#msgf textarea'); if (box) { box.scrollIntoView({ block: 'center' }); box.focus(); }
+  });
   const report = $('#deliveryreportform');
   if (report) {
     const status = $('#deliveryreportstatus');
@@ -441,4 +483,4 @@ async function orderDetail(id) {
   if (c) c.onclick = async () => { if (!confirm('Cancel this order? If you already paid, you will be refunded.')) return; c.disabled = true; try { await api(`/api/buyer/orders/${id}/cancel`, 'POST'); toast('Order cancelled'); orderDetail(id); } catch (e) { $('#oe').textContent = e.message; c.disabled = false; } };
 }
 
-export { ordersList, orderDetail, trackPage };
+export { ordersList, orderDetail, customsPage, trackPage };

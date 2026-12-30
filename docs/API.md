@@ -25,7 +25,7 @@
 | GET | `/api/catalog/:id` | Product details and variants (`skus[].mp_sku_id`, `price`, `in_stock`) |
 | POST | `/api/buyer/checkout` | `{items:[{listing_id, mp_sku_id, qty}], shipping_address:{name, phone, country, city, line1, line2?, postal_code?}}` |
 | GET | `/api/buyer/orders` | Order list |
-| GET | `/api/buyer/orders/:id` | Includes `tracking` once shipped internationally |
+| GET | `/api/buyer/orders/:id` | Includes `tracking` once shipped internationally, and `customs` `{cover: all\|part\|none\|unknown, estimated, lines[{line_no, covered: true\|false\|null}], paid: {goods, duty, handling, tax, import_fee} or null}` as stored at checkout, in the order's currency (null when cancelled or refunded) |
 | POST | `/api/buyer/orders/:id/cancel` | Only before purchasing starts |
 | POST | `/api/buyer/orders/:id/demo-pay` | Demo mode only |
 

@@ -852,7 +852,7 @@ function buyerView(o) {
   const r = o.charge.rate; const c = (n) => (n ? money(n * r) : n);
   const chCur = String(o.charge.currency).toUpperCase(); const exact = o.lines.length && o.lines.every((l) => l.local_cur === chCur && Number.isFinite(l.local_price));
   return { ...v, currency: o.charge.currency, subtotal: exact ? money(o.lines.reduce((a, l) => a + l.local_price * l.qty, 0)) : c(v.subtotal), shipping_fee: c(v.shipping_fee), total: o.charge.total, discount: c(v.discount), bundle_discount: c(v.bundle_discount), wallet_applied: c(v.wallet_applied), packaging_fee: c(v.packaging_fee), shipping_due: c(v.shipping_due),
-    shipping_settled: v.shipping_settled ? { ...v.shipping_settled, diff: c(v.shipping_settled.diff) } : null, lines: v.lines.map((l, i) => ({ ...l, price: exact ? o.lines[i].local_price : c(l.price) })), charged: { currency: o.charge.currency, total: o.charge.total } };
+    shipping_settled: v.shipping_settled ? { ...v.shipping_settled, diff: c(v.shipping_settled.diff) } : null, lines: v.lines.map((l, i) => ({ ...l, price: exact ? o.lines[i].local_price : c(l.price) })), charged: { currency: o.charge.currency, total: o.charge.total }, customs: require('./importSummary').summary(o, { rate: r, total: o.charge.total }) };
 }
 function buyerViewBase(o) {
   const shipment = o.shipment_id ? db.shipments.get(o.shipment_id) : null;
@@ -874,6 +874,7 @@ function buyerViewBase(o) {
       track: s.track ? { stage: s.track.status || 0, events: require('./track17').customerEvents(s.track.events) } : null
     })),
     all_direct: (o.lines || []).every((l) => l.direct),
+    customs: require('./importSummary').summary(o),
     timeline: (o.timeline || []).filter((t) => !/^sfc_/.test(t.event)).map((t) => ({ at: t.at, event: t.event })) // which warehouse is Kinan's own matter
   };
 }
