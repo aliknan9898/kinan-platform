@@ -26,7 +26,7 @@
     "Progress": "التقدم",
     "Everything you were waiting for has arrived.": "وصل كل ما كنت تنتظره.",
     "The longest wait you chose is over.": "انتهت أطول مدة انتظار اخترتها.",
-    "Your free storage is ending.": "التخزين المجاني على وشك الانتهاء.",
+    "Your free storage is ending or has ended.": "التخزين المجاني على وشك الانتهاء أو انتهى.",
     "The box is full.": "امتلأ الصندوق.",
     "Stop collecting? Your parcels stay in the warehouse.": "هل تريد إيقاف التجميع؟ تبقى طرودك في المستودع.",
     "Collecting your parcels": "نجمع طرودك",

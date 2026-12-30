@@ -75,6 +75,20 @@
     const s = await state().catch(() => 'unsupported'); const foot = dialog.querySelector('.kn-notes__foot');
     const text = { off: `<button type="button" data-push>${L('Send them to this phone too', 'أرسلها إلى هذا الهاتف أيضاً')}</button>`, denied: L('Blocked in your browser settings. Allow notifications for this site to get them on your phone.', 'محظورة في إعدادات المتصفح. اسمح بإشعارات هذا الموقع لتصلك على هاتفك.'), install: L('To get them on your iPhone, add this app to your home screen first.', 'لتصلك على iPhone، أضف التطبيق إلى الشاشة الرئيسية أولاً.') }[s];
     if (text) { foot.innerHTML = text; foot.hidden = false; }
+    if (app === 'shop') await offers().catch(() => {});
+  }
+  /** Customers stop or allow the weekly offers message here, where it arrives (services/weeklyOffers.js). */
+  async function offers() {
+    const now = await call('/api/buyer/weekly-offers'); // refused for sellers and staff: no switch
+    const box = document.createElement('div'); box.className = 'kn-notes__foot';
+    box.innerHTML = `<label style="display:flex;align-items:center;gap:10px;min-height:44px"><input type="checkbox" data-offers style="width:22px;height:22px;flex:none"${now.app ? ' checked' : ''}><span>${L('Weekly offers in the app', 'العروض الأسبوعية في التطبيق')}</span></label><p role="alert" style="margin:0" hidden></p>`;
+    dialog.querySelector('[data-offers]')?.closest('.kn-notes__foot').remove(); dialog.append(box);
+    const input = box.querySelector('input'); const error = box.querySelector('p');
+    input.onchange = async () => {
+      input.disabled = true; error.hidden = true;
+      try { input.checked = (await call('/api/buyer/weekly-offers', 'PUT', { app: input.checked })).app; } catch (e) { input.checked = !input.checked; error.textContent = e.message; error.hidden = false; }
+      input.disabled = false;
+    };
   }
   async function open() {
     if (!dialog) {

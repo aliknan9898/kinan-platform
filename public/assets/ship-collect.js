@@ -11,7 +11,7 @@
   const raw = (v) => `<bdi data-no-tr>${esc(v)}</bdi>`;
   const money = (minor) => new Intl.NumberFormat(ar() ? 'ar-u-nu-latn' : 'en-GB', { style: 'currency', currency: 'EUR' }).format(minor / 100);
   const date = (v, tz) => new Date(v).toLocaleDateString(ar() ? 'ar-EG-u-nu-latn' : 'en-GB', { weekday: 'short', day: 'numeric', month: 'short', timeZone: tz });
-  const WHY = { complete: 'Everything you were waiting for has arrived.', waited: 'The longest wait you chose is over.', storage: 'Your free storage is ending.', full: 'The box is full.' };
+  const WHY = { complete: 'Everything you were waiting for has arrived.', waited: 'The longest wait you chose is over.', storage: 'Your free storage is ending or has ended.', full: 'The box is full.' };
   const country = (d, code) => { const c = d.countries.find(([x]) => x === code); return c ? (ar() ? c[2] : c[1]) : code; };
   async function api(path, data) {
     const r = await fetch(path, data ? { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(data) } : undefined);
@@ -25,7 +25,7 @@
       <progress max="4" value="${Math.max(0, at)}" aria-label="${esc(t('Progress'))}" style="width:100%"></progress>
       <p class="small"><span>Parcels here:</span> ${raw(p.expected && p.status === 'collecting' ? `${p.arrived} / ${p.expected}` : p.arrived)}${p.coming ? ` · <span>On the way:</span> ${raw(p.coming)}` : ''}${p.weight_g ? ` · ${raw(`${(p.weight_g / 1000).toFixed(2)} kg`)}` : ''}</p>
       ${p.status === 'ready' && WHY[p.reason] ? `<p class="small">${WHY[p.reason]}</p>` : ''}
-      ${p.free_until ? `<p class="muted small"><span>Free storage until:</span> ${raw(date(p.free_until))}</p>` : ''}
+      ${p.free_until > Date.now() ? `<p class="muted small"><span>Free storage until:</span> ${raw(date(p.free_until))}</p>` : ''}
       ${a ? `<div class="nextstep small"><p><span>Best line now:</span> ${raw(`${a.carrier} · ${a.service}`)} · ${raw(money(a.together_minor))}</p>${a.saving_minor ? `<p><b>In one box you save about</b> ${raw(money(a.saving_minor))}</p>` : ''}<p class="muted"><span>Leaves:</span> ${raw(date(`${a.departs_on}T12:00:00Z`, 'UTC'))} · <span>Estimate for shipping only. You see the exact price before you pay.</span></p></div>` : ''}
       <div class="row">${p.status === 'ready' && p.combine_minor !== null ? `<button class="btn" type="button" data-confirm="${p.combine_minor}"><span>Pack them in one box</span> · ${raw(p.combine_minor ? money(p.combine_minor) : t('Free'))}</button>` : ''}
         ${p.status === 'boxed' && p.box_id ? `<a class="btn" href="/ship?parcel=${encodeURIComponent(p.box_id)}">Choose a shipping line</a>` : ''}

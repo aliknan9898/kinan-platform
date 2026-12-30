@@ -1,6 +1,6 @@
 # Shipping hub
 
-Admin → Orders & Fulfillment → **Shipping hub** (`#section/logistics`). Admins only. Companies, collection plans and weekly offers start switched off or empty. The step emails are ON from the first deploy: each step can be switched off in the hub.
+Admin → Orders & Fulfillment → **Shipping hub** (`#section/logistics`). Admins only. Companies, collection plans and weekly offers start switched off or empty. Step emails are off too: switch on the ones you want, one by one, in Step notifications. The new phone messages (part of an order arrived, parcel measured, parcel sent) are on from the first deploy and can be switched off there.
 
 | Part | File |
 |---|---|
@@ -35,7 +35,7 @@ The city list is a checklist, not addresses. Add only an address whose company a
 
 ## Weekly offers
 
-Off until switched on. App: active customers who did not turn it off. Email: only customers who asked for it (`weekly_offers`), with an unsubscribe link and one-click header. One message per customer per week; discounts are the shop's own deals and end at midnight, Malta time.
+Off until switched on. App: active customers who did not turn it off (the switch is in the shop's bell). Email: only customers who asked for it (`weekly_offers`), with an unsubscribe link and one-click header. One message per customer per week; discounts are the shop's own deals and end at midnight, Malta time.
 
 ## Before switching on
 
@@ -44,5 +44,8 @@ Off until switched on. App: active customers who did not turn it off. Email: onl
 3. The price of combining, and enough packaging in the warehouse.
 4. Kinan Ship open to customers (`docs/KINAN_SHIP.md`).
 5. A test email from Weekly offers.
+6. The step emails you want, after checking the sending limit of the email account.
+
+Parcels whose free storage ended before collecting was switched on get no "is ending" message.
 
 Not included: the Flutter apps have no collection screen yet (their bell and push do show the new messages), and Libya keeps its own flow.

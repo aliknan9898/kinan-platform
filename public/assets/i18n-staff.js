@@ -61,7 +61,7 @@
     "Parcels here:": "الطرود لدينا:",
     "Best line:": "أفضل خط:",
     "Step notifications": "إشعارات المراحل",
-    "Each customer is told at every step, in their language. The message always stays in the app’s bell. Order confirmed, shipped, tracking and delivered have their own emails and are always on.": "يصل إشعار إلى كل عميل عند كل مرحلة وبلغته، وتبقى الرسالة دائمًا في جرس التطبيق. لتأكيد الطلب والشحن والتتبع والتسليم رسائل خاصة تعمل دائمًا.",
+    "Each customer is told at every step, in their language. The message always stays in the app’s bell. Emails are off until you switch them on here, one by one. Order confirmed, shipped, tracking and delivered have their own emails and are always on.": "يصل إشعار إلى كل عميل عند كل مرحلة وبلغته، وتبقى الرسالة دائمًا في جرس التطبيق. رسائل البريد متوقفة حتى تشغّلها من هنا واحدة واحدة. لتأكيد الطلب والشحن والتتبع والتسليم رسائل خاصة تعمل دائمًا.",
     "Step": "المرحلة",
     "Weekly offers": "العروض الأسبوعية",
     "Trending products and today’s discounts, once a week, in each customer’s language, country and currency.": "المنتجات الرائجة وتخفيضات اليوم، مرة في الأسبوع، بلغة كل عميل وبلده وعملته.",

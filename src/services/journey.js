@@ -4,8 +4,9 @@
 /**
  * Every step a customer's order, parcel or shipment goes through, as one list: which message is sent and by which way.
  * `tell()` writes the bell of the app, sends the push and the email; `mail()` sends only the email, for steps whose push is
- * already written in src/notify.js. Each step and customer gets one email (`key`). Admin → Shipping hub → Notifications can
- * switch the email or the push of a step off; the message stays in the app's bell, so nothing is lost.
+ * already written in src/notify.js. Each step and customer gets one email (`key`). Every step email
+ * is off until an admin switches it on in Admin → Shipping hub → Step notifications; the push of a step can be switched off
+ * there. The message stays in the app's bell, so nothing is lost.
  */
 const db = require('../db');
 const { httpError } = require('../auth');
@@ -36,8 +37,9 @@ const STEPS = {
 const BUTTON = { order: ['View your order', 'عرض طلبك'], storage: ['Open my parcels', 'فتح طرودي'], shipment: ['Follow the shipment', 'متابعة الشحنة'] };
 const LOCAL = /^\/(?![/\\])/;
 
-const off = () => db.settings.get(SETTINGS)?.off || [];
-const wants = (step, way) => !off().includes(`${step}:${way}`);
+// `off`: phone notifications switched off. `mail_on`: emails switched on
+const saved = () => { const s = db.settings.get(SETTINGS) || {}; return { off: s.off || [], mail_on: s.mail_on || [] }; };
+const wants = (step, way) => (way === 'email' ? saved().mail_on.includes(step) : !saved().off.includes(`${step}:${way}`));
 function build(step, { ref = null, vars = {} }) {
   const s = STEPS[step]; if (!s) throw new Error(`Unknown step ${step}`);
   const side = (l) => ({ title: ref && step === 'ship_stage' ? s[l][1](vars) : s[l][0], line: s[l][1](vars) });
@@ -67,8 +69,9 @@ function adminView() { return Object.entries(STEPS).map(([id, s]) => ({ id, grou
 function set(step, way, on) {
   if (!Object.hasOwn(STEPS, step) || !['push', 'email'].includes(way) || typeof on !== 'boolean') throw httpError(400, 'Unknown notification');
   if (way === 'push' && STEPS[step].elsewhere) throw httpError(409, 'This phone notification is always on');
-  const next = off().filter((x) => x !== `${step}:${way}`); if (!on) next.push(`${step}:${way}`);
-  if (db.settings.get(SETTINGS)) db.settings.update(SETTINGS, { off: next }); else db.settings.insert({ id: SETTINGS, off: next });
+  const next = saved(); const [field, name, listed] = way === 'email' ? ['mail_on', step, on] : ['off', `${step}:${way}`, !on];
+  next[field] = next[field].filter((x) => x !== name); if (listed) next[field].push(name);
+  if (db.settings.get(SETTINGS)) db.settings.update(SETTINGS, next); else db.settings.insert({ id: SETTINGS, ...next });
   return adminView();
 }
 

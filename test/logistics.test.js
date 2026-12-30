@@ -50,6 +50,10 @@ test.before(async () => {
 });
 test.after(() => { server.close(); global.fetch = realFetch; });
 
+const fresh = journey.adminView(); // before any switch is touched
+// The other tests here check the emails, so they are switched on
+for (const x of fresh) journey.set(x.id, 'email', true);
+
 test('departures follow the days, the closing time in China and the closed periods', () => {
   const l = { departs: [2, 5], cutoff_days: 1, cutoff_hour: 18, days_min: 5, days_max: 7 };
   const monday = Date.parse('2027-03-01T09:59:00Z'); // 17:59 in China
@@ -162,10 +166,27 @@ test('a paid service waits for the customer and the price shown; the wait and th
 });
 
 test('before the free storage ends the customer is told once, in their language, by app and email', async () => {
+  const old = person('old'); put(old, { received_at: Date.now() - 120 * DAY });
   const E = person('e', { lang: 'ar' }); put(E, { received_at: Date.now() - 26 * DAY }); mails.length = 0;
   await collect.tick(); await collect.tick(); await settle();
   const mine = mails.filter((m) => m.to[0].email === E.email); assert.equal(mine.length, 1); assert.match(mine[0].subject, /التخزين المجاني/);
   assert.equal(db.user_notifications.all((x) => x.user_id === E.id).length, 1);
+  assert.equal(db.user_notifications.all((x) => x.user_id === old.id).length, 0, 'free storage that ended long ago is not "ending"');
+  assert.equal(mails.filter((m) => m.to[0].email === old.email).length, 0);
+});
+
+test('step emails are off until an admin switches one on; the phone message and the bell are not', async () => {
+  const G = person('g'); mails.length = 0; const send = (key) => journey.tell('parcel_measured', G.id, { key, vars: { kg: 1, size: '1' } });
+  assert.ok(fresh.every((x) => x.email === false && x.push === true));
+  journey.set('parcel_measured', 'email', false); await send('g1'); assert.equal(mails.length, 0); assert.equal(db.user_notifications.all((x) => x.user_id === G.id).length, 1);
+  journey.set('parcel_measured', 'email', true); await send('g2'); assert.equal(mails.length, 1);
+  journey.set('parcel_measured', 'push', false); assert.deepEqual([journey.wants('parcel_measured', 'email'), journey.wants('parcel_measured', 'push')], [true, false]); journey.set('parcel_measured', 'push', true);
+  journey.set('parcel_measured', 'email', false); await send('g3'); assert.equal(mails.length, 1);
+});
+
+test('the bell of the shop has the switch for the weekly offers', () => {
+  const src = fs.readFileSync(path.join(__dirname, '../public/assets/notifications.js'), 'utf8');
+  assert.match(src, /if \(app === 'shop'\) await offers\(\)/); assert.match(src, /'PUT', \{ app: input\.checked \}/);
 });
 
 test('every step has both languages, one email per step, and a switch', async () => {

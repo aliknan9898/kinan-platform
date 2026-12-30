@@ -191,7 +191,8 @@ async function forCustomer(user) {
 async function tick(now = Date.now()) {
   const s = settings(); let n = 0;
   for (const p of db.collect_plans.all((x) => OPEN.includes(x.status))) { try { const after = await follow(p.id, now); if (after && after.status !== p.status) n += 1; } catch (e) { console.warn('[collect]', p.id, e.message); } }
-  if (s.open) for (const p of db.parcels.all((x) => storedShip.stored(x) && x.received_at && !x.storage_warned && !storedShip.holdOf(x) && x.received_at + (s.free_days - s.warn_days) * DAY <= now)) {
+  if (s.open) for (const p of db.parcels.all((x) => storedShip.stored(x) && x.received_at && !x.storage_warned && !storedShip.holdOf(x) && x.received_at + (s.free_days - s.warn_days) * DAY <= now
+    && x.received_at + s.free_days * DAY > now)) { // never "is ending" about a day that has passed: parcels older than this feature
     db.parcels.update(p.id, { storage_warned: now });
     require('./journey').tell('storage_ending', p.customer_id, { key: `storage_ending:${p.id}`, ref: p.tracking, url: '/ship#storage', vars: { until: p.received_at + s.free_days * DAY } });
   }
