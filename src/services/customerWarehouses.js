@@ -14,7 +14,8 @@ const { httpError } = require('../auth');
 
 const ID = 'set_customer_warehouses';
 const COUNTRY = /^[A-Z]{2}$/;
-const FIELDS = { name: [80, 1], country: [2, 1], recipient: [80, 1], line1: [160, 1], line2: [160], city: [80, 1], region: [80], postal_code: [20], phone: [30] };
+const FIELDS = { name: [80, 1], country: [2, 1], recipient: [80, 1], line1: [160, 1], line2: [160], city: [80, 1], region: [80], postal_code: [20], phone: [30], local_address: [240], hours: [80] };
+const MAX_CUSTOM = 200;
 const settings = () => ({ enabled: {}, custom: [], ...(db.settings.get(ID) || {}) });
 
 /** MALTA_WAREHOUSE (Render): Kinan's storage and consolidation address in Malta as JSON. A private address, so never in the code. */
@@ -86,16 +87,34 @@ async function setEnabled(key, enabled) {
   const s = settings(); store({ enabled: { ...s.enabled, ...Object.fromEntries(keysOf(w).map((k) => [k, enabled === true])) } });
   return adminList();
 }
-async function add(b = {}) {
+/** `local_address`: the whole address in the language of the country. Sellers on 1688 and Taobao copy the Chinese one. */
+function clean(b) {
   const c = {};
   for (const [k, [max, need]] of Object.entries(FIELDS)) { c[k] = String(b[k] ?? '').replace(/[\u0000-\u001f<>]/g, ' ').trim(); if (need && !c[k]) throw httpError(400, `Fill in: ${k}`); if (c[k].length > max) throw httpError(400, `${k}: at most ${max} characters`); }
   c.country = c.country.toUpperCase(); if (!COUNTRY.test(c.country)) throw httpError(400, 'Use the two-letter country code');
-  const s = settings(); if (s.custom.length >= 50) throw httpError(400, 'Up to 50 warehouses');
-  store({ custom: [...s.custom, { key: db.id('cw'), ...c }] });
+  return c;
+}
+async function add(b = {}) { return addMany([b]); }
+/** Several at once, for example a forwarder's whole list. All are checked first: one wrong row saves none. They start closed to customers. */
+async function addMany(rows) {
+  if (!Array.isArray(rows) || !rows.length) throw httpError(400, 'Add at least one warehouse');
+  const s = settings(); if (s.custom.length + rows.length > MAX_CUSTOM) throw httpError(400, `Up to ${MAX_CUSTOM} warehouses`);
+  const next = rows.map((r, i) => { try { return clean(r || {}); } catch (e) { throw rows.length > 1 ? httpError(400, `Row ${i + 1}: ${e.message}`) : e; } });
+  const seen = new Set((await candidates()).map(place));
+  for (const [i, c] of next.entries()) { if (seen.has(place(c))) throw httpError(409, rows.length > 1 ? `Row ${i + 1}: This warehouse is already in the list` : 'This warehouse is already in the list'); seen.add(place(c)); }
+  store({ custom: [...settings().custom, ...next.map((c) => ({ key: db.id('cw'), ...c }))] });
+  return adminList();
+}
+/** Correct one added here. Its key stays, so parcels, lines and "open to customers" stay with it. */
+async function edit(key, b = {}) {
+  const old = settings().custom.find((c) => c.key === key); if (!old) throw httpError(404, 'Warehouse not found');
+  const c = clean({ ...old, ...b });
+  store({ custom: settings().custom.map((x) => (x.key === key ? { key, ...c } : x)) });
   return adminList();
 }
 async function remove(key) {
   const s = settings(); if (!s.custom.some((c) => c.key === key)) throw httpError(404, 'Warehouse not found');
+  if (db.parcels.peek((p) => p.warehouse_key === key && ['received', 'qc_failed'].includes(p.status)).length) throw httpError(409, 'There are parcels in this warehouse. Send or move them first');
   const enabled = { ...s.enabled }; delete enabled[key];
   store({ custom: s.custom.filter((c) => c.key !== key), enabled });
   return adminList();
@@ -106,7 +125,7 @@ async function addressesFor(kinanId) {
   const on = settings().enabled;
   if (!Object.values(on).includes(true)) return [];
   return (await candidates()).filter((c) => isOpen(c, on)).map((c) => ({
-    name: c.name, country: c.country, recipient: `${c.recipient} (${kinanId})`, line1: `${c.line1} · ID ${kinanId}`, line2: c.line2 || '', city: c.city, region: c.region || '', postal_code: c.postal_code || '', phone: c.phone || ''
+    name: c.name, country: c.country, recipient: `${c.recipient} (${kinanId})`, line1: `${c.line1} · ID ${kinanId}`, line2: c.line2 || '', city: c.city, region: c.region || '', postal_code: c.postal_code || '', phone: c.phone || '', ...(c.local_address ? { local_address: `${c.local_address} · ID ${kinanId}` } : {}), ...(c.hours ? { hours: c.hours } : {})
   }));
 }
 /** Every warehouse, open to customers or not, as staff use it (the warehouse page and Kinan Ship). */
@@ -114,7 +133,7 @@ const STAFF_NAME = { config: 'Main warehouse', nss: 'NSS warehouse' };
 async function staffList() {
   const on = settings().enabled;
   return (await candidates()).filter((c) => c.line1 && c.city).map((c) => ({
-    key: c.key, name: STAFF_NAME[c.key] || c.name, country: c.country, recipient: c.recipient, line1: c.line1, line2: c.line2 || '', city: c.city, region: c.region || '', postal_code: c.postal_code || '', phone: c.phone || '', open: isOpen(c, on), ...(c.aliases ? { aliases: c.aliases } : {})
+    key: c.key, name: STAFF_NAME[c.key] || c.name, country: c.country, recipient: c.recipient, line1: c.line1, line2: c.line2 || '', city: c.city, region: c.region || '', postal_code: c.postal_code || '', phone: c.phone || '', open: isOpen(c, on), ...(c.local_address ? { local_address: c.local_address } : {}), ...(c.hours ? { hours: c.hours } : {}), ...(c.aliases ? { aliases: c.aliases } : {})
   }));
 }
 /** NSS warehouses whose street address is still to be added: shown to staff so the list is complete, usable for nothing. */
@@ -134,6 +153,6 @@ async function forShip(user) {
   return id ? addressesFor(id) : [];
 }
 /** One address as lines of text. */
-const lines = (a) => [a.recipient, a.line1, a.line2, [a.city, a.region, a.postal_code].filter(Boolean).join(', '), a.country, a.phone].filter(Boolean);
+const lines = (a) => [a.local_address, a.recipient, a.line1, a.line2, [a.city, a.region, a.postal_code].filter(Boolean).join(', '), a.country, a.phone].filter(Boolean);
 
-module.exports = { adminList, withoutAddress, setEnabled, add, remove, addressesFor, staffList, pick, forShip, lines };
+module.exports = { adminList, withoutAddress, setEnabled, add, addMany, edit, remove, addressesFor, staffList, pick, forShip, lines };

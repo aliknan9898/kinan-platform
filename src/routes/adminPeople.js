@@ -17,6 +17,8 @@ const { resetUrl } = require('../http/request');
 r('GET', '/api/admin/customer-warehouses', ADMIN, async () => require('../services/customerWarehouses').adminList());
 r('POST', '/api/admin/customer-warehouses', ADMIN, async ({ req }) => require('../services/customerWarehouses').add(await readJson(req)));
 r('PATCH', '/api/admin/customer-warehouses', ADMIN, async ({ req }) => { const b = await readJson(req); return require('../services/customerWarehouses').setEnabled(String(b.key || ''), b.enabled); });
+r('POST', '/api/admin/customer-warehouses/import', ADMIN, async ({ req }) => require('../services/customerWarehouses').addMany((await readJson(req)).warehouses));
+r('PUT', '/api/admin/customer-warehouses/:key', ADMIN, async ({ req, params }) => require('../services/customerWarehouses').edit(params.key, await readJson(req)));
 r('DELETE', '/api/admin/customer-warehouses/:key', ADMIN, async ({ params }) => require('../services/customerWarehouses').remove(params.key));
 r('GET', '/api/admin/sellers', ADMIN, async () => admin.sellers());
 r('GET', '/api/admin/sellers/:id/verification', ADMIN, async ({ params }) => { const sl = db.sellers.get(params.id); if (!sl) throw httpError(404, 'Seller not found'); return require('../services/kyc').adminView(sl); });

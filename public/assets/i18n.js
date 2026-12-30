@@ -66,7 +66,7 @@
     'Most ordered': 'الأكثر طلبًا',
     'Excludes shipping': 'دون الشحن',
     'Week of': 'أسبوع',
-    'Get the weekly catalogue by email': 'استلم الكتالوج الأسبوعي بالبريد',
+    'Get weekly offers by email': 'احصل على العروض الأسبوعية بالبريد', 'Stop weekly offers emails': 'إيقاف رسائل العروض الأسبوعية', 'Get the weekly catalogue by email': 'استلم الكتالوج الأسبوعي بالبريد',
     'Stop weekly catalogue emails': 'إيقاف رسائل الكتالوج الأسبوعي',
     'Sign in for weekly emails': 'سجّل الدخول لاستلام الكتالوج أسبوعيًا',
 

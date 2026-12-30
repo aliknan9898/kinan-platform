@@ -5,6 +5,41 @@
 (function () {
   if (!window.KinanLang) return;
   KinanLang.add({
+    // Collecting parcels in one box
+    "Collect my parcels in one box": "اجمع طرودي في صندوق واحد",
+    "Parcels here:": "الطرود لدينا:",
+    "On the way:": "في الطريق:",
+    "Free storage until:": "التخزين المجاني حتى:",
+    "Best line now:": "أفضل خط الآن:",
+    "In one box you save about": "في صندوق واحد توفّر نحو",
+    "Leaves:": "المغادرة:",
+    "Estimate for shipping only. You see the exact price before you pay.": "تقدير للشحن فقط. يظهر السعر النهائي قبل الدفع.",
+    "Pack them in one box": "اجمعها في صندوق واحد",
+    "Choose a shipping line": "اختر خط الشحن",
+    "Stop collecting": "إيقاف التجميع",
+    "Buy from several shops in China and send everything to one warehouse. We wait for your parcels, put them in one box and show you the best line.": "اشترِ من عدة متاجر في الصين وأرسل كل شيء إلى مستودع واحد. ننتظر طرودك ونجمعها في صندوق واحد ونعرض لك أفضل خط.",
+    "Warehouse": "المستودع",
+    "Deliver to": "التوصيل إلى",
+    "How many parcels? (optional)": "كم طردًا؟ (اختياري)",
+    "Longest wait in days": "أطول انتظار بالأيام",
+    "Start collecting": "ابدأ التجميع",
+    "Progress": "التقدم",
+    "Everything you were waiting for has arrived.": "وصل كل ما كنت تنتظره.",
+    "The longest wait you chose is over.": "انتهت أطول مدة انتظار اخترتها.",
+    "Your free storage is ending.": "التخزين المجاني على وشك الانتهاء.",
+    "The box is full.": "امتلأ الصندوق.",
+    "Stop collecting? Your parcels stay in the warehouse.": "هل تريد إيقاف التجميع؟ تبقى طرودك في المستودع.",
+    "Collecting your parcels": "نجمع طرودك",
+    "Ready to combine": "جاهزة للتجميع",
+    "The warehouse is packing your box": "المستودع يجهّز صندوقك",
+    "Your box is ready: choose a shipping line": "صندوقك جاهز: اختر خط الشحن",
+    "Plan not found": "خطة التجميع غير موجودة",
+    "Collecting parcels is not available yet": "تجميع الطرود غير متاح بعد",
+    "Choose a warehouse from the list": "اختر مستودعًا من القائمة",
+    "You are already collecting parcels in this warehouse": "لديك تجميع جارٍ في هذا المستودع",
+    "This plan changed. Refresh the page": "تغيّرت هذه الخطة. حدّث الصفحة",
+    "The box is already being packed. Cancel the service instead": "يجري تجهيز الصندوق. ألغِ الخدمة بدلًا من ذلك",
+    "Sign in to collect your parcels": "سجّل الدخول لتجميع طرودك",
     // Services on stored parcels and KINAN packaging
     "My parcels in KINAN warehouses": "طرودي في مستودعات KINAN",
     "We repack every parcel in KINAN packaging before it leaves.": "نعيد تغليف كل طرد بتغليف KINAN قبل خروجه.",
@@ -198,6 +233,7 @@
     [/^(\d+)–([2-9]|10) working days$/, 'من $1 إلى $2 أيام عمل'], [/^(\d+)–(\d+) working days$/, 'من $1 إلى $2 يوم عمل'], [/^([3-9]|10) working days$/, '$1 أيام عمل'], [/^(\d+) working days$/, '$1 يوم عمل'],
     [/^1 offer · charged weight ([\d.]+) kg$/, 'عرض واحد · الوزن المحتسب $1 كغ'], [/^2 offers · charged weight ([\d.]+) kg$/, 'عرضان · الوزن المحتسب $1 كغ'],
     [/^([3-9]|10) offers · charged weight ([\d.]+) kg$/, '$1 عروض · الوزن المحتسب $2 كغ'], [/^(\d+) offers · charged weight ([\d.]+) kg$/, '$1 عرضًا · الوزن المحتسب $2 كغ'],
+    [/^Parcels to wait for: from (\d+) to (\d+)$/, 'عدد الطرود: من $1 إلى $2'], [/^Longest wait in days: from (\d+) to (\d+)$/, 'أطول انتظار بالأيام: من $1 إلى $2'],
     [/^Up to (\d+) parcels per shipment$/, 'الحد الأقصى $1 طرود في الشحنة']
   ], 'ship');
 })();

@@ -312,7 +312,7 @@ const WH_KEY = 'kinan_wh';
 async function loadAddresses() {
   let list; let pending; try { ({ warehouses: list, pending = [] } = await api('/api/warehouse/addresses')); } catch { return; }
   const box = $('#addresses'); if (!box || !(list.length + pending.length)) return;
-  $('#address-list').innerHTML = list.map((w) => `<div data-no-tr><b dir="auto">${esc(w.name)}</b><div class="muted" dir="ltr" style="overflow-wrap:anywhere">${esc([w.recipient, w.line1, w.line2, w.city, w.region, w.postal_code, w.country, w.phone].filter(Boolean).join(', '))}</div></div>`).join('')
+  $('#address-list').innerHTML = list.map((w) => `<div data-no-tr><b dir="auto">${esc(w.name)}</b><div class="muted" dir="ltr" style="overflow-wrap:anywhere">${esc([w.recipient, w.line1, w.line2, w.city, w.region, w.postal_code, w.country, w.phone].filter(Boolean).join(', '))}</div>${w.local_address ? `<div dir="auto" style="overflow-wrap:anywhere">${esc(w.local_address)}</div>` : ''}${w.hours ? `<div class="muted"><bdi>${esc(w.hours)}</bdi></div>` : ''}</div>`).join('')
     + pending.map((w) => `<div data-no-tr><b dir="auto">${esc(w.name)}</b><div class="muted"><bdi>${esc([w.city, w.country].filter(Boolean).join(', '))}</bdi> · ${esc(KT('Street address not added yet: do not send parcels here'))}</div></div>`).join('');
   box.hidden = false;
   const s = $('#scan').warehouse;

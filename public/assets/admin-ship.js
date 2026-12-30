@@ -59,7 +59,7 @@ window.KinanShipAdmin = (() => {
     const set = view.querySelector('#ksset'); const msg = view.querySelector('#ksmsg');
     const check = view.querySelector('#kscheck'); const out = view.querySelector('#ksout');
     let checkNumber = 0;
-    const SOURCE = { live: 'Live price', reference: 'Reference price', example: 'Example price', cached: 'Saved price' };
+    const SOURCE = { live: 'Live price', reference: 'Reference price', example: 'Example price', price_list: 'Price list', cached: 'Saved price' };
     const WHY = { nothing_bookable: 'No offer can be booked.', no_offer_with_terms: 'No offer has these terms.', none_meets_deadline: 'No offer meets the deadline.' };
 
     function fill() {

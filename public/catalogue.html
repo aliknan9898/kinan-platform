@@ -100,6 +100,7 @@
   <a class="home" href="/shop"><img src="/assets/logo-main.png" width="32" height="32" alt=""><bdi>KINAN</bdi></a>
   <label>Departments<select id="dep"><option value="">All departments</option></select></label>
   <button type="button" id="subscription" hidden></button>
+  <button type="button" id="offers" hidden></button>
   <a id="signin" href="/shop#/signin" hidden>Sign in for weekly emails</a>
 </div></div>
 <div class="head"><section class="k3-band kn-band"><div class="kn-band__txt"><h1>KINAN catalogue</h1><p>Live products by department, with a QR code to buy each one.</p><button type="button" class="btn k3-gold" id="print">Download PDF</button></div><img class="kn-art" src="/assets/obj-catalogue.webp" width="288" height="279" alt="" decoding="async"></section></div>
@@ -176,8 +177,21 @@ async function subscription() {
   };
 }
 
+/** Trending products and discounts once a week (services/weeklyOffers.js). By email only when the customer asks here. */
+async function weeklyOffers() {
+  const response = await fetch('/api/buyer/weekly-offers'); if (!response.ok) return;
+  let { email } = await response.json(); const button = $('#offers');
+  const paint = () => { button.textContent = T(email ? 'Stop weekly offers emails' : 'Get weekly offers by email'); };
+  button.hidden = false; paint();
+  button.onclick = async () => {
+    button.disabled = true;
+    try { ({ email } = await K.api('/api/buyer/weekly-offers', 'PUT', { email: !email })); paint(); }
+    catch (error) { K.toast(error.message); } finally { button.disabled = false; }
+  };
+}
+
 (async () => {
-  subscription().catch(() => {});
+  subscription().catch(() => {}); weeklyOffers().catch(() => {});
   try {
     const edition = await get('/api/catalogue/weekly?lang=' + (AR() ? 'ar' : 'en'));
     $('#dep').innerHTML += edition.sections

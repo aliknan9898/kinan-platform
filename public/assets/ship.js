@@ -257,7 +257,7 @@
     if (dp) dp.onclick = async () => { dp.disabled = true; try { drawStatus(await api(`/api/ship/bookings/${encodeURIComponent(ref)}/demo-pay`, { t: token }), ref, token); } catch (err) { dp.disabled = false; dp.closest('.panel').querySelector('.error')?.remove(); dp.closest('p').insertAdjacentHTML('afterend', `<p class="error" role="alert">${esc(err.message)}</p>`); } };
   }
   async function openStatus(ref, token, first) {
-    form.hidden = true; $('#results').hidden = true; $('#bookingView').hidden = false; $('.shiphead').hidden = true; $('#mine').hidden = true; $('#storage').hidden = true; $('#layout').classList.add('viewing');
+    form.hidden = true; $('#results').hidden = true; $('#bookingView').hidden = false; $('.shiphead').hidden = true; $('#mine').hidden = true; $('#storage').hidden = true; $('#collect').hidden = true; $('#layout').classList.add('viewing');
     if (first) drawStatus(first, ref, token);
     try { drawStatus(await api(`/api/ship/bookings/${encodeURIComponent(ref)}?t=${encodeURIComponent(token)}`), ref, token); }
     catch (err) {
