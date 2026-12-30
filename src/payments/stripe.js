@@ -98,33 +98,52 @@ async function cancelIntent(id) {
 const refused = (httpStatus, type) => httpStatus >= 400 && httpStatus < 500 && httpStatus !== 409 && type !== 'idempotency_error';
 
 /**
- * Refund a whole PaymentIntent (money taken for an order that cannot use it). Throws when Stripe did not refund it.
- * Stripe replays the stored answer of an idempotency key, failures included, so after a refusal (e.g. not enough
- * balance) the next try uses a new key. A whole refund cannot be paid twice: Stripe answers charge_already_refunded.
+ * One refund request. Stripe replays the stored answer of an idempotency key, failures included, for at least 24 hours,
+ * so after a refusal (e.g. not enough balance) the next try uses a new key. A timeout or 5xx keeps the key: the money
+ * may already have moved. The refusals are counted in the settings document `docId`.
  */
-async function refundIntent(id, reason = 'requested_by_customer') {
-  if (demoMode()) return { demo: true };
-  const docId = `refund_retry_${id}`;
-  const tries = db.settings.get(docId)?.tries || 0;
+const refundTries = (docId) => db.settings.get(docId)?.tries || 0;
+async function sendRefund(params, baseKey, docId, label) {
+  const tries = refundTries(docId);
   try {
-    const out = await stripe('/refunds', { payment_intent: id, reason }, `rf_pi_${id}${tries ? `_r${tries}` : ''}`);
-    if (tries) db.settings.remove(docId);
-    return out;
+    return await stripe('/refunds', params, `${baseKey}${tries ? `_r${tries}` : ''}`);
   } catch (e) {
-    if (e.code === 'charge_already_refunded') { if (tries) db.settings.remove(docId); return { already_refunded: true }; }
-    if (refused(e.httpStatus, e.type)) {
+    if (e.code !== 'charge_already_refunded' && refused(e.httpStatus, e.type)) {
       const doc = { tries: tries + 1, at: Date.now(), error: String(e.stripe_message || e.message).slice(0, 300) };
       if (tries) db.settings.update(docId, doc); else db.settings.insert({ id: docId, ...doc });
-      if (!tries) { try { require('../push').telegram(`⚠️ Stripe refused to refund ${id}: ${doc.error}. The customer has not been refunded — check the Stripe balance.`); } catch { /* optional */ } }
+      if (!tries) { try { require('../push').telegram(`⚠️ Stripe refused to refund ${label}: ${doc.error}. The customer has not been refunded — check the Stripe balance.`); } catch { /* optional */ } }
     }
     throw e;
   }
 }
 
+/**
+ * Refund a whole PaymentIntent (money taken for an order that cannot use it). Throws when Stripe did not refund it.
+ * A whole refund cannot be paid twice: Stripe answers charge_already_refunded.
+ */
+async function refundIntent(id, reason = 'requested_by_customer') {
+  if (demoMode()) return { demo: true };
+  const docId = `refund_retry_${id}`;
+  const done = (out) => { if (refundTries(docId)) db.settings.remove(docId); return out; };
+  try { return done(await sendRefund({ payment_intent: id, reason }, `rf_pi_${id}`, docId, id)); } catch (e) {
+    if (e.code === 'charge_already_refunded') return done({ already_refunded: true });
+    throw e;
+  }
+}
+
+/** Refund an order's card payment: all of it, or `amount`. key: one refund per return, even of equal amounts. */
 async function refund(order, amount, key = '') {
   if (demoMode() || order.payment?.provider !== 'stripe') return { demo: true };
   const c = chargeOf(order); // amounts are in the sale currency; the card was charged in the customer's currency
-  return stripe('/refunds', { payment_intent: order.payment.intent_id, amount: amount ? toMinor(Math.min(c.amount, Math.round(amount * c.rate * 100) / 100), c.currency) : undefined }, `rf_${order.id}_${key || amount || 'full'}`); // key: one refund per return, even of equal amounts
+  const baseKey = `rf_${order.id}_${key || amount || 'full'}`;
+  // The refusal count is kept after a success: a repeat of the same refund then replays that success instead of paying again
+  try {
+    return await sendRefund({ payment_intent: order.payment.intent_id, amount: amount ? toMinor(Math.min(c.amount, Math.round(amount * c.rate * 100) / 100), c.currency) : undefined },
+      baseKey, `refund_retry_${baseKey}`, `order ${order.id.slice(-8).toUpperCase()}`);
+  } catch (e) {
+    if (!amount && e.code === 'charge_already_refunded') return { already_refunded: true }; // the whole payment is back with the customer
+    throw e;
+  }
 }
 
 // ---------- automatic setup: webhook endpoint + Apple Pay / Google Pay domain ----------
