@@ -24,6 +24,7 @@ r('POST', '/api/warehouse/services/:id/photos', WH, async ({ req, params, user }
 r('POST', '/api/warehouse/services/:id/combine', WH, async ({ req, params, user }) => require('../services/parcelCare').combine(params.id, await readJson(req), user));
 r('GET', '/api/warehouse/services/:id/photos/:n', WH, async ({ params, res }) => sendImage(res, require('../services/parcelCare').staffPhoto(params.id, params.n)));
 r('POST', '/api/warehouse/orders/:id/ship', WH, async ({ req, params, user }) => warehouse.ship(params.id, await readJson(req), user));
+r('POST', '/api/warehouse/shipments/:id/duties', WH, async ({ req, params, user }) => warehouse.setDutyPayer(params.id, await readJson(req), user));
 r('GET', '/api/warehouse/couriers', WH, async () => couriers.status());
 r('POST', '/api/warehouse/orders/:id/rates', WH, async ({ req, params }) => {
   const o = db.orders.get(params.id); if (!o) throw httpError(404, 'Order not found');
