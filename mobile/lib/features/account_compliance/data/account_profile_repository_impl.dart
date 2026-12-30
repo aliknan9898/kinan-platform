@@ -22,6 +22,12 @@ class AccountProfileRepositoryImpl implements AccountProfileRepository {
   Future<String?> kinanId() => _api.getObject(KinanPaths.kinanId, (r) => r.strOrNull('kinan_id'));
 
   @override
+  Future<bool> weeklyOffers() => _api.getObject(KinanPaths.weeklyOffers, (r) => r.flag('app'));
+
+  @override
+  Future<bool> setWeeklyOffers(bool on) => _api.putObject(KinanPaths.weeklyOffers, {'app': on}, (r) => r.flag('app'));
+
+  @override
   Future<AddressBook> addresses() => _api.getObject(KinanPaths.addresses, _book);
 
   @override

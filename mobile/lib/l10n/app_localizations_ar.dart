@@ -1560,6 +1560,9 @@ class AppLocalizationsAr extends AppLocalizations {
   String get pushChoice => 'الإشعارات';
 
   @override
+  String get weeklyOffersChoice => 'العروض الأسبوعية';
+
+  @override
   String get onboardingSkip => 'تخطٍّ';
 
   @override

@@ -1500,6 +1500,9 @@ class AppLocalizationsEs extends AppLocalizations {
   String get pushChoice => 'Notificaciones';
 
   @override
+  String get weeklyOffersChoice => 'Ofertas semanales';
+
+  @override
   String get onboardingSkip => 'Omitir';
 
   @override

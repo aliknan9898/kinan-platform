@@ -29,6 +29,8 @@ void main() {
     WidgetTester tester, {
     int passwordStatus = 200,
     int kinanIdStatus = 200,
+    int offersStatus = 200,
+    int saveOffersStatus = 200,
     List<Map<String, Object?>> addresses = const [],
   }) async {
     final app = TestApp(
@@ -43,6 +45,11 @@ void main() {
         'POST /api/buyer/password' =>
           passwordStatus == 200 ? json(200, {'ok': true}) : json(passwordStatus, {'error': 'Your current password is not correct'}),
         'GET /api/buyer/kinan-id' => json(kinanIdStatus, {'kinan_id': 'KN7F3K9QXZ', 'warehouses': <Object>[]}),
+        'GET /api/buyer/weekly-offers' => json(offersStatus, {'email': false, 'app': true}),
+        'PUT /api/buyer/weekly-offers' =>
+          saveOffersStatus == 200
+              ? json(200, {'email': false, 'app': (o.data as Map)['app']})
+              : json(saveOffersStatus, {'error': 'Choose on or off'}),
         'GET /api/buyer/addresses' => json(200, {'addresses': addresses, 'selected': addresses.firstOrNull?['id']}),
         'PUT /api/buyer/addresses' => json(200, {
           'addresses': [
@@ -133,6 +140,43 @@ void main() {
     await tester.tap(find.byKey(const Key('account.country')));
     await tester.pumpAndSettle();
     expect(find.byKey(const Key('country.search')), findsOneWidget);
+  });
+
+  group('weekly offers', () {
+    final offers = find.byKey(const Key('preferences.weeklyOffers'));
+    Future<void> unfold(WidgetTester tester) async {
+      await tester.tap(find.widgetWithText(ListTile, 'Preferences').first);
+      await tester.pumpAndSettle();
+    }
+
+    testWidgets('the customer stops the message in Preferences, and only that choice is sent', (tester) async {
+      final app = await open(tester);
+      await unfold(tester);
+      expect(find.text('Weekly offers'), findsOneWidget);
+      expect(tester.widget<Switch>(offers).value, isTrue);
+      await tester.tap(offers);
+      await tester.pumpAndSettle();
+      expect(tester.widget<Switch>(offers).value, isFalse);
+      final put = app.adapter.to('/api/buyer/weekly-offers').where((c) => c.method == 'PUT').single;
+      expect(put.data, {'app': false}, reason: 'the e-mail choice is not touched');
+    });
+
+    testWidgets('a choice the server refused is not shown as saved', (tester) async {
+      await open(tester, saveOffersStatus: 400);
+      await unfold(tester);
+      await tester.tap(offers);
+      await tester.pump(const Duration(milliseconds: 300));
+      expect(find.text('Choose on or off'), findsOneWidget);
+      expect(tester.widget<Switch>(offers).value, isTrue);
+      await tester.pumpAndSettle();
+    });
+
+    testWidgets('no switch while the choice is not known; the other preferences stay', (tester) async {
+      await open(tester, offersStatus: 404);
+      await unfold(tester);
+      expect(offers, findsNothing);
+      expect(find.byKey(const Key('preferences.push')), findsOneWidget);
+    });
   });
 
   testWidgets('the cart on the green card opens the cart', (tester) async {
