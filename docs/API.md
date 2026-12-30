@@ -87,7 +87,8 @@ Register a URL scheme in the app (e.g. `myseller://`) and pass it as `return_to`
 
 `POST /api/shipping/quote` also returns, for Kinan's own supplier products, `taxes_included: true` (duty and tax of the
 country are in the item prices), `consolidation_saving` (what grouping the cart into its real parcels saves; taken off the
-total) and `parcels`. A parcel that crosses a value threshold adds the difference to `import_fee`.
+total) and `parcels`. `taxes_included` is about the whole cart: it is left out when any item is not covered. `import_cover`
+(`all`, `part`, `none`, `unknown`) says how much of the cart is covered, `import_not_covered` lists the indexes of the other items. A parcel that crosses a value threshold adds the difference to `import_fee`.
 
 ## Native app additions (Kinan Shop iOS / Android)
 | Method | Path | Who | Notes |
@@ -121,7 +122,7 @@ next to its ISO currency (`fee_minor` + `currency`). Errors as everywhere: `{err
 
 | Method | Path | Who | Notes |
 |---|---|---|---|
-| POST | `/api/v1/checkout/estimate-shipping` | public | `{items[{listing_id, mp_sku_id, qty}], country_code, currency?}` → `{country_code, currency, fee_minor, import_fee_minor, taxes_included, ddp, included{duty_minor, handling_minor, tax_minor}?, display{currency, rate, fee_minor}, delivery_window{min_days, max_days, unit: calendar_days\|business_days}?, groups[], note?}`. Same fee as `/api/shipping/quote`. `unit` follows `DELIVERY_DAYS_UNIT` (`business` → business days; default calendar days). |
+| POST | `/api/v1/checkout/estimate-shipping` | public | `{items[{listing_id, mp_sku_id, qty}], country_code, currency?}` → `{country_code, currency, fee_minor, import_fee_minor, taxes_included, ddp, import_cover, included{duty_minor, handling_minor, tax_minor}?, display{currency, rate, fee_minor}, delivery_window{min_days, max_days, unit: calendar_days\|business_days}?, groups[], note?}`. Same fee as `/api/shipping/quote`. `unit` follows `DELIVERY_DAYS_UNIT` (`business` → business days; default calendar days). |
 | GET | `/api/v1/orders/:id/tracking` | buyer (own) | `{order_id, status, status_label, placed_at, delivery_window?, consolidation{group_code, status, parcels_expected, parcels_arrived, package_status}?, shipments[{source: consolidated\|warehouse\|direct, carrier: EUB\|SFC\|4PX\|OTHER, carrier_name, tracking_number, url, stage, events[{at, text, place}]}]}`. `consolidation` is null without the ERP. |
 | POST | `/api/v1/rma/uploads` | buyer (own order) | `{order_id, files[{content_type, size_bytes}]}` (1–6; images jpeg/png/webp/heic ≤ 10 MB, videos mp4/mov/webm ≤ 50 MB) → `{uploads[{method:"PUT", upload_url, headers, evidence_url, expires_at}]}`. The phone PUTs straight to private R2 (15 min, type and size signed). 503 `UPLOADS_UNAVAILABLE` until `RMA_R2_BUCKET` + R2 keys are set. ≤ 30 slots per order per day. |
 | POST | `/api/v1/rma` | buyer (own order) | `{order_id, type: DAMAGED_DEFECTIVE\|CHANGE_OF_MIND, evidence_urls[], lines?, note?}`; each evidence URL must be the caller's slot for that order (24 h) and uploaded (`RMA_BAD_EVIDENCE` / `RMA_EVIDENCE_MISSING`, 422). Returns the app view of the return: store-credit offers are not included (card refunds only). 503 `RMA_UNAVAILABLE` until the ERP returns engine is present and `ERP_ENABLED=1`. |

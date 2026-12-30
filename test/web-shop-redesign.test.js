@@ -89,10 +89,16 @@ test('footer shows the payment logos and one short legal line, without Stripe an
 });
 
 test('the DDP badge is shown only when the server says duties are included', () => {
-  for (const f of ['public/assets/core.js', 'public/assets/route-pdp.js', 'public/assets/route-cart.js', 'public/assets/route-checkout.js']) {
+  for (const f of ['public/assets/core.js', 'public/assets/route-pdp.js']) {
     const src = read(f);
     assert.match(src, /class="ddp/, f);
     assert.match(src, /taxes_included/, f);
+  }
+  // Cart and checkout share one badge (core.js importNote): every item covered and the server's flag
+  assert.match(read('public/assets/core.js'), /import_cover === 'all'\) return !q\.taxes_included \? '' : `<span class="ddp"/);
+  for (const f of ['public/assets/route-cart.js', 'public/assets/route-checkout.js']) {
+    assert.match(read(f), /importNote\(q, items\)/, f);
+    assert.doesNotMatch(read(f), /class="ddp/, f);
   }
 });
 

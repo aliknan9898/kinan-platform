@@ -1083,6 +1083,14 @@ function product(...args) { return lazyRoute('pdp').then((m) => m.product(...arg
 
 function addLink(...args) { return lazyRoute('request').then((m) => m.addLink(...args)); } // route-request.js
 
+/** Import charges of a whole cart, from the quote: the promise only when every item is covered, else the items customs may charge for. */
+function importNote(q, items) {
+  const t = (x) => esc(KinanLang.t(x));
+  if (q.import_cover === 'all') return !q.taxes_included ? '' : `<span class="ddp" data-ddp>${t('DDP · Duties included')}</span>`;
+  if (!['part', 'unknown'].includes(q.import_cover)) return '';
+  const names = (q.import_not_covered || []).map((i) => items[i]?.title).filter(Boolean);
+  return `<div class="cu-note"><b>${t('Import charges are included for some items only.')}</b> ${t('Customs may ask you to pay on delivery for:')}<ul>${names.map((n) => `<li><bdi>${esc(n)}</bdi></li>`).join('')}</ul></div>`;
+}
 function deliveryGroups(quote, items) {
   const groups = quote.delivery_groups || [];
   if (!groups.length) return '';
