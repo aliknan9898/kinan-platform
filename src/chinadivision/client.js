@@ -22,8 +22,10 @@ const missingSettings = (env = process.env) => REQUIRED.filter((k) => !String(en
 const keyOf = (env, k) => String(env[k] || '').trim();
 const writesOn = (env = process.env) => env.CHINADIVISION_WRITES === 'true';
 
-// Refused before the request reached their order system, or refused for what it says: nothing was created
-const REFUSED = (n) => (n >= 10000 && n <= 10006) || n === 20001 || n === 20002 || (n >= 20033 && n < 30000);
+// Refused before the request reached their order system, or refused for what it says: nothing was created.
+// 401xx-405xx and 407xx name a field of the address that is wrong. 406xx ("may be incorrect") and 41xxx are not clear refusals.
+// Should one ever have created the order after all, sending it again gives 20006 (duplicate), which is unclear and gets checked.
+const REFUSED = (n) => (n >= 10000 && n <= 10006) || n === 20001 || n === 20002 || (n >= 20033 && n < 30000) || (n >= 40100 && n < 40600) || (n >= 40700 && n < 40800);
 
 let token = null; // { key, value, until }
 const hide = (s, env) => { let out = String(s || ''); for (const v of [keyOf(env, 'CHINADIVISION_APP_SECRET'), token?.value]) if (v) out = out.split(v).join('[hidden]'); return out.slice(0, 200); };

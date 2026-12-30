@@ -18,6 +18,7 @@ const { httpError } = require('../auth');
 const api = require('../chinadivision/client');
 const nss = require('./nss');
 const { isEU } = require('./taxes');
+const ddp = require('../ship/ddp');
 
 const ID = 'set_chinadivision_products';
 const now = () => Date.now();
@@ -170,6 +171,17 @@ function setLive(id, live) {
 const isLiveListing = (id) => products()[id]?.live === true;
 
 // ---------------- orders ----------------
+/**
+ * Kinan's IOSS number for an EU order it covers (goods up to EUR 150), or ''. Their API wants it as the SENDER's tax number and
+ * refuses a recipient tax number for the EU (20301). A number that is set but unusable stops the order: without it the customer
+ * could be asked to pay the VAT again.
+ */
+function iossOf(o, problems) {
+  const cc = o.shipping_address?.country_code; const number = String(process.env.EU_IOSS_NUMBER || '').trim().toUpperCase();
+  if (!isEU(cc) || !number) return '';
+  if (!/^IM\d{10}$/.test(number)) { problems.push('EU_IOSS_NUMBER must look like IM + 10 digits'); return ''; }
+  try { return ddp.prepaidScheme(cc, ddp.toEurMinor(o.subtotal, o.currency) / 100) === 'IOSS' ? number : ''; } catch { problems.push('no exchange rate to check the EUR 150 IOSS limit'); return ''; }
+}
 function orderOf(o) {
   const problems = []; const items = new Map(); const lines = warehouseLines(o); const eu = isEU(o.shipping_address?.country_code);
   if (!lines.length) problems.push('no warehouse items');
@@ -184,9 +196,10 @@ function orderOf(o) {
   const name = String(a.name || '').trim();
   if (name && (!/^[\x20-\x7EÀ-ɏ]+$/.test(name) || /\d/.test(name) || name.split(/\s+/).length < 2)) problems.push('the name must be in Latin letters, with a first and a last name');
   if (phone && !/^[\d()+\- ]{8,20}$/.test(phone)) problems.push('the phone number must have 8 to 20 digits');
+  const ioss = iossOf(o, problems);
   return { problems, order: {
     order_id: o.id, first_name: to.first_name, last_name: to.last_name, ship_address1: to.address1, ship_address2: to.address2 || '', ship_city: to.city, ship_state: String(a.state || '').trim().slice(0, 100) || to.city, // required, and many countries have none
-    ship_zip: String(a.postal_code || '').trim(), ship_country: to.country_code, ship_phone: phone, ship_email: to.email || '', shop_name: 'KINAN', info: [...items.values()]
+    ship_zip: String(a.postal_code || '').trim(), ship_country: to.country_code, ship_phone: phone, ship_email: to.email || '', shop_name: 'KINAN', ...(ioss ? { sender_vat: ioss } : {}), info: [...items.values()]
   } };
 }
 function orderRow(o) {
