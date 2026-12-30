@@ -229,7 +229,7 @@ function shell() {
     </aside>
     <div><div class="mtop mob-only">${K.brand('Seller')}<span class="row" style="gap:6px"><a class="shopbtn" href="/shop" id="nav-shop" aria-label="${esc(KinanLang.t('Kinan Shop'))}" title="${esc(KinanLang.t('Kinan Shop'))}">${SHOP_ICON}</a><a class="btn sm quiet" data-plain-buttons href="#/settings">${esc((shop?.shop_name || '').slice(0, 18))}</a><a class="acctlink" href="#/settings" aria-label="${esc(KinanLang.t('Account'))}">${K.avatar(me)}</a></span></div>
     <main class="content" id="view"></main>${K.footer(cfg.operator)}</div></div>
-    <nav class="tabbar">${NAV.map(([href, t, ic]) => `<a href="${href}" class="${isOn(href) ? 'on' : ''}">${href === '#/settings' ? K.avatar(me) : ic}${t === 'Add product' ? 'Add' : t}</a>`).join('')}</nav>`;
+    <nav class="tabbar">${NAV.map(([href, t, ic]) => `<a href="${href}" class="${isOn(href) ? 'on' : ''}"${isOn(href) ? ' aria-current="page"' : ''}>${href === '#/settings' ? K.avatar(me) : ic}${t === 'Add product' ? 'Add' : t}</a>`).join('')}</nav>`;
   document.body.classList.add('has-tabbar');
   $$('[data-out]').forEach((b) => b.onclick = signOut);
 }

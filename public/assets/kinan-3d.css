@@ -357,3 +357,24 @@ body.k3-admin { background: var(--chip); }
 
 /* Shop home: nothing is painted until the 3D hero is in place (core.js) */
 .h3-wait > * { visibility: hidden; }
+
+/* ---------- Tab bar: a raised card that floats above the page; the open tab is a pressed-out key ---------- */
+body.k3.has-tabbar { --tabbar-h: 80px; }
+:root:not([data-theme="dark"]) body.k3-seller { --k3-page: #f1ecfa; }
+.k3 .tabbar { inset: auto 12px calc(12px + env(safe-area-inset-bottom)); gap: 2px; padding: 5px; border: 0; border-radius: 20px; background: var(--surface); box-shadow: 0 4px 0 var(--k3-lip), 0 14px 24px -6px var(--k3-shade); }
+.k3 .tabbar a { min-width: 0; min-height: 54px; border-radius: 15px; }
+.k3 .tabbar a.on { background: var(--k3-brand); color: #fff; box-shadow: inset 0 2px 0 rgba(255, 255, 255, .22), 0 3px 0 var(--k3-brand-edge); }
+.k3 .tabbar a.on::before { content: none; }
+.k3 .tabbar a:focus-visible { outline: 3px solid var(--k3-gold); outline-offset: -3px; box-shadow: none; }
+/* What scrolls behind the bar fades into the page, so no button is half hidden under it. */
+body.k3.has-tabbar:not(.in-checkout)::after { content: ""; position: fixed; z-index: calc(var(--z-tabbar) - 1); inset: auto 0 0; height: calc(52px + env(safe-area-inset-bottom)); background: linear-gradient(transparent, var(--k3-page, var(--bg)) 60%); pointer-events: none; }
+@media (max-width: 760px) { body.k3.has-tabbar { padding-bottom: calc(var(--tabbar-h) + 16px + env(safe-area-inset-bottom)); } }
+@media (min-width: 761px) { .k3 .tabbar { width: min(560px, calc(100vw - 24px)); margin-inline: auto; } body.k3-seller.has-tabbar::after { content: none; } }
+
+/* ---------- Password fields: show what was typed ---------- */
+.kn-reveal { position: relative; display: block; min-width: 0; }
+.kn-reveal > input { width: 100%; padding-inline-end: 50px !important; }
+.kn-reveal > button { position: absolute; inset-block: 0; inset-inline-end: 0; display: grid; place-items: center; width: 48px; min-height: 0; margin: 0; padding: 0; border: 0; background: none; color: var(--muted); box-shadow: none; cursor: pointer; }
+.kn-reveal > button svg { width: 22px; height: 22px; }
+.kn-reveal > button[aria-pressed="true"] .slash { display: none; }
+.kn-reveal > button:focus-visible { outline: 3px solid var(--focus-color); outline-offset: -6px; border-radius: 12px; }
