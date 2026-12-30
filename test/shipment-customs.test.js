@@ -86,3 +86,31 @@ test('the page has a route, and its texts exist in all six languages', () => {
     if (!['Order', 'Qty', 'Total', 'Deliver to'].includes(k)) assert.equal(seed[k]?.length, 4, `fr/de/it/es: ${k}`);
   }
 });
+
+test('cart quote: one item that is not covered takes the promise away, on the website and in the app', async (t) => {
+  const { server } = require('../src/server');
+  await new Promise((r) => server.listen(0, '127.0.0.1', r)); t.after(() => server.close());
+  const post = (p, items) => fetch(`http://127.0.0.1:${server.address().port}${p}`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ items, country_code: 'DE' }) }).then((r) => r.json());
+  const seller = db.sellers.insert({ status: 'active', shop_name: 'S' });
+  const base = { status: 'active', currency: 'usd', last_synced_at: Date.now(), images: [] };
+  const warehouse = db.listings.insert({ ...base, seller_id: seller.id, source: 'manual', title: 'Sofa', weight_kg: 1, skus: [{ mp_sku_id: 'W1', props: 'One', price: 20, stock: 9 }] });
+  const ownItem = { listing_id: product('Cap', 6).id, mp_sku_id: 'S1', qty: 1 }; const wh = { listing_id: warehouse.id, mp_sku_id: 'W1', qty: 1 };
+  const shopItem = { listing_id: db.listings.insert({ ...db.listings.get(ownItem.listing_id), id: undefined, seller_id: seller.id, title: 'Shop cap' }).id, mp_sku_id: 'S1', qty: 1 };
+  for (const [items, cover, not, promise, ddp] of [
+    [[ownItem], 'all', [], true, true], [[wh], 'none', [0], undefined, false], [[ownItem, wh], 'part', [1], undefined, false], [[wh, ownItem], 'part', [0], undefined, false],
+    [[shopItem], 'all', [], undefined, true], [[shopItem, wh], 'part', [1], undefined, false], [[ownItem, { listing_id: 'gone', mp_sku_id: 'x', qty: 1 }], 'unknown', [1], undefined, false]
+  ]) {
+    const q = await post('/api/shipping/quote', items); const name = `${cover}: ${items.map((x) => x.listing_id).join('+')}`;
+    assert.equal(q.import_cover, cover, name); assert.deepEqual(q.import_not_covered, not, name); assert.equal(q.taxes_included, promise, name);
+    const app = await post('/api/v1/checkout/estimate-shipping', items);
+    assert.equal(app.taxes_included, promise === true, name); assert.equal(app.ddp, ddp, name); assert.equal(app.import_cover, cover, name);
+  }
+});
+
+test('the cart and checkout read the promise from the cover, in all six languages', () => {
+  const read = (f) => fs.readFileSync(path.join(__dirname, '..', f), 'utf8');
+  for (const f of ['route-cart', 'route-checkout']) assert.match(read(`public/assets/${f}.js`), /importNote\(q, items\)/);
+  assert.match(read('public/assets/route-checkout.js'), /all && q\.taxes_included \? KinanLang\.t\('Import duty and taxes are included in the prices above/);
+  const ar = read('public/assets/i18n.js'); const seed = JSON.parse(read('src/services/uiSeed.json')).text;
+  for (const k of ['Import charges are included for some items only.', 'Customs may ask you to pay on delivery for:']) { assert.ok(ar.includes(`'${k}':`)); assert.equal(seed[k].length, 4); }
+});

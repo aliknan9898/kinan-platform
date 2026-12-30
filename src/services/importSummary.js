@@ -31,11 +31,14 @@ function coverage(o) {
   });
 }
 
+/** One word for the whole cart or order: 'all' is the only one that allows "nothing to pay on delivery". */
+const coverOf = (covered) => (!covered.length ? 'none' : covered.every((c) => c === true) ? 'all' : covered.includes(null) ? 'unknown' : covered.includes(true) ? 'part' : 'none');
+
 /** `rate` and `total`: the currency and amount the customer was charged in (orders.js, buyerView). */
 function summary(o, { rate = 1, total = o.total } = {}) {
   if (['cancelled', 'refunded'].includes(o.status) || !o.lines?.length) return null;
   const covered = coverage(o);
-  const cover = covered.every((c) => c === true) ? 'all' : covered.includes(null) ? 'unknown' : covered.includes(true) ? 'part' : 'none';
+  const cover = coverOf(covered);
   const parcels = o.consolidation?.parcels || [];
   const sum = (k) => money(parcels.reduce((a, p) => a + num(p[k]), 0) * rate);
   // `import_fee` also holds what a bigger parcel of own products added; that part is already in the parcels' duty and tax
@@ -52,4 +55,4 @@ function summary(o, { rate = 1, total = o.total } = {}) {
   };
 }
 
-module.exports = { summary };
+module.exports = { summary, coverage, coverOf };

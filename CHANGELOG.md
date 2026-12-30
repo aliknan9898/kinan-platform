@@ -26,6 +26,7 @@
 - Phone app documents moved to `docs/apps/`; `docs/README.md` lists every document.
 
 ### Fixed
+- Cart and checkout (website and phone app): “nothing more to pay on delivery” is shown only when import charges of every item are included. A cart that mixes covered and uncovered items names the ones customs may charge for. No price changed.
 - Warehouse: a courier label for a shop order is bought at most once. After a timeout or a restart the order waits for a check with the courier: staff enter the tracking number found there, or confirm that nothing is booked.
 - Kinan Ship: a booking that needs attention can be saved as booked, with its tracking number and real cost, when the carrier did book it. Before, it could only be refunded.
 - Kinan Ship: a booking cannot be entered by hand while its carrier purchase is running (it could be booked twice and the first label was lost). A purchase cut off by a restart is listed in Exceptions, and can be cancelled after a check with the carrier.

@@ -145,8 +145,9 @@ function register(r, { BUYER, STAFF, WH }, { readJson, httpError, throttleLight,
       fee_minor: minor(fee),
       import_fee_minor: minor(importFee),
       taxes_included: q.taxes_included === true,
-      // Duties and import VAT are collected by KINAN at checkout (in the price or as the import fee): nothing to pay on delivery
-      ddp: q.taxes_included === true || importFee > 0,
+      // Duties and import VAT of every item are collected by KINAN at checkout (in the price or as the import fee): nothing to pay on delivery
+      ddp: q.import_cover === 'all' && (q.taxes_included === true || importFee > 0),
+      import_cover: q.import_cover,
       included: q.included ? { duty_minor: minor(q.included.duty), handling_minor: minor(q.included.handling), tax_minor: minor(q.included.tax) } : null,
       display: { currency: display, rate, fee_minor: minor(round2(fee * rate)) },
       delivery_window: windows.length ? { min_days: Math.min(...windows.map((w) => w.min_days)), max_days: Math.max(...windows.map((w) => w.max_days)), unit: dayUnit() } : null,

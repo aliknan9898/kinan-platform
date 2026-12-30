@@ -76,8 +76,9 @@ async function cart() {
     const ct = quotedSub + q.fee - bd - cs;
     $('#ctot').innerHTML = `${money(ct, cur)}${localPrice(ct) ? `<div class="lp" style="font-weight:400">${localPrice(ct)}</div>` : ''}`;
     const bt = $('#cbartot'); if (bt) bt.textContent = money(ct, cur);
-    // DDP badge only when the quote says duties and taxes are included (design v2: product, cart and checkout)
-    if (q.taxes_included) $('#ctot').parentElement.insertAdjacentHTML('afterend', `<div class="cart-ddp"><span class="ddp" data-ddp>${esc(KinanLang.t('DDP · Duties included'))}</span></div>`);
+    // DDP badge only when duties and taxes of every item are included; a mixed cart names the items customs may charge for
+    const duties = importNote(q, items);
+    if (duties) $('#ctot').parentElement.insertAdjacentHTML('afterend', `<div class="cart-ddp">${duties}</div>`);
   }).catch(() => {});
   $('#cartcc')?.addEventListener('click', () => countrySelector());
   const upd = (i, q) => { if (q <= 0) { takeOut(i, 'Removed from your cart'); return; } const c = Cart.get(); c[i].qty = Math.min(q, items[i].max || 999); Cart.set(c); cart(); };

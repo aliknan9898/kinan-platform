@@ -20,10 +20,11 @@ const shippingQuote = async (b) => {
   const extra = [];
   const consolidateLines = [];
   const deliveryLines = [];
+  const customsLines = []; // one per item, for the same rule as the order page (importSummary.js)
   for (const [index, it] of items.entries()) {
     const l = db.listings.get(it?.listing_id);
     const sku = l?.skus?.find((s) => s.mp_sku_id === it.mp_sku_id);
-    if (!sku || !['active', 'private'].includes(l.status)) { extra.push(it); continue; }
+    if (!sku || !['active', 'private'].includes(l.status)) { extra.push(it); customsLines.push(null); continue; }
     const qty = Math.max(1, Math.floor(Number(it.qty) || 1));
     const picked = pricing.select(l, sku, cc, qty);
     const priced = l.status === 'active' ? pricing.priceFor(l, picked, cc, rules) : null;
@@ -32,6 +33,7 @@ const shippingQuote = async (b) => {
     if (!priced) consolidateLines.push({ listing: l, sku: picked, qty });
     deliveryLines.push({ index, listing: l, sku: picked, routePriced: Boolean(priced) });
     if (priced) hasRoutePrice = true; else extra.push(it);
+    customsLines.push({ listing_id: l.id, seller_id: l.seller_id, from_kinan: l.from_kinan, direct: l.fulfillment === 'direct', route_pricing: priced, cost_sale: picked.cost_sale });
   }
   const c = await cjs.quote(extra, cc);
   const g = await require('./banggood').quote(extra, cc);
@@ -70,12 +72,17 @@ const shippingQuote = async (b) => {
   // what the price includes, for the customer: import duty, customs handling fees (EU €2 per line …) and VAT / tax
   const incl = cons.parcels.reduce((a, x) => ({ duty: a.duty + (x.duty || 0), handling: a.handling + (x.handling || 0), tax: a.tax + (x.tax || 0) }), { duty: 0, handling: 0, tax: 0 });
   const r2 = (v) => Math.round(v * 100) / 100;
-  const consOut = consolidateLines.some((x) => landed.isOwn(x.listing)) ? { taxes_included: true, ...(cons.adjustment < 0 ? { consolidation_saving: -cons.adjustment } : {}), parcels: cons.parcels.length, tax_status: cons.tax_status, included: { duty: r2(incl.duty), handling: r2(incl.handling), tax: r2(incl.tax) } } : {};
+  // "Nothing more to pay on delivery" is about the whole cart: one item that customs may charge for takes the promise away
+  const { coverage, coverOf } = require('./importSummary');
+  const known = coverage({ lines: customsLines.filter(Boolean), consolidation: cons, import_detail: imp0 });
+  const covered = customsLines.map((x) => (x ? known.shift() : null));
+  const importOut = { import_cover: coverOf(covered), import_not_covered: covered.flatMap((x, i) => (x === true ? [] : [i])) };
+  const consOut = consolidateLines.some((x) => landed.isOwn(x.listing)) ? { ...(importOut.import_cover === 'all' ? { taxes_included: true } : {}), ...(cons.adjustment < 0 ? { consolidation_saving: -cons.adjustment } : {}), parcels: cons.parcels.length, tax_status: cons.tax_status, included: { duty: r2(incl.duty), handling: r2(incl.handling), tax: r2(incl.tax) } } : {};
   const impOut = imp.fee ? { import_fee: imp.fee, import: imp } : {};
-  if (!c && !g) return { ...q, ...pricedOut, ...consOut, ...deliveryOut, fee: Math.round((q.fee + imp.fee) * 100) / 100, ...(imp.fee ? { note: undefined } : {}), ...impOut, ...(bundle.amount ? { bundle_discount: bundle.amount } : {}) };
+  if (!c && !g) return { ...q, ...pricedOut, ...consOut, ...importOut, ...deliveryOut, fee: Math.round((q.fee + imp.fee) * 100) / 100, ...(imp.fee ? { note: undefined } : {}), ...impOut, ...(bundle.amount ? { bundle_discount: bundle.amount } : {}) };
   const fe = cjs.freeEu(extra, c);
   const extraFee = (c?.fee || 0) - fe.free + (g?.fee || 0) + imp.fee;
-  return { ...q, ...pricedOut, ...consOut, ...deliveryOut, fee: Math.round((q.fee + extraFee) * 100) / 100, free_shipping: fe, ...(c ? { cj: c } : {}), ...(g ? { banggood: g } : {}), ...impOut, days: q.fee ? q.days : c?.days || g?.days || q.days, note: extraFee ? undefined : q.note, ...(bundle.amount ? { bundle_discount: bundle.amount } : {}) };
+  return { ...q, ...pricedOut, ...consOut, ...importOut, ...deliveryOut, fee: Math.round((q.fee + extraFee) * 100) / 100, free_shipping: fe, ...(c ? { cj: c } : {}), ...(g ? { banggood: g } : {}), ...impOut, days: q.fee ? q.days : c?.days || g?.days || q.days, note: extraFee ? undefined : q.note, ...(bundle.amount ? { bundle_discount: bundle.amount } : {}) };
 };
 
 module.exports = { shippingQuote };
