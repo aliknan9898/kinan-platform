@@ -206,19 +206,37 @@ function checkBox({ weight_g, cost }) {
   if (!blank(cost) && !(Number(cost) >= 0 && Number(cost) < 1e6)) throw httpError(400, 'Invalid shipping cost');
 }
 
-function ship(orderId, { carrier, tracking, weight_g, cost, label, with: withIds = [] }, staff) {
+/**
+ * Who pays the import duty and tax of a box: 'kinan', 'customer', or null when nobody has said. It depends on the courier
+ * and its service, so a person says it; it is never guessed. The customer reads it on the order (importSummary.js).
+ */
+function dutyPayer(v) {
+  if (blank(v) || v === 'unknown') return null;
+  if (!['kinan', 'customer'].includes(v)) throw httpError(400, 'Choose who pays the import duty');
+  return v;
+}
+/** Set or correct it after the box has left (bought labels, outside warehouses, a wrong choice). Every change is kept. */
+function setDutyPayer(shipmentId, { duties_paid_by }, staff) {
+  const s = db.shipments.get(shipmentId); if (!s) throw httpError(404, 'Shipment not found');
+  const next = dutyPayer(duties_paid_by); const now = s.duties_paid_by || null;
+  if (next !== now) db.shipments.update(s.id, (x) => ({ ...x, duties_paid_by: next, duties_log: [...(x.duties_log || []), { at: Date.now(), by: staff.id, from: now, to: next }] }));
+  return { id: s.id, duties_paid_by: next };
+}
+
+function ship(orderId, { carrier, tracking, weight_g, cost, label, duties_paid_by, with: withIds = [] }, staff) {
   const group = shippingGroup(orderId, withIds);
   const [o] = group;
   // Not while a label is being bought. After an unclear purchase the number found at the courier closes it here
   for (const x of group) require('./shopLabels').assertFree(x);
   if (!carrier || !tracking) throw httpError(400, 'Carrier and tracking number are required');
   checkBox({ weight_g, cost });
+  const payer = dutyPayer(duties_paid_by);
   const parcels = db.parcels.all((p) => group.some((x) => x.id === p.order_id) && p.status === 'received');
   const s = db.shipments.insert({
     order_id: o.id, order_ids: group.map((x) => x.id), parcel_ids: parcels.map((p) => p.id), carrier: String(carrier).slice(0, 60),
     tracking: String(tracking).slice(0, 60), weight_g: weight_g ? Number(weight_g) : null,
     cost: Number(cost) > 0 ? Math.round(Number(cost) * 100) / 100 : null, // what Kinan paid the courier (for profit reports)
-    label: label || null,
+    label: label || null, duties_paid_by: payer,
     destination: { country: o.shipping_address.country, city: o.shipping_address.city },
     shipped_at: Date.now(), shipped_by: staff.id, status: 'in_transit'
   });
@@ -436,4 +454,4 @@ function lists() {
   };
 }
 
-module.exports = { shippingGroup, checkBox, expect, receive, storage, combine, sendStored, assign, ship, settleGroup, retrySettlements, settleByHand, markDelivered, inventory, lists, addQcPhotos, qcPhoto, qcDecision, releaseStored, releaseExpired, PARCEL_LABEL };
+module.exports = { dutyPayer, setDutyPayer, shippingGroup, checkBox, expect, receive, storage, combine, sendStored, assign, ship, settleGroup, retrySettlements, settleByHand, markDelivered, inventory, lists, addQcPhotos, qcPhoto, qcDecision, releaseStored, releaseExpired, PARCEL_LABEL };

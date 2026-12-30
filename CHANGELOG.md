@@ -5,8 +5,9 @@
 ### Added
 - Admin → Shipping hub: shipping companies with their own lines, price lists and departures, one price comparison, stock by warehouse, cities of China without an address, and what to do now. How it works: `docs/LOGISTICS.md`.
 - Kinan Ship: customers can collect parcels in one warehouse and send them in one box; the best line and the saving are shown.
-- Emails for the steps that had only a phone notification, and new messages for part of an order arriving, a parcel measured, sent, or near the end of free storage.
-- Weekly offers: trending products and discounts in the app, and by email for customers who ask for it. Off until an admin switches it on.
+- Emails for the steps that had only a phone notification (each one is off until an admin switches it on), and new messages for part of an order arriving, a parcel measured, sent, or near the end of free storage.
+- Weekly offers: trending products and discounts in the app, and by email for customers who ask for it. Off until an admin switches it on. Customers stop the app message from the bell.
+- Warehouse and orders: staff say who pays the import duty and tax of a box (Kinan, the customer, or not sure) when it leaves, and can correct it in Shipments. The customer’s “Shipment and customs” page then says it plainly. Nothing is guessed: without an answer the page still says customs may ask for payment.
 - Shop website, orders: a “Shipment and customs” page shows what the total covers (duty, handling, tax), which items customs may still charge for, and a way to ask support before paying anyone. It repeats the figures stored at checkout; no price or tax calculation changed.
 - Shop website, Saved items: products as cards, a filter for the ones that got cheaper, how much each is cheaper since it was saved, and Undo after removing one. Undo keeps the price it had when it was saved.
 - Shop and Seller websites: the tab bar is a raised card that floats above the page, and the open tab is a pressed-out key in the colour of the app.

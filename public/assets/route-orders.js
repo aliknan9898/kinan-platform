@@ -279,20 +279,24 @@ const COVER = {
   all: ['Nothing to pay on delivery', 'Import duty and taxes are in your total.', 'ok'],
   part: ['Import charges are covered for some items', 'Customs may ask you to pay for the items marked below.', 'warn'],
   none: ['Import charges are not included', 'Customs in your country may ask you to pay duty or tax on delivery.', 'warn'],
-  unknown: ['We can’t confirm the import charges', 'This order has no full record of them. Ask us if customs contacts you.', 'warn']
+  unknown: ['We can’t confirm the import charges', 'This order has no full record of them. Ask us if customs contacts you.', 'warn'],
+  kinan: ['Nothing to pay on delivery', 'Kinan covers the import duty and taxes on this order.', 'ok'],
+  due: ['Customs will ask you to pay on delivery', 'Import duty and tax for the items marked below are paid by you.', 'warn']
 };
+/** What the courier's terms say (set by the warehouse when the box leaves) comes before what checkout knew. */
+const coverText = (c) => COVER[c.payer === 'customer' ? 'due' : c.payer === 'kinan' && c.cover === 'all' ? 'kinan' : c.cover];
 let askSupport = ''; // the order whose message box opens next
-const customsLink = (o) => (o.customs ? `<a class="cu-link ${COVER[o.customs.cover][2]}" href="#/orders/${esc(o.id)}/customs"><span><b>${esc(KinanLang.t('Shipment and customs'))}</b><small>${esc(KinanLang.t(COVER[o.customs.cover][0]))}</small></span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 5 7 7-7 7"/></svg></a>` : '');
+const customsLink = (o) => (o.customs ? `<a class="cu-link ${coverText(o.customs)[2]}" href="#/orders/${esc(o.id)}/customs"><span><b>${esc(KinanLang.t('Shipment and customs'))}</b><small>${esc(KinanLang.t(coverText(o.customs)[0]))}</small></span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 5 7 7-7 7"/></svg></a>` : '');
 
 async function customsPage(id) {
   if (!requireBuyer(`/orders/${id}/customs`)) return;
   const o = await api(`/api/buyer/orders/${id}`);
   if (!o.customs) { location.replace(`#/orders/${encodeURIComponent(o.id)}`); return; } // cancelled or refunded: nothing to show
   const t = (x) => esc(KinanLang.t(x)); const c = o.customs; const paid = c.paid; const unpaid = o.status === 'pending_payment';
-  const [title, text, mood] = COVER[c.cover];
+  const [title, text, mood] = coverText(c);
   const row = (label, amount) => (amount > 0 ? `<div><span>${t(label)}</span><span class="num">${money(amount, o.currency)}</span></div>` : '');
-  const covered = new Map(c.lines.map((l) => [l.line_no, l.covered]));
-  const mark = (l) => { const v = covered.get(l.line_no); return v === true ? pill('Included', 'ok') : v === false ? pill('May be charged', 'warn') : pill('Not recorded', ''); };
+  const covered = new Map(c.lines.map((l) => [l.line_no, l.payer || l.covered]));
+  const mark = (l) => { const v = covered.get(l.line_no); return v === 'kinan' ? pill('Kinan pays', 'ok') : v === 'customer' ? pill('You pay', 'warn') : v === true ? pill('Included', 'ok') : v === false ? pill('May be charged', 'warn') : pill('Not recorded', ''); };
   const a = o.shipping_address; const kg = Number(o.shipping_settled?.actual_weight_kg) || 0;
   const parcels = [o.tracking, ...(o.direct || []).flatMap((d) => d.tracking)].filter((x) => x && x.number);
   const place = a && !a.redacted ? [a.city, a.country].filter(Boolean).join(', ') : '';
@@ -307,7 +311,7 @@ async function customsPage(id) {
     <section class="panel stack" aria-labelledby="cu-items"><h2 id="cu-items">${t('Import charges by item')}</h2>
       <ul class="cu-items">${o.lines.map((l) => `<li>${l.image ? K.img(l.image, 120, 'alt=""') : '<span class="thumb"></span>'}<span class="cu-t"><b dir="auto">${esc(l.title)}</b><small>${t('Qty')} ${l.qty}</small></span>${mark(l)}</li>`).join('')}</ul></section>
     ${facts.trim() ? `<section class="panel stack" aria-labelledby="cu-facts"><h2 id="cu-facts">${t('Shipment details')}</h2><dl class="cu-facts">${facts}</dl></section>` : ''}
-    ${unpaid ? '' : `<section class="panel stack"><h2>${t('Did someone ask you to pay?')}</h2><p>${t('Don’t pay yet. Write to us and we’ll check it for you.')}</p><a class="btn" id="cu-ask" href="#/orders/${esc(o.id)}">${t('Write to Kinan support')}</a></section>`}</div>`;
+    ${unpaid ? '' : `<section class="panel stack"><h2>${t('Did someone ask you to pay?')}</h2><p>${c.payer === 'customer' ? t('Check that the tracking number is yours. If you are not sure, write to us before you pay.') : t('Don’t pay yet. Write to us and we’ll check it for you.')}</p><a class="btn" id="cu-ask" href="#/orders/${esc(o.id)}">${t('Write to Kinan support')}</a></section>`}</div>`;
   const ask = $('#cu-ask'); if (ask) ask.onclick = () => { askSupport = o.id; };
 }
 

@@ -8,14 +8,17 @@
  *
  * Each line is covered (true), not covered (false: customs may ask the customer to pay) or unknown (null: the order
  * holds no record of it). "Nothing to pay on delivery" is said only when every line is covered.
+ * Items sent from the warehouse: who pays depends on the courier, so staff say it when the box leaves (`duties_paid_by` on
+ * the shipment, warehouse.js). Until then they are "not covered".
  * Never returned: supplier cost, margin, card fees (`parcels[].fees`) and the supplier behind a line.
  */
+const db = require('../db');
 const money = (v) => Math.round(Number(v) * 100) / 100;
 const num = (v) => (Number.isFinite(Number(v)) ? Number(v) : 0);
 
 function kinanSeller() { try { return require('./buyforme').systemSeller().id; } catch { return 'sel_kinan'; } }
 
-function coverage(o) {
+function coverage(o, payer = null) {
   const kinan = kinanSeller();
   const recorded = Boolean(o.consolidation?.parcels?.length);
   const own = (l) => l.direct && !l.from_kinan && l.seller_id === kinan;
@@ -24,7 +27,7 @@ function coverage(o) {
   const charged = num(o.import_detail?.lines);
   return o.lines.map((l) => {
     if (l.route_pricing) return true; // approved delivered price: import charges are inside it
-    if (!l.direct) return false; // international shipping from the warehouse does not include import charges
+    if (!l.direct) return payer === 'kinan'; // the warehouse's shipping price does not include import charges
     if (own(l)) return recorded && num(l.cost_sale) > 0 ? true : null;
     if (charged && charged === sellers) return true;
     return charged ? null : false;
@@ -37,7 +40,9 @@ const coverOf = (covered) => (!covered.length ? 'none' : covered.every((c) => c 
 /** `rate` and `total`: the currency and amount the customer was charged in (orders.js, buyerView). */
 function summary(o, { rate = 1, total = o.total } = {}) {
   if (['cancelled', 'refunded'].includes(o.status) || !o.lines?.length) return null;
-  const covered = coverage(o);
+  const fromWarehouse = (l) => !l.direct && !l.route_pricing;
+  const payer = (o.shipment_id && o.lines.some(fromWarehouse) && db.shipments.get(o.shipment_id)?.duties_paid_by) || null;
+  const covered = coverage(o, payer);
   const cover = coverOf(covered);
   const parcels = o.consolidation?.parcels || [];
   const sum = (k) => money(parcels.reduce((a, p) => a + num(p[k]), 0) * rate);
@@ -49,8 +54,8 @@ function summary(o, { rate = 1, total = o.total } = {}) {
   const charges = money(paid.duty + paid.handling + paid.tax + paid.import_fee);
   const itemised = charges > 0 && charges < total;
   return {
-    cover, estimated: o.consolidation?.tax_status === 'estimated',
-    lines: o.lines.map((l, i) => ({ line_no: l.line_no, covered: covered[i] })),
+    cover, payer, estimated: o.consolidation?.tax_status === 'estimated',
+    lines: o.lines.map((l, i) => ({ line_no: l.line_no, covered: covered[i], ...(payer && fromWarehouse(l) ? { payer } : {}) })),
     paid: itemised ? { ...paid, goods: money(total - charges) } : null
   };
 }

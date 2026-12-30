@@ -66,7 +66,7 @@ test('“nothing to pay” only when every item is covered', () => {
 test('cancelled and refunded orders have none, and no cost or fee is given away', () => {
   for (const status of ['cancelled', 'refunded']) assert.equal(summary({ status, total: 9, lines: [own], consolidation: cons }), null);
   const c = summary({ status: 'paid', total: 100, lines: [own], consolidation: cons });
-  assert.deepEqual(Object.keys(c).sort(), ['cover', 'estimated', 'lines', 'paid']);
+  assert.deepEqual(Object.keys(c).sort(), ['cover', 'estimated', 'lines', 'paid', 'payer']);
   assert.deepEqual(Object.keys(c.paid).sort(), ['duty', 'goods', 'handling', 'import_fee', 'tax']);
   assert.deepEqual(Object.keys(c.lines[0]).sort(), ['covered', 'line_no']);
 });

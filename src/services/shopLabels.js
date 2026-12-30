@@ -33,7 +33,7 @@ const certain = (e) => e.refused === true || (e.status >= 400 && e.status < 500)
 async function buy(orderId, b, user) {
   const warehouse = require('./warehouse');
   const group = warehouse.shippingGroup(orderId, b.with); const [o] = group; const ids = group.map((x) => x.id);
-  warehouse.checkBox({ weight_g: b.weight_g });
+  warehouse.checkBox({ weight_g: b.weight_g }); warehouse.dutyPayer(b.duties_paid_by); // refused before anything is bought
   for (const x of group) assertFree(x, { strict: true });
   const claim = { state: 'buying', carrier: String(b.carrier || '').slice(0, 40), order_ids: ids, at: Date.now(), by: user.id };
   mark(ids, claim);
@@ -50,7 +50,7 @@ async function buy(orderId, b, user) {
   }
   try {
     mark(ids, null);
-    const s = warehouse.ship(o.id, { carrier: out.carrier, tracking: out.tracking, weight_g: b.weight_g, cost: out.cost, label: out.label, with: b.with }, user);
+    const s = warehouse.ship(o.id, { carrier: out.carrier, tracking: out.tracking, weight_g: b.weight_g, cost: out.cost, label: out.label, duties_paid_by: b.duties_paid_by, with: b.with }, user);
     await db.flush();
     return s;
   } catch (e) {
