@@ -726,6 +726,7 @@ class _Preferences extends ConsumerWidget {
             ),
           ],
         ),
+      if (folded) const _WeeklyOffersSwitch(),
       Text(t.acLanguage, style: type.body(weight: FontWeight.w700)),
       Text(t.acLanguageSub, style: type.body(size: 13, color: k.muted)),
       KLanguagePicker(
@@ -760,6 +761,36 @@ class _Preferences extends ConsumerWidget {
     if (folded) return KDisclosure(title: t.acPreferences, children: children);
     return KPanel(
       child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, spacing: 10, children: children),
+    );
+  }
+}
+
+/// Stops or allows the weekly offers message. Left out while the choice is not known (loading, offline).
+class _WeeklyOffersSwitch extends ConsumerWidget {
+  const _WeeklyOffersSwitch();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final t = AppLocalizations.of(context);
+    final on = ref.watch(weeklyOffersProvider).value;
+    if (on == null) return const SizedBox.shrink();
+    return MergeSemantics(
+      child: Row(
+        children: [
+          Expanded(child: Text(t.weeklyOffersChoice)),
+          Switch(
+            key: const Key('preferences.weeklyOffers'),
+            value: on,
+            onChanged: (v) async {
+              try {
+                await ref.read(weeklyOffersProvider.notifier).change(v);
+              } catch (e) {
+                if (context.mounted) showKToast(context, errorText(t, e));
+              }
+            },
+          ),
+        ],
+      ),
     );
   }
 }

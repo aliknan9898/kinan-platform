@@ -2947,6 +2947,12 @@ abstract class AppLocalizations {
   /// **'Notifications'**
   String get pushChoice;
 
+  /// No description provided for @weeklyOffersChoice.
+  ///
+  /// In en, this message translates to:
+  /// **'Weekly offers'**
+  String get weeklyOffersChoice;
+
   /// No description provided for @onboardingSkip.
   ///
   /// In en, this message translates to:

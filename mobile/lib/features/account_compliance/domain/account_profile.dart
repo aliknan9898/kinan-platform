@@ -69,6 +69,12 @@ abstract interface class AccountProfileRepository {
   /// The customer's Kinan ID (`KN` + 8 characters), one for every Kinan app; null when the account has none.
   Future<String?> kinanId();
 
+  /// Whether the weekly offers message comes to the app (its e-mail is a separate choice, made on the website).
+  Future<bool> weeklyOffers();
+
+  /// Allows or stops the weekly offers message in the app; answers with what the server stored.
+  Future<bool> setWeeklyOffers(bool on);
+
   Future<AddressBook> addresses();
 
   /// Replaces the whole book (the backend keeps it in one write) and chooses [selected] for shipping.

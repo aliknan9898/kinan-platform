@@ -3,6 +3,7 @@
 ## Unreleased (development branch)
 
 ### Added
+- Shop app: Account → Preferences has a switch that stops or allows the weekly offers message. It is the same choice as in the website's bell.
 - Admin → Shipping hub: shipping companies with their own lines, price lists and departures, one price comparison, stock by warehouse, cities of China without an address, and what to do now. How it works: `docs/LOGISTICS.md`.
 - Kinan Ship: customers can collect parcels in one warehouse and send them in one box; the best line and the saving are shown.
 - Emails for the steps that had only a phone notification (each one is off until an admin switches it on), and new messages for part of an order arriving, a parcel measured, sent, or near the end of free storage.

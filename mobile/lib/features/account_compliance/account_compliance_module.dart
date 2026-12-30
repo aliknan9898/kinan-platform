@@ -46,5 +46,31 @@ final kinanIdProvider = FutureProvider.autoDispose<String?>((ref) async {
   return userId == null ? null : ref.watch(accountProfileRepositoryProvider).kinanId();
 });
 
+/// Whether the signed-in customer gets the weekly offers message in the app; null for a guest. Kept on the server only, so
+/// the website's bell and every phone show the same choice.
+final weeklyOffersProvider = AsyncNotifierProvider.autoDispose<WeeklyOffers, bool?>(WeeklyOffers.new);
+
+class WeeklyOffers extends AsyncNotifier<bool?> {
+  bool _busy = false;
+
+  @override
+  Future<bool?> build() async {
+    final userId = ref.watch(sessionProvider.select((s) => s.user?.id));
+    return userId == null ? null : ref.watch(accountProfileRepositoryProvider).weeklyOffers();
+  }
+
+  /// The switch moves only when the server has stored the choice.
+  Future<void> change(bool on) async {
+    if (_busy) return;
+    _busy = true;
+    try {
+      final stored = await ref.read(accountProfileRepositoryProvider).setWeeklyOffers(on);
+      if (ref.mounted) state = AsyncData(stored);
+    } finally {
+      _busy = false;
+    }
+  }
+}
+
 final requestsRepositoryProvider = Provider<RequestRepository>((ref) => RequestApi(ref.watch(kinanApiClientProvider)));
 final requestsProvider = FutureProvider.autoDispose<List<ProductRequest>>((ref) => ref.watch(requestsRepositoryProvider).list());
