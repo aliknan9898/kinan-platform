@@ -193,14 +193,35 @@ function wishlist(user) {
 
 function save(user, listingId) {
   const l = db.listings.get(listingId);
-  if (!l || l.status !== 'active') throw httpError(404, 'Product not available');
-  const ex = db.wishlist.find((w) => w.user_id === user.id && w.listing_id === l.id);
+  const ex = l && db.wishlist.find((w) => w.user_id === user.id && w.listing_id === l.id);
   if (ex) return { saved: true };
-  if (db.wishlist.all((w) => w.user_id === user.id).length >= 200) throw httpError(400, 'You can save up to 200 items');
+  const full = () => { if (db.wishlist.all((w) => w.user_id === user.id).length >= 200) throw httpError(400, 'You can save up to 200 items'); };
+  const was = l && ['active', 'paused', 'unavailable'].includes(l.status) ? takeRemoved(user, l.id) : null;
+  if (was) { full(); db.wishlist.insert(was); return { saved: true }; }
+  if (!l || l.status !== 'active') throw httpError(404, 'Product not available');
+  full();
   db.wishlist.insert({ user_id: user.id, listing_id: l.id, price_at_add: priceOf(l), last_price: priceOf(l), last_in_stock: inStock(l) });
   return { saved: true };
 }
-function unsave(user, listingId) { for (const w of db.wishlist.all((x) => x.user_id === user.id && x.listing_id === listingId)) db.wishlist.remove(w.id); return { saved: false }; }
+// "Undo" saves again a moment after removing. The row comes back as it was: same place in the list, same price when saved, also
+// for an item that cannot be saved anew now (paused or sold out). Kept in memory only: after a restart, undo is a normal save.
+const UNDO_MS = 10 * 60e3; const UNDO_MAX = 5000;
+const removed = new Map();
+const undoKey = (user, listingId) => `${user.id}|${listingId}`;
+function unsave(user, listingId) {
+  for (const [k, v] of removed) { if (Date.now() - v.at < UNDO_MS) break; removed.delete(k); } // oldest first
+  for (const w of db.wishlist.all((x) => x.user_id === user.id && x.listing_id === listingId)) {
+    db.wishlist.remove(w.id);
+    removed.delete(undoKey(user, listingId)); removed.set(undoKey(user, listingId), { row: w, at: Date.now() });
+    if (removed.size > UNDO_MAX) removed.delete(removed.keys().next().value);
+  }
+  return { saved: false };
+}
+/** The row removed a moment ago, once; null when there is none or it is too old. */
+function takeRemoved(user, listingId, now = Date.now()) {
+  const k = undoKey(user, listingId); const was = removed.get(k); removed.delete(k);
+  return was && now - was.at < UNDO_MS ? was.row : null;
+}
 function isSaved(user, listingId) { return Boolean(user && db.wishlist.find((w) => w.user_id === user.id && w.listing_id === listingId)); }
 
 /** Email when a saved item gets cheaper (3%+) or comes back in stock. */

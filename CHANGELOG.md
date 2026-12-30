@@ -3,6 +3,7 @@
 ## Unreleased (development branch)
 
 ### Added
+- Shop website, Saved items: products as cards, a filter for the ones that got cheaper, how much each is cheaper since it was saved, and Undo after removing one. Undo keeps the price it had when it was saved.
 - French, German, Italian and Spanish in all six phone apps and on every web page, next to Arabic and English. The language follows the device and can be changed in Settings. How it works: `docs/LANGUAGES.md`.
 - Admin → Customer cards: search and sort customers, and one card per customer with the Kinan ID, balance and its history, orders and addresses.
 - Identity photos and details of closed shops can be erased automatically (`SELLER_ID_RETENTION_MONTHS`, off by default).
