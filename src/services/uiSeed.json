@@ -754,6 +754,8 @@
     "Ships to Kinan’s China warehouse, is checked, then sent to the customer with their other items. Cost is in CNY (¥).": ["Expédié à l’entrepôt Kinan en Chine, contrôlé, puis envoyé au client avec ses autres articles. Le coût est en CNY (¥).","Geht an das Kinan-Lager in China, wird geprüft und dann mit den anderen Artikeln an den Kunden versandt. Die Kosten sind in CNY (¥).","Arriva al magazzino Kinan in Cina, viene controllato e poi spedito al cliente con gli altri articoli. Il costo è in CNY (¥).","Se envía al almacén de Kinan en China, se revisa y se manda al cliente con sus otros artículos. El coste está en CNY (¥)."],
     "Ship…": ["Expédier…","Versenden…","Spedisci…","Enviar…"],
     "Shoes & bags": ["Chaussures et sacs","Schuhe & Taschen","Scarpe e borse","Zapatos y bolsos"],
+    "Hide password": ["Masquer le mot de passe","Passwort verbergen","Nascondi la password","Ocultar la contraseña"],
+    "Show password": ["Afficher le mot de passe","Passwort anzeigen","Mostra la password","Mostrar la contraseña"],
     "Shop": ["Boutique","Shop","Negozio","Tienda"],
     "Shop by department": ["Acheter par rayon","Nach Abteilung einkaufen","Acquista per reparto","Comprar por departamento"],
     "Shop description": ["Description de la boutique","Shopbeschreibung","Descrizione del negozio","Descripción de la tienda"],

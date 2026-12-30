@@ -212,9 +212,34 @@
       b.prepend(svg);
     }
   }
+  // ---------- 3b. Show the password ----------
+  const say = (text) => (window.KinanLang?.t ? window.KinanLang.t(text) : text);
+  const EYE = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M3 12s3.300-6 9-6 9 6 9 6-3.300 6-9 6-9-6-9-6z"/><circle cx="12" cy="12" r="2.600"/><path class="slash" d="M4.500 4.500l15 15"/></svg>';
+  /** Gives each password field of a Kinan app an eye button. The value never leaves the field, and it is hidden again on submit. */
+  function revealPasswords(scope) {
+    if (!document.body.classList.contains('k3')) return;
+    for (const input of scope.querySelectorAll('label > input[type="password"]:not([data-reveal]), form > input[type="password"][autocomplete="current-password"]:not([data-reveal])')) {
+      const holder = input.parentElement;
+      const name = [...holder.childNodes].filter((n) => n.nodeType === 3).map((n) => n.textContent.trim()).filter(Boolean).join(' ') || input.placeholder;
+      input.dataset.reveal = '';
+      if (name && !input.hasAttribute('aria-label')) input.setAttribute('aria-label', name); // the eye must not become part of the field's name
+      const box = document.createElement('span'); box.className = 'kn-reveal';
+      const eye = document.createElement('button'); eye.type = 'button'; eye.innerHTML = EYE;
+      const set = (shown) => {
+        input.type = shown ? 'text' : 'password';
+        eye.setAttribute('aria-pressed', String(shown));
+        eye.setAttribute('aria-label', say(shown ? 'Hide password' : 'Show password'));
+      };
+      const focused = document.activeElement === input;
+      input.before(box); box.append(input, eye); set(false);
+      if (focused) input.focus();
+      eye.addEventListener('click', (e) => { e.preventDefault(); set(input.type === 'password'); input.focus(); });
+      input.form?.addEventListener('submit', () => set(false), true);
+    }
+  }
   function watch() {
     let queued = false;
-    const run = () => { queued = false; decorate(document.body); };
+    const run = () => { queued = false; decorate(document.body); revealPasswords(document.body); };
     run();
     new MutationObserver(() => { if (!queued) { queued = true; requestAnimationFrame(run); } }).observe(document.body, { childList: true, subtree: true });
   }

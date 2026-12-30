@@ -3,6 +3,8 @@
 ## Unreleased (development branch)
 
 ### Added
+- Shop and Seller websites: the tab bar is a raised card that floats above the page, and the open tab is a pressed-out key in the colour of the app.
+- Password fields for signing in and signing up (Shop, Seller, Admin, Warehouse) have an eye button that shows what was typed. It is hidden again on submit.
 - French, German, Italian and Spanish in all six phone apps and on every web page, next to Arabic and English. The language follows the device and can be changed in Settings. How it works: `docs/LANGUAGES.md`.
 - Admin → Customer cards: search and sort customers, and one card per customer with the Kinan ID, balance and its history, orders and addresses.
 - Identity photos and details of closed shops can be erased automatically (`SELLER_ID_RETENTION_MONTHS`, off by default).
