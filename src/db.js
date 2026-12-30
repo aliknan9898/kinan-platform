@@ -38,6 +38,8 @@ const COLLECTIONS = [['users', 'usr'], ['sessions', 'ses'], ['sellers', 'sel'], 
   ['shop_follows', 'sfl'],
   // Admin operations centre: the notification feed and the task queue (services/adminNotifications.js, adminTasks.js)
   ['admin_notifications', 'ntf'], ['admin_tasks', 'tsk'],
+  // Kinan Ship companies with a price list, and their lines (src/ship/companies.js); customers' plans to collect parcels in one box (services/collect.js)
+  ['ship_companies', 'shc'], ['ship_lines', 'shl'], ['collect_plans', 'cpl'],
   // Every app's bell: personal notifications, messages written in Admin, and which of those each person has read (services/notificationCenter.js)
   ['user_notifications', 'unt'], ['broadcasts', 'bcs'], ['notification_state', 'nst']];
 

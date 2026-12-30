@@ -24,6 +24,7 @@ require('./libya');
 require('./partners');
 require('./ship');
 require('./warehouse');
+require('./logistics');
 require('./ebayAdmin').register(r, ADMIN, { readJson, send });
 require('./apiCenterAdmin')(r, { readJson, ADMIN });
 // The app's versioned API (/api/v1): estimate, tracking, returns with direct evidence uploads

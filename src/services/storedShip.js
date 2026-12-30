@@ -144,14 +144,22 @@ function measure(id, body, staff) {
   if (packaging && !Object.hasOwn(care.PACKAGING, packaging)) throw httpError(400, 'Choose the packaging from the list');
   if (!packaging && care.settings().repack_required) throw httpError(400, 'Repack this parcel in Kinan packaging, then choose its size');
   const size = Object.fromEntries(['length_cm', 'width_cm', 'height_cm'].map((k) => [k, num(k, LIMIT_CM, `Each side must be above 0 and up to ${LIMIT_CM} cm`)]));
-  return db.parcels.update(p.id, { weight_g: Math.ceil(num('weight_g', 70000, 'Weight must be in grams, between 1 and 70000 g')), ...size, packaging, measured_at: Date.now(), measured_by: staff.id });
+  const first = !p.measured_at;
+  const out = db.parcels.update(p.id, { weight_g: Math.ceil(num('weight_g', 70000, 'Weight must be in grams, between 1 and 70000 g')), ...size, packaging, measured_at: Date.now(), measured_by: staff.id });
+  // A box of a collection plan gets its own message with the best line (services/collect.js)
+  const planned = db.collect_plans.peek((x) => x.box_id === p.id && x.status === 'boxed').length;
+  if (first && !planned) tell('parcel_measured', p, { kg: out.weight_g / 1000, size: `${out.length_cm} × ${out.width_cm} × ${out.height_cm}` });
+  return out;
 }
+const tell = (name, p, vars) => { try { require('./journey').tell(name, p.customer_id, { key: `${name}:${p.id}`, ref: p.tracking, url: '/ship#storage', vars }); } catch (e) { console.warn('[storage] notice', e.message); } };
 /** The parcel left with the carrier of its booking. */
 function handOver(id, staff) {
   const p = db.parcels.get(id); const b = bookingOf(p);
   if (!stored(p) || !b) throw httpError(409, 'This parcel has no Kinan Ship booking');
   if (!['booked', 'delivered'].includes(b.status) || !b.tracking) throw httpError(409, 'The carrier is not booked yet');
-  return db.parcels.update(p.id, { status: 'packed', unmatched: false, sent: { carrier: b.tracking.carrier, tracking: b.tracking.numbers.join(', '), at: Date.now(), by: staff.id, booking: b.ref } });
+  const out = db.parcels.update(p.id, { status: 'packed', unmatched: false, sent: { carrier: b.tracking.carrier, tracking: b.tracking.numbers.join(', '), at: Date.now(), by: staff.id, booking: b.ref } });
+  tell('parcel_sent', p, out.sent);
+  return out;
 }
 function label(id, n) {
   const b = bookingOf(db.parcels.get(id));

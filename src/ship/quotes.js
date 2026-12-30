@@ -44,7 +44,8 @@ const LIVE = () => [require('./easypostProvider'), require('./dhlProvider'), req
 /** Live carriers whose accounts are configured; the demo carriers only when there is none (or in demo mode). */
 function providers() {
   if (openToAll()) return [require('./demoProvider')];
-  const connected = LIVE().filter((p) => p.configured()); const live = connected.filter((p) => registry.active(p.id));
+  // Next to the carriers connected by API: the companies with a price list in Admin, each its own provider (./companies.js)
+  const connected = [...LIVE().filter((p) => p.configured()), ...require('./companies').providers()]; const live = connected.filter((p) => registry.active(p.id));
   // Carriers switched off in Admin leave no offers; examples never take the place of real carriers
   if (connected.some((p) => !p.priceCheckOnly) && !live.some((p) => !p.priceCheckOnly)) return live;
   // A provider for price checks only cannot take a booking, so it does not count as a connected carrier
@@ -150,6 +151,7 @@ async function ask(provider, shipment, timeoutMs) {
 /** Where a price and a delivery time come from: the carrier now, Kinan's own estimate, a table read by hand, or an example. */
 function provenance(x, list) {
   if (list.some((p) => p.id === x.provider && p.demo)) return { price: 'example', time: 'example' };
+  if (x.price_list) return { price: 'price_list', time: 'price_list' };
   if (x.reference_price) return { price: 'reference', time: 'reference' };
   return { price: 'live', time: x.days_typical || ['aramex', 'maltapost'].includes(x.provider) ? 'estimated' : 'carrier' };
 }
@@ -160,8 +162,9 @@ function wishOf(b) {
 }
 
 /** Offers for a shipment, cheapest first, WITH Kinan's cost and profit: for Admin only. */
-async function compareInternal(body, { list = providers(), timeoutMs = TIMEOUT_MS } = {}) {
-  const shipment = parseShipment(body);
+/** `warehouse_key`: our warehouse the parcel is in. Set by the server only; price-list companies collect from there. */
+async function compareInternal(body, { list = providers(), timeoutMs = TIMEOUT_MS, warehouse_key = null } = {}) {
+  const shipment = { ...parseShipment(body), ...(warehouse_key ? { warehouse_key } : {}) };
   if (shipment.postal_only) list = list.filter((p) => p.worldwide); // duties are not known there, so no other carrier is asked
   const fanout = await quoteProviders({ providers: list, shipment, ask, timeoutMs });
   list = fanout.providers;
@@ -183,7 +186,7 @@ async function compareInternal(body, { list = providers(), timeoutMs = TIMEOUT_M
     const collection = x.dropoff ? 'dropoff' : x.pickup_confirmed === false ? 'unconfirmed' : 'confirmed';
     const t = terms.resolve(x, shipment, { collection, id: x.id, at: quotedAt });
     const paid = t.incoterm === 'DDP'; const door = collection === 'confirmed' && t.incoterm !== 'EXW';
-    const profit = profitMinor(x.cost_minor, s0);
+    const profit = profitMinor(x.cost_minor, { margin_pct: x.margin_pct ?? s0.margin_pct, min_profit_minor: x.min_profit_minor ?? s0.min_profit_minor }); // a company can have its own
     const shipping = x.cost_minor + profit;
     const d = paid ? ddp.estimate(shipment, shipping) : { duty_minor: 0, tax_minor: 0, fees_minor: 0, total_minor: 0, status: t.duties_payer };
     const fee = customs && paid ? s0.ddp_fee_minor : 0; // Kinan's customs clearance / duty-advance fee
@@ -195,7 +198,7 @@ async function compareInternal(body, { list = providers(), timeoutMs = TIMEOUT_M
       duties_estimated: customs && d.status === 'estimated', incoterm: t.incoterm, terms: t, dap: t.incoterm === 'DAP', customs_form: Boolean(x.customs_form), door_to_door: door, collection, dropoff: x.dropoff,
       price_source: provenance(x, list).price, time_source: provenance(x, list).time, insurance: 'not_offered',
       ...(!paid && customs && t.incoterm && !shipment.postal_only ? { receiver_duties_minor: ddp.estimate(shipment, shipping).total_minor } : {}),
-      ...(x.reference_price ? { reference_price: true } : {}), bookable: t.status === 'confirmed' && !x.reference_price,
+      ...(x.departure ? { departure: x.departure } : {}), ...(x.reference_price ? { reference_price: true } : {}), bookable: t.status === 'confirmed' && !x.reference_price,
       days_min: x.days_min, days_max: x.days_max, pickup: collection === 'confirmed', tracked: Boolean(x.tracked)
     };
   }).sort((a, b) => b.bookable - a.bookable || a.price_minor - b.price_minor || a.days_max - b.days_max);
@@ -214,7 +217,8 @@ async function compareInternal(body, { list = providers(), timeoutMs = TIMEOUT_M
 /** What customers get: the same offers without Kinan's cost and profit. */
 /** `stored_parcel_id`: the parcel from our storage this quote is for (set by the server, services/storedShip.js). */
 async function compare(body, { stored_parcel_id = null, ddp_only = false, ...opts } = {}) {
-  const out = await compareInternal(body, { list: bookable(), ...opts });
+  const warehouse_key = stored_parcel_id ? require('../db').parcels.get(stored_parcel_id)?.warehouse_key || null : null;
+  const out = await compareInternal(body, { list: bookable(), ...opts, warehouse_key });
   const { excluded, prepaid_scheme, recommended, provider_results, ...pub } = out;
   // Kept 30 minutes: a booking pays exactly these prices (src/ship/bookings.js).
   const lock = out.options.length ? require('./bookings').saveQuote(parseShipment(body), out, { stored_parcel_id }) : {};
@@ -244,4 +248,4 @@ function saveSettings(patch, by) {
 
 const publicConfig = () => ({ demo: providers().some((p) => p.demo), currency: CURRENCY, limits: LIMITS, countries: shipCountries(), destinations: destinations(), content_types: require('../services/maltapost').CONTENT_TYPES });
 
-module.exports = { enabledFor, parseShipment, compare, compareInternal, adminView, saveSettings, publicConfig, customsExpected, shipCountries, LIMITS };
+module.exports = { profitMinor, enabledFor, parseShipment, compare, compareInternal, adminView, saveSettings, publicConfig, customsExpected, shipCountries, LIMITS };

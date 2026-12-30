@@ -16,6 +16,8 @@ const { httpError } = require('../auth');
 const PARCEL_LABEL = { expected: 'Expected', received: 'Received', qc_failed: 'QC failed', packed: 'Packed' };
 
 const CLOSED = ['cancelled', 'refunded'];
+/** A message to the customer about a parcel; it never stops the work at the dock. */
+const step = (...args) => { try { require('./journey').tell(...args); } catch (e) { console.warn('[notify]', e.message); } };
 function normTracking(t) { return String(t || '').trim().toUpperCase().replace(/\s+/g, ''); }
 
 /**
@@ -65,8 +67,12 @@ function receive({ tracking, location, weight_g, qc = 'pass', notes, update = fa
   }
   if (p.status === 'packed') throw httpError(409, 'Parcel is already packed in a shipment');
   p = db.parcels.update(p.id, { ...patch, ...(update ? { updated_by: staff.id, updated_at: Date.now() } : {}) });
-  if (p.order_id) orders.recompute(p.order_id);
-  else if (!update) notify.parcelReceived(p);
+  if (p.order_id) {
+    orders.recompute(p.order_id);
+    // Part of the order is here: the last parcel has its own message (notify.orderStage)
+    const o = db.orders.get(p.order_id); const all = db.parcels.all((x) => x.order_id === p.order_id); const got = all.filter((x) => x.status === 'received').length;
+    if (!update && p.status === 'received' && got < all.length && o && !CLOSED.includes(o.status)) step('order_parcel', o.buyer_id, { key: `order_parcel:${p.id}`, ref: o.id.slice(-8).toUpperCase(), url: `/#/orders/${o.id}`, vars: { got, total: all.length } });
+  } else if (!update) notify.parcelReceived(p);
   return { parcel: p, matched: Boolean(p.order_id), updated: Boolean(update), readback: readback(p) };
 }
 
@@ -131,7 +137,9 @@ function sendStored(id, { carrier, tracking }, staff) {
   storedShip.assertFree(p);
   if (care.settings().repack_required && !p.packaging) throw httpError(409, 'Repack this parcel in Kinan packaging first');
   if (!String(carrier || '').trim() || !normTracking(tracking)) throw httpError(400, 'Carrier and tracking number are required');
-  return db.parcels.update(p.id, { status: 'packed', unmatched: false, sent: { carrier: String(carrier).trim().slice(0, 60), tracking: normTracking(tracking).slice(0, 60), at: Date.now(), by: staff.id } });
+  const out = db.parcels.update(p.id, { status: 'packed', unmatched: false, sent: { carrier: String(carrier).trim().slice(0, 60), tracking: normTracking(tracking).slice(0, 60), at: Date.now(), by: staff.id } });
+  step('parcel_sent', p.customer_id, { key: `parcel_sent:${p.id}`, ref: p.tracking, url: '/ship#storage', vars: out.sent });
+  return out;
 }
 
 function assign(parcelId, orderId) {

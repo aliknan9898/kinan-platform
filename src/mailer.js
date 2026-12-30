@@ -163,7 +163,7 @@ function orderReceipt({ items, status, facts = [], buttons }, markup, rtl, lines
 </body></html>`;
 }
 
-function layout({ title, lines = [], button, highlight, ar, app, products, stamp, markup, preview, card, otp }) {
+function layout({ title, lines = [], button, highlight, ar, app, products, stamp, markup, preview, card, otp, unsubscribe }) {
   const site = config.publicBaseUrl || ''; const brand = BRANDS[app] || BRANDS.shop;
   const arabic = !ar && /[\u0600-\u06FF]/.test(String(title)) && (!lines.length || /[\u0600-\u06FF]/.test(lines.join(' '))); // an Arabic-only email
   if (card?.receipt && markup?.['@type'] === 'Order') return orderReceipt(card, markup, arabic, lines);
@@ -181,6 +181,7 @@ function layout({ title, lines = [], button, highlight, ar, app, products, stamp
     : '';
   const html = `<!doctype html><html${ar ? '' : ` lang="${arabic ? 'ar' : 'en'}"`}><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">${jsonLd(markup)}</head><body style="margin:0;background:#f4f6f9;font-family:Segoe UI,Tahoma,Arial,sans-serif;color:#141b3a">${previewText(preview)}
   <div style="max-width:560px;margin:0 auto;padding:24px 14px">${codeTop}${head}<div style="background:#fff;border:1px solid #e1e5ee;border-radius:16px;padding:26px 22px">${body}${storeStamp}</div>
+  ${unsubscribe ? `<p style="font-size:12px;text-align:center;margin:16px 0 0"><a href="${esc(unsubscribe.url)}" style="color:#6b7290">${esc(arabic ? unsubscribe.ar : unsubscribe.en)}</a></p>` : ''}
   ${companyFooter()}</div></body></html>`;
   const { accent, soft, page = '#f5f7f4' } = brand; // `page`: the background around the message
   return html.replace(/#0e7c66/g, accent).replace(/#eef8f5/g, soft).replace(/#141b3a/g, '#172923').replace(/#2b3355/g, '#2f3d38').replace(/#4b5573|#6b7290/g, '#55655e').replace(/#e1e5ee|#eef0f4/g, '#e3e9e4').replace(/#f4f6f9/g, page);
@@ -192,7 +193,7 @@ function langOf(to) { const u = db.users.find((x) => x.email === String(to).toLo
 const mailLang = (lang) => (lang === 'ar' ? 'ar' : 'en');
 
 /** Send (or log) one email. Never throws; returns the log record. `key` makes the send idempotent. */
-async function send({ to, subject, title, lines, button, key, kind = 'general', attachments, ar, highlight, app, lang, products, stamp, desk, markup, preview, card, otp }) {
+async function send({ to, subject, title, lines, button, key, kind = 'general', attachments, ar, highlight, app, lang, products, stamp, desk, markup, preview, card, otp, headers, unsubscribe }) {
   if (!to || /\.invalid$/i.test(String(to).trim())) return null; // no address, or a deleted account's placeholder
   // Arabic readers get only the Arabic version, English readers only the English one
   // (unknown language: both, except the emails of a desk, which are always in one language)
@@ -209,7 +210,7 @@ async function send({ to, subject, title, lines, button, key, kind = 'general', 
     const r = await fetch('https://api.brevo.com/v3/smtp/email', {
       method: 'POST', signal: AbortSignal.timeout(15000),
       headers: { 'api-key': config.mail.brevoKey, 'Content-Type': 'application/json', accept: 'application/json' },
-      body: JSON.stringify({ sender: from || sender(), ...(replyTo ? { replyTo: { email: replyTo } } : {}), to: [{ email: to }], ...(attachments ? { attachment: attachments } : {}), subject, textContent: [...(ar ? [plainText({ highlight, products, card, ...ar })] : []), plainText({ title: title || subject, lines, button, highlight, products, card, otp }), config.publicBaseUrl || 'Kinan'].join('\n\n---\n'), htmlContent: layout({ title: title || subject, lines, button, ar, highlight, products, stamp, markup, preview, card, otp, app: app || (kind === 'seller' ? 'seller' : 'shop') }) })
+      body: JSON.stringify({ sender: from || sender(), ...(replyTo ? { replyTo: { email: replyTo } } : {}), to: [{ email: to }], ...(attachments ? { attachment: attachments } : {}), ...(headers ? { headers } : {}), subject, textContent: [...(ar ? [plainText({ highlight, products, card, ...ar })] : []), plainText({ title: title || subject, lines, button, highlight, products, card, otp }), ...(unsubscribe ? [`${unsubscribe[l === 'ar' ? 'ar' : 'en']}: ${unsubscribe.url}`] : []), config.publicBaseUrl || 'Kinan'].join('\n\n---\n'), htmlContent: layout({ title: title || subject, lines, button, ar, highlight, products, stamp, markup, preview, card, otp, unsubscribe, app: app || (kind === 'seller' ? 'seller' : 'shop') }) })
     });
     if (!r.ok) throw new Error(`${r.status} ${(await r.text()).slice(0, 200)}`);
     return db.mail.update(rec.id, { status: 'sent', sent_at: Date.now() });

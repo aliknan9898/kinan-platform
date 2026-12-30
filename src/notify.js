@@ -373,8 +373,13 @@ function payoutMethodUpdate(seller, m) {
   fire(mailer.send({ to: emailOf(seller.user_id), key: `pm:${m.id}:${m.status}:${m.test_sent_at || ''}`, kind: 'payout', subject: t[0], title: t[0], lines: [t[1]], button: { text: 'Open earnings', url: `${base()}/seller#/earnings` } }));
 }
 
+/** The email of a step whose push is written here (services/journey.js). Never throws. */
+const stepMail = (step, userId, opts) => { try { fire(require('./services/journey').mail(step, userId, opts)); } catch (e) { console.warn('[notify]', e.message); } };
+
 /** Steps between payment and shipping: being bought for the customer, and complete in our warehouse (which is told to pack it). */
 function orderStage(o) {
+  const step = { procuring: 'order_procuring', ready_to_ship: 'order_ready' }[o.status];
+  if (step) stepMail(step, o.buyer_id, { key: `${step}:${o.id}`, ref: ref(o), url: `/#/orders/${o.id}` });
   if (o.status === 'procuring') push.toUser(o.buyer_id, { title: 'We are preparing your order', body: `Order ${ref(o)}`, url: `/#/orders/${o.id}`, tag: `o-${o.id}`, ar: { title: 'نجهّز طلبك الآن', body: `الطلب ${ref(o)}` } });
   if (o.status !== 'ready_to_ship') return;
   push.toUser(o.buyer_id, { title: 'Your order is complete in our warehouse', body: `Order ${ref(o)} — we will pack it for shipping`, url: `/#/orders/${o.id}`, tag: `o-${o.id}`, ar: { title: 'اكتمل طلبك في مستودعنا', body: `الطلب ${ref(o)} — سنجهّزه للشحن` } });
@@ -385,10 +390,12 @@ function orderStage(o) {
 function parcelReceived(p) {
   if (!p.customer_id || p.order_id) return;
   push.toUser(p.customer_id, { title: 'Your parcel arrived at our warehouse', body: String(p.tracking), url: '/#/account', tag: `pcl-${p.id}`, ar: { title: 'وصل طردك إلى مستودعنا', body: String(p.tracking) } });
+  stepMail('parcel_received', p.customer_id, { key: `parcel_received:${p.id}`, ref: String(p.tracking), url: '/#/account' });
 }
 
 /** An order was cancelled (and refunded when it was paid): the buyer, and the sellers who had been told about the sale. */
 function orderCancelled(o, wasPaid) {
+  stepMail('order_cancelled', o.buyer_id, { key: `order_cancelled:${o.id}`, ref: ref(o), url: `/#/orders/${o.id}`, vars: { refunded: Boolean(wasPaid) } });
   push.toUser(o.buyer_id, { title: wasPaid ? 'Order cancelled and refunded' : 'Order cancelled', body: `Order ${ref(o)}`, url: `/#/orders/${o.id}`, tag: `o-${o.id}`, ar: { title: wasPaid ? 'أُلغي طلبك وأُعيد المبلغ' : 'أُلغي طلبك', body: `الطلب ${ref(o)}` } });
   if (!wasPaid) return;
   for (const id of new Set(o.lines.map((l) => l.seller_id))) push.toUser(sellerUser(id), { title: 'An order was cancelled', body: `Order ${ref(o)}`, url: '/seller#/orders', tag: `s-${o.id}`, ar: { title: 'أُلغي أحد طلباتك', body: `الطلب ${ref(o)}` } });
@@ -422,6 +429,8 @@ const SHIP_STEPS = {
   refunded: ['Your booking was refunded', 'أُعيد مبلغ حجزك']
 };
 function shipBooking(b) {
+  const ended = ['delivered', 'cancelled', 'refunded'].includes(b.status) ? `ship_${b.status}` : null; // paid and booked have their own emails (ship/bookings.js)
+  if (ended) stepMail(ended, b.user_id, { key: `${ended}:${b.id}`, ref: b.ref, url: '/ship#mine', to: b.sender?.email, lang: b.lang });
   const t = SHIP_STEPS[b.status]; if (!t || !b.user_id) return;
   const terms = require('./ship/terms'); const sold = terms.of(b.option);
   push.toUser(b.user_id, { title: t[0], body: `${b.ref} · ${terms.label(sold)}`, url: '/ship#mine', tag: `ks-${b.id}-${b.status}`, ar: { title: t[1], body: `${b.ref} · ${terms.label(sold, 'ar')}` } });
@@ -433,6 +442,7 @@ const CARE_STEPS = {
 /** A service on a stored parcel moved on (services/parcelCare.js). */
 function parcelService(j) {
   const t = j.status === 'done' && j.service === 'combine' ? ['Your parcels are in one box', 'جُمعت طرودك في صندوق واحد'] : CARE_STEPS[j.status];
+  if (t) stepMail(j.status === 'done' ? 'collect_boxed' : 'care_update', j.user_id, { key: `care:${j.id}:${j.status}:${j.revision || 0}`, ref: j.ref, url: '/ship#storage', vars: { en: t[0], ar: t[1] } });
   if (t) push.toUser(j.user_id, { title: t[0], body: j.ref, url: '/ship#storage', tag: `kc-${j.id}-${j.status}-${j.revision || 0}`, ar: { title: t[1], body: j.ref } });
 }
 function parcelServiceWaiting(j) {
@@ -441,7 +451,9 @@ function parcelServiceWaiting(j) {
 
 /** A new stage on the way (collected, customs, out for delivery, a problem …). Delivered has its own notice above. */
 function shipTracking(b, status, [en, ar]) {
-  if (!b.user_id || ['label_created', 'in_transit'].includes(status)) return;
+  if (['label_created', 'in_transit'].includes(status)) return;
+  stepMail('ship_stage', b.user_id, { key: `ship_stage:${b.id}:${status}`, ref: b.ref, url: '/ship#mine', to: b.sender?.email, lang: b.lang, vars: { en, ar } });
+  if (!b.user_id) return;
   push.toUser(b.user_id, { title: en, body: b.ref, url: '/ship#mine', tag: `ks-${b.id}-t-${status}`, ar: { title: ar, body: b.ref } });
 }
 
