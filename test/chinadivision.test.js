@@ -4,7 +4,7 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const crypto = require('node:crypto');
 process.env.DATA_DIR = require('node:fs').mkdtempSync(require('node:path').join(require('node:os').tmpdir(), 'chinadivision-'));
-for (const k of Object.keys(process.env)) if (/^(CHINADIVISION_|SFC_|NSS_|STRIPE_|TELEGRAM_|BREVO_|DATABASE_URL)/.test(k)) delete process.env[k];
+for (const k of Object.keys(process.env)) if (/^(EU_IOSS_NUMBER|CHINADIVISION_|SFC_|NSS_|STRIPE_|TELEGRAM_|BREVO_|DATABASE_URL)/.test(k)) delete process.env[k];
 const ON = { CHINADIVISION_APP_ID: 'app-1', CHINADIVISION_APP_SECRET: 'very-secret', CHINADIVISION_WRITES: 'true' };
 Object.assign(process.env, { ADMIN_EMAIL: 'boss@x.com', ADMIN_PASSWORD: 'adminpass1' });
 const db = require('../src/db');
@@ -134,6 +134,28 @@ test('an EU order needs the three identifiers; they can be added after registrat
   answer['POST /v1/product/sku/pid'] = ok({ success_count: 1 }); await F.setDetails(l.id, 'a', EU);
   assert.deepEqual(calls.at(-1).body, { list: [{ product_id: '5', s_pid: 'NULL', ns_pids: [{ supplier_id: 12026000055, ns_pid: 'MUG01' }], m_pids: [{ sales_platform_id: 1, m_pid: 'KN1' }] }] });
   await F.send(o.id); assert.equal(get(o).cd.status, 'sent');
+});
+
+test('the IOSS number goes out as the sender tax number, only for EU orders it covers', async () => {
+  const l = await live(EU); const MT = { ...UK, city: 'Naxxar', country: 'Malta', country_code: 'MT', postal_code: 'NXR 6015' };
+  const sent = async (extra) => { calls = []; const o = await paid([line(l)], extra); await F.send(o.id); return calls.find((c) => c.op === 'POST /v1/order/create').body; };
+  try {
+    assert.equal('sender_vat' in await sent({ shipping_address: MT }), false, 'no number, nothing sent');
+    process.env.EU_IOSS_NUMBER = ' im1234567890\n';
+    const eu = await sent({ shipping_address: MT, currency: 'eur', subtotal: 150 }); assert.equal(eu.sender_vat, 'IM1234567890'); assert.equal('ship_vat' in eu, false);
+    assert.equal('sender_vat' in await sent({ shipping_address: MT, currency: 'eur', subtotal: 150.01 }), false, 'above the limit');
+    assert.equal('sender_vat' in await sent({}), false, 'not for the UK');
+    process.env.EU_IOSS_NUMBER = 'IM12'; calls = []; const o = await paid([line(l)], { shipping_address: MT });
+    await assert.rejects(F.send(o.id), /EU_IOSS_NUMBER/); assert.equal(get(o).cd.status, 'to_send'); assert.equal(ops().length, 0);
+    process.env.EU_IOSS_NUMBER = 'IM1234567890'; const x = await paid([line(l)], { shipping_address: MT, currency: 'zzz' });
+    await assert.rejects(F.send(x.id), /exchange rate/); assert.ok(F.overview().orders.some((r) => r.id === x.id), 'the page still opens');
+  } finally { delete process.env.EU_IOSS_NUMBER; }
+});
+
+test('a refused address can be corrected and sent again; a doubtful one is checked first', async () => {
+  const l = await live();
+  for (const code of [40100, 40329, 40502, 40531, 40701, 40726]) { const o = await paid([line(l)]); answer['POST /v1/order/create'] = { error_code: code, msg: 'address' }; await assert.rejects(F.send(o.id)); assert.equal(get(o).cd.status, 'to_send', String(code)); }
+  for (const code of [40605, 41002, 99999]) { const o = await paid([line(l)]); answer['POST /v1/order/create'] = { error_code: code, msg: 'address' }; await assert.rejects(F.send(o.id), /check before/); assert.equal(get(o).cd.status, 'unconfirmed', String(code)); }
 });
 
 test('names their system refuses are stopped here', async () => {

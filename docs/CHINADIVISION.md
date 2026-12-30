@@ -32,7 +32,10 @@ An unclear answer never leads to a second order: the order waits until it is fou
 ## Open points before the first real order
 
 - Written permission to store and ship for KINAN's sellers. Seller products are not taken until then.
-- Import VAT for the EU: no IOSS number is sent. Agree who declares and pays, and how the €2 per line fee is charged.
+- Import VAT for the EU: with `EU_IOSS_NUMBER` set, orders up to €150 carry it as `sender_vat` (their error 20301 asks for it
+  there). Above €150, or without the number, none is sent. Agree who declares and pays, and how the €2 per line fee is charged.
+- Whether an address error (401xx-405xx, 407xx) always means that no order was created. The code treats it so: the order can be
+  corrected and sent again. If it did exist, the second attempt gets 20006 (duplicate) and waits for a check.
 - The currency of `freight`; until it is known the fee is shown but not booked as a cost.
 - Which webhook signature they use. Their document describes two; both are checked.
 
