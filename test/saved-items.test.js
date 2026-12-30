@@ -76,6 +76,7 @@ test('the page: cards, a filter only when something got cheaper, undo, and six l
   const root = path.join(__dirname, '..'); const read = (f) => fs.readFileSync(path.join(root, f), 'utf8');
   const all = read('public/assets/route-account.js'); const page = all.slice(all.indexOf('async function savedPage'), all.indexOf('// ---------- Kinan points'));
   assert.match(page, /drops \? `<div class="kn-chips/); assert.match(page, /actionLabel: t\('Undo'\)/); assert.match(page, /esc\(T\(x\)\)/);
+  assert.match(read('public/assets/core.js'), /h\.startsWith\('#\/saved'\)/, 'the Account tab stays marked');
   assert.match(read('public/assets/kinan-3d.css'), /\.sv-heart \{[^}]*width: 44px; height: 44px/);
   const seed = JSON.parse(read('src/services/uiSeed.json')).text; const ar = read('public/assets/i18n.js');
   for (const k of ['Cheaper by', 'since you saved it', 'Price dropped', 'We email you when it is back', 'Remove from saved items']) { assert.equal(seed[k].filter(Boolean).length, 4, k); assert.ok(ar.includes(`'${k}': '`), k); }
