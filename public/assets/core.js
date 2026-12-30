@@ -388,7 +388,7 @@ function renderTabbar() {
   const h = location.hash || '#/'; const n = Cart.count();
   const tabs = [['#/', 'Shop', ICONS.shop], ['#/cart', 'Cart', ICONS.cart], ['#/orders', 'Orders', ICONS.box], ['#/account', 'Account', accountIcon()]];
   $('#tabbar').innerHTML = tabs.map(([href, t, ic]) => {
-    const on = href === '#/' ? (h === '#/' || h.startsWith('#/p/') || h.startsWith('#/s/') || h.startsWith('#/search') || h.startsWith('#/shops') || h.startsWith('#/c/') || h.startsWith('#/x/')) : href === '#/account' ? (h.startsWith(href) || h.startsWith('#/wallet') || h.startsWith('#/request')) : h.startsWith(href);
+    const on = href === '#/' ? (h === '#/' || h.startsWith('#/p/') || h.startsWith('#/s/') || h.startsWith('#/search') || h.startsWith('#/shops') || h.startsWith('#/c/') || h.startsWith('#/x/')) : href === '#/account' ? (h.startsWith(href) || h.startsWith('#/wallet') || h.startsWith('#/saved') || h.startsWith('#/request')) : h.startsWith(href);
     return `<a href="${href}" class="${on ? 'on' : ''}"${on ? ' aria-current="page"' : ''}>${ic}${t}${href === '#/cart' && n ? `<span class="badge">${n}</span>` : ''}</a>`;
   }).join('');
 }

@@ -3,6 +3,7 @@
 ## Unreleased (development branch)
 
 ### Added
+- Shop website, Saved items: products as cards, a filter for the ones that got cheaper, how much each is cheaper since it was saved, and Undo after removing one. Undo keeps the price it had when it was saved.
 - Shop and Seller websites: the tab bar is a raised card that floats above the page, and the open tab is a pressed-out key in the colour of the app.
 - Password fields for signing in and signing up (Shop, Seller, Admin, Warehouse) have an eye button that shows what was typed. It is hidden again on submit.
 - French, German, Italian and Spanish in all six phone apps and on every web page, next to Arabic and English. The language follows the device and can be changed in Settings. How it works: `docs/LANGUAGES.md`.

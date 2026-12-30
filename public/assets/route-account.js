@@ -334,13 +334,35 @@ function account(openSection = '') {
 
 async function savedPage() {
   if (!requireBuyer('/saved')) return;
-  const list = await api('/api/buyer/wishlist');
-  $('#view').innerHTML = `${KinanUI.renderPageHead({ title: 'Saved items', desc: 'We email you when one of these gets cheaper or comes back in stock.', backHref: '#/account', backLabel: 'Account' })}
-    ${list.length ? `<div class="panel">${list.map((x) => `<div class="line">${x.image ? `${K.img(x.image, 120, 'alt=""')}` : '<div class="thumb"></div>'}<div><a href="#/p/${esc(x.listing_id)}" style="text-decoration:none;font-weight:600" dir="auto">${esc(T(x))}</a>
-      <div class="muted small">${x.in_stock ? '' : 'Out of stock · '}${x.price < x.price_when_saved ? `<span class="amt pos">Price dropped from ${money(x.price_when_saved, x.currency)}</span>` : ''}</div></div>
-      <div style="text-align:end"><b>${money(x.price, x.currency)}</b><div><button class="btn sm quiet" data-unsave="${esc(x.listing_id)}">Remove</button></div></div></div>`).join('')}</div>`
-    : KinanUI.renderEmpty({ art: 'heart', title: 'Nothing saved yet', desc: 'Tap Save on any product to keep it here.', actionsHtml: '<a class="btn" href="#/">Browse products</a>' })}`;
-  $$('[data-unsave]').forEach((b) => b.onclick = async () => { await api(`/api/buyer/wishlist/${b.dataset.unsave}`, 'DELETE').catch(() => {}); savedPage(); });
+  const t = (x) => KinanLang.t(x);
+  let list = await api('/api/buyer/wishlist'); let only = false; // only = show the cheaper ones
+  const cheaper = (x) => x.in_stock && x.price < x.price_when_saved;
+  const note = (x) => (!x.in_stock ? `<span class="sv-note out">${t('Out of stock')} · ${t('We email you when it is back')}</span>`
+    : cheaper(x) ? `<span class="sv-note drop">${t('Cheaper by')} <bdi>${money(x.price_when_saved - x.price, x.currency)}</bdi> ${t('since you saved it')}</span>` : `<span class="sv-note">${t('In stock')}</span>`);
+  const card = (x) => `<li class="sv-card${x.in_stock ? '' : ' is-out'}" data-no-tr>
+      <button type="button" class="sv-heart" data-no-icon data-unsave="${esc(x.listing_id)}" aria-label="${esc(`${t('Remove from saved items')}: ${T(x)}`)}">${HEART}</button>
+      <a href="#/p/${esc(x.listing_id)}">${x.image ? K.img(x.image, 320, 'alt=""') : '<span class="thumb"></span>'}<span class="sv-title" dir="auto">${esc(T(x))}</span><b class="sv-price"><bdi>${money(x.price, x.currency)}</bdi></b>${note(x)}</a></li>`;
+  const draw = () => {
+    const drops = list.filter(cheaper).length; if (!drops) only = false;
+    const chip = (on, label, n) => `<button type="button" class="kn-chip" data-no-icon data-only="${on ? 1 : ''}" aria-pressed="${only === on}">${t(label)} <span class="kn-chip__n">${n}</span></button>`;
+    $('#view').innerHTML = `${KinanUI.renderPageHead({ title: 'Saved items', desc: 'We email you when one of these gets cheaper or comes back in stock.', backHref: '#/account', backLabel: 'Account' })}
+    ${!list.length ? KinanUI.renderEmpty({ art: 'heart', title: 'Nothing saved yet', desc: 'Tap Save on any product to keep it here.', actionsHtml: '<a class="btn" href="#/">Browse products</a>' })
+    : `${drops ? `<div class="kn-chips sv-chips" data-no-tr>${chip(false, 'All', list.length)}${chip(true, 'Price dropped', drops)}</div>` : ''}<ul class="sv-grid">${list.filter((x) => !only || cheaper(x)).map(card).join('')}</ul>`}`;
+    $$('[data-only]').forEach((b) => b.onclick = () => { only = Boolean(b.dataset.only); draw(); $(`[data-only="${b.dataset.only}"]`)?.focus(); });
+    $$('[data-unsave]').forEach((b) => b.onclick = () => remove(b.dataset.unsave, b));
+  };
+  const remove = async (id, b) => {
+    const url = `/api/buyer/wishlist/${encodeURIComponent(id)}`; b.disabled = true;
+    try { await api(url, 'DELETE'); } catch (e) { b.disabled = false; toast(e.message); return; }
+    const at = [...document.querySelectorAll('[data-unsave]')].indexOf(b);
+    list = list.filter((x) => x.listing_id !== id); draw();
+    const left = $$('[data-unsave]'); (left[Math.min(at, left.length - 1)] || $('#view a.btn'))?.focus({ preventScroll: true });
+    KinanUI.toast(t('Removed from saved items'), { actionLabel: t('Undo'), ms: 6000, onAction: async () => {
+      try { await api(url, 'POST'); } catch (e) { toast(e.message); return; }
+      if (location.hash === '#/saved') savedPage();
+    } });
+  };
+  draw();
 }
 
 // ---------- Kinan points ----------
