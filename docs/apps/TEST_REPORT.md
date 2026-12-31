@@ -98,7 +98,9 @@ Read from the built files, all six: target Android 16 (API 36), minimum Android 
 Still on the website only:
 
 - Shop: saved cards, invitation codes, buy-for-me, paying extra shipping from the wallet. Wallet, points and gift cards are left out on purpose (`mobile/tool/check_store_compliance.py`).
-- Seller: identity check, product photos from the phone, search by photo, AI listing help, payouts, eBay, supplier payment. (Supplier links and spreadsheet upload were added after this build.)
+- Seller: identity check, product photos from the phone, search by photo, AI listing help, payouts, eBay, supplier payment.
+
+Seller again at `29804e2` (supplier links and spreadsheet upload added): 110 tests passed; App Bundle 61.4 MB, test APK 62.7 MB; same target, minimum, memory-page and permission checks passed. Real supplier connections and the phone's file picker were not tried.
 - Admin: most management pages.
 - Ship: offers that need a customs form. Warehouse: MaltaPost booking.
 
