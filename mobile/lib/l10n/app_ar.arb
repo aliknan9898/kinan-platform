@@ -503,5 +503,14 @@
   "qaByAssistant": "أجاب مساعد Kinan",
   "qaByKinan": "أجابت Kinan",
   "qaWaiting": "بانتظار الإجابة",
-  "qaTooShort": "اكتب سؤالك"
+  "qaTooShort": "اكتب سؤالك",
+  "emailCodeTitle": "أكّد بريدك الإلكتروني",
+  "emailCodeSentTo": "أرسلنا رمزاً إلى",
+  "emailCodeHint": "الرمز صالح لمدة 10 دقائق. إذا لم تجد الرسالة، فابحث في البريد غير المرغوب فيه.",
+  "emailCodeAgain": "إرسال رمز جديد",
+  "emailCodeNew": "أرسلنا رمزاً جديداً",
+  "emailCodeOther": "استخدام بريد آخر",
+  "storedNote": "نحتفظ به ونشحنه في صندوق واحد مع طلباتك المخزّنة الأخرى.",
+  "storedShip": "اشحن طلباتي المخزّنة الآن",
+  "storedShipped": "طلبات مخزّنة ستُشحن معاً: {count}"
 }

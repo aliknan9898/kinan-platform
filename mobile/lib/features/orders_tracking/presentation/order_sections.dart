@@ -15,6 +15,7 @@ import 'package:uuid/uuid.dart';
 
 import '../../../core/ui/kinan_ui.dart';
 import '../../../core/ui/widgets.dart';
+import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_theme.dart';
 
 import '../../../l10n/app_localizations.dart';
@@ -93,7 +94,17 @@ class OrderSections extends ConsumerWidget {
                   ),
                 ),
               if (o.hold && !ended)
-                KPanel(child: Text([t.orderHeld, if (o.until != null) dates.formatShortDate(o.until!.toLocal())].join(' · '))),
+                KPanel(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    spacing: AppSpacing.sm,
+                    children: [
+                      Text([t.orderHeld, if (o.until != null) dates.formatShortDate(o.until!.toLocal())].join(' · ')),
+                      Text(t.storedNote, style: KinanType.of(context).body(size: 13, color: context.k.muted)),
+                      _ShipStored(id: o.id),
+                    ],
+                  ),
+                ),
               if (qc != null && qc.photos > 0)
                 KPanel(
                   child: Column(
@@ -119,6 +130,44 @@ class OrderSections extends ConsumerWidget {
             ],
     );
   }
+}
+
+/// `#shipnow`: every order kept in our warehouse leaves in one box.
+class _ShipStored extends ConsumerStatefulWidget {
+  const _ShipStored({required this.id});
+  final String id;
+  @override
+  ConsumerState<_ShipStored> createState() => _ShipStoredState();
+}
+
+class _ShipStoredState extends ConsumerState<_ShipStored> {
+  final _key = const Uuid().v4();
+  bool _busy = false;
+
+  Future<void> _ship() async {
+    final t = AppLocalizations.of(context);
+    setState(() => _busy = true);
+    try {
+      final n = await ref.read(orderActionsProvider).shipStored(_key);
+      if (!mounted) return;
+      showKToast(context, t.storedShipped("$n"));
+      ref
+        ..invalidate(orderDetailProvider(widget.id))
+        ..invalidate(ordersListProvider);
+    } catch (e) {
+      if (mounted) showKToast(context, errorText(t, e));
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) => KButton(
+    key: const Key('order.shipStored'),
+    label: AppLocalizations.of(context).storedShip,
+    busy: _busy,
+    onPressed: _busy ? null : _ship,
+  );
 }
 
 class _Invoice extends ConsumerStatefulWidget {

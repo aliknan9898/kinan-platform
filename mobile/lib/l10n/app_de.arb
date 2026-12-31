@@ -503,5 +503,14 @@
   "qaByAssistant": "Beantwortet von Kinans Assistent",
   "qaByKinan": "Beantwortet von Kinan",
   "qaWaiting": "Wartet auf eine Antwort",
-  "qaTooShort": "Schreiben Sie Ihre Frage"
+  "qaTooShort": "Schreiben Sie Ihre Frage",
+  "emailCodeTitle": "E-Mail bestätigen",
+  "emailCodeSentTo": "Wir haben einen Code gesendet an",
+  "emailCodeHint": "Der Code gilt 10 Minuten. Falls Sie die E-Mail nicht sehen, prüfen Sie den Spam-Ordner.",
+  "emailCodeAgain": "Neuen Code senden",
+  "emailCodeNew": "Wir haben einen neuen Code gesendet",
+  "emailCodeOther": "Andere E-Mail verwenden",
+  "storedNote": "Wir bewahren sie auf und versenden sie in einem Karton mit Ihren anderen gelagerten Bestellungen.",
+  "storedShip": "Meine gelagerten Bestellungen jetzt versenden",
+  "storedShipped": "Gelagerte Bestellungen, die zusammen versendet werden: {count}"
 }

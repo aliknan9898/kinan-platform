@@ -24,10 +24,13 @@ class AuthRepositoryImpl implements AuthRepository {
       _guard(() async => _store(await _remote.login(email.trim(), password)));
 
   @override
-  Future<SessionUser> register({required String email, required String password, required String name}) => _guard(() async {
-    await _remote.register(email: email.trim(), password: password, name: name.trim());
+  Future<SessionUser> register({required String email, required String password, required String name, String? code}) => _guard(() async {
+    await _remote.register(email: email.trim(), password: password, name: name.trim(), code: code?.trim());
     return _store(await _remote.login(email.trim(), password));
   });
+
+  @override
+  Future<void> sendEmailCode({required String email, required String lang}) => _guard(() => _remote.emailCode(email.trim(), lang));
 
   @override
   Future<void> startPhoneSignIn({required String phone, required String lang}) => _guard(() => _remote.phoneStart(phone.trim(), lang));
@@ -121,6 +124,7 @@ class AuthRepositoryImpl implements AuthRepository {
       rethrow;
     } on ApiException catch (e) {
       throw AuthFailure(switch (e.kind) {
+        _ when e.code == 'email_code_required' => AuthFailureKind.emailCodeRequired,
         ApiErrorKind.unauthorized ||
         ApiErrorKind.validation ||
         ApiErrorKind.forbidden ||

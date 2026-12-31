@@ -10,10 +10,12 @@ class AppLocalizationsDe extends AppLocalizations {
   AppLocalizationsDe([String locale = 'de']) : super(locale);
 
   @override
-  String get errorNetwork => 'Keine Verbindung. Prüfen Sie Ihr Internet und versuchen Sie es erneut.';
+  String get errorNetwork =>
+      'Keine Verbindung. Prüfen Sie Ihr Internet und versuchen Sie es erneut.';
 
   @override
-  String get errorGeneric => 'Etwas ist schiefgelaufen. Bitte versuchen Sie es erneut.';
+  String get errorGeneric =>
+      'Etwas ist schiefgelaufen. Bitte versuchen Sie es erneut.';
 
   @override
   String get retry => 'Erneut versuchen';
@@ -31,7 +33,8 @@ class AppLocalizationsDe extends AppLocalizations {
   String get noAccessTitle => 'Sie haben keinen Zugriff auf diesen Bereich';
 
   @override
-  String get noAccessBody => 'Bitten Sie den Inhaber um Zugriff, wenn Sie ihn für Ihre Arbeit brauchen.';
+  String get noAccessBody =>
+      'Bitten Sie den Inhaber um Zugriff, wenn Sie ihn für Ihre Arbeit brauchen.';
 
   @override
   String get noAccessBack => 'Zurück zu meinen Bereichen';

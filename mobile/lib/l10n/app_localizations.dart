@@ -66,7 +66,8 @@ import 'app_localizations_it.dart';
 /// be consistent with the languages listed in the AppLocalizations.supportedLocales
 /// property.
 abstract class AppLocalizations {
-  AppLocalizations(String locale) : localeName = intl.Intl.canonicalizedLocale(locale.toString());
+  AppLocalizations(String locale)
+    : localeName = intl.Intl.canonicalizedLocale(locale.toString());
 
   final String localeName;
 
@@ -74,7 +75,8 @@ abstract class AppLocalizations {
     return Localizations.of<AppLocalizations>(context, AppLocalizations)!;
   }
 
-  static const LocalizationsDelegate<AppLocalizations> delegate = _AppLocalizationsDelegate();
+  static const LocalizationsDelegate<AppLocalizations> delegate =
+      _AppLocalizationsDelegate();
 
   /// A list of this localizations delegate along with the default localizations
   /// delegates.
@@ -85,13 +87,21 @@ abstract class AppLocalizations {
   /// Additional delegates can be added by appending to this list in
   /// MaterialApp. This list does not have to be used at all if a custom list
   /// of delegates is preferred or required.
-  static const List<LocalizationsDelegate<dynamic>> localizationsDelegates = <LocalizationsDelegate<dynamic>>[
-    delegate,
-    ...GlobalMaterialLocalizations.delegates,
-  ];
+  static const List<LocalizationsDelegate<dynamic>> localizationsDelegates =
+      <LocalizationsDelegate<dynamic>>[
+        delegate,
+        ...GlobalMaterialLocalizations.delegates,
+      ];
 
   /// A list of this localizations delegate's supported locales.
-  static const List<Locale> supportedLocales = <Locale>[Locale('ar'), Locale('de'), Locale('en'), Locale('es'), Locale('fr'), Locale('it')];
+  static const List<Locale> supportedLocales = <Locale>[
+    Locale('ar'),
+    Locale('de'),
+    Locale('en'),
+    Locale('es'),
+    Locale('fr'),
+    Locale('it'),
+  ];
 
   /// No description provided for @appTitle.
   ///
@@ -3116,9 +3126,64 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Write your question'**
   String get qaTooShort;
+
+  /// No description provided for @emailCodeTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Confirm your email'**
+  String get emailCodeTitle;
+
+  /// No description provided for @emailCodeSentTo.
+  ///
+  /// In en, this message translates to:
+  /// **'We sent a code to'**
+  String get emailCodeSentTo;
+
+  /// No description provided for @emailCodeHint.
+  ///
+  /// In en, this message translates to:
+  /// **'The code works for 10 minutes. If you do not see the email, look in your spam folder.'**
+  String get emailCodeHint;
+
+  /// No description provided for @emailCodeAgain.
+  ///
+  /// In en, this message translates to:
+  /// **'Send a new code'**
+  String get emailCodeAgain;
+
+  /// No description provided for @emailCodeNew.
+  ///
+  /// In en, this message translates to:
+  /// **'We sent a new code'**
+  String get emailCodeNew;
+
+  /// No description provided for @emailCodeOther.
+  ///
+  /// In en, this message translates to:
+  /// **'Use another email'**
+  String get emailCodeOther;
+
+  /// No description provided for @storedNote.
+  ///
+  /// In en, this message translates to:
+  /// **'We keep it and ship it in one box with your other stored orders.'**
+  String get storedNote;
+
+  /// No description provided for @storedShip.
+  ///
+  /// In en, this message translates to:
+  /// **'Ship my stored orders now'**
+  String get storedShip;
+
+  /// No description provided for @storedShipped.
+  ///
+  /// In en, this message translates to:
+  /// **'Stored orders that will ship together: {count}'**
+  String storedShipped(String count);
 }
 
-class _AppLocalizationsDelegate extends LocalizationsDelegate<AppLocalizations> {
+class _AppLocalizationsDelegate
+    extends LocalizationsDelegate<AppLocalizations> {
   const _AppLocalizationsDelegate();
 
   @override
@@ -3127,7 +3192,14 @@ class _AppLocalizationsDelegate extends LocalizationsDelegate<AppLocalizations> 
   }
 
   @override
-  bool isSupported(Locale locale) => <String>['ar', 'de', 'en', 'es', 'fr', 'it'].contains(locale.languageCode);
+  bool isSupported(Locale locale) => <String>[
+    'ar',
+    'de',
+    'en',
+    'es',
+    'fr',
+    'it',
+  ].contains(locale.languageCode);
 
   @override
   bool shouldReload(_AppLocalizationsDelegate old) => false;

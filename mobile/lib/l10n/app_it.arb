@@ -503,5 +503,14 @@
   "qaByAssistant": "Risposta dell’assistente di Kinan",
   "qaByKinan": "Risposta di Kinan",
   "qaWaiting": "In attesa di risposta",
-  "qaTooShort": "Scrivi la tua domanda"
+  "qaTooShort": "Scrivi la tua domanda",
+  "emailCodeTitle": "Conferma la tua e-mail",
+  "emailCodeSentTo": "Abbiamo inviato un codice a",
+  "emailCodeHint": "Il codice vale 10 minuti. Se non vedi l’e-mail, controlla lo spam.",
+  "emailCodeAgain": "Invia un nuovo codice",
+  "emailCodeNew": "Abbiamo inviato un nuovo codice",
+  "emailCodeOther": "Usa un’altra e-mail",
+  "storedNote": "Lo conserviamo e lo spediamo in una scatola con gli altri ordini in deposito.",
+  "storedShip": "Spedisci ora i miei ordini in deposito",
+  "storedShipped": "Ordini in deposito spediti insieme: {count}"
 }

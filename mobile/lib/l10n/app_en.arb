@@ -752,5 +752,21 @@
   "qaByAssistant": "Answered by Kinan’s assistant",
   "qaByKinan": "Answered by Kinan",
   "qaWaiting": "Waiting for an answer",
-  "qaTooShort": "Write your question"
+  "qaTooShort": "Write your question",
+  "emailCodeTitle": "Confirm your email",
+  "emailCodeSentTo": "We sent a code to",
+  "emailCodeHint": "The code works for 10 minutes. If you do not see the email, look in your spam folder.",
+  "emailCodeAgain": "Send a new code",
+  "emailCodeNew": "We sent a new code",
+  "emailCodeOther": "Use another email",
+  "storedNote": "We keep it and ship it in one box with your other stored orders.",
+  "storedShip": "Ship my stored orders now",
+  "storedShipped": "Stored orders that will ship together: {count}",
+  "@storedShipped": {
+    "placeholders": {
+      "count": {
+        "type": "String"
+      }
+    }
+  }
 }

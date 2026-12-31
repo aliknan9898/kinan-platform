@@ -42,8 +42,9 @@ class AuthController {
   }
 
   Future<void> signInWithEmail(String email, String password) => _done(_repo.signInWithEmail(email: email, password: password));
-  Future<void> register({required String email, required String password, required String name}) =>
-      _done(_repo.register(email: email, password: password, name: name));
+  Future<void> register({required String email, required String password, required String name, String? code}) =>
+      _done(_repo.register(email: email, password: password, name: name, code: code));
+  Future<void> sendEmailCode(String email, String lang) => _repo.sendEmailCode(email: email, lang: lang);
   Future<void> startPhoneSignIn(String phone, String lang) => _repo.startPhoneSignIn(phone: phone, lang: lang);
   Future<void> verifyPhoneCode(String phone, String code, {String? name}) =>
       _done(_repo.verifyPhoneCode(phone: phone, code: code, name: name));

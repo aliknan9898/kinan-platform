@@ -18,6 +18,7 @@ abstract final class KinanPaths {
   // Catalogue (public, guests included)
   static const catalog = 'catalog';
   static String product(String id) => 'catalog/${Uri.encodeComponent(id)}';
+  static const shipStored = 'buyer/ship-stored';
   static const catalogMany = 'catalog/many';
   static String similar(String id) => 'catalog/${Uri.encodeComponent(id)}/similar';
   static String together(String id) => "catalog/${Uri.encodeComponent(id)}/together";

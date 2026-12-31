@@ -133,6 +133,8 @@ typedef Inspection = ({bool requested, int photos, int revision, String review, 
 typedef Conversation = ({Map<String, String> shops, List<({String name, String text})> messages});
 
 abstract interface class OrderActions {
+  /// Sends every order the customer keeps in our warehouse, in one box; answers how many.
+  Future<int> shipStored(String key);
   Future<Conversation> messages(String id);
   Future<Set<String>> reviewed(String id);
   Future<List<int>> photo(String id, int index, int revision);

@@ -13,43 +13,52 @@ class AccountLocalizationsFr extends AccountLocalizations {
   String get title => 'Supprimer votre compte';
 
   @override
-  String get intro => 'C’est votre compte dans toutes les applications Kinan et sur kinan.shop. Sa suppression est définitive et ne peut pas être annulée.';
+  String get intro =>
+      'C’est votre compte dans toutes les applications Kinan et sur kinan.shop. Sa suppression est définitive et ne peut pas être annulée.';
 
   @override
   String get removedHeading => 'Supprimé immédiatement';
 
   @override
-  String get removedProfile => 'Votre profil : nom, adresse e-mail, numéro de téléphone et adresses enregistrées';
+  String get removedProfile =>
+      'Votre profil : nom, adresse e-mail, numéro de téléphone et adresses enregistrées';
 
   @override
-  String get removedSignIn => 'Votre connexion sur chaque appareil et le lien avec Apple, Google ou Facebook';
+  String get removedSignIn =>
+      'Votre connexion sur chaque appareil et le lien avec Apple, Google ou Facebook';
 
   @override
   String get removedCards => 'Cartes de paiement enregistrées';
 
   @override
-  String get removedOther => 'Votre panier, votre liste d’envies, les boutiques suivies, vos centres d’intérêt et « J’aime », et ce que cette application conserve sur ce téléphone';
+  String get removedOther =>
+      'Votre panier, votre liste d’envies, les boutiques suivies, vos centres d’intérêt et « J’aime », et ce que cette application conserve sur ce téléphone';
 
   @override
-  String get removedReviews => 'Les avis et questions que vous avez écrits restent sur les produits, sans votre nom';
+  String get removedReviews =>
+      'Les avis et questions que vous avez écrits restent sur les produits, sans votre nom';
 
   @override
   String get keptHeading => 'Conservé car la loi l’exige';
 
   @override
-  String get keptBody => 'Les données des commandes, expéditions et paiements, y compris les informations de livraison, sont conservées aussi longtemps que l’exigent les lois fiscales et comptables.';
+  String get keptBody =>
+      'Les données des commandes, expéditions et paiements, y compris les informations de livraison, sont conservées aussi longtemps que l’exigent les lois fiscales et comptables.';
 
   @override
-  String get checkFailed => 'Nous n’avons pas pu vérifier votre compte. Vérifiez votre connexion et réessayez.';
+  String get checkFailed =>
+      'Nous n’avons pas pu vérifier votre compte. Vérifiez votre connexion et réessayez.';
 
   @override
   String get retry => 'Réessayer';
 
   @override
-  String get blockedOrders => 'Vous avez une commande en route. Vous pourrez supprimer le compte une fois qu’elle sera livrée ou annulée.';
+  String get blockedOrders =>
+      'Vous avez une commande en route. Vous pourrez supprimer le compte une fois qu’elle sera livrée ou annulée.';
 
   @override
-  String get blockedReturns => 'Vous avez un retour en cours. Vous pourrez supprimer le compte une fois qu’il sera terminé.';
+  String get blockedReturns =>
+      'Vous avez un retour en cours. Vous pourrez supprimer le compte une fois qu’il sera terminé.';
 
   @override
   String refundBalance(String amount) {
@@ -60,16 +69,19 @@ class AccountLocalizationsFr extends AccountLocalizations {
   String get refundForfeit => 'Je renonce à mon solde de remboursement';
 
   @override
-  String get understand => 'Je comprends que mon compte sera supprimé définitivement';
+  String get understand =>
+      'Je comprends que mon compte sera supprimé définitivement';
 
   @override
   String get password => 'Mot de passe';
 
   @override
-  String get passwordHelp => 'Saisissez votre mot de passe pour confirmer votre identité.';
+  String get passwordHelp =>
+      'Saisissez votre mot de passe pour confirmer votre identité.';
 
   @override
-  String get reauthHelp => 'Pour confirmer votre identité, reconnectez-vous au même compte.';
+  String get reauthHelp =>
+      'Pour confirmer votre identité, reconnectez-vous au même compte.';
 
   @override
   String get deleteWithPassword => 'Supprimer mon compte';
@@ -81,28 +93,34 @@ class AccountLocalizationsFr extends AccountLocalizations {
   String get deleteWithGoogle => 'Confirmer avec Google et supprimer';
 
   @override
-  String get googleWaiting => 'Terminez dans le navigateur. Le compte est supprimé à votre retour.';
+  String get googleWaiting =>
+      'Terminez dans le navigateur. Le compte est supprimé à votre retour.';
 
   @override
   String get done => 'Votre compte a été supprimé.';
 
   @override
-  String get sessionEnded => 'Vous avez été déconnecté. Si votre compte existe encore, connectez-vous et réessayez.';
+  String get sessionEnded =>
+      'Vous avez été déconnecté. Si votre compte existe encore, connectez-vous et réessayez.';
 
   @override
   String get wrongPassword => 'Ce mot de passe n’est pas correct.';
 
   @override
-  String get confirmAgain => 'Confirmez de nouveau votre identité, puis supprimez le compte.';
+  String get confirmAgain =>
+      'Confirmez de nouveau votre identité, puis supprimez le compte.';
 
   @override
-  String get otherAccount => 'Cette connexion correspond à un autre compte. Utilisez le compte avec lequel vous êtes connecté.';
+  String get otherAccount =>
+      'Cette connexion correspond à un autre compte. Utilisez le compte avec lequel vous êtes connecté.';
 
   @override
-  String get notAllowed => 'Ce compte ne peut pas être supprimé depuis l’application. Contactez l’assistance.';
+  String get notAllowed =>
+      'Ce compte ne peut pas être supprimé depuis l’application. Contactez l’assistance.';
 
   @override
-  String get failed => 'Impossible de joindre Kinan. Votre compte n’a peut-être pas été supprimé. Réessayez.';
+  String get failed =>
+      'Impossible de joindre Kinan. Votre compte n’a peut-être pas été supprimé. Réessayez.';
 
   @override
   String get continueWithFacebook => 'Continuer avec Facebook';
@@ -117,7 +135,8 @@ class AccountLocalizationsFr extends AccountLocalizations {
   String get mobileNumber => 'Numéro de mobile';
 
   @override
-  String get whatsAppHelp => 'Avec l’indicatif du pays. Nous vous envoyons un code à 6 chiffres sur WhatsApp.';
+  String get whatsAppHelp =>
+      'Avec l’indicatif du pays. Nous vous envoyons un code à 6 chiffres sur WhatsApp.';
 
   @override
   String get sendCode => 'Envoyer le code';
@@ -143,7 +162,8 @@ class AccountLocalizationsFr extends AccountLocalizations {
   String get newCode => 'Envoyer un nouveau code';
 
   @override
-  String get browserWaiting => 'Terminez la connexion dans le navigateur, puis revenez ici.';
+  String get browserWaiting =>
+      'Terminez la connexion dans le navigateur, puis revenez ici.';
 
   @override
   String get report => 'Signaler';
@@ -152,7 +172,8 @@ class AccountLocalizationsFr extends AccountLocalizations {
   String get reportTitle => 'Signaler ce contenu';
 
   @override
-  String get reportHint => 'Dites-nous ce qui ne va pas. Notre équipe vérifie chaque signalement. Votre nom n’est montré à personne.';
+  String get reportHint =>
+      'Dites-nous ce qui ne va pas. Notre équipe vérifie chaque signalement. Votre nom n’est montré à personne.';
 
   @override
   String get reportOffensive => 'Offensant ou haineux';
@@ -182,5 +203,6 @@ class AccountLocalizationsFr extends AccountLocalizations {
   String get reportSent => 'Merci. Notre équipe va vérifier.';
 
   @override
-  String get reportFailed => 'Le signalement n’a pas pu être envoyé. Réessayez ou écrivez-nous depuis kinan.shop/contact.';
+  String get reportFailed =>
+      'Le signalement n’a pas pu être envoyé. Réessayez ou écrivez-nous depuis kinan.shop/contact.';
 }

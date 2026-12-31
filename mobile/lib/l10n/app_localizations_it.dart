@@ -21,7 +21,8 @@ class AppLocalizationsIt extends AppLocalizations {
   }
 
   @override
-  String get homeExpired => 'La sessione è terminata. Accedi di nuovo al momento del pagamento; puoi continuare a navigare.';
+  String get homeExpired =>
+      'La sessione è terminata. Accedi di nuovo al momento del pagamento; puoi continuare a navigare.';
 
   @override
   String get accountTitle => 'Account';
@@ -36,19 +37,22 @@ class AppLocalizationsIt extends AppLocalizations {
   String get deleteTitle => 'Elimina il tuo account';
 
   @override
-  String get deleteIntro => 'L’eliminazione dell’account è definitiva e non può essere annullata.';
+  String get deleteIntro =>
+      'L’eliminazione dell’account è definitiva e non può essere annullata.';
 
   @override
   String get deleteRemovedHeading => 'Eliminato subito';
 
   @override
-  String get deleteRemovedProfile => 'Il tuo profilo: nome, indirizzo e-mail e numero di telefono';
+  String get deleteRemovedProfile =>
+      'Il tuo profilo: nome, indirizzo e-mail e numero di telefono';
 
   @override
   String get deleteRemovedAddresses => 'I tuoi indirizzi di consegna salvati';
 
   @override
-  String get deleteRemovedSignIn => 'Le tue sessioni di accesso e il collegamento con Apple o Google';
+  String get deleteRemovedSignIn =>
+      'Le tue sessioni di accesso e il collegamento con Apple o Google';
 
   @override
   String get deleteRemovedCards => 'Carte di pagamento salvate';
@@ -58,10 +62,12 @@ class AppLocalizationsIt extends AppLocalizations {
       'La lista dei desideri, il carrello, le impostazioni delle notifiche e tutto ciò che questa app conserva su questo telefono';
 
   @override
-  String get deleteRemovedReviews => 'Le recensioni che hai scritto restano sui prodotti, a nome “Cliente Kinan”';
+  String get deleteRemovedReviews =>
+      'Le recensioni che hai scritto restano sui prodotti, a nome “Cliente Kinan”';
 
   @override
-  String get deleteKeptHeading => 'Conservato perché richiesto dalla legge britannica';
+  String get deleteKeptHeading =>
+      'Conservato perché richiesto dalla legge britannica';
 
   @override
   String get deleteKeptBody =>
@@ -71,19 +77,26 @@ class AppLocalizationsIt extends AppLocalizations {
   String get deleteChecking => 'Verifica dell’account…';
 
   @override
-  String get deleteCheckFailed => 'Non siamo riusciti a verificare il tuo account. Controlla la connessione e riprova.';
+  String get deleteCheckFailed =>
+      'Non siamo riusciti a verificare il tuo account. Controlla la connessione e riprova.';
 
   @override
   String get retry => 'Riprova';
 
   @override
   String deleteBlockedOrders(int count) {
-    String _temp0 = intl.Intl.pluralLogic(count, locale: localeName, other: 'Hai $count ordini in arrivo.', one: 'Hai 1 ordine in arrivo.');
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Hai $count ordini in arrivo.',
+      one: 'Hai 1 ordine in arrivo.',
+    );
     return '$_temp0 Potrai eliminare l’account quando saranno consegnati o annullati.';
   }
 
   @override
-  String get deleteBlockedReturns => 'Hai un reso aperto. Potrai eliminare l’account quando sarà concluso.';
+  String get deleteBlockedReturns =>
+      'Hai un reso aperto. Potrai eliminare l’account quando sarà concluso.';
 
   @override
   String deleteRefundBalanceNotice(String amount) {
@@ -94,16 +107,19 @@ class AppLocalizationsIt extends AppLocalizations {
   String get deleteRefundBalanceForfeit => 'Rinuncio al mio saldo rimborsi';
 
   @override
-  String get deleteUnderstand => 'Capisco che il mio account sarà eliminato definitivamente';
+  String get deleteUnderstand =>
+      'Capisco che il mio account sarà eliminato definitivamente';
 
   @override
   String get deletePasswordLabel => 'Password';
 
   @override
-  String get deletePasswordHelp => 'Inserisci la password per confermare la tua identità.';
+  String get deletePasswordHelp =>
+      'Inserisci la password per confermare la tua identità.';
 
   @override
-  String get deleteReauthHelp => 'Per confermare la tua identità, accedi di nuovo con il metodo che usi per KINAN.';
+  String get deleteReauthHelp =>
+      'Per confermare la tua identità, accedi di nuovo con il metodo che usi per KINAN.';
 
   @override
   String get deleteWithPassword => 'Elimina il mio account';
@@ -133,28 +149,34 @@ class AppLocalizationsIt extends AppLocalizations {
   String get deleteDone => 'Il tuo account è stato eliminato.';
 
   @override
-  String get deleteSessionEnded => 'Sei stato disconnesso. Se il tuo account esiste ancora, accedi e riprova.';
+  String get deleteSessionEnded =>
+      'Sei stato disconnesso. Se il tuo account esiste ancora, accedi e riprova.';
 
   @override
   String get deleteErrWrongPassword => 'La password non è corretta.';
 
   @override
-  String get deleteErrReauth => 'Conferma di nuovo la tua identità, poi elimina l’account.';
+  String get deleteErrReauth =>
+      'Conferma di nuovo la tua identità, poi elimina l’account.';
 
   @override
-  String get deleteErrMismatch => 'Questo accesso appartiene a un altro account. Usa l’account con cui hai effettuato l’accesso.';
+  String get deleteErrMismatch =>
+      'Questo accesso appartiene a un altro account. Usa l’account con cui hai effettuato l’accesso.';
 
   @override
-  String get deleteErrNotAllowed => 'Questo account non può essere eliminato dall’app. Contatta l’assistenza.';
+  String get deleteErrNotAllowed =>
+      'Questo account non può essere eliminato dall’app. Contatta l’assistenza.';
 
   @override
   String get deleteErrNotSignedIn => 'Accedi per eliminare il tuo account.';
 
   @override
-  String get deleteErrFailed => 'Non riusciamo a contattare KINAN. L’account potrebbe non essere stato eliminato: riprova.';
+  String get deleteErrFailed =>
+      'Non riusciamo a contattare KINAN. L’account potrebbe non essere stato eliminato: riprova.';
 
   @override
-  String get deleteWebLink => 'Puoi eliminare l’account anche su kinan.shop (Account → Elimina account).';
+  String get deleteWebLink =>
+      'Puoi eliminare l’account anche su kinan.shop (Account → Elimina account).';
 
   @override
   String get linkSignInTitle => 'Accedi per vedere questa pagina';
@@ -196,7 +218,8 @@ class AppLocalizationsIt extends AppLocalizations {
   String get notificationView => 'Visualizza';
 
   @override
-  String get errorNetwork => 'Nessuna connessione. Controlla Internet e riprova.';
+  String get errorNetwork =>
+      'Nessuna connessione. Controlla Internet e riprova.';
 
   @override
   String get errorGeneric => 'Qualcosa è andato storto. Riprova.';
@@ -232,7 +255,8 @@ class AppLocalizationsIt extends AppLocalizations {
   String get homeEmpty => 'Nuovi prodotti in arrivo.';
 
   @override
-  String get homeTrust => 'Il prezzo che vedi è quello che paghi: dazi e IVA inclusi, nient’altro da pagare alla consegna.';
+  String get homeTrust =>
+      'Il prezzo che vedi è quello che paghi: dazi e IVA inclusi, nient’altro da pagare alla consegna.';
 
   @override
   String get searchHint => 'Cerca prodotti o negozi';
@@ -285,7 +309,8 @@ class AppLocalizationsIt extends AppLocalizations {
   String get returns14 => 'Resi entro 14 giorni';
 
   @override
-  String get securePayment => 'Pagamento sicuro con Apple Pay, Google Pay o carta';
+  String get securePayment =>
+      'Pagamento sicuro con Apple Pay, Google Pay o carta';
 
   @override
   String get cartTitle => 'Carrello';
@@ -303,13 +328,15 @@ class AppLocalizationsIt extends AppLocalizations {
   String get cartSubtotal => 'Subtotale';
 
   @override
-  String get cartSubtotalNote => 'La consegna e il totale finale sono confermati al pagamento.';
+  String get cartSubtotalNote =>
+      'La consegna e il totale finale sono confermati al pagamento.';
 
   @override
   String get cartCheckout => 'Vai al pagamento';
 
   @override
-  String get cartSyncPending => 'Salvato su questo telefono. Si sincronizzerà con il tuo account quando torni online.';
+  String get cartSyncPending =>
+      'Salvato su questo telefono. Si sincronizzerà con il tuo account quando torni online.';
 
   @override
   String get checkoutTitle => 'Pagamento';
@@ -351,7 +378,8 @@ class AppLocalizationsIt extends AppLocalizations {
   String get checkoutEstimating => 'Calcolo della consegna…';
 
   @override
-  String get checkoutTotalNote => 'Sulla carta viene addebitato il totale mostrato nella schermata di pagamento.';
+  String get checkoutTotalNote =>
+      'Sulla carta viene addebitato il totale mostrato nella schermata di pagamento.';
 
   @override
   String get checkoutPay => 'Ordina e paga';
@@ -360,13 +388,16 @@ class AppLocalizationsIt extends AppLocalizations {
   String get checkoutPaid => 'Pagamento ricevuto. Grazie!';
 
   @override
-  String get checkoutProcessing => 'Il pagamento è in fase di conferma. L’ordine sarà aggiornato a breve.';
+  String get checkoutProcessing =>
+      'Il pagamento è in fase di conferma. L’ordine sarà aggiornato a breve.';
 
   @override
-  String get checkoutCancelled => 'Pagamento annullato. L’ordine è salvato: puoi pagarlo dai tuoi ordini.';
+  String get checkoutCancelled =>
+      'Pagamento annullato. L’ordine è salvato: puoi pagarlo dai tuoi ordini.';
 
   @override
-  String get checkoutFailed => 'Il pagamento non è andato a buon fine. Non ti è stato addebitato nulla.';
+  String get checkoutFailed =>
+      'Il pagamento non è andato a buon fine. Non ti è stato addebitato nulla.';
 
   @override
   String get checkoutUnavailable =>
@@ -376,7 +407,8 @@ class AppLocalizationsIt extends AppLocalizations {
   String get signInTitle => 'Accedi per continuare';
 
   @override
-  String get signInSubtitle => 'Segui gli ordini, gestisci i resi e completa gli acquisti.';
+  String get signInSubtitle =>
+      'Segui gli ordini, gestisci i resi e completa gli acquisti.';
 
   @override
   String get signInApple => 'Continua con Apple';
@@ -400,7 +432,8 @@ class AppLocalizationsIt extends AppLocalizations {
   String get registerSubmit => 'Crea account';
 
   @override
-  String get signInShowRegister => 'Non hai ancora un account KINAN? Creane uno';
+  String get signInShowRegister =>
+      'Non hai ancora un account KINAN? Creane uno';
 
   @override
   String get signInShowLogin => 'Hai già un account? Accedi';
@@ -422,7 +455,12 @@ class AppLocalizationsIt extends AppLocalizations {
 
   @override
   String orderItems(int count) {
-    String _temp0 = intl.Intl.pluralLogic(count, locale: localeName, other: '$count articoli', one: '1 articolo');
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count articoli',
+      one: '1 articolo',
+    );
     return '$_temp0';
   }
 
@@ -454,7 +492,8 @@ class AppLocalizationsIt extends AppLocalizations {
   String get orderPayNow => 'Paga ora';
 
   @override
-  String get orderConsolidationTitle => 'I tuoi pacchi sono riuniti in un’unica consegna';
+  String get orderConsolidationTitle =>
+      'I tuoi pacchi sono riuniti in un’unica consegna';
 
   @override
   String orderParcelsArrived(int arrived, int expected) {
@@ -480,7 +519,8 @@ class AppLocalizationsIt extends AppLocalizations {
   String get orderShipments => 'Tracciamento del pacco';
 
   @override
-  String get orderNoTrackingYet => 'Il tracciamento compare qui appena il pacco parte.';
+  String get orderNoTrackingYet =>
+      'Il tracciamento compare qui appena il pacco parte.';
 
   @override
   String get orderOpenCarrier => 'Apri la pagina del corriere';
@@ -504,7 +544,8 @@ class AppLocalizationsIt extends AppLocalizations {
   String get returnEvidence => 'Foto o un breve video';
 
   @override
-  String get returnEvidenceHint => 'Obbligatorio per articoli danneggiati o difettosi. Fino a 6 file.';
+  String get returnEvidenceHint =>
+      'Obbligatorio per articoli danneggiati o difettosi. Fino a 6 file.';
 
   @override
   String get returnAddFromLibrary => 'Scegli dalla libreria';
@@ -527,13 +568,15 @@ class AppLocalizationsIt extends AppLocalizations {
   String get returnUploading => 'Caricamento…';
 
   @override
-  String get returnErrNoEvidence => 'Aggiungi almeno una foto o un video del danno.';
+  String get returnErrNoEvidence =>
+      'Aggiungi almeno una foto o un video del danno.';
 
   @override
   String get returnErrTooMany => 'Fino a 6 file.';
 
   @override
-  String get returnErrTooLarge => 'Un file è troppo grande (foto fino a 10 MB, video fino a 50 MB).';
+  String get returnErrTooLarge =>
+      'Un file è troppo grande (foto fino a 10 MB, video fino a 50 MB).';
 
   @override
   String get returnErrUnsupported => 'Questo tipo di file non è supportato.';
@@ -668,7 +711,8 @@ class AppLocalizationsIt extends AppLocalizations {
   String get departmentFast => 'Consegna rapida in Europa e Regno Unito';
 
   @override
-  String get departmentLine => 'Prodotti popolari spediti rapidamente da magazzini europei e britannici.';
+  String get departmentLine =>
+      'Prodotti popolari spediti rapidamente da magazzini europei e britannici.';
 
   @override
   String get endsIn => 'Termina tra';
@@ -690,13 +734,15 @@ class AppLocalizationsIt extends AppLocalizations {
   String get newProductsSoon => 'Nuovi prodotti in arrivo';
 
   @override
-  String get newProductsSoonBody => 'I venditori stanno aggiungendo i primi articoli. Torna presto.';
+  String get newProductsSoonBody =>
+      'I venditori stanno aggiungendo i primi articoli. Torna presto.';
 
   @override
   String get noDeals => 'Nessuna offerta al momento';
 
   @override
-  String get noProductsCountry => 'Al momento nessun prodotto viene spedito in questo Paese.';
+  String get noProductsCountry =>
+      'Al momento nessun prodotto viene spedito in questo Paese.';
 
   @override
   String get noProductsMatch => 'Nessun prodotto corrispondente';
@@ -724,7 +770,12 @@ class AppLocalizationsIt extends AppLocalizations {
 
   @override
   String productCount(int count) {
-    String _temp0 = intl.Intl.pluralLogic(count, locale: localeName, other: '$count prodotti', one: '1 prodotto');
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count prodotti',
+      one: '1 prodotto',
+    );
     return '$_temp0';
   }
 
@@ -782,7 +833,8 @@ class AppLocalizationsIt extends AppLocalizations {
   String get shopTheSale => 'Vai ai saldi';
 
   @override
-  String get shopsIntro => 'Venditori Kinan indipendenti. Unisci prodotti di ognuno in un solo carrello.';
+  String get shopsIntro =>
+      'Venditori Kinan indipendenti. Unisci prodotti di ognuno in un solo carrello.';
 
   @override
   String get shopsTitle => 'Negozi';
@@ -870,7 +922,8 @@ class AppLocalizationsIt extends AppLocalizations {
   String get shippingLabel => 'Spedizione:';
 
   @override
-  String get shippingPriced => 'calcolata per il tuo indirizzo · tracciamento incluso';
+  String get shippingPriced =>
+      'calcolata per il tuo indirizzo · tracciamento incluso';
 
   @override
   String get deliveryLabel => 'Consegna';
@@ -890,7 +943,8 @@ class AppLocalizationsIt extends AppLocalizations {
   String get preparingOrder => 'Preparazione dell’ordine';
 
   @override
-  String get shippingDirectNote => 'Questo articolo viaggia in un pacco a parte, quindi può arrivare separatamente dagli altri.';
+  String get shippingDirectNote =>
+      'Questo articolo viaggia in un pacco a parte, quindi può arrivare separatamente dagli altri.';
 
   @override
   String get shippingHubNote =>
@@ -917,7 +971,8 @@ class AppLocalizationsIt extends AppLocalizations {
   String get shippingIncludedTitle => 'Spedizione inclusa';
 
   @override
-  String get dutiesMayApply => 'Alla consegna la dogana del tuo Paese può richiedere dazi o IVA.';
+  String get dutiesMayApply =>
+      'Alla consegna la dogana del tuo Paese può richiedere dazi o IVA.';
 
   @override
   String get taxesIncludedNote =>
@@ -939,7 +994,8 @@ class AppLocalizationsIt extends AppLocalizations {
   String get nothingMoreOnDelivery => 'nient’altro da pagare alla consegna.';
 
   @override
-  String get chargesIncludedNote => 'Spedizione e oneri di importazione approvati sono inclusi nel prezzo.';
+  String get chargesIncludedNote =>
+      'Spedizione e oneri di importazione approvati sono inclusi nel prezzo.';
 
   @override
   String euImportDutyNote(String fee) {
@@ -957,7 +1013,12 @@ class AppLocalizationsIt extends AppLocalizations {
 
   @override
   String cartItems(int count) {
-    String _temp0 = intl.Intl.pluralLogic(count, locale: localeName, other: '$count articoli', one: '1 articolo');
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count articoli',
+      one: '1 articolo',
+    );
     return '$_temp0';
   }
 
@@ -1014,13 +1075,16 @@ class AppLocalizationsIt extends AppLocalizations {
   }
 
   @override
-  String get whyUnavailable => 'Questo prodotto non può essere spedito in questo Paese.';
+  String get whyUnavailable =>
+      'Questo prodotto non può essere spedito in questo Paese.';
 
   @override
-  String get whyOverLimit => 'La consegna in questo Paese richiede più tempo di quanto consentiamo.';
+  String get whyOverLimit =>
+      'La consegna in questo Paese richiede più tempo di quanto consentiamo.';
 
   @override
-  String get whyPendingVerification => 'Stiamo ancora verificando la consegna in questo Paese.';
+  String get whyPendingVerification =>
+      'Stiamo ancora verificando la consegna in questo Paese.';
 
   @override
   String get whyOutOfStock => 'Questo prodotto è esaurito.';
@@ -1050,7 +1114,8 @@ class AppLocalizationsIt extends AppLocalizations {
   String get forgotPassword => 'Password dimenticata?';
 
   @override
-  String get registerAgree => 'Almeno 8 caratteri. Creando un account accetti i';
+  String get registerAgree =>
+      'Almeno 8 caratteri. Creando un account accetti i';
 
   @override
   String get termsOfService => 'Termini di servizio';
@@ -1107,7 +1172,8 @@ class AppLocalizationsIt extends AppLocalizations {
   String get acNewPassword => 'Nuova password';
 
   @override
-  String get acPasswordHint => 'Almeno 8 caratteri. Qui resti connesso; gli altri dispositivi vengono disconnessi.';
+  String get acPasswordHint =>
+      'Almeno 8 caratteri. Qui resti connesso; gli altri dispositivi vengono disconnessi.';
 
   @override
   String get acPasswordChanged => 'Password modificata';
@@ -1119,7 +1185,8 @@ class AppLocalizationsIt extends AppLocalizations {
   String get acDeliveryAddresses => 'Indirizzi di consegna';
 
   @override
-  String get acAddressesIntro => 'Scegli dove inviare i tuoi ordini. I prezzi con spedizione dipendono dall’indirizzo scelto.';
+  String get acAddressesIntro =>
+      'Scegli dove inviare i tuoi ordini. I prezzi con spedizione dipendono dall’indirizzo scelto.';
 
   @override
   String get acShippingHere => 'Spedizione qui';
@@ -1134,7 +1201,8 @@ class AppLocalizationsIt extends AppLocalizations {
   String get acRemoveAddress => 'Rimuovere questo indirizzo?';
 
   @override
-  String get acShipsHereToast => 'Gli ordini saranno spediti a questo indirizzo';
+  String get acShipsHereToast =>
+      'Gli ordini saranno spediti a questo indirizzo';
 
   @override
   String get acEditAddress => 'Modifica indirizzo';
@@ -1176,7 +1244,8 @@ class AppLocalizationsIt extends AppLocalizations {
   String get acSavedItems => 'Articoli salvati';
 
   @override
-  String get acSavedItemsSub => 'Ti scriviamo quando un prezzo scende o un articolo torna disponibile';
+  String get acSavedItemsSub =>
+      'Ti scriviamo quando un prezzo scende o un articolo torna disponibile';
 
   @override
   String get acPreferences => 'Preferenze';
@@ -1191,7 +1260,8 @@ class AppLocalizationsIt extends AppLocalizations {
   String get acCurrency => 'Valuta';
 
   @override
-  String get acCurrencySub => 'I prezzi sono mostrati e addebitati in questa valuta.';
+  String get acCurrencySub =>
+      'I prezzi sono mostrati e addebitati in questa valuta.';
 
   @override
   String get acAuto => 'Auto';
@@ -1239,7 +1309,8 @@ class AppLocalizationsIt extends AppLocalizations {
   String get acNothingSavedSub => 'Tocca Salva su un prodotto per tenerlo qui.';
 
   @override
-  String get acSavedIntro => 'Ti scriviamo quando uno di questi costa meno o torna disponibile.';
+  String get acSavedIntro =>
+      'Ti scriviamo quando uno di questi costa meno o torna disponibile.';
 
   @override
   String acPriceDropped(String price) {
@@ -1282,7 +1353,8 @@ class AppLocalizationsIt extends AppLocalizations {
   String get ordCancel => 'Annulla ordine';
 
   @override
-  String get ordCancelConfirm => 'Annullare questo ordine? Se hai già pagato, sarai rimborsato.';
+  String get ordCancelConfirm =>
+      'Annullare questo ordine? Se hai già pagato, sarai rimborsato.';
 
   @override
   String get ordCancelled => 'Ordine annullato';
@@ -1387,7 +1459,8 @@ class AppLocalizationsIt extends AppLocalizations {
   String get ordersHide => 'Elimina';
 
   @override
-  String get ordersConfirm => 'Eliminare gli ordini selezionati dall’elenco? Ricevute e registrazioni restano conservate.';
+  String get ordersConfirm =>
+      'Eliminare gli ordini selezionati dall’elenco? Ricevute e registrazioni restano conservate.';
 
   @override
   String get ordersHidden => 'Eliminato dall’elenco';
@@ -1405,7 +1478,8 @@ class AppLocalizationsIt extends AppLocalizations {
   String get guestRef => 'Riferimento ordine';
 
   @override
-  String get guestInvalid => 'Inserisci sia il riferimento dell’ordine sia la tua e-mail.';
+  String get guestInvalid =>
+      'Inserisci sia il riferimento dell’ordine sia la tua e-mail.';
 
   @override
   String get guestNoParcel => 'Nessun pacco è ancora partito.';
@@ -1420,7 +1494,8 @@ class AppLocalizationsIt extends AppLocalizations {
   String get assistantTitle => 'Assistente acquisti';
 
   @override
-  String get assistantIntro => 'Ciao! Dimmi cosa cerchi, per esempio “un regalo per mia madre sotto i 30”, e lo troverò su KINAN.';
+  String get assistantIntro =>
+      'Ciao! Dimmi cosa cerchi, per esempio “un regalo per mia madre sotto i 30”, e lo troverò su KINAN.';
 
   @override
   String get assistantHint => 'Scrivi un messaggio';
@@ -1435,7 +1510,8 @@ class AppLocalizationsIt extends AppLocalizations {
   String get photoGallery => 'Scegli dalla galleria';
 
   @override
-  String get photoCameraUnavailable => 'La fotocamera non è disponibile su questo dispositivo. Scegli una foto dalla galleria.';
+  String get photoCameraUnavailable =>
+      'La fotocamera non è disponibile su questo dispositivo. Scegli una foto dalla galleria.';
 
   @override
   String get photoEmpty => 'Nessun prodotto corrispondente';
@@ -1538,13 +1614,15 @@ class AppLocalizationsIt extends AppLocalizations {
   String get onboardingCartTitle => 'Un carrello, tanti negozi';
 
   @override
-  String get onboardingCartBody => 'Aggiungi prodotti di venditori diversi e paga una volta sola. Raggruppiamo noi la consegna.';
+  String get onboardingCartBody =>
+      'Aggiungi prodotti di venditori diversi e paga una volta sola. Raggruppiamo noi la consegna.';
 
   @override
   String get onboardingTrackTitle => 'Segui ogni passaggio';
 
   @override
-  String get onboardingTrackBody => 'Pagato, in preparazione, spedito, consegnato: sai sempre dov’è il tuo ordine.';
+  String get onboardingTrackBody =>
+      'Pagato, in preparazione, spedito, consegnato: sai sempre dov’è il tuo ordine.';
 
   @override
   String onboardingProgress(int current, int total) {
@@ -1571,7 +1649,8 @@ class AppLocalizationsIt extends AppLocalizations {
   String get aiConsentAgree => 'Accetta e continua';
 
   @override
-  String get aiNote => 'Le risposte dell’IA possono essere sbagliate. I messaggi vengono inviati a OpenAI, Anthropic o Google.';
+  String get aiNote =>
+      'Le risposte dell’IA possono essere sbagliate. I messaggi vengono inviati a OpenAI, Anthropic o Google.';
 
   @override
   String get weeklyOffers => 'Offerte settimanali nell’app';
@@ -1586,7 +1665,8 @@ class AppLocalizationsIt extends AppLocalizations {
   String get qaAsk => 'Chiedi';
 
   @override
-  String get qaNote => 'L’assistente di Kinan risponde subito dai dettagli del prodotto; se non può, risponde presto Kinan.';
+  String get qaNote =>
+      'L’assistente di Kinan risponde subito dai dettagli del prodotto; se non può, risponde presto Kinan.';
 
   @override
   String get qaByAssistant => 'Risposta dell’assistente di Kinan';
@@ -1599,4 +1679,35 @@ class AppLocalizationsIt extends AppLocalizations {
 
   @override
   String get qaTooShort => 'Scrivi la tua domanda';
+
+  @override
+  String get emailCodeTitle => 'Conferma la tua e-mail';
+
+  @override
+  String get emailCodeSentTo => 'Abbiamo inviato un codice a';
+
+  @override
+  String get emailCodeHint =>
+      'Il codice vale 10 minuti. Se non vedi l’e-mail, controlla lo spam.';
+
+  @override
+  String get emailCodeAgain => 'Invia un nuovo codice';
+
+  @override
+  String get emailCodeNew => 'Abbiamo inviato un nuovo codice';
+
+  @override
+  String get emailCodeOther => 'Usa un’altra e-mail';
+
+  @override
+  String get storedNote =>
+      'Lo conserviamo e lo spediamo in una scatola con gli altri ordini in deposito.';
+
+  @override
+  String get storedShip => 'Spedisci ora i miei ordini in deposito';
+
+  @override
+  String storedShipped(String count) {
+    return 'Ordini in deposito spediti insieme: $count';
+  }
 }

@@ -10,7 +10,8 @@ class AppLocalizationsFr extends AppLocalizations {
   AppLocalizationsFr([String locale = 'fr']) : super(locale);
 
   @override
-  String get errorNetwork => 'Pas de connexion. Vérifiez votre accès Internet et réessayez.';
+  String get errorNetwork =>
+      'Pas de connexion. Vérifiez votre accès Internet et réessayez.';
 
   @override
   String get errorGeneric => 'Une erreur s’est produite. Veuillez réessayer.';
@@ -31,7 +32,8 @@ class AppLocalizationsFr extends AppLocalizations {
   String get noAccessTitle => 'Vous n’avez pas accès à cette section';
 
   @override
-  String get noAccessBody => 'Demandez l’accès au propriétaire si vous en avez besoin pour votre travail.';
+  String get noAccessBody =>
+      'Demandez l’accès au propriétaire si vous en avez besoin pour votre travail.';
 
   @override
   String get noAccessBack => 'Retour à mes sections';
