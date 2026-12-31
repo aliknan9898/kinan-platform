@@ -512,5 +512,19 @@
   "emailCodeOther": "Utiliser une autre adresse",
   "storedNote": "Nous la gardons et l’expédions dans un seul carton avec vos autres commandes stockées.",
   "storedShip": "Expédier mes commandes stockées",
-  "storedShipped": "Commandes stockées expédiées ensemble : {count}"
+  "storedShipped": "Commandes stockées expédiées ensemble : {count}",
+  "homeHeroTitle": "Toutes les boutiques dans un seul panier",
+  "homeHeroBody": "Commandez chez différents vendeurs et payez une seule fois. Nous regroupons votre commande et vous suivez chaque étape.",
+  "homeStart": "Commencer mes achats",
+  "homePriceTitle": "Voyez les frais de livraison avant de payer",
+  "homePriceBody": "Les produits marqués DDP incluent droits et taxes : rien à payer à la livraison.",
+  "homeCartTitle": "Un seul panier pour plusieurs boutiques",
+  "homeCartBody": "Payez une fois, nous regroupons vos colis.",
+  "homeTrackTitle": "Suivez chaque étape",
+  "homeTrackBody": "Du paiement jusqu’à votre porte.",
+  "savedUndo": "Annuler",
+  "savedPriceDropped": "Prix en baisse",
+  "savedCheaperBy": "A baissé de {amount} depuis l’enregistrement",
+  "savedEmailWhenBack": "Nous vous écrivons dès son retour",
+  "savedRemoveLabel": "Retirer des articles enregistrés"
 }

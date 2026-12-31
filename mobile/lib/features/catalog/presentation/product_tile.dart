@@ -206,8 +206,11 @@ class DealBadge extends StatelessWidget {
 /// `.grid`: two columns with 10px gaps on phones, columns of at least 200 on wider screens (16px gaps). Rows size to
 /// their content like CSS grid rows: each row is as tall as its tallest card.
 class ProductGrid extends StatelessWidget {
-  const ProductGrid({super.key, required this.products});
+  const ProductGrid({super.key, required this.products, this.midway});
   final List<ProductCard> products;
+
+  /// One full-width widget after the row that holds the tenth product.
+  final Widget? midway;
 
   @override
   Widget build(BuildContext context) => SliverLayoutBuilder(
@@ -217,24 +220,30 @@ class ProductGrid extends StatelessWidget {
       final gap = phone ? 10.0 : 16.0;
       final cols = phone ? 2 : ((w + gap) / (200 + gap)).floor().clamp(2, 6);
       final rows = (products.length / cols).ceil();
+      final band = midway == null ? -1 : (10 / cols).ceil().clamp(0, rows);
       return SliverList.builder(
-        itemCount: rows,
-        itemBuilder: (context, r) => Padding(
-          padding: EdgeInsetsDirectional.only(bottom: gap),
-          child: IntrinsicHeight(
-            child: Row(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                for (var i = 0; i < cols; i++) ...[
-                  if (i > 0) SizedBox(width: gap),
-                  Expanded(child: r * cols + i < products.length ? ProductTile(product: products[r * cols + i]) : const SizedBox.shrink()),
-                ],
-              ],
-            ),
-          ),
-        ),
+        itemCount: rows + (band < 0 ? 0 : 1),
+        itemBuilder: (context, i) {
+          if (i == band) return midway;
+          return _row(band >= 0 && i > band ? i - 1 : i, cols, gap);
+        },
       );
     },
+  );
+
+  Widget _row(int r, int cols, double gap) => Padding(
+    padding: EdgeInsetsDirectional.only(bottom: gap),
+    child: IntrinsicHeight(
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          for (var i = 0; i < cols; i++) ...[
+            if (i > 0) SizedBox(width: gap),
+            Expanded(child: r * cols + i < products.length ? ProductTile(product: products[r * cols + i]) : const SizedBox.shrink()),
+          ],
+        ],
+      ),
+    ),
   );
 }
 

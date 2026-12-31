@@ -5,24 +5,38 @@ import 'package:kinan_core/core/ui/kinan_actions.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
-import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/ui/kinan_ui.dart';
-import '../../../core/ui/widgets.dart';
 import '../../../l10n/app_localizations.dart';
 import '../catalog_module.dart';
 import '../domain/product.dart';
 import 'catalog_screens.dart';
+import 'home_3d.dart';
 import 'product_tile.dart';
 
-/// The shop's first page (`home()` in public/shop.html, no search): campaign band, today's deals, departments and
-/// their aisles, category chips, then every product with sort / price filters and endless scrolling. Open to guests
+/// The shop's first page (`home()` in public/shop.html, no search): the 3D hero and
+/// department tiles, campaign band, today's deals, the first departments'
+/// newest products, category chips, then every product with sort / price filters and endless scrolling. Open to guests
 /// (App Store Guideline 5.1.1).
-class HomeScreen extends ConsumerWidget {
+class HomeScreen extends ConsumerStatefulWidget {
   const HomeScreen({super.key});
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<HomeScreen> createState() => _HomeScreenState();
+}
+
+class _HomeScreenState extends ConsumerState<HomeScreen> {
+  final _products = GlobalKey();
+
+  void _toProducts() {
+    final at = _products.currentContext;
+    if (at == null) return;
+    final still = MediaQuery.disableAnimationsOf(context);
+    Scrollable.ensureVisible(at, duration: still ? Duration.zero : const Duration(milliseconds: 450), curve: Curves.easeOutCubic);
+  }
+
+  @override
+  Widget build(BuildContext context) {
     final t = AppLocalizations.of(context);
     final lang = Localizations.localeOf(context).languageCode;
     final cfg = ref.watch(storeConfigProvider).value;
@@ -34,6 +48,8 @@ class HomeScreen extends ConsumerWidget {
       child: CatalogFeedView(
         base: CatalogQuery(sort: home.sort),
         title: t.allProducts,
+        titleKey: _products,
+        midway: const PromiseBands(),
         onRefresh: () async {
           ref.invalidate(storeConfigProvider);
           ref.invalidate(categoriesProvider);
@@ -61,13 +77,16 @@ class HomeScreen extends ConsumerWidget {
                 ),
               ),
             ),
-          if (home.campaign && cfg?.campaign != null) SliverToBoxAdapter(child: _CampaignBand(campaign: cfg!.campaign!)),
-          if (home.deals && cfg?.deals != null) SliverToBoxAdapter(child: _DealsShelf(deals: cfg!.deals!)),
+          SliverToBoxAdapter(child: HomeHero(onStart: _toProducts)),
           if (home.departments && depts.isNotEmpty) ...[
             SliverToBoxAdapter(child: KSectionHead(t.shopByDepartment)),
             SliverToBoxAdapter(
-              child: _Departments(departments: depts, lang: lang),
+              child: DepartmentTiles(departments: depts, lang: lang),
             ),
+          ],
+          if (home.campaign && cfg?.campaign != null) SliverToBoxAdapter(child: _CampaignBand(campaign: cfg!.campaign!)),
+          if (home.deals && cfg?.deals != null) SliverToBoxAdapter(child: _DealsShelf(deals: cfg!.deals!)),
+          if (home.departments && depts.isNotEmpty) ...[
             for (final d in depts.take(4))
               SliverToBoxAdapter(
                 child: _Aisle(department: d, lang: lang),
@@ -212,80 +231,6 @@ class _StripSkeleton extends StatelessWidget {
       );
     },
   );
-}
-
-/// `.depts`: department tiles (round photo or emoji, name, product count), at least 80 wide.
-class _Departments extends StatelessWidget {
-  const _Departments({required this.departments, required this.lang});
-  final List<StoreCollection> departments;
-  final String lang;
-
-  @override
-  Widget build(BuildContext context) {
-    final k = context.k;
-    final type = KinanType.of(context);
-    return LayoutBuilder(
-      builder: (context, c) {
-        final wide = c.maxWidth >= 760;
-        final gap = wide ? 12.0 : 8.0;
-        final cols = ((c.maxWidth + gap) / ((wide ? 110 : 80) + gap)).floor().clamp(1, 12);
-        final w = (c.maxWidth - gap * (cols - 1)) / cols;
-        return Padding(
-          padding: const EdgeInsetsDirectional.only(top: 10, bottom: 6),
-          child: Wrap(
-            spacing: gap,
-            runSpacing: gap,
-            children: [
-              for (final d in departments)
-                SizedBox(
-                  width: w,
-                  child: KRaised(
-                    child: Material(
-                      color: k.surface,
-                      shape: RoundedRectangleBorder(
-                        borderRadius: AppRadius.lg,
-                        side: BorderSide(color: k.line),
-                      ),
-                      clipBehavior: Clip.antiAlias,
-                      child: InkWell(
-                        key: Key('dept.${d.id}'),
-                        onTap: () => Navigator.of(context).push(CatalogRoutes.collection(d.id)),
-                        child: Padding(
-                          padding: const EdgeInsetsDirectional.fromSTEB(4, 10, 4, 8),
-                          child: Column(
-                            spacing: 5,
-                            children: [
-                              ClipOval(
-                                child: SizedBox.square(
-                                  dimension: 48,
-                                  child: d.image != null
-                                      ? NetImage(d.image, decodeWidth: 48)
-                                      : ColoredBox(
-                                          color: k.chip,
-                                          child: Center(child: Text(d.emoji ?? '', style: const TextStyle(fontSize: 26))),
-                                        ),
-                                ),
-                              ),
-                              Text(
-                                d.nameFor(lang),
-                                textAlign: TextAlign.center,
-                                maxLines: 3,
-                                style: type.body(size: 11.5, weight: FontWeight.w600, height: 1.2),
-                              ),
-                              Text('${d.count}', style: type.body(size: 11, color: k.muted, height: 1.2)),
-                            ],
-                          ),
-                        ),
-                      ),
-                    ),
-                  ),
-                ),
-            ],
-          ),
-        );
-      },
-    );
-  }
 }
 
 /// `section.aisle`: a department's newest products in a strip, "See all →" opens the department. Hidden when empty.

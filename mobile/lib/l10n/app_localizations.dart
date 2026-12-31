@@ -3180,6 +3180,90 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Stored orders that will ship together: {count}'**
   String storedShipped(String count);
+
+  /// No description provided for @homeHeroTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'All the shops in one cart'**
+  String get homeHeroTitle;
+
+  /// No description provided for @homeHeroBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Order from different sellers and pay once. We bring your order together and you follow every step.'**
+  String get homeHeroBody;
+
+  /// No description provided for @homeStart.
+  ///
+  /// In en, this message translates to:
+  /// **'Start shopping'**
+  String get homeStart;
+
+  /// No description provided for @homePriceTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'See the shipping cost before you pay'**
+  String get homePriceTitle;
+
+  /// No description provided for @homePriceBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Products marked DDP include duties and taxes, with nothing to pay on delivery.'**
+  String get homePriceBody;
+
+  /// No description provided for @homeCartTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'One cart for many shops'**
+  String get homeCartTitle;
+
+  /// No description provided for @homeCartBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Pay once, and we bring your parcels together.'**
+  String get homeCartBody;
+
+  /// No description provided for @homeTrackTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Follow every step'**
+  String get homeTrackTitle;
+
+  /// No description provided for @homeTrackBody.
+  ///
+  /// In en, this message translates to:
+  /// **'From payment to your door.'**
+  String get homeTrackBody;
+
+  /// No description provided for @savedUndo.
+  ///
+  /// In en, this message translates to:
+  /// **'Undo'**
+  String get savedUndo;
+
+  /// No description provided for @savedPriceDropped.
+  ///
+  /// In en, this message translates to:
+  /// **'Price dropped'**
+  String get savedPriceDropped;
+
+  /// No description provided for @savedCheaperBy.
+  ///
+  /// In en, this message translates to:
+  /// **'Cheaper by {amount} since you saved it'**
+  String savedCheaperBy(String amount);
+
+  /// No description provided for @savedEmailWhenBack.
+  ///
+  /// In en, this message translates to:
+  /// **'We email you when it is back'**
+  String get savedEmailWhenBack;
+
+  /// No description provided for @savedRemoveLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove from saved items'**
+  String get savedRemoveLabel;
 }
 
 class _AppLocalizationsDelegate

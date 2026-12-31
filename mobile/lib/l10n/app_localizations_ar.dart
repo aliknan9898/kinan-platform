@@ -1687,4 +1687,50 @@ class AppLocalizationsAr extends AppLocalizations {
   String storedShipped(String count) {
     return 'طلبات مخزّنة ستُشحن معاً: $count';
   }
+
+  @override
+  String get homeHeroTitle => 'كل المتاجر في سلة واحدة';
+
+  @override
+  String get homeHeroBody =>
+      'اطلب من بائعين مختلفين وادفع مرة واحدة. نجمع شحنتك وتتابع كل خطوة.';
+
+  @override
+  String get homeStart => 'ابدأ التسوق';
+
+  @override
+  String get homePriceTitle => 'اعرف تكلفة الشحن قبل الدفع';
+
+  @override
+  String get homePriceBody =>
+      'المنتجات التي تحمل شارة DDP تشمل الضرائب والجمارك، ولا رسوم عند التسليم.';
+
+  @override
+  String get homeCartTitle => 'سلة واحدة لعدة متاجر';
+
+  @override
+  String get homeCartBody => 'ادفع مرة واحدة، ونحن نجمع شحنتك لك.';
+
+  @override
+  String get homeTrackTitle => 'تابع كل خطوة';
+
+  @override
+  String get homeTrackBody => 'من الدفع حتى باب منزلك.';
+
+  @override
+  String get savedUndo => 'تراجع';
+
+  @override
+  String get savedPriceDropped => 'انخفض سعرها';
+
+  @override
+  String savedCheaperBy(String amount) {
+    return 'انخفض $amount منذ حفظته';
+  }
+
+  @override
+  String get savedEmailWhenBack => 'نراسلك عند توفّره';
+
+  @override
+  String get savedRemoveLabel => 'إزالة من المحفوظات';
 }

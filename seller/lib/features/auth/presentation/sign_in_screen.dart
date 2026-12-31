@@ -4,6 +4,7 @@
 import 'package:kinan_core/core/ui/kinan_actions.dart';
 import 'package:flutter/foundation.dart' show TargetPlatform, defaultTargetPlatform;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:kinan_core/core/ui/password_field.dart';
 import 'package:kinan_core/core/theme/app_colors.dart';
 import 'package:kinan_core/core/theme/app_theme.dart';
 import 'package:kinan_core/core/ui/kinan_ui.dart';
@@ -137,10 +138,9 @@ class _SignInScreenState extends ConsumerState<SignInScreen> {
                       const SizedBox(height: AppSpacing.md),
                       KField(
                         label: t.password,
-                        child: TextField(
+                        child: KPasswordField(
                           key: const Key('signin.password'),
                           controller: _password,
-                          obscureText: true,
                           autofillHints: const [AutofillHints.password],
                           onSubmitted: (_) => _submit(),
                         ),

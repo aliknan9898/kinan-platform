@@ -175,7 +175,7 @@ class _OperationsScreenState extends ConsumerState<OperationsScreen> with Widget
                         )
                       : matches.isEmpty
                       ? SliverToBoxAdapter(
-                          child: KEmptyState(key: const Key('queue.empty'), art: KArt.shelf, title: _emptyText(t)),
+                          child: KEmptyState(key: const Key('queue.empty'), art: _emptyArt, title: _emptyText(t)),
                         )
                       : SliverList.builder(
                           itemCount: matches.length,
@@ -194,6 +194,17 @@ class _OperationsScreenState extends ConsumerState<OperationsScreen> with Widget
       ),
     );
   }
+
+  /// The thing that will be in the queue, as on the website (`EMPTY` in public/warehouse.html).
+  KArt get _emptyArt => _status.isNotEmpty || _search.text.trim().isNotEmpty
+      ? KArt.search
+      : switch (_queue) {
+          WarehouseQueue.expected => KArt.van,
+          WarehouseQueue.stock || WarehouseQueue.storage => KArt.shelf,
+          WarehouseQueue.services => KArt.inspect,
+          WarehouseQueue.orders => KArt.pack,
+          WarehouseQueue.shipments => KArt.label,
+        };
 
   String _emptyText(WarehouseLocalizations t) => _status.isNotEmpty || _search.text.trim().isNotEmpty
       ? t.noMatches

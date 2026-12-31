@@ -4,6 +4,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:kinan_core/core/theme/app_colors.dart';
 import 'package:kinan_core/core/theme/app_theme.dart';
+import 'package:kinan_core/core/ui/tab_bar_3d.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../core/admin_theme.dart';
@@ -77,27 +78,25 @@ class AdminShell extends ConsumerWidget {
           AdminTab.more => const MoreScreen(),
         },
       ),
-      bottomNavigationBar: NavigationBar(
-        selectedIndex: tabs.indexOf(tab),
-        onDestinationSelected: (i) => ref.read(adminTabProvider.notifier).show(tabs[i]),
-        destinations: [
+      bottomNavigationBar: KFloatingTabBar(
+        selected: tabs.indexOf(tab),
+        onSelect: (i) => ref.read(adminTabProvider.notifier).show(tabs[i]),
+        tabs: [
           for (final tb in tabs)
             switch (tb) {
-              AdminTab.home => NavigationDestination(key: const Key('tab.home'), icon: const Icon(Icons.home_outlined), label: t.tabHome),
-              AdminTab.orders => NavigationDestination(
-                key: const Key('tab.orders'),
-                icon: const Icon(Icons.receipt_long_outlined),
-                label: t.tabOrders,
-              ),
-              AdminTab.inbox => NavigationDestination(
-                key: const Key('tab.inbox'),
-                icon: const Icon(Icons.inbox_outlined),
-                label: t.tabInbox,
-              ),
-              AdminTab.more => NavigationDestination(key: const Key('tab.more'), icon: const Icon(Icons.menu), label: t.tabMore),
+              AdminTab.home => _tab(tb, Icons.home_outlined, t.tabHome),
+              AdminTab.orders => _tab(tb, Icons.receipt_long_outlined, t.tabOrders),
+              AdminTab.inbox => _tab(tb, Icons.inbox_outlined, t.tabInbox),
+              AdminTab.more => _tab(tb, Icons.menu, t.tabMore),
             },
         ],
       ),
     );
   }
+
+  static KTab _tab(AdminTab tab, IconData icon, String label) => KTab(
+    id: tab.name,
+    label: label,
+    icon: (color) => Icon(icon, size: 22, color: color),
+  );
 }

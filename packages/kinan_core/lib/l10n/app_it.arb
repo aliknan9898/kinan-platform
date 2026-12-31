@@ -12,5 +12,7 @@
   "launchGoodMorning": "Buongiorno",
   "launchGoodAfternoon": "Buon pomeriggio",
   "launchGoodEvening": "Buonasera",
-  "launchWait": "Un momento, ci stiamo preparando"
+  "launchWait": "Un momento, ci stiamo preparando",
+  "showPassword": "Mostra la password",
+  "hidePassword": "Nascondi la password"
 }

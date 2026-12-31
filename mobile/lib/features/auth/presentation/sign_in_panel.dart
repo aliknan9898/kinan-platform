@@ -5,6 +5,7 @@ import 'package:kinan_core/core/ui/kinan_actions.dart';
 import 'package:flutter/foundation.dart' show TargetPlatform, defaultTargetPlatform;
 import 'package:flutter/gestures.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:kinan_core/core/ui/password_field.dart';
 import 'package:kinan_account/l10n/account_localizations.dart';
 import 'package:kinan_account/l10n/sign_in_server_text.dart';
 import 'package:kinan_account/sign_in_options.dart';
@@ -340,16 +341,15 @@ class _SignInPanelState extends ConsumerState<SignInPanel> {
                           ),
                           KField(
                             label: t.fieldPassword,
-                            child: TextFormField(
+                            child: KPasswordField(
                               key: const Key('signin.password'),
                               controller: _password,
-                              obscureText: true,
                               autofillHints: [_register ? AutofillHints.newPassword : AutofillHints.password],
                               // Like the website: 8+ characters for a new account; any password to sign in.
                               validator: (v) => _register
                                   ? ((v ?? '').length < 8 ? t.signInPasswordRule : null)
                                   : ((v ?? '').isEmpty ? t.fieldRequired : null),
-                              onFieldSubmitted: (_) => _submitEmail(),
+                              onSubmitted: (_) => _submitEmail(),
                             ),
                           ),
                           if (_register)

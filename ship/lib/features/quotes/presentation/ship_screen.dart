@@ -441,6 +441,8 @@ class _ShipScreenState extends ConsumerState<ShipScreen> {
         const SizedBox(height: AppSpacing.xl),
         Text(t.offersTitle, key: _resultsKey, style: type.h2),
         const SizedBox(height: AppSpacing.sm),
+        // Before the first comparison and when nobody carries it: one object above the words that explain it.
+        if (!_busy && (result == null || result.options.isEmpty)) Center(child: KObject(result == null ? KArt.scale : KArt.search)),
         Text(
           _busy
               ? t.comparing
@@ -450,6 +452,7 @@ class _ShipScreenState extends ConsumerState<ShipScreen> {
               ? t.noOffers
               : t.offersCount(result.options.length, _kg(result.chargeableKg)),
           key: const Key('ship.status'),
+          textAlign: !_busy && (result == null || result.options.isEmpty) ? TextAlign.center : null,
           style: type.body(size: 14, color: k.muted),
         ),
         if (result != null && result.options.isNotEmpty) ...[

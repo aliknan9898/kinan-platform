@@ -87,7 +87,7 @@ abstract final class WarehouseTheme {
     overlay: k.overlay,
     info: accent,
     dark: k.dark,
-    ownObjects: const {'shelf'},
+    ownObjects: const {'inspect', 'label', 'offline', 'pack', 'search', 'shelf', 'van'},
   );
 
   /// The blue of the website's header in both modes: the light blue of dark mode is too pale for white text.

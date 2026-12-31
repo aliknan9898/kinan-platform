@@ -1712,4 +1712,50 @@ class AppLocalizationsEs extends AppLocalizations {
   String storedShipped(String count) {
     return 'Pedidos guardados que se enviarán juntos: $count';
   }
+
+  @override
+  String get homeHeroTitle => 'Todas las tiendas en un solo carrito';
+
+  @override
+  String get homeHeroBody =>
+      'Pide a distintos vendedores y paga una sola vez. Reunimos tu pedido y sigues cada paso.';
+
+  @override
+  String get homeStart => 'Empezar a comprar';
+
+  @override
+  String get homePriceTitle => 'Conoce el coste de envío antes de pagar';
+
+  @override
+  String get homePriceBody =>
+      'Los productos con la marca DDP incluyen aranceles e impuestos: nada que pagar en la entrega.';
+
+  @override
+  String get homeCartTitle => 'Un carrito para muchas tiendas';
+
+  @override
+  String get homeCartBody => 'Paga una vez y nosotros reunimos tus paquetes.';
+
+  @override
+  String get homeTrackTitle => 'Sigue cada paso';
+
+  @override
+  String get homeTrackBody => 'Desde el pago hasta tu puerta.';
+
+  @override
+  String get savedUndo => 'Deshacer';
+
+  @override
+  String get savedPriceDropped => 'Bajó de precio';
+
+  @override
+  String savedCheaperBy(String amount) {
+    return 'Ha bajado $amount desde que lo guardaste';
+  }
+
+  @override
+  String get savedEmailWhenBack => 'Te escribimos cuando vuelva';
+
+  @override
+  String get savedRemoveLabel => 'Quitar de los guardados';
 }

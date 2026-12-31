@@ -4,6 +4,7 @@
 import 'package:flutter/services.dart';
 import 'package:connectivity_plus/connectivity_plus.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:kinan_core/core/ui/tab_bar_3d.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../core/session/session_controller.dart';
@@ -95,97 +96,33 @@ class _ShellFrameState extends ConsumerState<ShellFrame> with RestorationMixin {
   }
 }
 
-/// `.tabbar`: surface, top hairline, five equal items (22px icon, 11px/600 label), jade when active, marigold badge
-/// on the cart.
+/// The shop's five tabs in the raised bar all Kinan apps share, with the count on the cart.
 class KTabBar extends ConsumerWidget {
   const KTabBar({super.key});
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final t = AppLocalizations.of(context);
-    final k = context.k;
-    final current = ref.watch(shellTabProvider);
-    final count = ref.watch(cartCountProvider);
     final user = ref.watch(sessionProvider).user;
-    final bottom = MediaQuery.paddingOf(context).bottom;
-    Widget item(ShellTab tab, KinanIcon icon, String label) {
-      final on = tab == current;
-      final color = on ? k.jadeText : k.muted;
-      return Expanded(
-        child: Semantics(
-          selected: on,
-          button: true,
-          label: tab == ShellTab.cart && count > 0 ? '$label ($count)' : label,
-          excludeSemantics: true,
-          child: InkResponse(
-            key: Key('tab.${tab.name}'),
-            onTap: () {
-              HapticFeedback.selectionClick();
-              ref.read(shellTabProvider.notifier).show(tab);
-            },
-            containedInkWell: true,
-            highlightShape: BoxShape.rectangle,
-            child: Padding(
-              padding: const EdgeInsetsDirectional.symmetric(vertical: 4),
-              child: Stack(
-                clipBehavior: Clip.none,
-                alignment: AlignmentDirectional.topCenter,
-                children: [
-                  Column(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      if (tab == ShellTab.account && user != null)
-                        KAvatar(name: user.name.isEmpty ? user.email : user.name, url: user.avatar, size: 22)
-                      else
-                        KIcon(icon, size: 22, color: color),
-                      const SizedBox(height: 2),
-                      Text(
-                        label,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: KinanType.of(context).body(size: 11, weight: FontWeight.w600, height: 1.3, color: color),
-                      ),
-                    ],
-                  ),
-                  if (tab == ShellTab.cart && count > 0)
-                    PositionedDirectional(
-                      top: -4,
-                      start: 0,
-                      end: 0,
-                      child: Center(
-                        child: Transform.translate(
-                          offset: Offset(Directionality.of(context) == TextDirection.rtl ? -15 : 15, 0),
-                          child: KBadge(count),
-                        ),
-                      ),
-                    ),
-                ],
-              ),
-            ),
-          ),
-        ),
-      );
-    }
-
-    return Material(
-      color: k.surface,
-      child: DecoratedBox(
-        decoration: BoxDecoration(
-          border: Border(top: BorderSide(color: k.line)),
-        ),
-        child: Padding(
-          padding: EdgeInsetsDirectional.fromSTEB(4, 6, 4, 6 + bottom),
-          child: Row(
-            children: [
-              item(ShellTab.shop, KinanIcon.home, t.navHome),
-              item(ShellTab.categories, KinanIcon.grid, t.navCategories),
-              item(ShellTab.cart, KinanIcon.cart, t.navCart),
-              item(ShellTab.orders, KinanIcon.box, t.navOrders),
-              item(ShellTab.account, KinanIcon.user, t.navAccount),
-            ],
-          ),
-        ),
-      ),
+    KTab tab(ShellTab tab, KinanIcon icon, String label, {int badge = 0}) => KTab(
+      id: tab.name,
+      label: label,
+      badge: badge,
+      icon: (color) => tab == ShellTab.account && user != null
+          ? KAvatar(name: user.name.isEmpty ? user.email : user.name, url: user.avatar, size: 22)
+          : KIcon(icon, size: 22, color: color),
+    );
+    return KFloatingTabBar(
+      selected: ref.watch(shellTabProvider).index,
+      onSelect: (i) => ref.read(shellTabProvider.notifier).show(ShellTab.values[i]),
+      tabs: [
+        // In the order of [ShellTab].
+        tab(ShellTab.shop, KinanIcon.home, t.navHome),
+        tab(ShellTab.categories, KinanIcon.grid, t.navCategories),
+        tab(ShellTab.cart, KinanIcon.cart, t.navCart, badge: ref.watch(cartCountProvider)),
+        tab(ShellTab.orders, KinanIcon.box, t.navOrders),
+        tab(ShellTab.account, KinanIcon.user, t.navAccount),
+      ],
     );
   }
 }

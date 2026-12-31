@@ -15,6 +15,7 @@ import '../../../core/ui/widgets.dart';
 import '../../../l10n/app_localizations.dart';
 import '../catalog_module.dart';
 import '../domain/product.dart';
+import 'home_3d.dart';
 import 'product_tile.dart';
 
 /// A storefront page: the website's header on top, the page below.
@@ -50,6 +51,9 @@ class CatalogFeedView extends ConsumerStatefulWidget {
     this.emptyMessage,
     this.emptyAction,
     this.onRefresh,
+    this.titleKey,
+    this.showTitle = true,
+    this.midway,
   });
 
   /// Filters of the page (search text, category, collection, shop); the toolbar adds sort and price range.
@@ -65,6 +69,15 @@ class CatalogFeedView extends ConsumerStatefulWidget {
 
   /// Extra refresh work of the page (e.g. reload the shop) on pull to refresh.
   final Future<void> Function()? onRefresh;
+
+  /// Marks where the products start, for a button that scrolls to them.
+  final GlobalKey? titleKey;
+
+  /// False when the page's band already carries the title.
+  final bool showTitle;
+
+  /// Shown once between the products, after about ten of them.
+  final Widget? midway;
 
   @override
   ConsumerState<CatalogFeedView> createState() => _CatalogFeedViewState();
@@ -119,7 +132,11 @@ class _CatalogFeedViewState extends ConsumerState<CatalogFeedView> {
     final filtered = _min != null || _max != null;
     final slivers = <Widget>[
       ...widget.header,
-      SliverToBoxAdapter(child: KSectionHead(widget.title, trailing: widget.trailing)),
+      if (widget.showTitle)
+        SliverToBoxAdapter(
+          key: widget.titleKey,
+          child: KSectionHead(widget.title, trailing: widget.trailing),
+        ),
       if (widget.toolbar)
         SliverToBoxAdapter(
           child: _Toolbar(sort: _sort, min: _min, max: _max, onApply: _apply),
@@ -146,7 +163,7 @@ class _CatalogFeedViewState extends ConsumerState<CatalogFeedView> {
           ),
         )
       else ...[
-        ProductGrid(products: feed.items),
+        ProductGrid(products: feed.items, midway: widget.midway),
         SliverToBoxAdapter(
           child: Padding(
             padding: const EdgeInsetsDirectional.symmetric(vertical: 24),
@@ -406,6 +423,7 @@ class CategoryScreen extends ConsumerWidget {
       child: CatalogFeedView(
         base: CatalogQuery(category: categoryId),
         title: cat?.nameFor(lang) ?? t.productsTitle,
+        showTitle: false,
         header: [
           SliverToBoxAdapter(
             child: Padding(
@@ -414,6 +432,12 @@ class CategoryScreen extends ConsumerWidget {
                 alignment: AlignmentDirectional.centerStart,
                 child: KBackLink(label: t.allProducts, onTap: () => Navigator.of(context).popUntil((r) => r.isFirst)),
               ),
+            ),
+          ),
+          SliverToBoxAdapter(
+            child: Padding(
+              padding: const EdgeInsetsDirectional.only(bottom: 18),
+              child: KBand(title: cat?.nameFor(lang) ?? t.productsTitle, picture: HomeArt(departmentArt(categoryId), height: 72)),
             ),
           ),
           SliverToBoxAdapter(child: CategoryChips(selected: categoryId)),
@@ -493,7 +517,7 @@ class CollectionScreen extends ConsumerWidget {
   }
 }
 
-/// `.dept-hero`: green gradient card, big translucent emoji, title, line, pills (fast delivery, count, share).
+/// `.dept-hero`: green gradient card, the department's 3D object, title, line, pills (fast delivery, count, share).
 class _DepartmentHero extends ConsumerWidget {
   const _DepartmentHero({required this.collection, required this.name});
   final StoreCollection collection;
@@ -515,9 +539,11 @@ class _DepartmentHero extends ConsumerWidget {
             mainAxisSize: MainAxisSize.min,
             children: [
               if (icon != null) ...[KIcon(icon, size: 14, color: Colors.white), const SizedBox(width: 4)],
-              Text(
-                text,
-                style: type.body(size: 13, weight: FontWeight.w600, color: Colors.white, height: 1.2),
+              Flexible(
+                child: Text(
+                  text,
+                  style: type.body(size: 13, weight: FontWeight.w600, color: Colors.white, height: 1.2),
+                ),
               ),
             ],
           ),
@@ -538,21 +564,14 @@ class _DepartmentHero extends ConsumerWidget {
       ),
       child: Stack(
         children: [
-          if ((collection.emoji ?? '').isNotEmpty)
-            PositionedDirectional(
-              end: 6,
-              bottom: -18,
-              child: ExcludeSemantics(
-                child: Opacity(opacity: .25, child: Text(collection.emoji!, style: const TextStyle(fontSize: 110, height: 1))),
-              ),
-            ),
+          PositionedDirectional(end: 8, bottom: 8, child: HomeArt(departmentArt(collection.id), height: 96)),
           Padding(
-            padding: const EdgeInsetsDirectional.fromSTEB(20, 22, 20, 18),
+            padding: const EdgeInsetsDirectional.fromSTEB(20, 22, 112, 18),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               spacing: 8,
               children: [
-                Text(name, style: type.display(size: 30, color: Colors.white, letterSpacingEm: -.03).copyWith(height: 1.05)),
+                Text(name, style: type.display(size: 28, color: Colors.white, letterSpacingEm: -.03).copyWith(height: 1.05)),
                 Text(t.departmentLine, style: type.body(color: Colors.white.withValues(alpha: .92))),
                 Wrap(
                   spacing: 8,

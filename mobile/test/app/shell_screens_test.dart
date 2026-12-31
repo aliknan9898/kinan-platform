@@ -97,11 +97,18 @@ void main() {
     return app;
   }
 
+  /// The hero's own key: it scrolls to the products below the 3D part of the page.
+  Future<void> toProducts(WidgetTester tester) async {
+    await tester.tap(find.byKey(const Key('home.start')));
+    await tester.pumpAndSettle();
+  }
+
   testWidgets('mobile home shows the configured banner and uses the selected default sort', (tester) async {
     final sorts = <String?>[];
     await start(tester, home: {'en': 'Shop news', 'ar': 'أخبار', 'categories': false, 'sort': 'price_desc'}, sorts: sorts);
     expect(find.text('Shop news'), findsOneWidget);
     expect(sorts.last, 'price_desc');
+    await toProducts(tester);
     expect(find.text('Desk lamp'), findsOneWidget);
   });
 
@@ -113,6 +120,8 @@ void main() {
   testWidgets('a guest lands on the catalogue with the website header and its four tabs, no sign-in asked', (tester) async {
     await start(tester);
     expect(find.byType(KBrand), findsOneWidget);
+    expect(find.byKey(const Key('home.hero')), findsOneWidget);
+    await toProducts(tester);
     expect(find.text('Desk lamp'), findsOneWidget);
     expect(find.byKey(const Key('search.field')), findsOneWidget);
     expect(find.byKey(const Key('country.chip')), findsOneWidget);
@@ -176,6 +185,7 @@ void main() {
 
   testWidgets('opening a product from the catalogue shows the product page', (tester) async {
     await start(tester);
+    await toProducts(tester);
     await tester.tap(find.byKey(const Key('product.lst_1')));
     await tester.pumpAndSettle();
     expect(find.byType(ProductScreen), findsOneWidget);
@@ -215,6 +225,11 @@ void main() {
     expect(find.text('Order not found'), findsOneWidget);
     await tester.enterText(find.byKey(const Key('track.ref')), 'ABC12345');
     await submit();
+    await tester.scrollUntilVisible(
+      find.text('In transit'),
+      120,
+      scrollable: find.ancestor(of: find.byKey(const Key('track.ref')), matching: find.byType(Scrollable)).last,
+    );
     expect(find.text('In transit'), findsOneWidget);
     expect(app.adapter.to('/api/track').last.data, {'ref': 'ABC12345', 'email': 'user@example.test'});
   });

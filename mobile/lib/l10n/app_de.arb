@@ -512,5 +512,19 @@
   "emailCodeOther": "Andere E-Mail verwenden",
   "storedNote": "Wir bewahren sie auf und versenden sie in einem Karton mit Ihren anderen gelagerten Bestellungen.",
   "storedShip": "Meine gelagerten Bestellungen jetzt versenden",
-  "storedShipped": "Gelagerte Bestellungen, die zusammen versendet werden: {count}"
+  "storedShipped": "Gelagerte Bestellungen, die zusammen versendet werden: {count}",
+  "homeHeroTitle": "Alle Shops in einem Warenkorb",
+  "homeHeroBody": "Bestellen Sie bei verschiedenen Verkäufern und zahlen Sie einmal. Wir führen Ihre Bestellung zusammen und Sie verfolgen jeden Schritt.",
+  "homeStart": "Jetzt einkaufen",
+  "homePriceTitle": "Versandkosten vor dem Bezahlen sehen",
+  "homePriceBody": "Bei Produkten mit DDP sind Zoll und Steuern enthalten, bei der Lieferung ist nichts zu zahlen.",
+  "homeCartTitle": "Ein Warenkorb für viele Shops",
+  "homeCartBody": "Einmal bezahlen, wir führen Ihre Pakete zusammen.",
+  "homeTrackTitle": "Jeden Schritt verfolgen",
+  "homeTrackBody": "Von der Zahlung bis zu Ihrer Haustür.",
+  "savedUndo": "Rückgängig",
+  "savedPriceDropped": "Preis gesunken",
+  "savedCheaperBy": "Günstiger um {amount} seit dem Merken",
+  "savedEmailWhenBack": "Wir schreiben Ihnen, sobald er wieder da ist",
+  "savedRemoveLabel": "Aus den gemerkten Artikeln entfernen"
 }

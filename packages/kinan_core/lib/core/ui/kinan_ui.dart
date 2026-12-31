@@ -996,7 +996,15 @@ void showKToast(BuildContext context, String message, {SnackBarAction? action}) 
   if (messenger == null) return;
   messenger
     ..hideCurrentSnackBar()
-    ..showSnackBar(SnackBar(content: Text(message), action: action, duration: const Duration(milliseconds: 2600)));
+    ..showSnackBar(
+      SnackBar(
+        content: Text(message),
+        action: action,
+        // Time to read and reach the action; it leaves by itself like every other toast.
+        persist: false,
+        duration: Duration(milliseconds: action == null ? 2600 : 6000),
+      ),
+    );
 }
 
 /// The page body: `.wrap` (16px sides) in a scroll view that respects the keyboard and safe areas.

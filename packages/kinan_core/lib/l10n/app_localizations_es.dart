@@ -49,4 +49,10 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get launchWait => 'Un momento, preparándolo todo';
+
+  @override
+  String get showPassword => 'Mostrar la contraseña';
+
+  @override
+  String get hidePassword => 'Ocultar la contraseña';
 }

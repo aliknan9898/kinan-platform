@@ -11,5 +11,7 @@
   "launchGoodMorning": "صباح الخير",
   "launchGoodAfternoon": "مساء الخير",
   "launchGoodEvening": "مساء الخير",
-  "launchWait": "لحظة، نجهّز كل شيء"
+  "launchWait": "لحظة، نجهّز كل شيء",
+  "showPassword": "إظهار كلمة المرور",
+  "hidePassword": "إخفاء كلمة المرور"
 }

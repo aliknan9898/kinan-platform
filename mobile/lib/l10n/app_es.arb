@@ -512,5 +512,19 @@
   "emailCodeOther": "Usar otro correo",
   "storedNote": "Lo guardamos y lo enviamos en una caja con tus otros pedidos guardados.",
   "storedShip": "Enviar ahora mis pedidos guardados",
-  "storedShipped": "Pedidos guardados que se enviarán juntos: {count}"
+  "storedShipped": "Pedidos guardados que se enviarán juntos: {count}",
+  "homeHeroTitle": "Todas las tiendas en un solo carrito",
+  "homeHeroBody": "Pide a distintos vendedores y paga una sola vez. Reunimos tu pedido y sigues cada paso.",
+  "homeStart": "Empezar a comprar",
+  "homePriceTitle": "Conoce el coste de envío antes de pagar",
+  "homePriceBody": "Los productos con la marca DDP incluyen aranceles e impuestos: nada que pagar en la entrega.",
+  "homeCartTitle": "Un carrito para muchas tiendas",
+  "homeCartBody": "Paga una vez y nosotros reunimos tus paquetes.",
+  "homeTrackTitle": "Sigue cada paso",
+  "homeTrackBody": "Desde el pago hasta tu puerta.",
+  "savedUndo": "Deshacer",
+  "savedPriceDropped": "Bajó de precio",
+  "savedCheaperBy": "Ha bajado {amount} desde que lo guardaste",
+  "savedEmailWhenBack": "Te escribimos cuando vuelva",
+  "savedRemoveLabel": "Quitar de los guardados"
 }

@@ -2,6 +2,7 @@
 // Proprietary and confidential. See LICENSE.
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:kinan_core/core/ui/password_field.dart';
 import 'package:flutter_riverpod/misc.dart' show ProviderListenable;
 import 'package:kinan_apple/apple_sign_in.dart';
 import 'package:kinan_core/core/error/api_exception.dart';
@@ -219,11 +220,10 @@ class _DeleteAccountScreenState extends ConsumerState<DeleteAccountScreen> {
           const SizedBox(height: AppSpacing.md),
         ],
         if (c.needsPassword) ...[
-          TextField(
+          KPasswordField(
             key: const Key('delete.password'),
             controller: _password,
             decoration: InputDecoration(hintText: t.password),
-            obscureText: true,
             autofillHints: const [AutofillHints.password],
             onChanged: (_) => setState(() {}),
           ),

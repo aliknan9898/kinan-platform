@@ -4,6 +4,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../../core/money/money.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/ui/kinan_ui.dart';
@@ -11,9 +12,11 @@ import '../../../core/ui/shell_tab.dart';
 import '../../../core/ui/widgets.dart';
 import '../../../l10n/app_localizations.dart';
 import '../../catalog/catalog_module.dart';
+import '../../catalog/domain/product.dart';
 
-/// Saved items (`savedPage()` / `#/saved`): price now, "Price dropped from …", out of stock, Remove.
-class SavedScreen extends ConsumerWidget {
+/// Saved items (`savedPage()` / `#/saved`): raised cards two in a row, what got cheaper and by how much, a filter for
+/// those, sold-out items, and Undo after removing one.
+class SavedScreen extends ConsumerStatefulWidget {
   const SavedScreen({super.key});
 
   static const routeName = '/saved';
@@ -23,13 +26,56 @@ class SavedScreen extends ConsumerWidget {
   );
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<SavedScreen> createState() => _SavedScreenState();
+}
+
+class _SavedScreenState extends ConsumerState<SavedScreen> {
+  bool _onlyCheaper = false;
+  final _removing = <String>{};
+
+  static bool _cheaper(SavedItem x) => x.inStock && x.dropped;
+
+  Future<void> _remove(SavedItem item) async {
+    final t = AppLocalizations.of(context);
+    // The app's own container: Undo still works after this page is closed.
+    final container = ProviderScope.containerOf(context, listen: false);
+    final repo = ref.read(catalogRepositoryProvider);
+    final messenger = ScaffoldMessenger.maybeOf(context);
+    setState(() => _removing.add(item.listingId));
+    try {
+      await repo.setSaved(item.listingId, saved: false);
+      container.invalidate(savedItemsProvider);
+      await container.read(savedItemsProvider.future).then((_) {}, onError: (_) {});
+      if (!mounted) return;
+      showKToast(
+        context,
+        t.savedRemoved,
+        action: SnackBarAction(
+          key: const Key('saved.undo'),
+          label: t.savedUndo,
+          onPressed: () async {
+            try {
+              await repo.setSaved(item.listingId, saved: true);
+            } catch (e) {
+              messenger?.showSnackBar(SnackBar(content: Text(errorText(t, e))));
+            }
+            container.invalidate(savedItemsProvider);
+          },
+        ),
+      );
+    } catch (e) {
+      if (mounted) showKToast(context, errorText(t, e));
+    } finally {
+      if (mounted) setState(() => _removing.remove(item.listingId));
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
     final t = AppLocalizations.of(context);
     final k = context.k;
     final type = KinanType.of(context);
-    final lang = Localizations.localeOf(context).languageCode;
     final items = ref.watch(savedItemsProvider);
-    final prices = ref.watch(displayPricesProvider).value;
     return StorePage(
       child: RefreshIndicator(
         onRefresh: () => ref.refresh(savedItemsProvider.future).then((_) {}, onError: (_) {}),
@@ -46,86 +92,161 @@ class SavedScreen extends ConsumerWidget {
             const SizedBox(height: 6),
             Text(t.acSavedIntro, style: type.body(color: k.muted)),
             const SizedBox(height: 16),
-            switch (items) {
-              AsyncData(:final value) when value.isEmpty => KEmptyState(
-                key: const Key('saved.empty'),
-                art: KArt.heart,
-                title: t.acNothingSaved,
-                message: t.acNothingSavedSub,
-                action: KButton(label: t.cartBrowse, onPressed: () => ref.read(shellTabProvider.notifier).show(ShellTab.shop)),
-              ),
-              AsyncData(:final value) => KPanel(
-                padding: const EdgeInsetsDirectional.symmetric(horizontal: AppSpacing.panel),
-                child: Column(
-                  children: [
-                    for (var i = 0; i < value.length; i++)
-                      Container(
-                        key: Key('saved.${value[i].listingId}'),
-                        padding: const EdgeInsetsDirectional.symmetric(vertical: 12),
-                        decoration: BoxDecoration(
-                          border: i == value.length - 1 ? null : Border(bottom: BorderSide(color: k.line)),
-                        ),
-                        child: Row(
-                          spacing: 12,
-                          children: [
-                            ClipRRect(
-                              borderRadius: AppRadius.md,
-                              child: SizedBox.square(dimension: 72, child: NetImage(value[i].imageUrl, decodeWidth: 72)),
-                            ),
-                            Expanded(
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                spacing: 4,
-                                children: [
-                                  InkWell(
-                                    onTap: () => Navigator.of(context).push(CatalogRoutes.product(value[i].listingId)),
-                                    child: Text(
-                                      value[i].titleFor(lang),
-                                      maxLines: 3,
-                                      overflow: TextOverflow.ellipsis,
-                                      style: type.body(weight: FontWeight.w600),
-                                    ),
-                                  ),
-                                  if (!value[i].inStock) Text(t.productOutOfStock, style: type.body(size: 13, color: k.muted)),
-                                  if (value[i].dropped && prices != null)
-                                    Text(
-                                      t.acPriceDropped(formatMoney(prices.show(value[i].priceWhenSaved!))),
-                                      style: type.body(size: 13, weight: FontWeight.w600, color: k.ok),
-                                    ),
-                                ],
-                              ),
-                            ),
-                            Column(
-                              crossAxisAlignment: CrossAxisAlignment.end,
-                              children: [
-                                if (value[i].price != null && prices != null)
-                                  Text(formatMoney(prices.show(value[i].price!)), style: type.body(weight: FontWeight.w700)),
-                                KButton(
-                                  key: Key('saved.remove.${value[i].listingId}'),
-                                  label: t.cartRemove,
-                                  small: true,
-                                  variant: KButtonVariant.quiet,
-                                  onPressed: () async {
-                                    try {
-                                      await ref.read(catalogRepositoryProvider).setSaved(value[i].listingId, saved: false);
-                                    } catch (_) {}
-                                    ref.invalidate(savedItemsProvider);
-                                  },
-                                ),
-                              ],
-                            ),
-                          ],
-                        ),
-                      ),
-                  ],
+            ...switch (items) {
+              AsyncValue(:final value?) when value.isEmpty => [
+                KEmptyState(
+                  key: const Key('saved.empty'),
+                  art: KArt.heart,
+                  title: t.acNothingSaved,
+                  message: t.acNothingSavedSub,
+                  action: KButton(label: t.cartBrowse, onPressed: () => ref.read(shellTabProvider.notifier).show(ShellTab.shop)),
                 ),
-              ),
-              AsyncError(:final error) => ErrorView(error: error, onRetry: () => ref.invalidate(savedItemsProvider)),
-              _ => const KSkeleton(height: 200),
+              ],
+              AsyncValue(:final value?) => _list(value),
+              AsyncError(:final error) => [ErrorView(error: error, onRetry: () => ref.invalidate(savedItemsProvider))],
+              _ => const [KSkeleton(height: 200)],
             },
           ],
         ),
       ),
+    );
+  }
+
+  List<Widget> _list(List<SavedItem> all) {
+    final t = AppLocalizations.of(context);
+    final drops = all.where(_cheaper).length;
+    final only = _onlyCheaper && drops > 0;
+    final shown = only ? all.where(_cheaper).toList() : all;
+    return [
+      if (drops > 0)
+        Padding(
+          padding: const EdgeInsetsDirectional.only(bottom: 14),
+          child: Wrap(
+            spacing: 8,
+            children: [
+              KChip(
+                key: const Key('saved.all'),
+                label: '${t.chipAll} (${all.length})',
+                selected: !only,
+                onTap: () => setState(() => _onlyCheaper = false),
+              ),
+              KChip(
+                key: const Key('saved.cheaper'),
+                label: '${t.savedPriceDropped} ($drops)',
+                selected: only,
+                onTap: () => setState(() => _onlyCheaper = true),
+              ),
+            ],
+          ),
+        ),
+      LayoutBuilder(
+        builder: (context, box) {
+          const gap = 14.0;
+          final large = MediaQuery.textScalerOf(context).scale(16) / 16 >= 1.6;
+          final cols = ((box.maxWidth + gap) / ((large ? 260 : 156) + gap)).floor().clamp(1, 6);
+          final w = (box.maxWidth - gap * (cols - 1)) / cols;
+          return Column(
+            spacing: 16,
+            children: [
+              for (var i = 0; i < shown.length; i += cols)
+                IntrinsicHeight(
+                  child: Row(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    spacing: gap,
+                    children: [for (final x in shown.skip(i).take(cols)) SizedBox(width: w, child: _card(x, w))],
+                  ),
+                ),
+            ],
+          );
+        },
+      ),
+    ];
+  }
+
+  Widget _card(SavedItem x, double width) {
+    final t = AppLocalizations.of(context);
+    final k = context.k;
+    final type = KinanType.of(context);
+    final title = x.titleFor(Localizations.localeOf(context).languageCode);
+    final prices = ref.watch(displayPricesProvider).value;
+    final (String note, Color color, FontWeight weight) = !x.inStock
+        ? ('${t.productOutOfStock} · ${t.savedEmailWhenBack}', k.bad, FontWeight.w400)
+        : _cheaper(x) && prices != null
+        ? (
+            t.savedCheaperBy(formatMoney(prices.show(Money(x.priceWhenSaved!.minor - x.price!.minor, x.price!.currency)))),
+            k.jadeText,
+            FontWeight.w700,
+          )
+        : (t.inStock, k.muted, FontWeight.w400);
+    return Stack(
+      key: Key('saved.${x.listingId}'),
+      children: [
+        Positioned.fill(
+          child: DecoratedBox(
+            decoration: BoxDecoration(borderRadius: const BorderRadius.all(Radius.circular(20)), boxShadow: k.raised),
+          ),
+        ),
+        Material(
+          color: k.surface,
+          borderRadius: const BorderRadius.all(Radius.circular(20)),
+          clipBehavior: Clip.antiAlias,
+          child: InkWell(
+            key: Key('saved.open.${x.listingId}'),
+            onTap: () => Navigator.of(context).push(CatalogRoutes.product(x.listingId)),
+            child: SizedBox(
+              width: width,
+              child: Padding(
+                padding: const EdgeInsetsDirectional.all(12),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  spacing: 4,
+                  children: [
+                    Opacity(
+                      opacity: x.inStock ? 1 : .5,
+                      child: ClipRRect(
+                        borderRadius: const BorderRadius.all(Radius.circular(14)),
+                        child: AspectRatio(aspectRatio: 1, child: NetImage(x.imageUrl, decodeWidth: width)),
+                      ),
+                    ),
+                    const SizedBox(height: 2),
+                    Text(
+                      title,
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: type.body(size: 15, weight: FontWeight.w600, height: 1.4),
+                    ),
+                    if (x.price != null && prices != null)
+                      Text(
+                        formatMoney(prices.show(x.price!)),
+                        style: type.body(size: 18, weight: FontWeight.w700, color: k.jadeText),
+                      ),
+                    Text(
+                      note,
+                      style: type.body(size: 13, weight: weight, color: color),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        ),
+        PositionedDirectional(
+          top: 16,
+          end: 16,
+          child: IconButton(
+            key: Key('saved.remove.${x.listingId}'),
+            tooltip: '${t.savedRemoveLabel}: $title',
+            constraints: const BoxConstraints.tightFor(width: 48, height: 48),
+            style: IconButton.styleFrom(
+              backgroundColor: Colors.white,
+              disabledBackgroundColor: Colors.white,
+              shape: const RoundedRectangleBorder(borderRadius: BorderRadius.all(Radius.circular(14))),
+            ),
+            onPressed: _removing.contains(x.listingId) ? null : () => _remove(x),
+            icon: const Icon(Icons.favorite, size: 22, color: Color(0xFFC0261D)),
+          ),
+        ),
+      ],
     );
   }
 }

@@ -768,5 +768,26 @@
         "type": "String"
       }
     }
-  }
+  },
+  "homeHeroTitle": "All the shops in one cart",
+  "homeHeroBody": "Order from different sellers and pay once. We bring your order together and you follow every step.",
+  "homeStart": "Start shopping",
+  "homePriceTitle": "See the shipping cost before you pay",
+  "homePriceBody": "Products marked DDP include duties and taxes, with nothing to pay on delivery.",
+  "homeCartTitle": "One cart for many shops",
+  "homeCartBody": "Pay once, and we bring your parcels together.",
+  "homeTrackTitle": "Follow every step",
+  "homeTrackBody": "From payment to your door.",
+  "savedUndo": "Undo",
+  "savedPriceDropped": "Price dropped",
+  "savedCheaperBy": "Cheaper by {amount} since you saved it",
+  "@savedCheaperBy": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "savedEmailWhenBack": "We email you when it is back",
+  "savedRemoveLabel": "Remove from saved items"
 }

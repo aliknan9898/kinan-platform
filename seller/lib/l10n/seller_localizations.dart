@@ -2432,6 +2432,18 @@ abstract class SellerLocalizations {
   /// In en, this message translates to:
   /// **'Row {row}, {title}: {error}'**
   String csvRow(String row, String title, String error);
+
+  /// No description provided for @linkBandTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Add product'**
+  String get linkBandTitle;
+
+  /// No description provided for @linkBandBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Paste a link and Kinan fills in the photos and details for you.'**
+  String get linkBandBody;
 }
 
 class _SellerLocalizationsDelegate extends LocalizationsDelegate<SellerLocalizations> {

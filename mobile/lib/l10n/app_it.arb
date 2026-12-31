@@ -512,5 +512,19 @@
   "emailCodeOther": "Usa un’altra e-mail",
   "storedNote": "Lo conserviamo e lo spediamo in una scatola con gli altri ordini in deposito.",
   "storedShip": "Spedisci ora i miei ordini in deposito",
-  "storedShipped": "Ordini in deposito spediti insieme: {count}"
+  "storedShipped": "Ordini in deposito spediti insieme: {count}",
+  "homeHeroTitle": "Tutti i negozi in un solo carrello",
+  "homeHeroBody": "Ordina da venditori diversi e paga una volta sola. Riuniamo il tuo ordine e tu segui ogni passaggio.",
+  "homeStart": "Inizia lo shopping",
+  "homePriceTitle": "Vedi il costo di spedizione prima di pagare",
+  "homePriceBody": "I prodotti con il marchio DDP includono dazi e tasse: niente da pagare alla consegna.",
+  "homeCartTitle": "Un carrello per tanti negozi",
+  "homeCartBody": "Paghi una volta sola e noi riuniamo i tuoi pacchi.",
+  "homeTrackTitle": "Segui ogni passaggio",
+  "homeTrackBody": "Dal pagamento fino a casa tua.",
+  "savedUndo": "Annulla",
+  "savedPriceDropped": "Prezzo sceso",
+  "savedCheaperBy": "È sceso di {amount} da quando lo hai salvato",
+  "savedEmailWhenBack": "Ti scriviamo quando torna",
+  "savedRemoveLabel": "Rimuovi dagli articoli salvati"
 }

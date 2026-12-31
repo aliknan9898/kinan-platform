@@ -25,6 +25,8 @@ import '../support/seller_test_app.dart';
 
 /// Taps [target] after scrolling it clear of the bottom tab bar.
 Future<void> tapClear(WidgetTester tester, Finder target) async {
+  // A field that was just typed in is still scrolling itself into view: let it finish first.
+  await tester.pumpAndSettle();
   // Lazily built lists: scroll until the target exists before centring it.
   for (final dy in [-200.0, 200.0]) {
     if (target.evaluate().isNotEmpty) break;
@@ -189,7 +191,7 @@ void main() {
     await tester.enterText(find.byKey(const Key('signin.email')), 'shop@example.test');
     final field = find.byKey(const Key('signin.password'));
     await tester.enterText(field, 'example123');
-    final submit = tester.widget<TextField>(field).onSubmitted!;
+    final submit = tester.widget<TextField>(find.descendant(of: field, matching: find.byType(TextField))).onSubmitted!;
     submit('');
     submit('');
     await tester.pumpAndSettle();

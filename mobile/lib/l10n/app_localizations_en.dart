@@ -1702,4 +1702,50 @@ class AppLocalizationsEn extends AppLocalizations {
   String storedShipped(String count) {
     return 'Stored orders that will ship together: $count';
   }
+
+  @override
+  String get homeHeroTitle => 'All the shops in one cart';
+
+  @override
+  String get homeHeroBody =>
+      'Order from different sellers and pay once. We bring your order together and you follow every step.';
+
+  @override
+  String get homeStart => 'Start shopping';
+
+  @override
+  String get homePriceTitle => 'See the shipping cost before you pay';
+
+  @override
+  String get homePriceBody =>
+      'Products marked DDP include duties and taxes, with nothing to pay on delivery.';
+
+  @override
+  String get homeCartTitle => 'One cart for many shops';
+
+  @override
+  String get homeCartBody => 'Pay once, and we bring your parcels together.';
+
+  @override
+  String get homeTrackTitle => 'Follow every step';
+
+  @override
+  String get homeTrackBody => 'From payment to your door.';
+
+  @override
+  String get savedUndo => 'Undo';
+
+  @override
+  String get savedPriceDropped => 'Price dropped';
+
+  @override
+  String savedCheaperBy(String amount) {
+    return 'Cheaper by $amount since you saved it';
+  }
+
+  @override
+  String get savedEmailWhenBack => 'We email you when it is back';
+
+  @override
+  String get savedRemoveLabel => 'Remove from saved items';
 }

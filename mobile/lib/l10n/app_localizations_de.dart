@@ -1721,4 +1721,52 @@ class AppLocalizationsDe extends AppLocalizations {
   String storedShipped(String count) {
     return 'Gelagerte Bestellungen, die zusammen versendet werden: $count';
   }
+
+  @override
+  String get homeHeroTitle => 'Alle Shops in einem Warenkorb';
+
+  @override
+  String get homeHeroBody =>
+      'Bestellen Sie bei verschiedenen Verkäufern und zahlen Sie einmal. Wir führen Ihre Bestellung zusammen und Sie verfolgen jeden Schritt.';
+
+  @override
+  String get homeStart => 'Jetzt einkaufen';
+
+  @override
+  String get homePriceTitle => 'Versandkosten vor dem Bezahlen sehen';
+
+  @override
+  String get homePriceBody =>
+      'Bei Produkten mit DDP sind Zoll und Steuern enthalten, bei der Lieferung ist nichts zu zahlen.';
+
+  @override
+  String get homeCartTitle => 'Ein Warenkorb für viele Shops';
+
+  @override
+  String get homeCartBody =>
+      'Einmal bezahlen, wir führen Ihre Pakete zusammen.';
+
+  @override
+  String get homeTrackTitle => 'Jeden Schritt verfolgen';
+
+  @override
+  String get homeTrackBody => 'Von der Zahlung bis zu Ihrer Haustür.';
+
+  @override
+  String get savedUndo => 'Rückgängig';
+
+  @override
+  String get savedPriceDropped => 'Preis gesunken';
+
+  @override
+  String savedCheaperBy(String amount) {
+    return 'Günstiger um $amount seit dem Merken';
+  }
+
+  @override
+  String get savedEmailWhenBack =>
+      'Wir schreiben Ihnen, sobald er wieder da ist';
+
+  @override
+  String get savedRemoveLabel => 'Aus den gemerkten Artikeln entfernen';
 }

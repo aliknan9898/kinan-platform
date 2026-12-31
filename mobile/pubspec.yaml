@@ -90,6 +90,7 @@ flutter:
   assets:
     - tool/splash.png
     - assets/images/
+    - assets/home/
   generate: true
 
   # The PWA's own self-hosted typefaces (public/assets/fonts.css), SIL OFL 1.1 (assets/fonts/*OFL.txt).

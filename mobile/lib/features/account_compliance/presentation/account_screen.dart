@@ -7,6 +7,7 @@ import 'package:flutter/services.dart';
 import '../../../core/push/push_providers.dart';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:kinan_core/core/ui/password_field.dart';
 import 'package:kinan_core/core/ui/language_picker.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:url_launcher/url_launcher.dart';
@@ -473,20 +474,18 @@ class _ProfileSecurityState extends ConsumerState<_ProfileSecurity> {
                         children: [
                           KField(
                             label: t.acCurrentPassword,
-                            child: TextFormField(
+                            child: KPasswordField(
                               key: const Key('account.currentPassword'),
                               controller: _current,
-                              obscureText: true,
                               autofillHints: const [AutofillHints.password],
                               validator: (v) => (v ?? '').isEmpty ? t.fieldRequired : null,
                             ),
                           ),
                           KField(
                             label: t.acNewPassword,
-                            child: TextFormField(
+                            child: KPasswordField(
                               key: const Key('account.newPassword'),
                               controller: _next,
-                              obscureText: true,
                               autofillHints: const [AutofillHints.newPassword],
                               validator: (v) => (v ?? '').length < 8 ? t.signInPasswordRule : null,
                             ),
