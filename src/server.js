@@ -35,7 +35,7 @@ const { safeReturnTo, clientIp, throttle, recordFailure, APP_LANGS, reqLang } = 
 const { routes, STREAMING, ADMIN, LYR } = require('./http/router');
 require('./routes'); // fills the route table, in the order set there
 const { shipFor } = require('./routes/ship');
-const { retrySupplierInbox, runReclassify, startCatalogueJobs, startJobs, cleanup } = require('./jobs');
+const { retrySupplierInbox, runReclassify, startGroups, startJobs, cleanup } = require('./jobs');
 
 /** Server errors reach the owner on Telegram, at most one every 10 minutes. */
 let lastErrAlert = 0;
@@ -476,9 +476,11 @@ if (require.main === module && process.env.KINAN_COPY_MODE === '1') {
   setInterval(retrySupplierInbox, 30e3).unref();
   // one process runs the scheduled jobs: see src/jobOwner.js (RUN_JOBS, JOBS_SERVICE, PostgreSQL advisory lock)
   const jobOwner = require('./jobOwner');
-  const onlyImports = jobOwner.mode() === 'imports'; // same lock either way: two servers never import at once
-  if (onlyImports) console.log('[jobs] IMPORT_JOBS=1: only the catalogue jobs run here');
-  jobOwner.run(onlyImports ? startCatalogueJobs : startJobs, { pool: db.pgPool(), ...(onlyImports ? { env: { ...process.env, RUN_JOBS: '1' } } : {}) }).catch((e) => console.error('[jobs]', e.message));
+  const { groups, unknown } = jobOwner.plan(); // same lock either way: two servers never run the same jobs at once
+  const some = groups.length > 0 && groups[0] !== 'all';
+  if (unknown.length) console.warn(`[jobs] JOB_GROUPS: unknown name(s) ignored: ${unknown.join(', ')} (known: ${jobOwner.GROUPS.join(', ')})`);
+  if (some) console.log(`[jobs] only these job groups run here: ${groups.join(', ')}`);
+  jobOwner.run(some ? () => startGroups(groups) : startJobs, { pool: db.pgPool(), ...(some ? { env: { ...process.env, RUN_JOBS: '1' } } : {}) }).catch((e) => console.error('[jobs]', e.message));
   try { require('./services/kyc').enforce(); } catch (e) { console.error('[kyc]', e.message); }
   // Brevo: add/check the site's domain now, then every 30 minutes until it is authenticated
   const mailDomain = () => mailer.setupDomain().catch((e) => console.error('[mail] domain setup:', e.message));

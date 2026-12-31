@@ -174,15 +174,16 @@ async function checkUnpaidCards(now = Date.now()) {
 }
 
 let running = false;
-async function processInbox() {
+/** Work through stored messages. `sources`: which ones (the payment jobs alone handle Stripe only). */
+async function processInbox({ sources = ['stripe', 'taobao'] } = {}) {
   if (running) return;
   running = true;
   try {
     // Recover acknowledged Stripe events left unfinished by a crash/restart.
-    for (const item of db.inbox.all((m) => m.source === 'stripe' && actedOn(m.msg?.type) && !m.processed && (m.retry_at || 0) <= Date.now())) {
+    for (const item of db.inbox.all((m) => sources.includes('stripe') && m.source === 'stripe' && actedOn(m.msg?.type) && !m.processed && (m.retry_at || 0) <= Date.now())) {
       await processStripeItem(item);
     }
-    for (const item of db.inbox.all((m) => m.source === 'taobao' && !m.processed)) {
+    for (const item of db.inbox.all((m) => sources.includes('taobao') && m.source === 'taobao' && !m.processed)) {
       const { msg } = item;
       const type = Number(msg.message_type);
       const d = msg.data || {};
