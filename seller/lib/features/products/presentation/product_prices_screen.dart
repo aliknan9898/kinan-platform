@@ -65,7 +65,7 @@ class _PricesFormState extends ConsumerState<_PricesForm> {
   void initState() {
     super.initState();
     // Website: the markup box starts at the shop's default markup.
-    _markup.text = '${ref.read(sellerShopProvider).value?.defaultMarkupPct ?? 30}';
+    _markup.text = ref.read(sellerShopProvider).value?.defaultMarkupText ?? '30';
   }
 
   @override

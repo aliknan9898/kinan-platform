@@ -184,6 +184,7 @@ void main() {
     expect(find.text('Choose a category'), findsOneWidget);
     await _pickMen(tester);
     await _show<SupplierReviewScreen>(tester, _k('review.markup'));
+    expect(tester.widget<TextField>(_k('review.markup')).controller!.text, '30');
     await tester.enterText(_k('review.markup'), '50');
     await _tap<SupplierReviewScreen>(tester, 'review.applyMarkup');
     await _show<SupplierReviewScreen>(tester, _k('review.price.1'));

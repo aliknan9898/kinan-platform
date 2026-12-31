@@ -58,6 +58,9 @@ class SellerShop {
 
   /// Default markup on supplier cost, 0–500 %.
   final num defaultMarkupPct;
+
+  /// For the markup box: `30`, not `30.0`.
+  String get defaultMarkupText => '$defaultMarkupPct'.replaceFirst(RegExp(r'\.0$'), '');
   final num? profitCommissionPct;
   final num? commissionPct;
 

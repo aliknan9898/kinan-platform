@@ -48,7 +48,7 @@ class _SupplierReviewScreenState extends ConsumerState<SupplierReviewScreen> {
   @override
   void initState() {
     super.initState();
-    _markup.text = '${ref.read(sellerShopProvider).value?.defaultMarkupPct ?? 30}';
+    _markup.text = ref.read(sellerShopProvider).value?.defaultMarkupText ?? '30';
   }
 
   @override
@@ -196,7 +196,7 @@ class _SupplierReviewScreenState extends ConsumerState<SupplierReviewScreen> {
                       maxLines: 5,
                       keyboardType: TextInputType.multiline,
                       textDirection: TextDirection.ltr,
-                      decoration: const InputDecoration(hintText: 'https://…'),
+                      decoration: const InputDecoration(hintText: 'https://…', hintTextDirection: TextDirection.ltr),
                     ),
                   ),
                   Material(
