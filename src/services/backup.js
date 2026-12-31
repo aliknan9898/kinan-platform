@@ -4,9 +4,11 @@
 /**
  * Encrypted, portable backups of the whole database to a PRIVATE Cloudflare R2 bucket (default "kinan-backups").
  *
- * Format (portable, no Kinan code needed to read it): a JSON document { app, version, at, collections } — the same as
- * the admin download — gzipped, then encrypted with AES-256-GCM:
- *     "KNB1" (4 bytes) | iv (12) | auth tag (16) | ciphertext
+ * Format (portable, no Kinan code needed to read it): text lines, gzipped, then encrypted with AES-256-GCM:
+ *     "KNB2" (4 bytes) | iv (12) | ciphertext | auth tag (16)
+ *     first line { app, version: 2, at, counts }, then one line ["collection", document] each, last line { end: <documents> }
+ * It is written and uploaded piece by piece: the store is hundreds of MB in memory, and a second copy of it could stop the
+ * server. Backups made before ("KNB1" | iv | tag | ciphertext of one JSON document) can still be read.
  * The key is BACKUP_ENCRYPTION_KEY (32 random bytes, base64). Without the key a backup cannot be read, so the owner keeps
  * an offline copy of it (see docs/BACKUP_RESTORE.md). Identity-document photos are included: the copy is encrypted.
  *
@@ -17,9 +19,14 @@
  */
 const crypto = require('crypto');
 const zlib = require('zlib');
+const { Readable, pipeline } = require('stream');
+const { setImmediate: breathe } = require('timers/promises');
 const db = require('../db');
 
 const MAGIC = Buffer.from('KNB1');
+const MAGIC2 = Buffer.from('KNB2');
+const TEXT_CHUNK = 256 * 1024; // text prepared at a time, then other requests get their turn
+const PART = 8 * 1024 * 1024; // upload part; R2 needs at least 5 MB, all the same size except the last
 const PREFIX = 'db/';
 
 function cfg(env = process.env) {
@@ -47,7 +54,69 @@ function encrypt(obj, b64key) {
   const body = Buffer.concat([c.update(zlib.gzipSync(Buffer.from(JSON.stringify(obj)), { level: 9 })), c.final()]);
   return Buffer.concat([MAGIC, iv, c.getAuthTag(), body]);
 }
+/** Text in pieces of about TEXT_CHUNK, with a pause for other requests after each piece. */
+async function* inPieces(lines) {
+  let piece = [];
+  let size = 0;
+  for (const line of lines) {
+    piece.push(line); size += line.length;
+    if (size < TEXT_CHUNK) continue;
+    yield piece.join(''); piece = []; size = 0;
+    await breathe();
+  }
+  if (size) yield piece.join('');
+}
+function* backupLines(view, at) {
+  const counts = countsOf(view); let n = 0;
+  yield `${JSON.stringify({ app: 'kinan', version: 2, at, counts })}\n`;
+  for (const [name, docs] of Object.entries(view)) for (const doc of docs) { n++; yield `${JSON.stringify([name, doc])}\n`; }
+  yield `${JSON.stringify({ end: n })}\n`;
+}
+function* jsonLines(view, at) {
+  yield `{"app":"kinan","at":${JSON.stringify(at)},"collections":{`;
+  let first = true;
+  for (const [name, docs] of Object.entries(view)) {
+    yield `${first ? '' : ','}${JSON.stringify(name)}:[`; first = false;
+    for (let i = 0; i < docs.length; i++) yield `${i ? ',' : ''}${JSON.stringify(docs[i])}`;
+    yield ']';
+  }
+  yield '}}';
+}
+const countsOf = (view) => Object.fromEntries(Object.entries(view).map(([k, v]) => [k, v.length]));
+/** Gzip in the background threads. An error on either side ends the returned stream with that error. */
+const gzipped = (lines) => pipeline(Readable.from(inPieces(lines), { objectMode: false }), zlib.createGzip({ level: 6 }), () => {});
+
+/** The encrypted backup file, piece by piece. */
+async function* encryptedFile(view, at, b64key) {
+  const iv = crypto.randomBytes(12);
+  const c = crypto.createCipheriv('aes-256-gcm', keyBytes(b64key), iv);
+  yield Buffer.concat([MAGIC2, iv]);
+  for await (const piece of gzipped(backupLines(view, at))) yield c.update(piece);
+  yield c.final();
+  yield c.getAuthTag();
+}
+/** The admin download: one JSON document { app, at, collections }, gzipped, as a stream. Not encrypted. */
+function downloadStream(at = new Date().toISOString()) { return gzipped(jsonLines(db.backupView(), at)); }
+
+/** Read a KNB2 file line by line: the whole text can be longer than one JavaScript string may be. */
+function decrypt2(buf, b64key) {
+  const d = crypto.createDecipheriv('aes-256-gcm', keyBytes(b64key), buf.subarray(4, 16));
+  d.setAuthTag(buf.subarray(buf.length - 16));
+  const text = zlib.gunzipSync(Buffer.concat([d.update(buf.subarray(16, buf.length - 16)), d.final()])); // throws if the key is wrong or the file was changed
+  let snap = null; let n = 0; let ended = false;
+  for (let from = 0; from < text.length;) {
+    const to = text.indexOf(10, from);
+    const line = JSON.parse(text.toString('utf8', from, to < 0 ? text.length : to));
+    from = to < 0 ? text.length : to + 1;
+    if (!snap) snap = { app: line.app, version: line.version, at: line.at, collections: Object.fromEntries(Object.keys(line.counts).map((k) => [k, []])) };
+    else if (Array.isArray(line)) { snap.collections[line[0]].push(line[1]); n++; }
+    else ended = line.end === n;
+  }
+  if (!ended) throw new Error('This backup is incomplete');
+  return snap;
+}
 function decrypt(buf, b64key) {
+  if (Buffer.isBuffer(buf) && buf.length >= 32 && buf.subarray(0, 4).equals(MAGIC2)) return decrypt2(buf, b64key);
   if (!Buffer.isBuffer(buf) || buf.length < 32 || !buf.subarray(0, 4).equals(MAGIC)) throw new Error('Not a Kinan backup file');
   const d = crypto.createDecipheriv('aes-256-gcm', keyBytes(b64key), buf.subarray(4, 16));
   d.setAuthTag(buf.subarray(16, 32));
@@ -66,6 +135,53 @@ async function s3(method, path, { query = '', body = Buffer.alloc(0), headers = 
   const r = await fetch(`https://${host}${path}${query ? `?${query}` : ''}`, { method, headers: { ...h, Authorization: authorization }, body: ['GET', 'HEAD', 'DELETE'].includes(method) ? undefined : body, signal: AbortSignal.timeout(60000) });
   if (!r.ok && !(method === 'DELETE' && r.status === 404)) throw new Error(`R2 ${method} HTTP ${r.status}`);
   return r;
+}
+/** An upload request again after a network problem or a 5xx answer (repeating the same part is safe). */
+async function s3Retry(...args) {
+  for (let attempt = 1; ; attempt++) {
+    try { return await s3(...args); } catch (e) {
+      if (attempt >= 3 || /HTTP 4\d\d/.test(e.message)) throw e;
+      await new Promise((r) => { setTimeout(r, 500 * 2 ** attempt); });
+    }
+  }
+}
+/**
+ * Upload a file that is still being written, holding about one part of it in memory. Small files are one PUT; larger
+ * ones a multipart upload, which appears in the bucket only when complete. After an error nothing is left behind.
+ */
+async function upload(path, pieces, env) {
+  const hash = crypto.createHash('sha256'); const etags = [];
+  let waiting = []; let size = 0; let bytes = 0; let id = null;
+  const type = { 'content-type': 'application/octet-stream' };
+  const sendPart = async (body) => {
+    if (!id) {
+      id = ((await (await s3('POST', path, { query: 'uploads=', headers: type }, env)).text()).match(/<UploadId>([^<]+)<\/UploadId>/) || [])[1];
+      if (!id) throw new Error('R2 did not start the upload');
+    }
+    const r = await s3Retry('PUT', path, { query: `partNumber=${etags.length + 1}&uploadId=${encodeURIComponent(id)}`, body }, env);
+    etags.push(r.headers.get('etag'));
+  };
+  try {
+    for await (const piece of pieces) {
+      hash.update(piece); bytes += piece.length; waiting.push(piece); size += piece.length;
+      while (size >= PART) {
+        const all = Buffer.concat(waiting);
+        await sendPart(all.subarray(0, PART));
+        waiting = [Buffer.from(all.subarray(PART))]; size = waiting[0].length;
+      }
+    }
+    if (!id) await s3Retry('PUT', path, { body: Buffer.concat(waiting), headers: type }, env);
+    else {
+      if (size) await sendPart(Buffer.concat(waiting));
+      const xml = `<CompleteMultipartUpload>${etags.map((t, i) => `<Part><PartNumber>${i + 1}</PartNumber><ETag>${t}</ETag></Part>`).join('')}</CompleteMultipartUpload>`;
+      const answer = await (await s3('POST', path, { query: `uploadId=${encodeURIComponent(id)}`, body: Buffer.from(xml), headers: { 'content-type': 'application/xml' } }, env)).text();
+      if (/<Error>/.test(answer)) throw new Error('R2 could not finish the upload'); // R2 can report this with status 200
+    }
+  } catch (e) {
+    if (id) await s3('DELETE', path, { query: `uploadId=${encodeURIComponent(id)}` }, env).catch((x) => console.warn('[backup] unfinished upload not removed:', x.message));
+    throw e;
+  }
+  return { bytes, sha256: hash.digest('hex') };
 }
 const objPath = (bucket, key) => `/${encodeURIComponent(bucket)}/${key.split('/').map(encodeURIComponent).join('/')}`;
 async function list(env = process.env) {
@@ -91,21 +207,24 @@ function expired(keys, now = Date.now(), { keepDays = 30, keepMonths = 12 } = {}
 }
 
 /** Make one encrypted backup now and upload it. Returns a manifest saved in settings (backup_last). */
+let running = false;
 async function run({ reason = 'daily', env = process.env } = {}) {
   if (!enabled(env)) return { skipped: 'off — set BACKUP_ENCRYPTION_KEY, R2_ACCOUNT_ID and the R2 keys' };
+  if (running) return { skipped: 'a backup is already being made' };
+  running = true;
+  try { return await make(reason, env); } finally { running = false; }
+}
+async function make(reason, env) {
   const c = cfg(env); const t0 = Date.now();
   await db.flush(); // what is in memory is what is in the database
-  const snap = snapshot();
-  const body = encrypt(snap, c.key);
-  const stamp = snap.at.replace(/[:.]/g, '-');
-  const key = `${PREFIX}${snap.at.slice(0, 10)}/kinan-${stamp}-${reason.replace(/[^a-z0-9-]/gi, '')}.knb`;
-  await s3('PUT', objPath(c.bucket, key), { body, headers: { 'content-type': 'application/octet-stream' } }, env);
-  const manifest = { id: 'backup_last', key, at: snap.at, reason, bytes: body.length, sha256: crypto.createHash('sha256').update(body).digest('hex'),
-    counts: Object.fromEntries(Object.entries(snap.collections).map(([k, v]) => [k, v.length])), ms: Date.now() - t0 };
+  const view = db.backupView(); const at = new Date().toISOString();
+  const key = `${PREFIX}${at.slice(0, 10)}/kinan-${at.replace(/[:.]/g, '-')}-${reason.replace(/[^a-z0-9-]/gi, '')}.knb`;
+  const file = await upload(objPath(c.bucket, key), encryptedFile(view, at, c.key), env);
+  const manifest = { id: 'backup_last', key, at, reason, bytes: file.bytes, sha256: file.sha256, counts: countsOf(view), ms: Date.now() - t0 };
   if (db.settings.get('backup_last')) db.settings.update('backup_last', manifest); else db.settings.insert(manifest);
   let removed = 0;
   try { for (const k of expired(await list(env), Date.now(), c)) { await s3('DELETE', objPath(c.bucket, k), {}, env); removed++; } } catch (e) { console.warn('[backup] retention:', e.message); }
-  console.log(`[backup] ${reason}: ${key} · ${(body.length / 1024).toFixed(0)} KB · ${manifest.ms} ms · ${removed} old removed`);
+  console.log(`[backup] ${reason}: ${key} · ${(file.bytes / 1024).toFixed(0)} KB · ${manifest.ms} ms · ${removed} old removed`);
   return { ...manifest, removed };
 }
 
@@ -131,11 +250,11 @@ function status(now = Date.now()) {
   return { enabled: enabled(), bucket: cfg().bucket, last: m ? { at: m.at, key: m.key, bytes: m.bytes, counts: m.counts } : null, age_hours: m ? Math.round((now - Date.parse(m.at)) / 36e5 * 10) / 10 : null };
 }
 
-/** Hourly: the daily backup at 02:00 UTC; a Telegram alert when the newest one is over 26 hours old. */
+/** Hourly: the daily backup from 02:00 UTC (later the same day when a deploy or an error got in the way); a Telegram alert when the newest one is over 26 hours old. */
 async function tick(now = Date.now()) {
   if (!enabled()) return null;
   const h = new Date(now).getUTCHours(); const st = status(now);
-  if (h === 2 && (!st.last || st.age_hours > 20)) {
+  if (h >= 2 && (!st.last || st.age_hours > 20)) {
     try { return await run({ reason: 'daily' }); } catch (e) { console.error('[backup]', e.message); await require('../push').telegram(`⚠️ Kinan backup failed: ${e.message}`).catch(() => {}); return null; }
   }
   const alertKey = `backup_alert:${new Date(now).toISOString().slice(0, 10)}`;
@@ -164,4 +283,4 @@ async function restoreInto(target, snap) {
   return counts;
 }
 
-module.exports = { checkBucket, cfg, enabled, encrypt, decrypt, snapshot, expired, run, status, tick, restoreInto, list, MAGIC };
+module.exports = { PART, downloadStream, checkBucket, cfg, enabled, encrypt, decrypt, snapshot, expired, run, status, tick, restoreInto, list, MAGIC };
