@@ -167,6 +167,8 @@ const server = http.createServer(async (req, res) => {
       }
       if (p === '/docs/partner-api' || p === '/docs/partner-api/') return page(res, 'partner-guide.html');
       if (['/carriers', '/carriers/', '/shipping-carriers'].includes(p)) return page(res, 'carriers.html', { title: 'شركات الشحن | KINAN Shipping Carriers', head: `<link rel="canonical" href="${attr(config.publicBaseUrl)}/carriers">` });
+      // KINAN eSIM: closed (404) until the owner switches the global core on
+      if ((p === '/esim' || p === '/esim/') && require('./global/pg').enabled()) return page(res, 'esim.html', { head: `<link rel="canonical" href="${attr(config.publicBaseUrl)}/esim">` });
       if (p === '/partners' || p === '/partners/') return page(res, 'partners.html', { title: 'KINAN Partners — sell KINAN products in your shop' });
       if (p === '/warehouse/libya') { res.writeHead(302, { Location: '/warehouse' }); return res.end(); }
       if (p === '/admin/libya/receiving') {
@@ -266,6 +268,12 @@ const server = http.createServer(async (req, res) => {
       // SFC / 4PX warehouse events (ERP). Inert unless ERP_ENABLED=1 and WAREHOUSE_WEBHOOK_SECRET are set (503 otherwise).
       if (req.method !== 'POST') return send(res, 405, { ok: false });
       const out = await require('./services/carriers/warehouseWebhook').handleWarehouseWebhook(await readRaw(req), req.headers);
+      return send(res, out.status, out.body);
+    }
+    if (p === '/webhooks/roamify' && require('./global/pg').enabled()) {
+      // Affiliate orders for KINAN eSIM. Only signed calls are read; a repeated one changes nothing (src/global/affiliate/tracking.js).
+      if (req.method !== 'POST') return send(res, 405, { ok: false });
+      const out = await require('./global/affiliate/tracking').receive('roamify', await readRaw(req), req.headers);
       return send(res, out.status, out.body);
     }
     if (p === '/webhooks/stripe' && req.method === 'POST') {

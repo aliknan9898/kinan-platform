@@ -25,6 +25,7 @@ require('./partners');
 require('./ship');
 require('./warehouse');
 require('./logistics');
+require('./global'); // worldwide services: 404 until KINAN_GLOBAL_ENABLED=1
 require('./ebayAdmin').register(r, ADMIN, { readJson, send });
 require('./apiCenterAdmin')(r, { readJson, ADMIN });
 // The app's versioned API (/api/v1): estimate, tracking, returns with direct evidence uploads
