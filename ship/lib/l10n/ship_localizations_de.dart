@@ -394,4 +394,194 @@ class ShipLocalizationsDe extends ShipLocalizations {
 
   @override
   String get orEmail => 'Oder mit E-Mail und Passwort';
+
+  @override
+  String get stShort => 'Mein Lager';
+
+  @override
+  String get stTitle => 'Meine Pakete in KINAN-Lagern';
+
+  @override
+  String get stEmpty => 'Noch keine Pakete in unseren Lagern.';
+
+  @override
+  String get stSend => 'Senden';
+
+  @override
+  String get stReady => 'Versandbereit';
+
+  @override
+  String get stBooked => 'Mit Kinan Ship gebucht';
+
+  @override
+  String get stService => 'Ein Service läuft';
+
+  @override
+  String get stMeasure => 'Das Lager muss es zuerst vermessen';
+
+  @override
+  String get stRepack => 'Das Lager verpackt es neu';
+
+  @override
+  String get stSupport => 'Schreiben Sie dem Support';
+
+  @override
+  String get stRepackAll => 'Wir verpacken jedes Paket vor dem Versand in KINAN-Verpackung.';
+
+  @override
+  String get stInspection => 'Fotoprüfung';
+
+  @override
+  String get stInspectionText => 'Wir öffnen ein Paket, prüfen es und senden Ihnen Fotos.';
+
+  @override
+  String get stCombine => 'In einen Karton zusammenlegen';
+
+  @override
+  String get stCombineText => 'Wir legen 2 oder mehr Pakete in einen Karton, Sie zahlen den Versand einmal.';
+
+  @override
+  String get stPerParcel => 'pro Paket';
+
+  @override
+  String get stFree => 'Kostenlos';
+
+  @override
+  String get stContinue => 'Weiter';
+
+  @override
+  String get stChooseOne => 'Wählen Sie ein Paket';
+
+  @override
+  String get stChooseMore => 'Wählen Sie 2 oder mehr Pakete';
+
+  @override
+  String get stNote => 'Hinweis für das Lager (optional)';
+
+  @override
+  String get stServices => 'Ihre Services';
+
+  @override
+  String get stPhoto => 'Prüffoto';
+
+  @override
+  String get stLooksRight => 'Alles in Ordnung';
+
+  @override
+  String get stWrong => 'Etwas stimmt nicht';
+
+  @override
+  String get stWhatWrong => 'Was stimmt nicht?';
+
+  @override
+  String get stSendTeam => 'An unser Team senden';
+
+  @override
+  String get stCancelAsked => 'Sie haben die Stornierung angefragt. Unser Team storniert und erstattet den Betrag.';
+
+  @override
+  String get stCancelService => 'Service stornieren';
+
+  @override
+  String get stCancelServiceAsk => 'Diesen Service stornieren?';
+
+  @override
+  String get stKeep => 'Behalten';
+
+  @override
+  String get stWarehouse => 'Lager';
+
+  @override
+  String get coTitle => 'Meine Pakete in einem Karton sammeln';
+
+  @override
+  String get coIntro =>
+      'Kaufen Sie in mehreren Shops in China und senden Sie alles an ein Lager. Wir warten auf Ihre Pakete, legen sie in einen Karton und zeigen Ihnen die beste Verbindung.';
+
+  @override
+  String get coHere => 'Pakete hier:';
+
+  @override
+  String get coComing => 'Unterwegs:';
+
+  @override
+  String get coComplete => 'Alles, worauf Sie gewartet haben, ist da.';
+
+  @override
+  String get coWaited => 'Die gewählte längste Wartezeit ist vorbei.';
+
+  @override
+  String get coStorage => 'Ihre kostenlose Lagerung endet oder ist beendet.';
+
+  @override
+  String get coFull => 'Der Karton ist voll.';
+
+  @override
+  String get coFreeUntil => 'Kostenlose Lagerung bis:';
+
+  @override
+  String get coBest => 'Beste Verbindung jetzt:';
+
+  @override
+  String get coSave => 'In einem Karton sparen Sie etwa';
+
+  @override
+  String get coLeaves => 'Abfahrt:';
+
+  @override
+  String get coEstimate => 'Schätzung nur für den Versand. Den genauen Preis sehen Sie vor dem Bezahlen.';
+
+  @override
+  String get coPack => 'In einen Karton packen';
+
+  @override
+  String get coLine => 'Versandverbindung wählen';
+
+  @override
+  String get coStop => 'Sammeln beenden';
+
+  @override
+  String get coStopAsk => 'Sammeln beenden? Ihre Pakete bleiben im Lager.';
+
+  @override
+  String get coDeliverTo => 'Liefern nach';
+
+  @override
+  String get coHowMany => 'Wie viele Pakete? (optional)';
+
+  @override
+  String get coLongest => 'Längste Wartezeit in Tagen';
+
+  @override
+  String get coStart => 'Sammeln starten';
+
+  @override
+  String get storedParcel => 'Ein Paket in unserem Lager';
+
+  @override
+  String get storedNote => 'Unser Lager hat dieses Paket gewogen und vermessen und übergibt es dem Versanddienst.';
+
+  @override
+  String get storedOther => 'Stattdessen ein anderes Paket senden';
+
+  @override
+  String get storedSender => 'Absender ist unser Lager. Rechnung und Sendungsnummer senden wir Ihnen per E-Mail.';
+
+  @override
+  String get storedHandover => 'Unser Lager übergibt das Paket dem Versanddienst';
+
+  @override
+  String get kinanWarehouse => 'Kinan-Lager';
+
+  @override
+  String get noWarehouse => 'Keines';
+
+  @override
+  String get cancelBooking => 'Buchung stornieren';
+
+  @override
+  String get cancelBookingAsk => 'Diese Buchung stornieren?';
+
+  @override
+  String get cancelBookingAsked => 'Sie haben die Stornierung angefragt. Unser Team storniert die Buchung und erstattet den Betrag.';
 }

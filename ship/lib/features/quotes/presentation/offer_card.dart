@@ -25,12 +25,16 @@ class OfferCard extends ConsumerWidget {
     required this.chosen,
     required this.onChoose,
     required this.onBook,
+    this.fromStorage = false,
   });
   final Offer offer;
   final QuoteResult result;
   final bool chosen;
   final VoidCallback onChoose;
   final VoidCallback onBook;
+
+  /// Our warehouse sends the parcel, so nobody collects it from the customer.
+  final bool fromStorage;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -94,7 +98,9 @@ class OfferCard extends ConsumerWidget {
           const SizedBox(height: AppSpacing.sm),
           Text(shipDays(t, offer.daysMin, offer.daysMax), style: type.body(weight: FontWeight.w600)),
           Text(
-            offer.dropoff
+            fromStorage
+                ? t.storedHandover
+                : offer.dropoff
                 ? t.dropOff
                 : offer.doorToDoor
                 ? t.doorToDoor

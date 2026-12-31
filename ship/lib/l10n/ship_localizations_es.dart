@@ -394,4 +394,194 @@ class ShipLocalizationsEs extends ShipLocalizations {
 
   @override
   String get orEmail => 'O con correo y contraseña';
+
+  @override
+  String get stShort => 'Mi almacén';
+
+  @override
+  String get stTitle => 'Mis paquetes en los almacenes KINAN';
+
+  @override
+  String get stEmpty => 'Todavía no hay paquetes en nuestros almacenes.';
+
+  @override
+  String get stSend => 'Enviar';
+
+  @override
+  String get stReady => 'Listo para enviar';
+
+  @override
+  String get stBooked => 'Reservado con Kinan Ship';
+
+  @override
+  String get stService => 'Hay un servicio en curso';
+
+  @override
+  String get stMeasure => 'El almacén debe medirlo primero';
+
+  @override
+  String get stRepack => 'El almacén lo está reembalando';
+
+  @override
+  String get stSupport => 'Escribe a soporte';
+
+  @override
+  String get stRepackAll => 'Reembalamos cada paquete en embalaje KINAN antes de que salga.';
+
+  @override
+  String get stInspection => 'Inspección con fotos';
+
+  @override
+  String get stInspectionText => 'Abrimos un paquete, lo revisamos y te enviamos fotos.';
+
+  @override
+  String get stCombine => 'Unir en una caja';
+
+  @override
+  String get stCombineText => 'Ponemos 2 o más paquetes en una caja y pagas el envío una vez.';
+
+  @override
+  String get stPerParcel => 'por paquete';
+
+  @override
+  String get stFree => 'Gratis';
+
+  @override
+  String get stContinue => 'Continuar';
+
+  @override
+  String get stChooseOne => 'Elige un paquete';
+
+  @override
+  String get stChooseMore => 'Elige 2 o más paquetes';
+
+  @override
+  String get stNote => 'Nota para el almacén (opcional)';
+
+  @override
+  String get stServices => 'Tus servicios';
+
+  @override
+  String get stPhoto => 'Foto de la inspección';
+
+  @override
+  String get stLooksRight => 'Todo está bien';
+
+  @override
+  String get stWrong => 'Hay un problema';
+
+  @override
+  String get stWhatWrong => '¿Qué problema hay?';
+
+  @override
+  String get stSendTeam => 'Enviar a nuestro equipo';
+
+  @override
+  String get stCancelAsked => 'Has pedido cancelar. Nuestro equipo lo cancela y te devuelve el dinero.';
+
+  @override
+  String get stCancelService => 'Cancelar este servicio';
+
+  @override
+  String get stCancelServiceAsk => '¿Cancelar este servicio?';
+
+  @override
+  String get stKeep => 'Mantener';
+
+  @override
+  String get stWarehouse => 'Almacén';
+
+  @override
+  String get coTitle => 'Reunir mis paquetes en una caja';
+
+  @override
+  String get coIntro =>
+      'Compra en varias tiendas de China y envía todo a un almacén. Esperamos tus paquetes, los ponemos en una caja y te mostramos la mejor línea.';
+
+  @override
+  String get coHere => 'Paquetes aquí:';
+
+  @override
+  String get coComing => 'En camino:';
+
+  @override
+  String get coComplete => 'Ha llegado todo lo que esperabas.';
+
+  @override
+  String get coWaited => 'Ha terminado la espera máxima que elegiste.';
+
+  @override
+  String get coStorage => 'Tu almacenamiento gratuito termina o ha terminado.';
+
+  @override
+  String get coFull => 'La caja está llena.';
+
+  @override
+  String get coFreeUntil => 'Almacenamiento gratuito hasta:';
+
+  @override
+  String get coBest => 'Mejor línea ahora:';
+
+  @override
+  String get coSave => 'En una caja ahorras unos';
+
+  @override
+  String get coLeaves => 'Salida:';
+
+  @override
+  String get coEstimate => 'Estimación solo del envío. Ves el precio exacto antes de pagar.';
+
+  @override
+  String get coPack => 'Ponerlos en una caja';
+
+  @override
+  String get coLine => 'Elegir una línea de envío';
+
+  @override
+  String get coStop => 'Dejar de reunir';
+
+  @override
+  String get coStopAsk => '¿Dejar de reunir? Tus paquetes se quedan en el almacén.';
+
+  @override
+  String get coDeliverTo => 'Entregar en';
+
+  @override
+  String get coHowMany => '¿Cuántos paquetes? (opcional)';
+
+  @override
+  String get coLongest => 'Espera máxima en días';
+
+  @override
+  String get coStart => 'Empezar a reunir';
+
+  @override
+  String get storedParcel => 'Un paquete en nuestro almacén';
+
+  @override
+  String get storedNote => 'Nuestro almacén pesó y midió este paquete y lo entrega al transportista.';
+
+  @override
+  String get storedOther => 'Enviar otro paquete';
+
+  @override
+  String get storedSender => 'El remitente es nuestro almacén. Te enviamos la factura y el número de seguimiento por correo.';
+
+  @override
+  String get storedHandover => 'Nuestro almacén entrega el paquete al transportista';
+
+  @override
+  String get kinanWarehouse => 'Almacén Kinan';
+
+  @override
+  String get noWarehouse => 'Ninguno';
+
+  @override
+  String get cancelBooking => 'Cancelar esta reserva';
+
+  @override
+  String get cancelBookingAsk => '¿Cancelar esta reserva?';
+
+  @override
+  String get cancelBookingAsked => 'Has pedido cancelar. Nuestro equipo cancela la reserva y te devuelve el dinero.';
 }

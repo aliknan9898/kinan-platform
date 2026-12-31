@@ -25,12 +25,18 @@ import '../domain/booking.dart';
 import 'booking_status_screen.dart';
 
 class _PersonFields {
-  _PersonFields(String postcode) : postalCode = TextEditingController(text: postcode);
-  final name = TextEditingController();
-  final phone = TextEditingController();
+  /// A chosen KINAN warehouse fills its own address.
+  _PersonFields(Place? place)
+    : name = TextEditingController(text: place?.warehouse?.recipient),
+      phone = TextEditingController(text: place?.warehouse?.phone),
+      line1 = TextEditingController(text: place?.warehouse?.line1),
+      line2 = TextEditingController(text: place?.warehouse?.line2),
+      postalCode = TextEditingController(text: place?.postalCode);
+  final TextEditingController name;
+  final TextEditingController phone;
   final email = TextEditingController();
-  final line1 = TextEditingController();
-  final line2 = TextEditingController();
+  final TextEditingController line1;
+  final TextEditingController line2;
   final TextEditingController postalCode;
   List<TextEditingController> get all => [name, phone, email, line1, line2, postalCode];
   Person get value =>
@@ -48,7 +54,9 @@ class BookingFormScreen extends ConsumerStatefulWidget {
   const BookingFormScreen({super.key, required this.result, required this.offer, required this.from, required this.to});
   final QuoteResult result;
   final Offer offer;
-  final Place from;
+
+  /// Null for a parcel from our storage: the sender is our warehouse.
+  final Place? from;
   final Place to;
 
   @override
@@ -56,8 +64,8 @@ class BookingFormScreen extends ConsumerStatefulWidget {
 }
 
 class _BookingFormScreenState extends ConsumerState<BookingFormScreen> {
-  late final _sender = _PersonFields(widget.from.postalCode);
-  late final _receiver = _PersonFields(widget.to.postalCode);
+  late final _sender = _PersonFields(widget.from);
+  late final _receiver = _PersonFields(widget.to);
   bool _noProhibited = false;
   bool _acceptTerms = false;
   bool _acceptDuties = false;
@@ -107,7 +115,7 @@ class _BookingFormScreenState extends ConsumerState<BookingFormScreen> {
             BookingRequest(
               quoteId: widget.result.quoteId ?? '',
               optionId: widget.offer.id,
-              sender: _sender.value,
+              sender: widget.from == null ? null : _sender.value,
               receiver: _receiver.value,
               acceptTerms: _acceptTerms,
               noProhibited: _noProhibited,
@@ -298,7 +306,13 @@ class _BookingFormScreenState extends ConsumerState<BookingFormScreen> {
                 ),
               ),
               const SizedBox(height: AppSpacing.lg),
-              _person('sender', t.sender, _sender, emailRequired: true, lockedPostcode: widget.from.postalCode.isNotEmpty, mine: true),
+              if (widget.from case final from?)
+                _person('sender', t.sender, _sender, emailRequired: true, lockedPostcode: from.postalCode.isNotEmpty, mine: true)
+              else
+                KNextStep(
+                  key: const Key('book.fromStorage'),
+                  child: Text(t.storedSender, style: type.body(size: 14)),
+                ),
               const SizedBox(height: AppSpacing.lg),
               _person(
                 'receiver',

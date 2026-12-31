@@ -12,8 +12,17 @@ abstract final class ShipPaths {
   static const config = 'ship/config';
   static const quotes = 'ship/quotes';
   static const bookings = 'ship/bookings';
+  static const warehouses = 'ship/warehouses';
+
+  /// The signed-in customer's parcels in our warehouses, the services on them, and collecting several in one box.
+  static const parcels = 'ship/parcels';
+  static const services = 'ship/services';
+  static String service(String id, String action) => '$services/${Uri.encodeComponent(id)}/$action';
+  static const collect = 'ship/collect';
+  static String collectPlan(String id, String action) => '$collect/${Uri.encodeComponent(id)}/$action';
   static String booking(String ref) => '$bookings/${Uri.encodeComponent(ref)}';
   static String demoPay(String ref) => '${booking(ref)}/demo-pay';
+  static String cancel(String ref) => '${booking(ref)}/cancel';
   static String label(String ref) => '${booking(ref)}/label';
   static String invoice(String ref) => '${booking(ref)}/invoice';
 }

@@ -824,6 +824,384 @@ abstract class ShipLocalizations {
   /// In en, this message translates to:
   /// **'Or with email and password'**
   String get orEmail;
+
+  /// No description provided for @stShort.
+  ///
+  /// In en, this message translates to:
+  /// **'My storage'**
+  String get stShort;
+
+  /// No description provided for @stTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'My parcels in KINAN warehouses'**
+  String get stTitle;
+
+  /// No description provided for @stEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'No parcels in our warehouses yet.'**
+  String get stEmpty;
+
+  /// No description provided for @stSend.
+  ///
+  /// In en, this message translates to:
+  /// **'Send it'**
+  String get stSend;
+
+  /// No description provided for @stReady.
+  ///
+  /// In en, this message translates to:
+  /// **'Ready to send'**
+  String get stReady;
+
+  /// No description provided for @stBooked.
+  ///
+  /// In en, this message translates to:
+  /// **'Booked with Kinan Ship'**
+  String get stBooked;
+
+  /// No description provided for @stService.
+  ///
+  /// In en, this message translates to:
+  /// **'A service is in progress'**
+  String get stService;
+
+  /// No description provided for @stMeasure.
+  ///
+  /// In en, this message translates to:
+  /// **'The warehouse has to measure it first'**
+  String get stMeasure;
+
+  /// No description provided for @stRepack.
+  ///
+  /// In en, this message translates to:
+  /// **'The warehouse is repacking it'**
+  String get stRepack;
+
+  /// No description provided for @stSupport.
+  ///
+  /// In en, this message translates to:
+  /// **'Write to support'**
+  String get stSupport;
+
+  /// No description provided for @stRepackAll.
+  ///
+  /// In en, this message translates to:
+  /// **'We repack every parcel in KINAN packaging before it leaves.'**
+  String get stRepackAll;
+
+  /// No description provided for @stInspection.
+  ///
+  /// In en, this message translates to:
+  /// **'Photo inspection'**
+  String get stInspection;
+
+  /// No description provided for @stInspectionText.
+  ///
+  /// In en, this message translates to:
+  /// **'We open one parcel, check it and send you photos.'**
+  String get stInspectionText;
+
+  /// No description provided for @stCombine.
+  ///
+  /// In en, this message translates to:
+  /// **'Combine into one box'**
+  String get stCombine;
+
+  /// No description provided for @stCombineText.
+  ///
+  /// In en, this message translates to:
+  /// **'We put 2 or more parcels in one box, so you pay shipping once.'**
+  String get stCombineText;
+
+  /// No description provided for @stPerParcel.
+  ///
+  /// In en, this message translates to:
+  /// **'per parcel'**
+  String get stPerParcel;
+
+  /// No description provided for @stFree.
+  ///
+  /// In en, this message translates to:
+  /// **'Free'**
+  String get stFree;
+
+  /// No description provided for @stContinue.
+  ///
+  /// In en, this message translates to:
+  /// **'Continue'**
+  String get stContinue;
+
+  /// No description provided for @stChooseOne.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose one parcel'**
+  String get stChooseOne;
+
+  /// No description provided for @stChooseMore.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose 2 or more parcels'**
+  String get stChooseMore;
+
+  /// No description provided for @stNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Note for the warehouse (optional)'**
+  String get stNote;
+
+  /// No description provided for @stServices.
+  ///
+  /// In en, this message translates to:
+  /// **'Your services'**
+  String get stServices;
+
+  /// No description provided for @stPhoto.
+  ///
+  /// In en, this message translates to:
+  /// **'Inspection photo'**
+  String get stPhoto;
+
+  /// No description provided for @stLooksRight.
+  ///
+  /// In en, this message translates to:
+  /// **'It looks right'**
+  String get stLooksRight;
+
+  /// No description provided for @stWrong.
+  ///
+  /// In en, this message translates to:
+  /// **'Something is wrong'**
+  String get stWrong;
+
+  /// No description provided for @stWhatWrong.
+  ///
+  /// In en, this message translates to:
+  /// **'What is wrong?'**
+  String get stWhatWrong;
+
+  /// No description provided for @stSendTeam.
+  ///
+  /// In en, this message translates to:
+  /// **'Send to our team'**
+  String get stSendTeam;
+
+  /// No description provided for @stCancelAsked.
+  ///
+  /// In en, this message translates to:
+  /// **'You asked to cancel. Our team cancels it and refunds you.'**
+  String get stCancelAsked;
+
+  /// No description provided for @stCancelService.
+  ///
+  /// In en, this message translates to:
+  /// **'Cancel this service'**
+  String get stCancelService;
+
+  /// No description provided for @stCancelServiceAsk.
+  ///
+  /// In en, this message translates to:
+  /// **'Cancel this service?'**
+  String get stCancelServiceAsk;
+
+  /// No description provided for @stKeep.
+  ///
+  /// In en, this message translates to:
+  /// **'Keep it'**
+  String get stKeep;
+
+  /// No description provided for @stWarehouse.
+  ///
+  /// In en, this message translates to:
+  /// **'Warehouse'**
+  String get stWarehouse;
+
+  /// No description provided for @coTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Collect my parcels in one box'**
+  String get coTitle;
+
+  /// No description provided for @coIntro.
+  ///
+  /// In en, this message translates to:
+  /// **'Buy from several shops in China and send everything to one warehouse. We wait for your parcels, put them in one box and show you the best line.'**
+  String get coIntro;
+
+  /// No description provided for @coHere.
+  ///
+  /// In en, this message translates to:
+  /// **'Parcels here:'**
+  String get coHere;
+
+  /// No description provided for @coComing.
+  ///
+  /// In en, this message translates to:
+  /// **'On the way:'**
+  String get coComing;
+
+  /// No description provided for @coComplete.
+  ///
+  /// In en, this message translates to:
+  /// **'Everything you were waiting for has arrived.'**
+  String get coComplete;
+
+  /// No description provided for @coWaited.
+  ///
+  /// In en, this message translates to:
+  /// **'The longest wait you chose is over.'**
+  String get coWaited;
+
+  /// No description provided for @coStorage.
+  ///
+  /// In en, this message translates to:
+  /// **'Your free storage is ending or has ended.'**
+  String get coStorage;
+
+  /// No description provided for @coFull.
+  ///
+  /// In en, this message translates to:
+  /// **'The box is full.'**
+  String get coFull;
+
+  /// No description provided for @coFreeUntil.
+  ///
+  /// In en, this message translates to:
+  /// **'Free storage until:'**
+  String get coFreeUntil;
+
+  /// No description provided for @coBest.
+  ///
+  /// In en, this message translates to:
+  /// **'Best line now:'**
+  String get coBest;
+
+  /// No description provided for @coSave.
+  ///
+  /// In en, this message translates to:
+  /// **'In one box you save about'**
+  String get coSave;
+
+  /// No description provided for @coLeaves.
+  ///
+  /// In en, this message translates to:
+  /// **'Leaves:'**
+  String get coLeaves;
+
+  /// No description provided for @coEstimate.
+  ///
+  /// In en, this message translates to:
+  /// **'Estimate for shipping only. You see the exact price before you pay.'**
+  String get coEstimate;
+
+  /// No description provided for @coPack.
+  ///
+  /// In en, this message translates to:
+  /// **'Pack them in one box'**
+  String get coPack;
+
+  /// No description provided for @coLine.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose a shipping line'**
+  String get coLine;
+
+  /// No description provided for @coStop.
+  ///
+  /// In en, this message translates to:
+  /// **'Stop collecting'**
+  String get coStop;
+
+  /// No description provided for @coStopAsk.
+  ///
+  /// In en, this message translates to:
+  /// **'Stop collecting? Your parcels stay in the warehouse.'**
+  String get coStopAsk;
+
+  /// No description provided for @coDeliverTo.
+  ///
+  /// In en, this message translates to:
+  /// **'Deliver to'**
+  String get coDeliverTo;
+
+  /// No description provided for @coHowMany.
+  ///
+  /// In en, this message translates to:
+  /// **'How many parcels? (optional)'**
+  String get coHowMany;
+
+  /// No description provided for @coLongest.
+  ///
+  /// In en, this message translates to:
+  /// **'Longest wait in days'**
+  String get coLongest;
+
+  /// No description provided for @coStart.
+  ///
+  /// In en, this message translates to:
+  /// **'Start collecting'**
+  String get coStart;
+
+  /// No description provided for @storedParcel.
+  ///
+  /// In en, this message translates to:
+  /// **'A parcel in our storage'**
+  String get storedParcel;
+
+  /// No description provided for @storedNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Our warehouse weighed and measured this parcel and hands it to the carrier.'**
+  String get storedNote;
+
+  /// No description provided for @storedOther.
+  ///
+  /// In en, this message translates to:
+  /// **'Send another parcel instead'**
+  String get storedOther;
+
+  /// No description provided for @storedSender.
+  ///
+  /// In en, this message translates to:
+  /// **'The sender is our warehouse. We email you the invoice and the tracking number.'**
+  String get storedSender;
+
+  /// No description provided for @storedHandover.
+  ///
+  /// In en, this message translates to:
+  /// **'Our warehouse hands the parcel to the carrier'**
+  String get storedHandover;
+
+  /// No description provided for @kinanWarehouse.
+  ///
+  /// In en, this message translates to:
+  /// **'Kinan warehouse'**
+  String get kinanWarehouse;
+
+  /// No description provided for @noWarehouse.
+  ///
+  /// In en, this message translates to:
+  /// **'None'**
+  String get noWarehouse;
+
+  /// No description provided for @cancelBooking.
+  ///
+  /// In en, this message translates to:
+  /// **'Cancel this booking'**
+  String get cancelBooking;
+
+  /// No description provided for @cancelBookingAsk.
+  ///
+  /// In en, this message translates to:
+  /// **'Cancel this booking?'**
+  String get cancelBookingAsk;
+
+  /// No description provided for @cancelBookingAsked.
+  ///
+  /// In en, this message translates to:
+  /// **'You asked to cancel. Our team cancels the booking and refunds you.'**
+  String get cancelBookingAsked;
 }
 
 class _ShipLocalizationsDelegate extends LocalizationsDelegate<ShipLocalizations> {

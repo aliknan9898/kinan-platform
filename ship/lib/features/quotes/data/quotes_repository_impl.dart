@@ -16,6 +16,25 @@ class QuotesRepositoryImpl implements QuotesRepository {
   Future<ShipConfig> config() => api.getObject(ShipPaths.config, decodeConfig);
 
   @override
+  Future<List<ShipWarehouse>> warehouses() => api.getObject(
+    ShipPaths.warehouses,
+    (r) => [
+      for (final w in r.objects('warehouses'))
+        if (w.strOrNull('country') case final country?)
+          ShipWarehouse(
+            name: w.strOrNull('name') ?? '',
+            country: country,
+            city: w.strOrNull('city') ?? '',
+            postalCode: w.strOrNull('postal_code') ?? '',
+            recipient: w.strOrNull('recipient') ?? '',
+            phone: w.strOrNull('phone') ?? '',
+            line1: w.strOrNull('line1') ?? '',
+            line2: w.strOrNull('line2') ?? '',
+          ),
+    ],
+  );
+
+  @override
   Future<QuoteResult> compare(ShipmentRequest shipment) async {
     try {
       return await api.postObject(ShipPaths.quotes, shipment.toJson(), decodeQuote);

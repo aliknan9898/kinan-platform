@@ -392,4 +392,194 @@ class ShipLocalizationsEn extends ShipLocalizations {
 
   @override
   String get orEmail => 'Or with email and password';
+
+  @override
+  String get stShort => 'My storage';
+
+  @override
+  String get stTitle => 'My parcels in KINAN warehouses';
+
+  @override
+  String get stEmpty => 'No parcels in our warehouses yet.';
+
+  @override
+  String get stSend => 'Send it';
+
+  @override
+  String get stReady => 'Ready to send';
+
+  @override
+  String get stBooked => 'Booked with Kinan Ship';
+
+  @override
+  String get stService => 'A service is in progress';
+
+  @override
+  String get stMeasure => 'The warehouse has to measure it first';
+
+  @override
+  String get stRepack => 'The warehouse is repacking it';
+
+  @override
+  String get stSupport => 'Write to support';
+
+  @override
+  String get stRepackAll => 'We repack every parcel in KINAN packaging before it leaves.';
+
+  @override
+  String get stInspection => 'Photo inspection';
+
+  @override
+  String get stInspectionText => 'We open one parcel, check it and send you photos.';
+
+  @override
+  String get stCombine => 'Combine into one box';
+
+  @override
+  String get stCombineText => 'We put 2 or more parcels in one box, so you pay shipping once.';
+
+  @override
+  String get stPerParcel => 'per parcel';
+
+  @override
+  String get stFree => 'Free';
+
+  @override
+  String get stContinue => 'Continue';
+
+  @override
+  String get stChooseOne => 'Choose one parcel';
+
+  @override
+  String get stChooseMore => 'Choose 2 or more parcels';
+
+  @override
+  String get stNote => 'Note for the warehouse (optional)';
+
+  @override
+  String get stServices => 'Your services';
+
+  @override
+  String get stPhoto => 'Inspection photo';
+
+  @override
+  String get stLooksRight => 'It looks right';
+
+  @override
+  String get stWrong => 'Something is wrong';
+
+  @override
+  String get stWhatWrong => 'What is wrong?';
+
+  @override
+  String get stSendTeam => 'Send to our team';
+
+  @override
+  String get stCancelAsked => 'You asked to cancel. Our team cancels it and refunds you.';
+
+  @override
+  String get stCancelService => 'Cancel this service';
+
+  @override
+  String get stCancelServiceAsk => 'Cancel this service?';
+
+  @override
+  String get stKeep => 'Keep it';
+
+  @override
+  String get stWarehouse => 'Warehouse';
+
+  @override
+  String get coTitle => 'Collect my parcels in one box';
+
+  @override
+  String get coIntro =>
+      'Buy from several shops in China and send everything to one warehouse. We wait for your parcels, put them in one box and show you the best line.';
+
+  @override
+  String get coHere => 'Parcels here:';
+
+  @override
+  String get coComing => 'On the way:';
+
+  @override
+  String get coComplete => 'Everything you were waiting for has arrived.';
+
+  @override
+  String get coWaited => 'The longest wait you chose is over.';
+
+  @override
+  String get coStorage => 'Your free storage is ending or has ended.';
+
+  @override
+  String get coFull => 'The box is full.';
+
+  @override
+  String get coFreeUntil => 'Free storage until:';
+
+  @override
+  String get coBest => 'Best line now:';
+
+  @override
+  String get coSave => 'In one box you save about';
+
+  @override
+  String get coLeaves => 'Leaves:';
+
+  @override
+  String get coEstimate => 'Estimate for shipping only. You see the exact price before you pay.';
+
+  @override
+  String get coPack => 'Pack them in one box';
+
+  @override
+  String get coLine => 'Choose a shipping line';
+
+  @override
+  String get coStop => 'Stop collecting';
+
+  @override
+  String get coStopAsk => 'Stop collecting? Your parcels stay in the warehouse.';
+
+  @override
+  String get coDeliverTo => 'Deliver to';
+
+  @override
+  String get coHowMany => 'How many parcels? (optional)';
+
+  @override
+  String get coLongest => 'Longest wait in days';
+
+  @override
+  String get coStart => 'Start collecting';
+
+  @override
+  String get storedParcel => 'A parcel in our storage';
+
+  @override
+  String get storedNote => 'Our warehouse weighed and measured this parcel and hands it to the carrier.';
+
+  @override
+  String get storedOther => 'Send another parcel instead';
+
+  @override
+  String get storedSender => 'The sender is our warehouse. We email you the invoice and the tracking number.';
+
+  @override
+  String get storedHandover => 'Our warehouse hands the parcel to the carrier';
+
+  @override
+  String get kinanWarehouse => 'Kinan warehouse';
+
+  @override
+  String get noWarehouse => 'None';
+
+  @override
+  String get cancelBooking => 'Cancel this booking';
+
+  @override
+  String get cancelBookingAsk => 'Cancel this booking?';
+
+  @override
+  String get cancelBookingAsked => 'You asked to cancel. Our team cancels the booking and refunds you.';
 }

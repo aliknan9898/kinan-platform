@@ -18,14 +18,21 @@ import '../domain/shipment.dart';
 import '../quotes_module.dart';
 import 'offer_card.dart';
 
-/// Opens the booking form for the chosen offer (wired by the root, so this feature does not import bookings).
-typedef BookOffer = Future<void> Function(BuildContext context, QuoteResult result, Offer offer, Place from, Place to);
+/// Opens the booking form for the chosen offer; no `from`: our warehouse sends a stored parcel (wired by the root, so this feature does not import bookings).
+typedef BookOffer = Future<void> Function(BuildContext context, QuoteResult result, Offer offer, Place? from, Place to);
 
 /// `public/ship.html` + `ship.js`: shipment form → `POST /api/ship/quotes` → offers sorted by price or speed.
 class ShipScreen extends ConsumerStatefulWidget {
-  const ShipScreen({super.key, required this.config, required this.onBook});
+  const ShipScreen({super.key, required this.config, required this.onBook, this.stored, this.onClearStored, this.top});
   final ShipConfig config;
   final BookOffer onBook;
+
+  /// The parcel from our storage to send, with the text that tells it apart; replaces the sender's place and the parcels.
+  final ({String id, String label})? stored;
+  final VoidCallback? onClearStored;
+
+  /// Shown above the form (the way to the customer's storage).
+  final Widget? top;
 
   @override
   ConsumerState<ShipScreen> createState() => _ShipScreenState();
@@ -57,6 +64,8 @@ class _ShipScreenState extends ConsumerState<ShipScreen> {
   final _goodsDescription = TextEditingController();
   final _goodsValue = TextEditingController();
   final _goodsItems = TextEditingController(text: '1');
+  ShipWarehouse? _fromWarehouse;
+  ShipWarehouse? _toWarehouse;
   final List<_ParcelFields> _parcels = [_ParcelFields()];
   final _resultsKey = GlobalKey();
 
@@ -95,9 +104,15 @@ class _ShipScreenState extends ConsumerState<ShipScreen> {
     super.dispose();
   }
 
+  @override
+  void didUpdateWidget(ShipScreen old) {
+    super.didUpdateWidget(old);
+    if (old.stored?.id != widget.stored?.id) _reset();
+  }
+
   /// Old offers must not stay on screen next to changed shipment details (`reset()` in ship.js).
   void _changed() {
-    if (_result == null && _fieldErrors.isEmpty && _formError == null) return;
+    if (_result == null && _fieldErrors.isEmpty && _formError == null && _fromWarehouse == null && _toWarehouse == null) return;
     setState(_reset);
   }
 
@@ -131,6 +146,9 @@ class _ShipScreenState extends ConsumerState<ShipScreen> {
       final country = _fromCountry;
       _fromCountry = _toCountry;
       _toCountry = country;
+      final warehouse = _fromWarehouse;
+      _fromWarehouse = _toWarehouse;
+      _toWarehouse = warehouse;
       final city = _fromCity.text;
       final postcode = _fromPostcode.text;
       _fromCity.text = _toCity.text;
@@ -141,8 +159,14 @@ class _ShipScreenState extends ConsumerState<ShipScreen> {
     });
   }
 
-  Place get _from => Place(country: _fromCountry, city: _fromCity.text, postalCode: _fromPostcode.text.trim());
-  Place get _to => Place(country: _toCountry, city: _toCity.text, postalCode: _toPostcode.text.trim());
+  /// The chosen warehouse while the place is still its own: an edited place no longer gets the warehouse's address.
+  ShipWarehouse? _still(ShipWarehouse? w, String country, TextEditingController city, TextEditingController postcode) =>
+      w != null && w.country == country && w.city == city.text && w.postalCode == postcode.text.trim() ? w : null;
+  ShipWarehouse? get _sendingWarehouse => _still(_fromWarehouse, _fromCountry, _fromCity, _fromPostcode);
+  ShipWarehouse? get _receivingWarehouse => _still(_toWarehouse, _toCountry, _toCity, _toPostcode);
+  Place get _from =>
+      Place(country: _fromCountry, city: _fromCity.text, postalCode: _fromPostcode.text.trim(), warehouse: _sendingWarehouse);
+  Place get _to => Place(country: _toCountry, city: _toCity.text, postalCode: _toPostcode.text.trim(), warehouse: _receivingWarehouse);
 
   Future<void> _compare() async {
     if (_busy) return;
@@ -155,15 +179,19 @@ class _ShipScreenState extends ConsumerState<ShipScreen> {
       _busy = true;
     });
     final mine = _run;
-    final request = ShipmentRequest(
-      from: _from,
-      to: _to,
-      parcels: [
-        for (final p in _parcels)
-          ParcelInput(weightKg: p.weight.text, lengthCm: p.length.text, widthCm: p.width.text, heightCm: p.height.text),
-      ],
-      goods: Goods(description: _goodsDescription.text, value: _goodsValue.text, items: _goodsItems.text),
-    );
+    final goods = Goods(description: _goodsDescription.text, value: _goodsValue.text, items: _goodsItems.text);
+    final stored = widget.stored;
+    final request = stored != null
+        ? ShipmentRequest.stored(storedParcel: stored.id, to: _to, goods: goods)
+        : ShipmentRequest(
+            from: _from,
+            to: _to,
+            parcels: [
+              for (final p in _parcels)
+                ParcelInput(weightKg: p.weight.text, lengthCm: p.length.text, widthCm: p.width.text, heightCm: p.height.text),
+            ],
+            goods: goods,
+          );
     try {
       final out = await ref.read(quotesRepositoryProvider).compare(request);
       if (!mounted || mine != _run) return; // the shipment was changed while we were asking
@@ -188,6 +216,40 @@ class _ShipScreenState extends ConsumerState<ShipScreen> {
     } finally {
       if (mounted) setState(() => _busy = false);
     }
+  }
+
+  /// Choosing a warehouse fills the place now and the full address when booking (`drawWarehouses` in ship.js).
+  Widget _warehouseField(String name, ShipWarehouse? value, void Function(ShipWarehouse? w) choose) {
+    final t = ShipLocalizations.of(context);
+    final served = {for (final c in widget.config.countries) c.code};
+    final list = [
+      for (final w in ref.watch(shipWarehousesProvider).value ?? const <ShipWarehouse>[])
+        if (served.contains(w.country)) w,
+    ];
+    if (list.isEmpty) return const SizedBox.shrink();
+    return Padding(
+      padding: const EdgeInsetsDirectional.only(bottom: AppSpacing.md),
+      child: KField(
+        label: t.kinanWarehouse,
+        child: DropdownButtonFormField<ShipWarehouse?>(
+          key: Key('ship.$name.warehouse.${value?.name}'),
+          initialValue: list.contains(value) ? value : null,
+          isExpanded: true,
+          items: [
+            DropdownMenuItem(child: Text(t.noWarehouse)),
+            for (final w in list)
+              DropdownMenuItem(
+                value: w,
+                child: Text(w.name, overflow: TextOverflow.ellipsis),
+              ),
+          ],
+          onChanged: (w) => setState(() {
+            choose(w);
+            _reset();
+          }),
+        ),
+      ),
+    );
   }
 
   Widget _countryField(String label, String keyName, String value, ValueChanged<String> onChanged) {
@@ -250,6 +312,7 @@ class _ShipScreenState extends ConsumerState<ShipScreen> {
     final k = context.k;
     const decimal = TextInputType.numberWithOptions(decimal: true);
     final result = _result;
+    final stored = widget.stored;
     return ListView(
       key: const Key('ship.list'),
       padding: const EdgeInsetsDirectional.all(AppSpacing.page),
@@ -263,54 +326,90 @@ class _ShipScreenState extends ConsumerState<ShipScreen> {
           ),
           const SizedBox(height: AppSpacing.lg),
         ],
+        if (widget.top != null) ...[widget.top!, const SizedBox(height: AppSpacing.lg)],
         KBand(title: t.sendParcel, subtitle: t.termsShort, art: KArt.van),
         const SizedBox(height: AppSpacing.lg),
         KPanel(
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              _legend(t.from),
-              _countryField(t.country, 'ship.from.country', _fromCountry, (v) => _fromCountry = v),
-              const SizedBox(height: AppSpacing.md),
-              _two(
-                _text(t.city, 'from.city', _fromCity),
-                _text(t.postcodeOptional, 'from.postal_code', _fromPostcode, ltr: true, maxLength: 16),
-              ),
-              const SizedBox(height: AppSpacing.md),
-              Align(
-                alignment: AlignmentDirectional.centerStart,
-                child: KButton(key: const Key('ship.swap'), label: t.swap, small: true, variant: KButtonVariant.ghost, onPressed: _swap),
-              ),
+              if (stored != null) ...[
+                _legend(t.storedParcel),
+                Text(
+                  stored.label,
+                  key: const Key('ship.stored'),
+                  style: type.body(weight: FontWeight.w600),
+                ),
+                const SizedBox(height: AppSpacing.sm),
+                KNextStep(child: Text(t.storedNote, style: type.body(size: 13))),
+                const SizedBox(height: AppSpacing.sm),
+                Align(
+                  alignment: AlignmentDirectional.centerStart,
+                  child: KButton(
+                    key: const Key('ship.stored.clear'),
+                    label: t.storedOther,
+                    small: true,
+                    variant: KButtonVariant.ghost,
+                    onPressed: widget.onClearStored,
+                  ),
+                ),
+              ] else ...[
+                _legend(t.from),
+                _warehouseField('from', _sendingWarehouse, (w) {
+                  _fromWarehouse = w;
+                  if (w != null) _fromCountry = w.country;
+                  _fromCity.text = w?.city ?? '';
+                  _fromPostcode.text = w?.postalCode ?? '';
+                }),
+                _countryField(t.country, 'ship.from.country', _fromCountry, (v) => _fromCountry = v),
+                const SizedBox(height: AppSpacing.md),
+                _two(
+                  _text(t.city, 'from.city', _fromCity),
+                  _text(t.postcodeOptional, 'from.postal_code', _fromPostcode, ltr: true, maxLength: 16),
+                ),
+                const SizedBox(height: AppSpacing.md),
+                Align(
+                  alignment: AlignmentDirectional.centerStart,
+                  child: KButton(key: const Key('ship.swap'), label: t.swap, small: true, variant: KButtonVariant.ghost, onPressed: _swap),
+                ),
+              ],
               const SizedBox(height: AppSpacing.md),
               _legend(t.to),
+              _warehouseField('to', _receivingWarehouse, (w) {
+                _toWarehouse = w;
+                if (w != null) _toCountry = w.country;
+                _toCity.text = w?.city ?? '';
+                _toPostcode.text = w?.postalCode ?? '';
+              }),
               _countryField(t.country, 'ship.to.country', _toCountry, (v) => _toCountry = v),
               const SizedBox(height: AppSpacing.md),
               _two(_text(t.city, 'to.city', _toCity), _text(t.postcodeOptional, 'to.postal_code', _toPostcode, ltr: true, maxLength: 16)),
-              for (final (i, p) in _parcels.indexed) ...[
-                const SizedBox(height: AppSpacing.lg),
-                _legend(t.parcelN(i + 1)),
-                _two(
-                  _text(t.weightKg, 'parcels.$i.weight_kg', p.weight, keyboard: decimal, ltr: true, maxLength: 8),
-                  _text(t.lengthCm, 'parcels.$i.length_cm', p.length, keyboard: decimal, ltr: true, maxLength: 8),
-                ),
-                const SizedBox(height: AppSpacing.md),
-                _two(
-                  _text(t.widthCm, 'parcels.$i.width_cm', p.width, keyboard: decimal, ltr: true, maxLength: 8),
-                  _text(t.heightCm, 'parcels.$i.height_cm', p.height, keyboard: decimal, ltr: true, maxLength: 8),
-                ),
-                if (_parcels.length > 1)
-                  Align(
-                    alignment: AlignmentDirectional.centerStart,
-                    child: KButton(
-                      key: Key('ship.remove.$i'),
-                      label: t.removeParcel,
-                      small: true,
-                      variant: KButtonVariant.ghost,
-                      onPressed: () => _removeParcel(i),
-                    ),
+              if (stored == null)
+                for (final (i, p) in _parcels.indexed) ...[
+                  const SizedBox(height: AppSpacing.lg),
+                  _legend(t.parcelN(i + 1)),
+                  _two(
+                    _text(t.weightKg, 'parcels.$i.weight_kg', p.weight, keyboard: decimal, ltr: true, maxLength: 8),
+                    _text(t.lengthCm, 'parcels.$i.length_cm', p.length, keyboard: decimal, ltr: true, maxLength: 8),
                   ),
-              ],
-              if (_parcels.length < widget.config.maxParcels) ...[
+                  const SizedBox(height: AppSpacing.md),
+                  _two(
+                    _text(t.widthCm, 'parcels.$i.width_cm', p.width, keyboard: decimal, ltr: true, maxLength: 8),
+                    _text(t.heightCm, 'parcels.$i.height_cm', p.height, keyboard: decimal, ltr: true, maxLength: 8),
+                  ),
+                  if (_parcels.length > 1)
+                    Align(
+                      alignment: AlignmentDirectional.centerStart,
+                      child: KButton(
+                        key: Key('ship.remove.$i'),
+                        label: t.removeParcel,
+                        small: true,
+                        variant: KButtonVariant.ghost,
+                        onPressed: () => _removeParcel(i),
+                      ),
+                    ),
+                ],
+              if (stored == null && _parcels.length < widget.config.maxParcels) ...[
                 const SizedBox(height: AppSpacing.md),
                 Align(
                   alignment: AlignmentDirectional.centerStart,
@@ -376,8 +475,9 @@ class _ShipScreenState extends ConsumerState<ShipScreen> {
               offer: o,
               result: result,
               chosen: o.id == _chosen,
+              fromStorage: stored != null,
               onChoose: () => setState(() => _chosen = o.id),
-              onBook: () => widget.onBook(context, result, o, _from, _to),
+              onBook: () => widget.onBook(context, result, o, stored == null ? _from : null, _to),
             ),
           ],
         ],

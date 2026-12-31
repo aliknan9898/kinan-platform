@@ -40,6 +40,9 @@ class BookingsRepositoryImpl implements BookingsRepository {
   Future<Booking> demoPay(String ref, String token) => api.postObject(ShipPaths.demoPay(ref), {'t': token}, decode);
 
   @override
+  Future<Booking> cancel(String ref, String token) => api.postObject(ShipPaths.cancel(ref), {'t': token}, decode);
+
+  @override
   Future<ShipDocument> label(String ref, String token) => _download(ShipPaths.label(ref), {'t': token}, 'Kinan-Ship-label-$ref.pdf');
 
   @override
@@ -93,6 +96,7 @@ class BookingsRepositoryImpl implements BookingsRepository {
       labelAvailable: r.flag('label_available'),
       invoiceAvailable: r.flag('invoice_available'),
       pickupConfirmation: r.objOrNull('pickup')?.strOrNull('confirmation'),
+      cancelRequested: r.flag('cancel_requested'),
       trackStage: track?.strOrNull('stage'),
       terms: ShipTerms.decode(r.objOrNull('terms')),
       events: [

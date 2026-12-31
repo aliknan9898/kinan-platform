@@ -22,12 +22,37 @@ class ShipCountry {
   String name(String language) => language == 'ar' && ar.isNotEmpty ? ar : europeanCountryName(code, language) ?? en;
 }
 
-/// One end of the shipment: country, town, optional postcode (the form's `from.*` / `to.*`).
-class Place {
-  const Place({required this.country, this.city = '', this.postalCode = ''});
+/// A KINAN warehouse this account may send to or from (`GET /api/ship/warehouses`), with the address to write on the parcel.
+class ShipWarehouse {
+  const ShipWarehouse({
+    required this.name,
+    required this.country,
+    this.city = '',
+    this.postalCode = '',
+    this.recipient = '',
+    this.phone = '',
+    this.line1 = '',
+    this.line2 = '',
+  });
+  final String name;
   final String country;
   final String city;
   final String postalCode;
+  final String recipient;
+  final String phone;
+  final String line1;
+  final String line2;
+}
+
+/// One end of the shipment: country, town, optional postcode (the form's `from.*` / `to.*`).
+class Place {
+  const Place({required this.country, this.city = '', this.postalCode = '', this.warehouse});
+  final String country;
+  final String city;
+  final String postalCode;
+
+  /// The warehouse the customer chose for this end; fills the address when booking.
+  final ShipWarehouse? warehouse;
   Map<String, dynamic> toJson() => {'country': country, 'city': city, 'postal_code': postalCode};
 }
 
@@ -50,15 +75,25 @@ class Goods {
 }
 
 class ShipmentRequest {
-  const ShipmentRequest({required this.from, required this.to, required this.parcels, required this.goods});
-  final Place from;
+  const ShipmentRequest({required Place this.from, required this.to, required this.parcels, required this.goods}) : storedParcel = null;
+
+  /// A parcel kept in our warehouse: the server takes its origin, weight and size from the warehouse's record.
+  const ShipmentRequest.stored({required String this.storedParcel, required this.to, required this.goods})
+    : from = null,
+      parcels = const [];
+  final Place? from;
+  final String? storedParcel;
   final Place to;
   final List<ParcelInput> parcels;
   final Goods goods;
   Map<String, dynamic> toJson() => {
-    'from': from.toJson(),
+    if (storedParcel != null)
+      'stored_parcel': storedParcel
+    else ...{
+      'from': from?.toJson(),
+      'parcels': [for (final p in parcels) p.toJson()],
+    },
     'to': to.toJson(),
-    'parcels': [for (final p in parcels) p.toJson()],
     'goods': goods.toJson(),
     // This app explains every kind of terms, so the server may send offers that are not DDP
     'shows_terms': true,
@@ -150,5 +185,8 @@ class ShipmentRejected implements Exception {
 
 abstract interface class QuotesRepository {
   Future<ShipConfig> config();
+
+  /// Empty for a guest.
+  Future<List<ShipWarehouse>> warehouses();
   Future<QuoteResult> compare(ShipmentRequest shipment);
 }
