@@ -111,6 +111,11 @@ class SellerAuthRepositoryImpl implements SellerAuthRepository {
       connected: r.objOrNull('taobao')?.flag('connected') ?? false,
       renew: r.objOrNull('taobao')?.flag('needs_reauth_soon') ?? false,
       statusLabel: r.strOrNull('status') ?? '',
+      supplierImports: r.json['supplier_imports'] != false,
+      unavailableSources: {
+        for (final s in r.objects('product_sources'))
+          if (s.json['available'] == false) s.str('id'),
+      },
     );
   }
 

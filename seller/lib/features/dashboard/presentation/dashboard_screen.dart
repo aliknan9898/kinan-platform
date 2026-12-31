@@ -93,7 +93,7 @@ class _Body extends ConsumerWidget {
               key: const Key('dashboard.add'),
               label: t.addProduct,
               variant: KButtonVariant.gold,
-              onPressed: () => openAddProduct(context, ref),
+              onPressed: () => openAddProduct(context),
             ),
           ],
         ),

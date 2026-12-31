@@ -36,6 +36,8 @@ class SellerShop {
     this.connected = false,
     this.renew = false,
     this.statusLabel = '',
+    this.supplierImports = true,
+    this.unavailableSources = const {},
   });
 
   final String id;
@@ -61,6 +63,12 @@ class SellerShop {
 
   /// The server's status word (`status`), shown as on the website.
   final String statusLabel;
+
+  /// False: this shop adds products from Kinan's catalogue only (the server refuses supplier links).
+  final bool supplierImports;
+
+  /// Suppliers Kinan is not connected to now (`product_sources`: `taobao`, `aliexpress`, `cj`, `banggood`).
+  final Set<String> unavailableSources;
 
   /// New shops verify the owner's identity before Kinan approves them.
   bool get needsVerification => status == ShopStatus.pending;

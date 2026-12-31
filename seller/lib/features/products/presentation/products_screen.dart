@@ -6,7 +6,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:kinan_core/core/theme/app_colors.dart';
 import 'package:kinan_core/core/theme/app_theme.dart';
 import 'package:kinan_core/core/ui/kinan_ui.dart';
-import 'package:kinan_device/site_links.dart';
 import 'package:kinan_core/core/ui/widgets.dart';
 import 'package:kinan_core/l10n/app_localizations.dart';
 import 'package:material_ui/material_ui.dart';
@@ -118,7 +117,7 @@ class _ProductsScreenState extends ConsumerState<ProductsScreen> {
         SellerPageHead(t.productsTitle),
         Align(
           alignment: AlignmentDirectional.centerStart,
-          child: KButton(key: const Key('products.add'), label: t.addProduct, onPressed: () => openAddProduct(context, ref)),
+          child: KButton(key: const Key('products.add'), label: t.addProduct, onPressed: () => openAddProduct(context)),
         ),
         const SizedBox(height: AppSpacing.md),
         Wrap(
@@ -201,7 +200,7 @@ class _ProductsScreenState extends ConsumerState<ProductsScreen> {
                 key: const Key('products.empty'),
                 art: KArt.addproduct,
                 title: (counts['all'] ?? 0) > 0 ? t.productsEmptyFiltered : t.productsEmpty,
-                action: KButton(label: t.addOnWeb, onPressed: () => ref.read(openSitePageProvider)('/seller#/add')),
+                action: KButton(label: t.addProduct, onPressed: () => openAddProduct(context)),
               )
             else
               KPanel(

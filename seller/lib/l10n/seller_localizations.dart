@@ -795,12 +795,6 @@ abstract class SellerLocalizations {
   /// **'Nothing in this list'**
   String get productsEmptyFiltered;
 
-  /// No description provided for @addOnWeb.
-  ///
-  /// In en, this message translates to:
-  /// **'Add product on the website'**
-  String get addOnWeb;
-
   /// No description provided for @productsReviewNote.
   ///
   /// In en, this message translates to:
@@ -2157,12 +2151,6 @@ abstract class SellerLocalizations {
   /// **'Add product'**
   String get addProduct;
 
-  /// No description provided for @importOnWeb.
-  ///
-  /// In en, this message translates to:
-  /// **'Import from a supplier link (website)'**
-  String get importOnWeb;
-
   /// No description provided for @orderCost.
   ///
   /// In en, this message translates to:
@@ -2228,6 +2216,222 @@ abstract class SellerLocalizations {
   /// In en, this message translates to:
   /// **'Warehouse address only — the buyer’s name and address are never shared with you. Supplier parcels go to Kinan’s warehouse.'**
   String get orderPrivacyNote;
+
+  /// No description provided for @addFromLink.
+  ///
+  /// In en, this message translates to:
+  /// **'Add from a product link'**
+  String get addFromLink;
+
+  /// No description provided for @productLink.
+  ///
+  /// In en, this message translates to:
+  /// **'Product link'**
+  String get productLink;
+
+  /// No description provided for @linkSuppliers.
+  ///
+  /// In en, this message translates to:
+  /// **'Kinan, Taobao, Tmall, AliExpress, CJdropshipping, Banggood or another shop’s page.'**
+  String get linkSuppliers;
+
+  /// No description provided for @getProductDetails.
+  ///
+  /// In en, this message translates to:
+  /// **'Get product details'**
+  String get getProductDetails;
+
+  /// No description provided for @pasteValidLink.
+  ///
+  /// In en, this message translates to:
+  /// **'Paste a valid product link.'**
+  String get pasteValidLink;
+
+  /// No description provided for @pasteKinanProductPage.
+  ///
+  /// In en, this message translates to:
+  /// **'Paste the link of a product page on kinan.shop.'**
+  String get pasteKinanProductPage;
+
+  /// No description provided for @kinanNotForResale.
+  ///
+  /// In en, this message translates to:
+  /// **'This Kinan product is not available for resale.'**
+  String get kinanNotForResale;
+
+  /// No description provided for @supplierImportOff.
+  ///
+  /// In en, this message translates to:
+  /// **'Supplier import is disabled for this account.'**
+  String get supplierImportOff;
+
+  /// No description provided for @supplierUnavailable.
+  ///
+  /// In en, this message translates to:
+  /// **'Supplier connection is unavailable.'**
+  String get supplierUnavailable;
+
+  /// No description provided for @alreadyHaveProduct.
+  ///
+  /// In en, this message translates to:
+  /// **'You already have this product — opening it'**
+  String get alreadyHaveProduct;
+
+  /// No description provided for @sourcePrice.
+  ///
+  /// In en, this message translates to:
+  /// **'Source price'**
+  String get sourcePrice;
+
+  /// No description provided for @continueManually.
+  ///
+  /// In en, this message translates to:
+  /// **'Continue to manual review'**
+  String get continueManually;
+
+  /// No description provided for @searchToAdd.
+  ///
+  /// In en, this message translates to:
+  /// **'Or search for products to add'**
+  String get searchToAdd;
+
+  /// No description provided for @searchToAddHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Keywords, e.g. desk lamp'**
+  String get searchToAddHint;
+
+  /// No description provided for @editBeforePublishing.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit before publishing'**
+  String get editBeforePublishing;
+
+  /// No description provided for @shipsFromWarehouse.
+  ///
+  /// In en, this message translates to:
+  /// **'Ships from the {name} warehouse'**
+  String shipsFromWarehouse(String name);
+
+  /// No description provided for @clearTitleHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Write a clear English title. Supplier titles are often in Chinese and full of keywords.'**
+  String get clearTitleHint;
+
+  /// No description provided for @noSupplierPhotos.
+  ///
+  /// In en, this message translates to:
+  /// **'This item comes from the supplier’s general catalog, so its original photos can’t be used. Add your own photos — buyers won’t see the product without them.'**
+  String get noSupplierPhotos;
+
+  /// No description provided for @ownPhotoLinks.
+  ///
+  /// In en, this message translates to:
+  /// **'Your own photos (one https link per line, shown first)'**
+  String get ownPhotoLinks;
+
+  /// No description provided for @ownPhotosConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'I own these photos or have permission to use them.'**
+  String get ownPhotosConfirm;
+
+  /// No description provided for @confirmPhotoRights.
+  ///
+  /// In en, this message translates to:
+  /// **'Confirm that you own the photos, or remove them.'**
+  String get confirmPhotoRights;
+
+  /// No description provided for @addOwnPhoto.
+  ///
+  /// In en, this message translates to:
+  /// **'Add at least one photo of your own for this product.'**
+  String get addOwnPhoto;
+
+  /// No description provided for @marginLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Margin'**
+  String get marginLabel;
+
+  /// No description provided for @uploadSpreadsheet.
+  ///
+  /// In en, this message translates to:
+  /// **'Upload a spreadsheet'**
+  String get uploadSpreadsheet;
+
+  /// No description provided for @csvIntro.
+  ///
+  /// In en, this message translates to:
+  /// **'Many products at once from Excel or Google Sheets (saved as CSV).'**
+  String get csvIntro;
+
+  /// No description provided for @csvColumns.
+  ///
+  /// In en, this message translates to:
+  /// **'Columns: title, price, stock, option, cost_cny, category, weight_kg, source_link, image_urls, description. Rows with the same title become one product with options. Leave the price empty to use your markup on cost_cny.'**
+  String get csvColumns;
+
+  /// No description provided for @csvTemplate.
+  ///
+  /// In en, this message translates to:
+  /// **'Download template'**
+  String get csvTemplate;
+
+  /// No description provided for @csvChoose.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose CSV file'**
+  String get csvChoose;
+
+  /// No description provided for @csvNoRows.
+  ///
+  /// In en, this message translates to:
+  /// **'No rows found. Check that the first line has the column names.'**
+  String get csvNoRows;
+
+  /// No description provided for @csvTooMany.
+  ///
+  /// In en, this message translates to:
+  /// **'Up to {max} rows at a time. Split the file and upload the parts one by one.'**
+  String csvTooMany(String max);
+
+  /// No description provided for @csvNotText.
+  ///
+  /// In en, this message translates to:
+  /// **'This file can’t be read. Save the sheet as CSV (UTF-8), up to 2 MB, and choose it again.'**
+  String get csvNotText;
+
+  /// No description provided for @csvFound.
+  ///
+  /// In en, this message translates to:
+  /// **'{name}: rows: {rows}, products: {products}'**
+  String csvFound(String name, String rows, String products);
+
+  /// No description provided for @csvUnsure.
+  ///
+  /// In en, this message translates to:
+  /// **'No answer came back, so some products may have been added. Check your products before uploading the file again.'**
+  String get csvUnsure;
+
+  /// No description provided for @csvCreated.
+  ///
+  /// In en, this message translates to:
+  /// **'Products sent for review: {count}'**
+  String csvCreated(String count);
+
+  /// No description provided for @csvFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Products with problems: {count}'**
+  String csvFailed(String count);
+
+  /// No description provided for @csvRow.
+  ///
+  /// In en, this message translates to:
+  /// **'Row {row}, {title}: {error}'**
+  String csvRow(String row, String title, String error);
 }
 
 class _SellerLocalizationsDelegate extends LocalizationsDelegate<SellerLocalizations> {

@@ -26,18 +26,22 @@ class NotAPdf implements FormatException {
 final pdfSharerProvider = Provider<Future<void> Function(List<int> bytes, String fileName, Rect origin)>(
   (ref) => (bytes, fileName, origin) async {
     if (bytes.length < 5 || String.fromCharCodes(bytes.take(5)) != '%PDF-') throw const NotAPdf();
-    final dir = Directory('${(await getTemporaryDirectory()).path}/${const Uuid().v4()}');
-    final file = File('${(await dir.create()).path}/$fileName');
-    try {
-      await file.writeAsBytes(bytes);
-      await SharePlus.instance.share(
-        ShareParams(
-          files: [XFile(file.path, mimeType: 'application/pdf')],
-          sharePositionOrigin: origin,
-        ),
-      );
-    } finally {
-      if (await dir.exists()) await dir.delete(recursive: true);
-    }
+    await shareFile(bytes, fileName, 'application/pdf', origin);
   },
 );
+
+Future<void> shareFile(List<int> bytes, String fileName, String mimeType, Rect origin) async {
+  final dir = Directory('${(await getTemporaryDirectory()).path}/${const Uuid().v4()}');
+  final file = File('${(await dir.create()).path}/$fileName');
+  try {
+    await file.writeAsBytes(bytes);
+    await SharePlus.instance.share(
+      ShareParams(
+        files: [XFile(file.path, mimeType: mimeType)],
+        sharePositionOrigin: origin,
+      ),
+    );
+  } finally {
+    if (await dir.exists()) await dir.delete(recursive: true);
+  }
+}

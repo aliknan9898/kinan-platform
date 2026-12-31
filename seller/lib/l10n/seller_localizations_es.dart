@@ -379,9 +379,6 @@ class SellerLocalizationsEs extends SellerLocalizations {
   String get productsEmptyFiltered => 'No hay nada en esta lista';
 
   @override
-  String get addOnWeb => 'Añadir producto en la web';
-
-  @override
   String get productsReviewNote =>
       'Kinan revisa los productos nuevos y los cambios de título, descripción o fotos antes de que los vean los compradores. Los cambios de precio se aplican al momento.';
 
@@ -1098,9 +1095,6 @@ class SellerLocalizationsEs extends SellerLocalizations {
   String get addProduct => 'Añadir producto';
 
   @override
-  String get importOnWeb => 'Importar desde un enlace del proveedor (web)';
-
-  @override
   String orderCost(String cost) {
     return 'coste ¥$cost';
   }
@@ -1137,4 +1131,128 @@ class SellerLocalizationsEs extends SellerLocalizations {
   @override
   String get orderPrivacyNote =>
       'Solo la dirección del almacén: el nombre y la dirección del comprador nunca se comparten contigo. Los paquetes de proveedores van al almacén de Kinan.';
+
+  @override
+  String get addFromLink => 'Añadir desde un enlace de producto';
+
+  @override
+  String get productLink => 'Enlace del producto';
+
+  @override
+  String get linkSuppliers => 'Kinan, Taobao, Tmall, AliExpress, CJdropshipping, Banggood o la página de otra tienda.';
+
+  @override
+  String get getProductDetails => 'Obtener los datos del producto';
+
+  @override
+  String get pasteValidLink => 'Pega un enlace de producto válido.';
+
+  @override
+  String get pasteKinanProductPage => 'Pega el enlace de una página de producto de kinan.shop.';
+
+  @override
+  String get kinanNotForResale => 'Este producto de Kinan no está disponible para la reventa.';
+
+  @override
+  String get supplierImportOff => 'La importación de proveedores está desactivada para esta cuenta.';
+
+  @override
+  String get supplierUnavailable => 'La conexión con el proveedor no está disponible.';
+
+  @override
+  String get alreadyHaveProduct => 'Ya tienes este producto: abriéndolo';
+
+  @override
+  String get sourcePrice => 'Precio en el sitio de origen';
+
+  @override
+  String get continueManually => 'Continuar con el formulario manual';
+
+  @override
+  String get searchToAdd => 'O busca productos para añadir';
+
+  @override
+  String get searchToAddHint => 'Palabras clave, p. ej. lámpara de escritorio';
+
+  @override
+  String get editBeforePublishing => 'Editar antes de publicar';
+
+  @override
+  String shipsFromWarehouse(String name) {
+    return 'Se envía desde el almacén $name';
+  }
+
+  @override
+  String get clearTitleHint =>
+      'Escribe un título claro en inglés. Los títulos de los proveedores suelen estar en chino y llenos de palabras clave.';
+
+  @override
+  String get noSupplierPhotos =>
+      'Este artículo viene del catálogo general del proveedor, así que no se pueden usar sus fotos originales. Añade tus propias fotos: sin ellas los compradores no verán el producto.';
+
+  @override
+  String get ownPhotoLinks => 'Tus propias fotos (un enlace https por línea, se muestran primero)';
+
+  @override
+  String get ownPhotosConfirm => 'Estas fotos son mías o tengo permiso para usarlas.';
+
+  @override
+  String get confirmPhotoRights => 'Confirma que las fotos son tuyas o quítalas.';
+
+  @override
+  String get addOwnPhoto => 'Añade al menos una foto tuya de este producto.';
+
+  @override
+  String get marginLabel => 'Margen';
+
+  @override
+  String get uploadSpreadsheet => 'Subir una hoja de cálculo';
+
+  @override
+  String get csvIntro => 'Muchos productos a la vez desde Excel o Google Sheets (guardados como CSV).';
+
+  @override
+  String get csvColumns =>
+      'Columnas: title, price, stock, option, cost_cny, category, weight_kg, source_link, image_urls, description. Las filas con el mismo título forman un solo producto con opciones. Deja el precio vacío para aplicar tu margen a cost_cny.';
+
+  @override
+  String get csvTemplate => 'Descargar la plantilla';
+
+  @override
+  String get csvChoose => 'Elegir archivo CSV';
+
+  @override
+  String get csvNoRows => 'No se encontraron filas. Comprueba que la primera línea tenga los nombres de las columnas.';
+
+  @override
+  String csvTooMany(String max) {
+    return 'Hasta $max filas a la vez. Divide el archivo y sube las partes una a una.';
+  }
+
+  @override
+  String get csvNotText => 'No se puede leer este archivo. Guarda la hoja como CSV (UTF-8), de 2 MB como máximo, y elígela de nuevo.';
+
+  @override
+  String csvFound(String name, String rows, String products) {
+    return '$name: filas: $rows, productos: $products';
+  }
+
+  @override
+  String get csvUnsure =>
+      'No llegó respuesta, así que puede que se hayan añadido algunos productos. Revisa tus productos antes de volver a subir el archivo.';
+
+  @override
+  String csvCreated(String count) {
+    return 'Productos enviados a revisión: $count';
+  }
+
+  @override
+  String csvFailed(String count) {
+    return 'Productos con problemas: $count';
+  }
+
+  @override
+  String csvRow(String row, String title, String error) {
+    return 'Fila $row, $title: $error';
+  }
 }

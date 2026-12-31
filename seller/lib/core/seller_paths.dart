@@ -19,6 +19,12 @@ abstract final class SellerPaths {
   static String kinanCatalogItem(String id) => '$kinanCatalog/${Uri.encodeComponent(id)}';
   static const manualProduct = 'seller/products/manual';
   static String editManualProduct(String id) => '${product(id)}/manual';
+
+  /// Reading a supplier's product (nothing is saved) and sending it to Kinan's review. Taobao has the plain paths.
+  static String supplierPublish(String source) => source == 'taobao' ? products : '$products/$source';
+  static String supplierPreview(String source) => '${supplierPublish(source)}/preview';
+  static const linkPreview = '$products/link-preview';
+  static const bulkProducts = '$products/bulk';
   static const removeProducts = 'seller/products/remove';
   static const orders = 'seller/orders';
   static String hideOrder(String id) => 'seller/orders/${Uri.encodeComponent(id)}/hide';
