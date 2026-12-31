@@ -109,7 +109,36 @@ function redeem(user, code) {
   return { added: g.value, currency: config.currency, face: g.amount, face_currency: g.currency, balance: require('./shop').walletOf(user.id).balance };
 }
 
-function view(g) { return g && { id: g.id, amount: g.amount, currency: g.currency, to_email: g.to_email, to_name: g.to_name, status: g.status, sent_at: g.paid_at || null, redeemed: g.status === 'redeemed' }; }
+/**
+ * The buyer's bank disputes the payment of a card: nobody can spend its value until the dispute is decided. A card not used
+ * yet can no longer be redeemed. For a redeemed card, what is left of its value is taken out of that wallet. Money reserved
+ * on an unpaid order is not touched. Safe to repeat: one hold per dispute. No await in here: card and wallet change together.
+ */
+function freeze(id, d) {
+  const g = db.giftcards.get(id);
+  if (!g || g.dispute?.id === d.id) return { card: g, fresh: false, spent: 0 };
+  let held = 0; let spent = 0;
+  if (g.status === 'redeemed') {
+    const shop = require('./shop');
+    held = money(Math.min(g.value, Math.max(0, shop.walletOf(g.redeemed_by).balance)));
+    spent = money(g.value - held);
+    if (held > 0) shop.walletEntry(g.redeemed_by, -held, `Gift card ${g.code} on hold: its payment is disputed`, { kind: 'giftcard_hold', giftcard_id: g.id, dispute_id: d.id });
+  }
+  const card = db.giftcards.update(id, { status: 'frozen', dispute: { id: d.id, status: d.status, was: g.status, held, spent, opened_at: Date.now() } });
+  return { card, fresh: true, spent };
+}
+/** The dispute is decided. good: the money stayed with Kinan, so the card or the credit held comes back; otherwise it stays blocked. */
+function settle(id, d, good) {
+  freeze(id, d); // Stripe can deliver "closed" before "created"
+  const g = db.giftcards.get(id);
+  if (!g?.dispute || g.dispute.closed_at) return { card: g, fresh: false };
+  const { was, held } = g.dispute;
+  if (good && held > 0) require('./shop').walletEntry(g.redeemed_by, held, `Gift card ${g.code}: credit released`, { kind: 'giftcard_release', giftcard_id: g.id, dispute_id: d.id });
+  const card = db.giftcards.update(id, { status: good ? was : 'blocked', dispute: { ...g.dispute, status: d.status, closed_at: Date.now() } });
+  return { card, fresh: true };
+}
+
+function view(g) { return g && { id: g.id, amount: g.amount, currency: g.currency, to_email: g.to_email, to_name: g.to_name, status: g.status, sent_at: g.paid_at || null, redeemed: g.status === 'redeemed' || g.dispute?.was === 'redeemed' }; }
 function mine(user) { return db.giftcards.all((g) => g.buyer_id === user.id && g.status !== 'pending').sort((a, b) => b.created_at - a.created_at).slice(0, 50).map(view); }
 
-module.exports = { create, paid, confirm, redeem, mine, deliver, MIN, MAX };
+module.exports = { create, paid, confirm, redeem, mine, deliver, freeze, settle, MIN, MAX };

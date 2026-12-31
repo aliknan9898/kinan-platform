@@ -9,6 +9,8 @@
  *   to send evidence in the Stripe Dashboard before the deadline.
  * - charge.dispute.closed: won, or warning_closed (a bank inquiry that ended without a chargeback: no money was taken)
  *   → the held earnings are released; lost → they stay on hold as `dispute_lost` for Kinan to decide; nothing is taken from the seller automatically.
+ * - Gift cards (services/giftcards.js): the card, or the credit it already added to a wallet, is frozen while the payment is
+ *   disputed; won gives it back, lost keeps it. Credit already spent cannot be taken back: Kinan is told how much.
  * - charge.refunded: records how much of the order's card payment was refunded (refunds Kinan made itself, and ones
  *   made by hand in the Stripe Dashboard). Earnings and stock are not changed here: Kinan's own refund flows do that.
  *
@@ -31,7 +33,19 @@ function orderFor(intentId, metadata = {}) {
   return db.orders.find((o) => o.payment?.intent_id === intentId) || (metadata.order_id ? db.orders.get(metadata.order_id) : null) || null;
 }
 
+/** The gift card bought with this PaymentIntent. */
+function giftCardFor(intentId, metadata = {}) {
+  if (!intentId) return null;
+  return db.giftcards.find((g) => g.payment?.intent_id === intentId) || (String(metadata.order_id || '').startsWith('gc_') ? db.giftcards.get(metadata.order_id) : null) || null;
+}
+
 function disputeCreated(d) {
+  const card = giftCardFor(d.payment_intent, d.metadata);
+  if (card) {
+    const { card: out, fresh, spent } = require('./giftcards').freeze(card.id, d);
+    if (fresh) alert(`⚠️ Chargeback on a gift card: ${amountText(d.amount, d.currency)}, reason ${d.reason || 'none'}. The card's credit is frozen${spent > 0 ? `, but ${spent.toFixed(2)} ${out.value_currency} was already spent` : ''}. Send evidence in Stripe.`);
+    return out;
+  }
   const o = orderFor(d.payment_intent, d.metadata);
   if (!o) { alert(`⚠️ Stripe chargeback ${d.id} (${amountText(d.amount, d.currency)}, ${d.reason || 'no reason'}) for a payment with no Kinan order — check it in Stripe.`); return null; }
   if (o.dispute?.id === d.id) return o; // already recorded
@@ -45,6 +59,13 @@ function disputeCreated(d) {
 }
 
 function disputeClosed(d) {
+  const card = giftCardFor(d.payment_intent, d.metadata);
+  if (card) {
+    const good = d.status === 'won' || d.status === 'warning_closed';
+    const { card: out, fresh } = require('./giftcards').settle(card.id, d, good);
+    if (fresh) alert(good ? `✅ Chargeback on a gift card closed (${d.status}): its credit is available again.` : `❌ Chargeback on a gift card closed: ${d.status}. Its credit stays blocked.`);
+    return out;
+  }
   const o = orderFor(d.payment_intent, d.metadata);
   if (!o) { alert(`Stripe chargeback ${d.id} closed: ${d.status} (no Kinan order).`); return null; }
   if (o.dispute?.closed_at && o.dispute.status === d.status) return o; // already recorded
