@@ -63,6 +63,19 @@ class CatalogRepositoryImpl implements CatalogRepository {
   );
 
   @override
+  Future<List<ProductQuestion>> questions(String id) => _api.getObject(
+    KinanPaths.questions(id),
+    (r) => [
+      for (final q in r.objects('questions'))
+        if (q.strOrNull('question') case final question?)
+          ProductQuestion(question: question, answer: q.strOrNull('answer'), byAssistant: q.strOrNull('by') == 'ai'),
+    ],
+  );
+
+  @override
+  Future<void> askQuestion(String id, String question) => _api.postObject(KinanPaths.questions(id), {'question': question}, (_) {});
+
+  @override
   Future<ProductReviews> reviews(String id) => _api.getObject(
     KinanPaths.reviews(id),
     (r) => ProductReviews(

@@ -1584,4 +1584,28 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get weeklyOffers => 'Wochenangebote in der App';
+
+  @override
+  String get qaTitle => 'Fragen und Antworten';
+
+  @override
+  String get qaHint => 'Größe, Material, Lieferung…';
+
+  @override
+  String get qaAsk => 'Fragen';
+
+  @override
+  String get qaNote => 'Kinans Assistent antwortet sofort anhand der Produktdetails; kann er das nicht, antwortet Kinan bald.';
+
+  @override
+  String get qaByAssistant => 'Beantwortet von Kinans Assistent';
+
+  @override
+  String get qaByKinan => 'Beantwortet von Kinan';
+
+  @override
+  String get qaWaiting => 'Wartet auf eine Antwort';
+
+  @override
+  String get qaTooShort => 'Schreiben Sie Ihre Frage';
 }

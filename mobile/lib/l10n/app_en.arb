@@ -744,5 +744,13 @@
   "aiConsentPrivacy": "Read the privacy policy",
   "aiConsentAgree": "Agree and continue",
   "aiNote": "AI answers can be wrong. Messages go to OpenAI, Anthropic or Google.",
-  "weeklyOffers": "Weekly offers in the app"
+  "weeklyOffers": "Weekly offers in the app",
+  "qaTitle": "Questions & answers",
+  "qaHint": "Ask about size, material, delivery…",
+  "qaAsk": "Ask",
+  "qaNote": "Kinan’s assistant answers right away from the product details; if it cannot, Kinan answers soon.",
+  "qaByAssistant": "Answered by Kinan’s assistant",
+  "qaByKinan": "Answered by Kinan",
+  "qaWaiting": "Waiting for an answer",
+  "qaTooShort": "Write your question"
 }

@@ -495,5 +495,13 @@
   "aiConsentPrivacy": "Leer la política de privacidad",
   "aiConsentAgree": "Aceptar y continuar",
   "aiNote": "Las respuestas de la IA pueden ser erróneas. Los mensajes se envían a OpenAI, Anthropic o Google.",
-  "weeklyOffers": "Ofertas semanales en la app"
+  "weeklyOffers": "Ofertas semanales en la app",
+  "qaTitle": "Preguntas y respuestas",
+  "qaHint": "Talla, material, entrega…",
+  "qaAsk": "Preguntar",
+  "qaNote": "El asistente de Kinan responde al momento con los datos del producto; si no puede, Kinan responde pronto.",
+  "qaByAssistant": "Respuesta del asistente de Kinan",
+  "qaByKinan": "Respuesta de Kinan",
+  "qaWaiting": "A la espera de respuesta",
+  "qaTooShort": "Escribe tu pregunta"
 }

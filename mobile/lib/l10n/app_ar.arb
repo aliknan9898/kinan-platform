@@ -495,5 +495,13 @@
   "aiConsentPrivacy": "اقرأ سياسة الخصوصية",
   "aiConsentAgree": "أوافق وأتابع",
   "aiNote": "قد تخطئ إجابات الذكاء الاصطناعي. تُرسل الرسائل إلى OpenAI أو Anthropic أو Google.",
-  "weeklyOffers": "العروض الأسبوعية في التطبيق"
+  "weeklyOffers": "العروض الأسبوعية في التطبيق",
+  "qaTitle": "أسئلة وأجوبة",
+  "qaHint": "اسأل عن المقاس أو الخامة أو التوصيل…",
+  "qaAsk": "اسأل",
+  "qaNote": "يجيب مساعد Kinan فوراً من تفاصيل المنتج، وإن لم يستطع تجيب Kinan قريباً.",
+  "qaByAssistant": "أجاب مساعد Kinan",
+  "qaByKinan": "أجابت Kinan",
+  "qaWaiting": "بانتظار الإجابة",
+  "qaTooShort": "اكتب سؤالك"
 }

@@ -1576,4 +1576,28 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get weeklyOffers => 'Weekly offers in the app';
+
+  @override
+  String get qaTitle => 'Questions & answers';
+
+  @override
+  String get qaHint => 'Ask about size, material, delivery…';
+
+  @override
+  String get qaAsk => 'Ask';
+
+  @override
+  String get qaNote => 'Kinan’s assistant answers right away from the product details; if it cannot, Kinan answers soon.';
+
+  @override
+  String get qaByAssistant => 'Answered by Kinan’s assistant';
+
+  @override
+  String get qaByKinan => 'Answered by Kinan';
+
+  @override
+  String get qaWaiting => 'Waiting for an answer';
+
+  @override
+  String get qaTooShort => 'Write your question';
 }

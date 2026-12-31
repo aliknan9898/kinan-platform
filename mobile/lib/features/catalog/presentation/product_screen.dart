@@ -28,6 +28,7 @@ import '../catalog_module.dart';
 import '../domain/product.dart';
 import 'catalog_screens.dart' show Countdown;
 import 'store_top_bar.dart' show CountryChip;
+import 'product_questions.dart';
 import 'product_tile.dart';
 
 /// Shipping to the chosen country for (product, variant, quantity): the price the website shows on its product page.
@@ -473,6 +474,7 @@ class _ProductBodyState extends ConsumerState<_ProductBody> {
         const SizedBox(height: 20),
         KFold(title: t.returnsTitle, text: p.returnPolicy ?? t.defaultReturnPolicy),
         if ((description ?? '').isNotEmpty) ...[const SizedBox(height: 20), KFold(title: t.aboutProduct, text: description!)],
+        ProductQuestions(listingId: p.id),
         _Reviews(listingId: p.id),
         const SizedBox(height: 12),
         Align(

@@ -495,5 +495,13 @@
   "aiConsentPrivacy": "Datenschutzerklärung lesen",
   "aiConsentAgree": "Zustimmen und fortfahren",
   "aiNote": "KI-Antworten können falsch sein. Nachrichten gehen an OpenAI, Anthropic oder Google.",
-  "weeklyOffers": "Wochenangebote in der App"
+  "weeklyOffers": "Wochenangebote in der App",
+  "qaTitle": "Fragen und Antworten",
+  "qaHint": "Größe, Material, Lieferung…",
+  "qaAsk": "Fragen",
+  "qaNote": "Kinans Assistent antwortet sofort anhand der Produktdetails; kann er das nicht, antwortet Kinan bald.",
+  "qaByAssistant": "Beantwortet von Kinans Assistent",
+  "qaByKinan": "Beantwortet von Kinan",
+  "qaWaiting": "Wartet auf eine Antwort",
+  "qaTooShort": "Schreiben Sie Ihre Frage"
 }

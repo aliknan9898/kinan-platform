@@ -3068,6 +3068,54 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Weekly offers in the app'**
   String get weeklyOffers;
+
+  /// No description provided for @qaTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Questions & answers'**
+  String get qaTitle;
+
+  /// No description provided for @qaHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Ask about size, material, delivery…'**
+  String get qaHint;
+
+  /// No description provided for @qaAsk.
+  ///
+  /// In en, this message translates to:
+  /// **'Ask'**
+  String get qaAsk;
+
+  /// No description provided for @qaNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Kinan’s assistant answers right away from the product details; if it cannot, Kinan answers soon.'**
+  String get qaNote;
+
+  /// No description provided for @qaByAssistant.
+  ///
+  /// In en, this message translates to:
+  /// **'Answered by Kinan’s assistant'**
+  String get qaByAssistant;
+
+  /// No description provided for @qaByKinan.
+  ///
+  /// In en, this message translates to:
+  /// **'Answered by Kinan'**
+  String get qaByKinan;
+
+  /// No description provided for @qaWaiting.
+  ///
+  /// In en, this message translates to:
+  /// **'Waiting for an answer'**
+  String get qaWaiting;
+
+  /// No description provided for @qaTooShort.
+  ///
+  /// In en, this message translates to:
+  /// **'Write your question'**
+  String get qaTooShort;
 }
 
 class _AppLocalizationsDelegate extends LocalizationsDelegate<AppLocalizations> {
